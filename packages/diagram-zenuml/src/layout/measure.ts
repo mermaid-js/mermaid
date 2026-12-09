@@ -64,10 +64,11 @@ export function formatSyncLabel(stmt: ZenumlSyncMessage): string {
   return stmt.args === undefined ? stmt.method : `${stmt.method}(${stmt.args})`;
 }
 
-/** Formats a creation call label as `new Target(args)`. */
+/** Formats a creation call label as `new Type(args)`; an assigned creation's target is `name:Type`. */
 export function formatCreateLabel(stmt: ZenumlCreateMessage): string {
   const args = stmt.args ?? '';
-  return `new ${stmt.to}(${args})`;
+  const type = stmt.assignee === undefined ? stmt.to : stmt.to.slice(stmt.assignee.length + 1);
+  return `new ${type}(${args})`;
 }
 
 /** Formats an implicit assignment return label as `Type var` or `var`. */

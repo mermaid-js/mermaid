@@ -717,14 +717,17 @@ class ZenumlParser extends ZenumlParserBase {
     const start = callCtx.assign.start ?? this.c.start;
     this.c.next();
     const target = this.readName('a participant name after `new`');
-    this.builder.refParticipant(target.name, target.range);
+    // ZenUML names an assigned creation `name:Type`, so two objects of one type get two lifelines.
+    const { assignee } = callCtx.assign;
+    const to = assignee === undefined ? target.name : `${assignee}:${target.name}`;
+    this.builder.refParticipant(to, target.range);
     const { args, end } = this.readOptionalParenArgs('constructor arguments', target.range.end);
     const from = callCtx.caller ?? this.builder.topLevelCaller();
     this.finishCall(
       {
         kind: 'create',
         from,
-        to: target.name,
+        to,
         args,
         assign: callCtx.assign,
         comment,

@@ -164,7 +164,7 @@ describe('layoutZenuml', () => {
       }`;
     const { layout, violations } = await runLayout(src);
     expect(violations).toEqual([]);
-    const worker = layout.participants.find((p) => p.id === 'Worker')!;
+    const worker = layout.participants.find((p) => p.id === 'obj:Worker')!;
     const client = layout.participants.find((p) => p.id === 'Client')!;
     expect(worker.createdY).toBeDefined();
     expect(worker.topY).toBe(worker.createdY);

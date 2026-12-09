@@ -39,8 +39,6 @@ const CASES = corpusJson<Case>('zenuml-parity.json');
  * its entries: the spec fails while an entry is listed for a case that now matches.
  */
 const KNOWN: Readonly<Record<string, string>> = {
-  'zenuml-parity/cases/04-new-twice':
-    'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
   'zenuml-parity/cases/09-return-values':
     'An assignment whose block ends in an explicit return gets no return arrow for the assignment.',
   'zenuml-parity/cases/20-chained-and-args':
@@ -49,17 +47,9 @@ const KNOWN: Readonly<Record<string, string>> = {
   'zenuml-parity/cases/26-incomplete':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
   'zenuml-parity/cases/c01-smoke':
-    'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline. A typed assignment (`T x = A.m()`) labels the return `T x`; ZenUML labels it `x` and also adds `T` as a participant. A quoted return value keeps its quotes; ZenUML draws the text inside them.',
-  'zenuml-parity/cases/c02-order-service':
-    'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
-  'zenuml-parity/cases/c11-repro-creation-in-try':
-    'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
+    'A typed assignment (`T x = A.m()`) labels the return `T x`; ZenUML labels it `x`. A quoted return value keeps its quotes; ZenUML draws the text inside them.',
   'zenuml-parity/ordinary/return-assign-ltr':
     'An assignment from a self call (`x = B.m` inside B) draws a return arrow to itself; ZenUML draws none.',
-  'zenuml-parity/ordinary/creation-return':
-    'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
-  'zenuml-parity/ordinary/creation-rtl':
-    'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
   'zenuml-parity/ordinary/repro-assign-return':
     'An assignment whose block ends in an explicit return gets no return arrow for the assignment.',
   'zenuml-parity/ordinary/tol-02-title-no-text':
