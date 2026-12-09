@@ -60,6 +60,10 @@ cd <tmp>/review-pr-<n> && pnpm install --frozen-lockfile
 - **CSS variables.** Read the emitted `var(--mermaid-…)` chains. They are what a browser draws, and a spec that sets `cssVariables: false` does not see them. Check that a variable a host page sets still reaches the element.
 - **The picture**, when numbers are not enough. `pnpm dev` and the browser show any fixture. On macOS, `qlmanage -t -s 1600 -o <dir> file.svg` turns an SVG into a PNG.
 
+## Hostile input
+
+For a parser or a reader of files: mutate bytes of the PR's fixtures a few thousand times and sort the outcomes into the tool's own error, another error, wrong output and no return. Then craft the inputs that mutation will not find: a count or length at its maximum, an offset past the end, a size field of zero that makes a loop read the same bytes again, a compressed stream that expands to gigabytes. Run each with a time limit and watch the memory.
+
 ## Cost
 
 `maxSourceLength` stops text input at about 1,000 nodes, so call the engine or the function directly with generated input at n, 2n and 4n, and report the ratio of the times, never the times alone. Report a cost only with the input that shows it.

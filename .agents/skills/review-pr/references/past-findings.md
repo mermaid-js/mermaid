@@ -24,6 +24,10 @@ Taken from the reviews of about 25 v13 pull requests up to December 2026, in `me
 - **A bug that was already there.** A review of #8977 found the `DIRECTIVE_UNSAFE_KEY` bug in surrounding code; it was fixed in #9093. List such finds under "Pre-existing".
 - **No review at all.** Several PRs merged unreviewed, one with 538 changed files (#9105). Size is not a reason to skim: split the diff as step 5 says.
 
+## What the first live run showed
+
+- **A new parser of outside input was not on the security list.** #9120 added a binary font reader behind a CLI command. The security checklist did not apply by its own wording, and the hostile-file checks were done only because the reviewer thought of them. They found a 10 KB file that ran for five minutes, a 391 KB file that used 2.8 GB, and malformed-file errors that escaped the tool's own error type. The checklist now covers code that reads outside input.
+
 ## What found nothing
 
 - A security section on every review. It found nothing in any sampled PR, so the security checklist now applies only when the diff touches the areas it names.
