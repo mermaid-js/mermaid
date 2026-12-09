@@ -94,12 +94,15 @@ function classFontsOf(model: TreemapModel): Map<string, ClassFontOverride> | und
   return map;
 }
 
+const MAX_CACHED_FONT_SIZE = 64;
+
 function leafFontCache(family: string): (size: number) => FontKey {
-  const fonts = new Map<number, FontKey>();
+  const fonts = new Array<FontKey | undefined>(MAX_CACHED_FONT_SIZE + 1);
   return (size) => {
-    let f = fonts.get(size);
-    if (!f) fonts.set(size, (f = { family, size, weight: NORMAL_WEIGHT }));
-    return f;
+    if (!Number.isInteger(size) || size < 0 || size > MAX_CACHED_FONT_SIZE) {
+      return { family, size, weight: NORMAL_WEIGHT };
+    }
+    return (fonts[size] ??= { family, size, weight: NORMAL_WEIGHT });
   };
 }
 
