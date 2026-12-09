@@ -207,9 +207,7 @@ function tableUnits(
 
 /**
  * The advance units of `text[i]`, `c`, outside printable ASCII, in `table` (`other` where it has
- * none). An emoji sequence measures as one glyph (D895): what `joinsGlyph` adds nothing, the
- * second regional indicator of a pair adds nothing, and a keycap mark makes its key one em. A
- * high surrogate stands for its astral character, emoji or CJK, and the low one adds nothing.
+ * none). An emoji sequence measures as one glyph (D895): what `joinsGlyph` adds nothing.
  */
 function advance(
   text: string,
@@ -219,23 +217,45 @@ function advance(
   table: Uint16Array,
   other: number
 ): number {
-  if (c >= 0xd800 && c <= 0xdbff) {
-    const cp = text.codePointAt(i) as number;
-    const second = isRegional(cp) && regionalsBefore(text, i) % 2 === 1;
-    return second || joinsGlyph(text, i, cp) ? 0 : wideUnits(mono);
-  }
-  if (c === KEYCAP) {
-    const at = text.charCodeAt(i - 1) === VS16 ? i - 2 : i - 1;
-    const key = text.charCodeAt(at);
-    if (!RE_KEY.test(text.charAt(at))) return 0;
-    return wideUnits(mono) - (mono ? 600 : (table[key - SPACE] ?? other));
-  }
-  if (joinsGlyph(text, i, c)) return 0;
+  if (c >= 0xd800 && c <= 0xdbff) return astralAdvance(text, i, mono);
+  if (c === KEYCAP) return keycapAdvance(text, i, mono, table, other);
+  return joinsGlyph(text, i, c) ? 0 : charAdvance(c, mono, table, other);
+}
+
+/** The advance units of `c`, outside printable ASCII or a keycap's key, on its own. */
+function charAdvance(c: number, mono: boolean, table: Uint16Array, other: number): number {
   if (isWide(c)) return wideUnits(mono);
   if (mono) return 600;
   if (c < ASCII_MAX) return table[c - 0x20] ?? other;
   if (c <= LATIN1_MAX) return table[c - 0xa0 + LATIN1_AT] ?? other;
   return other;
+}
+
+/**
+ * The advance units of the astral character, emoji or CJK, whose high surrogate is at `i` (the
+ * low one adds nothing): one em, or none where it `joinsGlyph` or is the second regional
+ * indicator of a pair.
+ */
+function astralAdvance(text: string, i: number, mono: boolean): number {
+  const cp = text.codePointAt(i) as number;
+  const second = isRegional(cp) && regionalsBefore(text, i) % 2 === 1;
+  return second || joinsGlyph(text, i, cp) ? 0 : wideUnits(mono);
+}
+
+/**
+ * The advance units of a keycap mark at `i`: what makes its key (a digit, `#` or `*`, with or
+ * without U+FE0F) one em, else none.
+ */
+function keycapAdvance(
+  text: string,
+  i: number,
+  mono: boolean,
+  table: Uint16Array,
+  other: number
+): number {
+  const at = text.charCodeAt(i - 1) === VS16 ? i - 2 : i - 1;
+  if (!RE_KEY.test(text.charAt(at))) return 0;
+  return wideUnits(mono) - charAdvance(text.charCodeAt(at), mono, table, other);
 }
 
 /** Measures `text[from, to)` as `width` measures that slice, bit for bit, without slicing it. */
