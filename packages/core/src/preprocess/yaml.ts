@@ -843,7 +843,12 @@ export class YamlReader {
   }
 
   read(): YamlValue {
-    const from = this.skip(this.start, this.end);
+    let from = this.skip(this.start, this.end);
+    // A document-start marker is not the document: what follows it says whether this is a
+    // root flow document (D894). `skipBlank` passes the marker for a block document.
+    const l = this.lineOf(from, 0);
+    if (from === this.at[l] && this.lines[l]?.trimEnd() === '---')
+      from = this.skip(from + 3, this.end);
     const flowAt = this.flowAt(from);
     const ch = this.src[flowAt];
     if (flowAt < this.end && (ch === '{' || ch === '[')) {

@@ -336,6 +336,29 @@ describe('completion text', () => {
   });
 });
 
+describe('front matter after a document-start marker (D894)', () => {
+  const rest = '\n---\nflowchart LR\n  A --> B\n';
+
+  it('completes and hovers in block YAML after the marker', () => {
+    const [doc, at] = open(`---\n---\nconfig:\n  flowchart:\n    cur|${rest}`);
+    expect(labels(doc.completions(at))).toContain('curve');
+    const [hovered, h] = open(`---\n---\nconfig:\n  flowchart:\n    cu|rve: basis${rest}`);
+    expect(hovered.hover(h)?.contents).toContain('**flowchart.curve**');
+  });
+
+  it('completes in a root flow mapping after the marker, as without it', () => {
+    const [plain, p] = open(`---\n{config: {theme: for|}}${rest}`);
+    const [doc, at] = open(`---\n---\n{config: {theme: for|}}${rest}`);
+    expect(labels(plain.completions(p))).toContain('forest');
+    expect(labels(doc.completions(at))).toEqual(labels(plain.completions(p)));
+  });
+
+  it('keeps the keys of an unclosed root flow mapping after the marker', () => {
+    const [doc, h] = open(`---\n---\n{title: a, config: {the|me: forest}${rest}`);
+    expect(doc.hover(h)?.contents).toContain('**theme**');
+  });
+});
+
 describe('unclosed front matter', () => {
   it('runs to the end of the text, with completion and hover inside it', () => {
     const [doc, at] = open('---\nconfig:\n  flowchart:\n    cur|');
