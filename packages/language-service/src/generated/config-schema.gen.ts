@@ -4625,11 +4625,11 @@ export const configSchema: ConfigSchema = {
         },
         "groupTitlePosition": {
           "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
-          "description": "Where the title of each composite state sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n\nState places a title from the top of its frame, so it takes the\n`top-…` positions; a `bottom-…` value is ignored with a warning.\n",
+          "description": "Where the title of each composite state sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n\nState places a title from the top of its frame, so it takes\n`top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is\nignored with one warning, and the title stays where it is when the key\nis unset. `auto` tries `top-left`, `top-center` and then `top-right`,\nand keeps the first where no edge runs through the title; it never\ngoes to the bottom. Text output keeps the title on the border and\nreads no position.\n",
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D897). Accepted, but `state` diagrams do not read it yet."
+            "reason": "New in v13 (D897). A value that is not one of `top-left`, `top-center`, `top-right` or `auto` (a `bottom-…` value included) is ignored, with one `STATE_CONFIG_IGNORED` warning per render."
           }
         },
         "titleTopMargin": {
@@ -6454,11 +6454,11 @@ export const configSchema: ConfigSchema = {
         },
         "groupTitlePosition": {
           "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
-          "description": "Where the title of each group sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n\nAgentflow places a title from the top of its frame, so it takes the\n`top-…` positions; a `bottom-…` value is ignored with a warning.\n",
+          "description": "Where the title of each group sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n\nAgentflow places a title from the top of its frame, so it takes\n`top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is\nignored with one warning, and the title stays where it is when the key\nis unset. `auto` tries `top-left`, `top-center` and then `top-right`,\nand keeps the first where no edge runs through the title; it never\ngoes to the bottom. Text output keeps the title on the border and\nreads no position.\n",
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D897). Accepted, but `agentflow` diagrams do not read it yet."
+            "reason": "New in v13 (D897). A value that is not one of `top-left`, `top-center`, `top-right` or `auto` (a `bottom-…` value included) is ignored, with one `AGENTFLOW_CONFIG_IGNORED` warning per render."
           }
         },
         "useWidth": {

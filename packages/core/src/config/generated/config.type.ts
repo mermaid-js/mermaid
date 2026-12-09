@@ -738,8 +738,13 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
  * `groupTitlePosition` when set, then unset: the title is where the
  * layout engine puts it.
  * 
- * Agentflow places a title from the top of its frame, so it takes the
- * `top-…` positions; a `bottom-…` value is ignored with a warning.
+ * Agentflow places a title from the top of its frame, so it takes
+ * `top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is
+ * ignored with one warning, and the title stays where it is when the key
+ * is unset. `auto` tries `top-left`, `top-center` and then `top-right`,
+ * and keeps the first where no edge runs through the title; it never
+ * goes to the bottom. Text output keeps the title on the border and
+ * reads no position.
  * 
  */
 groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
@@ -1403,8 +1408,13 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
  * `groupTitlePosition` when set, then unset: the title is where the
  * layout engine puts it.
  * 
- * State places a title from the top of its frame, so it takes the
- * `top-…` positions; a `bottom-…` value is ignored with a warning.
+ * State places a title from the top of its frame, so it takes
+ * `top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is
+ * ignored with one warning, and the title stays where it is when the key
+ * is unset. `auto` tries `top-left`, `top-center` and then `top-right`,
+ * and keeps the first where no edge runs through the title; it never
+ * goes to the bottom. Text output keeps the title on the border and
+ * reads no position.
  * 
  */
 groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
