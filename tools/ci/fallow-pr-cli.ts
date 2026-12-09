@@ -104,17 +104,28 @@ function runDupes(): DupesReport {
     '--baseline',
     '.fallow-baseline/dupes.json',
     '--fail-on-issues',
+    '--fail-on-stale-baseline',
     '--format',
     'json',
   ]);
   return parseDupesReport(res.stdout, res.status);
 }
 
-function crapCandidates(base: string): string[] {
+function appendDetail(message: string, stderr: string): string {
+  const tail = stderr.trim().slice(-1000);
+  return tail ? `${message}\n\n\`\`\`\n${tail}\n\`\`\`` : message;
+}
+
+interface CandidateDiscovery {
+  readonly candidates: readonly string[];
+  readonly error?: string;
+}
+
+function crapCandidates(base: string): CandidateDiscovery {
   const diff = git(['diff', '--name-only', '--diff-filter=d', base, 'HEAD']);
-  if (diff.status !== 0) return [];
+  if (diff.status !== 0) return { candidates: [] };
   const changed = new Set(lines(diff.stdout).filter(isCrapCandidatePath));
-  if (changed.size === 0) return [];
+  if (changed.size === 0) return { candidates: [] };
   const health = runPnpm([
     'exec',
     'fallow',
@@ -127,7 +138,11 @@ function crapCandidates(base: string): string[] {
     '--format',
     'json',
   ]);
-  return complexCandidatePaths(parseHealthFindings(health.stdout), changed);
+  const parsed = parseHealthFindings(health.stdout, health.status);
+  if (parsed.error) {
+    return { candidates: [], error: appendDetail(parsed.error, health.stderr) };
+  }
+  return { candidates: complexCandidatePaths(parsed.findings, changed) };
 }
 
 function listConformanceDirs(): string[] {
@@ -147,7 +162,7 @@ function formatCoverageError(res: ExecResult): string {
   return `Vitest exited with code ${res.status} without writing \`coverage-final.json\`.${block}`;
 }
 
-function readMeasuredFindings(covFile: string, candidates: readonly string[]): HealthFinding[] {
+function readMeasuredFindings(covFile: string, candidates: readonly string[]): MeasureResult {
   const health = runPnpm([
     'exec',
     'fallow',
@@ -160,7 +175,14 @@ function readMeasuredFindings(covFile: string, candidates: readonly string[]): H
     '--format',
     'json',
   ]);
-  return filterCrapFindings(parseHealthFindings(health.stdout), new Set(candidates));
+  const parsed = parseHealthFindings(health.stdout, health.status);
+  if (parsed.error) {
+    return { findings: [], timedOut: false, error: appendDetail(parsed.error, health.stderr) };
+  }
+  return {
+    findings: filterCrapFindings(parsed.findings, new Set(candidates)),
+    timedOut: false,
+  };
 }
 
 function measureCrap(
@@ -190,7 +212,7 @@ function measureCrap(
     if (!existsSync(covFile)) {
       return { findings: [], timedOut: false, error: formatCoverageError(covRun) };
     }
-    return { findings: readMeasuredFindings(covFile, candidates), timedOut: false };
+    return readMeasuredFindings(covFile, candidates);
   } finally {
     rmSync(covDir, { recursive: true, force: true });
   }
@@ -269,9 +291,10 @@ function evaluateCandidates(candidates: readonly string[]): CrapCheckResult {
 
 function runCrapCheck(base: string, skipCrap: boolean): CrapCheckResult {
   if (skipCrap) return { findings: [], skipped: true, note: 'CRAP check skipped (`--skip-crap`).' };
-  const candidates = crapCandidates(base);
-  if (candidates.length === 0) return { findings: [], skipped: true };
-  return evaluateCandidates(candidates);
+  const found = crapCandidates(base);
+  if (found.error) return { findings: [], skipped: false, error: found.error };
+  if (found.candidates.length === 0) return { findings: [], skipped: true };
+  return evaluateCandidates(found.candidates);
 }
 
 function emitReport(report: FallowPrReport, summaryFile?: string): void {

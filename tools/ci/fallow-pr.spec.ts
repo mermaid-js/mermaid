@@ -190,16 +190,21 @@ describe('parsing and filtering', () => {
   });
 
   it('parses health findings and dupes reports safely', () => {
-    expect(parseHealthFindings('')).toEqual([]);
+    expect(parseHealthFindings('', 0).error).toBeDefined();
+    expect(parseHealthFindings('{}', 0).error).toContain('findings');
+    expect(parseHealthFindings('{"findings":[]}', 2).error).toContain('code 2');
     expect(
       parseHealthFindings(
         JSON.stringify({
           findings: [
             { path: 'a.ts', name: 'fn', line: 1, cyclomatic: 5, cognitive: 2, line_count: 5 },
           ],
-        })
+        }),
+        1
       )
-    ).toHaveLength(1);
+    ).toEqual({
+      findings: [{ path: 'a.ts', name: 'fn', line: 1, cyclomatic: 5, cognitive: 2, line_count: 5 }],
+    });
 
     const dupes = parseDupesReport(
       JSON.stringify({

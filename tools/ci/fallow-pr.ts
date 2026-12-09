@@ -185,11 +185,26 @@ export function coveragePlan(
   return { targets: [...targets].sort(), projects: [...projects].sort(), canWiden };
 }
 
-/** Parses `fallow health --format json` output, returning its findings array. */
-export function parseHealthFindings(jsonText: string): HealthFinding[] {
-  if (!jsonText.trim()) return [];
-  const parsed = JSON.parse(jsonText) as { findings?: HealthFinding[] };
-  return parsed.findings ?? [];
+export interface HealthParseResult {
+  readonly findings: readonly HealthFinding[];
+  readonly error?: string;
+}
+
+/** Parses `fallow health --format json` output alongside its exit code (0 = clean, 1 = findings). */
+export function parseHealthFindings(jsonText: string, exitCode = 0): HealthParseResult {
+  if (exitCode < 0 || exitCode > 1) {
+    return { findings: [], error: `\`fallow health\` exited with code ${exitCode}.` };
+  }
+  try {
+    const parsed = JSON.parse(jsonText) as { findings?: unknown };
+    if (!Array.isArray(parsed.findings)) {
+      return { findings: [], error: '`fallow health` output did not contain a `findings` array.' };
+    }
+    return { findings: parsed.findings as HealthFinding[] };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return { findings: [], error: `Failed to parse \`fallow health\` output: ${msg}` };
+  }
 }
 
 /** Keeps changed candidate files that contain at least one function with cyclomatic at least 5. */

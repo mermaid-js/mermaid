@@ -318,6 +318,7 @@ async function structuralAudit(base: string): Promise<Outcome> {
       '--baseline',
       '.fallow-baseline/dupes.json',
       '--fail-on-issues',
+      '--fail-on-stale-baseline',
     ]),
   ]);
   return { ok: audit.code === 0 && dupes.code === 0, output: `${audit.output}\n${dupes.output}` };
