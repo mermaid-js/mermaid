@@ -1,7 +1,7 @@
 import type { Warning } from '@mermaid-js/core';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { describe, expect, it } from 'vitest';
-import { groupTitlePositions, type GroupTitleOptions } from './group-title-position.ts';
+import { groupTitlePositions, titleGroup, type GroupTitleOptions } from './group-title-position.ts';
 
 const FLOW: GroupTitleOptions = {
   type: 'flowchart',
@@ -120,5 +120,31 @@ describe('groupTitlePositions (D897)', () => {
     expect(warnings.map((w) => w.message)).toEqual([
       'Ignored flowchart.groupTitlePosition: it is not one of top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, auto; using auto',
     ]);
+  });
+});
+
+describe('titleGroup', () => {
+  const padding = { top: 30, right: 8, bottom: 8, left: 8 };
+
+  it('gives a group with a label its title and its place', () => {
+    const group = titleGroup({ id: 'g', padding }, { width: 40, height: 12 }, () => ({
+      titleLadder: 'bottom-center',
+    }));
+    expect(group).toEqual({
+      id: 'g',
+      padding,
+      title: { width: 40, height: 12 },
+      titleLadder: 'bottom-center',
+    });
+  });
+
+  it('leaves a group whose label has no height as it is, and reads no place', () => {
+    let reads = 0;
+    const group = titleGroup({ id: 'g', padding }, { width: 0, height: 0 }, () => {
+      reads++;
+      return { titlePosition: 'top-left' };
+    });
+    expect(group).toEqual({ id: 'g', padding });
+    expect(reads).toBe(0);
   });
 });

@@ -107,3 +107,18 @@ export function groupTitlePositions(
     return title(fallback);
   };
 }
+
+/**
+ * Gives `group` its title: the label's size, and from `read` its position or, for `auto`, the
+ * ladder mark that `ctx.layout` reads (D897). A label with no height is no title, and the group
+ * is left as it is.
+ */
+export function titleGroup(
+  group: LayoutGroup,
+  label: { readonly width: number; readonly height: number },
+  read: GroupTitleReader
+): LayoutGroup {
+  if (label.height > 0)
+    Object.assign(group, { title: { width: label.width, height: label.height } }, read());
+  return group;
+}

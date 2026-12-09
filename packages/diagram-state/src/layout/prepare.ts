@@ -28,6 +28,7 @@ import type { EmbeddedDiagram } from '@mermaid-js/core';
 import { framedSize } from '@mermaid-js/core/svg/framed';
 import {
   groupTitlePositions,
+  titleGroup,
   type GroupTitleReader,
 } from '@mermaid-js/shared/config/group-title-position';
 import {
@@ -535,15 +536,8 @@ function layoutGraph(
       return node;
     }),
     groups: groups.map((g): LayoutGroup => {
-      const group: LayoutGroup = {
-        id: g.id,
-        padding: groupPadding(g, regionsOf, mixed, b, units.grid !== undefined),
-      };
-      if (g.label.height > 0) {
-        group.title = { width: g.label.width, height: g.label.height };
-        // A position, or for `auto` the ladder mark that `ctx.layout` reads (D897).
-        Object.assign(group, m.titleAt());
-      }
+      const padding = groupPadding(g, regionsOf, mixed, b, units.grid !== undefined);
+      const group = titleGroup({ id: g.id, padding }, g.label, m.titleAt);
       if (g.parent !== undefined) group.parent = g.parent;
       const at = order.get(g.id);
       if (at !== undefined) group.order = at;

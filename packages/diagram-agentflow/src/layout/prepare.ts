@@ -47,7 +47,7 @@ import { AGENTFLOW_CURVE } from './curve.ts';
 import { FLOWCHART_LENGTH_DEFAULTS, TITLE_MARGIN_DEFAULTS } from './metrics.ts';
 import { shapeSize, shapeSpan, type LayoutShape, type ShapeGeometry } from './shapes.ts';
 import { themePads } from '@mermaid-js/shared/shapes/kit';
-import { groupTitlePositions } from '@mermaid-js/shared/config/group-title-position';
+import { groupTitlePositions, titleGroup } from '@mermaid-js/shared/config/group-title-position';
 
 /** A vertex or a collapsed flow, drawn as a node. */
 export interface AgentflowNodeView {
@@ -443,16 +443,8 @@ function layoutGraph(
       )
     ),
     groups: groups.map((g): LayoutGroup => {
-      const titled = g.label.height > 0;
-      const group: LayoutGroup = {
-        id: g.id,
-        padding: groupPadding(b, titled, titleRoom),
-      };
-      if (titled) {
-        group.title = { width: g.label.width, height: g.label.height };
-        // A position, or for `auto` the ladder mark that `ctx.layout` reads (D897).
-        Object.assign(group, titleAt());
-      }
+      const padding = groupPadding(b, g.label.height > 0, titleRoom);
+      const group = titleGroup({ id: g.id, padding }, g.label, titleAt);
       if (g.parent !== undefined) group.parent = g.parent;
       copyPlacement(group, g.flow.metadata);
       const d = layoutDir(g.flow.dir);

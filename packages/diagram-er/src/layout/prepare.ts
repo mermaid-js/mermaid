@@ -6,7 +6,7 @@ import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import { withPlacementKeys } from '@mermaid-js/shared/layout/placement-key';
 import type { LayoutGraph, LayoutGroup, LayoutNode, UnitProfile } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
-import { groupTitlePositions } from '@mermaid-js/shared/config/group-title-position';
+import { groupTitlePositions, titleGroup } from '@mermaid-js/shared/config/group-title-position';
 import { graphSpacing, groupPadding, labelledEdge } from '@mermaid-js/shared/layout';
 import { erConfigDefaults } from '../generated/config-defaults.ts';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
@@ -479,16 +479,8 @@ function layoutGraph(
       return node;
     }),
     groups: groups.map((g): LayoutGroup => {
-      const titled = g.label.height > 0;
-      const group: LayoutGroup = {
-        id: g.id,
-        padding: groupPadding(b, titled),
-      };
-      if (titled) {
-        group.title = { width: g.label.width, height: g.label.height };
-        // A position, or for `auto` the ladder mark that `ctx.layout` reads.
-        Object.assign(group, titleAt());
-      }
+      const padding = groupPadding(b, g.label.height > 0);
+      const group = titleGroup({ id: g.id, padding }, g.label, titleAt);
       if (g.parent !== undefined) group.parent = g.parent;
       if (g.subgraph.direction) group.direction = g.subgraph.direction;
       return group;
