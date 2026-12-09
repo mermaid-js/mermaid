@@ -10,7 +10,12 @@ import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { accDescrValue, accTitleValue } from '@mermaid-js/shared/parser/common-values';
 import { parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
 import { foundText } from '@mermaid-js/shared/parser/support';
-import { ZENUML_INVALID_WIDTH, ZENUML_PARSE, ZENUML_UNCLOSED_BLOCK } from '../codes.ts';
+import {
+  ZENUML_INCOMPLETE,
+  ZENUML_INVALID_WIDTH,
+  ZENUML_PARSE,
+  ZENUML_UNCLOSED_BLOCK,
+} from '../codes.ts';
 import type { ZenumlDivider, ZenumlParticipantKind, ZenumlStatement } from '../model.ts';
 import type {
   ZenumlDividerNode,
@@ -204,7 +209,13 @@ export abstract class ZenumlParserBase {
   }
 
   protected fail(message: string, range: Range = this.c.range, code = ZENUML_PARSE): never {
-    this.error(message, range, code);
+    if (this.c.at(Kind.EOF) && code === ZENUML_PARSE) {
+      // The text ends inside this statement: the last line is still being typed. ZenUML draws
+      // what came before it, so this is a warning, not an error.
+      this.st.diagnostics.warning(ZENUML_INCOMPLETE, message, range);
+    } else {
+      this.error(message, range, code);
+    }
     throw STOP;
   }
 
@@ -559,7 +570,7 @@ export abstract class ZenumlParserBase {
     const start = this.c.start;
     const prefixes = this.readParticipantPrefixes();
     const nameRead = this.readName('a participant name');
-    const aliasRead = this.c.eat(T.As) ? this.readAlias() : undefined;
+    const aliasRead = this.c.eat(T.As) ? this.readAliasOrIncomplete() : undefined;
     const { style, end } = this.readParticipantStyle(aliasRead?.end ?? nameRead.range.end);
 
     if (PARTICIPANT_START[this.c.kind] !== 1) this.assertStmtEnd('participant declaration');
@@ -585,6 +596,17 @@ export abstract class ZenumlParserBase {
     outAst.push(node);
     this.st.statement('participant', range);
     return nameRead.name;
+  }
+
+  /** `A as` at the end of the text: the alias is still being typed, so `A` is declared as is. */
+  private readAliasOrIncomplete(): { readonly text: string; readonly end: number } | undefined {
+    if (!this.c.at(Kind.EOF)) return this.readAlias();
+    this.st.diagnostics.warning(
+      ZENUML_INCOMPLETE,
+      `Expected a participant alias after \`as\`, got ${this.found()}.`,
+      this.c.range
+    );
+    return undefined;
   }
 
   private readAlias(): { readonly text: string; readonly end: number } {

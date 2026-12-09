@@ -47,14 +47,8 @@ const KNOWN: Readonly<Record<string, string>> = {
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
   'zenuml-parity/incomplete/tol-03c-group-unclosed':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
-  'zenuml-parity/incomplete/tol-12b-assign-new':
-    'A line still being typed is refused; ZenUML draws the rest of the diagram.',
-  'zenuml-parity/incomplete/tol-13-assignment-nothing-after':
-    'A line still being typed is refused; ZenUML draws the rest of the diagram.',
   'zenuml-parity/incomplete/tol-14b-target-dot-no-method':
-    'A line still being typed is refused; ZenUML draws the rest of the diagram.',
-  'zenuml-parity/incomplete/tol-17b-half-arrow-no-target':
-    'A line still being typed is refused; ZenUML draws the rest of the diagram.',
+    'ZenUML draws a call with no name for `B.`; the plugin warns and draws only B.',
   'zenuml-parity/incomplete/tol-28b-if-partial-condition':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
   'zenuml-parity/incomplete/tol-05a-stereotype-open':

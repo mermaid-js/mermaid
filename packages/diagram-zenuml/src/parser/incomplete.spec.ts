@@ -55,4 +55,31 @@ describe('half-typed lines', () => {
       });
     });
   });
+
+  describe('a statement cut off by the end of the text', () => {
+    it.each([
+      ['A ->', ['A']],
+      ['B.', ['B']],
+      ['A->B.', ['A', 'B']],
+      ['A as', ['A']],
+      ['ret =', []],
+      ['a = new', []],
+      ['new', []],
+      ['group', []],
+      ['group A', []],
+      ['@Actor', []],
+      ['@Starter', []],
+      ['<<x>>', []],
+      ['A->B: x\nB.', ['A', 'B']],
+    ])('%j draws what came before it, with a warning', (body, participants) => {
+      expect(bySeverity(body, 'error')).toEqual([]);
+      expect(bySeverity(body, 'warning')).toEqual([ZENUML_INCOMPLETE]);
+      expect(parse(body).model.participants.map((p) => p.id)).toEqual(participants);
+    });
+
+    it('stays an error when more text follows the broken line', () => {
+      expect(bySeverity('A ->\nB->C: x', 'error')).not.toEqual([]);
+      expect(bySeverity('ret =\nA.m()', 'error')).not.toEqual([]);
+    });
+  });
 });
