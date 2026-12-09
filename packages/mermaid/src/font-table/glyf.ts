@@ -1,4 +1,4 @@
-// cspell:words gvar loca maxp
+// cspell:words glyf gvar loca maxp sfnt
 /**
  * The number of outline points of each glyph, which `gvar` needs to find a glyph's phantom
  * points (OpenType `gvar`, "Phantom points"). A composite glyph has one point per component.

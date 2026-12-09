@@ -1,3 +1,4 @@
+// cspell:words wght
 /**
  * `mermaid font-table` (D895): a `fontTables` entry (D645) from font files. Format 1 covers
  * printable ASCII and Latin-1; `ranges` adds blocks in format 2. Pure: the CLI reads the files
@@ -169,11 +170,17 @@ export function fontTable(
   const regular = open(files.regular, brotli);
   const bold = files.bold && open(files.bold, brotli);
   const [atRegular, atBold] = locations(regular, bold, options.weights, warnings);
-  const blocks = (options.ranges ?? []).map((name) => RANGES[name] as readonly [number, number]);
+  const blocks = (options.ranges ?? []).map((name) => {
+    const block = Object.hasOwn(RANGES, name) ? RANGES[name] : undefined;
+    if (!block) throw new RangeError(`unknown range "${name}"`);
+    return block;
+  });
+  const family = (options.family ?? regular.family ?? '').trim().toLowerCase();
+  if (!family)
+    throw new FontError(`${files.regular.name}: the font names no family; pass --family`);
   const rFace = regular.face(atRegular);
   const r = columns(rFace, 'regular', blocks, warnings);
   const b = atBold && columns((bold ?? regular).face(atBold), 'bold', blocks, warnings);
-  const family = (options.family ?? regular.family ?? '').trim().toLowerCase();
   const ranges = blocks.map(
     ([from, to], i): FontRange => ({
       from,

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /// <reference types="node" />
+// cspell:words wght
 /**
  * The `mermaid` bin (D85, R-ASCII-4): `mermaid render [file|-] --format ascii|svg`, and
  * `mermaid font-table <font>`, which makes a `fontTables` entry from a font file (D895).

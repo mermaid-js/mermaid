@@ -212,6 +212,23 @@ describe('font-table errors', () => {
     );
   });
 
+  it('rejects a font that names no family unless --family names it, and an unknown range', () => {
+    const font = buildFont({
+      unitsPerEm: 1000,
+      ascender: 800,
+      descender: -200,
+      lineGap: 0,
+      advances: [0, 500],
+      segments: [{ start: 0x20, end: 0xff, delta: 1 - 0x20 }],
+    });
+    fails(font, /^x\.font: the font names no family; pass --family$/);
+    const files = { regular: { name: 'x.font', bytes: font } };
+    expect(fontTable(files, { family: 'X' }).table).toMatchObject({ family: 'x', format: 1 });
+    expect(() => fontTable(files, { family: 'X', ranges: ['klingon'] })).toThrow(
+      'unknown range "klingon"'
+    );
+  });
+
   it('rejects a font with no usable cmap', () => {
     const font = buildFont({
       unitsPerEm: 1000,

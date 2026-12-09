@@ -1,4 +1,4 @@
-// cspell:words avar fvar gvar HVAR
+// cspell:words avar fvar glyf gvar HVAR sfnt wght
 /**
  * Advance widths of a variable font at an instance (D895): the axes from `fvar`, normalised
  * through `avar`, and the advance deltas from `HVAR`, or from the phantom points in `gvar` when

@@ -1,4 +1,4 @@
-// cspell:words cmap hhea hmtx sfnt
+// cspell:words cmap fvar gvar hhea hmtx HVAR sfnt subtable wght
 /**
  * The font reader of `mermaid font-table` and `tools/gen-metrics` (D895): horizontal advances by
  * code point (cmap format 4 or 12, hmtx, and for a variable font HVAR or gvar at an instance),

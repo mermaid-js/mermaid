@@ -1,4 +1,4 @@
-// cspell:words hhea hmtx loca OTTO sfnt woff ttcf
+// cspell:words glyf hhea hmtx loca OTTO sfnt woff ttcf
 /**
  * The tables of a font file (D895): TrueType or OpenType (CFF) as they are, WOFF2 decompressed
  * with the Brotli function the caller passes (Node's built-in one in the CLI). Pure: no `node:`
@@ -51,6 +51,7 @@ function sfntTables(view: DataView): Sfnt {
 }
 
 // WOFF2's known table tags, by the index its directory stores (WOFF2 §5.1).
+// cspell:disable
 const KNOWN_TAGS = (
   'cmap head hhea hmtx maxp name OS/2 post cvt_ fpgm glyf loca prep CFF_ VORG EBDT EBLC gasp ' +
   'hdmx kern LTSH PCLT VDMX vhea vmtx BASE GDEF GPOS GSUB EBSC JSTF MATH CBDT CBLC COLR CPAL ' +
@@ -59,6 +60,7 @@ const KNOWN_TAGS = (
 )
   .split(' ')
   .map((t) => t.replace('_', ' '));
+// cspell:enable
 const ARBITRARY_TAG = 0x3f;
 const WOFF2_HEADER = 48;
 
