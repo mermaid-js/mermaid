@@ -1,6 +1,6 @@
 # Dynamic features
 
-Browser suites for section 3, "Dynamic features", of the test plan [mermaid-js/mermaid-v13#1636](https://github.com/mermaid-js/mermaid-v13/issues/1636). Each compares v13 with v12 (conformance's `mermaid-v12`, which must be 12.4.1) in the browser. The v13 page registers the interactions, HTML labels and icons plugins, which v12 has built in.
+Browser suites for section 3, "Dynamic features", of the test plan [mermaid-js/mermaid-v13#1636](https://github.com/mermaid-js/mermaid-v13/issues/1636). Each compares v13 with v12 (conformance's `mermaid-v12`, which must be 12.4.1) in the browser. The v13 page registers the interactions, HTML labels, icons and math plugins, which v12 has built in.
 
 ## securityLevel
 
@@ -55,6 +55,20 @@ v12 has no other tooltips: timeline's `drawCircle` with a `<title>` is never cal
 
 What the diagram draws without `@mermaid-js/plugin-icons` is `../plugins-absent/`'s. How the icons look stays a manual check.
 
+## Math
+
+`math.spec.ts` covers the math part of the step "Icons, math (KaTeX), HTML labels". v12 typesets TeX between `$$` with KaTeX into MathML; v13's page registers `@mermaid-js/plugin-math`, which typesets it with MathJax into SVG paths (D175). The markup cannot match, so the spec compares what a reader gets, for the cases in `math-cases.ts`:
+
+| Case | Compared |
+| --- | --- |
+| Flowchart nodes (a formula, text around a formula, a tall formula) and edge labels; sequence messages, notes and participants; class and state labels | The number of formulas typeset, the size of each on the page (v13 within 0.67 to 1.5 times v12's), and the text the diagram shows around them. |
+| TeX that does not parse, `$$\frac{a$$` | v12's render throws; v13 draws the diagram, shows the TeX as written and warns `MATH_ERROR`: an intended difference (D175). |
+| `\href` to a `javascript:` URL | That no script runs. v12 draws `\href` in red; v13 shows the TeX as written with `MATH_ERROR`, because it does not load MathJax's `html` package: an intended difference (D175, R-SEC-2). |
+
+Two further cases differ on purpose. v12 typesets a participant only in the top box and leaves the bottom box empty; v13 typesets both (D176). v12's size is the browser's MathML layout, so v13's paths for a tall formula are 1.5 times v12's height in Chromium, and within range in WebKit (D175).
+
+What the diagram draws without `@mermaid-js/plugin-math` is `../plugins-absent/`'s. How the glyphs look stays a manual check.
+
 ## Run
 
 ```bash
@@ -72,7 +86,8 @@ Install the packages in a folder outside the repository and name the folder in `
 mkdir ~/mermaid-v13-beta-test && cd ~/mermaid-v13-beta-test
 npm init -y
 npm install --save-exact mermaid@v13-beta @mermaid-js/plugin-interactions@v13-beta \
-  @mermaid-js/plugin-html-labels@v13-beta @mermaid-js/plugin-icons@v13-beta
+  @mermaid-js/plugin-html-labels@v13-beta @mermaid-js/plugin-icons@v13-beta \
+  @mermaid-js/plugin-math@v13-beta
 
 cd <repository>
 MERMAID_UNDER_TEST=~/mermaid-v13-beta-test pnpm exec playwright test -c e2e/dynamic-features/playwright.config.ts --project chromium
@@ -85,7 +100,7 @@ The page is then bundled against that folder's packages, and the report goes to 
 
 All output is local and ignored by git.
 
-- `report/index.html`: for each browser, the matrix of levels and inputs, then each pair that is not the same as v12, with both observations and the reason; then the tooltip and icon cases, each with both observations.
+- `report/index.html`: for each browser, the matrix of levels and inputs, then each pair that is not the same as v12, with both observations and the reason; then the tooltip, icon and math cases, each with both observations.
 - `report/summary.md`: the same as text.
-- `report/data/<browser>/<level>--<input>.json`, `tooltip--<case>.json` and `icon--<case>.json`: the raw observations, with the console errors of each side.
+- `report/data/<browser>/<level>--<input>.json`, `tooltip--<case>.json`, `icon--<case>.json` and `math--<case>.json`: the raw observations, with the console errors of each side.
 - `playwright-report/`: Playwright's own HTML report.

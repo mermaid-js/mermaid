@@ -4,12 +4,13 @@
  */
 import { installedVersions, reportDir, targetLabel } from '../under-test.ts';
 
-/** The packages the v13 page loads: v12 has callbacks, HTML labels and icons built in, v13 in plugins. */
+/** The packages the v13 page loads: v12 has callbacks, HTML labels, icons and math built in, v13 in plugins. */
 export const PACKAGES = [
   'mermaid',
   '@mermaid-js/plugin-interactions',
   '@mermaid-js/plugin-html-labels',
   '@mermaid-js/plugin-icons',
+  '@mermaid-js/plugin-math',
 ] as const;
 
 export const VERSIONS = installedVersions(PACKAGES);

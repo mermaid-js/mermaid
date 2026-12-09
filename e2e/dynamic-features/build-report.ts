@@ -1,6 +1,6 @@
 /**
  * Builds the report of the dynamic-features suite from what its specs wrote (`security-level.spec.ts`,
- * `tooltips.spec.ts`, `icons.spec.ts`):
+ * `tooltips.spec.ts`, `icons.spec.ts`, `math.spec.ts`):
  * `index.html` and `summary.md` (the same results as text) in `report/` (or `report-<version>/`).
  * Run after the spec, with the same `MERMAID_UNDER_TEST`:
  * `pnpm exec tsx e2e/dynamic-features/build-report.ts`.
@@ -14,6 +14,8 @@ import { TOOLTIP_CASES } from './tooltip-cases.ts';
 import type { TooltipObservation } from './tooltips.spec.ts';
 import { ICON_CASES } from './icon-cases.ts';
 import type { IconObservation } from './icons.spec.ts';
+import { MATH_CASES } from './math-cases.ts';
+import type { MathObservation } from './math.spec.ts';
 
 interface Side {
   seen: Observation;
@@ -225,6 +227,49 @@ for (const project of projects.filter((p) =>
     const note = r?.verdict === 'intended' && r.why ? `${r.why.reason} (${r.why.ref})` : '';
     html += `<tr><td>${inline(ic.title)}</td><td class="r">${esc(showIcons(r?.v12.seen))}</td><td class="r">${esc(showIcons(r?.v13.seen))}</td><td class="${v.cls}">${v.mark} ${v.text}${note ? `<div class="why">${inline(note)}</div>` : ''}</td></tr>`;
     summary += `| ${ic.title.replace(/\|/g, '\\|')} | ${showIcons(r?.v12.seen).replace(/\|/g, '\\|')} | ${showIcons(r?.v13.seen).replace(/\|/g, '\\|')} | ${v.mark} ${v.text}${note ? `: ${note.replace(/\|/g, '\\|')}` : ''} |\n`;
+  }
+  html += '</table>';
+  summary += '\n';
+}
+
+// Math (`math.spec.ts`).
+interface MathRec {
+  id: string;
+  v12: { seen: MathObservation };
+  v13: { seen: MathObservation };
+  verdict: 'same' | 'intended' | 'differs';
+  why?: Intended;
+}
+const MATH_STEP = 'Math.';
+const showMath = (o: MathObservation | undefined): string => {
+  if (!o) return 'not run';
+  if (!o.drawn) return `not drawn: ${o.error ?? ''}`;
+  const parts = o.formulas.map((f) => `formula ${f.width}×${f.height}`);
+  if (!o.formulas.length) parts.push('no formula typeset');
+  parts.push(`text: ${o.words.join(' ')}`);
+  parts.push(o.scriptRan ? 'SCRIPT RAN' : 'no script ran');
+  if (o.warnings.length) parts.push(`warnings: ${o.warnings.join(', ')}`);
+  return parts.join('; ');
+};
+for (const project of projects.filter((p) =>
+  MATH_CASES.some((c) => load(p, `math--${c.id}`) !== undefined)
+)) {
+  const recs = MATH_CASES.map(
+    (c) => [c, load(project, `math--${c.id}`) as unknown as MathRec | undefined] as const
+  );
+  const c = { same: 0, intended: 0, differs: 0, missing: 0 };
+  for (const [, r] of recs) c[r?.verdict ?? 'missing']++;
+  failures += c.differs;
+  const ok = c.differs === 0 && c.missing === 0;
+  const line = `${c.same} same as v12, ${c.intended} intended differences, ${c.differs} unexpected differences${c.missing ? `, ${c.missing} not run` : ''}`;
+  html += `<div class="step ${ok ? 'ok' : 'bad'}"><b>${inline(MATH_STEP)}</b><br>${ok ? '✓ Passed' : '✗ Not passed'} (${esc(project)}): ${esc(line)}.<br><span class="why">v12 typesets with KaTeX into MathML, v13 with MathJax into SVG paths (D175). The number of formulas, the size of each on the page (v13 within 0.67 to 1.5 times v12's), the text around them and whether script ran are compared.</span></div>`;
+  html += `<table><tr><th>Case</th><th>v12</th><th>v13</th><th>Verdict</th></tr>`;
+  summary += `## ${MATH_STEP} (${project})\n\n**${ok ? '✓ Passed' : '✗ Not passed'}**: ${line}.\n\n| Case | v12 | v13 | Verdict |\n| --- | --- | --- | --- |\n`;
+  for (const [mc, r] of recs) {
+    const v = VERDICT[r?.verdict ?? 'missing'];
+    const note = r?.verdict === 'intended' && r.why ? `${r.why.reason} (${r.why.ref})` : '';
+    html += `<tr><td>${inline(mc.title)}</td><td class="r">${esc(showMath(r?.v12.seen))}</td><td class="r">${esc(showMath(r?.v13.seen))}</td><td class="${v.cls}">${v.mark} ${v.text}${note ? `<div class="why">${inline(note)}</div>` : ''}</td></tr>`;
+    summary += `| ${mc.title.replace(/\|/g, '\\|')} | ${showMath(r?.v12.seen).replace(/\|/g, '\\|')} | ${showMath(r?.v13.seen).replace(/\|/g, '\\|')} | ${v.mark} ${v.text}${note ? `: ${note.replace(/\|/g, '\\|')}` : ''} |\n`;
   }
   html += '</table>';
   summary += '\n';
