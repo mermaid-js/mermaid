@@ -2078,7 +2078,7 @@ valueFontSize?: number
 labelFontSize?: number
 /**
  * The d3-format specifier values are printed with (`,`, `$0,0`, `.1%`, `$,.2f`, …), with
- * v12's `$` cases.
+ * `$0,0` and `$<specifier>` currency prefixes.
  * 
  */
 valueFormat?: string
