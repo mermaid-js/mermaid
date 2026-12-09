@@ -61,3 +61,13 @@ describe('several participants on one line', () => {
     expect(errors('A ) B')).toHaveLength(1);
   });
 });
+
+describe('a bare `title` line', () => {
+  it('is an empty title, not a participant', () => {
+    for (const body of ['title', 'title\nA.m()']) {
+      const { model, diagnostics } = parse(body);
+      expect(diagnostics).toEqual([]);
+      expect(model.participants.map((p) => p.id)).not.toContain('title');
+    }
+  });
+});

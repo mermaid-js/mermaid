@@ -186,14 +186,18 @@ function numberOrDigitIdent(src: string, i: number): { kind: number; end: number
   return { kind: T.Number, end: digitsEnd };
 }
 
-const NON_TITLE_NEXT: ReadonlySet<number> = new Set([LF, CR, EQUALS, DOT, LPAREN, COLON]);
+const NON_TITLE_NEXT: ReadonlySet<number> = new Set([EQUALS, DOT, LPAREN, COLON]);
 
-/** Whether `title` ending at `end` starts a diagram title line (`title Demo`). */
+/**
+ * Whether `title` ending at `end` starts a diagram title line (`title Demo`). A bare `title`
+ * line is an empty title, as in ZenUML.
+ */
 function isTitleLine(src: string, end: number): boolean {
-  if (!isBlank(src.charCodeAt(end))) return false;
   const next = scanWhile(src, end, isBlank);
-  if (next >= src.length) return false;
+  if (next >= src.length) return true;
   const c = src.charCodeAt(next);
+  if (c === LF || c === CR) return true;
+  if (next === end) return false;
   if (NON_TITLE_NEXT.has(c)) return false;
   if (c !== DASH) return true;
   const afterDash = src.charCodeAt(next + 1);

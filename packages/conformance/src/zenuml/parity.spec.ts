@@ -44,8 +44,6 @@ const KNOWN: Readonly<Record<string, string>> = {
   'zenuml-parity/cases/25-emoji': 'Emoji participants and labels (`[rocket]A`) are refused.',
   'zenuml-parity/cases/26-incomplete':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
-  'zenuml-parity/ordinary/tol-02-title-no-text':
-    'A bare `title` line is read as a participant named `title`.',
   'zenuml-parity/emoji/emoji-participant':
     'Emoji participants and labels (`[rocket]A`) are refused.',
   'zenuml-parity/emoji/emoji-multi-participants':
