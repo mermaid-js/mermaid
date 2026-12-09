@@ -125,7 +125,7 @@ pnpm changeset
 ```
 
 - **Packages:** choose the packages whose code you changed. Do not add the packages that depend on them; that happens automatically.
-- **Bump type:** `patch` for a fix, `minor` for a new feature. Never `major`.
+- **Bump type:** `patch`. Use `minor` only for a new feature you want called out. Never `major`.
 - **Summary:** one line written for users, for example "Fix arrowheads on dotted edges".
 
 A change to tests, documentation, tools or a private package needs no changeset. Never edit a `version` field or a `CHANGELOG.md` by hand.

@@ -159,6 +159,7 @@ Every fixture costs time on every later run. Each push to `develop` photographs 
 Shared skills are committed under `.agents/skills/` (cross-agent open standard: Codex, Gemini, and other Agent Skills tools) and `.claude/skills/` (Claude Code):
 
 - `migrate-pr-v13` ([`.agents/skills/migrate-pr-v13/SKILL.md`](.agents/skills/migrate-pr-v13/SKILL.md), pointer in `.claude/skills/migrate-pr-v13/`): evaluate an open v12 PR or branch against v13 and either prepare a close verdict or port it onto v13's packages and plugins, with v12 → v13 file maps and adaptation patterns.
+- `review-pr` ([`.agents/skills/review-pr/SKILL.md`](.agents/skills/review-pr/SKILL.md), pointer in `.claude/skills/review-pr/`): review a v13 pull request, or the current branch before it is marked ready, against the rules here, its issue and for correctness. It reports a verdict and findings, and posts them only when asked.
 - `port-diagram-v13` (`.claude/skills/port-diagram-v13/`): points at the port recipe in `v13/docs/agents/port-diagram/`.
 - `release-beta` (`.claude/skills/release-beta/`): the manual beta release, as described in RELEASING.md (D886).
 
