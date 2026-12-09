@@ -1,6 +1,6 @@
 /**
  * Builds the report of the dynamic-features suite from what its specs wrote (`security-level.spec.ts`,
- * `tooltips.spec.ts`, `icons.spec.ts`, `math.spec.ts`):
+ * `tooltips.spec.ts`, `icons.spec.ts`, `math.spec.ts`, `html-labels.spec.ts`):
  * `index.html` and `summary.md` (the same results as text) in `report/` (or `report-<version>/`).
  * Run after the spec, with the same `MERMAID_UNDER_TEST`:
  * `pnpm exec tsx e2e/dynamic-features/build-report.ts`.
@@ -16,6 +16,8 @@ import { ICON_CASES } from './icon-cases.ts';
 import type { IconObservation } from './icons.spec.ts';
 import { MATH_CASES } from './math-cases.ts';
 import type { MathObservation } from './math.spec.ts';
+import { HTML_LABEL_CASES } from './html-label-cases.ts';
+import type { HtmlLabelObservation } from './html-labels.spec.ts';
 
 interface Side {
   seen: Observation;
@@ -270,6 +272,59 @@ for (const project of projects.filter((p) =>
     const note = r?.verdict === 'intended' && r.why ? `${r.why.reason} (${r.why.ref})` : '';
     html += `<tr><td>${inline(mc.title)}</td><td class="r">${esc(showMath(r?.v12.seen))}</td><td class="r">${esc(showMath(r?.v13.seen))}</td><td class="${v.cls}">${v.mark} ${v.text}${note ? `<div class="why">${inline(note)}</div>` : ''}</td></tr>`;
     summary += `| ${mc.title.replace(/\|/g, '\\|')} | ${showMath(r?.v12.seen).replace(/\|/g, '\\|')} | ${showMath(r?.v13.seen).replace(/\|/g, '\\|')} | ${v.mark} ${v.text}${note ? `: ${note.replace(/\|/g, '\\|')}` : ''} |\n`;
+  }
+  html += '</table>';
+  summary += '\n';
+}
+
+// HTML labels (`html-labels.spec.ts`).
+interface HtmlRec {
+  id: string;
+  v12: { seen: HtmlLabelObservation };
+  v13: { seen: HtmlLabelObservation };
+  verdict: 'same' | 'intended' | 'differs';
+  why?: Intended;
+}
+const HTML_STEP = 'HTML labels.';
+const showHtml = (o: HtmlLabelObservation | undefined): string => {
+  if (!o) return 'not run';
+  if (!o.drawn) return `not drawn: ${o.error ?? ''}`;
+  const parts = o.labels.map((l) => {
+    const extra = [
+      l.role,
+      l.tags.length ? `<${l.tags.join('> <')}>` : '',
+      `${l.width}×${l.height}`,
+      ...l.links.map((a) => `link ${a.href || '(none)'}${a.target ? ` ${a.target}` : ''}`),
+      ...l.images.map((i) => `image ${i.width}×${i.height}`),
+      ...l.colors.map((c) => `colour ${c}`),
+    ].filter(Boolean);
+    return `"${l.lines.join(' / ')}" (${extra.join(', ')})`;
+  });
+  if (!o.labels.length) parts.push('no HTML label');
+  if (o.svgWords.length) parts.push(`SVG text: ${o.svgWords.join(' ')}`);
+  parts.push(o.scriptRan ? 'SCRIPT RAN' : 'no script ran');
+  if (o.warnings.length) parts.push(`warnings: ${o.warnings.join(', ')}`);
+  return parts.join('; ');
+};
+for (const project of projects.filter((p) =>
+  HTML_LABEL_CASES.some((c) => load(p, `html--${c.id}`) !== undefined)
+)) {
+  const recs = HTML_LABEL_CASES.map(
+    (c) => [c, load(project, `html--${c.id}`) as unknown as HtmlRec | undefined] as const
+  );
+  const c = { same: 0, intended: 0, differs: 0, missing: 0 };
+  for (const [, r] of recs) c[r?.verdict ?? 'missing']++;
+  failures += c.differs;
+  const ok = c.differs === 0 && c.missing === 0;
+  const line = `${c.same} same as v12, ${c.intended} intended differences, ${c.differs} unexpected differences${c.missing ? `, ${c.missing} not run` : ''}`;
+  html += `<div class="step ${ok ? 'ok' : 'bad'}"><b>${inline(HTML_STEP)}</b><br>${ok ? '✓ Passed' : '✗ Not passed'} (${esc(project)}): ${esc(line)}.<br><span class="why">v12 draws HTML labels by default; v13 registers <code>@mermaid-js/plugin-html-labels</code>. Once mounted, each <code>&lt;foreignObject&gt;</code> label is compared: its role, lines, elements, size of its content (within 0.8 to 1.25 times v12's), link targets, images and inline colours; then the text drawn outside HTML labels and whether script ran.</span></div>`;
+  html += `<table><tr><th>Case</th><th>v12</th><th>v13</th><th>Verdict</th></tr>`;
+  summary += `## ${HTML_STEP} (${project})\n\n**${ok ? '✓ Passed' : '✗ Not passed'}**: ${line}.\n\n| Case | v12 | v13 | Verdict |\n| --- | --- | --- | --- |\n`;
+  for (const [hc, r] of recs) {
+    const v = VERDICT[r?.verdict ?? 'missing'];
+    const note = r?.verdict === 'intended' && r.why ? `${r.why.reason} (${r.why.ref})` : '';
+    html += `<tr><td>${inline(hc.title)}</td><td class="r">${esc(showHtml(r?.v12.seen))}</td><td class="r">${esc(showHtml(r?.v13.seen))}</td><td class="${v.cls}">${v.mark} ${v.text}${note ? `<div class="why">${inline(note)}</div>` : ''}</td></tr>`;
+    summary += `| ${hc.title.replace(/\|/g, '\\|')} | ${showHtml(r?.v12.seen).replace(/\|/g, '\\|')} | ${showHtml(r?.v13.seen).replace(/\|/g, '\\|')} | ${v.mark} ${v.text}${note ? `: ${note.replace(/\|/g, '\\|')}` : ''} |\n`;
   }
   html += '</table>';
   summary += '\n';

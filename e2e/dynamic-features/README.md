@@ -69,6 +69,20 @@ Two further cases differ on purpose. v12 typesets a participant only in the top 
 
 What the diagram draws without `@mermaid-js/plugin-math` is `../plugins-absent/`'s. How the glyphs look stays a manual check.
 
+## HTML labels
+
+`html-labels.spec.ts` covers the HTML labels part of the step "Icons, math (KaTeX), HTML labels". v12 draws flowchart labels as HTML in a `<foreignObject>` by default; v13's page registers `@mermaid-js/plugin-html-labels`, which does it for every label core lays out (D694, D697). Each case of `html-label-cases.ts` is rendered and mounted, then each `<foreignObject>` label is read:
+
+| Case | Compared |
+| --- | --- |
+| Plain text, `<b>`/`<i>`/`<u>`/`<s>`, `<br>`, a markdown string, edge labels, subgraph titles, lists, tables, an inline `style`, class and state labels | The label's role (`nodeLabel`, `edgeLabel`), its lines, the elements in it, the size of its content (within 0.8 to 1.25 times v12's) and its inline colours. |
+| Links (`https:`, `target="_blank"`, `javascript:`) | Each link's `href` and `target`; `rel` is reported, not compared. |
+| An inline PNG with a `width`, with none beside text, and alone | Each image's size. v13 keeps a `width` the author set: an intended difference (D858). |
+| `List<T>`, `<iframe>`, `<script>`, `<img onerror>` | What the reader sees, and that no script ran. v13 shows a tag not on its list as written: an intended difference (D694, D854). |
+| `htmlLabels: false`, a sequence message | The text drawn outside HTML labels. Both are intended differences: v13 draws `<b>` bold in SVG text (R-TEXT-3, D566), and draws sequence text as HTML labels (D697). |
+
+What the diagram draws without `@mermaid-js/plugin-html-labels` is `../plugins-absent/`'s. How the labels look stays a manual check.
+
 ## Run
 
 ```bash
@@ -100,7 +114,7 @@ The page is then bundled against that folder's packages, and the report goes to 
 
 All output is local and ignored by git.
 
-- `report/index.html`: for each browser, the matrix of levels and inputs, then each pair that is not the same as v12, with both observations and the reason; then the tooltip, icon and math cases, each with both observations.
+- `report/index.html`: for each browser, the matrix of levels and inputs, then each pair that is not the same as v12, with both observations and the reason; then the tooltip, icon, math and HTML label cases, each with both observations.
 - `report/summary.md`: the same as text.
-- `report/data/<browser>/<level>--<input>.json`, `tooltip--<case>.json`, `icon--<case>.json` and `math--<case>.json`: the raw observations, with the console errors of each side.
+- `report/data/<browser>/<level>--<input>.json`, `tooltip--<case>.json`, `icon--<case>.json`, `math--<case>.json` and `html--<case>.json`: the raw observations, with the console errors of each side.
 - `playwright-report/`: Playwright's own HTML report.
