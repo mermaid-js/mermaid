@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseBlock, type BlockModel } from '@mermaid-js/diagram-block';
-import { drawBlockText } from '@mermaid-js/diagram-block/testing';
+import { parseBlock, drawBlockText } from '@mermaid-js/diagram-block/testing';
+import type { BlockModel } from '@mermaid-js/diagram-block/testing';
 
 /**
  * The block text drawing (#559, D449) is linear in blocks and edges, pitfall 5: the text grid,

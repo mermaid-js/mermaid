@@ -118,7 +118,7 @@ export function combineMonarch(
   // `detect` instead of the type's `root`.
   const first = ids[0] === undefined ? undefined : loaded.get(ids[0]);
   const shared = (s: string) => (s === 'root' ? 'detect' : s);
-  for (const state of ['frontMatterStart', 'frontMatter']) {
+  for (const state of ['frontMatterStart', 'frontMatterFirst', 'frontMatter']) {
     const rules = first?.tokenizer[state];
     if (first && rules) tokenizer[state] = rewrite(first, rules, shared, SHARED);
   }

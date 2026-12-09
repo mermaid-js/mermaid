@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseFlowchart } from '@mermaid-js/diagram-flowchart';
+import { parseFlowchart } from '@mermaid-js/diagram-flowchart/testing';
 import { errorCorpusDocument, readV12Messages, v12Digest } from '../error-snapshot.ts';
 import { FLOWCHART_ERRORS } from './error-corpus.ts';
 

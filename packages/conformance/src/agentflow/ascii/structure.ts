@@ -5,7 +5,7 @@
 import { ascii, glyphFor, graphemes, repairRoutes, unicode } from '@mermaid-js/core/ascii';
 import type { Point, Side } from '@mermaid-js/core/layout';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
-import type { AgentflowLayout, AgentflowNodeView } from '@mermaid-js/diagram-agentflow';
+import type { AgentflowLayout, AgentflowNodeView } from '@mermaid-js/diagram-agentflow/testing';
 
 export type Charset = 'unicode' | 'ascii';
 

@@ -1,7 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutSankey, parseSankey, type SankeyModel } from '@mermaid-js/diagram-sankey';
-import { sankeyTestContext, sankeyTestTheme } from '@mermaid-js/diagram-sankey/testing';
+import {
+  layoutSankey,
+  parseSankey,
+  sankeyTestContext,
+  sankeyTestTheme,
+} from '@mermaid-js/diagram-sankey/testing';
+import type { SankeyModel } from '@mermaid-js/diagram-sankey/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

@@ -3,12 +3,10 @@ import type { Theme } from '@mermaid-js/core/theme';
 import {
   layoutEventModel,
   parseEventModel,
-  type EventModel,
-} from '@mermaid-js/diagram-eventmodeling';
-import {
   eventModelTestContext,
   eventModelTestTheme,
 } from '@mermaid-js/diagram-eventmodeling/testing';
+import type { EventModel } from '@mermaid-js/diagram-eventmodeling/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

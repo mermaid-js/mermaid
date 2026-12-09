@@ -15,3 +15,38 @@ export {
 } from './test-context.ts';
 export { renderIshikawaForTest } from './render/harness.ts';
 export type { RenderedIshikawa, RenderIshikawaOptions } from './render/harness.ts';
+export { renderIshikawa, type IshikawaRenderContext } from './render/index.ts';
+export {
+  detectIshikawa,
+  ishikawaTokens,
+  IshikawaTokenKind,
+  JISON_NAMES,
+  parseIshikawa,
+} from './parser/index.ts';
+export type {
+  IshikawaParseOptions,
+  IshikawaParseResult,
+  IshikawaToken,
+  IshikawaEffectNode,
+  IshikawaCauseNode,
+  IshikawaLineNode,
+  IshikawaDocument,
+} from './parser/index.ts';
+export type * from './model.ts';
+export { ISHIKAWA_EMPTY, ISHIKAWA_INDENT_CLAMPED } from './codes.ts';
+export { layoutIshikawa } from './layout/index.ts';
+export type {
+  IshikawaLayoutContext,
+  Point,
+  Rect,
+  Segment,
+  IshikawaLabelKind,
+  PlacedLabel,
+  IshikawaArrow,
+  IshikawaBone,
+  IshikawaHead,
+  IshikawaSubCauseLayout,
+  IshikawaCauseLayout,
+  IshikawaPairLayout,
+  IshikawaLayout,
+} from './layout/index.ts';

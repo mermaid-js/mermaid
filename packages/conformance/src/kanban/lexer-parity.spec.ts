@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JISON_NAMES, kanbanTokens } from '@mermaid-js/diagram-kanban';
+import { JISON_NAMES, kanbanTokens } from '@mermaid-js/diagram-kanban/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';

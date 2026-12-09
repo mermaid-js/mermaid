@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { parseVenn } from '@mermaid-js/diagram-venn';
+import { parseVenn } from '@mermaid-js/diagram-venn/testing';
 import { loadCapture } from '../capture/reader.ts';
 import type { CorpusItem } from '../types.ts';
 import { INTERNAL_NAMES, vennCases, withoutQuotes } from './corpus.ts';

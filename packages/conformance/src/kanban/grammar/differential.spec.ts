@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectKanban } from '@mermaid-js/diagram-kanban';
+import { detectKanban } from '@mermaid-js/diagram-kanban/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { kanbanGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

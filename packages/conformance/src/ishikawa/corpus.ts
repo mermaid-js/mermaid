@@ -6,7 +6,7 @@
  * the lexer or the parser (rejections, comment forms, CRs, line separators) goes in
  * `corpus/ishikawa-cases.json`.
  */
-import { IshikawaTokenKind, JISON_NAMES } from '@mermaid-js/diagram-ishikawa';
+import { IshikawaTokenKind, JISON_NAMES } from '@mermaid-js/diagram-ishikawa/testing';
 import { corpusJson, fixturesAndSpecs } from '../corpus.ts';
 import {
   body,

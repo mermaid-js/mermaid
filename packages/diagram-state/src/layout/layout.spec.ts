@@ -13,12 +13,8 @@ import {
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
-import {
-  layoutState,
-  parseState,
-  type CompleteStateLayout,
-  type StateRenderContext,
-} from '../index.ts';
+import { layoutState, parseState } from '../testing.ts';
+import type { CompleteStateLayout, StateRenderContext } from '../testing.ts';
 import { state as diagramPlugin } from '../plugin.ts';
 import { STATE_CURVE } from './curve.ts';
 
@@ -297,6 +293,25 @@ describe('state graph builder', () => {
       expect(layout.dividers[0]!.y2).toBeCloseTo(box(layout, 'Conc').bottom);
     });
 
+    it('insets a side title inside a composite split into regions by at least groupPad', () => {
+      const regions =
+        'stateDiagram-v2\n  state Active {\n    [*] --> A\n    --\n    [*] --> C\n  }\n';
+      const pad = pxProfile.builder.groupPad;
+      for (const position of ['top-left', 'top-right'] as const) {
+        const { layout } = run(regions, { config: { state: { groupTitlePosition: position } } });
+        const frame = box(layout, 'Active');
+        const title = layout.groups.get('Active')!.title;
+        const half = layout.state.views.get('Active')!.label.width / 2;
+        if (position === 'top-left') {
+          expect(title.x - half).toBeCloseTo(frame.left + pad, 2);
+          expect(title.x + half).toBeLessThan(frame.right - pad);
+        } else {
+          expect(title.x + half).toBeCloseTo(frame.right - pad, 2);
+          expect(title.x - half).toBeGreaterThan(frame.left + pad);
+        }
+      }
+    });
+
     it('leaves the cell layout as it was: the title on the border row, no strip', () => {
       const { graph } = run('stateDiagram\n  state Parent {\n  C\n  }\n', { units: cellProfile() });
       expect(group(graph, 'Parent')!.padding).toEqual({ top: 0, right: 1, bottom: 1, left: 1 });
@@ -316,9 +331,9 @@ describe('state graph builder: edge routing follows the curve (D733, #1324, #132
   const routing = (config?: ConfigInput, units?: UnitProfile) =>
     run(src, { config, units }).graph.routing;
 
-  it('keeps the curved default when no curve is set', () => {
-    expect(routing()).toBe('curved');
-    expect(STATE_CURVE).toBe('curved');
+  it('uses rounded corners when no curve is set', () => {
+    expect(routing()).toBe('stepped');
+    expect(STATE_CURVE).toBe('rounded');
   });
 
   it.each([
@@ -343,12 +358,12 @@ describe('state graph builder: edge routing follows the curve (D733, #1324, #132
   });
 
   it('does not read flowchart.curve', () => {
-    expect(routing({ flowchart: { curve: 'linear' } })).toBe('curved');
+    expect(routing({ flowchart: { curve: 'linear' } })).toBe('stepped');
     expect(routing({ curve: 'step', flowchart: { curve: 'linear' } })).toBe('stepped');
   });
 
   it('puts the resolved kind on the prepared state for the renderer', () => {
-    expect(run(src).layout.state.curve).toBe('curved');
+    expect(run(src).layout.state.curve).toBe('rounded');
     expect(run(src, { config: { state: { curve: 'step' } } }).layout.state.curve).toBe('step');
     expect(run(src, { config: { curve: 'linear' } }).layout.state.curve).toBe('linear');
   });

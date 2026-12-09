@@ -239,7 +239,7 @@ describe('message label height above its line (#1237, D723)', () => {
     // v12's last baseline sat 0.81 px above the square loop's top, which struck the descenders
     // through. v13 lifts the label until its box ends on the line (#1337 review): the last
     // baseline then sits the font's descent above it.
-    const descent: Readonly<Record<ThemeName, number>> = { default: 3.552, redux: 3.92 };
+    const descent: Readonly<Record<ThemeName, number>> = { default: 3.92, redux: 3.92 };
     for (const theme of THEMES) {
       const model = modelOf([part('A')], [msg('A', 'A', 'self')]);
       const l = lay(model, pxProfile, tableMeasurer, { rightAngles: true }, theme, AT_16);
@@ -323,7 +323,7 @@ describe('frame title and section label height (#1238, D723)', () => {
     expect(pins).toMatchInlineSnapshot(`
       [
         "redux 1480.50: 82.10+388.80 35 [], 169.30+291.60 35 [261.50,429.80], 343.70+71.10 35 [], 480.90+276.60 35 [573.10,732.50], 767.50+234.40 35 [859.70], 1011.90+87.20 35 [], 1109.10+35.00 35 [], 1220.20+87.20 35 []",
-        "default 1478.25: 75.00+408.61 20 [], 167.15+306.46 20 [264.30,440.03], 351.46+73.58 20 [], 493.61+291.46 20 [590.76,760.06], 795.06+244.30 20 [892.22], 1049.37+92.15 20 [], 1151.52+20.00 20 [], 1250.10+92.15 20 []",
+        "default 1474.20: 75.00+407.20 20 [], 166.80+305.40 20 [263.60,438.80], 350.40+73.40 20 [], 492.20+290.40 20 [589.00,757.60], 792.60+243.60 20 [889.40], 1046.20+91.80 20 [], 1148.00+20.00 20 [], 1246.40+91.80 20 []",
       ]
     `);
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectEventModeling } from '@mermaid-js/diagram-eventmodeling';
+import { detectEventModeling } from '@mermaid-js/diagram-eventmodeling/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { eventModelingGateCorpus } from '../corpus.ts';
 import { EXCLUDED, handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

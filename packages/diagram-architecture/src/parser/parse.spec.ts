@@ -4,7 +4,7 @@ import {
   ARCHITECTURE_GROUP_EDGE_UNGROUPED,
   ARCHITECTURE_UNKNOWN_PARENT,
   parseArchitecture,
-} from '../index.ts';
+} from '../testing.ts';
 import { T } from './tokens.ts';
 
 const src = (...lines: string[]) => ['architecture-beta', ...lines].join('\n');

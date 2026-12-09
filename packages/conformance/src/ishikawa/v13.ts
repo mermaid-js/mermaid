@@ -2,8 +2,8 @@
  * The v13 side of ishikawa parity: the ishikawa parser and the normaliser from its
  * `IshikawaModel` to the {@link IshikawaSnapshot} that `v12.ts` takes from mermaid\@12's DB.
  */
-import { detectIshikawa, parseIshikawa } from '@mermaid-js/diagram-ishikawa';
-import type { IshikawaCause, IshikawaModel } from '@mermaid-js/diagram-ishikawa';
+import { detectIshikawa, parseIshikawa } from '@mermaid-js/diagram-ishikawa/testing';
+import type { IshikawaCause, IshikawaModel } from '@mermaid-js/diagram-ishikawa/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { ISHIKAWA_V12_TYPES, ishikawaV12Snapshot } from './v12.ts';

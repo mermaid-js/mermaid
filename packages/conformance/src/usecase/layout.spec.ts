@@ -5,8 +5,12 @@ import { compass } from '@mermaid-js/core/layout/compass';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, isThemeName, loadTheme, type Theme } from '@mermaid-js/core/theme';
-import { layoutUsecase, parseUsecase, type UsecaseModel } from '@mermaid-js/diagram-usecase';
-import { usecaseLayoutProblems } from '@mermaid-js/diagram-usecase/testing';
+import {
+  layoutUsecase,
+  parseUsecase,
+  usecaseLayoutProblems,
+} from '@mermaid-js/diagram-usecase/testing';
+import type { UsecaseModel } from '@mermaid-js/diagram-usecase/testing';
 import elkLayouts from '@mermaid-js/layout-elk';
 import { usecaseCases, usecaseCorpus } from './corpus.ts';
 

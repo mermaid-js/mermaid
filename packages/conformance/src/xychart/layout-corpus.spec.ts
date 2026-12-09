@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutXyChart, parseXyChart } from '@mermaid-js/diagram-xychart';
 import {
+  layoutXyChart,
+  parseXyChart,
   xyChartLayoutViolations,
   xyChartTestContext,
   xyChartTestTheme,

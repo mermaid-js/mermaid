@@ -12,8 +12,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseQuadrant } from '@mermaid-js/diagram-quadrant';
-import type { QuadrantDocument } from '@mermaid-js/diagram-quadrant';
+import { parseQuadrant } from '@mermaid-js/diagram-quadrant/testing';
+import type { QuadrantDocument } from '@mermaid-js/diagram-quadrant/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, quadrantGrammar } from './quadrant-grammar.ts';
 

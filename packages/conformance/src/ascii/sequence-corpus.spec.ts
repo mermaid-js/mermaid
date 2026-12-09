@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { cellWidth, graphemes } from '@mermaid-js/core/ascii';
-import {
-  detectSequence,
-  type ArrowKind,
-  type SequenceModel,
-  type SequenceStatement,
-} from '@mermaid-js/diagram-sequence';
+import { detectSequence } from '@mermaid-js/diagram-sequence/testing';
+import type {
+  ArrowKind,
+  SequenceModel,
+  SequenceStatement,
+} from '@mermaid-js/diagram-sequence/testing';
 import { MermaidError } from 'mermaid';
 import { sequenceCorpus } from '../sequence/corpus.ts';
 import { sequenceApi } from '../sequence/render-api.ts';

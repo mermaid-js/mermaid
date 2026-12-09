@@ -34,6 +34,7 @@
 '@mermaid-js/diagram-wardley': patch
 '@mermaid-js/diagram-xychart': patch
 '@mermaid-js/diagram-zenuml': patch
+'@mermaid-js/examples': patch
 '@mermaid-js/language-server': patch
 '@mermaid-js/language-service': patch
 '@mermaid-js/language-service-codemirror': patch

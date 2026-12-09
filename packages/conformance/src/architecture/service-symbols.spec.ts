@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseArchitecture } from '@mermaid-js/diagram-architecture';
+import { parseArchitecture } from '@mermaid-js/diagram-architecture/testing';
 import type {
   ArchitectureAlignmentNode,
   ArchitectureEdgeNode,
-} from '@mermaid-js/diagram-architecture';
+} from '@mermaid-js/diagram-architecture/testing';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';

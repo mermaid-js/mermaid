@@ -4,10 +4,9 @@ import {
   detectUsecase,
   layoutUsecase,
   parseUsecase,
-  type UsecaseLayout,
-  type UsecaseModel,
-} from '@mermaid-js/diagram-usecase';
-import { usecaseLayoutProblems } from '@mermaid-js/diagram-usecase/testing';
+  usecaseLayoutProblems,
+} from '@mermaid-js/diagram-usecase/testing';
+import type { UsecaseLayout, UsecaseModel } from '@mermaid-js/diagram-usecase/testing';
 import elkLayouts from '@mermaid-js/layout-elk';
 import { createMermaid } from 'mermaid';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectUsecase } from '@mermaid-js/diagram-usecase';
+import { detectUsecase } from '@mermaid-js/diagram-usecase/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { usecaseGateCorpus } from '../corpus.ts';
 import { EXCLUDED, handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { parsePacket } from '@mermaid-js/diagram-packet';
-import { LANGIUM_NAMES } from '@mermaid-js/diagram-packet/testing';
+import { parsePacket, LANGIUM_NAMES } from '@mermaid-js/diagram-packet/testing';
 import { packetCases } from './corpus.ts';
 
 /**

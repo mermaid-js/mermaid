@@ -8,3 +8,21 @@ export { radarLayoutViolations } from './layout/invariants.ts';
 export { LANGIUM_NAMES, RADAR_TRIVIA, RadarTokenKind, radarTokens } from './parser/index.ts';
 export type { RadarToken } from './parser/index.ts';
 export { radarTestContext, radarTestTheme, type RadarTestContext } from './test-context.ts';
+export { renderRadar } from './render/index.ts';
+export { RADAR_CONFIG_INVALID } from './config.ts';
+export type { RadarRenderContext } from './render/index.ts';
+export {
+  detectRadar,
+  parseRadar,
+  RADAR_CURVE_SKIPPED,
+  RADAR_EMPTY_RANGE,
+  RADAR_MISSING_ENTRY,
+  RADAR_NO_AXES,
+  RADAR_TICKS_CLAMPED,
+  RADAR_UNKNOWN_AXIS,
+} from './parser/index.ts';
+export type * from './parser/ast.ts';
+export type { RadarParseOptions, RadarParseResult } from './parser/index.ts';
+export type { RadarAxis, RadarCurve, RadarEntry, RadarModel, RadarOptions } from './model.ts';
+export { layoutRadar } from './layout/index.ts';
+export type { RadarLayout, RadarLayoutContext } from './layout/index.ts';

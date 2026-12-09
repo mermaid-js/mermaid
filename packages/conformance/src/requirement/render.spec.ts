@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
-import type { RequirementModel } from '@mermaid-js/diagram-requirement';
+import type { RequirementModel } from '@mermaid-js/diagram-requirement/testing';
 import { createMermaid, MermaidError, type Prepared, type RenderResult } from 'mermaid';
 import { astIndex, extents, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgView } from '../svg-tree.ts';

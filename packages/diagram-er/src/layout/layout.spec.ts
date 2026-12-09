@@ -11,7 +11,7 @@ import {
 import { CORE_DEFAULTS, resolveConfig, type MermaidConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme } from '@mermaid-js/core/theme';
-import { parseEr } from '../index.ts';
+import { parseEr } from '../testing.ts';
 import { layoutEr, type ErLayout, type ErRenderContext } from './layout.ts';
 import { er as diagramPlugin } from '../plugin.ts';
 

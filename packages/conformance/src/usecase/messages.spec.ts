@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseUsecase } from '@mermaid-js/diagram-usecase';
+import { parseUsecase } from '@mermaid-js/diagram-usecase/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { usecaseCases, usecaseCorpus } from './corpus.ts';
 import { INTERNAL_NAMES, withoutQuotes } from './internal-names.ts';

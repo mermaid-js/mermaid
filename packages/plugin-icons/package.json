@@ -13,6 +13,9 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./testing": {
+      "mermaid-source": "./src/testing.ts"
+    },
     ".": {
       "mermaid-source": "./src/index.ts",
       "types": "./dist/index.d.ts",

@@ -3,9 +3,13 @@ import type { Warning } from '@mermaid-js/core';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
-import { layoutWardley, parseWardley, type WardleyLayout } from '@mermaid-js/diagram-wardley';
-import type { WardleyModel } from '@mermaid-js/diagram-wardley';
-import { wardleyLabelOverlaps, wardleyLayoutViolations } from '@mermaid-js/diagram-wardley/testing';
+import {
+  layoutWardley,
+  parseWardley,
+  wardleyLabelOverlaps,
+  wardleyLayoutViolations,
+} from '@mermaid-js/diagram-wardley/testing';
+import type { WardleyLayout, WardleyModel } from '@mermaid-js/diagram-wardley/testing';
 import type { CorpusItem } from '../types.ts';
 import { wardleyGateCorpus } from './corpus.ts';
 

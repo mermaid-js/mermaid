@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
+import { sankey } from '@mermaid-js/diagram-sankey';
 import {
-  sankey,
   SANKEY_COLOR_INVALID,
   SANKEY_CONFIG_INVALID,
   SANKEY_INVALID_VALUE,
-} from '@mermaid-js/diagram-sankey';
+} from '@mermaid-js/diagram-sankey/testing';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from './generated/detectors.gen.ts';

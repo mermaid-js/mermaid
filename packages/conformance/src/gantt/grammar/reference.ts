@@ -12,7 +12,7 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseGantt } from '@mermaid-js/diagram-gantt';
+import { parseGantt } from '@mermaid-js/diagram-gantt/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, ganttGrammar } from './gantt-grammar.ts';
 

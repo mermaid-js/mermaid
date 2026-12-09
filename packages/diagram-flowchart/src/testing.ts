@@ -6,3 +6,33 @@
  */
 export { JISON_NAMES } from './parser/jison-names.ts';
 export { shapeNames } from './parser/shapes.ts';
+export { flowchartConfigDefaults } from './generated/config-defaults.ts';
+export { detectFlowchart, flowchartTokens, FlowTokenKind, parseFlowchart } from './parser/index.ts';
+export type {
+  FlowParseOptions,
+  FlowParseResult,
+  FlowToken,
+  FlowchartType,
+  FlowCallback,
+  FlowClass,
+  FlowLabel,
+  FlowLink,
+  FlowModel,
+  FlowModelEdge,
+  FlowModelSubgraph,
+  FlowVertex,
+  LabelType,
+  FlowChainStmt,
+  FlowDocument,
+  FlowEdge,
+  FlowHeader,
+  FlowLabelNode,
+  FlowNodeStmt,
+  FlowSimpleKind,
+  FlowSimpleStmt,
+  FlowStatementNode,
+  FlowSubgraph,
+} from './parser/index.ts';
+export { layoutFlowchart, renderFlowchart } from './render/render.ts';
+export type { FlowLayout } from './render/render.ts';
+export type { FlowRenderContext, FlowWarning } from './render/context.ts';

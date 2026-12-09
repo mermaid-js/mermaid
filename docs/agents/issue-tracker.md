@@ -3,9 +3,9 @@
 v13 uses two GitHub issue trackers. Use the `gh` CLI for all operations.
 
 - **`mermaid-js/mermaid`** holds bug reports from users and feature issues, including the team's own. Start v13 titles with `[v13]` (the v12 issues share the repository). This is the default: the commands below use it.
-- **`mermaid-js/mermaid-v13`** holds execution work only: the spec of a feature that is being implemented and its implementation tickets, as sub-issues with native blocking links and `model:` labels. The code and the PRs are not there; they are on the `mermaid-v13` branch of `mermaid-js/mermaid`. The repo is kept unarchived for this. A spec starts with `Implements mermaid-js/mermaid#<feature>`. For these issues, run the same commands with `-R mermaid-js/mermaid-v13`.
+- **`mermaid-js/mermaid-v13`** holds execution work only: the spec of a feature that is being implemented and its implementation tickets, as sub-issues with native blocking links and `model:` labels. The code and the PRs are not there; they are on the `develop` branch of `mermaid-js/mermaid` (D885). The repo is kept unarchived for this. A spec starts with `Implements mermaid-js/mermaid#<feature>`. For these issues, run the same commands with `-R mermaid-js/mermaid-v13`.
 
-v13 was developed in `mermaid-js/mermaid-v13` before it moved, so a bare `#<n>` in an older commit, decision or changelog means an issue there. In new commits and PRs, cite an execution ticket in full: `mermaid-js/mermaid-v13#<n>`. Closing keywords do not reach it, and PRs target `mermaid-v13`, which is not the default branch, so close an execution ticket by hand after its merge, with a comment.
+v13 was developed in `mermaid-js/mermaid-v13` before it moved, so a bare `#<n>` in an older commit, decision or changelog means an issue there. In new commits and PRs, cite an execution ticket in full: `mermaid-js/mermaid-v13#<n>`. PRs target `develop` of `mermaid-js/mermaid` (D885), and closing keywords do not work across repositories, so close an execution ticket by hand after its merge, with a comment.
 
 **Always pass `-R`** (`-R mermaid-js/mermaid`, or `-R mermaid-js/mermaid-v13` for execution tickets; with `gh api`, use `repos/<owner>/<repo>/...`). A checkout can have several GitHub remotes (`mermaid-js`, `upstream`, `origin` = `Mermaid-Chart/mermaid-v13`), so `gh`'s automatic repo detection is not safe.
 

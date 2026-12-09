@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../corpus.ts';
-import { JISON_NAMES, parseState, StateTokenKind } from '@mermaid-js/diagram-state';
+import { JISON_NAMES, parseState, StateTokenKind } from '@mermaid-js/diagram-state/testing';
 
 /**
  * R-ERR-5: messages name constructs in Mermaid terms, never a token kind or grammar rule. We

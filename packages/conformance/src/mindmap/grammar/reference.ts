@@ -12,7 +12,7 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseMindmap } from '@mermaid-js/diagram-mindmap';
+import { parseMindmap } from '@mermaid-js/diagram-mindmap/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, mindmapGrammar } from './mindmap-grammar.ts';
 

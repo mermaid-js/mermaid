@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectAgentflow, parseAgentflow } from '@mermaid-js/diagram-agentflow';
-import type { AgentflowParseResult } from '@mermaid-js/diagram-agentflow';
+import { detectAgentflow, parseAgentflow } from '@mermaid-js/diagram-agentflow/testing';
+import type { AgentflowParseResult } from '@mermaid-js/diagram-agentflow/testing';
 import { agentflowGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

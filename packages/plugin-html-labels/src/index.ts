@@ -26,8 +26,6 @@ import { loadImage, measure, mountLabels } from './dom.ts';
 import { extensionWith } from './extension.ts';
 import { createSanitizer, type LinkRules } from './sanitize.ts';
 
-export { LABEL_CLASS, PLACEHOLDER_CLASS } from './dom.ts';
-export { ALLOWED_TAGS, labelHtml } from './html.ts';
 export type { LinkRules } from './sanitize.ts';
 
 type View = Window & typeof globalThis;

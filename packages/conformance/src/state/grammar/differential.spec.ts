@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectState } from '@mermaid-js/diagram-state';
+import { detectState } from '@mermaid-js/diagram-state/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { stateCorpus } from './corpus.ts';
 import { handWrittenVerdict, v12Syntax, referenceVerdict } from './reference.ts';

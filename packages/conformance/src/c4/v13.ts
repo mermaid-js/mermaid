@@ -4,8 +4,14 @@
  * `extra` names together by name, the parent boundary by alias (`global` at the top level), the
  * row counts with v12's DB defaults (4 and 2) where `UpdateLayoutConfig` gave none.
  */
-import { detectC4, parentAlias, parseC4 } from '@mermaid-js/diagram-c4';
-import type { C4Boundary, C4Element, C4Extra, C4Model, C4Relation } from '@mermaid-js/diagram-c4';
+import { detectC4, parentAlias, parseC4 } from '@mermaid-js/diagram-c4/testing';
+import type {
+  C4Boundary,
+  C4Element,
+  C4Extra,
+  C4Model,
+  C4Relation,
+} from '@mermaid-js/diagram-c4/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { C4_V12_TYPES, c4V12Snapshot } from './v12.ts';

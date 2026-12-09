@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectVenn } from '@mermaid-js/diagram-venn';
+import { detectVenn } from '@mermaid-js/diagram-venn/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { vennGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

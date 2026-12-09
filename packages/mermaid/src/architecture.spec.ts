@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { architecture, ARCHITECTURE_SETTINGS_IGNORED } from '@mermaid-js/diagram-architecture';
+import { architecture } from '@mermaid-js/diagram-architecture';
+import { ARCHITECTURE_SETTINGS_IGNORED } from '@mermaid-js/diagram-architecture/testing';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from './generated/detectors.gen.ts';

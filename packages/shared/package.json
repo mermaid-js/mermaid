@@ -201,6 +201,11 @@
       "types": "./dist/config/authored.d.ts",
       "default": "./dist/config/authored.js"
     },
+    "./config/group-title-position": {
+      "mermaid-source": "./src/config/group-title-position.ts",
+      "types": "./dist/config/group-title-position.d.ts",
+      "default": "./dist/config/group-title-position.js"
+    },
     "./config/readers": {
       "mermaid-source": "./src/config/readers.ts",
       "types": "./dist/config/readers.d.ts",

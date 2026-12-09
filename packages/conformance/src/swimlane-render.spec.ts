@@ -11,7 +11,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import type { FlowModel } from '@mermaid-js/diagram-flowchart';
+import type { FlowModel } from '@mermaid-js/diagram-flowchart/testing';
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from './index.ts';
 import { astIndex, drawnExtents, wellFormed } from './svg-props.ts';

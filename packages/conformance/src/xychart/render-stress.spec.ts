@@ -6,10 +6,10 @@ import {
   layoutXyChart,
   parseXyChart,
   renderXyChart,
-  type XyChartLayout,
-  type XyChartModel,
-} from '@mermaid-js/diagram-xychart';
-import { xyChartTestContext, xyChartTestTheme } from '@mermaid-js/diagram-xychart/testing';
+  xyChartTestContext,
+  xyChartTestTheme,
+} from '@mermaid-js/diagram-xychart/testing';
+import type { XyChartLayout, XyChartModel } from '@mermaid-js/diagram-xychart/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

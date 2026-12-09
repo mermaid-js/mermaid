@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseMindmap } from '@mermaid-js/diagram-mindmap';
+import { parseMindmap } from '@mermaid-js/diagram-mindmap/testing';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import { symbolsV12 } from '../symbols-capture.ts';

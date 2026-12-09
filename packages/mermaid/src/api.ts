@@ -226,7 +226,7 @@ export function createMermaid(
     return parseText(k, text, parseOptions);
   }
 
-  function initialize(): void;
+  function initialize(config?: InitializeConfig): void;
   function initialize(config: InitializeConfig): void;
   function initialize(config?: InitializeConfig): void {
     k.site = snapshot(config);

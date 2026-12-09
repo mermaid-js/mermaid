@@ -2,7 +2,7 @@
 // `createMermaid()`, whose generated registry lists kanban with its `./ascii` entry, and the
 // cell layout that render drew, captured by a `postLayout` hook (D86: `units: 'cell'`).
 import type { LaidOut } from '@mermaid-js/core';
-import type { KanbanLayout } from '@mermaid-js/diagram-kanban';
+import type { KanbanLayout } from '@mermaid-js/diagram-kanban/testing';
 import { createMermaid, type Mermaid, type TextRenderResult } from 'mermaid';
 import type { AsciiOptions } from './render.ts';
 

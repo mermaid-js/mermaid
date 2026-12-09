@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { detectInfo, INFO_METRICS, layoutInfo } from '@mermaid-js/diagram-info';
+import { detectInfo, INFO_METRICS, layoutInfo } from '@mermaid-js/diagram-info/testing';
 import {
   createMermaid,
   MermaidError,

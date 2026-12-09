@@ -20,7 +20,7 @@ import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { parseAgentflow } from '../parser/index.ts';
 import type { AgentflowModel, AgentflowParseResult } from '../parser/index.ts';
 import { drawnShape } from '../parser/shapes.ts';
-import { semanticModel } from '../semantic.ts';
+import { semanticModel } from '../parser/semantic.ts';
 
 interface Config {
   securityLevel?: string;

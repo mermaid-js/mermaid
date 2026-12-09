@@ -13,8 +13,11 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { EVENTMODELING_DUPLICATE_FRAME, parseEventModel } from '@mermaid-js/diagram-eventmodeling';
-import type { EventModelStatementNode } from '@mermaid-js/diagram-eventmodeling';
+import {
+  EVENTMODELING_DUPLICATE_FRAME,
+  parseEventModel,
+} from '@mermaid-js/diagram-eventmodeling/testing';
+import type { EventModelStatementNode } from '@mermaid-js/diagram-eventmodeling/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { eventModelingGrammar, grammarTokens, parserTokens } from './eventmodeling-grammar.ts';
 

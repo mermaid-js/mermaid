@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import {
-  parseGantt,
-  schedule,
-  ScheduleError,
-  type GanttModel,
-  type GanttTask,
-  type ScheduleErrorKind,
-} from '@mermaid-js/diagram-gantt';
+import { parseGantt, schedule, ScheduleError } from '@mermaid-js/diagram-gantt/testing';
+import type { GanttModel, GanttTask, ScheduleErrorKind } from '@mermaid-js/diagram-gantt/testing';
 import { layoutV12 } from '../layout-capture.ts';
 import {
   ganttScheduleCorpus,

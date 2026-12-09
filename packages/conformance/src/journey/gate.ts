@@ -3,7 +3,7 @@
  * the v13 stream under jison terminal names, and the oracle's stream normalised to compare
  * with it. The exclusions are listed in `lexer-parity.spec.ts`.
  */
-import { JISON_NAMES, journeyTokens } from '@mermaid-js/diagram-journey';
+import { JISON_NAMES, journeyTokens } from '@mermaid-js/diagram-journey/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import type { CapturedJisonLexer, JisonToken } from '../capture/lexers.ts';

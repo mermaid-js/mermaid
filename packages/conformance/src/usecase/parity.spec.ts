@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadCapture } from '../capture/reader.ts';
 import { fileURLToPath } from 'node:url';
-import { parseUsecase } from '@mermaid-js/diagram-usecase';
+import { parseUsecase } from '@mermaid-js/diagram-usecase/testing';
 import { loadDivergences } from '../divergences.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { runParity } from '../runner.ts';
