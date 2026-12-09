@@ -23,11 +23,13 @@
 import { translate, type Attrs, type CheckedStyle, type SvgWriter } from '@mermaid-js/core/svg';
 import { openSvgRoot, type PaletteTint } from '@mermaid-js/shared/svg/document';
 import type { BlockLayout, BlockNodeLayout, PlacedLabel } from '../layout/types.ts';
-import { isComposite, type Block, type BlockModel } from '../model.ts';
+import type { Block, BlockModel } from '../model.ts';
 import { drawShape } from '../shapes/draw.ts';
 import type { BlockRenderContext } from './context.ts';
 import { drawEdge, drawEdgeLabel } from './edges.ts';
-import { paints, type Paints } from './paint.ts';
+import { paints, type Paints, type PaintUsage } from './paint.ts';
+
+const DEFAULT_NODE_CLASS = 'node default flowchart-label';
 
 /** What every section of one render draws from. */
 export interface Scene {
@@ -37,6 +39,23 @@ export interface Scene {
   readonly paint: Paints;
 }
 
+function scanUsage(layout: BlockLayout): PaintUsage {
+  let hasComposite = false;
+  let hasDoubleCircle = false;
+  for (const b of layout.blocks) {
+    if (b.shape === 'composite') hasComposite = true;
+    else if (b.shape === 'dbl-circ') hasDoubleCircle = true;
+  }
+  let hasEdgeLabel = false;
+  for (const e of layout.edges) {
+    if (e.label) {
+      hasEdgeLabel = true;
+      break;
+    }
+  }
+  return { hasComposite, hasDoubleCircle, hasEdges: layout.edges.length > 0, hasEdgeLabel };
+}
+
 /** Writes the whole `<svg>` document for a laid-out block diagram. */
 export function renderBlock(
   model: BlockModel,
@@ -44,8 +63,10 @@ export function renderBlock(
   ctx: BlockRenderContext,
   w: SvgWriter
 ): void {
+  const usage = scanUsage(layout);
   // Every theme variable is read before the root, so its style declares them.
-  const scene: Scene = { w, ctx, layout, paint: paints(ctx.theme, model, ctx.warn) };
+  const paint = paints(ctx.theme, model, ctx.warn, usage);
+  const scene: Scene = { w, ctx, layout, paint };
   const byId = modelBlocks(model);
   openRoot(scene);
   w.open('g', { class: 'block' });
@@ -53,8 +74,12 @@ export function renderBlock(
     const block = byId.get(b.id);
     if (block) drawNode(scene, b, block);
   }
-  for (const e of layout.edges) drawEdge(scene, e);
-  for (const e of layout.edges) if (e.label) drawEdgeLabel(scene, e, e.label);
+  if (paint.edge) {
+    for (const e of layout.edges) drawEdge(w, paint.edge, e);
+    if (usage.hasEdgeLabel) {
+      for (const e of layout.edges) if (e.label) drawEdgeLabel(w, paint.edge, e, e.label);
+    }
+  }
   w.close();
   w.close();
 }
@@ -62,11 +87,17 @@ export function renderBlock(
 /** Every model block by id, without recursion (composites nest thousands deep). */
 function modelBlocks(model: BlockModel): ReadonlyMap<string, Block> {
   const out = new Map<string, Block>();
-  const stack: Block[] = [...model.blocks];
-  while (stack.length > 0) {
-    const b = stack.pop()!;
+  const stack: Block[] = [];
+  for (const b of model.blocks) {
     if (!out.has(b.id)) out.set(b.id, b);
-    for (const c of b.children) stack.push(c);
+    if (b.children.length > 0) stack.push(b);
+  }
+  while (stack.length > 0) {
+    const parent = stack.pop()!;
+    for (const c of parent.children) {
+      if (!out.has(c.id)) out.set(c.id, c);
+      if (c.children.length > 0) stack.push(c);
+    }
   }
   return out;
 }
@@ -86,6 +117,7 @@ function openRoot({ w, ctx, layout, paint }: Scene): void {
 
 /** v12's class names on a block's group: its classes, else `default`, then `flowchart-label`. */
 function nodeClass(block: Block): string {
+  if (block.classes.length === 0) return DEFAULT_NODE_CLASS;
   let out = 'node';
   let any = false;
   for (const entry of block.classes)
@@ -99,6 +131,30 @@ function nodeClass(block: Block): string {
   return out + (any ? '' : ' default') + ' flowchart-label';
 }
 
+function isEmptyAttrs(attrs: Attrs): boolean {
+  for (const _ in attrs) return false;
+  return true;
+}
+
+function basePaint(
+  paint: Paints,
+  shape: Attrs | undefined,
+  slot: PaletteTint | undefined,
+  composite: boolean
+): Attrs {
+  if (slot) return { fill: slot.fill ?? paint.node.fill, stroke: slot.stroke };
+  if (composite && paint.composite) {
+    const { fill, fillOpacity, stroke, strokeOpacity } = paint.composite;
+    return {
+      fill,
+      'fill-opacity': shape?.fill === undefined ? fillOpacity : undefined,
+      stroke,
+      'stroke-opacity': shape?.stroke === undefined ? strokeOpacity : undefined,
+    };
+  }
+  return { fill: paint.node.fill, stroke: paint.node.stroke };
+}
+
 /**
  * A block's outline paint: a composite's palette slot, else (without one) the cluster paint
  * (#771), else the leaves'. The author's `style` and `classDef` win over all of them (spread
@@ -106,19 +162,18 @@ function nodeClass(block: Block): string {
  */
 function outlinePaint(
   paint: Paints,
-  style: CheckedStyle,
+  style: CheckedStyle | undefined,
   slot: PaletteTint | undefined,
   composite: boolean
 ): Attrs {
-  const frame = composite && !slot ? paint.composite : undefined;
+  if (!style && !slot) {
+    return composite ? (paint.compositeOutline ?? paint.defaultOutline) : paint.defaultOutline;
+  }
   return {
-    fill: slot?.fill ?? frame?.fill ?? paint.node.fill,
-    'fill-opacity': style.shape.fill === undefined ? frame?.fillOpacity : undefined,
-    stroke: slot?.stroke ?? frame?.stroke ?? paint.node.stroke,
-    'stroke-opacity': style.shape.stroke === undefined ? frame?.strokeOpacity : undefined,
+    ...basePaint(paint, style?.shape, slot, composite),
     'stroke-width': paint.node.strokeWidth,
     filter: paint.node.shadow,
-    ...style.shape,
+    ...style?.shape,
   };
 }
 
@@ -127,7 +182,7 @@ function drawNode({ w, ctx, paint }: Scene, b: BlockNodeLayout, block: Block): v
   const { shape, outline } = b;
   if (shape === 'space' || !outline) return;
   const style = paint.styleOf(block);
-  const composite = isComposite(block);
+  const composite = shape === 'composite';
   const slot = composite ? paint.slotOf(b.colorIndex) : undefined;
   w.open('g', {
     class: nodeClass(block),
@@ -137,18 +192,15 @@ function drawNode({ w, ctx, paint }: Scene, b: BlockNodeLayout, block: Block): v
     transform: translate(b.centre.x, b.centre.y),
   });
   const outlineAttrs = outlinePaint(paint, style, slot, composite);
-  drawShape(w, shape, outline, {
-    outline: outlineAttrs,
-    line: { stroke: outlineAttrs.stroke, 'stroke-width': outlineAttrs['stroke-width'] },
-    ringGap: paint.node.ringGap,
-  });
+  drawShape(w, shape, outline, outlineAttrs, paint.node.ringGap);
   if (b.label) {
     // A filled shape's text takes the ink of its fill; the author's text style wins.
-    const fill = style.shape.fill;
-    drawLabel(w, b.label, b, {
-      fill: (fill && ctx.theme.ink(fill)) || paint.node.text,
-      ...style.text,
-    });
+    const fill = style?.shape.fill;
+    const labelAttrs =
+      !style || (fill === undefined && isEmptyAttrs(style.text))
+        ? paint.defaultLabel
+        : { fill: (fill && ctx.theme.ink(fill)) || paint.node.text, ...style.text };
+    drawLabel(w, b.label, b, labelAttrs);
   }
   w.close();
 }

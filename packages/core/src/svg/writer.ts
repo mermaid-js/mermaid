@@ -197,10 +197,14 @@ const withoutAst = (attrs: Attrs | undefined): Attrs | undefined =>
 const NO_ATTRS: Attrs = Object.freeze({});
 
 /**
- * The stream writer's `PLAIN_ATTRS`: each holds its keyword list (`k`, six at most) and its text
- * up to the value (`p`, ` name="`), so one lookup both passes the name and writes it.
+ * The stream writer's `PLAIN_ATTRS` in a null-prototype record: each holds its keyword list (`k`,
+ * undefined when empty, six at most) and prefix (`p`, ` name="`). Made once at load.
  */
-const PLAIN = new Map([...PLAIN_ATTRS].map(([n, k]) => [n, { k: [...k], p: ` ${n}="` }]));
+const PLAIN = Object.create(null) as Record<
+  string,
+  { readonly k?: readonly string[]; readonly p: string } | undefined
+>;
+for (const [n, k] of PLAIN_ATTRS) PLAIN[n] = { k: k.size ? [...k] : undefined, p: ` ${n}="` };
 
 /** `TEXT_HOLDERS`, for a check with one property load. */
 const HOLDERS = recordOf(TEXT_HOLDERS);
@@ -397,15 +401,11 @@ function writeLabel(
 ): void {
   const lines = box.lines;
   if (lines.length === 0) return;
-  if (lines.some((line) => line.some(isBox))) {
-    writeBoxed(w, box, cx, cy, attrs);
-    return;
-  }
-  const top = cy - box.height / 2;
-  const first = lines[0];
-  const only = lines.length === 1 && first && first.length === 1 ? first[0] : undefined;
+  const first = lines[0] as readonly LabelSpan[];
   const left = box.left === true && box.width !== undefined ? cx - box.width / 2 : undefined;
-  if (only && spanAttrs(only, undefined) === undefined) {
+  const top = cy - box.height / 2;
+  const only = lines.length === 1 && first.length === 1 ? first[0] : undefined;
+  if (only && !isBox(only) && !spanAttrs(only, undefined)) {
     w.open('text', {
       ...attrs,
       x: left === undefined ? cx : left + (box.indents?.[0] ?? 0),
@@ -414,6 +414,10 @@ function writeLabel(
     });
     w.text(only.text);
     w.close();
+    return;
+  }
+  if (lines.some((line) => line.some(isBox))) {
+    writeBoxed(w, box, cx, cy, attrs);
     return;
   }
   w.open('text', {
@@ -453,12 +457,9 @@ function attrValue(
   value: string,
   keywords: readonly string[] | undefined
 ): string {
-  if (
-    typeof raw !== 'string' ||
-    keywords?.includes(value) ||
-    ((name === 'd' || name === 'transform') && isBuilt(value))
-  )
-    return value;
+  if (typeof raw !== 'string') return value;
+  if (keywords) for (const k of keywords) if (k === value) return value;
+  if ((name === 'd' || name === 'transform') && isBuilt(value)) return value;
   return (name === 'style' && rootStyleAttr(value)) || escAttr(value);
 }
 
@@ -484,7 +485,7 @@ class Stream implements StreamSvgWriter {
   }
 
   private attrChunk(tag: string, name: string, raw: unknown): string {
-    const known = PLAIN.get(name);
+    const known = PLAIN[name];
     if (known === undefined) checkName(tag, name);
     const prefix = known?.p ?? ` ${name}="`;
     if (typeof raw === 'number') return prefix + num(raw) + '"';

@@ -3,7 +3,15 @@ import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { readFace } from './font.ts';
 import { generateMetrics, TABLE_CODES } from './generate.ts';
-import { FONT_FILES, fontPaths, METRICS_PATH, SYSTEM_FONT_DIR } from './sources.ts';
+import {
+  FONT_FILES,
+  fontPaths,
+  METRICS_PATH,
+  OPT_IN_FONT_FILES,
+  OPT_IN_METRICS_PATH,
+  SYSTEM_FONT_DIR,
+  type FontFiles,
+} from './sources.ts';
 import { buildFont } from './testing/build-font.ts';
 
 const SOFT_HYPHEN = 0xad;
@@ -55,9 +63,9 @@ function packExpected(defaultAdvance: number, overrides?: ReadonlyMap<number, nu
   }).join('');
 }
 
-// The font files are not shipped. Where they are installed (macOS), the committed table must be
+// The font files are not shipped. Where they are installed (macOS), the committed tables must be
 // exactly what the generator writes from them; elsewhere this check is skipped.
-const fontsPresent = FONT_FILES.every((f) => {
+const fontsPresent = [...FONT_FILES, ...OPT_IN_FONT_FILES].every((f) => {
   const { regular, bold } = fontPaths(f, SYSTEM_FONT_DIR);
   return existsSync(regular) && existsSync(bold);
 });
@@ -158,14 +166,26 @@ describe('gen-metrics', () => {
     );
   });
 
+  const read = (list: readonly FontFiles[]) =>
+    list.map((files) => {
+      const { regular, bold } = fontPaths(files, SYSTEM_FONT_DIR);
+      return { family: files.family, regular: readFileSync(regular), bold: readFileSync(bold) };
+    });
+
   it.skipIf(!fontsPresent)('committed metrics.ts matches the installed font files', () => {
-    const generated = generateMetrics(
-      FONT_FILES.map((files) => {
-        const { regular, bold } = fontPaths(files, SYSTEM_FONT_DIR);
-        return { family: files.family, regular: readFileSync(regular), bold: readFileSync(bold) };
-      })
+    expect(readFileSync(METRICS_PATH, 'utf8')).toBe(generateMetrics(read(FONT_FILES)));
+  });
+
+  // D895: Trebuchet MS and Verdana are opt-in tables, out of core.
+  it.skipIf(!fontsPresent)('committed opt-in-metrics.ts matches the installed font files', () => {
+    expect(readFileSync(OPT_IN_METRICS_PATH, 'utf8')).toBe(
+      generateMetrics(read(OPT_IN_FONT_FILES), 'OPT_IN_FACES')
     );
-    expect(readFileSync(METRICS_PATH, 'utf8')).toBe(generated);
+  });
+
+  it('keeps core to the sans table and Courier New (D895)', () => {
+    expect(FONT_FILES.map((f) => f.family)).toEqual(['arimo', 'courier new']);
+    expect(OPT_IN_FONT_FILES.map((f) => f.family)).toEqual(['trebuchet ms', 'verdana']);
   });
 
   // Arimo is a pinned dev dependency, so this runs on every platform (D895).

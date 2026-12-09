@@ -246,20 +246,19 @@ describe('canvasMeasurer', () => {
     expect(browser.measured).toBe(2);
   });
 
-  it('checks font readiness per measured text (unicode-range faces)', async () => {
+  it('checks font readiness per measured string for unicode-range subsets (R-TEXT-5)', async () => {
     browser.install();
-    const subsetLoaded = { a: false };
-    vi.stubGlobal('document', {
-      fonts: {
-        size: 1,
-        check: (_font: string, text?: string) => (text?.includes('A') ? subsetLoaded.a : true),
-      },
-    });
+    const fonts = (
+      document as unknown as { fonts: { size: number; check: (f: string, t: string) => boolean } }
+    ).fonts;
+    let digitsLoaded = false;
+    fonts.check = (_font: string, text: string) => (/\d/.test(text) ? digitsLoaded : true);
     const m = (await freshModule()).canvasMeasurer() as Measurer;
-    m.width('M', brand, 0); // ready -> cached
-    m.width('A', brand, 0); // subset face still loading -> must NOT be cached
-    subsetLoaded.a = true;
-    m.width('A', brand, 0); // re-measured once ready
-    expect(browser.measured).toBe(3);
+    m.width('M', brand, 0); // uppercase subset is already loaded
+    const before = browser.measured;
+    m.width('123', brand, 0); // digit subset still loading: must not be cached
+    digitsLoaded = true;
+    m.width('123', brand, 0); // re-measured once digit subset finishes loading
+    expect(browser.measured).toBe(before + 2);
   });
 });

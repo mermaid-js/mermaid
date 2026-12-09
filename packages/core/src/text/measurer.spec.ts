@@ -20,9 +20,12 @@ describe('tableMeasurer', () => {
 
   it('uses the first family in the stack that has a table', () => {
     expect(tableMeasurer.width('Hello', font(DEFAULT_FONT_FAMILY), 0)).toBeCloseTo(36.448, 9); // Arimo
-    expect(tableMeasurer.width('Hello', font('"trebuchet ms", arial'), 0)).toBeCloseTo(37.216, 9);
-    expect(tableMeasurer.width('Hello', font('"Comic Neue", Verdana, Arial'), 0)).toBeCloseTo(
-      40.032,
+    expect(tableMeasurer.width('Hello', font('"trebuchet ms", "Courier New"'), 0)).toBeCloseTo(
+      48,
+      9
+    );
+    expect(tableMeasurer.width('Hello', font('"Comic Neue", Verdana, monospace'), 0)).toBeCloseTo(
+      48,
       9
     );
     expect(tableMeasurer.width('Hello', font("'ARIAL' ;"), 0)).toBeCloseTo(36.448, 9);
@@ -32,6 +35,19 @@ describe('tableMeasurer', () => {
     expect(tableMeasurer.width('Hello', font('Comic Neue, sans-serif'), 0)).toBeCloseTo(36.448, 9);
     expect(tableMeasurer.width('Hello', font(''), 0)).toBeCloseTo(36.448, 9);
     expect(tableMeasurer.width('Hello', font('Consolas'), 0)).toBeCloseTo(36.448, 9);
+  });
+
+  // D895: their tables are mermaid/fonts/*.json, passed through `fontTables`; without them, the
+  // stacks the v12 themes named measure with the sans table.
+  it('measures Trebuchet MS and Verdana with the sans table', () => {
+    for (const family of [
+      '"trebuchet ms", verdana, arial, sans-serif',
+      'Trebuchet MS',
+      'Verdana',
+    ]) {
+      expect(tableMeasurer.width('Hello', font(family), 0), family).toBeCloseTo(36.448, 9);
+      expect(tableMeasurer.metrics(font(family)), family).toEqual(tableMeasurer.metrics(arial));
+    }
   });
 
   // #759: every Courier New advance is 600, so 'Hello' at 16px is 5 × 9.6.
@@ -112,10 +128,10 @@ describe('tableMeasurer', () => {
     expect(m.ascent).toBeCloseTo(14.48, 9);
     expect(m.descent).toBeCloseTo(3.392, 9);
     expect(m.lineHeight).toBeCloseTo(18.4, 9);
-    const t = tableMeasurer.metrics(font('"trebuchet ms", arial', 20));
-    expect(t.ascent).toBeCloseTo(18.78, 9);
-    expect(t.descent).toBeCloseTo(4.44, 9);
-    expect(t.lineHeight).toBeCloseTo(23.22, 9);
+    const t = tableMeasurer.metrics(font('"trebuchet ms", "courier new"', 20));
+    expect(t.ascent).toBeCloseTo(16.66, 9);
+    expect(t.descent).toBeCloseTo(6, 9);
+    expect(t.lineHeight).toBeCloseTo(22.66, 9);
     const c = tableMeasurer.metrics(font('Courier New'));
     expect(c.ascent).toBeCloseTo(13.328, 9);
     expect(c.descent).toBeCloseTo(4.8, 9);

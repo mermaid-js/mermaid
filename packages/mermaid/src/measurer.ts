@@ -55,7 +55,7 @@ function cssFont(font: FontKey, style: StyleBits): string {
   );
 }
 
-interface FontCache {
+interface FontEntry {
   readonly w: Map<string, number>;
   m?: VerticalMetrics;
 }
@@ -73,63 +73,83 @@ export function canvasMeasurer(): Measurer | null {
     typeof document === 'undefined'
       ? undefined
       : (document.fonts as unknown as FontSet | undefined);
-  const entries = new Map<string, FontCache>();
+  const entries = new Map<string, FontEntry>();
   let faces = fonts?.size;
   let current = '';
   let lastFont: FontKey | undefined;
   let lastStyle = -1;
   let lastCss = '';
-  let lastEntry: FontCache | undefined;
+  let lastEntry: FontEntry | undefined;
 
-  const entry = (): FontCache =>
-    lastEntry ?? (entries.set(lastCss, (lastEntry = { w: new Map() })), lastEntry);
+  const getEntry = (): FontEntry => {
+    if (!lastEntry) entries.set(lastCss, (lastEntry = { w: new Map() }));
+    return lastEntry;
+  };
 
-  const loaded = (text: string): boolean => {
+  const isLoaded = (text: string): boolean => {
+    if (!faces) return true;
     try {
-      return fonts?.check(lastCss, text) ?? true;
+      return fonts!.check(lastCss, text);
     } catch {
       return true;
     }
   };
 
-  const select = (font: FontKey, style: StyleBits): FontCache | undefined => {
+  const measure = (text: string) => {
+    if (lastCss !== current) ctx.font = current = lastCss;
+    return ctx.measureText(text);
+  };
+
+  const select = (font: FontKey, style: StyleBits): void => {
     if (fonts?.size !== faces) {
       faces = fonts?.size;
       entries.clear();
       lastStyle = -1;
     }
-    if (font === lastFont && style === lastStyle) return lastEntry;
+    if (
+      style === lastStyle &&
+      font.size === lastFont?.size &&
+      font.weight === lastFont.weight &&
+      font.family === lastFont.family
+    )
+      return;
     lastFont = font;
     lastStyle = style;
-    return (lastEntry = entries.get((lastCss = cssFont(font, style))));
-  };
-
-  const use = (): void => {
-    if (lastCss !== current) ctx.font = current = lastCss;
+    lastCss = cssFont(font, style);
+    lastEntry = entries.get(lastCss);
   };
 
   return markMonotone({
     id: 'canvas',
     width(text, font, style) {
-      const hit = select(font, style)?.w.get(text);
+      select(font, style);
+      const hit = lastEntry?.w.get(text);
       if (hit !== undefined) return hit;
-      use();
-      const w = ctx.measureText(text).width;
-      if (loaded(text)) {
-        const map = entry().w;
+      const w = measure(text).width;
+      if (isLoaded(text)) {
+        const map = getEntry().w;
         if (map.size >= MAX_CACHED) map.clear();
         map.set(text, w);
-      } else current = '';
+      } else {
+        // The context resolved the font to a fallback when `font` was set; set it again
+        // next time so the loaded face is picked up (Chromium keeps the fallback otherwise).
+        current = '';
+      }
       return w;
     },
     metrics(font) {
-      const hit = select(font, 0)?.m;
-      if (hit) return hit;
-      use();
-      const { fontBoundingBoxAscent: a, fontBoundingBoxDescent: d } = ctx.measureText('Mg');
-      if (a === undefined || d === undefined) return tableMeasurer.metrics(font);
-      const out: VerticalMetrics = { ascent: a, descent: d, lineHeight: a + d };
-      if (loaded('Mg')) entry().m = out;
+      select(font, 0);
+      if (lastEntry?.m) return lastEntry.m;
+      const m = measure('Mg');
+      if (m.fontBoundingBoxAscent === undefined || m.fontBoundingBoxDescent === undefined) {
+        return tableMeasurer.metrics(font);
+      }
+      const out: VerticalMetrics = {
+        ascent: m.fontBoundingBoxAscent,
+        descent: m.fontBoundingBoxDescent,
+        lineHeight: m.fontBoundingBoxAscent + m.fontBoundingBoxDescent,
+      };
+      if (isLoaded('Mg')) getEntry().m = out;
       else current = '';
       return out;
     },
