@@ -95,8 +95,10 @@
   lightened columns at 1.13 to 1.34:1. The other titles that change: the light grey column of `redux-dark` and
   `neo-dark` (black), four columns of `dark` (two black, two white) and the two mid-grey columns
   of `neutral` (white). `themeVariables.kanbanColumnLabel<n>` sets the ink of one `cScale` slot. A host page's
-  `--mermaid-textColor` recolours card text but no longer the column titles, whose ink is fixed
-  when the diagram is rendered: set `--mermaid-kanbanColumnLabel<n>` for a title.
+  `--mermaid-textColor` recolours card text but no longer the column titles: the inks a title
+  chooses between are fixed when the diagram is rendered. The choice still follows the fill, so a
+  host that sets `--mermaid-kanbanColumn<n>` can move that title to another of them. Set
+  `--mermaid-kanbanColumnLabel<n>` for a title.
 - **`theme: dark` with `themeVariables.darkMode: true`** (D741): the columns lighten, as under
   `theme: dark` alone, where v12 darkened them. The dark theme's columns follow v12's `dark`,
   which never set `darkMode`; an author's `darkMode` darkens only a light theme.
