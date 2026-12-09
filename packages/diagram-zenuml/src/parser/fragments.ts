@@ -166,6 +166,10 @@ export function parseIfFragment(host: FragmentHost, ctx: FragmentContext): void 
   const start = c.start;
   c.next();
   const cond = c.at(T.LParen) ? host.readParenText('`if` condition').text : undefined;
+  // ZenUML needs `(` after `if`; only `if()` and `if(x)` may have their body still to come.
+  if (cond === undefined && !c.at(T.LBrace)) {
+    host.error(`Expected \`(\` after \`if\`, got ${host.found()}.`);
+  }
   host.skipNewlines();
   const firstBlock = host.parseBlock(ctx.caller, ctx.parentCaller, ctx.depth, 'if', start);
   const sections: ZenumlFragmentSection[] = [];

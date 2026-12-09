@@ -82,4 +82,17 @@ describe('half-typed lines', () => {
       expect(bySeverity('ret =\nA.m()', 'error')).not.toEqual([]);
     });
   });
+
+  // ZenUML rejects these too, so they stay errors.
+  it.each([
+    'try',
+    'try {} catch',
+    'try {} finally',
+    'if',
+    'if\nA.c()',
+    '@Return',
+    'A->B: x\n@reply',
+  ])('%j stays an error', (body) => {
+    expect(bySeverity(body, 'error')).not.toEqual([]);
+  });
 });

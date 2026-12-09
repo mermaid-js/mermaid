@@ -205,6 +205,9 @@ class ZenumlParser extends ZenumlParserBase {
     handler(this, ctx);
   }
 
+  /** Sections ZenUML rejects without a `{ … }` body, unlike `if(x)` or `par`. */
+  private static readonly BODY_REQUIRED: ReadonlySet<string> = new Set(['try', 'catch', 'finally']);
+
   private parseBlock(
     blockCaller: string | undefined,
     blockParent: string | undefined,
@@ -213,7 +216,7 @@ class ZenumlParser extends ZenumlParserBase {
     spanStart?: number
   ): ParsedBlock {
     const { c } = this;
-    if (!c.at(T.LBrace)) {
+    if (!c.at(T.LBrace) && !ZenumlParser.BODY_REQUIRED.has(spanKind)) {
       // A fragment header with no body yet: ZenUML draws it empty and reads on.
       const end = c.start;
       this.st.diagnostics.warning(
@@ -484,6 +487,11 @@ class ZenumlParser extends ZenumlParserBase {
     c.next();
     this.skipSeparators(true);
     const comment = this.takeComment();
+    if (c.at(Kind.EOF)) {
+      // ZenUML rejects a bare `@return` too, so this one stays an error.
+      this.error(`Expected a sender participant after \`@return\`, got ${this.found()}.`);
+      throw STOP;
+    }
     const sender = this.readName('a sender participant after `@return`');
     this.builder.refParticipant(sender.name, sender.range);
     if (!c.eat(T.Arrow) && !c.eat(T.ReturnArrow)) {
