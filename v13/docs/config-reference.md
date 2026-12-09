@@ -622,7 +622,7 @@ Keys not listed here produce an "unknown key" warning and are dropped from diagr
 | `treemap.borderWidth` | number | `1` | ignored (13.0.0) | v12 set a default and never read it. | Unused. |
 | `treemap.valueFontSize` | number | `12` | ignored (13.0.0) | v12 set a default and never read it: values are fitted to their box from the treemap's own sizes, as in v12. | Unused. |
 | `treemap.labelFontSize` | number | `14` | ignored (13.0.0) | v12 set a default and never read it: labels are fitted to their box from the treemap's own sizes, as in v12. | Unused. |
-| `treemap.valueFormat` | string | `","` | honoured (13.0.0) | Re-implements d3-format's specifier grammar (D409) and keeps the full specifier after `$` even when it contains a comma (D900): an empty one is `,`, and one d3-format rejects falls back to `,`. A value that is not a string falls back to `,` with one `TREEMAP_CONFIG_INVALID` warning. | The d3-format specifier values are printed with (`,`, `$0,0`, `.1%`, `$,.2f`, …), with `$0,0` and `$<specifier>` currency prefixes. |
+| `treemap.valueFormat` | string | `","` | honoured (13.0.0) | Re-implements d3-format's specifier grammar (D409) and keeps the full specifier after `$` even when it contains a comma (D900). An empty `valueFormat` is `,`. A `$` with an empty specifier prints a `$` prefix and the default format, without grouping. One d3-format rejects falls back to `,`. A value that is not a string falls back to `,` with one `TREEMAP_CONFIG_INVALID` warning. | The d3-format specifier values are printed with (`,`, `$0,0`, `.1%`, `$,.2f`, …), with `$0,0` and `$<specifier>` currency prefixes. |
 
 ## `kanban`
 

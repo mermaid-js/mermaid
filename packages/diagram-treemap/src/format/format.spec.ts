@@ -26,7 +26,7 @@ describe('d3Format', () => {
   });
 });
 
-describe('treemapValueFormat (v12 renderer.ts:50-77)', () => {
+describe('treemapValueFormat (D409, D900)', () => {
   it.each([
     ['$0,0', 1234567, '$1,234,567'],
     ['$,.2f', 1234.5, '$1,234.50'],
