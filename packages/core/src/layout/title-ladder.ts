@@ -9,7 +9,7 @@ import type {
   LayoutGroup,
   LayoutModel,
 } from './types.ts';
-import { titleCrossings } from './validate.ts';
+import { countTitleCrossings } from './validate.ts';
 
 /** The places an `auto` title is tried at, in order. A group's ladder ends at its `titleLadder`. */
 const LADDER = ['top-left', 'top-center', 'top-right', 'bottom-center'] as const;
@@ -41,9 +41,9 @@ export function layoutTitles(
   const step = (g: LayoutGroup) => steps.get(g.id) ?? 0;
   let best: { model: LayoutModel; warnings: EngineWarning[]; crossings: number } | undefined;
   let before = '';
-  // At most four layouts: each round moves every crossed group at least one step, and a crossed
-  // group at the end of its ladder ends the walk.
-  for (;;) {
+  // At most four layouts (`LADDER.length`): even when a different group is crossed each round,
+  // the walk stops after `LADDER.length` layouts (D899).
+  for (const _ of LADDER) {
     const tried = withTitleRoom({
       ...graph,
       groups: graph.groups.map((group) => {
@@ -54,9 +54,7 @@ export function layoutTitles(
     const warnings: EngineWarning[] = [];
     const model = engine(tried, { ...ctx, warn: (w) => warnings.push(w) });
     // Per group, in `graph`'s order: how many routes run through its title.
-    const crossed = tried.groups.map(
-      (g) => titleCrossings({ ...tried, groups: [g] }, model).length
-    );
+    const crossed = countTitleCrossings(tried, model);
     const crossings = crossed.reduce((a, b) => a + b, 0);
     const crossedOnLadder = graph.groups.filter((g, i) => g.titleLadder && crossed[i]! > 0);
     if (!best || crossings < best.crossings || crossedOnLadder.length === 0)
@@ -80,6 +78,6 @@ export function layoutTitles(
       steps.set(g.id, filled ? LADDER.indexOf(g.titleLadder!) : step(g) + 1);
     }
   }
-  for (const w of best.warnings) ctx?.warn?.(w);
-  return best.model;
+  for (const w of best!.warnings) ctx?.warn?.(w);
+  return best!.model;
 }

@@ -149,7 +149,11 @@ describe('flowchart subgraph title position', () => {
     // The top-level key in front matter, the flowchart key from the site.
     const text = await render('baseline/subgraphs/title-position-config.mmd', {
       site: { flowchart: { groupTitlePosition: 'bottom-left' } },
-      edit: (s) => s.replace('  flowchart:\n    groupTitlePosition', '  groupTitlePosition'),
+      edit: (s) =>
+        s.replace(
+          '  flowchart:\n    groupTitlePosition: bottom-left',
+          '  groupTitlePosition: top-right'
+        ),
     });
     expect(text.warnings).toEqual([]);
     const fromText = text.clusters.get('handlers.py')!;
@@ -197,6 +201,16 @@ describe('flowchart subgraph title position', () => {
       ['FLOWCHART_CONFIG_IGNORED', 'groupTitlePosition'],
     ]);
     expect(clusters.get('plain')!.across).toBeCloseTo(0.5, 2);
+    expect(clusters.get('plain')!.down).toBeLessThan(0.3);
+  });
+
+  it('does not warn on an invalid top-level value when flowchart.groupTitlePosition is valid', async () => {
+    const { clusters, warnings } = await render(
+      'baseline/subgraphs/title-position-per-subgraph.mmd',
+      { site: { groupTitlePosition: 'middle', flowchart: { groupTitlePosition: 'top-left' } } }
+    );
+    expect(warnings).toEqual([]);
+    expect(clusters.get('plain')!.across).toBeLessThan(0.4);
     expect(clusters.get('plain')!.down).toBeLessThan(0.3);
   });
 

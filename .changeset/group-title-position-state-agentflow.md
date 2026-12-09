@@ -6,4 +6,4 @@
 'mermaid': patch
 ---
 
-feat: `state.groupTitlePosition` and `agentflow.groupTitlePosition` (and the top-level `groupTitlePosition`) place a composite state or flow title at the `top-left`, `top-center` or `top-right`, or with `auto` where no edge runs through it; a `bottom-…` value is ignored with a warning.
+feat: `state.groupTitlePosition` and `agentflow.groupTitlePosition` (and the top-level `groupTitlePosition`) place a composite state or flow title at the `top-left`, `top-center` or `top-right`, or with `auto` at the first clear top place (or else the one with the fewest edge crossings, best effort); a `bottom-…` value is ignored with a warning.
