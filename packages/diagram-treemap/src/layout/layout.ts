@@ -581,6 +581,44 @@ function placeBlockLabel(
   return placedBlock(b, fontAt(size), centre);
 }
 
+/**
+ * The largest integer size in `[min, start]` that `fits`, or `min` when none does (`min` itself
+ * is never asked), as stepping down from `start` 1 px at a time finds it when a smaller size
+ * fits wherever a larger one does. `startFits` is the answer for `start`. `guess` is tried
+ * first, then its neighbour, so a block that scales with its size takes two questions.
+ * Without `monotone` nothing says a smaller size fits where a larger one does, so it steps.
+ */
+function largestFit(
+  min: number,
+  start: number,
+  startFits: boolean,
+  fits: (size: number) => boolean,
+  guess: number,
+  monotone: boolean
+): number {
+  if (startFits || start <= min) return start;
+  if (!monotone) {
+    let size = start - 1;
+    while (size > min && !fits(size)) size--;
+    return size;
+  }
+  // The answer is in [lo, hi]: `lo` fits or is `min`, every size above `hi` does not fit.
+  let lo = min;
+  let hi = start - 1;
+  const ask = (wanted: number): boolean => {
+    const size = Math.min(hi, Math.max(lo + 1, wanted));
+    const ok = fits(size);
+    if (ok) lo = size;
+    else hi = size - 1;
+    return ok;
+  };
+  // The guess, then the size beside it on the side the answer is.
+  if (lo < hi && ask(Math.floor(guess)) && lo < hi) ask(lo + 1);
+  else if (lo < hi) ask(hi);
+  while (lo < hi) ask((lo + hi + 1) >> 1);
+  return lo;
+}
+
 /** Multi-line or styled leaf label fitting (markdown, HTML tags, inline boxes). */
 function fitBlockLeaf(
   ctx: LeafFitContext,
@@ -593,15 +631,32 @@ function fitBlockLeaf(
     if (b === undefined) blocks.set(s, (b = blockOf(read, fontAt(s), frame.measurer)));
     return b;
   };
-  let size = ctx.startSize;
-  while (block(size).width > availableWidth && size > fit.minLabelSize) size--;
-  while (
-    block(size).height + fit.gap + valueSizeOf(size, fit) > availableHeight &&
-    size > fit.minLabelSize
-  ) {
-    size--;
-  }
-  if (size < fit.minLabelSize) return {};
+  // v12 shrank 1 px at a time, to the width and then to the height with the value under it.
+  // Under a monotone measurer a block is no wider and no taller at a smaller size, so a search
+  // finds the same size. Each size is a label layout, and with HTML labels a layout in the DOM,
+  // whose boxes are taken to shrink with the font as the text does.
+  const monotone = isMonotoneMeasurer(frame.measurer);
+  const min = fit.minLabelSize;
+  const wide = block(ctx.startSize).width;
+  let size = largestFit(
+    min,
+    ctx.startSize,
+    wide <= availableWidth,
+    (s) => block(s).width <= availableWidth,
+    (ctx.startSize * availableWidth) / wide,
+    monotone
+  );
+  const tall = (s: number): number => block(s).height + fit.gap + valueSizeOf(s, fit);
+  const high = tall(size);
+  size = largestFit(
+    min,
+    size,
+    high <= availableHeight,
+    (s) => tall(s) <= availableHeight,
+    (size * availableHeight) / high,
+    monotone
+  );
+  if (size < min) return {};
   const centre = leafCentre(box);
   const b = block(size);
   const label = placeBlockLabel(ctx, b, size, centre);
