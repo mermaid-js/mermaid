@@ -28,7 +28,7 @@ function glyphCuts(text: string): number[] {
   return [...cuts, text.length];
 }
 
-describe('emoji sequences in the table measurer (D895)', () => {
+describe('emoji sequences in the table measurer (D895, D900)', () => {
   it('measures a family, a profession with a skin tone, a flag, a keycap and a plain emoji as one em', () => {
     expect(width(FAMILY)).toBe(10);
     expect(width(HEALTH_WORKER)).toBe(10);
@@ -62,13 +62,76 @@ describe('emoji sequences in the table measurer (D895)', () => {
 
   it('adds no width for an emoji after a ZWJ only: a letter after one keeps its advance', () => {
     expect(width('a‍b')).toBe(width('ab'));
-    expect(width('a‍😀')).toBe(width('a'));
     expect(width(`${PLAIN}‍`)).toBe(10);
   });
 
-  it('measures a keycap mark without a key as nothing, and a key without one as itself', () => {
-    expect(width('a⃣')).toBe(width('a'));
+  // D900: a ZWJ joins only after an emoji (past U+FE0F and a skin tone).
+  it('joins through a ZWJ only after an emoji', () => {
+    expect(width('a‍😀')).toBeCloseTo(width('a') + 10, 9);
+    expect(width('‍😀')).toBe(10);
+    expect(width('a‍∀')).toBe(width('a∀'));
+    expect(width('a‍→b')).toBe(width('a→b'));
+    expect(width('中‍😀')).toBe(20);
+    expect(width('🇸‍😀')).toBe(20);
+    expect(width('😀🏽‍😀')).toBe(10);
+    expect(width('❤️‍😀')).toBe(10);
+  });
+
+  it('measures a chain of emoji a ZWJ joins as one glyph, a sequence browsers lack included (D900)', () => {
+    expect(width('😀‍😀‍😀')).toBe(10);
+  });
+
+  it('joins the pictographs and the symbols U+2100–2BFF through a ZWJ, and nothing past them', () => {
+    expect(width('🐈‍⬛')).toBe(10); // U+2B1B
+    expect(width('🙂‍↔️')).toBe(10); // U+2194
+    expect(width('😀‍℀')).toBe(10); // U+2100
+    expect(width('😀‍\u2bff')).toBe(10);
+    expect(width('😀‍🀄')).toBe(10); // U+1F004
+    expect(width('😀‍‼')).toBeCloseTo(10 + width('‼'), 9); // U+203C
+    expect(width('😀‍\u2c00')).toBeCloseTo(10 + width('\u2c00'), 9);
+    expect(width('😀‍𠀋')).toBe(20); // astral CJK keeps its em
+  });
+
+  it('joins a skin tone to the emoji right before it only, U+1F3FB–1F3FF', () => {
+    expect(width('🏽')).toBe(10);
+    expect(width('👋🏻')).toBe(10);
+    expect(width('👋🏿')).toBe(10);
+    expect(width('🚀🏽')).toBe(10);
+    expect(width(`👋${'🏽'.repeat(50)}`)).toBe(500);
+    expect(width('a🏽')).toBeCloseTo(width('a') + 10, 9);
+  });
+
+  it('measures a symbol made an emoji by U+FE0F or a skin tone as one em, else as itself', () => {
+    expect(width('❤️')).toBe(10);
+    expect(width('❤️‍🔥')).toBe(10);
+    expect(width('☝🏽')).toBe(10);
+    expect(width('❤️‍🔥', Style.Mono)).toBeCloseTo(12, 9);
+    expect(width('❤️‍🔥', Style.Bold)).toBe(10);
+    expect(width('❤')).toBeLessThan(10);
+    expect(width('a❤b')).toBeCloseTo(width('a') + width('❤') + width('b'), 9);
+    expect(width('é️')).toBe(width('é'));
+  });
+
+  it('gives a keycap mark after a key what makes the key one em, and measures it as itself elsewhere', () => {
     expect(width('1️')).toBe(width('1'));
+    expect(width('⃣')).toBeGreaterThan(0);
+    expect(width('a⃣')).toBeCloseTo(width('a') + width('⃣'), 9);
+  });
+
+  it('measures the other combining marks for symbols as themselves', () => {
+    for (const mark of ['\u20d0', '\u20d7', '\u20dd', '\u20e2', '\u20e4', '\u20ff']) {
+      expect(width(mark), mark).toBeGreaterThan(0);
+      expect(width(`1${mark}`), mark).toBeCloseTo(width('1') + width(mark), 9);
+    }
+  });
+
+  it('measures a slice cut between code points as the text cut out: nothing before it counts', () => {
+    const text = `${FAMILY}${FLAG}🇳${HEALTH_WORKER}❤️‍🔥#️⃣`;
+    const cuts = [0];
+    for (const ch of text) cuts.push((cuts.at(-1) ?? 0) + ch.length);
+    for (const from of cuts)
+      for (const to of cuts.filter((c) => c >= from))
+        expect(slice(text, from, to), `${from} ${to}`).toBe(width(text.slice(from, to)));
   });
 
   it('gives every slice the width of the sliced text, and the units of its parts', () => {

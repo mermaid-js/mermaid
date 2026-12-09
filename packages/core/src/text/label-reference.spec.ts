@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LabelBoxSpan } from '../svg/writer.ts';
 import type { SafeValue } from '../svg/types.ts';
-import { SPACE } from '../parser-kit/char-codes.ts';
+import { ASCII_MAX, LATIN1_MAX, SPACE } from '../parser-kit/char-codes.ts';
 import { entityAt } from './entities.ts';
 import { familyNames } from './fonts.ts';
 import { createTableMeasurer } from './font-tables.ts';
@@ -25,7 +25,7 @@ import {
   type VerticalMetrics,
 } from './measurer.ts';
 import { FACES } from './metrics.ts';
-import { SLICE, UNITS, glyphEnd, tableMeasurer } from './table.ts';
+import { SLICE, tableMeasurer } from './table.ts';
 
 // The current label layout against the layout as it was before advance units were summed once
 // per word and `<br>` lines skipped needless work (the reference at the end of this file):
@@ -56,6 +56,10 @@ const CHARS = [
   '🇳',
   '1️⃣',
   '👋🏽',
+  '👋🏻', // D900: the first skin tone, a keycap mark alone, a symbol made an emoji, a lone tone
+  '\u20e3',
+  '❤️‍🔥',
+  '🏽',
   '𠀋', // astral CJK
   '\ufdd0', // the inline-box placeholder, plain text without boxes
   '\u00a0', // white space other than the space: no-break, ideographic, form feed
@@ -279,8 +283,9 @@ describe('label layout against the layout before (b14915334)', () => {
 // measurer `table` made from the built-in rows, and `referenceLayoutLabel` at the end, which
 // lays out with this copy of the table measurer in place of the current one. Other table
 // measurers (font tables, D645) keep their own slice, as label layout used it then. Since
-// emoji sequences measure as one glyph (mermaid-v13#1690, D895), the copy's advances are the
-// current measurer's, of the sliced text, and `split` cuts between glyphs.
+// emoji sequences measure as one glyph (mermaid-v13#1690, D895, D900), the copy's table measurer
+// finds them with a pattern of its own (`RE_GLYPH`), not with the current measurer's rules, and
+// `split` cuts between the glyphs that pattern finds.
 
 interface Face {
   regular: Uint16Array;
@@ -344,23 +349,125 @@ type Row = readonly [number, number, number, string, string];
 const builtInRow = (name: string): Row | undefined =>
   FACES[ALIASES.has(name) ? MONO_FACE : SANS_ALIASES.has(name) ? FALLBACK : name];
 
+// Table index of a code point: printable ASCII, then Latin-1 from U+00A0.
+const LATIN1_AT = 0x7f - 0x20;
+
+function isWide(c: number): boolean {
+  return (
+    (c >= 0x1100 && c <= 0x115f) ||
+    (c >= 0x2e80 && c <= 0xa4cf) ||
+    (c >= 0xac00 && c <= 0xd7a3) ||
+    (c >= 0xf900 && c <= 0xfaff) ||
+    (c >= 0xfe30 && c <= 0xfe4f) ||
+    (c >= 0xff00 && c <= 0xff60) ||
+    (c >= 0xffe0 && c <= 0xffe6) ||
+    // A high surrogate stands for an astral character (emoji, CJK extensions): one em.
+    (c >= 0xd800 && c <= 0xdbff)
+  );
+}
+
+function isZeroWidth(c: number): boolean {
+  return (
+    c < 0x20 ||
+    (c >= 0x7f && c < 0xa0) ||
+    c === 0xad ||
+    (c >= 0x300 && c <= 0x36f) ||
+    (c >= 0x200b && c <= 0x200f) ||
+    (c >= 0xdc00 && c <= 0xdfff) ||
+    (c >= 0xfe00 && c <= 0xfe0f) ||
+    c === 0xfeff
+  );
+}
+
+// Added (mermaid-v13#1690, D895, D900): the glyphs that measure as one, written apart from the
+// current measurer. An emoji is a pictograph (U+1F000–1FFFF, not half a flag or a skin tone) or a
+// symbol (U+2100–2BFF); a skin tone right after it and a U+FE0F join it, and a ZWJ joins the next
+// emoji to it.
+const EMOJI = '[\u{1F000}-\u{1F1E5}\u{1F200}-\u{1F3FA}\u{1F400}-\u{1FFFF}\u2100-\u2BFF]';
+const WITH = '[\u{1F3FB}-\u{1F3FF}]?\uFE0F?';
+const RE_GLYPH = new RegExp(
+  `[\u{1F1E6}-\u{1F1FF}]{2}|[0-9#*]\uFE0F?\u20E3|${EMOJI}${WITH}(?:\u200D${EMOJI}${WITH})*`,
+  'uy'
+);
+// What joins any glyph: zero width characters and tags (U+E0000–E0FFF).
+const joins = (cp: number): boolean => (cp > 0xffff ? cp >> 12 === 0xe0 : isZeroWidth(cp));
+
+/** The advance units of the code unit `c` in `table` (`other` where it has none), on its own. */
+function unitAdvance(c: number, mono: boolean, table: Uint16Array, other: number): number {
+  if (isZeroWidth(c)) return 0;
+  if (isWide(c)) return mono ? 1200 : 1000;
+  if (mono) return 600;
+  if (c < ASCII_MAX) return table[c - 0x20] ?? other;
+  if (c <= LATIN1_MAX) return table[c - 0xa0 + LATIN1_AT] ?? other;
+  return other;
+}
+
 /**
- * The width of `text[from, to)`: `(units * size) / 1000`, where `units` are the current table
- * measurer's for the sliced text. Changed from the copy (mermaid-v13#1690, D895): an emoji
- * sequence measures as one glyph, so the reference takes its advances from the measurer, of the
- * slice cut out, which the current layout must match without cutting it.
+ * The advance units of a glyph `RE_GLYPH` found: one em, except a symbol nothing makes an emoji
+ * (no U+FE0F or skin tone right after it), which measures as itself.
+ */
+function glyphUnits(glyph: string, mono: boolean, table: Uint16Array, other: number): number {
+  const first = glyph.codePointAt(0) as number;
+  const next = glyph.codePointAt(1) ?? 0;
+  const asEmoji =
+    first > 0xffff || first < 0x80 || next === 0xfe0f || (next >= 0x1f3fb && next <= 0x1f3ff);
+  return asEmoji ? (mono ? 1200 : 1000) : unitAdvance(first, mono, table, other);
+}
+
+/**
+ * The glyphs of `text`, each with what joins it: a glyph `RE_GLYPH` finds, else a code point. Changed
+ * from the copy (mermaid-v13#1690): wrapping cuts between these.
+ */
+function glyphs(text: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < text.length; ) {
+    RE_GLYPH.lastIndex = i;
+    const m = RE_GLYPH.exec(text);
+    let end = m ? i + m[0].length : i + ((text.codePointAt(i) as number) > 0xffff ? 2 : 1);
+    for (let cp = 0; end < text.length && joins((cp = text.codePointAt(end) as number)); )
+      end += cp > 0xffff ? 2 : 1;
+    out.push(text.slice(i, end));
+    i = end;
+  }
+  return out;
+}
+
+/**
+ * The width of `text[from, to)` in face `f`: `(units * size) / 1000`, where `units` sums integer
+ * advances, so label layout can measure a slice of a label without slicing it. Changed from the
+ * copy (mermaid-v13#1690, D895, D900): it measures the slice cut out, an emoji sequence as one
+ * glyph, and a tag as nothing.
  */
 function tableWidth(
+  f: Face,
   text: string,
   from: number,
   to: number,
   font: FontKey,
   style: StyleBits
 ): number {
+  const mono = (style & Style.Mono) !== 0;
   const size = style & (Style.Sub | Style.Sup) ? font.size / SMALLER : font.size;
-  return (
-    (tableMeasurer[UNITS].units(text.slice(from, to), 0, to - from, font, style) * size) / 1000
-  );
+  const bold = (style & Style.Bold) !== 0 || font.weight >= 600;
+  const table = bold ? f.bold : f.regular;
+  const other = bold ? f.boldDefault : f.regularDefault;
+  const part = text.slice(from, to);
+  let units = 0;
+  for (let i = 0; i < part.length; ) {
+    RE_GLYPH.lastIndex = i;
+    const m = RE_GLYPH.exec(part);
+    if (m) {
+      units += glyphUnits(m[0], mono, table, other);
+      i += m[0].length;
+      continue;
+    }
+    const c = part.charCodeAt(i);
+    const tag = (part.codePointAt(i) as number) >> 12 === 0xe0;
+    if (c >= SPACE && c < ASCII_MAX) units += mono ? 600 : (table[c - SPACE] ?? other);
+    else if (!tag) units += unitAdvance(c, mono, table, other);
+    i += tag ? 2 : 1;
+  }
+  return (units * size) / 1000;
 }
 
 /** Measures `text[from, to)` as `width` measures that slice, bit for bit, without slicing it. */
@@ -397,7 +504,8 @@ function tableMeasurerWith(row: (name: string) => Row | undefined, id: string): 
     return f;
   };
 
-  const slice: Slice = (text, from, to, font, style) => tableWidth(text, from, to, font, style);
+  const slice: Slice = (text, from, to, font, style) =>
+    tableWidth(faceFor(font.family), text, from, to, font, style);
 
   const measurer: Measurer = {
     id,
@@ -936,8 +1044,7 @@ function split(
   let chunkWidth = 0;
   let prev = '';
   // Changed from the copy (mermaid-v13#1690, D895): split between glyphs, not code points.
-  for (let i = 0, end = 0; i < part.length; i = end) {
-    const ch = part.slice(i, (end = glyphEnd(part, i)));
+  for (const ch of glyphs(part)) {
     const w = charWidth(ch, style);
     const joined = chunk === '' || prev.endsWith(ZWJ) || w === 0 || ch.trim() === '';
     if (!joined && chunkWidth + w > max) {
