@@ -88,6 +88,9 @@ const PROBE_FOLLOWS = /* @__PURE__ */ kindSet(
   T.ReturnArrow
 );
 
+/** Tokens that start a participant declaration: several may share a line (`A B C`). */
+const PARTICIPANT_START = /* @__PURE__ */ kindSet(T.Ident, T.String, T.Annotator, T.Stereotype);
+
 export const STMT_END = /* @__PURE__ */ kindSet(
   Kind.Newline,
   T.Semi,
@@ -545,7 +548,7 @@ export abstract class ZenumlParserBase {
     const aliasRead = this.c.eat(T.As) ? this.readAlias() : undefined;
     const { style, end } = this.readParticipantStyle(aliasRead?.end ?? nameRead.range.end);
 
-    this.assertStmtEnd('participant declaration');
+    if (PARTICIPANT_START[this.c.kind] !== 1) this.assertStmtEnd('participant declaration');
     const attrs = { ...prefixes, ...style };
     const decl = this.builder.declareParticipant({
       id: nameRead.name,
@@ -579,14 +582,10 @@ export abstract class ZenumlParserBase {
     if (!c.at(T.Ident)) {
       this.fail(`Expected a participant alias after \`as\`, got ${this.found()}.`);
     }
-    const start = c.start;
-    let end = c.end;
+    const text = c.text;
+    const end = c.end;
     c.next();
-    while (c.at(T.Ident)) {
-      end = c.end;
-      c.next();
-    }
-    return { text: this.src.slice(start, end).trim(), end };
+    return { text, end };
   }
 
   private readGroupHeader(): { readonly label?: string; readonly color?: string } {

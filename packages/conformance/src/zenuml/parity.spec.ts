@@ -47,8 +47,6 @@ const KNOWN: Readonly<Record<string, string>> = {
     '`ref(Shared, B)` adds a participant `Shared` and draws the ref box without a title; ZenUML titles the box `Shared`.',
   'zenuml-parity/cases/20-chained-and-args':
     'A typed assignment (`T x = A.m()`) labels the return `T x`; ZenUML labels it `x` and also adds `T` as a participant.',
-  'zenuml-parity/cases/23-multi-on-line':
-    'Several participants on one line (`A B C`, `group { A B }`) are refused.',
   'zenuml-parity/cases/24-bare-self-block':
     'A bare self call (`doWork` or `doWork {` inside a block) is refused or read as a participant.',
   'zenuml-parity/cases/25-emoji': 'Emoji participants and labels (`[rocket]A`) are refused.',
@@ -71,16 +69,14 @@ const KNOWN: Readonly<Record<string, string>> = {
   'zenuml-parity/cases/c12-fragments-return':
     'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`.',
   'zenuml-parity/ordinary/async-3':
-    'Several participants on one line (`A B C`, `group { A B }`) are refused.',
-  'zenuml-parity/ordinary/repro-unnamed-group':
-    'Several participants on one line (`A B C`, `group { A B }`) are refused.',
+    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`.',
   'zenuml-parity/ordinary/fragment-issue':
-    'Several participants on one line (`A B C`, `group { A B }`) are refused.',
+    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`.',
   'zenuml-parity/ordinary/interaction':
     'A bare self call (`doWork` or `doWork {` inside a block) is refused or read as a participant.',
   'zenuml-parity/ordinary/method-chain-flattening': 'A chained call (`A.m1.m2`) is refused.',
   'zenuml-parity/ordinary/return-assign-ltr':
-    'Several participants on one line (`A B C`, `group { A B }`) are refused.',
+    'A call written without parentheses (`A.m`) is drawn as `m()`; ZenUML draws `m`. An assignment from a self call (`x = B.m` inside B) draws a return arrow to itself; ZenUML draws none.',
   'zenuml-parity/ordinary/creation-return':
     'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
   'zenuml-parity/ordinary/creation-rtl':
