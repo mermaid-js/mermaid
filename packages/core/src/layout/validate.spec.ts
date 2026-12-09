@@ -328,6 +328,51 @@ describe('titleCrossings (#675)', () => {
   it('skips a group without a title', () => {
     expect(titleCrossings(graph, good())).toEqual([]);
   });
+
+  it('bounds cell allocation for an oversized title box and still detects crossings', () => {
+    // A 1,000,000 × 1,000,000 title box would span ~60 million 128 px cells if indexed per cell.
+    // Adding a second normal group ensures `hitSegment` exercises its grid + overflow-list branch.
+    const huge: LayoutGraph = {
+      ...graph,
+      groups: [
+        { ...graph.groups[0]!, id: 'huge', title: { width: 1_000_000, height: 1_000_000 } },
+        { ...graph.groups[0]!, id: 'small', title: { width: 20, height: 10 } },
+      ],
+    };
+    const model = routed([50, 20], [50, 75]);
+    const baseGroup = model.groups.get('g')!;
+    model.groups.clear();
+    model.groups.set('huge', { ...baseGroup, title: { x: 0, y: 0 } });
+    model.groups.set('small', { ...baseGroup, title: { x: 500, y: 500 } });
+    expect(titleCrossings(huge, model)).toEqual(['e x huge']);
+
+    // An edge far outside the oversized box does not cross it.
+    const miss = routed([2_000_000, 0], [2_000_000, 100]);
+    miss.groups.clear();
+    miss.groups.set('huge', { ...baseGroup, title: { x: 0, y: 0 } });
+    miss.groups.set('small', { ...baseGroup, title: { x: 500, y: 500 } });
+    expect(titleCrossings(huge, miss)).toEqual([]);
+
+    // No edges: returns immediately without indexing.
+    const noEdges: LayoutModel = { ...model, edges: new Map() };
+    expect(titleCrossings(huge, noEdges)).toEqual([]);
+  });
+
+  it('ignores non-finite title boxes and edge endpoints without looping', () => {
+    const model = good();
+    const g = model.groups.get('g')!;
+    for (const title of [
+      { x: Infinity, y: 75 },
+      { x: -Infinity, y: 75 },
+      { x: Number.NaN, y: 75 },
+    ]) {
+      const m: LayoutModel = { ...model, groups: new Map([['g', { ...g, title }]]) };
+      expect(titleCrossings(titled, m)).toEqual([]);
+    }
+    expect(titleCrossings(titled, routed([Infinity, 0], [Infinity, 100]))).toEqual([]);
+    expect(titleCrossings(titled, routed([-Infinity, 0], [50, 75]))).toEqual([]);
+    expect(titleCrossings(titled, routed([Number.NaN, 0], [50, 75]))).toEqual([]);
+  });
 });
 
 describe('boxCrossings (D877)', () => {

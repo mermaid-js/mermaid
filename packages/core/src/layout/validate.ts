@@ -310,16 +310,28 @@ function enters(r: Rect, a: Point, b: Point): boolean {
   return inside(a) || inside(b) || c.some((p, i) => cross(a, b, p, c[(i + 1) % 4]!));
 }
 
-// Spatial hash cell size (px) for indexing title boxes so crossing checks run in one linear-ish
-// pass over route segments instead of groups × route points.
+// Spatial hash cell size (px) and per-title cell cap for indexing title boxes so crossing checks
+// run in one linear-ish pass over route segments without unbounded bucket allocation on huge boxes.
 const TITLE_CELL = 128;
+const MAX_TITLE_CELLS = 64;
 const cell = (v: number): number => Math.floor(v / TITLE_CELL);
 const cellKey = (x: number, y: number): number => y * 1e7 + x;
+const finiteRect = (r: Rect): boolean =>
+  ![r.x0, r.y0, r.x1, r.y1].some(bad) && r.x0 < r.x1 && r.y0 < r.y1;
+
+type CellBounds = readonly [x0: number, x1: number, y0: number, y1: number];
 
 interface TitleIndex {
   readonly boxes: readonly (readonly [index: number, r: Rect])[];
   readonly grid: Map<number, number[]>;
+  readonly large: number[];
   readonly mark: Int32Array;
+}
+
+function eachCell([x0, x1, y0, y1]: CellBounds, visit: (key: number) => void): void {
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) visit(cellKey(x, y));
+  }
 }
 
 function hitSegment(
@@ -329,6 +341,7 @@ function hitSegment(
   edgeNum: number,
   onHit: (groupIndex: number) => void
 ): void {
+  if (badPoint(a) || badPoint(b)) return;
   const test = (bi: number): void => {
     if (idx.mark[bi] === edgeNum) return;
     const [gi, r] = idx.boxes[bi]!;
@@ -337,42 +350,46 @@ function hitSegment(
       onHit(gi);
     }
   };
-  const x0 = cell(Math.min(a.x, b.x));
-  const x1 = cell(Math.max(a.x, b.x));
-  const y0 = cell(Math.min(a.y, b.y));
-  const y1 = cell(Math.max(a.y, b.y));
-  if ((x1 - x0 + 1) * (y1 - y0 + 1) >= idx.boxes.length) {
+  const bounds: CellBounds = [
+    cell(Math.min(a.x, b.x)),
+    cell(Math.max(a.x, b.x)),
+    cell(Math.min(a.y, b.y)),
+    cell(Math.max(a.y, b.y)),
+  ];
+  if ((bounds[1] - bounds[0] + 1) * (bounds[3] - bounds[2] + 1) >= idx.boxes.length) {
     for (let bi = 0; bi < idx.boxes.length; bi++) test(bi);
     return;
   }
-  for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      const list = idx.grid.get(cellKey(x, y));
-      if (list) for (const bi of list) test(bi);
-    }
-  }
+  for (const bi of idx.large) test(bi);
+  eachCell(bounds, (k) => {
+    const list = idx.grid.get(k);
+    if (list) for (const bi of list) test(bi);
+  });
 }
 
 function indexTitles(graph: LayoutGraph, model: LayoutModel): TitleIndex {
   const boxes: [number, Rect][] = [];
   const grid = new Map<number, number[]>();
+  const large: number[] = [];
   graph.groups.forEach((g, i) => {
     const placed = model.groups.get(g.id);
     if (!g.title || !placed) return;
     const t = rect({ ...placed.title, ...g.title });
     const r = { x0: t.x0 + SLACK, y0: t.y0 + SLACK, x1: t.x1 - SLACK, y1: t.y1 - SLACK };
-    if (r.x0 >= r.x1 || r.y0 >= r.y1) return;
+    if (!finiteRect(r)) return;
     const bi = boxes.push([i, r]) - 1;
-    for (let y = cell(r.y0); y <= cell(r.y1); y++) {
-      for (let x = cell(r.x0); x <= cell(r.x1); x++) {
-        const k = cellKey(x, y);
-        const list = grid.get(k);
-        if (list) list.push(bi);
-        else grid.set(k, [bi]);
-      }
+    const bounds: CellBounds = [cell(r.x0), cell(r.x1), cell(r.y0), cell(r.y1)];
+    if ((bounds[1] - bounds[0] + 1) * (bounds[3] - bounds[2] + 1) > MAX_TITLE_CELLS) {
+      large.push(bi);
+      return;
     }
+    eachCell(bounds, (k) => {
+      const list = grid.get(k);
+      if (list) list.push(bi);
+      else grid.set(k, [bi]);
+    });
   });
-  return { boxes, grid, mark: new Int32Array(boxes.length) };
+  return { boxes, grid, large, mark: new Int32Array(boxes.length) };
 }
 
 function walkTitleCrossings(
@@ -380,6 +397,7 @@ function walkTitleCrossings(
   model: LayoutModel,
   onHit: (groupIndex: number, edgeId: string) => void
 ): void {
+  if (model.edges.size === 0) return;
   const idx = indexTitles(graph, model);
   if (idx.boxes.length === 0) return;
   let edgeNum = 0;

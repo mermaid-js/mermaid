@@ -42,8 +42,8 @@ export function layoutTitles(
   let best: { model: LayoutModel; warnings: EngineWarning[]; crossings: number } | undefined;
   let before = '';
   // At most four layouts (`LADDER.length`): even when a different group is crossed each round,
-  // the walk stops after four layouts (D899).
-  for (let round = 0; round < 4; round++) {
+  // the walk stops after `LADDER.length` layouts (D899).
+  for (const _ of LADDER) {
     const tried = withTitleRoom({
       ...graph,
       groups: graph.groups.map((group) => {
