@@ -1,10 +1,17 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { readFace } from './font.ts';
 import { generateMetrics, TABLE_CODES } from './generate.ts';
-import { FONT_FILES, METRICS_PATH, SYSTEM_FONT_DIR } from './sources.ts';
+import {
+  FONT_FILES,
+  fontPaths,
+  METRICS_PATH,
+  OPT_IN_FONT_FILES,
+  OPT_IN_METRICS_PATH,
+  SYSTEM_FONT_DIR,
+  type FontFiles,
+} from './sources.ts';
 import { buildFont } from './testing/build-font.ts';
 
 const SOFT_HYPHEN = 0xad;
@@ -56,11 +63,19 @@ function packExpected(defaultAdvance: number, overrides?: ReadonlyMap<number, nu
   }).join('');
 }
 
-// The font files are not shipped. Where they are installed (macOS), the committed table must be
+// The font files are not shipped. Where they are installed (macOS), the committed tables must be
 // exactly what the generator writes from them; elsewhere this check is skipped.
-const fontsPresent = FONT_FILES.every(
-  (f) => existsSync(join(SYSTEM_FONT_DIR, f.regular)) && existsSync(join(SYSTEM_FONT_DIR, f.bold))
-);
+const fontsPresent = [...FONT_FILES, ...OPT_IN_FONT_FILES].every((f) => {
+  const { regular, bold } = fontPaths(f, SYSTEM_FONT_DIR);
+  return existsSync(regular) && existsSync(bold);
+});
+
+/** The committed row of `family`, as the generator writes it. */
+function committedRow(family: string): string {
+  const source = readFileSync(METRICS_PATH, 'utf8');
+  const start = source.indexOf(`  ${family}: [\n`);
+  return source.slice(start, source.indexOf('  ],\n', start));
+}
 
 describe('gen-metrics', () => {
   it('generates tables for simple and quoted family names and zeroes soft hyphen', () => {
@@ -111,7 +126,9 @@ describe('gen-metrics', () => {
         '// `pnpm --filter @mermaid-js/gen-metrics generate`.\n' +
         '// Per family: ascent, descent, line gap (thousandths of an em, from hhea), then regular\n' +
         '// and bold advance widths for U+0020–U+007E and U+00A0–U+00FF, two base-36 digits each.\n' +
+        '// A null prototype, so a family named `constructor` or `__proto__` has no row.\n' +
         'export const FACES: Record<string, readonly [number, number, number, string, string]> = {\n' +
+        '  __proto__: null as never,\n' +
         '  arial: [\n' +
         '    905,\n' +
         '    212,\n' +
@@ -149,15 +166,39 @@ describe('gen-metrics', () => {
     );
   });
 
+  const read = (list: readonly FontFiles[]) =>
+    list.map((files) => {
+      const { regular, bold } = fontPaths(files, SYSTEM_FONT_DIR);
+      return { family: files.family, regular: readFileSync(regular), bold: readFileSync(bold) };
+    });
+
   it.skipIf(!fontsPresent)('committed metrics.ts matches the installed font files', () => {
-    const generated = generateMetrics(
-      FONT_FILES.map(({ family, regular, bold }) => ({
-        family,
-        regular: readFileSync(join(SYSTEM_FONT_DIR, regular)),
-        bold: readFileSync(join(SYSTEM_FONT_DIR, bold)),
-      }))
+    expect(readFileSync(METRICS_PATH, 'utf8')).toBe(generateMetrics(read(FONT_FILES)));
+  });
+
+  // D895: Trebuchet MS and Verdana are opt-in tables, out of core.
+  it.skipIf(!fontsPresent)('committed opt-in-metrics.ts matches the installed font files', () => {
+    expect(readFileSync(OPT_IN_METRICS_PATH, 'utf8')).toBe(
+      generateMetrics(read(OPT_IN_FONT_FILES), 'OPT_IN_FACES')
     );
-    expect(readFileSync(METRICS_PATH, 'utf8')).toBe(generated);
+  });
+
+  it('keeps core to the sans table and Courier New (D895)', () => {
+    expect(FONT_FILES.map((f) => f.family)).toEqual(['arimo', 'courier new']);
+    expect(OPT_IN_FONT_FILES.map((f) => f.family)).toEqual(['trebuchet ms', 'verdana']);
+  });
+
+  // Arimo is a pinned dev dependency, so this runs on every platform (D895).
+  it('committed sans table is what the generator writes from Arimo', () => {
+    const arimo = FONT_FILES.find((f) => f.family === 'arimo');
+    expect(arimo).toBeDefined();
+    const { regular, bold } = fontPaths(arimo!, SYSTEM_FONT_DIR);
+    const generated = generateMetrics([
+      { family: 'arimo', regular: readFileSync(regular), bold: readFileSync(bold) },
+    ]);
+    const row = committedRow('arimo');
+    expect(row).not.toBe('');
+    expect(generated).toContain(row);
   });
 
   // DESIGN §14: label layout + measurer + tables share 6 KB gz. The tables get at most 1.5 KB,

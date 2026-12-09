@@ -43,7 +43,9 @@ describe('createTableMeasurer', () => {
     expect(m.width('Hello', font('Verdana'), 0)).toBe(45);
     // The first family in the stack with a table wins, given or built-in.
     expect(m.width('Hello', font('Unknown, Acme Sans, Arial'), 0)).toBe(25);
-    expect(m.width('Hello', font('Trebuchet MS, Acme Sans'), 0)).toBe(builtIn('Trebuchet MS'));
+    expect(m.width('Hello', font('Courier New, Acme Sans'), 0)).toBe(builtIn('Courier New'));
+    // Trebuchet MS has no built-in table (D895), so the given one after it wins.
+    expect(m.width('Hello', font('Trebuchet MS, Acme Sans'), 0)).toBe(25);
     // The built-in monospace aliases still name the built-in Courier New table (D644).
     expect(m.width('Hello', font('monospace'), 0)).toBe(builtIn('Courier New'));
     expect(m.width('Hello', font('Menlo'), 0)).toBe(30);

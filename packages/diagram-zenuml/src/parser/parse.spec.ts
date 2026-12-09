@@ -405,4 +405,20 @@ zenuml
     );
     expect(depthRes.diagnostics.some((d) => d.code === 'DEPTH_LIMIT')).toBe(true);
   });
+
+  it('decodes backslash and doubled-quote escapes in quoted labels and flags unclosed strings', () => {
+    const src = [
+      'zenuml',
+      '  A as "Line1\\nLine2\\t\\\\end\\r\\x"',
+      '  B as "Say ""hi"" and \\"bye\\""',
+      '  A->B: ok',
+    ].join('\n');
+    const res = parseZenuml(src);
+    expect(res.diagnostics).toEqual([]);
+    expect(res.model.participants.find((p) => p.id === 'A')?.label).toBe('Line1\nLine2\t\\end\rx');
+    expect(res.model.participants.find((p) => p.id === 'B')?.label).toBe('Say "hi" and "bye"');
+
+    const unclosed = parseZenuml('zenuml\n  A as "trailing\\\\\\"');
+    expect(unclosed.diagnostics.length).toBeGreaterThan(0);
+  });
 });

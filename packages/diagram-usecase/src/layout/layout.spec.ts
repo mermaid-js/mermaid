@@ -45,28 +45,28 @@ describe('the usecase graph', () => {
   });
 });
 
-// Table measurer line heights: 12px 13.932, 14px 16.254, 16px 18.576.
+// Table measurer line heights: 12px 13.8, 14px 16.1, 16px 18.4.
 describe('node sizes (v12 getData and shapes)', () => {
   it('sizes an actor as the 56 × 72 glyph, an 8px gap and its label, padded 10, with no least width', async () => {
     const { out } = await lay('usecase-beta\nactor User');
     const v = out.usecase!.nodes.get('actor:User')!;
     expect(v.width).toBe(76);
-    expect(v.height).toBeCloseTo(10 + 72 + 8 + 16.254 + 10);
+    expect(v.height).toBeCloseTo(10 + 72 + 8 + 16.1 + 10);
   });
 
   it('puts an actor stereotype between the glyph and the name, 2px above the name', async () => {
     const { out } = await lay('usecase-beta\nactor User <<Staff>>');
     const v = out.usecase!.nodes.get('actor:User')!;
     if (v.kind !== 'actor') throw new Error(v.kind);
-    expect([v.glyphTop, v.stereotypeTop, v.labelTop]).toEqual([10, 90, 90 + 16.254 + 2]);
-    expect(v.height).toBeCloseTo(90 + 2 * 16.254 + 2 + 10);
+    expect([v.glyphTop, v.stereotypeTop, v.labelTop]).toEqual([10, 90, 90 + 16.1 + 2]);
+    expect(v.height).toBeCloseTo(90 + 2 * 16.1 + 2 + 10);
   });
 
   it('makes an oval use case the label block, at least minNodeWidth wide, plus 20 each side', async () => {
     const { out } = await lay('usecase-beta\nLogin');
     const v = out.usecase!.nodes.get('usecase:Login')!;
     expect(v.width).toBe(120 + 40);
-    expect(v.height).toBeCloseTo(13.932 + 40);
+    expect(v.height).toBeCloseTo(13.8 + 40);
   });
 
   it('wraps a use case label at wrappingWidth and reads minNodeWidth', async () => {
@@ -83,21 +83,21 @@ describe('node sizes (v12 getData and shapes)', () => {
   it('pads a [rect] use case with the node padding, 16 across and 12 down', async () => {
     const { out } = await lay('usecase-beta\nManage[Manage]');
     const v = out.usecase!.nodes.get('usecase:Manage')!;
-    expect([v.width, v.height]).toEqual([120 + 32, 13.932 + 24]);
+    expect([v.width, v.height]).toEqual([120 + 32, 13.8 + 24]);
   });
 
   it('folds an oval stereotype over its label, and keeps a business one 2px above', async () => {
     const plain = (await lay('usecase-beta\nA("A") <<s>>')).out.usecase!.nodes.get('usecase:A')!;
-    expect(plain.height).toBeCloseTo(2 * 13.932 + 40);
+    expect(plain.height).toBeCloseTo(2 * 13.8 + 40);
     const business = (await lay('usecase-beta\nA("A")@{ business: true } <<s>>')).out.usecase!
       .nodes;
-    expect(business.get('usecase:A')!.height).toBeCloseTo(2 * 13.932 + 2 + 40);
+    expect(business.get('usecase:A')!.height).toBeCloseTo(2 * 13.8 + 2 + 40);
   });
 
   it('sizes a note in the theme font, at least minNodeWidth wide, padded 10', async () => {
     const { out } = await lay('usecase-beta\nA\nnote for A "hi"');
     const v = out.usecase!.nodes.get('note:1')!;
-    expect([v.width, v.height]).toEqual([140, 18.576 + 20]);
+    expect([v.width, v.height]).toEqual([140, 18.4 + 20]);
   });
 
   it('stacks a JSON table: the title row, then a row per key, cells padded 8 × 4, in a 1px border', async () => {
@@ -105,7 +105,7 @@ describe('node sizes (v12 getData and shapes)', () => {
     const v = out.usecase!.nodes.get('json:P')!;
     if (v.kind !== 'json') throw new Error(v.kind);
     expect(v.rows.map((r) => r.row.key)).toEqual(['a', 'b']);
-    const row = 18.576 + 8;
+    const row = 18.4 + 8;
     expect(v.height).toBeCloseTo(1 + 3 * row + 1);
     expect(v.width).toBe(1 + 120 + 16 + 1);
     expect(v.keyWidth + v.valueWidth).toBe(136);
@@ -121,7 +121,7 @@ describe('boundaries, notes and edges', () => {
     expect(graph.nodes.find((n) => n.id === 'actor:C')!.parent).toBeUndefined();
     const g = graph.groups[0]!;
     expect(g.padding).toEqual({ top: 20, right: 20, bottom: 20, left: 20 });
-    expect(g.title!.height).toBeCloseTo(18.576);
+    expect(g.title!.height).toBeCloseTo(18.4);
     expect(validateLayout(graph, out)).toEqual([]);
   });
 
@@ -131,7 +131,7 @@ describe('boundaries, notes and edges', () => {
     );
     const tab = out.usecase!.boundaries[0]!.tab!;
     expect(tab.width).toBe(80);
-    expect(tab.height).toBeCloseTo(18.576 + 10);
+    expect(tab.height).toBeCloseTo(18.4 + 10);
     expect(graph.groups[0]!.title).toEqual(tab);
   });
 
@@ -216,7 +216,7 @@ describe('boundaries, notes and edges', () => {
     const a = out.usecase!.nodes.get('usecase:A')!;
     if (u.kind !== 'actor' || a.kind !== 'usecase') throw new Error('kinds');
     expect([u.font.size, a.font.size, a.font.weight]).toEqual([20, 16, 700]);
-    expect(a.height).toBeCloseTo(18.576 + 40);
+    expect(a.height).toBeCloseTo(18.4 + 40);
   });
 });
 
@@ -392,7 +392,7 @@ describe('styled labels', () => {
     );
     const v = out.usecase!.nodes.get('usecase:A')!;
     expect([v.font.size, v.font.weight]).toEqual([16, 700]);
-    expect(v.height).toBeCloseTo(18.576 + 40);
+    expect(v.height).toBeCloseTo(18.4 + 40);
     expect(warnings).toEqual([]);
   });
 
@@ -403,6 +403,6 @@ describe('styled labels', () => {
     expect(warnings).toEqual(['USECASE_STYLE_IGNORED']);
     const v = out.usecase!.nodes.get('usecase:A')!;
     expect(v.font.size).toBe(12);
-    expect(v.height).toBeCloseTo(13.932 + 40);
+    expect(v.height).toBeCloseTo(13.8 + 40);
   });
 });

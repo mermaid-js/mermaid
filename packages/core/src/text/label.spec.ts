@@ -273,6 +273,7 @@ describe('wrapping (R-TEXT-8)', () => {
     const raw =
       "a~`!@#$^&*()-=+[]{}|/;:'" +
       '.?¡⁄™€£‹¢›∞ﬁ§‡•°ª·º‚≠±œŒ∑„®†ˇ¥Á¨ˆˆØπ∏“«»åÅßÍ∂ÎƒÏ©˙Ó∆Ô˚¬Ò…ÚæÆΩ¸≈π˛çÇ√◊∫ı˜µÂ≤¯≥˘÷¿';
+    // v12's default stack, which measures with the sans table (D895).
     const font: FontKey = {
       family: 'trebuchet ms, verdana, arial, sans-serif',
       size: 16,
@@ -747,6 +748,7 @@ describe('plain-label wrapper', () => {
     }
     return words.join(' ').trim();
   };
+  // The v12 theme stacks: Trebuchet MS and Verdana measure with the sans table (D895).
   const FONTS: FontKey[] = [
     arial,
     { family: '"trebuchet ms", verdana, arial, sans-serif', size: 14, weight: 400 },

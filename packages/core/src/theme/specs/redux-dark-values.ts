@@ -3,6 +3,7 @@
  * `theme-redux-dark-color.js` at 12.2.0 (identical for every variable v13 reads).
  */
 import type { ThemeSpec } from '../spec.ts';
+import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { series } from './palettes.ts';
 import { DARK_HUE_SOURCES, gitPalettes, gitSources } from './scales.ts';
 import { NEO_ARROWHEADS, REDUX_PADDING } from './geometry.ts';
@@ -14,7 +15,7 @@ export const REDUX_DARK_BASE: ThemeSpec['base'] = {
   background: '#333333',
   primaryTextColor: '#e0dfdf',
   lineColor: '#cccccc',
-  fontFamily: '"Recursive Variable", arial, sans-serif',
+  fontFamily: DEFAULT_FONT_FAMILY,
   fontSize: '14px',
 };
 
