@@ -56,7 +56,7 @@ const CHARS = [
   '🇳',
   '1️⃣',
   '👋🏽',
-  '👋🏻', // D900: the first skin tone, a keycap mark alone, a symbol made an emoji, a lone tone
+  '👋🏻', // D901: the first skin tone, a keycap mark alone, a symbol made an emoji, a lone tone
   '\u20e3',
   '❤️‍🔥',
   '🏽',
@@ -283,7 +283,7 @@ describe('label layout against the layout before (b14915334)', () => {
 // measurer `table` made from the built-in rows, and `referenceLayoutLabel` at the end, which
 // lays out with this copy of the table measurer in place of the current one. Other table
 // measurers (font tables, D645) keep their own slice, as label layout used it then. Since
-// emoji sequences measure as one glyph (mermaid-v13#1690, D895, D900), the copy's table measurer
+// emoji sequences measure as one glyph (mermaid-v13#1690, D895, D901), the copy's table measurer
 // finds them with a pattern of its own (`RE_GLYPH`), not with the current measurer's rules, and
 // `split` cuts between the glyphs that pattern finds.
 
@@ -379,7 +379,7 @@ function isZeroWidth(c: number): boolean {
   );
 }
 
-// Added (mermaid-v13#1690, D895, D900): the glyphs that measure as one, written apart from the
+// Added (mermaid-v13#1690, D895, D901): the glyphs that measure as one, written apart from the
 // current measurer. An emoji is a pictograph (U+1F000–1FFFF, not half a flag or a skin tone) or a
 // symbol (U+2100–2BFF); a skin tone right after it and a U+FE0F join it, and a ZWJ joins the next
 // emoji to it.
@@ -435,7 +435,7 @@ function glyphs(text: string): string[] {
 /**
  * The width of `text[from, to)` in face `f`: `(units * size) / 1000`, where `units` sums integer
  * advances, so label layout can measure a slice of a label without slicing it. Changed from the
- * copy (mermaid-v13#1690, D895, D900): it measures the slice cut out, an emoji sequence as one
+ * copy (mermaid-v13#1690, D895, D901): it measures the slice cut out, an emoji sequence as one
  * glyph, and a tag as nothing.
  */
 function tableWidth(

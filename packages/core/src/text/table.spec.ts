@@ -28,7 +28,7 @@ function glyphCuts(text: string): number[] {
   return [...cuts, text.length];
 }
 
-describe('emoji sequences in the table measurer (D895, D900)', () => {
+describe('emoji sequences in the table measurer (D895, D901)', () => {
   it('measures a family, a profession with a skin tone, a flag, a keycap and a plain emoji as one em', () => {
     expect(width(FAMILY)).toBe(10);
     expect(width(HEALTH_WORKER)).toBe(10);
@@ -65,7 +65,7 @@ describe('emoji sequences in the table measurer (D895, D900)', () => {
     expect(width(`${PLAIN}‍`)).toBe(10);
   });
 
-  // D900: a ZWJ joins only after an emoji (past U+FE0F and a skin tone).
+  // D901: a ZWJ joins only after an emoji (past U+FE0F and a skin tone).
   it('joins through a ZWJ only after an emoji', () => {
     expect(width('a‍😀')).toBeCloseTo(width('a') + 10, 9);
     expect(width('‍😀')).toBe(10);
@@ -77,7 +77,7 @@ describe('emoji sequences in the table measurer (D895, D900)', () => {
     expect(width('❤️‍😀')).toBe(10);
   });
 
-  it('measures a chain of emoji a ZWJ joins as one glyph, a sequence browsers lack included (D900)', () => {
+  it('measures a chain of emoji a ZWJ joins as one glyph, a sequence browsers lack included (D901)', () => {
     expect(width('😀‍😀‍😀')).toBe(10);
   });
 

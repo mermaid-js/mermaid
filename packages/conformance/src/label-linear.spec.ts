@@ -33,7 +33,7 @@ describe('label layout: linear in the number of <script> and <style> starts', ()
   );
 });
 
-// D895, D900: one unbroken run of regional indicators, wrapped into many lines. Each indicator
+// D895, D901: one unbroken run of regional indicators, wrapped into many lines. Each indicator
 // used to count the run back to its start, which cost about 64 times as much at 8 times the run.
 describe('label layout: linear in a run of regional indicators', () => {
   it.each([

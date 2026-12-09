@@ -145,7 +145,7 @@ function cpBefore(text: string, from: number, j: number): number | undefined {
 
 /**
  * Whether the glyph of `text[from, j)` that ends at `j` is an emoji, past a U+FE0F and a skin
- * tone: what a ZWJ at `j` joins the next emoji to (D895, D900).
+ * tone: what a ZWJ at `j` joins the next emoji to (D895, D901).
  */
 function emojiBefore(text: string, from: number, j: number): boolean {
   const pastSelector = j > from && text.charCodeAt(j - 1) === VS16 ? j - 1 : j;
@@ -163,7 +163,7 @@ function keyBefore(text: string, from: number, i: number): boolean {
 /**
  * Whether `cp`, at `i`, belongs to the glyph before it in `text[from, i)`: a zero-width
  * character, a tag, a keycap mark after its key, a skin tone right after an emoji, or a
- * pictograph or symbol a ZWJ joins to an emoji (D895, D900).
+ * pictograph or symbol a ZWJ joins to an emoji (D895, D901).
  */
 function joinsGlyph(text: string, from: number, i: number, cp: number): boolean {
   if (cp > 0xffff ? cp >> 12 === 0xe0 : isZeroWidth(cp)) return true;
@@ -184,7 +184,7 @@ function joinsGlyph(text: string, from: number, i: number, cp: number): boolean 
  * Where the glyph that starts at `i` ends: a code point, or a pair of regional indicators (a
  * flag), with what `joinsGlyph`. A glyph measures alone as it does within its text, so label
  * wrapping that breaks between glyphs never breaks an emoji sequence, and measures each piece
- * as part of the whole (D895, D900).
+ * as part of the whole (D895, D901).
  */
 export function glyphEnd(text: string, i: number): number {
   let cp = text.codePointAt(i) as number;
@@ -252,7 +252,7 @@ export function unitsWidth(units: number, size: number): number {
  * The advance units face `f` sums for `text[from, to)`, in thousandths of an em, as for the text
  * cut out: nothing before `from` counts. They are integers, and integers well below 2^53 add up
  * exactly, so the units of a slice are the sum of the units of its parts, cut between glyphs
- * (`glyphEnd`), in any order (D645, D900).
+ * (`glyphEnd`), in any order (D645, D901).
  */
 function tableUnits(
   f: Face,
@@ -277,7 +277,7 @@ function tableUnits(
 
 /**
  * Where the run of regional indicators that starts at `i` ends within `to`. They pair from its
- * start: one em per flag, an odd one out one em (D895, D900).
+ * start: one em per flag, an odd one out one em (D895, D901).
  */
 function flagsEnd(text: string, i: number, to: number): number {
   let end = i;
@@ -346,7 +346,7 @@ function promotion(text: string, from: number, i: number, c: number, a: Advances
  * Measures `text[from, to)` as `width` measures that slice, bit for bit, without slicing it
  * (D645). Nothing before `from` counts, so the widths of two slices add up to the width of both
  * only where the cut falls between glyphs (`glyphEnd`), as every cut label wrapping makes does
- * (D900).
+ * (D901).
  */
 export type Slice = (
   text: string,
@@ -363,7 +363,7 @@ export const SLICE: unique symbol = Symbol('slice');
  * A table measurer's advance units: `units` sums them for `text[from, to)` and `size` is the px
  * size it measures a style at. Its {@link Slice} is {@link unitsWidth} of the two, so label layout
  * can add up the units of a line's words and scale them once, bit for bit the line's width, as
- * long as the words are cut between glyphs (`glyphEnd`, D900).
+ * long as the words are cut between glyphs (`glyphEnd`, D901).
  */
 export interface Units {
   readonly units: Slice;
