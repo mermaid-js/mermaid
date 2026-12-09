@@ -41,8 +41,14 @@ export type Plans = (PortPlan | undefined)[][];
 /** The facing ends' sides, by `edge * 2 + end` (end 0 the source, 1 the target). */
 export type Sides = Map<number, Side>;
 
-const FLOW_OUT: Readonly<Record<Dir, Side>> = { TB: 'bottom', BT: 'top', LR: 'right', RL: 'left' };
-const OPPOSITE: Readonly<Record<Side, Side>> = {
+/** The side an edge leaves a node by when it runs with the flow. */
+export const FLOW_OUT: Readonly<Record<Dir, Side>> = {
+  TB: 'bottom',
+  BT: 'top',
+  LR: 'right',
+  RL: 'left',
+};
+export const OPPOSITE: Readonly<Record<Side, Side>> = {
   top: 'bottom',
   bottom: 'top',
   left: 'right',

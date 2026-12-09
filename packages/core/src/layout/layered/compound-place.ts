@@ -20,16 +20,17 @@ import {
   appendPoint,
   appendRoute,
   opposite,
-  Side,
   startSide,
   type Compound,
   type Frame,
   type Level,
   type PortEdge,
+  type SideIndex,
 } from './compound-state.ts';
 import { IN_LINE } from './crossings.ts';
 import type { GridHooks } from './grid.ts';
 import { orient, type LNode } from './layered.ts';
+import * as Side from './side.ts';
 
 const isVertical = (level: Level): boolean => level.dir === 'TB' || level.dir === 'BT';
 
@@ -181,7 +182,7 @@ function dummyPortRoute(f: Fit, port: PortEdge, points: number[]): void {
 type Point = readonly [number, number];
 
 // Where a straight port leaves its item: the item's own side.
-function sideEnd(item: CNode, side: Side): Point {
+function sideEnd(item: CNode, side: SideIndex): Point {
   if (side === Side.Top) return [item.x, item.y - item.h / 2];
   if (side === Side.Bottom) return [item.x, item.y + item.h / 2];
   if (side === Side.Left) return [item.x - item.w / 2, item.y];
@@ -195,13 +196,13 @@ function belowEnd(c: Compound, port: PortEdge, item: CNode): Point {
 }
 
 // On the grid, a line runs through the middle of a cell (D78).
-function cellMiddle(hooks: GridHooks, side: Side, [ix, iy]: Point): Point {
+function cellMiddle(hooks: GridHooks, side: SideIndex, [ix, iy]: Point): Point {
   if (side === Side.Top || side === Side.Bottom) return [hooks.mid(ix), iy];
   return [ix, hooks.mid(iy)];
 }
 
 // The point of the box's border on the port's side, in line with `(ix, iy)`.
-function borderPoint(f: Fit, side: Side, [ix, iy]: Point): Point {
+function borderPoint(f: Fit, side: SideIndex, [ix, iy]: Point): Point {
   if (side === Side.Top) return [ix, 0];
   if (side === Side.Bottom) return [ix, f.boxH];
   if (side === Side.Left) return [0, iy];

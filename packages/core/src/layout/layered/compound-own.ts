@@ -5,9 +5,10 @@
 // cspell:ignore lnode lnodes cnode
 //
 import type { CEdge, CNode } from './compound.ts';
-import { Side, type Compound, type Level } from './compound-state.ts';
+import type { Compound, Level } from './compound-state.ts';
 import type { GridHooks } from './grid.ts';
 import type { LNode } from './layered.ts';
+import * as Side from './side.ts';
 
 // The left end of a run `w` long from `start` on, `gap` clear of every line at `xs`.
 export function clearOf(start: number, w: number, xs: readonly number[], gap: number): number {

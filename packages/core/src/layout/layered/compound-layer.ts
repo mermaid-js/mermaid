@@ -5,14 +5,7 @@
 //
 import type { CEdge, CNode } from './compound.ts';
 import { endpointBelow } from './compound-own.ts';
-import {
-  opposite,
-  Side,
-  startSide,
-  type Compound,
-  type Level,
-  type PortEdge,
-} from './compound-state.ts';
+import { opposite, startSide, type Compound, type Level, type PortEdge } from './compound-state.ts';
 import {
   Kind,
   layered,
@@ -23,6 +16,7 @@ import {
   type LNode,
   type LayeredResult,
 } from './layered.ts';
+import * as Side from './side.ts';
 
 // The graph `layered` gets for a level: its items and edges, and for each port of the level the
 // dummy node that stands for it (-1 where it has none).

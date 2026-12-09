@@ -28,6 +28,7 @@ import { hits, markerRect, OUTWARD, rectOf, type Rect } from './end-markers.ts';
 import { gridHooks, type GridHooks } from './grid.ts';
 import { gridObstacles, type GridBorders } from './grid-obstacles.ts';
 import type { LayeredOptions } from './layered.ts';
+import { loopPoints } from './loop-points.ts';
 import {
   grow,
   misfits,
@@ -37,6 +38,8 @@ import {
   widener,
   type PortPlan,
   type Sides,
+  FLOW_OUT,
+  OPPOSITE,
 } from './ports.ts';
 import { clearTitles } from './titles.ts';
 import { pxProfile, type LayoutMetrics } from '../units.ts';
@@ -507,8 +510,10 @@ function run(
     // On the grid an edge between a group and its own member runs down from the group's top
     // border into the member's top (compound.ts), whatever side the ends lie nearest.
     const own = hooks?.isOwnEdge(cnodes, src, dst) === true;
-    const source = own ? 'top' : sideOf(boxes[src]!, points[0], flowEnd(rootDir));
-    const target = own ? 'top' : sideOf(boxes[dst]!, points[points.length - 1], flowStart(rootDir));
+    const source = own ? 'top' : sideOf(boxes[src]!, points[0], FLOW_OUT[rootDir]);
+    const target = own
+      ? 'top'
+      : sideOf(boxes[dst]!, points[points.length - 1], OPPOSITE[FLOW_OUT[rootDir]]);
     const model: LayoutModelEdge = {
       points: hooks ? hooks.ontoCells(points, source, target) : points,
       ports: { source, target },
@@ -644,22 +649,6 @@ function endLabelAt(
   return at(first, 0);
 }
 
-const FLOW_START: Readonly<Record<Dir, Side>> = {
-  TB: 'top',
-  BT: 'bottom',
-  LR: 'left',
-  RL: 'right',
-};
-const FLOW_END: Readonly<Record<Dir, Side>> = { TB: 'bottom', BT: 'top', LR: 'right', RL: 'left' };
-
-function flowStart(dir: Dir): Side {
-  return FLOW_START[dir];
-}
-
-function flowEnd(dir: Dir): Side {
-  return FLOW_END[dir];
-}
-
 // The side of a box that a route end lies on, or the nearest one.
 function sideOf(b: LayoutModelNode, p: RoutePoint | undefined, fallback: Side): Side {
   if (!p) return fallback;
@@ -691,34 +680,17 @@ function selfLoop(
   const size = below ? label?.height : label?.width;
   used[i] = off + M.loop + (size ? size + M.loopGap : 0);
   const f = 0.5 - 0.25 / ((nth >> 1) + 1);
-  if (below) {
-    const y = b.y + (s * b.height) / 2;
-    const out = y + s * (off + M.loop);
-    const x0 = b.x - b.width * f;
-    const x1 = b.x + b.width * f;
-    return {
-      points: [
-        { x: x0, y, axis: 'v' },
-        { x: x0, y: out, axis: 'v' },
-        { x: x1, y: out, axis: 'h' },
-        { x: x1, y, axis: 'v' },
-      ],
-      ...(label ? { label: { x: b.x, y: out + s * M.loopGap + (s * label.height) / 2 } } : {}),
-      ports: s > 0 ? { source: 'bottom', target: 'bottom' } : { source: 'top', target: 'top' },
-    };
-  }
-  const x = b.x + (s * b.width) / 2;
-  const out = x + s * (off + M.loop);
-  const y0 = b.y - b.height * f;
-  const y1 = b.y + b.height * f;
+  const [mid, extent, from, depth] = below
+    ? [b.x, b.width, b.y, b.height]
+    : [b.y, b.height, b.x, b.width];
+  const at = from + (s * depth) / 2;
+  const out = at + s * (off + M.loop);
+  const far = out + s * M.loopGap + (s * (size ?? 0)) / 2;
+  const sides: Side[] = below ? ['bottom', 'top'] : ['right', 'left'];
+  const side = sides[i]!;
   return {
-    points: [
-      { x, y: y0, axis: 'h' },
-      { x: out, y: y0, axis: 'h' },
-      { x: out, y: y1, axis: 'v' },
-      { x, y: y1, axis: 'h' },
-    ],
-    ...(label ? { label: { x: out + s * M.loopGap + (s * label.width) / 2, y: b.y } } : {}),
-    ports: s > 0 ? { source: 'right', target: 'right' } : { source: 'left', target: 'left' },
+    points: loopPoints(below, mid - extent * f, mid + extent * f, at, out),
+    ...(label ? { label: below ? { x: b.x, y: far } : { x: far, y: b.y } } : {}),
+    ports: { source: side, target: side },
   };
 }

@@ -4,6 +4,7 @@
 // cspell:ignore segs
 //
 import { ease, type LayeredOptions } from './layered.ts';
+import * as Style from './route-style.ts';
 import { pxProfile } from '../units.ts';
 import { copy, f64, i32, scratch, u8 } from './scratch.ts';
 import type { CEdge, CNode } from './compound.ts';
@@ -17,16 +18,15 @@ const STEP_PIECES = Math.max(3, CURVE_PIECES, CORNER_PIECES + 1);
 // Match the renderer's corner handles.
 const HANDLE = 0.62;
 const MAX_INSERT = 128;
-export const Style = { Curved: 0, Stepped: 1, Linear: 2 } as const;
-export type Style = (typeof Style)[keyof typeof Style];
-export function styleOf(opt: LayeredOptions): Style {
+export type RouteStyle = (typeof Style)[keyof typeof Style];
+export function styleOf(opt: LayeredOptions): RouteStyle {
   if (opt.tracks) return Style.Stepped;
   return opt.straight ? Style.Linear : Style.Curved;
 }
 export function routeCrossings(
   nodes: CNode[],
   edges: CEdge[],
-  style: Style = Style.Curved,
+  style: RouteStyle = Style.Curved,
   // Crossings within this distance of a shared node are not counted (`LayoutMetrics.fan`).
   fan = pxProfile.engine.fan
 ): number {
@@ -129,7 +129,7 @@ function legLength(r: number[], k: number): number {
   return Math.abs(r[k]! - r[k - 3]!) + Math.abs(r[k + 1]! - r[k - 2]!);
 }
 
-function turns(r: number[], k: number, style: Style): boolean {
+function turns(r: number[], k: number, style: RouteStyle): boolean {
   return (
     style === Style.Curved &&
     k > 0 &&
@@ -144,7 +144,7 @@ function turns(r: number[], k: number, style: Style): boolean {
 
 // A rounded corner at point `k` (the end of the leg from `x0`, `y0`): the part of the leg before
 // it, then the curve, which ends where `s.atX`, `s.atY` say the route goes on from.
-function cornerPieces(s: Segs, r: number[], k: number, part: number, style: Style): void {
+function cornerPieces(s: Segs, r: number[], k: number, part: number, style: RouteStyle): void {
   const x0 = s.atX;
   const y0 = s.atY;
   const x1 = r[k]!;
@@ -203,7 +203,7 @@ function curvePieces(s: Segs, part: number, r: number[], k: number, x0: number, 
 }
 
 // Cuts the leg ending at point `k` of route `r`, from where the route is (`s.atX`, `s.atY`).
-function cutLeg(s: Segs, r: number[], k: number, style: Style): void {
+function cutLeg(s: Segs, r: number[], k: number, style: RouteStyle): void {
   const part = (k === 3 ? 1 : 0) | (k === r.length - 3 ? 2 : 0);
   const x0 = s.atX;
   const y0 = s.atY;
@@ -382,7 +382,7 @@ function countBand(c: Counting, band: number): number {
 }
 
 // Its scratch arrays live until it returns (see scratch.ts).
-function crossingsOf(nodes: CNode[], edges: CEdge[], style: Style, fan: number): number {
+function crossingsOf(nodes: CNode[], edges: CEdge[], style: RouteStyle, fan: number): number {
   const s = segsFor(edges);
   for (let ei = 0; ei < edges.length; ei++) {
     const e = edges[ei]!;

@@ -10,7 +10,7 @@ import { routeBlockedMembers } from './compound-member-route.ts';
 import { placeOwnEdges, placeOwnLabels, setUpOwnEdges } from './compound-own.ts';
 import { hintPorts, place } from './compound-place.ts';
 import { restore, snapshot, type Compound } from './compound-state.ts';
-import { routeCrossings, styleOf, type Style } from './crossings.ts';
+import { routeCrossings, styleOf, type RouteStyle } from './crossings.ts';
 import type { LayeredOptions } from './layered.ts';
 import type { Dir } from '../types.ts';
 import { pxProfile } from '../units.ts';
@@ -152,7 +152,7 @@ function isOrdered(c: Compound): boolean {
 // Places the levels with the order a flat layout gives, and again with their own when that has
 // fewer crossings (the flat layout ignores group boxes). Returns the crossings of what is kept,
 // or -1 where none were counted.
-function chooseOrder(c: Compound, style: Style): number {
+function chooseOrder(c: Compound, style: RouteStyle): number {
   const { nodes, edges, M } = c;
   c.keyed = c.flat;
   place(c);
@@ -173,7 +173,7 @@ function chooseOrder(c: Compound, style: Style): number {
 
 // Refines port order using routes outside each group, and lays out again if that is better. Skip
 // this if independent ordering won; it rarely helps enough to justify another layout.
-function refinePortOrder(c: Compound, style: Style, crossings: number): void {
+function refinePortOrder(c: Compound, style: RouteStyle, crossings: number): void {
   const { nodes, edges, M } = c;
   if (!hintPorts(c)) return;
   const before = crossings >= 0 ? crossings : routeCrossings(nodes, edges, style, M.fan);
