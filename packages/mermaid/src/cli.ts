@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /// <reference types="node" />
 /**
- * The `mermaid` bin (D85, R-ASCII-4): `mermaid render [file|-] --format ascii|svg`.
+ * The `mermaid` bin (D85, R-ASCII-4): `mermaid render [file|-] --format ascii|svg`, and
+ * `mermaid font-table <font>`, which makes a `fontTables` entry from a font file (D895).
  *
  * Zero-dependency (R-PERF-2): node builtins and this package only; `pnpm check:deps` checks the
  * bin's imports. Measures with the table measurer (`deterministic`, R-TEXT-7), so the output
@@ -11,8 +12,9 @@
  * `--charset` and `--width` are explicit text options (`TextRenderOptions.ascii`): they win
  * over the diagram's own `ascii` config.
  */
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { brotliDecompressSync } from 'node:zlib';
 import { autoloadPlugins, registerPlugin } from './cli-plugins.ts';
 import {
   createMermaid,
@@ -26,6 +28,7 @@ import {
 import { VERSION } from './version.ts';
 
 const USAGE = `Usage: mermaid render [file|-] --format ascii|svg [options]
+       mermaid font-table <font> [options]
 
 Renders a Mermaid diagram from a file, or from stdin when the file is - or left out,
 and writes it to stdout.
@@ -54,6 +57,24 @@ with many, list them in package.json and use --autoload (--plugin ones register 
 Errors go to stderr. Exit status: 0 on success, 1 on an error (a bad option or
 --format value included), 2 when the diagram type cannot be rendered in the
 requested format.
+
+mermaid font-table <font> [options]
+
+Makes a fontTables entry (JSON) from a TTF, OTF or WOFF2 font file, so that text in
+that font is measured in Node and under deterministic: true. Writes it to stdout.
+
+Options:
+  --bold <file>            The bold font. Without it, bold text uses the regular
+                           advances, unless --weight names a bold weight.
+  --family <name>          The family the table measures; default: the font's name.
+  --alias <name>           Another family name measured with the table (repeatable).
+  --weight <r>[,<b>]       For a variable font: the wght of the regular column and of
+                           the bold one, e.g. 400,700. Other axes stay at their defaults.
+  --ranges <list>          Add blocks, comma-separated: latin-ext, greek, cyrillic.
+                           The table is then format 2.
+  -o, --output <file>      Write the table to a file instead of stdout.
+
+Warnings (an ignored --weight, characters the font lacks) go to stderr.
 `;
 
 const CONFIG: InitializeConfig = { deterministic: true };
@@ -144,6 +165,102 @@ function command(argv: string[]): Command | 'help' | 'version' {
   };
 }
 
+interface FontTableCommand {
+  regular: string;
+  bold: string | undefined;
+  family: string | undefined;
+  aliases: string[];
+  weights: number[] | undefined;
+  ranges: string[] | undefined;
+  output: string | undefined;
+}
+
+function fontTableArgs(argv: string[]) {
+  try {
+    return parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: {
+        bold: { type: 'string' },
+        family: { type: 'string' },
+        alias: { type: 'string', multiple: true, default: [] },
+        weight: { type: 'string' },
+        ranges: { type: 'string' },
+        output: { type: 'string', short: 'o' },
+      },
+    });
+  } catch (e) {
+    throw new UsageError((e as Error).message, { cause: e });
+  }
+}
+
+function weights(value: string | undefined): number[] | undefined {
+  if (value === undefined) return undefined;
+  const list = value.split(',').map((w) => w.trim());
+  if (list.length > 2 || !list.every((w) => /^\d+(\.\d+)?$/.test(w) && Number(w) > 0))
+    throw new UsageError(`--weight must be one or two weights, e.g. 400,700, got "${value}"`);
+  return list.map(Number);
+}
+
+function fontTableCommand(argv: string[]): FontTableCommand {
+  const { values, positionals } = fontTableArgs(argv);
+  const [regular, ...rest] = positionals;
+  if (regular === undefined) throw new UsageError('font-table needs a font file');
+  if (rest.length > 0) throw new UsageError('font-table takes one font file; use --bold for bold');
+  return {
+    regular,
+    bold: values.bold,
+    family: values.family,
+    aliases: values.alias,
+    weights: weights(values.weight),
+    ranges: values.ranges?.split(',').map((r) => r.trim()),
+    output: values.output,
+  };
+}
+
+async function fontFile(file: string): Promise<{ name: string; bytes: Uint8Array }> {
+  try {
+    return { name: file, bytes: await readFile(file) };
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code ?? String(e);
+    throw new UsageError(`cannot read ${file} (${code})`, { cause: e });
+  }
+}
+
+/** `mermaid font-table`: the generator and core's check load only for this command (D895). */
+async function fontTable(argv: string[]): Promise<number> {
+  const cmd = fontTableCommand(argv);
+  const { fontTable: make, FontError, RANGES } = await import('./font-table/generate.ts');
+  const unknown = cmd.ranges?.find((r) => !Object.hasOwn(RANGES, r));
+  if (unknown !== undefined)
+    throw new UsageError(`--ranges takes ${Object.keys(RANGES).join(', ')}, got "${unknown}"`);
+  const files = {
+    regular: await fontFile(cmd.regular),
+    ...(cmd.bold === undefined ? {} : { bold: await fontFile(cmd.bold) }),
+  };
+  let result: ReturnType<typeof make>;
+  try {
+    result = make(files, cmd, brotliDecompressSync);
+  } catch (e) {
+    if (e instanceof FontError) throw new UsageError(e.message, { cause: e });
+    throw e;
+  }
+  // The same check as initialize({ fontTables }): a family name that is not one, say.
+  const { createTableMeasurer } = await import('@mermaid-js/core/text/font-tables');
+  try {
+    createTableMeasurer({ faces: [result.table] });
+  } catch (e) {
+    throw new UsageError((e as Error).message, { cause: e });
+  }
+  for (const w of result.warnings) write(process.stderr, `mermaid: warning: ${w}`);
+  // A list of names on one line, as Prettier writes it.
+  const oneLine = (_: string, names: string): string => `[${names.split(/,\s+/).join(', ')}]`;
+  const json = `${JSON.stringify(result.table, null, 2).replace(/\[\s+("[^\]]*")\s+\]/g, oneLine)}\n`;
+  if (cmd.output === undefined) process.stdout.write(json);
+  else await writeFile(cmd.output, json);
+  return 0;
+}
+
 async function readStdin(): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
@@ -197,6 +314,8 @@ async function main(argv: string[]): Promise<number> {
   let text: string;
   let plugins: Awaited<ReturnType<typeof withPlugins>>;
   try {
+    if (argv[0] === 'font-table' && !argv.some((a) => a === '-h' || a === '--help'))
+      return await fontTable(argv.slice(1));
     cmd = command(argv);
     if (cmd === 'help') {
       process.stdout.write(USAGE);

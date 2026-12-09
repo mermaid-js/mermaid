@@ -19,6 +19,8 @@ interface Face {
   /** Advance for characters outside the table: the mean a–z advance, per weight. */
   regularDefault: number;
   boldDefault: number;
+  /** Advances by code point past Latin-1, regular then bold (D895): a format 2 table's ranges. */
+  ranges?: Ranges;
   /** ascent, descent, line height in thousandths of an em */
   vertical: readonly [number, number, number];
 }
@@ -56,7 +58,7 @@ function meanLower(table: Uint16Array): number {
   return Math.round(sum / 26);
 }
 
-function toFace([ascent, descent, lineGap, regular, bold]: Row): Face {
+function toFace([ascent, descent, lineGap, regular, bold, ranges]: Row): Face {
   const r = unpack(regular);
   const b = unpack(bold);
   return {
@@ -64,12 +66,19 @@ function toFace([ascent, descent, lineGap, regular, bold]: Row): Face {
     bold: b,
     regularDefault: meanLower(r),
     boldDefault: meanLower(b),
+    ranges,
     vertical: [ascent, descent, ascent + descent + lineGap],
   };
 }
 
-/** A face's row as in `FACES`: ascent, descent, line gap, regular and bold advances. */
-export type Row = readonly [number, number, number, string, string];
+/** Advances by code point past Latin-1, for regular and for bold text (D895). */
+export type Ranges = readonly [ReadonlyMap<number, number>, ReadonlyMap<number, number>];
+
+/**
+ * A face's row as in `FACES`: ascent, descent, line gap, regular and bold advances, and the
+ * ranges of a format 2 font table.
+ */
+export type Row = readonly [number, number, number, string, string, Ranges?];
 
 /** The built-in row for a family name, through the monospace aliases (D644). */
 export const builtInRow = (name: string): Row | undefined =>
@@ -147,23 +156,33 @@ function tableUnits(
   const bold = (style & Style.Bold) !== 0 || font.weight >= 600;
   const table = bold ? f.bold : f.regular;
   const other = bold ? f.boldDefault : f.regularDefault;
+  const ranges = f.ranges?.[bold ? 1 : 0];
   let units = 0;
   for (let i = from; i < to; i++) {
     const c = text.charCodeAt(i);
     if (c >= SPACE && c < ASCII_MAX) units += mono ? 600 : (table[c - SPACE] ?? other);
-    else units += advance(c, mono, table, other);
+    else units += advance(c, mono, table, other, ranges);
   }
   return units;
 }
 
-/** The advance units of `c`, outside printable ASCII, in `table` (`other` where it has none). */
-function advance(c: number, mono: boolean, table: Uint16Array, other: number): number {
+/**
+ * The advance units of `c`, outside printable ASCII, in `table` or past Latin-1 in `ranges`
+ * (`other` where neither has it).
+ */
+function advance(
+  c: number,
+  mono: boolean,
+  table: Uint16Array,
+  other: number,
+  ranges: ReadonlyMap<number, number> | undefined
+): number {
   if (isZeroWidth(c)) return 0;
   if (isWide(c)) return mono ? 1200 : 1000;
   if (mono) return 600;
   if (c < ASCII_MAX) return table[c - 0x20] ?? other;
   if (c <= LATIN1_MAX) return table[c - 0xa0 + LATIN1_AT] ?? other;
-  return other;
+  return ranges?.get(c) ?? other;
 }
 
 /** Measures `text[from, to)` as `width` measures that slice, bit for bit, without slicing it. */

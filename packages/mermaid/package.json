@@ -26,6 +26,7 @@
       "types": "./dist/slim.d.ts",
       "default": "./dist/slim.js"
     },
+    "./fonts/*.json": "./fonts/*.json",
     "./package.json": "./package.json"
   },
   "unpkg": "./dist/mermaid.min.js",
@@ -35,6 +36,7 @@
   },
   "files": [
     "dist",
+    "fonts/*.json",
     "THIRD_PARTY_NOTICES"
   ],
   "engines": {

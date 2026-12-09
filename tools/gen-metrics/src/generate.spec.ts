@@ -2,10 +2,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { readFace } from './font.ts';
+import { readFace } from '../../../packages/mermaid/src/font-table/face.ts';
 import { generateMetrics, TABLE_CODES } from './generate.ts';
 import { FONT_FILES, METRICS_PATH, SYSTEM_FONT_DIR } from './sources.ts';
-import { buildFont } from './testing/build-font.ts';
+import { buildFont } from '../../../packages/mermaid/src/testing/build-font.ts';
 
 const SOFT_HYPHEN = 0xad;
 

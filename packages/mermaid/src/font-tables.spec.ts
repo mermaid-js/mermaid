@@ -4,6 +4,7 @@
  * `prepare()`, `render()` or `preload()`, which a malformed entry rejects with a `SEMANTIC` error,
  * and they enter the determinism key by their table measurer's id (R-ARCH-6).
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { FontTable } from '@mermaid-js/core/text';
 import { createMermaid, MermaidError } from './index.ts';
@@ -161,5 +162,43 @@ describe('font tables in the determinism key (R-ARCH-6, D645)', () => {
     expect(b.svg.replaceAll(prefix(b.svg), '')).toBe(a.svg.replaceAll(prefix(a.svg), ''));
     expect(prefix(b.svg)).not.toBe(prefix(a.svg));
     expect(prefix(a.svg)).not.toBe(prefix((await render()).svg));
+  });
+});
+
+describe('the ready-made Recursive table, mermaid/fonts/recursive.json (D895)', () => {
+  const read = (path: string): unknown =>
+    JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+  const recursive = read('../fonts/recursive.json') as FontTable;
+  const RECURSIVE = { fontFamily: '"Recursive Variable"' };
+
+  it('is exported by the package and passes validation', async () => {
+    const pkg = read('../package.json') as { exports: Record<string, unknown>; files: string[] };
+    expect(pkg.exports['./fonts/*.json']).toBe('./fonts/*.json');
+    expect(pkg.files).toContain('fonts/*.json');
+    expect(recursive).toMatchObject({ format: 1, family: 'recursive variable' });
+    expect(recursive.aliases).toEqual(['recursive']);
+    const { createTableMeasurer } = await import('@mermaid-js/core/text/font-tables');
+    expect(() => createTableMeasurer({ faces: [recursive] })).not.toThrow();
+  });
+
+  it('measures "Recursive Variable" with the Recursive table in Node', async () => {
+    const { createTableMeasurer } = await import('@mermaid-js/core/text/font-tables');
+    const font = { family: RECURSIVE.fontFamily, size: 10, weight: 400 };
+    // Recursive's own advances: 'M' 0.75 em, 'e', 'a' and 's' 0.6 em each.
+    expect(createTableMeasurer({ faces: [recursive] }).width('Meas', font, 0)).toBeCloseTo(
+      25.5,
+      10
+    );
+    // Narrow letters, 0.35 em in Recursive and 0.22 em in Arial, decide the node's width.
+    const text = `flowchart LR\n  A[${'i'.repeat(40)}] --> B[x]\n`;
+    const plain = await render(RECURSIVE, text);
+    const tables = await render({ ...RECURSIVE, fontTables: [recursive] }, text);
+    expect(tables.width).toBeGreaterThan(plain.width);
+    // By the alias too, and the same under deterministic: true.
+    const alias = await render({ fontFamily: 'Recursive', fontTables: [recursive] }, text);
+    expect(size(alias)).toEqual(size(tables));
+    const config = { ...RECURSIVE, fontTables: [recursive], deterministic: true };
+    const strict = await render(config, text);
+    expect(size(strict)).toEqual(size(tables));
   });
 });
