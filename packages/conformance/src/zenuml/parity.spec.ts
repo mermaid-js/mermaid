@@ -43,8 +43,6 @@ const KNOWN: Readonly<Record<string, string>> = {
     'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
   'zenuml-parity/cases/09-return-values':
     'An assignment whose block ends in an explicit return gets no return arrow for the assignment.',
-  'zenuml-parity/cases/14-critical-section-ref':
-    '`ref(Shared, B)` adds a participant `Shared` and draws the ref box without a title; ZenUML titles the box `Shared`.',
   'zenuml-parity/cases/20-chained-and-args':
     'A typed assignment (`T x = A.m()`) labels the return `T x`; ZenUML labels it `x` and also adds `T` as a participant.',
   'zenuml-parity/cases/25-emoji': 'Emoji participants and labels (`[rocket]A`) are refused.',
@@ -64,8 +62,6 @@ const KNOWN: Readonly<Record<string, string>> = {
     'An assigned creation (`b = new B()`) names the participant `B`; ZenUML names it `b:B`, so two creations of one type share a lifeline.',
   'zenuml-parity/ordinary/repro-assign-return':
     'An assignment whose block ends in an explicit return gets no return arrow for the assignment.',
-  'zenuml-parity/ordinary/tol-28i-ref-multi-line-closed':
-    '`ref(Shared, B)` adds a participant `Shared` and draws the ref box without a title; ZenUML titles the box `Shared`.',
   'zenuml-parity/ordinary/tol-02-title-no-text':
     'A bare `title` line is read as a participant named `title`.',
   'zenuml-parity/ordinary/repro-return-after-creation':
