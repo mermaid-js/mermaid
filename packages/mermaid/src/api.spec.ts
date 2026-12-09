@@ -330,11 +330,12 @@ describe('config sources', () => {
 
   it('uses a font family from initialize() for drawing and measuring', async () => {
     const m = createMermaid();
-    m.initialize({ fontFamily: 'Verdana' });
+    // A family with a built-in table of its own: Verdana's is opt-in since D895.
+    m.initialize({ fontFamily: '"Courier New"' });
     const text = 'flowchart LR\n  A -- WWWWWWWW --> B';
     const wide = await m.render('f', text);
     const base = await createMermaid().render('f', text);
-    expect(wide.svg).toContain('Verdana');
+    expect(wide.svg).toContain('Courier New');
     expect(wide.width).not.toBe(base.width);
   });
 });
