@@ -7,15 +7,15 @@ import type { CEdge, CNode, CompoundResult, Dir } from './compound.ts';
 import type { GridHooks } from './grid.ts';
 import type { LEdge, LNode, LayeredOptions, LayeredResult } from './layered.ts';
 import type { OwnEdge } from './compound-own.ts';
+import * as Side from './side.ts';
 
-export const Side = { Top: 0, Right: 1, Bottom: 2, Left: 3 } as const;
-export type Side = (typeof Side)[keyof typeof Side];
+export type SideIndex = (typeof Side)[keyof typeof Side];
 
 export interface PortEdge {
   e: number;
   inner: number;
   out: boolean;
-  side: Side;
+  side: SideIndex;
   // 1 for the top port of an edge between this level's group and its own member (#415): its end
   // sits below the title, as a labelled one's may (#198), with a band there for its run; else 0.
   below: number;
@@ -130,7 +130,7 @@ export function addPort(
   a: number,
   b: number
 ): void {
-  let side: Side = Side.Top;
+  let side: SideIndex = Side.Top;
   if (a === b) side = out ? opposite(startSide(level.dir)) : startSide(level.dir);
   const below = +(a === b && level.id === a && side === Side.Top);
   const port: PortEdge = { e, inner, out, side, below, hint: NaN, px: 0, py: 0, route: [] };
@@ -138,19 +138,19 @@ export function addPort(
   level.portOf.set(e * 2 + (out ? 0 : 1), port);
 }
 
-const START_SIDE: Readonly<Record<Dir, Side>> = {
+const START_SIDE: Readonly<Record<Dir, SideIndex>> = {
   TB: Side.Top,
   BT: Side.Bottom,
   LR: Side.Left,
   RL: Side.Right,
 };
 
-export function startSide(dir: Dir): Side {
+export function startSide(dir: Dir): SideIndex {
   return START_SIDE[dir];
 }
 
-export function opposite(side: Side): Side {
-  return ((side + 2) & 3) as Side;
+export function opposite(side: SideIndex): SideIndex {
+  return ((side + 2) & 3) as SideIndex;
 }
 
 // A level laid out before, to reuse it when its inputs are the same.

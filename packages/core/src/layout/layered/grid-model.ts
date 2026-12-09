@@ -16,6 +16,7 @@ import type {
 } from '../types.ts';
 import type { CNode } from './compound.ts';
 import { edgeOn, floorTo } from './grid-layout.ts';
+import { loopPoints } from './loop-points.ts';
 import { pxProfile, type LayoutMetrics } from '../units.ts';
 
 // The room `k` edge ends take along one side on the grid: a cell each, `portPitch` apart, and
@@ -366,12 +367,7 @@ export function gridLoop(
     const y = bottom + grid;
     const out = y + reach;
     const placed: LayoutModelEdge = {
-      points: [
-        { x: x0, y, axis: 'v' },
-        { x: x0, y: out, axis: 'v' },
-        { x: x1, y: out, axis: 'h' },
-        { x: x1, y, axis: 'v' },
-      ],
+      points: loopPoints(true, x0, x1, y, out),
       ports: { source: 'bottom', target: 'bottom' },
     };
     if (label) {
@@ -387,12 +383,7 @@ export function gridLoop(
   const x = right + grid;
   const out = x + reach;
   const placed: LayoutModelEdge = {
-    points: [
-      { x, y: y0, axis: 'h' },
-      { x: out, y: y0, axis: 'h' },
-      { x: out, y: y1, axis: 'v' },
-      { x, y: y1, axis: 'h' },
-    ],
+    points: loopPoints(false, y0, y1, x, out),
     ports: { source: 'right', target: 'right' },
   };
   if (label) {
