@@ -2,7 +2,8 @@
  * What an e2e suite of the test plan (mermaid-js/mermaid-v13#1636) tests: the repository's
  * source (the default), or the published packages installed in a folder named by
  * `MERMAID_UNDER_TEST`, for example `MERMAID_UNDER_TEST=~/mermaid-v13-beta-test` after
- * `npm install mermaid@v13-beta` there. Used by `e2e/plugins-absent/` and `e2e/api-compat/`.
+ * `npm install mermaid@v13-beta` there. Used by `e2e/plugins-absent/`, `e2e/api-compat/` and
+ * `e2e/dynamic-features/`.
  * Each target writes its own report folder, so the results of the two never mix.
  */
 import { execSync } from 'node:child_process';
@@ -68,6 +69,7 @@ export const SOURCE_TO_PACKAGE: Readonly<Record<string, string>> = {
   'packages/plugin-hand-drawn/src/index.ts': '@mermaid-js/plugin-hand-drawn',
   'packages/plugin-html-labels/src/index.ts': '@mermaid-js/plugin-html-labels',
   'packages/plugin-icons/src/index.ts': '@mermaid-js/plugin-icons',
+  'packages/plugin-interactions/src/index.ts': '@mermaid-js/plugin-interactions',
   'packages/plugin-math/src/index.ts': '@mermaid-js/plugin-math',
 };
 
