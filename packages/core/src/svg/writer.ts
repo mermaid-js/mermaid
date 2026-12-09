@@ -197,12 +197,14 @@ const withoutAst = (attrs: Attrs | undefined): Attrs | undefined =>
 const NO_ATTRS: Attrs = Object.freeze({});
 
 /**
- * The stream writer's `PLAIN_ATTRS`: the same names, each with its keywords as a list to scan
- * (`k`, six at most) and its text up to the value (`p`, ` name="`), so one lookup both passes the
- * name and writes it. Made once at load from `PLAIN_ATTRS`, so it holds exactly its names;
- * private to this writer.
+ * The stream writer's `PLAIN_ATTRS` in a null-prototype record: each holds its keyword list (`k`,
+ * undefined when empty, six at most) and prefix (`p`, ` name="`). Made once at load.
  */
-const PLAIN = new Map([...PLAIN_ATTRS].map(([n, k]) => [n, { k: [...k], p: ` ${n}="` }]));
+const PLAIN = Object.create(null) as Record<
+  string,
+  { readonly k?: readonly string[]; readonly p: string } | undefined
+>;
+for (const [n, k] of PLAIN_ATTRS) PLAIN[n] = { k: k.size ? [...k] : undefined, p: ` ${n}="` };
 
 /** `TEXT_HOLDERS`, for a check with one property load. */
 const HOLDERS = recordOf(TEXT_HOLDERS);
@@ -399,15 +401,11 @@ function writeLabel(
 ): void {
   const lines = box.lines;
   if (lines.length === 0) return;
-  if (lines.some((line) => line.some(isBox))) {
-    writeBoxed(w, box, cx, cy, attrs);
-    return;
-  }
-  const top = cy - box.height / 2;
-  const first = lines[0];
-  const only = lines.length === 1 && first && first.length === 1 ? first[0] : undefined;
+  const first = lines[0] as readonly LabelSpan[];
   const left = box.left === true && box.width !== undefined ? cx - box.width / 2 : undefined;
-  if (only && spanAttrs(only, undefined) === undefined) {
+  const top = cy - box.height / 2;
+  const only = lines.length === 1 && first.length === 1 ? first[0] : undefined;
+  if (only && !isBox(only) && !spanAttrs(only, undefined)) {
     w.open('text', {
       ...attrs,
       x: left === undefined ? cx : left + (box.indents?.[0] ?? 0),
@@ -416,6 +414,10 @@ function writeLabel(
     });
     w.text(only.text);
     w.close();
+    return;
+  }
+  if (lines.some((line) => line.some(isBox))) {
+    writeBoxed(w, box, cx, cy, attrs);
     return;
   }
   w.open('text', {
@@ -444,21 +446,21 @@ function writeLabel(
 }
 
 /**
- * Whether the stream writer may write attribute `name`'s `value` (formatted from `raw`) without
- * escaping it: numbers and number lists (formatted through `num()`, except that a `viewBox`
- * array's own `map` would be called; an array is not re-checked here), the attribute's
- * code-constant keywords (checked at load), and path data and transforms equal to ones built
- * from numbers in `path.ts`. Every other value, whoever supplied it, is escaped.
+ * The stream writer's value for attribute `name` (formatted from `raw`): numbers and number
+ * lists (formatted through `num()`), the attribute's code-constant keywords (checked at load),
+ * and path data and transforms equal to ones built from numbers in `path.ts` go through
+ * unescaped; every other value, whoever supplied it, is escaped.
  */
-function unescaped(
+function attrValue(
   name: string,
   raw: unknown,
   value: string,
   keywords: readonly string[] | undefined
-): boolean {
-  if (typeof raw !== 'string') return true;
-  if (keywords) for (const k of keywords) if (k === value) return true;
-  return (name === 'd' || name === 'transform') && isBuilt(value);
+): string {
+  if (typeof raw !== 'string') return value;
+  if (keywords) for (const k of keywords) if (k === value) return value;
+  if ((name === 'd' || name === 'transform') && isBuilt(value)) return value;
+  return (name === 'style' && rootStyleAttr(value)) || escAttr(value);
 }
 
 class Stream implements StreamSvgWriter {
@@ -490,8 +492,8 @@ class Stream implements StreamSvgWriter {
     for (const name in attrs) {
       const raw = (attrs as Record<string, unknown>)[name];
       // `formatValue`, with the name looked up once for both its checks and its keywords.
-      if (raw === undefined) continue;
-      const known = PLAIN.get(name);
+      if (raw === undefined || (!this.dataAst && name === AST)) continue;
+      const known = PLAIN[name];
       if (known === undefined) checkName(tag, name);
       let value = formatChecked(name, raw);
       if (this.ref !== undefined && value === this.ref && (name === 'stroke' || name === 'fill'))
@@ -500,13 +502,9 @@ class Stream implements StreamSvgWriter {
         value = BLANK_REL;
         rel = true;
       }
-      const plain = unescaped(name, raw, value, known?.k);
-      s +=
-        (known?.p ?? ' ' + name + '="') +
-        (plain ? value : (name === 'style' && rootStyleAttr(value)) || escAttr(value)) +
-        '"';
+      s += (known?.p ?? ` ${name}="`) + attrValue(name, raw, value, known?.k) + '"';
     }
-    if (blank && !rel) s += ' rel="' + BLANK_REL + '"';
+    if (blank && !rel) s += ` rel="${BLANK_REL}"`;
     return s;
   }
 
@@ -520,7 +518,7 @@ class Stream implements StreamSvgWriter {
   /** Writes `<tag` and its attributes, after the pending start tag's `>`. */
   private begin(tag: AllowedTag, attrs: Attrs | undefined): void {
     checkTag(tag);
-    const a = this.attrs(tag, this.dataAst ? attrs : withoutAst(attrs));
+    const a = this.attrs(tag, attrs);
     this.flush();
     this.out += '<' + tag + a;
   }

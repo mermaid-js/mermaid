@@ -62,3 +62,14 @@ export const CUBIC_MIDDLE = { end: 1 / 8, control: 3 / 8 } as const;
 
 /** The CSS weight block text is measured and drawn at: v12 sets none, so normal. */
 export const NORMAL_WEIGHT = 400;
+
+/**
+ * Spatial index parameters for {@link clearTags}: minimum block count before building a 2D grid
+ * across multiple labelled edges, maximum cells per axis, and maximum cells a block may span
+ * before moving to the overflow list.
+ */
+export const TAG_SPATIAL = {
+  minBlocks: 32,
+  maxDim: 64,
+  overflowCells: 16,
+} as const;
