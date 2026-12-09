@@ -4,7 +4,8 @@ description:
   top-right and bottom-center and keeps the first place no edge runs through. Picking stays at
   the top left, clear of the edge from Order. The long title of the checks moves to the top
   right, the only place at the top that the edge to Weigh misses. Shipping has no free place
-  at the top, so its title is at the bottom (mermaid-js/mermaid#9117).
+  at the top, so its title is at the bottom. The title of the returns fills its frame, so every
+  place at the top is the same one, and it goes straight to the bottom (mermaid-js/mermaid#9117).
 config:
   groupTitlePosition: auto
 ---
@@ -21,4 +22,8 @@ flowchart TD
     Seal --> Label
     subgraph shipping [Shipping and returns]
         Label[Print the label]
+    end
+    Desk[Returns desk] --> Return
+    subgraph returns [Returns that come back to the counter]
+        Return[Take it back]
     end

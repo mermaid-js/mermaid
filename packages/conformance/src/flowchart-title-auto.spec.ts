@@ -86,6 +86,7 @@ describe('flowchart groupTitlePosition: auto (D897)', () => {
       picking: 'top-left',
       checks: 'top-right',
       shipping: 'bottom-center',
+      returns: 'bottom-center',
     });
     // Each title is tried at the places before its own, and is crossed there.
     expect(layouts.map((l) => given(l).checks)).toEqual([
@@ -93,6 +94,13 @@ describe('flowchart groupTitlePosition: auto (D897)', () => {
       'top-center',
       'top-right',
       'top-right',
+    ]);
+    // A title that fills its frame has one place at the top, so it skips the others.
+    expect(layouts.map((l) => given(l).returns)).toEqual([
+      'top-left',
+      'bottom-center',
+      'bottom-center',
+      'bottom-center',
     ]);
     for (const l of layouts.slice(0, -1)) expect(titleCrossings(l.graph, l.model)).not.toEqual([]);
 
@@ -103,6 +111,7 @@ describe('flowchart groupTitlePosition: auto (D897)', () => {
     expect(at('checks').down).toBeLessThan(0.3);
     expect(at('shipping').across).toBeCloseTo(0.5, 2);
     expect(at('shipping').down).toBeGreaterThan(0.7);
+    expect(at('returns').down).toBeGreaterThan(0.7);
     // The SVG shows the layout that was kept.
     for (const g of drawn.graph.groups) {
       const box = drawn.model.groups.get(g.id)!;

@@ -301,4 +301,28 @@ describe('layoutTitles: the auto title position (D897)', () => {
       s.models[1]
     );
   });
+
+  describe('a title that fills its frame, so every top place is the same', () => {
+    const WIDE = { width: 180, height: 10 };
+
+    it('goes straight to the bottom', () => {
+      const s = stub([[MIDDLE, TOP]]);
+      const graph = graphOf(group('g', { title: WIDE, titleLadder: 'bottom-center' }));
+      const model = layoutTitles(s.engine, graph);
+      expect(places(s)).toEqual(['top-left', 'bottom-center']);
+      expect(model).toBe(s.models[1]);
+    });
+
+    it('goes straight to top-right where the ladder ends there', () => {
+      const s = stub([[MIDDLE, TOP]]);
+      layoutTitles(s.engine, graphOf(group('g', { title: WIDE, titleLadder: 'top-right' })));
+      expect(places(s)).toEqual(['top-left', 'top-right']);
+    });
+
+    it('takes two layouts under an engine that ignores the position', () => {
+      const s = stub([[MIDDLE, TOP]], true);
+      layoutTitles(s.engine, graphOf(group('g', { title: WIDE, titleLadder: 'bottom-center' })));
+      expect(s.graphs).toHaveLength(2);
+    });
+  });
 });

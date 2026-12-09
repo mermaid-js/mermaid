@@ -18,7 +18,8 @@ type EngineWarning = Parameters<NonNullable<LayoutContext['warn']>>[0];
  * engine were called directly (after `withTitleRoom`).
  *
  * With one, every ladder title starts at `top-left`. After each layout, each ladder group with a
- * route through its title moves one step, the others stay, and the graph is laid out again, at
+ * route through its title moves one step (straight to the end of its ladder when its title fills
+ * its frame, so that every top place is the same), the others stay, and the graph is laid out again, at
  * most four times. It stops when no ladder title is crossed, when a crossed group is at the end
  * of its ladder, or when the titles are where the layout before had them (an engine that ignores
  * the position). The first layout with no crossed ladder title wins; without one, the layout with
@@ -65,7 +66,13 @@ export function layoutTitles(
     )
       break;
     before = places;
-    for (const g of crossedOnLadder) steps.set(g.id, (steps.get(g.id) ?? 0) + 1);
+    // A crossed group has a title and a box. When the title and its side padding fill the box,
+    // every top place is the same one, so the group goes straight to the end of its ladder.
+    for (const g of crossedOnLadder) {
+      const filled =
+        g.title!.width + g.padding.left + g.padding.right + 1 >= model.groups.get(g.id)!.width;
+      steps.set(g.id, filled ? LADDER.indexOf(g.titleLadder!) : (steps.get(g.id) ?? 0) + 1);
+    }
   }
   for (const w of best!.warnings) ctx?.warn?.(w);
   return best!.model;

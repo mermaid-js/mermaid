@@ -143,14 +143,16 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
  * type has one (`id@{ titlePosition: … }` on a flowchart subgraph), then
  * the type's own key (`flowchart.groupTitlePosition`) when set, then this
  * key when set, then unset. A subgraph's own value does not pass to the
- * subgraphs nested in it. Flowchart reads it today; `class`, `er`, `state`
- * and `agentflow` have the key too and read it once they are ported to
- * it. Swimlane lanes, collapsed groups and text output keep their own
- * placement.
+ * subgraphs nested in it. Flowchart, `class`, `er`, `state` and
+ * `agentflow` read it. `state` and `agentflow` take the top positions and
+ * `auto` only, and ignore a `bottom-…` value with a warning. Swimlane
+ * lanes, collapsed groups and text output keep their own placement.
  * 
  * `auto` lets Mermaid find the place of each title: it tries `top-left`,
- * `top-center`, `top-right` and then `bottom-center`, and keeps the first
- * where no edge runs through the title, with any layout engine. See
+ * `top-center`, `top-right` and then `bottom-center` (`top-right` is the
+ * last for `state` and `agentflow`), and keeps the first where no edge
+ * runs through the title, with any layout engine. A title that fills its
+ * frame goes straight to the last place. See
  * `flowchart.groupTitlePosition`.
  * 
  */
@@ -380,7 +382,9 @@ bottom?: number
  * `auto` lets Mermaid find the place: it tries `top-left`,
  * `top-center`, `top-right` and then `bottom-center`, and keeps the
  * first where no edge runs through the title. A title that no edge
- * crosses is at the top left. Where no place is free, the diagram is
+ * crosses is at the top left. A title that fills its frame has one
+ * place at the top, so it goes straight to `bottom-center`. Where no
+ * place is free, the diagram is
  * drawn with the fewest edges through titles. No node or subgraph
  * changes size, and the diagram is laid out at most four times.
  * `auto` on one subgraph (`id@{ titlePosition: auto }`) places only
