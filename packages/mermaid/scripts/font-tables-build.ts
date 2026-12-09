@@ -1,8 +1,8 @@
 /**
  * The opt-in font tables (D895), run by `mermaid`'s `build` script after the CDN build: copies
  * `src/generated/fonts/<name>.json`, which `pnpm gen:fonts` writes, to `dist/fonts/`, where the
- * `./fonts/<name>.json` exports point, and writes `dist/fonts/font-table.d.ts`, their `types`, so
- * that TypeScript reads each one as a `FontTable` (a JSON import's `format` would be `number`).
+ * `./fonts/*.json` export points, and writes `dist/fonts/font-table.d.ts`, their `types`, so
+ * that TypeScript reads every one as a `FontTable` (a JSON import's `format` would be `number`).
  *
  * Node only: a build tool outside `src`, never part of the published modules.
  */

@@ -69,15 +69,19 @@ describe('mermaid/fonts/*.json (D895)', () => {
     );
   });
 
-  it('are exported from dist/fonts, with FontTable types', () => {
+  // One wildcard export (spec mermaid-js/mermaid-v13#1688): every table is the same format, so
+  // one declaration types them all as FontTable.
+  it('are exported from dist/fonts by one wildcard, with one FontTable type', () => {
     const { exports } = JSON.parse(
       readFileSync(new URL('../package.json', import.meta.url), 'utf8')
     ) as { exports: Record<string, Record<string, string>> };
-    for (const name of ['trebuchet-ms', 'verdana'])
-      expect(exports[`./fonts/${name}.json`]).toEqual({
-        'mermaid-source': `./src/generated/fonts/${name}.json`,
-        types: './dist/fonts/font-table.d.ts',
-        default: `./dist/fonts/${name}.json`,
-      });
+    expect(exports['./fonts/*.json']).toEqual({
+      'mermaid-source': './src/generated/fonts/*.json',
+      types: './dist/fonts/font-table.d.ts',
+      default: './dist/fonts/*.json',
+    });
+    expect(Object.keys(exports).filter((k) => k.startsWith('./fonts/'))).toEqual([
+      './fonts/*.json',
+    ]);
   });
 });

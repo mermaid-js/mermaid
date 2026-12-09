@@ -26,15 +26,10 @@
       "types": "./dist/slim.d.ts",
       "default": "./dist/slim.js"
     },
-    "./fonts/trebuchet-ms.json": {
-      "mermaid-source": "./src/generated/fonts/trebuchet-ms.json",
+    "./fonts/*.json": {
+      "mermaid-source": "./src/generated/fonts/*.json",
       "types": "./dist/fonts/font-table.d.ts",
-      "default": "./dist/fonts/trebuchet-ms.json"
-    },
-    "./fonts/verdana.json": {
-      "mermaid-source": "./src/generated/fonts/verdana.json",
-      "types": "./dist/fonts/font-table.d.ts",
-      "default": "./dist/fonts/verdana.json"
+      "default": "./dist/fonts/*.json"
     },
     "./package.json": "./package.json"
   },
