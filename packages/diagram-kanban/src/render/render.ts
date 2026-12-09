@@ -136,8 +136,9 @@ function drawColumn({ w, layout, ctx, paint, items, unwarnedIcons }: Scene, c: C
     stroke: fill,
     'stroke-width': layout.stroke,
   });
-  if (c.icon && drawIcon(w, ctx, c.icon, paint.text)) unwarnedIcons.push(c.icon.reference);
-  if (c.title) drawLabel(w, c.title, 'cluster-label', paint.text, false);
+  const ink = paint.columnLabel(c.ordinal);
+  if (c.icon && drawIcon(w, ctx, c.icon, ink)) unwarnedIcons.push(c.icon.reference);
+  if (c.title) drawLabel(w, c.title, 'cluster-label', ink, false);
   w.close();
 }
 
