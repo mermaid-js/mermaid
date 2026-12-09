@@ -107,6 +107,15 @@
     "source": "flowchart LR\nA -. #amp; .-> B"
   },
   {
+    "id": "flowchart-cases/entity after colon 0",
+    "note": "A name core knows, right after a `:` (mermaid-js/mermaid-v13#1655): both versions read `&amp;` and `&#35;`. Only an unknown name, as the `#y;` of `mid-line directive 1` and `edge text entity 0`, differs (D561).",
+    "source": "flowchart LR\nA[\"x:#amp; z\"]\nB"
+  },
+  {
+    "id": "flowchart-cases/entity after colon 1",
+    "source": "flowchart LR\nA -- x:#35; --> B"
+  },
+  {
     "id": "flowchart-cases/skipped appended newline 0",
     "note": "v12's appended `\\n` taken by a rule that returns no token (`\"click\"[\\s]+` here, #212 §4): the line break before it is the source's own, and keeps its image on both sides.",
     "source": "flowchart LR\nA\nclick\n"
