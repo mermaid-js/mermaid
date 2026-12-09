@@ -1373,6 +1373,12 @@ rewriting the source: every position in an error refers to the text you wrote. T
 differences, all checked against v12 over the e2e corpus:
 
 - The first closing `---` line ends the front matter (v12's regex could close at a later one).
+  One case follows v12: a `---` directly after the opening one, with another `---` after it, is
+  the YAML's document marker, and the later `---` ends the front matter (D894). With no later
+  `---` it ends an empty front matter and the diagram is drawn; v12 rejected that text. For
+  editor integrators: in that last form the first-paint highlighters (Monarch, Lezer, TextMate)
+  cannot look ahead for a later `---`, so they colour the diagram as front matter that is not
+  closed. The semantic tokens are right.
 - A closing `---` at the end of the text without a final newline is accepted.
 - Blank lines before the opening `---` are accepted (v12 `render()` rejected them; `run()`
   trimmed them).

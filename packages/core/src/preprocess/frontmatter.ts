@@ -2,8 +2,9 @@
  * The shared front-matter parser (DESIGN §4.1). A line scanner finds the opening `---` on the
  * first line that is not blank, a `%%` comment or a whole directive (D704), and the closing `---`
  * at the same indent; the YAML between them is read in place. An indented opener with no such
- * closer, but a `---` at column 0 after it, starts a block that is skipped unread (D864). Nothing is rewritten and every
- * range is an offset into the original source. A byte order mark as the first character is
+ * closer, but a `---` at column 0 after it, starts a block that is skipped unread (D864). A `---`
+ * directly after the opening one closes the block only when no other fence follows it (D894).
+ * Nothing is rewritten and every range is an offset into the original source. A byte order mark as the first character is
  * skipped, not read as the fence's indent (D642).
  */
 import { BOM, CR, LF, LBRACE } from '../parser-kit/char-codes.ts';
@@ -107,6 +108,10 @@ export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMat
 
   const opener: Range = { start: dash, end: dash + 3 };
   const yamlStart = nextLine(src, openEnd);
+  // The closing fence. One directly after the opener closes an empty block only when no fence
+  // follows it; when one does, that one closes, and the line after the opener is the YAML's
+  // document-start marker (D894).
+  let closer = -1;
   // An indented opener may only have a closing `---` at column 0. v12 drew such a diagram
   // without reading the block; remember the first such line in case no fence has the indent.
   let unindented = -1;
@@ -114,23 +119,20 @@ export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMat
   while (at < src.length) {
     const end = lineEnd(src, at);
     if (isFence(src, at, end, indent)) {
-      const bodyStart = nextLine(src, end);
-      return {
-        bodyStart,
-        fenceStart: lineStart,
-        frontMatter: interpret(
-          src,
-          { start: lineStart, end: bodyStart },
-          yamlStart,
-          at,
-          indent,
-          diagnostics
-        ),
-      };
-    }
-    if (unindented === -1 && indent !== '' && isFence(src, at, end, '')) unindented = at;
+      closer = at;
+      if (at !== yamlStart) break;
+    } else if (unindented === -1 && indent !== '' && isFence(src, at, end, '')) unindented = at;
     if (end >= src.length) break;
     at = nextLine(src, end);
+  }
+  if (closer !== -1) {
+    const bodyStart = nextLine(src, lineEnd(src, closer));
+    const range = { start: lineStart, end: bodyStart };
+    return {
+      bodyStart,
+      fenceStart: lineStart,
+      frontMatter: interpret(src, range, yamlStart, closer, indent, diagnostics),
+    };
   }
 
   if (unindented !== -1) {
