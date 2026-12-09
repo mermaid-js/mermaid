@@ -31,39 +31,40 @@ export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel
     if (fits.length > 0) {
       box.title.x = fits.sort((a, b) => Math.abs(a - x) - Math.abs(b - x) || a - b)[0]!;
     } else {
-      // #9127: fallback to uncrossed position with max clearance when no gap-clear place exists
-      const sorted = [...new Set(taken.flat())].sort((a, b) => a - b);
-      const midpoints: number[] = [];
-      for (let i = 1; i < sorted.length; i++) {
-        const gapStart = sorted[i - 1]!;
-        const gapEnd = sorted[i]!;
-        if (gapEnd > gapStart) {
-          const mid = (gapStart + gapEnd) / 2;
-          // Clamp to room bounds
-          midpoints.push(Math.max(box.x - room, Math.min(box.x + room, mid)));
-        }
+      // #9127: fallback to the uncrossed position with the most clearance when no 6px-clear
+      // place exists. The obstacles are the stretches of title centres whose title would
+      // overlap a route: a span shrunk by `gap` at each end. Sweeping them in start order,
+      // keeping the running furthest end, puts a candidate at the middle of every gap
+      // between merged obstacles, and at the point where two obstacles merely touch. That
+      // finds the single clear point that raw span ends and consecutive-pair midpoints miss,
+      // and handles three or more overlapping spans in one pass.
+      const lo = box.x - room;
+      const hi = box.x + room;
+      const candidates = [lo, hi];
+      const obstacles = taken
+        .map(([a, b]) => [a + gap, b - gap] as const)
+        .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      let reach: number | undefined;
+      for (const [start, end] of obstacles) {
+        if (reach !== undefined && start >= reach)
+          candidates.push(Math.max(lo, Math.min(hi, (reach + start) / 2)));
+        reach = reach === undefined ? end : Math.max(reach, end);
       }
-      const candidates = [
-        ...taken.flat().filter((c) => Math.abs(c - box.x) <= room),
-        ...midpoints,
-        box.x - room,
-        box.x + room,
-      ];
       const clearance = (c: number): number =>
         taken.length === 0
           ? Infinity
           : Math.min(
-              ...taken.map(([lo, hi]) => {
-                if (c < lo) return lo - c + gap;
-                if (c > hi) return c - hi + gap;
-                return gap - Math.min(c - lo, hi - c);
+              ...taken.map(([spanLo, spanHi]) => {
+                if (c < spanLo) return spanLo - c + gap;
+                if (c > spanHi) return c - spanHi + gap;
+                return gap - Math.min(c - spanLo, spanHi - c);
               })
             );
       // titleCrossings allows 0.5px SLACK, so accept clearance >= -0.5
       const best = candidates
         .map((c) => ({ c, clr: clearance(c) }))
         .filter(({ clr }) => clr >= -0.5)
-        .sort((a, b) => b.clr - a.clr || Math.abs(a.c - x) - Math.abs(b.c - x))[0];
+        .sort((a, b) => b.clr - a.clr || Math.abs(a.c - x) - Math.abs(b.c - x) || a.c - b.c)[0];
       if (best) box.title.x = best.c;
     }
   }

@@ -59,6 +59,18 @@ function routeXInBand(model: LayoutModel, edgeId: string, groupId: string): numb
   throw new Error(`edge '${edgeId}' does not cross band y=${y}`);
 }
 
+/** A straight vertical route at `x`, crossing a title band at y = 50. */
+function verticalEdge(x: number): LayoutModelEdge {
+  return {
+    points: [
+      { x, y: 0, axis: 'v' },
+      { x, y: 50, axis: 'v' },
+      { x, y: 100, axis: 'v' },
+    ],
+    ports: { source: 'bottom' as Side, target: 'top' as Side },
+  };
+}
+
 describe('layered group title clearing (D850, #675)', () => {
   it('moves a centred title left on a tie when an edge enters straight through its centre', () => {
     const title = { width: 40, height: 14 };
@@ -377,7 +389,7 @@ describe('layered group title clearing (D850, #675)', () => {
     expect(titleCrossings(graph, model)).toEqual([]);
   });
 
-  it('picks a midpoint between close spans for max clearance (#9127 / Codex review)', () => {
+  it('picks a midpoint between close spans for max clearance (#9127)', () => {
     // Group 160px wide, title 40px, padding 20px, box centered at x=100.
     // Three routes at x=60, 100, 142 crossing the title band.
     // reach = 6 + 20 = 26 → spans: [34,86], [74,126], [116,168].
@@ -469,6 +481,129 @@ describe('layered group title clearing (D850, #675)', () => {
     const box = model.groups.get('g')!;
     // Title should move to x=121 (midpoint between spans [74,126] and [116,168])
     expect(box.title.x).toBeCloseTo(121, 4);
+  });
+
+  it('uses the single clear point where merged obstacles touch, not raw span ends (#9127)', () => {
+    // Codex review case: title 40 wide, room of centres [100, 124] around box.x = 112,
+    // routes at x = 86, 94, 134 (reach = 6 + 20 = 26 -> spans [60,112], [68,120], [108,160]).
+    // The obstacle stretches a title centre must avoid are the spans shrunk by GAP:
+    // [66,106], [74,114], [114,154]. Merged they touch at x = 114, the one crossing-free
+    // centre (the route at 94 sits on the title's left edge, the one at 134 on its right).
+    // Raw span ends and consecutive-pair midpoints all land inside an obstacle and cross.
+    const titleW = 40,
+      titleH = 14;
+    const padSide = 20;
+    const graph: LayoutGraph = {
+      direction: 'TB',
+      nodes: [
+        { id: 'a', width: 20, height: 30 },
+        { id: 'b', width: 20, height: 30, parent: 'g' },
+      ],
+      edges: [
+        { id: 'e1', source: 'a', target: 'b', minLen: 1 },
+        { id: 'e2', source: 'a', target: 'b', minLen: 1 },
+        { id: 'e3', source: 'a', target: 'b', minLen: 1 },
+      ],
+      groups: [
+        {
+          id: 'g',
+          title: { width: titleW, height: titleH },
+          padding: { top: 20, right: padSide, bottom: 20, left: padSide },
+        },
+      ],
+      spacing: { node: 20, rank: 50, edge: 20 },
+    };
+    const model: LayoutModel = {
+      width: 200,
+      height: 200,
+      direction: 'TB',
+      nodes: new Map([
+        ['a', { x: 112, y: 0, width: 20, height: 30 }],
+        ['b', { x: 112, y: 100, width: 20, height: 30 }],
+      ]),
+      edges: new Map<string, LayoutModelEdge>([
+        ['e1', verticalEdge(86)],
+        ['e2', verticalEdge(94)],
+        ['e3', verticalEdge(134)],
+      ]),
+      groups: new Map([
+        [
+          'g',
+          {
+            x: 112,
+            y: 75,
+            width: 104,
+            height: 150,
+            title: { x: 112, y: 50 },
+          },
+        ],
+      ]),
+    };
+    clearTitles(graph, model);
+    const box = model.groups.get('g')!;
+    expect(box.title.x).toBeCloseTo(114, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('finds the optimal centre across three overlapping spans (#9127)', () => {
+    // Agy review case: title 40 wide, room of centres [60, 110] around box.x = 85,
+    // routes at x = 60, 101, 109 (reach 26 -> spans [34,86], [75,127], [83,135]).
+    // Shrunk by GAP the obstacles are [40,80], [81,121], [89,129]. Merged, the first two
+    // leave a 1 px gap (80, 81) whose midpoint 80.5 is equidistant from the routes at 60
+    // and 101 (+0.5 px clearance). Sorted span ends only offer 79 and 84.5, both worse.
+    const titleW = 40,
+      titleH = 14;
+    const padSide = 20;
+    const graph: LayoutGraph = {
+      direction: 'TB',
+      nodes: [
+        { id: 'a', width: 20, height: 30 },
+        { id: 'b', width: 20, height: 30, parent: 'g' },
+      ],
+      edges: [
+        { id: 'e1', source: 'a', target: 'b', minLen: 1 },
+        { id: 'e2', source: 'a', target: 'b', minLen: 1 },
+        { id: 'e3', source: 'a', target: 'b', minLen: 1 },
+      ],
+      groups: [
+        {
+          id: 'g',
+          title: { width: titleW, height: titleH },
+          padding: { top: 20, right: padSide, bottom: 20, left: padSide },
+        },
+      ],
+      spacing: { node: 20, rank: 50, edge: 20 },
+    };
+    const model: LayoutModel = {
+      width: 200,
+      height: 200,
+      direction: 'TB',
+      nodes: new Map([
+        ['a', { x: 85, y: 0, width: 20, height: 30 }],
+        ['b', { x: 85, y: 100, width: 20, height: 30 }],
+      ]),
+      edges: new Map<string, LayoutModelEdge>([
+        ['e1', verticalEdge(60)],
+        ['e2', verticalEdge(101)],
+        ['e3', verticalEdge(109)],
+      ]),
+      groups: new Map([
+        [
+          'g',
+          {
+            x: 85,
+            y: 75,
+            width: 130,
+            height: 150,
+            title: { x: 85, y: 50 },
+          },
+        ],
+      ]),
+    };
+    clearTitles(graph, model);
+    const box = model.groups.get('g')!;
+    expect(box.title.x).toBeCloseTo(80.5, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
   });
 
   it('keeps a crossed title in place when room < 0 (padding exceeds available space) (#9127)', () => {
