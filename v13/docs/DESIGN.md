@@ -334,17 +334,19 @@ type StyleBits = number;  // Bold|Italic|Mono|Sub|Sup|Underline
 - **Font tables (D645).** `initialize({ fontTables })` is an integrator-only option, like `measurer`: diagram text never sets it (R-SEC-6). Each entry is `{ format: 1, family, aliases?, ascent, descent, lineGap, regular, bold? }`, with `regular` and `bold` packed as in `FACES` (382 base-36 digits each); without `bold`, bold text uses the regular advances. Core's `createTableMeasurer({ faces })` (`@mermaid-js/core/text/font-tables`, a chunk loaded only when `fontTables` is set) builds a table measurer that looks a family up in those entries (by family and aliases), then in the built-in tables and their aliases (§5.2), then falls back to Arial; `tableMeasurer` is the one with no extra faces. Each measurer has its own caches. `mermaid` uses it wherever it uses the table measurer: under `deterministic: true` everywhere, and in Node and workers by default. In a browser without `deterministic`, the canvas measurer still wins, because it measures the font actually drawn, and an integrator `measurer` still wins except under `deterministic`. `initialize()` only keeps the tables: the first `prepare()`, `render()` or `preload()` loads the chunk and checks them, and a malformed entry rejects it with `MermaidError { code: 'SEMANTIC' }` naming the entry. `renderSync` before that throws `NotLoadedError` (`kind: 'fontTables'`), as for a diagram that is not loaded. The measurer's `id` is `table` without extra faces and `table:<hash>` with them, a hash of the normalised entries; the id prefix (R-ARCH-6) keys on it, so equal tables give equal output and different tables different keys.
 - **Vertical metrics** come from the table (ascent/descent), not a fixed 0.35 em shift. This is an improvement on the reference implementation: labels centre correctly for fonts with unusual metrics.
 
-### 5.2 Fonts ⚠ review
+### 5.2 Fonts
 
-The v12 default is `"trebuchet ms", verdana, arial, sans-serif` (P1). The table measurer needs one concrete table per family, so this design proposes:
+The default font stack is `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif`, for every built-in theme (D895). It differs from v12, whose themes named Trebuchet MS or Recursive. Spec mermaid-js/mermaid-v13#1688 implements this section.
 
-- Ship tables for **Trebuchet MS, Verdana, Arial and Courier New**, regular and bold, printable ASCII plus Latin-1. That is about 190 characters per weight per family, roughly 2 KB gzipped in total.
+- **One stack, one table.** Arimo, Arial, Liberation Sans and Helvetica have the same advance widths, so one table is right whichever of them draws the text. Arial is on macOS and Windows; Liberation Sans or Arimo stands in for it on Linux. Arimo is first so that a page which loads it gets the same glyphs everywhere.
+- **Names and tables only.** `mermaid` ships no font file and emits no `@font-face` or `@import`. Font metrics are facts, so no font files are shipped.
+- **Built-in tables.** Core has a sans table, generated from Arimo, with the aliases `arial`, `liberation sans` and `helvetica`, and a **Courier New** table. Each has regular and bold advances for printable ASCII plus Latin-1.
 - Map the monospace names to the Courier New table (D644): `courier`, `monospace`, `ui-monospace`, and the monospace fonts whose advance is within 1% of Courier New's 600/1000 em (Andale Mono, DejaVu Sans Mono, Liberation Mono, Menlo, Monaco, PT Mono).
 - Resolve the first family in the stack that has a table or maps to one.
-- For an unknown family, fall back to the Arial table.
-- Generate the tables with `tools/gen-metrics` from font files. Font metrics are facts, so no font files are shipped.
-
-Open question: Trebuchet MS isn't installed on most Linux systems, so browser output there uses Verdana or Arial and differs from Node output. That's acceptable, because `deterministic: true` exists. **[ADR-5]**
+- For an unknown family, fall back to the sans table.
+- **Other fonts.** A table for any other font is passed through `fontTables` (§5.1, D645). `mermaid` ships ready-made tables for Trebuchet MS, Verdana and Recursive as `mermaid/fonts/<name>.json`. The CLI command `mermaid font-table` makes one from a TTF, OTF or WOFF2 file, including a variable font at chosen weights, and with `--ranges` adds extended Latin, Greek and Cyrillic in table format 2.
+- Generate the built-in tables with `tools/gen-metrics`, which uses the same font reader as the CLI command.
+- **What is promised.** With no fonts installed, the layout is correct for the stack. Rasterizing on a server needs a font installed there. A machine with none of the named fonts draws `sans-serif` and may not fit; nothing detects that at run time.
 
 ### 5.3 Labels
 
@@ -937,7 +939,7 @@ The parallel tracks after item 1:
 | ADR-2 | DOM-free core; measurement via injected `Measurer` | from D4, D17 |
 | ADR-3 | Typed `SvgWriter` with a streaming backing and a compact tree backing (used only when `postRender` hooks exist) | **⚠ reading of D35, D52** |
 | ADR-4 | Theme = v12 vocabulary as CSS vars; derivation DSL compiled to `color-mix(in srgb)` + identical JS fallback; `cssVariables:false` for non-browser consumers | from D20, D39, ⚠ §8.2 |
-| ADR-5 | Default font tables (Trebuchet MS / Verdana / Arial) | **⚠ new** |
+| ADR-5 | Default font and its tables: not written as an ADR; decided in D895 | from D73, D895 |
 | ADR-6 | Plugin manifest, loading paths and detector order ([written](adr/0006-plugin-discovery.md), M3.5; rewritten for D585–D590) | from D40, D41, D162, D163, D166, D167, D585–D590 |
 | ADR-7 | Layered layout port from the reference implementation; layout interface; measurement before layout | from D18 |
 | ADR-8 | Parity oracle and divergence list | from D15, D16 |
@@ -952,7 +954,7 @@ The parallel tracks after item 1:
 
 1. **§7.1 / ADR-3:** one typed writer, streaming by default, tree-backed only when a `postRender` hook is registered. It gives the same safety and keeps the fast path. Confirmed 2026-11-02.
 2. **§8.2:** the new `output.cssVariables: false` option for SVG-to-PNG and other non-browser pipelines. Confirmed 2026-11-02.
-3. **§5.2:** metric tables for Trebuchet MS, Verdana and Arial to keep v12's default font. `system-ui` is ruled out as the default: it maps to a different face per OS (and per Linux desktop), so no single metric table can match it and the table measurer would be wrong everywhere but one platform. Decided 2026-11-02: Trebuchet MS / Verdana / Arial tables for M1. The final default is settled before the 13.0 release, and changing it means regenerating metric tables and baselines, not changing code.
+3. **§5.2:** metric tables for Trebuchet MS, Verdana and Arial to keep v12's default font. `system-ui` is ruled out as the default: it maps to a different face per OS (and per Linux desktop), so no single metric table can match it and the table measurer would be wrong everywhere but one platform. Decided 2026-11-02: Trebuchet MS / Verdana / Arial tables for M1. The final default is settled before the 13.0 release, and changing it means regenerating metric tables and baselines, not changing code. Settled 2026-12-09 (D895): `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` for every theme; the Trebuchet MS and Verdana tables leave core.
 4. **§3 / §12.3:** `RenderResult.bindFunctions` is set only by the interactions plugin. The field is already optional in v12's RenderResult type, so v12 call sites written as bindFunctions?.(el) keep working either way: without the plugin the call is a no-op, and with it click callbacks work as before. Call sites that call it unguarded need the plugin installed. Confirmed 2026-11-02.
 5. **§7.2:** keep v12 class names (`nodes`, `edgePaths`, `node`, …) rather than new ones. Confirmed 2026-11-02.
 6. **§4.2:** AST ids are semantic (`n:A`, `e:A>B#2`, `s:id`, `st:3`), not offset-based, so they survive edits and editors keep UI state across re-parses. Decided 2026-11-02.
