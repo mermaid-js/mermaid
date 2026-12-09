@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  complexCandidatePaths,
   coveragePlan,
   filterCrapFindings,
   formatAnnotations,
@@ -126,6 +127,30 @@ describe('parsing and filtering', () => {
       },
       {
         path: 'packages/diagram-zenuml/src/parser/builder.ts',
+        name: 'combinedCognitiveCrap',
+        line: 75,
+        cyclomatic: 5,
+        cognitive: 16,
+        line_count: 18,
+        crap: 30,
+        coverage_pct: 0,
+        coverage_source: 'istanbul',
+        exceeded: 'cognitive_crap',
+      },
+      {
+        path: 'packages/diagram-zenuml/src/parser/builder.ts',
+        name: 'combinedCyclomaticCrap',
+        line: 82,
+        cyclomatic: 21,
+        cognitive: 6,
+        line_count: 22,
+        crap: 462,
+        coverage_pct: 0,
+        coverage_source: 'istanbul',
+        exceeded: 'cyclomatic_crap',
+      },
+      {
+        path: 'packages/diagram-zenuml/src/parser/builder.ts',
         name: 'estimatedOnly',
         line: 90,
         cyclomatic: 7,
@@ -150,7 +175,18 @@ describe('parsing and filtering', () => {
     ];
     expect(
       filterCrapFindings(findings, new Set(['packages/diagram-zenuml/src/parser/builder.ts']))
-    ).toEqual([findings[0]]);
+    ).toEqual([findings[0], findings[1], findings[2]]);
+
+    expect(
+      complexCandidatePaths(
+        [
+          { path: 'a.ts', name: 'low', line: 1, cyclomatic: 4, cognitive: 2, line_count: 5 },
+          { path: 'b.ts', name: 'high', line: 1, cyclomatic: 5, cognitive: 2, line_count: 8 },
+          { path: 'c.ts', name: 'unchanged', line: 1, cyclomatic: 9, cognitive: 4, line_count: 10 },
+        ],
+        new Set(['a.ts', 'b.ts'])
+      )
+    ).toEqual(['b.ts']);
   });
 
   it('parses health findings and dupes reports safely', () => {
@@ -265,5 +301,15 @@ describe('formatAnnotations and formatPrComment', () => {
       '::error file=a.ts,line=1::Fallow duplication (10 lines, 75 tokens): a.ts:1-10, b.ts:5-14',
       '::error file=packages/diagram-zenuml/src/parser/builder.ts,line=61::Fallow CRAP 56 >= 30 on unescapeStringBody (cyclomatic 7, coverage 0%)',
     ]);
+
+    const errorReport: FallowPrReport = {
+      ...failReport,
+      crapError: 'Vitest exited with code 1 without writing `coverage-final.json`.',
+    };
+    const errorMd = formatPrComment(errorReport);
+    expect(errorMd).toContain('coverage measurement failed');
+    expect(errorMd).toContain('CRAP coverage error');
+    expect(formatPrComment(errorReport, 120)).toContain('_Truncated;');
+    expect(formatPrComment(errorReport, Number.POSITIVE_INFINITY)).not.toContain('_Truncated;');
   });
 });

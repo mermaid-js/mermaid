@@ -55,6 +55,7 @@ export interface FallowPrReport {
   readonly crapFindings: readonly HealthFinding[];
   readonly crapSkipped: boolean;
   readonly crapNote?: string;
+  readonly crapError?: string;
   readonly elapsedSeconds: number;
 }
 
@@ -191,6 +192,18 @@ export function parseHealthFindings(jsonText: string): HealthFinding[] {
   return parsed.findings ?? [];
 }
 
+/** Keeps changed candidate files that contain at least one function with cyclomatic at least 5. */
+export function complexCandidatePaths(
+  findings: readonly HealthFinding[],
+  changed: ReadonlySet<string>
+): string[] {
+  const paths = new Set<string>();
+  for (const f of findings) {
+    if (changed.has(f.path) && f.cyclomatic >= 5) paths.add(f.path);
+  }
+  return [...paths].sort();
+}
+
 /** Keeps only exact Istanbul-measured CRAP findings (at least 30) in the changed candidate files. */
 export function filterCrapFindings(
   findings: readonly HealthFinding[],
@@ -198,10 +211,7 @@ export function filterCrapFindings(
 ): HealthFinding[] {
   return findings.filter(
     (f) =>
-      changed.has(f.path) &&
-      f.coverage_source === 'istanbul' &&
-      (f.crap ?? 0) >= CRAP_THRESHOLD &&
-      (f.exceeded === 'crap' || f.exceeded === 'both' || f.exceeded === 'all')
+      changed.has(f.path) && f.coverage_source === 'istanbul' && (f.crap ?? 0) >= CRAP_THRESHOLD
   );
 }
 
@@ -303,6 +313,7 @@ function formatDupesStatus(dupes: DupesReport): string {
 }
 
 function formatCrapStatus(report: FallowPrReport): string {
+  if (report.crapError) return '❌ coverage measurement failed';
   if (report.crapFindings.length > 0) {
     return `❌ ${report.crapFindings.length} function(s) at CRAP ≥ ${CRAP_THRESHOLD}`;
   }
@@ -316,12 +327,18 @@ function formatFailureSections(report: FallowPrReport): string[] {
   }
   if (!report.dupes.passed) sections.push(formatDupesSection(report.dupes));
   if (report.crapFindings.length > 0) sections.push(formatCrapSection(report.crapFindings));
+  if (report.crapError) {
+    sections.push('### CRAP coverage error', '', report.crapError, '');
+  }
   if (report.crapNote) sections.push(`> ${report.crapNote}`, '');
   return sections;
 }
 
 /** Renders the Markdown summary written to `$GITHUB_STEP_SUMMARY` and the sticky PR comment. */
-export function formatPrComment(report: FallowPrReport): string {
+export function formatPrComment(
+  report: FallowPrReport,
+  maxChars: number = MAX_COMMENT_CHARS
+): string {
   if (report.passed) {
     const note = report.crapNote ? `\n\n_${report.crapNote}_` : '';
     return [
@@ -345,6 +362,6 @@ export function formatPrComment(report: FallowPrReport): string {
     '```',
   ].join('\n');
 
-  if (body.length <= MAX_COMMENT_CHARS) return body;
-  return `${body.slice(0, MAX_COMMENT_CHARS)}\n\n_Truncated; see the Structural audit job summary for the full report._`;
+  if (body.length <= maxChars) return body;
+  return `${body.slice(0, maxChars)}\n\n_Truncated; see the Structural audit job summary for the full report._`;
 }

@@ -285,7 +285,9 @@ jobs:
               issue_number,
               per_page: 100,
             });
-            const existing = comments.find((c) => c.body?.includes(marker));
+            const existing = comments.find(
+              (c) => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker)
+            );
             if (process.env.AUDIT_OUTCOME !== 'success') {
               if (existing) {
                 await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
@@ -307,7 +309,36 @@ jobs:
     needs: [changes, related-tests, lint, typecheck, build, structure, tests, docs-tests]
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
+      - name: Clear stale fallow comment on docs-only PRs
+        if: >-
+          ${{ !cancelled() && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && needs.structure.result == 'skipped' }}
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            const marker = '<!-- fallow-pr-audit -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker)
+            );
+            if (!existing) return;
+            const body = [
+              marker,
+              '✅ **Fallow PR audit skipped (docs-only)** — previously reported code findings no longer apply.',
+            ].join('\n');
+            await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
       - env:
           SCOPE: ${{ needs.changes.result }}
           LINT: ${{ needs.lint.result }}
