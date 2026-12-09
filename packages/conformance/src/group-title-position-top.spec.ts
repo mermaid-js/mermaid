@@ -11,39 +11,14 @@ import { REPO_ROOT } from './index.ts';
 // `layered` records each graph the engine is given and the model it returns; a title's place is
 // read from the SVG, as a fraction of its frame.
 const STATE = 'state-diagram/pr-check/should-render-multiple-composit-states.mmd';
+const STATE_REGIONS = 'state-diagram/pr-check/should-render-concurrency-states.mmd';
 const COLLAPSED = [
   'agentflow/nightly-check/8-should-redirect-cross-boundary-edges-to-the-collapsed-parent.mmd',
   'agentflow/visual-check/11-redirect-cross-boundary-edges-to-the-collapsed-parent.mmd',
 ];
-
-// A group whose title nearly spans its frame, with an edge into each of four children: a route
-// runs through the title at each of the three top places. Kept here, not as a fixture: it only
-// matters under `auto`, and a fixture is photographed on every run.
-const CROWDED = {
-  state: `stateDiagram-v2
-  state "A composite with quite a long title indeed" as Box {
-    a
-    b
-    c
-    d
-  }
-  s1 --> a
-  s2 --> b
-  s3 --> c
-  s4 --> d
-`,
-  agentflow: `agentflow-beta TB
-  flow Box["A flow with quite a long title indeed"]
-    a
-    b
-    c
-    d
-  end
-  s1 --> a
-  s2 --> b
-  s3 --> c
-  s4 --> d
-`,
+const CROWDED: Record<Type, string> = {
+  state: 'state-diagram/nightly-check/group-title-position-auto.mmd',
+  agentflow: 'agentflow/nightly-check/group-title-position-auto.mmd',
 };
 
 type Type = 'state' | 'agentflow';
@@ -60,6 +35,11 @@ interface Title {
   /** Where the title is in its frame, each 0 to 1: 0.5 is the middle. */
   across: number;
   down: number;
+  /** The title's left and right edges, and the frame's left and right edges. */
+  left: number;
+  right: number;
+  frameLeft: number;
+  frameRight: number;
   /** The title's baseline and, in a state, the y of the strip under it. */
   y: number;
   strip: number | undefined;
@@ -81,6 +61,9 @@ async function render(type: Type, source: string, site: Record<string, unknown> 
     },
   ]);
   const out = await m.render('mermaid-0', source);
+  const titleWidths = new Map(
+    (layouts.at(-1)?.graph.groups ?? []).map((g) => [g.id, g.title?.width ?? 0])
+  );
   const titles = new Map<string, Title>();
   for (const [, id, x, y, width, height, strip, tx, ty] of out.svg.matchAll(CLUSTER)) {
     const [fx, fy, w, h, tX, tY] = [x, y, width, height, tx, ty].map(Number) as [
@@ -91,9 +74,14 @@ async function render(type: Type, source: string, site: Record<string, unknown> 
       number,
       number,
     ];
+    const half = (titleWidths.get(id!) ?? 0) / 2;
     titles.set(id!, {
       across: (tX - fx) / w,
       down: (tY - fy) / h,
+      left: tX - half,
+      right: tX + half,
+      frameLeft: fx,
+      frameRight: fx + w,
       y: tY,
       strip: strip === undefined ? undefined : Number(strip),
     });
@@ -128,6 +116,9 @@ describe.each(SUBJECTS)('$type groupTitlePosition', ({ type, name, ids }) => {
       for (const id of ids) {
         const t = titles.get(id)!;
         expect(test(t.across), `${id} ${position}`).toBe(true);
+        // Both text edges stay inset from the frame borders, clear of the corner radius.
+        expect(t.left, `${id} ${position} left`).toBeGreaterThanOrEqual(t.frameLeft + 12);
+        expect(t.right, `${id} ${position} right`).toBeLessThanOrEqual(t.frameRight - 12);
         // The title keeps its height above the content: the same row as without the key.
         expect(t.y).toBeCloseTo(middle.titles.get(id)!.y, 2);
         expect(t.down).toBeLessThan(0.3);
@@ -160,6 +151,15 @@ describe.each(SUBJECTS)('$type groupTitlePosition', ({ type, name, ids }) => {
     const top = await render(type, source, { groupTitlePosition: 'top-right' });
     expect(top.warnings).toEqual([]);
     for (const id of ids) expect(top.titles.get(id)!.across).toBeGreaterThan(0.55);
+  });
+
+  it('does not warn on an ignored top-level value when the type key is valid', async () => {
+    const { titles, warnings } = await render(type, await read(name), {
+      groupTitlePosition: 'bottom-center',
+      [type]: { groupTitlePosition: 'top-left' },
+    });
+    expect(warnings).toEqual([]);
+    for (const id of ids) expect(titles.get(id)!.across).toBeLessThan(0.45);
   });
 
   it('reads the key from front matter', async () => {
@@ -213,9 +213,7 @@ describe.each(SUBJECTS)('$type groupTitlePosition', ({ type, name, ids }) => {
   });
 
   it('never puts an auto title at the bottom: the layout with the fewest crossings wins', async () => {
-    const { layouts, titles, warnings } = await render(type, CROWDED[type], {
-      [type]: { groupTitlePosition: 'auto' },
-    });
+    const { layouts, titles, warnings } = await render(type, await read(CROWDED[type]));
     expect(warnings).toEqual([]);
     // Crossed at top-left, top-center and top-right: three layouts, never a fourth.
     expect(layouts.map((l) => Object.values(given(l)))).toEqual([
@@ -254,6 +252,22 @@ describe('state composite under a title at the side', () => {
         expect(t.strip!).toBeGreaterThan(t.y - 14);
         expect(t.strip!).toBeLessThan(t.y + 14);
       }
+    }
+  });
+
+  it('insets a side or auto title inside a composite split into -- regions', async () => {
+    const source = await read(STATE_REGIONS);
+    for (const position of ['top-left', 'top-right', 'auto'] as const) {
+      const { titles, warnings } = await render('state', source, {
+        state: { groupTitlePosition: position },
+      });
+      expect(warnings).toEqual([]);
+      const t = titles.get('Active')!;
+      // Both text edges clear the rounded frame border (rx=12) instead of sitting flush on it.
+      expect(t.left, `${position} left`).toBeGreaterThanOrEqual(t.frameLeft + 12);
+      expect(t.right, `${position} right`).toBeLessThanOrEqual(t.frameRight - 12);
+      if (position === 'top-right') expect(t.across).toBeGreaterThan(0.55);
+      else expect(t.across).toBeLessThan(0.45);
     }
   });
 });

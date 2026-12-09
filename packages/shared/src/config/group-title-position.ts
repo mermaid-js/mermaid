@@ -82,19 +82,19 @@ export function groupTitlePositions(
     if (value === AUTO) return { titleLadder: options.bottom ? 'bottom-center' : 'top-right' };
     return value && { titlePosition: value };
   };
-  const read = (value: unknown, path: string, next: Value | undefined) => {
-    if (value === undefined || valid(value)) return value ?? next;
+  const read = (value: unknown, path: string, next: () => Value | undefined) => {
+    if (value === undefined) return next();
+    if (valid(value)) return value;
+    const resolved = next();
     warn({
       code: `${code}_CONFIG_IGNORED`,
-      message: `Ignored ${path}: it is not one of ${values}; using ${next ?? 'the default'}`,
+      message: `Ignored ${path}: it is not one of ${values}; using ${resolved ?? 'the default'}`,
       path,
     });
-    return next;
+    return resolved;
   };
-  const fallback = read(
-    config[type]?.groupTitlePosition,
-    `${type}.groupTitlePosition`,
-    read(config.groupTitlePosition, 'groupTitlePosition', undefined)
+  const fallback = read(config[type]?.groupTitlePosition, `${type}.groupTitlePosition`, () =>
+    read(config.groupTitlePosition, 'groupTitlePosition', () => undefined)
   );
   return (group) => {
     if (own === undefined || group?.value === undefined) return title(fallback);

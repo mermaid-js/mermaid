@@ -310,24 +310,109 @@ function enters(r: Rect, a: Point, b: Point): boolean {
   return inside(a) || inside(b) || c.some((p, i) => cross(a, b, p, c[(i + 1) % 4]!));
 }
 
+// Spatial hash cell size (px) for indexing title boxes so crossing checks run in one linear-ish
+// pass over route segments instead of groups × route points.
+const TITLE_CELL = 128;
+const cell = (v: number): number => Math.floor(v / TITLE_CELL);
+const cellKey = (x: number, y: number): number => y * 1e7 + x;
+
+interface TitleIndex {
+  readonly boxes: readonly (readonly [index: number, r: Rect])[];
+  readonly grid: Map<number, number[]>;
+  readonly mark: Int32Array;
+}
+
+function hitSegment(
+  idx: TitleIndex,
+  a: Point,
+  b: Point,
+  edgeNum: number,
+  onHit: (groupIndex: number) => void
+): void {
+  const test = (bi: number): void => {
+    if (idx.mark[bi] === edgeNum) return;
+    const [gi, r] = idx.boxes[bi]!;
+    if (enters(r, a, b)) {
+      idx.mark[bi] = edgeNum;
+      onHit(gi);
+    }
+  };
+  const x0 = cell(Math.min(a.x, b.x));
+  const x1 = cell(Math.max(a.x, b.x));
+  const y0 = cell(Math.min(a.y, b.y));
+  const y1 = cell(Math.max(a.y, b.y));
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) >= idx.boxes.length) {
+    for (let bi = 0; bi < idx.boxes.length; bi++) test(bi);
+    return;
+  }
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const list = idx.grid.get(cellKey(x, y));
+      if (list) for (const bi of list) test(bi);
+    }
+  }
+}
+
+function indexTitles(graph: LayoutGraph, model: LayoutModel): TitleIndex {
+  const boxes: [number, Rect][] = [];
+  const grid = new Map<number, number[]>();
+  graph.groups.forEach((g, i) => {
+    const placed = model.groups.get(g.id);
+    if (!g.title || !placed) return;
+    const t = rect({ ...placed.title, ...g.title });
+    const r = { x0: t.x0 + SLACK, y0: t.y0 + SLACK, x1: t.x1 - SLACK, y1: t.y1 - SLACK };
+    if (r.x0 >= r.x1 || r.y0 >= r.y1) return;
+    const bi = boxes.push([i, r]) - 1;
+    for (let y = cell(r.y0); y <= cell(r.y1); y++) {
+      for (let x = cell(r.x0); x <= cell(r.x1); x++) {
+        const k = cellKey(x, y);
+        const list = grid.get(k);
+        if (list) list.push(bi);
+        else grid.set(k, [bi]);
+      }
+    }
+  });
+  return { boxes, grid, mark: new Int32Array(boxes.length) };
+}
+
+function walkTitleCrossings(
+  graph: LayoutGraph,
+  model: LayoutModel,
+  onHit: (groupIndex: number, edgeId: string) => void
+): void {
+  const idx = indexTitles(graph, model);
+  if (idx.boxes.length === 0) return;
+  let edgeNum = 0;
+  for (const [id, e] of model.edges) {
+    edgeNum++;
+    for (let i = 1; i < e.points.length; i++)
+      hitSegment(idx, e.points[i - 1]!, e.points[i]!, edgeNum, (gi) => onHit(gi, id));
+  }
+}
+
+/**
+ * Per-group title crossing counts in `graph.groups` order, in one pass over the routes. Used by
+ * `layoutTitles` so checking crossings is linear-ish in groups + route points.
+ */
+export function countTitleCrossings(graph: LayoutGraph, model: LayoutModel): number[] {
+  const counts = new Array<number>(graph.groups.length).fill(0);
+  walkTitleCrossings(graph, model, (gi) => {
+    counts[gi]!++;
+  });
+  return counts;
+}
+
 /**
  * The edges whose routes run through a group's title box, as `'<edge> x <group>'`, in group
  * order and then edge order. Not part of `validateLayout`: a quality check to count per fixture
  * (D850, #675), since a title can lack the room to move clear of every route.
  */
 export function titleCrossings(graph: LayoutGraph, model: LayoutModel): string[] {
-  const out: string[] = [];
-  for (const g of graph.groups) {
-    const placed = model.groups.get(g.id);
-    if (!g.title || !placed) continue;
-    const t = rect({ ...placed.title, ...g.title });
-    const r = { x0: t.x0 + SLACK, y0: t.y0 + SLACK, x1: t.x1 - SLACK, y1: t.y1 - SLACK };
-    for (const [id, e] of model.edges) {
-      if (e.points.some((p, i) => i > 0 && enters(r, e.points[i - 1]!, p)))
-        out.push(`${id} x ${g.id}`);
-    }
-  }
-  return out;
+  const byGroup: string[][] = Array.from({ length: graph.groups.length }, () => []);
+  walkTitleCrossings(graph, model, (gi, id) => {
+    byGroup[gi]!.push(`${id} x ${graph.groups[gi]!.id}`);
+  });
+  return byGroup.flat();
 }
 
 /** The groups that hold `id`, innermost first. */
