@@ -107,7 +107,7 @@ Two stages leave hidden state that every later stage may read. The harness runs 
 | `Preprocess` | each node's margin, padding, loop offsets and `separateLoopCorners`; whether a node label, an icon or an edge label position was fixed by the caller |
 | `NodePlacement` | each node's herd assignment (`herdAssignment`): its side, value and paired nodes, an assignment shared by several nodes staying shared. `SwapStuff`, `AlignAxes`, `Equidistance` and `GapNormalization` read it through the transaction's checks |
 
-`NodePlacement`'s own run gets `Preprocess`'s state first, as a later stage does. A case that is not a full stage file keeps the entries these runs start from (1 before `Preprocess`, 6 before `NodePlacement`) when its stages read that state; one that lacks such an entry (the route cases have no entry 6) gets no hidden state from that stage. Each stage's own run is kept for the case, so `NodePlacement` runs once per case and not before every later stage.
+`NodePlacement`'s own run gets `Preprocess`'s state first, as a later stage does. A case that is not a full stage file keeps the entries these runs start from (1 before `Preprocess`, 6 before `NodePlacement`) when its stages read that state; one that lacks such an entry (the route cases have no entry 6) gets no hidden state from that stage. Each stage's own run is kept for the case, so `NodePlacement` runs once per case and not before every later stage. Herd assignments are read only by placement code, so `NodePlacement`'s state is carried only to the stages up to `Dejitter` (`LAST_READER`); the routing, packing and labeling stages after it run without that run, which takes seconds on the benchmark inputs.
 
 Nothing else is carried. A stage that reads other hidden state needs a prelude.
 
