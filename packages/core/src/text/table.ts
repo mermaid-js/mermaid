@@ -262,11 +262,26 @@ function tableUnits(
   font: FontKey,
   style: StyleBits
 ): number {
-  const bold = (style & Style.Bold) !== 0 || font.weight >= 600;
-  const a = f.styles[(bold ? 1 : 0) + (style & Style.Mono ? 2 : 0)] as Advances;
-  const { mono, table, other } = a;
+  const a = f.styles[
+    ((style & Style.Bold) !== 0 || font.weight >= 600 ? 1 : 0) + (style & Style.Mono ? 2 : 0)
+  ] as Advances;
+  // Printable ASCII, most label text, in a loop of its own; the rest from the first other
+  // character on.
+  const table = a.table;
   let units = 0;
   for (let i = from; i < to; i++) {
+    const c = text.charCodeAt(i);
+    if (c < SPACE || c >= ASCII_MAX) return units + restUnits(a, text, from, i, to);
+    units += a.mono ? 600 : (table[c - SPACE] ?? a.other);
+  }
+  return units;
+}
+
+/** The advance units of `text[at, to)`, from its first character outside printable ASCII on. */
+function restUnits(a: Advances, text: string, from: number, at: number, to: number): number {
+  const { mono, table, other } = a;
+  let units = 0;
+  for (let i = at; i < to; i++) {
     const c = text.charCodeAt(i);
     if (c >= SPACE && c < ASCII_MAX) units += mono ? 600 : (table[c - SPACE] ?? other);
     else if (isHigh(c)) units += astralAdvance(text, from, i, to, a);
