@@ -150,8 +150,9 @@ export class YamlReader {
   skipBlank(): void {
     while (this.i < this.lines.length) {
       const t = (this.lines[this.i] ?? '').trim();
-      // `---` is a document marker only at the start of a line; indented, it is text.
-      if (t !== '' && !t.startsWith('#') && (this.lines[this.i] ?? '') !== '---') break;
+      // `---` is a document marker only at the start of a line, with at most blanks after it;
+      // indented, it is text.
+      if (t !== '' && !t.startsWith('#') && (this.lines[this.i] ?? '').trimEnd() !== '---') break;
       this.i++;
     }
   }

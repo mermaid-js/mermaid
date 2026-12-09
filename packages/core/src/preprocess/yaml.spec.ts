@@ -74,6 +74,9 @@ const AGREES_WITH_JS_YAML: [string, unknown][] = [
   ],
   ['{\n a: 1, # comment\n b: 2\n}', { a: 1, b: 2 }],
   ['title: |\n   multi-line string\n   ---\n', { title: 'multi-line string\n---\n' }],
+  // A document-start marker, also with blanks after it (D894).
+  ['---\ntitle: a\n', { title: 'a' }],
+  ['--- \t\ntitle: a\n', { title: 'a' }],
   ['a: "esc \\u00e9 \\t \\"q\\""\nb: \'it\'\'s\'\n', { a: 'esc é \t "q"', b: "it's" }],
   ['a:\r\n  b: 1\r\n  c: "x"\r\n', { a: { b: 1, c: 'x' } }],
   ['seq:\n- a\n- b\nnested:\n  - - 1\n    - 2\n', { seq: ['a', 'b'], nested: [[1, 2]] }],
