@@ -83,6 +83,18 @@ What the diagram draws without `@mermaid-js/plugin-math` is `../plugins-absent/`
 
 What the diagram draws without `@mermaid-js/plugin-html-labels` is `../plugins-absent/`'s. How the labels look stays a manual check.
 
+## Click callbacks and links
+
+`click.spec.ts` covers the step "Click callbacks and links", for each type that has them. Each case of `click-cases.ts` is drawn with `securityLevel: 'loose'`, which callbacks and actor menus need in both versions; v13's page registers `@mermaid-js/plugin-interactions` (D554, D854). The page uses v12's call pattern, `render()`, then the svg inserted and `bindFunctions(el)`, and clicks each target with the mouse. Requests to `https://example.com/` are recorded and answered with 204, so the page never leaves.
+
+| Case | Compared |
+| --- | --- |
+| flowchart `click A "url"` (with `_blank`), `click A href "url" "tip" _self`; class `link` and `click … href`; gantt `click … href`, on the label and the bar; agentflow `click a "url"` | Where each click goes, and whether in a new tab. |
+| flowchart `click A callback`, `call fn()`, `call fn("x, y", 2)`, `click A,B call fn()`; class `callback` and `click … call`; gantt `click … call`, on the label and the bar; agentflow `click b fn` | Which callbacks run, how often, and with which arguments (the node id when none are given). |
+| sequence `link` and `links`, a click on the top box, on a menu link, a second click, and a click on the bottom box | Which menu links are shown, where a menu link goes, and whether a second click closes the menu. |
+
+The `securityLevel` each of these needs is `security-level.spec.ts`'s; tooltips are `tooltips.spec.ts`'s.
+
 ## Run
 
 ```bash
@@ -114,7 +126,7 @@ The page is then bundled against that folder's packages, and the report goes to 
 
 All output is local and ignored by git.
 
-- `report/index.html`: for each browser, the matrix of levels and inputs, then each pair that is not the same as v12, with both observations and the reason; then the tooltip, icon, math and HTML label cases, each with both observations.
+- `report/index.html`: for each browser, the matrix of levels and inputs, then each pair that is not the same as v12, with both observations and the reason; then the tooltip, icon, math, HTML label and click cases, each with both observations.
 - `report/summary.md`: the same as text.
-- `report/data/<browser>/<level>--<input>.json`, `tooltip--<case>.json`, `icon--<case>.json`, `math--<case>.json` and `html--<case>.json`: the raw observations, with the console errors of each side.
+- `report/data/<browser>/<level>--<input>.json`, `tooltip--<case>.json`, `icon--<case>.json`, `math--<case>.json`, `html--<case>.json` and `click--<case>.json`: the raw observations, with the console errors of each side.
 - `playwright-report/`: Playwright's own HTML report.

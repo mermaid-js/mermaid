@@ -1,6 +1,6 @@
 /**
  * Builds the report of the dynamic-features suite from what its specs wrote (`security-level.spec.ts`,
- * `tooltips.spec.ts`, `icons.spec.ts`, `math.spec.ts`, `html-labels.spec.ts`):
+ * `tooltips.spec.ts`, `icons.spec.ts`, `math.spec.ts`, `html-labels.spec.ts`, `click.spec.ts`):
  * `index.html` and `summary.md` (the same results as text) in `report/` (or `report-<version>/`).
  * Run after the spec, with the same `MERMAID_UNDER_TEST`:
  * `pnpm exec tsx e2e/dynamic-features/build-report.ts`.
@@ -18,6 +18,8 @@ import { MATH_CASES } from './math-cases.ts';
 import type { MathObservation } from './math.spec.ts';
 import { HTML_LABEL_CASES } from './html-label-cases.ts';
 import type { HtmlLabelObservation } from './html-labels.spec.ts';
+import { CLICK_CASES } from './click-cases.ts';
+import type { ClickObservation } from './click.spec.ts';
 
 interface Side {
   seen: Observation;
@@ -325,6 +327,54 @@ for (const project of projects.filter((p) =>
     const note = r?.verdict === 'intended' && r.why ? `${r.why.reason} (${r.why.ref})` : '';
     html += `<tr><td>${inline(hc.title)}</td><td class="r">${esc(showHtml(r?.v12.seen))}</td><td class="r">${esc(showHtml(r?.v13.seen))}</td><td class="${v.cls}">${v.mark} ${v.text}${note ? `<div class="why">${inline(note)}</div>` : ''}</td></tr>`;
     summary += `| ${hc.title.replace(/\|/g, '\\|')} | ${showHtml(r?.v12.seen).replace(/\|/g, '\\|')} | ${showHtml(r?.v13.seen).replace(/\|/g, '\\|')} | ${v.mark} ${v.text}${note ? `: ${note.replace(/\|/g, '\\|')}` : ''} |\n`;
+  }
+  html += '</table>';
+  summary += '\n';
+}
+
+// Click callbacks and links (`click.spec.ts`).
+interface ClickRec {
+  id: string;
+  v12: { seen: ClickObservation };
+  v13: { seen: ClickObservation };
+  verdict: 'same' | 'intended' | 'differs';
+  why?: Intended;
+}
+const CLICK_STEP = 'Click callbacks and links.';
+const showClicks = (o: ClickObservation | undefined): string => {
+  if (!o) return 'not run';
+  if (!o.drawn) return `not drawn: ${o.error ?? ''}`;
+  const parts = o.clicks.map((k) => {
+    if (!k.found) return `${k.target}: not found`;
+    const did = [
+      ...k.navigations.map((n) => `${n.newTab ? 'new tab' : 'goes to'} ${n.url}`),
+      ...k.calls.map((c) => `${c.fn}(${c.args.map((a) => JSON.stringify(a)).join(', ')})`),
+      k.menu.length ? `menu: ${k.menu.map((m) => `${m.text} → ${m.href}`).join(', ')}` : '',
+    ].filter(Boolean);
+    return `${k.target}: ${did.length ? did.join('; ') : 'nothing'}`;
+  });
+  if (o.warnings.length) parts.push(`warnings: ${o.warnings.join(', ')}`);
+  return parts.join(' | ');
+};
+for (const project of projects.filter((p) =>
+  CLICK_CASES.some((c) => load(p, `click--${c.id}`) !== undefined)
+)) {
+  const recs = CLICK_CASES.map(
+    (c) => [c, load(project, `click--${c.id}`) as unknown as ClickRec | undefined] as const
+  );
+  const c = { same: 0, intended: 0, differs: 0, missing: 0 };
+  for (const [, r] of recs) c[r?.verdict ?? 'missing']++;
+  failures += c.differs;
+  const ok = c.differs === 0 && c.missing === 0;
+  const line = `${c.same} same as v12, ${c.intended} intended differences, ${c.differs} unexpected differences${c.missing ? `, ${c.missing} not run` : ''}`;
+  html += `<div class="step ${ok ? 'ok' : 'bad'}"><b>${inline(CLICK_STEP)}</b><br>${ok ? '✓ Passed' : '✗ Not passed'} (${esc(project)}): ${esc(line)}.<br><span class="why">Each case is drawn with <code>securityLevel: 'loose'</code> (v13 with <code>@mermaid-js/plugin-interactions</code>), bound with <code>bindFunctions</code>, and its targets clicked with the mouse. Per click: where the browser went (same tab or new tab), which callbacks ran with which arguments, and the links of any open actor menu.</span></div>`;
+  html += `<table><tr><th>Case</th><th>v12</th><th>v13</th><th>Verdict</th></tr>`;
+  summary += `## ${CLICK_STEP} (${project})\n\n**${ok ? '✓ Passed' : '✗ Not passed'}**: ${line}.\n\n| Case | v12 | v13 | Verdict |\n| --- | --- | --- | --- |\n`;
+  for (const [kc, r] of recs) {
+    const v = VERDICT[r?.verdict ?? 'missing'];
+    const note = r?.verdict === 'intended' && r.why ? `${r.why.reason} (${r.why.ref})` : '';
+    html += `<tr><td>${inline(kc.title)}</td><td class="r">${esc(showClicks(r?.v12.seen))}</td><td class="r">${esc(showClicks(r?.v13.seen))}</td><td class="${v.cls}">${v.mark} ${v.text}${note ? `<div class="why">${inline(note)}</div>` : ''}</td></tr>`;
+    summary += `| ${kc.title.replace(/\|/g, '\\|')} | ${showClicks(r?.v12.seen).replace(/\|/g, '\\|')} | ${showClicks(r?.v13.seen).replace(/\|/g, '\\|')} | ${v.mark} ${v.text}${note ? `: ${note.replace(/\|/g, '\\|')}` : ''} |\n`;
   }
   html += '</table>';
   summary += '\n';
