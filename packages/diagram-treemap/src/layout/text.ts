@@ -41,6 +41,12 @@ export interface ClassFontOverride {
   readonly weight?: number;
 }
 
+function styleValue(style: string, colon: number): string | undefined {
+  if (colon < 0) return undefined;
+  const next = style.indexOf(':', colon + 1);
+  return (next < 0 ? style.slice(colon + 1) : style.slice(colon + 1, next)).trim();
+}
+
 /**
  * Parses `font-size`, `font-weight` and `font-family` from a class's styles once per render
  * (last occurrence wins), returning `undefined` when none of the three is set.
@@ -51,14 +57,10 @@ export function parseClassFont(styles: readonly string[]): ClassFontOverride | u
   let weight: number | undefined;
   for (const style of styles) {
     const colon = style.indexOf(':');
-    if (colon < 0) continue;
-    const key = style.slice(0, colon).trim();
-    if (key !== 'font-size' && key !== 'font-family' && key !== 'font-weight') continue;
-    const next = style.indexOf(':', colon + 1);
-    const val = (next < 0 ? style.slice(colon + 1) : style.slice(colon + 1, next)).trim();
-    if (key === 'font-size') size = val;
-    else if (key === 'font-family') family = val || undefined;
-    else weight = weightOf(val);
+    const key = (colon < 0 ? style : style.slice(0, colon)).trim();
+    if (key === 'font-size') size = styleValue(style, colon);
+    else if (key === 'font-family') family = styleValue(style, colon) || undefined;
+    else if (key === 'font-weight') weight = weightOf(styleValue(style, colon));
   }
   return family !== undefined || size !== undefined || weight !== undefined
     ? { family, size, weight }
@@ -139,6 +141,10 @@ function probeCut(
   return { lo: 0, hi: 0, bestText: '', bestWidth: 0 };
 }
 
+/** Whether `measurer` is a built-in measurer whose widths grow monotonically with length and size. */
+export const isMonotoneMeasurer = (measurer: Measurer): boolean =>
+  measurer.id === 'table' || measurer.id === 'canvas';
+
 /**
  * v12's header truncation (`:262-292`): the whole text if it fits `space`; else the longest
  * start of it that fits with `...` after it; else `...` alone; else undefined. Returns both
@@ -160,7 +166,9 @@ export function truncateWithWidth(
   const cut = chars
     ? (n: number): string => chars.slice(0, n).join('') + ELLIPSIS
     : (n: number): string => text.slice(0, n) + ELLIPSIS;
-  const probed = probeCut(measurer, font, space, len, fullW, cut);
+  const probed = isMonotoneMeasurer(measurer)
+    ? probeCut(measurer, font, space, len, fullW, cut)
+    : { lo: 0, hi: len - 1, bestText: '', bestWidth: 0 };
   if (probed.exact) return probed.exact;
   let { lo, hi, bestText, bestWidth } = probed;
   while (lo < hi) {
@@ -212,9 +220,11 @@ export function readTreemapLabel(
   if (
     !ctx.inline?.boxer &&
     !RE_PLAIN_SPECIAL.test(written) &&
-    source.text.trim() === written.trim() &&
-    !ctx.inline?.extract(source.text, font, measurer)
+    source.text.trim() === written.trim()
   ) {
+    // If inline spans exist (e.g. math or icons), return `read` directly so `blockOf` does not
+    // run `extract()` a second time inside `readTreemapLabel`.
+    if (ctx.inline?.extract(source.text, font, measurer)) return read;
     return { ...read, line: written };
   }
   const decoded = decodeEntities(written);

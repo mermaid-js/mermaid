@@ -245,4 +245,21 @@ describe('canvasMeasurer', () => {
     m.width('abcd', arial, 0);
     expect(browser.measured).toBe(2);
   });
+
+  it('checks font readiness per measured text (unicode-range faces)', async () => {
+    browser.install();
+    const subsetLoaded = { a: false };
+    vi.stubGlobal('document', {
+      fonts: {
+        size: 1,
+        check: (_font: string, text?: string) => (text?.includes('A') ? subsetLoaded.a : true),
+      },
+    });
+    const m = (await freshModule()).canvasMeasurer() as Measurer;
+    m.width('M', brand, 0); // ready -> cached
+    m.width('A', brand, 0); // subset face still loading -> must NOT be cached
+    subsetLoaded.a = true;
+    m.width('A', brand, 0); // re-measured once ready
+    expect(browser.measured).toBe(3);
+  });
 });

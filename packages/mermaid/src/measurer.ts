@@ -44,8 +44,6 @@ function context(): Context2D | null {
   return null;
 }
 
-const RE_NON_ASCII = /[^\x20-\x7e]/;
-
 function cssFont(font: FontKey, style: StyleBits): string {
   const size = style & (Style.Sub | Style.Sup) ? font.size / SMALLER : font.size;
   return (
@@ -59,7 +57,6 @@ function cssFont(font: FontKey, style: StyleBits): string {
 interface FontCache {
   readonly w: Map<string, number>;
   m?: VerticalMetrics;
-  ok?: boolean;
 }
 
 /**
@@ -87,16 +84,11 @@ export function canvasMeasurer(): Measurer | null {
     lastEntry ?? (entries.set(lastCss, (lastEntry = { w: new Map() })), lastEntry);
 
   const loaded = (text: string): boolean => {
-    if (!fonts) return true;
-    const ascii = !RE_NON_ASCII.test(text);
-    if (ascii && lastEntry?.ok) return true;
     try {
-      if (!fonts.check(lastCss, text)) return false;
-      if (ascii && fonts.check(lastCss, 'M')) entry().ok = true;
+      return fonts?.check(lastCss, text) ?? true;
     } catch {
-      // A font that cannot be checked counts as loaded.
+      return true;
     }
-    return true;
   };
 
   const select = (font: FontKey, style: StyleBits): void => {

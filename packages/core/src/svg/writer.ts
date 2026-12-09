@@ -486,7 +486,7 @@ class Stream implements StreamSvgWriter {
     const known = PLAIN.get(name);
     if (known === undefined) checkName(tag, name);
     const prefix = known?.p ?? ` ${name}="`;
-    if (typeof raw === 'number') return prefix + num(raw) + '"';
+    if (typeof raw === 'number' && !(name === 'rel' && blank)) return prefix + num(raw) + '"';
     let value = typeof raw === 'string' ? raw : formatChecked(name, raw);
     if (this.ref !== undefined && value === this.ref && (name === 'stroke' || name === 'fill'))
       this.referred = true;

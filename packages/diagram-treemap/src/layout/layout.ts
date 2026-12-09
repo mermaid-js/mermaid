@@ -29,6 +29,7 @@ import {
 import {
   applyClassFont,
   blockOf,
+  isMonotoneMeasurer,
   parseClassFont,
   placed,
   placedBlock,
@@ -399,7 +400,7 @@ function searchLineSize(
   let bestWidth = loW;
   let hi = upper;
   while (bestSize < hi) {
-    const mid = (bestSize + hi + 1) >> 1;
+    const mid = bestSize + Math.ceil((hi - bestSize) / 2);
     const w = textWidth(measurer, line, ctx.fontAt(mid));
     if (w <= ctx.availableWidth) {
       bestSize = mid;
@@ -407,6 +408,23 @@ function searchLineSize(
     } else hi = mid - 1;
   }
   return { size: bestSize, width: bestWidth };
+}
+
+/** Descending 1px scan for custom measurers that do not guarantee monotone widths. */
+function fitNonMonotoneLine(ctx: LeafFitContext, line: string): FittedLine {
+  const { measurer } = ctx.frame;
+  const { fontAt, availableWidth, availableHeight, fit } = ctx;
+  const minSize = fit.minLabelSize;
+  let size = ctx.startSize;
+  let width = textWidth(measurer, line, fontAt(size));
+  while (width > availableWidth && size > minSize) {
+    size--;
+    width = textWidth(measurer, line, fontAt(size));
+  }
+  const beforeHeight = size;
+  while (size + fit.gap + valueSizeOf(size, fit) > availableHeight && size > minSize) size--;
+  if (size !== beforeHeight) width = textWidth(measurer, line, fontAt(size));
+  return { size, width };
 }
 
 /** Probes around a proportional size estimate to narrow `[minSize, hi]` in 1–2 measurements. */
@@ -514,18 +532,25 @@ function fitSingleLineLeaf(
   line: string
 ): Pick<TreemapLeafLayout, 'label' | 'valueText'> {
   const { box, fit, availableHeight } = ctx;
-  // Clamp by height first using O(1) integer math before measuring any width.
-  let maxSize = ctx.startSize;
-  while (
-    maxSize > fit.minLabelSize &&
-    maxSize + fit.gap + valueSizeOf(maxSize, fit) > availableHeight
-  ) {
-    maxSize--;
-  }
-  if (maxSize < fit.minLabelSize || (fit === M.complex && availableHeight < fit.minLabelSize)) {
+  if (ctx.startSize < fit.minLabelSize || (fit === M.complex && availableHeight < fit.minLabelSize))
     return {};
+  let fitted: FittedLine;
+  if (isMonotoneMeasurer(ctx.frame.measurer)) {
+    // Clamp by height first using O(1) integer math before measuring any width.
+    let maxSize = Math.max(
+      fit.minLabelSize,
+      Math.min(ctx.startSize, Math.floor(availableHeight - fit.gap - fit.minValueSize))
+    );
+    while (
+      maxSize > fit.minLabelSize &&
+      maxSize + fit.gap + valueSizeOf(maxSize, fit) > availableHeight
+    ) {
+      maxSize--;
+    }
+    fitted = fitLineSize(ctx, line, maxSize);
+  } else {
+    fitted = fitNonMonotoneLine(ctx, line);
   }
-  const fitted = fitLineSize(ctx, line, maxSize);
   const centre = leafCentre(box);
   const label = placeSingleLine(ctx, line, fitted, centre);
   if (!label) return {};
