@@ -16,7 +16,7 @@ import type {
 } from '../model.ts';
 import type { ColumnLayoutResult, MeasuredColumn } from './columns.ts';
 import {
-  formatAssigneeLabel,
+  assignmentReturn,
   formatCreateLabel,
   formatSyncLabel,
   half,
@@ -381,14 +381,14 @@ class RowWalker {
     barStart: number,
     alwaysPadBottom: boolean
   ): void {
-    const hasDirectReturn = stmt.statements.some((s) => s.kind === 'return');
-    if (stmt.assignee && !hasDirectReturn) {
+    const assigned = assignmentReturn(stmt);
+    if (assigned !== undefined) {
       const retMsg = this.emitMessage({
         kind: 'return',
         ast: stmt.ast,
         from: stmt.to,
         to: stmt.from,
-        label: formatAssigneeLabel(stmt.assignee, stmt.assigneeType),
+        label: assigned,
         dashed: true,
         arrowHead: 'open',
         implicitReturn: true,

@@ -511,12 +511,19 @@ class ZenumlParser extends ZenumlParserBase {
       end = c.end;
       c.next();
     }
-    const label = exprEnd > exprStart ? this.src.slice(exprStart, exprEnd).trim() : '';
+    const label = this.returnLabel(exprStart, exprEnd);
     const from = caller ?? this.builder.topLevelCaller();
     const to = parentCaller ?? from;
     const range = { start, end };
     const ast = this.builder.messageAstId(from, to, range);
     this.emitReturn({ ast, from, to, label, comment, range }, outStmts, outAst);
+  }
+
+  /** The text of a return value; a value that is one quoted string is drawn without its quotes. */
+  private returnLabel(start: number, end: number): string {
+    const text = end > start ? this.src.slice(start, end).trim() : '';
+    if (!/^"(?:[^"\\]|\\.)*"$/.test(text)) return text;
+    return decodeString(text).value;
   }
 
   private emitReturn(

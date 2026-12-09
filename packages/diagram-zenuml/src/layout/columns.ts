@@ -15,7 +15,7 @@ import {
   type ZenumlSyncMessage,
 } from '../model.ts';
 import {
-  formatAssigneeLabel,
+  assignmentReturn,
   formatCreateLabel,
   formatSyncLabel,
   half,
@@ -239,8 +239,8 @@ function pushCallDemands(
     labelWidth: measureText(label, fonts.main, ctx).width,
   });
   collectMessageDemands(stmt.statements, fonts, ctx, out);
-  if (stmt.assignee && !stmt.statements.some((s) => s.kind === 'return')) {
-    const ret = formatAssigneeLabel(stmt.assignee, stmt.assigneeType);
+  const ret = assignmentReturn(stmt);
+  if (ret !== undefined) {
     out.push({
       from: stmt.to,
       to: stmt.from,

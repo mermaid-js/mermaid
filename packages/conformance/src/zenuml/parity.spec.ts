@@ -39,23 +39,13 @@ const CASES = corpusJson<Case>('zenuml-parity.json');
  * its entries: the spec fails while an entry is listed for a case that now matches.
  */
 const KNOWN: Readonly<Record<string, string>> = {
-  'zenuml-parity/cases/09-return-values':
-    'An assignment whose block ends in an explicit return gets no return arrow for the assignment.',
   'zenuml-parity/cases/20-chained-and-args':
-    'A typed assignment (`T x = A.m()`) labels the return `T x`; ZenUML labels it `x` and also adds `T` as a participant.',
+    'Kept on purpose: ZenUML 4.17.0 also draws the type of a typed assignment (`ReturnType ret = A.m()`) as a participant `ReturnType` with no messages. That is a ZenUML bug; v13 does not copy it.',
   'zenuml-parity/cases/25-emoji': 'Emoji participants and labels (`[rocket]A`) are refused.',
   'zenuml-parity/cases/26-incomplete':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
-  'zenuml-parity/cases/c01-smoke':
-    'A typed assignment (`T x = A.m()`) labels the return `T x`; ZenUML labels it `x`. A quoted return value keeps its quotes; ZenUML draws the text inside them.',
-  'zenuml-parity/ordinary/return-assign-ltr':
-    'An assignment from a self call (`x = B.m` inside B) draws a return arrow to itself; ZenUML draws none.',
-  'zenuml-parity/ordinary/repro-assign-return':
-    'An assignment whose block ends in an explicit return gets no return arrow for the assignment.',
   'zenuml-parity/ordinary/tol-02-title-no-text':
     'A bare `title` line is read as a participant named `title`.',
-  'zenuml-parity/ordinary/repro-return-after-creation':
-    'A quoted return value keeps its quotes; ZenUML draws the text inside them.',
   'zenuml-parity/emoji/emoji-participant':
     'Emoji participants and labels (`[rocket]A`) are refused.',
   'zenuml-parity/emoji/emoji-multi-participants':

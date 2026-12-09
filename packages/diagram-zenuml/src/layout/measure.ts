@@ -71,9 +71,14 @@ export function formatCreateLabel(stmt: ZenumlCreateMessage): string {
   return `new ${type}(${args})`;
 }
 
-/** Formats an implicit assignment return label as `Type var` or `var`. */
-export function formatAssigneeLabel(assignee: string, assigneeType?: string): string {
-  return assigneeType ? `${assigneeType} ${assignee}` : assignee;
+/**
+ * Whether a call draws an implicit return for its assignment: ZenUML draws one for every
+ * assigned call except a self call, labelled with the variable name only.
+ */
+export function assignmentReturn(
+  stmt: ZenumlSyncMessage | ZenumlCreateMessage
+): string | undefined {
+  return stmt.assignee !== undefined && stmt.from !== stmt.to ? stmt.assignee : undefined;
 }
 
 /** Rounds a coordinate up to whole cells in ASCII mode; returns `value` as-is in `px` mode. */
