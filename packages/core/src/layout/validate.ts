@@ -321,6 +321,10 @@ const finiteRect = (r: Rect): boolean =>
 
 type CellBounds = readonly [x0: number, x1: number, y0: number, y1: number];
 
+const safeBounds = (bounds: CellBounds, maxCells: number): boolean =>
+  bounds.every(Number.isSafeInteger) &&
+  (bounds[1] - bounds[0] + 1) * (bounds[3] - bounds[2] + 1) <= maxCells;
+
 interface TitleIndex {
   readonly boxes: readonly (readonly [index: number, r: Rect])[];
   readonly grid: Map<number, number[]>;
@@ -356,7 +360,7 @@ function hitSegment(
     cell(Math.min(a.y, b.y)),
     cell(Math.max(a.y, b.y)),
   ];
-  if ((bounds[1] - bounds[0] + 1) * (bounds[3] - bounds[2] + 1) >= idx.boxes.length) {
+  if (!safeBounds(bounds, idx.boxes.length - 1)) {
     for (let bi = 0; bi < idx.boxes.length; bi++) test(bi);
     return;
   }
@@ -379,7 +383,7 @@ function indexTitles(graph: LayoutGraph, model: LayoutModel): TitleIndex {
     if (!finiteRect(r)) return;
     const bi = boxes.push([i, r]) - 1;
     const bounds: CellBounds = [cell(r.x0), cell(r.x1), cell(r.y0), cell(r.y1)];
-    if ((bounds[1] - bounds[0] + 1) * (bounds[3] - bounds[2] + 1) > MAX_TITLE_CELLS) {
+    if (!safeBounds(bounds, MAX_TITLE_CELLS)) {
       large.push(bi);
       return;
     }

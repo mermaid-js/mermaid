@@ -373,6 +373,19 @@ describe('titleCrossings (#675)', () => {
     expect(titleCrossings(titled, routed([-Infinity, 0], [50, 75]))).toEqual([]);
     expect(titleCrossings(titled, routed([Number.NaN, 0], [50, 75]))).toEqual([]);
   });
+
+  it('terminates on finite coordinates past safe-integer cell indices', () => {
+    const farX = 2 ** 60;
+    const farGraph: LayoutGraph = {
+      ...graph,
+      groups: [{ ...graph.groups[0]!, title: { width: 1024, height: 10 } }],
+    };
+    const model = routed([50, 20], [50, 75]);
+    const g = model.groups.get('g')!;
+    model.groups.set('g', { ...g, title: { x: farX, y: 64 } });
+    expect(titleCrossings(farGraph, model)).toEqual([]);
+    expect(titleCrossings(titled, routed([farX, 0], [farX, 100]))).toEqual([]);
+  });
 });
 
 describe('boxCrossings (D877)', () => {
