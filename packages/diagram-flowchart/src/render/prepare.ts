@@ -493,7 +493,8 @@ function layoutGraph(
         id: g.id,
         padding,
       };
-      if (at) group.titlePosition = at;
+      // A position, or for `auto` the ladder mark that `ctx.layout` reads (D897).
+      Object.assign(group, at);
       if (titled) group.title = { width: g.label.width, height: g.label.height };
       if (g.parent !== undefined) group.parent = g.parent;
       copyPlacement(group, nest.subgraphs.get(g.id)?.metadata);

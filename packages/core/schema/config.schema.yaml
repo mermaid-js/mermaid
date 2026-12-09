@@ -926,10 +926,15 @@ properties:
       and `agentflow` have the key too and read it once they are ported to
       it. Swimlane lanes, collapsed groups and text output keep their own
       placement.
+
+      `auto` lets Mermaid find the place of each title: it tries `top-left`,
+      `top-center`, `top-right` and then `bottom-center`, and keeps the first
+      where no edge runs through the title, with any layout engine. See
+      `flowchart.groupTitlePosition`.
     x-mermaid:
       status: honoured
       since: 13.0.0
-      reason: 'New in v13 (D897): one key for the title position of every type that draws titled groups. v12 had none. A value that is not a position is ignored, with one `FLOWCHART_CONFIG_IGNORED` warning per render in a flowchart.'
+      reason: 'New in v13 (D897): one key for the title position of every type that draws titled groups. v12 had none. A value that is not a position or `auto` is ignored, with one `FLOWCHART_CONFIG_IGNORED` warning per render in a flowchart.'
   maxTextSize:
     description: The maximum allowed size of the users text diagram
     type: number
@@ -5387,6 +5392,16 @@ $defs:
           Swimlane lanes, collapsed subgraphs and text output keep their own
           placement. The top-level `groupTitlePosition` and every
           `<type>.groupTitlePosition` take these values.
+
+          `auto` lets Mermaid find the place: it tries `top-left`,
+          `top-center`, `top-right` and then `bottom-center`, and keeps the
+          first where no edge runs through the title. A title that no edge
+          crosses is at the top left. Where no place is free, the diagram is
+          drawn with the fewest edges through titles. No node or subgraph
+          changes size, and the diagram is laid out at most four times.
+          `auto` on one subgraph (`id@{ titlePosition: auto }`) places only
+          that subgraph's title, and a subgraph's own position is kept under
+          `auto` in the config.
         type: string
         enum:
           - top-left
@@ -5395,6 +5410,7 @@ $defs:
           - bottom-left
           - bottom-center
           - bottom-right
+          - auto
         x-mermaid:
           status: honoured
           since: 13.0.0

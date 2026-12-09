@@ -93,7 +93,7 @@ All lengths are in one unit. For SVG output the unit is the pixel.
 | `direction` | `Dir`, optional | A direction of its own for the group's content |
 | `padding` | `{ top, right, bottom, left }` | The room between the group's border and its content. The title sits inside `padding.top`, or inside `padding.bottom` when `titlePosition` names the bottom. The diagram always puts the title's room in `padding.top`; Mermaid swaps top and bottom for a bottom title before it calls the engine, on a copy, so the engine reads the side the title is on |
 | `title` | `{ width, height }`, optional | The measured size of the title |
-| `titlePosition` | `'top-left'` to `'bottom-right'`, optional | Where the author asked for the title |
+| `titlePosition` | `'top-left'` to `'bottom-right'`, optional | Where the author asked for the title. One of the six positions, never `auto`: for an `auto` title Mermaid calls the engine up to four times, each time with the position it is trying, and keeps the first layout with no edge through the title. The mark a diagram sets for that, `titleLadder`, is Mermaid's own and is removed before the engine is called |
 | `algorithm` | `string`, optional | A layout algorithm the author named for this group, as written. An engine that cannot honour it ignores it |
 | `placement`, `order` | optional | As on `LayoutNode`, for the `grid` engine |
 

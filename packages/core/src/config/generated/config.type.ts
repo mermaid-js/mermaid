@@ -148,8 +148,13 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
  * it. Swimlane lanes, collapsed groups and text output keep their own
  * placement.
  * 
+ * `auto` lets Mermaid find the place of each title: it tries `top-left`,
+ * `top-center`, `top-right` and then `bottom-center`, and keeps the first
+ * where no edge runs through the title, with any layout engine. See
+ * `flowchart.groupTitlePosition`.
+ * 
  */
-groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 /**
  * The maximum allowed size of the users text diagram
  */
@@ -372,8 +377,18 @@ bottom?: number
  * placement. The top-level `groupTitlePosition` and every
  * `<type>.groupTitlePosition` take these values.
  * 
+ * `auto` lets Mermaid find the place: it tries `top-left`,
+ * `top-center`, `top-right` and then `bottom-center`, and keeps the
+ * first where no edge runs through the title. A title that no edge
+ * crosses is at the top left. Where no place is free, the diagram is
+ * drawn with the fewest edges through titles. No node or subgraph
+ * changes size, and the diagram is laid out at most four times.
+ * `auto` on one subgraph (`id@{ titlePosition: auto }`) places only
+ * that subgraph's title, and a subgraph's own position is kept under
+ * `auto` in the config.
+ * 
  */
-groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 arrowMarkerAbsolute?: boolean
 /**
  * The amount of padding around the diagram as a whole so that embedded
@@ -727,7 +742,7 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
  * `top-…` positions; a `bottom-…` value is ignored with a warning.
  * 
  */
-groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 useWidth?: number
 /**
  * Margin top for the text over the diagram
@@ -1282,7 +1297,7 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
  * layout engine puts it.
  * 
  */
-groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 /**
  * Margin top for the text over the diagram
  */
@@ -1392,7 +1407,7 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
  * `top-…` positions; a `bottom-…` value is ignored with a warning.
  * 
  */
-groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 /**
  * Margin top for the text over the diagram
  */
@@ -1510,7 +1525,7 @@ fontSize?: number
  * layout engine puts it.
  * 
  */
-groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 }
 /**
  * This interface was referenced by `MermaidConfig`'s JSON-Schema

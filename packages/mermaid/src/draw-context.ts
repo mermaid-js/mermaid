@@ -12,7 +12,7 @@ import {
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import {
   layered,
-  withTitleRoom,
+  layoutTitles,
   type LayoutEngine,
   type UnitProfile,
 } from '@mermaid-js/core/layout';
@@ -353,13 +353,13 @@ function layoutCall(
         elk = undefined;
       }
     }
-    // D897: a group with its title at the bottom gets its room there, whatever the diagram type.
-    return engine(
-      withTitleRoom(
-        width !== undefined && graph.availableWidth === undefined
-          ? { ...graph, availableWidth: width }
-          : graph
-      ),
+    // D897: a group with its title at the bottom gets its room there, and one whose title core
+    // places (`auto`) gets its place, whatever the diagram type and the engine.
+    return layoutTitles(
+      engine,
+      width !== undefined && graph.availableWidth === undefined
+        ? { ...graph, availableWidth: width }
+        : graph,
       { config, warn }
     );
   };
