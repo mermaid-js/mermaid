@@ -9,6 +9,7 @@
  * `packages/conformance/src/neo-dark-theme.spec.ts` checks every one against v12.
  */
 import type { ThemeSpec } from '../spec.ts';
+import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { BASE_PLOT, LABEL_SCALE } from './palettes.ts';
 import { DARK_HUE_SOURCES, darkenedScale, gitLabelRules, gitPalettes } from './scales.ts';
 import { NEO_ARROWHEADS, REDUX_PADDING } from './geometry.ts';
@@ -35,7 +36,7 @@ const neoDark: ThemeSpec = {
     background: '#333333',
     primaryTextColor: '#e0dfdf',
     lineColor: '#cccccc',
-    fontFamily: 'arial, sans-serif',
+    fontFamily: DEFAULT_FONT_FAMILY,
     fontSize: '14px',
   },
   tokens: {

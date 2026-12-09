@@ -992,7 +992,7 @@ properties:
       Can be any possible CSS `font-family`.
       See https://developer.mozilla.org/en-US/docs/Web/CSS/font-family
     type: string
-    default: '"trebuchet ms", verdana, arial, sans-serif;'
+    default: 'Arimo, Arial, "Liberation Sans", Helvetica, sans-serif'
     x-mermaid:
       status: honoured
       since: 13.0.0

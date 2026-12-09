@@ -3,7 +3,9 @@
 // `pnpm --filter @mermaid-js/gen-metrics generate`.
 // Per family: ascent, descent, line gap (thousandths of an em, from hhea), then regular
 // and bold advance widths for U+0020–U+007E and U+00A0–U+00FF, two base-36 digits each.
+// A null prototype, so a family named `constructor` or `__proto__` has no row.
 export const FACES: Record<string, readonly [number, number, number, string, string]> = {
+  __proto__: null as never,
   'trebuchet ms': [
     939,
     222,
@@ -18,12 +20,12 @@ export const FACES: Record<string, readonly [number, number, number, string, str
     '9saycrmqhotwk77hcmcmhomqa4cma4cmhohohohohohohohohohocmcmmqmqmqf5rsj0j2jelfhkfzljkvbpcnj9fhnfkslvgrlvjbj0h4kcj0rhj1h3j1cmcmcmmqhohogphbehhbgk9shbhl7m9kgg7mr1hlgvhbhbbvehayhlggmqggggelhncmhnmq9sayhohohohocmhohorsf5hxmq00rshof2mqf2f2hohuhoa4hof2f5hxrsrsrsf5j0j0j0j0j0j0rcjehkhkhkhkbpbpbpbpljkslvlvlvlvlvmqlvkckckckch3gth8gpgpgpgpgpgpqjehgkgkgkgk7m7m7m7mh0hlgvgvgvgvgvmqgvhlhlhlhlgghbgg',
     '9ib6gbo3jrzcny98f3f3jro3a1dca1j5jrjrjrjrjrjrjrjrjrjrb6b6o3o3o3h5qslkl6k4n2izi2mjn9f6fflfhpqcnjnmkdnmlqjqiymkl8vcl8khj8f3j5f3o3jrjrikjfgcjfigbqjfjs9ib7in9itejsj3jfjfdtghcojsi2r7ili3gljrf3jro39ib6jrjrjrjrf3jrjrqsgmnmo300qsjrgbo3gmgmjrk1jra1jrgmgmnmwuwuwuh5lklklklklklkuek4izizizizf6f6f6f6n2njnmnmnmnmnmo3nmmkmkmkmkkhkfjtikikikikikiksagcigigigig9i9i9i9iivjsj3j3j3j3j3o3j3jsjsjsjsi3jfi3',
   ],
-  arial: [
+  arimo: [
     905,
     212,
     33,
     '7q7q9vfgfgopij5b9999atg87q997q7qfgfgfgfgfgfgfgfgfgfg7q7qg8g8g8fgs7ijijk2k2ijgzlmk27qdwijfgn5k2lmijlmk2ijgzk2ijq8ijijgz7q7q7qd1fg99fgfgdwfgfg7qfgfg6666dw66n5fgfgfgfg99dw7qfgdwk2dwdwdw9a789ag87q99fgfgfgfg78fg99khaafgg800khfcb4f9999999g0ex999999a5fgn6n6n6gzijijijijijijrsk2ijijijij7q7q7q7qk2k2lmlmlmlmlmg8lmk2k2k2k2ijijgzfgfgfgfgfgfgopdwfgfgfgfg7q7q7q7qfgfgfgfgfgfgfgf9gzfgfgfgfgdwfgdw',
-    '7q99d6fgfgopk26m9999atg87q997q7qfgfgfgfgfgfgfgfgfgfg9999g8g8g8gzr3k2k2k2k2ijgzlmk27qfgk2gzn5k2lmijlmk2ijgzk2ijq8ijijgz997q99g8fg99fggzfggzfg99gzgz7q7qfg7qopgzgzgzgzatfg99gzfglmfgfgdwat7satg87q99fgfgfgfg7sfg99khaafgg800khfcb4f9999999g0fg999999a5fgn6n6n6gzk2k2k2k2k2k2rsk2ijijijij7q7q7q7qk2k2lmlmlmlmlmg8lmk2k2k2k2ijijgzfgfgfgfgfgfgopfgfgfgfgfg7q7q7q7qgzgzgzgzgzgzgzf9gzgzgzgzgzfggzfg',
+    '7q99d6fgfgopk26m9999atg87q997q7qfgfgfgfgfgfgfgfgfgfg9999g8g8g8gzr3k2k2k2k2ijgzlmk27qfgk2gzn5k2lmijlmk2ijgzk2ijq8ijijgz997q99g8fg99fggzfggzfg99gzgz7q7qfg7qopgzgzgzgzatfg99gzfglmfgfgdwat7satg87q99fgfgfgfg7sfg99khaafgg800khfcb4f9999999gofg999999a5fgn6n6n6gzk2k2k2k2k2k2rsk2ijijijij7q7q7q7qk2k2lmlmlmlmlmg8lmk2k2k2k2ijijgzfgfgfgfgfgfgopfgfgfgfgfg7q7q7q7qgzgzgzgzgzgzgzf9gzgzgzgzgzfggzfg',
   ],
   'courier new': [
     833,
