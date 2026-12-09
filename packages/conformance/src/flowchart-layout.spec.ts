@@ -10,7 +10,8 @@ import { REPO_ROOT, corpusFromDir } from './index.ts';
 // `registerLayoutLoaders` that records its input. Every graph must lay out validly; crossing
 // counts are snapshotted.
 describe('layered over parser-produced flowchart graphs', () => {
-  it('lays out every corpus graph validly and records crossings', async () => {
+  // Renders the whole flowchart corpus: about 7 s on a loaded machine, past vitest's 5 s default.
+  it('lays out every corpus graph validly and records crossings', { timeout: 30_000 }, async () => {
     const crossings: Record<string, number> = {};
     let captured: LayoutGraph | undefined;
     const m = createMermaid();
