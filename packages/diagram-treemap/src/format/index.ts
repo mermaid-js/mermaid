@@ -1,8 +1,9 @@
 /**
  * `treemap.valueFormat` (D409): v12's formatter (`renderer.ts:50-77`) over the package's
- * d3-format. v12 special-cased three `$` forms before calling d3: `$0,0` is `$` and `,`; a `$`
- * specifier with a comma is `$` and `,` with the first `.digits` in it (so `$,.2f` drops its
- * `f`: `,.2`); any other `$x` is `$` and `x`. A specifier d3 rejects falls back to `,`.
+ * d3-format. v12 special-cased two `$` forms before calling d3: `$0,0` is `$` and `,`; any other
+ * `$x` is `$` and `x`, so the whole specifier after the `$` is passed to d3 (a `$` specifier that
+ * contains a comma, such as `$,.2f`, keeps its format type: `,.2f`). A specifier d3 rejects falls
+ * back to `,`.
  */
 import { d3Format } from './d3-format.ts';
 
@@ -24,10 +25,6 @@ const dollar =
 export function treemapValueFormat(valueFormat: unknown): (value: number) => string {
   if (typeof valueFormat !== 'string' || valueFormat === '') return comma;
   if (valueFormat === '$0,0') return dollar(comma);
-  if (valueFormat.startsWith('$') && valueFormat.includes(',')) {
-    const precision = /\.\d+/.exec(valueFormat)?.[0] ?? '';
-    return dollar(d3Format(',' + precision)!);
-  }
   if (valueFormat.startsWith('$')) {
     const rest = d3Format(valueFormat.slice(1));
     return rest ? dollar(rest) : comma;
