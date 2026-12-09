@@ -42,6 +42,12 @@ export interface BlockMetrics {
    * where a nearer spot can be (#1362).
    */
   readonly labelSlideStride: number;
+  /**
+   * How far a tag's sides are moved each way to see whether one lies on a border, within
+   * rounding. It is well above the tolerance the outline tests allow themselves (1e-6), and far
+   * below a pixel.
+   */
+  readonly labelTangent: number;
 }
 
 export const BLOCK_METRICS: BlockMetrics = {
@@ -55,6 +61,7 @@ export const BLOCK_METRICS: BlockMetrics = {
   labelClearance: 2,
   labelRimStep: 1,
   labelSlideStride: 4,
+  labelTangent: 1e-5,
 };
 
 /** A cubic Bézier's point at one half: its ends weigh 1/8 each, its control points 3/8. */

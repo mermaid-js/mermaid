@@ -5,7 +5,7 @@
  * of both and leaves both arrowheads in view. Where no such spot exists, it stays at the
  * midpoint, as before.
  */
-import { rectAgainstOutline, type Point } from '../shapes/outline.ts';
+import { clipOutline, rectAgainstOutline, type Outline, type Point } from '../shapes/outline.ts';
 import {
   markerReach,
   markerTrim,
@@ -15,35 +15,23 @@ import {
 import { BLOCK_METRICS, TAG_SPATIAL } from './metrics.ts';
 import type { BlockEdgeLayout, BlockNodeLayout, Rect } from './types.ts';
 
-const BORDER_EPS = 1e-6;
+type Where = 'cross' | 'in' | 'out';
 
-/**
- * Where `[rx0, rx1] × [ry0, ry1]` is against `b`'s outline: `cross` when part is inside and part
- * outside, or the whole block is under it; `in` when all of it is strictly inside; `out` otherwise.
- */
-function againstScalar(
+/** Where `[rx0, rx1] × [ry0, ry1]` is against `b`'s outline, from the outline's own geometry. */
+function exactAgainst(
   b: BlockNodeLayout,
+  outline: Outline,
   rx0: number,
   ry0: number,
   rx1: number,
   ry1: number
-): 'cross' | 'in' | 'out' {
-  const { outline, box } = b;
-  if (!outline) return 'out';
+): Where {
+  const { box } = b;
   const bx0 = box.x;
   const by0 = box.y;
   const bx1 = bx0 + box.width;
   const by1 = by0 + box.height;
-  if (
-    !(
-      rx0 < bx1 - BORDER_EPS &&
-      bx0 < rx1 - BORDER_EPS &&
-      ry0 < by1 - BORDER_EPS &&
-      by0 < ry1 - BORDER_EPS
-    )
-  ) {
-    return 'out';
-  }
+  if (!(rx0 < bx1 && bx0 < rx1 && ry0 < by1 && by0 < ry1)) return 'out';
   if (bx0 >= rx0 && by0 >= ry0 && bx1 <= rx1 && by1 <= ry1) return 'cross';
   return rectAgainstOutline(
     outline,
@@ -52,6 +40,90 @@ function againstScalar(
     rx1 - b.centre.x,
     ry1 - b.centre.y
   );
+}
+
+/**
+ * Whether `(px, py)` is inside `outline` about `centre`: every block shape is star-shaped about
+ * its centre, so the centre itself is inside.
+ */
+function inside(outline: Outline, centre: Point, px: number, py: number): boolean {
+  const dx = px - centre.x;
+  const dy = py - centre.y;
+  if (dx === 0 && dy === 0) return true;
+  const exit = clipOutline(outline, dx, dy);
+  return Math.hypot(dx, dy) < Math.hypot(exit.x, exit.y);
+}
+
+/**
+ * Where the rectangle is against `b`'s outline by the points around its rim, at most
+ * `labelRimStep` apart: `cross` when some are inside and some outside, or the whole block is
+ * under it. This is how every tag was placed before the outlines were tested exactly. It is
+ * kept, with its arithmetic as it was, for a tag whose side lies on a border: there the answer
+ * is a matter of rounding, and a tag must not move because the rounding changed.
+ */
+function sampledAgainst(
+  b: BlockNodeLayout,
+  outline: Outline,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): Where {
+  const { box, centre } = b;
+  if (!(x < box.x + box.width && box.x < x + width && y < box.y + box.height && box.y < y + height))
+    return 'out';
+  if (
+    box.x >= x &&
+    box.y >= y &&
+    box.x + box.width <= x + width &&
+    box.y + box.height <= y + height
+  )
+    return 'cross';
+  const step = BLOCK_METRICS.labelRimStep;
+  const nx = Math.max(1, Math.ceil(width / step));
+  const ny = Math.max(1, Math.ceil(height / step));
+  const first = inside(outline, centre, x, y);
+  for (let i = 0; i <= nx; i++) {
+    const px = x + (width * i) / nx;
+    if (inside(outline, centre, px, y) !== first) return 'cross';
+    if (inside(outline, centre, px, y + height) !== first) return 'cross';
+  }
+  for (let j = 1; j < ny; j++) {
+    const py = y + (height * j) / ny;
+    if (inside(outline, centre, x, py) !== first) return 'cross';
+    if (inside(outline, centre, x + width, py) !== first) return 'cross';
+  }
+  return first ? 'in' : 'out';
+}
+
+/**
+ * Where the rectangle at `(x, y)` is against `b`'s outline: `cross` when part is inside and part
+ * outside, or the whole block is under it; `in` when all of it is inside; `out` otherwise.
+ *
+ * The rectangle a little larger settles `out` and `in`, and a little smaller settles `cross`.
+ * Where the two disagree a side lies on a border, and {@link sampledAgainst} decides.
+ */
+function againstScalar(
+  b: BlockNodeLayout,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): Where {
+  const { outline, box } = b;
+  if (!outline) return 'out';
+  const x1 = x + width;
+  const y1 = y + height;
+  const d = BLOCK_METRICS.labelTangent;
+  // Nearly every block tried is nowhere near the tag: the larger rectangle misses its box.
+  if (
+    !(x - d < box.x + box.width && box.x < x1 + d && y - d < box.y + box.height && box.y < y1 + d)
+  )
+    return 'out';
+  const wide = exactAgainst(b, outline, x - d, y - d, x1 + d, y1 + d);
+  if (wide !== 'cross') return wide;
+  const narrow = exactAgainst(b, outline, x + d, y + d, x1 - d, y1 - d);
+  return narrow === 'cross' ? 'cross' : sampledAgainst(b, outline, x, y, width, height);
 }
 
 /**
@@ -64,12 +136,18 @@ export interface TagField {
 }
 
 /**
- * Whether `[rx0, rx1] × [ry0, ry1]` crosses no block border and is inside no block but its homes.
+ * Whether the rectangle at `(x, y)` crosses no block border and is inside no block but its homes.
  */
-function clearScalar(rx0: number, ry0: number, rx1: number, ry1: number, field: TagField): boolean {
+function clearScalar(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  field: TagField
+): boolean {
   const { blocks, homes } = field;
   for (const b of blocks) {
-    const where = againstScalar(b, rx0, ry0, rx1, ry1);
+    const where = againstScalar(b, x, y, width, height);
     if (where === 'cross' || (where === 'in' && !homes.has(b))) return false;
   }
   return true;
@@ -362,7 +440,8 @@ function slide<R extends Rect>(
         blockedByHead = true;
         return false;
       }
-      return clearScalar(x - g, y - g, x + room.width + g, y + room.height + g, field);
+      // The grown tag as it always was: `x - g` wide `width + 2g`, so its rim is the same too.
+      return clearScalar(x - g, y - g, room.width + 2 * g, room.height + 2 * g, field);
     },
     maxDist
   );
@@ -406,7 +485,7 @@ const NO_HEAD: MarkerReach = { back: 0, side: 0 };
  * then cover a corner of a head); else where it is.
  */
 export function clearTag<R extends Rect>(room: R, track: TagTrack, field: TagField): R {
-  if (clearScalar(room.x, room.y, room.x + room.width, room.y + room.height, field)) return room;
+  if (clearScalar(room.x, room.y, room.width, room.height, field)) return room;
   const g = BLOCK_METRICS.labelClearance;
   const cleared = slide(room, track, g, field);
   if (cleared.placed) return cleared.placed;

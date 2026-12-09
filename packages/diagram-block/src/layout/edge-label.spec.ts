@@ -137,11 +137,12 @@ describe('clearTags (#1362)', () => {
     expect(tie.x).toBeCloseTo(92.76, 1);
     expect(tie.y).toBeCloseTo(3.86, 1);
 
-    // Tag flush against n1.box.x within floating-point dust (~3e-14): stays beside n1 instead of jumping across it.
+    // Tag flush against n1.box.x within floating-point dust (~3e-14): the rim sampling decides
+    // it, as it always did, and the tag stays where it was before the outlines were tested exactly.
     const tangent = place(
       'block\n  columns 5\n  n0["xx"]\n  space\n  n1["xxxxxxxx"]\n  space\n  n2["xxxxxx"]\n  space\n  n3["xx"]\n  n1 -- "(176,0)" --> n2\n  n3 -- "(176,1)" --> n2\n  n2 -- "(176,2)" --> n0\n'
     );
-    expect(tangent.x).toBeCloseTo(129.65, 1);
+    expect(tangent.x).toBeCloseTo(282.65, 1);
     expect(tangent.y).toBeCloseTo(-36.1, 1);
 
     // Sharp diamond tip (n3 top vertex at y=25.0) pokes 0.1px into the y=-1 clearance box; exact
@@ -151,6 +152,36 @@ describe('clearTags (#1362)', () => {
     );
     expect(diamondTip.x).toBeCloseTo(28.66, 1);
     expect(diamondTip.y).toBeCloseTo(88, 1);
+  });
+
+  it('keeps a tag whose side lies on its block’s border where the rim sampling put it', async () => {
+    // On the line, the first spot a tag may take has its side on the border of the block the
+    // edge leaves. Whether that spot is clear is a matter of rounding. A tolerance called it
+    // clear here, and the tag then went on the line, against the stadium, over the edge's start.
+    const ctx = blockTestContext(await blockTestTheme());
+    const place = (src: string) => layoutBlock(parseBlock(src).model, ctx).edges.at(-1)!.label!;
+    const cases: [src: string, x: number, y: number][] = [
+      [
+        'block\n  columns 2\n  n0(["xxxxxxxxxx"])\n  n1(["xxxx"])\n  n2(["xxxx"])\n  space\n  n3(["xx"])\n  n4(["xxxxxxxx"])\n  n5(["xxxx"])\n  n6(["xxxx"])\n  n1 -- "(8,8)" --> n3\n',
+        126.53,
+        -22.43,
+      ],
+      [
+        'block\n  columns 2\n  n0(["xx"])\n  n1(["xxxx"])\n  n2(["xxxxxxxx"])\n  n3(["xxxxxxxxxx"])\n  n4(["xxxxxx"])\n  space\n  n5(["xxxxxxxx"])\n  space\n  n6(["xxxxxx"])\n  space\n  n3 -- "(1,1)" --> n5\n',
+        122.53,
+        4.62,
+      ],
+      [
+        'block\n  columns 2\n  n0(["xxxxxxxxxx"])\n  space\n  n1(["xx"])\n  space\n  n2(["xxxxxxxxxx"])\n  n3(["xx"])\n  space\n  n4(["xx"])\n  n5(["xxxxxxxx"])\n  n6(["xxxxxx"])\n  space\n  n2 -- "(8,6)" --> n6\n',
+        76.73,
+        25.67,
+      ],
+    ];
+    for (const [src, x, y] of cases) {
+      const tag = place(src);
+      expect(tag.x).toBeCloseTo(x, 1);
+      expect(tag.y).toBeCloseTo(y, 1);
+    }
   });
 });
 
