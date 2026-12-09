@@ -1,0 +1,20 @@
+---
+description: >-
+  Same markdown-emphasis member-text diagram as the '-without-htmllabels'
+  sibling, but with `htmlLabels: true`, under the dagre layout.
+  With markdownAlwaysOn every label is markdown (#1368).
+config:
+  markdownAlwaysOn: true
+  logLevel: 1
+  htmlLabels: true
+  layout: dagre
+---
+classDiagram
+  class Class10 {
+  +attribute *italic**
+  ~attribute **bold***
+  _italicmethod_()
+  __boldmethod__()
+  _+_swim_()a_
+  __+quack() test__
+  }

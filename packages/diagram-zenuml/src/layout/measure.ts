@@ -1,0 +1,87 @@
+/**
+ * Label measurement and message text formatting for ZenUML layout.
+ * Measures every label upfront through {@link readLabel} and {@link layoutLabel} using `ctx.measurer`.
+ */
+import type { RenderContext } from '@mermaid-js/core';
+import {
+  layoutLabel,
+  type FontKey,
+  type LabelRole,
+  type MeasuredLabel,
+} from '@mermaid-js/core/text';
+import { readLabel } from '@mermaid-js/core/text/markdown-warning';
+import type { ZenumlCreateMessage, ZenumlSyncMessage } from '../model.ts';
+
+/** Minimal context slice required by ZenUML layout. */
+export type ZenumlLayoutContext = Pick<
+  RenderContext,
+  'config' | 'measurer' | 'units' | 'theme' | 'warn' | 'inline'
+>;
+
+export interface ZenumlFonts {
+  readonly main: FontKey;
+  readonly small: FontKey;
+  readonly bold: FontKey;
+  readonly title: FontKey;
+}
+
+const WEIGHT_NORMAL = 400;
+const WEIGHT_BOLD = 700;
+
+/** Derives the font keys used for measuring ZenUML labels in `px` or `cell` mode. */
+export function zenumlFonts(ctx: ZenumlLayoutContext): ZenumlFonts {
+  const family = ctx.theme.value('fontFamily');
+  const baseSize = ctx.units.id === 'cell' ? 1 : ctx.theme.number('fontSize');
+  const size = Number.isFinite(baseSize) && baseSize > 0 ? baseSize : 14;
+  const smallSize = ctx.units.id === 'cell' ? 1 : Math.max(11, Math.round(size * 0.85));
+  const titleSize = ctx.units.id === 'cell' ? 1 : Math.round(size * 1.25);
+  return {
+    main: { family, size, weight: WEIGHT_NORMAL },
+    small: { family, size: smallSize, weight: WEIGHT_NORMAL },
+    bold: { family, size, weight: WEIGHT_BOLD },
+    title: { family, size: titleSize, weight: WEIGHT_BOLD },
+  };
+}
+
+/** Measures a label through `readLabel` + `layoutLabel` with the context's measurer. */
+export function measureText(
+  text: string,
+  font: FontKey,
+  ctx: ZenumlLayoutContext,
+  maxWidth = Infinity,
+  role?: LabelRole
+): MeasuredLabel {
+  const source = readLabel(text, undefined, ctx);
+  return layoutLabel(source.text, font, maxWidth, ctx.measurer, {
+    ...source,
+    inline: ctx.inline,
+    role,
+  });
+}
+
+/** Formats a synchronous call label as `method(args)`. */
+export function formatSyncLabel(stmt: ZenumlSyncMessage): string {
+  const args = stmt.args ?? '';
+  return `${stmt.method}(${args})`;
+}
+
+/** Formats a creation call label as `new Target(args)`. */
+export function formatCreateLabel(stmt: ZenumlCreateMessage): string {
+  const args = stmt.args ?? '';
+  return `new ${stmt.to}(${args})`;
+}
+
+/** Formats an implicit assignment return label as `Type var` or `var`. */
+export function formatAssigneeLabel(assignee: string, assigneeType?: string): string {
+  return assigneeType ? `${assigneeType} ${assignee}` : assignee;
+}
+
+/** Rounds a coordinate up to whole cells in ASCII mode; returns `value` as-is in `px` mode. */
+export function snap(value: number, cells: boolean): number {
+  return cells ? Math.ceil(value) : value;
+}
+
+/** Halves a dimension, flooring to a whole cell in ASCII mode. */
+export function half(value: number, cells: boolean): number {
+  return cells ? Math.floor(value / 2) : value / 2;
+}

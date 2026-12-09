@@ -1,132 +1,218 @@
 {
-  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "$schema": "./node_modules/fallow/schema.json",
   "entry": [
-    "packages/mermaid/src/rendering-util/layout-algorithms/**/*.ts",
-    "packages/mermaid/src/rendering-util/layout-algorithms/**/*.js",
-    "packages/mermaid/src/diagrams/block/**/*.ts",
-    "packages/mermaid/src/diagrams/block/**/*.js",
-    "packages/mermaid/src/rendering-util/rendering-elements/**/*.ts",
-    "packages/mermaid/src/rendering-util/rendering-elements/**/*.js"
+    "tools/check-deps/cli.ts",
+    "tools/pre-push/*cli.ts",
+    "tools/ci/*cli.ts",
+    "e2e/dom/server.ts",
+    "e2e/dom/page.ts",
+    "packages/*/src/*/index.ts",
+    "packages/*/src/cli/*.ts",
+    "packages/*/src/theme/vocabulary.ts",
+    "packages/*/src/*/suite.ts",
+    "packages/*/src/*/tables.ts",
+    "packages/conformance/src/*/lexer-capture.ts",
+    "packages/conformance/src/*/model-capture.ts",
+    "packages/conformance/src/*/layout-capture.ts",
+    "packages/conformance/src/*/verdict-capture.ts",
+    "packages/conformance/src/*/symbols-capture.ts",
+    "packages/*/src/*/outline.ts",
+    "packages/mermaid/src/cdn.ts",
+    "packages/mermaid/src/cdn-loader.ts",
+    "packages/bench/src/runner/harness.ts",
+    "packages/bench/src/runner/*-entry.ts",
+    "packages/dev/src/smoke/*.ts",
+    "packages/dev/src/browser/*.ts",
+    "packages/dev/src/browser/explorer/app.ts",
+    "packages/language-service-codemirror/scripts/generate.ts",
+    "packages/language-service-monaco/scripts/generate.ts",
+    "packages/language-service/examples/*/vite.config.ts",
+    "tools/*/src/cli.ts",
+    "tools/*/src/*-cli.ts",
+    "tools/*/src/gen-unicode.ts",
+    "packages/*/scripts/**/*.ts"
   ],
   "ignorePatterns": [
-    "packages/parser/**",
-    "packages/mermaid-layout-elk/**",
-    "packages/mermaid-layout-tidy-tree/**",
-    "packages/mermaid-zenuml/**",
-    "packages/mermaid-example-diagram/**",
-    "packages/examples/**",
-    "packages/tiny/**",
-    "cypress/**",
-    "demos/**",
-    "docs/**",
-    "tests/**",
-    "stats/**",
-    "run/**",
-    "patches/**",
-    "img/**",
-    "assistant/**",
-    ".esbuild/**",
-    ".github/**",
-    ".vscode/**",
-    "scripts/**",
-    "packages/mermaid/scripts/**",
-    "packages/mermaid/src/dagre-wrapper/**",
-    "packages/mermaid/src/diagrams/architecture/**",
-    "packages/mermaid/src/diagrams/c4/**",
-    "packages/mermaid/src/diagrams/class/**",
-    "packages/mermaid/src/diagrams/common/**",
-    "packages/mermaid/src/diagrams/cynefin/**",
-    "packages/mermaid/src/diagrams/er/**",
-    "packages/mermaid/src/diagrams/error/**",
-    "packages/mermaid/src/diagrams/eventmodeling/**",
-    "packages/mermaid/src/diagrams/flowchart/**",
-    "packages/mermaid/src/diagrams/gantt/**",
-    "packages/mermaid/src/diagrams/git/**",
-    "packages/mermaid/src/diagrams/globalStyles.ts",
-    "packages/mermaid/src/diagrams/info/**",
-    "packages/mermaid/src/diagrams/ishikawa/**",
-    "packages/mermaid/src/diagrams/kanban/**",
-    "packages/mermaid/src/diagrams/mindmap/**",
-    "packages/mermaid/src/diagrams/packet/**",
-    "packages/mermaid/src/diagrams/pie/**",
-    "packages/mermaid/src/diagrams/quadrant-chart/**",
-    "packages/mermaid/src/diagrams/radar/**",
-    "packages/mermaid/src/diagrams/railroad/**",
-    "packages/mermaid/src/diagrams/requirement/**",
-    "packages/mermaid/src/diagrams/sankey/**",
-    "packages/mermaid/src/diagrams/sequence/**",
-    "packages/mermaid/src/diagrams/state/**",
-    "packages/mermaid/src/diagrams/swimlanes/**",
-    "packages/mermaid/src/diagrams/timeline/**",
-    "packages/mermaid/src/diagrams/treeView/**",
-    "packages/mermaid/src/diagrams/treemap/**",
-    "packages/mermaid/src/diagrams/user-journey/**",
-    "packages/mermaid/src/diagrams/venn/**",
-    "packages/mermaid/src/diagrams/wardley/**",
-    "packages/mermaid/src/diagrams/xychart/**",
-    "packages/mermaid/src/diagram-api/**",
-    "packages/mermaid/src/docs/**",
-    "packages/mermaid/src/schemas/**",
-    "packages/mermaid/src/themes/**",
-    "packages/mermaid/src/tests/**",
-    "packages/mermaid/src/types/**",
-    "packages/mermaid/src/utils/**",
-    "packages/mermaid/src/__mocks__/**",
-    ".lintstagedrc.mjs",
-    "cypress.config.ts",
-    "eslint.config.js",
-    "vite.config.ts",
-    "vitest.workspace.js",
-    "packages/mermaid/.lintstagedrc.mjs",
-    "packages/mermaid/src/Diagram.ts",
-    "packages/mermaid/src/accessibility.spec.ts",
-    "packages/mermaid/src/accessibility.ts",
-    "packages/mermaid/src/assignWithDepth.ts",
-    "packages/mermaid/src/config.spec.ts",
-    "packages/mermaid/src/config.ts",
-    "packages/mermaid/src/config.type.ts",
-    "packages/mermaid/src/defaultConfig.ts",
-    "packages/mermaid/src/diagram.spec.ts",
-    "packages/mermaid/src/errors.ts",
-    "packages/mermaid/src/interactionDb.ts",
-    "packages/mermaid/src/internals.ts",
-    "packages/mermaid/src/logger.ts",
-    "packages/mermaid/src/mermaid.spec.ts",
-    "packages/mermaid/src/mermaid.ts",
-    "packages/mermaid/src/mermaidAPI.spec.ts",
-    "packages/mermaid/src/mermaidAPI.ts",
-    "packages/mermaid/src/preprocess.ts",
-    "packages/mermaid/src/setupGraphViewbox.js",
-    "packages/mermaid/src/setupGraphViewbox.spec.js",
-    "packages/mermaid/src/styles.spec.ts",
-    "packages/mermaid/src/styles.ts",
-    "packages/mermaid/src/type.d.ts",
-    "packages/mermaid/src/types.ts",
-    "packages/mermaid/src/utils.spec.ts",
-    "packages/mermaid/src/utils.ts",
-    "packages/mermaid/src/rendering-util/cloneLayoutDataForMeasure.ts",
-    "packages/mermaid/src/rendering-util/createGraph.ts",
-    "packages/mermaid/src/rendering-util/createText.spec.ts",
-    "packages/mermaid/src/rendering-util/createText.ts",
-    "packages/mermaid/src/rendering-util/handle-markdown-text.spec.ts",
-    "packages/mermaid/src/rendering-util/handle-markdown-text.ts",
-    "packages/mermaid/src/rendering-util/icons.ts",
-    "packages/mermaid/src/rendering-util/insertElementsForSize.js",
-    "packages/mermaid/src/rendering-util/labelTransform.ts",
-    "packages/mermaid/src/rendering-util/multi-diagram-id-uniqueness.spec.ts",
-    "packages/mermaid/src/rendering-util/render.ts",
-    "packages/mermaid/src/rendering-util/selectSvgElement.ts",
-    "packages/mermaid/src/rendering-util/setupViewPortForSVG.ts",
-    "packages/mermaid/src/rendering-util/splitText.spec.ts",
-    "packages/mermaid/src/rendering-util/splitText.ts",
-    "packages/mermaid/src/rendering-util/types.ts",
-    "packages/mermaid/src/rendering-util/uid.ts",
-    "packages/mermaid/src/rendering-util/unique-dom-ids.spec.ts"
+    "packages/*/grammar/generated/**",
+    "v13/docs/**",
+    "packages/docs/**",
+    "**/*.html",
+    "packages/dev/www/**",
+    "e2e/platform/**/*.js",
+    "e2e/platform/**/*.mjs"
   ],
+  "ignoreFindings": [
+    "tools/**/fixtures/**",
+    "packages/language-service-codemirror/src/generated/**",
+    "e2e/global-teardown.ts",
+    "e2e/helpers/coverage.ts",
+    "e2e/rendering/common-tests/**"
+  ],
+  "ignoreExportsUsedInFile": true,
+  // D886: the Applitools SDK is not a dependency (its licence is not open source).
+  // e2e-applitools.yml installs it for its run, and e2e/helpers/applitools.ts loads it.
+  "ignoreDependencies": ["@applitools/eyes-playwright"],
+  "resolve": {
+    "conditions": ["mermaid-source"]
+  },
+  "workspaces": {
+    "settings": {
+      "packages/bench": {
+        "ignoreDependencies": ["mermaid-v12", "mermaid-v12-frozen", "pele", "@mermaid-js/diagram-*"]
+      },
+      "packages/dev": {
+        "ignoreDependencies": ["@fontsource/noto-sans-sc"]
+      },
+      "packages/language-server": {
+        "ignoreDependencies": ["@mermaid-js/*"]
+      },
+      "packages/language-service-codemirror": {
+        "ignoreDependencies": ["@mermaid-js/diagram-flowchart"]
+      },
+      "packages/language-service-monaco": {
+        "ignoreDependencies": ["@mermaid-js/diagram-flowchart"]
+      },
+      "packages/language-service/examples/codemirror": {
+        "ignoreDependencies": ["@lezer/*", "@mermaid-js/*"]
+      },
+      "packages/language-service/examples/monaco": {
+        "ignoreDependencies": ["@lezer/*", "@mermaid-js/*"]
+      }
+    }
+  },
+  "boundaries": {
+    "zones": [
+      {
+        "name": "core",
+        "patterns": ["packages/core/**"]
+      },
+      {
+        "name": "tooling",
+        "patterns": [
+          "packages/bench/**",
+          "packages/conformance/**",
+          "packages/dev/**",
+          "packages/mermaid/scripts/**",
+          "packages/language-service/examples/**",
+          "packages/mermaid/src/cdn-build.spec.ts"
+        ]
+      },
+      {
+        "name": "mermaid",
+        "patterns": ["packages/mermaid/src/**"]
+      },
+      {
+        "name": "extension-spec",
+        "patterns": [
+          "packages/plugin-*/src/**/*.spec.ts",
+          "packages/layout-*/src/**/*.spec.ts",
+          "packages/examples/src/**/*.spec.ts"
+        ]
+      },
+      {
+        "name": "language-server",
+        "patterns": ["packages/language-server/**"]
+      },
+      {
+        "name": "language",
+        "patterns": ["packages/language-*/**"]
+      },
+      {
+        "name": "shared",
+        "patterns": ["packages/shared/**"]
+      },
+      {
+        "name": "package",
+        "autoDiscover": ["packages"]
+      }
+    ],
+    "rules": [
+      {
+        "from": "core",
+        "allow": []
+      },
+      {
+        "from": "shared",
+        "allow": ["core"]
+      },
+      {
+        "from": "package",
+        "allow": ["core", "shared"]
+      },
+      {
+        "from": "mermaid",
+        "allow": ["core", "package"]
+      },
+      {
+        "from": "extension-spec",
+        "allow": ["core", "package", "mermaid", "shared"]
+      },
+      {
+        "from": "language",
+        "allow": ["core", "package", "language", "shared"]
+      },
+      {
+        "from": "language-server",
+        "allow": ["core", "package", "language", "shared", "mermaid"]
+      }
+    ]
+  },
   "rules": {
-    "unused-files": "off",
-    "unused-dependencies": "off",
-    "unused-dev-dependencies": "off",
-    "unused-optional-dependencies": "off"
+    "unused-exports": "error",
+    "unused-types": "error",
+    "unused-enum-members": "error",
+    "unused-class-members": "off",
+    "duplicate-exports": "error",
+    "duplicate-export-aliases": "off",
+    "dev-dependencies-in-production": "off",
+    "private-type-leaks": "error",
+    "unused-dev-dependencies": "error",
+    "unused-optional-dependencies": "error",
+    "unused-namespace-members": "error",
+    "type-only-dependencies": "error",
+    "test-only-dependencies": "error",
+    "re-export-cycle": "error",
+    "package-cycle": "error",
+    "stale-suppressions": "error",
+    "unused-catalog-entries": "error",
+    "empty-catalog-groups": "error",
+    "unused-dependency-overrides": "error"
+  },
+  "duplicates": {
+    "ignore": [
+      "**/generated/**",
+      "**/*.spec.ts",
+      "**/*.spec.js",
+      "packages/conformance/**",
+      "**/v12-specs/**",
+      "**/testing/**",
+      "e2e/**",
+      "tools/**/fixtures/**"
+    ]
+  },
+  "health": {
+    "ignore": [
+      "**/generated/**",
+      "**/*.spec.ts",
+      "**/*.spec.js",
+      "**/v12-specs/**",
+      "**/testing/**",
+      "tools/**/fixtures/**"
+    ],
+    "thresholdOverrides": [
+      {
+        "files": ["packages/core/src/layout/layered/**", "packages/core/src/layout/swimlane/**"],
+        "maxCyclomatic": 40,
+        "maxCognitive": 60,
+        "maxUnitSize": 200,
+        "reason": "Layout algorithms (the layered layout ported from dagre, the swimlane router) are long by nature. Raised ceilings, not suppressions: a function that grows past them is reported."
+      }
+    ]
+  },
+  "audit": {
+    "gate": "new-only",
+    "deadCodeBaseline": ".fallow-baseline/dead-code.json",
+    "healthBaseline": ".fallow-baseline/health.json",
+    "dupesBaseline": ".fallow-baseline/dupes.json"
   }
 }

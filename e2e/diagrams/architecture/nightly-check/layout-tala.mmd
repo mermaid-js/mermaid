@@ -1,0 +1,15 @@
+---
+description: >-
+  Layout by the TALA port (#1483, D789): services and groups placed by TALA; the lines are drawn again from the sides they name (TALA reads no sides, ARCHITECTURE_PLACEMENT_IGNORED).
+config:
+  layout: tala
+---
+architecture-beta
+  group api(cloud)[API]
+  service db(database)[Database] in api
+  service server(server)[Server] in api
+  service disk(disk)[Storage]
+  service gateway(internet)[Gateway]
+  gateway:R --> L:server
+  server:R --> L:db
+  db:B --> T:disk

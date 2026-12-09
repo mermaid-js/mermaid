@@ -1,0 +1,178 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "c:Node",
+      "width": 59,
+      "height": 77,
+      "topLeft": {
+        "x": 188,
+        "y": 95
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "c:Tree",
+      "width": 54,
+      "height": 77,
+      "topLeft": {
+        "x": 191,
+        "y": 249
+      },
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "e:Node\u003eNode",
+      "from": 1,
+      "to": 1,
+      "points": [
+        {
+          "x": 188,
+          "y": 114
+        },
+        {
+          "x": 72,
+          "y": 114
+        },
+        {
+          "x": 72,
+          "y": 10
+        },
+        {
+          "x": 203,
+          "y": 10
+        },
+        {
+          "x": 203,
+          "y": 95
+        }
+      ],
+      "minWidth": 116,
+      "minHeight": 75,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 66,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle",
+      "sourceArrowheadLabel": {
+        "Text": "",
+        "Position": "",
+        "Width": 7,
+        "Height": 13
+      },
+      "targetArrowheadLabel": {
+        "Text": "",
+        "Position": "",
+        "Width": 17,
+        "Height": 13
+      }
+    },
+    {
+      "id": 2,
+      "d2id": "e:Node\u003eNode#2",
+      "from": 1,
+      "to": 1,
+      "points": [
+        {
+          "x": 188,
+          "y": 114
+        },
+        {
+          "x": 158,
+          "y": 114
+        },
+        {
+          "x": 158,
+          "y": 65
+        },
+        {
+          "x": 203,
+          "y": 65
+        },
+        {
+          "x": 203,
+          "y": 95
+        }
+      ],
+      "minWidth": 102,
+      "minHeight": 71,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 56,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle",
+      "sourceArrowheadLabel": {
+        "Text": "",
+        "Position": "",
+        "Width": 7,
+        "Height": 13
+      },
+      "targetArrowheadLabel": {
+        "Text": "",
+        "Position": "",
+        "Width": 7,
+        "Height": 13
+      }
+    },
+    {
+      "id": 3,
+      "d2id": "e:Node\u003eTree",
+      "from": 1,
+      "to": 2,
+      "points": [
+        {
+          "x": 218,
+          "y": 172
+        },
+        {
+          "x": 218,
+          "y": 249
+        }
+      ],
+      "minWidth": 66,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 56,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 77,
+  "containers": {
+    "0": [
+      1,
+      2
+    ]
+  },
+  "hubs": {
+    "1": [
+      2
+    ]
+  },
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 25.546751999999998,
+  "turnCost": 28.875,
+  "nonCenterPortCost": 18
+}

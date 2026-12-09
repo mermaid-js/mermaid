@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM"],
+    "types": ["node"]
+  },
+  // layout-elk's ambient declaration for elkjs's untyped worker build, which its source imports.
+  "include": ["src", "../layout-elk/src/elk-worker.d.ts"]
+}

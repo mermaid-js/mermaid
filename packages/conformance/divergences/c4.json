@@ -1,0 +1,930 @@
+[
+  {
+    "id": "e2e/diagrams/c4/nightly-check/accessibility.mmd",
+    "inputHash": "sha256:b28d72e12edf2373",
+    "kind": "model",
+    "reason": "v12 set the visible title from `accTitle:` and left the accessible one empty; v13 sets the accessible title only (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "e2e/diagrams/c4/pr-check/c4-1-should-render-a-simple-c4context-diagram.mmd",
+    "inputHash": "sha256:a36ef92fe3052d0f",
+    "kind": "model",
+    "reason": "v12 set the visible title from `accTitle:` and left the accessible one empty; v13 sets the accessible title only (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Boundary.spec.ts#5",
+    "inputHash": "sha256:b3599bdb69215b24",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Boundary.spec.ts#6",
+    "inputHash": "sha256:bee7a277f0ba7550",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Component.spec.ts#2",
+    "inputHash": "sha256:a8988ac294529dab",
+    "kind": "model",
+    "reason": "v12 kept the blanks around an in-text `title` (`setTitle($1.substring(6))`); v13 trims it (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Component.spec.ts#4",
+    "inputHash": "sha256:ebbe1176e5b3fa8a",
+    "kind": "model",
+    "reason": "v12 kept the blanks around an in-text `title` (`setTitle($1.substring(6))`); v13 trims it (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Component.spec.ts#6",
+    "inputHash": "sha256:f06e3225a2e02db1",
+    "kind": "model",
+    "reason": "v12 kept the blanks around an in-text `title` (`setTitle($1.substring(6))`); v13 trims it (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Component.spec.ts#8",
+    "inputHash": "sha256:469fb648190bdb33",
+    "kind": "model",
+    "reason": "v12 kept the blanks around an in-text `title` (`setTitle($1.substring(6))`); v13 trims it (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Component.spec.ts#10",
+    "inputHash": "sha256:d1298236e4363fe8",
+    "kind": "model",
+    "reason": "v12 kept the blanks around an in-text `title` (`setTitle($1.substring(6))`); v13 trims it (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Component.spec.ts#12",
+    "inputHash": "sha256:0da5aed206e73808",
+    "kind": "model",
+    "reason": "v12 kept the blanks around an in-text `title` (`setTitle($1.substring(6))`); v13 trims it (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#6",
+    "inputHash": "sha256:227cee1faab82bdf",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#7",
+    "inputHash": "sha256:cc23077ff8cf93dd",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#8",
+    "inputHash": "sha256:69e27135d50405ee",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#14",
+    "inputHash": "sha256:71f1f40adb8b360e",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#15",
+    "inputHash": "sha256:525a49b6e2aa97f1",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#16",
+    "inputHash": "sha256:7ff21db3829f33ef",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#22",
+    "inputHash": "sha256:f61118ef77f93e8c",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#23",
+    "inputHash": "sha256:6f47ed69f31cd400",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#24",
+    "inputHash": "sha256:a4898ac9e6f071c0",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#30",
+    "inputHash": "sha256:23198f5cab0b6e83",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#31",
+    "inputHash": "sha256:4d212df1d8bc092b",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#32",
+    "inputHash": "sha256:cfc9805a8f0ce12a",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#38",
+    "inputHash": "sha256:9fafe60acc26fa32",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#39",
+    "inputHash": "sha256:709d6da25f717f9e",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#40",
+    "inputHash": "sha256:a8bcc8bb24ee544d",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#46",
+    "inputHash": "sha256:f76371df8487cd30",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#47",
+    "inputHash": "sha256:7b219cb5b1afc8b2",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Container.spec.ts#48",
+    "inputHash": "sha256:73efb750427608df",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Diagram.spec.ts#1",
+    "inputHash": "sha256:a95fd4b0700b55be",
+    "kind": "model",
+    "reason": "v12 kept the blanks around an in-text `title` (`setTitle($1.substring(6))`); v13 trims it (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Person.spec.ts#5",
+    "inputHash": "sha256:7ddb8a152490908b",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Person.spec.ts#6",
+    "inputHash": "sha256:fb9d843852771bf5",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4Person.spec.ts#7",
+    "inputHash": "sha256:7cbb425f9e263595",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4PersonExt.spec.ts#5",
+    "inputHash": "sha256:dea72a2aa6af26f1",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4PersonExt.spec.ts#6",
+    "inputHash": "sha256:8bf8e3f17a81c4e8",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4PersonExt.spec.ts#7",
+    "inputHash": "sha256:428d87101a25d08b",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#5",
+    "inputHash": "sha256:5c2436b923594b9c",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#6",
+    "inputHash": "sha256:7af0386b39b0ccb9",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#7",
+    "inputHash": "sha256:eb1891a80ad1d365",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#12",
+    "inputHash": "sha256:2554a22f1387cf48",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#13",
+    "inputHash": "sha256:c4992129b33f5269",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#14",
+    "inputHash": "sha256:059c79a3ebba4d7f",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#19",
+    "inputHash": "sha256:87ba24804d637b5c",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#20",
+    "inputHash": "sha256:ee47b0a8204595fe",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#21",
+    "inputHash": "sha256:2eea5541f46c4bf5",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#26",
+    "inputHash": "sha256:4e007e49bb6bed57",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#27",
+    "inputHash": "sha256:d386f240dfbd99bd",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#28",
+    "inputHash": "sha256:fecdbb6e748d127d",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#33",
+    "inputHash": "sha256:94276e422b005c26",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#34",
+    "inputHash": "sha256:d179118ac01f6212",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#35",
+    "inputHash": "sha256:a59e3342fa06b2e9",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#40",
+    "inputHash": "sha256:3650d0936657ad6a",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#41",
+    "inputHash": "sha256:cdbd60ee0574d297",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "v12-specs/parser/c4System.spec.ts#42",
+    "inputHash": "sha256:3287508c7b928cc3",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/unquoted-runs-over-close-paren",
+    "inputHash": "sha256:d3584fe5a8d08c11",
+    "kind": "model",
+    "reason": "v12's unquoted argument (`[^,]+`) ran over `)` and line breaks to the next comma, taking in what followed; v13 stops it at `)` and at the line end (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/unquoted-descr-runs-over-lines",
+    "inputHash": "sha256:de698112e9399400",
+    "kind": "model",
+    "reason": "v12's unquoted argument (`[^,]+`) ran over `)` and line breaks to the next comma, taking in what followed; v13 stops it at `)` and at the line end (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/unquoted-at-end",
+    "inputHash": "sha256:30949ee23cdc43d0",
+    "kind": "accept",
+    "reason": "v12's unquoted argument (`[^,]+`) ran over `)` and line breaks to the next comma, taking in what followed; v13 stops it at `)` and at the line end (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/unquoted-keeps-leading-blank",
+    "inputHash": "sha256:a94c52b78716ebe3",
+    "kind": "accept",
+    "reason": "v12's unquoted argument (`[^,]+`) ran over `)` and line breaks to the next comma, taking in what followed; v13 stops it at `)` and at the line end (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/blank-after-quote-before-paren",
+    "inputHash": "sha256:a6e6eeb2a549f1d6",
+    "kind": "accept",
+    "reason": "v12's unquoted argument (`[^,]+`) ran over `)` and line breaks to the next comma, taking in what followed; v13 stops it at `)` and at the line end (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/tab-after-comma",
+    "inputHash": "sha256:ecc3fc3cdb8a1663",
+    "kind": "model",
+    "reason": "v12's `[ ]*\"` took no tab, so a quote after one stayed in the unquoted argument (`\"A\"` with its quotes); v13's quoted value opens after a tab or a blank, so the label is `A` (#681, D452; a lexer-parity exclusion).",
+    "owner": "#681",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/no-escapes",
+    "inputHash": "sha256:d02a8155e757f9fa",
+    "kind": "accept",
+    "reason": "v12 rejected `\"A \\\"q\\\" B\"` (its unquoted `q\\\" B\"` ran to the end); v13 stops the unquoted argument at `)`, accepts the text as written (a backslash does not escape a quote) and warns with `C4_QUOTE_IN_ARGUMENT` (D452, #681).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/single-quotes",
+    "inputHash": "sha256:2417a5c7edfee0c9",
+    "kind": "accept",
+    "reason": "v12's unquoted argument (`[^,]+`) ran over `)` and line breaks to the next comma, taking in what followed; v13 stops it at `)` and at the line end (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/quote-inside-unquoted",
+    "inputHash": "sha256:d087a7c5bc7075f6",
+    "kind": "accept",
+    "reason": "v12's unquoted argument (`[^,]+`) ran over `)` and line breaks to the next comma, taking in what followed; v13 stops it at `)` and at the line end (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/named-argument-in-label-slot",
+    "inputHash": "sha256:4749a2878a615a7b",
+    "kind": "model",
+    "reason": "v12 stored a `$name=\"value\"` written in the label slot as the label itself (`label.text` an object) and left the field it names unset; v13 sets the field it names and leaves the label empty, with one `C4_NAMED_ARGUMENT_MOVED` warning (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/dollar-in-quotes",
+    "inputHash": "sha256:2ebc2346be04d4f2",
+    "kind": "accept",
+    "reason": "v12 rejected `\"$k=\\\"v\\\"\"` (its unquoted `v\\\"\"` ran to the end); v13 stops the unquoted argument at `)`, accepts the text as written and warns with `C4_QUOTE_IN_ARGUMENT` (D452, #681).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/title-keeps-blanks",
+    "inputHash": "sha256:3adee0ebd2233f6f",
+    "kind": "model",
+    "reason": "v12 kept the blanks around an in-text `title` (`setTitle($1.substring(6))`); v13 trims it (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/title-line-break-blank",
+    "inputHash": "sha256:c299e460278b3cd4",
+    "kind": "model",
+    "reason": "v12's `title\\s` took a line break, so a lone `title` took the next line as its text (or failed at a blank one); v13 reads a lone `title` as an empty title (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/title-alone",
+    "inputHash": "sha256:f5e498e4723b763b",
+    "kind": "accept",
+    "reason": "v12's `title\\s` took a line break, so a lone `title` took the next line as its text (or failed at a blank one); v13 reads a lone `title` as an empty title (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/title-alone-then-statement",
+    "inputHash": "sha256:56fa48d0860275cc",
+    "kind": "accept",
+    "reason": "v12's `title\\s` took a line break, so a lone `title` took the next line as its text (or failed at a blank one); v13 reads a lone `title` as an empty title (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/acc-title",
+    "inputHash": "sha256:ee9099bacdd64c87",
+    "kind": "model",
+    "reason": "v12 set the visible title from `accTitle:` and left the accessible one empty; v13 sets the accessible title only (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/acc-title-blank-before-colon",
+    "inputHash": "sha256:f5765965b1a0dbaa",
+    "kind": "model",
+    "reason": "v12 set the visible title from `accTitle:` and left the accessible one empty; v13 sets the accessible title only (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/acc-title-value-next-line",
+    "inputHash": "sha256:1b288323edf34cb9",
+    "kind": "model",
+    "reason": "v12 set the visible title from `accTitle:` and left the accessible one empty; v13 sets the accessible title only (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/acc-title-semicolon-hash",
+    "inputHash": "sha256:e7f6653b9ebbd913",
+    "kind": "model",
+    "reason": "v12 set the visible title from `accTitle:` and left the accessible one empty; v13 sets the accessible title only (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/title-after-acc-title",
+    "inputHash": "sha256:fefc9c956f886610",
+    "kind": "model",
+    "reason": "v12 set the visible title from `accTitle:` and left the accessible one empty; v13 sets the accessible title only (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/acc-in-arguments",
+    "inputHash": "sha256:dd820d06f5b5e925",
+    "kind": "accept",
+    "reason": "v12's unquoted argument (`[^,]+`) ran over `)` and line breaks to the next comma, taking in what followed; v13 stops it at `)` and at the line end (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/comment-mid-line-eats-newline",
+    "inputHash": "sha256:473c19c21aa47333",
+    "kind": "accept",
+    "reason": "v12's trailing `%%` comment ate the line break after it, so the next statement joined its line; v13 keeps the line break (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/comment-mid-line-eats-newlines",
+    "inputHash": "sha256:340ebb8eff15165a",
+    "kind": "accept",
+    "reason": "v12's trailing `%%` comment ate the line break after it, so the next statement joined its line; v13 keeps the line break (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/comment-in-unquoted",
+    "inputHash": "sha256:c36f8fec728846e9",
+    "kind": "model",
+    "reason": "v12's unquoted argument (`[^,]+`) ran over `)` and line breaks to the next comma, taking in what followed; v13 stops it at `)` and at the line end (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/comment-after-brace",
+    "inputHash": "sha256:4052326ac284b02b",
+    "kind": "accept",
+    "reason": "v12's trailing `%%` comment ate the line break after it, so the next statement joined its line; v13 keeps the line break (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/ls-after-acc-title",
+    "inputHash": "sha256:bd89fa0b6bee4e4b",
+    "kind": "model",
+    "reason": "v12 set the visible title from `accTitle:` and left the accessible one empty; v13 sets the accessible title only (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/ls-in-acc-title-value",
+    "inputHash": "sha256:b0865255a990a61b",
+    "kind": "model",
+    "reason": "v12 set the visible title from `accTitle:` and left the accessible one empty; v13 sets the accessible title only (D453, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/ls-in-comment",
+    "inputHash": "sha256:c8dbed32b52da7ec",
+    "kind": "accept",
+    "reason": "v12's trailing `%%` comment ate the line break after it, so the next statement joined its line; v13 keeps the line break (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/boundary-global",
+    "inputHash": "sha256:50e4c525c599e5a2",
+    "kind": "model",
+    "reason": "v12 merged `Boundary(global, …)` into its root boundary, so nothing was drawn; v13 treats `global` as an ordinary alias (D454, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "e2e/diagrams/c4/nightly-check/parse-fixes.mmd",
+    "inputHash": "sha256:696b17495e8e7930",
+    "kind": "accept",
+    "reason": "Written for D452's parse fixes (an unquoted argument stopping at `)` and at the line end, a trailing `%%` comment keeping its line break, a lone `title`); v12's unquoted argument ran over `)` and line breaks to the end, and v12 rejected it (D452, #539; a lexer-parity exclusion).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "e2e/diagrams/c4/nightly-check/titles.mmd",
+    "inputHash": "sha256:af25dbb972e0e065",
+    "kind": "model",
+    "reason": "v12 set the visible title from `accTitle:` and left the accessible one empty, and ignored the front-matter `title`; v13 sets the accessible title only and draws the front-matter title, as the text has none (D453, D218, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/named-proto",
+    "inputHash": "sha256:feab83dab7981ba3",
+    "kind": "accept",
+    "reason": "v12 threw a TypeError on `$__proto__`; v13 keeps it as an unknown name with a `C4_NAME_RESERVED` warning, as the reference implementation keeps it (D452, #539).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/named-parent-boundary-unknown",
+    "inputHash": "sha256:864587e18dbc5896",
+    "kind": "model",
+    "reason": "v12's `UpdateElementStyle` moved the element to the boundary its `$parentBoundary` names even when there is none, so it was not drawn; v13 keeps it where it is, with a `C4_STRUCTURE_KEPT` warning (#539; for the maintainer, D450).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/named-boundary-alias",
+    "inputHash": "sha256:7637a1bc0dfb44ed",
+    "kind": "model",
+    "reason": "v12 renamed the boundary from `$alias` but kept the statements in its braces under the old alias, outside the diagram; v13 keeps them in the renamed boundary, with a `C4_STRUCTURE_KEPT` warning (#539; for the maintainer, D450).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "c4-cases/front-matter",
+    "inputHash": "sha256:864e61b468576a82",
+    "kind": "model",
+    "reason": "v12's C4 DB ignored the front-matter `title` (it has no `setDiagramTitle`); v13 takes it when the text has no `title` (D453, D218, #539, MIGRATION.md).",
+    "owner": "#539",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "e2e/diagrams/c4/pr-check/title-with-hash.mmd",
+    "inputHash": "sha256:b8870c5785aa4275",
+    "kind": "accept",
+    "reason": "12.2.0's `title` and `accDescription` (`[^#\\n;]+`) stopped at a `#`, and the rest of the line was a lexical error; v13 runs them over it (`[^\\n;]+`), as v12's fix mermaid-js/mermaid#8039 does (D316, #683; a lexer-parity exclusion, MIGRATION.md).",
+    "owner": "D316",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "c4-cases/title-hash",
+    "inputHash": "sha256:9cd233627e985a01",
+    "kind": "accept",
+    "reason": "12.2.0's `title` and `accDescription` (`[^#\\n;]+`) stopped at a `#`, and the rest of the line was a lexical error; v13 runs them over it (`[^\\n;]+`), as v12's fix mermaid-js/mermaid#8039 does (D316, #683; a lexer-parity exclusion, MIGRATION.md).",
+    "owner": "D316",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "c4-cases/title-style-semicolon",
+    "inputHash": "sha256:2c8148773bdd1796",
+    "kind": "accept",
+    "reason": "12.2.0's `title` and `accDescription` (`[^#\\n;]+`) stopped at a `#`, and the rest of the line was a lexical error; v13 runs them over it (`[^\\n;]+`), as v12's fix mermaid-js/mermaid#8039 does (D316, #683; a lexer-parity exclusion, MIGRATION.md). The `;` after `#f` is the one v12's preprocess drops on a `style…:…#…;` line, so the title is `style x:#f`.",
+    "owner": "D316",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "c4-cases/every-rel",
+    "inputHash": "sha256:01588a564e566eb4",
+    "kind": "model",
+    "reason": "v12 merged a relation that repeats a from/to pair into the first (the last label and kind won, an earlier technology stayed, and C4Dynamic lost the step); v13 keeps every relation statement as a relation of its own (D458 amended, #680, MIGRATION.md).",
+    "owner": "#680",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "c4-cases/named-type",
+    "inputHash": "sha256:e0ab74bf8e986275",
+    "kind": "model",
+    "reason": "v12 merged a relation that repeats a from/to pair into the first (the last label and kind won, an earlier technology stayed, and C4Dynamic lost the step); v13 keeps every relation statement as a relation of its own (D458 amended, #680, MIGRATION.md).",
+    "owner": "#680",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "c4-cases/duplicate-rel",
+    "inputHash": "sha256:79dea916fc3e9f62",
+    "kind": "model",
+    "reason": "v12 merged a relation that repeats a from/to pair into the first (the last label and kind won, an earlier technology stayed, and C4Dynamic lost the step); v13 keeps every relation statement as a relation of its own (D458 amended, #680, MIGRATION.md).",
+    "owner": "#680",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/diagrams/c4/nightly-check/duplicates.mmd",
+    "inputHash": "sha256:dc51e0235e08b482",
+    "kind": "model",
+    "reason": "v12 merged a relation that repeats a from/to pair into the first (the last label and kind won, an earlier technology stayed, and C4Dynamic lost the step); v13 keeps every relation statement as a relation of its own (D458 amended, #680, MIGRATION.md).",
+    "owner": "#680",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/diagrams/c4/pr-check/repeated-relations.mmd",
+    "inputHash": "sha256:bdd19cd4c2d4b878",
+    "kind": "model",
+    "reason": "v12 merged a relation that repeats a from/to pair into the first (the last label and kind won, an earlier technology stayed, and C4Dynamic lost the step); v13 keeps every relation statement as a relation of its own (D458 amended, #680, MIGRATION.md).",
+    "owner": "#680",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/diagrams/c4/pr-check/repeated-steps.mmd",
+    "inputHash": "sha256:47bb161c089244d8",
+    "kind": "model",
+    "reason": "v12 merged a relation that repeats a from/to pair into the first (the last label and kind won, an earlier technology stayed, and C4Dynamic lost the step); v13 keeps every relation statement as a relation of its own (D458 amended, #680, MIGRATION.md).",
+    "owner": "#680",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/diagrams/c4/pr-check/repeated-relations-room.mmd",
+    "inputHash": "sha256:1e6a97db2f02a882",
+    "kind": "model",
+    "reason": "v12 merged a relation that repeats a from/to pair into the first (the last label and kind won, an earlier technology stayed, and C4Dynamic lost the step); v13 keeps every relation statement as a relation of its own (D458 amended, #680, MIGRATION.md).",
+    "owner": "#680",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "e2e/diagrams/c4/pr-check/quotes.mmd",
+    "inputHash": "sha256:57e53432affdcd9b",
+    "kind": "model",
+    "reason": "12.2.0 read `\"Web \\\"shop\\\"\"` as a quoted `Web \\` and an unquoted `shop\\\"\"` that ran on over the line break to the next comma, so the statements after it were swallowed; v13 stops the unquoted argument at `)`, keeps the text as written and warns with `C4_QUOTE_IN_ARGUMENT`; a tab before an opening quote is a blank where v12 left the quotes in the text (#681, D452; a lexer-parity exclusion, MIGRATION.md).",
+    "owner": "#681",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "c4-cases/direction-tb",
+    "inputHash": "sha256:d248972dcf8511f1",
+    "kind": "accept",
+    "reason": "12.2.0 has no `direction` statement and refuses the line; v13 reads `direction TB`, `BT`, `RL` or `LR` where a statement starts, as the fill order of the grid (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "c4-cases/direction-bt",
+    "inputHash": "sha256:074a3215c7b6674a",
+    "kind": "accept",
+    "reason": "12.2.0 has no `direction` statement and refuses the line; v13 reads `direction TB`, `BT`, `RL` or `LR` where a statement starts, as the fill order of the grid (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "c4-cases/direction-rl",
+    "inputHash": "sha256:14fd843057b4756f",
+    "kind": "accept",
+    "reason": "12.2.0 has no `direction` statement and refuses the line; v13 reads `direction TB`, `BT`, `RL` or `LR` where a statement starts, as the fill order of the grid (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "c4-cases/direction-lr",
+    "inputHash": "sha256:de2407731a784396",
+    "kind": "accept",
+    "reason": "12.2.0 has no `direction` statement and refuses the line; v13 reads `direction TB`, `BT`, `RL` or `LR` where a statement starts, as the fill order of the grid (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "c4-cases/direction-in-label",
+    "inputHash": "sha256:ec2027a06ade363e",
+    "kind": "accept",
+    "reason": "12.2.0's `.*direction\\s+LR[^\\n]*` rule took a whole line that held the words, a label included, and refused it; v13 reads `direction` only where a token starts, so the label stays text (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "c4-cases/direction-in-label-next-line",
+    "inputHash": "sha256:48ae54431c5e1ef7",
+    "kind": "accept",
+    "reason": "12.2.0's `.*direction\\s+LR[^\\n]*` rule took a whole line that held the words, a label included, and refused it; v13 reads `direction` only where a token starts, so the label stays text (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "c4-cases/direction-indented",
+    "inputHash": "sha256:f722353ac75e5d5a",
+    "kind": "accept",
+    "reason": "12.2.0 refuses a `direction` line; v13 reads it as the fill order of the grid, and its leading blanks are skipped (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "c4-cases/direction-after-comment",
+    "inputHash": "sha256:f32e55cb309b8ce0",
+    "kind": "accept",
+    "reason": "12.2.0's `.*direction` rule matched inside a trailing `%%` comment and refused the line; v13 reads the comment as a comment (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "c4-cases/direction-in-boundary",
+    "inputHash": "sha256:9beb60dbae62a7a8",
+    "kind": "accept",
+    "reason": "12.2.0 has no `direction` statement; v13 reads one in a boundary's braces as that boundary's fill order (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "e2e/diagrams/c4/pr-check/direction-tb.mmd",
+    "inputHash": "sha256:ae411057d63968fb",
+    "kind": "accept",
+    "reason": "12.2.0 has no `direction` statement and refuses the line; v13 reads `direction TB`, `BT`, `RL` or `LR` where a statement starts, as the fill order of the grid (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "e2e/diagrams/c4/pr-check/direction-lr.mmd",
+    "inputHash": "sha256:d878c3da06526c45",
+    "kind": "accept",
+    "reason": "12.2.0 has no `direction` statement and refuses the line; v13 reads `direction TB`, `BT`, `RL` or `LR` where a statement starts, as the fill order of the grid (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "e2e/diagrams/c4/pr-check/direction-rl.mmd",
+    "inputHash": "sha256:aae28fa3d1df9627",
+    "kind": "accept",
+    "reason": "12.2.0 has no `direction` statement and refuses the line; v13 reads `direction TB`, `BT`, `RL` or `LR` where a statement starts, as the fill order of the grid (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "e2e/diagrams/c4/pr-check/direction-bt.mmd",
+    "inputHash": "sha256:046c42ca8c687acb",
+    "kind": "accept",
+    "reason": "12.2.0 has no `direction` statement and refuses the line; v13 reads `direction TB`, `BT`, `RL` or `LR` where a statement starts, as the fill order of the grid (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "e2e/diagrams/c4/pr-check/direction-boundary.mmd",
+    "inputHash": "sha256:ff1540f127b5a1e6",
+    "kind": "accept",
+    "reason": "12.2.0 has no `direction` statement; v13 reads one in a boundary's braces as that boundary's fill order (#730, amending D452).",
+    "owner": "#730",
+    "since": "2026-11-16"
+  },
+  {
+    "id": "e2e/diagrams/c4/nightly-check/label-syntax.mmd",
+    "inputHash": "sha256:ce0220f88d1bcfe8",
+    "kind": "accept",
+    "reason": "The label fixture writes each label kind in bare backticks, unquoted, as a boundary's, element's and relation's last argument; v12's unquoted argument (`[^,]+`) ran over `)` and the line break to the next comma and failed at the boundary's `}`. v13 stops it at `)` and the line end (D452) and draws the backticks as written (#1368, #1400).",
+    "owner": "#1400",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "e2e/diagrams/c4/nightly-check/label-syntax-compat.mmd",
+    "inputHash": "sha256:809e15e817c12ee8",
+    "kind": "accept",
+    "reason": "The label fixture writes each label kind in bare backticks, unquoted, as a boundary's, element's and relation's last argument; v12's unquoted argument (`[^,]+`) ran over `)` and the line break to the next comma and failed at the boundary's `}`. v13 stops it at `)` and the line end (D452) and draws the backticks as written (#1368, #1400).",
+    "owner": "#1400",
+    "since": "2026-11-27"
+  },
+  {
+    "id": "e2e/diagrams/c4/nightly-check/styling/update-rel-style-named.mmd",
+    "inputHash": "sha256:f903c99b4268c5c3",
+    "kind": "model",
+    "reason": "12.2.0 stored `parseInt` of every value in an `UpdateRelStyle` offset slot (5 and 6) under the name written there, so `$lineColor=\"blue\"` and `$textColor=\"red\"` after the offsets became `NaN`; v13 lets a named argument set the field it names in any slot (D808, #1542, MIGRATION.md).",
+    "owner": "#1542",
+    "since": "2026-11-30"
+  }
+]

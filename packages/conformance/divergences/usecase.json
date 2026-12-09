@@ -1,0 +1,130 @@
+[
+  {
+    "id": "usecase-cases/entities-outside-core",
+    "inputHash": "sha256:174a52f4737bd3aa",
+    "kind": "model",
+    "reason": "v12's `#name;` codes were drawn by a browser from the full HTML entity table; core decodes its own, smaller table, so `#mp;` (∓) stays `&mp;` (core entity table, as for wardley; GAPS #517).",
+    "owner": "#563",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "usecase-cases/entities-outside-core (CRLF)",
+    "inputHash": "sha256:8bba7b931487bb29",
+    "kind": "model",
+    "reason": "v12's `#name;` codes were drawn by a browser from the full HTML entity table; core decodes its own, smaller table, so `#mp;` (∓) stays `&mp;` (core entity table, as for wardley; GAPS #517).",
+    "owner": "#563",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "usecase-cases/entities-outside-core (commented)",
+    "inputHash": "sha256:18043e6e2c68ce13",
+    "kind": "model",
+    "reason": "v12's `#name;` codes were drawn by a browser from the full HTML entity table; core decodes its own, smaller table, so `#mp;` (∓) stays `&mp;` (core entity table, as for wardley; GAPS #517).",
+    "owner": "#563",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "usecase-cases/entities-outside-core (CR cut)",
+    "inputHash": "sha256:9c5e6b14feb3db67",
+    "kind": "model",
+    "reason": "v12's `#name;` codes were drawn by a browser from the full HTML entity table; core decodes its own, smaller table, so `#mp;` (∓) stays `&mp;` (core entity table, as for wardley; GAPS #517).",
+    "owner": "#563",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "usecase-cases/directive-unclosed-in-line (CR cut by a directive)",
+    "inputHash": "sha256:1354ac3751f52d32",
+    "kind": "accept",
+    "reason": "Cut after a CR by an added `%%{init: {}}%%`, core reads the unclosed `%%{` and that directive as one directive and removes both, so the rest parses; v12's directive regex ended the `%%{` after its word argument (`%%{ not a `), removed the added directive by itself and rejected the `directive` left (core's meaning of unclosed, no `}%%` anywhere after the opener, kept by D884; #562's lexer gate excludes the same copy).",
+    "owner": "#563",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "usecase-cases/entities-outside-core (CR cut by a directive)",
+    "inputHash": "sha256:b92833a3c00f59a4",
+    "kind": "model",
+    "reason": "v12's `#name;` codes were drawn by a browser from the full HTML entity table; core decodes its own, smaller table, so `#mp;` (∓) stays `&mp;` (core entity table, as for wardley; GAPS #517).",
+    "owner": "#563",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "e2e/diagrams/usecase/baseline/text/entity-names.mmd",
+    "inputHash": "sha256:e16736b301245ab8",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/baseline/text/entity-names.mmd",
+    "inputHash": "sha256:e16736b301245ab8",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "usecase-cases/entities-edge",
+    "inputHash": "sha256:960ccf23bf32efd2",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/baseline/text/entity-names.mmd (CRLF)",
+    "inputHash": "sha256:7807015d52a0c797",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "usecase-cases/entities-edge (CRLF)",
+    "inputHash": "sha256:df2d66e0c05944f9",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/baseline/text/entity-names.mmd (commented)",
+    "inputHash": "sha256:0313cab6bedd1a36",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/baseline/text/entity-names.mmd (CR cut)",
+    "inputHash": "sha256:0ca7fc13586db650",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "usecase-cases/entities-edge (CR cut)",
+    "inputHash": "sha256:519f29a32993d3c0",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/baseline/text/entity-names.mmd (CR cut by a directive)",
+    "inputHash": "sha256:bd550f4d601f1f5f",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "usecase-cases/entities-edge (CR cut by a directive)",
+    "inputHash": "sha256:762de1d1058da03b",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  }
+]

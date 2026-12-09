@@ -1,0 +1,35 @@
+# Implementer brief (spec #527, M5b eventmodeling port)
+
+`$REF` is the reference implementation's checkout (D770).
+
+- **Ticket:** `gh -R mermaid-js/mermaid-v13 issue view <N>`. **Spec:** #527 (its "Maintainer decisions" D521–D528 are decided; D520 and D529 hold further answers). **Docs:** `v13/docs/{DESIGN,REQUIREMENTS,DECISIONS}.md` (D314–D339, D431–D546; D213, D215, D217, D218, D220, D224–D227 from pie apply). **Recipe:** `v13/docs/agents/port-diagram/` (README, parser-method, pitfalls, theming, language, orchestration). Theme contract: `v13/docs/agents/runs/414/CONTRACT.md`.
+- **Worked examples:** `packages/diagram-treemap`, `packages/diagram-wardley`, `packages/diagram-radar`, `packages/diagram-packet` and `packages/diagram-pie` (Langium in v12, `layoutKind: 'custom'`); `packages/diagram-kanban` for the package shape the spec names. Their conformance suites `packages/conformance/src/<type>/` and run notes `v13/docs/agents/runs/{428,430,422,421,288}/` (`288/tickets/304.md` is the Langium lexer oracle API, D220; `428/tickets/*.md` the closest handoffs).
+- **v12 source:** `git show fa796a943:packages/mermaid/src/diagrams/eventmodeling/<file>` (`db.ts`, `renderer.ts`, `types.ts`, `parser.ts`, `detector.ts`, `eventmodeling.spec.ts`), `git show fa796a943:packages/parser/src/language/eventmodeling/<file>` (`event-modeling.langium`, `tokenBuilder.ts`, `event-modeling-validator.ts`, `module.ts`), `git show fa796a943:packages/parser/tests/eventmodeling.test.ts`, `…:packages/mermaid/src/docs/syntax/eventmodeling.md`, `…:packages/examples/src/examples/eventmodeling.ts`, config `…:packages/mermaid/src/schemas/config.schema.yaml` (`EventModelingDiagramConfig`), themes `…:packages/mermaid/src/themes/theme-*.js` (`em*`). The oracle is the `mermaid-v12` (12.2.0) and `mermaid-parser-v12` (2.0.1) dev dependencies in `packages/conformance` (D316). The code is the oracle, not the docs page. The reference implementation (MIT reference, never the oracle, D325): `$REF/src/diagrams/eventmodeling/`.
+- **Notes:** this folder. Read `INDEX.md`, `GAPS.md` (close the items listed for your ticket) and `tickets/<dep>.md` for each blocker.
+- **Repo rules:** pnpm; no TS enums; no console in shipped packages. `@mermaid-js/diagram-eventmodeling` imports only `@mermaid-js/core` subpaths, zero dependencies, never another diagram package. **No core change** (the spec has no T0). Never edit `.github/workflows/*`. Never loosen a gate. Never use `--no-verify`. Test sources go in `.mmd` fixtures under `e2e/diagrams/eventmodeling/`, never hand-written TS arrays; failing or lexer-only inputs go in `packages/conformance/corpus/eventmodeling-cases.json`. Generated grammar files under `generated/` are gitignored: `git add -f` them. After adding a package, run `pnpm install` and delete `.eslintcache`.
+- **Harvest:** an `eventmodeling` row in `HARVESTS` (`packages/conformance/src/cli/harvest-v12.ts`) and a `harvest:eventmodeling` script. No new harvester.
+- **Theme:** rows in the package's `DiagramPlugin.theme` table per CONTRACT.md: `src/theme/vocabulary.ts`, `pnpm gen:theme` → `THEME_VARIABLE_TABLE`; keyed by family and `dark`, never a theme name (D331); v12's names are flat (D527), D540/D541 apply, D545's `palette` kind only where it fits; `inline(v)` reads only what the theme wrote. Shared theme code never names a diagram-only variable.
+- **Stress specs** use pie's pattern (`tLarge / Math.max(tSmall, 2)`, best of N) or #531's CPU-time pattern.
+- **Worktree:** `/Users/ashishj/repos/mermaid-v13/.claude/worktrees/em-t<N>` on `feature/<N>_em_<short>`. Work only there with absolute paths; stay out of other worktrees and the main checkout. Run `pnpm install` first.
+- **Integration branch:** `feature/527_eventmodeling`, checked out at `/Users/ashishj/repos/mermaid-v13/.claude/worktrees/w4-eventmodeling`. Read only from it; never write there.
+- **Shared files (#637):** a port only adds files; it never edits a shared list. Read `v13/docs/agents/port-diagram/shared-files.md`. Event modeling's rows live in `packages/diagram-eventmodeling/workspace.yaml`, `packages/conformance/src/eventmodeling/{tables,suite}.ts`, `packages/conformance/divergences/eventmodeling.json`, `v13/docs/migration/eventmodeling.md`. Never list eventmodeling on a core `usedBy` (the source scan finds readers). After changing any input, run `pnpm regen`; never hand-edit generated files.
+- **Parallel M5b sessions** (wave 3 and 4: requirement, block, c4, agentflow, usecase, treeView, ishikawa, architecture, railroad, swimlane) edit the same shared files: the conformance registry, `LANGIUM_LEXERS`, `HARVESTS`, `JISON_TYPES`, the generated registry, detectors, config and `SECTION_OWNERS`, knip entries, theme vocabulary lists, adapter regexes, the language goldens' `empty.out`, licence tables, MIGRATION.md, RELEASING.md. Never hand-edit generated files (D112); run the `gen:*` script. Keep shared edits small and additive.
+- **No AI attribution** in commits or files (no Co-Authored-By, no "Generated with").
+- **Environment:** `export PATH=$HOME/.volta/bin:$PATH VOLTA_HOME=$HOME/.volta VOLTA_FEATURE_PNPM=1`; run checks with `PARSE_FIXTURE_PATH` unset (`env -u PARSE_FIXTURE_PATH`) and `VITEST_MAX_WORKERS=4`. Temporary files go in your own scratch directory, not `/tmp`.
+- **Timing** on this machine is not trusted: timing tests assert ratios (best of N); report gz sizes, and mark any timing "not measured on a steady machine".
+- **Undecided points:** pick the option most consistent with P1/P2, the spec and the D-ids, implement it, and list it under "Deviations" in your reply and handoff.
+
+## Steps
+
+1. Confirm the base: `git merge-base --is-ancestor feature/527_eventmodeling HEAD`. If that fails, `git reset --hard feature/527_eventmodeling`.
+2. Work test-first. Test through `createMermaid().render()` / `renderSync()`, except where the recipe step names its own seam (lexer parity, parser/model, layout invariants).
+3. Stay within the ticket's scope.
+4. `pnpm check` must pass, and the `packages/conformance` specs (pitfall 26). Commit with no AI attribution. Don't push, open PRs, or comment on or close issues.
+5. Before reporting, `git merge feature/527_eventmodeling` and run the checks again.
+6. Write `tickets/<N>.md` (≤ 40 lines) in **your own worktree** at `v13/docs/agents/runs/527/tickets/<N>.md`, committed on your branch: exports, how to use them, test helpers, gz size, unmet criteria, deviations.
+7. Reply in ≤ 12 lines: branch, head sha, checks, deviations, unmet criteria.
+
+## Machine-wide lock (several sessions share this machine)
+
+- Every full `pnpm check`, every `pnpm e2e` / Playwright run and every push: `VITEST_MAX_WORKERS=4 lockf /Users/ashishj/repos/mermaid-v13/.tmp/m3-check.lock <command>`.
+- A timing test that fails under load is not a regression: rerun it under the lock before acting on it. Known flakes: `language-budget*.spec.ts` (R-LANG-4), `packages/dev/src/explorer.spec.ts` "/node-render over 1 MiB is a 413" (`write EPIPE`), a timeout in `packages/core/src/preprocess/stress.spec.ts`.
