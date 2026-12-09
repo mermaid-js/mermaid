@@ -8,5 +8,8 @@
   "scripts": {
     "generate": "tsx src/cli.ts",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@expo-google-fonts/arimo": "0.4.3"
   }
 }

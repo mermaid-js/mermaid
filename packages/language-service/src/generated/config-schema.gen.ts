@@ -979,7 +979,7 @@ export const configSchema: ConfigSchema = {
     "fontFamily": {
       "description": "Specifies the font to be used in the rendered diagrams.\nCan be any possible CSS `font-family`.\nSee https://developer.mozilla.org/en-US/docs/Web/CSS/font-family\n",
       "type": "string",
-      "default": "\"trebuchet ms\", verdana, arial, sans-serif;",
+      "default": "Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif",
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",

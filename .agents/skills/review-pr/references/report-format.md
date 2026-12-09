@@ -1,0 +1,93 @@
+# Report format
+
+## Severities
+
+| Mark | Meaning |
+| --- | --- |
+| 🔴 blocking | Breaks a rule, a gate or v12 semantics, is a real bug, or needs the maintainer's decision. |
+| 🟡 should fix | A weak test, a missing record, a wrong fact, a risk with a concrete input. |
+| 🟢 nit | Naming, wording, a missing fixture `description`. Left out for drafts. |
+| 💡 idea | Another approach, or cost against payoff. Not a problem. |
+
+Always 🔴: an unanswered escalation; a loosened gate; an Argos difference the change does not explain; a runtime dependency without approval; a breaking API change without a decision; a generated file edited by hand; a gate that passes when its tool fails.
+
+Every finding has: the mark, `file:line` (or "PR body", or the commit, when it is not about a file), the rule it breaks with its source (an AGENTS.md section, a DESIGN section, a D-id or an R-id) or the input that fails with what happens, and what would resolve it. A finding about a possible cost names an input that triggers it; without one, ask it as a question under 💡.
+
+## Verdict
+
+One of three, as the first line:
+
+- **Needs maintainer decision**: an escalation has no recorded answer.
+- **Not ready**: any other 🔴, or three or more 🟡.
+- **Approve**: neither of those. This is said in words only. The GitHub event stays `COMMENT`.
+
+## Layout
+
+```markdown
+**Verdict: <verdict>** · 🔴 <n> · 🟡 <n> · 🟢 <n> · 💡 <n>
+
+Reviewed <short sha> of #<n>, <files> files, +<added> −<deleted>. <One sentence: what the PR does.>
+
+### For the maintainer
+- <Each thing only the maintainer can do: a question to answer, another member's answer to confirm, a budget to approve, an Argos build to review, nightly-tier changes to look at, a `mermaid-js/mermaid-v13` ticket to close by hand after the merge.>
+
+### Findings
+<A question for the maintainer that is open is a 🔴 here and is also named above. Count it once.>
+🔴 `path/file.ts:42` <what is wrong>. <Rule and source, or failing input and result.> <What resolves it.>
+🟡 …
+
+### Spec
+<Issue or ticket, and for each acceptance criterion: met, not met, or not checkable. Then anything the PR does beyond it.>
+
+### CodeRabbit
+- Valid, open: <thread, one line each>
+- Wrong: <thread, and the rule or code that refutes it>
+<Leave out "valid, addressed" unless the list is asked for.>
+
+### Evidence
+- CI: <failing or pending checks, or "all green">, for commit <short sha>
+- Other reviews: <who reviewed; or "none: CodeRabbit skipped the PR and no human reviewed it">
+- Visual: <n added, n changed in the PR tiers; n changed in the nightly tiers, listed>
+- Bench: <instruction change against base; core and loaded bytes against the budget>
+- Structural audit: <result; estimated-CRAP warnings in changed functions>
+- Security: <"applied, because <area>" and what was checked; or "not applied: the diff touches none of the listed areas">
+- Ran locally: <what was rendered or run, and what it showed; or "nothing, <reason>">
+
+### Pre-existing
+- <Problems in surrounding code that the PR did not cause. Not counted above.>
+```
+
+Leave out a section that has nothing in it, except "Evidence". For a re-review, replace "Findings" with three lists: **Still open**, **Fixed**, **New**.
+
+End the chat report with one offer where it applies: to post the review, to file the pre-existing items as `[v13]` issues, or, after a self-check, to fix the 🔴 and 🟡 items. Do none of them without a yes.
+
+## Tone
+
+- **The team** (`author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`, which includes the team's bot accounts): findings only, short, no praise section.
+- **Outside contributors:** open with one or two sentences of thanks that name something specific in the PR; if it has waited more than a week for a review, say so and apologise. Word findings as requests and explain the rule, since they may not know the decision records. One or two 🎉 lines for specific good work are welcome. The findings themselves are not softened or dropped.
+
+## Posting
+
+Only when the user asked for it.
+
+1. Check before posting: no finding is stated twice; the tally matches the list; the verdict follows the rules above; every `file:line` exists at the reviewed commit; the tone fits the author.
+2. Put the findings in the review body with `file:line` references. Use an inline comment only when the file has a single diff hunk and the comment is about added lines. When in doubt, use the body: a misplaced inline comment is worse than none.
+3. Start the body with the marker, so that later runs can find it:
+
+   ```markdown
+   <!-- review-pr sha=<full head sha> red=<n> yellow=<n> -->
+   ```
+
+4. Post with the event `COMMENT`:
+
+   ```bash
+   gh pr review <n> -R mermaid-js/mermaid --comment --body-file <file>
+   ```
+
+   With inline comments, use `gh api repos/mermaid-js/mermaid/pulls/<n>/reviews` with `event=COMMENT`.
+5. Leave "Pre-existing" out of a posted review unless the user wants it there. Do not reply in CodeRabbit's threads and do not resolve them: the "CodeRabbit" section of the body is where a wrong finding is answered.
+6. When step 2 of the skill ended the review at the round limit, post only the open 🔴 list and the hand-over sentence, and add the label:
+
+   ```bash
+   gh pr edit <n> -R mermaid-js/mermaid --add-label "Needs: Human Review"
+   ```

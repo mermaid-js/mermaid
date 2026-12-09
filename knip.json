@@ -83,6 +83,11 @@
       "entry": ["src/extension.ts"],
       "project": ["src/**/*.ts"]
     },
+    "tools/gen-metrics": {
+      "entry": ["src/index.ts", "src/cli.ts"],
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["@expo-google-fonts/arimo"]
+    },
     "tools/*": {
       "entry": ["src/index.ts", "src/cli.ts", "src/*-cli.ts", "src/gen-unicode.ts"],
       "project": ["src/**/*.ts"]
