@@ -15,6 +15,8 @@ import {
 import { BLOCK_METRICS, TAG_SPATIAL } from './metrics.ts';
 import type { BlockEdgeLayout, BlockNodeLayout, Rect } from './types.ts';
 
+const BORDER_EPS = 1e-6;
+
 /**
  * Where `[rx0, rx1] × [ry0, ry1]` is against `b`'s outline: `cross` when part is inside and part
  * outside, or the whole block is under it; `in` when all of it is strictly inside; `out` otherwise.
@@ -32,7 +34,16 @@ function againstScalar(
   const by0 = box.y;
   const bx1 = bx0 + box.width;
   const by1 = by0 + box.height;
-  if (!(rx0 < bx1 && bx0 < rx1 && ry0 < by1 && by0 < ry1)) return 'out';
+  if (
+    !(
+      rx0 < bx1 - BORDER_EPS &&
+      bx0 < rx1 - BORDER_EPS &&
+      ry0 < by1 - BORDER_EPS &&
+      by0 < ry1 - BORDER_EPS
+    )
+  ) {
+    return 'out';
+  }
   if (bx0 >= rx0 && by0 >= ry0 && bx1 <= rx1 && by1 <= ry1) return 'cross';
   return rectAgainstOutline(
     outline,
@@ -328,8 +339,6 @@ function slide<R extends Rect>(
   const home = (room.x + rw2 - s.x) * ux + (room.y + rh2 - s.y) * uy;
   // How far the centre moves across the line: the grown tag's reach across it.
   const off = side * (ghw * ay + ghh * ax);
-  const baseX = s.x - uy * off;
-  const baseY = s.y + ux * off;
 
   const hStart = makeHeadBox(s, ux, uy, ghw, ghh, track.reachStart);
   const hEnd = makeHeadBox(t, -ux, -uy, ghw, ghh, track.reachEnd);
@@ -340,8 +349,12 @@ function slide<R extends Rect>(
     hi,
     home,
     (spot) => {
-      const cx = baseX + ux * spot;
-      const cy = baseY + uy * spot;
+      // Keep `s + u * spot - perp * off` order identical to v13's original `at()` so exact
+      // side=-1 / side=+1 ties in `beside()` never flip from 1-ULP reassociation.
+      const x = s.x + ux * spot - uy * off - rw2;
+      const y = s.y + uy * spot + ux * off - rh2;
+      const cx = x + rw2;
+      const cy = y + rh2;
       if (
         (hStart && hitsHead(cx, cy, ux, uy, hStart)) ||
         (hEnd && hitsHead(cx, cy, ux, uy, hEnd))
@@ -349,13 +362,13 @@ function slide<R extends Rect>(
         blockedByHead = true;
         return false;
       }
-      return clearScalar(cx - ghw, cy - ghh, cx + ghw, cy + ghh, field);
+      return clearScalar(x - g, y - g, x + room.width + g, y + room.height + g, field);
     },
     maxDist
   );
   if (k === undefined) return { placed: undefined, blockedByHead };
   return {
-    placed: { ...room, x: baseX + ux * k - rw2, y: baseY + uy * k - rh2 },
+    placed: { ...room, x: s.x + ux * k - uy * off - rw2, y: s.y + uy * k + ux * off - rh2 },
     blockedByHead,
   };
 }

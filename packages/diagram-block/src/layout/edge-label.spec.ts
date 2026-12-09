@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Arrowheads } from '@mermaid-js/shared/svg/arrowheads';
+import { parseBlock } from '../parser/index.ts';
 import { rectAgainstOutline, type Outline } from '../shapes/outline.ts';
+import { blockTestContext, blockTestTheme } from '../test-context.ts';
 import { clearTags } from './edge-label.ts';
+import { layoutBlock } from './layout.ts';
 import type { BlockEdgeLayout, BlockNodeLayout, PlacedLabel, Rect } from './types.ts';
 
 /**
@@ -112,8 +115,42 @@ describe('clearTags (#1362)', () => {
     ];
     const out = clearTags(edges, blocks, heads);
     expect(out).toHaveLength(2);
-    expect(out[0]!.label).toBeDefined();
-    expect(out[1]!.label).toBeDefined();
+    // Tag on n0->n8 starts at x=240 (inside n4 at 220..260) and must slide clear of n4.
+    const n4 = blocks.find((b) => b.id === 'n4')!;
+    const first = out[0]!.label!;
+    expect(first.x + first.width <= n4.box.x || first.x >= n4.box.x + n4.box.width).toBe(true);
+    // Batched spatial-grid placement matches running each edge alone on the full block list.
+    const single0 = clearTags([edges[0]!], blocks, heads)[0]!.label!;
+    const single1 = clearTags([edges[1]!], blocks, heads)[0]!.label!;
+    expect(out[0]!.label).toEqual(single0);
+    expect(out[1]!.label).toEqual(single1);
+  });
+
+  it('preserves beside() tie-breaks, tangent border tolerance, and exact diamond-tip clearance', async () => {
+    const ctx = blockTestContext(await blockTestTheme());
+    const place = (src: string) => layoutBlock(parseBlock(src).model, ctx).edges.at(-1)!.label!;
+
+    // Exact symmetry tie in beside(): must keep side=-1 (x≈92.76, y≈3.86), not flip on 1-ULP reassociation.
+    const tie = place(
+      'block\n  columns 2\n  n0["xx"]\n  n1["xxxxxxxx"]\n  space\n  n2["xxxx"]\n  n3["xxxx"]\n  space\n  n4["xxxxxx"]\n  space\n  n1 -- "(7,3)" --> n4\n'
+    );
+    expect(tie.x).toBeCloseTo(92.76, 1);
+    expect(tie.y).toBeCloseTo(3.86, 1);
+
+    // Tag flush against n1.box.x within floating-point dust (~3e-14): stays beside n1 instead of jumping across it.
+    const tangent = place(
+      'block\n  columns 5\n  n0["xx"]\n  space\n  n1["xxxxxxxx"]\n  space\n  n2["xxxxxx"]\n  space\n  n3["xx"]\n  n1 -- "(176,0)" --> n2\n  n3 -- "(176,1)" --> n2\n  n2 -- "(176,2)" --> n0\n'
+    );
+    expect(tangent.x).toBeCloseTo(129.65, 1);
+    expect(tangent.y).toBeCloseTo(-36.1, 1);
+
+    // Sharp diamond tip (n3 top vertex at y=25.0) pokes 0.1px into the y=-1 clearance box; exact
+    // outline testing detects it (unlike 1px rim sampling) and places the tag cleanly below n3.
+    const diamondTip = place(
+      'block\n  columns 2\n  n0{"xxxxxxxx"}\n  n1{"xx"}\n  n2{"xxxxxxxxxx"}\n  space\n  n3{"xxxx"}\n  space\n  n4{"xxxxxxxx"}\n  space\n  n4 -- "(7,4)" --> n0\n'
+    );
+    expect(diamondTip.x).toBeCloseTo(28.66, 1);
+    expect(diamondTip.y).toBeCloseTo(88, 1);
   });
 });
 

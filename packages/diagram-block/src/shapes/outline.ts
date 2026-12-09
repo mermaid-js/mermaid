@@ -268,6 +268,8 @@ function minAbs(lo: number, hi: number): number {
 const isAxisDiamond = (a: Point, b: Point, c: Point, d: Point): boolean =>
   a.x === 0 && c.x === 0 && b.y === 0 && d.y === 0 && a.y === -c.y && b.x === -d.x;
 
+const OUTLINE_EPS = 1e-6;
+
 /** Fast path for a 4-vertex centered diamond; `undefined` when `pts` is not one. */
 function diamondAgainst(
   pts: readonly Point[],
@@ -293,10 +295,11 @@ function diamondAgainst(
     return undefined;
   }
   if (!(hw > 0 && hh > 0)) return 'out';
+  const lim = 1 - OUTLINE_EPS * Math.hypot(1 / hw, 1 / hh);
   const maxAx = Math.max(Math.abs(x0), Math.abs(x1));
   const maxAy = Math.max(Math.abs(y0), Math.abs(y1));
-  if (maxAx / hw + maxAy / hh < 1) return 'in';
-  return minAbs(x0, x1) / hw + minAbs(y0, y1) / hh >= 1 ? 'out' : 'cross';
+  if (maxAx / hw + maxAy / hh < lim) return 'in';
+  return minAbs(x0, x1) / hw + minAbs(y0, y1) / hh >= lim ? 'out' : 'cross';
 }
 
 function polygonAgainst(
@@ -309,14 +312,22 @@ function polygonAgainst(
   if (pts.length < 3) return 'out';
   const diamond = diamondAgainst(pts, x0, y0, x1, y1);
   if (diamond !== undefined) return diamond;
-  let hitsClosed = false;
+  const ix0 = x0 + OUTLINE_EPS;
+  const iy0 = y0 + OUTLINE_EPS;
+  const ix1 = x1 - OUTLINE_EPS;
+  const iy1 = y1 - OUTLINE_EPS;
+  const shrunk = ix0 < ix1 && iy0 < iy1;
+  let hitsBoundary = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const hit = segmentRectHit(pts[j]!, pts[i]!, x0, y0, x1, y1);
-    if (hit === 2) return 'cross';
-    if (hit === 1) hitsClosed = true;
+    const a = pts[j]!;
+    const b = pts[i]!;
+    const hit = segmentRectHit(a, b, x0, y0, x1, y1);
+    if (hit === 0) continue;
+    hitsBoundary = true;
+    if (hit === 2 && (!shrunk || segmentRectHit(a, b, ix0, iy0, ix1, iy1) === 2)) return 'cross';
   }
   if (!pointInPolygon((x0 + x1) / 2, (y0 + y1) / 2, pts)) return 'out';
-  return hitsClosed ? 'cross' : 'in';
+  return hitsBoundary ? 'cross' : 'in';
 }
 
 function roundedRectAgainst(
@@ -330,12 +341,15 @@ function roundedRectAgainst(
   const hh = o.height / 2;
   const maxAx = Math.max(Math.abs(x0), Math.abs(x1));
   const maxAy = Math.max(Math.abs(y0), Math.abs(y1));
-  if (o.rx <= 0) return maxAx < hw && maxAy < hh ? 'in' : 'cross';
+  const inHw = hw - OUTLINE_EPS;
+  const inHh = hh - OUTLINE_EPS;
+  if (minAbs(x0, x1) >= inHw || minAbs(y0, y1) >= inHh) return 'out';
+  if (o.rx <= 0) return maxAx < inHw && maxAy < inHh ? 'in' : 'cross';
   const rad = Math.min(o.rx, hw, hh);
-  if (rad <= 0) return maxAx < hw && maxAy < hh ? 'in' : 'cross';
+  if (rad <= OUTLINE_EPS) return maxAx < inHw && maxAy < inHh ? 'in' : 'cross';
   const cx = hw - rad;
   const cy = hh - rad;
-  const r2 = rad * rad;
+  const r2 = (rad - OUTLINE_EPS) * (rad - OUTLINE_EPS);
   const maxQx = Math.max(0, maxAx - cx);
   const maxQy = Math.max(0, maxAy - cy);
   if (maxQx * maxQx + maxQy * maxQy < r2) return 'in';
@@ -351,12 +365,14 @@ function ellipseAgainst(
   x1: number,
   y1: number
 ): 'cross' | 'in' | 'out' {
-  if (o.rx <= 0 || o.ry <= 0) return 'out';
-  const ux = Math.max(Math.abs(x0), Math.abs(x1)) / o.rx;
-  const uy = Math.max(Math.abs(y0), Math.abs(y1)) / o.ry;
+  const rx = o.rx - OUTLINE_EPS;
+  const ry = o.ry - OUTLINE_EPS;
+  if (rx <= 0 || ry <= 0) return 'out';
+  const ux = Math.max(Math.abs(x0), Math.abs(x1)) / rx;
+  const uy = Math.max(Math.abs(y0), Math.abs(y1)) / ry;
   if (ux * ux + uy * uy < 1) return 'in';
-  const lx = minAbs(x0, x1) / o.rx;
-  const ly = minAbs(y0, y1) / o.ry;
+  const lx = minAbs(x0, x1) / rx;
+  const ly = minAbs(y0, y1) / ry;
   return lx * lx + ly * ly >= 1 ? 'out' : 'cross';
 }
 
@@ -369,17 +385,19 @@ function cylinderAgainst(
 ): 'cross' | 'in' | 'out' {
   const hw = o.width / 2;
   const hh = o.height / 2;
-  if (hw <= 0 || hh <= 0) return 'out';
+  const inHw = hw - OUTLINE_EPS;
+  if (inHw <= 0 || hh <= OUTLINE_EPS) return 'out';
   const maxAx = Math.max(Math.abs(x0), Math.abs(x1));
   const maxAy = Math.max(Math.abs(y0), Math.abs(y1));
   const ry = Math.min(o.ry, hh);
-  if (ry <= 0) return maxAx < hw && maxAy < hh ? 'in' : 'cross';
   const capY = hh - ry;
-  const ux = maxAx / hw;
-  const uy = Math.max(0, maxAy - capY) / ry;
+  const inRy = ry - OUTLINE_EPS;
+  if (inRy <= 0) return maxAx < inHw && maxAy < hh - OUTLINE_EPS ? 'in' : 'cross';
+  const ux = maxAx / inHw;
+  const uy = Math.max(0, maxAy - capY) / inRy;
   if (ux * ux + uy * uy < 1) return 'in';
-  const lx = minAbs(x0, x1) / hw;
-  const ly = Math.max(0, minAbs(y0, y1) - capY) / ry;
+  const lx = minAbs(x0, x1) / inHw;
+  const ly = Math.max(0, minAbs(y0, y1) - capY) / inRy;
   return lx * lx + ly * ly >= 1 ? 'out' : 'cross';
 }
 
