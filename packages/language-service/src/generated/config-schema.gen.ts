@@ -4535,11 +4535,11 @@ export const configSchema: ConfigSchema = {
         },
         "groupTitlePosition": {
           "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
-          "description": "Where the title of each group sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n",
+          "description": "Where the title of each group sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it. An ER diagram has no position of its own per group.\n\n`auto` lets Mermaid find the place: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center`, and keeps the\nfirst where no relationship runs through the title. No box or group\nchanges size, and the diagram is laid out at most four times. See\n`flowchart.groupTitlePosition`.\n",
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D897). Accepted, but `er` diagrams do not read it yet."
+            "reason": "New in v13 (D897). A value that is not a position or `auto` is ignored, with one `ER_CONFIG_IGNORED` warning per render. Text output keeps the title on the top border."
           }
         }
       }
@@ -4864,11 +4864,11 @@ export const configSchema: ConfigSchema = {
         },
         "groupTitlePosition": {
           "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
-          "description": "Where the title of each namespace sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n",
+          "description": "Where the title of each namespace sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it. A class diagram has no position of its own per group.\n\n`auto` lets Mermaid find the place: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center`, and keeps the\nfirst where no relationship runs through the title. No box or group\nchanges size, and the diagram is laid out at most four times. See\n`flowchart.groupTitlePosition`.\n",
           "x-mermaid": {
-            "status": "pending",
+            "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D897). Accepted, but `class` diagrams do not read it yet."
+            "reason": "New in v13 (D897). A value that is not a position or `auto` is ignored, with one `CLASS_CONFIG_IGNORED` warning per render."
           }
         },
         "titleTopMargin": {

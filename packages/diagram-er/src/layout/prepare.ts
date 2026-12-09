@@ -6,6 +6,7 @@ import { withConfigPins } from '@mermaid-js/shared/layout/pin';
 import { withPlacementKeys } from '@mermaid-js/shared/layout/placement-key';
 import type { LayoutGraph, LayoutGroup, LayoutNode, UnitProfile } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
+import { groupTitlePositions } from '@mermaid-js/shared/config/group-title-position';
 import { graphSpacing, groupPadding, labelledEdge } from '@mermaid-js/shared/layout';
 import { erConfigDefaults } from '../generated/config-defaults.ts';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
@@ -464,6 +465,12 @@ function layoutGraph(
     (key) => sizeKey(units, length, key),
     endRoom
   );
+  // `er.groupTitlePosition`, then the top-level key (D897). Text output keeps the title on the top
+  // border, so it reads no position and warns of none.
+  const titleAt =
+    units.grid === undefined
+      ? groupTitlePositions(ctx.config, { type: 'er', bottom: true }, (w) => ctx.warn(w))
+      : () => undefined;
   const graph: LayoutGraph = {
     direction: model.direction,
     nodes: entities.map((e): LayoutNode => {
@@ -477,7 +484,11 @@ function layoutGraph(
         id: g.id,
         padding: groupPadding(b, titled),
       };
-      if (titled) group.title = { width: g.label.width, height: g.label.height };
+      if (titled) {
+        group.title = { width: g.label.width, height: g.label.height };
+        // A position, or for `auto` the ladder mark that `ctx.layout` reads.
+        Object.assign(group, titleAt());
+      }
       if (g.parent !== undefined) group.parent = g.parent;
       if (g.subgraph.direction) group.direction = g.subgraph.direction;
       return group;
