@@ -95,6 +95,18 @@ What the diagram draws without `@mermaid-js/plugin-html-labels` is `../plugins-a
 
 The `securityLevel` each of these needs is `security-level.spec.ts`'s; tooltips are `tooltips.spec.ts`'s.
 
+## Accessibility
+
+`a11y.spec.ts` covers the step "Accessibility". Each case of `a11y-cases.ts` is one diagram with `accTitle` and `accDescr`, for 22 types (block and mindmap refuse them in both versions). The spec compares:
+
+| Case | Compared |
+| --- | --- |
+| One diagram per type, and a two-line `accDescr { … }` | The accessible name and description that `aria-labelledby` and `aria-describedby` lead to, and `aria-roledescription`. `role` is reported, not compared: v13 gives every diagram `role="img"`, v12 mostly `graphics-document document` (D29). |
+| Two copies of each diagram on one page | Any id that occurs twice, and whether each SVG's `aria-*` references stay inside it. |
+| Flowchart and class links | What each Tab press focuses, in order, and where Enter goes. WebKit presses Option+Tab, because its Tab skips links as Safari's does. |
+
+Six cases differ on purpose. C4 (D453), kanban (D742) and timeline (D133) now get a name and description. In the three flowchart cases `aria-roledescription` is `flowchart`, not v12's `flowchart-v2`, which MIGRATION.md records but no decision names. Playwright's aria snapshot of each diagram is in the JSON. A real screen reader stays a manual check.
+
 ## Run
 
 ```bash
@@ -126,7 +138,7 @@ The page is then bundled against that folder's packages, and the report goes to 
 
 All output is local and ignored by git.
 
-- `report/index.html`: for each browser, the matrix of levels and inputs, then each pair that is not the same as v12, with both observations and the reason; then the tooltip, icon, math, HTML label and click cases, each with both observations.
+- `report/index.html`: for each browser, the matrix of levels and inputs, then each pair that is not the same as v12, with both observations and the reason; then the tooltip, icon, math, HTML label, click and accessibility cases, each with both observations.
 - `report/summary.md`: the same as text.
-- `report/data/<browser>/<level>--<input>.json`, `tooltip--<case>.json`, `icon--<case>.json`, `math--<case>.json`, `html--<case>.json` and `click--<case>.json`: the raw observations, with the console errors of each side.
+- `report/data/<browser>/<level>--<input>.json`, `tooltip--<case>.json`, `icon--<case>.json`, `math--<case>.json`, `html--<case>.json`, `click--<case>.json` and `a11y--<case>.json`: the raw observations, with the console errors of each side.
 - `playwright-report/`: Playwright's own HTML report.

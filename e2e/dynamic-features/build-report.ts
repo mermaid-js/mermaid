@@ -1,6 +1,7 @@
 /**
  * Builds the report of the dynamic-features suite from what its specs wrote (`security-level.spec.ts`,
- * `tooltips.spec.ts`, `icons.spec.ts`, `math.spec.ts`, `html-labels.spec.ts`, `click.spec.ts`):
+ * `tooltips.spec.ts`, `icons.spec.ts`, `math.spec.ts`, `html-labels.spec.ts`, `click.spec.ts`,
+ * `a11y.spec.ts`):
  * `index.html` and `summary.md` (the same results as text) in `report/` (or `report-<version>/`).
  * Run after the spec, with the same `MERMAID_UNDER_TEST`:
  * `pnpm exec tsx e2e/dynamic-features/build-report.ts`.
@@ -20,6 +21,8 @@ import { HTML_LABEL_CASES } from './html-label-cases.ts';
 import type { HtmlLabelObservation } from './html-labels.spec.ts';
 import { CLICK_CASES } from './click-cases.ts';
 import type { ClickObservation } from './click.spec.ts';
+import { A11Y_CASES } from './a11y-cases.ts';
+import type { A11yObservation } from './a11y.spec.ts';
 
 interface Side {
   seen: Observation;
@@ -375,6 +378,55 @@ for (const project of projects.filter((p) =>
     const note = r?.verdict === 'intended' && r.why ? `${r.why.reason} (${r.why.ref})` : '';
     html += `<tr><td>${inline(kc.title)}</td><td class="r">${esc(showClicks(r?.v12.seen))}</td><td class="r">${esc(showClicks(r?.v13.seen))}</td><td class="${v.cls}">${v.mark} ${v.text}${note ? `<div class="why">${inline(note)}</div>` : ''}</td></tr>`;
     summary += `| ${kc.title.replace(/\|/g, '\\|')} | ${showClicks(r?.v12.seen).replace(/\|/g, '\\|')} | ${showClicks(r?.v13.seen).replace(/\|/g, '\\|')} | ${v.mark} ${v.text}${note ? `: ${note.replace(/\|/g, '\\|')}` : ''} |\n`;
+  }
+  html += '</table>';
+  summary += '\n';
+}
+
+// Accessibility (`a11y.spec.ts`).
+interface A11yRec {
+  id: string;
+  v12: { seen: A11yObservation };
+  v13: { seen: A11yObservation };
+  verdict: 'same' | 'intended' | 'differs';
+  why?: Intended;
+}
+const A11Y_STEP = 'Accessibility.';
+const showA11y = (o: A11yObservation | undefined): string => {
+  if (!o) return 'not run';
+  if (!o.drawn) return `not drawn: ${o.error ?? ''}`;
+  const parts = [
+    `role "${o.role}"`,
+    `roledescription "${o.roledescription}"`,
+    `name "${o.name}"`,
+    `description "${o.description}"`,
+    o.duplicateIds.length ? `duplicate ids: ${o.duplicateIds.join(', ')}` : 'no duplicate id',
+    o.ownReferences ? 'each SVG names its own title' : 'REFERENCES CROSS SVGs',
+  ];
+  if (o.focus.length) parts.push(`focus: ${o.focus.join(' → ')}`);
+  if (o.focus.length) parts.push(`Enter: ${o.enter.join(', ') || 'nothing'}`);
+  if (o.warnings.length) parts.push(`warnings: ${o.warnings.join(', ')}`);
+  return parts.join('; ');
+};
+for (const project of projects.filter((p) =>
+  A11Y_CASES.some((c) => load(p, `a11y--${c.id}`) !== undefined)
+)) {
+  const recs = A11Y_CASES.map(
+    (c) => [c, load(project, `a11y--${c.id}`) as unknown as A11yRec | undefined] as const
+  );
+  const c = { same: 0, intended: 0, differs: 0, missing: 0 };
+  for (const [, r] of recs) c[r?.verdict ?? 'missing']++;
+  failures += c.differs;
+  const ok = c.differs === 0 && c.missing === 0;
+  const line = `${c.same} same as v12, ${c.intended} intended differences, ${c.differs} unexpected differences${c.missing ? `, ${c.missing} not run` : ''}`;
+  html += `<div class="step ${ok ? 'ok' : 'bad'}"><b>${inline(A11Y_STEP)}</b><br>${ok ? '✓ Passed' : '✗ Not passed'} (${esc(project)}): ${esc(line)}.<br><span class="why">One diagram per type with <code>accTitle</code> and <code>accDescr</code>. Compared: the accessible name and description that <code>aria-labelledby</code> and <code>aria-describedby</code> lead to, <code>aria-roledescription</code>, and, with two copies on one page, duplicate ids and whether each SVG's references stay inside it; for the keyboard cases, what each Tab (Option+Tab in WebKit) focuses and where Enter goes. <code>role</code> is shown, not compared: v13 gives every diagram <code>role="img"</code>, v12 mostly <code>graphics-document document</code> (D29).</span></div>`;
+  html += `<table><tr><th>Case</th><th>v12</th><th>v13</th><th>Verdict</th></tr>`;
+  summary += `## ${A11Y_STEP} (${project})\n\n**${ok ? '✓ Passed' : '✗ Not passed'}**: ${line}.\n\n| Case | v12 | v13 | Verdict |\n| --- | --- | --- | --- |\n`;
+  for (const [ac, r] of recs) {
+    const v = VERDICT[r?.verdict ?? 'missing'];
+    const note = r?.verdict === 'intended' && r.why ? `${r.why.reason} (${r.why.ref})` : '';
+    html += `<tr><td>${inline(ac.title)}</td><td class="r">${esc(showA11y(r?.v12.seen))}</td><td class="r">${esc(showA11y(r?.v13.seen))}</td><td class="${v.cls}">${v.mark} ${v.text}${note ? `<div class="why">${inline(note)}</div>` : ''}</td></tr>`;
+    summary += `| ${ac.title.replace(/\|/g, '\\|')} | ${showA11y(r?.v12.seen).replace(/\|/g, '\\|')} | ${showA11y(r?.v13.seen).replace(/\|/g, '\\|')} | ${v.mark} ${v.text}${note ? `: ${note.replace(/\|/g, '\\|')}` : ''} |\n`;
   }
   html += '</table>';
   summary += '\n';
