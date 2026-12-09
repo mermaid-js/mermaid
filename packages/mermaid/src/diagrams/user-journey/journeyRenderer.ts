@@ -15,6 +15,28 @@ export const setConf = function (cnf) {
 const actors = {};
 let maxWidth = 0;
 
+// The colour lists have no default in the config schema: config sources merge arrays by
+// appending, so a default there would be kept in front of a list the user sets. The
+// renderer uses these when the user sets none.
+const DEFAULT_ACTOR_COLOURS = ['#8FBC8F', '#7CFC00', '#00FFFF', '#20B2AA', '#B0E0E6', '#FFFFE0'];
+const DEFAULT_SECTION_FILLS = [
+  '#191970',
+  '#8B008B',
+  '#4B0082',
+  '#2F4F4F',
+  '#800000',
+  '#8B4513',
+  '#00008B',
+];
+const DEFAULT_SECTION_COLOURS = ['#fff'];
+
+/**
+ * @param list - A colour list from the config
+ * @param fallback - The list to use when `list` is unset or empty
+ * @returns `list` when it holds at least one colour, else `fallback`
+ */
+const colourList = (list, fallback) => (Array.isArray(list) && list.length > 0 ? list : fallback);
+
 /** @param diagram - The diagram to draw to. */
 function drawActorLegend(diagram) {
   const conf = getConfig().journey;
@@ -148,10 +170,11 @@ export const draw = function (text, id, version, diagObj) {
   for (const member in actors) {
     delete actors[member];
   }
+  const actorColours = colourList(configObject.journey.actorColours, DEFAULT_ACTOR_COLOURS);
   let actorPos = 0;
   actorNames.forEach((actorName) => {
     actors[actorName] = {
-      color: conf.actorColours[actorPos % conf.actorColours.length],
+      color: actorColours[actorPos % actorColours.length],
       position: actorPos,
     };
     actorPos++;
@@ -278,11 +301,10 @@ export const bounds = {
   },
 };
 
-const fills = conf.sectionFills;
-const textColours = conf.sectionColours;
-
 export const drawTasks = function (diagram, tasks, verticalPos, diagramId) {
   const conf = getConfig().journey;
+  const fills = colourList(conf.sectionFills, DEFAULT_SECTION_FILLS);
+  const textColours = colourList(conf.sectionColours, DEFAULT_SECTION_COLOURS);
   let lastSection = '';
   const sectionVHeight = conf.height * 2 + conf.diagramMarginY;
   const taskPos = verticalPos + sectionVHeight;

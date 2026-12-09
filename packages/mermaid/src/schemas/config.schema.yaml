@@ -2091,21 +2091,32 @@ $defs: # JSON Schema definition (maybe we should move these to a separate file)
         type: string
         # TODO, should this be an enum?
         default: fo
+      # These lists have no schema default on purpose: config sources merge arrays by
+      # appending, so a default here would be kept in front of a list set by the user.
+      # The journey renderer holds the default colours and uses them when the key is unset.
       actorColours:
+        description: |
+          Colours of the actor circles, in order. Defaults to
+          `['#8FBC8F', '#7CFC00', '#00FFFF', '#20B2AA', '#B0E0E6', '#FFFFE0']`.
+          A list set by the user replaces the default list.
         type: array
         items:
           type: string
-        default: ['#8FBC8F', '#7CFC00', '#00FFFF', '#20B2AA', '#B0E0E6', '#FFFFE0']
       sectionFills:
+        description: |
+          Fill colours of the sections, in order. Defaults to
+          `['#191970', '#8B008B', '#4B0082', '#2F4F4F', '#800000', '#8B4513', '#00008B']`.
+          A list set by the user replaces the default list.
         type: array
         items:
           type: string
-        default: ['#191970', '#8B008B', '#4B0082', '#2F4F4F', '#800000', '#8B4513', '#00008B']
       sectionColours:
+        description: |
+          Text colours of the sections, in order. Defaults to `['#fff']`.
+          A list set by the user replaces the default list.
         type: array
         items:
           type: string
-        default: ['#fff']
       titleColor:
         description: Color of the title text in Journey Diagrams
         type: string

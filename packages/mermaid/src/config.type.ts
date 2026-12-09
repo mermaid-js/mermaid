@@ -1168,8 +1168,25 @@ export interface JourneyDiagramConfig extends BaseDiagramConfig {
    *
    */
   textPlacement?: string;
+  /**
+   * Colours of the actor circles, in order. Defaults to
+   * `['#8FBC8F', '#7CFC00', '#00FFFF', '#20B2AA', '#B0E0E6', '#FFFFE0']`.
+   * A list set by the user replaces the default list.
+   *
+   */
   actorColours?: string[];
+  /**
+   * Fill colours of the sections, in order. Defaults to
+   * `['#191970', '#8B008B', '#4B0082', '#2F4F4F', '#800000', '#8B4513', '#00008B']`.
+   * A list set by the user replaces the default list.
+   *
+   */
   sectionFills?: string[];
+  /**
+   * Text colours of the sections, in order. Defaults to `['#fff']`.
+   * A list set by the user replaces the default list.
+   *
+   */
   sectionColours?: string[];
   /**
    * Color of the title text in Journey Diagrams
