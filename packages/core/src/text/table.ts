@@ -4,6 +4,7 @@
 import { ASCII_MAX, LATIN1_MAX, SPACE } from '../parser-kit/char-codes.ts';
 import { familyNames } from './fonts.ts';
 import {
+  markMonotone,
   SMALLER,
   Style,
   type FontKey,
@@ -275,10 +276,12 @@ export function tableMeasurerWith(
     size: tableSize,
   };
   // Not enumerable: a spread copy with its own `width` must not be measured by the slice.
-  return Object.defineProperties(measurer, {
-    [SLICE]: { value: slice },
-    [UNITS]: { value: units },
-  }) as SliceMeasurer;
+  return markMonotone(
+    Object.defineProperties(measurer, {
+      [SLICE]: { value: slice },
+      [UNITS]: { value: units },
+    }) as SliceMeasurer
+  );
 }
 
 /** The table measurer with the built-in tables only. */

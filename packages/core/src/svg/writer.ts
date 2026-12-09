@@ -484,6 +484,16 @@ class Stream implements StreamSvgWriter {
     return (this.user ??= usersOf(this.idPrefix)).ref(g);
   }
 
+  private attrChunk(tag: string, name: string, raw: unknown): string {
+    const known = PLAIN[name];
+    if (known === undefined) checkName(tag, name);
+    const prefix = known?.p ?? ` ${name}="`;
+    if (typeof raw === 'number') return prefix + num(raw) + '"';
+    const value = typeof raw === 'string' ? raw : formatChecked(name, raw);
+    if (value === this.ref && (name === 'stroke' || name === 'fill')) this.referred = true;
+    return prefix + attrValue(name, raw, value, known?.k) + '"';
+  }
+
   private attrs(tag: string, attrs: Attrs | undefined): string {
     if (!attrs) return '';
     let s = '';
@@ -491,18 +501,11 @@ class Stream implements StreamSvgWriter {
     let rel = false;
     for (const name in attrs) {
       const raw = (attrs as Record<string, unknown>)[name];
-      // `formatValue`, with the name looked up once for both its checks and its keywords.
       if (raw === undefined || (!this.dataAst && name === AST)) continue;
-      const known = PLAIN[name];
-      if (known === undefined) checkName(tag, name);
-      let value = formatChecked(name, raw);
-      if (this.ref !== undefined && value === this.ref && (name === 'stroke' || name === 'fill'))
-        this.referred = true;
-      if (name === 'rel' && blank) {
-        value = BLANK_REL;
+      if (blank && name === 'rel') {
         rel = true;
-      }
-      s += (known?.p ?? ` ${name}="`) + attrValue(name, raw, value, known?.k) + '"';
+        s += ` rel="${BLANK_REL}"`;
+      } else s += this.attrChunk(tag, name, raw);
     }
     if (blank && !rel) s += ` rel="${BLANK_REL}"`;
     return s;
