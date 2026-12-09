@@ -85,14 +85,14 @@ const A_TO_Z = Array.from({ length: 26 }, (_, i) => 0x61 + i);
 const UNASSIGNED = /^\p{Cn}$/u;
 const HALF_EM = 500;
 
-/** The rounded mean of the advances `face` has for `codes`; zero and capped ones left out. */
+/** The rounded mean of positive advances `face` has for `codes`, capped as in the table. */
 function meanAdvance(face: Face, codes: readonly number[]): number | undefined {
   let sum = 0;
   let n = 0;
   for (const code of codes) {
     const w = code === SOFT_HYPHEN ? undefined : face.advance(code);
-    if (w === undefined || w <= 0 || w > MAX_ADVANCE) continue;
-    sum += w;
+    if (w === undefined || w <= 0) continue;
+    sum += Math.min(w, MAX_ADVANCE);
     n++;
   }
   return n ? Math.round(sum / n) : undefined;

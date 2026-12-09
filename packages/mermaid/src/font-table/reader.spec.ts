@@ -60,7 +60,7 @@ describe('WOFF2 bounds', () => {
     expect(limits).toEqual([tables.byteLength]);
   });
 
-  it('rejects data that decompresses to more than declared, and a directory over the font size', () => {
+  it('rejects data that decompresses to more than declared', () => {
     const woff2 = fixture('fixture-sans-bold.woff2');
     const { end, tables } = stream(woff2);
     // The same directory over a stream with a megabyte more data.
@@ -72,10 +72,13 @@ describe('WOFF2 bounds', () => {
     view.setUint32(8, file.byteLength);
     view.setUint32(20, bomb.byteLength);
     fails(file, /^x\.font: the WOFF2 data does not decompress$/);
-    // The header's totalSfntSize below what the directory declares.
-    const small = new Uint8Array(woff2);
-    new DataView(small.buffer).setUint32(16, 1000);
-    fails(small, /^x\.font: the WOFF2 table directory declares more data than the font holds$/);
+  });
+
+  it('accepts a WOFF2 font whose header reference size differs from the decoded size', () => {
+    const woff2 = fixture('fixture-sans-bold.woff2');
+    const expected = make(woff2);
+    new DataView(woff2.buffer).setUint32(16, 1000);
+    expect(make(woff2)).toEqual(expected);
   });
 
   it('reads UIntBase128 values up to 2^32 − 1 only', () => {
@@ -102,6 +105,24 @@ function stream(woff2: Uint8Array) {
 }
 
 describe('gvar bounds', () => {
+  it('rejects descending loca offsets', () => {
+    const font = variable({ points: 1 });
+    const loca = readSfnt(font).tables.get('loca');
+    if (!loca) throw new Error('expected a loca table');
+    loca.setUint16(0, 7);
+    fails(font, /glyph 0 has an invalid loca interval/, { weights: [550] });
+  });
+
+  it('rejects a composite component that extends into the next glyph', () => {
+    const font = variable({ points: 1 }, { glyphs: [{ points: 1 }, { points: 1 }] });
+    const glyf = readSfnt(font).tables.get('glyf');
+    if (!glyf) throw new Error('expected a glyf table');
+    // The first glyph is 14 bytes; a header and a component need at least 16.
+    glyf.setInt16(0, -1);
+    glyf.setUint16(10, 0);
+    fails(font, /the composite glyph is truncated/, { weights: [550] });
+  });
+
   it('rejects a glyph with more than 65,535 points, or more than maxp allows', () => {
     fails(
       variable({ points: 65536 }),

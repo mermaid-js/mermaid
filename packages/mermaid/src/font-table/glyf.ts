@@ -49,6 +49,7 @@ function components(r: Reader): number {
     else if (flags & WE_HAVE_AN_X_AND_Y_SCALE) r.at += 4;
     else if (flags & WE_HAVE_A_TWO_BY_TWO) r.at += 8;
   }
+  if (r.at > r.view.byteLength) throw new FontError('the composite glyph is truncated');
   return count;
 }
 
@@ -65,12 +66,16 @@ function plainCounts(
   const counts = new Uint32Array(glyphs);
   for (let g = 0; g < glyphs; g++) {
     const at = offset(g);
-    if (offset(g + 1) === at) continue;
-    const contours = glyf.getInt16(at);
+    const end = offset(g + 1);
+    if (end < at || end > glyf.byteLength)
+      throw new FontError(`glyph ${g} has an invalid loca interval`);
+    if (end === at) continue;
+    const glyph = new DataView(glyf.buffer, glyf.byteOffset + at, end - at);
+    const contours = glyph.getInt16(0);
     const n =
       contours >= 0
-        ? contours && glyf.getUint16(at + 10 + (contours - 1) * 2) + 1
-        : components(new Reader(glyf, at + 10));
+        ? contours && glyph.getUint16(10 + (contours - 1) * 2) + 1
+        : components(new Reader(glyph, 10));
     check(g, n, contours < 0);
     counts[g] = n;
   }

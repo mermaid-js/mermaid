@@ -8,7 +8,7 @@
 /**
  * Decompresses Brotli data, failing when it holds more than `maxLength` bytes; the CLI passes
  * `zlib.brotliDecompressSync` with `maxOutputLength`. The reader asks for no more than the WOFF2
- * table directory declares, which itself must fit in the header's `totalSfntSize`.
+ * table directory declares.
  */
 export type Brotli = (data: Uint8Array, maxLength: number) => Uint8Array;
 
@@ -157,11 +157,8 @@ function woff2Tables(view: DataView, brotli: Brotli | undefined): Sfnt {
   const size = view.getUint32(20);
   if (end + size > view.byteLength) throw new FontError('the WOFF2 data is truncated');
   const compressed = new Uint8Array(view.buffer, view.byteOffset + end, size);
-  // The tables are decompressed back to back: no more than their declared lengths, and those
-  // no more than the font the header says the file holds.
+  // The directory gives the stream lengths; the header's totalSfntSize is for reference only.
   const declared = entries.reduce((sum, e) => sum + e.length, 0);
-  if (declared > view.getUint32(16))
-    throw new FontError('the WOFF2 table directory declares more data than the font holds');
   let data: Uint8Array;
   try {
     data = brotli(compressed, declared);

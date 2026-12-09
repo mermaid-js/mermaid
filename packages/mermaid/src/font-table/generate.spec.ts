@@ -191,6 +191,23 @@ describe('font-table --ranges (format 2, D895)', () => {
     ]);
   });
 
+  it('uses capped advances to fill missing glyphs with or without Greek enabled', () => {
+    const bytes = buildFont({
+      unitsPerEm: 1000,
+      ascender: 800,
+      descender: -200,
+      lineGap: 0,
+      advances: [0, 1500, 505],
+      segments: [{ start: 0x61, end: 0x62, delta: 1 - 0x61 }],
+    });
+    const files = { regular: { name: 'wide.ttf', bytes } };
+    const latin = fontTable(files, { family: 'X' }).table;
+    const greek = fontTable(files, { family: 'X', ranges: ['greek'] }).table;
+    // (1295 + 505) / 2; neither the missing letters nor the raw advance of 1500 count.
+    expect(widths(latin, 'abAλ')).toEqual([1295, 505, 900, 900]);
+    expect(widths(greek, 'abAλ')).toEqual(widths(latin, 'abAλ'));
+  });
+
   it('packs the ranges of both weights', () => {
     const { table } = make('fixture-var.ttf', { weights: [400, 700], ranges: ['latin-ext'] });
     expect(table.ranges?.[0]).toMatchObject({ from: 0x100, to: 0x24f });
