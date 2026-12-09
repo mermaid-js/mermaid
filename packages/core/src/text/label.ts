@@ -112,8 +112,11 @@ const CLOSE =
   '、。，．：；！？）］｝」』】〕〉》〙〗ー…‥・ゝゞぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ,.:;!?)\\]}';
 const OPEN = '（［｛「『【〔〈《〘〖([{';
 const HINT = '\\u200b\\u00ad';
+// The combining marks and variation selectors that stay with the character before them, so a
+// CJK-block emoji (〽️, ㊗️) keeps its U+FE0F, as `glyphEnd` does (D901).
+const MARKS = '\\ufe00-\\ufe0f\\u0300-\\u036f\\u20d0-\\u20f0';
 const RE_PIECE = new RegExp(
-  `\\s*(?:[${OPEN}]*[${CJK}][${CLOSE}]*|[^\\s${CJK}${HINT}]+[${HINT}]*[${CLOSE}]*|[${HINT}]+)\\s*|\\s+`,
+  `\\s*(?:[${OPEN}]*[${CJK}][${MARKS}]*[${CLOSE}]*|[^\\s${CJK}${HINT}]+[${HINT}]*[${CLOSE}]*|[${HINT}]+)\\s*|\\s+`,
   'g'
 );
 

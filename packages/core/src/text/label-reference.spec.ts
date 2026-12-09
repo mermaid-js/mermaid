@@ -550,8 +550,11 @@ const CLOSE =
   '、。，．：；！？）］｝」』】〕〉》〙〗ー…‥・ゝゞぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ,.:;!?)\\]}';
 const OPEN = '（［｛「『【〔〈《〘〖([{';
 const HINT = '\\u200b\\u00ad';
+// Changed on purpose with the measurement (D901): a CJK character keeps the variation selectors
+// and combining marks after it, so 〽️ is one piece.
+const MARKS = '\\ufe00-\\ufe0f\\u0300-\\u036f\\u20d0-\\u20f0';
 const RE_PIECE = new RegExp(
-  `\\s*(?:[${OPEN}]*[${CJK}][${CLOSE}]*|[^\\s${CJK}${HINT}]+[${HINT}]*[${CLOSE}]*|[${HINT}]+)\\s*|\\s+`,
+  `\\s*(?:[${OPEN}]*[${CJK}][${MARKS}]*[${CLOSE}]*|[^\\s${CJK}${HINT}]+[${HINT}]*[${CLOSE}]*|[${HINT}]+)\\s*|\\s+`,
   'g'
 );
 

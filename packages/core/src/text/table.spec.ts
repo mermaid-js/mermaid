@@ -191,6 +191,15 @@ describe('wrapping emoji sequences (D895)', () => {
     }
   });
 
+  // 〽 (U+303D) and ㊗ (U+3297) sit in the CJK block, where every character is a break
+  // opportunity; the U+FE0F after one still belongs to its glyph.
+  it('keeps U+FE0F with a CJK-block emoji at a break opportunity', () => {
+    for (const s of ['〽\ufe0f', '㊗\ufe0f', '㊙\ufe0f']) {
+      expect(lines(`${s}A`, 10), s).toEqual([s, 'A']);
+      expect(lines(`${s}${s}${s}`, 15), s).toEqual([s, s, s]);
+    }
+  });
+
   it('measures a wrapped line of sequences as one em each', () => {
     const box = layoutLabel(`${FAMILY.repeat(3)} ${FLAG.repeat(2)}`, arial, 40, tableMeasurer);
     expect(box.widths).toEqual([30, 20]);
