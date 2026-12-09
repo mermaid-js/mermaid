@@ -2,14 +2,17 @@
 // (`LayoutGroup.titleLadder`, the `auto` position of D897), and the room of a bottom title.
 
 import { withTitleRoom } from './title-room.ts';
-import type { LayoutContext, LayoutEngine, LayoutGraph, LayoutModel } from './types.ts';
+import type {
+  LayoutContext,
+  LayoutEngine,
+  LayoutGraph,
+  LayoutGroup,
+  LayoutModel,
+} from './types.ts';
 import { titleCrossings } from './validate.ts';
 
 /** The places an `auto` title is tried at, in order. A group's ladder ends at its `titleLadder`. */
 const LADDER = ['top-left', 'top-center', 'top-right', 'bottom-center'] as const;
-
-/** One layout for each place on the ladder. */
-const MAX_LAYOUTS = LADDER.length;
 
 type EngineWarning = Parameters<NonNullable<LayoutContext['warn']>>[0];
 
@@ -35,14 +38,17 @@ export function layoutTitles(
 ): LayoutModel {
   if (!graph.groups.some((g) => g.titleLadder)) return engine(withTitleRoom(graph), ctx);
   const steps = new Map<string, number>();
+  const step = (g: LayoutGroup) => steps.get(g.id) ?? 0;
   let best: { model: LayoutModel; warnings: EngineWarning[]; crossings: number } | undefined;
   let before = '';
-  for (let layouts = 0; layouts < MAX_LAYOUTS; layouts++) {
+  // At most four layouts: each round moves every crossed group at least one step, and a crossed
+  // group at the end of its ladder ends the walk.
+  for (;;) {
     const tried = withTitleRoom({
       ...graph,
       groups: graph.groups.map((group) => {
         const { titleLadder, ...g } = group;
-        return titleLadder ? { ...g, titlePosition: LADDER[steps.get(g.id) ?? 0] } : group;
+        return titleLadder ? { ...g, titlePosition: LADDER[step(g)] } : group;
       }),
     });
     const warnings: EngineWarning[] = [];
@@ -62,7 +68,7 @@ export function layoutTitles(
     if (
       crossedOnLadder.length === 0 ||
       places === before ||
-      crossedOnLadder.some((g) => LADDER[steps.get(g.id) ?? 0] === g.titleLadder)
+      crossedOnLadder.some((g) => LADDER[step(g)] === g.titleLadder)
     )
       break;
     before = places;
@@ -71,9 +77,9 @@ export function layoutTitles(
     for (const g of crossedOnLadder) {
       const filled =
         g.title!.width + g.padding.left + g.padding.right + 1 >= model.groups.get(g.id)!.width;
-      steps.set(g.id, filled ? LADDER.indexOf(g.titleLadder!) : (steps.get(g.id) ?? 0) + 1);
+      steps.set(g.id, filled ? LADDER.indexOf(g.titleLadder!) : step(g) + 1);
     }
   }
-  for (const w of best!.warnings) ctx?.warn?.(w);
-  return best!.model;
+  for (const w of best.warnings) ctx?.warn?.(w);
+  return best.model;
 }
