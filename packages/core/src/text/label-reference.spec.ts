@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LabelBoxSpan } from '../svg/writer.ts';
 import type { SafeValue } from '../svg/types.ts';
-import { ASCII_MAX, LATIN1_MAX, SPACE } from '../parser-kit/char-codes.ts';
+import { SPACE } from '../parser-kit/char-codes.ts';
 import { entityAt } from './entities.ts';
 import { familyNames } from './fonts.ts';
 import { createTableMeasurer } from './font-tables.ts';
@@ -25,7 +25,7 @@ import {
   type VerticalMetrics,
 } from './measurer.ts';
 import { FACES } from './metrics.ts';
-import { SLICE, tableMeasurer } from './table.ts';
+import { SLICE, UNITS, glyphEnd, tableMeasurer } from './table.ts';
 
 // The current label layout against the layout as it was before advance units were summed once
 // per word and `<br>` lines skipped needless work (the reference at the end of this file):
@@ -52,6 +52,10 @@ const CHARS = [
   '\u0001', // control: zero width
   '😀', // astral: a surrogate pair
   '👩\u200d💻',
+  '🇸🇪', // emoji sequences (D895): a flag, half of one, a keycap, a skin tone
+  '🇳',
+  '1️⃣',
+  '👋🏽',
   '𠀋', // astral CJK
   '\ufdd0', // the inline-box placeholder, plain text without boxes
   '\u00a0', // white space other than the space: no-break, ideographic, form feed
@@ -271,7 +275,9 @@ describe('label layout against the layout before (b14915334)', () => {
 // keywords, `layoutLabel` renamed `oldLayoutLabel`, a loop variable renamed for lint, a table
 // measurer `table` made from the built-in rows, and `referenceLayoutLabel` at the end, which
 // lays out with this copy of the table measurer in place of the current one. Other table
-// measurers (font tables, D645) keep their own slice, as label layout used it then.
+// measurers (font tables, D645) keep their own slice, as label layout used it then. Since
+// emoji sequences measure as one glyph (mermaid-v13#1690, D895), the copy's advances are the
+// current measurer's, of the sliced text, and `split` cuts between glyphs.
 
 interface Face {
   regular: Uint16Array;
@@ -301,8 +307,6 @@ const ALIASES: ReadonlySet<string> = new Set([
   'monaco',
   'pt mono',
 ]);
-// Table index of a code point: printable ASCII, then Latin-1 from U+00A0.
-const LATIN1_AT = 0x7f - 0x20;
 
 function unpack(packed: string): Uint16Array {
   const out = new Uint16Array(packed.length / 2);
@@ -334,65 +338,23 @@ type Row = readonly [number, number, number, string, string];
 /** The built-in row for a family name, through the monospace aliases (D644). */
 const builtInRow = (name: string): Row | undefined => FACES[ALIASES.has(name) ? MONO_FACE : name];
 
-function isWide(c: number): boolean {
-  return (
-    (c >= 0x1100 && c <= 0x115f) ||
-    (c >= 0x2e80 && c <= 0xa4cf) ||
-    (c >= 0xac00 && c <= 0xd7a3) ||
-    (c >= 0xf900 && c <= 0xfaff) ||
-    (c >= 0xfe30 && c <= 0xfe4f) ||
-    (c >= 0xff00 && c <= 0xff60) ||
-    (c >= 0xffe0 && c <= 0xffe6) ||
-    // A high surrogate stands for an astral character (emoji, CJK extensions): one em.
-    (c >= 0xd800 && c <= 0xdbff)
-  );
-}
-
-function isZeroWidth(c: number): boolean {
-  return (
-    c < 0x20 ||
-    (c >= 0x7f && c < 0xa0) ||
-    c === 0xad ||
-    (c >= 0x300 && c <= 0x36f) ||
-    (c >= 0x200b && c <= 0x200f) ||
-    (c >= 0xdc00 && c <= 0xdfff) ||
-    (c >= 0xfe00 && c <= 0xfe0f) ||
-    c === 0xfeff
-  );
-}
-
 /**
- * The width of `text[from, to)` in face `f`: `(units * size) / 1000`, where `units` sums integer
- * advances, so label layout can measure a slice of a label without slicing it.
+ * The width of `text[from, to)`: `(units * size) / 1000`, where `units` are the current table
+ * measurer's for the sliced text. Changed from the copy (mermaid-v13#1690, D895): an emoji
+ * sequence measures as one glyph, so the reference takes its advances from the measurer, of the
+ * slice cut out, which the current layout must match without cutting it.
  */
 function tableWidth(
-  f: Face,
   text: string,
   from: number,
   to: number,
   font: FontKey,
   style: StyleBits
 ): number {
-  const mono = (style & Style.Mono) !== 0;
   const size = style & (Style.Sub | Style.Sup) ? font.size / SMALLER : font.size;
-  const bold = (style & Style.Bold) !== 0 || font.weight >= 600;
-  const table = bold ? f.bold : f.regular;
-  const other = bold ? f.boldDefault : f.regularDefault;
-  let units = 0;
-  for (let i = from; i < to; i++) {
-    const c = text.charCodeAt(i);
-    if (c >= SPACE && c < ASCII_MAX) {
-      units += mono ? 600 : (table[c - SPACE] ?? other);
-      continue;
-    }
-    if (isZeroWidth(c)) continue;
-    if (isWide(c)) units += mono ? 1200 : 1000;
-    else if (mono) units += 600;
-    else if (c < ASCII_MAX) units += table[c - 0x20] ?? other;
-    else if (c <= LATIN1_MAX) units += table[c - 0xa0 + LATIN1_AT] ?? other;
-    else units += other;
-  }
-  return (units * size) / 1000;
+  return (
+    (tableMeasurer[UNITS].units(text.slice(from, to), 0, to - from, font, style) * size) / 1000
+  );
 }
 
 /** Measures `text[from, to)` as `width` measures that slice, bit for bit, without slicing it. */
@@ -429,8 +391,7 @@ function tableMeasurerWith(row: (name: string) => Row | undefined, id: string): 
     return f;
   };
 
-  const slice: Slice = (text, from, to, font, style) =>
-    tableWidth(faceFor(font.family), text, from, to, font, style);
+  const slice: Slice = (text, from, to, font, style) => tableWidth(text, from, to, font, style);
 
   const measurer: Measurer = {
     id,
@@ -968,9 +929,11 @@ function split(
   let chunk = '';
   let chunkWidth = 0;
   let prev = '';
-  for (const ch of part) {
+  // Changed from the copy (mermaid-v13#1690, D895): split between glyphs, not code points.
+  for (let i = 0, end = 0; i < part.length; i = end) {
+    const ch = part.slice(i, (end = glyphEnd(part, i)));
     const w = charWidth(ch, style);
-    const joined = chunk === '' || prev === ZWJ || w === 0 || ch.trim() === '';
+    const joined = chunk === '' || prev.endsWith(ZWJ) || w === 0 || ch.trim() === '';
     if (!joined && chunkWidth + w > max) {
       out.push([{ text: chunk, style }]);
       chunk = '';

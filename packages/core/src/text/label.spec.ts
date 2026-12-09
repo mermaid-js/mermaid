@@ -700,6 +700,10 @@ describe('plain-label wrapper', () => {
     '\u0001', // control: zero width
     '😀',
     '👩\u200d💻',
+    '🇸🇪', // emoji sequences (D895): a flag, half of one, a keycap, a skin tone
+    '🇳',
+    '1️⃣',
+    '👋🏽',
     '\ufdd0', // the inline-box placeholder, plain text without boxes
   ];
   const word = (rnd: () => number): string => {

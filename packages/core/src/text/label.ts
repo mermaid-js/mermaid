@@ -14,7 +14,7 @@ import {
   type StyleBits,
   type VerticalMetrics,
 } from './measurer.ts';
-import { SLICE, UNITS, unitsWidth, type SliceMeasurer, type Units } from './table.ts';
+import { SLICE, UNITS, glyphEnd, unitsWidth, type SliceMeasurer, type Units } from './table.ts';
 
 /**
  * A run of text drawn in one style, or an inline box (`kind: 'box'`, D177) whose `text` is its
@@ -674,9 +674,10 @@ function smallWidths(measure: Width): Width {
 }
 
 /**
- * Splits a piece wider than the whole line at characters, pushing every full line to `out` and
- * returning the rest. Zero-width characters and the character after a ZWJ stay attached. A chunk
- * is as wide as its characters, so each character is measured once.
+ * Splits a piece wider than the whole line between glyphs (`glyphEnd`: an emoji sequence, a
+ * flag or a character with its marks is one), pushing every full line to `out` and returning the
+ * rest. Zero-width glyphs and the glyph after a ZWJ stay attached. A chunk is as wide as its
+ * glyphs, so each glyph is measured once.
  */
 function split(
   part: string,
@@ -688,9 +689,10 @@ function split(
   let chunk = '';
   let chunkWidth = 0;
   let prev = '';
-  for (const ch of part) {
+  for (let i = 0, end = 0; i < part.length; i = end) {
+    const ch = part.slice(i, (end = glyphEnd(part, i)));
     const w = charWidth(ch, style);
-    const joined = chunk === '' || prev === ZWJ || w === 0 || ch.trim() === '';
+    const joined = chunk === '' || prev.endsWith(ZWJ) || w === 0 || ch.trim() === '';
     if (!joined && chunkWidth + w > max) {
       out.push([{ text: chunk, style }]);
       chunk = '';
