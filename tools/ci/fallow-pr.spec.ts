@@ -28,7 +28,7 @@ describe('isCrapCandidatePath', () => {
     expect(isCrapCandidatePath('tools/eslint-plugin/fixtures/foo.ts')).toBe(false);
     expect(isCrapCandidatePath('packages/docs/guide/intro.ts')).toBe(false);
     expect(isCrapCandidatePath('packages/examples/src/demo.ts')).toBe(false);
-    expect(isCrapCandidatePath('v13/docs/decisions/D893.md')).toBe(false);
+    expect(isCrapCandidatePath('v13/docs/decisions/D896.md')).toBe(false);
   });
 });
 

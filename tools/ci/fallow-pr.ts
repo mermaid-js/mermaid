@@ -1,5 +1,5 @@
 /**
- * Pure planning, parsing and formatting logic for the PR fallow gate (`fallow-pr-cli.ts`, D893).
+ * Pure planning, parsing and formatting logic for the PR fallow gate (`fallow-pr-cli.ts`, D896).
  * Keeps every function small and unit-testable so the PR gate itself stays below CRAP thresholds.
  */
 
@@ -166,7 +166,7 @@ function targetForFile(
 
 /**
  * Maps changed source files to bounded Vitest path targets and project names so exact CRAP
- * coverage finishes in seconds without pulling in the whole conformance suite (D893).
+ * coverage finishes in seconds without pulling in the whole conformance suite (D896).
  */
 export function coveragePlan(
   files: readonly string[],

@@ -233,7 +233,7 @@ jobs:
       - run: pnpm build
 
   structure:
-    # D893 (amends D640, D664): `tools/ci/fallow-pr-cli.ts` gates PRs on everything the nightly
+    # D896 (amends D640, D664): `tools/ci/fallow-pr-cli.ts` gates PRs on everything the nightly
     # fallow run gates on for changed files, without blowing up CI time:
     # 1. `fallow audit -c .fallowrc.pr.json --base HEAD^1` (dead code, cycles, boundaries,
     #    cyclomatic/cognitive complexity).
@@ -317,6 +317,8 @@ jobs:
         if: >-
           ${{ !cancelled() && github.event_name == 'pull_request'
           && github.event.pull_request.head.repo.full_name == github.repository
+          && needs.changes.result == 'success'
+          && needs.changes.outputs.scope == 'docs'
           && needs.structure.result == 'skipped' }}
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
         with:

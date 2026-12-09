@@ -1,7 +1,7 @@
 /**
  * `pnpm exec tsx tools/ci/fallow-pr-cli.ts [--base <ref>] [--summary-file <path>] [--skip-crap]`
  *
- * Runs the PR fallow gate (D893):
+ * Runs the PR fallow gate (D896):
  * 1. `fallow audit -c .fallowrc.pr.json --base <ref>` (dead code, cycles, boundaries, complexity)
  * 2. `fallow dupes --baseline .fallow-baseline/dupes.json --fail-on-issues` (new clones & stale dupes)
  * 3. Bounded, package-scoped Vitest coverage + `fallow health --baseline .fallow-baseline/health.json`

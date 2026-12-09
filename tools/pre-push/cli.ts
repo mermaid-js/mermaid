@@ -293,7 +293,7 @@ async function typecheck(): Promise<Outcome> {
 }
 
 /**
- * Structural audit (D640, D893): `fallow audit` with `.fallowrc.pr.json` (without coverage or a
+ * Structural audit (D640, D896): `fallow audit` with `.fallowrc.pr.json` (without coverage or a
  * test run) plus `fallow dupes` against `.fallow-baseline/dupes.json` (~0.7 s). Exact scoped CRAP
  * runs on PRs in CI's `Structural audit` job (`tools/ci/fallow-pr-cli.ts`).
  */
