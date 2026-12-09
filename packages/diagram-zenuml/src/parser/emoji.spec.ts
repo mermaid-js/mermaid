@@ -57,6 +57,11 @@ describe('emoji', () => {
     expect(model.statements.at(-1)).toMatchObject({ kind: 'sync', method: '[fire]D' });
   });
 
+  it('gives a participant no emoji from a self call or group of the same name', () => {
+    const { model } = parse('A B D\nA->B: x\n[fire]D\ngroup [lock] A {}');
+    expect(model.participants.map((p) => p.emoji)).toEqual([undefined, undefined, undefined]);
+  });
+
   it('keeps the shortcode in method names and return values', () => {
     const { model } = parse('A.m() {\n  B.[fire]save()\n  return [check] done\n}');
     expect(model.statements[0]).toMatchObject({

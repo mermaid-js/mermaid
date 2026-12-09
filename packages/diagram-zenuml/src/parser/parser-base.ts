@@ -291,7 +291,8 @@ export abstract class ZenumlParserBase {
     return tokens.source.slice(tokens.start[idx] ?? 0, tokens.end[idx] ?? 0);
   }
 
-  protected readName(what: string): NameRead {
+  /** Reads a name; a `[emoji]` before it is recorded for a participant unless `participant` is false. */
+  protected readName(what: string, participant = true): NameRead {
     const { c } = this;
     const emoji = this.emojiBefore();
     let read: NameRead;
@@ -303,7 +304,8 @@ export abstract class ZenumlParserBase {
     } else {
       return this.fail(`Expected ${what}, got ${this.found()}.`);
     }
-    if (emoji !== undefined) this.builder.noteEmoji(read.name, emoji.slice(1, -1).trim());
+    if (participant && emoji !== undefined)
+      this.builder.noteEmoji(read.name, emoji.slice(1, -1).trim());
     return read;
   }
 
@@ -633,7 +635,7 @@ export abstract class ZenumlParserBase {
         c.next();
       } else {
         const emoji = this.emojiBefore();
-        const read = this.readName('a group name');
+        const read = this.readName('a group name', false);
         const part = emoji === undefined ? read.name : `${emoji} ${read.name}`;
         header.label = header.label === undefined ? part : `${header.label} ${part}`;
       }

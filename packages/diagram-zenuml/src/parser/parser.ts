@@ -311,7 +311,7 @@ class ZenumlParser extends ZenumlParserBase {
   private parseBareSelfCall(callCtx: CallContext): void {
     const comment = this.takeComment();
     const emoji = this.emojiBefore() ?? '';
-    const name = this.readName('a method name');
+    const name = this.readName('a method name', false);
     const active = callCtx.caller ?? this.builder.topLevelCaller();
     this.finishCall(
       {
