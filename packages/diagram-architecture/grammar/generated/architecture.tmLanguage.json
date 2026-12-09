@@ -240,9 +240,23 @@
       ]
     },
     "front-matter": {
-      "begin": "^[^\\S\\n]*---[^\\S\\n]*$",
+      "begin": "(^[^\\S\\n]*---[^\\S\\n]*$)\\n?",
       "beginCaptures": {
-        "0": {
+        "1": {
+          "name": "meta.embedded.mermaid-architecture"
+        }
+      },
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#front-matter-yaml"
+        }
+      ]
+    },
+    "front-matter-yaml": {
+      "begin": "\\G(?<!\\n)(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?)?",
+      "beginCaptures": {
+        "1": {
           "name": "meta.embedded.mermaid-architecture"
         }
       },
