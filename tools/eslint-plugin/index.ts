@@ -56,32 +56,17 @@ const isInside = (dir: string, path: string) => {
  * own modules in `src/facet/` (completions, hover, tables) and the parser. `src/generated/`
  * (the category table) is generated and not linted.
  */
-const isLanguageCode = (src: string, filename: string) => {
-  const [first] = relative(src, filename).split(sep);
-  return (
-    first === 'parser' ||
-    first === 'facet' ||
-    first === 'language' ||
-    first?.startsWith('language.') === true
-  );
-};
+const LANGUAGE_CODE_ENTRY = /^(parser|facet)$|^language(\.|$)/;
+const isLanguageCode = (src: string, filename: string): boolean =>
+  LANGUAGE_CODE_ENTRY.test(relative(src, filename).split(sep)[0] ?? '');
 /**
  * Modules that pull in rendering: the renderer and the layout (what it draws from, which the
  * language bundle specs keep out of `./language` too), as a folder (`render/`, `layout/`) or a
  * file (`render.ts`, `layout.ts`, as info's), the plugin and main entry, ASCII code.
  */
-const isRenderSide = (src: string, target: string) => {
-  const [first] = relative(src, target).split(sep);
-  return (
-    first === 'render' ||
-    first?.startsWith('render.') === true ||
-    first === 'layout' ||
-    first?.startsWith('layout.') === true ||
-    first === 'ascii' ||
-    first?.startsWith('ascii.') === true ||
-    /^(plugin|index)(\.[cm]?[jt]s)?$/.test(first ?? '')
-  );
-};
+const RENDER_SIDE_ENTRY = /^(render|layout|ascii)(\.|$)|^(plugin|index)(\.[cm]?[jt]s)?$/;
+const isRenderSide = (src: string, target: string): boolean =>
+  RENDER_SIDE_ENTRY.test(relative(src, target).split(sep)[0] ?? '');
 const isTestFile = (filename: string) => /\.(spec|test)\.[cm]?[jt]s$/.test(filename);
 const isTestOnly = (s: string) =>
   s === 'vitest' || s.startsWith('vitest/') || s.startsWith('node:');

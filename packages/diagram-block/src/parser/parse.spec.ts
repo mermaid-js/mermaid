@@ -323,3 +323,104 @@ describe('block parser: AST, symbols and statements (D448)', () => {
     expect(parseBlock(deep).diagnostics.map((d) => d.code)).toEqual(['DEPTH_LIMIT']);
   });
 });
+
+describe('block parser: lean parse (DESIGN §4.2)', () => {
+  const rich = [
+    'block-beta',
+    '  %% comment',
+    '  columns 0',
+    '  a@1["A"]:2 b("`md`")',
+    '  a@1 --> b -- "`edge`" ==> c',
+    '  a@1 --> b',
+    '  block:g["Group"]',
+    '    columns 2',
+    '    space:2',
+    '    d<["Go"]>(right, down)',
+    '    a@1("Merged")',
+    '  end',
+    '  block',
+    '    e:0',
+    '  end',
+    '  classDef hot color:red, fill:blue',
+    '  class a@1, b hot',
+    '  style b, missing fill:#f00',
+  ].join('\n');
+
+  it('matches full model, AST ids and warnings when astIds is true', () => {
+    const full = parseBlock(rich);
+    const lean = parseBlock(rich, { lean: true, astIds: true });
+    expect(lean.lean).toBe(true);
+    expect('ast' in lean || 'symbols' in lean || 'statements' in lean).toBe(false);
+    expect(lean.model).toEqual(full.model);
+    expect(lean.diagnostics).toEqual(full.diagnostics);
+  });
+
+  it('uses empty AST ids when astIds is omitted, keeping model data and warnings', () => {
+    const full = parseBlock(rich);
+    const lean = parseBlock(rich, { lean: true });
+    expect(lean.lean).toBe(true);
+    expect(lean.diagnostics).toEqual(full.diagnostics);
+    const allAsts = (blocks: readonly Block[]): string[] =>
+      blocks.flatMap((b) => [b.ast, ...allAsts(b.children)]);
+    expect(allAsts(lean.model.blocks).every((id) => id === '')).toBe(true);
+    expect(lean.model.edges.every((e) => e.ast === '')).toBe(true);
+    expect(lean.model.edges.map((e) => e.id)).toEqual(full.model.edges.map((e) => e.id));
+  });
+
+  it('emits an error diagnostic for every invalid input, including unclosed strings', () => {
+    const bad = [
+      'block\n',
+      'block\n end',
+      'block\n a["unclosed',
+      'block\n a["`unclosed',
+      'block\n a<["unclosed',
+      'block\n a<["x"]>(',
+      'block\n a -- "unclosed',
+      'block\n "stray',
+      'block\n a[""]',
+      'block\n block:g\n end',
+      'block\n classDef DEFAULT fill:red',
+    ];
+    for (const src of bad) {
+      const lean = parseBlock(src, { lean: true, astIds: true });
+      expect(
+        lean.diagnostics.some((d) => d.severity === 'error'),
+        src
+      ).toBe(true);
+    }
+  });
+
+  it('matches full diagnostics on unclosed edge labels and quotes in lean mode', () => {
+    for (const src of [
+      'block\n a -- "caption"',
+      'block\n a -- "caption',
+      'block\n a["unclosed',
+      'block\n a["`unclosed',
+      'block\n a<["go"](right',
+    ]) {
+      const full = parseBlock(src);
+      const lean = parseBlock(src, { lean: true, astIds: true });
+      expect(lean.diagnostics, src).toEqual(full.diagnostics);
+    }
+  });
+
+  it('keeps an existing label intact when a later shape or block arrow fails validation', () => {
+    for (const src of ['block\n a["old"]\n a["new"', 'block\n a["old"]\n a<["new"](right']) {
+      const full = parseBlock(src);
+      const lean = parseBlock(src, { lean: true, astIds: true });
+      expect(full.model.blocks[0]?.label, src).toBe('old');
+      expect(lean.model.blocks[0]?.label, src).toBe('old');
+    }
+  });
+
+  it('reports identical limit diagnostic ranges in lean and full mode', () => {
+    const edgeSrc = 'block\n a --> b\n c -->   d\n';
+    expect(parseBlock(edgeSrc, { lean: true, maxEdges: 1 }).diagnostics).toEqual(
+      parseBlock(edgeSrc, { maxEdges: 1 }).diagnostics
+    );
+    const arrowSrc = 'block\n a\n b<["go"]>(right)   \n';
+    expect(parseBlock(arrowSrc, { lean: true, maxNodes: 1 }).diagnostics).toEqual(
+      parseBlock(arrowSrc, { maxNodes: 1 }).diagnostics
+    );
+  });
+});

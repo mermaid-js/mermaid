@@ -102,6 +102,9 @@ const withBreaks = (rnd: () => number): string => {
 };
 const GENERATORS = [sentence, sentence, spaced, withBreaks, withBreaks, () => '', () => ' \t '];
 
+// Trebuchet MS and Verdana have no built-in table (D895): the table measurer measures them with
+// the sans table, and `fontTables` below gives `verdana` a table of its own, as an integrator
+// passing mermaid/fonts/verdana.json would.
 const FONTS: FontKey[] = [
   { family: 'Arial', size: 10, weight: 400 },
   { family: '"trebuchet ms", verdana, arial, sans-serif', size: 14, weight: 400 },
@@ -283,7 +286,9 @@ interface Face {
   vertical: readonly [number, number, number];
 }
 
-const FALLBACK = 'arial';
+const FALLBACK = 'arimo';
+/** Names with Arimo's advances, measured with its row (D895). */
+const SANS_ALIASES: ReadonlySet<string> = new Set(['arial', 'liberation sans', 'helvetica']);
 /**
  * Names measured with the Courier New row (D644): Courier, the generic monospace families, and
  * the monospace fonts whose advance is within 1% of Courier New's 600/1000 em, as read from
@@ -331,8 +336,9 @@ function toFace([ascent, descent, lineGap, regular, bold]: Row): Face {
 /** A face's row as in `FACES`: ascent, descent, line gap, regular and bold advances. */
 type Row = readonly [number, number, number, string, string];
 
-/** The built-in row for a family name, through the monospace aliases (D644). */
-const builtInRow = (name: string): Row | undefined => FACES[ALIASES.has(name) ? MONO_FACE : name];
+/** The built-in row for a family name, through the aliases (D644, D895). */
+const builtInRow = (name: string): Row | undefined =>
+  FACES[ALIASES.has(name) ? MONO_FACE : SANS_ALIASES.has(name) ? FALLBACK : name];
 
 function isWide(c: number): boolean {
   return (

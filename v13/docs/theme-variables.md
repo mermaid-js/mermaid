@@ -394,6 +394,18 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | `kanbanColumn9` | | color | `#cef781` | `#d9d9d9` | `#000000` | `#a8f121` | `#b9ffdc` | `#2a2c41` | `#e498a7` | `#d4d4d4` | `#ff90ec` | `#a3facf` | `#000000` |
 | `kanbanColumn10` | | color | `#a7e4ff` | `#d9d9d9` | `#000000` | `#41c4ff` | `#b9ffff` | `#003ca2` | `#e4af98` | `#b3b3b3` | `#ff90b4` | `#a3fafa` | `#000000` |
 | `kanbanColumn11` | | color | `#ffd4d9` | `#d9d9d9` | `#000000` | `#ff6e81` | `#b9dcff` | `#0182cf` | `#e4d598` | `#919191` | `#ffa490` | `#a3cffa` | `#000000` |
+| `kanbanColumnLabel0` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#ffffff` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel1` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel2` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#ffffff` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel3` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#ffffff` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel4` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel5` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel6` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel7` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel8` | | color | `#28253d` | `#28253d` | `#000000` | `#000000` | `#333333` | `#ffffff` | `#000000` | `#000000` | `#333333` | `#333333` | `#000000` |
+| `kanbanColumnLabel9` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel10` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel11` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 
 ### mindmap
 

@@ -1,5 +1,5 @@
 /**
- * `treemap.valueFormat` (D409, amended by D897): the package's d3-format with two `$` forms on
+ * `treemap.valueFormat` (D409, amended by D900): the package's d3-format with two `$` forms on
  * top: `$0,0` is `$` and `,`; any other `$x` passes the full specifier `x` to d3 and prefixes `$`
  * (unlike v12's `renderer.ts:50-77`, which kept only `/\.\d+/` when a `$` specifier contained a
  * comma and dropped the format type). A specifier d3 rejects falls back to `,`.

@@ -274,6 +274,43 @@ export const getArrowPoints = (
   return pointFactory(arrowMetrics(bbox, node.padding ?? 0, totalWidth));
 };
 
+const ZERO_REACH: { readonly x: number; readonly y: number } = Object.freeze({ x: 0, y: 0 });
+
+/** Whether `directions` covers all four sides (the only arrow shape that reaches past its body). */
+function isFourWay(directions: readonly string[]): boolean {
+  let right = false;
+  let left = false;
+  let up = false;
+  let down = false;
+  for (const direction of directions) {
+    switch (direction) {
+      case 'x':
+        right = true;
+        left = true;
+        break;
+      case 'y':
+        up = true;
+        down = true;
+        break;
+      case 'right':
+        right = true;
+        break;
+      case 'left':
+        left = true;
+        break;
+      case 'up':
+        up = true;
+        break;
+      case 'down':
+        down = true;
+        break;
+      default:
+        break;
+    }
+  }
+  return right && left && up && down;
+}
+
 /**
  * How far the polygon for `directions` reaches past its body (the box `arrowMetrics` gives) on
  * each side, across and down. Only the four-way arrow reaches out (its heads, `2 · padding`);
@@ -281,17 +318,11 @@ export const getArrowPoints = (
  */
 export function blockArrowReach(
   directions: readonly string[],
-  label: { readonly width: number; readonly height: number },
+  _label: { readonly width: number; readonly height: number },
   padding: number
-): { x: number; y: number } {
-  const { width, height } = arrowMetrics(label, padding);
-  let x = 0;
-  let y = 0;
-  for (const p of getArrowPoints(directions, label, { padding })) {
-    x = Math.max(x, -p.x, p.x - width);
-    y = Math.max(y, p.y, -p.y - height);
-  }
-  return { x, y };
+): { readonly x: number; readonly y: number } {
+  if (!isFourWay(directions) || !(padding > 0)) return ZERO_REACH;
+  return { x: padding, y: padding };
 }
 
 /**

@@ -516,10 +516,11 @@ describe('state render: edge curve (D733, #1324, #1325)', () => {
   const paths = async (config?: ConfigInput, source = src) =>
     edgePaths((await renderForTest(source, { config })).tree);
 
-  it('draws a transition with the curved default when no curve is set', async () => {
+  it('draws a transition with the rounded default when no curve is set', async () => {
     const unset = await paths();
-    expect(unset).toEqual(await paths({ state: { curve: 'basis' } }));
-    expect(unset.some((d) => d.includes('C'))).toBe(true);
+    expect(unset).toEqual(await paths({ state: { curve: 'rounded' } }));
+    expect(unset.some((d) => d.includes('A'))).toBe(true);
+    expect((await paths({ state: { curve: 'basis' } })).some((d) => d.includes('C'))).toBe(true);
   });
 
   it('draws state.curve linear as straight segments and step with right angles', async () => {
@@ -563,7 +564,7 @@ describe('state render: edge curve (D733, #1324, #1325)', () => {
     const note = 'stateDiagram-v2\n  A --> B\n  A --> C\n  note right of A : n';
     const unset = await renderForTest(note);
     const step = await renderForTest(note, { config: { state: { curve: 'step' } } });
-    expect(edgePaths(unset.tree, 'note-edge')[0]).toMatch(/C/);
+    expect(edgePaths(unset.tree, 'note-edge')[0]).toMatch(/A/);
     const d = edgePaths(step.tree, 'note-edge')[0]!;
     expect(d).not.toMatch(/[QAC]/);
   });

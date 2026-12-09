@@ -87,6 +87,10 @@ export function blockPadding(
   return p;
 }
 
+const EMPTY_DIRS: readonly string[] = Object.freeze([]);
+const EMPTY_CHILDREN: readonly GridNode[] = Object.freeze([]);
+const NOTHING_NATURAL: Natural = Object.freeze({ w: 0, h: 0, dy: 0, band: 0 });
+
 /** The base font and, per class list and own styles, the font a block's label is drawn in. */
 function fonts(model: BlockModel, ctx: BlockLayoutContext) {
   const base: FontKey = {
@@ -94,14 +98,26 @@ function fonts(model: BlockModel, ctx: BlockLayoutContext) {
     size: ctx.theme.number('fontSize'),
     weight: NORMAL_WEIGHT,
   };
-  const classDefs = new Map<string, readonly string[]>();
-  for (const c of model.classDefs) classDefs.set(c.id, [...c.styles, ...c.textStyles]);
-  const cache = new Map<string, [FontKey, number]>();
+  const baseFont: [FontKey, number] = [base, 0];
+  let classDefs: Map<string, readonly string[]> | undefined;
+  if (model.classDefs.length > 0) {
+    classDefs = new Map<string, readonly string[]>();
+    for (const c of model.classDefs) classDefs.set(c.id, [...c.styles, ...c.textStyles]);
+  }
+  let cache: Map<string, [FontKey, number]> | undefined;
   const fontOf = (block: Block): [FontKey, number] => {
+    if (block.classes.length === 0 && block.styles.length === 0) return baseFont;
     // v12 looked each `class` statement's text up as one name (`classDb.get(className)`).
     const decls: string[] = [];
-    for (const name of block.classes) for (const s of classDefs.get(name) ?? []) decls.push(s);
+    if (classDefs) {
+      for (const name of block.classes) {
+        const defs = classDefs.get(name);
+        if (defs) for (const s of defs) decls.push(s);
+      }
+    }
     for (const s of block.styles) decls.push(s);
+    if (decls.length === 0) return baseFont;
+    cache ??= new Map<string, [FontKey, number]>();
     const key = decls.join(';');
     let hit = cache.get(key);
     if (!hit) {
@@ -167,10 +183,115 @@ export function layoutBlock(model: BlockModel, ctx: BlockLayoutContext): BlockLa
   const { root, items, padding, pads, base, measure } = prepare(model, ctx);
   sizeGrid(root, padding, BLOCK_METRICS.maxSizings);
   placeGrid(root, padding);
-  const blocks = items.map((item) => placedBlock(item, padding, pads));
-  const placed = edgesOf(model.edges, blockIndex(blocks), (e) => measure(e, base, 0, 'edge'));
-  const edges = clearTags(placed, blocks, arrowheads(ctx.theme));
+  const blocks = new Array<BlockNodeLayout>(items.length);
+  const indexById = new Map<string, number>();
+  for (let i = 0; i < items.length; i++) {
+    const b = placedBlock(items[i]!, padding, pads);
+    blocks[i] = b;
+    if (b.shape !== 'space' && !indexById.has(b.id)) indexById.set(b.id, i);
+  }
+  const placed = edgesOf(model.edges, blocks, indexById, (e) => measure(e, base, 0, 'edge'));
+  const edges = clearTags(placed, blocks, () => arrowheads(ctx.theme), indexById);
   return { columns: model.columns, blocks, edges, padding, bounds: boundsOf(blocks, edges) };
+}
+
+/** Emits one grid node and item per cell of a `space:n` block. */
+function measureSpace(
+  block: Block,
+  into: GridNode[],
+  items: Item[],
+  parent: number | undefined
+): void {
+  const cells = block.cells ?? 1;
+  for (let j = 0; j < cells; j++) {
+    const grid: GridNode = {
+      space: true,
+      span: 1,
+      band: 0,
+      children: EMPTY_CHILDREN,
+      w: 0,
+      h: 0,
+      x: 0,
+      y: 0,
+    };
+    into.push(grid);
+    const item: {
+      grid: GridNode;
+      block: Block;
+      id: string;
+      shape: BlockShape;
+      parent?: number;
+      natural: Natural;
+    } = { grid, block, id: `${block.id}-${j}`, shape: 'space', natural: NOTHING_NATURAL };
+    if (parent !== undefined) item.parent = parent;
+    items.push(item);
+  }
+}
+
+/** Measures one non-space block and builds its grid node and item entry. */
+function measureBlock(
+  block: Block,
+  label: (block: Block) => Measured,
+  padding: number,
+  pads: Pads,
+  parent: number | undefined
+): { grid: GridNode; children: GridNode[]; item: Item } {
+  const type = block.type as Exclude<Block['type'], 'space'>;
+  const text = isComposite(block) && block.label === '' ? undefined : label(block);
+  const natural = kindOf(type).natural(
+    text
+      ? {
+          type,
+          span: block.span,
+          directions: block.directions ?? EMPTY_DIRS,
+          label: { w: text.width, h: text.height },
+          padding,
+          pads,
+        }
+      : {
+          type,
+          span: block.span,
+          directions: block.directions ?? EMPTY_DIRS,
+          padding,
+          pads,
+        }
+  );
+  const children: GridNode[] = [];
+  const grid: GridNode =
+    block.columns !== undefined
+      ? {
+          space: false,
+          span: block.span,
+          columns: block.columns,
+          band: natural.band,
+          children,
+          w: natural.w,
+          h: natural.h,
+          x: 0,
+          y: 0,
+        }
+      : {
+          space: false,
+          span: block.span,
+          band: natural.band,
+          children,
+          w: natural.w,
+          h: natural.h,
+          x: 0,
+          y: 0,
+        };
+  const item: {
+    grid: GridNode;
+    block: Block;
+    id: string;
+    shape: BlockShape;
+    parent?: number;
+    label?: Measured;
+    natural: Natural;
+  } = { grid, block, id: block.id, shape: SHAPE_OF[type], natural };
+  if (parent !== undefined) item.parent = parent;
+  if (text) item.label = text;
+  return { grid, children, item };
 }
 
 /**
@@ -186,84 +307,37 @@ function measureGrid(
   pads: Pads
 ): { root: GridNode; items: Item[] } {
   const items: Item[] = [];
-  type Parts = Pick<GridNode, 'space' | 'span' | 'band' | 'w' | 'h'> & {
-    readonly columns?: number;
-    readonly children: GridNode[];
-  };
-  const node = ({ columns, ...parts }: Parts): GridNode => ({
-    ...parts,
-    ...(columns !== undefined ? { columns } : {}),
-    x: 0,
-    y: 0,
-  });
-  const nothing = { w: 0, h: 0, dy: 0, band: 0 };
-
   // Pre-order, without recursion: each entry fills its parent's child list in source order.
-  const root = node({
+  const rootChildren: GridNode[] = [];
+  const root: GridNode = {
     space: false,
     span: 1,
     columns: model.columns,
     band: 0,
-    children: [],
+    children: rootChildren,
     w: 0,
     h: 0,
-  });
+    x: 0,
+    y: 0,
+  };
   const stack: { block: Block; into: GridNode[]; parent?: number }[] = [];
   const push = (blocks: readonly Block[], into: GridNode[], parent?: number): void => {
     for (let i = blocks.length - 1; i >= 0; i--) stack.push({ block: blocks[i]!, into, parent });
   };
-  push(model.blocks, root.children as GridNode[]);
+  push(model.blocks, rootChildren);
   // A parent's children are pushed when it pops, so they pop before its later siblings
   // (pre-order) and fill its list in source order.
   while (stack.length > 0) {
     const { block, into, parent } = stack.pop()!;
-    const { type } = block;
-    if (type === 'space') {
-      for (let j = 0; j < (block.cells ?? 1); j++) {
-        const grid = node({ space: true, span: 1, band: 0, children: [], w: 0, h: 0 });
-        into.push(grid);
-        items.push({
-          grid,
-          block,
-          id: `${block.id}-${j}`,
-          shape: 'space',
-          parent,
-          natural: nothing,
-        });
-      }
+    if (block.type === 'space') {
+      measureSpace(block, into, items, parent);
       continue;
     }
-    const text = isComposite(block) && block.label === '' ? undefined : label(block);
-    const natural = kindOf(type).natural({
-      type,
-      span: block.span,
-      directions: block.directions ?? [],
-      ...(text ? { label: { w: text.width, h: text.height } } : {}),
-      padding,
-      pads,
-    });
-    const children: GridNode[] = [];
-    const grid = node({
-      space: false,
-      span: block.span,
-      columns: block.columns,
-      band: natural.band,
-      children,
-      w: natural.w,
-      h: natural.h,
-    });
+    const { grid, children, item } = measureBlock(block, label, padding, pads, parent);
     into.push(grid);
     const index = items.length;
-    items.push({
-      grid,
-      block,
-      id: block.id,
-      shape: SHAPE_OF[type],
-      parent,
-      ...(text ? { label: text } : {}),
-      natural,
-    });
-    push(block.children, children, index);
+    items.push(item);
+    if (block.children.length > 0) push(block.children, children, index);
   }
   return { root, items };
 }
@@ -275,43 +349,95 @@ const rectAt = (cx: number, cy: number, w: number, h: number): Rect => ({
   height: h,
 });
 
+function outlineBox(
+  outline: NonNullable<BlockNodeLayout['outline']>,
+  gx: number,
+  gy: number,
+  gw: number,
+  gh: number,
+  cell: Rect
+): Rect {
+  if (outline.kind === 'rect' || outline.kind === 'cylinder') {
+    return outline.width === gw && outline.height === gh
+      ? cell
+      : rectAt(gx, gy, outline.width, outline.height);
+  }
+  if (outline.kind === 'ellipse') {
+    return rectAt(gx, gy, 2 * outline.rx, 2 * outline.ry);
+  }
+  const [x0, y0, x1, y1] = outlineExtent(outline);
+  return { x: gx + x0, y: gy + y0, width: x1 - x0, height: y1 - y0 };
+}
+
 /** One item as placed: its cell, its outline and box, its label placed. */
 function placedBlock(item: Item, padding: number, pads: Pads): BlockNodeLayout {
   const { grid, block, natural } = item;
   const cell = rectAt(grid.x, grid.y, grid.w, grid.h);
   const centre = { x: grid.x, y: grid.y };
-  const common = {
+  const result: {
+    id: string;
+    ast: Block['ast'];
+    type: Block['type'];
+    shape: BlockShape;
+    parent?: number;
+    span: number;
+    columns?: number;
+    cell: Rect;
+    centre: Point;
+    box: Rect;
+    outline?: NonNullable<BlockNodeLayout['outline']>;
+    label?: PlacedLabel;
+    colorIndex?: number;
+  } = {
     id: item.id,
     ast: block.ast,
     type: block.type,
     shape: item.shape,
-    ...(item.parent !== undefined ? { parent: item.parent } : {}),
     span: grid.span,
-    ...(grid.children.length > 0 && grid.columns !== undefined ? { columns: grid.columns } : {}),
     cell,
     centre,
-    ...(block.colorIndex !== undefined && isComposite(block)
-      ? { colorIndex: block.colorIndex }
-      : {}),
+    box: cell,
   };
-  if (block.type === 'space') return { ...common, box: cell };
-  const { outline, label: offset } = kindOf(block.type).draw({
-    type: block.type,
-    span: block.span,
-    directions: block.directions ?? [],
-    ...(item.label ? { label: { w: item.label.width, h: item.label.height } } : {}),
-    padding,
-    pads,
-    natural,
-    cell: { w: grid.w, h: grid.h },
-  });
-  const [x0, y0, x1, y1] = outlineExtent(outline);
-  const box = { x: grid.x + x0, y: grid.y + y0, width: x1 - x0, height: y1 - y0 };
-  const label = item.label && {
-    ...item.label,
-    ...rectAt(grid.x + offset.x, grid.y + offset.y, item.label.width, item.label.height),
-  };
-  return { ...common, box, outline, ...(label ? { label } : {}) };
+  if (item.parent !== undefined) result.parent = item.parent;
+  if (grid.children.length > 0 && grid.columns !== undefined) result.columns = grid.columns;
+  if (block.colorIndex !== undefined && isComposite(block)) result.colorIndex = block.colorIndex;
+  if (block.type === 'space') return result;
+
+  const { outline, label: offset } = kindOf(block.type).draw(
+    item.label
+      ? {
+          type: block.type,
+          span: block.span,
+          directions: block.directions ?? EMPTY_DIRS,
+          label: { w: item.label.width, h: item.label.height },
+          padding,
+          pads,
+          natural,
+          cell: { w: grid.w, h: grid.h },
+        }
+      : {
+          type: block.type,
+          span: block.span,
+          directions: block.directions ?? EMPTY_DIRS,
+          padding,
+          pads,
+          natural,
+          cell: { w: grid.w, h: grid.h },
+        }
+  );
+  result.outline = outline;
+  result.box = outlineBox(outline, grid.x, grid.y, grid.w, grid.h, cell);
+  if (item.label) {
+    result.label = {
+      text: item.label.text,
+      font: item.label.font,
+      width: item.label.width,
+      height: item.label.height,
+      x: grid.x + offset.x - item.label.width / 2,
+      y: grid.y + offset.y - item.label.height / 2,
+    };
+  }
+  return result;
 }
 
 /** Each drawn block by id (the first, as edges name it): built once per layout. */
@@ -330,6 +456,51 @@ function clipAt(b: BlockNodeLayout, dx: number, dy: number): Point {
   return b.outline ? add(b.centre, clipOutline(b.outline, dx, dy)) : b.centre;
 }
 
+/** Self-loop cubic geometry standing out to the top right of `a`. */
+function loopGeometry(
+  a: BlockNodeLayout,
+  angle: number,
+  loopReach: number
+): { points: Point[]; middle: Point } {
+  const u1x = Math.sin(angle);
+  const u1y = -Math.cos(angle);
+  const u2x = Math.cos(angle);
+  const u2y = -Math.sin(angle);
+  const s = clipAt(a, u1x, u1y);
+  const t = clipAt(a, u2x, u2y);
+  const c1 = { x: s.x + loopReach * u1x, y: s.y + loopReach * u1y };
+  const c2 = { x: t.x + loopReach * u2x, y: t.y + loopReach * u2y };
+  const { end, control } = CUBIC_MIDDLE;
+  const middle = {
+    x: end * (s.x + t.x) + control * (c1.x + c2.x),
+    y: end * (s.y + t.y) + control * (c1.y + c2.y),
+  };
+  return { points: [s, c1, c2, t], middle };
+}
+
+/** Straight edge geometry clipped at both outlines, with its midpoint. */
+function lineGeometry(a: BlockNodeLayout, b: BlockNodeLayout): { points: Point[]; middle: Point } {
+  let dx = b.centre.x - a.centre.x;
+  let dy = b.centre.y - a.centre.y;
+  const sameCentre = !(dx !== 0 || dy !== 0);
+  if (sameCentre) {
+    dx = 0;
+    dy = 1;
+  }
+  const s = clipAt(a, dx, dy);
+  const t = sameCentre ? clipAt(b, dx, dy) : clipAt(b, -dx, -dy);
+  const ax = a.centre.x;
+  const ay = a.centre.y;
+  let middle = { x: (ax + b.centre.x) / 2, y: (ay + b.centre.y) / 2 };
+  const ls = (s.x - ax) * dx + (s.y - ay) * dy;
+  const lm = (middle.x - ax) * dx + (middle.y - ay) * dy;
+  const lt = (t.x - ax) * dx + (t.y - ay) * dy;
+  if (!(Math.min(ls, lt) <= lm && lm <= Math.max(ls, lt))) {
+    middle = { x: (s.x + t.x) / 2, y: (s.y + t.y) / 2 };
+  }
+  return { points: [s, middle, t], middle };
+}
+
 /**
  * The edges (D441): v12's straight segment between the centres, clipped at both outlines, with
  * its middle point at the centres' midpoint (where v12 put the label); between two blocks with
@@ -339,55 +510,35 @@ function clipAt(b: BlockNodeLayout, dx: number, dy: number): Point {
  */
 function edgesOf(
   edges: readonly BlockEdge[],
-  byId: ReadonlyMap<string, BlockNodeLayout>,
+  blocks: readonly BlockNodeLayout[],
+  indexById: ReadonlyMap<string, number>,
   measure: (edge: BlockEdge) => Measured
 ): BlockEdgeLayout[] {
   const { loopAngle, loopReach } = BLOCK_METRICS;
   const angle = (loopAngle * Math.PI) / 180;
   const out: BlockEdgeLayout[] = [];
   for (const e of edges) {
-    const a = byId.get(e.start);
-    const b = byId.get(e.end);
-    if (!a || !b) continue;
-    let kind: BlockEdgeLayout['kind'];
-    let points: Point[];
-    let middle: Point;
-    if (a === b) {
-      kind = 'loop';
-      const u1 = { x: Math.sin(angle), y: -Math.cos(angle) };
-      const u2 = { x: Math.cos(angle), y: -Math.sin(angle) };
-      const s = clipAt(a, u1.x, u1.y);
-      const t = clipAt(a, u2.x, u2.y);
-      const c1 = { x: s.x + loopReach * u1.x, y: s.y + loopReach * u1.y };
-      const c2 = { x: t.x + loopReach * u2.x, y: t.y + loopReach * u2.y };
-      points = [s, c1, c2, t];
-      // The Bézier's point at one half.
-      const { end, control } = CUBIC_MIDDLE;
-      middle = {
-        x: end * (s.x + t.x) + control * (c1.x + c2.x),
-        y: end * (s.y + t.y) + control * (c1.y + c2.y),
-      };
-    } else {
-      kind = 'line';
-      let dx = b.centre.x - a.centre.x;
-      let dy = b.centre.y - a.centre.y;
-      const sameCentre = !(Math.hypot(dx, dy) > 0);
-      if (sameCentre) {
-        dx = 0;
-        dy = 1;
-      }
-      const s = clipAt(a, dx, dy);
-      const t = sameCentre ? clipAt(b, dx, dy) : clipAt(b, -dx, -dy);
-      middle = { x: (a.centre.x + b.centre.x) / 2, y: (a.centre.y + b.centre.y) / 2 };
-      const along = (p: Point): number => (p.x - a.centre.x) * dx + (p.y - a.centre.y) * dy;
-      const [ls, lm, lt] = [along(s), along(middle), along(t)];
-      if (!(Math.min(ls, lt) <= lm && lm <= Math.max(ls, lt))) {
-        middle = { x: (s.x + t.x) / 2, y: (s.y + t.y) / 2 };
-      }
-      points = [s, middle, t];
-    }
+    const ai = indexById.get(e.start);
+    const bi = indexById.get(e.end);
+    if (ai === undefined || bi === undefined) continue;
+    const a = blocks[ai]!;
+    const b = blocks[bi]!;
+    const kind: BlockEdgeLayout['kind'] = a === b ? 'loop' : 'line';
+    const { points, middle } = a === b ? loopGeometry(a, angle, loopReach) : lineGeometry(a, b);
     const label = labelRoom(e, middle, measure);
-    out.push({
+    const edge: {
+      id: string;
+      ast: BlockEdge['ast'];
+      start: string;
+      end: string;
+      kind: BlockEdgeLayout['kind'];
+      points: Point[];
+      arrowTypeStart: BlockEdge['arrowTypeStart'];
+      arrowTypeEnd: BlockEdge['arrowTypeEnd'];
+      thickness: BlockEdge['thickness'];
+      pattern: BlockEdge['pattern'];
+      label?: PlacedLabel;
+    } = {
       id: e.id,
       ast: e.ast,
       start: e.start,
@@ -398,8 +549,9 @@ function edgesOf(
       arrowTypeEnd: e.arrowTypeEnd,
       thickness: e.thickness,
       pattern: e.pattern,
-      ...(label ? { label } : {}),
-    });
+    };
+    if (label) edge.label = label;
+    out.push(edge);
   }
   return out;
 }
@@ -418,9 +570,15 @@ function labelRoom(
   const measured = measure(edge);
   if (blank(measured.text)) return undefined;
   const patch = pxProfile.builder.labelPatch;
+  const width = measured.width + patch.x;
+  const height = measured.height + patch.y;
   return {
-    ...measured,
-    ...rectAt(middle.x, middle.y, measured.width + patch.x, measured.height + patch.y),
+    text: measured.text,
+    font: measured.font,
+    width,
+    height,
+    x: middle.x - width / 2,
+    y: middle.y - height / 2,
   };
 }
 
@@ -446,16 +604,46 @@ export function* drawnBoxes(
   }
 }
 
+interface BoundsAcc {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+function includeRect(acc: BoundsAcc, r: Rect): void {
+  const rx1 = r.x + r.width;
+  const ry1 = r.y + r.height;
+  if (r.x < acc.x0) acc.x0 = r.x;
+  if (r.y < acc.y0) acc.y0 = r.y;
+  if (rx1 > acc.x1) acc.x1 = rx1;
+  if (ry1 > acc.y1) acc.y1 = ry1;
+}
+
+function includePoint(acc: BoundsAcc, p: Point): void {
+  if (p.x < acc.x0) acc.x0 = p.x;
+  if (p.y < acc.y0) acc.y0 = p.y;
+  if (p.x > acc.x1) acc.x1 = p.x;
+  if (p.y > acc.y1) acc.y1 = p.y;
+}
+
 /** The union of everything drawn, and the margin around it; the margin alone when nothing is. */
 function boundsOf(blocks: readonly BlockNodeLayout[], edges: readonly BlockEdgeLayout[]): Rect {
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const [, r] of drawnBoxes({ blocks, edges })) {
-    x0 = Math.min(x0, r.x);
-    y0 = Math.min(y0, r.y);
-    x1 = Math.max(x1, r.x + r.width);
-    y1 = Math.max(y1, r.y + r.height);
+  const acc: BoundsAcc = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (const b of blocks) {
+    if (!b.outline) continue;
+    includeRect(acc, b.box);
+    if (b.label) includeRect(acc, b.label);
   }
-  if (x0 > x1) [x0, y0, x1, y1] = [0, 0, 0, 0];
+  for (const e of edges) {
+    for (const p of e.points) includePoint(acc, p);
+    if (e.label) includeRect(acc, e.label);
+  }
+  const empty = acc.x0 > acc.x1;
+  const x0 = empty ? 0 : acc.x0;
+  const y0 = empty ? 0 : acc.y0;
+  const x1 = empty ? 0 : acc.x1;
+  const y1 = empty ? 0 : acc.y1;
   const { margin } = BLOCK_METRICS;
   return {
     x: x0 - margin,

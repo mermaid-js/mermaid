@@ -6,11 +6,11 @@ import { REPO_ROOT } from '../corpus.ts';
 import { loadD3, v12ValueFormat, type D3 } from './d3.ts';
 
 /**
- * `treemap.valueFormat` (D409, D897, #485): the package's d3-format, with `$0,0` and `$<rest>`
+ * `treemap.valueFormat` (D409, D900, #485): the package's d3-format, with `$0,0` and `$<rest>`
  * on top, formats every value of `corpus/treemap-value-format.json` with every specifier there as
  * d3-format 3.1.2 does. Where v12 threw (`fallbacks`, a `$` and a rest d3 rejects) v13 falls back
  * to `,`. Where v12's `$`-with-comma special case dropped the format type or accepted non-d3
- * strings (`divergences`, D897), v13 passes the full rest after `$` to d3-format and falls back
+ * strings (`divergences`, D900), v13 passes the full rest after `$` to d3-format and falls back
  * to `,` if d3 rejects it.
  */
 interface Table {
@@ -38,7 +38,7 @@ function v12(specifier: unknown, value: number): string | undefined {
   }
 }
 
-/** Expected v13 output over real d3-format 3.1.2 (D409, D897). */
+/** Expected v13 output over real d3-format 3.1.2 (D409, D900). */
 function v13Oracle(specifier: unknown): (value: number) => string {
   const comma = d3.format(',');
   if (typeof specifier !== 'string' || specifier === '') return comma;
@@ -78,7 +78,7 @@ describe('treemap valueFormat against d3-format', () => {
     expect(threw).toEqual(TABLE.fallbacks);
   });
 
-  it('lists exactly the specifiers that diverge from v12 (D897)', () => {
+  it('lists exactly the specifiers that diverge from v12 (D900)', () => {
     const comma = d3.format(',');
     const diverged = TABLE.specifiers.filter((s) => {
       const oracle = v13Oracle(s);

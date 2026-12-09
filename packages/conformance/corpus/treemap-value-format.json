@@ -1,5 +1,5 @@
 {
-  "description": "treemap.valueFormat (D409, amended by D897): every specifier formats every value against d3-format 3.1.2, keeping `$0,0` and passing the full specifier after `$` to d3-format. Values are numbers, or strings Number() reads (NaN, Infinity, -0, 1e300). `fallbacks` lists specifiers v12 threw on; `divergences` lists `$`-with-comma specifiers whose v13 output intentionally differs from v12's buggy comma special case (D897).",
+  "description": "treemap.valueFormat (D409, amended by D900): every specifier formats every value against d3-format 3.1.2, keeping `$0,0` and passing the full specifier after `$` to d3-format. Values are numbers, or strings Number() reads (NaN, Infinity, -0, 1e300). `fallbacks` lists specifiers v12 threw on; `divergences` lists `$`-with-comma specifiers whose v13 output intentionally differs from v12's buggy comma special case (D900).",
   "specifiers": [
     ",",
     "",

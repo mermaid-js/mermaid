@@ -622,6 +622,7 @@ Sequence diagrams (`sequence` section, #145):
 | --- | --- | --- |
 | Default theme `default` (the flowchart section defaults to `redux-color` with `look: neo`) | Default theme `redux-color` for every diagram type, with v12's `look: neo` geometry. Set `theme: 'default'` for v12's default colours and classic geometry | D151 |
 | Themes `default`, `base`, `dark`, `forest`, `neutral`, `neo`, `neo-dark`, `redux`, `redux-dark`, `redux-color`, `redux-dark-color`, `null` | 13.0 ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes ported from v12, plus `default`, `dark`, `forest`, `neutral`, `base`, `neo` and `neo-dark`. `neo` is v12's `theme-neo.js` with v12's `look: neo` geometry (the redux family's), corner radius 3, its blurred shadow and no per-subgraph palette. `neo-dark` is v12's `theme-neo-dark.js` with the same geometry and tokens, cleaned up into a dark theme ([neo-dark](#neo-dark)). `null` renders `base`, with a `THEME_UNAVAILABLE` warning. An unknown name renders the default theme with the same warning | D151, D180, D181, D183, R-THEME-6, R-THEME-7 |
+| Font `"trebuchet ms", verdana, arial, sans-serif` in the classic themes, `"Recursive Variable", arial, sans-serif` in the redux themes, `arial, sans-serif` in `neo` and `neo-dark` | `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` in every theme and as the `fontFamily` default. Set `fontFamily` to get the v12 font back ([Default font](#default-font)) | D895 |
 | — | `theme: 'auto'`: the default theme, switching to `dark` under `prefers-color-scheme: dark` through a small custom-property `<style>` | R-THEME-8 |
 | Colours computed once in JS (khroma) and written into a `<style>` element | Colours are presentation attributes reading CSS variables: every theme variable is `--mermaid-<name>` on the host page, with the theme value as fallback; derived colours use `color-mix()`, and contrast text and `invert()` use relative colour syntax (`color(from …)`), so they follow a host override of the colour they derive from. A page can re-theme rendered SVGs with CSS. Limit: contrast text picks between the theme's two ink values; overriding the ink variables themselves (`--mermaid-textColor`) does not change contrast-derived text such as `nodeTextColor` (set `--mermaid-nodeTextColor` directly) `initialize({ output: { cssVariables: false } })` writes literal colours instead | R-THEME-2, R-THEME-3, R-THEME-4 |
 | `themeVariables` from diagram text checked against a character set only | Values are checked by kind (colour, length, font, weight) and a bad one, a misspelt colour included (`mainBkg: redd`), is dropped with `THEME_VARIABLE_DROPPED` and the theme's value kept. Names v13 does not use are ignored | R-SEC-3, D690 |
@@ -1016,7 +1017,7 @@ variables instead.
 | Gantt, gitGraph, treeView and railroad set their text with `.text()`: a `#35;` code drew `#`, a typed `&amp;` drew `&amp;` | Both are decoded, in the SVG and in text output; markup, `$$` and `fa:` still print as written in these types | D563 |
 | KaTeX math (`$$…$$`) | Rendered by the optional `@mermaid-js/plugin-math` (`registerExternalDiagrams([math])`): MathJax typesets the TeX into SVG paths, so glyph shapes differ from KaTeX's. MathJax loads only for a diagram with math; `renderSync` needs `prepare()` or `preload({ math: true })` first. TeX that does not parse is shown as written with a `MATH_ERROR` warning. Every label core lays out takes math: flowchart nodes, edges and subgraph titles; class, state and ER labels; sequence messages, notes, participants, fragment and box labels. Without the plugin the TeX is shown as written, with one `MATH_NOT_RENDERED` warning per render. Text output always shows the TeX as written, with one `ASCII_DROPPED` warning (`feature: 'math'`). `legacyMathML` and `forceLegacyMathML` are ignored. See [Math](#math) | D5, D175, D176, D178, D179 |
 | `fa:fa-car` in HTML labels: an icon from a registered pack, else `<i class="fa fa-car">` for Font Awesome's CSS to draw | An icon from a registered Iconify pack, drawn as SVG paths by the optional `@mermaid-js/plugin-icons`, in every label core lays out (sequence too); page CSS draws nothing. An icon that does not resolve is shown as written, with one `ICON_NOT_RENDERED` warning per render. See [Icons](#icons) | D290, D291, D292, D296 |
-| Text measured by the browser | Measured by canvas when present, else by built-in tables for Trebuchet MS, Verdana, Arial and Courier New (the monospace names use Courier New's, D644) and any `fontTables` the integrator adds (D645); line height comes from the font, so labels are not pixel-equal with v12 | R-TEXT-4 |
+| Text measured by the browser | Measured by canvas when present, else by the built-in sans table, read from Arimo (also used for Arial, Liberation Sans and Helvetica, D895), and Courier New's (the monospace names use it, D644), and by any `fontTables` the integrator adds (D645), such as `mermaid/fonts/trebuchet-ms.json` and `mermaid/fonts/verdana.json`; line height comes from the font, so labels are not pixel-equal with v12 | R-TEXT-4 |
 | Labels wrap at `flowchart.wrappingWidth` (HTML labels) | Node labels, plain and markdown alike, wrap at `wrappingWidth` (120) and are widened to `minNodeWidth` (120), except circles; edge labels wrap at 200. CJK text breaks between characters, a line breaks after a hyphen between letters as HTML labels did (`subcontainer-` / `sibling`), and a word wider than the wrap width stays whole and widens its box (the text output still splits it) | #394, #1547, D852 |
 
 ### Math
@@ -1372,6 +1373,12 @@ rewriting the source: every position in an error refers to the text you wrote. T
 differences, all checked against v12 over the e2e corpus:
 
 - The first closing `---` line ends the front matter (v12's regex could close at a later one).
+  One case follows v12: a `---` directly after the opening one, with another `---` after it, is
+  the YAML's document marker, and the later `---` ends the front matter (D894). With no later
+  `---` it ends an empty front matter and the diagram is drawn; v12 rejected that text. For
+  editor integrators: in that last form the first-paint highlighters (Monarch, Lezer, TextMate)
+  cannot look ahead for a later `---`, so they colour the diagram as front matter that is not
+  closed. The semantic tokens are right.
 - A closing `---` at the end of the text without a final newline is accepted.
 - Blank lines before the opening `---` are accepted (v12 `render()` rejected them; `run()`
   trimmed them).
@@ -2426,6 +2433,17 @@ Class lists are written with single spaces and no trailing blank.
   `redux-dark-color`. They cycle through the twelve slots, so v12's black columns past the tenth
   are gone, and those three dark themes darken where v12 left them light
   ([Kanban SVG structure](#kanban-svg-structure)).
+- **Column titles** (D893) are drawn in `textColor` where it reaches
+  4.5:1 on the column's fill, and in black or white, whichever reads better, where it does not.
+  v12 drew every title in `textColor`. Darkening by 10 leaves the bright columns of
+  `redux-dark-color` bright, so all its titles are black, where v12 drew `#cccccc` on its
+  lightened columns at 1.13 to 1.34:1. The other titles that change: the light grey column of `redux-dark` and
+  `neo-dark` (black), four columns of `dark` (two black, two white) and the two mid-grey columns
+  of `neutral` (white). `themeVariables.kanbanColumnLabel<n>` sets the ink of one `cScale` slot. A host page's
+  `--mermaid-textColor` recolours card text but no longer the column titles: the inks a title
+  chooses between are fixed when the diagram is rendered. The choice still follows the fill, so a
+  host that sets `--mermaid-kanbanColumn<n>` can move that title to another of them. Set
+  `--mermaid-kanbanColumnLabel<n>` for a title.
 - **`theme: dark` with `themeVariables.darkMode: true`** (D741): the columns lighten, as under
   `theme: dark` alone, where v12 darkened them. The dark theme's columns follow v12's `dark`,
   which never set `darkMode`; an author's `darkMode` darkens only a light theme.
@@ -2462,12 +2480,12 @@ order. Every column and card carries `data-id` and `data-ast`, its item's AST id
 | Each column and card had `id="<render id>-<item id>"`, which a repeated id duplicated | No element id at all: kanban has no title or description statement, so not even `<render id>-title`/`-desc` | No colliding ids (R-A11Y-1) |
 | Column: `<g class="cluster <classes> section-<k>" id data-look>` with a `<rect>` (a rough `<path>` under `look: handDrawn`) and a `g.cluster-label` around a `<foreignObject>`; an unclassed column wrote the class `undefined` | `<g class="cluster section-<k>[ <classes>]" data-id data-ast>` with the `<rect>`, optional `<g class="kanban-icon">` before the title when the column has an icon (D816), and `<g class="cluster-label">` holding a `<text>` centred on the column (together with its icon when side by side); no `undefined` class, no `data-look` | One element per item maps it to its source (R-PARSE-8), D816 |
 | Card: `<g class="node undefined" id>` (or `node <classes>`) with `<rect class="basic label-container __APA__">`, an unclassed priority `<line>` and three labels in `<foreignObject>`s, the ticket's inside `<a class="kanban-ticket-link">` | `<g class="node[ <classes>]" data-id data-ast>` with `<rect class="basic label-container">`, `<line class="kanban-priority">` when there is a bar, optional `<g class="kanban-icon">` before the title when the card has an icon (D816), then `<g class="label">` for the title, the ticket (inside the link, when there is one) and the assignee, each holding a `<text>`: the title (shifted past the icon slot when present) and ticket left-aligned 10 px in from the card's left edge, the assignee right-aligned (`text-anchor="end"`) 10 px in from its right edge; no `undefined`, no `__APA__` | Same |
-| Item icons (`::icon(…)` and `@{ icon }`): parsed into the model and never drawn | `<g class="kanban-icon" transform="translate(x,y)">` holding the glyph from `RenderContext.icon` (one title line high, painted in `textColor`, D297), or v12's `?` square scaled to the slot with one `ICON_NOT_RENDERED` when unresolved, or omitted quietly during a `'pending'` placeholder render (D299) | D292, D293, D297, D299, D816 |
+| Item icons (`::icon(…)` and `@{ icon }`): parsed into the model and never drawn | `<g class="kanban-icon" transform="translate(x,y)">` holding the glyph from `RenderContext.icon` (one title line high, painted in `textColor`, or in the column's title ink on a column, D297), or v12's `?` square scaled to the slot with one `ICON_NOT_RENDERED` when unresolved, or omitted quietly during a `'pending'` placeholder render (D299) | D292, D293, D297, D299, D816 |
 | Labels: markdown HTML in `<foreignObject>`, wrapped by the browser; a raw line break in a quoted label became a `<br>` and broke the line | `<text>`/`<tspan>` from core's label layout, for all four kinds: `<br>`, the drawn tags, entities, math and `fa:` icons work, and Markdown only in a label wholly in backticks (D712); titles wrap at `W − 20`, centred (columns), and `W − 35` (cards, tickets and assignees), 10 px inside each side, and a word wider than that breaks (D764, D765); a raw line break in a quoted label breaks the line, as in v12 | R-TEXT-1, D372, D641, D712, D764, D765 |
 | Ticket link: `xlink:href` set to `ticketBaseUrl.replace('#TICKET#', ticket)` (so `$&` in a ticket expanded to the match), `target="_blank"`, no check (only DOMPurify removed a `javascript:` URL); underlined by `.kanban-ticket-link` in the `<style>` | `<a class="kanban-ticket-link" href target="_blank" rel="noopener noreferrer" text-decoration="underline">`. The first `#TICKET#` is replaced with the ticket taken literally (`$&` stays `$&`), not percent-encoded, and the URL passes the link check (`securityLevel`, `linkSchemes`). A refused URL draws the ticket as plain text with one `URL_REFUSED` warning. No link without a ticket or a `ticketBaseUrl` | R-SEC-4, R-SEC-6, R-SVG-4, D377 |
 | Priority: a 4 px line in `red`, `orange`, `blue` or `lightblue` for `Very High`, `High`, `Low`, `Very Low` (exact case); `Medium`, any other value and a non-string drew the line with no stroke (invisible) | The same four colours, in every theme; anything else draws no line. One `KANBAN_PRIORITY` warning per render names each card value that is none of the four nor `Medium` (a non-string is never one of them), with the cards' AST ids. A column's priority is not drawn or checked | D375, D376 |
 | A card's ticket (left) and assignee (right) on one row under the title, whatever their widths: long ones were drawn over each other and ran past the card's bottom | The same row when they fit side by side. When their widths fill the row (the card's width less 10 px at each side), the assignee goes on a row of its own under the ticket, still right-aligned, and the card grows by both rows, the title 10 px below its top and the assignee 10 px above its bottom, as the text output does | D647 |
-| Colours from the `<style>`: `.section-<k> rect { fill, stroke: lighten(cScale<k+1>, 10) }` (`darken` under `darkMode`), no rule past column 10, so those columns drew black; `.node rect { fill: background; stroke: nodeBorder; stroke-width: 1px }`; HTML labels in `textColor` | Presentation attributes reading `var(--_x)` aliases on the root `style`. Column k fills and strokes `kanbanColumn<(k + 1) mod 12>`, kanban's own theme variable: `cScale<n>` lightened by 10, darkened under a dark theme or `darkMode` (the `dark` trait, so `neo-dark`, which v12 left light, darkens). Columns cycle through the twelve slots and are never black; `cScale<n>` overrides recolour them, and `--mermaid-kanbanColumn<n>` sets one directly. Card rects take `background` and `nodeBorder`, 1 px, `rx`/`ry` 5; column titles and every card label `textColor` | D152, D331, D374 |
+| Colours from the `<style>`: `.section-<k> rect { fill, stroke: lighten(cScale<k+1>, 10) }` (`darken` under `darkMode`), no rule past column 10, so those columns drew black; `.node rect { fill: background; stroke: nodeBorder; stroke-width: 1px }`; HTML labels in `textColor` | Presentation attributes reading `var(--_x)` aliases on the root `style`. Column k fills and strokes `kanbanColumn<(k + 1) mod 12>`, kanban's own theme variable: `cScale<n>` lightened by 10, darkened under a dark theme or `darkMode` (the `dark` trait, so `neo-dark`, which v12 left light, darkens). Columns cycle through the twelve slots and are never black; `cScale<n>` overrides recolour them, and `--mermaid-kanbanColumn<n>` sets one directly. Card rects take `background` and `nodeBorder`, 1 px, `rx`/`ry` 5; every card label `textColor`. Column k's title and icon take `kanbanColumnLabel<(k + 1) mod 12>`: `textColor` where it reaches 4.5:1 on the column's fill, else black or white, whichever reads better (mermaid-js/mermaid-v13#1663) | D152, D331, D374 |
 | `look: neo` put the global `[data-look="neo"].cluster rect` gradient stroke and shadow on column rects | `look` is ignored; kanban differs between the four families by colour only, with no gradient and no shadow | D153, D227 |
 | `look: handDrawn` sketched columns only (cards never got the look), and the card code that would have sketched them dropped the priority bar | With `@mermaid-js/plugin-hand-drawn`, columns (`group`) and cards (`node`) are sketched through `w.outline`; the priority bar, the link and the text are not, and the bar is kept | D379 |
 | The mindmap rules v12's kanban style sheet carried (`.edge`, `.section-edge-*`, `.edge-depth-*`, `.node-icon-*`, `.section-root`, `.disabled`, `.kanban-label`, `.icon-container`, `.section-<k> line`, `.section-<k> text`) | Not ported: they matched nothing in a kanban board | — |
@@ -2534,7 +2552,7 @@ every e2e fixture, the v12 spec strings and the syntax page; grammar in
 | Section colours wrapped round all 13 slots of the fill scale, so the 13th distinct section name (and the 26th, …) took the root's `transparent`: no fill, no outline, and its leaves floated on the canvas | Sections cycle through `cScale0`–`cScale11` and skip the root's slot: the 13th name takes `cScale0`, the 14th `cScale1`, and so on. Every section from the 13th distinct name on is one colour away from v12; diagrams with 12 or fewer section names are unchanged | D612 |
 | Labels and values fitted with `getComputedTextLength()` in the browser and clipped to their box | The same fitting rules (shrink 1 px at a time, section headers truncated with `...`), measured by the injected measurer; text is kept inside its box instead of clipped: a section label or value that does not fit is left out, and the label of a treemap of more than 20 leaves that is still too wide at the smallest size is truncated with `...`. Entities decode | D405 |
 | Every label (title, section, leaf) printed as written: tags such as `<b>` and `<br>`, a written `\n` and a markdown string `"`…`"` appeared as text | Labels follow the common label rule. The common tags draw (`<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<br>`), a written `\n` breaks the line, and a markdown string `"`…`"` is markdown without its backticks. Plain `**bold**`, `_ital_` and a code span are still drawn as written, and a render with such a label gives one `MARKDOWN_NOT_READ` warning; `markdownAlwaysOn: true` (global or `treemap.markdownAlwaysOn`) draws every label as markdown. A leaf label of several lines is fitted as one block; a section header is one line high, so it keeps a label's first line with `...` after it; a title of several lines widens the title band. A styled label that does not fit is truncated run by run, the `...` in the style of the character before it | #1368 |
-| `valueFormat` passed to d3-format, with v12's own `$0,0`, `$…,…` and `$x` cases; `$…,…` kept only `/\.\d+/` and dropped the format type (so `$,.2f` and `$,.0f` printed scientific notation); a specifier d3 rejects fell back to `,`, and `$` with such a rest (`$abc`) threw | d3-format's specifier grammar re-implemented in the package, keeping `$0,0` and passing the full specifier after `$` to d3-format: `$,.2f`, `$,.0f`, `$,d`, etc. honour their format type, sign, alignment and width. Any `$` specifier whose rest d3 rejects (`$abc`, `$0,0.00`, `$#,##0`) falls back to `,` | D409, D897 |
+| `valueFormat` passed to d3-format, with v12's own `$0,0`, `$…,…` and `$x` cases; `$…,…` kept only `/\.\d+/` and dropped the format type (so `$,.2f` and `$,.0f` printed scientific notation); a specifier d3 rejects fell back to `,`, and `$` with such a rest (`$abc`) threw | d3-format's specifier grammar re-implemented in the package, keeping `$0,0` and passing the full specifier after `$` to d3-format: `$,.2f`, `$,.0f`, `$,d`, etc. honour their format type, sign, alignment and width. Any `$` specifier whose rest d3 rejects (`$abc`, `$0,0.00`, `$#,##0`) falls back to `,` | D409, D900 |
 | A `treemap` config value of the wrong type or a negative length (`padding: -5`, `nodeWidth: "wide"`) was used as it was | A number, or a numeric string as its number, of 0 or more; anything else draws with the default and one `TREEMAP_CONFIG_INVALID` warning per key. `nodeWidth`/`nodeHeight` of 0 still draws v12's 960 × 500 canvas, and an empty `valueFormat` is `,` | D226 |
 | The `treemap` section's `borderWidth`, `valueFontSize` and `labelFontSize` had defaults and were never read | Accepted and ignored, with no warning ([Config](#config)) | |
 | `themeVariables.treemap.*`: of the twelve keys v12's styles read, only `titleColor` and `titleFontSize` took effect (the section and leaf rules never matched, the label and value rules lost to inline attributes) | `titleColor` and `titleFontSize` set `treemapTitleColor` and `treemapTitleFontSize` (also flat; the flat name wins when both are set). `sectionStrokeColor`, `sectionStrokeWidth`, `sectionFillColor`, `leafStrokeColor`, `leafStrokeWidth`, `leafFillColor`, `labelColor`, `labelFontSize`, `valueColor` and `valueFontSize` are accepted and change nothing, as in v12 | D407, D335, D540 |
@@ -3500,6 +3518,73 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   `ASCII_DROPPED` warning (`feature: 'layout'`) and no `SWIMLANE_*` warning, as for any engine
   text output does not use (D179, D534); a flowchart with `layout: swimlane` draws the same.
 
+## Default font
+
+Every built-in theme draws and measures text in one stack (D895):
+
+```css
+Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
+```
+
+| Theme | v12 font | v13 font |
+| --- | --- | --- |
+| `default`, `base`, `dark`, `forest`, `neutral` | `"trebuchet ms", verdana, arial, sans-serif` | The stack above |
+| `redux`, `redux-color`, `redux-dark`, `redux-dark-color` | `"Recursive Variable", arial, sans-serif` | The stack above |
+| `neo`, `neo-dark` | `arial, sans-serif` | The stack above |
+
+The `fontFamily` config default is the same stack, without v12's trailing `;`. Font size and
+weight stay as each theme had them.
+
+**Why.** Arimo, Arial, Liberation Sans and Helvetica have the same advance widths, so one metric
+table sizes the boxes right whichever of them draws the text: Arial on macOS and Windows,
+Liberation Sans or Arimo on Linux. Trebuchet MS and Verdana have no open font with the same
+widths, so on a Linux server or in a container their text was sized for a font that was not
+there. Nothing loaded Recursive, and the table measurer sized it as Arial. Arimo comes first so
+that a page which loads it draws the same glyphs on every platform; a page that does not load
+it loses nothing. Mermaid ships no font file and emits no `@font-face`.
+
+Text in the classic themes is a little narrower than in Trebuchet MS, and boxes shrink to fit it. The
+sans table is read from Arimo; it equals v12's Arial widths except bold `µ` (D897).
+
+**Getting the v12 font back.** Set `fontFamily` to the v12 value, in `initialize()` or in the
+diagram's front matter. It also sets `themeVariables.fontFamily`, which drawing and measuring
+use:
+
+```js
+mermaid.initialize({ fontFamily: '"trebuchet ms", verdana, arial, sans-serif' });
+```
+
+```yaml
+---
+config:
+  fontFamily: '"Recursive Variable", arial, sans-serif'
+---
+```
+
+A page can also set `--mermaid-fontFamily` on a parent element. With `run()` and `mount()` the
+SVG draws with it and is measured with it, because they read it from the element. `render()`
+does not read it: SVG from `render()` placed under such a parent draws in that font but was
+measured in the config's `fontFamily`, so set the same `fontFamily` in the config as above.
+
+Where a canvas is available (a browser, or a worker with `OffscreenCanvas`), text is measured in
+the font the browser draws, and nothing more is needed. Where none is (Node, a worker without
+one) and under `deterministic: true`, which also overrides a custom measurer, text is measured
+with metric tables. Core's built-in tables are the sans table (Arimo, Arial, Liberation Sans,
+Helvetica) and Courier New. Trebuchet MS and Verdana are no longer built in: pass their table in
+`fontTables` (D645), or they are measured as Arimo.
+
+```js
+import trebuchet from 'mermaid/fonts/trebuchet-ms.json' with { type: 'json' };
+import verdana from 'mermaid/fonts/verdana.json' with { type: 'json' };
+
+mermaid.initialize({
+  fontFamily: '"trebuchet ms", verdana, arial, sans-serif',
+  fontTables: [trebuchet, verdana],
+});
+```
+
+Recursive is measured as Arimo unless its table is passed in `fontTables` the same way.
+
 ## Ishikawa diagram
 
 The ishikawa parser accepts the v12 language (`ishikawa` and `ishikawa-beta`, any case; oracle
@@ -3869,9 +3954,8 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
   three sides, at every nesting level. v12 left about 8 to 12 px there. The concurrency regions
   of a composite start at that line, so their dividers run from it to the bottom border. Titled
   composites are 16 px taller than before; the title keeps its place in the strip.
-- **Transition curves** (D733, #1324, #1325): `state.curve` sets how transitions and note
-  connectors are drawn, then the top-level `curve`, then `curved`, today's look, so a diagram
-  that sets neither draws as before. `flowchart.curve` no longer changes state diagrams: v12's
+- **Transition curves** (D733, D892): `state.curve` sets how transitions and note
+  connectors are drawn, then the top-level `curve`, then `rounded`. Set `state.curve: basis` for the previous S-curves. `flowchart.curve` no longer changes state diagrams: v12's
   shared edge renderer fell back to it, v13 does not, so a v12 author who set it for state
   edges sets `state.curve` or `curve` instead. A self-transition stays `rounded`, and text
   output stays stepped. A name outside the list is drawn `rounded` and warns `CURVE_UNKNOWN`

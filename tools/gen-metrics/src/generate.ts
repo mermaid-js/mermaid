@@ -27,8 +27,11 @@ function pack(face: Face, label: string): string {
   return out;
 }
 
-/** Returns the source of `packages/core/src/text/metrics.ts`. */
-export function generateMetrics(families: readonly FamilyFonts[]): string {
+/**
+ * Returns the source of `packages/core/src/text/metrics.ts`, or with another `name`, of a module
+ * whose rows are packed the same way (`opt-in-metrics.ts`).
+ */
+export function generateMetrics(families: readonly FamilyFonts[], name = 'FACES'): string {
   const rows = families.map(({ family, regular, bold }) => {
     const r = readFace(regular);
     const b = readFace(bold);
@@ -46,7 +49,9 @@ export function generateMetrics(families: readonly FamilyFonts[]): string {
     '// `pnpm --filter @mermaid-js/gen-metrics generate`.\n' +
     '// Per family: ascent, descent, line gap (thousandths of an em, from hhea), then regular\n' +
     '// and bold advance widths for U+0020–U+007E and U+00A0–U+00FF, two base-36 digits each.\n' +
-    'export const FACES: Record<string, readonly [number, number, number, string, string]> = {\n' +
+    '// A null prototype, so a family named `constructor` or `__proto__` has no row.\n' +
+    `export const ${name}: Record<string, readonly [number, number, number, string, string]> = {\n` +
+    '  __proto__: null as never,\n' +
     rows.join('') +
     '};\n'
   );

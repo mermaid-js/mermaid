@@ -330,11 +330,12 @@ describe('config sources', () => {
 
   it('uses a font family from initialize() for drawing and measuring', async () => {
     const m = createMermaid();
-    m.initialize({ fontFamily: 'Verdana' });
+    // A family with a built-in table of its own: Verdana's is opt-in since D895.
+    m.initialize({ fontFamily: '"Courier New"' });
     const text = 'flowchart LR\n  A -- WWWWWWWW --> B';
     const wide = await m.render('f', text);
     const base = await createMermaid().render('f', text);
-    expect(wide.svg).toContain('Verdana');
+    expect(wide.svg).toContain('Courier New');
     expect(wide.width).not.toBe(base.width);
   });
 });
@@ -458,7 +459,9 @@ describe('securityLevel (R-SEC-4, R-SEC-6, D854)', () => {
     m.initialize({ securityLevel: 'stricter' });
     const fm = `---\nconfig:\n  securityLevel: loose\n---\n${text}`;
     const dir = `%%{init: {"securityLevel": "strict"}}%%\n${text}`;
-    for (const src of [fm, dir]) {
+    // The block after a document-start marker is config too (D894).
+    const marker = `---\n---\nconfig:\n  securityLevel: loose\n---\n${text}`;
+    for (const src of [fm, dir, marker]) {
       const result = await m.render('s', src);
       expect(hrefs(result.svg)).toEqual(['/docs/d']);
       expect(result.warnings.map((w) => w.code)).toContain('CONFIG_SECURE_KEY');

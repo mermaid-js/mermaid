@@ -1,8 +1,17 @@
 import type { DiagramThemeTable } from '@mermaid-js/core/theme';
-import { perSlot } from './columns.ts';
+import { columnLabelVar, perSlot } from './columns.ts';
 import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
 
-const lighter = perSlot((n) => `lightenHsl(cScale${n}, 10%)`);
+/**
+ * A column title's ink (D893): `textColor` where it reaches AA on the
+ * column's fill, else black or white, whichever reads better there. The same in every theme.
+ */
+const labels = perSlot(
+  (n) => `contrast(kanbanColumn${n}, textColor, contrast(kanbanColumn${n}, #000000, #ffffff))`,
+  columnLabelVar
+);
+
+const lighter = { ...perSlot((n) => `lightenHsl(cScale${n}, 10%)`), ...labels };
 
 /**
  * Kanban's theme table (`DiagramPlugin.theme`, D331, D374, D741;
@@ -17,7 +26,7 @@ export const theme: DiagramThemeTable = {
   vars: THEME_VARIABLE_TABLE,
   rules: {
     light: lighter,
-    dark: perSlot((n) => `darkenHsl(cScale${n}, 10%)`),
+    dark: { ...perSlot((n) => `darkenHsl(cScale${n}, 10%)`), ...labels },
   },
   families: { classic: { dark: { rules: lighter } } },
 };
