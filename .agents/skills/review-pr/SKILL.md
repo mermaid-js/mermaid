@@ -27,7 +27,7 @@ Documents disagree in places. Apply this order, and when a PR followed the losin
 2. Decisions (`v13/docs/decisions/`, then `DECISIONS.md`) beat `DESIGN.md` and `REQUIREMENTS.md`.
 3. `AGENTS.md` and `v13/docs/RELEASING.md` beat `packages/docs/community/contributing.md` and `.github/pull_request_template.md`.
 
-Known cases are listed at the end of [references/checklists.md](references/checklists.md).
+The conflicts known when this skill was written were corrected in #9123. A new one is itself a finding (🟡, under "Pre-existing" when the PR did not cause it), so that the losing document gets corrected.
 
 ## Step 1: Scope
 

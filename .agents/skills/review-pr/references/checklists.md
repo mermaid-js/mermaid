@@ -120,15 +120,3 @@ Apply when the diff touches `packages/core/src/svg`, URLs or links, colours or s
 
 - `pnpm regen` was run and its output is committed. Every schema key has an `x-mermaid` annotation. (AGENTS; `tools/gen-config`)
 - A new config key has the v12 default when v12 had the key.
-
-## Known conflicts between documents
-
-Apply the order in SKILL.md. Until the losing documents are corrected:
-
-| Subject | Apply | Stale |
-| --- | --- | --- |
-| Changeset bump | `patch` by default, `minor` only to call a feature out (RELEASING §3, AGENTS) | contributing and the PR template say `minor` for every feature |
-| Where a decision is recorded | A file in `v13/docs/decisions/` (D636) | `port-diagram/README.md` says a row in `DECISIONS.md` |
-| PR base branch | `develop` (D885) | `docs/agents/issue-tracker.md` says `mermaid-v13` |
-| `securityLevel` | Three levels, `strict` by default (D854) | DESIGN §10, §12.3 and R-SEC-6 describe two levels |
-| Size limits | `packages/mermaid/size-budget.json` | The numbers in DESIGN §14, R-PERF-1 and R-PERF-8 |
