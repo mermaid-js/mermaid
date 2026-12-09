@@ -111,9 +111,10 @@ record("fixture-sans-bold.woff2", save(f, "fixture-sans-bold.woff2", woff2=True)
 f = rename(subset_font(TTFont(source_sans), ASCII + LATIN1), "Fixture Serif")
 record("fixture-cff.otf", save(f, "fixture-cff.otf"))
 
-# Variable: Arimo (wght 400–700), a–z and the sample's ASCII. With HVAR (TTF), and without it
+# Variable: Arimo (wght 400–700), a–z and the sample's Latin-1, whose accented letters are
+# composite glyphs. With HVAR (TTF), and without it
 # (TTF and WOFF2), where the advances come from gvar's phantom points.
-VAR_CODES = sorted(set(range(0x61, 0x7B)) | {c for c in SAMPLE_CODES if c < 0x7F})
+VAR_CODES = sorted(set(range(0x61, 0x7B)) | {c for c in SAMPLE_CODES if c < 0x100})
 base = to_bytes(rename(subset_font(TTFont(arimo), VAR_CODES), "Fixture Var"))
 for name, drop_hvar, woff2 in [
     ("fixture-var.ttf", False, False),
@@ -126,7 +127,7 @@ for name, drop_hvar, woff2 in [
     record(name, save(f, name, woff2), (400, 550, 700))
 
 # Variable with two axes and avar: Recursive's MONO and wght (CASL, CRSV and slnt pinned at their
-# defaults), a–z and the sample's ASCII. Its sans advances do not change with wght; MONO's do.
+# defaults), a–z and the sample's Latin-1. Its sans advances do not change with wght; MONO's do.
 f = instancer.instantiateVariableFont(TTFont(recursive), {"CASL": 0, "CRSV": 0.5, "slnt": 0})
 f = rename(subset_font(f, VAR_CODES), "Fixture Recursive")
 record(

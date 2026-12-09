@@ -52,7 +52,8 @@ function expectClose(actual: number[], expected: number[]): void {
 }
 
 const LATIN = 'Hamburgefonstiv 0123 ÀÉßü';
-const VAR_TEXT = 'Hamburgefonstiv 0123';
+// The accented letters are composite glyphs, whose phantom points follow their components.
+const VAR_TEXT = 'Hamburgefonstiv 0123 ÀÉßü';
 const GREEK = 'Αλφαβήτα';
 const CYRILLIC = 'Жизнь';
 

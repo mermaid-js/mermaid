@@ -7,10 +7,10 @@ Small subsets of open fonts, for the specs of `mermaid font-table` (D895, mermai
 | `fixture-sans.ttf` | Arimo `ofl/arimo/Arimo[wght].ttf` | OFL 1.1, [OFL-arimo.txt](OFL-arimo.txt) | Static TrueType at wght 400: ASCII, Latin-1, Greek and Cyrillic, outlines emptied (only advances are read) |
 | `fixture-sans-bold.woff2` | the same Arimo | OFL 1.1, [OFL-arimo.txt](OFL-arimo.txt) | WOFF2 at wght 700: ASCII and Latin-1 with outlines; `glyf`, `loca` and `hmtx` transformed |
 | `fixture-cff.otf` | Source Sans 3 `OTF/SourceSans3-Regular.otf` | OFL 1.1, [OFL-source-sans.txt](OFL-source-sans.txt) | OpenType with CFF outlines: ASCII and Latin-1 |
-| `fixture-var.ttf` | the same Arimo | OFL 1.1, [OFL-arimo.txt](OFL-arimo.txt) | Variable, axis `wght` 400–700, with `HVAR`: a–z and the sample's ASCII |
+| `fixture-var.ttf` | the same Arimo | OFL 1.1, [OFL-arimo.txt](OFL-arimo.txt) | Variable, axis `wght` 400–700, with `HVAR`: a–z and the sample's Latin-1 (its accented letters are composite glyphs) |
 | `fixture-var-gvar.ttf` | the same Arimo | OFL 1.1, [OFL-arimo.txt](OFL-arimo.txt) | `fixture-var.ttf` without `HVAR`: advances come from `gvar`'s phantom points |
 | `fixture-var-gvar.woff2` | the same Arimo | OFL 1.1, [OFL-arimo.txt](OFL-arimo.txt) | `fixture-var-gvar.ttf` as WOFF2 with `glyf`, `loca` and `hmtx` transformed |
-| `fixture-recursive.ttf` | Recursive `ofl/recursive/Recursive[CASL,CRSV,MONO,slnt,wght].ttf` | OFL 1.1, [OFL-recursive.txt](OFL-recursive.txt) | Variable, axes `MONO` and `wght` (CASL, CRSV and slnt pinned at their defaults), with `avar` and `HVAR`: a–z and the sample's ASCII. Its sans advances do not change with `wght`; `MONO`'s do |
+| `fixture-recursive.ttf` | Recursive `ofl/recursive/Recursive[CASL,CRSV,MONO,slnt,wght].ttf` | OFL 1.1, [OFL-recursive.txt](OFL-recursive.txt) | Variable, axes `MONO` and `wght` (CASL, CRSV and slnt pinned at their defaults), with `avar` and `HVAR`: a–z and the sample's Latin-1. Its sans advances do not change with `wght`; `MONO`'s do |
 
 `expected.json` holds each font's own advances, in font units, for the code points of a sample string, as fontTools reads them: at the default instance, and for the variable fonts at the instances fontTools' instancer makes (`400` is wght 400; `MONO=1,wght=400` names more axes). The specs compare the generated tables with it.
 
