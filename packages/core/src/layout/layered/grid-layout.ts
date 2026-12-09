@@ -5,7 +5,8 @@
 //
 // What the layered engine does differently on a grid of character cells, while it lays out and
 // while it places groups: rounding to cells, one cell for each edge end, one row for each track.
-import { Kind, type LNode } from './layered.ts';
+import * as Kind from './kind.ts';
+import type { LNode } from './layered.ts';
 import type { CEdge, CNode } from './compound.ts';
 import type { LayoutMetrics } from '../units.ts';
 import { f64 } from './scratch.ts';

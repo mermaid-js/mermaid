@@ -3,7 +3,7 @@
 // frame. The algorithm is unchanged.
 // cspell:ignore segs
 //
-import { ease, type LayeredOptions } from './layered.ts';
+import { ease, easeAt, type LayeredOptions } from './layered.ts';
 import { pxProfile } from '../units.ts';
 import { copy, f64, i32, scratch, u8 } from './scratch.ts';
 import type { CEdge, CNode } from './compound.ts';
@@ -191,9 +191,8 @@ function curvePieces(s: Segs, part: number, r: number[], k: number, x0: number, 
   let py = y0;
   for (let i = 1; i <= CURVE_PIECES; i++) {
     const t = i / CURVE_PIECES;
-    const u = 1 - t;
     const across = t * t * (3 - 2 * t);
-    const along = 3 * c * t * u * u + 3 * (1 - c) * t * t * u + t * t * t;
+    const along = easeAt(c, t);
     const x = x0 + (x1 - x0) * (down ? across : along);
     const y = y0 + (y1 - y0) * (down ? along : across);
     addSeg(s, part, px, py, x, y);

@@ -35,15 +35,16 @@
 
 import { pxProfile, type LayoutMetrics } from '../units.ts';
 import { copy, f64, i32, scratch, u8 } from './scratch.ts';
+import * as End from './end.ts';
 import type { GridHooks } from './grid.ts';
+import * as Kind from './kind.ts';
 
-export const Kind = { Node: 0, Dummy: 1, Label: 2, StartPort: 3, EndPort: 4 } as const;
-export type Kind = (typeof Kind)[keyof typeof Kind];
+export type NodeKind = (typeof Kind)[keyof typeof Kind];
 
 export interface LNode {
   w: number;
   h: number;
-  kind: Kind;
+  kind: NodeKind;
   pin: number;
   // Port's cross-flow destination; NaN if unknown. Fully hinted port ranks keep this order.
   hint: number;
@@ -176,7 +177,7 @@ export function layoutInputs(nodes: readonly LNode[], edges: readonly LEdge[]): 
   return inputs;
 }
 
-export function lnode(w: number, h: number, kind: Kind = Kind.Node): LNode {
+export function lnode(w: number, h: number, kind: NodeKind = Kind.Node): LNode {
   return { w, h, kind, pin: 0, hint: NaN, key: NaN, span: 0, bias: 0, x: 0, y: 0, rank: 0 };
 }
 
@@ -255,9 +256,6 @@ const MAX_WEIGHED = 400;
 const SAMPLES = 16;
 const LINE_A = new Float64Array(2 * SAMPLES + 2);
 const LINE_B = new Float64Array(2 * SAMPLES + 2);
-
-const End = { Held: 0, Leaves: 1, Arrives: 2 } as const;
-type End = (typeof End)[keyof typeof End];
 
 function isDummy(kind: number): boolean {
   return kind === Kind.Dummy || kind === Kind.Label;
@@ -757,7 +755,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
   }
 
   // Ranks that hold only border ports or their pass-through dummies need little room of their own.
-  const portOnly = (r: number, kind: Kind): boolean => {
+  const portOnly = (r: number, kind: NodeKind): boolean => {
     let found = false;
     for (let i = layerStart[r]!; i < layerStart[r + 1]!; i++) {
       const k = KIND[order[i]!]!;
@@ -943,8 +941,8 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
     }
     pts.push(last.x + (e.reversed ? e.tailDx : e.headDx), last.y - last.h / 2);
     if (!opt.tracks && !opt.straight) {
-      clearRankEnd(g, nodes, pts, e.reversed ? e.head : e.tail, false, bandBottom[first.rank]!);
-      clearRankEnd(g, nodes, pts, e.reversed ? e.tail : e.head, true, bandTop[last.rank]!);
+      clearRankEnd(g, nodes, pts, e.reversed ? e.head : e.tail, 1, bandBottom[first.rank]!);
+      clearRankEnd(g, nodes, pts, e.reversed ? e.tail : e.head, -1, bandTop[last.rank]!);
     }
     if (e.reversed) {
       for (let i = 0, j = pts.length - 2; i < j; i += 2, j -= 2) {
@@ -1070,16 +1068,18 @@ function clearRankEnd(
   nodes: LNode[],
   points: number[],
   endpoint: number,
-  incoming: boolean,
+  dir: number,
   boundary: number
 ): void {
-  const end = incoming ? points.length - 2 : 0;
+  const end = dir < 0 ? points.length - 2 : 0;
   const x = points[end]!;
   const y = points[end + 1]!;
-  const nextX = points[end + (incoming ? -2 : 2)]!;
+  const nextX = points[end + 2 * dir]!;
   if (y === boundary || x === nextX) return;
+  const across = nextX - x;
+  const run = Math.abs(points[end + 2 * dir + 1]! - y);
   const r = nodes[endpoint]!.rank;
-  const step = nextX > x ? 1 : -1;
+  const step = across > 0 ? 1 : -1;
   const start = g.layerStart[r]!;
   let lead = y;
   for (let i = start + g.pos[endpoint]! + step; i >= start && i < g.layerStart[r + 1]!; i += step) {
@@ -1087,29 +1087,19 @@ function clearRankEnd(
     if (g.KIND[id] !== Kind.Node) continue;
     const node = nodes[id]!;
     if (step * (node.x - nextX) > node.w / 2) break;
-    const side = incoming ? node.y - node.h / 2 : node.y + node.h / 2;
-    if (incoming ? side >= lead : side <= lead) continue;
-    const run = points[end + (incoming ? -1 : 3)]! - y;
-    const across = nextX - x;
+    const side = node.y + (dir * node.h) / 2;
+    if (dir * (side - lead) <= 0) continue;
+    // Along-flow distance at the near side of the box. The cubic's across-flow
+    // fraction is the monotone smoothstep 3t² − 2t³; use its lower bound at contact.
     const near = (node.x - (step * node.w) / 2 - x) / across;
-    if (curveAtSide(near, across, run) < Math.abs(side - y)) lead = side;
+    let t = 0;
+    for (let half = 0.5; half > 1e-5; half /= 2) {
+      const mid = t + half;
+      if (mid * mid * (3 - 2 * mid) < near) t = mid;
+    }
+    if (run * easeAt(ease(across, run), t) < Math.abs(side - y)) lead = side;
   }
-  if (lead !== y) points.splice(incoming ? end : 2, 0, x, lead);
-}
-
-// Along-flow distance at the near side of a box. The cubic's across-flow
-// fraction is the monotone smoothstep 3t² − 2t³; use its lower bound at contact.
-function curveAtSide(fraction: number, across: number, run: number): number {
-  let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 16; i++) {
-    const t = (lo + hi) / 2;
-    if (t * t * (3 - 2 * t) < fraction) lo = t;
-    else hi = t;
-  }
-  const u = 1 - lo;
-  const k = ease(across, run);
-  return Math.abs(run) * lo * (3 * k * u * u + 3 * (1 - k) * lo * u + lo * lo);
+  if (lead !== y) points.splice(dir < 0 ? end : 2, 0, x, lead);
 }
 
 // A gap can contain pieces of long edges. Count a marker only at the piece
@@ -1479,6 +1469,12 @@ function freeEnds(g: Graph, EFK: Uint8Array, ETK: Uint8Array): [Int32Array, Int3
 // this to tell how near two curves will pass, and the drawing to draw them.
 export function ease(across: number, along: number): number {
   return Math.max(0.25, Math.min(0.5, (4 * Math.abs(along)) / (Math.abs(across) || 1)));
+}
+
+// How far along the flow an S whose handles reach `c` has come at `t`, as a share of its way.
+export function easeAt(c: number, t: number): number {
+  const u = 1 - t;
+  return 3 * c * t * u * u + 3 * (1 - c) * t * t * u + t * t * t;
 }
 
 // Brings the labels and bends of each edge into line with an end of the edge, so that it runs
@@ -2088,9 +2084,8 @@ function assignTracks(
     const c = ease(to[k]! - from[k]!, h);
     for (let i = 0; i <= SAMPLES; i++) {
       const t = i / SAMPLES;
-      const u = 1 - t;
       out[2 * i] = from[k]! + (to[k]! - from[k]!) * t * t * (3 - 2 * t);
-      out[2 * i + 1] = h * (3 * c * t * u * u + 3 * (1 - c) * t * t * u + t * t * t);
+      out[2 * i + 1] = h * easeAt(c, t);
     }
   };
   const reaches = (points: Float64Array, line: Float64Array, limit: number): boolean => {

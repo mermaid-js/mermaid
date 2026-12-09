@@ -2,7 +2,8 @@
 // directly. Test-only: excluded from the build.
 // cspell:ignore lnode
 import { pxProfile } from '../units.ts';
-import { Kind, lnode, type Graph, type LNode } from './layered.ts';
+import * as Kind from './kind.ts';
+import { lnode, type Graph, type LNode, type NodeKind } from './layered.ts';
 
 /** A segment from node `from` to node `to` in the next rank, its ends `fromDx`/`toDx` off middle. */
 export interface Segment {
@@ -17,7 +18,7 @@ export interface GraphSpec {
   ranks: number[][];
   segments: Segment[];
   // Each node's kind, by number; all `Kind.Node` when absent.
-  kinds?: Kind[];
+  kinds?: NodeKind[];
   offsets?: boolean;
 }
 

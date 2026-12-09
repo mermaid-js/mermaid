@@ -13,8 +13,8 @@ import {
   type Level,
   type PortEdge,
 } from './compound-state.ts';
+import * as Kind from './kind.ts';
 import {
-  Kind,
   layered,
   layoutInputs,
   ledge,
