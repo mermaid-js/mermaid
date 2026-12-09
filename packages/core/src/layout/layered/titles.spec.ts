@@ -395,7 +395,7 @@ describe('layered group title clearing (D850, #675)', () => {
     // reach = 6 + 20 = 26 → spans: [34,86], [74,126], [116,168].
     // room = 80 - 20 - 20 = 40 → valid center range [60, 140].
     // All span endpoints within room (74, 86, 116) are inside another span → fits empty.
-    // Midpoints (clamped to room): 60, 80, 101, 121, 140.
+    // Candidates: bounds 60, 140 and gap midpoints 80 and 121.
     // Clearance at 121: min(6-min(47,5), 6-min(5,47)) = 1 px — the best.
     // Without midpoints, no candidate has clearance >= -0.5 → title stuck at 100.
     const titleW = 40,
@@ -484,7 +484,7 @@ describe('layered group title clearing (D850, #675)', () => {
   });
 
   it('uses the single clear point where merged obstacles touch, not raw span ends (#9127)', () => {
-    // Codex review case: title 40 wide, room of centres [100, 124] around box.x = 112,
+    // Touching-obstacle case: title 40 wide, room of centres [100, 124] around box.x = 112,
     // routes at x = 86, 94, 134 (reach = 6 + 20 = 26 -> spans [60,112], [68,120], [108,160]).
     // The obstacle stretches a title centre must avoid are the spans shrunk by GAP:
     // [66,106], [74,114], [114,154]. Merged they touch at x = 114, the one crossing-free
@@ -546,7 +546,7 @@ describe('layered group title clearing (D850, #675)', () => {
   });
 
   it('finds the optimal centre across three overlapping spans (#9127)', () => {
-    // Agy review case: title 40 wide, room of centres [60, 110] around box.x = 85,
+    // Narrow-gap case: title 40 wide, room of centres [60, 110] around box.x = 85,
     // routes at x = 60, 101, 109 (reach 26 -> spans [34,86], [75,127], [83,135]).
     // Shrunk by GAP the obstacles are [40,80], [81,121], [89,129]. Merged, the first two
     // leave a 1 px gap (80, 81) whose midpoint 80.5 is equidistant from the routes at 60
@@ -603,6 +603,126 @@ describe('layered group title clearing (D850, #675)', () => {
     clearTitles(graph, model);
     const box = model.groups.get('g')!;
     expect(box.title.x).toBeCloseTo(80.5, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('keeps a crossed title that is already clearance-free rather than moving it worse (#9127)', () => {
+    // Regression: title 40 wide, box.x = 100, room = 0.3 ([99.7, 100.3]), routes at 80.2
+    // and 119.8. The initial centre x = 100 has clearance -0.2 (already uncrossed under the
+    // 0.5 SLACK), but the clamped sweep only offers the bounds 99.7 and 100.3, both -0.5.
+    // The fallback must keep x = 100, not regress to 99.7.
+    const titleW = 40,
+      titleH = 14;
+    const graph = baseGraph(
+      [
+        { id: 'a', width: 20, height: 30 },
+        { id: 'b', width: 20, height: 30, parent: 'g' },
+      ],
+      [{ id: 'e', source: 'a', target: 'b', minLen: 1 }],
+      [group('g', { width: titleW, height: titleH })]
+    );
+    const model: LayoutModel = {
+      width: 120,
+      height: 200,
+      direction: 'TB',
+      nodes: new Map([
+        ['a', { x: 100, y: 0, width: 20, height: 30 }],
+        ['b', { x: 100, y: 100, width: 20, height: 30 }],
+      ]),
+      edges: new Map<string, LayoutModelEdge>([
+        ['e1', verticalEdge(80.2)],
+        ['e2', verticalEdge(119.8)],
+      ]),
+      groups: new Map([
+        ['g', { x: 100, y: 75, width: 80.6, height: 150, title: { x: 100, y: 50 } }],
+      ]),
+    };
+    clearTitles(graph, model);
+    const box = model.groups.get('g')!;
+    expect(box.title.x).toBeCloseTo(100, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('finds an interior gap narrower than 2*SLACK between merged obstacles (#9127)', () => {
+    // Regression: title 40 wide, room = 30 ([70, 130]) around box.x = 100, routes at
+    // 70, 109.4 and 140. Shrunk by GAP the obstacles are [50, 90], [89.4, 129.4] and
+    // [120, 160]: the first two leave a 0.6 px gap whose midpoint 89.7 has clearance -0.3
+    // (uncrossed under SLACK). With `start >= reach` the sweep dropped it and the title
+    // stayed at 100 (clearance -10.6), cut by a route.
+    const titleW = 40,
+      titleH = 14;
+    const graph = baseGraph(
+      [
+        { id: 'a', width: 20, height: 30 },
+        { id: 'b', width: 20, height: 30, parent: 'g' },
+      ],
+      [
+        { id: 'e1', source: 'a', target: 'b', minLen: 1 },
+        { id: 'e2', source: 'a', target: 'b', minLen: 1 },
+        { id: 'e3', source: 'a', target: 'b', minLen: 1 },
+      ],
+      [group('g', { width: titleW, height: titleH })]
+    );
+    const model: LayoutModel = {
+      width: 200,
+      height: 200,
+      direction: 'TB',
+      nodes: new Map([
+        ['a', { x: 100, y: 0, width: 20, height: 30 }],
+        ['b', { x: 100, y: 100, width: 20, height: 30 }],
+      ]),
+      edges: new Map<string, LayoutModelEdge>([
+        ['e1', verticalEdge(70)],
+        ['e2', verticalEdge(109.4)],
+        ['e3', verticalEdge(140)],
+      ]),
+      groups: new Map([
+        ['g', { x: 100, y: 75, width: 140, height: 150, title: { x: 100, y: 50 } }],
+      ]),
+    };
+    clearTitles(graph, model);
+    const box = model.groups.get('g')!;
+    expect(box.title.x).toBeCloseTo(89.7, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('sweeps a sub-SLACK gap to a crossing-free centre past a title-edge route (#9127)', () => {
+    // Regression: title 40 wide, centre range [105, 125] around box.x = 115, routes at
+    // x = 100 and 139.25. Shrunk obstacles are [80, 120] and [119.25, 159.25]: they leave a
+    // 0.75 px gap whose midpoint 119.625 has clearance -0.375 (titleCrossings empty). The
+    // initial centre 115 crosses route 100 (clearance -5), so the fallback must move it.
+    const titleW = 40,
+      titleH = 14;
+    const graph = baseGraph(
+      [
+        { id: 'a', width: 20, height: 30 },
+        { id: 'b', width: 20, height: 30, parent: 'g' },
+      ],
+      [
+        { id: 'e1', source: 'a', target: 'b', minLen: 1 },
+        { id: 'e2', source: 'a', target: 'b', minLen: 1 },
+      ],
+      [group('g', { width: titleW, height: titleH })]
+    );
+    const model: LayoutModel = {
+      width: 200,
+      height: 200,
+      direction: 'TB',
+      nodes: new Map([
+        ['a', { x: 115, y: 0, width: 20, height: 30 }],
+        ['b', { x: 115, y: 100, width: 20, height: 30 }],
+      ]),
+      edges: new Map<string, LayoutModelEdge>([
+        ['e1', verticalEdge(100)],
+        ['e2', verticalEdge(139.25)],
+      ]),
+      groups: new Map([
+        ['g', { x: 115, y: 75, width: 100, height: 150, title: { x: 115, y: 50 } }],
+      ]),
+    };
+    clearTitles(graph, model);
+    const box = model.groups.get('g')!;
+    expect(box.title.x).toBeCloseTo(119.625, 6);
     expect(titleCrossings(graph, model)).toEqual([]);
   });
 

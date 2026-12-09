@@ -8,6 +8,9 @@
 import type { LayoutGraph, LayoutModel, Point } from '../types.ts';
 import { pxProfile } from '../units.ts';
 
+// The slack `titleCrossings` allows: a centre this close past a route counts as uncrossed.
+const SLACK = 0.5;
+
 export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel {
   const gap = (graph.metrics ?? pxProfile.engine).endLabelAcross;
   let cut: Piece[] | undefined;
@@ -46,26 +49,33 @@ export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel
         .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
       let reach: number | undefined;
       for (const [start, end] of obstacles) {
-        if (reach !== undefined && start >= reach)
+        // A gap narrower than 2 * SLACK still counts: a centre there clears the routes by
+        // clearance >= -SLACK, which titleCrossings already treats as uncrossed.
+        if (reach !== undefined && start >= reach - 2 * SLACK)
           candidates.push(Math.max(lo, Math.min(hi, (reach + start) / 2)));
         reach = reach === undefined ? end : Math.max(reach, end);
       }
-      const clearance = (c: number): number =>
-        taken.length === 0
-          ? Infinity
-          : Math.min(
-              ...taken.map(([spanLo, spanHi]) => {
-                if (c < spanLo) return spanLo - c + gap;
-                if (c > spanHi) return c - spanHi + gap;
-                return gap - Math.min(c - spanLo, spanHi - c);
-              })
-            );
+      // `taken` is non-empty: the guard above proves the title's own centre is inside a span.
+      const clearance = (c: number): number => {
+        let min = Infinity;
+        for (const [spanLo, spanHi] of taken) {
+          let d: number;
+          if (c < spanLo) d = spanLo - c + gap;
+          else if (c > spanHi) d = c - spanHi + gap;
+          else d = gap - Math.min(c - spanLo, spanHi - c);
+          if (d < min) min = d;
+        }
+        return min;
+      };
       // titleCrossings allows 0.5px SLACK, so accept clearance >= -0.5
       const best = candidates
         .map((c) => ({ c, clr: clearance(c) }))
-        .filter(({ clr }) => clr >= -0.5)
+        .filter(({ clr }) => clr >= -SLACK)
         .sort((a, b) => b.clr - a.clr || Math.abs(a.c - x) - Math.abs(b.c - x) || a.c - b.c)[0];
-      if (best) box.title.x = best.c;
+      // Move only when the title is still crossed past SLACK and the fallback improves it:
+      // the title's own position may already be crossing-free under SLACK, and the fallback
+      // must never shift such a position.
+      if (best && clearance(x) < -SLACK) box.title.x = best.c;
     }
   }
   return model;
