@@ -283,6 +283,20 @@ describe('initialize and concurrency (R-ARCH-4, R-ARCH-5, D72)', () => {
     expect((await m.render('i', FLOW)).svg).toContain('max-width');
   });
 
+  it('treats a missing or non-object initialize() input as {}, matching cdn.ts and v12', async () => {
+    const m = createMermaid();
+    for (const bad of [undefined, null, [], 'dark', 42]) {
+      m.initialize({ flowchart: { useMaxWidth: false } });
+      expect(() =>
+        m.initialize(bad as unknown as Parameters<typeof m.initialize>[0])
+      ).not.toThrow();
+      expect((await m.render('i', FLOW)).svg).toContain('max-width');
+    }
+    m.initialize({ flowchart: { useMaxWidth: false } });
+    m.initialize();
+    expect((await m.render('i', FLOW)).svg).toContain('max-width');
+  });
+
   it('freezes the resolved config', async () => {
     const { config } = await prepare(FLOW);
     expect(() => {

@@ -242,6 +242,143 @@
     },
     "./testing/test-context": {
       "mermaid-source": "./src/testing/test-context.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "parser/rule": [
+        "./dist/parser/rule.d.ts"
+      ],
+      "parser/state": [
+        "./dist/parser/state.d.ts"
+      ],
+      "parser/state-helpers": [
+        "./dist/parser/state-helpers.d.ts"
+      ],
+      "parser/tree": [
+        "./dist/parser/tree.d.ts"
+      ],
+      "parser/table": [
+        "./dist/parser/table.d.ts"
+      ],
+      "parser/v12-text": [
+        "./dist/parser/v12-text.d.ts"
+      ],
+      "parser/generic-types": [
+        "./dist/parser/generic-types.d.ts"
+      ],
+      "parser/fold": [
+        "./dist/parser/fold.d.ts"
+      ],
+      "parser/preamble": [
+        "./dist/parser/preamble.d.ts"
+      ],
+      "parser/drop": [
+        "./dist/parser/drop.d.ts"
+      ],
+      "parser/common-values": [
+        "./dist/parser/common-values.d.ts"
+      ],
+      "parser/display-text": [
+        "./dist/parser/display-text.d.ts"
+      ],
+      "parser/seen-tokens": [
+        "./dist/parser/seen-tokens.d.ts"
+      ],
+      "parser/facet": [
+        "./dist/parser/facet.d.ts"
+      ],
+      "parser/line-tokens": [
+        "./dist/parser/line-tokens.d.ts"
+      ],
+      "parser/tree-facet": [
+        "./dist/parser/tree-facet.d.ts"
+      ],
+      "parser/flow": [
+        "./dist/parser/flow.d.ts"
+      ],
+      "parser/flow-facet": [
+        "./dist/parser/flow-facet.d.ts"
+      ],
+      "svg/arrowheads": [
+        "./dist/svg/arrowheads.d.ts"
+      ],
+      "svg/graph": [
+        "./dist/svg/graph.d.ts"
+      ],
+      "svg/icons": [
+        "./dist/svg/icons.d.ts"
+      ],
+      "svg/node-paint": [
+        "./dist/svg/node-paint.d.ts"
+      ],
+      "svg/unknown-icon": [
+        "./dist/svg/unknown-icon.d.ts"
+      ],
+      "svg/route": [
+        "./dist/svg/route.d.ts"
+      ],
+      "shapes/kit": [
+        "./dist/shapes/kit.d.ts"
+      ],
+      "shapes/basic": [
+        "./dist/shapes/basic.d.ts"
+      ],
+      "shapes/extended": [
+        "./dist/shapes/extended.d.ts"
+      ],
+      "shapes/outline": [
+        "./dist/shapes/outline.d.ts"
+      ],
+      "random": [
+        "./dist/random.d.ts"
+      ],
+      "layout": [
+        "./dist/layout/index.d.ts"
+      ],
+      "layout/grown": [
+        "./dist/layout/grown.d.ts"
+      ],
+      "layout/pin": [
+        "./dist/layout/pin.d.ts"
+      ],
+      "layout/points-box": [
+        "./dist/layout/points-box.d.ts"
+      ],
+      "layout/symbol-end": [
+        "./dist/layout/symbol-end.d.ts"
+      ],
+      "layout/placement-key": [
+        "./dist/layout/placement-key.d.ts"
+      ],
+      "layout/segment-clip": [
+        "./dist/layout/segment-clip.d.ts"
+      ],
+      "ascii": [
+        "./dist/ascii/index.d.ts"
+      ],
+      "config/authored": [
+        "./dist/config/authored.d.ts"
+      ],
+      "config/group-title-position": [
+        "./dist/config/group-title-position.d.ts"
+      ],
+      "config/readers": [
+        "./dist/config/readers.d.ts"
+      ],
+      "svg/document": [
+        "./dist/svg/document.d.ts"
+      ],
+      "text/ellipsis": [
+        "./dist/text/ellipsis.d.ts"
+      ],
+      "parser/support": [
+        "./dist/parser/support.d.ts"
+      ],
+      "parser/document": [
+        "./dist/parser/document.d.ts"
+      ]
     }
   },
   "files": [

@@ -10,6 +10,8 @@
     "directory": "packages/layout-tidy-tree"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
@@ -20,6 +22,14 @@
       "mermaid-source": "./src/plugin.ts",
       "types": "./dist/plugin.d.ts",
       "default": "./dist/plugin.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "plugin": [
+        "./dist/plugin.d.ts"
+      ]
     }
   },
   "files": [
