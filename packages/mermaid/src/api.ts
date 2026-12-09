@@ -160,7 +160,7 @@ export function createMermaid(
 
   function snapshotFor(options?: RenderOptions): Snapshot {
     const extra = options?.config;
-    return extra ? k.overlays.get(k.site, extra) : k.site;
+    return isPlain(extra) ? k.overlays.get(k.site, extra) : k.site;
   }
 
   async function prepare(text: string, options?: RenderOptions): Promise<Prepared> {

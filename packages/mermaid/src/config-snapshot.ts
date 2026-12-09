@@ -161,13 +161,13 @@ export function defaultIdPrefix(
 
 /** The frozen snapshot of an `initialize()` config; non-plain inputs initialize with defaults. */
 export function snapshot(input?: InitializeConfig): Snapshot {
-  const source = isPlain(input) ? input : {};
   const config: Plain = {};
   const options: Plain = {};
-  for (const [k, v] of Object.entries(source)) {
-    if ((INTEGRATOR_KEYS as readonly string[]).includes(k)) options[k] = v;
-    else if (!UNSAFE.has(k)) config[k] = v;
-  }
+  if (isPlain(input))
+    for (const [k, v] of Object.entries(input)) {
+      if ((INTEGRATOR_KEYS as readonly string[]).includes(k)) options[k] = v;
+      else if (!UNSAFE.has(k)) config[k] = v;
+    }
   const merged = mergeInto({}, config) as MermaidConfig;
   // v12's legacy location of the font: `fontFamily` also sets `themeVariables.fontFamily`.
   if (typeof merged.fontFamily === 'string') {
@@ -225,10 +225,9 @@ export class Overlays {
 
   // A measurer counts by identity: two measurers are never equal by their contents.
   private key(extra: InitializeConfig): string {
-    const plain: Plain = isPlain(extra) ? extra : {};
-    const { measurer, ...rest } = plain;
+    const { measurer, ...rest } = extra as Plain;
     if (measurer === undefined || measurer === null || typeof measurer !== 'object')
-      return stableJson(plain);
+      return stableJson(extra);
     let n = this.measurerIds.get(measurer);
     if (n === undefined) this.measurerIds.set(measurer, (n = ++this.measurers));
     return `${n}\u0000${stableJson(rest)}`;

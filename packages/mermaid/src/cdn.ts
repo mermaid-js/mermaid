@@ -29,17 +29,16 @@ const CDN_COPY = 'mermaid:cdnCopy';
  * initializes with the defaults, as v12 did. The base is one per build copy (chunks are
  * module singletons), so every API object of the copy sets the same one.
  */
-function withCdnBase(init: (config: InitializeConfig) => void) {
+function withCdnBase(init: (config?: InitializeConfig) => void) {
   return (config?: InitializeConfig): void => {
-    const given = isObject(config) ? config : {};
-    if ('cdnBase' in given) {
+    if (isObject(config) && 'cdnBase' in config) {
       try {
-        setCdnBase(given.cdnBase);
+        setCdnBase(config.cdnBase);
       } catch (e) {
         console.warn(`mermaid: cdnBase ignored: ${e instanceof Error ? e.message : String(e)}`);
       }
     }
-    init(given);
+    init(config);
   };
 }
 
