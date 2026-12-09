@@ -50,6 +50,7 @@ Reviewed <short sha> of #<n>, <files> files, +<added> −<deleted>. <One sentenc
 - Visual: <n added, n changed in the PR tiers; n changed in the nightly tiers, listed>
 - Bench: <instruction change against base; core and loaded bytes against the budget>
 - Structural audit: <result; estimated-CRAP warnings in changed functions>
+- Security: <"applied, because <area>" and what was checked; or "not applied: the diff touches none of the listed areas">
 - Ran locally: <what was rendered or run, and what it showed; or "nothing, <reason>">
 
 ### Pre-existing
