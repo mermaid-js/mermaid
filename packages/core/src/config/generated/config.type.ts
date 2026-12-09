@@ -133,6 +133,31 @@ lineHops?: (false | true | "arc" | "gap")
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
+ * Where the title of every group sits in its frame, for each diagram type
+ * that reads it (D899): at the top or the bottom, and at the left, the
+ * middle or the right. Unset by default: each title is where the layout
+ * engine puts it, at the top in the middle (at the top left with the
+ * `compass` layout).
+ * 
+ * Precedence, per type, strongest first: a group's own value where the
+ * type has one (`id@{ titlePosition: … }` on a flowchart subgraph), then
+ * the type's own key (`flowchart.groupTitlePosition`) when set, then this
+ * key when set, then unset. A subgraph's own value does not pass to the
+ * subgraphs nested in it. Flowchart, `class`, `er`, `state` and
+ * `agentflow` read it. `state` and `agentflow` take the top positions and
+ * `auto` only, and ignore a `bottom-…` value with a warning. Swimlane
+ * lanes, collapsed groups and text output keep their own placement.
+ * 
+ * `auto` lets Mermaid find the place of each title: it tries `top-left`,
+ * `top-center`, `top-right` and then `bottom-center` (`top-right` is the
+ * last for `state` and `agentflow`), and keeps the first where no edge
+ * runs through the title, with any layout engine. A title that fills its
+ * frame goes straight to the last place. See
+ * `flowchart.groupTitlePosition`.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
+/**
  * The maximum allowed size of the users text diagram
  */
 maxTextSize?: number
@@ -342,15 +367,32 @@ top?: number
 bottom?: number
 }
 /**
- * Where the title of a subgraph sits: at the top or the bottom of the subgraph, and at
- * the left, the middle or the right. A subgraph can set its own with
- * `id@{ titlePosition: bottom-left }`.
+ * Where the title of a subgraph sits: at the top or the bottom of the
+ * subgraph, and at the left, the middle or the right (D624, D899).
  * 
- * When unset, the title is at the top in the middle (at the top left with the `compass`
- * layout). Swimlane lanes, collapsed subgraphs and text output keep their own placement.
+ * Precedence, strongest first: the subgraph's own
+ * `id@{ titlePosition: bottom-left }`, then this key when set, then the
+ * top-level `groupTitlePosition` when set, then unset: the title is at
+ * the top in the middle (at the top left with the `compass` layout). A
+ * subgraph's own value does not pass to the subgraphs nested in it.
+ * Swimlane lanes, collapsed subgraphs and text output keep their own
+ * placement. The top-level `groupTitlePosition` and every
+ * `<type>.groupTitlePosition` take these values.
+ * 
+ * `auto` lets Mermaid find the place: it tries `top-left`,
+ * `top-center`, `top-right` and then `bottom-center`, and keeps the
+ * first where no edge runs through the title. A title that no edge
+ * crosses is at the top left. A title that fills its frame has one
+ * place at the top, so it goes straight to `bottom-center`. Where no
+ * place is free, the diagram is
+ * drawn with the fewest edges through titles. No node or subgraph
+ * changes size, and the diagram is laid out at most four times.
+ * `auto` on one subgraph (`id@{ titlePosition: auto }`) places only
+ * that subgraph's title, and a subgraph's own position is kept under
+ * `auto` in the config.
  * 
  */
-subGraphTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 arrowMarkerAbsolute?: boolean
 /**
  * The amount of padding around the diagram as a whole so that embedded
@@ -693,6 +735,23 @@ useMaxWidth?: boolean
  * 
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
+/**
+ * Where the title of each group sits in its frame (D899).
+ * 
+ * Precedence, strongest first: this key when set, then the top-level
+ * `groupTitlePosition` when set, then unset: the title is where the
+ * layout engine puts it.
+ * 
+ * Agentflow places a title from the top of its frame, so it takes
+ * `top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is
+ * ignored with one warning, and the title stays where it is when the key
+ * is unset. `auto` tries `top-left`, `top-center` and then `top-right`,
+ * and keeps the first where no edge runs through the title; it never
+ * goes to the bottom. Text output keeps the title on the border and
+ * reads no position.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 useWidth?: number
 /**
  * Margin top for the text over the diagram
@@ -1240,6 +1299,21 @@ useMaxWidth?: boolean
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
+ * Where the title of each namespace sits in its frame (D899).
+ * 
+ * Precedence, strongest first: this key when set, then the top-level
+ * `groupTitlePosition` when set, then unset: the title is where the
+ * layout engine puts it. A class diagram has no position of its own per group.
+ * 
+ * `auto` lets Mermaid find the place: it tries `top-left`,
+ * `top-center`, `top-right` and then `bottom-center`, and keeps the
+ * first where no relationship runs through the title. No box or group
+ * changes size, and the diagram is laid out at most four times. See
+ * `flowchart.groupTitlePosition`.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
+/**
  * Margin top for the text over the diagram
  */
 titleTopMargin?: number
@@ -1337,6 +1411,23 @@ minNodeWidth?: number
  * 
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
+/**
+ * Where the title of each composite state sits in its frame (D899).
+ * 
+ * Precedence, strongest first: this key when set, then the top-level
+ * `groupTitlePosition` when set, then unset: the title is where the
+ * layout engine puts it.
+ * 
+ * State places a title from the top of its frame, so it takes
+ * `top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is
+ * ignored with one warning, and the title stays where it is when the key
+ * is unset. `auto` tries `top-left`, `top-center` and then `top-right`,
+ * and keeps the first where no edge runs through the title; it never
+ * goes to the bottom. Text output keeps the title on the border and
+ * reads no position.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 /**
  * Margin top for the text over the diagram
  */
@@ -1446,6 +1537,21 @@ fill?: string
  * Font size (expressed as an integer representing a number of pixels)
  */
 fontSize?: number
+/**
+ * Where the title of each group sits in its frame (D899).
+ * 
+ * Precedence, strongest first: this key when set, then the top-level
+ * `groupTitlePosition` when set, then unset: the title is where the
+ * layout engine puts it. An ER diagram has no position of its own per group.
+ * 
+ * `auto` lets Mermaid find the place: it tries `top-left`,
+ * `top-center`, `top-right` and then `bottom-center`, and keeps the
+ * first where no relationship runs through the title. No box or group
+ * changes size, and the diagram is laid out at most four times. See
+ * `flowchart.groupTitlePosition`.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 }
 /**
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
