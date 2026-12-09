@@ -25,7 +25,8 @@ them into a lexical error. *)
 @lexer
 
 @modes string md_string acc_title acc_descr acc_descr_multiline dir text ellipseText trapText
-  edgeText click callbackname callbackargs shapeData shapeDataStr ;
+  edgeText click callbackname callbackargs shapeData shapeDataStr
+  shapeDataYaml ;
 
 (** `accTitle: …` and `accDescr: …` take the rest of the line; `accDescr { … }` runs to `}`. *)
 acc_title                 /accTitle\s*:\s*/                push(acc_title) :keyword ;
@@ -38,7 +39,12 @@ acc_descr                 /accDescr\s*:\s*/                push(acc_descr) :keyw
 
 (** Metadata `@{ … }`: YAML in braces; line breaks in a quoted value read as `<br/>`. *)
 SHAPE_DATA                /@\{/                            push(shapeData) empty :meta ;
+(** A `"` after `{`, `[` or `,`, or after `:` or `-` and a blank, opens a YAML double-quoted
+value, where `\"` is a quote, not its end (v12 ended the value there). *)
+<shapeData> SHAPE_DATA    /(?<=(?:[[{,]|[:-][\t ])[\t ]*)"/ push(shapeDataYaml) :string ;
 <shapeData> SHAPE_DATA    /"/                              push(shapeDataStr) :string ;
+<shapeDataYaml> SHAPE_DATA /"/                             pop :string ;
+<shapeDataYaml> SHAPE_DATA /(?:[^"\\]|\\[\s\S])+/          fold :string ;
 <shapeDataStr> SHAPE_DATA /"/                              pop :string ;
 <shapeDataStr> SHAPE_DATA /[^"]+/                          fold :string ;
 <shapeData> SHAPE_DATA    /[^}^"]+/                        :meta ;

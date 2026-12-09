@@ -1154,6 +1154,10 @@ over every e2e fixture and the v12 spec and docs examples, and the grammar is pu
   agentflow keeps the 12.2.0 rule, as v12's agentflow does.
 - **Shape data** (`A@{ shape: … }`) is read with v13's YAML reader: YAML anchors (`&a`) are
   rejected, which js-yaml accepted. A few malformed values that js-yaml rejected are accepted.
+- **`\"` in a double-quoted shape-data value** is an escaped quote, as YAML reads it:
+  `a@{ label: "a \"x={y}\" b" }` is the label `a "x={y}" b`. v12 ended the value at that quote,
+  so a `}` after it closed the shape data and the diagram failed. A `"` that opens no
+  double-quoted value (in a plain or single-quoted value, or a block scalar) reads as in v12.
 - **Shapes** not in the documented shape list (`classBox`, `erBox`, `usecase*`, `bpmn-*`,
   `kanbanItem`, mindmap shapes) draw as a rectangle.
 - **Icon shapes** (`@{ icon: … }`, `form` `square`, `circle`, `rounded`) draw their glyph with
@@ -2953,7 +2957,9 @@ no per-call options (D319, D302).
 - **Metadata** in `@{ … }` is read by v13's YAML reader instead of js-yaml, as flowchart's is:
   anchors, aliases and tags (`&`, `*`, `!`) are a syntax error, and a prototype key
   (`__proto__`, `constructor`, `prototype`) is dropped with one `YAML_UNSAFE_KEY` warning (v12
-  dropped it silently). The trailing-comma retry (`shape: tool,`) is kept.
+  dropped it silently). The trailing-comma retry (`shape: tool,`) is kept. As in flowchart, `\"`
+  in a double-quoted value is an escaped quote (`A@{ instruction: "a \"D={P}\" b" }`), where
+  v12 ended the value there and failed on the `}` after it.
 - **Layout** (D127): agentflow lays out with `layered`, core's engine, where v12 defaulted to
   ELK. Set `layout: elk` (or `agentflow.layout`) and register `@mermaid-js/layout-elk` to keep
   ELK; without the plugin `elk` draws with `layered` and warns `ELK_NOT_INSTALLED`. A flow's own

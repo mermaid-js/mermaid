@@ -26,7 +26,9 @@ const capture = loadCapture('agentflow');
  *   U+2029 as line breaks inside a block over several lines; js-yaml reads them as text, which
  *   makes the block fail or a scalar of it hold them. GAPS #546 gives it to core;
  * - core's YAML reader rejects anchors and aliases, which js-yaml resolved (listed for the
- *   source in `divergences/agentflow.json`, spec #523).
+ *   source in `divergences/agentflow.json`, spec #523);
+ * - `\"` in a YAML double-quoted shape-data value is an escaped quote, where v12 ended the value
+ *   (listed for the source in `divergences/agentflow.json`).
  *
  * #1368's reading of a shape-data label (#1432) is not a kind here: the adapter bridges it
  * (`bridgeAgentflowV12`, #1548), so those sources are compared in full.
@@ -57,8 +59,9 @@ const SEPARATED_YAML = new Set([
 ]);
 
 const ANCHORS = 'agentflow-cases/model-yaml-anchors';
+const ESCAPED_QUOTE = 'agentflow-cases/shape data quotes: escaped quote before a brace';
 
-type Kind = 'D463' | 'D691' | 'separated YAML' | 'YAML anchors';
+type Kind = 'D463' | 'D691' | 'separated YAML' | 'YAML anchors' | 'escaped quote';
 
 /** Why a gate variant diverges, or undefined when it is not one of the kinds above. */
 function classify(d: ObservedDivergence, source: string): Kind | undefined {
@@ -69,6 +72,7 @@ function classify(d: ObservedDivergence, source: string): Kind | undefined {
   if (d.kind === 'accept' && HEADER_COMMENT_CASE.test(base)) return 'D691';
   if (d.kind === 'reject' && base === ANCHORS && d.detail.startsWith('SHAPE_DATA'))
     return 'YAML anchors';
+  if (d.kind === 'accept' && base === ESCAPED_QUOTE) return 'escaped quote';
   if (
     (variant === 'line separators' || variant === 'paragraph separators') &&
     SEPARATED_YAML.has(base) &&
@@ -112,6 +116,7 @@ describe('agentflow oracle parity with mermaid@12 over the gate corpus', () => {
       D691: 24,
       'separated YAML': 26,
       'YAML anchors': 6,
+      'escaped quote': 10,
     });
   }, 600_000);
 });
