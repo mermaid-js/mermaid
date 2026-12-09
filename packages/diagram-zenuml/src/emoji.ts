@@ -110,7 +110,8 @@ export function emojiGlyph(name: string): string {
  */
 export function resolveEmoji(text: string): string {
   if (!text.includes('[')) return text;
-  return text.replace(/\[([^\]\n]+)\]/g, (whole, inner: string) => {
+  // No `[` inside, as in the lexer: each scan stops at the next `[`, so the replace stays linear.
+  return text.replace(/\[([^[\]\n]+)\]/g, (whole, inner: string) => {
     const glyphs: string[] = [];
     for (const value of inner.split(',').map((name) => name.trim())) {
       const colon = /^:(.+):$/.exec(value);
