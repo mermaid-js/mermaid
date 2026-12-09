@@ -3663,13 +3663,13 @@ export const configSchema: ConfigSchema = {
           }
         },
         "valueFormat": {
-          "description": "The d3-format specifier values are printed with (`,`, `$0,0`, `.1%`, `$,.2f`, …), with\nv12's `$` cases.\n",
+          "description": "The d3-format specifier values are printed with (`,`, `$0,0`, `.1%`, `$,.2f`, …), with\n`$0,0` and `$<specifier>` currency prefixes.\n",
           "type": "string",
           "default": ",",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Every specifier formats as in v12 (D409): an empty one is `,`, and one d3-format rejects falls back to `,`, as v12 did. A value that is not a string falls back to `,` with one `TREEMAP_CONFIG_INVALID` warning."
+            "reason": "Re-implements d3-format's specifier grammar (D409) and keeps the full specifier after `$` even when it contains a comma (D897): an empty one is `,`, and one d3-format rejects falls back to `,`. A value that is not a string falls back to `,` with one `TREEMAP_CONFIG_INVALID` warning."
           }
         }
       }

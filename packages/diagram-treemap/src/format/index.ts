@@ -1,9 +1,8 @@
 /**
- * `treemap.valueFormat` (D409): v12's formatter (`renderer.ts:50-77`) over the package's
- * d3-format. v12 special-cased two `$` forms before calling d3: `$0,0` is `$` and `,`; any other
- * `$x` is `$` and `x`, so the whole specifier after the `$` is passed to d3 (a `$` specifier that
- * contains a comma, such as `$,.2f`, keeps its format type: `,.2f`). A specifier d3 rejects falls
- * back to `,`.
+ * `treemap.valueFormat` (D409, amended by D897): the package's d3-format with two `$` forms on
+ * top: `$0,0` is `$` and `,`; any other `$x` passes the full specifier `x` to d3 and prefixes `$`
+ * (unlike v12's `renderer.ts:50-77`, which kept only `/\.\d+/` when a `$` specifier contained a
+ * comma and dropped the format type). A specifier d3 rejects falls back to `,`.
  */
 import { d3Format } from './d3-format.ts';
 

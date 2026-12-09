@@ -1,5 +1,5 @@
 {
-  "description": "treemap.valueFormat (D409): every specifier formats every value as v12 did (renderer.ts:51-77 over d3-format 3.1.2). Values are numbers, or strings Number() reads (NaN, Infinity, -0, 1e300). v12's fallback cases are the invalid specifiers; `$` + an invalid rest made v12's render throw, v13 falls back to `,` (listed in `fallbacks`).",
+  "description": "treemap.valueFormat (D409, amended by D897): every specifier formats every value against d3-format 3.1.2, keeping `$0,0` and passing the full specifier after `$` to d3-format. Values are numbers, or strings Number() reads (NaN, Infinity, -0, 1e300). `fallbacks` lists specifiers v12 threw on; `divergences` lists `$`-with-comma specifiers whose v13 output intentionally differs from v12's buggy comma special case (D897).",
   "specifiers": [
     ",",
     "",
@@ -178,5 +178,6 @@
     "Infinity",
     "-Infinity"
   ],
-  "fallbacks": ["$abc", "$..2f", "$e2"]
+  "fallbacks": ["$abc", "$..2f", "$e2"],
+  "divergences": ["$,.2f", "$,.0f", "$,d", "$0,0.00", "$(,.2f", "$08,.2f", "$^12,.2f", "$#,##0"]
 }
