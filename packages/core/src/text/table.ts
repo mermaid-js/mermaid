@@ -1,4 +1,4 @@
-// cspell:words dejavu hhea
+// cspell:words dejavu hhea keycap
 // Table measurer: the Node/worker default and the `deterministic: true` measurer
 // (DESIGN §5.1, R-TEXT-6, R-TEXT-7). Sums advance widths from generated font tables.
 import { ASCII_MAX, LATIN1_MAX, SPACE } from '../parser-kit/char-codes.ts';
@@ -14,14 +14,17 @@ import {
 } from './measurer.ts';
 import { FACES } from './metrics.ts';
 
+/** How a face measures one weight: `table` (printable ASCII and Latin-1), `ranges` past Latin-1
+ * (a format 2 table's, D895), and `other`, the mean a–z advance, where neither has it. */
+interface Advances {
+  readonly table: Uint16Array;
+  readonly other: number;
+  readonly ranges: ReadonlyMap<number, number> | undefined;
+}
+
 interface Face {
-  regular: Uint16Array;
-  bold: Uint16Array;
-  /** Advance for characters outside the table: the mean a–z advance, per weight. */
-  regularDefault: number;
-  boldDefault: number;
-  /** Advances by code point past Latin-1, regular then bold (D895): a format 2 table's ranges. */
-  ranges?: Ranges;
+  /** Regular, then bold. */
+  weights: readonly [Advances, Advances];
   /** ascent, descent, line height in thousandths of an em */
   vertical: readonly [number, number, number];
 }
@@ -68,14 +71,12 @@ function meanLower(table: Uint16Array): number {
 }
 
 function toFace([ascent, descent, lineGap, regular, bold, ranges]: Row): Face {
-  const r = unpack(regular);
-  const b = unpack(bold);
+  const weight = (packed: string, w: 0 | 1): Advances => {
+    const table = unpack(packed);
+    return { table, other: meanLower(table), ranges: ranges?.[w] };
+  };
   return {
-    regular: r,
-    bold: b,
-    regularDefault: meanLower(r),
-    boldDefault: meanLower(b),
-    ranges,
+    weights: [weight(regular, 0), weight(bold, 1)],
     vertical: [ascent, descent, ascent + descent + lineGap],
   };
 }
@@ -95,6 +96,74 @@ export type Row = readonly [number, number, number, string, string, Ranges?];
  */
 export const builtInRow = (name: string): Row | undefined => FACES[ALIASES.get(name) ?? name];
 
+const ZWJ = 0x200d;
+const VS16 = 0xfe0f;
+const KEYCAP = 0x20e3;
+// A keycap's key: a digit, `#` or `*`.
+const RE_KEY = /[\d#*]/;
+
+/** The advance units of a wide glyph: one em, or two monospace cells. */
+const wideUnits = (mono: boolean): number => (mono ? 1200 : 1000);
+
+/** Whether `cp` is a regional indicator, half a flag. */
+const isRegional = (cp = 0): boolean => cp >= 0x1f1e6 && cp <= 0x1f1ff;
+
+/** Whether `cp` is a skin-tone modifier. */
+const isTone = (cp = 0): boolean => cp >= 0x1f3fb && cp <= 0x1f3ff;
+
+/** Whether `cp` is one of the symbols (♀ ⚕ ❤ ✈ ☝) that emoji sequences use. */
+const isSymbol = (cp = 0): boolean => cp >= 0x2100 && cp <= 0x2bff;
+
+/**
+ * Whether `cp` is an emoji: a pictograph (astral, neither half a flag nor a skin tone), or one of
+ * the symbols (♀ ⚕ ❤ ✈ ☝) that emoji sequences use.
+ */
+const isEmoji = (cp = 0): boolean =>
+  (cp >= 0x1f000 && cp <= 0x1ffff && !isRegional(cp) && !isTone(cp)) || isSymbol(cp);
+
+/**
+ * Whether `cp` at `end` joins the glyph that starts at `i`, after `prev`; `beforeZwj` is whether
+ * the glyph ended in an emoji before its last ZWJ.
+ */
+function joins(
+  text: string,
+  i: number,
+  end: number,
+  cp: number,
+  prev: number,
+  beforeZwj: boolean
+): boolean {
+  if (isTone(cp)) return isEmoji(prev);
+  if (cp === KEYCAP) return end - i === (prev === VS16 ? 2 : 1) && RE_KEY.test(text.charAt(i));
+  if (isEmoji(cp)) return prev === ZWJ && beforeZwj;
+  return cp > 0xffff ? cp >> 12 === 0xe0 : isZeroWidth(cp);
+}
+
+/**
+ * Where the glyph that starts at `i` ends within `to`: a code point, or a pair of regional
+ * indicators (a flag), and what joins it (D895, D901): zero-width characters and tags, a keycap
+ * mark after its key, a skin tone right after an emoji, and an emoji after a ZWJ that follows an
+ * emoji (past one skin tone and one U+FE0F). A glyph measures alone as it does within its text,
+ * so label wrapping that breaks between glyphs never breaks an emoji sequence.
+ */
+export function glyphEnd(text: string, i: number, to = text.length): number {
+  let cp = text.codePointAt(i) as number;
+  let end = i + (cp > 0xffff ? 2 : 1);
+  if (isRegional(cp) && end < to && isRegional(text.codePointAt(end))) end += 2;
+  // The code point before `end`; whether the glyph so far ends in an emoji, past one skin tone
+  // and one U+FE0F; and whether it did before the last ZWJ.
+  let prev = cp;
+  let emoji = isEmoji(cp);
+  let beforeZwj = false;
+  for (; end < to; end += cp > 0xffff ? 2 : 1, prev = cp) {
+    cp = text.codePointAt(end) as number;
+    if (!joins(text, i, end, cp, prev, beforeZwj)) break;
+    if (cp === ZWJ) beforeZwj = emoji;
+    emoji = isEmoji(cp) || ((isTone(cp) || (cp === VS16 && prev !== VS16)) && emoji);
+  }
+  return end;
+}
+
 function isWide(c: number): boolean {
   return (
     (c >= 0x1100 && c <= 0x115f) ||
@@ -103,9 +172,7 @@ function isWide(c: number): boolean {
     (c >= 0xf900 && c <= 0xfaff) ||
     (c >= 0xfe30 && c <= 0xfe4f) ||
     (c >= 0xff00 && c <= 0xff60) ||
-    (c >= 0xffe0 && c <= 0xffe6) ||
-    // A high surrogate stands for an astral character (emoji, CJK extensions): one em.
-    (c >= 0xd800 && c <= 0xdbff)
+    (c >= 0xffe0 && c <= 0xffe6)
   );
 }
 
@@ -151,9 +218,10 @@ export function unitsWidth(units: number, size: number): number {
 }
 
 /**
- * The advance units face `f` sums for `text[from, to)`, in thousandths of an em. They are
- * integers, and integers well below 2^53 add up exactly, so the units of a slice are the sum of
- * the units of its parts in any order.
+ * The advance units face `f` sums for `text[from, to)`, in thousandths of an em, as for the text
+ * cut out: nothing before `from` counts. They are integers, and integers well below 2^53 add up
+ * exactly, so the units of a slice are the sum of the units of its parts, cut between glyphs
+ * (`glyphEnd`), in any order (D645, D901).
  */
 function tableUnits(
   f: Face,
@@ -163,40 +231,60 @@ function tableUnits(
   font: FontKey,
   style: StyleBits
 ): number {
+  const a = f.weights[(style & Style.Bold) !== 0 || font.weight >= 600 ? 1 : 0];
   const mono = (style & Style.Mono) !== 0;
-  const bold = (style & Style.Bold) !== 0 || font.weight >= 600;
-  const table = bold ? f.bold : f.regular;
-  const other = bold ? f.boldDefault : f.regularDefault;
-  const ranges = f.ranges?.[bold ? 1 : 0];
+  // Printable ASCII, most label text, in a loop of its own. From the first other character on,
+  // the rest is measured glyph by glyph, from the character before it (a keycap's key).
+  const table = a.table;
   let units = 0;
+  let last = 0;
   for (let i = from; i < to; i++) {
     const c = text.charCodeAt(i);
-    if (c >= SPACE && c < ASCII_MAX) units += mono ? 600 : (table[c - SPACE] ?? other);
-    else units += advance(c, mono, table, other, ranges);
+    if (c < SPACE || c >= ASCII_MAX)
+      return units - last + glyphsUnits(a, mono, text, i > from ? i - 1 : i, to);
+    units += last = mono ? 600 : (table[c - SPACE] ?? a.other);
   }
   return units;
 }
 
 /**
- * The advance units of `c`, outside printable ASCII, in `table` or past Latin-1 in `ranges`
- * (`other` where neither has it).
+ * The advance units of `text[from, to)`, glyph by glyph (`glyphEnd`, D895, D901): each glyph's
+ * first character's, or one wide glyph for an emoji, a flag, a key with its keycap mark (which
+ * joins only a key), or a symbol with U+FE0F or a skin tone after it.
  */
-function advance(
-  c: number,
-  mono: boolean,
-  table: Uint16Array,
-  other: number,
-  ranges: ReadonlyMap<number, number> | undefined
-): number {
-  if (isZeroWidth(c)) return 0;
-  if (isWide(c)) return mono ? 1200 : 1000;
+function glyphsUnits(a: Advances, mono: boolean, text: string, from: number, to: number): number {
+  let units = 0;
+  for (let i = from, end; i < to; i = end) {
+    end = glyphEnd(text, i, to);
+    const cp = text.codePointAt(i) as number;
+    const next = end > i + 1 ? text.codePointAt(i + 1) : 0;
+    const mark = next === VS16 ? i + 2 : i + 1;
+    if (cp > 0xffff ? cp >> 12 === 0xe0 : isZeroWidth(cp)) continue;
+    units +=
+      cp > 0xffff ||
+      (isSymbol(cp) && (next === VS16 || isTone(next))) ||
+      (mark < end && text.charCodeAt(mark) === KEYCAP)
+        ? wideUnits(mono)
+        : charAdvance(cp, mono, a);
+  }
+  return units;
+}
+
+/** The advance units of `c`, outside printable ASCII, on its own. */
+function charAdvance(c: number, mono: boolean, { table, other, ranges }: Advances): number {
+  if (isWide(c)) return wideUnits(mono);
   if (mono) return 600;
   if (c < ASCII_MAX) return table[c - 0x20] ?? other;
   if (c <= LATIN1_MAX) return table[c - 0xa0 + LATIN1_AT] ?? other;
   return ranges?.get(c) ?? other;
 }
 
-/** Measures `text[from, to)` as `width` measures that slice, bit for bit, without slicing it. */
+/**
+ * Measures `text[from, to)` as `width` measures that slice, bit for bit, without slicing it
+ * (D645). Nothing before `from` counts, so the widths of two slices add up to the width of both
+ * only where the cut falls between glyphs (`glyphEnd`), as every cut label wrapping makes does
+ * (D901).
+ */
 export type Slice = (
   text: string,
   from: number,
@@ -211,7 +299,8 @@ export const SLICE: unique symbol = Symbol('slice');
 /**
  * A table measurer's advance units: `units` sums them for `text[from, to)` and `size` is the px
  * size it measures a style at. Its {@link Slice} is {@link unitsWidth} of the two, so label layout
- * can add up the units of a line's words and scale them once, bit for bit the line's width.
+ * can add up the units of a line's words and scale them once, bit for bit the line's width, as
+ * long as the words are cut between glyphs (`glyphEnd`, D901).
  */
 export interface Units {
   readonly units: Slice;
