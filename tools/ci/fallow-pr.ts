@@ -111,18 +111,21 @@ function targetForDiagram(pkg: string, conformanceDirs: readonly string[]): Sing
   return { targets, projects, canWiden: false };
 }
 
-function targetForCoreOrLang(
-  pkg: string,
-  parts: readonly string[],
-  mode: 'narrow' | 'wide'
-): SingleTarget {
+const SLOW_COVERAGE_SPEC = /(?:^|\/)(?:property|grid\.ddlt)\.spec\.ts$/;
+
+/** True when `file` is a unit spec fast enough for the PR CRAP coverage budget. */
+export function isFastCoverageSpec(file: string): boolean {
+  return file.endsWith('.spec.ts') && !SLOW_COVERAGE_SPEC.test(file);
+}
+
+function targetForCore(parts: readonly string[], mode: 'narrow' | 'wide'): SingleTarget {
   if (mode === 'wide' || parts[2] !== 'src' || parts.length < 5) {
-    return { targets: [`packages/${pkg}`], projects: ['workspace'], canWiden: false };
+    return { targets: ['packages/core'], projects: ['workspace'], canWiden: false };
   }
   const sub =
-    pkg === 'core' && parts[3] === 'layout' && parts.length >= 6
+    parts[3] === 'layout' && parts.length >= 6
       ? `packages/core/src/layout/${parts[4]}`
-      : `packages/${pkg}/src/${parts[3]}`;
+      : `packages/core/src/${parts[3]}`;
   return { targets: [sub], projects: ['workspace'], canWiden: true };
 }
 
@@ -140,7 +143,7 @@ function targetForPackage(
 ): SingleTarget {
   const pkg = parts[1]!;
   if (pkg.startsWith('diagram-')) return targetForDiagram(pkg, conformanceDirs);
-  if (pkg === 'core' || pkg === 'language-service') return targetForCoreOrLang(pkg, parts, mode);
+  if (pkg === 'core') return targetForCore(parts, mode);
   if (pkg === 'conformance') return targetForConformance(parts);
   const projects = pkg === 'plugin-interactions' ? ['workspace', 'gantt-utc'] : ['workspace'];
   return { targets: [`packages/${pkg}`], projects, canWiden: false };

@@ -6,6 +6,7 @@ import {
   formatAnnotations,
   formatPrComment,
   isCrapCandidatePath,
+  isFastCoverageSpec,
   parseCliArgs,
   parseDupesReport,
   parseHealthFindings,
@@ -69,17 +70,17 @@ describe('coveragePlan', () => {
     });
   });
 
-  it('narrows core and language-service by subdirectory and widens on demand', () => {
+  it('narrows core by subdirectory (widening on demand) and targets language-service as a whole', () => {
     const files = [
       'packages/core/src/svg/writer.ts',
       'packages/core/src/layout/grid/router.ts',
-      'packages/language-service/src/hover/hover.ts',
+      'packages/language-service/src/config/completion.ts',
     ];
     expect(coveragePlan(files, CONFORMANCE_DIRS, 'narrow')).toEqual({
       targets: [
         'packages/core/src/layout/grid',
         'packages/core/src/svg',
-        'packages/language-service/src/hover',
+        'packages/language-service',
       ],
       projects: ['workspace'],
       canWiden: true,
@@ -89,6 +90,13 @@ describe('coveragePlan', () => {
       projects: ['workspace'],
       canWiden: false,
     });
+  });
+
+  it('filters out slow fuzzing/DDLT specs from PR CRAP coverage targets', () => {
+    expect(isFastCoverageSpec('packages/language-service/src/front-matter.spec.ts')).toBe(true);
+    expect(isFastCoverageSpec('packages/language-service/src/property.spec.ts')).toBe(false);
+    expect(isFastCoverageSpec('packages/core/src/layout/grid/grid.ddlt.spec.ts')).toBe(false);
+    expect(isFastCoverageSpec('packages/core/src/svg/writer.ts')).toBe(false);
   });
 
   it('maps tools, e2e helpers, and skips slow conformance/tala and unmapped root files', () => {
