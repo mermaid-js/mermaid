@@ -50,6 +50,7 @@ Reviewed <short sha> of #<n>, <files> files, +<added> −<deleted>. <One sentenc
 - Visual: <n added, n changed in the PR tiers; n changed in the nightly tiers, listed>
 - Bench: <instruction change against base; core and loaded bytes against the budget>
 - Structural audit: <result; estimated-CRAP warnings in changed functions>
+- Security: <"applied, because <area>" and what was checked; or "not applied: the diff touches none of the listed areas">
 - Ran locally: <what was rendered or run, and what it showed; or "nothing, <reason>">
 
 ### Pre-existing
@@ -77,15 +78,60 @@ Only when the user asked for it.
    <!-- review-pr sha=<full head sha> red=<n> yellow=<n> -->
    ```
 
-4. Post with the event `COMMENT`:
+4. Fold what the author does not have to act on, so that the review opens short. Left open: the verdict line, "For the maintainer", and the 🔴 and 🟡 findings. Folded, each in its own `<details>` block with the count in the summary: the 🟢 and 💡 findings, "Spec", "CodeRabbit" and "Evidence". A section that holds something the author must act on stays open: "Spec" with a criterion that is not met, "CodeRabbit" with a thread that is valid and open, "Evidence" with a failing check.
+
+   ```markdown
+   <!-- review-pr sha=<full head sha> red=<n> yellow=<n> -->
+
+   **Verdict: <verdict>** · 🔴 <n> · 🟡 <n> · 🟢 <n> · 💡 <n>
+
+   Reviewed <short sha>, <files> files, +<added> −<deleted>. <One sentence.>
+
+   ### For the maintainer
+
+   - …
+
+   ### Findings
+
+   🔴 `path/file.ts:42` …
+
+   🟡 …
+
+   <details>
+   <summary>Nits and ideas (🟢 <n> · 💡 <n>)</summary>
+
+   🟢 …
+
+   💡 …
+
+   </details>
+
+   <details>
+   <summary>Spec: <n> of <m> criteria met</summary>
+
+   …
+
+   </details>
+
+   <details>
+   <summary>Evidence: CI green, <n> visual changes, bench within noise</summary>
+
+   - …
+
+   </details>
+   ```
+
+   GitHub renders Markdown inside `<details>` only with an empty line after `</summary>` and one before `</details>`. Keep the marker as the first line, outside any block. The summary line is plain text and says what is inside, so that a reader can decide without opening it. The chat report is not folded.
+
+5. Post with the event `COMMENT`:
 
    ```bash
    gh pr review <n> -R mermaid-js/mermaid --comment --body-file <file>
    ```
 
    With inline comments, use `gh api repos/mermaid-js/mermaid/pulls/<n>/reviews` with `event=COMMENT`.
-5. Leave "Pre-existing" out of a posted review unless the user wants it there. Do not reply in CodeRabbit's threads and do not resolve them: the "CodeRabbit" section of the body is where a wrong finding is answered.
-6. When step 2 of the skill ended the review at the round limit, post only the open 🔴 list and the hand-over sentence, and add the label:
+6. Leave "Pre-existing" out of a posted review unless the user wants it there. Do not reply in CodeRabbit's threads and do not resolve them: the "CodeRabbit" section of the body is where a wrong finding is answered.
+7. When step 2 of the skill ended the review at the round limit, post only the open 🔴 list and the hand-over sentence, and add the label:
 
    ```bash
    gh pr edit <n> -R mermaid-js/mermaid --add-label "Needs: Human Review"

@@ -43,22 +43,22 @@
     {
       "id": 6,
       "d2id": "done",
-      "width": 56,
-      "height": 56,
+      "width": 58,
+      "height": 58,
       "topLeft": null,
       "shapeType": "Circle"
     },
     {
       "id": 7,
       "d2id": "svc",
-      "width": 52,
+      "width": 54,
       "height": 19,
       "topLeft": null,
       "shapeType": "",
       "label": {
         "Text": "",
         "Position": "",
-        "Width": 52,
+        "Width": 54,
         "Height": 19
       }
     }
@@ -83,13 +83,13 @@
       "from": 2,
       "to": 3,
       "points": [],
-      "minWidth": 50,
+      "minWidth": 51,
       "minHeight": 37,
       "labelPercentage": 0,
       "label": {
         "Text": "",
         "Position": "",
-        "Width": 40,
+        "Width": 41,
         "Height": 27
       },
       "style": {},

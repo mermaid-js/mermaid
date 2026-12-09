@@ -352,6 +352,15 @@ describe('parseYaml tree mode: root flow documents (#169)', () => {
     ]);
   });
 
+  it('recovers in a root flow mapping after a document-start marker (D894)', () => {
+    const src = '--- \n{ title: T,\n  config: { theme: dark }\n';
+    const r = parseYaml(src, { tree: true });
+    expect(where(src, r)).toEqual(['2:1 YAML_SYNTAX']);
+    expect(r.value).toEqual({ title: 'T', config: { theme: 'dark' } });
+    // An indented `---` is text, not a marker.
+    expect(parseYaml(' ---\n{a: 1}', { tree: true }).value).not.toEqual({ a: 1 });
+  });
+
   it('ends an unclosed root flow collection at the end of the text, with one error', () => {
     const src = '{ title: T,\n  config: { theme: dark }\n';
     const r = parseYaml(src, { tree: true });

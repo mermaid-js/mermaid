@@ -90,7 +90,7 @@ Most lines apply to all three. A plugin or layout must not copy core's code eith
 
 ## Security
 
-Apply when the diff touches `packages/core/src/svg`, URLs or links, colours or styles from the diagram text, config merging, directives or front matter, click callbacks or menus, `packages/plugin-html-labels`, or a workflow.
+Apply when the diff touches `packages/core/src/svg`, URLs or links, colours or styles from the diagram text, config merging, an integrator-only option, directives or front matter, click callbacks or menus, `packages/plugin-html-labels`, or a workflow; and when it adds or changes code that reads input from outside: a parser, a reader of a binary or other file format, a CLI argument that names a file. Say in the report's "Evidence" whether this section applied, and why.
 
 - Trace each value the author controls to the writer: labels, titles, `classDef` and `style` values, click targets, tooltips, links, image sources, front matter, directives.
 - No cast to a brand type outside `packages/core/src/svg`. URLs are `SafeUrl` from `checkUrl`; image URLs use `checkImageUrl`, not the link rules. `data:image/svg+xml` is always refused. (DESIGN §7.1, §10; pitfalls #14)
@@ -101,6 +101,16 @@ Apply when the diff touches `packages/core/src/svg`, URLs or links, colours or s
 - The HTML-labels plugin always runs DOMPurify. `postRender` output is checked against the allow-list again. (D694)
 - A new regular expression has no nested quantifier, and a new loop over input is bounded. (DESIGN §10)
 - A workflow change asks for no more permissions than it needs, takes diffs from the merge base, and does not run PR code with secrets.
+- An integrator-only option stays one: set it from front matter and from a directive and check that it is ignored. (DESIGN §9)
+
+For code that reads input from outside, treat the input as hostile and test with files you craft or mutate, not by reading alone (see [running.md](running.md)): *(heuristic)*
+
+- Every read stays inside the buffer, and an offset or length taken from the input is checked before it is used.
+- A count taken from the input (tables, segments, glyphs, tuples, ranges) cannot make a loop run or an allocation grow far beyond the size of the input. Name the small input that shows otherwise, and the time or memory it costs at n, 2n and 4n.
+- Decompression has an output limit.
+- Work that depends only on a key is not repeated per use of that key.
+- A malformed input ends in the tool's own error, with the file named and the usual exit code: not a `RangeError` or `TypeError`, not a stack trace, not a hang, and nothing half-written. A fuzz of a few thousand mutated fixtures shows which errors escape.
+- A value that is validated is the value that is used: nothing is accepted that a later stage then reads differently.
 
 ## Tools and CI (`tools/`, `.github/workflows`, hooks)
 

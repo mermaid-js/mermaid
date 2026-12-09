@@ -1600,7 +1600,11 @@ importers:
         specifier: 9.2.0
         version: 9.2.0
 
-  tools/gen-metrics: {}
+  tools/gen-metrics:
+    devDependencies:
+      '@expo-google-fonts/arimo':
+        specifier: 0.4.3
+        version: 0.4.3
 
   tools/release:
     devDependencies:
@@ -2400,6 +2404,9 @@ packages:
   '@eslint/plugin-kit@0.3.5':
     resolution: {integrity: sha512-Z5kJ+wU3oA7MMIqVR9tyZRtjYPr4OC004Q4Rw7pgOKUOKkJfZ3O24nz3WYfGRpMDNmcOi3TwQOmgm7B7Tpii0w==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@expo-google-fonts/arimo@0.4.3':
+    resolution: {integrity: sha512-kXMUJ303nJgKjJFr8yuiAY9dgIoAoj9HccKkaSw0J63/T4MSdxFejzfDUVLzUz+ohpQWinifV99QOAUQLcGKDg==}
 
   '@fallow-cli/darwin-arm64@3.41.0':
     resolution: {integrity: sha512-uZ8yT6MryAIw4oMMscJd3GL+gUTbynGf6grap9VWN84laoHRUKOejqHsVMXzgFtphQnNNw3lFm08jKI5JnO+gw==}
@@ -6818,6 +6825,8 @@ snapshots:
     dependencies:
       '@eslint/core': 0.15.2
       levn: 0.4.1
+
+  '@expo-google-fonts/arimo@0.4.3': {}
 
   '@fallow-cli/darwin-arm64@3.41.0':
     optional: true

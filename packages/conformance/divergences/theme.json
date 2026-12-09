@@ -1,0 +1,90 @@
+[
+  {
+    "id": "theme/default-font-family",
+    "inputHash": "sha256:b2136a604ed47a8a",
+    "kind": "model",
+    "reason": "A font difference, not a parse one: `default` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `default` named `\"trebuchet ms\", verdana, arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: default\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "owner": "D895",
+    "since": "2026-12-09"
+  },
+  {
+    "id": "theme/base-font-family",
+    "inputHash": "sha256:3170d952edcb0197",
+    "kind": "model",
+    "reason": "A font difference, not a parse one: `base` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `base` named `\"trebuchet ms\", verdana, arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: base\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "owner": "D895",
+    "since": "2026-12-09"
+  },
+  {
+    "id": "theme/dark-font-family",
+    "inputHash": "sha256:141cef15342c667c",
+    "kind": "model",
+    "reason": "A font difference, not a parse one: `dark` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `dark` named `\"trebuchet ms\", verdana, arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: dark\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "owner": "D895",
+    "since": "2026-12-09"
+  },
+  {
+    "id": "theme/forest-font-family",
+    "inputHash": "sha256:91b97d04a07acbed",
+    "kind": "model",
+    "reason": "A font difference, not a parse one: `forest` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `forest` named `\"trebuchet ms\", verdana, arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: forest\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "owner": "D895",
+    "since": "2026-12-09"
+  },
+  {
+    "id": "theme/neutral-font-family",
+    "inputHash": "sha256:32781219e353ebe6",
+    "kind": "model",
+    "reason": "A font difference, not a parse one: `neutral` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `neutral` named `\"trebuchet ms\", verdana, arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: neutral\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "owner": "D895",
+    "since": "2026-12-09"
+  },
+  {
+    "id": "theme/redux-font-family",
+    "inputHash": "sha256:ff345ffe1385dad7",
+    "kind": "model",
+    "reason": "A font difference, not a parse one: `redux` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `redux` named `\"Recursive Variable\", arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: redux\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "owner": "D895",
+    "since": "2026-12-09"
+  },
+  {
+    "id": "theme/redux-color-font-family",
+    "inputHash": "sha256:2a637f82325bea82",
+    "kind": "model",
+    "reason": "A font difference, not a parse one: `redux-color` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `redux-color` named `\"Recursive Variable\", arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: redux-color\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "owner": "D895",
+    "since": "2026-12-09"
+  },
+  {
+    "id": "theme/redux-dark-font-family",
+    "inputHash": "sha256:1e356f4baa039e90",
+    "kind": "model",
+    "reason": "A font difference, not a parse one: `redux-dark` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `redux-dark` named `\"Recursive Variable\", arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: redux-dark\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "owner": "D895",
+    "since": "2026-12-09"
+  },
+  {
+    "id": "theme/redux-dark-color-font-family",
+    "inputHash": "sha256:acbeb051cbe4b11f",
+    "kind": "model",
+    "reason": "A font difference, not a parse one: `redux-dark-color` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `redux-dark-color` named `\"Recursive Variable\", arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: redux-dark-color\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "owner": "D895",
+    "since": "2026-12-09"
+  },
+  {
+    "id": "theme/neo-font-family",
+    "inputHash": "sha256:6dce5bfacc131b3d",
+    "kind": "model",
+    "reason": "A font difference, not a parse one: `neo` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `neo` named `arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: neo\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "owner": "D895",
+    "since": "2026-12-09"
+  },
+  {
+    "id": "theme/neo-dark-font-family",
+    "inputHash": "sha256:303d044c22cf4fbc",
+    "kind": "model",
+    "reason": "A font difference, not a parse one: `neo-dark` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `neo-dark` named `arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: neo-dark\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "owner": "D895",
+    "since": "2026-12-09"
+  }
+]

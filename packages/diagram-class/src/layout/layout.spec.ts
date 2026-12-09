@@ -16,7 +16,7 @@ const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlug
 
 let theme: Theme | undefined;
 
-/** Lays `src` out with the table measurer (16 px trebuchet: line height 18.576). */
+/** Lays `src` out with the table measurer (16 px Arimo: line height 18.4). */
 async function lay(
   src: string,
   config: Record<string, unknown> = {},
@@ -34,7 +34,7 @@ async function lay(
   return layoutClass(parse.model, ctx);
 }
 
-const LINE = 18.576;
+const LINE = 18.4;
 
 describe('class boxes', () => {
   it('stacks the name row, a divider, the attributes and a divider, then the methods', async () => {
@@ -46,7 +46,7 @@ class Animal {
     const box = out.class!.boxes[0]!;
     // 12 px padding (v12's class box) above and below each part.
     expect(box.height).toBeCloseTo(3 * (12 + LINE + 12));
-    expect(box.dividers.map((d) => +d.toFixed(3))).toEqual([42.576, 85.152]);
+    expect(box.dividers.map((d) => +d.toFixed(3))).toEqual([42.4, 84.8]);
     expect(box.compartments.map((c) => [c.kind, c.rows.length])).toEqual([
       ['attributes', 1],
       ['methods', 1],

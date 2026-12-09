@@ -622,6 +622,7 @@ Sequence diagrams (`sequence` section, #145):
 | --- | --- | --- |
 | Default theme `default` (the flowchart section defaults to `redux-color` with `look: neo`) | Default theme `redux-color` for every diagram type, with v12's `look: neo` geometry. Set `theme: 'default'` for v12's default colours and classic geometry | D151 |
 | Themes `default`, `base`, `dark`, `forest`, `neutral`, `neo`, `neo-dark`, `redux`, `redux-dark`, `redux-color`, `redux-dark-color`, `null` | 13.0 ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes ported from v12, plus `default`, `dark`, `forest`, `neutral`, `base`, `neo` and `neo-dark`. `neo` is v12's `theme-neo.js` with v12's `look: neo` geometry (the redux family's), corner radius 3, its blurred shadow and no per-subgraph palette. `neo-dark` is v12's `theme-neo-dark.js` with the same geometry and tokens, cleaned up into a dark theme ([neo-dark](#neo-dark)). `null` renders `base`, with a `THEME_UNAVAILABLE` warning. An unknown name renders the default theme with the same warning | D151, D180, D181, D183, R-THEME-6, R-THEME-7 |
+| Font `"trebuchet ms", verdana, arial, sans-serif` in the classic themes, `"Recursive Variable", arial, sans-serif` in the redux themes, `arial, sans-serif` in `neo` and `neo-dark` | `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` in every theme and as the `fontFamily` default. Set `fontFamily` to get the v12 font back ([Default font](#default-font)) | D895 |
 | — | `theme: 'auto'`: the default theme, switching to `dark` under `prefers-color-scheme: dark` through a small custom-property `<style>` | R-THEME-8 |
 | Colours computed once in JS (khroma) and written into a `<style>` element | Colours are presentation attributes reading CSS variables: every theme variable is `--mermaid-<name>` on the host page, with the theme value as fallback; derived colours use `color-mix()`, and contrast text and `invert()` use relative colour syntax (`color(from …)`), so they follow a host override of the colour they derive from. A page can re-theme rendered SVGs with CSS. Limit: contrast text picks between the theme's two ink values; overriding the ink variables themselves (`--mermaid-textColor`) does not change contrast-derived text such as `nodeTextColor` (set `--mermaid-nodeTextColor` directly) `initialize({ output: { cssVariables: false } })` writes literal colours instead | R-THEME-2, R-THEME-3, R-THEME-4 |
 | `themeVariables` from diagram text checked against a character set only | Values are checked by kind (colour, length, font, weight) and a bad one, a misspelt colour included (`mainBkg: redd`), is dropped with `THEME_VARIABLE_DROPPED` and the theme's value kept. Names v13 does not use are ignored | R-SEC-3, D690 |
@@ -1016,7 +1017,7 @@ variables instead.
 | Gantt, gitGraph, treeView and railroad set their text with `.text()`: a `#35;` code drew `#`, a typed `&amp;` drew `&amp;` | Both are decoded, in the SVG and in text output; markup, `$$` and `fa:` still print as written in these types | D563 |
 | KaTeX math (`$$…$$`) | Rendered by the optional `@mermaid-js/plugin-math` (`registerExternalDiagrams([math])`): MathJax typesets the TeX into SVG paths, so glyph shapes differ from KaTeX's. MathJax loads only for a diagram with math; `renderSync` needs `prepare()` or `preload({ math: true })` first. TeX that does not parse is shown as written with a `MATH_ERROR` warning. Every label core lays out takes math: flowchart nodes, edges and subgraph titles; class, state and ER labels; sequence messages, notes, participants, fragment and box labels. Without the plugin the TeX is shown as written, with one `MATH_NOT_RENDERED` warning per render. Text output always shows the TeX as written, with one `ASCII_DROPPED` warning (`feature: 'math'`). `legacyMathML` and `forceLegacyMathML` are ignored. See [Math](#math) | D5, D175, D176, D178, D179 |
 | `fa:fa-car` in HTML labels: an icon from a registered pack, else `<i class="fa fa-car">` for Font Awesome's CSS to draw | An icon from a registered Iconify pack, drawn as SVG paths by the optional `@mermaid-js/plugin-icons`, in every label core lays out (sequence too); page CSS draws nothing. An icon that does not resolve is shown as written, with one `ICON_NOT_RENDERED` warning per render. See [Icons](#icons) | D290, D291, D292, D296 |
-| Text measured by the browser | Measured by canvas when present, else by built-in tables for Trebuchet MS, Verdana, Arial and Courier New (the monospace names use Courier New's, D644) and any `fontTables` the integrator adds (D645); line height comes from the font, so labels are not pixel-equal with v12 | R-TEXT-4 |
+| Text measured by the browser | Measured by canvas when present, else by built-in tables for Arimo (also used for Arial, Liberation Sans and Helvetica, D895), Trebuchet MS, Verdana and Courier New (the monospace names use Courier New's, D644) and any `fontTables` the integrator adds (D645); line height comes from the font, so labels are not pixel-equal with v12 | R-TEXT-4 |
 | Labels wrap at `flowchart.wrappingWidth` (HTML labels) | Node labels, plain and markdown alike, wrap at `wrappingWidth` (120) and are widened to `minNodeWidth` (120), except circles; edge labels wrap at 200. CJK text breaks between characters, a line breaks after a hyphen between letters as HTML labels did (`subcontainer-` / `sibling`), and a word wider than the wrap width stays whole and widens its box (the text output still splits it) | #394, #1547, D852 |
 
 ### Math
@@ -1372,6 +1373,12 @@ rewriting the source: every position in an error refers to the text you wrote. T
 differences, all checked against v12 over the e2e corpus:
 
 - The first closing `---` line ends the front matter (v12's regex could close at a later one).
+  One case follows v12: a `---` directly after the opening one, with another `---` after it, is
+  the YAML's document marker, and the later `---` ends the front matter (D894). With no later
+  `---` it ends an empty front matter and the diagram is drawn; v12 rejected that text. For
+  editor integrators: in that last form the first-paint highlighters (Monarch, Lezer, TextMate)
+  cannot look ahead for a later `---`, so they colour the diagram as front matter that is not
+  closed. The semantic tokens are right.
 - A closing `---` at the end of the text without a final newline is accepted.
 - Blank lines before the opening `---` are accepted (v12 `render()` rejected them; `run()`
   trimmed them).
@@ -3510,6 +3517,60 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   as plain subgraph frames with no title band or default lane, in both charsets, with one
   `ASCII_DROPPED` warning (`feature: 'layout'`) and no `SWIMLANE_*` warning, as for any engine
   text output does not use (D179, D534); a flowchart with `layout: swimlane` draws the same.
+
+## Default font
+
+Every built-in theme draws and measures text in one stack (D895):
+
+```css
+Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
+```
+
+| Theme | v12 font | v13 font |
+| --- | --- | --- |
+| `default`, `base`, `dark`, `forest`, `neutral` | `"trebuchet ms", verdana, arial, sans-serif` | The stack above |
+| `redux`, `redux-color`, `redux-dark`, `redux-dark-color` | `"Recursive Variable", arial, sans-serif` | The stack above |
+| `neo`, `neo-dark` | `arial, sans-serif` | The stack above |
+
+The `fontFamily` config default is the same stack, without v12's trailing `;`. Font size and
+weight stay as each theme had them.
+
+**Why.** Arimo, Arial, Liberation Sans and Helvetica have the same advance widths, so one metric
+table sizes the boxes right whichever of them draws the text: Arial on macOS and Windows,
+Liberation Sans or Arimo on Linux. Trebuchet MS and Verdana have no open font with the same
+widths, so on a Linux server or in a container their text was sized for a font that was not
+there. Nothing loaded Recursive, and the table measurer sized it as Arial. Arimo comes first so
+that a page which loads it draws the same glyphs on every platform; a page that does not load
+it loses nothing. Mermaid ships no font file and emits no `@font-face`.
+
+Text in the classic themes is a little narrower than in Trebuchet MS, and boxes shrink to fit it. The
+sans table is read from Arimo; it equals v12's Arial widths except bold `µ` (D897).
+
+**Getting the v12 font back.** Set `fontFamily` to the v12 value, in `initialize()` or in the
+diagram's front matter. It also sets `themeVariables.fontFamily`, which drawing and measuring
+use:
+
+```js
+mermaid.initialize({ fontFamily: '"trebuchet ms", verdana, arial, sans-serif' });
+```
+
+```yaml
+---
+config:
+  fontFamily: '"Recursive Variable", arial, sans-serif'
+---
+```
+
+A page can also set `--mermaid-fontFamily` on a parent element. With `run()` and `mount()` the
+SVG draws with it and is measured with it, because they read it from the element. `render()`
+does not read it: SVG from `render()` placed under such a parent draws in that font but was
+measured in the config's `fontFamily`, so set the same `fontFamily` in the config as above.
+
+Where a canvas is available (a browser, or a worker with `OffscreenCanvas`), text is measured in
+the font the browser draws. Where none is (Node, a worker without one) and under
+`deterministic: true`, which also overrides a custom measurer, the built-in tables measure
+Trebuchet MS and Verdana, and Recursive is measured as Arimo unless its table is passed in
+`fontTables` (D645).
 
 ## Ishikawa diagram
 
