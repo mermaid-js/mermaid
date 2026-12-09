@@ -197,6 +197,12 @@ export interface TreemapLabelText {
   readonly source: LabelSource;
   /** The render's inline-box providers (icons, math), for core's label layout. */
   readonly inline?: InlineSpans;
+  /** Cached initial block measured during `readTreemapLabel`, reused at the same font. */
+  readonly initial?: {
+    readonly font: FontKey;
+    readonly measurer: Measurer;
+    readonly block: MeasuredLabel;
+  };
 }
 
 /**
@@ -215,20 +221,14 @@ export function readTreemapLabel(
   const source = readLabel(markdown ? written.slice(1, -1) : written, { markdown }, ctx);
   const read = ctx.inline ? { source, inline: ctx.inline } : { source };
   if (source.markup !== 'plain') return read;
-  // Fast path: plain text with no markup, entities, line breaks, collapsed spaces or inline boxes
-  // is guaranteed to lay out as one single unstyled line, avoiding full `layoutLabel` measurement.
-  if (
-    !ctx.inline?.boxer &&
-    !RE_PLAIN_SPECIAL.test(written) &&
-    source.text.trim() === written.trim()
-  ) {
-    // If inline spans exist (e.g. math or icons), return `read` directly so `blockOf` does not
-    // run `extract()` a second time inside `readTreemapLabel`.
-    if (ctx.inline?.extract(source.text, font, measurer)) return read;
+  // Fast path: plain text with no inline providers, markup, entities, line breaks or collapsed
+  // spaces is guaranteed to lay out as one single unstyled line, avoiding full `layoutLabel`.
+  if (!ctx.inline && !RE_PLAIN_SPECIAL.test(written) && source.text.trim() === written.trim()) {
     return { ...read, line: written };
   }
   const decoded = decodeEntities(written);
-  const { lines } = blockOf(read, font, measurer);
+  const block = blockOf(read, font, measurer);
+  const { lines } = block;
   const only = lines.length === 1 && lines[0]!.length === 1 ? lines[0]![0]! : undefined;
   const one =
     lines.length === 0
@@ -236,12 +236,21 @@ export function readTreemapLabel(
       : only !== undefined && only.style === baseStyle(font) && only.text === decoded.trim();
   return one && !lines.some((line) => line.some((run) => run.kind === 'box'))
     ? { ...read, line: decoded }
-    : read;
+    : { ...read, initial: { font, measurer, block } };
 }
 
 /** A label's lines and runs in `font`, broken only where it is written to break. */
 export function blockOf(label: TreemapLabelText, font: FontKey, measurer: Measurer): MeasuredLabel {
-  const { source, inline } = label;
+  const { source, inline, initial } = label;
+  if (
+    initial &&
+    initial.measurer === measurer &&
+    initial.font.size === font.size &&
+    initial.font.family === font.family &&
+    initial.font.weight === font.weight
+  ) {
+    return initial.block;
+  }
   return layoutLabel(source.text, font, Infinity, measurer, {
     ...source,
     style: baseStyle(font),

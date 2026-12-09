@@ -1,12 +1,11 @@
 // cspell:words squarify squarified
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import type { Measurer } from '@mermaid-js/core/text';
+import { inlineSpans, type Measurer } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
 import { treemapTestTheme } from '../test-context.ts';
 import type { TreemapNode } from '../model.ts';
 import { context, halfEm, leaf, model, section } from './fixtures.ts';
 import { layoutTreemap } from './index.ts';
-import { readTreemapLabel } from './text.ts';
 
 // Positions worked by hand from v12's renderer.ts and d3-hierarchy's squarify (the oracle
 // comparison over the corpus is packages/conformance/src/treemap/layout-d3.spec.ts).
@@ -269,21 +268,20 @@ describe('layoutTreemap', () => {
     expect(l.leaves[0]!.label!.font.size).toBe(2_147_483_630);
   });
 
-  it('does not call inline.extract twice inside readTreemapLabel when inline boxes exist', () => {
-    const extract = vi.fn(() => [{ kind: 'math', width: 20, height: 14 }]);
-    const font = { family: 'sans-serif', size: 14, weight: 400 };
-    const read = readTreemapLabel(
-      '$$x$$',
-      false,
-      {
-        config: context(theme).config,
-        warn: () => undefined,
-        inline: { extract } as never,
-      },
-      font,
-      halfEm
-    );
-    expect(read.line).toBeUndefined();
-    expect(extract).toHaveBeenCalledTimes(1);
+  it('extracts inline boxes once per label across full treemap layout', () => {
+    const box = vi.fn(() => ({
+      width: 20,
+      height: 14,
+      baseline: 11,
+      node: { tag: 'g' as const },
+    }));
+    const l = layoutTreemap(model([section('$$s$$', leaf('$$a$$', 1))], { title: '$$t$$' }), {
+      ...context(theme),
+      inline: inlineSpans([{ open: '$$', close: '$$', box }], () => undefined),
+    });
+    expect(l.title?.block).toBeDefined();
+    expect(l.sections[0]!.label?.block).toBeDefined();
+    expect(l.leaves[0]!.label?.block).toBeDefined();
+    expect(box).toHaveBeenCalledTimes(3);
   });
 });
