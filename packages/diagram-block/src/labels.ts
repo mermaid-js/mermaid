@@ -1,6 +1,6 @@
 import type { RenderContext } from '@mermaid-js/core';
 import { labelSource, type LabelSource } from '@mermaid-js/core/text';
-import { readLabel } from '@mermaid-js/core/text/markdown-warning';
+import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 import type { Block, BlockModel } from './model.ts';
 
 /** A block's or an edge's label as the model holds it. */
@@ -14,6 +14,9 @@ export type BlockLabelContext = Pick<RenderContext, 'config'> &
   Partial<Pick<RenderContext, 'warn' | 'inline'>>;
 
 const ignore = (): undefined => undefined;
+const MD_OPT = Object.freeze({ markdown: true });
+const PLAIN_OPT = Object.freeze({ markdown: false });
+const hasWarn = (ctx: BlockLabelContext): ctx is MarkdownWarningContext => ctx.warn !== undefined;
 
 /**
  * A block's or an edge's label as the label handler reads it (#1368, #1401): a markdown string
@@ -23,10 +26,15 @@ const ignore = (): undefined => undefined;
  * is read in the default mode, with no warning.
  */
 export function blockLabelSource(item: Labelled, ctx: BlockLabelContext | undefined): LabelSource {
-  const options = { markdown: item.markdown === true };
+  const options = item.markdown === true ? MD_OPT : PLAIN_OPT;
   if (!ctx) return labelSource(item.label, options);
-  const { config, warn = ignore, inline } = ctx;
-  return readLabel(item.label, options, { config, warn, ...(inline ? { inline } : {}) });
+  if (hasWarn(ctx)) return readLabel(item.label, options, ctx);
+  const { config, inline } = ctx;
+  return readLabel(
+    item.label,
+    options,
+    inline ? { config, warn: ignore, inline } : { config, warn: ignore }
+  );
 }
 
 /**
