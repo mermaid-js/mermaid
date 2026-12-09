@@ -47,6 +47,7 @@ import { AGENTFLOW_CURVE } from './curve.ts';
 import { FLOWCHART_LENGTH_DEFAULTS, TITLE_MARGIN_DEFAULTS } from './metrics.ts';
 import { shapeSize, shapeSpan, type LayoutShape, type ShapeGeometry } from './shapes.ts';
 import { themePads } from '@mermaid-js/shared/shapes/kit';
+import { groupTitlePositions } from '@mermaid-js/shared/config/group-title-position';
 
 /** A vertex or a collapsed flow, drawn as a node. */
 export interface AgentflowNodeView {
@@ -425,6 +426,10 @@ function layoutGraph(
   // Node spacing runs across the flow and rank spacing along it (px config, v12 `|| 50`).
   const spacing = graphSpacing(units, rootDir, agentflowLength);
   // In cells a flow's title sits on its top border (`ascii/warnings.ts` names a margin set).
+  // Text output keeps the title on the top border, so it reads no position and warns of none.
+  const titleAt = m.cells
+    ? () => undefined
+    : groupTitlePositions(m.ctx.config, { type: 'agentflow', bottom: false }, (w) => m.ctx.warn(w));
   const titleRoom = m.cells ? 0 : fromPx(units, titleMargin.top + titleMargin.bottom, 'y');
   const graph: LayoutGraph = {
     direction: rootDir,
@@ -443,7 +448,11 @@ function layoutGraph(
         id: g.id,
         padding: groupPadding(b, titled, titleRoom),
       };
-      if (titled) group.title = { width: g.label.width, height: g.label.height };
+      if (titled) {
+        group.title = { width: g.label.width, height: g.label.height };
+        // A position, or for `auto` the ladder mark that `ctx.layout` reads (D897).
+        Object.assign(group, titleAt());
+      }
       if (g.parent !== undefined) group.parent = g.parent;
       copyPlacement(group, g.flow.metadata);
       const d = layoutDir(g.flow.dir);
