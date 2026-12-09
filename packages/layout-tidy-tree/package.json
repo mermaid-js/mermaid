@@ -25,6 +25,13 @@
     },
     "./package.json": "./package.json"
   },
+  "typesVersions": {
+    "*": {
+      "plugin": [
+        "./dist/plugin.d.ts"
+      ]
+    }
+  },
   "files": [
     "dist",
     "THIRD_PARTY_NOTICES"

@@ -33,6 +33,16 @@
     },
     "./package.json": "./package.json"
   },
+  "typesVersions": {
+    "*": {
+      "ascii": [
+        "./dist/ascii.d.ts"
+      ],
+      "language": [
+        "./dist/language.d.ts"
+      ]
+    }
+  },
   "files": [
     "dist"
   ],

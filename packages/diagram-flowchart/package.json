@@ -38,6 +38,19 @@
     },
     "./package.json": "./package.json"
   },
+  "typesVersions": {
+    "*": {
+      "ascii": [
+        "./dist/ascii.d.ts"
+      ],
+      "lanes": [
+        "./dist/lanes.d.ts"
+      ],
+      "language": [
+        "./dist/language.d.ts"
+      ]
+    }
+  },
   "files": [
     "dist"
   ],

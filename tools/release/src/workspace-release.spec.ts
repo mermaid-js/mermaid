@@ -4,6 +4,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { firstPartyFacets } from '../../../packages/language-service/src/generated/facets.gen.ts';
 import { FACET_PEERS } from './adapters-check.ts';
@@ -18,10 +19,24 @@ const readRawManifest = (dir: string) =>
     name: string;
     main?: string;
     types?: string;
+    typesVersions?: Record<string, Record<string, readonly string[]>>;
     files?: string[];
     engines?: { node?: string };
     exports?: Record<string, unknown>;
   };
+
+function expectedTypesVersions(
+  exportsField: Record<string, unknown> | undefined
+): Record<string, Record<string, string[]>> | undefined {
+  const entries: [string, string[]][] = [];
+  for (const [key, value] of Object.entries(exportsField ?? {})) {
+    if (key === '.' || !key.startsWith('./') || typeof value !== 'object' || value === null)
+      continue;
+    const types = (value as Record<string, unknown>).types;
+    if (typeof types === 'string') entries.push([key.slice(2), [types]]);
+  }
+  return entries.length > 0 ? { '*': Object.fromEntries(entries) } : undefined;
+}
 
 describe('published packages in this workspace', () => {
   it.each(published.map((p) => [p.manifest.name, p.dir] as const))(
@@ -32,7 +47,7 @@ describe('published packages in this workspace', () => {
   );
 
   it.each(published.map((p) => [p.manifest.name, p.dir] as const))(
-    '%s exposes ./package.json, and top-level main/types when it has a root entry',
+    '%s exposes ./package.json, top-level main/types, and typesVersions for typed subpaths',
     (_name, dir) => {
       const pkg = readRawManifest(dir);
       expect(pkg.exports?.['./package.json']).toBe('./package.json');
@@ -43,8 +58,69 @@ describe('published packages in this workspace', () => {
         expect(pkg.main).toBeUndefined();
         expect(pkg.types).toBeUndefined();
       }
+      expect(pkg.typesVersions).toEqual(expectedTypesVersions(pkg.exports));
     }
   );
+
+  it('resolves root and typed subpath declarations under legacy node10 moduleResolution', () => {
+    const coreJson = readFileSync(join(ROOT, 'packages', 'core', 'package.json'), 'utf8');
+    const mermaidJson = readFileSync(join(ROOT, 'packages', 'mermaid', 'package.json'), 'utf8');
+    const sharedJson = readFileSync(join(ROOT, 'packages', 'shared', 'package.json'), 'utf8');
+    const files: Record<string, string> = {
+      '/app/node_modules/@mermaid-js/core/package.json': coreJson,
+      '/app/node_modules/@mermaid-js/core/dist/index.d.ts': 'export {};',
+      '/app/node_modules/@mermaid-js/core/dist/config/index.d.ts': 'export {};',
+      '/app/node_modules/@mermaid-js/core/dist/parser-kit/support.d.ts': 'export {};',
+      '/app/node_modules/@mermaid-js/core/dist/layout/layered/sides.d.ts': 'export {};',
+      '/app/node_modules/@mermaid-js/core/dist/internal.d.ts': 'export {};',
+      '/app/node_modules/mermaid/package.json': mermaidJson,
+      '/app/node_modules/mermaid/dist/index.d.ts': 'export {};',
+      '/app/node_modules/mermaid/dist/slim.d.ts': 'export {};',
+      '/app/node_modules/mermaid/dist/fonts/font-table.d.ts': 'export {};',
+      '/app/node_modules/mermaid/dist/api.d.ts': 'export {};',
+      '/app/node_modules/@mermaid-js/shared/package.json': sharedJson,
+      '/app/node_modules/@mermaid-js/shared/dist/layout/index.d.ts': 'export {};',
+    };
+    const host: ts.ModuleResolutionHost = {
+      fileExists: (f) => Object.hasOwn(files, f),
+      readFile: (f) => files[f],
+      directoryExists: (d) =>
+        Object.keys(files).some((k) => k.startsWith(d.endsWith('/') ? d : `${d}/`)),
+      getCurrentDirectory: () => '/app',
+      getDirectories: () => [],
+    };
+    const resolveNode10 = (specifier: string) =>
+      ts.nodeModuleNameResolver(
+        specifier,
+        '/app/index.ts',
+        { moduleResolution: ts.ModuleResolutionKind.Node10, resolveJsonModule: true },
+        host
+      ).resolvedModule?.resolvedFileName;
+
+    expect(resolveNode10('mermaid')).toBe('/app/node_modules/mermaid/dist/index.d.ts');
+    expect(resolveNode10('mermaid/slim')).toBe('/app/node_modules/mermaid/dist/slim.d.ts');
+    expect(resolveNode10('mermaid/fonts/recursive.json')).toBe(
+      '/app/node_modules/mermaid/dist/fonts/font-table.d.ts'
+    );
+    expect(resolveNode10('mermaid/api')).toBeUndefined();
+    expect(resolveNode10('@mermaid-js/core')).toBe(
+      '/app/node_modules/@mermaid-js/core/dist/index.d.ts'
+    );
+    expect(resolveNode10('@mermaid-js/core/config')).toBe(
+      '/app/node_modules/@mermaid-js/core/dist/config/index.d.ts'
+    );
+    expect(resolveNode10('@mermaid-js/core/parser-kit/support')).toBe(
+      '/app/node_modules/@mermaid-js/core/dist/parser-kit/support.d.ts'
+    );
+    expect(resolveNode10('@mermaid-js/core/layout/sides')).toBe(
+      '/app/node_modules/@mermaid-js/core/dist/layout/layered/sides.d.ts'
+    );
+    expect(resolveNode10('@mermaid-js/core/internal')).toBeUndefined();
+    expect(resolveNode10('@mermaid-js/shared')).toBeUndefined();
+    expect(resolveNode10('@mermaid-js/shared/layout')).toBe(
+      '/app/node_modules/@mermaid-js/shared/dist/layout/index.d.ts'
+    );
+  });
 
   it('mermaid exports its CDN bundle files', () => {
     const mermaid = readRawManifest(join(ROOT, 'packages', 'mermaid'));

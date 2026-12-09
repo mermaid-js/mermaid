@@ -51,4 +51,4 @@
 'mermaid': patch
 ---
 
-Add top-level `main` and `types` fields and `./package.json` exports across published packages, export CDN bundle files in `mermaid`, align `@mermaid-js/language-server` Node engine to `>=20.19`, and ignore non-object inputs passed to `mermaid.initialize()`.
+Add top-level `main` and `types` fields, `typesVersions` subpath mappings, and `./package.json` exports across published packages, export CDN bundle files in `mermaid`, align `@mermaid-js/language-server` Node engine to `>=20.19`, and ignore non-object inputs passed to `mermaid.initialize()`.

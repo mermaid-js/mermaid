@@ -37,6 +37,16 @@
     "./dist/mermaid.min.js": "./dist/mermaid.min.js",
     "./package.json": "./package.json"
   },
+  "typesVersions": {
+    "*": {
+      "slim": [
+        "./dist/slim.d.ts"
+      ],
+      "fonts/*.json": [
+        "./dist/fonts/font-table.d.ts"
+      ]
+    }
+  },
   "unpkg": "./dist/mermaid.min.js",
   "jsdelivr": "./dist/mermaid.min.js",
   "bin": {

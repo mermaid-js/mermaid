@@ -155,6 +155,91 @@
     },
     "./package.json": "./package.json"
   },
+  "typesVersions": {
+    "*": {
+      "ascii": [
+        "./dist/ascii/index.d.ts"
+      ],
+      "parser-kit": [
+        "./dist/parser-kit/index.d.ts"
+      ],
+      "parser-kit/support": [
+        "./dist/parser-kit/support.d.ts"
+      ],
+      "parser-kit/embed-body": [
+        "./dist/parser-kit/embed-body.d.ts"
+      ],
+      "parser-kit/embed-type": [
+        "./dist/parser-kit/embed-type.d.ts"
+      ],
+      "parser-kit/json-fold": [
+        "./dist/parser-kit/json-fold.d.ts"
+      ],
+      "preprocess": [
+        "./dist/preprocess/index.d.ts"
+      ],
+      "layout": [
+        "./dist/layout/index.d.ts"
+      ],
+      "layout/box-exit": [
+        "./dist/layout/box-exit.d.ts"
+      ],
+      "layout/tree": [
+        "./dist/layout/tree/index.d.ts"
+      ],
+      "layout/grid": [
+        "./dist/layout/grid/index.d.ts"
+      ],
+      "layout/compass": [
+        "./dist/layout/compass/index.d.ts"
+      ],
+      "text/font-tables": [
+        "./dist/text/font-tables.d.ts"
+      ],
+      "layout/sides": [
+        "./dist/layout/layered/sides.d.ts"
+      ],
+      "layout/hops": [
+        "./dist/layout/hops/index.d.ts"
+      ],
+      "layout/swimlane": [
+        "./dist/layout/swimlane/index.d.ts"
+      ],
+      "svg": [
+        "./dist/svg/index.d.ts"
+      ],
+      "svg/folded": [
+        "./dist/svg/folded.d.ts"
+      ],
+      "svg/framed": [
+        "./dist/svg/framed.d.ts"
+      ],
+      "svg/testing": [
+        "./dist/svg/testing/index.d.ts"
+      ],
+      "text": [
+        "./dist/text/index.d.ts"
+      ],
+      "text/markdown-warning": [
+        "./dist/text/markdown-warning.d.ts"
+      ],
+      "text/tags-only": [
+        "./dist/text/tags-only.d.ts"
+      ],
+      "theme": [
+        "./dist/theme/index.d.ts"
+      ],
+      "config": [
+        "./dist/config/index.d.ts"
+      ],
+      "limits": [
+        "./dist/limits/index.d.ts"
+      ],
+      "timing": [
+        "./dist/timing/index.d.ts"
+      ]
+    }
+  },
   "files": [
     "dist",
     "THIRD_PARTY_NOTICES"
