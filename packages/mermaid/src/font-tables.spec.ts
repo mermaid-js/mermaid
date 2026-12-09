@@ -168,13 +168,15 @@ describe('font tables in the determinism key (R-ARCH-6, D645)', () => {
 describe('the ready-made Recursive table, mermaid/fonts/recursive.json (D895)', () => {
   const read = (path: string): unknown =>
     JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-  const recursive = read('../fonts/recursive.json') as FontTable;
+  const recursive = read('./generated/fonts/recursive.json') as FontTable;
   const RECURSIVE = { fontFamily: '"Recursive Variable"' };
 
   it('is exported by the package and passes validation', async () => {
-    const pkg = read('../package.json') as { exports: Record<string, unknown>; files: string[] };
-    expect(pkg.exports['./fonts/*.json']).toBe('./fonts/*.json');
-    expect(pkg.files).toContain('fonts/*.json');
+    // The one `./fonts/*.json` export, which opt-in-font-tables.spec.ts checks, reaches it: from
+    // src/generated/fonts under the tests' `mermaid-source` condition, from dist/fonts published.
+    expect(import.meta.resolve('mermaid/fonts/recursive.json')).toBe(
+      new URL('./generated/fonts/recursive.json', import.meta.url).href
+    );
     expect(recursive).toMatchObject({ format: 1, family: 'recursive variable' });
     expect(recursive.aliases).toEqual(['recursive']);
     const { createTableMeasurer } = await import('@mermaid-js/core/text/font-tables');

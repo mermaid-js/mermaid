@@ -102,6 +102,9 @@ const withBreaks = (rnd: () => number): string => {
 };
 const GENERATORS = [sentence, sentence, spaced, withBreaks, withBreaks, () => '', () => ' \t '];
 
+// Trebuchet MS and Verdana have no built-in table (D895): the table measurer measures them with
+// the sans table, and `fontTables` below gives `verdana` a table of its own, as an integrator
+// passing mermaid/fonts/verdana.json would.
 const FONTS: FontKey[] = [
   { family: 'Arial', size: 10, weight: 400 },
   { family: '"trebuchet ms", verdana, arial, sans-serif', size: 14, weight: 400 },

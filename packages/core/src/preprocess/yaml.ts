@@ -150,8 +150,9 @@ export class YamlReader {
   skipBlank(): void {
     while (this.i < this.lines.length) {
       const t = (this.lines[this.i] ?? '').trim();
-      // `---` is a document marker only at the start of a line; indented, it is text.
-      if (t !== '' && !t.startsWith('#') && (this.lines[this.i] ?? '') !== '---') break;
+      // `---` is a document marker only at the start of a line, with at most blanks after it;
+      // indented, it is text.
+      if (t !== '' && !t.startsWith('#') && (this.lines[this.i] ?? '').trimEnd() !== '---') break;
       this.i++;
     }
   }
@@ -842,7 +843,12 @@ export class YamlReader {
   }
 
   read(): YamlValue {
-    const from = this.skip(this.start, this.end);
+    let from = this.skip(this.start, this.end);
+    // A document-start marker is not the document: what follows it says whether this is a
+    // root flow document (D894). `skipBlank` passes the marker for a block document.
+    const l = this.lineOf(from, 0);
+    if (from === this.at[l] && this.lines[l]?.trimEnd() === '---')
+      from = this.skip(from + 3, this.end);
     const flowAt = this.flowAt(from);
     const ch = this.src[flowAt];
     if (flowAt < this.end && (ch === '{' || ch === '[')) {

@@ -32,13 +32,11 @@ export interface FontFiles {
 }
 
 /**
- * The built-in tables: Trebuchet MS and Verdana, the sans table read from Arimo (D895, measured
- * also for Arial, Liberation Sans and Helvetica), then Courier New, the face the monospace names
- * map to (D644). The table measurer falls back to `arimo`.
+ * The built-in tables: the sans table read from Arimo (D895, measured also for Arial, Liberation
+ * Sans and Helvetica), then Courier New, the face the monospace names map to (D644). The table
+ * measurer falls back to `arimo`.
  */
 export const FONT_FILES: readonly FontFiles[] = [
-  { family: 'trebuchet ms', regular: 'Trebuchet MS.ttf', bold: 'Trebuchet MS Bold.ttf' },
-  { family: 'verdana', regular: 'Verdana.ttf', bold: 'Verdana Bold.ttf' },
   {
     family: 'arimo',
     regular: join('400Regular', 'Arimo_400Regular.ttf'),
@@ -53,3 +51,41 @@ export function fontPaths(files: FontFiles, fontDir: string): { regular: string;
   const dir = files.dir ?? fontDir;
   return { regular: join(dir, files.regular), bold: join(dir, files.bold) };
 }
+
+/**
+ * The opt-in tables (D895): not in core, shipped by `mermaid` as `mermaid/fonts/<file>.json` for
+ * `fontTables` (D645). No open font has their advances, so they are read from the font folder
+ * into {@link OPT_IN_METRICS_PATH}, which `pnpm gen:fonts` turns into the JSON files.
+ */
+export const OPT_IN_FONT_FILES: readonly (FontFiles & { readonly file: string })[] = [
+  {
+    family: 'trebuchet ms',
+    file: 'trebuchet-ms',
+    regular: 'Trebuchet MS.ttf',
+    bold: 'Trebuchet MS Bold.ttf',
+  },
+  { family: 'verdana', file: 'verdana', regular: 'Verdana.ttf', bold: 'Verdana Bold.ttf' },
+];
+
+/** The opt-in tables' rows, written by the CLI from the font files, as `metrics.ts` is. */
+export const OPT_IN_METRICS_PATH = join(import.meta.dirname, 'opt-in-metrics.ts');
+
+/**
+ * Opt-in tables made by hand with `mermaid font-table` from a font the repository does not hold
+ * (D895), each with its provenance in the README beside it. `pnpm gen:fonts` copies them as they
+ * are to {@link FONT_TABLES_DIR}, with the generated ones.
+ */
+export const HAND_MADE_FONT_TABLES_DIR = join(import.meta.dirname, '..', 'fonts');
+
+/** Where `pnpm gen:fonts` writes the opt-in tables; `mermaid`'s build copies them to `dist/fonts`. */
+export const FONT_TABLES_DIR = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  'packages',
+  'mermaid',
+  'src',
+  'generated',
+  'fonts'
+);

@@ -1,8 +1,8 @@
 # Ready-made font tables
 
-Each `<name>.json` here is a `fontTables` entry (D645, D895) that `mermaid` publishes as `mermaid/fonts/<name>.json`. Pass it to `initialize({ fontTables: [table] })` to measure that font in Node and under `deterministic: true`. The tables hold advance widths and vertical metrics only, no font data.
+Each `<name>.json` here is a `fontTables` entry (D645, D895) made by hand from a font the repository does not hold. `pnpm gen:fonts` copies it to `packages/mermaid/src/generated/fonts/`, with the tables it generates, and `mermaid` publishes it as `mermaid/fonts/<name>.json`. Pass it to `initialize({ fontTables: [table] })` to measure that font in Node and under `deterministic: true`. The tables hold advance widths and vertical metrics only, no font data.
 
-They are made with `mermaid font-table`; do not edit them by hand.
+They are made with `mermaid font-table`; do not edit them by hand. After remaking one, run `pnpm gen:fonts`.
 
 ## recursive.json
 
@@ -12,7 +12,7 @@ From the repository root, with the font downloaded to `Recursive.ttf`:
 
 ```bash
 node --import tsx --conditions=mermaid-source packages/mermaid/src/cli.ts font-table Recursive.ttf \
-  --weight 400,600 --family 'recursive variable' --alias recursive -o packages/mermaid/fonts/recursive.json
+  --weight 400,600 --family 'recursive variable' --alias recursive -o tools/gen-metrics/fonts/recursive.json
 ```
 
 With the published package, the command is `npx mermaid font-table Recursive.ttf --weight 400,600 --family 'recursive variable' --alias recursive`.

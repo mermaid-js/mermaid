@@ -1017,7 +1017,7 @@ variables instead.
 | Gantt, gitGraph, treeView and railroad set their text with `.text()`: a `#35;` code drew `#`, a typed `&amp;` drew `&amp;` | Both are decoded, in the SVG and in text output; markup, `$$` and `fa:` still print as written in these types | D563 |
 | KaTeX math (`$$…$$`) | Rendered by the optional `@mermaid-js/plugin-math` (`registerExternalDiagrams([math])`): MathJax typesets the TeX into SVG paths, so glyph shapes differ from KaTeX's. MathJax loads only for a diagram with math; `renderSync` needs `prepare()` or `preload({ math: true })` first. TeX that does not parse is shown as written with a `MATH_ERROR` warning. Every label core lays out takes math: flowchart nodes, edges and subgraph titles; class, state and ER labels; sequence messages, notes, participants, fragment and box labels. Without the plugin the TeX is shown as written, with one `MATH_NOT_RENDERED` warning per render. Text output always shows the TeX as written, with one `ASCII_DROPPED` warning (`feature: 'math'`). `legacyMathML` and `forceLegacyMathML` are ignored. See [Math](#math) | D5, D175, D176, D178, D179 |
 | `fa:fa-car` in HTML labels: an icon from a registered pack, else `<i class="fa fa-car">` for Font Awesome's CSS to draw | An icon from a registered Iconify pack, drawn as SVG paths by the optional `@mermaid-js/plugin-icons`, in every label core lays out (sequence too); page CSS draws nothing. An icon that does not resolve is shown as written, with one `ICON_NOT_RENDERED` warning per render. See [Icons](#icons) | D290, D291, D292, D296 |
-| Text measured by the browser | Measured by canvas when present, else by built-in tables for Arimo (also used for Arial, Liberation Sans and Helvetica, D895), Trebuchet MS, Verdana and Courier New (the monospace names use Courier New's, D644) and any `fontTables` the integrator adds (D645); line height comes from the font, so labels are not pixel-equal with v12 | R-TEXT-4 |
+| Text measured by the browser | Measured by canvas when present, else by the built-in sans table, read from Arimo (also used for Arial, Liberation Sans and Helvetica, D895), and Courier New's (the monospace names use it, D644), and by any `fontTables` the integrator adds (D645), such as `mermaid/fonts/trebuchet-ms.json` and `mermaid/fonts/verdana.json`; line height comes from the font, so labels are not pixel-equal with v12 | R-TEXT-4 |
 | Labels wrap at `flowchart.wrappingWidth` (HTML labels) | Node labels, plain and markdown alike, wrap at `wrappingWidth` (120) and are widened to `minNodeWidth` (120), except circles; edge labels wrap at 200. CJK text breaks between characters, a line breaks after a hyphen between letters as HTML labels did (`subcontainer-` / `sibling`), and a word wider than the wrap width stays whole and widens its box (the text output still splits it) | #394, #1547, D852 |
 
 ### Math
@@ -1373,6 +1373,12 @@ rewriting the source: every position in an error refers to the text you wrote. T
 differences, all checked against v12 over the e2e corpus:
 
 - The first closing `---` line ends the front matter (v12's regex could close at a later one).
+  One case follows v12: a `---` directly after the opening one, with another `---` after it, is
+  the YAML's document marker, and the later `---` ends the front matter (D894). With no later
+  `---` it ends an empty front matter and the diagram is drawn; v12 rejected that text. For
+  editor integrators: in that last form the first-paint highlighters (Monarch, Lezer, TextMate)
+  cannot look ahead for a later `---`, so they colour the diagram as front matter that is not
+  closed. The semantic tokens are right.
 - A closing `---` at the end of the text without a final newline is accepted.
 - Blank lines before the opening `---` are accepted (v12 `render()` rejected them; `run()`
   trimmed them).
@@ -3561,10 +3567,23 @@ does not read it: SVG from `render()` placed under such a parent draws in that f
 measured in the config's `fontFamily`, so set the same `fontFamily` in the config as above.
 
 Where a canvas is available (a browser, or a worker with `OffscreenCanvas`), text is measured in
-the font the browser draws. Where none is (Node, a worker without one) and under
-`deterministic: true`, which also overrides a custom measurer, the built-in tables measure
-Trebuchet MS and Verdana, and Recursive is measured as Arimo unless its table is passed in
-`fontTables` (D645).
+the font the browser draws, and nothing more is needed. Where none is (Node, a worker without
+one) and under `deterministic: true`, which also overrides a custom measurer, text is measured
+with metric tables. Core's built-in tables are the sans table (Arimo, Arial, Liberation Sans,
+Helvetica) and Courier New. Trebuchet MS and Verdana are no longer built in: pass their table in
+`fontTables` (D645), or they are measured as Arimo.
+
+```js
+import trebuchet from 'mermaid/fonts/trebuchet-ms.json' with { type: 'json' };
+import verdana from 'mermaid/fonts/verdana.json' with { type: 'json' };
+
+mermaid.initialize({
+  fontFamily: '"trebuchet ms", verdana, arial, sans-serif',
+  fontTables: [trebuchet, verdana],
+});
+```
+
+Recursive is measured as Arimo unless its table is passed in `fontTables` the same way.
 
 ## Ishikawa diagram
 

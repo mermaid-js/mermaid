@@ -240,6 +240,7 @@ exports[`layered over parser-produced flowchart graphs > lays out every corpus g
   "flowchart/nightly-check/elk-stress-radial/elk-radial-keeps-a-gap.mmd": 0,
   "flowchart/nightly-check/elk-stress-radial/elk-stress-keeps-a-gap.mmd": 0,
   "flowchart/nightly-check/embedded/987-unmentioned-node.mmd": 0,
+  "flowchart/nightly-check/front-matter-marker-then-config.mmd": 0,
   "flowchart/nightly-check/handdrawn/01-fdh39-should-render-a-flowchart-when-usemaxwidth-is-false.mmd": 0,
   "flowchart/nightly-check/handdrawn/02-fdh38-should-render-a-flowchart-when-usemaxwidth-is-true-default.mmd": 0,
   "flowchart/nightly-check/handdrawn/03-fdh49-should-add-edge-animation.mmd": 0,

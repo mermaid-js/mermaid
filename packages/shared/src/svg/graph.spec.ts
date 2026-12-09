@@ -97,7 +97,7 @@ describe('edgeLabel draws an edge label as a tag (D626–D630)', () => {
 });
 
 describe('edgeLabel centres the text ink in the tag (#1319)', () => {
-  // The default font through the table measurer: trebuchet ms at 14 px.
+  // The default font through the table measurer: the sans table at 14 px.
   const metrics = tableMeasurer.metrics({ family: DEFAULT_FONT_FAMILY, size: 14, weight: 400 });
   const labelOf = (texts: string[]): LabelBox & { width: number } => ({
     lines: texts.map((text) => [{ text }]),
