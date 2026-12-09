@@ -255,21 +255,7 @@ async function runTsc({ cwd, project, buildInfo }: TscStep): Promise<Finished> {
   return { code, output: code === 0 ? `passed: ${title}\n` : `\nFAILED: ${title}\n${output}` };
 }
 
-/**
- * Runs `tools/workspace/typecheck-cli.ts` when present (persistent incremental `tsc` workers
- * sharing `node_modules/.cache/tsc`), or falls back to running each `tsc -p` step incrementally.
- */
-async function typecheck(): Promise<Outcome> {
-  const limit = Math.max(2, Math.floor(availableParallelism() / 2));
-  if (existsSync(TYPECHECK_CLI)) {
-    const lanes = process.env.MERMAID_TYPECHECK_LANES ?? String(limit);
-    const { code, output } = await run(
-      [process.execPath, bin('tsx'), 'tools/workspace/typecheck-cli.ts'],
-      ROOT,
-      { ...process.env, MERMAID_TYPECHECK_LANES: lanes }
-    );
-    return { ok: code === 0, output };
-  }
+async function fallbackTypecheck(limit: number): Promise<Outcome> {
   mkdirSync(TSC_CACHE, { recursive: true });
   let steps: TscStep[];
   try {
@@ -288,6 +274,22 @@ async function typecheck(): Promise<Outcome> {
       .map(({ output }) => output)
       .join(''),
   };
+}
+
+/**
+ * Runs `tools/workspace/typecheck-cli.ts` when present (persistent incremental `tsc` workers
+ * sharing `node_modules/.cache/tsc`), or falls back to running each `tsc -p` step incrementally.
+ */
+async function typecheck(): Promise<Outcome> {
+  const limit = Math.max(2, Math.floor(availableParallelism() / 2));
+  if (!existsSync(TYPECHECK_CLI)) return fallbackTypecheck(limit);
+  const lanes = process.env.MERMAID_TYPECHECK_LANES ?? String(limit);
+  const { code, output } = await run(
+    [process.execPath, bin('tsx'), 'tools/workspace/typecheck-cli.ts'],
+    ROOT,
+    { ...process.env, MERMAID_TYPECHECK_LANES: lanes }
+  );
+  return { ok: code === 0, output };
 }
 
 /**

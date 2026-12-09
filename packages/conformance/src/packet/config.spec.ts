@@ -8,8 +8,8 @@
  * the layout adds `PACKET_METRICS.bitsPadding` (`PacketLayout.paddingY`), so the v12 side takes
  * it off again. Out-of-range values are D342's and are gated by the parser and layout specs.
  */
-import { packet, PACKET_CONFIG_DEFAULTS } from '@mermaid-js/diagram-packet';
-import { PACKET_METRICS } from '@mermaid-js/diagram-packet/testing';
+import { packet } from '@mermaid-js/diagram-packet';
+import { PACKET_CONFIG_DEFAULTS, PACKET_METRICS } from '@mermaid-js/diagram-packet/testing';
 import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 

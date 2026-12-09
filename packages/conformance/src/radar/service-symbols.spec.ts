@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseRadar } from '@mermaid-js/diagram-radar';
-import type { RadarCurveNode } from '@mermaid-js/diagram-radar';
+import { parseRadar } from '@mermaid-js/diagram-radar/testing';
+import type { RadarCurveNode } from '@mermaid-js/diagram-radar/testing';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';

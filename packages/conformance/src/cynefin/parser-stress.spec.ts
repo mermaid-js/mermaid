@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCynefin } from '@mermaid-js/diagram-cynefin';
+import { parseCynefin } from '@mermaid-js/diagram-cynefin/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

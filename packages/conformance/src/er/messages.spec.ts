@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ErTokenKind, JISON_NAMES, parseEr } from '@mermaid-js/diagram-er';
+import { ErTokenKind, JISON_NAMES, parseEr } from '@mermaid-js/diagram-er/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { erCorpus } from './grammar/corpus.ts';
 

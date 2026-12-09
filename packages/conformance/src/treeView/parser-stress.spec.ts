@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTreeView } from '@mermaid-js/diagram-treeview';
+import { parseTreeView } from '@mermaid-js/diagram-treeview/testing';
 
 /**
  * R-PARSE-7, pitfall 5: the treeView parser, value conversion, tree building, warnings and

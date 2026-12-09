@@ -3,8 +3,8 @@
  * `ArchitectureModel` to the {@link ArchitectureSnapshot} that `v12.ts` takes from mermaid\@12's
  * architecture DB.
  */
-import { detectArchitecture, parseArchitecture } from '@mermaid-js/diagram-architecture';
-import type { ArchitectureModel } from '@mermaid-js/diagram-architecture';
+import { detectArchitecture, parseArchitecture } from '@mermaid-js/diagram-architecture/testing';
+import type { ArchitectureModel } from '@mermaid-js/diagram-architecture/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { ARCHITECTURE_V12_TYPES, architectureV12Snapshot } from './v12.ts';

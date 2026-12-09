@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { parseEr } from '@mermaid-js/diagram-er';
+import { parseEr } from '@mermaid-js/diagram-er/testing';
 import { loadCapture } from '../capture/reader.ts';
 import { renderErAscii } from './er-render.ts';
 import { goldenItem } from './goldens.ts';

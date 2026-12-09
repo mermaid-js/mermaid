@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import { detectFlowchart } from '@mermaid-js/diagram-flowchart';
+import { detectFlowchart } from '@mermaid-js/diagram-flowchart/testing';
 import { generate, generatedDir } from './generate.ts';
 import { lezerCategorise, monarchCategorise, textMateCategorise } from './highlight-testing.ts';
 import type { Categorise } from './highlight-testing.ts';

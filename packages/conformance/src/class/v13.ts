@@ -9,8 +9,8 @@
  * Bridged here instead of listed as a divergence: v12 wrote `'none'` for a missing multiplicity; v13 leaves it out. Both read as undefined
  * (a written `"none"` too, which v12's renderer also drew as nothing).
  */
-import { detectClass, memberText, parseClass } from '@mermaid-js/diagram-class';
-import type { ClassMember, ClassModel } from '@mermaid-js/diagram-class';
+import { detectClass, memberText, parseClass } from '@mermaid-js/diagram-class/testing';
+import type { ClassMember, ClassModel } from '@mermaid-js/diagram-class/testing';
 import { modelOrThrow } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { CLASS_V12_TYPES, classV12Snapshot } from './v12.ts';

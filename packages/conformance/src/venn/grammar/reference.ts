@@ -12,7 +12,7 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseVenn, VENN_UNION_ONE_SET, VENN_UNKNOWN_SET } from '@mermaid-js/diagram-venn';
+import { parseVenn, VENN_UNION_ONE_SET, VENN_UNKNOWN_SET } from '@mermaid-js/diagram-venn/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, vennGrammar } from './venn-grammar.ts';
 

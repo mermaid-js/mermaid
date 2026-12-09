@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { journeyTokens } from '@mermaid-js/diagram-journey';
+import { journeyTokens } from '@mermaid-js/diagram-journey/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

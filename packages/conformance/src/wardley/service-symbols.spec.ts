@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseWardley } from '@mermaid-js/diagram-wardley';
-import type { WardleyLinkNode, WardleyPipelineNode } from '@mermaid-js/diagram-wardley';
+import { parseWardley } from '@mermaid-js/diagram-wardley/testing';
+import type { WardleyLinkNode, WardleyPipelineNode } from '@mermaid-js/diagram-wardley/testing';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';

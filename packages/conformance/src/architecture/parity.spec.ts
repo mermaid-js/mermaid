@@ -8,7 +8,7 @@ import {
   ARCHITECTURE_GROUP_EDGE_END,
   ARCHITECTURE_GROUP_EDGE_UNGROUPED,
   parseArchitecture,
-} from '@mermaid-js/diagram-architecture';
+} from '@mermaid-js/diagram-architecture/testing';
 import { REPO_ROOT } from '../corpus.ts';
 import { loadDivergences } from '../divergences.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';

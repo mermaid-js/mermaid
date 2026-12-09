@@ -6,8 +6,8 @@
  */
 import { astOf, buildParser, sourceRange } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser } from '@mermaid-js/gen-grammar';
-import { MODEL_CODES, parseUsecase } from '@mermaid-js/diagram-usecase';
-import type { UsecaseStatementNode } from '@mermaid-js/diagram-usecase';
+import { MODEL_CODES, parseUsecase } from '@mermaid-js/diagram-usecase/testing';
+import type { UsecaseStatementNode } from '@mermaid-js/diagram-usecase/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, usecaseGrammar } from './usecase-grammar.ts';
 

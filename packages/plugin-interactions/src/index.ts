@@ -28,11 +28,8 @@ import { hover } from './hover.ts';
 import { menus } from './menus.ts';
 import { createScope, ownIds, rootsFor } from './scope.ts';
 
-/** v12's argument list of a `call fn(…)`: core's (`@mermaid-js/core/parser-kit`, D675). */
-export { callbackArgs } from '@mermaid-js/core/parser-kit';
-
 /** One callback to bind: a node id, the function name and its arguments. */
-export interface Binding {
+interface Binding {
   readonly id: string;
   readonly name: string;
   readonly args: readonly string[];
@@ -43,7 +40,7 @@ export interface Binding {
  * A missing name does nothing (v12 logged an error). Reached only from a listener bound under
  * `securityLevel: 'loose'` (see `callbacks`).
  */
-export function runFunction(name: string, args: readonly string[]): void {
+function runFunction(name: string, args: readonly string[]): void {
   const path = name.split('.');
   let owner: unknown = globalThis;
   for (const key of path.slice(0, -1)) {

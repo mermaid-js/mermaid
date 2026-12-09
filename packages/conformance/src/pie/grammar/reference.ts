@@ -12,7 +12,7 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parsePie } from '@mermaid-js/diagram-pie';
+import { parsePie } from '@mermaid-js/diagram-pie/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, parserTokens, pieGrammar } from './pie-grammar.ts';
 

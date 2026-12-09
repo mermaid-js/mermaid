@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectGitGraph, parseGitGraph } from '@mermaid-js/diagram-gitgraph';
-import type { GitGraphParseResult } from '@mermaid-js/diagram-gitgraph';
+import { detectGitGraph, parseGitGraph } from '@mermaid-js/diagram-gitgraph/testing';
+import type { GitGraphParseResult } from '@mermaid-js/diagram-gitgraph/testing';
 import { gitGraphGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

@@ -2,8 +2,8 @@
  * The v13 side of mindmap parity: the mindmap parser and the normaliser from its
  * `MindmapModel` to the {@link MindmapSnapshot} that `v12.ts` takes from mermaid\@12's DB.
  */
-import { detectMindmap, mindmapSections, parseMindmap } from '@mermaid-js/diagram-mindmap';
-import type { MindmapModel } from '@mermaid-js/diagram-mindmap';
+import { detectMindmap, mindmapSections, parseMindmap } from '@mermaid-js/diagram-mindmap/testing';
+import type { MindmapModel } from '@mermaid-js/diagram-mindmap/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { MINDMAP_V12_TYPES, mindmapV12Snapshot } from './v12.ts';

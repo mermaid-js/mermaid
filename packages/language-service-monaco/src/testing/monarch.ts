@@ -16,12 +16,11 @@ export interface MonarchToken {
   readonly type: string;
 }
 
-/** Every token of `text`, line by line, as Monaco's tokenizer gives them. */
-export function monarchTokens(
+/** Compiles `def` once and returns a tokenizer for repeated calls over many documents. */
+export function monarchTokenizer(
   def: Monaco.languages.IMonarchLanguage,
-  text: string,
   languageId = 'mermaid'
-): MonarchToken[] {
+): (text: string) => MonarchToken[] {
   const lexer = compile(languageId, def);
   // The one setting it reads (the longest line it tokenizes), never changed.
   const config = {
@@ -29,18 +28,29 @@ export function monarchTokens(
     onDidChangeConfiguration: () => ({ dispose: () => undefined }),
   };
   const tokenizer = new MonarchTokenizer({}, {}, languageId, lexer, config);
-  const lines = text.split('\n');
-  const out: MonarchToken[] = [];
-  let state = tokenizer.getInitialState();
-  for (const [n, line] of lines.entries()) {
-    const r = tokenizer.tokenize(line, n < lines.length - 1, state);
-    r.tokens.forEach((t, i) => {
-      const end = Math.min(r.tokens[i + 1]?.offset ?? line.length, line.length);
-      if (end > t.offset) out.push({ line: n, start: t.offset, end, type: t.type });
-    });
-    state = r.endState;
-  }
-  return out;
+  return (text: string): MonarchToken[] => {
+    const lines = text.split('\n');
+    const out: MonarchToken[] = [];
+    let state = tokenizer.getInitialState();
+    for (const [n, line] of lines.entries()) {
+      const r = tokenizer.tokenize(line, n < lines.length - 1, state);
+      r.tokens.forEach((t, i) => {
+        const end = Math.min(r.tokens[i + 1]?.offset ?? line.length, line.length);
+        if (end > t.offset) out.push({ line: n, start: t.offset, end, type: t.type });
+      });
+      state = r.endState;
+    }
+    return out;
+  };
+}
+
+/** Every token of `text`, line by line, as Monaco's tokenizer gives them. */
+export function monarchTokens(
+  def: Monaco.languages.IMonarchLanguage,
+  text: string,
+  languageId = 'mermaid'
+): MonarchToken[] {
+  return monarchTokenizer(def, languageId)(text);
 }
 
 /** The styled tokens of `text` as `text:type`, unstyled (`''`) ones left out. */

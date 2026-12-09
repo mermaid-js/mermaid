@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutTreemap, parseTreemap, type TreemapModel } from '@mermaid-js/diagram-treemap';
 import {
+  layoutTreemap,
+  parseTreemap,
   treemapLayoutViolations,
   treemapTestContext,
   treemapTestTheme,
 } from '@mermaid-js/diagram-treemap/testing';
+import type { TreemapModel } from '@mermaid-js/diagram-treemap/testing';
 import type { CorpusItem } from '../types.ts';
 import { treemapGateCorpus } from './corpus.ts';
 import { generatedTreemap, GENERATED_SEEDS, GENERATED_SIZES } from './generated.ts';

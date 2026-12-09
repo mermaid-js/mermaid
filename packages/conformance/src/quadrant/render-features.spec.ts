@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MermaidError, UnsupportedFormatError, type ExtensionPlugin, type Mermaid } from 'mermaid';
 import { tableMeasurer } from '@mermaid-js/core/text';
-import { parseQuadrant, quadrant, type QuadrantLayout } from '@mermaid-js/diagram-quadrant';
+import { quadrant } from '@mermaid-js/diagram-quadrant';
+import { parseQuadrant } from '@mermaid-js/diagram-quadrant/testing';
+import type { QuadrantLayout } from '@mermaid-js/diagram-quadrant/testing';
 import { deterministicApi } from '../render-api.ts';
 
 /**

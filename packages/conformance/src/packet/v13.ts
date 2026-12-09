@@ -7,8 +7,8 @@ import {
   isWholeField,
   packetSectionOf,
   parsePacket,
-} from '@mermaid-js/diagram-packet';
-import type { PacketModel } from '@mermaid-js/diagram-packet';
+} from '@mermaid-js/diagram-packet/testing';
+import type { PacketModel } from '@mermaid-js/diagram-packet/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';

@@ -2,8 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { parseWardley } from '@mermaid-js/diagram-wardley';
-import { LANGIUM_NAMES } from '@mermaid-js/diagram-wardley/testing';
+import { parseWardley, LANGIUM_NAMES } from '@mermaid-js/diagram-wardley/testing';
 import { REPO_ROOT } from '../corpus.ts';
 
 /**

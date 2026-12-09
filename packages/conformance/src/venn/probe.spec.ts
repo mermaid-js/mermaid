@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectVenn, parseVenn } from '@mermaid-js/diagram-venn';
-import type { VennParseResult } from '@mermaid-js/diagram-venn';
+import { detectVenn, parseVenn } from '@mermaid-js/diagram-venn/testing';
+import type { VennParseResult } from '@mermaid-js/diagram-venn/testing';
 import { vennGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

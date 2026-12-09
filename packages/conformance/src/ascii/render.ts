@@ -5,7 +5,7 @@
 // (boxes overlapping, edges under boxes) are checked on the layout the API actually produced.
 import type { LaidOut } from '@mermaid-js/core';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import type { FlowLayout } from '@mermaid-js/diagram-flowchart';
+import type { FlowLayout } from '@mermaid-js/diagram-flowchart/testing';
 import { createMermaid, type Mermaid, type TextRenderResult } from 'mermaid';
 
 /** The `ascii` config section (DESIGN §6.3). */

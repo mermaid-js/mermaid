@@ -186,7 +186,7 @@ describe('block types that cannot be drawn', () => {
     }
   });
 
-  it('names every zenuml block as unavailable, not as an unknown type (D317, #751)', async () => {
+  it('names every omitted zenuml block as unavailable, not as an unknown type (#751)', async () => {
     const zen = [
       'flowchart LR',
       '  mermaid a["A"] {',
@@ -198,9 +198,10 @@ describe('block types that cannot be drawn', () => {
       '      B.m()',
       '  }',
     ].join('\n');
+    const slim = () => createSlim({ diagrams: [flowchart] });
     for (const e of [
-      await rejection(createMermaid().render('host', zen)),
-      await rejection(createMermaid().parse(zen)),
+      await rejection(slim().render('host', zen)),
+      await rejection(slim().parse(zen)),
     ]) {
       expect(e.code).toBe('UNSUPPORTED_DIAGRAM');
       expect(e.message).not.toContain('is not a diagram type');

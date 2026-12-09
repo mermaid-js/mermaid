@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { PAYLOADS } from '@mermaid-js/core/svg/testing';
-import type { ErModel } from '@mermaid-js/diagram-er';
+import type { ErModel } from '@mermaid-js/diagram-er/testing';
 import { createMermaid, MermaidError, type Prepared, type RenderResult } from 'mermaid';
 import { REPO_ROOT, corpusFromDir } from './index.ts';
 import { astIndex, extents, wellFormed } from './svg-props.ts';

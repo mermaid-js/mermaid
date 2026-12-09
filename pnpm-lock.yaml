@@ -211,6 +211,9 @@ importers:
       '@mermaid-js/diagram-xychart':
         specifier: workspace:^
         version: link:../diagram-xychart
+      '@mermaid-js/diagram-zenuml':
+        specifier: workspace:^
+        version: link:../diagram-zenuml
       '@mermaid-js/language-service':
         specifier: workspace:^
         version: link:../language-service
@@ -358,6 +361,9 @@ importers:
       '@mermaid-js/diagram-xychart':
         specifier: workspace:^
         version: link:../diagram-xychart
+      '@mermaid-js/diagram-zenuml':
+        specifier: workspace:^
+        version: link:../diagram-zenuml
       '@mermaid-js/gen-grammar':
         specifier: workspace:^
         version: link:../../tools/gen-grammar
@@ -810,6 +816,21 @@ importers:
       '@mermaid-js/shared':
         specifier: workspace:^
         version: link:../shared
+
+  packages/diagram-zenuml:
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      '@mermaid-js/shared':
+        specifier: workspace:^
+        version: link:../shared
+
+  packages/examples:
+    devDependencies:
+      mermaid:
+        specifier: workspace:*
+        version: link:../mermaid
 
   packages/language-server:
     dependencies:
@@ -1340,6 +1361,9 @@ importers:
       '@mermaid-js/diagram-xychart':
         specifier: workspace:*
         version: link:../diagram-xychart
+      '@mermaid-js/diagram-zenuml':
+        specifier: workspace:*
+        version: link:../diagram-zenuml
       '@mermaid-js/shared':
         specifier: workspace:*
         version: link:../shared

@@ -18,9 +18,8 @@ assert.ok(Array.isArray(warnings), 'warnings');
 const { text } = await mermaid.render('id', 'flowchart LR\n  A --> B', { format: 'ascii' });
 assert.match(text, /A/);
 
-// ZenUML: a v12 diagram (external there) that v13 has no package for.
 await assert.rejects(
-  mermaid.render('u', 'zenuml\n  A.method()\n'),
+  mermaid.render('u', 'notADiagram\n  A --> B\n'),
   (e) => e instanceof MermaidError && e.code === 'UNSUPPORTED_DIAGRAM'
 );
 await assert.rejects(

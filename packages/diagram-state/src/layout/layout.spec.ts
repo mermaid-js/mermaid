@@ -13,12 +13,8 @@ import {
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
-import {
-  layoutState,
-  parseState,
-  type CompleteStateLayout,
-  type StateRenderContext,
-} from '../index.ts';
+import { layoutState, parseState } from '../testing.ts';
+import type { CompleteStateLayout, StateRenderContext } from '../testing.ts';
 import { state as diagramPlugin } from '../plugin.ts';
 import { STATE_CURVE } from './curve.ts';
 
@@ -316,9 +312,9 @@ describe('state graph builder: edge routing follows the curve (D733, #1324, #132
   const routing = (config?: ConfigInput, units?: UnitProfile) =>
     run(src, { config, units }).graph.routing;
 
-  it('keeps the curved default when no curve is set', () => {
-    expect(routing()).toBe('curved');
-    expect(STATE_CURVE).toBe('curved');
+  it('uses rounded corners when no curve is set', () => {
+    expect(routing()).toBe('stepped');
+    expect(STATE_CURVE).toBe('rounded');
   });
 
   it.each([
@@ -343,12 +339,12 @@ describe('state graph builder: edge routing follows the curve (D733, #1324, #132
   });
 
   it('does not read flowchart.curve', () => {
-    expect(routing({ flowchart: { curve: 'linear' } })).toBe('curved');
+    expect(routing({ flowchart: { curve: 'linear' } })).toBe('stepped');
     expect(routing({ curve: 'step', flowchart: { curve: 'linear' } })).toBe('stepped');
   });
 
   it('puts the resolved kind on the prepared state for the renderer', () => {
-    expect(run(src).layout.state.curve).toBe('curved');
+    expect(run(src).layout.state.curve).toBe('rounded');
     expect(run(src, { config: { state: { curve: 'step' } } }).layout.state.curve).toBe('step');
     expect(run(src, { config: { curve: 'linear' } }).layout.state.curve).toBe('linear');
   });

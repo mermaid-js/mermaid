@@ -2,8 +2,8 @@
  * The v13 side of venn parity: the venn parser and the normaliser from its `VennModel` to the
  * {@link VennSnapshot} that `v12.ts` takes from mermaid\@12's DB.
  */
-import { detectVenn, parseVenn } from '@mermaid-js/diagram-venn';
-import type { VennModel } from '@mermaid-js/diagram-venn';
+import { detectVenn, parseVenn } from '@mermaid-js/diagram-venn/testing';
+import type { VennModel } from '@mermaid-js/diagram-venn/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { VENN_V12_TYPES, vennV12Snapshot } from './v12.ts';

@@ -267,7 +267,7 @@ describe('colours (v12 styles.ts, D374)', () => {
     );
   });
 
-  it('paints cards in background and nodeBorder, 1 px, and every label in textColor', async () => {
+  it('paints cards in background and nodeBorder, 1 px, card text in textColor and each column title in its kanbanColumnLabel', async () => {
     const { svg } = await renderKanbanForTest(BOARD, {
       config: {
         theme: 'default',
@@ -284,10 +284,16 @@ describe('colours (v12 styles.ts, D374)', () => {
     expect(svg).toContain('--_bg:var(--mermaid-background,#101010)');
     expect(svg).toContain('--_nb:var(--mermaid-nodeBorder,#202020)');
     expect(svg).toContain('--_tx:var(--mermaid-textColor,#303030)');
-    const labels = [...byClass(svg, 'g', 'label'), ...byClass(svg, 'g', 'cluster-label')];
-    // Three column titles, three card titles, a ticket and an assignee.
-    expect(labels).toHaveLength(8);
+    // Three card titles, a ticket and an assignee.
+    const labels = byClass(svg, 'g', 'label');
+    expect(labels).toHaveLength(5);
     expect(new Set(labels.map((l) => l.fill))).toEqual(new Set(['var(--_tx)']));
+    // Column k's title takes the ink of slot k + 1 (D893).
+    expect(byClass(svg, 'g', 'cluster-label').map((l) => l.fill)).toEqual([
+      'var(--_kbl2)',
+      'var(--_kbl3)',
+      'var(--_kbl4)',
+    ]);
   });
 
   it('draws no gradient and no shadow in any family (D227)', async () => {

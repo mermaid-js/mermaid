@@ -1,7 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutVenn, parseVenn, type VennModel } from '@mermaid-js/diagram-venn';
-import { vennTestContext, vennTestTheme } from '@mermaid-js/diagram-venn/testing';
+import {
+  layoutVenn,
+  parseVenn,
+  vennTestContext,
+  vennTestTheme,
+} from '@mermaid-js/diagram-venn/testing';
+import type { VennModel } from '@mermaid-js/diagram-venn/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

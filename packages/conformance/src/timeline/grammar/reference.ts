@@ -12,7 +12,7 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseTimeline } from '@mermaid-js/diagram-timeline';
+import { parseTimeline } from '@mermaid-js/diagram-timeline/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, timelineGrammar } from './timeline-grammar.ts';
 

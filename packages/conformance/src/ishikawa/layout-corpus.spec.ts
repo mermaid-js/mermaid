@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutIshikawa } from '@mermaid-js/diagram-ishikawa';
 import {
+  layoutIshikawa,
   ishikawaLabelOverlaps,
   ishikawaLayoutViolations,
   ishikawaTestConfig,

@@ -79,10 +79,10 @@ describe('the CDN build (D162)', () => {
   it('gives every first-party diagram, its ascii and language entries a stable chunk', () => {
     for (const id of ids) {
       expect(file(`${chunk(id)}.mjs`), id).toBeDefined();
-      // Every registered diagram's package exports `./language`, and the build bundles it.
-      expect(withLanguage.has(id), id).toBe(true);
-      expect(file(`${chunk(id)}-language.mjs`), id).toBeDefined();
+      if (withLanguage.has(id)) expect(file(`${chunk(id)}-language.mjs`), id).toBeDefined();
     }
+    // Every registered diagram except zenuml (SVG-only) exports `./language`.
+    expect(ids.filter((id) => !withLanguage.has(id))).toEqual(['zenuml']);
     for (const id of DETECTORS.filter((d) => d.formats?.includes('ascii')).map((d) => d.id))
       expect(file(`${chunk(id!)}-ascii.mjs`), id).toBeDefined();
     expect(file('chunks/core-theme-specs-dark.mjs')).toBeDefined();

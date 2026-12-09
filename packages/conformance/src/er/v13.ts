@@ -2,8 +2,8 @@
  * The v13 side of ER parity: the ER plugin's parse and the normaliser from its `ErModel` to
  * the {@link ErSnapshot} that `v12.ts` takes from mermaid\@12's ErDB.
  */
-import { detectEr, parseEr } from '@mermaid-js/diagram-er';
-import type { ErModel } from '@mermaid-js/diagram-er';
+import { detectEr, parseEr } from '@mermaid-js/diagram-er/testing';
+import type { ErModel } from '@mermaid-js/diagram-er/testing';
 import { modelOrThrow } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { ER_V12_TYPES, erV12Snapshot } from './v12.ts';

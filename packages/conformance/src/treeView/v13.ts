@@ -2,8 +2,8 @@
  * The v13 side of treeView parity: the treeView parser and the normaliser from its
  * `TreeViewModel` to the {@link TreeViewSnapshot} that `v12.ts` takes from mermaid\@12's DB.
  */
-import { detectTreeView, parseTreeView } from '@mermaid-js/diagram-treeview';
-import type { TreeViewModel } from '@mermaid-js/diagram-treeview';
+import { detectTreeView, parseTreeView } from '@mermaid-js/diagram-treeview/testing';
+import type { TreeViewModel } from '@mermaid-js/diagram-treeview/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { TREEVIEW_V12_TYPES, treeViewV12Snapshot } from './v12.ts';

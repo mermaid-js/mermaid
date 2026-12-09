@@ -8,9 +8,8 @@ import {
   c4TestContext,
   layoutC4BetaFull,
   parseC4Beta,
-  type C4BetaModel,
 } from '@mermaid-js/diagram-c4/testing';
-import type { C4Layout, Rect } from '@mermaid-js/diagram-c4';
+import type { C4Layout, Rect, C4BetaModel } from '@mermaid-js/diagram-c4/testing';
 import { REPO_ROOT } from '../corpus.ts';
 import { c4betaSources } from './corpus.ts';
 import {

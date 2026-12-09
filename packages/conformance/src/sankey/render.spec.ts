@@ -1,8 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert, styleScope } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
-import type { SankeyLinkNode, SankeyNodeNode } from '@mermaid-js/diagram-sankey';
-import { renderSankeyForTest, type RenderedSankey } from '@mermaid-js/diagram-sankey/testing';
+import { renderSankeyForTest } from '@mermaid-js/diagram-sankey/testing';
+import type {
+  SankeyLinkNode,
+  SankeyNodeNode,
+  RenderedSankey,
+} from '@mermaid-js/diagram-sankey/testing';
 import { astIndex, extents, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgView } from '../svg-tree.ts';
 import type { CorpusItem } from '../types.ts';

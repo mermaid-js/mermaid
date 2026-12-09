@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest';
+import { assertInert, esc } from '@mermaid-js/core/svg';
+import type { ThemeName } from '@mermaid-js/core/theme';
+import { createRenderHarness } from '@mermaid-js/shared/testing/render-harness';
+import { zenuml } from '../plugin.ts';
+import { THEME_VARIABLES } from '../theme/vocabulary.ts';
+
+const renderZenumlForTest = createRenderHarness(zenuml, {
+  below: { zenuml: zenuml.configDefaults },
+});
+
+const BASIC = `zenuml
+  A.method() {
+    if(x) {
+      B.method() {
+        selfCall() { return X }
+      }
+    }
+  }`;
+
+const RICH_DIAGRAM = `zenuml
+  title Payment Flow
+  accTitle: Payment sequence
+  accDescr: Shows user checkout across services
+  @Actor Customer
+  @Boundary Gateway
+  @Control Orchestrator
+  @Entity Order
+  group Storage #F0F4FF {
+    @Database OrdersDB #E0F7FA
+    @Collections Shards
+    @Queue Events
+  }
+  @Cloud Stripe
+  <<service>> Billing
+  // Start checkout
+  Customer.checkout(cart) {
+    Gateway.authorize(cart) {
+      order = new Order(cart) {
+        validate()
+      }
+      if(order.valid) {
+        OrdersDB.save(order)
+        Events->Stripe: charge
+        Stripe-->Gateway: ok
+      } else {
+        Billing.reject(order)
+      }
+    }
+    == Confirmation ==
+    ref(Customer, Gateway) "Send email"
+    return order
+  }`;
+
+describe('renderZenuml', () => {
+  it('renders well-formed inert SVG with valid viewBox, no NaN, and deterministic output', async () => {
+    const first = await renderZenumlForTest(BASIC);
+    const second = await renderZenumlForTest(BASIC);
+    expect(first.svg).toBe(second.svg);
+    expect(first.svg).toContain('<svg ');
+    expect(first.svg).toContain('class="mermaid mermaid-zenuml"');
+    expect(first.svg).not.toContain('NaN');
+    expect(first.svg).not.toContain('<marker');
+    expect(first.svg).not.toContain('<defs');
+    expect(first.svg).toMatch(/viewBox="-?\d+ -?\d+ [1-9]\d* [1-9]\d*"/);
+    assertInert(first.svg, { gradient: first.gradient, themeStyle: first.themeStyle });
+  });
+
+  it('renders all participant kinds, groups, fragments, refs, dividers, comments, and accessibility tags', async () => {
+    const res = await renderZenumlForTest(RICH_DIAGRAM);
+    expect(res.warnings).toEqual([]);
+    expect(res.svg).not.toContain('NaN');
+    assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
+
+    expect(res.svg).toContain('<title id="mermaid-0-title">Payment sequence</title>');
+    expect(res.svg).toContain(
+      '<desc id="mermaid-0-desc">Shows user checkout across services</desc>'
+    );
+    expect(res.svg).toContain('Payment Flow');
+    expect(res.svg).toContain('zenuml-group');
+    expect(res.svg).toContain('zenuml-fragment-alt');
+    expect(res.svg).toContain('zenuml-ref');
+    expect(res.svg).toContain('zenuml-divider');
+    expect(res.svg).toContain('zenuml-comment');
+    expect(res.svg).toContain('zenuml-activation');
+    expect(res.svg).toContain('zenuml-kind-actor');
+    expect(res.svg).toContain('zenuml-kind-boundary');
+    expect(res.svg).toContain('zenuml-kind-control');
+    expect(res.svg).toContain('zenuml-kind-entity');
+    expect(res.svg).toContain('zenuml-kind-database');
+    expect(res.svg).toContain('zenuml-kind-collections');
+    expect(res.svg).toContain('zenuml-kind-queue');
+    expect(res.svg).toContain('zenuml-kind-cloud');
+    expect(res.svg).toContain('data-ast="');
+    expect(res.svg).toContain('data-id="');
+  });
+
+  it('emits CSS variable aliases for all ZenUML color variables', async () => {
+    const res = await renderZenumlForTest(BASIC);
+    const colorAliases = Object.values(THEME_VARIABLES)
+      .filter((def) => def.kind === 'color')
+      .map((def) => def.alias);
+    for (const alias of colorAliases) {
+      expect(res.svg, `missing alias --_${alias}`).toContain(`--_${alias}:`);
+    }
+  });
+
+  it('supports useMaxWidth: false, mirrorActors: true, and showSequenceNumbers: true', async () => {
+    const res = await renderZenumlForTest(BASIC, {
+      config: {
+        zenuml: {
+          useMaxWidth: false,
+          mirrorActors: true,
+          showSequenceNumbers: true,
+        },
+      },
+    });
+    assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
+    expect(res.svg).not.toContain('width="100%"');
+    expect(res.svg).toMatch(/width="[1-9]\d*" height="[1-9]\d*"/);
+    expect(res.svg).toContain('zenuml-participant-bottom');
+    expect(res.svg).toContain('zenuml-seq-num-circle');
+  });
+
+  it.each(['redux-color', 'default', 'dark', 'neo'] as readonly ThemeName[])(
+    'renders cleanly under theme %s',
+    async (themeName) => {
+      const res = await renderZenumlForTest(RICH_DIAGRAM, { config: { theme: themeName } });
+      expect(res.svg).not.toContain('NaN');
+      assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
+    }
+  );
+
+  it('renders an empty ZenUML diagram safely', async () => {
+    const res = await renderZenumlForTest('zenuml\n');
+    expect(res.svg).not.toContain('NaN');
+    assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
+  });
+
+  it('accepts safe author colours and drops unsafe ones with STYLE_VALUE_DROPPED', async () => {
+    const src = `zenuml
+      Alice #E0F7FA
+      Bob
+      Alice->Bob: hi`;
+    const ok = await renderZenumlForTest(src);
+    expect(ok.warnings).toEqual([]);
+    expect(ok.svg).toContain('fill="#E0F7FA"');
+
+    const unsafeModel = {
+      ...ok.model,
+      participants: ok.model.participants.map((p) =>
+        p.id === 'Alice' ? { ...p, color: 'javascript:alert(1)' } : p
+      ),
+    };
+    const dropped = await renderZenumlForTest(unsafeModel);
+    expect(dropped.warnings.some((w) => w.code === 'STYLE_VALUE_DROPPED')).toBe(true);
+    assertInert(dropped.svg, { gradient: dropped.gradient, themeStyle: dropped.themeStyle });
+  });
+
+  it('preserves AST data-ast round-trip for participants, groups, messages, fragments, refs, and dividers', async () => {
+    const res = await renderZenumlForTest(RICH_DIAGRAM);
+    for (const p of res.model.participants) {
+      expect(res.svg).toContain(`data-ast="${p.ast}"`);
+    }
+    for (const g of res.model.groups) {
+      expect(res.svg).toContain(`data-ast="${g.ast}"`);
+    }
+    for (const m of res.layout.messages) {
+      expect(res.svg).toContain(`data-ast="${esc(m.ast)}"`);
+    }
+    for (const f of res.layout.fragments) {
+      expect(res.svg).toContain(`data-ast="${f.ast}"`);
+    }
+    for (const r of res.layout.refs) {
+      expect(res.svg).toContain(`data-ast="${r.ast}"`);
+    }
+    for (const d of res.layout.dividers) {
+      expect(res.svg).toContain(`data-ast="${d.ast}"`);
+    }
+  });
+});

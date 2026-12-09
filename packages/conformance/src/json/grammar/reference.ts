@@ -12,7 +12,7 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseJson } from '@mermaid-js/diagram-json';
+import { parseJson } from '@mermaid-js/diagram-json/testing';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, jsonGrammar, parserTokens } from './json-grammar.ts';

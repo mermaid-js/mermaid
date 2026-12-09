@@ -5,7 +5,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid } from 'mermaid';
-import elkLayouts, { elkExtension } from './index.ts';
+import elkLayouts from './index.ts';
+import { elkExtension } from './testing.ts';
 
 // ELK puts the two A/B → C/D edges across each other: one horizontal run over one vertical.
 const CROSSING = 'flowchart TD\n  A --> C\n  A --> D\n  B --> C\n  B --> D\n';

@@ -200,7 +200,8 @@ describe('the real fixture folders', () => {
     const declared = Object.keys(FIXTURE_FOLDER_TYPES).sort();
     const runs = declared.filter((f) => FIXTURE_FOLDER_TYPES[f].every((t) => ported.has(t)));
     expect(runs).toContain('flowchart');
-    expect(declared.filter((f) => !runs.includes(f))).toContain('zenuml');
+    expect(runs).toContain('zenuml');
+    expect(declared.filter((f) => !runs.includes(f))).toEqual([]);
     expect(folders).toEqual(runs.filter((f) => existsSync(fixturePath(f))));
   });
 
@@ -213,7 +214,7 @@ describe('the real fixture folders', () => {
       try {
         type = detectType(readFileSync(fixturePath(file), 'utf8'));
       } catch {
-        continue; // Undetectable fixtures (zenuml, bad frontmatter) say nothing about the folder.
+        continue; // Undetectable fixtures (bad frontmatter) say nothing about the folder.
       }
       const declared = Object.hasOwn(FIXTURE_TYPE_EXCEPTIONS, file)
         ? [FIXTURE_TYPE_EXCEPTIONS[file]]

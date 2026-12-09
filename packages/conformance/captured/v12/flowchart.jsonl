@@ -250,6 +250,7 @@
 {"id":"detection/883b728fecc796b7","hash":"sha256:883b728fecc796b7","parse":{"accepted":true,"diagramType":"swimlane"},"grammar":null,"detect":"swimlane"}
 {"id":"detection/8c02e02c5602088b","hash":"sha256:8c02e02c5602088b","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: swimlane\n  x\n"},"grammar":null,"detect":null}
 {"id":"detection/8da4230217be8e7a","hash":"sha256:8da4230217be8e7a","parse":{"accepted":true,"diagramType":"swimlane"},"grammar":null,"detect":"swimlane"}
+{"id":"detection/8ddda667d71ece74","hash":"sha256:8ddda667d71ece74","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: zenuml\n  x\n"},"grammar":null,"detect":null}
 {"id":"detection/8e3c5811e4ccaaa6","hash":"sha256:8e3c5811e4ccaaa6","parse":{"accepted":true,"diagramType":"flowchart-elk"},"grammar":null,"detect":"flowchart-elk"}
 {"id":"detection/8ebcb5ee1e8c633f","hash":"sha256:8ebcb5ee1e8c633f","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: swimlane"},"grammar":null,"detect":null}
 {"id":"detection/8ecaa9ca5e410f15","hash":"sha256:8ecaa9ca5e410f15","parse":{"accepted":true,"diagramType":"flowchart-elk"},"grammar":null,"detect":"flowchart-elk"}

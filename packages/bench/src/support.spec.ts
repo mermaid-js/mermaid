@@ -10,8 +10,8 @@ describe('fixture support', () => {
     expect(isSupported('classDiagram')).toBe(true);
     expect(isSupported('journey')).toBe(true);
     expect(isSupported('gantt')).toBe(true);
-    // ZenUML: a v12 diagram (external there) with no v13 package.
-    expect(isSupported('zenuml')).toBe(false);
+    expect(isSupported('zenuml')).toBe(true);
+    expect(isSupported('notADiagram')).toBe(false);
   });
 
   it('runs every corpus diagram and the compare flowcharts, sequence and class, and sets the rest aside by type', () => {

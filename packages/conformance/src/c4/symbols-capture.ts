@@ -19,8 +19,8 @@
  * Sources whose items v12 reads otherwise than v13 are left out: those are the listed parity
  * divergences (D452's lexing: an unquoted argument v12 ran over `)` and line breaks).
  */
-import { parseC4 } from '@mermaid-js/diagram-c4';
-import type { C4BoundaryNode, C4StatementNode } from '@mermaid-js/diagram-c4';
+import { parseC4 } from '@mermaid-js/diagram-c4/testing';
+import type { C4BoundaryNode, C4StatementNode } from '@mermaid-js/diagram-c4/testing';
 import { detectC4 } from '@mermaid-js/diagram-c4/language';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';

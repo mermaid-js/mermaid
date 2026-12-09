@@ -12,7 +12,7 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseSankey, SANKEY_CYCLE } from '@mermaid-js/diagram-sankey';
+import { parseSankey, SANKEY_CYCLE } from '@mermaid-js/diagram-sankey/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, sankeyGrammar } from './sankey-grammar.ts';
 

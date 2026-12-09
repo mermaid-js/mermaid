@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseFlowchart } from '@mermaid-js/diagram-flowchart';
-import type { FlowSubgraph } from '@mermaid-js/diagram-flowchart';
+import { parseFlowchart } from '@mermaid-js/diagram-flowchart/testing';
+import type { FlowSubgraph } from '@mermaid-js/diagram-flowchart/testing';
 import type { AstNode, Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';

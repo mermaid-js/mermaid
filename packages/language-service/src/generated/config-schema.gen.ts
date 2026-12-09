@@ -1381,6 +1381,13 @@ export const configSchema: ConfigSchema = {
         "since": "13.0.0"
       }
     },
+    "zenuml": {
+      "$ref": "#/$defs/ZenumlDiagramConfig",
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0"
+      }
+    },
     "dompurifyConfig": {
       "title": "DOM Purify Configuration",
       "description": "Configuration options to pass to the `dompurify` library.",
@@ -4591,7 +4598,7 @@ export const configSchema: ConfigSchema = {
         },
         "curve": {
           "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
-          "description": "How transitions and note connectors are drawn between their route\npoints (D733).\n\nDefaults to `curved`, today's state look. Precedence: this key when\nset, then the top-level `curve` when set, then `curved`. State does\nnot read `flowchart.curve`. A self-transition stays `rounded`, and\ntext output stays stepped on the grid (D78).\n",
+          "description": "How transitions and note connectors are drawn between their route\npoints (D733).\n\nDefaults to `rounded` (D892). Precedence: this key when\nset, then the top-level `curve` when set, then `rounded`. State does\nnot read `flowchart.curve`. A self-transition stays `rounded`, and\ntext output stays stepped on the grid (D78).\n",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
@@ -7970,6 +7977,63 @@ export const configSchema: ConfigSchema = {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "`false` gives the root its drawn width and height; any other value keeps `width=\"100%\"` and a `max-width`."
+          }
+        }
+      }
+    },
+    "ZenumlDiagramConfig": {
+      "title": "ZenUML Diagram Config",
+      "description": "Configuration for ZenUML sequence diagrams (`zenuml`). The section holds only its own keys:\nnone of v12's per-diagram keys (`useWidth`, `look`, …) applies to it.\n",
+      "type": "object",
+      "unevaluatedProperties": false,
+      "properties": {
+        "useMaxWidth": {
+          "description": "When this flag is set to `true`, the height and width is set to 100%\nand is then scaled with the available space.\nIf set to `false`, the absolute space required is used.\n",
+          "type": "boolean",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "`false` gives the root its drawn width and height; any other value keeps `width=\"100%\"` and a `max-width`."
+          }
+        },
+        "mirrorActors": {
+          "description": "Whether to mirror participant headers at the bottom of the diagram as well as the top.\n",
+          "type": "boolean",
+          "default": false,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "ZenUML draws participant headers at the top by default (`false`); setting `true` mirrors them at the bottom of the lifelines too."
+          }
+        },
+        "actorMargin": {
+          "description": "Horizontal margin between participant columns, in px.\n",
+          "type": "number",
+          "minimum": 10,
+          "default": 50,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Sets the minimum horizontal gap in px between neighbouring participant boxes."
+          }
+        },
+        "showSequenceNumbers": {
+          "description": "Whether to number messages sequentially along the diagram.\n",
+          "type": "boolean",
+          "default": false,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "When `true`, draws sequential message numbers beside each message arrow."
+          }
+        },
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Reads every ZenUML label as markdown, overriding the top-level setting within a config layer."
           }
         }
       }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectPacket, parsePacket } from '@mermaid-js/diagram-packet';
-import type { PacketParseResult } from '@mermaid-js/diagram-packet';
+import { detectPacket, parsePacket } from '@mermaid-js/diagram-packet/testing';
+import type { PacketParseResult } from '@mermaid-js/diagram-packet/testing';
 import { packetGateCorpus } from './corpus.ts';
 import { packetSection } from './v13.ts';
 

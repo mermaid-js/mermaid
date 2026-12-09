@@ -10,3 +10,21 @@ export type { TreemapToken } from './parser/index.ts';
 export { treemapLayoutViolations } from './layout/invariants.ts';
 export { classStyles } from './model.ts';
 export { treemapTestContext, treemapTestTheme } from './test-context.ts';
+export { TREEMAP_CONFIG_INVALID } from './config.ts';
+export { renderTreemap } from './render/index.ts';
+export type { TreemapRenderContext } from './render/index.ts';
+export {
+  detectTreemap,
+  parseTreemap,
+  TREEMAP_CLASSDEF_NEXT_LINE,
+  TREEMAP_INVALID_VALUE,
+  TREEMAP_ROWS_ON_ONE_LINE,
+  TREEMAP_TRAILING_BLANK,
+} from './parser/index.ts';
+export type * from './parser/ast.ts';
+export type { TreemapParseOptions, TreemapParseResult } from './parser/index.ts';
+export { treemapValueFormat } from './format/index.ts';
+export { layoutTreemap } from './layout/index.ts';
+export type * from './layout/types.ts';
+export type { TreemapLayoutContext } from './layout/index.ts';
+export type { TreemapClass, TreemapModel, TreemapNode } from './model.ts';

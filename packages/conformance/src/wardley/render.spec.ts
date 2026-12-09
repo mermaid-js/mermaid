@@ -3,14 +3,13 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
+import { wardley } from '@mermaid-js/diagram-wardley';
 import {
   detectWardley,
   layoutWardley,
-  wardley,
   WARDLEY_LINK_DROPPED,
-  type WardleyLayout,
-  type WardleyModel,
-} from '@mermaid-js/diagram-wardley';
+} from '@mermaid-js/diagram-wardley/testing';
+import type { WardleyLayout, WardleyModel } from '@mermaid-js/diagram-wardley/testing';
 import {
   MermaidError,
   UnsupportedFormatError,

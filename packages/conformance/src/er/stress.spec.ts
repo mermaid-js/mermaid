@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { erTokens } from '@mermaid-js/diagram-er';
+import { erTokens } from '@mermaid-js/diagram-er/testing';
 
 /**
  * Linear lexing (R-PARSE-7): every scan that can fail after reading ahead (blank runs, the

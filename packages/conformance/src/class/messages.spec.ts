@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ClassTokenKind, JISON_NAMES, parseClass } from '@mermaid-js/diagram-class';
+import { ClassTokenKind, JISON_NAMES, parseClass } from '@mermaid-js/diagram-class/testing';
 import { classCorpus } from './grammar/corpus.ts';
 
 /**

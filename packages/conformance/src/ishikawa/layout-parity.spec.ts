@@ -1,14 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Measurer } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutIshikawa, type IshikawaLayout } from '@mermaid-js/diagram-ishikawa';
 import {
+  layoutIshikawa,
   ishikawaTestConfig,
   ishikawaTestContext,
   ishikawaTestTheme,
   layoutIshikawaUnfixed,
   parsedIshikawa,
 } from '@mermaid-js/diagram-ishikawa/testing';
+import type { IshikawaLayout } from '@mermaid-js/diagram-ishikawa/testing';
 import { layoutV12, type LayoutV12 } from '../layout-capture.ts';
 import type { CorpusItem } from '../types.ts';
 import { ishikawaGateCorpus } from './corpus.ts';

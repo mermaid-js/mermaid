@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectCynefin } from '@mermaid-js/diagram-cynefin';
+import { detectCynefin } from '@mermaid-js/diagram-cynefin/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { cynefinGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

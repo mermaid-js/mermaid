@@ -50,6 +50,23 @@ async function endsAtA(text: string, svg: string): Promise<{ end: string; off: n
   return out;
 }
 
+async function assertHubShape(
+  name: string,
+  hub: (shape: string, dir: string) => string,
+  dir: string
+): Promise<void> {
+  const text = hub(name, dir);
+  const { laid, warnings, svg } = await renderWithTala(text);
+  expect(warnings.filter((w) => w.code.startsWith('TALA'))).toEqual([]);
+  for (const { graph } of laid) {
+    for (const n of graph.nodes) expect(hasTalaShape(n.shape ?? ''), n.shape).toBe(true);
+  }
+  const shape = laid[0]?.graph.nodes.find((n) => n.id === 'A')?.shape ?? '';
+  const allowed = KNOWN[shape]?.px ?? 1;
+  const off = (await endsAtA(text, svg)).filter((e) => e.off > allowed);
+  expect(off, `${dir}: ${text}`).toEqual([]);
+}
+
 /**
  * Registers the shape-table check for slice `sliceIndex` of `sliceCount` across `shapeNames()`.
  * Each `@{ shape }` name is drawn with TALA: the shape the flowchart hands its layout has a row
@@ -63,18 +80,7 @@ export function registerShapeTableSlice(sliceIndex: number, sliceCount: number):
       'maps %s, and ends every edge on its drawn outline',
       async (name) => {
         for (const hub of HUBS) {
-          for (const dir of ['TD', 'LR', 'BT', 'RL']) {
-            const text = hub(name, dir);
-            const { laid, warnings, svg } = await renderWithTala(text);
-            expect(warnings.filter((w) => w.code.startsWith('TALA'))).toEqual([]);
-            for (const { graph } of laid) {
-              for (const n of graph.nodes) expect(hasTalaShape(n.shape ?? ''), n.shape).toBe(true);
-            }
-            const shape = laid[0]?.graph.nodes.find((n) => n.id === 'A')?.shape ?? '';
-            const allowed = KNOWN[shape]?.px ?? 1;
-            const off = (await endsAtA(text, svg)).filter((e) => e.off > allowed);
-            expect(off, `${dir}: ${text}`).toEqual([]);
-          }
+          for (const dir of ['TD', 'LR', 'BT', 'RL']) await assertHubShape(name, hub, dir);
         }
       },
       60_000

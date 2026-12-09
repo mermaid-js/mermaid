@@ -3,7 +3,7 @@ import { CORE_DEFAULTS, resolveConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
 import { flowchartConfigDefaults } from '../generated/config-defaults.ts';
-import { parseFlowchart } from '../index.ts';
+import { parseFlowchart } from '../testing.ts';
 import type { FlowModel } from '../parser/index.ts';
 import { flowchart } from '../plugin.ts';
 import type { FlowRenderContext } from './context.ts';

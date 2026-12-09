@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
-import { parseQuadrant } from '../index.ts';
+import { parseQuadrant } from '../testing.ts';
 
 const H = 'quadrantChart\n';
 const model = (src: string) => {

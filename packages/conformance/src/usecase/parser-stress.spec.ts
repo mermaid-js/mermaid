@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseUsecase } from '@mermaid-js/diagram-usecase';
+import { parseUsecase } from '@mermaid-js/diagram-usecase/testing';
 
 /**
  * R-PARSE-7, pitfall 5 and 11: the usecase parser, model builder and JSON reader included, is
