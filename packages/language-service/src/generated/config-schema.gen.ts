@@ -894,6 +894,15 @@ export const configSchema: ConfigSchema = {
         "reason": "New in v13 (D733, #1338): one key for the curve of every diagram type that draws edges. v12 had only `flowchart.curve`. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
       }
     },
+    "groupTitlePosition": {
+      "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
+      "description": "Where the title of every group sits in its frame, for each diagram type\nthat reads it (D897): at the top or the bottom, and at the left, the\nmiddle or the right. Unset by default: each title is where the layout\nengine puts it, at the top in the middle (at the top left with the\n`compass` layout).\n\nPrecedence, per type, strongest first: a group's own value where the\ntype has one (`id@{ titlePosition: … }` on a flowchart subgraph), then\nthe type's own key (`flowchart.groupTitlePosition`) when set, then this\nkey when set, then unset. A subgraph's own value does not pass to the\nsubgraphs nested in it. Flowchart reads it today; `class`, `er`, `state`\nand `agentflow` have the key too and read it once they are ported to\nit. Swimlane lanes, collapsed groups and text output keep their own\nplacement.\n",
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0",
+        "reason": "New in v13 (D897): one key for the title position of every type that draws titled groups. v12 had none. A value that is not a position is ignored, with one `FLOWCHART_CONFIG_IGNORED` warning per render in a flowchart."
+      }
+    },
     "maxTextSize": {
       "description": "The maximum allowed size of the users text diagram",
       "type": "number",
@@ -4523,6 +4532,15 @@ export const configSchema: ConfigSchema = {
             "reason": "mermaid 12.2.0 does not read it either; only the legacy ER renderer, no longer used, did. Entities use the theme font size.",
             "replacement": "`themeVariables.fontSize`"
           }
+        },
+        "groupTitlePosition": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
+          "description": "Where the title of each group sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n",
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0",
+            "reason": "New in v13 (D897). Accepted, but `er` diagrams do not read it yet."
+          }
         }
       }
     },
@@ -4603,6 +4621,15 @@ export const configSchema: ConfigSchema = {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "New in v13 (D733, #1324, #1325): v12 drew state edges with `flowchart.curve`, which v13 does not read. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
+          }
+        },
+        "groupTitlePosition": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
+          "description": "Where the title of each composite state sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n\nState places a title from the top of its frame, so it takes the\n`top-…` positions; a `bottom-…` value is ignored with a warning.\n",
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0",
+            "reason": "New in v13 (D897). Accepted, but `state` diagrams do not read it yet."
           }
         },
         "titleTopMargin": {
@@ -4833,6 +4860,15 @@ export const configSchema: ConfigSchema = {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "New in v13 (D733, #1378): v12 drew class edges with `flowchart.curve`. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
+          }
+        },
+        "groupTitlePosition": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
+          "description": "Where the title of each namespace sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n",
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0",
+            "reason": "New in v13 (D897). Accepted, but `class` diagrams do not read it yet."
           }
         },
         "titleTopMargin": {
@@ -6416,6 +6452,15 @@ export const configSchema: ConfigSchema = {
             "reason": "New in v13 (D733, #1378): v12 drew agentflow edges with `flowchart.curve`. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
           }
         },
+        "groupTitlePosition": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
+          "description": "Where the title of each group sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n\nAgentflow places a title from the top of its frame, so it takes the\n`top-…` positions; a `bottom-…` value is ignored with a warning.\n",
+          "x-mermaid": {
+            "status": "pending",
+            "since": "13.0.0",
+            "reason": "New in v13 (D897). Accepted, but `agentflow` diagrams do not read it yet."
+          }
+        },
         "useWidth": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/useWidth",
           "x-mermaid": {
@@ -6560,8 +6605,8 @@ export const configSchema: ConfigSchema = {
             "status": "pending"
           }
         },
-        "subGraphTitlePosition": {
-          "description": "Where the title of a subgraph sits: at the top or the bottom of the subgraph, and at\nthe left, the middle or the right. A subgraph can set its own with\n`id@{ titlePosition: bottom-left }`.\n\nWhen unset, the title is at the top in the middle (at the top left with the `compass`\nlayout). Swimlane lanes, collapsed subgraphs and text output keep their own placement.\n",
+        "groupTitlePosition": {
+          "description": "Where the title of a subgraph sits: at the top or the bottom of the\nsubgraph, and at the left, the middle or the right (D624, D897).\n\nPrecedence, strongest first: the subgraph's own\n`id@{ titlePosition: bottom-left }`, then this key when set, then the\ntop-level `groupTitlePosition` when set, then unset: the title is at\nthe top in the middle (at the top left with the `compass` layout). A\nsubgraph's own value does not pass to the subgraphs nested in it.\nSwimlane lanes, collapsed subgraphs and text output keep their own\nplacement. The top-level `groupTitlePosition` and every\n`<type>.groupTitlePosition` take these values.\n",
           "type": "string",
           "enum": [
             "top-left",
@@ -6574,7 +6619,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (mermaid-js/mermaid#2977). Any other value draws with the default and adds one `FLOWCHART_CONFIG_IGNORED` warning."
+            "reason": "New in v13 (mermaid-js/mermaid#2977, D624, D897). It was `flowchart.subGraphTitlePosition` in 13.0.0-alpha.4 and 13.0.0-beta.5; that name is now an unknown key. Any other value is ignored and adds one `FLOWCHART_CONFIG_IGNORED` warning; a subgraph's own value that is not a position adds a `FLOWCHART_TITLE_POSITION` warning."
           }
         },
         "arrowMarkerAbsolute": {

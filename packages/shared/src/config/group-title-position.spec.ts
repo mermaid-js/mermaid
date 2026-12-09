@@ -1,0 +1,93 @@
+import type { Warning } from '@mermaid-js/core';
+import type { ResolvedConfig } from '@mermaid-js/core/config';
+import { describe, expect, it } from 'vitest';
+import { groupTitlePositions, type GroupTitleOptions } from './group-title-position.ts';
+
+const FLOW: GroupTitleOptions = {
+  type: 'flowchart',
+  bottom: true,
+  own: { key: 'titlePosition', noun: 'subgraph' },
+};
+const STATE: GroupTitleOptions = { type: 'state', bottom: false };
+
+/** Config as diagram text can give it: the resolver checks no value types. */
+const config = (c: Record<string, unknown>) => c as ResolvedConfig;
+
+function read(c: Record<string, unknown>, options: GroupTitleOptions) {
+  const warnings: Warning[] = [];
+  const at = groupTitlePositions(config(c), options, (w) => warnings.push(w));
+  return { at, warnings };
+}
+
+const own = (value: unknown) => ({ value, id: 'g', ast: 'ast-g' });
+
+describe('groupTitlePositions (D897)', () => {
+  it('is unset with nothing set', () => {
+    const { at, warnings } = read({}, FLOW);
+    expect(at()).toBeUndefined();
+    expect(at(own(undefined))).toBeUndefined();
+    expect(warnings).toEqual([]);
+  });
+
+  it("takes a group's own value, then the type's key, then the top-level key", () => {
+    const all = { groupTitlePosition: 'top-right', flowchart: { groupTitlePosition: 'top-left' } };
+    expect(read(all, FLOW).at(own('bottom-center'))).toBe('bottom-center');
+    expect(read(all, FLOW).at(own(undefined))).toBe('top-left');
+    expect(read({ groupTitlePosition: 'top-right' }, FLOW).at()).toBe('top-right');
+    // Another type's key does not apply.
+    expect(read({ class: { groupTitlePosition: 'top-left' } }, FLOW).at()).toBeUndefined();
+  });
+
+  it('ignores a config value that is not a position, with one warning, for the next level', () => {
+    const { at, warnings } = read(
+      { groupTitlePosition: 'top-right', flowchart: { groupTitlePosition: 'middle' } },
+      FLOW
+    );
+    expect(at()).toBe('top-right');
+    expect(at(own(undefined))).toBe('top-right');
+    expect(warnings).toEqual([
+      {
+        code: 'FLOWCHART_CONFIG_IGNORED',
+        message:
+          'Ignored flowchart.groupTitlePosition: it is not one of top-left, top-center, top-right, bottom-left, bottom-center, bottom-right; using top-right',
+        path: 'flowchart.groupTitlePosition',
+      },
+    ]);
+  });
+
+  it("ignores a group's own value that is not a position, with a warning each time", () => {
+    const { at, warnings } = read({ flowchart: { groupTitlePosition: 'top-left' } }, FLOW);
+    expect(at(own('sideways'))).toBe('top-left');
+    expect(warnings).toEqual([
+      {
+        code: 'FLOWCHART_TITLE_POSITION',
+        message:
+          'Ignored titlePosition of subgraph "g": it is not one of top-left, top-center, top-right, bottom-left, bottom-center, bottom-right; using top-left',
+        astIds: ['ast-g'],
+      },
+    ]);
+  });
+
+  it('reads no own value for a type whose groups carry none', () => {
+    const { at, warnings } = read({ state: { groupTitlePosition: 'top-left' } }, STATE);
+    expect(at(own('top-right'))).toBe('top-left');
+    expect(at(own('sideways'))).toBe('top-left');
+    expect(warnings).toEqual([]);
+  });
+
+  it('ignores a bottom position where titles sit at the top, with the type in the code', () => {
+    const { at, warnings } = read(
+      { groupTitlePosition: 'bottom-left', state: { groupTitlePosition: 'bottom-center' } },
+      STATE
+    );
+    expect(at()).toBeUndefined();
+    expect(warnings.map((w) => [w.code, w.path])).toEqual([
+      ['STATE_CONFIG_IGNORED', 'groupTitlePosition'],
+      ['STATE_CONFIG_IGNORED', 'state.groupTitlePosition'],
+    ]);
+    expect(warnings[0]!.message).toBe(
+      'Ignored groupTitlePosition: it is not one of top-left, top-center, top-right; using the default'
+    );
+    expect(read({ state: { groupTitlePosition: 'top-right' } }, STATE).at()).toBe('top-right');
+  });
+});

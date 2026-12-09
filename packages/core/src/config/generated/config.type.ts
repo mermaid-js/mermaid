@@ -133,6 +133,24 @@ lineHops?: (false | true | "arc" | "gap")
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
+ * Where the title of every group sits in its frame, for each diagram type
+ * that reads it (D897): at the top or the bottom, and at the left, the
+ * middle or the right. Unset by default: each title is where the layout
+ * engine puts it, at the top in the middle (at the top left with the
+ * `compass` layout).
+ * 
+ * Precedence, per type, strongest first: a group's own value where the
+ * type has one (`id@{ titlePosition: … }` on a flowchart subgraph), then
+ * the type's own key (`flowchart.groupTitlePosition`) when set, then this
+ * key when set, then unset. A subgraph's own value does not pass to the
+ * subgraphs nested in it. Flowchart reads it today; `class`, `er`, `state`
+ * and `agentflow` have the key too and read it once they are ported to
+ * it. Swimlane lanes, collapsed groups and text output keep their own
+ * placement.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
+/**
  * The maximum allowed size of the users text diagram
  */
 maxTextSize?: number
@@ -342,15 +360,20 @@ top?: number
 bottom?: number
 }
 /**
- * Where the title of a subgraph sits: at the top or the bottom of the subgraph, and at
- * the left, the middle or the right. A subgraph can set its own with
- * `id@{ titlePosition: bottom-left }`.
+ * Where the title of a subgraph sits: at the top or the bottom of the
+ * subgraph, and at the left, the middle or the right (D624, D897).
  * 
- * When unset, the title is at the top in the middle (at the top left with the `compass`
- * layout). Swimlane lanes, collapsed subgraphs and text output keep their own placement.
+ * Precedence, strongest first: the subgraph's own
+ * `id@{ titlePosition: bottom-left }`, then this key when set, then the
+ * top-level `groupTitlePosition` when set, then unset: the title is at
+ * the top in the middle (at the top left with the `compass` layout). A
+ * subgraph's own value does not pass to the subgraphs nested in it.
+ * Swimlane lanes, collapsed subgraphs and text output keep their own
+ * placement. The top-level `groupTitlePosition` and every
+ * `<type>.groupTitlePosition` take these values.
  * 
  */
-subGraphTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
 arrowMarkerAbsolute?: boolean
 /**
  * The amount of padding around the diagram as a whole so that embedded
@@ -693,6 +716,18 @@ useMaxWidth?: boolean
  * 
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
+/**
+ * Where the title of each group sits in its frame (D897).
+ * 
+ * Precedence, strongest first: this key when set, then the top-level
+ * `groupTitlePosition` when set, then unset: the title is where the
+ * layout engine puts it.
+ * 
+ * Agentflow places a title from the top of its frame, so it takes the
+ * `top-…` positions; a `bottom-…` value is ignored with a warning.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
 useWidth?: number
 /**
  * Margin top for the text over the diagram
@@ -1240,6 +1275,15 @@ useMaxWidth?: boolean
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
+ * Where the title of each namespace sits in its frame (D897).
+ * 
+ * Precedence, strongest first: this key when set, then the top-level
+ * `groupTitlePosition` when set, then unset: the title is where the
+ * layout engine puts it.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
+/**
  * Margin top for the text over the diagram
  */
 titleTopMargin?: number
@@ -1337,6 +1381,18 @@ minNodeWidth?: number
  * 
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
+/**
+ * Where the title of each composite state sits in its frame (D897).
+ * 
+ * Precedence, strongest first: this key when set, then the top-level
+ * `groupTitlePosition` when set, then unset: the title is where the
+ * layout engine puts it.
+ * 
+ * State places a title from the top of its frame, so it takes the
+ * `top-…` positions; a `bottom-…` value is ignored with a warning.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
 /**
  * Margin top for the text over the diagram
  */
@@ -1446,6 +1502,15 @@ fill?: string
  * Font size (expressed as an integer representing a number of pixels)
  */
 fontSize?: number
+/**
+ * Where the title of each group sits in its frame (D897).
+ * 
+ * Precedence, strongest first: this key when set, then the top-level
+ * `groupTitlePosition` when set, then unset: the title is where the
+ * layout engine puts it.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
 }
 /**
  * This interface was referenced by `MermaidConfig`'s JSON-Schema

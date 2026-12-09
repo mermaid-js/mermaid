@@ -89,6 +89,7 @@ describe('workspace layout (DESIGN §2)', () => {
       [
         './ascii',
         './config/authored',
+        './config/group-title-position',
         './config/readers',
         './layout',
         './layout/grown',
