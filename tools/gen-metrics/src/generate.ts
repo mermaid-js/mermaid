@@ -1,13 +1,12 @@
-import { readFace, type Face } from './font.ts';
+// One font reader for the built-in tables and `mermaid font-table` (D895).
+import { readFace, type Face } from '../../../packages/mermaid/src/font-table/face.ts';
+import {
+  pack as packCodes,
+  TABLE_CODES,
+} from '../../../packages/mermaid/src/font-table/generate.ts';
 
 /** Code points in each table: printable ASCII (0x20–0x7E), then Latin-1 (0xA0–0xFF). */
-export const TABLE_CODES: readonly number[] = [
-  ...Array.from({ length: 0x7f - 0x20 }, (_, i) => 0x20 + i),
-  ...Array.from({ length: 0x100 - 0xa0 }, (_, i) => 0xa0 + i),
-];
-
-// Measured as zero-width by the table measurer whatever the font says.
-const SOFT_HYPHEN = 0xad;
+export { TABLE_CODES };
 
 export interface FamilyFonts {
   /** Lower-case CSS family name, e.g. `trebuchet ms`. */
@@ -17,14 +16,10 @@ export interface FamilyFonts {
 }
 
 function pack(face: Face, label: string): string {
-  let out = '';
-  for (const code of TABLE_CODES) {
-    const w = code === SOFT_HYPHEN ? 0 : face.advance(code);
-    if (w === undefined) throw new Error(`${label} has no glyph for U+${code.toString(16)}`);
-    if (w > 1295) throw new Error(`${label}: advance ${w} does not fit two base-36 digits`);
-    out += w.toString(36).padStart(2, '0');
-  }
-  return out;
+  return packCodes(face, TABLE_CODES, (code, kind) => {
+    if (kind === 'missing') throw new Error(`${label} has no glyph for U+${code.toString(16)}`);
+    throw new Error(`${label}: advance ${face.advance(code)} does not fit two base-36 digits`);
+  });
 }
 
 /**

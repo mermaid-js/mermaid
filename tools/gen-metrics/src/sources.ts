@@ -70,6 +70,13 @@ export const OPT_IN_FONT_FILES: readonly (FontFiles & { readonly file: string })
 /** The opt-in tables' rows, written by the CLI from the font files, as `metrics.ts` is. */
 export const OPT_IN_METRICS_PATH = join(import.meta.dirname, 'opt-in-metrics.ts');
 
+/**
+ * Opt-in tables made by hand with `mermaid font-table` from a font the repository does not hold
+ * (D895), each with its provenance in the README beside it. `pnpm gen:fonts` copies them as they
+ * are to {@link FONT_TABLES_DIR}, with the generated ones.
+ */
+export const HAND_MADE_FONT_TABLES_DIR = join(import.meta.dirname, '..', 'fonts');
+
 /** Where `pnpm gen:fonts` writes the opt-in tables; `mermaid`'s build copies them to `dist/fonts`. */
 export const FONT_TABLES_DIR = join(
   import.meta.dirname,
