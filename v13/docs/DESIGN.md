@@ -345,7 +345,7 @@ The default font stack is `Arimo, Arial, "Liberation Sans", Helvetica, sans-seri
 - Resolve the first family in the stack that has a table or maps to one.
 - For an unknown family, fall back to the sans table.
 - **Other fonts.** A table for any other font is passed through `fontTables` (§5.1, D645). `mermaid` ships ready-made tables for Trebuchet MS, Verdana and Recursive as `mermaid/fonts/<name>.json`. The CLI command `mermaid font-table` makes one from a TTF, OTF or WOFF2 file, including a variable font at chosen weights, and with `--ranges` adds extended Latin, Greek and Cyrillic in table format 2.
-- Generate the built-in tables with `tools/gen-metrics`, which uses the same font reader as the CLI command.
+- Generate the built-in tables with `tools/gen-metrics`, which uses the same font reader as the CLI command. It also reads the Trebuchet MS and Verdana rows, which no open font gives, into `tools/gen-metrics/src/opt-in-metrics.ts`; `pnpm regen` (`pnpm gen:fonts`) writes them as `mermaid/fonts/trebuchet-ms.json` and `verdana.json`, and `mermaid`'s build copies them to `dist/fonts/` with a `FontTable` type.
 - **What is promised.** With no fonts installed, the layout is correct for the stack. Rasterizing on a server needs a font installed there. A machine with none of the named fonts draws `sans-serif` and may not fit; nothing detects that at run time.
 
 ### 5.3 Labels

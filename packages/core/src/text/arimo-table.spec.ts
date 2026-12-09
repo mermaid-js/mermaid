@@ -49,4 +49,10 @@ describe('the Arimo sans table (D895)', () => {
       expect(builtInRow(name), name).toBe(arimo);
     expect(Object.keys(FACES)).not.toContain('arial');
   });
+
+  // Trebuchet MS and Verdana left core; mermaid ships them as mermaid/fonts/*.json (D895).
+  it('is one of the only two built-in rows, with Courier New', () => {
+    expect(Object.keys(FACES)).toEqual(['arimo', 'courier new']);
+    for (const name of ['trebuchet ms', 'verdana']) expect(builtInRow(name), name).toBeUndefined();
+  });
 });
