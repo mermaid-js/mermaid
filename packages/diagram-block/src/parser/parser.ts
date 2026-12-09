@@ -424,24 +424,26 @@ class BlockParser extends BlockParserBase {
   }
 
   /**
-   * Read a shape's or block arrow's label into `node`: a string, or a markdown string (#1401;
-   * v12's grammar took only a string), given without its wrapper and marked.
+   * Read a shape's or block arrow's label token: a string, or a markdown string (#1401;
+   * v12's grammar took only a string). Returns the token index without mutating `node` so a
+   * failed shape leaves the ID-only mention intact.
    */
-  private readLabel(node: NodeParts): void {
+  private readLabelToken(): number {
     this.tested(EXPECTED.LABEL_KINDS);
     const k = this.curKind;
     if (k !== T.Str && k !== T.MdStr) this.fail(LABEL, UNQUOTED_HINT);
-    if (k === T.MdStr) node.markdown = true;
-    node.label = this.raw(this.next());
+    return this.next();
   }
 
   /** `NODE_DSTART (STR | MD_STR) NODE_DEND`. */
   private readShape(node: NodeParts): void {
     const open = this.raw(this.next());
-    this.readLabel(node);
+    const labelTok = this.readLabelToken();
     this.tested(T.NodeDEnd);
     if (this.curKind !== T.NodeDEnd) this.fail(closerFor(open));
     const close = this.next();
+    if (this.kinds[labelTok] === T.MdStr) node.markdown = true;
+    node.label = this.raw(labelTok);
     node.typeStr = open + this.raw(close);
     node.end = this.ends[close] ?? 0;
   }
@@ -449,7 +451,7 @@ class BlockParser extends BlockParserBase {
   /** `BLOCK_ARROW_START (STR | MD_STR) DIR+ BLOCK_ARROW_END`. */
   private readBlockArrow(node: NodeParts): void {
     this.next();
-    this.readLabel(node);
+    const labelTok = this.readLabelToken();
     this.tested(EXPECTED.DIR_KINDS);
     if (this.curKind !== T.Dir) this.fail(DIRECTION);
     const directions: string[] = [];
@@ -460,6 +462,8 @@ class BlockParser extends BlockParserBase {
     }
     if (this.curKind !== T.BlockArrowEnd) this.fail(DIRECTION_OR_CLOSE);
     const close = this.next();
+    if (this.kinds[labelTok] === T.MdStr) node.markdown = true;
+    node.label = this.raw(labelTok);
     node.typeStr = '<[]>';
     node.directions = directions;
     node.end = this.lean ? (this.ends[close] ?? 0) : this.tightEnd(close);

@@ -18,7 +18,11 @@ function parse(
   text: string,
   ctx: DiagramParseContext & { readonly lean: true }
 ): BlockLeanParseResult;
-function parse(text: string, ctx: DiagramParseContext): BlockParseResult;
+function parse(
+  text: string,
+  ctx: DiagramParseContext & { readonly lean?: false }
+): BlockParseResult;
+function parse(text: string, ctx: DiagramParseContext): BlockParseResult | BlockLeanParseResult;
 function parse(text: string, ctx: DiagramParseContext): BlockParseResult | BlockLeanParseResult {
   return parseBlock(text, {
     preprocessed: ctx.preprocessed,

@@ -86,7 +86,8 @@ export class ModelBuilder {
 
   constructor(
     private readonly st: ParseState,
-    private readonly limits: BuilderLimits
+    private readonly limits: BuilderLimits,
+    private readonly trimEnd?: (start: number, end: number) => number
   ) {}
 
   get(id: string): OpenBlock | undefined {
@@ -253,7 +254,7 @@ export class ModelBuilder {
     if (++this.nodes > this.limits.maxNodes) {
       checkLimit(this.st.diagnostics, 'maxNodes', this.nodes, this.limits.maxNodes, 'blocks', {
         start,
-        end,
+        end: this.trimEnd ? this.trimEnd(start, end) : end,
       });
     }
     return block;
@@ -282,7 +283,7 @@ export class ModelBuilder {
         this.edges.length,
         this.limits.maxEdges,
         'edges',
-        { start: link.start, end: link.end }
+        { start: link.start, end: this.trimEnd ? this.trimEnd(link.start, link.end) : link.end }
       );
     }
   }

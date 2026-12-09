@@ -389,4 +389,38 @@ describe('block parser: lean parse (DESIGN §4.2)', () => {
       ).toBe(true);
     }
   });
+
+  it('matches full diagnostics on unclosed edge labels and quotes in lean mode', () => {
+    for (const src of [
+      'block\n a -- "caption"',
+      'block\n a -- "caption',
+      'block\n a["unclosed',
+      'block\n a["`unclosed',
+      'block\n a<["go"](right',
+    ]) {
+      const full = parseBlock(src);
+      const lean = parseBlock(src, { lean: true, astIds: true });
+      expect(lean.diagnostics, src).toEqual(full.diagnostics);
+    }
+  });
+
+  it('keeps an existing label intact when a later shape or block arrow fails validation', () => {
+    for (const src of ['block\n a["old"]\n a["new"', 'block\n a["old"]\n a<["new"](right']) {
+      const full = parseBlock(src);
+      const lean = parseBlock(src, { lean: true, astIds: true });
+      expect(full.model.blocks[0]?.label, src).toBe('old');
+      expect(lean.model.blocks[0]?.label, src).toBe('old');
+    }
+  });
+
+  it('reports identical limit diagnostic ranges in lean and full mode', () => {
+    const edgeSrc = 'block\n a --> b\n c -->   d\n';
+    expect(parseBlock(edgeSrc, { lean: true, maxEdges: 1 }).diagnostics).toEqual(
+      parseBlock(edgeSrc, { maxEdges: 1 }).diagnostics
+    );
+    const arrowSrc = 'block\n a\n b<["go"]>(right)   \n';
+    expect(parseBlock(arrowSrc, { lean: true, maxNodes: 1 }).diagnostics).toEqual(
+      parseBlock(arrowSrc, { maxNodes: 1 }).diagnostics
+    );
+  });
 });

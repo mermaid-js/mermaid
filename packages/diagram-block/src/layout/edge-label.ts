@@ -251,8 +251,8 @@ function scanFine(
 /**
  * The spot nearest `home` among `hi` and `lo`, `lo + 1`, … below `hi` where `ok` holds (and
  * strictly closer than `maxDist`); ties go to `hi`, then to the lower spot. Every
- * `labelSlideStride`th spot is tried first; spot by spot is tried only where a spot as near as
- * the first that held can be.
+ * `labelSlideStride`th spot is tried first, and spot by spot is refined only around the first
+ * coarse hit; a narrow clear pocket strictly between coarse samples can therefore be skipped.
  */
 function nearestSpot(
   lo: number,

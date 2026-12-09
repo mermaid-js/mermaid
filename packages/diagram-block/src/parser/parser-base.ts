@@ -62,12 +62,15 @@ export interface BlockParseOptions
 export interface BlockLeanParseOptions
   extends LeanParseOptions,
     Pick<ParseOptions, 'preprocessed'>,
-    Partial<Pick<Limits, 'maxEdges' | 'maxNodes' | 'maxDepth'>> {}
+    Partial<Pick<Limits, 'maxEdges' | 'maxNodes' | 'maxDepth'>> {
+  readonly keepTokens?: never;
+  readonly probe?: never;
+}
 
 export type BlockAnyParseOptions =
   | BlockParseOptions
   | BlockLeanParseOptions
-  | (Omit<ParseOptions, 'lean'> & {
+  | (Omit<ParseOptions, 'lean' | 'keepTokens' | 'probe'> & {
       readonly lean?: boolean;
       readonly astIds?: boolean;
     } & Partial<Pick<Limits, 'maxEdges' | 'maxNodes' | 'maxDepth'>>);
@@ -142,6 +145,7 @@ export class BlockParserBase {
   protected readonly lean: boolean;
   protected readonly astIds: boolean;
   protected readonly keepTokens: boolean;
+  private readonly skippedDelimiters: boolean;
   protected readonly tokens: TokenStream;
   protected readonly kinds: Uint16Array;
   protected readonly starts: Uint32Array;
@@ -192,6 +196,7 @@ export class BlockParserBase {
     this.probe = probe;
     const view = (this.view = bodySourceView(src, pre));
     const skipDelimiters = this.lean && !probe && !keepTokens;
+    this.skippedDelimiters = skipDelimiters;
     const tokens = (this.tokens = lex(src, pre.bodyStart, view, probe, skipDelimiters).tokens);
     this.kinds = tokens.kind;
     this.starts = tokens.start;
@@ -202,10 +207,14 @@ export class BlockParserBase {
     this.curKind = this.kinds[this.pos] ?? Kind.EOF;
     this.probeTarget = this.initProbe(probe, tokens);
     this.maxDepth = options.maxDepth ?? DEFAULT_LIMITS.maxDepth;
-    this.builder = new ModelBuilder(this.st, {
-      maxNodes: options.maxNodes ?? DEFAULT_LIMITS.maxNodes,
-      maxEdges: options.maxEdges ?? DEFAULT_LIMITS.maxEdges,
-    });
+    this.builder = new ModelBuilder(
+      this.st,
+      {
+        maxNodes: options.maxNodes ?? DEFAULT_LIMITS.maxNodes,
+        maxEdges: options.maxEdges ?? DEFAULT_LIMITS.maxEdges,
+      },
+      this.lean ? (start, end) => this.trimEnd(start, end) : undefined
+    );
   }
 
   private firstSignificant(): number {
@@ -307,8 +316,12 @@ export class BlockParserBase {
    * and a block arrow's `)` take the blanks after them, line breaks too).
    */
   protected tightEnd(j: number): number {
-    const start = this.starts[j] ?? 0;
-    let e = this.ends[j] ?? 0;
+    return this.trimEnd(this.starts[j] ?? 0, this.ends[j] ?? 0);
+  }
+
+  /** Trim trailing blanks and non-drop holes from `[start, end)`. */
+  protected trimEnd(start: number, end: number): number {
+    let e = end;
     const { src } = this;
     const hasHoles = this.view.holes.length > 0;
     while (e > start) {
@@ -421,13 +434,16 @@ export class BlockParserBase {
     return j >= this.insideFrom;
   }
 
-  /** Report an unclosed non-quote opener at token `j`, if `k` is one. */
-  private reportOpener(k: number, j: number): void {
-    if (k === T.NodeDStart) this.unclosed(openShape(this.raw(j)), j);
-    if (k === T.BlockArrowStart) this.unclosed(OPEN_ARROW, j);
+  /** Report an unclosed non-quote opener at token `j` of `tokens`, if `k` is one. */
+  private reportOpener(tokens: TokenStream, k: number, j: number): void {
+    if (k === T.NodeDStart) this.unclosed(tokens, openShape(this.tokenText(tokens, j)), j);
+    if (k === T.BlockArrowStart) this.unclosed(tokens, OPEN_ARROW, j);
     if (k === T.StartLink) {
-      const at = this.range(j);
-      const message = unfinishedEdgeMessage(this.raw(j).trim(), this.lineOf(at.start));
+      const at = { start: tokens.start[j] ?? 0, end: tokens.end[j] ?? 0 };
+      const message = unfinishedEdgeMessage(
+        this.tokenText(tokens, j).trim(),
+        this.lineOf(at.start)
+      );
       this.st.diagnostics.error('UNCLOSED_LABEL', message, at);
       throw STOP;
     }
@@ -437,19 +453,24 @@ export class BlockParserBase {
    * The text ended inside a shape, a string, a block arrow, an edge label or a `classDef`,
    * `class` or `style` line (jison's lexer returned no `EOF` there): report what was left open,
    * the innermost opener without its closer; else that `names` were expected at the end.
+   * Lean parses omit delimiter tokens on the happy path and re-lex with delimiters here so
+   * direct lean callers receive the exact same unclosed-construct diagnostic.
    */
   private endsOpen(names: string[]): never {
-    const { kinds } = this;
+    const tokens = this.skippedDelimiters
+      ? lex(this.src, this.pre.bodyStart, this.view, undefined, false).tokens
+      : this.tokens;
+    const kinds = tokens.kind;
     let closed = 0;
     // The last token is the stream's end.
-    for (let j = this.last - 1; j >= 0; j--) {
+    for (let j = tokens.length - 2; j >= 0; j--) {
       const k = kinds[j] ?? 0;
-      const next = this.checkOpenString(k, j, closed);
+      const next = this.checkOpenString(tokens, k, j, closed);
       if (next !== undefined) {
         closed = next;
         continue;
       }
-      this.reportOpener(k, j);
+      this.reportOpener(tokens, k, j);
       if (!INSIDE[k]) break;
     }
     const at = { start: this.src.length, end: this.src.length };
@@ -457,15 +478,30 @@ export class BlockParserBase {
     throw STOP;
   }
 
-  private checkOpenString(k: number, j: number, closed: number): number | undefined {
+  private checkOpenString(
+    tokens: TokenStream,
+    k: number,
+    j: number,
+    closed: number
+  ): number | undefined {
     if (k === T.StringEnd || k === T.MdStringEnd) return closed + 1;
     if (k !== T.StringStart && k !== T.MdStringStart && k !== T.LinkLabel) return undefined;
-    if (closed === 0) this.unclosed(k === T.MdStringStart ? OPEN_MD_STRING : OPEN_STRING, j);
+    if (closed === 0)
+      this.unclosed(tokens, k === T.MdStringStart ? OPEN_MD_STRING : OPEN_STRING, j);
     return closed - 1;
   }
 
-  private unclosed(what: Unclosed, j: number): never {
-    const at = this.range(j);
+  private tokenText(tokens: TokenStream, j: number): string {
+    return tokens === this.tokens
+      ? this.raw(j)
+      : rewrite(
+          tokens.kind[j] ?? 0,
+          cook(this.src, tokens.start[j] ?? 0, tokens.end[j] ?? 0, this.view)
+        );
+  }
+
+  private unclosed(tokens: TokenStream, what: Unclosed, j: number): never {
+    const at = { start: tokens.start[j] ?? 0, end: tokens.end[j] ?? 0 };
     this.st.diagnostics.error(what.code, unclosedMessage(what, this.lineOf(at.start)), at);
     throw STOP;
   }
