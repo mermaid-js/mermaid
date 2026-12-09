@@ -6,6 +6,12 @@ export const ZENUML_PARSE = 'ZENUML_PARSE';
 /** An opening `{` has no matching `}`. */
 export const ZENUML_UNCLOSED_BLOCK = 'ZENUML_UNCLOSED_BLOCK';
 
+/**
+ * A line still being typed that ZenUML draws anyway, such as a fragment header with no body
+ * (`if(x)`, `par`): drawn as far as it goes, with this warning.
+ */
+export const ZENUML_INCOMPLETE = 'ZENUML_INCOMPLETE';
+
 /** A closing `}` has no matching `{`. */
 export const ZENUML_UNEXPECTED_CLOSER = 'ZENUML_UNEXPECTED_CLOSER';
 

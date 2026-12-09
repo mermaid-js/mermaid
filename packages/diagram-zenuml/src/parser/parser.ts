@@ -5,7 +5,7 @@
  */
 import { Kind, STOP } from '@mermaid-js/core/parser-kit';
 import type { ParseResult, Range } from '@mermaid-js/core/parser-kit';
-import { ZENUML_UNCLOSED_BLOCK, ZENUML_UNEXPECTED_CLOSER } from '../codes.ts';
+import { ZENUML_INCOMPLETE, ZENUML_UNCLOSED_BLOCK, ZENUML_UNEXPECTED_CLOSER } from '../codes.ts';
 import type {
   ZenumlAsyncMessage,
   ZenumlCreateMessage,
@@ -214,7 +214,15 @@ class ZenumlParser extends ZenumlParserBase {
   ): ParsedBlock {
     const { c } = this;
     if (!c.at(T.LBrace)) {
-      this.fail(`Expected \`{\` to open a block, got ${this.found()}.`);
+      // A fragment header with no body yet: ZenUML draws it empty and reads on.
+      const end = c.start;
+      this.st.diagnostics.warning(
+        ZENUML_INCOMPLETE,
+        `\`${spanKind}\` has no \`{ … }\` body yet; it is drawn empty.`,
+        { start: spanStart ?? end, end }
+      );
+      this.st.statement(spanKind, { start: spanStart ?? end, end });
+      return { statements: [], children: [], end };
     }
     const openRange = c.range;
     const span = this.st.beginStatement(spanKind, spanStart ?? openRange.start);

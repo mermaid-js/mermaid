@@ -11,6 +11,7 @@ export {
   ZENUML_INVALID_WIDTH,
   ZENUML_PARSE,
   ZENUML_UNCLOSED_BLOCK,
+  ZENUML_INCOMPLETE,
   ZENUML_UNEXPECTED_CLOSER,
 } from './codes.ts';
 export { zenumlLabels } from './labels.ts';

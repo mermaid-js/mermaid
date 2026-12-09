@@ -41,15 +41,11 @@ const CASES = corpusJson<Case>('zenuml-parity.json');
 const KNOWN: Readonly<Record<string, string>> = {
   'zenuml-parity/cases/20-chained-and-args':
     'Kept on purpose: ZenUML 4.17.0 also draws the type of a typed assignment (`ReturnType ret = A.m()`) as a participant `ReturnType` with no messages. That is a ZenUML bug; v13 does not copy it.',
-  'zenuml-parity/cases/26-incomplete':
-    'A line still being typed is refused; ZenUML draws the rest of the diagram.',
   'zenuml-parity/incomplete/malformed-half-arrow':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
   'zenuml-parity/incomplete/malformed-if-unclosed-paren':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
   'zenuml-parity/incomplete/tol-03c-group-unclosed':
-    'A line still being typed is refused; ZenUML draws the rest of the diagram.',
-  'zenuml-parity/incomplete/tol-10a-bare-par':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
   'zenuml-parity/incomplete/tol-12b-assign-new':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
@@ -58,10 +54,6 @@ const KNOWN: Readonly<Record<string, string>> = {
   'zenuml-parity/incomplete/tol-14b-target-dot-no-method':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
   'zenuml-parity/incomplete/tol-17b-half-arrow-no-target':
-    'A line still being typed is refused; ZenUML draws the rest of the diagram.',
-  'zenuml-parity/incomplete/tol-22a-if-no-body':
-    'A line still being typed is refused; ZenUML draws the rest of the diagram.',
-  'zenuml-parity/incomplete/tol-22b-if-no-body-siblings':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
   'zenuml-parity/incomplete/tol-28b-if-partial-condition':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
