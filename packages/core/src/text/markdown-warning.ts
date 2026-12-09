@@ -21,9 +21,10 @@ export const MARKDOWN_NOT_READ = {
 const RE_PAIR = /\$\$[\s\S]*?\$\$|`[^`]*`|(?<!\w)(\*\*?|__?)[^\s*_][^\n]*?(?<![\s*_])\1(?!\.?\w)/g;
 
 // A pair's match starts with its mark, `*` or `_`, which sort between math's `$` and a code
-// span's backtick.
-const hasPair = (text: string): boolean | undefined =>
-  text.match(RE_PAIR)?.some((m) => m > '%' && m < '`');
+// span's backtick. Plain labels without `*` or `_` skip the regex altogether.
+const hasPair = (text: string): boolean =>
+  (text.includes('*') || text.includes('_')) &&
+  (text.match(RE_PAIR)?.some((m) => m > '%' && m < '`') ?? false);
 
 /**
  * Whether `label`, read by {@link labelSource} with `options` and `config`, is plain and holds a
@@ -37,7 +38,7 @@ export const markdownOutside = (
   config?: LabelConfig
 ): boolean => {
   const source = labelSource(label, options, config);
-  return source.markup === 'plain' && hasPair(source.text) === true;
+  return source.markup === 'plain' && hasPair(source.text);
 };
 
 /** The part of a render's context {@link readLabel} reads. */

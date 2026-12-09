@@ -15,7 +15,7 @@ import {
   styleUnknownMessage,
   truncatedMessage,
 } from './messages.ts';
-import { arrowEnd, arrowStart, classStyles, pattern, thickness } from './text.ts';
+import { classStyles, decodeLink } from './text.ts';
 
 /** D445's caps (the reference implementation's limits). */
 export const MAX_SPAN = 1_000;
@@ -28,43 +28,23 @@ export type OpenBlock = { -readonly [K in keyof Block]: Block[K] } & {
   children: OpenBlock[];
 };
 
-/** A block statement as the model reads it. */
-export interface Mention {
-  ast: string;
-  id: string;
-  type: BlockType;
-  /** The quoted label, if any. */
-  label: string | undefined;
-  /** Set when the label was a markdown string, given without its wrapper (#1401). */
-  markdown?: true;
-  /** The span to keep if the block is new (undefined: 1). */
-  span: number | undefined;
-  /** As v12's lexer read them (blanks kept). */
-  directions: string[] | undefined;
+/** What the builder reads from a parsed block node (implemented directly by `NodeParts`). */
+export interface BlockInput {
+  readonly name: string;
+  readonly start: number;
+  readonly end: number;
+  readonly label: string | undefined;
+  readonly markdown: true | undefined;
+  readonly directions: string[] | undefined;
 }
 
-/** Where a new block goes: the level's list, and the statement's range (for a limit error). */
-export interface Place {
-  into: OpenBlock[];
-  range: Range;
-}
-
-/** A link as read: its (closing) link text and label. */
-export interface LinkText {
-  link: string;
-  label?: string;
-  /** Set when the label was a markdown string, given without its wrapper (#1401). */
-  markdown?: true;
-}
-
-/** An edge as the model reads it. */
-export interface EdgeParts extends LinkText {
-  ast: string;
-  /** The edge's number among those from `start` to `end` (1, 2, …): v12's id prefix. */
-  count: number;
-  start: string;
-  end: string;
-  range: Range;
+/** What the builder reads from a parsed edge link (implemented directly by `LinkParts`). */
+export interface EdgeLinkInput {
+  readonly link: string;
+  readonly label: string | undefined;
+  readonly markdown: true | undefined;
+  readonly start: number;
+  readonly end: number;
 }
 
 /** One `style` statement, applied after every statement (D443). */
@@ -76,6 +56,12 @@ interface PendingStyle {
 export interface BuilderLimits {
   maxNodes: number;
   maxEdges: number;
+}
+
+function trimDirections(dirs: readonly string[]): string[] {
+  const out = new Array<string>(dirs.length);
+  for (let i = 0; i < dirs.length; i++) out[i] = dirs[i]!.trim();
+  return out;
 }
 
 export class ModelBuilder {
@@ -103,6 +89,10 @@ export class ModelBuilder {
     private readonly limits: BuilderLimits
   ) {}
 
+  get(id: string): OpenBlock | undefined {
+    return this.byId.get(id);
+  }
+
   has(id: string): boolean {
     return this.byId.has(id);
   }
@@ -113,75 +103,121 @@ export class ModelBuilder {
   }
 
   /** A span as D445 reads it: `:0` is 1, over {@link MAX_SPAN} is the cap. */
-  span(value: number, range: Range): number {
+  span(value: number, start: number, end: number): number {
     if (value === 0) {
-      this.sizeInvalid.push(range);
+      this.sizeInvalid.push({ start, end });
       return 1;
     }
     if (value > MAX_SPAN) {
-      this.truncated.push(range);
+      this.truncated.push({ start, end });
       return MAX_SPAN;
     }
     return value;
   }
 
-  /** A block mention: a new block, or v12's merge into the block of that id. */
-  mention(m: Mention, place: Place): void {
-    const label = m.label === undefined || m.label === '' ? m.id : m.label;
-    const existing = this.byId.get(m.id);
-    if (existing) this.merge(existing, m.type, label, m.markdown);
-    else this.create({ ...m, label }, place);
+  /** Merge a later mention into an existing block. */
+  mergeMention(existing: OpenBlock, type: BlockType, input: BlockInput): void {
+    const label = input.label === undefined || input.label === '' ? input.name : input.label;
+    this.merge(existing, type, label, input.markdown);
   }
 
-  /**
-   * `block:id`: a new composite, or (D442) the block of that id made a composite; the children
-   * then go to that block, after the ones it has.
-   */
-  composite(m: Mention, place: Place): OpenBlock {
-    const label = m.label ?? '';
-    const existing = this.byId.get(m.id);
-    if (existing) {
-      this.merge(existing, 'composite', label, m.markdown);
-      existing.colorIndex ??= this.nextColor++;
-      return existing;
-    }
-    const block = this.create({ ...m, type: 'composite', label }, place);
-    block.colorIndex = this.nextColor++;
-    return block;
+  /** Create a new block from its first mention. */
+  createMention(
+    ast: string,
+    type: BlockType,
+    input: BlockInput,
+    span: number | undefined,
+    into: OpenBlock[]
+  ): OpenBlock {
+    const label = input.label === undefined || input.label === '' ? input.name : input.label;
+    const block: OpenBlock = {
+      ast,
+      id: input.name,
+      type,
+      label,
+      span: span ?? 1,
+      classes: this.takeClasses(input.name),
+      styles: [],
+      children: [],
+    };
+    if (input.directions) block.directions = trimDirections(input.directions);
+    if (input.markdown) block.markdown = true;
+    return this.register(block, into, input.start, input.end);
+  }
+
+  /** Make an existing block a composite (D442); children append to the ones it has. */
+  mergeComposite(existing: OpenBlock, input: BlockInput): OpenBlock {
+    this.merge(existing, 'composite', input.label ?? '', input.markdown);
+    existing.colorIndex ??= this.nextColor++;
+    return existing;
+  }
+
+  /** Create a new composite block from its header. */
+  createComposite(
+    ast: string,
+    input: BlockInput,
+    span: number | undefined,
+    into: OpenBlock[]
+  ): OpenBlock {
+    const block: OpenBlock = {
+      ast,
+      id: input.name,
+      type: 'composite',
+      label: input.label ?? '',
+      span: span ?? 1,
+      classes: this.takeClasses(input.name),
+      styles: [],
+      children: [],
+      colorIndex: this.nextColor++,
+    };
+    if (input.directions) block.directions = trimDirections(input.directions);
+    if (input.markdown) block.markdown = true;
+    return this.register(block, into, input.start, input.end);
   }
 
   /** An anonymous `block … end` with a generated id. */
-  anonymous(ast: string, id: string, place: Place): OpenBlock {
-    const m: Mention = {
+  anonymous(ast: string, id: string, into: OpenBlock[], start: number, end: number): OpenBlock {
+    const block: OpenBlock = {
       ast,
       id,
       type: 'composite',
       label: '',
-      span: undefined,
-      directions: undefined,
+      span: 1,
+      classes: this.takeClasses(id),
+      styles: [],
+      children: [],
+      colorIndex: this.nextColor++,
+      anonymous: true,
     };
-    const block = this.create(m, place);
-    block.colorIndex = this.nextColor++;
-    block.anonymous = true;
-    return block;
+    return this.register(block, into, start, end);
   }
 
   /** `space:n` with a generated id (D445: at most {@link MAX_SPACE_CELLS} cells). */
-  space(ast: string, id: string, written: number, place: Place): void {
+  space(
+    ast: string,
+    id: string,
+    written: number,
+    into: OpenBlock[],
+    start: number,
+    end: number
+  ): void {
     let cells = written;
     if (cells > MAX_SPACE_CELLS) {
-      this.truncated.push(place.range);
+      this.truncated.push({ start, end });
       cells = MAX_SPACE_CELLS;
     }
-    const m: Mention = {
+    const block: OpenBlock = {
       ast,
       id,
       type: 'space',
       label: '',
-      span: undefined,
-      directions: undefined,
+      span: 1,
+      classes: this.takeClasses(id),
+      styles: [],
+      children: [],
+      cells,
     };
-    this.create(m, place).cells = cells;
+    this.register(block, into, start, end);
   }
 
   /**
@@ -198,69 +234,73 @@ export class ModelBuilder {
     if (label === existing.id) return;
     existing.label = label;
     if (markdown) existing.markdown = true;
-    else delete existing.markdown;
+    else if (existing.markdown) existing.markdown = undefined;
   }
 
-  /** A new block, with the classes named for it before (D442). */
-  private create(m: Mention, { into, range }: Place): OpenBlock {
-    const block: OpenBlock = {
-      ast: m.ast,
-      id: m.id,
-      type: m.type,
-      label: m.label ?? '',
-      span: m.span ?? 1,
-      classes: this.pendingClasses.get(m.id) ?? [],
-      styles: [],
-      children: [],
-    };
-    if (m.directions) block.directions = m.directions.map((d) => d.trim());
-    if (m.markdown) block.markdown = true;
-    this.pendingClasses.delete(m.id);
+  /** Any classes named before `id` was declared (D442), or a fresh array. */
+  private takeClasses(id: string): string[] {
+    if (this.pendingClasses.size === 0) return [];
+    const pending = this.pendingClasses.get(id);
+    if (!pending) return [];
+    this.pendingClasses.delete(id);
+    return pending;
+  }
+
+  /** Insert a new block into its parent list and `byId`, and check `maxNodes`. */
+  private register(block: OpenBlock, into: OpenBlock[], start: number, end: number): OpenBlock {
     into.push(block);
-    this.byId.set(m.id, block);
-    checkLimit(
-      this.st.diagnostics,
-      'maxNodes',
-      ++this.nodes,
-      this.limits.maxNodes,
-      'blocks',
-      range
-    );
+    this.byId.set(block.id, block);
+    if (++this.nodes > this.limits.maxNodes) {
+      checkLimit(this.st.diagnostics, 'maxNodes', this.nodes, this.limits.maxNodes, 'blocks', {
+        start,
+        end,
+      });
+    }
     return block;
   }
 
   /** An edge: v12's id (`<count>-<start>-<end>`) and arrowheads from the (closing) link. */
-  edge(e: EdgeParts): void {
-    this.edges.push({
-      ast: e.ast,
-      id: `${e.count}-${e.start}-${e.end}`,
-      start: e.start,
-      end: e.end,
-      label: e.label ?? '',
-      ...(e.markdown ? { markdown: true as const } : {}),
-      arrowTypeStart: arrowStart(e.link),
-      arrowTypeEnd: arrowEnd(e.link),
-      thickness: thickness(e.link),
-      pattern: pattern(e.link),
-    });
-    checkLimit(
-      this.st.diagnostics,
-      'maxEdges',
-      this.edges.length,
-      this.limits.maxEdges,
-      'edges',
-      e.range
-    );
+  edge(ast: string, count: number, start: string, end: string, link: EdgeLinkInput): void {
+    const decoded = decodeLink(link.link);
+    const item: { -readonly [K in keyof BlockEdge]: BlockEdge[K] } = {
+      ast,
+      id: `${count}-${start}-${end}`,
+      start,
+      end,
+      label: link.label ?? '',
+      arrowTypeStart: decoded.arrowTypeStart,
+      arrowTypeEnd: decoded.arrowTypeEnd,
+      thickness: decoded.thickness,
+      pattern: decoded.pattern,
+    };
+    if (link.markdown) item.markdown = true;
+    this.edges.push(item);
+    if (this.edges.length > this.limits.maxEdges) {
+      checkLimit(
+        this.st.diagnostics,
+        'maxEdges',
+        this.edges.length,
+        this.limits.maxEdges,
+        'edges',
+        { start: link.start, end: link.end }
+      );
+    }
   }
 
   /**
    * `columns n` for `block`'s body, or the top level's when `block` is undefined and `top` is
    * set; the last one wins (D445: `columns 0` is auto).
    */
-  setColumns(written: number, range: Range, block: OpenBlock | undefined, top: boolean): void {
+  setColumns(
+    written: number,
+    start: number,
+    end: number,
+    block: OpenBlock | undefined,
+    top: boolean
+  ): void {
     let columns = written;
     if (columns === 0) {
-      this.sizeInvalid.push(range);
+      this.sizeInvalid.push({ start, end });
       columns = -1;
     }
     if (block) block.columns = columns;
@@ -269,24 +309,30 @@ export class ModelBuilder {
 
   /** v12 `addStyleClass`: a repeat adds to the first. */
   classDef(name: string, css: string): void {
-    let def = this.classDefs.get(name);
-    if (!def) this.classDefs.set(name, (def = { id: name, styles: [], textStyles: [] }));
     const read = classStyles(css);
-    def.styles.push(...read.styles);
-    def.textStyles.push(...read.textStyles);
+    const def = this.classDefs.get(name);
+    if (!def) {
+      this.classDefs.set(name, { id: name, styles: read.styles, textStyles: read.textStyles });
+    } else {
+      def.styles.push(...read.styles);
+      def.textStyles.push(...read.textStyles);
+    }
+  }
+
+  /** Apply `className` to one block id, declared now or later (D442). */
+  addClass(name: string, className: string): void {
+    const block = this.byId.get(name);
+    if (block) block.classes.push(className);
+    else {
+      const pending = this.pendingClasses.get(name);
+      if (pending) pending.push(className);
+      else this.pendingClasses.set(name, [className]);
+    }
   }
 
   /** v12 `setCssClass`, on ids declared later too (D442). */
   classes(targets: readonly BlockTarget[], className: string): void {
-    for (const { name } of targets) {
-      const block = this.byId.get(name);
-      if (block) block.classes.push(className);
-      else {
-        const pending = this.pendingClasses.get(name);
-        if (pending) pending.push(className);
-        else this.pendingClasses.set(name, [className]);
-      }
-    }
+    for (const target of targets) this.addClass(target.name, className);
   }
 
   /** A `style` statement, applied after every statement (D443). */
@@ -300,33 +346,40 @@ export class ModelBuilder {
    * statement declares; then D445's warnings, one per code.
    */
   finish(): void {
-    const unknown: BlockTarget[] = [];
-    const named = new Set<string>();
+    if (this.styles.length > 0) this.applyStyles();
+    if (this.sizeInvalid.length > 0)
+      this.warnOnce(codes.BLOCK_SIZE_INVALID, this.sizeInvalid, SIZE_INVALID_MESSAGE);
+    if (this.truncated.length > 0)
+      this.warnOnce(
+        codes.BLOCK_TRUNCATED,
+        this.truncated,
+        truncatedMessage(MAX_SPAN, MAX_SPACE_CELLS)
+      );
+  }
+
+  private applyStyles(): void {
+    let unknown: BlockTarget[] | undefined;
+    let named: Set<string> | undefined;
     for (const { targets, styles } of this.styles) {
+      const parsed = styles !== '' ? styles.split(',') : undefined;
       for (const t of targets) {
         const block = this.byId.get(t.name);
         if (!block) {
-          unknown.push(t);
-          named.add(t.name);
-        } else if (styles !== '') block.styles = styles.split(',');
+          (unknown ??= []).push(t);
+          (named ??= new Set()).add(t.name);
+        } else if (parsed !== undefined) block.styles = parsed;
       }
     }
-    const [first, ...rest] = unknown;
-    if (first) {
+    if (unknown && unknown.length > 0) {
+      const [first, ...rest] = unknown;
       const related = rest.map((t) => ({ message: styledHere(t.name), range: t.range }));
       this.st.diagnostics.warning(
         codes.BLOCK_STYLE_UNKNOWN,
-        styleUnknownMessage([...named]),
-        first.range,
+        styleUnknownMessage([...named!]),
+        first!.range,
         related.length > 0 ? { related } : undefined
       );
     }
-    this.warnOnce(codes.BLOCK_SIZE_INVALID, this.sizeInvalid, SIZE_INVALID_MESSAGE);
-    this.warnOnce(
-      codes.BLOCK_TRUNCATED,
-      this.truncated,
-      truncatedMessage(MAX_SPAN, MAX_SPACE_CELLS)
-    );
   }
 
   /** One warning of `code` for every range in `at`: the first, the others related. */
