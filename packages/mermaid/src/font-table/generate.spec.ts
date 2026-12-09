@@ -10,8 +10,10 @@ import { createTableMeasurer } from '@mermaid-js/core/text/font-tables';
 import type { FontTable } from '@mermaid-js/core/text';
 import { FontError, fontTable, type FontTableOptions } from './generate.ts';
 import { buildFont } from '../testing/build-font.ts';
-import { openFont } from './face.ts';
+import { openFont, type Brotli } from './face.ts';
 
+const brotli: Brotli = (data, maxLength) =>
+  brotliDecompressSync(data, { maxOutputLength: maxLength });
 const FIXTURES = join(import.meta.dirname, '__fixtures__');
 const file = (name: string) => ({ name, bytes: readFileSync(join(FIXTURES, name)) });
 
@@ -23,7 +25,7 @@ const EXPECTED = JSON.parse(readFileSync(join(FIXTURES, 'expected.json'), 'utf8'
 
 function make(regular: string, options: FontTableOptions = {}, bold?: string) {
   const files = { regular: file(regular), ...(bold ? { bold: file(bold) } : {}) };
-  return fontTable(files, options, brotliDecompressSync);
+  return fontTable(files, options, brotli);
 }
 
 /** Each character's width in thousandths of an em, as `table` measures it. */
@@ -45,10 +47,12 @@ function own(name: string, text: string, instance = 'default'): number[] {
   });
 }
 
-/** `actual` is within 1/1000 em of `expected`, character by character. */
+/**
+ * `actual` is `expected` rounded to thousandths of an em, character by character: the reader
+ * rounds a variation delta to font units first, as fontTools does, so it is exact.
+ */
 function expectClose(actual: number[], expected: number[]): void {
-  expect(actual).toHaveLength(expected.length);
-  actual.forEach((a, i) => expect(Math.abs(a - (expected[i] ?? NaN))).toBeLessThanOrEqual(1));
+  expect(actual).toEqual(expected.map((e) => Math.round(e)));
 }
 
 const LATIN = 'Hamburgefonstiv 0123 ÀÉßü';
@@ -179,13 +183,12 @@ describe('font-table --ranges (format 2, D895)', () => {
     const mean = Math.round(
       widths(table, 'abcdefghijklmnopqrstuvwxyz').reduce((a, b) => a + b) / 26
     );
-    // U+0378 is not assigned; Arimo has no glyph for it.
+    // U+0378 is not assigned; Arimo has no glyph for it, and it is not listed.
     expect(at(0x378)).toBe(mean);
-    // The subset has no Latin Extended at all.
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toMatch(
-      /^regular: no glyph for .*U\+0378–U\+0379.*U\+0100–U\+024F; measured as the mean a–z advance$/
-    );
+    // The subset has every assigned Greek character and no Latin Extended at all.
+    expect(warnings).toEqual([
+      'regular: no glyph for U+0100–U+024F; measured as the mean a–z advance',
+    ]);
   });
 
   it('packs the ranges of both weights', () => {
@@ -198,7 +201,7 @@ describe('font-table --ranges (format 2, D895)', () => {
 
 describe('font-table errors', () => {
   const fails = (bytes: Uint8Array, message: RegExp): void => {
-    const run = () => fontTable({ regular: { name: 'x.font', bytes } }, {}, brotliDecompressSync);
+    const run = () => fontTable({ regular: { name: 'x.font', bytes } }, {}, brotli);
     expect(run).toThrow(FontError);
     expect(run).toThrow(message);
   };

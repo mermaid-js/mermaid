@@ -145,7 +145,8 @@ describe('createTableMeasurer', () => {
 });
 
 describe('format 2 font tables (D895)', () => {
-  // Greek capitals Α–Ω (U+0391–U+03A9) at 600, bold 800; Cyrillic а–я (U+0430–U+044F) at 520.
+  // Greek capitals Α–Ω (U+0391–U+03A9) at 640, bold 800; Cyrillic а–я (U+0430–U+044F) at 520.
+  // 640, not 600: the monospace advance is 600, and a range must not be confused with it.
   const range = (from: number, to: number, units: number, bold?: number): FontRange => ({
     from,
     to,
@@ -162,14 +163,14 @@ describe('format 2 font tables (D895)', () => {
             .repeat(to - from + 1),
         }),
   });
-  const GREEK = range(0x391, 0x3a9, 600, 800);
+  const GREEK = range(0x391, 0x3a9, 640, 800);
   const CYRILLIC = range(0x430, 0x44f, 520);
   const TWO = table('Two', 500, { format: 2, bold: packed(700), ranges: [GREEK, CYRILLIC] });
   const ONE = table('Two', 500, { bold: packed(700) });
 
   it('measures the characters of its ranges with their advances, per weight', () => {
     const m = createTableMeasurer({ faces: [TWO] });
-    expect(m.width('ΑΒΓ', font('Two'), 0)).toBe(18);
+    expect(m.width('ΑΒΓ', font('Two'), 0)).toBeCloseTo(19.2, 10);
     expect(m.width('ΑΒΓ', font('Two'), Style.Bold)).toBe(24);
     // A range with no bold measures bold text with its regular advances.
     expect(m.width('абв', font('Two'), 0)).toBeCloseTo(15.6, 10);
@@ -185,14 +186,31 @@ describe('format 2 font tables (D895)', () => {
         expect(two.width(text, font('Two'), style), text).toBe(one.width(text, font('Two'), style));
     // Format 1 measures the range's characters with the average a–z advance, as before.
     expect(one.width('ΑΒΓ', font('Two'), 0)).toBe(15);
+    // Monospace text takes the monospace advance, not the range's 640.
     expect(two.width('ΑΒΓ', font('Two'), Style.Mono)).toBe(18);
+  });
+
+  it('ignores a range for code points measured by rule: zero-width and wide', () => {
+    const m = createTableMeasurer({
+      faces: [
+        table('Two', 500, {
+          format: 2,
+          ranges: [range(0x300, 0x302, 900, 900), range(0x4e00, 0x4e00, 500, 500)],
+        }),
+      ],
+    });
+    for (const style of [0, Style.Bold]) {
+      // U+0301, a combining mark, is zero-width; U+4E00 is wide, 1 em.
+      expect(m.width('\u0301', font('Two'), style)).toBe(0);
+      expect(m.width('\u4e00', font('Two'), style)).toBe(10);
+    }
   });
 
   it('takes the first range that has a code point', () => {
     const m = createTableMeasurer({
       faces: [table('Two', 500, { format: 2, ranges: [range(0x391, 0x392, 900), GREEK] })],
     });
-    expect(m.width('ΑΓ', font('Two'), 0)).toBe(15);
+    expect(m.width('ΑΓ', font('Two'), 0)).toBeCloseTo(15.4, 10);
   });
 
   it('keys the id on the ranges (R-ARCH-6)', () => {
@@ -201,6 +219,9 @@ describe('format 2 font tables (D895)', () => {
     expect(id([TWO])).not.toBe(id([ONE]));
     const other = { ...TWO, ranges: [GREEK, range(0x430, 0x44f, 521)] };
     expect(id([other])).not.toBe(id([TWO]));
+    // Only a range's bold column differs.
+    const bolder = { ...TWO, ranges: [range(0x391, 0x3a9, 640, 801), CYRILLIC] };
+    expect(id([bolder])).not.toBe(id([TWO]));
   });
 
   it('rejects a malformed range with a SEMANTIC MermaidError that names the entry', () => {
@@ -213,19 +234,23 @@ describe('format 2 font tables (D895)', () => {
     };
     bad(
       undefined,
-      /^Font table 1 \("Bad"\): ranges must be a list of \{ from, to, regular, bold\? \}/
+      /^Font table 1 \("Bad"\): ranges must be a list of ranges \{ from, to, regular, bold\? \}\.$/
     );
-    bad('x', /ranges must be a list/);
+    bad('x', /ranges must be a list of ranges/);
+    // Each message names the range and its failing field, and calls one range a range.
     bad(
       [GREEK, { ...GREEK, regular: GREEK.regular.slice(2) }],
-      /^Font table 1 \("Bad"\): ranges\[1\] must be/
+      /^Font table 1 \("Bad"\): ranges\[1\]\.regular must be 50 base-36 digits, two per code point from 913 to 937\.$/
     );
-    bad([{ ...GREEK, bold: 'zz' }], /ranges\[0\] must be/);
-    bad([{ ...GREEK, from: 0x3aa }], /ranges\[0\] must be/);
-    bad([range(0xff, 0x100, 500)], /ranges\[0\] must be/);
-    bad([{ ...range(0xffff, 0xffff, 500), to: 0x10000 }], /ranges\[0\] must be/);
-    bad([{ ...GREEK, from: 913.5 }], /ranges\[0\] must be/);
-    bad([null], /ranges\[0\] must be/);
+    bad([{ ...GREEK, bold: 'zz' }], /: ranges\[0\]\.bold must be 50 base-36 digits/);
+    bad(
+      [{ ...GREEK, from: 0x3aa }],
+      /: ranges\[0\]\.to must be an integer from 256 to 65535, from or more\.$/
+    );
+    bad([range(0xff, 0x100, 500)], /: ranges\[0\]\.from must be an integer from 256 to 65535\.$/);
+    bad([{ ...range(0xffff, 0xffff, 500), to: 0x10000 }], /: ranges\[0\]\.to must be/);
+    bad([{ ...GREEK, from: 913.5 }], /: ranges\[0\]\.from must be/);
+    bad([null], /: ranges\[0\] must be a range \{ from, to, regular, bold\? \}\.$/);
     bad([GREEK], /^Font table 1 \("Bad"\): ranges must be absent in format 1/, 1);
   });
 });

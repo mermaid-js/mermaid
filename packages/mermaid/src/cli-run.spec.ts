@@ -49,7 +49,7 @@ async function cli(argv: string[], options: Partial<CliIo> & { stdin?: string } 
     },
     columns: () => undefined,
     cwd: ROOT,
-    brotli: brotliDecompressSync,
+    brotli: (data, maxLength) => brotliDecompressSync(data, { maxOutputLength: maxLength }),
     parse: {
       render: (args) => parseArgs({ args, allowPositionals: true, options: RENDER_OPTIONS }),
       fontTable: (args) => parseArgs({ args, allowPositionals: true, options: FONT_TABLE_OPTIONS }),
@@ -66,8 +66,26 @@ describe('run: help and version', () => {
     expect(help).toMatchObject({ code: 0, stderr: '' });
     expect(help.stdout).toContain('mermaid render [file|-] --format ascii|svg');
     expect(help.stdout).toContain('mermaid font-table <font> [options]');
-    expect((await cli(['font-table', TTF, '-h'])).stdout).toBe(help.stdout);
+    expect(help.stdout).toContain('--ranges <list>');
     expect(await cli(['-v'])).toMatchObject({ code: 0, stdout: `${VERSION}\n`, stderr: '' });
+  });
+});
+
+describe('run: font-table help', () => {
+  it('prints the font-table help, with any font-table options before --help', async () => {
+    const help = await cli(['font-table', '--help']);
+    expect(help).toMatchObject({ code: 0, stderr: '' });
+    expect(help.stdout).toMatch(/^mermaid font-table <font> \[options\]\n/);
+    expect(help.stdout).not.toContain('--format ascii|svg');
+    // The advance cap and the missing-glyph rule are documented.
+    expect(help.stdout).toContain('up to 1295 thousandths of an em');
+    expect(help.stdout).toContain('half an em');
+    for (const argv of [
+      ['font-table', TTF, '--ranges', 'greek', '--help'],
+      ['font-table', TTF, '--bold', TTF, '--family', 'X', '-o', 'x.json', '-h'],
+      ['font-table', join(DIR, 'missing.ttf'), '--help'],
+    ])
+      expect(await cli(argv), argv.join(' ')).toEqual({ ...help, written: {} });
   });
 });
 
@@ -228,7 +246,7 @@ describe('run: render --plugin and --autoload (D589)', () => {
 
 describe('run: font-table (D895)', () => {
   it('writes the table to stdout or to -o, and warnings to stderr', async () => {
-    const r = await cli(['font-table', TTF, '--ranges', 'greek', '--alias', 'Acme']);
+    const r = await cli(['font-table', TTF, '--ranges', 'latin-ext', '--alias', 'Acme']);
     expect(r.code).toBe(0);
     expect(JSON.parse(r.stdout)).toMatchObject({
       format: 2,
@@ -237,7 +255,7 @@ describe('run: font-table (D895)', () => {
     });
     // Lists of names stay on one line, as Prettier writes them.
     expect(r.stdout).toContain('"aliases": ["acme"],');
-    expect(r.stderr).toMatch(/^mermaid: warning: regular: no glyph for U\+0378–U\+0379/);
+    expect(r.stderr).toMatch(/^mermaid: warning: regular: no glyph for U\+0100–U\+024F;/);
     const out = join(DIR, 'table.json');
     const written = await cli(['font-table', TTF, '--weight', '400', '-o', out]);
     expect(written).toMatchObject({
@@ -246,6 +264,14 @@ describe('run: font-table (D895)', () => {
       stderr: 'mermaid: warning: the regular font has no wght axis; --weight 400 is ignored\n',
     });
     expect(JSON.parse(written.written[out] ?? '')).toMatchObject({ format: 1 });
+  });
+
+  it('adds a range named twice once', async () => {
+    const twice = await cli(['font-table', TTF, '--ranges', 'latin-ext,greek,latin-ext']);
+    const once = await cli(['font-table', TTF, '--ranges', 'latin-ext,greek']);
+    expect(twice).toEqual(once);
+    expect((JSON.parse(twice.stdout) as { ranges: unknown[] }).ranges).toHaveLength(2);
+    expect(twice.stderr.split('\n').filter(Boolean)).toHaveLength(1);
   });
 
   it('reads --bold from its own file', async () => {
@@ -278,10 +304,15 @@ describe('run: font-table (D895)', () => {
     expect(r.stderr).toContain(HINT);
   });
 
-  it('reports an error that is not the font’s without the usage hint', async () => {
-    const failed = await cli(['font-table', TTF, '-o', join(DIR, 'x.json')], {
-      writeText: () => Promise.reject(new Error('disk full')),
+  it('names an -o file it cannot write, as it names a file it cannot read', async () => {
+    const out = join(DIR, 'no-such-dir', 'x.json');
+    const failed = await cli(['font-table', TTF, '-o', out], {
+      writeText: () => Promise.reject(Object.assign(new Error('nope'), { code: 'ENOENT' })),
     });
-    expect(failed).toMatchObject({ code: 1, stderr: 'mermaid: disk full\n' });
+    expect(failed).toMatchObject({
+      code: 1,
+      stdout: '',
+      stderr: `mermaid: cannot write ${out} (ENOENT)\n${HINT}\n`,
+    });
   });
 });

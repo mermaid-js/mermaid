@@ -1,4 +1,4 @@
-// cspell:words cmap fvar gvar hhea hmtx HVAR sfnt subtable wght
+// cspell:words cmap fvar gvar hhea hmtx HVAR sfnt subtable wght HarfBuzz
 /**
  * The font reader of `mermaid font-table` and `tools/gen-metrics` (D895): horizontal advances by
  * code point (cmap format 4 or 12, hmtx, and for a variable font HVAR or gvar at an instance),
@@ -6,7 +6,7 @@
  * integers.
  */
 import { FontError, readSfnt, type Brotli, type Sfnt } from './sfnt.ts';
-import { advanceDelta, normalize, readAxes, type Axis } from './variation.ts';
+import { advanceDelta, avar2, normalize, readAxes, type Axis } from './variation.ts';
 
 export type { Axis } from './variation.ts';
 export { FontError, type Brotli } from './sfnt.ts';
@@ -30,6 +30,8 @@ export interface Font {
   readonly family: string | undefined;
   /** The `fvar` axes; none for a static font. */
   readonly axes: readonly Axis[];
+  /** What the reader leaves out at an instance other than the default, for a warning. */
+  readonly notes: readonly string[];
   /** The font at `location` (axis tag → user value); axes it leaves out are at their default. */
   face(location?: Readonly<Record<string, number>>): Face;
 }
@@ -126,15 +128,23 @@ function table(font: Sfnt, tag: string): DataView {
   return view;
 }
 
-/** Opens a TTF, OTF or WOFF2 font; throws a `FontError` that says why it cannot. */
-export function openFont(bytes: Uint8Array, brotli?: Brotli): Font {
-  const font = readSfnt(bytes, brotli);
+/** `step()`, with any error that is not a `FontError` (a read outside a table, say) made one. */
+function guarded<T>(step: () => T): T {
   try {
-    return fontOf(font);
+    return step();
   } catch (e) {
     if (e instanceof FontError) throw e;
     throw new FontError('the font file is malformed', { cause: e });
   }
+}
+
+/**
+ * Opens a TTF, OTF or WOFF2 font. It, its faces and their advances throw a `FontError` that
+ * says why they cannot be read.
+ */
+export function openFont(bytes: Uint8Array, brotli?: Brotli): Font {
+  const font = readSfnt(bytes, brotli);
+  return guarded(() => fontOf(font));
 }
 
 function fontOf(font: Sfnt): Font {
@@ -143,8 +153,10 @@ function fontOf(font: Sfnt): Font {
   const hmtx = table(font, 'hmtx');
   const glyphFor = readCmap(table(font, 'cmap'));
   const unitsPerEm = head.getUint16(18);
+  if (unitsPerEm === 0) throw new FontError('the font has unitsPerEm 0');
   const em = (units: number): number => Math.round((units * 1000) / unitsPerEm);
   const numHMetrics = hhea.getUint16(34);
+  if (numHMetrics === 0) throw new FontError('the font has no advances (numberOfHMetrics is 0)');
   const vertical = {
     ascent: em(hhea.getInt16(4)),
     descent: em(-hhea.getInt16(6)),
@@ -154,14 +166,20 @@ function fontOf(font: Sfnt): Font {
   return {
     family: readFamily(font.tables.get('name')),
     axes,
+    notes: avar2(font) ? ['its avar table is version 2; only the segment maps are applied'] : [],
     face(location = {}) {
-      const delta = axes.length ? advanceDelta(font, normalize(font, axes, location)) : () => 0;
+      const delta = guarded(() =>
+        axes.length ? advanceDelta(font, normalize(font, axes, location)) : () => 0
+      );
       return {
-        advance(code) {
-          const glyph = glyphFor(code);
-          if (glyph === 0) return undefined;
-          return em(hmtx.getUint16(Math.min(glyph, numHMetrics - 1) * 4) + delta(glyph));
-        },
+        advance: (code) =>
+          guarded(() => {
+            const glyph = glyphFor(code);
+            if (glyph === 0) return undefined;
+            // The delta in whole font units, as fontTools and HarfBuzz instance a font.
+            const units = hmtx.getUint16(Math.min(glyph, numHMetrics - 1) * 4);
+            return em(units + Math.round(delta(glyph)));
+          }),
         vertical,
       };
     },

@@ -291,7 +291,11 @@ describe('mermaid CLI --help', () => {
       '--ranges',
     ])
       expect(r.stdout).toContain(flag);
-    expect((await cli(['font-table', '--help'])).stdout).toBe(r.stdout);
+    // font-table's own help is the font-table part of it, with font-table options before --help.
+    const own = await cli(['font-table', 'missing.ttf', '--ranges', 'greek', '--help']);
+    expect(own).toMatchObject({ code: 0, stderr: '' });
+    expect(own.stdout).toMatch(/^mermaid font-table <font> \[options\]\n/);
+    expect(r.stdout).toContain(own.stdout);
   }, 30_000);
 
   it('prints the version', async () => {
@@ -305,11 +309,11 @@ describe('mermaid font-table (D895)', () => {
   const TTF = join(FONTS, 'fixture-sans.ttf');
 
   it('writes a fontTables entry to stdout, or to -o, with warnings on stderr', async () => {
-    const r = await cli(['font-table', TTF, '--ranges', 'greek', '--alias', 'Acme']);
+    const r = await cli(['font-table', TTF, '--ranges', 'latin-ext', '--alias', 'Acme']);
     expect(r.code).toBe(0);
     const table = JSON.parse(r.stdout) as Record<string, unknown>;
     expect(table).toMatchObject({ format: 2, family: 'fixture sans', aliases: ['acme'] });
-    expect(r.stderr).toMatch(/^mermaid: warning: regular: no glyph for U\+0378–U\+0379/);
+    expect(r.stderr).toMatch(/^mermaid: warning: regular: no glyph for U\+0100–U\+024F;/);
     const out = join(DIR, 'table.json');
     const written = await cli(['font-table', TTF, '--weight', '400', '-o', out]);
     expect(written).toEqual({

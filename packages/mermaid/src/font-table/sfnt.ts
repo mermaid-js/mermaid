@@ -5,8 +5,12 @@
  * module, so `tools/gen-metrics` and the specs read fonts with the same code as the CLI.
  */
 
-/** Decompresses Brotli data; the CLI passes `zlib.brotliDecompressSync`. */
-export type Brotli = (data: Uint8Array) => Uint8Array;
+/**
+ * Decompresses Brotli data, failing when it holds more than `maxLength` bytes; the CLI passes
+ * `zlib.brotliDecompressSync` with `maxOutputLength`. The reader asks for no more than the WOFF2
+ * table directory declares, which itself must fit in the header's `totalSfntSize`.
+ */
+export type Brotli = (data: Uint8Array, maxLength: number) => Uint8Array;
 
 /** A font file this reader cannot read; the CLI reports it as a usage error. */
 export class FontError extends Error {}
@@ -62,6 +66,7 @@ const KNOWN_TAGS = (
   .map((t) => t.replace('_', ' '));
 // cspell:enable
 const ARBITRARY_TAG = 0x3f;
+const MAX_UINT32 = 0xffffffff;
 const WOFF2_HEADER = 48;
 
 /** A cursor over a view, for WOFF2's variable-length directory. */
@@ -92,8 +97,11 @@ export class Reader {
       const byte = this.u8();
       if (i === 0 && byte === 0x80) break;
       value = value * 128 + (byte & 0x7f);
-      if ((byte & 0x80) === 0) return value;
+      if ((byte & 0x80) === 0) return value <= MAX_UINT32 ? value : this.malformed();
     }
+    return this.malformed();
+  }
+  private malformed(): never {
     throw new FontError('the WOFF2 table directory is malformed');
   }
   /** 255UInt16 (WOFF2 §4.2). */
@@ -144,12 +152,19 @@ function plainHmtx(transformed: DataView, numHMetrics: number): DataView {
 function woff2Tables(view: DataView, brotli: Brotli | undefined): Sfnt {
   if (!brotli) throw new FontError('WOFF2 needs a Brotli decompressor');
   if (view.getUint32(4) === COLLECTION) throw new FontError('font collections are not supported');
-  // The compressed stream starts where the directory ends.
+  // The compressed stream starts where the directory ends, and must lie within the file.
   const { entries, end } = woff2Directory(view);
-  const compressed = new Uint8Array(view.buffer, view.byteOffset + end, view.getUint32(20));
+  const size = view.getUint32(20);
+  if (end + size > view.byteLength) throw new FontError('the WOFF2 data is truncated');
+  const compressed = new Uint8Array(view.buffer, view.byteOffset + end, size);
+  // The tables are decompressed back to back: no more than their declared lengths, and those
+  // no more than the font the header says the file holds.
+  const declared = entries.reduce((sum, e) => sum + e.length, 0);
+  if (declared > view.getUint32(16))
+    throw new FontError('the WOFF2 table directory declares more data than the font holds');
   let data: Uint8Array;
   try {
-    data = brotli(compressed);
+    data = brotli(compressed, declared);
   } catch (e) {
     throw new FontError('the WOFF2 data does not decompress', { cause: e });
   }

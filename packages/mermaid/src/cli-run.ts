@@ -46,6 +46,7 @@ export const FONT_TABLE_OPTIONS = {
   weight: { type: 'string' },
   ranges: { type: 'string' },
   output: { type: 'string', short: 'o' },
+  help: { type: 'boolean', short: 'h', default: false },
 } as const;
 
 /** `render`'s arguments, as `parseArgs` gives them. */
@@ -72,6 +73,7 @@ export interface FontTableArgs {
     weight?: string;
     ranges?: string;
     output?: string;
+    help: boolean;
   };
   positionals: string[];
 }
@@ -95,6 +97,32 @@ export interface CliIo {
     readonly fontTable: (argv: string[]) => FontTableArgs;
   };
 }
+
+const FONT_TABLE_USAGE = `mermaid font-table <font> [options]
+
+Makes a fontTables entry (JSON) from a TTF, OTF or WOFF2 font file, so that text in
+that font is measured in Node and under deterministic: true. Writes it to stdout.
+
+Options:
+  --bold <file>            The bold font. Without it, bold text uses the regular
+                           advances, unless --weight names a bold weight.
+  --family <name>          The family the table measures; default: the font's name.
+  --alias <name>           Another family name measured with the table (repeatable).
+  --weight <r>[,<b>]       For a variable font: the wght of the regular column and of
+                           the bold one, e.g. 400,700. Other axes stay at their defaults;
+                           a weight outside the wght axis is clamped to it.
+  --ranges <list>          Add blocks, comma-separated: latin-ext, greek, cyrillic.
+                           The table is then format 2.
+  -o, --output <file>      Write the table to a file instead of stdout.
+  -h, --help               Show this help.
+
+A table holds advances up to 1295 thousandths of an em; a wider glyph is capped there.
+A character the font lacks is measured as the mean a-z advance; for a font without
+a-z, as the mean of the characters it has; for a font with none of those, half an em.
+
+Warnings (an ignored or clamped --weight, characters the font lacks, capped advances)
+go to stderr.
+`;
 
 const USAGE = `Usage: mermaid render [file|-] --format ascii|svg [options]
        mermaid font-table <font> [options]
@@ -127,24 +155,7 @@ Errors go to stderr. Exit status: 0 on success, 1 on an error (a bad option or
 --format value included), 2 when the diagram type cannot be rendered in the
 requested format.
 
-mermaid font-table <font> [options]
-
-Makes a fontTables entry (JSON) from a TTF, OTF or WOFF2 font file, so that text in
-that font is measured in Node and under deterministic: true. Writes it to stdout.
-
-Options:
-  --bold <file>            The bold font. Without it, bold text uses the regular
-                           advances, unless --weight names a bold weight.
-  --family <name>          The family the table measures; default: the font's name.
-  --alias <name>           Another family name measured with the table (repeatable).
-  --weight <r>[,<b>]       For a variable font: the wght of the regular column and of
-                           the bold one, e.g. 400,700. Other axes stay at their defaults.
-  --ranges <list>          Add blocks, comma-separated: latin-ext, greek, cyrillic.
-                           The table is then format 2.
-  -o, --output <file>      Write the table to a file instead of stdout.
-
-Warnings (an ignored --weight, characters the font lacks) go to stderr.
-`;
+${FONT_TABLE_USAGE}`;
 
 const CONFIG: InitializeConfig = { deterministic: true };
 const EXIT_ERROR = 1;
@@ -242,8 +253,9 @@ function weights(value: string | undefined): number[] | undefined {
   return list.map(Number);
 }
 
-function fontTableCommand(argv: string[], io: CliIo): FontTableCommand {
+function fontTableCommand(argv: string[], io: CliIo): FontTableCommand | 'help' {
   const { values, positionals } = parsed(io.parse.fontTable, argv);
+  if (values.help) return 'help';
   const [regular, ...rest] = positionals;
   if (regular === undefined) throw new UsageError('font-table needs a font file');
   if (rest.length > 0) throw new UsageError('font-table takes one font file; use --bold for bold');
@@ -258,17 +270,21 @@ function fontTableCommand(argv: string[], io: CliIo): FontTableCommand {
   };
 }
 
-/** `read(file)`, or an error that names the file and the system's code: a `UsageError` if `usage`. */
-async function readOrSay<T>(
-  read: (file: string) => Promise<T>,
+/**
+ * `step()`, which reads or writes `file`, or an error that names the file and the system's
+ * code: a `UsageError` if `usage`.
+ */
+async function fileStep<T>(
+  verb: 'read' | 'write',
   file: string,
+  step: () => Promise<T>,
   usage: boolean
 ): Promise<T> {
   try {
-    return await read(file);
+    return await step();
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code ?? String(e);
-    const message = `cannot read ${file} (${code})`;
+    const message = `cannot ${verb} ${file} (${code})`;
     throw usage ? new UsageError(message, { cause: e }) : new Error(message, { cause: e });
   }
 }
@@ -292,13 +308,17 @@ function json(value: unknown): string {
 /** `mermaid font-table`: the generator and core's check load only for this command (D895). */
 async function fontTable(argv: string[], io: CliIo): Promise<number> {
   const cmd = fontTableCommand(argv, io);
+  if (cmd === 'help') {
+    io.stdout(FONT_TABLE_USAGE);
+    return 0;
+  }
   const { fontTable: make, FontError, RANGES } = await import('./font-table/generate.ts');
   const unknown = cmd.ranges?.find((r) => !Object.hasOwn(RANGES, r));
   if (unknown !== undefined)
     throw new UsageError(`--ranges takes ${Object.keys(RANGES).join(', ')}, got "${unknown}"`);
   const read = async (file: string) => ({
     name: file,
-    bytes: await readOrSay(io.readBytes, file, true),
+    bytes: await fileStep('read', file, () => io.readBytes(file), true),
   });
   const files = {
     regular: await read(cmd.regular),
@@ -316,7 +336,10 @@ async function fontTable(argv: string[], io: CliIo): Promise<number> {
   );
   for (const w of result.warnings) line(io.stderr, `mermaid: warning: ${w}`);
   if (cmd.output === undefined) io.stdout(json(result.table));
-  else await io.writeText(cmd.output, json(result.table));
+  else {
+    const { output } = cmd;
+    await fileStep('write', output, () => io.writeText(output, json(result.table)), true);
+  }
   return 0;
 }
 
@@ -384,18 +407,18 @@ async function draw(
 
 /** `mermaid render`: reading the input and the plugins fails the command, then it draws. */
 async function renderCommand(cmd: Command, io: CliIo): Promise<number> {
+  const { file } = cmd;
   const text =
-    cmd.file === undefined ? await io.readStdin() : await readOrSay(io.readText, cmd.file, false);
+    file === undefined
+      ? await io.readStdin()
+      : await fileStep('read', file, () => io.readText(file), false);
   return draw(cmd, io, text, await withPlugins(cmd, io));
 }
-
-const wantsHelp = (argv: readonly string[]): boolean =>
-  argv.some((a) => a === '-h' || a === '--help');
 
 /** Runs the command `argv` names and returns its exit code. */
 export async function run(argv: string[], io: CliIo): Promise<number> {
   try {
-    if (argv[0] === 'font-table' && !wantsHelp(argv)) return await fontTable(argv.slice(1), io);
+    if (argv[0] === 'font-table') return await fontTable(argv.slice(1), io);
     const cmd = command(argv, io);
     if (cmd === 'help') {
       io.stdout(USAGE);

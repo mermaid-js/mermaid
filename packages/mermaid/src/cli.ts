@@ -41,7 +41,8 @@ const io: CliIo = {
   writeText: (file, text) => writeFile(file, text),
   columns: () => process.stdout.columns || Number(process.env.COLUMNS),
   cwd: process.cwd(),
-  brotli: brotliDecompressSync,
+  // Bounded: a WOFF2 file cannot make Brotli write more than its table directory declares.
+  brotli: (data, maxLength) => brotliDecompressSync(data, { maxOutputLength: maxLength }),
   parse: { render: renderArgs, fontTable: fontTableArgs },
 };
 

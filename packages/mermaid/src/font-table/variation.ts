@@ -1,4 +1,4 @@
-// cspell:words avar fvar glyf gvar HVAR sfnt wght
+// cspell:words avar fvar glyf gvar HVAR sfnt wght HarfBuzz
 /**
  * Advance widths of a variable font at an instance (D895): the axes from `fvar`, normalised
  * through `avar`, and the advance deltas from `HVAR`, or from the phantom points in `gvar` when
@@ -33,6 +33,9 @@ export function readAxes(font: Sfnt): Axis[] {
     return { tag, min: fixed(fvar, a + 4), default: fixed(fvar, a + 8), max: fixed(fvar, a + 12) };
   });
 }
+
+/** Whether `avar` is version 2, whose axis-mapping variations this reader does not apply. */
+export const avar2 = (font: Sfnt): boolean => font.tables.get('avar')?.getUint16(0) === 2;
 
 /** `avar`'s segment map for each axis, as [from, to] pairs. */
 function segmentMaps(font: Sfnt): [number, number][][] {
@@ -105,6 +108,8 @@ function deltaSetIndex(hvar: DataView, glyph: number): [outer: number, inner: nu
   const format = hvar.getUint8(mapAt);
   const entryFormat = hvar.getUint8(mapAt + 1);
   const count = format === 0 ? hvar.getUint16(mapAt + 2) : hvar.getUint32(mapAt + 2);
+  // An empty map maps each glyph to itself, as HarfBuzz reads it.
+  if (count === 0) return [0, glyph];
   const size = ((entryFormat >> 4) & 3) + 1;
   const innerBits = (entryFormat & 0xf) + 1;
   let at = mapAt + (format === 0 ? 4 : 6) + Math.min(glyph, count - 1) * size;
@@ -214,7 +219,11 @@ function phantomDelta(g: Gvar, glyph: number, points: number, coords: readonly n
   const offset = (i: number): number =>
     g.longOffsets ? g.view.getUint32(20 + i * 4) : g.view.getUint16(20 + i * 2) * 2;
   const start = g.dataAt + offset(glyph);
-  if (offset(glyph + 1) === offset(glyph)) return 0;
+  const stop = g.dataAt + offset(glyph + 1);
+  if (stop === start) return 0;
+  const malformed = (): never => {
+    throw new FontError(`the gvar data of glyph ${glyph} is malformed`);
+  };
   const head = new Reader(g.view, start);
   const countField = head.u16();
   const data = new Reader(g.view, start + head.u16());
@@ -225,12 +234,17 @@ function phantomDelta(g: Gvar, glyph: number, points: number, coords: readonly n
     const index = head.u16();
     const [starts, peaks, ends] = tupleRegion(g, head, index) as [number[], number[], number[]];
     const end = data.at + size;
+    if (end > stop) malformed();
     const s = scalar(starts, peaks, ends, coords);
     const listed = index & 0x2000 ? packedPoints(data) : sharedPoints;
     if (s !== 0) {
       const numbers = listed ?? Array.from({ length: points + 4 }, (_, i) => i);
       const xs = packedDeltas(data, numbers.length);
-      const dx = (p: number): number => xs[numbers.indexOf(p)] ?? 0;
+      // The tuple's data must hold its deltas.
+      if (data.at > end) malformed();
+      // A point listed twice takes the sum of its deltas.
+      const dx = (p: number): number =>
+        numbers.reduce((sum, n, i) => (n === p ? sum + (xs[i] ?? 0) : sum), 0);
       delta += s * (dx(points + 1) - dx(points));
     }
     data.at = end;
@@ -249,7 +263,17 @@ function gvarDelta(font: Sfnt, gvar: DataView, coords: readonly number[]): Advan
     longOffsets: (gvar.getUint16(14) & 1) === 1,
   };
   const glyphs = gvar.getUint16(12);
-  return (glyph) => (glyph < glyphs ? phantomDelta(g, glyph, counts[glyph] ?? 0, coords) : 0);
+  // Many code points share a glyph (a fallback glyph, say): each glyph's delta is read once.
+  const known = new Map<number, number>();
+  return (glyph) => {
+    if (glyph >= glyphs) return 0;
+    let delta = known.get(glyph);
+    if (delta === undefined) {
+      delta = phantomDelta(g, glyph, counts[glyph] ?? 0, coords);
+      known.set(glyph, delta);
+    }
+    return delta;
+  };
 }
 
 /** Advance deltas at normalised `coords`: from HVAR, else from gvar's phantom points. */

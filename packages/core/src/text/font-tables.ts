@@ -13,7 +13,13 @@ import {
 
 /**
  * Advances for the code points `from` to `to` (both included, past Latin-1 and within the BMP),
- * packed as in `FACES`: two base-36 digits each (D895). Without `bold`, bold text uses `regular`.
+ * packed as in `FACES`: two base-36 digits each (D895), so an advance is at most 1295 thousandths
+ * of an em (`zz`); `mermaid font-table` caps a wider glyph there and warns. Without `bold`, bold
+ * text uses `regular`.
+ *
+ * A range only gives advances to code points the measurer has no rule for. Zero-width characters
+ * (combining marks, U+200B and the like), wide ones (CJK, Hangul, emoji: 1 em) and the halves of
+ * a surrogate pair are measured by rule whatever a range says, and so is monospace text.
  */
 export interface FontRange {
   readonly from: number;
@@ -85,22 +91,23 @@ const FIELDS: readonly [keyof FontTable, (v: unknown) => unknown, string][] = [
 // reads by UTF-16 code unit.
 const RANGE_FROM = 0x100;
 const RANGE_TO = 0xffff;
-const RANGE = `a list of { from, to, regular, bold? } with ${RANGE_FROM} <= from <= to <= ${RANGE_TO} and two base-36 digits per code point`;
+const BOUND = `an integer from ${RANGE_FROM} to ${RANGE_TO}`;
 
 const isBound = (v: unknown): v is number =>
   Number.isInteger(v) && (v as number) >= RANGE_FROM && (v as number) <= RANGE_TO;
 
-/** Whether `v` is one well-formed range. */
-function isRange(v: unknown): boolean {
-  const r = (v ?? {}) as Partial<Record<keyof FontRange, unknown>>;
-  if (!isBound(r.from) || !isBound(r.to) || r.from > r.to) return false;
+/** What is wrong with range `v` (`at` names it), or undefined when nothing is. */
+function rangeProblem(v: unknown, at: string): string | undefined {
+  if (typeof v !== 'object' || v === null)
+    return `${at} must be a range { from, to, regular, bold? }`;
+  const r = v as Partial<Record<keyof FontRange, unknown>>;
+  if (!isBound(r.from)) return `${at}.from must be ${BOUND}`;
+  if (!isBound(r.to) || r.to < r.from) return `${at}.to must be ${BOUND}, from or more`;
   const digits = (r.to - r.from + 1) * 2;
-  return isPacked(r.regular, digits) && (r.bold === undefined || isPacked(r.bold, digits));
-}
-
-/** The index of the first malformed range of a format 2 entry, -1 for none, or 'list'. */
-function badRange(ranges: unknown): number | 'list' {
-  return Array.isArray(ranges) ? ranges.findIndex((r) => !isRange(r)) : 'list';
+  const what = `${digits} base-36 digits, two per code point from ${r.from} to ${r.to}`;
+  if (!isPacked(r.regular, digits)) return `${at}.regular must be ${what}`;
+  if (r.bold !== undefined && !isPacked(r.bold, digits)) return `${at}.bold must be ${what}`;
+  return undefined;
 }
 
 /** The advances of well-formed `ranges` by code point, for one weight. */
@@ -120,9 +127,13 @@ function rangeMap(ranges: readonly FontRange[], weight: 'regular' | 'bold'): Map
 function rangesProblem(e: Entry): string | undefined {
   if (e.format === 1)
     return e.ranges === undefined ? undefined : 'ranges must be absent in format 1';
-  const bad = badRange(e.ranges);
-  if (bad === -1) return undefined;
-  return bad === 'list' ? `ranges must be ${RANGE}` : `ranges[${bad}] must be ${RANGE}`;
+  if (!Array.isArray(e.ranges))
+    return 'ranges must be a list of ranges { from, to, regular, bold? }';
+  for (const [i, r] of e.ranges.entries()) {
+    const problem = rangeProblem(r, `ranges[${i}]`);
+    if (problem) return problem;
+  }
+  return undefined;
 }
 
 /** A row, its names, and the key that identifies its measurements, of a checked entry. */
