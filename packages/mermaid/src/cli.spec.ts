@@ -1,6 +1,7 @@
 /**
  * Process specs for the `mermaid` bin (R-ASCII-4, D85): each test spawns the CLI with node,
- * from source through tsx, and checks stdout, stderr and the exit code.
+ * from source through tsx, and checks stdout, stderr and the exit code. `cli-run.spec.ts` covers
+ * every branch of the commands in this process.
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -320,12 +321,8 @@ describe('mermaid font-table (D895)', () => {
   }, 30_000);
 
   it.each([
-    [['font-table'], 'font-table needs a font file'],
     [['font-table', join(DIR, 'missing.ttf')], 'cannot read'],
     [['font-table', FILE], 'flow.mmd: not a TTF, OTF or WOFF2 font'],
-    [['font-table', TTF, '--ranges', 'klingon'], '--ranges takes latin-ext, greek, cyrillic'],
-    [['font-table', TTF, '--weight', 'bold'], '--weight must be one or two weights'],
-    [['font-table', TTF, '--family', 'A, B'], 'family must be one family name'],
   ])(
     'exits 1 with usage help on stderr: %j',
     async (args, message) => {

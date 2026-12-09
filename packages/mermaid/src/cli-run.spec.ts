@@ -1,0 +1,287 @@
+/**
+ * The `mermaid` bin's commands in this process (D85, R-ASCII-4, D589, D895): `run` with argv and
+ * an io that records what it writes. `cli.spec.ts` runs the real bin in a child process.
+ */
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { brotliDecompressSync } from 'node:zlib';
+import { describe, expect, it } from 'vitest';
+import { FONT_TABLE_OPTIONS, RENDER_OPTIONS, run, type CliIo } from './cli-run.ts';
+import { VERSION } from './version.ts';
+
+const ROOT = join(import.meta.dirname, '..', '..', '..');
+const DIR = mkdtempSync(join(tmpdir(), 'mermaid-cli-run-'));
+const FLOW = 'flowchart LR\n  A[Start] --> B(End)\n';
+const FILE = join(DIR, 'flow.mmd');
+writeFileSync(FILE, FLOW);
+const DRAWN = [
+  '┌───────┐      ╭─────╮',
+  '│ Start ├─────►│ End │',
+  '└───────┘      ╰─────╯',
+  '',
+].join('\n');
+const FONTS = join(import.meta.dirname, 'font-table', '__fixtures__');
+const TTF = join(FONTS, 'fixture-sans.ttf');
+const HINT = "Run 'mermaid --help' for usage.";
+
+interface Outcome {
+  code: number;
+  stdout: string;
+  stderr: string;
+  written: Record<string, string>;
+}
+
+/** Runs `argv` with Node's file reads, `stdin` as standard input, and writes kept in memory. */
+async function cli(argv: string[], options: Partial<CliIo> & { stdin?: string } = {}) {
+  const out: Outcome = { code: 0, stdout: '', stderr: '', written: {} };
+  const io: CliIo = {
+    stdout: (text) => (out.stdout += text),
+    stderr: (text) => (out.stderr += text),
+    readStdin: () => Promise.resolve(options.stdin ?? ''),
+    readText: (file) => readFile(file, 'utf8'),
+    readBytes: (file) => readFile(file),
+    writeText: (file, text) => {
+      out.written[file] = text;
+      return Promise.resolve();
+    },
+    columns: () => undefined,
+    cwd: ROOT,
+    brotli: brotliDecompressSync,
+    parse: {
+      render: (args) => parseArgs({ args, allowPositionals: true, options: RENDER_OPTIONS }),
+      fontTable: (args) => parseArgs({ args, allowPositionals: true, options: FONT_TABLE_OPTIONS }),
+    },
+    ...options,
+  };
+  out.code = await run(argv, io);
+  return out;
+}
+
+describe('run: help and version', () => {
+  it('prints the usage for --help, also after font-table, and the version', async () => {
+    const help = await cli(['--help']);
+    expect(help).toMatchObject({ code: 0, stderr: '' });
+    expect(help.stdout).toContain('mermaid render [file|-] --format ascii|svg');
+    expect(help.stdout).toContain('mermaid font-table <font> [options]');
+    expect((await cli(['font-table', TTF, '-h'])).stdout).toBe(help.stdout);
+    expect(await cli(['-v'])).toMatchObject({ code: 0, stdout: `${VERSION}\n`, stderr: '' });
+  });
+});
+
+describe('run: render', () => {
+  it('draws a file, stdin and - as text, and svg', async () => {
+    expect(await cli(['render', FILE, '--format', 'ascii'])).toMatchObject({
+      code: 0,
+      stdout: DRAWN,
+      stderr: '',
+    });
+    expect((await cli(['render', '--format', 'ascii'], { stdin: FLOW })).stdout).toBe(DRAWN);
+    expect((await cli(['render', '-', '--format', 'ascii'], { stdin: FLOW })).stdout).toBe(DRAWN);
+    const svg = await cli(['render', FILE, '--format', 'svg']);
+    expect(svg.code).toBe(0);
+    expect(svg.stdout).toMatch(/^<svg[^>]*>.*<\/svg>\n$/s);
+  });
+
+  it('takes --charset and --width, auto from the terminal when it knows one', async () => {
+    const ascii = await cli(['render', FILE, '--format', 'ascii', '--charset', 'ascii']);
+    expect(ascii.stdout).not.toContain('┌');
+    const args = ['render', FILE, '--format', 'ascii', '--width', 'auto', '--warnings'];
+    // No terminal width: no limit.
+    expect((await cli(args)).stderr).toBe('');
+    const narrow = await cli(args, { columns: () => 5 });
+    expect(narrow.stderr).toBe(
+      `${FILE}: warning ASCII_TOO_WIDE: The drawing is 9 columns wide; ascii.maxWidth is 5.\n`
+    );
+    expect((await cli(args, { columns: () => Number.NaN })).stderr).toBe('');
+    expect((await cli(['render', FILE, '--format', 'ascii', '--width', '5'])).stderr).toBe('');
+  });
+
+  it('exits 2 for a type with no text form and 1 for a diagram error', async () => {
+    const state = await cli(['render', '--format', 'ascii'], {
+      stdin: 'stateDiagram-v2\n  [*] --> A\n',
+    });
+    expect(state).toMatchObject({
+      code: 2,
+      stdout: '',
+      stderr: '<stdin>: Diagram type "stateDiagram" cannot be rendered as ascii.\n',
+    });
+    const bad = await cli(['render', '--format', 'svg'], { stdin: 'flowchart LR\n  A -->\n' });
+    expect(bad.code).toBe(1);
+    expect(bad.stderr).toMatch(/^<stdin>: /);
+    const thrown = await cli(['render', '--format', 'svg'], {
+      stdin: 'not a diagram at all',
+    });
+    expect(thrown.code).toBe(1);
+  });
+
+  it('names a file it cannot read, without the usage hint', async () => {
+    const missing = join(DIR, 'missing.mmd');
+    const r = await cli(['render', missing, '--format', 'ascii']);
+    expect(r).toMatchObject({
+      code: 1,
+      stdout: '',
+      stderr: `mermaid: cannot read ${missing} (ENOENT)\n`,
+    });
+    const odd = await cli(['render', FILE, '--format', 'ascii'], {
+      readText: () => Promise.reject(new Error('gone')),
+    });
+    expect(odd.stderr).toBe(`mermaid: cannot read ${FILE} (Error: gone)\n`);
+  });
+
+  it.each([
+    [['render', FILE], '--format ascii|svg is required'],
+    [['draw', FILE, '--format', 'ascii'], 'unknown command "draw"'],
+    [[], 'missing command'],
+    [['render', FILE, FILE, '--format', 'ascii'], 'render takes one file'],
+    [['render', FILE, '--format', 'ascii', '--width', 'wide'], '--width must be'],
+    [['render', FILE, '--format', 'ascii', '--width', '0'], '--width must be'],
+    [['render', FILE, '--format', 'ascii', '--charset', 'ebcdic'], '--charset must be'],
+    [['render', FILE, '--format', 'ascii', '--colour'], "Unknown option '--colour'"],
+    [['render', FILE, '--format', 'png'], '--format must be ascii or svg, got "png"'],
+  ])('exits 1 with the usage hint: %j', async (argv, message) => {
+    const r = await cli(argv);
+    expect(r.code).toBe(1);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toContain(message);
+    expect(r.stderr).toContain(HINT);
+  });
+});
+
+describe('run: render --plugin and --autoload (D589)', () => {
+  const DIAGRAM = `export default {
+    id: 'box', layoutKind: 'custom', formats: ['svg'],
+    detector: (t) => t.trimStart().startsWith('box'),
+    parse: (text) => ({ model: text.trim().slice(4), ast: { id: 'x', type: 'T', range: { start: 0, end: text.length } },
+      diagnostics: [], symbols: [], statements: [] }),
+    render(model, _l, ctx, w) {
+      w.open('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: [0, 0, 10, 10] });
+      w.open('text'); w.text('box: ' + model); w.close(); w.close();
+    },
+  };\n`;
+
+  /** A project folder whose package.json lists `packages`, which its node_modules hold. */
+  function project(packages: Record<string, Record<string, string>>, autoload = false): string {
+    const dir = mkdtempSync(join(tmpdir(), 'mermaid-cli-run-app-'));
+    const dependencies = Object.fromEntries(Object.keys(packages).map((n) => [n, '1.0.0']));
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'app', dependencies }));
+    mkdirSync(join(dir, 'node_modules', '@mermaid-js'), { recursive: true });
+    if (autoload)
+      symlinkSync(
+        join(ROOT, 'packages', 'plugin-autoload'),
+        join(dir, 'node_modules', '@mermaid-js', 'plugin-autoload')
+      );
+    for (const [name, files] of Object.entries(packages))
+      for (const [file, text] of Object.entries(files)) {
+        mkdirSync(join(dir, 'node_modules', name), { recursive: true });
+        writeFileSync(join(dir, 'node_modules', name, file), text);
+      }
+    return dir;
+  }
+  const box = {
+    'package.json': JSON.stringify({
+      name: 'mermaid-box',
+      version: '1.0.0',
+      type: 'module',
+      main: './index.js',
+    }),
+    'index.js': DIAGRAM,
+  };
+
+  it('registers a --plugin package from the working directory, and fails for a missing one', async () => {
+    const cwd = project({ 'mermaid-box': box });
+    const r = await cli(['render', '--format', 'svg', '--plugin', 'mermaid-box'], {
+      cwd,
+      stdin: 'box hi',
+    });
+    expect(r).toMatchObject({ code: 0, stderr: '' });
+    expect(r.stdout).toContain('box: hi');
+    const missing = await cli(['render', '--format', 'svg', '--plugin', 'nope'], {
+      cwd,
+      stdin: 'box hi',
+    });
+    expect(missing.code).toBe(1);
+    expect(missing.stderr).toMatch(/^mermaid: /);
+  });
+
+  it('writes the packages --autoload skipped with --warnings, and names a missing autoload', async () => {
+    const broken = {
+      'package.json': JSON.stringify({
+        name: 'broken',
+        version: '1.0.0',
+        mermaid: { plugin: 'nonsense' },
+      }),
+    };
+    const cwd = project({ broken }, true);
+    const args = ['render', '--format', 'svg', '--autoload'];
+    expect(await cli(args, { cwd, stdin: FLOW })).toMatchObject({ code: 0, stderr: '' });
+    const loud = await cli([...args, '--warnings'], { cwd, stdin: FLOW });
+    expect(loud.code).toBe(0);
+    expect(loud.stderr).toMatch(/^mermaid: warning PLUGIN_SKIPPED: broken: /);
+    const none = await cli(args, { cwd: project({}), stdin: FLOW });
+    expect(none.code).toBe(1);
+    expect(none.stderr).toContain('--autoload needs @mermaid-js/plugin-autoload');
+  });
+});
+
+describe('run: font-table (D895)', () => {
+  it('writes the table to stdout or to -o, and warnings to stderr', async () => {
+    const r = await cli(['font-table', TTF, '--ranges', 'greek', '--alias', 'Acme']);
+    expect(r.code).toBe(0);
+    expect(JSON.parse(r.stdout)).toMatchObject({
+      format: 2,
+      family: 'fixture sans',
+      aliases: ['acme'],
+    });
+    // Lists of names stay on one line, as Prettier writes them.
+    expect(r.stdout).toContain('"aliases": ["acme"],');
+    expect(r.stderr).toMatch(/^mermaid: warning: regular: no glyph for U\+0378–U\+0379/);
+    const out = join(DIR, 'table.json');
+    const written = await cli(['font-table', TTF, '--weight', '400', '-o', out]);
+    expect(written).toMatchObject({
+      code: 0,
+      stdout: '',
+      stderr: 'mermaid: warning: the regular font has no wght axis; --weight 400 is ignored\n',
+    });
+    expect(JSON.parse(written.written[out] ?? '')).toMatchObject({ format: 1 });
+  });
+
+  it('reads --bold from its own file', async () => {
+    const bold = join(FONTS, 'fixture-sans-bold.woff2');
+    const r = await cli(['font-table', TTF, '--bold', bold]);
+    expect(r.code).toBe(0);
+    const table = JSON.parse(r.stdout) as { regular: string; bold: string };
+    expect(table.bold).not.toBe(table.regular);
+  });
+
+  it.each([
+    [['font-table'], 'font-table needs a font file'],
+    [['font-table', TTF, TTF], 'font-table takes one font file; use --bold for bold'],
+    [['font-table', join(DIR, 'missing.ttf')], 'cannot read'],
+    [['font-table', TTF, '--bold', join(DIR, 'missing.ttf')], 'cannot read'],
+    [['font-table', FILE], 'flow.mmd: not a TTF, OTF or WOFF2 font'],
+    [
+      ['font-table', TTF, '--ranges', 'klingon'],
+      '--ranges takes latin-ext, greek, cyrillic, got "klingon"',
+    ],
+    [['font-table', TTF, '--weight', 'bold'], '--weight must be one or two weights'],
+    [['font-table', TTF, '--weight', '1,2,3'], '--weight must be one or two weights'],
+    [['font-table', TTF, '--family', 'A, B'], 'family must be one family name'],
+    [['font-table', TTF, '--italic'], "Unknown option '--italic'"],
+  ])('exits 1 with the usage hint: %j', async (argv, message) => {
+    const r = await cli(argv);
+    expect(r.code).toBe(1);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toContain(message);
+    expect(r.stderr).toContain(HINT);
+  });
+
+  it('reports an error that is not the font’s without the usage hint', async () => {
+    const failed = await cli(['font-table', TTF, '-o', join(DIR, 'x.json')], {
+      writeText: () => Promise.reject(new Error('disk full')),
+    });
+    expect(failed).toMatchObject({ code: 1, stderr: 'mermaid: disk full\n' });
+  });
+});
