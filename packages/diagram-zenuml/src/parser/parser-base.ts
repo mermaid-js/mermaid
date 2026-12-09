@@ -271,16 +271,29 @@ export abstract class ZenumlParserBase {
     return { name: decoded.value, range };
   }
 
+  /** The `[emoji]` token right before the current token (spaces allowed between), as written. */
+  protected emojiBefore(): string | undefined {
+    const { tokens, pos } = this.c;
+    let idx = pos - 1;
+    while (idx >= 0 && tokens.kind[idx] === Kind.Space) idx--;
+    if (idx < 0 || tokens.kind[idx] !== T.Emoji) return undefined;
+    return tokens.source.slice(tokens.start[idx] ?? 0, tokens.end[idx] ?? 0);
+  }
+
   protected readName(what: string): NameRead {
     const { c } = this;
+    const emoji = this.emojiBefore();
+    let read: NameRead;
     if (c.at(T.Ident)) {
-      const range = c.range;
-      const name = c.text;
+      read = { name: c.text, range: c.range };
       c.next();
-      return { name, range };
+    } else if (c.at(T.String)) {
+      read = this.readStringToken();
+    } else {
+      return this.fail(`Expected ${what}, got ${this.found()}.`);
     }
-    if (c.at(T.String)) return this.readStringToken();
-    return this.fail(`Expected ${what}, got ${this.found()}.`);
+    if (emoji !== undefined) this.builder.noteEmoji(read.name, emoji.slice(1, -1).trim());
+    return read;
   }
 
   protected readMethodName(): string {
@@ -288,10 +301,11 @@ export abstract class ZenumlParserBase {
     if (METHOD_NAME_ALLOWED[c.kind] !== 1) {
       this.fail(`Expected a method name after \`.\`, got ${this.found()}.`);
     }
-    if (c.at(T.String)) return this.readStringToken().name;
+    const emoji = this.emojiBefore() ?? '';
+    if (c.at(T.String)) return emoji + this.readStringToken().name;
     const name = c.text;
     c.next();
-    return name;
+    return emoji + name;
   }
 
   protected readParenText(what: string): { readonly text: string; readonly end: number } {
@@ -596,8 +610,10 @@ export abstract class ZenumlParserBase {
         header.color = c.text;
         c.next();
       } else {
+        const emoji = this.emojiBefore();
         const read = this.readName('a group name');
-        header.label = header.label === undefined ? read.name : `${header.label} ${read.name}`;
+        const part = emoji === undefined ? read.name : `${emoji} ${read.name}`;
+        header.label = header.label === undefined ? part : `${header.label} ${part}`;
       }
     }
     return header;

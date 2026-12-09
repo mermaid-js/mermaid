@@ -3,7 +3,7 @@ import { pxProfile } from '@mermaid-js/core/layout';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { layoutZenuml, parseZenuml, zenuml, type ZenumlLayout } from '@mermaid-js/diagram-zenuml';
-import { zenumlLayoutViolations } from '@mermaid-js/diagram-zenuml/testing';
+import { resolveEmoji, zenumlLayoutViolations } from '@mermaid-js/diagram-zenuml/testing';
 import { corpusJson } from '../corpus.ts';
 
 /**
@@ -41,29 +41,8 @@ const CASES = corpusJson<Case>('zenuml-parity.json');
 const KNOWN: Readonly<Record<string, string>> = {
   'zenuml-parity/cases/20-chained-and-args':
     'Kept on purpose: ZenUML 4.17.0 also draws the type of a typed assignment (`ReturnType ret = A.m()`) as a participant `ReturnType` with no messages. That is a ZenUML bug; v13 does not copy it.',
-  'zenuml-parity/cases/25-emoji': 'Emoji participants and labels (`[rocket]A`) are refused.',
   'zenuml-parity/cases/26-incomplete':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
-  'zenuml-parity/emoji/emoji-participant':
-    'Emoji participants and labels (`[rocket]A`) are refused.',
-  'zenuml-parity/emoji/emoji-multi-participants':
-    'Emoji participants and labels (`[rocket]A`) are refused.',
-  'zenuml-parity/emoji/emoji-with-type': 'Emoji participants and labels (`[rocket]A`) are refused.',
-  'zenuml-parity/emoji/emoji-sync-call': 'Emoji participants and labels (`[rocket]A`) are refused.',
-  'zenuml-parity/emoji/emoji-async-return':
-    'Emoji participants and labels (`[rocket]A`) are refused.',
-  'zenuml-parity/emoji/emoji-group-case':
-    'Emoji participants and labels (`[rocket]A`) are refused.',
-  'zenuml-parity/emoji/emoji-method-name':
-    'Emoji participants and labels (`[rocket]A`) are refused.',
-  'zenuml-parity/emoji/emoji-loop-condition':
-    'Emoji participants and labels (`[rocket]A`) are refused.',
-  'zenuml-parity/emoji/emoji-color': 'Emoji participants and labels (`[rocket]A`) are refused.',
-  'zenuml-parity/emoji/emoji-title': 'Emoji participants and labels (`[rocket]A`) are refused.',
-  'zenuml-parity/emoji/emoji-divider-case':
-    'Emoji participants and labels (`[rocket]A`) are refused.',
-  'zenuml-parity/emoji/emoji-creation-simple':
-    'Emoji participants and labels (`[rocket]A`) are refused.',
   'zenuml-parity/incomplete/malformed-half-arrow':
     'A line still being typed is refused; ZenUML draws the rest of the diagram.',
   'zenuml-parity/incomplete/malformed-if-unclosed-paren':
@@ -91,7 +70,8 @@ const KNOWN: Readonly<Record<string, string>> = {
 };
 
 function normaliseEvent(event: string): string {
-  let e = event.replace(/\s+/g, ' ').trim();
+  // Both sides draw known `[name]` shortcodes as emoji; compare what is drawn.
+  let e = resolveEmoji(event).replace(/\s+/g, ' ').trim();
   const asyncSelf = /^async (\S+)->(\S+) (.*)$/.exec(e);
   if (asyncSelf && asyncSelf[1] === asyncSelf[2]) e = `self ${asyncSelf[1]} ${asyncSelf[3]}`;
   if (/^(call|self) /.test(e)) e = e.replace(/\s*,\s*/g, ',');
@@ -157,7 +137,7 @@ describe('zenuml parity with @zenuml/core 4.17.0', () => {
       violations: [],
       participants: core.participants,
       groups: core.groups,
-      events: core.events,
+      events: core.events.map(normaliseEvent),
     };
     if (KNOWN[id] === undefined) {
       expect(got).toEqual(same);

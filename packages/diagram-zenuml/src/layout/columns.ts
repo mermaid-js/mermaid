@@ -24,6 +24,7 @@ import {
   type ZenumlFonts,
   type ZenumlLayoutContext,
 } from './measure.ts';
+import { emojiGlyph } from '../emoji.ts';
 import type { ZenumlMetrics } from './metrics.ts';
 
 /** Participant kinds drawn as an icon glyph above their text label in SVG mode. */
@@ -141,7 +142,8 @@ function measureParticipantLabels(
   m: ZenumlMetrics,
   ctx: ZenumlLayoutContext
 ): MeasuredParticipantLabels {
-  const labelBox = measureText(p.label, fonts.bold, ctx, Infinity, 'node');
+  const text = p.emoji === undefined ? p.label : `${emojiGlyph(p.emoji)} ${p.label}`;
+  const labelBox = measureText(text, fonts.bold, ctx, Infinity, 'node', false);
   const stereotypeBox = optionalBox(stereotypeTextOf(p, m.cells), fonts.small, ctx);
   const badgeBox = optionalBox(badgeTextOf(p), fonts.small, ctx);
   const boxes = [labelBox, stereotypeBox, badgeBox].filter(

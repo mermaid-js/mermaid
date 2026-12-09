@@ -50,6 +50,8 @@ export interface ZenumlParticipant {
   readonly stereotype?: string;
   /** Participant colour as written, e.g. `#E0F7FA`. */
   readonly color?: string;
+  /** Emoji shortcode written before the name, e.g. `rocket` for `[rocket]Prod`; the first one wins. */
+  readonly emoji?: string;
   /** Optional explicit participant width when written on a declaration. */
   readonly width?: number;
   /** Enclosing {@link ZenumlGroup.id}, when declared inside a `group`. */

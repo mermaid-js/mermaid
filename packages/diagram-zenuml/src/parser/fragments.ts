@@ -32,6 +32,7 @@ export interface FragmentHost {
   takeComment(): string | undefined;
   skipNewlines(): void;
   readName(what: string): NameRead;
+  emojiBefore(): string | undefined;
   readStringToken(): NameRead;
   readParenText(what: string): { readonly text: string; readonly end: number };
   parseBlock(
@@ -278,6 +279,10 @@ function readRefParticipants(
   const names: NameRead[] = [];
   if (!c.eat(T.LParen)) return { names, end: initialEnd };
   while (!c.at(T.RParen) && !c.at(Kind.EOF)) {
+    const emoji = host.emojiBefore();
+    if (emoji !== undefined) {
+      host.error(`Expected a participant name in \`ref(...)\`, got \`${emoji}\`.`);
+    }
     names.push(host.readName('a participant name in `ref(...)`'));
     if (!c.eat(T.Comma)) break;
   }

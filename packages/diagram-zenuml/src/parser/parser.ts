@@ -144,6 +144,7 @@ class ZenumlParser extends ZenumlParserBase {
       takeComment: () => this.takeComment(),
       skipNewlines: () => this.skipNewlines(),
       readName: (what) => this.readName(what),
+      emojiBefore: () => this.emojiBefore(),
       readStringToken: () => this.readStringToken(),
       readParenText: (what) => this.readParenText(what),
       parseBlock: (bc, bp, d, sk, ss) => this.parseBlock(bc, bp, d, sk, ss),
@@ -298,6 +299,7 @@ class ZenumlParser extends ZenumlParserBase {
   /** `doWork` or `doWork { … }`: a self call written without parentheses. */
   private parseBareSelfCall(callCtx: CallContext): void {
     const comment = this.takeComment();
+    const emoji = this.emojiBefore() ?? '';
     const name = this.readName('a method name');
     const active = callCtx.caller ?? this.builder.topLevelCaller();
     this.finishCall(
@@ -305,7 +307,7 @@ class ZenumlParser extends ZenumlParserBase {
         kind: 'sync',
         from: active,
         to: active,
-        method: name.name,
+        method: emoji + name.name,
         assign: callCtx.assign,
         comment,
         start: name.range.start,
@@ -500,7 +502,8 @@ class ZenumlParser extends ZenumlParserBase {
     const start = c.start;
     let end = c.end;
     c.next();
-    const exprStart = c.start;
+    // From the keyword's end, so a leading `[check]` (trivia to the cursor) stays in the label.
+    const exprStart = end;
     let exprEnd = exprStart;
     while (STMT_END[c.kind] !== 1) {
       if (c.at(T.String)) {

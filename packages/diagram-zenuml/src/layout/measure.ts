@@ -10,6 +10,7 @@ import {
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
+import { resolveEmoji } from '../emoji.ts';
 import type { ZenumlCreateMessage, ZenumlSyncMessage } from '../model.ts';
 
 /** Minimal context slice required by ZenUML layout. */
@@ -43,15 +44,19 @@ export function zenumlFonts(ctx: ZenumlLayoutContext): ZenumlFonts {
   };
 }
 
-/** Measures a label through `readLabel` + `layoutLabel` with the context's measurer. */
+/**
+ * Measures a label through `readLabel` + `layoutLabel` with the context's measurer. Known `[name]`
+ * shortcodes become emoji first, unless `emoji` is false (text already resolved).
+ */
 export function measureText(
   text: string,
   font: FontKey,
   ctx: ZenumlLayoutContext,
   maxWidth = Infinity,
-  role?: LabelRole
+  role?: LabelRole,
+  emoji = true
 ): MeasuredLabel {
-  const source = readLabel(text, undefined, ctx);
+  const source = readLabel(emoji ? resolveEmoji(text) : text, undefined, ctx);
   return layoutLabel(source.text, font, maxWidth, ctx.measurer, {
     ...source,
     inline: ctx.inline,
