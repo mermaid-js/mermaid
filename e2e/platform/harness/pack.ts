@@ -101,6 +101,12 @@ export function packageSources(): Map<string, PackageSource> {
   return sources;
 }
 
+/** Direct dependency names of `manifest` (dependencies, peer and optional, not dev). */
+function manifestDeps(manifest: Manifest): string[] {
+  const { dependencies = {}, peerDependencies = {}, optionalDependencies = {} } = manifest;
+  return Object.keys({ ...peerDependencies, ...optionalDependencies, ...dependencies }).sort();
+}
+
 /**
  * `names` and every package they depend on (dependencies, peer and optional dependencies,
  * not devDependencies) that is itself packable, each after its own dependencies.
@@ -117,13 +123,7 @@ export function packClosure(
       return;
     }
     if (ordered.includes(source)) return;
-    const { dependencies = {}, peerDependencies = {}, optionalDependencies = {} } = source.manifest;
-    for (const dep of Object.keys({
-      ...peerDependencies,
-      ...optionalDependencies,
-      ...dependencies,
-    }).sort())
-      visit(dep, name);
+    for (const dep of manifestDeps(source.manifest)) visit(dep, name);
     if (!ordered.includes(source)) ordered.push(source);
   };
   for (const name of names) visit(name);
@@ -134,25 +134,76 @@ const skipBuildInput = (name: string): boolean =>
   name === 'node_modules' || name === 'dist' || name.endsWith('.spec.ts');
 
 /**
- * Builds the workspace packages among `sources` (`pnpm --filter … run build`), unless the
- * same sources were already built in this checkout. The caller holds the `build` lock.
+ * Per-package build stamps for topologically ordered workspace packages: each stamp hashes the
+ * checkout root, the package's own inputs (excluding `dist` and specs), and the stamps of its
+ * workspace dependencies, so building a superset closure never rebuilds already-built packages.
  */
-function buildWorkspace(sources: readonly PackageSource[]): void {
-  const workspace = sources.filter((s) => s.workspace);
-  if (workspace.length === 0) return;
-  const stamp = sha256(
-    [REPO_ROOT, ...workspace.map((s) => `${s.name}:${hashTree(s.dir, skipBuildInput)}`)].join('\n')
+export function packageBuildStamps(
+  workspace: readonly PackageSource[],
+  root: string = REPO_ROOT
+): Map<string, string> {
+  const stamps = new Map<string, string>();
+  for (const pkg of workspace) {
+    const depLines = manifestDeps(pkg.manifest)
+      .filter((dep) => stamps.has(dep))
+      .map((dep) => `${dep}:${stamps.get(dep)}`);
+    const own = hashTree(pkg.dir, skipBuildInput);
+    stamps.set(pkg.name, sha256([root, pkg.name, own, ...depLines].join('\n')));
+  }
+  return stamps;
+}
+
+const buildStampFile = (pkg: PackageSource): string =>
+  join(cacheRoot(), 'builds', `${sha256(pkg.dir)}.stamp`);
+
+function hasCurrentBuild(pkg: PackageSource, stamp: string): boolean {
+  const file = buildStampFile(pkg);
+  return (
+    existsSync(join(pkg.dir, 'dist')) && existsSync(file) && readFileSync(file, 'utf8') === stamp
   );
-  const marker = join(cacheRoot(), 'builds', stamp);
-  const built = (): boolean =>
-    existsSync(marker) && workspace.every((s) => existsSync(join(s.dir, 'dist')));
-  if (built()) return;
-  execFileSync('pnpm', [...workspace.flatMap((s) => ['--filter', s.name]), 'run', 'build'], {
+}
+
+function unbuiltPackages(
+  workspace: readonly PackageSource[],
+  stamps: ReadonlyMap<string, string>
+): PackageSource[] {
+  return workspace.filter((pkg) => !hasCurrentBuild(pkg, stamps.get(pkg.name)!));
+}
+
+function runPnpmBuild(packages: readonly PackageSource[]): void {
+  execFileSync('pnpm', [...packages.flatMap((s) => ['--filter', s.name]), 'run', 'build'], {
     cwd: REPO_ROOT,
     stdio: 'pipe',
   });
+}
+
+function ensureWorkspaceBuilt(
+  sources: readonly PackageSource[],
+  runBuild: (packages: readonly PackageSource[]) => void = runPnpmBuild
+): void {
+  const workspace = sources.filter((s) => s.workspace);
+  if (workspace.length === 0) return;
+  const stamps = packageBuildStamps(workspace);
+  const missing = unbuiltPackages(workspace, stamps);
+  if (missing.length === 0) return;
+  for (const pkg of missing) rmSync(buildStampFile(pkg), { force: true });
+  runBuild(missing);
   mkdirSync(join(cacheRoot(), 'builds'), { recursive: true });
-  writeFileSync(marker, '');
+  for (const pkg of missing) writeFileSync(buildStampFile(pkg), stamps.get(pkg.name)!);
+}
+
+/**
+ * Builds the workspace packages among `sources` (`pnpm --filter … run build`), skipping any
+ * package whose own inputs and workspace dependencies are already built in this checkout.
+ */
+export function buildWorkspace(
+  sources: readonly PackageSource[],
+  runBuild: (packages: readonly PackageSource[]) => void = runPnpmBuild
+): void {
+  const workspace = sources.filter((s) => s.workspace);
+  if (workspace.length === 0) return;
+  if (unbuiltPackages(workspace, packageBuildStamps(workspace)).length === 0) return;
+  withLock('build', () => ensureWorkspaceBuilt(workspace, runBuild));
 }
 
 const tgzName = (m: Manifest): string =>
@@ -251,14 +302,16 @@ const skipPackInput = (name: string): boolean => name === 'node_modules';
 /**
  * Packs `names` and their packable dependencies (workspace packages are built first) and
  * returns the tarballs, dependencies first. Throws when a `workspace:` range survives.
+ *
+ * Holds the build lock across both building and packing so a concurrent Playwright worker
+ * cannot re-run `tsc` over a package's `dist/` while `pnpm pack` is tarring it.
  */
 export function packPackages(names: readonly string[], opts: PackOptions = {}): PackedPackage[] {
   const all = packageSources();
   const sources = packClosure(names, all);
   const versions = [...all.values()].map((s) => `${s.name}@${s.manifest.version}`).join(',');
-  // One lock for building and packing: another worker's build rewrites `dist/` in place.
   return withLock('build', () => {
-    buildWorkspace(sources);
+    ensureWorkspaceBuilt(sources);
     return sources.map((s) => packCached(s, opts.edit?.[s.name], versions));
   });
 }

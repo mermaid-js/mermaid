@@ -1,9 +1,10 @@
 // cspell:words squarify squarified
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { inlineSpans, markMonotone, type Measurer } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
 import { treemapTestTheme } from '../test-context.ts';
 import type { TreemapNode } from '../model.ts';
-import { context, leaf, model, section } from './fixtures.ts';
+import { context, halfEm, leaf, model, section } from './fixtures.ts';
 import { layoutTreemap } from './index.ts';
 
 // Positions worked by hand from v12's renderer.ts and d3-hierarchy's squarify (the oracle
@@ -201,5 +202,131 @@ describe('layoutTreemap', () => {
     expect(l.bounds).toEqual({ x: 0.5, y: 25.5, width: 999, height: 374 });
     const empty = layoutTreemap(model([], { title: 'T' }), context(theme, { diagramPadding: 0 }));
     expect(empty.bounds).toEqual({ x: 0, y: 0, width: 1000, height: 430 });
+  });
+
+  it('resets a class font override when a later bare property omits a colon', () => {
+    const m = model([leaf('a', 1, 'big')], {
+      classes: [
+        { name: 'big', styles: ['font-size:20px', 'font-size'], textStyles: [], astId: 'c:big' },
+      ],
+    });
+    expect(layoutTreemap(m, context(theme)).leaves[0]!.label!.font.size).toBe(38);
+  });
+
+  it('preserves descending size fitting and truncation for non-monotone custom measurers even with colliding id', () => {
+    const nonMonotone: Measurer = {
+      id: 'table',
+      width(text, font) {
+        if (text === 'leaf') {
+          if (font.size === 38) return 144;
+          if (font.size === 21) return 70;
+          if (font.size === 20) return 73;
+          if (font.size === 19) return 70;
+          return font.size > 21 ? 200 : 70;
+        }
+        if (text === 'abcdef') return 72;
+        if (text === 'a...') return 19;
+        if (text === 'abc...') return 17;
+        return 25;
+      },
+      metrics: (font) => ({
+        ascent: font.size * 0.8,
+        descent: font.size * 0.2,
+        lineHeight: font.size,
+      }),
+    };
+    const l = layoutTreemap(model([leaf('leaf', 1)]), {
+      ...context(theme, { nodeWidth: 10, nodeHeight: 15, padding: 0 }),
+      measurer: nonMonotone,
+    });
+    // Leaf width is 80 (canvas 100 minus root inset 20, minus 2*4 padding = 72); descending scan picks 21px over 19px.
+    expect(l.leaves[0]!.label!.font.size).toBe(21);
+
+    const sec = layoutTreemap(model([section('abcdef', leaf('x', 1))]), {
+      ...context(theme, { nodeWidth: 5, nodeHeight: 15, padding: 0, showValues: false }),
+      measurer: nonMonotone,
+    });
+    // Section width is 30 (canvas 50 minus root inset 20); header space is 30 - 6 - 6 = 18; binary search tries 3 chars first and keeps `abc...`.
+    expect(sec.sections[0]!.label!.text).toBe('abc...');
+  });
+
+  it('handles very large class font-size without 32-bit midpoint overflow', () => {
+    const m = model([leaf('a', 1, 'huge')], {
+      classes: [
+        { name: 'huge', styles: ['font-size:2147483640px'], textStyles: [], astId: 'c:huge' },
+      ],
+    });
+    const monotone: Measurer = markMonotone({
+      id: 'table',
+      width: (_text, font) => (font.size <= 2_147_483_630 ? 500 : 1_000_000),
+      metrics: halfEm.metrics,
+    });
+    const l = layoutTreemap(
+      m,
+      context(theme, { nodeWidth: 100, nodeHeight: 300_000_000, padding: 0 }, monotone)
+    );
+    expect(l.leaves[0]!.label!.font.size).toBe(2_147_483_630);
+  });
+
+  it('searches a two-line label at a very large class font-size without a 32-bit midpoint', () => {
+    const m = model([leaf('a\nb', 1, 'huge')], {
+      classes: [
+        { name: 'huge', styles: ['font-size:2147483640px'], textStyles: [], astId: 'c:huge' },
+      ],
+    });
+    const sizes = new Set<number>();
+    const monotone: Measurer = markMonotone({
+      id: 'table',
+      width: (_text, font) => {
+        sizes.add(font.size);
+        return font.size <= 2_147_483_630 ? 500 : 1_000_000;
+      },
+      metrics: halfEm.metrics,
+    });
+    const l = layoutTreemap(
+      m,
+      context(theme, { nodeWidth: 100, nodeHeight: 700_000_000, padding: 0 }, monotone)
+    );
+    expect(l.leaves[0]!.label!.block!.lines).toHaveLength(2);
+    expect(l.leaves[0]!.label!.font.size).toBe(2_147_483_630);
+    // A wrapped midpoint walks up 1 px at a time from the guess.
+    expect(sizes.size).toBeLessThan(80);
+  });
+
+  it('steps a label that holds an inline box, sized by its provider', () => {
+    // The box is narrow enough at 21 px and at 19 px, but not at 20 px: a search from a guess
+    // of 19 would stop there, the steps stop at 21.
+    const box = (_source: string, request: { font: { size: number } }) => {
+      const { size } = request.font;
+      const width = size === 21 || size <= 19 ? 70 : size === 20 ? 73 : size === 38 ? 144 : 200;
+      return { width, height: 10, baseline: 8, node: { tag: 'g' as const } };
+    };
+    const l = layoutTreemap(model([leaf('$x$', 1)]), {
+      ...context(theme, { nodeWidth: 10, nodeHeight: 15, padding: 0 }, markMonotone({ ...halfEm })),
+      inline: inlineSpans([{ open: '$', close: '$', box }], () => undefined),
+    });
+    expect(l.leaves[0]!.label!.font.size).toBe(21);
+  });
+
+  it('draws no header label for a section with an empty name', () => {
+    const l = layoutTreemap(model([section('', leaf('x', 1))]), context(theme));
+    expect(l.sections[0]!.label).toBeUndefined();
+  });
+
+  it('extracts inline boxes once per label across full treemap layout', () => {
+    const box = vi.fn(() => ({
+      width: 20,
+      height: 14,
+      baseline: 11,
+      node: { tag: 'g' as const },
+    }));
+    const l = layoutTreemap(model([section('$$s$$', leaf('$$a$$', 1))], { title: '$$t$$' }), {
+      ...context(theme),
+      inline: inlineSpans([{ open: '$$', close: '$$', box }], () => undefined),
+    });
+    expect(l.title?.block).toBeDefined();
+    expect(l.sections[0]!.label?.block).toBeDefined();
+    expect(l.leaves[0]!.label?.block).toBeDefined();
+    expect(box).toHaveBeenCalledTimes(3);
   });
 });

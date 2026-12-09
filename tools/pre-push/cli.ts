@@ -293,23 +293,35 @@ async function typecheck(): Promise<Outcome> {
 }
 
 /**
- * CI's "Structural audit" job (`structure`): `fallow audit` with `.fallowrc.pr.json`, without
- * coverage and without a test run (D640). The check passes when fallow exits with 0. CRAP
- * findings are warnings there, because without coverage fallow can only estimate CRAP; the
- * nightly fallow run, which has coverage, gates on it.
+ * Structural audit (D640, D896): `fallow audit` with `.fallowrc.pr.json` (without coverage or a
+ * test run) plus `fallow dupes` against `.fallow-baseline/dupes.json` (~0.7 s). Exact scoped CRAP
+ * runs on PRs in CI's `Structural audit` job (`tools/ci/fallow-pr-cli.ts`).
  */
 async function structuralAudit(base: string): Promise<Outcome> {
-  const { code, output } = await run([
-    process.execPath,
-    bin('fallow'),
-    'audit',
-    '-c',
-    '.fallowrc.pr.json',
-    '--base',
-    base,
-    '--quiet',
+  const fallowBin = bin('fallow');
+  const [audit, dupes] = await Promise.all([
+    run([
+      process.execPath,
+      fallowBin,
+      'audit',
+      '-c',
+      '.fallowrc.pr.json',
+      '--base',
+      base,
+      '--quiet',
+    ]),
+    run([
+      process.execPath,
+      fallowBin,
+      'dupes',
+      '--quiet',
+      '--baseline',
+      '.fallow-baseline/dupes.json',
+      '--fail-on-issues',
+      '--fail-on-stale-baseline',
+    ]),
   ]);
-  return { ok: code === 0, output };
+  return { ok: audit.code === 0 && dupes.code === 0, output: `${audit.output}\n${dupes.output}` };
 }
 
 const allChecks = (base: string, files: readonly string[]): Check[] => [

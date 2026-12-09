@@ -6,7 +6,7 @@
   markdownAlwaysOn property (boolean) 5:5-5:7 "cu" -> "markdownAlwaysOn: "
   titleTopMargin property (integer) 5:5-5:7 "cu" -> "titleTopMargin: "
   subGraphTitleMargin property (object) 5:5-5:7 "cu" -> "subGraphTitleMargin:\n      "
-  subGraphTitlePosition property (string) 5:5-5:7 "cu" -> "subGraphTitlePosition: "
+  groupTitlePosition property (string) 5:5-5:7 "cu" -> "groupTitlePosition: "
   arrowMarkerAbsolute property (boolean) 5:5-5:7 "cu" -> "arrowMarkerAbsolute: "
   diagramPadding property (integer) 5:5-5:7 "cu" -> "diagramPadding: "
   nodeSpacing property (integer) 5:5-5:7 "cu" -> "nodeSpacing: "

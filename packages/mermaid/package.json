@@ -26,6 +26,11 @@
       "types": "./dist/slim.d.ts",
       "default": "./dist/slim.js"
     },
+    "./fonts/*.json": {
+      "mermaid-source": "./src/generated/fonts/*.json",
+      "types": "./dist/fonts/font-table.d.ts",
+      "default": "./dist/fonts/*.json"
+    },
     "./package.json": "./package.json"
   },
   "unpkg": "./dist/mermaid.min.js",
@@ -41,7 +46,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsx scripts/cdn-build.ts",
+    "build": "tsc -p tsconfig.build.json && tsx scripts/cdn-build.ts && tsx scripts/font-tables-build.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

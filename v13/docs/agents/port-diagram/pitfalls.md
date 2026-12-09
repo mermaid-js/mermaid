@@ -53,7 +53,7 @@ Rules learned the hard way while reviewing and fixing the flowchart port (review
 
 ## Escalate, don't decide
 
-32. **A recorded decision changes only with the maintainer.** If a fix makes v13 match v12 where `fuzz/decided.ts` or DECISIONS.md records a deliberate divergence, update the record in the same PR and flag it as a behaviour change.
+32. **A recorded decision changes only with the maintainer.** If a fix makes v13 match v12 where `fuzz/decided.ts` or a decision (a row in DECISIONS.md or a file in `v13/docs/decisions/`) records a deliberate divergence, update the record in the same PR and flag it as a behaviour change. A decision is not edited: a new file `v13/docs/decisions/D<n>.md` replaces it (D636).
 33. **Contradicting decisions are open questions, not code choices.** Example: D77 and D84 disagree on when an LR ASCII drawing turns TB.
 
 ## PR hygiene

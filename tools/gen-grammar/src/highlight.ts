@@ -478,8 +478,9 @@ const YAML_KEY = '[^\\S\\n]*(?:- )?[^\\s#:\'"-][^:#\\n]*(?=:(?:\\s|$))';
  * Front matter as Monarch reads it (`MONARCH_FRONT_MATTER`): a `---` fence on the first
  * non-blank line, at any indent, up to the next `---` line. `front-matter-start` opens at the
  * start of the text when the first line is blank or a fence, passes blank lines and ends before
- * any other text. An opening fence inside it starts `front-matter` (fences meta, YAML keys
- * variables, `#` comments comments); the closing fence starts `front-matter-body`, which holds
+ * any other text. An opening fence inside it starts `front-matter`, and the line after it
+ * `front-matter-yaml` (fences meta, YAML keys variables, `#` comments comments), which takes a
+ * fence on that line as the YAML's document marker (D894); the closing fence starts `front-matter-body`, which holds
  * the diagram to the end of the text, so a later `---` line opens nothing. Neither ends (`(?!)`
  * never matches): an unclosed block runs to the end of the text, as in Monarch.
  */
@@ -495,8 +496,19 @@ function textMateFrontMatter(suffix: string): Record<string, object> {
       patterns: [{ include: '#front-matter' }],
     },
     'front-matter': {
-      begin: fence,
-      beginCaptures: meta,
+      // The opening fence takes its line break, so `\G` is the start of the next line, where
+      // `front-matter-yaml` starts.
+      begin: `(${fence})\\n?`,
+      beginCaptures: { '1': meta['0'] },
+      end: '(?!)',
+      patterns: [{ include: '#front-matter-yaml' }],
+    },
+    'front-matter-yaml': {
+      // A fence on the line after the opening one is the YAML's document marker and closes
+      // nothing (D894): the begin takes it. A fence on any later line starts the body. `\G` is
+      // also the end of the opening fence's line, after its line break: not there.
+      begin: `\\G(?<!\\n)(?:(${fence.slice(1)})\\n?)?`,
+      beginCaptures: { '1': meta['0'] },
       end: '(?!)',
       patterns: [
         { include: '#front-matter-body' },
@@ -605,10 +617,16 @@ export function monarch(g: Grammar, names: HighlightNames): object {
 const FENCE = '^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)';
 const MONARCH_FRONT_MATTER = {
   frontMatterStart: [
-    [FENCE, { token: 'annotation', switchTo: '@frontMatter' }],
+    [FENCE, { token: 'annotation', switchTo: '@frontMatterFirst' }],
     // A blank line (Monaco evaluates the rules once on an empty line too).
     ['[^\\S\\n]*(?:\\n|$)', { token: '' }],
     ['', { token: '', switchTo: '@root' }],
+  ],
+  // The line after the opening fence: a fence there is the YAML's document marker and closes
+  // nothing (D894).
+  frontMatterFirst: [
+    [FENCE, { token: 'annotation', switchTo: '@frontMatter' }],
+    ['', { token: '', switchTo: '@frontMatter' }],
   ],
   frontMatter: [
     [FENCE, { token: 'annotation', switchTo: '@root' }],
@@ -659,8 +677,13 @@ const LEZER_FRONT_MATTER: Record<string, LezerRow[]> = {
     ['', 'Other', null, true],
   ],
   '@frontMatterOpen': [
-    [FENCE, 'Meta', '@frontMatter', true],
+    [FENCE, 'Meta', '@frontMatterFirst', true],
     ['[^\\S\\n]*\\n', 'Other', null, false],
+  ],
+  // The line after the opening fence: a fence there is the YAML's document marker (D894).
+  '@frontMatterFirst': [
+    [FENCE, 'Meta', '@frontMatter', true],
+    ['', 'Other', '@frontMatter', true],
   ],
   '@frontMatter': [
     [FENCE, 'Meta', null, true],

@@ -233,22 +233,23 @@ jobs:
       - run: pnpm build
 
   structure:
-    # #722: `fallow audit` on the files this change touches, against the base (HEAD^1: the base
-    # branch on a PR, whose checkout is the merge commit; the previous tip on a push). It fails
-    # on findings the change introduces: dead code (every dead-code rule in .fallowrc.json is
-    # `error`, private type leaks and duplicate exports among them), import cycles, boundary
-    # violations (the zones in .fallowrc.json) and cyclomatic or cognitive complexity above the
-    # thresholds. Findings the base already has are reported, not failed. Two kinds only warn:
-    # D640: it runs no tests and reads no coverage, so fallow only estimates CRAP scores, and
-    # .fallowrc.pr.json makes CRAP findings warnings; exact CRAP, from the full unit suite's
-    # coverage, gates in the nightly run (fallow-nightly.yml). D664: new duplication warns,
-    # because fallow 3.41's audit has no setting that fails on an introduced clone group; the
-    # nightly fails on it, so a deliberate clone goes into .fallow-baseline/dupes.json in its PR.
+    # D896 (amends D640, D664): `tools/ci/fallow-pr-cli.ts` gates PRs on everything the nightly
+    # fallow run gates on for changed files, without blowing up CI time:
+    # 1. `fallow audit -c .fallowrc.pr.json --base HEAD^1` (dead code, cycles, boundaries,
+    #    cyclomatic/cognitive complexity).
+    # 2. `fallow dupes --baseline .fallow-baseline/dupes.json --fail-on-issues` (~0.7 s, closes
+    #    D664's introduced-clone gap).
+    # 3. Bounded, package-scoped Vitest coverage + `fallow health --baseline .fallow-baseline/health.json`
+    #    for exact CRAP on changed files that have functions with cyclomatic >= 5.
+    # On same-repo PRs, failures also post/update a single sticky PR comment (`<!-- fallow-pr-audit -->`).
     name: Structural audit
     needs: changes
     if: ${{ needs.changes.outputs.scope == 'code' }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -259,12 +260,43 @@ jobs:
           cache: pnpm
           node-version-file: '.node-version'
       - run: pnpm install --frozen-lockfile
-      - name: fallow audit
-        run: pnpm exec fallow audit -c .fallowrc.pr.json --base HEAD^1 --quiet --format github-annotations
-      - name: Job summary
-        if: ${{ !cancelled() }}
-        run: |
-          pnpm exec fallow audit -c .fallowrc.pr.json --base HEAD^1 --quiet --format github-summary >> "$GITHUB_STEP_SUMMARY" || true
+      - name: fallow PR audit (structure, duplication, scoped CRAP)
+        id: audit
+        run: pnpm exec tsx tools/ci/fallow-pr-cli.ts --base HEAD^1 --summary-file fallow-pr-summary.md
+      - name: Comment on PR
+        if: >-
+          ${{ !cancelled() && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        env:
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const marker = '<!-- fallow-pr-audit -->';
+            const summaryPath = 'fallow-pr-summary.md';
+            if (!fs.existsSync(summaryPath)) return;
+            const body = fs.readFileSync(summaryPath, 'utf8').trim();
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker)
+            );
+            if (process.env.AUDIT_OUTCOME !== 'success') {
+              if (existing) {
+                await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+              } else {
+                await github.rest.issues.createComment({ owner, repo, issue_number, body });
+              }
+            } else if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            }
 
   checks:
     # The one check to require on the branch: green only when the scope was decided and lint,
@@ -277,6 +309,9 @@ jobs:
     needs: [changes, related-tests, lint, typecheck, build, structure, tests, docs-tests]
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - env:
           SCOPE: ${{ needs.changes.result }}
@@ -288,6 +323,34 @@ jobs:
           for result in $RESULTS; do
             if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then exit 1; fi
           done
+      - name: Clear stale fallow comment on docs-only PRs
+        if: >-
+          ${{ !cancelled() && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && needs.changes.result == 'success'
+          && needs.changes.outputs.scope == 'docs'
+          && needs.structure.result == 'skipped' }}
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            const marker = '<!-- fallow-pr-audit -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker)
+            );
+            if (!existing) return;
+            const body = [
+              marker,
+              '✅ **Fallow PR audit skipped (docs-only)** — previously reported code findings no longer apply.',
+            ].join('\n');
+            await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
 
   tests:
     # `pnpm test` (the rest of `pnpm check`) split across runners: about 13 minutes on one 4-vCPU runner, CPU-bound,

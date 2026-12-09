@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readFace } from './font.ts';
-import { buildFont } from './testing/build-font.ts';
+import { readFace } from './face.ts';
+import { buildFont } from '../testing/build-font.ts';
 
 describe('readFace', () => {
   const font = buildFont({
@@ -33,6 +33,6 @@ describe('readFace', () => {
   });
 
   it('rejects data that is not a TrueType font', () => {
-    expect(() => readFace(new Uint8Array(64))).toThrow(/not a TrueType/);
+    expect(() => readFace(new Uint8Array(64))).toThrow(/not a TTF, OTF or WOFF2 font/);
   });
 });

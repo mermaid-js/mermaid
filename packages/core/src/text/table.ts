@@ -4,6 +4,7 @@
 import { ASCII_MAX, LATIN1_MAX, SPACE } from '../parser-kit/char-codes.ts';
 import { familyNames } from './fonts.ts';
 import {
+  markMonotone,
   SMALLER,
   Style,
   type FontKey,
@@ -19,27 +20,37 @@ interface Face {
   /** Advance for characters outside the table: the mean a–z advance, per weight. */
   regularDefault: number;
   boldDefault: number;
+  /** Advances by code point past Latin-1, regular then bold (D895): a format 2 table's ranges. */
+  ranges?: Ranges;
   /** ascent, descent, line height in thousandths of an em */
   vertical: readonly [number, number, number];
 }
 
-const FALLBACK = 'arial';
+/** The sans table, read from Arimo (D895): the fallback for a family with no table. */
+const SANS_FACE = 'arimo';
 /**
  * Names measured with the Courier New row (D644): Courier, the generic monospace families, and
  * the monospace fonts whose advance is within 1% of Courier New's 600/1000 em, as read from
  * their font files (Menlo and DejaVu Sans Mono 602, the others 600).
  */
 const MONO_FACE = 'courier new';
-const ALIASES: ReadonlySet<string> = new Set([
-  'courier',
-  'monospace',
-  'ui-monospace',
-  'andale mono',
-  'dejavu sans mono',
-  'liberation mono',
-  'menlo',
-  'monaco',
-  'pt mono',
+/**
+ * The names measured with another family's row: the monospace names with Courier New's, and
+ * Arial, Liberation Sans and Helvetica, which have Arimo's advances, with Arimo's (D895, D897).
+ */
+const ALIASES: ReadonlyMap<string, string> = new Map([
+  ...[
+    'courier',
+    'monospace',
+    'ui-monospace',
+    'andale mono',
+    'dejavu sans mono',
+    'liberation mono',
+    'menlo',
+    'monaco',
+    'pt mono',
+  ].map((name) => [name, MONO_FACE] as const),
+  ...['arial', 'liberation sans', 'helvetica'].map((name) => [name, SANS_FACE] as const),
 ]);
 // Table index of a code point: printable ASCII, then Latin-1 from U+00A0.
 const LATIN1_AT = 0x7f - 0x20;
@@ -56,7 +67,7 @@ function meanLower(table: Uint16Array): number {
   return Math.round(sum / 26);
 }
 
-function toFace([ascent, descent, lineGap, regular, bold]: Row): Face {
+function toFace([ascent, descent, lineGap, regular, bold, ranges]: Row): Face {
   const r = unpack(regular);
   const b = unpack(bold);
   return {
@@ -64,16 +75,25 @@ function toFace([ascent, descent, lineGap, regular, bold]: Row): Face {
     bold: b,
     regularDefault: meanLower(r),
     boldDefault: meanLower(b),
+    ranges,
     vertical: [ascent, descent, ascent + descent + lineGap],
   };
 }
 
-/** A face's row as in `FACES`: ascent, descent, line gap, regular and bold advances. */
-export type Row = readonly [number, number, number, string, string];
+/** Advances by code point past Latin-1, for regular and for bold text (D895). */
+export type Ranges = readonly [ReadonlyMap<number, number>, ReadonlyMap<number, number>];
 
-/** The built-in row for a family name, through the monospace aliases (D644). */
-export const builtInRow = (name: string): Row | undefined =>
-  FACES[ALIASES.has(name) ? MONO_FACE : name];
+/**
+ * A face's row as in `FACES`: ascent, descent, line gap, regular and bold advances, and the
+ * ranges of a format 2 font table.
+ */
+export type Row = readonly [number, number, number, string, string, Ranges?];
+
+/**
+ * The built-in row for a family name, through the aliases (D644, D895). `FACES` has a null
+ * prototype, so a family named `constructor` or `__proto__` has no row.
+ */
+export const builtInRow = (name: string): Row | undefined => FACES[ALIASES.get(name) ?? name];
 
 function isWide(c: number): boolean {
   return (
@@ -147,23 +167,33 @@ function tableUnits(
   const bold = (style & Style.Bold) !== 0 || font.weight >= 600;
   const table = bold ? f.bold : f.regular;
   const other = bold ? f.boldDefault : f.regularDefault;
+  const ranges = f.ranges?.[bold ? 1 : 0];
   let units = 0;
   for (let i = from; i < to; i++) {
     const c = text.charCodeAt(i);
     if (c >= SPACE && c < ASCII_MAX) units += mono ? 600 : (table[c - SPACE] ?? other);
-    else units += advance(c, mono, table, other);
+    else units += advance(c, mono, table, other, ranges);
   }
   return units;
 }
 
-/** The advance units of `c`, outside printable ASCII, in `table` (`other` where it has none). */
-function advance(c: number, mono: boolean, table: Uint16Array, other: number): number {
+/**
+ * The advance units of `c`, outside printable ASCII, in `table` or past Latin-1 in `ranges`
+ * (`other` where neither has it).
+ */
+function advance(
+  c: number,
+  mono: boolean,
+  table: Uint16Array,
+  other: number,
+  ranges: ReadonlyMap<number, number> | undefined
+): number {
   if (isZeroWidth(c)) return 0;
   if (isWide(c)) return mono ? 1200 : 1000;
   if (mono) return 600;
   if (c < ASCII_MAX) return table[c - 0x20] ?? other;
   if (c <= LATIN1_MAX) return table[c - 0xa0 + LATIN1_AT] ?? other;
-  return other;
+  return ranges?.get(c) ?? other;
 }
 
 /** Measures `text[from, to)` as `width` measures that slice, bit for bit, without slicing it. */
@@ -199,7 +229,7 @@ export interface SliceMeasurer extends Measurer {
 
 /**
  * A table measurer (DESIGN §5.1) that measures a family with the row `row` gives for it, else
- * with Arial's, with caches of its own. `id` enters the determinism key (R-ARCH-6).
+ * with the sans table's (Arimo, D895), with caches of its own. `id` enters the determinism key (R-ARCH-6).
  */
 export function tableMeasurerWith(
   row: (name: string) => Row | undefined,
@@ -227,7 +257,7 @@ export function tableMeasurerWith(
     let f = stacks.get(stack);
     if (!f) {
       for (const name of familyNames(stack)) if ((f = face(name))) break;
-      f ??= face(FALLBACK) as Face;
+      f ??= face(SANS_FACE) as Face;
       if (stacks.size >= 256) stacks.clear();
       stacks.set(stack, f);
     }
@@ -265,10 +295,12 @@ export function tableMeasurerWith(
     size: tableSize,
   };
   // Not enumerable: a spread copy with its own `width` must not be measured by the slice.
-  return Object.defineProperties(measurer, {
-    [SLICE]: { value: slice },
-    [UNITS]: { value: units },
-  }) as SliceMeasurer;
+  return markMonotone(
+    Object.defineProperties(measurer, {
+      [SLICE]: { value: slice },
+      [UNITS]: { value: units },
+    }) as SliceMeasurer
+  );
 }
 
 /** The table measurer with the built-in tables only. */

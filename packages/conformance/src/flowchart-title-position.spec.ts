@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from './index.ts';
 
-// Subgraph title positions (mermaid-js/mermaid#2977), through `createMermaid().render()`:
-// `flowchart.subGraphTitlePosition` for every subgraph, `id@{ titlePosition }` for one.
+// Subgraph title positions (mermaid-js/mermaid#2977, D624, D899), through
+// `createMermaid().render()`: `id@{ titlePosition }` for one subgraph, then
+// `flowchart.groupTitlePosition`, then the top-level `groupTitlePosition`.
 const DIR = join(REPO_ROOT, 'e2e/diagrams/flowchart');
 
 interface Cluster {
@@ -21,11 +22,18 @@ interface Cluster {
 const CLUSTER =
   /<g class="cluster[^"]*" data-id="([^"]*)"[^>]*><rect x="([^"]*)" y="([^"]*)" width="([^"]*)" height="([^"]*)"[^>]*\/><text class="cluster-label"[^>]* x="([^"]*)" y="([^"]*)"/g;
 
-async function render(name: string, frontMatter = '') {
+interface Options {
+  /** Site config, as `initialize()` takes it. */
+  site?: Record<string, unknown>;
+  /** A change to the fixture's text before it is rendered. */
+  edit?: (source: string) => string;
+}
+
+async function render(name: string, { site = {}, edit = (s) => s }: Options = {}) {
   const m = createMermaid();
-  m.initialize({ deterministic: true });
-  const source = await readFile(join(DIR, name), 'utf8');
-  const { svg, warnings } = await m.render('mermaid-0', frontMatter + source);
+  m.initialize({ deterministic: true, ...site });
+  const source = edit(await readFile(join(DIR, name), 'utf8'));
+  const { svg, warnings } = await m.render('mermaid-0', source);
   const clusters = new Map<string, Cluster>();
   for (const [, id, ...numbers] of svg.matchAll(CLUSTER)) {
     const [x, y, width, height, tx, ty] = numbers.map(Number) as [
@@ -77,7 +85,7 @@ describe('flowchart subgraph title position', () => {
     expect(low.right - low.left).toBeCloseTo(top.right - top.left, 2);
   });
 
-  it('follows flowchart.subGraphTitlePosition, and a subgraph overrides it', async () => {
+  it('follows flowchart.groupTitlePosition, and a subgraph overrides it', async () => {
     const all = await render('baseline/subgraphs/title-position-config.mmd');
     expect(all.warnings).toEqual([]);
     const only = all.clusters.get('handlers.py')!;
@@ -100,10 +108,109 @@ describe('flowchart subgraph title position', () => {
       'FLOWCHART_CONFIG_IGNORED',
       'FLOWCHART_TITLE_POSITION',
     ]);
-    expect(warnings[0]!.message).toContain('flowchart.subGraphTitlePosition');
+    expect(warnings[0]).toMatchObject({ path: 'flowchart.groupTitlePosition' });
+    expect(warnings[0]!.message).toContain('flowchart.groupTitlePosition');
     expect(warnings[1]!.message).toContain('"two"');
     for (const c of clusters.values()) {
       expect(c.across).toBeCloseTo(0.5, 2);
+      expect(c.down).toBeLessThan(0.3);
+    }
+  });
+
+  it('takes the top-level groupTitlePosition where nothing stronger is set', async () => {
+    const { clusters, warnings } = await render(
+      'baseline/subgraphs/title-position-per-subgraph.mmd',
+      { site: { groupTitlePosition: 'top-right' } }
+    );
+    expect(warnings).toEqual([]);
+    const at = (id: string) => clusters.get(id)!;
+    // No own value: the top-level key.
+    expect(at('plain').across).toBeGreaterThan(0.6);
+    expect(at('plain').down).toBeLessThan(0.3);
+    // `inner` does not take the bottom-right of `br`, the subgraph it is nested in. (Its title
+    // nearly fills its width, so top-right and top-center are too close to tell apart.)
+    expect(at('inner').down).toBeLessThan(0.3);
+    // An own value wins over the top-level key.
+    expect(at('bl').across).toBeLessThan(0.4);
+    expect(at('bl').down).toBeGreaterThan(0.7);
+    expect(at('tc').across).toBeCloseTo(0.5, 2);
+  });
+
+  it('puts flowchart.groupTitlePosition over the top-level key, from any source', async () => {
+    // The flowchart key in front matter, the top-level key from the site.
+    const site = await render('baseline/subgraphs/title-position-config.mmd', {
+      site: { groupTitlePosition: 'top-right' },
+    });
+    expect(site.warnings).toEqual([]);
+    const fromSite = site.clusters.get('handlers.py')!;
+    expect(fromSite.across).toBeLessThan(0.4);
+    expect(fromSite.down).toBeGreaterThan(0.7);
+
+    // The top-level key in front matter, the flowchart key from the site.
+    const text = await render('baseline/subgraphs/title-position-config.mmd', {
+      site: { flowchart: { groupTitlePosition: 'bottom-left' } },
+      edit: (s) => s.replace('  flowchart:\n    groupTitlePosition', '  groupTitlePosition'),
+    });
+    expect(text.warnings).toEqual([]);
+    const fromText = text.clusters.get('handlers.py')!;
+    expect(fromText.across).toBeLessThan(0.4);
+    expect(fromText.down).toBeGreaterThan(0.7);
+  });
+
+  it("puts a subgraph's own titlePosition over both keys", async () => {
+    const { clusters, warnings } = await render(
+      'baseline/subgraphs/title-position-edge-from-above.mmd',
+      { site: { groupTitlePosition: 'bottom-right' } }
+    );
+    expect(warnings).toEqual([]);
+    // `flowchart.groupTitlePosition: top-left` over the top-level key.
+    const items = clusters.get('Items')!;
+    expect(items.across).toBeLessThan(0.4);
+    expect(items.down).toBeLessThan(0.3);
+    // `Notes@{ titlePosition: bottom-center }` over both.
+    const notes = clusters.get('Notes')!;
+    expect(notes.across).toBeCloseTo(0.5, 2);
+    expect(notes.down).toBeGreaterThan(0.7);
+  });
+
+  it('reports flowchart.subGraphTitlePosition as an unknown key, and ignores it', async () => {
+    const fixture = 'baseline/subgraphs/title-position-config.mmd';
+    const old = await render(fixture, {
+      edit: (s) => s.replace('groupTitlePosition: bottom', 'subGraphTitlePosition: bottom'),
+    });
+    expect(old.warnings.map((w) => [w.code, w.path])).toEqual([
+      ['CONFIG_UNKNOWN_KEY', 'flowchart.subGraphTitlePosition'],
+    ]);
+    // Drawn as with no position set.
+    const unset = await render(fixture, {
+      edit: (s) => s.replace('groupTitlePosition: bottom-left', 'nodeSpacing: 50'),
+    });
+    expect(old.svg).toBe(unset.svg);
+  });
+
+  it('ignores a top-level value that is not a position, with one warning', async () => {
+    const { clusters, warnings } = await render(
+      'baseline/subgraphs/title-position-per-subgraph.mmd',
+      { site: { groupTitlePosition: 'middle' } }
+    );
+    expect(warnings.map((w) => [w.code, w.path])).toEqual([
+      ['FLOWCHART_CONFIG_IGNORED', 'groupTitlePosition'],
+    ]);
+    expect(clusters.get('plain')!.across).toBeCloseTo(0.5, 2);
+    expect(clusters.get('plain')!.down).toBeLessThan(0.3);
+  });
+
+  it('falls back to the top-level key past a flowchart value that is not a position', async () => {
+    const { clusters, warnings } = await render('nightly-check/title-position-unknown.mmd', {
+      site: { groupTitlePosition: 'top-right' },
+    });
+    expect(warnings.map((w) => w.code)).toEqual([
+      'FLOWCHART_CONFIG_IGNORED',
+      'FLOWCHART_TITLE_POSITION',
+    ]);
+    expect(warnings[0]!.message).toContain('using top-right');
+    for (const c of clusters.values()) {
+      expect(c.across).toBeGreaterThan(0.6);
       expect(c.down).toBeLessThan(0.3);
     }
   });
@@ -116,7 +223,7 @@ describe('flowchart subgraph title position', () => {
       'utf8'
     );
     // The same diagram with the key at a value that changes nothing.
-    const plain = source.replace('subGraphTitlePosition: bottom-left', 'nodeSpacing: 50');
+    const plain = source.replace('groupTitlePosition: bottom-left', 'nodeSpacing: 50');
     const moved = await m.render('mermaid-0', source, { format: 'ascii' });
     const kept = await m.render('mermaid-0', plain, { format: 'ascii' });
     expect(moved.text).toContain('handlers.py');
