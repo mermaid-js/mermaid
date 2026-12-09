@@ -2,7 +2,8 @@
 // its top (or bottom, with `titlePosition`) padding (`groupModels`), where routes entering or
 // leaving the group there can run. A title that a route runs through moves along its band to the
 // nearest place `endLabelAcross` clear of every route, inside the group's side padding; on a tie
-// the left side wins. A title no route runs through, or one with no such place, stays. Routes and
+// the left side wins. When no such place exists, falls back to the uncrossed place with the most
+// clearance (#9127). A title no route runs through, or one with no such place, stays. Routes and
 // sizes do not change. On the grid `placeTitles` does this.
 import type { LayoutGraph, LayoutModel, Point } from '../types.ts';
 import { pxProfile } from '../units.ts';
@@ -25,7 +26,32 @@ export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel
     const room = box.width / 2 - Math.max(g.padding.left, g.padding.right) - half;
     // The nearest end of a span that no span covers, left side on a tie.
     const fits = taken.flat().filter((c) => Math.abs(c - box.x) <= room && !hit(c, 0));
-    box.title.x = fits.sort((a, b) => Math.abs(a - x) - Math.abs(b - x) || a - b)[0] ?? x;
+    if (fits.length > 0) {
+      box.title.x = fits.sort((a, b) => Math.abs(a - x) - Math.abs(b - x) || a - b)[0]!;
+    } else {
+      // #9127: fallback to uncrossed position with max clearance when no gap-clear place exists
+      const candidates = [
+        ...taken.flat().filter((c) => Math.abs(c - box.x) <= room),
+        box.x - room,
+        box.x + room,
+      ];
+      const clearance = (c: number): number =>
+        taken.length === 0
+          ? Infinity
+          : Math.min(
+              ...taken.map(([lo, hi]) => {
+                if (c < lo) return lo - c + gap;
+                if (c > hi) return c - hi + gap;
+                return gap - Math.min(c - lo, hi - c);
+              })
+            );
+      // titleCrossings allows 0.5px SLACK, so accept clearance >= -0.5
+      const best = candidates
+        .map((c) => ({ c, clr: clearance(c) }))
+        .filter(({ clr }) => clr >= -0.5)
+        .sort((a, b) => b.clr - a.clr || Math.abs(a.c - x) - Math.abs(b.c - x))[0];
+      if (best) box.title.x = best.c;
+    }
   }
   return model;
 }

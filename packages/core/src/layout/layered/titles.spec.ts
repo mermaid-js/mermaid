@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { layered, pxProfile, titleCrossings, validateLayout } from '../index.ts';
-import type { LayoutEdge, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode } from '../types.ts';
+import type {
+  LayoutEdge,
+  LayoutGraph,
+  LayoutGroup,
+  LayoutModel,
+  LayoutModelEdge,
+  LayoutNode,
+  Side,
+} from '../types.ts';
+import { clearTitles } from './titles.ts';
 
 const GAP = pxProfile.engine.endLabelAcross;
 const PAD = 20;
@@ -281,5 +290,90 @@ describe('layered group title clearing (D850, #675)', () => {
     const lBox = mLeft.groups.get('g')!;
     expect(lBox.title.x - 30).toBeGreaterThanOrEqual(lBox.x - lBox.width / 2 + PAD - 1e-6);
     expect(lBox.title.x + 30).toBeLessThanOrEqual(lBox.x + lBox.width / 2 - PAD + 1e-6);
+  });
+
+  it('falls back to max-clearance position when no gap-clear place exists (#9127)', () => {
+    // Craft a model where clearTitles has no position with >= 6px clearance,
+    // but some positions have clearance >= -0.5 (within SLACK tolerance).
+    // The fallback should move to the position with max clearance.
+    const titleW = 40,
+      titleH = 14;
+    const padSide = 20;
+    // Group: width 120, centered at 100 → x range [40, 160]
+    // Title half = 20, room = 60 - 20 - 20 = 20 → center range [80, 120]
+    // Edge at x=100 → span [74, 126] (= [100 - (6+20), 100 + (6+20)])
+    // Candidates in room: [80, 120] (span endpoints 74, 126 are outside room)
+    // Both are hit (inside span), so fits is empty → fallback fires.
+    //
+    // Clearance at c=80: inside span [74, 126] → 6 - min(80-74, 126-80) = 6 - 6 = 0
+    // Clearance at c=120: inside span [74, 126] → 6 - min(120-74, 126-120) = 6 - 6 = 0
+    // Both have clearance 0 (tie), left wins → c=80.
+    //
+    // Without fallback: title stays at x=100 (crossed).
+    // With fallback: title moves to x=80 (clearance 0, just at the edge of SLACK tolerance).
+
+    const graph: LayoutGraph = {
+      direction: 'TB',
+      nodes: [
+        { id: 'a', width: 40, height: 30 },
+        { id: 'b', width: 40, height: 30, parent: 'g' },
+      ],
+      edges: [{ id: 'e', source: 'a', target: 'b', minLen: 1 }],
+      groups: [
+        {
+          id: 'g',
+          title: { width: titleW, height: titleH },
+          padding: { top: 20, right: padSide, bottom: 20, left: padSide },
+        },
+      ],
+      spacing: { node: 20, rank: 50, edge: 20 },
+    };
+
+    // Build a model with edge at x=100 crossing the title band at y=50
+    const model: LayoutModel = {
+      width: 120,
+      height: 200,
+      direction: 'TB',
+      nodes: new Map([
+        ['a', { x: 100, y: 0, width: 40, height: 30 }],
+        ['b', { x: 100, y: 100, width: 40, height: 30 }],
+      ]),
+      edges: new Map<string, LayoutModelEdge>([
+        [
+          'e',
+          {
+            points: [
+              { x: 100, y: 0, axis: 'v' },
+              { x: 100, y: 50, axis: 'v' },
+              { x: 100, y: 100, axis: 'v' },
+            ],
+            ports: { source: 'bottom' as Side, target: 'top' as Side },
+          },
+        ],
+      ]),
+      groups: new Map([
+        [
+          'g',
+          {
+            x: 100,
+            y: 75,
+            width: 120,
+            height: 150,
+            title: { x: 100, y: 50 },
+          },
+        ],
+      ]),
+    };
+
+    // Before fix: title stays at x=100 (crossed by edge)
+    // After fix: title moves to x=80 (max clearance within room, 0px clearance)
+    clearTitles(graph, model);
+    const box = model.groups.get('g')!;
+    // Title should have moved left to the position with max clearance
+    expect(box.title.x).toBeLessThan(100);
+    // Should be at x=80 (left edge of valid range)
+    expect(box.title.x).toBeCloseTo(80, 4);
+    // And the title should no longer cross the edge (within SLACK tolerance)
+    expect(titleCrossings(graph, model)).toEqual([]);
   });
 });
