@@ -186,6 +186,18 @@ function freeAcross(
   return want;
 }
 
+// Whether a vertical run at an offset from the group's centre touches its top title.
+export function underTopTitle(
+  group: CNode,
+  width: number,
+  offset: number,
+  clearance: number
+): boolean {
+  const title = Math.max(0, group.minW - 2 * group.padX) / 2;
+  const mid = group.titleSide * (width / 2 - group.padX - title);
+  return !group.titleLow && title > 0 && Math.abs(offset - mid) < title + clearance;
+}
+
 // The routes of the own-member edges: between a group and its own member, either way, down from
 // the group's top to the member's top. On the grid it starts on the group's top border row (half
 // a cell inside it, so the route stays in the drawing), in a cell of the member's side no other
@@ -214,11 +226,7 @@ export function placeOwnEdges(c: Compound): void {
       });
       x = freeAcross(member.x + offset, taken, M.portPitch, member);
       frame = group.y - group.h / 2;
-      const title = Math.max(0, group.minW - 2 * group.padX) / 2;
-      // The title's middle: the group's, or `title` in from the padding of the title's side.
-      const mid = group.x + group.titleSide * (group.w / 2 - group.padX - title);
-      if (!group.titleLow && title > 0 && Math.abs(x - mid) < title + M.endLabelAcross)
-        frame += group.padTop;
+      if (underTopTitle(group, group.w, x - group.x, M.endLabelAcross)) frame += group.padTop;
     }
     e.route = fromGroup ? [x, frame, 0, x, top, 0] : [x, top, 0, x, frame, 0];
   }
