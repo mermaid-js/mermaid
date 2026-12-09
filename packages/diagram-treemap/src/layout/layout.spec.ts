@@ -1,6 +1,6 @@
 // cspell:words squarify squarified
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { inlineSpans, type Measurer } from '@mermaid-js/core/text';
+import { inlineSpans, markMonotone, type Measurer } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
 import { treemapTestTheme } from '../test-context.ts';
 import type { TreemapNode } from '../model.ts';
@@ -213,9 +213,9 @@ describe('layoutTreemap', () => {
     expect(layoutTreemap(m, context(theme)).leaves[0]!.label!.font.size).toBe(38);
   });
 
-  it('preserves descending size fitting and truncation for non-monotone custom measurers', () => {
+  it('preserves descending size fitting and truncation for non-monotone custom measurers even with colliding id', () => {
     const nonMonotone: Measurer = {
-      id: 'custom-non-monotone',
+      id: 'table',
       width(text, font) {
         if (text === 'leaf') {
           if (font.size === 38) return 144;
@@ -256,11 +256,11 @@ describe('layoutTreemap', () => {
         { name: 'huge', styles: ['font-size:2147483640px'], textStyles: [], astId: 'c:huge' },
       ],
     });
-    const monotone: Measurer = {
+    const monotone: Measurer = markMonotone({
       id: 'table',
       width: (_text, font) => (font.size <= 2_147_483_630 ? 500 : 1_000_000),
       metrics: halfEm.metrics,
-    };
+    });
     const l = layoutTreemap(
       m,
       context(theme, { nodeWidth: 100, nodeHeight: 300_000_000, padding: 0 }, monotone)

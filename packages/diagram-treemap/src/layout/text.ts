@@ -11,6 +11,7 @@
 import {
   decodeEntities,
   fontSizePx,
+  isMonotoneMeasurer,
   layoutLabel,
   Style,
   type FontKey,
@@ -140,10 +141,6 @@ function probeCut(
   }
   return { lo: 0, hi: 0, bestText: '', bestWidth: 0 };
 }
-
-/** Whether `measurer` is a built-in measurer whose widths grow monotonically with length and size. */
-export const isMonotoneMeasurer = (measurer: Measurer): boolean =>
-  measurer.id === 'table' || measurer.id === 'canvas';
 
 /**
  * v12's header truncation (`:262-292`): the whole text if it fits `space`; else the longest

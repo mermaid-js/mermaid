@@ -197,12 +197,10 @@ const withoutAst = (attrs: Attrs | undefined): Attrs | undefined =>
 const NO_ATTRS: Attrs = Object.freeze({});
 
 /**
- * The stream writer's `PLAIN_ATTRS` in a null-prototype record: each holds its keyword list (`k`,
- * undefined when empty, six at most) and prefix (`p`, ` name="`). Made once at load.
+ * The stream writer's `PLAIN_ATTRS`: each holds its keyword list (`k`, six at most) and its text
+ * up to the value (`p`, ` name="`), so one lookup both passes the name and writes it.
  */
-const PLAIN = new Map(
-  [...PLAIN_ATTRS].map(([n, k]) => [n, { k: k.size ? [...k] : undefined, p: ` ${n}="` }])
-);
+const PLAIN = new Map([...PLAIN_ATTRS].map(([n, k]) => [n, { k: [...k], p: ` ${n}="` }]));
 
 /** `TEXT_HOLDERS`, for a check with one property load. */
 const HOLDERS = recordOf(TEXT_HOLDERS);
@@ -455,9 +453,12 @@ function attrValue(
   value: string,
   keywords: readonly string[] | undefined
 ): string {
-  if (typeof raw !== 'string') return value;
-  if (keywords) for (const k of keywords) if (k === value) return value;
-  if ((name === 'd' || name === 'transform') && isBuilt(value)) return value;
+  if (
+    typeof raw !== 'string' ||
+    keywords?.includes(value) ||
+    ((name === 'd' || name === 'transform') && isBuilt(value))
+  )
+    return value;
   return (name === 'style' && rootStyleAttr(value)) || escAttr(value);
 }
 
@@ -482,15 +483,13 @@ class Stream implements StreamSvgWriter {
     return (this.user ??= usersOf(this.idPrefix)).ref(g);
   }
 
-  private attrChunk(tag: string, name: string, raw: unknown, blank: boolean): string {
+  private attrChunk(tag: string, name: string, raw: unknown): string {
     const known = PLAIN.get(name);
     if (known === undefined) checkName(tag, name);
     const prefix = known?.p ?? ` ${name}="`;
-    if (typeof raw === 'number' && !(name === 'rel' && blank)) return prefix + num(raw) + '"';
-    let value = typeof raw === 'string' ? raw : formatChecked(name, raw);
-    if (this.ref !== undefined && value === this.ref && (name === 'stroke' || name === 'fill'))
-      this.referred = true;
-    if (name === 'rel' && blank) value = BLANK_REL;
+    if (typeof raw === 'number') return prefix + num(raw) + '"';
+    const value = typeof raw === 'string' ? raw : formatChecked(name, raw);
+    if (value === this.ref && (name === 'stroke' || name === 'fill')) this.referred = true;
     return prefix + attrValue(name, raw, value, known?.k) + '"';
   }
 
@@ -502,8 +501,10 @@ class Stream implements StreamSvgWriter {
     for (const name in attrs) {
       const raw = (attrs as Record<string, unknown>)[name];
       if (raw === undefined || (!this.dataAst && name === AST)) continue;
-      if (blank && name === 'rel') rel = true;
-      s += this.attrChunk(tag, name, raw, blank);
+      if (blank && name === 'rel') {
+        rel = true;
+        s += ` rel="${BLANK_REL}"`;
+      } else s += this.attrChunk(tag, name, raw);
     }
     if (blank && !rel) s += ` rel="${BLANK_REL}"`;
     return s;

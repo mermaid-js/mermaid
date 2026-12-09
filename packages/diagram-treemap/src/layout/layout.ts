@@ -13,7 +13,12 @@
  * the complex leaf label truncated with `...`.
  */
 import type { RenderContext } from '@mermaid-js/core';
-import type { FontKey, MeasuredLabel, Measurer } from '@mermaid-js/core/text';
+import {
+  isMonotoneMeasurer,
+  type FontKey,
+  type MeasuredLabel,
+  type Measurer,
+} from '@mermaid-js/core/text';
 import type { MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 import { treemapLayoutConfig, type TreemapLayoutConfig } from '../config.ts';
 import { treemapValueFormat } from '../format/index.ts';
@@ -29,7 +34,6 @@ import {
 import {
   applyClassFont,
   blockOf,
-  isMonotoneMeasurer,
   parseClassFont,
   placed,
   placedBlock,

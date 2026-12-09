@@ -26,8 +26,7 @@ export function esc(text: string): string {
   return text.replace(RE_ESC, (c) => ESC[c] ?? '');
 }
 
-const RE_ATTR_WS = /[\t\n\r]/;
-const RE_ATTR_WS_G = /[\t\n\r]/g;
+const RE_ATTR_WS = /[\t\n\r]/g;
 const ATTR_WS: Readonly<Record<string, string>> = { '\t': '&#9;', '\n': '&#10;', '\r': '&#13;' };
 
 /**
@@ -36,8 +35,7 @@ const ATTR_WS: Readonly<Record<string, string>> = { '\t': '&#9;', '\n': '&#10;',
  */
 export function escAttr(value: string): string {
   if (!RE_MAYBE_ESC_ATTR.test(value)) return value;
-  const e = esc(value);
-  return RE_ATTR_WS.test(e) ? e.replace(RE_ATTR_WS_G, (c) => ATTR_WS[c] as string) : e;
+  return esc(value).replace(RE_ATTR_WS, (c) => ATTR_WS[c] as string);
 }
 
 // The two decimals of a coordinate, by hundredths. Building the string from integers is
@@ -53,15 +51,10 @@ export function num(value: number): string {
   if (!Number.isFinite(value)) throw new RangeError(`Cannot write the number ${value} into SVG`);
   const n = Math.round(value * 100);
   if (n === 0) return '0';
-  if (n > 0) {
-    if (n < 1e11) {
-      const q = Math.floor(n / 100);
-      return q + (FRACTION[n - q * 100] as string);
-    }
-  } else if (n > -1e11) {
-    const m = -n;
+  const m = n < 0 ? -n : n;
+  if (m < 1e11) {
     const q = Math.floor(m / 100);
-    return '-' + q + (FRACTION[m - q * 100] as string);
+    return (n < 0 ? '-' : '') + q + (FRACTION[m - q * 100] as string);
   }
   return String(n / 100);
 }

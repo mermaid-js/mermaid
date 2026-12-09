@@ -2,6 +2,7 @@
 // Core never imports this module; `mermaid` injects the selected measurer into the render
 // context, so core stays free of the DOM (R-ARCH-1).
 import {
+  markMonotone,
   SMALLER,
   Style,
   tableMeasurer,
@@ -91,32 +92,28 @@ export function canvasMeasurer(): Measurer | null {
     }
   };
 
-  const select = (font: FontKey, style: StyleBits): void => {
+  const select = (font: FontKey, style: StyleBits): FontCache | undefined => {
     if (fonts?.size !== faces) {
       faces = fonts?.size;
       entries.clear();
       lastStyle = -1;
     }
-    if (
-      style === lastStyle &&
-      font.size === lastFont?.size &&
-      font.weight === lastFont.weight &&
-      font.family === lastFont.family
-    )
-      return;
+    if (font === lastFont && style === lastStyle) return lastEntry;
     lastFont = font;
     lastStyle = style;
-    lastCss = cssFont(font, style);
-    lastEntry = entries.get(lastCss);
+    return (lastEntry = entries.get((lastCss = cssFont(font, style))));
   };
 
-  return {
+  const use = (): void => {
+    if (lastCss !== current) ctx.font = current = lastCss;
+  };
+
+  return markMonotone({
     id: 'canvas',
     width(text, font, style) {
-      select(font, style);
-      const hit = lastEntry?.w.get(text);
+      const hit = select(font, style)?.w.get(text);
       if (hit !== undefined) return hit;
-      if (lastCss !== current) ctx.font = current = lastCss;
+      use();
       const w = ctx.measureText(text).width;
       if (loaded(text)) {
         const map = entry().w;
@@ -126,22 +123,17 @@ export function canvasMeasurer(): Measurer | null {
       return w;
     },
     metrics(font) {
-      select(font, 0);
-      if (lastEntry?.m) return lastEntry.m;
-      if (lastCss !== current) ctx.font = current = lastCss;
-      const m = ctx.measureText('Mg');
-      if (m.fontBoundingBoxAscent === undefined || m.fontBoundingBoxDescent === undefined)
-        return tableMeasurer.metrics(font);
-      const out: VerticalMetrics = {
-        ascent: m.fontBoundingBoxAscent,
-        descent: m.fontBoundingBoxDescent,
-        lineHeight: m.fontBoundingBoxAscent + m.fontBoundingBoxDescent,
-      };
+      const hit = select(font, 0)?.m;
+      if (hit) return hit;
+      use();
+      const { fontBoundingBoxAscent: a, fontBoundingBoxDescent: d } = ctx.measureText('Mg');
+      if (a === undefined || d === undefined) return tableMeasurer.metrics(font);
+      const out: VerticalMetrics = { ascent: a, descent: d, lineHeight: a + d };
       if (loaded('Mg')) entry().m = out;
       else current = '';
       return out;
     },
-  };
+  });
 }
 
 let shared: Measurer | undefined;
