@@ -313,6 +313,16 @@ jobs:
       contents: read
       pull-requests: write
     steps:
+      - env:
+          SCOPE: ${{ needs.changes.result }}
+          LINT: ${{ needs.lint.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "changes, related-tests, lint, typecheck, build, structure, tests, docs-tests: $RESULTS"
+          if [ "$SCOPE" != "success" ] || [ "$LINT" != "success" ]; then exit 1; fi
+          for result in $RESULTS; do
+            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then exit 1; fi
+          done
       - name: Clear stale fallow comment on docs-only PRs
         if: >-
           ${{ !cancelled() && github.event_name == 'pull_request'
@@ -341,16 +351,6 @@ jobs:
               '✅ **Fallow PR audit skipped (docs-only)** — previously reported code findings no longer apply.',
             ].join('\n');
             await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
-      - env:
-          SCOPE: ${{ needs.changes.result }}
-          LINT: ${{ needs.lint.result }}
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "changes, related-tests, lint, typecheck, build, structure, tests, docs-tests: $RESULTS"
-          if [ "$SCOPE" != "success" ] || [ "$LINT" != "success" ]; then exit 1; fi
-          for result in $RESULTS; do
-            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then exit 1; fi
-          done
 
   tests:
     # `pnpm test` (the rest of `pnpm check`) split across runners: about 13 minutes on one 4-vCPU runner, CPU-bound,
