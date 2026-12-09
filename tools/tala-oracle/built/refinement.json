@@ -1,0 +1,912 @@
+[
+  {
+    "name": "fuzz-2745-dejitter",
+    "why": "a U-turn is left as it is; a move that takes a port past the nearest bend across the move is refused; a move that takes an end past its second bend along the move is refused; a moved end segment that would cross a node is refused; a move that puts more routes through the node is refused",
+    "stage": "Dejitter",
+    "nodes": [
+      {
+        "id": 1,
+        "x": 67,
+        "y": 1,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 50,
+        "y": 50,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      },
+      {
+        "id": 3,
+        "x": 22,
+        "y": 66,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 3,
+        "to": 1,
+        "points": [
+          [28, 66],
+          [38, 66],
+          [38, 64],
+          [75, 64],
+          [75, 9]
+        ]
+      },
+      {
+        "from": 3,
+        "to": 2,
+        "points": [
+          [26, 66],
+          [46, 66],
+          [46, 8],
+          [50, 8],
+          [50, 56]
+        ]
+      },
+      {
+        "from": 3,
+        "to": 2,
+        "points": [
+          [30, 66],
+          [30, 66],
+          [30, 52],
+          [50, 52]
+        ]
+      },
+      {
+        "from": 1,
+        "to": 3,
+        "points": [
+          [67, 1],
+          [60, 1],
+          [60, 68],
+          [22, 68]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "fuzz-8958-swap",
+    "why": "Swap runs up to four rounds; a swap may keep the number of crossings; a swap must shorten the node's own cost; a tie of the node's own costs keeps the plain swap; the six nearest siblings are tried",
+    "stage": "Swap",
+    "nodes": [
+      {
+        "id": 1,
+        "x": 405,
+        "y": 205,
+        "width": 80,
+        "height": 100,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 220,
+        "y": 405,
+        "width": 60,
+        "height": 60,
+        "container": 0
+      },
+      {
+        "id": 3,
+        "x": 0,
+        "y": 200,
+        "width": 40,
+        "height": 60,
+        "container": 0
+      },
+      {
+        "id": 4,
+        "x": 410,
+        "y": 640,
+        "width": 80,
+        "height": 80,
+        "container": 0
+      },
+      {
+        "id": 5,
+        "x": 400,
+        "y": 20,
+        "width": 40,
+        "height": 40,
+        "container": 0
+      },
+      {
+        "id": 8,
+        "x": 590,
+        "y": 405,
+        "width": 60,
+        "height": 60,
+        "container": 0
+      },
+      {
+        "id": 9,
+        "x": 200,
+        "y": 590,
+        "width": 100,
+        "height": 100,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 1,
+        "to": 3,
+        "points": []
+      },
+      {
+        "from": 3,
+        "to": 8,
+        "points": []
+      }
+    ]
+  },
+  {
+    "name": "fuzz-8974-equidistance",
+    "why": "up to five more passes along an axis that moved; the target is rounded; a tie between the solo and the group move moves the group; a move that keeps the length is a candidate",
+    "stage": "Equidistance",
+    "nodes": [
+      {
+        "id": 1,
+        "x": 5,
+        "y": 240,
+        "width": 100,
+        "height": 100,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 410,
+        "y": 190,
+        "width": 60,
+        "height": 60,
+        "container": 0
+      },
+      {
+        "id": 4,
+        "x": 580,
+        "y": 360,
+        "width": 100,
+        "height": 40,
+        "container": 0
+      },
+      {
+        "id": 5,
+        "x": 420,
+        "y": -40,
+        "width": 80,
+        "height": 60,
+        "container": 0
+      },
+      {
+        "id": 6,
+        "x": 160,
+        "y": 400,
+        "width": 100,
+        "height": 100,
+        "container": 0
+      },
+      {
+        "id": 7,
+        "x": 390,
+        "y": 560,
+        "width": 80,
+        "height": 80,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 6,
+        "to": 7,
+        "points": []
+      },
+      {
+        "from": 7,
+        "to": 6,
+        "points": []
+      },
+      {
+        "from": 4,
+        "to": 5,
+        "points": []
+      },
+      {
+        "from": 2,
+        "to": 5,
+        "points": []
+      },
+      {
+        "from": 1,
+        "to": 6,
+        "points": []
+      },
+      {
+        "from": 2,
+        "to": 5,
+        "points": []
+      },
+      {
+        "from": 6,
+        "to": 5,
+        "points": []
+      },
+      {
+        "from": 6,
+        "to": 4,
+        "points": []
+      },
+      {
+        "from": 1,
+        "to": 7,
+        "points": []
+      }
+    ]
+  },
+  {
+    "name": "fuzz-3996-dejitter",
+    "why": "a U-turn is left as it is; a move that takes an end past its second bend along the move is refused; SIGN_FLIP_PADDING counts a near miss of a bend as passing it; bends up to JITTER_THRESHOLD apart are a jitter",
+    "stage": "Dejitter",
+    "nodes": [
+      {
+        "id": 1,
+        "x": 46,
+        "y": 0,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 2,
+        "y": 58,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      },
+      {
+        "id": 3,
+        "x": 6,
+        "y": 63,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 3,
+        "to": 2,
+        "points": [
+          [12, 63],
+          [4, 58]
+        ]
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "points": [
+          [48, 0],
+          [58, 0],
+          [58, 66],
+          [2, 66]
+        ]
+      },
+      {
+        "from": 1,
+        "to": 3,
+        "points": [
+          [54, 2],
+          [39, 2],
+          [39, 67],
+          [6, 67]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "fuzz-6504-align",
+    "why": "Align runs alignAxes until nothing changes; a slide that puts a node between the ends is refused",
+    "stage": "Align",
+    "nodes": [
+      {
+        "id": 1,
+        "x": 360,
+        "y": 405,
+        "width": 100,
+        "height": 60,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 200,
+        "y": 0,
+        "width": 40,
+        "height": 100,
+        "container": 0
+      },
+      {
+        "id": 3,
+        "x": -40,
+        "y": 390,
+        "width": 100,
+        "height": 40,
+        "container": 0
+      },
+      {
+        "id": 4,
+        "x": 395,
+        "y": 210,
+        "width": 80,
+        "height": 40,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 2,
+        "to": 1,
+        "points": []
+      },
+      {
+        "from": 1,
+        "to": 4,
+        "points": []
+      },
+      {
+        "from": 4,
+        "to": 2,
+        "points": []
+      }
+    ]
+  },
+  {
+    "name": "fuzz-8594-balancesymmetry",
+    "why": "the move along x is floored; neighbours under half the largest area are uneven",
+    "stage": "BalanceSymmetry",
+    "nodes": [
+      {
+        "id": 1,
+        "x": 20,
+        "y": 600,
+        "width": 60,
+        "height": 60,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 195,
+        "y": 200,
+        "width": 100,
+        "height": 100,
+        "container": 0
+      },
+      {
+        "id": 3,
+        "x": 0,
+        "y": 195,
+        "width": 100,
+        "height": 100,
+        "container": 0
+      },
+      {
+        "id": 4,
+        "x": 595,
+        "y": 580,
+        "width": 40,
+        "height": 40,
+        "container": 0
+      },
+      {
+        "id": 5,
+        "x": 220,
+        "y": 605,
+        "width": 40,
+        "height": 40,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 4,
+        "to": 2,
+        "points": []
+      },
+      {
+        "from": 1,
+        "to": 3,
+        "points": []
+      },
+      {
+        "from": 5,
+        "to": 4,
+        "points": []
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "points": []
+      },
+      {
+        "from": 4,
+        "to": 2,
+        "points": []
+      }
+    ]
+  },
+  {
+    "name": "fuzz-8084-balancesymmetry",
+    "why": "the move along y is floored",
+    "stage": "BalanceSymmetry",
+    "nodes": [
+      {
+        "id": 1,
+        "x": 205,
+        "y": 0,
+        "width": 80,
+        "height": 60,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 195,
+        "y": 195,
+        "width": 40,
+        "height": 80,
+        "container": 0
+      },
+      {
+        "id": 4,
+        "x": 400,
+        "y": 420,
+        "width": 100,
+        "height": 80,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 4,
+        "to": 1,
+        "points": []
+      },
+      {
+        "from": 4,
+        "to": 2,
+        "points": []
+      }
+    ]
+  },
+  {
+    "name": "fuzz-2855-dejitter",
+    "why": "a U-turn is left as it is; a move that spills the node out of its container is refused",
+    "stage": "Dejitter",
+    "nodes": [
+      {
+        "id": 100,
+        "x": -10,
+        "y": -10,
+        "width": 108,
+        "height": 81,
+        "container": 0
+      },
+      {
+        "id": 1,
+        "x": 11,
+        "y": 23,
+        "width": 8,
+        "height": 8,
+        "container": 100
+      },
+      {
+        "id": 2,
+        "x": 7,
+        "y": 4,
+        "width": 8,
+        "height": 8,
+        "container": 100
+      },
+      {
+        "id": 3,
+        "x": 30,
+        "y": 55,
+        "width": 16,
+        "height": 8,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 2,
+        "to": 3,
+        "points": [
+          [15, 6],
+          [29, 6],
+          [29, 68],
+          [30, 68],
+          [30, 57]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "fuzz-7974-align",
+    "why": "a tie between the two slides takes the later one",
+    "stage": "Align",
+    "nodes": [
+      {
+        "id": 1,
+        "x": 420,
+        "y": 620,
+        "width": 40,
+        "height": 80,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 620,
+        "y": 400,
+        "width": 60,
+        "height": 60,
+        "container": 0
+      },
+      {
+        "id": 3,
+        "x": 600,
+        "y": -10,
+        "width": 60,
+        "height": 60,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 2,
+        "to": 1,
+        "points": []
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "points": []
+      }
+    ]
+  },
+  {
+    "name": "fuzz-3223-dejitter",
+    "why": "a diagonal edge moves only its port, decided before the move",
+    "stage": "Dejitter",
+    "nodes": [
+      {
+        "id": 1,
+        "x": 45,
+        "y": 32,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 33,
+        "y": 27,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      },
+      {
+        "id": 3,
+        "x": 62,
+        "y": 7,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 3,
+        "to": 2,
+        "points": [
+          [64, 15],
+          [41, 27]
+        ]
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "points": [
+          [33, 27],
+          [61, 27],
+          [61, 15],
+          [68, 15]
+        ]
+      },
+      {
+        "from": 2,
+        "to": 1,
+        "points": [
+          [39, 27],
+          [31, 27],
+          [31, 47],
+          [45, 47],
+          [45, 34]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "fuzz-6704-swap",
+    "why": "a swap may keep the number of crossings; a tie of graph lengths takes the smart swap (swap.ts prefersSmart)",
+    "stage": "Swap",
+    "nodes": [
+      {
+        "id": 100,
+        "x": 630,
+        "y": 610,
+        "width": 80,
+        "height": 100,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 640,
+        "y": 620,
+        "width": 60,
+        "height": 80,
+        "container": 100
+      },
+      {
+        "id": 1,
+        "x": 195,
+        "y": 395,
+        "width": 80,
+        "height": 80,
+        "container": 0
+      },
+      {
+        "id": 3,
+        "x": 205,
+        "y": 595,
+        "width": 80,
+        "height": 80,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 3,
+        "to": 2,
+        "points": []
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "points": []
+      },
+      {
+        "from": 3,
+        "to": 2,
+        "points": []
+      }
+    ]
+  },
+  {
+    "name": "fuzz-7647-align",
+    "why": "a diagonal pair closer than CONNECTED_NODE_GAP aligns on one axis only; a slide that puts a node between the ends is refused",
+    "stage": "Align",
+    "nodes": [
+      {
+        "id": 1,
+        "x": 590,
+        "y": 190,
+        "width": 80,
+        "height": 80,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 400,
+        "y": 20,
+        "width": 100,
+        "height": 100,
+        "container": 0
+      },
+      {
+        "id": 3,
+        "x": 640,
+        "y": 395,
+        "width": 40,
+        "height": 40,
+        "container": 0
+      },
+      {
+        "id": 5,
+        "x": 405,
+        "y": 410,
+        "width": 100,
+        "height": 100,
+        "container": 0
+      },
+      {
+        "id": 6,
+        "x": 360,
+        "y": 160,
+        "width": 80,
+        "height": 80,
+        "container": 0
+      },
+      {
+        "id": 7,
+        "x": 560,
+        "y": 560,
+        "width": 60,
+        "height": 60,
+        "container": 0
+      },
+      {
+        "id": 8,
+        "x": 160,
+        "y": -40,
+        "width": 60,
+        "height": 60,
+        "container": 0
+      },
+      {
+        "id": 9,
+        "x": -10,
+        "y": 5,
+        "width": 40,
+        "height": 80,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 1,
+        "to": 2,
+        "points": []
+      },
+      {
+        "from": 5,
+        "to": 7,
+        "points": []
+      },
+      {
+        "from": 1,
+        "to": 8,
+        "points": []
+      },
+      {
+        "from": 5,
+        "to": 1,
+        "points": []
+      }
+    ]
+  },
+  {
+    "name": "dejitter-diagonal-levelled",
+    "why": "the review's case: the move levels a diagonal edge, whose far end stays",
+    "stage": "Dejitter",
+    "nodes": [
+      {
+        "id": 1,
+        "x": 4,
+        "y": 4,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 20,
+        "y": 3,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      },
+      {
+        "id": 3,
+        "x": 60,
+        "y": 7,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 1,
+        "to": 2,
+        "points": [
+          [12, 4],
+          [16, 4],
+          [16, 3],
+          [20, 3]
+        ]
+      },
+      {
+        "from": 1,
+        "to": 3,
+        "points": [
+          [8, 12],
+          [60, 11]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "dejitter-symmetry-refused",
+    "why": "a move that makes the node less symmetrical is refused",
+    "stage": "Dejitter",
+    "nodes": [
+      {
+        "id": 1,
+        "x": 100,
+        "y": 100,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      },
+      {
+        "id": 2,
+        "x": 60,
+        "y": 100,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      },
+      {
+        "id": 3,
+        "x": 140,
+        "y": 100,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      },
+      {
+        "id": 4,
+        "x": 120,
+        "y": 40,
+        "width": 8,
+        "height": 8,
+        "container": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": 1,
+        "to": 2,
+        "points": [
+          [100, 104],
+          [68, 104]
+        ]
+      },
+      {
+        "from": 1,
+        "to": 3,
+        "points": [
+          [108, 104],
+          [140, 104]
+        ]
+      },
+      {
+        "from": 1,
+        "to": 4,
+        "points": [
+          [104, 100],
+          [104, 80],
+          [124, 80],
+          [124, 48]
+        ]
+      }
+    ]
+  }
+]

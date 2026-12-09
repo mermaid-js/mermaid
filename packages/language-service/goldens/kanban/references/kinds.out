@@ -1,0 +1,25 @@
+@ 2:3  |todo
+  2:3-2:7 "todo"
+  10:3-10:7 "todo"
+@ 3:5  |a@{ assigned: knsv }
+  3:5-3:6 "a"
+@ 3:19  a@{ assigned: |knsv }
+  3:19-3:23 "knsv"
+  4:20-4:24 "knsv"
+  6:17-6:21 "knsv"
+@ 4:20  b@{ assigned: "|knsv" }
+  3:19-3:23 "knsv"
+  4:20-4:24 "knsv"
+  6:17-6:21 "knsv"
+@ 6:17  assigned: |knsv
+  3:19-3:23 "knsv"
+  4:20-4:24 "knsv"
+  6:17-6:21 "knsv"
+@ 8:19  d@{ assigned: |bob }
+  8:19-8:22 "bob"
+@ 9:8  :::|hot
+  9:8-9:11 "hot"
+  12:13-12:16 "hot"
+@ 12:13  :::cold |hot
+  9:8-9:11 "hot"
+  12:13-12:16 "hot"

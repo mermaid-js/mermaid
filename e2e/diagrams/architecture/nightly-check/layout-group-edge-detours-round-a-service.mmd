@@ -1,0 +1,15 @@
+---
+description: >-
+  #767: the group-to-group edge needed three bends, and its middle run would cross service C,
+  which the other two edges put between the groups, so it went round C. Since D720 the group
+  edge's sides hold too: H sits right of G, and the edge is one S clear of C.
+---
+architecture-beta
+  group g(cloud)[G]
+  service a(server)[A] in g
+  group h(database)[H]
+  service b(server)[B] in h
+  service c(server)[C]
+  a:B -- T:c
+  b:T -- B:c
+  a{group}:R -- L:b{group}

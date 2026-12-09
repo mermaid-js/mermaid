@@ -1,0 +1,818 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "mermaid-kanban",
+  "scopeName": "source.mermaid-kanban",
+  "fileTypes": [
+    "mmd",
+    "mermaid"
+  ],
+  "patterns": [
+    {
+      "include": "#front-matter-start"
+    },
+    {
+      "include": "#mode-INITIAL"
+    }
+  ],
+  "repository": {
+    "trivia-0": {
+      "match": "(?i)^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+      "name": "comment.line.mermaid-kanban"
+    },
+    "trivia-1": {
+      "begin": "(?i)[^\\S\\n]*%%\\{",
+      "end": "(?i)\\}%%",
+      "name": "meta.embedded.mermaid-kanban"
+    },
+    "rule-0": {
+      "begin": "(?i)@\\{",
+      "end": "((?i)\\})",
+      "patterns": [
+        {
+          "include": "#mode-shapeData"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "meta.embedded.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "meta.embedded.mermaid-kanban"
+        }
+      }
+    },
+    "phase-acc": {
+      "begin": "\\G(?!(?!(?i)^[^\\S\\n]*%%(?!\\{)[^\\n]+|(?i)[^\\S\\n]*%%\\{)(?=(?i)accDescr[\\t ]*\\{))",
+      "end": "(?!(?i)^[^\\S\\n]*%%(?!\\{)[^\\n]+|(?i)[^\\S\\n]*%%\\{)((?i)accTitle[\\t ]*:[^\\n\\u2028\\u2029]*)|(?!(?i)^[^\\S\\n]*%%(?!\\{)[^\\n]+|(?i)[^\\S\\n]*%%\\{)((?i)accDescr[\\t ]*:[^\\n\\u2028\\u2029]*)|(?!(?i)^[^\\S\\n]*%%(?!\\{)[^\\n]+|(?i)[^\\S\\n]*%%\\{)(?=(?i)accDescr[\\t ]*\\{)",
+      "patterns": [
+        {
+          "include": "#mode-acc"
+        }
+      ],
+      "endCaptures": {
+        "1": {
+          "name": "keyword.control.mermaid-kanban"
+        },
+        "2": {
+          "name": "keyword.control.mermaid-kanban"
+        }
+      }
+    },
+    "switch-acc-10": {
+      "begin": "(?!(?i)accTitle[\\t ]*:[^\\n\\u2028\\u2029]*|(?i)accDescr[\\t ]*:[^\\n\\u2028\\u2029]*)(?:\\G|(?!(?i)[^}]*\\}))(?i)accDescr[\\t ]*\\{",
+      "end": "(?!(?i)^[^\\S\\n]*%%(?!\\{)[^\\n]+|(?i)[^\\S\\n]*%%\\{)(?=(?i)[^}]*\\})",
+      "patterns": [
+        {
+          "include": "#mode-accBlock"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.control.mermaid-kanban"
+        }
+      }
+    },
+    "rule-6": {
+      "begin": "(?i)(?<=^|\\n)[\\t ]+(?=accTitle[\\t ]*:|accDescr[\\t ]*[:{])",
+      "end": "(?!\\G)((?i)[^}]*\\})|(?!\\G)",
+      "applyEndPatternLast": 1,
+      "patterns": [
+        {
+          "include": "#phase-acc"
+        },
+        {
+          "include": "#switch-acc-10"
+        }
+      ],
+      "endCaptures": {
+        "1": {
+          "name": "keyword.control.mermaid-kanban"
+        }
+      }
+    },
+    "rule-7": {
+      "begin": "(?i)(?<=^|\\n)(?=accTitle[\\t ]*:|accDescr[\\t ]*[:{])",
+      "end": "(?!\\G)((?i)[^}]*\\})|(?!\\G)",
+      "applyEndPatternLast": 1,
+      "patterns": [
+        {
+          "include": "#phase-acc"
+        },
+        {
+          "include": "#switch-acc-10"
+        }
+      ],
+      "endCaptures": {
+        "1": {
+          "name": "keyword.control.mermaid-kanban"
+        }
+      }
+    },
+    "rule-13": {
+      "match": "(?i)\\s*%%.*",
+      "name": "comment.line.mermaid-kanban"
+    },
+    "rule-14": {
+      "match": "(?i)kanban\\b",
+      "name": "keyword.control.mermaid-kanban"
+    },
+    "rule-15": {
+      "begin": "(?i):::",
+      "end": "((?i).+)|((?i)\\n)",
+      "patterns": [
+        {
+          "include": "#mode-class"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.operator.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "variable.other.mermaid-kanban"
+        }
+      }
+    },
+    "rule-18": {
+      "begin": "(?i)::icon\\(",
+      "end": "((?i)\\))",
+      "patterns": [
+        {
+          "include": "#mode-icon"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.control.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      }
+    },
+    "rule-19": {
+      "match": "(?i)[\\s]+[\\n]"
+    },
+    "rule-20": {
+      "match": "(?i)[\\n]+"
+    },
+    "rule-23": {
+      "begin": "(?i)-\\)",
+      "end": "((?i)[\\)]\\))|((?i)[\\)])|((?i)[\\]])|((?i)\\}\\})|((?i)\\(-)|((?i)-\\))|((?i)\\(\\()|((?i)\\()",
+      "patterns": [
+        {
+          "include": "#mode-node"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "2": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "3": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "4": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "5": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "6": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "7": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "8": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      }
+    },
+    "rule-24": {
+      "begin": "(?i)\\(-",
+      "end": "((?i)[\\)]\\))|((?i)[\\)])|((?i)[\\]])|((?i)\\}\\})|((?i)\\(-)|((?i)-\\))|((?i)\\(\\()|((?i)\\()",
+      "patterns": [
+        {
+          "include": "#mode-node"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "2": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "3": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "4": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "5": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "6": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "7": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "8": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      }
+    },
+    "rule-25": {
+      "begin": "(?i)\\)\\)",
+      "end": "((?i)[\\)]\\))|((?i)[\\)])|((?i)[\\]])|((?i)\\}\\})|((?i)\\(-)|((?i)-\\))|((?i)\\(\\()|((?i)\\()",
+      "patterns": [
+        {
+          "include": "#mode-node"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "2": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "3": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "4": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "5": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "6": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "7": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "8": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      }
+    },
+    "rule-26": {
+      "begin": "(?i)\\)",
+      "end": "((?i)[\\)]\\))|((?i)[\\)])|((?i)[\\]])|((?i)\\}\\})|((?i)\\(-)|((?i)-\\))|((?i)\\(\\()|((?i)\\()",
+      "patterns": [
+        {
+          "include": "#mode-node"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "2": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "3": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "4": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "5": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "6": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "7": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "8": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      }
+    },
+    "rule-27": {
+      "begin": "(?i)\\(\\(",
+      "end": "((?i)[\\)]\\))|((?i)[\\)])|((?i)[\\]])|((?i)\\}\\})|((?i)\\(-)|((?i)-\\))|((?i)\\(\\()|((?i)\\()",
+      "patterns": [
+        {
+          "include": "#mode-node"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "2": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "3": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "4": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "5": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "6": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "7": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "8": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      }
+    },
+    "rule-28": {
+      "begin": "(?i)\\{\\{",
+      "end": "((?i)[\\)]\\))|((?i)[\\)])|((?i)[\\]])|((?i)\\}\\})|((?i)\\(-)|((?i)-\\))|((?i)\\(\\()|((?i)\\()",
+      "patterns": [
+        {
+          "include": "#mode-node"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "2": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "3": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "4": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "5": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "6": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "7": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "8": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      }
+    },
+    "rule-29": {
+      "begin": "(?i)\\(",
+      "end": "((?i)[\\)]\\))|((?i)[\\)])|((?i)[\\]])|((?i)\\}\\})|((?i)\\(-)|((?i)-\\))|((?i)\\(\\()|((?i)\\()",
+      "patterns": [
+        {
+          "include": "#mode-node"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "2": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "3": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "4": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "5": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "6": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "7": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "8": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      }
+    },
+    "rule-30": {
+      "begin": "(?i)\\[",
+      "end": "((?i)[\\)]\\))|((?i)[\\)])|((?i)[\\]])|((?i)\\}\\})|((?i)\\(-)|((?i)-\\))|((?i)\\(\\()|((?i)\\()",
+      "patterns": [
+        {
+          "include": "#mode-node"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "2": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "3": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "4": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "5": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "6": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "7": {
+          "name": "punctuation.definition.mermaid-kanban"
+        },
+        "8": {
+          "name": "punctuation.definition.mermaid-kanban"
+        }
+      }
+    },
+    "rule-31": {
+      "match": "(?i)[\\s]+"
+    },
+    "rule-32": {
+      "match": "(?i)[^\\(\\[\\n\\)\\{\\}@]+",
+      "name": "variable.other.mermaid-kanban"
+    },
+    "mode-INITIAL": {
+      "patterns": [
+        {
+          "include": "#trivia-0"
+        },
+        {
+          "include": "#trivia-1"
+        },
+        {
+          "include": "#rule-0"
+        },
+        {
+          "include": "#rule-6"
+        },
+        {
+          "include": "#rule-7"
+        },
+        {
+          "include": "#rule-13"
+        },
+        {
+          "include": "#rule-14"
+        },
+        {
+          "include": "#rule-15"
+        },
+        {
+          "include": "#rule-18"
+        },
+        {
+          "include": "#rule-19"
+        },
+        {
+          "include": "#rule-20"
+        },
+        {
+          "include": "#rule-23"
+        },
+        {
+          "include": "#rule-24"
+        },
+        {
+          "include": "#rule-25"
+        },
+        {
+          "include": "#rule-26"
+        },
+        {
+          "include": "#rule-27"
+        },
+        {
+          "include": "#rule-28"
+        },
+        {
+          "include": "#rule-29"
+        },
+        {
+          "include": "#rule-30"
+        },
+        {
+          "include": "#rule-31"
+        },
+        {
+          "include": "#rule-32"
+        }
+      ]
+    },
+    "mode-acc": {
+      "patterns": [
+        {
+          "include": "#trivia-0"
+        },
+        {
+          "include": "#trivia-1"
+        }
+      ]
+    },
+    "rule-12": {
+      "match": "(?i)[^}]+",
+      "name": "keyword.control.mermaid-kanban"
+    },
+    "mode-accBlock": {
+      "patterns": [
+        {
+          "include": "#trivia-0"
+        },
+        {
+          "include": "#trivia-1"
+        },
+        {
+          "include": "#rule-12"
+        }
+      ]
+    },
+    "mode-class": {
+      "patterns": [
+        {
+          "include": "#trivia-0"
+        },
+        {
+          "include": "#trivia-1"
+        }
+      ]
+    },
+    "rule-21": {
+      "match": "(?i)[^\\)]+",
+      "name": "string.quoted.mermaid-kanban"
+    },
+    "mode-icon": {
+      "patterns": [
+        {
+          "include": "#trivia-0"
+        },
+        {
+          "include": "#trivia-1"
+        },
+        {
+          "include": "#rule-21"
+        }
+      ]
+    },
+    "rule-34": {
+      "begin": "(?i)[\"][`]",
+      "end": "((?i)[`][\"])",
+      "patterns": [
+        {
+          "include": "#mode-nstr2"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "string.quoted.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "string.quoted.mermaid-kanban"
+        }
+      }
+    },
+    "rule-37": {
+      "begin": "(?i)[\"]",
+      "end": "((?i)[\"])",
+      "patterns": [
+        {
+          "include": "#mode-nstr"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "string.quoted.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "string.quoted.mermaid-kanban"
+        }
+      }
+    },
+    "rule-48": {
+      "match": "(?i)[^\\)\\]\\(\\}]+",
+      "name": "string.quoted.mermaid-kanban"
+    },
+    "rule-49": {
+      "match": "(?i).+(?!\\(\\()",
+      "name": "string.quoted.mermaid-kanban"
+    },
+    "mode-node": {
+      "patterns": [
+        {
+          "include": "#trivia-0"
+        },
+        {
+          "include": "#trivia-1"
+        },
+        {
+          "include": "#rule-34"
+        },
+        {
+          "include": "#rule-37"
+        },
+        {
+          "include": "#rule-48"
+        },
+        {
+          "include": "#rule-49"
+        }
+      ]
+    },
+    "rule-38": {
+      "match": "(?i)(?:<\\w+\\b(?:[^<>\"=]|=(?!\")|=\"[^<>\"]*\")*>|[^\"])+",
+      "name": "string.quoted.mermaid-kanban"
+    },
+    "mode-nstr": {
+      "patterns": [
+        {
+          "include": "#trivia-0"
+        },
+        {
+          "include": "#trivia-1"
+        },
+        {
+          "include": "#rule-38"
+        }
+      ]
+    },
+    "rule-35": {
+      "match": "(?i)(?:<\\w+\\b(?:[^<>\"`=]|=(?!\")|=\"[^<>\"`]*\")*>|[^`\"])+",
+      "name": "string.quoted.mermaid-kanban"
+    },
+    "mode-nstr2": {
+      "patterns": [
+        {
+          "include": "#trivia-0"
+        },
+        {
+          "include": "#trivia-1"
+        },
+        {
+          "include": "#rule-35"
+        }
+      ]
+    },
+    "rule-1": {
+      "begin": "(?i)\"",
+      "end": "((?i)\")",
+      "patterns": [
+        {
+          "include": "#mode-shapeDataStr"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "string.quoted.mermaid-kanban"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "string.quoted.mermaid-kanban"
+        }
+      }
+    },
+    "rule-4": {
+      "match": "(?i)(?:<\\w+\\b(?:[^<>\"}^=]|=(?!\")|=\"[^<>\"}^]*\")*>|[^}^\"])+",
+      "name": "meta.embedded.mermaid-kanban"
+    },
+    "mode-shapeData": {
+      "patterns": [
+        {
+          "include": "#trivia-0"
+        },
+        {
+          "include": "#trivia-1"
+        },
+        {
+          "include": "#rule-1"
+        },
+        {
+          "include": "#rule-4"
+        }
+      ]
+    },
+    "rule-3": {
+      "match": "(?i)(?:<\\w+\\b(?:[^<>\"=]|=(?!\")|=\"[^<>\"]*\")*>|[^\"])+",
+      "name": "string.quoted.mermaid-kanban"
+    },
+    "mode-shapeDataStr": {
+      "patterns": [
+        {
+          "include": "#trivia-0"
+        },
+        {
+          "include": "#trivia-1"
+        },
+        {
+          "include": "#rule-3"
+        }
+      ]
+    },
+    "front-matter-start": {
+      "begin": "\\A(?=[^\\S\\n]*(?:---[^\\S\\n]*)?$)",
+      "end": "(?=\\S)",
+      "applyEndPatternLast": 1,
+      "patterns": [
+        {
+          "include": "#front-matter"
+        }
+      ]
+    },
+    "front-matter": {
+      "begin": "^[^\\S\\n]*---[^\\S\\n]*$",
+      "beginCaptures": {
+        "0": {
+          "name": "meta.embedded.mermaid-kanban"
+        }
+      },
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#front-matter-body"
+        },
+        {
+          "match": "#.*",
+          "name": "comment.line.mermaid-kanban"
+        },
+        {
+          "match": "^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))",
+          "name": "variable.other.mermaid-kanban"
+        }
+      ]
+    },
+    "front-matter-body": {
+      "begin": "^[^\\S\\n]*---[^\\S\\n]*$",
+      "beginCaptures": {
+        "0": {
+          "name": "meta.embedded.mermaid-kanban"
+        }
+      },
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#mode-INITIAL"
+        }
+      ]
+    }
+  }
+}

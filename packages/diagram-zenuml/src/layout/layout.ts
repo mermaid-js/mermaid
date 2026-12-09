@@ -1,0 +1,275 @@
+/**
+ * Custom layout engine for ZenUML sequence diagrams (`layoutKind: 'custom'`).
+ * Produces a plain-data {@link ZenumlLayout} in either `px` (SVG) or `cell` (ASCII) units.
+ */
+import { RectUnion } from '@mermaid-js/shared/layout';
+import type { ZenumlModel } from '../model.ts';
+import { layoutColumns, type MeasuredColumn } from './columns.ts';
+import { measureText, snap, zenumlFonts, type ZenumlLayoutContext } from './measure.ts';
+import { zenumlMetrics, type ZenumlMetrics } from './metrics.ts';
+import { layoutRows } from './rows.ts';
+import type {
+  DividerLayout,
+  GroupLayout,
+  ParticipantLayout,
+  Rect,
+  TitleLayout,
+  ZenumlLayout,
+} from './types.ts';
+
+function participantMetaFields(col: MeasuredColumn): Partial<ParticipantLayout> {
+  return {
+    ...(col.isStarter !== undefined ? { isStarter: col.isStarter } : {}),
+    ...(col.annotator !== undefined ? { annotator: col.annotator } : {}),
+    ...(col.stereotype !== undefined ? { stereotype: col.stereotype } : {}),
+    ...(col.color !== undefined ? { color: col.color } : {}),
+    ...(col.groupId !== undefined ? { groupId: col.groupId } : {}),
+  };
+}
+
+function participantExtraBoxes(col: MeasuredColumn): Partial<ParticipantLayout> {
+  return {
+    ...(col.glyphBand !== undefined ? { glyphBand: col.glyphBand } : {}),
+    ...(col.stereotypeBox !== undefined ? { stereotypeBox: col.stereotypeBox } : {}),
+    ...(col.badgeBox !== undefined ? { badgeBox: col.badgeBox } : {}),
+  };
+}
+
+function buildParticipant(
+  col: MeasuredColumn,
+  created: number | undefined,
+  headerTopY: number,
+  bottomY: number
+): ParticipantLayout {
+  const topY = created ?? headerTopY;
+  const lifelineTopY = topY + col.height;
+  return {
+    id: col.id,
+    ast: col.ast,
+    label: col.label,
+    kind: col.kind,
+    isImplicitStarter: col.isImplicitStarter,
+    ...participantMetaFields(col),
+    x: col.x,
+    centerX: col.centerX,
+    width: col.width,
+    height: col.height,
+    topY,
+    bottomY: Math.max(bottomY, lifelineTopY),
+    lifelineTopY,
+    ...(created !== undefined ? { createdY: created } : {}),
+    labelBox: col.labelBox,
+    ...participantExtraBoxes(col),
+  };
+}
+
+function buildParticipants(
+  columns: readonly MeasuredColumn[],
+  createdY: ReadonlyMap<string, number>,
+  headerTopY: number,
+  bottomY: number
+): ParticipantLayout[] {
+  return columns.map((col) => buildParticipant(col, createdY.get(col.id), headerTopY, bottomY));
+}
+
+function buildGroups(
+  cols: ReturnType<typeof layoutColumns>,
+  participants: readonly ParticipantLayout[],
+  groupTopY: number,
+  groupBottomY: number,
+  m: ZenumlMetrics
+): GroupLayout[] {
+  const byId = new Map(participants.map((p) => [p.id, p]));
+  const out: GroupLayout[] = [];
+  for (const g of cols.groups) {
+    const members = g.participants
+      .map((id) => byId.get(id))
+      .filter((p): p is ParticipantLayout => p !== undefined);
+    if (members.length === 0) continue;
+    const minX = Math.min(...members.map((p) => p.x)) - m.groupPadX;
+    const maxX = Math.max(...members.map((p) => p.x + p.width)) + m.groupPadX;
+    const rect: Rect = {
+      x: minX,
+      y: groupTopY,
+      width: maxX - minX,
+      height: groupBottomY - groupTopY,
+    };
+    out.push({
+      id: g.id,
+      ast: g.ast,
+      rect,
+      ...(g.label !== undefined ? { label: g.label } : {}),
+      ...(g.labelBox !== undefined ? { labelBox: g.labelBox } : {}),
+      ...(g.color !== undefined ? { color: g.color } : {}),
+      participants: g.participants,
+    });
+  }
+  return out;
+}
+
+function stretchDividers(
+  dividers: readonly DividerLayout[],
+  x1: number,
+  x2: number
+): DividerLayout[] {
+  return dividers.map((d) => {
+    const left = Math.min(d.x1, x1);
+    const right = Math.max(d.x2, x2);
+    const cx = (left + right) / 2;
+    return {
+      ...d,
+      x1: left,
+      x2: right,
+      labelRect: {
+        ...d.labelRect,
+        x: cx - d.labelRect.width / 2,
+      },
+    };
+  });
+}
+
+function rectFromBounds(x1: number, y1: number, x2: number, y2: number): Rect {
+  return { x: x1, y: y1, width: Math.max(0, x2 - x1), height: Math.max(0, y2 - y1) };
+}
+
+function addParticipantExtents(
+  box: RectUnion,
+  participants: readonly ParticipantLayout[],
+  mirrorActors: boolean
+): void {
+  for (const p of participants) {
+    box.add(rectFromBounds(p.x, p.topY, p.x + p.width, p.bottomY));
+    if (mirrorActors && !p.isImplicitStarter) {
+      box.add({ x: p.x, y: p.bottomY, width: p.width, height: p.height });
+    }
+  }
+}
+
+function addMessageExtents(
+  box: RectUnion,
+  messages: ReturnType<typeof layoutRows>['messages']
+): void {
+  for (const msg of messages) {
+    const right = Math.max(msg.fromX, msg.toX, msg.selfLoop?.right ?? -Infinity);
+    const left = Math.min(msg.fromX, msg.toX);
+    const bottom = msg.selfLoop?.bottom ?? msg.y;
+    box.add(rectFromBounds(left, msg.y, right, bottom));
+    box.add({
+      x: msg.labelX - msg.labelBox.width / 2,
+      y: msg.labelY - msg.labelBox.height / 2,
+      width: msg.labelBox.width,
+      height: msg.labelBox.height,
+    });
+  }
+}
+
+function addRowBlockExtents(box: RectUnion, rows: ReturnType<typeof layoutRows>): void {
+  for (const a of rows.activations) box.add(a.rect);
+  for (const c of rows.comments) box.add(c.rect);
+  for (const f of rows.fragments) {
+    box.add(f.rect);
+    box.add(f.tabRect);
+  }
+  for (const r of rows.refs) box.add(r.rect);
+  for (const d of rows.dividers) {
+    box.add(rectFromBounds(d.x1, d.labelRect.y, d.x2, d.labelRect.y + d.labelRect.height));
+  }
+}
+
+function computeContentExtent(
+  participants: readonly ParticipantLayout[],
+  groups: readonly GroupLayout[],
+  rows: ReturnType<typeof layoutRows>,
+  mirrorActors: boolean
+): RectUnion {
+  const box = new RectUnion();
+  addParticipantExtents(box, participants, mirrorActors);
+  for (const g of groups) box.add(g.rect);
+  addRowBlockExtents(box, rows);
+  addMessageExtents(box, rows.messages);
+  return box;
+}
+
+function finiteRect(box: RectUnion, fallbackW: number, fallbackH: number): Rect {
+  const r = box.rect();
+  if (!Number.isFinite(r.x) || !Number.isFinite(r.y)) {
+    return { x: 0, y: 0, width: fallbackW, height: fallbackH };
+  }
+  return r;
+}
+
+/** Lays out a parsed {@link ZenumlModel} in `px` or `cell` units. */
+export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): ZenumlLayout {
+  const m = zenumlMetrics(ctx.units, ctx.config.zenuml, ctx.theme);
+  const fonts = zenumlFonts(ctx);
+  const units = ctx.units.id === 'cell' ? 'cell' : 'px';
+
+  const titleText = model.title?.trim();
+  const titleBox = titleText ? measureText(titleText, fonts.title, ctx) : undefined;
+  const titleBand = titleBox ? snap(titleBox.height + m.titleGapY, m.cells) : 0;
+
+  const cols = layoutColumns(model, fonts, m, ctx);
+  const groupTopY = titleBand;
+  const headerTopY = groupTopY + cols.groupHeaderHeight;
+  const rowsStartY = headerTopY + cols.headerHeight + m.firstRowGap;
+
+  const rows = layoutRows(model.statements, cols, fonts, m, ctx, rowsStartY);
+
+  const hasContent = cols.columns.length > 0 || model.statements.length > 0;
+  const lifelineBottomY = hasContent
+    ? snap(Math.max(rows.endY, headerTopY + cols.headerHeight + m.footerGapY), m.cells)
+    : m.emptyHeight;
+
+  const participants = buildParticipants(cols.columns, rows.createdY, headerTopY, lifelineBottomY);
+  const maxFooterH = m.mirrorActors
+    ? participants.reduce((acc, p) => (p.isImplicitStarter ? acc : Math.max(acc, p.height)), 0)
+    : 0;
+  const groupBottomY = lifelineBottomY + maxFooterH + m.groupPadBottom;
+  const groups = buildGroups(cols, participants, groupTopY, groupBottomY, m);
+
+  const rawExtent = computeContentExtent(participants, groups, rows, m.mirrorActors);
+  const contentRect = finiteRect(rawExtent, m.emptyWidth, m.emptyHeight);
+
+  const dividers = stretchDividers(rows.dividers, contentRect.x, contentRect.x + contentRect.width);
+
+  let title: TitleLayout | undefined;
+  if (titleText && titleBox) {
+    const cx = contentRect.x + contentRect.width / 2;
+    const cy = titleBox.height / 2;
+    title = { text: titleText, box: titleBox, x: cx, y: cy };
+    rawExtent.add({
+      x: cx - titleBox.width / 2,
+      y: cy - titleBox.height / 2,
+      width: titleBox.width,
+      height: titleBox.height,
+    });
+  }
+
+  for (const d of dividers) {
+    rawExtent.add(rectFromBounds(d.x1, d.labelRect.y, d.x2, d.labelRect.y + d.labelRect.height));
+  }
+
+  const finalRect = finiteRect(rawExtent, m.emptyWidth, m.emptyHeight);
+
+  const bounds: Rect = {
+    x: Math.floor(finalRect.x - m.diagramMarginX),
+    y: Math.floor(finalRect.y - m.diagramMarginY),
+    width: Math.max(1, Math.ceil(finalRect.width + 2 * m.diagramMarginX)),
+    height: Math.max(1, Math.ceil(finalRect.height + 2 * m.diagramMarginY)),
+  };
+
+  return {
+    units,
+    participants,
+    groups,
+    messages: rows.messages,
+    activations: rows.activations,
+    comments: rows.comments,
+    fragments: rows.fragments,
+    refs: rows.refs,
+    dividers,
+    ...(title !== undefined ? { title } : {}),
+    mirrorActors: m.mirrorActors,
+    bounds,
+  };
+}

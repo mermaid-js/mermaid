@@ -1,0 +1,506 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "actor:Normal",
+      "width": 120,
+      "height": 135,
+      "topLeft": {
+        "x": 648,
+        "y": 194
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "actor:Hollow",
+      "width": 76,
+      "height": 117,
+      "topLeft": {
+        "x": 81,
+        "y": 210
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "actor:Awesome",
+      "width": 120,
+      "height": 120,
+      "topLeft": {
+        "x": 648,
+        "y": 399
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 4,
+      "d2id": "actor:Icon",
+      "width": 76,
+      "height": 117,
+      "topLeft": {
+        "x": 788,
+        "y": 329
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 5,
+      "d2id": "actor:UnknownIcon",
+      "width": 105,
+      "height": 117,
+      "topLeft": {
+        "x": 891,
+        "y": 236
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 6,
+      "d2id": "actor:BusinessActor",
+      "width": 110,
+      "height": 117,
+      "topLeft": {
+        "x": 1134,
+        "y": 295
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 7,
+      "d2id": "actor:ContainedActor",
+      "width": 119,
+      "height": 117,
+      "topLeft": {
+        "x": 303,
+        "y": 308
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 8,
+      "d2id": "usecase:Login",
+      "width": 160,
+      "height": 82,
+      "topLeft": {
+        "x": 303,
+        "y": 148
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 9,
+      "d2id": "usecase:Reset",
+      "width": 152,
+      "height": 38,
+      "topLeft": {
+        "x": 303,
+        "y": 250
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 10,
+      "d2id": "usecase:Payment",
+      "width": 160,
+      "height": 54,
+      "topLeft": {
+        "x": 891,
+        "y": 162
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 13,
+      "d2id": "usecase:Literal",
+      "width": 160,
+      "height": 54,
+      "topLeft": {
+        "x": 543,
+        "y": 88
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 14,
+      "d2id": "usecase:Hostile",
+      "width": 160,
+      "height": 68,
+      "topLeft": {
+        "x": 1071,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 17,
+      "d2id": "boundary:Authentication_System",
+      "width": 280,
+      "height": 397,
+      "topLeft": {
+        "x": 243,
+        "y": 88
+      },
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_TOP_CENTER",
+        "Width": 160,
+        "Height": 27
+      }
+    },
+    {
+      "id": 12,
+      "d2id": "usecase:Checkout",
+      "width": 160,
+      "height": 70,
+      "topLeft": {
+        "x": 891,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 16,
+      "d2id": "json:Payload",
+      "width": 148,
+      "height": 171,
+      "topLeft": {
+        "x": 1134,
+        "y": 104
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 11,
+      "d2id": "usecase:Extra",
+      "width": 160,
+      "height": 54,
+      "topLeft": {
+        "x": 0,
+        "y": 32
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 15,
+      "d2id": "note:1",
+      "width": 160,
+      "height": 54,
+      "topLeft": {
+        "x": 0,
+        "y": 106
+      },
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "rel:assocRel",
+      "from": 1,
+      "to": 8,
+      "points": [
+        {
+          "x": 735,
+          "y": 194
+        },
+        {
+          "x": 735,
+          "y": 163
+        },
+        {
+          "x": 463,
+          "y": 163
+        }
+      ],
+      "minWidth": 94,
+      "minHeight": 30,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_MIDDLE_CENTER",
+        "Width": 84,
+        "Height": 20
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "rel:circleRel",
+      "from": 2,
+      "to": 9,
+      "points": [
+        {
+          "x": 157,
+          "y": 269
+        },
+        {
+          "x": 303,
+          "y": 269
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "rel:crossRel",
+      "from": 3,
+      "to": 1,
+      "points": [
+        {
+          "x": 688,
+          "y": 399
+        },
+        {
+          "x": 688,
+          "y": 329
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "rel:generalRel",
+      "from": 3,
+      "to": 1,
+      "points": [
+        {
+          "x": 728,
+          "y": 399
+        },
+        {
+          "x": 728,
+          "y": 329
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 5,
+      "d2id": "rel:includeRel",
+      "from": 8,
+      "to": 10,
+      "points": [
+        {
+          "x": 463,
+          "y": 178
+        },
+        {
+          "x": 891,
+          "y": 178
+        }
+      ],
+      "minWidth": 69,
+      "minHeight": 30,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_RIGHT",
+        "Width": 59,
+        "Height": 20
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 6,
+      "d2id": "rel:extendRel",
+      "from": 11,
+      "to": 8,
+      "points": [
+        {
+          "x": 160,
+          "y": 59
+        },
+        {
+          "x": 201,
+          "y": 59
+        },
+        {
+          "x": 201,
+          "y": 189
+        },
+        {
+          "x": 303,
+          "y": 189
+        }
+      ],
+      "minWidth": 68,
+      "minHeight": 30,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_MIDDLE_LEFT",
+        "Width": 58,
+        "Height": 20
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 9,
+      "d2id": "note:1-edge",
+      "from": 15,
+      "to": 8,
+      "points": [
+        {
+          "x": 160,
+          "y": 133
+        },
+        {
+          "x": 201,
+          "y": 133
+        },
+        {
+          "x": 201,
+          "y": 189
+        },
+        {
+          "x": 303,
+          "y": 189
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 7,
+      "d2id": "rel:Checkout-\u003ePayment",
+      "from": 12,
+      "to": 10,
+      "points": [
+        {
+          "x": 971,
+          "y": 70
+        },
+        {
+          "x": 971,
+          "y": 162
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 8,
+      "d2id": "rel:jsonRel",
+      "from": 10,
+      "to": 16,
+      "points": [
+        {
+          "x": 1051,
+          "y": 189
+        },
+        {
+          "x": 1134,
+          "y": 189
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 57,
+  "containers": {
+    "0": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      10,
+      13,
+      14,
+      17,
+      12,
+      16,
+      11,
+      15
+    ],
+    "17": [
+      7,
+      8,
+      9
+    ]
+  },
+  "clusters": {
+    "5577006791947779410": {
+      "Nodes": [
+        11,
+        15
+      ],
+      "Arrangement": "Column",
+      "DesiredArrangement": "Column",
+      "EdgeAbductions": [
+        {
+          "Edge": 6,
+          "OriginallyFromNode": 11,
+          "OriginallyToNode": 0,
+          "CurrentFromNode": 5577006791947779410,
+          "CurrentToNode": 8
+        },
+        {
+          "Edge": 9,
+          "OriginallyFromNode": 15,
+          "OriginallyToNode": 0,
+          "CurrentFromNode": 5577006791947779410,
+          "CurrentToNode": 8
+        }
+      ],
+      "Container": 0,
+      "FixedSize": false,
+      "Padding": 20
+    }
+  },
+  "clusterVessels": {
+    "5577006791947779410": {
+      "id": 5577006791947779410,
+      "width": 160,
+      "height": 128,
+      "topLeft": {
+        "x": 0,
+        "y": 9
+      },
+      "shapeType": ""
+    }
+  },
+  "directions": {
+    "0": "right"
+  },
+  "crossingCost": 426.000384,
+  "turnCost": 481.5,
+  "nonCenterPortCost": 165.15449999999996
+}

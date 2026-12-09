@@ -1,0 +1,11 @@
+zenuml
+  @Starter(Customer)
+  OrderService.checkout(cart) {
+    Invoice inv = new Invoice(cart) {
+      TaxService.calculate(cart)
+    }
+    Receipt r = Payment.charge(inv)
+    == Fulfilment ==
+    ref (OrderService, Warehouse) "Shipping Flow"
+    return r
+  }

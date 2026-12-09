@@ -61,14 +61,44 @@ vite.config.ts.timestamp-*
 
 # autogenereated by langium-cli
 generated/
+# Generated from the config schema by tools/gen-config, committed so CI can check staleness
+!packages/core/src/config/generated/
+# The theme's runtime alias and kind table, from vocabulary.ts by `pnpm gen:theme`
+!packages/core/src/theme/generated/
+!packages/diagram-*/src/generated/
+# A diagram's grammar artifacts, from its grammar files by `pnpm gen:grammar` (#694)
+!packages/diagram-*/grammar/generated/
+# TALA goldens, written by hand-run tools/tala-oracle (#1464)
+!packages/conformance/src/tala/generated/
+# The Mermaid adapter's graphs as oracle input, written by mermaid.spec.ts with `-u` (#1466)
+!packages/conformance/src/tala/mermaid/generated/
+# A diagram's theme alias and kind table, from its src/theme/vocabulary.ts by `pnpm gen:theme`
+!packages/diagram-*/src/theme/generated/
+!packages/mermaid/src/generated/
+!packages/language-service/src/generated/
+!packages/plugin-autoload/src/generated/
+!packages/layout-elk/src/generated/
+!packages/layout-tala/src/generated/
+!packages/layout-tidy-tree/src/generated/
+!packages/plugin-hand-drawn/src/generated/
+!packages/plugin-interactions/src/generated/
+!packages/plugin-html-labels/src/generated/
+# The adapters' per-type Lezer parsers and Monarch files (#35, D134), checked by freshness specs
+!packages/language-service-codemirror/src/generated/
+!packages/language-service-monaco/src/generated/
 
 
-/CLAUDE.md
-/AGENTS.md
 /assistant/
-/.claude/
+# Local output of the mermaid-docs skills (architecture docs, health reports)
+/.mermaid/
+# Project skills are shared (v13/docs/RELEASING.md uses release-beta); the rest of .claude stays
+# local. `!/.claude/` first, so a global `.claude` ignore can't hide the skills.
+!/.claude/
+/.claude/*
+!/.claude/skills/
 packages/mermaid/src/diagrams/CLAUDE.md
 packages/parser/CLAUDE.md
+mermaid-live-editor/
 AGENTS.mermaid.md
 CLAUDE.mermaid.md
 .envrc
@@ -76,12 +106,13 @@ AGENTS.alana.md
 CLAUDE.alana.md
 mermaid-parser.tar.gz
 .gitnexus
-.agents/
+# Cross-agent skills (Agent Skills standard: Codex, Gemini, etc.) are shared; the rest of
+# .agents stays local. `!/.agents/` first, so a global `.agents` ignore can't hide the skills.
+!/.agents/
+/.agents/*
+!/.agents/skills/
 .ralph/
 .tmp
 .fallow/
 test-results/
 .playwright-mcp/
-
-# Copied from packages/mermaid by the build (.esbuild/build.ts); packed into the tiny tarball.
-packages/tiny/THIRD_PARTY_NOTICES

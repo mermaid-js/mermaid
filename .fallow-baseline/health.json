@@ -1,0 +1,2150 @@
+{
+  "kind": "health",
+  "finding_counts": {
+    "e2e/helpers/argos-metadata.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "e2e/helpers/mmd-snapshots.ts": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "e2e/helpers/util.ts": {
+      "complexity_moderate": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "e2e/platform/harness/app.ts": {
+      "crap_high": {
+        "count": 2
+      }
+    },
+    "e2e/platform/harness/cache.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "e2e/platform/harness/pack.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/bench/src/cli/bench.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/bench/src/cli/output.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 4
+      }
+    },
+    "packages/bench/src/cli/theme-identity.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/bench/src/driver.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 4
+      }
+    },
+    "packages/bench/src/instruction-counts.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/bench/src/pr-check.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/bench/src/report.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/bench/src/runner/adapters.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/bench/src/runner/sampler.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/agentflow/ascii/fuzz.ts": {
+      "complexity_critical": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/agentflow/ascii/structure.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 3
+      }
+    },
+    "packages/conformance/src/allowlists/allowlists.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/ascii/block-fuzz.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/ascii/er-structure.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/ascii/flow-checks.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/ascii/structure.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/ascii/usecase-structure.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "complexity_high": {
+        "count": 2
+      }
+    },
+    "packages/conformance/src/block/v12-layout.ts": {
+      "complexity_critical": {
+        "count": 2
+      },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/cli/harvest-v12.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/fixtures/sankey-stub.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/fuzz/run.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/gantt/v13.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/jison/harvest.ts": {
+      "complexity_critical": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/railroad/lexer-gate.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/requirement/grammar/reference.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/runner.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/conformance/src/sankey/generated.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/sequence/path-bounds.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/svg-props.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/treeView/grammar/box-reference.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/venn/v12-layout.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/conformance/src/xychart/grammar/reference.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ascii/draw.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ascii/repair.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/config/fragment.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/config/resolve.ts": {
+      "complexity_high": {
+        "count": 2
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/compass/compass.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/compass/grid.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/core/src/layout/compass/route.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/hops/hops.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/layered/layered.ts": {
+      "complexity_critical": {
+        "count": 7
+      },
+      "crap_critical": {
+        "count": 6
+      }
+    },
+    "packages/core/src/layout/swimlane/direction/detourSimplification.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/swimlane/direction/geometry.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/swimlane/direction/labelAnchoring.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/swimlane/direction/materializedGeometry.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/swimlane/direction/portSwap.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/swimlane/direction/terminalStub.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/swimlane/direction/validation.ts": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/swimlane/orthogonalRouter/router.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/swimlane/phase2.crossCounts.ts": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/swimlane/phase4.coordinates.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/swimlane/placeholderRoutes.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/core/src/layout/tree/tree.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/validate-grid.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/layout/validate.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/parser-kit/probe.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/parser-kit/source-view.ts": {
+      "complexity_moderate": {
+        "count": 4
+      }
+    },
+    "packages/core/src/pipeline/draw.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/pipeline/manifest.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/preprocess/directives.ts": {
+      "complexity_moderate": {
+        "count": 4
+      }
+    },
+    "packages/core/src/preprocess/frontmatter.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/preprocess/yaml-scalar.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/preprocess/yaml-text.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/preprocess/yaml.ts": {
+      "complexity_critical": {
+        "count": 4
+      },
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      },
+      "crap_critical": {
+        "count": 3
+      }
+    },
+    "packages/core/src/svg/encode.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/svg/inert.ts": {
+      "complexity_high": {
+        "count": 2
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/svg/style.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/core/src/svg/tree.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/svg/writer.ts": {
+      "complexity_high": {
+        "count": 2
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/theme/dsl.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/theme/theme.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/dev/src/browser/compare-pane.ts": {
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_high": {
+        "count": 2
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/dev/src/browser/explorer/compare-diff.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/dev/src/browser/explorer/compare-model.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/dev/src/browser/explorer/file-explorer.ts": {
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/dev/src/browser/explorer/settings.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/dev/src/browser/explorer/tabs/code.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 4
+      }
+    },
+    "packages/dev/src/browser/explorer/tabs/compare.ts": {
+      "crap_critical": {
+        "count": 4
+      },
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 8
+      }
+    },
+    "packages/dev/src/browser/explorer/tabs/console-panel.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/dev/src/browser/explorer/tabs/diagram.ts": {
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_high": {
+        "count": 2
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/dev/src/browser/explorer/tabs/profile.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 3
+      },
+      "crap_high": {
+        "count": 2
+      },
+      "crap_moderate": {
+        "count": 5
+      }
+    },
+    "packages/dev/src/browser/explorer/viewer.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 4
+      }
+    },
+    "packages/dev/src/browser/viewer.ts": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/dev/src/cli/visual-scope.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/dev/src/gallery.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-agentflow/src/ascii/draw.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-agentflow/src/ascii/warnings.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-agentflow/src/facet/hover.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-agentflow/src/layout/invariants.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-agentflow/src/layout/prepare.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-agentflow/src/parser/containment.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-agentflow/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-agentflow/src/parser/model.ts": {
+      "complexity_high": {
+        "count": 2
+      }
+    },
+    "packages/diagram-agentflow/src/parser/source.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-agentflow/src/parser/trailing-commas.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-agentflow/src/render/slots.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-architecture/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-architecture/src/layout/invariants.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-architecture/src/layout/prepare.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-architecture/src/parser/normalise.ts": {
+      "complexity_moderate": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-architecture/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-architecture/src/render/render.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-block/src/ascii/grid.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-block/src/ascii/route.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 3
+      },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/diagram-block/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-block/src/facet/hover.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-block/src/layout/grid.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-block/src/layout/layout.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-block/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 3
+      }
+    },
+    "packages/diagram-block/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-c4/src/ascii/draw.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-c4/src/ascii/route.ts": {
+      "complexity_high": {
+        "count": 2
+      }
+    },
+    "packages/diagram-c4/src/ascii/warnings.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-c4/src/facet/args.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-c4/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-c4/src/layout/invariants.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 3
+      }
+    },
+    "packages/diagram-c4/src/layout/route.ts": {
+      "complexity_moderate": {
+        "count": 4
+      }
+    },
+    "packages/diagram-c4/src/parser/build.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-c4/src/parser/lexer.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-c4/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-class/scripts/port-v12-specs.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-class/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-class/src/layout/box.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-class/src/layout/prepare.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-class/src/parser/base.ts": {
+      "complexity_moderate": {
+        "count": 3
+      }
+    },
+    "packages/diagram-class/src/parser/member.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-class/src/parser/model.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-class/src/parser/parser.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 5
+      }
+    },
+    "packages/diagram-class/src/parser/rules.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-class/src/render/render.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-cynefin/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-er/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-er/src/facet/hover.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-er/src/layout/prepare.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-er/src/parser/lexer.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      },
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-er/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 3
+      }
+    },
+    "packages/diagram-er/src/parser/view.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-eventmodeling/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-eventmodeling/src/facet/hover.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-eventmodeling/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-eventmodeling/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-eventmodeling/src/parser/normalise.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-eventmodeling/src/parser/view.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-eventmodeling/src/structure.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-flowchart/scripts/port-v12-specs.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-flowchart/src/ascii/warnings.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-flowchart/src/parser/lexer.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-flowchart/src/render/lanes.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-flowchart/src/render/prepare.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-flowchart/src/render/render.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-gantt/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-gantt/src/facet/hover.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-gantt/src/layout/bars.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-gantt/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-gantt/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-gantt/src/parser/parser.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 4
+      }
+    },
+    "packages/diagram-gitgraph/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-gitgraph/src/layout/arrows.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-gitgraph/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-gitgraph/src/layout/layout.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-gitgraph/src/layout/place.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-gitgraph/src/parser/build.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-gitgraph/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-ishikawa/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-journey/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-journey/src/facet/hover.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-journey/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-journey/src/layout/layout.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-journey/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-journey/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-kanban/src/ascii/draw.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-kanban/src/ascii/warnings.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-kanban/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-kanban/src/facet/names.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-kanban/src/layout/invariants.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-mindmap/src/layout/invariants.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-mindmap/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-packet/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-packet/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-pie/src/facet/hover.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-pie/src/layout/invariants.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-quadrant/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-quadrant/src/parser/parser.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-radar/src/facet/names.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-radar/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-radar/src/layout/layout.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-radar/src/parser/normalise.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-radar/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-railroad/src/config.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-railroad/src/facet/parse.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-railroad/src/layout/invariants.ts": {
+      "complexity_high": {
+        "count": 2
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-railroad/src/parser/abnf/lexer.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-railroad/src/parser/ebnf/lexer.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-railroad/src/parser/ir/lexer.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-railroad/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-requirement/src/ascii/draw.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-requirement/src/parser/builder.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-requirement/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-requirement/src/parser/symbols.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-sankey/src/config.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-sankey/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-sankey/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-sankey/src/parser/cycles.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-sankey/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-sequence/src/ascii/warnings.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-sequence/src/facet/completions.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-sequence/src/facet/hover.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-sequence/src/layout/columns.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-sequence/src/layout/geometry.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-sequence/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-sequence/src/layout/layout.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-sequence/src/layout/rows.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-sequence/src/parser/builder.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-sequence/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 3
+      }
+    },
+    "packages/diagram-sequence/src/parser/normalise.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-sequence/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 5
+      }
+    },
+    "packages/diagram-sequence/src/render/arrows.ts": {
+      "complexity_moderate": {
+        "count": 3
+      }
+    },
+    "packages/diagram-state/scripts/port-v12-specs.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-state/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-state/src/facet/hover.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-state/src/layout/layout.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-state/src/layout/prepare.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-state/src/parser/cursor.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-state/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 5
+      }
+    },
+    "packages/diagram-state/src/parser/model.ts": {
+      "complexity_high": {
+        "count": 2
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-state/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-state/src/parser/terminals.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-state/src/parser/view.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-state/src/render/render.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-timeline/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-timeline/src/layout/invariants.ts": {
+      "complexity_high": {
+        "count": 2
+      }
+    },
+    "packages/diagram-timeline/src/layout/lr.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-timeline/src/layout/td.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-timeline/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-timeline/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-timeline/src/render/paint.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-timeline/src/render/properties.fixtures.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treemap/src/facet/names.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treemap/src/format/d3-format.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treemap/src/layout/invariants.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treemap/src/layout/layout.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treemap/src/layout/tiles.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treemap/src/parser/convert.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treemap/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treemap/src/parser/normalise.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treeview/scripts/port-v12-specs.ts": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treeview/src/config.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treeview/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treeview/src/parser/box.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-treeview/src/parser/lexer.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treeview/src/parser/normalise.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-treeview/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-usecase/scripts/port-v12-specs.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-usecase/src/ascii/draw.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-usecase/src/ascii/warnings.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-usecase/src/facet/completions.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 4
+      }
+    },
+    "packages/diagram-usecase/src/facet/hover.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-usecase/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-usecase/src/parser/build.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 3
+      }
+    },
+    "packages/diagram-usecase/src/parser/items.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-usecase/src/parser/json.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-usecase/src/parser/lexer.ts": {
+      "complexity_high": {
+        "count": 2
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-usecase/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-usecase/src/parser/reader.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/diagram-venn/src/facet/completions.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-venn/src/facet/hover.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-venn/src/layout/invariants.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-venn/src/layout/layout.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-venn/src/parser/parser.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/diagram-venn/src/solver/circles.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-venn/src/solver/fmin.ts": {
+      "complexity_critical": {
+        "count": 1
+      }
+    },
+    "packages/diagram-venn/src/solver/normalize.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-venn/src/solver/solve.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-wardley/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-wardley/src/layout/invariants.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/diagram-wardley/src/layout/layout.ts": {
+      "complexity_high": {
+        "count": 2
+      }
+    },
+    "packages/diagram-wardley/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 3
+      }
+    },
+    "packages/diagram-xychart/src/facet/completions.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-xychart/src/facet/hover.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-xychart/src/layout/axis.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-xychart/src/layout/walk.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-xychart/src/parser/parser.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/diagram-xychart/src/parser/v12-text.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/language-server/src/server.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/language-service/examples/monaco/src/main.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/language-service/src/config/completion.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 3
+      }
+    },
+    "packages/language-service/src/config/front-matter.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/language-service/src/lines.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/language-service/src/semantic-tokens.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/language-service/src/snapshot.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/language-service/src/symbols.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/layout-elk/scripts/capture-v12-corpus.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/layout-elk/scripts/spike-evidence.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/layout-elk/src/adapter.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/layout-elk/src/passes.ts": {
+      "complexity_high": {
+        "count": 2
+      }
+    },
+    "packages/layout-elk/src/straighten.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/mermaid/src/cli.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 2
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/mermaid/src/config-snapshot.ts": {
+      "complexity_moderate": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/mermaid/src/dom.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/mermaid/src/registry.ts": {
+      "complexity_high": {
+        "count": 2
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "packages/plugin-icons/src/body.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/plugin-icons/src/name.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/plugin-interactions/src/menus.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/plugin-math/scripts/spike-evidence.ts": {
+      "crap_high": {
+        "count": 2
+      }
+    },
+    "packages/plugin-math/src/engine.ts": {
+      "complexity_moderate": {
+        "count": 3
+      }
+    },
+    "playwright.config.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "tools/check-deps/check-deps.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/ci/durations-cli.ts": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "tools/eslint-plugin/index.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/gen-config/src/generate.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "tools/gen-config/src/schema.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/gen-config/src/theme-direction.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/gen-config/src/theme-packages.ts": {
+      "complexity_moderate": {
+        "count": 3
+      }
+    },
+    "tools/gen-grammar/src/agreement-testing.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/gen-grammar/src/docs.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/gen-grammar/src/earley.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/gen-grammar/src/ebnf.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/gen-grammar/src/highlight.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/gen-grammar/src/mapped-text.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/gen-grammar/src/mode-lexer.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "tools/gen-grammar/src/syntax-doc.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/gen-grammar/src/unicode.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/release/src/licenses.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/release/src/public-gate.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/release/src/publish.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/release/src/rehearse-cli.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    }
+  },
+  "runtime_coverage_findings": [],
+  "target_keys": [
+    "packages/language-service-monaco/src/grammars.ts:high impact",
+    "packages/language-service-codemirror/src/grammars.ts:coupling",
+    "packages/layout-tala/src/routing/hierarchy-fan-clearance-obstacles.ts:high impact",
+    "packages/core/src/layout/swimlane/phase2.crossLaneAdjust.ts:complexity",
+    "packages/core/src/layout/swimlane/adapter.ts:high impact",
+    "packages/plugin-interactions/src/index.ts:high impact",
+    "packages/layout-tala/src/hierarchy/eligibility.ts:high impact",
+    "packages/layout-tala/src/hierarchy/discovery-checks.ts:high impact",
+    "packages/mermaid/src/registry.ts:high impact",
+    "packages/core/src/layout/swimlane/phase0.helpers.ts:high impact",
+    "packages/layout-tala/src/routing/ordinary-detours.ts:high impact",
+    "packages/diagram-eventmodeling/src/layout/invariants.ts:hidden coupling",
+    "packages/conformance/src/cli/harvest-v12.ts:hidden coupling",
+    "packages/conformance/src/svg-props.ts:high impact",
+    "packages/core/src/layout/layered/index.ts:high impact",
+    "packages/layout-tala/src/layoutgraph/node-overlap.ts:high impact",
+    "packages/bench/src/markdown.ts:high impact",
+    "packages/core/src/parser-kit/chars.ts:high impact",
+    "packages/layout-tala/src/routing/route.ts:high impact",
+    "packages/conformance/src/ascii/flow-checks.ts:high impact",
+    "packages/core/src/layout/swimlane/laneFit.ts:high impact",
+    "packages/diagram-usecase/src/facet/completions.ts:complexity",
+    "packages/layout-tala/src/layoutgraph/node-geometry.ts:high impact",
+    "packages/conformance/src/runner.ts:high impact",
+    "packages/core/src/layout/swimlane/__tests__/graphs.ts:high impact",
+    "packages/conformance/src/c4/d452.ts:high impact",
+    "packages/diagram-venn/src/facet/completions.ts:complexity",
+    "packages/conformance/src/langium-lexer.ts:hidden coupling",
+    "packages/language-service/src/config/front-matter.ts:high impact",
+    "packages/bench/src/gates.ts:hidden coupling",
+    "packages/conformance/src/ascii/structure.ts:high impact",
+    "packages/mermaid/src/slim.ts:high impact",
+    "packages/core/src/layout/layered/sides.ts:high impact",
+    "packages/core/src/parser-kit/probe.ts:high impact",
+    "packages/diagram-requirement/src/ascii/warnings.ts:hidden coupling",
+    "packages/core/src/theme/theme.ts:high impact",
+    "packages/core/src/layout/validate.ts:high impact",
+    "packages/diagram-radar/src/layout/invariants.ts:hidden coupling",
+    "packages/layout-tala/src/quality/score.ts:high impact",
+    "packages/core/src/preprocess/yaml-text.ts:complexity",
+    "tools/gen-grammar/src/ebnf.ts:high impact",
+    "packages/language-service/src/config/schema.ts:high impact",
+    "packages/bench/src/pipeline.ts:high impact",
+    "packages/core/src/layout/swimlane/phase4.coordinates.ts:high impact",
+    "packages/layout-tala/src/layoutgraph/tree-edges.ts:high impact",
+    "packages/diagram-architecture/src/layout/layout.ts:high impact",
+    "packages/diagram-packet/src/layout/invariants.ts:hidden coupling",
+    "packages/diagram-kanban/src/layout/invariants.ts:hidden coupling",
+    "packages/diagram-timeline/src/layout/invariants.ts:complexity",
+    "packages/conformance/src/jison/harvest.ts:high impact",
+    "packages/diagram-treeview/src/layout/invariants.ts:hidden coupling",
+    "packages/diagram-flowchart/src/parser/lexer.ts:high impact",
+    "packages/mermaid/src/embeds.ts:circular dependency",
+    "packages/conformance/src/gate-variants.ts:high impact",
+    "packages/layout-tala/src/geo/orientation-methods.ts:high impact",
+    "packages/core/src/layout/swimlane/direction/geometry.ts:high impact",
+    "packages/core/src/layout/layered/layered.ts:high impact",
+    "packages/diagram-sequence/src/layout/columns.ts:hidden coupling",
+    "packages/conformance/src/tala/graphjson/json.ts:high impact",
+    "packages/core/src/layout/swimlane/__tests__/ddltGates.ts:high impact",
+    "packages/layout-tala/src/quality/crossings.ts:high impact",
+    "packages/conformance/src/svg-tree.ts:high impact",
+    "packages/conformance/src/ascii/usecase-structure.ts:complexity",
+    "packages/language-service/src/config/completion.ts:complexity",
+    "packages/diagram-flowchart/src/render/prepare.ts:complexity",
+    "packages/diagram-treemap/src/layout/invariants.ts:complexity",
+    "packages/layout-tala/src/routing/ovg-edge-set.ts:high impact",
+    "packages/conformance/src/flowchart/grammar/reference.ts:high impact",
+    "packages/bench/src/cli/args.ts:high impact",
+    "packages/conformance/src/v12-calls.ts:high impact",
+    "packages/conformance/src/eventmodeling/v13.ts:high impact",
+    "packages/plugin-icons/src/resolve.ts:high impact",
+    "packages/diagram-architecture/src/layout/engine.ts:high impact",
+    "packages/bench/src/cli/bench.ts:hidden coupling",
+    "packages/diagram-architecture/src/layout/invariants.ts:complexity",
+    "tools/gen-config/src/theme-direction.ts:complexity",
+    "packages/core/src/config/fragment.ts:complexity",
+    "packages/diagram-architecture/src/parser/lexer.ts:high impact",
+    "packages/diagram-gitgraph/src/layout/place.ts:complexity",
+    "packages/layout-elk/src/adapter.ts:complexity",
+    "packages/diagram-c4/src/label-text.ts:high impact",
+    "packages/plugin-interactions/src/scope.ts:high impact",
+    "packages/diagram-kanban/src/plugin.ts:hidden coupling",
+    "packages/layout-elk/src/straighten.ts:high impact",
+    "packages/core/src/layout/swimlane/direction/endpointClip.ts:high impact",
+    "packages/bench/src/ascii-size.ts:hidden coupling",
+    "packages/plugin-hand-drawn/src/sketch.ts:high impact",
+    "packages/diagram-treeview/src/layout/layout.ts:hidden coupling",
+    "packages/plugin-html-labels/src/html.ts:high impact",
+    "packages/diagram-timeline/src/render/properties.fixtures.ts:complexity",
+    "packages/diagram-sequence/src/layout/layout.ts:hidden coupling",
+    "packages/core/src/svg/style.ts:high impact",
+    "packages/diagram-agentflow/src/parser/source.ts:high impact",
+    "packages/diagram-c4/src/facet/args.ts:complexity",
+    "packages/diagram-usecase/src/parser/json.ts:complexity",
+    "packages/core/src/svg/url.ts:high impact",
+    "packages/diagram-class/src/parser/member.ts:complexity",
+    "e2e/helpers/stepAnimation.ts:high impact",
+    "packages/diagram-json/src/parser/path.ts:high impact",
+    "packages/conformance/src/sequence/path-bounds.ts:high impact",
+    "packages/conformance/src/flowchart-drawn.ts:high impact",
+    "packages/diagram-gantt/src/layout/parts.ts:hidden coupling",
+    "packages/diagram-xychart/src/layout/scale.ts:high impact",
+    "packages/mermaid/src/icon-packs.ts:high impact",
+    "tools/check-deps/check-deps.ts:high impact",
+    "tools/release/src/licenses.ts:complexity",
+    "packages/core/src/layout/layered/grid-model.ts:complexity",
+    "packages/diagram-er/src/ascii/warnings.ts:hidden coupling",
+    "packages/core/src/config/resolve.ts:complexity",
+    "packages/diagram-gantt/src/layout/env.ts:hidden coupling",
+    "packages/core/src/layout/check.ts:high impact",
+    "packages/diagram-json/src/facet/completions.ts:hidden coupling",
+    "packages/diagram-kanban/src/layout/layout.ts:hidden coupling",
+    "packages/diagram-state/src/layout/prepare.ts:complexity",
+    "packages/diagram-sequence/src/layout/geometry.ts:hidden coupling",
+    "packages/core/src/preprocess/yaml.ts:high impact",
+    "packages/diagram-railroad/src/layout/invariants.ts:high impact",
+    "packages/diagram-radar/src/layout/layout.ts:hidden coupling",
+    "packages/core/src/ascii/canvas.ts:high impact",
+    "packages/diagram-gitgraph/src/layout/arrows.ts:complexity",
+    "packages/diagram-class/src/parser/model.ts:complexity",
+    "packages/diagram-json/src/parser/lexer.ts:hidden coupling",
+    "packages/diagram-packet/src/layout/layout.ts:hidden coupling",
+    "tools/gen-config/src/generate.ts:high impact",
+    "packages/mermaid/src/block-pass.ts:circular dependency",
+    "packages/core/src/layout/swimlane/direction/materializedGeometry.ts:complexity",
+    "packages/bench/src/stable-chunks.ts:high impact",
+    "packages/diagram-pie/src/parser/parser.ts:hidden coupling",
+    "packages/core/src/layout/swimlane/orthogonalRouter/router.ts:complexity",
+    "packages/core/src/svg/inert.ts:high impact",
+    "packages/language-service/src/symbols.ts:high impact",
+    "packages/diagram-eventmodeling/src/layout/layout.ts:hidden coupling",
+    "packages/diagram-usecase/src/ascii/draw.ts:complexity",
+    "packages/diagram-block/src/ascii/route.ts:complexity",
+    "packages/diagram-c4/src/ascii/route.ts:complexity",
+    "packages/diagram-er/src/ascii/draw.ts:hidden coupling",
+    "packages/core/src/layout/swimlane/direction/labelAnchoring.ts:complexity",
+    "packages/diagram-railroad/src/layout/layout.ts:hidden coupling",
+    "packages/core/src/layout/swimlane/direction/siblingSharedFaceRouting.ts:complexity",
+    "packages/diagram-info/src/parser/parser.ts:hidden coupling",
+    "packages/conformance/src/agentflow/ascii/fuzz.ts:complexity",
+    "packages/diagram-radar/src/parser/parser.ts:hidden coupling",
+    "packages/core/src/layout/swimlane/phase2.crossCounts.ts:complexity",
+    "packages/diagram-gantt/src/layout/bars.ts:hidden coupling",
+    "packages/diagram-requirement/src/ascii/draw.ts:hidden coupling",
+    "packages/conformance/src/allowlists/allowlists.ts:complexity",
+    "packages/diagram-c4/src/parser/build.ts:complexity",
+    "packages/core/src/layout/swimlane/direction/terminalStub.ts:complexity",
+    "packages/diagram-usecase/src/parser/lexer.ts:complexity",
+    "packages/conformance/src/block/v12-layout.ts:complexity",
+    "packages/core/src/layout/swimlane/direction/detourSimplification.ts:complexity",
+    "packages/core/src/theme/specs/neo-dark.ts:hidden coupling",
+    "packages/diagram-cynefin/src/parser/parser.ts:hidden coupling",
+    "packages/diagram-wardley/src/layout/layout.ts:complexity",
+    "packages/core/src/theme/specs/redux-dark-color.ts:hidden coupling",
+    "packages/core/src/layout/swimlane/direction/validation.ts:complexity",
+    "packages/diagram-treemap/src/layout/tiles.ts:complexity",
+    "packages/diagram-sequence/src/layout/metrics.ts:hidden coupling",
+    "packages/core/src/ascii/repair.ts:complexity",
+    "packages/diagram-timeline/src/layout/lr.ts:hidden coupling",
+    "tools/eslint-plugin/index.ts:untested risk",
+    "packages/core/src/theme/specs/redux-color.ts:hidden coupling",
+    "packages/core/src/layout/tree/tree.ts:complexity",
+    "packages/core/src/theme/specs/redux.ts:hidden coupling",
+    "packages/diagram-timeline/src/layout/td.ts:hidden coupling",
+    "packages/diagram-kanban/src/layout/metrics.ts:hidden coupling",
+    "packages/diagram-venn/src/solver/fmin.ts:complexity",
+    "packages/core/src/layout/swimlane/direction/portSwap.ts:complexity",
+    "packages/core/src/theme/specs/default.ts:hidden coupling",
+    "packages/core/src/theme/specs/neutral.ts:hidden coupling",
+    "packages/core/src/theme/specs/dark.ts:hidden coupling",
+    "packages/core/src/theme/specs/forest.ts:hidden coupling",
+    "packages/diagram-radar/src/layout/fixtures.ts:hidden coupling"
+  ]
+}

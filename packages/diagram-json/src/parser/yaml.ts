@@ -1,0 +1,698 @@
+import {
+  isBlank,
+  Kind,
+  kindSet,
+  lineEnd,
+  newlineAt,
+  ParseState,
+  ProbeCursor,
+  STOP,
+  TokenCursor,
+} from '@mermaid-js/core/parser-kit';
+import type {
+  Diagnostic,
+  ParseOptions,
+  ParseResult,
+  Probe,
+  Range,
+  TokenStream,
+} from '@mermaid-js/core/parser-kit';
+import { diagramStart } from '@mermaid-js/core/preprocess';
+import type { PreprocessResult } from '@mermaid-js/core/preprocess';
+import { parsePreamble } from '@mermaid-js/shared/parser/preamble';
+import { JSON_PARSE } from '../codes.ts';
+import type { JsonModel, JsonValue } from '../model.ts';
+import type { JsonDocument } from './ast.ts';
+import { ROOT_PATH } from './path.ts';
+import { StatementParser } from './statements.ts';
+import { T, YAML_TRIVIA, YamlKind } from './tokens.ts';
+import { buildNode } from './yaml-build.ts';
+import { lexYaml } from './yaml-lexer.ts';
+import { parseYamlDocument } from './yaml-reader/index.ts';
+import type { YamlMapNode, YamlNode, YamlSeqNode } from './yaml-reader/index.ts';
+
+export interface YamlParseOptions extends ParseOptions {
+  /** Recover a partial tree when the YAML body has syntax errors (for editor path completions). */
+  readonly recover?: boolean;
+}
+
+export type YamlParseResult = ParseResult<JsonModel, JsonDocument>;
+
+const PROBE_FOLLOWS = /* @__PURE__ */ kindSet(
+  T.LBrace,
+  T.RBrace,
+  T.LBracket,
+  T.RBracket,
+  T.Colon,
+  T.Comma,
+  YamlKind.SeqDash,
+  YamlKind.DocMarker
+);
+const HEADER_START = [T.Header, Kind.Newline];
+
+const YAML_SYNTAX = 'YAML_SYNTAX';
+const EMPTY_BODY = 'Invalid YAML: expected a YAML value, got the end of the text.';
+const RE_DOC_START = /^---(?:\s|$)/;
+const RE_DOC_END = /^\.\.\.(?:\s|$)/;
+const RE_STANDALONE_START = /^---(?:\s+(?:#.*)?)?$/;
+const RE_STANDALONE_END = /^\.\.\.(?:\s+(?:#.*)?)?$/;
+const RE_HEADER = /^yaml(?:-beta)?$/;
+const NO_TAG = 'Invalid YAML: tags (`!`) are not supported.';
+const NO_COMPLEX_KEY = 'Invalid YAML: complex (`?`) mapping keys are not supported.';
+const SECOND_DOC = 'Invalid YAML: a YAML diagram holds a single document.';
+const INLINE_DOC_START = 'Invalid YAML: start the YAML document on the next line after `---`.';
+const INLINE_DOC_END = 'Invalid YAML: unexpected content after `...`.';
+
+interface HeaderScan {
+  readonly range: Range;
+  readonly bodyStart: number;
+  readonly error?: Diagnostic;
+}
+
+function makeError(code: string, message: string, range: Range): Diagnostic {
+  return { severity: 'error', code, message, range };
+}
+
+function skipDirectives(pos: number, directiveEnd: ReadonlyMap<number, number>): number {
+  let cur = pos;
+  while (directiveEnd.has(cur)) cur = directiveEnd.get(cur)!;
+  return cur;
+}
+
+function readHeaderWord(
+  src: string,
+  start: number,
+  directiveEnd: ReadonlyMap<number, number>
+): { word: string; end: number; pos: number } {
+  let pos = start;
+  let end = start;
+  let word = '';
+  while (pos < src.length) {
+    const next = skipDirectives(pos, directiveEnd);
+    if (next !== pos) {
+      pos = next;
+      continue;
+    }
+    const c = src.charCodeAt(pos);
+    if (isBlank(c) || newlineAt(src, pos) > 0 || src.startsWith('%%', pos)) break;
+    word += src[pos]!;
+    pos++;
+    end = pos;
+  }
+  return { word, end, pos };
+}
+
+function skipHeaderBlanks(
+  src: string,
+  from: number,
+  directiveEnd: ReadonlyMap<number, number>
+): number {
+  let tail = from;
+  while (tail < src.length) {
+    const next = skipDirectives(tail, directiveEnd);
+    if (next !== tail) {
+      tail = next;
+      continue;
+    }
+    if (!isBlank(src.charCodeAt(tail))) break;
+    tail++;
+  }
+  return tail;
+}
+
+function headerError(
+  word: string,
+  start: number,
+  end: number,
+  tail: number,
+  eol: number,
+  hasTrailing: boolean
+): Diagnostic | undefined {
+  if (!RE_HEADER.test(word)) {
+    return makeError(YAML_SYNTAX, 'Invalid YAML: expected `yaml` or `yaml-beta`.', {
+      start,
+      end,
+    });
+  }
+  if (!hasTrailing) return undefined;
+  return makeError(
+    YAML_SYNTAX,
+    'Invalid YAML: the header stands alone on its line; start the YAML document on the next line.',
+    { start: tail, end: eol }
+  );
+}
+
+function scanHeader(src: string, pre: PreprocessResult): HeaderScan {
+  const start = diagramStart(src, pre);
+  const directiveEnd = new Map(pre.directives.map((d) => [d.range.start, d.range.end]));
+  const { word, end, pos } = readHeaderWord(src, start, directiveEnd);
+  const tail = skipHeaderBlanks(src, pos, directiveEnd);
+  const hasTrailing =
+    tail < src.length && newlineAt(src, tail) === 0 && !src.startsWith('%%', tail);
+  const eol = src.startsWith('%%', tail) || hasTrailing ? lineEnd(src, tail) : tail;
+  const nl = newlineAt(src, eol);
+  const bodyStart = nl > 0 ? eol + nl : src.length;
+  const error = headerError(word, start, end, tail, eol, hasTrailing);
+  return { range: { start, end }, bodyStart, ...(error ? { error } : {}) };
+}
+
+interface BodyLine {
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+}
+
+function collectLines(src: string, from: number): BodyLine[] {
+  const out: BodyLine[] = [];
+  let pos = from;
+  while (pos < src.length) {
+    const end = lineEnd(src, pos);
+    out.push({ start: pos, end, text: src.slice(pos, end) });
+    const nl = newlineAt(src, end);
+    if (nl === 0) break;
+    pos = end + nl;
+  }
+  return out;
+}
+
+function nextContentLine(lines: readonly BodyLine[], from: number): number {
+  for (let i = from; i < lines.length; i++) {
+    const t = lines[i]!.text.trim();
+    if (t !== '' && !t.startsWith('#')) return i;
+  }
+  return -1;
+}
+
+function leadingSpaces(text: string): string {
+  let n = 0;
+  while (text[n] === ' ') n++;
+  return text.slice(0, n);
+}
+
+function firstNonSpace(text: string): number {
+  let n = 0;
+  while (n < text.length && (text[n] === ' ' || text[n] === '\t')) n++;
+  return n;
+}
+
+const unindent = (text: string, indent: string): string =>
+  indent !== '' && text.startsWith(indent) ? text.slice(indent.length) : text;
+
+interface BodySlice {
+  readonly lines: readonly BodyLine[];
+  readonly firstIdx: number;
+  readonly contentIdx: number;
+  readonly start: number;
+  readonly end: number;
+  readonly indent: string;
+  readonly error?: Diagnostic;
+}
+
+function inlineMarkerError(line: BodyLine, at: number, message: string): Diagnostic {
+  const after = at + 3 + firstNonSpace(line.text.slice(at + 3 - line.start));
+  return makeError(YAML_SYNTAX, message, { start: after, end: line.end });
+}
+
+function afterDocEndError(lines: readonly BodyLine[], from: number): Diagnostic | undefined {
+  const after = nextContentLine(lines, from);
+  if (after < 0) return undefined;
+  const nextAt = lines[after]!.start + firstNonSpace(lines[after]!.text);
+  return makeError(YAML_SYNTAX, SECOND_DOC, { start: nextAt, end: lines[after]!.end });
+}
+
+type LineMarkerOutcome =
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'stop'; readonly end: number; readonly error?: Diagnostic }
+  | { readonly kind: 'error'; readonly error: Diagnostic };
+
+function checkDocEndLine(
+  lines: readonly BodyLine[],
+  i: number,
+  contentIdx: number,
+  indent: string,
+  text: string
+): LineMarkerOutcome {
+  const line = lines[i]!;
+  if (!RE_STANDALONE_END.test(text)) {
+    const at = line.start + indent.length;
+    return { kind: 'stop', end: line.start, error: inlineMarkerError(line, at, INLINE_DOC_END) };
+  }
+  const after = afterDocEndError(lines, i + 1);
+  if (i === contentIdx && !after) return { kind: 'empty' };
+  return { kind: 'stop', end: line.start, ...(after ? { error: after } : {}) };
+}
+
+function checkMarker(
+  lines: readonly BodyLine[],
+  i: number,
+  contentIdx: number,
+  indent: string
+): LineMarkerOutcome | undefined {
+  const line = lines[i]!;
+  const text = unindent(line.text, indent);
+  const at = line.start + indent.length;
+  if (RE_DOC_START.test(text)) {
+    return { kind: 'error', error: makeError(YAML_SYNTAX, SECOND_DOC, { start: at, end: at + 3 }) };
+  }
+  return RE_DOC_END.test(text) ? checkDocEndLine(lines, i, contentIdx, indent, text) : undefined;
+}
+
+function checkBodyLine(
+  lines: readonly BodyLine[],
+  i: number,
+  contentIdx: number,
+  indent: string,
+  markerIndent: string
+): LineMarkerOutcome | undefined {
+  const line = lines[i]!;
+  const trimmed = line.text.trim();
+  if (trimmed === '' || trimmed.startsWith('#')) return undefined;
+  if (indent !== '' && !line.text.startsWith(indent)) {
+    if (markerIndent.length < indent.length && line.text.startsWith(markerIndent)) {
+      const marker = checkMarker(lines, i, contentIdx, markerIndent);
+      if (marker) return marker;
+    }
+    const at = line.start + firstNonSpace(line.text);
+    return {
+      kind: 'error',
+      error: makeError(YAML_SYNTAX, 'Invalid YAML: bad indentation of a mapping entry.', {
+        start: at,
+        end: at + 1,
+      }),
+    };
+  }
+  return checkMarker(lines, i, contentIdx, indent);
+}
+
+function scanBodyMarkers(
+  lines: readonly BodyLine[],
+  contentIdx: number,
+  indent: string,
+  markerIndent: string,
+  srcLength: number
+): { end: number; error?: Diagnostic } | undefined {
+  let error: Diagnostic | undefined;
+  for (let i = contentIdx; i < lines.length; i++) {
+    const step = checkBodyLine(lines, i, contentIdx, indent, markerIndent);
+    if (!step) continue;
+    if (step.kind === 'empty') return undefined;
+    if (step.kind === 'stop') {
+      error ??= step.error;
+      return { end: step.end, ...(error ? { error } : {}) };
+    }
+    error ??= step.error;
+  }
+  return { end: srcLength, ...(error ? { error } : {}) };
+}
+
+type FirstLineOutcome =
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'error'; readonly contentIdx: number; readonly error: Diagnostic }
+  | { readonly kind: 'ok'; readonly contentIdx: number };
+
+function inspectFirstLine(
+  lines: readonly BodyLine[],
+  firstIdx: number,
+  indent: string
+): FirstLineOutcome {
+  const firstLine = lines[firstIdx]!;
+  const firstText = unindent(firstLine.text, indent);
+  const firstAt = firstLine.start + indent.length;
+  if (RE_STANDALONE_START.test(firstText)) {
+    const contentIdx = nextContentLine(lines, firstIdx + 1);
+    return contentIdx < 0 ? { kind: 'empty' } : { kind: 'ok', contentIdx };
+  }
+  if (RE_DOC_START.test(firstText)) {
+    return {
+      kind: 'error',
+      contentIdx: firstIdx,
+      error: inlineMarkerError(firstLine, firstAt, INLINE_DOC_START),
+    };
+  }
+  if (RE_STANDALONE_END.test(firstText)) {
+    const error = afterDocEndError(lines, firstIdx + 1);
+    return error ? { kind: 'error', contentIdx: firstIdx, error } : { kind: 'empty' };
+  }
+  if (RE_DOC_END.test(firstText)) {
+    return {
+      kind: 'error',
+      contentIdx: firstIdx,
+      error: inlineMarkerError(firstLine, firstAt, INLINE_DOC_END),
+    };
+  }
+  return { kind: 'ok', contentIdx: firstIdx };
+}
+
+function prepareBody(src: string, bodyStart: number): BodySlice | undefined {
+  const lines = collectLines(src, bodyStart);
+  const firstIdx = nextContentLine(lines, 0);
+  if (firstIdx < 0) return undefined;
+  const markerIndent = leadingSpaces(lines[firstIdx]!.text);
+  const first = inspectFirstLine(lines, firstIdx, markerIndent);
+  if (first.kind === 'empty') return undefined;
+  if (first.kind === 'error') {
+    const start = lines[firstIdx]!.start;
+    return {
+      lines,
+      firstIdx,
+      contentIdx: first.contentIdx,
+      start,
+      end: start,
+      indent: markerIndent,
+      error: first.error,
+    };
+  }
+  const indent = leadingSpaces(lines[first.contentIdx]!.text);
+  const scanned = scanBodyMarkers(lines, first.contentIdx, indent, markerIndent, src.length);
+  if (!scanned) return undefined;
+  return {
+    lines,
+    firstIdx,
+    contentIdx: first.contentIdx,
+    start: lines[first.contentIdx]!.start,
+    end: scanned.end,
+    indent,
+    ...(scanned.error ? { error: scanned.error } : {}),
+  };
+}
+
+function isComplexQuestion(src: string, range: Range): boolean {
+  const raw = src.slice(range.start, range.end);
+  if (!raw.startsWith('?')) return false;
+  return raw.length === 1 ? src[range.end] !== ':' : /\s/.test(raw[1]!);
+}
+
+function findSeqComplexKey(node: YamlSeqNode, src: string): Diagnostic | undefined {
+  for (const item of node.items) {
+    const hit = findAstComplexKey(item, src);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+function findMapComplexKey(node: YamlMapNode, src: string): Diagnostic | undefined {
+  for (const pair of node.pairs) {
+    if (isComplexQuestion(src, pair.keyRange)) {
+      return makeError(YAML_SYNTAX, NO_COMPLEX_KEY, {
+        start: pair.keyRange.start,
+        end: pair.keyRange.start + 1,
+      });
+    }
+    const hit = pair.value ? findAstComplexKey(pair.value, src) : undefined;
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+function findAstComplexKey(node: YamlNode, src: string): Diagnostic | undefined {
+  if (node.kind === 'alias') return undefined;
+  if (node.kind === 'scalar') {
+    if (node.style !== 'plain' || !isComplexQuestion(src, node.range)) return undefined;
+    return makeError(YAML_SYNTAX, NO_COMPLEX_KEY, {
+      start: node.range.start,
+      end: node.range.start + 1,
+    });
+  }
+  return node.kind === 'seq' ? findSeqComplexKey(node, src) : findMapComplexKey(node, src);
+}
+
+function quotedEscapeStep(text: string, i: number, q: string): number {
+  if (q === '"' && text[i] === '\\') return 2;
+  if (q === "'" && text[i] === "'" && text[i + 1] === "'") return 2;
+  return 0;
+}
+
+function colonAfterQuotedKey(text: string, from: number): number | undefined {
+  const q = text[from]!;
+  let i = from + 1;
+  while (i < text.length) {
+    const step = quotedEscapeStep(text, i, q);
+    if (step > 0) {
+      i += step;
+      continue;
+    }
+    if (text[i++] === q) break;
+  }
+  while (i < text.length && isBlank(text.charCodeAt(i))) i++;
+  return text[i] === ':' ? i : undefined;
+}
+
+function colonAfterPlainKey(text: string, from: number): number | undefined {
+  let i = from;
+  while (i < text.length) {
+    const c = text[i]!;
+    if (c === ':' && (i + 1 >= text.length || isBlank(text.charCodeAt(i + 1)))) return i;
+    if (c === '#' && (i === from || isBlank(text.charCodeAt(i - 1)))) return undefined;
+    i++;
+  }
+  return undefined;
+}
+
+function valueStartAfterColon(text: string, from: number): number | undefined {
+  const colon =
+    text[from] === '"' || text[from] === "'"
+      ? colonAfterQuotedKey(text, from)
+      : colonAfterPlainKey(text, from);
+  if (colon === undefined) return undefined;
+  let i = colon + 1;
+  if (i < text.length && !isBlank(text.charCodeAt(i))) return undefined;
+  while (i < text.length && isBlank(text.charCodeAt(i))) i++;
+  return i < text.length ? i : undefined;
+}
+
+function indicatorOnLine(line: BodyLine, indent: string): Diagnostic | undefined {
+  const text = unindent(line.text, indent);
+  const base = line.start + (line.text.length - text.length);
+  let k = firstNonSpace(text);
+  while (text[k] === '-' && (k + 1 === text.length || isBlank(text.charCodeAt(k + 1)))) {
+    k++;
+    while (k < text.length && isBlank(text.charCodeAt(k))) k++;
+  }
+  const check = (at: number): Diagnostic | undefined => {
+    const c = text[at];
+    if (
+      c === '?' &&
+      (at + 1 === text.length || isBlank(text.charCodeAt(at + 1)) || text[at + 1] === '#')
+    ) {
+      return makeError(YAML_SYNTAX, NO_COMPLEX_KEY, { start: base + at, end: base + at + 1 });
+    }
+    if (c === '!') {
+      return makeError(YAML_SYNTAX, NO_TAG, { start: base + at, end: base + at + 1 });
+    }
+    return undefined;
+  };
+  const direct = check(k);
+  if (direct) return direct;
+  const val = valueStartAfterColon(text, k);
+  return val === undefined ? undefined : check(val);
+}
+
+function findErrorLineIndex(slice: BodySlice, pos: number): number {
+  let errIdx = -1;
+  for (let i = slice.contentIdx; i < slice.lines.length; i++) {
+    if (slice.lines[i]!.start <= pos) errIdx = i;
+    else break;
+  }
+  return errIdx;
+}
+
+function matchesCandidate(
+  hit: Diagnostic | undefined,
+  isErrLine: boolean,
+  lineIndent: number,
+  errIndent: number
+): hit is Diagnostic {
+  return (
+    hit !== undefined && (isErrLine || lineIndent < errIndent || hit.message === NO_COMPLEX_KEY)
+  );
+}
+
+function stopsBackScan(
+  isErrLine: boolean,
+  lineIndent: number,
+  errIndent: number,
+  trimmed: string
+): boolean {
+  return !isErrLine && (lineIndent < errIndent || /^-\s/.test(trimmed));
+}
+
+function checkIndicatorCandidate(
+  line: BodyLine,
+  indent: string,
+  isErrLine: boolean,
+  errIndent: number
+): 'skip' | 'stop' | Diagnostic {
+  const text = unindent(line.text, indent);
+  const trimmed = text.trim();
+  if (trimmed === '' || trimmed.startsWith('#')) return 'skip';
+  const lineIndent = leadingSpaces(text).length;
+  if (!isErrLine && lineIndent > errIndent) return 'skip';
+  const hit = indicatorOnLine(line, indent);
+  if (matchesCandidate(hit, isErrLine, lineIndent, errIndent)) return hit;
+  return stopsBackScan(isErrLine, lineIndent, errIndent, trimmed) ? 'stop' : 'skip';
+}
+
+function indicatorBeforeError(slice: BodySlice, err: Diagnostic): Diagnostic | undefined {
+  if (
+    !err.message.includes('bad indentation of a mapping entry') &&
+    !err.message.includes('tags, anchors')
+  ) {
+    return undefined;
+  }
+  const errIdx = findErrorLineIndex(slice, err.range.start);
+  if (errIdx < 0) return undefined;
+  const errIndent = leadingSpaces(unindent(slice.lines[errIdx]!.text, slice.indent)).length;
+  for (let i = errIdx; i >= slice.contentIdx; i--) {
+    const out = checkIndicatorCandidate(slice.lines[i]!, slice.indent, i === errIdx, errIndent);
+    if (out === 'skip') continue;
+    if (out === 'stop') break;
+    return out;
+  }
+  return undefined;
+}
+
+function earliest(candidates: (Diagnostic | undefined)[]): Diagnostic | undefined {
+  let best: Diagnostic | undefined;
+  for (const d of candidates) {
+    if (!d) continue;
+    if (!best || d.range.start < best.range.start) best = d;
+  }
+  return best;
+}
+
+function pickYamlBodyError(
+  src: string,
+  slice: BodySlice,
+  yaml: { readonly diagnostics: readonly Diagnostic[]; readonly root: YamlNode | null | undefined }
+): Diagnostic | undefined {
+  const yamlErr = earliest(yaml.diagnostics.filter((d) => d.severity === 'error'));
+  const snapped = yamlErr ? indicatorBeforeError(slice, yamlErr) : undefined;
+  const astQuestion = yaml.root ? findAstComplexKey(yaml.root, src) : undefined;
+  return earliest([slice.error, snapped ?? yamlErr, astQuestion]);
+}
+
+function pushYamlDiagnostics(
+  src: string,
+  slice: BodySlice,
+  yaml: { readonly diagnostics: readonly Diagnostic[]; readonly root: YamlNode | null | undefined },
+  st: ParseState
+): Diagnostic | undefined {
+  const error = pickYamlBodyError(src, slice, yaml);
+  if (error) {
+    st.diagnostics.list.push(error);
+    return error;
+  }
+  for (const d of yaml.diagnostics) {
+    if (d.code !== 'YAML_DUPLICATE_KEY') st.diagnostics.list.push(d);
+  }
+  return undefined;
+}
+
+function parseYamlBody(
+  src: string,
+  bodyStart: number,
+  st: ParseState,
+  children: JsonDocument['children'],
+  recover = false
+): JsonValue | undefined {
+  const slice = prepareBody(src, bodyStart);
+  if (!slice) {
+    st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
+    return undefined;
+  }
+  const yaml = parseYamlDocument(src, {
+    start: slice.start,
+    end: slice.end,
+    indent: slice.indent,
+    tree: true,
+    anchors: true,
+    duplicateKeys: true,
+  });
+  const error = pushYamlDiagnostics(src, slice, yaml, st);
+  if (error && !recover) return undefined;
+  if (!yaml.root) {
+    if (!error)
+      st.diagnostics.error(JSON_PARSE, EMPTY_BODY, { start: src.length, end: src.length });
+    return undefined;
+  }
+  const built = buildNode(yaml.root, src, { path: ROOT_PATH, ast: ROOT_PATH }, st, new Map());
+  st.diagnostics.list.sort((a, b) => a.range.start - b.range.start);
+  children.push(built.node);
+  if (built.value.type !== 'object' && built.value.type !== 'array') {
+    st.statement('value', built.node.range);
+  }
+  return built.value;
+}
+
+interface ParseBodyContext {
+  readonly src: string;
+  readonly st: ParseState;
+  readonly children: JsonDocument['children'];
+}
+
+function makeYamlCursor(tokens: TokenStream, probe?: Probe): TokenCursor {
+  return probe ? new ProbeCursor(tokens, probe, YAML_TRIVIA) : new TokenCursor(tokens, YAML_TRIVIA);
+}
+
+/** Parse statements before the body and then the YAML body itself. */
+function parseStatementsAndBody(
+  { src, st, children }: ParseBodyContext,
+  header: HeaderScan,
+  pre: PreprocessResult,
+  options: YamlParseOptions,
+  probe?: Probe
+): { model: JsonModel; tokens: TokenStream } {
+  const { tokens, bodyStart } = lexYaml(
+    src,
+    pre.bodyStart,
+    pre.directives.map((d) => d.range),
+    probe,
+    header.error ? undefined : header
+  );
+  const c = makeYamlCursor(tokens, probe);
+  const stmt = new StatementParser(c, st, children, 'Invalid YAML', 'YAML');
+  if (header.error) {
+    st.diagnostics.list.push(header.error);
+    c.recovering();
+    return { model: stmt.model(undefined, pre.frontMatter?.title), tokens };
+  }
+  let root: JsonValue | undefined;
+  try {
+    c.tested(HEADER_START);
+    while (c.eat(Kind.Newline)) c.tested(HEADER_START);
+    if (c.at(T.Header)) c.next();
+    stmt.lineEnd(true);
+    if (c.eat(Kind.Newline)) stmt.parseBeforeBody(bodyStart);
+    root = parseYamlBody(src, bodyStart, st, children, options.recover);
+    c.recovering();
+  } catch (error) {
+    if (error !== STOP) throw error;
+    c.recovering();
+  }
+  return { model: stmt.model(root, pre.frontMatter?.title), tokens };
+}
+
+/** Parse a YAML diagram into the JSON diagram's model and AST. */
+export function parseYamlDiagram(src: string, options: YamlParseOptions = {}): YamlParseResult {
+  const st = new ParseState();
+  const { pre, probe } = parsePreamble(src, options, st, PROBE_FOLLOWS);
+  const header = scanHeader(src, pre);
+  const children: JsonDocument['children'] = [
+    { id: 'header', type: 'Header', range: header.range },
+  ];
+  st.statement('header', header.range);
+  const { model, tokens } = parseStatementsAndBody(
+    { src, st, children },
+    header,
+    pre,
+    options,
+    probe
+  );
+  return st.result(
+    model,
+    { id: 'doc', type: 'Document', range: { start: pre.bodyStart, end: src.length }, children },
+    tokens,
+    options,
+    probe
+  );
+}
