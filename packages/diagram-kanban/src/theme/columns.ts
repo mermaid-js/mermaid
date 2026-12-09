@@ -15,7 +15,7 @@ export const columnSlot = (k: number): number => (k + 1) % PALETTE_LIMIT;
 
 /**
  * The title ink variable of `cScale` slot `n`: the colour that reads on `columnVar(n)`
- * (mermaid-js/mermaid-v13#1663).
+ * (D893).
  */
 export const columnLabelVar = (n: number): string => `kanbanColumnLabel${n}`;
 

@@ -288,7 +288,7 @@ describe('colours (v12 styles.ts, D374)', () => {
     const labels = byClass(svg, 'g', 'label');
     expect(labels).toHaveLength(5);
     expect(new Set(labels.map((l) => l.fill))).toEqual(new Set(['var(--_tx)']));
-    // Column k's title takes the ink of slot k + 1 (mermaid-js/mermaid-v13#1663).
+    // Column k's title takes the ink of slot k + 1 (D893).
     expect(byClass(svg, 'g', 'cluster-label').map((l) => l.fill)).toEqual([
       'var(--_kbl2)',
       'var(--_kbl3)',

@@ -296,7 +296,7 @@ describe('kanban column colours against v12 12.2.0 (D374, D741)', () => {
 });
 
 /**
- * Column titles against their fills (mermaid-js/mermaid-v13#1663). v12 drew every title in
+ * Column titles against their fills (D893). v12 drew every title in
  * `textColor`; v13 keeps it where it reaches AA on the column's fill and takes black or white
  * where it does not. `INKS` lists every slot whose ink is not `textColor`, so a theme or rule
  * change that moves one shows here.
@@ -309,7 +309,7 @@ const INKS: Readonly<Record<string, Readonly<Record<number, string>>>> = {
   'redux-dark-color': Object.fromEntries(SLOTS.map((n) => [n, '#000000'])),
 };
 
-describe('kanban column titles against their fills (mermaid-js/mermaid-v13#1663)', () => {
+describe('kanban column titles against their fills (D893)', () => {
   it('reach WCAG AA, 4.5:1, in every slot of all eleven themes', async () => {
     const low: string[] = [];
     for (const name of THEME_NAMES)

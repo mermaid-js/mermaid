@@ -21,7 +21,7 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   kanbanColumn9: { alias: 'kbc9', kind: 'color', usedBy: KANBAN },
   kanbanColumn10: { alias: 'kbc10', kind: 'color', usedBy: KANBAN },
   kanbanColumn11: { alias: 'kbc11', kind: 'color', usedBy: KANBAN },
-  // The ink of each slot's column title, picked against its fill (mermaid-js/mermaid-v13#1663).
+  // The ink of each slot's column title, picked against its fill (D893).
   kanbanColumnLabel0: { alias: 'kbl0', kind: 'color', usedBy: KANBAN },
   kanbanColumnLabel1: { alias: 'kbl1', kind: 'color', usedBy: KANBAN },
   kanbanColumnLabel2: { alias: 'kbl2', kind: 'color', usedBy: KANBAN },

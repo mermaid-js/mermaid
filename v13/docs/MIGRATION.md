@@ -2412,13 +2412,15 @@ Class lists are written with single spaces and no trailing blank.
   `redux-dark-color`. They cycle through the twelve slots, so v12's black columns past the tenth
   are gone, and those three dark themes darken where v12 left them light
   ([Kanban SVG structure](#kanban-svg-structure)).
-- **Column titles** (mermaid-js/mermaid-v13#1663) are drawn in `textColor` where it reaches
+- **Column titles** (D893) are drawn in `textColor` where it reaches
   4.5:1 on the column's fill, and in black or white, whichever reads better, where it does not.
   v12 drew every title in `textColor`. Darkening by 10 leaves the bright columns of
   `redux-dark-color` bright, so all its titles are black, where v12 drew `#cccccc` on its
   lightened columns at 1.13 to 1.34:1. The other titles that change: the light grey column of `redux-dark` and
   `neo-dark` (black), four columns of `dark` (two black, two white) and the two mid-grey columns
-  of `neutral` (white). `themeVariables.kanbanColumnLabel<n>` sets the ink of one `cScale` slot.
+  of `neutral` (white). `themeVariables.kanbanColumnLabel<n>` sets the ink of one `cScale` slot. A host page's
+  `--mermaid-textColor` recolours card text but no longer the column titles, whose ink is fixed
+  when the diagram is rendered: set `--mermaid-kanbanColumnLabel<n>` for a title.
 - **`theme: dark` with `themeVariables.darkMode: true`** (D741): the columns lighten, as under
   `theme: dark` alone, where v12 darkened them. The dark theme's columns follow v12's `dark`,
   which never set `darkMode`; an author's `darkMode` darkens only a light theme.

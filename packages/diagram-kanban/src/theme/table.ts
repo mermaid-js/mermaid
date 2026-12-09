@@ -3,7 +3,7 @@ import { columnLabelVar, perSlot } from './columns.ts';
 import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
 
 /**
- * A column title's ink (mermaid-js/mermaid-v13#1663): `textColor` where it reaches AA on the
+ * A column title's ink (D893): `textColor` where it reaches AA on the
  * column's fill, else black or white, whichever reads better there. The same in every theme.
  */
 const labels = perSlot(

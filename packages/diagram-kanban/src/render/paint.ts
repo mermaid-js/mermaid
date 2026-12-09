@@ -5,7 +5,7 @@
  *
  * - column k: fill and stroke `kanbanColumn<(k + 1) mod 12>` (the plugin's table, D374);
  * - column k's title and icon: `kanbanColumnLabel<(k + 1) mod 12>`, the ink that reads on the
- *   column's fill (mermaid-js/mermaid-v13#1663; v12 drew them in `textColor`);
+ *   column's fill (D893; v12 drew them in `textColor`);
  * - card text: `textColor` (v12 `.label`);
  * - card rect: fill `background`, stroke `nodeBorder` (v12 `.node rect`);
  * - the priority bar: v12's four literal colours in every theme (D375).
