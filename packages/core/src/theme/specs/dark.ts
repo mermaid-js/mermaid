@@ -2,6 +2,7 @@
  * `dark`: v12 `theme-dark.js`.
  */
 import type { ThemeSpec } from '../spec.ts';
+import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { INVERTED_SCALE, paletteSlots, series, SERIES_TINTS } from './palettes.ts';
 import { classicGitLabels, darkModeLabels, fixedGit, gitLabelRules } from './scales.ts';
 import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './geometry.ts';
@@ -17,7 +18,7 @@ const theme: ThemeSpec = {
     background: '#333333',
     primaryTextColor: '#e0dfdf',
     lineColor: '#d3d3d3',
-    fontFamily: '"trebuchet ms", verdana, arial, sans-serif',
+    fontFamily: DEFAULT_FONT_FAMILY,
     fontSize: '16px',
   },
   tokens: {

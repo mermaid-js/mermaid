@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from './index.ts';
 
-// Subgraph title positions (mermaid-js/mermaid#2977, D624, D897), through
+// Subgraph title positions (mermaid-js/mermaid#2977, D624, D899), through
 // `createMermaid().render()`: `id@{ titlePosition }` for one subgraph, then
 // `flowchart.groupTitlePosition`, then the top-level `groupTitlePosition`.
 const DIR = join(REPO_ROOT, 'e2e/diagrams/flowchart');

@@ -245,7 +245,8 @@ describe('c4 grid (D454)', () => {
     expect([a, b, c, d].map((r) => r!.y)).toEqual([a!.y, a!.y, a!.y, a!.y]);
     expect(b!.x - right(a!)).toBe(100);
     expect(e!.x).toBe(a!.x);
-    expect(e!.y - bottom(a!)).toBe(100);
+    // Rows add up label heights in floating point: the gap is 100 to within rounding.
+    expect(e!.y - bottom(a!)).toBeCloseTo(100, 9);
     expect(a!.width).toBe(216);
   });
 

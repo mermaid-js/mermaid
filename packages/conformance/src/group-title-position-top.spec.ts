@@ -5,7 +5,7 @@ import { layered, titleCrossings, type LayoutGraph } from '@mermaid-js/core/layo
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from './index.ts';
 
-// `groupTitlePosition` in state and agentflow (D897, mermaid-js/mermaid-v13#1702), through
+// `groupTitlePosition` in state and agentflow (D899, mermaid-js/mermaid-v13#1702), through
 // `createMermaid().render()`. Both draw a title from the top of its frame, so they take the
 // three `top-…` positions and `auto`, which tries those three. A layout loader registered as
 // `layered` records each graph the engine is given and the model it returns; a title's place is

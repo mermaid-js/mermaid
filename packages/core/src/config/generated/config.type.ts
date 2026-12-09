@@ -134,7 +134,7 @@ lineHops?: (false | true | "arc" | "gap")
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
  * Where the title of every group sits in its frame, for each diagram type
- * that reads it (D897): at the top or the bottom, and at the left, the
+ * that reads it (D899): at the top or the bottom, and at the left, the
  * middle or the right. Unset by default: each title is where the layout
  * engine puts it, at the top in the middle (at the top left with the
  * `compass` layout).
@@ -368,7 +368,7 @@ bottom?: number
 }
 /**
  * Where the title of a subgraph sits: at the top or the bottom of the
- * subgraph, and at the left, the middle or the right (D624, D897).
+ * subgraph, and at the left, the middle or the right (D624, D899).
  * 
  * Precedence, strongest first: the subgraph's own
  * `id@{ titlePosition: bottom-left }`, then this key when set, then the
@@ -736,7 +736,7 @@ useMaxWidth?: boolean
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
- * Where the title of each group sits in its frame (D897).
+ * Where the title of each group sits in its frame (D899).
  * 
  * Precedence, strongest first: this key when set, then the top-level
  * `groupTitlePosition` when set, then unset: the title is where the
@@ -1299,7 +1299,7 @@ useMaxWidth?: boolean
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
- * Where the title of each namespace sits in its frame (D897).
+ * Where the title of each namespace sits in its frame (D899).
  * 
  * Precedence, strongest first: this key when set, then the top-level
  * `groupTitlePosition` when set, then unset: the title is where the
@@ -1412,7 +1412,7 @@ minNodeWidth?: number
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
- * Where the title of each composite state sits in its frame (D897).
+ * Where the title of each composite state sits in its frame (D899).
  * 
  * Precedence, strongest first: this key when set, then the top-level
  * `groupTitlePosition` when set, then unset: the title is where the
@@ -1538,7 +1538,7 @@ fill?: string
  */
 fontSize?: number
 /**
- * Where the title of each group sits in its frame (D897).
+ * Where the title of each group sits in its frame (D899).
  * 
  * Precedence, strongest first: this key when set, then the top-level
  * `groupTitlePosition` when set, then unset: the title is where the

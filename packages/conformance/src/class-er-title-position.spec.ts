@@ -10,7 +10,7 @@ import {
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from './index.ts';
 
-// Group title positions in class and ER diagrams (D897, mermaid-js/mermaid#9117,
+// Group title positions in class and ER diagrams (D899, mermaid-js/mermaid#9117,
 // mermaid-js/mermaid-v13#1701), through `createMermaid().render()`: `class.groupTitlePosition` and
 // `er.groupTitlePosition`, then the top-level `groupTitlePosition`. Neither type has a position of
 // its own per group. The title's place is read from the SVG, as a fraction of its frame.
@@ -123,7 +123,7 @@ const SIDES = {
 };
 
 describe.each(CASES)(
-  '$type groupTitlePosition (D897)',
+  '$type groupTitlePosition (D899)',
   ({ type, fixture, group, crossed, crossedGroup }) => {
     const key = (value: unknown) => ({ [type]: { groupTitlePosition: value } });
 
@@ -236,7 +236,7 @@ describe.each(CASES)(
   }
 );
 
-describe('class groupTitlePosition: auto, nested namespaces (D897)', () => {
+describe('class groupTitlePosition: auto, nested namespaces (D899)', () => {
   it('keeps the outer title at the top left and moves the nested one down the ladder', async () => {
     const { layouts, clusters, warnings } = await render(
       'class-diagram/nightly-check/namespace-title-position-auto.mmd'
@@ -254,7 +254,7 @@ describe('class groupTitlePosition: auto, nested namespaces (D897)', () => {
   });
 });
 
-describe('er groupTitlePosition in text output (D897)', () => {
+describe('er groupTitlePosition in text output (D899)', () => {
   it('leaves text output as it is, with no warning', async () => {
     const source = await readFile(
       join(DIR, 'er-diagram/pr-check/should-render-nested-subgraphs.mmd'),

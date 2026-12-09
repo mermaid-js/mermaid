@@ -1,5 +1,5 @@
 // Where `ctx.layout` calls the layout engine: the place of each group title that core is to find
-// (`LayoutGroup.titleLadder`, the `auto` position of D897), and the room of a bottom title.
+// (`LayoutGroup.titleLadder`, the `auto` position of D899), and the room of a bottom title.
 
 import { withTitleRoom } from './title-room.ts';
 import type {

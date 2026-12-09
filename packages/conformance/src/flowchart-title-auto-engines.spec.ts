@@ -16,7 +16,7 @@ import elkLayouts from '@mermaid-js/layout-elk';
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from './index.ts';
 
-// The `auto` title position in a flowchart under the engines other than `layered` (D897,
+// The `auto` title position in a flowchart under the engines other than `layered` (D899,
 // mermaid-js/mermaid-v13#1703), through `createMermaid().render()`. Core places an `auto` title
 // before it calls whichever engine `layout` names, so each engine gets one of the six positions.
 // A layout loader registered under the engine's name records each graph the engine is given and
@@ -85,7 +85,7 @@ const TREE = [
   '  Notes --> Ship',
 ].join('\n');
 
-describe('flowchart groupTitlePosition: auto under ELK, tree and compass (D897)', () => {
+describe('flowchart groupTitlePosition: auto under ELK, tree and compass (D899)', () => {
   it('moves a title ELK still routes through, after its own pass, to the bottom', async () => {
     const source = await fixture(STYLED);
     // ELK moves a route beside a title it can (mermaid-js/mermaid-v13#683); this one it cannot.
@@ -138,7 +138,7 @@ describe('flowchart groupTitlePosition: auto under ELK, tree and compass (D897)'
   });
 });
 
-describe('flowchart groupTitlePosition: auto under an engine that ignores the position (D897)', () => {
+describe('flowchart groupTitlePosition: auto under an engine that ignores the position (D899)', () => {
   it('lays out twice and draws as without auto', async () => {
     // A plugin engine that places every title itself, whatever the position.
     const fixed: LayoutEngine = (graph, ctx) =>

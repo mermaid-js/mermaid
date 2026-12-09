@@ -13,7 +13,7 @@ import type {
 } from './types.ts';
 import { titleCrossings } from './validate.ts';
 
-// The `auto` title position (D897, mermaid-js/mermaid-v13#1700) at core's seam, with a stub
+// The `auto` title position (D899, mermaid-js/mermaid-v13#1700) at core's seam, with a stub
 // engine: every group's frame is 200 wide and 100 high, side by side in the graph's order, and
 // the routes are the vertical lines of the test. A 60 wide title is at x 10 to 70 at the left,
 // 70 to 130 in the middle and 130 to 190 at the right of its frame, in the top 20 or the bottom
@@ -94,7 +94,7 @@ function stub(lines: [x: number, y: [number, number]][], fixed = false): Stub {
 const places = (s: Stub, id = 'g') =>
   s.graphs.map((graph) => graph.groups.find((g) => g.id === id)!.titlePosition);
 
-describe('layoutTitles: the auto title position (D897)', () => {
+describe('layoutTitles: the auto title position (D899)', () => {
   it('calls the engine once, with the graph and the context as given, when no group is on the ladder', () => {
     const s = stub([[MIDDLE, TOP]]);
     const graph = graphOf(group('g'), group('h', { titlePosition: 'top-right' }));

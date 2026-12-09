@@ -465,7 +465,7 @@ function layoutGraph(
     (key) => sizeKey(units, length, key),
     endRoom
   );
-  // `er.groupTitlePosition`, then the top-level key (D897). Text output keeps the title on the top
+  // `er.groupTitlePosition`, then the top-level key (D899). Text output keeps the title on the top
   // border, so it reads no position and warns of none.
   const titleAt =
     units.grid === undefined

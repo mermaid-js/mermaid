@@ -12,7 +12,7 @@ import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from './index.ts';
 import { linearRatio } from './linear-time.ts';
 
-// The `auto` title position in a flowchart under `layered` (D897, mermaid-js/mermaid#9117,
+// The `auto` title position in a flowchart under `layered` (D899, mermaid-js/mermaid#9117,
 // mermaid-js/mermaid-v13#1700), through `createMermaid().render()`. A layout loader registered
 // as `layered` records each graph the engine is given and the model it returns; the title's
 // place is read from the SVG, as a fraction of its subgraph's frame.
@@ -75,7 +75,7 @@ const given = ({ graph }: Layout) =>
 /** The fixture with its `groupTitlePosition: auto` taken out. */
 const unset = (source: string) => source.replace('config:\n  groupTitlePosition: auto\n', '');
 
-describe('flowchart groupTitlePosition: auto (D897)', () => {
+describe('flowchart groupTitlePosition: auto (D899)', () => {
   it('keeps the first place with no route through the title: top left, top right, bottom', async () => {
     const { titles, layouts, warnings } = await render(AUTO);
     expect(warnings).toEqual([]);

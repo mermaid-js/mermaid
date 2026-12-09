@@ -21,7 +21,7 @@ function read(c: Record<string, unknown>, options: GroupTitleOptions) {
 
 const own = (value: unknown) => ({ value, id: 'g', ast: 'ast-g' });
 
-describe('groupTitlePositions (D897)', () => {
+describe('groupTitlePositions (D899)', () => {
   it('is unset with nothing set', () => {
     const { at, warnings } = read({}, FLOW);
     expect(at()).toBeUndefined();

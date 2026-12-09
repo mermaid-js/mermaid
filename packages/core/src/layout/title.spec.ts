@@ -122,7 +122,7 @@ describe('group title position', () => {
   });
 });
 
-// D897: a diagram sets a group's title room in `padding.top`; for a title at the bottom core
+// D899: a diagram sets a group's title room in `padding.top`; for a title at the bottom core
 // swaps it before the engine, so the group is as tall as with the title at the top.
 describe('withTitleRoom', () => {
   /** The graph as a diagram builds it: the room in `padding.top`, whatever the position. */

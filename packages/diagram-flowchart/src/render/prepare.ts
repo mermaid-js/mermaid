@@ -54,7 +54,7 @@ import {
 } from '@mermaid-js/shared/config/group-title-position';
 
 /**
- * Where a subgraph's title sits (mermaid-js/mermaid#2977, D624, D897): its own
+ * Where a subgraph's title sits (mermaid-js/mermaid#2977, D624, D899): its own
  * `id@{ titlePosition: … }`, then `flowchart.groupTitlePosition`, then the top-level key.
  */
 const SUBGRAPH_TITLES: GroupTitleOptions = {
@@ -493,7 +493,7 @@ function layoutGraph(
         id: g.id,
         padding,
       };
-      // A position, or for `auto` the ladder mark that `ctx.layout` reads (D897).
+      // A position, or for `auto` the ladder mark that `ctx.layout` reads (D899).
       Object.assign(group, at);
       if (titled) group.title = { width: g.label.width, height: g.label.height };
       if (g.parent !== undefined) group.parent = g.parent;

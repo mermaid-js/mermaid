@@ -353,7 +353,7 @@ function layoutCall(
         elk = undefined;
       }
     }
-    // D897: a group with its title at the bottom gets its room there, and one whose title core
+    // D899: a group with its title at the bottom gets its room there, and one whose title core
     // places (`auto`) gets its place, whatever the diagram type and the engine.
     return layoutTitles(
       engine,

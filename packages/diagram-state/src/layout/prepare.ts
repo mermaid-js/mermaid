@@ -151,7 +151,7 @@ interface Measure {
   readonly units: UnitProfile;
   readonly sm: StateMetrics;
   readonly cells: boolean;
-  /** A composite's title position (D897); text output keeps the title on the border and reads none. */
+  /** A composite's title position (D899); text output keeps the title on the border and reads none. */
   readonly titleAt: GroupTitleReader;
   readonly font: FontKey;
   /** State label wrap width and least label width, in units. */

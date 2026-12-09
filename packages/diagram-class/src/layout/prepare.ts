@@ -446,7 +446,7 @@ function layoutGraph(
   const groupPx = configLength('padding') ?? GROUP_PAD;
   const groupPad = { x: fromPx(units, groupPx, 'x'), y: fromPx(units, groupPx, 'y') };
   const size = (l: MeasuredLabel) => ({ width: l.width, height: l.height });
-  // `class.groupTitlePosition`, then the top-level key (D897); a namespace has no value of its own.
+  // `class.groupTitlePosition`, then the top-level key (D899); a namespace has no value of its own.
   const titleAt = groupTitlePositions(ctx.config, { type: 'class', bottom: true }, (w) =>
     ctx.warn?.(w)
   );

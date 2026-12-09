@@ -23,23 +23,31 @@ interface Face {
   vertical: readonly [number, number, number];
 }
 
-const FALLBACK = 'arial';
+/** The sans table, read from Arimo (D895): the fallback for a family with no table. */
+const SANS_FACE = 'arimo';
 /**
  * Names measured with the Courier New row (D644): Courier, the generic monospace families, and
  * the monospace fonts whose advance is within 1% of Courier New's 600/1000 em, as read from
  * their font files (Menlo and DejaVu Sans Mono 602, the others 600).
  */
 const MONO_FACE = 'courier new';
-const ALIASES: ReadonlySet<string> = new Set([
-  'courier',
-  'monospace',
-  'ui-monospace',
-  'andale mono',
-  'dejavu sans mono',
-  'liberation mono',
-  'menlo',
-  'monaco',
-  'pt mono',
+/**
+ * The names measured with another family's row: the monospace names with Courier New's, and
+ * Arial, Liberation Sans and Helvetica, which have Arimo's advances, with Arimo's (D895, D897).
+ */
+const ALIASES: ReadonlyMap<string, string> = new Map([
+  ...[
+    'courier',
+    'monospace',
+    'ui-monospace',
+    'andale mono',
+    'dejavu sans mono',
+    'liberation mono',
+    'menlo',
+    'monaco',
+    'pt mono',
+  ].map((name) => [name, MONO_FACE] as const),
+  ...['arial', 'liberation sans', 'helvetica'].map((name) => [name, SANS_FACE] as const),
 ]);
 // Table index of a code point: printable ASCII, then Latin-1 from U+00A0.
 const LATIN1_AT = 0x7f - 0x20;
@@ -71,9 +79,11 @@ function toFace([ascent, descent, lineGap, regular, bold]: Row): Face {
 /** A face's row as in `FACES`: ascent, descent, line gap, regular and bold advances. */
 export type Row = readonly [number, number, number, string, string];
 
-/** The built-in row for a family name, through the monospace aliases (D644). */
-export const builtInRow = (name: string): Row | undefined =>
-  FACES[ALIASES.has(name) ? MONO_FACE : name];
+/**
+ * The built-in row for a family name, through the aliases (D644, D895). `FACES` has a null
+ * prototype, so a family named `constructor` or `__proto__` has no row.
+ */
+export const builtInRow = (name: string): Row | undefined => FACES[ALIASES.get(name) ?? name];
 
 function isWide(c: number): boolean {
   return (
@@ -199,7 +209,7 @@ export interface SliceMeasurer extends Measurer {
 
 /**
  * A table measurer (DESIGN §5.1) that measures a family with the row `row` gives for it, else
- * with Arial's, with caches of its own. `id` enters the determinism key (R-ARCH-6).
+ * with the sans table's (Arimo, D895), with caches of its own. `id` enters the determinism key (R-ARCH-6).
  */
 export function tableMeasurerWith(
   row: (name: string) => Row | undefined,
@@ -227,7 +237,7 @@ export function tableMeasurerWith(
     let f = stacks.get(stack);
     if (!f) {
       for (const name of familyNames(stack)) if ((f = face(name))) break;
-      f ??= face(FALLBACK) as Face;
+      f ??= face(SANS_FACE) as Face;
       if (stacks.size >= 256) stacks.clear();
       stacks.set(stack, f);
     }

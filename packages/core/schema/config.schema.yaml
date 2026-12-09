@@ -913,7 +913,7 @@ properties:
     $ref: '#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition'
     description: |
       Where the title of every group sits in its frame, for each diagram type
-      that reads it (D897): at the top or the bottom, and at the left, the
+      that reads it (D899): at the top or the bottom, and at the left, the
       middle or the right. Unset by default: each title is where the layout
       engine puts it, at the top in the middle (at the top left with the
       `compass` layout).
@@ -936,7 +936,7 @@ properties:
     x-mermaid:
       status: honoured
       since: 13.0.0
-      reason: 'New in v13 (D897): one key for the title position of every type that draws titled groups. v12 had none. A value that is not a position or `auto` is ignored, with one `FLOWCHART_CONFIG_IGNORED` warning per render in a flowchart.'
+      reason: 'New in v13 (D899): one key for the title position of every type that draws titled groups. v12 had none. A value that is not a position or `auto` is ignored, with one `FLOWCHART_CONFIG_IGNORED` warning per render in a flowchart.'
   maxTextSize:
     description: The maximum allowed size of the users text diagram
     type: number
@@ -1020,7 +1020,7 @@ properties:
       Can be any possible CSS `font-family`.
       See https://developer.mozilla.org/en-US/docs/Web/CSS/font-family
     type: string
-    default: '"trebuchet ms", verdana, arial, sans-serif;'
+    default: 'Arimo, Arial, "Liberation Sans", Helvetica, sans-serif'
     x-mermaid:
       status: honoured
       since: 13.0.0
@@ -3539,7 +3539,7 @@ $defs:
       groupTitlePosition:
         $ref: '#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition'
         description: |
-          Where the title of each group sits in its frame (D897).
+          Where the title of each group sits in its frame (D899).
 
           Precedence, strongest first: this key when set, then the top-level
           `groupTitlePosition` when set, then unset: the title is where the
@@ -3553,7 +3553,7 @@ $defs:
         x-mermaid:
           status: honoured
           since: 13.0.0
-          reason: 'New in v13 (D897). A value that is not a position or `auto` is ignored, with one `ER_CONFIG_IGNORED` warning per render. Text output keeps the title on the top border.'
+          reason: 'New in v13 (D899). A value that is not a position or `auto` is ignored, with one `ER_CONFIG_IGNORED` warning per render. Text output keeps the title on the top border.'
 
   StateDiagramConfig:
     title: State Diagram Config
@@ -3637,7 +3637,7 @@ $defs:
       groupTitlePosition:
         $ref: '#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition'
         description: |
-          Where the title of each composite state sits in its frame (D897).
+          Where the title of each composite state sits in its frame (D899).
 
           Precedence, strongest first: this key when set, then the top-level
           `groupTitlePosition` when set, then unset: the title is where the
@@ -3653,7 +3653,7 @@ $defs:
         x-mermaid:
           status: honoured
           since: 13.0.0
-          reason: 'New in v13 (D897). A value that is not one of `top-left`, `top-center`, `top-right` or `auto` (a `bottom-…` value included) is ignored, with one `STATE_CONFIG_IGNORED` warning per render.'
+          reason: 'New in v13 (D899). A value that is not one of `top-left`, `top-center`, `top-right` or `auto` (a `bottom-…` value included) is ignored, with one `STATE_CONFIG_IGNORED` warning per render.'
       titleTopMargin:
         $ref: '#/$defs/GitGraphDiagramConfig/properties/titleTopMargin'
         default: 25
@@ -3890,7 +3890,7 @@ $defs:
       groupTitlePosition:
         $ref: '#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition'
         description: |
-          Where the title of each namespace sits in its frame (D897).
+          Where the title of each namespace sits in its frame (D899).
 
           Precedence, strongest first: this key when set, then the top-level
           `groupTitlePosition` when set, then unset: the title is where the
@@ -3904,7 +3904,7 @@ $defs:
         x-mermaid:
           status: honoured
           since: 13.0.0
-          reason: 'New in v13 (D897). A value that is not a position or `auto` is ignored, with one `CLASS_CONFIG_IGNORED` warning per render.'
+          reason: 'New in v13 (D899). A value that is not a position or `auto` is ignored, with one `CLASS_CONFIG_IGNORED` warning per render.'
       titleTopMargin:
         $ref: '#/$defs/GitGraphDiagramConfig/properties/titleTopMargin'
         default: 25
@@ -5236,7 +5236,7 @@ $defs:
       groupTitlePosition:
         $ref: '#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition'
         description: |
-          Where the title of each group sits in its frame (D897).
+          Where the title of each group sits in its frame (D899).
 
           Precedence, strongest first: this key when set, then the top-level
           `groupTitlePosition` when set, then unset: the title is where the
@@ -5252,7 +5252,7 @@ $defs:
         x-mermaid:
           status: honoured
           since: 13.0.0
-          reason: 'New in v13 (D897). A value that is not one of `top-left`, `top-center`, `top-right` or `auto` (a `bottom-…` value included) is ignored, with one `AGENTFLOW_CONFIG_IGNORED` warning per render.'
+          reason: 'New in v13 (D899). A value that is not one of `top-left`, `top-center`, `top-right` or `auto` (a `bottom-…` value included) is ignored, with one `AGENTFLOW_CONFIG_IGNORED` warning per render.'
       useWidth:
         $ref: '#/$defs/BaseDiagramConfig/properties/useWidth'
         x-mermaid:
@@ -5406,7 +5406,7 @@ $defs:
       groupTitlePosition:
         description: |
           Where the title of a subgraph sits: at the top or the bottom of the
-          subgraph, and at the left, the middle or the right (D624, D897).
+          subgraph, and at the left, the middle or the right (D624, D899).
 
           Precedence, strongest first: the subgraph's own
           `id@{ titlePosition: bottom-left }`, then this key when set, then the
@@ -5441,7 +5441,7 @@ $defs:
           status: honoured
           since: 13.0.0
           reason: >-
-            New in v13 (mermaid-js/mermaid#2977, D624, D897). It was `flowchart.subGraphTitlePosition`
+            New in v13 (mermaid-js/mermaid#2977, D624, D899). It was `flowchart.subGraphTitlePosition`
             in 13.0.0-alpha.4 and 13.0.0-beta.5; that name is now an unknown key. Any other value is
             ignored and adds one `FLOWCHART_CONFIG_IGNORED` warning; a subgraph's own value that is
             not a position adds a `FLOWCHART_TITLE_POSITION` warning.

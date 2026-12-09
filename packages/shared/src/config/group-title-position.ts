@@ -1,5 +1,5 @@
 /**
- * Where a group's title sits (D624, D897), read the same way by every type that draws titled
+ * Where a group's title sits (D624, D899), read the same way by every type that draws titled
  * groups: a group's own value where the type has one, then `<type>.groupTitlePosition`, then the
  * top-level `groupTitlePosition`, then unset (the layout engine's own place). Where the types
  * differ, the difference is an option. The value `auto` leaves the place to core: the group gets
@@ -110,7 +110,7 @@ export function groupTitlePositions(
 
 /**
  * Gives `group` its title: the label's size, and from `read` its position or, for `auto`, the
- * ladder mark that `ctx.layout` reads (D897). A label with no height is no title, and the group
+ * ladder mark that `ctx.layout` reads (D899). A label with no height is no title, and the group
  * is left as it is.
  */
 export function titleGroup(

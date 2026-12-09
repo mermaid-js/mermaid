@@ -896,11 +896,11 @@ export const configSchema: ConfigSchema = {
     },
     "groupTitlePosition": {
       "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
-      "description": "Where the title of every group sits in its frame, for each diagram type\nthat reads it (D897): at the top or the bottom, and at the left, the\nmiddle or the right. Unset by default: each title is where the layout\nengine puts it, at the top in the middle (at the top left with the\n`compass` layout).\n\nPrecedence, per type, strongest first: a group's own value where the\ntype has one (`id@{ titlePosition: … }` on a flowchart subgraph), then\nthe type's own key (`flowchart.groupTitlePosition`) when set, then this\nkey when set, then unset. A subgraph's own value does not pass to the\nsubgraphs nested in it. Flowchart, `class`, `er`, `state` and\n`agentflow` read it. `state` and `agentflow` take the top positions and\n`auto` only, and ignore a `bottom-…` value with a warning. Swimlane\nlanes, collapsed groups and text output keep their own placement.\n\n`auto` lets Mermaid find the place of each title: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center` (`top-right` is the\nlast for `state` and `agentflow`), and keeps the first where no edge\nruns through the title, with any layout engine. A title that fills its\nframe goes straight to the last place. See\n`flowchart.groupTitlePosition`.\n",
+      "description": "Where the title of every group sits in its frame, for each diagram type\nthat reads it (D899): at the top or the bottom, and at the left, the\nmiddle or the right. Unset by default: each title is where the layout\nengine puts it, at the top in the middle (at the top left with the\n`compass` layout).\n\nPrecedence, per type, strongest first: a group's own value where the\ntype has one (`id@{ titlePosition: … }` on a flowchart subgraph), then\nthe type's own key (`flowchart.groupTitlePosition`) when set, then this\nkey when set, then unset. A subgraph's own value does not pass to the\nsubgraphs nested in it. Flowchart, `class`, `er`, `state` and\n`agentflow` read it. `state` and `agentflow` take the top positions and\n`auto` only, and ignore a `bottom-…` value with a warning. Swimlane\nlanes, collapsed groups and text output keep their own placement.\n\n`auto` lets Mermaid find the place of each title: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center` (`top-right` is the\nlast for `state` and `agentflow`), and keeps the first where no edge\nruns through the title, with any layout engine. A title that fills its\nframe goes straight to the last place. See\n`flowchart.groupTitlePosition`.\n",
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "New in v13 (D897): one key for the title position of every type that draws titled groups. v12 had none. A value that is not a position or `auto` is ignored, with one `FLOWCHART_CONFIG_IGNORED` warning per render in a flowchart."
+        "reason": "New in v13 (D899): one key for the title position of every type that draws titled groups. v12 had none. A value that is not a position or `auto` is ignored, with one `FLOWCHART_CONFIG_IGNORED` warning per render in a flowchart."
       }
     },
     "maxTextSize": {
@@ -988,7 +988,7 @@ export const configSchema: ConfigSchema = {
     "fontFamily": {
       "description": "Specifies the font to be used in the rendered diagrams.\nCan be any possible CSS `font-family`.\nSee https://developer.mozilla.org/en-US/docs/Web/CSS/font-family\n",
       "type": "string",
-      "default": "\"trebuchet ms\", verdana, arial, sans-serif;",
+      "default": "Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif",
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
@@ -4535,11 +4535,11 @@ export const configSchema: ConfigSchema = {
         },
         "groupTitlePosition": {
           "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
-          "description": "Where the title of each group sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it. An ER diagram has no position of its own per group.\n\n`auto` lets Mermaid find the place: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center`, and keeps the\nfirst where no relationship runs through the title. No box or group\nchanges size, and the diagram is laid out at most four times. See\n`flowchart.groupTitlePosition`.\n",
+          "description": "Where the title of each group sits in its frame (D899).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it. An ER diagram has no position of its own per group.\n\n`auto` lets Mermaid find the place: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center`, and keeps the\nfirst where no relationship runs through the title. No box or group\nchanges size, and the diagram is laid out at most four times. See\n`flowchart.groupTitlePosition`.\n",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D897). A value that is not a position or `auto` is ignored, with one `ER_CONFIG_IGNORED` warning per render. Text output keeps the title on the top border."
+            "reason": "New in v13 (D899). A value that is not a position or `auto` is ignored, with one `ER_CONFIG_IGNORED` warning per render. Text output keeps the title on the top border."
           }
         }
       }
@@ -4625,11 +4625,11 @@ export const configSchema: ConfigSchema = {
         },
         "groupTitlePosition": {
           "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
-          "description": "Where the title of each composite state sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n\nState places a title from the top of its frame, so it takes\n`top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is\nignored with one warning, and the title stays where it is when the key\nis unset. `auto` tries `top-left`, `top-center` and then `top-right`,\nand keeps the first where no edge runs through the title; it never\ngoes to the bottom. Text output keeps the title on the border and\nreads no position.\n",
+          "description": "Where the title of each composite state sits in its frame (D899).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n\nState places a title from the top of its frame, so it takes\n`top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is\nignored with one warning, and the title stays where it is when the key\nis unset. `auto` tries `top-left`, `top-center` and then `top-right`,\nand keeps the first where no edge runs through the title; it never\ngoes to the bottom. Text output keeps the title on the border and\nreads no position.\n",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D897). A value that is not one of `top-left`, `top-center`, `top-right` or `auto` (a `bottom-…` value included) is ignored, with one `STATE_CONFIG_IGNORED` warning per render."
+            "reason": "New in v13 (D899). A value that is not one of `top-left`, `top-center`, `top-right` or `auto` (a `bottom-…` value included) is ignored, with one `STATE_CONFIG_IGNORED` warning per render."
           }
         },
         "titleTopMargin": {
@@ -4864,11 +4864,11 @@ export const configSchema: ConfigSchema = {
         },
         "groupTitlePosition": {
           "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
-          "description": "Where the title of each namespace sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it. A class diagram has no position of its own per group.\n\n`auto` lets Mermaid find the place: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center`, and keeps the\nfirst where no relationship runs through the title. No box or group\nchanges size, and the diagram is laid out at most four times. See\n`flowchart.groupTitlePosition`.\n",
+          "description": "Where the title of each namespace sits in its frame (D899).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it. A class diagram has no position of its own per group.\n\n`auto` lets Mermaid find the place: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center`, and keeps the\nfirst where no relationship runs through the title. No box or group\nchanges size, and the diagram is laid out at most four times. See\n`flowchart.groupTitlePosition`.\n",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D897). A value that is not a position or `auto` is ignored, with one `CLASS_CONFIG_IGNORED` warning per render."
+            "reason": "New in v13 (D899). A value that is not a position or `auto` is ignored, with one `CLASS_CONFIG_IGNORED` warning per render."
           }
         },
         "titleTopMargin": {
@@ -6454,11 +6454,11 @@ export const configSchema: ConfigSchema = {
         },
         "groupTitlePosition": {
           "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
-          "description": "Where the title of each group sits in its frame (D897).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n\nAgentflow places a title from the top of its frame, so it takes\n`top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is\nignored with one warning, and the title stays where it is when the key\nis unset. `auto` tries `top-left`, `top-center` and then `top-right`,\nand keeps the first where no edge runs through the title; it never\ngoes to the bottom. Text output keeps the title on the border and\nreads no position.\n",
+          "description": "Where the title of each group sits in its frame (D899).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n\nAgentflow places a title from the top of its frame, so it takes\n`top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is\nignored with one warning, and the title stays where it is when the key\nis unset. `auto` tries `top-left`, `top-center` and then `top-right`,\nand keeps the first where no edge runs through the title; it never\ngoes to the bottom. Text output keeps the title on the border and\nreads no position.\n",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D897). A value that is not one of `top-left`, `top-center`, `top-right` or `auto` (a `bottom-…` value included) is ignored, with one `AGENTFLOW_CONFIG_IGNORED` warning per render."
+            "reason": "New in v13 (D899). A value that is not one of `top-left`, `top-center`, `top-right` or `auto` (a `bottom-…` value included) is ignored, with one `AGENTFLOW_CONFIG_IGNORED` warning per render."
           }
         },
         "useWidth": {
@@ -6606,7 +6606,7 @@ export const configSchema: ConfigSchema = {
           }
         },
         "groupTitlePosition": {
-          "description": "Where the title of a subgraph sits: at the top or the bottom of the\nsubgraph, and at the left, the middle or the right (D624, D897).\n\nPrecedence, strongest first: the subgraph's own\n`id@{ titlePosition: bottom-left }`, then this key when set, then the\ntop-level `groupTitlePosition` when set, then unset: the title is at\nthe top in the middle (at the top left with the `compass` layout). A\nsubgraph's own value does not pass to the subgraphs nested in it.\nSwimlane lanes, collapsed subgraphs and text output keep their own\nplacement. The top-level `groupTitlePosition` and every\n`<type>.groupTitlePosition` take these values.\n\n`auto` lets Mermaid find the place: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center`, and keeps the\nfirst where no edge runs through the title. A title that no edge\ncrosses is at the top left. A title that fills its frame has one\nplace at the top, so it goes straight to `bottom-center`. Where no\nplace is free, the diagram is\ndrawn with the fewest edges through titles. No node or subgraph\nchanges size, and the diagram is laid out at most four times.\n`auto` on one subgraph (`id@{ titlePosition: auto }`) places only\nthat subgraph's title, and a subgraph's own position is kept under\n`auto` in the config.\n",
+          "description": "Where the title of a subgraph sits: at the top or the bottom of the\nsubgraph, and at the left, the middle or the right (D624, D899).\n\nPrecedence, strongest first: the subgraph's own\n`id@{ titlePosition: bottom-left }`, then this key when set, then the\ntop-level `groupTitlePosition` when set, then unset: the title is at\nthe top in the middle (at the top left with the `compass` layout). A\nsubgraph's own value does not pass to the subgraphs nested in it.\nSwimlane lanes, collapsed subgraphs and text output keep their own\nplacement. The top-level `groupTitlePosition` and every\n`<type>.groupTitlePosition` take these values.\n\n`auto` lets Mermaid find the place: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center`, and keeps the\nfirst where no edge runs through the title. A title that no edge\ncrosses is at the top left. A title that fills its frame has one\nplace at the top, so it goes straight to `bottom-center`. Where no\nplace is free, the diagram is\ndrawn with the fewest edges through titles. No node or subgraph\nchanges size, and the diagram is laid out at most four times.\n`auto` on one subgraph (`id@{ titlePosition: auto }`) places only\nthat subgraph's title, and a subgraph's own position is kept under\n`auto` in the config.\n",
           "type": "string",
           "enum": [
             "top-left",
@@ -6620,7 +6620,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (mermaid-js/mermaid#2977, D624, D897). It was `flowchart.subGraphTitlePosition` in 13.0.0-alpha.4 and 13.0.0-beta.5; that name is now an unknown key. Any other value is ignored and adds one `FLOWCHART_CONFIG_IGNORED` warning; a subgraph's own value that is not a position adds a `FLOWCHART_TITLE_POSITION` warning."
+            "reason": "New in v13 (mermaid-js/mermaid#2977, D624, D899). It was `flowchart.subGraphTitlePosition` in 13.0.0-alpha.4 and 13.0.0-beta.5; that name is now an unknown key. Any other value is ignored and adds one `FLOWCHART_CONFIG_IGNORED` warning; a subgraph's own value that is not a position adds a `FLOWCHART_TITLE_POSITION` warning."
           }
         },
         "arrowMarkerAbsolute": {
