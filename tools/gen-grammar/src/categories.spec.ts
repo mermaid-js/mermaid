@@ -220,6 +220,10 @@ describe('four-way highlighting agreement', () => {
       ...Array.from({ length: 4 }, () => 'Meta'),
       'Variable',
     ]);
+    // More whitespace behind the separator than the tokenizer looks ahead is the directive's too.
+    const tail = `flowchart TD\n%%{init: {}\u2028${' '.repeat(5000)}A-->B`;
+    const after = tail.indexOf('A-->B');
+    expect(lezer?.(tail).slice(after - 2, after + 1)).toEqual(['Meta', 'Meta', 'Variable']);
     // A name further away than the tokenizer looks ahead: the opener is no part of the string.
     const far = `flowchart TD\n  A["x%%{${' '.repeat(5000)}wrap dark"] --> B`;
     const opener = far.indexOf('%%{');

@@ -752,8 +752,13 @@ const LEZER_OWN_MODES: Record<string, LezerRow[]> = {
   // paragraph separator ends it, and the directive takes that and the whitespace behind it
   // (D884). Entered only from a directive's rows (`lezerRows`).
   [DIRECTIVE_REST]: [
-    ['[\\u2028\\u2029]\\s*', 'Meta', null, true],
+    ['[\\u2028\\u2029]\\s*', 'Meta', '@directiveTail', true],
     ['[^\\u2028\\u2029]+', 'Meta', null, false],
+  ],
+  // Whitespace behind the separator that the lookahead did not hold.
+  '@directiveTail': [
+    ['\\s+', 'Meta', null, false],
+    ['', 'Other', null, true],
   ],
 };
 
