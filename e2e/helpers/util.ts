@@ -222,9 +222,7 @@ export const verifyScreenshot = async (
   // An animated edge is an SVG `<animate>` (D606), which runs on the SVG's own clock:
   // Playwright's `animations: 'disabled'` stops CSS animations only. Hold every diagram at 0 so
   // the dashes are in the same place in each capture.
-  // Wait for any web fonts (Arimo and its unicode-range subsets, D895) to settle before capture.
-  await page.evaluate(async () => {
-    await document.fonts.ready;
+  await page.evaluate(() => {
     for (const root of document.querySelectorAll('svg')) {
       root.pauseAnimations();
       root.setCurrentTime(0);
