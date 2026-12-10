@@ -3,7 +3,7 @@
  * their `kind` tag or, untagged, strictly by shape. `registerExternalDiagrams` takes diagrams only.
  */
 import { describe, expect, it } from 'vitest';
-import { defineDiagram, defineExtension } from '@mermaid-js/core';
+import { defineDiagram, defineExtension, type LazyDescriptor } from '@mermaid-js/core';
 import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { createMermaid, type DiagramPlugin, type LazyDiagram } from './index.ts';
@@ -129,6 +129,13 @@ describe('classification', () => {
     expect(lazy.kind).toBe('diagram');
     expect(lazy.id).toBe('box');
   });
+
+  it('registers a descriptor typed as LazyDescriptor', async () => {
+    const m = createMermaid();
+    const descriptor: LazyDescriptor = lazyBox();
+    await m.registerPlugins([defineDiagram(descriptor)]);
+    expect(m.detectType('box hi')).toBe('box');
+  });
 });
 
 describe('registerExternalDiagrams takes diagrams only (D908)', () => {
@@ -143,6 +150,15 @@ describe('registerExternalDiagrams takes diagrams only (D908)', () => {
     await expect(
       m.registerExternalDiagrams([lazyBox(), defineExtension(warner('w'))] as never)
     ).rejects.toThrow(/"w" is not a diagram: register it with registerPlugins/);
+    expect(() => m.detectType('box hi')).toThrow();
+  });
+
+  it('refuses an unnamed extension before registering anything', async () => {
+    const m = createMermaid();
+    const unnamed = { kind: 'extension', postParse: (ast: unknown) => ast };
+    await expect(m.registerExternalDiagrams([lazyBox(), unnamed] as never)).rejects.toThrow(
+      /is not a diagram: register it with registerPlugins/
+    );
     expect(() => m.detectType('box hi')).toThrow();
   });
 

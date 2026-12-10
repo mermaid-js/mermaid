@@ -204,6 +204,8 @@ These add features that are not in `mermaid` by default. Install the ones you ne
 | `@mermaid-js/plugin-hand-drawn`   | The hand-drawn look (`handDrawn: true`, or v12's `look: handDrawn`). It draws the same sketch every time for the same diagram.                                                                                                                                  | `roughjs`                                                 |
 | `@mermaid-js/layout-elk`          | ELK layouts: `elk`, `elk.layered`, `elk.stress`, `elk.force`, `elk.mrtree`, `elk.sporeOverlap`, `elk.box`, `elk.rectpacking`, `elk.radial`. Works for flowchart, class, state and ER diagrams. It keeps its v12 name and its v12 registration code.             | `elkjs`                                                   |
 
+`registerPlugins` is new after `13.0.0-beta.5`. In the alpha builds and earlier betas, extensions register with `mermaid.registerExternalDiagrams([interactions, icons])` instead.
+
 ```js
 import mermaid from 'mermaid';
 import { interactions } from '@mermaid-js/plugin-interactions';

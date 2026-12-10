@@ -372,7 +372,7 @@ function notDiagram(def: MermaidPlugin): string | undefined {
   const m = kind === 'manifest' ? readManifest((def as ManifestPlugin).manifest) : undefined;
   if (m ? m.plugin === 'diagram' : kind !== 'extension' && kind !== 'layout') return undefined;
   const d = (m ?? def) as { id?: string; name?: string; names?: readonly string[] };
-  return d.id ?? d.name ?? d.names?.[0];
+  return d.id ?? d.name ?? d.names?.[0] ?? m?.plugin ?? kind;
 }
 
 /** Throws unless each of `members` is a function of `p`, which `what` names. */

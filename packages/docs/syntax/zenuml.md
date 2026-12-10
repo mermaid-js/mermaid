@@ -311,6 +311,6 @@ ZenUML is not bundled with mermaid. Load the `@mermaid-js/mermaid-zenuml` packag
 <script type="module">
   import mermaid from '<CDN_URL>/mermaid@<MERMAID_VERSION>/dist/mermaid.esm.min.mjs';
   import zenuml from '<CDN_URL>/@mermaid-js/mermaid-zenuml@1/dist/mermaid-zenuml.esm.min.mjs';
-  await mermaid.registerPlugins([zenuml]);
+  await mermaid.registerExternalDiagrams([zenuml]);
 </script>
 ```

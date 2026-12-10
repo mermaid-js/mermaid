@@ -20,8 +20,8 @@ type Method = (...args: unknown[]) => unknown;
 type Api = Record<string, unknown>;
 
 const ESM_FILE = 'mermaid.esm.min.mjs';
-/** Every method of the `mermaid` API object, the async and void ones first. */
-const DEFERRED = [
+/** The `mermaid` API object's methods that return a promise: their stubs do too. */
+const ASYNC_METHODS = [
   'render',
   'prepare',
   'preload',
@@ -30,6 +30,10 @@ const DEFERRED = [
   'init',
   'registerPlugins',
   'registerExternalDiagrams',
+];
+/** Every deferred method of the `mermaid` API object: the async ones, then the void ones. */
+const DEFERRED = [
+  ...ASYNC_METHODS,
   'initialize',
   'registerLayoutLoaders',
   'registerIconPacks',
@@ -75,7 +79,7 @@ function esmUrl(tag: HTMLScriptElement): string {
 const script = document.currentScript as HTMLScriptElement | null;
 if (!script?.src) throw new Error('mermaid.min.js must be loaded by a <script src> tag');
 
-const ASYNC = new Set(DEFERRED.slice(0, 7));
+const ASYNC = new Set(ASYNC_METHODS);
 let real: Api | undefined;
 const calls: Call[] = [];
 const stub: Api = {};

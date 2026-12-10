@@ -168,6 +168,15 @@ describe('mermaid.min.js', () => {
     expect(g.mermaid!.startOnLoad).toBe(false);
   });
 
+  it('defers both registration methods as async calls (D908)', async () => {
+    const { stub, settled } = await load((d) => `${d}/dist/mermaid.min.js`);
+    const names = ['registerPlugins', 'registerExternalDiagrams'];
+    const results = names.map((name) => (stub[name] as (p: unknown[]) => unknown)([]));
+    for (const [i, done] of results.entries()) expect(done, names[i]).toBeInstanceOf(Promise);
+    await Promise.all(results);
+    await settled();
+  });
+
   it('finds the ESM file under dist/ for a bare package URL (unpkg, jsDelivr)', async () => {
     const { stub } = await load((d) => `${d}?v=13`);
     expect(await stub.render('bare')).toBe('svg:bare');
