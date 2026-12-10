@@ -4,7 +4,7 @@
  * (DESIGN §4.3). One method per rule of `grammar/c4.ebnf`, the normative form:
  *
  * ```
- * diagram   = header NEWLINE statement { separator statement } [ NEWLINE ] EOF
+ * diagram   = { NEWLINE } header NEWLINE statement { separator statement } [ NEWLINE ] EOF
  * separator = NEWLINE | (nothing, between an other statement and a diagram statement)
  * statement = other | element | relation | style | boundary
  * boundary  = macro arguments ( "{" NEWLINE | NEWLINE "{" [ NEWLINE ] )
@@ -519,9 +519,14 @@ class C4Parser {
 
   // ---- grammar --------------------------------------------------------------------------
 
-  /** `header NEWLINE`. */
+  /**
+   * `{ NEWLINE } header NEWLINE`. A line break comes before the header only after an empty `%%`
+   * comment: v12 cut every other comment line and the leading blank lines before lexing, and its
+   * comment rule ate the line breaks after this one, which D452 leaves in place (#1697).
+   */
   private header(): void {
     const { cursor: c } = this;
+    while (c.kind === Kind.Newline) c.next();
     c.tested(HEADER_KINDS);
     const k = c.kind;
     if (HEADERS.has(k)) {
