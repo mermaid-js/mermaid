@@ -1,7 +1,10 @@
+export type TopBarBannerVariant = 'product-hunt';
+
 export interface TopBarBanner {
   label: string;
   button: string;
   href: string;
+  variant?: TopBarBannerVariant;
 }
 
 interface Campaign {
@@ -10,18 +13,30 @@ interface Campaign {
   end?: string;
   label: string;
   button: string;
-  path: string;
-  params: Record<string, string>;
+  href?: string;
+  origin?: string;
+  path?: string;
+  params?: Record<string, string>;
+  variant?: TopBarBannerVariant;
 }
 
 const campaigns: Campaign[] = [
   {
-    start: '2026-11-19T00:01:00-08:00',
+    start: '2026-12-10T00:01:00-08:00',
+    end: '2026-12-11T00:00:00-08:00',
+    label: 'Today’s the day: Mermaid API is live on Product Hunt.',
+    button: 'Check it out',
+    href: 'https://www.producthunt.com/products/mermaid-chart?launch=mermaid-api',
+    variant: 'product-hunt',
+  },
+  {
+    start: '2026-12-11T00:00:00-08:00',
     end: '2026-12-31T23:59:00-08:00',
-    label: 'AI workflows you can read, review, and run.',
-    button: 'Try Mermaid Flow',
-    path: '/app/sign-up',
-    params: { utm_campaign: 'november_flow', redirect: '/flow/new' },
+    label: 'New: Mermaid API. Validate, render, generate, and repair diagrams in one call.',
+    button: 'Get an API key',
+    origin: 'https://api.mermaid.ai',
+    path: '/console',
+    params: { utm_campaign: 'api_ga' },
   },
   {
     label: 'Try Mermaid Advanced Editor — OSS users get 10% off with code JS26',
@@ -45,14 +60,17 @@ export const getTopBarBanner = (now: Date, utmSource: string): TopBarBanner | un
   if (!campaign) {
     return undefined;
   }
-  const params = new URLSearchParams({
-    utm_source: utmSource,
-    utm_medium: 'banner_ad',
-    ...campaign.params,
-  });
+  const href =
+    campaign.href ??
+    `${campaign.origin ?? 'https://mermaid.ai'}${campaign.path ?? ''}?${new URLSearchParams({
+      utm_source: utmSource,
+      utm_medium: 'banner_ad',
+      ...campaign.params,
+    }).toString()}`;
   return {
     label: campaign.label,
     button: campaign.button,
-    href: `https://mermaid.ai${campaign.path}?${params.toString()}`,
+    href,
+    ...(campaign.variant && { variant: campaign.variant }),
   };
 };
