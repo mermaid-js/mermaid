@@ -666,10 +666,11 @@ function drawFoldedNode({ w, paint }: Scene, view: NodeView): void {
   });
 }
 
-function drawNode(scene: Scene, view: NodeView, tip?: string): void {
+function drawNode(scene: Scene, measured: NodeView, tip?: string): void {
   const { w, layout, paint, warn } = scene;
-  const box = layout.nodes.get(view.id);
+  const box = layout.nodes.get(measured.id);
   if (!box) return;
+  const view = drawnView(measured, box, scene.flow.pads);
   const v = view.vertex;
   const slot = paint.slotOf(view);
   const { block } = view;
@@ -687,26 +688,22 @@ function drawNode(scene: Scene, view: NodeView, tip?: string): void {
   if (tip) textElement(w, 'title', tip);
   const href = nodeHref(scene, v);
   if (href) w.open('a', { href, target: checkLinkTarget(v?.linkTarget, warn) });
-  const drawn = drawnView(view, box, scene.flow.pads);
-  if (block === 'folded') {
-    drawFoldedNode(scene, drawn);
-    if (href) w.close();
-    w.close();
-    return;
+  if (block === 'folded') drawFoldedNode(scene, view);
+  else {
+    drawNodeBody(scene, view, nodeAttrs(paint, view, slot));
+    const fill = view.style.shape.fill;
+    const ink =
+      fill && shapeFilled(view.shape) && !v?.img && !v?.icon && !block
+        ? inkOf(scene, fill)
+        : undefined;
+    // No attributes at all writes the same label as `{ fill: undefined }`.
+    w.label(
+      view.label,
+      view.dx,
+      view.dy,
+      ink === undefined && isEmpty(view.style.text) ? undefined : { fill: ink, ...view.style.text }
+    );
   }
-  drawNodeBody(scene, drawn, nodeAttrs(paint, view, slot));
-  const fill = view.style.shape.fill;
-  const ink =
-    fill && shapeFilled(view.shape) && !v?.img && !v?.icon && !block
-      ? inkOf(scene, fill)
-      : undefined;
-  // No attributes at all writes the same label as `{ fill: undefined }`.
-  w.label(
-    view.label,
-    drawn.dx,
-    drawn.dy,
-    ink === undefined && isEmpty(view.style.text) ? undefined : { fill: ink, ...view.style.text }
-  );
   if (href) w.close();
   w.close();
 }
