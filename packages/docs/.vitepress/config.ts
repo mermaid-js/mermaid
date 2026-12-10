@@ -151,6 +151,7 @@ function sidebarAll() {
         { text: 'Getting Started', link: '/intro/getting-started' },
         { text: 'Try the v13 Alpha', link: '/intro/v13-alpha' },
         { text: 'Syntax and Configuration', link: '/intro/syntax-reference' },
+        { text: 'Common Label Handling', link: '/intro/common-label-handling' },
         { text: 'Examples', link: '/syntax/all-examples' },
       ],
     },
