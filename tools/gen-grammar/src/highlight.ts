@@ -663,9 +663,14 @@ token { ${tokens.join(' | ')} }
 
 /**
  * A `far` row is matched against the text to its end, not against the lookahead cut at the next
- * trivia: a directive's rows, as where it ends depends on all the text after it.
+ * trivia: a directive's rows, as where it ends depends on all the text after it. A row marked
+ * {@link CLOSED} is tried only where a `}%%` follows, one marked {@link UNCLOSED} only where
+ * none does. The tokenizer finds that out with one cached search, not in the pattern: a
+ * lookahead for `}%%` at every opener is quadratic in a text with many openers.
  */
-type LezerRow = [pattern: string, token: string, push: string | null, pop: boolean, far?: true];
+type LezerRow = [pattern: string, token: string, push: string | null, pop: boolean, far?: 1 | 2];
+const CLOSED = 1;
+const UNCLOSED = 2;
 
 /** The mode of the Lezer tokenizer for the text an unclosed directive takes to its end. */
 const DIRECTIVE_REST = '@directiveRest';
@@ -677,12 +682,13 @@ const DIRECTIVE_REST = '@directiveRest';
  * word and the whitespace behind it, or else the rest of the text. `\w` and `\s` are core's
  * `isWord` and `isSpace`. Only Lezer gets the rule: whether a `}%%` follows is a question about
  * all the text, which TextMate and Monarch, reading a line at a time, cannot answer (D902).
+ * The pattern does not ask that question itself: see {@link LezerRow}.
  */
 function unclosedDirective(r: LexRule): string | undefined {
   const span = spanOf(r);
   if (span?.end !== '\\}%%' || !span.begin.endsWith('%%\\{') || span.begin.startsWith('^'))
     return undefined;
-  return `${span.begin}(?!${ANY_LAZY}\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?`;
+  return `${span.begin}\\s*\\w+(?!\\w)\\s*(?::\\s*)?`;
 }
 
 /** The openers of {@link unclosedDirective}, one per directive trivia rule. */
@@ -706,9 +712,9 @@ function lezerRows(r: LexRule, push: string | null, pop: boolean): LezerRow[] {
   const open = unclosedDirective(r);
   if (open === undefined) return [[r.pattern, token, push, pop]];
   return [
-    [r.pattern, token, push, pop, true],
-    [`${open}\\w+\\s*`, token, null, false, true],
-    [open, token, DIRECTIVE_REST, false, true],
+    [r.pattern, token, push, pop, CLOSED],
+    [`${open}\\w+\\s*`, token, null, false, UNCLOSED],
+    [open, token, DIRECTIVE_REST, false, UNCLOSED],
   ];
 }
 
@@ -762,10 +768,8 @@ function lezerTable(g: Grammar): Record<string, LezerRow[]> {
     );
   }
   if (header.size > 0) {
-    table[SEEN] = rulesIn(g, 'INITIAL').flatMap((rule) => {
-      const r = seenView(g, rule);
-      return lezerRows(r, pushTarget(r) ?? null, false);
-    });
+    const seen = rulesIn(g, 'INITIAL').map((rule) => seenView(g, rule));
+    table[SEEN] = seen.flatMap((r) => lezerRows(r, pushTarget(r) ?? null, false));
   }
   return table;
 }
@@ -798,7 +802,10 @@ const LOOKAHEAD = 4096;
 /** The first trivia match at or after \`from\` in \`s\`, at most \`limit\` ends; -1 if none. */
 function triviaCut(s, from, limit) {
   let cut = -1;
-  for (const re of TRIVIA) {
+  const closer = s.includes('}%%');
+  for (let i = 0; i < TRIVIA.length; i++) {
+    if (NEEDS_CLOSER[i] && !closer) continue;
+    const re = TRIVIA[i];
     re.lastIndex = from;
     const m = re.exec(s);
     if (m && m.index + m[0].length <= limit && (cut < 0 || m.index < cut)) cut = m.index;
@@ -823,6 +830,7 @@ function textOf(input) {
       to: range.to,
       text: inner.read(range.from, range.to),
       found: TRIVIA.map(() => ({ from: Infinity, at: -1, end: -1 })),
+      close: { from: Infinity, at: -1 },
     };
     texts.set(inner, entry);
   }
@@ -838,7 +846,9 @@ function nextTrivia(entry, from, end) {
     if (!(f.from <= from && (f.at < 0 || from <= f.at))) {
       const re = TRIVIA[i];
       re.lastIndex = from;
-      const m = re.exec(entry.text);
+      // A closed directive is not searched for where no \`}%%\` follows: the search would
+      // read the text to its end from every opener.
+      const m = NEEDS_CLOSER[i] && closerFrom(entry, from) < 0 ? null : re.exec(entry.text);
       f.from = from;
       f.at = m ? m.index : -1;
       f.end = m ? m.index + m[0].length : -1;
@@ -883,17 +893,36 @@ function aheadSlow(input, whole) {
 }
 
 /**
- * A \`far\` rule's match at the input position, against the text to its end: where a
- * directive ends depends on all the text after it, so its token depends on it too.
- * Single-range inputs only; in others the rule sees what the other rules see.
+ * The first \`}%%\` at or after \`pos\` in the entry's text; -1 if none. A search serves every
+ * position up to what it found, and a failed one every later position, so the searches of one
+ * text are linear in its length, as core's scan is (D884).
  */
-function farMatch(re, input, text) {
-  if (!input.input || !input.ranges || input.ranges.length !== 1) return re.exec(text);
+function closerFrom(entry, pos) {
+  const c = entry.close;
+  if (!(c.from <= pos && (c.at < 0 || pos <= c.at))) {
+    c.from = pos;
+    c.at = entry.text.indexOf('}%%', pos);
+  }
+  return c.at;
+}
+
+/**
+ * A \`far\` rule's match at the input position, against the text to its end: where a
+ * directive ends depends on all the text after it. A closed rule (1) is tried only where a
+ * \`}%%\` follows and an unclosed one (2) only where none does; the token of an unclosed one
+ * depends on the text to its end. Inputs of several ranges have no such text: there the rule
+ * sees what the other rules see.
+ */
+function farMatch(rule, input, text) {
+  const closed = rule.far === 1;
+  const ranged = !input.input || !input.ranges || input.ranges.length !== 1;
+  if (ranged) return text.includes('}%%') === closed ? rule.re.exec(text) : null;
   const entry = textOf(input);
   const at = input.pos - entry.from;
-  re.lastIndex = at;
-  const m = re.exec(entry.text);
-  if (m) input.peek(entry.text.length - at);
+  if (closerFrom(entry, at) >= 0 !== closed) return null;
+  rule.re.lastIndex = at;
+  const m = rule.re.exec(entry.text);
+  if (m) input.peek(closed ? m[0].length : entry.text.length - at);
   return m;
 }
 
@@ -945,7 +974,7 @@ function match(modes, input, text) {
     for (const rule of MODES[modes.top] ?? []) {
       if ((rule.bol && !bol) || (rule.far && !far)) continue;
       rule.re.lastIndex = 0;
-      const m = rule.far ? farMatch(rule.re, input, text) : rule.re.exec(text);
+      const m = rule.far ? farMatch(rule, input, text) : rule.re.exec(text);
       if (!m) continue;
       if (m[0].length > 0) return [rule.term, m[0].length, modes.apply(rule)];
       if (rule.push || rule.pop) {
@@ -995,6 +1024,8 @@ const TABLE = ${JSON.stringify(lezerTable(g))};
 const TRIVIA = ${JSON.stringify([...g.triviaRules.map((r) => r.pattern), ...unclosedDirectives(g)])}.map(
   (p) => new RegExp(p, p.startsWith('^') ? 'gm' : 'g')
 );
+/** Per trivia: whether it matches only where a \`}%%\` follows (a closed directive). */
+const NEEDS_CLOSER = ${JSON.stringify(g.triviaRules.map((r) => unclosedDirective(r) !== undefined))};
 /** What every far rule starts with. */
 const FAR = new RegExp(${JSON.stringify(farOpeners(g))}, 'y');
 const MODES = Object.fromEntries(

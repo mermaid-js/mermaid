@@ -210,4 +210,26 @@ describe('four-way highlighting agreement', () => {
     const lezer = (await highlighters('flowchart')).filter(([name]) => name === 'Lezer');
     expect(agreement(type, lezer, UNCLOSED_WORD_FORMS).disagreements).toEqual({});
   }, 120_000);
+
+  it('Lezer stays linear in the number of directive openers', async () => {
+    const lezer = (await highlighters('flowchart')).find(([name]) => name === 'Lezer')?.[1];
+    expect(lezer).toBeDefined();
+    const time = (src: string) => {
+      const start = performance.now();
+      lezer?.(src);
+      return performance.now() - start;
+    };
+    // Many openers before the one `}%%` that closes them all, and many that nothing closes.
+    const sources = [
+      (n: number) => `flowchart TD\n  %%{init: {"a": "${'%%{b '.repeat(n)}"}}%%\n  A --> B`,
+      (n: number) => `flowchart TD\n${'  %%{init: dark\n'.repeat(n)}  A --> B`,
+    ];
+    for (const source of sources) {
+      time(source(100));
+      const small = time(source(2000));
+      const big = time(source(20_000));
+      // Ten times the text: linear is about 10, quadratic about 100.
+      expect(big / Math.max(small, 2)).toBeLessThan(40);
+    }
+  }, 120_000);
 });

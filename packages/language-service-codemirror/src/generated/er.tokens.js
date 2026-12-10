@@ -4,11 +4,13 @@ import { styleTags, tags as t } from '@lezer/highlight';
 import * as TERMS from './er.parser.terms.js';
 
 /** mode -> [pattern, token, push target, pop] in priority order. */
-const TABLE = {"@frontMatterStart":[["(?=(?:[^\\S\\n]*\\n)*[^\\S\\n]*---[^\\S\\n]*(?:\\n|$))","Other","@frontMatterOpen",true],["","Other",null,true]],"@frontMatterOpen":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatterFirst",true],["[^\\S\\n]*\\n","Other",null,false]],"@frontMatterFirst":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatter",true],["","Other","@frontMatter",true]],"@frontMatter":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta",null,true],["[^\\S\\n]*#[^\\n]*","Comment",null,false],["^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))","Variable",null,false],["[^#\\n]+|\\n","Other",null,false]],"@directiveRest":[["[^\\u2028\\u2029]+","Meta",null,false],["","Other",null,true]],"INITIAL":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["accTitle\\s*:\\s*","Keyword","acc_title",false],["accDescr\\s*:\\s*","Keyword","acc_descr",false],["accDescr\\s*\\{\\s*","Keyword","acc_descr_multiline",false],[".*direction\\s+TB[^\\n]*","Keyword",null,false],[".*direction\\s+BT[^\\n]*","Keyword",null,false],[".*direction\\s+RL[^\\n]*","Keyword",null,false],[".*direction\\s+LR[^\\n]*","Keyword",null,false],["[ \\t\\r]+","Other",null,false],["\\n+","Other",null,false],["\"[^\"%\\r\\n\\v\\b\\\\]+\"","Variable",null,false],["\"[^\"]*\"","String",null,false],["erDiagram\\b","Keyword",null,false],["\\{","Punctuation","block",false],["#","Other",null,false],[",","Punctuation",null,false],[":::","Operator",null,false],[":","Punctuation",null,false],["\\[","Punctuation",null,false],["\\]","Punctuation",null,false],["style\\b","Keyword","style",false],["classDef\\b","Keyword","style",false],["class\\b","Keyword",null,false],["subgraph\\b","Keyword",null,false],["end\\b\\s*","Keyword",null,false],["one or zero\\b","Operator",null,false],["one or more\\b","Operator",null,false],["one or many\\b","Operator",null,false],["1\\+","Operator",null,false],["\\|o","Operator",null,false],["zero or one\\b","Operator",null,false],["zero or more\\b","Operator",null,false],["zero or many\\b","Operator",null,false],["0\\+","Operator",null,false],["\\}o","Operator",null,false],["many\\(0\\)","Operator",null,false],["many\\(1\\)","Operator",null,false],["many\\b","Operator",null,false],["\\}\\|","Operator",null,false],["one\\b","Operator",null,false],["only one\\b","Operator",null,false],["[0-9]+\\.[0-9]+","Number",null,false],["1\\b(?=\\s+[A-Za-z_\"'])","Operator",null,false],["1\\b(?=\\s+[0-9])","Operator",null,false],["1\\b(?=--|\\.\\.|\\.-|-\\.)","Operator",null,false],["1\\b","Number",null,false],["[0-9]+","Number",null,false],["\\|\\|","Operator",null,false],["o\\|","Operator",null,false],["o\\{","Operator",null,false],["\\|\\{","Operator",null,false],["u(?=[.\\-|])","Operator",null,false],["\\.\\.","Operator",null,false],["--","Operator",null,false],["to\\b","Operator",null,false],["optionally to\\b","Operator",null,false],["\\.-","Operator",null,false],["-\\.","Operator",null,false],["(?:[^\\x00-\\x7F]|\\w|-|\\*|\\.)+","Variable",null,false],[".","Other",null,false],["$","Other",null,false]],"block":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["\\s+","Other",null,false],["\\b(?:PK|FK|UK)\\b","Keyword",null,false],["[^\\s]*[~].*[~][^\\s]*","Variable",null,false],["[*A-Za-z_À-￿][A-Za-z0-9\\-_[\\]().,À-￿*]*","Variable",null,false],["`","String","block_bq",false],["\"[^\"]*\"","String",null,false],["\\n+","Other",null,false],["\\}","Punctuation",null,true],["\\?","Operator",null,false],[",","Other",null,false],[".","Other",null,false]],"block_bq":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["[^`]+","Variable",null,false],["`","String",null,true]],"acc_title":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["[^\\n]*","String",null,true]],"acc_descr":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["[^\\n]*","String",null,true]],"acc_descr_multiline":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["\\}","Keyword",null,true],["[^}]*","String",null,false]],"style":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["\\n+","Other",null,true],["\\s+","Other",null,false],[":","Punctuation",null,false],[",","Punctuation",null,false],["#","Other",null,false],["(?:[^\\x00-\\x7F]|\\w|-|\\*)+","String",null,false],[";","Punctuation",null,false]]};
+const TABLE = {"@frontMatterStart":[["(?=(?:[^\\S\\n]*\\n)*[^\\S\\n]*---[^\\S\\n]*(?:\\n|$))","Other","@frontMatterOpen",true],["","Other",null,true]],"@frontMatterOpen":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatterFirst",true],["[^\\S\\n]*\\n","Other",null,false]],"@frontMatterFirst":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatter",true],["","Other","@frontMatter",true]],"@frontMatter":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta",null,true],["[^\\S\\n]*#[^\\n]*","Comment",null,false],["^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))","Variable",null,false],["[^#\\n]+|\\n","Other",null,false]],"@directiveRest":[["[^\\u2028\\u2029]+","Meta",null,false],["","Other",null,true]],"INITIAL":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["accTitle\\s*:\\s*","Keyword","acc_title",false],["accDescr\\s*:\\s*","Keyword","acc_descr",false],["accDescr\\s*\\{\\s*","Keyword","acc_descr_multiline",false],[".*direction\\s+TB[^\\n]*","Keyword",null,false],[".*direction\\s+BT[^\\n]*","Keyword",null,false],[".*direction\\s+RL[^\\n]*","Keyword",null,false],[".*direction\\s+LR[^\\n]*","Keyword",null,false],["[ \\t\\r]+","Other",null,false],["\\n+","Other",null,false],["\"[^\"%\\r\\n\\v\\b\\\\]+\"","Variable",null,false],["\"[^\"]*\"","String",null,false],["erDiagram\\b","Keyword",null,false],["\\{","Punctuation","block",false],["#","Other",null,false],[",","Punctuation",null,false],[":::","Operator",null,false],[":","Punctuation",null,false],["\\[","Punctuation",null,false],["\\]","Punctuation",null,false],["style\\b","Keyword","style",false],["classDef\\b","Keyword","style",false],["class\\b","Keyword",null,false],["subgraph\\b","Keyword",null,false],["end\\b\\s*","Keyword",null,false],["one or zero\\b","Operator",null,false],["one or more\\b","Operator",null,false],["one or many\\b","Operator",null,false],["1\\+","Operator",null,false],["\\|o","Operator",null,false],["zero or one\\b","Operator",null,false],["zero or more\\b","Operator",null,false],["zero or many\\b","Operator",null,false],["0\\+","Operator",null,false],["\\}o","Operator",null,false],["many\\(0\\)","Operator",null,false],["many\\(1\\)","Operator",null,false],["many\\b","Operator",null,false],["\\}\\|","Operator",null,false],["one\\b","Operator",null,false],["only one\\b","Operator",null,false],["[0-9]+\\.[0-9]+","Number",null,false],["1\\b(?=\\s+[A-Za-z_\"'])","Operator",null,false],["1\\b(?=\\s+[0-9])","Operator",null,false],["1\\b(?=--|\\.\\.|\\.-|-\\.)","Operator",null,false],["1\\b","Number",null,false],["[0-9]+","Number",null,false],["\\|\\|","Operator",null,false],["o\\|","Operator",null,false],["o\\{","Operator",null,false],["\\|\\{","Operator",null,false],["u(?=[.\\-|])","Operator",null,false],["\\.\\.","Operator",null,false],["--","Operator",null,false],["to\\b","Operator",null,false],["optionally to\\b","Operator",null,false],["\\.-","Operator",null,false],["-\\.","Operator",null,false],["(?:[^\\x00-\\x7F]|\\w|-|\\*|\\.)+","Variable",null,false],[".","Other",null,false],["$","Other",null,false]],"block":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["\\s+","Other",null,false],["\\b(?:PK|FK|UK)\\b","Keyword",null,false],["[^\\s]*[~].*[~][^\\s]*","Variable",null,false],["[*A-Za-z_À-￿][A-Za-z0-9\\-_[\\]().,À-￿*]*","Variable",null,false],["`","String","block_bq",false],["\"[^\"]*\"","String",null,false],["\\n+","Other",null,false],["\\}","Punctuation",null,true],["\\?","Operator",null,false],[",","Other",null,false],[".","Other",null,false]],"block_bq":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["[^`]+","Variable",null,false],["`","String",null,true]],"acc_title":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["[^\\n]*","String",null,true]],"acc_descr":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["[^\\n]*","String",null,true]],"acc_descr_multiline":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["\\}","Keyword",null,true],["[^}]*","String",null,false]],"style":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["\\n+","Other",null,true],["\\s+","Other",null,false],[":","Punctuation",null,false],[",","Punctuation",null,false],["#","Other",null,false],["(?:[^\\x00-\\x7F]|\\w|-|\\*)+","String",null,false],[";","Punctuation",null,false]]};
 /** Trivia (comments, directives): no other token runs into one (the lexer never sees them). */
-const TRIVIA = ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?"].map(
+const TRIVIA = ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?"].map(
   (p) => new RegExp(p, p.startsWith('^') ? 'gm' : 'g')
 );
+/** Per trivia: whether it matches only where a `}%%` follows (a closed directive). */
+const NEEDS_CLOSER = [false,true];
 /** What every far rule starts with. */
 const FAR = new RegExp("(?:[^\\S\\n]*%%\\{)", 'y');
 const MODES = Object.fromEntries(
@@ -52,7 +54,10 @@ const LOOKAHEAD = 4096;
 /** The first trivia match at or after `from` in `s`, at most `limit` ends; -1 if none. */
 function triviaCut(s, from, limit) {
   let cut = -1;
-  for (const re of TRIVIA) {
+  const closer = s.includes('}%%');
+  for (let i = 0; i < TRIVIA.length; i++) {
+    if (NEEDS_CLOSER[i] && !closer) continue;
+    const re = TRIVIA[i];
     re.lastIndex = from;
     const m = re.exec(s);
     if (m && m.index + m[0].length <= limit && (cut < 0 || m.index < cut)) cut = m.index;
@@ -77,6 +82,7 @@ function textOf(input) {
       to: range.to,
       text: inner.read(range.from, range.to),
       found: TRIVIA.map(() => ({ from: Infinity, at: -1, end: -1 })),
+      close: { from: Infinity, at: -1 },
     };
     texts.set(inner, entry);
   }
@@ -92,7 +98,9 @@ function nextTrivia(entry, from, end) {
     if (!(f.from <= from && (f.at < 0 || from <= f.at))) {
       const re = TRIVIA[i];
       re.lastIndex = from;
-      const m = re.exec(entry.text);
+      // A closed directive is not searched for where no `}%%` follows: the search would
+      // read the text to its end from every opener.
+      const m = NEEDS_CLOSER[i] && closerFrom(entry, from) < 0 ? null : re.exec(entry.text);
       f.from = from;
       f.at = m ? m.index : -1;
       f.end = m ? m.index + m[0].length : -1;
@@ -137,17 +145,36 @@ function aheadSlow(input, whole) {
 }
 
 /**
- * A `far` rule's match at the input position, against the text to its end: where a
- * directive ends depends on all the text after it, so its token depends on it too.
- * Single-range inputs only; in others the rule sees what the other rules see.
+ * The first `}%%` at or after `pos` in the entry's text; -1 if none. A search serves every
+ * position up to what it found, and a failed one every later position, so the searches of one
+ * text are linear in its length, as core's scan is (D884).
  */
-function farMatch(re, input, text) {
-  if (!input.input || !input.ranges || input.ranges.length !== 1) return re.exec(text);
+function closerFrom(entry, pos) {
+  const c = entry.close;
+  if (!(c.from <= pos && (c.at < 0 || pos <= c.at))) {
+    c.from = pos;
+    c.at = entry.text.indexOf('}%%', pos);
+  }
+  return c.at;
+}
+
+/**
+ * A `far` rule's match at the input position, against the text to its end: where a
+ * directive ends depends on all the text after it. A closed rule (1) is tried only where a
+ * `}%%` follows and an unclosed one (2) only where none does; the token of an unclosed one
+ * depends on the text to its end. Inputs of several ranges have no such text: there the rule
+ * sees what the other rules see.
+ */
+function farMatch(rule, input, text) {
+  const closed = rule.far === 1;
+  const ranged = !input.input || !input.ranges || input.ranges.length !== 1;
+  if (ranged) return text.includes('}%%') === closed ? rule.re.exec(text) : null;
   const entry = textOf(input);
   const at = input.pos - entry.from;
-  re.lastIndex = at;
-  const m = re.exec(entry.text);
-  if (m) input.peek(entry.text.length - at);
+  if (closerFrom(entry, at) >= 0 !== closed) return null;
+  rule.re.lastIndex = at;
+  const m = rule.re.exec(entry.text);
+  if (m) input.peek(closed ? m[0].length : entry.text.length - at);
   return m;
 }
 
@@ -199,7 +226,7 @@ function match(modes, input, text) {
     for (const rule of MODES[modes.top] ?? []) {
       if ((rule.bol && !bol) || (rule.far && !far)) continue;
       rule.re.lastIndex = 0;
-      const m = rule.far ? farMatch(rule.re, input, text) : rule.re.exec(text);
+      const m = rule.far ? farMatch(rule, input, text) : rule.re.exec(text);
       if (!m) continue;
       if (m[0].length > 0) return [rule.term, m[0].length, modes.apply(rule)];
       if (rule.push || rule.pop) {
