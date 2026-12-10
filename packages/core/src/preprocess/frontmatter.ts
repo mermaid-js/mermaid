@@ -90,40 +90,13 @@ function skippableLine(src: string, start: number): number {
   return nextLine(src, end);
 }
 
-/**
- * Scan from `yamlStart` for the closing fence at `indent`, or (when indented) the first
- * unindented `---` at column 0 (D864). A fence directly after the opener closes an empty block
- * only when no later matching fence follows it (D894).
- */
-function findClosingFence(
-  src: string,
-  yamlStart: number,
-  indent: string
-): { closer: number; unindented: number } {
-  let closer = -1;
-  let unindented = -1;
-  let at = yamlStart;
-  while (at < src.length) {
-    const end = lineEnd(src, at);
-    if (isFence(src, at, end, indent)) {
-      closer = at;
-      if (at !== yamlStart) break;
-    } else if (unindented === -1 && indent !== '' && isFence(src, at, end, '')) unindented = at;
-    if (end >= src.length) break;
-    at = nextLine(src, end);
-  }
-  return { closer, unindented };
-}
-
 /** Find, read and interpret the front matter at the start of `src`. */
 export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMatterScan {
   // The opening fence is on the first line that is not blank, a `%%` comment or a whole
   // `%%{…}%%` directive (D704). A leading BOM is how the file was saved, not text: skip it,
   // or it would be the fence's indent and no closing `---` would match (D642).
   let lineStart = src.charCodeAt(0) === BOM ? 1 : 0;
-  for (;;) {
-    const next = skippableLine(src, lineStart);
-    if (next === -1) break;
+  for (let next = skippableLine(src, lineStart); next !== -1; next = skippableLine(src, lineStart)) {
     lineStart = next;
   }
   const dash = hspace(src, lineStart);
@@ -133,7 +106,20 @@ export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMat
 
   const opener: Range = { start: dash, end: dash + 3 };
   const yamlStart = nextLine(src, openEnd);
-  const { closer, unindented } = findClosingFence(src, yamlStart, indent);
+  // The closing fence. One directly after the opener closes an empty block only when no fence
+  // follows it; when one does, that one closes, and the line after the opener is the YAML's
+  // document-start marker (D894).
+  let closer = -1;
+  // An indented opener may only have a closing `---` at column 0. v12 drew such a diagram
+  // without reading the block; remember the first such line in case no fence has the indent.
+  let unindented = -1;
+  for (let at = yamlStart, end; at < src.length; at = nextLine(src, end)) {
+    end = lineEnd(src, at);
+    if (isFence(src, at, end, indent)) {
+      closer = at;
+      if (at !== yamlStart) break;
+    } else if (unindented === -1 && indent && isFence(src, at, end, '')) unindented = at;
+  }
   if (closer !== -1) {
     const bodyStart = nextLine(src, lineEnd(src, closer));
     const range = { start: lineStart, end: bodyStart };
@@ -164,34 +150,6 @@ export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMat
   return { bodyStart: src.length, fenceStart: lineStart };
 }
 
-function applyFrontMatterFields(
-  fm: FrontMatter,
-  value: YamlMap,
-  yamlRange: Range,
-  diagnostics: Diagnostics
-): void {
-  fm.data = value;
-  const { title, config, displayMode } = value;
-  // v12 keeps `title` and `displayMode` only when truthy, as strings.
-  if (title) fm.title = String(title);
-  if (config !== undefined && config !== null) {
-    if (isYamlMap(config)) fm.config = config;
-    else {
-      diagnostics.warning(
-        'FRONT_MATTER_CONFIG',
-        'The front matter `config` should be a mapping of config keys; it was ignored.',
-        yamlRange
-      );
-    }
-  }
-  if (displayMode) {
-    const cfg = (fm.config ??= {});
-    const gantt = cfg.gantt;
-    if (gantt === undefined || gantt === null) cfg.gantt = { displayMode: String(displayMode) };
-    else if (isYamlMap(gantt as YamlValue)) (gantt as YamlMap).displayMode = String(displayMode);
-  }
-}
-
 function interpret(
   src: string,
   range: Range,
@@ -205,14 +163,14 @@ function interpret(
   if (end > yamlStart && src.charCodeAt(end - 1) === LF) end--;
   if (end > yamlStart && src.charCodeAt(end - 1) === CR) end--;
   const yamlRange = { start: yamlStart, end };
-  const simple = indent === '' ? simpleConfig(src, yamlStart, end) : undefined;
-  const yaml = simple
-    ? { value: simple, diagnostics: [] }
-    : parseYaml(src, { start: yamlStart, end, indent });
-  for (const d of yaml.diagnostics) diagnostics.list.push(d);
+  let value: YamlValue | undefined = indent ? undefined : simpleConfig(src, yamlStart, end);
+  if (!value) {
+    const yaml = parseYaml(src, { start: yamlStart, end, indent });
+    diagnostics.list.push(...yaml.diagnostics);
+    value = yaml.value;
+  }
 
   const fm: FrontMatter = { range, yamlRange, data: null };
-  const value = yaml.value;
   if (value === null) return fm;
   if (!isYamlMap(value)) {
     diagnostics.warning(
@@ -222,6 +180,22 @@ function interpret(
     );
     return fm;
   }
-  applyFrontMatterFields(fm, value, yamlRange, diagnostics);
+  fm.data = value;
+  const { title, config, displayMode } = value;
+  // v12 keeps `title` and `displayMode` only when truthy, as strings.
+  if (title) fm.title = String(title);
+  if (isYamlMap(config)) fm.config = config;
+  else if (config !== undefined && config !== null) {
+    diagnostics.warning(
+      'FRONT_MATTER_CONFIG',
+      'The front matter `config` should be a mapping of config keys; it was ignored.',
+      yamlRange
+    );
+  }
+  if (displayMode) {
+    const cfg = (fm.config ??= {});
+    const gantt = (cfg.gantt ??= {});
+    if (isYamlMap(gantt as YamlValue)) (gantt as YamlMap).displayMode = String(displayMode);
+  }
   return fm;
 }
