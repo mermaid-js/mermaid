@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseRadar } from '@mermaid-js/diagram-radar';
-import type { RadarCurveNode } from '@mermaid-js/diagram-radar';
+import { parseRadar } from '@mermaid-js/diagram-radar/testing';
+import type { RadarCurveNode } from '@mermaid-js/diagram-radar/testing';
 import { REPO_ROOT } from '../corpus.ts';
 
 /**

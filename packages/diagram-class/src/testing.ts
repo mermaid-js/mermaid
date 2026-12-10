@@ -7,3 +7,7 @@
 export { MARKER_ACROSS, markerReach, markers, type Markers } from './render/markers.ts';
 export { MARKER_ROOM } from './layout/prepare.ts';
 export { CONDITIONS, RULES, rulesAt, type Scan } from './parser/rules.ts';
+export * from './parser/index.ts';
+export * from './layout/index.ts';
+export { renderClass } from './render/render.ts';
+export type { ClassRenderContext } from './render/context.ts';

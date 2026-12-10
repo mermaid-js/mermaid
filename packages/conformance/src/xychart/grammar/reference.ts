@@ -12,8 +12,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { lexXyChart, parseXyChart, XYCHART_NO_PLOT } from '@mermaid-js/diagram-xychart';
-import type { XyChartDocument } from '@mermaid-js/diagram-xychart';
+import { lexXyChart, parseXyChart, XYCHART_NO_PLOT } from '@mermaid-js/diagram-xychart/testing';
+import type { XyChartDocument } from '@mermaid-js/diagram-xychart/testing';
 import { Kind } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, xyChartGrammar } from './xychart-grammar.ts';

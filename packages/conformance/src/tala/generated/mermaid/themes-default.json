@@ -6,7 +6,7 @@
       "width": 144,
       "height": 34,
       "topLeft": {
-        "x": 212,
+        "x": 219,
         "y": 0
       },
       "shapeType": "Oval"
@@ -17,8 +17,8 @@
       "width": 169,
       "height": 169,
       "topLeft": {
-        "x": 102,
-        "y": 102
+        "x": 66,
+        "y": 94
       },
       "shapeType": "Diamond"
     },
@@ -28,8 +28,8 @@
       "width": 180,
       "height": 49,
       "topLeft": {
-        "x": 417,
-        "y": 162
+        "x": 60,
+        "y": 383
       },
       "shapeType": "Square"
     },
@@ -39,8 +39,8 @@
       "width": 152,
       "height": 34,
       "topLeft": {
-        "x": 0,
-        "y": 0
+        "x": 321,
+        "y": 94
       },
       "shapeType": "Parallelogram"
     },
@@ -50,19 +50,19 @@
       "width": 135,
       "height": 63,
       "topLeft": {
-        "x": 439,
-        "y": 296
+        "x": 82,
+        "y": 551
       },
       "shapeType": "Cylinder"
     },
     {
       "id": 6,
       "d2id": "done",
-      "width": 56,
-      "height": 56,
+      "width": 58,
+      "height": 58,
       "topLeft": {
-        "x": 765,
-        "y": 299
+        "x": 408,
+        "y": 553
       },
       "shapeType": "Circle"
     },
@@ -70,16 +70,16 @@
       "id": 7,
       "d2id": "svc",
       "width": 300,
-      "height": 317,
+      "height": 351,
       "topLeft": {
-        "x": 357,
-        "y": 102
+        "x": 0,
+        "y": 323
       },
       "shapeType": "",
       "label": {
         "Text": "",
-        "Position": "INSIDE_TOP_CENTER",
-        "Width": 52,
+        "Position": "INSIDE_BOTTOM_CENTER",
+        "Width": 54,
         "Height": 19
       }
     }
@@ -92,12 +92,16 @@
       "to": 2,
       "points": [
         {
-          "x": 242,
-          "y": 31
+          "x": 219,
+          "y": 17
         },
         {
-          "x": 242,
-          "y": 157
+          "x": 151,
+          "y": 17
+        },
+        {
+          "x": 151,
+          "y": 94
         }
       ],
       "minWidth": 10,
@@ -114,21 +118,21 @@
       "to": 3,
       "points": [
         {
-          "x": 271,
-          "y": 187
+          "x": 151,
+          "y": 263
         },
         {
-          "x": 417,
-          "y": 187
+          "x": 151,
+          "y": 383
         }
       ],
-      "minWidth": 50,
+      "minWidth": 51,
       "minHeight": 37,
       "labelPercentage": 0,
       "label": {
         "Text": "",
         "Position": "OUTSIDE_TOP_LEFT",
-        "Width": 40,
+        "Width": 41,
         "Height": 27
       },
       "style": {},
@@ -142,12 +146,16 @@
       "to": 4,
       "points": [
         {
-          "x": 127,
-          "y": 161
+          "x": 235,
+          "y": 179
         },
         {
-          "x": 127,
-          "y": 33
+          "x": 384,
+          "y": 179
+        },
+        {
+          "x": 384,
+          "y": 128
         }
       ],
       "minWidth": 44,
@@ -155,7 +163,7 @@
       "labelPercentage": 0,
       "label": {
         "Text": "",
-        "Position": "OUTSIDE_TOP_RIGHT",
+        "Position": "OUTSIDE_TOP_CENTER",
         "Width": 34,
         "Height": 27
       },
@@ -170,12 +178,12 @@
       "to": 1,
       "points": [
         {
-          "x": 139,
-          "y": 17
+          "x": 342,
+          "y": 101
         },
         {
-          "x": 212,
-          "y": 17
+          "x": 342,
+          "y": 29
         }
       ],
       "minWidth": 10,
@@ -192,12 +200,12 @@
       "to": 5,
       "points": [
         {
-          "x": 506,
-          "y": 211
+          "x": 149,
+          "y": 432
         },
         {
-          "x": 506,
-          "y": 296
+          "x": 149,
+          "y": 551
         }
       ],
       "minWidth": 10,
@@ -214,12 +222,12 @@
       "to": 6,
       "points": [
         {
-          "x": 574,
-          "y": 327
+          "x": 217,
+          "y": 582
         },
         {
-          "x": 765,
-          "y": 327
+          "x": 408,
+          "y": 582
         }
       ],
       "minWidth": 10,

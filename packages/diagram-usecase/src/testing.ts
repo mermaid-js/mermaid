@@ -20,3 +20,29 @@ export type { RenderedUsecase, RenderUsecaseOptions } from './render/harness.ts'
 export const usecasePaletteSlots = (
   theme: Parameters<typeof paletteSlots>[0]
 ): ReturnType<typeof paletteSlots> => paletteSlots(theme, 'slot');
+export { renderUsecase } from './render/index.ts';
+export type { UsecaseRenderContext } from './render/index.ts';
+export { detectUsecase, parseUsecase } from './parser/index.ts';
+export type { UsecaseParseOptions, UsecaseParseResult } from './parser/index.ts';
+export type * from './parser/ast.ts';
+export type * from './model.ts';
+export * from './codes.ts';
+export { layoutUsecase } from './layout/layout.ts';
+export type { UsecaseLayout, UsecaseLayoutContext } from './layout/layout.ts';
+export { prepareUsecase } from './layout/prepare.ts';
+export type {
+  ActorView,
+  BoundaryView,
+  EndMarkers,
+  JsonRowView,
+  JsonTableView,
+  MarkerType,
+  NoteEdgeView,
+  NoteView,
+  RelationEdgeView,
+  UsecaseEdgeView,
+  UsecaseNodeView,
+  UsecasePrepared,
+  UseCaseView,
+} from './layout/prepare.ts';
+export type { ConfigFont, UsecaseConfigKey, UsecaseLayoutConfig } from './config.ts';

@@ -4,7 +4,7 @@ import {
   detectFlowchart,
   flowchartTokens,
   FlowTokenKind as T,
-} from '@mermaid-js/diagram-flowchart';
+} from '@mermaid-js/diagram-flowchart/testing';
 // The checked-in table, read from source: the package exports it from `./language` (#29),
 // never from its main entry (the renderer's lazy chunk would keep it). The source view gives
 // the spans the lexer removed (comments, directives, dropped `;`).

@@ -4,12 +4,8 @@ import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { LimitError, MAX_STEPS } from '@mermaid-js/core/limits';
-import {
-  layoutGantt,
-  parseGantt,
-  type GanttLayout,
-  type GanttModel,
-} from '@mermaid-js/diagram-gantt';
+import { layoutGantt, parseGantt } from '@mermaid-js/diagram-gantt/testing';
+import type { GanttLayout, GanttModel } from '@mermaid-js/diagram-gantt/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

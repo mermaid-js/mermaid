@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseIshikawa } from '@mermaid-js/diagram-ishikawa';
+import { parseIshikawa } from '@mermaid-js/diagram-ishikawa/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { INTERNAL_NAMES, ishikawaCases, ishikawaCorpus, withoutQuotes } from './corpus.ts';
 

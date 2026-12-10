@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectRadar, parseRadar } from '@mermaid-js/diagram-radar';
-import type { RadarParseResult } from '@mermaid-js/diagram-radar';
+import { detectRadar, parseRadar } from '@mermaid-js/diagram-radar/testing';
+import type { RadarParseResult } from '@mermaid-js/diagram-radar/testing';
 import { radarGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

@@ -9,7 +9,9 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { corpus, extra, katex } from '../scripts/corpus.ts';
 import type { InlineBox, SvgFragment } from '@mermaid-js/core/text';
+import { BLOCKED_MATHTOOLS } from './macros.ts';
 import { MathError, typeset } from './engine.ts';
+import { apply, parseTransform } from './transform.ts';
 
 const EX = 8;
 
@@ -143,16 +145,179 @@ describe('typeset', () => {
     ['\\nosuchmacro', 'Undefined control sequence \\nosuchmacro'],
     // No state between formulas: definitions are not available at all.
     ['\\def\\x{1}\\x', 'Undefined control sequence \\def'],
+    ['\\gdef\\x{1}\\x', 'Undefined control sequence \\gdef'],
+    ['\\let\\x=1\\x', 'Undefined control sequence \\let'],
     ['\\newcommand{\\x}{1}', 'Undefined control sequence \\newcommand'],
+    ['\\renewcommand{\\x}{1}', 'Undefined control sequence \\renewcommand'],
+    ['\\providecommand{\\x}{1}', 'Undefined control sequence \\providecommand'],
     // Links, classes, styles and raw HTML are not loaded.
     ['\\href{javascript:alert(1)}{x}', 'Undefined control sequence \\href'],
     ['\\style{color:red}{x}', 'Undefined control sequence \\style'],
     ['\\class{c}{x}', 'Undefined control sequence \\class'],
     // An equation tag makes MathJax lay out a full-width table; there is no width to fill.
     ['\\tag{1} x', 'MathJax gave no single SVG'],
+    ['\\tag*{1} x', 'MathJax gave no single SVG'],
   ])('refuses %s with a MathError', (tex, message) => {
     expect(() => typeset(tex, { ex: EX })).toThrow(MathError);
     expect(() => typeset(tex, { ex: EX })).toThrow(message);
+  });
+
+  it('refuses stateful mathtools commands so formulas never leak state (R-ARCH-6)', () => {
+    for (const name of BLOCKED_MATHTOOLS) {
+      expect(() => typeset(`\\${name}{\\x}`, { ex: EX }), name).toThrow(MathError);
+      expect(() => typeset(`\\${name}{\\x}`, { ex: EX }), name).toThrow(
+        `Undefined control sequence \\${name}`
+      );
+    }
+    expect(typeset('x + y', { ex: EX }).width).toBeGreaterThan(0);
+  });
+
+  it('typesets \\fcolorbox frames as checked filled paths without emitting style or polygon (#1684)', () => {
+    const cases = [
+      '\\fcolorbox{red}{yellow}{x}',
+      '\\fcolorbox{#ff0000}{rgb(255, 255, 0)}{x}',
+      '\\fcolorbox[RGB]{255,0,0}{255,255,0}{x}',
+      '\\fcolorbox{}{yellow}{x}',
+      '\\fcolorbox{none}{yellow}{x}',
+    ];
+    for (const tex of cases) {
+      const box = typeset(tex, { ex: EX });
+      const svg = document(box);
+      expect(document(box, 'tree'), tex).toBe(svg);
+      assertInert(svg);
+      expect(svg, tex).not.toMatch(/<polygon|style=|stroke/);
+      expect(box.width, tex).toBeGreaterThan(0);
+      expect(box.height, tex).toBeGreaterThan(0);
+    }
+    const fills = leaves(typeset('\\fcolorbox{red}{yellow}{x}', { ex: EX }).node).map(
+      (l) => l.attrs?.fill
+    );
+    expect(fills).toContain('yellow');
+    expect(fills.filter((f) => f === 'red')).toHaveLength(4);
+    expect(() => typeset('\\fcolorbox{url(#x)}{yellow}{x}', { ex: EX })).toThrow(MathError);
+    expect(() => typeset('\\fcolorbox{red}{url(#x)}{x}', { ex: EX })).toThrow(MathError);
+  });
+
+  it('typesets \\cancelto and rotated \\enclose arrows as inert paths inside their box (#1684)', () => {
+    const cases = [
+      '\\cancelto{0}{x}',
+      '\\cancelto{\\infty}{x + y}',
+      '\\cancelto{0}{\\frac{a+b}{c+d}}',
+      '\\enclose{updiagonalarrow}{x}',
+      '\\enclose{uparrow}{x}',
+      '\\enclose{downarrow}{x}',
+      '\\enclose{leftarrow}{x}',
+      '\\enclose{southeastarrow}{x}',
+    ];
+    for (const tex of cases) {
+      const box = typeset(tex, { ex: EX });
+      const svg = document(box);
+      expect(document(box, 'tree'), tex).toBe(svg);
+      assertInert(svg);
+      expect(svg, tex).not.toMatch(/transform=|style=|stroke/);
+      for (const leaf of leaves(box.node)) {
+        const values = coordinates(String(leaf.attrs?.d));
+        const xs = values.filter((_, i) => i % 2 === 0);
+        const ys = values.filter((_, i) => i % 2 === 1);
+        expect(Math.min(...xs), tex).toBeGreaterThanOrEqual(-1);
+        expect(Math.max(...xs), tex).toBeLessThanOrEqual(box.width + 1);
+        expect(Math.min(...ys), tex).toBeGreaterThanOrEqual(-1);
+        expect(Math.max(...ys), tex).toBeLessThanOrEqual(box.height + 1);
+      }
+    }
+  });
+
+  it('typesets v12 KaTeX commands and environments (#1683)', () => {
+    const cases = [
+      // Text & bold
+      '\\emph{note}',
+      '\\textmd{plain}',
+      '\\verb|a + b|',
+      '\\bm{x}',
+      '\\bold{x}',
+      // Extensible arrows (with and without optional subscript)
+      '\\xRightarrow{f}',
+      '\\xRightarrow[g]{f}',
+      '\\xLeftarrow{f}',
+      '\\xleftrightarrow{f}',
+      '\\xLeftrightarrow{f}',
+      '\\xmapsto{f}',
+      '\\xhookrightarrow{f}',
+      '\\xtwoheadrightarrow{f}',
+      '\\xtwoheadleftarrow{f}',
+      '\\xlongequal[g]{f}',
+      '\\xtofrom{f}',
+      '\\xrightleftharpoons{f}',
+      // Over & under
+      '\\overbracket{x}',
+      '\\underbracket{x}',
+      '\\overgroup{x}',
+      '\\undergroup{x}',
+      '\\utilde{x}',
+      '\\overlinesegment{AB}',
+      '\\underlinesegment{AB}',
+      '\\Overrightarrow{AB}',
+      '\\widecheck{x}',
+      // Delimiters
+      '\\llbracket x \\rrbracket',
+      // Operator names
+      '\\argmax_x \\argmin_y \\plim_n',
+      '\\tg \\ctg \\cotg \\arctg \\arcctg \\ch \\sh \\th \\cth \\cosec',
+      // Colon relations
+      'a \\coloneqq b \\eqqcolon c \\coloneq d \\Coloneqq e \\vcentcolon f \\dblcolon g \\ratio h',
+      // Symbols
+      '\\pounds \\P \\copyright 90\\degree \\dag \\ddag \\lq x\\rq \\minuso \\aa \\KaTeX',
+      // Lines & enclosures
+      '\\sout{x} + \\angl{n}',
+      // Spacing & overlap
+      'a \\medspace b \\thickspace c \\raisebox{2pt}{d}',
+      '\\mathclap{x} \\mathllap{y} \\mathrlap{z} \\clap{w}',
+      // Environments
+      '\\begin{pmatrix*}[r] -1 & 2 \\\\ 3 & -4 \\end{pmatrix*}',
+      '\\begin{bmatrix*}[l] a & b \\\\ c & d \\end{bmatrix*}',
+      '\\begin{dcases} \\frac{a}{b} & x > 0 \\\\ 0 & x \\le 0 \\end{dcases}',
+      '\\begin{rcases} a \\\\ b \\end{rcases} = c',
+      '\\begin{CD} A @>f>> B \\\\ @VVgV @VVhV \\\\ C @>k>> D \\end{CD}',
+      // Equation number suppression (standalone and in align)
+      'x \\notag',
+      'x \\nonumber',
+      '\\begin{align} x &= 1 \\notag \\\\ y &= 2 \\nonumber \\end{align}',
+    ];
+    for (const tex of cases) {
+      const box = typeset(tex, { ex: EX });
+      const svg = document(box);
+      expect(document(box, 'tree'), tex).toBe(svg);
+      assertInert(svg);
+      expect(svg, tex).not.toMatch(/<polygon|style=|stroke/);
+      expect(box.width, tex).toBeGreaterThan(0);
+      expect(box.height, tex).toBeGreaterThan(0);
+    }
+    // Legacy KaTeX colon semantics: \coloneq is `:-`, different from \coloneqq (`:=`).
+    expect(document(typeset('\\coloneq', { ex: EX }))).not.toBe(
+      document(typeset('\\coloneqq', { ex: EX }))
+    );
+  });
+
+  it('parses rotate transforms and rejects invalid arity or unknown functions', () => {
+    const rot90 = parseTransform('rotate(90)');
+    expect(rot90).toBeDefined();
+    const [rx, ry] = apply(rot90!, 1, 0);
+    expect(rx).toBeCloseTo(0, 9);
+    expect(ry).toBeCloseTo(1, 9);
+
+    const rotPivot = parseTransform('rotate(90 10 20)');
+    expect(rotPivot).toBeDefined();
+    const [px, py] = apply(rotPivot!, 10, 20);
+    expect(px).toBeCloseTo(10, 9);
+    expect(py).toBeCloseTo(20, 9);
+    const [qx, qy] = apply(rotPivot!, 11, 20);
+    expect(qx).toBeCloseTo(10, 9);
+    expect(qy).toBeCloseTo(21, 9);
+
+    expect(parseTransform('rotate(90 10)')).toBeUndefined();
+    expect(parseTransform('translate(1 2 3)')).toBeUndefined();
+    expect(parseTransform('matrix(1 2)')).toBeUndefined();
+    expect(parseTransform('skewX(15)')).toBeUndefined();
   });
 
   it('refuses a colour outside the allow-list', () => {

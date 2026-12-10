@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutEventModel, parseEventModel } from '@mermaid-js/diagram-eventmodeling';
 import {
+  layoutEventModel,
+  parseEventModel,
   eventModelLayoutViolations,
   eventModelTestContext,
   eventModelTestTheme,
@@ -80,7 +81,7 @@ describe('event modeling with layout: swimlane (#1426 prototype)', () => {
       rules: {
         // Frames of different lanes share a column (the adapter's `frameLayers`), so x order
         // follows frame order only loosely: the invariant asks for strictly increasing x.
-        'box N is not right of box N': 170,
+        'box N is not right of box N': 159,
         'box N is outside its lane': 3,
         'relations R and R share a run': 1,
         "relation R starts off its source's edge": 1,

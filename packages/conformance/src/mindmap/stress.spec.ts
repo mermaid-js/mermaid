@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mindmapTokens, parseMindmap } from '@mermaid-js/diagram-mindmap';
+import { mindmapTokens, parseMindmap } from '@mermaid-js/diagram-mindmap/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectJourney } from '@mermaid-js/diagram-journey';
+import { detectJourney } from '@mermaid-js/diagram-journey/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { journeyGrammarCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseCynefin } from '@mermaid-js/diagram-cynefin';
-import { CynefinTokenKind as T, cynefinTokens } from '@mermaid-js/diagram-cynefin/testing';
+import {
+  parseCynefin,
+  CynefinTokenKind as T,
+  cynefinTokens,
+} from '@mermaid-js/diagram-cynefin/testing';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';

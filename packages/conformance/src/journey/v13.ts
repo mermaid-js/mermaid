@@ -2,8 +2,8 @@
  * The v13 side of journey parity: the journey parser and the normaliser from its
  * `JourneyModel` to the {@link JourneySnapshot} that `v12.ts` takes from mermaid\@12's DB.
  */
-import { detectJourney, parseJourney } from '@mermaid-js/diagram-journey';
-import type { JourneyModel } from '@mermaid-js/diagram-journey';
+import { detectJourney, parseJourney } from '@mermaid-js/diagram-journey/testing';
+import type { JourneyModel } from '@mermaid-js/diagram-journey/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { JOURNEY_V12_TYPES, journeyV12Snapshot } from './v12.ts';

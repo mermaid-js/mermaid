@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTimeline } from '@mermaid-js/diagram-timeline';
+import { parseTimeline } from '@mermaid-js/diagram-timeline/testing';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import { symbolsV12 } from '../symbols-capture.ts';
 import type { TimelineSymbols } from './symbols-capture.ts';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockTokens } from '@mermaid-js/diagram-block';
+import { blockTokens } from '@mermaid-js/diagram-block/testing';
 
 /**
  * R-PARSE-7, pitfall 5: the block lexer is linear in input size, in every rule that scans free

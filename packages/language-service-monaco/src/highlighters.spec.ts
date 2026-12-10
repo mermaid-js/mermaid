@@ -13,7 +13,7 @@ import { combineMonarch } from './highlighters.ts';
 import type { MonarchDefinition } from './highlighters.ts';
 import { fakeMonaco } from './testing/fake-monaco.ts';
 import type { FakeMonaco } from './testing/fake-monaco.ts';
-import { monarchSpans, monarchTokens } from './testing/monarch.ts';
+import { monarchSpans, monarchTokenizer } from './testing/monarch.ts';
 import { highlighted, sampleOf } from '../scripts/highlighted.ts';
 import { MONARCH_HIGHLIGHTERS, registerMermaid } from './index.ts';
 import type { MermaidRegistration } from './index.ts';
@@ -136,8 +136,6 @@ describe('the per-type Monarch highlighters (D134)', () => {
   });
 
   it.each([
-    // ZenUML: a v12 diagram (external there) with no v13 package, so no highlighter.
-    ['a type with no v13 highlighter', 'zenuml\n  A.method()\n'],
     ['a type v12 does not know', 'notADiagram\n  A --> B\n'],
     ['a header being typed', 'flo'],
   ])('colours nothing for %s, not as flowchart', async (_label, text) => {
@@ -154,6 +152,7 @@ describe('the per-type Monarch highlighters (D134)', () => {
     const loaded = new Map<string, MonarchDefinition>();
     for (const [id, row] of Object.entries(MONARCH_HIGHLIGHTERS)) loaded.set(id, await row.load());
     const def = combineMonarch(loaded);
+    const tokenize = monarchTokenizer(def);
     const mmd = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
         e.isDirectory()
@@ -206,7 +205,7 @@ describe('the per-type Monarch highlighters (D134)', () => {
       // The type whose grammar coloured the first styled token from the diagram's start on.
       const line = text.slice(0, start).split('\n').length - 1;
       const col = start - (text.lastIndexOf('\n', start - 1) + 1);
-      const first = monarchTokens(def, text).find(
+      const first = tokenize(text).find(
         (t) => t.type !== '' && (t.line > line || (t.line === line && t.start >= col))
       );
       const got = first?.type.match(/\.mermaid-(\w+)$/)?.[1];

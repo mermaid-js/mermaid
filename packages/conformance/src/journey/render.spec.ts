@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import type { JourneyModel } from '@mermaid-js/diagram-journey';
+import type { JourneyModel } from '@mermaid-js/diagram-journey/testing';
 import {
   createMermaid,
   MermaidError,

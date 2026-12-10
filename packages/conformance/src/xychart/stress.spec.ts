@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lexXyChart, parseXyChart } from '@mermaid-js/diagram-xychart';
+import { lexXyChart, parseXyChart } from '@mermaid-js/diagram-xychart/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

@@ -4,8 +4,8 @@
  * One adapter per notation (D511): each claims its v12 type, and a source v12 rejects by
  * v13's detection of its header.
  */
-import { detectRailroad, parseRailroad } from '@mermaid-js/diagram-railroad';
-import type { RailroadModel, RailroadNotation } from '@mermaid-js/diagram-railroad';
+import { detectRailroad, parseRailroad } from '@mermaid-js/diagram-railroad/testing';
+import type { RailroadModel, RailroadNotation } from '@mermaid-js/diagram-railroad/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { nodeSnapshot, railroadV12Snapshot } from './v12.ts';

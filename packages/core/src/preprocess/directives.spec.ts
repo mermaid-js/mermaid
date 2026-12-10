@@ -222,6 +222,37 @@ describe('preprocess: directive diagnostics are at original positions', () => {
     ]);
   });
 
+  it.each([
+    [
+      'unclosed with trailing text',
+      'flowchart TD\n%%{init: {"__proto__": 1}\nA --> B\n',
+      ['UNCLOSED_DIRECTIVE'],
+    ],
+    [
+      'closed with trailing text',
+      '%%{init: {"__proto__": 1} x}%%\nflowchart TD\nA --> B\n',
+      ['INVALID_DIRECTIVE'],
+    ],
+    ['invalid JSON after the unsafe key', '%%{init: {"__proto__": 1,}}%%', ['INVALID_DIRECTIVE']],
+  ])(
+    'does not report DIRECTIVE_UNSAFE_KEY when the argument is discarded: %s',
+    (_name, src, codes) => {
+      const r = preprocess(src);
+      expect(r.directives[0]?.args).toBeUndefined();
+      expect(r.diagnostics.map((d) => d.code)).toEqual(codes);
+    }
+  );
+
+  it('still reports DIRECTIVE_UNSAFE_KEY for an unclosed directive whose JSON is kept', () => {
+    const src = 'graph TD\nA-->B\n%%{init: {"__proto__": 1, "theme": "dark"} \n';
+    const r = preprocess(src);
+    expect(r.directives[0]?.args).toEqual({ theme: 'dark' });
+    expect(r.diagnostics.map((d) => d.code)).toEqual([
+      'UNCLOSED_DIRECTIVE',
+      'DIRECTIVE_UNSAFE_KEY',
+    ]);
+  });
+
   it('caps nesting at 64 levels', () => {
     const ok = `%%{init: ${'['.repeat(64)}${']'.repeat(64)}}%%`;
     expect(preprocess(ok).diagnostics).toEqual([]);

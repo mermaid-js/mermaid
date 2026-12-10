@@ -11,11 +11,13 @@ import {
   type LayoutModel,
 } from '@mermaid-js/core/layout';
 import { tableMeasurer } from '@mermaid-js/core/text';
-import { layoutAgentflow, shapeOutline, type AgentflowLayout } from '@mermaid-js/diagram-agentflow';
 import {
+  layoutAgentflow,
+  shapeOutline,
   agentflowLayoutProblems,
   parseAgentflowForTest,
 } from '@mermaid-js/diagram-agentflow/testing';
+import type { AgentflowLayout } from '@mermaid-js/diagram-agentflow/testing';
 import elkLayouts from '@mermaid-js/layout-elk';
 import { REPO_ROOT } from '../index.ts';
 

@@ -189,7 +189,9 @@ export interface LayoutGroup {
   direction?: Dir;
   /**
    * Room between the group's border and its content. The title sits inside `padding.top`, or
-   * inside `padding.bottom` for a `titlePosition` at the bottom.
+   * inside `padding.bottom` for a `titlePosition` at the bottom. A diagram sets the title's room
+   * in `padding.top` whatever the position; `ctx.layout` swaps the two for a bottom title before
+   * the engine runs (`withTitleRoom`, D899), so an engine reads the side the title is on.
    */
   padding: Box;
   title?: Size;
@@ -198,6 +200,14 @@ export interface LayoutGroup {
    * `tree` and ELK at the top in the middle, `compass` at the top left. `swimlane` ignores it.
    */
   titlePosition?: TitlePosition;
+  /**
+   * Set instead of `titlePosition` when core is to find the title's place (`auto`, D899), and
+   * naming the last place it may try: `ctx.layout` tries `top-left`, `top-center`, `top-right`
+   * and, where the ladder ends at `bottom-center`, that too, and keeps the first where no route
+   * runs through the title (`layoutTitles`). A diagram sets it and only core reads it: an engine
+   * never receives it, and gets the place being tried as `titlePosition`.
+   */
+  titleLadder?: 'top-right' | 'bottom-center';
   /**
    * The layout algorithm the author named for this group (flowchart `id@{ algorithm: … }`), as
    * written. An engine that cannot lay a group out with another algorithm ignores it.

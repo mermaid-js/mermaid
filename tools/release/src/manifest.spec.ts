@@ -185,6 +185,21 @@ describe('published manifests', () => {
       { target: 'private', workspace: [] }
     );
     expect(shared.exports).toEqual({});
+    for (const name of ['@mermaid-js/plugin-hand-drawn', '@mermaid-js/layout-elk']) {
+      const m = publishManifest(
+        {
+          name,
+          version: '13.0.0-beta.5',
+          exports: {
+            '.': { 'mermaid-source': './src/index.ts', default: './dist/index.js' },
+            './testing': { 'mermaid-source': './src/testing.ts' },
+          },
+        },
+        { target: 'public', workspace: [] }
+      );
+      expect(m.exports, name).toEqual({ '.': { default: './dist/index.js' } });
+      expect(danglingExports(m), name).toEqual([]);
+    }
   });
 
   it('finds test support in a tarball listing, outside the test subpaths a package publishes (#816)', () => {

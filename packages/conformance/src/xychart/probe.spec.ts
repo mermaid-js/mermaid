@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectXyChart, parseXyChart } from '@mermaid-js/diagram-xychart';
-import type { XyChartParseResult } from '@mermaid-js/diagram-xychart';
+import { detectXyChart, parseXyChart } from '@mermaid-js/diagram-xychart/testing';
+import type { XyChartParseResult } from '@mermaid-js/diagram-xychart/testing';
 import { xyChartGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

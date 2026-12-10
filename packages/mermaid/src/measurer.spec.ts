@@ -245,4 +245,20 @@ describe('canvasMeasurer', () => {
     m.width('abcd', arial, 0);
     expect(browser.measured).toBe(2);
   });
+
+  it('checks font readiness per measured string for unicode-range subsets (R-TEXT-5)', async () => {
+    browser.install();
+    const fonts = (
+      document as unknown as { fonts: { size: number; check: (f: string, t: string) => boolean } }
+    ).fonts;
+    let digitsLoaded = false;
+    fonts.check = (_font: string, text: string) => (/\d/.test(text) ? digitsLoaded : true);
+    const m = (await freshModule()).canvasMeasurer() as Measurer;
+    m.width('M', brand, 0); // uppercase subset is already loaded
+    const before = browser.measured;
+    m.width('123', brand, 0); // digit subset still loading: must not be cached
+    digitsLoaded = true;
+    m.width('123', brand, 0); // re-measured once digit subset finishes loading
+    expect(browser.measured).toBe(before + 2);
+  });
 });

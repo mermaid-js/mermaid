@@ -10,7 +10,12 @@
     "directory": "packages/layout-elk"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
+    "./testing": {
+      "mermaid-source": "./src/testing.ts"
+    },
     ".": {
       "mermaid-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
@@ -25,6 +30,17 @@
       "mermaid-source": "./src/sync.ts",
       "types": "./dist/sync.d.ts",
       "default": "./dist/sync.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "plugin": [
+        "./dist/plugin.d.ts"
+      ],
+      "sync": [
+        "./dist/sync.d.ts"
+      ]
     }
   },
   "files": [

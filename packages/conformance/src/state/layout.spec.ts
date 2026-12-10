@@ -15,12 +15,8 @@ import {
 import { tableMeasurer, type Measurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from '../diagram-themes.ts';
-import {
-  layoutState,
-  parseState,
-  type CompleteStateLayout,
-  type StateModel,
-} from '@mermaid-js/diagram-state';
+import { layoutState, parseState } from '@mermaid-js/diagram-state/testing';
+import type { CompleteStateLayout, StateModel } from '@mermaid-js/diagram-state/testing';
 import { REPO_ROOT, corpusFromDir } from '../index.ts';
 
 // DDLT checks on parser-produced state graphs (#144, DESIGN §6.2): both e2e state corpora,

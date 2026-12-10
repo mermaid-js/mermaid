@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
-import type { Block, BlockDocument, BlockModel } from '@mermaid-js/diagram-block';
+import type { Block, BlockDocument, BlockModel } from '@mermaid-js/diagram-block/testing';
 import { createMermaid, MermaidError, type Mermaid } from 'mermaid';
 import { astIndex, extents, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgElement, type SvgView } from '../svg-tree.ts';
@@ -135,7 +135,7 @@ function polygonPoints(tree: SvgView): { x: number; y: number }[] {
 
 describe('block render properties over the parsed corpus', () => {
   it('renders the corpus in every theme, with every shape, composites, edges and labels', () => {
-    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(96);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(97);
     expect([...rejected].filter((id) => id.startsWith('e2e/'))).toEqual([]);
     expect(cases.length).toBeGreaterThan(200 * THEMES.length);
     const all = cases.map((c) => c.r.svg).join('');

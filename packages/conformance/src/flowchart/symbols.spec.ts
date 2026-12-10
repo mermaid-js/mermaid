@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseFlowchart } from '@mermaid-js/diagram-flowchart';
-import type { FlowSubgraph } from '@mermaid-js/diagram-flowchart';
+import { parseFlowchart } from '@mermaid-js/diagram-flowchart/testing';
+import type { FlowSubgraph } from '@mermaid-js/diagram-flowchart/testing';
 import type { AstNode, StatementSpan } from '@mermaid-js/core/parser-kit';
 import { readElsewhere, symbolsV12 } from '../symbols-capture.ts';
 import { symbolsCapture } from './symbols-capture.ts';

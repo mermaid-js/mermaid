@@ -57,11 +57,11 @@ export function privateName(name: string): string {
 const TEST_SUBPATH = /^\.\/testing(?:\/|$)/;
 
 /**
- * The packages whose test subpaths are workspace-only: the diagram packages (one build config,
- * `tools/workspace/published-files.ts`) and shared. Elsewhere a `./testing` is published on
- * purpose (language-service builds it), so a source-only one there is still a dangling export.
+ * The packages whose test subpaths are workspace-only: the diagram, plugin and layout packages,
+ * and shared. Elsewhere a `./testing` is published on purpose (language-service builds it), so a
+ * source-only one there is still a dangling export.
  */
-const WORKSPACE_TESTING = /^@mermaid-js\/(?:diagram-[^/]+|shared)$/;
+const WORKSPACE_TESTING = /^@mermaid-js\/(?:diagram-[^/]+|plugin-[^/]+|layout-[^/]+|shared)$/;
 
 /** A test subpath whose only target is the source: the workspace resolves it, users never see it. */
 function workspaceOnly([key, value]: [string, unknown]): boolean {

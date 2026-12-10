@@ -2,7 +2,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { decodeEntities } from '@mermaid-js/core/text';
-import { treeView, type TreeViewModel } from '@mermaid-js/diagram-treeview';
+import { treeView } from '@mermaid-js/diagram-treeview';
+import type { TreeViewModel } from '@mermaid-js/diagram-treeview/testing';
 import type { ExtensionPlugin, Mermaid, MermaidConfig } from 'mermaid';
 import { parseSvg, type SvgElement, type SvgView } from '../svg-tree.ts';
 import { treeViewCases } from './corpus.ts';

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
-import { layoutC4, type C4Model } from '@mermaid-js/diagram-c4';
-import { c4TestContext, parsedC4 } from '@mermaid-js/diagram-c4/testing';
+import { layoutC4, c4TestContext, parsedC4 } from '@mermaid-js/diagram-c4/testing';
+import type { C4Model } from '@mermaid-js/diagram-c4/testing';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { cost, MIN_MS, repeatsFor } from './timing.ts';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectRequirement } from '@mermaid-js/diagram-requirement';
+import { detectRequirement } from '@mermaid-js/diagram-requirement/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { requirementGateCorpus } from '../corpus.ts';
 import { capturedOracles, grammarCapture } from './capture.ts';

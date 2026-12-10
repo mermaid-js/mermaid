@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentflowTokens } from '@mermaid-js/diagram-agentflow';
+import { agentflowTokens } from '@mermaid-js/diagram-agentflow/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

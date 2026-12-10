@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { vennTokens } from '@mermaid-js/diagram-venn';
+import { vennTokens } from '@mermaid-js/diagram-venn/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

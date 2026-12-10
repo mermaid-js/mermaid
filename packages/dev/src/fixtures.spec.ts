@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseFlowchart } from '@mermaid-js/diagram-flowchart';
+import { parseFlowchart } from '@mermaid-js/diagram-flowchart/testing';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_FOLDER_TYPES } from './fixture-discovery.ts';
 import { baselineFixtures, galleryFixtures, M1_THEMES, REPO_ROOT } from './fixtures.ts';

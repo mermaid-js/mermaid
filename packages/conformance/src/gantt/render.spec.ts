@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
-import type { GanttDocument, GanttModel } from '@mermaid-js/diagram-gantt';
+import type { GanttDocument, GanttModel } from '@mermaid-js/diagram-gantt/testing';
 import { createMermaid, MermaidError } from 'mermaid';
 import { astIndex, extents, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgView } from '../svg-tree.ts';

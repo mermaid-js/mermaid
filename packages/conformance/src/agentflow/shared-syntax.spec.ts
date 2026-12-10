@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseAgentflow } from '@mermaid-js/diagram-agentflow';
-import { parseFlowchart } from '@mermaid-js/diagram-flowchart';
+import { parseAgentflow } from '@mermaid-js/diagram-agentflow/testing';
+import { parseFlowchart } from '@mermaid-js/diagram-flowchart/testing';
 
 /**
  * D595 (amending D467): agentflow's lexer and parser are a dialect of the flow family's, which

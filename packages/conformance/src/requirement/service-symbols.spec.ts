@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectRequirement, parseRequirement } from '@mermaid-js/diagram-requirement';
-import type { RelationNode } from '@mermaid-js/diagram-requirement';
+import { detectRequirement, parseRequirement } from '@mermaid-js/diagram-requirement/testing';
+import type { RelationNode } from '@mermaid-js/diagram-requirement/testing';
 import { language } from '@mermaid-js/diagram-requirement/language';
 import type { Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
-import { parseFlowchart } from '../index.ts';
+import { parseFlowchart } from '../testing.ts';
 
 const errors = (src: string) =>
   parseFlowchart(src)

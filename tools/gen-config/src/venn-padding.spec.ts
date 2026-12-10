@@ -8,14 +8,15 @@ import {
 } from '../../../packages/core/src/config/index.ts';
 import { tableMeasurer } from '../../../packages/core/src/text/index.ts';
 import type { Theme } from '../../../packages/core/src/theme/index.ts';
+import { venn } from '../../../packages/diagram-venn/src/index.ts';
 import {
   layoutVenn,
-  venn,
   VENN_CONFIG_DEFAULTS,
   vennPluginDefaults,
-  type VennLayout,
-} from '../../../packages/diagram-venn/src/index.ts';
-import { parsedVenn, vennTestTheme } from '../../../packages/diagram-venn/src/testing.ts';
+  parsedVenn,
+  vennTestTheme,
+} from '../../../packages/diagram-venn/src/testing.ts';
+import type { VennLayout } from '../../../packages/diagram-venn/src/testing.ts';
 import { SCHEMA_PATH, sectionDefaults } from './generate.ts';
 
 /**

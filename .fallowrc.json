@@ -103,7 +103,11 @@
       },
       {
         "name": "extension-spec",
-        "patterns": ["packages/plugin-*/src/**/*.spec.ts", "packages/layout-*/src/**/*.spec.ts"]
+        "patterns": [
+          "packages/plugin-*/src/**/*.spec.ts",
+          "packages/layout-*/src/**/*.spec.ts",
+          "packages/examples/src/**/*.spec.ts"
+        ]
       },
       {
         "name": "language-server",

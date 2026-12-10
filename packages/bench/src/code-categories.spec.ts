@@ -70,6 +70,7 @@ describe('code categories', () => {
     ['packages/shared/src/config/readers.ts', 'theme-config'],
     ['packages/bench/src/build.ts', 'tooling'],
     ['packages/conformance/src/pie/oracle.ts', 'tooling'],
+    ['packages/examples/src/examples/flowchart.ts', 'examples'],
   ])('puts %s in %s', (path, category) => {
     expect(categoryOf(path)).toBe(category);
   });

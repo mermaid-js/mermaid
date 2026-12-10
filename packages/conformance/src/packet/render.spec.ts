@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { detectPacket, type PacketModel } from '@mermaid-js/diagram-packet';
+import { detectPacket } from '@mermaid-js/diagram-packet/testing';
+import type { PacketModel } from '@mermaid-js/diagram-packet/testing';
 import {
   MermaidError,
   type Mermaid,

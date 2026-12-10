@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { streamWriter } from './index.ts';
+import { checkUrl, streamWriter } from './index.ts';
 
 describe('SvgWriter (streaming)', () => {
   it('writes nested elements, leaves and text in call order', () => {
@@ -156,5 +156,18 @@ describe('SvgWriter label', () => {
       { class: 'label' }
     );
     expect(w.finish()).toBe('<text class="label" x="32" y="23" text-anchor="start">ab</text>');
+  });
+
+  it('still forces noopener noreferrer when a _blank anchor receives a numeric rel at runtime', () => {
+    const w = streamWriter();
+    w.open('a', {
+      href: checkUrl('https://example.com', { securityLevel: 'strict' })!,
+      target: '_blank',
+      rel: 123 as unknown as 'noopener noreferrer',
+    });
+    w.close();
+    expect(w.finish()).toBe(
+      '<a href="https://example.com" target="_blank" rel="noopener noreferrer"/>'
+    );
   });
 });

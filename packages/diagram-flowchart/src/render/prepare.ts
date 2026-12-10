@@ -47,8 +47,21 @@ import {
   type Pads,
 } from './shapes.ts';
 import { themePads, type Frame } from '@mermaid-js/shared/shapes/kit';
-import { titlePositions } from './title-position.ts';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
+import {
+  groupTitlePositions,
+  type GroupTitleOptions,
+} from '@mermaid-js/shared/config/group-title-position';
+
+/**
+ * Where a subgraph's title sits (mermaid-js/mermaid#2977, D624, D899): its own
+ * `id@{ titlePosition: … }`, then `flowchart.groupTitlePosition`, then the top-level key.
+ */
+const SUBGRAPH_TITLES: GroupTitleOptions = {
+  type: 'flowchart',
+  bottom: true,
+  own: { key: 'titlePosition', noun: 'subgraph' },
+};
 
 export interface NodeView {
   id: string;
@@ -427,7 +440,6 @@ function layoutGraph(
 ): LayoutGraph {
   const units = m.ctx.units ?? pxProfile;
   const b = units.builder;
-  const flow = m.ctx.config.flowchart ?? {};
   // Config numbers may arrive as strings from front matter, as v12 accepted them. They are px:
   // node spacing runs across the flow and rank spacing along it.
   const fromConfig = (key: string, fallback: number, axis: 'x' | 'y', min: number): number => {
@@ -448,9 +460,10 @@ function layoutGraph(
   // How edges are routed follows the diagram's default curve: `linkStyle default interpolate`
   // first, then config, as each edge's own drawing does.
   const curve = m.curveOf(model.defaultInterpolate, configCurve(model, m.ctx.config));
-  const titleAt = titlePositions(m.cells ? undefined : flow.subGraphTitlePosition, (w) =>
-    m.ctx.warn(w)
-  );
+  // Text output keeps the title on the top border (D82), so it reads no position and warns of none.
+  const titleAt = m.cells
+    ? () => undefined
+    : groupTitlePositions(m.ctx.config, SUBGRAPH_TITLES, (w) => m.ctx.warn(w));
   const graph: LayoutGraph = {
     direction: rootDir,
     nodes: nodes.map((n) =>
@@ -470,15 +483,18 @@ function layoutGraph(
       // Text output keeps the title on the top border (D82).
       const at =
         titled && !m.cells
-          ? titleAt(nest.subgraphs.get(g.id)?.metadata?.titlePosition, g.id, g.ast)
+          ? titleAt({
+              value: nest.subgraphs.get(g.id)?.metadata?.titlePosition,
+              id: g.id,
+              ast: g.ast,
+            })
           : undefined;
-      // The title's room goes with it: a title at the bottom has it below the content.
-      const low = at?.startsWith('bottom');
       const group: LayoutGroup = {
         id: g.id,
-        padding: low ? { ...padding, top: padding.bottom, bottom: padding.top } : padding,
+        padding,
       };
-      if (at) group.titlePosition = at;
+      // A position, or for `auto` the ladder mark that `ctx.layout` reads (D899).
+      Object.assign(group, at);
       if (titled) group.title = { width: g.label.width, height: g.label.height };
       if (g.parent !== undefined) group.parent = g.parent;
       copyPlacement(group, nest.subgraphs.get(g.id)?.metadata);

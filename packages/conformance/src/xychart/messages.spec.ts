@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import { JISON_NAMES, parseXyChart, XyChartTokenKind } from '@mermaid-js/diagram-xychart';
+import { JISON_NAMES, parseXyChart, XyChartTokenKind } from '@mermaid-js/diagram-xychart/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { xyChartCases, xyChartCorpus } from './corpus.ts';
 

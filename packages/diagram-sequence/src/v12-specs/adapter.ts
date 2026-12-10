@@ -5,7 +5,7 @@
  * rebuilds v12's flat message list from the model's statement tree.
  */
 import { preprocess } from '@mermaid-js/core/preprocess';
-import type { SequenceModel, SequenceStatement } from '../index.ts';
+import type { SequenceModel, SequenceStatement } from '../testing.ts';
 import { parseSequence } from '../parser/index.ts';
 import type { SequenceParseResult } from '../parser/index.ts';
 

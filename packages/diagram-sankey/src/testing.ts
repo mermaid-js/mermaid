@@ -11,3 +11,33 @@ export { sankeyLayoutViolations } from './layout/invariants.ts';
 export { sankeyTestContext, sankeyTestTheme } from './test-context.ts';
 export { renderSankeyForTest, TEST_VERSION } from './render/harness.ts';
 export type { RenderedSankey, RenderSankeyOptions } from './render/harness.ts';
+export { renderSankey, type SankeyRenderContext } from './render/render.ts';
+export { detectSankey, parseSankey } from './parser/index.ts';
+export type {
+  SankeyDocument,
+  SankeyField,
+  SankeyLinkNode,
+  SankeyNodeNode,
+  SankeyParseOptions,
+  SankeyParseResult,
+} from './parser/index.ts';
+export type * from './model.ts';
+export { layoutSankey } from './layout/index.ts';
+export type {
+  LinkPaint,
+  SankeyAlignment,
+  SankeyLabel,
+  SankeyLabelStyle,
+  SankeyLayout,
+  SankeyLayoutContext,
+  SankeyLinkLayout,
+  SankeyLinkPath,
+  SankeyNodeLayout,
+} from './layout/index.ts';
+export {
+  SANKEY_COLOR_INVALID,
+  SANKEY_CONFIG_INVALID,
+  SANKEY_CYCLE,
+  SANKEY_INVALID_VALUE,
+  SANKEY_VALUE_TRAILING_TEXT,
+} from './codes.ts';

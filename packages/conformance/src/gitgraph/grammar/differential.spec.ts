@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectGitGraph } from '@mermaid-js/diagram-gitgraph';
+import { detectGitGraph } from '@mermaid-js/diagram-gitgraph/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { gitGraphGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

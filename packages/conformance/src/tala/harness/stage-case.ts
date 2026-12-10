@@ -324,6 +324,22 @@ export interface StagePrelude {
  */
 export const ALWAYS_NEEDED: readonly StageName[] = ['Preprocess', 'NodePlacement'];
 
+/**
+ * The last stage that reads the hidden state of an always-needed stage, for those whose state
+ * is not read to the end. Herd assignments are read only by placement code (the placement costs
+ * and the placement stages' transactions); routing, packing and labeling never reach it. So
+ * `NodePlacement`'s own run, which takes seconds on the benchmark inputs, is not carried to the
+ * stages after `Dejitter`, the last stage that moves nodes. Should one of them come to read herds,
+ * its check fails against Go's record, which was made with them.
+ */
+const LAST_READER: Partial<Record<StageName, StageName>> = { NodePlacement: 'Dejitter' };
+
+/** Whether stage `index` can read the hidden state of the always-needed stage `name`. */
+function readsHiddenState(name: StageName, index: number): boolean {
+  const last = LAST_READER[name];
+  return last === undefined || index <= firstIndexOf(last);
+}
+
 function runPrelude(
   prelude: StagePrelude | undefined,
   pipeline: Pipeline,
@@ -333,7 +349,9 @@ function runPrelude(
 ): void {
   // A case that keeps only some entries (the route cases) may lack the one an always-needed
   // stage starts from; that stage's hidden state is then not carried.
-  const always = ALWAYS_NEEDED.filter((name) => hasEntry(c, firstIndexOf(name) - 1));
+  const always = ALWAYS_NEEDED.filter(
+    (name) => hasEntry(c, firstIndexOf(name) - 1) && readsHiddenState(name, index)
+  );
   const needs = new Set([...always, ...(prelude?.needs ?? [])]);
   for (const name of needs) {
     if (firstIndexOf(name) >= index) continue;

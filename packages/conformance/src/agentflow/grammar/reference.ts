@@ -12,8 +12,11 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseAgentflow } from '@mermaid-js/diagram-agentflow';
-import type { AgentflowDocument, AgentflowStatementNode } from '@mermaid-js/diagram-agentflow';
+import { parseAgentflow } from '@mermaid-js/diagram-agentflow/testing';
+import type {
+  AgentflowDocument,
+  AgentflowStatementNode,
+} from '@mermaid-js/diagram-agentflow/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { agentflowGrammar, grammarTokens } from './agentflow-grammar.ts';
 

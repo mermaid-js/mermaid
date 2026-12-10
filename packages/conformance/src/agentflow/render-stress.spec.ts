@@ -3,14 +3,11 @@ import { pxProfile } from '@mermaid-js/core/layout';
 import { streamWriter } from '@mermaid-js/core/svg';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
-import {
-  agentflow,
-  renderAgentflow,
-  type AgentflowRenderContext,
-} from '@mermaid-js/diagram-agentflow';
-import {
-  renderAgentflowForTest,
-  type RenderedAgentflow,
+import { agentflow } from '@mermaid-js/diagram-agentflow';
+import { renderAgentflow, renderAgentflowForTest } from '@mermaid-js/diagram-agentflow/testing';
+import type {
+  AgentflowRenderContext,
+  RenderedAgentflow,
 } from '@mermaid-js/diagram-agentflow/testing';
 import { linearRatio } from '../linear-time.ts';
 

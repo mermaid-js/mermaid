@@ -4,16 +4,16 @@ import type { Theme } from '@mermaid-js/core/theme';
 import {
   layoutXyChart,
   parseXyChart,
-  type Segment,
-  type XyChartLayout,
-  type XyChartModel,
-  type XyText,
-} from '@mermaid-js/diagram-xychart';
-import {
   configNumber,
   xyChartLayoutViolations,
   xyChartTestContext,
   xyChartTestTheme,
+} from '@mermaid-js/diagram-xychart/testing';
+import type {
+  Segment,
+  XyChartLayout,
+  XyChartModel,
+  XyText,
 } from '@mermaid-js/diagram-xychart/testing';
 import { layoutV12, type LayoutV12 } from '../layout-capture.ts';
 import { v12DecodeEntities } from '../v12-entities.ts';

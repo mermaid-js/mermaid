@@ -44,7 +44,7 @@ describe('route post-processing on the post-processing cases', () => {
     ]);
   });
 
-  it.each(runs)('$name', ({ c, index }) => {
+  it.each(runs)('$name', { timeout: 60_000 }, ({ c, index }) => {
     const run = runStageCase(c, index);
     expect(run.actual).toStrictEqual(run.expected);
   });

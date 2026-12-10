@@ -15,6 +15,8 @@
     "./dist/mermaid.esm.min.mjs",
     "./dist/mermaid.min.js"
   ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
@@ -25,6 +27,24 @@
       "mermaid-source": "./src/slim.ts",
       "types": "./dist/slim.d.ts",
       "default": "./dist/slim.js"
+    },
+    "./fonts/*.json": {
+      "mermaid-source": "./src/generated/fonts/*.json",
+      "types": "./dist/fonts/font-table.d.ts",
+      "default": "./dist/fonts/*.json"
+    },
+    "./dist/mermaid.esm.min.mjs": "./dist/mermaid.esm.min.mjs",
+    "./dist/mermaid.min.js": "./dist/mermaid.min.js",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "slim": [
+        "./dist/slim.d.ts"
+      ],
+      "fonts/*.json": [
+        "./dist/fonts/font-table.d.ts"
+      ]
     }
   },
   "unpkg": "./dist/mermaid.min.js",
@@ -40,7 +60,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsx scripts/cdn-build.ts",
+    "build": "tsc -p tsconfig.build.json && tsx scripts/cdn-build.ts && tsx scripts/font-tables-build.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
@@ -78,6 +98,7 @@
     "@mermaid-js/diagram-venn": "workspace:*",
     "@mermaid-js/diagram-wardley": "workspace:*",
     "@mermaid-js/diagram-xychart": "workspace:*",
+    "@mermaid-js/diagram-zenuml": "workspace:*",
     "@mermaid-js/shared": "workspace:*"
   },
   "devDependencies": {

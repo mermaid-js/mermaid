@@ -22,7 +22,7 @@
  *
  * The empty id `set ""` is left out: an occurrence with no text has nothing to point at.
  */
-import type { VennStatementNode } from '@mermaid-js/diagram-venn';
+import type { VennStatementNode } from '@mermaid-js/diagram-venn/testing';
 import { parseVenn } from '@mermaid-js/diagram-venn/language';
 import type { Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';

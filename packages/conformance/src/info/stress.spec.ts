@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseInfo } from '@mermaid-js/diagram-info';
+import { parseInfo } from '@mermaid-js/diagram-info/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

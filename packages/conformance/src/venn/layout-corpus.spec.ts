@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutVenn } from '@mermaid-js/diagram-venn';
 import {
+  layoutVenn,
   parsedVenn,
   vennLayoutViolations,
   vennTestContext,

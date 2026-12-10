@@ -78,10 +78,10 @@ describe('detectSupported', () => {
   });
 
   it('rejects a type without a package and a format the type cannot draw', () => {
-    const registry = new Registry(DETECTORS);
+    const registry = new Registry([...DETECTORS, { type: 'unported', pattern: /^\s*unported/ }]);
     const s = snapshot();
-    expect(() => analyser(registry).detectSupported('zenuml\n', s, false)).toThrow(
-      /UNSUPPORTED|zenuml/i
+    expect(() => analyser(registry).detectSupported('unported\n', s, false)).toThrow(
+      /UNSUPPORTED|unported/i
     );
     expect(() => analyser(registry).detectSupported('pie\n "a": 1', s, true)).toThrow(MermaidError);
   });

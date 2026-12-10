@@ -6,7 +6,7 @@ import {
   XYCHART_NO_PLOT,
   XYCHART_PLOT_BEFORE_AXIS,
   XYCHART_UNCLOSED_DESCRIPTION,
-} from '../index.ts';
+} from '../testing.ts';
 
 const model = (src: string) => {
   const r = parseXyChart(src);

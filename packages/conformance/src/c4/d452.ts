@@ -18,7 +18,7 @@
  *   (a label that holds the words, and the text after a `direction`, were part of the token) and
  *   a blank run that spans a line break or a U+2028 was part of it.
  */
-import { c4Tokens, JISON_NAMES } from '@mermaid-js/diagram-c4';
+import { c4Tokens, JISON_NAMES } from '@mermaid-js/diagram-c4/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import type { JisonToken } from '../capture/lexers.ts';

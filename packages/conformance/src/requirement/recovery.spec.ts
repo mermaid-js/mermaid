@@ -5,7 +5,7 @@ import {
   JISON_NAMES,
   parseRequirement,
   RequirementTokenKind,
-} from '@mermaid-js/diagram-requirement';
+} from '@mermaid-js/diagram-requirement/testing';
 import { loadCapture } from '../capture/reader.ts';
 import { DECIDED, requirementCases } from './corpus.ts';
 

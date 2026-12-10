@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { detectPie, PIE_HOVER_IGNORED, type PieModel } from '@mermaid-js/diagram-pie';
+import { detectPie, PIE_HOVER_IGNORED } from '@mermaid-js/diagram-pie/testing';
+import type { PieModel } from '@mermaid-js/diagram-pie/testing';
 import {
   MermaidError,
   UnsupportedFormatError,
