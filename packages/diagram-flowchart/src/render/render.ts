@@ -224,6 +224,8 @@ export interface Paints {
   readonly collapsedLine?: Attrs;
   /** Folded blocks (#670): the icon's filled nodes and the type's muted grey. */
   readonly folded?: { readonly ink: Color; readonly muted: Color };
+  /** Open embedded blocks (ADR-15): the opaque canvas panel fill (`embedBkg`). */
+  readonly embedBkg?: Color;
   /** A subgraph's palette slot from its source order (a lane's too, the default lane's included). */
   readonly slotOf: (view: Pick<NodeView, 'order'>) => PaletteTint | undefined;
   /** `text` is the label paint of an edge without a text style. */
@@ -262,6 +264,9 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
   const folded = flow.nodes.some((v) => v.block === 'folded')
     ? { ink: theme.color('nodeBorder'), muted: theme.color('mutedBorder') }
     : undefined;
+  const embedBkg = flow.nodes.some((v) => v.block === 'embed')
+    ? theme.color('embedBkg')
+    : undefined;
   const slot = paletteSlots(theme);
   const slotOf = (view: Pick<NodeView, 'order'>): PaletteTint | undefined =>
     view.order === undefined ? undefined : slot(view.order);
@@ -290,6 +295,7 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
     laneStroke,
     collapsedLine,
     folded,
+    embedBkg,
     slotOf,
     edgeLabel: labelPaint,
   };
@@ -592,8 +598,8 @@ function nodeAttrs(
   return { shapeAttrs, lineAttrs: lineAttrsOf(paint, view, slot, shapeAttrs) };
 }
 
-/** A block's border and transparent background, which set a block apart from a subgraph. */
-function blockFrame(paint: Scene['paint'], view: NodeView): Attrs {
+/** A folded block's border and transparent background (#670). */
+function foldedFrame(paint: Scene['paint'], view: NodeView): Attrs {
   return {
     fill: 'none',
     stroke: paint.node.stroke,
@@ -615,7 +621,8 @@ function drawNodeBody(
       { width: view.w, height: view.h },
       view.label.height,
       view.embed ?? null,
-      blockFrame(paint, view)
+      { rx: flow.pads.r > 0 ? flow.pads.r : undefined, ...attrs.shapeAttrs },
+      paint.embedBkg!
     );
   } else if (v?.img) drawImage(w, view, v.img, ctx.securityLevel ?? 'strict', warn);
   else if (v?.icon) {
@@ -655,7 +662,7 @@ function nodeHref({ ctx, warn }: Scene, v: NodeView['vertex']): ReturnType<typeo
 
 /** A folded block: its frame, mark and title. */
 function drawFoldedNode({ w, paint }: Scene, view: NodeView): void {
-  const frame = blockFrame(paint, view);
+  const frame = foldedFrame(paint, view);
   const { type, label } = view.fold!;
   drawFolded(w, { width: view.w, height: view.h }, view.label, label!, type.length, {
     frame,
@@ -695,9 +702,7 @@ function drawNode(scene: Scene, view: NodeView, tip?: string): void {
   drawNodeBody(scene, drawnView(view, box, scene.flow.pads), nodeAttrs(paint, view, slot));
   const fill = view.style.shape.fill;
   const ink =
-    fill && shapeFilled(view.shape) && !v?.img && !v?.icon && !block
-      ? inkOf(scene, fill)
-      : undefined;
+    fill && shapeFilled(view.shape) && !v?.img && !v?.icon ? inkOf(scene, fill) : undefined;
   // No attributes at all writes the same label as `{ fill: undefined }`.
   w.label(
     view.label,

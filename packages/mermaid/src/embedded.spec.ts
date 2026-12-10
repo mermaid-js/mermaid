@@ -83,17 +83,23 @@ describe('a mermaid block in a flowchart', () => {
     assertInert(viaRender.svg);
   });
 
-  it('sizes the box to the inner diagram plus its padding and title strip', async () => {
+  it('sizes the box to the inner diagram plus its 8 px frame and title band', async () => {
     const { svg } = await createMermaid().render('host', LOGIN);
     const inner = roots(svg)[1]!;
-    const box = /<g class="node embed"[^>]*><rect ([^>]*)\/>/.exec(svg)![1]!;
+    const m =
+      /<g class="node embed"[^>]*><rect ([^>]*)\/><rect class="embed-panel" ([^>]*)\/>/.exec(svg)!;
+    const box = m[1]!;
+    const panel = m[2]!;
     const num = (s: string, n: string) => Number(attr(` ${s}`, n));
-    // 8 px around the inner diagram; the title strip on top is the title's line plus 6 px
-    // above and below it.
+    // 8 px host frame on left, right and bottom; title band sits directly above the panel.
     expect(num(box, 'width')).toBe(Number(attr(inner, 'width')) + 16);
-    const strip = num(box, 'height') - Number(attr(inner, 'height')) - 16;
+    const strip = num(box, 'height') - Number(attr(inner, 'height')) - 8;
     expect(strip).toBeGreaterThan(12);
     expect(strip).toBeLessThan(40);
+    expect(num(panel, 'x')).toBeCloseTo(num(box, 'x') + 8, 5);
+    expect(num(panel, 'y')).toBeCloseTo(num(box, 'y') + strip, 5);
+    expect(num(panel, 'width')).toBe(Number(attr(inner, 'width')));
+    expect(num(panel, 'height')).toBe(Number(attr(inner, 'height')));
     expect(attr(inner, 'width')).not.toBe('100%');
   });
 });
@@ -332,13 +338,140 @@ describe('a block as a node of the host', () => {
     expect(box.left).toBeGreaterThan(Number(cluster[1]));
     expect(box.right).toBeLessThan(Number(cluster[1]) + Number(cluster[2]));
     const g =
-      /<g class="node embed dashed" data-id="model"[^>]*role="img" aria-label="Data model"[^>]*><rect [^>]*>/.exec(
+      /<g class="node embed dashed" data-id="model"[^>]*role="img" aria-label="Data model"[^>]*><rect [^>]*><rect class="embed-panel" [^>]*>/.exec(
         svg
       );
     expect(g?.[0]).toContain('stroke="#ff0000"');
     expect(g?.[0]).toContain('stroke-dasharray="4"');
-    expect(g?.[0]).toContain('fill="none"');
+    expect(g?.[0]).toContain('fill="var(--_mb)"');
+    expect(g?.[0]).toContain('fill="var(--_ebk)"');
     assertInert(svg);
+  });
+});
+
+describe('block frame and opaque canvas panel (D903)', () => {
+  const sample = [
+    'flowchart LR',
+    '  Start([Request]) --> auth',
+    '  mermaid auth["Auth Handshake"] {',
+    '    sequenceDiagram',
+    '      Client->>IdP: Credentials',
+    '      IdP-->>Client: Signed JWT',
+    '  }',
+    '  auth --> Dashboard([App])',
+  ].join('\n');
+
+  function embedRects(svg: string, id: string) {
+    const m = new RegExp(
+      `<g class="node embed[^"]*" data-id="${id}"[^>]*><rect ([^>]*)\\/><rect class="embed-panel" ([^>]*)\\/>`
+    ).exec(svg);
+    if (!m) throw new Error(`no embed rects for ${id}`);
+    return { outer: ` ${m[1]!}`, panel: ` ${m[2]!}` };
+  }
+
+  it.each([
+    ['redux-color', '#ffffff', '12', '4'],
+    ['redux-dark', '#333333', '12', '4'],
+    ['default', '#ffffff', '5', undefined],
+    ['dark', '#333333', '5', undefined],
+    ['neo', '#ffffff', '3', undefined],
+    ['base', '#f4f4f4', '5', undefined],
+  ] as const)(
+    '%s: paints embedBkg (%s) on an opaque inset panel with concentric corners (%s -> %s)',
+    async (theme, bg, outerRx, panelRx) => {
+      const m = createMermaid();
+      m.initialize({ theme });
+      const { svg } = await m.render('host', sample);
+      const style = attr(roots(svg)[0]!, 'style') ?? '';
+      expect(style).toContain('--_ebk:var(--mermaid-embedBkg,var(--_bg))');
+      expect(style).toContain(`--_bg:var(--mermaid-background,${bg})`);
+      const { outer, panel } = embedRects(svg, 'auth');
+      expect(attr(outer, 'fill')).toBe('var(--_mb)');
+      expect(attr(outer, 'rx')).toBe(outerRx);
+      expect(attr(panel, 'fill')).toBe('var(--_ebk)');
+      expect(attr(panel, 'stroke')).toBe('none');
+      expect(attr(panel, 'rx')).toBe(panelRx);
+      // No divider line between title band and panel.
+      const beforeInner = /data-id="auth"[^>]*>(.*?)<g class="embedded"/.exec(svg)![1]!;
+      expect(beforeInner).not.toContain('<line');
+      assertInert(svg);
+    }
+  );
+
+  it('does not declare embedBkg on a plain flowchart without open blocks', async () => {
+    const { svg } = await createMermaid().render('plain', 'flowchart LR\n  A --> B\n');
+    expect(attr(roots(svg)[0]!, 'style') ?? '').not.toContain('--_ebk');
+  });
+
+  it('insets an untitled block panel 8 px on all four sides', async () => {
+    const text = [
+      'flowchart LR',
+      '  mermaid model {',
+      '    classDiagram',
+      '      class User',
+      '  }',
+    ].join('\n');
+    const { svg } = await createMermaid().render('host', text);
+    const inner = roots(svg)[1]!;
+    const { outer, panel } = embedRects(svg, 'model');
+    const num = (s: string, n: string) => Number(attr(s, n));
+    expect(num(outer, 'width')).toBe(Number(attr(inner, 'width')) + 16);
+    expect(num(outer, 'height')).toBe(Number(attr(inner, 'height')) + 16);
+    expect(num(panel, 'x')).toBeCloseTo(num(outer, 'x') + 8, 5);
+    expect(num(panel, 'y')).toBeCloseTo(num(outer, 'y') + 8, 5);
+    expect(num(panel, 'width')).toBe(Number(attr(inner, 'width')));
+    expect(num(panel, 'height')).toBe(Number(attr(inner, 'height')));
+  });
+
+  it('keeps the panel canvas-coloured when the host has an author style fill, and inks the title', async () => {
+    const text = [sample, '  style auth fill:#23254a,stroke:#6366f1,rx:20px'].join('\n');
+    const { svg } = await createMermaid().render('host', text);
+    const { outer, panel } = embedRects(svg, 'auth');
+    expect(attr(outer, 'fill')).toBe('#23254a');
+    expect(attr(outer, 'stroke')).toBe('#6366f1');
+    expect(attr(outer, 'rx')).toBe('20px');
+    expect(attr(panel, 'fill')).toBe('var(--_ebk)');
+    expect(attr(panel, 'rx')).toBe('12');
+    expect(svg).toMatch(/<text[^>]*fill="#ffffff"[^>]*>Auth Handshake<\/text>/);
+  });
+
+  it('uses the same embedBkg canvas fill at every nesting level', async () => {
+    const text = [
+      'flowchart LR',
+      '  mermaid outer["Outer"] {',
+      '    flowchart LR',
+      '      mermaid inner["Inner"] {',
+      '        sequenceDiagram',
+      '          A->>B: hi',
+      '      }',
+      '  }',
+    ].join('\n');
+    const m = createMermaid();
+    m.initialize({ theme: 'dark' });
+    const { svg } = await m.render('host', text);
+    for (const id of ['outer', 'inner']) {
+      expect(attr(embedRects(svg, id).panel, 'fill')).toBe('var(--_ebk)');
+    }
+    const [r0, r1] = roots(svg).map((r) => attr(r, 'style') ?? '');
+    expect(r0).toContain('--_bg:var(--mermaid-background,#333333)');
+    expect(r1).toContain('--_bg:var(--mermaid-background,#333333)');
+  });
+
+  it('lets authors override embedBkg independently of background', async () => {
+    const m = createMermaid();
+    m.initialize({ theme: 'default', themeVariables: { embedBkg: '#f8fafc' } });
+    const { svg } = await m.render('host', sample);
+    const style = attr(roots(svg)[0]!, 'style') ?? '';
+    expect(style).toContain('--_ebk:var(--mermaid-embedBkg,#f8fafc)');
+    expect(style).not.toContain('--_bg:');
+  });
+
+  it('declares embedBkg for both light and dark under theme: auto', async () => {
+    const m = createMermaid();
+    m.initialize({ theme: 'auto' });
+    const { svg } = await m.render('host', sample);
+    expect(svg).toContain('--_ebk:var(--mermaid-embedBkg,var(--_bg))');
+    assertInert(svg, { themeStyle: true });
   });
 });
 

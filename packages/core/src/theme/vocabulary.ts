@@ -418,6 +418,10 @@ export const THEME_VARIABLES: Readonly<Record<string, ThemeVarDef>> = /* @__PURE
   rowAltBkg: def('rab', 'color', ['er']),
   linkLabelBkg: def('llb', 'color', ['er']),
   nestedBkg: def('nbk', 'color', ['state']),
+  // The opaque canvas panel behind an embedded diagram block (ADR-15): defaults to `background`
+  // in every theme so the inner diagram sits on the theme's canvas colour while authors can still
+  // override it independently. v13 name; v12 has none.
+  embedBkg: def('ebk', 'color', ['flowchart', 'state']),
   // Shared inputs that name no diagram (D332, D656): a base colour as a diagram drawn on its own
   // canvas keeps it, the canvas's fill, its lines and axes, its text, and the fill of an item on
   // it. Where v12 keeps a theme's constructor value under an override of the base colour, the
