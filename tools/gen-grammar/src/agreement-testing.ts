@@ -63,6 +63,8 @@ function mmdFiles(dir: string): string[] {
 export function corpus(detect: (text: string) => unknown): [string, string][] {
   return (
     mmdFiles(join(ROOT, 'e2e/diagrams'))
+      // Windows joins with `\`; the filter below and the paths the specs pin hold `/`.
+      .map((f) => f.replaceAll('\\', '/'))
       // Embedded diagram blocks (ADR-15) are highlighted by the language service's regions, not
       // by the generated grammars, which never enter the block mode (#671).
       .filter((f) => !f.includes('/embedded/'))
