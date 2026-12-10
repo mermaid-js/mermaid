@@ -682,7 +682,7 @@ const DIRECTIVE_REST = '@directiveRest';
  * (D884): after the name, an optional `:` and whitespace (line breaks too), it takes the next
  * word and the whitespace behind it, or else the rest of the text. `\w` and `\s` are core's
  * `isWord` and `isSpace`. Only Lezer gets the rule: whether a `}%%` follows is a question about
- * all the text, which TextMate and Monarch, reading a line at a time, cannot answer (D902).
+ * all the text, which TextMate and Monarch, reading a line at a time, cannot answer (D904).
  * The pattern does not ask that question itself: see {@link LezerRow}.
  */
 function unclosedDirective(r: LexRule): string | undefined {
