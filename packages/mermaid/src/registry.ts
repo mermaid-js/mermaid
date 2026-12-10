@@ -49,6 +49,8 @@ export interface FirstPartyEntry {
 
 /** A lazy third-party diagram: detected eagerly, loaded on first use. */
 export interface LazyDiagram {
+  /** Its plugin kind (D908). */
+  readonly kind?: 'diagram';
   readonly id: string;
   /** As `DiagramPlugin.detector`: the cleaned text and the integrator's config. */
   detector(text: string, config?: Readonly<Record<string, unknown>>): boolean;
@@ -83,11 +85,18 @@ export interface ManifestPlugin {
   readonly extension?: ExtensionPlugin;
 }
 
-/** `registerExternalDiagrams` input: a diagram, an extension, or either by manifest. */
-export type ExternalDiagram = AnyPlugin | LazyDiagram | ExtensionPlugin | ManifestPlugin;
+/** `registerExternalDiagrams` input (v12's): a diagram, given or by manifest (D908). */
+export type ExternalDiagram = AnyPlugin | LazyDiagram | ManifestPlugin;
+
+/** `registerPlugins` input (D908): a diagram, an extension or a layout, given or by manifest. */
+export type MermaidPlugin = ExternalDiagram | ExtensionPlugin | LayoutLoader;
 
 /** `registerLayoutLoaders` input (R-LAYOUT-2): an engine `(graph, ctx?) → LayoutModel`. */
 export interface LayoutLoader {
+  /** Its plugin kind (D908). */
+  readonly kind?: 'layout';
+  /** A layout has a name, not an id: this tells it apart from a lazy diagram's literal. */
+  readonly id?: never;
   readonly name: string;
   /** The engine, or a module holding it as `layout` or `default`. */
   readonly loader: () => Promise<
@@ -114,7 +123,7 @@ export interface LayoutLoader {
 
 /**
  * One entry of the discovered list (D166): one package the CDN queue was given. Discovered
- * diagrams are detected in the order they were handed over. `plugin` is anything `registerExternalDiagrams`
+ * diagrams are detected in the order they were handed over. `plugin` is anything `registerPlugins`
  * takes (a `plugin: "layout"` manifest too, D177); `layout` registers each of `names` lazily,
  * as `registerLayoutLoaders` does, with the package's config fragment if it has one (D153).
  */
@@ -123,7 +132,7 @@ export type DiscoveredPlugin =
       readonly kind: 'plugin';
       /** The npm package name (`@scope/name`), the name in warnings. */
       readonly package: string;
-      readonly plugin: ExternalDiagram;
+      readonly plugin: MermaidPlugin;
     }
   | {
       readonly kind: 'layout';
@@ -176,7 +185,7 @@ type Resolved =
   | { readonly layouts: readonly LayoutLoader[] };
 
 /** The id of an extension (given, or by manifest) without loading it; else undefined. */
-function extensionIdOf(def: ExternalDiagram): string | undefined {
+function extensionIdOf(def: MermaidPlugin): string | undefined {
   try {
     const kind = kindOf(def);
     if (kind === 'extension') return (def as ExtensionPlugin).id;
@@ -323,22 +332,48 @@ function layoutPackage(manifest: LayoutManifest, def: ManifestPlugin): LayoutLoa
   }));
 }
 
-function kindOf(def: ExternalDiagram): 'plugin' | 'lazy' | 'manifest' | 'extension' {
+type Kind = 'plugin' | 'lazy' | 'manifest' | 'extension' | 'layout';
+
+/** Members only a diagram has: an untagged plugin with any of them is checked as a diagram. */
+const DIAGRAM_MEMBERS = ['detector', 'loader', 'parse', 'render', 'layoutKind'] as const;
+
+/**
+ * A plugin's kind (D908): its `kind` tag, else its members. An untagged plugin with any diagram
+ * member is a diagram, so `checkDiagram` names what it lacks instead of it passing as an
+ * extension that never runs.
+ */
+function kindOf(def: MermaidPlugin): Kind {
   if ('manifest' in def) return 'manifest';
-  if ('detector' in def && 'loader' in def) return 'lazy';
-  // Anything with a detector, parse or render is a diagram: checkDiagram names what is missing.
-  if ('parse' in def || 'render' in def || 'detector' in def) return 'plugin';
-  return 'extension';
+  const tag = (def as { kind?: unknown }).kind;
+  if (tag === 'extension' || tag === 'layout') return tag;
+  if (tag === 'diagram') return 'loader' in def ? 'lazy' : 'plugin';
+  if (tag !== undefined) throw new TypeError(`Unknown plugin kind ${JSON.stringify(tag)}`);
+  if ('name' in def && 'loader' in def && !('id' in def)) return 'layout';
+  if ('loader' in def) return 'lazy';
+  return DIAGRAM_MEMBERS.some((m) => m in def) ? 'plugin' : 'extension';
+}
+
+/** The id or name of a plugin `registerExternalDiagrams` refuses (D908); else undefined. */
+function notDiagram(def: MermaidPlugin): string | undefined {
+  const kind = kindOf(def);
+  const m = kind === 'manifest' ? readManifest((def as ManifestPlugin).manifest) : undefined;
+  if (m ? m.plugin === 'diagram' : kind !== 'extension' && kind !== 'layout') return undefined;
+  const d = (m ?? def) as { id?: string; name?: string; names?: readonly string[] };
+  return d.id ?? d.name ?? d.names?.[0];
+}
+
+/** Throws unless each of `members` is a function of `p`, which `what` names. */
+function needs(what: string, p: object, members: readonly string[]): void {
+  for (const m of members)
+    if (typeof (p as Record<string, unknown>)[m] !== 'function')
+      throw new TypeError(`${what}: ${m} must be a function`);
 }
 
 function checkDiagram(def: AnyPlugin | LazyDiagram, eager: boolean): void {
   const p = def as unknown as Record<string, unknown>;
   if (typeof p.id !== 'string' || p.id === '')
     throw new TypeError('A diagram plugin needs a non-empty string id');
-  const members = eager ? ['detector', 'parse', 'render'] : ['detector', 'loader'];
-  for (const m of members)
-    if (typeof p[m] !== 'function')
-      throw new TypeError(`Diagram "${p.id}": ${m} must be a function`);
+  needs(`Diagram "${p.id}"`, p, eager ? ['detector', 'parse', 'render'] : ['detector', 'loader']);
 }
 
 /** A loaded diagram plugin: it has `parse` and `render`, and it may have a `layout` method. */
@@ -384,7 +419,7 @@ function checkLayoutExtension(value: unknown): ExtensionPlugin {
   for (const key of ['claims', 'inline', 'glyphs', 'resources'] as const)
     if (p[key] !== undefined)
       throw new TypeError(
-        `A layout extension "${p.id}" must not have "${key}": register it with registerExternalDiagrams`
+        `A layout extension "${p.id}" must not have "${key}": register it with registerPlugins`
       );
   return p;
 }
@@ -646,10 +681,14 @@ export class Registry {
     if (now?.eager) this.plugins.set(id, now.eager);
   }
 
-  /** Checks one `registerExternalDiagrams` input; loads an extension's entry (its activation). */
-  private async resolve(def: ExternalDiagram): Promise<Resolved> {
+  /** Checks one `registerPlugins` input; loads an extension's entry (its activation). */
+  private async resolve(def: MermaidPlugin): Promise<Resolved> {
     const kind = kindOf(def);
-    if (kind === 'extension') return { extension: checkExtension(def as ExtensionPlugin) };
+    if (kind === 'extension') return { extension: checkExtension(def) };
+    if (kind === 'layout') {
+      needs(`Layout "${(def as LayoutLoader).name}"`, def, ['loader']);
+      return { layouts: [def as LayoutLoader] };
+    }
     if (kind !== 'manifest') {
       const isPlugin = kind === 'plugin';
       return { diagram: diagramEntry(def as AnyPlugin | LazyDiagram, isPlugin) };
@@ -706,11 +745,19 @@ export class Registry {
    * Extensions join the hook order after the discovered ones ({@link extensions}).
    */
   async registerExternal(
-    defs: readonly ExternalDiagram[],
+    defs: readonly (MermaidPlugin | readonly LayoutLoader[])[],
     lazyLoad: boolean,
-    replace = false
+    replace = false,
+    diagramsOnly = false
   ): Promise<void> {
-    for (const def of defs) {
+    const flat: MermaidPlugin[] = defs.flat();
+    if (diagramsOnly)
+      for (const def of flat) {
+        const other = notDiagram(def);
+        if (other !== undefined)
+          throw new TypeError(`"${other}" is not a diagram: register it with registerPlugins`);
+      }
+    for (const def of flat) {
       const r = await this.resolve(def);
       if ('layouts' in r) {
         this.registerLayouts(r.layouts);
@@ -782,7 +829,7 @@ export class Registry {
     const resolved = list.map((item) => {
       const { package: name, kind } = item as { package?: unknown; kind?: unknown };
       if (kind !== 'plugin' || typeof name !== 'string' || name === '') return undefined;
-      const p = this.resolveDiscovered((item as { plugin: ExternalDiagram }).plugin);
+      const p = this.resolveDiscovered((item as { plugin: MermaidPlugin }).plugin);
       p.catch(() => undefined);
       return p;
     });
@@ -813,7 +860,7 @@ export class Registry {
    * A discovered plugin, resolved; an extension whose id is registered explicitly is not
    * loaded at all (explicit beats discovered, silently, as for diagrams and layouts).
    */
-  private async resolveDiscovered(def: ExternalDiagram): Promise<Resolved | { explicit: string }> {
+  private async resolveDiscovered(def: MermaidPlugin): Promise<Resolved | { explicit: string }> {
     const id = extensionIdOf(def);
     if (id !== undefined && this.explicitExtensions.some((e) => e.id === id))
       return { explicit: id };

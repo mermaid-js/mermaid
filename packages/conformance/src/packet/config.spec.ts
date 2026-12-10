@@ -48,7 +48,7 @@ async function v13Config(site: Record<string, unknown> = {}): Promise<Record<str
   };
   const m = createMermaid();
   m.initialize({ deterministic: true, ...site });
-  await m.registerExternalDiagrams([spy], { lazyLoad: false, replace: true });
+  await m.registerPlugins([spy], { lazyLoad: false, replace: true });
   await m.render('cfg', BODY);
   if (!seen) throw new Error('the layout was not called');
   return seen;

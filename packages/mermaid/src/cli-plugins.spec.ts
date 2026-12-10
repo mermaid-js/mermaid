@@ -38,7 +38,7 @@ function host() {
   const seen: unknown[] = [];
   return {
     seen,
-    registerExternalDiagrams: (diagrams: readonly unknown[]) => {
+    registerPlugins: (diagrams: readonly unknown[]) => {
       seen.push(...diagrams);
       return Promise.resolve();
     },
@@ -156,11 +156,11 @@ describe('registerPlugin: which export, from where', () => {
       '--plugin boom: cannot import it (boom)'
     );
     const strict = {
-      registerExternalDiagrams: () => Promise.reject(new TypeError('no thanks')),
+      registerPlugins: () => Promise.reject(new TypeError('no thanks')),
     } as unknown as ReturnType<typeof createMermaid>;
     expect(await reason(registerPlugin(strict, 'reject', dir))).toBe('--plugin reject: no thanks');
     const odd = {
-      registerExternalDiagrams: () => Promise.reject(notAnError),
+      registerPlugins: () => Promise.reject(notAnError),
     } as unknown as ReturnType<typeof createMermaid>;
     expect(await reason(registerPlugin(odd, 'reject', dir))).toBe('--plugin reject: plain string');
   });

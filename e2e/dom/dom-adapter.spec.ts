@@ -164,7 +164,7 @@ test.describe('run()', () => {
     await addPres(page, [VALID]);
     const seen = await page.evaluate(async () => {
       const calls: string[] = [];
-      await window.mermaid.registerExternalDiagrams([
+      await window.mermaid.registerPlugins([
         {
           id: 'probe',
           afterMount(el: Element, result: { diagramType: string }) {

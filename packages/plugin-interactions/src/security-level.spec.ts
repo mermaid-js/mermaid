@@ -39,7 +39,7 @@ const SOURCES: readonly (readonly [string, string])[] = [
 async function render(text: string, level: string | undefined, plugin = true) {
   const m = createMermaid();
   if (level !== undefined) m.initialize({ securityLevel: level } as Config);
-  if (plugin) await m.registerExternalDiagrams([interactions]);
+  if (plugin) await m.registerPlugins([interactions]);
   return m.render('d', text, { now: NOW });
 }
 

@@ -99,18 +99,23 @@ loads from `chunks/` on first use. Both v12 tags keep working:
 
 ### Plugins (R-PLUG-5)
 
-As in v12, a plugin is registered in code with `registerExternalDiagrams` (R-PLUG-6, D585).
-That covers third-party diagrams, extensions and the optional first-party packages
-(`@mermaid-js/plugin-interactions`, `plugin-math`, `plugin-icons`, `plugin-hand-drawn`);
-layout packages such as `@mermaid-js/layout-elk` and `@mermaid-js/layout-tidy-tree` use `registerLayoutLoaders`.
+A plugin is registered in code with `registerPlugins` (R-PLUG-6, D585, D908). One call takes
+every kind: third-party diagrams, extensions, the optional first-party packages
+(`@mermaid-js/plugin-interactions`, `plugin-math`, `plugin-icons`, `plugin-hand-drawn`) and
+layout packages such as `@mermaid-js/layout-elk`, whose `LayoutLoader[]` export is one item.
 
 ```js
 import mermaid from 'mermaid';
 import box from 'mermaid-box';
 import interactions from '@mermaid-js/plugin-interactions';
+import elkLayouts from '@mermaid-js/layout-elk';
 
-await mermaid.registerExternalDiagrams([box, interactions]);
+await mermaid.registerPlugins([box, interactions, elkLayouts]);
 ```
+
+v12's `registerExternalDiagrams` and `registerLayoutLoaders` still work as they did in v12:
+`registerExternalDiagrams` takes diagrams only and throws `TypeError` naming `registerPlugins`
+for an extension or a layout (D908).
 
 Installing a package does not enable it (D590): until it is registered, its diagrams give
 `UNSUPPORTED_DIAGRAM`, whose message names the ways to register it, and its extension does not
@@ -119,10 +124,13 @@ loads only the detector up front and the diagram itself on first use.
 
 | Where | What to do | D-id |
 | --- | --- | --- |
-| In code, everywhere | `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`. A diagram package's main export is a lazy descriptor, so Vite, webpack, Rollup and esbuild put its detector in your scripts and the diagram in its own chunk, loaded on first use. No build plugin is needed | D585, D586 |
+| In code, everywhere | `import box from 'mermaid-box'; await mermaid.registerPlugins([box])`. A diagram package's main export is a lazy descriptor, so Vite, webpack, Rollup and esbuild put its detector in your scripts and the diagram in its own chunk, loaded on first use. No build plugin is needed | D585, D586 |
 | Node, on request | Add `@mermaid-js/plugin-autoload` and call `await autoload(mermaid)` before the first render. It looks in the `node_modules` of the nearest `package.json` at or above `process.cwd()` (never parent folders) for the packages that `package.json` lists in `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies`, and registers them. A plugin must be listed there to be found: one installed only as a dependency of another package is not. A package with a bad manifest, a path outside the package or a detector that takes over 5 s to import is skipped with a `PLUGIN_SKIPPED` warning, which `autoload` returns. It registers in package-name order | D589 |
 | CDN | Add the plugin's script tag, before or after `mermaid.min.js`. The script pushes itself onto `globalThis.mermaidPlugins` with its npm package name (`(globalThis.mermaidPlugins ??= []).push({ ...plugin, package: 'my-plugin' })`), which names it in warnings; without `package` its id does. Load `mermaid` once: a second copy on the page warns and leaves the plugins and the startOnLoad render to the first | D167 |
 
+- **Coming from an earlier v13 beta.** Up to `13.0.0-beta.5`, `registerExternalDiagrams` also
+  took extensions and layout manifests. It now takes diagrams only (D908): rename those calls to
+  `registerPlugins`, which takes the same arguments and options.
 - **Coming from a v13 alpha.** The alphas up to `13.0.0-alpha.4` found plugins by themselves:
   in Node by scanning `node_modules`, in bundled apps through `@mermaid-js/bundler-plugin`.
   Both are gone. Add the register line for each plugin, or call `autoload` in Node, and remove
@@ -135,7 +143,7 @@ loads only the detector up front and the diagram itself on first use.
   package; the plugin works on later renders once it has loaded.
 - **Order (D166, D588).** First-party types always win: a CDN-queue package that claims a
   first-party id or type (`flowchart`, `pie`, …) is skipped with a warning. Replacing one takes
-  `registerExternalDiagrams([plugin], { replace: true })`. Third-party detectors run after the
+  `registerPlugins([plugin], { replace: true })`. Third-party detectors run after the
   first-party ones: the CDN queue's in the order the page queued them, then the registered
   ones in the order you registered them (autoload's in package-name order). A registered id
   wins over a queued one, with no warning.
@@ -273,7 +281,7 @@ import mermaid from 'mermaid';
 import interactions from '@mermaid-js/plugin-interactions';
 
 mermaid.initialize({ securityLevel: 'loose' });
-await mermaid.registerExternalDiagrams([interactions]);
+await mermaid.registerPlugins([interactions]);
 await mermaid.run(); // binds the callbacks of every diagram it draws
 
 // or, at a v12 render() call site:
@@ -825,7 +833,7 @@ npm install @mermaid-js/plugin-hand-drawn
 
 - **Activation.** Register it once ([Plugins](#plugins-r-plug-5), D590):
   `import { handDrawn } from '@mermaid-js/plugin-hand-drawn'; await
-  mermaid.registerExternalDiagrams([handDrawn]);`. In Node, `@mermaid-js/plugin-autoload` can
+  mermaid.registerPlugins([handDrawn]);`. In Node, `@mermaid-js/plugin-autoload` can
   register it. Diagram text cannot install it.
 - **Keys.** The plugin owns `handDrawn` (boolean, default `false`) and `handDrawnSeed` (number,
   default 0), which left core's schema; see the plugin's sections of
@@ -1015,7 +1023,7 @@ variables instead.
 | An entity code without its `;` (`&lt`, `&#60`), decoded by the browser | The same: a numeric code needs no `;`, and so does a name HTML reads without one, also at the start of a longer word (`&ltx` draws `<x`): `amp`, `lt`, `gt`, `quot`, `nbsp`, `shy`, `copy`, `reg`, `deg`, `plusmn`, `times`, `divide`, `middot`, `sect`, `para`, `pound`, `yen`, `cent`, `laquo`, `raquo`. Other names need their `;`; `#lt` without `;` stays as written | D709, #1313 |
 | A `#name;` with a name the browser did not know was drawn `&name;` (`#bogus;` drew `&bogus;`) | Drawn as written, `#bogus;`. A literal `&bogus;` also stays as written | D561, D564, D565 |
 | Gantt, gitGraph, treeView and railroad set their text with `.text()`: a `#35;` code drew `#`, a typed `&amp;` drew `&amp;` | Both are decoded, in the SVG and in text output; markup, `$$` and `fa:` still print as written in these types | D563 |
-| KaTeX math (`$$…$$`) | Rendered by the optional `@mermaid-js/plugin-math` (`registerExternalDiagrams([math])`): MathJax typesets the TeX into SVG paths, so glyph shapes differ from KaTeX's. MathJax loads only for a diagram with math; `renderSync` needs `prepare()` or `preload({ math: true })` first. TeX that does not parse is shown as written with a `MATH_ERROR` warning. Every label core lays out takes math: flowchart nodes, edges and subgraph titles; class, state and ER labels; sequence messages, notes, participants, fragment and box labels. Without the plugin the TeX is shown as written, with one `MATH_NOT_RENDERED` warning per render. Text output always shows the TeX as written, with one `ASCII_DROPPED` warning (`feature: 'math'`). `legacyMathML` and `forceLegacyMathML` are ignored. See [Math](#math) | D5, D175, D176, D178, D179 |
+| KaTeX math (`$$…$$`) | Rendered by the optional `@mermaid-js/plugin-math` (`registerPlugins([math])`): MathJax typesets the TeX into SVG paths, so glyph shapes differ from KaTeX's. MathJax loads only for a diagram with math; `renderSync` needs `prepare()` or `preload({ math: true })` first. TeX that does not parse is shown as written with a `MATH_ERROR` warning. Every label core lays out takes math: flowchart nodes, edges and subgraph titles; class, state and ER labels; sequence messages, notes, participants, fragment and box labels. Without the plugin the TeX is shown as written, with one `MATH_NOT_RENDERED` warning per render. Text output always shows the TeX as written, with one `ASCII_DROPPED` warning (`feature: 'math'`). `legacyMathML` and `forceLegacyMathML` are ignored. See [Math](#math) | D5, D175, D176, D178, D179 |
 | `fa:fa-car` in HTML labels: an icon from a registered pack, else `<i class="fa fa-car">` for Font Awesome's CSS to draw | An icon from a registered Iconify pack, drawn as SVG paths by the optional `@mermaid-js/plugin-icons`, in every label core lays out (sequence too); page CSS draws nothing. An icon that does not resolve is shown as written, with one `ICON_NOT_RENDERED` warning per render. See [Icons](#icons) | D290, D291, D292, D296 |
 | Text measured by the browser | Measured by canvas when present, else by the built-in sans table, read from Arimo (also used for Arial, Liberation Sans and Helvetica, D895), and Courier New's (the monospace names use it, D644), and by any `fontTables` the integrator adds (D645), such as `mermaid/fonts/trebuchet-ms.json` and `mermaid/fonts/verdana.json`; line height comes from the font, so labels are not pixel-equal with v12 | R-TEXT-4 |
 | Emoji measured by the browser, which draws a joined sequence as one glyph | The built-in tables measure an emoji sequence as one glyph, 1 em wide (1.2 em, one wide cell, in monospace): emoji joined with U+200D (👨‍👩‍👧), a flag (🇸🇪), a keycap (1️⃣), an emoji with a skin tone (👋🏽) and a symbol with U+FE0F (❤️). A ZWJ joins only after an emoji, and a skin tone only right after one. A wrapped label breaks only between sequences. CJK stays 1 em per character. Earlier v13 alphas and betas counted each emoji in a sequence as 1 em, so labels with joined emoji are narrower than there | D895, D901, mermaid-v13#1690 |
@@ -1050,7 +1058,7 @@ and a Font Awesome pack, and register the pack under the prefix your diagrams us
 import mermaid from 'mermaid';
 import { icons } from '@mermaid-js/plugin-icons';
 
-await mermaid.registerExternalDiagrams([icons]); // installing the package alone does not enable it
+await mermaid.registerPlugins([icons]); // installing the package alone does not enable it
 mermaid.registerIconPacks([
   { name: 'fa', loader: () => import('@iconify-json/fa6-solid').then((m) => m.icons) },
   { name: 'fab', loader: () => import('@iconify-json/fa6-brands').then((m) => m.icons) },
@@ -1120,7 +1128,7 @@ v12 drew flowchart labels as HTML in a `<foreignObject>` unless `htmlLabels` was
 import mermaid from 'mermaid';
 import { htmlLabels } from '@mermaid-js/plugin-html-labels';
 
-await mermaid.registerExternalDiagrams([htmlLabels]);
+await mermaid.registerPlugins([htmlLabels]);
 ```
 
 | v12 | v13 with the plugin | Why |

@@ -330,7 +330,7 @@ describe('kanban card and column icons (D816, D297, D299)', () => {
 
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([mockIcons]);
+    await m.registerPlugins([mockIcons]);
     m.registerIconPacks([
       {
         name: 'fa',

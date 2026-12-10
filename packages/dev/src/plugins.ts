@@ -31,10 +31,10 @@ export const devExtensions = [math, icons, handDrawn] as const;
  */
 export async function registerDevPlugins(
   instance: Mermaid,
-  before: Parameters<Mermaid['registerExternalDiagrams']>[0] = []
+  before: Parameters<Mermaid['registerPlugins']>[0] = []
 ): Promise<void> {
   instance.registerLayoutLoaders(devLayoutLoaders);
-  const registered = instance.registerExternalDiagrams([...before, ...devExtensions]);
+  const registered = instance.registerPlugins([...before, ...devExtensions]);
   instance.registerIconPacks(iconPacks);
   await registered;
 }

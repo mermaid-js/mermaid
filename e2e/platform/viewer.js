@@ -87,7 +87,7 @@ const contentLoaded = async function () {
       document.getElementsByTagName('body')[0].appendChild(div);
     }
 
-    await mermaid.registerExternalDiagrams([externalExample, zenUml]);
+    await mermaid.registerPlugins([externalExample, zenUml]);
 
     // ELK is bundled with mermaid and registered automatically. Registering the
     // standalone package here would override that with a second, self-contained

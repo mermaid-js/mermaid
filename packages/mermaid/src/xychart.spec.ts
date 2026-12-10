@@ -280,7 +280,7 @@ describe('the xyChart config section through render() (#513, D387)', () => {
       },
     };
     const s = createMermaid();
-    await s.registerExternalDiagrams([spy], { lazyLoad: false, replace: true });
+    await s.registerPlugins([spy], { lazyLoad: false, replace: true });
     await s.render('x', `%%{init: {"config": {"width": 800}}}%%\n${TEXT}`);
     expect(seen?.xyChart).toMatchObject({ ...xychart.configDefaults, width: 800 });
     expect(seen?.xychart).toBeUndefined();

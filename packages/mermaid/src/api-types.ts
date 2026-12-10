@@ -88,7 +88,7 @@ export interface RenderResult {
 
 /**
  * An extension plugin (DESIGN §12.2): hooks for every diagram type, registered through
- * `registerExternalDiagrams`. `afterMount` runs only in the DOM adapter (`bindFunctions`).
+ * `registerPlugins`. `afterMount` runs only in the DOM adapter (`bindFunctions`).
  */
 export type ExtensionPlugin = CoreExtensionPlugin<Element, RenderResult>;
 

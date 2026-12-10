@@ -20,7 +20,7 @@ const fa = {
 async function api(...packs: IconLoader[]): Promise<Mermaid> {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([icons]);
+  await m.registerPlugins([icons]);
   m.registerIconPacks(packs.length > 0 ? packs : [{ name: 'fa', icons: fa }]);
   await m.preload({ types: ['flowchart'] });
   return m;
@@ -142,7 +142,7 @@ describe('an icon that is not drawn (D298, D299)', () => {
   it('gives no alias for a placeholder: the frame with PLACEHOLDER', async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([icons]);
+    await m.registerPlugins([icons]);
     m.registerIconPacks([{ name: 'fa', loader: () => Promise.resolve(fa) }]);
     await m.preload({ types: ['flowchart'] });
     const source = 'flowchart LR\n  A@{ icon: "fa:bell", form: square }';
@@ -156,7 +156,7 @@ describe('an icon that is not drawn (D298, D299)', () => {
   it('names only the unresolved shapes in a placeholder render, not the pending ones', async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([icons]);
+    await m.registerPlugins([icons]);
     m.registerIconPacks([{ name: 'fa', loader: () => Promise.resolve(fa) }]);
     await m.preload({ types: ['flowchart'] });
     const source = 'flowchart LR\n  A@{ icon: "fa:bell", form: square }\n  B@{ icon: "mdi:x" }';

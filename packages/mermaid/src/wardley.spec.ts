@@ -223,7 +223,7 @@ describe('a plugin without configSection resolves its config by id, unchanged (#
       },
     };
     const m = createMermaid();
-    await m.registerExternalDiagrams([spy], { lazyLoad: false, replace: true });
+    await m.registerPlugins([spy], { lazyLoad: false, replace: true });
     await m.render('r', '%%{init: {"config": {"width": 800}}}%%\nradar-beta\n  axis A, B, C\n');
     expect(seen?.radar).toMatchObject({ ...radar.configDefaults, width: 800 });
     expect(seen?.['wardley-beta']).toBeUndefined();

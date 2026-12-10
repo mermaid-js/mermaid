@@ -1,0 +1,27 @@
+/**
+ * Plugin helpers (D908): each returns its plugin tagged with its kind, so `registerPlugins`
+ * checks it as that kind instead of guessing from its members, and the editor checks it against
+ * that kind's interface. A layout loader is tagged by hand: `kind: 'layout'`.
+ */
+import type { ExtensionPlugin } from './extensions.ts';
+import type { DiagramPlugin } from './types.ts';
+
+/** A diagram detected eagerly and loaded on first use (`mermaid`'s `LazyDiagram`). */
+interface LazyDescriptor {
+  readonly id: string;
+  detector(text: string, config?: Readonly<Record<string, unknown>>): boolean;
+  loader(): Promise<unknown>;
+}
+
+const tag =
+  <K extends string>(kind: K) =>
+  <P extends object>(plugin: P): P & { readonly kind: K } => ({ ...plugin, kind });
+
+export const defineDiagram: {
+  <M, L>(plugin: DiagramPlugin<M, L>): DiagramPlugin<M, L> & { readonly kind: 'diagram' };
+  <P extends LazyDescriptor>(plugin: P): P & { readonly kind: 'diagram' };
+} = tag('diagram');
+
+export const defineExtension: <El = unknown, R = unknown>(
+  plugin: ExtensionPlugin<El, R>
+) => ExtensionPlugin<El, R> & { readonly kind: 'extension' } = tag('extension');

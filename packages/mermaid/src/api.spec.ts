@@ -690,7 +690,7 @@ describe('measurer selection (R-TEXT-5, R-TEXT-7)', () => {
 describe('plugins and v12 leftovers (R-API-3, R-API-4, R-PLUG-6)', () => {
   it('registers a third-party diagram, detected after the first-party types', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'hello',
         detector: (text: string) => text.trimStart().startsWith('hello'),
@@ -724,7 +724,7 @@ describe('plugins and v12 leftovers (R-API-3, R-API-4, R-PLUG-6)', () => {
 
   it('detects a lazy third-party diagram without calling its loader', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'custom-plugin',
         detector: (text: string) => /^\s*customDiagram/.test(text),
@@ -788,7 +788,7 @@ describe('plugins and v12 leftovers (R-API-3, R-API-4, R-PLUG-6)', () => {
     const ids = () => m.getRegisteredDiagramsMetadata().map((d) => d.id);
     expect(ids().slice(0, 4)).toEqual(['error', '---', 'flowchart-elk', 'mindmap']);
     expect(ids()).toContain('flowchart-v2');
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       { id: 'hello', detector: () => false, loader: () => Promise.reject(new Error('unused')) },
     ]);
     expect(ids().at(-1)).toBe('hello');

@@ -84,7 +84,7 @@ const families: Case[] = [];
 
 beforeAll(async () => {
   recorded = deterministicApi();
-  await recorded.registerExternalDiagrams([recorder(hooked)]);
+  await recorded.registerPlugins([recorder(hooked)]);
   streaming = deterministicApi();
   const dir = 'e2e/diagrams/quadrant-chart';
   for await (const item of corpusFromDir(`${REPO_ROOT}/${dir}`, dir)) {

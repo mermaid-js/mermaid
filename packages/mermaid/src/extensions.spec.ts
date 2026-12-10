@@ -14,7 +14,7 @@ import {
   MermaidError,
   readManifest,
   type ExtensionPlugin,
-  type ExternalDiagram,
+  type MermaidPlugin,
   type RenderResult,
 } from './index.ts';
 
@@ -62,7 +62,7 @@ describe('extension plugins (R-PLUG-2, D52, D70)', () => {
     const log: string[] = [];
     const m = createMermaid();
     const plain = await m.render('x', FLOW);
-    await m.registerExternalDiagrams([recorder('one', log), recorder('two', log)]);
+    await m.registerPlugins([recorder('one', log), recorder('two', log)]);
     const r = await m.render('x', FLOW);
 
     expect(log).toEqual([
@@ -96,7 +96,7 @@ describe('extension plugins (R-PLUG-2, D52, D70)', () => {
   it('lets extensions see the AST and pass a per-render state to afterMount', async () => {
     const m = createMermaid();
     const seen: unknown[] = [];
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'state',
         postParse(ast, ctx) {
@@ -117,7 +117,7 @@ describe('extension plugins (R-PLUG-2, D52, D70)', () => {
 
   it('gives hooks a frozen context, so they cannot change config', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'meddler',
         postLayout(l, ctx) {
@@ -134,7 +134,7 @@ describe('extension plugins (R-PLUG-2, D52, D70)', () => {
 
   it('rejects a postLayout result whose kind changed (D70)', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'shapeshifter',
         postLayout: (l): LaidOut => ({
@@ -152,7 +152,7 @@ describe('extension plugins (R-PLUG-2, D52, D70)', () => {
   it('hands custom layouts over as kind "custom"; graph-only hooks pass them through', async () => {
     const m = createMermaid();
     const kinds: string[] = [];
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'bars',
         layoutKind: 'custom' as const,
@@ -187,7 +187,7 @@ describe('extension plugins (R-PLUG-2, D52, D70)', () => {
     const plain = await createMermaid().render('x', text);
     expect(plain.warnings.map((w) => w.code)).toContain('CALLBACK_IGNORED');
     const m = createMermaid();
-    await m.registerExternalDiagrams([{ id: 'clicks', claims: ['callbacks'] }]);
+    await m.registerPlugins([{ id: 'clicks', claims: ['callbacks'] }]);
     expect((await m.render('x', text)).warnings.map((w) => w.code)).not.toContain(
       'CALLBACK_IGNORED'
     );
@@ -196,7 +196,7 @@ describe('extension plugins (R-PLUG-2, D52, D70)', () => {
 
 describe('a postLayout hook that builds a new LayoutModel (state)', () => {
   // The hook keeps only the shared LayoutModel fields: the state renderer's own extras are gone.
-  const rebuild: ExternalDiagram = {
+  const rebuild: MermaidPlugin = {
     id: 'rebuild',
     postLayout(l: LaidOut) {
       if (l.kind !== 'graph') return l;
@@ -209,7 +209,7 @@ describe('a postLayout hook that builds a new LayoutModel (state)', () => {
   it('still draws composites, regions and their divider', async () => {
     const plain = await createMermaid().render('x', COMPOSITE);
     const m = createMermaid();
-    await m.registerExternalDiagrams([rebuild]);
+    await m.registerPlugins([rebuild]);
     const r = await m.render('x', COMPOSITE);
     expect(r.width).toBe(plain.width + 100);
     const dividers = (svg: string): string[] => svg.match(/<line class="divider"[^>]*>/g) ?? [];
@@ -223,7 +223,7 @@ describe('a postLayout hook that builds a new LayoutModel (state)', () => {
       'stateDiagram-v2\n  state X {\n    A --> B\n  }\n  style A fill:#f00,behavior:url(x.htc)\n';
     const plain = await createMermaid().render('x', text);
     const m = createMermaid();
-    await m.registerExternalDiagrams([rebuild]);
+    await m.registerPlugins([rebuild]);
     const codes = (await m.render('x', text)).warnings.map((w) => w.code);
     expect(plain.warnings.map((w) => w.code)).toEqual(['STYLE_PROPERTY_DROPPED']);
     expect(codes).toEqual(['STYLE_PROPERTY_DROPPED']);
@@ -235,7 +235,7 @@ describe('extension hooks in text output (D86)', () => {
     const log: string[] = [];
     const units: string[] = [];
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       recorder('one', log),
       { id: 'units', postLayout: (l: LaidOut) => (units.push(l.units), l) },
     ]);
@@ -253,7 +253,7 @@ describe('extension hooks in text output (D86)', () => {
 
   it('rejects a postLayout result whose units changed', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       { id: 'resizer', postLayout: (l: LaidOut): LaidOut => ({ ...l, units: 'px' }) },
     ]);
     const e = await rejection(m.render('x', FLOW, { format: 'ascii' }));
@@ -289,7 +289,7 @@ describe('postRender output still passes the allow-list (R-SEC-2)', () => {
   for (const [what, why, edit] of hostile) {
     it(`fails the render when a hook adds ${what}`, async () => {
       const m = createMermaid();
-      await m.registerExternalDiagrams([{ id: 'hostile', postRender: edit }]);
+      await m.registerPlugins([{ id: 'hostile', postRender: edit }]);
       const e = await rejection(m.render('x', FLOW));
       expect(e.code).toBe('INTERNAL');
       expect(e.message).toMatch(why);
@@ -298,7 +298,7 @@ describe('postRender output still passes the allow-list (R-SEC-2)', () => {
 
   it('accepts a safe link added by a hook', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'linker',
         postRender(t) {
@@ -356,7 +356,7 @@ describe('plugin manifests (R-PLUG-3, DESIGN §12.1)', () => {
   it('registers a diagram by manifest: formats without loading, entry on first use', async () => {
     const m = createMermaid();
     let loads = 0;
-    await m.registerExternalDiagrams([tinypie(() => loads++)]);
+    await m.registerPlugins([tinypie(() => loads++)]);
     expect(m.supportsFormat('tinypie', 'ascii')).toBe(true);
     expect(m.supportsFormat('tinypie', 'svg')).toBe(true);
     expect(m.detectType('tinypie\n  "a": 1')).toBe('tinypie');
@@ -369,7 +369,7 @@ describe('plugin manifests (R-PLUG-3, DESIGN §12.1)', () => {
   it('loads a manifest ascii entry only for text, on first use (D76)', async () => {
     const m = createMermaid();
     let asciiLoads = 0;
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         ...tinypie(() => undefined),
         manifest: { ...PIE_MANIFEST, ascii: './dist/ascii.js' },
@@ -392,7 +392,7 @@ describe('plugin manifests (R-PLUG-3, DESIGN §12.1)', () => {
     const m = createMermaid();
     const log: string[] = [];
     let loads = 0;
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         manifest: { plugin: 'extension', id: 'rec', entry: './dist/index.js' },
         load: async () => {
@@ -407,8 +407,7 @@ describe('plugin manifests (R-PLUG-3, DESIGN §12.1)', () => {
   });
 
   it('refuses manifests that break the contract', async () => {
-    const reg = (def: unknown) =>
-      createMermaid().registerExternalDiagrams([def as ExternalDiagram]);
+    const reg = (def: unknown) => createMermaid().registerPlugins([def as MermaidPlugin]);
     const load = async () => ({ default: { id: 'x' } });
     await expect(
       reg({ manifest: { plugin: 'extension', id: 'x', detector: './d.js' }, load })
@@ -536,7 +535,7 @@ describe('extension resources (R-API-2, D178)', () => {
 
   async function api(plugin: ExtensionPlugin) {
     const m = createMermaid();
-    await m.registerExternalDiagrams([plugin]);
+    await m.registerPlugins([plugin]);
     await m.preload({ types: ['flowchart'] });
     return m;
   }
@@ -620,7 +619,7 @@ describe('extension resources (R-API-2, D178)', () => {
   it('refuses resources without provides, missing() and load()', async () => {
     const m = createMermaid();
     const bad = { id: 'bad', resources: { provides: [] } } as unknown as ExtensionPlugin;
-    await expect(m.registerExternalDiagrams([bad])).rejects.toThrow(
+    await expect(m.registerPlugins([bad])).rejects.toThrow(
       'Extension "bad": resources needs provides, missing() and load()'
     );
   });
@@ -653,7 +652,7 @@ describe('extension resources (R-API-2, D178)', () => {
     // Deterministic renders skip the dynamic resource and never throw.
     const det = createMermaid();
     det.initialize({ deterministic: true });
-    await det.registerExternalDiagrams([plugin]);
+    await det.registerPlugins([plugin]);
     await det.preload({ types: ['flowchart'] });
     loaded.clear();
     expect(() => det.renderSync(FLOW)).not.toThrow();

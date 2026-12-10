@@ -28,6 +28,7 @@ const DEFERRED = [
   'parse',
   'run',
   'init',
+  'registerPlugins',
   'registerExternalDiagrams',
   'initialize',
   'registerLayoutLoaders',

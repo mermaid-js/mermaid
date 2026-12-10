@@ -23,7 +23,7 @@ const FAMILIES = ['default', 'redux', 'neo', 'neo-dark'];
 async function render(theme: string, look?: string) {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([handDrawn]);
+  await m.registerPlugins([handDrawn]);
   const front = `---\nconfig:\n  theme: ${theme}\n${look ? `  look: ${look}\n` : ''}---\n`;
   return m.render('m', front + SHAPES);
 }
@@ -121,7 +121,7 @@ describe("mindmap hand-drawn node outline (D693, #1256: v12's nodeBorder sketch 
   it("takes the author's nodeBorder", async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([handDrawn]);
+    await m.registerPlugins([handDrawn]);
     // A classic theme: the default, redux-color, outlines its nodes and never reaches D693.
     const r = await m.render(
       'm',

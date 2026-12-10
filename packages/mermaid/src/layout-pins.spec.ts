@@ -84,7 +84,7 @@ function recorder(name: string, supports?: LayoutLoader['supports']) {
 
 async function withPinned() {
   const m = createMermaid();
-  await m.registerExternalDiagrams([pinned]);
+  await m.registerPlugins([pinned]);
   return m;
 }
 
@@ -158,7 +158,7 @@ describe('pins (D784)', () => {
   it('takes supports from a layout manifest (D177)', async () => {
     const m = await withPinned();
     const engine = (g: LayoutGraph) => layered(g);
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         manifest: { plugin: 'layout', names: ['held'], entry: './i.js', supports: ['pin'] },
         load: () => Promise.resolve(engine),

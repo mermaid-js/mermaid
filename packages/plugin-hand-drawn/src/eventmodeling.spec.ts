@@ -18,7 +18,7 @@ const FAMILIES = ['default', 'redux', 'neo', 'neo-dark'];
 async function render(theme: string, look?: string) {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([handDrawn]);
+  await m.registerPlugins([handDrawn]);
   const front = `---\nconfig:\n  theme: ${theme}\n${look ? `  look: ${look}\n` : ''}---\n`;
   return m.render('e', front + MODEL);
 }

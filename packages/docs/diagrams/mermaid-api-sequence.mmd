@@ -261,7 +261,7 @@ sequenceDiagram
     Mermaid-->>-User: ParseResult or false
 
     %% External Diagram Registration
-    User->>+Mermaid: registerExternalDiagrams(diagrams, options)
+    User->>+Mermaid: registerPlugins(diagrams, options)
     
     Mermaid->>DiagramAPI: addDiagrams()
     Mermaid->>DiagramAPI: registerLazyLoadedDiagrams(...diagrams)

@@ -37,7 +37,7 @@ const connections = new WeakMap<object, Connection>();
 let warnedCopies = false;
 
 /**
- * One queue entry as a discovered package. An entry is anything `registerExternalDiagrams`
+ * One queue entry as a discovered package. An entry is anything `registerPlugins`
  * takes (a diagram, a lazy diagram, an extension, or either by manifest) with its npm
  * `package` name, or a discovered-list entry (`{ kind: 'plugin' | 'layout', package, … }`).
  * The package name is the name in warnings; without one, the plugin id (or the manifest's)

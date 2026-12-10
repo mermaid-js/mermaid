@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
 import { addDiscovered, type DiscoveredPlugin } from './discovery.ts';
-import { createMermaid, type ExternalDiagram, type LazyDiagram } from './index.ts';
+import { createMermaid, type MermaidPlugin, type LazyDiagram } from './index.ts';
 import { Registry } from './registry.ts';
 import { createMermaid as createSlim } from './slim.ts';
 
@@ -43,17 +43,15 @@ function textDiagram(id: string, keyword: string, label = id): LazyDiagram {
 describe('explicit registration of a first-party id', () => {
   it('throws TypeError without replace', async () => {
     const m = createMermaid();
-    await expect(
-      m.registerExternalDiagrams([textDiagram('flowchart', 'flowchart')])
-    ).rejects.toThrow(TypeError);
-    await expect(m.registerExternalDiagrams([textDiagram('pie', 'pie')])).rejects.toThrow(
-      /first-party/
+    await expect(m.registerPlugins([textDiagram('flowchart', 'flowchart')])).rejects.toThrow(
+      TypeError
     );
+    await expect(m.registerPlugins([textDiagram('pie', 'pie')])).rejects.toThrow(/first-party/);
     expect(m.detectType(FLOW)).toBe('flowchart-v2');
   });
 });
 
-const found = (pkg: string, plugin: ExternalDiagram): DiscoveredPlugin => ({
+const found = (pkg: string, plugin: MermaidPlugin): DiscoveredPlugin => ({
   kind: 'plugin',
   package: pkg,
   plugin,
@@ -62,7 +60,7 @@ const found = (pkg: string, plugin: ExternalDiagram): DiscoveredPlugin => ({
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 /** An extension by manifest, whose entry `load` gives. */
-const extensionByManifest = (id: string, load: () => Promise<unknown>): ExternalDiagram => ({
+const extensionByManifest = (id: string, load: () => Promise<unknown>): MermaidPlugin => ({
   manifest: { plugin: 'extension', id, entry: './index.js' },
   load,
 });
@@ -70,7 +68,7 @@ const extensionByManifest = (id: string, load: () => Promise<unknown>): External
 describe('detection order (D166, D588)', () => {
   it('runs first-party, then discovered as handed over, then explicit in call order', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([textDiagram('late', 'zeta'), textDiagram('omega', 'omega')]);
+    await m.registerPlugins([textDiagram('late', 'zeta'), textDiagram('omega', 'omega')]);
     await addDiscovered(m, [
       found('b-zeta', textDiagram('bzeta', 'zeta')),
       found('a-zeta', textDiagram('azeta', 'zeta')),
@@ -115,7 +113,7 @@ describe('detection order (D166, D588)', () => {
     const m = createMermaid();
     await addDiscovered(m, [found('pkg-hello', textDiagram('hello', 'hello', 'discovered'))]);
     expect((await m.render('h', 'hello')).svg).toContain('discovered: hello');
-    await m.registerExternalDiagrams([textDiagram('hello', 'hello', 'explicit')]);
+    await m.registerPlugins([textDiagram('hello', 'hello', 'explicit')]);
     expect((await m.render('h', 'hello')).svg).toContain('explicit: hello');
   });
 
@@ -128,7 +126,7 @@ describe('detection order (D166, D588)', () => {
       };
     };
     const m = createMermaid();
-    await m.registerExternalDiagrams([withLayout('own')]);
+    await m.registerPlugins([withLayout('own')]);
     expect((await m.render('o', 'own')).svg).toContain('own: own');
     // The manifest path of package discovery reaches the same loader.
     const plugin = await withLayout('pkg').loader();
@@ -137,7 +135,7 @@ describe('detection order (D166, D588)', () => {
         manifest: { plugin: 'diagram', id: 'pkg', entry: './index.js', export: 'p' },
         detector: (text: string) => text.trimStart().startsWith('pkg'),
         load: async () => ({ p: plugin }),
-      } as ExternalDiagram),
+      } as MermaidPlugin),
     ]);
     expect((await m.render('p', 'pkg')).svg).toContain('pkg: pkg');
   });
@@ -203,7 +201,7 @@ describe('collisions (D166)', () => {
 
   it('replace: true takes over a first-party id, in its first-party slot', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams(
+    await m.registerPlugins(
       [
         {
           ...textDiagram('sequence', 'sequenceDiagram', 'mine'),
@@ -265,10 +263,10 @@ describe('discovered extensions and layouts', () => {
 describe('review fixes', () => {
   it('replace: true fills a first-party type with no package (pie, classDiagram)', async () => {
     const m = createMermaid();
-    await expect(m.registerExternalDiagrams([textDiagram('gantt', 'gantt')])).rejects.toThrow(
+    await expect(m.registerPlugins([textDiagram('gantt', 'gantt')])).rejects.toThrow(
       /first-party diagram id or type; pass \{ replace: true \}/
     );
-    await m.registerExternalDiagrams(
+    await m.registerPlugins(
       [
         textDiagram('pie', 'pie', 'community pie'),
         textDiagram('classDiagram', 'classDiagram', 'c'),
@@ -285,9 +283,9 @@ describe('review fixes', () => {
 
   it('mermaid/slim applies the same first-party names whatever diagrams were passed', async () => {
     const m = createSlim();
-    await expect(
-      m.registerExternalDiagrams([textDiagram('class', 'classDiagram')])
-    ).rejects.toThrow(TypeError);
+    await expect(m.registerPlugins([textDiagram('class', 'classDiagram')])).rejects.toThrow(
+      TypeError
+    );
     const warnings = await addDiscovered(m, [found('fake-sequence', textDiagram('sequence', 's'))]);
     expect(warnings.map((w) => w.code)).toEqual(['PLUGIN_SKIPPED']);
   });
@@ -352,7 +350,7 @@ describe('review fixes', () => {
     const log: string[] = [];
     const ext = (id: string) => ({ id, postRender: () => void log.push(id) });
     const m = createMermaid();
-    await m.registerExternalDiagrams([ext('explicit')]);
+    await m.registerPlugins([ext('explicit')]);
     await addDiscovered(m, [found('pkg-z', ext('z')), found('pkg-a', ext('a'))]);
     await m.render('f', FLOW);
     expect(log).toEqual(['z', 'a', 'explicit']);
@@ -463,7 +461,7 @@ describe('integration review fixes (#218)', () => {
   it('lets an explicit id beat a discovered one silently, for every kind, never loading it', async () => {
     const m = createMermaid();
     const loads: string[] = [];
-    await m.registerExternalDiagrams([warns('ext', 'EXPLICIT'), textDiagram('box', 'box', 'mine')]);
+    await m.registerPlugins([warns('ext', 'EXPLICIT'), textDiagram('box', 'box', 'mine')]);
     m.registerLayoutLoaders([{ name: 'elk', loader: async () => layered }]);
     const warnings = await addDiscovered(m, [
       found(

@@ -39,7 +39,7 @@ export function unregisteredPluginHint(): string {
     !(typeof __MERMAID_BROWSER__ !== 'undefined' && __MERMAID_BROWSER__ === true) &&
     (globalThis as { process?: { versions?: { node?: unknown } } }).process?.versions?.node;
   return `
-To use a plugin's diagram, register it with registerExternalDiagrams${node ? ' or @mermaid-js/plugin-autoload' : ''}.`;
+To use a plugin's diagram, register it with registerPlugins${node ? ' or @mermaid-js/plugin-autoload' : ''}.`;
 }
 
 const WARNING_KEYS = ['path', 'source', 'feature', 'shapes', 'astIds'] as const;

@@ -21,7 +21,7 @@ const corpus = (dir: string) =>
 async function api(extension: ExtensionPlugin = icons) {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([extension]);
+  await m.registerPlugins([extension]);
   // fa6-solid stands in for every Font Awesome prefix; logos (gradients) for the shapes' aws.
   m.registerIconPacks([
     { name: 'fa', icons: faSolid },

@@ -210,7 +210,7 @@ import { interactions } from '@mermaid-js/plugin-interactions';
 import { icons } from '@mermaid-js/plugin-icons';
 import elkLayouts from '@mermaid-js/layout-elk';
 
-await mermaid.registerExternalDiagrams([interactions, icons]);
+await mermaid.registerPlugins([interactions, icons]);
 mermaid.registerLayoutLoaders(elkLayouts);
 ```
 

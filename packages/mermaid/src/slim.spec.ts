@@ -47,7 +47,7 @@ describe('mermaid/slim', () => {
 
   it('refuses a diagram that is not first-party', () => {
     const other = { ...flowchart, id: 'other' };
-    expect(() => createMermaid({ diagrams: [other] })).toThrow(/registerExternalDiagrams/);
+    expect(() => createMermaid({ diagrams: [other] })).toThrow(/registerPlugins/);
   });
 
   describe('lazy loaders (D587)', () => {
@@ -183,7 +183,7 @@ describe('mermaid/slim', () => {
     it('refuses a key that is not first-party, and a plugin under another id', () => {
       const other = { other: () => import('@mermaid-js/diagram-flowchart') };
       // @ts-expect-error `other` is not a first-party id
-      expect(() => createMermaid({ diagrams: other })).toThrow(/registerExternalDiagrams/);
+      expect(() => createMermaid({ diagrams: other })).toThrow(/registerPlugins/);
       expect(() => createMermaid({ diagrams: { pie: flowchart } })).toThrow(
         /has the id "flowchart"/
       );

@@ -9,7 +9,7 @@ import {
   type SvgTree,
   type SvgWriter,
 } from '@mermaid-js/core/svg';
-import { createMermaid, MermaidError, type ExternalDiagram } from './index.ts';
+import { createMermaid, MermaidError, type MermaidPlugin } from './index.ts';
 
 /** A diagram whose renderer outlines its one box with `theme.outline()`, as T3–T7 will. */
 const OUTLINED = {
@@ -42,13 +42,13 @@ const OUTLINED = {
       },
     },
   }),
-} as ExternalDiagram;
+} as MermaidPlugin;
 
 const ON = { theme: 'redux-color', themeVariables: { useGradient: true } } as const;
 
-async function mermaidWith(...more: ExternalDiagram[]) {
+async function mermaidWith(...more: MermaidPlugin[]) {
   const m = createMermaid();
-  await m.registerExternalDiagrams([OUTLINED, ...more]);
+  await m.registerPlugins([OUTLINED, ...more]);
   return m;
 }
 
@@ -172,12 +172,12 @@ const LINKED = {
       },
     },
   }),
-} as ExternalDiagram;
+} as MermaidPlugin;
 
 describe('user-space gradients and blend mode through render (D391, D392)', () => {
-  const mermaid = async (...more: ExternalDiagram[]) => {
+  const mermaid = async (...more: MermaidPlugin[]) => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([LINKED, ...more]);
+    await m.registerPlugins([LINKED, ...more]);
     return m;
   };
 

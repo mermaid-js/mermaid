@@ -50,7 +50,7 @@ const math: ExtensionPlugin = { id: 'fixture-math', inline: [fixture] };
 function api(...extensions: ExtensionPlugin[]) {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  return { m, ready: m.registerExternalDiagrams(extensions) };
+  return { m, ready: m.registerPlugins(extensions) };
 }
 
 const codes = (warnings: readonly { code: string }[]): string[] => warnings.map((w) => w.code);
@@ -135,7 +135,7 @@ describe('inline boxes from an extension (D177)', () => {
     for (const wrappingWidth of [200, 60, 30, 5]) {
       const m = createMermaid();
       m.initialize({ deterministic: true, flowchart: { wrappingWidth } });
-      await m.registerExternalDiagrams([math]);
+      await m.registerPlugins([math]);
       const { svg } = await m.render('x', label);
       expect(
         boxes(svg).map((b) => b.width),

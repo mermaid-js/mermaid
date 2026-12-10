@@ -3,7 +3,7 @@
  * (`bundle-<bundler>/`) installs `mermaid`, the fixture diagram and extension and
  * `@mermaid-js/plugin-interactions` from tarballs with pnpm; `bundle-hoisted/` installs them with
  * npm and builds with esbuild. No app has a Mermaid build plugin. The explicit page
- * (`bundle-pages/explicit.html`) registers all three in code with `registerExternalDiagrams`.
+ * (`bundle-pages/explicit.html`) registers all three in code with `registerPlugins`.
  * The fixture diagram's main export is a lazy descriptor: its detector is in the page's own
  * scripts, its entry in a chunk that loads on the first `fixturebox` render. The fixture
  * extension marks every svg, and plugin-interactions binds click callbacks.

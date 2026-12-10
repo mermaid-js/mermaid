@@ -25,7 +25,7 @@ type Config = Parameters<ReturnType<typeof createMermaid>['initialize']>[0];
 async function render(source: string, theme?: Config['theme'], look?: Config['look']) {
   const m = createMermaid();
   m.initialize({ deterministic: true, theme, look });
-  await m.registerExternalDiagrams([handDrawn]);
+  await m.registerPlugins([handDrawn]);
   return m.render('j', source);
 }
 

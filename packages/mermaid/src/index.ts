@@ -29,6 +29,7 @@ export const {
   contentLoaded,
   detectType,
   supportsFormat,
+  registerPlugins,
   registerExternalDiagrams,
   registerLayoutLoaders,
   registerIconPacks,

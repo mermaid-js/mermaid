@@ -314,7 +314,7 @@ describe('mindmap ::icon() with another glyph extension', () => {
   it('shows a name it has no glyph for as written, with one ICON_NOT_RENDERED', async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([emoji]);
+    await m.registerPlugins([emoji]);
     const r = await m.render(
       'mm',
       'mindmap\nroot\n  a\n  ::icon(mdi:fire)\n  b\n  ::icon(fa fa-book)\n  c\n  ::icon(emoji:ok)'
