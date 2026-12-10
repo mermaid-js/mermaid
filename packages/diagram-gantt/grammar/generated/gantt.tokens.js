@@ -4,19 +4,22 @@ import { styleTags, tags as t } from '@lezer/highlight';
 import * as TERMS from './gantt.parser.terms.js';
 
 /** mode -> [pattern, token, push target, pop] in priority order. */
-const TABLE = {"@frontMatterStart":[["(?=(?:[^\\S\\n]*\\n)*[^\\S\\n]*---[^\\S\\n]*(?:\\n|$))","Other","@frontMatterOpen",true],["","Other",null,true]],"@frontMatterOpen":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatterFirst",true],["[^\\S\\n]*\\n","Other",null,false]],"@frontMatterFirst":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatter",true],["","Other","@frontMatter",true]],"@frontMatter":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta",null,true],["[^\\S\\n]*#[^\\n]*","Comment",null,false],["^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))","Variable",null,false],["[^#\\n]+|\\n","Other",null,false]],"INITIAL":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false],["%%\\{","Meta","open_directive",false],["accTitle\\s*:\\s*","Keyword","acc_title",false],["accDescr\\s*:\\s*","Keyword","acc_descr",false],["accDescr\\s*\\{\\s*","Keyword","acc_descr_multiline",false],["%%[^\\n]*","Comment",null,false],["[^}]%[^\\n]*","Comment",null,false],["%[^\\n]*\\n*","Comment",null,false],["\\n+","Other",null,false],["\\s+","Other",null,false],["href\\s+\"","Keyword","href",false],["call\\s+","Keyword","callbackname",false],["click\\s+","Keyword","click",false],["gantt\\b","Keyword",null,false],["dateFormat\\s[^#\\n;]+","Keyword",null,false],["inclusiveEndDates\\b","Keyword",null,false],["topAxis\\b","Keyword",null,false],["axisFormat\\s[^#\\n;]+","Keyword",null,false],["tickInterval\\s[^#\\n;]+","Keyword",null,false],["includes\\s[^#\\n;]+","Keyword",null,false],["excludes\\s[^#\\n;]+","Keyword",null,false],["todayMarker\\s[^\\n;]+","Keyword",null,false],["weekday\\s+monday\\b","Keyword",null,false],["weekday\\s+tuesday\\b","Keyword",null,false],["weekday\\s+wednesday\\b","Keyword",null,false],["weekday\\s+thursday\\b","Keyword",null,false],["weekday\\s+friday\\b","Keyword",null,false],["weekday\\s+saturday\\b","Keyword",null,false],["weekday\\s+sunday\\b","Keyword",null,false],["weekend\\s+friday\\b","Keyword",null,false],["weekend\\s+saturday\\b","Keyword",null,false],["\\d\\d\\d\\d-\\d\\d-\\d\\d\\b","Constant",null,false],["title\\s[^\\n]+","Keyword",null,false],["accDescription\\s[^#\\n;]+","Keyword",null,false],["section\\s[^\\n]+","Keyword",null,false],["[^:\\n]+","Variable",null,false],[":[^#\\n;]+","String",null,false],[":","Operator",null,false],["$","Other",null,false]],"open_directive":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false]],"acc_title":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false],["[^\\n]*","String",null,true]],"acc_descr":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false],["[^\\n]*","String",null,true]],"acc_descr_multiline":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false],["\\}","Keyword",null,true],["[^}]*","String",null,false]],"click":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false],["[\\s\\n]","Other",null,true],["[^\\s\\n]*","Variable",null,false]],"href":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false],["\"","String",null,true],["[^\"]*","String",null,false]],"callbackname":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false],["\\(\\s*\\)","Operator",null,true],["\\(","Operator","callbackargs",true],["[^(]*","Function",null,false]],"callbackargs":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false],["\\)","Operator",null,true],["[^)]*","String",null,false]]};
+const TABLE = {"@frontMatterStart":[["(?=(?:[^\\S\\n]*\\n)*[^\\S\\n]*---[^\\S\\n]*(?:\\n|$))","Other","@frontMatterOpen",true],["","Other",null,true]],"@frontMatterOpen":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatterFirst",true],["[^\\S\\n]*\\n","Other",null,false]],"@frontMatterFirst":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatter",true],["","Other","@frontMatter",true]],"@frontMatter":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta",null,true],["[^\\S\\n]*#[^\\n]*","Comment",null,false],["^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))","Variable",null,false],["[^#\\n]+|\\n","Other",null,false]],"@directiveRest":[["[^\\u2028\\u2029]+","Meta",null,false],["","Other",null,true]],"INITIAL":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["%%\\{","Meta","open_directive",false],["accTitle\\s*:\\s*","Keyword","acc_title",false],["accDescr\\s*:\\s*","Keyword","acc_descr",false],["accDescr\\s*\\{\\s*","Keyword","acc_descr_multiline",false],["%%[^\\n]*","Comment",null,false],["[^}]%[^\\n]*","Comment",null,false],["%[^\\n]*\\n*","Comment",null,false],["\\n+","Other",null,false],["\\s+","Other",null,false],["href\\s+\"","Keyword","href",false],["call\\s+","Keyword","callbackname",false],["click\\s+","Keyword","click",false],["gantt\\b","Keyword",null,false],["dateFormat\\s[^#\\n;]+","Keyword",null,false],["inclusiveEndDates\\b","Keyword",null,false],["topAxis\\b","Keyword",null,false],["axisFormat\\s[^#\\n;]+","Keyword",null,false],["tickInterval\\s[^#\\n;]+","Keyword",null,false],["includes\\s[^#\\n;]+","Keyword",null,false],["excludes\\s[^#\\n;]+","Keyword",null,false],["todayMarker\\s[^\\n;]+","Keyword",null,false],["weekday\\s+monday\\b","Keyword",null,false],["weekday\\s+tuesday\\b","Keyword",null,false],["weekday\\s+wednesday\\b","Keyword",null,false],["weekday\\s+thursday\\b","Keyword",null,false],["weekday\\s+friday\\b","Keyword",null,false],["weekday\\s+saturday\\b","Keyword",null,false],["weekday\\s+sunday\\b","Keyword",null,false],["weekend\\s+friday\\b","Keyword",null,false],["weekend\\s+saturday\\b","Keyword",null,false],["\\d\\d\\d\\d-\\d\\d-\\d\\d\\b","Constant",null,false],["title\\s[^\\n]+","Keyword",null,false],["accDescription\\s[^#\\n;]+","Keyword",null,false],["section\\s[^\\n]+","Keyword",null,false],["[^:\\n]+","Variable",null,false],[":[^#\\n;]+","String",null,false],[":","Operator",null,false],["$","Other",null,false]],"open_directive":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true]],"acc_title":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["[^\\n]*","String",null,true]],"acc_descr":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["[^\\n]*","String",null,true]],"acc_descr_multiline":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["\\}","Keyword",null,true],["[^}]*","String",null,false]],"click":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["[\\s\\n]","Other",null,true],["[^\\s\\n]*","Variable",null,false]],"href":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["\"","String",null,true],["[^\"]*","String",null,false]],"callbackname":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["\\(\\s*\\)","Operator",null,true],["\\(","Operator","callbackargs",true],["[^(]*","Function",null,false]],"callbackargs":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,true],["[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,true],["\\)","Operator",null,true],["[^)]*","String",null,false]]};
 /** Trivia (comments, directives): no other token runs into one (the lexer never sees them). */
-const TRIVIA = ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%"].map(
+const TRIVIA = ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","[^\\S\\n]*%%\\{(?![\\s\\S]*?\\}%%)\\s*\\w+(?!\\w)\\s*(?::\\s*)?"].map(
   (p) => new RegExp(p, p.startsWith('^') ? 'gm' : 'g')
 );
+/** What every far rule starts with. */
+const FAR = new RegExp("(?:[^\\S\\n]*%%\\{)", 'y');
 const MODES = Object.fromEntries(
   Object.entries(TABLE).map(([mode, rules]) => [
     mode,
-    rules.map(([p, token, push, pop]) => ({
+    rules.map(([p, token, push, pop, far]) => ({
       re: new RegExp(p, 'iy'),
       term: TERMS[token],
       push,
       pop,
+      far,
       bol: p.startsWith('^'),
     })),
   ])
@@ -40,7 +43,7 @@ class Modes {
     return stack === this.stack ? this : new Modes(stack);
   }
 }
-/** Front matter modes (`@…`) sit above INITIAL and pop back to it. */
+/** The tokenizer's own modes (`@…`) sit above the grammar's; front matter starts the text. */
 const START = new Modes(['INITIAL', '@frontMatterStart']);
 
 /** How far a token may look ahead. Each token depends on this much text (incremental reuse). */
@@ -104,7 +107,7 @@ function nextTrivia(entry, from, end) {
 
 /**
  * The text a token is matched against: the lookahead, cut at the next trivia unless `whole`
- * (front matter, where no trivia rule runs).
+ * (the tokenizer's own modes, where no trivia rule runs).
  */
 function ahead(input, whole) {
   if (!input.input || !input.ranges || input.ranges.length !== 1) return aheadSlow(input, whole);
@@ -131,6 +134,21 @@ function aheadSlow(input, whole) {
   if (whole) return s;
   const cut = triviaCut(s, 1, s.length);
   return cut < 0 ? s : s.slice(0, cut);
+}
+
+/**
+ * A `far` rule's match at the input position, against the text to its end: where a
+ * directive ends depends on all the text after it, so its token depends on it too.
+ * Single-range inputs only; in others the rule sees what the other rules see.
+ */
+function farMatch(re, input, text) {
+  if (!input.input || !input.ranges || input.ranges.length !== 1) return re.exec(text);
+  const entry = textOf(input);
+  const at = input.pos - entry.from;
+  re.lastIndex = at;
+  const m = re.exec(entry.text);
+  if (m) input.peek(entry.text.length - at);
+  return m;
 }
 
 /** Whether only blanks stand between the line start and the input position. */
@@ -161,24 +179,27 @@ function next(modes, input) {
 }
 let last = { modes: undefined, pos: -1, key: undefined, ranges: undefined, result: undefined };
 
-/** Whether the top mode is a front matter one (`@…`), where no trivia cuts the text. */
+/** Whether the top mode is one of the tokenizer's own (`@…`): no trivia cuts the text. */
 const inFrontMatter = (modes) => modes.top.charCodeAt(0) === 64;
 
 function match(modes, input, text) {
   // A `^` rule matches only at a line start (the regex sees the text from here on).
   const bol = atLineStart(input);
+  // Far rules are tried only where one may start: one test per token, not one per rule.
+  FAR.lastIndex = 0;
+  const far = FAR.test(text);
   let whole = inFrontMatter(modes);
   for (let guard = 0; guard < 8; guard++) {
-    // Left the front matter without reading anything: the diagram's rules see trivia cuts.
+    // Left an own mode without reading anything: the diagram's rules see trivia cuts.
     if (whole && !inFrontMatter(modes)) {
       text = ahead(input, false);
       whole = false;
     }
     let changed = false;
     for (const rule of MODES[modes.top] ?? []) {
-      if (rule.bol && !bol) continue;
+      if ((rule.bol && !bol) || (rule.far && !far)) continue;
       rule.re.lastIndex = 0;
-      const m = rule.re.exec(text);
+      const m = rule.far ? farMatch(rule.re, input, text) : rule.re.exec(text);
       if (!m) continue;
       if (m[0].length > 0) return [rule.term, m[0].length, modes.apply(rule)];
       if (rule.push || rule.pop) {

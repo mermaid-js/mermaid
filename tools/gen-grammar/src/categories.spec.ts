@@ -11,6 +11,7 @@ import {
 import { flowchartCategories } from '../../../packages/diagram-flowchart/src/generated/categories.ts';
 import { flowSourceView } from '../../../packages/diagram-flowchart/src/parser/lexer.ts';
 import { agreement, corpus, highlighters } from './agreement-testing.ts';
+import type { AgreementType } from './agreement-testing.ts';
 import { categoryTable, kindKeys } from './categories.ts';
 import { parseGrammar } from './ebnf.ts';
 
@@ -121,7 +122,41 @@ const FIXTURES: [string, string][] = [
   ['props', 'flowchart TD\n  A[|a:b|] --> B'],
   ['tags', 'flowchart TB\n  * --> v\n  a < b\n  A ^ v B\n  A \\| B\n  A ->B'],
   ['unicode', 'flowchart TD\n  é --> ü\n  1*2 --> B'],
+  // No `}%%` follows and no word comes after the name: the directive takes the rest (D884).
+  ['directive-unclosed-rest', 'flowchart TD\n  A --> B\n  %%{init: {"theme": "dark"}\n  B --> C'],
+  // The `}%%` of a later directive closes an earlier one that has none of its own.
+  [
+    'directive-closed-by-later',
+    'flowchart TD\n  %%{init: dark\n  A --> B\n  %%{init: {}}%%\n  B --> C',
+  ],
 ];
+
+/** More unclosed directives that end after a word, where only Lezer follows core (D902). */
+const UNCLOSED_WORD_FORMS: [string, string][] = [
+  ['first-line', '%%{init: dark\nflowchart TD\n  A --> B'],
+  ['word-on-next-line', 'flowchart TD\n  A --> B\n  %%{init\n  B --> C'],
+  ['no-colon', 'flowchart TD\n  A --> B\n  %%{wrap\n\n  B --> C[x]\n  C --> D'],
+  // A line separator ends the rest of the text; the statement after it is read again.
+  ['rest-to-separator', 'flowchart TD\n  A --> B\n  %%{init: {"a": 1}\u2028\n  B --> C'],
+];
+
+/**
+ * A directive that no `}%%` closes, with a word after its name: it ends after that word (D884).
+ * Whether a `}%%` follows is a question about all the text, so TextMate and Monarch, which
+ * read a line at a time, keep the directive open to the end of the text (D902).
+ */
+const UNCLOSED_WORD = '/e2e/diagrams/flowchart/nightly-check/directive-unclosed.mmd';
+const LINE_BASED = Object.fromEntries(
+  ['Monarch', 'TextMate'].flatMap((name) =>
+    [
+      ['NodeString is Variable', 54],
+      ['Link is Operator', 56],
+      ['SQS is Punctuation', 61],
+      ['Text is String', 62],
+      ['SQE is Punctuation', 71],
+    ].map(([kind, at]) => [`${name}: ${kind}, highlighted Meta`, `${UNCLOSED_WORD} at ${at}`])
+  )
+);
 
 /** Kinds whose tokens are blanks or empty, so no highlighter colours them. */
 const BLANK_KINDS = [T.Space, T.NoDir, T.Eof];
@@ -141,17 +176,20 @@ const BLANK_KINDS = [T.Space, T.NoDir, T.Eof];
  * Comment and directive holes are checked as the shared kinds `Comment` and `Directive`.
  */
 describe('four-way highlighting agreement', () => {
+  const type: AgreementType = {
+    kinds: T,
+    categories: flowchartCategories,
+    tokens: flowchartTokens,
+    holes: (src, from, directives) => flowSourceView(src, from, directives).holes,
+    exempt: (kind, _want, got) => kind === T.ShapeData && got === 'String',
+  };
+  const isUnclosedWord = ([file]: [string, string]) => file.replaceAll('\\', '/') === UNCLOSED_WORD;
+
   it('table, TextMate, Monarch and Lezer give every token the same category', async () => {
-    const sources = corpus(detectFlowchart);
+    const sources = corpus(detectFlowchart).filter((s) => !isUnclosedWord(s));
     expect(sources.length).toBeGreaterThan(400);
     const result = agreement(
-      {
-        kinds: T,
-        categories: flowchartCategories,
-        tokens: flowchartTokens,
-        holes: (src, from, directives) => flowSourceView(src, from, directives).holes,
-        exempt: (kind, _want, got) => kind === T.ShapeData && got === 'String',
-      },
+      type,
       await highlighters('flowchart'),
       [...FIXTURES, ...sources],
       BLANK_KINDS
@@ -161,5 +199,15 @@ describe('four-way highlighting agreement', () => {
     // their tokens for the category table only and never enter the block mode (#671).
     const missing = result.missing.filter((k) => !k.startsWith('Embed'));
     expect(missing, 'kinds with no sample').toEqual([]);
+  }, 120_000);
+
+  it('Lezer ends an unclosed directive after its word; TextMate and Monarch cannot', async () => {
+    const text = corpus(detectFlowchart).find(isUnclosedWord)?.[1];
+    expect(text, UNCLOSED_WORD).toBeDefined();
+    const result = agreement(type, await highlighters('flowchart'), [[UNCLOSED_WORD, text ?? '']]);
+    expect(result.disagreements).toEqual(LINE_BASED);
+
+    const lezer = (await highlighters('flowchart')).filter(([name]) => name === 'Lezer');
+    expect(agreement(type, lezer, UNCLOSED_WORD_FORMS).disagreements).toEqual({});
   }, 120_000);
 });
