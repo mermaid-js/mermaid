@@ -33,7 +33,7 @@ function renderLabel(
     options.format ?? 'svg',
     undefined,
     [],
-    options.image
+    { image: options.image }
   );
   const inline = options.tagsOnly ? tagsOnly(base) : base;
   const label = layoutLabel(raw, font, options.maxWidth ?? Infinity, tableMeasurer, {
@@ -202,5 +202,23 @@ describe('SVG <img> labels in layoutLabel', () => {
     });
     expect(svg).not.toContain('<image');
     expect(svg).toContain('&lt;img');
+  });
+
+  it('parses Markdown ![alt](url "title") only when imageLabels is enabled and markup is markdown', () => {
+    const off = renderLabel('![Logo](https://example.com/a.png "Icon")', { markup: 'markdown' });
+    expect(off.svg).not.toContain('<image');
+    expect(off.svg).not.toContain('<a ');
+    expect(off.svg).toContain('![Logo](https://example.com/a.png &quot;Icon&quot;)');
+
+    const on = renderLabel('![Logo](https://example.com/a.png "Icon")', {
+      image: 'strict',
+      markup: 'markdown',
+    });
+    expect(on.warnings).toEqual([]);
+    expect(on.label.width).toBe(80);
+    expect(on.label.height).toBe(80);
+    expect(on.svg).toContain(
+      '<image href="https://example.com/a.png" width="80" height="80" preserveAspectRatio="xMidYMid meet" aria-label="Logo"><title>Icon</title></image>'
+    );
   });
 });
