@@ -41,9 +41,10 @@ export function paints(theme: Theme, layout: TreemapLayout): Paints {
   const peers = new Map<number, Paint>();
   for (const s of layout.sections)
     if (s.fill > 0 && !peers.has(s.fill)) peers.set(s.fill, theme.color(`cScalePeer${s.fill - 1}`));
+  // A leaf too small for text declares no ink: each one is a contrast rule in the CSS.
   const inks = new Map<number, Paint>();
   for (const l of layout.leaves)
-    if (!inks.has(l.fill))
+    if ((l.label || l.valueText) && !inks.has(l.fill))
       inks.set(
         l.fill,
         l.fill === 0

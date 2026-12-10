@@ -117,6 +117,7 @@ describe('treemap theme table', () => {
     for (const name of ['default', 'redux-dark'] as const) {
       const nested = await resolve(name, { treemap: { leafLabelColor: '#ff0000' } });
       expect(nested.value('treemapLeafLabelColor'), name).toBe('#ff0000');
+      expect(nested.value('cScaleLeafLabel0'), name).toBe('#ff0000');
       const flat = await resolve(name, {
         treemapLeafLabelColor: '#00ff00',
         treemap: { leafLabelColor: '#ff0000' },
