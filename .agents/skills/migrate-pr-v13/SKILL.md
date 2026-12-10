@@ -96,7 +96,8 @@ Verify every architectural constraint and target location before writing code:
    ```bash
    git switch -c <type>/<issue-or-pr>_<short-name> origin/develop
    ```
-   If the author wants to update their existing PR branch in place, finish and verify on the clean branch first, then reset/push only after confirmation.
+   - **Same-repo / author's own PR branch:** finish and verify on the clean branch first, then reset and `--force-with-lease` the existing PR branch only after user confirmation.
+   - **External fork PR migrated by a maintainer:** keep the clean branch on `origin` and open a new PR targeting `develop` with `Supersedes #<old-pr>` (adding `Co-authored-by:` credit where appropriate), then close the old PR with a cross-link comment rather than force-pushing an unrelated v13 history onto an outsider's fork.
 
 2. **Write a failing test first (red).**
    - For public rendering/API behaviour: add a `*.spec.ts` test beside the target module or in `packages/mermaid/src/<type>.spec.ts` calling `createMermaid().render()` or `renderSync()`.
@@ -158,9 +159,9 @@ Run additional checks based on what changed:
 ## Step 6: Prepare the PR update
 
 Present a concise handoff matching `.github/pull_request_template.md`:
-- **Verdict and summary:** what the v12 PR aimed to solve, how it was adapted to v13, and `Resolves #<issue>` (or `Part of #<issue>`).
+- **Verdict and summary:** what the v12 PR aimed to solve, how it was adapted to v13, `Resolves #<issue>` (or `Part of #<issue>`), and any open maintainer decisions (remember changing v12 semantics or adding a new warning that amends an existing D-id requires a maintainer decision recorded in `v13/docs/decisions/D<n>.md` per D636).
 - **Package & file mapping:** short table of v12 paths → v13 packages/files (including any dropped v12 artefacts).
-- **Visual changes:** affected fixture paths from `visual:hashes` (or `None`).
+- **Visual & capture changes:** state PR-tier Argos counts (`0 added, 0 changed` if `argos/mermaid` will skip) separately from `nightly-check` fixture additions (explaining why existing fixtures were not extended), and per D863 explain any changes to `packages/conformance/captured/v12/<type>.jsonl` or `yaml-tree/<type>.txt`.
 - **Checks run:** exact commands and results.
-- **Next step for the user:** whether to force-push the updated branch to the existing PR or open a new PR targeting `develop` with `Supersedes #<old-pr>`, and ask before pushing or calling `gh`.
+- **Next step for the user:** for a same-repo or author-owned PR, offer to `--force-with-lease` onto the existing PR branch; for an external fork PR migrated by a maintainer, open a new PR targeting `develop` with `Supersedes #<old-pr>` and close the old PR with a polite cross-link comment. Ask before pushing or calling `gh`.
 - **Post-push review:** once the PR is pushed (or as a local self-check before marking it ready), run the `review-pr` skill (`.agents/skills/review-pr/SKILL.md` / `/review-pr <pr-number>`) to check escalations, repo rules, spec adherence, CI/Argos/bench results, and correctness.
