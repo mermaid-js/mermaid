@@ -66,21 +66,91 @@ a.edit {
 .VPSidebar {
   background: var(--vp-c-bg);
   border-right: 1px solid color-mix(in srgb, var(--vp-c-divider) 65%, transparent);
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.VPSidebar:hover {
+  scrollbar-color: color-mix(in srgb, var(--vp-c-text-3) 35%, transparent) transparent;
+}
+
+.VPSidebar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.VPSidebar::-webkit-scrollbar-track {
+  background: transparent;
+  margin-top: var(--vp-nav-height);
+}
+
+.VPSidebar::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+
+.VPSidebar:hover::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--vp-c-text-3) 32%, transparent);
+}
+
+.VPSidebar::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--vp-c-text-2) 55%, transparent);
+}
+
+.VPSidebarItem.level-0 {
+  padding-bottom: 14px !important;
 }
 
 .VPSidebarItem.level-0 > .item > .text {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--vp-c-text-1);
+  padding: 4px 0;
 }
 
 .VPSidebarItem.level-1 .link,
 .VPSidebarItem.level-2 .link {
-  border-radius: 8px;
-  padding: 5px 10px;
-  margin: 1px 0;
+  border-radius: 7px;
+  padding: 1px 10px;
+  margin: 0;
   transition: background-color 0.15s, color 0.15s;
+}
+
+.VPSidebarItem.level-1 .text,
+.VPSidebarItem.level-2 .text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 0;
+  line-height: 1.35;
+  font-size: 0.86rem;
+}
+
+.VPSidebarItem .VPBadge {
+  flex-shrink: 0;
+  white-space: nowrap;
+  margin: 0 !important;
+  transform: none !important;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.VPSidebarItem .VPBadge.tip {
+  border: 1px solid rgba(224, 9, 95, 0.22);
+  background: rgba(224, 9, 95, 0.09);
+  color: #cf0856;
+}
+
+html.dark .VPSidebarItem .VPBadge.tip {
+  border-color: rgba(255, 71, 133, 0.28);
+  background: rgba(255, 71, 133, 0.14);
+  color: #ff6b9d;
 }
 
 .VPSidebarItem.level-1 .link:hover,
@@ -268,4 +338,80 @@ html.dark .mmd-example {
 .mmd-example .buttons-container > button:hover {
   background: var(--vp-c-brand-2);
   color: #fff;
+}
+
+/* Editorial Search Popup */
+.VPLocalSearchBox .backdrop {
+  background: rgba(15, 15, 20, 0.42);
+  backdrop-filter: blur(4px);
+}
+
+.VPLocalSearchBox .shell {
+  width: min(600px, 100%);
+  padding: 16px;
+  gap: 12px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--vp-c-divider) 85%, transparent);
+  background: var(--vp-c-bg);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+}
+
+html.dark .VPLocalSearchBox .shell {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.VPLocalSearchBox .search-bar {
+  border-radius: 10px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  padding: 6px 12px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.VPLocalSearchBox .search-bar:focus-within {
+  border-color: var(--vp-c-brand-1);
+  box-shadow: 0 0 0 3px rgba(224, 9, 95, 0.12);
+}
+
+.VPLocalSearchBox .results {
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--vp-c-text-3) 30%, transparent) transparent;
+}
+
+.VPLocalSearchBox .result {
+  border-radius: 10px;
+  border: none;
+  padding: 8px 12px;
+  transition: background-color 0.14s;
+}
+
+.VPLocalSearchBox .result.selected {
+  background: rgba(224, 9, 95, 0.09);
+}
+
+html.dark .VPLocalSearchBox .result.selected {
+  background: rgba(255, 71, 133, 0.14);
+}
+
+.VPLocalSearchBox .result.selected .title {
+  color: var(--vp-c-text-1);
+}
+
+.VPLocalSearchBox mark {
+  background: rgba(224, 9, 95, 0.16);
+  color: #cf0856;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+html.dark .VPLocalSearchBox mark {
+  background: rgba(255, 71, 133, 0.22);
+  color: #ff7aa8;
+}
+
+.VPLocalSearchBox .search-keyboard-shortcuts {
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--vp-c-divider) 65%, transparent);
+  opacity: 0.85;
 }

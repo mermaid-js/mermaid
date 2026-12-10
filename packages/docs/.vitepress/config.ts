@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import type { MarkdownOptions } from 'vitepress';
 import { defineConfig } from 'vitepress';
 import packageJson from '../../mermaid/package.json' with { type: 'json' };
-import { betaSyntaxPages } from './betaDiagrams.js';
 import { getHeaderLogo, getHeaderLogoLink, withConditionalHomeNav } from './headerDomainRules.js';
 import { applyHomePageHeroCopy } from './homepageHeroCopy.js';
 import MermaidExample from './mermaid-markdown-all.js';
@@ -159,6 +158,10 @@ function sidebarAll() {
       items: [
         { text: 'Quickstart', link: '/intro/' },
         { text: 'Syntax Basics', link: '/intro/syntax-reference' },
+        {
+          text: 'Embedded Diagrams <span class="VPBadge tip">New</span>',
+          link: '/syntax/embedded-diagrams',
+        },
         { text: 'Examples Gallery', link: '/syntax/all-examples' },
         { text: 'v12 vs v13 Live', link: '/v13/' },
       ],
@@ -178,45 +181,42 @@ function sidebarSyntax() {
       text: '📊 Diagram Syntax',
       collapsed: false,
       items: [
+        // Top 5 most popular diagrams
         syntaxItem('Flowchart', 'flowchart'),
-        syntaxItem('Grid Layout', 'grid-layout'),
-        syntaxItem('Swimlanes Diagram', 'swimlanes'),
         syntaxItem('Sequence Diagram', 'sequenceDiagram'),
         syntaxItem('Class Diagram', 'classDiagram'),
         syntaxItem('State Diagram', 'stateDiagram'),
         syntaxItem('Entity Relationship Diagram', 'entityRelationshipDiagram'),
-        syntaxItem('User Journey', 'userJourney'),
+        // Remaining diagrams (A–Z)
+        syntaxItem('Agentflow', 'agentflow'),
+        syntaxItem('Architecture', 'architecture'),
+        syntaxItem('Block Diagram', 'block'),
+        syntaxItem('C4 Diagram', 'c4'),
+        syntaxItem('Cynefin', 'cynefin'),
+        syntaxItem('Event Modeling', 'eventmodeling'),
         syntaxItem('Gantt', 'gantt'),
+        syntaxItem('GitGraph (Git) Diagram', 'gitgraph'),
+        syntaxItem('Ishikawa', 'ishikawa'),
+        { text: 'JSON & YAML <span class="VPBadge tip">New</span>', link: '/syntax/json' },
+        syntaxItem('Kanban', 'kanban'),
+        syntaxItem('Mindmaps', 'mindmap'),
+        syntaxItem('Packet', 'packet'),
         syntaxItem('Pie Chart', 'pie'),
         syntaxItem('Quadrant Chart', 'quadrantChart'),
-        syntaxItem('Requirement Diagram', 'requirementDiagram'),
-        syntaxItem('Use Case Diagram', 'usecase'),
-        syntaxItem('GitGraph (Git) Diagram', 'gitgraph'),
-        syntaxItem('C4 Diagram', 'c4'),
-        syntaxItem('Mindmaps', 'mindmap'),
-        syntaxItem('Timeline', 'timeline'),
-        syntaxItem('ZenUML', 'zenuml'),
-        syntaxItem('Sankey', 'sankey'),
-        syntaxItem('XY Chart', 'xyChart'),
-        syntaxItem('Block Diagram', 'block'),
-        syntaxItem('Packet', 'packet'),
-        syntaxItem('Kanban', 'kanban'),
-        syntaxItem('Architecture', 'architecture'),
         syntaxItem('Radar', 'radar'),
-        syntaxItem('Event Modeling', 'eventmodeling'),
-        syntaxItem('Treemap', 'treemap'),
-        syntaxItem('Venn', 'venn'),
-        syntaxItem('Ishikawa', 'ishikawa'),
-        syntaxItem('Wardley', 'wardley'),
-        syntaxItem('Cynefin', 'cynefin'),
-        syntaxItem('TreeView', 'treeView'),
-        syntaxItem('Agentflow', 'agentflow'),
-        { text: 'JSON & YAML <span class="VPBadge tip">New</span>', link: '/syntax/json' },
         syntaxItem('Railroad', 'railroad'),
-        {
-          text: 'Embedded Diagrams <span class="VPBadge tip">New</span>',
-          link: '/syntax/embedded-diagrams',
-        },
+        syntaxItem('Requirement Diagram', 'requirementDiagram'),
+        syntaxItem('Sankey', 'sankey'),
+        syntaxItem('Swimlanes Diagram', 'swimlanes'),
+        syntaxItem('Timeline', 'timeline'),
+        syntaxItem('Treemap', 'treemap'),
+        syntaxItem('TreeView', 'treeView'),
+        syntaxItem('Use Case Diagram', 'usecase'),
+        syntaxItem('User Journey', 'userJourney'),
+        syntaxItem('Venn', 'venn'),
+        syntaxItem('Wardley', 'wardley'),
+        syntaxItem('XY Chart', 'xyChart'),
+        syntaxItem('ZenUML', 'zenuml'),
       ],
     },
   ];
@@ -268,7 +268,7 @@ function sidebarAgentflow() {
 
 function syntaxItem(text: string, page: string) {
   return {
-    text: betaSyntaxPages.has(page) ? `${text} <span class="VPBadge info">Beta</span>` : text,
+    text,
     link: `/syntax/${page}`,
   };
 }
@@ -281,6 +281,7 @@ function sidebarConfig() {
       items: [
         { text: 'Install & JS API', link: '/config/usage' },
         { text: 'Plugins & Layouts', link: '/config/plugins' },
+        { text: 'Grid Layout', link: '/syntax/grid-layout' },
         { text: 'TeX Math', link: '/config/math' },
         { text: 'Packages & mermaid-slim', link: '/config/packages' },
         { text: 'Configuration', link: '/config/configuration' },
