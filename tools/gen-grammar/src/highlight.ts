@@ -666,7 +666,7 @@ token { ${tokens.join(' | ')} }
  * A `far` row is matched against the text to its end, not against the lookahead cut at the next
  * trivia: a directive's rows, as where it ends depends on all the text after it. A row marked
  * {@link CLOSED} is tried only where a `}%%` follows, one marked {@link UNCLOSED} only where
- * none does. The tokenizer finds that out with one cached search, not in the pattern: a
+ * none does. The tokenizer finds that out from where the last `}%%` is, not in the pattern: a
  * lookahead for `}%%` at every opener is quadratic in a text with many openers.
  */
 type LezerRow = [pattern: string, token: string, push: string | null, pop: boolean, far?: 1 | 2];

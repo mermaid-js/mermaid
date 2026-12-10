@@ -247,6 +247,8 @@ describe('four-way highlighting agreement', () => {
       (n: number) => `flowchart TD\n${' '.repeat(n)}A --> B\n  %%{init: {}}%%\n  B --> C`,
       (n: number) => `flowchart TD\n  %%{init: {"a": "${'%%{b '.repeat(n)}"}}%%\n  A --> B`,
       (n: number) => `flowchart TD\n${'  %%{init: dark\n'.repeat(n)}  A --> B`,
+      // The same behind a closed directive: no search for a closed one runs past the last `}%%`.
+      (n: number) => `flowchart TD\n  %%{init: {}}%%\n${'  %%{init: dark\n'.repeat(n)}  A --> B`,
     ];
     for (const source of sources) {
       time(source(100));

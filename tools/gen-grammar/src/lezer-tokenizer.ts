@@ -34,15 +34,23 @@ const LOOKAHEAD = 4096;
  * A trivia whose blanks start before \`from\` is not one that starts there: it is the token at
  * the position before, blanks included, and cuts nothing.
  */
-function triviaFrom(i, s, from) {
-  for (let m; (m = triviaAt(i, s, from)); from = m.index + Math.max(m[0].length, 1)) {
+function triviaFrom(i, s, from, lastCloser) {
+  for (let m; (m = triviaAt(i, s, from, lastCloser)); from = m.index + Math.max(m[0].length, 1)) {
     let at = m.index;
     while (BLANKS_FIRST[i] && at > 0 && BLANK.test(s[at - 1])) at--;
     if (at >= from) return [at, m.index + m[0].length];
   }
   return null;
 }
-function triviaAt(i, s, from) {
+/**
+ * A closed directive is searched for only if a \`}%%\` follows the next opener, so the search
+ * matches there. Else it would read the text to its end from that opener and every later one.
+ */
+function triviaAt(i, s, from, lastCloser) {
+  if (NEEDS_CLOSER[i]) {
+    const open = s.indexOf('%%{', from);
+    if (open < 0 || open > lastCloser) return null;
+  }
   TRIVIA[i].lastIndex = from;
   return TRIVIA[i].exec(s);
 }
@@ -51,9 +59,9 @@ const BLANK = /[^\\S\\n]/;
 /** The first trivia match at or after \`from\` in \`s\`, at most \`limit\` ends; -1 if none. */
 function triviaCut(s, from, limit) {
   let cut = -1;
-  const closer = s.includes('}%%');
+  const lastCloser = s.lastIndexOf('}%%');
   for (let i = 0; i < TRIVIA.length; i++) {
-    const m = NEEDS_CLOSER[i] && !closer ? null : triviaFrom(i, s, from);
+    const m = triviaFrom(i, s, from, lastCloser);
     if (m && m[1] <= limit && (cut < 0 || m[0] < cut)) cut = m[0];
   }
   return cut;
@@ -71,12 +79,14 @@ function textOf(input) {
   const range = input.ranges[0];
   let entry = texts.get(inner);
   if (!entry || entry.from !== range.from || entry.to !== range.to) {
+    const text = inner.read(range.from, range.to);
     entry = {
       from: range.from,
       to: range.to,
-      text: inner.read(range.from, range.to),
+      text,
       found: TRIVIA.map(() => ({ from: Infinity, at: -1, end: -1 })),
-      close: { from: Infinity, at: -1 },
+      // The last \`}%%\`: a directive is closed where one follows it (D884).
+      lastCloser: text.lastIndexOf('}%%'),
     };
     texts.set(inner, entry);
   }
@@ -95,10 +105,7 @@ function nextTrivia(entry, from, end) {
   for (let i = 0; i < TRIVIA.length; i++) {
     const f = entry.found[i];
     if (!(f.from <= from && (f.at < 0 || from <= f.at))) {
-      // A closed directive is not searched for where no \`}%%\` follows: the search would
-      // read the text to its end from every opener.
-      const closed = !NEEDS_CLOSER[i] || closerFrom(entry, from) >= 0;
-      const m = closed ? triviaFrom(i, entry.text, from) : null;
+      const m = triviaFrom(i, entry.text, from, entry.lastCloser);
       f.from = from;
       f.at = m ? m[0] : -1;
       f.end = m ? m[1] : -1;
@@ -148,20 +155,6 @@ function aheadSlow(input, whole) {
 }
 
 /**
- * The first \`}%%\` at or after \`pos\` in the entry's text; -1 if none. A search serves every
- * position up to what it found, and a failed one every later position, so the searches of one
- * text are linear in its length, as core's scan is (D884).
- */
-function closerFrom(entry, pos) {
-  const c = entry.close;
-  if (!(c.from <= pos && (c.at < 0 || pos <= c.at))) {
-    c.from = pos;
-    c.at = entry.text.indexOf('}%%', pos);
-  }
-  return c.at;
-}
-
-/**
  * A \`far\` rule's match at the input position, against the text to its end: where a
  * directive ends depends on all the text after it. A closed rule (1) is tried only where a
  * \`}%%\` follows and an unclosed one (2) only where none does; the token of an unclosed one
@@ -174,7 +167,7 @@ function farMatch(rule, input, text) {
   if (ranged) return text.includes('}%%') === closed ? rule.re.exec(text) : null;
   const entry = textOf(input);
   const at = input.pos - entry.from;
-  if (closerFrom(entry, at) >= 0 !== closed) return null;
+  if (entry.lastCloser >= at !== closed) return null;
   rule.re.lastIndex = at;
   const m = rule.re.exec(entry.text);
   // The last character: a peek past the end of the text records nothing.
