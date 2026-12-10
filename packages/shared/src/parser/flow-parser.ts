@@ -581,12 +581,12 @@ export abstract class FlowParser<
       db.setLink(id, url, this.span(at), this.raw(this.i++));
       return;
     }
-    if (this.isLineEndBlank()) {
+    if (this.blankEnd()) {
       db.setLink(id, url, this.span(at));
       return;
     }
     const tooltip = this.expectStr(T.LinkTarget);
-    if (this.kind() === T.Space && !this.isLineEndBlank()) {
+    if (this.kind() === T.Space && !this.blankEnd()) {
       this.i++;
       const target = this.raw(this.expect(T.LinkTarget));
       db.setLink(id, url, this.span(at), target);
@@ -608,7 +608,7 @@ export abstract class FlowParser<
   /** An optional ` "tooltip"` after a callback. */
   private tooltip(): string | undefined {
     this.tested(this.tb.SPACE);
-    if (this.kind() !== this.T.Space || this.isLineEndBlank()) return undefined;
+    if (this.kind() !== this.T.Space || this.blankEnd()) return undefined;
     this.i++;
     return this.expectStr();
   }
@@ -621,20 +621,13 @@ export abstract class FlowParser<
   }
 
   /**
-   * Skips spaces and tabs that end a `class` or `click` line. v12 lexed them as SPACE, which
-   * neither statement takes before its line end, so it failed on the line. Other blanks
-   * (U+2028, U+2029) still fail there, as they do in v12.
+   * The index past the spaces and tabs that end the line at `j`, or 0 if the line goes on. v12
+   * lexed them as SPACE, which `class` and `click` don't take before their line end, so it failed
+   * on the line. Other blanks (U+2028, U+2029) still fail there, as they do in v12.
    */
-  private lineEndBlank(): void {
-    let j = this.i;
+  private blankEnd(j = this.i): number {
     while (this.kind(j) === this.T.Space && /^[\t ]+$/.test(this.raw(j))) j++;
-    if (j > this.i && inKindSet(this.tb.LINE_END_SET, this.kind(j))) this.i = j;
-  }
-
-  /** True if the tokens from `j` onward are only spaces/tabs before a line end. */
-  private isLineEndBlank(j = this.i): boolean {
-    while (this.kind(j) === this.T.Space && /^[\t ]+$/.test(this.raw(j))) j++;
-    return inKindSet(this.tb.LINE_END_SET, this.kind(j));
+    return inKindSet(this.tb.LINE_END_SET, this.kind(j)) ? j : 0;
   }
 
   /** One statement. Returns what v12's grammar adds to an enclosing block's list. */
@@ -690,7 +683,7 @@ export abstract class FlowParser<
         refList.push(cls);
         db.setClass(targets, cls);
         out.push(this.simple('Class', from, refList));
-        this.lineEndBlank();
+        this.i = this.blankEnd() || this.i;
         this.separator();
         return NO_ITEMS;
       }
@@ -699,7 +692,7 @@ export abstract class FlowParser<
         const stmt = this.simple('Click', from, refList);
         if (callback !== undefined) stmt.callback = callback;
         out.push(stmt);
-        this.lineEndBlank();
+        this.i = this.blankEnd() || this.i;
         this.separator();
         return NO_ITEMS;
       }
