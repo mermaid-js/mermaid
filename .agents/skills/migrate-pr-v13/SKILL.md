@@ -48,11 +48,11 @@ Extract the minimal reproducer diagram(s), config/front matter, and expected vs 
 
 Test the PR's case directly against the current v13 `origin/develop` checkout before mapping any files. If you started inside a checked-out v12 PR branch or fresh worktree, first switch to (or create a worktree on) a clean branch from `origin/develop` and run `pnpm install` so the v13 source and dependencies are available.
 
-- **Bug fix / parser / layout / render:** run the reproducer through `createMermaid().render()` or `renderSync()` in plain Node (prefer a quick Vitest test, which enables the `mermaid-source` export condition automatically, or pass `--conditions=mermaid-source` to `tsx` with two args `(id, text)` and no top-level `await`):
+- **Bug fix / parser / layout / render:** run the reproducer through `createMermaid().render()` in plain Node (prefer a quick Vitest test, which enables the `mermaid-source` export condition automatically, or pass `--conditions=mermaid-source` to `tsx` with two args `(id, text)` inside an async IIFE — `renderSync()` throws `NOT_LOADED` on a fresh instance):
   ```bash
-  pnpm exec tsx --conditions=mermaid-source -e 'import { createMermaid } from "./packages/mermaid/src/index.ts"; console.log(createMermaid().renderSync("repro", `...`));'
+  pnpm exec tsx --conditions=mermaid-source -e 'import { createMermaid } from "./packages/mermaid/src/index.ts"; (async () => { console.log(await createMermaid().render("repro", `...`)); })();'
   ```
-  (Use an async IIFE `(async () => { ... })()` if calling `await createMermaid().render("repro", src)`.) Inspect the returned `svg`, `warnings`, `diagramType`, or thrown `MermaidError`. For diagrams that list `ascii` in [`references/file-map.md`](references/file-map.md), check `{ format: 'ascii' }` as well.
+  Inspect the returned `svg`, `warnings`, `diagramType`, or thrown `MermaidError`. For diagrams that list `ascii` in [`references/file-map.md`](references/file-map.md), check `{ format: 'ascii' }` as well.
   - If the bug depends on browser behaviour (`run()`, `mount()`, HTML labels, interactions), inspect `packages/mermaid/src/dom.ts`, `packages/plugin-html-labels/`, `packages/plugin-interactions/`, and `e2e/dom/`.
 - **Check v13 decisions and migration notes (for both bug fixes and features):** search `v13/docs/DECISIONS.md`, `v13/docs/decisions/`, `v13/docs/migration/`, `v13/docs/MIGRATION.md`, and `packages/conformance/divergences/<type>.json` to verify whether v13 intentionally fixed, rejected, or changed the behaviour (and for new features, whether maintainer approval exists in the linked issue).
 - **Docs-only:** check whether the target page exists under `packages/docs/` and whether the v12 wording still matches v13 behaviour.
@@ -96,8 +96,9 @@ Verify every architectural constraint and target location before writing code:
    ```bash
    git switch -c <type>/<issue-or-pr>_<short-name> origin/develop
    ```
-   - **Same-repo / author's own PR branch:** finish and verify on the clean branch first, then reset and `--force-with-lease` the existing PR branch and add the `v13` label (`gh pr edit <n> -R mermaid-js/mermaid --add-label v13`) only after user confirmation.
-   - **External fork PR migrated by a maintainer:** keep the clean branch on `origin` and open a new PR targeting `develop` with `--label v13` and `Supersedes #<old-pr>` (adding `Co-authored-by:` credit where appropriate), then close the old PR with a cross-link comment rather than force-pushing an unrelated v13 history onto an outsider's fork.
+   - **PR targeting a v12 release branch (e.g. `release/12.4.2`):** check `baseRefName` first; never replace its head with a branch based on `origin/develop` and never close it. Keep the v12 release PR intact (D885) and open a separate PR targeting `develop` with `--label v13`.
+   - **Same-repo / author's own PR targeting `develop`:** finish and verify on the clean branch first, then reset and `--force-with-lease` the existing PR branch and add the `v13` label (`gh pr edit <n> -R mermaid-js/mermaid --add-label v13`) only after user confirmation.
+   - **External fork PR targeting `develop` migrated by a maintainer:** keep the clean branch on `origin` and open a new PR targeting `develop` with `--label v13` and `Supersedes #<old-pr>` (adding `Co-authored-by:` credit where appropriate), then close the old PR with a cross-link comment rather than force-pushing an unrelated v13 history onto an outsider's fork.
 
 2. **Write a failing test first (red).**
    - For public rendering/API behaviour: add a `*.spec.ts` test beside the target module or in `packages/mermaid/src/<type>.spec.ts` calling `createMermaid().render()` or `renderSync()`.
@@ -163,5 +164,5 @@ Present a concise handoff matching `.github/pull_request_template.md`:
 - **Package & file mapping:** short table of v12 paths → v13 packages/files (including any dropped v12 artefacts).
 - **Visual & capture changes:** state PR-tier Argos counts (`0 added, 0 changed` if `argos/mermaid` will skip) separately from `nightly-check` fixture additions (explaining why existing fixtures were not extended), and per D863 explain any changes to `packages/conformance/captured/v12/<type>.jsonl` or `yaml-tree/<type>.txt`.
 - **Checks run:** exact commands and results.
-- **Next step for the user:** for a same-repo or author-owned PR, offer to `--force-with-lease` onto the existing PR branch and tag it with the `v13` label; for an external fork PR migrated by a maintainer, open a new PR targeting `develop` with the `v13` label and `Supersedes #<old-pr>`, and close the old PR with a polite cross-link comment. Ask before pushing or calling `gh`.
-- **Post-push review:** once the PR is pushed (or as a local self-check before marking it ready), run the `review-pr` skill (`.agents/skills/review-pr/SKILL.md` / `/review-pr <pr-number>`) to check escalations, repo rules, spec adherence, CI/Argos/bench results, and correctness.
+- **Next step for the user:** check `baseRefName` first — if the PR targets a v12 release branch (`release/12.*`), preserve it and open a separate PR targeting `develop` with the `v13` label; for a same-repo or author-owned PR targeting `develop`, offer to `--force-with-lease` onto the existing PR branch and tag it with the `v13` label; for an external fork PR targeting `develop` migrated by a maintainer, open a new PR targeting `develop` with the `v13` label and `Supersedes #<old-pr>`, and close the old PR with a polite cross-link comment. Ask before pushing or calling `gh`.
+- **Post-push review:** once the PR is pushed (or as a local self-check before marking it ready), run the `review-pr` skill (`/review-pr <pr-number>`) to check escalations, repo rules, spec adherence, CI/Argos/bench results, and correctness.
