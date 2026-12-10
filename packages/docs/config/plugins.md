@@ -46,7 +46,7 @@ mermaid.registerIconPacks([
 
 ### Math, Interactions, HTML Labels & Autoload {#math}
 
-- **TeX Math (`math`):** Wrap formulas in `` `$$…$$` `` inside labels. Emits pure SVG `<path>` glyphs (no external CSS required).
+- **TeX Math (`math`):** Wrap formulas in `` `$$…$$` `` inside labels. Emits pure SVG `<path>` glyphs with no external CSS required — see **[TeX Math](./math.md)** for full examples.
 - **Interactions (`interactions`):** Plain links (`click A "https://…"`) work in core without a plugin. `interactions` adds JSON fold & pie hover at `securityLevel: 'strict'`, and JS `click` callbacks / sequence menus at `securityLevel: 'loose'`.
 - **HTML Labels (`htmlLabels`):** Core renders `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<br>`, and Markdown `` "`…`" `` natively as SVG `<text>`. Add `htmlLabels` only for raw `<div>`/`<table>`/`<img>` HTML, and always mount with `mermaid.mount()`, `mermaid.run()`, or `result.bindFunctions?.(el)`.
 - **Node Autoload (`autoload`):** `import { autoload } from '@mermaid-js/plugin-autoload'; await autoload(mermaid);`

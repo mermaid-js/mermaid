@@ -281,6 +281,7 @@ function sidebarConfig() {
       items: [
         { text: 'Install & JS API', link: '/config/usage' },
         { text: 'Plugins & Layouts', link: '/config/plugins' },
+        { text: 'TeX Math', link: '/config/math' },
         { text: 'Packages & mermaid-slim', link: '/config/packages' },
         { text: 'Configuration', link: '/config/configuration' },
         { text: 'Configuration Reference', link: '/config/schema-docs/config' },

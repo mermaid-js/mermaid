@@ -94,8 +94,6 @@ export const urlRedirectMap: Record<string, string> = {
   '/config/8.6.0_docs.html': 'intro/index.html',
   '/config/icons.html': 'config/plugins.html#icons',
   '/config/icons': 'config/plugins.html#icons',
-  '/config/math.html': 'config/plugins.html#math',
-  '/config/math': 'config/plugins.html#math',
   '/config/grid.html': 'syntax/grid-layout.html',
   '/config/grid': 'syntax/grid-layout.html',
   '/config/tidy-tree.html': 'config/plugins.html#tidy-tree',
