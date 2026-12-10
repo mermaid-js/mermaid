@@ -96,7 +96,11 @@ export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMat
   // `%%{…}%%` directive (D704). A leading BOM is how the file was saved, not text: skip it,
   // or it would be the fence's indent and no closing `---` would match (D642).
   let lineStart = src.charCodeAt(0) === BOM ? 1 : 0;
-  for (let next = skippableLine(src, lineStart); next !== -1; next = skippableLine(src, lineStart)) {
+  for (
+    let next = skippableLine(src, lineStart);
+    next !== -1;
+    next = skippableLine(src, lineStart)
+  ) {
     lineStart = next;
   }
   const dash = hspace(src, lineStart);
