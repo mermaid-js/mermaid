@@ -1,4 +1,4 @@
-(** Architecture diagram syntax (R-PARSE-9, D54, D812): the normative grammar of `architecture`
+(** Architecture diagram syntax (R-PARSE-9, D54, D812, D902): the normative grammar of `architecture`
 and `architecture-beta` diagrams.
 
 The hand-written parser in `src/parser/` implements it; `tools/gen-grammar` builds a reference
@@ -17,6 +17,8 @@ opaque text; and a line break appended. Keywords and sides are case-sensitive.
 A word keyword gives way to a longer id (`services`, `rows` and `inx` are ids), but a side does
 not: `L`, `R`, `T` and `B` are read before an id, so no id can start with one of those capitals
 (`Backend` is the side `B` and the id `ackend`). An id that starts with `title` splits too.
+`architecture` starts a diagram only as its first word: after it, it is an id like any other, as
+in mermaid@12 (`group architecture(cloud)`), which is why the `id` rule below lists it.
 Each statement ends its line, except that `architecture` / `architecture-beta` may share its line
 with the first one. *)
 
@@ -24,7 +26,7 @@ with the first one. *)
 
 (** `architecture-beta`: starts an architecture diagram. *)
 ARCHITECTURE_BETA         /architecture-beta(?!-*\w)/      :keyword ;
-(** `architecture`: starts an architecture diagram. *)
+(** `architecture`: starts an architecture diagram. After the start it is an id. *)
 ARCHITECTURE              /architecture(?!-*\w)/           :keyword ;
 (** `junction j in g`: a point where edges meet, drawn as nothing, optionally in a group. *)
 JUNCTION                  /junction(?!-*\w)/               :keyword ;
@@ -104,23 +106,25 @@ lexer are skipped before parsing. *)
 architecture = { NEWLINE } Header { NEWLINE | statement NEWLINE } [ statement ] EOF ;
 Header @Header = ARCHITECTURE | ARCHITECTURE_BETA ;
 statement = Group | Service | Junction | Edge | Alignment | Title | AccTitle | AccDescr ;
+(** An id: an `ID`, or the word `architecture`, which is the header only at the start (D902). *)
+id = ID | ARCHITECTURE ;
 
 (** `group id(icon)[Label] in parent`: a group, drawn as a dashed box around what is in it, with
 an optional icon and label. A parent group is declared before the group. *)
-Group @Group = GROUP ID [ ICON ] [ LABEL ] [ IN ID ] ;
+Group @Group = GROUP id [ ICON ] [ LABEL ] [ IN id ] ;
 (** `service id(icon)[Label] in group`: a service, drawn as its icon with the label below; a
 text icon in quotes (`service id "text"[Label]`) draws the text in place of an icon. *)
-Service @Service = SERVICE ID [ STRING | ICON ] [ LABEL ] [ IN ID ] ;
+Service @Service = SERVICE id [ STRING | ICON ] [ LABEL ] [ IN id ] ;
 (** `junction id in group`: a point where edges meet, drawn as nothing, optionally in a
 group. *)
-Junction @Junction = JUNCTION ID [ IN ID ] ;
+Junction @Junction = JUNCTION id [ IN id ] ;
 (** `a:R --> L:b`: an edge from the right side of `a` to the left side of `b`, with optional
 arrowheads (`<`, `>`), a label (`-[label]-`) and `{group}` after either id. *)
-Edge @Edge = ID [ ARROW_GROUP ] COLON DIRECTION [ ARROW_INTO ] ( DASH_DASH | DASH LABEL DASH )
-             [ ARROW_INTO ] DIRECTION COLON ID [ ARROW_GROUP ] ;
+Edge @Edge = id [ ARROW_GROUP ] COLON DIRECTION [ ARROW_INTO ] ( DASH_DASH | DASH LABEL DASH )
+             [ ARROW_INTO ] DIRECTION COLON id [ ARROW_GROUP ] ;
 (** `align row a b` or `align column a b c`: lines up at least two services or junctions in a
 row or a column. *)
-Alignment @Alignment = ALIGN ( ROW | COLUMN ) ID ID { ID } ;
+Alignment @Alignment = ALIGN ( ROW | COLUMN ) id id { id } ;
 (** `title Shop`: the title, kept for accessibility tools but not drawn (the last one wins). *)
 Title @Title = TITLE ;
 (** `accTitle: …`: the accessible title. *)

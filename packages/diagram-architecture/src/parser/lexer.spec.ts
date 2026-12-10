@@ -151,6 +151,28 @@ describe('rules', () => {
     ]);
   });
 
+  it('lexes `architecture` as the header only as the first token, and as an id after (D902)', () => {
+    expect(lexed('architecture-beta\ngroup architecture\narchitecture:R')).toEqual([
+      [T.ArchitectureBeta, 'architecture-beta'],
+      [Kind.Newline, '\n'],
+      [T.Group, 'group'],
+      [T.Id, 'architecture'],
+      [Kind.Newline, '\n'],
+      [T.Id, 'architecture'],
+      [T.Colon, ':'],
+      [T.Direction, 'R'],
+      [Kind.Newline, ''],
+    ]);
+    // Line breaks and comment lines before the header do not make it an id.
+    expect(lexed('\n%% c\narchitecture architecture\narchitecture-beta').slice(-6)).toEqual([
+      [T.Architecture, 'architecture'],
+      [T.Id, 'architecture'],
+      [Kind.Newline, '\n'],
+      [T.ArchitectureBeta, 'architecture-beta'],
+      [Kind.Newline, ''],
+    ]);
+  });
+
   it('writes one Error over the characters Chevrotain skipped, then lexes on', () => {
     expect(lexed(H + 'service a( server )[b [c] d]').slice(2)).toEqual([
       [T.Service, 'service'],
