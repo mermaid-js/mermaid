@@ -359,6 +359,12 @@ describe('parseArchitecture: errors', () => {
     );
   });
 
+  it('keeps the hint and the statements after a title written above the header', () => {
+    const text = 'title My System\narchitecture\nservice a';
+    expect(errors(text)[1]).toMatch(/a diagram has one `architecture`/);
+    expect(parseArchitecture(text).model.services.map((s) => s.id)).toEqual(['a']);
+  });
+
   it('keeps `architecture-beta` a keyword where an id is meant, as v12 did', () => {
     expect(errors(src('group architecture-beta(cloud)[A]'))).toEqual([
       'Expected an id such as `db`, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.',

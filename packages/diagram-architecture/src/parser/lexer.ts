@@ -56,7 +56,7 @@ import {
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import { idEnd, isBreak, RuleLexer, SKIP } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
-import { KEYWORDS, T } from './tokens.ts';
+import { ARCHITECTURE_TRIVIA, KEYWORDS, T } from './tokens.ts';
 
 const ARROW_GROUP = '{group}';
 
@@ -86,8 +86,8 @@ export function lex(src: string, from: number, view: SourceView): TokenStream {
 /** One lex. Offsets are into {@link text}; {@link emit} maps them to the source. */
 class ArchitectureLexer extends RuleLexer {
   /**
-   * Whether a word (a keyword or an id) was lexed: every valid text starts with one, the header,
-   * after line breaks, blanks and removed spans only.
+   * Whether anything but line breaks, blanks and trivia was scanned (an unmatched character
+   * counts): only before that is `architecture` the header (D902).
    */
   private started = false;
 
@@ -104,17 +104,21 @@ class ArchitectureLexer extends RuleLexer {
     if (e < 0) e = this.common(p, c);
     if (e < 0 && c === LPAREN) e = this.icon(p);
     if (e < 0 && c === LBRACKET) e = this.label(p);
+    if (e < 0 || !this.blank()) this.started = true;
     return e;
+  }
+
+  /** Whether the last match is a line break, blanks or trivia: what may come before the header. */
+  private blank(): boolean {
+    const k = this.kind;
+    return k === SKIP || k === Kind.Newline || ARCHITECTURE_TRIVIA[k] === 1;
   }
 
   /** `common`'s rules after TITLE: STRING, ID, NEWLINE, WHITESPACE, DIRECTIVE, comments. */
   private common(p: number, c: number): number {
     let e = -1;
     if (c === DQUOTE || c === APOSTROPHE) e = this.string(p, c);
-    if (e < 0 && isWord(c)) {
-      e = this.match(T.Id, idEnd(this.text, this.n, p));
-      this.started = true;
-    }
+    if (e < 0 && isWord(c)) e = this.match(T.Id, idEnd(this.text, this.n, p));
     if (e < 0 && isBreak(c)) e = this.match(Kind.Newline, p + this.newline(p));
     if (e < 0 && isBlank(c)) e = this.match(SKIP, this.blanks(p));
     if (e < 0 && c === PERCENT && this.text.charCodeAt(p + 1) === PERCENT)
@@ -138,10 +142,8 @@ class ArchitectureLexer extends RuleLexer {
     }
     if (c === COLON) return this.match(T.Colon, p + 1);
     const e = this.keywordOrId(p, KEYWORDS, T.Id);
-    if (e < 0) return e;
     // `architecture` is the header only as the first token; after it, the id v12 lexed (D902).
-    if (this.kind === T.Architecture && this.started) return this.match(T.Id, e);
-    this.started = true;
+    if (e >= 0 && this.kind === T.Architecture && this.started) return this.match(T.Id, e);
     return e;
   }
 

@@ -168,6 +168,11 @@ describe('rules', () => {
       [T.Id, 'foo'],
       [T.Id, 'architecture'],
     ]);
+    // So does any other token, and a character no rule matches.
+    for (const first of ['title My System\n', 'L\n', '"x" ', ': ', '@']) {
+      expect(of(first + 'architecture', T.Architecture)).toEqual([]);
+      expect(of(first + 'architecture', T.Id).map((t) => t.text)).toEqual(['architecture']);
+    }
     // Line breaks and comment lines before the header do not make it an id.
     expect(lexed('\n%% c\narchitecture architecture\narchitecture-beta').slice(-6)).toEqual([
       [T.Architecture, 'architecture'],

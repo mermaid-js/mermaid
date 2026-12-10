@@ -98,8 +98,10 @@ function v13Streams(source: string): { streams: Streams; bareHeaderTokens: numbe
     }
     // D812: v13 lexes bare `architecture` as a header keyword; v12 had only `architecture-beta`
     // and lexed bare `architecture` as `ID`. Normalise only that token so every other token of
-    // those sources stays gated against v12 Chevrotain.
-    if (name === 'architecture' && t.text === 'architecture') {
+    // those sources stays gated against v12 Chevrotain. The header is the first token after
+    // line breaks only (D902): one met later is not normalised, so it fails the gate.
+    const first = out.tokens.every(([n]) => n === 'NEWLINE');
+    if (first && name === 'architecture' && t.text === 'architecture') {
       bareHeaderTokens++;
       name = 'ID';
     }
