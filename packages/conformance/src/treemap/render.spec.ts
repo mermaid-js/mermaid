@@ -449,6 +449,34 @@ describe('treemap render: paints (D215, D227, D404, D406, D407)', () => {
     expect(attr(tree, rectOf(tree, groupOf(tree, 'c')), 'fill')).toBe('#555555');
   });
 
+  it('draws leaf labels and values in the leaf ink of their fill, sections in cScaleLabel (D898)', async () => {
+    const inks = (tree: SvgView, cls: string) =>
+      new Set(byClass(tree, cls).map((n) => attr(tree, n, 'fill')));
+    // neutral: cScaleLabel0 and 2 are #f4f4f4, which v12 drew on leaves too. On the page the ink
+    // is #333333 (a, b); inside the #555555 section (c) #333333 misses AA and black is taken.
+    const top = await render(probe('top-leaves'), literal('neutral'));
+    const inkOf = (name: string) =>
+      attr(
+        top.tree,
+        byClass(top.tree, 'treemapLabel').find(
+          (n) => attr(top.tree, n, 'data-id') === attr(top.tree, groupOf(top.tree, name), 'data-id')
+        ),
+        'fill'
+      );
+    expect([inkOf('a'), inkOf('b'), inkOf('c')]).toEqual(['#333333', '#333333', '#000000']);
+    // One leaf has a class with `color:red`, which still wins.
+    const { tree } = await render(probe('simple'), literal('neutral'));
+    expect(inks(tree, 'treemapLabel')).toEqual(new Set(['#000000', '#333333', 'red']));
+    expect(inks(tree, 'treemapValue')).toEqual(new Set(['#000000', '#333333', 'red']));
+    expect(attr(tree, byClass(tree, 'treemapSectionLabel')[0], 'fill')).toBe('#f4f4f4');
+    // An author's cScaleLabel<n> no longer reaches a leaf; the variable does.
+    const set = await render(
+      probe('simple'),
+      literal('redux-dark', { treemapLeafLabelColor: '#123456', cScaleLabel3: '#654321' })
+    );
+    expect(inks(set.tree, 'treemapLabel')).toEqual(new Set(['#123456', 'red']));
+  });
+
   it('gives equal names one colour, as v12 keyed its scales by name', async () => {
     const { tree } = await render(probe('shared-names'), literal('neutral'));
     const fills = byClass(tree, 'treemapSection')

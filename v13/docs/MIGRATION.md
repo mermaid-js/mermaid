@@ -2579,7 +2579,7 @@ light branch in the three dark redux and neo themes, and another rule for an aut
 in `redux`, `base` and `neo`. `treemapTitleFontSize` is 14 px, as v12's `.treemapTitle`, and
 `treemapTitleColor` follows core's `titleColor`, which differs from v12's in `base`, `redux` and
 `redux-color`. What changed (`packages/conformance/src/treemap/theme.spec.ts` lists each one);
-only section outlines and the title change:
+in this table only section outlines and the title change (leaf labels are below):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -2591,6 +2591,42 @@ only section outlines and the title change:
 | `neo-dark` | The light branch: peers 10 points under the slot, so on its black slots the same black | The dark rule: 10 points over every slot | D406 |
 | `redux`, `base`, `neo` | An author's `cScale<n>` moved its peer by another rule: `redux` kept the theme's own peer, `base` and `neo` darkened the author's slot by 35 points | The theme's rule over the author's slot (10 points), as without the override | D406 |
 | `base` (with or without `darkMode`), `redux`, `redux-color` | The title in v12's `titleColor` (`rgb(8.5, 5.75, 0)` in `base`, `#000000` in the redux themes) | Core's `titleColor` (`#333333`, `#28253d`), which every type's titles take | D407, R-THEME-9 |
+
+### Treemap leaf labels
+
+A leaf's label and value take their ink from what the leaf is drawn on (D898). v12 drew them at
+`cScaleLabel` of the leaf's own name, while the leaf's fill is `cScale` of its parent's name, so
+the ink was chosen for another colour than the one it was drawn on.
+
+- A leaf directly under the root has no fill. Its ink is `treemapLeafLabelColor` (also
+  `themeVariables.treemap.leafLabelColor`; CSS `--mermaid-treemapLeafLabelColor`), which follows
+  `scaleLabelColor`.
+- A leaf inside a section is drawn on that section's colour: the section at 60% over the page,
+  then the leaf at 30%. Its ink is `cScaleLeafLabel<n>`, `n` being the section's `cScale` slot:
+  `scaleLabelColor` where that reaches 4.5:1 on the fill, else black or white.
+
+Both reach 4.5:1 in every theme, with and without `darkMode`
+(`packages/conformance/src/treemap/leaf-ink.spec.ts`). Sections do not change.
+
+| Themes | v12 | v13 |
+| --- | --- | --- |
+| `default` | Leaves whose name took slot 0 or 3: white, 1.05:1 on the palest leaf and invisible on a leaf directly under the root | `#000000` |
+| `neutral` | Leaves whose name took slot 0 or 2: `#f4f4f4`, 1.03:1 on the palest leaf | `#333333`, and `#000000` on the darker greys |
+| `redux-dark`, `neo-dark` | `#e0dfdf`, or black from slot 8, 1.09:1 at worst | `#e0dfdf`, and `#000000` on the light fills |
+| `redux-dark-color` | Each slot's near-black ink, 1.51:1 on a leaf directly under the root | `#000000` inside a section, `#e0dfdf` under the root |
+| `base`, `dark`, `forest`, `neo`, `redux`, `redux-color` | `scaleLabelColor` in every slot | The same colour. With `darkMode`, `base`, `neo` and `redux` take black or white on some fills |
+
+What to change:
+
+- **`themeVariables.cScaleLabel<n>` no longer colours a leaf's text.** It still colours a
+  section's. Set `treemapLeafLabelColor` for all leaves, `cScaleLeafLabel<n>` for the leaves on
+  one fill, or a `classDef` with `color` for some.
+- Your `treemapLeafLabelColor` is drawn as written on every leaf. Your `scaleLabelColor` reaches
+  a leaf where it has 4.5:1 on that leaf's fill.
+- The contrast holds for each theme's own colours, one section deep. In a section inside another
+  section the outer colour shows through, and the text can fall below 4.5:1. With your own
+  `background` or `cScale<n>`, check the leaf text too. Set `treemapLeafLabelColor` or a
+  `classDef` if it needs another ink.
 
 ## Treemap SVG structure
 

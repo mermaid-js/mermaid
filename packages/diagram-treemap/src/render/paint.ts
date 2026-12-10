@@ -14,8 +14,13 @@ export interface Paints {
   readonly fill: (slot: number) => Paint;
   /** Fill slot → a section's stroke: 0 is `transparent`, n is `cScalePeer<n - 1>`. */
   readonly peer: (slot: number) => Paint;
-  /** Label slot → `cScaleLabel<slot>`. */
+  /** A section's label slot → `cScaleLabel<slot>`. */
   readonly label: (slot: number) => Paint;
+  /**
+   * A leaf's label and value, by its fill slot (D898): 0, on the page, is
+   * `treemapLeafLabelColor`; n, inside a section, is `cScaleLeafLabel<n - 1>`.
+   */
+  readonly leafLabel: (slot: number) => Paint;
   readonly title: Paint;
 }
 
@@ -36,10 +41,21 @@ export function paints(theme: Theme, layout: TreemapLayout): Paints {
   const peers = new Map<number, Paint>();
   for (const s of layout.sections)
     if (s.fill > 0 && !peers.has(s.fill)) peers.set(s.fill, theme.color(`cScalePeer${s.fill - 1}`));
+  // A leaf too small for text declares no ink: each one is a contrast rule in the CSS.
+  const inks = new Map<number, Paint>();
+  for (const l of layout.leaves)
+    if ((l.label || l.valueText) && !inks.has(l.fill))
+      inks.set(
+        l.fill,
+        l.fill === 0
+          ? theme.color('treemapLeafLabelColor')
+          : theme.color(`cScaleLeafLabel${l.fill - 1}`)
+      );
   return {
     fill: (slot) => (slot === 0 ? TRANSPARENT : (scale[slot - 1] ?? CURRENT_COLOR)),
     peer: (slot) => (slot === 0 ? TRANSPARENT : (peers.get(slot) ?? CURRENT_COLOR)),
     label: (slot) => labels[slot] ?? CURRENT_COLOR,
+    leafLabel: (slot) => inks.get(slot) ?? CURRENT_COLOR,
     title: layout.title ? theme.color('treemapTitleColor') : CURRENT_COLOR,
   };
 }
