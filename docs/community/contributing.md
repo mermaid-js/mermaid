@@ -10,6 +10,9 @@ You decided to take part in the development? Welcome!
 
 We are trying to make our guidelines for you as explicit and detailed as possible.
 
+> **💡 Tip**
+> **Contributing to Mermaid v13?** Development for v13 happens on the [`develop`](https://github.com/mermaid-js/mermaid/tree/develop) branch, which includes an updated [v13 Contributing Guide](https://github.com/mermaid-js/mermaid/blob/develop/packages/docs/community/contributing.md), the [v13 Agent Guide (`AGENTS.md`)](https://github.com/mermaid-js/mermaid/blob/develop/AGENTS.md), and built-in [AI Agent Skills for Mermaid v13](#ai-agent-skills-for-mermaid-v13) — including [`review-pr`](https://github.com/mermaid-js/mermaid/blob/develop/.agents/skills/review-pr/SKILL.md) and [`migrate-pr-v13`](https://github.com/mermaid-js/mermaid/blob/develop/.agents/skills/migrate-pr-v13/SKILL.md).
+
 ## Initial Setup
 
 Initial setup consists of 3 main steps:
@@ -167,6 +170,46 @@ gitGraph LR:
 ```
 
 To prepare a new version for release the maintainers create a `release/vX.X.X` branch from `develop` for testing. Once the release happens we add a tag to the `release` branch and merge it with `master`. The live product and on-line documentation are what is in the `master` branch.
+
+## AI Agent Skills for Mermaid v13
+
+Mermaid v13 is now developed on the [`develop`](https://github.com/mermaid-js/mermaid/tree/develop) branch (see [Try the Mermaid v13 beta](../intro/v13-alpha.md) and the [v13 Contributing Guide](https://github.com/mermaid-js/mermaid/blob/develop/packages/docs/community/contributing.md)). To help contributors and maintainers work within v13's package layout and architecture rules, `develop` ships an agent guide and a set of reusable AI agent skills.
+
+- **Agent guide:** [`AGENTS.md`](https://github.com/mermaid-js/mermaid/blob/develop/AGENTS.md) (referenced by [`CLAUDE.md`](https://github.com/mermaid-js/mermaid/blob/develop/CLAUDE.md)) documents v13's repository layout, ESLint and architectural rules, test commands, visual fixture workflow, and pull request conventions.
+- **Cross-agent discovery:** Shared skills follow the open [Agent Skills](https://agentskills.io) format under [`.agents/skills/`](https://github.com/mermaid-js/mermaid/tree/develop/.agents/skills) so tools such as Codex, Gemini CLI, Cursor, and GitHub Copilot discover them automatically.
+- **Claude Code discovery:** [`.claude/skills/`](https://github.com/mermaid-js/mermaid/tree/develop/.claude/skills) exposes the shared skills via pointers to `.agents/skills/` (keeping a single source of truth) alongside Claude Code-specific workflow skills.
+- **Manual or other-agent use:** You can point any coding agent directly at a skill's `SKILL.md` file, or read the skill instructions and bundled reference docs yourself.
+
+### Available v13 Skills
+
+| Skill                  | Location on `develop`                                                                                                                                                                                                                                                                       | What it does                                                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`review-pr`**        | [`.agents/skills/review-pr/SKILL.md`](https://github.com/mermaid-js/mermaid/blob/develop/.agents/skills/review-pr/SKILL.md)<br />Pointer: [`.claude/skills/review-pr/SKILL.md`](https://github.com/mermaid-js/mermaid/blob/develop/.claude/skills/review-pr/SKILL.md)                       | Reviews a v13 pull request targeting `develop`, or self-checks your current branch before you mark a PR ready, against repository rules, the linked issue, and runtime correctness.           |
+| **`migrate-pr-v13`**   | [`.agents/skills/migrate-pr-v13/SKILL.md`](https://github.com/mermaid-js/mermaid/blob/develop/.agents/skills/migrate-pr-v13/SKILL.md)<br />Pointer: [`.claude/skills/migrate-pr-v13/SKILL.md`](https://github.com/mermaid-js/mermaid/blob/develop/.claude/skills/migrate-pr-v13/SKILL.md)   | Evaluates an open v12 pull request or branch against v13 and either prepares a close/supersede verdict or ports the change onto v13's package and plugin architecture.                        |
+| **`port-diagram-v13`** | [`.claude/skills/port-diagram-v13/SKILL.md`](https://github.com/mermaid-js/mermaid/blob/develop/.claude/skills/port-diagram-v13/SKILL.md)<br />Guide: [`v13/docs/agents/port-diagram/README.md`](https://github.com/mermaid-js/mermaid/blob/develop/v13/docs/agents/port-diagram/README.md) | Recipe for porting a v12 diagram type into a v13 `packages/diagram-<type>` package: ticket breakdown, tokenizer-first parser, v12 oracle parity, renderer, language support, and integration. |
+| **`release-beta`**     | [`.claude/skills/release-beta/SKILL.md`](https://github.com/mermaid-js/mermaid/blob/develop/.claude/skills/release-beta/SKILL.md)<br />Guide: [`v13/docs/RELEASING.md`](https://github.com/mermaid-js/mermaid/blob/develop/v13/docs/RELEASING.md)                                           | Maintainer workflow for running preflight checks, versioning v13 beta packages with Changesets, rehearsing on a local registry, and publishing/tagging releases to npm.                       |
+| **`pr-perf-review`**   | [`.claude/skills/pr-perf-review/SKILL.md`](https://github.com/mermaid-js/mermaid/blob/develop/.claude/skills/pr-perf-review/SKILL.md)                                                                                                                                                       | Maintainer workflow (for the `builder` host) that measures how merging a v13 pull request affects flowchart render speed, output, and bundle size using the short screening profile.          |
+
+### Reviewing a PR with `review-pr`
+
+The [`review-pr`](https://github.com/mermaid-js/mermaid/blob/develop/.agents/skills/review-pr/SKILL.md) skill (also available in Claude Code via [`.claude/skills/review-pr/SKILL.md`](https://github.com/mermaid-js/mermaid/blob/develop/.claude/skills/review-pr/SKILL.md)) complements CI, automated bots, and the structural audit by focusing on what automated checks cannot see: architectural decisions that need maintainer sign-off, rules enforced only by convention, whether the implementation matches its linked issue, and how the code behaves when run.
+
+- **Self-check before marking a PR ready:** invoke `/review-pr` with no arguments to review your current branch against `origin/develop`.
+- **Review an open PR locally:** invoke `/review-pr <pr-number-or-url>` to generate a structured verdict and findings without posting to GitHub.
+- **Post a review comment:** add `post` (`/review-pr <pr-number-or-url> post`) when you want the skill to submit its findings as a GitHub `COMMENT` review.
+
+`review-pr` is report-only — it never edits code, pushes commits, merges PRs, or approves visual diffs. You can also browse its bundled [review checklists](https://github.com/mermaid-js/mermaid/blob/develop/.agents/skills/review-pr/references/checklists.md) and [past findings](https://github.com/mermaid-js/mermaid/blob/develop/.agents/skills/review-pr/references/past-findings.md) directly.
+
+### Migrating a v12 PR with `migrate-pr-v13`
+
+If you have an open pull request or branch written against Mermaid v12, **do not** `git rebase`, `git merge`, or `git cherry-pick` it directly onto v13 `develop`. In v13, diagram types live in separate `packages/diagram-*` packages, parsers are hand-written instead of Jison or Langium, rendering is DOM-free through `SvgWriter`, and optional features live in `packages/plugin-*` and `packages/layout-*`.
+
+The [`migrate-pr-v13`](https://github.com/mermaid-js/mermaid/blob/develop/.agents/skills/migrate-pr-v13/SKILL.md) skill (Claude Code pointer at [`.claude/skills/migrate-pr-v13/SKILL.md`](https://github.com/mermaid-js/mermaid/blob/develop/.claude/skills/migrate-pr-v13/SKILL.md)) walks through the migration workflow:
+
+1. **Evaluate before coding:** reproduce the issue or check the intended behavior on current v13 `develop`, and prepare a clear close/supersede verdict if v13 already fixes it or the v12 path no longer applies.
+2. **Port cleanly onto v13:** map the v12 files to their v13 packages, write a failing unit spec first, adapt the implementation to v13's pipeline, check visual fixtures, add any required changeset, and run the v13 verification gates.
+
+The skill also bundles a [v12 → v13 file map](https://github.com/mermaid-js/mermaid/blob/develop/.agents/skills/migrate-pr-v13/references/file-map.md) and [adaptation patterns](https://github.com/mermaid-js/mermaid/blob/develop/.agents/skills/migrate-pr-v13/references/adaptation-patterns.md) that are useful even when migrating a PR manually.
 
 ## Checkout a New Branch
 
