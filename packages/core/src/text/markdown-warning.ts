@@ -26,11 +26,84 @@ const hasPair = (text: string): boolean =>
   (text.includes('*') || text.includes('_')) &&
   (text.match(RE_PAIR)?.some((m) => m > '%' && m < '`') ?? false);
 
+const RE_SPAN = /\$\$[\s\S]*?\$\$|`[^`]*`/g;
+const RE_WORD = /\w/;
+const RE_SPACE = /\s/;
+
+// Replace math and code spans with a single neutral non-space char (or `\n` if multi-line) so
+// links inside them disappear while `[`code`](url)` stays valid and multi-line spans still break.
+const stripSpans = (text: string): string =>
+  text.includes('`') || text.includes('$$')
+    ? text.replace(RE_SPAN, (m) => (m.includes('\n') ? '\n' : '.'))
+    : text;
+
+const linkOpener = (text: string, i: number): number => {
+  const prev = text[i - 1] === '!' ? text[i - 2] : text[i - 1];
+  return prev === undefined || !RE_WORD.test(prev) ? i : -1;
+};
+
+const nextLineEnd = (text: string, from: number): number => {
+  const nl = text.indexOf('\n', from);
+  return nl === -1 ? text.length : nl;
+};
+
+const findNextParen = (text: string, from: number, cached: number): number => {
+  if (cached >= from) return cached;
+  const found = text.indexOf(')', from);
+  return found === -1 ? text.length : found;
+};
+
+const isLinkClose = (
+  text: string,
+  close: number,
+  open: number,
+  lastNonSpace: number,
+  lineEnd: number
+): boolean => {
+  if (open === -1 || lastNonSpace <= open || text[close + 1] !== '(') return false;
+  const dest = close + 2;
+  const ch = dest < lineEnd ? text[dest] : undefined;
+  return ch !== undefined && ch !== ')' && !RE_SPACE.test(ch);
+};
+
+const isNonSpace = (ch: string | undefined): boolean => ch !== undefined && !RE_SPACE.test(ch);
+
+// Strictly O(n): skips `$$…$$` math and `` `…` `` code spans, and matches a Markdown link
+// `[text](url)` or image `![alt](url)` on one line (non-empty text/alt and destination, not
+// after a word character so `arr[0](x)` stays text).
+function hasLink(raw: string): boolean {
+  if (!raw.includes('](')) return false;
+  const text = stripSpans(raw);
+  if (!text.includes('](')) return false;
+  const opens: number[] = [];
+  let lineEnd = nextLineEnd(text, 0);
+  let nextParen = -1;
+  let lastNonSpace = -1;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\n') {
+      opens.length = 0;
+      lineEnd = nextLineEnd(text, i + 1);
+    } else if (ch === '[') {
+      opens.push(linkOpener(text, i));
+    } else if (ch === ']' && isLinkClose(text, i, opens.pop() ?? -1, lastNonSpace, lineEnd)) {
+      nextParen = findNextParen(text, i + 3, nextParen);
+      if (nextParen < lineEnd) return true;
+    } else if (isNonSpace(ch)) {
+      lastNonSpace = i;
+    }
+  }
+  return false;
+}
+
+const hasMarkdown = (text: string): boolean => hasPair(text) || hasLink(text);
+
 /**
- * Whether `label`, read by {@link labelSource} with `options` and `config`, is plain and holds a
- * pair of emphasis marks around text: markdown the render draws as written (D800). A markdown
- * string, quoted or marked by the parser, and every label under `markdownAlwaysOn` are read as
- * markdown, so they never count.
+ * Whether `label`, read by {@link labelSource} with `options` and `config`, is plain and holds
+ * emphasis marks, a Markdown link, or a Markdown image: markdown the render draws as written
+ * (D800). A markdown string, quoted or marked by the parser, and every label under
+ * `markdownAlwaysOn` are read as markdown, so they never count.
  */
 export const markdownOutside = (
   label: string,
@@ -38,7 +111,7 @@ export const markdownOutside = (
   config?: LabelConfig
 ): boolean => {
   const source = labelSource(label, options, config);
-  return source.markup === 'plain' && hasPair(source.text);
+  return source.markup === 'plain' && hasMarkdown(source.text);
 };
 
 /** The part of a render's context {@link readLabel} reads. */
@@ -46,11 +119,11 @@ export type MarkdownWarningContext = Pick<RenderContext, 'config' | 'warn' | 'in
 
 /**
  * {@link labelSource} of `label` with `options` and `ctx.config`, giving the render its
- * {@link MARKDOWN_NOT_READ} warning when the label is plain and holds an emphasis pair. Call it
- * for every label, in place of `labelSource`. The render gets the warning once however many
- * labels hold markdown: it goes through `ctx.inline.warn`, which the API always sets and which
- * gives a code and message once per render. A context without `inline` (a diagram called
- * without `mermaid`) gets it from every such label.
+ * {@link MARKDOWN_NOT_READ} warning when the label is plain and holds emphasis marks, a Markdown
+ * link, or a Markdown image. Call it for every label, in place of `labelSource`. The render gets
+ * the warning once however many labels hold markdown: it goes through `ctx.inline.warn`, which
+ * the API always sets and which gives a code and message once per render. A context without
+ * `inline` (a diagram called without `mermaid`) gets it from every such label.
  */
 export function readLabel(
   label: string,
@@ -58,7 +131,7 @@ export function readLabel(
   ctx: MarkdownWarningContext
 ): LabelSource {
   const source = labelSource(label, options, ctx.config);
-  if (source.markup === 'plain' && hasPair(source.text))
+  if (source.markup === 'plain' && hasMarkdown(source.text))
     (ctx.inline?.warn ?? ctx.warn)(MARKDOWN_NOT_READ);
   return source;
 }

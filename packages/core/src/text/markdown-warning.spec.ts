@@ -28,6 +28,23 @@ const COUNTED = [
   'a<br>*b*',
   '`a span\nover two lines` and **b**',
   '**b** then `a span\nover two lines`',
+  '[Mermaid](https://mermaid.js.org)',
+  '[text](url)',
+  '[text](https://example.com "title")',
+  "See [docs](/docs/intro 'Guide') here",
+  '([text](url))',
+  'line one\\n[text](url)',
+  'a<br>[text](url)',
+  '`code` and [text](url)',
+  '[`code`](https://example.com)',
+  '$$x$$ and [text](url)',
+  '[Wiki](https://en.wikipedia.org/wiki/Foo_(bar))',
+  '[foo [bar]](https://example.com)',
+  '![logo](https://example.com/logo.png)',
+  '![alt](img.png "title")',
+  'Icon ![logo](img.png) here',
+  '[![alt](https://example.com/img.png)](https://example.com)',
+  'line one\\n![alt](img.png)',
 ];
 const NOT_COUNTED = [
   'snake_case',
@@ -56,6 +73,32 @@ const NOT_COUNTED = [
   '- a note that starts like a list',
   '<b>b</b> <i>i</i>',
   'plain text',
+  '[x]',
+  'fn(a)',
+  'arr[0](x)',
+  'arr![0](x)',
+  '[INFO] arr[0](x)',
+  '[]()',
+  '[](url)',
+  '[text]()',
+  '[ ](url)',
+  '[text](   )',
+  '![]()',
+  '![](url)',
+  '![alt]()',
+  '[text] (url)',
+  '[text\nmore](url)',
+  '[text](url\nmore)',
+  '[text](url',
+  'text](url)',
+  '`[text](url)`',
+  '`![alt](url)`',
+  'a `[text](url)` b',
+  '`code [with` and `more](url)`',
+  '[a `b\nc`](url)',
+  '$$[a](b)$$',
+  '$$![a](b)$$',
+  '$$a\n[b](c)\nd$$',
 ];
 
 describe('markdownOutside (D800)', () => {
@@ -70,11 +113,17 @@ describe('markdownOutside (D800)', () => {
   it('does not count a markdown string, quoted or marked by a parser', () => {
     expect(markdownOutside('"`**b**`"')).toBe(false);
     expect(markdownOutside('**b**', { markdown: true })).toBe(false);
+    expect(markdownOutside('"`[text](https://example.com)`"')).toBe(false);
+    expect(markdownOutside('[text](https://example.com)', { markdown: true })).toBe(false);
+    expect(markdownOutside('"`![alt](img.png)`"')).toBe(false);
+    expect(markdownOutside('![alt](img.png)', { markdown: true })).toBe(false);
   });
 
   it('does not count with markdownAlwaysOn: every label is read as markdown', () => {
     expect(markdownOutside('**b**', {}, ON)).toBe(false);
     expect(markdownOutside('**b**', {}, { markdownAlwaysOn: false })).toBe(true);
+    expect(markdownOutside('[text](https://example.com)', {}, ON)).toBe(false);
+    expect(markdownOutside('![alt](img.png)', {}, ON)).toBe(false);
   });
 
   it('does not count when a diagram section sets markdownAlwaysOn', () => {
@@ -114,9 +163,26 @@ describe('readLabel and warnMarkdownOutside (D800)', () => {
 
   it('gives one warning per render, however many labels hold markdown', () => {
     const { ctx, warnings } = render();
-    for (const label of ['**a**', '_b_', 'plain', '*c*', '__d__']) readLabel(label, {}, ctx);
+    for (const label of [
+      '**a**',
+      '_b_',
+      'plain',
+      '*c*',
+      '__d__',
+      '[link](https://example.com)',
+      '![alt](img.png)',
+    ])
+      readLabel(label, {}, ctx);
     warnMarkdownOutside('**e**', { markdown: false }, ctx);
     expect(warnings).toEqual([MARKDOWN_NOT_READ]);
+  });
+
+  it('warns once for a plain link or image label alone', () => {
+    for (const label of ['[docs](https://example.com)', '![logo](img.png)']) {
+      const { ctx, warnings } = render();
+      readLabel(label, {}, ctx);
+      expect(warnings).toEqual([MARKDOWN_NOT_READ]);
+    }
   });
 
   it('gives it again in the next render', () => {
@@ -153,5 +219,42 @@ describe('readLabel and warnMarkdownOutside (D800)', () => {
     const { ctx, warnings } = render({}, false);
     warnMarkdownOutside('**b**', {}, ctx);
     expect(warnings).toEqual([MARKDOWN_NOT_READ]);
+  });
+});
+
+describe('markdownOutside linear time', () => {
+  const repsFor = (run: () => unknown): number => {
+    let reps = 1;
+    for (;;) {
+      const t0 = Date.now();
+      for (let r = 0; r < reps; r++) run();
+      if (Date.now() - t0 >= 8 || reps >= 1024) return reps;
+      reps *= 2;
+    }
+  };
+
+  const SHAPES: [string, (n: number) => string][] = [
+    ['unclosed link destinations', (n) => ')' + '[a](b'.repeat(n)],
+    ['unclosed link destinations across lines', (n) => '[a](b\n'.repeat(n) + ')'],
+    ['nested brackets before unclosed destinations', (n) => '['.repeat(n) + ']('.repeat(n)],
+  ];
+
+  it.each(SHAPES)('runs in linear time on %s', (_name, build) => {
+    const small = build(2_000);
+    const large = build(8_000);
+    expect(markdownOutside(small)).toBe(false);
+    expect(markdownOutside(large)).toBe(false);
+    const reps = repsFor(() => markdownOutside(small));
+    let minRatio = Infinity;
+    for (let t = 0; t < 5; t++) {
+      const t0 = Date.now();
+      for (let r = 0; r < reps; r++) markdownOutside(small);
+      const smallMs = Math.max(1, Date.now() - t0);
+      const t1 = Date.now();
+      for (let r = 0; r < reps; r++) markdownOutside(large);
+      const largeMs = Date.now() - t1;
+      minRatio = Math.min(minRatio, largeMs / smallMs);
+    }
+    expect(minRatio).toBeLessThan(8);
   });
 });
