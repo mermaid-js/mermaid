@@ -88,16 +88,24 @@ describe('a block as a state of the host', () => {
     expect(gapIn).toBeLessThan(10);
   });
 
-  it('sizes the box to the inner diagram plus its padding and title strip', async () => {
+  it('sizes the box to the inner diagram plus its 8 px frame and title band', async () => {
     const { svg } = await createMermaid().render('host', LOGIN);
     const inner = roots(svg)[1]!;
     const box = nodeBox(svg, 'login');
-    // 8 px around the inner diagram; the title strip on top is the title's line plus 6 px
-    // above and below it.
+    const panelMatch =
+      /<g class="node embed" data-id="login"[^>]*><rect [^>]*\/><rect class="embed-panel" ([^>]*)\/>/.exec(
+        svg
+      )!;
+    const panel = ` ${panelMatch[1]!}`;
+    // 8 px host frame on left, right and bottom; title band sits directly above the panel.
     expect(box.width).toBe(Number(attr(inner, 'width')) + 16);
-    const strip = box.height - Number(attr(inner, 'height')) - 16;
+    const strip = box.height - Number(attr(inner, 'height')) - 8;
     expect(strip).toBeGreaterThan(12);
     expect(strip).toBeLessThan(40);
+    expect(Number(attr(panel, 'width'))).toBe(Number(attr(inner, 'width')));
+    expect(Number(attr(panel, 'height'))).toBe(Number(attr(inner, 'height')));
+    expect(attr(panel, 'rx')).toBe('4');
+    expect(attr(panel, 'fill')).toBe('var(--_ebk)');
     expect(svg).toMatch(
       /<g class="node embed" data-id="login"[^>]*role="img" aria-label="Login flow"/
     );
@@ -142,7 +150,7 @@ describe('a block as a state of the host', () => {
     assertInert(svg);
   });
 
-  it('takes class, classDef and style on its frame', async () => {
+  it('takes class, classDef and style on its frame while keeping the panel canvas-coloured (D903)', async () => {
     const text = [
       'stateDiagram-v2',
       '  mermaid model["Data model"] {',
@@ -155,11 +163,32 @@ describe('a block as a state of the host', () => {
       '  [*] --> model',
     ].join('\n');
     const { svg } = await createMermaid().render('host', text);
-    const g = /<g class="node embed dashed" data-id="model"[^>]*><rect [^>]*>/.exec(svg);
+    const g =
+      /<g class="node embed dashed" data-id="model"[^>]*><rect [^>]*><rect class="embed-panel" [^>]*>/.exec(
+        svg
+      );
     expect(g?.[0]).toContain('stroke="#ff0000"');
     expect(g?.[0]).toContain('stroke-dasharray="4"');
-    expect(g?.[0]).toContain('fill="none"');
+    expect(g?.[0]).toContain('fill="var(--_sbg)"');
+    expect(g?.[0]).toContain('rx="12"');
+    expect(g?.[0]).toContain('fill="var(--_ebk)"');
     assertInert(svg);
+  });
+
+  it('colours the host frame with an author style fill, keeps the panel on embedBkg, and inks the title', async () => {
+    const text = [LOGIN, '  style login fill:#23254a'].join('\n');
+    const m = createMermaid();
+    m.initialize({ theme: 'default' });
+    const { svg } = await m.render('host', text);
+    const g =
+      /<g class="node embed" data-id="login"[^>]*><rect ([^>]*)\/><rect class="embed-panel" ([^>]*)\/>/.exec(
+        svg
+      )!;
+    expect(attr(` ${g[1]!}`, 'fill')).toBe('#23254a');
+    expect(attr(` ${g[1]!}`, 'rx')).toBe('5');
+    expect(attr(` ${g[2]!}`, 'fill')).toBe('var(--_ebk)');
+    expect(attr(` ${g[2]!}`, 'rx')).toBeUndefined();
+    expect(svg).toMatch(/<text[^>]*fill="#ffffff"[^>]*>Login flow<\/text>/);
   });
 });
 

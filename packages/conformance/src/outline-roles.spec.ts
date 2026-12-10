@@ -30,8 +30,15 @@ const TYPES = [...OUTLINE_CASES].flatMap(([type, { dirs, roles, plain }]) =>
 
 /** `<g class="outline-…">` around its one path: what the fixture drew. */
 const OUTLINED = /<g class="outline-[a-z]+"><path [^>]*\/><\/g>/g;
-/** What stays plain: arrowheads (a `marker` class on the leaf). */
-const PLAIN = [/<(?:path|circle) class="marker[^"]*"[^>]*\/>/g];
+/**
+ * What stays plain across every host: arrowheads (a `marker` class on the leaf) and an embedded
+ * diagram's inset canvas panel (`embed-panel`, D903), which is an unstroked backing rect so
+ * hand-drawn mode never hachures behind the inner diagram.
+ */
+const PLAIN = [
+  /<(?:path|circle) class="marker[^"]*"[^>]*\/>/g,
+  /<rect class="embed-panel"[^>]*\/>/g,
+];
 const SHAPE = /<(rect|circle|ellipse|polygon|line|path)\b[^>]*>/;
 const count = (s: string, re: RegExp): number => s.match(re)?.length ?? 0;
 
