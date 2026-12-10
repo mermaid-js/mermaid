@@ -106,6 +106,25 @@ export function attribute(text: string): MemberParts {
   };
 }
 
+/**
+ * Whether every `(` of the text is inside square brackets, as in the type annotation
+ * `Annotated[str, Doc("name")] filename`: the line is an attribute, not a method. v12 read any
+ * `)` as a method and moved the text after it to the return type (#5881).
+ */
+function parenthesesOnlyInBrackets(text: string): boolean {
+  let depth = 0;
+  let inBrackets = false;
+  for (const c of text) {
+    if (c === '[') depth++;
+    else if (c === ']') depth = Math.max(0, depth - 1);
+    else if (c === '(') {
+      if (depth === 0) return false;
+      inBrackets = true;
+    }
+  }
+  return inBrackets;
+}
+
 /** What one member line is (v12 `addMember`). */
 export type MemberLine =
   | { annotation: string }
@@ -124,7 +143,7 @@ export function readMember(line: string): MemberLine {
   if (text.startsWith('<<') && text.endsWith('>>')) {
     return { annotation: text.substring(2, text.length - 2) };
   }
-  if (text.indexOf(')') > 0) {
+  if (text.indexOf(')') > 0 && !parenthesesOnlyInBrackets(text)) {
     const m = method(text);
     return m ? { member: m } : { invalid: true };
   }

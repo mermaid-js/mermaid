@@ -70,6 +70,17 @@ describe('class diagrams through the public API (#157)', () => {
     expect(m.renderSync(V2).svg).toContain('mermaid-class');
   });
 
+  it('draws a member with parentheses only inside square brackets as an attribute (#5881)', async () => {
+    const { svg } = await createMermaid().render(
+      'c1',
+      'classDiagram\n  class Thing {\n    + Annotated[str, Doc("name")] filename\n    +eat() bool\n  }\n'
+    );
+    expect(svg).toMatch(
+      /class="member attribute"[^>]*>[^<]*Annotated\[str, Doc\(&quot;name&quot;\)\] filename</
+    );
+    expect(svg).toMatch(/class="member method"[^>]*>[^<]*eat\(\) : bool</);
+  });
+
   it('reports a syntax error as a positioned MermaidError', async () => {
     const e = await rejection(createMermaid().render('c', 'classDiagram\n  class A\n  A <|-- \n'));
     expect(e).toBeInstanceOf(MermaidError);

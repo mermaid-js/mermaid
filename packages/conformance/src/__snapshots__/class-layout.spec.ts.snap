@@ -303,6 +303,7 @@ exports[`layered over parser-produced class graphs > lays out every corpus graph
   "class/pr-check/layout-swimlane-namespaces.mmd": 0,
   "class/pr-check/line-hops.mmd": 1,
   "class/pr-check/math-should-render-tex-in-every-class-label.mmd": 0,
+  "class/pr-check/member-parentheses-inside-brackets-issue-5881.mmd": 0,
   "class/visual-check/all-relationships-classic-look-neo-dark-theme.mmd": 0,
   "class/visual-check/all-relationships-classic-look-neo-theme.mmd": 0,
   "class/visual-check/all-relationships-classic-look-redux-color-theme.mmd": 0,
