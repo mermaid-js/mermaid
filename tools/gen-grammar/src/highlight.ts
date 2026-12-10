@@ -749,10 +749,11 @@ const LEZER_OWN_MODES: Record<string, LezerRow[]> = {
     ['[^#\\n]+|\\n', 'Other', null, false],
   ],
   // The rest of the text after an unclosed directive with no word argument: only a line or
-  // paragraph separator ends it (D884). Entered only from a directive's rows (`lezerRows`).
+  // paragraph separator ends it, and the directive takes that and the whitespace behind it
+  // (D884). Entered only from a directive's rows (`lezerRows`).
   [DIRECTIVE_REST]: [
+    ['[\\u2028\\u2029]\\s*', 'Meta', null, true],
     ['[^\\u2028\\u2029]+', 'Meta', null, false],
-    ['', 'Other', null, true],
   ],
 };
 

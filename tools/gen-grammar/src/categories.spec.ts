@@ -211,6 +211,21 @@ describe('four-way highlighting agreement', () => {
     expect(agreement(type, lezer, UNCLOSED_WORD_FORMS).disagreements).toEqual({});
   }, 120_000);
 
+  it('Lezer gives an unclosed directive the range core gives it', async () => {
+    const lezer = (await highlighters('flowchart')).find(([name]) => name === 'Lezer')?.[1];
+    // The separator that ends the rest of the text, and the blanks behind it, are the directive's.
+    const rest = 'flowchart TD\n  A --> B\n  %%{init: {"a": 1}\u2028\n  B --> C';
+    const separator = rest.indexOf('\u2028');
+    expect(lezer?.(rest).slice(separator, separator + 5)).toEqual([
+      ...Array.from({ length: 4 }, () => 'Meta'),
+      'Variable',
+    ]);
+    // A name further away than the tokenizer looks ahead: the opener is no part of the string.
+    const far = `flowchart TD\n  A["x%%{${' '.repeat(5000)}wrap dark"] --> B`;
+    const opener = far.indexOf('%%{');
+    expect(lezer?.(far).slice(opener - 1, opener + 3)).toEqual(['String', 'Meta', 'Meta', 'Meta']);
+  }, 120_000);
+
   it('Lezer stays linear in the number of directive openers', async () => {
     const lezer = (await highlighters('flowchart')).find(([name]) => name === 'Lezer')?.[1];
     expect(lezer).toBeDefined();
@@ -222,6 +237,8 @@ describe('four-way highlighting agreement', () => {
     // Many openers before the one `}%%` that closes them all, many that nothing closes, and a
     // long run of blanks that no directive follows, without and with a directive after it.
     const sources = [
+      // Blanks before an unclosed directive: one token with it, not one each.
+      (n: number) => `flowchart TD\n${' '.repeat(n)}%%{wrap dark\n  A --> B`,
       (n: number) => `flowchart TD\n${' '.repeat(n)}A --> B`,
       (n: number) => `flowchart TD\n${' '.repeat(n)}A --> B\n  %%{init: {}}%%\n  B --> C`,
       (n: number) => `flowchart TD\n  %%{init: {"a": "${'%%{b '.repeat(n)}"}}%%\n  A --> B`,

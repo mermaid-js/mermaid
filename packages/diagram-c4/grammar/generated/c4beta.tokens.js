@@ -4,7 +4,7 @@ import { styleTags, tags as t } from '@lezer/highlight';
 import * as TERMS from './c4beta.parser.terms.js';
 
 /** mode -> [pattern, token, push target, pop] in priority order. */
-const TABLE = {"@frontMatterStart":[["(?=(?:[^\\S\\n]*\\n)*[^\\S\\n]*---[^\\S\\n]*(?:\\n|$))","Other","@frontMatterOpen",true],["","Other",null,true]],"@frontMatterOpen":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatterFirst",true],["[^\\S\\n]*\\n","Other",null,false]],"@frontMatterFirst":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatter",true],["","Other","@frontMatter",true]],"@frontMatter":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta",null,true],["[^\\S\\n]*#[^\\n]*","Comment",null,false],["^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))","Variable",null,false],["[^#\\n]+|\\n","Other",null,false]],"@directiveRest":[["[^\\u2028\\u2029]+","Meta",null,false],["","Other",null,true]],"INITIAL":[["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["c4-beta(?!\\w|-\\w)","Keyword",null,false],["context(?!\\w|-\\w)","Keyword",null,false],["container(?!\\w|-\\w)","Keyword",null,false],["component(?!\\w|-\\w)","Keyword",null,false],["dynamic(?!\\w|-\\w)","Keyword",null,false],["deployment(?!\\w|-\\w)","Keyword",null,false],["person(?!\\w|-\\w)","Keyword",null,false],["softwareSystem(?!\\w|-\\w)","Keyword",null,false],["group(?!\\w|-\\w)","Keyword",null,false],["deploymentNode(?!\\w|-\\w)","Keyword",null,false],["infrastructureNode(?!\\w|-\\w)","Keyword",null,false],["instances(?!\\w|-\\w)","Keyword",null,false],["on(?!\\w|-\\w)","Keyword",null,false],["off(?!\\w|-\\w)","Keyword",null,false],["TB(?!\\w|-\\w)","Keyword",null,false],["BT(?!\\w|-\\w)","Keyword",null,false],["LR(?!\\w|-\\w)","Keyword",null,false],["RL(?!\\w|-\\w)","Keyword",null,false],["direction(?!\\w|-\\w)","Keyword",null,false],["legend(?!\\w|-\\w)","Keyword",null,false],["style(?!\\w|-\\w)","Keyword",null,false],["title(?!\\w|-\\w)[^\\n\\r]*?(?=%%|[\\r\\n]|$)","Keyword",null,false],["accTitle(?!\\w|-\\w)[\\t ]*:[^\\n\\r]*?(?=%%|[\\r\\n]|$)","Keyword",null,false],["accDescr(?!\\w|-\\w)[\\t ]*:[^\\n\\r]*?(?=%%|[\\r\\n]|$)","Keyword",null,false],["accDescr(?!\\w|-\\w)\\s*\\{[\\s\\S]*?\\}","Keyword",null,false],["-->","Operator",null,false],["<--(?!>)","Operator",null,false],["<-->","Operator",null,false],["---(?![->])","Operator",null,false],[":::[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*","Variable",null,false],[":","Punctuation",null,false],[",","Punctuation",null,false],["\\{","Punctuation",null,false],["\\}","Punctuation",null,false],["(?<=(?:^|[\\n\\r])[\\t ]*)[0-9]+(?=[\\t ]*:)","Constant",null,false],["#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})(?!\\w)","Constant",null,false],["(?:rgba?|hsla?)\\((?:[^()\\n\\r%]|%(?!%))*\\)","Constant",null,false],["\"(?:[^\"\\\\\\r\\n]|\\\\.)*\"|'(?:[^'\\\\\\r\\n]|\\\\.)*'","String",null,false],["(?!(?:accTitle|accDescr)(?!\\w|-\\w))[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*","Variable",null,false],["\\r\\n|\\n|\\r","Other",null,false],["[\\t ]+","Other",null,false],["%%[^\\n\\r]*","Comment",null,false],["$","Other",null,false]]};
+const TABLE = {"@frontMatterStart":[["(?=(?:[^\\S\\n]*\\n)*[^\\S\\n]*---[^\\S\\n]*(?:\\n|$))","Other","@frontMatterOpen",true],["","Other",null,true]],"@frontMatterOpen":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatterFirst",true],["[^\\S\\n]*\\n","Other",null,false]],"@frontMatterFirst":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatter",true],["","Other","@frontMatter",true]],"@frontMatter":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta",null,true],["[^\\S\\n]*#[^\\n]*","Comment",null,false],["^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))","Variable",null,false],["[^#\\n]+|\\n","Other",null,false]],"@directiveRest":[["[\\u2028\\u2029]\\s*","Meta",null,true],["[^\\u2028\\u2029]+","Meta",null,false]],"INITIAL":[["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["c4-beta(?!\\w|-\\w)","Keyword",null,false],["context(?!\\w|-\\w)","Keyword",null,false],["container(?!\\w|-\\w)","Keyword",null,false],["component(?!\\w|-\\w)","Keyword",null,false],["dynamic(?!\\w|-\\w)","Keyword",null,false],["deployment(?!\\w|-\\w)","Keyword",null,false],["person(?!\\w|-\\w)","Keyword",null,false],["softwareSystem(?!\\w|-\\w)","Keyword",null,false],["group(?!\\w|-\\w)","Keyword",null,false],["deploymentNode(?!\\w|-\\w)","Keyword",null,false],["infrastructureNode(?!\\w|-\\w)","Keyword",null,false],["instances(?!\\w|-\\w)","Keyword",null,false],["on(?!\\w|-\\w)","Keyword",null,false],["off(?!\\w|-\\w)","Keyword",null,false],["TB(?!\\w|-\\w)","Keyword",null,false],["BT(?!\\w|-\\w)","Keyword",null,false],["LR(?!\\w|-\\w)","Keyword",null,false],["RL(?!\\w|-\\w)","Keyword",null,false],["direction(?!\\w|-\\w)","Keyword",null,false],["legend(?!\\w|-\\w)","Keyword",null,false],["style(?!\\w|-\\w)","Keyword",null,false],["title(?!\\w|-\\w)[^\\n\\r]*?(?=%%|[\\r\\n]|$)","Keyword",null,false],["accTitle(?!\\w|-\\w)[\\t ]*:[^\\n\\r]*?(?=%%|[\\r\\n]|$)","Keyword",null,false],["accDescr(?!\\w|-\\w)[\\t ]*:[^\\n\\r]*?(?=%%|[\\r\\n]|$)","Keyword",null,false],["accDescr(?!\\w|-\\w)\\s*\\{[\\s\\S]*?\\}","Keyword",null,false],["-->","Operator",null,false],["<--(?!>)","Operator",null,false],["<-->","Operator",null,false],["---(?![->])","Operator",null,false],[":::[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*","Variable",null,false],[":","Punctuation",null,false],[",","Punctuation",null,false],["\\{","Punctuation",null,false],["\\}","Punctuation",null,false],["(?<=(?:^|[\\n\\r])[\\t ]*)[0-9]+(?=[\\t ]*:)","Constant",null,false],["#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})(?!\\w)","Constant",null,false],["(?:rgba?|hsla?)\\((?:[^()\\n\\r%]|%(?!%))*\\)","Constant",null,false],["\"(?:[^\"\\\\\\r\\n]|\\\\.)*\"|'(?:[^'\\\\\\r\\n]|\\\\.)*'","String",null,false],["(?!(?:accTitle|accDescr)(?!\\w|-\\w))[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*","Variable",null,false],["\\r\\n|\\n|\\r","Other",null,false],["[\\t ]+","Other",null,false],["%%[^\\n\\r]*","Comment",null,false],["$","Other",null,false]]};
 /**
  * Trivia (comments, directives): no other token runs into one (the lexer never sees them).
  * Without the blanks a pattern starts with: see `triviaFrom`.
@@ -57,17 +57,23 @@ const START = new Modes(['INITIAL', '@frontMatterStart']);
 const LOOKAHEAD = 4096;
 
 /**
- * The first match of trivia `i` at or after `from` in `s`: [start, end], or null. The
- * blanks a trivia starts with are not in its pattern: searched for, they are read again from
- * every position of a long run of blanks. They are found behind the match instead.
+ * The first match of trivia `i` that starts at or after `from` in `s`: [start, end], or
+ * null. The blanks a trivia starts with are not in its pattern: searched for, they are read
+ * again from every position of a long run of blanks. They are found behind the match instead.
+ * A trivia whose blanks start before `from` is not one that starts there: it is the token at
+ * the position before, blanks included, and cuts nothing.
  */
 function triviaFrom(i, s, from) {
+  for (let m; (m = triviaAt(i, s, from)); from = m.index + Math.max(m[0].length, 1)) {
+    let at = m.index;
+    while (BLANKS_FIRST[i] && at > 0 && BLANK.test(s[at - 1])) at--;
+    if (at >= from) return [at, m.index + m[0].length];
+  }
+  return null;
+}
+function triviaAt(i, s, from) {
   TRIVIA[i].lastIndex = from;
-  const m = TRIVIA[i].exec(s);
-  if (!m) return null;
-  let at = m.index;
-  while (BLANKS_FIRST[i] && at > from && BLANK.test(s[at - 1])) at--;
-  return [at, m.index + m[0].length];
+  return TRIVIA[i].exec(s);
 }
 const BLANK = /[^\S\n]/;
 
@@ -106,10 +112,15 @@ function textOf(input) {
   return entry;
 }
 
-/** The first trivia start in (from, end) whose match ends by `end`; `end` if none. */
+/**
+ * The first trivia start in (from, end) whose match ends by `end`; `end` if none. A
+ * directive may end later: its rules read all the text (`farMatch`), and `entry.reach` is
+ * how far the cut depends on it.
+ */
 function nextTrivia(entry, from, end) {
   let cut = end;
   let exact = true;
+  entry.reach = 0;
   for (let i = 0; i < TRIVIA.length; i++) {
     const f = entry.found[i];
     if (!(f.from <= from && (f.at < 0 || from <= f.at))) {
@@ -122,8 +133,12 @@ function nextTrivia(entry, from, end) {
       f.end = m ? m[1] : -1;
     }
     if (f.at >= 0 && f.at < cut) {
+      const unclosed = i >= NEEDS_CLOSER.length;
       if (f.end <= end) cut = f.at;
-      else exact = false; // runs past the lookahead: the window may hold another match
+      else if (unclosed || NEEDS_CLOSER[i]) {
+        cut = f.at;
+        entry.reach = unclosed ? entry.text.length : f.end;
+      } else exact = false; // runs past the lookahead: the window may hold another match
     }
   }
   return exact ? cut : -1;
@@ -142,6 +157,7 @@ function ahead(input, whole) {
   input.peek(end - at - 1); // record the lookahead, as reading each character would
   if (whole) return entry.text.slice(at, end);
   const cut = nextTrivia(entry, at + 1, end);
+  if (entry.reach > end) input.peek(entry.reach - at - 1);
   if (cut >= 0) return entry.text.slice(at, cut);
   const s = entry.text.slice(at, end);
   const c = triviaCut(s, 1, s.length);
@@ -190,7 +206,8 @@ function farMatch(rule, input, text) {
   if (closerFrom(entry, at) >= 0 !== closed) return null;
   rule.re.lastIndex = at;
   const m = rule.re.exec(entry.text);
-  if (m) input.peek(closed ? m[0].length : entry.text.length - at);
+  // The last character: a peek past the end of the text records nothing.
+  if (m) input.peek(closed ? m[0].length : entry.text.length - at - 1);
   return m;
 }
 
