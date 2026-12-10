@@ -526,8 +526,12 @@ class C4Parser {
    */
   private header(): void {
     const { cursor: c } = this;
-    while (c.kind === Kind.Newline) c.next();
+    // A header may start at each skipped line break too, which a probe there records.
     c.tested(HEADER_KINDS);
+    while (c.kind === Kind.Newline) {
+      c.next();
+      c.tested(HEADER_KINDS);
+    }
     const k = c.kind;
     if (HEADERS.has(k)) {
       this.c4Type = this.text(c.pos) as C4Type;
