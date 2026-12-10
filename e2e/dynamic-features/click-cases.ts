@@ -159,6 +159,12 @@ export const CLICK_CASES: readonly ClickCase[] = [
     title: "sequence: a click on the actor's bottom box",
     text: sequence('link Alice: Dashboard @ https://example.com/dashboard'),
     targets: [{ label: 'Alice', where: 'bottom' }],
+    intended: {
+      reason:
+        'v12 binds the actor menu to the top box only (`if (!isFooter)`). v13 binds it to the ' +
+        "participant's top and bottom box, so a click on either opens the same menu.",
+      ref: 'D906',
+    },
   },
   {
     id: 'sequence-toggle',
