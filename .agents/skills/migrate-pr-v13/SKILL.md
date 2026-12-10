@@ -96,8 +96,8 @@ Verify every architectural constraint and target location before writing code:
    ```bash
    git switch -c <type>/<issue-or-pr>_<short-name> origin/develop
    ```
-   - **Same-repo / author's own PR branch:** finish and verify on the clean branch first, then reset and `--force-with-lease` the existing PR branch only after user confirmation.
-   - **External fork PR migrated by a maintainer:** keep the clean branch on `origin` and open a new PR targeting `develop` with `Supersedes #<old-pr>` (adding `Co-authored-by:` credit where appropriate), then close the old PR with a cross-link comment rather than force-pushing an unrelated v13 history onto an outsider's fork.
+   - **Same-repo / author's own PR branch:** finish and verify on the clean branch first, then reset and `--force-with-lease` the existing PR branch and add the `v13` label (`gh pr edit <n> -R mermaid-js/mermaid --add-label v13`) only after user confirmation.
+   - **External fork PR migrated by a maintainer:** keep the clean branch on `origin` and open a new PR targeting `develop` with `--label v13` and `Supersedes #<old-pr>` (adding `Co-authored-by:` credit where appropriate), then close the old PR with a cross-link comment rather than force-pushing an unrelated v13 history onto an outsider's fork.
 
 2. **Write a failing test first (red).**
    - For public rendering/API behaviour: add a `*.spec.ts` test beside the target module or in `packages/mermaid/src/<type>.spec.ts` calling `createMermaid().render()` or `renderSync()`.
@@ -163,5 +163,5 @@ Present a concise handoff matching `.github/pull_request_template.md`:
 - **Package & file mapping:** short table of v12 paths → v13 packages/files (including any dropped v12 artefacts).
 - **Visual & capture changes:** state PR-tier Argos counts (`0 added, 0 changed` if `argos/mermaid` will skip) separately from `nightly-check` fixture additions (explaining why existing fixtures were not extended), and per D863 explain any changes to `packages/conformance/captured/v12/<type>.jsonl` or `yaml-tree/<type>.txt`.
 - **Checks run:** exact commands and results.
-- **Next step for the user:** for a same-repo or author-owned PR, offer to `--force-with-lease` onto the existing PR branch; for an external fork PR migrated by a maintainer, open a new PR targeting `develop` with `Supersedes #<old-pr>` and close the old PR with a polite cross-link comment. Ask before pushing or calling `gh`.
+- **Next step for the user:** for a same-repo or author-owned PR, offer to `--force-with-lease` onto the existing PR branch and tag it with the `v13` label; for an external fork PR migrated by a maintainer, open a new PR targeting `develop` with the `v13` label and `Supersedes #<old-pr>`, and close the old PR with a polite cross-link comment. Ask before pushing or calling `gh`.
 - **Post-push review:** once the PR is pushed (or as a local self-check before marking it ready), run the `review-pr` skill (`.agents/skills/review-pr/SKILL.md` / `/review-pr <pr-number>`) to check escalations, repo rules, spec adherence, CI/Argos/bench results, and correctness.
