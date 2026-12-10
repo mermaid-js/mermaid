@@ -1,8 +1,8 @@
 /**
- * Temporary (unsaved) diagram mode (#9143): accessible via the "Temp diagram" header button or
- * `/dev/?temp=1`, opens in the Editor tab, persists drafts in localStorage across reloads and
- * Back navigation (without a discard prompt), supports Reset, works across all four tabs, and
- * saves via a folder + filename picker dialog without overwriting existing files.
+ * Temporary (unsaved) diagram mode (mermaid-js/mermaid#9143): accessible via the "Temp diagram"
+ * header button or `/dev/?temp=1`, opens in the Editor tab, persists drafts in localStorage across
+ * reloads and Back navigation (without a discard prompt), supports Reset, works across all four
+ * tabs, and saves via a folder + filename picker dialog without overwriting existing files.
  */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
@@ -49,6 +49,19 @@ test('Temp diagram button opens Editor with starter diagram and Prev/Next disabl
   await expect(page.locator('dev-tab-editor [data-status]')).toHaveAttribute('data-status', 'temp');
 });
 
+test('Temp diagram button opens in Editor even after returning Back from Compare tab', async ({
+  page,
+}) => {
+  await page.goto(`${explorer.url('dev-diagrams/existing.mmd')}&tab=compare`);
+  await expect(page.locator('dev-tab-compare')).toHaveAttribute('active', '');
+  await page.locator('dev-diagram-viewer sl-button', { hasText: 'Back' }).click();
+  await expect(page.locator('dev-file-explorer')).toBeVisible();
+
+  await page.locator('dev-file-explorer sl-button[data-action="temp-diagram"]').click();
+  await expect(page.locator('dev-tab-editor')).toHaveAttribute('active', '');
+  expect(new URL(page.url()).searchParams.get('tab')).toBeNull();
+});
+
 test('direct /dev/?temp=1 persists draft across reload and Back, and Reset clears it', async ({
   page,
 }) => {
@@ -88,11 +101,16 @@ test('works across Diagram, Editor, Profile, and Compare tabs', async ({ page })
   await replaceText(page, 'flowchart LR\n  Scratch[Scratchpad] --> Out\n');
   await expect(previewSvg(page)).toContainText('Scratchpad');
 
-  // Diagram tab
+  // Diagram tab (Mod-s also opens the Save dialog from non-Editor tabs in temp mode)
   await page.locator('sl-tab[panel="diagram"]').click();
   await expect(diagramSvg(page)).toContainText('Scratchpad');
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(saveDialog(page)).toHaveAttribute('open', '');
+  await saveDialog(page).locator('sl-button', { hasText: 'Cancel' }).click();
+  await expect(saveDialog(page)).not.toHaveAttribute('open', '');
 
-  // Profile tab (runs on single temporary diagram; folder scope disabled)
+  // Profile tab (runs on single temporary diagram even if localStorage previously had folder scope)
+  await page.evaluate(() => localStorage.setItem('devExplorer.profile.scope', 'folder'));
   await page.locator('sl-tab[panel="profile"]').click();
   const profileTab = page.locator('dev-tab-profile');
   await expect(profileTab.locator('sl-select[data-profile="scope"]')).toHaveAttribute(
@@ -105,6 +123,7 @@ test('works across Diagram, Editor, Profile, and Compare tabs', async ({ page })
   });
   await profileTab.locator('sl-button[data-profile="run"]').click();
   await expect(profileTab.locator('table.stages')).toBeVisible({ timeout: 30_000 });
+  await expect(profileTab.locator('table.files')).toHaveCount(0);
 
   // Compare tab (v13 dev right pane renders the unsaved text)
   await page.locator('sl-tab[panel="compare"]').click();

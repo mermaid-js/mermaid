@@ -35,7 +35,7 @@ export interface ViewerContext {
   readonly source: string;
   /** The current text: `source` plus any unsaved edits. The shell renders this. */
   readonly text: string;
-  /** `text !== source`. */
+  /** Unsaved edits on a file-backed diagram (`!temp && text !== source`). */
   readonly dirty: boolean;
   /** The file changed on disk while `dirty`; the shell kept the edits (`revert()` drops them). */
   readonly diskChanged: boolean;
@@ -83,7 +83,7 @@ export interface ViewerContext {
   save(): Promise<boolean>;
   /** Resets the temporary diagram to the starter text and clears the saved draft. */
   resetTemp(): Promise<void>;
-  /** Drops unsaved edits and reloads the file from disk. */
+  /** Reloads from disk for file-backed diagrams, or reloads the stored draft in temporary mode. */
   revert(): Promise<void>;
   /** Shows `tab`; with `at`, also sets `reveal` (e.g. a diagnostic opens Editor at its line). */
   goto(tab: ViewerTab, at?: { readonly line: number; readonly column?: number }): void;

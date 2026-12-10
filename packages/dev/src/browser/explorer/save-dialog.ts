@@ -114,9 +114,8 @@ export class DevSaveDialog extends LitElement {
 
   get #previewPath(): string {
     const sub = normalizeSubfolder(this.subfolder);
-    const name = this.fileName.trim();
-    let file = '<name>.mmd';
-    if (name) file = name.toLowerCase().endsWith('.mmd') ? name : `${name}.mmd`;
+    const parsedName = normalizeFilename(this.fileName);
+    const file = parsedName.ok ? parsedName.value : '<name>.mmd';
     return [this.folder, sub.ok ? sub.value : '', file].filter(Boolean).join('/');
   }
 

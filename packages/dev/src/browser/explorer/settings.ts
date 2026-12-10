@@ -37,6 +37,24 @@ export function readUrlParam(name: string): string | null {
   return new URL(window.location.href).searchParams.get(name);
 }
 
+/** Whether the URL selects temporary (unsaved) diagram mode (`?temp=1` without `?file=`). */
+export function isTempUrl(params = new URL(window.location.href).searchParams): boolean {
+  const file = params.get('file') ?? '';
+  const raw = params.get('temp');
+  return !file && (raw === '1' || raw === 'true');
+}
+
+/** Reads a persisted `sl-split-panel` percentage, falling back to `fallback`. */
+export function readSplit(key: string, fallback: number): number {
+  const stored = Number(readStorage(key));
+  return stored > 0 && stored < 100 ? stored : fallback;
+}
+
+/** Persists a `sl-split-panel` percentage rounded to one decimal place. */
+export function saveSplit(key: string, position: number): void {
+  writeStorage(key, String(Math.round(position * 10) / 10));
+}
+
 /** Sets (or, for `null`/`undefined`/'', removes) params in place: `history.replaceState`. */
 export function setUrlParams(pairs: Readonly<Record<string, string | null | undefined>>): void {
   const url = new URL(window.location.href);

@@ -32,16 +32,11 @@ import { tags as t } from '@lezer/highlight';
 import { createLanguageService, type LanguageService } from '@mermaid-js/language-service';
 import { mermaid } from '@mermaid-js/language-service-codemirror';
 import { css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { effectiveTheme, isDarkTheme, readStorage, writeStorage } from '../settings.ts';
+import { effectiveTheme, isDarkTheme, readSplit, saveSplit } from '../settings.ts';
 import { ViewerTabElement, type ViewerContext } from './context.ts';
 
 const SPLIT_KEY = 'devExplorer.editor.splitPosition';
 const DEFAULT_SPLIT = 50;
-
-function readSplit(): number {
-  const stored = Number(readStorage(SPLIT_KEY));
-  return stored > 0 && stored < 100 ? stored : DEFAULT_SPLIT;
-}
 
 /**
  * v12's palette over the tags the adapter's first-paint highlighters emit. It takes
@@ -107,9 +102,9 @@ let languageService: LanguageService | undefined;
 
 export type LanguageStatus = 'loading' | 'ready' | 'failed';
 
-export type CodeStatus = 'saved' | 'dirty' | 'saving' | 'conflict' | 'temp';
+export type EditorStatus = 'saved' | 'dirty' | 'saving' | 'conflict' | 'temp';
 
-const STATUS_LABELS: Readonly<Record<CodeStatus, string>> = {
+const STATUS_LABELS: Readonly<Record<EditorStatus, string>> = {
   saved: 'Saved',
   dirty: 'Unsaved changes',
   saving: 'Saving…',
@@ -236,7 +231,7 @@ export class EditorTab extends ViewerTabElement {
   #syncing = false;
   #revealSeq = 0;
   #pendingReveal: { line: number; column: number } | undefined;
-  #split = readSplit();
+  #split = readSplit(SPLIT_KEY, DEFAULT_SPLIT);
   #lastFile: string | undefined;
   #lastTemp: boolean | undefined;
   #lastValidSvg = '';
@@ -256,7 +251,7 @@ export class EditorTab extends ViewerTabElement {
     return { line: line.number, column: head - line.from + 1 };
   }
 
-  get #status(): CodeStatus {
+  get #status(): EditorStatus {
     if (this.saving) return 'saving';
     if (this.ctx?.temp) return 'temp';
     if (this.ctx?.diskChanged) return 'conflict';
@@ -435,7 +430,7 @@ export class EditorTab extends ViewerTabElement {
         const pos = (e.target as HTMLElement & { position: number }).position;
         if (pos === this.#split) return;
         this.#split = pos;
-        writeStorage(SPLIT_KEY, String(Math.round(pos * 10) / 10));
+        saveSplit(SPLIT_KEY, pos);
       }}
     >
       <div slot="start" class="editor-pane">

@@ -4,7 +4,7 @@
  * bundle, the URL state, and the config an npm version renders with. DOM-free: the versions
  * proxy (`src/versions.ts`) uses it too.
  */
-import { LOCAL_LIMITS } from './settings.ts';
+import { LOCAL_LIMITS, type RenderSettings } from './settings.ts';
 
 const CDN = 'https://cdn.jsdelivr.net/npm';
 
@@ -146,11 +146,7 @@ const NPM_LAYOUTS: Readonly<Record<string, string>> = { layered: 'dagre' };
  * size limits lifted like the dev pane's (`LOCAL_LIMITS`, in v12's terms).
  */
 export function npmRenderConfig(
-  settings: {
-    readonly theme?: string;
-    readonly layout?: string;
-    readonly htmlLabels?: 'on' | 'off';
-  },
+  settings: RenderSettings,
   prefersDark: boolean
 ): Record<string, unknown> {
   const autoTheme = prefersDark ? 'dark' : 'default';

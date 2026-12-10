@@ -20,6 +20,7 @@ import '@shoelace-style/shoelace/dist/components/tab-group/tab-group.js';
 import '@shoelace-style/shoelace/dist/components/tab-panel/tab-panel.js';
 import { parentDir } from './api.ts';
 import './file-explorer.ts';
+import { isTempUrl } from './settings.ts';
 import type { ServerEvent } from './viewer.ts';
 import './viewer.ts';
 
@@ -27,17 +28,26 @@ function urlState(): { dir: string; file: string; temp: boolean } {
   const params = new URL(window.location.href).searchParams;
   const dir = params.get('path') ?? '';
   const file = params.get('file') ?? '';
-  const rawTemp = params.get('temp');
-  const temp = !file && (rawTemp === '1' || rawTemp === 'true');
-  return { dir, file, temp };
+  return { dir, file, temp: isTempUrl(params) };
 }
 
-/** Sets `path`, `file` and `temp`, keeping every other param (the settings, the tab, …). */
-function pushUrlState({ dir, file, temp }: { dir: string; file: string; temp: boolean }): void {
+/** Sets `path`, `file` and `temp`, keeping other params (settings, tab, …) unless `clearTab`. */
+function pushUrlState({
+  dir,
+  file,
+  temp,
+  clearTab = false,
+}: {
+  dir: string;
+  file: string;
+  temp: boolean;
+  clearTab?: boolean;
+}): void {
   const url = new URL(window.location.href);
   url.searchParams.delete('path');
   url.searchParams.delete('file');
   url.searchParams.delete('temp');
+  if (clearTab) url.searchParams.delete('tab');
   if (dir) url.searchParams.set('path', dir);
   if (file) url.searchParams.set('file', file);
   else if (temp) url.searchParams.set('temp', '1');
@@ -129,7 +139,7 @@ export class DevExplorerApp extends LitElement {
   #openTemp(): void {
     this.file = '';
     this.temp = true;
-    pushUrlState({ dir: this.dir, file: '', temp: true });
+    pushUrlState({ dir: this.dir, file: '', temp: true, clearTab: true });
   }
 
   override render(): TemplateResult {

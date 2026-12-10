@@ -319,12 +319,15 @@ export class ProfileTab extends ViewerTabElement {
     writeStorage(KEY.layouts, this.layouts.join(','));
   }
 
+  get #effectiveScope(): Scope {
+    return this.ctx?.temp ? 'diagram' : this.scope;
+  }
+
   /** The diagrams to time, read before any timing starts. */
   async #diagrams(): Promise<{ path: string; text: string }[]> {
     const ctx = this.ctx;
     if (!ctx || (!ctx.file && !ctx.temp)) return [];
-    const scope = ctx.temp ? 'diagram' : this.scope;
-    if (scope === 'diagram') {
+    if (this.#effectiveScope === 'diagram') {
       return [{ path: ctx.file || '(temporary)', text: asHostText(ctx.text) }];
     }
     const diagrams: { path: string; text: string }[] = [];
@@ -388,7 +391,7 @@ export class ProfileTab extends ViewerTabElement {
     this.error = '';
     this.copyMessage = '';
     const iterations = this.iterations;
-    const scope = this.scope;
+    const scope = this.#effectiveScope;
     const settings = ctx.settings;
     const layouts = this.layouts.length ? this.layouts : [settings.layout ?? 'layered'];
     let dev: DevMermaid;
@@ -477,7 +480,7 @@ export class ProfileTab extends ViewerTabElement {
           size="small"
           label="Scope"
           data-profile="scope"
-          .value=${ctx?.temp ? 'diagram' : this.scope}
+          .value=${this.#effectiveScope}
           ?disabled=${this.running || Boolean(ctx?.temp)}
           @sl-change=${(e: Event) => this.#setScope((e.target as HTMLInputElement).value)}
         >
@@ -531,8 +534,9 @@ export class ProfileTab extends ViewerTabElement {
   #renderIdle() {
     if (this.running || this.error) return nothing;
     return html`<p class="subtle">
-      Each ${this.scope === 'folder' ? 'diagram in the folder' : 'run'} renders ${this.iterations}×
-      per layout after one warmup; the fastest and slowest runs are dropped and the rest averaged.
+      Each ${this.#effectiveScope === 'folder' ? 'diagram in the folder' : 'run'} renders
+      ${this.iterations}× per layout after one warmup; the fastest and slowest runs are dropped and
+      the rest averaged.
     </p>`;
   }
 

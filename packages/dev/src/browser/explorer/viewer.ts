@@ -15,6 +15,7 @@ import {
   UNSET,
   VIEWER_TABS,
   arrowAction,
+  isTempUrl,
   isViewerTab,
   loadSettings,
   readStorage,
@@ -125,9 +126,7 @@ export class DevDiagramViewer extends LitElement {
     this.diskChanged = false;
     this.siblings = [];
     const tab = readUrlParam('tab');
-    const urlTemp = readUrlParam('temp');
-    const initialTemp = !readUrlParam('file') && (urlTemp === '1' || urlTemp === 'true');
-    const defaultTab: ViewerTab = initialTemp ? 'editor' : 'diagram';
+    const defaultTab: ViewerTab = isTempUrl() ? 'editor' : 'diagram';
     this.tab = isViewerTab(tab) ? tab : defaultTab;
     this.build = 0;
     this.reveal = undefined;
@@ -161,7 +160,20 @@ export class DevDiagramViewer extends LitElement {
   }
 
   readonly #onKeyDown = (e: KeyboardEvent): void => {
-    if (this.temp || this.saveDialogOpen) return;
+    if (this.saveDialogOpen) return;
+    if (
+      this.temp &&
+      !e.defaultPrevented &&
+      (e.metaKey || e.ctrlKey) &&
+      !e.altKey &&
+      !e.shiftKey &&
+      e.key.toLowerCase() === 's'
+    ) {
+      e.preventDefault();
+      this.saveDialogOpen = true;
+      return;
+    }
+    if (this.temp) return;
     const action = arrowAction(e);
     if (!action) return;
     e.preventDefault();

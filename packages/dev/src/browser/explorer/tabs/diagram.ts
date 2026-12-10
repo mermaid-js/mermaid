@@ -12,7 +12,7 @@
  */
 import '@shoelace-style/shoelace/dist/components/split-panel/split-panel.js';
 import { css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { effectiveTheme, isDarkTheme, readStorage, writeStorage } from '../settings.ts';
+import { effectiveTheme, isDarkTheme, readSplit, saveSplit } from '../settings.ts';
 import './console-panel.ts';
 import { ViewerTabElement, type RenderOutcome } from './context.ts';
 
@@ -68,11 +68,6 @@ export function messagesOf(outcome: RenderOutcome | undefined, text: string): Me
     message: d.message,
     ...position(text, d.range.start),
   }));
-}
-
-function readSplit(): number {
-  const stored = Number(readStorage(SPLIT_KEY));
-  return stored > 0 && stored < 100 ? stored : DEFAULT_SPLIT;
 }
 
 export class DiagramTab extends ViewerTabElement {
@@ -180,7 +175,7 @@ export class DiagramTab extends ViewerTabElement {
     }
   `;
 
-  #split = readSplit();
+  #split = readSplit(SPLIT_KEY, DEFAULT_SPLIT);
 
   #renderMessage(m: Message) {
     const at = m.line === undefined ? nothing : html`<span class="at">${m.line}:${m.column}</span>`;
@@ -216,7 +211,7 @@ export class DiagramTab extends ViewerTabElement {
         const pos = (e.target as HTMLElement & { position: number }).position;
         if (pos === this.#split) return;
         this.#split = pos;
-        writeStorage(SPLIT_KEY, String(Math.round(pos * 10) / 10));
+        saveSplit(SPLIT_KEY, pos);
       }}
     >
       <div slot="start" class="canvas ${dark ? 'dark' : ''}" .innerHTML=${svg}></div>
