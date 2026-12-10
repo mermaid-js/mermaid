@@ -131,7 +131,7 @@ const FIXTURES: [string, string][] = [
   ],
 ];
 
-/** More unclosed directives that end after a word, where only Lezer follows core (D904). */
+/** More unclosed directives that end after a word, where only Lezer follows core (D905). */
 const UNCLOSED_WORD_FORMS: [string, string][] = [
   ['first-line', '%%{init: dark\nflowchart TD\n  A --> B'],
   ['word-on-next-line', 'flowchart TD\n  A --> B\n  %%{init\n  B --> C'],
@@ -143,7 +143,7 @@ const UNCLOSED_WORD_FORMS: [string, string][] = [
 /**
  * A directive that no `}%%` closes, with a word after its name: it ends after that word (D884).
  * Whether a `}%%` follows is a question about all the text, so TextMate and Monarch, which
- * read a line at a time, keep the directive open to the end of the text (D904).
+ * read a line at a time, keep the directive open to the end of the text (D905).
  */
 const UNCLOSED_WORD = '/e2e/diagrams/flowchart/nightly-check/directive-unclosed.mmd';
 const LINE_BASED = Object.fromEntries(

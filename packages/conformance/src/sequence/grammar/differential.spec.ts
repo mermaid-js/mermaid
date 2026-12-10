@@ -10,7 +10,7 @@ import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts'
  * `grammar/sequence.ebnf` and the hand-written parser agree on accept/reject and on the AST
  * shape (statement types, block nesting and source ranges), and the grammar agrees with
  * mermaid\@12 on accept/reject, over the lexer gate's corpus. The sources D875 lists are ones
- * mermaid\@12 (12.4.0) rejects and the grammar accepts, since D875 takes v12's activation
+ * mermaid\@12 (12.4.1) rejects and the grammar accepts, since D875 takes v12's activation
  * shortcut after an arrow ahead of the oracle bump.
  */
 describe('sequence grammar differential', () => {

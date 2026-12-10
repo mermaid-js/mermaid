@@ -74,7 +74,7 @@ describe('c4 grammar lexer', () => {
     expect(against).toEqual({
       jison: 2387,
       unquoted: 386,
-      comment: 43,
+      comment: 57,
       title: 23,
       hash: 22,
       quote: 21,
