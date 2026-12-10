@@ -27,6 +27,21 @@
  */
 import type * as DevBundleModule from './mermaid.ts';
 
+// Kept inline rather than imported from `./fonts.ts`: esbuild code-splits modules shared with
+// `explorer.ts` into `/build/chunks/`, which this opaque-origin iframe does not have CORS for.
+const ARIMO_FACES = [
+  '16px Arimo',
+  '700 16px Arimo',
+  'italic 400 16px Arimo',
+  'italic 700 16px Arimo',
+] as const;
+
+async function waitForArimo(): Promise<void> {
+  if (typeof document === 'undefined' || !('fonts' in document)) return;
+  await Promise.all(ARIMO_FACES.map((face) => document.fonts.load(face)));
+  await document.fonts.ready;
+}
+
 export interface PaneBundle {
   readonly kind: 'dev' | 'npm';
   readonly url: string;
@@ -79,6 +94,7 @@ interface NpmMermaid {
 }
 
 async function loadRenderer(bundle: PaneBundle): Promise<Renderer> {
+  await waitForArimo();
   if (bundle.kind === 'dev') {
     const module = (await import(/* @vite-ignore */ bundle.url)) as typeof DevBundleModule;
     const instance = module.createMermaid();

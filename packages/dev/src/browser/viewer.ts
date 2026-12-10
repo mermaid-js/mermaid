@@ -8,6 +8,7 @@
  * - Always: exposes `window.v13` for the browser specs in `e2e/browser/`.
  */
 import { renderDiagram, type RenderOptions, type RenderOutput } from '../adapter.ts';
+import { waitForArimo } from './fonts.ts';
 
 interface GraphObject {
   code: string | string[];
@@ -43,7 +44,6 @@ declare global {
     renderError?: string;
   }
 }
-window.v13 = api;
 
 function b64ToUtf8(b64: string): string {
   const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -51,6 +51,12 @@ function b64ToUtf8(b64: string): string {
 }
 
 async function main(): Promise<void> {
+  // Wait for Arimo before exposing `window.v13` or rendering any fixture (D895, mermaid-js/mermaid-v13#1692).
+  try {
+    await waitForArimo();
+  } finally {
+    window.v13 = api;
+  }
   // Read raw: the base64 may hold `+`, which URLSearchParams would turn into a space.
   const graph = /[?&]graph=([^&]*)/.exec(location.search)?.[1];
   if (!graph) return;
@@ -66,6 +72,8 @@ async function main(): Promise<void> {
       const { div } = await api.mount(code, { config, cssVariables, measurer, idPrefix: id });
       div.id = id;
     }
+    // Wait for any non-Latin Arimo unicode-range subsets triggered by the rendered glyphs.
+    await document.fonts.ready;
   } catch (error) {
     window.renderError = error instanceof Error ? error.message : String(error);
     throw error;
