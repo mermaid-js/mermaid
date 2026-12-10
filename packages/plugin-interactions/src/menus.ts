@@ -10,6 +10,8 @@
  * `sanitizeUrl` made it. `plan` folds them, reading `details` from the page. `bind` puts one
  * `div.actorPopupMenu` per target right after the svg (never inside it) and binds it to the
  * target's innermost `g[data-id]` groups: a click toggles it, and it opens below the first.
+ * For a sequence participant those are its top and its bottom box, so either opens the menu;
+ * v12 bound the top box only (D906).
  * With `<diagram>.forceMenus` every menu is shown and nothing is bound (v12 `forceMenus`).
  *
  * Placement: the menu is absolutely positioned with no `left`/`top`, so it sits at its static
