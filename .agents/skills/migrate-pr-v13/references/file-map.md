@@ -10,9 +10,9 @@ Reference for Step 3 of `migrate-pr-v13`. Use this to map every file touched by 
 | `packages/parser/` (Langium grammars) | Removed — per-diagram `src/parser/` + `grammar/*.ebnf` | Hand-written lexers/parsers using `@mermaid-js/core/parser-kit` and `@mermaid-js/shared/parser/*` |
 | `packages/mermaid-layout-elk/` | `packages/layout-elk/` (`@mermaid-js/layout-elk`) | Registered via `registerLayoutLoaders()` |
 | `packages/mermaid-layout-tidy-tree/` | `packages/core/src/layout/tree/` | Built-in lazy layout chunk in core |
-| `packages/mermaid-zenuml/` | Not ported in v13 | External plugin; evaluate as `OBSOLETE_IN_V13` or `NEEDS_DECISION` |
+| `packages/mermaid-zenuml/` | `packages/diagram-zenuml/` (`@mermaid-js/diagram-zenuml`) | Ported as a diagram plugin package in v13 |
 | `packages/mermaid-example-diagram/` | Removed | See `packages/docs/community/new-diagram.md` and `plugin-makers-guide.md` |
-| `packages/tiny/`, `packages/examples/`, `packages/mermaid-local-editor/` | Removed (dev explorer is `packages/dev/`) | Start dev explorer with `pnpm dev` |
+| `packages/tiny/`, `packages/mermaid-local-editor/` | Removed (dev explorer is `packages/dev/`; `packages/examples/` remains as `@mermaid-js/examples`) | Start dev explorer with `pnpm dev` |
 | `packages/mermaid/src/docs/` and generated `docs/` | `packages/docs/` | Single source of truth for user docs; root `docs/` now holds maintainer notes (`docs/agents/`) only |
 | `demos/*.html` | Removed (`dev-diagrams/` + `pnpm dev`) | Drop `demos/` edits from migrated PRs |
 | `cypress/` and `e2e/rendering/<type>/**/*.spec.js` | Unit `*.spec.ts` + `e2e/diagrams/<type>/<tier>/*.mmd` | Cypress is gone; `e2e/rendering/mmd-snapshots.spec.ts` auto-photographs every `.mmd` fixture |
@@ -56,6 +56,7 @@ Folder names in `e2e/diagrams/` and `packages/conformance/src/` are historical a
 | `venn` | `packages/diagram-venn` | `venn` | `venn` | `venn` | svg |
 | `wardley` | `packages/diagram-wardley` | `wardley` | `wardley` | `wardley` | svg |
 | `xychart` | `packages/diagram-xychart` | `xychart` | `xychart` | `xychart` | svg |
+| `zenuml` (`packages/mermaid-zenuml/`) | `packages/diagram-zenuml` | `zenuml` | `zenuml` | `zenuml` | svg |
 | _(new in v13)_ | `packages/diagram-json` | `json` | `json`, `yaml` | `json`, `yaml` | svg, ascii |
 | `swimlanes` | `packages/core/src/layout/swimlane/` + `packages/diagram-flowchart/src/lanes/` | `flowchart` (type `swimlane`) | `swimlane` | `swimlanes` | svg, ascii |
 | `error` | `packages/mermaid/src/errors.ts` + `packages/mermaid/src/dom.ts` | — | — | — | — |
@@ -63,17 +64,20 @@ Folder names in `e2e/diagrams/` and `packages/conformance/src/` are historical a
 
 ## Inside a diagram package
 
+Exact module paths vary slightly by diagram (for example, `diagram-state` keeps its model under `src/parser/{model,fold,notices}.ts`, and `diagram-gantt` keeps task scheduling under `src/schedule/`).
+
 | v12 file in `diagrams/<type>/` | v13 file in `packages/diagram-<pkg>/` |
 | --- | --- |
 | `parser/*.jison` or `packages/parser/src/language/<type>/*.langium` | `src/parser/tokens.ts`, `lexer.ts`, `parser.ts`, `ast.ts`, `convert.ts` + reference `grammar/<type>.ebnf` |
 | `*Detector.ts` / `diagram-api/detectType.ts` regex | `src/parser/detect.ts` + `package.json` `mermaid` manifest (run `pnpm regen` to update `packages/mermaid/src/generated/registry.gen.ts`) |
-| `*Db.ts` (mutable state singleton) | `src/model.ts` (plain immutable data) + `src/parser/convert.ts` |
+| `*Db.ts` (mutable state singleton) | `src/model.ts` (plain immutable data) + `src/parser/convert.ts` (plus domain modules like `src/schedule/` in `diagram-gantt`) |
 | `*Renderer*.ts` (d3 DOM construction) | `src/layout/` (measurement & geometry) + `src/render/` (pure `SvgWriter` emission) |
 | `styles.js` / `styles.ts` (CSS string template) | `src/theme/vocabulary.ts` + `src/theme/` (theme variables; run `pnpm regen`) |
 | `*Diagram.ts` (diagram definition wiring) | `src/plugin.ts` (`DiagramPlugin<M, L>`) + `src/index.ts` |
 | _(editor support, new in v13)_ | `src/language.ts`, `src/facet/` (must never import layout or renderer) |
 | _(text output, where supported)_ | `src/ascii.ts`, `src/ascii/` |
-| `*.spec.ts` / `*.spec.js` | `src/**/*.spec.ts` (package-level) and `packages/mermaid/src/<type>.spec.ts` (public API `createMermaid().render()`) |
+| _(workspace-only test exports)_ | `src/testing.ts` (`@mermaid-js/diagram-<pkg>/testing`, imported by `packages/conformance`) |
+| `*.spec.ts` / `*.spec.js` | `src/**/*.spec.ts`, `src/v12-specs/` (ported v12 suites where present), and `packages/mermaid/src/<type>.spec.ts` (public API `createMermaid().render()`) |
 
 ## Core, shared rendering, layouts, plugins, and public API
 
@@ -83,7 +87,7 @@ Folder names in `e2e/diagrams/` and `packages/conformance/src/` are historical a
 | `config.ts`, `config.type.ts`, `defaultConfig.ts`, `schemas/config.schema.yaml` | `packages/core/schema/config.schema.yaml` → `pnpm regen` → `packages/core/src/config/generated/`, plus `packages/core/src/config/resolve.ts` and per-plugin `configDefaults` |
 | `themes/*.js` (`theme-default`, `theme-dark`, `theme-forest`, `theme-neutral`, `theme-base`, `theme-redux*`) | `packages/core/src/theme/specs/`, `packages/core/src/theme/vocabulary.ts` (plus per-diagram `src/theme/`) |
 | `rendering-util/createText.ts`, `handle-markdown-text.ts`, `splitText.ts` | `packages/core/src/text/` (SVG text layout & measurement); HTML labels live in `packages/plugin-html-labels/` |
-| `rendering-util/rendering-elements/shapes/*` | `packages/shared/src/shapes/{kit,basic,extended,outline}.ts` |
+| `rendering-util/rendering-elements/shapes/*` | Multi-diagram shapes: `packages/shared/src/shapes/{kit,basic,extended,outline}.ts`; single-diagram shapes (e.g. `composite.ts`) moved into their owning `packages/diagram-<pkg>/src/` |
 | `rendering-util/rendering-elements/edges.js`, `routePath.ts`, `edgeCornerRadius.ts`, `orthogonalEdgeClipping.js` | `packages/shared/src/svg/route.ts`, `packages/shared/src/svg/graph.ts` |
 | `rendering-util/rendering-elements/markers.js`, `edgeMarker.ts` | `packages/shared/src/svg/arrowheads.ts` |
 | `rendering-util/rendering-elements/lineJump.ts` | `packages/core/src/layout/hops/` |

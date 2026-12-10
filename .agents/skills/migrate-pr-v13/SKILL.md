@@ -27,11 +27,11 @@ Inspect the pull request (or local branch) and capture its *purpose*, not just i
   gh pr diff <n> -R mermaid-js/mermaid
   ```
   Also inspect any linked issue (`gh issue view <id> -R mermaid-js/mermaid`).
-- For a local v12 branch:
+- For a local v12 branch (remember `origin/develop` is now v13 since D885 — use three dots `...` for `git diff`, or prefer `gh pr diff` when a PR exists):
   ```bash
   git log --oneline origin/develop..<branch>
-  git diff --stat origin/develop..<branch>
-  git diff origin/develop..<branch>
+  git diff --stat origin/develop...<branch>
+  git diff origin/develop...<branch>
   ```
 
 Classify the PR into one primary category (some PRs span two):
@@ -46,20 +46,24 @@ Extract the minimal reproducer diagram(s), config/front matter, and expected vs 
 
 ## Step 2: Evaluate validity on v13
 
-Test the PR's case directly against the current v13 checkout before mapping any files.
+Test the PR's case directly against the current v13 `origin/develop` checkout before mapping any files. If you started inside a checked-out v12 PR branch or fresh worktree, first switch to (or create a worktree on) a clean branch from `origin/develop` and run `pnpm install` so the v13 source and dependencies are available.
 
-- **Bug fix / parser / layout / render:** run the reproducer through `createMermaid().render()` in plain Node (using a small temporary vitest test or `pnpm exec tsx -e …` importing from `packages/mermaid/src/index.ts`, or inspecting existing specs and `e2e/diagrams/` fixtures). Inspect the returned `svg`, `warnings`, `diagramType`, or thrown `MermaidError`.
+- **Bug fix / parser / layout / render:** run the reproducer through `createMermaid().render()` or `renderSync()` in plain Node (prefer a quick Vitest test, which enables the `mermaid-source` export condition automatically, or pass `--conditions=mermaid-source` to `tsx` with two args `(id, text)` and no top-level `await`):
+  ```bash
+  pnpm exec tsx --conditions=mermaid-source -e 'import { createMermaid } from "./packages/mermaid/src/index.ts"; console.log(createMermaid().renderSync("repro", `...`));'
+  ```
+  (Use an async IIFE `(async () => { ... })()` if calling `await createMermaid().render("repro", src)`.) Inspect the returned `svg`, `warnings`, `diagramType`, or thrown `MermaidError`. For diagrams that list `ascii` in [`references/file-map.md`](references/file-map.md), check `{ format: 'ascii' }` as well.
   - If the bug depends on browser behaviour (`run()`, `mount()`, HTML labels, interactions), inspect `packages/mermaid/src/dom.ts`, `packages/plugin-html-labels/`, `packages/plugin-interactions/`, and `e2e/dom/`.
-- **Syntax / feature / config / theme:** check whether v13 already implements it, whether v13 intentionally changed or removed the feature in `v13/docs/MIGRATION.md`, `v13/docs/DECISIONS.md`, or `v13/docs/decisions/`, and whether a new feature already has maintainer approval in its linked issue.
+- **Check v13 decisions and migration notes (for both bug fixes and features):** search `v13/docs/DECISIONS.md`, `v13/docs/decisions/`, `v13/docs/migration/`, `v13/docs/MIGRATION.md`, and `packages/conformance/divergences/<type>.json` to verify whether v13 intentionally fixed, rejected, or changed the behaviour (and for new features, whether maintainer approval exists in the linked issue).
 - **Docs-only:** check whether the target page exists under `packages/docs/` and whether the v12 wording still matches v13 behaviour.
 
 Assign exactly one verdict:
 
 | Verdict | Meaning | Next action |
 | --- | --- | --- |
-| `ALREADY_FIXED` | v13 already handles the reproducer or implements the change with the expected result. | Show the v13 output/evidence. Check if adding a regression test or fixture is still worthwhile; otherwise draft a polite closing comment citing the v13 verification and ask the user whether to close the PR. **Stop here unless the user asks for a regression test.** |
-| `OBSOLETE_IN_V13` | The v12 code path, dependency, or option no longer exists in v13 by design (for example: Jison/Langium-specific quirk, d3/jsdom/DOMPurify bug, removed `dompurifyConfig`, `cose-bilkent`/`tidy-tree`, `demos/`, Cypress specs, unported ZenUML, or an intentional divergence recorded in `v13/docs/MIGRATION.md`). | Cite the exact v13 architectural reason or migration note. Draft a polite closing comment explaining why the PR does not apply to v13 (and pointing to the right extension package or doc if applicable), then ask the user whether to close the PR. **Stop here.** |
-| `NEEDS_DECISION` | The PR introduces new syntax, a new diagram/layout/plugin, changes v12 semantics, adds a runtime dependency, or conflicts with a v13 design decision without maintainer sign-off. | Summarize the open design question(s) and relevant v13 docs (`packages/docs/community/plugin-makers-guide.md`, `new-diagram.md`, `layout-makers-guide.md`, `v13/docs/DESIGN.md`). **Stop and wait for maintainer/user direction.** |
+| `ALREADY_FIXED` | v13 already handles the reproducer or implements the change with the expected result. | Show the v13 output/evidence and cite any governing D-ids. Check if a regression test, fixture, or accompanying user-doc example from the PR is still missing in `packages/docs/`; otherwise draft a polite closing comment citing the v13 verification and ask the user whether to close the PR (or port only the missing docs/test remainder). **Stop here unless the user asks to proceed.** |
+| `OBSOLETE_IN_V13` | The v12 code path, dependency, or option no longer exists in v13 by design (for example: Jison/Langium-specific quirk, d3/jsdom/DOMPurify bug, removed `dompurifyConfig`, `cose-bilkent`/`tidy-tree`, `demos/`, Cypress specs, or an intentional divergence recorded in `v13/docs/MIGRATION.md`). | Cite the exact v13 architectural reason or migration note. Draft a polite closing comment explaining why the PR does not apply to v13 (and pointing to the right extension package or doc if applicable), then ask the user whether to close the PR. **Stop here.** |
+| `NEEDS_DECISION` | The PR introduces new syntax, a new diagram/layout/plugin, changes v12 semantics, adds a runtime dependency, or conflicts with a v13 design decision without maintainer sign-off. | Cite the relevant v13 docs (`v13/docs/DECISIONS.md`, `v13/docs/decisions/` — noting D636 requires a new `D<n>.md` file to supersede a decision — `v13/docs/DESIGN.md`, `packages/docs/community/{plugin-makers-guide,new-diagram,layout-makers-guide}.md`), summarize the concrete options, and draft a concise maintainer-decision comment. **Stop and wait for maintainer/user direction.** |
 | `VALID_TO_PORT` | The bug reproduces on v13, or the feature/docs change is valid and applicable to v13. | Continue to Step 3. |
 
 **Done when:** one verdict is selected with concrete evidence from the v13 checkout. If the verdict is not `VALID_TO_PORT`, present the verdict and drafted PR comment and stop.
@@ -77,19 +81,20 @@ Consult the repository's contributor guides when the change touches a specialise
 - Tests, conformance, and `visual:hashes`: `packages/docs/community/testing.md`
 - Writing parsers / new diagrams / shapes / layouts / plugins: `packages/docs/community/new-diagram-parser.md`, `new-diagram.md`, `../adding-new-shape.md`, `layout-makers-guide.md`, `plugin-makers-guide.md`
 
-Verify every architectural constraint before writing code:
+Verify every architectural constraint and target location before writing code:
 - **Package boundaries:** `core` imports nothing; `shared` imports only `core`; `diagram-*` imports only `@mermaid-js/core` and `@mermaid-js/shared/<subpath>` (never another `diagram-*`); `mermaid` imports only `core` and `diagram-*` (never `shared`).
 - **Purity:** no browser globals, no `node:` modules, no clock (`ctx.now` instead), no global config (`ctx.config`), no `console` (`ctx.warn`), no top-level `let`/`var` in `diagram-*`, `plugin-*`, or `layout-*`, no `enum`, type-only imports use `import type`.
 - **Safety & theming:** all SVG goes through `SvgWriter` with checked constructors (never raw HTML/SVG strings or casts to SVG brand types); diagrams never branch on theme name or `look` (use theme variables).
 - **Bundle size:** keep diagram-specific code out of `packages/core` and `packages/mermaid`; keep rendering code out of a diagram's `./language` entry.
+- **Target surface placement:** confirm where each change lands in v13 — **grammar/parser** (`src/parser/` + `grammar/<type>.ebnf` + `src/facet/` + `pnpm regen`), **layout vs rendering** (`src/layout/` geometry vs `src/render/` `SvgWriter`), **tests & fixture scope** (unit specs beside source, public API specs in `packages/mermaid/src/<type>.spec.ts`, conformance in `packages/conformance/src/<type>/`, and new visual regression fixtures in `e2e/diagrams/<type>/nightly-check/` — never `pr-check/` or `baseline/`), and **docs** (check whether user docs under `packages/docs/` — e.g. `packages/docs/syntax/<type>.md` — or `v13/docs/migration/` need updating even for code PRs).
 
-**Done when:** every changed v12 file is either mapped to a specific v13 target file or explicitly dropped with a reason (for example `demos/`, duplicated root `docs/`, Cypress specs), and the test plan is stated.
+**Done when:** every changed v12 file is either mapped to a specific v13 target file or explicitly dropped with a reason (for example `demos/`, duplicated root `docs/`, Cypress specs), docs impact (`packages/docs/` and `v13/docs/migration/`) has been checked, and the test/fixture tier plan is stated.
 
 ## Step 4: Port onto a clean v13 branch
 
-1. **Create a clean branch** from `develop`, the v13 branch since D885:
+1. **Create a clean branch** from `origin/develop` (the v13 branch since D885; if you are working in a fresh worktree, make sure `pnpm install` has been run):
    ```bash
-   git switch -c <type>/<issue-or-pr>_<short-name> <v13-base-branch>
+   git switch -c <type>/<issue-or-pr>_<short-name> origin/develop
    ```
    If the author wants to update their existing PR branch in place, finish and verify on the clean branch first, then reset/push only after confirmation.
 
@@ -100,8 +105,8 @@ Verify every architectural constraint before writing code:
 
 3. **Implement the change in v13's architecture.**
    - Apply the pattern from [`references/adaptation-patterns.md`](references/adaptation-patterns.md).
-   - If you edited a config schema (`packages/core/schema/config.schema.yaml`), grammar (`grammar/*.ebnf`), theme vocabulary (`src/theme/vocabulary.ts`), package manifest (`package.json` `mermaid` field), or `workspace.yaml`, run `pnpm regen` and include the generated files.
-   - If you changed user documentation, edit only under `packages/docs/` (never the removed `packages/mermaid/src/docs/` or root `docs/` mirror).
+   - If you edited a config schema (`packages/core/schema/config.schema.yaml`), grammar (`grammar/*.ebnf`), theme vocabulary (`src/theme/vocabulary.ts`), package manifest (`package.json` `mermaid` field), `workspace.yaml`, or a migration fragment (`v13/docs/migration/*.md`), run `pnpm regen` and include the generated files.
+   - Check whether user documentation under `packages/docs/` (e.g. `packages/docs/syntax/<type>.md` or config docs) needs updating for the ported change — edit only under `packages/docs/` (never the removed `packages/mermaid/src/docs/` or root `docs/` mirror) — and update `v13/docs/migration/*.md` + `pnpm regen` if the port intentionally differs from v12.
 
 4. **Check visual fixtures when SVG output changes.**
    Follow the fixture workflow in `packages/docs/community/testing.md`:
@@ -113,7 +118,7 @@ Verify every architectural constraint before writing code:
    ```
    - If existing fixtures already demonstrate the change, do not add a new one; record their paths for the PR body.
    - Otherwise extend a related fixture first, or add a new `.mmd` file under `e2e/diagrams/<type>/nightly-check/` (not `pr-check/` or `baseline/`).
-   - If a fixture adds or changes YAML front matter or `@{ ... }` shape data, check `pnpm vitest run packages/conformance/src/yaml-tree.spec.ts` (update only with `-u` when intended).
+   - If a fixture adds or changes YAML front matter or `@{ ... }` shape data, check `pnpm vitest run packages/conformance/src/yaml-tree.spec.ts` (if you run with `-u`, inspect `git status` and revert any unrelated `yaml-tree/<other-type>.txt` files that `-u` pins across other diagrams).
 
 5. **Add a changeset for published packages.**
    - If any published package changed (anything under `packages/` without `"private": true`), add a `.changeset/<short-name>.md` file (or run `pnpm changeset`) listing **only** the v13 package(s) whose code changed (for example `@mermaid-js/diagram-sequence`, `@mermaid-js/core`, `@mermaid-js/plugin-html-labels` — not `mermaid` unless `packages/mermaid` itself changed).
@@ -129,20 +134,22 @@ Run the scoped checks for every touched package (replace `pie` with the target t
 ```bash
 pnpm vitest run packages/diagram-pie
 pnpm vitest run packages/conformance/src/pie
+pnpm vitest run packages/mermaid/src/pie.spec.ts packages/conformance/src/parity.spec.ts   # when public API specs or fixtures changed
 pnpm --filter @mermaid-js/diagram-pie typecheck
 pnpm --filter @mermaid-js/conformance typecheck
+pnpm --filter mermaid typecheck                                                            # when packages/mermaid/ specs changed
 pnpm eslint --quiet packages/diagram-pie packages/conformance/src/pie
 ```
 
 Run additional checks based on what changed:
 - **Core or shared code (`packages/core`, `packages/shared`, `packages/mermaid`):** run `pnpm test` and `pnpm vitest run packages/bench/src/core-size.spec.ts`.
 - **Browser / DOM / extension plugin (`packages/mermaid/src/dom.ts`, `packages/plugin-*`):** run the matching Playwright spec (`pnpm e2e:dom --project=chromium` or `pnpm exec playwright test ...`).
-- **Conformance mismatch:** if a conformance spec fails because a fixture was added, update the v12 recording (`pnpm --filter @mermaid-js/conformance capture:v12 <type>`). If the PR intentionally differs from v12, record a one-sentence entry in `packages/conformance/divergences/<type>.json` (and note it in the PR summary).
+- **Conformance mismatch:** if a conformance spec fails because a fixture was added, update the v12 recording (`pnpm --filter @mermaid-js/conformance capture:v12 <type>`) and check for hardcoded fixture-count assertions in `packages/conformance/src/<type>/*.spec.ts`. If the PR intentionally differs from v12, record a one-sentence entry in `packages/conformance/divergences/<type>.json` (used by parser/model `parity.spec.ts`) or the diagram's dedicated parity allowlist (e.g. `schedule-parity.spec.ts`), document the change in `v13/docs/migration/` + `pnpm regen`, and note it in the PR summary.
 - **Formatting, spelling, and structure:**
   ```bash
   pnpm prettier --check <changed-files>
   pnpm lint:spell
-  pnpm exec fallow audit --base origin/<v13-base-branch>
+  pnpm exec fallow audit --base origin/develop
   ```
 - **Docs-only PR:** run `pnpm prettier --check <changed-files>` (and `pnpm lint:spell` if any `.cspell/` dictionary changed).
 
@@ -155,4 +162,5 @@ Present a concise handoff matching `.github/pull_request_template.md`:
 - **Package & file mapping:** short table of v12 paths → v13 packages/files (including any dropped v12 artefacts).
 - **Visual changes:** affected fixture paths from `visual:hashes` (or `None`).
 - **Checks run:** exact commands and results.
-- **Next step for the user:** whether to force-push the updated branch to the existing PR or open a new PR targeting the v13 base branch with `Supersedes #<old-pr>`, and ask before pushing or calling `gh`.
+- **Next step for the user:** whether to force-push the updated branch to the existing PR or open a new PR targeting `develop` with `Supersedes #<old-pr>`, and ask before pushing or calling `gh`.
+- **Post-push review:** once the PR is pushed (or as a local self-check before marking it ready), run the `review-pr` skill (`.agents/skills/review-pr/SKILL.md` / `/review-pr <pr-number>`) to check escalations, repo rules, spec adherence, CI/Argos/bench results, and correctness.
