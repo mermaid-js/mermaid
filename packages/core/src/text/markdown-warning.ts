@@ -6,6 +6,7 @@
 import type { RenderContext } from '../pipeline/types.ts';
 import { labelSource } from './label-source.ts';
 import type { LabelConfig, LabelSource, LabelSourceOptions } from './label-source.ts';
+import { mdLinkAt, type LineMarks } from './link-label.ts';
 
 /** The warning a render gives, once, for markdown in a label that is no markdown string. */
 export const MARKDOWN_NOT_READ = {
@@ -36,79 +37,17 @@ const prepareForLinks = (text: string): string =>
     m.startsWith('<') || m.startsWith('\r') || m.includes('\n') ? '\n' : '.'
   );
 
-const isSpace = (ch: string | undefined): boolean => ch === ' ' || ch === '\t';
-
-const skipSpaces = (s: string, from: number): number => {
-  let i = from;
-  while (isSpace(s[i])) i++;
-  return i;
-};
-
-const linkOpener = (line: string, i: number): number => {
-  const prev = line[i - 1] === '!' ? line[i - 2] : line[i - 1];
-  return prev === undefined || !RE_WORD.test(prev) ? i : -1;
-};
-
-function scanAngleEnd(line: string, from: number, lastGt: number): number {
-  if (from >= lastGt) return -1;
-  for (let i = from + 1; i < line.length; i++) {
-    if (line[i] === '>') return i > from + 1 ? i + 1 : -1;
-    if (line[i] === '<') return -1;
-  }
-  return -1;
-}
-
-function scanBareEnd(line: string, from: number): number {
-  let depth = 0;
-  for (let i = from; i < line.length; i++) {
-    const ch = line[i];
-    if (isSpace(ch) || (ch === ')' && depth === 0)) return depth === 0 ? i : -1;
-    depth += Number(ch === '(') - Number(ch === ')');
-    if (depth > 32) return -1;
-  }
-  return -1;
-}
-
-function validLinkDest(line: string, from: number, lastParen: number, lastGt: number): boolean {
-  if (from >= lastParen) return false;
-  const start = skipSpaces(line, from);
-  const end = line[start] === '<' ? scanAngleEnd(line, start, lastGt) : scanBareEnd(line, start);
-  if (end <= start) return false;
-  const p = skipSpaces(line, end);
-  if (line[p] === ')') return true;
-  const q = line[p];
-  if (p === end || (q !== '"' && q !== "'")) return false;
-  const closeQuote = line.indexOf(q, p + 1);
-  return closeQuote > p && line[skipSpaces(line, closeQuote + 1)] === ')';
-}
-
-const isLinkAt = (
-  line: string,
-  close: number,
-  open: number,
-  lastNonSpace: number,
-  lastParen: number,
-  lastGt: number
-): boolean =>
-  open !== -1 &&
-  lastNonSpace > open &&
-  line[close + 1] === '(' &&
-  validLinkDest(line, close + 2, lastParen, lastGt);
-
-// Strictly O(n): matches a Markdown link `[text](url)` or image `![alt](url)` on one line
-// (non-empty label and destination, optional spaces/quoted title, not after `\w`).
+// Strictly O(n): reuses core's `mdLinkAt` to detect a Markdown link `[text](url)` or image
+// `![alt](url)` on one line (non-empty label and destination, not preceded by `\w`).
 function hasLinkInLine(line: string): boolean {
   if (!line.includes('](')) return false;
-  const lastParen = line.lastIndexOf(')');
-  const lastGt = line.lastIndexOf('>');
-  const opens: number[] = [];
-  let lastNonSpace = -1;
+  const marks: LineMarks = {};
   for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '[') opens.push(linkOpener(line, i));
-    else if (ch === ']') {
-      if (isLinkAt(line, i, opens.pop() ?? -1, lastNonSpace, lastParen, lastGt)) return true;
-    } else if (!isSpace(ch)) lastNonSpace = i;
+    if (line[i] !== '[') continue;
+    const prev = line[i - 1] === '!' ? line[i - 2] : line[i - 1];
+    if (prev !== undefined && RE_WORD.test(prev)) continue;
+    const found = mdLinkAt(line, i, marks);
+    if (found && found[0].trim() !== '') return true;
   }
   return false;
 }

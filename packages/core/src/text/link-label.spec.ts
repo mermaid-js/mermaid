@@ -207,6 +207,11 @@ describe('inline HTML <a> links in layoutLabel', () => {
     expect(inline.notRendered('link')).toBe(true);
     expect(label.lines[0]?.map((r) => r.text).join('')).toBe('One and Two');
     expect(label.lines[0]?.every((r) => r.link === undefined)).toBe(true);
+
+    const noHref = renderLabel('Hi <a title="t">plain</a> end', { format: 'ascii' });
+    expect(noHref.warnings).toEqual([]);
+    expect(noHref.inline.notRendered('link')).toBe(false);
+    expect(noHref.label.lines[0]?.map((r) => r.text).join('')).toBe('Hi plain end');
   });
 
   it('disables inline links when wrapped with tagsOnly', () => {

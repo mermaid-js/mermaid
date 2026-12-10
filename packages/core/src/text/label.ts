@@ -457,7 +457,7 @@ function inline(
   base: StyleBits,
   tags: Tags,
   env: InlineEnv,
-  mdLink?: LabelLink | null
+  mdLink?: LabelLink
 ): Piece[] {
   const { markup, boxes, img, link } = env;
   const markdown = markup === 'markdown';
@@ -467,8 +467,7 @@ function inline(
   let text = '';
   let style = base;
   let marked = 0;
-  const curLink = (): LabelLink | undefined =>
-    mdLink === undefined ? link?.link : (mdLink ?? undefined);
+  const curLink = (): LabelLink | undefined => mdLink ?? link?.link;
   const boxAt = (ch: string): LabelBoxSpan | undefined => boxes?.[ch.charCodeAt(0) - PLACEHOLDER];
   const flush = (): void => {
     if (text === '') return;
@@ -518,10 +517,11 @@ function inline(
     return i + m[0].length;
   };
   const scanMdLink = (i: number): number => {
-    const found = readMdLink(source, i, marks, link, mdLink);
+    const found = readMdLink(source, i, marks, link);
     if (!found) return 0;
     flush();
-    out.push(...inline(found[0], base | marked, { ...tags }, env, found[1] ?? null));
+    // Omit `link` in the child env so nested `<a>` / `[…](…)` inside link text are not parsed.
+    out.push(...inline(found[0], base | marked, { ...tags }, { markup, boxes, img }, found[1]));
     return found[2];
   };
   const scanPlain = (i: number, ch: string): number => {
@@ -560,7 +560,7 @@ function inline(
     if (ch === '<')
       return (
         scanTag(i) ||
-        scanAnchorAt(source, i, marks, link, mdLink, flush) ||
+        scanAnchorAt(source, i, marks, link, flush) ||
         emitImg(imgTagAt(source, i, marks, img))
       );
     return scanBracket(i, ch) || scanPlain(i, ch) || scanMd(i, ch);

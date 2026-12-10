@@ -92,12 +92,12 @@ function resolveLink(
   title: string | undefined,
   ctx: LinkLabelContext
 ): LabelLink | undefined {
+  const raw = href?.trim();
+  if (!raw) return undefined;
   if (ctx.cfg.ascii) {
     ctx.warn?.(ASCII_LINK);
     return undefined;
   }
-  const raw = href?.trim();
-  if (!raw) return undefined;
   const safe = checkUrl(raw, {
     securityLevel: ctx.cfg.securityLevel,
     linkSchemes: ctx.cfg.linkSchemes,
@@ -241,10 +241,9 @@ export function readMdLink(
   source: string,
   i: number,
   marks: LineMarks,
-  ctx: LinkLabelContext | undefined,
-  mdLink: LabelLink | null | undefined
+  ctx: LinkLabelContext | undefined
 ): readonly [label: string, link: LabelLink | undefined, next: number] | undefined {
-  if (!ctx || mdLink !== undefined || ctx.open) return undefined;
+  if (!ctx || ctx.open) return undefined;
   const found = mdLinkAt(source, i, marks);
   if (!found || found[0] === '') return undefined;
   return [found[0], resolveLink(found[1], undefined, found[2], ctx), found[3]];
@@ -256,10 +255,9 @@ export function scanAnchorAt(
   i: number,
   marks: LineMarks,
   ctx: LinkLabelContext | undefined,
-  mdLink: LabelLink | null | undefined,
   flush: () => void
 ): number {
-  if (!ctx || mdLink !== undefined) return 0;
+  if (!ctx) return 0;
   if (ctx.open) {
     RE_A_CLOSE.lastIndex = i;
     const m = RE_A_CLOSE.exec(source);

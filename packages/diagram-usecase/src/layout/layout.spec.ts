@@ -292,10 +292,16 @@ describe('plain and Markdown labels', () => {
     const by = await labels(
       'usecase-beta\nA("a <img src=x> <span>s</span> <a href=y>l</a> <script>x</script> <T> b")\nM("`m <img> **b**`")'
     );
-    // (Wrapped at the use case's width.)
+    // (Wrapped at the use case's width; D902 renders `<a href>` as an inline link.)
     expect(text(by.get('A')!).join(' ')).toBe(
-      'a <img src=x> <span>s</span> <a href=y>l</a> <script>x</script> <T> b'
+      'a <img src=x> <span>s</span> l <script>x</script> <T> b'
     );
+    expect(
+      by
+        .get('A')!
+        .lines.flat()
+        .find((r) => r.text === 'l')?.link?.href
+    ).toBe('y');
     expect(runs(by.get('M')!)).toEqual([
       [
         ['m <img> ', 0],

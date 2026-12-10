@@ -52,10 +52,10 @@ const RE_READ = /[<\\\n\r]/;
 
 /**
  * A name the label rule reads nothing in, in either mode: no tag, backslash or line break, no
- * emphasis or code mark and no list marker at its start. It is drawn as written without asking
- * the handler (and gives no warning, which needs an emphasis mark).
+ * emphasis, link/image or code mark and no list marker at its start. It is drawn as written
+ * without asking the handler (and gives no warning, which needs an emphasis or link mark).
  */
-const RE_NOTHING_READ = /^(?!\s*[-+*]\s)[^<\\\n\r*_`]*$/;
+const RE_NOTHING_READ = /^(?!\s*[-+*]\s)[^<\\\n\r*_`[]*$/;
 
 /** v12's virtual root row (`db.ts`: name `/`, a directory). */
 const ROOT = { name: '/', directory: true } as const;
@@ -131,7 +131,11 @@ function frameOf(ctx: TreeViewLayoutContext): Frame {
     const source = readLabel(markdown ? name.slice(1, -1) : name, { markdown }, read);
     // A plain name with nothing the rule reads: as written, its blank runs kept.
     if (source.markup === 'plain' && !RE_READ.test(name)) return measure(name, f, style);
-    const laid = layoutLabel(source.text, f, Infinity, ctx.measurer, { ...source, style });
+    const laid = layoutLabel(source.text, f, Infinity, ctx.measurer, {
+      ...source,
+      style,
+      inline: ctx.inline,
+    });
     const text = decodeEntities(name);
     const run = asWritten(laid, text, style);
     if (run === undefined) return runsText(laid, f, style, lineHeight);
@@ -164,7 +168,7 @@ function asWritten(
   const line = laid.lines[0] ?? [];
   if (line.length > 1) return undefined;
   const run = line[0] ?? { text: '', width: 0, style };
-  if (run.style !== style || run.kind === 'box') return undefined;
+  if (run.style !== style || run.kind === 'box' || run.link) return undefined;
   return run.text === text.replace(/[ \t]+/g, ' ').trim() ? run : undefined;
 }
 
@@ -180,6 +184,7 @@ function runsText(
   line: number
 ): TreeViewText {
   const lines = laid.lines.length;
+  const height = laid.baselines ? laid.height : line + (lines - 1) * laid.lineHeight;
   return {
     text: laid.lines.map((l) => l.map((r) => r.text).join('')).join('\n'),
     font,
@@ -187,7 +192,7 @@ function runsText(
     x: 0,
     y: 0,
     width: laid.width,
-    height: lines === 0 ? 0 : line + (lines - 1) * laid.lineHeight,
+    height: lines === 0 ? 0 : height,
     runs: laid,
   };
 }

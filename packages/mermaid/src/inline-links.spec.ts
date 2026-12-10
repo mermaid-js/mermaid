@@ -168,20 +168,24 @@ flowchart LR
       flowAscii.warnings.filter((w) => w.code === 'ASCII_DROPPED' && w.feature === 'link')
     ).toEqual([]);
 
-    const { svg } = await m.render(
-      'links-title',
-      `---
+    const reqTitleSrc = `---
 title: <a href="https://example.com">Title</a>
 ---
 requirementDiagram
   requirement R1 {
     id: 1
     text: ok
-  }`
-    );
+  }`;
+    const { svg } = await m.render('links-title', reqTitleSrc);
     assertInert(svg);
     expect(svg).not.toContain('href="https://example.com"');
     expect(svg).toContain('&lt;a href=&quot;https://example.com&quot;&gt;Title&lt;/a&gt;');
+
+    const reqAscii = await m.render('links-req-title-ascii', reqTitleSrc, { format: 'ascii' });
+    expect(reqAscii.text).toContain('<a href="https://example.com">Title</a>');
+    expect(
+      reqAscii.warnings.filter((w) => w.code === 'ASCII_DROPPED' && w.feature === 'link')
+    ).toEqual([]);
   });
 
   it('renders clickable images with Markdown [![alt](img)](url) and HTML <a><img></a> when imageLabels: true', async () => {
@@ -265,5 +269,84 @@ requirementDiagram
     expect(svg).toContain('class="mock-html-box"');
     expect(svg).not.toContain('https://example.com/claimed');
     expect(svg).toContain('href="https://example.com/core"');
+  });
+
+  it('renders Markdown links in treeView and enforces securityLevel: stricter', async () => {
+    const m = createMermaid();
+    const res = await m.render(
+      'links-treeview',
+      `treeView-beta
+  "\`[Docs](https://example.com/docs)\`"
+  "<a href='/local'>Local</a>"`
+    );
+    assertInert(res.svg);
+    expect(res.warnings).toEqual([]);
+    expect(res.svg).toContain('href="https://example.com/docs"');
+    expect(res.svg).toContain('href="/local"');
+
+    const mdOn = createMermaid();
+    mdOn.initialize({ markdownAlwaysOn: true });
+    const plainMd = await mdOn.render(
+      'links-treeview-md-on',
+      `treeView-beta
+  "[Guide](https://example.com/guide)"`
+    );
+    assertInert(plainMd.svg);
+    expect(plainMd.warnings).toEqual([]);
+    expect(plainMd.svg).toContain('href="https://example.com/guide"');
+
+    const stricter = createMermaid();
+    stricter.initialize({ securityLevel: 'stricter' });
+    const resStricter = await stricter.render(
+      'links-treeview-stricter',
+      `treeView-beta
+  "\`[Ext](https://example.com/ext)\`"
+  "<a href='/docs/local'>Local</a>"`
+    );
+    assertInert(resStricter.svg, { securityLevel: 'stricter' });
+    expect(resStricter.svg).not.toContain('https://example.com/ext');
+    expect(resStricter.svg).toContain('href="/docs/local"');
+    expect(resStricter.warnings.some((w) => w.code === 'URL_REFUSED')).toBe(true);
+  });
+
+  it('emits MARKDOWN_NOT_READ for plain [text](url) and ![alt](url), not for markdown strings or markdownAlwaysOn', async () => {
+    const m = createMermaid();
+    const plainLink = await m.render(
+      'md-not-read-link',
+      `flowchart LR
+        A["[Docs](https://example.com)"]`
+    );
+    assertInert(plainLink.svg);
+    expect(plainLink.warnings.map((w) => w.code)).toEqual(['MARKDOWN_NOT_READ']);
+    expect(plainLink.svg).not.toContain('<a ');
+
+    const plainImg = await m.render(
+      'md-not-read-img',
+      `flowchart LR
+        A["![Logo](https://example.com/logo.png)"]`
+    );
+    assertInert(plainImg.svg);
+    expect(plainImg.warnings.map((w) => w.code)).toEqual(['MARKDOWN_NOT_READ']);
+    expect(plainImg.svg).not.toContain('<image');
+
+    const mdString = await m.render(
+      'md-read-string',
+      `flowchart LR
+        A["\`[Docs](https://example.com)\`"]`
+    );
+    assertInert(mdString.svg);
+    expect(mdString.warnings).toEqual([]);
+    expect(mdString.svg).toContain('href="https://example.com"');
+
+    const alwaysOn = createMermaid();
+    alwaysOn.initialize({ markdownAlwaysOn: true });
+    const mdAlways = await alwaysOn.render(
+      'md-read-always',
+      `flowchart LR
+        A["[Docs](https://example.com)"]`
+    );
+    assertInert(mdAlways.svg);
+    expect(mdAlways.warnings).toEqual([]);
+    expect(mdAlways.svg).toContain('href="https://example.com"');
   });
 });

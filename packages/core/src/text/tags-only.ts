@@ -2,14 +2,14 @@
 // not re-export it, so it stays outside the core closure (R-PERF-8).
 import type { InlineSpans } from './inline.ts';
 
-const DISABLED: InlineSpans = {
+const DISABLED: InlineSpans = Object.freeze({
   extract: () => undefined,
   notRendered: () => false,
   warn: () => undefined,
-  scratch: {},
+  scratch: Object.freeze({}),
   image: undefined,
   link: undefined,
-};
+});
 
 /**
  * `inline` for a label that draws no inline boxes, images or links, such as a title: it finds no
