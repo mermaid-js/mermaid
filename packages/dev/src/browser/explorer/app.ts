@@ -20,7 +20,7 @@ import '@shoelace-style/shoelace/dist/components/tab-group/tab-group.js';
 import '@shoelace-style/shoelace/dist/components/tab-panel/tab-panel.js';
 import { parentDir } from './api.ts';
 import './file-explorer.ts';
-import { isTempUrl } from './settings.ts';
+import { buildExplorerUrl, isTempUrl, type ExplorerUrlState } from './settings.ts';
 import type { ServerEvent } from './viewer.ts';
 import './viewer.ts';
 
@@ -32,25 +32,8 @@ function urlState(): { dir: string; file: string; temp: boolean } {
 }
 
 /** Sets `path`, `file` and `temp`, keeping other params (settings, tab, …) unless `clearTab`. */
-function pushUrlState({
-  dir,
-  file,
-  temp,
-  clearTab = false,
-}: {
-  dir: string;
-  file: string;
-  temp: boolean;
-  clearTab?: boolean;
-}): void {
-  const url = new URL(window.location.href);
-  url.searchParams.delete('path');
-  url.searchParams.delete('file');
-  url.searchParams.delete('temp');
-  if (clearTab) url.searchParams.delete('tab');
-  if (dir) url.searchParams.set('path', dir);
-  if (file) url.searchParams.set('file', file);
-  else if (temp) url.searchParams.set('temp', '1');
+function pushUrlState(state: ExplorerUrlState): void {
+  const url = buildExplorerUrl(window.location.href, state);
   if (url.href !== window.location.href) history.pushState(null, '', url);
 }
 

@@ -32,7 +32,7 @@ import { tags as t } from '@lezer/highlight';
 import { createLanguageService, type LanguageService } from '@mermaid-js/language-service';
 import { mermaid } from '@mermaid-js/language-service-codemirror';
 import { css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { effectiveTheme, isDarkTheme, readSplit, saveSplit } from '../settings.ts';
+import { effectiveTheme, isDarkTheme, isSaveKey, readSplit, saveSplit } from '../settings.ts';
 import { bindOutcome, ViewerTabElement, type ViewerContext } from './context.ts';
 
 const SPLIT_KEY = 'devExplorer.editor.splitPosition';
@@ -111,9 +111,6 @@ const STATUS_LABELS: Readonly<Record<EditorStatus, string>> = {
   conflict: 'Changed on disk',
   temp: 'Temporary diagram',
 };
-
-const isSaveKey = (e: KeyboardEvent): boolean =>
-  (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's';
 
 export class EditorTab extends ViewerTabElement {
   static override properties = {
@@ -289,16 +286,16 @@ export class EditorTab extends ViewerTabElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has('ctx') && this.ctx) {
-      if (this.ctx.file !== this.#lastFile || this.ctx.temp !== this.#lastTemp) {
-        this.#lastFile = this.ctx.file;
-        this.#lastTemp = this.ctx.temp;
-        this.#lastValidSvg = '';
-      }
-      if (this.ctx.outcome?.ok) {
-        this.#lastValidSvg = this.ctx.outcome.result.svg;
-      }
+    if (changed.has('ctx') && this.ctx) this.#syncOutcome(this.ctx);
+  }
+
+  #syncOutcome(ctx: ViewerContext): void {
+    if (ctx.file !== this.#lastFile || ctx.temp !== this.#lastTemp) {
+      this.#lastFile = ctx.file;
+      this.#lastTemp = ctx.temp;
+      this.#lastValidSvg = '';
     }
+    if (ctx.outcome?.ok) this.#lastValidSvg = ctx.outcome.result.svg;
   }
 
   protected override firstUpdated(): void {
@@ -361,14 +358,21 @@ export class EditorTab extends ViewerTabElement {
   protected override updated(changed: PropertyValues<this>): void {
     const before = changed.get('ctx');
     if (changed.has('ctx') && this.ctx) this.#onContext(this.ctx);
-    if (changed.has('active') && this.active) this.#view?.requestMeasure();
-    if (this.active && this.#pendingReveal) {
-      const at = this.#pendingReveal;
-      this.#pendingReveal = undefined;
-      // The panel has just become visible: let it lay out before scrolling.
-      requestAnimationFrame(() => this.#reveal(at));
-    }
+    this.#syncActive(changed);
+    this.#flushReveal();
     bindOutcome(this.renderRoot, this.ctx, before);
+  }
+
+  #syncActive(changed: PropertyValues<this>): void {
+    if (changed.has('active') && this.active) this.#view?.requestMeasure();
+  }
+
+  #flushReveal(): void {
+    if (!this.active || !this.#pendingReveal) return;
+    const at = this.#pendingReveal;
+    this.#pendingReveal = undefined;
+    // The panel has just become visible: let it lay out before scrolling.
+    requestAnimationFrame(() => this.#reveal(at));
   }
 
   #onContext(ctx: ViewerContext): void {
@@ -405,66 +409,88 @@ export class EditorTab extends ViewerTabElement {
     view.focus();
   }
 
-  override render(): TemplateResult {
-    const ctx = this.ctx;
+  #onSplitReposition(e: Event): void {
+    const pos = (e.target as HTMLElement & { position: number }).position;
+    if (pos === this.#split) return;
+    this.#split = pos;
+    saveSplit(SPLIT_KEY, pos);
+  }
+
+  #renderResetButton(ctx: ViewerContext | undefined) {
+    if (!ctx?.temp) return nothing;
+    return html`<sl-button
+      size="small"
+      data-action="reset"
+      title="Reset temporary diagram to starter code"
+      @click=${() => void ctx.resetTemp()}
+    >
+      <sl-icon slot="prefix" name="arrow-counterclockwise"></sl-icon>
+      Reset
+    </sl-button>`;
+  }
+
+  #saveDisabled(ctx: ViewerContext | undefined, status: EditorStatus): boolean {
+    if (!ctx || this.saving) return true;
+    return !ctx.temp && status === 'saved';
+  }
+
+  #renderToolbar(ctx: ViewerContext | undefined) {
     const status = this.#status;
+    return html`<div class="toolbar">
+      <span class="status" data-status=${status}>${STATUS_LABELS[status]}</span>
+      <span class="spacer"></span>
+      ${this.#renderResetButton(ctx)}
+      <sl-button
+        size="small"
+        data-action="save"
+        title="Save to disk (Mod-s)"
+        ?disabled=${this.#saveDisabled(ctx, status)}
+        @click=${() => void this.#save()}
+      >
+        <sl-icon slot="prefix" name="floppy"></sl-icon>
+        Save
+      </sl-button>
+    </div>`;
+  }
+
+  #renderConflict(ctx: ViewerContext | undefined) {
+    if (!ctx?.diskChanged) return nothing;
+    return html`<div class="conflict" role="alert">
+      The file changed on disk while you had unsaved edits. Save overwrites it; Revert loads the
+      disk version.
+      <sl-button size="small" @click=${() => void ctx.revert()}>Revert</sl-button>
+    </div>`;
+  }
+
+  #previewState(ctx: ViewerContext | undefined): { svg: string; stale: boolean; dark: boolean } {
     const outcome = ctx?.outcome;
     const stale = Boolean(outcome && !outcome.ok && this.#lastValidSvg);
     let svg = '';
     if (outcome?.ok) svg = outcome.result.svg;
     else if (stale) svg = this.#lastValidSvg;
     const dark = isDarkTheme(effectiveTheme(ctx?.settings.theme, ctx?.text ?? ''));
+    return { svg, stale, dark };
+  }
+
+  #renderPreview(ctx: ViewerContext | undefined) {
+    const { svg, stale, dark } = this.#previewState(ctx);
+    const cls = ['canvas', dark ? 'dark' : '', stale ? 'stale' : ''].filter(Boolean).join(' ');
+    return html`<div slot="end" class="preview-pane">
+      <div class=${cls} data-stale=${String(stale)} .innerHTML=${svg}></div>
+    </div>`;
+  }
+
+  override render(): TemplateResult {
+    const ctx = this.ctx;
     return html`<sl-split-panel
       position=${this.#split}
-      @sl-reposition=${(e: Event) => {
-        const pos = (e.target as HTMLElement & { position: number }).position;
-        if (pos === this.#split) return;
-        this.#split = pos;
-        saveSplit(SPLIT_KEY, pos);
-      }}
+      @sl-reposition=${(e: Event) => this.#onSplitReposition(e)}
     >
       <div slot="start" class="editor-pane">
-        <div class="toolbar">
-          <span class="status" data-status=${status}>${STATUS_LABELS[status]}</span>
-          <span class="spacer"></span>
-          ${ctx?.temp
-            ? html`<sl-button
-                size="small"
-                data-action="reset"
-                title="Reset temporary diagram to starter code"
-                @click=${() => void ctx.resetTemp()}
-              >
-                <sl-icon slot="prefix" name="arrow-counterclockwise"></sl-icon>
-                Reset
-              </sl-button>`
-            : nothing}
-          <sl-button
-            size="small"
-            data-action="save"
-            title="Save to disk (Mod-s)"
-            ?disabled=${!ctx || this.saving || (!ctx.temp && status === 'saved')}
-            @click=${() => void this.#save()}
-          >
-            <sl-icon slot="prefix" name="floppy"></sl-icon>
-            Save
-          </sl-button>
-        </div>
-        ${ctx?.diskChanged
-          ? html`<div class="conflict" role="alert">
-              The file changed on disk while you had unsaved edits. Save overwrites it; Revert loads
-              the disk version.
-              <sl-button size="small" @click=${() => void ctx.revert()}>Revert</sl-button>
-            </div>`
-          : nothing}
+        ${this.#renderToolbar(ctx)} ${this.#renderConflict(ctx)}
         <div class="mount" data-language=${this.languageStatus}></div>
       </div>
-      <div slot="end" class="preview-pane">
-        <div
-          class="canvas ${dark ? 'dark' : ''} ${stale ? 'stale' : ''}"
-          data-stale=${stale ? 'true' : 'false'}
-          .innerHTML=${svg}
-        ></div>
-      </div>
+      ${this.#renderPreview(ctx)}
     </sl-split-panel>`;
   }
 }

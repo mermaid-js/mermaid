@@ -89,6 +89,31 @@ export interface ViewerContext {
   goto(tab: ViewerTab, at?: { readonly line: number; readonly column?: number }): void;
 }
 
+function okOutcome(
+  ctx: ViewerContext | undefined
+): Extract<RenderOutcome, { readonly ok: true }> | undefined {
+  const outcome = ctx ? ctx.outcome : undefined;
+  return outcome?.ok ? outcome : undefined;
+}
+
+function changedOutcome(
+  ctx: ViewerContext | undefined,
+  before: ViewerContext | undefined
+): Extract<RenderOutcome, { readonly ok: true }> | undefined {
+  const outcome = okOutcome(ctx);
+  if (!outcome) return undefined;
+  return before && outcome === before.outcome ? undefined : outcome;
+}
+
+function mountCanvas(
+  canvas: Element,
+  outcome: Extract<RenderOutcome, { readonly ok: true }>,
+  ctx: ViewerContext
+): void {
+  const bind = outcome.result.bindFunctions;
+  if (bind) bind(canvas, { source: ctx.text, rerender: (text) => ctx.setText(text) });
+}
+
 /**
  * Runs `bindFunctions` on `.canvas` when `ctx.outcome` has landed a new successful render (D833:
  * interactive plugins such as the JSON fold toggle and HTML labels mount through this hook).
@@ -98,15 +123,10 @@ export function bindOutcome(
   ctx: ViewerContext | undefined,
   before: ViewerContext | undefined
 ): void {
-  if (!ctx) return;
-  const outcome = ctx.outcome;
-  if (!outcome?.ok || outcome === before?.outcome) return;
+  const outcome = changedOutcome(ctx, before);
+  if (!outcome || !ctx) return;
   const canvas = root.querySelector('.canvas');
-  if (!canvas) return;
-  outcome.result.bindFunctions?.(canvas, {
-    source: ctx.text,
-    rerender: (text) => ctx.setText(text),
-  });
+  if (canvas) mountCanvas(canvas, outcome, ctx);
 }
 
 /** The base of every tab: the shell sets `ctx` and `active`. */

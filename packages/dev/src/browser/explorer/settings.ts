@@ -44,6 +44,31 @@ export function isTempUrl(params = new URL(window.location.href).searchParams): 
   return !file && (raw === '1' || raw === 'true');
 }
 
+export interface ExplorerUrlState {
+  readonly dir: string;
+  readonly file: string;
+  readonly temp: boolean;
+  readonly clearTab?: boolean;
+}
+
+/** Builds the next explorer URL, updating `path`/`file`/`temp` while preserving other params. */
+export function buildExplorerUrl(href: string, state: ExplorerUrlState): URL {
+  const url = new URL(href);
+  url.searchParams.delete('path');
+  url.searchParams.delete('file');
+  url.searchParams.delete('temp');
+  if (state.clearTab) url.searchParams.delete('tab');
+  if (state.dir) url.searchParams.set('path', state.dir);
+  if (state.file) url.searchParams.set('file', state.file);
+  else if (state.temp) url.searchParams.set('temp', '1');
+  return url;
+}
+
+/** Whether `e` is an unmodified Cmd/Ctrl+S save shortcut. */
+export const isSaveKey = (
+  e: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'key'>
+): boolean => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's';
+
 /** Reads a persisted `sl-split-panel` percentage, falling back to `fallback`. */
 export function readSplit(key: string, fallback: number): number {
   const stored = Number(readStorage(key));

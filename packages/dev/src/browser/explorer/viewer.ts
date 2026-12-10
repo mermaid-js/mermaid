@@ -15,6 +15,7 @@ import {
   UNSET,
   VIEWER_TABS,
   arrowAction,
+  isSaveKey,
   isTempUrl,
   isViewerTab,
   loadSettings,
@@ -161,19 +162,13 @@ export class DevDiagramViewer extends LitElement {
 
   readonly #onKeyDown = (e: KeyboardEvent): void => {
     if (this.saveDialogOpen) return;
-    if (
-      this.temp &&
-      !e.defaultPrevented &&
-      (e.metaKey || e.ctrlKey) &&
-      !e.altKey &&
-      !e.shiftKey &&
-      e.key.toLowerCase() === 's'
-    ) {
-      e.preventDefault();
-      this.saveDialogOpen = true;
+    if (this.temp) {
+      if (!e.defaultPrevented && isSaveKey(e)) {
+        e.preventDefault();
+        this.saveDialogOpen = true;
+      }
       return;
     }
-    if (this.temp) return;
     const action = arrowAction(e);
     if (!action) return;
     e.preventDefault();
@@ -181,15 +176,24 @@ export class DevDiagramViewer extends LitElement {
   };
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (this.#syncSource(changed)) return;
+    if (changed.has('event') && this.event.seq > 0) {
+      void this.#onServerEvent(this.event);
+    }
+  }
+
+  #syncSource(changed: PropertyValues<this>): boolean {
     if (changed.has('temp') && this.temp) {
       if (!readUrlParam('tab')) this.#setTab('editor');
       void this.#loadTemp();
-    } else if (changed.has('filePath') && this.filePath) {
+      return true;
+    }
+    if (changed.has('filePath') && this.filePath) {
       void this.#loadFile();
       void this.#loadSiblings();
-    } else if (changed.has('event') && this.event.seq > 0) {
-      void this.#onServerEvent(this.event);
+      return true;
     }
+    return false;
   }
 
   get #dirty(): boolean {
@@ -357,11 +361,11 @@ export class DevDiagramViewer extends LitElement {
               .filter((e) => e.kind === 'file')
               .map((e) => e.path),
       read: (path) => readFile(path),
-      setText: async (text, options) => {
+      setText: async (text, options = {}) => {
         if (text === this.text) return;
         this.text = text;
         if (this.temp) writeStorage(TEMP_STORAGE_KEY, text);
-        if (options?.debounce) await this.#scheduleRender();
+        if (options.debounce) await this.#scheduleRender();
         else await this.#render();
       },
       save: async () => {
@@ -390,15 +394,14 @@ export class DevDiagramViewer extends LitElement {
       revert: () => (this.temp ? this.#loadTemp() : this.#loadFile()),
       goto: (tab, at) => {
         this.#setTab(tab);
-        if (at) {
-          this.reveal = {
-            seq: (this.reveal?.seq ?? 0) + 1,
-            line: at.line,
-            column: at.column ?? 1,
-          };
-        }
+        if (at) this.#revealAt(at);
       },
     };
+  }
+
+  #revealAt(at: { readonly line: number; readonly column?: number }): void {
+    const seq = (this.reveal ? this.reveal.seq : 0) + 1;
+    this.reveal = { seq, line: at.line, column: at.column ?? 1 };
   }
 
   #select(name: 'theme' | 'layout' | 'htmlLabels', label: string, options: readonly string[]) {
@@ -438,6 +441,86 @@ export class DevDiagramViewer extends LitElement {
     return nothing;
   }
 
+  #renderNav(i: number) {
+    const noPrev = this.temp || i <= 0;
+    const noNext = this.temp || i === -1 || i >= this.siblings.length - 1;
+    return html`<sl-button-group label="Diagram navigation">
+      <sl-button
+        size="small"
+        data-nav="prev"
+        ?disabled=${noPrev}
+        title="Previous diagram in folder (←)"
+        @click=${() => this.#go(-1)}
+      >
+        <sl-icon slot="prefix" name="chevron-left"></sl-icon>
+        Prev
+      </sl-button>
+      <sl-button
+        size="small"
+        data-nav="next"
+        ?disabled=${noNext}
+        title="Next diagram in folder (→)"
+        @click=${() => this.#go(1)}
+      >
+        Next
+        <sl-icon slot="suffix" name="chevron-right"></sl-icon>
+      </sl-button>
+    </sl-button-group>`;
+  }
+
+  #renderTitle(i: number) {
+    const counter =
+      !this.temp && i >= 0
+        ? html`<span class="subtle counter">(${i + 1}/${this.siblings.length})</span>`
+        : nothing;
+    return html`<div style="min-width: 0;">
+      <div class="title">${this.temp ? 'Temporary diagram' : 'Diagram'} ${counter}</div>
+      <div class="path current-file">${this.temp ? 'Unsaved scratchpad' : this.filePath}</div>
+    </div>`;
+  }
+
+  #renderNotice(ctx: ViewerContext) {
+    if (!this.notice) return nothing;
+    return html`<div class="banner notice">
+      ${this.notice}
+      ${this.diskChanged
+        ? html`<sl-button size="small" @click=${() => void ctx.revert()}>Revert</sl-button>`
+        : nothing}
+    </div>`;
+  }
+
+  #renderTabs(ctx: ViewerContext) {
+    return html`<div class="content">
+      <sl-tab-group
+        class="viewer-tabs"
+        @sl-tab-show=${(e: CustomEvent<{ name: string }>) => {
+          if (isViewerTab(e.detail.name)) this.#setTab(e.detail.name);
+        }}
+      >
+        ${VIEWER_TABS.map(
+          (tab) => html`
+            <sl-tab slot="nav" panel=${tab} ?active=${this.tab === tab}>
+              <sl-icon name=${TAB_LABELS[tab].icon}></sl-icon>
+              ${TAB_LABELS[tab].label}
+            </sl-tab>
+          `
+        )}
+        <sl-tab-panel name="diagram" ?active=${this.tab === 'diagram'}>
+          <dev-tab-diagram .ctx=${ctx} .active=${this.tab === 'diagram'}></dev-tab-diagram>
+        </sl-tab-panel>
+        <sl-tab-panel name="editor" ?active=${this.tab === 'editor'}>
+          <dev-tab-editor .ctx=${ctx} .active=${this.tab === 'editor'}></dev-tab-editor>
+        </sl-tab-panel>
+        <sl-tab-panel name="profile" ?active=${this.tab === 'profile'}>
+          <dev-tab-profile .ctx=${ctx} .active=${this.tab === 'profile'}></dev-tab-profile>
+        </sl-tab-panel>
+        <sl-tab-panel name="compare" ?active=${this.tab === 'compare'}>
+          <dev-tab-compare .ctx=${ctx} .active=${this.tab === 'compare'}></dev-tab-compare>
+        </sl-tab-panel>
+      </sl-tab-group>
+    </div>`;
+  }
+
   override render(): TemplateResult {
     const i = this.#index;
     const ctx = this.#context;
@@ -447,37 +530,7 @@ export class DevDiagramViewer extends LitElement {
           <sl-icon slot="prefix" name="arrow-left"></sl-icon>
           Back
         </sl-button>
-        <sl-button-group label="Diagram navigation">
-          <sl-button
-            size="small"
-            data-nav="prev"
-            ?disabled=${this.temp || i <= 0}
-            title="Previous diagram in folder (←)"
-            @click=${() => this.#go(-1)}
-          >
-            <sl-icon slot="prefix" name="chevron-left"></sl-icon>
-            Prev
-          </sl-button>
-          <sl-button
-            size="small"
-            data-nav="next"
-            ?disabled=${this.temp || i === -1 || i >= this.siblings.length - 1}
-            title="Next diagram in folder (→)"
-            @click=${() => this.#go(1)}
-          >
-            Next
-            <sl-icon slot="suffix" name="chevron-right"></sl-icon>
-          </sl-button>
-        </sl-button-group>
-        <div style="min-width: 0;">
-          <div class="title">
-            ${this.temp ? 'Temporary diagram' : 'Diagram'}
-            ${!this.temp && i >= 0
-              ? html`<span class="subtle counter">(${i + 1}/${this.siblings.length})</span>`
-              : nothing}
-          </div>
-          <div class="path current-file">${this.temp ? 'Unsaved scratchpad' : this.filePath}</div>
-        </div>
+        ${this.#renderNav(i)} ${this.#renderTitle(i)}
         <div class="spacer"></div>
         <div class="viewer-controls">
           ${this.#select('theme', 'Theme', this.themes)}
@@ -486,44 +539,7 @@ export class DevDiagramViewer extends LitElement {
         </div>
         ${this.rendering ? html`<div class="subtle rendering">rendering…</div>` : nothing}
       </div>
-      ${this.#banner()}
-      ${this.notice
-        ? html`<div class="banner notice">
-            ${this.notice}
-            ${this.diskChanged
-              ? html`<sl-button size="small" @click=${() => void ctx.revert()}>Revert</sl-button>`
-              : nothing}
-          </div>`
-        : nothing}
-      <div class="content">
-        <sl-tab-group
-          class="viewer-tabs"
-          @sl-tab-show=${(e: CustomEvent<{ name: string }>) => {
-            if (isViewerTab(e.detail.name)) this.#setTab(e.detail.name);
-          }}
-        >
-          ${VIEWER_TABS.map(
-            (tab) => html`
-              <sl-tab slot="nav" panel=${tab} ?active=${this.tab === tab}>
-                <sl-icon name=${TAB_LABELS[tab].icon}></sl-icon>
-                ${TAB_LABELS[tab].label}
-              </sl-tab>
-            `
-          )}
-          <sl-tab-panel name="diagram" ?active=${this.tab === 'diagram'}>
-            <dev-tab-diagram .ctx=${ctx} .active=${this.tab === 'diagram'}></dev-tab-diagram>
-          </sl-tab-panel>
-          <sl-tab-panel name="editor" ?active=${this.tab === 'editor'}>
-            <dev-tab-editor .ctx=${ctx} .active=${this.tab === 'editor'}></dev-tab-editor>
-          </sl-tab-panel>
-          <sl-tab-panel name="profile" ?active=${this.tab === 'profile'}>
-            <dev-tab-profile .ctx=${ctx} .active=${this.tab === 'profile'}></dev-tab-profile>
-          </sl-tab-panel>
-          <sl-tab-panel name="compare" ?active=${this.tab === 'compare'}>
-            <dev-tab-compare .ctx=${ctx} .active=${this.tab === 'compare'}></dev-tab-compare>
-          </sl-tab-panel>
-        </sl-tab-group>
-      </div>
+      ${this.#banner()} ${this.#renderNotice(ctx)} ${this.#renderTabs(ctx)}
       <dev-save-dialog
         .open=${this.saveDialogOpen}
         .originDir=${this.originDir}

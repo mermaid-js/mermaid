@@ -5,45 +5,9 @@
  */
 import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { createFile, listFolders } from './api.ts';
+import { defaultFolder, normalizeFilename, normalizeSubfolder } from './save-path.ts';
 
 const ROOT_VALUE = '__root__';
-
-/** Validates and normalizes an optional relative subfolder path (`''` when empty). */
-function normalizeSubfolder(
-  raw: string
-): { ok: true; value: string } | { ok: false; error: string } {
-  const trimmed = raw.trim();
-  if (!trimmed) return { ok: true, value: '' };
-  if (trimmed.includes('\\') || trimmed.includes('\0')) {
-    return { ok: false, error: 'Subfolder cannot contain backslashes.' };
-  }
-  const parts = trimmed.split('/').filter(Boolean);
-  if (parts.length === 0) return { ok: true, value: '' };
-  if (parts.some((p) => p === '.' || p === '..')) {
-    return { ok: false, error: 'Subfolder cannot contain "." or ".." segments.' };
-  }
-  return { ok: true, value: parts.join('/') };
-}
-
-/** Validates a filename and appends `.mmd` when omitted. */
-function normalizeFilename(
-  raw: string
-): { ok: true; value: string } | { ok: false; error: string } {
-  const trimmed = raw.trim();
-  if (!trimmed) return { ok: false, error: 'Enter a file name.' };
-  if (/[/\\]/.test(trimmed)) return { ok: false, error: 'File name cannot contain slashes.' };
-  if (trimmed === '.' || trimmed === '..') return { ok: false, error: 'Enter a valid file name.' };
-  return {
-    ok: true,
-    value: trimmed.toLowerCase().endsWith('.mmd') ? trimmed : `${trimmed}.mmd`,
-  };
-}
-
-function defaultFolder(originDir: string, folders: readonly string[]): string {
-  if (originDir && folders.includes(originDir)) return originDir;
-  if (folders.includes('dev-diagrams')) return 'dev-diagrams';
-  return folders[0] ?? '';
-}
 
 export class DevSaveDialog extends LitElement {
   static override properties = {
