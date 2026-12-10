@@ -195,6 +195,13 @@ maxWidth?: number
 }
 darkMode?: boolean
 /**
+ * Render HTML `<img>` tags inside labels as SVG `<image>` elements without requiring HTML labels
+ * or a DOM. Image sources are validated with `checkImageUrl` under the active `securityLevel`
+ * (D854). Integrator-only: diagram text cannot enable it.
+ * 
+ */
+imageLabels?: boolean
+/**
  * Specifies the font to be used in the rendered diagrams.
  * Can be any possible CSS `font-family`.
  * See https://developer.mozilla.org/en-US/docs/Web/CSS/font-family

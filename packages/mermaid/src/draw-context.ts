@@ -390,10 +390,18 @@ export function contextFor(
   const tables = { rules: registry.themeRules(), diagram: plugin.theme };
   const theme = themeFor(config, s, warn, tables, () => ctx.idPrefix);
   let idPrefix: string | undefined;
+  const securityLevel = resolveSecurityLevel(config.securityLevel, warn);
   // Inline boxes (D177) are SVG only: text output shows every span as written, and warns
   // ASCII_DROPPED once per feature (D179). Glyphs (D293) are SVG only too, absent without an
   // extension that has them, and share the inline spans' once-per-render warnings (D291).
-  const inline = inlineSpans(hooks.inline(), warn, textOutput ? 'ascii' : 'svg', packs, standIns);
+  const inline = inlineSpans(
+    hooks.inline(),
+    warn,
+    textOutput ? 'ascii' : 'svg',
+    packs,
+    standIns,
+    config.imageLabels ? securityLevel : undefined
+  );
   const icon = textOutput ? undefined : hooks.icon(inline, packs);
   // The blocks (ADR-15) are drawn at the first lookup, with this draw's id prefix.
   const { embed, mounter } = blocks.lookup(drawBlocks, () => ctx.idPrefix, warn);
@@ -410,7 +418,7 @@ export function contextFor(
       }),
     units,
     theme,
-    securityLevel: resolveSecurityLevel(config.securityLevel, warn),
+    securityLevel,
     // A given id is the prefix itself. A getter in this literal would leave V8 holding the
     // context in dictionary mode, and every read of it during the draw would pay for that.
     idPrefix: id as string,

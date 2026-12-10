@@ -4,6 +4,7 @@
 import type { LabelBox, LabelBoxSpan, LabelSpan } from '../svg/writer.ts';
 import type { Attrs, SafeValue } from '../svg/types.ts';
 import { entityAt } from './entities.ts';
+import { imgTagAt, type ImageLabelContext } from './image-label.ts';
 import { PLACEHOLDER, type InlineSpans, type LabelBoxes } from './inline.ts';
 import { SPACE } from '../parser-kit/char-codes.ts';
 import {
@@ -147,12 +148,12 @@ type LaidLines = [lines: Run[][], indents: number[], widths: number[]];
 function measuredBox(
   [lines, indents, widths]: LaidLines,
   { ascent, lineHeight }: VerticalMetrics,
-  boxes?: LabelBoxes,
+  hasBoxes?: boolean,
   left?: boolean
 ): MeasuredLabel {
   let width = 0;
   for (const w of widths) if (w > width) width = w;
-  const baselines = boxes ? grownBaselines(lines, ascent, lineHeight) : undefined;
+  const baselines = hasBoxes ? grownBaselines(lines, ascent, lineHeight) : undefined;
   const res: Writable<MeasuredLabel> = {
     lines,
     indents,
@@ -183,7 +184,7 @@ export function layoutLabel(
   const spans = boxesOf(raw, font, maxWidth, measurer, markup, options);
   const src = spans?.source ?? raw;
   const text = src.trim();
-  if (text === '') return measuredBox([[], [], []], metrics, spans);
+  if (text === '') return measuredBox([[], [], []], metrics, Boolean(spans));
   const plain = spans ? undefined : plainLabel(src, text, font, maxWidth, measurer, options);
   if (plain) return measuredBox(plain, metrics);
 
@@ -193,8 +194,21 @@ export function layoutLabel(
   const widths: number[] = [];
   const tags: Tags = {};
   let left = false;
+  let hasBoxes = Boolean(spans);
+  const imgHost = options.inline;
+  const img: ImageLabelContext | undefined = imgHost?.image
+    ? {
+        font,
+        metrics,
+        cfg: imgHost.image,
+        warn: imgHost.warn,
+        onBox: () => {
+          hasBoxes = true;
+        },
+      }
+    : undefined;
   const addLine = ({ source, bullet }: SourceLine): void => {
-    const pieces = tidy(inline(source, base, tags, markup, spans?.boxes));
+    const pieces = tidy(inline(source, base, tags, markup, spans?.boxes, img));
     // Nested bullets start where the text of a top-level item starts.
     const indent = bullet ? measurer.width(BULLETS[0], font, base) : 0;
     const hang =
@@ -211,7 +225,7 @@ export function layoutLabel(
     }
   };
   for (const l of markup === 'markdown' ? markdownLines(src) : plainLines(text)) addLine(l);
-  return measuredBox([lines, indents, widths], metrics, spans, left);
+  return measuredBox([lines, indents, widths], metrics, hasBoxes, left);
 }
 
 // What else `RE_SLOW` finds in a line that `inline` reads as more than text.
@@ -418,7 +432,8 @@ function inline(
   base: StyleBits,
   tags: Tags,
   markup: LabelMarkup | undefined,
-  boxes?: readonly LabelBoxSpan[]
+  boxes?: readonly LabelBoxSpan[],
+  img?: ImageLabelContext
 ): Piece[] {
   const markdown = markup === 'markdown';
   const emphasis = markdown || markup === 'emphasis';
@@ -463,6 +478,19 @@ function inline(
     restyle();
     return i + m[0].length;
   };
+  const scanImg = (i: number): number => {
+    if (!img) return 0;
+    const found = imgTagAt(source, i, img);
+    if (!found) return 0;
+    if (found.box) {
+      flush();
+      out.push({ text: found.box.text, style, box: found.box });
+      img.onBox();
+    } else if (found.text) {
+      text += found.text;
+    }
+    return found.next;
+  };
   const scanPlain = (i: number, ch: string): number => {
     if (ch === '&') {
       const entity = entityAt(source, i);
@@ -501,7 +529,7 @@ function inline(
       continue;
     }
     let next = 0;
-    if (ch === '<') next = scanTag(i);
+    if (ch === '<') next = scanTag(i) || scanImg(i);
     else if ('&\\`*_'.includes(ch)) next = scanPlain(i, ch) || scanMd(i, ch);
     if (next > 0) i = next;
     else {

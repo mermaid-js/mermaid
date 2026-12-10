@@ -258,6 +258,7 @@ describe('secure and integrator-only keys', () => {
       output: { cssVariables: false },
       limits: { maxNodes: 1e9 },
       linkSchemes: ['javascript'],
+      imageLabels: true,
     };
     const { config, warnings } = resolve({
       initialize: { secure: [] },
@@ -265,6 +266,7 @@ describe('secure and integrator-only keys', () => {
       directives: [frontMatter],
     });
     expect(config.securityLevel).toBe('strict');
+    expect(config.imageLabels).toBe(false);
     expect(config.maxTextSize).toBe(50000);
     expect(config.maxEdges).toBe(5000);
     expect(config.secure).toEqual(CORE_DEFAULTS.secure);
@@ -581,6 +583,7 @@ describe('CORE_DEFAULTS', () => {
       theme: 'redux-color',
       layout: 'layered',
       lineHops: false, // new in v13, shared by every edge-drawing diagram (D537), off by default (D689)
+      imageLabels: false, // new in v13 (PoC): SVG <img> labels, integrator-only, off by default
       markdownAlwaysOn: false, // new in v13: every label read as markdown, off (D799)
       // Core's own swimlane engine: its section's defaults resolve in core (D533, D537).
       swimlane: {

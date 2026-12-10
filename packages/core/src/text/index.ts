@@ -23,6 +23,7 @@ export type { LabelConfig, LabelSource, LabelSourceOptions } from './label-sourc
 export { decodeEntities, entityAt } from './entities.ts';
 export { inlineSpans } from './inline.ts';
 export type {
+  ImageLabelConfig,
   InlinePairProvider,
   InlinePatternProvider,
   InlineProvider,

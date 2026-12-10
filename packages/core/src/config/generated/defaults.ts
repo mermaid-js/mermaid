@@ -10,6 +10,7 @@ export const CORE_DEFAULTS: MermaidConfig = {
   "maxTextSize": 50000,
   "maxEdges": 5000,
   "darkMode": false,
+  "imageLabels": false,
   "fontFamily": "Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif",
   "logLevel": 5,
   "securityLevel": "strict",
