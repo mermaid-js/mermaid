@@ -29,6 +29,21 @@ export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel
     const room = box.width / 2 - Math.max(g.padding.left, g.padding.right) - half;
     // #9127: guard tight-group where padding exceeds half-width minus title half
     if (room < 0) continue;
+    // The gap between a title centre and the nearest span, negative inside one.
+    const clearance = (c: number): number => {
+      let min = Infinity;
+      for (const [spanLo, spanHi] of taken) {
+        let d: number;
+        if (c < spanLo) d = spanLo - c + gap;
+        else if (c > spanHi) d = c - spanHi + gap;
+        else d = gap - Math.min(c - spanLo, spanHi - c);
+        if (d < min) min = d;
+      }
+      return min;
+    };
+    // titleCrossings allows 0.5px SLACK, so a title already within that tolerance is not moved
+    // at all, by either branch (#9127).
+    if (clearance(x) >= -SLACK) continue;
     // The nearest end of a span that no span covers, left side on a tie.
     const fits = taken.flat().filter((c) => Math.abs(c - box.x) <= room && !hit(c, 0));
     if (fits.length > 0) {
@@ -55,27 +70,15 @@ export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel
           candidates.push(Math.max(lo, Math.min(hi, (reach + start) / 2)));
         reach = reach === undefined ? end : Math.max(reach, end);
       }
-      // `taken` is non-empty: the guard above proves the title's own centre is inside a span.
-      const clearance = (c: number): number => {
-        let min = Infinity;
-        for (const [spanLo, spanHi] of taken) {
-          let d: number;
-          if (c < spanLo) d = spanLo - c + gap;
-          else if (c > spanHi) d = c - spanHi + gap;
-          else d = gap - Math.min(c - spanLo, spanHi - c);
-          if (d < min) min = d;
-        }
-        return min;
-      };
+      // `taken` is non-empty: the hit test above proves the title's own centre is inside a span.
       // titleCrossings allows 0.5px SLACK, so accept clearance >= -0.5
       const best = candidates
         .map((c) => ({ c, clr: clearance(c) }))
         .filter(({ clr }) => clr >= -SLACK)
         .sort((a, b) => b.clr - a.clr || Math.abs(a.c - x) - Math.abs(b.c - x) || a.c - b.c)[0];
-      // Move only when the title is still crossed past SLACK and the fallback improves it:
-      // the title's own position may already be crossing-free under SLACK, and the fallback
-      // must never shift such a position.
-      if (best && clearance(x) < -SLACK) box.title.x = best.c;
+      // The guard above took only a title crossed past SLACK, so every accepted candidate is
+      // better than where the title is.
+      if (best) box.title.x = best.c;
     }
   }
   return model;

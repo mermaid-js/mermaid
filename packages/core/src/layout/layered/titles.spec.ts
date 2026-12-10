@@ -643,6 +643,41 @@ describe('layered group title clearing (D850, #675)', () => {
     expect(titleCrossings(graph, model)).toEqual([]);
   });
 
+  it('keeps a sub-SLACK crossed title even when a clear span end fits (#9127)', () => {
+    // Regression: title 40 wide, box.x = 100, room = 30 ([70, 130]), one route at x = 100.
+    // reach = 6 + 20 = 26 -> span [74, 126]; the title sits at x = 80.2, clearance -0.2, which
+    // titleCrossings already treats as uncrossed. Both span ends 74 and 126 are inside room
+    // and clear at d = 0, so the fits branch has a place to move to (74, nearest). The SLACK
+    // guard must fire before the branch and leave the title at 80.2.
+    const titleW = 40,
+      titleH = 14;
+    const graph = baseGraph(
+      [
+        { id: 'a', width: 20, height: 30 },
+        { id: 'b', width: 20, height: 30, parent: 'g' },
+      ],
+      [{ id: 'e', source: 'a', target: 'b', minLen: 1 }],
+      [group('g', { width: titleW, height: titleH })]
+    );
+    const model: LayoutModel = {
+      width: 140,
+      height: 200,
+      direction: 'TB',
+      nodes: new Map([
+        ['a', { x: 100, y: 0, width: 20, height: 30 }],
+        ['b', { x: 100, y: 100, width: 20, height: 30 }],
+      ]),
+      edges: new Map<string, LayoutModelEdge>([['e', verticalEdge(100)]]),
+      groups: new Map([
+        ['g', { x: 100, y: 75, width: 140, height: 150, title: { x: 80.2, y: 50 } }],
+      ]),
+    };
+    clearTitles(graph, model);
+    const box = model.groups.get('g')!;
+    expect(box.title.x).toBeCloseTo(80.2, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
   it('finds an interior gap narrower than 2*SLACK between merged obstacles (#9127)', () => {
     // Regression: title 40 wide, room = 30 ([70, 130]) around box.x = 100, routes at
     // 70, 109.4 and 140. Shrunk by GAP the obstacles are [50, 90], [89.4, 129.4] and
