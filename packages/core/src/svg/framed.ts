@@ -22,14 +22,14 @@ interface Measured {
   readonly height: number;
 }
 
-/** Numeric radius in px from a host's `rx` attribute (theme number or author `style rx`), else 0. */
+/** Plain number or explicit `px` length; other CSS units (`%`, `em`, `rem`) return 0. */
+const PX_LENGTH = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/i;
+
+/** Numeric radius in px from a host's `rx` attribute (theme number or px `style rx`), else 0. */
 function radiusPx(rx: Attrs['rx']): number {
-  if (typeof rx === 'number') return rx;
-  if (typeof rx === 'string') {
-    const n = Number.parseFloat(rx);
-    return Number.isFinite(n) ? n : 0;
-  }
-  return 0;
+  if (typeof rx === 'number') return Number.isFinite(rx) ? rx : 0;
+  const m = typeof rx === 'string' ? PX_LENGTH.exec(rx) : null;
+  return m ? Number(m[1]) : 0;
 }
 
 /** The height of the title band for a title `th` high; none for an untitled block. */
@@ -47,8 +47,9 @@ export function framedSize(inner: EmbeddedDiagram | null, title: Measured): Meas
 
 /**
  * Draws the block `size` centred on (0, 0): `frame` paints the outer host node (fill, stroke,
- * corner radius, shadow, author style), `panel` fills the opaque inset canvas panel behind
- * `inner`'s root (concentric corners, `max(0, rx - 8)`). Returns the y of the title's centre.
+ * corner radius, shadow, author style); when `panel` is given, it fills the opaque inset canvas
+ * panel behind `inner`'s root (concentric corners, `max(0, rx - 8)`). Returns the y of the
+ * title's centre.
  */
 export function drawFramed(
   w: SvgWriter,
@@ -56,7 +57,7 @@ export function drawFramed(
   th: number,
   inner: EmbeddedDiagram | null,
   frame: Attrs,
-  panel: Paint
+  panel?: Paint
 ): number {
   const { width, height } = size;
   const top = -height / 2;
@@ -66,7 +67,7 @@ export function drawFramed(
   const panelWidth = width - 2 * INSET;
   const panelHeight = height / 2 - INSET - panelTop;
   const panelRx = Math.max(0, radiusPx(frame.rx) - INSET);
-  if (panelWidth > 0 && panelHeight > 0) {
+  if (panel !== undefined && panelWidth > 0 && panelHeight > 0) {
     w.leaf('rect', {
       class: 'embed-panel',
       x: -width / 2 + INSET,

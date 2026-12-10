@@ -435,6 +435,15 @@ describe('block frame and opaque canvas panel (D903)', () => {
     expect(svg).toMatch(/<text[^>]*fill="#ffffff"[^>]*>Auth Handshake<\/text>/);
   });
 
+  it('omits panel rx when the host sets a non-px CSS length unit such as % or em', async () => {
+    for (const unit of ['20%', '2em']) {
+      const { svg } = await createMermaid().render('host', `${sample}\n  style auth rx:${unit}`);
+      const { outer, panel } = embedRects(svg, 'auth');
+      expect(attr(outer, 'rx'), unit).toBe(unit);
+      expect(attr(panel, 'rx'), unit).toBeUndefined();
+    }
+  });
+
   it('uses the same embedBkg canvas fill at every nesting level', async () => {
     const text = [
       'flowchart LR',
