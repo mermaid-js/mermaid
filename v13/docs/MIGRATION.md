@@ -1524,6 +1524,7 @@ rows below are class-specific. Group class names (`clusters`, `edgePaths`, `edge
 | Multiplicities, namespace titles and lollipop interface names drawn as plain text | The same, and a namespace title takes a markdown string; with `markdownAlwaysOn` they are markdown too. An unknown `#name;` is drawn as written, where v12 drew `&name;` | D561, #763, #836 |
 | Relationships drawn with `flowchart.curve` (`rounded` by default here) | The same curves, through the new `class.curve`, then the new top-level `curve`, then `rounded`. `flowchart.curve` is not read: a class diagram that set it sets `class.curve` instead. Nothing set draws as before; a self-loop is always `rounded`. Text output stays stepped | One key per type (D733, #1378) |
 | Methods compartment under an empty attributes compartment started `1.5 × class.padding` below its divider (v12's empty attributes group added an extra half-pad) | Equal top and bottom padding (`class.padding`) in every compartment with rows, making methods-only class boxes half a `class.padding` shorter | D822, #1321 |
+| A member with a `)` anywhere was a method, and the text after the last `)` became its return type: `+ Annotated[str, Doc("name")] filename` drew as `+ Annotated[str, Doc("name") : ] filename` in the methods compartment | A member whose parentheses are all inside square brackets is an attribute, drawn as written. Any other member with a `)` is still read as v12 read it | Type annotations such as Python's `Annotated[…]` and `Literal[…]` (#5881) |
 
 ## ER SVG structure
 
