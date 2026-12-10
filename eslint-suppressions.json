@@ -248,7 +248,7 @@
   },
   "packages/core/src/preprocess/frontmatter.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 3
+      "count": 2
     }
   },
   "packages/core/src/preprocess/yaml-text.ts": {

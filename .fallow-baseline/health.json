@@ -400,11 +400,6 @@
         "count": 4
       }
     },
-    "packages/core/src/preprocess/frontmatter.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "packages/core/src/preprocess/yaml-scalar.ts": {
       "complexity_moderate": {
         "count": 1
