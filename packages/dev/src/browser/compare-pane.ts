@@ -61,8 +61,17 @@ export type PaneMessage =
     }
   | { readonly type: 'error'; readonly message: string; readonly requestId: number | null };
 
-/** What a pane renders with: `render(id, text, config)` → the SVG string. */
-type Renderer = (id: string, text: string, config: Record<string, unknown>) => Promise<string>;
+interface RenderOutput {
+  readonly svg: string;
+  readonly bindFunctions?: (element: Element) => void;
+}
+
+/** What a pane renders with: `render(id, text, config)` → the SVG string and optional mount hook. */
+type Renderer = (
+  id: string,
+  text: string,
+  config: Record<string, unknown>
+) => Promise<RenderOutput>;
 
 interface NpmMermaid {
   initialize(config: Record<string, unknown>): void;
@@ -76,7 +85,8 @@ async function loadRenderer(bundle: PaneBundle): Promise<Renderer> {
     await module.setUpDevMermaid(instance);
     return async (id, text, config) => {
       instance.initialize(config as Parameters<typeof instance.initialize>[0]);
-      return (await instance.render(id, text)).svg;
+      const result = await instance.render(id, text);
+      return { svg: result.svg, bindFunctions: result.bindFunctions };
     };
   }
   const module = (await import(/* @vite-ignore */ bundle.url)) as {
@@ -89,7 +99,7 @@ async function loadRenderer(bundle: PaneBundle): Promise<Renderer> {
   return async (id, text, config) => {
     mermaid.initialize(config);
     const result = await mermaid.render(id, text);
-    return typeof result === 'string' ? result : result.svg;
+    return { svg: typeof result === 'string' ? result : result.svg };
   };
 }
 
@@ -167,23 +177,24 @@ function start(): void {
     let id = '';
     try {
       const times: number[] = [];
-      let svg = '';
+      let output: RenderOutput = { svg: '' };
       for (let run = 0; run < Math.max(1, m.runs); run++) {
         // A fresh id per run, so no render reuses another's state.
         if (id) cleanUp(id);
         id = `compare-${++count}`;
         const t0 = performance.now();
-        svg = await draw(id, m.text, m.config);
+        output = await draw(id, m.text, m.config);
         times.push(performance.now() - t0);
       }
-      if (typeof svg !== 'string' || !svg.includes('<svg')) {
+      if (typeof output.svg !== 'string' || !output.svg.includes('<svg')) {
         throw new Error('render() did not return an SVG');
       }
       const next = document.createElement('div');
       next.id = 'svg-host';
-      next.innerHTML = svg;
+      next.innerHTML = output.svg;
       host.replaceWith(next);
       host = next;
+      output.bindFunctions?.(next);
       const el = next.querySelector('svg');
       if (!el) throw new Error('The render has no <svg>');
       const { width, height } = naturalSize(el);

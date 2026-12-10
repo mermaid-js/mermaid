@@ -1,21 +1,19 @@
 /**
- * The Code tab (`dev-tab-code`, v12 `code-editor.ts`): CodeMirror 6 with
- * `@mermaid-js/language-service-codemirror` over the open file's text. That is the language
- * service the LSP server serves too, so the tab shows its diagnostics (lint gutter and
- * underlines), completion, hover, folding and semantic tokens for every first-party type.
+ * The Editor tab (`dev-tab-editor`): CodeMirror 6 (`@mermaid-js/language-service-codemirror`)
+ * on the left and the live rendered diagram on the right in a resizable `sl-split-panel`.
  *
- * - The editor mounts at once with plain text; the language attaches when `mermaid()` has
- *   preloaded the facets (`[data-language]` on the mount: `loading`, `ready` or `failed`).
- * - Edits go to `ctx.setText`, so the shell re-renders them before they are saved.
- * - Save (the button, or Mod-s anywhere while the tab shows) calls `ctx.save()`. The status
- *   (`[data-status]`) is `saved`, `dirty`, `saving` or `conflict`; `conflict` (the file
- *   changed on disk while dirty) also shows a warning with Revert.
- * - `ctx.goto('code', { line, column })` bumps `ctx.reveal`; the editor then moves the cursor
- *   there (1-based, clamped to the document), scrolls it into view and takes focus. A reveal
- *   that arrives while the tab is hidden waits until it shows. `position` reads the cursor.
+ * - Split position is persisted in localStorage (`devExplorer.editor.splitPosition`, default 50).
+ * - Typing updates `ctx.text` immediately (keeping `dirty`, Save, and other tabs exact) and asks
+ *   the shell to debounce rendering (~250 ms).
+ * - During transient syntax errors while editing, the right-hand canvas keeps showing the last
+ *   valid SVG slightly dimmed (`data-stale="true"`) while the shell's top banner shows the error.
+ * - Save (the button, or Mod-s anywhere while the tab shows) calls `ctx.save()`.
+ * - `ctx.goto('editor', { line, column })` bumps `ctx.reveal`; the editor moves the cursor there,
+ *   scrolls it into view and takes focus. `position` reads the 1-based cursor.
  *
  * See `./context.ts` for what the shell passes in.
  */
+import '@shoelace-style/shoelace/dist/components/split-panel/split-panel.js';
 import { completionKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { foldGutter, foldKeymap, HighlightStyle, syntaxHighlighting } from '@codemirror/language';
@@ -34,7 +32,11 @@ import { tags as t } from '@lezer/highlight';
 import { createLanguageService, type LanguageService } from '@mermaid-js/language-service';
 import { mermaid } from '@mermaid-js/language-service-codemirror';
 import { css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { ViewerTabElement, type ViewerContext } from './context.ts';
+import { effectiveTheme, isDarkTheme, isSaveKey, readSplit, saveSplit } from '../settings.ts';
+import { bindOutcome, ViewerTabElement, type ViewerContext } from './context.ts';
+
+const SPLIT_KEY = 'devExplorer.editor.splitPosition';
+const DEFAULT_SPLIT = 50;
 
 /**
  * v12's palette over the tags the adapter's first-paint highlighters emit. It takes
@@ -95,24 +97,22 @@ const editorTheme = EditorView.theme(
   { dark: true }
 );
 
-/** One language service for every Code tab the page mounts; each editor has its own uri. */
+/** One language service for every Editor tab the page mounts; each editor has its own uri. */
 let languageService: LanguageService | undefined;
 
 export type LanguageStatus = 'loading' | 'ready' | 'failed';
 
-export type CodeStatus = 'saved' | 'dirty' | 'saving' | 'conflict';
+export type EditorStatus = 'saved' | 'dirty' | 'saving' | 'conflict' | 'temp';
 
-const STATUS_LABELS: Readonly<Record<CodeStatus, string>> = {
+const STATUS_LABELS: Readonly<Record<EditorStatus, string>> = {
   saved: 'Saved',
   dirty: 'Unsaved changes',
   saving: 'Saving…',
   conflict: 'Changed on disk',
+  temp: 'Temporary diagram',
 };
 
-const isSaveKey = (e: KeyboardEvent): boolean =>
-  (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's';
-
-export class CodeTab extends ViewerTabElement {
+export class EditorTab extends ViewerTabElement {
   static override properties = {
     ...ViewerTabElement.properties,
     saving: { state: true },
@@ -121,13 +121,35 @@ export class CodeTab extends ViewerTabElement {
 
   static override styles = css`
     :host {
+      display: block;
+      height: 100%;
+      box-sizing: border-box;
+      padding: 8px 12px 12px;
+    }
+    sl-split-panel {
+      height: 100%;
+      --min: 200px;
+      --max: calc(100% - 200px);
+    }
+    sl-split-panel::part(start),
+    sl-split-panel::part(end) {
+      min-height: 0;
+      overflow: hidden;
+    }
+    .editor-pane {
       display: flex;
       flex-direction: column;
       height: 100%;
       min-height: 0;
       box-sizing: border-box;
-      padding: 8px 12px 12px;
+      padding-right: 8px;
       gap: 8px;
+    }
+    .preview-pane {
+      height: 100%;
+      min-height: 0;
+      box-sizing: border-box;
+      padding-left: 8px;
     }
     .toolbar {
       display: flex;
@@ -152,6 +174,9 @@ export class CodeTab extends ViewerTabElement {
     .status[data-status='conflict']::before {
       background: var(--sl-color-danger-500);
     }
+    .status[data-status='temp']::before {
+      background: var(--sl-color-primary-500);
+    }
     .spacer {
       flex: 1;
     }
@@ -173,6 +198,25 @@ export class CodeTab extends ViewerTabElement {
       border-radius: 8px;
       overflow: hidden;
     }
+    .canvas {
+      height: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      border-radius: 10px;
+      background: #fff;
+      overflow: auto;
+      transition: opacity 0.15s ease;
+    }
+    .canvas.dark {
+      background: #0b1020;
+    }
+    .canvas.stale {
+      opacity: 0.45;
+    }
+    .canvas > svg {
+      max-width: 100%;
+      height: auto;
+    }
   `;
 
   declare saving: boolean;
@@ -184,6 +228,10 @@ export class CodeTab extends ViewerTabElement {
   #syncing = false;
   #revealSeq = 0;
   #pendingReveal: { line: number; column: number } | undefined;
+  #split = readSplit(SPLIT_KEY, DEFAULT_SPLIT);
+  #lastFile: string | undefined;
+  #lastTemp: boolean | undefined;
+  #lastValidSvg = '';
 
   constructor() {
     super();
@@ -200,8 +248,9 @@ export class CodeTab extends ViewerTabElement {
     return { line: line.number, column: head - line.from + 1 };
   }
 
-  get #status(): CodeStatus {
+  get #status(): EditorStatus {
     if (this.saving) return 'saving';
+    if (this.ctx?.temp) return 'temp';
     if (this.ctx?.diskChanged) return 'conflict';
     return this.ctx?.dirty ? 'dirty' : 'saved';
   }
@@ -234,6 +283,19 @@ export class CodeTab extends ViewerTabElement {
     } finally {
       this.saving = false;
     }
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('ctx') && this.ctx) this.#syncOutcome(this.ctx);
+  }
+
+  #syncOutcome(ctx: ViewerContext): void {
+    if (ctx.file !== this.#lastFile || ctx.temp !== this.#lastTemp) {
+      this.#lastFile = ctx.file;
+      this.#lastTemp = ctx.temp;
+      this.#lastValidSvg = '';
+    }
+    if (ctx.outcome?.ok) this.#lastValidSvg = ctx.outcome.result.svg;
   }
 
   protected override firstUpdated(): void {
@@ -271,8 +333,9 @@ export class CodeTab extends ViewerTabElement {
         EditorView.lineWrapping,
         editorTheme,
         EditorView.updateListener.of((update) => {
-          if (update.docChanged && !this.#syncing)
-            void this.ctx?.setText(update.state.doc.toString());
+          if (update.docChanged && !this.#syncing) {
+            void this.ctx?.setText(update.state.doc.toString(), { debounce: true });
+          }
         }),
       ],
     });
@@ -293,14 +356,23 @@ export class CodeTab extends ViewerTabElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    const before = changed.get('ctx');
     if (changed.has('ctx') && this.ctx) this.#onContext(this.ctx);
+    this.#syncActive(changed);
+    this.#flushReveal();
+    bindOutcome(this.renderRoot, this.ctx, before);
+  }
+
+  #syncActive(changed: PropertyValues<this>): void {
     if (changed.has('active') && this.active) this.#view?.requestMeasure();
-    if (this.active && this.#pendingReveal) {
-      const at = this.#pendingReveal;
-      this.#pendingReveal = undefined;
-      // The panel has just become visible: let it lay out before scrolling.
-      requestAnimationFrame(() => this.#reveal(at));
-    }
+  }
+
+  #flushReveal(): void {
+    if (!this.active || !this.#pendingReveal) return;
+    const at = this.#pendingReveal;
+    this.#pendingReveal = undefined;
+    // The panel has just become visible: let it lay out before scrolling.
+    requestAnimationFrame(() => this.#reveal(at));
   }
 
   #onContext(ctx: ViewerContext): void {
@@ -337,34 +409,90 @@ export class CodeTab extends ViewerTabElement {
     view.focus();
   }
 
+  #onSplitReposition(e: Event): void {
+    const pos = (e.target as HTMLElement & { position: number }).position;
+    if (pos === this.#split) return;
+    this.#split = pos;
+    saveSplit(SPLIT_KEY, pos);
+  }
+
+  #renderResetButton(ctx: ViewerContext | undefined) {
+    if (!ctx?.temp) return nothing;
+    return html`<sl-button
+      size="small"
+      data-action="reset"
+      title="Reset temporary diagram to starter code"
+      @click=${() => void ctx.resetTemp()}
+    >
+      <sl-icon slot="prefix" name="arrow-counterclockwise"></sl-icon>
+      Reset
+    </sl-button>`;
+  }
+
+  #saveDisabled(ctx: ViewerContext | undefined, status: EditorStatus): boolean {
+    if (!ctx || this.saving) return true;
+    return !ctx.temp && status === 'saved';
+  }
+
+  #renderToolbar(ctx: ViewerContext | undefined) {
+    const status = this.#status;
+    return html`<div class="toolbar">
+      <span class="status" data-status=${status}>${STATUS_LABELS[status]}</span>
+      <span class="spacer"></span>
+      ${this.#renderResetButton(ctx)}
+      <sl-button
+        size="small"
+        data-action="save"
+        title="Save to disk (Mod-s)"
+        ?disabled=${this.#saveDisabled(ctx, status)}
+        @click=${() => void this.#save()}
+      >
+        <sl-icon slot="prefix" name="floppy"></sl-icon>
+        Save
+      </sl-button>
+    </div>`;
+  }
+
+  #renderConflict(ctx: ViewerContext | undefined) {
+    if (!ctx?.diskChanged) return nothing;
+    return html`<div class="conflict" role="alert">
+      The file changed on disk while you had unsaved edits. Save overwrites it; Revert loads the
+      disk version.
+      <sl-button size="small" @click=${() => void ctx.revert()}>Revert</sl-button>
+    </div>`;
+  }
+
+  #previewState(ctx: ViewerContext | undefined): { svg: string; stale: boolean; dark: boolean } {
+    const outcome = ctx?.outcome;
+    const stale = Boolean(outcome && !outcome.ok && this.#lastValidSvg);
+    let svg = '';
+    if (outcome?.ok) svg = outcome.result.svg;
+    else if (stale) svg = this.#lastValidSvg;
+    const dark = isDarkTheme(effectiveTheme(ctx?.settings.theme, ctx?.text ?? ''));
+    return { svg, stale, dark };
+  }
+
+  #renderPreview(ctx: ViewerContext | undefined) {
+    const { svg, stale, dark } = this.#previewState(ctx);
+    const cls = ['canvas', dark ? 'dark' : '', stale ? 'stale' : ''].filter(Boolean).join(' ');
+    return html`<div slot="end" class="preview-pane">
+      <div class=${cls} data-stale=${String(stale)} .innerHTML=${svg}></div>
+    </div>`;
+  }
+
   override render(): TemplateResult {
     const ctx = this.ctx;
-    const status = this.#status;
-    return html`
-      <div class="toolbar">
-        <span class="status" data-status=${status}>${STATUS_LABELS[status]}</span>
-        <span class="spacer"></span>
-        <sl-button
-          size="small"
-          data-action="save"
-          title="Save to disk (Mod-s)"
-          ?disabled=${!ctx || this.saving || status === 'saved'}
-          @click=${() => void this.#save()}
-        >
-          <sl-icon slot="prefix" name="floppy"></sl-icon>
-          Save
-        </sl-button>
+    return html`<sl-split-panel
+      position=${this.#split}
+      @sl-reposition=${(e: Event) => this.#onSplitReposition(e)}
+    >
+      <div slot="start" class="editor-pane">
+        ${this.#renderToolbar(ctx)} ${this.#renderConflict(ctx)}
+        <div class="mount" data-language=${this.languageStatus}></div>
       </div>
-      ${ctx?.diskChanged
-        ? html`<div class="conflict" role="alert">
-            The file changed on disk while you had unsaved edits. Save overwrites it; Revert loads
-            the disk version.
-            <sl-button size="small" @click=${() => void ctx.revert()}>Revert</sl-button>
-          </div>`
-        : nothing}
-      <div class="mount" data-language=${this.languageStatus}></div>
-    `;
+      ${this.#renderPreview(ctx)}
+    </sl-split-panel>`;
   }
 }
 
-customElements.define('dev-tab-code', CodeTab);
+customElements.define('dev-tab-editor', EditorTab);
