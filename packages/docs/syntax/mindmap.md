@@ -283,4 +283,4 @@ root((mindmap is a long thing))
   D
 ```
 
-Instructions to add and register tidy-tree layout are present in [Tidy Tree Configuration](/config/tidy-tree)
+Instructions to add and register tidy-tree layout are present in [Plugins & Layouts](../config/plugins.md#tidy-tree).

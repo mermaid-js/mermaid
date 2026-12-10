@@ -1,7 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": ["../../../../tsconfig.json"],
+  "extends": ["../../tsconfig.json"],
   "compilerOptions": {
+    "target": "ES2022",
     "noEmit": true
   },
   "include": ["./**/*.ts", "./.vitepress/**/*.ts"]

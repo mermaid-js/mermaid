@@ -24,14 +24,14 @@ test.each([
   ['https://mermaid-js.github.io/mermaid/#/n00b-advanced', 'config/configuration.html'], // without .md
   ['https://mermaid-js.github.io/mermaid/#/n00b-advanced.md', 'config/configuration.html'], // with .md
 
-  ['https://mermaid-js.github.io/mermaid/#/n00b-gettingstarted', 'intro/getting-started.html'],
-  ['https://mermaid-js.github.io/mermaid/#/n00b-gettingstarted.md', 'intro/getting-started.html'],
-  ['https://mermaid-js.github.io/mermaid/#/n00b-overview', 'intro/getting-started.html'],
-  ['https://mermaid-js.github.io/mermaid/#/n00b-overview.md', 'intro/getting-started.html'],
+  ['https://mermaid-js.github.io/mermaid/#/n00b-gettingstarted', 'intro/index.html'],
+  ['https://mermaid-js.github.io/mermaid/#/n00b-gettingstarted.md', 'intro/index.html'],
+  ['https://mermaid-js.github.io/mermaid/#/n00b-overview', 'intro/index.html'],
+  ['https://mermaid-js.github.io/mermaid/#/n00b-overview.md', 'intro/index.html'],
   ['https://mermaid-js.github.io/mermaid/#/n00b-syntaxreference', 'intro/syntax-reference.html'],
   ['https://mermaid-js.github.io/mermaid/#/n00b-syntaxreference.md', 'intro/syntax-reference.html'],
-  ['https://mermaid-js.github.io/mermaid/#/quickstart', 'intro/getting-started.html'],
-  ['https://mermaid-js.github.io/mermaid/#/quickstart.md', 'intro/getting-started.html'],
+  ['https://mermaid-js.github.io/mermaid/#/quickstart', 'intro/index.html'],
+  ['https://mermaid-js.github.io/mermaid/#/quickstart.md', 'intro/index.html'],
   [
     'https://mermaid-js.github.io/mermaid/#/flowchart?id=a-node-in-the-form-of-a-circle', // with id, without .md
     'syntax/flowchart.html#a-node-in-the-form-of-a-circle',
@@ -39,7 +39,7 @@ test.each([
   // Old docs, without base path, new domain
   ['https://mermaid.js.org/#/flowchart.md', 'syntax/flowchart.html'],
   // New docs, without base path, new domain
-  ['https://mermaid.js.org/misc/faq.html', 'config/faq.html'],
+  ['https://mermaid.js.org/misc/faq.html', 'intro/syntax-reference.html'],
   ['https://mermaid.js.org/syntax/examples.html', 'syntax/all-examples.html'],
   ['https://mermaid.js.org/community/newDiagram.html', 'community/new-diagram.html'],
   [
@@ -57,13 +57,15 @@ test.each([
   ],
   [
     'https://mermaid.js.org/misc/faq.html#frequently-asked-questions',
-    'config/faq.html#frequently-asked-questions',
+    'intro/syntax-reference.html#frequently-asked-questions',
   ], // with hash
 ])('should process url %s to %s', (link: string, path: string) => {
   expect(getRedirect(new URL(link))).toBe(path);
 });
 
 const generatedDocsDir = [
+  resolve(process.cwd()),
+  resolve(process.cwd(), 'packages/docs'),
   resolve(process.cwd(), 'docs'),
   resolve(process.cwd(), '../../docs'),
 ].find((candidate) => existsSync(join(candidate, 'syntax/flowchart.md')))!;
@@ -77,7 +79,7 @@ test.each([...Object.values(idRedirectMap), ...Object.values(urlRedirectMap)])(
 );
 
 test.each([
-  ['https://mermaid.ai/open-source/misc/faq.html', 'config/faq.html'],
+  ['https://mermaid.ai/open-source/misc/faq.html', 'intro/syntax-reference.html'],
   ['https://mermaid.ai/open-source/#/flowchart.md?id=my-id', 'syntax/flowchart.html#my-id'],
   ['https://mermaid.ai/open-source/syntax/flowchart.html', undefined],
 ])('should process url %s under the /open-source/ base to %s', (link: string, path) => {

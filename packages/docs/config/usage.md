@@ -1,461 +1,178 @@
 ---
-description: 'How to use Mermaid in a web page or app: install from npm or a CDN, initialize, render with the API, bind events, and choose a security level.'
+title: Install & JS API
+description: 'Install Mermaid from npm or CDN, render in browsers, React/Vue SPAs, Node.js, workers, or synchronous Markdown pipelines, and configure security.'
+outline: 'deep'
 ---
 
-# Usage
+# Install & JS API
 
-Mermaid is a JavaScript tool that makes use of a Markdown based syntax to render customizable diagrams, charts and visualizations.
+## Install
 
-Diagrams can be re-rendered/modified by modifying their descriptions.
+<PluginPicker />
 
-### CDN
-
-[https://www.jsdelivr.com/package/npm/mermaid](https://www.jsdelivr.com/package/npm/mermaid)
-
-Please note that you can switch versions through the dropdown box at the top right.
-
-## Using mermaid
-
-For the majority of users, Using the [Live Editor](https://mermaid.live/) would be sufficient, however you may also opt to deploy mermaid as a dependency or using the [Mermaid API](./setup/README.md).
-
-We have compiled some Video [Tutorials](../ecosystem/tutorials.md) on how to use the Mermaid Live Editor.
-
-### Installing and Hosting Mermaid on a Webpage
-
-**Using the npm package:**
-
-Requirements:
-
-- Node.js >= 22.12.0
-
-### Supported browsers and runtimes
-
-Mermaid v12.0.0+'s published bundles target ES2024 and are aimed to support Safari 17.4 or later.
-
-We run linting for Chromium 121 and Firefox 123 support as well, but unlike Safari 17.4, we don't commit to supporting these outdated versions.
-
-Older browsers may work too, or you may need to polyfill/transpile mermaid to support them.
-
-```bash
-# NPM
-npm install mermaid
-# Yarn
-yarn add mermaid
-# PNPM
-pnpm add mermaid
-```
-
-**Hosting mermaid on a web page:**
-
-> Note: This topic is explored in greater depth in the [User Guide for Beginners](../intro/getting-started.md)
-
-The easiest way to integrate mermaid on a web page requires two elements:
-
-- A graph definition, inside `<pre>` tags labeled `class=mermaid`.
-
-Example:
+### CDN (No Build Step)
 
 ```html
 <pre class="mermaid">
-    graph LR
-    A --- B
-    B-->C[fa:fa-ban forbidden]
-    B-->D(fa:fa-spinner);
+  flowchart LR
+    A[Text] --> B[SVG]
 </pre>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.min.js"></script>
 ```
 
-- The mermaid js script. Added using a `script` tag as an ESM import.
-
-Example:
+Or via ESM `<script type="module">`:
 
 ```html
 <script type="module">
-  import mermaid from '<CDN_URL>/mermaid@<MERMAID_VERSION>/dist/mermaid.esm.min.mjs';
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true });
 </script>
 ```
 
-**Following these directions, mermaid starts at page load and (when the page has loaded) it will locate the graph definitions inside the `pre` tags with `class="mermaid"` and return diagrams in SVG form, following given definitions.**
+When self-hosting `dist/`, keep `mermaid.min.js`, `mermaid.esm.min.mjs`, and `chunks/` together (or set `data-cdn-base="https://cdn.example.com/mermaid/dist/"` on the `<script>` tag).
 
-### Fonts
+---
 
-Mermaid currently uses a few different default `fontFamily` settings, based on
-the diagram type and the given theme.
+## Browser Rendering
 
-The current preferred fonts are:
+### 1. Page Sweep (`mermaid.run`)
 
-- Recursive Variable (open-source font, since v11.15.0)
-- Open Sans (open-source font)
-- Arial ([Restrictive License](https://en.wikipedia.org/wiki/TrueType_core_fonts_for_the_Web))
-- Trebuchet MS ([Restrictive License](https://en.wikipedia.org/wiki/TrueType_core_fonts_for_the_Web))
+Renders `.mermaid` elements automatically on load unless `startOnLoad: false`:
 
-For a consistent look, we recommend you supply these as web fonts, when possible,
-e.g. like:
+```js
+import mermaid from 'mermaid';
 
-```html
-<link rel="stylesheet" href="<CDN_URL>/@fontsource/open-sans@5/400.css" />
-<link rel="stylesheet" href="<CDN_URL>/@fontsource/open-sans@5/400-italic.css" />
-<link rel="stylesheet" href="<CDN_URL>/@fontsource-variable/recursive@5/index.css" />
+mermaid.initialize({ startOnLoad: false });
+await mermaid.run({ querySelector: '.mermaid' });
 ```
 
-## Simple full example:
+### 2. Reactive Components (`mermaid.mount`)
 
-```html
-<!doctype html>
-<head>
-  <link rel="stylesheet" href="<CDN_URL>/@fontsource/open-sans@5/400.css" />
-  <link rel="stylesheet" href="<CDN_URL>/@fontsource/open-sans@5/400-italic.css" />
-  <link rel="stylesheet" href="<CDN_URL>/@fontsource-variable/recursive@5/index.css" />
-</head>
-<html lang="en">
-  <body>
-    <pre class="mermaid">
-  graph LR
-      A --- B
-      B-->C[fa:fa-ban forbidden]
-      B-->D(fa:fa-spinner);
-    </pre>
-    <script type="module">
-      import mermaid from '<CDN_URL>/mermaid@<MERMAID_VERSION>/dist/mermaid.esm.min.mjs';
-    </script>
-  </body>
-</html>
-```
+For React, Vue, Svelte, or live editors — serializes `update(code)` calls, re-renders after CSS web fonts load, runs `bindFunctions`, and tracks container width (`availableWidth: true`):
 
-## Notes:
+```tsx
+import { useEffect, useRef } from 'react';
+import mermaid, { type Mounted } from 'mermaid';
 
-An id attribute is also added to mermaid tags without one.
+mermaid.initialize({ startOnLoad: false });
 
-Mermaid can load multiple diagrams, in the same page.
+export function MermaidDiagram({ code }: { code: string }) {
+  const elRef = useRef<HTMLDivElement>(null);
+  const mountedRef = useRef<Mounted | null>(null);
 
-> Try it out, save this code as HTML and load it using any browser.
-> (Except Internet Explorer, please don't use Internet Explorer.)
+  useEffect(() => {
+    if (!elRef.current) return;
+    mountedRef.current = mermaid.mount(elRef.current, code, { availableWidth: true });
+    return () => mountedRef.current?.destroy();
+  }, []);
 
-## Tiny Mermaid
+  useEffect(() => {
+    void mountedRef.current?.update(code);
+  }, [code]);
 
-We offer a smaller version of Mermaid that's approximately half the size of the full library. This tiny version doesn't include Mindmap Diagrams, Architecture Diagrams, KaTeX rendering, lazy loading, or the ELK layout engine.
-
-If you need a more lightweight version without these features, you can use [Mermaid Tiny](https://github.com/mermaid-js/mermaid/tree/develop/packages/tiny).
-
-### ELK and the tiny build
-
-The tiny build has never included ELK, and still doesn't — it is a large dependency and staying small is the point of that build. Diagrams that ask for an ELK layout here fall back to Dagre and still render; nothing breaks, they are simply laid out by Dagre.
-
-What changed in v12.0.0 is the main package, not this one: ELK used to be an opt-in `@mermaid-js/layout-elk` install, and is now bundled with `mermaid` and used by default. So **if you want a Mermaid without ELK, the tiny build is the way to get one** — it is no longer simply a matter of not installing the layout package.
-
-If you want the tiny build _and_ ELK, register `@mermaid-js/layout-elk` alongside it. That package continues to be published for exactly this case:
-
-```html
-<script src="https://cdn.jsdelivr.net/npm/@mermaid-js/tiny/dist/mermaid.tiny.js"></script>
-<script type="module">
-  import elkLayouts from 'https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk/dist/mermaid-layout-elk.esm.min.mjs';
-
-  // The tiny build is an IIFE that assigns `globalThis.mermaid`, so it is loaded
-  // with a plain `<script>` tag and used as a global — there is no default
-  // export to import.
-  mermaid.registerLayoutLoaders(elkLayouts);
-  mermaid.initialize({ startOnLoad: true, layout: 'elk' });
-</script>
-```
-
-Registering the package also makes the named ELK algorithms available — `elk.stress`, `elk.force`, `elk.mrtree`, `elk.sporeOverlap`, `elk.box` and `elk.rectpacking`. On a normal `mermaid` build you do not need this package at all: registering it is harmless but redundant, since the same layouts are already built in.
-
-## Enabling Click Event and Tags in Nodes
-
-A `securityLevel` configuration has to first be cleared. `securityLevel` sets the level of trust for the parsed diagrams and limits click functionality. It is a security measure, aimed at preventing malicious use.
-
-**It is the site owner's responsibility to discriminate between trustworthy and untrustworthy user-bases and we encourage the use of discretion.**
-
-## securityLevel
-
-| Parameter     | Description                       | Type   | Required | Values                                     |
-| ------------- | --------------------------------- | ------ | -------- | ------------------------------------------ |
-| securityLevel | Level of trust for parsed diagram | String | Optional | 'sandbox', 'strict', 'loose', 'antiscript' |
-
-Values:
-
-- **strict**: (**default**) HTML tags in the text are encoded and click functionality is disabled.
-- **antiscript**: HTML tags in text are allowed (only script elements are removed) and click functionality is enabled.
-- **loose**: HTML tags in text are allowed and click functionality is enabled.
-- **sandbox**: With this security level, all rendering takes place in a sandboxed iframe. This prevents any JavaScript from running in the context. This may hinder interactive functionality of the diagram, like scripts, popups in the sequence diagram, links to other tabs or targets, etc.
-
-```note
-With the default `securityLevel` (`strict`), tags in flowcharts are encoded as tags and clicking is disabled.
-```
-
-**If you are taking responsibility for the diagram source security you can set the `securityLevel` to a value of your choosing. This allows clicks and tags are allowed.**
-
-**To change `securityLevel`, you have to call `mermaid.initialize`:**
-
-```javascript
-mermaid.initialize({
-  securityLevel: 'loose',
-});
-```
-
-### Labels out of bounds
-
-If you use dynamically loaded fonts that are loaded through CSS, such as fonts, mermaid should wait for the whole page to load (dom + assets, particularly the fonts file).
-
-```javascript
-$(document).ready(function () {
-  mermaid.initialize();
-});
-```
-
-Not doing so will most likely result in mermaid rendering graphs that have labels out of bounds. The default integration in mermaid uses the window.load event to start rendering.
-
-If your page has other fonts in its body those might be used instead of the mermaid font. Specifying the font in your styling is a workaround for this.
-
-```css
-pre.mermaid {
-  font-family: 'trebuchet ms', verdana, arial;
+  return <div ref={elRef} />;
 }
 ```
 
-### Using `mermaid.run`
+### 3. Raw SVG (`mermaid.render`)
 
-mermaid.run was added in v10 and is the preferred way of handling more complex integration.
-By default, `mermaid.run` will be called when the document is ready, rendering all elements with `class="mermaid"`.
-
-You can customize that behavior by calling `await mermaid.run(<config>)`.
-
-`mermaid.initialize({startOnLoad: false})` will prevent `mermaid.run` from being called automatically after load.
-
-Render all elements with querySelector ".someOtherClass"
+Always call `bindFunctions?.(el)` after inserting `svg` into the DOM so interaction and HTML-label plugins activate:
 
 ```js
+import mermaid, { MermaidError, renderErrorSvg } from 'mermaid';
+
 mermaid.initialize({ startOnLoad: false });
-await mermaid.run({
-  querySelector: '.someOtherClass',
-});
+
+const el = document.querySelector('#diagram');
+try {
+  const { svg, bindFunctions } = await mermaid.render('flow', 'flowchart LR\n  A --> B');
+  el.innerHTML = svg;
+  bindFunctions?.(el);
+} catch (err) {
+  if (err instanceof MermaidError) el.innerHTML = renderErrorSvg(err);
+}
 ```
 
-Render all elements passed as an array
+---
+
+## Server, Workers & Synchronous Pipelines
+
+Use `createMermaid()` for isolated per-request state and `deterministic: true` for byte-identical SVG output across machines:
 
 ```js
-mermaid.initialize({ startOnLoad: false });
-await mermaid.run({
-  nodes: [document.getElementById('someId'), document.getElementById('anotherId')],
-});
-await mermaid.run({
-  nodes: document.querySelectorAll('.yetAnotherClass'),
-});
+import { createMermaid } from 'mermaid';
+
+const m = createMermaid();
+m.initialize({ deterministic: true });
+
+const { svg, width, height, warnings } = await m.render('arch', 'flowchart TD\n  API --> DB');
 ```
 
-Render all `.mermaid` elements while suppressing any error
+::: tip Server SVG-to-PNG/PDF rasterizers (`sharp`, `resvg`, Inkscape)
+Pass `output: { cssVariables: false }` to `initialize()` when rasterizing outside a browser so colors emit as static hex/RGB instead of CSS Color 5 expressions.
+:::
+
+### Synchronous Hosts (`preload` + `renderSync`)
+
+For synchronous renderers like **`markdown-it`** or **React `renderToString`**, preload chunks once at startup and call `renderSync()` during render:
 
 ```js
-mermaid.initialize({ startOnLoad: false });
-await mermaid.run({
-  suppressErrors: true,
+import { createMermaid } from 'mermaid';
+
+const m = createMermaid();
+m.initialize({ deterministic: true });
+await m.preload({ types: ['flowchart', 'sequence', 'er'] });
+
+md.renderer.rules.fence = (tokens, idx) => {
+  if (tokens[idx].info.trim() === 'mermaid') {
+    return m.renderSync(tokens[idx].content).svg;
+  }
+  return defaultFence(tokens, idx);
+};
+```
+
+---
+
+## Plain-Text (`ascii`) Output
+
+```js
+const { text, columns, rows } = await mermaid.render('txt', 'flowchart LR\n  A --> B', {
+  format: 'ascii',
+  ascii: { charset: 'unicode', maxWidth: 80 }, // or charset: 'ascii'
 });
 ```
 
-### Calling `mermaid.init` - Deprecated
+---
 
-```warning
-mermaid.init is deprecated in v10 and will be removed in a future release. Please use mermaid.run instead.
+## Validation, Errors & Security
+
+```js
+const result = await mermaid.parse(code, { suppressErrors: true }); // ParseResult | false
 ```
 
-By default, `mermaid.init` will be called when the document is ready, finding all elements with
-`class="mermaid"`. If you are adding content after mermaid is loaded, or otherwise need
-finer-grained control of this behavior, you can call `init` yourself with:
+Failed `parse()` / `render()` calls throw `MermaidError { code, message, line, column }` (`'SYNTAX'`, `'SEMANTIC'`, `'LIMIT'`, `'UNSUPPORTED_DIAGRAM'`, `'UNSUPPORTED_FORMAT'`, `'NOT_LOADED'`, `'INTERNAL'`). Non-fatal diagnostics return in `result.warnings`.
 
-- a configuration object
-- some nodes, as
-  - a node
-  - an array-like of nodes
-  - or W3C selector that will find your nodes
+| `securityLevel` | Behavior |
+| :--- | :--- |
+| `'strict'` *(default)* | Inert SVG; allows `http:`, `https:`, `mailto:`, and relative links; blocks JS click callbacks. |
+| `'stricter'` | Relative links only (`/docs`, `#id`); blocks external URLs. |
+| `'loose'` | Enables JS click callbacks and sequence menus when `@mermaid-js/plugin-interactions` is registered. |
 
-Example:
+---
 
-```javascript
-mermaid.init({ noteMargin: 10 }, '.someOtherClass');
-```
+## API Reference
 
-Or with no config object, and a jQuery selection:
-
-```javascript
-mermaid.init(undefined, $('#someId .yetAnotherClass'));
-```
-
-## Usage with webpack
-
-mermaid fully supports webpack. Here is a [working demo](https://github.com/mermaidjs/mermaid-webpack-demo).
-
-## API usage
-
-The main idea of the API is to be able to call a render function with the graph definition as a string. The render function will render the graph and call a callback with the resulting SVG code. With this approach it is up to the site creator to fetch the graph definition from the site (perhaps from a textarea), render it and place the graph somewhere in the site.
-
-The example below shows an example of how this could be used. The example just logs the resulting SVG to the JavaScript console.
-
-```html
-<script type="module">
-  import mermaid from './mermaid.esm.mjs';
-  mermaid.initialize({ startOnLoad: false });
-
-  // Example of using the render function
-  const drawDiagram = async function () {
-    element = document.querySelector('#graphDiv');
-    const graphDefinition = 'graph TB\na-->b';
-    const { svg } = await mermaid.render('graphDiv', graphDefinition);
-    element.innerHTML = svg;
-  };
-
-  await drawDiagram();
-</script>
-```
-
-To determine the type of diagram present in a given text, you can utilize the `mermaid.detectType` function, as demonstrated in the example below.
-
-```html
-<script type="module">
-  import mermaid from './mermaid.esm.mjs';
-  const graphDefinition = `sequenceDiagram
-    Pumbaa->>Timon:I ate like a pig.
-    Timon->>Pumbaa:Pumbaa, you ARE a pig.`;
-  try {
-    const type = mermaid.detectType(graphDefinition);
-    console.log(type); // 'sequence'
-  } catch (error) {
-    // UnknownDiagramError
-  }
-</script>
-```
-
-### Binding events
-
-Sometimes the generated graph also has defined interactions like tooltip and click events. When using the API one must
-add those events after the graph has been inserted into the DOM.
-
-The example code below is an extract of what mermaid does when using the API. The example shows how it is possible to
-bind events to an SVG when using the API for rendering.
-
-```javascript
-// Example of using the bindFunctions
-const drawDiagram = async function () {
-  element = document.querySelector('#graphDiv');
-  const graphDefinition = 'graph TB\na-->b';
-  const { svg, bindFunctions } = await mermaid.render('graphDiv', graphDefinition);
-  element.innerHTML = svg;
-  // This can also be written as `bindFunctions?.(element);` using the `?` shorthand.
-  if (bindFunctions) {
-    bindFunctions(element);
-  }
-};
-```
-
-1. The graph is generated using the render call.
-2. After generation the render function calls the provided callback function, in this case it's called insertSvg.
-3. The callback function is called with two parameters, the SVG code of the generated graph and a function. This function binds events to the SVG **after** it is inserted into the DOM.
-4. Insert the SVG code into the DOM for presentation.
-5. Call the binding function that binds the events.
-
-## Example of a marked renderer
-
-This is the renderer used for transforming the documentation from Markdown to html with mermaid diagrams in the html.
-
-```javascript
-const renderer = new marked.Renderer();
-renderer.code = function (code, language) {
-  if (code.match(/^sequenceDiagram/) || code.match(/^graph/)) {
-    return '<pre class="mermaid">' + code + '</pre>';
-  } else {
-    return '<pre><code>' + code + '</code></pre>';
-  }
-};
-```
-
-Another example in CoffeeScript that also includes the mermaid script tag in the generated markup.
-
-```coffee
-marked = require 'marked'
-
-module.exports = (options) ->
-  hasMermaid = false
-  renderer = new marked.Renderer()
-  renderer.defaultCode = renderer.code
-  renderer.code = (code, language) ->
-    if language is 'mermaid'
-      html = ''
-      if not hasMermaid
-        hasMermaid = true
-        html += '<script src="'+options.mermaidPath+'"></script>'
-      html + '<pre class="mermaid">'+code+'</pre>'
-    else
-      @defaultCode(code, language)
-
-  renderer
-```
-
-## Advanced usage
-
-### Syntax validation without rendering
-
-The `mermaid.parse(text, parseOptions)` function validates graph definitions without rendering a graph.
-
-The function `mermaid.parse(text, parseOptions)`, takes a text string as an argument and returns `{ diagramType: string }` if the definition follows mermaid's syntax.
-
-If the definition is invalid, the function returns `false` if `parseOptions.suppressErrors` is set to `true`. Otherwise, it throws an error.
-
-The parseError function will be called when the parse function throws an error. It will not be called if `parseOptions.suppressErrors` is set to `true`.
-
-It is possible to override this function in order to handle the error in an application-specific way.
-
-The code-example below in meta code illustrates how this could work:
-
-```javascript
-mermaid.parseError = function (err, hash) {
-  displayErrorInGui(err);
-};
-
-const textFieldUpdated = async function () {
-  const textStr = getTextFromFormField('code');
-
-  if (await mermaid.parse(textStr)) {
-    reRender(textStr);
-  }
-};
-
-bindEventHandler('change', 'code', textFieldUpdated);
-```
-
-## Configuration
-
-You can pass the required configuration to the `mermaid.initialize` call. This is the preferred way of configuring mermaid.
-The list of configuration objects are described [in the mermaidAPI documentation](./setup/README.md).
-
-```html
-<script type="module">
-  import mermaid from './mermaid.esm.mjs';
-  let config = { startOnLoad: true, htmlLabels: true, flowchart: { useMaxWidth: false } };
-  mermaid.initialize(config);
-</script>
-```
-
-```note
-This is the preferred way of configuring mermaid.
-```
-
-### The following methods are deprecated and are kept only for backwards compatibility.
-
-## Using the mermaid object
-
-It is possible to set some configuration via the mermaid object. The two parameters that are supported using this
-approach are:
-
-- mermaid.startOnLoad
-- mermaid.htmlLabels
-
-```javascript
-mermaid.startOnLoad = true;
-```
-
-```warning
-This way of setting the configuration is deprecated. Instead the preferred way is to use the initialize method. This functionality is only kept for backwards compatibility.
-```
-
-<!---
-cspell:locale en,en-gb
-cspell:ignore pumbaa
---->
+| Export | Signature | Purpose |
+| :--- | :--- | :--- |
+| `initialize` | `(config?: InitializeConfig) => void` | Set site-wide configuration snapshot. |
+| `render` | `(id: string, text: string, opts?) => Promise<RenderResult \| TextRenderResult>` | Render diagram to SVG or `{ format: 'ascii' }` text. |
+| `mount` | `(el: HTMLElement, text: string, opts?) => Mounted` | Mount & manage a live browser container (`update`, `destroy`, `ready`). |
+| `run` | `(opts?: RunOptions) => Promise<void>` | Render matching DOM elements (`.mermaid` by default). |
+| `parse` | `(text: string, opts?: ParseOptions) => Promise<ParseResult \| false>` | Validate syntax and extract metadata (`diagramType`, `config`, `warnings`). |
+| `preload` / `renderSync` | `(req: PreloadRequest) => Promise<void>` / `(text, opts?) => RenderResult \| TextRenderResult` | Preload chunks once for synchronous `renderSync()`. |
+| `createMermaid` | `() => Mermaid` | Create an isolated `mermaid` instance. |
+| `registerExternalDiagrams` | `(plugins, opts?) => Promise<void>` | Register custom diagrams and `@mermaid-js/plugin-*` extensions. |
+| `registerLayoutLoaders` | `(loaders: LayoutLoader[]) => void` | Register layout engines (`elkLayouts`, `tidyTreeLayouts`). |
+| `registerIconPacks` | `(packs: IconLoader[]) => void` | Supply Iconify JSON collections (requires `@mermaid-js/plugin-icons`). |
+| `detectType` / `supportsFormat` | `(text: string, config?) => string` / `(type, format) => boolean` | Detect the diagram type id or check `'svg'` / `'ascii'` support. |
+| `renderErrorSvg` | `(error: MermaidError) => string` | Render a `MermaidError` as an inert diagnostic SVG card. |

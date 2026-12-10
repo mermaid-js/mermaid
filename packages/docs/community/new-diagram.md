@@ -677,7 +677,7 @@ Before you open the pull request, run the full gate once: `pnpm check`. It adds 
 ## Documentation and a changeset
 
 - **Syntax page.** Add `packages/docs/syntax/tally.md` for users: what the diagram is for, a first example, then each statement with an example, the config options and the theme variables. Use fenced `mermaid` code blocks for the examples.
-- **Package README.** `packages/diagram-tally/README.md`: one paragraph on what the package is, and how to use it with `mermaid/slim`. Copy the README of `packages/diagram-info`.
+- **Package README.** `packages/diagram-tally/README.md`: one paragraph on what the package is, and how to use it with `mermaid-slim`. Copy the README of `packages/diagram-info`.
 - **Grammar comments.** The `(** … *)` comments in the grammar file become the hover texts in editors and the syntax reference. Write them for users.
 - **Changeset.** Every pull request that changes a published package adds a changeset. Run `pnpm changeset`, select the new package and every other published package you changed (`mermaid` gains the type, so select it too), choose `patch`, and write one line for users that says what they can now do. Never edit a `version` field or a `CHANGELOG.md` by hand.
 

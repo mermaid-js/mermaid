@@ -630,7 +630,7 @@ Mermaid also introduces 2 special shapes to enhance your flowcharts: **icon** an
 
 ### Icon Shape
 
-You can use the `icon` shape to include an icon in your flowchart. To use icons, you need to register the icon pack first. Follow the instructions to [add custom icons](../config/icons.md). The syntax for defining an icon shape is as follows:
+You can use the `icon` shape to include an icon in your flowchart. To use icons, you need to register the icon pack first. Follow the instructions to [add custom icons](../config/plugins.md#icons). The syntax for defining an icon shape is as follows:
 
 ```mermaid-example
 flowchart TD
@@ -1433,7 +1433,7 @@ There are two ways to display these FontAwesome icons:
 
 ### Register FontAwesome icon packs (v11.7.0+)
 
-You can register your own FontAwesome icon pack following the ["Registering icon packs" instructions](../config/icons.md).
+You can register your own FontAwesome icon pack following the ["Registering icon packs" instructions](../config/plugins.md#icons).
 
 Supported prefixes: `fa`, `fab`, `fas`, `far`, `fal`, `fad`.
 

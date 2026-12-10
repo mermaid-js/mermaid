@@ -7,7 +7,7 @@
 ## Getting started
 
 - [About Mermaid](https://mermaid.js.org/intro/): What Mermaid is, why diagrams as code, and who uses it.
-- [Getting started](https://mermaid.js.org/intro/getting-started.html): Ways to use Mermaid, from the Live Editor to embedding the library in a web page.
+- [Quickstart](https://mermaid.js.org/intro/): Ways to use Mermaid, from Markdown and the Live Editor to embedding the library in a web page, server, or CLI.
 - [Syntax reference](https://mermaid.js.org/intro/syntax-reference.html): Common syntax, comments, frontmatter and configuration shared by all diagram types.
 - [Examples](https://mermaid.js.org/syntax/examples.html): Example diagrams of several types.
 

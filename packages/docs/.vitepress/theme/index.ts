@@ -22,7 +22,6 @@ export default {
   Layout() {
     return h(Theme.Layout, null, {
       'home-features-after': () => h(HomePage),
-      'home-hero-before': () => h(TopBar),
       'home-hero-after': () => h(OssHomeHeroNameClipApplier),
       'doc-before': () => h(TopBar),
       'layout-bottom': () => h(Tooltip),

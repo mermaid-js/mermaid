@@ -279,7 +279,7 @@ const other = createMermaid();
 
 The options are `lazyLoad` (default `true`; with `false`, lazy diagrams load during registration) and `replace` (default `false`; with `true`, a plugin may take over a first-party id or type).
 
-`createMermaid()` from `mermaid` takes no arguments. `createMermaid({ diagrams })` from `mermaid/slim` takes the first-party diagrams to include, as plugin objects or loaders, so that a bundle holds only those. Third-party diagrams, extensions and layouts are registered with the two functions above in both cases. See [`packages/mermaid/src/slim.ts`](../../mermaid/src/slim.ts).
+`createMermaid()` from `mermaid` takes no arguments. `createMermaid({ diagrams })` from `mermaid-slim` takes the first-party diagrams to include, as plugin objects or loaders, so that an application only installs the diagram packages it needs. Third-party diagrams, extensions and layouts are registered with the two functions above in both cases.
 
 ### Lazy loading
 

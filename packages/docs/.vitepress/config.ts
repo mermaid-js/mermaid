@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { MarkdownOptions } from 'vitepress';
 import { defineConfig } from 'vitepress';
-import packageJson from '../../../package.json' with { type: 'json' };
+import packageJson from '../../mermaid/package.json' with { type: 'json' };
 import { betaSyntaxPages } from './betaDiagrams.js';
 import { getHeaderLogo, getHeaderLogoLink, withConditionalHomeNav } from './headerDomainRules.js';
 import { applyHomePageHeroCopy } from './homepageHeroCopy.js';
@@ -10,8 +10,13 @@ import MermaidExample from './mermaid-markdown-all.js';
 import { addNoindex, isNoindexPage } from './noindexPages.js';
 import { addPageMetadata } from './pageMetadata.js';
 import { getDocsHostname, getSiteBase, getSiteUrl } from './siteUrl.js';
+import v13SiteData from '../public/v13-demo/site-data.json' with { type: 'json' };
+import { assertHeadline } from './v13Demo.js';
 
 const siteUrl = getSiteUrl();
+
+// The v12 to v13 demo may not claim a bigger speed-up than its data file holds: fail the build.
+assertHeadline(v13SiteData.speed);
 
 const allMarkdownTransformers: MarkdownOptions = {
   // the shiki theme to highlight code blocks
@@ -44,6 +49,8 @@ export default defineConfig({
   ignoreDeadLinks: [
     // ignore all localhost links
     /^https?:\/\/localhost/,
+    // ignore repo-relative links to source files outside packages/docs/
+    /^\.\/\.\.\/\.\.\//,
   ],
   transformPageData: (pageData, { siteConfig }) => {
     addPageMetadata(
@@ -65,13 +72,16 @@ export default defineConfig({
   themeConfig: {
     logo: getHeaderLogo(getDocsHostname()),
     logoLink: getHeaderLogoLink(getDocsHostname()),
+    search: {
+      provider: 'local',
+    },
     nav: nav(),
     editLink: {
       pattern: ({ filePath, frontmatter }) => {
         if (typeof frontmatter.editLink === 'string') {
           return frontmatter.editLink;
         }
-        return `https://github.com/mermaid-js/mermaid/edit/develop/packages/mermaid/src/docs/${filePath}`;
+        return `https://github.com/mermaid-js/mermaid/edit/develop/packages/docs/${filePath}`;
       },
       text: 'Edit this page on GitHub',
     },
@@ -100,30 +110,30 @@ export default defineConfig({
 // Top (across the page) menu
 function nav() {
   const baseNav = [
-    { text: 'Docs', link: '/intro/', activeMatch: '/intro/' },
-    {
-      text: 'Tutorials',
-      link: '/ecosystem/tutorials',
-      activeMatch: '/ecosystem/tutorials',
-    },
+    { text: 'Quickstart', link: '/intro/', activeMatch: '/intro/' },
+    { text: 'Integrate', link: '/config/usage', activeMatch: '/config/' },
+    { text: 'v12 vs v13', link: '/v13/', activeMatch: '/v13/' },
     {
       text: 'Integrations',
       link: '/ecosystem/integrations-community',
-      activeMatch: '/ecosystem/integrations-community',
+      activeMatch: '/ecosystem/',
     },
     {
       text: 'Contributing',
-      link: '/community/intro',
+      link: '/community/contributing',
       activeMatch: '/community/',
     },
     {
-      text: 'Latest News',
-      link: '/news/announcements',
-      activeMatch: '/announcements',
-    },
-    {
-      text: packageJson.version,
+      text: `v${packageJson.version.replace(/-.*$/, '')}`,
       items: [
+        {
+          text: 'Migrating from v12 to v13',
+          link: '/config/migration',
+        },
+        {
+          text: 'Latest News',
+          link: '/news/announcements',
+        },
         {
           text: 'Changelog',
           link: 'https://github.com/mermaid-js/mermaid/releases',
@@ -131,7 +141,7 @@ function nav() {
       ],
     },
     {
-      text: '💻 Open Editor',
+      text: '💻 Live Editor',
       link: 'https://mermaid.live/edit',
       target: '_blank',
       rel: 'external',
@@ -144,20 +154,19 @@ function nav() {
 function sidebarAll() {
   return [
     {
-      text: '📔 Introduction',
+      text: '📔 Getting Started',
       collapsed: false,
       items: [
-        { text: 'About Mermaid', link: '/intro/' },
-        { text: 'Getting Started', link: '/intro/getting-started' },
-        { text: 'Try the v13 Alpha', link: '/intro/v13-alpha' },
-        { text: 'Syntax and Configuration', link: '/intro/syntax-reference' },
-        { text: 'Examples', link: '/syntax/all-examples' },
+        { text: 'Quickstart', link: '/intro/' },
+        { text: 'Syntax Basics', link: '/intro/syntax-reference' },
+        { text: 'Examples Gallery', link: '/syntax/all-examples' },
+        { text: 'v12 vs v13 Live', link: '/v13/' },
       ],
     },
+    ...sidebarConfig(),
     ...sidebarSyntax(),
     ...sidebarAgentflow(),
     ...sidebarEcosystem(),
-    ...sidebarConfig(),
     ...sidebarCommunity(),
     ...sidebarNews(),
   ];
@@ -202,6 +211,12 @@ function sidebarSyntax() {
         syntaxItem('Cynefin', 'cynefin'),
         syntaxItem('TreeView', 'treeView'),
         syntaxItem('Agentflow', 'agentflow'),
+        { text: 'JSON & YAML <span class="VPBadge tip">New</span>', link: '/syntax/json' },
+        syntaxItem('Railroad', 'railroad'),
+        {
+          text: 'Embedded Diagrams <span class="VPBadge tip">New</span>',
+          link: '/syntax/embedded-diagrams',
+        },
       ],
     },
   ];
@@ -261,22 +276,18 @@ function syntaxItem(text: string, page: string) {
 function sidebarConfig() {
   return [
     {
-      text: '⚙️ Deployment and Configuration',
+      text: '⚙️ Integrating Mermaid',
       collapsed: false,
       items: [
+        { text: 'Install & JS API', link: '/config/usage' },
+        { text: 'Plugins & Layouts', link: '/config/plugins' },
+        { text: 'Packages & mermaid-slim', link: '/config/packages' },
         { text: 'Configuration', link: '/config/configuration' },
-        { text: 'API-Usage', link: '/config/usage' },
-        { text: 'Mermaid API Configuration', link: '/config/setup/README' },
-        { text: 'Mermaid Configuration Options', link: '/config/schema-docs/config' },
-        { text: 'Registering icons', link: '/config/icons' },
-        { text: 'Directives', link: '/config/directives' },
-        { text: 'Theming', link: '/config/theming' },
-        { text: 'Math', link: '/config/math' },
-        { text: 'Accessibility', link: '/config/accessibility' },
-        { text: 'Mermaid CLI', link: '/config/mermaidCLI' },
-        { text: 'FAQ', link: '/config/faq' },
-        { text: 'Layouts', link: '/config/layouts' },
-        { text: 'Layered Layout (beta)', link: '/config/layered' },
+        { text: 'Configuration Reference', link: '/config/schema-docs/config' },
+        { text: 'Themes & Fonts', link: '/config/theming' },
+        { text: 'CLI', link: '/config/mermaidCLI' },
+        { text: 'Editor Tooling', link: '/config/editors' },
+        { text: 'Migrating from v12', link: '/config/migration' },
       ],
     },
   ];
@@ -286,12 +297,10 @@ function sidebarEcosystem() {
   return [
     {
       text: '📚 Ecosystem',
-      collapsed: false,
+      collapsed: true,
       items: [
+        { text: 'Community Integrations', link: '/ecosystem/integrations-community' },
         { text: 'Mermaid Chart', link: '/ecosystem/mermaid-chart' },
-        { text: 'Tutorials', link: '/ecosystem/tutorials' },
-        { text: 'Integrations - Community', link: '/ecosystem/integrations-community' },
-        { text: 'Integrations - Create', link: '/ecosystem/integrations-create' },
       ],
     },
   ];
@@ -301,10 +310,9 @@ function sidebarCommunity() {
   return [
     {
       text: '🙌 Contributing',
-      collapsed: false,
+      collapsed: true,
       items: [
-        { text: 'Getting Started', link: '/community/intro' },
-        { text: 'Contributing to Mermaid', link: '/community/contributing' },
+        { text: 'Contributing Guide', link: '/community/contributing' },
         { text: 'Repository Layout', link: '/community/repo-layout' },
         { text: 'Architecture', link: '/community/architecture' },
         { text: 'Testing', link: '/community/testing' },
@@ -313,7 +321,6 @@ function sidebarCommunity() {
         { text: 'Adding Layouts', link: '/community/layout-makers-guide' },
         { text: 'Adding Shapes', link: '/adding-new-shape' },
         { text: 'Plugin Maker\'s Guide', link: '/community/plugin-makers-guide' },
-        { text: 'Questions and Suggestions', link: '/community/questions-and-suggestions' },
         { text: 'Security', link: '/community/security' },
       ],
     },
@@ -324,7 +331,7 @@ function sidebarNews() {
   return [
     {
       text: '📰 Latest News',
-      collapsed: false,
+      collapsed: true,
       items: [
         { text: 'Announcements', link: '/news/announcements' },
         { text: 'Blog', link: '/news/blog' },

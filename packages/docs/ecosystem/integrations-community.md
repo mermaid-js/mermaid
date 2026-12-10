@@ -4,25 +4,13 @@ description: 'Tools, editors, wikis, documentation generators, and other applica
 
 # Integrations
 
-## Official integration
+## Official: Mermaid Chart
 
-### Mermaid Chart
+[Mermaid Chart](https://mermaid.ai) is built by the team behind Mermaid ([overview](./mermaid-chart.md)).
 
-Mermaid Chart is built by the team behind Mermaid JS.
+## Community Integrations
 
-For more details, visit the [Mermaid Chart page](./mermaid-chart.md), or visit the [Mermaid Chart website](https://mermaid.ai) .
-
-## Community integrations
-
-We're excited about the growth of the Mermaid community, and the number of plugins and integrations that have been created by the community.
-
-See the list below of community plugins and integrations created with Mermaid.
-
-```note
-A ✅ indicates Native support for Mermaid on the respective platform.
-```
-
-To add an integration to this list, see the [Integrations - create page](./integrations-create.md).
+A ✅ indicates native platform support. See [Building an Integration](#building-an-integration) to add yours.
 
 ### Productivity tools
 
@@ -286,5 +274,11 @@ Communication tools and platforms
 - [speccharts: Turn your test suites into specification diagrams](https://github.com/arnaudrenaud/speccharts)
 - [termaid: Render Mermaid diagrams as Unicode art in the terminal](https://github.com/fasouto/termaid)
 - [Vitepress Plugin](https://github.com/sametcn99/vitepress-mermaid-renderer)
+
+## Building an Integration {#building-an-integration}
+
+- **File extensions:** `.mmd` or `.mermaid`
+- **MIME type:** [`text/vnd.mermaid`](https://www.iana.org/assignments/media-types/text/vnd.mermaid)
+- **List your integration:** Open a pull request on [`mermaid-js/mermaid`](https://github.com/mermaid-js/mermaid) or share in `#showcase` on [Discord](https://discord.gg/sKeNQX4Wtj).
 
 <!--- cspell:ignore Blazorade HueHive --->

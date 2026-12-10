@@ -1,0 +1,91 @@
+---
+title: Plugins & Layouts
+description: 'Optional Mermaid plugins (icons, TeX math, hand-drawn, interactions, HTML labels, Node autoload) and layout engines (layered, grid, ELK, tidy-tree).'
+outline: 'deep'
+---
+
+# Plugins & Layouts
+
+Optional features and external layout engines live in separate `@mermaid-js/*` packages so core `mermaid` stays zero-dependency. **Every installed plugin or layout must be registered in code** (use the **[Interactive Builder](./usage.md#install)** to generate your install command and setup).
+
+## Feature Plugins (`@mermaid-js/plugin-*`)
+
+| Package | Export | Enables | Runtime Deps |
+| :--- | :--- | :--- | :--- |
+| `@mermaid-js/plugin-icons` | `{ icons }` | Iconify packs (`fa:fa-car`, icon shapes, `::icon()`, architecture/treeView/usecase icons) | None (bring Iconify JSON packs) |
+| `@mermaid-js/plugin-math` | `{ math }` | `` `$$…$$` `` TeX math rendered to SVG paths (MathJax chunk loaded on first use) | None |
+| `@mermaid-js/plugin-hand-drawn` | `{ handDrawn }` | Sketch rendering (`handDrawn: true` or `look: 'handDrawn'`) | `roughjs` |
+| `@mermaid-js/plugin-interactions` | `{ interactions }` | JSON/YAML click-to-fold, pie hover, JS `click` callbacks & sequence menus | None |
+| `@mermaid-js/plugin-html-labels` | `{ htmlLabels }` | Sanitized `<foreignObject>` HTML labels (`htmlLabels: true`, browser DOM only) | `dompurify` |
+| `@mermaid-js/plugin-autoload` | `{ autoload }` | Auto-registers all Mermaid plugins/layouts in `package.json` (Node `>= 20.19`) | None |
+
+```js
+import mermaid from 'mermaid';
+import { handDrawn } from '@mermaid-js/plugin-hand-drawn';
+import { htmlLabels } from '@mermaid-js/plugin-html-labels';
+import { icons } from '@mermaid-js/plugin-icons';
+import { interactions } from '@mermaid-js/plugin-interactions';
+import { math } from '@mermaid-js/plugin-math';
+
+await mermaid.registerExternalDiagrams([icons, math, handDrawn, interactions, htmlLabels]);
+```
+
+### Icons (`@mermaid-js/plugin-icons`) {#icons}
+
+Register `icons`, then load Iconify JSON packs lazily via `registerIconPacks`:
+
+```js
+import { icons } from '@mermaid-js/plugin-icons';
+
+await mermaid.registerExternalDiagrams([icons]);
+mermaid.registerIconPacks([
+  { name: 'fa', loader: () => import('@iconify-json/fa6-solid').then((m) => m.icons) },
+  { name: 'logos', loader: () => import('@iconify-json/logos').then((m) => m.icons) },
+]);
+```
+
+### Math, Interactions, HTML Labels & Autoload {#math}
+
+- **TeX Math (`math`):** Wrap formulas in `` `$$…$$` `` inside labels. Emits pure SVG `<path>` glyphs (no external CSS required).
+- **Interactions (`interactions`):** Plain links (`click A "https://…"`) work in core without a plugin. `interactions` adds JSON fold & pie hover at `securityLevel: 'strict'`, and JS `click` callbacks / sequence menus at `securityLevel: 'loose'`.
+- **HTML Labels (`htmlLabels`):** Core renders `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<br>`, and Markdown `` "`…`" `` natively as SVG `<text>`. Add `htmlLabels` only for raw `<div>`/`<table>`/`<img>` HTML, and always mount with `mermaid.mount()`, `mermaid.run()`, or `result.bindFunctions?.(el)`.
+- **Node Autoload (`autoload`):** `import { autoload } from '@mermaid-js/plugin-autoload'; await autoload(mermaid);`
+
+---
+
+## Layouts {#layouts}
+
+### Built-In Layouts (Included in `mermaid`)
+
+| Layout | Used By | Notes |
+| :--- | :--- | :--- |
+| **`layered`** *(default)* | `flowchart`, `classDiagram`, `stateDiagram-v2`, `erDiagram`, `requirementDiagram`, `usecase-beta`, `agentflow` | Edge shape via `curve` (`'rounded'`, `'basis'`, `'linear'`, `'step'`, …) and crossing hops via top-level `lineHops` (`true`, `'arc'`, `'gap'`, `false`). |
+| **`grid`** | `flowchart` / graph diagrams | Row/column placement (`layout: grid` — see **[Grid Layout](../syntax/grid-layout.md)**). |
+| **`tree`** | `mindmap` *(default)* | Radial and hierarchical mindmap layout. |
+| **`compass`** | `architecture-beta` *(default)* | Cardinal port (`T`, `B`, `L`, `R`) service routing. |
+| **`swimlane`** | `swimlane-beta` *(default)* | Multi-lane rank layout. |
+
+### Optional Layouts (`@mermaid-js/layout-elk`, `@mermaid-js/layout-tidy-tree`) {#tidy-tree}
+
+Registering a layout package never changes the default layout — only diagrams setting `layout: elk` (`elk.layered`, `elk.stress`, `elk.mrtree`, `elk.force`, `elk.radial`) or `layout: tidy-tree` use it:
+
+```bash
+npm install @mermaid-js/layout-elk @mermaid-js/layout-tidy-tree
+```
+
+```js
+import mermaid from 'mermaid';
+import elkLayouts from '@mermaid-js/layout-elk';
+import tidyTreeLayouts from '@mermaid-js/layout-tidy-tree';
+
+mermaid.registerLayoutLoaders([...elkLayouts, ...tidyTreeLayouts]);
+```
+
+```mermaid-example
+---
+config:
+  layout: elk
+---
+flowchart LR
+    A[Ingress] --> B[Service A] & C[Service B] --> D[(Cache)]
+```

@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { render } from './mermaid';
 import { buildExampleConfig } from './exampleConfig';
 import { watchColorScheme } from './colorScheme';
@@ -117,14 +117,13 @@ const renderFirstTime = async () => {
 const renderChart = async () => {
   const hasDarkClass = document.documentElement.classList.contains('dark');
   const mermaidConfig = buildExampleConfig(code.value, hasDarkClass);
-  let svgCode = await render(props.id, code.value, mermaidConfig);
-  // This is a hack to force v-html to re-render, otherwise the diagram disappears
-  // when **switching themes** or **reloading the page**.
-  // The cause is that the diagram is deleted during rendering (out of Vue's knowledge).
-  // Because svgCode does NOT change, v-html does not re-render.
-  // This is not required for all diagrams, but it is required for c4c, mindmap and zenuml.
+  const result = await render(props.id, code.value, mermaidConfig);
   const salt = Math.random().toString(36).substring(7);
-  svg.value = `${svgCode} <span style="display: none">${salt}</span>`;
+  svg.value = `${result.svg} <span style="display: none">${salt}</span>`;
+  await nextTick();
+  if (diagram.value) {
+    result.bindFunctions?.(diagram.value);
+  }
 };
 </script>
 

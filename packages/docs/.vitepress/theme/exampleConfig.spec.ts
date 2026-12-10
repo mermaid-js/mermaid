@@ -9,7 +9,9 @@ import { buildExampleConfig, getDiagramType, COLOR_THEME_DIAGRAMS } from './exam
  * the docs vitest project. This spec runs from more than one working directory.
  */
 const schemaCandidates = [
-  'packages/mermaid/src/schemas/config.schema.yaml', // repo root
+  'packages/core/schema/config.schema.yaml', // repo root (v13)
+  '../core/schema/config.schema.yaml', // packages/docs (v13)
+  'packages/mermaid/src/schemas/config.schema.yaml', // repo root (v12)
   'src/schemas/config.schema.yaml', // packages/mermaid
   '../schemas/config.schema.yaml', // packages/mermaid/src/docs
 ].map((candidate) => resolve(process.cwd(), candidate));

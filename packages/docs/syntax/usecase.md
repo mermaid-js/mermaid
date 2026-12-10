@@ -128,7 +128,7 @@ Icon --> Manage
 Fallback --> Manage
 ```
 
-Icon actors use Mermaid's icon registry. [Register the required icon pack](../config/icons.md) before using an icon name from that pack. If an icon is not available, Mermaid renders the standard unknown-icon fallback instead of failing the diagram.
+Icon actors use Mermaid's icon registry. [Register the required icon pack](../config/plugins.md#icons) before using an icon name from that pack. If an icon is not available, Mermaid renders the standard unknown-icon fallback instead of failing the diagram.
 
 Actor metadata accepts only `type`, `icon`, and `business`. An icon cannot be combined with a non-normal `type` or with `business: true`.
 
@@ -530,7 +530,7 @@ Customer --> SignIn
 Customer --> Reset
 ```
 
-Rendered actors, use cases, boundaries, notes, JSON tables, and relationships include semantic accessible names. Actor variants, business roles, stereotypes, and relationship types are included in those names. See [Accessibility](../config/accessibility.md) for the diagram title and description syntax.
+Rendered actors, use cases, boundaries, notes, JSON tables, and relationships include semantic accessible names. Actor variants, business roles, stereotypes, and relationship types are included in those names. See [Accessibility](../intro/syntax-reference.md#accessibility) for the diagram title and description syntax.
 
 ## Complete example
 

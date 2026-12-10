@@ -43,3 +43,9 @@ a.edit {
   line-height: inherit;
   margin: 0;
 }
+
+/* HomeShowcase renders the full-width v13 hero aligned with the interactive stage */
+.VPHome .VPHomeHero {
+  display: none !important;
+}
+
