@@ -40,7 +40,8 @@ let warnedCopies = false;
  * One queue entry as a discovered package. An entry is anything `registerPlugins`
  * takes (a diagram, a lazy diagram, an extension, a layout loader, or one by manifest) with its
  * npm `package` name, or a discovered-list entry: one with a `plugin`, or a layout with `names`.
- * A pushed array, such as a layout package's `LayoutLoader[]`, is one entry per item. The
+ * A pushed array, such as a layout package's `LayoutLoader[]`, is one entry per item, each
+ * named by its own fields: push `{ ...loader, package }` items to name the package. The
  * package name is the name in warnings; without one, the plugin id (or the manifest's, or a
  * layout's name) stands in. Detection and hook order are the order the page queued the entries in. An entry
  * that cannot even be read (a throwing getter) becomes an unnamed one, which the registry
