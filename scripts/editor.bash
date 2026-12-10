@@ -112,3 +112,20 @@ pnpm install --no-frozen-lockfile
 
 # Build the static site into mermaid-live-editor/docs
 pnpm run build
+
+# Build the v13 VitePress docs under the /docs/ subpath of the same Netlify deploy
+cd ..
+node -e '
+  const fs = require("node:fs");
+  const pkgPath = "packages/docs/package.json";
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+  if (pkg.dependencies?.mermaid === "workspace:^") {
+    pkg.dependencies.mermaid = "link:../mermaid";
+    fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+  }
+'
+pnpm -C packages/docs install --ignore-workspace --no-frozen-lockfile --config.confirmModulesPurge=false
+DOCS_ORIGIN="${DEPLOY_PRIME_URL:-https://mermaid.js.org}"
+DOCS_SITE_URL="${DOCS_ORIGIN%/}/docs/" DOCS_HOSTNAME="mermaid.js.org" pnpm -C packages/docs run build-no-prefetch
+rm -rf mermaid-live-editor/docs/docs
+cp -R packages/docs/.vitepress/dist mermaid-live-editor/docs/docs
