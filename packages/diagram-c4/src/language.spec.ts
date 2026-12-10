@@ -121,6 +121,18 @@ describe('the c4 facet', () => {
     expect(complete(`${DOC}Person(a, "A") Rel¦`)).toEqual([]);
   });
 
+  it('completes the headers in an empty text and after an empty `%%` comment (#1697)', () => {
+    // The parser skips the line break before the header; a probe at it still hears the headers.
+    const headers = ['C4Context', 'C4Container', 'C4Component', 'C4Dynamic', 'C4Deployment'];
+    const labels = (marked: string) => complete(marked).map((c) => c.split(' -> ')[0]);
+    expect(labels('¦')).toEqual(headers);
+    expect(labels('%%\n¦')).toEqual(headers);
+    expect(complete('%%\nC4D¦')).toEqual([
+      'C4Dynamic -> C4Dynamic @ C4D',
+      'C4Deployment -> C4Deployment @ C4D',
+    ]);
+  });
+
   it('completes the title and accessibility statements at a line start (#700)', () => {
     const all = complete(`${DOC}¦`);
     // After the macros, in the order the parser takes them.
