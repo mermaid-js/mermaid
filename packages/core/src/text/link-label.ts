@@ -5,12 +5,11 @@ import type { LabelLink } from '../svg/writer.ts';
 import { decodeEntities } from './entities.ts';
 import type { InlineSpans, LinkLabelConfig } from './inline.ts';
 
-/** HTML attribute matcher shared with `image-label.ts`. */
-export const RE_ATTR = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+)))?/g;
+/** ASCII punctuation escapable by `\` in Markdown labels (shared with `label.ts` & `image-label.ts`). */
+export const RE_ESCAPABLE = /[!-/:-@[-`{-~]/;
+const RE_ATTR = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+)))?/g;
 const RE_A_OPEN = /<a(?=[\s>])/iy;
 const RE_A_CLOSE = /<\/a\s*>/iy;
-const RE_ESCAPABLE = /[!-/:-@[-`{-~]/;
-const RE_UNESCAPE = /\\([!-/:-@[-`{-~])/g;
 const MAX_PARENS = 32;
 
 const ASCII_LINK = {
@@ -23,7 +22,8 @@ const ASCII_LINK = {
 export interface LinkLabelContext {
   readonly cfg: LinkLabelConfig;
   readonly warn?: InlineSpans['warn'];
-  readonly anchor: { open: boolean; link?: LabelLink };
+  open: boolean;
+  link?: LabelLink;
   used: boolean;
 }
 
@@ -39,7 +39,7 @@ const DEFAULT_LINK_CONFIG: LinkLabelConfig = { securityLevel: 'strict', ascii: f
 /** Builds a per-label link context from `LabelOptions.inline`, or `undefined` when disabled. */
 export function linkContext(inline: InlineSpans | undefined): LinkLabelContext | undefined {
   const cfg = inline ? inline.link : DEFAULT_LINK_CONFIG;
-  return cfg ? { cfg, warn: inline?.warn, anchor: { open: false }, used: false } : undefined;
+  return cfg ? { cfg, warn: inline?.warn, open: false, used: false } : undefined;
 }
 
 /** `LabelBox.onNestedLink` callback when a label used inline links and has a warning sink. */
@@ -55,23 +55,11 @@ export function nestedLinkWarn(ctx: LinkLabelContext | undefined): (() => void) 
   );
 }
 
-/** Lazily computed index of the last `>` on `source`. */
-export const lastGtOf = (source: string, marks: LineMarks): number =>
-  (marks.lastGt ??= source.lastIndexOf('>'));
-
-/** Lazily computed index of the last `)` on `source`. */
-export const lastParenOf = (source: string, marks: LineMarks): number =>
-  (marks.lastParen ??= source.lastIndexOf(')'));
-
-/** Lazily computed `[` to `]` pair map for `source`. */
-export const bracketsOf = (source: string, marks: LineMarks): ReadonlyMap<number, number> =>
-  (marks.brackets ??= bracketMap(source));
-
 const isWs = (ch: string): boolean => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r';
 
 /** Index right after the closing `>` of a tag starting at `at`, or -1 if unclosed. */
-export function tagEnd(source: string, at: number, bodyStart: number, lastGt: number): number {
-  if (at >= lastGt) return -1;
+export function tagEnd(source: string, at: number, bodyStart: number, marks: LineMarks): number {
+  if (at >= (marks.lastGt ??= source.lastIndexOf('>'))) return -1;
   let quote = '';
   for (let i = bodyStart; i < source.length; i++) {
     const ch = source[i] as string;
@@ -86,6 +74,16 @@ export function tagEnd(source: string, at: number, bodyStart: number, lastGt: nu
     }
   }
   return -1;
+}
+
+/** Parses HTML tag attributes into a lowercased null-prototype map (first occurrence wins). */
+export function parseTagAttrs(body: string): Record<string, string | undefined> {
+  const attrs = Object.create(null) as Record<string, string | undefined>;
+  for (const m of body.matchAll(RE_ATTR)) {
+    const raw = m[2] ?? m[3] ?? m[4];
+    if (raw !== undefined) attrs[(m[1] as string).toLowerCase()] ??= raw;
+  }
+  return attrs;
 }
 
 function resolveLink(
@@ -113,37 +111,26 @@ function resolveLink(
     : { href: safe, target: resolvedTarget };
 }
 
-function parseAnchorAttrs(body: string): { href?: string; target?: string; title?: string } {
-  const attrs: { href?: string; target?: string; title?: string } = {};
-  for (const m of body.matchAll(RE_ATTR)) {
-    const raw = m[2] ?? m[3] ?? m[4];
-    if (raw === undefined) continue;
-    const k = (m[1] as string).toLowerCase();
-    if (k === 'href') attrs.href ??= decodeEntities(raw);
-    else if (k === 'target') attrs.target ??= raw;
-    else if (k === 'title') attrs.title ??= decodeEntities(raw);
-  }
-  return attrs;
-}
-
 function anchorOpenAt(
   source: string,
   at: number,
-  lastGt: number,
+  marks: LineMarks,
   ctx: LinkLabelContext
-): { readonly next: number; readonly link?: LabelLink } | undefined {
+): readonly [link: LabelLink | undefined, next: number] | undefined {
   RE_A_OPEN.lastIndex = at;
   if (!RE_A_OPEN.test(source)) return undefined;
-  const next = tagEnd(source, at, at + 2, lastGt);
+  const next = tagEnd(source, at, at + 2, marks);
   if (next < 0) return undefined;
-  const { href, target, title } = parseAnchorAttrs(source.slice(at + 2, next - 1));
-  return { next, link: resolveLink(href, target, title, ctx) };
-}
-
-function anchorCloseAt(source: string, at: number): number {
-  RE_A_CLOSE.lastIndex = at;
-  const m = RE_A_CLOSE.exec(source);
-  return m ? at + m[0].length : 0;
+  const attrs = parseTagAttrs(source.slice(at + 2, next - 1));
+  return [
+    resolveLink(
+      attrs.href && decodeEntities(attrs.href, true),
+      attrs.target,
+      attrs.title && decodeEntities(attrs.title),
+      ctx
+    ),
+    next,
+  ];
 }
 
 function bracketMap(source: string): ReadonlyMap<number, number> {
@@ -174,22 +161,28 @@ function skipSpaces(source: string, from: number): number {
 const escapedAt = (source: string, i: number): string | undefined =>
   source[i] === '\\' && RE_ESCAPABLE.test(source[i + 1] ?? '') ? source[i + 1] : undefined;
 
-const isLineBreak = (ch: string): boolean => ch === '\n' || ch === '\r';
-
-function scanAngleDest(source: string, from: number): { dest: string; next: number } | undefined {
-  let dest = '';
+function scanDelimited(
+  source: string,
+  from: number,
+  end: string,
+  forbid?: string
+): readonly [text: string, next: number] | undefined {
+  let out = '';
   for (let i = from + 1; i < source.length; i++) {
     const ch = source[i] as string;
-    if (ch === '>') return { dest, next: i + 1 };
-    if (ch === '<' || isLineBreak(ch)) return undefined;
+    if (ch === end) return [out, i + 1];
+    if (ch === forbid || ch === '\n' || ch === '\r') return undefined;
     const esc = escapedAt(source, i);
-    dest += esc ?? ch;
+    out += esc ?? ch;
     if (esc !== undefined) i++;
   }
   return undefined;
 }
 
-function scanBareDest(source: string, from: number): { dest: string; next: number } | undefined {
+function scanBareDest(
+  source: string,
+  from: number
+): readonly [dest: string, next: number] | undefined {
   let dest = '';
   let depth = 0;
   let i = from;
@@ -206,59 +199,41 @@ function scanBareDest(source: string, from: number): { dest: string; next: numbe
     if (depth > MAX_PARENS) return undefined;
     dest += ch;
   }
-  return depth === 0 ? { dest, next: i } : undefined;
+  return depth === 0 ? [dest, i] : undefined;
 }
 
-function scanTitle(source: string, from: number): { title: string; next: number } | undefined {
-  const quote = source[from];
-  if (quote !== '"' && quote !== "'") return undefined;
-  let title = '';
-  for (let i = from + 1; i < source.length; i++) {
-    const ch = source[i] as string;
-    if (ch === quote) return { title, next: i + 1 };
-    if (isLineBreak(ch)) return undefined;
-    const esc = escapedAt(source, i);
-    title += esc ?? ch;
-    if (esc !== undefined) i++;
-  }
-  return undefined;
+function scanDest(source: string, from: number): readonly [dest: string, next: number] | undefined {
+  const start = skipSpaces(source, from);
+  const res =
+    source[start] === '<' ? scanDelimited(source, start, '>', '<') : scanBareDest(source, start);
+  return res && res[0].trim() !== '' ? res : undefined;
+}
+
+function scanOptTitle(
+  source: string,
+  afterDest: number
+): readonly [title: string | undefined, end: number] | undefined {
+  const p = skipSpaces(source, afterDest);
+  const q = source[p];
+  if (p === afterDest || (q !== '"' && q !== "'")) return [undefined, p];
+  const t = scanDelimited(source, p, q);
+  return t && [decodeEntities(t[0]), skipSpaces(source, t[1])];
 }
 
 /** Parses Markdown `[label](dest "title")` starting at `[` (`at`), or `undefined`. */
 export function mdLinkAt(
   source: string,
   at: number,
-  brackets: ReadonlyMap<number, number>,
-  lastParen: number
-):
-  | {
-      readonly label: string;
-      readonly dest: string;
-      readonly title?: string;
-      readonly next: number;
-    }
-  | undefined {
-  if (at >= lastParen) return undefined;
-  const close = brackets.get(at);
+  marks: LineMarks
+): readonly [label: string, dest: string, title: string | undefined, next: number] | undefined {
+  if (at >= (marks.lastParen ??= source.lastIndexOf(')'))) return undefined;
+  const close = (marks.brackets ??= bracketMap(source)).get(at);
   if (close === undefined || source[close + 1] !== '(') return undefined;
-  const start = skipSpaces(source, close + 2);
-  const parsed = source[start] === '<' ? scanAngleDest(source, start) : scanBareDest(source, start);
-  if (!parsed || parsed.dest.trim() === '') return undefined;
-  let p = skipSpaces(source, parsed.next);
-  let title: string | undefined;
-  if (p > parsed.next && (source[p] === '"' || source[p] === "'")) {
-    const t = scanTitle(source, p);
-    if (!t) return undefined;
-    title = decodeEntities(t.title);
-    p = skipSpaces(source, t.next);
-  }
-  if (source[p] !== ')') return undefined;
-  return {
-    label: source.slice(at + 1, close),
-    dest: decodeEntities(parsed.dest),
-    title,
-    next: p + 1,
-  };
+  const dest = scanDest(source, close + 2);
+  if (!dest) return undefined;
+  const tail = scanOptTitle(source, dest[1]);
+  if (!tail || source[tail[1]] !== ')') return undefined;
+  return [source.slice(at + 1, close), decodeEntities(dest[0], true), tail[0], tail[1] + 1];
 }
 
 /** Handles Markdown `[label](dest "title")` at `[` (`i`), resolving its link if allowed. */
@@ -268,21 +243,14 @@ export function readMdLink(
   marks: LineMarks,
   ctx: LinkLabelContext | undefined,
   mdLink: LabelLink | null | undefined
-): { readonly label: string; readonly link?: LabelLink; readonly next: number } | undefined {
-  if (!ctx || mdLink !== undefined || ctx.anchor.open) return undefined;
-  const found = mdLinkAt(source, i, bracketsOf(source, marks), lastParenOf(source, marks));
-  if (!found || found.label === '') return undefined;
-  return {
-    label: found.label,
-    link: resolveLink(found.dest, undefined, found.title, ctx),
-    next: found.next,
-  };
+): readonly [label: string, link: LabelLink | undefined, next: number] | undefined {
+  if (!ctx || mdLink !== undefined || ctx.open) return undefined;
+  const found = mdLinkAt(source, i, marks);
+  if (!found || found[0] === '') return undefined;
+  return [found[0], resolveLink(found[1], undefined, found[2], ctx), found[3]];
 }
-/** Unescapes backslash-escaped punctuation and HTML entities in Markdown image alt text. */
-export const unescapeAlt = (alt: string): string | undefined =>
-  decodeEntities(alt.replace(RE_UNESCAPE, '$1')) || undefined;
 
-/** Handles `<a …>` and `</a>` at `i`, updating `ctx.anchor` and flushing before transitions. */
+/** Handles `<a …>` and `</a>` at `i`, updating `ctx` and flushing before transitions. */
 export function scanAnchorAt(
   source: string,
   i: number,
@@ -291,22 +259,20 @@ export function scanAnchorAt(
   mdLink: LabelLink | null | undefined,
   flush: () => void
 ): number {
-  if (!ctx) return 0;
-  const { anchor } = ctx;
-  if (anchor.open && mdLink === undefined) {
-    const end = anchorCloseAt(source, i);
-    if (end > 0) {
-      flush();
-      anchor.open = false;
-      anchor.link = undefined;
-      return end;
-    }
+  if (!ctx || mdLink !== undefined) return 0;
+  if (ctx.open) {
+    RE_A_CLOSE.lastIndex = i;
+    const m = RE_A_CLOSE.exec(source);
+    if (!m) return 0;
+    flush();
+    ctx.open = false;
+    ctx.link = undefined;
+    return i + m[0].length;
   }
-  if (mdLink !== undefined || anchor.open) return 0;
-  const found = anchorOpenAt(source, i, lastGtOf(source, marks), ctx);
+  const found = anchorOpenAt(source, i, marks, ctx);
   if (!found) return 0;
   flush();
-  anchor.open = true;
-  anchor.link = found.link;
-  return found.next;
+  ctx.open = true;
+  ctx.link = found[0];
+  return found[1];
 }

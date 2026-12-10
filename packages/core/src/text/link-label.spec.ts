@@ -110,6 +110,24 @@ describe('inline HTML <a> links in layoutLabel', () => {
     expect(svg).toContain('href="https://example.com/"');
   });
 
+  it('preserves query-param URLs with legacy entity prefixes in <a href> and Markdown links', () => {
+    const url = 'https://example.com/api?a=1&region=us&timestamp=1&copy=2&lt_min=5';
+    const escaped =
+      'https://example.com/api?a=1&amp;region=us&amp;timestamp=1&amp;copy=2&amp;lt_min=5';
+
+    const html = renderLabel(`<a href="${url}">API</a>`);
+    expect(html.warnings).toEqual([]);
+    expect(html.svg).toContain(`href="${escaped}"`);
+
+    const md = renderLabel(`[API](${url})`, { markup: 'markdown' });
+    expect(md.warnings).toEqual([]);
+    expect(md.svg).toContain(`href="${escaped}"`);
+
+    const mdImg = renderLabel(`![Badge](${url})`, { markup: 'markdown', image: 'strict' });
+    expect(mdImg.warnings).toEqual([]);
+    expect(mdImg.svg).toContain(`href="${escaped}"`);
+  });
+
   it('drops invalid target with LINK_TARGET_DROPPED and defaults to _blank', () => {
     const { svg, warnings } = renderLabel('<a href="https://example.com" target="evil">Go</a>');
     expect(warnings.map((w) => w.code)).toEqual(['LINK_TARGET_DROPPED']);
@@ -213,6 +231,29 @@ describe('inline HTML <a> links in layoutLabel', () => {
     expect(svg.match(/<a\b/g)).toHaveLength(1);
     expect(svg).toContain('href="https://outer.com"');
     expect(svg).not.toContain('https://inner.com');
+  });
+
+  it('flattens clickable images inside an enclosing <a> with NESTED_LINK and zero nested <a>', () => {
+    const mdClick = renderLabel('[![Logo](https://example.com/a.png)](https://inner.com/docs)', {
+      markup: 'markdown',
+      image: 'strict',
+      enclosingHref: 'https://outer.com',
+    });
+    expect(mdClick.warnings.map((w) => w.code)).toEqual(['NESTED_LINK']);
+    expect(mdClick.svg.match(/<a\b/g)).toHaveLength(1);
+    expect(mdClick.svg).toContain('href="https://outer.com"');
+    expect(mdClick.svg).toContain('<image href="https://example.com/a.png"');
+    expect(mdClick.svg).not.toContain('https://inner.com');
+
+    const htmlClick = renderLabel(
+      '<a href="https://inner.com/docs"><img src="https://example.com/a.png" width="24" height="24" /></a>',
+      { image: 'strict', enclosingHref: 'https://outer.com' }
+    );
+    expect(htmlClick.warnings.map((w) => w.code)).toEqual(['NESTED_LINK']);
+    expect(htmlClick.svg.match(/<a\b/g)).toHaveLength(1);
+    expect(htmlClick.svg).toContain('href="https://outer.com"');
+    expect(htmlClick.svg).toContain('<image href="https://example.com/a.png"');
+    expect(htmlClick.svg).not.toContain('https://inner.com');
   });
 
   it('produces byte-identical output on Stream and Tree writers', () => {

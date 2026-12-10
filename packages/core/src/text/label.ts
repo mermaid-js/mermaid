@@ -13,7 +13,7 @@ import {
 } from './image-label.ts';
 import { PLACEHOLDER, type InlineSpans, type LabelBoxes } from './inline.ts';
 import {
-  lastGtOf,
+  RE_ESCAPABLE,
   linkContext,
   nestedLinkWarn,
   readMdLink,
@@ -221,9 +221,7 @@ export function layoutLabel(
   const tags: Tags = {};
   let left = false;
   let hasBoxes = Boolean(spans);
-  const img = imageContext(options.inline, font, metrics, () => {
-    hasBoxes = true;
-  });
+  const img = imageContext(options.inline, font, metrics, () => void (hasBoxes = true));
   const link = linkContext(options.inline);
   const env: InlineEnv = { markup, boxes: spans?.boxes, img, link };
   const addLine = ({ source, bullet }: SourceLine): void => {
@@ -423,7 +421,6 @@ const RE_TAG = new RegExp(
   'iy'
 );
 type Tags = Record<StyleBits, number>;
-const RE_ESCAPABLE = /[!-/:-@[-`{-~]/;
 const RE_WORD = /\w/;
 
 /**
@@ -471,7 +468,7 @@ function inline(
   let style = base;
   let marked = 0;
   const curLink = (): LabelLink | undefined =>
-    mdLink === undefined ? link?.anchor.link : (mdLink ?? undefined);
+    mdLink === undefined ? link?.link : (mdLink ?? undefined);
   const boxAt = (ch: string): LabelBoxSpan | undefined => boxes?.[ch.charCodeAt(0) - PLACEHOLDER];
   const flush = (): void => {
     if (text === '') return;
@@ -524,8 +521,8 @@ function inline(
     const found = readMdLink(source, i, marks, link, mdLink);
     if (!found) return 0;
     flush();
-    out.push(...inline(found.label, base | marked, { ...tags }, env, found.link ?? null));
-    return found.next;
+    out.push(...inline(found[0], base | marked, { ...tags }, env, found[1] ?? null));
+    return found[2];
   };
   const scanPlain = (i: number, ch: string): number => {
     if (ch === '&') {
@@ -554,17 +551,19 @@ function inline(
     restyle();
     return i + len;
   };
+  const scanBracket = (i: number, ch: string): number => {
+    if (!markdown) return 0;
+    if (ch === '!' && source[i + 1] === '[') return emitImg(mdImageAt(source, i, marks, img));
+    return ch === '[' ? scanMdLink(i) : 0;
+  };
   const scanSpecial = (i: number, ch: string): number => {
     if (ch === '<')
       return (
         scanTag(i) ||
         scanAnchorAt(source, i, marks, link, mdLink, flush) ||
-        emitImg(img && imgTagAt(source, i, img, lastGtOf(source, marks)))
+        emitImg(imgTagAt(source, i, marks, img))
       );
-    if (markdown && ch === '!' && source[i + 1] === '[')
-      return emitImg(mdImageAt(source, i, marks, img));
-    if (markdown && ch === '[') return scanMdLink(i);
-    return '&\\`*_'.includes(ch) ? scanPlain(i, ch) || scanMd(i, ch) : 0;
+    return scanBracket(i, ch) || scanPlain(i, ch) || scanMd(i, ch);
   };
   restyle();
   for (let i = 0; i < source.length; ) {

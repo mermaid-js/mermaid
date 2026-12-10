@@ -119,11 +119,12 @@ const numeric = (code: number): string =>
 
 /**
  * `text` with every character reference decoded, for text that is drawn without `layoutLabel`.
- * A reference `entityAt` does not know stays as written.
+ * A reference `entityAt` does not know stays as written. With `xml`, every reference requires a
+ * trailing `;` and names are read whole (preserving URL query params like `&region=`).
  */
-export function decodeEntities(text: string): string {
+export function decodeEntities(text: string, xml?: boolean): string {
   return text.replace(/&[#\w]+;?/g, (all) => {
-    const entity = entityAt(all, 0);
+    const entity = entityAt(all, 0, xml);
     return entity ? entity[0] + all.slice(entity[1]) : all;
   });
 }

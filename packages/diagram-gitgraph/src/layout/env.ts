@@ -94,7 +94,7 @@ export function envOf(ctx: GitLayoutContext): Env {
       title: { family, size: m.common.titleFontSize, weight: m.common.titleFontWeight },
     },
     text(written, font, x = 0, y = 0) {
-      const lines = written.map(decodeEntities);
+      const lines = written.map((l) => decodeEntities(l));
       const { ascent, lineHeight } = measurer.metrics(font);
       let width = 0;
       for (const line of lines) width = Math.max(width, measurer.width(line, font, 0));

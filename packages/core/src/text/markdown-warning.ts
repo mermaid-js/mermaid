@@ -26,76 +26,95 @@ const hasPair = (text: string): boolean =>
   (text.includes('*') || text.includes('_')) &&
   (text.match(RE_PAIR)?.some((m) => m > '%' && m < '`') ?? false);
 
-const RE_SPAN = /\$\$[\s\S]*?\$\$|`[^`]*`/g;
+const RE_STRIP = /\$\$[\s\S]*?\$\$|`[^`]*`|<br\s*\/?>|\r\n?/gi;
 const RE_WORD = /\w/;
-const RE_SPACE = /\s/;
 
-// Replace math and code spans with a single neutral non-space char (or `\n` if multi-line) so
-// links inside them disappear while `[`code`](url)` stays valid and multi-line spans still break.
-const stripSpans = (text: string): string =>
-  text.includes('`') || text.includes('$$')
-    ? text.replace(RE_SPAN, (m) => (m.includes('\n') ? '\n' : '.'))
-    : text;
+// Replace math and code spans with a single neutral char (or `\n` if multi-line) and normalize
+// `<br>` / `\r` to `\n`, so links inside spans vanish and `<br>` breaks lines.
+const prepareForLinks = (text: string): string =>
+  text.replace(RE_STRIP, (m) =>
+    m.startsWith('<') || m.startsWith('\r') || m.includes('\n') ? '\n' : '.'
+  );
 
-const linkOpener = (text: string, i: number): number => {
-  const prev = text[i - 1] === '!' ? text[i - 2] : text[i - 1];
+const isSpace = (ch: string | undefined): boolean => ch === ' ' || ch === '\t';
+
+const skipSpaces = (s: string, from: number): number => {
+  let i = from;
+  while (isSpace(s[i])) i++;
+  return i;
+};
+
+const linkOpener = (line: string, i: number): number => {
+  const prev = line[i - 1] === '!' ? line[i - 2] : line[i - 1];
   return prev === undefined || !RE_WORD.test(prev) ? i : -1;
 };
 
-const nextLineEnd = (text: string, from: number): number => {
-  const nl = text.indexOf('\n', from);
-  return nl === -1 ? text.length : nl;
-};
+function scanAngleEnd(line: string, from: number, lastGt: number): number {
+  if (from >= lastGt) return -1;
+  for (let i = from + 1; i < line.length; i++) {
+    if (line[i] === '>') return i > from + 1 ? i + 1 : -1;
+    if (line[i] === '<') return -1;
+  }
+  return -1;
+}
 
-const findNextParen = (text: string, from: number, cached: number): number => {
-  if (cached >= from) return cached;
-  const found = text.indexOf(')', from);
-  return found === -1 ? text.length : found;
-};
+function scanBareEnd(line: string, from: number): number {
+  let depth = 0;
+  for (let i = from; i < line.length; i++) {
+    const ch = line[i];
+    if (isSpace(ch) || (ch === ')' && depth === 0)) return depth === 0 ? i : -1;
+    depth += Number(ch === '(') - Number(ch === ')');
+    if (depth > 32) return -1;
+  }
+  return -1;
+}
 
-const isLinkClose = (
-  text: string,
+function validLinkDest(line: string, from: number, lastParen: number, lastGt: number): boolean {
+  if (from >= lastParen) return false;
+  const start = skipSpaces(line, from);
+  const end = line[start] === '<' ? scanAngleEnd(line, start, lastGt) : scanBareEnd(line, start);
+  if (end <= start) return false;
+  const p = skipSpaces(line, end);
+  if (line[p] === ')') return true;
+  const q = line[p];
+  if (p === end || (q !== '"' && q !== "'")) return false;
+  const closeQuote = line.indexOf(q, p + 1);
+  return closeQuote > p && line[skipSpaces(line, closeQuote + 1)] === ')';
+}
+
+const isLinkAt = (
+  line: string,
   close: number,
   open: number,
   lastNonSpace: number,
-  lineEnd: number
-): boolean => {
-  if (open === -1 || lastNonSpace <= open || text[close + 1] !== '(') return false;
-  const dest = close + 2;
-  const ch = dest < lineEnd ? text[dest] : undefined;
-  return ch !== undefined && ch !== ')' && !RE_SPACE.test(ch);
-};
+  lastParen: number,
+  lastGt: number
+): boolean =>
+  open !== -1 &&
+  lastNonSpace > open &&
+  line[close + 1] === '(' &&
+  validLinkDest(line, close + 2, lastParen, lastGt);
 
-const isNonSpace = (ch: string | undefined): boolean => ch !== undefined && !RE_SPACE.test(ch);
-
-// Strictly O(n): skips `$$…$$` math and `` `…` `` code spans, and matches a Markdown link
-// `[text](url)` or image `![alt](url)` on one line (non-empty text/alt and destination, not
-// after a word character so `arr[0](x)` stays text).
-function hasLink(raw: string): boolean {
-  if (!raw.includes('](')) return false;
-  const text = stripSpans(raw);
-  if (!text.includes('](')) return false;
+// Strictly O(n): matches a Markdown link `[text](url)` or image `![alt](url)` on one line
+// (non-empty label and destination, optional spaces/quoted title, not after `\w`).
+function hasLinkInLine(line: string): boolean {
+  if (!line.includes('](')) return false;
+  const lastParen = line.lastIndexOf(')');
+  const lastGt = line.lastIndexOf('>');
   const opens: number[] = [];
-  let lineEnd = nextLineEnd(text, 0);
-  let nextParen = -1;
   let lastNonSpace = -1;
-
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '\n') {
-      opens.length = 0;
-      lineEnd = nextLineEnd(text, i + 1);
-    } else if (ch === '[') {
-      opens.push(linkOpener(text, i));
-    } else if (ch === ']' && isLinkClose(text, i, opens.pop() ?? -1, lastNonSpace, lineEnd)) {
-      nextParen = findNextParen(text, i + 3, nextParen);
-      if (nextParen < lineEnd) return true;
-    } else if (isNonSpace(ch)) {
-      lastNonSpace = i;
-    }
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '[') opens.push(linkOpener(line, i));
+    else if (ch === ']') {
+      if (isLinkAt(line, i, opens.pop() ?? -1, lastNonSpace, lastParen, lastGt)) return true;
+    } else if (!isSpace(ch)) lastNonSpace = i;
   }
   return false;
 }
+
+const hasLink = (raw: string): boolean =>
+  raw.includes('](') && prepareForLinks(raw).split('\n').some(hasLinkInLine);
 
 const hasMarkdown = (text: string): boolean => hasPair(text) || hasLink(text);
 

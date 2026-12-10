@@ -1,19 +1,11 @@
-// Inline SVG `<img>` label parsing (PoC, gated by `imageLabels: true`). Turns HTML `<img …>`
-// tags into measured `LabelBoxSpan` SVG `<image>` nodes validated through `checkImageUrl` (D854).
+// Inline SVG `<img>` and Markdown `![alt](url)` label parsing (gated by `imageLabels: true`).
+// Turns images into measured `LabelBoxSpan` SVG `<image>` nodes checked with `checkImageUrl` (D854).
 import type { Attrs } from '../svg/types.ts';
 import { checkImageUrl } from '../svg/url.ts';
 import type { LabelBoxSpan } from '../svg/writer.ts';
 import { decodeEntities } from './entities.ts';
 import type { ImageLabelConfig, InlineSpans } from './inline.ts';
-import {
-  RE_ATTR,
-  bracketsOf,
-  lastParenOf,
-  mdLinkAt,
-  tagEnd,
-  unescapeAlt,
-  type LineMarks,
-} from './link-label.ts';
+import { RE_ESCAPABLE, mdLinkAt, parseTagAttrs, tagEnd, type LineMarks } from './link-label.ts';
 import type { FontKey, VerticalMetrics } from './measurer.ts';
 
 const MAX_DIM = 4000;
@@ -34,7 +26,7 @@ interface ImgAttrs {
   title?: string;
 }
 
-/** Context passed from `layoutLabel` to `imgTagAt` when `imageLabels: true`. */
+/** Context passed from `layoutLabel` to image scanners when `imageLabels: true`. */
 export interface ImageLabelContext {
   readonly font: FontKey;
   readonly metrics: VerticalMetrics;
@@ -53,26 +45,11 @@ export function imageContext(
   return inline?.image ? { font, metrics, cfg: inline.image, warn: inline.warn, onBox } : undefined;
 }
 
-/** Result of reading an `<img>` tag at a line position: a box, fallback text, or nothing. */
+/** Result of reading an image at a line position: a box, fallback text, or nothing. */
 export interface ImgTagResult {
   readonly next: number;
   readonly box?: LabelBoxSpan;
   readonly text?: string;
-}
-
-function setAttr(out: ImgAttrs, name: string, raw: string): void {
-  const k = name.toLowerCase();
-  if (k === 'src' || k === 'alt') out[k] ??= decodeEntities(raw);
-  else if (k === 'width' || k === 'height') out[k] ??= raw;
-}
-
-function parseImgAttrs(attrs: string): ImgAttrs {
-  const out: ImgAttrs = {};
-  for (const m of attrs.matchAll(RE_ATTR)) {
-    const raw = m[2] ?? m[3] ?? m[4];
-    if (raw !== undefined) setAttr(out, m[1] as string, raw);
-  }
-  return out;
 }
 
 function parseDim(raw = ''): number | undefined {
@@ -132,8 +109,7 @@ function imgFromAttrs(
     return { next, text: attrs.alt || raw };
   }
   const src = attrs.src?.trim();
-  if (!src) return { next, text: attrs.alt };
-  const box = buildBox(raw, src, attrs, ctx);
+  const box = src ? buildBox(raw, src, attrs, ctx) : undefined;
   return box ? { next, box } : { next, text: attrs.alt };
 }
 
@@ -145,16 +121,28 @@ function imgFromAttrs(
 export function imgTagAt(
   source: string,
   at: number,
-  ctx: ImageLabelContext,
-  lastGt = source.lastIndexOf('>')
+  marks: LineMarks,
+  ctx: ImageLabelContext | undefined
 ): ImgTagResult | undefined {
+  if (!ctx) return undefined;
   RE_IMG_START.lastIndex = at;
   if (!RE_IMG_START.test(source)) return undefined;
-  const next = tagEnd(source, at, at + 4, lastGt);
+  const next = tagEnd(source, at, at + 4, marks);
   if (next < 0) return undefined;
   const raw = source.slice(at, next);
-  const attrs = parseImgAttrs(raw.slice(4, raw.endsWith('/>') ? -2 : -1));
-  return imgFromAttrs(raw, attrs, next, ctx);
+  const a = parseTagAttrs(raw.slice(4, raw.endsWith('/>') ? -2 : -1));
+  return imgFromAttrs(
+    raw,
+    {
+      src: a.src && decodeEntities(a.src, true),
+      width: a.width,
+      height: a.height,
+      alt: a.alt && decodeEntities(a.alt),
+      title: a.title && decodeEntities(a.title),
+    },
+    next,
+    ctx
+  );
 }
 
 /** Handles Markdown `![alt](url "title")` at `!` (`i`), leaving it literal when `img` is off. */
@@ -164,10 +152,13 @@ export function mdImageAt(
   marks: LineMarks,
   img: ImageLabelContext | undefined
 ): ImgTagResult | undefined {
-  const found = mdLinkAt(source, i + 1, bracketsOf(source, marks), lastParenOf(source, marks));
+  const found = mdLinkAt(source, i + 1, marks);
   if (!found) return undefined;
-  const raw = source.slice(i, found.next);
-  if (!img) return { next: found.next, text: raw };
-  const alt = unescapeAlt(found.label);
-  return imgFromAttrs(raw, { src: found.dest, alt, title: found.title }, found.next, img);
+  const [label, dest, title, next] = found;
+  const raw = source.slice(i, next);
+  if (!img) return { next, text: raw };
+  const alt =
+    decodeEntities(label.replace(/\\(.)/g, (m, c: string) => (RE_ESCAPABLE.test(c) ? c : m))) ||
+    undefined;
+  return imgFromAttrs(raw, { src: dest, alt, title }, next, img);
 }

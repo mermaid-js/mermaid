@@ -221,4 +221,24 @@ describe('SVG <img> labels in layoutLabel', () => {
       '<image href="https://example.com/a.png" width="80" height="80" preserveAspectRatio="xMidYMid meet" aria-label="Logo"><title>Icon</title></image>'
     );
   });
+
+  it('emits <title> from <img title="…"> and preserves query-param URLs with legacy entity prefixes', () => {
+    const titled = renderLabel(
+      '<img src="a.png" title="Badge &amp; Co" width="24" height="24" />',
+      {
+        image: 'strict',
+      }
+    );
+    expect(titled.warnings).toEqual([]);
+    expect(titled.svg).toContain(
+      '<image href="a.png" width="24" height="24" preserveAspectRatio="xMidYMid meet"><title>Badge &amp; Co</title></image>'
+    );
+
+    const url = 'https://example.com/api?a=1&region=us&timestamp=1&copy=2&lt_min=5';
+    const escaped =
+      'https://example.com/api?a=1&amp;region=us&amp;timestamp=1&amp;copy=2&amp;lt_min=5';
+    const query = renderLabel(`<img src="${url}" width="24" height="24" />`, { image: 'strict' });
+    expect(query.warnings).toEqual([]);
+    expect(query.svg).toContain(`href="${escaped}"`);
+  });
 });

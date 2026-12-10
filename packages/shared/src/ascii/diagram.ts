@@ -7,6 +7,7 @@ import type { Warning } from '@mermaid-js/core';
 import type { Point } from '@mermaid-js/core/layout';
 import { labelSource, layoutLabel, type MeasuredLabel, Style } from '@mermaid-js/core/text';
 import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
+import { tagsOnly } from '@mermaid-js/core/text/tags-only';
 import {
   armOf,
   ascii as asciiSet,
@@ -218,7 +219,10 @@ const TITLE_FONT = { family: 'monospace', size: 1, weight: 400 } as const;
  */
 function titleLines(title: string, ctx: MarkdownWarningContext | undefined): string[] {
   const source = ctx ? readLabel(title, undefined, ctx) : labelSource(title);
-  const label = layoutLabel(source.text, TITLE_FONT, Infinity, cellMeasurer, source);
+  const label = layoutLabel(source.text, TITLE_FONT, Infinity, cellMeasurer, {
+    ...source,
+    inline: tagsOnly(ctx?.inline),
+  });
   return label.lines.map((line) => line.map((run) => run.text).join('')).filter((l) => l !== '');
 }
 

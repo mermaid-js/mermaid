@@ -2,9 +2,19 @@
 // not re-export it, so it stays outside the core closure (R-PERF-8).
 import type { InlineSpans } from './inline.ts';
 
+const DISABLED: InlineSpans = {
+  extract: () => undefined,
+  notRendered: () => false,
+  warn: () => undefined,
+  scratch: {},
+  image: undefined,
+  link: undefined,
+};
+
 /**
- * `inline` for a label that draws no inline boxes, such as a title: it finds no span, and keeps
- * the render's whole-label provider (D695) and warnings.
+ * `inline` for a label that draws no inline boxes, images or links, such as a title: it finds no
+ * span, disables inline images and links, and keeps the render's whole-label provider (D695) and
+ * warnings. Returns a disabled `InlineSpans` when `inline` is `undefined`.
  */
-export const tagsOnly = (inline: InlineSpans | undefined): InlineSpans | undefined =>
-  inline && { ...inline, extract: () => undefined, image: undefined, link: undefined };
+export const tagsOnly = (inline: InlineSpans | undefined): InlineSpans =>
+  inline ? { ...inline, extract: () => undefined, image: undefined, link: undefined } : DISABLED;

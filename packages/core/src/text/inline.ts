@@ -325,7 +325,7 @@ export function inlineSpans(
   const once: Warn = (w) => {
     let key = `${w.code}\n${w.message}`;
     for (const { warning, ascii: dropped } of FEATURES)
-      if (w === dropped || w.code === warning.code) notDrawn.add((key = dropped.feature));
+      if (w.code === warning.code) notDrawn.add((key = dropped.feature));
     if (w.code === 'ASCII_DROPPED' && w.feature) notDrawn.add((key = w.feature));
     if (given.has(key)) return;
     given.add(key);

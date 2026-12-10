@@ -35,6 +35,10 @@ const COUNTED = [
   '([text](url))',
   'line one\\n[text](url)',
   'a<br>[text](url)',
+  'a<br/>[text](url)',
+  '[Docs]( https://example.com )',
+  '[Docs]( https://example.com "tip" )',
+  '[Docs](<https://example.com/a b>)',
   '`code` and [text](url)',
   '[`code`](https://example.com)',
   '$$x$$ and [text](url)',
@@ -89,6 +93,13 @@ const NOT_COUNTED = [
   '[text] (url)',
   '[text\nmore](url)',
   '[text](url\nmore)',
+  '[text<br>more](url)',
+  '[text<br/>more](url)',
+  '[text](url<br>more)',
+  'Step [1](see section 2)',
+  '[1](foo bar baz)',
+  '[Docs](https://example.com "tip" extra)',
+  '[Docs](<>)',
   '[text](url',
   'text](url)',
   '`[text](url)`',
@@ -237,6 +248,8 @@ describe('markdownOutside linear time', () => {
     ['unclosed link destinations', (n) => ')' + '[a](b'.repeat(n)],
     ['unclosed link destinations across lines', (n) => '[a](b\n'.repeat(n) + ')'],
     ['nested brackets before unclosed destinations', (n) => '['.repeat(n) + ']('.repeat(n)],
+    ['unquoted spaces in destinations', (n) => '[a](b c '.repeat(n) + ')'],
+    ['unclosed angle destinations', (n) => '['.repeat(n) + 'a' + '](<x'.repeat(n) + '> bad)'],
   ];
 
   it.each(SHAPES)('runs in linear time on %s', (_name, build) => {

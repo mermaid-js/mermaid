@@ -148,8 +148,26 @@ describe('inline links (<a> and Markdown [text](url))', () => {
     ).toHaveLength(1);
   });
 
-  it('keeps links disabled in tagsOnly labels (e.g. requirement diagram titles)', async () => {
+  it('keeps links disabled in tagsOnly labels (e.g. flowchart & requirement front-matter titles)', async () => {
     const m = createMermaid();
+    const flowTitleSrc = `---
+title: <a href="https://example.com">Title</a>
+---
+flowchart LR
+  A --> B`;
+
+    const flowSvg = await m.render('links-flow-title-svg', flowTitleSrc);
+    assertInert(flowSvg.svg);
+    expect(flowSvg.svg).not.toContain('<a ');
+    expect(flowSvg.svg).not.toContain('href="https://example.com"');
+    expect(flowSvg.svg).toContain('&lt;a href=&quot;https://example.com&quot;&gt;Title&lt;/a&gt;');
+
+    const flowAscii = await m.render('links-flow-title-ascii', flowTitleSrc, { format: 'ascii' });
+    expect(flowAscii.text).toContain('<a href="https://example.com">Title</a>');
+    expect(
+      flowAscii.warnings.filter((w) => w.code === 'ASCII_DROPPED' && w.feature === 'link')
+    ).toEqual([]);
+
     const { svg } = await m.render(
       'links-title',
       `---
@@ -183,6 +201,27 @@ requirementDiagram
     expect(svg).toContain(
       '<a href="https://example.com/docs" target="_blank" cursor="pointer" rel="noopener noreferrer"><image href="https://example.com/icon.png" width="24" height="24" preserveAspectRatio="xMidYMid meet"/></a>'
     );
+  });
+
+  it('flattens clickable images inside an enclosing flowchart node click with NESTED_LINK', async () => {
+    const m = createMermaid();
+    m.initialize({ imageLabels: true });
+    const { svg, warnings } = await m.render(
+      'links-click-img-nested',
+      `flowchart LR
+        A["\`[![Logo](https://example.com/logo.png)](https://inner.example.com/a)\`"]
+        B[<a href="https://inner.example.com/b"><img src="https://example.com/icon.png" width="24" height="24" /></a>]
+        click A "https://outer.example.com/a"
+        click B "https://outer.example.com/b"`
+    );
+    assertInert(svg);
+    expect(warnings.filter((w) => w.code === 'NESTED_LINK')).toHaveLength(1);
+    expect(svg.match(/<a\b/g)).toHaveLength(2);
+    expect(svg).toContain('href="https://outer.example.com/a"');
+    expect(svg).toContain('href="https://outer.example.com/b"');
+    expect(svg).toContain('<image href="https://example.com/logo.png"');
+    expect(svg).toContain('<image href="https://example.com/icon.png"');
+    expect(svg).not.toContain('https://inner.example.com');
   });
 
   it('wraps long Markdown links across multiple lines cleanly', async () => {

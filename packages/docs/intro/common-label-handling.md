@@ -236,7 +236,7 @@ Existing diagram-level link directives attach links to whole nodes, tasks, or pa
 | `sequence` | `link A: Label @ url` / `links A: {...}` | Participant popup menu |
 | `kanban` | `kanban.ticketBaseUrl` + `ticket` | Card ticket link |
 
-Because SVG forbids nested `<a>` elements, if a node is already wrapped in an outer `<a>` (from `click` or `link`), Mermaid flattens any inline link inside that node's label to plain text and emits a warning instead of emitting invalid nested `<a>` markup.
+Because SVG forbids nested `<a>` elements, if a node is already wrapped in an outer `<a>` (from `click` or `link`), Mermaid flattens any inline link inside that node's label to plain text and emits a `NESTED_LINK` warning instead of emitting invalid nested `<a>` markup.
 
 ### Link Security
 
@@ -374,4 +374,4 @@ When rendering diagrams to text output (`format: 'ascii'`):
 | `URL_REFUSED` | Link `href` or image `src` fails `checkUrl` / `checkImageUrl` under active `securityLevel` | Link renders plain text without `<a>`; image renders `alt` text |
 | `LINK_TARGET_DROPPED` | `<a target="…">` uses a value other than `_self`, `_blank`, `_parent`, or `_top` | Attribute is ignored and default target behavior applies |
 | `ASCII_DROPPED` | `format: 'ascii'` encounters inline links (`feature: 'link'`), images (`feature: 'image'`), math, or icons | Links render link text; images render `alt` text or raw source |
-| Nested-link warning | Inline link appears inside a node already wrapped in `<a>` via `click` or `link` | Inner inline link is flattened to plain text so SVG stays valid |
+| `NESTED_LINK` | Inline link appears inside a node already wrapped in `<a>` via `click` or `link` | Inner inline link is flattened to plain text so SVG stays valid |
