@@ -25,6 +25,7 @@ import {
   formatAnnotations,
   formatPrComment,
   isCrapCandidatePath,
+  isFastCoverageSpec,
   parseCliArgs,
   parseDupesReport,
   parseHealthFindings,
@@ -185,6 +186,14 @@ function readMeasuredFindings(covFile: string, candidates: readonly string[]): M
   };
 }
 
+function expandTarget(target: string): string[] {
+  if (target.endsWith('.spec.ts')) return [target];
+  const listed = git(['ls-files', '--', target]);
+  if (listed.status !== 0) return [target];
+  const specs = lines(listed.stdout).filter(isFastCoverageSpec);
+  return specs.length > 0 ? specs : [target];
+}
+
 function measureCrap(
   candidates: readonly string[],
   plan: CoveragePlan,
@@ -200,11 +209,12 @@ function measureCrap(
       '--coverage.reporter=json',
       '--coverage.reportOnFailure=true',
       `--coverage.reportsDirectory=${covDir}`,
+      '--testTimeout=20000',
       '--passWithNoTests',
       '--reporter=dot',
       ...candidates.map((file) => `--coverage.include=${file}`),
       ...plan.projects.flatMap((p) => ['--project', p]),
-      ...plan.targets,
+      ...plan.targets.flatMap(expandTarget),
     ];
     const covRun = runPnpm(vitestArgs, timeoutMs);
     const covFile = join(covDir, 'coverage-final.json');
