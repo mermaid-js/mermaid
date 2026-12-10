@@ -5,7 +5,7 @@ import type { LabelBox, LabelBoxSpan, LabelSpan } from '../svg/writer.ts';
 import type { Attrs, SafeValue } from '../svg/types.ts';
 import { entityAt } from './entities.ts';
 import { imgTagAt, type ImageLabelContext } from './image-label.ts';
-import { PLACEHOLDER, type InlineSpans, type LabelBoxes } from './inline.ts';
+import { MAX_BOXES, PLACEHOLDER, type InlineSpans, type LabelBoxes } from './inline.ts';
 import { SPACE } from '../parser-kit/char-codes.ts';
 import {
   SMALLER,
@@ -194,7 +194,7 @@ export function layoutLabel(
   const widths: number[] = [];
   const tags: Tags = {};
   let left = false;
-  let hasBoxes = Boolean(spans);
+  let boxCount = spans?.boxes.length ?? 0;
   const imgHost = options.inline;
   const img: ImageLabelContext | undefined = imgHost?.image
     ? {
@@ -202,8 +202,9 @@ export function layoutLabel(
         metrics,
         cfg: imgHost.image,
         warn: imgHost.warn,
+        limitReached: () => boxCount >= MAX_BOXES,
         onBox: () => {
-          hasBoxes = true;
+          boxCount++;
         },
       }
     : undefined;
@@ -225,7 +226,7 @@ export function layoutLabel(
     }
   };
   for (const l of markup === 'markdown' ? markdownLines(src) : plainLines(text)) addLine(l);
-  return measuredBox([lines, indents, widths], metrics, hasBoxes, left);
+  return measuredBox([lines, indents, widths], metrics, boxCount > 0, left);
 }
 
 // What else `RE_SLOW` finds in a line that `inline` reads as more than text.

@@ -986,7 +986,7 @@ export const configSchema: ConfigSchema = {
       }
     },
     "imageLabels": {
-      "description": "Render HTML `<img>` tags inside labels as SVG `<image>` elements without requiring HTML labels\nor a DOM. Image sources are validated with `checkImageUrl` under the active `securityLevel`\n(D854). Integrator-only: diagram text cannot enable it.\n",
+      "description": "Render HTML `<img>` tags inside labels as SVG `<image>` elements without requiring HTML labels\nor a DOM (D904). Image sources are validated with `checkImageUrl` under the active\n`securityLevel` (D854). Integrator-only: diagram text cannot enable it.\n**Security note:** While SVG `<image>` elements are script-inert, rendering external\n`http:`/`https:` URLs triggers automatic GET requests on render (tracking pixels / IP leakage\nin browsers, SSRF to internal endpoints in headless/server-side renderers), and relative URLs\nissue same-origin GETs. Keep `imageLabels: false` for untrusted diagrams, or pair with\n`securityLevel: 'stricter'` (which refuses `http:`/`https:` and allows only relative and\nraster `data:image/*` sources) alongside appropriate CSP and network isolation.\n",
       "type": "boolean",
       "default": false,
       "x-mermaid": {

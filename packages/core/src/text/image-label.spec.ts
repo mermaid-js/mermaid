@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert, streamWriter } from '../svg/index.ts';
+import { hostileLabelSources } from '../svg/testing/index.ts';
 import type { SecurityLevel } from '../svg/url.ts';
-import { inlineSpans } from './inline.ts';
+import { inlineSpans, MAX_BOXES, type InlineProvider } from './inline.ts';
 import { layoutLabel, type BoxRun, type LabelOptions } from './label.ts';
 import { tableMeasurer, type FontKey } from './index.ts';
 import { tagsOnly } from './tags-only.ts';
@@ -24,11 +25,12 @@ function renderLabel(
     markup?: LabelOptions['markup'];
     maxWidth?: number;
     tagsOnly?: boolean;
+    providers?: readonly InlineProvider[];
   } = {}
 ) {
   const warnings: WarnMsg[] = [];
   const base = inlineSpans(
-    [],
+    options.providers ?? [],
     (w) => void warnings.push(w),
     options.format ?? 'svg',
     undefined,
@@ -202,5 +204,57 @@ describe('SVG <img> labels in layoutLabel', () => {
     });
     expect(svg).not.toContain('<image');
     expect(svg).toContain('&lt;img');
+  });
+
+  it('preserves query parameters in src without legacy semicolon-less entity mangling', () => {
+    const { svg, warnings } = renderLabel(
+      "<img src='https://example.com/a.png?a=1&copy=2&region=us&lt=5&amp;ok=1' width='40' height='40' alt='A &amp; B &copy=1' />",
+      { image: 'strict' }
+    );
+    expect(warnings).toEqual([]);
+    expect(svg).toContain(
+      'href="https://example.com/a.png?a=1&amp;copy=2&amp;region=us&amp;lt=5&amp;ok=1"'
+    );
+    expect(svg).toContain('aria-label="A &amp; B &amp;copy=1"');
+  });
+
+  it('caps <img> boxes at MAX_BOXES (32) per label and shares the cap with inline providers', () => {
+    const forty = Array.from(
+      { length: MAX_BOXES + 8 },
+      (_, i) => `<img src='https://example.com/${i}.png' width='10' height='10' />`
+    ).join(' ');
+    const { svg, warnings } = renderLabel(forty, { image: 'strict' });
+    expect(svg.match(/<image\b/g)).toHaveLength(MAX_BOXES);
+    expect(warnings.map((w) => w.code)).toEqual(['INLINE_LIMIT']);
+    expect(svg).toContain(`&lt;img src='https://example.com/${MAX_BOXES}.png'`);
+
+    const provider: InlineProvider = {
+      open: '[[',
+      close: ']]',
+      box: () => ({
+        width: 10,
+        height: 10,
+        baseline: 8,
+        node: { tag: 'rect', attrs: { width: 10, height: 10 } },
+      }),
+    };
+    const mixed = `${Array(30).fill('[[x]]').join(' ')} ${Array(5)
+      .fill("<img src='a.png' width='10' height='10' />")
+      .join(' ')}`;
+    const shared = renderLabel(mixed, { image: 'strict', providers: [provider] });
+    expect(shared.svg.match(/<image\b/g)).toHaveLength(2);
+    expect(shared.warnings.map((w) => w.code)).toEqual(['INLINE_LIMIT']);
+  });
+
+  it('keeps every hostileLabelSources() payload inert across strict, stricter, and loose', () => {
+    const hostile = hostileLabelSources();
+    expect(hostile.length).toBeGreaterThan(0);
+    for (const securityLevel of ['strict', 'stricter', 'loose'] as const) {
+      for (const markup of ['plain', 'markdown'] as const) {
+        for (const [, source] of hostile) {
+          renderLabel(source, { image: securityLevel, markup });
+        }
+      }
+    }
   });
 });

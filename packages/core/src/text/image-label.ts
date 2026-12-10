@@ -3,8 +3,8 @@
 import type { Attrs } from '../svg/types.ts';
 import { checkImageUrl } from '../svg/url.ts';
 import type { LabelBoxSpan } from '../svg/writer.ts';
-import { decodeEntities } from './entities.ts';
-import type { ImageLabelConfig, InlineSpans } from './inline.ts';
+import { entityAt } from './entities.ts';
+import { INLINE_LIMIT, type ImageLabelConfig, type InlineSpans } from './inline.ts';
 import type { FontKey, VerticalMetrics } from './measurer.ts';
 
 const MAX_DIM = 4000;
@@ -31,6 +31,7 @@ export interface ImageLabelContext {
   readonly metrics: VerticalMetrics;
   readonly cfg: ImageLabelConfig;
   readonly warn: InlineSpans['warn'];
+  readonly limitReached: () => boolean;
   readonly onBox: () => void;
 }
 
@@ -41,9 +42,12 @@ export interface ImgTagResult {
   readonly text?: string;
 }
 
+const decodeAttr = (text: string): string =>
+  text.replace(/&[#\w]+;/g, (all) => entityAt(all, 0, true)?.[0] ?? all);
+
 function setAttr(out: ImgAttrs, name: string, raw: string): void {
   const k = name.toLowerCase();
-  if (k === 'src' || k === 'alt') out[k] ??= decodeEntities(raw);
+  if (k === 'src' || k === 'alt') out[k] ??= decodeAttr(raw);
   else if (k === 'width' || k === 'height') out[k] ??= raw;
 }
 
@@ -137,6 +141,10 @@ export function imgTagAt(
   if (ctx.cfg.ascii) {
     ctx.warn(ASCII_IMAGE);
     return { next, text: attrs.alt || raw };
+  }
+  if (ctx.limitReached()) {
+    ctx.warn(INLINE_LIMIT);
+    return undefined;
   }
   const src = attrs.src?.trim();
   if (!src) return { next, text: attrs.alt };

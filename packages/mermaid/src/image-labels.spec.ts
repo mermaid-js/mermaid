@@ -57,13 +57,20 @@ describe('imageLabels (SVG <img> in labels, D904)', () => {
     expect(thereY).toBeGreaterThan(imgY + 40);
   });
 
-  it('blocks diagram front matter from enabling integrator-only imageLabels', async () => {
+  it('blocks diagram front matter and directives from enabling integrator-only imageLabels, even with secure emptied', async () => {
     const m = createMermaid();
-    const src = `---\nconfig:\n  imageLabels: true\n---\n${STANDALONE_FLOW}`;
-    const { svg, warnings } = await m.render('img-fm', src);
-    expect(svg).not.toContain('<image');
-    expect(svg).toContain('&lt;img');
-    expect(warnings.some((w) => w.code === 'CONFIG_SECURE_KEY')).toBe(true);
+    m.initialize({ secure: [] });
+    const fromFrontMatter = `---\nconfig:\n  imageLabels: true\n---\n${STANDALONE_FLOW}`;
+    const fm = await m.render('img-fm', fromFrontMatter);
+    expect(fm.svg).not.toContain('<image');
+    expect(fm.svg).toContain('&lt;img');
+    expect(fm.warnings.some((w) => w.code === 'CONFIG_SECURE_KEY')).toBe(true);
+
+    const fromDirective = `%%{init: {"imageLabels": true}}%%\n${STANDALONE_FLOW}`;
+    const dir = await m.render('img-dir', fromDirective);
+    expect(dir.svg).not.toContain('<image');
+    expect(dir.svg).toContain('&lt;img');
+    expect(dir.warnings.some((w) => w.code === 'CONFIG_SECURE_KEY')).toBe(true);
   });
 
   it('enforces securityLevel: stricter (refuses https, allows raster data:image/png)', async () => {

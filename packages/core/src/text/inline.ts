@@ -209,9 +209,10 @@ const FEATURES: readonly Feature[] = [
 
 /** Placeholders are Unicode non-characters, which never occur in interchange text. */
 export const PLACEHOLDER = 0xfdd0;
-const MAX_BOXES = 32;
+/** Maximum inline boxes per label across all inline providers and `<img>` labels. */
+export const MAX_BOXES = 32;
 /** Given once per render when a label's spans are shown as written because of the limits above. */
-const LIMIT = {
+export const INLINE_LIMIT = {
   code: 'INLINE_LIMIT',
   message: `A label has more than ${MAX_BOXES} inline spans, or a character in U+FDD0–U+FDEF: those spans are shown as written.`,
 } as const;
@@ -361,7 +362,7 @@ export function inlineSpans(
         const { by, start, next } = found;
         spans.push(found);
         let box: InlineBox | undefined;
-        if (boxes.length === room) once(LIMIT);
+        if (boxes.length === room) once(INLINE_LIMIT);
         else box = by.box(found.source, (request ??= requestFor(font, measurer)));
         if (box) {
           source += raw.slice(at, start) + String.fromCharCode(PLACEHOLDER + boxes.length);
