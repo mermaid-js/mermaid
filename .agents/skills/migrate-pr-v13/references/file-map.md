@@ -87,7 +87,7 @@ Exact module paths vary slightly by diagram (for example, `diagram-state` keeps 
 | `config.ts`, `config.type.ts`, `defaultConfig.ts`, `schemas/config.schema.yaml` | `packages/core/schema/config.schema.yaml` → `pnpm regen` → `packages/core/src/config/generated/`, plus `packages/core/src/config/resolve.ts` and per-plugin `configDefaults` |
 | `themes/*.js` (`theme-default`, `theme-dark`, `theme-forest`, `theme-neutral`, `theme-base`, `theme-redux*`) | `packages/core/src/theme/specs/`, `packages/core/src/theme/vocabulary.ts` (plus per-diagram `src/theme/`) |
 | `rendering-util/createText.ts`, `handle-markdown-text.ts`, `splitText.ts` | `packages/core/src/text/` (SVG text layout & measurement); HTML labels live in `packages/plugin-html-labels/` |
-| `rendering-util/rendering-elements/shapes/*` | Multi-diagram shapes: `packages/shared/src/shapes/{kit,basic,extended,outline}.ts`; single-diagram shapes (e.g. `composite.ts`) moved into their owning `packages/diagram-<pkg>/src/` |
+| `rendering-util/rendering-elements/shapes/*` | Multi-diagram shapes: `packages/shared/src/shapes/{kit,basic,extended,outline}.ts`; single-diagram shapes (e.g. `classBox.ts`, `erBox.ts`, `composite.ts`) moved into their owning `packages/diagram-<pkg>/src/` |
 | `rendering-util/rendering-elements/edges.js`, `routePath.ts`, `edgeCornerRadius.ts`, `orthogonalEdgeClipping.js` | `packages/shared/src/svg/route.ts`, `packages/shared/src/svg/graph.ts` |
 | `rendering-util/rendering-elements/markers.js`, `edgeMarker.ts` | `packages/shared/src/svg/arrowheads.ts` |
 | `rendering-util/rendering-elements/lineJump.ts` | `packages/core/src/layout/hops/` |

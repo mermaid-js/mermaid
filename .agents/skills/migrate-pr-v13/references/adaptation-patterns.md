@@ -64,7 +64,7 @@ v12 kept shared rendering utilities in `packages/mermaid/src/rendering-util/`. I
 
 - Code needed by **every** diagram type lives in `packages/core` (watch the core bundle size budget in `packages/mermaid/size-budget.json`).
 - Code shared by **two or more** diagram packages lives in `packages/shared` as a focused subpath (see `packages/shared/README.md`). Never copy helpers between two `diagram-*` packages, and never create a root barrel in `packages/shared` (bundlers split per subpath).
-- Node shapes live in `packages/shared/src/shapes/{kit,basic,extended}.ts`. See `packages/docs/adding-new-shape.md`.
+- Multi-diagram node shapes live in `packages/shared/src/shapes/{kit,basic,extended}.ts` (see `packages/docs/adding-new-shape.md`); diagram-specific v12 box shapes (`classBox.ts`, `erBox.ts`, `composite.ts`) moved into their owning `packages/diagram-<pkg>/src/layout/` and `src/render/` (with layout-enlarged nodes handled via `grownBox()` from `@mermaid-js/shared/layout/grown`, D785).
 - Edge routing paths, tags, and arrowheads live in `packages/shared/src/svg/{route,graph,arrowheads}.ts`.
 - Line hops live in `packages/core/src/layout/hops/`.
 - Always run `pnpm test` and `pnpm vitest run packages/bench/src/core-size.spec.ts` after changing `packages/core` or `packages/shared`.
@@ -90,7 +90,7 @@ Features that were built directly into `mermaid` in v12 are opt-in `ExtensionPlu
 | Node `package.json` auto-registration | `packages/plugin-autoload` | Manifest scanner |
 
 When a v12 PR fixes a bug in one of these features:
-1. Port the fix into the corresponding `packages/plugin-*` package (and its `*.spec.ts` / `e2e/dom/` specs), not into `packages/core` or `packages/diagram-*`.
+1. Port runtime/DOM behaviour into the corresponding `packages/plugin-*` package (and its `*.spec.ts` / `e2e/dom/` specs); edit `packages/diagram-*` only if the diagram fails to emit the AST or `data-id` anchor contract the plugin consumes (never add DOM code to `packages/core` or `packages/diagram-*`).
 2. Verify behaviour both with and without the plugin registered: core rendering must remain DOM-free and safe without the plugin.
 3. See `packages/docs/community/plugin-makers-guide.md`.
 
