@@ -34,6 +34,7 @@ export {
   GANTT_METRICS,
   GANTT_TICK_INTERVAL_IGNORED,
   GANTT_UNKNOWN_TASK,
+  GANTT_UNRESOLVED_TASK,
   layoutGantt,
 } from './layout/index.ts';
 export type {

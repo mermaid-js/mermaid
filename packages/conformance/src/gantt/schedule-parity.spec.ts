@@ -103,9 +103,13 @@ function v12Failure(error: string, model: GanttModel | undefined): Omit<Failure,
 }
 
 /** Why a disagreement is expected, or undefined. */
-function listed(v12: GanttV12, v13: V13Schedule): string | undefined {
+function listed(id: string, v12: GanttV12, v13: V13Schedule): string | undefined {
   // v12's grammar threw on `topAxis` before scheduling; v13 schedules (and may reject) it.
   if (!v12.ok && v12.error.includes('TopAxis') && v13.model?.topAxis) return 'topAxis (D273)';
+  // #4424: v12 ignores a later-defined id in multi-id `after`/`until` once an earlier id resolves.
+  if (id.startsWith('e2e/nightly-check/should-wait-for-later-after-and-until-ids-issue-4424.mmd')) {
+    return 'multi-id after/until waits for later tasks (#4424)';
+  }
   return undefined;
 }
 
@@ -123,7 +127,7 @@ describe('schedule parity with v12 getTasks()', () => {
         const v12 = ganttV12(captured, item, scheduleSetting(wall));
         if (!v12.ok && v12.error.startsWith('not gantt')) continue;
         const v13 = v13Schedule(item.source, now);
-        if (listed(v12, v13)) continue;
+        if (listed(item.id, v12, v13)) continue;
         compared++;
         const at = `${item.id} @${new Date(now).toISOString()}`;
         if (v12.ok !== v13.ok) {

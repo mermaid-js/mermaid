@@ -75,6 +75,59 @@ describe('schedule follows v12 getTasks()', () => {
     expect(s.tasks[4]!.end).toBe(d(2013, 1, 1));
   });
 
+  it('waits for every after id defined later, even when an earlier id is already resolved (#4424)', () => {
+    const s = run(
+      ymd()
+        .addTask('node1', 'node1,2000-01-01,1d')
+        .addTask('node2', 'node2,after node1 node3,1d')
+        .addTask('node3', 'node3,after node1,1d')
+    );
+    expect(times(s.tasks[2]!)).toEqual([d(2000, 1, 2), d(2000, 1, 3)]);
+    expect(times(s.tasks[1]!)).toEqual([d(2000, 1, 3), d(2000, 1, 4)]);
+  });
+
+  it('waits for every until id defined later, even when an earlier id is already resolved (#4424)', () => {
+    const s = run(
+      ymd()
+        .addTask('task1', 'id1,2013-02-10,1d')
+        .addTask('task2', 'id2,2013-01-01,until id1 id3')
+        .addTask('task3', 'id3,2013-01-20,1d')
+    );
+    expect(times(s.tasks[1]!)).toEqual([d(2013, 1, 1), d(2013, 1, 20)]);
+  });
+
+  it('resolves a long chain of forward-referenced after ids past eleven tasks', () => {
+    const db = ymd().addTask('seed', 'seed,2000-01-01,1d');
+    for (let i = 1; i < 15; i++) {
+      db.addTask(`t${i}`, `t${i},after seed t${i + 1},1d`);
+    }
+    db.addTask('t15', 't15,after seed,1d');
+    const s = run(db);
+    expect(s.tasks).toHaveLength(16);
+    expect(s.unresolvedIds).toEqual([]);
+    // t15 starts Jan 2 (after seed), t14 starts Jan 3 (after t15), ..., t1 starts Jan 16.
+    expect(times(s.tasks[15]!)).toEqual([d(2000, 1, 2), d(2000, 1, 3)]);
+    expect(times(s.tasks[1]!)).toEqual([d(2000, 1, 16), d(2000, 1, 17)]);
+  });
+
+  it('resolves mutual until references, combined forward after+until, duplicate ids and one-field tasks', () => {
+    const s = run(
+      ymd()
+        .addTask('mutualA', 'ma,2020-01-01,until mb')
+        .addTask('mutualB', 'mb,2020-01-20,until ma')
+        .addTask('both', 'both,after later1 later1,until later2')
+        .addTask('follow', '2d')
+        .addTask('later1', 'later1,2020-01-02,1d')
+        .addTask('later2', 'later2,after later3,1d')
+        .addTask('later3', 'later3,2020-01-10,1d')
+    );
+    expect(s.unresolvedIds).toEqual([]);
+    expect(times(s.tasks[0]!)).toEqual([d(2020, 1, 1), d(2020, 1, 20)]);
+    expect(times(s.tasks[1]!)).toEqual([d(2020, 1, 20), d(2020, 1, 1)]);
+    expect(times(s.tasks[2]!)).toEqual([d(2020, 1, 3), d(2020, 1, 11)]);
+    expect(times(s.tasks[3]!)).toEqual([d(2020, 1, 11), d(2020, 1, 13)]);
+  });
+
   it('falls back to local midnight of now for unknown ids, and lists them once', () => {
     const s = run(
       ymd()
@@ -202,9 +255,16 @@ describe('schedule follows v12 getTasks()', () => {
     expect(s.tasks.map((t) => t.order)).toEqual([0, -1, 1]);
   });
 
-  it('leaves a cycle of references unresolved', () => {
-    const s = run(ymd().addTask('a', 'a,after b,1d').addTask('b', 'b,after a,1d'));
-    expect(s.tasks.map((t) => t.start)).toEqual([undefined, undefined]);
+  it('leaves a cycle of references unresolved and lists their ids', () => {
+    const s = run(
+      ymd()
+        .addTask('seed', 'seed,2000-01-01,1d')
+        .addTask('a', 'a,after seed b,1d')
+        .addTask('b', 'b,after a,1d')
+    );
+    expect(s.tasks[0]!.end).toBe(d(2000, 1, 2));
+    expect(s.tasks.slice(1).map((t) => t.start)).toEqual([undefined, undefined]);
+    expect(s.unresolvedIds).toEqual(['a', 'b']);
   });
 
   it('cannot find a __proto__ id, as v12 stored ids on a plain object', () => {
@@ -284,16 +344,16 @@ describe.runIf(Intl.DateTimeFormat().resolvedOptions().timeZone === 'America/Los
 );
 
 describe('scheduling work (D542)', () => {
-  it('counts one step per day walked for excluded days, on every pass', () => {
+  it('counts one step per day walked for excluded days, once per resolved task', () => {
     // 10 days, walked from the day after the start to the end: 10 steps; no excludes, none.
     expect(run(ymd().setExcludes('1999-01-01').addTask('a', 'a,2020-01-01,10d')).steps).toBe(10);
     expect(run(ymd().addTask('a', 'a,2020-01-01,10d')).steps).toBe(0);
-    // A forward reference resolves on pass 2: b is walked on both passes, a on the second.
+    // A forward reference resolves on wave 2: b is walked once on pass 1, a once on wave 2.
     const two = ymd()
       .setExcludes('1999-01-01')
       .addTask('a', 'a,after b,5d')
       .addTask('b', 'b,2020-01-01,5d');
-    expect(run(two).steps).toBe(5 + 5 + 5);
+    expect(run(two).steps).toBe(5 + 5);
   });
 
   it('counts a day once per 10 characters of a longer dateFormat', () => {
