@@ -4,7 +4,7 @@ import type { Attrs } from '../svg/types.ts';
 import { checkImageUrl } from '../svg/url.ts';
 import type { LabelBoxSpan } from '../svg/writer.ts';
 import { decodeEntities } from './entities.ts';
-import type { ImageLabelConfig } from './inline.ts';
+import type { ImageLabelConfig, InlineSpans } from './inline.ts';
 import type { FontKey, VerticalMetrics } from './measurer.ts';
 
 const MAX_DIM = 4000;
@@ -18,12 +18,6 @@ const ASCII_IMAGE = {
   message: 'Text output has no images (<img>): shown as alt text or as written.',
 } as const;
 
-type Warn = (warning: {
-  readonly code: string;
-  readonly message: string;
-  readonly feature?: string;
-}) => void;
-
 interface ImgAttrs {
   src?: string;
   width?: string;
@@ -36,7 +30,7 @@ export interface ImageLabelContext {
   readonly font: FontKey;
   readonly metrics: VerticalMetrics;
   readonly cfg: ImageLabelConfig;
-  readonly warn: Warn;
+  readonly warn: InlineSpans['warn'];
   readonly onBox: () => void;
 }
 
@@ -47,14 +41,17 @@ export interface ImgTagResult {
   readonly text?: string;
 }
 
+function setAttr(out: ImgAttrs, name: string, raw: string): void {
+  const k = name.toLowerCase();
+  if (k === 'src' || k === 'alt') out[k] ??= decodeEntities(raw);
+  else if (k === 'width' || k === 'height') out[k] ??= raw;
+}
+
 function parseImgAttrs(attrs: string): ImgAttrs {
   const out: ImgAttrs = {};
   for (const m of attrs.matchAll(RE_ATTR)) {
-    const k = (m[1] as string).toLowerCase();
     const raw = m[2] ?? m[3] ?? m[4];
-    if (raw === undefined) continue;
-    if ((k === 'src' || k === 'alt') && out[k] === undefined) out[k] = decodeEntities(raw);
-    else if ((k === 'width' || k === 'height') && out[k] === undefined) out[k] = raw;
+    if (raw !== undefined) setAttr(out, m[1] as string, raw);
   }
   return out;
 }
