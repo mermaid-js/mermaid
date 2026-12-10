@@ -147,17 +147,21 @@ export function reconcile(
   };
 }
 
+const colourOf = (vars: Readonly<Record<string, Colour | undefined>>, name: string): Colour =>
+  vars[name] ?? null;
+
 function referenceFor(
   at: readonly (readonly [string, Readonly<Record<string, Colour | undefined>>])[],
   name: string
 ): Reference | undefined {
-  const none = at[0]![1][name] ?? null;
+  const none = colourOf(at[0]![1], name);
   if (none === null) return undefined;
-  const moved = at.filter(([, vars]) => (vars[name] ?? null) !== none);
+  const moved = at.filter(([, vars]) => colourOf(vars, name) !== none);
   if (moved.length === 0) return none;
-  const entry: Record<string, Colour> = { none };
-  for (const [label, vars] of moved) entry[label] = vars[name] ?? null;
-  return entry;
+  return Object.fromEntries([
+    ['none', none],
+    ...moved.map(([label, vars]) => [label, colourOf(vars, name)]),
+  ]) as Reference;
 }
 
 /**

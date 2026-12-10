@@ -24,7 +24,10 @@ const firstRectFill = `getComputedStyle(document.querySelector('.diagram svg .no
 // `--mermaid-primaryColor` does not.
 test('setting --mermaid-mainBkg on the host re-themes without re-rendering', async ({ page }) => {
   await openHarness(page);
-  await page.evaluate((code) => window.v13.mount(code, { config: { theme: 'redux-color' } }), SIMPLE);
+  await page.evaluate(
+    (code) => window.v13.mount(code, { config: { theme: 'redux-color' } }),
+    SIMPLE
+  );
   const markup = await page.locator('.diagram').innerHTML();
   const before = await page.evaluate(firstRectFill);
   expect(before).toBe('rgb(255, 255, 255)'); // redux-color mainBkg #ffffff

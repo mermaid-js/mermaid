@@ -19,18 +19,16 @@ import {
 import {
   clickCursor,
   cls,
-  clusterPaint,
-  drawCluster,
   openSvgRoot,
   paletteSlots,
   textElement,
   placeTitle,
   titledViewBox,
-  type ClusterPaint,
   type PaletteTint,
   type PlacedTitle,
 } from '@mermaid-js/shared/svg/document';
 import { grownBox } from '@mermaid-js/shared/layout/grown';
+import { clusterPaint, drawCluster, type ClusterPaint } from '@mermaid-js/shared/svg/cluster';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath } from '@mermaid-js/shared/svg/route';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
@@ -111,15 +109,7 @@ function paints(theme: ThemeOf, p: ClassPrepared): Paints {
           text: theme.color('noteTextColor'),
         }
       : undefined;
-  const cluster = p.groups.length
-    ? clusterPaint(theme, {
-        fill: 'clusterBkg',
-        stroke: 'clusterBorder',
-        strokeWidth: 'clusterStrokeWidth',
-        radius: 'clusterRadius',
-        text: 'titleColor',
-      })
-    : undefined;
+  const cluster = p.groups.length ? clusterPaint(theme) : undefined;
   const labelled = p.edges.some((e) => e.label);
   const text =
     labelled || p.interfaces.length > 0 || p.edges.some((e) => e.startLabel ?? e.endLabel)

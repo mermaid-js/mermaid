@@ -14,11 +14,8 @@ import {
 import type {
   Attrs,
   CheckedStyle,
-  Length,
-  OutlinePaint,
   Paint,
   SafeColor,
-  SafeFilter,
   SafeValue,
   StyleText,
   SvgWriter,
@@ -322,83 +319,4 @@ export function titledViewBox(
   const y0 = Math.floor(Math.min(0, title.y - title.label.height / 2 - pad));
   const x1 = Math.ceil(Math.max(Math.max(1, Math.ceil(box.width)), title.x + half + pad));
   return [x0, y0, x1 - x0, Math.max(1, Math.ceil(box.height)) - y0];
-}
-
-/** Paint tokens for a cluster / namespace container rectangle and its title. */
-export interface ClusterPaint {
-  readonly fill: Paint;
-  readonly stroke: OutlinePaint;
-  readonly strokeWidth: Length;
-  readonly radius: number;
-  readonly text: Paint;
-}
-
-/** Laid-out cluster geometry (`LayoutModelGroup` shape). */
-export interface ClusterBox {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-  readonly title: { readonly x: number; readonly y: number };
-}
-
-/** Reads a renderer's cluster paint tokens from `theme` using the variable names in `vars`. */
-export function clusterPaint(
-  theme: {
-    color(name: string): Paint;
-    outline(name: string): OutlinePaint;
-    length(name: string): Length;
-    number(name: string): number;
-  },
-  vars: {
-    readonly fill: string;
-    readonly stroke: string;
-    readonly strokeWidth: string;
-    readonly radius: string;
-    readonly text: string;
-  }
-): ClusterPaint {
-  return {
-    fill: theme.color(vars.fill),
-    stroke: theme.outline(vars.stroke),
-    strokeWidth: theme.length(vars.strokeWidth),
-    radius: theme.number(vars.radius),
-    text: theme.color(vars.text),
-  };
-}
-
-/** Draws a cluster / namespace `<g>` with its `<rect>` outline and `.cluster-label`. */
-export function drawCluster(
-  w: SvgWriter,
-  box: ClusterBox,
-  cluster: ClusterPaint,
-  label: MeasuredLabel,
-  attrs: Attrs,
-  o?: {
-    readonly filter?: SafeFilter | ThemeRef | undefined;
-    readonly slot?: PaletteTint | undefined;
-    readonly style?: CheckedStyle | undefined;
-    readonly ink?: ((fill: string) => SafeColor | undefined) | undefined;
-  }
-): void {
-  const fill = o?.style?.shape.fill;
-  w.open('g', attrs);
-  w.outline('group', 'rect', {
-    x: box.x - box.width / 2,
-    y: box.y - box.height / 2,
-    width: box.width,
-    height: box.height,
-    rx: cluster.radius || undefined,
-    fill: o?.slot?.fill ?? cluster.fill,
-    stroke: o?.slot?.stroke ?? cluster.stroke,
-    'stroke-width': cluster.strokeWidth,
-    filter: o?.filter,
-    ...o?.style?.shape,
-  });
-  w.label(label, box.title.x, box.title.y, {
-    class: 'cluster-label',
-    fill: (fill && o.ink?.(fill)) || cluster.text,
-    ...o?.style?.text,
-  });
-  w.close();
 }

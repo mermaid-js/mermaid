@@ -13,16 +13,14 @@ import {
 } from '@mermaid-js/core/svg';
 import {
   cls,
-  clusterPaint,
-  drawCluster,
   openSvgRoot,
   paletteSlots,
   placeTitle,
   titledViewBox,
-  type ClusterPaint,
   type PaletteTint,
 } from '@mermaid-js/shared/svg/document';
 import { grownBox } from '@mermaid-js/shared/layout/grown';
+import { clusterPaint, drawCluster, type ClusterPaint } from '@mermaid-js/shared/svg/cluster';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath as curvePath } from '@mermaid-js/shared/svg/route';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
@@ -125,15 +123,7 @@ function paints(theme: ThemeOf, er: ErPrepared): Paints {
     circleFill: zero ? theme.color('erMarkerFill') : undefined,
     manyCircle: zero ? theme.number('erZeroOrMoreCircleOffset') : 0,
   };
-  const cluster = er.groups.length
-    ? clusterPaint(theme, {
-        fill: 'clusterBkg',
-        stroke: 'clusterBorder',
-        strokeWidth: 'clusterStrokeWidth',
-        radius: 'clusterRadius',
-        text: 'titleColor',
-      })
-    : undefined;
+  const cluster = er.groups.length ? clusterPaint(theme) : undefined;
   const labelPaint = er.edges.some((e) => e.label.width > 0)
     ? { fill: theme.color('erEdgeLabelBackground'), text: theme.color('erEdgeLabelColor') }
     : undefined;

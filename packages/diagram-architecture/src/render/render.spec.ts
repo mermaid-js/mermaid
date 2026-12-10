@@ -476,7 +476,7 @@ describe('theme table (D331, D541, D813)', () => {
     expect(r.svg).toContain('--_aew:var(--mermaid-archEdgeWidth,3px)');
     expect(r.svg).toContain('--_agw:var(--mermaid-archGroupBorderWidth,2px)');
     expect(r.svg).toContain(
-      '--_agc:var(--mermaid-archGroupBorderColor,var(--mermaid-primaryBorderColor,#6a6fdc))'
+      '--_agc:var(--mermaid-archGroupBorderColor,var(--_pb));--_pb:var(--mermaid-primaryBorderColor,#6a6fdc)'
     );
   });
 
