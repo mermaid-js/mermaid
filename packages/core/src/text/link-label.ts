@@ -11,7 +11,6 @@ const RE_ATTR = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`
 const RE_A_OPEN = /<a(?=[\s>])/iy;
 const RE_A_CLOSE = /<\/a\s*>/iy;
 const RE_HTML_TAG = /<[a-zA-Z][\w:-]*(?=[\s/>])/y;
-const RE_TAG_STEP = /\s+[a-zA-Z_:][\w:.-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?|\s*\/?>/y;
 const MAX_PARENS = 32;
 
 const ASCII_LINK = {
@@ -69,7 +68,13 @@ export function nestedLinkWarn(
 }
 
 /** Index right after the closing `>` of a tag starting at `at`, or -1 if unclosed. */
-export function tagEnd(source: string, at: number, bodyStart: number, marks: LineMarks): number {
+export function tagEnd(
+  source: string,
+  at: number,
+  bodyStart: number,
+  marks: LineMarks,
+  stopAt?: string
+): number {
   if (at >= (marks.lastGt ??= source.lastIndexOf('>'))) return -1;
   let quote = '';
   for (let i = bodyStart; i < source.length; i++) {
@@ -80,7 +85,7 @@ export function tagEnd(source: string, at: number, bodyStart: number, marks: Lin
       quote = ch;
     } else if (ch === '>') {
       return i + 1;
-    } else if (ch === '<') {
+    } else if (ch === '<' || ch === stopAt) {
       return -1;
     }
   }
@@ -117,14 +122,10 @@ function resolveLink(
 }
 
 function htmlTagEnd(source: string, i: number, marks: LineMarks): number {
-  if (i >= (marks.lastGt ??= source.lastIndexOf('>'))) return i;
   RE_HTML_TAG.lastIndex = i;
   if (!RE_HTML_TAG.test(source)) return i;
-  RE_TAG_STEP.lastIndex = RE_HTML_TAG.lastIndex;
-  while (RE_TAG_STEP.test(source)) {
-    if (source[RE_TAG_STEP.lastIndex - 1] === '>') return RE_TAG_STEP.lastIndex - 1;
-  }
-  return i;
+  const end = tagEnd(source, i, RE_HTML_TAG.lastIndex, marks, ']');
+  return end > 0 ? end - 1 : i;
 }
 
 function skipInBracket(source: string, i: number, ch: string, marks: LineMarks): number {
