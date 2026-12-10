@@ -4,6 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { BRAND_LOGOS, renderBrandSvg } from '../brandLogos.js';
 import { highlightMermaidLive } from '../liveCodeHighlight.js';
 import { withSiteBase } from '../theme/siteBase.js';
+import MermaidCodeEditor from './MermaidCodeEditor.vue';
 
 const { isDark, frontmatter } = useData();
 
@@ -139,9 +140,6 @@ const playgroundAscii = ref('');
 const playgroundError = ref<string | null>(null);
 const liveDiag = ref<{ line: number; col: number; message: string } | null>(null);
 const typoActive = ref(false);
-
-const highlightedDark = computed(() => highlightMermaidLive(playgroundSource.value, 'dark'));
-const sourceLineCount = computed(() => playgroundSource.value.split('\n').length);
 
 const activeSample = computed(
   () => SAMPLES.find((s) => s.id === activeSampleId.value) ?? SAMPLES[0]!
@@ -667,33 +665,11 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="hs-le-scroll hs-le-dark hs-e2-editor">
-            <div
-              v-if="liveDiag && liveDiag.line <= sourceLineCount"
-              class="hs-le-err-band"
-              :style="{ top: `${16 + (liveDiag.line - 1) * 21}px` }"
+            <MermaidCodeEditor
+              v-model="playgroundSource"
+              variant="stage"
+              :line-numbers="true"
             />
-            <div class="hs-le-gutter" aria-hidden="true">
-              <span
-                v-for="n in sourceLineCount"
-                :key="`ln-${n}`"
-                class="hs-le-ln"
-                :class="{ 'is-err': liveDiag?.line === n }"
-              >
-                {{ n }}
-              </span>
-            </div>
-            <div class="hs-le-overlay">
-              <pre class="hs-le-layer hs-le-pre" aria-hidden="true"><code v-html="highlightedDark" /></pre>
-              <textarea
-                v-model="playgroundSource"
-                class="hs-le-layer hs-le-ta"
-                spellcheck="false"
-                autocapitalize="off"
-                autocomplete="off"
-                autocorrect="off"
-                aria-label="Editable Mermaid diagram source"
-              />
-            </div>
           </div>
 
           <div class="hs-e2-card-foot" :class="{ 'is-err': Boolean(liveDiag || playgroundError) }">

@@ -25,9 +25,9 @@ Rendering requirements is straightforward.
     test_entity - satisfies -> test_req
 ```
 
-## Default theme, look and layout (v12.0.0+)
+## Default theme and layout (v12.0.0+)
 
-Requirement diagrams use the `redux-color` theme and the `neo` look by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Not every diagram type
+Requirement diagrams use the `redux-color` theme by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Not every diagram type
 does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the list and
 for the order in which Mermaid decides.
 
@@ -60,14 +60,13 @@ requirementDiagram
 
 ### The previous appearance
 
-Both are only defaults, so anything you set yourself wins. Naming the previous theme and look
+Both are only defaults, so anything you set yourself wins. Naming the previous theme
 in a diagram's front matter draws it the way Mermaid did before:
 
 ```mermaid-example
 ---
 config:
   theme: default
-  look: classic
   layout: dagre
 ---
 requirementDiagram
@@ -90,8 +89,8 @@ requirementDiagram
   checkout_service - satisfies -> payment_req
 ```
 
-Passing the same three keys to `mermaid.initialize()` does it for every diagram on the page,
-and scoping the theme and look to one diagram type — `mermaid.initialize({ layout: 'dagre', requirement: { theme: 'default', look: 'classic' } })` —
+Passing the same two keys to `mermaid.initialize()` does it for every diagram on the page,
+and scoping the theme to one diagram type — `mermaid.initialize({ layout: 'dagre', requirement: { theme: 'default' } })` —
 does it for that type alone. `layout` is a top-level option, so it applies to every diagram.
 
 ## Syntax

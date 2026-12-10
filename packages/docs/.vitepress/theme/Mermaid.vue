@@ -13,7 +13,25 @@
       <div class="language-mermaid">
         <button class="copy"></button>
         <span class="lang">mermaid</span>
-        <pre><code :contenteditable="contentEditable" @input="updateCode"  @keydown.meta.enter="renderChart" @keydown.ctrl.enter="renderChart" class="editable-code">{{ initialCode }}</code></pre>
+        <MermaidCodeEditor
+          v-if="isEditing"
+          v-show="editorReady"
+          v-model="code"
+          auto-focus
+          variant="inline"
+          :initial-click-coords="clickCoords"
+          @ready="editorReady = true"
+          @run="renderChart"
+        />
+        <pre
+          v-if="!editorReady"
+          class="mmd-static-code"
+          tabindex="0"
+          title="Click to edit, or drag to select"
+          @mouseenter="warmEditor"
+          @click="handleStaticClick"
+          @keydown.enter.prevent="activateEditor"
+        ><code class="editable-code" v-html="highlightedHtml"></code></pre>
         <div class="buttons-container">
           <span>{{ ctrlSymbol }} + Enter</span><span>|</span>
           <button @click="renderChart">Run ▶</button>
@@ -25,9 +43,11 @@
 
 <script setup>
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
+import MermaidCodeEditor, { preloadCodeMirror } from '../components/MermaidCodeEditor.vue';
 import { render } from './mermaid';
 import { buildExampleConfig } from './exampleConfig';
 import { watchColorScheme } from './colorScheme';
+import { highlightMermaidHtml, highlightMermaidSync } from './mermaidHighlight';
 import '@fontsource/open-sans/400.css';
 import '@fontsource/open-sans/400-italic.css';
 import '@fontsource-variable/recursive/index.css';
@@ -52,25 +72,38 @@ const props = defineProps({
 });
 
 const svg = ref('');
-const initialCode = decodeURIComponent(props.graph);
+const initialCode = decodeURIComponent(props.graph).replace(/\n$/, '');
 const code = ref(initialCode);
+const highlightedHtml = ref(highlightMermaidSync(initialCode));
+const isEditing = ref(false);
+const editorReady = ref(false);
+const clickCoords = ref(null);
 const ctrlSymbol = ref('Ctrl');
-const contentEditable = ref('plaintext-only');
 const diagram = ref(null);
 
 let stopWatching = null;
 let observer = null;
 
-const updateCode = (event) => {
-  code.value = event.target.innerText;
+const warmEditor = () => {
+  void preloadCodeMirror();
+};
+
+const activateEditor = () => {
+  isEditing.value = true;
+};
+
+const handleStaticClick = (event) => {
+  const sel = window.getSelection();
+  if (sel && sel.toString().length > 0) {
+    return;
+  }
+  clickCoords.value = { x: event.clientX, y: event.clientY };
+  isEditing.value = true;
 };
 
 onMounted(async () => {
   if (navigator.platform.includes('Mac')) {
     ctrlSymbol.value = '⌘';
-  }
-  if (navigator.userAgent.toLowerCase().includes('firefox')) {
-    contentEditable.value = 'true';
   }
   stopWatching = watchColorScheme(() => {
     if (svg.value) {
@@ -84,6 +117,11 @@ onMounted(async () => {
         observer?.disconnect();
         observer = null;
         void renderFirstTime();
+        if (props.showCode) {
+          void highlightMermaidHtml(code.value).then((html) => {
+            highlightedHtml.value = html;
+          });
+        }
       }
     },
     { rootMargin: '1000px 0px' }

@@ -79,7 +79,7 @@ const PLUGINS: PluginOption[] = [
     kind: 'extension',
     importStmt: "import { handDrawn } from '@mermaid-js/plugin-hand-drawn';",
     symbol: 'handDrawn',
-    description: "Deterministic sketch style (look: 'handDrawn')",
+    description: 'Deterministic sketch style (handDrawn: true)',
     depLabel: 'roughjs',
     sizeHint: '+10.9 kB gz',
   },
@@ -577,7 +577,7 @@ const tsSnippet = computed(() => {
   if (isBrowser && !isSlim) cfgLines.push('  startOnLoad: false,');
   if (!isBrowser) cfgLines.push('  deterministic: true,');
   cfgLines.push("  theme: 'redux-color',");
-  if (hasHandDrawn.value) cfgLines.push("  look: 'handDrawn',");
+  if (hasHandDrawn.value) cfgLines.push('  handDrawn: true,');
   if (hasElk.value) cfgLines.push("  layout: 'elk',");
   else if (hasTidyTree.value) cfgLines.push("  layout: 'tidy-tree',");
   if (hasInteractions.value && isBrowser) {

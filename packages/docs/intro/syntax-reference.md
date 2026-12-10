@@ -54,7 +54,7 @@ flowchart LR
     Cart --> Validate --> Charge --> Ship
 ```
 
-*(For hand-drawn sketches, register `@mermaid-js/plugin-hand-drawn` and set `handDrawn: true` or `look: handDrawn`. For `layout: elk` or `layout: tidy-tree`, see **[Plugins & Layouts](../config/plugins.md#layouts)**.)*
+*(For hand-drawn sketches, register `@mermaid-js/plugin-hand-drawn` and set `handDrawn: true`. For `layout: elk` or `layout: tidy-tree`, see **[Plugins & Layouts](../config/plugins.md#layouts)**.)*
 
 ## Accessibility (`accTitle` & `accDescr`) {#accessibility}
 

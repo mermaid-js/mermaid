@@ -466,4 +466,4 @@ Wardley Maps support Mermaid's theme system. Use standard Mermaid configuration 
 
 ## Limitations
 
-- Handdrawn/rough mode (`look: handDrawn`) is not currently supported for Wardley Maps. The diagram uses a custom D3 renderer rather than the shared shape system.
+- Hand-drawn/rough mode (`handDrawn: true`) is not currently supported for Wardley Maps. The diagram uses a custom D3 renderer rather than the shared shape system.

@@ -1,0 +1,263 @@
+<script lang="ts">
+let cmBundlePromise: Promise<{
+  EditorState: typeof import('@codemirror/state').EditorState;
+  CMView: typeof import('@codemirror/view').EditorView;
+  keymap: typeof import('@codemirror/view').keymap;
+  cmLineNumbers: typeof import('@codemirror/view').lineNumbers;
+  highlightActiveLine: typeof import('@codemirror/view').highlightActiveLine;
+  defaultKeymap: typeof import('@codemirror/commands').defaultKeymap;
+  history: typeof import('@codemirror/commands').history;
+  historyKeymap: typeof import('@codemirror/commands').historyKeymap;
+  indentWithTab: typeof import('@codemirror/commands').indentWithTab;
+  HighlightStyle: typeof import('@codemirror/language').HighlightStyle;
+  syntaxHighlighting: typeof import('@codemirror/language').syntaxHighlighting;
+  tags: typeof import('@lezer/highlight').tags;
+  mermaid: typeof import('@mermaid-js/language-service-codemirror').mermaid;
+  service: Awaited<ReturnType<typeof import('../theme/mermaidHighlight.js').getLanguageService>>;
+}> | null = null;
+
+export function preloadCodeMirror() {
+  if (!cmBundlePromise) {
+    cmBundlePromise = Promise.all([
+      import('@codemirror/state'),
+      import('@codemirror/view'),
+      import('@codemirror/commands'),
+      import('@codemirror/language'),
+      import('@lezer/highlight'),
+      import('@mermaid-js/language-service-codemirror'),
+      import('../theme/mermaidHighlight.js').then((m) => m.getLanguageService()),
+    ]).then(([stateMod, viewMod, cmdMod, langMod, lezerMod, mmdMod, service]) => ({
+      EditorState: stateMod.EditorState,
+      CMView: viewMod.EditorView,
+      keymap: viewMod.keymap,
+      cmLineNumbers: viewMod.lineNumbers,
+      highlightActiveLine: viewMod.highlightActiveLine,
+      defaultKeymap: cmdMod.defaultKeymap,
+      history: cmdMod.history,
+      historyKeymap: cmdMod.historyKeymap,
+      indentWithTab: cmdMod.indentWithTab,
+      HighlightStyle: langMod.HighlightStyle,
+      syntaxHighlighting: langMod.syntaxHighlighting,
+      tags: lezerMod.tags,
+      mermaid: mmdMod.mermaid,
+      service,
+    }));
+  }
+  return cmBundlePromise;
+}
+</script>
+
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref, watch } from 'vue';
+import type { EditorView } from '@codemirror/view';
+
+const props = withDefaults(
+  defineProps<{
+    modelValue: string;
+    autoFocus?: boolean;
+    variant?: 'inline' | 'stage';
+    lineNumbers?: boolean;
+    initialClickCoords?: { x: number; y: number } | null;
+  }>(),
+  {
+    autoFocus: false,
+    variant: 'inline',
+    lineNumbers: false,
+    initialClickCoords: null,
+  }
+);
+
+const emit = defineEmits<{
+  'update:modelValue': [value: string];
+  run: [];
+  ready: [];
+}>();
+
+const host = ref<HTMLElement | null>(null);
+let view: EditorView | null = null;
+let updatingFromProp = false;
+
+onMounted(async () => {
+  if (!host.value) return;
+
+  const {
+    EditorState,
+    CMView,
+    keymap,
+    cmLineNumbers,
+    highlightActiveLine,
+    defaultKeymap,
+    history,
+    historyKeymap,
+    indentWithTab,
+    HighlightStyle,
+    syntaxHighlighting,
+    tags,
+    mermaid,
+    service,
+  } = await preloadCodeMirror();
+
+  if (!host.value) return;
+
+  const mermaidExt = await mermaid({ service });
+
+  // Match the exact CSS-variable token colors used by static `.cm-mermaid-*` spans
+  // so there is zero color shift between static <pre> and live CodeMirror 6.
+  const mermaidHighlightStyle = HighlightStyle.define([
+    { tag: [tags.keyword, tags.controlKeyword, tags.definitionKeyword], color: 'var(--mmd-tok-keyword)', fontWeight: '500' },
+    { tag: [tags.string, tags.special(tags.string)], color: 'var(--mmd-tok-string)' },
+    { tag: [tags.operator, tags.punctuation, tags.bracket], color: 'var(--mmd-tok-operator)' },
+    { tag: [tags.number, tags.bool], color: 'var(--mmd-tok-number)' },
+    { tag: [tags.comment, tags.lineComment, tags.blockComment], color: 'var(--mmd-tok-comment)', fontStyle: 'italic' },
+    { tag: [tags.variableName, tags.propertyName, tags.attributeName], color: 'var(--mmd-tok-variable)' },
+    { tag: [tags.typeName, tags.className, tags.namespace], color: 'var(--mmd-tok-class)', fontWeight: '500' },
+    { tag: [tags.function(tags.variableName), tags.labelName], color: 'var(--mmd-tok-function)' },
+    { tag: [tags.atom, tags.constant(tags.variableName)], color: 'var(--mmd-tok-enum)' },
+    { tag: [tags.meta, tags.processingInstruction], color: 'var(--mmd-tok-macro)' },
+  ]);
+
+  const baseTheme = CMView.theme({
+    '&': {
+      backgroundColor: 'transparent',
+      color: 'inherit',
+      fontSize: props.variant === 'stage' ? '0.82rem' : '14px',
+      fontFamily: 'var(--vp-font-family-mono)',
+    },
+    '.cm-scroller': {
+      fontFamily: 'var(--vp-font-family-mono)',
+      lineHeight: props.variant === 'stage' ? '1.65' : '24px',
+      overflow: 'auto',
+    },
+    '.cm-content': {
+      padding: props.variant === 'stage' ? '14px 16px' : '20px 24px 32px',
+      caretColor: 'var(--vp-c-brand-1)',
+    },
+    '.cm-line': {
+      padding: '0',
+    },
+    '&.cm-focused': {
+      outline: 'none',
+    },
+    '.cm-gutters': {
+      backgroundColor: 'transparent',
+      borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+      color: '#6e7681',
+      paddingRight: '6px',
+    },
+    '.cm-activeLine': {
+      backgroundColor:
+        props.variant === 'stage'
+          ? 'rgba(255, 255, 255, 0.04)'
+          : 'color-mix(in srgb, var(--vp-c-text-1) 4%, transparent)',
+    },
+    '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {
+      backgroundColor: 'rgba(224, 9, 95, 0.22) !important',
+    },
+    '.cm-cursor': {
+      borderLeftColor: 'var(--vp-c-brand-1)',
+      borderLeftWidth: '2px',
+    },
+    '.cm-tooltip': {
+      backgroundColor: 'var(--vp-c-bg-elv)',
+      border: '1px solid var(--vp-c-divider)',
+      borderRadius: '8px',
+      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.22)',
+      color: 'var(--vp-c-text-1)',
+      fontSize: '0.78rem',
+    },
+    '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+      backgroundColor: 'rgba(224, 9, 95, 0.14)',
+      color: 'var(--vp-c-text-1)',
+    },
+  });
+
+  const extensions = [
+    history(),
+    keymap.of([
+      {
+        key: 'Mod-Enter',
+        run: () => {
+          emit('run');
+          return true;
+        },
+      },
+      indentWithTab,
+      ...defaultKeymap,
+      ...historyKeymap,
+    ]),
+    ...(props.lineNumbers ? [cmLineNumbers()] : []),
+    highlightActiveLine(),
+    syntaxHighlighting(mermaidHighlightStyle),
+    mermaidExt,
+    baseTheme,
+    CMView.updateListener.of((update) => {
+      if (update.docChanged && !updatingFromProp) {
+        emit('update:modelValue', update.state.doc.toString());
+      }
+    }),
+  ];
+
+  const state = EditorState.create({
+    doc: props.modelValue,
+    extensions,
+  });
+
+  view = new CMView({
+    state,
+    parent: host.value,
+  });
+
+  emit('ready');
+  if (props.autoFocus) {
+    requestAnimationFrame(() => {
+      if (!view) return;
+      if (props.initialClickCoords) {
+        const pos = view.posAtCoords(props.initialClickCoords);
+        if (pos !== null) {
+          view.dispatch({ selection: { anchor: pos } });
+        }
+      }
+      view.focus();
+    });
+  }
+});
+
+watch(
+  () => props.modelValue,
+  (next) => {
+    if (!view) return;
+    const current = view.state.doc.toString();
+    if (current === next) return;
+    updatingFromProp = true;
+    view.dispatch({
+      changes: { from: 0, to: current.length, insert: next },
+    });
+    updatingFromProp = false;
+  }
+);
+
+onUnmounted(() => {
+  view?.destroy();
+  view = null;
+});
+</script>
+
+<template>
+  <div ref="host" class="mmd-cm-host" :class="[`mmd-cm-${variant}`]"></div>
+</template>
+
+<style scoped>
+.mmd-cm-host {
+  width: 100%;
+}
+
+.mmd-cm-stage {
+  height: 100%;
+  min-height: 280px;
+  color: #e6edf3;
+}
+
+.mmd-cm-stage :deep(.cm-editor) {
+  height: 100%;
+}
+</style>

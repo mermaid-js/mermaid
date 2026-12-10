@@ -13,6 +13,7 @@ declare module 'vue' {
     EditorSelectionModal: typeof import('./components/EditorSelectionModal.vue')['default']
     HomePage: typeof import('./components/HomePage.vue')['default']
     HomeShowcase: typeof import('./components/HomeShowcase.vue')['default']
+    MermaidCodeEditor: typeof import('./components/MermaidCodeEditor.vue')['default']
     PluginPicker: typeof import('./components/PluginPicker.vue')['default']
     TopBar: typeof import('./components/TopBar.vue')['default']
     V13Author: typeof import('./components/V13Author.vue')['default']

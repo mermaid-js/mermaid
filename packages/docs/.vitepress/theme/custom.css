@@ -415,3 +415,98 @@ html.dark .VPLocalSearchBox mark {
   border-top: 1px solid color-mix(in srgb, var(--vp-c-divider) 65%, transparent);
   opacity: 0.85;
 }
+
+/* ==========================================================================
+   Mermaid Language Service Semantic Token Palette
+   Shared 1:1 between static highlighted <pre> blocks and CodeMirror 6 editors
+   ========================================================================== */
+
+:root {
+  --mmd-tok-keyword: #cf222e;
+  --mmd-tok-string: #0a3069;
+  --mmd-tok-operator: #953800;
+  --mmd-tok-number: #0550ae;
+  --mmd-tok-comment: #6e7781;
+  --mmd-tok-variable: #0550ae;
+  --mmd-tok-class: #8250df;
+  --mmd-tok-function: #8250df;
+  --mmd-tok-enum: #116329;
+  --mmd-tok-macro: #953800;
+}
+
+html.dark,
+.mmd-cm-stage {
+  --mmd-tok-keyword: #ff7b72;
+  --mmd-tok-string: #a5d6ff;
+  --mmd-tok-operator: #ffa657;
+  --mmd-tok-number: #79c0ff;
+  --mmd-tok-comment: #8b949e;
+  --mmd-tok-variable: #79c0ff;
+  --mmd-tok-class: #d2a8ff;
+  --mmd-tok-function: #d2a8ff;
+  --mmd-tok-enum: #7ee787;
+  --mmd-tok-macro: #ffa657;
+}
+
+.cm-mermaid-keyword {
+  color: var(--mmd-tok-keyword) !important;
+  font-weight: 500;
+}
+
+.cm-mermaid-string {
+  color: var(--mmd-tok-string) !important;
+}
+
+.cm-mermaid-operator {
+  color: var(--mmd-tok-operator) !important;
+}
+
+.cm-mermaid-number {
+  color: var(--mmd-tok-number) !important;
+}
+
+.cm-mermaid-comment {
+  color: var(--mmd-tok-comment) !important;
+  font-style: italic;
+}
+
+.cm-mermaid-variable,
+.cm-mermaid-node {
+  color: var(--mmd-tok-variable) !important;
+}
+
+.cm-mermaid-subgraph,
+.cm-mermaid-class {
+  color: var(--mmd-tok-class) !important;
+  font-weight: 500;
+}
+
+.cm-mermaid-function {
+  color: var(--mmd-tok-function) !important;
+}
+
+.cm-mermaid-enumMember {
+  color: var(--mmd-tok-enum) !important;
+}
+
+.cm-mermaid-macro {
+  color: var(--mmd-tok-macro) !important;
+}
+
+/* Pixel-match static <pre> to inline CodeMirror 6 `.cm-content` for zero-jitter swap */
+.vp-doc .mmd-example-code pre.mmd-static-code {
+  cursor: text;
+  margin: 0;
+  padding: 20px 24px 32px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.vp-doc .mmd-example-code pre.mmd-static-code > code {
+  display: block;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}

@@ -16,8 +16,17 @@
     "fetch-contributors": "tsx .vitepress/scripts/fetch-contributors.ts"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.18.0",
+    "@codemirror/commands": "^6.8.0",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.8.0",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.15",
     "@fontsource/open-sans": "^5.3.0",
     "@fontsource-variable/recursive": "^5.3.0",
+    "@lezer/common": "^1.5.4",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/lr": "1.4.2",
     "@mdi/font": "^7.4.47",
     "@plausible-analytics/tracker": "^0.4.5",
     "@vueuse/core": "^13.9.0",

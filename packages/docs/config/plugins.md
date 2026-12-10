@@ -14,7 +14,7 @@ Optional features and external layout engines live in separate `@mermaid-js/*` p
 | :--- | :--- | :--- | :--- |
 | `@mermaid-js/plugin-icons` | `{ icons }` | Iconify packs (`fa:fa-car`, icon shapes, `::icon()`, architecture/treeView/usecase icons) | None (bring Iconify JSON packs) |
 | `@mermaid-js/plugin-math` | `{ math }` | `` `$$…$$` `` TeX math rendered to SVG paths (MathJax chunk loaded on first use) | None |
-| `@mermaid-js/plugin-hand-drawn` | `{ handDrawn }` | Sketch rendering (`handDrawn: true` or `look: 'handDrawn'`) | `roughjs` |
+| `@mermaid-js/plugin-hand-drawn` | `{ handDrawn }` | Sketch rendering (`handDrawn: true`) | `roughjs` |
 | `@mermaid-js/plugin-interactions` | `{ interactions }` | JSON/YAML click-to-fold, pie hover, JS `click` callbacks & sequence menus | None |
 | `@mermaid-js/plugin-html-labels` | `{ htmlLabels }` | Sanitized `<foreignObject>` HTML labels (`htmlLabels: true`, browser DOM only) | `dompurify` |
 | `@mermaid-js/plugin-autoload` | `{ autoload }` | Auto-registers all Mermaid plugins/layouts in `package.json` (Node `>= 20.19`) | None |
