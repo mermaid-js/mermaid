@@ -164,9 +164,8 @@ describe('imageLabels (SVG <img> in labels, D904)', () => {
     assertInert(off.svg);
     expect(off.svg).not.toContain('<image');
     expect(off.svg).not.toContain('<a ');
-    expect(off.svg.replace(/<[^>]+>/g, '')).toContain(
-      '![Diagram icon](https://example.com/icon.png)'
-    );
+    expect(off.svg).toContain('![Diagram icon]');
+    expect(off.svg).toContain('(https://example.com/icon.png)');
 
     const m = createMermaid();
     m.initialize({ imageLabels: true });

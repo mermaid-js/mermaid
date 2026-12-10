@@ -49,6 +49,8 @@ const COUNTED = [
   'Icon ![logo](img.png) here',
   '[![alt](https://example.com/img.png)](https://example.com)',
   'line one\\n![alt](img.png)',
+  '\\`[x](y)`',
+  '\\$$[x](y)$$',
 ];
 const NOT_COUNTED = [
   'snake_case',
@@ -110,6 +112,9 @@ const NOT_COUNTED = [
   '$$[a](b)$$',
   '$$![a](b)$$',
   '$$a\n[b](c)\nd$$',
+  '\\`a` [x](y) `c`',
+  '\\\\`[x](y)`',
+  '\\[x](y)',
 ];
 
 describe('markdownOutside (D800)', () => {
@@ -250,6 +255,8 @@ describe('markdownOutside linear time', () => {
     ['nested brackets before unclosed destinations', (n) => '['.repeat(n) + ']('.repeat(n)],
     ['unquoted spaces in destinations', (n) => '[a](b c '.repeat(n) + ')'],
     ['unclosed angle destinations', (n) => '['.repeat(n) + 'a' + '](<x'.repeat(n) + '> bad)'],
+    ['escaped backticks before link text', (n) => '\\`a'.repeat(n) + '` [x](y) `'],
+    ['repeated empty backticks before brackets', (n) => '``'.repeat(n) + '[x](y'],
   ];
 
   it.each(SHAPES)('runs in linear time on %s', (_name, build) => {

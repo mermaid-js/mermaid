@@ -6,7 +6,7 @@
 import type { RenderContext } from '../pipeline/types.ts';
 import { labelSource } from './label-source.ts';
 import type { LabelConfig, LabelSource, LabelSourceOptions } from './label-source.ts';
-import { mdLinkAt, type LineMarks } from './link-label.ts';
+import { RE_ESCAPABLE, mdLinkAt, type LineMarks } from './link-label.ts';
 
 /** The warning a render gives, once, for markdown in a label that is no markdown string. */
 export const MARKDOWN_NOT_READ = {
@@ -27,15 +27,58 @@ const hasPair = (text: string): boolean =>
   (text.includes('*') || text.includes('_')) &&
   (text.match(RE_PAIR)?.some((m) => m > '%' && m < '`') ?? false);
 
-const RE_STRIP = /\$\$[\s\S]*?\$\$|`[^`]*`|<br\s*\/?>|\r\n?/gi;
+const RE_BR = /<br\s*\/?>/iy;
+const RE_NL = /[\r\n]/;
 const RE_WORD = /\w/;
 
+function spanEnd(text: string, i: number, ch: string): number {
+  if (ch === '`') {
+    const end = text.indexOf('`', i + 1);
+    return end > i + 1 ? end + 1 : -1;
+  }
+  if (ch === '$' && text[i + 1] === '$') {
+    const end = text.indexOf('$$', i + 2);
+    return end >= 0 ? end + 2 : -1;
+  }
+  return -1;
+}
+
+function breakEnd(text: string, i: number, ch: string): number {
+  if (ch === '\r') return i + (text[i + 1] === '\n' ? 2 : 1);
+  if (ch !== '<') return -1;
+  RE_BR.lastIndex = i;
+  return RE_BR.test(text) ? RE_BR.lastIndex : -1;
+}
+
 // Replace math and code spans with a single neutral char (or `\n` if multi-line) and normalize
-// `<br>` / `\r` to `\n`, so links inside spans vanish and `<br>` breaks lines.
-const prepareForLinks = (text: string): string =>
-  text.replace(RE_STRIP, (m) =>
-    m.startsWith('<') || m.startsWith('\r') || m.includes('\n') ? '\n' : '.'
-  );
+// `<br>` / `\r` to `\n`, so links inside spans vanish and `<br>` breaks lines. Matches `label.ts`
+// backslash escapes so an escaped backtick does not open a code span.
+function prepareForLinks(text: string): string {
+  let out = '';
+  for (let i = 0; i < text.length; ) {
+    const ch = text[i] as string;
+    if (ch === '\\' && RE_ESCAPABLE.test(text[i + 1] ?? '')) {
+      out += ch + (text[i + 1] as string);
+      i += 2;
+      continue;
+    }
+    const end = spanEnd(text, i, ch);
+    if (end > 0) {
+      out += RE_NL.test(text.slice(i, end)) ? '\n' : '.';
+      i = end;
+      continue;
+    }
+    const br = breakEnd(text, i, ch);
+    if (br > 0) {
+      out += '\n';
+      i = br;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
 
 // Strictly O(n): reuses core's `mdLinkAt` to detect a Markdown link `[text](url)` or image
 // `![alt](url)` on one line (non-empty label and destination, not preceded by `\w`).

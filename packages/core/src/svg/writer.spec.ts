@@ -457,4 +457,110 @@ describe('SvgWriter inline label links', () => {
       );
     }
   );
+
+  it.each([
+    ['stream', () => streamWriter()],
+    ['tree', () => treeWriter()],
+  ] as const)(
+    'flattens <a> inside inline box fragments when linked or inside an enclosing <a>, but keeps standalone (%s)',
+    (_name, makeWriter) => {
+      const outer = url('/outer');
+      const inner = url('/inner');
+      const fragmentWithA = {
+        tag: 'g' as const,
+        children: [
+          {
+            tag: 'a' as const,
+            attrs: { href: inner },
+            children: [{ tag: 'rect' as const, attrs: { width: 10, height: 10 } }],
+          },
+          { tag: 'a' as const, attrs: { href: inner } },
+        ],
+      };
+      const linkedBox: LabelBoxSpan = {
+        kind: 'box',
+        text: '$$x$$',
+        width: 10,
+        height: 10,
+        baseline: 8,
+        node: fragmentWithA,
+        link: { href: outer, target: '_self' },
+      };
+      const plainBox: LabelBoxSpan = {
+        kind: 'box',
+        text: '$$x$$',
+        width: 10,
+        height: 10,
+        baseline: 8,
+        node: fragmentWithA,
+      };
+      const onLinked = vi.fn();
+      const onEnclosing = vi.fn();
+      const onStandalone = vi.fn();
+
+      // 1) <a href="/outer">$$x$$</a> where $$x$$ fragment contains <a href="/inner">
+      const w1: SvgWriter & { finish(): string } = makeWriter();
+      w1.label(
+        {
+          lines: [[linkedBox]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onLinked,
+        },
+        0,
+        0
+      );
+      const out1 = w1.finish();
+      expect(onLinked).toHaveBeenCalledTimes(1);
+      expect(out1).toBe(
+        '<g transform="translate(-5,-5)">' +
+          '<a href="/outer" target="_self" cursor="pointer">' +
+          '<g><rect width="10" height="10"/></g>' +
+          '</a></g>'
+      );
+
+      // 2) Enclosing node <a> with a provider fragment containing <a>
+      const w2: SvgWriter & { finish(): string } = makeWriter();
+      w2.open('a', { href: outer });
+      w2.label(
+        {
+          lines: [[plainBox]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onEnclosing,
+        },
+        0,
+        0
+      );
+      w2.close();
+      const out2 = w2.finish();
+      expect(onEnclosing).toHaveBeenCalledTimes(1);
+      expect(out2).toBe(
+        '<a href="/outer"><g transform="translate(-5,-5)"><g><rect width="10" height="10"/></g></g></a>'
+      );
+
+      // 3) Standalone provider fragment keeps its <a> unchanged
+      const w3: SvgWriter & { finish(): string } = makeWriter();
+      w3.label(
+        {
+          lines: [[plainBox]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onStandalone,
+        },
+        0,
+        0
+      );
+      const out3 = w3.finish();
+      expect(onStandalone).not.toHaveBeenCalled();
+      expect(out3).toBe(
+        '<g transform="translate(-5,-5)">' +
+          '<g><a href="/inner"><rect width="10" height="10"/></a><a href="/inner"/></g>' +
+          '</g>'
+      );
+    }
+  );
 });

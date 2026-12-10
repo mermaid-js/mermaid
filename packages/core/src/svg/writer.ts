@@ -368,19 +368,38 @@ function switchLink(
   return link;
 }
 
-/** Replays `node` into `w` through `open`/`leaf`/`text`/`close`, so the allow-list holds. */
-export function writeFragment(w: SvgWriter, node: SvgFragment): void {
-  const children = node.children;
-  if (!children || children.length === 0) {
-    w.leaf(node.tag, node.attrs);
-    return;
-  }
-  w.open(node.tag, node.attrs);
+function writeChildren(
+  w: SvgWriter,
+  children: readonly (SvgFragment | string)[],
+  flattenA: boolean
+): boolean {
+  let nested = false;
   for (const child of children) {
     if (typeof child === 'string') w.text(child);
-    else writeFragment(w, child);
+    else if (writeFragmentInner(w, child, flattenA)) nested = true;
   }
+  return nested;
+}
+
+function writeFragmentInner(w: SvgWriter, node: SvgFragment, flattenA: boolean): boolean {
+  const children = node.children;
+  if (flattenA && node.tag === 'a') {
+    if (children) writeChildren(w, children, true);
+    return true;
+  }
+  if (!children || children.length === 0) {
+    w.leaf(node.tag, node.attrs);
+    return false;
+  }
+  w.open(node.tag, node.attrs);
+  const nested = writeChildren(w, children, flattenA);
   w.close();
+  return nested;
+}
+
+/** Replays `node` into `w` through `open`/`leaf`/`text`/`close`, so the allow-list holds. */
+export function writeFragment(w: SvgWriter, node: SvgFragment): void {
+  writeFragmentInner(w, node, false);
 }
 
 function lineWidth(line: readonly LabelSpan[]): number {
@@ -444,10 +463,10 @@ function writeInlineBox(
   });
   const linked = span.link !== undefined && !inAnchor;
   if (linked) openLink(w, span.link, false);
-  writeFragment(w, span.node);
+  const inner = writeFragmentInner(w, span.node, inAnchor || linked);
   if (linked) w.close();
   w.close();
-  return span.link !== undefined && inAnchor;
+  return inner || (span.link !== undefined && inAnchor);
 }
 
 function writeTextLine(

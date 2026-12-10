@@ -242,7 +242,8 @@ export function layoutLabel(
   };
   for (const l of markup === 'markdown' ? markdownLines(src) : plainLines(text)) addLine(l);
   const hasBoxes = Boolean(spans ?? img?.boxes);
-  return measuredBox([lines, indents, widths], metrics, hasBoxes, left, nestedLinkWarn(link));
+  const warn = nestedLinkWarn(link, Boolean(spans));
+  return measuredBox([lines, indents, widths], metrics, hasBoxes, left, warn);
 }
 
 // What else `RE_SLOW` finds in a line that `inline` reads as more than text.

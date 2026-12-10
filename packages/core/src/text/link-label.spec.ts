@@ -375,6 +375,44 @@ describe('Markdown [text](url) links and ![alt](url) images in layoutLabel', () 
     expect(htmlInMdLink.svg).toContain(
       '<a href="https://example.com/docs" target="_blank" cursor="pointer" rel="noopener noreferrer"><image href="https://example.com/a.png" width="24" height="24" preserveAspectRatio="xMidYMid meet"/></a>'
     );
+
+    const htmlBracketAlt = renderLabel('[<img src="a.png" alt="]"/>](/docs)', {
+      markup: 'markdown',
+      image: 'strict',
+    });
+    expect(htmlBracketAlt.warnings).toEqual([]);
+    expect(htmlBracketAlt.svg).toContain(
+      '<a href="/docs" target="_blank" cursor="pointer" rel="noopener noreferrer"><image href="a.png" width="80" height="80" preserveAspectRatio="xMidYMid meet" aria-label="]"/></a>'
+    );
+
+    const htmlPlainAlt = renderLabel('[<img src="a.png" alt="x"/>](/docs)', {
+      markup: 'markdown',
+      image: 'strict',
+    });
+    expect(htmlPlainAlt.warnings).toEqual([]);
+    expect(htmlPlainAlt.svg).toContain(
+      '<a href="/docs" target="_blank" cursor="pointer" rel="noopener noreferrer"><image href="a.png" width="80" height="80" preserveAspectRatio="xMidYMid meet" aria-label="x"/></a>'
+    );
+  });
+
+  it('does not treat backticks in Markdown destinations or titles as code spans', () => {
+    const destTicks = renderLabel('[one](/a`b) [two](/c`d)', { markup: 'markdown' });
+    expect(destTicks.warnings).toEqual([]);
+    expect(destTicks.svg).toContain('href="/a`b"');
+    expect(destTicks.svg).toContain('href="/c`d"');
+    expect(destTicks.svg.match(/<a\b/g)).toHaveLength(2);
+
+    const titleTicks = renderLabel('[one](/a "x`y") [two](/b "z`w")', { markup: 'markdown' });
+    expect(titleTicks.warnings).toEqual([]);
+    expect(titleTicks.svg).toContain('href="/a"');
+    expect(titleTicks.svg).toContain('href="/b"');
+    expect(titleTicks.svg.match(/<a\b/g)).toHaveLength(2);
+
+    const comparisons = renderLabel('[a < b](/one) and [c > d](/two)', { markup: 'markdown' });
+    expect(comparisons.warnings).toEqual([]);
+    expect(comparisons.svg).toContain('href="/one"');
+    expect(comparisons.svg).toContain('href="/two"');
+    expect(comparisons.svg.match(/<a\b/g)).toHaveLength(2);
   });
 
   it('handles Markdown image ASCII_DROPPED, URL_REFUSED alt fallback, and empty alt', () => {
@@ -432,19 +470,31 @@ describe('Markdown [text](url) links and ![alt](url) images in layoutLabel', () 
       (n) => '['.repeat(n) + ']()',
       (n) => '[a]('.repeat(n) + ')',
       (n) => '[a](()'.repeat(n) + ' x)',
+      (n) => '[<img src="a" alt="' + '<a '.repeat(n) + '>',
+      (n) => '['.repeat(n) + 'a' + '](b '.repeat(n) + ')',
     ];
     for (const build of builders) {
       const small = build(500);
       const large = build(4000);
-      const t0 = Date.now();
-      for (let r = 0; r < 10; r++)
-        layoutLabel(small, font, Infinity, tableMeasurer, { markup: 'markdown' });
-      const dSmall = Math.max(1, Date.now() - t0);
-      const t1 = Date.now();
-      for (let r = 0; r < 10; r++)
-        layoutLabel(large, font, Infinity, tableMeasurer, { markup: 'markdown' });
-      const dLarge = Date.now() - t1;
-      expect(dLarge / dSmall).toBeLessThan(24);
+      const run = (s: string) =>
+        layoutLabel(s, font, Infinity, tableMeasurer, { markup: 'markdown' });
+      let reps = 1;
+      for (;;) {
+        const t0 = Date.now();
+        for (let r = 0; r < reps; r++) run(small);
+        if (Date.now() - t0 >= 8 || reps >= 256) break;
+        reps *= 2;
+      }
+      let minRatio = Infinity;
+      for (let trial = 0; trial < 3; trial++) {
+        const t0 = Date.now();
+        for (let r = 0; r < reps; r++) run(small);
+        const dSmall = Math.max(1, Date.now() - t0);
+        const t1 = Date.now();
+        for (let r = 0; r < reps; r++) run(large);
+        minRatio = Math.min(minRatio, (Date.now() - t1) / dSmall);
+      }
+      expect(minRatio).toBeLessThan(24);
     }
   });
 });

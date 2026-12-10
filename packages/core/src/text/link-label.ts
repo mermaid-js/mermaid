@@ -10,6 +10,7 @@ export const RE_ESCAPABLE = /[!-/:-@[-`{-~]/;
 const RE_ATTR = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+)))?/g;
 const RE_A_OPEN = /<a(?=[\s>])/iy;
 const RE_A_CLOSE = /<\/a\s*>/iy;
+const RE_HTML_TAG = /<[a-zA-Z][\w:-]*(?=[\s/>])/y;
 const MAX_PARENS = 32;
 
 const ASCII_LINK = {
@@ -42,9 +43,12 @@ export function linkContext(inline: InlineSpans | undefined): LinkLabelContext |
   return cfg ? { cfg, warn: inline?.warn, open: false, used: false } : undefined;
 }
 
-/** `LabelBox.onNestedLink` callback when a label used inline links and has a warning sink. */
-export function nestedLinkWarn(ctx: LinkLabelContext | undefined): (() => void) | undefined {
-  const warn = ctx?.used ? ctx.warn : undefined;
+/** `LabelBox.onNestedLink` callback when a label used inline links or provider boxes. */
+export function nestedLinkWarn(
+  ctx: LinkLabelContext | undefined,
+  hasProviderBoxes = false
+): (() => void) | undefined {
+  const warn = ctx?.used || hasProviderBoxes ? ctx?.warn : undefined;
   return (
     warn &&
     (() =>
@@ -133,20 +137,35 @@ function anchorOpenAt(
   ];
 }
 
-function bracketMap(source: string): ReadonlyMap<number, number> {
+function skipInBracket(source: string, i: number, ch: string, marks: LineMarks): number {
+  if (ch === '\\') return i + 1;
+  if (ch === '`') {
+    const end = source.indexOf('`', i + 1);
+    return end > i + 1 ? end : i;
+  }
+  if (ch === '<') {
+    RE_HTML_TAG.lastIndex = i;
+    const m = RE_HTML_TAG.exec(source);
+    const end = m ? tagEnd(source, i, i + m[0].length, marks) : -1;
+    return end > 0 ? end - 1 : i;
+  }
+  return i;
+}
+
+function bracketMap(source: string, marks: LineMarks): ReadonlyMap<number, number> {
   const stack: number[] = [];
   const pairs = new Map<number, number>();
+  const lastParen = (marks.lastParen ??= source.lastIndexOf(')'));
   for (let i = 0; i < source.length; i++) {
     const ch = source[i] as string;
-    if (ch === '\\') {
-      i++;
-    } else if (ch === '`') {
-      const end = source.indexOf('`', i + 1);
-      if (end > i + 1) i = end;
-    } else if (ch === '[') {
+    if (ch === '[') {
       stack.push(i);
     } else if (ch === ']' && stack.length > 0) {
       pairs.set(stack.pop() as number, i);
+      const tail = i < lastParen && source[i + 1] === '(' ? mdLinkTail(source, i + 2) : undefined;
+      if (tail) i = tail[2] - 1;
+    } else {
+      i = skipInBracket(source, i, ch, marks);
     }
   }
   return pairs;
@@ -220,6 +239,17 @@ function scanOptTitle(
   return t && [decodeEntities(t[0]), skipSpaces(source, t[1])];
 }
 
+function mdLinkTail(
+  source: string,
+  from: number
+): readonly [dest: string, title: string | undefined, next: number] | undefined {
+  const dest = scanDest(source, from);
+  if (!dest) return undefined;
+  const tail = scanOptTitle(source, dest[1]);
+  if (!tail || source[tail[1]] !== ')') return undefined;
+  return [decodeEntities(dest[0], true), tail[0], tail[1] + 1];
+}
+
 /** Parses Markdown `[label](dest "title")` starting at `[` (`at`), or `undefined`. */
 export function mdLinkAt(
   source: string,
@@ -227,13 +257,11 @@ export function mdLinkAt(
   marks: LineMarks
 ): readonly [label: string, dest: string, title: string | undefined, next: number] | undefined {
   if (at >= (marks.lastParen ??= source.lastIndexOf(')'))) return undefined;
-  const close = (marks.brackets ??= bracketMap(source)).get(at);
+  const close = (marks.brackets ??= bracketMap(source, marks)).get(at);
   if (close === undefined || source[close + 1] !== '(') return undefined;
-  const dest = scanDest(source, close + 2);
-  if (!dest) return undefined;
-  const tail = scanOptTitle(source, dest[1]);
-  if (!tail || source[tail[1]] !== ')') return undefined;
-  return [source.slice(at + 1, close), decodeEntities(dest[0], true), tail[0], tail[1] + 1];
+  const tail = mdLinkTail(source, close + 2);
+  if (!tail) return undefined;
+  return [source.slice(at + 1, close), tail[0], tail[1], tail[2]];
 }
 
 /** Handles Markdown `[label](dest "title")` at `[` (`i`), resolving its link if allowed. */

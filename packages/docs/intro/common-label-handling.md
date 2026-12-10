@@ -28,10 +28,10 @@ By default, labels are read in **plain mode**. To opt a single label into Markdo
 | Form | Mode | Example | Drawn output |
 | --- | --- | --- | --- |
 | Plain label | `plain` | `A[**Hello**]` | `**Hello**` (literal text; emits `MARKDOWN_NOT_READ`) |
-| Bare backticks | `plain` | `` A[`Hello`] `` | `` `Hello` `` (literal backticks; never treated as Markdown) |
+| Bare backticks | `plain` | `` A[`Hello`] `` | `` `Hello` `` (literal backticks when Markdown mode is off) |
 | Quoted Markdown string | `markdown` | `` A["`**Hello**`"] `` | **Hello** |
 
-Bare backticks without enclosing double quotes are always drawn literally.
+When Markdown mode is off (the default), bare backticks without enclosing double quotes are drawn literally; when `markdownAlwaysOn: true` is enabled, bare backticks inside a label produce inline code spans.
 
 ```mermaid-example
 flowchart LR
@@ -71,7 +71,7 @@ sequenceDiagram
 
 ### `markdownAutoWrap`
 
-Markdown strings automatically wrap long lines to fit their container (`markdownAutoWrap: true` by default). Set `markdownAutoWrap: false` if you want Markdown strings to break only at explicit line breaks (`\n`, `<br>`, or newlines inside the string).
+In flowcharts, Markdown labels automatically wrap long lines to fit their container (`markdownAutoWrap: true` by default). Set `markdownAutoWrap: false` to disable automatic wrapping in flowchart Markdown labels so they break only at explicit line breaks (`\n`, `<br>`, or newlines inside the string). Other diagrams that enforce a finite label width (such as mindmap via `mindmap.maxNodeWidth`) continue to wrap at their own width.
 
 ## Line Breaks & Whitespace
 
@@ -361,7 +361,7 @@ When rendering diagrams to text output (`format: 'ascii'`):
 | Option | Default | Diagram text / frontmatter? | Purpose |
 | --- | --- | --- | --- |
 | `markdownAlwaysOn` | `false` | Yes (global or `<type>.markdownAlwaysOn`) | Read every label as Markdown without `` "`…`" `` wrappers |
-| `markdownAutoWrap` | `true` | Yes | Automatically wrap long lines in Markdown strings |
+| `markdownAutoWrap` | `true` | Yes | Automatically wrap long lines in flowchart Markdown labels (other diagrams wrap at their own width) |
 | `imageLabels` | `false` | No (integrator-only) | Enable SVG-native `<img>` and Markdown `![alt](url)` labels |
 | `securityLevel` | `'strict'` | No (integrator-only) | Controls allowed URL schemes (`strict`, `loose`, `stricter`) |
 | `linkSchemes` | `['http', 'https', 'mailto']` | No (integrator-only) | Override allowed URL schemes for links under `strict` / `loose` |
