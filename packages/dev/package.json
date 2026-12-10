@@ -35,6 +35,7 @@
     "@mermaid-js/layout-tala": "workspace:^",
     "@mermaid-js/layout-tidy-tree": "workspace:^",
     "@mermaid-js/plugin-hand-drawn": "workspace:^",
+    "@mermaid-js/plugin-html-labels": "workspace:^",
     "@mermaid-js/plugin-icons": "workspace:^",
     "@mermaid-js/plugin-interactions": "workspace:^",
     "@mermaid-js/plugin-math": "workspace:^",

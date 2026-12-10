@@ -7,7 +7,7 @@
  * - Messages lists the render's warnings (`RenderResult.warnings`) or, when it failed, the
  *   `MermaidError`'s diagnostics with code, message and line:column. Each entry is a
  *   `[data-message]` with `data-severity` and `data-code`; clicking one that has a position
- *   calls `ctx.goto('code', { line, column })`.
+ *   calls `ctx.goto('editor', { line, column })`.
  * - Below that, `dev-console-panel` (`./console-panel.ts`) captures `console.*`.
  */
 import '@shoelace-style/shoelace/dist/components/split-panel/split-panel.js';
@@ -198,8 +198,8 @@ export class DiagramTab extends ViewerTabElement {
       data-message
       data-severity=${m.severity}
       data-code=${m.code}
-      title="Open in Code at ${at1.line}:${at1.column}"
-      @click=${() => this.ctx?.goto('code', at1)}
+      title="Open in Editor at ${at1.line}:${at1.column}"
+      @click=${() => this.ctx?.goto('editor', at1)}
     >
       ${body}
     </button>`;

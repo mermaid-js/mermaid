@@ -11,20 +11,24 @@ import { LitElement, html, nothing, type PropertyValues, type TemplateResult } f
 import { eventPathToFile, listFiles, parentDir, readFile, saveFile } from './api.ts';
 import { loadMermaid, renderText, type RenderOutcome } from './render.ts';
 import {
+  HTML_LABELS_OPTIONS,
   UNSET,
   VIEWER_TABS,
   arrowAction,
   isViewerTab,
   loadSettings,
+  readStorage,
   readUrlParam,
   saveSettings,
   setUrlParams,
+  writeStorage,
   type RenderSettings,
   type ViewerTab,
 } from './settings.ts';
+import './save-dialog.ts';
 import type { ViewerContext } from './tabs/context.ts';
 import './tabs/diagram.ts';
-import './tabs/code.ts';
+import './tabs/editor.ts';
 import './tabs/profile.ts';
 import './tabs/compare.ts';
 
@@ -37,9 +41,14 @@ export interface ServerEvent {
 /** Changes to these reload the explorer page itself (its script and static files). */
 const EXPLORER_CODE = ['packages/dev/src/browser/explorer/', 'packages/dev/www/dev/'];
 
+/** Debounce delay (ms) for live typing renders from the Editor tab. */
+const EDIT_DEBOUNCE_MS = 250;
+const TEMP_STORAGE_KEY = 'devExplorer.temp.text';
+const TEMP_STARTER = 'flowchart TD\n  A[Start] --> B[End]\n';
+
 const TAB_LABELS: Readonly<Record<ViewerTab, { label: string; icon: string }>> = {
   diagram: { label: 'Diagram', icon: 'diagram-3' },
-  code: { label: 'Code', icon: 'file-earmark-code' },
+  editor: { label: 'Editor', icon: 'code-square' },
   profile: { label: 'Profile', icon: 'speedometer2' },
   compare: { label: 'Compare', icon: 'layout-split' },
 };
@@ -49,6 +58,8 @@ const message = (e: unknown): string => (e instanceof Error ? e.message : String
 export class DevDiagramViewer extends LitElement {
   static override properties = {
     filePath: { type: String },
+    temp: { type: Boolean },
+    originDir: { type: String },
     event: { attribute: false },
     themes: { state: true },
     layouts: { state: true },
@@ -65,9 +76,12 @@ export class DevDiagramViewer extends LitElement {
     tab: { state: true },
     build: { state: true },
     reveal: { state: true },
+    saveDialogOpen: { state: true },
   };
 
   declare filePath: string;
+  declare temp: boolean;
+  declare originDir: string;
   declare event: ServerEvent;
   declare themes: readonly string[];
   declare layouts: readonly string[];
@@ -84,15 +98,19 @@ export class DevDiagramViewer extends LitElement {
   declare tab: ViewerTab;
   declare build: number;
   declare reveal: ViewerContext['reveal'];
+  declare saveDialogOpen: boolean;
 
   #renderSeq = 0;
   #loadSeq = 0;
+  #renderTimer: ReturnType<typeof setTimeout> | undefined;
   /** Resolves once the dev build has said which themes and layouts it offers. */
   readonly #ready: Promise<void>;
 
   constructor() {
     super();
     this.filePath = '';
+    this.temp = false;
+    this.originDir = '';
     this.event = { seq: 0, time: 0, paths: [] };
     this.themes = [];
     this.layouts = [];
@@ -107,9 +125,13 @@ export class DevDiagramViewer extends LitElement {
     this.diskChanged = false;
     this.siblings = [];
     const tab = readUrlParam('tab');
-    this.tab = isViewerTab(tab) ? tab : 'diagram';
+    const urlTemp = readUrlParam('temp');
+    const initialTemp = !readUrlParam('file') && (urlTemp === '1' || urlTemp === 'true');
+    const defaultTab: ViewerTab = initialTemp ? 'editor' : 'diagram';
+    this.tab = isViewerTab(tab) ? tab : defaultTab;
     this.build = 0;
     this.reveal = undefined;
+    this.saveDialogOpen = false;
     this.#ready = loadMermaid(0).then(
       ({ module }) => {
         this.themes = module.devThemes;
@@ -134,10 +156,12 @@ export class DevDiagramViewer extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    clearTimeout(this.#renderTimer);
     document.removeEventListener('keydown', this.#onKeyDown);
   }
 
   readonly #onKeyDown = (e: KeyboardEvent): void => {
+    if (this.temp || this.saveDialogOpen) return;
     const action = arrowAction(e);
     if (!action) return;
     e.preventDefault();
@@ -145,7 +169,10 @@ export class DevDiagramViewer extends LitElement {
   };
 
   protected override updated(changed: PropertyValues<this>): void {
-    if (changed.has('filePath')) {
+    if (changed.has('temp') && this.temp) {
+      if (!readUrlParam('tab')) this.#setTab('editor');
+      void this.#loadTemp();
+    } else if (changed.has('filePath') && this.filePath) {
       void this.#loadFile();
       void this.#loadSiblings();
     } else if (changed.has('event') && this.event.seq > 0) {
@@ -154,7 +181,19 @@ export class DevDiagramViewer extends LitElement {
   }
 
   get #dirty(): boolean {
-    return this.text !== this.source;
+    return !this.temp && this.text !== this.source;
+  }
+
+  async #loadTemp(): Promise<void> {
+    this.#loadSeq++;
+    const saved = readStorage(TEMP_STORAGE_KEY);
+    this.source = '';
+    this.text = saved ?? TEMP_STARTER;
+    this.siblings = [];
+    this.diskChanged = false;
+    this.notice = '';
+    this.loadError = '';
+    await this.#render();
   }
 
   async #loadFile(): Promise<void> {
@@ -188,6 +227,8 @@ export class DevDiagramViewer extends LitElement {
 
   /** Renders `text` with `settings` into `outcome`; only the latest call lands. */
   async #render(): Promise<void> {
+    clearTimeout(this.#renderTimer);
+    this.#renderTimer = undefined;
     const seq = ++this.#renderSeq;
     await this.#ready;
     this.rendering = true;
@@ -195,6 +236,16 @@ export class DevDiagramViewer extends LitElement {
     if (seq !== this.#renderSeq) return;
     this.outcome = outcome;
     this.rendering = false;
+  }
+
+  #scheduleRender(): Promise<void> {
+    clearTimeout(this.#renderTimer);
+    return new Promise((resolve) => {
+      this.#renderTimer = setTimeout(() => {
+        this.#renderTimer = undefined;
+        void this.#render().then(resolve);
+      }, EDIT_DEBOUNCE_MS);
+    });
   }
 
   async #onServerEvent({ time, paths }: ServerEvent): Promise<void> {
@@ -205,13 +256,13 @@ export class DevDiagramViewer extends LitElement {
     }
     const files = this.root === undefined ? [] : paths.map((p) => eventPathToFile(this.root!, p));
     const changedFiles = files.filter((f): f is string => f !== undefined);
-    if (changedFiles.some((f) => parentDir(f) === parentDir(this.filePath))) {
+    if (!this.temp && changedFiles.some((f) => parentDir(f) === parentDir(this.filePath))) {
       void this.#loadSiblings();
     }
     // Anything but a fixture is a source change: the dev build was rebuilt.
     const sources = paths.length === 0 || files.includes(undefined);
     if (sources) this.build = time;
-    if (changedFiles.includes(this.filePath)) {
+    if (!this.temp && changedFiles.includes(this.filePath)) {
       if (this.#dirty) {
         this.diskChanged = true;
         this.notice = 'The file changed on disk; saving overwrites it, Revert discards your edits.';
@@ -234,6 +285,7 @@ export class DevDiagramViewer extends LitElement {
     if (tab === this.tab) return;
     this.tab = tab;
     setUrlParams({ tab: tab === 'diagram' ? null : tab });
+    if (this.#renderTimer !== undefined) void this.#render();
   }
 
   get #index(): number {
@@ -254,13 +306,23 @@ export class DevDiagramViewer extends LitElement {
   }
 
   #back(): void {
-    if (!this.#confirmDiscard()) return;
+    if (!this.temp && !this.#confirmDiscard()) return;
     this.dispatchEvent(new CustomEvent('back', { bubbles: true, composed: true }));
+  }
+
+  #onTempSaved(path: string): void {
+    writeStorage(TEMP_STORAGE_KEY, undefined);
+    this.source = this.text;
+    this.saveDialogOpen = false;
+    this.dispatchEvent(
+      new CustomEvent('saved-file', { detail: { path }, bubbles: true, composed: true })
+    );
   }
 
   get #context(): ViewerContext {
     return {
       file: this.filePath,
+      temp: this.temp,
       source: this.source,
       text: this.text,
       dirty: this.#dirty,
@@ -277,16 +339,24 @@ export class DevDiagramViewer extends LitElement {
       },
       mermaid: () => loadMermaid(this.build),
       siblings: async () =>
-        (await listFiles(parentDir(this.filePath))).entries
-          .filter((e) => e.kind === 'file')
-          .map((e) => e.path),
+        this.temp
+          ? []
+          : (await listFiles(parentDir(this.filePath))).entries
+              .filter((e) => e.kind === 'file')
+              .map((e) => e.path),
       read: (path) => readFile(path),
-      setText: async (text) => {
+      setText: async (text, options) => {
         if (text === this.text) return;
         this.text = text;
-        await this.#render();
+        if (this.temp) writeStorage(TEMP_STORAGE_KEY, text);
+        if (options?.debounce) await this.#scheduleRender();
+        else await this.#render();
       },
       save: async () => {
+        if (this.temp) {
+          this.saveDialogOpen = true;
+          return false;
+        }
         const text = this.text;
         try {
           await saveFile(this.filePath, text);
@@ -299,7 +369,13 @@ export class DevDiagramViewer extends LitElement {
           return false;
         }
       },
-      revert: () => this.#loadFile(),
+      resetTemp: async () => {
+        if (!this.temp) return;
+        writeStorage(TEMP_STORAGE_KEY, undefined);
+        this.text = TEMP_STARTER;
+        await this.#render();
+      },
+      revert: () => (this.temp ? this.#loadTemp() : this.#loadFile()),
       goto: (tab, at) => {
         this.#setTab(tab);
         if (at) {
@@ -313,10 +389,10 @@ export class DevDiagramViewer extends LitElement {
     };
   }
 
-  #select(name: 'theme' | 'layout', options: readonly string[]) {
+  #select(name: 'theme' | 'layout' | 'htmlLabels', label: string, options: readonly string[]) {
     return html`
       <div class="control">
-        <span class="label">${name === 'theme' ? 'Theme' : 'Layout'}</span>
+        <span class="label">${label}</span>
         <sl-select
           size="small"
           data-setting=${name}
@@ -363,7 +439,7 @@ export class DevDiagramViewer extends LitElement {
           <sl-button
             size="small"
             data-nav="prev"
-            ?disabled=${i <= 0}
+            ?disabled=${this.temp || i <= 0}
             title="Previous diagram in folder (←)"
             @click=${() => this.#go(-1)}
           >
@@ -373,7 +449,7 @@ export class DevDiagramViewer extends LitElement {
           <sl-button
             size="small"
             data-nav="next"
-            ?disabled=${i === -1 || i >= this.siblings.length - 1}
+            ?disabled=${this.temp || i === -1 || i >= this.siblings.length - 1}
             title="Next diagram in folder (→)"
             @click=${() => this.#go(1)}
           >
@@ -383,16 +459,18 @@ export class DevDiagramViewer extends LitElement {
         </sl-button-group>
         <div style="min-width: 0;">
           <div class="title">
-            Diagram
-            ${i >= 0
+            ${this.temp ? 'Temporary diagram' : 'Diagram'}
+            ${!this.temp && i >= 0
               ? html`<span class="subtle counter">(${i + 1}/${this.siblings.length})</span>`
               : nothing}
           </div>
-          <div class="path current-file">${this.filePath}</div>
+          <div class="path current-file">${this.temp ? 'Unsaved scratchpad' : this.filePath}</div>
         </div>
         <div class="spacer"></div>
         <div class="viewer-controls">
-          ${this.#select('theme', this.themes)} ${this.#select('layout', this.layouts)}
+          ${this.#select('theme', 'Theme', this.themes)}
+          ${this.#select('layout', 'Layout', this.layouts)}
+          ${this.#select('htmlLabels', 'HTML labels', HTML_LABELS_OPTIONS)}
         </div>
         ${this.rendering ? html`<div class="subtle rendering">rendering…</div>` : nothing}
       </div>
@@ -423,8 +501,8 @@ export class DevDiagramViewer extends LitElement {
           <sl-tab-panel name="diagram" ?active=${this.tab === 'diagram'}>
             <dev-tab-diagram .ctx=${ctx} .active=${this.tab === 'diagram'}></dev-tab-diagram>
           </sl-tab-panel>
-          <sl-tab-panel name="code" ?active=${this.tab === 'code'}>
-            <dev-tab-code .ctx=${ctx} .active=${this.tab === 'code'}></dev-tab-code>
+          <sl-tab-panel name="editor" ?active=${this.tab === 'editor'}>
+            <dev-tab-editor .ctx=${ctx} .active=${this.tab === 'editor'}></dev-tab-editor>
           </sl-tab-panel>
           <sl-tab-panel name="profile" ?active=${this.tab === 'profile'}>
             <dev-tab-profile .ctx=${ctx} .active=${this.tab === 'profile'}></dev-tab-profile>
@@ -434,6 +512,13 @@ export class DevDiagramViewer extends LitElement {
           </sl-tab-panel>
         </sl-tab-group>
       </div>
+      <dev-save-dialog
+        .open=${this.saveDialogOpen}
+        .originDir=${this.originDir}
+        .text=${this.text}
+        @cancel=${() => (this.saveDialogOpen = false)}
+        @saved=${(e: CustomEvent<{ path: string }>) => this.#onTempSaved(e.detail.path)}
+      ></dev-save-dialog>
     `;
   }
 }

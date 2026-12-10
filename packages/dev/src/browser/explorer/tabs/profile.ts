@@ -322,8 +322,11 @@ export class ProfileTab extends ViewerTabElement {
   /** The diagrams to time, read before any timing starts. */
   async #diagrams(): Promise<{ path: string; text: string }[]> {
     const ctx = this.ctx;
-    if (!ctx?.file) return [];
-    if (this.scope === 'diagram') return [{ path: ctx.file, text: asHostText(ctx.text) }];
+    if (!ctx || (!ctx.file && !ctx.temp)) return [];
+    const scope = ctx.temp ? 'diagram' : this.scope;
+    if (scope === 'diagram') {
+      return [{ path: ctx.file || '(temporary)', text: asHostText(ctx.text) }];
+    }
     const diagrams: { path: string; text: string }[] = [];
     for (const path of await ctx.siblings()) {
       if (path === ctx.file) diagrams.push({ path, text: asHostText(ctx.text) });
@@ -474,12 +477,12 @@ export class ProfileTab extends ViewerTabElement {
           size="small"
           label="Scope"
           data-profile="scope"
-          .value=${this.scope}
-          ?disabled=${this.running}
+          .value=${ctx?.temp ? 'diagram' : this.scope}
+          ?disabled=${this.running || Boolean(ctx?.temp)}
           @sl-change=${(e: Event) => this.#setScope((e.target as HTMLInputElement).value)}
         >
           <sl-option value="diagram">This diagram</sl-option>
-          <sl-option value="folder">Whole folder</sl-option>
+          <sl-option value="folder" ?disabled=${Boolean(ctx?.temp)}>Whole folder</sl-option>
         </sl-select>
         <sl-input
           size="small"
@@ -511,7 +514,7 @@ export class ProfileTab extends ViewerTabElement {
           variant="primary"
           data-profile="run"
           ?loading=${this.running}
-          ?disabled=${this.running || !ctx?.file || this.layouts.length === 0}
+          ?disabled=${this.running || (!ctx?.file && !ctx?.temp) || this.layouts.length === 0}
           @click=${() => void this.#run()}
           >Run profile</sl-button
         >

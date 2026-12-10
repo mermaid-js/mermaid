@@ -1,6 +1,6 @@
 /**
  * The Compare tab's pure state (#61; v12 `compare-versions.ts`): semver order, the version the
- * right pane loads (`12` = the newest `mermaid@12`, `latest`, or an exact version), its CDN
+ * left pane loads (`12` = the newest `mermaid@12`, `latest`, or an exact version), its CDN
  * bundle, the URL state, and the config an npm version renders with. DOM-free: the versions
  * proxy (`src/versions.ts`) uses it too.
  */
@@ -70,7 +70,7 @@ export const sortVersionsDesc = (versions: Iterable<string>): string[] =>
   [...versions].filter(isSemver).sort((a, b) => compareSemver(b, a));
 
 // ---------------------------------------------------------------------------
-// The right pane's version
+// The left pane's version
 // ---------------------------------------------------------------------------
 
 /** The v12 line: the newest stable `mermaid@12.x`. The default. */
@@ -146,7 +146,11 @@ const NPM_LAYOUTS: Readonly<Record<string, string>> = { layered: 'dagre' };
  * size limits lifted like the dev pane's (`LOCAL_LIMITS`, in v12's terms).
  */
 export function npmRenderConfig(
-  settings: { readonly theme?: string; readonly layout?: string },
+  settings: {
+    readonly theme?: string;
+    readonly layout?: string;
+    readonly htmlLabels?: 'on' | 'off';
+  },
   prefersDark: boolean
 ): Record<string, unknown> {
   const autoTheme = prefersDark ? 'dark' : 'default';
@@ -159,6 +163,7 @@ export function npmRenderConfig(
     maxEdges: LOCAL_LIMITS.maxEdges,
     ...(theme ? { theme } : {}),
     ...(layout ? { layout } : {}),
+    ...(settings.htmlLabels !== undefined ? { htmlLabels: settings.htmlLabels === 'on' } : {}),
     flowchart: { useMaxWidth: false },
   };
 }

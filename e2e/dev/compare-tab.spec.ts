@@ -1,9 +1,9 @@
 /**
- * The Compare tab (#61): the v13 dev build in the left iframe, a published mermaid from the
- * CDN in the right one, both rendering the current text (unsaved edits included) with the
+ * The Compare tab (#61): a published mermaid from the CDN in the left iframe and the v13 dev
+ * build in the right one, both rendering the current text (unsaved edits included) with the
  * same settings; the version and the pixel diff (D) live in the URL.
  *
- * The right pane needs network (cdn.jsdelivr.net and registry.npmjs.org). Those specs pin
+ * The left pane needs network (cdn.jsdelivr.net and registry.npmjs.org). Those specs pin
  * exact `mermaid@12` versions and skip, saying so, when either can't be reached. On GitHub
  * Actions the reason is also a `::warning` annotation and a line in the job summary (#64),
  * since the CI reporters don't print skip reasons.
@@ -69,25 +69,27 @@ const setText = (page: Page, text: string) =>
     .evaluate((el, t) => (el as unknown as { ctx: { setText(t: string): void } }).ctx.setText(t), text);
 const param = (page: Page, name: string) => new URL(page.url()).searchParams.get(name);
 
-test('the left pane renders the dev build, unsaved edits included', async ({ page }) => {
+test('the right pane renders the dev build, unsaved edits included', async ({ page }) => {
   await open(page, { version: PINNED });
-  await expect(pane(page, 'left')).toHaveAttribute('data-status', 'rendered');
-  await expect(pane(page, 'left').locator('.title')).toHaveText('v13 dev');
-  await expect(svg(page, 'left')).toContainText('Alpha');
+  await expect(pane(page, 'right')).toHaveAttribute('data-status', 'rendered');
+  await expect(pane(page, 'right').locator('.title')).toHaveText('v13 dev');
+  await expect(page.locator('dev-tab-compare .toolbar')).toContainText('vs v13 dev');
+  await expect(svg(page, 'right')).toContainText('Alpha');
 
   await setText(page, 'flowchart LR\n  A[Delta] --> B[Beta]\n');
-  await expect(svg(page, 'left')).toContainText('Delta');
+  await expect(svg(page, 'right')).toContainText('Delta');
 });
 
-test('the left pane renders with the e2e page\'s plugins: icons and hand-drawn (#391)', async ({
+test('the right pane renders with the dev plugins: HTML labels, icons and hand-drawn (#391)', async ({
   page,
 }) => {
   await open(page, { version: PINNED });
+  await expect(svg(page, 'right').locator('foreignObject').first()).toBeVisible();
   await setText(page, 'flowchart LR\n  A["fa:fa-bell Alert"] --> B[Beta]\n');
-  await expect(svg(page, 'left')).toContainText('Alert');
-  await expect(svg(page, 'left')).not.toContainText('fa:fa-bell');
+  await expect(svg(page, 'right')).toContainText('Alert');
+  await expect(svg(page, 'right')).not.toContainText('fa:fa-bell');
   await setText(page, '---\nconfig:\n  look: handDrawn\n---\nstateDiagram-v2\n  [*] --> A\n  A --> B\n');
-  const a = svg(page, 'left').locator('g.node[data-id="A"]');
+  const a = svg(page, 'right').locator('g.node[data-id="A"]');
   await expect(a.locator('path').first()).toBeAttached();
   await expect(a.locator('rect')).toHaveCount(0);
 });
@@ -96,17 +98,17 @@ test('the panes are sandboxed: an opaque origin that cannot reach the file API',
   page,
 }) => {
   await open(page, { version: PINNED });
-  await expect(pane(page, 'left')).toHaveAttribute('data-status', 'rendered');
+  await expect(pane(page, 'right')).toHaveAttribute('data-status', 'rendered');
   for (const side of ['left', 'right'] as const) {
     await expect(page.locator(`dev-tab-compare iframe[data-side="${side}"]`)).toHaveAttribute(
       'sandbox',
       'allow-scripts'
     );
   }
-  const left = page.frames().find((f) => f.url().endsWith('/dev/compare-pane.html'));
-  expect(left).toBeDefined();
-  expect(await left!.evaluate(() => window.origin)).toBe('null');
-  const reach = await left!.evaluate(async () => {
+  const paneFrame = page.frames().find((f) => f.url().endsWith('/dev/compare-pane.html'));
+  expect(paneFrame).toBeDefined();
+  expect(await paneFrame!.evaluate(() => window.origin)).toBe('null');
+  const reach = await paneFrame!.evaluate(async () => {
     const outcomes: string[] = [];
     for (const init of [
       { method: 'GET' },
@@ -127,17 +129,17 @@ test('the panes are sandboxed: an opaque origin that cannot reach the file API',
 
 test('a render error shows on its own side', async ({ page }) => {
   await open(page, { version: PINNED });
-  await expect(svg(page, 'left')).toBeVisible();
+  await expect(svg(page, 'right')).toBeVisible();
   await setText(page, 'this is not a diagram\n');
-  await expect(pane(page, 'left')).toHaveAttribute('data-status', 'error');
-  await expect(pane(page, 'left').locator('.error')).not.toBeEmpty();
-  await expect(frame(page, 'left').locator('#msg.error')).toBeVisible();
+  await expect(pane(page, 'right')).toHaveAttribute('data-status', 'error');
+  await expect(pane(page, 'right').locator('.error')).not.toBeEmpty();
+  await expect(frame(page, 'right').locator('#msg.error')).toBeVisible();
 });
 
 test('both panes render the same text with the pinned mermaid@12', async ({ page }) => {
   needsNetwork();
   await open(page, { version: PINNED });
-  await expect(pane(page, 'right').locator('.title')).toHaveText(`mermaid@${PINNED}`);
+  await expect(pane(page, 'left').locator('.title')).toHaveText(`mermaid@${PINNED}`);
   for (const side of ['left', 'right'] as const) {
     await expect(pane(page, side)).toHaveAttribute('data-status', 'rendered');
     await expect(svg(page, side)).toContainText('Alpha');
@@ -152,39 +154,39 @@ test('both panes render the same text with the pinned mermaid@12', async ({ page
     await expect(time).toHaveAttribute('data-runs', '5');
     await expect(time).toHaveAttribute('title', /^Median of 5 render\(\) calls.*\(min .+, max .+\)$/);
   }
-  await expect(pane(page, 'left').locator('[data-testid="render-speed"]')).toHaveAttribute(
+  await expect(pane(page, 'right').locator('[data-testid="render-speed"]')).toHaveAttribute(
     'data-speed',
     /^(faster|slower|same)$/
   );
 
   // An error on the npm side shows there too.
   await setText(page, 'this is not a diagram\n');
-  await expect(pane(page, 'right')).toHaveAttribute('data-status', 'error');
-  await expect(frame(page, 'right').locator('#msg.error')).toBeVisible();
+  await expect(pane(page, 'left')).toHaveAttribute('data-status', 'error');
+  await expect(frame(page, 'left').locator('#msg.error')).toBeVisible();
 });
 
 test('the default is the newest mermaid@12', async ({ page }) => {
   needsNetwork();
   await open(page);
-  await expect(pane(page, 'right').locator('.title')).toHaveText(/^mermaid@12\.\d+\.\d+$/);
-  await expect(svg(page, 'right')).toContainText('Alpha');
+  await expect(pane(page, 'left').locator('.title')).toHaveText(/^mermaid@12\.\d+\.\d+$/);
+  await expect(svg(page, 'left')).toContainText('Alpha');
   expect(param(page, 'version')).toBeNull();
 });
 
-test('switching the version re-renders the right pane and goes in the URL', async ({ page }) => {
+test('switching the version re-renders the left pane and goes in the URL', async ({ page }) => {
   needsNetwork();
   await open(page, { version: PINNED });
-  await expect(svg(page, 'right')).toContainText('Alpha');
+  await expect(svg(page, 'left')).toContainText('Alpha');
 
   await page.locator('dev-tab-compare sl-select[data-role="version"]').click();
   await page.locator(`dev-tab-compare sl-option[value="${OTHER}"]`).click();
-  await expect(pane(page, 'right').locator('.title')).toHaveText(`mermaid@${OTHER}`);
-  await expect(pane(page, 'right')).toHaveAttribute('data-status', 'rendered');
-  await expect(svg(page, 'right')).toContainText('Alpha');
+  await expect(pane(page, 'left').locator('.title')).toHaveText(`mermaid@${OTHER}`);
+  await expect(pane(page, 'left')).toHaveAttribute('data-status', 'rendered');
+  await expect(svg(page, 'left')).toContainText('Alpha');
   expect(param(page, 'version')).toBe(OTHER);
 });
 
-test('D toggles the pixel-diff overlay', async ({ page }) => {
+test('D toggles the pixel-diff overlay on the right (new) pane', async ({ page }) => {
   needsNetwork();
   await open(page, { version: PINNED });
   await expect(pane(page, 'left')).toHaveAttribute('data-status', 'rendered');
@@ -209,7 +211,7 @@ test('D toggles the pixel-diff overlay', async ({ page }) => {
 test('the URL restores the version and the diff', async ({ page }) => {
   needsNetwork();
   await open(page, { version: OTHER, diff: '1' });
-  await expect(pane(page, 'right').locator('.title')).toHaveText(`mermaid@${OTHER}`);
+  await expect(pane(page, 'left').locator('.title')).toHaveText(`mermaid@${OTHER}`);
   await expect(page.locator('dev-tab-compare sl-select[data-role="version"]')).toHaveJSProperty(
     'value',
     OTHER

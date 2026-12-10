@@ -480,6 +480,9 @@ importers:
       '@mermaid-js/plugin-hand-drawn':
         specifier: workspace:^
         version: link:../plugin-hand-drawn
+      '@mermaid-js/plugin-html-labels':
+        specifier: workspace:^
+        version: link:../plugin-html-labels
       '@mermaid-js/plugin-icons':
         specifier: workspace:^
         version: link:../plugin-icons

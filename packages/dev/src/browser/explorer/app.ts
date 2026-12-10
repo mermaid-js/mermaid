@@ -23,18 +23,24 @@ import './file-explorer.ts';
 import type { ServerEvent } from './viewer.ts';
 import './viewer.ts';
 
-function urlState(): { dir: string; file: string } {
+function urlState(): { dir: string; file: string; temp: boolean } {
   const params = new URL(window.location.href).searchParams;
-  return { dir: params.get('path') ?? '', file: params.get('file') ?? '' };
+  const dir = params.get('path') ?? '';
+  const file = params.get('file') ?? '';
+  const rawTemp = params.get('temp');
+  const temp = !file && (rawTemp === '1' || rawTemp === 'true');
+  return { dir, file, temp };
 }
 
-/** Sets `path` and `file`, keeping every other param (the settings, the tab, …). */
-function pushUrlState({ dir, file }: { dir: string; file: string }): void {
+/** Sets `path`, `file` and `temp`, keeping every other param (the settings, the tab, …). */
+function pushUrlState({ dir, file, temp }: { dir: string; file: string; temp: boolean }): void {
   const url = new URL(window.location.href);
   url.searchParams.delete('path');
   url.searchParams.delete('file');
+  url.searchParams.delete('temp');
   if (dir) url.searchParams.set('path', dir);
   if (file) url.searchParams.set('file', file);
+  else if (temp) url.searchParams.set('temp', '1');
   if (url.href !== window.location.href) history.pushState(null, '', url);
 }
 
@@ -42,11 +48,13 @@ export class DevExplorerApp extends LitElement {
   static override properties = {
     dir: { state: true },
     file: { state: true },
+    temp: { state: true },
     event: { state: true },
   };
 
   declare dir: string;
   declare file: string;
+  declare temp: boolean;
   declare event: ServerEvent;
 
   #events?: EventSource;
@@ -54,9 +62,10 @@ export class DevExplorerApp extends LitElement {
 
   constructor() {
     super();
-    const { dir, file } = urlState();
+    const { dir, file, temp } = urlState();
     this.dir = dir;
     this.file = file;
+    this.temp = temp;
     this.event = { seq: 0, time: 0, paths: [] };
     setBasePath('/dev/vendor/shoelace');
   }
@@ -97,31 +106,43 @@ export class DevExplorerApp extends LitElement {
   }
 
   readonly #onPopState = (): void => {
-    const { dir, file } = urlState();
+    const { dir, file, temp } = urlState();
     this.dir = dir;
     this.file = file;
+    this.temp = temp;
   };
 
   #goToDir(dir: string): void {
     this.dir = dir;
     this.file = '';
-    pushUrlState({ dir, file: '' });
+    this.temp = false;
+    pushUrlState({ dir, file: '', temp: false });
   }
 
   #openFile(file: string): void {
     this.dir = parentDir(file);
     this.file = file;
-    pushUrlState({ dir: this.dir, file });
+    this.temp = false;
+    pushUrlState({ dir: this.dir, file, temp: false });
+  }
+
+  #openTemp(): void {
+    this.file = '';
+    this.temp = true;
+    pushUrlState({ dir: this.dir, file: '', temp: true });
   }
 
   override render(): TemplateResult {
     return html`
       <div class="app">
-        ${this.file
+        ${this.file || this.temp
           ? html`<dev-diagram-viewer
               .filePath=${this.file}
+              .temp=${this.temp}
+              .originDir=${this.dir}
               .event=${this.event}
               @open-file=${(e: CustomEvent<{ path: string }>) => this.#openFile(e.detail.path)}
+              @saved-file=${(e: CustomEvent<{ path: string }>) => this.#openFile(e.detail.path)}
               @back=${() => this.#goToDir(this.dir)}
             ></dev-diagram-viewer>`
           : html`<dev-file-explorer
@@ -129,6 +150,7 @@ export class DevExplorerApp extends LitElement {
               .refresh=${this.event.seq}
               @navigate=${(e: CustomEvent<{ path: string }>) => this.#goToDir(e.detail.path)}
               @open-file=${(e: CustomEvent<{ path: string }>) => this.#openFile(e.detail.path)}
+              @open-temp=${() => this.#openTemp()}
             ></dev-file-explorer>`}
       </div>
     `;

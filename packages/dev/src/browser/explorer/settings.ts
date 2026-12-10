@@ -10,12 +10,15 @@ import { loadTheme, THEME_NAMES } from '@mermaid-js/core/theme';
 import { sourceTheme } from '../../source-theme.ts';
 import type { InitializeConfig } from '../mermaid.ts';
 
-export type ViewerTab = 'diagram' | 'code' | 'profile' | 'compare';
-/** In tab-strip order (v12's). */
-export const VIEWER_TABS: readonly ViewerTab[] = ['diagram', 'code', 'profile', 'compare'];
+export type ViewerTab = 'diagram' | 'editor' | 'profile' | 'compare';
+/** In tab-strip order. */
+export const VIEWER_TABS: readonly ViewerTab[] = ['diagram', 'editor', 'profile', 'compare'];
 
 export const isViewerTab = (v: unknown): v is ViewerTab =>
   typeof v === 'string' && (VIEWER_TABS as readonly string[]).includes(v);
+
+export type HtmlLabelsSetting = 'on' | 'off';
+export const HTML_LABELS_OPTIONS: readonly HtmlLabelsSetting[] = ['on', 'off'];
 
 /**
  * The selectors' values. `undefined` is "not set": the key is left out of the config, so the
@@ -24,6 +27,7 @@ export const isViewerTab = (v: unknown): v is ViewerTab =>
 export interface RenderSettings {
   readonly theme?: string;
   readonly layout?: string;
+  readonly htmlLabels?: HtmlLabelsSetting;
 }
 
 /** The `<select>` value for "not set". */
@@ -61,7 +65,11 @@ export function writeStorage(key: string, value: string | undefined): void {
   }
 }
 
-const KEY = { theme: 'devExplorer.viewer.theme', layout: 'devExplorer.viewer.layout' } as const;
+const KEY = {
+  theme: 'devExplorer.viewer.theme',
+  layout: 'devExplorer.viewer.layout',
+  htmlLabels: 'devExplorer.viewer.htmlLabels',
+} as const;
 
 /**
  * The settings from the URL, else localStorage, keeping only values this build offers (a
@@ -75,14 +83,23 @@ export function loadSettings(
     [readUrlParam(name), readStorage(KEY[name])].find(
       (v): v is string => v !== null && allowed.includes(v)
     );
-  return { theme: pick('theme', themes), layout: pick('layout', layouts) };
+  return {
+    theme: pick('theme', themes),
+    layout: pick('layout', layouts),
+    htmlLabels: pick('htmlLabels', HTML_LABELS_OPTIONS) as HtmlLabelsSetting | undefined,
+  };
 }
 
 /** Saves to both the URL and localStorage. */
 export function saveSettings(settings: RenderSettings): void {
   writeStorage(KEY.theme, settings.theme);
   writeStorage(KEY.layout, settings.layout);
-  setUrlParams({ theme: settings.theme, layout: settings.layout });
+  writeStorage(KEY.htmlLabels, settings.htmlLabels);
+  setUrlParams({
+    theme: settings.theme,
+    layout: settings.layout,
+    htmlLabels: settings.htmlLabels,
+  });
 }
 
 /**
@@ -98,11 +115,13 @@ export const LOCAL_LIMITS = {
 
 /** The integrator config a render uses: the lifted limits, and only the keys that are set. */
 export function renderConfig(settings: RenderSettings): InitializeConfig {
-  return {
+  const base: InitializeConfig = {
     limits: LOCAL_LIMITS,
     ...(settings.theme ? { theme: settings.theme as InitializeConfig['theme'] } : {}),
     ...(settings.layout ? { layout: settings.layout } : {}),
   };
+  if (settings.htmlLabels === undefined) return base;
+  return { ...base, html: { labels: settings.htmlLabels === 'on' } } as InitializeConfig;
 }
 
 /** The shipped themes whose spec is dark (`dark: true`), read as the gallery reads it. */
