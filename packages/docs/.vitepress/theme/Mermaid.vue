@@ -1,18 +1,26 @@
 <template>
-  <div ref="diagram" class="mermaid-diagram" :class="{ pending: !svg }" v-html="svg"></div>
-  <component :is="props.collapsed ? 'details' : 'div'" v-if="props.showCode">
-    <summary v-if="props.collapsed">Code</summary>
-    <h5 v-else>Code:</h5>
-    <div class="language-mermaid">
-      <button class="copy"></button>
-      <span class="lang">mermaid</span>
-      <pre><code :contenteditable="contentEditable" @input="updateCode"  @keydown.meta.enter="renderChart" @keydown.ctrl.enter="renderChart" class="editable-code">{{ initialCode }}</code></pre>
-      <div class="buttons-container">
-        <span>{{ ctrlSymbol }} + Enter</span><span>|</span>
-        <button @click="renderChart">Run ▶</button>
-      </div>
+  <div class="mmd-example" :class="{ 'has-code': props.showCode && !props.collapsed }">
+    <div class="mmd-example-stage">
+      <div ref="diagram" class="mermaid-diagram" :class="{ pending: !svg }" v-html="svg"></div>
     </div>
-  </component>
+    <component
+      :is="props.collapsed ? 'details' : 'div'"
+      v-if="props.showCode"
+      class="mmd-example-code"
+    >
+      <summary v-if="props.collapsed">Code</summary>
+      <h5 v-else>Code:</h5>
+      <div class="language-mermaid">
+        <button class="copy"></button>
+        <span class="lang">mermaid</span>
+        <pre><code :contenteditable="contentEditable" @input="updateCode"  @keydown.meta.enter="renderChart" @keydown.ctrl.enter="renderChart" class="editable-code">{{ initialCode }}</code></pre>
+        <div class="buttons-container">
+          <span>{{ ctrlSymbol }} + Enter</span><span>|</span>
+          <button @click="renderChart">Run ▶</button>
+        </div>
+      </div>
+    </component>
+  </div>
 </template>
 
 <script setup>
