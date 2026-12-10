@@ -327,6 +327,107 @@ describe('preprocess: an indented opening fence closed at column 0 (D864)', () =
   });
 });
 
+describe('preprocess: a `---` directly after the opening fence, with a later fence (D894)', () => {
+  const repro = '---\n---\nconfig:\n  theme: forest\n---\nflowchart LR\n  A --> B\n';
+
+  it('reads the block to the later fence, as v12 does (mermaid-js/mermaid-v13#1686)', () => {
+    const r = preprocess(repro);
+    expect(repro.slice(r.bodyStart)).toBe('flowchart LR\n  A --> B\n');
+    expect(r.frontMatter?.config).toEqual({ theme: 'forest' });
+    expect(r.frontMatter?.range).toEqual({ start: 0, end: repro.indexOf('flowchart') });
+    // The second `---` is in the YAML, as its document-start marker.
+    expect(repro.slice(r.frontMatter?.yamlRange.start, r.frontMatter?.yamlRange.end)).toBe(
+      '---\nconfig:\n  theme: forest'
+    );
+    expect(r.diagnostics).toEqual([]);
+  });
+
+  it('reads nested config, a title and a layout name after the marker', () => {
+    const src =
+      '---\n---\ntitle: Plan\nconfig:\n  layout: tidy-tree\n  mindmap:\n    padding: 12\n---\nmindmap\n  root\n';
+    expect(meta(src)).toEqual({
+      title: 'Plan',
+      config: { layout: 'tidy-tree', mindmap: { padding: 12 } },
+    });
+    expect(body(src)).toBe('mindmap\n  root\n');
+  });
+
+  it.each([
+    ['CRLF line breaks', repro.replaceAll('\n', '\r\n'), 'flowchart LR\r\n  A --> B\r\n'],
+    [
+      'trailing blanks on the fences',
+      '---  \n--- \t\nconfig:\n  theme: forest\n---  \nflowchart LR\n',
+      'flowchart LR\n',
+    ],
+    [
+      'indented fences',
+      '  ---\n  ---\n  config:\n    theme: forest\n  ---\n  flowchart LR\n',
+      '  flowchart LR\n',
+    ],
+    ['leading `%%` lines (D704)', `%% a comment\n${repro}`, 'flowchart LR\n  A --> B\n'],
+  ])('reads it with %s', (_name, src, rest) => {
+    const r = preprocess(src);
+    expect(r.frontMatter?.config).toEqual({ theme: 'forest' });
+    expect(src.slice(r.bodyStart)).toBe(rest);
+    expect(r.diagnostics).toEqual([]);
+  });
+
+  it('closes at the first fence after the marker, not the last', () => {
+    const src = '---\n---\ntitle: a\n---\ndiagram\n---\nmore';
+    expect(meta(src)).toEqual({ title: 'a' });
+    expect(body(src)).toBe('diagram\n---\nmore');
+  });
+
+  it('reads three fences in a row as an empty document', () => {
+    const r = preprocess('---\n---\n---\ndiagram');
+    expect(r.frontMatter?.data).toBeNull();
+    expect('---\n---\n---\ndiagram'.slice(r.bodyStart)).toBe('diagram');
+    expect(r.diagnostics).toEqual([]);
+  });
+
+  it('takes diagram text between the marker and a later fence as YAML, as v12 does', () => {
+    const src = '---\n---\nflowchart LR\n  A --> B\n---\n';
+    const r = preprocess(src);
+    expect(r.bodyStart).toBe(src.length);
+    expect(r.frontMatter?.data).toBeNull();
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['FRONT_MATTER_NOT_A_MAPPING']);
+  });
+
+  it('stays an empty block when no fence follows (v12 rejects the text)', () => {
+    const src = '---\n---\nflowchart LR\n  A --> B\n';
+    const r = preprocess(src);
+    expect(src.slice(r.bodyStart)).toBe('flowchart LR\n  A --> B\n');
+    expect(r.frontMatter?.data).toBeNull();
+    expect(r.frontMatter?.yamlRange).toEqual({ start: 4, end: 4 });
+    expect(r.diagnostics).toEqual([]);
+  });
+
+  it('stays an empty block when the later fence has another indent', () => {
+    const src = '---\n---\ndiagram\n  ---\n';
+    expect(body(src)).toBe('diagram\n  ---\n');
+    const indented = '  ---\n  ---\ndiagram\n---\n';
+    expect(body(indented)).toBe('diagram\n---\n');
+    expect(preprocess(indented).diagnostics).toEqual([]);
+  });
+
+  it('still closes at the next fence when a blank line follows the opener', () => {
+    const src = '---\n\n---\nconfig:\n  theme: forest\n---\ndiagram';
+    expect(body(src)).toBe('config:\n  theme: forest\n---\ndiagram');
+  });
+
+  // Text that was diagram text before D894 is now config, so the key filter must still see it.
+  it('drops a prototype key after the marker', () => {
+    const src =
+      '---\n---\nconfig:\n  theme: forest\n  __proto__:\n    polluted: true\n---\ngraph TD\n';
+    const r = preprocess(src);
+    expect(r.frontMatter?.config).toEqual({ theme: 'forest' });
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(r.diagnostics.map((d) => [d.code, at(src, d.range.start)])).toEqual([
+      ['YAML_UNSAFE_KEY', { line: 4, column: 2 }],
+    ]);
+  });
+});
+
 describe('preprocess: front matter diagnostics are at original positions', () => {
   it('reports an unclosed fence at the end, with the opener as related', () => {
     const src = '---\ntitle: foo\ngraph TD\n  A-->B\n';

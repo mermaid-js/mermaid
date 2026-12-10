@@ -11,11 +11,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { CORE_DEFAULTS, resolveConfig } from '@mermaid-js/core/config';
 import type { ConfigWarning } from '@mermaid-js/core/config';
 import { parseYaml, preprocess } from '@mermaid-js/core/preprocess';
-import { configSections } from './config/front-matter.ts';
-import { createLanguageService } from './index.ts';
-import { contextOf } from './snapshot.ts';
-import type { DocumentSnapshot } from './index.ts';
-import { configSchema } from './generated/config-schema.gen.ts';
+import { configSections } from './front-matter.ts';
+import { createLanguageService } from '../index.ts';
+import { contextOf } from '../snapshot.ts';
+import type { DocumentSnapshot } from '../index.ts';
+import { configSchema } from '../generated/config-schema.gen.ts';
 
 const service = createLanguageService();
 beforeAll(() => service.preload());
@@ -104,7 +104,7 @@ describe('front-matter config warnings equal a render’s', () => {
   });
 
   it('over the corpus front matter', () => {
-    const root = join(import.meta.dirname, '../../../e2e/diagrams');
+    const root = join(import.meta.dirname, '../../../../e2e/diagrams');
     const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) =>
       f.endsWith('.mmd')
     );
@@ -333,6 +333,64 @@ describe('completion text', () => {
     expect(doc.completions(at).find((i) => i.label === 'subGraphTitleMargin')?.insertText).toBe(
       'subGraphTitleMargin:\n\t\t\t'
     );
+  });
+});
+
+describe('front matter after a document-start marker (D894)', () => {
+  const rest = '\n---\nflowchart LR\n  A --> B\n';
+
+  it('completes and hovers in block YAML after the marker', () => {
+    const [doc, at] = open(`---\n---\nconfig:\n  flowchart:\n    cur|${rest}`);
+    expect(labels(doc.completions(at))).toContain('curve');
+    const [hovered, h] = open(`---\n---\nconfig:\n  flowchart:\n    cu|rve: basis${rest}`);
+    expect(hovered.hover(h)?.contents).toContain('**flowchart.curve**');
+  });
+
+  it('completes in a root flow mapping after the marker, as without it', () => {
+    const [plain, p] = open(`---\n{config: {theme: for|}}${rest}`);
+    const [doc, at] = open(`---\n---\n{config: {theme: for|}}${rest}`);
+    expect(labels(plain.completions(p))).toContain('forest');
+    expect(labels(doc.completions(at))).toEqual(labels(plain.completions(p)));
+  });
+
+  it('keeps the keys of an unclosed root flow mapping after the marker', () => {
+    const [doc, h] = open(`---\n---\n{title: a, config: {the|me: forest}${rest}`);
+    expect(doc.hover(h)?.contents).toContain('**theme**');
+  });
+});
+
+describe('completion in a flow mapping', () => {
+  const rest = '\n---\nflowchart LR\n  A --> B\n';
+  const at = (yaml: string) => {
+    const [doc, offset] = open(`---\n${yaml}${rest}`);
+    return labels(doc.completions(offset));
+  };
+
+  it('offers keys inside a quoted key, closed or not', () => {
+    expect(at('{config: {"the|me": forest}}')).toContain('theme');
+    expect(at("{config: {'the|me': forest}}")).toContain('theme');
+    expect(at('{config: {"the|')).toContain('theme');
+  });
+
+  it('offers nothing inside a quoted value, or in a quoted key that is not a plain name', () => {
+    expect(at('{config: {theme: "for|est"}}')).toEqual([]);
+    expect(at('{config: {"a b|": 1}}')).toEqual([]);
+  });
+
+  it('reads past quoted scalars with escapes before the cursor', () => {
+    expect(at('{title: "a \\" } b", config: {theme: for|}}')).toContain('forest');
+    expect(at("{title: 'it''s }', config: {theme: for|}}")).toContain('forest');
+  });
+
+  it('offers nothing inside a comment, and reads past one', () => {
+    expect(at('{config: { # the|\n theme: forest}}')).toEqual([]);
+    expect(at('{config: { # note\n theme: for|}}')).toContain('forest');
+  });
+
+  it('starts a new key after a comma, and offers nothing in a sequence', () => {
+    expect(at('{config: {theme: forest, flowchart: {curve: basis}, lay|}}')).toContain('layout');
+    expect(at('{config: [the|]}')).toEqual([]);
+    expect(at('{config: {themeVariables: [a, b], theme: for|}}')).toContain('forest');
   });
 });
 

@@ -91,11 +91,17 @@ All lengths are in one unit. For SVG output the unit is the pixel.
 | `id` | `string` | Unique among nodes and groups |
 | `parent` | `string`, optional | The id of the enclosing group |
 | `direction` | `Dir`, optional | A direction of its own for the group's content |
-| `padding` | `{ top, right, bottom, left }` | The room between the group's border and its content. The title sits inside `padding.top`, or inside `padding.bottom` when `titlePosition` names the bottom |
+| `padding` | `{ top, right, bottom, left }` | The room between the group's border and its content. The title sits inside `padding.top`, or inside `padding.bottom` when `titlePosition` names the bottom. The diagram always puts the title's room in `padding.top`; Mermaid swaps top and bottom for a bottom title before it calls the engine, on a copy, so the engine reads the side the title is on |
 | `title` | `{ width, height }`, optional | The measured size of the title |
-| `titlePosition` | `'top-left'` to `'bottom-right'`, optional | Where the author asked for the title |
+| `titlePosition` | `'top-left'` to `'bottom-right'`, optional | Where the author asked for the title. One of the six positions, never `auto` (see below) |
 | `algorithm` | `string`, optional | A layout algorithm the author named for this group, as written. An engine that cannot honour it ignores it |
 | `placement`, `order` | optional | As on `LayoutNode`, for the `grid` engine |
+
+**An `auto` title needs nothing from the engine.** An author can set a group's title position to `auto`. Mermaid places such a title itself, where it calls the engine, so an engine never receives `auto`. The diagram marks the group with `titleLadder` instead of `titlePosition`. The mark names the last place Mermaid may try: `'bottom-center'`, or `'top-right'` for a diagram that draws its titles only at the top. It is Mermaid's own: Mermaid removes it before it calls the engine, and an engine never sees it.
+
+Mermaid first calls the engine with `titlePosition: 'top-left'` for every marked group. It then counts the edges that run through each title, after the engine has returned, so an engine that moves routes off titles itself, as the ELK plugin does, leaves less to count. Each marked group whose title is still crossed moves to the next place, `top-center`, then `top-right`, then `bottom-center`, and the engine is called again, at most four times in all. A group whose title, with its side padding, fills its frame has only one place at the top, so it moves straight to the last place of its mark. Mermaid keeps the first layout in which no marked title is crossed, or else the one with the fewest edges through any title, the earliest on a tie. It passes on only that layout's `ctx.warn` warnings.
+
+To support `auto`, an engine does nothing beyond this contract: it honours `titlePosition` and `padding` as it would for a position the author wrote. Because it may be called several times for one render, it must be deterministic and keep no state, as the next section requires. An engine that ignores `titlePosition` returns the same title places for every position. Mermaid sees that after the second call and stops, so such an engine costs one extra layout and draws as it would without `auto`.
 
 ### `LayoutContext`
 

@@ -1,0 +1,26 @@
+---
+description:
+  The namespace titles are placed by groupTitlePosition auto, which tries top-left, top-center,
+  top-right and bottom-center and keeps the first place no relationship runs through. Shop stays at
+  the top left. The title of Billing, nested in it, has a relationship through each place at the top,
+  so it ends at the bottom (mermaid-js/mermaid#9117).
+config:
+  class:
+    groupTitlePosition: auto
+---
+classDiagram
+  class Customer
+  namespace Shop {
+    class Cart
+    class Wishlist
+    class Coupon
+    namespace Billing["Billing and payment handling"] {
+      class Invoice
+      class Payment
+    }
+  }
+  Customer --> Cart
+  Customer --> Wishlist
+  Customer --> Coupon
+  Customer --> Invoice
+  Customer --> Payment

@@ -83,14 +83,12 @@ function setCells(node: GridNode, mW: number, mH: number, padding: number): void
   }
 }
 
-interface FinishParts {
-  readonly node: GridNode;
-  /** The container's own widest width per column and tallest height. */
-  readonly max: { readonly mW: number; readonly mH: number };
-  /** Its parent's (v12's `siblingWidth`, `siblingHeight`). */
-  readonly sibling: { readonly mW: number; readonly mH: number };
-  readonly padding: number;
+interface MaxSize {
+  readonly mW: number;
+  readonly mH: number;
 }
+
+const ZERO_SIBLING: MaxSize = Object.freeze({ mW: 0, mH: 0 });
 
 /** Distributes `target` width evenly across `count` columns of `kids`. */
 function stretchWidth(
@@ -122,7 +120,7 @@ function stretchHeight(
  * children evened out along each stretched axis), then to its own width before the call when
  * narrower still (the children widened).
  */
-function finish({ node, max, sibling, padding }: FinishParts): void {
+function finish(node: GridNode, max: MaxSize, sibling: MaxSize, padding: number): void {
   const { mW, mH } = max;
   const { mW: sw, mH: sh } = sibling;
   const columns = node.columns ?? -1;
@@ -151,27 +149,15 @@ function finish({ node, max, sibling, padding }: FinishParts): void {
   node.h = height;
 }
 
-/** The tree in pre-order (parents before children), without recursion. */
-function preOrder(root: GridNode): GridNode[] {
-  const out: GridNode[] = [];
-  const stack = [root];
-  while (stack.length > 0) {
-    const node = stack.pop()!;
-    out.push(node);
-    for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i]!);
-  }
-  return out;
-}
-
 /** One `setBlockSizes` call in progress: the explicit stack's frame. */
 interface Sizing {
   readonly node: GridNode;
-  readonly sibling: { readonly mW: number; readonly mH: number };
+  readonly sibling: MaxSize;
   /** The next child to size, and whether the cells are set (the second round of calls). */
   next: number;
   second: boolean;
   /** The container's own widest width per column and tallest height, once the cells are set. */
-  max: { mW: number; mH: number };
+  max: MaxSize;
 }
 
 /**
@@ -184,30 +170,36 @@ interface Sizing {
  * skipped.
  */
 export function sizeGrid(root: GridNode, padding: number, maxSizings: number): void {
-  const sizings = new Map<GridNode, number>();
+  let sizings: Map<GridNode, number> | undefined;
   const stack: Sizing[] = [];
-  const call = (node: GridNode, sibling: Sizing['sibling']): void => {
-    if (node.children.length > 0) {
-      const done = sizings.get(node) ?? 0;
-      if (done >= maxSizings) return;
-      sizings.set(node, done + 1);
+  const call = (node: GridNode, sibling: MaxSize): void => {
+    const hasKids = node.children.length > 0;
+    if (hasKids) {
+      if (node !== root) {
+        sizings ??= new Map<GridNode, number>();
+        const done = sizings.get(node) ?? 0;
+        if (done >= maxSizings) return;
+        sizings.set(node, done + 1);
+      } else if (maxSizings <= 0) {
+        return;
+      }
     }
     if (!node.w) {
       node.w = sibling.mW;
       node.h = sibling.mH;
     }
-    if (node.children.length > 0) {
-      stack.push({ node, sibling, next: 0, second: false, max: { mW: 0, mH: 0 } });
+    if (hasKids) {
+      stack.push({ node, sibling, next: 0, second: false, max: ZERO_SIBLING });
     }
   };
   // v12's root block has no size: its first step gives it 0 × 0.
   root.w = 0;
-  call(root, { mW: 0, mH: 0 });
+  call(root, ZERO_SIBLING);
   while (stack.length > 0) {
     const top = stack[stack.length - 1]!;
     const kids = top.node.children;
     if (top.next < kids.length) {
-      call(kids[top.next++]!, top.second ? top.max : { mW: 0, mH: 0 });
+      call(kids[top.next++]!, top.second ? top.max : ZERO_SIBLING);
     } else if (!top.second) {
       top.max = maxChildSize(top.node);
       setCells(top.node, top.max.mW, top.max.mH, padding);
@@ -215,8 +207,61 @@ export function sizeGrid(root: GridNode, padding: number, maxSizings: number): v
       top.next = 0;
     } else {
       stack.pop();
-      finish({ node: top.node, max: top.max, sibling: top.sibling, padding });
+      finish(top.node, top.max, top.sibling, padding);
     }
+  }
+}
+
+function gridRow(columns: number, pos: number): number {
+  if (columns <= 0) return 0;
+  return columns === 1 ? pos : Math.floor(pos / columns);
+}
+
+function computeRowLayout(
+  kids: readonly GridNode[],
+  columns: number,
+  padding: number
+): { rowHeights: number[]; rowOffsets: number[] } {
+  // Per-row heights, so rows of different heights do not overlap (v12).
+  const rowHeights: number[] = [];
+  let pos = 0;
+  for (const child of kids) {
+    const py = gridRow(columns, pos);
+    if (child.h > (rowHeights[py] ?? 0)) rowHeights[py] = child.h;
+    pos = gridAdvance(columns, pos, child.span);
+  }
+  const rowOffsets: number[] = [];
+  let offset = 0;
+  for (let row = 0; row < rowHeights.length; row++) {
+    // A row v12's map never saw (every block in it of height 0) takes no room.
+    if (rowHeights[row] === undefined) continue;
+    rowOffsets[row] = offset;
+    offset += rowHeights[row]! + padding;
+  }
+  return { rowHeights, rowOffsets };
+}
+
+/** Places one container's direct children from its sized grid. */
+function placeContainer(node: GridNode, padding: number): void {
+  const kids = node.children;
+  const columns = node.columns ?? -1;
+  const { rowHeights, rowOffsets } = computeRowLayout(kids, columns, padding);
+  const leftX = node.x ? node.x + (-node.w / 2 || 0) : -padding;
+  const topY = node.y - node.h / 2 + node.band;
+  let startX = leftX;
+  let rowPos = 0;
+  let pos = 0;
+  for (const child of kids) {
+    const py = gridRow(columns, pos);
+    if (py !== rowPos) {
+      rowPos = py;
+      startX = leftX;
+    }
+    child.x = startX + padding + child.w / 2;
+    startX = child.x + child.w / 2;
+    const rowHeight = rowHeights[py] ?? child.h;
+    child.y = topY + (rowOffsets[py] ?? 0) + rowHeight / 2 + padding;
+    pos = gridAdvance(columns, pos, child.span);
   }
 }
 
@@ -224,40 +269,15 @@ export function sizeGrid(root: GridNode, padding: number, maxSizings: number): v
 export function placeGrid(root: GridNode, padding: number): void {
   root.x = 0;
   root.y = 0;
-  for (const node of preOrder(root)) {
-    if (node.children.length === 0) continue;
-    const columns = node.columns ?? -1;
-    // Per-row heights, so rows of different heights do not overlap (v12).
-    const rowHeights: number[] = [];
-    let pos = 0;
-    for (const child of node.children) {
-      const { py } = gridPosition(columns, pos);
-      if (child.h > (rowHeights[py] ?? 0)) rowHeights[py] = child.h;
-      pos = gridAdvance(columns, pos, child.span);
-    }
-    const rowOffsets: number[] = [];
-    let offset = 0;
-    for (let row = 0; row < rowHeights.length; row++) {
-      // A row v12's map never saw (every block in it of height 0) takes no room.
-      if (rowHeights[row] === undefined) continue;
-      rowOffsets[row] = offset;
-      offset += rowHeights[row]! + padding;
-    }
-    const left = (): number => (node.x ? node.x + (-node.w / 2 || 0) : -padding);
-    let startX = left();
-    let rowPos = 0;
-    pos = 0;
-    for (const child of node.children) {
-      const { py } = gridPosition(columns, pos);
-      if (py !== rowPos) {
-        rowPos = py;
-        startX = left();
-      }
-      child.x = startX + padding + child.w / 2;
-      startX = child.x + child.w / 2;
-      const rowHeight = rowHeights[py] ?? child.h;
-      child.y = node.y - node.h / 2 + node.band + (rowOffsets[py] ?? 0) + rowHeight / 2 + padding;
-      pos = gridAdvance(columns, pos, child.span);
+  if (root.children.length === 0) return;
+  const stack: GridNode[] = [root];
+  while (stack.length > 0) {
+    const node = stack.pop()!;
+    placeContainer(node, padding);
+    const kids = node.children;
+    for (let i = kids.length - 1; i >= 0; i--) {
+      const child = kids[i]!;
+      if (child.children.length > 0) stack.push(child);
     }
   }
 }

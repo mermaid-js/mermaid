@@ -25,9 +25,11 @@ describe('public API types against the mermaid@12 .d.ts (R-COMPAT-5)', () => {
     expectTypeOf(strict).returns.resolves.toMatchTypeOf<{ diagramType: string }>();
   });
 
-  it('initialize(config) accepts a v12 config object', () => {
-    const initialize: (config: Parameters<V12['initialize']>[0]) => void = v13.initialize;
-    expectTypeOf(initialize).toBeFunction();
+  it('initialize(config?) accepts a v12 config object, undefined, or no arguments', () => {
+    const withConfig = (config: Parameters<V12['initialize']>[0]) => v13.initialize(config);
+    const noArgs = () => v13.initialize();
+    expectTypeOf(withConfig).toBeFunction();
+    expectTypeOf(noArgs).toBeFunction();
   });
 
   it('run(options?) accepts v12 RunOptions and resolves to void (the DOM adapter)', () => {

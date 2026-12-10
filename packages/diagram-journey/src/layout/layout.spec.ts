@@ -450,7 +450,9 @@ describe('journey layout: long words stay whole (#649, D558)', () => {
     expect(wide!.width).toBeCloseTo(wide!.label!.width);
     expect(four!.width).toBeCloseTo(five!.width);
     expect(four!.width + 50 + five!.width).toBeCloseTo(wide!.width);
-    expect([four!.x, five!.x + five!.width]).toEqual([wide!.x, wide!.x + wide!.width]);
+    expect(four!.x).toBe(wide!.x);
+    // The right edges are sums of label widths in floating point: equal to within rounding.
+    expect(five!.x + five!.width).toBeCloseTo(wide!.x + wide!.width, 9);
     expect(first!.width).toBeCloseTo(one!.width + long!.width + three!.width + 100);
     expect(last!.x).toBeCloseTo(wide!.x + wide!.width + 50);
     expect(journeyLayoutViolations(model, layout)).toEqual([]);

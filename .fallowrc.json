@@ -45,8 +45,7 @@
     "tools/**/fixtures/**",
     "packages/language-service-codemirror/src/generated/**",
     "e2e/global-teardown.ts",
-    "e2e/helpers/coverage.ts",
-    "e2e/rendering/common-tests/**"
+    "e2e/helpers/coverage.ts"
   ],
   "ignoreExportsUsedInFile": true,
   // D886: the Applitools SDK is not a dependency (its licence is not open source).

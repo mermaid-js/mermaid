@@ -9,6 +9,7 @@ e2e/diagrams/state-diagram/nightly-check/a-state-with-a-note-neo-look-redux-them
 e2e/diagrams/state-diagram/nightly-check/dark-theme.mmd 1 4eb57e3c09cc194f
 e2e/diagrams/state-diagram/nightly-check/default-theme.mmd 1 fc01238fad6d6334
 e2e/diagrams/state-diagram/nightly-check/forest-theme.mmd 1 e01639952dd44ffa
+e2e/diagrams/state-diagram/nightly-check/group-title-position-auto.mmd 1 ef090c5be5a7a770
 e2e/diagrams/state-diagram/nightly-check/neutral-theme.mmd 1 6433545660cdf3e6
 e2e/diagrams/state-diagram/nightly-check/should-group-all-state-elements-under-a-single-root-g-wrapper.mmd 1 86b3b0013d92c866
 e2e/diagrams/state-diagram/nightly-check/should-handle-multiline-notes-with-different-line-breaks.mmd 1 c391cf03ed53a959

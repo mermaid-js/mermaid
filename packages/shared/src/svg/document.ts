@@ -162,6 +162,8 @@ export function paletteSlots(
   };
 }
 
+const EMPTY_STYLE: CheckedStyle = checkStyle([]);
+
 /**
  * The checked style of a thing from its classes' declarations, then its own; one check per
  * distinct list. `base` names classes every thing takes first. Each list's comma pieces are
@@ -173,14 +175,21 @@ export function styleCache(
   base: readonly string[] = []
 ): (classes: readonly string[], own?: readonly string[]) => CheckedStyle {
   const styles = new Map<string, CheckedStyle>();
+  const hasBase = base.length > 0;
+  const hasDefs = classDefs.size > 0;
   const add = (decls: string[], name: string): void => {
-    for (const s of joinStyle(classDefs.get(name) ?? [])) decls.push(s.trim());
+    const def = classDefs.get(name);
+    if (!def) return;
+    for (const s of joinStyle(def)) decls.push(s.trim());
   };
-  return (classes, own = []) => {
+  return (classes, own) => {
+    const hasOwn = own !== undefined && own.length > 0;
+    if (!hasBase && !hasOwn && (!hasDefs || classes.length === 0)) return EMPTY_STYLE;
     const decls: string[] = [];
-    for (const name of base) add(decls, name);
-    for (const name of classes) add(decls, name);
-    for (const s of joinStyle(own)) decls.push(s.trim());
+    if (hasBase) for (const name of base) add(decls, name);
+    if (hasDefs) for (const name of classes) add(decls, name);
+    if (hasOwn) for (const s of joinStyle(own)) decls.push(s.trim());
+    if (decls.length === 0) return EMPTY_STYLE;
     const key = decls.join(';');
     let style = styles.get(key);
     if (!style) styles.set(key, (style = checkStyle(decls, warn, true)));

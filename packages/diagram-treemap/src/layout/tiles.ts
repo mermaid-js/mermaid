@@ -59,11 +59,12 @@ export function tileTreemap(roots: readonly TreemapNode[], options: TileOptions)
   const depthFirst = eachBefore(root);
   sum(depthFirst);
   for (const t of depthFirst) t.children?.sort((a, b) => b.value - a.value);
-  position(eachBefore(root), options);
-  return { root, branches: breadthFirst(root).filter(hasChildren), leaves: leavesOf(root) };
+  const sorted = eachBefore(root);
+  position(sorted, options);
+  const leaves: Tile[] = [];
+  for (const t of sorted) if (t.children === undefined) leaves.push(t);
+  return { root, branches: branchesOf(root), leaves };
 }
-
-const hasChildren = (t: Tile): boolean => t.children !== undefined;
 
 function tile(node: TreemapNode | undefined, depth: number, parent: Tile | undefined): Tile {
   return {
@@ -83,15 +84,18 @@ function tile(node: TreemapNode | undefined, depth: number, parent: Tile | undef
 /** `hierarchy(root)`: a node's children are its model children; an empty list is none. */
 function hierarchy(roots: readonly TreemapNode[]): Tile {
   const root = tile(undefined, 0, undefined);
+  if (roots.length === 0) return root;
   const stack: [Tile, readonly TreemapNode[]][] = [[root, roots]];
   for (let top = stack.pop(); top; top = stack.pop()) {
     const [parent, rows] = top;
-    if (rows.length === 0) continue;
-    parent.children = rows.map((row) => {
-      const child = tile(row, parent.depth + 1, parent);
-      stack.push([child, row.children]);
-      return child;
-    });
+    const depth = parent.depth + 1;
+    const children: Tile[] = [];
+    for (const row of rows) {
+      const child = tile(row, depth, parent);
+      if (row.children.length > 0) stack.push([child, row.children]);
+      children.push(child);
+    }
+    parent.children = children;
   }
   return root;
 }
@@ -108,16 +112,15 @@ function eachBefore(root: Tile): Tile[] {
   return out;
 }
 
-/** d3's node iterator (`descendants()`): level by level. */
-function breadthFirst(root: Tile): Tile[] {
+/** Nodes with children in d3's `descendants()` (breadth-first) order. */
+function branchesOf(root: Tile): Tile[] {
+  if (!root.children) return [];
   const out: Tile[] = [root];
   // The loop reads what it appends.
-  for (const t of out) out.push(...(t.children ?? []));
+  for (const t of out) {
+    for (const child of t.children!) if (child.children) out.push(child);
+  }
   return out;
-}
-
-function leavesOf(root: Tile): Tile[] {
-  return eachBefore(root).filter((t) => !hasChildren(t));
 }
 
 const tileValue = (t: Tile): number => t.value;

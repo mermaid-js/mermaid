@@ -4,7 +4,7 @@
 // gap between neighbouring regions (`research/state-regions.md`). No layout change: only the
 // region frames move, and they hold nothing but their own members; and each composite's title
 // is seated near the top of its title strip (D732).
-import type { LayoutModel, LayoutModelGroup } from '@mermaid-js/core/layout';
+import type { LayoutModel, LayoutModelGroup, UnitProfile } from '@mermaid-js/core/layout';
 import { layered, pxProfile } from '@mermaid-js/core/layout';
 import type { StateModel } from '../parser/index.ts';
 import type { StateRenderContext } from './context.ts';
@@ -46,7 +46,7 @@ export function layoutState(model: StateModel, ctx: StateRenderContext): Complet
   const laid = endsOnPseudoStates((ctx.layout ?? layered)(prepared.graph), nodes, ends);
   const groups = new Map(laid.groups);
   const units = ctx.units ?? pxProfile;
-  if (units.grid === undefined) seatTitles(prepared, groups, units.builder.titlePad);
+  if (units.grid === undefined) seatTitles(prepared, groups, units.builder);
   const dividers = stretchRegions(prepared, groups);
   return { ...laid, groups, dividers, state: prepared };
 }
@@ -70,21 +70,25 @@ export function completeLayout(
 }
 
 /**
- * Seats each composite's title `titlePad / 2` below its frame's top. The engine centres the
- * title in the room above the content, which also holds the gap below the title strip (D732,
- * `groupPadding`), so it would sit low in its strip. On the grid the title stays on the border
- * row.
+ * Seats each composite's title `titlePad / 2` below its frame's top, and at least `groupPad` in
+ * from its left and right borders. The engine centres the title in the room above the content,
+ * which also holds the gap below the title strip (D732, `groupPadding`), so it would sit low in
+ * its strip; and a composite split into `--` regions has zero side padding so its regions tile
+ * border to border, which would otherwise leave a side title flush on the frame. On the grid the
+ * title stays on the border row.
  */
 function seatTitles(
   prepared: StatePrepared,
   groups: Map<string, LayoutModelGroup>,
-  titlePad: number
+  { titlePad, groupPad }: UnitProfile['builder']
 ): void {
   for (const g of prepared.graph.groups) {
     const box = groups.get(g.id);
     if (!g.title || !box) continue;
     const y = box.y - box.height / 2 + titlePad / 2 + g.title.height / 2;
-    groups.set(g.id, { ...box, title: { ...box.title, y } });
+    const reach = Math.max(0, box.width / 2 - groupPad - g.title.width / 2);
+    const x = Math.max(box.x - reach, Math.min(box.x + reach, box.title.x));
+    groups.set(g.id, { ...box, title: { x, y } });
   }
 }
 

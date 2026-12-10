@@ -159,14 +159,15 @@ export function defaultIdPrefix(
   return `mermaid-${(h >>> 0).toString(36)}`;
 }
 
-/** The frozen snapshot of an `initialize()` config. */
-export function snapshot(input: InitializeConfig = {}): Snapshot {
+/** The frozen snapshot of an `initialize()` config; non-plain inputs initialize with defaults. */
+export function snapshot(input?: InitializeConfig): Snapshot {
   const config: Plain = {};
   const options: Plain = {};
-  for (const [k, v] of Object.entries(input)) {
-    if ((INTEGRATOR_KEYS as readonly string[]).includes(k)) options[k] = v;
-    else if (!UNSAFE.has(k)) config[k] = v;
-  }
+  if (isPlain(input))
+    for (const [k, v] of Object.entries(input)) {
+      if ((INTEGRATOR_KEYS as readonly string[]).includes(k)) options[k] = v;
+      else if (!UNSAFE.has(k)) config[k] = v;
+    }
   const merged = mergeInto({}, config) as MermaidConfig;
   // v12's legacy location of the font: `fontFamily` also sets `themeVariables.fontFamily`.
   if (typeof merged.fontFamily === 'string') {
