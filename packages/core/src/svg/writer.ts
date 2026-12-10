@@ -15,9 +15,18 @@ import type {
   EmbeddedSvg,
   GradientRef,
   LinearGradient,
+  LinkTarget,
+  SafeUrl,
   SvgGradient,
   ThemeStyleSheet,
 } from './types.ts';
+
+/** Checked hyperlink metadata attached to a label span or inline box. */
+export interface LabelLink {
+  readonly href: SafeUrl;
+  readonly target?: LinkTarget;
+  readonly title?: string;
+}
 
 /** One run of text with uniform emphasis. */
 export interface LabelSpan {
@@ -35,6 +44,8 @@ export interface LabelSpan {
    * that holds a box, whose lines it then positions itself.
    */
   readonly width?: number;
+  /** Hyperlink wrapping this span or inline box when drawn in SVG. */
+  readonly link?: LabelLink;
 }
 
 /**
@@ -90,6 +101,8 @@ export interface LabelBox {
    * font grows its line. Without it, line `i`'s baseline is `i * lineHeight + baseline`.
    */
   readonly baselines?: readonly number[];
+  /** Called once when an inline label link is flattened inside an enclosing `<a>` (e.g. `click`). */
+  readonly onNestedLink?: () => void;
 }
 
 /**
@@ -321,6 +334,43 @@ function spanAttrs(span: LabelSpan, pos: Attrs | undefined): Attrs | undefined {
 
 const isBox = (span: LabelSpan): span is LabelBoxSpan => span.kind === 'box';
 
+function sameLink(a: LabelLink | undefined, b: LabelLink | undefined): boolean {
+  return (
+    a === b ||
+    (a !== undefined &&
+      b !== undefined &&
+      a.href === b.href &&
+      a.target === b.target &&
+      a.title === b.title)
+  );
+}
+
+function openLink(w: SvgWriter, link: LabelLink, underline: boolean): void {
+  w.open('a', {
+    href: link.href,
+    target: link.target,
+    'text-decoration': underline ? 'underline' : undefined,
+    cursor: 'pointer',
+  });
+  if (link.title) {
+    w.open('title');
+    w.text(link.title);
+    w.close();
+  }
+}
+
+/** Switches the open inline `<a>` to match `link`, returning the now-open link. */
+function switchLink(
+  w: SvgWriter,
+  open: LabelLink | undefined,
+  link: LabelLink | undefined
+): LabelLink | undefined {
+  if (sameLink(open, link)) return open;
+  if (open) w.close();
+  if (link) openLink(w, link, true);
+  return link;
+}
+
 /** Replays `node` into `w` through `open`/`leaf`/`text`/`close`, so the allow-list holds. */
 export function writeFragment(w: SvgWriter, node: SvgFragment): void {
   const children = node.children;
@@ -336,6 +386,66 @@ export function writeFragment(w: SvgWriter, node: SvgFragment): void {
   w.close();
 }
 
+function lineWidth(line: readonly LabelSpan[]): number {
+  let width = 0;
+  for (const span of line) width += span.width ?? 0;
+  return width;
+}
+
+function writeInlineBox(
+  w: SvgWriter,
+  x: number,
+  y: number,
+  span: LabelBoxSpan,
+  attrs: Attrs | undefined,
+  inAnchor: boolean
+): boolean {
+  const at = translate(x, y);
+  w.open('g', {
+    class: attrs?.class,
+    fill: attrs?.fill,
+    style: attrs?.style,
+    transform: attrs?.transform === undefined ? at : transforms(attrs.transform, at),
+  });
+  if (span.link && !inAnchor) {
+    openLink(w, span.link, false);
+    writeFragment(w, span.node);
+    w.close();
+    w.close();
+    return false;
+  }
+  writeFragment(w, span.node);
+  w.close();
+  return span.link !== undefined;
+}
+
+function writeTextLine(
+  w: SvgWriter,
+  line: readonly LabelSpan[],
+  x: number,
+  y: number,
+  inAnchor: boolean
+): boolean {
+  if (line.length === 0) {
+    w.open('tspan', { x, y });
+    w.text(' ');
+    w.close();
+    return false;
+  }
+  let anchor: LabelLink | undefined;
+  let nested = false;
+  for (let j = 0; j < line.length; j++) {
+    const span = line[j] as LabelSpan;
+    if (inAnchor) nested ||= span.link !== undefined;
+    else anchor = switchLink(w, anchor, span.link);
+    w.open('tspan', spanAttrs(span, j === 0 ? { x, y } : undefined));
+    w.text(span.text);
+    w.close();
+  }
+  if (anchor) w.close();
+  return nested;
+}
+
 /**
  * A label with inline boxes: every line is placed from its measured widths, with
  * `text-anchor: start`, so the text after a box starts where the box ends. The text is one
@@ -347,21 +457,23 @@ function writeBoxed(
   box: LabelBox,
   cx: number,
   cy: number,
-  attrs: Attrs | undefined
+  attrs: Attrs | undefined,
+  inAnchor: boolean
 ): void {
   const top = cy - box.height / 2;
   const left = box.left === true && box.width !== undefined ? cx - box.width / 2 : undefined;
   const boxes: { x: number; y: number; span: LabelBoxSpan }[] = [];
   let open = false;
+  let nested = false;
   for (let i = 0; i < box.lines.length; i++) {
     const line = box.lines[i] as readonly LabelSpan[];
     const y = top + (box.baselines?.[i] ?? i * box.lineHeight + box.baseline);
-    let width = 0;
-    for (const span of line) width += span.width ?? 0;
-    let x = left === undefined ? cx - width / 2 : left + (box.indents?.[i] ?? 0);
+    let x = left === undefined ? cx - lineWidth(line) / 2 : left + (box.indents?.[i] ?? 0);
     let placed = false;
+    let anchor: LabelLink | undefined;
     for (const span of line) {
       if (isBox(span)) {
+        anchor = switchLink(w, anchor, undefined);
         boxes.push({ x, y: y - span.baseline, span });
         placed = false;
       } else {
@@ -369,6 +481,8 @@ function writeBoxed(
           w.open('text', { ...attrs, 'text-anchor': 'start', 'xml:space': 'preserve' });
           open = true;
         }
+        if (inAnchor) nested ||= span.link !== undefined;
+        else anchor = switchLink(w, anchor, span.link);
         w.open('tspan', spanAttrs(span, placed ? undefined : { x, y }));
         w.text(span.text);
         w.close();
@@ -376,20 +490,17 @@ function writeBoxed(
       }
       x += span.width ?? 0;
     }
+    if (anchor) w.close();
   }
   if (open) w.close();
   for (const { x, y, span } of boxes) {
-    const at = translate(x, y);
-    w.open('g', {
-      class: attrs?.class,
-      fill: attrs?.fill,
-      style: attrs?.style,
-      transform: attrs?.transform === undefined ? at : transforms(attrs.transform, at),
-    });
-    writeFragment(w, span.node);
-    w.close();
+    if (writeInlineBox(w, x, y, span, attrs, inAnchor)) nested = true;
   }
+  if (nested) box.onNestedLink?.();
 }
+
+const plainSingle = (only: LabelSpan | undefined, inAnchor: boolean): only is LabelSpan =>
+  only !== undefined && !isBox(only) && !spanAttrs(only, undefined) && (!only.link || inAnchor);
 
 // Written through the primitives, so both backings agree by construction.
 function writeLabel(
@@ -397,7 +508,8 @@ function writeLabel(
   box: LabelBox,
   cx: number,
   cy: number,
-  attrs: Attrs | undefined
+  attrs: Attrs | undefined,
+  inAnchor: boolean
 ): void {
   const lines = box.lines;
   if (lines.length === 0) return;
@@ -405,7 +517,8 @@ function writeLabel(
   const left = box.left === true && box.width !== undefined ? cx - box.width / 2 : undefined;
   const top = cy - box.height / 2;
   const only = lines.length === 1 && first.length === 1 ? first[0] : undefined;
-  if (only && !isBox(only) && !spanAttrs(only, undefined)) {
+  if (plainSingle(only, inAnchor)) {
+    if (only.link) box.onNestedLink?.();
     w.open('text', {
       ...attrs,
       x: left === undefined ? cx : left + (box.indents?.[0] ?? 0),
@@ -417,7 +530,7 @@ function writeLabel(
     return;
   }
   if (lines.some((line) => line.some(isBox))) {
-    writeBoxed(w, box, cx, cy, attrs);
+    writeBoxed(w, box, cx, cy, attrs, inAnchor);
     return;
   }
   w.open('text', {
@@ -425,24 +538,14 @@ function writeLabel(
     'text-anchor': left === undefined ? 'middle' : 'start',
     'xml:space': 'preserve',
   });
+  let nested = false;
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i] as readonly LabelSpan[];
     const y = top + i * box.lineHeight + box.baseline;
     const x = left === undefined ? cx : left + (box.indents?.[i] ?? 0);
-    if (line.length === 0) {
-      w.open('tspan', { x, y });
-      w.text(' ');
-      w.close();
-      continue;
-    }
-    for (let j = 0; j < line.length; j++) {
-      const span = line[j] as LabelSpan;
-      w.open('tspan', spanAttrs(span, j === 0 ? { x, y } : undefined));
-      w.text(span.text);
-      w.close();
-    }
+    if (writeTextLine(w, lines[i] as readonly LabelSpan[], x, y, inAnchor)) nested = true;
   }
   w.close();
+  if (nested) box.onNestedLink?.();
 }
 
 /**
@@ -466,6 +569,7 @@ function attrValue(
 class Stream implements StreamSvgWriter {
   private out = '';
   private readonly stack: string[] = [];
+  private anchorDepth = 0;
   private pending = false;
   private readonly ref: string | undefined;
   private referred = false;
@@ -530,11 +634,13 @@ class Stream implements StreamSvgWriter {
     this.begin(tag, attrs);
     this.pending = true;
     this.stack.push(tag);
+    if (tag === 'a') this.anchorDepth++;
   }
 
   close(): void {
     const tag = this.stack.pop();
     if (tag === undefined) throw new Error('SvgWriter.close() without a matching open()');
+    if (tag === 'a') this.anchorDepth--;
     if (this.pending) {
       this.out += '/>';
       this.pending = false;
@@ -567,7 +673,7 @@ class Stream implements StreamSvgWriter {
   }
 
   label(box: LabelBox, x: number, y: number, attrs?: Attrs): void {
-    writeLabel(this, box, x, y, attrs);
+    writeLabel(this, box, x, y, attrs, this.anchorDepth > 0);
   }
 
   path(): PathBuilder {
@@ -596,6 +702,7 @@ class Stream implements StreamSvgWriter {
 class Tree implements TreeSvgWriter {
   private readonly compact = new CompactTree();
   private readonly stack: number[] = [0];
+  private anchorDepth = 0;
   private user: UserGradients | undefined;
 
   constructor(
@@ -620,11 +727,13 @@ class Tree implements TreeSvgWriter {
   open(tag: AllowedTag, attrs?: Attrs): void {
     const own = this.dataAst ? attrs : withoutAst(attrs);
     this.stack.push(this.compact.appendElement(this.current, tag, own));
+    if (tag === 'a') this.anchorDepth++;
   }
 
   close(): void {
     if (this.stack.length === 1) throw new Error('SvgWriter.close() without a matching open()');
-    this.stack.pop();
+    const id = this.stack.pop() as number;
+    if (this.compact.tagOf(id) === 'a') this.anchorDepth--;
   }
 
   leaf(tag: AllowedTag, attrs?: Attrs): void {
@@ -644,7 +753,7 @@ class Tree implements TreeSvgWriter {
   }
 
   label(box: LabelBox, x: number, y: number, attrs?: Attrs): void {
-    writeLabel(this, box, x, y, attrs);
+    writeLabel(this, box, x, y, attrs, this.anchorDepth > 0);
   }
 
   path(): PathBuilder {

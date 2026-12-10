@@ -33,4 +33,11 @@ export type {
   LabelBoxes,
   LabelRequest,
 } from './inline.ts';
-export type { InlineBox, LabelBox, LabelBoxSpan, LabelSpan, SvgFragment } from '../svg/writer.ts';
+export type {
+  InlineBox,
+  LabelBox,
+  LabelBoxSpan,
+  LabelLink,
+  LabelSpan,
+  SvgFragment,
+} from '../svg/writer.ts';
