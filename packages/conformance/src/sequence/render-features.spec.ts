@@ -63,7 +63,7 @@ describe('participants', () => {
     const rx = (svg: string): string | undefined =>
       /<rect class="actor"[^>]* rx="([\d.]+)"/.exec(svg)?.[1];
     expect(rx(await render('A->>B: x'))).toBe('6');
-    expect(rx(await render('A->>B: x', '  theme: default'))).toBe('3');
+    expect(rx(await render('A->>B: x', '  theme: forest'))).toBe('3');
     expect(rx(await render('A->>B: x', '  themeVariables:\n    actorRadius: 10'))).toBe('10');
   });
 });
@@ -124,7 +124,7 @@ describe('message label above its line (#1237, D723)', () => {
       });
   let classic: Mermaid;
   beforeAll(async () => {
-    classic = sequenceApi('default');
+    classic = sequenceApi('forest');
     await classic.render('warm', 'sequenceDiagram\n  A->>B: x');
   });
   const baselineSvg = async (name: string): Promise<string> =>
@@ -222,14 +222,14 @@ describe('notes, frames, activations, rects and boxes', () => {
     for (const r of [plain, coloured]) expect(r).not.toMatch(/ (stroke|filter)=/);
   });
 
-  it("takes the default theme's tertiary colour for a colourless rect, as v12 (#774, D656)", async () => {
+  it("takes the default theme's tertiary colour for a colourless rect (D907)", async () => {
     const svg = await fixtureSvg(
       'should-render-sequence-rect-with-theme-aware-default-background-default-theme.mmd'
     );
     expect(tag(svg, /class="rect"/)).toContain('fill="var(--_rcb)"');
-    // The tertiary item fill, which `default` pins where v12 keeps it under an override.
-    expect(svg).toContain('--_rcb:var(--mermaid-rectBkgColor,var(--_cv3))');
-    expect(svg).toContain('--_cv3:var(--mermaid-canvasItemBkg3,#f9ffec)');
+    // D907: `default` chains rectBkgColor through clusterBkg to tertiaryColor (#f8f9fd).
+    expect(svg).toContain('--_rcb:var(--mermaid-rectBkgColor,var(--_cb))');
+    expect(svg).toContain('--_t:var(--mermaid-tertiaryColor,#f8f9fd)');
   });
 });
 
@@ -247,9 +247,9 @@ describe('theme variables (D152)', () => {
     expect(tag(svg, /class="activation0"/)).toContain('fill="var(--_mb)"');
   });
 
-  it('writes the drop shadow in the redux themes and none in the classic ones', async () => {
+  it('writes the drop shadow in the default and redux themes and none in the classic ones', async () => {
     expect(await render('A->>B: x')).toContain('filter="var(--_ds)"');
-    expect(await render('A->>B: x', '  theme: default')).not.toContain('filter=');
+    expect(await render('A->>B: x', '  theme: forest')).not.toContain('filter=');
   });
 
   it('reads the v12 sequence colour variables, which themeVariables override', async () => {
@@ -318,7 +318,7 @@ describe('review fixes (#143)', () => {
     const svg = await render(
       'participant A\nparticipant B\nautonumber\nB()<<->>A: y\nA/|-()B: r2\nB()/|-A: r3',
       // v12 classic numbers; neo moves a bidirectional start 3 more (messageEndGap).
-      '  theme: default'
+      '  theme: forest'
     );
     const lines = [...svg.matchAll(/<line class="messageLine0"[^>]*>/g)].map((m) => m[0]);
     const attr = (l: string, a: string): number =>
@@ -385,14 +385,14 @@ describe('v12 neo geometry as theme variables (#194, D152)', () => {
     const neo = lifelines(await render(KINDS));
     expect(new Set(Object.values(neo)).size).toBe(1);
     // v12 classic: the box height 65, the stick figure 80, the database 65 + 2 × 5.
-    const classic = lifelines(await render(KINDS, '  theme: default'));
+    const classic = lifelines(await render(KINDS, '  theme: forest'));
     expect(classic).toEqual({ P: 65, A: 80, D: 75, C: 65 });
   });
 
   it('scales the stick figure to the 44 px glyph band in redux (v12 15 × 44 / 65)', async () => {
     const r = (svg: string): number => attr(group(svg, 'actor'), /<circle[^>]* r="([\d.]+)"/);
     expect(r(await render(KINDS))).toBeCloseTo((15 * 44) / 65, 1);
-    expect(r(await render(KINDS, '  theme: default'))).toBe(15);
+    expect(r(await render(KINDS, '  theme: forest'))).toBe(15);
   });
 
   /** The y of every bounding point of the database's top cylinder, bulges included. */
@@ -407,7 +407,7 @@ describe('v12 neo geometry as theme variables (#194, D152)', () => {
     expect(Math.min(...ys)).toBeCloseTo(0, 2);
     expect(Math.max(...ys)).toBeCloseTo(44, 2);
     // Classic: width / 3 = 50 tall plus its bottom end's ry (25 / 3.5), from the box top.
-    const classic = cylinder(await render(KINDS, '  theme: default'));
+    const classic = cylinder(await render(KINDS, '  theme: forest'));
     expect(Math.max(...classic) - Math.min(...classic)).toBeCloseTo(50, 1);
   });
 
@@ -453,7 +453,7 @@ describe('v12 neo geometry as theme variables (#194, D152)', () => {
     const [box] = heights(neo, 'participant');
     // Top and bottom row, front and back rect each.
     expect(heights(neo, 'collections')).toEqual(Array(4).fill(box! - 6));
-    const classic = await render(KINDS, '  theme: default');
+    const classic = await render(KINDS, '  theme: forest');
     const [classicBox] = heights(classic, 'participant');
     expect(heights(classic, 'collections')).toEqual(Array(4).fill(classicBox));
   });
@@ -465,7 +465,7 @@ describe('v12 neo geometry as theme variables (#194, D152)', () => {
       return Math.max(...ys) - Math.min(...ys);
     };
     expect(tab(await render('loop every minute\nA->>B: x\nend'))).toBe(35);
-    expect(tab(await render('loop every minute\nA->>B: x\nend', '  theme: default'))).toBe(20);
+    expect(tab(await render('loop every minute\nA->>B: x\nend', '  theme: forest'))).toBe(20);
   });
 
   it('stops messages 3 px further short in redux, from messageEndGap', async () => {

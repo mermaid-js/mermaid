@@ -186,10 +186,10 @@ describe('mindmap config (#390, spec #294 "Config")', () => {
   });
 
   it('honours mindmap.theme, over the top-level theme', async () => {
-    const plain = await withInit({ theme: 'default' });
+    const plain = await withInit({ theme: 'forest' });
     expect(plain.svg).not.toBe((await withInit({})).svg);
-    expect((await withInit({ mindmap: { theme: 'default' } })).svg).toBe(plain.svg);
-    expect((await withInit({ theme: 'dark', mindmap: { theme: 'default' } })).svg).toBe(plain.svg);
+    expect((await withInit({ mindmap: { theme: 'forest' } })).svg).toBe(plain.svg);
+    expect((await withInit({ theme: 'dark', mindmap: { theme: 'forest' } })).svg).toBe(plain.svg);
   });
 
   it('ignores useWidth and layoutAlgorithm without a warning', async () => {

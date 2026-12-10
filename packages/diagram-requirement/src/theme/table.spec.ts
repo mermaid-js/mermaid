@@ -30,7 +30,8 @@ const OWN = [
   'requirementEdgeLabelBackground',
   'requirementEdgeLabelColor',
 ];
-const CLASSIC = ['default', 'dark', 'forest', 'neutral', 'base'] as const;
+const CLASSIC = ['forest', 'neutral', 'base'] as const;
+const DEFAULT = ['default', 'dark'] as const;
 const REDUX = ['redux', 'redux-dark', 'redux-color', 'redux-dark-color'] as const;
 const NEO = ['neo', 'neo-dark'] as const;
 
@@ -57,15 +58,17 @@ describe('the requirement theme table (D435)', () => {
     }
   });
 
-  it('draws v12 classic geometry in the classic themes and v12 neo in redux and neo', async () => {
+  it('draws v12 classic geometry in classic, 1.5 px neo in default, and 2 px neo in redux/neo', async () => {
     for (const name of CLASSIC) expect(geometry(await themed(name)), name).toEqual([1.3, 1, 1]);
+    for (const name of DEFAULT) expect(geometry(await themed(name)), name).toEqual([1.5, 1.5, 0.8]);
     for (const name of [...REDUX, ...NEO])
       expect(geometry(await themed(name)), name).toEqual([2, 2, 0.8]);
   });
 
   it('widens the neo lines, markers and outline with strokeWidth, never the classic ones', async () => {
     expect(geometry(await themed('redux', { strokeWidth: 5 }))).toEqual([5, 5, 0.8]);
-    expect(geometry(await themed('default', { strokeWidth: 5 }))).toEqual([1.3, 1, 1]);
+    expect(geometry(await themed('default', { strokeWidth: 5 }))).toEqual([5, 5, 0.8]);
+    expect(geometry(await themed('forest', { strokeWidth: 5 }))).toEqual([1.3, 1, 1]);
     expect(
       geometry(await themed('neo', { requirementBorderSize: 3, relationArrowScale: 1 }))
     ).toEqual([3, 2, 1]);
@@ -80,17 +83,17 @@ describe('the requirement theme table (D435)', () => {
         'requirementTextColor',
         'relationColor',
       ].map((v) => t.value(v))
-    ).toEqual(['#ececff', '#9370db', '#333333', '#333333']);
+    ).toEqual(['#f0f1fe', '#6a6fdc', '#1f2240', '#6b7090']);
     const dark = await themed('dark');
     expect([dark.value('relationColor'), dark.value('relationLabelColor')]).toEqual([
-      '#d3d3d3',
-      '#cccccc',
+      '#8e93b5',
+      '#e8e9f7',
     ]);
     // The text ink is `nodeTextColor` where a theme writes one, else `textColor` (v12's
     // `nodeTextColor || textColor`): each v12 render's `span { color }`.
     const INK: Readonly<Record<string, string>> = {
-      default: '#333333',
-      dark: '#cccccc',
+      default: '#1f2240',
+      dark: '#e8e9f7',
       forest: '#000000',
       neutral: '#000000',
       base: '#333333',
@@ -149,13 +152,13 @@ describe('the requirement theme table (D435)', () => {
   });
 
   it('fills relation labels with edgeLabelBackground, the theme background by default (D628)', async () => {
-    for (const name of [...CLASSIC, ...NEO, ...REDUX]) {
+    for (const name of [...DEFAULT, ...CLASSIC, ...NEO, ...REDUX]) {
       const t = await themed(name, { edgeLabelBackground: '#abcdef' });
       expect(t.value('relationLabelBackground'), name).toBe('#abcdef');
     }
     // v12's redux `requirementEdgeLabelBackground` literals are gone: every family takes the
     // background, redux-dark's #333333 included.
-    for (const name of [...CLASSIC, ...NEO, ...REDUX]) {
+    for (const name of [...DEFAULT, ...CLASSIC, ...NEO, ...REDUX]) {
       const t = await themed(name);
       expect(t.value('relationLabelBackground'), name).toBe(t.value('background'));
     }
@@ -198,7 +201,7 @@ describe('the requirement theme table (D435)', () => {
     });
     expect([v12.value('relationLabelBackground'), v12.value('relationLabelColor')]).toEqual([
       '#fff2cc',
-      '#333333',
+      '#1f2240',
     ]);
     // The ink: an author's requirementEdgeLabelColor reaches the tag, relationLabelColor wins.
     expect(

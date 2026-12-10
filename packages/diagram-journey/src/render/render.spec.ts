@@ -556,20 +556,20 @@ describe('journey render: legend, title and activity line', () => {
 });
 
 describe('journey render: theme variables (#327)', () => {
-  it('fills the eight section slots from fillType0–7, v12 default theme values', () => {
+  it('fills the eight section slots from fillType0–7, default theme values (D907)', () => {
     const { tree } = render(fixture('eight-sections'), { cssVariables: false });
     const fills = byClass(tree, 'journey-section').map((b) =>
       tree.getAttr(tree.children(b)[0]!, 'fill')
     );
     expect(fills).toEqual([
-      '#ececff',
-      '#ffffde',
-      '#ffecfe',
-      '#deffe0',
-      '#ecfffe',
-      '#ffdee0',
-      '#ffefec',
-      '#defbff',
+      '#f0f1fe',
+      '#feeaf2',
+      '#e7f5e0',
+      '#f2edfe',
+      '#fdebee',
+      '#e2f7e5',
+      '#e7f1fe',
+      '#d9f7fc',
     ]);
   });
 

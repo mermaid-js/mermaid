@@ -42,7 +42,7 @@ const LIGHT: Readonly<Record<string, readonly number[]>> = {
   emSwimlaneBackgroundStroke: [240, 240, 240],
 };
 
-/** v12 `theme-dark.js:419-433` as v12 resolved it. */
+/** `dark` theme values (`default` family dark + `eventmodeling` dark literals, D907). */
 const DARK: Readonly<Record<string, readonly number[]>> = {
   emUiFill: [45, 45, 45],
   emUiStroke: [85, 85, 85],
@@ -54,10 +54,10 @@ const DARK: Readonly<Record<string, readonly number[]>> = {
   emCommandStroke: [92, 109, 140],
   emEventFill: [124, 95, 62], // hsl(32, 33.33%, 36.47%)
   emEventStroke: [140, 117, 92],
-  emSwimlaneBackgroundOdd: [64, 64, 64], // hsl(0, 0%, 25%)
-  emSwimlaneBackgroundStroke: [82, 82, 82], // hsl(0, 0%, 32%)
-  emRelationStroke: [211, 211, 211], // lightgrey
-  emArrowhead: [211, 211, 211],
+  emSwimlaneBackgroundOdd: [29, 30, 47], // lightenHsl(#13141f, 5%)
+  emSwimlaneBackgroundStroke: [42, 44, 69], // lightenHsl(#13141f, 12%)
+  emRelationStroke: [142, 147, 181], // #8e93b5
+  emArrowhead: [142, 147, 181],
 };
 
 describe('event modeling theme table', () => {
@@ -68,11 +68,11 @@ describe('event modeling theme table', () => {
       expect(t.value('emRelationStroke'), name).toBe(t.value('lineColor'));
       expect(t.value('emArrowhead'), name).toBe(t.value('lineColor'));
     }
-    near((await resolve('default')).rgba('emRelationStroke'), [51, 51, 51]);
+    near((await resolve('default')).rgba('emRelationStroke'), [107, 112, 144]);
     near((await resolve('neutral')).rgba('emArrowhead'), [102, 102, 102]);
   });
 
-  it("gives dark v12 dark's values", async () => {
+  it("gives dark the dark theme's values", async () => {
     const t = await resolve('dark');
     for (const [v, want] of Object.entries(DARK)) near(t.rgba(v), want);
   });
@@ -114,9 +114,9 @@ describe('event modeling theme table', () => {
     expect(t.value('emTextColor')).toBe('#ff0000');
     const author = await resolve('forest', { lineColor: '#00ff00' });
     near(author.rgba('emRelationStroke'), [0, 255, 0]);
-    // `default` keeps v12's `#333333` under a `lineColor` override (`canvasLineColor`, D656).
-    const kept = await resolve('default', { lineColor: '#00ff00' });
-    near(kept.rgba('emRelationStroke'), [0x33, 0x33, 0x33]);
+    // `default` follows an author's `lineColor` override (D907).
+    const defAuthor = await resolve('default', { lineColor: '#00ff00' });
+    near(defAuthor.rgba('emRelationStroke'), [0, 255, 0]);
   });
 
   it('defaults emArrowhead to emRelationStroke across every built-in theme (D814)', async () => {

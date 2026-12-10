@@ -97,7 +97,7 @@ describe('sizes', () => {
   });
 
   it('takes the shape padding from the theme, over block.padding in the classic themes', async () => {
-    const { model, resolved } = parsedBlock('---\nconfig:\n  theme: default\n---\nblock\na');
+    const { model, resolved } = parsedBlock('---\nconfig:\n  theme: base\n---\nblock\na');
     const classic = await blockTestTheme(resolved);
     const at = (padding: number) =>
       layoutBlock(model, blockTestContext(classic, { padding }, gridMeasurer)).blocks[0]!.cell;

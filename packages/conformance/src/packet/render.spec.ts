@@ -440,7 +440,7 @@ describe('packet render: theme', () => {
       sizes: ['12', '10', '14'],
     });
     expect(await render({ ...lit, theme: 'default' })).toEqual(inks('black', '#efefef'));
-    expect(await render({ ...lit, theme: 'dark' })).toEqual(inks('#e0dfdf', '#333333'));
+    expect(await render({ ...lit, theme: 'dark' })).toEqual(inks('#e8e9f7', '#13141f'));
     const neoDark = await render({ ...lit, theme: 'neo-dark' });
     expect(neoDark.fill).not.toBe('#efefef');
     expect(neoDark.label).not.toBe('black');
@@ -458,7 +458,7 @@ describe('packet render: theme', () => {
     const p = await render(config);
     expect([p.start, p.end, p.title, p.strokeWidth, p.sizes[0]]).toEqual([
       'red',
-      '#e0dfdf',
+      '#e8e9f7',
       '#123456',
       '3',
       '16',

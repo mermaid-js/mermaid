@@ -15,17 +15,17 @@ import {
   checkUrl,
   translate,
   type Attrs,
-  type OutlinePaint,
   type SafeValue,
   type SvgWriter,
 } from '@mermaid-js/core/svg';
+import { clusterPaint, drawCluster, type ClusterPaint } from '@mermaid-js/shared/svg/cluster';
 import {
   ANIMATED_DASH,
   animateEdge,
   clickCursor,
   cls,
+  clusterPaletteSlots,
   openSvgRoot,
-  paletteSlots,
   textElement,
   placeTitle,
   titledViewBox,
@@ -201,7 +201,6 @@ function inset(
 
 type ThemeOf = FlowRenderContext['theme'];
 type Color = ReturnType<ThemeOf['color']>;
-type Length = ReturnType<ThemeOf['length']>;
 
 export interface Paints {
   readonly heads: Arrowheads;
@@ -214,7 +213,7 @@ export interface Paints {
   readonly shape: Attrs;
   readonly line: Attrs;
   readonly head: MarkerPaint;
-  readonly cluster?: { fill: Color; stroke: OutlinePaint; strokeWidth: Length; text: Color };
+  readonly cluster?: ClusterPaint;
   /**
    * A lane's border: clusterBorder as a colour, never the gradient (v12's swimlane styles forced
    * `stroke: clusterBorder` on lanes without a palette slot). Set only under the swimlane engine.
@@ -247,15 +246,7 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
   const heads = arrowheads(theme);
   const node = nodePaint(theme, () => flow.nodes.some((v) => usesPlain(v.shape)));
   // Under the swimlane engine loose nodes sit in a lane, which flowchart's model does not have.
-  const cluster =
-    flow.groups.length > 0 || lanes
-      ? {
-          fill: theme.color('clusterBkg'),
-          stroke: theme.outline('clusterBorder'),
-          strokeWidth: theme.length('clusterStrokeWidth'),
-          text: theme.color('titleColor'),
-        }
-      : undefined;
+  const cluster = flow.groups.length > 0 || lanes ? clusterPaint(theme) : undefined;
   const collapsedLine = flow.nodes.some((v) => v.shape === 'collapsedGroup')
     ? { stroke: theme.color('clusterBorder') }
     : undefined;
@@ -267,7 +258,7 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
   const embedBkg = flow.nodes.some((v) => v.block === 'embed')
     ? theme.color('embedBkg')
     : undefined;
-  const slot = paletteSlots(theme);
+  const slot = clusterPaletteSlots(theme);
   const slotOf = (view: Pick<NodeView, 'order'>): PaletteTint | undefined =>
     view.order === undefined ? undefined : slot(view.order);
   const labelPaint = flow.edges.some((e) => e.label.width > 0)
@@ -406,32 +397,17 @@ function drawClusters(scene: Scene): void {
   const cluster = paint.cluster!;
   w.open('g', { class: 'clusters' });
   const plain: PlainCluster = (g, box) => {
-    const fill = g.style.shape.fill;
-    const slot = paint.slotOf(g);
-    w.open('g', {
-      class: 'cluster' + cls(g.classes),
-      'data-id': g.id,
-      'data-ast': g.ast,
-      'data-color-id': slot?.id,
-    });
     // The author's `style` / `classDef` still wins over the palette (spread after).
-    w.outline('group', 'rect', {
-      x: box.x - box.width / 2,
-      y: box.y - box.height / 2,
-      width: box.width,
-      height: box.height,
-      fill: slot?.fill ?? cluster.fill,
-      stroke: slot?.stroke ?? cluster.stroke,
-      'stroke-width': cluster.strokeWidth,
+    drawCluster(w, box, cluster, {
+      class: 'cluster' + cls(g.classes),
+      id: g.id,
+      ast: g.ast,
+      label: g.label,
+      slot: paint.slotOf(g),
       filter: paint.node.shadow,
-      ...g.style.shape,
+      style: g.style,
+      theme: ctx.theme,
     });
-    w.label(g.label, box.title.x, box.title.y, {
-      class: 'cluster-label',
-      fill: (fill && ctx.theme.ink(fill)) || cluster.text,
-      ...g.style.text,
-    });
-    w.close();
   };
   if (scene.lanes) scene.lanes(scene, plain);
   else

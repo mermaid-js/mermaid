@@ -471,13 +471,12 @@ describe('theme table (D331, D541, D813)', () => {
     const border = attrs(r.svg, /<rect class="node-bkg"([^>]*)\/>/);
     expect(border.stroke).toBe('var(--_agc)');
     expect(border['stroke-width']).toBe('var(--_agw)');
-    expect(r.svg).toContain('--_aec:var(--mermaid-archEdgeColor,var(--_dl))');
+    expect(r.svg).toContain('--_aec:var(--mermaid-archEdgeColor,var(--_l))');
     expect(r.svg).toContain('--_aea:var(--mermaid-archEdgeArrowColor,var(--_aec))');
     expect(r.svg).toContain('--_aew:var(--mermaid-archEdgeWidth,3px)');
     expect(r.svg).toContain('--_agw:var(--mermaid-archGroupBorderWidth,2px)');
-    // v12's constructor-time border (`#c7c7f1` in default), not today's primaryBorderColor.
     expect(r.svg).toContain(
-      '--_agc:var(--mermaid-archGroupBorderColor,var(--mermaid-primaryBorderColor,#c7c7f1))'
+      '--_agc:var(--mermaid-archGroupBorderColor,var(--mermaid-primaryBorderColor,#6a6fdc))'
     );
   });
 
@@ -517,8 +516,8 @@ describe('theme table (D331, D541, D813)', () => {
   it('keeps default built-in arrowhead colours unchanged without overrides (D813)', async () => {
     const src = `${PAIR}  a:R --> L:b\n`;
     const expected: readonly (readonly [ThemeName, string])[] = [
-      ['default', '#333333'],
-      ['dark', '#d3d3d3'],
+      ['default', '#6b7090'],
+      ['dark', '#8e93b5'],
       ['forest', '#000000'],
       ['neutral', '#666666'],
       ['base', '#0b0b0b'],

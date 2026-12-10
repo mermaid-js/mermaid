@@ -94,8 +94,11 @@ function v12Palette(theme: string): string[] {
     .map((c) => c.trim());
 }
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 describe('plotColorArray against v12 12.2.0 (#506, D381)', () => {
-  it.each(THEME_NAMES)("%s: v12's ten chart colours, as written", async (theme) => {
+  it.each(V12_THEMES)("%s: v12's ten chart colours, as written", async (theme) => {
     const now = createTheme(await loadTheme(theme), { cssVariables: false });
     const old = v12Palette(theme);
     expect(old).toHaveLength(10);

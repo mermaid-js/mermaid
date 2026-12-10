@@ -5,7 +5,7 @@
 // literal, so the `usedBy` scan sees it. No theme-name, `look` or hand-drawn branch (D227).
 import type { RenderContext } from '@mermaid-js/core';
 import type { Paint } from '@mermaid-js/core/svg';
-import { paletteSlots, type PaletteTint } from '@mermaid-js/shared/svg/document';
+import { clusterPaletteSlots, type PaletteTint } from '@mermaid-js/shared/svg/document';
 import type { EventModelKind } from '../model.ts';
 
 type Theme = RenderContext['theme'];
@@ -38,7 +38,7 @@ export interface Paints {
  */
 export function paints(theme: Theme, slots = false): Paints {
   return {
-    ...(slots ? { laneSlot: paletteSlots(theme) } : {}),
+    ...(slots ? { laneSlot: clusterPaletteSlots(theme) } : {}),
     kind: {
       ui: { fill: theme.color('emUiFill'), stroke: theme.color('emUiStroke') },
       pcr: { fill: theme.color('emProcessorFill'), stroke: theme.color('emProcessorStroke') },

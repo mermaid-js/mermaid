@@ -115,7 +115,7 @@ describe('the redux family (D151)', () => {
     expect((await literal('redux-dark')).palette('borderColorArray')).toEqual([]);
   });
 
-  it.each(['default', 'dark', 'forest', 'neutral', 'base', 'neo', 'neo-dark'] as const)(
+  it.each(['forest', 'neutral', 'base', 'neo', 'neo-dark'] as const)(
     '%s carries no per-subgraph palette, and twelve cScale slots (D258)',
     async (name) => {
       const t = await literal(name);
@@ -193,13 +193,15 @@ describe('palette overrides through themeVariables (D152)', () => {
       '#800000'
     );
     expect((await literal('default', { primaryColor: '#ff0000' })).palette('cScale')[0]).toBe(
-      '#8686ff'
+      '#a9adf0'
     );
   });
 
   it("switches to the darkMode palettes on the author's darkMode only (D258)", async () => {
-    expect((await literal('dark')).palette('cScaleLabel')[1]).toBe('#d3d3d3');
-    expect((await literal('dark', { darkMode: true })).palette('cScaleLabel')[1]).toBe('#000000');
+    expect((await literal('neutral')).palette('cScaleLabel')[1]).toBe('#333333');
+    expect((await literal('neutral', { darkMode: true })).palette('cScaleLabel')[1]).toBe(
+      '#000000'
+    );
   });
 
   it('drops an unsafe palette with THEME_VARIABLE_DROPPED and keeps the theme value', async () => {

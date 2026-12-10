@@ -5,7 +5,6 @@ import type { FlowchartDiagramConfig } from '@mermaid-js/core/config';
 /** Defaults of the `flowchart` config section. */
 export const flowchartConfigDefaults: FlowchartDiagramConfig = {
   "useMaxWidth": true,
-  "theme": "redux-color",
   "titleTopMargin": 25,
   "subGraphTitleMargin": {
     "top": 0,

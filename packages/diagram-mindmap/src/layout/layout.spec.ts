@@ -10,7 +10,7 @@ import { layoutMindmap } from './layout.ts';
 
 /** The one node of a root-only mindmap, laid out with `config` over the defaults. */
 async function only(label: string, shape: MindmapShape, config = {}, icon?: string) {
-  const ctx = contextFor(tree, await themeNamed(), config);
+  const ctx = contextFor(tree, await themeNamed('base'), config);
   const layout = layoutMindmap(fixtureModel([{ label, shape, depth: 0, icon }]), ctx);
   return layout.mindmap.nodes[0]!;
 }
@@ -19,7 +19,7 @@ const size = (n: { width: number; height: number }) => [n.width, n.height];
 
 /** The node of a root-only mindmap with `node`, laid out with `config` over the defaults. */
 async function labelled(node: Omit<FixtureNode, 'depth'>, config = {}) {
-  const ctx = contextFor(tree, await themeNamed(), config);
+  const ctx = contextFor(tree, await themeNamed('base'), config);
   return layoutMindmap(fixtureModel([{ ...node, depth: 0 }]), ctx).mindmap.nodes[0]!;
 }
 
@@ -268,7 +268,7 @@ describe('the graph', () => {
 
 describe('config', () => {
   it('takes numeric strings, as v12 and flowchart do', async () => {
-    const ctx = contextFor(tree, await themeNamed(), {
+    const ctx = contextFor(tree, await themeNamed('base'), {
       mindmap: { padding: '5', maxNodeWidth: '150' } as never,
     });
     const n = layoutMindmap(fixtureModel([{ label: 'aaaa bbbb cccc dddd', depth: 0 }]), ctx).mindmap
@@ -304,7 +304,7 @@ describe('config', () => {
   });
 
   it('warns and uses the default for a padding or width it cannot take (pitfall 22)', async () => {
-    const ctx = contextFor(tree, await themeNamed(), {
+    const ctx = contextFor(tree, await themeNamed('base'), {
       mindmap: { padding: -1, maxNodeWidth: 'wide' as never },
     });
     const n = layoutMindmap(fixtureModel([{ label: 'abcd', depth: 0 }]), ctx).mindmap.nodes[0]!;
@@ -317,7 +317,7 @@ describe('config', () => {
 });
 
 describe('family geometry from the theme (D152, D288)', () => {
-  async function inTheme(name: 'redux-color' | 'neo' | 'default', shape: MindmapShape) {
+  async function inTheme(name: 'redux-color' | 'neo' | 'default' | 'base', shape: MindmapShape) {
     const ctx = contextFor(tree, await themeNamed(name));
     return layoutMindmap(fixtureModel([{ label: 'abcd', shape, depth: 0 }]), ctx).mindmap.nodes[0]!;
   }
@@ -330,8 +330,8 @@ describe('family geometry from the theme (D152, D288)', () => {
     expect(size(await inTheme('neo', 'default'))).toEqual([80, 30]);
   });
 
-  it('pads rect, circle and hexagon with the theme: v12 neo in redux and neo, classic in default', async () => {
-    for (const name of ['redux-color', 'neo'] as const) {
+  it('pads rect, circle and hexagon with the theme: v12 neo in default, redux and neo, classic in base', async () => {
+    for (const name of ['default', 'redux-color', 'neo'] as const) {
       expect(size(await inTheme(name, 'rect')), name).toEqual([40 + 32, 20 + 24]);
       const c = await inTheme(name, 'circle');
       expect(c.width, name).toBeCloseTo(Math.hypot(40, 20) + 32, 9);
@@ -341,8 +341,8 @@ describe('family geometry from the theme (D152, D288)', () => {
       expect(h.width, name).toBeCloseTo(40 + 70 + (2 * 52) / 3.5, 9);
       expect(h.point, name).toBeCloseTo(52 / 3.5, 9);
     }
-    expect(size(await inTheme('default', 'rect'))).toEqual([80, 40]);
-    expect((await inTheme('default', 'hexagon')).point).toBe(40 / 4);
+    expect(size(await inTheme('base', 'rect'))).toEqual([80, 40]);
+    expect((await inTheme('base', 'hexagon')).point).toBe(40 / 4);
   });
 });
 

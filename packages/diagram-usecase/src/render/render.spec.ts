@@ -501,7 +501,7 @@ describe('accessible names (v12 usecaseRenderer.spec.ts)', () => {
 
 describe('colours (D474, theming.md)', () => {
   it('paints each kind in its role colours in a theme without a palette, unstamped', async () => {
-    const { svg } = await render('pr-check/themed-elements-default-theme');
+    const { svg } = await render('pr-check/themed-elements-forest-theme');
     const glyph = byClass(svg, 'usecase-actor-stick', 'path')[0]!;
     expect(glyph).toMatchObject({
       fill: 'var(--_uab)',

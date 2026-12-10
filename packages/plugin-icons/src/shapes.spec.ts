@@ -47,7 +47,7 @@ describe('the glyph (D298)', () => {
     const lit = await m.render('x', themed('default', '  A@{ icon: "fa:bell" }'), {
       config: { output: { cssVariables: false } },
     });
-    expect(attr(wrapper(lit.svg), 'color')).toBe('#9370db'); // default's nodeBorder
+    expect(attr(wrapper(lit.svg), 'color')).toBe('#6a6fdc'); // default's nodeBorder
     assertInert(r.svg);
   });
 

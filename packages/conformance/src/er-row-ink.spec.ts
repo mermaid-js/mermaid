@@ -65,7 +65,7 @@ describe('ER under classic-theme overrides (#795 T3)', () => {
   });
 
   it('fills the relationship label with the background, not tertiaryColor, in every family (D628)', async () => {
-    const fills = { default: '#ffffff', dark: '#333333', redux: '#ffffff', neo: '#ffffff' };
+    const fills = { default: '#ffffff', dark: '#13141f', redux: '#ffffff', neo: '#ffffff' };
     for (const [theme, fill] of Object.entries(fills))
       expect(labelFill(await render('default-tertiary-label.mmd', theme)), theme).toBe(fill);
   });

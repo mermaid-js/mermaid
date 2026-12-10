@@ -97,7 +97,7 @@ describe('node sizes (v12 getData and shapes)', () => {
   it('sizes a note in the theme font, at least minNodeWidth wide, padded 10', async () => {
     const { out } = await lay('usecase-beta\nA\nnote for A "hi"');
     const v = out.usecase!.nodes.get('note:1')!;
-    expect([v.width, v.height]).toEqual([140, 18.4 + 20]);
+    expect([v.width, v.height]).toEqual([140, 16.1 + 20]);
   });
 
   it('stacks a JSON table: the title row, then a row per key, cells padded 8 × 4, in a 1px border', async () => {
@@ -105,7 +105,7 @@ describe('node sizes (v12 getData and shapes)', () => {
     const v = out.usecase!.nodes.get('json:P')!;
     if (v.kind !== 'json') throw new Error(v.kind);
     expect(v.rows.map((r) => r.row.key)).toEqual(['a', 'b']);
-    const row = 18.4 + 8;
+    const row = 16.1 + 8;
     expect(v.height).toBeCloseTo(1 + 3 * row + 1);
     expect(v.width).toBe(1 + 120 + 16 + 1);
     expect(v.keyWidth + v.valueWidth).toBe(136);
@@ -121,7 +121,7 @@ describe('boundaries, notes and edges', () => {
     expect(graph.nodes.find((n) => n.id === 'actor:C')!.parent).toBeUndefined();
     const g = graph.groups[0]!;
     expect(g.padding).toEqual({ top: 20, right: 20, bottom: 20, left: 20 });
-    expect(g.title!.height).toBeCloseTo(18.4);
+    expect(g.title!.height).toBeCloseTo(16.1);
     expect(validateLayout(graph, out)).toEqual([]);
   });
 
@@ -131,7 +131,7 @@ describe('boundaries, notes and edges', () => {
     );
     const tab = out.usecase!.boundaries[0]!.tab!;
     expect(tab.width).toBe(80);
-    expect(tab.height).toBeCloseTo(18.4 + 10);
+    expect(tab.height).toBeCloseTo(16.1 + 10);
     expect(graph.groups[0]!.title).toEqual(tab);
   });
 

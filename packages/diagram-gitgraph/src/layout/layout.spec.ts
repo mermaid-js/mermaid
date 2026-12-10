@@ -8,10 +8,10 @@ import { GIT_GEOMETRY, layoutGitGraph, type GitLayout } from './index.ts';
 import { gitLayoutViolations } from './invariants.ts';
 
 let classic: ThemeSpec;
-/** The `redux` theme's geometry variables, laid over `default` (its fonts) by `redux: true`. */
+/** The `redux` theme's geometry variables, laid over `base` (its fonts) by `redux: true`. */
 let reduxGeometry: Record<string, number>;
 beforeAll(async () => {
-  classic = await loadTheme('default');
+  classic = await loadTheme('base');
   const redux = createTheme(await loadTheme('redux'), { diagram: theme });
   reduxGeometry = Object.fromEntries(
     Object.values(GIT_GEOMETRY).map((name) => [name, redux.number(name)])

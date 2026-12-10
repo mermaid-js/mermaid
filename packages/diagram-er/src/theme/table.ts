@@ -44,5 +44,11 @@ export const theme: DiagramThemeTable = {
       tokens: { erZeroOrMoreCircleOffset: 28 },
     },
     neo: { fallback: 'redux' },
+    // v13 default light and dark themes (D907): redux crow's-foot geometry and marker fill,
+    // keeping alternating row fills from `rowBkg` / `rowAltBkg`.
+    default: {
+      rules: { erMarkerFill: 'mainBkg' },
+      tokens: { erZeroOrMoreCircleOffset: 28 },
+    },
   },
 };

@@ -262,6 +262,9 @@ async function v13Theme(name: string): Promise<Theme> {
 /** `theme/variable` → the decision that makes v13 draw it differently from v12 (none). */
 const DIFFERENCES: Readonly<Record<string, string>> = {};
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 const NAMES = Object.keys(railroad.theme.vars);
 
 describe('railroad theme variables against v12 12.2.0 (#613, D516, D541)', () => {
@@ -271,7 +274,7 @@ describe('railroad theme variables against v12 12.2.0 (#613, D516, D541)', () =>
 
   it('differs from what v12 draws only where a decision says so', async () => {
     const found: string[] = [];
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEMES) {
       const old = v12Drawn(name);
       const theme = await v13Theme(name);
       const shared = v12Vars(name);
@@ -287,9 +290,9 @@ describe('railroad theme variables against v12 12.2.0 (#613, D516, D541)', () =>
     expect(found.sort()).toEqual(Object.keys(DIFFERENCES).sort());
   });
 
-  it('fills terminals as 12.2.0 in all eleven themes (v12’s secondBkg)', async () => {
+  it('fills terminals as 12.2.0 in all v12-compatible themes (v12’s secondBkg)', async () => {
     const fills: Record<string, string | undefined> = {};
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEMES) {
       expect(hex((await v13Theme(name)).value('railroadTerminalFill')), name).toBe(
         v12Drawn(name).railroadTerminalFill
       );

@@ -42,14 +42,14 @@ describe('the ER theme table (#414 T3)', () => {
     for (const name of OWN) expect(THEME_VARIABLES[name], name).toBeUndefined();
   });
 
-  it('places the zero-or-more circle as v12 neo in redux and neo, classic elsewhere', async () => {
-    for (const name of ['default', 'dark', 'base'])
+  it('places the zero-or-more circle as v12 neo in default, redux and neo, classic elsewhere', async () => {
+    for (const name of ['forest', 'neutral', 'base'])
       expect((await themed(name)).number('erZeroOrMoreCircleOffset'), name).toBe(30);
-    for (const name of ['redux', 'redux-dark-color', 'neo', 'neo-dark'])
+    for (const name of ['default', 'dark', 'redux', 'redux-dark-color', 'neo', 'neo-dark'])
       expect((await themed(name)).number('erZeroOrMoreCircleOffset'), name).toBe(28);
   });
 
-  it('fills rows and the zero circle with the entity fill in redux and neo, as v12 neo', async () => {
+  it('fills rows and the zero circle with the entity fill in redux and neo, and the circle in default', async () => {
     for (const name of ['redux', 'redux-dark', 'neo', 'neo-dark']) {
       const t = await themed(name, { mainBkg: '#123456' });
       expect([t.value('rowOdd'), t.value('rowEven'), t.value('erMarkerFill')], name).toEqual([
@@ -58,7 +58,11 @@ describe('the ER theme table (#414 T3)', () => {
         '#123456',
       ]);
     }
-    for (const name of ['default', 'dark', 'neutral'])
+    for (const name of ['default', 'dark'])
+      expect((await themed(name, { mainBkg: '#123456' })).value('erMarkerFill'), name).toBe(
+        '#123456'
+      );
+    for (const name of ['forest', 'neutral', 'base'])
       expect((await themed(name)).value('erMarkerFill'), name).toBe('#ffffff');
   });
 
@@ -83,8 +87,8 @@ describe('the ER theme table (#414 T3)', () => {
     const neutral = await themed('neutral', { mainBkg: '#000000' });
     expect([neutral.value('rowOdd'), neutral.value('rowEven')]).toEqual(['#ffffff', '#f4f4f4']);
     const dark = await themed('dark', { mainBkg: '#ffffff' });
-    expect([dark.value('rowOdd'), dark.value('rowEven')]).toEqual(['#2c2d2d', '#060606']);
-    // default derives them from primaryColor, base and forest from mainBkg.
+    expect([dark.value('rowOdd'), dark.value('rowEven')]).toEqual(['#1b1c2c', '#20223a']);
+    // default pins rowBkg/rowAltBkg too, base and forest derive from mainBkg.
     const own = (await themed('default')).value('rowEven');
     expect((await themed('default', { mainBkg: '#000000' })).value('rowEven')).toBe(own);
     expect((await themed('base', { mainBkg: '#000000' })).value('rowEven')).toBe('#0d0d0d');
@@ -128,8 +132,8 @@ describe('the ER theme table (#414 T3)', () => {
   it('fills the ER tag with edgeLabelBackground and inks it with textColor (#1347, D713, D715)', async () => {
     // [ink, fill] with no override.
     const TAG: Record<string, [string, string]> = {
-      default: ['#333333', '#ffffff'],
-      dark: ['#cccccc', '#333333'],
+      default: ['#1f2240', '#ffffff'],
+      dark: ['#e8e9f7', '#13141f'],
       forest: ['#000000', '#ffffff'],
       neutral: ['#000000', '#ffffff'],
       base: ['#333333', '#f4f4f4'],

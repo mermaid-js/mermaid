@@ -95,6 +95,8 @@ export const TOKEN_VARIABLES = /* @__PURE__ */ joined(
     'strokeWidth',
     'clusterStrokeWidth',
     'radius',
+    'rectRadius',
+    'clusterRadius',
     'fontWeight',
     'spacing1',
     'spacing2',
@@ -141,6 +143,8 @@ export type TokenVariable = (typeof TOKEN_VARIABLES)[number];
 export const PALETTE_VARIABLES = [
   'borderColorArray',
   'bkgColorArray',
+  'clusterBorderArray',
+  'clusterBkgArray',
   'cScale',
   'cScaleInv',
   'cScaleLabel',
@@ -333,6 +337,8 @@ export const THEME_VARIABLES: Readonly<Record<string, ThemeVarDef>> = /* @__PURE
   ]),
   clusterStrokeWidth: def('cw', 'length', ['flowchart', 'class', 'er']),
   radius: def('r', 'length', ['core', 'flowchart', 'state', 'mindmap']),
+  rectRadius: def('rr', 'length', ['core']),
+  clusterRadius: def('cr', 'length', ['flowchart', 'class', 'er']),
   fontWeight: def('fw', 'weight', ['core', 'timeline', 'gitgraph']),
   spacing1: def('g1', 'length', ['core']),
   spacing2: def('g2', 'length', ['core']),
@@ -392,6 +398,8 @@ export const THEME_VARIABLES: Readonly<Record<string, ThemeVarDef>> = /* @__PURE
   // hold content, and the outline of a frame's label tab. v13 names; v12 has none.
   mutedBkg: def('mbk', 'color', ['sequence']),
   mutedBorder: def('mbd', 'color', ['sequence']),
+  // Secondary ink for edge labels, transition labels, sequence signals and fragment/loop labels (D907).
+  mutedTextColor: def('mtx', 'color', ['core', 'flowchart', 'sequence', 'state']),
   linkInkColor: def('lki', 'color', ['sequence']),
   lineTextColor: def('ltx', 'color', ['sequence']),
   softBorder: def('sfb', 'color', ['core']),

@@ -56,8 +56,8 @@ describe('packet theme table', () => {
       expect(colours(specs[n]), n).toEqual([...INKS.map(() => 'black'), '#efefef']);
   });
 
-  it('gives v12 dark’s colours: primaryTextColor inks on background', () => {
-    expect(colours(specs.dark)).toEqual([...INKS.map(() => '#e0dfdf'), '#333333']);
+  it('gives dark’s colours: primaryTextColor inks on background', () => {
+    expect(colours(specs.dark)).toEqual([...INKS.map(() => '#e8e9f7'), '#13141f']);
   });
 
   it('gives every dark theme the dark entry, by trait (D333(b))', () => {
@@ -92,11 +92,11 @@ describe('packet theme table', () => {
   });
 
   it('maps themeVariables.packet.* key by key, the flat name winning (D335, D540)', () => {
-    // v12: `dark` with `packet: { startByteColor: 'red' }` keeps the other five dark colours.
+    // `dark` with `packet: { startByteColor: 'red' }` keeps the other five dark colours.
     expect(colours(specs.dark, { packet: { startByteColor: 'red' } })).toEqual([
       'red',
-      ...INKS.slice(1).map(() => '#e0dfdf'),
-      '#333333',
+      ...INKS.slice(1).map(() => '#e8e9f7'),
+      '#13141f',
     ]);
     const t = lit(specs.default, {
       packet: { labelColor: '#111111', labelFontSize: '16px', blockFillColor: '#222222' },

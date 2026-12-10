@@ -1,6 +1,6 @@
 e2e/diagrams/timeline/baseline/config/gradient.mmd 1 1d009e602d58e79e
 e2e/diagrams/timeline/baseline/config/options.mmd 1 79e0233d9b66a808
-e2e/diagrams/timeline/baseline/config/palette.mmd 1 d5dc0fa031fabfc0
+e2e/diagrams/timeline/baseline/config/palette.mmd 1 a230cd054953656d
 e2e/diagrams/timeline/baseline/config/td-options.mmd 1 8008c4fc2916f506
 e2e/diagrams/timeline/baseline/directions/lr-no-sections.mmd 1 d5be1970071aca74
 e2e/diagrams/timeline/baseline/directions/td-default.mmd 1 08bdb2801777484c

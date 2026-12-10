@@ -802,8 +802,15 @@ interface Case {
   readonly theme: ThemeName;
   readonly vars?: Readonly<Record<string, unknown>>;
 }
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 const CASES: readonly Case[] = [
   ...THEME_NAMES.map((theme) => ({ label: theme, theme })),
+  { label: 'base+darkMode', theme: 'base', vars: { darkMode: true } },
+];
+const V12_CASES: readonly Case[] = [
+  ...V12_THEMES.map((theme) => ({ label: theme, theme })),
   { label: 'base+darkMode', theme: 'base', vars: { darkMode: true } },
 ];
 
@@ -864,7 +871,7 @@ const listed = (theme: string, names: readonly string[], why: string): [string, 
  * points under the drawn `cScale`: default's `updateColors()` runs twice and darkens each slot
  * by 10 once more after its peer is set, so its peers sit 15 under.
  */
-const CLASSIC_STEP: Readonly<Record<string, number>> = { default: 15, forest: 25 };
+const CLASSIC_STEP: Readonly<Record<string, number>> = { forest: 25 };
 const CLASSIC = Object.keys(CLASSIC_STEP);
 /** The dark themes v12 derived peers for with the light branch. */
 const DARK_ON_LIGHT_BRANCH = ['redux-dark', 'redux-dark-color', 'neo-dark'];
@@ -928,15 +935,15 @@ describe('treemap colours against v12 12.2.0 (#514, D258, D406, D407)', () => {
     expect(treemap.theme.section).toBe('treemap');
   });
 
-  it('differs from v12 only where a decision says so, in all eleven themes and base+darkMode', async () => {
+  it('differs from v12 only where a decision says so, in all v12-compatible themes and base+darkMode', async () => {
     const found: string[] = [];
-    for (const c of CASES) for (const n of await differing(c)) found.push(`${c.label}/${n}`);
+    for (const c of V12_CASES) for (const n of await differing(c)) found.push(`${c.label}/${n}`);
     expect(found.sort()).toEqual(Object.keys(DIFFERENCES).sort());
   });
 
   // Which of v13's two rules v12's peers equal, theme by theme: v12 lightened under a dark theme
   // (`dark`) or `darkMode` (the others) and darkened otherwise, but in default and forest.
-  it.each(CASES.map((c) => [c.label, c]))(
+  it.each(V12_CASES.map((c) => [c.label, c]))(
     '%s: v12’s peers follow its branch (D406)',
     async (_label, c) => {
       const spec = await loadTheme(c.theme);
@@ -1020,7 +1027,7 @@ describe('treemap colours against v12 12.2.0 (#514, D258, D406, D407)', () => {
 
   it('under author overrides, differs from v12 only where a decision says so', async () => {
     const found: string[] = [];
-    for (const theme of THEME_NAMES)
+    for (const theme of V12_THEMES)
       for (const n of await differing({ label: theme, theme, vars: OVERRIDE }))
         found.push(`${theme}/${n}`);
     const expected = [

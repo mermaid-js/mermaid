@@ -91,5 +91,23 @@ export const theme: DiagramThemeTable = {
       rules: { sectionBkgColor: 'lightenHsl(cScale0, 5%)' },
       dark: { rules: { sectionBkgColor: 'cScale0' } },
     },
+    // v13 default light and dark themes (D907): redux's first palette band with accessible bar,
+    // active-border, vert-marker and critical-task contrast (R-THEME-9).
+    default: {
+      fallback: 'redux',
+      rules: {
+        taskBkgColor: 'mainBkg',
+        activeTaskBkgColor: 'lightenHsl(mainBkg, 10%)',
+        activeTaskBorderColor: 'lineColor',
+        vertLineColor: 'lineColor',
+        critTextColor: 'contrast(critBkgColor, taskTextColor, black)',
+      },
+      dark: {
+        rules: {
+          critBkgColor: 'darkenHsl(red, 20%)',
+          taskTextDarkColor: 'contrast(activeTaskBkgColor, textColor, white)',
+        },
+      },
+    },
   },
 };

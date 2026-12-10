@@ -17,7 +17,7 @@ import { c4TestContext, parsedC4 } from './test-context.ts';
  */
 let theme: Theme;
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'));
+  theme = createTheme(await loadTheme('base'));
 });
 
 const SRC = [

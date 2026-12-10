@@ -232,7 +232,7 @@ describe('the composite palette (v12 blockColorIndex stylesheet cases)', () => {
   };
 
   it('stamps one slot per composite, modulo the palette, with its border and fill', async () => {
-    const { svg } = await render(src, { themeVariables: palette });
+    const { svg } = await render(src, { theme: 'forest', themeVariables: palette });
     const composites = nodes(svg).filter((t) => attr(t, 'data-color-id') !== undefined);
     expect(composites.map((t) => [attr(t, 'data-id'), attr(t, 'data-color-id')])).toEqual([
       ['a1', 'color-0'],
@@ -261,7 +261,7 @@ describe('the composite palette (v12 blockColorIndex stylesheet cases)', () => {
   });
 
   it('stamps nothing for a theme that carries no palette', async () => {
-    expect((await render(src, { theme: 'default' })).svg).not.toContain('data-color-id');
+    expect((await render(src, { theme: 'forest' })).svg).not.toContain('data-color-id');
     // The redux colour themes carry one: it is on there, by the variable, not the name.
     expect((await render(src, { theme: 'redux-color' })).svg).toContain('data-color-id="color-0"');
   });
@@ -286,6 +286,7 @@ describe('the composite palette (v12 blockColorIndex stylesheet cases)', () => {
   it("takes the fill at the border slot, as v12, when the arrays' lengths differ", async () => {
     const four = `${src}  block:a4\n    v\n  end\n`;
     const { svg } = await render(four, {
+      theme: 'forest',
       themeVariables: {
         borderColorArray: ['#111111', '#222222', '#333333'],
         bkgColorArray: ['#eeeeee', '#dddddd'],
@@ -345,7 +346,7 @@ describe('a composite without a palette (#771)', () => {
 
   it('reads the cluster variables in every classic theme', async () => {
     const src = 'block\n  a\n  block:g\n    b\n  end\n';
-    for (const theme of ['default', 'dark', 'forest', 'neutral', 'base']) {
+    for (const theme of ['forest', 'neutral', 'base']) {
       const { svg } = await render(src, { theme });
       const g = rectOf(svg, 'g');
       expect(alias(svg, attr(g, 'fill'))?.[0], theme).toBe('clusterBkg');
@@ -391,7 +392,7 @@ describe('a composite without a palette (#771)', () => {
 
   it('keeps the gradient on the outline, unfaded, where useGradient is on (D182)', async () => {
     const r = await render('block\n  block:g\n    b\n  end\n', {
-      theme: 'default',
+      theme: 'forest',
       themeVariables: { useGradient: true },
     });
     const g = rectOf(r.svg, 'g');
@@ -430,7 +431,7 @@ describe('the families (D182, D227)', () => {
   });
 
   it('draws neither in the classic themes', async () => {
-    const r = await render(src, { theme: 'default' });
+    const r = await render(src, { theme: 'forest' });
     expect(r.gradient).toBe(false);
     expect(r.svg).not.toMatch(/url\(|filter=/);
   });

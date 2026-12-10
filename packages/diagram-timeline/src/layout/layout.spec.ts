@@ -13,7 +13,7 @@ import { timeline as diagramPlugin } from '../plugin.ts';
 const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlugin;
 
 // Classic and redux differ in the label font weight the boxes are measured in.
-const THEMES = ['default', 'redux'] as const;
+const THEMES = ['base', 'redux'] as const;
 type ThemeName = (typeof THEMES)[number];
 const specs = new Map<ThemeName, ThemeSpec>();
 beforeAll(async () => {
@@ -23,7 +23,7 @@ beforeAll(async () => {
 function lay(
   model: TimelineModel,
   timeline: Record<string, unknown> = {},
-  theme: ThemeName = 'default',
+  theme: ThemeName = 'base',
   themeVariables: Record<string, unknown> = {}
 ): TimelineLayout {
   return layoutTimeline(model, {
@@ -171,7 +171,7 @@ describe('timeline title', () => {
 
   it('moves the content down by what a large font size adds to the title', () => {
     const at = (fontSize: string): TimelineLayout =>
-      lay(fx.verticalSimple, {}, 'default', { fontSize });
+      lay(fx.verticalSimple, {}, 'base', { fontSize });
     const big = at('72px');
     const t = big.title!;
     // The title's bottom sits as far above the content as v12's one-line 16 px title does.
@@ -270,11 +270,11 @@ describe('timeline TD follows timelineRendererVertical.ts', () => {
       {
         config: { timeline: {}, fontSize: 20 } as ResolvedConfig,
         measurer: tableMeasurer,
-        theme: createTheme(specs.get('default')!, { diagram: diagramTheme }),
+        theme: createTheme(specs.get('base')!, { diagram: diagramTheme }),
       }
     );
     expect(big.axis.y1).toBe(50 - 40);
-    const themed = lay({ ...fx.verticalSimple, title: undefined }, {}, 'default', {
+    const themed = lay({ ...fx.verticalSimple, title: undefined }, {}, 'base', {
       fontSize: '20px',
     });
     expect(themed.axis.y1).toBe(50 - 32);
@@ -287,7 +287,7 @@ describe('timeline TD follows timelineRendererVertical.ts', () => {
       const l = layoutTimeline(model, {
         config: { timeline: {}, ...config } as ResolvedConfig,
         measurer: tableMeasurer,
-        theme: createTheme(specs.get('default')!, { diagram: diagramTheme }),
+        theme: createTheme(specs.get('base')!, { diagram: diagramTheme }),
         warn: (w) => warnings.push(w),
       });
       return { l, warnings };
@@ -530,7 +530,7 @@ describe('timeline layout invariants', () => {
     for (const [name, model] of Object.entries(fx.FIXTURES))
       for (const m of [model, fx.turned(model)])
         expect(
-          timelineLayoutViolations(m, lay(m, {}, 'default', { fontSize })),
+          timelineLayoutViolations(m, lay(m, {}, 'base', { fontSize })),
           `${name} ${m.direction}`
         ).toEqual([]);
   });

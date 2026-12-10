@@ -169,7 +169,9 @@ describe('label markup (D710, spec #1333 T5)', () => {
 describe('colours (spec #429 Renderer, D415)', () => {
   // vennRenderer.spec.ts "applies theme colors to circles".
   it('gives the circles venn-set-<i mod 8> and slot colours venn1, venn2, …', async () => {
-    const { svg } = await render('pr-check/1-should-render-a-simple-two-set-venn-diagram', literal);
+    const { svg } = await render('pr-check/1-should-render-a-simple-two-set-venn-diagram', {
+      config: { theme: 'forest', themeVariables: {} },
+    });
     const [a, b] = [...areas(svg).values()];
     expect([a!.g.class, b!.g.class]).toEqual([
       'venn-area venn-circle venn-set-0',
@@ -247,13 +249,13 @@ describe('colours (spec #429 Renderer, D415)', () => {
       byClass(svg, 'text', 'label').find((t) => t['data-id'] === id)!.fill;
     const fill = (svg: string, id: string) => areas(svg).get(id)!.path.fill;
     expect(label(dark.svg, 'A')).not.toBe(fill(dark.svg, 'A'));
-    // khroma's lighten('#1a1a2e', 30) is hsl(240, 27.78%, 44.12%); darken of default's venn1
-    // (hsl(240, 100%, 66.27%)) is hsl(240, 100%, 36.27%).
+    // khroma's lighten('#1a1a2e', 30) is hsl(240, 27.78%, 44.12%); darken of default's
+    // borderColorArray[0] (#6a6fdc) by 30 is #21268c.
     const darkLiteral = await render('nightly-check/9-should-render-with-dark-theme', {
       config: { themeVariables: { venn1: '#1a1a2e' } },
     });
     expect(label(darkLiteral.svg, 'A')).toBe('#515190');
-    expect(label(light.svg, 'Frontend')).toBe('#0000b9');
+    expect(label(light.svg, 'Frontend')).toBe('#21268c');
   });
 
   // vennPalette.spec.ts "paints each circle its own colour under a palette theme".

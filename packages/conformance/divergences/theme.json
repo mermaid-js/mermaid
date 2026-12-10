@@ -86,5 +86,21 @@
     "reason": "A font difference, not a parse one: `neo-dark` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `neo-dark` named `arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: neo-dark\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
     "owner": "D895",
     "since": "2026-12-09"
+  },
+  {
+    "id": "theme/default-replaced",
+    "inputHash": "sha256:0eb3e8e74cf03f91",
+    "kind": "model",
+    "reason": "The `default` theme is replaced in v13 by the new default light design and is also `DEFAULT_THEME`, replacing v12's classic lavender `default` theme without keeping the classic theme under another name (D907). Source: `---\\nconfig:\\n  theme: default\\n---\\nflowchart LR\\n  a[A] --> b[B]\\n`. No corpus item has this id, so the parity runner never observes it; `packages/core/src/theme/default-theme.spec.ts` checks its tokens, contrast and colour-blindness distances (MIGRATION, Default and dark themes).",
+    "owner": "D907",
+    "since": "2026-12-10"
+  },
+  {
+    "id": "theme/dark-replaced",
+    "inputHash": "sha256:7df40c9c6b41a105",
+    "kind": "model",
+    "reason": "The `dark` theme is replaced in v13 by the new default dark design and is paired with `default` under `theme: 'auto'`, replacing v12's classic `dark` theme without keeping the classic theme under another name (D907). Source: `---\\nconfig:\\n  theme: dark\\n---\\nflowchart LR\\n  a[A] --> b[B]\\n`. No corpus item has this id, so the parity runner never observes it; `packages/core/src/theme/default-theme.spec.ts` checks its tokens, contrast and colour-blindness distances (MIGRATION, Default and dark themes).",
+    "owner": "D907",
+    "since": "2026-12-10"
   }
 ]

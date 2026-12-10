@@ -355,6 +355,9 @@ async function differing(
   return NESTED.filter(([n, key]) => now(theme, n) !== then(old, key, n)).map(([n]) => n);
 }
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 describe('radar theme variables against v12 12.2.0 (#449, D333(b), D335, D351, D540)', () => {
   it("covers v12's ten radar keys, each a flat radar variable nested under `radar`", () => {
     const keys = Object.keys(v12Vars('default').radar as Block).sort();
@@ -365,7 +368,7 @@ describe('radar theme variables against v12 12.2.0 (#449, D333(b), D335, D351, D
     );
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEMES.map((n) => [n]))(
     '%s: every radar variable is v12’s, apart from the listed differences',
     async (name) => {
       const listed = Object.keys(DIFFERENCES[name] ?? {});

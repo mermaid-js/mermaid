@@ -149,8 +149,34 @@ export function paletteSlots(
   theme: { palette(name: 'borderColorArray' | 'bkgColorArray'): readonly SafeColor[] },
   fillBy: 'order' | 'slot' = 'order'
 ): (order: number) => PaletteTint | undefined {
-  const border = theme.palette('borderColorArray');
-  const bkg = theme.palette('bkgColorArray');
+  return slotsFrom(theme.palette('borderColorArray'), theme.palette('bkgColorArray'), fillBy);
+}
+
+/**
+ * The palette slot of the `order`-th container (subgraph, swimlane, composite block, boundary)
+ * that holds nodes inside (D907). Reads `clusterBorderArray` and `clusterBkgArray` when
+ * `clusterBorderArray` is non-empty, falling back to `borderColorArray` and `bkgColorArray` on
+ * themes that leave the container palettes empty (such as `redux-color` and `redux-dark-color`).
+ */
+export function clusterPaletteSlots(
+  theme: {
+    palette(
+      name: 'borderColorArray' | 'bkgColorArray' | 'clusterBorderArray' | 'clusterBkgArray'
+    ): readonly SafeColor[];
+  },
+  fillBy: 'order' | 'slot' = 'order'
+): (order: number) => PaletteTint | undefined {
+  const clusterBorder = theme.palette('clusterBorderArray');
+  if (clusterBorder.length > 0)
+    return slotsFrom(clusterBorder, theme.palette('clusterBkgArray'), fillBy);
+  return slotsFrom(theme.palette('borderColorArray'), theme.palette('bkgColorArray'), fillBy);
+}
+
+function slotsFrom(
+  border: readonly SafeColor[],
+  bkg: readonly SafeColor[],
+  fillBy: 'order' | 'slot'
+): (order: number) => PaletteTint | undefined {
   return (order) => {
     if (border.length === 0) return undefined;
     const slot = order % border.length;

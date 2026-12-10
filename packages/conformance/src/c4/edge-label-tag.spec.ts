@@ -26,11 +26,11 @@ describe("a relation's own text colour (#1351, D713)", () => {
   it('UpdateRelStyle $textColor wins as written over the tag ink, with no contrast check', async () => {
     // The fourth relation is `UpdateRelStyle(d, e, $lineColor="#d6336c", $textColor="#d6336c")`.
     const source = diagramFixture('c4/baseline/edge-labels/tags.mmd');
-    // The default theme is redux-color, whose textColor is #28253d.
+    // The default theme is `default`, whose textColor is #1f2240.
     expect(tagPaints(await renderTags(source)).map((t) => t.ink)).toEqual([
-      '#28253d',
-      '#28253d',
-      '#28253d',
+      '#1f2240',
+      '#1f2240',
+      '#1f2240',
       '#d6336c',
     ]);
     expect(tagPaints(await renderTags(source, OWN)).map((t) => t.ink)).toEqual([

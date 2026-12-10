@@ -36,5 +36,15 @@ export const theme: DiagramThemeTable = {
       pieOuterStrokeColor: 'black',
     },
   },
-  families: { classic: { tokens: SIZES }, redux: { tokens: SIZES }, neo: { fallback: 'redux' } },
+  families: {
+    classic: { tokens: SIZES },
+    redux: { tokens: SIZES },
+    neo: { fallback: 'redux' },
+    // v13 default light and dark themes (D907): canvas-coloured slice separators, no outer ring,
+    // fully opaque slices.
+    default: {
+      rules: { pieStrokeColor: 'background', pieOuterStrokeColor: 'background' },
+      tokens: { ...SIZES, pieOuterStrokeWidth: 0, pieOpacity: 1 },
+    },
+  },
 };

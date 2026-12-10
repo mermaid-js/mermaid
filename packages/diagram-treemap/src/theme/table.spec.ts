@@ -31,10 +31,10 @@ describe('treemap theme table', () => {
     near(neutral.rgba('cScalePeer1'), [218, 218, 218]); // hsl(0, 0%, 85.69%)
   });
 
-  it('lightens them under a dark theme or darkMode (v12 dark, base with darkMode)', async () => {
+  it('lightens them under a dark theme or darkMode (dark, base with darkMode)', async () => {
     const dark = await resolve('dark');
-    near(dark.rgba('cScalePeer0'), [56, 58, 58]); // hsl(180, 1.59%, 22.35%)
-    near(dark.rgba('cScalePeer3'), [84, 110, 118]); // hsl(194.4, 16.56%, 39.61%)
+    near(dark.rgba('cScalePeer0'), [212, 214, 248]); // lightenHsl(#a9adf0, 10%)
+    near(dark.rgba('cScalePeer3'), [254, 253, 255]); // lightenHsl(#dbcaff, 10%)
     const baseDark = await resolve('base', { darkMode: true });
     near(baseDark.rgba('cScalePeer0'), [145, 98, 0]); // hsl(40.59, 100%, 28.33%)
   });
@@ -64,10 +64,10 @@ describe('treemap theme table', () => {
   });
 
   it('keeps the title rules under a dark theme and darkMode, where rules.dark sits over light', async () => {
-    // v12 12.2.0's titleColor in dark: #F9FFFE. Under base + darkMode the title follows core's
-    // titleColor, whatever core derives there (T5's oracle compares it with v12's).
+    // `dark` theme titleColor: #a3a7c6 (D907). Under base + darkMode the title follows core's
+    // titleColor, whatever core derives there.
     const dark = await resolve('dark');
-    near(dark.rgba('treemapTitleColor'), [249, 255, 254]);
+    near(dark.rgba('treemapTitleColor'), [163, 167, 198]);
     expect(dark.value('treemapTitleColor')).toBe(dark.value('titleColor'));
     expect(dark.number('treemapTitleFontSize')).toBe(14);
     const baseDark = await resolve('base', { darkMode: true });

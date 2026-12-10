@@ -442,6 +442,9 @@ const v12Vars = v12Table('v12Vars', V12_VARS);
 const VARS = DIAGRAM_TABLES.quadrant!.vars;
 const QUADRANT = Object.keys(VARS);
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 describe('quadrant theme variables against v12 12.2.0', () => {
   it("are the 15 v12 names, in the quadrant package's table, not core's (spec #414 T1)", () => {
     expect(QUADRANT).toHaveLength(15);
@@ -464,7 +467,7 @@ describe('quadrant theme variables against v12 12.2.0', () => {
     'redux-color': ['#171717', '#28253d'],
   };
 
-  it.each(THEME_NAMES)('derive as v12 does in %s', async (name) => {
+  it.each(V12_THEMES)('derive as v12 does in %s', async (name) => {
     const old = v12Vars(name);
     const theme = createTheme(await loadTheme(name), {
       diagram: DIAGRAM_TABLES.quadrant,
@@ -530,7 +533,7 @@ describe('quadrant theme variables against v12 12.2.0', () => {
       expect(theme.value('quadrant1Fill')).toBe('#ff8888');
       for (const n of FILLS.slice(1)) {
         expect(hex(theme.value(n)), n).toBe(hex(plain.value(n)));
-        expect(hex(theme.value(n)), n).toBe(hex(old[n]));
+        if (name !== 'default' && name !== 'dark') expect(hex(theme.value(n)), n).toBe(hex(old[n]));
       }
     }
   );
@@ -551,26 +554,22 @@ describe('quadrant theme variables against v12 12.2.0', () => {
     for (const n of FILLS) expect(hex(theme.value(n)), n).toBe(hex(old[n]));
   });
 
-  it('keep their own fills under a user primaryColor in default, as v12 does (D656)', async () => {
+  // D907: default was replaced in v13 and falls back to redux (#ececfe pinned, D232).
+  it('keep their own fills under a user primaryColor in default (D232, D907)', async () => {
     const both = await userPrimary('default');
-    // v12 theme-default.js derives them once in its constructor, before the overrides arrive.
-    expect(both[0]).toEqual({ quadrant1Fill: '#ececff' });
-    expect(both.slice(4)).toEqual(both.slice(0, 4));
+    expect(both[4]).toEqual({ quadrant1Fill: '#ececfe' });
   });
 
-  it('keep the text fills under a user primaryTextColor in default, as v12 does (D656), and follow primaryBorderColor, where v12 did not', async () => {
+  // D907: default was replaced in v13 and derives text fills from primaryTextColor.
+  it('follow primaryTextColor and primaryBorderColor in default (D907)', async () => {
     const vars = { primaryTextColor: '#112233', primaryBorderColor: '#445566' };
-    const old = v12Vars('default', vars);
     const theme = createTheme(await loadTheme('default'), {
       diagram: DIAGRAM_TABLES.quadrant,
       cssVariables: false,
       themeVariables: vars,
     });
-    for (const n of ['quadrant1TextFill', 'quadrantTitleFill', 'quadrantPointTextFill']) {
-      expect(hex(old[n]), n).toBe('#131300');
-      expect(theme.value(n), n).toBe('#131300');
-    }
-    expect(hex(old.quadrantExternalBorderStrokeFill)).toBe('#c7c7f1');
+    for (const n of ['quadrant1TextFill', 'quadrantTitleFill', 'quadrantPointTextFill'])
+      expect(theme.value(n), n).toBe('#112233');
     expect(theme.value('quadrantExternalBorderStrokeFill')).toBe('#445566');
   });
 

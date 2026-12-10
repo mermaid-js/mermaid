@@ -36,6 +36,8 @@ const neo: ThemeSpec = {
     // v12 reads `themeVariables.radius` for the rounded rectangle (`roundedRect.ts`) and the
     // neo composite state (`state/styles.js`), so the theme's 3 is the corner (D181).
     radius: 3,
+    rectRadius: 0,
+    clusterRadius: 0,
     fontWeight: 'normal',
     spacing1: 4,
     spacing2: 8,

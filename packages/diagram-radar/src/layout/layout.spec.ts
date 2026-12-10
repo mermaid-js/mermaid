@@ -312,7 +312,7 @@ describe('radar layout: legend and title', () => {
     const l = lay(FIXTURES.simple!);
     expect(l.title).toMatchObject({ y: 0, width: 150 });
     expect(l.title!.x + l.title!.width / 2).toBe(350);
-    expect(l.fonts.title.size).toBe(16);
+    expect(l.fonts.title.size).toBe(14);
     expect(lay(FIXTURES.multiple!).title).toBeUndefined();
     expect(lay(FIXTURES.simple!, {}, [], { fontSize: '80px' }).fonts.title.size).toBe(80);
   });
@@ -325,7 +325,7 @@ describe('radar layout: legend and title', () => {
     const label = l.spokes[0]!.label;
     // The last baseline stays at 31, 9.6 below its line top: two 14.4 px lines start at 7.
     expect(label.y).toBeCloseTo(31 - 9.6 - 14.4);
-    expect(l.title!.height).toBeCloseTo(19.2);
+    expect(l.title!.height).toBeCloseTo(16.8);
     expect(l.title!.y + l.title!.height).toBeCloseTo(label.y - 4);
     expect(l.title!.x + l.title!.width / 2).toBe(350);
     expect(meets(l.title!, label)).toBe(false);
@@ -343,7 +343,7 @@ describe('radar layout: legend and title', () => {
       )
     );
     const label = l.spokes[0]!.label;
-    expect(l.title!.height).toBeCloseTo(38.4);
+    expect(l.title!.height).toBeCloseTo(33.6);
     expect(l.title!.y + l.title!.height).toBeCloseTo(label.y - 4);
     for (const s of l.spokes) expect(meets(l.title!, s.label)).toBe(false);
     expect(l.bounds.y).toBeCloseTo(l.title!.y);

@@ -151,7 +151,6 @@ describe('agentflow diagrams through the public API (#550)', () => {
     expect(agentflow.configDefaults).toBe(agentflowConfigDefaults);
     expect(agentflowConfigDefaults).toEqual({
       useMaxWidth: true,
-      theme: 'redux-color',
       titleTopMargin: 25,
       diagramPadding: 8,
       nodeSpacing: 50,

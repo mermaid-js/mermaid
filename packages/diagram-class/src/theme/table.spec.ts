@@ -61,8 +61,8 @@ describe('the class theme table (#414 T2)', () => {
     // textColor: the classic themes' classText (primaryTextColor) gave way in default (#131300),
     // dark (#e0dfdf), forest (#321b67) and neutral (#111111).
     const TAG: Record<string, [string, string]> = {
-      default: ['#333333', '#ffffff'],
-      dark: ['#cccccc', '#333333'],
+      default: ['#1f2240', '#ffffff'],
+      dark: ['#e8e9f7', '#13141f'],
       forest: ['#000000', '#ffffff'],
       neutral: ['#000000', '#ffffff'],
       base: ['#333333', '#f4f4f4'],

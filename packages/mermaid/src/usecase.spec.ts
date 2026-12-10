@@ -95,12 +95,12 @@ describe('usecase diagrams through the public API (#567)', () => {
     expect((e as MermaidError).code).toBe('UNSUPPORTED_DIAGRAM');
   });
 
-  it('draws in redux-color, v12’s usecase.theme default, when no theme is set', async () => {
+  it('draws in default, the usecase.theme default, when no theme is set', async () => {
     const plain = await createMermaid().render('u4', TEXT);
-    // redux-color's actor border: `borderColorArray` slot 5.
-    expect(rootVar(plain.svg, '_uar')).toBe('#a78bfa');
+    // default's actor border: `borderColorArray` slot 5.
+    expect(rootVar(plain.svg, '_uar')).toBe('#06823b');
     const m = createMermaid();
-    m.initialize({ theme: 'redux-color' });
+    m.initialize({ theme: 'default' });
     expect((await m.render('u4', TEXT)).svg).toBe(plain.svg);
   });
 
@@ -205,9 +205,9 @@ describe('usecase diagrams through the public API (#567)', () => {
         (o) => `${o[1]} ${o[2]}`
       );
     expect(ovals(plain)).toEqual(Array(3).fill('var(--_ucb) var(--_ucr)'));
-    expect(ovals(rotate.svg)).toEqual(['#f0fdfa #2dd4bf', '#fff7ed #fb923c', '#ecfeff #22d3ee']);
+    expect(ovals(rotate.svg)).toEqual(['#feeaf2 #b8217c', '#e7f5e0 #4e950a', '#f2edfe #8044cb']);
     expect(rotate.svg).toContain('class="usecase-actor-stick"');
-    expect(/class="usecase-actor-stick"[^>]*fill="#fdf4ff" stroke="#e879f9"/.test(rotate.svg)).toBe(
+    expect(/class="usecase-actor-stick"[^>]*fill="#f0f1fe" stroke="#6a6fdc"/.test(rotate.svg)).toBe(
       true
     );
     const unknown = await m.render('u8', '%%{init: {"usecase": {"colorScheme": "x"}}}%%\n' + TEXT);
@@ -313,20 +313,20 @@ describe('usecase under a classic theme with a primaryColor override (#773)', ()
       import.meta.url
     ),
     'utf8'
-  );
+  ).replace('theme: default', 'theme: forest');
 
-  it("fills the ellipse and the actor head with default's mainBkg #ececff, as v12", async () => {
+  it("fills the ellipse and the actor head with forest's mainBkg #cde498, as v12", async () => {
     const m = createMermaid();
     m.initialize({ output: { cssVariables: false } });
     const { svg } = await m.render('u773', text);
-    expect(/<ellipse [^>]*fill="([^"]*)"/.exec(svg)?.[1]).toBe('#ececff');
-    expect(/class="usecase-actor-stick"[^>]*fill="([^"]*)"/.exec(svg)?.[1]).toBe('#ececff');
+    expect(/<ellipse [^>]*fill="([^"]*)"/.exec(svg)?.[1]).toBe('#cde498');
+    expect(/class="usecase-actor-stick"[^>]*fill="([^"]*)"/.exec(svg)?.[1]).toBe('#cde498');
     expect(svg).not.toContain('#ffcc00');
   });
 
   it('reads mainBkg, so --mermaid-mainBkg repaints them and --mermaid-primaryColor does not (R-THEME-3)', async () => {
     const { svg } = await createMermaid().render('u773', text);
-    expect(rootVar(svg, '_mb')).toBe('#ececff');
+    expect(rootVar(svg, '_mb')).toBe('#cde498');
     expect(svg).not.toContain('--mermaid-primaryColor');
   });
 });

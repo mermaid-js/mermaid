@@ -306,6 +306,6 @@ requirementDiagram
     expect([
       hex(plainTree.getAttr(plainRect, 'fill'), String),
       hex(plainTree.getAttr(plainRect, 'stroke'), String),
-    ]).toEqual(['#fdf4ff', '#e879f9']);
+    ]).toEqual(['#f0f1fe', '#6a6fdc']);
   });
 });

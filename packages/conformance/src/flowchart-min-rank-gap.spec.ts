@@ -8,10 +8,10 @@ import { REPO_ROOT } from './index.ts';
 // #399, D601: a rank gap is never smaller than an arrowhead plus its lead, so the edge between
 // two subgraph frames stays visible at a tiny `rankSpacing`. Literal values above it stay literal.
 const FIXTURE = 'e2e/diagrams/flowchart/baseline/subgraphs/tiny-spacing-edge-between.mmd';
-/** The default theme's arrowhead point: its gap (4) and length (10.5), `NEO_ARROWHEADS`. */
-const ARROWHEAD = 4 + 10.5;
+/** The default theme's arrowhead point: its gap (3) and length (9), D907. */
+const ARROWHEAD = 3 + 9;
 /** What the line is trimmed by under that head (gap and length less 1), and the lead after it. */
-const FLOOR = 4 + (10.5 - 1) + 6;
+const FLOOR = 3 + (9 - 1) + 6;
 
 async function frames(source: string): Promise<LayoutModel> {
   const m = createMermaid();

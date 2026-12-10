@@ -438,7 +438,7 @@ Boundary(plain, "Plain", "TYPE") {
 Boundary(bad, "Bad", "TYPE", $bgColor="notacolour") {
   System(s2, "S2")
 }
-Boundary(darkFill, "Dark", "TYPE", $bgColor="#1e3a8a") {
+Boundary(darkFill, "Dark", "TYPE", $bgColor="#111827") {
   System(s3, "S3")
 }
 Boundary(lightFill, "Light", "TYPE", $bgColor="lightyellow") {
@@ -476,13 +476,13 @@ Boundary(faint, "Faint", "TYPE", $bgColor="rgba(255, 255, 224, 0.1)") {
 }`;
     const { svg } = await renderC4ForTest(src, { config: { theme: 'dark' } });
     const strong = group(svg, 'class="c4-boundary" data-id="strong"');
-    const strongBg = boundaryBg(svg, elements(strong, 'rect')[0]!.fill!, '#333333');
+    const strongBg = boundaryBg(svg, elements(strong, 'rect')[0]!.fill!, '#13141f');
     for (const t of elements(strong, 'text')) {
       expect(t.fill).toBe('var(--_bg)');
       expect(contrastRatio(resolvePaint(svg, t.fill!), strongBg)).toBeGreaterThanOrEqual(4.5);
     }
     const faint = group(svg, 'class="c4-boundary" data-id="faint"');
-    const faintBg = boundaryBg(svg, elements(faint, 'rect')[0]!.fill!, '#333333');
+    const faintBg = boundaryBg(svg, elements(faint, 'rect')[0]!.fill!, '#13141f');
     for (const t of elements(faint, 'text')) {
       expect(t.fill).toBe('var(--_c4b)');
       expect(contrastRatio(resolvePaint(svg, t.fill!), faintBg)).toBeGreaterThanOrEqual(4.5);

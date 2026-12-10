@@ -547,6 +547,9 @@ interface Override {
   readonly differs: Readonly<Record<string, string>>;
 }
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 const OVERRIDES: readonly Override[] = [
   {
     label: 'base + background',
@@ -562,19 +565,6 @@ const OVERRIDES: readonly Override[] = [
     differs: each(
       TEXTS,
       'core: base’s primaryTextColor is its own #333333, where v12 switched it to #eeeeee under darkMode (core behaviour for every type, as quadrant’s MIGRATION row says)'
-    ),
-  },
-  // dark pins v12's mainBkg #1f2020 (#798), so primaryColor leaves the fills as v12 did.
-  { label: 'dark + primaryColor', theme: 'dark', vars: { primaryColor: '#123456' }, differs: {} },
-  // default pins canvasBkg, so background leaves the canvas and fills as v12 did (D656).
-  { label: 'default + background', theme: 'default', vars: { background: '#abcdef' }, differs: {} },
-  {
-    label: 'default + wardleyEvolutionColor',
-    theme: 'default',
-    vars: { wardleyEvolutionColor: '#00ff00' },
-    differs: each(
-      ['wardleyEvolutionStroke'],
-      'v12 default built its wardley block before the author’s wardleyEvolutionColor was applied, so its trends stayed #dc3545; v13 follows it'
     ),
   },
   // Shared overrides v12 followed as v13 does.
@@ -593,7 +583,7 @@ describe('wardley theme variables against v12 12.2.0 (#497, D333(b), D335, D426,
     expect(wardley.theme.section).toBe('wardley');
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEMES.map((n) => [n]))(
     '%s: every wardley colour is v12’s, apart from the listed differences',
     async (name) => {
       expect(await differing(name)).toEqual(listedIn(name));
@@ -651,7 +641,7 @@ describe('wardley theme variables against v12 12.2.0 (#497, D333(b), D335, D426,
     annotationFill: '#654321',
   };
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEMES.map((n) => [n]))(
     '%s: an author `themeVariables.wardley` object wins key by key, as in v12 (D335)',
     async (name) => {
       const set = NAMES.filter((n) => Object.hasOwn(NESTED, VARS[n]!.nested ?? ''));

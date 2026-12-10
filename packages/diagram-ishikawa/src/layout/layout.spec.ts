@@ -8,12 +8,12 @@ import type { IshikawaLayout } from './types.ts';
 /**
  * v12's formulas (`ishikawaRenderer.ts`, spec #519 §Layout) on worked examples: the expected
  * numbers are computed by hand from the spec's formulas with {@link roundMeasurer}'s sizes
- * (8 px a character, 20 px a line) in the classic `default` theme (`fontSize` 16), so
+ * (8 px a character, 20 px a line) in the classic `base` theme (`fontSize` 16), so
  * `cos 82° = 0.139173`, `sin 82° = 0.990268`.
  */
 let classic: Theme;
 beforeAll(async () => {
-  classic = await ishikawaTestTheme(ishikawaTestConfig(undefined, { theme: 'default' }));
+  classic = await ishikawaTestTheme(ishikawaTestConfig(undefined, { theme: 'base' }));
 });
 
 /** The layout of the fixture at `path`, with its front-matter config, at v12's sizes. */

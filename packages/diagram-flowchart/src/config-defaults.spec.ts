@@ -7,10 +7,10 @@ describe('flowchartConfigDefaults', () => {
   it('are the v12 flowchart section defaults without htmlLabels', () => {
     // mermaid@12.2.0 `mermaidAPI.defaultConfig.flowchart`, minus the removed `htmlLabels`,
     // plus `stepDuration`/`stepNumbers`, which the v12 schema at the v13 branch point adds;
-    // `look` is removed (D153). `curve` has no schema default: its default is in code (D733).
+    // `look` is removed (D153), `theme` inherits top-level default (D907). `curve` has no schema
+    // default: its default is in code (D733).
     expect(flowchartConfigDefaults).toEqual({
       useMaxWidth: true,
-      theme: 'redux-color',
       titleTopMargin: 25,
       subGraphTitleMargin: { top: 0, bottom: 0 },
       diagramPadding: 8,

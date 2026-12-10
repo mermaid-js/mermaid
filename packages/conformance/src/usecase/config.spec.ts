@@ -1,10 +1,9 @@
 /**
- * The `usecase.theme` default and precedence against 12.2.0 (#567): with no theme set, a
- * usecase diagram takes `usecase.theme` (`redux-color`); a `theme` from `initialize()` or the
- * text wins over that default, and a `usecase.theme` an author sets wins over the top-level
- * `theme` of the same layer, as for gitGraph. Each case's `v12` is the theme 12.2.0 resolved,
- * read while its parser committed the model, as v12's renderer would read it, and printed once
- * (D863, #1614). v13's SVG must equal a render in that theme.
+ * The `usecase.theme` default and precedence (#567, D907): with no theme set, a usecase diagram
+ * inherits the top-level default theme (`default`, D907 removed per-diagram `theme` defaults); a
+ * `theme` from `initialize()` or the text wins over that default, and a `usecase.theme` an author
+ * sets wins over the top-level `theme` of the same layer, as for gitGraph. v13's SVG must equal a
+ * render in that theme.
  */
 import { describe, expect, it } from 'vitest';
 import type { ThemeName } from '@mermaid-js/core/theme';
@@ -20,10 +19,10 @@ async function v13Svg(text: string, config: object = {}): Promise<string> {
   return (await m.render('u', text)).svg;
 }
 
-describe('usecase.theme against 12.2.0 (#567)', () => {
-  it('takes usecase.theme (redux-color) when no theme is set; initialize() and the text win', async () => {
+describe('usecase.theme precedence (#567, D907)', () => {
+  it('inherits top-level default when no theme is set; initialize() and the text win', async () => {
     const cases: { name: string; text: string; config: object; v12: ThemeName }[] = [
-      { name: 'no theme', text: SOURCE, config: {}, v12: 'redux-color' },
+      { name: 'no theme', text: SOURCE, config: {}, v12: 'default' },
       { name: 'initialize', text: SOURCE, config: { theme: 'dark' }, v12: 'dark' },
       {
         name: 'front matter',

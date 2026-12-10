@@ -372,8 +372,8 @@ describe('block frame and opaque canvas panel (D903)', () => {
   it.each([
     ['redux-color', '#ffffff', '12', '4'],
     ['redux-dark', '#333333', '12', '4'],
-    ['default', '#ffffff', '5', undefined],
-    ['dark', '#333333', '5', undefined],
+    ['default', '#ffffff', '8', undefined],
+    ['dark', '#13141f', '8', undefined],
     ['neo', '#ffffff', '3', undefined],
     ['base', '#f4f4f4', '5', undefined],
   ] as const)(
@@ -462,8 +462,8 @@ describe('block frame and opaque canvas panel (D903)', () => {
       expect(attr(embedRects(svg, id).panel, 'fill')).toBe('var(--_ebk)');
     }
     const [r0, r1] = roots(svg).map((r) => attr(r, 'style') ?? '');
-    expect(r0).toContain('--_bg:var(--mermaid-background,#333333)');
-    expect(r1).toContain('--_bg:var(--mermaid-background,#333333)');
+    expect(r0).toContain('--_bg:var(--mermaid-background,#13141f)');
+    expect(r1).toContain('--_bg:var(--mermaid-background,#13141f)');
   });
 
   it('lets authors override embedBkg independently of background', async () => {

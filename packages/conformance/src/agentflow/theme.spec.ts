@@ -183,7 +183,9 @@ const V12_HAND_DRAWN: Readonly<Record<ThemeName, string>> = {
   'neo-dark': HAND_DRAWN('#2f2f2f'),
 };
 
-const CLASSIC = ['default', 'dark', 'forest', 'neutral', 'base'];
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+const CLASSIC = ['forest', 'neutral', 'base'];
 /**
  * Themes whose border colours v13 derives with core's rule, where v12 used khroma's `mkBorder`;
  * the named classic themes pin v12's (#798).
@@ -208,9 +210,9 @@ const BORDER_RULE =
 const HAND_DRAWN_PAINT =
   'D152, D301, D302: v12 sketched frames and cards as paths its stylesheet missed (flowContainerStroke, unfilled, no shadow); v13 hands w.outline the paint it draws without the plugin';
 const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries<string>([
-  ...THEME_NAMES.map((t): [string, string] => [`${t}.handDrawn`, HAND_DRAWN_PAINT]),
+  ...V12_THEMES.map((t): [string, string] => [`${t}.handDrawn`, HAND_DRAWN_PAINT]),
   ...CLASSIC.map((t): [string, string] => [`${t}.shadow`, NEO_DEFAULT]),
-  ...['dark', 'forest', 'neutral', 'base'].flatMap((t): [string, string][] => [
+  ...['forest', 'neutral', 'base'].flatMap((t): [string, string][] => [
     [`${t}.stroke`, NEO_DEFAULT],
     [`${t}.frame`, NEO_DEFAULT],
   ]),
@@ -276,7 +278,7 @@ async function v13(name: ThemeName): Promise<Paint> {
 describe('agentflow paints against 12.2.0 in all eleven themes', () => {
   it('differs from v12 only where DIFFERENCES says, and each entry is a difference found', async () => {
     const found: string[] = [];
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEMES) {
       const now = await v13(name);
       const then: Paint = { ...V12[name], handDrawn: V12_HAND_DRAWN[name] };
       for (const key of Object.keys(then) as (keyof Paint)[])

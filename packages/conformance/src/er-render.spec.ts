@@ -35,7 +35,7 @@ const THEMES = ['redux-color', 'default'] as const;
 const cases: Case[] = [];
 const skipped: { id: string; reason: string }[] = [];
 
-const render = async (source: string, theme?: (typeof THEMES)[number] | 'redux') => {
+const render = async (source: string, theme?: (typeof THEMES)[number] | 'redux' | 'forest') => {
   const m = erMermaid();
   const result = await m.render('mermaid-0', source, theme ? { config: { theme } } : {});
   return { ...result, tree: parseSvg(result.svg) };
@@ -257,9 +257,9 @@ describe('ER render: tables, ends and lines', () => {
     expect(tree.getAttr(tree.find({ class: 'name' })[0]!, 'fill')).toBe('#ffffff');
   });
 
-  it('strokes outline and rules with the theme strokeWidth: 1 classic, 2 redux (D117)', async () => {
+  it('strokes outline and rules with the theme strokeWidth: 1 classic, 1.5 default, 2 redux (D117, D907)', async () => {
     const src = 'erDiagram\n  A {\n    int x\n  }';
-    const width = async (theme: 'default' | 'redux') => {
+    const width = async (theme: 'default' | 'forest' | 'redux') => {
       const m = createMermaid();
       m.initialize({ deterministic: true, output: { cssVariables: false } });
       const tree = parseSvg((await m.render('mermaid-0', src, { config: { theme } })).svg);
@@ -267,7 +267,8 @@ describe('ER render: tables, ends and lines', () => {
         tree.getAttr(tree.find({ class: cls })[0]!, 'stroke-width')
       );
     };
-    expect(await width('default')).toEqual(['1', '1']);
+    expect(await width('forest')).toEqual(['1', '1']);
+    expect(await width('default')).toEqual(['1.5', '1.5']);
     expect(await width('redux')).toEqual(['2', '2']);
   });
 
@@ -276,8 +277,9 @@ describe('ER render: tables, ends and lines', () => {
     const slots = (tree: SvgView) =>
       tree.find({ class: 'node' }).map((n) => tree.getAttr(n, 'data-color-id'));
     expect(slots((await render(src, 'redux-color')).tree)).toEqual(['color-0', 'color-1']);
+    expect(slots((await render(src, 'default')).tree)).toEqual(['color-0', 'color-1']);
     expect(slots((await render(src, 'redux')).tree)).toEqual([undefined, undefined]);
-    expect(slots((await render(src, 'default')).tree)).toEqual([undefined, undefined]);
+    expect(slots((await render(src, 'forest')).tree)).toEqual([undefined, undefined]);
   });
 
   it('writes only the title and description ids', async () => {

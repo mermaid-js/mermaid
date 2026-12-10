@@ -43,17 +43,20 @@ describe('the sequence theme table (#414 T2)', () => {
     const t = createTheme(await loadTheme('default'), { cssVariables: false, diagram: table });
     expect(t.value('actorBkg')).toBe(t.value('mainBkg'));
     expect(t.value('labelBoxBkgColor')).toBe(t.value('actorBkg'));
-    expect(t.value('actorLineColor')).toBe(t.value('actorBorder'));
+    // `default` uses soft lifelines (#c3c6dc, D907); other themes follow actorBorder.
+    expect(t.value('actorLineColor')).toBe('#c3c6dc');
+    const base = createTheme(await loadTheme('base'), { cssVariables: false, diagram: table });
+    expect(base.value('actorLineColor')).toBe(base.value('actorBorder'));
   });
 
-  it('takes v12 neo geometry in the redux and neo families, classic elsewhere', async () => {
+  it('takes v12 neo geometry in the default, redux and neo families, classic elsewhere', async () => {
     const at = async (name: string) => {
       const t = createTheme(await loadTheme(name as 'default'), { diagram: table });
       return GEOMETRY.map((g) => t.number(g));
     };
-    expect(await at('default')).toEqual([3, 0, 0, 0, 0]);
-    expect(await at('dark')).toEqual([3, 0, 0, 0, 0]);
-    for (const name of ['redux', 'redux-dark-color', 'neo', 'neo-dark'])
+    for (const name of ['forest', 'neutral', 'base'])
+      expect(await at(name), name).toEqual([3, 0, 0, 0, 0]);
+    for (const name of ['default', 'dark', 'redux', 'redux-dark-color', 'neo', 'neo-dark'])
       expect(await at(name), name).toEqual([6, 44, 3, 15, 30]);
   });
 
@@ -95,9 +98,9 @@ describe('the sequence theme table (#414 T2)', () => {
       t.color(v);
       return Object.values(t.rootStyle())[0];
     };
-    // default pins v12's grey, base derives it from secondaryColor: both as v12 wrote them.
+    // default pins mutedBkg (#dfe1fb, D907), base derives it from secondaryColor.
     expect(await decl('default', 'activationBkgColor')).toBe(
-      'var(--mermaid-activationBkgColor,#f4f4f4)'
+      'var(--mermaid-activationBkgColor,#dfe1fb)'
     );
     expect(await decl('base', 'activationBkgColor')).toBe(
       'var(--mermaid-activationBkgColor,var(--_s))'
@@ -105,11 +108,14 @@ describe('the sequence theme table (#414 T2)', () => {
     expect(await decl('forest', 'signalColor')).toBe('var(--mermaid-signalColor,#333333)');
     expect(await decl('neutral', 'actorTextColor')).toBe('var(--mermaid-actorTextColor,#333333)');
     expect(await decl('dark', 'sequenceNumberColor')).toBe(
-      'var(--mermaid-sequenceNumberColor,#000000)'
+      'var(--mermaid-sequenceNumberColor,color(from var(--_l) srgb calc(1 - r) calc(1 - g) calc(1 - b) / alpha))'
     );
     // The fragment tab reads the participant border unless the theme writes a frame border.
-    expect(await decl('default', 'labelBoxBorderColor')).toBe(
+    expect(await decl('base', 'labelBoxBorderColor')).toBe(
       'var(--mermaid-labelBoxBorderColor,var(--_ar))'
+    );
+    expect(await decl('default', 'labelBoxBorderColor')).toBe(
+      'var(--mermaid-labelBoxBorderColor,#b9bdf0)'
     );
     expect(await decl('forest', 'labelBoxBorderColor')).toBe(
       'var(--mermaid-labelBoxBorderColor,#326932)'

@@ -16,7 +16,7 @@ const NESTED = [
   '}',
 ].join('\n');
 
-/** The literal colours of redux-color, the default theme (D795). */
+/** The literal colours of the default theme (D907). */
 const LITERAL = { cssVariables: false };
 
 const all = (svg: string, re: RegExp): RegExpMatchArray[] => [...svg.matchAll(re)];
@@ -107,7 +107,7 @@ describe('a nested object is a summary row and a box of its own (#1522)', () => 
     const edges = all(svg, /<path class="json-edge"[^>]*>/g).map((m) => m[0]);
     expect(edges).toHaveLength(3);
     for (const e of edges) {
-      expect(e).toContain('stroke="#000000"');
+      expect(e).toContain('stroke="#6b7090"');
       expect(e).toContain('stroke-width="1.5"');
       expect(e).toContain('fill="none"');
       expect(e).not.toContain('marker');
@@ -148,17 +148,17 @@ describe('a nested object is a summary row and a box of its own (#1522)', () => 
     }
   });
 
-  it('draws a port dot on each row with a box of its own, white and ringed in its box’s border colour', async () => {
+  it('draws a port dot on each row with a box of its own, filled with jsonBoxBkg and ringed in its box’s border colour', async () => {
     const { svg, layout } = await renderJsonForTest(NESTED, LITERAL);
     const ports = all(
       svg,
-      /<g class="json-row" data-id="([^"]*)"[^>]*>(?:(?!<\/g>).)*<circle class="json-port" cx="([^"]*)" cy="([^"]*)" r="4" fill="#ffffff" stroke="([^"]*)" stroke-width="2"/g
+      /<g class="json-row" data-id="([^"]*)"[^>]*>(?:(?!<\/g>).)*<circle class="json-port" cx="([^"]*)" cy="([^"]*)" r="4" fill="#f0f1fe" stroke="([^"]*)" stroke-width="2"/g
     );
     // The root's two ports take the root's border, the one on `nutrients` its own box's.
     expect(ports.map((m) => [m[1], m[4]])).toEqual([
-      ['details', '#e879f9'],
-      ['nutrients', '#e879f9'],
-      ['nutrients.vitamins', '#2dd4bf'],
+      ['details', '#6a6fdc'],
+      ['nutrients', '#6a6fdc'],
+      ['nutrients.vitamins', '#b8217c'],
     ]);
     expect(all(svg, /<circle class="json-port"/g)).toHaveLength(3);
     // The dot sits on the box's right side, at its row's middle: where the edge starts.
@@ -183,7 +183,10 @@ const chain = (depth: number): string =>
 
 describe('a box’s border and header go by its depth (#1522, D795)', () => {
   it('is fuchsia, teal and orange at depths 0, 1 and 2 under redux-color', async () => {
-    const { svg } = await renderJsonForTest(`---\ntitle: T\n---\n${chain(2)}`, LITERAL);
+    const { svg } = await renderJsonForTest(`---\ntitle: T\n---\n${chain(2)}`, {
+      ...LITERAL,
+      config: { theme: 'redux-color' },
+    });
     expect(boxColors(svg)).toEqual([
       ['#e879f9', '#fdf4ff'],
       ['#2dd4bf', '#f0fdfa'],
@@ -202,8 +205,8 @@ describe('a box’s border and header go by its depth (#1522, D795)', () => {
     const colors = boxColors(svg);
     expect(colors).toHaveLength(14);
     expect(new Set(colors.slice(0, 12).map(([b]) => b)).size).toBe(12);
-    expect(colors[0]).toEqual(['#e879f9', undefined]);
-    expect(colors[12]).toEqual(['#e879f9', '#fdf4ff']);
+    expect(colors[0]).toEqual(['#6a6fdc', undefined]);
+    expect(colors[12]).toEqual(['#6a6fdc', '#f0f1fe']);
     expect(colors[13]).toEqual(colors[1]);
   });
 
@@ -242,7 +245,7 @@ describe('a box’s border and header go by its depth (#1522, D795)', () => {
       config: { themeVariables: { jsonBorder1: '#123456', jsonHeaderBkg1: '#abcdef' } },
     });
     expect(boxColors(svg)).toEqual([
-      ['#e879f9', undefined],
+      ['#6a6fdc', undefined],
       ['#123456', '#abcdef'],
     ]);
   });

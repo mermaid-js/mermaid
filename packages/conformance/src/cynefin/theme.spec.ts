@@ -437,6 +437,9 @@ const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries([
   ]),
 ]);
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 /** Themes v12 gives a cynefin block of their own (the classic family). */
 const CLASSIC = ['default', 'base', 'dark', 'forest', 'neutral'];
 const V12_UNTHEMED = THEME_NAMES.filter((n) => !CLASSIC.includes(n));
@@ -451,7 +454,7 @@ describe('cynefin theme variables against v12 12.2.0 (#469, D333(b), D541)', () 
 
   it('differs from what v12 draws only where a decision says so', async () => {
     const found: string[] = [];
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEMES) {
       const old = v12Drawn(name);
       const theme = await v13Theme(name);
       for (const n of NAMES) if (now(theme, n) !== then(old, n)) found.push(`${name}/${n}`);

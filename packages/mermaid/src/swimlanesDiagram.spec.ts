@@ -145,7 +145,7 @@ describe('swimlane-beta registration (D534, D535)', () => {
     const tree = KEY_TREE as Record<string, object>;
     const own = CORE_DEFAULTS.swimlane as Record<string, unknown>;
     const shared = Object.keys(tree.swimlane!).filter((k) => k in tree.flowchart! && k in own);
-    expect(shared).toEqual(expect.arrayContaining(['theme', 'layout', 'useMaxWidth']));
+    expect(shared).toEqual(expect.arrayContaining(['layout', 'useMaxWidth']));
     const other = (v: unknown) => (typeof v === 'boolean' ? !v : `not-${String(v)}`);
     const plugin = {
       ...flowchart,
@@ -184,7 +184,7 @@ describe('swimlane-beta registration (D534, D535)', () => {
       const flow = await m.prepare(
         `---\nconfig:\n  swimlane:\n    theme: forest\n---\n${FLOWCHART}`
       );
-      expect(flow.config.theme).toBe('redux-color');
+      expect(flow.config.theme).toBe('default');
     });
 
     it('resolves a key both sections have (useMaxWidth) the same way, into both', async () => {

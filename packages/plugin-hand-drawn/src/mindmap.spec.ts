@@ -18,7 +18,7 @@ const SHAPES = `mindmap
     f Default
       f1 Plain child
 `;
-const FAMILIES = ['default', 'redux', 'neo', 'neo-dark'];
+const FAMILIES = ['default', 'forest', 'redux', 'neo', 'neo-dark'];
 
 async function render(theme: string, look?: string) {
   const m = createMermaid();
@@ -48,8 +48,8 @@ describe('mindmap hand-drawn (H4, D307, D308(c), D309)', () => {
         .map(([shape]) => shape)
         .sort()
     );
-    // Under redux the plain nodes are drawn rounded (mindmapRoundedNodes, D288).
-    const plainShape = theme === 'redux' ? 'rounded' : 'default';
+    // Under default and redux the plain nodes are drawn rounded (mindmapRoundedNodes, D288, D907).
+    const plainShape = theme === 'default' || theme === 'redux' ? 'rounded' : 'default';
     expect(new Set(sketched.map(([shape]) => shape))).toEqual(
       new Set(['circle', 'rect', 'rounded', 'bang', 'cloud', 'hexagon', plainShape])
     );
@@ -57,7 +57,7 @@ describe('mindmap hand-drawn (H4, D307, D308(c), D309)', () => {
     expect(r.svg).not.toMatch(/<(?:rect|circle|polygon) /);
     // The rule under a plain node (classic families only) is sketched too.
     const rules = (s: string) => s.match(/<(\w+) class="node-line-\d+"/g) ?? [];
-    expect(rules(plain.svg)).toHaveLength(theme === 'default' ? 2 : 0);
+    expect(rules(plain.svg)).toHaveLength(theme === 'forest' ? 2 : 0);
     expect(rules(r.svg)).toHaveLength(rules(plain.svg).length);
     expect(rules(r.svg).every((t) => t.startsWith('<g '))).toBe(true);
     // Every edge is one path, drawn twice over by roughjs (two moves), its paint kept.
@@ -96,7 +96,7 @@ const declared = (svg: string, alias: string) =>
 
 describe("mindmap hand-drawn node outline (D693, #1256: v12's nodeBorder sketch outline)", () => {
   it('outlines every shaped node in nodeBorder in a classic theme, not the plain node', async () => {
-    const r = await render('default', 'handDrawn');
+    const r = await render('forest', 'handDrawn');
     const strokes = sketchStrokes(r.svg);
     expect(strokes.filter(([shape]) => shape !== 'default')).toEqual(
       ['circle', 'rect', 'rect', 'rounded', 'bang', 'cloud', 'hexagon'].map((s) => [
@@ -115,24 +115,24 @@ describe("mindmap hand-drawn node outline (D693, #1256: v12's nodeBorder sketch 
       ['default', undefined],
     ]);
     // Read before the root is written, so the alias the outlines use is declared.
-    expect(declared(r.svg, '--_nb')).toBe('var(--mermaid-nodeBorder,#9370db)');
+    expect(declared(r.svg, '--_nb')).toBe('var(--mermaid-nodeBorder,#13540c)');
   });
 
   it("takes the author's nodeBorder", async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
     await m.registerExternalDiagrams([handDrawn]);
-    // A classic theme: the default, redux-color, outlines its nodes and never reaches D693.
+    // A classic theme: default and redux outline their nodes and never reach D693.
     const r = await m.render(
       'm',
-      `---\nconfig:\n  theme: default\n  look: handDrawn\n  themeVariables:\n    nodeBorder: '#ff0000'\n---\n${SHAPES}`
+      `---\nconfig:\n  theme: forest\n  look: handDrawn\n  themeVariables:\n    nodeBorder: '#ff0000'\n---\n${SHAPES}`
     );
     const shaped = sketchStrokes(r.svg).filter(([shape]) => shape !== 'default');
     expect(shaped.map(([, stroke]) => stroke)).toEqual(shaped.map(() => 'var(--_nb)'));
     expect(declared(r.svg, '--_nb')).toBe('var(--mermaid-nodeBorder,#ff0000)');
   });
 
-  it.each(['redux', 'neo', 'neo-dark'])(
+  it.each(['default', 'redux', 'neo', 'neo-dark'])(
     'keeps the outline %s draws, and adds no declaration',
     async (theme) => {
       const plain = await render(theme);

@@ -83,12 +83,12 @@ describe('venn diagrams through the public API (#501)', () => {
     expect((e as MermaidError).code).toBe('UNSUPPORTED_DIAGRAM');
   });
 
-  it('draws in redux-color, v12’s venn.theme default, when no theme is set', async () => {
+  it('draws in default, the venn.theme default, when no theme is set', async () => {
     const plain = await createMermaid().render('v4', TEXT);
-    // redux-color's palette: the first set is `borderColorArray[0]`.
-    expect(firstFill(plain.svg)).toBe('#e879f9');
+    // default's palette: the first set is `borderColorArray[0]`.
+    expect(firstFill(plain.svg)).toBe('#6a6fdc');
     const m = createMermaid();
-    m.initialize({ theme: 'redux-color' });
+    m.initialize({ theme: 'default' });
     expect((await m.render('v4', TEXT)).svg).toBe(plain.svg);
   });
 

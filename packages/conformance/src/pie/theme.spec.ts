@@ -590,37 +590,33 @@ function then(old: Record<string, unknown>, name: string): string | number | und
   return COLOURS.includes(name) ? hex(v) : Number.parseFloat(String(v));
 }
 
-/** D228: the one variable v13 sets where v12 does not, with what it is set to. */
-const D228 = { theme: 'dark', name: 'pie12', from: 'cScale0' } as const;
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
 
 /**
  * D333(a): slots v12 stepped from its unrounded HSL base colour, which lands a few steps off the
  * hex one. v13 derives them from the theme's hex base colour, by v12's own formula (the rule).
  */
 const D333A: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  default: { pie3: 'darkenHsl(tertiaryColor, 40%)', pie6: 'darkenHsl(tertiaryColor, 20%)' },
   forest: { pie6: 'darkenHsl(adjustHue(tertiaryColor, 40), 40%)' },
   'redux-dark': { pie5: 'darkenHsl(secondaryColor, 10%)' },
   'neo-dark': { pie5: 'darkenHsl(secondaryColor, 10%)' },
 };
 
 /** Each pie variable that differs from v12, by theme, with the decision that makes it. */
-const DIFFERENCES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  dark: { [D228.name]: 'D228: v12 leaves pie12 unset; v13 gives it cScale0' },
-  ...Object.fromEntries(
-    Object.entries(D333A).map(([theme, slots]) => [
-      theme,
-      Object.fromEntries(Object.keys(slots).map((n) => [n, 'D333(a): the derived value'])),
-    ])
-  ),
-};
+const DIFFERENCES: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.fromEntries(
+  Object.entries(D333A).map(([theme, slots]) => [
+    theme,
+    Object.fromEntries(Object.keys(slots).map((n) => [n, 'D333(a): the derived value'])),
+  ])
+);
 
 describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
   it('covers every pie variable v12 themes set: 12 slots, 3 texts × 2, 2 strokes × 2, opacity', () => {
     expect(PIE_VARIABLES).toHaveLength(23);
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))('%s: every pie variable is v12’s', async (name) => {
+  it.each(V12_THEMES.map((n) => [n]))('%s: every pie variable is v12’s', async (name) => {
     const old = v12Vars(name);
     const theme = createTheme(await loadTheme(name), {
       diagram: DIAGRAM_TABLES.pie,
@@ -656,14 +652,14 @@ describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
     }
   );
 
-  it('dark: pie12 is cScale0, where v12 leaves it unset (D228)', async () => {
+  it('dark: pie12 is defined from seriesColorArray11, where v12 left it unset (D228, D907)', async () => {
     const old = v12Vars('dark');
     expect(old.pie12).toBeUndefined();
     const theme = createTheme(await loadTheme('dark'), {
       diagram: DIAGRAM_TABLES.pie,
       cssVariables: false,
     });
-    expect(hex(theme.value('pie12'))).toBe(hex(old[D228.from]));
+    expect(hex(theme.value('pie12'))).toBe(hex(theme.palette('seriesColorArray')[11]));
   });
 
   it('neutral: pie12 is cScale0 in v12 already (the shape D228 copies)', () => {
@@ -713,7 +709,7 @@ describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
   );
 
   // D334: the slots v12 reads from `cScale` follow an author's `cScale` override (#1202).
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEMES.map((n) => [n]))(
     '%s: the slices follow a cScale1 override as in v12',
     async (name) => {
       const themeVariables = { cScale1: '#ff0000' };

@@ -17,7 +17,7 @@ const FLAT = [
   '}',
 ].join('\n');
 
-/** The literal colours of redux-color, the default theme (D795). */
+/** The literal colours of the default theme (D907). */
 const LITERAL = { cssVariables: false };
 
 const all = (svg: string, re: RegExp): RegExpMatchArray[] => [...svg.matchAll(re)];
@@ -75,13 +75,13 @@ describe('a flat object is one box (#1521)', () => {
     const { svg } = await renderJsonForTest(FLAT, LITERAL);
     const fill = (cls: string): string | undefined => attrOf(svg, cls, 'fill')[0];
     expect(fill('json-key')).toBe('#4b48c9');
-    expect(fill('json-value json-string')).toBe('#28253d');
-    expect(fill('json-value json-number')).toBe('#b4530a');
+    expect(fill('json-value json-string')).toBe('#1f2240');
+    expect(fill('json-value json-number')).toBe('#1f2240');
     expect(fill('json-value json-boolean')).toBe('#0b7a5c');
     expect(fill('json-value json-null')).toBe('#6b6880');
     expect(svg).toMatch(/<text class="json-value json-null"[^>]*font-style="italic"/);
-    // The box: white, bordered in the first slot of the border palette.
-    expect(svg).toMatch(/<rect class="json-box-outline"[^>]*fill="#ffffff"[^>]*stroke="#e879f9"/);
+    // The box: mainBkg, bordered in the first slot of the border palette.
+    expect(svg).toMatch(/<rect class="json-box-outline"[^>]*fill="#f0f1fe"[^>]*stroke="#6a6fdc"/);
   });
 
   it('follows an author’s json* theme variables', async () => {
@@ -96,7 +96,7 @@ describe('a flat object is one box (#1521)', () => {
   it('heads the root with the front-matter title, and draws no header without one', async () => {
     const titled = await renderJsonForTest(`---\ntitle: Fruits\n---\n${FLAT}`, LITERAL);
     expect(texts(titled.svg)[0]).toEqual(['json-header', 'Fruits']);
-    expect(titled.svg).toMatch(/<path class="json-header-bkg"[^>]*fill="#fdf4ff"/);
+    expect(titled.svg).toMatch(/<path class="json-header-bkg"[^>]*fill="#f0f1fe"/);
     const plain = await renderJsonForTest(FLAT);
     expect(plain.svg).not.toContain('json-header');
     // The header takes room: the titled box is taller, by the header's height.

@@ -44,6 +44,8 @@ const neoDark: ThemeSpec = {
     strokeWidth: 2,
     clusterStrokeWidth: 1,
     radius: 3,
+    rectRadius: 0,
+    clusterRadius: 0,
     fontWeight: 'normal',
     spacing1: 4,
     spacing2: 8,

@@ -31,6 +31,7 @@ Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so 
 | `/svg/document` | The SVG root, title and description, the front-matter title over the drawing (`placeTitle`, `titledViewBox`), class lists, palette slots, the style cache, the clickable cursor (`clickCursor`) and the edge animation (`animateEdge`) every renderer uses |
 | `/svg/route` | Edge paths for graph diagrams |
 | `/svg/arrowheads` | Arrowhead markers and the trim they need |
+| `/svg/cluster` | Shared cluster / namespace frame paint (`clusterPaint`) and drawing (`drawCluster`) for flowchart, class and ER |
 | `/svg/graph` | The edge label drawn as a tag (a rounded, bordered box sized by `labelPatch`) and the text style a label is measured with |
 | `/svg/icons` | D297 icon reference normalisation (`normalizeIconName`) and missing-icon warning emission (`warnIconsNotRendered`), for kanban, mindmap and treeView |
 | `/svg/node-paint` | The node paint flowchart and agentflow draw vertices and edges with, and the plain stroke an inner line takes under a gradient |

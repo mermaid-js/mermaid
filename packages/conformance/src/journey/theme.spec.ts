@@ -220,8 +220,11 @@ const v12Vars = v12Table('v12Vars', V12_VARS);
 const FILLS = Array.from({ length: 8 }, (_, i) => `fillType${i}`);
 const ACTORS = Array.from({ length: 6 }, (_, i) => `actor${i}`);
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 describe('journey theme variables against v12 12.2.0 (#327, D249)', () => {
-  it.each(THEME_NAMES.map((n) => [n]))('%s: fillType0–7 are v12’s', async (name) => {
+  it.each(V12_THEMES.map((n) => [n]))('%s: fillType0–7 are v12’s', async (name) => {
     const old = v12Vars(name);
     const theme = createTheme(await loadTheme(name), {
       diagram: DIAGRAM_TABLES.journey,

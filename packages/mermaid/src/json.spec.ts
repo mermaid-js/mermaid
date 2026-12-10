@@ -59,8 +59,8 @@ describe('JSON diagrams through the public API (#1521)', () => {
     const m = createMermaid();
     const { svg } = await m.render('j2', TEXT, { config: { output: { cssVariables: false } } });
     expect(svg).toMatch(/<text class="json-key" fill="#4b48c9"/);
-    expect(svg).toMatch(/<text class="json-value json-string" fill="#28253d"/);
-    expect(svg).toMatch(/<text class="json-value json-number" fill="#b4530a"/);
+    expect(svg).toMatch(/<text class="json-value json-string" fill="#1f2240"/);
+    expect(svg).toMatch(/<text class="json-value json-number" fill="#1f2240"/);
     expect(svg).toMatch(/<text class="json-value json-boolean" fill="#0b7a5c"/);
     expect(svg).toMatch(/<text class="json-value json-null" fill="#6b6880"/);
   });

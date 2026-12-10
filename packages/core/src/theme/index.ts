@@ -16,13 +16,14 @@ export {
   type Rgba,
 } from './color.ts';
 export { DARK_RULES, LIGHT_RULES, type ThemeRuleTable, type ThemeSpec } from './spec.ts';
-export type {
-  DiagramThemeEntries,
-  DiagramThemeFamily,
-  DiagramThemeTable,
-  DiagramThemeVar,
-  DiagramThemeVarDef,
-  ThemeFamily,
+export {
+  THEME_FAMILIES,
+  type DiagramThemeEntries,
+  type DiagramThemeFamily,
+  type DiagramThemeTable,
+  type DiagramThemeVar,
+  type DiagramThemeVarDef,
+  type ThemeFamily,
 } from './diagram.ts';
 export {
   ARROWHEAD_VARIABLES,

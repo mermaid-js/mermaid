@@ -16,4 +16,12 @@ export const theme: DiagramThemeTable = {
         'contrast(flowchartEdgeLabelBackground, textColor, contrast(flowchartEdgeLabelBackground, #000000, #ffffff))',
     },
   },
+  families: {
+    default: {
+      rules: {
+        flowchartEdgeLabelColor:
+          'contrast(flowchartEdgeLabelBackground, inline(mutedTextColor), contrast(flowchartEdgeLabelBackground, #000000, #ffffff))',
+      },
+    },
+  },
 };

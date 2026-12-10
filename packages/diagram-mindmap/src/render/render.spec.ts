@@ -97,7 +97,8 @@ describe('edge widths (v12 styles.ts, pitfall 17)', () => {
       byClass((await renderMindmapForTest(src, { config: { theme } })).svg, 'path', 'edge').map(
         (e) => e['stroke-width']
       );
-    expect(await widths('default')).toEqual(['11', '8']);
+    expect(await widths('forest')).toEqual(['11', '8']);
+    expect(await widths('default')).toEqual(['8', '6']);
     expect(await widths('redux')).toEqual(['8', '6']);
   });
 });
@@ -122,7 +123,7 @@ describe('the four families (D152, D227, D288)', () => {
   }
 
   it('classic: cScale fills, cScaleLabel text, the root in git0 and gitBranchLabel0, no outline', async () => {
-    const p = await paints('default', {
+    const p = await paints('forest', {
       cScale1: '#111111',
       cScaleLabel1: '#222222',
       cScaleInv1: '#333333',
@@ -208,7 +209,7 @@ describe('the four families (D152, D227, D288)', () => {
   });
 
   it('follows the flags in any theme, not the theme name (D152)', async () => {
-    const p = await paints('default', {
+    const p = await paints('forest', {
       mindmapRoundedNodes: true,
       mindmapOutlinedNodes: true,
       mindmapBorderEdges: true,
@@ -226,9 +227,9 @@ describe('the w.outline hook (D302, D309)', () => {
       calls.push({ role, tag, attrs });
       return false;
     };
-    const plain = await renderMindmapForTest(ALL_SHAPES, { config: { theme: 'default' } });
+    const plain = await renderMindmapForTest(ALL_SHAPES, { config: { theme: 'forest' } });
     const r = await renderMindmapForTest(ALL_SHAPES, {
-      config: { theme: 'default' },
+      config: { theme: 'forest' },
       outline: record,
     });
     // A drawer that declines leaves the output byte-identical.

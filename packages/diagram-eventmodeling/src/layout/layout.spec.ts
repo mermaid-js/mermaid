@@ -9,11 +9,11 @@ import { layoutEventModel } from './layout.ts';
 import type { EventModel } from '../model.ts';
 import type { EventModelLayout } from './types.ts';
 
-// Worked by hand with the half-em measurer at the default theme's 16 px: a character is 8 wide,
-// a line 16 high. A box with short text is `80 + 20` square.
+// Worked by hand with the half-em measurer at the classic base theme's 16 px: a character is 8
+// wide, a line 16 high. A box with short text is `80 + 20` square.
 let theme: Theme;
 beforeAll(async () => {
-  theme = await eventModelTestTheme();
+  theme = await eventModelTestTheme('base');
 });
 
 function lay(m: EventModel, section: Record<string, unknown> = {}, warn?: (w: Warning) => void) {

@@ -42,7 +42,8 @@ let classic: Theme;
 let corpus: CorpusItem[];
 let captured: LayoutV12;
 beforeAll(async () => {
-  classic = await ishikawaTestTheme(ishikawaTestConfig(undefined, { theme: 'default' }));
+  // Classic 16 px theme matching v12's default fontSize (D907).
+  classic = await ishikawaTestTheme(ishikawaTestConfig(undefined, { theme: 'base' }));
   corpus = await ishikawaGateCorpus();
   captured = layoutV12('ishikawa');
 });

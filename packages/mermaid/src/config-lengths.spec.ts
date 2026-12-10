@@ -44,8 +44,8 @@ const CASES: readonly Case[] = [
   {
     section: 'flowchart',
     code: 'FLOWCHART_CONFIG_IGNORED',
-    // The redux themes pad nodes from their own variables; the classic ones from `padding`.
-    base: { theme: 'default' },
+    // The redux and default themes pad nodes from their own variables; the classic ones from `padding`.
+    base: { theme: 'base' },
     text: 'flowchart TD\n  A[a rather long label that wraps somewhere] --> B\n  A --> C\n',
     keys: {
       padding: 31,

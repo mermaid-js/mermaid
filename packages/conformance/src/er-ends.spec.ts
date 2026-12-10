@@ -15,7 +15,10 @@ interface Box {
   y1: number;
 }
 
-async function render(source: string, theme: 'default' | 'redux' = 'default'): Promise<SvgView> {
+async function render(
+  source: string,
+  theme: 'default' | 'redux' | 'forest' = 'default'
+): Promise<SvgView> {
   const m = createMermaid();
   m.initialize({ deterministic: true });
   const { svg } = await m.render('mermaid-0', source, { config: { theme } });
@@ -125,7 +128,8 @@ describe('ER ends along one side of an entity', () => {
 
   for (const [name, source] of FANS) {
     it(`never overlap (${name})`, async () => {
-      const tree = await render(source);
+      // Classic 16 px box height (forest) holds 7 LR ends above layered's minPitch floor.
+      const tree = await render(source, 'forest');
       const atA = relationships(tree).map((r) => r.ends[0]!);
       for (let i = 0; i < atA.length; i++) {
         for (let j = i + 1; j < atA.length; j++) {

@@ -28,7 +28,7 @@ function drawBoundary(
   if (!box) return;
   const b = view.boundary;
   const role = need(paint.boundary, 'boundary');
-  const slot = paint.slotOf(order);
+  const slot = paint.boundarySlotOf(order);
   w.open('g', {
     class: `cluster usecase-system-boundary usecase-system-boundary-${b.type} default system-boundary system-boundary-${b.type}${cls(b.classes)}`,
     'data-id': b.id,

@@ -34,9 +34,9 @@ describe("theme: 'auto' (R-THEME-8)", () => {
   it('writes a variables-only <style> with prefers-color-scheme; tokens stay on the root', () => {
     const svg = render(streamWriter());
     expect(svg).toBe(
-      '<svg xmlns="http://www.w3.org/2000/svg" data-p="m1" style="--_sw:var(--mermaid-strokeWidth,2px)">' +
-        '<style>svg[data-p=m1]{--_mb:var(--mermaid-mainBkg,#ffffff)}' +
-        '@media (prefers-color-scheme:dark){svg[data-p=m1]{--_mb:var(--mermaid-mainBkg,#1f2020)}}</style>' +
+      '<svg xmlns="http://www.w3.org/2000/svg" data-p="m1" style="--_sw:var(--mermaid-strokeWidth,1.5px)">' +
+        '<style>svg[data-p=m1]{--_mb:var(--mermaid-mainBkg,var(--_p));--_p:var(--mermaid-primaryColor,#f0f1fe)}' +
+        '@media (prefers-color-scheme:dark){svg[data-p=m1]{--_mb:var(--mermaid-mainBkg,var(--_p));--_p:var(--mermaid-primaryColor,#23254a)}}</style>' +
         '<rect width="10" height="10" fill="var(--_mb)" stroke-width="var(--_sw)"/></svg>'
     );
   });

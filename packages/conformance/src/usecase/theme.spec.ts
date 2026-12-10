@@ -617,6 +617,9 @@ const BASE_BORDER =
 const NEO_DARK_CLUSTER =
   'core, D183: the fallback clusterBorder is derived with the dark rules in neo-dark; v12 never set darkMode';
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 /** `theme/key` → the decision that makes v13 draw it differently from v12. */
 const DIFFERENCES: Readonly<Record<string, string>> = {
   'base/usecaseActorBorder': BASE_BORDER,
@@ -624,17 +627,15 @@ const DIFFERENCES: Readonly<Record<string, string>> = {
   'base/usecaseBoundaryBorder': BASE_BORDER,
   'neo-dark/usecaseBoundaryBorder': NEO_DARK_CLUSTER,
   'redux-color/usecaseBoundaryBkg': D474_GREYS,
-  'default/actorText': ACTOR_TEXT,
-  'dark/actorText': ACTOR_TEXT,
   'forest/actorText': ACTOR_TEXT,
   'neutral/actorText': ACTOR_TEXT,
 };
 
 describe('usecase role colours against v12 12.2.0 (spec #517 T4, D474)', () => {
-  it('differs from what v12 computes only where DIFFERENCES says so, in all eleven themes', async () => {
+  it('differs from what v12 computes only where DIFFERENCES says so, in all v12-compatible themes', async () => {
     const found: string[] = [];
     const detail: string[] = [];
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEMES) {
       const old = v12Usecase(name).roles;
       const now = await v13Roles(name);
       for (const key of Object.keys(old)) {
@@ -680,8 +681,9 @@ describe('usecase role colours against v12 12.2.0 (spec #517 T4, D474)', () => {
 
   it('follows an author’s palette in any theme, where v12 kept the theme’s (D474)', async () => {
     const author = { borderColorArray: ['#ff0000', '#00ff00'], bkgColorArray: ['#ffeeee'] };
-    const now = await v13Roles('default', author);
-    // Slot 5 is past a two-colour palette's end: `currentColor` (the contract's rule).
+    // D907: default now carries a palette, so test a palette-less classic theme (forest).
+    const now = await v13Roles('forest', author);
+    // Slot 1 is past a one-colour bkgColorArray's end: `currentColor` (the contract's rule).
     expect(now.usecaseBorder).toBe('#00ff00');
     expect(now.usecaseBkg).toBeUndefined();
     const old = v12Usecase('default', { themeVariables: author }).roles;
@@ -722,8 +724,8 @@ describe('usecase palette slots against v12 12.2.0 (theming.md, v12 styles.ts:75
     }
   );
 
-  it('stamps no slot without a palette, as v12 in the nine other themes', async () => {
-    for (const name of THEME_NAMES.filter((t) => !t.endsWith('-color'))) {
+  it('stamps no slot without a palette, as v12 in the non-palette v12 themes (D907)', async () => {
+    for (const name of V12_THEMES.filter((t) => !t.endsWith('-color'))) {
       expect(usecasePaletteSlots(await v13Theme(name))(0), name).toBeUndefined();
       expect(Object.keys(v12Usecase(name).boundaries), name).toHaveLength(0);
     }

@@ -402,10 +402,10 @@ describe('event modeling render: what is drawn', () => {
       '#f0f0f0',
     ]);
     const path = tree.find((n, t) => t.getAttr(n, 'class') === 'em-relation')[0]!;
-    expect(hex(attr(tree, path, 'stroke'))).toBe('#333333');
+    expect(hex(attr(tree, path, 'stroke'))).toBe('#6b7090');
     const head = tree.find({ tag: 'polygon' })[0]!;
-    expect(hex(attr(tree, head, 'fill'))).toBe('#333333');
-    for (const t of tree.find({ tag: 'text' })) expect(hex(attr(tree, t, 'fill'))).toBe('#333333');
+    expect(hex(attr(tree, head, 'fill'))).toBe('#6b7090');
+    for (const t of tree.find({ tag: 'text' })) expect(hex(attr(tree, t, 'fill'))).toBe('#1f2240');
   });
 
   it("paints v12 dark's values in neo-dark, and follows an author's variables", async () => {
@@ -464,8 +464,8 @@ describe('event modeling render: what is drawn', () => {
   it('keeps default built-in arrowhead colours unchanged without overrides (D814)', async () => {
     const src = fixture('nightly-check/parser-kinds-long.mmd');
     const expected: readonly (readonly [MermaidConfig['theme'], string])[] = [
-      ['default', '#333333'],
-      ['dark', '#d3d3d3'],
+      ['default', '#6b7090'],
+      ['dark', '#8e93b5'],
       ['forest', '#000000'],
       ['neutral', '#666666'],
       ['base', '#0b0b0b'],

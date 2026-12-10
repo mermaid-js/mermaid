@@ -1,126 +1,87 @@
 /**
- * `dark`: v12 `theme-dark.js`.
+ * `dark`: the v13 default dark theme (D907). Replaces v12's classic dark theme and pairs with
+ * `default` under `theme: 'auto'`.
  */
 import type { ThemeSpec } from '../spec.ts';
 import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
-import { INVERTED_SCALE, paletteSlots, series, SERIES_TINTS } from './palettes.ts';
-import { classicGitLabels, darkModeLabels, fixedGit, gitLabelRules } from './scales.ts';
-import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './geometry.ts';
+import { DEFAULT_DATA, DEFAULT_TOKENS } from './default.ts';
+import { BASE_PLOT, INVERTED_SCALE, paletteSlots, series } from './palettes.ts';
+import { DARK_HUE_SOURCES, gitLabelRules, gitPalettes, gitSources } from './scales.ts';
+
+const DARK_BORDER = /* @__PURE__ */ series(
+  '#8a8ff5 #ff98ca #76ba4b #c9adfe #f57597 #66da85 #60a7ff #16d5ee #f47f46 #6bcafe #f97770 #eb9afd'
+);
+
+const DARK_BKG = /* @__PURE__ */ series(
+  '#23254a #481c33 #1c360a #34244d #4b1b29 #083818 #102e52 #01353c #4b1f08 #013249 #4d1c1a #3e2045'
+);
+
+const DARK_CLUSTER_BORDER = /* @__PURE__ */ series(
+  '#34374f #603a4c #394f2d #4d4063 #633a43 #2f5136 #314968 #16505a #633d2c #234d63 #643a37 #563d5c'
+);
+
+const DARK_CLUSTER_BKG = /* @__PURE__ */ series(
+  '#191a29 #22151b #141c10 #1b1723 #231518 #111d13 #121a25 #0a1d20 #231610 #0d1b23 #241514 #1f1621'
+);
+
+// gitGraph keeps redux-dark-color's git palettes until gitGraph gets its own pass (mermaid-js/mermaid#9157).
+const GIT_SOURCES = gitSources(...(DARK_HUE_SOURCES.slice(0, 3) as [string, string, string]));
 
 const theme: ThemeSpec = {
   name: 'dark',
   dark: true,
-  family: 'classic',
+  family: 'default',
   base: {
-    primaryColor: '#1f2020',
-    secondaryColor: '#474949',
-    tertiaryColor: '#201f1f',
-    background: '#333333',
-    primaryTextColor: '#e0dfdf',
-    lineColor: '#d3d3d3',
+    primaryColor: '#23254a',
+    secondaryColor: '#1b3033',
+    tertiaryColor: '#191a29',
+    background: '#13141f',
+    primaryTextColor: '#e8e9f7',
+    lineColor: '#8e93b5',
     fontFamily: DEFAULT_FONT_FAMILY,
-    fontSize: '16px',
+    fontSize: '14px',
   },
-  tokens: {
-    strokeWidth: 1,
-    clusterStrokeWidth: 1,
-    radius: 5,
-    fontWeight: 'normal',
-    spacing1: 4,
-    spacing2: 8,
-    spacing3: 16,
-    ...CLASSIC_ARROWHEADS,
-    ...CLASSIC_PADDING,
-    useGradient: false,
-  },
+  tokens: DEFAULT_TOKENS,
   rules: {
-    ...gitLabelRules('invert(lightenHsl(#1f2020, 16%))', '#cccccc'),
-    // v12 theme-dark.js updateColors: secondBkg = lighten(mainBkg, 16), the note and cluster
-    // fill, so an author's mainBkg moves them (#474949 from its own).
-    noteBkgColor: 'lightenHsl(mainBkg, 16%)',
-    clusterBkg: 'lightenHsl(mainBkg, 16%)',
+    arrowheadColor: 'ifSet(lineColor, #d5d7ee)',
+    ...gitLabelRules('invert(lightenHsl(#1f2020, 16%))', '#8a8ff5'),
   },
   values: {
-    // v12 theme-dark.js sets these in its constructor and never recomputes them, so no base
-    // colour moves them (#773, #798): the node fill, the borders, the tertiary ink and the link
-    // (its lightgrey). Not the arrowhead: v12's `.marker` draws it in lineColor (D575).
-    mainBkg: '#1f2020',
-    // v12's constructor line colour (`guideLineColor` in vocabulary.ts).
-    guideLineColor: '#d3d3d3',
-    border1: '#cccccc',
-    primaryBorderColor: '#cccccc',
-    secondaryBorderColor: '#2f2f2f',
-    tertiaryBorderColor: '#060606',
-    tertiaryTextColor: '#dfe0e0',
-    defaultLinkColor: '#d3d3d3',
-    // v12 titles and legends: `mainContrastColor`.
-    headingTextColor: 'lightgrey',
-    nestedBkg: '#555555', // v12 `altBackground` (#192)
-    // v12 theme-dark.js: mainContrastColor (lightgrey) for labels and links
-    scaleLabelColor: '#d3d3d3', // v12: `labelTextColor` (D334)
-    linkInkColor: '#d3d3d3',
-    mutedBorder: '#cccccc',
-    lineTextColor: '#000000',
-    textColor: '#cccccc',
-    nodeBorder: '#cccccc',
-    clusterBorder: '#ffffff40',
-    titleColor: '#f9fffe',
-    // v12 has #585858, which is 4.45:1 under #ccc text; a shade darker meets AA.
-    border2: '#ffffff40',
-    noteBorderColor: '#2f2f2f',
-    errorTextColor: '#dddddd',
-    // v12 theme-dark sets the ER rows in its constructor, from its own mainBkg #1f2020, so they
-    // never follow an override: khroma lighten(#1f2020, 5) and darken(#1f2020, 10) (D117).
-    rowBkg: '#2c2d2d',
-    rowAltBkg: '#060606',
-    // v12 theme-dark.js keeps its constructor lineColor (lightgrey) where wardley, cynefin,
-    // requirement and event modelling draw lines, so a lineColor override does not move them
-    // (D656). Its background, text ink and fill follow their base colours there.
-    canvasLineColor: '#d3d3d3',
+    dropShadow: 'none',
+    titleColor: '#a3a7c6',
+    mutedTextColor: '#c5c8e2',
+    primaryBorderColor: '#8a8ff5',
+    frameBorder: '#4a4d86',
+    clusterBorder: '#34374f',
+    noteBkgColor: '#3a3214',
+    noteBorderColor: '#a8893a',
+    noteTextColor: '#f5e6b8',
+    mutedBkg: '#34377a',
+    mutedBorder: '#8a8ff5',
+    rowBkg: '#1b1c2c',
+    rowAltBkg: '#20223a',
+    // Data colours (`cScale`, `pie`) are the same pastel shades as light mode, so labels on them
+    // take navy ink (`#1f2240`, contrast >= 7.29) rather than light text.
+    seriesTextColor: '#1f2240',
+    errorBkgColor: '#201f1f',
+    errorTextColor: '#e8e9f7',
+    gradientStart: '#0042eb',
+    gradientStop: '#eb0042',
   },
-  // v12 theme-dark.js: fixed colours after slot 0, which is primaryColor.
   palettes: {
-    plotColorArray: series(
-      '#3498db #2ecc71 #e74c3c #f1c40f #bdc3c7 #ffffff #34495e #9b59b6 #1abc9c #e67e22'
-    ),
-    cScale: [
-      'primaryColor',
-      '#0b0000',
-      '#4d1037',
-      '#3f5258',
-      '#4f2f1b',
-      '#6e0a0a',
-      '#3b0048',
-      '#995a01',
-      '#154706',
-      '#161722',
-      '#00296f',
-      '#01629c',
-    ],
+    plotColorArray: BASE_PLOT,
+    borderColorArray: DARK_BORDER,
+    bkgColorArray: DARK_BKG,
+    clusterBorderArray: DARK_CLUSTER_BORDER,
+    clusterBkgArray: DARK_CLUSTER_BKG,
+    cScale: DEFAULT_DATA,
     cScaleInv: INVERTED_SCALE,
-    // v12 theme-dark.js: series colour `i` is `cScale<i>`, so slot 0 is `cScale1`; v12 leaves the
-    // twelfth unset and v13 gives it `cScale0`, as `neutral` has (D228). They read `cScale`, so
-    // they follow an author's override (D334). Then the tints, which v12 recomputes from the
-    // base colours (`SERIES_TINTS`, D656).
-    seriesColorArray: [...paletteSlots((i) => `cScale${(i + 1) % 12}`), ...series(SERIES_TINTS)],
-    // v12 sets labelTextColor to its mainContrastColor (lightgrey) before the labels.
-    cScaleLabel: paletteSlots(() => 'scaleLabelColor'),
-    // v12 theme-dark.js: lighten(pie<n+1>) by 20 (10 in slots 5 and 6), slot 0 from
-    // secondaryColor, whatever darkMode is; it never reads git<n> before inverting. v12's
-    // `pie<i>` is `cScale<i>` here; the shared palette reads `cScale<i>`, never pie's (D334).
-    ...fixedGit([
-      'lightenHsl(ifSet(secondaryColor, lightenHsl(#1f2020, 16%)), 20%)',
-      'lightenHsl(cScale2, 20%)',
-      'lightenHsl(cScale3, 20%)',
-      'lightenHsl(cScale4, 20%)',
-      'lightenHsl(cScale5, 20%)',
-      'lightenHsl(cScale6, 10%)',
-      'lightenHsl(cScale7, 10%)',
-      'lightenHsl(cScale8, 20%)',
-    ]),
-    gitBranchLabel: classicGitLabels('#d3d3d3'),
+    // Navy ink on the pastel data colours by default; still follows an author's `scaleLabelColor` (D334).
+    cScaleLabel: paletteSlots(() => 'ifSet(scaleLabelColor, #1f2240)'),
+    seriesColorArray: [...paletteSlots((i) => `cScale${i}`), ...DARK_BKG.slice(0, 8)],
+    ...gitPalettes(GIT_SOURCES),
   },
-  darkModePalettes: { cScaleLabel: darkModeLabels() },
+  darkModePalettes: gitPalettes(GIT_SOURCES, 'lightenHsl', 'black'),
 };
 
 export default theme;

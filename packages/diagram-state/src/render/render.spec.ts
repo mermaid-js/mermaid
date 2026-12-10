@@ -328,7 +328,7 @@ describe('state render: composite theme variables (D120, D126, #193)', () => {
   it('paints the title band and the alternate body from their own variables', async () => {
     const { tree, svg } = await renderForTest(src, {
       config: {
-        theme: 'default',
+        theme: 'forest',
         themeVariables: { compositeTitleBackground: '#123456', altBackground: '#abcdef' },
       },
     });
@@ -396,8 +396,8 @@ describe('state render: v12 state theme variables (D825, #1315)', () => {
   });
 
   it.each([
-    ['default', '#ececff', '#333333', '#333333'],
-    ['dark', '#1f2020', '#d3d3d3', '#cccccc'],
+    ['default', '#f0f1fe', '#6b7090', '#454a68'],
+    ['dark', '#23254a', '#8e93b5', '#c5c8e2'],
     ['redux-color', '#ffffff', '#000000', '#28253d'],
     ['neo', '#ffffff', '#000000', '#333333'],
   ] as const)(
@@ -453,8 +453,8 @@ describe('state render: lineColor overrides transitions and arrowheads together 
       cssVariables: false,
     });
     expect(edgePaints(headOnly.tree)).toEqual({
-      line: '#333333',
-      label: '#333333',
+      line: '#6b7090',
+      label: '#6b7090',
       arrow: '#cc0000',
     });
 
@@ -465,7 +465,7 @@ describe('state render: lineColor overrides transitions and arrowheads together 
     expect(edgePaints(lineOnly.tree)).toEqual({
       line: '#0000cc',
       label: '#0000cc',
-      arrow: '#333333',
+      arrow: '#33375a',
     });
   });
 });
@@ -474,7 +474,7 @@ describe('state render: theme geometry (D152)', () => {
   it('writes the drop shadow only where the theme has one', async () => {
     const src = 'stateDiagram-v2\n  A --> B';
     const redux = await renderForTest(src, { config: { theme: 'redux' } });
-    const classic = await renderForTest(src, { config: { theme: 'default' } });
+    const classic = await renderForTest(src, { config: { theme: 'forest' } });
     expect(redux.svg).toMatch(/filter="var\(--_ds\)"/);
     expect(classic.svg).not.toMatch(/filter=/);
   });
@@ -486,7 +486,8 @@ describe('state render: theme geometry (D152)', () => {
       return tree.getAttr(tree.children(one(tree, 's:S'))[0]!, 'rx');
     };
     expect(await rx('redux')).toBe('12');
-    expect(await rx('default')).toBe('5');
+    expect(await rx('default')).toBe('8');
+    expect(await rx('forest')).toBe('5');
   });
 });
 

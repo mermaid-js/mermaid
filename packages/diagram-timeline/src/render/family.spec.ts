@@ -33,18 +33,18 @@ async function draw(model: TimelineModel, config: Record<string, unknown>) {
 
 describe('classic themes (v12 genSections, svgDraw.js)', () => {
   it('fills boxes from cScale, text from cScaleLabel, a 3 px cScaleInv rule, no outline', async () => {
-    const d = await draw(fx.sections, { theme: 'default' });
+    const d = await draw(fx.sections, { theme: 'forest' });
     expect(d.node('sec:1')[0]!.attrs.class).toBe('timeline-node section--1');
     const path = d.part('sec:1', 'path')!;
-    expect(path.attrs).toMatchObject({ class: 'node-bkg', fill: '#8686ff' });
+    expect(path.attrs).toMatchObject({ class: 'node-bkg', fill: '#b9d970' });
     expect(path.attrs.stroke).toBeUndefined();
     expect(path.attrs.filter).toBeUndefined();
     expect(d.part('sec:1', 'line')!.attrs).toMatchObject({
       class: 'node-line--1',
-      stroke: '#ffffb9',
+      stroke: '#9070d9',
       'stroke-width': '3',
     });
-    expect(d.part('sec:1', 'text')!.attrs.fill).toBe('#ffffff');
+    expect(d.part('sec:1', 'text')!.attrs.fill).toBe('#000000');
     expect(d.part('sec:1', 'text')!.attrs['font-weight']).toBeUndefined();
   });
 
@@ -61,7 +61,7 @@ describe('classic themes (v12 genSections, svgDraw.js)', () => {
 
   it('draws the axis at 4 px and the connectors at 2 px, dashed, in cScaleLabel11', async () => {
     const d = await draw(fx.simple, {
-      theme: 'default',
+      theme: 'forest',
       themeVariables: { cScaleLabel11: '#123456' },
     });
     const lines = d.els.filter((e) => e.tag === 'line' && !e.attrs.class);
@@ -77,7 +77,7 @@ describe('classic themes (v12 genSections, svgDraw.js)', () => {
   });
 
   it('places a label half its padding below the top, its first line centred 1em lower', async () => {
-    const d = await draw(fx.simple, { theme: 'default' });
+    const d = await draw(fx.simple, { theme: 'forest' });
     const b = d.r.layout.periods[0]!;
     const text = d.part('per:1', 'text')!;
     // One line at 16 px: the line box centre is 20 / 2 + 16 below the top.
@@ -177,10 +177,10 @@ describe('neo themes (D227: classic geometry, gradient outlines, mainBkg fill)',
 
 describe('events (v12 .eventWrapper { filter: brightness(120%) })', () => {
   it('computes 120% brightness into the event colours', async () => {
-    const d = await draw(fx.simple, { theme: 'default' });
-    // #8686ff × 1.2 = #a1a1ff; #ffffb9 × 1.2 stays #ffffde.
-    expect(d.part('ev:1.1', 'path')!.attrs.fill).toBe('#a1a1ff');
-    expect(d.part('ev:1.1', 'line')!.attrs.stroke).toBe('#ffffde');
+    const d = await draw(fx.simple, { theme: 'forest' });
+    // #b9d970 × 1.2 = #deff86; #9070d9 × 1.2 = #ad86ff.
+    expect(d.part('ev:1.1', 'path')!.attrs.fill).toBe('#deff86');
+    expect(d.part('ev:1.1', 'line')!.attrs.stroke).toBe('#ad86ff');
     expect(d.r.svg).not.toContain('brightness');
   });
 
@@ -239,12 +239,12 @@ describe('slots and classes', () => {
   it('paints every period in slot 0 under disableMulticolor', async () => {
     const d = await draw(fx.seven, { theme: 'default', timeline: { disableMulticolor: true } });
     const fills = new Set(fx.seven.periods.map((p) => d.part(p.ast, 'path')!.attrs.fill));
-    expect(fills).toEqual(new Set(['#8686ff']));
+    expect(fills).toEqual(new Set(['#6a6fdc']));
   });
 
   it('follows cScale<n> and cScaleLabel<n> overrides (D258)', async () => {
     const d = await draw(fx.sections, {
-      theme: 'default',
+      theme: 'forest',
       themeVariables: { cScale1: '#ff0000', cScaleLabel1: '#00ff00', cScaleInv1: '#0000ff' },
     });
     expect(d.part('sec:2', 'path')!.attrs.fill).toBe('#ff0000');
@@ -339,7 +339,7 @@ describe('structure', () => {
     const t = d.els.find((e) => e.attrs.class === 'timeline-title')!;
     expect(t.attrs).toMatchObject({
       fill: 'var(--_tx)',
-      'font-size': '32',
+      'font-size': '28',
       'font-weight': '700',
       'text-anchor': 'start',
       x: String(d.r.layout.title!.x),

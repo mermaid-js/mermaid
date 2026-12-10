@@ -5,6 +5,6 @@
   | Theme, the CSS style sheet.
   | You may also use `themeCSS` to override this value.
   |
-  | Type: `"default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "auto" | "null"` · Default: `"redux-color"`
+  | Type: `"default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "auto" | "null"` · Default: `"default"`
   |
-  | Status: honoured (since 13.0.0). The default changes from `default` to `redux-color`, the theme v12's flowchart renders by default (D151, amending D55). 13.0 ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes, plus `default`, `dark`, `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a `THEME_UNAVAILABLE` warning.
+  | Status: honoured (since 13.0.0). 13.0 ships new `default` and `dark` themes and makes `default` the default theme (D907, amending D151). The redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) remains selectable by name, along with `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, D183). `auto` maps to `default` and `dark`. `null` renders `base`, with a `THEME_UNAVAILABLE` warning.

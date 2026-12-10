@@ -104,7 +104,7 @@ describe('a block as a state of the host', () => {
     expect(strip).toBeLessThan(40);
     expect(Number(attr(panel, 'width'))).toBe(Number(attr(inner, 'width')));
     expect(Number(attr(panel, 'height'))).toBe(Number(attr(inner, 'height')));
-    expect(attr(panel, 'rx')).toBe('4');
+    expect(attr(panel, 'rx')).toBeUndefined();
     expect(attr(panel, 'fill')).toBe('var(--_ebk)');
     expect(svg).toMatch(
       /<g class="node embed" data-id="login"[^>]*role="img" aria-label="Login flow"/
@@ -170,7 +170,7 @@ describe('a block as a state of the host', () => {
     expect(g?.[0]).toContain('stroke="#ff0000"');
     expect(g?.[0]).toContain('stroke-dasharray="4"');
     expect(g?.[0]).toContain('fill="var(--_sbg)"');
-    expect(g?.[0]).toContain('rx="12"');
+    expect(g?.[0]).toContain('rx="8"');
     expect(g?.[0]).toContain('fill="var(--_ebk)"');
     assertInert(svg);
   });
@@ -185,7 +185,7 @@ describe('a block as a state of the host', () => {
         svg
       )!;
     expect(attr(` ${g[1]!}`, 'fill')).toBe('#23254a');
-    expect(attr(` ${g[1]!}`, 'rx')).toBe('5');
+    expect(attr(` ${g[1]!}`, 'rx')).toBe('8');
     expect(attr(` ${g[2]!}`, 'fill')).toBe('var(--_ebk)');
     expect(attr(` ${g[2]!}`, 'rx')).toBeUndefined();
     expect(svg).toMatch(/<text[^>]*fill="#ffffff"[^>]*>Login flow<\/text>/);

@@ -858,8 +858,15 @@ interface Case {
   readonly theme: ThemeName;
   readonly vars?: Readonly<Record<string, unknown>>;
 }
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 const CASES: readonly Case[] = [
   ...THEME_NAMES.map((theme) => ({ label: theme, theme })),
+  { label: 'base+darkMode', theme: 'base', vars: { darkMode: true } },
+];
+const V12_CASES: readonly Case[] = [
+  ...V12_THEMES.map((theme) => ({ label: theme, theme })),
   { label: 'base+darkMode', theme: 'base', vars: { darkMode: true } },
 ];
 
@@ -911,9 +918,9 @@ describe('event modeling colours against v12 12.2.0 (#611, D527, D333)', () => {
     expect(eventmodeling.theme.section).toBeUndefined();
   });
 
-  it('differs from v12 only where a decision says so, in all eleven themes and base+darkMode', async () => {
+  it('differs from v12 only where a decision says so, in all v12-compatible themes and base+darkMode', async () => {
     const found: string[] = [];
-    for (const c of CASES) for (const n of await differing(c)) found.push(`${c.label}/${n}`);
+    for (const c of V12_CASES) for (const n of await differing(c)) found.push(`${c.label}/${n}`);
     expect(found.sort()).toEqual(Object.keys(DIFFERENCES).sort());
   });
 

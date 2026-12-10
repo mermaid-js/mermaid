@@ -427,12 +427,12 @@ describe('radar render: paints (D215, D227, D351–D353, D359)', () => {
     expect(p.axis).toEqual({ stroke: 'var(--_rda)', 'stroke-width': '2' });
     expect(p.label).toEqual({ fill: 'var(--_tx)', 'font-size': '12' });
     expect(p.legend).toEqual({ fill: 'var(--_tx)', 'font-size': '12' });
-    // v13's default theme is redux-color: its fontSize, and its cScale0 as a literal (D258).
+    // v13's default theme is `default` (D907): its fontSize, and its cScale0 as a literal (D258).
     expect(p.title).toEqual({ fill: 'var(--_tx)', 'font-size': '14', 'font-weight': undefined });
     expect(p.curve0).toEqual({
-      fill: '#f4a8ff',
+      fill: '#a9adf0',
       'fill-opacity': '0.5',
-      stroke: '#f4a8ff',
+      stroke: '#a9adf0',
       'stroke-width': '2',
     });
     // The swatch: v12's default stroke width, the curve's fill opacity, 12 px (D359).

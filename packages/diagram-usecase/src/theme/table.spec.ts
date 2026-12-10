@@ -26,8 +26,8 @@ describe('the usecase edge-label tag variables', () => {
   it('fills the usecase tag with edgeLabelBackground and inks it with textColor (#1350, D713, D715)', async () => {
     // [ink, fill] with no override.
     const TAG: Record<string, [string, string]> = {
-      default: ['#333333', '#ffffff'],
-      dark: ['#cccccc', '#333333'],
+      default: ['#1f2240', '#ffffff'],
+      dark: ['#e8e9f7', '#13141f'],
       forest: ['#000000', '#ffffff'],
       neutral: ['#000000', '#ffffff'],
       base: ['#333333', '#f4f4f4'],

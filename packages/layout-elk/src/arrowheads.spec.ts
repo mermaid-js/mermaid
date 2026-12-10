@@ -13,7 +13,7 @@ import {
   type Point,
   type Side,
 } from '@mermaid-js/core/layout';
-import { DEFAULT_THEME, createTheme, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
 import { createMermaid } from 'mermaid';
 import elkLayouts from './index.ts';
 import { ARROWHEAD_WIDTH, crowdedEnds } from './spread.ts';
@@ -336,8 +336,8 @@ describe('arrowheads into one side of a node under ELK (#683 row 5)', () => {
     expect([...classicHeads.model.edges]).toEqual([...neo.model.edges]);
   });
 
-  it('matches the default theme point arrowhead width', async () => {
-    const theme = createTheme(await loadTheme(DEFAULT_THEME));
+  it('matches the widest built-in point arrowhead width (redux-color)', async () => {
+    const theme = createTheme(await loadTheme('redux-color'));
     expect(ARROWHEAD_WIDTH).toBe(theme.number('arrowheadWidth'));
   });
 

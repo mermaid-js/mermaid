@@ -162,7 +162,7 @@ describe('gitGraph render: structure and ids', () => {
 
 describe('gitGraph render: classic themes (v12 normalTheme)', () => {
   it('paints each branch from git, gitInv and gitBranchLabel, one slot for all its parts (D267)', async () => {
-    const tree = await draw(EVERY, literal('default'));
+    const tree = await draw(EVERY, literal('forest'));
     const [circle] = bullet(tree, 'd');
     expect(attrs(tree, circle!, 'class', 'fill', 'stroke')).toEqual({
       class: 'commit commit1',
@@ -213,7 +213,7 @@ describe('gitGraph render: classic themes (v12 normalTheme)', () => {
   });
 
   it('draws v12 classic geometry and label paints', async () => {
-    const tree = await draw(EVERY, literal('default'));
+    const tree = await draw(EVERY, literal('forest'));
     expect(tree.getAttr(bullet(tree, 'n')[0]!, 'r')).toBe('10');
     expect(attrs(tree, bullet(tree, 'm')[1]!, 'r', 'fill')).toEqual({
       r: '6',
@@ -247,7 +247,7 @@ describe('gitGraph render: classic themes (v12 normalTheme)', () => {
   });
 
   it('fills a classic cherry-pick body with textColor (v12 root rule) with white marks, black on a dark theme', async () => {
-    const light = await draw(EVERY, literal('default'));
+    const light = await draw(EVERY, literal('forest'));
     const cp = (tree: SvgView) =>
       tree.children(byClass(tree, 'commit-cherry-pick').find((n) => tree.tag(n) === 'g')!);
     const [body, dot, , stem] = cp(light);
@@ -257,14 +257,15 @@ describe('gitGraph render: classic themes (v12 normalTheme)', () => {
       '#ffffff',
     ]);
     expect(attr(light, dot!, 'r')).toBe('2.75');
+    // D907: `dark` falls back to redux (gitNodeColors: true), so its body takes nodeBorder.
     const dark = await draw(EVERY, literal('dark'));
     expect(attr(dark, cp(dark)[1]!, 'fill')).toBe('#000000');
-    expect(attr(dark, cp(dark)[0]!, 'fill')).toBe(NODE.textColor);
+    expect(attr(dark, cp(dark)[0]!, 'fill')).toBe(NODE.nodeBorder);
   });
 
   it.each([
-    ['dark', '#cccccc', '#000000'],
-    ['default', '#333333', '#ffffff'],
+    ['dark', '#8a8ff5', '#000000'],
+    ['default', '#6a6fdc', '#ffffff'],
     ['base', '#333333', '#ffffff'],
   ])('%s: the cherry-pick body is %s under the %s ink (#1287)', async (theme, body, ink) => {
     const t = await draw(
@@ -281,7 +282,7 @@ describe('gitGraph render: classic themes (v12 normalTheme)', () => {
       'commit',
       ...Array.from({ length: 8 }, (_, i) => `branch b${i}\ncommit`),
     ];
-    const tree = await draw(src.join('\n'), literal('default'));
+    const tree = await draw(src.join('\n'), literal('forest'));
     const slots = byClass(tree, 'branchLabelBkg').map((n) => cls(tree, n)[1]);
     expect(slots).toEqual([...Array.from({ length: 8 }, (_, i) => `label${i}`), 'label0']);
     const last = byClass(tree, 'commit-bullet').at(-1)!;

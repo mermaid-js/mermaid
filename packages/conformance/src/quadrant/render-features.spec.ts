@@ -653,7 +653,7 @@ describe('colours', () => {
       render('A: [0.5, 0.5]', `  theme: default${vars}`, literal);
     const circle = (svg: string): string => /<circle[^>]*>/.exec(svg)?.[0] ?? '';
     const plain = await lit('');
-    expect(circle(plain)).toContain('fill="#333333"');
+    expect(circle(plain)).toContain('fill="#1f2240"');
     const set = await lit('\n  themeVariables:\n    quadrantPointFill: "#0149ff"');
     expect(circle(set)).toContain('fill="#0149ff"');
     // v12's default stroke was the NaN point fill, which browsers ignore: no ring.

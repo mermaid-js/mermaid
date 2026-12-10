@@ -130,7 +130,7 @@ export function warnUnreadPalettes(ctx: Pick<RenderContext, 'theme' | 'config' |
     code: TIMELINE_PALETTE_IGNORED,
     message:
       `The active theme's timeline does not read ${keys.join(', ')}, so the timeline ignores ` +
-      `${them}. Set theme: default to use ${them}.`,
+      `${them}. Set theme: base (or timelineScaleColors: true) to use ${them}.`,
   });
 }
 

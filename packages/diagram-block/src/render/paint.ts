@@ -15,7 +15,7 @@ import {
   type OutlinePaint,
   type Paint,
 } from '@mermaid-js/core/svg';
-import { paletteSlots, styleCache, type PaletteTint } from '@mermaid-js/shared/svg/document';
+import { clusterPaletteSlots, styleCache, type PaletteTint } from '@mermaid-js/shared/svg/document';
 import type { Theme } from '@mermaid-js/core/theme';
 import type { Block, BlockModel } from '../model.ts';
 import { arrowheads, type Arrowheads, type MarkerPaint } from '@mermaid-js/shared/svg/arrowheads';
@@ -147,7 +147,7 @@ export function paints(
       }
     : undefined;
   // v12 `genColor`: the fill is the slot's, not the order's, when the arrays differ.
-  const slot = usage.hasComposite ? paletteSlots(theme, 'slot') : undefined;
+  const slot = usage.hasComposite ? clusterPaletteSlots(theme, 'slot') : undefined;
   const composite =
     usage.hasComposite && slot?.(0) === undefined ? compositePaint(theme) : undefined;
   const defaultOutline: Attrs = {

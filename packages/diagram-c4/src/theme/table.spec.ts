@@ -27,8 +27,8 @@ describe('the C4 relation-label tag variables', () => {
   it('fills the C4 tag with edgeLabelBackground and inks it with textColor (#1351, D713, D715)', async () => {
     // [ink, fill, c4RelationColor] with no override.
     const TAG: Record<string, [string, string, string]> = {
-      default: ['#333333', '#ffffff', '#333333'],
-      dark: ['#cccccc', '#333333', '#cccccc'],
+      default: ['#1f2240', '#ffffff', '#1f2240'],
+      dark: ['#e8e9f7', '#13141f', '#e8e9f7'],
       forest: ['#000000', '#ffffff', '#000000'],
       neutral: ['#000000', '#ffffff', '#000000'],
       base: ['#333333', '#f4f4f4', '#333333'],

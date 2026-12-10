@@ -18,17 +18,17 @@ describe('the gitGraph theme table (#414 T1b)', () => {
   });
 
   it('writes each theme’s label shape through the badge and callout inputs (D332)', async () => {
-    // default pins v12's constructor literals; base derives from its base colours.
+    // default derives badgeTextColor from BASE_SECONDARY and tagLabelBackground from primaryColor.
     const def = await themed('default');
-    expect(def.value('commitLabelColor')).toBe('#000021');
-    expect(def.value('tagLabelBackground')).toBe('#ececff');
+    expect(def.value('commitLabelColor')).toBe('#0e010f');
+    expect(def.value('tagLabelBackground')).toBe('#f0f1fe');
     const decl = async (name: ThemeName, v: string) => {
       const t = await themed(name);
       t.color(v);
       return t.rootStyle()['--_gtk' as keyof ReturnType<typeof t.rootStyle>];
     };
     expect(await decl('default', 'tagLabelBackground')).toBe(
-      'var(--mermaid-tagLabelBackground,#ececff)'
+      'var(--mermaid-tagLabelBackground,var(--_p))'
     );
     expect(await decl('base', 'tagLabelBackground')).toBe(
       'var(--mermaid-tagLabelBackground,var(--_p))'
@@ -49,7 +49,8 @@ describe('the gitGraph theme table (#414 T1b)', () => {
     expect(await ink('redux-dark')).toBe('#000000');
     expect(await ink('dark')).toBe('#000000');
     expect(await ink('neo-dark')).toBe('#000000');
-    expect(await ink('default')).toBe('currentColor');
+    expect(await ink('default')).toBe('#ffffff');
+    expect(await ink('forest')).toBe('currentColor');
     expect((await themed('neo')).value('gitNodeColors')).toBe('true');
     expect((await themed('neo')).number('gitCommitRadius')).toBe(10);
     expect((await themed('redux-color')).number('gitCommitRadius')).toBe(7);

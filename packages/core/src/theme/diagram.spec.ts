@@ -49,12 +49,18 @@ const lit = (s: ThemeSpec, opts: Parameters<typeof createTheme>[1] = {}) =>
 
 describe('theme traits (D331)', () => {
   it('gives every built-in theme its family', () => {
-    const families: Record<ThemeFamily, string[]> = { classic: [], redux: [], neo: [] };
+    const families: Record<ThemeFamily, string[]> = {
+      classic: [],
+      redux: [],
+      neo: [],
+      default: [],
+    };
     for (const n of THEME_NAMES) families[spec[n].family].push(n);
     expect(families).toEqual({
-      classic: ['default', 'dark', 'forest', 'neutral', 'base'],
+      classic: ['forest', 'neutral', 'base'],
       redux: ['redux-color', 'redux', 'redux-dark', 'redux-dark-color'],
       neo: ['neo', 'neo-dark'],
+      default: ['default', 'dark'],
     });
   });
 });
@@ -89,8 +95,9 @@ describe('DiagramThemeTable (D331, spec #414 T0a)', () => {
   });
 
   it('keys entries by family, never by theme name', () => {
-    expect(lit(spec.default).number('demoGap')).toBe(4);
+    expect(lit(spec.base).number('demoGap')).toBe(4);
     expect(lit(spec.forest).number('demoGap')).toBe(4);
+    expect(lit(spec.default).number('demoGap')).toBe(8);
     expect(lit(spec.redux).number('demoGap')).toBe(8);
     expect(lit(spec['redux-color']).number('demoGap')).toBe(8);
     expect(lit(spec.neo).number('demoGap')).toBe(6);
@@ -282,7 +289,7 @@ describe('rule DSL: palette reads and literal() (D332)', () => {
     });
 
     it('reads the fallback, as a rule, when the palette is empty', () => {
-      for (const name of ['default', 'base', 'redux', 'neo-dark'] as const) {
+      for (const name of ['forest', 'base', 'redux', 'neo-dark'] as const) {
         const t = createTheme(spec[name], { diagram: table(rules) });
         expect(t.palette('borderColorArray'), name).toEqual([]);
         t.color('a');
@@ -306,7 +313,7 @@ describe('rule DSL: palette reads and literal() (D332)', () => {
     });
 
     it("follows the author's palette, which turns the slot on in any theme", () => {
-      const t = createTheme(spec.default, {
+      const t = createTheme(spec.base, {
         cssVariables: false,
         diagram: table(rules),
         themeVariables: { bkgColorArray: '#000001, #000002' },

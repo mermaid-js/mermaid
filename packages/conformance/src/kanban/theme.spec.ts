@@ -247,12 +247,8 @@ function ratio(a: string, b: string): number {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
-/** The largest difference of one RGB channel between two hex colours. */
-function channelGap(a: string | undefined, b: string | undefined): number {
-  const rgb = (c = '') => [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16));
-  const [x, y] = [rgb(a), rgb(b)];
-  return Math.max(...x.map((v, i) => Math.abs(v - y[i]!)));
-}
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
 
 const D374_DARK =
   'D374: columns darken under the dark trait; v12 never set darkMode in this theme and lightened';
@@ -265,9 +261,9 @@ const DIFFERENCES: Readonly<Record<string, string>> = {
 };
 
 describe('kanban column colours against v12 12.2.0 (D374, D741)', () => {
-  it('differs from what v12 computes only where DIFFERENCES says so, in all eleven themes', async () => {
+  it('differs from what v12 computes only where DIFFERENCES says so, in all v12-compatible themes', async () => {
     const found: string[] = [];
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEMES) {
       const old = v12Columns(name);
       expect(old.every(Boolean), name).toBe(true);
       if (JSON.stringify(await v13Columns(name)) !== JSON.stringify(old)) found.push(name);
@@ -275,23 +271,18 @@ describe('kanban column colours against v12 12.2.0 (D374, D741)', () => {
     expect(found.sort()).toEqual(Object.keys(DIFFERENCES).sort());
   });
 
-  it('lightens every column under theme: dark, as v12 does (D741)', async () => {
-    expect(await v13Columns('dark')).toEqual(v12Columns('dark'));
+  // D907: default and dark now belong to the default family (falling back to redux), so dark
+  // darkens columns under the dark trait (D374), and darkMode on default darkens columns.
+  it('darkens under an author’s darkMode on a light non-classic theme (D374, D907)', async () => {
+    const plain = await v13Columns('default');
+    const now = await v13Columns('default', { darkMode: true });
+    expect(now).not.toEqual(plain);
+    for (const n of SLOTS)
+      expect(luminance(now[n]!), `slot ${n}`).toBeLessThan(luminance(plain[n]!));
   });
 
-  it('darkens under an author’s darkMode on a light theme, as v12 does', async () => {
-    const author = { darkMode: true };
-    const now = await v13Columns('default', author);
-    const old = v12Columns('default', author);
-    expect(now).not.toEqual(await v13Columns('default'));
-    // khroma rounds some darkened channels one step up (#a953ff where v13 gives #a853ff).
-    for (const n of SLOTS) expect(channelGap(now[n], old[n]), `slot ${n}`).toBeLessThanOrEqual(1);
-  });
-
-  it('lightens under theme: dark with darkMode, where v12 darkens (D741, a listed divergence)', async () => {
-    const author = { darkMode: true };
-    expect(await v13Columns('dark', author)).toEqual(await v13Columns('dark'));
-    expect(await v13Columns('dark', author)).not.toEqual(v12Columns('dark', author));
+  it('keeps dark columns unchanged when darkMode: true is added (D907)', async () => {
+    expect(await v13Columns('dark', { darkMode: true })).toEqual(await v13Columns('dark'));
   });
 });
 
@@ -302,7 +293,8 @@ describe('kanban column colours against v12 12.2.0 (D374, D741)', () => {
  * change that moves one shows here.
  */
 const INKS: Readonly<Record<string, Readonly<Record<number, string>>>> = {
-  dark: { 3: '#ffffff', 7: '#000000', 8: '#ffffff', 11: '#000000' },
+  // D907: dark was replaced in v13
+  dark: Object.fromEntries(SLOTS.map((n) => [n, '#000000'])),
   'neo-dark': { 8: '#000000' },
   neutral: { 0: '#ffffff', 2: '#ffffff' },
   'redux-dark': { 8: '#000000' },

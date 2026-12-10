@@ -263,7 +263,7 @@ describe('pie render: what is drawn', () => {
     expect(tree.getAttr(b!, 'opacity')).toBe('1');
     expect(tree.getAttr(a!, 'class')).toBe('pieCircle');
     expect(tree.getAttr(a!, 'transform')).toBeUndefined();
-    expect(tree.getAttr(a!, 'opacity')).toBe('0.7');
+    expect(tree.getAttr(a!, 'opacity')).toBe('1');
     expect(warnings.filter((w) => w.code === PIE_HOVER_IGNORED)).toEqual([]);
   });
 
@@ -274,7 +274,7 @@ describe('pie render: what is drawn', () => {
     for (const s of slices(tree)) {
       expect(tree.getAttr(s, 'class')).toBe('pieCircle highlightedOnHover');
       expect(tree.getAttr(s, 'transform')).toBeUndefined();
-      expect(tree.getAttr(s, 'opacity')).toBe('0.7');
+      expect(tree.getAttr(s, 'opacity')).toBe('1');
     }
     expect(warnings.filter((w) => w.code === PIE_HOVER_IGNORED)).toHaveLength(1);
   });
@@ -338,7 +338,7 @@ describe('pie render: what is drawn', () => {
     expect(tree.getAttr(s!, 'fill')).toBe('var(--_pi1)');
     expect(tree.getAttr(s!, 'stroke')).toBe('var(--_pkc)');
     expect(tree.getAttr(s!, 'stroke-width')).toBe('2');
-    expect(tree.getAttr(s!, 'opacity')).toBe('0.7');
+    expect(tree.getAttr(s!, 'opacity')).toBe('1');
     const outer = tree.find({ tag: 'circle', class: 'pieOuterCircle' })[0]!;
     expect([tree.getAttr(outer, 'stroke'), tree.getAttr(outer, 'fill')]).toEqual([
       'var(--_poc)',
@@ -361,14 +361,14 @@ describe('pie render: what is drawn', () => {
     const m = deterministicApi(config as MermaidConfig);
     const tree = parseSvg((await m.render('x', 'pie title T\n"a": 1\n"b": 1')).svg);
     const [a, b] = slices(tree);
-    // dark takes v12's off-by-one cScale: slot 1 is cScale1.
-    expect(tree.getAttr(a!, 'fill')).toBe('#0b0000');
+    // D907: `dark` uses the 12-hue OKLCH data palette (`cScale0` = #a9adf0).
+    expect(tree.getAttr(a!, 'fill')).toBe('#a9adf0');
     expect(tree.getAttr(b!, 'fill')).toBe('#123456');
     expect(tree.getAttr(a!, 'opacity')).toBe('0.4');
     expect(tree.getAttr(a!, 'stroke-width')).toBe('5');
     const title = tree.find({ tag: 'text', class: 'pieTitleText' })[0]!;
     expect([tree.getAttr(title, 'fill'), tree.getAttr(title, 'font-size')]).toEqual([
-      'lightgrey',
+      '#e8e9f7',
       '30',
     ]);
   });

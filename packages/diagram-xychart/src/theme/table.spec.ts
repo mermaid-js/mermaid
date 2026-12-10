@@ -20,8 +20,8 @@ import { THEME_VARIABLES } from './vocabulary.ts';
 const COLOURS = Object.keys(THEME_VARIABLES).filter((n) => THEME_VARIABLES[n]!.kind === 'color');
 const TEXT = COLOURS.filter((n) => n !== 'xyChartBackgroundColor');
 
-/** The dark redux and neo themes, whose data labels take a dark ink inside the bars (D749). */
-const DARK_INK: readonly ThemeName[] = ['redux-dark', 'redux-dark-color', 'neo-dark'];
+/** The dark themes with light bar palettes, whose data labels take a dark ink inside the bars (D749, D907). */
+const DARK_INK: readonly ThemeName[] = ['dark', 'redux-dark', 'redux-dark-color', 'neo-dark'];
 
 const resolve = async (name: ThemeName, themeVariables?: Record<string, unknown>) =>
   createTheme(await loadTheme(name), { diagram: table, cssVariables: false, themeVariables });
@@ -53,23 +53,23 @@ describe('xychart theme table', () => {
     }
   );
 
-  it('gives each classic light theme its own v12 palette through plotColorArray (D381)', async () => {
+  it('gives each classic light theme its own v12 palette and default/dark the base palette through plotColorArray (D381, D907)', async () => {
     const first = async (name: ThemeName) =>
       (await resolve(name)).palette('xyChartPlotColorPalette')[0];
     expect(
       await Promise.all((['default', 'base', 'forest', 'neutral', 'dark'] as const).map(first))
-    ).toEqual(['#ECECFF', '#FFF4DD', '#CDE498', '#EEE', '#3498db']);
+    ).toEqual(['#FFF4DD', '#FFF4DD', '#CDE498', '#EEE', '#FFF4DD']);
   });
 
-  it('follows primaryTextColor and background overrides, but keeps its colours under default (D656)', async () => {
+  it('follows primaryTextColor and background overrides (D656, D907)', async () => {
     const vars = { primaryTextColor: '#102030', background: '#fafafa' };
     const forest = await resolve('forest', vars);
     expect(forest.value('xyChartTitleColor')).toBe('#102030');
     expect(forest.value('xyChartDataLabelColor')).toBe('#102030');
     expect(forest.value('xyChartBackgroundColor')).toBe('#fafafa');
     const t = await resolve('default', vars);
-    expect(t.value('xyChartTitleColor')).toBe('#131300');
-    expect(t.value('xyChartBackgroundColor')).toBe('#ffffff');
+    expect(t.value('xyChartTitleColor')).toBe('#102030');
+    expect(t.value('xyChartBackgroundColor')).toBe('#fafafa');
   });
 
   it('follows an author canvasTextColor and canvasBkg in every theme (D656)', async () => {

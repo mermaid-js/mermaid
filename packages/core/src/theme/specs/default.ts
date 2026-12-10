@@ -1,156 +1,128 @@
 /**
- * `default`: v12's classic lavender theme (`theme-default.js`).
+ * `default`: the v13 default light theme (D907). Replaces v12's classic lavender theme.
+ *
+ * Uses a 12-hue OKLCH colour succession tuned for colour-vision deficiency (index 0 matches the
+ * base indigo look), with separate softer container palettes (`clusterBorderArray`,
+ * `clusterBkgArray`) so subgraphs stay quiet behind nodes, and keeps redux layout geometry so no
+ * node or edge moves.
  */
 import type { ThemeSpec } from '../spec.ts';
 import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
-import { paletteSlots, series, SERIES_TINTS } from './palettes.ts';
-import { gitSources } from './scales.ts';
-import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './geometry.ts';
+import { gitSources } from './base-scales.ts';
+import {
+  BASE_PLOT,
+  BASE_SECONDARY,
+  INVERTED_SCALE,
+  LABEL_SCALE,
+  paletteSlots,
+  series,
+} from './palettes.ts';
+import { NEO_ARROWHEADS, REDUX_PADDING } from './geometry.ts';
 
-/**
- * v12 `theme-default.js` derives its git palettes in the constructor, from its own colours, and
- * steps them again when it calculates without recomputing them (D267): fixed lists that ignore
- * the base colours, `labelTextColor` and the author's `git<n>` (drawn as given). These are the
- * constructor's values, darkened by 25.
- */
-const DEFAULT_GIT = gitSources('#ececff', '#ffffde', 'adjustHue(#ececff, -160)').map(
-  (c) => `darkenHsl(${c}, 25%)`
+/** Shape and arrowhead tokens shared by `default` and `dark` (D907). */
+export const DEFAULT_TOKENS: ThemeSpec['tokens'] = {
+  strokeWidth: 1.5,
+  clusterStrokeWidth: 1,
+  radius: 8,
+  rectRadius: 8,
+  clusterRadius: 8,
+  fontWeight: 600,
+  spacing1: 4,
+  spacing2: 8,
+  spacing3: 16,
+  ...NEO_ARROWHEADS,
+  arrowheadLength: 9,
+  arrowheadWidth: 8.5,
+  arrowheadGap: 3,
+  ...REDUX_PADDING,
+  useGradient: false,
+};
+
+/** 12-hue OKLCH data palette shared by `default` and `dark` (`cScale`, `pie`, D907). */
+export const DEFAULT_DATA: readonly string[] = /* @__PURE__ */ series(
+  '#a9adf0 #fdc0dc #97d176 #dbcaff #fe9db3 #90eda5 #92c1fd #6be9fe #fda57c #a4ddff #fda199 #f3bfff'
 );
+
+const LIGHT_BORDER = /* @__PURE__ */ series(
+  '#6a6fdc #b8217c #4e950a #8044cb #da3870 #06823b #047df1 #117988 #cf5500 #0275a3 #de3b3d #9c36b1'
+);
+
+const LIGHT_BKG = /* @__PURE__ */ series(
+  '#f0f1fe #feeaf2 #e7f5e0 #f2edfe #fdebee #e2f7e5 #e7f1fe #d9f7fc #ffece3 #e1f3fe #feebe9 #faeafe'
+);
+
+const LIGHT_CLUSTER_BORDER = /* @__PURE__ */ series(
+  '#d3d6e8 #eabbd0 #bad4ad #d0c2ed #eebbc5 #b0d6b6 #b1cdf2 #9dd6e0 #edbfab #a5d2ed #efbcb7 #dcbee3'
+);
+
+const LIGHT_CLUSTER_BKG = /* @__PURE__ */ series(
+  '#f8f9fd #fdfafb #f8fcf7 #fbfafd #fdfafa #f7fcf8 #f9fbfd #f5fcfe #fdfaf9 #f8fbfd #fdfaf9 #fdf9fe'
+);
+
+// gitGraph keeps redux-color's git palettes until gitGraph gets its own pass (mermaid-js/mermaid#9157).
+const GIT_SOURCES = gitSources('#ececfe', '#e9e9f1', 'lightenHsl(adjustHue(#ececfe, 180), 5%)');
+const gitInv = (step: string): readonly string[] =>
+  GIT_SOURCES.map((c, i) => `invert(${step}(ifSet(git${i}, ${c}), 25%))`);
 
 const theme: ThemeSpec = {
   name: 'default',
   dark: false,
-  family: 'classic',
+  family: 'default',
   base: {
-    primaryColor: '#ececff',
-    secondaryColor: '#ffffde',
-    tertiaryColor: '#f9ffec',
+    primaryColor: '#f0f1fe',
+    secondaryColor: '#e9f8f5',
+    tertiaryColor: '#f8f9fd',
     background: '#ffffff',
-    primaryTextColor: '#131300',
-    lineColor: '#333333',
+    primaryTextColor: '#1f2240',
+    lineColor: '#6b7090',
     fontFamily: DEFAULT_FONT_FAMILY,
-    fontSize: '16px',
+    fontSize: '14px',
   },
-  tokens: {
-    strokeWidth: 1,
-    clusterStrokeWidth: 1,
-    radius: 5,
-    fontWeight: 'normal',
-    spacing1: 4,
-    spacing2: 8,
-    spacing3: 16,
-    ...CLASSIC_ARROWHEADS,
-    ...CLASSIC_PADDING,
-    useGradient: false,
+  tokens: DEFAULT_TOKENS,
+  rules: {
+    arrowheadColor: 'ifSet(lineColor, #33375a)',
+    badgeTextColor: `ifSet(secondaryTextColor, invert(${BASE_SECONDARY}))`,
+    badgeBkg: BASE_SECONDARY,
+    calloutBorder: 'ifSet(primaryBorderColor, #6a6fdc)',
   },
   values: {
-    // v12 theme-default.js sets these in its constructor and never recomputes them, so no base
-    // colour moves them (#773, #798): the node fill, the borders (khroma mkBorder of its own
-    // colours), the inverted text inks, and the note and error colours, which darkMode leaves
-    // alone. Not the arrowhead: v12's `.marker` draws it in lineColor (D575).
-    mainBkg: '#ececff',
-    // v12's constructor line colour (`guideLineColor` in vocabulary.ts).
-    guideLineColor: '#333333',
-    border1: '#9370db',
-    primaryBorderColor: '#c7c7f1',
-    secondaryBorderColor: '#eeeebc',
-    tertiaryBorderColor: '#e3f1c7',
-    secondaryTextColor: '#000021',
-    tertiaryTextColor: '#060013',
-    noteBkgColor: '#fff5ad',
-    errorBkgColor: '#552222',
-    errorTextColor: '#552222',
-    // v12 titles and legends: `taskTextDarkColor`.
-    headingTextColor: 'black',
-    nestedBkg: '#f0f0f0', // v12 `altBackground` (#192)
-    // v12 theme-default.js: the label ink (black), the grey muted surface and border, white
-    // text on lines.
-    scaleLabelColor: '#000000',
-    mutedBkg: '#f4f4f4',
-    mutedBorder: '#666666',
-    lineTextColor: '#ffffff',
-    textColor: '#333333',
-    nodeBorder: '#9370db',
-    clusterBkg: '#ffffde',
-    clusterBorder: '#aaaa33',
-    titleColor: '#333333',
-    border2: '#aaaa33',
-    noteTextColor: '#000000',
-    noteBorderColor: '#aaaa33',
-    // v12 theme-default.js keeps its constructor background, lineColor, primaryTextColor,
-    // primaryColor, tertiaryColor and mainBkg where xychart, wardley, cynefin, quadrant,
-    // requirement, state, event modelling, sequence and venn read them, so no override of the
-    // base colour moves them there (D656).
-    canvasBkg: '#ffffff',
-    canvasLineColor: '#333333',
-    canvasTextColor: '#131300',
-    canvasItemBkg: '#ececff',
-    canvasItemBkg3: '#f9ffec',
-    canvasNodeBkg: '#ececff',
+    dropShadow: 'drop-shadow(0 1px 2px rgb(31 34 64 / 0.12))',
+    titleColor: '#565b7a',
+    mutedTextColor: '#454a68',
+    primaryBorderColor: '#6a6fdc',
+    frameBorder: '#b9bdf0',
+    clusterBorder: '#d3d6e8',
+    noteBkgColor: '#fff7dc',
+    noteBorderColor: '#e3bd5c',
+    noteTextColor: '#4a3a08',
+    mutedBkg: '#dfe1fb',
+    mutedBorder: '#6a6fdc',
+    rowBkg: '#ffffff',
+    rowAltBkg: '#f7f8ff',
+    errorBkgColor: '#ffffff',
+    errorTextColor: '#1f2240',
+    gradientStart: '#0042eb',
+    gradientStop: '#eb0042',
   },
-  // v12 theme-default derives the ER rows from primaryColor with khroma (D117).
-  rules: {
-    rowBkg: 'lightenHsl(primaryColor, 75%)',
-    rowAltBkg: 'lightenHsl(primaryColor, 1%)',
-    // v12 sets the gitGraph labels in its constructor too, from its own colours, and keeps them:
-    // the badge and the callout (D332).
-    badgeTextColor: '#000021',
-    badgeBkg: '#ffffde',
-    calloutTextColor: '#131300',
-    calloutBkg: '#ececff',
-    calloutBorder: 'ifSet(primaryBorderColor, #c7c7f1)',
-  },
-  // v12 theme-default.js fills cScale and cScaleInv in its constructor, darkens cScale again
-  // when it calculates, and never recomputes them: fixed lists that ignore the base colours.
   palettes: {
-    plotColorArray: series(
-      '#ECECFF #8493A6 #FFC3A0 #DCDDE1 #B8E994 #D1A36F #C3CDE6 #FFB6C1 #496078 #F8F3E3'
-    ),
-    // v12 theme-default.js: the base colours, tertiary −40, primary −10, secondary −30, tertiary
-    // −20, then hue turns, which v12 keeps under an override of a base colour, so they are its
-    // resolved values (D656). Slots 2 and 5 are darkened from the hex tertiary colour, where v12
-    // darkened its unrounded HSL one, a few steps off (D333(a): #b9ff20 against v12's #b5ff20).
-    // Then the tints, which v12 recomputes (`SERIES_TINTS`).
-    seriesColorArray: series(
-      '#ececff #ffffde #b9ff20 #b9b9ff #ffff45 #d9ff86 #ff86ff #20ffff #ff2020 #ff20ff #20ff8f #ff5353 ' +
-        SERIES_TINTS
-    ),
-    cScale: [
-      '#8686ff',
-      '#ffff78',
-      '#d7ff86',
-      '#c286ff',
-      '#ff86ff',
-      '#ff86c2',
-      '#ff8686',
-      '#ffc286',
-      '#c2ff86',
-      '#86ffc2',
-      '#86ffff',
-      '#86c2ff',
-    ],
-    cScaleInv: [
-      '#ffffb9',
-      '#ababff',
-      '#d0b9ff',
-      '#dcffb9',
-      '#b9ffb9',
-      '#b9ffdc',
-      '#b9ffff',
-      '#b9dcff',
-      '#dcb9ff',
-      '#ffb9dc',
-      '#ffb9b9',
-      '#ffdcb9',
-    ],
-    // v12 inverts its label ink (black) in slots 0 and 3 and ignores
-    // `scaleLabelColor`: the resolved colours, so no sequence variable is read (D334).
-    cScaleLabel: paletteSlots((i) => (i === 0 || i === 3 ? '#ffffff' : '#000000')),
-    git: DEFAULT_GIT.map((c) => `darkenHsl(${c}, 25%)`),
-    gitInv: DEFAULT_GIT.map((c, i) => (i ? `invert(${c})` : `darkenHsl(invert(${c}), 25%)`)),
-    gitBranchLabel: paletteSlots((i) => (i === 0 || i === 3 ? 'white' : 'black'), 8),
+    plotColorArray: BASE_PLOT,
+    borderColorArray: LIGHT_BORDER,
+    bkgColorArray: LIGHT_BKG,
+    clusterBorderArray: LIGHT_CLUSTER_BORDER,
+    clusterBkgArray: LIGHT_CLUSTER_BKG,
+    cScale: DEFAULT_DATA,
+    cScaleInv: INVERTED_SCALE,
+    cScaleLabel: LABEL_SCALE,
+    seriesColorArray: [...paletteSlots((i) => `cScale${i}`), ...LIGHT_BKG.slice(0, 8)],
+    git: series('#7373f8 #9b9bbf #f9f986 #73b5f8 #73f8f8 #73f8b5 #f873f8 #f87373'),
+    gitInv: gitInv('darkenHsl'),
+    gitBranchLabel: GIT_SOURCES.map(() => 'scaleLabelColor'),
   },
-  darkModePalettes: { git: DEFAULT_GIT.map((c) => `lightenHsl(${c}, 25%)`) },
+  darkModePalettes: {
+    git: GIT_SOURCES.map(() => '#ffffff'),
+    gitInv: gitInv('lightenHsl'),
+    gitBranchLabel: GIT_SOURCES.map(() => 'black'),
+  },
 };
 
 export default theme;

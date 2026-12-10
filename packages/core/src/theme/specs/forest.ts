@@ -38,6 +38,8 @@ const theme: ThemeSpec = {
     strokeWidth: 1,
     clusterStrokeWidth: 1,
     radius: 5,
+    rectRadius: 0,
+    clusterRadius: 0,
     fontWeight: 'normal',
     spacing1: 4,
     spacing2: 8,

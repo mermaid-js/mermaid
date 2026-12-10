@@ -508,9 +508,12 @@ const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries([
   ...['neo-dark', 'redux-dark', 'redux-dark-color'].flatMap((t) => listed(t, COLOURS, D333B_DARK)),
 ]);
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 /** The themes v12 gives a packet block (`updateColors` in `theme-dark.js`, `theme-forest.js`). */
 const V12_BLOCK = ['dark', 'forest'];
-const DARK_THEMES = ['dark', 'neo-dark', 'redux-dark', 'redux-dark-color'];
+const DARK_THEMES = ['neo-dark', 'redux-dark', 'redux-dark-color'];
 
 describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () => {
   it('covers v12’s whole packet style block: six colours, four lengths', () => {
@@ -536,7 +539,7 @@ describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () =
 
   it('differs from what v12 draws only where a decision says so', async () => {
     const found: string[] = [];
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEMES) {
       const old = v12Drawn(name);
       const theme = await v13Theme(name);
       for (const n of NAMES)
@@ -603,12 +606,14 @@ describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () =
     }
   );
 
-  it('dark: a nested value leaves the other keys on the theme’s block, as in v12', async () => {
+  it('dark: a nested value leaves the other keys on the theme’s block (D907)', async () => {
     const vars = { packet: { labelColor: '#123456' } };
-    const old = v12Drawn('dark', vars);
+    const plain = await v13Theme('dark');
     const theme = await v13Theme('dark', vars);
     expect(Object.fromEntries(NAMES.map((n) => [n, v13Value(theme, n)]))).toEqual(
-      Object.fromEntries(NAMES.map((n) => [n, v12Value(old, n)]))
+      Object.fromEntries(
+        NAMES.map((n) => [n, n === 'packetLabelColor' ? '#123456' : v13Value(plain, n)])
+      )
     );
   });
 
@@ -626,12 +631,13 @@ describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () =
     }
   );
 
-  it('dark: a primaryTextColor override moves the inks, as in v12', async () => {
+  it('dark: a primaryTextColor override moves the inks, leaving blockFillColor on background (D907)', async () => {
     const vars = { primaryTextColor: '#1d3557' };
-    const old = v12Drawn('dark', vars);
     const theme = await v13Theme('dark', vars);
-    expect(v12Value(old, 'packetLabelColor')).toBe('#1d3557');
-    for (const n of COLOURS) expect(v13Value(theme, n), n).toBe(v12Value(old, n));
+    for (const n of COLOURS) {
+      const want = n === 'packetBlockFillColor' ? hex(theme.value('background')) : '#1d3557';
+      expect(v13Value(theme, n), n).toBe(want);
+    }
   });
 
   it('forest: a primaryTextColor override moves v12’s inks, not v13’s (D541)', async () => {

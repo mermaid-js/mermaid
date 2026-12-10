@@ -102,12 +102,12 @@ describe('flowchart render: themes (D151)', () => {
   const strokes = (r: { tree: SvgView }) =>
     new Set(r.tree.find({ tag: 'rect' }).map((n) => r.tree.getAttr(n, 'stroke')));
 
-  it('renders in redux-color when no theme is set, with no warning', async () => {
+  it('renders in default when no theme is set, with no warning', async () => {
     const plain = await literal();
     expect(plain.warnings).toEqual([]);
-    expect(strokes(plain)).toContain('#28253d');
-    // Same output as asking for redux-color by name.
-    expect(plain.svg).toBe((await literal('redux-color')).svg);
+    expect(strokes(plain)).toContain('#6a6fdc');
+    // Same output as asking for default by name.
+    expect(plain.svg).toBe((await literal('default')).svg);
   });
 
   it.each(['redux-dark', 'redux-dark-color'])(
@@ -213,7 +213,7 @@ describe('flowchart render: per-subgraph palette colour (#86)', () => {
     );
   });
 
-  it.each(['redux', 'redux-dark', 'default', 'dark'])(
+  it.each(['redux', 'redux-dark', 'forest', 'neutral', 'base'])(
     'colours no subgraph in %s (no palette)',
     async (theme) => {
       const at = await paint(subgraphs(3), { theme } as InitializeConfig);
@@ -238,7 +238,7 @@ describe('flowchart render: per-subgraph palette colour (#86)', () => {
 
   it('turns colour on in a classic theme that is given a palette', async () => {
     const at = await paint(subgraphs(2), {
-      theme: 'default',
+      theme: 'forest',
       themeVariables: { borderColorArray: ['#ff0000'] },
     } as InitializeConfig);
     expect([at('g0').stroke, at('g1').stroke]).toEqual(['#ff0000', '#ff0000']);
@@ -398,7 +398,7 @@ describe('flowchart render: features', () => {
     it('draws one rounded card, one dashed separator and three dots', async () => {
       const { tree, rects, seps, dots } = await parts(COLLAPSED, { theme: 'default' });
       expect(rects).toHaveLength(1);
-      expect(num(tree, rects[0]!, 'rx')).toBe(5);
+      expect(num(tree, rects[0]!, 'rx')).toBe(8);
       expect(seps).toHaveLength(1);
       expect(tree.getAttr(seps[0]!, 'stroke-dasharray')).toBe('3,3');
       expect(dots).toHaveLength(3);
@@ -439,14 +439,14 @@ describe('flowchart render: features', () => {
 
     it('colours the separator and dots with clusterBorder', async () => {
       const { tree, seps, dots } = await parts(COLLAPSED, {
-        theme: 'default',
+        theme: 'forest',
         themeVariables: { clusterBorder: '#123456' },
       });
       const stroke = tree.getAttr(seps[0]!, 'stroke')!;
       expect(stroke).toMatch(/#123456|var\(--/);
       for (const d of dots) expect(tree.getAttr(d, 'fill')).toBe(stroke);
       const nodeStroke = tree.getAttr(
-        (await parts(COLLAPSED, { theme: 'default' })).rects[0]!,
+        (await parts(COLLAPSED, { theme: 'forest' })).rects[0]!,
         'stroke'
       );
       expect(stroke).not.toBe(nodeStroke);
@@ -635,8 +635,15 @@ describe('flowchart render: arrowheads from theme variables (D152)', () => {
     expect(p.width).toEqual(near(12.78));
   });
 
-  it('puts a point arrowhead tip on the node in default, v12-classic sized', async () => {
+  it('stops a point arrowhead 3px before the node in default (D907)', async () => {
     const p = await point('default');
+    expect(p.gap).toEqual(near(3));
+    expect(p.length).toEqual(near(9));
+    expect(p.width).toEqual(near(8.5));
+  });
+
+  it('puts a point arrowhead tip on the node in forest, v12-classic sized', async () => {
+    const p = await point('forest');
     expect(p.gap).toEqual(near(0));
     expect(p.length).toEqual(near(8));
     expect(p.width).toEqual(near(8));
@@ -651,7 +658,8 @@ describe('flowchart render: arrowheads from theme variables (D152)', () => {
 
   it.each([
     ['redux-color', 14, 3.15],
-    ['default', 11, 1.1],
+    ['default', 14, 3.15],
+    ['forest', 11, 1.1],
   ])('sizes a circle arrowhead in %s as %d with gap %d', async (theme, size, gap) => {
     const { tree, head, outline } = await arrowhead('--o', theme);
     const r = Number(tree.getAttr(head, 'r'));
@@ -662,7 +670,8 @@ describe('flowchart render: arrowheads from theme variables (D152)', () => {
   it.each([
     // v12's drawn arms, not its marker box: neo 13/15 of 12 with stroke 2.5 × 0.8; classic 9.
     ['redux-color', 10.4, 2.96, 2],
-    ['default', 9, 2, 2],
+    ['default', 10.4, 2.96, 2],
+    ['forest', 9, 2, 2],
   ])('sizes a cross arrowhead in %s as %d with gap %d', async (theme, size, gap, stroke) => {
     const { tree, head, outline } = await arrowhead('--x', theme);
     const ys = nums(tree.getAttr(head, 'd')!).filter((_, i) => i % 2 === 1);
@@ -789,10 +798,12 @@ describe('flowchart render: drop shadow (#85)', () => {
     assertInert(svg);
   });
 
-  it('draws no shadow in default', async () => {
-    const { svg, tree } = await draw(SHAPES, { config: { theme: 'default' } });
-    expect(shadowed(tree)).toHaveLength(0);
-    expect(svg).not.toContain('--_ds');
+  it('draws no shadow in forest and dark', async () => {
+    for (const theme of ['forest', 'dark'] as const) {
+      const { svg, tree } = await draw(SHAPES, { config: { theme } });
+      expect(shadowed(tree), theme).toHaveLength(0);
+      expect(svg, theme).not.toContain('--_ds');
+    }
   });
 
   it('follows a themeVariables override: none removes it, another value replaces it', async () => {

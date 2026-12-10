@@ -77,8 +77,8 @@ describe('architecture through createMermaid().render()', () => {
 
   it('keeps default built-in arrowhead colours identical without overrides (D813)', async () => {
     const expected: readonly (readonly [ThemeName, string])[] = [
-      ['default', '#333333'],
-      ['dark', '#d3d3d3'],
+      ['default', '#6b7090'],
+      ['dark', '#8e93b5'],
       ['forest', '#000000'],
       ['neutral', '#666666'],
       ['base', '#0b0b0b'],

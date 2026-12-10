@@ -87,6 +87,7 @@ export const LIGHT_RULES: ThemeRuleTable = {
   // lightness, about 12.5% black on a grey), links in the text ink, text on a line inverted.
   mutedBkg: 'secondaryColor',
   mutedBorder: 'mix(secondaryColor, black, 12.5%)',
+  mutedTextColor: 'textColor',
   linkInkColor: 'textColor',
   lineTextColor: 'invert(lineColor)',
   // A soft border is the node border unless a theme softens it; a frame's tab takes it too. A

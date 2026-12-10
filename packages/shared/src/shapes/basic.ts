@@ -38,8 +38,12 @@ import {
   type Sizer,
 } from './kit.ts';
 
-/** v12 `rect` (`[ ]`). */
-export const rect: Shape = { size: box, span: flat, draw: (w, W, H, a) => centred(w, W, H, a) };
+/** v12 `rect` (`[ ]`), with optional corner radius `rectRadius` (D907). */
+export const rect: Shape = {
+  size: box,
+  span: flat,
+  draw: (w, W, H, a, _l, p) => centred(w, W, H, a, p.rectR ? Math.min(p.rectR, H / 2) : undefined),
+};
 
 /** v12 `roundedRect` (`( )`): the diagram's `padding` per side in every theme. */
 export const rounded: Shape = {

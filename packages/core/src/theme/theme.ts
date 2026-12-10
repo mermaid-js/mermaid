@@ -682,6 +682,34 @@ interface RootTexts {
 type Literals = Readonly<Record<string, string | number | boolean>>;
 
 /**
+ * Default family fallback when a diagram table defines no entry for `spec.family` (D907):
+ * `default` inherits `redux` geometry and defaults unless a table declares its own `default`
+ * entry.
+ */
+const FAMILY_FALLBACK: Readonly<Partial<Record<ThemeFamily, ThemeFamily>>> = {
+  default: 'redux',
+};
+
+function familyChain(
+  table: DiagramThemeTable | undefined,
+  start: ThemeFamily
+): readonly DiagramThemeFamily[] {
+  const chain: DiagramThemeFamily[] = [];
+  let f: ThemeFamily | undefined = start;
+  while (f) {
+    const e: DiagramThemeFamily | undefined = table?.families?.[f];
+    if (!e) {
+      f = FAMILY_FALLBACK[f];
+      continue;
+    }
+    if (chain.includes(e)) break;
+    chain.unshift(e);
+    f = e.fallback;
+  }
+  return chain;
+}
+
+/**
  * The family entries of `table` that apply under `spec` (D331): the fallback chain from the
  * deepest fallback up to the spec's own family, each level's dark entries over its own when the
  * spec is a dark theme (its trait, not the author's `darkMode`, as for a spec's own values).
@@ -690,20 +718,13 @@ function familyEntries(
   table: DiagramThemeTable | undefined,
   spec: ThemeSpec
 ): { rules: ThemeRuleTable; lits: Literals } {
-  const chain: DiagramThemeFamily[] = [];
-  for (let f: ThemeFamily | undefined = spec.family; f; ) {
-    const e: DiagramThemeFamily | undefined = table?.families?.[f];
-    if (!e || chain.includes(e)) break;
-    chain.unshift(e);
-    f = e.fallback;
-  }
   const rules: Record<string, string> = {};
   const lits: Record<string, string | number | boolean> = {};
-  for (const e of chain)
-    for (const x of [e, spec.dark ? e.dark : undefined]) {
-      Object.assign(rules, x?.rules);
-      Object.assign(lits, x?.values, x?.tokens);
-    }
+  for (const e of familyChain(table, spec.family)) {
+    const dark = spec.dark ? e.dark : undefined;
+    Object.assign(rules, e.rules, dark?.rules);
+    Object.assign(lits, e.values, e.tokens, dark?.values, dark?.tokens);
+  }
   return { rules, lits };
 }
 

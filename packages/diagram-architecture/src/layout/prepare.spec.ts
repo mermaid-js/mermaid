@@ -73,11 +73,11 @@ describe('the metrics table (v12 svgDraw.ts)', () => {
 describe('services and junctions', () => {
   it('a service is its icon with the label beneath, its side ends at the icon centre', async () => {
     const { graph, nodes } = await prepared('service a(server)[abcd]\nservice b(server)');
-    // 80 for the icon, 16 − 20 / 2 = 6 of hang (D762), then the label's one 20 px line.
+    // 80 for the icon, 14 − 20 / 2 = 4 of hang (D762), then the label's one 20 px line.
     expect(node(graph, 'a')).toEqual({
       id: 'a',
       width: 80,
-      height: 106,
+      height: 104,
       anchorY: 40,
       shape: 'service',
     });
@@ -89,7 +89,7 @@ describe('services and junctions', () => {
   it('a label wraps at iconSize × 1.5 and widens the box past the icon', async () => {
     const { graph, nodes } = await prepared('service a(server)[aaaaaaaaaa bbbbbbbbbb]');
     expect(nodes[0]!.label!.lines).toHaveLength(2);
-    expect(node(graph, 'a')).toMatchObject({ width: 100, height: 126, anchorY: 40 });
+    expect(node(graph, 'a')).toMatchObject({ width: 100, height: 124, anchorY: 40 });
     const wide = await prepared('service a(server)[aaaaaaaaaaaaaaaaaaaa]');
     expect(node(wide.graph, 'a').width).toBeLessThanOrEqual(120);
   });
@@ -253,7 +253,7 @@ describe('config', () => {
       architecture: { iconSize: 100, padding: '10' },
     });
     expect([sizes.iconSize, sizes.padding]).toEqual([100, 10]);
-    expect(node(graph, 'a')).toMatchObject({ width: 100, height: 126, anchorY: 50 });
+    expect(node(graph, 'a')).toMatchObject({ width: 100, height: 124, anchorY: 50 });
     expect(group(graph, 'g').padding).toEqual({ top: 10, right: 10, bottom: 10, left: 10 });
     expect(ctx.warnings).toEqual([]);
   });

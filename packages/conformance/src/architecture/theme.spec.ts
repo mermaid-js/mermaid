@@ -382,6 +382,9 @@ async function differing(
   return NAMES.filter((n) => now(theme, n) !== then(old, n));
 }
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 describe('architecture theme variables against v12 12.2.0 (#618, D541)', () => {
   it("covers v12's five arch* variables, flat, with no section", () => {
     const keys = Object.keys(v12Vars('default'))
@@ -391,7 +394,7 @@ describe('architecture theme variables against v12 12.2.0 (#618, D541)', () => {
     expect(architecture.theme.section).toBeUndefined();
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEMES.map((n) => [n]))(
     '%s: every architecture variable is v12’s, apart from the listed differences',
     async (name) => {
       expect(await differing(name)).toEqual(Object.keys(DIFFERENCES[name] ?? {}).sort());
@@ -427,19 +430,16 @@ describe('architecture theme variables against v12 12.2.0 (#618, D541)', () => {
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEMES.map((n) => [n]))(
     '%s: author lineColor and primaryBorderColor, against v12',
     async (name) => {
       const author = { lineColor: '#ff00ff', primaryBorderColor: '#00ff00' };
       const old = v12Vars(name, author);
       const theme = await v13Theme(name, author);
-      // The edges follow an author lineColor where v12's did, and in base. v12's did in nine:
-      // dark's updateColors() resets lineColor to lightgrey first, and v13's dark keeps it too
-      // (defaultLinkColor, D656); base pinned #777 (D541), and v13's base takes the rule.
-      expect(hex(old.archEdgeColor) === '#ff00ff').toBe(!['dark', 'base'].includes(name));
-      const edge = name === 'dark' ? '#d3d3d3' : '#ff00ff';
-      expect(hex(theme.value('archEdgeColor'))).toBe(edge);
-      expect(hex(theme.value('archEdgeArrowColor'))).toBe(edge);
+      // The edges follow an author lineColor where v12's did, and in base (base pinned #777, D541).
+      expect(hex(old.archEdgeColor) === '#ff00ff').toBe(name !== 'base');
+      expect(hex(theme.value('archEdgeColor'))).toBe('#ff00ff');
+      expect(hex(theme.value('archEdgeArrowColor'))).toBe('#ff00ff');
       // The borders follow an author primaryBorderColor (calloutBorder, D332), where v12's kept
       // the constructor's colour (MIGRATION.md, "Architecture diagram").
       expect(hex(theme.value('archGroupBorderColor'))).toBe('#00ff00');

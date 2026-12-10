@@ -86,17 +86,16 @@ properties:
     meta:enum:
       'null': Can be set to disable any pre-defined mermaid theme
       auto: 'New in v13: the default theme, and `dark` under `prefers-color-scheme: dark` (R-THEME-8)'
-    default: 'redux-color'
+    default: 'default'
     x-mermaid:
       status: honoured
       since: 13.0.0
       reason: >-
-        The default changes from `default` to `redux-color`, the theme v12's flowchart renders by
-        default (D151, amending D55). 13.0 ships the redux family (`redux`, `redux-color`,
-        `redux-dark`, `redux-dark-color`) as real themes, plus `default`, `dark`, `forest`,
-        `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12
-        `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a
-        `THEME_UNAVAILABLE` warning.
+        13.0 ships new `default` and `dark` themes and makes `default` the default theme (D907,
+        amending D151). The redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`)
+        remains selectable by name, along with `forest`, `neutral`, `base`, `neo` (v12
+        `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, D183). `auto` maps to
+        `default` and `dark`. `null` renders `base`, with a `THEME_UNAVAILABLE` warning.
   themeVariables:
     tsType: any
     x-mermaid:
@@ -196,9 +195,40 @@ properties:
           status: honoured
           since: 13.0.0
           reason: >-
-            Tailwind-50 × 12 in `redux-color`; empty in `redux-dark-color` and every other theme
-            (D151). Read as literal colours, not CSS variables. An unsafe colour drops the whole
-            list with `THEME_VARIABLE_DROPPED`.
+            12-hue palette in `default` and `dark` (D907), Tailwind-50 × 12 in `redux-color`; empty
+            in `redux-dark-color` and every other theme (D151). Read as literal colours, not CSS
+            variables. An unsafe colour drops the whole list with `THEME_VARIABLE_DROPPED`.
+      clusterBorderArray:
+        description: |
+          Per-container border colours for subgraphs and other containers holding nodes inside,
+          by slot (declaration order, cycling). A list of colours, or one comma-separated string.
+          Empty or unset: falls back to `borderColorArray`.
+        type: [array, string]
+        items:
+          type: string
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            12-hue soft container border palette in `default` and `dark` (D907); empty in other
+            themes, which fall back to `borderColorArray`. Read as literal colours, not CSS
+            variables. An unsafe colour drops the whole list with `THEME_VARIABLE_DROPPED`.
+      clusterBkgArray:
+        description: |
+          Per-container fill colours for subgraphs and other containers holding nodes inside,
+          by the same slot as `clusterBorderArray`. A list of colours, or one comma-separated
+          string. Empty: falls back to `bkgColorArray` when `clusterBorderArray` is empty, or
+          border-only when `clusterBorderArray` is set.
+        type: [array, string]
+        items:
+          type: string
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            12-hue subtle container fill palette in `default` and `dark` (D907); empty in other
+            themes, which fall back to `bkgColorArray`. Read as literal colours, not CSS
+            variables. An unsafe colour drops the whole list with `THEME_VARIABLE_DROPPED`.
       cScale:
         description: |
           The section colour scale (timeline, mindmap), twelve slots. A list of colours, or one
@@ -217,9 +247,9 @@ properties:
             `neutral`, `neo` and the colour themes (Tailwind-300). Read as literal colours, not
             CSS variables. An unsafe colour drops that override with `THEME_VARIABLE_DROPPED`.
             The timeline paints with it only where `timelineScaleColors` is true and the gradient
-            is off: an override changes nothing in the redux themes (the default `redux-color`
-            included), `theme: 'auto'`, `neo` or `neo-dark`, as v12's redux and neo timeline paint
-            ignored it (D227, D257); v12's default theme was `default`.
+            is off: an override changes nothing in the default and redux themes (`default`, `dark`,
+            `redux*`), `theme: 'auto'`, `neo` or `neo-dark`, as v12's redux and neo timeline paint
+            ignored it (D227, D257, D907); v12's classic `default` painted with `cScale`.
       cScaleInv:
         description: |
           The colour drawn against each `cScale` slot (the timeline's rule under a box), twelve
@@ -236,8 +266,8 @@ properties:
             `forest`), fixed in `default`. Where v12 inverts the slot before it applies an author's
             `cScale<n>`, so does v13. Read as literal colours, not CSS variables. The timeline
             draws it only where `timelineScaleColors` is true and the gradient is off: an override
-            changes nothing in the redux themes (the default `redux-color` included),
-            `theme: 'auto'`, `neo` or `neo-dark` (v12's redux and neo paint, D227, D257).
+            changes nothing in the default and redux themes (`default`, `dark`, `redux*`),
+            `theme: 'auto'`, `neo` or `neo-dark` (v12's redux and neo paint, D227, D257, D907).
       cScaleLabel:
         description: |
           Text colour on each `cScale` slot, twelve slots. A list of colours, or one
@@ -253,9 +283,10 @@ properties:
             3 inverted in `default`, slots 0 and 2 `cScale1` in `neutral`, black under `darkMode`
             in `dark` and `neutral`, and each slot darkened by 75 in `redux-dark-color`. Read as
             literal colours, not CSS variables. The timeline reads it only where
-            `timelineScaleColors` is true: an override changes nothing in the redux themes (the
-            default `redux-color` included) or `theme: 'auto'`; in `neo` and `neo-dark` it is the
-            box text and (slot 11) the axis and connectors (v12's redux and neo paint, D227, D257).
+            `timelineScaleColors` is true: an override changes nothing in the default and redux
+            themes (`default`, `dark`, `redux*`) or `theme: 'auto'`; in `neo` and `neo-dark` it is
+            the box text and (slot 11) the axis and connectors (v12's redux and neo paint, D227,
+            D257, D907).
       git:
         description: |
           gitGraph branch colours (commit bullets, branch lines, arrows, label backgrounds), eight
@@ -2351,7 +2382,6 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
         x-mermaid: { status: honoured, since: 13.0.0 }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -3411,7 +3441,6 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
         x-mermaid: { status: pending }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -3588,7 +3617,6 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
         x-mermaid: { status: honoured, since: 13.0.0 }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -3858,7 +3886,6 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
         x-mermaid: { status: honoured, since: 13.0.0 }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -4732,7 +4759,6 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
         x-mermaid: { status: pending }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -5115,7 +5141,6 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
         x-mermaid: { status: honoured, since: 13.0.0 }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -5204,14 +5229,13 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
         x-mermaid:
           status: honoured
           since: 13.0.0
           reason: >-
             Set here, it wins over the top-level `theme` for agentflow diagrams (a diagram section
-            beats the top level within a config layer), as 12.2.0's `resolveAppearance`. The
-            default, `redux-color`, is the top-level default too.
+            beats the top level within a config layer), as 12.2.0's `resolveAppearance`. When
+            unset, inherits the top-level `theme` (`default`, D907).
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
         x-mermaid:
@@ -5380,7 +5404,6 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
         x-mermaid: { status: pending }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -6301,15 +6324,13 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
         x-mermaid:
           status: honoured
           since: 13.0.0
           reason: >-
-            v12's default: a usecase diagram with no theme set draws in `redux-color`. A `theme`
-            from `initialize()` or the diagram text wins over this default; set here, it wins
-            over the top-level `theme` for usecase diagrams (a diagram section beats the top
-            level within a config layer).
+            Inherits the top-level `theme` (`default`, D907) when unset. Set here, it wins over
+            the top-level `theme` for usecase diagrams (a diagram section beats the top level
+            within a config layer).
       useWidth:
         $ref: '#/$defs/BaseDiagramConfig/properties/useWidth'
         x-mermaid:
@@ -6512,15 +6533,13 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
         x-mermaid:
           status: honoured
           since: 13.0.0
           reason: >-
-            v12's default: a venn diagram with no theme set draws in `redux-color`. A `theme`
-            from `initialize()` or the diagram text wins over this default; set here, it wins
-            over the top-level `theme` for venn diagrams (a diagram section beats the top level
-            within a config layer).
+            Inherits the top-level `theme` (`default`, D907) when unset. Set here, it wins over
+            the top-level `theme` for venn diagrams (a diagram section beats the top level within
+            a config layer).
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
         x-mermaid:

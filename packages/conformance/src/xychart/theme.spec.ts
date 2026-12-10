@@ -1315,6 +1315,9 @@ const OVERRIDES: readonly {
   differ: { xyChartDataLabelColor: D749 },
 }));
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 describe('xychart theme variables against v12 12.2.0 (#513, D333(b), D335, D381, D540, D656, D749)', () => {
   it("covers v12's thirteen xyChart keys, each a flat xyChart variable nested under `xyChart`", () => {
     const keys = Object.keys(v12Vars('default').xyChart as Block).sort();
@@ -1323,7 +1326,7 @@ describe('xychart theme variables against v12 12.2.0 (#513, D333(b), D335, D381,
     expect(NESTED.every(([n, key]) => n === flatName(SECTION, key))).toBe(true);
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEMES.map((n) => [n]))(
     '%s: every xychart variable is v12’s, apart from the listed differences',
     async (name) => {
       const listed = Object.keys(DIFFERENCES[name] ?? {});
@@ -1357,7 +1360,7 @@ describe('xychart theme variables against v12 12.2.0 (#513, D333(b), D335, D381,
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEMES.map((n) => [n]))(
     '%s: labels outside the bars are v12’s dataLabelColor, or the canvas text where v12 fell back to #131300 (D749)',
     async (name) => {
       const theme = await v13Theme(name);
@@ -1376,7 +1379,7 @@ describe('xychart theme variables against v12 12.2.0 (#513, D333(b), D335, D381,
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEMES.map((n) => [n]))(
     '%s: an author `themeVariables.xyChart` object wins key by key, as in v12 (D335)',
     async (name) => {
       for (const nested of [
@@ -1418,7 +1421,7 @@ describe('xychart theme variables against v12 12.2.0 (#513, D333(b), D335, D381,
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEMES.map((n) => [n]))(
     '%s: shared primaryTextColor and background overrides, against v12 (D656)',
     async (name) => {
       for (const vars of [{ primaryTextColor: '#102030' }, { background: '#fafafa' }]) {

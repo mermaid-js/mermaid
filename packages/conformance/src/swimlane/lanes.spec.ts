@@ -136,17 +136,9 @@ describe('lane title bands in all four directions (D536)', () => {
 describe('lane body fill (#1217, #1245, #1316, D768)', () => {
   const rectFill = (tree: SvgView, lane: Lane, part: string) =>
     tree.getAttr(tree.children(lane.el).find((k) => classesOf(tree, k).includes(part))!, 'fill');
-  const THEMES = [
-    'default',
-    'dark',
-    'forest',
-    'neutral',
-    'base',
-    'redux',
-    'redux-dark',
-    'neo',
-    'neo-dark',
-  ];
+  // Plain themes with no cluster background palette (`default`, `dark`, `redux-color` and
+  // `redux-dark-color` are covered by `lanePalette.spec.ts`, D907).
+  const THEMES = ['forest', 'neutral', 'base', 'redux', 'redux-dark', 'neo', 'neo-dark'];
 
   it.each(THEMES)('fills the body with the band colour, clusterBkg, in %s', async (name) => {
     const clusterBkg = createTheme(await loadTheme(name as never), { cssVariables: false }).color(

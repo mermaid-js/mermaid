@@ -393,8 +393,9 @@ const D415 =
   'D415: classic light themes take default’s formula; v12 base and forest darken venn3 by 30, not 40';
 const D415_NEUTRAL =
   'D415: classic light themes take default’s formula; v12 neutral read its cScale greys';
-const D333A =
-  'D333(a): v12 darkened its unrounded HSL tertiaryColor; v13 the hex one (#b9ff20 against #b5ff20)';
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 /** The slot-derived keys of set index `i` (its circle and label). */
 const ofSlot = (theme: string, slot: number, why: string): [string, string][] =>
   INDEXES.flatMap((i): [string, string][] =>
@@ -411,14 +412,13 @@ const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries([
   ...ofSlot('base', 2, D415),
   ...ofSlot('forest', 2, D415),
   ...Array.from({ length: SLOTS }, (_, s) => ofSlot('neutral', s, D415_NEUTRAL)).flat(),
-  ...ofSlot('default', 2, D333A),
 ]);
 
 describe('venn colours against v12 12.2.0 (#495, D415)', () => {
   it('differs from what v12 draws only where D415 says so', async () => {
     const found: string[] = [];
     const detail: string[] = [];
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEMES) {
       const old = v12Drawn(v12Vars(name));
       const now = await v13Drawn(name);
       for (const key of Object.keys(old))
@@ -464,7 +464,7 @@ describe('venn colours against v12 12.2.0 (#495, D415)', () => {
   );
 
   const FLAT = ['neo', 'neo-dark', 'redux', 'redux-dark'];
-  const SLOTTED = THEME_NAMES.filter((n) => !FLAT.includes(n));
+  const SLOTTED = V12_THEMES.filter((n) => !FLAT.includes(n));
 
   // An author's `venn<k>` wins over the theme's formula and over a palette, as in v12.
   it.each(SLOTTED.map((n) => [n]))(
@@ -539,9 +539,9 @@ describe('venn colours against v12 12.2.0 (#495, D415)', () => {
     ]);
   });
 
-  // #501: v12's venn.theme default. v13's global default is redux-color too, so the global
-  // default that would win without venn's own is checked in `gen-config/venn-padding.spec.ts`.
-  it('takes venn.theme (redux-color) when no theme is set; initialize() and the text win', async () => {
+  // D907: per-diagram theme defaults were removed, so venn inherits the top-level default theme
+  // when no theme is set, while initialize() and front matter still win.
+  it('inherits the top-level default theme when no theme is set; initialize() and the text win (D907)', async () => {
     const SOURCE = 'venn-beta\n  set A\n  set B\n';
     const FRONT = (theme: string) => `---\nconfig:\n  theme: ${theme}\n---\n`;
     /** The first circle's fill v13 draws for `text` under `initialize(config)`. */
@@ -551,8 +551,20 @@ describe('venn colours against v12 12.2.0 (#495, D415)', () => {
       const svg = (await m.render('v', text)).svg;
       return /venn-set-0"[^>]*><path [^>]*fill="([^"]*)"/.exec(svg)?.[1];
     };
-    const cases: { name: string; text: string; config: object; expected: ThemeName }[] = [
-      { name: 'no theme', text: SOURCE, config: {}, expected: 'redux-color' },
+    const cases: {
+      name: string;
+      text: string;
+      config: object;
+      expected: ThemeName;
+      v12Expected?: ThemeName;
+    }[] = [
+      {
+        name: 'no theme',
+        text: SOURCE,
+        config: {},
+        expected: 'default',
+        v12Expected: 'redux-color',
+      },
       { name: 'initialize', text: SOURCE, config: { theme: 'dark' }, expected: 'dark' },
       { name: 'front matter', text: FRONT('forest') + SOURCE, config: {}, expected: 'forest' },
       {
@@ -562,10 +574,10 @@ describe('venn colours against v12 12.2.0 (#495, D415)', () => {
         expected: 'neutral',
       },
     ];
-    for (const { name, text, config, expected } of cases) {
-      expect(v12Theme(text, config), name).toBe(expected);
+    for (const { name, text, config, expected, v12Expected = expected } of cases) {
+      expect(v12Theme(text, config), name).toBe(v12Expected);
       expect(await v13Fill(text, config), name).toBe(await v13Fill(SOURCE, { theme: expected }));
     }
-    expect(await v13Fill(SOURCE)).toBe(hex(v12Vars('redux-color').venn1));
+    expect(await v13Fill(SOURCE, { theme: 'redux-color' })).toBe(hex(v12Vars('redux-color').venn1));
   });
 });

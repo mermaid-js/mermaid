@@ -40,7 +40,7 @@ describe('theme variable inventory (DESIGN §8.3)', () => {
       expect.arrayContaining(['flowchart', 'sequence', 'class', 'state', 'er', 'mindmap', 'kanban'])
     );
     expect(doc).toContain(
-      `| \`nodeBorder\` | \`--mermaid-nodeBorder\` | derived | color | \`primaryBorderColor\` | \`primaryBorderColor\` | redux-dark, redux-dark-color, default, dark, forest, neutral, neo | ${users('nodeBorder').join(', ')} |`
+      `| \`nodeBorder\` | \`--mermaid-nodeBorder\` | derived | color | \`primaryBorderColor\` | \`primaryBorderColor\` | redux-dark, redux-dark-color, forest, neutral, neo | ${users('nodeBorder').join(', ')} |`
     );
     expect(doc).toContain(
       `| \`primaryBorderColor\` | \`--mermaid-primaryBorderColor\` | derived | color | \`mix(primaryColor, black, 15%)\` | \`mix(primaryColor, white, 20%)\` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral, neo, neo-dark | ${users('primaryBorderColor').join(', ')} |`
@@ -50,12 +50,14 @@ describe('theme variable inventory (DESIGN §8.3)', () => {
     );
   });
 
-  it('lists the palettes and the themes that carry a non-empty one (D151)', async () => {
+  it('lists the palettes and the themes that carry a non-empty one (D151, D907)', async () => {
     const doc = await themeInventory();
     expect(doc).toContain(
-      '| `borderColorArray` | `borderColorArray` | redux-color, redux-dark-color |'
+      '| `borderColorArray` | `borderColorArray` | redux-color, redux-dark-color, default, dark |'
     );
-    expect(doc).toContain('| `bkgColorArray` | `bkgColorArray` | redux-color |');
+    expect(doc).toContain('| `bkgColorArray` | `bkgColorArray` | redux-color, default, dark |');
+    expect(doc).toContain('| `clusterBorderArray` | `clusterBorderArray` | default, dark |');
+    expect(doc).toContain('| `clusterBkgArray` | `clusterBkgArray` | default, dark |');
     expect(doc).toContain('| `cScale` | `cScale`, `cScale0`–`cScale11` | all |');
     expect(doc).toContain(
       '| `cScaleLabel` | `cScaleLabel`, `cScaleLabel0`–`cScaleLabel11` | all |'
@@ -132,16 +134,16 @@ describe('package theme vocabularies (spec #414 T0b)', () => {
     expect(doc).toContain(
       '| Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |'
     );
-    // classic tokens, redux tokens, and neo's own gap over the redux entries it falls back to.
+    // classic tokens, redux tokens (which default falls back to), and neo's own gap over the redux entries it falls back to.
     expect(doc).toContain(
-      '| `demoGap` | | length | `8` | `8` | `8` | `8` | `4` | `4` | `4` | `4` | `4` | `6` | `6` |'
+      '| `demoGap` | | length | `8` | `8` | `8` | `8` | `8` | `8` | `4` | `4` | `4` | `6` | `6` |'
     );
     expect(doc).toContain(
-      '| `demoOn` | | flag | `true` | `true` | `true` | `true` | `false` | `false` | `false` | `false` | `false` | `true` | `true` |'
+      '| `demoOn` | | flag | `true` | `true` | `true` | `true` | `true` | `true` | `false` | `false` | `false` | `true` | `true` |'
     );
     // A palette variable's colours, comma-separated: the shared palette its rule names (D545).
     expect(doc).toMatch(
-      /^\| `demoSeries` \| `demo\.series` \| palette \| `#FFF4DD,#FFD8B1,[^`]*` \|.* \| `#ECECFF,#8493A6,[^`]*` \|/m
+      /^\| `demoSeries` \| `demo\.series` \| palette \| `#FFF4DD,#FFD8B1,[^`]*` \|.* \| `#CDE498,#FF6B6B,[^`]*` \|/m
     );
     // The nested form beside the flat name (D540); redux's dark value in the dark redux themes.
     expect(doc).toMatch(

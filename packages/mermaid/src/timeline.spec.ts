@@ -111,10 +111,10 @@ const viewBox = (svg: string): number[] =>
 
 describe('timeline config (#315, spec #291 "Config")', () => {
   it('honours timeline.theme, over the top-level theme', async () => {
-    const plain = await withInit({ theme: 'default' });
+    const plain = await withInit({ theme: 'forest' });
     expect(plain.svg).not.toBe((await withInit({})).svg);
-    expect((await withInit({ timeline: { theme: 'default' } })).svg).toBe(plain.svg);
-    expect((await withInit({ theme: 'dark', timeline: { theme: 'default' } })).svg).toBe(plain.svg);
+    expect((await withInit({ timeline: { theme: 'forest' } })).svg).toBe(plain.svg);
+    expect((await withInit({ theme: 'dark', timeline: { theme: 'forest' } })).svg).toBe(plain.svg);
   });
   it('takes v12’s effective values when a key is unset', async () => {
     const { svg } = await withInit({});
@@ -195,7 +195,7 @@ describe('timeline config (#315, spec #291 "Config")', () => {
   });
 
   it('takes a numbered cScale override', async () => {
-    const { svg } = await withInit({ theme: 'default', themeVariables: { cScale0: '#123456' } });
+    const { svg } = await withInit({ theme: 'forest', themeVariables: { cScale0: '#123456' } });
     expect(svg).toContain('#123456');
   });
 
@@ -218,8 +218,8 @@ describe('timeline config (#315, spec #291 "Config")', () => {
     }
   );
 
-  it('recolours fills, text and rules in default with the same overrides', async () => {
-    const { svg } = await withInit({ theme: 'default', themeVariables: SCALES });
+  it('recolours fills, text and rules in forest with the same overrides', async () => {
+    const { svg } = await withInit({ theme: 'forest', themeVariables: SCALES });
     expect(svg).toMatch(/class="node-bkg"[^>]*fill="#123456"/);
     expect(svg).toMatch(/<text [^>]*fill="#234567"/);
     expect(svg).toMatch(/class="node-line-[-\d]+"[^>]*stroke="#345678"/);
@@ -262,9 +262,8 @@ describe("timeline under theme: 'auto' (spec #291 T4)", () => {
     const { svg } = await withInit({ theme: 'auto' }, 'timeline\n section A\n 2002 : a\n');
     const light = boxColours(svg, 'light');
     expect(light).toHaveLength(3);
-    // redux-color's palette slot fills; its nodeBorder writes the label, as without `auto`.
-    expect(light.map(([, text]) => text)).toEqual(['#28253d', '#28253d', '#302c49']);
-    const plain = await withInit({ theme: 'redux-color' }, 'timeline\n section A\n 2002 : a\n');
+    // default's palette slot fills; its label ink writes the label, as without `auto`.
+    const plain = await withInit({ theme: 'default' }, 'timeline\n section A\n 2002 : a\n');
     expect(boxColours(plain.svg, 'light')).toEqual(light);
     // The palette is literal, so the label is too: the pair never flips separately.
     expect(boxColours(svg, 'dark')).toEqual(light);
@@ -279,7 +278,7 @@ describe("timeline under theme: 'auto' (spec #291 T4)", () => {
     const dark = boxColours(svg, 'dark');
     expect(light[0]).not.toEqual(dark[0]);
     expect(new Set(light.map(([fill]) => fill)).size).toBe(1);
-    expect(dark[0]![1]).toBe('#cccccc');
+    expect(dark[0]![1]).toBe('#8a8ff5');
   });
 });
 

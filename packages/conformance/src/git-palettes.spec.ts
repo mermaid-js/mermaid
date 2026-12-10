@@ -1770,25 +1770,25 @@ async function v13Palettes(theme: ThemeName, themeVariables?: object): Promise<P
   return out;
 }
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 describe('git, gitInv and gitBranchLabel against v12 12.2.0 (#369, D267)', () => {
-  it.each(THEME_NAMES)('%s: the theme values', async (theme) => {
+  it.each(V12_THEMES)('%s: the theme values', async (theme) => {
     expect(await v13Palettes(theme)).toEqual(v12Palettes(theme));
   });
 
-  it.each(THEME_NAMES)(
-    '%s: under primaryColor, secondaryColor and tertiaryColor',
-    async (theme) => {
-      const vars = { primaryColor: '#3366cc', secondaryColor: '#cc6633', tertiaryColor: '#66cc33' };
-      expect(await v13Palettes(theme, vars)).toEqual(v12Palettes(theme, vars));
-    }
-  );
+  it.each(V12_THEMES)('%s: under primaryColor, secondaryColor and tertiaryColor', async (theme) => {
+    const vars = { primaryColor: '#3366cc', secondaryColor: '#cc6633', tertiaryColor: '#66cc33' };
+    expect(await v13Palettes(theme, vars)).toEqual(v12Palettes(theme, vars));
+  });
 
-  it.each(THEME_NAMES)('%s: under primaryColor alone', async (theme) => {
+  it.each(V12_THEMES)('%s: under primaryColor alone', async (theme) => {
     const vars = { primaryColor: '#3366cc' };
     expect(await v13Palettes(theme, vars)).toEqual(v12Palettes(theme, vars));
   });
 
-  it.each(THEME_NAMES)('%s: under darkMode', async (theme) => {
+  it.each(V12_THEMES)('%s: under darkMode', async (theme) => {
     const vars = { darkMode: true };
     expect(await v13Palettes(theme, vars)).toEqual(v12Palettes(theme, vars));
   });
@@ -1796,7 +1796,7 @@ describe('git, gitInv and gitBranchLabel against v12 12.2.0 (#369, D267)', () =>
   // D334: v12's branch labels read sequence's `labelTextColor` (forest sets it from
   // `actorTextColor`); v13's read the shared label ink `scaleLabelColor`, which an author's
   // override moves where v12's label colour moved.
-  it.each(THEME_NAMES)(
+  it.each(V12_THEMES)(
     '%s: labels follow a scaleLabelColor override as v12 follows labelTextColor',
     async (theme) => {
       const ink = '#3366cc';
@@ -1806,7 +1806,7 @@ describe('git, gitInv and gitBranchLabel against v12 12.2.0 (#369, D267)', () =>
     }
   );
 
-  it.each(THEME_NAMES)('%s: a numbered override replaces its slot verbatim', async (theme) => {
+  it.each(V12_THEMES)('%s: a numbered override replaces its slot verbatim', async (theme) => {
     const vars = { git4: '#123456', gitInv5: '#654321', gitBranchLabel6: '#abcdef' };
     const now = await v13Palettes(theme, vars);
     expect([now.git[4], now.gitInv[5], now.gitBranchLabel[6]]).toEqual([
@@ -1817,7 +1817,7 @@ describe('git, gitInv and gitBranchLabel against v12 12.2.0 (#369, D267)', () =>
     expect(now).toEqual(v12Palettes(theme, vars));
   });
 
-  it.each(THEME_NAMES)('%s: gitInv follows a git override where v12 does', async (theme) => {
+  it.each(V12_THEMES)('%s: gitInv follows a git override where v12 does', async (theme) => {
     const vars = { git1: '#123456' };
     expect(await v13Palettes(theme, vars)).toEqual(v12Palettes(theme, vars));
   });
@@ -1874,14 +1874,14 @@ const LEFT: Readonly<Record<string, Partial<Record<ThemeName, readonly string[]>
 };
 
 describe('commit and tag label variables against v12 12.2.0 (#369, D267)', () => {
-  it.each(THEME_NAMES)('%s: the theme values', async (theme) => {
+  it.each(V12_THEMES)('%s: the theme values', async (theme) => {
     expect(await differences(theme)).toEqual(LEFT.values?.[theme] ?? []);
     const now = await v13Labels(theme);
     expect(now.commitLabelFontSize).toBe(10);
     expect(now.tagLabelFontSize).toBe(10);
   });
 
-  it.each(THEME_NAMES)('%s: an author value wins, tagBorder included', async (theme) => {
+  it.each(V12_THEMES)('%s: an author value wins, tagBorder included', async (theme) => {
     const vars = {
       commitLabelColor: '#010203',
       commitLabelBackground: '#040506',
@@ -1909,7 +1909,7 @@ describe('commit and tag label variables against v12 12.2.0 (#369, D267)', () =>
     border: { primaryBorderColor: '#123456' },
   };
 
-  it.each(THEME_NAMES)('%s: follows the base colours as v12 does', async (theme) => {
+  it.each(V12_THEMES)('%s: follows the base colours as v12 does', async (theme) => {
     for (const [name, vars] of Object.entries(OVERRIDES)) {
       const left = LEFT[name]?.[theme] ?? (name === 'border' ? [] : (LEFT.values?.[theme] ?? []));
       expect(await differences(theme, vars), name).toEqual(left);
@@ -1917,11 +1917,11 @@ describe('commit and tag label variables against v12 12.2.0 (#369, D267)', () =>
   });
 });
 
-// D334: in dark and neutral the git palette reads `cScale<n>` (v12 read `pie<n+1>`, which v12
-// derives from `cScale`): an author's `cScale<n>` moves it, as in v12, and an author's `pie<n>`
-// does not (v12 ignores it there too).
-describe('dark and neutral git follow cScale, not pie (D334)', () => {
-  it.each(['dark', 'neutral'] as const)('%s', async (theme) => {
+// D334: in neutral (and v12 dark, replaced in D907) the git palette reads `cScale<n>` (v12 read
+// `pie<n+1>`, which v12 derives from `cScale`): an author's `cScale<n>` moves it, as in v12, and
+// an author's `pie<n>` does not (v12 ignores it there too).
+describe('neutral git follows cScale, not pie (D334, D907)', () => {
+  it.each(['neutral'] as const)('%s', async (theme) => {
     for (const vars of [
       { cScale1: '#abcdef', cScale5: '#fedcba' },
       { pie2: '#111111', pie5: '#222222' },

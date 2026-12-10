@@ -486,7 +486,6 @@ Generated from the `x-mermaid` annotations in `packages/core/schema/config.schem
 
 | Key | v13 default | Reason |
 | --- | --- | --- |
-| `theme` | `"redux-color"` | The default changes from `default` to `redux-color`, the theme v12's flowchart renders by default (D151, amending D55). 13.0 ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes, plus `default`, `dark`, `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a `THEME_UNAVAILABLE` warning. |
 | `layout` | `"layered"` | The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). `tidy-tree` is laid out by `@mermaid-js/layout-tidy-tree` once registered, on mindmap and any other graph diagram; without it, it draws with the diagram's default engine and adds one `TIDY_TREE_NOT_INSTALLED` warning (D888). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` to it silently (D282, D888), honours `layered`, `dagre`, an installed `tidy-tree` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179). |
 | `maxEdges` | `5000` | The default changes from 500 to 5,000 (D31): one `A & … --> B & …` line multiplies edges, and v13 draws 5,000 quickly. Integrator-only; it sets the `maxEdges` render limit (R-SEC-5); an explicit `limits.maxEdges` wins. Over the limit, render() rejects with a `LIMIT` error. |
 | `flowchart.curve` |  | The default changes from `basis` to `rounded`, the look of v12's default ELK layout: stepped routes whose corners are arcs of radius 5 (less on a short leg). Set `basis` to keep S-curves. `linear` draws straight segments; `step`, `stepBefore` and `stepAfter` draw stepped routes with right-angle corners (the step in the middle, near the start and near the end of the leg); `rounded` draws straight segments with rounded corners; every other value draws S-curves (the layout engine routes edges, not a d3 curve factory). A name outside this list is drawn with the default, `rounded`, and warns `CURVE_UNKNOWN` once per render (D602, D681); v12 drew it as `basis`. The default lives in code, not in the schema (D733), so the resolved config shows no `flowchart.curve` unless it is set, and the top-level `curve` applies where it is not. |
@@ -4028,6 +4027,28 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
   `#d3d3d3` on transition lines under `lineColor` overrides in those two themes). Setting
   `transitionColor` overrides lines and label borders alone, and `arrowheadColor` still overrides
   arrowheads alone (D680).
+
+## Default and dark themes
+
+Mermaid v13 replaces v12's classic `default` and `dark` themes with a new light and dark pair, and makes `default` the theme used when none is configured (D907, amending D151).
+
+| Setting | v12 | v13 |
+| --- | --- | --- |
+| No `theme` set | Classic lavender (`default`) | New `default` |
+| `theme: 'default'` | Classic lavender | New `default` |
+| `theme: 'dark'` | Classic grey dark | New `dark` |
+| `theme: 'auto'` | — | New `default` (light) and new `dark` (dark) |
+| `theme: 'redux-color'` / `'redux-dark-color'` | Redux colour themes | Unchanged; selectable by name |
+
+The classic lavender `default` and classic `dark` themes are not kept under another name. Diagrams that relied on `redux-color` as the earlier v13 beta default can select `theme: 'redux-color'` (or `theme: 'redux-dark-color'`) explicitly.
+
+Because `default` falls back to the `redux` family where a diagram has no dedicated `default` table, `timeline` under `default` draws uniform boxes (`timelineScaleColors: false`) and ignores author `cScale*` overrides. Timeline diagrams that customise `cScale*` can select a classic theme (such as `theme: 'base'`) or set `timelineScaleColors: true`.
+
+### New theme variables
+
+- **`clusterBkgArray` / `clusterBorderArray`** — per-container fill and border palettes for subgraphs and other containers holding nodes inside. When unset or empty, containers fall back to `bkgColorArray` and `borderColorArray`.
+- **`rectRadius` / `clusterRadius`** — corner radius (in pixels) for plain `[ ]` rectangles and cluster rectangles. Defaults to `8` in `default` and `dark`, and `0` in all other built-in themes.
+- **`mutedTextColor`** — secondary ink used for edge labels, transition labels, sequence signals and fragment/loop labels in `default` (`#454a68`) and `dark` (`#c5c8e2`).
 
 ## Tree view
 

@@ -284,7 +284,8 @@ describe('requirement layout over parser-produced fixtures', () => {
         check(markerGeometry(wide), `${name} strokeWidth ${strokeWidth}`);
       }
     }
-    expect(rooms.get('default')).toEqual({ length: 21, width: 21 });
+    expect(rooms.get('forest')).toEqual({ length: 21, width: 21 });
+    expect(rooms.get('default')).toEqual({ length: 20, width: 20 });
     expect(rooms.get('neo')).toEqual({ length: 20, width: 20 });
     // The chevron's caps reach past its 20 × 20: 20.22 out, 20.89 across.
     const arrow = drawnMarker('arrow');

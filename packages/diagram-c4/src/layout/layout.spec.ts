@@ -24,14 +24,14 @@ import type { C4Layout, C4RelationLayout, PlacedLabel, Point, Rect } from './typ
 let theme: Theme;
 /**
  * The themes the invariants are checked in (#679): the product default, which a document with no
- * `theme` draws in, and the classic `default` the numbers below are pinned in.
+ * `theme` draws in, and the classic `base` the numbers below are pinned in.
  */
 let themes: [string, Theme][];
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'));
+  theme = createTheme(await loadTheme('base'));
   themes = [
     ['the product default theme', await c4TestTheme()],
-    ['theme default', await c4TestTheme('default')],
+    ['theme base', await c4TestTheme('base')],
   ];
 });
 

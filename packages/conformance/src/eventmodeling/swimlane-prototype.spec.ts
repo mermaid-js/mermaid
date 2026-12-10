@@ -41,7 +41,8 @@ function sharedStarts(
 let theme: Theme;
 let corpus: CorpusItem[];
 beforeAll(async () => {
-  theme = await eventModelTestTheme();
+  // Classic 16 px theme matching the pinned #1426 prototype baseline.
+  theme = await eventModelTestTheme('base');
   // Every diagram is laid out with `layout: swimlane` here, so the `layout-swimlane/` fixtures,
   // copies of others with that config, are left out: they would count their originals twice.
   corpus = (await eventModelingCorpus()).filter(

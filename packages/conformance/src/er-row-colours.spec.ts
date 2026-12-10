@@ -94,7 +94,7 @@ const V12_VARS: V12Table = {
 
 const v12Vars = v12Table('v12Vars', V12_VARS);
 
-const THEMES = ['default', 'base', 'dark', 'forest', 'neutral'] as const;
+const CLASSIC_THEMES = ['base', 'forest', 'neutral'] as const;
 const FILLS = [undefined, '#3366cc', '#552222', '#c0ffee', '#000000', '#ffffff'];
 
 const notAColour = (value: string): never => {
@@ -108,7 +108,7 @@ function v12Rows(theme: string, fill: string | undefined): [string, string] {
 }
 
 async function v13Rows(
-  theme: (typeof THEMES)[number],
+  theme: 'default' | 'dark' | (typeof CLASSIC_THEMES)[number],
   fill: string | undefined
 ): Promise<[string, string]> {
   const themeVariables = fill === undefined ? {} : { primaryColor: fill, mainBkg: fill };
@@ -121,7 +121,7 @@ async function v13Rows(
 }
 
 describe('classic ER row fills equal v12 (D117)', () => {
-  for (const theme of THEMES) {
+  for (const theme of CLASSIC_THEMES) {
     it(`${theme}: rowOdd and rowEven`, async () => {
       for (const fill of FILLS) {
         expect(await v13Rows(theme, fill), `${theme} ${fill ?? '(theme colours)'}`).toEqual(
@@ -130,4 +130,14 @@ describe('classic ER row fills equal v12 (D117)', () => {
       }
     });
   }
+
+  // D907: `default` and `dark` pin `rowBkg` / `rowAltBkg` regardless of primaryColor/mainBkg.
+  it.each([
+    ['default', ['#ffffff', '#f7f8ff']],
+    ['dark', ['#1b1c2c', '#20223a']],
+  ] as const)('%s: pins D907 rowBkg and rowAltBkg', async (theme, expected) => {
+    for (const fill of FILLS) {
+      expect(await v13Rows(theme, fill), `${theme} ${fill ?? '(theme colours)'}`).toEqual(expected);
+    }
+  });
 });

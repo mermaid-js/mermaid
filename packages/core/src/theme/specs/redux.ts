@@ -74,6 +74,8 @@ const redux: ThemeSpec = {
     strokeWidth: 2,
     clusterStrokeWidth: 1,
     radius: 12,
+    rectRadius: 0,
+    clusterRadius: 0,
     fontWeight: 600,
     spacing1: 4,
     spacing2: 8,

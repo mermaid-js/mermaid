@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { streamWriter } from '@mermaid-js/core/svg';
 import type { SafeColor, StyleText } from '@mermaid-js/core/svg';
-import { cls, openSvgRoot, paletteSlots, styleCache, textElement } from './document.ts';
+import {
+  cls,
+  clusterPaletteSlots,
+  openSvgRoot,
+  paletteSlots,
+  styleCache,
+  textElement,
+} from './document.ts';
 import type { RootContext } from './document.ts';
 
 const ctx = (idPrefix?: () => string): RootContext => ({
@@ -111,6 +118,44 @@ describe('render helpers', () => {
     const theme = { palette: (n: keyof typeof lists) => lists[n] };
     expect(paletteSlots(theme)(2)).toEqual({ id: 'color-0', stroke: '#111', fill: '#c' });
     expect(paletteSlots(theme, 'slot')(2)).toEqual({ id: 'color-0', stroke: '#111', fill: '#a' });
+  });
+
+  it('clusterPaletteSlots prefers cluster arrays and falls back to item arrays when empty', () => {
+    const withCluster = {
+      borderColorArray: ['#111'] as SafeColor[],
+      bkgColorArray: ['#aaa'] as SafeColor[],
+      clusterBorderArray: ['#222', '#333'] as SafeColor[],
+      clusterBkgArray: ['#bbb', '#ccc'] as SafeColor[],
+    };
+    expect(clusterPaletteSlots({ palette: (n) => withCluster[n] })(1)).toEqual({
+      id: 'color-1',
+      stroke: '#333',
+      fill: '#ccc',
+    });
+
+    const clusterBorderOnly = {
+      borderColorArray: ['#111'] as SafeColor[],
+      bkgColorArray: ['#aaa'] as SafeColor[],
+      clusterBorderArray: ['#222'] as SafeColor[],
+      clusterBkgArray: [] as SafeColor[],
+    };
+    expect(clusterPaletteSlots({ palette: (n) => clusterBorderOnly[n] })(0)).toEqual({
+      id: 'color-0',
+      stroke: '#222',
+      fill: undefined,
+    });
+
+    const fallback = {
+      borderColorArray: ['#111'] as SafeColor[],
+      bkgColorArray: ['#aaa'] as SafeColor[],
+      clusterBorderArray: [] as SafeColor[],
+      clusterBkgArray: [] as SafeColor[],
+    };
+    expect(clusterPaletteSlots({ palette: (n) => fallback[n] })(0)).toEqual({
+      id: 'color-0',
+      stroke: '#111',
+      fill: '#aaa',
+    });
   });
 
   it('styleCache checks each distinct list once', () => {

@@ -94,7 +94,7 @@ describe("the venn plugin's configDefaults (#501)", () => {
     expect(Object.keys(defaults)).not.toContain('padding');
     const { padding: _padding, ...rest } = generated;
     expect(defaults).toEqual(rest);
-    expect(defaults.theme).toBe('redux-color');
+    expect(defaults.theme).toBeUndefined();
   });
 
   /** The resolved `theme` of a venn diagram over the global `defaults` theme `global`. */
@@ -112,12 +112,9 @@ describe("the venn plugin's configDefaults (#501)", () => {
       { section: 'venn' }
     ).theme;
 
-  it('rank venn.theme over the global default, under initialize()', () => {
-    // v13's global default is redux-color too, so these use another global default: without
-    // the plugin's section default, venn would draw in it.
-    expect(resolvedTheme('default')).toBe('redux-color');
-    expect(resolvedTheme('neutral')).toBe('redux-color');
-    expect(resolvedTheme('default', undefined, {})).toBe('default');
+  it('inherit the global theme default and honour initialize() and venn.theme (D907)', () => {
+    expect(resolvedTheme('default')).toBe('default');
+    expect(resolvedTheme('neutral')).toBe('neutral');
     expect(resolvedTheme('default', { theme: 'dark' })).toBe('dark');
     expect(resolvedTheme('default', { venn: { theme: 'forest' } })).toBe('forest');
   });

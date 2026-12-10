@@ -62,5 +62,13 @@ export const theme: DiagramThemeTable = {
       values: { altBackground: '#f0f0f0' },
       dark: { values: { altBackground: '#404040' } },
     },
+    // v13 default light and dark themes (D907): base composite fills (`canvasBkg`, `mainBkg`,
+    // `nestedBkg`) and muted transition label ink.
+    default: {
+      rules: {
+        stateEdgeLabelColor:
+          'contrast(stateEdgeLabelBackground, inline(mutedTextColor), contrast(stateEdgeLabelBackground, #000000, #ffffff))',
+      },
+    },
   },
 };

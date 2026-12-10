@@ -15,7 +15,11 @@
  *   (redux-dark-color's is: it colours outlines only). An author's `classDef` / `style` wins.
  */
 import type { Paint } from '@mermaid-js/core/svg';
-import { paletteSlots, type PaletteTint } from '@mermaid-js/shared/svg/document';
+import {
+  clusterPaletteSlots,
+  paletteSlots,
+  type PaletteTint,
+} from '@mermaid-js/shared/svg/document';
 import type { UsecasePrepared } from '../layout/prepare.ts';
 import type { UsecaseModel } from '../model.ts';
 import type { UsecaseRenderContext } from './context.ts';
@@ -42,6 +46,7 @@ export interface Paints {
   readonly rotate: boolean;
   /** The slot of the n-th counted element, or undefined without a palette. */
   readonly slotOf: (n: number) => PaletteTint | undefined;
+  readonly boundarySlotOf: (n: number) => PaletteTint | undefined;
   /** Actor glyphs (and labels, in `text`). */
   readonly actor?: Fill & Ink;
   readonly usecase?: Fill & Ink;
@@ -75,6 +80,7 @@ export function paints(model: UsecaseModel, p: UsecasePrepared, ctx: UsecaseRend
     family: theme.value('fontFamily'),
     rotate: p.config.colorScheme === 'rotate',
     slotOf: paletteSlots(theme, 'slot'),
+    boundarySlotOf: clusterPaletteSlots(theme, 'slot'),
     ...(model.actors.length > 0 && {
       actor: { fill: c('usecaseActorBkg'), stroke: c('usecaseActorBorder'), text: text! },
     }),

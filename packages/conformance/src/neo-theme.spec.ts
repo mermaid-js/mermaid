@@ -389,13 +389,13 @@ describe('neo against v12 12.2.0 (#225, D151, D181)', () => {
   });
 
   it('takes the classic timeline values, as v12 theme neo drew (D227)', async () => {
-    const classic = everyTable(await loadTheme('default'), { cssVariables: false });
+    const classic = everyTable(await loadTheme('base'), { cssVariables: false });
     expect(TIMELINE.length).toBe(4);
     for (const name of TIMELINE) expect(v13Value(neo, name), name).toEqual(v13Value(classic, name));
   });
 
   it('takes classic gitGraph geometry with the node colours, as v12 theme neo drew (D266)', async () => {
-    const classic = everyTable(await loadTheme('default'), { cssVariables: false });
+    const classic = everyTable(await loadTheme('base'), { cssVariables: false });
     for (const name of GITGRAPH.filter((n) => n.startsWith('git') && n !== 'gitNodeColors'))
       expect(v13Value(neo, name), name).toEqual(v13Value(classic, name));
     expect(neo.value('gitNodeColors')).toBe('true');

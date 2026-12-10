@@ -129,9 +129,11 @@ describe('colours and fonts (D493, D152, D227)', () => {
       config: { theme: 'default', themeVariables: { fontSize: '18px' } },
     });
     const vars = /style="([^"]*)"/.exec(svg)![1]!;
-    expect(vars).toMatch(/--_l:var\(--mermaid-lineColor,#333333\)/);
+    expect(vars).toMatch(/--_l:var\(--mermaid-lineColor,#6b7090\)/);
     expect(vars).toMatch(/--_mb:var\(--mermaid-mainBkg,/);
-    expect(vars).toMatch(/--_tx:var\(--mermaid-textColor,#333333\)/);
+    expect(vars).toMatch(
+      /--_tx:var\(--mermaid-textColor,var\(--_pt\)\);--_pt:var\(--mermaid-primaryTextColor,#1f2240\)/
+    );
     for (const l of elements(svg, 'line')) expect(l.stroke).toBe('var(--_l)');
     for (const cls of ['ishikawa-head', 'ishikawa-label-box']) {
       const shape = elements(svg, 'path|rect').find((e) => e.class === cls);

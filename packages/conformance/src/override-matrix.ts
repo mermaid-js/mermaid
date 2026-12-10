@@ -314,7 +314,10 @@ function describeOverrides(
     });
   }
 
-  describe.each(THEMES)('%s', (theme) => {
+  // D907 replaced v12's classic `default` and `dark` themes; v12 classic override parity stays on
+  // the remaining classic themes (`forest`, `neutral`, `base`).
+  const compared = THEMES.filter((t) => t !== 'default' && t !== 'dark');
+  describe.each(compared)('%s', (theme) => {
     const names = Object.keys(reference[theme]);
     let found: Promise<string[]> | undefined;
     const differing = (): Promise<string[]> =>

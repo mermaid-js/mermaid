@@ -342,7 +342,7 @@ describe('palette slots (v12 colorSlots.ts, D152)', () => {
       stroke: '#facc15',
       fill: 'none',
     });
-    for (const theme of ['redux', 'default', 'neo', 'dark']) {
+    for (const theme of ['redux', 'forest', 'neo', 'neutral', 'base']) {
       const { svg } = await renderAgentflowForTest(EVERY, { config: { theme } });
       expect(svg, theme).not.toContain('data-color-id');
       expect(elements(group(svg, 't1'), 'rect')[0]!.fill, theme).toBe('var(--_mb)');
@@ -416,7 +416,7 @@ describe('paints as v12.2.0 drew them (pitfall 17)', () => {
       filter: 'var(--_ds)',
     });
     const classic = elements(
-      group((await renderAgentflowForTest(EVERY, { config: { theme: 'default' } })).svg, 'outer'),
+      group((await renderAgentflowForTest(EVERY, { config: { theme: 'forest' } })).svg, 'outer'),
       'rect'
     )[0]!;
     expect(classic.stroke).toBe('var(--_nb)');

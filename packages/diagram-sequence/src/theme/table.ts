@@ -80,5 +80,19 @@ export const theme: DiagramThemeTable = {
       rules: { rectBkgColor: REDUX_RECT },
       dark: { rules: { rectBkgColor: 'tertiaryColor' } },
     },
+    // v13 default light and dark themes (D907): redux geometry, muted signal/label inks, soft
+    // lifelines and clusterBkg for colourless rect blocks.
+    default: {
+      tokens: NEO,
+      rules: {
+        signalColor: 'inline(mutedTextColor)',
+        signalTextColor: 'textColor',
+        labelTextColor: 'inline(mutedTextColor)',
+        loopTextColor: 'inline(mutedTextColor)',
+        rectBkgColor: 'clusterBkg',
+      },
+      values: { actorLineColor: '#c3c6dc' },
+      dark: { values: { actorLineColor: '#3d405c' } },
+    },
   },
 };

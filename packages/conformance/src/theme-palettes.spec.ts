@@ -1834,6 +1834,9 @@ function expected(theme: ThemeName, old: Palettes): Palettes {
   return { ...old, cScaleLabel: old.cScaleLabel.map((l, i) => ink(old.cScale[i]!, l)) };
 }
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 describe('cScale, cScaleInv and cScaleLabel against v12 12.2.0 (#338, D258)', () => {
   it.each(CONTRAST_LABELS)('%s: only the slot-8 label differs from v12 (D544)', async (theme) => {
     const [now, old] = [await v13Palettes(theme), v12Palettes(theme)];
@@ -1842,24 +1845,21 @@ describe('cScale, cScaleInv and cScaleLabel against v12 12.2.0 (#338, D258)', ()
     expect([now.cScale, now.cScaleInv]).toEqual([old.cScale, old.cScaleInv]);
   });
 
-  it.each(THEME_NAMES)('%s: the theme values', async (theme) => {
+  it.each(V12_THEMES)('%s: the theme values', async (theme) => {
     expect(await v13Palettes(theme)).toEqual(expected(theme, v12Palettes(theme)));
   });
 
-  it.each(THEME_NAMES)(
-    '%s: under primaryColor, secondaryColor and tertiaryColor',
-    async (theme) => {
-      const vars = { primaryColor: '#3366cc', secondaryColor: '#cc6633', tertiaryColor: '#66cc33' };
-      expect(await v13Palettes(theme, vars)).toEqual(expected(theme, v12Palettes(theme, vars)));
-    }
-  );
+  it.each(V12_THEMES)('%s: under primaryColor, secondaryColor and tertiaryColor', async (theme) => {
+    const vars = { primaryColor: '#3366cc', secondaryColor: '#cc6633', tertiaryColor: '#66cc33' };
+    expect(await v13Palettes(theme, vars)).toEqual(expected(theme, v12Palettes(theme, vars)));
+  });
 
-  it.each(THEME_NAMES)('%s: under primaryColor alone', async (theme) => {
+  it.each(V12_THEMES)('%s: under primaryColor alone', async (theme) => {
     const vars = { primaryColor: '#3366cc' };
     expect(await v13Palettes(theme, vars)).toEqual(expected(theme, v12Palettes(theme, vars)));
   });
 
-  it.each(THEME_NAMES)('%s: under darkMode', async (theme) => {
+  it.each(V12_THEMES)('%s: under darkMode', async (theme) => {
     const vars = { darkMode: true };
     const now = await v13Palettes(theme, vars);
     const old = expected(theme, v12Palettes(theme, vars));
@@ -1888,7 +1888,7 @@ describe('cScale, cScaleInv and cScaleLabel against v12 12.2.0 (#338, D258)', ()
   // D334: the labels read v12's shared `scaleLabelColor`, no longer sequence's `labelTextColor`.
   it('labels follow a scaleLabelColor override, as v12 does', async () => {
     const vars = { scaleLabelColor: '#3366cc' };
-    for (const theme of THEME_NAMES)
+    for (const theme of V12_THEMES)
       expect((await v13Palettes(theme, vars)).cScaleLabel, theme).toEqual(
         expected(theme, v12Palettes(theme, vars)).cScaleLabel
       );
@@ -1924,7 +1924,7 @@ describe('cScale, cScaleInv and cScaleLabel against v12 12.2.0 (#338, D258)', ()
     ]);
   });
 
-  it.each(THEME_NAMES)('%s: the other palettes follow a cScale override', async (theme) => {
+  it.each(V12_THEMES)('%s: the other palettes follow a cScale override', async (theme) => {
     const vars = { cScale1: '#123456' };
     expect(await v13Palettes(theme, vars)).toEqual(expected(theme, v12Palettes(theme, vars)));
   });
@@ -1966,11 +1966,11 @@ function v12Series(theme: ThemeName, themeVariables?: object) {
 // D334: palettes over `cScale` follow an author's `cScale` overrides, as in v12; the series
 // palette is v12's `pie1`–`pie12` (#1202).
 describe("series slots 0–11 against v12 12.2.0's pie1–pie12 (#1202, D334)", () => {
-  it.each(THEME_NAMES)('%s: the theme values', async (theme) => {
+  it.each(V12_THEMES)('%s: the theme values', async (theme) => {
     expect(await v13Series(theme)).toEqual(v12Series(theme));
   });
 
-  it.each(THEME_NAMES)('%s: under a cScale1 override', async (theme) => {
+  it.each(V12_THEMES)('%s: under a cScale1 override', async (theme) => {
     const vars = { cScale1: '#ff0000' };
     expect(await v13Series(theme, vars)).toEqual(v12Series(theme, vars));
   });

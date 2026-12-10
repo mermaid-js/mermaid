@@ -207,7 +207,7 @@ describe('structure (spec #520 Renderer)', () => {
   });
 
   it('puts the chevron tip on the target and the contains circle at the source, outside the boxes', async () => {
-    const { svg, layout } = await render(SMALL, { theme: 'default' });
+    const { svg, layout } = await render(SMALL, { theme: 'forest' });
     const route = (id: string) => layout.edges.get(id)!.points;
     const arrow = byClass(svg, 'path', 'requirement_arrow');
     expect(arrow).toHaveLength(1);
@@ -525,7 +525,7 @@ describe('the title and the root', () => {
     // Centred over the layout, wider than it here.
     expect(x).toBeLessThan(0);
     expect(x! + w! / 2).toBeCloseTo(layout.width / 2, 0);
-    expect(lit(svg, title.fill)).toBe('#333333');
+    expect(lit(svg, title.fill)).toBe('#1f2240');
     const untitled = await render('requirementDiagram\nrequirement a {\n}\n', { theme: 'default' });
     expect(elements(untitled.svg, 'svg')[0]!.viewBox!.startsWith('0 0 ')).toBe(true);
   });

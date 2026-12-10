@@ -219,11 +219,11 @@ describe('class render: marker geometry per family (D152)', () => {
   // family, from v12's classic markers and its `look: neo` `-margin` variants.
   const cases: [string, string, string, number, number, number][] = [
     ['redux-color', '<|--', 'extension', 8.25, 8, 2],
-    ['default', '<|--', 'extension', 0.25, 17, 1],
+    ['forest', '<|--', 'extension', 0.25, 17, 1],
     ['redux-color', '*--', 'composition', 2.75, 17, 0],
-    ['default', '*--', 'composition', 0.25, 17, 1],
+    ['forest', '*--', 'composition', 0.25, 17, 1],
     ['redux-color', 'o--', 'aggregation', 0.25, 17, 2],
-    ['default', 'o--', 'aggregation', 0.25, 17, 1],
+    ['forest', 'o--', 'aggregation', 0.25, 17, 1],
   ];
   it.each(cases)(
     '%s %s: %s tip gap %d, length %d, outline %d',
@@ -349,7 +349,7 @@ describe('class render: themes (D152, R-THEME-11)', () => {
   });
 
   it('draws the classic themes without palette or shadow', async () => {
-    const { tree } = await draw(src, { theme: 'default' });
+    const { tree } = await draw(src, { theme: 'forest' });
     expect(attr(tree, byId(tree, 'A')!, 'data-color-id')).toBeUndefined();
     const rect = tree.children(byId(tree, 'A')!).find((n) => tree.tag(n) === 'rect')!;
     expect(attr(tree, rect, 'filter')).toBeUndefined();
@@ -363,7 +363,7 @@ describe('class render: themes (D152, R-THEME-11)', () => {
       return attr(tree, tree.find({ class: 'edgeLabel' })[0]!.children[0]!, 'fill');
     };
     expect(await label('default')).toBe('#ffffff');
-    expect(await label('dark')).toBe('#333333');
+    expect(await label('dark')).toBe('#13141f');
     expect(await label('redux')).toBe('#ffffff');
   });
 

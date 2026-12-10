@@ -72,7 +72,9 @@ const V12_VARS: V12Table = {
 
 const v12Vars = v12Table('v12Vars', V12_VARS);
 
-const THEMES = ['default', 'dark', 'forest', 'neutral', 'base'] as const satisfies ThemeName[];
+// D907: `default` and `dark` are now the v13 themes (using `titleColor` for composite titles),
+// so only `forest`, `neutral` and `base` remain classic themes compared against v12.
+const THEMES = ['forest', 'neutral', 'base'] as const satisfies ThemeName[];
 
 const CASES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   none: {},
@@ -81,10 +83,7 @@ const CASES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   stateLabelColor: { stateLabelColor: '#7f3fbf' },
 };
 
-const DIFFERENCES: ReadonlySet<string> = new Set([
-  'default / primaryTextColor:light',
-  'default / primaryTextColor:dark',
-]);
+const DIFFERENCES: ReadonlySet<string> = new Set();
 
 function v12Label(theme: string, themeVariables: object): string | undefined {
   return hex(v12Vars(theme, themeVariables).stateLabelColor);

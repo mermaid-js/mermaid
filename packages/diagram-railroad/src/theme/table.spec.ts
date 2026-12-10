@@ -69,7 +69,7 @@ describe('railroad theme table', () => {
       const want = lit(specs[n], { railroadTerminalFill: 'lightenHsl(mainBkg, 16%)' });
       expect(t.value('railroadTerminalFill'), n).toBe(want.value('railroadTerminalFill'));
     }
-    expect(fill('dark')).toBe('#474949');
+    expect(fill('dark')).toBe('#3d4181');
   });
 
   it('keeps the light terminal fill under an author’s darkMode on a light theme', () => {

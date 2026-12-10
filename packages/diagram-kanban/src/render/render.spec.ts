@@ -238,9 +238,9 @@ describe('colours (v12 styles.ts, D374)', () => {
     expect(await column('default', { cScale2: RED, darkMode: true })).toBe(DARKER);
   });
 
-  it('lightens under theme: dark, as v12 does, even with darkMode (D741)', async () => {
-    expect(await column('dark', { cScale2: RED })).toBe(LIGHTER);
-    expect(await column('dark', { cScale2: RED, darkMode: true })).toBe(LIGHTER);
+  it('darkens under theme: dark (D907), with or without darkMode', async () => {
+    expect(await column('dark', { cScale2: RED })).toBe(DARKER);
+    expect(await column('dark', { cScale2: RED, darkMode: true })).toBe(DARKER);
   });
 
   it("gives column k slot (k + 1) mod 12, so the eleventh and later columns aren't black", async () => {

@@ -40,7 +40,7 @@ const codes = (warnings: ConfigWarning[]) => warnings.map((w) => `${w.code} ${w.
 describe('resolveConfig precedence (mirrors v12 config.spec.ts)', () => {
   it('returns the defaults when nothing else is given', () => {
     const { config, warnings } = resolve();
-    expect(config.theme).toBe('redux-color');
+    expect(config.theme).toBe('default');
     // No default since D620, so a diagram can tell "not set" from 16.
     expect(config.fontSize).toBeUndefined();
     expect('fontSize' in config).toBe(false);
@@ -580,7 +580,7 @@ describe('CORE_DEFAULTS', () => {
     };
     expect(CORE_DEFAULTS).toEqual({
       ...v12,
-      theme: 'redux-color',
+      theme: 'default',
       layout: 'layered',
       lineHops: false, // new in v13, shared by every edge-drawing diagram (D537), off by default (D689)
       imageLabels: false, // new in v13 (D904): SVG <img> labels, integrator-only, off by default
@@ -588,7 +588,6 @@ describe('CORE_DEFAULTS', () => {
       // Core's own swimlane engine: its section's defaults resolve in core (D533, D537).
       swimlane: {
         useMaxWidth: true,
-        theme: 'redux-color',
         layout: 'swimlane',
         lineHops: 'arc',
         ignoreCrossLaneEdges: true,

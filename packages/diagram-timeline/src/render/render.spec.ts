@@ -151,7 +151,8 @@ describe('cScale overrides the active paint does not read (D766, #1326)', () => 
     expect(more).toEqual([]);
     expect(w?.message).toContain('cScale0');
     expect(w?.message).toContain('cScaleLabel0');
-    expect(w?.message).toContain('theme: default');
+    expect(w?.message).toContain('theme: base');
+    expect(w?.message).toContain('timelineScaleColors: true');
     expect(set.svg).toBe(plain.svg);
     expect(ignored(plain)).toEqual([]);
   });
@@ -177,9 +178,9 @@ describe('cScale overrides the active paint does not read (D766, #1326)', () => 
     expect(ignored(label)).toEqual([]);
   });
 
-  it('does not warn under theme: default, which reads all three', async () => {
+  it('does not warn under a classic theme, which reads all three', async () => {
     const r = await render({
-      theme: 'default',
+      theme: 'forest',
       themeVariables: { cScale0: '#ff0000', cScaleInv0: '#00ff00', cScaleLabel0: '#ffffff' },
     });
     expect(ignored(r)).toEqual([]);

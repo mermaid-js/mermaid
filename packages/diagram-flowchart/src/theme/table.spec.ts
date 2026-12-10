@@ -34,8 +34,8 @@ describe('the flowchart theme table', () => {
   it('fills the edge-label tag with edgeLabelBackground and inks it with textColor (#1345, D713, D715)', async () => {
     // [ink, fill] with no override: the textColor and background the tag drew before.
     const TAG: Record<string, [string, string]> = {
-      default: ['#333333', '#ffffff'],
-      dark: ['#cccccc', '#333333'],
+      default: ['#454a68', '#ffffff'],
+      dark: ['#c5c8e2', '#13141f'],
       forest: ['#000000', '#ffffff'],
       neutral: ['#000000', '#ffffff'],
       base: ['#333333', '#f4f4f4'],
@@ -53,7 +53,8 @@ describe('the flowchart theme table', () => {
         [t.value('flowchartEdgeLabelColor'), t.value('flowchartEdgeLabelBackground')],
         name
       ).toEqual(TAG[name]);
-      expect(TAG[name], name).toEqual([t.value('textColor'), t.value('edgeLabelBackground')]);
+      const ink = name === 'default' || name === 'dark' ? 'mutedTextColor' : 'textColor';
+      expect(TAG[name], name).toEqual([t.value(ink), t.value('edgeLabelBackground')]);
     }
   });
 

@@ -113,6 +113,7 @@ export const D332_INPUTS: readonly string[] = [
   'seriesTextColor',
   'mutedBkg',
   'mutedBorder',
+  'mutedTextColor',
   'linkInkColor',
   'lineTextColor',
   'softBorder',

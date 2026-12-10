@@ -392,8 +392,11 @@ const DIFFERS: Readonly<Record<string, Readonly<Record<string, readonly [string,
   },
 };
 
+// D907: default and dark were replaced in v13
+const V12_THEMES = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
+
 describe('gantt theme variables against v12 12.2.0 (#385, D151, D331)', () => {
-  it.each(THEME_NAMES.map((n) => [n]))('%s: v12’s values but the listed ones', async (name) => {
+  it.each(V12_THEMES.map((n) => [n]))('%s: v12’s values but the listed ones', async (name) => {
     const old = v12Vars(name);
     const theme = createTheme(await loadTheme(name), { diagram: gantt.theme, cssVariables: false });
     const differs: Record<string, [string, string]> = {};
@@ -410,7 +413,8 @@ describe('gantt theme variables against v12 12.2.0 (#385, D151, D331)', () => {
     theme.color(variable);
     return theme.rootStyle()[`--_${gantt.theme.vars[variable]!.alias}`];
   };
-  const CLASSIC = ['default', 'dark', 'forest', 'neutral', 'base'] as const;
+  // D907: default and dark now belong to the default family, not classic.
+  const CLASSIC = ['forest', 'neutral', 'base'] as const;
 
   it("keeps bar text on the theme's text, so a host's --mermaid-textColor reaches it (D574)", async () => {
     for (const name of CLASSIC)

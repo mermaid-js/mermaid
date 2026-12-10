@@ -722,12 +722,12 @@ describe('wardley render: paints (D215, D227, D426, D540)', () => {
   // `background` (dark: fills `mainBkg`), strokes from `lineColor`, text `primaryTextColor`,
   // evolution `#dc3545` (dark `#ff6b6b`).
   it.each([
-    ['default', '#ffffff', '#333333', '#131300', '#ffffff', '#dc3545'],
+    ['default', '#ffffff', '#6b7090', '#1f2240', '#ffffff', '#dc3545'],
     ['base', '#f4f4f4', '#0b0b0b', '#333333', '#f4f4f4', '#dc3545'],
-    ['dark', '#333333', '#d3d3d3', '#e0dfdf', '#1f2020', '#ff6b6b'],
+    ['dark', '#13141f', '#8e93b5', '#e8e9f7', '#23254a', '#ff6b6b'],
     ['forest', '#ffffff', '#000000', '#321b67', '#ffffff', '#dc3545'],
     ['neutral', '#ffffff', '#666666', '#111111', '#ffffff', '#dc3545'],
-  ] as const)('draws v12 colours in %s', async (theme, bg, line, text, fill, evolution) => {
+  ] as const)('draws expected colours in %s', async (theme, bg, line, text, fill, evolution) => {
     const p = await paintsOf(literal(theme));
     const hex = (v: string | undefined) => v?.toLowerCase();
     expect(hex(p.background)).toBe(bg);

@@ -523,8 +523,8 @@ describe('treemap render: paints (D215, D227, D404, D406, D407)', () => {
     const { tree } = await render(probe('simple'), literal('neutral', { cScalePeer0: '#123456' }));
     expect(attr(tree, rectOf(tree, groupOf(tree, 'Section 2')), 'stroke')).toBe('#123456');
     const dark = (await render(probe('simple'), literal('dark'))).tree;
-    // v12 dark: cScale0 #1f2020, cScalePeer0 = lighten(cScale0, 10) = hsl(180, 1.59%, 22.35%).
-    near(attr(dark, rectOf(dark, groupOf(dark, 'Section 2')), 'stroke'), [56, 58, 58]);
+    // D907 dark: cScale0 #a9adf0, cScalePeer0 = lighten(cScale0, 10) = #d4d6f8.
+    near(attr(dark, rectOf(dark, groupOf(dark, 'Section 2')), 'stroke'), [212, 214, 248]);
   });
 
   it('draws the title at treemapTitleColor and treemapTitleFontSize, flat or nested (D407, D540)', async () => {

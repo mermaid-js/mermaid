@@ -28,9 +28,14 @@ interface Palette {
 
 async function paletteOf(name: (typeof THEME_NAMES)[number]): Promise<Palette> {
   const theme = createTheme(await loadTheme(name), { cssVariables: false });
+  // Containers (lanes, subgraphs) prefer `clusterBorderArray` / `clusterBkgArray` when set (D907).
+  const clusterBorder = theme.palette('clusterBorderArray');
+  const clusterBkg = theme.palette('clusterBkgArray');
+  const border = clusterBorder.length > 0 ? clusterBorder : theme.palette('borderColorArray');
+  const bkg = clusterBkg.length > 0 ? clusterBkg : theme.palette('bkgColorArray');
   return {
-    border: theme.palette('borderColorArray').map((c) => hex(String(c), (x) => x)),
-    bkg: theme.palette('bkgColorArray').map((c) => hex(String(c), (x) => x)),
+    border: border.map((c) => hex(String(c), (x) => x)),
+    bkg: bkg.map((c) => hex(String(c), (x) => x)),
     clusterBkg: hex(String(theme.value('clusterBkg')), (x) => x),
     clusterBorder: hex(String(theme.value('clusterBorder')), (x) => x),
   };

@@ -53,11 +53,14 @@ describe('an edge label', () => {
   it.each(CASES)(
     'is midway along the visible line of an edge with one arrowhead (%s, %s)',
     async (engine, _, config) => {
-      const trim = await pointTrim();
+      // D682 / D154: the shift is a theme-independent constant (`graph.headRoom`, 7 px, matching
+      // classic arrowheads); D907's `default` point trim is 3 + (9 - 1) = 11 px.
+      expect(await pointTrim()).toBe(11);
       const { graph, model } = await laidOut(
         fixture('flowchart/baseline/edge-labels/tags.mmd', config),
         engine === 'ELK'
       );
+      const trim = graph.headRoom ?? 0;
       const gaps = labelGaps(graph, model);
       expect(gaps.size).toBe(5);
       for (const [id, { before, after }] of gaps)

@@ -15,8 +15,8 @@ import { sequence as diagramPlugin } from '../plugin.ts';
 /** The diagram's own theme table (D331), passed to `createTheme` as the pipeline does. */
 const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlugin;
 
-// The two geometry sets (D152, #194): `redux` carries v12 `look: neo`, `default` v12 classic.
-const THEMES = ['redux', 'default'] as const;
+// The two geometry sets (D152, #194): `redux` carries v12 `look: neo`, `base` v12 classic.
+const THEMES = ['redux', 'base'] as const;
 type ThemeName = (typeof THEMES)[number];
 const specs = new Map<ThemeName, ThemeSpec>();
 beforeAll(async () => {
@@ -50,7 +50,7 @@ function lay(
   units: UnitProfile = pxProfile,
   measurer: Measurer = tableMeasurer,
   sequence: Record<string, unknown> = {},
-  theme: ThemeName = 'default',
+  theme: ThemeName = 'base',
   themeVariables: Record<string, unknown> = {}
 ): SequenceLayout {
   return layoutSequence(model, {
@@ -87,8 +87,8 @@ describe('sequence layout invariants', () => {
       actorFooterPadding: 50,
     };
     for (const [name, model] of Object.entries(FIXTURES)) {
-      const set = lay(model, cellProfile(), cellMeasurer, {}, 'default', vars);
-      expect(set, name).toEqual(lay(model, cellProfile(), cellMeasurer, {}, 'default'));
+      const set = lay(model, cellProfile(), cellMeasurer, {}, 'base', vars);
+      expect(set, name).toEqual(lay(model, cellProfile(), cellMeasurer, {}, 'base'));
     }
   });
 
@@ -208,7 +208,7 @@ describe('message label height above its line (#1237, D723)', () => {
   // glyph box) and 10.86 px in `redux`, for every arrow and a curved self message; 0.81 px for a
   // self message with `rightAngles`, whose line v12 draws a boxMargin higher. v13's `redux`
   // draws messages at 14 px, so it is measured here at v12's 16.
-  const V12_GAP: Readonly<Record<ThemeName, number>> = { default: 10.81, redux: 10.86 };
+  const V12_GAP: Readonly<Record<ThemeName, number>> = { base: 10.81, redux: 10.86 };
   const AT_16 = { fontSize: '16px' };
   const lastBaseline = (l: SequenceLayout['messages'][number]): number => {
     const t = l.label!.text;
@@ -239,7 +239,7 @@ describe('message label height above its line (#1237, D723)', () => {
     // v12's last baseline sat 0.81 px above the square loop's top, which struck the descenders
     // through. v13 lifts the label until its box ends on the line (#1337 review): the last
     // baseline then sits the font's descent above it.
-    const descent: Readonly<Record<ThemeName, number>> = { default: 3.92, redux: 3.92 };
+    const descent: Readonly<Record<ThemeName, number>> = { base: 3.92, redux: 3.92 };
     for (const theme of THEMES) {
       const model = modelOf([part('A')], [msg('A', 'A', 'self')]);
       const l = lay(model, pxProfile, tableMeasurer, { rightAngles: true }, theme, AT_16);
@@ -262,7 +262,7 @@ describe('frame title and section label height (#1238, D723)', () => {
   // box is centred 12.5 px below the frame's top line (or the section's dashed line) in
   // `default` and 12.59 px in `redux`, for every fragment kind, nested or not. v13's `redux`
   // draws messages at 14 px, so it is measured here at v12's 16.
-  const V12_CENTRE: Readonly<Record<ThemeName, number>> = { default: 12.5, redux: 12.59 };
+  const V12_CENTRE: Readonly<Record<ThemeName, number>> = { base: 12.5, redux: 12.59 };
   const AT_16 = { fontSize: '16px' };
   const two = [msg('A', 'B', 'one')];
   const KINDS = [
@@ -302,7 +302,7 @@ describe('frame title and section label height (#1238, D723)', () => {
 
   it('never lifts a title above its frame or a section label above its line', () => {
     const model = modelOf([part('A'), part('B')], [KINDS[1][1]]);
-    const l = lay(model, pxProfile, tableMeasurer, {}, 'default', { fontSize: '40px' });
+    const l = lay(model, pxProfile, tableMeasurer, {}, 'base', { fontSize: '40px' });
     for (const f of l.fragments) {
       expect(f.title!.y).toBeGreaterThanOrEqual(f.y);
       for (const s of f.sections) expect(s.label!.y).toBeGreaterThanOrEqual(s.y);
@@ -323,7 +323,7 @@ describe('frame title and section label height (#1238, D723)', () => {
     expect(pins).toMatchInlineSnapshot(`
       [
         "redux 1480.50: 82.10+388.80 35 [], 169.30+291.60 35 [261.50,429.80], 343.70+71.10 35 [], 480.90+276.60 35 [573.10,732.50], 767.50+234.40 35 [859.70], 1011.90+87.20 35 [], 1109.10+35.00 35 [], 1220.20+87.20 35 []",
-        "default 1474.20: 75.00+407.20 20 [], 166.80+305.40 20 [263.60,438.80], 350.40+73.40 20 [], 492.20+290.40 20 [589.00,757.60], 792.60+243.60 20 [889.40], 1046.20+91.80 20 [], 1148.00+20.00 20 [], 1246.40+91.80 20 []",
+        "base 1474.20: 75.00+407.20 20 [], 166.80+305.40 20 [263.60,438.80], 350.40+73.40 20 [], 492.20+290.40 20 [589.00,757.60], 792.60+243.60 20 [889.40], 1046.20+91.80 20 [], 1148.00+20.00 20 [], 1246.40+91.80 20 []",
       ]
     `);
   });
@@ -407,7 +407,7 @@ describe('frame title clear of its tab (#1361, D734)', () => {
   it('grows the frame by no more than the tab is wider than labelBoxWidth', () => {
     // At 16 px `critical` needs a tab wider than 50 px; `loop` does not, and its frame is v12's.
     const frame = (keyword: 'loop' | 'critical') =>
-      lay(repro(keyword), pxProfile, tableMeasurer, {}, 'default').fragments[0]!;
+      lay(repro(keyword), pxProfile, tableMeasurer, {}, 'base').fragments[0]!;
     const loop = frame('loop');
     const critical = frame('critical');
     expect([loop.x, loop.width, loop.tab.width]).toEqual([-9, 295, 50]);
@@ -437,7 +437,7 @@ describe('the top-level fontSize (D620, #765)', () => {
   );
   const ctxOf = (root: Partial<ResolvedConfig>, sequence: Record<string, unknown> = {}) => ({
     config: { ...root, sequence } as ResolvedConfig,
-    theme: createTheme(specs.get('default')!, { diagram: diagramTheme }),
+    theme: createTheme(specs.get('base')!, { diagram: diagramTheme }),
   });
   const layRoot = (root: Partial<ResolvedConfig>, sequence: Record<string, unknown> = {}) =>
     layoutSequence(withNote, {
@@ -555,12 +555,12 @@ describe('sequence layout in px with v12 neo geometry (redux themes, #194)', () 
 
   it('follows the geometry theme variables, not the theme name', () => {
     const font = { fontFamily: 'Arial', fontSize: 16 };
-    const asNeo = lay(FIXTURES.lifecycle!, pxProfile, tableMeasurer, {}, 'default', {
+    const asNeo = lay(FIXTURES.lifecycle!, pxProfile, tableMeasurer, {}, 'base', {
       ...NEO,
       ...font,
     });
     expect(asNeo).toEqual(neo(FIXTURES.lifecycle!, font));
-    const asClassic = lay(FIXTURES.lifecycle!, pxProfile, tableMeasurer, {}, 'default', font);
+    const asClassic = lay(FIXTURES.lifecycle!, pxProfile, tableMeasurer, {}, 'base', font);
     expect(neo(FIXTURES.lifecycle!, { ...OFF, ...font })).toEqual(asClassic);
     expect(lay(hello).participants[0]!.height).toBe(65);
   });

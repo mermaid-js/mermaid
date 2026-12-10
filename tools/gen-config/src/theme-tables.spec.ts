@@ -147,7 +147,7 @@ describe('diagram theme tables resolve in every theme (spec #414 T0b)', () => {
     );
   });
 
-  const synthetic = (['classic', 'redux', 'neo'] as const).flatMap((family) =>
+  const synthetic = (['classic', 'redux', 'neo', 'default'] as const).flatMap((family) =>
     [false, true].map((dark) => twelfth(family, dark))
   );
 
@@ -172,7 +172,7 @@ describe('diagram theme tables resolve in every theme (spec #414 T0b)', () => {
   it("takes the family's entries, not a theme's", () => {
     const demo = TABLES.find(([type]) => type === 'demo')![1];
     const gap = (s: ThemeSpec) => createTheme(s, { diagram: demo }).number('demoGap');
-    expect(synthetic.map(gap)).toEqual([4, 4, 8, 8, 6, 6]);
+    expect(synthetic.map(gap)).toEqual([4, 4, 8, 8, 6, 6, 8, 8]);
     const fill = (s: ThemeSpec) =>
       createTheme(s, { diagram: demo, cssVariables: false }).value('demoFill');
     // redux's dark value, which neo takes through its fallback.
@@ -190,7 +190,7 @@ describe('diagram theme tables resolve in every theme (spec #414 T0b)', () => {
       families: { redux: { tokens: { loneGap: 3 } } },
     };
     expect(resolve(twelfth('redux', false), table)).toEqual(['loneFill=currentColor']);
-    expect(resolve(specs[THEME_NAMES.indexOf('default')]!, table)).toEqual([
+    expect(resolve(specs[THEME_NAMES.indexOf('base')]!, table)).toEqual([
       'loneFill=currentColor',
       'loneGap=currentColor',
     ]);
