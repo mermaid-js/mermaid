@@ -345,6 +345,19 @@ describe('Markdown [text](url) links and ![alt](url) images in layoutLabel', () 
     expect(off.svg).not.toContain('<a ');
     expect(off.svg).toContain('![Logo](https://example.com/a.png)');
 
+    const offFormatted = renderLabel('![<b>A</b> &amp; B](x)', { markup: 'markdown' });
+    expect(offFormatted.svg).not.toContain('<image');
+    expect(offFormatted.svg).not.toContain('<a ');
+    expect(offFormatted.svg).toContain('>![</tspan>');
+    expect(offFormatted.svg).toContain('font-weight="bold">A</tspan>');
+    expect(offFormatted.svg).toContain('> &amp; B](x)</tspan>');
+
+    const offNested = renderLabel('[![<b>alt</b>](img.png)](/docs)', { markup: 'markdown' });
+    expect(offNested.svg).not.toContain('<image');
+    expect(offNested.svg).toContain('href="/docs"');
+    expect(offNested.svg).toContain('font-weight="bold">alt</tspan>');
+    expect(offNested.svg).toContain('](img.png)</tspan>');
+
     const on = renderLabel('![Logo](https://example.com/a.png)', {
       markup: 'markdown',
       image: 'strict',
@@ -413,6 +426,12 @@ describe('Markdown [text](url) links and ![alt](url) images in layoutLabel', () 
     expect(comparisons.svg).toContain('href="/one"');
     expect(comparisons.svg).toContain('href="/two"');
     expect(comparisons.svg.match(/<a\b/g)).toHaveLength(2);
+
+    const openAngle = renderLabel('[compare <limit ](/docs)>', { markup: 'markdown' });
+    expect(openAngle.warnings).toEqual([]);
+    expect(openAngle.svg).toContain('href="/docs"');
+    expect(openAngle.svg).toContain('compare &lt;limit');
+    expect(openAngle.svg).toContain('&gt;</tspan>');
   });
 
   it('handles Markdown image ASCII_DROPPED, URL_REFUSED alt fallback, and empty alt', () => {
@@ -471,6 +490,8 @@ describe('Markdown [text](url) links and ![alt](url) images in layoutLabel', () 
       (n) => '[a]('.repeat(n) + ')',
       (n) => '[a](()'.repeat(n) + ' x)',
       (n) => '[<img src="a" alt="' + '<a '.repeat(n) + '>',
+      (n) => '[<a ' + 'a=1 '.repeat(n) + '!>',
+      (n) => '[<a x="' + "<b y='".repeat(n) + ' !>',
       (n) => '['.repeat(n) + 'a' + '](b '.repeat(n) + ')',
     ];
     for (const build of builders) {

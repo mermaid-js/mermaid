@@ -381,13 +381,27 @@ function writeChildren(
   return nested;
 }
 
+function nonLinkAttrs(attrs: Attrs | undefined): Attrs | undefined {
+  let kept: Record<string, unknown> | undefined;
+  for (const k in attrs) {
+    const v = attrs[k as keyof Attrs];
+    if (v !== undefined && k !== 'href' && k !== 'target' && k !== 'rel' && k !== 'cursor')
+      (kept ??= {})[k] = v;
+  }
+  return kept as Attrs | undefined;
+}
+
 function writeFragmentInner(w: SvgWriter, node: SvgFragment, flattenA: boolean): boolean {
   const children = node.children;
   if (flattenA && node.tag === 'a') {
-    if (children) writeChildren(w, children, true);
+    if (!children?.length) return true;
+    const kept = nonLinkAttrs(node.attrs);
+    if (kept) w.open('g', kept);
+    writeChildren(w, children, true);
+    if (kept) w.close();
     return true;
   }
-  if (!children || children.length === 0) {
+  if (!children?.length) {
     w.leaf(node.tag, node.attrs);
     return false;
   }
@@ -553,7 +567,7 @@ function writeBoxed(
   for (const { x, y, span } of state.boxes) {
     if (writeInlineBox(w, x, y, span, attrs, inAnchor)) state.nested = true;
   }
-  if (state.nested && box.onNestedLink) box.onNestedLink();
+  if (state.nested) box.onNestedLink?.();
 }
 
 const plainSingle = (only: LabelSpan | undefined, inAnchor: boolean): only is LabelSpan =>
@@ -568,7 +582,7 @@ function writeSingle(
   attrs: Attrs | undefined
 ): void {
   const left = leftEdge(box, cx);
-  if (only.link && box.onNestedLink) box.onNestedLink();
+  if (only.link) box.onNestedLink?.();
   w.open('text', {
     ...attrs,
     x: left === undefined ? cx : left + indentAt(box, 0),
@@ -603,7 +617,7 @@ function writeLabel(
     if (writeTextLine(w, lines[i] as readonly LabelSpan[], x, y, inAnchor)) nested = true;
   }
   w.close();
-  if (nested && box.onNestedLink) box.onNestedLink();
+  if (nested) box.onNestedLink?.();
 }
 
 /**

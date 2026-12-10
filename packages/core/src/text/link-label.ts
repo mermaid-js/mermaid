@@ -11,6 +11,7 @@ const RE_ATTR = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`
 const RE_A_OPEN = /<a(?=[\s>])/iy;
 const RE_A_CLOSE = /<\/a\s*>/iy;
 const RE_HTML_TAG = /<[a-zA-Z][\w:-]*(?=[\s/>])/y;
+const RE_TAG_STEP = /\s+[a-zA-Z_:][\w:.-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?|\s*\/?>/y;
 const MAX_PARENS = 32;
 
 const ASCII_LINK = {
@@ -28,11 +29,19 @@ export interface LinkLabelContext {
   used: boolean;
 }
 
+/** Parsed Markdown `[label](dest "title")` span returned by {@link mdLinkAt}. */
+export type MdLink = readonly [
+  label: string,
+  dest: string,
+  title: string | undefined,
+  next: number,
+];
+
 /** Lazy per-line index cache keeping `<tag>` and `[text](url)` scanning strictly O(n). */
 export interface LineMarks {
   lastGt?: number;
   lastParen?: number;
-  brackets?: ReadonlyMap<number, number>;
+  links?: ReadonlyMap<number, MdLink>;
 }
 
 const DEFAULT_LINK_CONFIG: LinkLabelConfig = { securityLevel: 'strict', ascii: false };
@@ -58,8 +67,6 @@ export function nestedLinkWarn(
       }))
   );
 }
-
-const isWs = (ch: string): boolean => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r';
 
 /** Index right after the closing `>` of a tag starting at `at`, or -1 if unclosed. */
 export function tagEnd(source: string, at: number, bodyStart: number, marks: LineMarks): number {
@@ -102,39 +109,22 @@ function resolveLink(
     ctx.warn?.(ASCII_LINK);
     return undefined;
   }
-  const safe = checkUrl(raw, {
-    securityLevel: ctx.cfg.securityLevel,
-    linkSchemes: ctx.cfg.linkSchemes,
-    warn: ctx.warn,
-  });
+  const safe = checkUrl(raw, { ...ctx.cfg, warn: ctx.warn });
   if (!safe) return undefined;
-  const resolvedTarget = checkLinkTarget(target?.trim(), ctx.warn) ?? '_blank';
+  const t = checkLinkTarget(target?.trim(), ctx.warn) ?? '_blank';
   ctx.used = true;
-  return title
-    ? { href: safe, target: resolvedTarget, title }
-    : { href: safe, target: resolvedTarget };
+  return title ? { href: safe, target: t, title } : { href: safe, target: t };
 }
 
-function anchorOpenAt(
-  source: string,
-  at: number,
-  marks: LineMarks,
-  ctx: LinkLabelContext
-): readonly [link: LabelLink | undefined, next: number] | undefined {
-  RE_A_OPEN.lastIndex = at;
-  if (!RE_A_OPEN.test(source)) return undefined;
-  const next = tagEnd(source, at, at + 2, marks);
-  if (next < 0) return undefined;
-  const attrs = parseTagAttrs(source.slice(at + 2, next - 1));
-  return [
-    resolveLink(
-      attrs.href && decodeEntities(attrs.href, true),
-      attrs.target,
-      attrs.title && decodeEntities(attrs.title),
-      ctx
-    ),
-    next,
-  ];
+function htmlTagEnd(source: string, i: number, marks: LineMarks): number {
+  if (i >= (marks.lastGt ??= source.lastIndexOf('>'))) return i;
+  RE_HTML_TAG.lastIndex = i;
+  if (!RE_HTML_TAG.test(source)) return i;
+  RE_TAG_STEP.lastIndex = RE_HTML_TAG.lastIndex;
+  while (RE_TAG_STEP.test(source)) {
+    if (source[RE_TAG_STEP.lastIndex - 1] === '>') return RE_TAG_STEP.lastIndex - 1;
+  }
+  return i;
 }
 
 function skipInBracket(source: string, i: number, ch: string, marks: LineMarks): number {
@@ -143,37 +133,34 @@ function skipInBracket(source: string, i: number, ch: string, marks: LineMarks):
     const end = source.indexOf('`', i + 1);
     return end > i + 1 ? end : i;
   }
-  if (ch === '<') {
-    RE_HTML_TAG.lastIndex = i;
-    const m = RE_HTML_TAG.exec(source);
-    const end = m ? tagEnd(source, i, i + m[0].length, marks) : -1;
-    return end > 0 ? end - 1 : i;
-  }
-  return i;
+  return ch === '<' ? htmlTagEnd(source, i, marks) : i;
 }
 
-function bracketMap(source: string, marks: LineMarks): ReadonlyMap<number, number> {
+function bracketMap(source: string, marks: LineMarks): ReadonlyMap<number, MdLink> {
   const stack: number[] = [];
-  const pairs = new Map<number, number>();
+  const links = new Map<number, MdLink>();
   const lastParen = (marks.lastParen ??= source.lastIndexOf(')'));
   for (let i = 0; i < source.length; i++) {
     const ch = source[i] as string;
     if (ch === '[') {
       stack.push(i);
     } else if (ch === ']' && stack.length > 0) {
-      pairs.set(stack.pop() as number, i);
+      const open = stack.pop() as number;
       const tail = i < lastParen && source[i + 1] === '(' ? mdLinkTail(source, i + 2) : undefined;
-      if (tail) i = tail[2] - 1;
+      if (tail) {
+        links.set(open, [source.slice(open + 1, i), tail[0], tail[1], tail[2]]);
+        i = tail[2] - 1;
+      }
     } else {
       i = skipInBracket(source, i, ch, marks);
     }
   }
-  return pairs;
+  return links;
 }
 
 function skipSpaces(source: string, from: number): number {
   let i = from;
-  while (i < source.length && (source[i] === ' ' || source[i] === '\t')) i++;
+  while (source[i] === ' ' || source[i] === '\t') i++;
   return i;
 }
 
@@ -207,62 +194,45 @@ function scanBareDest(
   let i = from;
   for (; i < source.length; i++) {
     const ch = source[i] as string;
-    if (isWs(ch) || (ch === ')' && depth === 0)) break;
+    if (/\s/.test(ch) || (ch === ')' && depth === 0)) break;
     const esc = escapedAt(source, i);
     if (esc !== undefined) {
       dest += esc;
       i++;
       continue;
     }
-    depth += Number(ch === '(') - Number(ch === ')');
+    depth += +(ch === '(') - +(ch === ')');
     if (depth > MAX_PARENS) return undefined;
     dest += ch;
   }
   return depth === 0 ? [dest, i] : undefined;
 }
 
-function scanDest(source: string, from: number): readonly [dest: string, next: number] | undefined {
-  const start = skipSpaces(source, from);
-  const res =
-    source[start] === '<' ? scanDelimited(source, start, '>', '<') : scanBareDest(source, start);
-  return res && res[0].trim() !== '' ? res : undefined;
-}
-
-function scanOptTitle(
-  source: string,
-  afterDest: number
-): readonly [title: string | undefined, end: number] | undefined {
-  const p = skipSpaces(source, afterDest);
-  const q = source[p];
-  if (p === afterDest || (q !== '"' && q !== "'")) return [undefined, p];
-  const t = scanDelimited(source, p, q);
-  return t && [decodeEntities(t[0]), skipSpaces(source, t[1])];
-}
-
 function mdLinkTail(
   source: string,
   from: number
 ): readonly [dest: string, title: string | undefined, next: number] | undefined {
-  const dest = scanDest(source, from);
-  if (!dest) return undefined;
-  const tail = scanOptTitle(source, dest[1]);
-  if (!tail || source[tail[1]] !== ')') return undefined;
-  return [decodeEntities(dest[0], true), tail[0], tail[1] + 1];
+  const s = skipSpaces(source, from);
+  const dest = source[s] === '<' ? scanDelimited(source, s, '>', '<') : scanBareDest(source, s);
+  if (!dest || dest[0].trim() === '') return undefined;
+  const p = skipSpaces(source, dest[1]);
+  const q = source[p];
+  let title: string | undefined;
+  let end = p;
+  if (p > dest[1] && (q === '"' || q === "'")) {
+    const t = scanDelimited(source, p, q);
+    if (!t) return undefined;
+    title = decodeEntities(t[0]);
+    end = skipSpaces(source, t[1]);
+  }
+  return source[end] === ')' ? [decodeEntities(dest[0], true), title, end + 1] : undefined;
 }
 
 /** Parses Markdown `[label](dest "title")` starting at `[` (`at`), or `undefined`. */
-export function mdLinkAt(
-  source: string,
-  at: number,
-  marks: LineMarks
-): readonly [label: string, dest: string, title: string | undefined, next: number] | undefined {
-  if (at >= (marks.lastParen ??= source.lastIndexOf(')'))) return undefined;
-  const close = (marks.brackets ??= bracketMap(source, marks)).get(at);
-  if (close === undefined || source[close + 1] !== '(') return undefined;
-  const tail = mdLinkTail(source, close + 2);
-  if (!tail) return undefined;
-  return [source.slice(at + 1, close), tail[0], tail[1], tail[2]];
-}
+export const mdLinkAt = (source: string, at: number, marks: LineMarks): MdLink | undefined =>
+  at < (marks.lastParen ??= source.lastIndexOf(')'))
+    ? (marks.links ??= bracketMap(source, marks)).get(at)
+    : undefined;
 
 /** Handles Markdown `[label](dest "title")` at `[` (`i`), resolving its link if allowed. */
 export function readMdLink(
@@ -288,17 +258,23 @@ export function scanAnchorAt(
   if (!ctx) return 0;
   if (ctx.open) {
     RE_A_CLOSE.lastIndex = i;
-    const m = RE_A_CLOSE.exec(source);
-    if (!m) return 0;
+    if (!RE_A_CLOSE.test(source)) return 0;
     flush();
     ctx.open = false;
     ctx.link = undefined;
-    return i + m[0].length;
+    return RE_A_CLOSE.lastIndex;
   }
-  const found = anchorOpenAt(source, i, marks, ctx);
-  if (!found) return 0;
+  RE_A_OPEN.lastIndex = i;
+  const next = RE_A_OPEN.test(source) ? tagEnd(source, i, i + 2, marks) : -1;
+  if (next < 0) return 0;
+  const a = parseTagAttrs(source.slice(i + 2, next - 1));
   flush();
   ctx.open = true;
-  ctx.link = found[0];
-  return found[1];
+  ctx.link = resolveLink(
+    a.href && decodeEntities(a.href, true),
+    a.target,
+    a.title && decodeEntities(a.title),
+    ctx
+  );
+  return next;
 }

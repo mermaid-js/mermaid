@@ -247,8 +247,8 @@ Every inline link passes strict validation before anything reaches the SVG:
   - `strict` (default): allows `http`, `https`, `mailto`, and relative URLs.
   - `loose`: same link URL allow-list as `strict` (and enables diagram click callbacks).
   - `stricter`: allows relative URLs only.
-- **Custom schemes (`linkSchemes`):** integrators can replace the allowed scheme list via `mermaid.initialize({ linkSchemes: ['https', 'mailto'] })`. `linkSchemes` is integrator-only and cannot be set from diagram text.
-- **Refused URLs:** dangerous schemes (such as `javascript:`, `vbscript:`, `data:`), protocol-relative URLs (`//host`), or URLs containing `<` or `>` are refused with a `URL_REFUSED` warning, and the link falls back to rendering its text without an `<a>` wrapper.
+- **Custom schemes (`linkSchemes`):** integrators can replace the allowed scheme list via `mermaid.initialize({ linkSchemes: ['https', 'mailto'] })`. `linkSchemes` is integrator-only and cannot be set from diagram text; never add executable schemes such as `javascript:`, `vbscript:`, or `data:` to `linkSchemes`.
+- **Refused URLs:** under the default scheme list, schemes such as `javascript:`, `vbscript:`, and `data:` are refused; protocol-relative URLs (`//host`) and URLs containing `<` or `>` are always refused regardless of `linkSchemes`. Refused URLs emit a `URL_REFUSED` warning, and the link falls back to rendering its text without an `<a>` wrapper.
 
 ## Inline Images
 

@@ -1,6 +1,5 @@
 // Inline SVG `<img>` and Markdown `![alt](url)` label parsing (D904, D905; gated by `imageLabels: true`).
 // Turns images into measured `LabelBoxSpan` SVG `<image>` nodes checked with `checkImageUrl` (D854).
-import type { Attrs } from '../svg/types.ts';
 import { checkImageUrl } from '../svg/url.ts';
 import type { LabelBoxSpan } from '../svg/writer.ts';
 import { decodeEntities } from './entities.ts';
@@ -57,44 +56,34 @@ function parseDim(raw = ''): number | undefined {
   return n > 0 && n <= MAX_DIM ? n : undefined;
 }
 
-function imageSize(
-  widthAttr: string | undefined,
-  heightAttr: string | undefined,
-  fontSize: number
-): readonly [width: number, height: number] {
-  const w = parseDim(widthAttr);
-  const h = parseDim(heightAttr);
-  if (w !== undefined && h !== undefined) return [w, h];
-  const side = w ?? h ?? fontSize * 5;
-  return [side, side];
-}
-
-function buildBox(
+function makeImageBox(
   raw: string,
-  src: string,
+  href: NonNullable<ReturnType<typeof checkImageUrl>>,
   attrs: ImgAttrs,
   ctx: ImageLabelContext
-): LabelBoxSpan | undefined {
-  const href = checkImageUrl(src, { securityLevel: ctx.cfg.securityLevel, warn: ctx.warn });
-  if (!href) return undefined;
-  const [width, height] = imageSize(attrs.width, attrs.height, ctx.font.size);
-  const baseline = ctx.metrics.ascent + (height - ctx.metrics.lineHeight) / 2;
-  const svgAttrs: Attrs = {
-    href,
-    width,
-    height,
-    preserveAspectRatio: 'xMidYMid meet',
-    'aria-label': attrs.alt || undefined,
-  };
+): LabelBoxSpan {
+  const w = parseDim(attrs.width);
+  const h = parseDim(attrs.height);
+  const side = w ?? h ?? ctx.font.size * 5;
+  const width = w ?? side;
+  const height = h ?? side;
   return {
     kind: 'box',
     text: raw,
     width,
     height,
-    baseline,
-    node: attrs.title
-      ? { tag: 'image', attrs: svgAttrs, children: [{ tag: 'title', children: [attrs.title] }] }
-      : { tag: 'image', attrs: svgAttrs },
+    baseline: ctx.metrics.ascent + (height - ctx.metrics.lineHeight) / 2,
+    node: {
+      tag: 'image',
+      attrs: {
+        href,
+        width,
+        height,
+        preserveAspectRatio: 'xMidYMid meet',
+        'aria-label': attrs.alt || undefined,
+      },
+      children: attrs.title ? [{ tag: 'title', children: [attrs.title] }] : undefined,
+    },
   };
 }
 
@@ -113,10 +102,10 @@ function imgFromAttrs(
     return { next, text: raw };
   }
   const src = attrs.src?.trim();
-  const box = src ? buildBox(raw, src, attrs, ctx) : undefined;
-  if (!box) return { next, text: attrs.alt };
+  const href = src ? checkImageUrl(src, { ...ctx.cfg, warn: ctx.warn }) : undefined;
+  if (!href) return { next, text: attrs.alt };
   ctx.boxes++;
-  return { next, box };
+  return { next, box: makeImageBox(raw, href, attrs, ctx) };
 }
 
 /**
@@ -132,39 +121,31 @@ export function imgTagAt(
 ): ImgTagResult | undefined {
   if (!ctx) return undefined;
   RE_IMG_START.lastIndex = at;
-  if (!RE_IMG_START.test(source)) return undefined;
-  const next = tagEnd(source, at, at + 4, marks);
+  const next = RE_IMG_START.test(source) ? tagEnd(source, at, at + 4, marks) : -1;
   if (next < 0) return undefined;
   const raw = source.slice(at, next);
   const a = parseTagAttrs(raw.slice(4, raw.endsWith('/>') ? -2 : -1));
+  const dec = (v: string | undefined): string | undefined => v && decodeEntities(v, true);
   return imgFromAttrs(
     raw,
-    {
-      src: a.src && decodeEntities(a.src, true),
-      width: a.width,
-      height: a.height,
-      alt: a.alt && decodeEntities(a.alt, true),
-      title: a.title && decodeEntities(a.title, true),
-    },
+    { src: dec(a.src), width: a.width, height: a.height, alt: dec(a.alt), title: dec(a.title) },
     next,
     ctx
   );
 }
 
-/** Handles Markdown `![alt](url "title")` at `!` (`i`), leaving it literal when `img` is off. */
+/** Handles Markdown `![alt](url "title")` at `!` (`i`), returning `undefined` when `img` is off. */
 export function mdImageAt(
   source: string,
   i: number,
   marks: LineMarks,
   img: ImageLabelContext | undefined
 ): ImgTagResult | undefined {
-  const found = mdLinkAt(source, i + 1, marks);
+  const found = img && mdLinkAt(source, i + 1, marks);
   if (!found) return undefined;
   const [label, dest, title, next] = found;
-  const raw = source.slice(i, next);
-  if (!img) return { next, text: raw };
   const alt =
     decodeEntities(label.replace(/\\(.)/g, (m, c: string) => (RE_ESCAPABLE.test(c) ? c : m))) ||
     undefined;
-  return imgFromAttrs(raw, { src: dest, alt, title }, next, img);
+  return imgFromAttrs(source.slice(i, next), { src: dest, alt, title }, next, img);
 }

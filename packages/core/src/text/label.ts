@@ -502,9 +502,7 @@ function inline(
     if (found.box) {
       flush();
       out.push(mkPiece(found.box.text, style, curLink(), found.box));
-    } else if (found.text) {
-      text += found.text;
-    }
+    } else if (found.text) text += found.text;
     return found.next;
   };
   const scanTag = (i: number): number => {
@@ -553,18 +551,20 @@ function inline(
   };
   const scanBracket = (i: number, ch: string): number => {
     if (!markdown) return 0;
-    if (ch === '!' && source[i + 1] === '[') return emitImg(mdImageAt(source, i, marks, img));
+    if (ch === '!' && source[i + 1] === '[') {
+      const next = emitImg(mdImageAt(source, i, marks, img));
+      if (next > 0) return next;
+      text += '![';
+      return i + 2;
+    }
     return ch === '[' ? scanMdLink(i) : 0;
   };
-  const scanSpecial = (i: number, ch: string): number => {
-    if (ch === '<')
-      return (
-        scanTag(i) ||
+  const scanSpecial = (i: number, ch: string): number =>
+    ch === '<'
+      ? scanTag(i) ||
         scanAnchorAt(source, i, marks, link, flush) ||
         emitImg(imgTagAt(source, i, marks, img))
-      );
-    return scanBracket(i, ch) || scanPlain(i, ch) || scanMd(i, ch);
-  };
+      : scanBracket(i, ch) || scanPlain(i, ch) || scanMd(i, ch);
   restyle();
   for (let i = 0; i < source.length; ) {
     const ch = source[i] as string;
@@ -975,11 +975,7 @@ function finish(line: Piece[], broken: boolean, font: FontKey, measurer: Measure
   let shift = 0;
   for (const piece of merged) {
     if (piece.box) {
-      runs.push(
-        piece.link
-          ? ({ ...piece.box, style: piece.style, link: piece.link } satisfies BoxRun)
-          : ({ ...piece.box, style: piece.style } satisfies BoxRun)
-      );
+      runs.push({ ...piece.box, style: piece.style, ...(piece.link && { link: piece.link }) });
       shift = 0;
       continue;
     }

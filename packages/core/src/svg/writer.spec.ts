@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkUrl, streamWriter, treeWriter, type LabelLink, type SvgWriter } from './index.ts';
+import {
+  checkUrl,
+  streamWriter,
+  translate,
+  treeWriter,
+  type LabelLink,
+  type SvgWriter,
+} from './index.ts';
 import type { LabelBoxSpan } from './writer.ts';
 
 describe('SvgWriter (streaming)', () => {
@@ -443,8 +450,8 @@ describe('SvgWriter inline label links', () => {
       expect(onBoxed).toHaveBeenCalledTimes(1);
       expect(onPlain).not.toHaveBeenCalled();
       expect(onAfter).not.toHaveBeenCalled();
-      // Only the outer <a>, the empty nested <a/>, and the trailing outside <a> appear
-      expect(out).not.toContain('href="https://inner.example" target="_blank" cursor="pointer"');
+      // Only the trailing outside <a> carries href="https://inner.example"
+      expect((out.match(/href="https:\/\/inner\.example"/g) ?? []).length).toBe(1);
       expect(out).toContain('<text x="0" y="3" text-anchor="middle">one</text>');
       expect(out).toContain(
         '<tspan x="0" y="-2" font-weight="bold">a</tspan><tspan>b</tspan><tspan x="0" y="8">c</tspan>'
@@ -560,6 +567,42 @@ describe('SvgWriter inline label links', () => {
         '<g transform="translate(-5,-5)">' +
           '<g><a href="/inner"><rect width="10" height="10"/></a><a href="/inner"/></g>' +
           '</g>'
+      );
+
+      // 4) Flattening <a> with non-link attrs preserves them on a <g> wrapper with zero nested <a>
+      const transformedBox: LabelBoxSpan = {
+        ...linkedBox,
+        node: {
+          tag: 'g',
+          children: [
+            {
+              tag: 'a',
+              attrs: { href: inner, target: '_blank', transform: translate(10, 0) },
+              children: [{ tag: 'rect', attrs: { width: 10, height: 10 } }],
+            },
+          ],
+        },
+      };
+      const onTransformed = vi.fn();
+      const w4: SvgWriter & { finish(): string } = makeWriter();
+      w4.label(
+        {
+          lines: [[transformedBox]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onTransformed,
+        },
+        0,
+        0
+      );
+      const out4 = w4.finish();
+      expect(onTransformed).toHaveBeenCalledTimes(1);
+      expect(out4).toBe(
+        '<g transform="translate(-5,-5)">' +
+          '<a href="/outer" target="_self" cursor="pointer">' +
+          '<g><g transform="translate(10,0)"><rect width="10" height="10"/></g></g>' +
+          '</a></g>'
       );
     }
   );
