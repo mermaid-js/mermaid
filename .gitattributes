@@ -5,6 +5,11 @@ run text eol=lf
 # Text that the grammar generator and its specs read or compare byte for byte: LF whatever
 # core.autocrlf says (mermaid-js/mermaid-v13#1705).
 e2e/diagrams/**/*.mmd text eol=lf
-packages/*/grammar/** text eol=lf
-packages/*/src/generated/** text eol=lf
+packages/*/grammar/*.ebnf text eol=lf
+packages/*/grammar/*.mmd text eol=lf
+packages/*/grammar/generated/*.grammar text eol=lf
+packages/*/grammar/generated/*.js text eol=lf
+packages/*/grammar/generated/*.json text eol=lf
+packages/*/src/generated/*.js text eol=lf
+packages/*/src/generated/*.ts text eol=lf
 v13/docs/syntax/*.md text eol=lf
