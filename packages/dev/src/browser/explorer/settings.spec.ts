@@ -65,4 +65,10 @@ describe('htmlLabels render config', () => {
     expect(npmRenderConfig({ htmlLabels: 'on' }, false)).toMatchObject({ htmlLabels: true });
     expect(npmRenderConfig({ htmlLabels: 'off' }, false)).toMatchObject({ htmlLabels: false });
   });
+
+  it('maps imageLabels on and off to v13 dev renderConfig', () => {
+    expect(renderConfig({})).not.toHaveProperty('imageLabels');
+    expect(renderConfig({ imageLabels: 'on' })).toMatchObject({ imageLabels: true });
+    expect(renderConfig({ imageLabels: 'off' })).toMatchObject({ imageLabels: false });
+  });
 });

@@ -28,6 +28,7 @@ export interface RenderSettings {
   readonly theme?: string;
   readonly layout?: string;
   readonly htmlLabels?: HtmlLabelsSetting;
+  readonly imageLabels?: HtmlLabelsSetting;
 }
 
 /** The `<select>` value for "not set". */
@@ -112,6 +113,7 @@ const KEY = {
   theme: 'devExplorer.viewer.theme',
   layout: 'devExplorer.viewer.layout',
   htmlLabels: 'devExplorer.viewer.htmlLabels',
+  imageLabels: 'devExplorer.viewer.imageLabels',
 } as const;
 
 /**
@@ -130,6 +132,7 @@ export function loadSettings(
     theme: pick('theme', themes),
     layout: pick('layout', layouts),
     htmlLabels: pick('htmlLabels', HTML_LABELS_OPTIONS) as HtmlLabelsSetting | undefined,
+    imageLabels: pick('imageLabels', HTML_LABELS_OPTIONS) as HtmlLabelsSetting | undefined,
   };
 }
 
@@ -138,10 +141,12 @@ export function saveSettings(settings: RenderSettings): void {
   writeStorage(KEY.theme, settings.theme);
   writeStorage(KEY.layout, settings.layout);
   writeStorage(KEY.htmlLabels, settings.htmlLabels);
+  writeStorage(KEY.imageLabels, settings.imageLabels);
   setUrlParams({
     theme: settings.theme,
     layout: settings.layout,
     htmlLabels: settings.htmlLabels,
+    imageLabels: settings.imageLabels,
   });
 }
 
@@ -162,6 +167,7 @@ export function renderConfig(settings: RenderSettings): InitializeConfig {
     limits: LOCAL_LIMITS,
     ...(settings.theme ? { theme: settings.theme as InitializeConfig['theme'] } : {}),
     ...(settings.layout ? { layout: settings.layout } : {}),
+    ...(settings.imageLabels !== undefined ? { imageLabels: settings.imageLabels === 'on' } : {}),
   };
   if (settings.htmlLabels === undefined) return base;
   return { ...base, html: { labels: settings.htmlLabels === 'on' } } as InitializeConfig;
