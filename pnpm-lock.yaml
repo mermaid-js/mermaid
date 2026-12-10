@@ -416,8 +416,8 @@ importers:
         specifier: npm:@mermaid-js/parser@2.0.1
         version: '@mermaid-js/parser@2.0.1'
       mermaid-v12:
-        specifier: npm:mermaid@12.4.0
-        version: mermaid@12.4.0
+        specifier: npm:mermaid@12.4.1
+        version: mermaid@12.4.1
       saxes:
         specifier: ^6.0.0
         version: 6.0.0
@@ -4942,8 +4942,8 @@ packages:
     resolution: {integrity: sha512-w7nr/SFrLO7BaVTs3dQTvYSV6nYSBj0Yy9DjBhsIJtAcHqRzXSq4Pg32ujHZ/AdWsAMNEvvhbm5dt9E2tOiHzw==}
     engines: {node: '>=22.12.0'}
 
-  mermaid@12.4.0:
-    resolution: {integrity: sha512-j2gvsGUFeS/53WdYLl9H5G2YtMZX9G/PlCvV3E5Pf4j5XSnK19DwazU6wki7OTcKeYKed7+qujRDLhy8NV2zBg==}
+  mermaid@12.4.1:
+    resolution: {integrity: sha512-8uCLCSeow+N6CrNzAB54lbNFipC1DOPXZeOTeSlfvJaNUohg0A9eebmJNxs4Ik/OyEDqmF2thvyCzkwkmNnTtg==}
     engines: {node: '>=22.12.0'}
 
   mhchemparser@4.2.1:
@@ -9308,7 +9308,7 @@ snapshots:
       ts-dedent: 2.3.0
       uuid: 14.0.3
 
-  mermaid@12.4.0:
+  mermaid@12.4.1:
     dependencies:
       '@braintree/sanitize-url': 7.1.2
       '@iconify/utils': 3.1.7
@@ -9323,7 +9323,7 @@ snapshots:
       d3-sankey: 0.12.3
       dagre-d3-es: 7.0.14
       dayjs: 1.11.23
-      dompurify: 3.4.17
+      dompurify: 3.5.0
       elkjs: 0.12.0
       es-toolkit: 1.53.0
       katex: 0.18.10

@@ -220,8 +220,7 @@ export function layoutLabel(
   const widths: number[] = [];
   const tags: Tags = {};
   let left = false;
-  let hasBoxes = Boolean(spans);
-  const img = imageContext(options.inline, font, metrics, () => void (hasBoxes = true));
+  const img = imageContext(options.inline, font, metrics, spans?.boxes.length ?? 0);
   const link = linkContext(options.inline);
   const env: InlineEnv = { markup, boxes: spans?.boxes, img, link };
   const addLine = ({ source, bullet }: SourceLine): void => {
@@ -242,6 +241,7 @@ export function layoutLabel(
     }
   };
   for (const l of markup === 'markdown' ? markdownLines(src) : plainLines(text)) addLine(l);
+  const hasBoxes = Boolean(spans ?? img?.boxes);
   return measuredBox([lines, indents, widths], metrics, hasBoxes, left, nestedLinkWarn(link));
 }
 
@@ -501,7 +501,6 @@ function inline(
     if (found.box) {
       flush();
       out.push(mkPiece(found.box.text, style, curLink(), found.box));
-      img?.onBox();
     } else if (found.text) {
       text += found.text;
     }

@@ -102,6 +102,47 @@ describe('class diagrams through the public API (#157)', () => {
     expect(hidden.height).toBeLessThan((await m.render('c', empty)).height);
   });
 
+  it('hides empty attribute or method compartments when hideEmptyMembersBox is true (#6192)', async () => {
+    const m = createMermaid();
+    const diagram = `classDiagram
+  class Both {
+    +a
+    +foo()
+  }
+  class AttrsOnly {
+    +a
+  }
+  class MethodsOnly {
+    +foo()
+  }
+  class Empty`;
+    const shown = (await m.render('c', diagram)).svg;
+    const hidden = (await m.render('c', classConf('hideEmptyMembersBox: true', diagram))).svg;
+    const groupOf = (svg: string, id: string) =>
+      new RegExp(`<g class="node[^"]*" data-id="${id}"[^>]*>([\\s\\S]*?)</g>`).exec(svg)![1]!;
+    const dividers = (svg: string, id: string) =>
+      (groupOf(svg, id).match(/<path class="divider"/g) ?? []).length;
+    const heightOf = (svg: string, id: string) =>
+      rectAfter(svg, new RegExp(`<g class="node[^"]*" data-id="${id}"`)).h;
+
+    expect([
+      dividers(hidden, 'Both'),
+      dividers(hidden, 'AttrsOnly'),
+      dividers(hidden, 'MethodsOnly'),
+      dividers(hidden, 'Empty'),
+    ]).toEqual([2, 1, 1, 0]);
+    expect([
+      dividers(shown, 'Both'),
+      dividers(shown, 'AttrsOnly'),
+      dividers(shown, 'MethodsOnly'),
+      dividers(shown, 'Empty'),
+    ]).toEqual([2, 2, 2, 2]);
+    expect(heightOf(hidden, 'Both')).toBeCloseTo(heightOf(shown, 'Both'), 5);
+    expect(heightOf(hidden, 'AttrsOnly')).toBeLessThan(heightOf(shown, 'AttrsOnly'));
+    expect(heightOf(hidden, 'MethodsOnly')).toBeLessThan(heightOf(shown, 'MethodsOnly'));
+    expect(heightOf(hidden, 'Empty')).toBeLessThan(heightOf(shown, 'Empty'));
+  });
+
   it('pads as v12 drew when nothing is set: boxes 12, namespaces 16 (D125)', async () => {
     const m = createMermaid();
     const box = (svg: string) => rectAfter(svg, /<g class="node default[^"]*" data-id="Duck"/);

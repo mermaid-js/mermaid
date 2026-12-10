@@ -986,13 +986,13 @@ export const configSchema: ConfigSchema = {
       }
     },
     "imageLabels": {
-      "description": "Render HTML `<img>` tags inside labels as SVG `<image>` elements without requiring HTML labels\nor a DOM. Image sources are validated with `checkImageUrl` under the active `securityLevel`\n(D854). Integrator-only: diagram text cannot enable it.\n",
+      "description": "Render HTML `<img>` tags inside labels as SVG `<image>` elements without requiring HTML labels\nor a DOM (D904). Image sources are validated with `checkImageUrl` under the active\n`securityLevel` (D854). Integrator-only: diagram text cannot enable it.\n**Security note:** While SVG `<image>` elements are script-inert, rendering external\n`http:`/`https:` URLs triggers automatic GET requests on render (tracking pixels / IP leakage\nin browsers, SSRF to internal endpoints in headless/server-side renderers), and relative URLs\nissue same-origin GETs. Keep `imageLabels: false` for untrusted diagrams, or pair with\n`securityLevel: 'stricter'` (which refuses `http:`/`https:` and allows only relative and\nraster `data:image/*` sources) alongside appropriate CSP and network isolation.\n",
       "type": "boolean",
       "default": false,
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "New in v13 (PoC). Integrator-only (`initialize()`); off by default so `<img>` tags stay literal text (D801) unless opted in."
+        "reason": "New in v13 (D904). Integrator-only (`initialize()`); off by default so `<img>` tags stay literal text (D801) unless opted in."
       }
     },
     "fontFamily": {

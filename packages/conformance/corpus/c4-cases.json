@@ -468,6 +468,14 @@
     "source": "C4Context\nPerson(a, \"A\")\n%%\nPerson(b, \"B\")"
   },
   {
+    "id": "c4-cases/comment-bare-percent-before-header",
+    "source": "%%\nC4Context\nPerson(a, \"A\")"
+  },
+  {
+    "id": "c4-cases/comment-bare-percent-after-comment-before-header",
+    "source": "%% a comment\n%%\nC4Context\nPerson(a, \"A\")"
+  },
+  {
     "id": "c4-cases/comment-in-quotes",
     "source": "C4Context\nPerson(a, \"A %% not a comment\")"
   },

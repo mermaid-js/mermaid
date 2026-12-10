@@ -1017,14 +1017,20 @@ properties:
   imageLabels:
     description: |
       Render HTML `<img>` tags inside labels as SVG `<image>` elements without requiring HTML labels
-      or a DOM. Image sources are validated with `checkImageUrl` under the active `securityLevel`
-      (D854). Integrator-only: diagram text cannot enable it.
+      or a DOM (D904). Image sources are validated with `checkImageUrl` under the active
+      `securityLevel` (D854). Integrator-only: diagram text cannot enable it.
+      **Security note:** While SVG `<image>` elements are script-inert, rendering external
+      `http:`/`https:` URLs triggers automatic GET requests on render (tracking pixels / IP leakage
+      in browsers, SSRF to internal endpoints in headless/server-side renderers), and relative URLs
+      issue same-origin GETs. Keep `imageLabels: false` for untrusted diagrams, or pair with
+      `securityLevel: 'stricter'` (which refuses `http:`/`https:` and allows only relative and
+      raster `data:image/*` sources) alongside appropriate CSP and network isolation.
     type: boolean
     default: false
     x-mermaid:
       status: honoured
       since: 13.0.0
-      reason: 'New in v13 (PoC). Integrator-only (`initialize()`); off by default so `<img>` tags stay literal text (D801) unless opted in.'
+      reason: 'New in v13 (D904). Integrator-only (`initialize()`); off by default so `<img>` tags stay literal text (D801) unless opted in.'
   fontFamily:
     description: |
       Specifies the font to be used in the rendered diagrams.

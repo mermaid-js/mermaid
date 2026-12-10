@@ -1524,6 +1524,7 @@ rows below are class-specific. Group class names (`clusters`, `edgePaths`, `edge
 | Multiplicities, namespace titles and lollipop interface names drawn as plain text | The same, and a namespace title takes a markdown string; with `markdownAlwaysOn` they are markdown too. An unknown `#name;` is drawn as written, where v12 drew `&name;` | D561, #763, #836 |
 | Relationships drawn with `flowchart.curve` (`rounded` by default here) | The same curves, through the new `class.curve`, then the new top-level `curve`, then `rounded`. `flowchart.curve` is not read: a class diagram that set it sets `class.curve` instead. Nothing set draws as before; a self-loop is always `rounded`. Text output stays stepped | One key per type (D733, #1378) |
 | Methods compartment under an empty attributes compartment started `1.5 × class.padding` below its divider (v12's empty attributes group added an extra half-pad) | Equal top and bottom padding (`class.padding`) in every compartment with rows, making methods-only class boxes half a `class.padding` shorter | D822, #1321 |
+| `class.hideEmptyMembersBox: true` omitted compartments only when a class had neither attributes nor methods; attributes-only and methods-only classes still drew the empty compartment (`2 × class.padding` tall) and a second `<g class="divider"><path>` | `class.hideEmptyMembersBox: true` omits every empty compartment (`attributes`, `methods`, or both) and its `<path class="divider">`; default `hideEmptyMembersBox: false` is unchanged | #6192 |
 
 ## ER SVG structure
 
@@ -2187,9 +2188,14 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   is neither a date nor a duration (`GANTT_BAD_DURATION`), one each per render, where v12 only
   logged. The unknown-id text has one clause for each statement involved and says only what
   that statement did (`after` starts and `until` ends at midnight today, a click does nothing);
-  `__proto__` is reported as a reserved id; the milestone hint appears for a milestone's own `after`/`until`, and when an unknown id is the one a milestone wrote where its duration goes. Also new: `GANTT_TICK_INTERVAL_IGNORED` (a `tickInterval` that would draw more than
+  `__proto__` is reported as a reserved id; the milestone hint appears for a milestone's own `after`/`until`, and when an unknown id is the one a milestone wrote where its duration goes. Also new: `GANTT_UNRESOLVED_TASK` (tasks whose dates could not be worked out, such as a cycle of `after`/`until` references), `GANTT_TICK_INTERVAL_IGNORED` (a `tickInterval` that would draw more than
   10,000 ticks: automatic ticks instead), `GANTT_EXCLUDES_NOT_DRAWN` (a chart over five years
   draws no excluded days, as v12) and `GANTT_CONFIG_IGNORED`.
+- **Forward `after`/`until` dependencies (#4424):** a task listing several ids in `after` or
+  `until` waits for every referenced task that is defined later in the chart instead of ignoring
+  later ids once an earlier id resolves, and forward-reference chains resolve past v12's 11-pass
+  limit. A circular reference such as `a : a, after x b, 1d` with `b : b, after a, 1d` stays
+  unresolved and emits `GANTT_UNRESOLVED_TASK` instead of silently ignoring `b`.
 - **Nothing at NaN (D277, R-LAYOUT-3):** a chart with nothing to schedule draws its title and
   an empty plot with no ticks; a task in a cycle of `after`/`until` keeps its row but draws no
   bar; an `x`/`X` timestamp past the `Date` range is an invalid date; a bar whose `until` is
@@ -3264,6 +3270,7 @@ D455). What changes (spec #522):
 | --- | --- | --- |
 | The detector matched `C4Context` where the diagram starts but `C4Container`, `C4Component`, `C4Dynamic` and `C4Deployment` anywhere in the text, so a flowchart or sequence diagram that named one was taken for C4 and failed | All five headers only where the diagram starts, as a whole word (`/^\s*C4(Context\|Container\|Component\|Dynamic\|Deployment)\b/`), still fifth in v12's detector order | D451 |
 | An unquoted argument ran on past `)` and across the line end; a trailing `%%` comment took its line break, joining the next statement to it; a lone `title` took the next line as the title | An unquoted argument stops at `)` and at the line end; a comment keeps its line break; a lone `title` is an empty title | D452 |
+| An empty `%%` comment line before the header was skipped with the line breaks after it, but a line of only blanks after it was a syntax error (`%%`, a blank line of spaces, then `C4Context`) | Every line break an empty `%%` comment leaves before the header is skipped, so that source draws too | mermaid-js/mermaid-v13#1697, from D452 |
 | A person was a 13 px head in a 26 px row over a box as tall as its text, so a one-line person was a small head on a flat box | A head over a body in c4model.com's proportions: head radius 0.23 × the width (16 to 80), the body at least 0.6 × the width tall, the text centred below the head. The text output (`format: 'ascii'`) still draws a person as a box with a head row | #683, as v12's fix mermaid-js/mermaid#8322 |
 | The top-level `wrap: false` did not stop element text from wrapping (only `c4.wrap: false` did), so an element stayed 216 px wide | The top-level `wrap`, when set, wins over `c4.wrap` for every text: `false` keeps element text on one line, `true` wraps it and relation labels and boundary headers too | #683, as v12's fix mermaid-js/mermaid#8342 |
 | A `#` in a `title` or `accDescription` (`title Order #42`) was a syntax error: the text stopped at the `#` | A `#` is text; `;` and the line end still end the line's text | #683, as v12's fix mermaid-js/mermaid#8039 |
@@ -3963,9 +3970,10 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
   once per render.
 - **A transition written inside a composite that names the composite** (D555):
   `state Boot { Running; Boot --> Running }`, the reverse, and `Outer --> Inner` written inside
-  `Inner`. v12 filed the composite under itself (or under a state inside it) and then never
-  returned under the ELK layouts, or threw. v13 keeps the composite where it was declared and
-  draws the transition, with every layout.
+  `Inner`. Up to 12.4.0, v12 filed the composite under itself (or under a state inside it) and
+  then never returned under the ELK layouts, or threw. v13 keeps the composite where it was
+  declared and draws the transition, with every layout, as v12 does from 12.4.1 on
+  (mermaid-js/mermaid#8947).
 - **Limits** (R-SEC-5, D608): a state diagram may have up to `limits.maxNodes` states (10,000)
   and `limits.maxEdges` transitions (5,000). Start and end dots, forks, joins, choices and
   composite states count as states; concurrency regions and notes do not. Over either, render

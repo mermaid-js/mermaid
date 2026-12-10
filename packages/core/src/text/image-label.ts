@@ -1,10 +1,10 @@
-// Inline SVG `<img>` and Markdown `![alt](url)` label parsing (gated by `imageLabels: true`).
+// Inline SVG `<img>` and Markdown `![alt](url)` label parsing (D904, D905; gated by `imageLabels: true`).
 // Turns images into measured `LabelBoxSpan` SVG `<image>` nodes checked with `checkImageUrl` (D854).
 import type { Attrs } from '../svg/types.ts';
 import { checkImageUrl } from '../svg/url.ts';
 import type { LabelBoxSpan } from '../svg/writer.ts';
 import { decodeEntities } from './entities.ts';
-import type { ImageLabelConfig, InlineSpans } from './inline.ts';
+import { INLINE_LIMIT, MAX_BOXES, type ImageLabelConfig, type InlineSpans } from './inline.ts';
 import { RE_ESCAPABLE, mdLinkAt, parseTagAttrs, tagEnd, type LineMarks } from './link-label.ts';
 import type { FontKey, VerticalMetrics } from './measurer.ts';
 
@@ -32,7 +32,7 @@ export interface ImageLabelContext {
   readonly metrics: VerticalMetrics;
   readonly cfg: ImageLabelConfig;
   readonly warn: InlineSpans['warn'];
-  readonly onBox: () => void;
+  boxes: number;
 }
 
 /** Builds a per-label image context when `inline.image` is enabled. */
@@ -40,9 +40,9 @@ export function imageContext(
   inline: InlineSpans | undefined,
   font: FontKey,
   metrics: VerticalMetrics,
-  onBox: () => void
+  boxes: number
 ): ImageLabelContext | undefined {
-  return inline?.image ? { font, metrics, cfg: inline.image, warn: inline.warn, onBox } : undefined;
+  return inline?.image ? { font, metrics, cfg: inline.image, warn: inline.warn, boxes } : undefined;
 }
 
 /** Result of reading an image at a line position: a box, fallback text, or nothing. */
@@ -108,9 +108,15 @@ function imgFromAttrs(
     ctx.warn(ASCII_IMAGE);
     return { next, text: attrs.alt || raw };
   }
+  if (ctx.boxes >= MAX_BOXES) {
+    ctx.warn(INLINE_LIMIT);
+    return { next, text: raw };
+  }
   const src = attrs.src?.trim();
   const box = src ? buildBox(raw, src, attrs, ctx) : undefined;
-  return box ? { next, box } : { next, text: attrs.alt };
+  if (!box) return { next, text: attrs.alt };
+  ctx.boxes++;
+  return { next, box };
 }
 
 /**
@@ -137,8 +143,8 @@ export function imgTagAt(
       src: a.src && decodeEntities(a.src, true),
       width: a.width,
       height: a.height,
-      alt: a.alt && decodeEntities(a.alt),
-      title: a.title && decodeEntities(a.title),
+      alt: a.alt && decodeEntities(a.alt, true),
+      title: a.title && decodeEntities(a.title, true),
     },
     next,
     ctx

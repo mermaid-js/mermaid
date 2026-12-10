@@ -74,6 +74,7 @@ e2e/diagrams/gantt/nightly-check/should-render-when-theres-a-semicolon-in-a-sect
 e2e/diagrams/gantt/nightly-check/should-render-when-theres-a-semicolon-in-the-task-data.mmd 1 f73e053e7d535964
 e2e/diagrams/gantt/nightly-check/should-render-when-theres-a-semicolon-in-the-title.mmd 1 2ae898146c21bf49
 e2e/diagrams/gantt/nightly-check/should-style-today-marker.mmd 1 c7a272a941c6663d
+e2e/diagrams/gantt/nightly-check/should-wait-for-later-after-and-until-ids-issue-4424.mmd 1 2c1ee646eeaeb7dd
 e2e/diagrams/gantt/nightly-check/should-warn-about-a-reserved-id-in-a-click.mmd 1 cb9493b108788522
 e2e/diagrams/gantt/nightly-check/should-warn-about-unknown-ids-in-an-after-statement-issue-4121.mmd 1 b1739f3ba0363086
 e2e/diagrams/gantt/nightly-check/should-warn-about-unknown-ids-in-an-until-statement.mmd 1 1c5aebeb1b7c881d
