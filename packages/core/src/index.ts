@@ -49,7 +49,7 @@ export type {
   IconPackSource,
   IconPackState,
 } from './pipeline/icon-packs.ts';
-export { defineDiagram, defineExtension } from './pipeline/define.ts';
+export { defineDiagram, defineExtension, type LazyDescriptor } from './pipeline/define.ts';
 export {
   readManifest,
   type DiagramManifest,

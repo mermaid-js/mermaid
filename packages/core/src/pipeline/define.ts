@@ -7,7 +7,7 @@ import type { ExtensionPlugin } from './extensions.ts';
 import type { DiagramPlugin } from './types.ts';
 
 /** A diagram detected eagerly and loaded on first use (`mermaid`'s `LazyDiagram`). */
-interface LazyDescriptor {
+export interface LazyDescriptor {
   readonly id: string;
   detector(text: string, config?: Readonly<Record<string, unknown>>): boolean;
   loader(): Promise<unknown>;

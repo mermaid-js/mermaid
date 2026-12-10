@@ -345,12 +345,25 @@ const DIAGRAM_MEMBERS = ['detector', 'loader', 'parse', 'render', 'layoutKind'] 
 function kindOf(def: MermaidPlugin): Kind {
   if ('manifest' in def) return 'manifest';
   const tag = (def as { kind?: unknown }).kind;
-  if (tag === 'extension' || tag === 'layout') return tag;
-  if (tag === 'diagram') return 'loader' in def ? 'lazy' : 'plugin';
-  if (tag !== undefined) throw new TypeError(`Unknown plugin kind ${JSON.stringify(tag)}`);
+  if (tag !== undefined) return taggedKind(def, tag);
   if ('name' in def && 'loader' in def && !('id' in def)) return 'layout';
   if ('loader' in def) return 'lazy';
   return DIAGRAM_MEMBERS.some((m) => m in def) ? 'plugin' : 'extension';
+}
+
+function taggedKind(def: MermaidPlugin, tag: unknown): Kind {
+  if (tag === 'extension' || tag === 'layout') return tag;
+  if (tag === 'diagram') return 'loader' in def ? 'lazy' : 'plugin';
+  throw new TypeError(`Unknown plugin kind ${JSON.stringify(tag)}`);
+}
+
+/** `registerExternalDiagrams` (D908): throws for a plugin that is not a diagram, before any registers. */
+function refuseNonDiagrams(defs: readonly MermaidPlugin[]): void {
+  for (const def of defs) {
+    const other = notDiagram(def);
+    if (other !== undefined)
+      throw new TypeError(`"${other}" is not a diagram: register it with registerPlugins`);
+  }
 }
 
 /** The id or name of a plugin `registerExternalDiagrams` refuses (D908); else undefined. */
@@ -751,12 +764,7 @@ export class Registry {
     diagramsOnly = false
   ): Promise<void> {
     const flat: MermaidPlugin[] = defs.flat();
-    if (diagramsOnly)
-      for (const def of flat) {
-        const other = notDiagram(def);
-        if (other !== undefined)
-          throw new TypeError(`"${other}" is not a diagram: register it with registerPlugins`);
-      }
+    if (diagramsOnly) refuseNonDiagrams(flat);
     for (const def of flat) {
       const r = await this.resolve(def);
       if ('layouts' in r) {
