@@ -14,7 +14,7 @@ import '@shoelace-style/shoelace/dist/components/split-panel/split-panel.js';
 import { css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { effectiveTheme, isDarkTheme, readSplit, saveSplit } from '../settings.ts';
 import './console-panel.ts';
-import { ViewerTabElement, type RenderOutcome } from './context.ts';
+import { bindOutcome, ViewerTabElement, type RenderOutcome } from './context.ts';
 
 const SPLIT_KEY = 'devExplorer.viewer.splitPosition';
 const DEFAULT_SPLIT = 75;
@@ -231,20 +231,7 @@ export class DiagramTab extends ViewerTabElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    const before = changed.get('ctx');
-    const outcome = this.ctx?.outcome;
-    if (outcome?.ok && outcome !== before?.outcome) {
-      const canvas = this.renderRoot.querySelector('.canvas');
-      const ctx = this.ctx;
-      // D833: a plugin that changes the text (the JSON fold toggle) asks the explorer to put it
-      // in the editor and draw it the way an edit would.
-      if (canvas && ctx) {
-        outcome.result.bindFunctions?.(canvas, {
-          source: ctx.text,
-          rerender: (text) => ctx.setText(text),
-        });
-      }
-    }
+    bindOutcome(this.renderRoot, this.ctx, changed.get('ctx'));
   }
 }
 

@@ -89,6 +89,26 @@ export interface ViewerContext {
   goto(tab: ViewerTab, at?: { readonly line: number; readonly column?: number }): void;
 }
 
+/**
+ * Runs `bindFunctions` on `.canvas` when `ctx.outcome` has landed a new successful render (D833:
+ * interactive plugins such as the JSON fold toggle and HTML labels mount through this hook).
+ */
+export function bindOutcome(
+  root: ParentNode,
+  ctx: ViewerContext | undefined,
+  before: ViewerContext | undefined
+): void {
+  if (!ctx) return;
+  const outcome = ctx.outcome;
+  if (!outcome?.ok || outcome === before?.outcome) return;
+  const canvas = root.querySelector('.canvas');
+  if (!canvas) return;
+  outcome.result.bindFunctions?.(canvas, {
+    source: ctx.text,
+    rerender: (text) => ctx.setText(text),
+  });
+}
+
 /** The base of every tab: the shell sets `ctx` and `active`. */
 export class ViewerTabElement extends LitElement {
   static override properties = {

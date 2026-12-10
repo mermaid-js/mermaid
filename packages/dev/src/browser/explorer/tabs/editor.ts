@@ -33,7 +33,7 @@ import { createLanguageService, type LanguageService } from '@mermaid-js/languag
 import { mermaid } from '@mermaid-js/language-service-codemirror';
 import { css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { effectiveTheme, isDarkTheme, readSplit, saveSplit } from '../settings.ts';
-import { ViewerTabElement, type ViewerContext } from './context.ts';
+import { bindOutcome, ViewerTabElement, type ViewerContext } from './context.ts';
 
 const SPLIT_KEY = 'devExplorer.editor.splitPosition';
 const DEFAULT_SPLIT = 50;
@@ -368,17 +368,7 @@ export class EditorTab extends ViewerTabElement {
       // The panel has just become visible: let it lay out before scrolling.
       requestAnimationFrame(() => this.#reveal(at));
     }
-    const outcome = this.ctx?.outcome;
-    if (outcome?.ok && outcome !== before?.outcome) {
-      const canvas = this.renderRoot.querySelector('.canvas');
-      const ctx = this.ctx;
-      if (canvas && ctx) {
-        outcome.result.bindFunctions?.(canvas, {
-          source: ctx.text,
-          rerender: (text) => ctx.setText(text),
-        });
-      }
-    }
+    bindOutcome(this.renderRoot, this.ctx, before);
   }
 
   #onContext(ctx: ViewerContext): void {
