@@ -46,7 +46,9 @@ export function paints(theme: Theme, layout: TreemapLayout): Paints {
     if (!inks.has(l.fill))
       inks.set(
         l.fill,
-        theme.color(l.fill === 0 ? 'treemapLeafLabelColor' : `cScaleLeafLabel${l.fill - 1}`)
+        l.fill === 0
+          ? theme.color('treemapLeafLabelColor')
+          : theme.color(`cScaleLeafLabel${l.fill - 1}`)
       );
   return {
     fill: (slot) => (slot === 0 ? TRANSPARENT : (scale[slot - 1] ?? CURRENT_COLOR)),
