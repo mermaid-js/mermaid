@@ -270,9 +270,10 @@ function drawLeafText(
 
 /**
  * A leaf (`renderer.ts:312-523`): the rect filled and stroked at `cScale` of its parent's name
- * (`transparent` at the top, D404) with the class's shape styles, the label and the value in
- * `treemapLeafLabelColor` with the class's text styles. v12 drew them at `cScaleLabel` of the
- * leaf's own name, a slot unrelated to the fill's (D898).
+ * (`transparent` at the top, D404) with the class's shape styles, the label and the value in the
+ * leaf ink of that fill (`treemapLeafLabelColor` at the top, `cScaleLeafLabel<n>` inside a
+ * section) with the class's text styles. v12 drew them at `cScaleLabel` of the leaf's own name,
+ * a slot unrelated to the fill's (D898).
  */
 function drawLeaf(l: TreemapLeafLayout, paint: Paints, style: CompiledClassStyle, w: SvgWriter) {
   const id = l.node.astId;
@@ -298,7 +299,7 @@ function drawLeaf(l: TreemapLeafLayout, paint: Paints, style: CompiledClassStyle
   };
   w.leaf('rect', style.hasShape ? { ...leafRect, ...style.shape } : leafRect);
   if (l.label || l.valueText) {
-    const fill = paint.leafLabel;
+    const fill = paint.leafLabel(l.fill);
     if (l.label) drawLeafText(l.label, 'treemapLabel', id, fill, style, w);
     if (l.valueText) drawLeafText(l.valueText, 'treemapValue', id, fill, style, w);
   }

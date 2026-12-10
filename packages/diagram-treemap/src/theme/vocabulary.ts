@@ -15,6 +15,8 @@ const TREEMAP: readonly string[] = ['treemap'];
  *   the flat name wins).
  * - `treemapLeafLabelColor` (D898): the ink of every leaf's label and value, also set by
  *   `themeVariables.treemap.leafLabelColor`. v12 has no such variable.
+ * - `cScaleLeafLabel0`–`cScaleLeafLabel11` (D898): the ink of a leaf drawn on `cScale<n>`,
+ *   inside a section. The table derives each; an author's `treemapLeafLabelColor` sets them all.
  *
  * `pnpm gen:theme` writes `generated/variables.ts` from them.
  */
@@ -23,6 +25,12 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
     Array.from({ length: PEER_SLOTS }, (_, i) => [
       `cScalePeer${i}`,
       { alias: `tmp${i}`, kind: 'color', usedBy: TREEMAP } satisfies DiagramThemeVarDef,
+    ])
+  ),
+  ...Object.fromEntries(
+    Array.from({ length: PEER_SLOTS }, (_, i) => [
+      `cScaleLeafLabel${i}`,
+      { alias: `tmi${i}`, kind: 'color', usedBy: TREEMAP } satisfies DiagramThemeVarDef,
     ])
   ),
   treemapTitleColor: { alias: 'tmc', kind: 'color', usedBy: TREEMAP, nested: 'titleColor' },

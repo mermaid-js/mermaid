@@ -75,18 +75,39 @@ describe('treemap theme table', () => {
     expect(baseDark.number('treemapTitleFontSize')).toBe(14);
   });
 
-  it('gives leaf labels one ink: scaleLabelColor, white in the dark redux themes (D898)', async () => {
-    for (const name of ['default', 'neutral', 'base', 'dark', 'redux', 'neo'] as const) {
+  it('gives leaf labels on the page scaleLabelColor in every theme (D898)', async () => {
+    for (const name of [
+      'default',
+      'neutral',
+      'dark',
+      'redux',
+      'redux-dark-color',
+      'neo-dark',
+    ] as const) {
       const t = await resolve(name);
       expect(t.value('treemapLeafLabelColor'), name).toBe(t.value('scaleLabelColor'));
     }
-    // redux-dark-color's scaleLabelColor fails on its bright fills; neo-dark falls back to redux.
-    for (const name of ['redux-dark', 'redux-dark-color', 'neo-dark'] as const)
-      expect((await resolve(name)).value('treemapLeafLabelColor'), name).toBe('#ffffff');
-    // darkMode is not a dark theme: the light redux theme keeps its ink.
-    const reduxDarkMode = await resolve('redux', { darkMode: true });
-    expect(reduxDarkMode.value('treemapLeafLabelColor')).toBe(
-      reduxDarkMode.value('scaleLabelColor')
+  });
+
+  it('gives a leaf inside a section scaleLabelColor, or black or white where that misses AA on its fill (D898)', async () => {
+    const inks = async (
+      name: Parameters<typeof resolve>[0],
+      vars?: Parameters<typeof resolve>[1]
+    ) => {
+      const t = await resolve(name, vars);
+      return Array.from({ length: 12 }, (_, i) => t.value(`cScaleLeafLabel${i}`));
+    };
+    // Every fill of these themes takes the theme's own ink.
+    expect(new Set(await inks('base'))).toEqual(new Set(['#333333']));
+    expect(new Set(await inks('dark'))).toEqual(new Set(['#d3d3d3']));
+    // neutral's darker greys and redux-dark's light slots need black.
+    expect(new Set(await inks('neutral'))).toEqual(new Set(['#333333', '#000000']));
+    expect(new Set(await inks('redux-dark'))).toEqual(new Set(['#e0dfdf', '#000000']));
+    // redux-dark-color's fills are all bright: its light ink gives way on each.
+    expect(new Set(await inks('redux-dark-color'))).toEqual(new Set(['#000000']));
+    // An author's ink is taken as written, on every fill.
+    expect(new Set(await inks('redux-dark-color', { treemapLeafLabelColor: '#fefefe' }))).toEqual(
+      new Set(['#fefefe'])
     );
   });
 

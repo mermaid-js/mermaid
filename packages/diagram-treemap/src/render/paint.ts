@@ -16,8 +16,11 @@ export interface Paints {
   readonly peer: (slot: number) => Paint;
   /** A section's label slot → `cScaleLabel<slot>`. */
   readonly label: (slot: number) => Paint;
-  /** Every leaf's label and value: `treemapLeafLabelColor` (D898). */
-  readonly leafLabel: Paint;
+  /**
+   * A leaf's label and value, by its fill slot (D898): 0, on the page, is
+   * `treemapLeafLabelColor`; n, inside a section, is `cScaleLeafLabel<n - 1>`.
+   */
+  readonly leafLabel: (slot: number) => Paint;
   readonly title: Paint;
 }
 
@@ -38,11 +41,18 @@ export function paints(theme: Theme, layout: TreemapLayout): Paints {
   const peers = new Map<number, Paint>();
   for (const s of layout.sections)
     if (s.fill > 0 && !peers.has(s.fill)) peers.set(s.fill, theme.color(`cScalePeer${s.fill - 1}`));
+  const inks = new Map<number, Paint>();
+  for (const l of layout.leaves)
+    if (!inks.has(l.fill))
+      inks.set(
+        l.fill,
+        theme.color(l.fill === 0 ? 'treemapLeafLabelColor' : `cScaleLeafLabel${l.fill - 1}`)
+      );
   return {
     fill: (slot) => (slot === 0 ? TRANSPARENT : (scale[slot - 1] ?? CURRENT_COLOR)),
     peer: (slot) => (slot === 0 ? TRANSPARENT : (peers.get(slot) ?? CURRENT_COLOR)),
     label: (slot) => labels[slot] ?? CURRENT_COLOR,
-    leafLabel: layout.leaves.length > 0 ? theme.color('treemapLeafLabelColor') : CURRENT_COLOR,
+    leafLabel: (slot) => inks.get(slot) ?? CURRENT_COLOR,
     title: layout.title ? theme.color('treemapTitleColor') : CURRENT_COLOR,
   };
 }

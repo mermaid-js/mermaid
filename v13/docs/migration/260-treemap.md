@@ -49,27 +49,36 @@ in this table only section outlines and the title change (leaf labels are below)
 
 ### Treemap leaf labels
 
-A leaf's label and value are drawn in one ink, `treemapLeafLabelColor` (also
-`themeVariables.treemap.leafLabelColor`; CSS `--mermaid-treemapLeafLabelColor`), in every theme
-(D898). v12 drew them at `cScaleLabel` of the leaf's own name, while the leaf's fill is `cScale` of
-its parent's name at 30% opacity, so the ink was chosen for another colour than the one it was
-drawn on. The ink follows `scaleLabelColor`, and is white in `redux-dark`, `redux-dark-color` and
-`neo-dark`. It reaches 4.5:1 on the page and on every leaf fill of each theme, with and without
-`darkMode` (`packages/conformance/src/treemap/leaf-ink.spec.ts`). Sections do not change.
+A leaf's label and value take their ink from what the leaf is drawn on (D898). v12 drew them at
+`cScaleLabel` of the leaf's own name, while the leaf's fill is `cScale` of its parent's name, so
+the ink was chosen for another colour than the one it was drawn on.
+
+- A leaf directly under the root has no fill. Its ink is `treemapLeafLabelColor` (also
+  `themeVariables.treemap.leafLabelColor`; CSS `--mermaid-treemapLeafLabelColor`), which follows
+  `scaleLabelColor`.
+- A leaf inside a section is drawn on that section's colour: the section at 60% over the page,
+  then the leaf at 30%. Its ink is `cScaleLeafLabel<n>`, `n` being the section's `cScale` slot:
+  `scaleLabelColor` where that reaches 4.5:1 on the fill, else black or white.
+
+Both reach 4.5:1 in every theme, with and without `darkMode`
+(`packages/conformance/src/treemap/leaf-ink.spec.ts`). Sections do not change.
 
 | Themes | v12 | v13 |
 | --- | --- | --- |
-| `default` | Leaves whose name took slot 0 or 3: white, 1.02:1 on the palest leaf fill and invisible on a leaf directly under the root | `#000000` |
-| `neutral` | Leaves whose name took slot 0 or 2: `#f4f4f4`, 1.01:1 on the palest leaf fill | `#333333` |
-| `redux-dark`, `neo-dark` | `#e0dfdf`, 4.95:1 on the lightest leaf fill | `#ffffff`, 6.58:1 there |
-| `redux-dark-color` | Each slot's near-black ink, 2.77:1 at worst and 1.51:1 on a leaf directly under the root | `#ffffff` |
-| `base`, `dark`, `forest`, `neo`, `redux`, `redux-color` | `scaleLabelColor` in every slot | The same colour |
+| `default` | Leaves whose name took slot 0 or 3: white, 1.05:1 on the palest leaf and invisible on a leaf directly under the root | `#000000` |
+| `neutral` | Leaves whose name took slot 0 or 2: `#f4f4f4`, 1.03:1 on the palest leaf | `#333333`, and `#000000` on the darker greys |
+| `redux-dark`, `neo-dark` | `#e0dfdf`, or black from slot 8, 1.09:1 at worst | `#e0dfdf`, and `#000000` on the light fills |
+| `redux-dark-color` | Each slot's near-black ink, 1.51:1 on a leaf directly under the root | `#000000` inside a section, `#e0dfdf` under the root |
+| `base`, `dark`, `forest`, `neo`, `redux`, `redux-color` | `scaleLabelColor` in every slot | The same colour. With `darkMode`, `base`, `neo` and `redux` take black or white on some fills |
 
 What to change:
 
 - **`themeVariables.cScaleLabel<n>` no longer colours a leaf's text.** It still colours a
-  section's. Set `treemapLeafLabelColor` for all leaves, or a `classDef` with `color` for some.
-- An author's `scaleLabelColor` still reaches the leaves, except in the three dark redux and neo
-  themes, where the ink is a fixed white.
-- The contrast holds for each theme's own colours. With your own `background` or `cScale<n>`,
-  check the leaf text and set `treemapLeafLabelColor` if it needs another ink.
+  section's. Set `treemapLeafLabelColor` for all leaves, `cScaleLeafLabel<n>` for the leaves on
+  one fill, or a `classDef` with `color` for some.
+- Your `treemapLeafLabelColor` is drawn as written on every leaf. Your `scaleLabelColor` reaches
+  a leaf where it has 4.5:1 on that leaf's fill.
+- The contrast holds for each theme's own colours, one section deep. In a section inside another
+  section the outer colour shows through, and the text can fall below 4.5:1. With your own
+  `background` or `cScale<n>`, check the leaf text too. Set `treemapLeafLabelColor` or a
+  `classDef` if it needs another ink.

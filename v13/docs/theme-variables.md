@@ -587,9 +587,21 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | `cScalePeer9` | | color | `#a8f121` | `#a6a6a6` | `#1a1a19` | `#cef781` | `#53ffa8` | `#2a2c41` | `#cf4762` | `#a1a1a1` | `#ff2ada` | `#42f59c` | `#1a1a19` |
 | `cScalePeer10` | | color | `#41c4ff` | `#a6a6a6` | `#191a19` | `#a7e4ff` | `#53ffff` | `#003ca2` | `#cf7047` | `#808080` | `#ff2a6f` | `#42f5f5` | `#191a19` |
 | `cScalePeer11` | | color | `#ff6e81` | `#a6a6a6` | `#191a1a` | `#ffd4d9` | `#53a8ff` | `#0182cf` | `#cfb447` | `#5e5e5e` | `#ff502a` | `#429cf5` | `#191a1a` |
+| `cScaleLeafLabel0` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#000000` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel1` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel2` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#000000` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel3` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel4` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel5` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel6` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel7` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel8` | | color | `#28253d` | `#28253d` | `#000000` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#000000` |
+| `cScaleLeafLabel9` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel10` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel11` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
 | `treemapTitleColor` | `treemap.titleColor` | color | `#28253d` | `#28253d` | `#dfe0e0` | `#dfe0e0` | `#333333` | `#f9fffe` | `#333333` | `#333333` | `#333333` | `#000000` | `#dfe0e0` |
 | `treemapTitleFontSize` | `treemap.titleFontSize` | length | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` |
-| `treemapLeafLabelColor` | `treemap.leafLabelColor` | color | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#ffffff` |
+| `treemapLeafLabelColor` | `treemap.leafLabelColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
 
 ### treeview
 
