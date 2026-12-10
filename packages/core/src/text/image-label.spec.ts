@@ -1,0 +1,260 @@
+import { describe, expect, it } from 'vitest';
+import { assertInert, streamWriter } from '../svg/index.ts';
+import { hostileLabelSources } from '../svg/testing/index.ts';
+import type { SecurityLevel } from '../svg/url.ts';
+import { inlineSpans, MAX_BOXES, type InlineProvider } from './inline.ts';
+import { layoutLabel, type BoxRun, type LabelOptions } from './label.ts';
+import { tableMeasurer, type FontKey } from './index.ts';
+import { tagsOnly } from './tags-only.ts';
+
+const font: FontKey = { family: 'arial', size: 16, weight: 400 };
+const PNG_DATA =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+interface WarnMsg {
+  readonly code: string;
+  readonly message: string;
+  readonly feature?: string;
+}
+
+function renderLabel(
+  raw: string,
+  options: {
+    image?: SecurityLevel;
+    format?: 'svg' | 'ascii';
+    markup?: LabelOptions['markup'];
+    maxWidth?: number;
+    tagsOnly?: boolean;
+    providers?: readonly InlineProvider[];
+  } = {}
+) {
+  const warnings: WarnMsg[] = [];
+  const base = inlineSpans(
+    options.providers ?? [],
+    (w) => void warnings.push(w),
+    options.format ?? 'svg',
+    undefined,
+    [],
+    options.image
+  );
+  const inline = options.tagsOnly ? tagsOnly(base) : base;
+  const label = layoutLabel(raw, font, options.maxWidth ?? Infinity, tableMeasurer, {
+    markup: options.markup,
+    inline,
+  });
+  const w = streamWriter();
+  w.open('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: [0, 0, 200, 200] });
+  w.label(label, 100, 100);
+  w.close();
+  const svg = w.finish();
+  assertInert(svg, { securityLevel: options.image ?? 'strict' });
+  return { label, svg, warnings, inline: base };
+}
+
+describe('SVG <img> labels in layoutLabel', () => {
+  it('draws <img> as literal text when imageLabels is off (D801)', () => {
+    const { svg, warnings } = renderLabel(
+      "<img src='https://example.com/a.png' width='40' height='40' />"
+    );
+    expect(svg).not.toContain('<image');
+    expect(svg).toContain('&lt;img');
+    expect(warnings).toEqual([]);
+  });
+
+  it('converts <img src width height /> into an inert SVG <image> box', () => {
+    const { label, svg, warnings } = renderLabel(
+      "<img src='https://iconscout.com/ms-icon-310x310.png' width='40' height='40' />",
+      { image: 'strict' }
+    );
+    expect(warnings).toEqual([]);
+    expect(label.width).toBe(40);
+    expect(label.height).toBe(40);
+    expect(svg).toContain(
+      '<image href="https://iconscout.com/ms-icon-310x310.png" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>'
+    );
+    expect(svg).not.toContain('<text');
+  });
+
+  it('handles case-insensitive tags, void syntax, unquoted attrs, px suffix, entities and strips unknown attrs', () => {
+    const { label, svg, warnings } = renderLabel(
+      `<IMG SRC="https://example.com/a.png?x=1&amp;y=2" width=60px height='30px' alt="A &amp; B" onerror="alert(1)" style="width:999px" class="x">`,
+      { image: 'strict' }
+    );
+    expect(warnings).toEqual([]);
+    expect(label.width).toBe(60);
+    expect(label.height).toBe(30);
+    expect(svg).toContain(
+      '<image href="https://example.com/a.png?x=1&amp;y=2" width="60" height="30" preserveAspectRatio="xMidYMid meet" aria-label="A &amp; B"/>'
+    );
+    expect(svg).not.toContain('onerror');
+    expect(svg).not.toContain('999');
+  });
+
+  it('uses deterministic fallback sizing when width and/or height are omitted or invalid', () => {
+    const bothOmitted = renderLabel("<img src='a.png'>", { image: 'strict' });
+    expect(bothOmitted.label.width).toBe(80);
+    expect(bothOmitted.label.height).toBe(80);
+
+    const widthOnly = renderLabel("<img src='a.png' width='32'>", { image: 'strict' });
+    expect(widthOnly.label.width).toBe(32);
+    expect(widthOnly.label.height).toBe(32);
+
+    const heightOnly = renderLabel("<img src='a.png' height='48'>", { image: 'strict' });
+    expect(heightOnly.label.width).toBe(48);
+    expect(heightOnly.label.height).toBe(48);
+
+    const invalid = renderLabel("<img src='a.png' width='100%' height='99999'>", {
+      image: 'strict',
+    });
+    expect(invalid.label.width).toBe(80);
+    expect(invalid.label.height).toBe(80);
+
+    const zero = renderLabel("<img src='a.png' width='0' height='-5'>", { image: 'strict' });
+    expect(zero.label.width).toBe(80);
+    expect(zero.label.height).toBe(80);
+  });
+
+  it('places multi-line text above and below the image in markdown mode', () => {
+    const { label, svg } = renderLabel(
+      "Hello\n<img src='https://iconscout.com/ms-icon-310x310.png' width='40' height='40' />\nThere",
+      { image: 'strict', markup: 'markdown' }
+    );
+    expect(label.lines).toHaveLength(3);
+    expect(label.lines[1]?.[0]?.kind).toBe('box');
+    const [helloY, thereY] = [...svg.matchAll(/<tspan[^>]*y="([^"]+)"/g)].map((m) => Number(m[1]));
+    const imgY = Number(/translate\([^,]+,([^)]+)\)/.exec(svg)?.[1]);
+    expect(helloY).toBeLessThan(imgY);
+    expect(thereY).toBeGreaterThan(imgY + 40);
+  });
+
+  it('places inline image horizontally between surrounding text and centers vertically', () => {
+    const { label, svg } = renderLabel("Hello <img src='a.png' width='40' height='40' /> There", {
+      image: 'strict',
+    });
+    expect(label.lines).toHaveLength(1);
+    const runs = label.lines[0]!;
+    expect(runs).toHaveLength(3);
+    expect(runs[0]?.text).toBe('Hello ');
+    expect((runs[1] as BoxRun).kind).toBe('box');
+    expect((runs[1] as BoxRun).width).toBe(40);
+    expect(runs[2]?.text).toBe(' There');
+    expect(label.height).toBe(40);
+    expect(svg).toContain('<image href="a.png"');
+    expect(svg).toContain('Hello ');
+    expect(svg).toContain(' There');
+  });
+
+  it('keeps <img> inside markdown inline code backticks as literal text', () => {
+    const { svg, warnings } = renderLabel("Use `<img src='a.png' width='40' />` here", {
+      image: 'strict',
+      markup: 'markdown',
+    });
+    expect(svg).not.toContain('<image');
+    expect(svg).toContain("&lt;img src='a.png' width='40' /&gt;");
+    expect(warnings).toEqual([]);
+  });
+
+  it('refuses unsafe URLs with URL_REFUSED and falls back to alt text or omits the image', () => {
+    const js = renderLabel("<img src='javascript:alert(1)' alt='Blocked' />", { image: 'strict' });
+    expect(js.svg).not.toContain('<image');
+    expect(js.svg).toContain('Blocked');
+    expect(js.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+
+    const svgData = renderLabel("<img src='data:image/svg+xml,<svg/>' />", { image: 'strict' });
+    expect(svgData.svg).not.toContain('<image');
+    expect(svgData.svg).not.toContain('&lt;img');
+    expect(svgData.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+
+    const stricterExt = renderLabel("<img src='https://example.com/a.png' alt='Ext' />", {
+      image: 'stricter',
+    });
+    expect(stricterExt.svg).not.toContain('<image');
+    expect(stricterExt.svg).toContain('Ext');
+    expect(stricterExt.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+
+    const stricterData = renderLabel(`<img src='${PNG_DATA}' width='20' height='20' />`, {
+      image: 'stricter',
+    });
+    expect(stricterData.svg).toContain(`<image href="${PNG_DATA}"`);
+    expect(stricterData.warnings).toEqual([]);
+
+    const missingSrc = renderLabel("<img alt='Fallback' />", { image: 'strict' });
+    expect(missingSrc.svg).not.toContain('<image');
+    expect(missingSrc.svg).toContain('Fallback');
+    expect(missingSrc.warnings).toEqual([]);
+  });
+
+  it('emits ASCII_DROPPED once in ascii mode and falls back to alt or raw tag', () => {
+    const withAlt = renderLabel("<img src='a.png' alt='Logo' /> and <img src='b.png' />", {
+      image: 'strict',
+      format: 'ascii',
+    });
+    expect(withAlt.warnings).toHaveLength(1);
+    expect(withAlt.warnings[0]).toMatchObject({ code: 'ASCII_DROPPED', feature: 'image' });
+    expect(withAlt.inline.notRendered('image')).toBe(true);
+    expect(withAlt.label.lines[0]?.map((r) => r.text).join('')).toBe(
+      "Logo and <img src='b.png' />"
+    );
+  });
+
+  it('does not draw image boxes when wrapped with tagsOnly', () => {
+    const { svg } = renderLabel("<img src='a.png' width='40' height='40' />", {
+      image: 'strict',
+      tagsOnly: true,
+    });
+    expect(svg).not.toContain('<image');
+    expect(svg).toContain('&lt;img');
+  });
+
+  it('preserves query parameters in src without legacy semicolon-less entity mangling', () => {
+    const { svg, warnings } = renderLabel(
+      "<img src='https://example.com/a.png?a=1&copy=2&region=us&lt=5&amp;ok=1' width='40' height='40' alt='A &amp; B &copy=1' />",
+      { image: 'strict' }
+    );
+    expect(warnings).toEqual([]);
+    expect(svg).toContain(
+      'href="https://example.com/a.png?a=1&amp;copy=2&amp;region=us&amp;lt=5&amp;ok=1"'
+    );
+    expect(svg).toContain('aria-label="A &amp; B &amp;copy=1"');
+  });
+
+  it('caps <img> boxes at MAX_BOXES (32) per label and shares the cap with inline providers', () => {
+    const forty = Array.from(
+      { length: MAX_BOXES + 8 },
+      (_, i) => `<img src='https://example.com/${i}.png' width='10' height='10' />`
+    ).join(' ');
+    const { svg, warnings } = renderLabel(forty, { image: 'strict' });
+    expect(svg.match(/<image\b/g)).toHaveLength(MAX_BOXES);
+    expect(warnings.map((w) => w.code)).toEqual(['INLINE_LIMIT']);
+    expect(svg).toContain(`&lt;img src='https://example.com/${MAX_BOXES}.png'`);
+
+    const provider: InlineProvider = {
+      open: '[[',
+      close: ']]',
+      box: () => ({
+        width: 10,
+        height: 10,
+        baseline: 8,
+        node: { tag: 'rect', attrs: { width: 10, height: 10 } },
+      }),
+    };
+    const mixed = `${Array(30).fill('[[x]]').join(' ')} ${Array(5)
+      .fill("<img src='a.png' width='10' height='10' />")
+      .join(' ')}`;
+    const shared = renderLabel(mixed, { image: 'strict', providers: [provider] });
+    expect(shared.svg.match(/<image\b/g)).toHaveLength(2);
+    expect(shared.warnings.map((w) => w.code)).toEqual(['INLINE_LIMIT']);
+  });
+
+  it('keeps every hostileLabelSources() payload inert across strict, stricter, and loose', () => {
+    const hostile = hostileLabelSources();
+    expect(hostile.length).toBeGreaterThan(0);
+    for (const securityLevel of ['strict', 'stricter', 'loose'] as const) {
+      for (const markup of ['plain', 'markdown'] as const) {
+        for (const [, source] of hostile) {
+          renderLabel(source, { image: securityLevel, markup });
+        }
+      }
+    }
+  });
+});

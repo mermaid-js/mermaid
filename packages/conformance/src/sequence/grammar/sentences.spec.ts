@@ -10,7 +10,7 @@ import { v12Syntax } from './reference.ts';
  * `grammar/sequence.ebnf`, weighted by how often the corpus uses each rule, with token texts
  * drawn from the corpus. The hand-written parser must agree with the reference parser on
  * accept/reject and AST shape, and mermaid\@12 on accept/reject, but where D875 explains why
- * mermaid\@12 (12.4.0) rejects a sentence the grammar accepts (`d875Sentence`).
+ * mermaid\@12 (12.4.1) rejects a sentence the grammar accepts (`d875Sentence`).
  */
 describe('sequence grammar differential (generated sentences)', () => {
   it('agrees on generated sentences', async () => {

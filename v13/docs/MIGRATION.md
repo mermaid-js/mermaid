@@ -1524,6 +1524,7 @@ rows below are class-specific. Group class names (`clusters`, `edgePaths`, `edge
 | Multiplicities, namespace titles and lollipop interface names drawn as plain text | The same, and a namespace title takes a markdown string; with `markdownAlwaysOn` they are markdown too. An unknown `#name;` is drawn as written, where v12 drew `&name;` | D561, #763, #836 |
 | Relationships drawn with `flowchart.curve` (`rounded` by default here) | The same curves, through the new `class.curve`, then the new top-level `curve`, then `rounded`. `flowchart.curve` is not read: a class diagram that set it sets `class.curve` instead. Nothing set draws as before; a self-loop is always `rounded`. Text output stays stepped | One key per type (D733, #1378) |
 | Methods compartment under an empty attributes compartment started `1.5 × class.padding` below its divider (v12's empty attributes group added an extra half-pad) | Equal top and bottom padding (`class.padding`) in every compartment with rows, making methods-only class boxes half a `class.padding` shorter | D822, #1321 |
+| `class.hideEmptyMembersBox: true` omitted compartments only when a class had neither attributes nor methods; attributes-only and methods-only classes still drew the empty compartment (`2 × class.padding` tall) and a second `<g class="divider"><path>` | `class.hideEmptyMembersBox: true` omits every empty compartment (`attributes`, `methods`, or both) and its `<path class="divider">`; default `hideEmptyMembersBox: false` is unchanged | #6192 |
 
 ## ER SVG structure
 
@@ -3269,6 +3270,7 @@ D455). What changes (spec #522):
 | --- | --- | --- |
 | The detector matched `C4Context` where the diagram starts but `C4Container`, `C4Component`, `C4Dynamic` and `C4Deployment` anywhere in the text, so a flowchart or sequence diagram that named one was taken for C4 and failed | All five headers only where the diagram starts, as a whole word (`/^\s*C4(Context\|Container\|Component\|Dynamic\|Deployment)\b/`), still fifth in v12's detector order | D451 |
 | An unquoted argument ran on past `)` and across the line end; a trailing `%%` comment took its line break, joining the next statement to it; a lone `title` took the next line as the title | An unquoted argument stops at `)` and at the line end; a comment keeps its line break; a lone `title` is an empty title | D452 |
+| An empty `%%` comment line before the header was skipped with the line breaks after it, but a line of only blanks after it was a syntax error (`%%`, a blank line of spaces, then `C4Context`) | Every line break an empty `%%` comment leaves before the header is skipped, so that source draws too | mermaid-js/mermaid-v13#1697, from D452 |
 | A person was a 13 px head in a 26 px row over a box as tall as its text, so a one-line person was a small head on a flat box | A head over a body in c4model.com's proportions: head radius 0.23 × the width (16 to 80), the body at least 0.6 × the width tall, the text centred below the head. The text output (`format: 'ascii'`) still draws a person as a box with a head row | #683, as v12's fix mermaid-js/mermaid#8322 |
 | The top-level `wrap: false` did not stop element text from wrapping (only `c4.wrap: false` did), so an element stayed 216 px wide | The top-level `wrap`, when set, wins over `c4.wrap` for every text: `false` keeps element text on one line, `true` wraps it and relation labels and boundary headers too | #683, as v12's fix mermaid-js/mermaid#8342 |
 | A `#` in a `title` or `accDescription` (`title Order #42`) was a syntax error: the text stopped at the `#` | A `#` is text; `;` and the line end still end the line's text | #683, as v12's fix mermaid-js/mermaid#8039 |
@@ -3968,9 +3970,10 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
   once per render.
 - **A transition written inside a composite that names the composite** (D555):
   `state Boot { Running; Boot --> Running }`, the reverse, and `Outer --> Inner` written inside
-  `Inner`. v12 filed the composite under itself (or under a state inside it) and then never
-  returned under the ELK layouts, or threw. v13 keeps the composite where it was declared and
-  draws the transition, with every layout.
+  `Inner`. Up to 12.4.0, v12 filed the composite under itself (or under a state inside it) and
+  then never returned under the ELK layouts, or threw. v13 keeps the composite where it was
+  declared and draws the transition, with every layout, as v12 does from 12.4.1 on
+  (mermaid-js/mermaid#8947).
 - **Limits** (R-SEC-5, D608): a state diagram may have up to `limits.maxNodes` states (10,000)
   and `limits.maxEdges` transitions (5,000). Start and end dots, forks, joins, choices and
   composite states count as states; concurrency regions and notes do not. Over either, render

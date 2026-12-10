@@ -404,7 +404,11 @@ export class DevDiagramViewer extends LitElement {
     this.reveal = { seq, line: at.line, column: at.column ?? 1 };
   }
 
-  #select(name: 'theme' | 'layout' | 'htmlLabels', label: string, options: readonly string[]) {
+  #select(
+    name: 'theme' | 'layout' | 'htmlLabels' | 'imageLabels',
+    label: string,
+    options: readonly string[]
+  ) {
     return html`
       <div class="control">
         <span class="label">${label}</span>
@@ -536,6 +540,7 @@ export class DevDiagramViewer extends LitElement {
           ${this.#select('theme', 'Theme', this.themes)}
           ${this.#select('layout', 'Layout', this.layouts)}
           ${this.#select('htmlLabels', 'HTML labels', HTML_LABELS_OPTIONS)}
+          ${this.#select('imageLabels', 'Image labels', HTML_LABELS_OPTIONS)}
         </div>
         ${this.rendering ? html`<div class="subtle rendering">rendering…</div>` : nothing}
       </div>

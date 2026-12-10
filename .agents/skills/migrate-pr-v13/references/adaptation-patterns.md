@@ -29,6 +29,7 @@ v12 mixed parsing state (`*Db.ts`), DOM measurement (`getBBox()`), layout, and d
   - For graph diagrams (`layoutKind: 'graph'`), build a `LayoutGraph` with measured boxes and call `ctx.layout(graph)` to receive a `LayoutModel`. Do not call a layout engine by name from a diagram package.
   - For custom diagrams (`layoutKind: 'custom'`), compute every coordinate and size in `layout(model, ctx)` and return a plain layout object.
   - Keep `src/layout/invariants.ts` passing (no `NaN`/non-finite coordinates, no unintended overlaps or out-of-bounds boxes).
+  - Watch complexity and work limits: v13 enforces linear-time stress gates (`*stress*.spec.ts`, R-SEC-5) and `maxLayoutWork` step caps (D542), so v12 multi-pass or quadratic retry loops often need an $O(V + E)$ / linear-time algorithm in v13.
 - **Render (`src/render/`):** pure emission through `SvgWriter` (`w.open`, `w.leaf`, `w.label`, `w.close`).
   - Never build SVG markup by concatenating strings.
   - Never cast to SVG brand types (`SafeColor`, `SafeUrl`, `Paint`, `Transform`, `StyleText`). Produce them via `@mermaid-js/core/svg` helpers (`checkColor`, `checkUrl`, `checkStyle`, `px`, `translate`, `pathBuilder`, `styleText`) or read them from `ctx.theme`.
@@ -63,7 +64,7 @@ v12 kept shared rendering utilities in `packages/mermaid/src/rendering-util/`. I
 
 - Code needed by **every** diagram type lives in `packages/core` (watch the core bundle size budget in `packages/mermaid/size-budget.json`).
 - Code shared by **two or more** diagram packages lives in `packages/shared` as a focused subpath (see `packages/shared/README.md`). Never copy helpers between two `diagram-*` packages, and never create a root barrel in `packages/shared` (bundlers split per subpath).
-- Node shapes live in `packages/shared/src/shapes/{kit,basic,extended}.ts`. See `packages/docs/adding-new-shape.md`.
+- Multi-diagram node shapes live in `packages/shared/src/shapes/{kit,basic,extended}.ts` (see `packages/docs/adding-new-shape.md`); diagram-specific v12 box shapes (`classBox.ts`, `erBox.ts`, `composite.ts`) moved into their owning `packages/diagram-<pkg>/src/layout/` and `src/render/` (with layout-enlarged nodes handled via `grownBox()` from `@mermaid-js/shared/layout/grown`, D785).
 - Edge routing paths, tags, and arrowheads live in `packages/shared/src/svg/{route,graph,arrowheads}.ts`.
 - Line hops live in `packages/core/src/layout/hops/`.
 - Always run `pnpm test` and `pnpm vitest run packages/bench/src/core-size.spec.ts` after changing `packages/core` or `packages/shared`.
@@ -89,7 +90,7 @@ Features that were built directly into `mermaid` in v12 are opt-in `ExtensionPlu
 | Node `package.json` auto-registration | `packages/plugin-autoload` | Manifest scanner |
 
 When a v12 PR fixes a bug in one of these features:
-1. Port the fix into the corresponding `packages/plugin-*` package (and its `*.spec.ts` / `e2e/dom/` specs), not into `packages/core` or `packages/diagram-*`.
+1. Port runtime/DOM behaviour into the corresponding `packages/plugin-*` package (and its `*.spec.ts` / `e2e/dom/` specs); edit `packages/diagram-*` only if the diagram fails to emit the AST or `data-id` anchor contract the plugin consumes (never add DOM code to `packages/core` or `packages/diagram-*`).
 2. Verify behaviour both with and without the plugin registered: core rendering must remain DOM-free and safe without the plugin.
 3. See `packages/docs/community/plugin-makers-guide.md`.
 
@@ -114,7 +115,7 @@ In v12, contributors edited `packages/mermaid/src/docs/...` and ran `pnpm docs:b
 - **No inline diagram lists:** put reusable diagram inputs in `e2e/diagrams/<type>/<tier>/*.mmd`, not big arrays inside a spec.
 - **No screenshot-for-numbers:** assert coordinates, sizes, attributes, classes, and warnings in unit specs.
 - **Fixtures:** run `visual:hashes` before and after. Add a new `.mmd` fixture only when no existing fixture covers the visual change; place bug-fix regressions in `nightly-check/`, never `pr-check/` or `baseline/`.
-- **Conformance:** `packages/conformance` compares against captured v12 outputs in `packages/conformance/captured/v12/<type>.jsonl`. Adding a fixture may require `pnpm --filter @mermaid-js/conformance capture:v12 <type>`. Intentional differences from v12 go in `packages/conformance/divergences/<type>.json`.
+- **Conformance:** `packages/conformance` compares against captured v12 outputs in `packages/conformance/captured/v12/<type>.jsonl`. Adding a fixture may require `pnpm --filter @mermaid-js/conformance capture:v12 <type>`, updating hardcoded fixture-count assertions in `packages/conformance/src/<type>/*.spec.ts`, and (if `yaml-tree.spec.ts -u` is run) reverting any unrelated `yaml-tree/<other-type>.txt` files it pins. Record intentional differences from v12 in `packages/conformance/divergences/<type>.json` (parser/model parity) or the diagram's dedicated parity allowlist (e.g. `schedule-parity.spec.ts`), plus `v13/docs/migration/` + `pnpm regen`.
 - **Changeset:** create `.changeset/<name>.md` naming only the changed published v13 package(s), e.g.:
   ```md
   ---
