@@ -44,7 +44,7 @@ describe('schedule follows v12 getTasks()', () => {
     expect(times(s.tasks[1]!)).toEqual([d(2013, 1, 15), d(2013, 1, 17)]);
   });
 
-  it('resolves after and until across sections and forward references (eleven passes)', () => {
+  it('resolves after and until across sections and forward references', () => {
     const s = run(
       ymd()
         .addSection('sec1')

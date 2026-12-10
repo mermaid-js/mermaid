@@ -181,7 +181,7 @@ function unknownTaskMessage(model: GanttModel, plan: Schedule): string | undefin
   return clauses.join(' ');
 }
 
-/** D276, D727, D826: warnings for unknown ids, bad durations, and unresolved tasks. */
+/** D276, D727, D826: warnings for unknown ids and bad durations; also warns on unresolved dependency cycles (#4424). */
 function warnings(model: GanttModel, plan: Schedule, ctx: GanttLayoutContext): void {
   const message = unknownTaskMessage(model, plan);
   if (message !== undefined) ctx.warn({ code: GANTT_UNKNOWN_TASK, message });
