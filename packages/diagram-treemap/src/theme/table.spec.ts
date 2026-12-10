@@ -99,11 +99,12 @@ describe('treemap theme table', () => {
     };
     // Every fill of these themes takes the theme's own ink.
     expect(new Set(await inks('base'))).toEqual(new Set(['#333333']));
-    expect(new Set(await inks('dark'))).toEqual(new Set(['#d3d3d3']));
+    expect(new Set(await inks('default'))).toEqual(new Set(['#1f2240']));
     // neutral's darker greys and redux-dark's light slots need black.
     expect(new Set(await inks('neutral'))).toEqual(new Set(['#333333', '#000000']));
     expect(new Set(await inks('redux-dark'))).toEqual(new Set(['#e0dfdf', '#000000']));
-    // redux-dark-color's fills are all bright: its light ink gives way on each.
+    // dark and redux-dark-color's fills are all bright: their light ink gives way on each (D907).
+    expect(new Set(await inks('dark'))).toEqual(new Set(['#000000']));
     expect(new Set(await inks('redux-dark-color'))).toEqual(new Set(['#000000']));
     // An author's ink is taken as written, on every fill.
     expect(new Set(await inks('redux-dark-color', { treemapLeafLabelColor: '#fefefe' }))).toEqual(

@@ -51,6 +51,17 @@ export const DIAGRAM_TABLES: Readonly<Record<string, DiagramThemeTable | undefin
   xychart: table(xychart),
 };
 
+function nestedValue(
+  old: Readonly<Record<string, unknown>>,
+  section: string,
+  nested: string
+): unknown {
+  const block = old[section];
+  return block && typeof block === 'object'
+    ? (block as Record<string, unknown>)[nested]
+    : undefined;
+}
+
 /**
  * v12's value of a variable in its resolved `getThemeVariables()`: the flat name, or else, for a
  * table with a `section`, the variable's nested key there (D335): `xyChartTitleColor` is v12's
@@ -62,15 +73,8 @@ export function v12Value(
   tables: readonly (DiagramThemeTable | undefined)[] = Object.values(DIAGRAM_TABLES)
 ): unknown {
   if (Object.hasOwn(old, name)) return old[name];
-  for (const t of tables) {
-    const nested = t?.vars[name]?.nested;
-    if (t?.section === undefined || nested === undefined) continue;
-    const block = old[t.section];
-    return block && typeof block === 'object'
-      ? (block as Record<string, unknown>)[nested]
-      : undefined;
-  }
-  return undefined;
+  const hit = tables.find((t) => t?.section !== undefined && t.vars[name]?.nested !== undefined);
+  return hit ? nestedValue(old, hit.section!, hit.vars[name]!.nested!) : undefined;
 }
 
 /** The flat v13 name of a key v12 kept nested (D335): `xyChart` + `titleColor` → `xyChartTitleColor`. */

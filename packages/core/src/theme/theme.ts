@@ -681,15 +681,6 @@ interface RootTexts {
 /** Literal values and tokens from a diagram table's family entries. */
 type Literals = Readonly<Record<string, string | number | boolean>>;
 
-/**
- * Default family fallback when a diagram table defines no entry for `spec.family` (D907):
- * `default` inherits `redux` geometry and defaults unless a table declares its own `default`
- * entry.
- */
-const FAMILY_FALLBACK: Readonly<Partial<Record<ThemeFamily, ThemeFamily>>> = {
-  default: 'redux',
-};
-
 function familyChain(
   table: DiagramThemeTable | undefined,
   start: ThemeFamily
@@ -699,7 +690,7 @@ function familyChain(
   while (f) {
     const e: DiagramThemeFamily | undefined = table?.families?.[f];
     if (!e) {
-      f = FAMILY_FALLBACK[f];
+      f = f === 'default' ? 'redux' : undefined;
       continue;
     }
     if (chain.includes(e)) break;

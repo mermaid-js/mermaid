@@ -242,7 +242,7 @@ test.describe('mount()', () => {
         same: el.firstElementChild === svg && el.innerHTML === markup,
       };
     }, VALID);
-    expect(out.before).toBe('rgb(236, 236, 255)'); // default theme mainBkg #ececff (D570)
+    expect(out.before).toBe('rgb(240, 241, 254)'); // default theme mainBkg #f0f1fe (D907)
     expect(out.after).toBe('rgb(255, 0, 0)');
     expect(out.same).toBe(true);
   });

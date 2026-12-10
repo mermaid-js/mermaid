@@ -5,15 +5,8 @@
  * (`primaryBorderColor` from `#28253D`, `clusterBkg`, `clusterBorder`).
  */
 import type { ThemeSpec } from '../spec.ts';
-import {
-  BASE_PLOT,
-  INVERTED_SCALE,
-  LABEL_SCALE,
-  paletteSlots,
-  TAILWIND_300,
-  TAILWIND_400,
-  TAILWIND_50,
-} from './palettes.ts';
+import { BASE_PLOT, INVERTED_SCALE, LABEL_SCALE, paletteSlots } from './palettes.ts';
+import { TAILWIND_300, TAILWIND_400, TAILWIND_50 } from './redux-palettes.ts';
 import redux, { NEO_GIT, NEO_GIT_DARK_MODE } from './redux.ts';
 
 const theme: ThemeSpec = {

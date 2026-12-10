@@ -8,15 +8,8 @@
  */
 import type { ThemeSpec } from '../spec.ts';
 import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
-import { gitSources } from './base-scales.ts';
-import {
-  BASE_PLOT,
-  BASE_SECONDARY,
-  INVERTED_SCALE,
-  LABEL_SCALE,
-  paletteSlots,
-  series,
-} from './palettes.ts';
+import { gitPalettes, gitSources } from './base-scales.ts';
+import { BASE_PLOT, hexSeries, INVERTED_SCALE, LABEL_SCALE, paletteSlots } from './palettes.ts';
 import { NEO_ARROWHEADS, REDUX_PADDING } from './geometry.ts';
 
 /** Shape and arrowhead tokens shared by `default` and `dark` (D907). */
@@ -39,30 +32,28 @@ export const DEFAULT_TOKENS: ThemeSpec['tokens'] = {
 };
 
 /** 12-hue OKLCH data palette shared by `default` and `dark` (`cScale`, `pie`, D907). */
-export const DEFAULT_DATA: readonly string[] = /* @__PURE__ */ series(
-  '#a9adf0 #fdc0dc #97d176 #dbcaff #fe9db3 #90eda5 #92c1fd #6be9fe #fda57c #a4ddff #fda199 #f3bfff'
+export const DEFAULT_DATA: readonly string[] = /* @__PURE__ */ hexSeries(
+  'a9adf0fdc0dc97d176dbcafffe9db390eda592c1fd6be9fefda57ca4ddfffda199f3bfff'
 );
 
-const LIGHT_BORDER = /* @__PURE__ */ series(
-  '#6a6fdc #b8217c #4e950a #8044cb #da3870 #06823b #047df1 #117988 #cf5500 #0275a3 #de3b3d #9c36b1'
+const LIGHT_BORDER = /* @__PURE__ */ hexSeries(
+  '6a6fdcb8217c4e950a8044cbda387006823b047df1117988cf55000275a3de3b3d9c36b1'
 );
 
-const LIGHT_BKG = /* @__PURE__ */ series(
-  '#f0f1fe #feeaf2 #e7f5e0 #f2edfe #fdebee #e2f7e5 #e7f1fe #d9f7fc #ffece3 #e1f3fe #feebe9 #faeafe'
+const LIGHT_BKG = /* @__PURE__ */ hexSeries(
+  'f0f1fefeeaf2e7f5e0f2edfefdebeee2f7e5e7f1fed9f7fcffece3e1f3fefeebe9faeafe'
 );
 
-const LIGHT_CLUSTER_BORDER = /* @__PURE__ */ series(
-  '#d3d6e8 #eabbd0 #bad4ad #d0c2ed #eebbc5 #b0d6b6 #b1cdf2 #9dd6e0 #edbfab #a5d2ed #efbcb7 #dcbee3'
+const LIGHT_CLUSTER_BORDER = /* @__PURE__ */ hexSeries(
+  'd3d6e8eabbd0bad4add0c2edeebbc5b0d6b6b1cdf29dd6e0edbfaba5d2edefbcb7dcbee3'
 );
 
-const LIGHT_CLUSTER_BKG = /* @__PURE__ */ series(
-  '#f8f9fd #fdfafb #f8fcf7 #fbfafd #fdfafa #f7fcf8 #f9fbfd #f5fcfe #fdfaf9 #f8fbfd #fdfaf9 #fdf9fe'
+const LIGHT_CLUSTER_BKG = /* @__PURE__ */ hexSeries(
+  'f8f9fdfdfafbf8fcf7fbfafdfdfafaf7fcf8f9fbfdf5fcfefdfaf9f8fbfdfdfaf9fdf9fe'
 );
 
 // gitGraph keeps redux-color's git palettes until gitGraph gets its own pass (mermaid-js/mermaid#9157).
 const GIT_SOURCES = gitSources('#ececfe', '#e9e9f1', 'lightenHsl(adjustHue(#ececfe, 180), 5%)');
-const gitInv = (step: string): readonly string[] =>
-  GIT_SOURCES.map((c, i) => `invert(${step}(ifSet(git${i}, ${c}), 25%))`);
 
 const theme: ThemeSpec = {
   name: 'default',
@@ -81,9 +72,6 @@ const theme: ThemeSpec = {
   tokens: DEFAULT_TOKENS,
   rules: {
     arrowheadColor: 'ifSet(lineColor, #33375a)',
-    badgeTextColor: `ifSet(secondaryTextColor, invert(${BASE_SECONDARY}))`,
-    badgeBkg: BASE_SECONDARY,
-    calloutBorder: 'ifSet(primaryBorderColor, #6a6fdc)',
   },
   values: {
     dropShadow: 'drop-shadow(0 1px 2px rgb(31 34 64 / 0.12))',
@@ -101,8 +89,6 @@ const theme: ThemeSpec = {
     rowAltBkg: '#f7f8ff',
     errorBkgColor: '#ffffff',
     errorTextColor: '#1f2240',
-    gradientStart: '#0042eb',
-    gradientStop: '#eb0042',
   },
   palettes: {
     plotColorArray: BASE_PLOT,
@@ -114,14 +100,12 @@ const theme: ThemeSpec = {
     cScaleInv: INVERTED_SCALE,
     cScaleLabel: LABEL_SCALE,
     seriesColorArray: [...paletteSlots((i) => `cScale${i}`), ...LIGHT_BKG.slice(0, 8)],
-    git: series('#7373f8 #9b9bbf #f9f986 #73b5f8 #73f8f8 #73f8b5 #f873f8 #f87373'),
-    gitInv: gitInv('darkenHsl'),
-    gitBranchLabel: GIT_SOURCES.map(() => 'scaleLabelColor'),
+    ...gitPalettes(GIT_SOURCES),
+    git: hexSeries('7373f89b9bbff9f98673b5f873f8f873f8b5f873f8f87373'),
   },
   darkModePalettes: {
+    ...gitPalettes(GIT_SOURCES, 'lightenHsl', 'black'),
     git: GIT_SOURCES.map(() => '#ffffff'),
-    gitInv: gitInv('lightenHsl'),
-    gitBranchLabel: GIT_SOURCES.map(() => 'black'),
   },
 };
 

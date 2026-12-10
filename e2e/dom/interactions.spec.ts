@@ -358,6 +358,7 @@ test('the real sequence diagram: menus do not bind outside securityLevel loose (
 const PIE_HOVER_SOURCE = [
   '---',
   'config:',
+  '  theme: redux-color',
   '  pie:',
   '    highlightSlice: hover',
   '---',

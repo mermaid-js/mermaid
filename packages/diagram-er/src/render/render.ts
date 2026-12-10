@@ -13,14 +13,16 @@ import {
 } from '@mermaid-js/core/svg';
 import {
   cls,
+  clusterPaint,
+  drawCluster,
   openSvgRoot,
   paletteSlots,
   placeTitle,
   titledViewBox,
+  type ClusterPaint,
   type PaletteTint,
 } from '@mermaid-js/shared/svg/document';
 import { grownBox } from '@mermaid-js/shared/layout/grown';
-import { clusterPaint, drawCluster, type ClusterPaint } from '@mermaid-js/shared/svg/cluster';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath as curvePath } from '@mermaid-js/shared/svg/route';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
@@ -123,7 +125,15 @@ function paints(theme: ThemeOf, er: ErPrepared): Paints {
     circleFill: zero ? theme.color('erMarkerFill') : undefined,
     manyCircle: zero ? theme.number('erZeroOrMoreCircleOffset') : 0,
   };
-  const cluster = er.groups.length > 0 ? clusterPaint(theme) : undefined;
+  const cluster = er.groups.length
+    ? clusterPaint(theme, {
+        fill: 'clusterBkg',
+        stroke: 'clusterBorder',
+        strokeWidth: 'clusterStrokeWidth',
+        radius: 'clusterRadius',
+        text: 'titleColor',
+      })
+    : undefined;
   const labelPaint = er.edges.some((e) => e.label.width > 0)
     ? { fill: theme.color('erEdgeLabelBackground'), text: theme.color('erEdgeLabelColor') }
     : undefined;
@@ -244,15 +254,14 @@ function drawClusters({ w, layout, er, ctx, paint }: Scene): void {
     const box = layout.groups.get(g.id);
     if (!box) continue;
     const sg = g.subgraph;
-    drawCluster(w, box, cluster, {
-      class: 'cluster' + cls(sg.classes),
-      id: sg.name,
-      ast: sg.id,
-      label: g.label,
-      filter: paint.table.shadow,
-      style: g.style,
-      theme: ctx.theme,
-    });
+    drawCluster(
+      w,
+      box,
+      cluster,
+      g.label,
+      { class: 'cluster' + cls(sg.classes), 'data-id': sg.name, 'data-ast': sg.id },
+      { filter: paint.table.shadow, style: g.style, ink: (f) => ctx.theme.ink(f) }
+    );
   }
   w.close();
 }

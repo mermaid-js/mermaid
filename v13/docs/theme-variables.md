@@ -15,36 +15,38 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `primaryColor` | `--mermaid-primaryColor` | base | color | | | all | core, quadrant, gitgraph, gantt, venn |
 | `secondaryColor` | `--mermaid-secondaryColor` | base | color | | | all | core |
 | `tertiaryColor` | `--mermaid-tertiaryColor` | base | color | | | all | core, gantt, railroad, sequence |
-| `background` | `--mermaid-background` | base | color | | | all | core, packet, kanban, venn, c4 |
+| `background` | `--mermaid-background` | base | color | | | all | core, packet, kanban, venn, c4, pie |
 | `primaryTextColor` | `--mermaid-primaryTextColor` | base | color | | | all | core, class, packet, json, railroad, state, usecase |
-| `lineColor` | `--mermaid-lineColor` | base | color | | | all | flowchart, class, state, er, gitgraph, radar, agentflow, architecture, block, c4, ishikawa, json, railroad, treeview, usecase, zenuml |
+| `lineColor` | `--mermaid-lineColor` | base | color | | | all | flowchart, class, state, er, gitgraph, radar, agentflow, architecture, block, c4, gantt, ishikawa, json, railroad, treeview, usecase, zenuml |
 | `fontFamily` | `--mermaid-fontFamily` | base | font | | | all | core, flowchart, sequence, class, state, er, journey, timeline, quadrant, mindmap, gitgraph, gantt, kanban, radar, pie, packet, cynefin, info, sankey, treemap, wardley, xychart, venn, agentflow, architecture, block, c4, eventmodeling, ishikawa, json, railroad, requirement, treeview, usecase, zenuml |
 | `fontSize` | `--mermaid-fontSize` | base | length | | | all | core, flowchart, sequence, class, state, er, journey, timeline, quadrant, mindmap, gitgraph, gantt, kanban, radar, agentflow, architecture, block, eventmodeling, ishikawa, json, railroad, requirement, usecase, zenuml |
 | `primaryBorderColor` | `--mermaid-primaryBorderColor` | derived | color | `mix(primaryColor, black, 15%)` | `mix(primaryColor, white, 20%)` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral, neo, neo-dark | core, quadrant, gantt, json, railroad |
-| `secondaryBorderColor` | `--mermaid-secondaryBorderColor` | derived | color | `mix(secondaryColor, black, 15%)` | `mix(secondaryColor, white, 20%)` | redux-dark, redux-dark-color, default, dark, forest, neutral, neo | core, agentflow, railroad |
-| `tertiaryBorderColor` | `--mermaid-tertiaryBorderColor` | derived | color | `mix(tertiaryColor, black, 15%)` | `mix(tertiaryColor, white, 20%)` | redux-dark, redux-dark-color, default, dark, forest, neutral, neo | core, railroad |
-| `secondaryTextColor` | `--mermaid-secondaryTextColor` | derived | color | `contrast(secondaryColor, primaryTextColor, background)` | `contrast(secondaryColor, primaryTextColor, background)` | redux-dark, redux-dark-color, default, forest, neutral, neo-dark | core, railroad |
-| `tertiaryTextColor` | `--mermaid-tertiaryTextColor` | derived | color | `contrast(tertiaryColor, primaryTextColor, background)` | `contrast(tertiaryColor, primaryTextColor, background)` | redux-dark, redux-dark-color, default, dark, forest, neutral, neo, neo-dark | core, venn |
-| `textColor` | `--mermaid-textColor` | derived | color | `primaryTextColor` | `primaryTextColor` | redux-dark, redux-dark-color, default, dark, forest, neutral, neo-dark | core, flowchart, sequence, class, state, er, journey, timeline, quadrant, gitgraph, gantt, kanban, cynefin, info, radar, sankey, venn, agentflow, architecture, c4, eventmodeling, ishikawa, requirement, treeview, usecase |
-| `mainBkg` | `--mermaid-mainBkg` | derived | color | `primaryColor` | `primaryColor` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral, neo, neo-dark | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, sankey, wardley, agentflow, block, gantt, ishikawa, json, railroad, requirement, usecase |
-| `nodeBorder` | `--mermaid-nodeBorder` | derived | color | `primaryBorderColor` | `primaryBorderColor` | redux-dark, redux-dark-color, default, dark, forest, neutral, neo | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, kanban, agentflow, block, c4, requirement, usecase |
+| `secondaryBorderColor` | `--mermaid-secondaryBorderColor` | derived | color | `mix(secondaryColor, black, 15%)` | `mix(secondaryColor, white, 20%)` | redux-dark, redux-dark-color, forest, neutral, neo | core, agentflow, railroad |
+| `tertiaryBorderColor` | `--mermaid-tertiaryBorderColor` | derived | color | `mix(tertiaryColor, black, 15%)` | `mix(tertiaryColor, white, 20%)` | redux-dark, redux-dark-color, forest, neutral, neo | core, railroad |
+| `secondaryTextColor` | `--mermaid-secondaryTextColor` | derived | color | `contrast(secondaryColor, primaryTextColor, background)` | `contrast(secondaryColor, primaryTextColor, background)` | redux-dark, redux-dark-color, forest, neutral, neo-dark | core, railroad |
+| `tertiaryTextColor` | `--mermaid-tertiaryTextColor` | derived | color | `contrast(tertiaryColor, primaryTextColor, background)` | `contrast(tertiaryColor, primaryTextColor, background)` | redux-dark, redux-dark-color, forest, neutral, neo, neo-dark | core, venn |
+| `textColor` | `--mermaid-textColor` | derived | color | `primaryTextColor` | `primaryTextColor` | redux-dark, redux-dark-color, forest, neutral, neo-dark | core, flowchart, sequence, class, state, er, journey, timeline, quadrant, gitgraph, gantt, kanban, cynefin, info, radar, sankey, venn, agentflow, architecture, c4, eventmodeling, ishikawa, requirement, treeview, usecase |
+| `mainBkg` | `--mermaid-mainBkg` | derived | color | `primaryColor` | `primaryColor` | redux-color, redux, redux-dark, redux-dark-color, forest, neutral, neo, neo-dark | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, sankey, wardley, agentflow, block, gantt, ishikawa, json, railroad, requirement, usecase |
+| `nodeBorder` | `--mermaid-nodeBorder` | derived | color | `primaryBorderColor` | `primaryBorderColor` | redux-dark, redux-dark-color, forest, neutral, neo | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, kanban, agentflow, block, c4, requirement, usecase |
 | `nodeTextColor` | `--mermaid-nodeTextColor` | derived | color | `contrast(mainBkg, textColor, background)` | `contrast(mainBkg, textColor, background)` | redux-dark, redux-dark-color, neo-dark | core, flowchart, state, er, agentflow, block, requirement |
-| `clusterBkg` | `--mermaid-clusterBkg` | derived | color | `tertiaryColor` | `tertiaryColor` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral | flowchart, class, er, block, json, railroad, usecase, zenuml |
+| `clusterBkg` | `--mermaid-clusterBkg` | derived | color | `tertiaryColor` | `tertiaryColor` | redux-color, redux, redux-dark, redux-dark-color, forest, neutral | flowchart, class, er, block, json, railroad, sequence, usecase, zenuml |
 | `clusterBorder` | `--mermaid-clusterBorder` | derived | color | `tertiaryBorderColor` | `tertiaryBorderColor` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral | flowchart, class, er, block, usecase, zenuml |
 | `titleColor` | `--mermaid-titleColor` | derived | color | `contrast(clusterBkg, textColor, background)` | `contrast(clusterBkg, textColor, background)` | redux-dark, redux-dark-color, default, dark, forest, neutral, neo, neo-dark | flowchart, class, state, er, gantt, treemap, venn, agentflow, railroad, usecase, zenuml |
 | `edgeLabelBackground` | `--mermaid-edgeLabelBackground` | derived | color | `background` | `background` | | flowchart, state, agentflow, block, c4, class, usecase |
-| `arrowheadColor` | `--mermaid-arrowheadColor` | derived | color | `lineColor` | `lineColor` | | flowchart, state, agentflow, block |
-| `defaultLinkColor` | `--mermaid-defaultLinkColor` | derived | color | `lineColor` | `lineColor` | dark | architecture |
-| `border1` | `--mermaid-border1` | derived | color | `primaryBorderColor` | `primaryBorderColor` | redux-dark, redux-dark-color, default, dark, forest, neutral |  |
-| `border2` | `--mermaid-border2` | derived | color | `tertiaryBorderColor` | `tertiaryBorderColor` | redux-dark, redux-dark-color, default, dark, forest, neutral, neo-dark |  |
+| `arrowheadColor` | `--mermaid-arrowheadColor` | derived | color | `lineColor` | `lineColor` | default, dark | flowchart, state, agentflow, block |
+| `defaultLinkColor` | `--mermaid-defaultLinkColor` | derived | color | `lineColor` | `lineColor` | | architecture |
+| `border1` | `--mermaid-border1` | derived | color | `primaryBorderColor` | `primaryBorderColor` | redux-dark, redux-dark-color, forest, neutral |  |
+| `border2` | `--mermaid-border2` | derived | color | `tertiaryBorderColor` | `tertiaryBorderColor` | redux-dark, redux-dark-color, forest, neutral, neo-dark |  |
 | `noteBkgColor` | `--mermaid-noteBkgColor` | derived | color | `#fff5ad` | `secondaryColor` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral, base, neo-dark | core, sequence, class, state, usecase, zenuml |
-| `noteTextColor` | `--mermaid-noteTextColor` | derived | color | `contrast(noteBkgColor, textColor, background)` | `contrast(noteBkgColor, textColor, background)` | redux-color, redux, redux-dark, redux-dark-color, default, forest, neutral, base | core, sequence, class, state, usecase, zenuml |
+| `noteTextColor` | `--mermaid-noteTextColor` | derived | color | `contrast(noteBkgColor, textColor, background)` | `contrast(noteBkgColor, textColor, background)` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral, base | core, sequence, class, state, usecase, zenuml |
 | `noteBorderColor` | `--mermaid-noteBorderColor` | derived | color | `mix(noteBkgColor, black, 30%)` | `mix(noteBkgColor, white, 30%)` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral, neo | core, sequence, class, state, usecase, zenuml |
-| `errorBkgColor` | `--mermaid-errorBkgColor` | derived | color | `#552222` | `#a44141` | redux-color, redux, redux-dark, redux-dark-color, default, forest, neutral, base, neo, neo-dark | core |
+| `errorBkgColor` | `--mermaid-errorBkgColor` | derived | color | `#552222` | `#a44141` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral, base, neo, neo-dark | core |
 | `errorTextColor` | `--mermaid-errorTextColor` | derived | color | `contrast(background, #552222, #ffdddd)` | `contrast(background, #dddddd, #552222)` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral, base, neo, neo-dark | core |
 | `strokeWidth` | `--mermaid-strokeWidth` | token | length | | | all | core, flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, agentflow, block, json, requirement, usecase, zenuml |
 | `clusterStrokeWidth` | `--mermaid-clusterStrokeWidth` | token | length | | | all | flowchart, class, er |
 | `radius` | `--mermaid-radius` | token | length | | | all | core, flowchart, state, mindmap, agentflow, json, usecase |
+| `rectRadius` | `--mermaid-rectRadius` | token | length | | | all | core, state, usecase |
+| `clusterRadius` | `--mermaid-clusterRadius` | token | length | | | all | flowchart, class, er |
 | `fontWeight` | `--mermaid-fontWeight` | token | weight | | | all | core, timeline, gitgraph |
 | `spacing1` | `--mermaid-spacing1` | token | length | | | all | core |
 | `spacing2` | `--mermaid-spacing2` | token | length | | | all | core |
@@ -76,38 +78,39 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `leanPaddingY` | `--mermaid-leanPaddingY` | token | padding | | | all | flowchart, agentflow, block |
 | `oddPaddingX` | `--mermaid-oddPaddingX` | token | padding | | | all | flowchart, block |
 | `oddPaddingY` | `--mermaid-oddPaddingY` | token | padding | | | all | flowchart, block |
-| `dropShadow` | `--mermaid-dropShadow` | derived | filter | | | redux-color, redux, redux-dark, redux-dark-color, neo, neo-dark | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, agentflow, block, json, requirement, zenuml |
-| `headingTextColor` | `--mermaid-headingTextColor` | derived | color | `textColor` | `textColor` | default, dark, neutral | pie |
-| `seriesTextColor` | `--mermaid-seriesTextColor` | derived | color | `textColor` | `textColor` | redux-dark-color | pie |
-| `scaleLabelColor` | `--mermaid-scaleLabelColor` | derived | color | `primaryTextColor` | `primaryTextColor` | default, dark, forest, neutral | core, sequence, treemap, zenuml |
-| `mutedBkg` | `--mermaid-mutedBkg` | derived | color | `secondaryColor` | `secondaryColor` | default, forest, neutral | sequence, zenuml |
+| `dropShadow` | `--mermaid-dropShadow` | derived | filter | | | redux-color, redux, redux-dark, redux-dark-color, default, dark, neo, neo-dark | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, agentflow, block, json, requirement, zenuml |
+| `headingTextColor` | `--mermaid-headingTextColor` | derived | color | `textColor` | `textColor` | neutral | pie |
+| `seriesTextColor` | `--mermaid-seriesTextColor` | derived | color | `textColor` | `textColor` | redux-dark-color, dark | pie |
+| `scaleLabelColor` | `--mermaid-scaleLabelColor` | derived | color | `primaryTextColor` | `primaryTextColor` | forest, neutral | core, sequence, treemap, zenuml |
+| `mutedBkg` | `--mermaid-mutedBkg` | derived | color | `secondaryColor` | `secondaryColor` | default, dark, forest, neutral | sequence, zenuml |
 | `mutedBorder` | `--mermaid-mutedBorder` | derived | color | `mix(secondaryColor, black, 12.5%)` | `mix(secondaryColor, black, 12.5%)` | default, dark, forest, neutral, neo-dark | sequence, flowchart, state, zenuml |
-| `linkInkColor` | `--mermaid-linkInkColor` | derived | color | `textColor` | `textColor` | dark, forest, neutral | sequence, zenuml |
-| `lineTextColor` | `--mermaid-lineTextColor` | derived | color | `invert(lineColor)` | `invert(lineColor)` | default, dark, forest, neutral | sequence |
+| `mutedTextColor` | `--mermaid-mutedTextColor` | derived | color | `textColor` | `textColor` | default, dark | core, flowchart, sequence, state |
+| `linkInkColor` | `--mermaid-linkInkColor` | derived | color | `textColor` | `textColor` | forest, neutral | sequence, zenuml |
+| `lineTextColor` | `--mermaid-lineTextColor` | derived | color | `invert(lineColor)` | `invert(lineColor)` | forest, neutral | sequence |
 | `softBorder` | `--mermaid-softBorder` | derived | color | `nodeBorder` | `nodeBorder` | forest, neutral, neo | core |
-| `frameBorder` | `--mermaid-frameBorder` | derived | color | `softBorder` | `softBorder` | redux-dark, redux-dark-color, forest | sequence, zenuml |
+| `frameBorder` | `--mermaid-frameBorder` | derived | color | `softBorder` | `softBorder` | redux-dark, redux-dark-color, default, dark, forest | sequence, zenuml |
 | `actorBkg` | `--mermaid-actorBkg` | derived | color | `mainBkg` | `mainBkg` | | sequence, usecase, zenuml |
 | `actorBorder` | `--mermaid-actorBorder` | derived | color | `inline(softBorder)` | `inline(softBorder)` | | sequence, usecase, zenuml |
-| `badgeBkg` | `--mermaid-badgeBkg` | derived | color | `ifSet(secondaryColor, adjustHue(primaryColor, -120))` | `ifSet(secondaryColor, adjustHue(primaryColor, -120))` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral, neo, neo-dark | gitgraph, venn |
-| `badgeTextColor` | `--mermaid-badgeTextColor` | derived | color | `ifSet(secondaryTextColor, invert(ifSet(secondaryColor, adjustHue(primaryColor, -120))))` | `ifSet(secondaryTextColor, invert(ifSet(secondaryColor, adjustHue(primaryColor, -120))))` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral, neo, neo-dark | gitgraph |
-| `calloutBkg` | `--mermaid-calloutBkg` | derived | color | `primaryColor` | `primaryColor` | default | gitgraph |
-| `calloutTextColor` | `--mermaid-calloutTextColor` | derived | color | `primaryTextColor` | `primaryTextColor` | default | gitgraph |
-| `calloutBorder` | `--mermaid-calloutBorder` | derived | color | `primaryBorderColor` | `primaryBorderColor` | redux-color, redux, redux-dark, redux-dark-color, default, dark, forest, neutral, neo, neo-dark | gitgraph, architecture |
+| `badgeBkg` | `--mermaid-badgeBkg` | derived | color | `ifSet(secondaryColor, adjustHue(primaryColor, -120))` | `ifSet(secondaryColor, adjustHue(primaryColor, -120))` | redux-color, redux, redux-dark, redux-dark-color, dark, forest, neutral, neo, neo-dark | gitgraph, venn |
+| `badgeTextColor` | `--mermaid-badgeTextColor` | derived | color | `ifSet(secondaryTextColor, invert(ifSet(secondaryColor, adjustHue(primaryColor, -120))))` | `ifSet(secondaryTextColor, invert(ifSet(secondaryColor, adjustHue(primaryColor, -120))))` | redux-color, redux, redux-dark, redux-dark-color, dark, forest, neutral, neo, neo-dark | gitgraph |
+| `calloutBkg` | `--mermaid-calloutBkg` | derived | color | `primaryColor` | `primaryColor` | | gitgraph |
+| `calloutTextColor` | `--mermaid-calloutTextColor` | derived | color | `primaryTextColor` | `primaryTextColor` | | gitgraph |
+| `calloutBorder` | `--mermaid-calloutBorder` | derived | color | `primaryBorderColor` | `primaryBorderColor` | redux-color, redux, redux-dark, redux-dark-color, dark, forest, neutral, neo, neo-dark | gitgraph, architecture |
 | `rowBkg` | `--mermaid-rowBkg` | derived | color | `lightenHsl(mainBkg, 75%)` | `lightenHsl(mainBkg, 5%)` | default, dark, neutral | er |
 | `rowAltBkg` | `--mermaid-rowAltBkg` | derived | color | `lightenHsl(mainBkg, 5%)` | `darkenHsl(mainBkg, 10%)` | default, dark, forest, neutral | er |
 | `linkLabelBkg` | `--mermaid-linkLabelBkg` | derived | color | `edgeLabelBackground` | `edgeLabelBackground` | | er, requirement |
-| `nestedBkg` | `--mermaid-nestedBkg` | derived | color | `tertiaryColor` | `tertiaryColor` | default, dark, forest, neutral | state |
+| `nestedBkg` | `--mermaid-nestedBkg` | derived | color | `tertiaryColor` | `tertiaryColor` | forest, neutral | state |
 | `embedBkg` | `--mermaid-embedBkg` | derived | color | `background` | `background` | | flowchart, state |
-| `canvasBkg` | `--mermaid-canvasBkg` | derived | color | `background` | `background` | default | state, wardley, xychart |
-| `canvasLineColor` | `--mermaid-canvasLineColor` | derived | color | `lineColor` | `lineColor` | default, dark | cynefin, wardley, eventmodeling, requirement |
-| `canvasTextColor` | `--mermaid-canvasTextColor` | derived | color | `primaryTextColor` | `primaryTextColor` | default | quadrant, cynefin, wardley, xychart |
-| `canvasItemBkg` | `--mermaid-canvasItemBkg` | derived | color | `primaryColor` | `primaryColor` | default | quadrant, venn |
-| `canvasItemBkg3` | `--mermaid-canvasItemBkg3` | derived | color | `tertiaryColor` | `tertiaryColor` | default | sequence, venn |
-| `canvasNodeBkg` | `--mermaid-canvasNodeBkg` | derived | color | `mainBkg` | `mainBkg` | default | state |
-| `guideLineColor` | `--mermaid-guideLineColor` | derived | color | `lineColor` | `lineColor` | default, dark, forest, neutral | gantt |
+| `canvasBkg` | `--mermaid-canvasBkg` | derived | color | `background` | `background` | | state, wardley, xychart |
+| `canvasLineColor` | `--mermaid-canvasLineColor` | derived | color | `lineColor` | `lineColor` | | cynefin, wardley, eventmodeling, requirement |
+| `canvasTextColor` | `--mermaid-canvasTextColor` | derived | color | `primaryTextColor` | `primaryTextColor` | | quadrant, cynefin, wardley, xychart |
+| `canvasItemBkg` | `--mermaid-canvasItemBkg` | derived | color | `primaryColor` | `primaryColor` | | quadrant, venn |
+| `canvasItemBkg3` | `--mermaid-canvasItemBkg3` | derived | color | `tertiaryColor` | `tertiaryColor` | | sequence, venn |
+| `canvasNodeBkg` | `--mermaid-canvasNodeBkg` | derived | color | `mainBkg` | `mainBkg` | | state |
+| `guideLineColor` | `--mermaid-guideLineColor` | derived | color | `lineColor` | `lineColor` | forest, neutral | gantt |
 | `useGradient` | `--mermaid-useGradient` | token | flag | | | all | core |
-| `gradientStart` | `--mermaid-gradientStart` | derived | color | `primaryBorderColor` | `primaryBorderColor` | redux-color, redux, redux-dark, redux-dark-color, neo, neo-dark | core |
-| `gradientStop` | `--mermaid-gradientStop` | derived | color | `secondaryBorderColor` | `secondaryBorderColor` | redux-color, redux, redux-dark, redux-dark-color, neo, neo-dark | core |
+| `gradientStart` | `--mermaid-gradientStart` | derived | color | `primaryBorderColor` | `primaryBorderColor` | redux-color, redux, redux-dark, redux-dark-color, dark, neo, neo-dark | core |
+| `gradientStop` | `--mermaid-gradientStop` | derived | color | `secondaryBorderColor` | `secondaryBorderColor` | redux-color, redux, redux-dark, redux-dark-color, dark, neo, neo-dark | core |
 
 ## Palettes
 
@@ -120,8 +123,10 @@ in v12 (D258). A theme not listed carries an empty list.
 
 | Palette | `themeVariables` names | Set by themes |
 | --- | --- | --- |
-| `borderColorArray` | `borderColorArray` | redux-color, redux-dark-color |
-| `bkgColorArray` | `bkgColorArray` | redux-color |
+| `borderColorArray` | `borderColorArray` | redux-color, redux-dark-color, default, dark |
+| `bkgColorArray` | `bkgColorArray` | redux-color, default, dark |
+| `clusterBorderArray` | `clusterBorderArray` | default, dark |
+| `clusterBkgArray` | `clusterBkgArray` | default, dark |
 | `cScale` | `cScale`, `cScale0`–`cScale11` | all |
 | `cScaleInv` | `cScaleInv`, `cScaleInv0`–`cScaleInv11` | all |
 | `cScaleLabel` | `cScaleLabel`, `cScaleLabel0`–`cScaleLabel11` | all |
@@ -144,37 +149,37 @@ flags and opacities, which are read literally.
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `flowContainerStroke` | | color | `#adadad` | `#adadad` | `#2f2f2f` | `#2f2f2f` | `#eeeebc` | `#2f2f2f` | `#b4e599` | `#e3e3e3` | `#cfbcd9` | `#b3b3b3` | `#6c6d6d` |
-| `agentflowEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `agentflowEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `flowContainerStroke` | | color | `#adadad` | `#adadad` | `#2f2f2f` | `#2f2f2f` | `#c6d3d0` | `#49595c` | `#b4e599` | `#e3e3e3` | `#cfbcd9` | `#b3b3b3` | `#6c6d6d` |
+| `agentflowEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `agentflowEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 
 ### architecture
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `archEdgeColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `archEdgeArrowColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `archEdgeColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `archEdgeArrowColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
 | `archEdgeWidth` | | length | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` |
-| `archGroupBorderColor` | | color | `#171717` | `#171717` | `#cccccc` | `#cccccc` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `archGroupBorderColor` | | color | `#171717` | `#171717` | `#cccccc` | `#cccccc` | `#6a6fdc` | `#8a8ff5` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
 | `archGroupBorderWidth` | | length | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` |
 
 ### block
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `blockCompositeClusterPaint` | | flag | `false` | `false` | `false` | `false` | `true` | `true` | `true` | `true` | `true` | `false` | `false` |
-| `blockEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `blockEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `blockCompositeClusterPaint` | | flag | `false` | `false` | `false` | `false` | `false` | `false` | `true` | `true` | `true` | `false` | `false` |
+| `blockEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `blockEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 
 ### c4
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `c4RelationColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `c4BoundaryColor` | | color | `#444444` | `#444444` | `#ffffff` | `#ffffff` | `#444444` | `#cccccc` | `#444444` | `#444444` | `#444444` | `#444444` | `#cccccc` |
-| `c4TitleColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `c4EdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `c4EdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `c4RelationColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `c4BoundaryColor` | | color | `#444444` | `#444444` | `#ffffff` | `#ffffff` | `#444444` | `#8a8ff5` | `#444444` | `#444444` | `#444444` | `#444444` | `#cccccc` |
+| `c4TitleColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `c4EdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `c4EdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 | `c4PersonColor` | | color | `#08427b` | `#08427b` | `#449ff4` | `#449ff4` | `#08427b` | `#449ff4` | `#08427b` | `#08427b` | `#08427b` | `#08427b` | `#449ff4` |
 | `c4PersonBorder` | | color | `#073b6f` | `#073b6f` | `#0a7fe5` | `#0a7fe5` | `#073b6f` | `#0a7fe5` | `#073b6f` | `#073b6f` | `#073b6f` | `#073b6f` | `#0a7fe5` |
 | `c4SoftwareSystemColor` | | color | `#1168bd` | `#1168bd` | `#51a0ec` | `#51a0ec` | `#1168bd` | `#51a0ec` | `#1168bd` | `#1168bd` | `#1168bd` | `#1168bd` | `#51a0ec` |
@@ -192,15 +197,15 @@ flags and opacities, which are read literally.
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `classText` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#cccccc` |
-| `classEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `classEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `classMarkerStrokeWidth` | | length | `2` | `2` | `2` | `2` | `1` | `1` | `1` | `1` | `1` | `2` | `2` |
-| `classFilledMarkerStrokeWidth` | | length | `0` | `0` | `0` | `0` | `1` | `1` | `1` | `1` | `1` | `0` | `0` |
-| `extensionMarkerLength` | | length | `8` | `8` | `8` | `8` | `17` | `17` | `17` | `17` | `17` | `8` | `8` |
-| `extensionMarkerGap` | | length | `8.25` | `8.25` | `8.25` | `8.25` | `0.25` | `0.25` | `0.25` | `0.25` | `0.25` | `8.25` | `8.25` |
-| `compositionMarkerGap` | | length | `2.75` | `2.75` | `2.75` | `2.75` | `0.25` | `0.25` | `0.25` | `0.25` | `0.25` | `2.75` | `2.75` |
-| `dependencyMarkerGap` | | length | `4` | `4` | `4` | `4` | `1` | `1` | `1` | `1` | `1` | `4` | `4` |
+| `classText` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#cccccc` |
+| `classEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `classEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `classMarkerStrokeWidth` | | length | `2` | `2` | `2` | `2` | `2` | `2` | `1` | `1` | `1` | `2` | `2` |
+| `classFilledMarkerStrokeWidth` | | length | `0` | `0` | `0` | `0` | `0` | `0` | `1` | `1` | `1` | `0` | `0` |
+| `extensionMarkerLength` | | length | `8` | `8` | `8` | `8` | `8` | `8` | `17` | `17` | `17` | `8` | `8` |
+| `extensionMarkerGap` | | length | `8.25` | `8.25` | `8.25` | `8.25` | `8.25` | `8.25` | `0.25` | `0.25` | `0.25` | `8.25` | `8.25` |
+| `compositionMarkerGap` | | length | `2.75` | `2.75` | `2.75` | `2.75` | `2.75` | `2.75` | `0.25` | `0.25` | `0.25` | `2.75` | `2.75` |
+| `dependencyMarkerGap` | | length | `4` | `4` | `4` | `4` | `4` | `4` | `1` | `1` | `1` | `4` | `4` |
 | `classTerminalFontSize` | | length | `11` | `11` | `11` | `11` | `11` | `11` | `11` | `11` | `11` | `11` | `11` |
 
 ### cynefin
@@ -212,11 +217,11 @@ flags and opacities, which are read literally.
 | `cynefinChaoticBg` | `cynefin.chaoticBg` | color | `#FBE9E7` | `#FBE9E7` | `#BF360C` | `#BF360C` | `#FBE9E7` | `#BF360C` | `#FBE9E7` | `#FBE9E7` | `#FBE9E7` | `#FBE9E7` | `#BF360C` |
 | `cynefinClearBg` | `cynefin.clearBg` | color | `#FFF8E1` | `#FFF8E1` | `#F57F17` | `#F57F17` | `#FFF8E1` | `#F57F17` | `#FFF8E1` | `#FFF8E1` | `#FFF8E1` | `#FFF8E1` | `#F57F17` |
 | `cynefinConfusionBg` | `cynefin.confusionBg` | color | `#F3E5F5` | `#F3E5F5` | `#4A148C` | `#4A148C` | `#F3E5F5` | `#4A148C` | `#F3E5F5` | `#F3E5F5` | `#F3E5F5` | `#F3E5F5` | `#4A148C` |
-| `cynefinBoundaryColor` | `cynefin.boundaryColor` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `cynefinBoundaryColor` | `cynefin.boundaryColor` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
 | `cynefinCliffColor` | `cynefin.cliffColor` | color | `#8B0000` | `#8B0000` | `#FF6B6B` | `#FF6B6B` | `#8B0000` | `#FF6B6B` | `#8B0000` | `#8B0000` | `#8B0000` | `#8B0000` | `#FF6B6B` |
-| `cynefinArrowColor` | `cynefin.arrowColor` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `cynefinTextColor` | `cynefin.textColor` | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `cynefinLabelColor` | `cynefin.labelColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `cynefinArrowColor` | `cynefin.arrowColor` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `cynefinTextColor` | `cynefin.textColor` | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `cynefinLabelColor` | `cynefin.labelColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
 | `cynefinDomainFontSize` | `cynefin.domainFontSize` | length | `16` | `16` | `16` | `16` | `16` | `16` | `16` | `16` | `16` | `16` | `16` |
 | `cynefinItemFontSize` | `cynefin.itemFontSize` | length | `12` | `12` | `12` | `12` | `12` | `12` | `12` | `12` | `12` | `12` | `12` |
 | `cynefinBoundaryWidth` | `cynefin.boundaryWidth` | length | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` |
@@ -227,14 +232,14 @@ flags and opacities, which are read literally.
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `rowOdd` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ffffff` | `#2c2d2d` | `#ffffff` | `#ffffff` | `#ffffff` | `#ffffff` | `#2a2020` |
-| `rowEven` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#f1f1ff` | `#060606` | `#f4f9e9` | `#f4f4f4` | `#fffcf6` | `#ffffff` | `#2a2020` |
-| `erEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `erEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `erMarkerFill` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ffffff` | `#ffffff` | `#ffffff` | `#ffffff` | `#ffffff` | `#ffffff` | `#2a2020` |
-| `erRowOddTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `erRowEvenTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `erZeroOrMoreCircleOffset` | | length | `28` | `28` | `28` | `28` | `30` | `30` | `30` | `30` | `30` | `28` | `28` |
+| `rowOdd` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ffffff` | `#1b1c2c` | `#ffffff` | `#ffffff` | `#ffffff` | `#ffffff` | `#2a2020` |
+| `rowEven` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#f7f8ff` | `#20223a` | `#f4f9e9` | `#f4f4f4` | `#fffcf6` | `#ffffff` | `#2a2020` |
+| `erEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `erEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `erMarkerFill` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#f0f1fe` | `#23254a` | `#ffffff` | `#ffffff` | `#ffffff` | `#ffffff` | `#2a2020` |
+| `erRowOddTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `erRowEvenTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `erZeroOrMoreCircleOffset` | | length | `28` | `28` | `28` | `28` | `28` | `28` | `30` | `30` | `30` | `28` | `28` |
 
 ### eventmodeling
 
@@ -250,84 +255,84 @@ flags and opacities, which are read literally.
 | `emCommandStroke` | | color | `#679ac3` | `#679ac3` | `#5c6d8c` | `#5c6d8c` | `#679ac3` | `#5c6d8c` | `#679ac3` | `#679ac3` | `#679ac3` | `#679ac3` | `#5c6d8c` |
 | `emEventFill` | | color | `#ffb778` | `#ffb778` | `#7c5f3e` | `#7c5f3e` | `#ffb778` | `#7c5f3e` | `#ffb778` | `#ffb778` | `#ffb778` | `#ffb778` | `#7c5f3e` |
 | `emEventStroke` | | color | `#c19a0f` | `#c19a0f` | `#8c755c` | `#8c755c` | `#c19a0f` | `#8c755c` | `#c19a0f` | `#c19a0f` | `#c19a0f` | `#c19a0f` | `#8c755c` |
-| `emSwimlaneBackgroundOdd` | | color | `#fafafa` | `#fafafa` | `#404040` | `#404040` | `#fafafa` | `#404040` | `#fafafa` | `#fafafa` | `#fafafa` | `#fafafa` | `#404040` |
-| `emSwimlaneBackgroundStroke` | | color | `#f0f0f0` | `#f0f0f0` | `#525252` | `#525252` | `#f0f0f0` | `#525252` | `#f0f0f0` | `#f0f0f0` | `#f0f0f0` | `#f0f0f0` | `#525252` |
-| `emRelationStroke` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `emArrowhead` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `emTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `emSwimlaneBackgroundOdd` | | color | `#fafafa` | `#fafafa` | `#404040` | `#404040` | `#fafafa` | `#1d1e2f` | `#fafafa` | `#fafafa` | `#fafafa` | `#fafafa` | `#404040` |
+| `emSwimlaneBackgroundStroke` | | color | `#f0f0f0` | `#f0f0f0` | `#525252` | `#525252` | `#f0f0f0` | `#2a2c45` | `#f0f0f0` | `#f0f0f0` | `#f0f0f0` | `#f0f0f0` | `#525252` |
+| `emRelationStroke` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `emArrowhead` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `emTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 
 ### flowchart
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `flowchartEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `flowchartEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `flowchartEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `flowchartEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#454a68` | `#c5c8e2` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 
 ### gantt
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `sectionBkgColor` | | color | `#f4a8ff` | `#bfbfbf` | `#000000` | `#f4a8ff` | `#9898d1` | `#000000` | `#98b25c` | `#aeaeae` | `#d1bb8b` | `#8b8bf9` | `#000000` |
+| `sectionBkgColor` | | color | `#f4a8ff` | `#bfbfbf` | `#000000` | `#f4a8ff` | `#a9adf0` | `#a9adf0` | `#98b25c` | `#aeaeae` | `#d1bb8b` | `#8b8bf9` | `#000000` |
 | `altSectionBkgColor` | | color | `white` | `white` | `white` | `white` | `white` | `white` | `white` | `white` | `white` | `white` | `white` |
-| `sectionBkgColor2` | | color | `#f4a8ff` | `#bfbfbf` | `#000000` | `#f4a8ff` | `#9898d1` | `#000000` | `#98b25c` | `#aeaeae` | `#d1bb8b` | `#8b8bf9` | `#000000` |
+| `sectionBkgColor2` | | color | `#f4a8ff` | `#bfbfbf` | `#000000` | `#f4a8ff` | `#a9adf0` | `#a9adf0` | `#98b25c` | `#aeaeae` | `#d1bb8b` | `#8b8bf9` | `#000000` |
 | `excludeBkgColor` | | color | `#eeeeee` | `#eeeeee` | `#eeeeee` | `#eeeeee` | `#eeeeee` | `#eeeeee` | `#eeeeee` | `#eeeeee` | `#eeeeee` | `#eeeeee` | `#eeeeee` |
 | `gridColor` | | color | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` |
 | `todayLineColor` | | color | `red` | `red` | `red` | `red` | `red` | `red` | `red` | `red` | `red` | `red` | `red` |
-| `vertLineColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#b3b3b3` | `#cccccc` |
-| `taskBkgColor` | | color | `#cccccc` | `#cccccc` | `#1f2020` | `#1f2020` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#cccccc` | `#1f2020` |
-| `taskBorderColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `activeTaskBkgColor` | | color | `#ffffff` | `#ffffff` | `#595c5c` | `#595c5c` | `#ffffff` | `#595c5c` | `#fafcf5` | `#ffffff` | `#ffffff` | `#ffffff` | `#595c5c` |
-| `activeTaskBorderColor` | | color | `#cccccc` | `#cccccc` | `#1f2020` | `#1f2020` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#cccccc` | `#1f2020` |
-| `doneTaskBkgColor` | | color | `lightgrey` | `lightgrey` | `#38383e` | `#38383e` | `lightgrey` | `#474949` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `#584343` |
+| `vertLineColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#b3b3b3` | `#cccccc` |
+| `taskBkgColor` | | color | `#cccccc` | `#cccccc` | `#1f2020` | `#1f2020` | `#f0f1fe` | `#23254a` | `#cde498` | `#eeeeee` | `#fff4dd` | `#cccccc` | `#1f2020` |
+| `taskBorderColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#6a6fdc` | `#8a8ff5` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `activeTaskBkgColor` | | color | `#ffffff` | `#ffffff` | `#595c5c` | `#595c5c` | `#ffffff` | `#33366d` | `#fafcf5` | `#ffffff` | `#ffffff` | `#ffffff` | `#595c5c` |
+| `activeTaskBorderColor` | | color | `#cccccc` | `#cccccc` | `#1f2020` | `#1f2020` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#cccccc` | `#1f2020` |
+| `doneTaskBkgColor` | | color | `lightgrey` | `lightgrey` | `#38383e` | `#38383e` | `lightgrey` | `#3d4181` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `#584343` |
 | `doneTaskBorderColor` | | color | `grey` | `grey` | `grey` | `grey` | `grey` | `grey` | `grey` | `grey` | `grey` | `grey` | `grey` |
 | `critBkgColor` | | color | `red` | `red` | `red` | `red` | `red` | `#990000` | `red` | `red` | `red` | `red` | `red` |
 | `critBorderColor` | | color | `#ff8888` | `#ff8888` | `#ff8888` | `#ff8888` | `#ff8888` | `#ff8888` | `#ff8888` | `#ff8888` | `#ff8888` | `#ff8888` | `#ff8888` |
-| `taskTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `critTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `black` | `#cccccc` | `#000000` | `#000000` | `black` | `#333333` | `#cccccc` |
-| `taskTextOutsideColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `taskTextDarkColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `white` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `taskTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `critTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `black` | `#e8e9f7` | `#000000` | `#000000` | `black` | `#333333` | `#cccccc` |
+| `taskTextOutsideColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `taskTextDarkColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 
 ### gitgraph
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `commitLabelColor` | | color | `#333333` | `#333333` | `#b8b6b6` | `#b8b6b6` | `#000021` | `#b8b6b6` | `#32004d` | `#030303` | `#0b2200` | `#333333` | `#b8b6b6` |
-| `commitLabelBackground` | | color | `#cccccc` | `#cccccc` | `#474949` | `#474949` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f4ddff` | `#cccccc` | `#474949` |
+| `commitLabelColor` | | color | `#333333` | `#333333` | `#b8b6b6` | `#b8b6b6` | `#0e010f` | `#b8b6b6` | `#32004d` | `#030303` | `#0b2200` | `#333333` | `#b8b6b6` |
+| `commitLabelBackground` | | color | `#cccccc` | `#cccccc` | `#474949` | `#474949` | `#f1fef0` | `#1b3033` | `#cdffb2` | `#fcfcfc` | `#f4ddff` | `#cccccc` | `#474949` |
 | `commitLabelFontSize` | | length | `10` | `10` | `10` | `10` | `10` | `10` | `10` | `10` | `10` | `10` | `10` |
-| `tagLabelColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `tagLabelBackground` | | color | `#cccccc` | `#cccccc` | `#1f2020` | `#1f2020` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#cccccc` | `#1f2020` |
-| `tagLabelBorder` | | color | `#171717` | `#171717` | `#cccccc` | `#cccccc` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `tagLabelColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `tagLabelBackground` | | color | `#cccccc` | `#cccccc` | `#1f2020` | `#1f2020` | `#f0f1fe` | `#23254a` | `#cde498` | `#eeeeee` | `#fff4dd` | `#cccccc` | `#1f2020` |
+| `tagLabelBorder` | | color | `#171717` | `#171717` | `#cccccc` | `#cccccc` | `#6a6fdc` | `#8a8ff5` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
 | `tagBorder` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
 | `tagLabelFontSize` | | length | `10` | `10` | `10` | `10` | `10` | `10` | `10` | `10` | `10` | `10` | `10` |
-| `commitLineColor` | | color | `#BDBCCC` | `#BDBCCC` | `#BDBCCC` | `#BDBCCC` | `currentColor` | `#d3d3d3` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
-| `gitCherryPickInk` | | color | `#ffffff` | `#ffffff` | `#000000` | `#000000` | `currentColor` | `#000000` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#000000` |
-| `gitCommitRadius` | | length | `7` | `7` | `7` | `7` | `10` | `10` | `10` | `10` | `10` | `10` | `10` |
-| `gitLaneShift` | | length | `9` | `9` | `9` | `9` | `0` | `0` | `0` | `0` | `0` | `0` | `0` |
-| `gitBranchLabelPaddingX` | | length | `16` | `16` | `16` | `16` | `0` | `0` | `0` | `0` | `0` | `0` | `0` |
-| `gitBranchLabelPaddingY` | | length | `12` | `12` | `12` | `12` | `0` | `0` | `0` | `0` | `0` | `0` | `0` |
-| `gitBranchLabelRadius` | | length | `0` | `0` | `0` | `0` | `4` | `4` | `4` | `4` | `4` | `4` | `4` |
-| `gitBranchLabelShiftX` | | length | `11` | `11` | `11` | `11` | `0` | `0` | `0` | `0` | `0` | `0` | `0` |
-| `gitBranchLabelOffsetY` | | length | `22` | `22` | `22` | `22` | `0` | `0` | `0` | `0` | `0` | `0` | `0` |
-| `gitArrowWidth` | | length | `2` | `2` | `2` | `2` | `8` | `8` | `8` | `8` | `8` | `8` | `8` |
-| `gitHighlightInnerSize` | | length | `8` | `8` | `8` | `8` | `12` | `12` | `12` | `12` | `12` | `12` | `12` |
-| `gitMergeRadius` | | length | `5` | `5` | `5` | `5` | `6` | `6` | `6` | `6` | `6` | `6` | `6` |
-| `gitReverseCrossSize` | | length | `4` | `4` | `4` | `4` | `5` | `5` | `5` | `5` | `5` | `5` | `5` |
-| `gitCherryPickDotRadius` | | length | `2.5` | `2.5` | `2.5` | `2.5` | `2.75` | `2.75` | `2.75` | `2.75` | `2.75` | `2.75` | `2.75` |
-| `gitNodeColors` | | flag | `true` | `true` | `true` | `true` | `false` | `false` | `false` | `false` | `false` | `true` | `true` |
-| `gitPaletteColors` | | flag | `false` | `false` | `false` | `false` | `true` | `true` | `true` | `true` | `true` | `true` | `true` |
+| `commitLineColor` | | color | `#BDBCCC` | `#BDBCCC` | `#BDBCCC` | `#BDBCCC` | `#BDBCCC` | `#BDBCCC` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
+| `gitCherryPickInk` | | color | `#ffffff` | `#ffffff` | `#000000` | `#000000` | `#ffffff` | `#000000` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#000000` |
+| `gitCommitRadius` | | length | `7` | `7` | `7` | `7` | `7` | `7` | `10` | `10` | `10` | `10` | `10` |
+| `gitLaneShift` | | length | `9` | `9` | `9` | `9` | `9` | `9` | `0` | `0` | `0` | `0` | `0` |
+| `gitBranchLabelPaddingX` | | length | `16` | `16` | `16` | `16` | `16` | `16` | `0` | `0` | `0` | `0` | `0` |
+| `gitBranchLabelPaddingY` | | length | `12` | `12` | `12` | `12` | `12` | `12` | `0` | `0` | `0` | `0` | `0` |
+| `gitBranchLabelRadius` | | length | `0` | `0` | `0` | `0` | `0` | `0` | `4` | `4` | `4` | `4` | `4` |
+| `gitBranchLabelShiftX` | | length | `11` | `11` | `11` | `11` | `11` | `11` | `0` | `0` | `0` | `0` | `0` |
+| `gitBranchLabelOffsetY` | | length | `22` | `22` | `22` | `22` | `22` | `22` | `0` | `0` | `0` | `0` | `0` |
+| `gitArrowWidth` | | length | `2` | `2` | `2` | `2` | `2` | `2` | `8` | `8` | `8` | `8` | `8` |
+| `gitHighlightInnerSize` | | length | `8` | `8` | `8` | `8` | `8` | `8` | `12` | `12` | `12` | `12` | `12` |
+| `gitMergeRadius` | | length | `5` | `5` | `5` | `5` | `5` | `5` | `6` | `6` | `6` | `6` | `6` |
+| `gitReverseCrossSize` | | length | `4` | `4` | `4` | `4` | `4` | `4` | `5` | `5` | `5` | `5` | `5` |
+| `gitCherryPickDotRadius` | | length | `2.5` | `2.5` | `2.5` | `2.5` | `2.5` | `2.5` | `2.75` | `2.75` | `2.75` | `2.75` | `2.75` |
+| `gitNodeColors` | | flag | `true` | `true` | `true` | `true` | `true` | `true` | `false` | `false` | `false` | `true` | `true` |
+| `gitPaletteColors` | | flag | `false` | `false` | `false` | `false` | `false` | `false` | `true` | `true` | `true` | `true` | `true` |
 
 ### journey
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `fillType0` | | color | `#fdf4ff` | `#ececfe` | `#1f2020` | `#701a75` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ececfe` | `#1f2020` |
-| `fillType1` | | color | `#f0fdfa` | `#e9e9f1` | `#474949` | `#134e4a` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f4ddff` | `#e9e9f1` | `#474949` |
-| `fillType2` | | color | `#fff7ed` | `#feecfd` | `#1f1f20` | `#7c2d12` | `#ffecfe` | `#1f1f20` | `#98e4b4` | `#eeeeee` | `#e6ffdd` | `#feecfd` | `#1f1f20` |
-| `fillType3` | | color | `#ecfeff` | `#f1e9f0` | `#474749` | `#581c87` | `#deffe0` | `#474749` | `#b2ffe9` | `#fcfcfc` | `#ffdde6` | `#f1e9f0` | `#474749` |
-| `fillType4` | | color | `#f0fdf4` | `#ecfefd` | `#1f201f` | `#14532d` | `#ecfffe` | `#1f201f` | `#e4aa98` | `#eeeeee` | `#ffddea` | `#ecfefd` | `#1f201f` |
-| `fillType5` | | color | `#f5f3ff` | `#e9f1f0` | `#474947` | `#4c1d95` | `#ffdee0` | `#474947` | `#ffdfb2` | `#fcfcfc` | `#ddeaff` | `#e9f1f0` | `#474947` |
-| `fillType6` | | color | `#fef2f2` | `#feeeec` | `#201f20` | `#7f1d1d` | `#ffefec` | `#201f20` | `#98c3e4` | `#eeeeee` | `#ddfff9` | `#feeeec` | `#201f20` |
-| `fillType7` | | color | `#fefce8` | `#f1eae9` | `#494749` | `#713f12` | `#defbff` | `#494749` | `#b2c3ff` | `#fcfcfc` | `#fff9dd` | `#f1eae9` | `#494749` |
+| `fillType0` | | color | `#fdf4ff` | `#ececfe` | `#1f2020` | `#701a75` | `#f0f1fe` | `#23254a` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ececfe` | `#1f2020` |
+| `fillType1` | | color | `#f0fdfa` | `#e9e9f1` | `#474949` | `#134e4a` | `#feeaf2` | `#481c33` | `#cdffb2` | `#fcfcfc` | `#f4ddff` | `#e9e9f1` | `#474949` |
+| `fillType2` | | color | `#fff7ed` | `#feecfd` | `#1f1f20` | `#7c2d12` | `#e7f5e0` | `#1c360a` | `#98e4b4` | `#eeeeee` | `#e6ffdd` | `#feecfd` | `#1f1f20` |
+| `fillType3` | | color | `#ecfeff` | `#f1e9f0` | `#474749` | `#581c87` | `#f2edfe` | `#34244d` | `#b2ffe9` | `#fcfcfc` | `#ffdde6` | `#f1e9f0` | `#474749` |
+| `fillType4` | | color | `#f0fdf4` | `#ecfefd` | `#1f201f` | `#14532d` | `#fdebee` | `#4b1b29` | `#e4aa98` | `#eeeeee` | `#ffddea` | `#ecfefd` | `#1f201f` |
+| `fillType5` | | color | `#f5f3ff` | `#e9f1f0` | `#474947` | `#4c1d95` | `#e2f7e5` | `#083818` | `#ffdfb2` | `#fcfcfc` | `#ddeaff` | `#e9f1f0` | `#474947` |
+| `fillType6` | | color | `#fef2f2` | `#feeeec` | `#201f20` | `#7f1d1d` | `#e7f1fe` | `#102e52` | `#98c3e4` | `#eeeeee` | `#ddfff9` | `#feeeec` | `#201f20` |
+| `fillType7` | | color | `#fefce8` | `#f1eae9` | `#494749` | `#713f12` | `#d9f7fc` | `#01353c` | `#b2c3ff` | `#fcfcfc` | `#fff9dd` | `#f1eae9` | `#494749` |
 | `faceColor` | | color | `#fff8dc` | `#fff8dc` | `#fff8dc` | `#fff8dc` | `#fff8dc` | `#fff8dc` | `#fff8dc` | `#fff8dc` | `#fff8dc` | `#fff8dc` | `#fff8dc` |
 | `actor0` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
 | `actor1` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
@@ -342,90 +347,90 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `jsonHeaderBkg0` | | color | `#fdf4ff` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `jsonHeaderBkg1` | | color | `#f0fdfa` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `jsonHeaderBkg2` | | color | `#fff7ed` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `jsonHeaderBkg3` | | color | `#ecfeff` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `jsonHeaderBkg4` | | color | `#f0fdf4` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `jsonHeaderBkg5` | | color | `#f5f3ff` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `jsonHeaderBkg6` | | color | `#fef2f2` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `jsonHeaderBkg7` | | color | `#fefce8` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `jsonHeaderBkg8` | | color | `#eef2ff` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `jsonHeaderBkg9` | | color | `#f7fee7` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `jsonHeaderBkg10` | | color | `#f0f9ff` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `jsonHeaderBkg11` | | color | `#fff1f2` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `jsonBorder0` | | color | `#e879f9` | `#28253d` | `#cccccc` | `#e879f9` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonBorder1` | | color | `#2dd4bf` | `#28253d` | `#cccccc` | `#2dd4bf` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonBorder2` | | color | `#fb923c` | `#28253d` | `#cccccc` | `#fb923c` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonBorder3` | | color | `#22d3ee` | `#28253d` | `#cccccc` | `#22d3ee` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonBorder4` | | color | `#4ade80` | `#28253d` | `#cccccc` | `#4ade80` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonBorder5` | | color | `#a78bfa` | `#28253d` | `#cccccc` | `#a78bfa` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonBorder6` | | color | `#f87171` | `#28253d` | `#cccccc` | `#f87171` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonBorder7` | | color | `#facc15` | `#28253d` | `#cccccc` | `#facc15` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonBorder8` | | color | `#818cf8` | `#28253d` | `#cccccc` | `#818cf8` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonBorder9` | | color | `#a3e635` | `#28253d` | `#cccccc` | `#a3e635` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonBorder10` | | color | `#38bdf8` | `#28253d` | `#cccccc` | `#38bdf8` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonBorder11` | | color | `#fb7185` | `#28253d` | `#cccccc` | `#fb7185` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonHeaderTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `jsonBoxBkg` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
-| `jsonRowSeparator` | | color | `#e5e5e8` | `#e5e5e8` | `#272729` | `#272729` | `#e8e8fd` | `#343535` | `#c9de98` | `#ebebeb` | `#faf0d9` | `#f6f6f6` | `#3d3535` |
+| `jsonHeaderBkg0` | | color | `#fdf4ff` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#f0f1fe` | `#23254a` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `jsonHeaderBkg1` | | color | `#f0fdfa` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#feeaf2` | `#481c33` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `jsonHeaderBkg2` | | color | `#fff7ed` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#e7f5e0` | `#1c360a` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `jsonHeaderBkg3` | | color | `#ecfeff` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#f2edfe` | `#34244d` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `jsonHeaderBkg4` | | color | `#f0fdf4` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#fdebee` | `#4b1b29` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `jsonHeaderBkg5` | | color | `#f5f3ff` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#e2f7e5` | `#083818` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `jsonHeaderBkg6` | | color | `#fef2f2` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#e7f1fe` | `#102e52` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `jsonHeaderBkg7` | | color | `#fefce8` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#d9f7fc` | `#01353c` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `jsonHeaderBkg8` | | color | `#eef2ff` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffece3` | `#4b1f08` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `jsonHeaderBkg9` | | color | `#f7fee7` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#e1f3fe` | `#013249` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `jsonHeaderBkg10` | | color | `#f0f9ff` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#feebe9` | `#4d1c1a` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `jsonHeaderBkg11` | | color | `#fff1f2` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#faeafe` | `#3e2045` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `jsonBorder0` | | color | `#e879f9` | `#28253d` | `#cccccc` | `#e879f9` | `#6a6fdc` | `#8a8ff5` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonBorder1` | | color | `#2dd4bf` | `#28253d` | `#cccccc` | `#2dd4bf` | `#b8217c` | `#ff98ca` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonBorder2` | | color | `#fb923c` | `#28253d` | `#cccccc` | `#fb923c` | `#4e950a` | `#76ba4b` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonBorder3` | | color | `#22d3ee` | `#28253d` | `#cccccc` | `#22d3ee` | `#8044cb` | `#c9adfe` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonBorder4` | | color | `#4ade80` | `#28253d` | `#cccccc` | `#4ade80` | `#da3870` | `#f57597` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonBorder5` | | color | `#a78bfa` | `#28253d` | `#cccccc` | `#a78bfa` | `#06823b` | `#66da85` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonBorder6` | | color | `#f87171` | `#28253d` | `#cccccc` | `#f87171` | `#047df1` | `#60a7ff` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonBorder7` | | color | `#facc15` | `#28253d` | `#cccccc` | `#facc15` | `#117988` | `#16d5ee` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonBorder8` | | color | `#818cf8` | `#28253d` | `#cccccc` | `#818cf8` | `#cf5500` | `#f47f46` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonBorder9` | | color | `#a3e635` | `#28253d` | `#cccccc` | `#a3e635` | `#0275a3` | `#6bcafe` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonBorder10` | | color | `#38bdf8` | `#28253d` | `#cccccc` | `#38bdf8` | `#de3b3d` | `#f97770` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonBorder11` | | color | `#fb7185` | `#28253d` | `#cccccc` | `#fb7185` | `#9c36b1` | `#eb9afd` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonHeaderTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `jsonBoxBkg` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#f0f1fe` | `#23254a` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
+| `jsonRowSeparator` | | color | `#e5e5e8` | `#e5e5e8` | `#272729` | `#272729` | `#e0e1fa` | `#2f325f` | `#c9de98` | `#ebebeb` | `#faf0d9` | `#f6f6f6` | `#3d3535` |
 | `jsonKeyColor` | | color | `#4b48c9` | `#4b48c9` | `#a5b4fc` | `#a5b4fc` | `#4b48c9` | `#a5b4fc` | `#4b48c9` | `#4b48c9` | `#4b48c9` | `#4b48c9` | `#a5b4fc` |
-| `jsonStringColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `jsonNumberColor` | | color | `#b4530a` | `#b4530a` | `#fdba74` | `#fdba74` | `#333333` | `#fdba74` | `#000000` | `#000000` | `#b4530a` | `#b4530a` | `#fdba74` |
+| `jsonStringColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `jsonNumberColor` | | color | `#b4530a` | `#b4530a` | `#fdba74` | `#fdba74` | `#1f2240` | `#fdba74` | `#000000` | `#000000` | `#b4530a` | `#b4530a` | `#fdba74` |
 | `jsonBooleanColor` | | color | `#0b7a5c` | `#0b7a5c` | `#5eead4` | `#5eead4` | `#0b7a5c` | `#5eead4` | `#000000` | `#0b7a5c` | `#0b7a5c` | `#0b7a5c` | `#5eead4` |
 | `jsonNullColor` | | color | `#6b6880` | `#6b6880` | `#a8a5be` | `#a8a5be` | `#6b6880` | `#a8a5be` | `#000000` | `#6b6880` | `#6b6880` | `#6b6880` | `#a8a5be` |
 | `jsonSummaryColor` | | color | `#5c5a72` | `#5c5a72` | `#b4b2c6` | `#b4b2c6` | `#5c5a72` | `#b4b2c6` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#b4b2c6` |
-| `jsonSwatchBorder` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `jsonEdgeColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `jsonSwatchBorder` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#6a6fdc` | `#8a8ff5` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `jsonEdgeColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
 | `jsonCollapsedColor` | | color | `#5c5a72` | `#5c5a72` | `#bdbccc` | `#bdbccc` | `#5c5a72` | `#b4b2c6` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#b4b2c6` |
 
 ### kanban
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `kanbanColumn0` | | color | `#fadbff` | `#d9d9d9` | `#000000` | `#ee75ff` | `#b9b9ff` | `#383a3a` | `#cde498` | `#6e6e6e` | `#ffdb90` | `#a3a3fa` | `#000000` |
-| `kanbanColumn1` | | color | `#74f1e0` | `#d9d9d9` | `#000000` | `#18e7cb` | `#ffffab` | `#3e0000` | `#cdffb2` | `#ffffff` | `#db90ff` | `#babad3` | `#000000` |
-| `kanbanColumn2` | | color | `#ffd09d` | `#d9d9d9` | `#000000` | `#ffa037` | `#e8ffb9` | `#771955` | `#e1efc0` | `#6e6e6e` | `#aac5ff` | `#fbfbb6` | `#000000` |
-| `kanbanColumn3` | | color | `#f3e5ff` | `#d9d9d9` | `#000000` | `#c17fff` | `#dcb9ff` | `#546e76` | `#a7e498` | `#d4d4d4` | `#ecff90` | `#cfa3fa` | `#000000` |
-| `kanbanColumn4` | | color | `#a9f6c6` | `#d9d9d9` | `#000000` | `#4dec8a` | `#ffb9ff` | `#754628` | `#98e4af` | `#919191` | `#b4ff90` | `#faa3fa` | `#000000` |
-| `kanbanColumn5` | | color | `#ece7ff` | `#d9d9d9` | `#000000` | `#9c81ff` | `#ffb9dc` | `#9d0e0e` | `#98e4d5` | `#b3b3b3` | `#90ffa4` | `#faa3cf` | `#000000` |
-| `kanbanColumn6` | | color | `#ffd5d5` | `#d9d9d9` | `#000000` | `#ff6f6f` | `#ffb9b9` | `#65007b` | `#98cde4` | `#f7f7f7` | `#90ffdb` | `#faa3a3` | `#000000` |
-| `kanbanColumn7` | | color | `#ffe653` | `#d9d9d9` | `#000000` | `#ecca00` | `#ffdcb9` | `#cc7801` | `#98a7e4` | `#ffffff` | `#90ecff` | `#facfa3` | `#000000` |
-| `kanbanColumn8` | | color | `#d6ddff` | `#d9d9d9` | `#a7a6a4` | `#7089ff` | `#dcffb9` | `#23760a` | `#d598e4` | `#f7f7f7` | `#c0b3ff` | `#d9fbb6` | `#a7a6a4` |
-| `kanbanColumn9` | | color | `#cef781` | `#d9d9d9` | `#000000` | `#a8f121` | `#b9ffdc` | `#2a2c41` | `#e498a7` | `#d4d4d4` | `#ff90ec` | `#a3facf` | `#000000` |
-| `kanbanColumn10` | | color | `#a7e4ff` | `#d9d9d9` | `#000000` | `#41c4ff` | `#b9ffff` | `#003ca2` | `#e4af98` | `#b3b3b3` | `#ff90b4` | `#a3fafa` | `#000000` |
-| `kanbanColumn11` | | color | `#ffd4d9` | `#d9d9d9` | `#000000` | `#ff6e81` | `#b9dcff` | `#0182cf` | `#e4d598` | `#919191` | `#ffa490` | `#a3cffa` | `#000000` |
-| `kanbanColumnLabel0` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#ffffff` | `#333333` | `#333333` | `#cccccc` |
-| `kanbanColumnLabel1` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `kanbanColumnLabel2` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#ffffff` | `#333333` | `#333333` | `#cccccc` |
-| `kanbanColumnLabel3` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#ffffff` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `kanbanColumnLabel4` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `kanbanColumnLabel5` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `kanbanColumnLabel6` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `kanbanColumnLabel7` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `kanbanColumnLabel8` | | color | `#28253d` | `#28253d` | `#000000` | `#000000` | `#333333` | `#ffffff` | `#000000` | `#000000` | `#333333` | `#333333` | `#000000` |
-| `kanbanColumnLabel9` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `kanbanColumnLabel10` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `kanbanColumnLabel11` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumn0` | | color | `#fadbff` | `#d9d9d9` | `#000000` | `#ee75ff` | `#d4d6f8` | `#7e84e8` | `#cde498` | `#6e6e6e` | `#ffdb90` | `#a3a3fa` | `#000000` |
+| `kanbanColumn1` | | color | `#74f1e0` | `#d9d9d9` | `#000000` | `#18e7cb` | `#fff1f7` | `#fb8fc1` | `#cdffb2` | `#ffffff` | `#db90ff` | `#babad3` | `#000000` |
+| `kanbanColumn2` | | color | `#ffd09d` | `#d9d9d9` | `#000000` | `#ffa037` | `#b4de9c` | `#7ac450` | `#e1efc0` | `#6e6e6e` | `#aac5ff` | `#fbfbb6` | `#000000` |
+| `kanbanColumn3` | | color | `#f3e5ff` | `#d9d9d9` | `#000000` | `#c17fff` | `#fefdff` | `#b897ff` | `#a7e498` | `#d4d4d4` | `#ecff90` | `#cfa3fa` | `#000000` |
+| `kanbanColumn4` | | color | `#a9f6c6` | `#d9d9d9` | `#000000` | `#4dec8a` | `#ffcfda` | `#fd6b8c` | `#98e4af` | `#919191` | `#b4ff90` | `#faa3fa` | `#000000` |
+| `kanbanColumn5` | | color | `#ece7ff` | `#d9d9d9` | `#000000` | `#9c81ff` | `#bcf4c9` | `#64e681` | `#98e4d5` | `#b3b3b3` | `#90ffa4` | `#faa3cf` | `#000000` |
+| `kanbanColumn6` | | color | `#ffd5d5` | `#d9d9d9` | `#000000` | `#ff6f6f` | `#c4ddfe` | `#60a5fc` | `#98cde4` | `#f7f7f7` | `#90ffdb` | `#faa3a3` | `#000000` |
+| `kanbanColumn7` | | color | `#ffe653` | `#d9d9d9` | `#000000` | `#ecca00` | `#9ef1fe` | `#38e1fe` | `#98a7e4` | `#ffffff` | `#90ecff` | `#facfa3` | `#000000` |
+| `kanbanColumn8` | | color | `#d6ddff` | `#d9d9d9` | `#a7a6a4` | `#7089ff` | `#fec8ae` | `#fc824a` | `#d598e4` | `#f7f7f7` | `#c0b3ff` | `#d9fbb6` | `#a7a6a4` |
+| `kanbanColumn9` | | color | `#cef781` | `#d9d9d9` | `#000000` | `#a8f121` | `#d7f0ff` | `#71caff` | `#e498a7` | `#d4d4d4` | `#ff90ec` | `#a3facf` | `#000000` |
+| `kanbanColumn10` | | color | `#a7e4ff` | `#d9d9d9` | `#000000` | `#41c4ff` | `#fecfcb` | `#fc7367` | `#e4af98` | `#b3b3b3` | `#ff90b4` | `#a3fafa` | `#000000` |
+| `kanbanColumn11` | | color | `#ffd4d9` | `#d9d9d9` | `#000000` | `#ff6e81` | `#fdf2ff` | `#e98cff` | `#e4d598` | `#919191` | `#ffa490` | `#a3cffa` | `#000000` |
+| `kanbanColumnLabel0` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#ffffff` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel1` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel2` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#ffffff` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel3` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel4` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel5` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel6` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel7` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel8` | | color | `#28253d` | `#28253d` | `#000000` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#000000` |
+| `kanbanColumnLabel9` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel10` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `kanbanColumnLabel11` | | color | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 
 ### mindmap
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `mindmapRoundedNodes` | | flag | `true` | `true` | `true` | `true` | `false` | `false` | `false` | `false` | `false` | `false` | `false` |
-| `mindmapOutlinedNodes` | | flag | `true` | `true` | `true` | `true` | `false` | `false` | `false` | `false` | `false` | `true` | `true` |
-| `mindmapBorderEdges` | | flag | `true` | `true` | `true` | `true` | `false` | `false` | `false` | `false` | `false` | `false` | `true` |
+| `mindmapRoundedNodes` | | flag | `true` | `true` | `true` | `true` | `true` | `true` | `false` | `false` | `false` | `false` | `false` |
+| `mindmapOutlinedNodes` | | flag | `true` | `true` | `true` | `true` | `true` | `true` | `false` | `false` | `false` | `true` | `true` |
+| `mindmapBorderEdges` | | flag | `true` | `true` | `true` | `true` | `true` | `true` | `false` | `false` | `false` | `false` | `true` |
 
 ### packet
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `packetStartByteColor` | `packet.startByteColor` | color | `black` | `black` | `#e0dfdf` | `#e0dfdf` | `black` | `#e0dfdf` | `black` | `black` | `black` | `black` | `#e0dfdf` |
-| `packetEndByteColor` | `packet.endByteColor` | color | `black` | `black` | `#e0dfdf` | `#e0dfdf` | `black` | `#e0dfdf` | `black` | `black` | `black` | `black` | `#e0dfdf` |
-| `packetLabelColor` | `packet.labelColor` | color | `black` | `black` | `#e0dfdf` | `#e0dfdf` | `black` | `#e0dfdf` | `black` | `black` | `black` | `black` | `#e0dfdf` |
-| `packetTitleColor` | `packet.titleColor` | color | `black` | `black` | `#e0dfdf` | `#e0dfdf` | `black` | `#e0dfdf` | `black` | `black` | `black` | `black` | `#e0dfdf` |
-| `packetBlockStrokeColor` | `packet.blockStrokeColor` | color | `black` | `black` | `#e0dfdf` | `#e0dfdf` | `black` | `#e0dfdf` | `black` | `black` | `black` | `black` | `#e0dfdf` |
-| `packetBlockFillColor` | `packet.blockFillColor` | color | `#efefef` | `#efefef` | `#333333` | `#333333` | `#efefef` | `#333333` | `#efefef` | `#efefef` | `#efefef` | `#efefef` | `#333333` |
+| `packetStartByteColor` | `packet.startByteColor` | color | `black` | `black` | `#e0dfdf` | `#e0dfdf` | `black` | `#e8e9f7` | `black` | `black` | `black` | `black` | `#e0dfdf` |
+| `packetEndByteColor` | `packet.endByteColor` | color | `black` | `black` | `#e0dfdf` | `#e0dfdf` | `black` | `#e8e9f7` | `black` | `black` | `black` | `black` | `#e0dfdf` |
+| `packetLabelColor` | `packet.labelColor` | color | `black` | `black` | `#e0dfdf` | `#e0dfdf` | `black` | `#e8e9f7` | `black` | `black` | `black` | `black` | `#e0dfdf` |
+| `packetTitleColor` | `packet.titleColor` | color | `black` | `black` | `#e0dfdf` | `#e0dfdf` | `black` | `#e8e9f7` | `black` | `black` | `black` | `black` | `#e0dfdf` |
+| `packetBlockStrokeColor` | `packet.blockStrokeColor` | color | `black` | `black` | `#e0dfdf` | `#e0dfdf` | `black` | `#e8e9f7` | `black` | `black` | `black` | `black` | `#e0dfdf` |
+| `packetBlockFillColor` | `packet.blockFillColor` | color | `#efefef` | `#efefef` | `#333333` | `#333333` | `#efefef` | `#13141f` | `#efefef` | `#efefef` | `#efefef` | `#efefef` | `#333333` |
 | `packetByteFontSize` | `packet.byteFontSize` | length | `10` | `10` | `10` | `10` | `10` | `10` | `10` | `10` | `10` | `10` | `10` |
 | `packetLabelFontSize` | `packet.labelFontSize` | length | `12` | `12` | `12` | `12` | `12` | `12` | `12` | `12` | `12` | `12` | `12` |
 | `packetTitleFontSize` | `packet.titleFontSize` | length | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` |
@@ -435,55 +440,55 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `pie1` | | color | `#f4a8ff` | `#ececfe` | `#1f2020` | `#f4a8ff` | `#ececff` | `#0b0000` | `#cde498` | `#f4f4f4` | `#fff4dd` | `#ececfe` | `#1f2020` |
-| `pie2` | | color | `#46ecd5` | `#e9e9f1` | `#474949` | `#46ecd5` | `#ffffde` | `#4d1037` | `#cdffb2` | `#555555` | `#f4ddff` | `#e9e9f1` | `#474949` |
-| `pie3` | | color | `#ffb86a` | `#ffffff` | `#201f1f` | `#ffb86a` | `#b9ff20` | `#3f5258` | `#e1efc0` | `#bbbbbb` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `pie4` | | color | `#dab2ff` | `#bcbcfb` | `#060606` | `#dab2ff` | `#b9b9ff` | `#4f2f1b` | `#8cb42f` | `#777777` | `#ffe3aa` | `#bcbcfb` | `#060606` |
-| `pie5` | | color | `#7bf1a8` | `#cacadd` | `#2e2f2f` | `#7bf1a8` | `#ffff45` | `#6e0a0a` | `#6aff19` | `#999999` | `#e3aaff` | `#cacadd` | `#2e2f2f` |
-| `pie6` | | color | `#c4b4ff` | `#fcfccf` | `#060606` | `#c4b4ff` | `#d9ff86` | `#3b0048` | `#33b52e` | `#dddddd` | `#c3d7ff` | `#fcfccf` | `#060606` |
-| `pie7` | | color | `#ffa2a2` | `#fbbcfb` | `#060606` | `#ffa2a2` | `#ff86ff` | `#995a01` | `#70d990` | `#ffffff` | `#c5ffaa` | `#fbbcfb` | `#060606` |
-| `pie8` | | color | `#ffdf20` | `#bcfbfb` | `#060606` | `#ffdf20` | `#20ffff` | `#154706` | `#d99070` | `#dddddd` | `#ffaac5` | `#bcfbfb` | `#060606` |
-| `pie9` | | color | `#a3b3ff` | `#feecec` | `#201f20` | `#a3b3ff` | `#ff2020` | `#161722` | `#98cde4` | `#bbbbbb` | `#ddfff4` | `#feecec` | `#201f20` |
-| `pie10` | | color | `#bbf451` | `#f98bf9` | `#000000` | `#bbf451` | `#ff20ff` | `#00296f` | `#1a6330` | `#999999` | `#a3ff77` | `#f98bf9` | `#000000` |
-| `pie11` | | color | `#74d4ff` | `#8bf9f9` | `#000000` | `#74d4ff` | `#20ff8f` | `#01629c` | `#63301a` | `#777777` | `#ff77a3` | `#8bf9f9` | `#000000` |
-| `pie12` | | color | `#ffa1ad` | `#fbbcbc` | `#060606` | `#ffa1ad` | `#ff5353` | `#1f2020` | `#1a4d63` | `#555555` | `#aaffe3` | `#fbbcbc` | `#060606` |
+| `pie1` | | color | `#f4a8ff` | `#ececfe` | `#1f2020` | `#f4a8ff` | `#a9adf0` | `#a9adf0` | `#cde498` | `#f4f4f4` | `#fff4dd` | `#ececfe` | `#1f2020` |
+| `pie2` | | color | `#46ecd5` | `#e9e9f1` | `#474949` | `#46ecd5` | `#fdc0dc` | `#fdc0dc` | `#cdffb2` | `#555555` | `#f4ddff` | `#e9e9f1` | `#474949` |
+| `pie3` | | color | `#ffb86a` | `#ffffff` | `#201f1f` | `#ffb86a` | `#97d176` | `#97d176` | `#e1efc0` | `#bbbbbb` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `pie4` | | color | `#dab2ff` | `#bcbcfb` | `#060606` | `#dab2ff` | `#dbcaff` | `#dbcaff` | `#8cb42f` | `#777777` | `#ffe3aa` | `#bcbcfb` | `#060606` |
+| `pie5` | | color | `#7bf1a8` | `#cacadd` | `#2e2f2f` | `#7bf1a8` | `#fe9db3` | `#fe9db3` | `#6aff19` | `#999999` | `#e3aaff` | `#cacadd` | `#2e2f2f` |
+| `pie6` | | color | `#c4b4ff` | `#fcfccf` | `#060606` | `#c4b4ff` | `#90eda5` | `#90eda5` | `#33b52e` | `#dddddd` | `#c3d7ff` | `#fcfccf` | `#060606` |
+| `pie7` | | color | `#ffa2a2` | `#fbbcfb` | `#060606` | `#ffa2a2` | `#92c1fd` | `#92c1fd` | `#70d990` | `#ffffff` | `#c5ffaa` | `#fbbcfb` | `#060606` |
+| `pie8` | | color | `#ffdf20` | `#bcfbfb` | `#060606` | `#ffdf20` | `#6be9fe` | `#6be9fe` | `#d99070` | `#dddddd` | `#ffaac5` | `#bcfbfb` | `#060606` |
+| `pie9` | | color | `#a3b3ff` | `#feecec` | `#201f20` | `#a3b3ff` | `#fda57c` | `#fda57c` | `#98cde4` | `#bbbbbb` | `#ddfff4` | `#feecec` | `#201f20` |
+| `pie10` | | color | `#bbf451` | `#f98bf9` | `#000000` | `#bbf451` | `#a4ddff` | `#a4ddff` | `#1a6330` | `#999999` | `#a3ff77` | `#f98bf9` | `#000000` |
+| `pie11` | | color | `#74d4ff` | `#8bf9f9` | `#000000` | `#74d4ff` | `#fda199` | `#fda199` | `#63301a` | `#777777` | `#ff77a3` | `#8bf9f9` | `#000000` |
+| `pie12` | | color | `#ffa1ad` | `#fbbcbc` | `#060606` | `#ffa1ad` | `#f3bfff` | `#f3bfff` | `#1a4d63` | `#555555` | `#aaffe3` | `#fbbcbc` | `#060606` |
 | `pieTitleTextSize` | | length | `25` | `25` | `25` | `25` | `25` | `25` | `25` | `25` | `25` | `25` | `25` |
-| `pieTitleTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `black` | `lightgrey` | `#000000` | `#333333` | `#333333` | `#333333` | `#cccccc` |
+| `pieTitleTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#333333` | `#333333` | `#333333` | `#cccccc` |
 | `pieSectionTextSize` | | length | `17` | `17` | `17` | `17` | `17` | `17` | `17` | `17` | `17` | `17` | `17` |
-| `pieSectionTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#28253d` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `pieSectionTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#28253d` | `#1f2240` | `#1f2240` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 | `pieLegendTextSize` | | length | `17` | `17` | `17` | `17` | `17` | `17` | `17` | `17` | `17` | `17` | `17` |
-| `pieLegendTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `black` | `lightgrey` | `#000000` | `#333333` | `#333333` | `#333333` | `#cccccc` |
-| `pieStrokeColor` | | color | `black` | `black` | `black` | `black` | `black` | `black` | `black` | `black` | `black` | `black` | `black` |
+| `pieLegendTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#333333` | `#333333` | `#333333` | `#cccccc` |
+| `pieStrokeColor` | | color | `black` | `black` | `black` | `black` | `#ffffff` | `#13141f` | `black` | `black` | `black` | `black` | `black` |
 | `pieStrokeWidth` | | length | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` |
-| `pieOuterStrokeColor` | | color | `black` | `black` | `black` | `black` | `black` | `black` | `black` | `black` | `black` | `black` | `black` |
-| `pieOuterStrokeWidth` | | length | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` |
-| `pieOpacity` | | opacity | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` |
+| `pieOuterStrokeColor` | | color | `black` | `black` | `black` | `black` | `#ffffff` | `#13141f` | `black` | `black` | `black` | `black` | `black` |
+| `pieOuterStrokeWidth` | | length | `2` | `2` | `2` | `2` | `0` | `0` | `2` | `2` | `2` | `2` | `2` |
+| `pieOpacity` | | opacity | `0.7` | `0.7` | `0.7` | `0.7` | `1` | `1` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` |
 
 ### quadrant
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `quadrant1Fill` | | color | `#ececfe` | `#ececfe` | `#1f2020` | `#1f2020` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ececfe` | `#1f2020` |
-| `quadrant2Fill` | | color | `#f1f1ff` | `#f1f1ff` | `#242525` | `#242525` | `#f1f1ff` | `#242525` | `#d2e99d` | `#f3f3f3` | `#fff9e2` | `#f1f1ff` | `#242525` |
-| `quadrant3Fill` | | color | `#f6f6ff` | `#f6f6ff` | `#292a2a` | `#292a2a` | `#f6f6ff` | `#292a2a` | `#d7eea2` | `#f8f8f8` | `#fffee7` | `#f6f6ff` | `#292a2a` |
-| `quadrant4Fill` | | color | `#fbfbff` | `#fbfbff` | `#2e2f2f` | `#2e2f2f` | `#fbfbff` | `#2e2f2f` | `#dcf3a7` | `#fdfdfd` | `#ffffec` | `#fbfbff` | `#2e2f2f` |
-| `quadrant1TextFill` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `quadrant2TextFill` | | color | `#232038` | `#232038` | `#dbdada` | `#dbdada` | `#0e0e00` | `#dbdada` | `#2d1662` | `#0c0c0c` | `#2e2e2e` | `#2e2e2e` | `#dbdada` |
-| `quadrant3TextFill` | | color | `#1e1b33` | `#1e1b33` | `#d6d5d5` | `#d6d5d5` | `#090900` | `#d6d5d5` | `#28115d` | `#070707` | `#292929` | `#292929` | `#d6d5d5` |
-| `quadrant4TextFill` | | color | `#19162e` | `#19162e` | `#d1d0d0` | `#d1d0d0` | `#040400` | `#d1d0d0` | `#230c58` | `#020202` | `#242424` | `#242424` | `#d1d0d0` |
-| `quadrantPointFill` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `quadrantPointTextFill` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `quadrantXAxisTextFill` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `quadrantYAxisTextFill` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `quadrantInternalBorderStrokeFill` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `quadrantExternalBorderStrokeFill` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `quadrantTitleFill` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `quadrant1Fill` | | color | `#ececfe` | `#ececfe` | `#1f2020` | `#1f2020` | `#ececfe` | `#23254a` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ececfe` | `#1f2020` |
+| `quadrant2Fill` | | color | `#f1f1ff` | `#f1f1ff` | `#242525` | `#242525` | `#f1f1ff` | `#282a4f` | `#d2e99d` | `#f3f3f3` | `#fff9e2` | `#f1f1ff` | `#242525` |
+| `quadrant3Fill` | | color | `#f6f6ff` | `#f6f6ff` | `#292a2a` | `#292a2a` | `#f6f6ff` | `#2d2f54` | `#d7eea2` | `#f8f8f8` | `#fffee7` | `#f6f6ff` | `#292a2a` |
+| `quadrant4Fill` | | color | `#fbfbff` | `#fbfbff` | `#2e2f2f` | `#2e2f2f` | `#fbfbff` | `#323459` | `#dcf3a7` | `#fdfdfd` | `#ffffec` | `#fbfbff` | `#2e2f2f` |
+| `quadrant1TextFill` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `quadrant2TextFill` | | color | `#232038` | `#232038` | `#dbdada` | `#dbdada` | `#1a1d3b` | `#e3e4f2` | `#2d1662` | `#0c0c0c` | `#2e2e2e` | `#2e2e2e` | `#dbdada` |
+| `quadrant3TextFill` | | color | `#1e1b33` | `#1e1b33` | `#d6d5d5` | `#d6d5d5` | `#151836` | `#dedfed` | `#28115d` | `#070707` | `#292929` | `#292929` | `#d6d5d5` |
+| `quadrant4TextFill` | | color | `#19162e` | `#19162e` | `#d1d0d0` | `#d1d0d0` | `#101331` | `#d9dae8` | `#230c58` | `#020202` | `#242424` | `#242424` | `#d1d0d0` |
+| `quadrantPointFill` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `quadrantPointTextFill` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `quadrantXAxisTextFill` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `quadrantYAxisTextFill` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `quadrantInternalBorderStrokeFill` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#6a6fdc` | `#8a8ff5` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `quadrantExternalBorderStrokeFill` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#6a6fdc` | `#8a8ff5` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `quadrantTitleFill` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
 
 ### radar
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `radarAxisColor` | `radar.axisColor` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `radarAxisColor` | `radar.axisColor` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
 | `radarAxisStrokeWidth` | `radar.axisStrokeWidth` | length | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` |
 | `radarAxisLabelFontSize` | `radar.axisLabelFontSize` | length | `12` | `12` | `12` | `12` | `12` | `12` | `12` | `12` | `12` | `12` | `12` |
 | `radarCurveOpacity` | `radar.curveOpacity` | opacity | `0.5` | `0.5` | `0.5` | `0.5` | `0.5` | `0.5` | `0.5` | `0.5` | `0.5` | `0.5` | `0.5` |
@@ -498,119 +503,119 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `railroadTerminalFill` | `railroad.terminalFill` | color | `#ffffde` | `#ffffde` | `#38383e` | `#38383e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#ffffde` | `#ffffde` | `#584343` |
-| `railroadTerminalStroke` | `railroad.terminalStroke` | color | `#adadad` | `#adadad` | `#2f2f2f` | `#2f2f2f` | `#eeeebc` | `#2f2f2f` | `#b4e599` | `#e3e3e3` | `#cfbcd9` | `#b3b3b3` | `#6c6d6d` |
-| `railroadTerminalTextColor` | `railroad.terminalTextColor` | color | `#28253d` | `#28253d` | `#b9b7b7` | `#b9b7b7` | `#000021` | `#e0dfdf` | `#32004d` | `#030303` | `#333333` | `#333333` | `#b9b7b7` |
-| `railroadNonTerminalFill` | `railroad.nonTerminalFill` | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
-| `railroadNonTerminalStroke` | `railroad.nonTerminalStroke` | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `railroadNonTerminalTextColor` | `railroad.nonTerminalTextColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `railroadLineColor` | `railroad.lineColor` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `railroadMarkerFill` | `railroad.markerFill` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `railroadSpecialFill` | `railroad.specialFill` | color | `#ffffff` | `#ffffff` | `#201f1f` | `#201f1f` | `#f9ffec` | `#201f1f` | `#e1efc0` | `#eeeeee` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `railroadSpecialStroke` | `railroad.specialStroke` | color | `#d9d9d9` | `#d9d9d9` | `#060606` | `#060606` | `#e3f1c7` | `#060606` | `#c3cab2` | `#d4d4d4` | `#d2d4d9` | `#e6e6e6` | `#4d4c4c` |
-| `railroadRuleNameColor` | `railroad.ruleNameColor` | color | `#28253d` | `#28253d` | `#dfe0e0` | `#dfe0e0` | `#333333` | `#f9fffe` | `#333333` | `#333333` | `#333333` | `#000000` | `#dfe0e0` |
+| `railroadTerminalFill` | `railroad.terminalFill` | color | `#ffffde` | `#ffffde` | `#38383e` | `#38383e` | `#ffffde` | `#3d4181` | `#cdffb2` | `#fcfcfc` | `#ffffde` | `#ffffde` | `#584343` |
+| `railroadTerminalStroke` | `railroad.terminalStroke` | color | `#adadad` | `#adadad` | `#2f2f2f` | `#2f2f2f` | `#c6d3d0` | `#49595c` | `#b4e599` | `#e3e3e3` | `#cfbcd9` | `#b3b3b3` | `#6c6d6d` |
+| `railroadTerminalTextColor` | `railroad.terminalTextColor` | color | `#28253d` | `#28253d` | `#b9b7b7` | `#b9b7b7` | `#1f2240` | `#e8e9f7` | `#32004d` | `#030303` | `#333333` | `#333333` | `#b9b7b7` |
+| `railroadNonTerminalFill` | `railroad.nonTerminalFill` | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#f0f1fe` | `#23254a` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
+| `railroadNonTerminalStroke` | `railroad.nonTerminalStroke` | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#6a6fdc` | `#8a8ff5` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `railroadNonTerminalTextColor` | `railroad.nonTerminalTextColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `railroadLineColor` | `railroad.lineColor` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `railroadMarkerFill` | `railroad.markerFill` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `railroadSpecialFill` | `railroad.specialFill` | color | `#ffffff` | `#ffffff` | `#201f1f` | `#201f1f` | `#f8f9fd` | `#191a29` | `#e1efc0` | `#eeeeee` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `railroadSpecialStroke` | `railroad.specialStroke` | color | `#d9d9d9` | `#d9d9d9` | `#060606` | `#060606` | `#d3d4d7` | `#474854` | `#c3cab2` | `#d4d4d4` | `#d2d4d9` | `#e6e6e6` | `#4d4c4c` |
+| `railroadRuleNameColor` | `railroad.ruleNameColor` | color | `#28253d` | `#28253d` | `#dfe0e0` | `#dfe0e0` | `#565b7a` | `#a3a7c6` | `#333333` | `#333333` | `#333333` | `#000000` | `#dfe0e0` |
 
 ### requirement
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `requirementBackground` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
-| `requirementBorderColor` | | color | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#9370db` | `#cccccc` | `#13540c` | `#999999` | `#d9cfbc` | `#000000` | `#cccccc` |
-| `requirementBorderSize` | | length | `2` | `2` | `2` | `2` | `1.3` | `1.3` | `1.3` | `1.3` | `1.3` | `2` | `2` |
-| `requirementTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#e0dfdf` |
-| `relationLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `relationColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `relationLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `requirementEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `requirementEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `relationStrokeWidth` | | length | `2` | `2` | `2` | `2` | `1` | `1` | `1` | `1` | `1` | `2` | `2` |
-| `relationArrowScale` | | length | `0.8` | `0.8` | `0.8` | `0.8` | `1` | `1` | `1` | `1` | `1` | `0.8` | `0.8` |
+| `requirementBackground` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#f0f1fe` | `#23254a` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
+| `requirementBorderColor` | | color | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#6a6fdc` | `#8a8ff5` | `#13540c` | `#999999` | `#d9cfbc` | `#000000` | `#cccccc` |
+| `requirementBorderSize` | | length | `2` | `2` | `2` | `2` | `1.5` | `1.5` | `1.3` | `1.3` | `1.3` | `2` | `2` |
+| `requirementTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#e0dfdf` |
+| `relationLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `relationColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `relationLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `requirementEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `requirementEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `relationStrokeWidth` | | length | `2` | `2` | `2` | `2` | `1.5` | `1.5` | `1` | `1` | `1` | `2` | `2` |
+| `relationArrowScale` | | length | `0.8` | `0.8` | `0.8` | `0.8` | `0.8` | `0.8` | `1` | `1` | `1` | `0.8` | `0.8` |
 
 ### sequence
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `actorTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `actorLineColor` | | color | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#9370db` | `#cccccc` | `#a6cf47` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `signalColor` | | color | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#333333` | `#d3d3d3` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
-| `signalTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
-| `labelBoxBkgColor` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
-| `labelBoxBorderColor` | | color | `#28253d` | `#28253d` | `#bdbccc` | `#bdbccc` | `#9370db` | `#cccccc` | `#326932` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `labelTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `loopTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `activationBkgColor` | | color | `#cccccc` | `#cccccc` | `#474949` | `#474949` | `#f4f4f4` | `#474949` | `#f4f4f4` | `#f4f4f4` | `#f4ddff` | `#cccccc` | `#474949` |
-| `activationBorderColor` | | color | `#b3b3b3` | `#b3b3b3` | `#3e4040` | `#3e4040` | `#666666` | `#cccccc` | `#666666` | `#666666` | `#d5c1df` | `#b3b3b3` | `#2e3030` |
-| `sequenceNumberColor` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#000000` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `rectBkgColor` | | color | `#f5f5f5` | `#f5f5f5` | `#201f1f` | `#201f1f` | `#f9ffec` | `#201f1f` | `#e1efc0` | `#eeeeee` | `#f6f9ff` | `#f5f5f5` | `#201f1f` |
-| `actorRadius` | | length | `6` | `6` | `6` | `6` | `3` | `3` | `3` | `3` | `3` | `6` | `6` |
-| `actorGlyphBand` | | length | `44` | `44` | `44` | `44` | `0` | `0` | `0` | `0` | `0` | `44` | `44` |
-| `messageEndGap` | | length | `3` | `3` | `3` | `3` | `0` | `0` | `0` | `0` | `0` | `3` | `3` |
-| `labelBoxExtraHeight` | | length | `15` | `15` | `15` | `15` | `0` | `0` | `0` | `0` | `0` | `15` | `15` |
-| `actorFooterPadding` | | length | `30` | `30` | `30` | `30` | `0` | `0` | `0` | `0` | `0` | `30` | `30` |
+| `actorTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `actorLineColor` | | color | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#c3c6dc` | `#3d405c` | `#a6cf47` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `signalColor` | | color | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#454a68` | `#c5c8e2` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
+| `signalTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
+| `labelBoxBkgColor` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#f0f1fe` | `#23254a` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
+| `labelBoxBorderColor` | | color | `#28253d` | `#28253d` | `#bdbccc` | `#bdbccc` | `#b9bdf0` | `#4a4d86` | `#326932` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `labelTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#454a68` | `#c5c8e2` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `loopTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#454a68` | `#c5c8e2` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `activationBkgColor` | | color | `#cccccc` | `#cccccc` | `#474949` | `#474949` | `#dfe1fb` | `#34377a` | `#f4f4f4` | `#f4f4f4` | `#f4ddff` | `#cccccc` | `#474949` |
+| `activationBorderColor` | | color | `#b3b3b3` | `#b3b3b3` | `#3e4040` | `#3e4040` | `#6a6fdc` | `#8a8ff5` | `#666666` | `#666666` | `#d5c1df` | `#b3b3b3` | `#2e3030` |
+| `sequenceNumberColor` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#948f6f` | `#716c4a` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `rectBkgColor` | | color | `#f5f5f5` | `#f5f5f5` | `#201f1f` | `#201f1f` | `#f8f9fd` | `#191a29` | `#e1efc0` | `#eeeeee` | `#f6f9ff` | `#f5f5f5` | `#201f1f` |
+| `actorRadius` | | length | `6` | `6` | `6` | `6` | `6` | `6` | `3` | `3` | `3` | `6` | `6` |
+| `actorGlyphBand` | | length | `44` | `44` | `44` | `44` | `44` | `44` | `0` | `0` | `0` | `44` | `44` |
+| `messageEndGap` | | length | `3` | `3` | `3` | `3` | `3` | `3` | `0` | `0` | `0` | `3` | `3` |
+| `labelBoxExtraHeight` | | length | `15` | `15` | `15` | `15` | `15` | `15` | `0` | `0` | `0` | `15` | `15` |
+| `actorFooterPadding` | | length | `30` | `30` | `30` | `30` | `30` | `30` | `0` | `0` | `0` | `30` | `30` |
 
 ### state
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `compositeBackground` | | color | `#ffffff` | `#ffffff` | `#16141f` | `#16141f` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `compositeTitleBackground` | | color | `#f9f9fb` | `#f9f9fb` | `#16141f` | `#16141f` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
-| `altBackground` | | color | `#f9f9fb` | `#f9f9fb` | `#16141f` | `#16141f` | `#f0f0f0` | `#555555` | `#f0f0f0` | `#f4f4f4` | `#f6f9ff` | `#f0f0f0` | `#404040` |
-| `stateLabelColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `compositeTitleColor` | | color | `#28253d` | `#28253d` | `#dfe0e0` | `#dfe0e0` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#000000` | `#dfe0e0` |
-| `stateEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `stateEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
-| `stateBkg` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
-| `transitionColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `transitionLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `compositeBackground` | | color | `#ffffff` | `#ffffff` | `#16141f` | `#16141f` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `compositeTitleBackground` | | color | `#f9f9fb` | `#f9f9fb` | `#16141f` | `#16141f` | `#f0f1fe` | `#23254a` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
+| `altBackground` | | color | `#f9f9fb` | `#f9f9fb` | `#16141f` | `#16141f` | `#f8f9fd` | `#191a29` | `#f0f0f0` | `#f4f4f4` | `#f6f9ff` | `#f0f0f0` | `#404040` |
+| `stateLabelColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `compositeTitleColor` | | color | `#28253d` | `#28253d` | `#dfe0e0` | `#dfe0e0` | `#565b7a` | `#a3a7c6` | `#321b67` | `#111111` | `#333333` | `#000000` | `#dfe0e0` |
+| `stateEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `stateEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#454a68` | `#c5c8e2` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `stateBkg` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#f0f1fe` | `#23254a` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
+| `transitionColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `transitionLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#454a68` | `#c5c8e2` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 
 ### timeline
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `timelineRadius` | | length | `0` | `0` | `0` | `0` | `5` | `5` | `5` | `5` | `5` | `5` | `5` |
-| `timelineLabelOffset` | | padding | `1*padding` | `1*padding` | `1*padding` | `1*padding` | `0.5*padding` | `0.5*padding` | `0.5*padding` | `0.5*padding` | `0.5*padding` | `0.5*padding` | `0.5*padding` |
-| `timelineEventLabelShift` | | length | `3` | `3` | `3` | `3` | `0` | `0` | `0` | `0` | `0` | `0` | `0` |
-| `timelineScaleColors` | | flag | `false` | `false` | `false` | `false` | `true` | `true` | `true` | `true` | `true` | `true` | `true` |
+| `timelineRadius` | | length | `0` | `0` | `0` | `0` | `0` | `0` | `5` | `5` | `5` | `5` | `5` |
+| `timelineLabelOffset` | | padding | `1*padding` | `1*padding` | `1*padding` | `1*padding` | `1*padding` | `1*padding` | `0.5*padding` | `0.5*padding` | `0.5*padding` | `0.5*padding` | `0.5*padding` |
+| `timelineEventLabelShift` | | length | `3` | `3` | `3` | `3` | `3` | `3` | `0` | `0` | `0` | `0` | `0` |
+| `timelineScaleColors` | | flag | `false` | `false` | `false` | `false` | `false` | `false` | `true` | `true` | `true` | `true` | `true` |
 
 ### treemap
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `cScalePeer0` | | color | `#ee75ff` | `#a6a6a6` | `#191a1a` | `#fadbff` | `#5353ff` | `#383a3a` | `#a6cf47` | `#3b3b3b` | `#ffba2a` | `#4242f5` | `#191a1a` |
-| `cScalePeer1` | | color | `#18e7cb` | `#a6a6a6` | `#222323` | `#74f1e0` | `#ffff45` | `#3e0000` | `#8bff4c` | `#dadada` | `#ba2aff` | `#7c7cac` | `#222323` |
-| `cScalePeer2` | | color | `#ffa037` | `#a6a6a6` | `#1a1919` | `#ffd09d` | `#c6ff53` | `#771955` | `#b9d970` | `#3b3b3b` | `#4480ff` | `#f6f655` | `#1a1919` |
-| `cScalePeer3` | | color | `#c17fff` | `#a6a6a6` | `#191a1a` | `#f3e5ff` | `#a853ff` | `#546e76` | `#62cf47` | `#a1a1a1` | `#daff2a` | `#9c42f5` | `#191a1a` |
-| `cScalePeer4` | | color | `#4dec8a` | `#a6a6a6` | `#19191a` | `#a9f6c6` | `#ff53ff` | `#754628` | `#47cf70` | `#5e5e5e` | `#6fff2a` | `#f542f5` | `#19191a` |
-| `cScalePeer5` | | color | `#9c81ff` | `#a6a6a6` | `#1a191a` | `#ece7ff` | `#ff53a8` | `#9d0e0e` | `#47cfb4` | `#808080` | `#2aff50` | `#f5429c` | `#1a191a` |
-| `cScalePeer6` | | color | `#ff6f6f` | `#a6a6a6` | `#1a191a` | `#ffd5d5` | `#ff5353` | `#65007b` | `#47a6cf` | `#c4c4c4` | `#2affba` | `#f54242` | `#1a191a` |
-| `cScalePeer7` | | color | `#ecca00` | `#a6a6a6` | `#1a191a` | `#ffe653` | `#ffa853` | `#cc7801` | `#4762cf` | `#e6e6e6` | `#2adaff` | `#f59c42` | `#1a191a` |
-| `cScalePeer8` | | color | `#7089ff` | `#a6a6a6` | `#d9d9d8` | `#d6ddff` | `#a8ff53` | `#23760a` | `#b447cf` | `#c4c4c4` | `#6c4dff` | `#a6f655` | `#d9d9d8` |
-| `cScalePeer9` | | color | `#a8f121` | `#a6a6a6` | `#1a1a19` | `#cef781` | `#53ffa8` | `#2a2c41` | `#cf4762` | `#a1a1a1` | `#ff2ada` | `#42f59c` | `#1a1a19` |
-| `cScalePeer10` | | color | `#41c4ff` | `#a6a6a6` | `#191a19` | `#a7e4ff` | `#53ffff` | `#003ca2` | `#cf7047` | `#808080` | `#ff2a6f` | `#42f5f5` | `#191a19` |
-| `cScalePeer11` | | color | `#ff6e81` | `#a6a6a6` | `#191a1a` | `#ffd4d9` | `#53a8ff` | `#0182cf` | `#cfb447` | `#5e5e5e` | `#ff502a` | `#429cf5` | `#191a1a` |
-| `cScaleLeafLabel0` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#000000` | `#333333` | `#333333` | `#e0dfdf` |
-| `cScaleLeafLabel1` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `cScaleLeafLabel2` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#000000` | `#333333` | `#333333` | `#e0dfdf` |
-| `cScaleLeafLabel3` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `cScaleLeafLabel4` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `cScaleLeafLabel5` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `cScaleLeafLabel6` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `cScaleLeafLabel7` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `cScaleLeafLabel8` | | color | `#28253d` | `#28253d` | `#000000` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#000000` |
-| `cScaleLeafLabel9` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `cScaleLeafLabel10` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `cScaleLeafLabel11` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `treemapTitleColor` | `treemap.titleColor` | color | `#28253d` | `#28253d` | `#dfe0e0` | `#dfe0e0` | `#333333` | `#f9fffe` | `#333333` | `#333333` | `#333333` | `#000000` | `#dfe0e0` |
+| `cScalePeer0` | | color | `#ee75ff` | `#a6a6a6` | `#191a1a` | `#fadbff` | `#7e84e8` | `#d4d6f8` | `#a6cf47` | `#3b3b3b` | `#ffba2a` | `#4242f5` | `#191a1a` |
+| `cScalePeer1` | | color | `#18e7cb` | `#a6a6a6` | `#222323` | `#74f1e0` | `#fb8fc1` | `#fff1f7` | `#8bff4c` | `#dadada` | `#ba2aff` | `#7c7cac` | `#222323` |
+| `cScalePeer2` | | color | `#ffa037` | `#a6a6a6` | `#1a1919` | `#ffd09d` | `#7ac450` | `#b4de9c` | `#b9d970` | `#3b3b3b` | `#4480ff` | `#f6f655` | `#1a1919` |
+| `cScalePeer3` | | color | `#c17fff` | `#a6a6a6` | `#191a1a` | `#f3e5ff` | `#b897ff` | `#fefdff` | `#62cf47` | `#a1a1a1` | `#daff2a` | `#9c42f5` | `#191a1a` |
+| `cScalePeer4` | | color | `#4dec8a` | `#a6a6a6` | `#19191a` | `#a9f6c6` | `#fd6b8c` | `#ffcfda` | `#47cf70` | `#5e5e5e` | `#6fff2a` | `#f542f5` | `#19191a` |
+| `cScalePeer5` | | color | `#9c81ff` | `#a6a6a6` | `#1a191a` | `#ece7ff` | `#64e681` | `#bcf4c9` | `#47cfb4` | `#808080` | `#2aff50` | `#f5429c` | `#1a191a` |
+| `cScalePeer6` | | color | `#ff6f6f` | `#a6a6a6` | `#1a191a` | `#ffd5d5` | `#60a5fc` | `#c4ddfe` | `#47a6cf` | `#c4c4c4` | `#2affba` | `#f54242` | `#1a191a` |
+| `cScalePeer7` | | color | `#ecca00` | `#a6a6a6` | `#1a191a` | `#ffe653` | `#38e1fe` | `#9ef1fe` | `#4762cf` | `#e6e6e6` | `#2adaff` | `#f59c42` | `#1a191a` |
+| `cScalePeer8` | | color | `#7089ff` | `#a6a6a6` | `#d9d9d8` | `#d6ddff` | `#fc824a` | `#fec8ae` | `#b447cf` | `#c4c4c4` | `#6c4dff` | `#a6f655` | `#d9d9d8` |
+| `cScalePeer9` | | color | `#a8f121` | `#a6a6a6` | `#1a1a19` | `#cef781` | `#71caff` | `#d7f0ff` | `#cf4762` | `#a1a1a1` | `#ff2ada` | `#42f59c` | `#1a1a19` |
+| `cScalePeer10` | | color | `#41c4ff` | `#a6a6a6` | `#191a19` | `#a7e4ff` | `#fc7367` | `#fecfcb` | `#cf7047` | `#808080` | `#ff2a6f` | `#42f5f5` | `#191a19` |
+| `cScalePeer11` | | color | `#ff6e81` | `#a6a6a6` | `#191a1a` | `#ffd4d9` | `#e98cff` | `#fdf2ff` | `#cfb447` | `#5e5e5e` | `#ff502a` | `#429cf5` | `#191a1a` |
+| `cScaleLeafLabel0` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel1` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel2` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel3` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel4` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel5` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel6` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel7` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel8` | | color | `#28253d` | `#28253d` | `#000000` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#333333` | `#333333` | `#333333` | `#000000` |
+| `cScaleLeafLabel9` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel10` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel11` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#1f2240` | `#000000` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `treemapTitleColor` | `treemap.titleColor` | color | `#28253d` | `#28253d` | `#dfe0e0` | `#dfe0e0` | `#565b7a` | `#a3a7c6` | `#333333` | `#333333` | `#333333` | `#000000` | `#dfe0e0` |
 | `treemapTitleFontSize` | `treemap.titleFontSize` | length | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` |
-| `treemapLeafLabelColor` | `treemap.leafLabelColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `treemapLeafLabelColor` | `treemap.leafLabelColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
 
 ### treeview
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `treeViewLabelFontSize` | `treeView.labelFontSize` | length | `16` | `16` | `16` | `16` | `16` | `16` | `16` | `16` | `16` | `16` | `16` |
-| `treeViewLabelColor` | `treeView.labelColor` | color | `black` | `black` | `#cccccc` | `#cccccc` | `black` | `#cccccc` | `black` | `black` | `black` | `black` | `#cccccc` |
-| `treeViewLineColor` | `treeView.lineColor` | color | `black` | `black` | `#cccccc` | `#cccccc` | `black` | `#d3d3d3` | `black` | `black` | `black` | `black` | `#cccccc` |
+| `treeViewLabelColor` | `treeView.labelColor` | color | `black` | `black` | `#cccccc` | `#cccccc` | `black` | `#e8e9f7` | `black` | `black` | `black` | `black` | `#cccccc` |
+| `treeViewLineColor` | `treeView.lineColor` | color | `black` | `black` | `#cccccc` | `#cccccc` | `black` | `#8e93b5` | `black` | `black` | `black` | `black` | `#cccccc` |
 | `treeViewIconColor` | `treeView.iconColor` | color | `#546e7a` | `#546e7a` | `#90a4ae` | `#90a4ae` | `#546e7a` | `#90a4ae` | `#546e7a` | `#546e7a` | `#546e7a` | `#546e7a` | `#90a4ae` |
 | `treeViewDescriptionColor` | `treeView.descriptionColor` | color | `#6a9955` | `#6a9955` | `#6a9955` | `#6a9955` | `#6a9955` | `#6a9955` | `#6a9955` | `#6a9955` | `#6a9955` | `#6a9955` | `#6a9955` |
 | `treeViewHighlightBg` | `treeView.highlightBg` | color | `rgba(255, 193, 7, 0.15)` | `rgba(255, 193, 7, 0.15)` | `rgba(255, 193, 7, 0.15)` | `rgba(255, 193, 7, 0.15)` | `rgba(255, 193, 7, 0.15)` | `rgba(255, 193, 7, 0.15)` | `rgba(255, 193, 7, 0.15)` | `rgba(255, 193, 7, 0.15)` | `rgba(255, 193, 7, 0.15)` | `rgba(255, 193, 7, 0.15)` | `rgba(255, 193, 7, 0.15)` |
@@ -622,16 +627,16 @@ With a palette (a non-empty `borderColorArray`: redux-color, redux-dark-color, o
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `usecaseActorBkg` | | color | `#f5f3ff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
-| `usecaseActorBorder` | | color | `#a78bfa` | `#28253d` | `#ffffff` | `#a78bfa` | `#9370db` | `#cccccc` | `#a6cf47` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `usecaseBkg` | | color | `#f0fdfa` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
-| `usecaseBorder` | | color | `#2dd4bf` | `#28253d` | `#ffffff` | `#2dd4bf` | `#9370db` | `#cccccc` | `#13540c` | `#999999` | `#d9cfbc` | `#000000` | `#cccccc` |
-| `usecaseBoundaryBkg` | | color | `#f9f9fb` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `usecaseBoundaryBorder` | | color | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#aaaa33` | `#ffffff40` | `#6eaa49` | `#707070` | `#d2d4d9` | `#e6e6e6` | `#4d4c4c` |
-| `usecaseIncludeLine` | | color | `#38bdf8` | `#000000` | `#cccccc` | `#38bdf8` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `usecaseExtendLine` | | color | `#fb923c` | `#000000` | `#cccccc` | `#fb923c` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `usecaseEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `usecaseEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `usecaseActorBkg` | | color | `#f5f3ff` | `#ffffff` | `#111113` | `#111113` | `#e2f7e5` | `#083818` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
+| `usecaseActorBorder` | | color | `#a78bfa` | `#28253d` | `#ffffff` | `#a78bfa` | `#06823b` | `#66da85` | `#a6cf47` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `usecaseBkg` | | color | `#f0fdfa` | `#ffffff` | `#111113` | `#111113` | `#feeaf2` | `#481c33` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
+| `usecaseBorder` | | color | `#2dd4bf` | `#28253d` | `#ffffff` | `#2dd4bf` | `#b8217c` | `#ff98ca` | `#13540c` | `#999999` | `#d9cfbc` | `#000000` | `#cccccc` |
+| `usecaseBoundaryBkg` | | color | `#f9f9fb` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#f8f9fd` | `#191a29` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `usecaseBoundaryBorder` | | color | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#d3d6e8` | `#34374f` | `#6eaa49` | `#707070` | `#d2d4d9` | `#e6e6e6` | `#4d4c4c` |
+| `usecaseIncludeLine` | | color | `#38bdf8` | `#000000` | `#cccccc` | `#38bdf8` | `#de3b3d` | `#f97770` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `usecaseExtendLine` | | color | `#fb923c` | `#000000` | `#cccccc` | `#fb923c` | `#4e950a` | `#76ba4b` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `usecaseEdgeLabelBackground` | | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `usecaseEdgeLabelColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 
 ### venn
 
@@ -639,53 +644,53 @@ A theme with a palette (a non-empty `borderColorArray`: redux-color, redux-dark-
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `venn1` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#5353ff` | `#6a6e6e` | `#8cb42f` | `#a1a1a1` | `#ffc244` | `currentColor` | `currentColor` |
-| `venn2` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#ffff45` | `#a40000` | `#6aff19` | `#b0b0b0` | `#c244ff` | `currentColor` | `currentColor` |
-| `venn3` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#b9ff20` | `#cc2a91` | `#8db52e` | `#888888` | `#2a6fff` | `currentColor` | `currentColor` |
-| `venn4` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#ff53ff` | `#87a1a9` | `#2fb457` | `#a1a1a1` | `#80ff44` | `currentColor` | `currentColor` |
-| `venn5` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#53ffff` | `#bf7344` | `#b4572f` | `#a1a1a1` | `#ff4480` | `currentColor` | `currentColor` |
-| `venn6` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#45ff45` | `#eb2626` | `#19ffae` | `#b0b0b0` | `#ff4480` | `currentColor` | `currentColor` |
-| `venn7` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#ff5353` | `#b800e1` | `#2f8cb4` | `#a1a1a1` | `#44ffc2` | `currentColor` | `currentColor` |
-| `venn8` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#45ffff` | `#feab35` | `#196aff` | `#b0b0b0` | `#ffc244` | `currentColor` | `currentColor` |
-| `vennTitleTextColor` | | color | `#000000` | `#000000` | `#dfe0e0` | `#dfe0e0` | `#333333` | `#f9fffe` | `#333333` | `#333333` | `#090600` | `#000000` | `#dfe0e0` |
-| `vennSetTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `venn1` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#8cb42f` | `#a1a1a1` | `#ffc244` | `currentColor` | `currentColor` |
+| `venn2` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#6aff19` | `#b0b0b0` | `#c244ff` | `currentColor` | `currentColor` |
+| `venn3` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#8db52e` | `#888888` | `#2a6fff` | `currentColor` | `currentColor` |
+| `venn4` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#2fb457` | `#a1a1a1` | `#80ff44` | `currentColor` | `currentColor` |
+| `venn5` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#b4572f` | `#a1a1a1` | `#ff4480` | `currentColor` | `currentColor` |
+| `venn6` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#19ffae` | `#b0b0b0` | `#ff4480` | `currentColor` | `currentColor` |
+| `venn7` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#2f8cb4` | `#a1a1a1` | `#44ffc2` | `currentColor` | `currentColor` |
+| `venn8` | | color | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `#196aff` | `#b0b0b0` | `#ffc244` | `currentColor` | `currentColor` |
+| `vennTitleTextColor` | | color | `#000000` | `#000000` | `#dfe0e0` | `#dfe0e0` | `#565b7a` | `#a3a7c6` | `#333333` | `#333333` | `#090600` | `#000000` | `#dfe0e0` |
+| `vennSetTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 
 ### wardley
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `wardleyBackgroundColor` | `wardley.backgroundColor` | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `wardleyAxisColor` | `wardley.axisColor` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `wardleyAxisTextColor` | `wardley.axisTextColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `wardleyBackgroundColor` | `wardley.backgroundColor` | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `wardleyAxisColor` | `wardley.axisColor` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `wardleyAxisTextColor` | `wardley.axisTextColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
 | `wardleyGridColor` | `wardley.gridColor` | color | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` | `lightgrey` |
-| `wardleyComponentFill` | `wardley.componentFill` | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ffffff` | `#1f2020` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#2a2020` |
-| `wardleyComponentStroke` | `wardley.componentStroke` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `wardleyComponentLabelColor` | `wardley.componentLabelColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `wardleyLinkStroke` | `wardley.linkStroke` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `wardleyComponentFill` | `wardley.componentFill` | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ffffff` | `#23254a` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#2a2020` |
+| `wardleyComponentStroke` | `wardley.componentStroke` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `wardleyComponentLabelColor` | `wardley.componentLabelColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `wardleyLinkStroke` | `wardley.linkStroke` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
 | `wardleyEvolutionStroke` | `wardley.evolutionStroke` | color | `#dc3545` | `#dc3545` | `#ff6b6b` | `#ff6b6b` | `#dc3545` | `#ff6b6b` | `#dc3545` | `#dc3545` | `#dc3545` | `#dc3545` | `#ff6b6b` |
-| `wardleyAnnotationStroke` | `wardley.annotationStroke` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `wardleyAnnotationTextColor` | `wardley.annotationTextColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `wardleyAnnotationFill` | `wardley.annotationFill` | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ffffff` | `#1f2020` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#2a2020` |
+| `wardleyAnnotationStroke` | `wardley.annotationStroke` | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `wardleyAnnotationTextColor` | `wardley.annotationTextColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `wardleyAnnotationFill` | `wardley.annotationFill` | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ffffff` | `#23254a` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#2a2020` |
 | `wardleyEvolutionColor` | | color | `#dc3545` | `#dc3545` | `#ff6b6b` | `#ff6b6b` | `#dc3545` | `#ff6b6b` | `#dc3545` | `#dc3545` | `#dc3545` | `#dc3545` | `#ff6b6b` |
 
 ### xychart
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `xyChartBackgroundColor` | `xyChart.backgroundColor` | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
-| `xyChartTitleColor` | `xyChart.titleColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `xyChartDataLabelColor` | `xyChart.dataLabelColor` | color | `#28253d` | `#28253d` | `#131300` | `#131300` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#131300` |
-| `xyChartDataLabelOutsideColor` | `xyChart.dataLabelOutsideColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `xyChartLegendTextColor` | `xyChart.legendTextColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `xyChartXAxisTitleColor` | `xyChart.xAxisTitleColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `xyChartXAxisLabelColor` | `xyChart.xAxisLabelColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `xyChartXAxisTickColor` | `xyChart.xAxisTickColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `xyChartXAxisLineColor` | `xyChart.xAxisLineColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `xyChartYAxisTitleColor` | `xyChart.yAxisTitleColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `xyChartYAxisLabelColor` | `xyChart.yAxisLabelColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `xyChartYAxisTickColor` | `xyChart.yAxisTickColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `xyChartYAxisLineColor` | `xyChart.yAxisLineColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `xyChartPlotColorPalette` | `xyChart.plotColorPalette` | palette | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#ECECFF,#8493A6,#FFC3A0,#DCDDE1,#B8E994,#D1A36F,#C3CDE6,#FFB6C1,#496078,#F8F3E3` | `#3498db,#2ecc71,#e74c3c,#f1c40f,#bdc3c7,#ffffff,#34495e,#9b59b6,#1abc9c,#e67e22` | `#CDE498,#FF6B6B,#A0D2DB,#D7BDE2,#F0F0F0,#FFC3A0,#7FD8BE,#FF9A8B,#FAF3E0,#FFF176` | `#EEE,#6BB8E4,#8ACB88,#C7ACD6,#E8DCC2,#FFB2A8,#FFF380,#7E8D91,#FFD8B1,#FAF3E0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` |
+| `xyChartBackgroundColor` | `xyChart.backgroundColor` | color | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `xyChartTitleColor` | `xyChart.titleColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `xyChartDataLabelColor` | `xyChart.dataLabelColor` | color | `#28253d` | `#28253d` | `#131300` | `#131300` | `#1f2240` | `#131300` | `#321b67` | `#111111` | `#333333` | `#333333` | `#131300` |
+| `xyChartDataLabelOutsideColor` | `xyChart.dataLabelOutsideColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `xyChartLegendTextColor` | `xyChart.legendTextColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `xyChartXAxisTitleColor` | `xyChart.xAxisTitleColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `xyChartXAxisLabelColor` | `xyChart.xAxisLabelColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `xyChartXAxisTickColor` | `xyChart.xAxisTickColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `xyChartXAxisLineColor` | `xyChart.xAxisLineColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `xyChartYAxisTitleColor` | `xyChart.yAxisTitleColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `xyChartYAxisLabelColor` | `xyChart.yAxisLabelColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `xyChartYAxisTickColor` | `xyChart.yAxisTickColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `xyChartYAxisLineColor` | `xyChart.yAxisLineColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
+| `xyChartPlotColorPalette` | `xyChart.plotColorPalette` | palette | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#CDE498,#FF6B6B,#A0D2DB,#D7BDE2,#F0F0F0,#FFC3A0,#7FD8BE,#FF9A8B,#FAF3E0,#FFF176` | `#EEE,#6BB8E4,#8ACB88,#C7ACD6,#E8DCC2,#FFB2A8,#FFF380,#7E8D91,#FFD8B1,#FAF3E0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` | `#FFF4DD,#FFD8B1,#FFA07A,#ECEFF1,#D6DBDF,#C3E0A8,#FFB6A4,#FFD74D,#738FA7,#FFFFF0` |
 
 ### zenuml
 
@@ -693,17 +698,17 @@ ZenUML participant boxes take the shared `actorBkg` and `actorBorder` with `zenu
 
 | Variable | Nested | Kind | redux-color | redux | redux-dark | redux-dark-color | default | dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `zenumlActorTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `zenumlLifelineColor` | | color | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#9370db` | `#cccccc` | `#a6cf47` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `zenumlMessageColor` | | color | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#333333` | `#d3d3d3` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
-| `zenumlMessageTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
-| `zenumlActivationBkg` | | color | `#cccccc` | `#cccccc` | `#474949` | `#474949` | `#f4f4f4` | `#474949` | `#f4f4f4` | `#f4f4f4` | `#f4ddff` | `#cccccc` | `#474949` |
-| `zenumlActivationBorder` | | color | `#b3b3b3` | `#b3b3b3` | `#3e4040` | `#3e4040` | `#666666` | `#cccccc` | `#666666` | `#666666` | `#d5c1df` | `#b3b3b3` | `#2e3030` |
-| `zenumlFragmentBkg` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
-| `zenumlFragmentBorder` | | color | `#28253d` | `#28253d` | `#bdbccc` | `#bdbccc` | `#9370db` | `#cccccc` | `#326932` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
-| `zenumlFragmentTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `zenumlDividerBkg` | | color | `#f9f9fb` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
-| `zenumlDividerBorder` | | color | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#aaaa33` | `#ffffff40` | `#6eaa49` | `#707070` | `#d2d4d9` | `#e6e6e6` | `#4d4c4c` |
-| `zenumlStarterColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
-| `zenumlActorRadius` | | length | `6` | `6` | `6` | `6` | `3` | `3` | `3` | `3` | `3` | `6` | `6` |
-| `zenumlGlyphBand` | | length | `44` | `44` | `44` | `44` | `0` | `0` | `0` | `0` | `0` | `44` | `44` |
+| `zenumlActorTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `zenumlLifelineColor` | | color | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#6a6fdc` | `#8a8ff5` | `#a6cf47` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `zenumlMessageColor` | | color | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#1f2240` | `#ffffff` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
+| `zenumlMessageTextColor` | | color | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#1f2240` | `#e8e9f7` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
+| `zenumlActivationBkg` | | color | `#cccccc` | `#cccccc` | `#474949` | `#474949` | `#dfe1fb` | `#34377a` | `#f4f4f4` | `#f4f4f4` | `#f4ddff` | `#cccccc` | `#474949` |
+| `zenumlActivationBorder` | | color | `#b3b3b3` | `#b3b3b3` | `#3e4040` | `#3e4040` | `#6a6fdc` | `#8a8ff5` | `#666666` | `#666666` | `#d5c1df` | `#b3b3b3` | `#2e3030` |
+| `zenumlFragmentBkg` | | color | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#f0f1fe` | `#23254a` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
+| `zenumlFragmentBorder` | | color | `#28253d` | `#28253d` | `#bdbccc` | `#bdbccc` | `#b9bdf0` | `#4a4d86` | `#326932` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `zenumlFragmentTextColor` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#1f2240` | `#e8e9f7` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `zenumlDividerBkg` | | color | `#f9f9fb` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#f8f9fd` | `#191a29` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `zenumlDividerBorder` | | color | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#d3d6e8` | `#34374f` | `#6eaa49` | `#707070` | `#d2d4d9` | `#e6e6e6` | `#4d4c4c` |
+| `zenumlStarterColor` | | color | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#6b7090` | `#8e93b5` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
+| `zenumlActorRadius` | | length | `6` | `6` | `6` | `6` | `6` | `6` | `3` | `3` | `3` | `6` | `6` |
+| `zenumlGlyphBand` | | length | `44` | `44` | `44` | `44` | `44` | `44` | `0` | `0` | `0` | `44` | `44` |

@@ -147,6 +147,19 @@ export function reconcile(
   };
 }
 
+function referenceFor(
+  at: readonly (readonly [string, Readonly<Record<string, Colour | undefined>>])[],
+  name: string
+): Reference | undefined {
+  const none = at[0]![1][name] ?? null;
+  if (none === null) return undefined;
+  const moved = at.filter(([, vars]) => (vars[name] ?? null) !== none);
+  if (moved.length === 0) return none;
+  const entry: Record<string, Colour> = { none };
+  for (const [label, vars] of moved) entry[label] = vars[name] ?? null;
+  return entry;
+}
+
 /**
  * One theme's references from a resolver: each named variable that resolves to a colour with no
  * override, with the overrides that move it.
@@ -155,16 +168,8 @@ export function captureReference(names: readonly string[], resolve: Resolve): Th
   const at = ALL.map((label) => [label, resolve(label)] as const);
   const out: Record<string, Reference> = {};
   for (const name of names) {
-    const none = at[0]![1][name] ?? null;
-    if (none === null) continue;
-    const moved = at.filter(([, vars]) => (vars[name] ?? null) !== none);
-    out[name] =
-      moved.length === 0
-        ? none
-        : {
-            none,
-            ...Object.fromEntries(moved.map(([label, vars]) => [label, vars[name] ?? null])),
-          };
+    const ref = referenceFor(at, name);
+    if (ref !== undefined) out[name] = ref;
   }
   return out;
 }

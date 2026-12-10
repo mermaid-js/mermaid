@@ -20,14 +20,14 @@ import { channels, computedPaints, openHarness } from './page.ts';
 const SIMPLE = 'flowchart LR\n  A[Start] --> B{Choice}\n  B -- yes --> C[(Store)]';
 const firstRectFill = `getComputedStyle(document.querySelector('.diagram svg .node rect, .diagram svg .node path')).fill`;
 
-// D570: `default` pins v12's `mainBkg`, so the host's `--mermaid-mainBkg` repaints nodes and
+// D570: `redux-color` pins v12's `mainBkg`, so the host's `--mermaid-mainBkg` repaints nodes and
 // `--mermaid-primaryColor` does not.
 test('setting --mermaid-mainBkg on the host re-themes without re-rendering', async ({ page }) => {
   await openHarness(page);
-  await page.evaluate((code) => window.v13.mount(code, { config: { theme: 'default' } }), SIMPLE);
+  await page.evaluate((code) => window.v13.mount(code, { config: { theme: 'redux-color' } }), SIMPLE);
   const markup = await page.locator('.diagram').innerHTML();
   const before = await page.evaluate(firstRectFill);
-  expect(before).toBe('rgb(236, 236, 255)'); // default theme mainBkg #ececff
+  expect(before).toBe('rgb(255, 255, 255)'); // redux-color mainBkg #ffffff
 
   const setHost = (name: string, value: string) =>
     page.evaluate(
@@ -73,14 +73,13 @@ test('contrast text follows a host override of the base colour it sits on (R-THE
   await openHarness(page);
   await page.evaluate((code) => window.v13.mount(code, { config: { theme: 'default' } }), SIMPLE);
   const label = `getComputedStyle(document.querySelector('.diagram svg .node text')).fill`;
-  expect(channels(await page.evaluate(label))).toEqual([51, 51, 51, 1]); // textColor #333 on #ececff
+  expect(channels(await page.evaluate(label))).toEqual([31, 34, 64, 1]); // textColor #1f2240 on #f0f1fe (D907)
   await page.evaluate(() =>
     document
       .querySelector<HTMLElement>('.diagram')!
       .style.setProperty('--mermaid-mainBkg', '#000000')
   );
-  // #333 on black fails AA, so the ink flips to the background colour (white). Nodes sit on
-  // `mainBkg`, which `default` pins (D570), so the host overrides that, not `primaryColor`.
+  // #1f2240 on black fails AA, so the ink flips to the background colour (white).
   expect(channels(await page.evaluate(label))).toEqual([255, 255, 255, 1]);
 });
 
@@ -268,8 +267,8 @@ test('dark requirement and class edge-label tags keep >= 4.5:1 ink under light h
     await setHostVar('--mermaid-background', null);
     await setHostVar('--mermaid-edgeLabelBackground', null);
     await page.evaluate((c) => window.v13.mount(c, { config: { theme: 'dark' } }), code);
-    // Default dark tag: #cccccc ink on #333333 fill.
-    expect(channels((await readTag()).ink), `${kind} default dark ink`).toEqual([204, 204, 204, 1]);
+    // Default dark tag: #e8e9f7 ink on #13141f fill (D907).
+    expect(channels((await readTag()).ink), `${kind} default dark ink`).toEqual([232, 233, 247, 1]);
 
     for (const prop of ['--mermaid-background', '--mermaid-edgeLabelBackground'] as const) {
       for (const hostBg of ['#ffffff', '#f4f4f4', '#cccccc', '#606060', '#111111']) {
@@ -293,11 +292,11 @@ test("theme 'auto' follows prefers-color-scheme without re-rendering", async ({ 
   await openHarness(page);
   await page.evaluate((code) => window.v13.mount(code, { config: { theme: 'auto' } }), SIMPLE);
   const light = await computedPaints(page);
-  expect(await page.evaluate(firstRectFill)).toBe('rgb(255, 255, 255)'); // redux-color mainBkg
+  expect(await page.evaluate(firstRectFill)).toBe('rgb(240, 241, 254)'); // default mainBkg #f0f1fe (D907)
 
   await page.emulateMedia({ colorScheme: 'dark' });
   const dark = await computedPaints(page);
-  expect(await page.evaluate(firstRectFill)).toBe('rgb(31, 32, 32)'); // dark primaryColor #1f2020
+  expect(await page.evaluate(firstRectFill)).toBe('rgb(35, 37, 74)'); // dark primaryColor #23254a (D907)
   expect(dark).not.toEqual(light);
 });
 

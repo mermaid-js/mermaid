@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { THEME_FAMILIES } from './diagram.ts';
 import {
   contrastRatio,
   createTheme,
@@ -7,7 +8,6 @@ import {
   loadedTheme,
   parseColor,
   resolveThemeName,
-  THEME_FAMILIES,
   type DiagramThemeTable,
   type ThemeSpec,
 } from './index.ts';

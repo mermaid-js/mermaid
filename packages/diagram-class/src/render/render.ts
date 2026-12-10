@@ -19,16 +19,18 @@ import {
 import {
   clickCursor,
   cls,
+  clusterPaint,
+  drawCluster,
   openSvgRoot,
   paletteSlots,
   textElement,
   placeTitle,
   titledViewBox,
+  type ClusterPaint,
   type PaletteTint,
   type PlacedTitle,
 } from '@mermaid-js/shared/svg/document';
 import { grownBox } from '@mermaid-js/shared/layout/grown';
-import { clusterPaint, drawCluster, type ClusterPaint } from '@mermaid-js/shared/svg/cluster';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath } from '@mermaid-js/shared/svg/route';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
@@ -109,7 +111,15 @@ function paints(theme: ThemeOf, p: ClassPrepared): Paints {
           text: theme.color('noteTextColor'),
         }
       : undefined;
-  const cluster = p.groups.length > 0 ? clusterPaint(theme) : undefined;
+  const cluster = p.groups.length
+    ? clusterPaint(theme, {
+        fill: 'clusterBkg',
+        stroke: 'clusterBorder',
+        strokeWidth: 'clusterStrokeWidth',
+        radius: 'clusterRadius',
+        text: 'titleColor',
+      })
+    : undefined;
   const labelled = p.edges.some((e) => e.label);
   const text =
     labelled || p.interfaces.length > 0 || p.edges.some((e) => e.startLabel ?? e.endLabel)
@@ -323,13 +333,14 @@ function drawNamespaces({ w, layout, p, paint }: Scene): void {
   for (const g of p.groups) {
     const box = layout.groups.get(g.layoutId);
     if (!box) continue;
-    drawCluster(w, box, cluster, {
-      class: 'cluster namespace',
-      id: g.id,
-      ast: g.ast,
-      label: g.label,
-      filter: paint.shadow,
-    });
+    drawCluster(
+      w,
+      box,
+      cluster,
+      g.label,
+      { class: 'cluster namespace', 'data-id': g.id, 'data-ast': g.ast },
+      { filter: paint.shadow }
+    );
   }
   w.close();
 }

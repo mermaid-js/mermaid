@@ -18,17 +18,19 @@ import {
   type SafeValue,
   type SvgWriter,
 } from '@mermaid-js/core/svg';
-import { clusterPaint, drawCluster, type ClusterPaint } from '@mermaid-js/shared/svg/cluster';
 import {
   ANIMATED_DASH,
   animateEdge,
   clickCursor,
   cls,
+  clusterPaint,
   clusterPaletteSlots,
+  drawCluster,
   openSvgRoot,
   textElement,
   placeTitle,
   titledViewBox,
+  type ClusterPaint,
   type PaletteTint,
 } from '@mermaid-js/shared/svg/document';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
@@ -246,7 +248,16 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
   const heads = arrowheads(theme);
   const node = nodePaint(theme, () => flow.nodes.some((v) => usesPlain(v.shape)));
   // Under the swimlane engine loose nodes sit in a lane, which flowchart's model does not have.
-  const cluster = flow.groups.length > 0 || lanes ? clusterPaint(theme) : undefined;
+  const cluster =
+    flow.groups.length > 0 || lanes
+      ? clusterPaint(theme, {
+          fill: 'clusterBkg',
+          stroke: 'clusterBorder',
+          strokeWidth: 'clusterStrokeWidth',
+          radius: 'clusterRadius',
+          text: 'titleColor',
+        })
+      : undefined;
   const collapsedLine = flow.nodes.some((v) => v.shape === 'collapsedGroup')
     ? { stroke: theme.color('clusterBorder') }
     : undefined;
@@ -397,17 +408,21 @@ function drawClusters(scene: Scene): void {
   const cluster = paint.cluster!;
   w.open('g', { class: 'clusters' });
   const plain: PlainCluster = (g, box) => {
+    const slot = paint.slotOf(g);
     // The author's `style` / `classDef` still wins over the palette (spread after).
-    drawCluster(w, box, cluster, {
-      class: 'cluster' + cls(g.classes),
-      id: g.id,
-      ast: g.ast,
-      label: g.label,
-      slot: paint.slotOf(g),
-      filter: paint.node.shadow,
-      style: g.style,
-      theme: ctx.theme,
-    });
+    drawCluster(
+      w,
+      box,
+      cluster,
+      g.label,
+      {
+        class: 'cluster' + cls(g.classes),
+        'data-id': g.id,
+        'data-ast': g.ast,
+        'data-color-id': slot?.id,
+      },
+      { filter: paint.node.shadow, slot, style: g.style, ink: (f) => ctx.theme.ink(f) }
+    );
   };
   if (scene.lanes) scene.lanes(scene, plain);
   else
