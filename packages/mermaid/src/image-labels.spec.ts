@@ -21,7 +21,7 @@ There\`"]
     C -->|Two| E[iPhone]
     C -->|Three| F[fa:fa-car Car]`;
 
-describe('imageLabels (SVG <img> in labels PoC)', () => {
+describe('imageLabels (SVG <img> in labels, D904)', () => {
   it('keeps <img> as literal text by default (imageLabels: false)', async () => {
     const m = createMermaid();
     const { svg } = await m.render('img-off', STANDALONE_FLOW);

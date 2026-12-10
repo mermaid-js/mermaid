@@ -992,7 +992,7 @@ export const configSchema: ConfigSchema = {
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "New in v13 (PoC). Integrator-only (`initialize()`); off by default so `<img>` tags stay literal text (D801) unless opted in."
+        "reason": "New in v13 (D904). Integrator-only (`initialize()`); off by default so `<img>` tags stay literal text (D801) unless opted in."
       }
     },
     "fontFamily": {

@@ -1,4 +1,4 @@
-// Inline SVG `<img>` label parsing (PoC, gated by `imageLabels: true`). Turns HTML `<img …>`
+// Inline SVG `<img>` label parsing (D904, gated by `imageLabels: true`). Turns HTML `<img …>`
 // tags into measured `LabelBoxSpan` SVG `<image>` nodes validated through `checkImageUrl` (D854).
 import type { Attrs } from '../svg/types.ts';
 import { checkImageUrl } from '../svg/url.ts';
