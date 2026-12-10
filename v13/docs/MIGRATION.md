@@ -2187,9 +2187,14 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   is neither a date nor a duration (`GANTT_BAD_DURATION`), one each per render, where v12 only
   logged. The unknown-id text has one clause for each statement involved and says only what
   that statement did (`after` starts and `until` ends at midnight today, a click does nothing);
-  `__proto__` is reported as a reserved id; the milestone hint appears for a milestone's own `after`/`until`, and when an unknown id is the one a milestone wrote where its duration goes. Also new: `GANTT_TICK_INTERVAL_IGNORED` (a `tickInterval` that would draw more than
+  `__proto__` is reported as a reserved id; the milestone hint appears for a milestone's own `after`/`until`, and when an unknown id is the one a milestone wrote where its duration goes. Also new: `GANTT_UNRESOLVED_TASK` (tasks whose dates could not be worked out, such as a cycle of `after`/`until` references), `GANTT_TICK_INTERVAL_IGNORED` (a `tickInterval` that would draw more than
   10,000 ticks: automatic ticks instead), `GANTT_EXCLUDES_NOT_DRAWN` (a chart over five years
   draws no excluded days, as v12) and `GANTT_CONFIG_IGNORED`.
+- **Forward `after`/`until` dependencies (#4424):** a task listing several ids in `after` or
+  `until` waits for every referenced task that is defined later in the chart instead of ignoring
+  later ids once an earlier id resolves, and forward-reference chains resolve past v12's 11-pass
+  limit. A circular reference such as `a : a, after x b, 1d` with `b : b, after a, 1d` stays
+  unresolved and emits `GANTT_UNRESOLVED_TASK` instead of silently ignoring `b`.
 - **Nothing at NaN (D277, R-LAYOUT-3):** a chart with nothing to schedule draws its title and
   an empty plot with no ticks; a task in a cycle of `after`/`until` keeps its row but draws no
   bar; an `x`/`X` timestamp past the `Date` range is an invalid date; a bar whose `until` is

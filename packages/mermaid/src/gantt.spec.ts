@@ -68,6 +68,48 @@ describe('gantt charts through the public API (#385)', () => {
     expect(e).toBeInstanceOf(UnsupportedFormatError);
     expect((e as UnsupportedFormatError).diagramType).toBe('gantt');
   });
+
+  it('schedules after/until against tasks defined later in the diagram (#4424)', async () => {
+    const afterSrc = [
+      'gantt',
+      '  dateFormat YYYY-MM-DD',
+      '  node1 : node1, 2000-01-01, 1d',
+      '  node2 : node2, after node1 node3, 1d',
+      '  node3 : node3, after node1, 1d',
+    ].join('\n');
+    const afterRes = await createMermaid().render('g-after', afterSrc, { now: NOW });
+    const rectAttr = (svg: string, id: string, attr: string): number => {
+      const m = new RegExp(`<rect[^>]*data-id="${id}"[^>]* ${attr}="([^"]+)"`).exec(svg);
+      return Number(m?.[1]);
+    };
+    expect(rectAttr(afterRes.svg, 'node1', 'x')).toBeLessThan(rectAttr(afterRes.svg, 'node3', 'x'));
+    expect(rectAttr(afterRes.svg, 'node3', 'x')).toBeLessThan(rectAttr(afterRes.svg, 'node2', 'x'));
+    expect(afterRes.warnings).toEqual([]);
+
+    const untilSrc = [
+      'gantt',
+      '  dateFormat YYYY-MM-DD',
+      '  task1 : id1, 2013-02-10, 1d',
+      '  task2 : id2, 2013-01-01, until id1 id3',
+      '  task3 : id3, 2013-01-20, 1d',
+    ].join('\n');
+    const untilRes = await createMermaid().render('g-until', untilSrc, { now: NOW });
+    const id2End = rectAttr(untilRes.svg, 'id2', 'x') + rectAttr(untilRes.svg, 'id2', 'width');
+    expect(id2End).toBe(rectAttr(untilRes.svg, 'id3', 'x'));
+    expect(untilRes.warnings).toEqual([]);
+
+    const cycleSrc = [
+      'gantt',
+      '  dateFormat YYYY-MM-DD',
+      '  seed : seed, 2000-01-01, 1d',
+      '  a : a, after seed b, 1d',
+      '  b : b, after a, 1d',
+    ].join('\n');
+    const cycleRes = await createMermaid().render('g-cycle', cycleSrc, { now: NOW });
+    expect(cycleRes.warnings).toHaveLength(1);
+    expect(cycleRes.warnings[0]!.code).toBe('GANTT_UNRESOLVED_TASK');
+    expect(cycleRes.warnings[0]!.message).toContain('"a", "b"');
+  });
 });
 
 /** The SVG of `text` with `config` in an init directive, and its warnings, at {@link NOW}. */
