@@ -102,6 +102,13 @@ export interface ImageLabelConfig {
   readonly ascii: boolean;
 }
 
+/** Settings for inline SVG `<a>` / Markdown links in labels. */
+export interface LinkLabelConfig {
+  readonly securityLevel: SecurityLevel;
+  readonly linkSchemes?: readonly string[];
+  readonly ascii: boolean;
+}
+
 /** One render's providers and its once-per-render warnings, for `LabelOptions.inline`. */
 export interface InlineSpans {
   /**
@@ -146,6 +153,8 @@ export interface InlineSpans {
   readonly scratch: Record<string, unknown>;
   /** Set when `imageLabels: true`: enables inline SVG `<img>` parsing in `layoutLabel`. */
   readonly image?: ImageLabelConfig;
+  /** Enabled by default; `tagsOnly` clears it to keep links out of titles. */
+  readonly link?: LinkLabelConfig;
 }
 
 /** What core finds spans by: a delimiter pair or a pattern, as providers have them. */
@@ -302,7 +311,11 @@ export function inlineSpans(
   format: 'svg' | 'ascii' = 'svg',
   iconPacks?: IconPacks,
   standIns: readonly Resource[] = [],
-  image?: SecurityLevel
+  options?: {
+    readonly image?: SecurityLevel;
+    readonly securityLevel?: SecurityLevel;
+    readonly linkSchemes?: readonly string[];
+  }
 ): InlineSpans {
   const ascii = format === 'ascii';
   const finders = ascii ? [] : providers.map(finder);
@@ -331,7 +344,12 @@ export function inlineSpans(
   const self: InlineSpans = {
     warn: once,
     scratch,
-    image: image === undefined ? undefined : { securityLevel: image, ascii },
+    image: options?.image === undefined ? undefined : { securityLevel: options.image, ascii },
+    link: {
+      securityLevel: options?.securityLevel ?? 'strict',
+      linkSchemes: options?.linkSchemes,
+      ascii,
+    },
     notRendered: (feature) => notDrawn.has(feature),
     label(raw, font, measurer, maxWidth, markup, role) {
       if (ascii || !self.boxer || RE_PLACEHOLDER.test(raw)) return undefined;

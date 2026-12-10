@@ -149,4 +149,25 @@ describe('imageLabels (SVG <img> in labels PoC)', () => {
       '<image href="https://example.com/b.png" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>'
     );
   });
+
+  it('renders Markdown ![alt](url) only when imageLabels: true and keeps it literal by default', async () => {
+    const src = `graph LR
+      A["\`![Diagram icon](https://example.com/icon.png)\`"]`;
+    const off = await createMermaid().render('md-img-off', src);
+    assertInert(off.svg);
+    expect(off.svg).not.toContain('<image');
+    expect(off.svg).not.toContain('<a ');
+    expect(off.svg.replace(/<[^>]+>/g, '')).toContain(
+      '![Diagram icon](https://example.com/icon.png)'
+    );
+
+    const m = createMermaid();
+    m.initialize({ imageLabels: true });
+    const on = await m.render('md-img-on', src);
+    assertInert(on.svg);
+    expect(on.warnings).toEqual([]);
+    expect(on.svg).toContain(
+      '<image href="https://example.com/icon.png" width="70" height="70" preserveAspectRatio="xMidYMid meet" aria-label="Diagram icon"/>'
+    );
+  });
 });

@@ -5,11 +5,19 @@ import { checkImageUrl } from '../svg/url.ts';
 import type { LabelBoxSpan } from '../svg/writer.ts';
 import { decodeEntities } from './entities.ts';
 import type { ImageLabelConfig, InlineSpans } from './inline.ts';
+import {
+  RE_ATTR,
+  bracketsOf,
+  lastParenOf,
+  mdLinkAt,
+  tagEnd,
+  unescapeAlt,
+  type LineMarks,
+} from './link-label.ts';
 import type { FontKey, VerticalMetrics } from './measurer.ts';
 
 const MAX_DIM = 4000;
 const RE_IMG_START = /<img(?=[\s/>])/iy;
-const RE_ATTR = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 const RE_DIM = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/i;
 
 const ASCII_IMAGE = {
@@ -23,6 +31,7 @@ interface ImgAttrs {
   width?: string;
   height?: string;
   alt?: string;
+  title?: string;
 }
 
 /** Context passed from `layoutLabel` to `imgTagAt` when `imageLabels: true`. */
@@ -32,6 +41,16 @@ export interface ImageLabelContext {
   readonly cfg: ImageLabelConfig;
   readonly warn: InlineSpans['warn'];
   readonly onBox: () => void;
+}
+
+/** Builds a per-label image context when `inline.image` is enabled. */
+export function imageContext(
+  inline: InlineSpans | undefined,
+  font: FontKey,
+  metrics: VerticalMetrics,
+  onBox: () => void
+): ImageLabelContext | undefined {
+  return inline?.image ? { font, metrics, cfg: inline.image, warn: inline.warn, onBox } : undefined;
 }
 
 /** Result of reading an `<img>` tag at a line position: a box, fallback text, or nothing. */
@@ -96,28 +115,26 @@ function buildBox(
     width,
     height,
     baseline,
-    node: { tag: 'image', attrs: svgAttrs },
+    node: attrs.title
+      ? { tag: 'image', attrs: svgAttrs, children: [{ tag: 'title', children: [attrs.title] }] }
+      : { tag: 'image', attrs: svgAttrs },
   };
 }
 
-/** Index right after the closing `>` of `<img …>` starting at `at`, or -1 if none/unclosed. */
-function imgTagEnd(source: string, at: number): number {
-  RE_IMG_START.lastIndex = at;
-  if (!RE_IMG_START.test(source)) return -1;
-  let quote = '';
-  for (let i = at + 4; i < source.length; i++) {
-    const ch = source[i] as string;
-    if (quote) {
-      if (ch === quote) quote = '';
-    } else if (ch === '"' || ch === "'") {
-      quote = ch;
-    } else if (ch === '>') {
-      return i + 1;
-    } else if (ch === '<') {
-      return -1;
-    }
+function imgFromAttrs(
+  raw: string,
+  attrs: ImgAttrs,
+  next: number,
+  ctx: ImageLabelContext
+): ImgTagResult {
+  if (ctx.cfg.ascii) {
+    ctx.warn(ASCII_IMAGE);
+    return { next, text: attrs.alt || raw };
   }
-  return -1;
+  const src = attrs.src?.trim();
+  if (!src) return { next, text: attrs.alt };
+  const box = buildBox(raw, src, attrs, ctx);
+  return box ? { next, box } : { next, text: attrs.alt };
 }
 
 /**
@@ -128,18 +145,29 @@ function imgTagEnd(source: string, at: number): number {
 export function imgTagAt(
   source: string,
   at: number,
-  ctx: ImageLabelContext
+  ctx: ImageLabelContext,
+  lastGt = source.lastIndexOf('>')
 ): ImgTagResult | undefined {
-  const next = imgTagEnd(source, at);
+  RE_IMG_START.lastIndex = at;
+  if (!RE_IMG_START.test(source)) return undefined;
+  const next = tagEnd(source, at, at + 4, lastGt);
   if (next < 0) return undefined;
   const raw = source.slice(at, next);
   const attrs = parseImgAttrs(raw.slice(4, raw.endsWith('/>') ? -2 : -1));
-  if (ctx.cfg.ascii) {
-    ctx.warn(ASCII_IMAGE);
-    return { next, text: attrs.alt || raw };
-  }
-  const src = attrs.src?.trim();
-  if (!src) return { next, text: attrs.alt };
-  const box = buildBox(raw, src, attrs, ctx);
-  return box ? { next, box } : { next, text: attrs.alt };
+  return imgFromAttrs(raw, attrs, next, ctx);
+}
+
+/** Handles Markdown `![alt](url "title")` at `!` (`i`), leaving it literal when `img` is off. */
+export function mdImageAt(
+  source: string,
+  i: number,
+  marks: LineMarks,
+  img: ImageLabelContext | undefined
+): ImgTagResult | undefined {
+  const found = mdLinkAt(source, i + 1, bracketsOf(source, marks), lastParenOf(source, marks));
+  if (!found) return undefined;
+  const raw = source.slice(i, found.next);
+  if (!img) return { next: found.next, text: raw };
+  const alt = unescapeAlt(found.label);
+  return imgFromAttrs(raw, { src: found.dest, alt, title: found.title }, found.next, img);
 }

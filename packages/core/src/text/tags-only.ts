@@ -7,4 +7,4 @@ import type { InlineSpans } from './inline.ts';
  * the render's whole-label provider (D695) and warnings.
  */
 export const tagsOnly = (inline: InlineSpans | undefined): InlineSpans | undefined =>
-  inline && { ...inline, extract: () => undefined, image: undefined };
+  inline && { ...inline, extract: () => undefined, image: undefined, link: undefined };

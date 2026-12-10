@@ -1,11 +1,26 @@
 // cspell:words kinsoku
 // Label layout (DESIGN §5.3, R-TEXT-1…3, R-TEXT-8, R-TEXT-11). Turns label source into lines of
 // styled runs, measured through the injected Measurer, ready to emit as <text>/<tspan>.
-import type { LabelBox, LabelBoxSpan, LabelSpan } from '../svg/writer.ts';
+import type { LabelBox, LabelBoxSpan, LabelLink, LabelSpan } from '../svg/writer.ts';
 import type { Attrs, SafeValue } from '../svg/types.ts';
 import { entityAt } from './entities.ts';
-import { imgTagAt, type ImageLabelContext } from './image-label.ts';
+import {
+  imageContext,
+  imgTagAt,
+  mdImageAt,
+  type ImageLabelContext,
+  type ImgTagResult,
+} from './image-label.ts';
 import { PLACEHOLDER, type InlineSpans, type LabelBoxes } from './inline.ts';
+import {
+  lastGtOf,
+  linkContext,
+  nestedLinkWarn,
+  readMdLink,
+  scanAnchorAt,
+  type LineMarks,
+  type LinkLabelContext,
+} from './link-label.ts';
 import { SPACE } from '../parser-kit/char-codes.ts';
 import {
   SMALLER,
@@ -91,6 +106,15 @@ interface Piece {
   style: StyleBits;
   /** Set on an inline box's piece, whose text is one placeholder character. */
   box?: LabelBoxSpan;
+  /** Set on pieces inside an inline link (`<a>` or Markdown `[text](url)`). */
+  link?: LabelLink;
+}
+
+interface InlineEnv {
+  readonly markup: LabelMarkup | undefined;
+  readonly boxes?: readonly LabelBoxSpan[];
+  readonly img?: ImageLabelContext;
+  readonly link?: LinkLabelContext;
 }
 
 // Anything that needs more than measuring once: markup, entities, escapes, explicit breaks,
@@ -149,7 +173,8 @@ function measuredBox(
   [lines, indents, widths]: LaidLines,
   { ascent, lineHeight }: VerticalMetrics,
   hasBoxes?: boolean,
-  left?: boolean
+  left?: boolean,
+  onNestedLink?: () => void
 ): MeasuredLabel {
   let width = 0;
   for (const w of widths) if (w > width) width = w;
@@ -165,6 +190,7 @@ function measuredBox(
   };
   if (left) res.left = true;
   if (baselines) res.baselines = baselines.at;
+  if (onNestedLink) res.onNestedLink = onNestedLink;
   return res;
 }
 
@@ -195,20 +221,13 @@ export function layoutLabel(
   const tags: Tags = {};
   let left = false;
   let hasBoxes = Boolean(spans);
-  const imgHost = options.inline;
-  const img: ImageLabelContext | undefined = imgHost?.image
-    ? {
-        font,
-        metrics,
-        cfg: imgHost.image,
-        warn: imgHost.warn,
-        onBox: () => {
-          hasBoxes = true;
-        },
-      }
-    : undefined;
+  const img = imageContext(options.inline, font, metrics, () => {
+    hasBoxes = true;
+  });
+  const link = linkContext(options.inline);
+  const env: InlineEnv = { markup, boxes: spans?.boxes, img, link };
   const addLine = ({ source, bullet }: SourceLine): void => {
-    const pieces = tidy(inline(source, base, tags, markup, spans?.boxes, img));
+    const pieces = tidy(inline(source, base, tags, env));
     // Nested bullets start where the text of a top-level item starts.
     const indent = bullet ? measurer.width(BULLETS[0], font, base) : 0;
     const hang =
@@ -225,7 +244,7 @@ export function layoutLabel(
     }
   };
   for (const l of markup === 'markdown' ? markdownLines(src) : plainLines(text)) addLine(l);
-  return measuredBox([lines, indents, widths], metrics, hasBoxes, left);
+  return measuredBox([lines, indents, widths], metrics, hasBoxes, left, nestedLinkWarn(link));
 }
 
 // What else `RE_SLOW` finds in a line that `inline` reads as more than text.
@@ -276,6 +295,8 @@ function wrapPlainLines(
  * fits is measured once instead; a line between breaks is not, as `wrap` adds up the widths of
  * its words and a measurer need not be additive.
  */
+const hasMdSyntax = (text: string): boolean => RE_BULLET.test(text) || text.includes('](');
+
 function plainLabel(
   src: string,
   text: string,
@@ -288,7 +309,7 @@ function plainLabel(
     return wrapPlainLines(cleanPlain(text, options.markup), font, maxWidth, measurer, options);
   }
   const md = options.markup === 'markdown';
-  if (md && RE_BULLET.test(text)) return undefined;
+  if (md && hasMdSyntax(text)) return undefined;
   const base = options.style ?? 0;
   const width = measurer.width(text, font, base);
   if (width <= maxWidth) return [[[run(text, base, width, font.size)]], [0], [width]];
@@ -422,31 +443,40 @@ export function emphasisAt(source: string, i: number, ch: string, marked: number
   return can && !intraWord ? len : 0;
 }
 
+const mkPiece = (text: string, style: StyleBits, link?: LabelLink, box?: LabelBoxSpan): Piece => {
+  const p: Piece = { text, style };
+  if (box) p.box = box;
+  if (link) p.link = link;
+  return p;
+};
+
 /**
- * Splits one line of source into styled pieces: HTML subset tags and character references, in
- * the `emphasis` and `markdown` modes emphasis, and in `markdown` inline code and backslash
- * escapes. Emphasis stays in its line.
+ * Splits one line of source into styled pieces: HTML subset tags, inline links, images and
+ * character references, in the `emphasis` and `markdown` modes emphasis, and in `markdown`
+ * inline code, Markdown links/images and backslash escapes. Emphasis stays in its line.
  */
 function inline(
   source: string,
   base: StyleBits,
   tags: Tags,
-  markup: LabelMarkup | undefined,
-  boxes?: readonly LabelBoxSpan[],
-  img?: ImageLabelContext
+  env: InlineEnv,
+  mdLink?: LabelLink | null
 ): Piece[] {
+  const { markup, boxes, img, link } = env;
   const markdown = markup === 'markdown';
   const emphasis = markdown || markup === 'emphasis';
   const out: Piece[] = [];
+  const marks: LineMarks = {};
   let text = '';
   let style = base;
   let marked = 0;
+  const curLink = (): LabelLink | undefined =>
+    mdLink === undefined ? link?.anchor.link : (mdLink ?? undefined);
   const boxAt = (ch: string): LabelBoxSpan | undefined => boxes?.[ch.charCodeAt(0) - PLACEHOLDER];
   const flush = (): void => {
-    if (text !== '') {
-      out.push({ text, style });
-      text = '';
-    }
+    if (text === '') return;
+    out.push(mkPiece(text, style, curLink()));
+    text = '';
   };
   const restyle = (): void => {
     let next = base | marked;
@@ -456,6 +486,7 @@ function inline(
     style = next;
   };
   const pushSource = (src: string, s: StyleBits): void => {
+    const active = curLink();
     let chunk = '';
     for (const ch of src) {
       const box = boxAt(ch);
@@ -463,11 +494,22 @@ function inline(
         chunk += ch;
         continue;
       }
-      if (chunk !== '') out.push({ text: chunk, style: s });
-      out.push({ text: ch, style: s, box });
+      if (chunk !== '') out.push(mkPiece(chunk, s, active));
+      out.push(mkPiece(ch, s, active, box));
       chunk = '';
     }
-    if (chunk !== '') out.push({ text: chunk, style: s });
+    if (chunk !== '') out.push(mkPiece(chunk, s, active));
+  };
+  const emitImg = (found: ImgTagResult | undefined): number => {
+    if (!found) return 0;
+    if (found.box) {
+      flush();
+      out.push(mkPiece(found.box.text, style, curLink(), found.box));
+      img?.onBox();
+    } else if (found.text) {
+      text += found.text;
+    }
+    return found.next;
   };
   const scanTag = (i: number): number => {
     RE_TAG.lastIndex = i;
@@ -478,17 +520,11 @@ function inline(
     restyle();
     return i + m[0].length;
   };
-  const scanImg = (i: number): number => {
-    if (!img) return 0;
-    const found = imgTagAt(source, i, img);
+  const scanMdLink = (i: number): number => {
+    const found = readMdLink(source, i, marks, link, mdLink);
     if (!found) return 0;
-    if (found.box) {
-      flush();
-      out.push({ text: found.box.text, style, box: found.box });
-      img.onBox();
-    } else if (found.text) {
-      text += found.text;
-    }
+    flush();
+    out.push(...inline(found.label, base | marked, { ...tags }, env, found.link ?? null));
     return found.next;
   };
   const scanPlain = (i: number, ch: string): number => {
@@ -518,19 +554,29 @@ function inline(
     restyle();
     return i + len;
   };
+  const scanSpecial = (i: number, ch: string): number => {
+    if (ch === '<')
+      return (
+        scanTag(i) ||
+        scanAnchorAt(source, i, marks, link, mdLink, flush) ||
+        emitImg(img && imgTagAt(source, i, img, lastGtOf(source, marks)))
+      );
+    if (markdown && ch === '!' && source[i + 1] === '[')
+      return emitImg(mdImageAt(source, i, marks, img));
+    if (markdown && ch === '[') return scanMdLink(i);
+    return '&\\`*_'.includes(ch) ? scanPlain(i, ch) || scanMd(i, ch) : 0;
+  };
   restyle();
   for (let i = 0; i < source.length; ) {
     const ch = source[i] as string;
     const box = boxAt(ch);
     if (box) {
       flush();
-      out.push({ text: ch, style, box });
+      out.push(mkPiece(ch, style, curLink(), box));
       i++;
       continue;
     }
-    let next = 0;
-    if (ch === '<') next = scanTag(i) || scanImg(i);
-    else if ('&\\`*_'.includes(ch)) next = scanPlain(i, ch) || scanMd(i, ch);
+    const next = scanSpecial(i, ch);
     if (next > 0) i = next;
     else {
       text += ch;
@@ -555,7 +601,7 @@ function tidy(pieces: Piece[]): Piece[] {
     if (space) text = text.replace(/^ /, '');
     if (text === '') continue;
     space = text.endsWith(' ');
-    out.push({ text, style: piece.style });
+    out.push(mkPiece(text, piece.style, piece.link));
   }
   const last = out[out.length - 1];
   if (last && !last.box) last.text = last.text.replace(/ $/, '');
@@ -650,7 +696,12 @@ function wrap(
       width + measure(part.slice(0, -1) + '-', style) <= max || width + measure(rest, style) <= max
     );
   };
-  const addPart = (parts: readonly string[], p: number, style: StyleBits): void => {
+  const addPart = (
+    parts: readonly string[],
+    p: number,
+    style: StyleBits,
+    link?: LabelLink
+  ): void => {
     let part = parts[p] as string;
     const core = part.trim();
     let leadLength = part.length;
@@ -669,12 +720,12 @@ function wrap(
       lead = 0;
     }
     if (!keep && width === 0 && lead + coreWidth > max) {
-      part = split(part, style, small, max, out);
+      part = split(part, style, small, max, out, link);
       width += measure(part, style);
     } else {
       width += lead + coreWidth + trail;
     }
-    current.push({ text: part, style });
+    current.push(mkPiece(part, style, link));
   };
   for (const piece of pieces) {
     if (piece.box) {
@@ -684,7 +735,7 @@ function wrap(
       continue;
     }
     const parts = lineBreaks(piece.text.match(RE_PIECE) ?? []);
-    for (let p = 0; p < parts.length; p++) addPart(parts, p, piece.style);
+    for (let p = 0; p < parts.length; p++) addPart(parts, p, piece.style, piece.link);
   }
   if (current.length > 0 || out.length === 0) commit();
   return out;
@@ -716,7 +767,8 @@ function split(
   style: StyleBits,
   charWidth: Width,
   max: number,
-  out: Piece[][]
+  out: Piece[][],
+  link?: LabelLink
 ): string {
   let chunk = '';
   let chunkWidth = 0;
@@ -726,7 +778,7 @@ function split(
     const w = charWidth(ch, style);
     const joined = chunk === '' || prev.endsWith(ZWJ) || w === 0 || ch.trim() === '';
     if (!joined && chunkWidth + w > max) {
-      out.push([{ text: chunk, style }]);
+      out.push([mkPiece(chunk, style, link)]);
       chunk = '';
       chunkWidth = 0;
     }
@@ -893,7 +945,8 @@ function mergePieces(line: Piece[]): Piece[] {
   const merged: Piece[] = [];
   for (const piece of line) {
     const last = merged[merged.length - 1];
-    if (last && !last.box && !piece.box && last.style === piece.style) last.text += piece.text;
+    if (last && !last.box && !piece.box && last.style === piece.style && last.link === piece.link)
+      last.text += piece.text;
     else merged.push({ ...piece });
   }
   return merged;
@@ -923,13 +976,19 @@ function finish(line: Piece[], broken: boolean, font: FontKey, measurer: Measure
   let shift = 0;
   for (const piece of merged) {
     if (piece.box) {
-      runs.push({ ...piece.box, style: piece.style } satisfies BoxRun);
+      runs.push(
+        piece.link
+          ? ({ ...piece.box, style: piece.style, link: piece.link } satisfies BoxRun)
+          : ({ ...piece.box, style: piece.style } satisfies BoxRun)
+      );
       shift = 0;
       continue;
     }
     const text = piece.text.replace(RE_SHY, '');
     if (text === '') continue;
-    runs.push(run(text, piece.style, measurer.width(text, font, piece.style), font.size, shift));
+    runs.push(
+      run(text, piece.style, measurer.width(text, font, piece.style), font.size, shift, piece.link)
+    );
     shift = shiftOf(piece.style);
   }
   return runs;
@@ -954,7 +1013,14 @@ function runAttrs(style: StyleBits, size: number, from: number): Attrs | undefin
   return attrs;
 }
 
-function run(text: string, style: StyleBits, width: number, size: number, from = 0): Run {
+function run(
+  text: string,
+  style: StyleBits,
+  width: number,
+  size: number,
+  from = 0,
+  link?: LabelLink
+): Run {
   const r: Writable<Run> = { text, style, width };
   if (style & Bold) r.bold = true;
   if (style & Italic) r.italic = true;
@@ -962,6 +1028,7 @@ function run(text: string, style: StyleBits, width: number, size: number, from =
   if (style & Strike) r.strike = true;
   const attrs = runAttrs(style, size, from);
   if (attrs) r.attrs = attrs;
+  if (link) r.link = link;
   return r;
 }
 
