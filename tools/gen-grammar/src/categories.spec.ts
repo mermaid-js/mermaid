@@ -219,8 +219,11 @@ describe('four-way highlighting agreement', () => {
       lezer?.(src);
       return performance.now() - start;
     };
-    // Many openers before the one `}%%` that closes them all, and many that nothing closes.
+    // Many openers before the one `}%%` that closes them all, many that nothing closes, and a
+    // long run of blanks that no directive follows, without and with a directive after it.
     const sources = [
+      (n: number) => `flowchart TD\n${' '.repeat(n)}A --> B`,
+      (n: number) => `flowchart TD\n${' '.repeat(n)}A --> B\n  %%{init: {}}%%\n  B --> C`,
       (n: number) => `flowchart TD\n  %%{init: {"a": "${'%%{b '.repeat(n)}"}}%%\n  A --> B`,
       (n: number) => `flowchart TD\n${'  %%{init: dark\n'.repeat(n)}  A --> B`,
     ];

@@ -5,10 +5,15 @@ import * as TERMS from './kanban.parser.terms.js';
 
 /** mode -> [pattern, token, push target, pop] in priority order. */
 const TABLE = {"@frontMatterStart":[["(?=(?:[^\\S\\n]*\\n)*[^\\S\\n]*---[^\\S\\n]*(?:\\n|$))","Other","@frontMatterOpen",true],["","Other",null,true]],"@frontMatterOpen":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatterFirst",true],["[^\\S\\n]*\\n","Other",null,false]],"@frontMatterFirst":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatter",true],["","Other","@frontMatter",true]],"@frontMatter":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta",null,true],["[^\\S\\n]*#[^\\n]*","Comment",null,false],["^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))","Variable",null,false],["[^#\\n]+|\\n","Other",null,false]],"@directiveRest":[["[^\\u2028\\u2029]+","Meta",null,false],["","Other",null,true]],"INITIAL":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["@\\{","Meta","shapeData",false],["(?<=^|\\n)[\\t ]+(?=accTitle[\\t ]*:|accDescr[\\t ]*[:{])","Other","acc",false],["(?<=^|\\n)(?=accTitle[\\t ]*:|accDescr[\\t ]*[:{])","Other","acc",false],["\\s*%%.*","Comment",null,false],["kanban\\b","Keyword",null,false],[":::","Operator","class",false],["::icon\\(","Keyword","icon",false],["[\\s]+[\\n]","Other",null,false],["[\\n]+","Other",null,false],["-\\)","Punctuation","node",false],["\\(-","Punctuation","node",false],["\\)\\)","Punctuation","node",false],["\\)","Punctuation","node",false],["\\(\\(","Punctuation","node",false],["\\{\\{","Punctuation","node",false],["\\(","Punctuation","node",false],["\\[","Punctuation","node",false],["[\\s]+","Other",null,false],["[^\\(\\[\\n\\)\\{\\}@]+","Variable",null,false],["$","Other",null,false]],"acc":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["accTitle[\\t ]*:[^\\n\\u2028\\u2029]*","Keyword",null,true],["accDescr[\\t ]*:[^\\n\\u2028\\u2029]*","Keyword",null,true],["accDescr[\\t ]*\\{","Keyword","accBlock",true]],"accBlock":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["[^}]*\\}","Keyword",null,true],["[^}]+","Keyword",null,false]],"class":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],[".+","Variable",null,true],["\\n","Other",null,true]],"icon":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["[^\\)]+","String",null,false],["\\)","Punctuation",null,true]],"node":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["[\"][`]","String","nstr2",false],["[\"]","String","nstr",false],["[\\)]\\)","Punctuation",null,true],["[\\)]","Punctuation",null,true],["[\\]]","Punctuation",null,true],["\\}\\}","Punctuation",null,true],["\\(-","Punctuation",null,true],["-\\)","Punctuation",null,true],["\\(\\(","Punctuation",null,true],["\\(","Punctuation",null,true],["[^\\)\\]\\(\\}]+","String",null,false],[".+(?!\\(\\()","String",null,false]],"nstr":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["(?:<\\w+\\b(?:[^<>\"=]|=(?!\")|=\"[^<>\"]*\")*>|[^\"])+","String",null,false],["[\"]","String",null,true]],"nstr2":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["(?:<\\w+\\b(?:[^<>\"`=]|=(?!\")|=\"[^<>\"`]*\")*>|[^`\"])+","String",null,false],["[`][\"]","String",null,true]],"shapeData":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["\"","String","shapeDataStr",false],["(?:<\\w+\\b(?:[^<>\"}^=]|=(?!\")|=\"[^<>\"}^]*\")*>|[^}^\"])+","Meta",null,false],["\\}","Meta",null,true]],"shapeDataStr":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["\"","String",null,true],["(?:<\\w+\\b(?:[^<>\"=]|=(?!\")|=\"[^<>\"]*\")*>|[^\"])+","String",null,false]]};
-/** Trivia (comments, directives): no other token runs into one (the lexer never sees them). */
-const TRIVIA = ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?"].map(
+/**
+ * Trivia (comments, directives): no other token runs into one (the lexer never sees them).
+ * Without the blanks a pattern starts with: see `triviaFrom`.
+ */
+const TRIVIA = ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","%%\\{[\\s\\S]*?\\}%%","%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?"].map(
   (p) => new RegExp(p, p.startsWith('^') ? 'gm' : 'g')
 );
+/** Per trivia: whether blanks may stand before what its pattern in `TRIVIA` matches. */
+const BLANKS_FIRST = [false,true,true];
 /** Per trivia: whether it matches only where a `}%%` follows (a closed directive). */
 const NEEDS_CLOSER = [false,true];
 /** What every far rule starts with. */
@@ -51,16 +56,28 @@ const START = new Modes(['INITIAL', '@frontMatterStart']);
 /** How far a token may look ahead. Each token depends on this much text (incremental reuse). */
 const LOOKAHEAD = 4096;
 
+/**
+ * The first match of trivia `i` at or after `from` in `s`: [start, end], or null. The
+ * blanks a trivia starts with are not in its pattern: searched for, they are read again from
+ * every position of a long run of blanks. They are found behind the match instead.
+ */
+function triviaFrom(i, s, from) {
+  TRIVIA[i].lastIndex = from;
+  const m = TRIVIA[i].exec(s);
+  if (!m) return null;
+  let at = m.index;
+  while (BLANKS_FIRST[i] && at > from && BLANK.test(s[at - 1])) at--;
+  return [at, m.index + m[0].length];
+}
+const BLANK = /[^\S\n]/;
+
 /** The first trivia match at or after `from` in `s`, at most `limit` ends; -1 if none. */
 function triviaCut(s, from, limit) {
   let cut = -1;
   const closer = s.includes('}%%');
   for (let i = 0; i < TRIVIA.length; i++) {
-    if (NEEDS_CLOSER[i] && !closer) continue;
-    const re = TRIVIA[i];
-    re.lastIndex = from;
-    const m = re.exec(s);
-    if (m && m.index + m[0].length <= limit && (cut < 0 || m.index < cut)) cut = m.index;
+    const m = NEEDS_CLOSER[i] && !closer ? null : triviaFrom(i, s, from);
+    if (m && m[1] <= limit && (cut < 0 || m[0] < cut)) cut = m[0];
   }
   return cut;
 }
@@ -96,14 +113,13 @@ function nextTrivia(entry, from, end) {
   for (let i = 0; i < TRIVIA.length; i++) {
     const f = entry.found[i];
     if (!(f.from <= from && (f.at < 0 || from <= f.at))) {
-      const re = TRIVIA[i];
-      re.lastIndex = from;
       // A closed directive is not searched for where no `}%%` follows: the search would
       // read the text to its end from every opener.
-      const m = NEEDS_CLOSER[i] && closerFrom(entry, from) < 0 ? null : re.exec(entry.text);
+      const closed = !NEEDS_CLOSER[i] || closerFrom(entry, from) >= 0;
+      const m = closed ? triviaFrom(i, entry.text, from) : null;
       f.from = from;
-      f.at = m ? m.index : -1;
-      f.end = m ? m.index + m[0].length : -1;
+      f.at = m ? m[0] : -1;
+      f.end = m ? m[1] : -1;
     }
     if (f.at >= 0 && f.at < cut) {
       if (f.end <= end) cut = f.at;
@@ -188,7 +204,7 @@ function atLineStart(input) {
 
 /** The next token: [term, length, modes after it]; empty matches only change the mode. */
 function next(modes, input) {
-  const text = ahead(input, inFrontMatter(modes));
+  const text = ahead(input, inOwnMode(modes));
   if (text.length === 0) return undefined;
   // The tokenizer and then the context tracker's shift ask for the same token.
   // The key is the (immutable) Lezer input when there is one, else the text.
@@ -207,7 +223,7 @@ function next(modes, input) {
 let last = { modes: undefined, pos: -1, key: undefined, ranges: undefined, result: undefined };
 
 /** Whether the top mode is one of the tokenizer's own (`@…`): no trivia cuts the text. */
-const inFrontMatter = (modes) => modes.top.charCodeAt(0) === 64;
+const inOwnMode = (modes) => modes.top.charCodeAt(0) === 64;
 
 function match(modes, input, text) {
   // A `^` rule matches only at a line start (the regex sees the text from here on).
@@ -215,10 +231,10 @@ function match(modes, input, text) {
   // Far rules are tried only where one may start: one test per token, not one per rule.
   FAR.lastIndex = 0;
   const far = FAR.test(text);
-  let whole = inFrontMatter(modes);
+  let whole = inOwnMode(modes);
   for (let guard = 0; guard < 8; guard++) {
     // Left an own mode without reading anything: the diagram's rules see trivia cuts.
-    if (whole && !inFrontMatter(modes)) {
+    if (whole && !inOwnMode(modes)) {
       text = ahead(input, false);
       whole = false;
     }
