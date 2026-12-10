@@ -175,12 +175,12 @@ Mermaid v13 renders inline hyperlinks directly as SVG `<a>` elements in both pla
 
 #### Flowchart (plain `<a>`, Markdown `[text](url)`, formatting, tooltips, and code-span escaping)
 
-> **Tip:** Inside double-quoted flowchart labels (`"…"`), write inner double quotes as `#quot;` (for example, `[API docs](https://mermaid.js.org #quot;Mermaid API#quot;)`) or use single quotes on HTML attributes (`<a href='…'>`).
+> **Tip:** Inside double-quoted flowchart labels (`"…"`), use single quotes for Markdown link titles (`[API docs](https://mermaid.js.org 'Mermaid API')`) and HTML attributes (`<a href='…'>`).
 
 ```mermaid-example
 flowchart LR
   P[Visit <a href="https://mermaid.js.org">Mermaid docs</a>\nOpen <a href="https://mermaid.js.org" target="_self" title="Mermaid homepage">same tab</a>]
-  M["`Check [API docs](https://mermaid.js.org #quot;Mermaid API#quot;) for **details**
+  M["`Check [API docs](https://mermaid.js.org 'Mermaid API') for **details**
   Formatted [**bold** and *italic* link](https://mermaid.js.org)`"]
   P --> M
 ```
@@ -266,10 +266,10 @@ mermaid.initialize({ imageLabels: true });
 
 ### Syntax
 
-| Label mode | Syntax | Sizing | Accessibility |
+| Label mode | Syntax | Sizing | Accessibility & tooltip |
 | --- | --- | --- | --- |
-| Plain (or Markdown) | `<img src="url" width="40" height="40" alt="Badge" />` | Explicit `width`/`height` or default | `alt` maps to `aria-label` |
-| Markdown string | `![Badge](url)` | Default `5 × fontSize` square | `alt` maps to `aria-label` |
+| Plain (or Markdown) | `<img src="url" width="40" height="40" alt="Badge" title="Tip" />` | Explicit `width`/`height` or default | `alt` → `aria-label`; optional `title` → `<title>` |
+| Markdown string | `![Badge](url)` or `![Badge](url "Tip")` | Default `5 × fontSize` square | `alt` → `aria-label`; optional title → `<title>` |
 
 Pure CommonMark `![alt](url)` does not introduce custom sizing extensions. When you need explicit pixel dimensions inside a Markdown string, write an `<img width="…" height="…" />` tag inside the Markdown string.
 
@@ -323,7 +323,7 @@ Combine an inline link and an inline image using either Markdown or HTML syntax 
 
 ```
 flowchart LR
-  Md["`[![Mermaid badge](https://example.com/badge.png)](https://mermaid.js.org #quot;Open Mermaid#quot;)`"]
+  Md["`[![Mermaid badge](https://example.com/badge.png)](https://mermaid.js.org 'Open Mermaid')`"]
   Html[<a href="https://mermaid.js.org" title="Open Mermaid"><img src="https://example.com/badge.png" width="32" height="32" alt="Mermaid badge" /></a>]
   Md --> Html
 ```
