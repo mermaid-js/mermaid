@@ -111,7 +111,10 @@ class ArchitectureLexer extends RuleLexer {
   private common(p: number, c: number): number {
     let e = -1;
     if (c === DQUOTE || c === APOSTROPHE) e = this.string(p, c);
-    if (e < 0 && isWord(c)) e = this.match(T.Id, idEnd(this.text, this.n, p));
+    if (e < 0 && isWord(c)) {
+      e = this.match(T.Id, idEnd(this.text, this.n, p));
+      this.started = true;
+    }
     if (e < 0 && isBreak(c)) e = this.match(Kind.Newline, p + this.newline(p));
     if (e < 0 && isBlank(c)) e = this.match(SKIP, this.blanks(p));
     if (e < 0 && c === PERCENT && this.text.charCodeAt(p + 1) === PERCENT)

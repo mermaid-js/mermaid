@@ -163,6 +163,11 @@ describe('rules', () => {
       [T.Direction, 'R'],
       [Kind.Newline, ''],
     ]);
+    // Any first word makes a later `architecture` an id, in a text with no header too.
+    expect(lexed('foo architecture').slice(0, 2)).toEqual([
+      [T.Id, 'foo'],
+      [T.Id, 'architecture'],
+    ]);
     // Line breaks and comment lines before the header do not make it an id.
     expect(lexed('\n%% c\narchitecture architecture\narchitecture-beta').slice(-6)).toEqual([
       [T.Architecture, 'architecture'],
