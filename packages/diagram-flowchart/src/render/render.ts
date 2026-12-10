@@ -622,7 +622,7 @@ function drawNodeBody(
       view.label.height,
       view.embed ?? null,
       { rx: flow.pads.r > 0 ? flow.pads.r : undefined, ...attrs.shapeAttrs },
-      paint.embedBkg!
+      paint.embedBkg
     );
   } else if (v?.img) drawImage(w, view, v.img, ctx.securityLevel ?? 'strict', warn);
   else if (v?.icon) {
