@@ -12,7 +12,7 @@
 // (R-SEC-2) and written as attributes after v12's own, so they win as v12's `!important` did:
 // the shape's on the rect, the text's (`color` as `fill`) on the label and value.
 import type { RenderContext } from '@mermaid-js/core';
-import { checkStyle, type Attrs, type CheckedStyle, type SvgWriter } from '@mermaid-js/core/svg';
+import { checkStyle, type Attrs, type Paint, type SvgWriter } from '@mermaid-js/core/svg';
 import { openSvgRoot } from '@mermaid-js/shared/svg/document';
 import { treemapUseMaxWidth } from '../config.ts';
 import {
@@ -30,6 +30,26 @@ export type TreemapRenderContext = Pick<
   RenderContext,
   'config' | 'theme' | 'warn' | 'idPrefix' | 'version'
 >;
+
+/** Pre-filtered checked styles for one class selector, cached once per render. */
+interface CompiledClassStyle {
+  readonly shape: Attrs;
+  readonly text: Attrs;
+  readonly hasShape: boolean;
+  readonly hasText: boolean;
+  readonly fontWeight: Attrs['font-weight'];
+  readonly fontStyle: Attrs['font-style'];
+}
+
+const EMPTY_ATTRS: Attrs = Object.freeze({});
+const EMPTY_CLASS_STYLE: CompiledClassStyle = Object.freeze({
+  shape: EMPTY_ATTRS,
+  text: EMPTY_ATTRS,
+  hasShape: false,
+  hasText: false,
+  fontWeight: undefined,
+  fontStyle: undefined,
+});
 
 /** Writes the whole `<svg>` document for a laid-out treemap. */
 export function renderTreemap(
@@ -59,31 +79,42 @@ export function renderTreemap(
   w.close();
 }
 
-/** A class's checked styles, once per class and render (so a dropped style warns once). */
-function classStyleCache(
-  model: TreemapModel,
-  ctx: TreemapRenderContext
-): (name: string | undefined) => CheckedStyle {
-  const cache = new Map<string, CheckedStyle>();
-  return (name) => {
-    const key = name ?? '';
-    let checked = cache.get(key);
-    if (checked === undefined) {
-      checked = checkStyle(classStyles(model, name), ctx.warn);
-      cache.set(key, checked);
-    }
-    return checked;
-  };
-}
-
 /**
  * A class's text styles as v12 wrote them on labels (`styles2String`'s label styles): `color`
  * as the fill, the font and decoration; not `opacity`, which v12 put on the rect only, nor
  * `font-size`, which the layout already fitted from (the drawn size is the layout's).
  */
-function textStyles(checked: CheckedStyle): Attrs {
+function compileClassStyle(raw: readonly string[], ctx: TreemapRenderContext): CompiledClassStyle {
+  if (raw.length === 0) return EMPTY_CLASS_STYLE;
+  const checked = checkStyle(raw, ctx.warn);
   const { opacity: _o, 'font-size': _s, ...rest } = checked.text as Record<string, unknown>;
-  return rest as Attrs;
+  const textAttrs = rest as Attrs;
+  return {
+    shape: checked.shape,
+    text: textAttrs,
+    hasShape: Object.keys(checked.shape).length > 0,
+    hasText: Object.keys(textAttrs).length > 0,
+    fontWeight: checked.text['font-weight'],
+    fontStyle: checked.text['font-style'],
+  };
+}
+
+/** A class's checked styles, once per class and render (so a dropped style warns once). */
+function classStyleCache(
+  model: TreemapModel,
+  ctx: TreemapRenderContext
+): (name: string | undefined) => CompiledClassStyle {
+  if (model.classes.length === 0) return () => EMPTY_CLASS_STYLE;
+  const cache = new Map<string, CompiledClassStyle>();
+  return (name) => {
+    if (name === undefined) return EMPTY_CLASS_STYLE;
+    let compiled = cache.get(name);
+    if (compiled === undefined) {
+      compiled = compileClassStyle(classStyles(model, name), ctx);
+      cache.set(name, compiled);
+    }
+    return compiled;
+  };
 }
 
 /**
@@ -111,47 +142,130 @@ function text(w: SvgWriter, t: TreemapText, attrs: Attrs): void {
   w.close();
 }
 
+/** Fast path for a plain single-line text element without class text styles. */
+function plainLeafText(w: SvgWriter, t: TreemapText, cls: string, id: string, fill: Paint): void {
+  w.open('text', {
+    class: cls,
+    'data-id': id,
+    fill,
+    x: t.x,
+    y: t.y,
+    'text-anchor': t.anchor,
+    'dominant-baseline': t.baseline,
+    'font-size': t.font.size,
+  });
+  w.text(t.text);
+  w.close();
+}
+
+/** Fast path for a plain single-line section label (bold) or value (italic). */
+function plainSectionText(
+  w: SvgWriter,
+  t: TreemapText,
+  id: string,
+  fill: Paint,
+  isLabel: boolean
+): void {
+  w.open('text', {
+    class: isLabel ? 'treemapSectionLabel' : 'treemapSectionValue',
+    'data-id': id,
+    fill,
+    'font-weight': isLabel ? 'bold' : undefined,
+    'font-style': isLabel ? undefined : 'italic',
+    x: t.x,
+    y: t.y,
+    'text-anchor': t.anchor,
+    'dominant-baseline': t.baseline,
+    'font-size': t.font.size,
+  });
+  w.text(t.text);
+  w.close();
+}
+
+function drawSectionTexts(
+  s: TreemapSectionLayout,
+  id: string,
+  fill: Paint,
+  style: CompiledClassStyle,
+  w: SvgWriter
+): void {
+  if (s.label) {
+    if (!style.hasText && !s.label.block) plainSectionText(w, s.label, id, fill, true);
+    else
+      text(w, s.label, {
+        class: 'treemapSectionLabel',
+        'data-id': id,
+        fill,
+        ...style.text,
+        'font-weight': style.fontWeight ?? 'bold',
+      });
+  }
+  if (s.valueText) {
+    if (!style.hasText && !s.valueText.block) plainSectionText(w, s.valueText, id, fill, false);
+    else
+      text(w, s.valueText, {
+        class: 'treemapSectionValue',
+        'data-id': id,
+        fill,
+        ...style.text,
+        'font-style': style.fontStyle ?? 'italic',
+      });
+  }
+}
+
 /**
  * A section (`renderer.ts:164-310`): the header band (no fill, no stroke), the rect at
  * `cScale`/`cScalePeer` of its name with the class's shape styles, the bold label and the
  * italic value, both at `cScaleLabel` of its name with the class's text styles.
  */
-function drawSection(s: TreemapSectionLayout, paint: Paints, checked: CheckedStyle, w: SvgWriter) {
+function drawSection(
+  s: TreemapSectionLayout,
+  paint: Paints,
+  style: CompiledClassStyle,
+  w: SvgWriter
+) {
   const id = s.node.astId;
+  const { header, box } = s;
   w.open('g', { class: 'treemapSection', 'data-id': id, 'data-ast': id });
   w.leaf('rect', {
     class: 'treemapSectionHeader',
     'data-id': id,
-    ...s.header,
+    x: header.x,
+    y: header.y,
+    width: header.width,
+    height: header.height,
     fill: 'none',
     'fill-opacity': M.headerFillOpacity,
     'stroke-width': M.headerStroke,
   });
-  w.leaf('rect', {
+  const sectionRect: Attrs = {
     class: `treemapSection section${s.index}`,
     'data-id': id,
-    ...s.box,
+    x: box.x,
+    y: box.y,
+    width: box.width,
+    height: box.height,
     fill: paint.fill(s.fill),
     'fill-opacity': M.sectionFillOpacity,
     stroke: paint.peer(s.fill),
     'stroke-width': M.sectionStroke,
     'stroke-opacity': M.sectionStrokeOpacity,
-    ...checked.shape,
-  });
-  const ink = { 'data-id': id, fill: paint.label(s.labelColor), ...textStyles(checked) };
-  if (s.label)
-    text(w, s.label, {
-      class: 'treemapSectionLabel',
-      ...ink,
-      'font-weight': checked.text['font-weight'] ?? 'bold',
-    });
-  if (s.valueText)
-    text(w, s.valueText, {
-      class: 'treemapSectionValue',
-      ...ink,
-      'font-style': checked.text['font-style'] ?? 'italic',
-    });
+  };
+  w.leaf('rect', style.hasShape ? { ...sectionRect, ...style.shape } : sectionRect);
+  if (s.label || s.valueText) drawSectionTexts(s, id, paint.label(s.labelColor), style, w);
   w.close();
+}
+
+function drawLeafText(
+  t: TreemapText,
+  cls: string,
+  id: string,
+  fill: Paint,
+  style: CompiledClassStyle,
+  w: SvgWriter
+): void {
+  if (!style.hasText && !t.block) plainLeafText(w, t, cls, id, fill);
+  else text(w, t, { class: cls, 'data-id': id, fill, ...style.text });
 }
 
 /**
@@ -160,28 +274,34 @@ function drawSection(s: TreemapSectionLayout, paint: Paints, checked: CheckedSty
  * `treemapLeafLabelColor` with the class's text styles. v12 drew them at `cScaleLabel` of the
  * leaf's own name, a slot unrelated to the fill's (D898).
  */
-function drawLeaf(l: TreemapLeafLayout, paint: Paints, checked: CheckedStyle, w: SvgWriter) {
+function drawLeaf(l: TreemapLeafLayout, paint: Paints, style: CompiledClassStyle, w: SvgWriter) {
   const id = l.node.astId;
   const cls = l.node.classSelector;
+  const { box } = l;
   w.open('g', {
     class: `treemapNode treemapLeafGroup leaf${l.index}${cls ? ` ${cls}` : ''}`,
     'data-id': id,
     'data-ast': id,
   });
   const colour = paint.fill(l.fill);
-  w.leaf('rect', {
+  const leafRect: Attrs = {
     class: 'treemapLeaf',
     'data-id': id,
-    ...l.box,
+    x: box.x,
+    y: box.y,
+    width: box.width,
+    height: box.height,
     fill: colour,
     'fill-opacity': M.leafFillOpacity,
     stroke: colour,
     'stroke-width': M.leafStroke,
-    ...checked.shape,
-  });
-  const ink = { 'data-id': id, fill: paint.leafLabel, ...textStyles(checked) };
-  if (l.label) text(w, l.label, { class: 'treemapLabel', ...ink });
-  if (l.valueText) text(w, l.valueText, { class: 'treemapValue', ...ink });
+  };
+  w.leaf('rect', style.hasShape ? { ...leafRect, ...style.shape } : leafRect);
+  if (l.label || l.valueText) {
+    const fill = paint.leafLabel;
+    if (l.label) drawLeafText(l.label, 'treemapLabel', id, fill, style, w);
+    if (l.valueText) drawLeafText(l.valueText, 'treemapValue', id, fill, style, w);
+  }
   w.close();
 }
 

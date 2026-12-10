@@ -10,7 +10,12 @@ import {
   type Warning,
 } from '@mermaid-js/core';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
-import { layered, type LayoutEngine, type UnitProfile } from '@mermaid-js/core/layout';
+import {
+  layered,
+  layoutTitles,
+  type LayoutEngine,
+  type UnitProfile,
+} from '@mermaid-js/core/layout';
 import { resolveSecurityLevel } from '@mermaid-js/core/svg';
 import { inlineSpans, type Measurer } from '@mermaid-js/core/text';
 import {
@@ -348,7 +353,10 @@ function layoutCall(
         elk = undefined;
       }
     }
-    return engine(
+    // D899: a group with its title at the bottom gets its room there, and one whose title core
+    // places (`auto`) gets its place, whatever the diagram type and the engine.
+    return layoutTitles(
+      engine,
       width !== undefined && graph.availableWidth === undefined
         ? { ...graph, availableWidth: width }
         : graph,

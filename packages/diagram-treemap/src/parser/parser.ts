@@ -40,6 +40,7 @@ import { foundText, STOP } from '@mermaid-js/shared/parser/support';
 import type {
   AstId,
   Diagnostic,
+  LeanParseResult,
   ParseOptions,
   ParseResult,
   Range,
@@ -163,7 +164,18 @@ const EXPECTED = new ExpectedTable([
 
 /** Parse a treemap. Never throws: problems are error diagnostics. */
 export function parseTreemap(src: string, options: TreemapParseOptions = {}): TreemapParseResult {
-  return new TreemapParser(src, options).parse();
+  return new TreemapParser(src, options, false).parse();
+}
+
+/**
+ * Lean parse for rendering (DESIGN §4.2): produces the model and diagnostics without building
+ * the AST, symbols, statement spans or folding ranges.
+ */
+export function parseTreemapLean(
+  src: string,
+  options: TreemapParseOptions = {}
+): LeanParseResult<TreemapModel> {
+  return new TreemapParser(src, options, true).parseLean();
 }
 
 /**
@@ -189,21 +201,31 @@ class TreemapParser extends RuleParser<PreprocessResult> {
   /** The last in-text value of each (v12's Langium assignments: the last one wins). */
   private readonly texts: TextValues = { title: '', accTitle: '', accDescr: '' };
   private titleAstId: AstId | undefined;
+  private readonly noHoles: boolean;
 
   constructor(
     src: string,
-    private readonly opts: TreemapParseOptions
+    private readonly opts: TreemapParseOptions,
+    private readonly lean: boolean
   ) {
     const given = opts.preprocessed;
-    super(src, given ?? preprocess(src), !given, GRAMMAR, opts.probe);
+    super(src, given ?? preprocess(src), !given, GRAMMAR, lean ? undefined : opts.probe);
+    this.noHoles = this.view.holes.length === 0;
   }
 
   parse(): TreemapParseResult {
     this.statement(() => this.header());
     this.document();
-    const model = this.model();
+    const model = this.model(true);
     this.foldSections();
     return this.finishModel(model, this.children, this.opts);
+  }
+
+  parseLean(): LeanParseResult<TreemapModel> {
+    this.statement(() => this.header());
+    this.document();
+    const model = this.model(false);
+    return { lean: true, model, diagnostics: this.st.diagnostics.list };
   }
 
   // ---- tokens -------------------------------------------------------------------------
@@ -397,6 +419,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
   /** `TREEMAP_KEYWORD` */
   private header(): void {
     this.expect(T.TreemapKeyword, 'a treemap starts with `treemap` or `treemap-beta`');
+    if (this.lean) return;
     const range = this.range(this.i - 1);
     this.st.statement('header', range);
     this.children.push({ id: 'treemap', type: 'Header', range });
@@ -405,11 +428,11 @@ class TreemapParser extends RuleParser<PreprocessResult> {
   /** `(TITLE | ACC_TITLE | ACC_DESCR | Row)* EOF` */
   private document(): void {
     for (;;) {
-      this.tested(DOC_NEXT);
+      if (this.probe) this.tested(DOC_NEXT);
       const k = this.kind();
       if (k === Kind.EOF) return;
       this.statement(() => {
-        if (TEXT.includes(k)) this.text(k);
+        if (k === T.Title || k === T.AccTitle || k === T.AccDescr) this.text(k);
         else this.row();
       });
     }
@@ -419,14 +442,21 @@ class TreemapParser extends RuleParser<PreprocessResult> {
   private text(k: number): void {
     const j = this.i++;
     const { type, word } = TEXT_STATEMENTS[k] ?? TITLE_STATEMENT;
-    const range = withoutIndent(this.src, this.range(j));
     const text = (this.texts[word] = textValue(type, this.raw(j)));
     const id = this.id(word);
     if (type === 'Title') this.titleAstId = id;
-    this.children.push({ id, type, range, text });
-    this.st.statement(word, range);
+    if (!this.lean) {
+      const range = withoutIndent(this.src, this.range(j));
+      this.children.push({ id, type, range, text });
+      this.st.statement(word, range);
+    }
     this.afterRow = false;
     this.oneLine = undefined;
+  }
+
+  /** Blank-run width at token `blank`, avoiding substring slicing when there are no holes. */
+  private indentWidth(blank: number): number {
+    return this.noHoles ? this.t.end[blank]! - this.t.start[blank]! : this.raw(blank).length;
   }
 
   /** `Row: INDENTATION? (Item | CLASS_DEF)` */
@@ -434,7 +464,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     let indent = 0;
     const blank = this.kind() === T.Indentation ? this.i : -1;
     if (blank >= 0) {
-      indent = this.raw(blank).length;
+      indent = this.indentWidth(blank);
       this.i++;
       this.tested(AFTER_BLANK);
     }
@@ -522,50 +552,57 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     this.tested(AFTER_NAME);
     if (this.kind(j) === T.Indentation) this.tested(SEPARATORS, ++j);
     const leaf = this.kind(j) === T.Separator || this.kind(j) === T.Comma;
-    let node: TreemapRowNode;
-    if (leaf) {
-      this.i = j + 1;
-      this.tested(BEFORE_VALUE);
-      if (this.kind() === T.Indentation) this.i++;
-      const v = this.expect(T.Number, this.valueHint());
-      const valueText = this.raw(v);
-      const valueRange = this.range(v);
-      node = {
-        id: '',
-        type: 'Leaf',
-        range: { start: nameRange.start, end: valueRange.end },
-        name,
-        nameRange,
-        indent,
-        depth: 0,
-        value: numberValue(valueText),
-        valueText,
-        valueRange,
-      } satisfies TreemapLeafNode;
-    } else {
-      node = {
-        id: '',
-        type: 'Section',
-        range: { ...nameRange },
-        name,
-        nameRange,
-        indent,
-        depth: 0,
-      } satisfies TreemapSectionNode;
-    }
+    const node: TreemapRowNode = leaf
+      ? this.readLeaf(j, name, nameRange, indent)
+      : ({
+          id: '',
+          type: 'Section',
+          range: { start: nameRange.start, end: nameRange.end },
+          name,
+          nameRange,
+          indent,
+          depth: 0,
+        } satisfies TreemapSectionNode);
     if (markdownName(image)) node.markdown = true;
+    this.readClassSelector(node);
+    this.recordRow(node, leaf, name, nameRange);
+  }
+
+  private readLeaf(j: number, name: string, nameRange: Range, indent: number): TreemapLeafNode {
+    this.i = j + 1;
+    this.tested(BEFORE_VALUE);
+    if (this.kind() === T.Indentation) this.i++;
+    const v = this.expect(T.Number, this.valueHint());
+    const valueText = this.raw(v);
+    const valueRange = this.range(v);
+    return {
+      id: '',
+      type: 'Leaf',
+      range: { start: nameRange.start, end: valueRange.end },
+      name,
+      nameRange,
+      indent,
+      depth: 0,
+      value: numberValue(valueText),
+      valueText,
+      valueRange,
+    };
+  }
+
+  private readClassSelector(node: TreemapRowNode): void {
     this.tested(CLASS);
-    if (this.kind() === T.StyleSeparator) {
-      this.i++;
-      const c = this.expect(T.Id);
-      const classRange = this.range(c);
-      node.classSelector = this.raw(c);
-      node.classRange = classRange;
-      node.range.end = classRange.end;
-      this.st.symbol(node.classSelector, 'class', classRange, 'ref');
-    }
+    if (this.kind() !== T.StyleSeparator) return;
+    this.i++;
+    const c = this.expect(T.Id);
+    const classRange = this.range(c);
+    node.classSelector = this.raw(c);
+    node.classRange = classRange;
+    node.range.end = classRange.end;
+    if (!this.lean) this.st.symbol(node.classSelector, 'class', classRange, 'ref');
+  }
+
+  private recordRow(node: TreemapRowNode, leaf: boolean, name: string, nameRange: Range): void {
     this.rows.push(node);
-    this.children.push(node);
     checkLimit(
       this.st.diagnostics,
       'maxNodes',
@@ -574,6 +611,8 @@ class TreemapParser extends RuleParser<PreprocessResult> {
       'sections and leaves',
       node.range
     );
+    if (this.lean) return;
+    this.children.push(node);
     this.rowSpans.push(this.st.statement(leaf ? 'leaf' : 'section', { ...node.range }));
     // D408: every name is a `node` symbol of its own.
     this.st.symbol(name, 'node', nameRange, 'def');
@@ -601,10 +640,12 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     const node: TreemapClassDefNode = { id, type: 'ClassDef', range, name: parts.name, nameRange };
     if (parts.styleText !== undefined) node.styleText = v12StyleEntities(parts.styleText);
     this.classDefs.push({ node, ...splitStyles(parts.styleText ?? '') });
-    this.children.push(node);
-    this.st.statement('classDef', range);
-    // D408: the first `classDef` of a name defines its class; a repeat adds to it.
-    this.st.symbol(parts.name, 'class', nameRange, id.includes('@') ? 'ref' : 'def');
+    if (!this.lean) {
+      this.children.push(node);
+      this.st.statement('classDef', range);
+      // D408: the first `classDef` of a name defines its class; a repeat adds to it.
+      this.st.symbol(parts.name, 'class', nameRange, id.includes('@') ? 'ref' : 'def');
+    }
     const gap = image.slice(parts.nameAt + parts.name.length, parts.stylesAt ?? 0);
     if (parts.styleText !== undefined && /[\n\r]/.test(gap)) {
       const shown = excerpt(node.styleText ?? '');
@@ -665,7 +706,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
 
   // ---- the model ----------------------------------------------------------------------
 
-  private model(): TreemapModel {
+  private model(freeze: boolean): TreemapModel {
     const { diagnostics } = this.st;
     const resolved = normalise(
       {
@@ -677,12 +718,16 @@ class TreemapParser extends RuleParser<PreprocessResult> {
         accDescr: this.texts.accDescr,
         frontMatterTitle: this.pre.frontMatter?.title,
       },
-      diagnostics
+      diagnostics,
+      freeze
     );
     checkDepth(this.st.diagnostics, this.rows, this.opts.maxDepth);
     // The model's diagnostics are found after the parse: keep the list in source order.
-    diagnostics.list.sort((x, y) => x.range.start - y.range.start);
-    const warnings = diagnostics.list.filter((d) => d.severity === 'warning');
-    return Object.freeze({ ...resolved, warnings: Object.freeze(warnings) });
+    if (diagnostics.list.length > 1) diagnostics.list.sort((x, y) => x.range.start - y.range.start);
+    const warnings =
+      diagnostics.list.length > 0 ? diagnostics.list.filter((d) => d.severity === 'warning') : [];
+    return freeze
+      ? Object.freeze({ ...resolved, warnings: Object.freeze(warnings) })
+      : { ...resolved, warnings };
   }
 }

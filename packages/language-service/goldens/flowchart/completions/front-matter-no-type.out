@@ -4,6 +4,7 @@
   layout property (string) 3:3-3:5 "se" -> "layout: "
   lineHops property (boolean | string) 3:3-3:5 "se" -> "lineHops: "
   curve property (string) 3:3-3:5 "se" -> "curve: "
+  groupTitlePosition property (string) 3:3-3:5 "se" -> "groupTitlePosition: "
   ascii property (object) 3:3-3:5 "se" -> "ascii:\n    "
   darkMode property (boolean) 3:3-3:5 "se" -> "darkMode: "
   fontFamily property (string) 3:3-3:5 "se" -> "fontFamily: "

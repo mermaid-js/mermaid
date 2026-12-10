@@ -283,6 +283,20 @@ describe('initialize and concurrency (R-ARCH-4, R-ARCH-5, D72)', () => {
     expect((await m.render('i', FLOW)).svg).toContain('max-width');
   });
 
+  it('treats a missing or non-object initialize() input as {}, matching cdn.ts and v12', async () => {
+    const m = createMermaid();
+    for (const bad of [undefined, null, [], 'dark', 42]) {
+      m.initialize({ flowchart: { useMaxWidth: false } });
+      expect(() =>
+        m.initialize(bad as unknown as Parameters<typeof m.initialize>[0])
+      ).not.toThrow();
+      expect((await m.render('i', FLOW)).svg).toContain('max-width');
+    }
+    m.initialize({ flowchart: { useMaxWidth: false } });
+    m.initialize();
+    expect((await m.render('i', FLOW)).svg).toContain('max-width');
+  });
+
   it('freezes the resolved config', async () => {
     const { config } = await prepare(FLOW);
     expect(() => {
@@ -330,11 +344,12 @@ describe('config sources', () => {
 
   it('uses a font family from initialize() for drawing and measuring', async () => {
     const m = createMermaid();
-    m.initialize({ fontFamily: 'Verdana' });
+    // A family with a built-in table of its own: Verdana's is opt-in since D895.
+    m.initialize({ fontFamily: '"Courier New"' });
     const text = 'flowchart LR\n  A -- WWWWWWWW --> B';
     const wide = await m.render('f', text);
     const base = await createMermaid().render('f', text);
-    expect(wide.svg).toContain('Verdana');
+    expect(wide.svg).toContain('Courier New');
     expect(wide.width).not.toBe(base.width);
   });
 });
@@ -458,7 +473,9 @@ describe('securityLevel (R-SEC-4, R-SEC-6, D854)', () => {
     m.initialize({ securityLevel: 'stricter' });
     const fm = `---\nconfig:\n  securityLevel: loose\n---\n${text}`;
     const dir = `%%{init: {"securityLevel": "strict"}}%%\n${text}`;
-    for (const src of [fm, dir]) {
+    // The block after a document-start marker is config too (D894).
+    const marker = `---\n---\nconfig:\n  securityLevel: loose\n---\n${text}`;
+    for (const src of [fm, dir, marker]) {
       const result = await m.render('s', src);
       expect(hrefs(result.svg)).toEqual(['/docs/d']);
       expect(result.warnings.map((w) => w.code)).toContain('CONFIG_SECURE_KEY');

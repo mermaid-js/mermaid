@@ -1,0 +1,20 @@
+---
+description: >-
+  A flow container whose long title spans its frame with edges entering all four children, so every
+  top place is crossed under agentflow.groupTitlePosition auto; core tries top-left, top-center and
+  top-right only (never the bottom) and keeps the layout with the fewest crossings (D899).
+config:
+  agentflow:
+    groupTitlePosition: auto
+---
+agentflow-beta TB
+  flow Box["A flow with quite a long title indeed"]
+    a
+    b
+    c
+    d
+  end
+  s1 --> a
+  s2 --> b
+  s3 --> c
+  s4 --> d

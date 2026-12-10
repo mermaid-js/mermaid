@@ -293,6 +293,25 @@ describe('state graph builder', () => {
       expect(layout.dividers[0]!.y2).toBeCloseTo(box(layout, 'Conc').bottom);
     });
 
+    it('insets a side title inside a composite split into regions by at least groupPad', () => {
+      const regions =
+        'stateDiagram-v2\n  state Active {\n    [*] --> A\n    --\n    [*] --> C\n  }\n';
+      const pad = pxProfile.builder.groupPad;
+      for (const position of ['top-left', 'top-right'] as const) {
+        const { layout } = run(regions, { config: { state: { groupTitlePosition: position } } });
+        const frame = box(layout, 'Active');
+        const title = layout.groups.get('Active')!.title;
+        const half = layout.state.views.get('Active')!.label.width / 2;
+        if (position === 'top-left') {
+          expect(title.x - half).toBeCloseTo(frame.left + pad, 2);
+          expect(title.x + half).toBeLessThan(frame.right - pad);
+        } else {
+          expect(title.x + half).toBeCloseTo(frame.right - pad, 2);
+          expect(title.x - half).toBeGreaterThan(frame.left + pad);
+        }
+      }
+    });
+
     it('leaves the cell layout as it was: the title on the border row, no strip', () => {
       const { graph } = run('stateDiagram\n  state Parent {\n  C\n  }\n', { units: cellProfile() });
       expect(group(graph, 'Parent')!.padding).toEqual({ top: 0, right: 1, bottom: 1, left: 1 });

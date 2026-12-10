@@ -2,6 +2,7 @@
  * `default`: v12's classic lavender theme (`theme-default.js`).
  */
 import type { ThemeSpec } from '../spec.ts';
+import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { paletteSlots, series, SERIES_TINTS } from './palettes.ts';
 import { gitSources } from './scales.ts';
 import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './geometry.ts';
@@ -27,7 +28,7 @@ const theme: ThemeSpec = {
     background: '#ffffff',
     primaryTextColor: '#131300',
     lineColor: '#333333',
-    fontFamily: '"trebuchet ms", verdana, arial, sans-serif',
+    fontFamily: DEFAULT_FONT_FAMILY,
     fontSize: '16px',
   },
   tokens: {

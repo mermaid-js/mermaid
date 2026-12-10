@@ -10,6 +10,8 @@
     "directory": "packages/diagram-er"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     "./testing": {
       "mermaid-source": "./src/testing.ts"
@@ -28,6 +30,17 @@
       "mermaid-source": "./src/language.ts",
       "types": "./dist/language.d.ts",
       "default": "./dist/language.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "ascii": [
+        "./dist/ascii.d.ts"
+      ],
+      "language": [
+        "./dist/language.d.ts"
+      ]
     }
   },
   "files": [
