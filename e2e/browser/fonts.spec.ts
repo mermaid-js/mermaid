@@ -1,0 +1,116 @@
+/**
+ * Default font loading on the e2e page (mermaid-js/mermaid-v13#1692, D895):
+ * Arimo (400 and 700, normal and italic) is loaded before any fixture is rendered or
+ * photographed, and rendered labels actually draw in Arimo rather than falling through to
+ * Liberation Sans or Arial.
+ */
+import { expect, test, type Page } from '@playwright/test';
+import { mermaidUrl } from '../helpers/util.ts';
+import { openHarness } from './page.ts';
+
+const ARIMO_FACES = [
+  '16px Arimo',
+  '700 16px Arimo',
+  'italic 400 16px Arimo',
+  'italic 700 16px Arimo',
+] as const;
+
+interface PlatformFont {
+  familyName: string;
+  isCustomFont: boolean;
+  glyphCount: number;
+}
+
+/** Uses CDP to ask Blink which platform font actually shaped the glyphs of `selector`. */
+async function platformFontsFor(page: Page, selector: string): Promise<PlatformFont[]> {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+    if (!nodeId) throw new Error(`No element matched ${selector}`);
+    const { fonts } = (await cdp.send('CSS.getPlatformFontsForNode', { nodeId })) as {
+      fonts: PlatformFont[];
+    };
+    return fonts;
+  } finally {
+    await cdp.detach();
+  }
+}
+
+/**
+ * `document.fonts.check('16px Arimo')` is vacuously true when no Arimo `@font-face` exists,
+ * so assert both `check()` and that loaded Arimo faces for 400/700 normal/italic are present.
+ */
+async function assertArimoLoaded(page: Page): Promise<void> {
+  const { checks, loadedKeys } = await page.evaluate(
+    (faces) => {
+      const loaded = [...document.fonts]
+        .filter((f) => f.family.replace(/^["']|["']$/g, '') === 'Arimo' && f.status === 'loaded')
+        .map((f) => `${f.style}:${f.weight}`);
+      return {
+        checks: faces.map((f) => document.fonts.check(f)),
+        loadedKeys: [...new Set(loaded)].sort(),
+      };
+    },
+    [...ARIMO_FACES]
+  );
+  expect(checks).toEqual(ARIMO_FACES.map(() => true));
+  expect(loadedKeys).toEqual(['italic:400', 'italic:700', 'normal:400', 'normal:700']);
+}
+
+test('Arimo is loaded before any fixture is photographed on e2e.html', async ({ page }) => {
+  await page.goto(mermaidUrl('flowchart LR\n  A[Alpha] --> B[Beta]', {}, false));
+  await page.waitForFunction(() => window.rendered === true);
+  await assertArimoLoaded(page);
+});
+
+test('a rendered label draws in Arimo (not Liberation Sans or Arial)', async ({ page }) => {
+  await page.goto(mermaidUrl('flowchart LR\n  A[Alpha] --> B[Beta]', {}, false));
+  await page.waitForFunction(() => window.rendered === true);
+
+  const fontFamily = await page.evaluate(() => {
+    const label = document.querySelector('#block svg .node text');
+    if (!label) throw new Error('No rendered node text');
+    return getComputedStyle(label).fontFamily;
+  });
+  expect(
+    fontFamily
+      .split(',')[0]
+      ?.trim()
+      .replace(/^["']|["']$/g, '')
+  ).toBe('Arimo');
+
+  const used = await platformFontsFor(page, '#block svg .node text');
+  expect(used.length).toBeGreaterThan(0);
+  expect(used[0]?.familyName).toBe('Arimo');
+  expect(used[0]?.isCustomFont).toBe(true);
+});
+
+test('openHarness waits for Arimo before exposing window.v13', async ({ page }) => {
+  await openHarness(page);
+  await assertArimoLoaded(page);
+});
+
+test('a font load failure records window.renderError and signals window.rendered', async ({
+  page,
+}) => {
+  const pageErrors: Error[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err));
+  await page.route('**/fonts/arimo-*.woff*', (route) => route.abort());
+
+  await page.goto(mermaidUrl('flowchart LR\n  A[Alpha] --> B[Beta]', {}, false));
+  await page.waitForFunction(() => window.rendered === true);
+
+  const renderError = await page.evaluate(() => window.renderError);
+  expect(renderError).toBeTruthy();
+  expect(pageErrors).toEqual([]);
+});
+
+declare global {
+  interface Window {
+    rendered?: boolean;
+    renderError?: string;
+  }
+}

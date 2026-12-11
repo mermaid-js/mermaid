@@ -331,6 +331,8 @@ describe('the explorer file API', () => {
     it.each([
       '/build/compare-pane.js',
       '/mermaid.esm.mjs',
+      '/fonts/arimo.css',
+      '/fonts/arimo-latin-400-normal.woff2',
       '/fonts/noto-sans-sc-100-100-normal.woff2',
     ])('may load %s cross-origin', async (path) => {
       const reply = await call(path, 'GET', undefined, NULL_ORIGIN);

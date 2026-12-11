@@ -40,6 +40,13 @@ export interface DupesReport {
   readonly parseError?: string;
 }
 
+export interface BaselineStalenessReport {
+  readonly passed: boolean;
+  readonly staleDeadCodeEntries: number;
+  readonly missingHealthFiles: readonly string[];
+  readonly parseError?: string;
+}
+
 export interface CoveragePlan {
   readonly targets: readonly string[];
   readonly projects: readonly string[];
@@ -52,6 +59,7 @@ export interface FallowPrReport {
   readonly auditPassed: boolean;
   readonly auditSummary: string;
   readonly dupes: DupesReport;
+  readonly baseline?: BaselineStalenessReport;
   readonly crapFindings: readonly HealthFinding[];
   readonly crapSkipped: boolean;
   readonly crapNote?: string;
@@ -222,15 +230,74 @@ export function complexCandidatePaths(
   return [...paths].sort();
 }
 
-/** Keeps only exact Istanbul-measured CRAP findings (at least 30) in the changed candidate files. */
+function isBlockingHealthFinding(finding: HealthFinding): boolean {
+  if ((finding.crap ?? 0) >= CRAP_THRESHOLD) return true;
+  return finding.exceeded !== undefined && finding.exceeded !== 'crap';
+}
+
+/**
+ * Keeps all unignored health findings in the changed candidate files: both Istanbul-measured
+ * and estimated CRAP at least 30 (e.g. ES `#private` methods emitted as `(anonymous_N)` by V8),
+ * plus any cyclomatic/cognitive complexity findings that `fallow audit` lets through as `worsened`
+ * or renamed `inherited`.
+ */
 export function filterCrapFindings(
   findings: readonly HealthFinding[],
   changed: ReadonlySet<string>
 ): HealthFinding[] {
-  return findings.filter(
-    (f) =>
-      changed.has(f.path) && f.coverage_source === 'istanbul' && (f.crap ?? 0) >= CRAP_THRESHOLD
-  );
+  return findings.filter((f) => changed.has(f.path) && isBlockingHealthFinding(f));
+}
+
+/** Parses `fallow dead-code --fail-on-stale-baseline --format json` output for staleness. */
+export function parseDeadCodeStaleness(
+  jsonText: string,
+  exitCode: number
+): { readonly staleEntries: number; readonly parseError?: string } {
+  try {
+    const parsed = JSON.parse(jsonText) as {
+      baseline_staleness?: { stale_entries?: number };
+    };
+    const staleEntries = parsed.baseline_staleness?.stale_entries ?? 0;
+    if (exitCode !== 0 && staleEntries === 0) {
+      return {
+        staleEntries: 0,
+        parseError: `\`fallow dead-code --fail-on-stale-baseline\` exited with code ${exitCode}.`,
+      };
+    }
+    return { staleEntries };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return { staleEntries: 0, parseError: `Failed to parse \`fallow dead-code\` output: ${msg}` };
+  }
+}
+
+function runtimeFindingPath(entry: string): string {
+  const idx = entry.indexOf(':');
+  return idx === -1 ? entry : entry.slice(0, idx);
+}
+
+/** Lists paths referenced by `.fallow-baseline/health.json` that no longer exist on disk. */
+export function findMissingHealthBaselinePaths(
+  jsonText: string,
+  fileExists: (path: string) => boolean
+): { readonly missingFiles: string[]; readonly parseError?: string } {
+  try {
+    const parsed = JSON.parse(jsonText) as {
+      finding_counts?: Record<string, unknown>;
+      runtime_coverage_findings?: readonly string[];
+    };
+    const paths = new Set<string>(Object.keys(parsed.finding_counts ?? {}));
+    for (const entry of parsed.runtime_coverage_findings ?? []) {
+      paths.add(runtimeFindingPath(entry));
+    }
+    return { missingFiles: [...paths].filter((p) => !fileExists(p)).sort() };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return {
+      missingFiles: [],
+      parseError: `Failed to parse \`.fallow-baseline/health.json\`: ${msg}`,
+    };
+  }
 }
 
 /** Parses `fallow dupes --format json` output alongside its exit code. */
@@ -255,7 +322,33 @@ export function parseDupesReport(jsonText: string, exitCode: number): DupesRepor
   }
 }
 
-/** Formats GitHub Actions `::error` annotations for duplication and CRAP findings. */
+function formatCoverageLabel(f: HealthFinding): string {
+  if (f.coverage_pct !== undefined) return `${Math.round(f.coverage_pct)}%`;
+  return f.coverage_source === 'estimated' ? 'est.' : '?';
+}
+
+function formatHealthAnnotation(f: HealthFinding): string {
+  if ((f.crap ?? 0) >= CRAP_THRESHOLD) {
+    return `::error file=${f.path},line=${f.line}::Fallow CRAP ${f.crap} >= ${CRAP_THRESHOLD} on ${f.name} (cyclomatic ${f.cyclomatic}, coverage ${formatCoverageLabel(f)})`;
+  }
+  return `::error file=${f.path},line=${f.line}::Fallow complexity (${f.exceeded ?? 'health'}) on ${f.name} (cyclomatic ${f.cyclomatic}, cognitive ${f.cognitive})`;
+}
+
+function appendBaselineAnnotations(out: string[], baseline?: BaselineStalenessReport): void {
+  if (!baseline || baseline.passed) return;
+  if (baseline.staleDeadCodeEntries > 0) {
+    out.push(
+      `::error file=.fallow-baseline/dead-code.json,line=1::Fallow stale dead-code baseline (${baseline.staleDeadCodeEntries} entry/entries no longer match)`
+    );
+  }
+  for (const missing of baseline.missingHealthFiles) {
+    out.push(
+      `::error file=.fallow-baseline/health.json,line=1::Fallow stale health baseline: "${missing}" no longer exists on disk`
+    );
+  }
+}
+
+/** Formats GitHub Actions `::error` annotations for duplication, baseline, and CRAP findings. */
 export function formatAnnotations(report: FallowPrReport): string[] {
   const out: string[] = [];
   for (const group of report.dupes.cloneGroups) {
@@ -266,12 +359,8 @@ export function formatAnnotations(report: FallowPrReport): string[] {
       `::error file=${first.file},line=${first.start_line}::Fallow duplication (${group.line_count} lines, ${group.token_count} tokens): ${locs}`
     );
   }
-  for (const f of report.crapFindings) {
-    const cov = f.coverage_pct === undefined ? '?' : `${Math.round(f.coverage_pct)}%`;
-    out.push(
-      `::error file=${f.path},line=${f.line}::Fallow CRAP ${f.crap} >= ${CRAP_THRESHOLD} on ${f.name} (cyclomatic ${f.cyclomatic}, coverage ${cov})`
-    );
-  }
+  appendBaselineAnnotations(out, report.baseline);
+  for (const f of report.crapFindings) out.push(formatHealthAnnotation(f));
   return out;
 }
 
@@ -303,22 +392,43 @@ function formatDupesSection(dupes: DupesReport): string {
   return lines.join('\n');
 }
 
+function formatBaselineSection(baseline: BaselineStalenessReport): string {
+  const lines = ['### Stale baselines', ''];
+  if (baseline.parseError) lines.push(baseline.parseError, '');
+  if (baseline.staleDeadCodeEntries > 0) {
+    lines.push(
+      `- **Stale dead-code baseline:** ${baseline.staleDeadCodeEntries} entry/entries in \`.fallow-baseline/dead-code.json\` no longer match. Prune with \`pnpm exec fallow dead-code --save-baseline .fallow-baseline/dead-code.json\`.`,
+      ''
+    );
+  }
+  if (baseline.missingHealthFiles.length > 0) {
+    lines.push(
+      '- **Deleted/renamed files in `.fallow-baseline/health.json`:** remove these obsolete entries:',
+      ...baseline.missingHealthFiles.map((file) => `  - \`${file}\``),
+      ''
+    );
+  }
+  return lines.join('\n');
+}
+
 function formatCrapSection(findings: readonly HealthFinding[]): string {
   const lines = [
-    '### CRAP (complexity + test coverage)',
+    '### Health & CRAP (complexity + test coverage)',
     '',
     '| File | Function | Cyclomatic | Cognitive | Coverage | CRAP | Lines |',
     '|:-----|:---------|----------:|---------:|---------:|-----:|------:|',
   ];
   for (const f of findings) {
-    const cov = f.coverage_pct === undefined ? '0%' : `${Math.round(f.coverage_pct)}%`;
+    const cov =
+      f.coverage_pct === undefined ? formatCoverageLabel(f) : `${Math.round(f.coverage_pct)}%`;
+    const crap = f.crap === undefined ? '—' : `**${f.crap}**`;
     lines.push(
-      `| \`${f.path}:${f.line}\` | \`${f.name}\` | ${f.cyclomatic} | ${f.cognitive} | ${cov} | **${f.crap}** | ${f.line_count} |`
+      `| \`${f.path}:${f.line}\` | \`${f.name}\` | ${f.cyclomatic} | ${f.cognitive} | ${cov} | ${crap} | ${f.line_count} |`
     );
   }
   lines.push(
     '',
-    '**How to fix:** add unit test coverage for the uncovered branches of the function(s) above, or simplify them below cyclomatic complexity 5 (max possible CRAP at cyclomatic 4 is 20 < 30).',
+    '**How to fix:** add unit test coverage for the uncovered branches of the function(s) above, or simplify them below cyclomatic complexity 5 (max possible CRAP at cyclomatic 4 is 20 < 30; keep cognitive ≤ 15). Note: ES `#private` methods are emitted as `(anonymous)` by V8 coverage (`est.`), so keep them at cyclomatic ≤ 4 or extract pure helpers with unit tests.',
     ''
   );
   return lines.join('\n');
@@ -330,10 +440,22 @@ function formatDupesStatus(dupes: DupesReport): string {
   return `❌ ${dupes.cloneGroups.length} new clone group(s)${stale}`;
 }
 
+function formatBaselineStatus(baseline?: BaselineStalenessReport): string {
+  if (!baseline || baseline.passed) return '✅ pass';
+  const parts: string[] = [];
+  if (baseline.staleDeadCodeEntries > 0)
+    parts.push(`${baseline.staleDeadCodeEntries} stale dead-code`);
+  if (baseline.missingHealthFiles.length > 0) {
+    parts.push(`${baseline.missingHealthFiles.length} deleted health path(s)`);
+  }
+  if (baseline.parseError) parts.push('parse error');
+  return `❌ ${parts.join(', ')}`;
+}
+
 function formatCrapStatus(report: FallowPrReport): string {
   if (report.crapError) return '❌ coverage measurement failed';
   if (report.crapFindings.length > 0) {
-    return `❌ ${report.crapFindings.length} function(s) at CRAP ≥ ${CRAP_THRESHOLD}`;
+    return `❌ ${report.crapFindings.length} function(s) above health/CRAP threshold`;
   }
   return report.crapSkipped ? '⏭️ skipped (no changed functions with cyclomatic ≥ 5)' : '✅ pass';
 }
@@ -344,6 +466,9 @@ function formatFailureSections(report: FallowPrReport): string[] {
     sections.push('### Structural audit', '', report.auditSummary.trim(), '');
   }
   if (!report.dupes.passed) sections.push(formatDupesSection(report.dupes));
+  if (report.baseline && !report.baseline.passed) {
+    sections.push(formatBaselineSection(report.baseline));
+  }
   if (report.crapFindings.length > 0) sections.push(formatCrapSection(report.crapFindings));
   if (report.crapError) {
     sections.push('### CRAP coverage error', '', report.crapError, '');
@@ -371,7 +496,8 @@ export function formatPrComment(
     '',
     `- **Structural audit (dead code, cycles, boundaries, complexity):** ${report.auditPassed ? '✅ pass' : '❌ failed'}`,
     `- **Duplication:** ${formatDupesStatus(report.dupes)}`,
-    `- **CRAP (complexity + coverage):** ${formatCrapStatus(report)}`,
+    `- **Baselines (dead-code staleness, deleted health paths):** ${formatBaselineStatus(report.baseline)}`,
+    `- **Health & CRAP (complexity + coverage):** ${formatCrapStatus(report)}`,
     '',
     ...formatFailureSections(report),
     '**Reproduce locally:**',
