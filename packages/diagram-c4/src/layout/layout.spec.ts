@@ -5,7 +5,12 @@ import { tableMeasurer, type Measurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
 import { C4_BOUNDARY_CYCLE } from '../codes.ts';
 import { c4TestContext, c4TestTheme, parsedC4 } from '../test-context.ts';
-import { c4LayoutViolations, c4RelationCrossings } from './invariants.ts';
+import {
+  c4HeaderCrossings,
+  c4NearElements,
+  c4LayoutViolations,
+  c4RelationCrossings,
+} from './invariants.ts';
 import { tagEndClear } from './labels.ts';
 import { layoutC4 } from './layout.ts';
 import { C4_METRICS as M } from './metrics.ts';
@@ -115,10 +120,8 @@ const CROWDED_EXCEPTIONS = [
   // where it would be, across a border, rather than float off: a line through a gap between two
   // frames narrower than its tag, or a short line from a frame's side. With the grid measurer,
   // 3-component's `ma -> sign` meets a border in the product default theme only.
+  'baseline/diagram-types/deployment grid (the product default theme): mobile -> app',
   ...['table', 'grid'].flatMap((name) => [
-    ...(name === 'grid' ? ['mobile -> app'] : []).map(
-      (r) => `baseline/diagram-types/deployment ${name}: ${r}`
-    ),
     `baseline/diagram-types/deployment ${name}: app -> db`,
     `nightly-check/c4-5-should-render-a-simple-c4deployment-diagram ${name}: mobile -> api`,
     `nightly-check/diagram-types/deployment-diagram ${name}: api -> db`,
@@ -127,10 +130,10 @@ const CROWDED_EXCEPTIONS = [
       (r) => `nightly-check/large-diagram ${name}: ${r}`
     ),
   ]),
-  'nightly-check/docs/2-container grid: backend_api -> banking_system',
+  'nightly-check/docs/2-container grid (theme classic): backend_api -> banking_system',
   'nightly-check/docs/3-component grid (the product default theme): ma -> sign',
   'nightly-check/docs/5-deployment table: db -> db2',
-  ...['web -> spa', 'api -> db2', 'db -> db2'].map(
+  ...['mobile -> api', 'api -> db2', 'db -> db2'].map(
     (r) => `nightly-check/docs/5-deployment grid: ${r}`
   ),
   // D679: tags the placement leaves straddling their own line.
@@ -233,6 +236,32 @@ describe('c4 layout invariants on the e2e fixtures', () => {
       expect(relations, themeName).toBeGreaterThan(130);
       expect(crossings, themeName).toEqual(CROSSING_EXCEPTIONS);
     }
+  });
+
+  // The way round these headers would run within M.near of an element, so they cross as before.
+  const HEADER_CROSSINGS = [
+    'baseline/config/rows-and-fixed-width: b -> p through s',
+    'nightly-check/docs/2-container: backend_api -> banking_system through c1',
+  ];
+
+  it('run through a boundary header only where nothing else is clear, in both themes', () => {
+    for (const [themeName, drawn] of themes) {
+      const through = FIXTURES.flatMap((path) => {
+        const { model, config } = fixture(path);
+        const layout = layoutC4(model, c4TestContext(config, drawn));
+        return c4HeaderCrossings(layout).map((c) => `${path}: ${c}`);
+      });
+      expect(through, themeName).toEqual(HEADER_CROSSINGS);
+    }
+  });
+
+  it('run along no element on the way round a header', () => {
+    const along = FIXTURES.flatMap((path) => {
+      const { model, config } = fixture(path);
+      const layout = layoutC4(model, c4TestContext(config, themes[0]![1]));
+      return c4NearElements(layout, M.near).map((c) => `${path}: ${c}`);
+    });
+    expect(along).toEqual([]);
   });
 });
 
@@ -622,6 +651,90 @@ describe('c4 relations (D455)', () => {
       expect(rel(tight, 'a1', 'c3').route).toBe('line');
       expect(c4LayoutViolations(model, tight)).toEqual([]);
     });
+  });
+
+  describe('a bent relation keeps M.near clear of the other elements (mermaid-v13#1177)', () => {
+    /** `src` laid out in the product default theme, whose sizes these cases are found in. */
+    const product = (src: string): C4Layout => {
+      const parsed = parsedC4(src);
+      return layoutC4(parsed.model, c4TestContext(parsed.config, themes[0]![1]));
+    };
+    /** How near each stretch of a relation comes to an element other than its ends. */
+    const gaps = (layout: C4Layout): number[] =>
+      layout.relations.flatMap((r) =>
+        layout.elements
+          .filter((e) => e.alias !== r.from && e.alias !== r.to)
+          .flatMap(({ box }) =>
+            r.points.slice(1).map((q, k) => {
+              const p = r.points[k]!;
+              return Math.hypot(
+                Math.max(box.x - Math.max(p.x, q.x), 0, Math.min(p.x, q.x) - box.x - box.width),
+                Math.max(box.y - Math.max(p.y, q.y), 0, Math.min(p.y, q.y) - box.y - box.height)
+              );
+            })
+          )
+      );
+    const row = (alias: string, descr: number) =>
+      `Container(${alias}, "Service ${alias}", "Node", "${'does a thing '.repeat(descr)}")\n`;
+
+    it('in the elbow round a row of elements', () => {
+      const src = [
+        'C4Container\nContainer_Boundary(b0, "Boundary 0") {\n',
+        ...[1, 2, 3, 2, 2].map((d, i) => row(`n${i}`, d)),
+        '}\nContainer_Boundary(b1, "Boundary 1") {\n',
+        row('n6', 1),
+        row('n7', 4),
+        '}\nRel(n7, n4, "Uses")',
+      ].join('');
+      expect(Math.min(...gaps(product(src)))).toBeGreaterThanOrEqual(M.near);
+    });
+
+    // A limit: where no elbow keeps clear, the relation is drawn as before, not another way.
+    it('keeps its elbow where no elbow keeps clear', () => {
+      const src = [
+        'C4Container\nContainer_Boundary(b0, "Boundary 0") {\n}\n',
+        'Container_Boundary(b1, "Boundary 1") {\n',
+        row('n2', 3),
+        row('n3', 4),
+        '}\nContainer_Boundary(b2, "Boundary 2") {\n',
+        row('n4', 2),
+        row('n5', 2),
+        row('n6', 3),
+        '}\nRel(n6, n3, "Uses")\n',
+        'UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")',
+      ].join('');
+      const layout = product(src);
+      expect(rel(layout, 'n6', 'n3').points).toHaveLength(4);
+      expect(Math.min(...gaps(layout))).toBeLessThan(M.near);
+    });
+  });
+
+  it('bends round the header of the boundary it enters (mermaid-v13#997)', () => {
+    const src = [
+      'C4Container',
+      'Person(u, "User")',
+      'System_Boundary(sb, "Sys") {',
+      '  Container(w, "Web", "js", "web")',
+      '  ContainerDb(d, "DB", "sql", "db")',
+      '  Container(x, "Ext", "js", "ext")',
+      '}',
+      'Rel(u, x, "far")',
+    ].join('\n');
+    for (const [themeName, drawn] of themes) {
+      const parsed = parsedC4(src);
+      const layout = layoutC4(parsed.model, c4TestContext(parsed.config, drawn));
+      expect(c4HeaderCrossings(layout), themeName).toEqual([]);
+      expect(c4RelationCrossings(layout), themeName).toEqual([]);
+    }
+  });
+
+  it('moves its straight line past a header rather than bending (mermaid-v13#997)', () => {
+    for (const [themeName, drawn] of themes) {
+      const { model, config } = fixture('nightly-check/comments');
+      const layout = layoutC4(model, c4TestContext(config, drawn));
+      expect(rel(layout, 'c', 's').route, themeName).toBe('line');
+      expect(c4HeaderCrossings(layout), themeName).toEqual([]);
+    }
   });
 
   it('draws arrowheads as v12: Rel_Back at the start only, BiRel at both', () => {
