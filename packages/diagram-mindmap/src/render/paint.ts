@@ -124,44 +124,47 @@ export function paints(theme: Theme, sections: readonly (number | undefined)[] =
   const filter =
     outlined && theme.value('dropShadow') !== 'none' ? theme.filter('dropShadow') : undefined;
 
-  const nodeOf = (k: number): NodePaint => {
-    const root = k === 0;
-    const rule = gradient ? undefined : slot('cScaleInv', k, 'nodeBorder');
-    const scale = (): Paint => slot('cScale', k, 'mainBkg');
-    const label = (): Paint => slot('cScaleLabel', k, 'nodeBorder');
-    if (!outlined)
-      return {
-        fill: root ? slot('git', 0, 'mainBkg') : scale(),
-        text: root ? slot('gitBranchLabel', 0, 'nodeBorder') : label(),
-        rule,
-        ruleWidth: RULE_WIDTH,
-        fontWeight: root ? rootWeight : undefined,
-      };
-    if (tinted)
-      return {
-        fill: named(root ? 'mainBkg' : `mindmapSectionFill${k}`),
-        stroke: named(root ? 'lineColor' : `mindmapSectionBorder${k}`),
-        strokeWidth: root ? theme.length('mindmapRootStrokeWidth') : strokeWidth,
-        filter,
-        text: named('textColor'),
-        rule,
-        ruleWidth: RULE_WIDTH,
-        fontWeight: root ? rootWeight : undefined,
-      };
-    const plain = root ? rounded : mono;
+  /** What every node paint carries, whatever its look. */
+  const common = (k: number) => ({
+    rule: gradient ? undefined : slot('cScaleInv', k, 'nodeBorder'),
+    ruleWidth: RULE_WIDTH,
+    fontWeight: k === 0 ? rootWeight : undefined,
+  });
+  const scale = (k: number): Paint => slot('cScale', k, 'mainBkg');
+  const label = (k: number): Paint => slot('cScaleLabel', k, 'nodeBorder');
+  /** v12's look: a filled node with no outline. */
+  const filled = (k: number): NodePaint => ({
+    fill: k === 0 ? slot('git', 0, 'mainBkg') : scale(k),
+    text: k === 0 ? slot('gitBranchLabel', 0, 'nodeBorder') : label(k),
+    ...common(k),
+  });
+  /** A tint of the branch's colour with an outline in it; the root in the node colours. */
+  const tintedNode = (k: number): NodePaint => ({
+    fill: named(k === 0 ? 'mainBkg' : `mindmapSectionFill${k}`),
+    stroke: named(k === 0 ? 'lineColor' : `mindmapSectionBorder${k}`),
+    strokeWidth: k === 0 ? theme.length('mindmapRootStrokeWidth') : strokeWidth,
+    filter,
+    text: named('textColor'),
+    ...common(k),
+  });
+  /** An outlined node of the redux and neo looks. */
+  const outlinedNode = (k: number): NodePaint => {
+    const plain = k === 0 ? rounded : mono;
     let fill: OutlinePaint;
     if (gradient || plain) fill = named('mainBkg');
-    else fill = root ? slot('git', 0, 'mainBkg') : scale();
+    else fill = k === 0 ? slot('git', 0, 'mainBkg') : scale(k);
     return {
       fill,
-      stroke: outline ?? (mono ? named('nodeBorder') : scale()),
+      stroke: outline ?? (mono ? named('nodeBorder') : scale(k)),
       strokeWidth,
       filter,
-      text: plain ? named('nodeBorder') : label(),
-      rule,
-      ruleWidth: RULE_WIDTH,
-      fontWeight: root ? rootWeight : undefined,
+      text: plain ? named('nodeBorder') : label(k),
+      ...common(k),
     };
+  };
+  const nodeOf = (k: number): NodePaint => {
+    if (!outlined) return filled(k);
+    return tinted ? tintedNode(k) : outlinedNode(k);
   };
   // Every paint now, so the root's style declares each alias they use: all of them, or under
   // the tint the root's and those of the slots in use.
