@@ -16,7 +16,7 @@ import type { BlockLoader } from './embeds.ts';
 import type { iconPackRegistry } from './icon-packs.ts';
 import type { LazyExtBackend } from './lazy.ts';
 import { layoutName, type RegisteredExtension, type Registry } from './registry.ts';
-import type { DiscoveryQueue } from './seam.ts';
+import type { DiscoveryQueue, StartOnLoadControl } from './seam.ts';
 
 export type TextBackend = typeof TextModule;
 export type Hooks = HookRunner<Element, RenderResult>;
@@ -51,6 +51,8 @@ export interface Session {
   readonly fontTables: WeakMap<object, Measurer>;
   /** The package version written as `data-mermaid-version` and shown by the `info` diagram. */
   readonly version: string;
+  /** Internal CDN `startOnLoad` control wired by `createMermaid` (D911). */
+  startOnLoad?: StartOnLoadControl;
 }
 
 /** Rebuilds the hooks after a registration, so they run in D166 order whenever plugins arrived. */
