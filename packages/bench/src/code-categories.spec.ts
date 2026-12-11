@@ -61,6 +61,7 @@ describe('code categories', () => {
     ['packages/mermaid-base/src/dom.ts', 'plugins'],
     ['packages/mermaid/src/api.ts', 'api'],
     ['packages/mermaid-base/src/api.ts', 'api'],
+    ['packages/mermaid-max/src/index.ts', 'api'],
     ['packages/core/src/pipeline/draw.ts', 'api'],
     ['packages/diagram-pie/src/plugin.ts', 'api'],
     ['packages/diagram-pie/src/index.ts', 'api'],

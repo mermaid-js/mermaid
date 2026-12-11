@@ -136,7 +136,7 @@ export const CATEGORIES: readonly Category[] = [
     label: 'API, pipeline, glue',
     short: 'API',
     match: [
-      /^packages\/mermaid(?:-base)?\/src\//,
+      /^packages\/mermaid(?:-(?:base|max))?\/src\//,
       re(C, '(pipeline|limits|timing)/'),
       re(C, 'index\\.ts$'),
       // A diagram package's other top-level modules: index, plugin, labels, codes, ids, …

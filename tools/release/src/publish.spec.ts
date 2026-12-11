@@ -48,9 +48,10 @@ describe('packAll (this workspace)', () => {
       '@mermaid-chart/plugin-icons',
       '@mermaid-chart/plugin-interactions',
       '@mermaid-chart/plugin-math',
-      // No published package depends on mermaid, so it comes last: `mermaid` sorts after every
-      // `@mermaid-js/` name.
+      // `mermaid` sorts after every `@mermaid-js/` dependency; `mermaid-max` depends on `mermaid`
+      // and the eight plugin/layout packages, so it comes last.
       '@mermaid-chart/mermaid',
+      '@mermaid-chart/mermaid-max',
     ]);
     const mermaid = manifestOf(packed.find((p) => p.name === '@mermaid-chart/mermaid')!.tarball);
     expect(mermaid.name).toBe('@mermaid-chart/mermaid');
