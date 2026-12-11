@@ -1,7 +1,7 @@
 {
   "core": {
-    "description": "R-PERF-8 / D161, D310, D546, D567, D583, D599, D625, D662, D670, D671, D849, D859, D862, D866, D867, D864, D871, D876, D879, D878, D899, D901, D904, D907, D909: the mermaid entry's static import closure (@mermaid-js/core plus the public API, registry, detectors and DOM adapter, no diagram chunk), measured on the CDN build's ESM entry (src/cdn.ts, which is src/index.ts plus the CDN queue and cdnBase; spec #218 T6), bundled with the bench's production esbuild options, gzip level 9. Enforced by packages/bench/src/core-size.spec.ts in pnpm check.",
-    "decision": "D909",
+    "description": "R-PERF-8 / D161, D310, D546, D567, D583, D599, D625, D662, D670, D671, D849, D859, D862, D866, D867, D864, D871, D876, D879, D878, D899, D901, D904, D907, D914: the mermaid entry's static import closure (@mermaid-js/core plus the public API, registry, detectors and DOM adapter, no diagram chunk), measured on the CDN build's ESM entry (src/cdn.ts, which is src/index.ts plus the CDN queue and cdnBase; spec #218 T6), bundled with the bench's production esbuild options, gzip level 9. Enforced by packages/bench/src/core-size.spec.ts in pnpm check.",
+    "decision": "D914",
     "entry": "packages/mermaid/src/cdn.ts",
     "gzipBytes": 115721
   },

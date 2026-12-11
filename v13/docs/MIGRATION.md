@@ -3573,7 +3573,7 @@ Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
 | Theme | v12 font | v13 font |
 | --- | --- | --- |
 | `default`, `base`, `dark`, `forest`, `neutral` | `"trebuchet ms", verdana, arial, sans-serif` | The stack above |
-| `redux`, `redux-color`, `redux-dark`, `redux-dark-color` | `"Recursive Variable", arial, sans-serif` | `"Recursive Variable", Recursive,` then the stack above (D909) |
+| `redux`, `redux-color`, `redux-dark`, `redux-dark-color` | `"Recursive Variable", arial, sans-serif` | `"Recursive Variable", Recursive,` then the stack above (D914) |
 | `neo`, `neo-dark` | `arial, sans-serif` | The stack above |
 
 The `fontFamily` config default is the same stack, without v12's trailing `;`. Font size and
@@ -3590,7 +3590,7 @@ it loses nothing. Mermaid ships no font file and emits no `@font-face`.
 Text in the classic themes is a little narrower than in Trebuchet MS, and boxes shrink to fit it. The
 sans table is read from Arimo; it equals v12's Arial widths except bold `µ` (D897).
 
-**The redux themes and Recursive.** The redux themes name Recursive first, as in v12 (D909).
+**The redux themes and Recursive.** The redux themes name Recursive first, as in v12 (D914).
 Mermaid does not load it: for their real look, the page loads the font, for example
 `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Recursive:wght@300..1000&display=swap">`.
 Without it they draw in Arimo or Arial, and the boxes fit. Where text is measured with tables
