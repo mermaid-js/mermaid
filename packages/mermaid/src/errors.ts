@@ -48,9 +48,12 @@ const WARNING_KEYS = ['path', 'source', 'feature', 'shapes', 'astIds'] as const;
  * The package a warning of core's is about, which core never names (D153, as D173), while no
  * registered fragment declares the key that package owns (its own fragment, or any that takes
  * the key): `@mermaid-js/plugin-hand-drawn` for `LOOK_REMOVED`, `@mermaid-js/plugin-html-labels`
- * for a removed `htmlLabels` key (D700). One template for both, to save bytes (R-PERF-8).
+ * for a removed `htmlLabels` key (D700), and `@mermaid-js/mermaid-max` for missing HTML labels,
+ * math or icons (#1719).
  */
-function hint(w: Warning, fragments: readonly ConfigFragment[]): string {
+function hint(w: Warning, fragments: readonly ConfigFragment[], registered?: boolean): string {
+  if (w.code.endsWith('_NOT_RENDERED'))
+    return registered ? '' : ' Use @mermaid-js/mermaid-max or see the v13 migration guide.';
   const html = w.code === 'CONFIG_REMOVED_KEY' && w.path?.endsWith('htmlLabels');
   const key = html ? 'html' : w.code === 'LOOK_REMOVED' && 'handDrawn';
   return !key || fragments.some((f) => key in f.keys)
@@ -62,8 +65,12 @@ function hint(w: Warning, fragments: readonly ConfigFragment[]): string {
  * A copy of a warning with only the `Warning` keys (text output adds `feature`, `shapes`, `astIds`),
  * its message ending with the package it is about ({@link hint}).
  */
-export const toWarning = (w: Warning, fragments: readonly ConfigFragment[]): Warning => {
-  const out: Plain = { code: w.code, message: w.message + hint(w, fragments) };
+export const toWarning = (
+  w: Warning,
+  fragments: readonly ConfigFragment[],
+  registered?: boolean
+): Warning => {
+  const out: Plain = { code: w.code, message: w.message + hint(w, fragments, registered) };
   for (const k of WARNING_KEYS) {
     const v = w[k];
     if (v !== undefined) out[k] = Array.isArray(v) ? [...(v as unknown[])] : v;

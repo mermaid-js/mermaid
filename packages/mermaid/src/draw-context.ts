@@ -383,7 +383,15 @@ export function contextFor(
   const now = instantOf(options);
   const textOutput = units.id === 'cell';
   const warnings: Warning[] = [...k.skipped, ...prepared.warnings];
-  const warn = (w: Warning): void => void warnings.push(toWarning(w, registry.fragments()));
+  const providers = hooks.inline();
+  const state: { inline?: DrawContext['inline']; icon?: DrawContext['icon'] } = {};
+  const hasFeature = (code: string): boolean => {
+    if (code === 'HTML_NOT_RENDERED') return Boolean(state.inline?.boxer);
+    if (code === 'MATH_NOT_RENDERED') return providers.some((p) => p.open === '$$');
+    return Boolean(state.icon) || hooks.claims().includes('icons');
+  };
+  const warn = (w: Warning): void =>
+    void warnings.push(toWarning(w, registry.fragments(), hasFeature(w.code)));
   const standIns = applyMissingPolicy(k, s, analysis, options, textOutput, warn);
   const choice = chooseLayout(registry, plugin, config, textOutput, warn);
   // The theme reads the id prefix only for the gradient (D182), after ctx exists.
@@ -394,12 +402,14 @@ export function contextFor(
   // Inline boxes (D177) are SVG only: text output shows every span as written, and warns
   // ASCII_DROPPED once per feature (D179). Glyphs (D293) are SVG only too, absent without an
   // extension that has them, and share the inline spans' once-per-render warnings (D291).
-  const inline = inlineSpans(hooks.inline(), warn, textOutput ? 'ascii' : 'svg', packs, standIns, {
+  const inline = inlineSpans(providers, warn, textOutput ? 'ascii' : 'svg', packs, standIns, {
     image: config.imageLabels ? securityLevel : undefined,
     securityLevel,
     linkSchemes: s.options.linkSchemes,
   });
   const icon = textOutput ? undefined : hooks.icon(inline, packs);
+  state.inline = inline;
+  state.icon = icon;
   // The blocks (ADR-15) are drawn at the first lookup, with this draw's id prefix.
   const { embed, mounter } = blocks.lookup(drawBlocks, () => ctx.idPrefix, warn);
   // `null` too, as `??` read it when the prefix was always a getter.

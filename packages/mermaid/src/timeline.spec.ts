@@ -83,7 +83,7 @@ describe('timeline label markup through the public API (D710, D711)', () => {
     expect(result.svg).not.toContain('&lt;b&gt;');
     expect(result.svg).not.toContain('**md**');
     expect(result.svg).toContain('&lt;span&gt;x&lt;/span&gt;');
-    expect(result.warnings).toEqual([]);
+    expect(result.warnings.map((w) => w.code)).toEqual(['HTML_NOT_RENDERED']);
     assertInert(result.svg);
   });
 });

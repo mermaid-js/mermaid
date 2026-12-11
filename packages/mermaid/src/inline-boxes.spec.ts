@@ -80,10 +80,11 @@ describe('$$…$$ without a provider (D176)', () => {
     expect(codes((await m.render('x', 'flowchart LR\n  A["costs $$5"]')).warnings)).toEqual([]);
   });
 
-  it('names the feature, not a package (D153)', async () => {
+  it('names the feature, @mermaid-js/mermaid-max, and the migration guide (#1719)', async () => {
     const [w] = (await api().m.render('x', FLOW)).warnings;
     expect(w?.message).toMatch(/math/i);
-    expect(w?.message).not.toMatch(/@mermaid-js|plugin/);
+    expect(w?.message).toContain('@mermaid-js/mermaid-max');
+    expect(w?.message).toMatch(/migration guide/i);
   });
 });
 
