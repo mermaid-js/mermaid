@@ -58,6 +58,10 @@ const LIGHT_CLUSTER_BKG = /* @__PURE__ */ hexSeries(
 // gitGraph keeps redux-color's git palettes until gitGraph gets its own pass (mermaid-js/mermaid#9157).
 const GIT_SOURCES = gitSources('#ececfe', '#e9e9f1', 'lightenHsl(adjustHue(#ececfe, 180), 5%)');
 
+const INK = '#1f2240';
+const WHITE = '#ffffff';
+const INDIGO = '#6a6fdc';
+
 const theme: ThemeSpec = {
   name: 'default',
   dark: false,
@@ -66,9 +70,9 @@ const theme: ThemeSpec = {
     primaryColor: '#f0f1fe',
     secondaryColor: '#e9f8f5',
     tertiaryColor: '#f8f9fd',
-    background: '#ffffff',
-    primaryTextColor: '#1f2240',
-    lineColor: '#1f2240',
+    background: WHITE,
+    primaryTextColor: INK,
+    lineColor: INK,
     fontFamily: DEFAULT_FONT_FAMILY,
     fontSize: '14px',
   },
@@ -77,18 +81,18 @@ const theme: ThemeSpec = {
     dropShadow: 'drop-shadow(0 1px 2px rgb(31 34 64 / 0.12))',
     titleColor: '#565b7a',
     mutedTextColor: '#454a68',
-    primaryBorderColor: '#6a6fdc',
+    primaryBorderColor: INDIGO,
     frameBorder: '#b9bdf0',
     clusterBorder: '#d3d6e8',
     noteBkgColor: '#fff7dc',
     noteBorderColor: '#e3bd5c',
     noteTextColor: '#4a3a08',
     mutedBkg: '#dfe1fb',
-    mutedBorder: '#6a6fdc',
-    rowBkg: '#ffffff',
+    mutedBorder: INDIGO,
+    rowBkg: WHITE,
     rowAltBkg: '#f7f8ff',
-    errorBkgColor: '#ffffff',
-    errorTextColor: '#1f2240',
+    errorBkgColor: WHITE,
+    errorTextColor: INK,
   },
   palettes: {
     borderColorArray: LIGHT_BORDER,
