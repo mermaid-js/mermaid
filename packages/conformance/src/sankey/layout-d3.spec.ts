@@ -55,6 +55,7 @@ const numbers = (d: string): number[] => (d.match(/-?[\d.]+(?:e[-+]?\d+)?/g) ?? 
 
 /** Every difference between v13's layout and d3's for `model`; `['d3 NaN']` when d3 has NaN. */
 function differences(model: SankeyModel, section: Record<string, unknown>): string[] {
+  const layout = layoutSankey(model, sankeyTestContext(theme, section));
   const options = {
     width: 600,
     height: 400,
@@ -64,16 +65,23 @@ function differences(model: SankeyModel, section: Record<string, unknown>): stri
     nodeAlignment: 'justify' as SankeyAlign,
     ...section,
   };
+  // When padding would take more than half the height in the tallest column, v13 caps py at
+  // half the height per gap so ky does not collapse to 0 (#6632). Pass that capped padding to
+  // d3 so every box, link width and path is still checked against d3-sankey 0.12.3 to 1e-9 px.
+  const asked = options.nodePadding + (options.showValues ? 15 : 0);
+  const d3Options =
+    layout.padding < asked
+      ? { ...options, nodePadding: layout.padding, showValues: false }
+      : options;
   const graph = v12Sankey(
     d3,
     {
       nodes: model.nodes.map((n) => n.id),
       links: model.links.map((l) => ({ source: l.source, target: l.target, value: l.flow })),
     },
-    options
+    d3Options
   );
   if (graph.nodes.some((n) => [n.x0, n.x1, n.y0, n.y1].some(Number.isNaN))) return ['d3 NaN'];
-  const layout = layoutSankey(model, sankeyTestContext(theme, section));
   const out: string[] = [];
   const far = (a: number, b: number): boolean => !(Math.abs(a - b) <= TOLERANCE);
   graph.nodes.forEach((want, i) => {
