@@ -65,16 +65,11 @@ export interface DrawSetup {
   readonly hooks: Hooks;
 }
 
-function themeNames(config: ResolvedConfig): ThemeName[] {
-  const choice = resolveThemeName(config.theme);
-  return choice.dark ? [choice.name, choice.dark] : [choice.name];
-}
-
 /** The themes of `config` that are not loaded yet. */
 function missingThemes(config: ResolvedConfig, missing: Resource[]): void {
-  for (const name of themeNames(config)) {
-    if (!loadedTheme(name)) missing.push({ kind: 'theme', name });
-  }
+  const { name, dark } = resolveThemeName(config.theme);
+  if (!loadedTheme(name)) missing.push({ kind: 'theme', name });
+  if (dark && !loadedTheme(dark)) missing.push({ kind: 'theme', name: dark });
 }
 
 /** The layout engine and part `a` needs that are not loaded yet. */
@@ -90,11 +85,12 @@ function missingLayout(registry: Registry, a: Analysis, missing: Resource[]): vo
 /** The layout, themes and plugin resources `a` needs that are not loaded yet. */
 function missingFor(registry: Registry, a: Analysis, text = false): Resource[] {
   const { config } = a.prepared;
-  // Text output lays out with core's own `layered`, never a registered engine (D179).
+  // Text output lays out with core's own `layered` and draws no colours (D82, D179).
   const missing: Resource[] = [];
-  if (!text) missingLayout(registry, a, missing);
-  // Text output draws no colours, so it needs no theme (D82).
-  if (!text) missingThemes(config, missing);
+  if (!text) {
+    missingLayout(registry, a, missing);
+    missingThemes(config, missing);
+  }
   for (const r of a.plugin.resources?.(a.prepared.parse, config) ?? []) missing.push(r);
   return missing;
 }
@@ -257,7 +253,7 @@ function warnLayout(
   const using = `using the built-in ${found.standIn ?? 'layered'} engine`;
   if (found.state === 'unknown') {
     warn({ code: 'LAYOUT_UNKNOWN', message: `Unknown layout "${name}"; ${using}.` });
-  } else if (found.state === 'elk' || found.state === 'tidy-tree' || found.state === 'grid') {
+  } else if (found.state !== 'ready' && found.state !== 'missing') {
     // D173, D888, D912: `mermaid` names the package; core never does (D153).
     warn({
       code: `${found.state.toUpperCase().replace('-', '_')}_NOT_INSTALLED`,

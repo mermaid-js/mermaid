@@ -3,6 +3,9 @@ import type { ConfigFragment } from '@mermaid-js/core/config';
 import { asLimitError } from '@mermaid-js/core/limits';
 import type { Plain } from './config-snapshot.ts';
 
+/** Error message of `e`, whether it is an `Error` or another thrown value. */
+export const why = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
 /** Any error as the API rejects with it: a `MermaidError`, LIMIT for a limit, else INTERNAL. */
 export function toMermaidError(e: unknown): MermaidError {
   if (e instanceof MermaidError) return e;
@@ -10,7 +13,7 @@ export function toMermaidError(e: unknown): MermaidError {
   // RangeError (e.g. a NaN coordinate from the writer) is an internal error.
   const limit = asLimitError(e);
   if (limit) return new MermaidError('LIMIT', limit.message, { cause: limit });
-  return new MermaidError('INTERNAL', e instanceof Error ? e.message : String(e), { cause: e });
+  return new MermaidError('INTERNAL', why(e), { cause: e });
 }
 
 /** The error for a diagram type this mermaid has no package for. */

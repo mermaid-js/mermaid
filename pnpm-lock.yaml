@@ -379,6 +379,9 @@ importers:
       '@mermaid-js/layout-tala':
         specifier: workspace:^
         version: link:../layout-tala
+      '@mermaid-js/mermaid-max':
+        specifier: workspace:*
+        version: link:../mermaid-max
       '@mermaid-js/plugin-math':
         specifier: workspace:^
         version: link:../plugin-math
