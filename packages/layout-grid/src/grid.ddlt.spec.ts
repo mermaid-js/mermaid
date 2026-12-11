@@ -4,10 +4,16 @@
 // graph lays out the same twice. The parser-produced graphs of the grid fixtures are in
 // `packages/conformance/src/grid/`.
 import { describe, expect, it } from 'vitest';
-import type { LayoutEdge, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode } from '../types.ts';
-import type { ResolvedConfig } from '../../config/resolve.ts';
-import { boxCrossings, validateLayout } from '../validate.ts';
-import { grid } from './index.ts';
+import type {
+  LayoutEdge,
+  LayoutGraph,
+  LayoutGroup,
+  LayoutModel,
+  LayoutNode,
+} from '@mermaid-js/core/layout';
+import type { ResolvedConfig } from '@mermaid-js/core/config';
+import { boxCrossings, validateLayout } from '@mermaid-js/core/layout';
+import { grid } from './engine.ts';
 
 /** A small deterministic generator (mulberry32), for the fixtures only. */
 function rng(seed: number): () => number {

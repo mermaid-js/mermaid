@@ -7,8 +7,8 @@
  * diagram on the grid that brings the same situation about.
  */
 import { describe, expect, it } from 'vitest';
-import type { LayoutGraph, LayoutModel, Size } from '../types.ts';
-import { validateLayout } from '../validate.ts';
+import type { LayoutGraph, LayoutModel, Size } from '@mermaid-js/core/layout';
+import { validateLayout } from '@mermaid-js/core/layout';
 import {
   edge,
   graph,

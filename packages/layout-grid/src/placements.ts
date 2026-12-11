@@ -3,8 +3,8 @@
  * syntax. Diagrams copy inline values onto `LayoutNode.placement` and `LayoutGroup.placement`
  * unchecked; this checks them, adds the `grid.placements` map and reports what it ignores.
  */
-import { MermaidError } from '../../pipeline/errors.ts';
-import type { LayoutGraph, LayoutPlacement } from '../types.ts';
+import { MermaidError } from '@mermaid-js/core';
+import type { LayoutGraph, LayoutPlacement } from '@mermaid-js/core/layout';
 
 /** A placement after `resolvePlacements`: checked, with the map's entry merged in. */
 export interface GridPlacement {
@@ -18,22 +18,6 @@ export interface GridPlacement {
 
 /** Where `resolvePlacements` reports an id it ignores: the engine's `ctx.warn`. */
 export type PlacementWarn = (warning: { code: string; message: string }) => void;
-
-/** The keys of the `grid` config section (D879); core's key check leaves the section open. */
-export const GRID_CONFIG_KEYS: ReadonlySet<string> = new Set([
-  'placements',
-  'columns',
-  'rowGap',
-  'columnGap',
-  'cellGap',
-  'containerPadding',
-  'titleGap',
-  'horizontalAlign',
-  'verticalAlign',
-  'curve',
-  'edgeCornerRadius',
-  'lineHops',
-]);
 
 const HORIZONTAL: readonly unknown[] = ['left', 'center', 'right'];
 const VERTICAL: readonly unknown[] = ['top', 'center', 'bottom'];
@@ -114,22 +98,14 @@ function placementMap(placements: unknown): Map<string, GridPlacement[]> {
  * Throws a `MermaidError` whose diagnostic is `GRID_INVALID_COORDINATE` for a `row` or `column`
  * that is not a safe integer, in the map (an entry for an unknown id included) or inline. Warns
  * `GRID_PLACEMENT_UNKNOWN_ID` for a map key no item has, and `GRID_PLACEMENT_EXTRA` for array
- * entries past the last occurrence; both are ignored. A `grid` key that is not one of
- * {@link GRID_CONFIG_KEYS} warns `CONFIG_UNKNOWN_KEY`, as core's key check would.
+ * entries past the last occurrence; both are ignored.
  */
 export function resolvePlacements(
   graph: LayoutGraph,
   grid: unknown,
   warn: PlacementWarn = () => undefined
 ): LayoutGraph {
-  // Core leaves `grid` open (D879), so the engine says what core says of an unknown key. A
-  // `grid` that is no map has no keys to check, and no placements.
   const section = isMap(grid) ? grid : {};
-  for (const key of Object.keys(section)) {
-    if (!GRID_CONFIG_KEYS.has(key)) {
-      warn({ code: 'CONFIG_UNKNOWN_KEY', message: `Unknown config key "grid.${key}"; ignored.` });
-    }
-  }
   const map = placementMap(section.placements);
   const seen = new Map<string, number>();
   const place = <T extends { id: string; placement?: LayoutPlacement }>(item: T): T => {

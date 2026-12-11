@@ -58,6 +58,7 @@ What most integrators have to change:
 | No language-service or editor packages | Editor support is published as packages: `@mermaid-js/language-service` (editor-agnostic), `@mermaid-js/language-server` (LSP over stdio), and the adapters `@mermaid-js/language-service-codemirror` (CodeMirror 6) and `@mermaid-js/language-service-monaco` (Monaco). The adapters ship the generated first-paint grammars, one lazily loaded file per diagram type; the diagram packages ship none | R-LANG-2, D135, D158 |
 | `@mermaid-js/layout-elk` | Same name, a 13.x line. Register it as in v12 (`mermaid.registerLayoutLoaders(elkLayouts)`); without it `layout: elk` draws with the built-in engine and warns `ELK_NOT_INSTALLED` ([ELK](#elk)) | R-PLUG-8, D171 |
 | `@mermaid-js/layout-tidy-tree` | Same name, a pure TypeScript 13.x port of van der Ploeg's non-layered tidy tree. Register it with `mermaid.registerLayoutLoaders(tidyTreeLayouts)`; without it `layout: tidy-tree` draws with the diagram's default engine and warns `TIDY_TREE_NOT_INSTALLED` ([Mindmap](#mindmap)) | R-PLUG-8, D888 |
+| `layout: grid`, built into v12 `mermaid` (and early 13.0 betas) | `@mermaid-js/layout-grid`, an optional layout package with zero runtime dependencies (also bundled in `@mermaid-js/mermaid-max`). Register it with `mermaid.registerLayoutLoaders(gridLayouts)`; without it `layout: grid` draws with the diagram's default engine and warns `GRID_NOT_INSTALLED` ([The grid layout](#the-grid-layout)) | R-PLUG-8, #1704 |
 | `look: handDrawn`, drawn by roughjs inside `mermaid` | `@mermaid-js/plugin-hand-drawn`, an optional extension with roughjs 4.6.6 as its one dependency. Register it to enable it; without it `look: handDrawn` draws the plain diagram and warns `LOOK_REMOVED` ([Hand-drawn look](#hand-drawn-look)) | R-PLUG-8, D300 |
 | HTML labels (`htmlLabels: true`, the flowchart default), drawn by `mermaid` and sanitised by DOMPurify | `@mermaid-js/plugin-html-labels`, an optional extension with DOMPurify as its one dependency. Without it labels are SVG text ([HTML labels](#html-labels)) | D694 |
 | `@mermaid-js/mermaid-zenuml` (external package wrapping `@zenuml/core`) | `@mermaid-js/diagram-zenuml`, a first-party zero-dependency plugin built into `mermaid` lazily ([ZenUML](#zenuml)) | R-ARCH-1, R-PERF-1 |
@@ -102,7 +103,7 @@ loads from `chunks/` on first use. Both v12 tags keep working:
 As in v12, a plugin is registered in code with `registerExternalDiagrams` (R-PLUG-6, D585).
 That covers third-party diagrams, extensions and the optional first-party packages
 (`@mermaid-js/plugin-interactions`, `plugin-math`, `plugin-icons`, `plugin-hand-drawn`);
-layout packages such as `@mermaid-js/layout-elk` and `@mermaid-js/layout-tidy-tree` use `registerLayoutLoaders`.
+layout packages such as `@mermaid-js/layout-elk`, `@mermaid-js/layout-tidy-tree` and `@mermaid-js/layout-grid` use `registerLayoutLoaders`.
 
 ```js
 import mermaid from 'mermaid';
@@ -487,7 +488,7 @@ Generated from the `x-mermaid` annotations in `packages/core/schema/config.schem
 | Key | v13 default | Reason |
 | --- | --- | --- |
 | `theme` | `"redux-color"` | The default changes from `default` to `redux-color`, the theme v12's flowchart renders by default (D151, amending D55). 13.0 ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes, plus `default`, `dark`, `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a `THEME_UNAVAILABLE` warning. |
-| `layout` | `"layered"` | The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). `tidy-tree` is laid out by `@mermaid-js/layout-tidy-tree` once registered, on mindmap and any other graph diagram; without it, it draws with the diagram's default engine and adds one `TIDY_TREE_NOT_INSTALLED` warning (D888). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` to it silently (D282, D888), honours `layered`, `dagre`, an installed `tidy-tree` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179). |
+| `layout` | `"layered"` | The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). `tidy-tree` is laid out by `@mermaid-js/layout-tidy-tree` once registered, on mindmap and any other graph diagram; without it, it draws with the diagram's default engine and adds one `TIDY_TREE_NOT_INSTALLED` warning (D888). `grid` is laid out by `@mermaid-js/layout-grid` once registered, on any graph diagram; without it, it draws with the diagram's default engine and adds one `GRID_NOT_INSTALLED` warning (spec #1704). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` to it silently (D282, D888), honours `layered`, `dagre`, an installed `tidy-tree`, an installed `grid` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179). |
 | `maxEdges` | `5000` | The default changes from 500 to 5,000 (D31): one `A & … --> B & …` line multiplies edges, and v13 draws 5,000 quickly. Integrator-only; it sets the `maxEdges` render limit (R-SEC-5); an explicit `limits.maxEdges` wins. Over the limit, render() rejects with a `LIMIT` error. |
 | `flowchart.curve` |  | The default changes from `basis` to `rounded`, the look of v12's default ELK layout: stepped routes whose corners are arcs of radius 5 (less on a short leg). Set `basis` to keep S-curves. `linear` draws straight segments; `step`, `stepBefore` and `stepAfter` draw stepped routes with right-angle corners (the step in the middle, near the start and near the end of the leg); `rounded` draws straight segments with rounded corners; every other value draws S-curves (the layout engine routes edges, not a d3 curve factory). A name outside this list is drawn with the default, `rounded`, and warns `CURVE_UNKNOWN` once per render (D602, D681); v12 drew it as `basis`. The default lives in code, not in the schema (D733), so the resolved config shows no `flowchart.curve` unless it is set, and the top-level `curve` applies where it is not. |
 | `sequence.actorFontSize` |  | The default changes: unset, it is the top-level `fontSize` when that is set (D620), else the theme's `fontSize` (16 by default), the size v12 drew, since v12 replaced every per-key size with the global `fontSize`. A set value now takes effect. |
@@ -3705,10 +3706,21 @@ What it draws (spec #1519):
 
 ## The grid layout
 
-`layout: grid` works as in v12: placements, the `grid` config section and its defaults are
-v12's, the engine is built in, and nothing has to be installed or registered (D879). See
-[layout-grid.md](./layout-grid.md). The same nodes share a row and a column, in the same order,
-and groups hold the same members. Pixel positions and route shapes are v13's own.
+`layout: grid` moves out of `@mermaid-js/core` into its own optional layout package,
+`@mermaid-js/layout-grid` (spec mermaid-js/mermaid-v13#1704). Register it with
+`mermaid.registerLayoutLoaders(gridLayouts)`, or use `@mermaid-js/mermaid-max`, which registers it
+for you. Without it, `layout: grid` falls back to the diagram's default engine with one
+`GRID_NOT_INSTALLED` warning naming `@mermaid-js/layout-grid`, and `grid` config keys warn
+`CONFIG_UNKNOWN_KEY`.
+
+**For 13.0 beta users:** earlier 13.0 betas bundled `grid` inside `@mermaid-js/core` (subpath
+`@mermaid-js/core/layout/grid`, D879) and loaded it automatically from `mermaid`. That subpath is
+removed; install and register `@mermaid-js/layout-grid` (or switch to `@mermaid-js/mermaid-max`) to
+keep using `layout: grid`.
+
+Once `@mermaid-js/layout-grid` is registered, placements, the `grid` config section and its defaults
+are v12's. See [layout-grid.md](./layout-grid.md). The same nodes share a row and a column, in the
+same order, and groups hold the same members. Pixel positions and route shapes are v13's own.
 
 Each difference below is marked for review at the merge of the grid port into `mermaid-v13`.
 

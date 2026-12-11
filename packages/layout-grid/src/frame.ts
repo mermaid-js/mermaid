@@ -6,7 +6,7 @@
  * a labelled edge between neighbouring tracks needs the room. A stack sits in its cell by its
  * vertical alignment and each item in it by its horizontal one.
  */
-import type { Point, Size } from '../types.ts';
+import type { Point, Size } from '@mermaid-js/core/layout';
 import type { Cell } from './cells.ts';
 import type { GridSettings } from './settings.ts';
 

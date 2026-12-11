@@ -227,7 +227,6 @@ const LAZY_LAYOUTS = new Map<string, LayoutLoader['loader']>([
   ['tree', () => import('@mermaid-js/core/layout/tree').then((m) => m.tree)],
   ['compass', () => import('@mermaid-js/core/layout/compass').then((m) => m.compass)],
   ['swimlane', () => import('@mermaid-js/core/layout/swimlane')],
-  ['grid', () => import('@mermaid-js/core/layout/grid')],
   // Not an engine (`NOT_ENGINES`): flowchart's lane drawing (spec #528), a part its
   // `layoutParts` asks for with `swimlane`, so a plain flowchart and other diagrams never load
   // it (R-PERF-1).
@@ -235,7 +234,7 @@ const LAZY_LAYOUTS = new Map<string, LayoutLoader['loader']>([
 ]);
 
 /**
- * Lazy first-party engines that are peers of `layered` (D327, D502, D535, D879): any graph
+ * Lazy first-party engines that are peers of `layered` (D327, D502, D535): any graph
  * diagram may select one with `layout`, mindmap included, so D285's gate does not apply to them.
  * Only `tree` itself keeps the gate: a diagram reaches it only when it is its
  * `layoutEngine.default`.
@@ -243,7 +242,6 @@ const LAZY_LAYOUTS = new Map<string, LayoutLoader['loader']>([
 const PEER_LAYOUTS: ReadonlySet<string> = new Set([
   'compass', // D327, D502
   'swimlane', // D535
-  'grid', // D879
 ]);
 
 /** The engine a render asks for: `layout`, through the diagram's aliases (D284). */
@@ -263,7 +261,7 @@ export const isElkName = (name: string): boolean => name === 'elk' || name.start
 /** A `layout` name's engine (`Registry.layout`). */
 export interface LayoutFound {
   readonly engine: LayoutEngine;
-  readonly state: 'ready' | 'missing' | 'unknown' | 'elk' | 'tidy-tree';
+  readonly state: 'ready' | 'missing' | 'unknown' | 'elk' | 'tidy-tree' | 'grid';
   /** The engine to load before a synchronous render can draw. */
   readonly need?: string;
   /** The diagram's default, drawing in place of an unknown or uninstalled engine. */
@@ -984,6 +982,7 @@ export class Registry {
     if (builtIn(name)) return { engine: layered, state: 'ready' };
     if (isElkName(name) && !this.elkRegistered) return { engine: layered, state: 'elk' };
     if (name === 'tidy-tree') return { engine: layered, state: 'tidy-tree' };
+    if (name === 'grid') return { engine: layered, state: 'grid' };
     return { engine: layered, state: 'unknown' };
   }
 

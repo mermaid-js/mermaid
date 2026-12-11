@@ -135,6 +135,18 @@ describe('mindmap layout engines (D282, D284, D888)', () => {
     expect(missing?.message).toContain('tree');
   });
 
+  it('draws grid with tree and one GRID_NOT_INSTALLED warning without the plugin (#1711)', async () => {
+    const tree = await withInit({});
+    const init = await withInit({ layout: 'grid' });
+    expect(init.svg).toBe(tree.svg);
+    expect(init.warnings).toEqual(['GRID_NOT_INSTALLED', ...tree.warnings]);
+    const fm = await createMermaid().render('mm', `---\nconfig:\n  layout: grid\n---\n${TEXT}`);
+    expect(fm.svg).toBe(tree.svg);
+    const missing = fm.warnings.find((w) => w.code === 'GRID_NOT_INSTALLED');
+    expect(missing?.message).toContain('@mermaid-js/layout-grid');
+    expect(missing?.message).toContain('tree');
+  });
+
   it('uses a registered tidy-tree loader for layout: tidy-tree without changing default or cose-bilkent (D888)', async () => {
     const plain = await withInit({});
     const m = createMermaid();

@@ -8,7 +8,7 @@
  * `layout-algorithms/grid/routerPlanning.ts`): 6 px off the corners, parallel edges 8 px apart,
  * other edges 24 px apart where the side has the room, and no port on a group's title.
  */
-import type { Side } from '../types.ts';
+import type { Side } from '@mermaid-js/core/layout';
 import type { Rect } from './edges.ts';
 import { crossingOn, lowerBound, type Lattice } from './lattice.ts';
 import { APART, CORNER, SLOT } from './lines.ts';
