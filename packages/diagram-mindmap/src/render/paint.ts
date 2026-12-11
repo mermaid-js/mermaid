@@ -11,16 +11,24 @@
  *   text, and where the theme carries no `borderColorArray` (v12 redux and redux-dark, never
  *   by name, theming.md) every node takes `mainBkg` with a `nodeBorder` outline and text.
  * - `mindmapBorderEdges` with it: edges in `nodeBorder`, else their section's `cScale` slot.
+ * - `mindmapTintedNodes` with the redux rules (D909), where the theme colours per item: a
+ *   section's node fills `mindmapSectionFill<k>` with a `mindmapSectionBorder<k>` outline, the
+ *   root keeps `mainBkg` with a `lineColor` ring `mindmapRootStrokeWidth` wide, every label is
+ *   `textColor` and every edge `lineColor`. The root's label weight is `mindmapRootFontWeight`
+ *   in every theme, the weight the layout measured it at.
  *
  * Palettes are literal colours; `mainBkg`, `nodeBorder`, `strokeWidth` and `dropShadow` are the
  * theme's variables, all read before the root is written so it declares their aliases.
  */
 import type { RenderContext } from '@mermaid-js/core';
 import type { OutlinePaint, Paint } from '@mermaid-js/core/svg';
+import { MINDMAP_METRICS } from '../layout/metrics.ts';
+import { rootFontWeight } from '../layout/prepare.ts';
 
 type Theme = RenderContext['theme'];
 type Length = ReturnType<Theme['length']>;
 type Shadow = ReturnType<Theme['filter']>;
+type Weight = ReturnType<Theme['font']>;
 type PaletteName = Parameters<Theme['palette']>[0];
 
 /** v12 `MAX_SECTIONS`: slot 0 is the root's, sections take 1–11. */
@@ -45,6 +53,8 @@ export interface NodePaint {
   /** The rule under a plain node (v12 `.section-<n> line`); undefined where none is drawn. */
   readonly rule?: Paint;
   readonly ruleWidth: number;
+  /** The label's weight where it is not the normal one (the root's, D909). */
+  readonly fontWeight?: Weight;
 }
 
 export interface EdgePaint {
@@ -77,7 +87,12 @@ export function edgeWidth(outlined: boolean, depth: number): number {
 const slotOf = (section: number | undefined): number =>
   section === undefined ? 0 : ((section % (SLOTS - 1)) + 1) % SLOTS;
 
-export function paints(theme: Theme): Paints {
+/**
+ * The paints of one render. `sections` lists the section of every node drawn: tinted nodes
+ * (D909) read one pair of variables per palette slot, and only the slots in use are read, so the
+ * root declares no alias that nothing draws with.
+ */
+export function paints(theme: Theme, sections: readonly (number | undefined)[] = []): Paints {
   const flag = (name: string): boolean => theme.value(name) === 'true';
   const rounded = flag('mindmapRoundedNodes');
   const outlined = flag('mindmapOutlinedNodes');
@@ -85,6 +100,13 @@ export function paints(theme: Theme): Paints {
   const gradient = theme.gradient() !== undefined;
   // v12 redux and redux-dark exactly: the redux rules where the theme colours nothing per item.
   const mono = outlined && rounded && theme.palette('borderColorArray').length === 0;
+  // D909: tint and outline, over the redux rules and only where the theme colours per item.
+  const tinted = outlined && rounded && !mono && !gradient && flag('mindmapTintedNodes');
+  // The weight the layout measured the root's label at; no attribute at the normal weight.
+  const rootWeight =
+    rootFontWeight(theme) === MINDMAP_METRICS.fontWeight
+      ? undefined
+      : theme.font('mindmapRootFontWeight');
   const refs = new Map<string, Paint>();
   const named = (name: string): Paint => {
     let ref = refs.get(name);
@@ -113,6 +135,18 @@ export function paints(theme: Theme): Paints {
         text: root ? slot('gitBranchLabel', 0, 'nodeBorder') : label(),
         rule,
         ruleWidth: RULE_WIDTH,
+        fontWeight: root ? rootWeight : undefined,
+      };
+    if (tinted)
+      return {
+        fill: named(root ? 'mainBkg' : `mindmapSectionFill${k}`),
+        stroke: named(root ? 'lineColor' : `mindmapSectionBorder${k}`),
+        strokeWidth: root ? theme.length('mindmapRootStrokeWidth') : strokeWidth,
+        filter,
+        text: named('textColor'),
+        rule,
+        ruleWidth: RULE_WIDTH,
+        fontWeight: root ? rootWeight : undefined,
       };
     const plain = root ? rounded : mono;
     let fill: OutlinePaint;
@@ -126,15 +160,22 @@ export function paints(theme: Theme): Paints {
       text: plain ? named('nodeBorder') : label(),
       rule,
       ruleWidth: RULE_WIDTH,
+      fontWeight: root ? rootWeight : undefined,
     };
   };
-  // Every paint now, so the root's style declares each alias they use.
-  const nodes = Array.from({ length: SLOTS }, (_, k) => nodeOf(k));
-  const edges = Array.from({ length: SLOTS }, (_, k) =>
-    borderEdges ? named('nodeBorder') : slot('cScale', k, 'mainBkg')
+  // Every paint now, so the root's style declares each alias they use: all of them, or under
+  // the tint the root's and those of the slots in use.
+  const used = new Set(sections.map(slotOf));
+  const nodes = Array.from({ length: SLOTS }, (_, k) =>
+    !tinted || k === 0 || used.has(k) ? nodeOf(k) : undefined
   );
+  const edgeOf = (k: number): Paint => {
+    if (tinted) return named('lineColor');
+    return borderEdges ? named('nodeBorder') : slot('cScale', k, 'mainBkg');
+  };
+  const edges = Array.from({ length: SLOTS }, (_, k) => edgeOf(k));
   return {
-    node: (section) => nodes[slotOf(section)]!,
+    node: (section) => nodes[slotOf(section)] ?? nodeOf(slotOf(section)),
     edge: (section, depth) => ({
       stroke: edges[slotOf(section)]!,
       width: edgeWidth(outlined, depth),
