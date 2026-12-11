@@ -8,7 +8,7 @@
  * - Always: exposes `window.v13` for the browser specs in `e2e/browser/`.
  */
 import { renderDiagram, type RenderOptions, type RenderOutput } from '../adapter.ts';
-import { waitForArimo } from './fonts.ts';
+import { waitForFonts } from './fonts.ts';
 
 interface GraphObject {
   code: string | string[];
@@ -64,10 +64,11 @@ const toBlocks = (code: string | string[]): readonly { code: string; id: string 
 const themeOf = (theme: unknown, first?: { code: string }): unknown =>
   theme ?? /^\s*theme:\s*([\w-]+)/m.exec(first ? first.code : '')?.[1];
 
-async function loadArimo(): Promise<string | undefined> {
-  // Wait for Arimo before exposing `window.v13` or rendering any fixture (D895, mermaid-js/mermaid-v13#1692).
+async function loadFonts(): Promise<string | undefined> {
+  // Wait for Arimo and Recursive before exposing `window.v13` or rendering any fixture (D895,
+  // D914, mermaid-js/mermaid-v13#1692).
   try {
-    await waitForArimo();
+    await waitForFonts();
     return undefined;
   } catch (error) {
     return errorMessage(error);
@@ -85,12 +86,12 @@ async function renderGraph(graph: string): Promise<void> {
     const { div } = await api.mount(code, { config, cssVariables, measurer, idPrefix: id });
     div.id = id;
   }
-  // Wait for any non-Latin Arimo unicode-range subsets triggered by the rendered glyphs.
+  // Wait for any non-Latin unicode-range subsets triggered by the rendered glyphs.
   await document.fonts.ready;
 }
 
 async function main(): Promise<void> {
-  const fontError = await loadArimo();
+  const fontError = await loadFonts();
   const graph = graphParam();
   if (!graph) return;
   try {

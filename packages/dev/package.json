@@ -23,6 +23,7 @@
     "@codemirror/lint": "^6.8.0",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.43.15",
+    "@fontsource-variable/recursive": "^5.3.1",
     "@fontsource/arimo": "^5.3.1",
     "@fontsource/noto-sans-sc": "^5.3.1",
     "@lezer/common": "^1.5.4",

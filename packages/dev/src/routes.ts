@@ -1,12 +1,13 @@
+// cspell:words wght
 /**
  * The built-in routes of the dev server:
  *
  * - `GET /` → links to the Dev Explorer and the e2e page;
  * - `POST /node-render` `{ code, options }` → the same adapter's output rendered in Node, for
  *   the Node-vs-browser equality spec (bodies over `MAX_BODY_BYTES` are a 413);
- * - `GET /fonts/<file>` → `/fonts/arimo.css` plus the `@fontsource/arimo` and
- *   `@fontsource/noto-sans-sc` font files, for the default font stack (D895) and the late-font
- *   spec;
+ * - `GET /fonts/<file>` → `/fonts/arimo.css`, `/fonts/recursive.css` and the font files of
+ *   `@fontsource/arimo`, `@fontsource-variable/recursive` and `@fontsource/noto-sans-sc`, for
+ *   the default font stack (D895), the redux themes' Recursive (D914) and the late-font spec;
  * - `GET /gallery[?themes=neo,neo-dark]` → the theme gallery (R-TEST-6) of every baseline, built
  *   on request, in all themes or the listed ones (an unknown theme is a 400);
  * - `GET /smoke.mjs` → the smoke bundle (`smoke:build`), for the browser and worker smoke renders.
@@ -23,8 +24,13 @@ import { buildGallery } from './gallery.ts';
 const require = createRequire(import.meta.url);
 const SMOKE = join(import.meta.dirname, '..', 'dist', 'smoke', 'smoke.mjs');
 const ARIMO_ROOT = dirname(require.resolve('@fontsource/arimo/package.json'));
+const RECURSIVE_ROOT = dirname(require.resolve('@fontsource-variable/recursive/package.json'));
 const NOTO_ROOT = dirname(require.resolve('@fontsource/noto-sans-sc/package.json'));
-const FONT_DIRS = [join(ARIMO_ROOT, 'files'), join(NOTO_ROOT, 'files')] as const;
+const FONT_DIRS = [
+  join(ARIMO_ROOT, 'files'),
+  join(RECURSIVE_ROOT, 'files'),
+  join(NOTO_ROOT, 'files'),
+] as const;
 // Only 400 and 700 (normal and italic) are declared so weight 600 in the redux themes maps to
 // 700, matching the table measurer (which treats weight >= 600 as bold).
 const ARIMO_CSS = ['400.css', '400-italic.css', '700.css', '700-italic.css']
@@ -32,6 +38,15 @@ const ARIMO_CSS = ['400.css', '400-italic.css', '700.css', '700-italic.css']
     readFileSync(join(ARIMO_ROOT, file), 'utf8').replaceAll('url(./files/', 'url(/fonts/')
   )
   .join('\n');
+// The redux themes' first font (D914): Recursive Variable, its weight axis only (300 to 1000).
+const RECURSIVE_CSS = readFileSync(join(RECURSIVE_ROOT, 'wght.css'), 'utf8').replaceAll(
+  'url(./files/',
+  'url(/fonts/'
+);
+const FONT_CSS: Readonly<Record<string, string>> = {
+  'arimo.css': ARIMO_CSS,
+  'recursive.css': RECURSIVE_CSS,
+};
 
 export interface Route {
   /** The pathname to match: exact, or, with `prefix`, every pathname starting with it. */
@@ -165,12 +180,13 @@ export const builtInRoutes: readonly Route[] = [
     method: 'GET',
     handle: (_req, res, url) => {
       const name = basename(url.pathname);
-      if (name === 'arimo.css') {
+      const css = Object.hasOwn(FONT_CSS, name) ? FONT_CSS[name] : undefined;
+      if (css !== undefined) {
         res.writeHead(200, {
           'content-type': 'text/css; charset=utf-8',
           'cache-control': 'no-store',
         });
-        res.end(ARIMO_CSS);
+        res.end(css);
         return;
       }
       if (!name.endsWith('.woff2') && !name.endsWith('.woff')) {
