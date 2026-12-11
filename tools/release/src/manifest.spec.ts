@@ -4,6 +4,7 @@ import {
   danglingExports,
   inexactWorkspaceRanges,
   publishManifest,
+  sourceMapEntries,
   testSupportEntries,
   workspaceLeaks,
 } from './manifest.ts';
@@ -249,6 +250,50 @@ describe('published manifests', () => {
     };
     expect(
       testSupportEntries(core, ['dist/svg/testing/index.js', 'dist/svg/testing/index.d.ts'])
+    ).toEqual([]);
+  });
+
+  it('finds .map files and sourceMappingURL comments in a tarball listing (mermaid-js/mermaid-v13#1718)', () => {
+    const contents: Record<string, string> = {
+      'README.md': 'No sourceMappingURL in published bundles.\n',
+      'package.json': '{"name":"mermaid"}\n',
+      'dist/index.js': 'export const x = 1;\n',
+      'dist/index.d.ts': 'export declare const x: number;\n',
+      'dist/linked.mjs': 'export const a = 1;\n//# sourceMappingURL=linked.mjs.map\n',
+      'dist/inline.cjs':
+        'module.exports = 1;\n//# sourceMappingURL=data:application/json;base64,e30=\n',
+      'dist/legacy.js': 'export const b = 2;\n//@ sourceMappingURL=legacy.js.map\n',
+      'dist/typed.d.ts': 'export type T = string;\n//# sourceMappingURL=typed.d.ts.map\n',
+    };
+    expect(
+      sourceMapEntries(
+        [
+          'README.md',
+          'package.json',
+          'dist/index.js',
+          'dist/index.d.ts',
+          'dist/index.js.map',
+          'dist/chunks/diagram-flowchart.mjs.map',
+          'dist/linked.mjs',
+          'dist/inline.cjs',
+          'dist/legacy.js',
+          'dist/typed.d.ts',
+        ],
+        (entry) => contents[entry] ?? ''
+      )
+    ).toEqual([
+      'dist/index.js.map',
+      'dist/chunks/diagram-flowchart.mjs.map',
+      'dist/linked.mjs (sourceMappingURL)',
+      'dist/inline.cjs (sourceMappingURL)',
+      'dist/legacy.js (sourceMappingURL)',
+      'dist/typed.d.ts (sourceMappingURL)',
+    ]);
+    expect(
+      sourceMapEntries(
+        ['README.md', 'package.json', 'dist/index.js', 'dist/index.d.ts'],
+        (entry) => contents[entry] ?? ''
+      )
     ).toEqual([]);
   });
 
