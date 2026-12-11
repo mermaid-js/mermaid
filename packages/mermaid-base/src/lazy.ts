@@ -97,6 +97,30 @@ export interface ResolvedLazy {
   readonly dataAst: boolean;
 }
 
+function layoutExtensionOf(k: Session, a: Analysis, ascii: boolean): ExtensionPlugin | undefined {
+  if (ascii || a.plugin.layoutKind !== 'graph') return undefined;
+  const raw = String(a.prepared.config.layout ?? 'layered');
+  const aliases = a.plugin.layoutEngine?.aliases;
+  const chosen = aliases && Object.hasOwn(aliases, raw) ? aliases[raw]! : raw;
+  return k.registry.layoutEntry(chosen)?.extension;
+}
+
+function runnerFor(
+  k: Session,
+  active: readonly ExtensionPlugin[],
+  own: ExtensionPlugin | undefined,
+  anyLazy: boolean
+): Hooks {
+  if (anyLazy) return makeRunner(k, active, own);
+  if (!own) return k.hooks;
+  let cached = k.layoutRunners.get(own);
+  if (!cached) {
+    cached = makeRunner(k, active, own);
+    k.layoutRunners.set(own, cached);
+  }
+  return cached;
+}
+
 /**
  * Resolves the active `HookRunner`, all resource needs (including unloaded lazy extensions as
  * `{ kind: 'extension', name }`), and `dataAst` for one render of `a` (D910).
@@ -104,47 +128,31 @@ export interface ResolvedLazy {
 export function hooks(k: Session, a: Analysis, ascii: boolean, s: Snapshot): ResolvedLazy {
   const state = stateOf(k);
   const req = requestOf(k, a, ascii, s);
-  const { plugin, prepared } = a;
-  const rawLayout = String(prepared.config.layout ?? 'layered');
-  const aliases = plugin.layoutEngine?.aliases;
-  const chosenLayout =
-    aliases && Object.hasOwn(aliases, rawLayout) ? aliases[rawLayout]! : rawLayout;
-  const own =
-    ascii || plugin.layoutKind !== 'graph'
-      ? undefined
-      : k.registry.layoutEntry(chosenLayout)?.extension;
+  const own = layoutExtensionOf(k, a, ascii);
   const active: ExtensionPlugin[] = [];
   const missing: ExtensionNeed[] = [];
   let anyLazy = false;
   for (const e of k.extensionList) {
-    if (!isLazyExtension(e)) active.push(e);
-    else if (evalNeeds(e, a, req)) {
-      const p = state.loaded.get(e);
-      if (p) {
-        active.push(p);
-        anyLazy = true;
-      } else {
-        const id = e.id;
-        missing.push({ resource: { kind: 'extension', name: id }, load: () => load(k, id) });
-      }
+    if (!isLazyExtension(e)) {
+      active.push(e);
+      continue;
+    }
+    if (!evalNeeds(e, a, req)) continue;
+    const p = state.loaded.get(e);
+    if (p) {
+      active.push(p);
+      anyLazy = true;
+    } else {
+      const id = e.id;
+      missing.push({ resource: { kind: 'extension', name: id }, load: () => load(k, id) });
     }
   }
-  let activeHooks: Hooks;
-  if (anyLazy) activeHooks = makeRunner(k, active, own);
-  else if (!own) activeHooks = k.hooks;
-  else {
-    let cached = k.layoutRunners.get(own);
-    if (!cached) {
-      cached = makeRunner(k, active, own);
-      k.layoutRunners.set(own, cached);
-    }
-    activeHooks = cached;
-  }
+  const activeHooks = runnerFor(k, active, own, anyLazy);
   const needs = [
     ...missing,
-    ...(activeHooks.size === 0 ? [] : activeHooks.resources(prepared.parse, req)),
+    ...(activeHooks.size === 0 ? [] : activeHooks.resources(a.prepared.parse, req)),
   ];
-  const dataAst = s.options.output?.dataAst ?? (!plugin.leanParse || activeHooks.readsAst);
+  const dataAst = s.options.output?.dataAst ?? (!a.plugin.leanParse || activeHooks.readsAst);
   return { hooks: activeHooks, needs, dataAst };
 }
 
