@@ -54,7 +54,8 @@ const show = (side: Side | undefined): string => {
     parts.push(
       `links: ${links.map((l) => `${l.label} → ${l.href}${l.target ? ` (${l.target})` : ''}`).join(', ')}`
     );
-  if (calls.length) parts.push(`calls: ${calls.map((c) => `${c[0]}(${c.slice(1).join(', ')})`).join(', ')}`);
+  if (calls.length)
+    parts.push(`calls: ${calls.map((c) => `${c[0]}(${c.slice(1).join(', ')})`).join(', ')}`);
   if (labelTags.length) parts.push(`label HTML: ${labelTags.join(', ')}`);
   parts.push(scriptRan ? 'SCRIPT RAN' : 'no script ran');
   if (warnings.length) parts.push(`warnings: ${warnings.join(', ')}`);
@@ -121,7 +122,9 @@ for (const project of levelProjects) {
   html += `<h2>${esc(project)}</h2><table><tr><th>Input</th>${levels.map((l) => `<th>${code(l.value ?? '(unset)')}</th>`).join('')}</tr>`;
   summary += `## ${project}\n\n| Input | ${levels.map((l) => `\`${l.value ?? '(unset)'}\``).join(' | ')} |\n| --- |${levels.map(() => ' :-: |').join('')}\n`;
   for (const input of INPUTS) {
-    const cells = levels.map((l) => VERDICT[recs.get(`${l.id}--${input.id}`)?.verdict ?? 'missing']);
+    const cells = levels.map(
+      (l) => VERDICT[recs.get(`${l.id}--${input.id}`)?.verdict ?? 'missing']
+    );
     html += `<tr><td>${inline(input.title)}</td>${cells.map((v) => `<td class="m ${v.cls}" title="${v.text}">${v.mark}</td>`).join('')}</tr>`;
     summary += `| ${input.title.replace(/\|/g, '\\|')} | ${cells.map((v) => v.mark).join(' | ')} |\n`;
   }
@@ -161,7 +164,9 @@ const showTip = (o: TooltipObservation | undefined): string => {
   const parts = [
     ...o.tooltips
       .filter((t) => t.tooltip !== null)
-      .map((t) => `${t.node}: "${t.tooltip}"${t.tags.length ? ` (HTML: ${t.tags.join(', ')})` : ''}`),
+      .map(
+        (t) => `${t.node}: "${t.tooltip}"${t.tags.length ? ` (HTML: ${t.tags.join(', ')})` : ''}`
+      ),
     ...(o.titles?.length ? [`titles: ${o.titles.join(', ')}`] : []),
     ...o.slices.map(
       (sl, i) =>

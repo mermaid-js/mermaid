@@ -241,7 +241,11 @@ export const SCENARIOS: readonly Scenario[] = [
     run: async () => {
       const m = window.mermaid as any;
       m.initialize({ startOnLoad: false });
-      const r = await m.render('inside', 'flowchart LR\n  A --> B', document.getElementById('host'));
+      const r = await m.render(
+        'inside',
+        'flowchart LR\n  A --> B',
+        document.getElementById('host')
+      );
       return { svg: typeof r.svg === 'string' && r.svg.includes('<svg') };
     },
   },
@@ -517,7 +521,10 @@ export const SCENARIOS: readonly Scenario[] = [
       } catch {
         rejected = true;
       }
-      return { rejected, validRendered: host.querySelectorAll('pre')[1].querySelector('svg') !== null };
+      return {
+        rejected,
+        validRendered: host.querySelectorAll('pre')[1].querySelector('svg') !== null,
+      };
     },
   },
   {
@@ -534,7 +541,10 @@ export const SCENARIOS: readonly Scenario[] = [
       const ids: unknown[] = [];
       // v12 needs querySelector next to postRenderCallback: without it, run() throws.
       await m.run({ querySelector: '.mermaid', postRenderCallback: (id: unknown) => ids.push(id) });
-      return { calls: ids.length, strings: ids.every((i) => typeof i === 'string' && i.length > 0) };
+      return {
+        calls: ids.length,
+        strings: ids.every((i) => typeof i === 'string' && i.length > 0),
+      };
     },
   },
   {
@@ -572,8 +582,7 @@ export const SCENARIOS: readonly Scenario[] = [
       const r = await m.render('k1', 'flowchart LR\n  A --> B\n  click A callback');
       el.innerHTML = r.svg;
       r.bindFunctions?.(el);
-      const node =
-        el.querySelector('[data-id="A"]') ?? el.querySelector('[id*="flowchart-A-"]');
+      const node = el.querySelector('[data-id="A"]') ?? el.querySelector('[id*="flowchart-A-"]');
       node?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await new Promise((done) => setTimeout(done, 50));
       return { nodeFound: node !== null, called: seen.length > 0 };

@@ -78,7 +78,10 @@ interface Drawn {
 const LAZY: Readonly<Record<string, { readonly label: string; readonly source: RegExp }>> = {
   elk: { label: 'ELK (elkjs)', source: /node_modules\/.*elkjs\// },
   // plugin-math ships MathJax prebundled in its own `dist/engine.js`, so the chunk names that file.
-  math: { label: 'MathJax', source: /node_modules\/(.*mathjax|@mermaid-js\/plugin-math\/dist\/engine\.js)/i },
+  math: {
+    label: 'MathJax',
+    source: /node_modules\/(.*mathjax|@mermaid-js\/plugin-math\/dist\/engine\.js)/i,
+  },
 };
 
 declare global {
@@ -137,7 +140,11 @@ test.describe(`optional plugins registered in a bundled app (${BUNDLER}, mermaid
     const first = scripts.next();
     const checks: Check[] = [
       { name: 'the page loads and registers the plugins', pass: true },
-      { name: 'no page errors', pass: errors.length === 0, detail: errors.join(' | ') || undefined },
+      {
+        name: 'no page errors',
+        pass: errors.length === 0,
+        detail: errors.join(' | ') || undefined,
+      },
       ...Object.values(LAZY).map((e) => ({
         name: `${e.label} is not in the first scripts`,
         pass: !holds(first, e.source),
@@ -154,74 +161,83 @@ test.describe(`optional plugins registered in a bundled app (${BUNDLER}, mermaid
   // One test with a step per case: in serial mode a failed test skips the rest, and each case
   // must report whatever happens to the others.
   test('each plugin, registered, draws its feature', async ({ context }, info) => {
-    for (const c of CASES) await test.step(`${c.id}: ${c.pkg}`, async () => {
-      const page = await context.newPage();
-      const errors: string[] = [];
-      const scripts = await open(page, errors);
-      const before = scripts.next();
-      const lazy = LAZY[c.plugin];
+    for (const c of CASES)
+      await test.step(`${c.id}: ${c.pkg}`, async () => {
+        const page = await context.newPage();
+        const errors: string[] = [];
+        const scripts = await open(page, errors);
+        const before = scripts.next();
+        const lazy = LAZY[c.plugin];
 
-      // The diagram without its front matter: the same drawing without `look` or `layout`.
-      const plain =
-        c.plugin === 'handDrawn' || c.plugin === 'elk'
-          ? await page.evaluate((t) => window.draw(t), withoutFrontMatter(c.source))
-          : undefined;
-      const drawn = await page.evaluate((t) => window.draw(t), c.source);
-      await page.waitForLoadState('networkidle');
-      const image = join('bundled', BUNDLER, 'img', `${c.id}.png`);
-      const body = await page.locator('#out').screenshot({ path: join(REPORT, image) });
-      await info.attach(`${c.id} – bundled (${BUNDLER})`, { body, contentType: 'image/png' });
+        // The diagram without its front matter: the same drawing without `look` or `layout`.
+        const plain =
+          c.plugin === 'handDrawn' || c.plugin === 'elk'
+            ? await page.evaluate((t) => window.draw(t), withoutFrontMatter(c.source))
+            : undefined;
+        const drawn = await page.evaluate((t) => window.draw(t), c.source);
+        await page.waitForLoadState('networkidle');
+        const image = join('bundled', BUNDLER, 'img', `${c.id}.png`);
+        const body = await page.locator('#out').screenshot({ path: join(REPORT, image) });
+        await info.attach(`${c.id} – bundled (${BUNDLER})`, { body, contentType: 'image/png' });
 
-      const gone = [...c.codes, ...(c.deprecatedAliases ?? [])];
-      const left = drawn.warnings.filter((w) => gone.includes(w.code));
-      const checks: Check[] = [
-        { name: 'renders', pass: drawn.ok && drawn.svg.includes('<svg'), detail: drawn.error },
-        {
-          name: `no ${gone.join(' / ')} warning`,
-          pass: left.length === 0,
-          detail: drawn.warnings.map((w) => w.code).join(', ') || 'no warnings',
-        },
-        { name: 'no page errors', pass: errors.length === 0, detail: errors.join(' | ') || undefined },
-      ];
-      if (c.mountsHtml)
-        checks.push({
-          name: 'labels mounted as HTML (<foreignObject>)',
-          pass: drawn.foreignObjects > 0,
-          detail: `${drawn.foreignObjects}`,
-        });
-      if (c.rawText)
-        checks.push({
-          name: `feature drawn: no "${c.rawText}" left as text`,
-          pass: !drawn.text.includes(c.rawText),
-        });
-      if (plain)
-        checks.push({
-          name: 'feature drawn: differs from the same diagram without its front matter',
-          pass: drawn.svg !== plain.svg,
-        });
-      if (lazy) {
-        const after = scripts.next();
-        checks.push(
-          { name: `${lazy.label} not loaded before the diagram`, pass: !holds(before, lazy.source) },
+        const gone = [...c.codes, ...(c.deprecatedAliases ?? [])];
+        const left = drawn.warnings.filter((w) => gone.includes(w.code));
+        const checks: Check[] = [
+          { name: 'renders', pass: drawn.ok && drawn.svg.includes('<svg'), detail: drawn.error },
           {
-            name: `${lazy.label} loaded in its own chunk on first use`,
-            pass: holds(after, lazy.source),
-            detail: `${after.length} scripts loaded on use`,
-          }
+            name: `no ${gone.join(' / ')} warning`,
+            pass: left.length === 0,
+            detail: drawn.warnings.map((w) => w.code).join(', ') || 'no warnings',
+          },
+          {
+            name: 'no page errors',
+            pass: errors.length === 0,
+            detail: errors.join(' | ') || undefined,
+          },
+        ];
+        if (c.mountsHtml)
+          checks.push({
+            name: 'labels mounted as HTML (<foreignObject>)',
+            pass: drawn.foreignObjects > 0,
+            detail: `${drawn.foreignObjects}`,
+          });
+        if (c.rawText)
+          checks.push({
+            name: `feature drawn: no "${c.rawText}" left as text`,
+            pass: !drawn.text.includes(c.rawText),
+          });
+        if (plain)
+          checks.push({
+            name: 'feature drawn: differs from the same diagram without its front matter',
+            pass: drawn.svg !== plain.svg,
+          });
+        if (lazy) {
+          const after = scripts.next();
+          checks.push(
+            {
+              name: `${lazy.label} not loaded before the diagram`,
+              pass: !holds(before, lazy.source),
+            },
+            {
+              name: `${lazy.label} loaded in its own chunk on first use`,
+              pass: holds(after, lazy.source),
+              detail: `${after.length} scripts loaded on use`,
+            }
+          );
+        }
+        writeFileSync(
+          join(OUT, `${c.id}.json`),
+          JSON.stringify(
+            { caseId: c.id, bundler: BUNDLER, image, warnings: drawn.warnings, errors, checks },
+            null,
+            2
+          )
         );
-      }
-      writeFileSync(
-        join(OUT, `${c.id}.json`),
-        JSON.stringify(
-          { caseId: c.id, bundler: BUNDLER, image, warnings: drawn.warnings, errors, checks },
-          null,
-          2
-        )
-      );
-      for (const k of checks)
-        expect.soft(k.pass, `bundled (${BUNDLER}) ${c.id}: ${k.name} (${k.detail ?? ''})`).toBe(true);
-      await page.close();
-    });
+        for (const k of checks)
+          expect
+            .soft(k.pass, `bundled (${BUNDLER}) ${c.id}: ${k.name} (${k.detail ?? ''})`)
+            .toBe(true);
+        await page.close();
+      });
   });
 });
-

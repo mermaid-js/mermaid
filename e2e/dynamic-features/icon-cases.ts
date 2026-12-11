@@ -63,9 +63,11 @@ export const ICON_CASES: readonly IconCase[] = [
   {
     id: 'flowchart-shape',
     title: 'flowchart: an icon shape, `A@{ icon: "test:box", form: "square", label: "Box" }`',
-    text: ['flowchart LR', '  A@{ icon: "test:box", form: "square", label: "Box" }', '  A --> B'].join(
-      '\n'
-    ),
+    text: [
+      'flowchart LR',
+      '  A@{ icon: "test:box", form: "square", label: "Box" }',
+      '  A --> B',
+    ].join('\n'),
   },
   {
     id: 'flowchart-shape-height',

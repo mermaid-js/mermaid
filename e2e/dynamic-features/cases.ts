@@ -47,7 +47,8 @@ export interface Input {
   };
 }
 
-const flow = (...lines: string[]) => ['flowchart LR', '  A --> B', ...lines.map((l) => `  ${l}`)].join('\n');
+const flow = (...lines: string[]) =>
+  ['flowchart LR', '  A --> B', ...lines.map((l) => `  ${l}`)].join('\n');
 
 export const INPUTS: readonly Input[] = [
   {

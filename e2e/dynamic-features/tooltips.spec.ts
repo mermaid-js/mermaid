@@ -51,7 +51,10 @@ export interface TooltipObservation {
 }
 
 /** Draws `text` into `#host` as a v12 integration does; returns the warning codes, or the error. */
-async function draw(page: Page, c: TooltipCase): Promise<{ warnings: string[] } | { error: string }> {
+async function draw(
+  page: Page,
+  c: TooltipCase
+): Promise<{ warnings: string[] } | { error: string }> {
   return page.evaluate(
     async ({ text, securityLevel }) => {
       const w = window as unknown as Record<string, unknown> & {
@@ -70,9 +73,7 @@ async function draw(page: Page, c: TooltipCase): Promise<{ warnings: string[] } 
       w.pwned = false;
       w.cb = () => undefined;
       w.mermaid.initialize(
-        securityLevel === undefined
-          ? { startOnLoad: false }
-          : { startOnLoad: false, securityLevel }
+        securityLevel === undefined ? { startOnLoad: false } : { startOnLoad: false, securityLevel }
       );
       const host = document.getElementById('host')!;
       try {
@@ -228,10 +229,11 @@ test.describe('Tooltips and hover in v12 and v13 (mermaid-v13#1636, section 3)',
           )
           .toBe(true);
       if (c.kind === 'titles')
-        expect.soft(v12.seen.titles.length, 'v12 wrote titles: otherwise the case tests none').toBeGreaterThan(0);
+        expect
+          .soft(v12.seen.titles.length, 'v12 wrote titles: otherwise the case tests none')
+          .toBeGreaterThan(0);
       if (!c.intended)
         expect.soft(compared(v13.seen), 'v13 shows what v12 shows').toEqual(compared(v12.seen));
     });
   }
 });
-

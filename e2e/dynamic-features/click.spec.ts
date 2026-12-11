@@ -69,7 +69,8 @@ async function draw(text: string) {
   };
   const calls: { fn: string; args: unknown[] }[] = [];
   w.__calls = calls;
-  for (const fn of ['callback', 'fn', 'cb']) w[fn] = (...args: unknown[]) => calls.push({ fn, args });
+  for (const fn of ['callback', 'fn', 'cb'])
+    w[fn] = (...args: unknown[]) => calls.push({ fn, args });
   w.mermaid.initialize({ startOnLoad: false, securityLevel: 'loose' });
   const host = document.getElementById('host')!;
   try {
@@ -139,14 +140,12 @@ function collect() {
     const r = e.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
   };
-  const menu = [...host.querySelectorAll('[class*="actorPopupMenu"] a')]
-    .filter(shown)
-    .map((a) => ({
-      text: a.textContent?.trim() ?? '',
-      // v12's menu links are SVG `<a xlink:href>`.
-      href: a.getAttribute('href') ?? a.getAttribute('xlink:href') ?? '',
-      target: a.getAttribute('target') ?? '',
-    }));
+  const menu = [...host.querySelectorAll('[class*="actorPopupMenu"] a')].filter(shown).map((a) => ({
+    text: a.textContent?.trim() ?? '',
+    // v12's menu links are SVG `<a xlink:href>`.
+    href: a.getAttribute('href') ?? a.getAttribute('xlink:href') ?? '',
+    target: a.getAttribute('target') ?? '',
+  }));
   return { calls, menu };
 }
 

@@ -79,19 +79,25 @@ test.describe('securityLevel in v12 and v13 (mermaid-v13#1636, section 3)', () =
         const why = intended(level, input);
         const verdict = same ? 'same' : why ? 'intended' : 'differs';
         const id = `${level.id}--${input.id}`;
-        write(info.project.name, id, { id, level: level.id, input: input.id, v12, v13, verdict, why });
+        write(info.project.name, id, {
+          id,
+          level: level.id,
+          input: input.id,
+          v12,
+          v13,
+          verdict,
+          why,
+        });
 
-        expect.soft(v12.seen.drawn, 'v12 drew it: otherwise the input itself is wrong').not.toBe(
-          'error'
-        );
+        expect
+          .soft(v12.seen.drawn, 'v12 drew it: otherwise the input itself is wrong')
+          .not.toBe('error');
         expect.soft(v13.seen.drawn, 'v13 drew it').not.toBe('error');
         expect
           .soft(v13.seen.warnings.includes('SECURITY_LEVEL'), 'v13 warns SECURITY_LEVEL')
           .toBe(level.warns);
         if (!why)
-          expect
-            .soft(compared(v13.seen), 'v13 shows what v12 shows')
-            .toEqual(compared(v12.seen));
+          expect.soft(compared(v13.seen), 'v13 shows what v12 shows').toEqual(compared(v12.seen));
       });
     }
   }
@@ -107,9 +113,9 @@ test.describe('securityLevel in v12 and v13 (mermaid-v13#1636, section 3)', () =
       const verdict = isDeepStrictEqual(got, want) ? 'same' : 'differs';
       write(info.project.name, id, { id, level: STRICTER.id, input: input.id, v13, want, verdict });
       expect.soft(v13.seen.drawn, 'v13 drew it').toBe('svg');
-      expect.soft(v13.seen.warnings, 'stricter itself does not warn').not.toContain(
-        'SECURITY_LEVEL'
-      );
+      expect
+        .soft(v13.seen.warnings, 'stricter itself does not warn')
+        .not.toContain('SECURITY_LEVEL');
       expect.soft(got, 'v13 stricter gives what the input expects').toEqual(want);
     });
   }

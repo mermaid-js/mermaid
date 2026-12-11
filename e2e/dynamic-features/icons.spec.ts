@@ -12,7 +12,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Browser } from '@playwright/test';
-import { ICON_CASES, LAZY_PACKS, MARKERS, PACKS, type IconCase, type IconPack } from './icon-cases.ts';
+import {
+  ICON_CASES,
+  LAZY_PACKS,
+  MARKERS,
+  PACKS,
+  type IconCase,
+  type IconPack,
+} from './icon-cases.ts';
 import { REPORT } from './target.ts';
 import { V12_BUNDLE, writeMeta } from './v12.ts';
 
@@ -144,7 +151,9 @@ export function sameIcons(v12: IconObservation, v13: IconObservation): boolean {
     v12.icons.length === v13.icons.length &&
     v12.icons.every((a, i) => {
       const b = v13.icons[i]!;
-      return a.icon === b.icon && a.node === b.node && near(b.width, a.width) && near(b.height, a.height);
+      return (
+        a.icon === b.icon && a.node === b.node && near(b.width, a.width) && near(b.height, a.height)
+      );
     }) &&
     JSON.stringify(v12.words) === JSON.stringify(v13.words)
   );

@@ -73,7 +73,8 @@ function measureLayout(): Layout {
   // The diagram's own size: its viewBox, as the page's width does not decide it (an SVG with
   // `width="100%"` in a shrink-to-fit container is 300 px wide whatever it draws).
   const vb = (svg as SVGSVGElement).viewBox.baseVal;
-  const box = vb && vb.width > 0 ? { width: vb.width, height: vb.height } : svg.getBoundingClientRect();
+  const box =
+    vb && vb.width > 0 ? { width: vb.width, height: vb.height } : svg.getBoundingClientRect();
   const found = [...svg.querySelectorAll('g.node, g.icon-shape, g.rough-node')];
   const nodes = found.filter((n) => !found.some((o) => o !== n && o.contains(n)));
   const area = (r: DOMRect): number => r.width * r.height;
@@ -141,7 +142,9 @@ async function openPage(browser: Browser, path: string, logs: string[]): Promise
   page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
   await page.route('**/v12/mermaid.min.js', (route) => route.fulfill({ path: V12_BUNDLE }));
   await page.goto(path);
-  await page.waitForFunction(() => (window as unknown as { pageReady?: boolean }).pageReady === true);
+  await page.waitForFunction(
+    () => (window as unknown as { pageReady?: boolean }).pageReady === true
+  );
   return page;
 }
 
@@ -181,7 +184,16 @@ function renderV13(page: Page, source: string, plugin: PluginKey | undefined): P
 /** Renders `source` with the v12 bundle into `#out`, nothing registered. */
 function renderV12(page: Page, source: string): Promise<Rendered> {
   return page.evaluate(async (src) => {
-    const m = (window as unknown as { mermaid: { render(id: string, t: string): Promise<{ svg: string; bindFunctions?: (el: Element) => void }> } }).mermaid;
+    const m = (
+      window as unknown as {
+        mermaid: {
+          render(
+            id: string,
+            t: string
+          ): Promise<{ svg: string; bindFunctions?: (el: Element) => void }>;
+        };
+      }
+    ).mermaid;
     const out = document.getElementById('out')!;
     try {
       const r = await m.render('d', src);
@@ -210,7 +222,9 @@ function absentChecks(c: PluginCase, r: Rendered): Check[] {
   const checks: Check[] = [
     { name: 'renders', pass: r.ok && r.svg.includes('<svg'), detail: r.error },
     {
-      name: aliases.length ? `exactly one warning (not counting ${aliases.join(', ')})` : 'exactly one warning',
+      name: aliases.length
+        ? `exactly one warning (not counting ${aliases.join(', ')})`
+        : 'exactly one warning',
       pass: counted.length === 1,
       detail: `${counted.length}: ${codes.join(', ') || 'none'}`,
     },
@@ -262,7 +276,9 @@ function comparisonChecks(c: PluginCase, fallback: Layout, v12: Layout): Check[]
     {
       name: 'every label stays readable',
       pass: missing.length === 0,
-      detail: missing.length ? `missing: ${missing.join(' | ')}` : `${c.labels.length} labels found`,
+      detail: missing.length
+        ? `missing: ${missing.join(' | ')}`
+        : `${c.labels.length} labels found`,
     },
     {
       name: 'no label sticks out of its node more than in v12',
@@ -296,7 +312,10 @@ function registeredChecks(c: PluginCase, r: Rendered, absent: Rendered): Check[]
       detail: `${r.foreignObjects}`,
     });
   if (c.rawText)
-    checks.push({ name: `feature drawn: no "${c.rawText}" left as text`, pass: !r.text.includes(c.rawText) });
+    checks.push({
+      name: `feature drawn: no "${c.rawText}" left as text`,
+      pass: !r.text.includes(c.rawText),
+    });
   return checks;
 }
 
@@ -393,7 +412,12 @@ test.describe('optional plugins: absent, and registered (mermaid-v13#1636)', () 
         ...compare.map((k) => ['next to v12, without', k] as const),
         ...rChecks.map((k) => ['with', k] as const),
       ])
-        expect.soft(check[1].pass, `${check[0]} the plugin: ${check[1].name} (${check[1].detail ?? ''})`).toBe(true);
+        expect
+          .soft(
+            check[1].pass,
+            `${check[0]} the plugin: ${check[1].name} (${check[1].detail ?? ''})`
+          )
+          .toBe(true);
     });
   }
 });

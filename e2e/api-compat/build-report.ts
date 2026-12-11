@@ -20,8 +20,7 @@ interface Rec {
   verdict: 'same' | 'intended' | 'differs';
 }
 
-const STEP =
-  '`initialize`, `run`, `render`, `parse`, `detectType` as used in v12.';
+const STEP = '`initialize`, `run`, `render`, `parse`, `detectType` as used in v12.';
 
 const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -29,7 +28,11 @@ const code = (s: string): string => `<code>${esc(s)}</code>`;
 const inline = (s: string): string =>
   esc(s).replace(/`([^`]+)`/g, (_m, c: string) => `<code>${c}</code>`);
 const show = (o: Outcome | undefined): string =>
-  o === undefined ? 'not run' : o.threw !== undefined ? `threw: ${o.threw}` : JSON.stringify(o.value);
+  o === undefined
+    ? 'not run'
+    : o.threw !== undefined
+      ? `threw: ${o.threw}`
+      : JSON.stringify(o.value);
 
 const meta = JSON.parse(readFileSync(join(REPORT, 'meta.json'), 'utf8')) as {
   v12: string;
@@ -61,8 +64,7 @@ const counts = (project: string) => {
   return c;
 };
 
-const why = (s: Scenario): string =>
-  s.expected ? `${s.expected.reason} (${s.expected.ref})` : '';
+const why = (s: Scenario): string => (s.expected ? `${s.expected.reason} (${s.expected.ref})` : '');
 
 let summary = `# v12 API usage on v13\n\nTest plan mermaid-js/mermaid-v13#1636, section 4.\n\n## ${STEP}\n\n`;
 let html = `<!doctype html><html><head><meta charset="utf-8"><title>v12 API usage on v13</title><style>
@@ -90,7 +92,7 @@ for (const project of projects) {
   for (const s of SCENARIOS) {
     const r = load(project, s.id);
     const v = VERDICT[r?.verdict ?? 'missing'];
-    const note = r?.verdict === 'intended' ? why(s) : s.sameMeans ?? '';
+    const note = r?.verdict === 'intended' ? why(s) : (s.sameMeans ?? '');
     html += `<tr><td>${esc(s.api)}</td><td>${inline(s.title)}</td><td><pre>${esc(s.usage)}</pre></td><td class="r">${esc(show(r?.v12))}</td><td class="r">${esc(show(r?.v13))}</td><td class="${v.cls}">${v.mark} ${v.text}${note ? `<div class="why">${inline(note)}</div>` : ''}${r && r.v13.errors.length ? `<div class="why">v13 console: ${esc(r.v13.errors.join(' | ').slice(0, 300))}</div>` : ''}</td></tr>`;
     summary += `| ${s.api} | ${s.title.replace(/\|/g, '\\|')} | ${v.mark} ${v.text} | ${note.replace(/\|/g, '\\|')} |\n`;
   }

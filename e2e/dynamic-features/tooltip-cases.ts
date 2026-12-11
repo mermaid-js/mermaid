@@ -58,7 +58,8 @@ export const TOOLTIP_CASES: readonly TooltipCase[] = [
   },
   {
     id: 'flowchart-target',
-    title: 'flowchart: a tooltip and a target, `click A "https://example.com/a" "Tip for A" _blank`',
+    title:
+      'flowchart: a tooltip and a target, `click A "https://example.com/a" "Tip for A" _blank`',
     text: flow('click A "https://example.com/a" "Tip for A" _blank'),
     kind: 'tooltips',
   },
@@ -72,7 +73,10 @@ export const TOOLTIP_CASES: readonly TooltipCase[] = [
   {
     id: 'flowchart-two',
     title: 'flowchart: two nodes, each with its own tooltip',
-    text: flow('click A "https://example.com/a" "First"', 'click B "https://example.com/b" "Second"'),
+    text: flow(
+      'click A "https://example.com/a" "First"',
+      'click B "https://example.com/b" "Second"'
+    ),
     kind: 'tooltips',
   },
   {
@@ -142,9 +146,11 @@ export const TOOLTIP_CASES: readonly TooltipCase[] = [
   {
     id: 'state-link',
     title: 'state: `click S1 "https://example.com/a" "Tip for S1"`',
-    text: ['stateDiagram-v2', '  S1 --> S2', '  click S1 "https://example.com/a" "Tip for S1"'].join(
-      '\n'
-    ),
+    text: [
+      'stateDiagram-v2',
+      '  S1 --> S2',
+      '  click S1 "https://example.com/a" "Tip for S1"',
+    ].join('\n'),
     kind: 'tooltips',
   },
   {

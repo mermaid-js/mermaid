@@ -84,7 +84,7 @@ export const MATH_CASES: readonly MathCase[] = [
     intended: {
       reason:
         "v12's render throws KaTeX's parse error, so nothing is drawn. v13 draws the diagram, " +
-        'shows the span as written and warns `MATH_ERROR` with MathJax\'s message.',
+        "shows the span as written and warns `MATH_ERROR` with MathJax's message.",
       ref: 'D175',
     },
   },
@@ -95,7 +95,7 @@ export const MATH_CASES: readonly MathCase[] = [
     intended: {
       reason:
         'v12 draws `\\href` in red, with no link and no `x`: KaTeX does not trust the command. v13 does not ' +
-        'load MathJax\'s `html` package, so `\\href` is an undefined control sequence: the span is ' +
+        "load MathJax's `html` package, so `\\href` is an undefined control sequence: the span is " +
         'shown as written and warns `MATH_ERROR`. No script runs in either.',
       ref: 'D175, R-SEC-2',
     },

@@ -77,7 +77,10 @@ test.describe('v12 API usage on v13 (mermaid-v13#1636, section 4)', () => {
       expect.soft(v12.threw, `v12 threw: the scenario itself is wrong`).toBeUndefined();
       if (!s.expected)
         expect
-          .soft(same, `v13 as v12: ${JSON.stringify(v13.threw ?? v13.value)} vs ${JSON.stringify(v12.value)}`)
+          .soft(
+            same,
+            `v13 as v12: ${JSON.stringify(v13.threw ?? v13.value)} vs ${JSON.stringify(v12.value)}`
+          )
           .toBe(true);
     });
   }

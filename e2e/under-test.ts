@@ -42,7 +42,9 @@ export function installedVersions(
 }
 
 const git = (args: string): string =>
-  execSync(`git ${args}`, { cwd: import.meta.dirname }).toString().trim();
+  execSync(`git ${args}`, { cwd: import.meta.dirname })
+    .toString()
+    .trim();
 
 /** One line naming what was tested, for a report. */
 export function targetLabel(versions: Readonly<Record<string, string>> | undefined): string {

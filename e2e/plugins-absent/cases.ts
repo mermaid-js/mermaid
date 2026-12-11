@@ -109,10 +109,7 @@ export const CASES: readonly PluginCase[] = [
     feature: 'math (`$$…$$`, KaTeX)',
     plugin: 'math',
     pkg: '@mermaid-js/plugin-math',
-    source: [
-      'flowchart LR',
-      '  A["$$x^2 + y^2 = r^2$$"] --> B["$$\\frac{a}{b}$$"]',
-    ].join('\n'),
+    source: ['flowchart LR', '  A["$$x^2 + y^2 = r^2$$"] --> B["$$\\frac{a}{b}$$"]'].join('\n'),
     codes: ['MATH_NOT_RENDERED'],
     namesPackage: false,
     fallback: 'the source text; `MATH_NOT_RENDERED`',

@@ -30,7 +30,13 @@ export interface ClickCase {
 
 const flow = (...lines: string[]) => ['flowchart LR', ...lines.map((l) => `  ${l}`)].join('\n');
 const classes = (...lines: string[]) =>
-  ['classDiagram', '  class Animal', '  class Dog', '  Animal <|-- Dog', ...lines.map((l) => `  ${l}`)].join('\n');
+  [
+    'classDiagram',
+    '  class Animal',
+    '  class Dog',
+    '  Animal <|-- Dog',
+    ...lines.map((l) => `  ${l}`),
+  ].join('\n');
 const gantt = (...lines: string[]) =>
   [
     'gantt',
@@ -40,9 +46,21 @@ const gantt = (...lines: string[]) =>
     ...lines.map((l) => `  ${l}`),
   ].join('\n');
 const agentflow = (...lines: string[]) =>
-  ['agentflow-beta LR', '  a["Plan"]', '  b["Act"]', '  a --> b', ...lines.map((l) => `  ${l}`)].join('\n');
+  [
+    'agentflow-beta LR',
+    '  a["Plan"]',
+    '  b["Act"]',
+    '  a --> b',
+    ...lines.map((l) => `  ${l}`),
+  ].join('\n');
 const sequence = (...lines: string[]) =>
-  ['sequenceDiagram', '  participant Alice', '  participant Bob', '  Alice->>Bob: hi', ...lines.map((l) => `  ${l}`)].join('\n');
+  [
+    'sequenceDiagram',
+    '  participant Alice',
+    '  participant Bob',
+    '  Alice->>Bob: hi',
+    ...lines.map((l) => `  ${l}`),
+  ].join('\n');
 
 export const CLICK_CASES: readonly ClickCase[] = [
   // Flowchart.

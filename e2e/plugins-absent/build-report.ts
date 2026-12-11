@@ -68,7 +68,7 @@ const STEPS = [
   {
     n: 2,
     text: 'The fallback looks acceptable next to v12\'s rendering, not just "no error".',
-    how: 'The same render measured against v12\'s: the same nodes and edges, every label readable, no label clipped more than in v12, and a similar size. The screenshots are beside the checks for the rest.',
+    how: "The same render measured against v12's: the same nodes and edges, every label readable, no label clipped more than in v12, and a similar size. The screenshots are beside the checks for the rest.",
     checks: (r: Rec): Check[] | undefined => r.compare,
   },
 ] as const;
@@ -132,17 +132,22 @@ const step3State =
       ? `<span class="fail">✗ ${v3.failed} check(s) failed</span>`
       : '<span class="pass">✓ passed</span>';
 
-const stepBox = STEPS.map((step) => {
-  const v = verdict(step);
-  const state =
-    v.failed > 0
-      ? `<span class="fail">✗ ${v.failed} check(s) failed</span>`
-      : `<span class="pass">✓ passed</span>`;
-  const gap = v.missing ? ` <span class="missing">(${v.missing} of ${v.cases} results not run)</span>` : '';
-  return `<div class="step"><div class="steplabel">Step ${step.n}</div><div class="steptext">${esc(step.text)}</div><div class="stepverdict">${state}${gap}</div><div class="stephow">${esc(step.how)}</div></div>`;
-}).join('') +
+const stepBox =
+  STEPS.map((step) => {
+    const v = verdict(step);
+    const state =
+      v.failed > 0
+        ? `<span class="fail">✗ ${v.failed} check(s) failed</span>`
+        : `<span class="pass">✓ passed</span>`;
+    const gap = v.missing
+      ? ` <span class="missing">(${v.missing} of ${v.cases} results not run)</span>`
+      : '';
+    return `<div class="step"><div class="steplabel">Step ${step.n}</div><div class="steptext">${esc(step.text)}</div><div class="stepverdict">${state}${gap}</div><div class="stephow">${esc(step.how)}</div></div>`;
+  }).join('') +
   `<div class="step"><div class="steplabel">Step ${STEP3.n}</div><div class="steptext">${esc(STEP3.text)}</div><div class="stepverdict">${step3State}${
-    v3.missing && bundlers.length ? ` <span class="missing">(${v3.missing} of ${v3.cases} results not run)</span>` : ''
+    v3.missing && bundlers.length
+      ? ` <span class="missing">(${v3.missing} of ${v3.cases} results not run)</span>`
+      : ''
   }${bundlers.length ? ` <span class="stephow">· ${bundlers.map(esc).join(', ')}</span>` : ''}</div><div class="stephow">${esc(STEP3.how)}</div><div class="stephow retired">${esc(STEP3.retired)}</div></div>`;
 
 let html = `<!doctype html><html><head><meta charset="utf-8"><title>Optional plugins: absent, and registered</title>
@@ -175,10 +180,14 @@ table.sum{border-collapse:collapse;margin-bottom:28px} .sum td,.sum th{border:1p
 v13: <code>${esc(target)}</code>${installed ? ` (${versionList.map((v) => `<code>${esc(v)}</code>`).join(', ')})` : ''} · v12 baseline <code>mermaid@${esc(meta.v12)}</code> · browsers: ${projects.map(esc).join(', ')} · ${date}</div>
 <div class="steps">${stepBox}</div>`;
 
-let summary = `# Optional plugins: absent, and registered\n\nTest plan mermaid-js/mermaid-v13#1636, section "Optional plugins: absent, and registered".\n\n${STEPS.map((step) => {
-  const v = verdict(step);
-  return `## Step ${step.n}: ${step.text}\n\n**${v.failed > 0 ? `✗ ${v.failed} check(s) failed` : '✓ Passed'}**${v.missing ? ` (${v.missing} of ${v.cases} results not run)` : ''}. ${step.how}\n`;
-}).join('\n')}\n## Step ${STEP3.n}: ${STEP3.text}\n\n**${bundlers.length === 0 ? 'Not run' : v3.failed > 0 ? `✗ ${v3.failed} check(s) failed` : '✓ Passed'}**${bundlers.length ? ` (${bundlers.join(', ')})` : ''}. ${STEP3.how}\n\n_${STEP3.retired}_\n\n- v13: \`${target}\`\n${installed ? `- Packages: ${versionList.map((v) => `\`${v}\``).join(', ')}\n` : ''}- v12 baseline: \`mermaid@${meta.v12}\` (nothing registered)\n- Browsers: ${projects.join(', ')}\n- Run: ${date}\n`;
+let summary = `# Optional plugins: absent, and registered\n\nTest plan mermaid-js/mermaid-v13#1636, section "Optional plugins: absent, and registered".\n\n${STEPS.map(
+  (step) => {
+    const v = verdict(step);
+    return `## Step ${step.n}: ${step.text}\n\n**${v.failed > 0 ? `✗ ${v.failed} check(s) failed` : '✓ Passed'}**${v.missing ? ` (${v.missing} of ${v.cases} results not run)` : ''}. ${step.how}\n`;
+  }
+).join(
+  '\n'
+)}\n## Step ${STEP3.n}: ${STEP3.text}\n\n**${bundlers.length === 0 ? 'Not run' : v3.failed > 0 ? `✗ ${v3.failed} check(s) failed` : '✓ Passed'}**${bundlers.length ? ` (${bundlers.join(', ')})` : ''}. ${STEP3.how}\n\n_${STEP3.retired}_\n\n- v13: \`${target}\`\n${installed ? `- Packages: ${versionList.map((v) => `\`${v}\``).join(', ')}\n` : ''}- v12 baseline: \`mermaid@${meta.v12}\` (nothing registered)\n- Browsers: ${projects.join(', ')}\n- Run: ${date}\n`;
 
 let failures = 0;
 for (const project of projects) {
@@ -192,7 +201,10 @@ for (const project of projects) {
       failures += bad.length;
       return bad.length === 0
         ? ['<span class="pass">✓ pass</span>', '✓ pass']
-        : [`<span class="fail">✗ ${bad.map((k) => esc(k.name)).join('; ')}</span>`, `✗ ${bad.map((k) => md(k.name)).join('; ')}`];
+        : [
+            `<span class="fail">✗ ${bad.map((k) => esc(k.name)).join('; ')}</span>`,
+            `✗ ${bad.map((k) => md(k.name)).join('; ')}`,
+          ];
     };
     const [ah, am] = cell('absent');
     const [ch, cm] = cell('absent', true);
@@ -223,15 +235,24 @@ for (const project of projects) {
             : '<div>none</div>'
       }</div>`;
       const checksHead =
-        side === 'absent' ? `<div class="stephead">Step 1: ${esc(STEPS[0].text)}</div>` : '<b>Checks</b>';
+        side === 'absent'
+          ? `<div class="stephead">Step 1: ${esc(STEPS[0].text)}</div>`
+          : '<b>Checks</b>';
       html += `<div>${checksHead}<ul>${r.checks
-        .map((k) => `<li class="${k.pass ? 'pass' : 'fail'}">${k.pass ? '✓' : '✗'} ${esc(k.name)}${k.detail ? ` <small>(${esc(k.detail)})</small>` : ''}</li>`)
+        .map(
+          (k) =>
+            `<li class="${k.pass ? 'pass' : 'fail'}">${k.pass ? '✓' : '✗'} ${esc(k.name)}${k.detail ? ` <small>(${esc(k.detail)})</small>` : ''}</li>`
+        )
         .join('')}</ul></div>`;
       if (r.compare)
         html += `<div><div class="stephead">Step 2: ${esc(STEPS[1].text)}</div><ul>${r.compare
-          .map((k) => `<li class="${k.pass ? 'pass' : 'fail'}">${k.pass ? '✓' : '✗'} ${esc(k.name)}${k.detail ? ` <small>(${esc(k.detail)})</small>` : ''}</li>`)
+          .map(
+            (k) =>
+              `<li class="${k.pass ? 'pass' : 'fail'}">${k.pass ? '✓' : '✗'} ${esc(k.name)}${k.detail ? ` <small>(${esc(k.detail)})</small>` : ''}</li>`
+          )
           .join('')}</ul></div>`;
-      if (r.console.length) html += `<div><b>Console</b><pre>${esc(r.console.join('\n'))}</pre></div>`;
+      if (r.console.length)
+        html += `<div><b>Console</b><pre>${esc(r.console.join('\n'))}</pre></div>`;
       html += '</td>';
 
       summary += `\n**${TITLE[side]}** — screenshot \`${r.image}\`\n\n`;
@@ -258,14 +279,20 @@ for (const b of bundlers) {
   const first = loadBundled(b, '_first-load');
   const list = (checks: Check[]): string =>
     `<ul>${checks
-      .map((k) => `<li class="${k.pass ? 'pass' : 'fail'}">${k.pass ? '✓' : '✗'} ${esc(k.name)}${k.detail ? ` <small>(${esc(k.detail)})</small>` : ''}</li>`)
+      .map(
+        (k) =>
+          `<li class="${k.pass ? 'pass' : 'fail'}">${k.pass ? '✓' : '✗'} ${esc(k.name)}${k.detail ? ` <small>(${esc(k.detail)})</small>` : ''}</li>`
+      )
       .join('')}</ul>`;
   const lines = (checks: Check[]): string =>
-    checks.map((k) => `- ${k.pass ? '✓' : '✗'} ${md(k.name)}${k.detail ? ` (${md(k.detail)})` : ''}\n`).join('');
+    checks
+      .map((k) => `- ${k.pass ? '✓' : '✗'} ${md(k.name)}${k.detail ? ` (${md(k.detail)})` : ''}\n`)
+      .join('');
   html += `<h3>First load</h3>${first ? list(first.checks) : '<p class="fail">not run</p>'}`;
   summary += `### First load\n\n${first ? lines(first.checks) : 'not run\n'}`;
   if (first) failures += first.checks.filter((k) => !k.pass).length;
-  html += '<table class="bundled"><tr><th>Feature</th><th>Bundled render</th><th>Warnings and checks</th></tr>';
+  html +=
+    '<table class="bundled"><tr><th>Feature</th><th>Bundled render</th><th>Warnings and checks</th></tr>';
   for (const c of CASES) {
     const r = loadBundled(b, c.id);
     summary += `\n### ${c.feature} → \`${c.pkg}\` (bundled, ${b})\n\n`;
@@ -295,4 +322,6 @@ html += `<p class="verdict">${failures === 0 ? '<span class="pass">All checks pa
 summary += `\n---\n\n${failures === 0 ? 'All checks passed.' : `${failures} check(s) failed.`}\n`;
 writeFileSync(join(REPORT, 'index.html'), html);
 writeFileSync(join(REPORT, 'summary.md'), summary);
-process.stdout.write(`Report: ${join(REPORT, 'index.html')}\nSummary: ${join(REPORT, 'summary.md')}\n${failures} failed check(s)\n`);
+process.stdout.write(
+  `Report: ${join(REPORT, 'index.html')}\nSummary: ${join(REPORT, 'summary.md')}\n${failures} failed check(s)\n`
+);
