@@ -624,6 +624,62 @@ describe('c4 relations (D455)', () => {
     });
   });
 
+  describe('a bent relation keeps M.near clear of the other elements (mermaid-v13#1177)', () => {
+    /** `src` laid out in the product default theme, whose sizes these cases are found in. */
+    const product = (src: string): C4Layout => {
+      const parsed = parsedC4(src);
+      return layoutC4(parsed.model, c4TestContext(parsed.config, themes[0]![1]));
+    };
+    /** How near each stretch of a relation comes to an element other than its ends. */
+    const gaps = (layout: C4Layout): number[] =>
+      layout.relations.flatMap((r) =>
+        layout.elements
+          .filter((e) => e.alias !== r.from && e.alias !== r.to)
+          .flatMap(({ box }) =>
+            r.points.slice(1).map((q, k) => {
+              const p = r.points[k]!;
+              return Math.hypot(
+                Math.max(box.x - Math.max(p.x, q.x), 0, Math.min(p.x, q.x) - box.x - box.width),
+                Math.max(box.y - Math.max(p.y, q.y), 0, Math.min(p.y, q.y) - box.y - box.height)
+              );
+            })
+          )
+      );
+    const row = (alias: string, descr: number) =>
+      `Container(${alias}, "Service ${alias}", "Node", "${'does a thing '.repeat(descr)}")\n`;
+
+    it('in the elbow round a row of elements', () => {
+      const src = [
+        'C4Container\nContainer_Boundary(b0, "Boundary 0") {\n',
+        ...[1, 2, 3, 2, 2].map((d, i) => row(`n${i}`, d)),
+        '}\nContainer_Boundary(b1, "Boundary 1") {\n',
+        row('n6', 1),
+        row('n7', 4),
+        '}\nRel(n7, n4, "Uses")',
+      ].join('');
+      expect(Math.min(...gaps(product(src)))).toBeGreaterThanOrEqual(M.near);
+    });
+
+    // A limit: where no elbow keeps clear, the relation is drawn as before, not another way.
+    it('keeps its elbow where no elbow keeps clear', () => {
+      const src = [
+        'C4Container\nContainer_Boundary(b0, "Boundary 0") {\n}\n',
+        'Container_Boundary(b1, "Boundary 1") {\n',
+        row('n2', 3),
+        row('n3', 4),
+        '}\nContainer_Boundary(b2, "Boundary 2") {\n',
+        row('n4', 2),
+        row('n5', 2),
+        row('n6', 3),
+        '}\nRel(n6, n3, "Uses")\n',
+        'UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")',
+      ].join('');
+      const layout = product(src);
+      expect(rel(layout, 'n6', 'n3').points).toHaveLength(4);
+      expect(Math.min(...gaps(layout))).toBeLessThan(M.near);
+    });
+  });
+
   it('draws arrowheads as v12: Rel_Back at the start only, BiRel at both', () => {
     const layout = sound(
       'C4Context\nSystem(a, "A")\nSystem(b, "B")\nSystem(c, "C")\nRel_Back(a, b, "x")\nBiRel(b, c, "y")'
