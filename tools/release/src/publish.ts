@@ -4,7 +4,7 @@
  * for the target registry, run the workspace-leak gate on the tarball, then `npm publish
  * <tarball>` with an explicit dist-tag. A directory is never published.
  */
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import {
   copyFileSync,
   existsSync,
@@ -12,21 +12,31 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { pool } from '../../workspace/parallel.ts';
 import type { PackedManifest, Target } from './manifest.ts';
 import {
   DIST_TAG,
   assertPrereleaseVersion,
   danglingExports,
   inexactWorkspaceRanges,
+  privateName,
   publishManifest,
   sourceMapEntries,
   testSupportEntries,
   workspaceLeaks,
 } from './manifest.ts';
+
+const execFileAsync = promisify(execFile);
+const HTTP_TIMEOUT_MS = 15_000;
+const DEFAULT_PACK_LANES = () => Math.max(1, Math.min(availableParallelism(), 8));
+const DEFAULT_CHECK_LANES = 16;
+const DEFAULT_PUBLISH_CONCURRENCY = 4;
 
 /** Every file under `dir`, relative to it, with `/` separators. */
 function filesUnder(dir: string, prefix = ''): string[] {
@@ -51,6 +61,8 @@ export interface PackedTarball {
   name: string;
   version: string;
   tarball: string;
+  /** Workspace package names (in the target scope) this tarball depends on. */
+  deps?: readonly string[];
 }
 
 interface WorkspacePackage {
@@ -86,78 +98,116 @@ export function publishedPackages(root: string): WorkspacePackage[] {
   return ordered;
 }
 
+function validateAndRewritePacked(
+  root: string,
+  work: string,
+  opts: {
+    target: Target;
+    workspace: readonly string[];
+    versions: ReadonlyMap<string, string>;
+  }
+): PackedManifest {
+  const manifestPath = join(work, 'package', 'package.json');
+  const packed = JSON.parse(readFileSync(manifestPath, 'utf8')) as PackedManifest;
+  const inexact = inexactWorkspaceRanges(packed, opts.versions);
+  if (inexact.length > 0)
+    throw new Error(`INEXACT RANGE in ${packed.name}, do not publish:\n${inexact.join('\n')}`);
+  // MIT asks for the notice in every copy; the packages have no LICENSE of their own.
+  const license = join(work, 'package', 'LICENSE');
+  if (!existsSync(license)) copyFileSync(join(root, 'LICENSE'), license);
+  const manifest = publishManifest(packed, { target: opts.target, workspace: opts.workspace });
+  const leaks = workspaceLeaks(manifest);
+  if (leaks.length > 0)
+    throw new Error(`WORKSPACE LEAK in ${manifest.name}, do not publish:\n${leaks.join('\n')}`);
+  const dangling = danglingExports(manifest);
+  if (dangling.length > 0)
+    throw new Error(
+      `DANGLING EXPORT in ${manifest.name} (no published target), do not publish:\n${dangling.join('\n')}`
+    );
+  const packageDir = join(work, 'package');
+  const entries = filesUnder(packageDir);
+  const testSupport = testSupportEntries(manifest, entries);
+  if (testSupport.length > 0)
+    throw new Error(
+      `TEST SUPPORT in ${manifest.name} (a stale dist? rebuild it clean), do not publish:\n${testSupport.join('\n')}`
+    );
+  const sourceMaps = sourceMapEntries(entries, (entry) =>
+    readFileSync(join(packageDir, entry), 'utf8')
+  );
+  if (sourceMaps.length > 0)
+    throw new Error(`SOURCE MAP in ${manifest.name}, do not publish:\n${sourceMaps.join('\n')}`);
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  return manifest;
+}
+
 /**
- * `pnpm pack`s every published package into `outDir` with its manifest rewritten for `target`.
- * Throws, before anything is written, when a version is not `x.y.z-beta.N` (unless
+ * `pnpm pack`s every published package into `outDir` in parallel with its manifest rewritten for
+ * `target`. Throws, before anything is written, when a version is not `x.y.z-beta.N` (unless
  * `requirePrerelease` is false) and, per tarball, when a `workspace:` range survives.
  */
-export function packAll(
+export async function packAll(
   root: string,
-  opts: { target: Target; outDir: string; requirePrerelease?: boolean }
-): PackedTarball[] {
+  opts: { target: Target; outDir: string; requirePrerelease?: boolean; concurrency?: number }
+): Promise<PackedTarball[]> {
   const packages = publishedPackages(root);
   if (opts.requirePrerelease !== false)
     packages.forEach((p) => assertPrereleaseVersion(p.manifest));
   const workspace = packages.map((p) => p.manifest.name);
+  const workspaceSet = new Set(workspace);
   const versions = new Map(packages.map((p) => [p.manifest.name, p.manifest.version]));
+  const toTarget = (name: string) => (opts.target === 'private' ? privateName(name) : name);
   mkdirSync(opts.outDir, { recursive: true });
 
-  return packages.map(({ dir }) => {
+  const lanes = opts.concurrency ?? DEFAULT_PACK_LANES();
+  return pool(packages, lanes, async ({ dir, manifest: pkgManifest }) => {
     const work = mkdtempSync(join(tmpdir(), 'mermaid-pack-'));
-    execFileSync('pnpm', ['pack', '--pack-destination', work], { cwd: dir, stdio: 'pipe' });
-    const packedFile = readdirSync(work).find((f) => f.endsWith('.tgz'));
-    if (packedFile === undefined) throw new Error(`pnpm pack wrote no tarball for ${dir}`);
-    execFileSync('tar', ['-xzf', join(work, packedFile), '-C', work]);
+    try {
+      await execFileAsync('pnpm', ['pack', '--pack-destination', work], {
+        cwd: dir,
+        maxBuffer: 16 * 1024 * 1024,
+      });
+      const packedFile = readdirSync(work).find((f) => f.endsWith('.tgz'));
+      if (packedFile === undefined) throw new Error(`pnpm pack wrote no tarball for ${dir}`);
+      await execFileAsync('tar', ['-xzf', join(work, packedFile), '-C', work]);
 
-    const manifestPath = join(work, 'package', 'package.json');
-    const packed = JSON.parse(readFileSync(manifestPath, 'utf8')) as PackedManifest;
-    const inexact = inexactWorkspaceRanges(packed, versions);
-    if (inexact.length > 0)
-      throw new Error(`INEXACT RANGE in ${packed.name}, do not publish:\n${inexact.join('\n')}`);
-    // MIT asks for the notice in every copy; the packages have no LICENSE of their own.
-    const license = join(work, 'package', 'LICENSE');
-    if (!existsSync(license)) copyFileSync(join(root, 'LICENSE'), license);
-    const manifest = publishManifest(packed, { target: opts.target, workspace });
-    const leaks = workspaceLeaks(manifest);
-    if (leaks.length > 0)
-      throw new Error(`WORKSPACE LEAK in ${manifest.name}, do not publish:\n${leaks.join('\n')}`);
-    const dangling = danglingExports(manifest);
-    if (dangling.length > 0)
-      throw new Error(
-        `DANGLING EXPORT in ${manifest.name} (no published target), do not publish:\n${dangling.join('\n')}`
-      );
-    const packageDir = join(work, 'package');
-    const entries = filesUnder(packageDir);
-    const testSupport = testSupportEntries(manifest, entries);
-    if (testSupport.length > 0)
-      throw new Error(
-        `TEST SUPPORT in ${manifest.name} (a stale dist? rebuild it clean), do not publish:\n${testSupport.join('\n')}`
-      );
-    const sourceMaps = sourceMapEntries(entries, (entry) =>
-      readFileSync(join(packageDir, entry), 'utf8')
-    );
-    if (sourceMaps.length > 0)
-      throw new Error(`SOURCE MAP in ${manifest.name}, do not publish:\n${sourceMaps.join('\n')}`);
-    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+      const manifest = validateAndRewritePacked(root, work, {
+        target: opts.target,
+        workspace,
+        versions,
+      });
 
-    const tarball = join(
-      opts.outDir,
-      `${manifest.name.replace(/^@/, '').replace('/', '-')}-${manifest.version}.tgz`
-    );
-    // macOS tar writes an AppleDouble `._name` entry for every file with extended attributes
-    // (e.g. com.apple.provenance) unless COPYFILE_DISABLE is set; GNU tar ignores it.
-    execFileSync('tar', ['-czf', tarball, '-C', work, 'package'], {
-      env: { ...process.env, COPYFILE_DISABLE: '1' },
-    });
-    return { name: manifest.name, version: manifest.version, tarball };
+      const tarball = join(
+        opts.outDir,
+        `${manifest.name.replace(/^@/, '').replace('/', '-')}-${manifest.version}.tgz`
+      );
+      // macOS tar writes an AppleDouble `._name` entry for every file with extended attributes
+      // (e.g. com.apple.provenance) unless COPYFILE_DISABLE is set; GNU tar ignores it.
+      await execFileAsync('tar', ['-czf', tarball, '-C', work, 'package'], {
+        env: { ...process.env, COPYFILE_DISABLE: '1' },
+      });
+      const deps = Object.keys({
+        ...pkgManifest.peerDependencies,
+        ...pkgManifest.dependencies,
+      })
+        .filter((dep) => workspaceSet.has(dep))
+        .map(toTarget);
+      return { name: manifest.name, version: manifest.version, tarball, deps };
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
   });
 }
 
 /** Runs `npm <args>` and returns stdout; throws when npm exits non-zero. */
 export type Exec = (args: string[]) => string;
 
-export const npm: Exec = (args) =>
-  execFileSync('npm', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+async function npmAsync(args: string[]): Promise<string> {
+  const { stdout } = await execFileAsync('npm', args, {
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  return stdout;
+}
 
 /** npm's refusal to publish a version that already exists. */
 function alreadyPublished(error: unknown): boolean {
@@ -167,7 +217,7 @@ function alreadyPublished(error: unknown): boolean {
 }
 
 /** Whether `name@version` is on `registry`; any lookup failure counts as not published. */
-export function isPublished(exec: Exec, spec: string, registry: string): boolean {
+function isPublished(exec: Exec, spec: string, registry: string): boolean {
   try {
     return exec(['view', spec, 'version', '--registry', registry]).trim() !== '';
   } catch {
@@ -175,12 +225,106 @@ export function isPublished(exec: Exec, spec: string, registry: string): boolean
   }
 }
 
+/** Checks a public npm/Verdaccio registry package metadata directly over HTTP (no `npm` CLI startup). */
+async function isPublishedHttp(
+  name: string,
+  version: string,
+  registryUrl: string
+): Promise<boolean> {
+  const base = registryUrl.endsWith('/') ? registryUrl : `${registryUrl}/`;
+  const url = `${base}${encodeURIComponent(name)}`;
+  try {
+    const res = await fetch(url, {
+      headers: { accept: 'application/vnd.npm.install-v1+json' },
+      signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { versions?: Record<string, unknown> };
+    return Object.hasOwn(data.versions ?? {}, version);
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Publishes the tarballs in order with dist-tag `v13-beta` (`DIST_TAG`). A version already on the registry is
- * skipped, so a re-run after a partial failure finishes the set instead of failing on the first.
+ * Checks in parallel which of `packages` are not on `registry` yet; returns their `name@version`
+ * specs in input order. Uses direct HTTP for public registries and `npm view` for private ones.
  */
-export function publishAll(
-  tarballs: PackedTarball[],
+export async function findUnpublished(
+  packages: readonly Pick<PackedManifest, 'name' | 'version'>[],
+  registry: Registry
+): Promise<string[]> {
+  const checks = await pool(packages, DEFAULT_CHECK_LANES, async (p) => {
+    const spec = `${p.name}@${p.version}`;
+    if (registry.target === 'public') {
+      return { spec, published: await isPublishedHttp(p.name, p.version, registry.url) };
+    }
+    try {
+      const out = await npmAsync(['view', spec, 'version', '--registry', registry.url]);
+      return { spec, published: out.trim() !== '' };
+    } catch {
+      return { spec, published: false };
+    }
+  });
+  return checks.filter((c) => !c.published).map((c) => c.spec);
+}
+
+/**
+ * Groups `tarballs` into topological waves: every tarball in wave `k` depends only on tarballs in
+ * waves `< k`, so a wave can publish concurrently without ever publishing a dependent ahead of its
+ * dependencies. Tarballs with no `deps` list keep their original sequential order.
+ */
+export function publishWaves(tarballs: readonly PackedTarball[]): PackedTarball[][] {
+  if (tarballs.length === 0) return [];
+  if (tarballs.some((t) => t.deps === undefined)) return tarballs.map((t) => [t]);
+  const byName = new Map(tarballs.map((t) => [t.name, t]));
+  const levels = new Map<string, number>();
+  const visiting = new Set<string>();
+  const levelOf = (name: string): number => {
+    const cached = levels.get(name);
+    if (cached !== undefined) return cached;
+    if (visiting.has(name)) return 0;
+    visiting.add(name);
+    let level = 0;
+    for (const dep of byName.get(name)?.deps ?? []) {
+      if (byName.has(dep)) level = Math.max(level, levelOf(dep) + 1);
+    }
+    visiting.delete(name);
+    levels.set(name, level);
+    return level;
+  };
+  const waves: PackedTarball[][] = [];
+  for (const t of tarballs) {
+    const level = levelOf(t.name);
+    (waves[level] ??= []).push(t);
+  }
+  return waves;
+}
+
+function buildPublishArgs(
+  t: PackedTarball,
+  opts: { target: Target; url: string; provenance?: boolean; otp?: string }
+): string[] {
+  return [
+    'publish',
+    t.tarball,
+    '--tag',
+    DIST_TAG,
+    '--registry',
+    opts.url,
+    ...(opts.target === 'public' ? ['--access', 'public'] : []),
+    ...(opts.target === 'public' && opts.provenance !== false ? ['--provenance'] : []),
+    ...(opts.otp === undefined ? [] : ['--otp', opts.otp]),
+  ];
+}
+
+/**
+ * Publishes the tarballs in topological waves with dist-tag `v13-beta` (`DIST_TAG`). Already
+ * published versions are detected up front in parallel and skipped, so a re-run after a partial
+ * failure finishes the set instead of failing on the first.
+ */
+export async function publishAll(
+  tarballs: readonly PackedTarball[],
   opts: {
     registry: Registry;
     exec?: Exec;
@@ -189,48 +333,72 @@ export function publishAll(
     provenance?: boolean;
     /** A one-time password for npm accounts with 2FA on publish (manual releases). */
     otp?: string;
+    /** Max concurrent publishes within a topological wave (default 4; 1 when `exec` is provided). */
+    concurrency?: number;
     /** Receives npm's own output for each publish (`+ name@version`, notices). */
     log?: (npmOutput: string) => void;
   }
-): { published: string[]; skipped: string[] } {
-  const exec = opts.exec ?? npm;
+): Promise<{ published: string[]; skipped: string[] }> {
   const { target, url } = opts.registry;
-  const published: string[] = [];
-  const skipped: string[] = [];
-  for (const t of tarballs) {
-    const spec = `${t.name}@${t.version}`;
-    if (opts.dryRun) {
-      published.push(spec);
-      continue;
-    }
-    if (isPublished(exec, spec, url)) {
-      skipped.push(spec);
-      continue;
-    }
-    let out: string;
-    try {
-      out = exec([
-        'publish',
-        t.tarball,
-        '--tag',
-        DIST_TAG,
-        '--registry',
-        url,
-        ...(target === 'public' ? ['--access', 'public'] : []),
-        ...(target === 'public' && opts.provenance !== false ? ['--provenance'] : []),
-        ...(opts.otp === undefined ? [] : ['--otp', opts.otp]),
-      ]);
-    } catch (e) {
-      // Right after a publish the registry's cache can still answer 404 to `npm view`, so a
-      // re-run tries again and npm refuses: that version is out, which is all a re-run needs.
-      if (alreadyPublished(e)) {
-        skipped.push(spec);
-        continue;
-      }
-      throw e;
-    }
-    opts.log?.(out);
-    published.push(spec);
+  if (opts.dryRun) {
+    return { published: tarballs.map((t) => `${t.name}@${t.version}`), skipped: [] };
   }
+
+  const already = new Set<string>();
+  if (opts.exec !== undefined) {
+    for (const t of tarballs) {
+      const spec = `${t.name}@${t.version}`;
+      if (isPublished(opts.exec, spec, url)) already.add(spec);
+    }
+  } else {
+    const unpublished = new Set(await findUnpublished(tarballs, opts.registry));
+    for (const t of tarballs) {
+      const spec = `${t.name}@${t.version}`;
+      if (!unpublished.has(spec)) already.add(spec);
+    }
+  }
+
+  const publishedSet = new Set<string>();
+  const skippedSet = new Set<string>(already);
+  const runNpm =
+    opts.exec !== undefined ? (args: string[]) => Promise.resolve(opts.exec!(args)) : npmAsync;
+  const concurrency =
+    opts.concurrency ?? (opts.exec !== undefined ? 1 : DEFAULT_PUBLISH_CONCURRENCY);
+
+  for (const wave of publishWaves(tarballs)) {
+    const pending = wave.filter((t) => !already.has(`${t.name}@${t.version}`));
+    if (pending.length === 0) continue;
+    let firstError: Error | undefined;
+    await pool(pending, concurrency, async (t) => {
+      if (firstError !== undefined) return;
+      const spec = `${t.name}@${t.version}`;
+      try {
+        const out = await runNpm(
+          buildPublishArgs(t, {
+            target,
+            url,
+            ...(opts.provenance === undefined ? {} : { provenance: opts.provenance }),
+            ...(opts.otp === undefined ? {} : { otp: opts.otp }),
+          })
+        );
+        opts.log?.(out);
+        publishedSet.add(spec);
+      } catch (e) {
+        // Right after a publish the registry's cache can still answer 404 to `npm view`, so a
+        // re-run tries again and npm refuses: that version is out, which is all a re-run needs.
+        if (alreadyPublished(e)) {
+          skippedSet.add(spec);
+          return;
+        }
+        firstError ??= e instanceof Error ? e : new Error(String(e));
+      }
+    });
+    if (firstError !== undefined) throw firstError;
+  }
+
+  const published = tarballs
+    .map((t) => `${t.name}@${t.version}`)
+    .filter((s) => publishedSet.has(s));
+  const skipped = tarballs.map((t) => `${t.name}@${t.version}`).filter((s) => skippedSet.has(s));
   return { published, skipped };
 }
