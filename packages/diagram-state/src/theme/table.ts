@@ -5,6 +5,9 @@ import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
  * State's theme table (`DiagramPlugin.theme`, D331, spec #414 T3): its composite state fills by
  * family.
  */
+// v12: a composite takes the theme's palette where it has one, and the choice diamond is sharp.
+const V12_SHAPES = { stateCompositePalette: true, stateChoiceRadius: 0 };
+
 export const theme: DiagramThemeTable = {
   vars: THEME_VARIABLE_TABLE,
   // v12 theme-base.js. The classic themes write the nested body differently from one another
@@ -38,6 +41,7 @@ export const theme: DiagramThemeTable = {
     // was set, so every classic theme drew state text and composite titles in
     // `primaryTextColor` (D638, #827). An author's `stateLabelColor` still recolours both.
     classic: {
+      tokens: V12_SHAPES,
       rules: {
         compositeTitleBackground: 'canvasNodeBkg',
         stateLabelColor: 'primaryTextColor',
@@ -47,6 +51,7 @@ export const theme: DiagramThemeTable = {
     // v12 theme-redux*.js pin the title strip and the nested body; the dark ones the body too
     // (#192, D126), not clusterBkg or background.
     redux: {
+      tokens: V12_SHAPES,
       values: { compositeTitleBackground: '#f9f9fb', altBackground: '#f9f9fb' },
       dark: {
         values: {
@@ -56,9 +61,21 @@ export const theme: DiagramThemeTable = {
         },
       },
     },
+    // D909: every composite is drawn in the box colours, not in a colour of the palette: its
+    // outline is `nodeBorder` and its title strip the theme's box fill (a literal, since a
+    // family value of `redux` beneath it beats a rule; the dark theme keeps redux's strip). The
+    // choice diamond's tips are rounded, by less than the shared diamond's (`diamondRadius`),
+    // as it is much smaller.
+    indigo: {
+      fallback: 'redux',
+      tokens: { stateCompositePalette: false, stateChoiceRadius: 2 },
+      values: { compositeTitleBackground: '#f0f1fe' },
+      dark: { values: { compositeTitleBackground: '#16141f' } },
+    },
     // v12 theme-neo.js keeps the classic `#f0f0f0`; on neo-dark that hid the `#cccccc` lines of
     // a nested composite, so it takes `#404040` (D189).
     neo: {
+      tokens: V12_SHAPES,
       values: { altBackground: '#f0f0f0' },
       dark: { values: { altBackground: '#404040' } },
     },

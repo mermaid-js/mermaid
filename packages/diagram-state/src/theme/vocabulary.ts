@@ -23,4 +23,9 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   stateBkg: { alias: 'sbg', kind: 'color', usedBy: ['state'] },
   transitionColor: { alias: 'trc', kind: 'color', usedBy: ['state'] },
   transitionLabelColor: { alias: 'tlc', kind: 'color', usedBy: ['state'] },
+  // Whether each composite takes the next colour of the theme's palette (v12 `genColor`), where
+  // the theme carries one; off, every composite is drawn in the box colours (D909).
+  stateCompositePalette: { alias: 'scp', kind: 'flag', usedBy: ['state'] },
+  // How far each tip of the choice diamond is rounded off, along its sides; 0 is sharp (D909).
+  stateChoiceRadius: { alias: 'scr', kind: 'length', usedBy: ['state'] },
 };

@@ -27,6 +27,8 @@ const OWN = [
   'stateBkg',
   'transitionColor',
   'transitionLabelColor',
+  'stateCompositePalette',
+  'stateChoiceRadius',
 ];
 
 const themed = async (name: string, themeVariables?: Record<string, unknown>) =>
@@ -49,8 +51,11 @@ describe('the state theme table (#414 T3)', () => {
     ['redux-color', '#f9f9fb', '#f9f9fb'],
     ['redux-dark', '#16141f', '#16141f'],
     ['redux-dark-color', '#16141f', '#16141f'],
-    ['default', '#ececff', '#f0f0f0'],
-    ['dark', '#1f2020', '#555555'],
+    ['classic', '#ececff', '#f0f0f0'],
+    ['classic-dark', '#1f2020', '#555555'],
+    // D909: the box fill in `default`; `dark` keeps redux's strip.
+    ['default', '#f0f1fe', '#f9f9fb'],
+    ['dark', '#16141f', '#16141f'],
     ['forest', '#cde498', '#f0f0f0'],
     ['neutral', '#eeeeee', '#f4f4f4'],
     ['base', '#fff4dd', '#f6f9ff'],
@@ -68,8 +73,10 @@ describe('the state theme table (#414 T3)', () => {
     ['redux-color', '#ffffff'],
     ['redux-dark', '#16141f'],
     ['redux-dark-color', '#16141f'],
+    ['classic', '#ffffff'],
+    ['classic-dark', '#333333'],
     ['default', '#ffffff'],
-    ['dark', '#333333'],
+    ['dark', '#16141f'],
     ['forest', '#ffffff'],
     ['neutral', '#ffffff'],
     ['base', '#f4f4f4'],
@@ -83,12 +90,12 @@ describe('the state theme table (#414 T3)', () => {
     const body = await themed('forest', { background: '#abcdef' });
     expect(body.value('compositeBackground')).toBe('#abcdef');
     // `default` keeps v12's `#ffffff` body under a `background` override (`canvasBkg`, D656).
-    const kept = await themed('default', { background: '#abcdef' });
+    const kept = await themed('classic', { background: '#abcdef' });
     expect(kept.value('compositeBackground')).toBe('#ffffff');
     const strip = await themed('forest', { mainBkg: '#123456' });
     expect(strip.value('compositeTitleBackground')).toBe('#123456');
     // `default` keeps v12's `#ececff` strip under a `mainBkg` override (`canvasNodeBkg`, D656).
-    const keptStrip = await themed('default', { mainBkg: '#123456' });
+    const keptStrip = await themed('classic', { mainBkg: '#123456' });
     expect(keptStrip.value('compositeTitleBackground')).toBe('#ececff');
     const nested = await themed('base', { tertiaryColor: '#c0ffee' });
     expect(nested.value('altBackground')).toBe('#c0ffee');
@@ -98,8 +105,10 @@ describe('the state theme table (#414 T3)', () => {
   // `primaryTextColor` in every classic theme (`stateBkg` was still unset when it ran). The
   // redux and neo families keep `nodeTextColor` and `titleColor`.
   it.each([
-    ['default', '#131300', '#131300'],
-    ['dark', '#e0dfdf', '#e0dfdf'],
+    ['classic', '#131300', '#131300'],
+    ['classic-dark', '#e0dfdf', '#e0dfdf'],
+    ['default', '#1f2240', '#1f2240'],
+    ['dark', '#e8e9f7', '#e8e9f7'],
     ['forest', '#321b67', '#321b67'],
     ['neutral', '#111111', '#111111'],
     ['base', '#333333', '#333333'],
@@ -122,12 +131,29 @@ describe('the state theme table (#414 T3)', () => {
     const t = await themed('neutral', { primaryTextColor: '#123456' });
     expect(t.value('stateLabelColor')).toBe('#123456');
     expect(t.value('compositeTitleColor')).toBe('#123456');
-    const own = await themed('default', { stateLabelColor: '#654321' });
+    const own = await themed('classic', { stateLabelColor: '#654321' });
     expect(own.value('compositeTitleColor')).toBe('#654321');
     // The other families read nodeTextColor and titleColor, whatever those follow.
     const redux = await themed('redux', { nodeTextColor: '#123456', titleColor: '#abcdef' });
     expect(redux.value('stateLabelColor')).toBe('#123456');
     expect(redux.value('compositeTitleColor')).toBe('#abcdef');
+  });
+
+  // D909: the new themes draw every composite in the box colours, with no palette slot, and
+  // round the choice diamond's tips by 2 px; every other theme keeps v12's.
+  it.each(THEME_NAMES)('%s: the composite palette and the choice radius (D909)', async (name) => {
+    const t = await themed(name);
+    const indigo = name === 'default' || name === 'dark';
+    expect(t.value('stateCompositePalette')).toBe(indigo ? 'false' : 'true');
+    expect(t.number('stateChoiceRadius')).toBe(indigo ? 2 : 0);
+  });
+
+  it('lets an author turn the composite palette back on, and set the choice radius (D909)', async () => {
+    const t = await themed('default', { stateCompositePalette: true, stateChoiceRadius: 5 });
+    expect(t.value('stateCompositePalette')).toBe('true');
+    expect(t.number('stateChoiceRadius')).toBe(5);
+    const strip = await themed('default', { compositeTitleBackground: '#ff0000' });
+    expect(strip.value('compositeTitleBackground')).toBe('#ff0000');
   });
 
   it('takes themeVariables overrides', async () => {
@@ -142,8 +168,10 @@ describe('the state theme table (#414 T3)', () => {
   it('fills the transition tag with edgeLabelBackground and inks it with textColor (#1346, D713, D715)', async () => {
     // [ink, fill] with no override: the textColor and background the tag drew before.
     const TAG: Record<string, [string, string]> = {
-      default: ['#333333', '#ffffff'],
-      dark: ['#cccccc', '#333333'],
+      classic: ['#333333', '#ffffff'],
+      'classic-dark': ['#cccccc', '#333333'],
+      default: ['#1f2240', '#ffffff'],
+      dark: ['#e8e9f7', '#13141f'],
       forest: ['#000000', '#ffffff'],
       neutral: ['#000000', '#ffffff'],
       base: ['#333333', '#f4f4f4'],
@@ -154,7 +182,7 @@ describe('the state theme table (#414 T3)', () => {
       neo: ['#333333', '#ffffff'],
       'neo-dark': ['#cccccc', '#333333'],
     };
-    expect(THEME_NAMES).toHaveLength(11);
+    expect(THEME_NAMES).toHaveLength(13);
     for (const name of THEME_NAMES) {
       const t = await themed(name);
       expect([t.value('stateEdgeLabelColor'), t.value('stateEdgeLabelBackground')], name).toEqual(
@@ -165,9 +193,9 @@ describe('the state theme table (#414 T3)', () => {
   });
 
   it('follows edgeLabelBackground, and stateEdgeLabelBackground for state alone (D715)', async () => {
-    const shared = await themed('default', { edgeLabelBackground: '#ffe0a0' });
+    const shared = await themed('classic', { edgeLabelBackground: '#ffe0a0' });
     expect(shared.value('stateEdgeLabelBackground')).toBe('#ffe0a0');
-    const own = await themed('default', { stateEdgeLabelBackground: '#a0e0ff' });
+    const own = await themed('classic', { stateEdgeLabelBackground: '#a0e0ff' });
     expect([own.value('stateEdgeLabelBackground'), own.value('edgeLabelBackground')]).toEqual([
       '#a0e0ff',
       '#ffffff',
@@ -176,13 +204,13 @@ describe('the state theme table (#414 T3)', () => {
 
   it('keeps the tag ink readable on a light tag under a dark theme (D713)', async () => {
     for (const vars of [{ background: '#fafafa' }, { edgeLabelBackground: '#fafafa' }]) {
-      const t = await themed('dark', vars);
+      const t = await themed('classic-dark', vars);
       const ink = parseColor(t.value('stateEdgeLabelColor'))!;
       const fill = parseColor(t.value('stateEdgeLabelBackground'))!;
       expect(contrastRatio(ink, fill), JSON.stringify(vars)).toBeGreaterThanOrEqual(4.5);
     }
     // An author's own ink wins as written.
-    const own = await themed('dark', { stateEdgeLabelColor: '#123456' });
+    const own = await themed('classic-dark', { stateEdgeLabelColor: '#123456' });
     expect(own.value('stateEdgeLabelColor')).toBe('#123456');
   });
 
@@ -190,8 +218,10 @@ describe('the state theme table (#414 T3)', () => {
   // existing defaults in every built-in theme when unset, and override each paint independently.
   it('resolves stateBkg, transitionColor and transitionLabelColor to built-in defaults (D825, #1315)', async () => {
     const DEFAULTS: Record<string, [string, string, string]> = {
-      default: ['#ececff', '#333333', '#333333'],
-      dark: ['#1f2020', '#d3d3d3', '#cccccc'],
+      classic: ['#ececff', '#333333', '#333333'],
+      'classic-dark': ['#1f2020', '#d3d3d3', '#cccccc'],
+      default: ['#f0f1fe', '#1f2240', '#1f2240'],
+      dark: ['#23254a', '#e8e9f7', '#e8e9f7'],
       forest: ['#cde498', '#000000', '#000000'],
       neutral: ['#eeeeee', '#666666', '#000000'],
       base: ['#fff4dd', '#0b0b0b', '#333333'],
@@ -202,7 +232,7 @@ describe('the state theme table (#414 T3)', () => {
       neo: ['#ffffff', '#000000', '#333333'],
       'neo-dark': ['#2a2020', '#cccccc', '#cccccc'],
     };
-    expect(THEME_NAMES).toHaveLength(11);
+    expect(THEME_NAMES).toHaveLength(13);
     for (const name of THEME_NAMES) {
       const t = await themed(name);
       expect(
@@ -213,7 +243,7 @@ describe('the state theme table (#414 T3)', () => {
   });
 
   it('honours stateBkg, transitionColor and transitionLabelColor overrides without leaking to shared variables (D825, #1315)', async () => {
-    const t = await themed('default', {
+    const t = await themed('classic', {
       stateBkg: '#eeeeff',
       transitionColor: '#0000cc',
       transitionLabelColor: '#008800',
@@ -226,16 +256,16 @@ describe('the state theme table (#414 T3)', () => {
     expect(t.value('stateEdgeLabelColor')).toBe('#333333');
 
     // Unset v12 names continue to follow their underlying variables.
-    const fromMain = await themed('default', { mainBkg: '#d9ead3' });
+    const fromMain = await themed('classic', { mainBkg: '#d9ead3' });
     expect(fromMain.value('stateBkg')).toBe('#d9ead3');
-    const fromTagInk = await themed('dark', { stateEdgeLabelColor: '#123456' });
+    const fromTagInk = await themed('classic-dark', { stateEdgeLabelColor: '#123456' });
     expect(fromTagInk.value('transitionLabelColor')).toBe('#123456');
   });
 
   // D824, #1311: `transitionColor` defaults to `lineColor` (replacing D668's `canvasLineColor`),
   // so setting `lineColor` recolours both transitions and arrowheads in every theme while
   // `transitionColor` and `arrowheadColor` still override each on its own (D680, D825).
-  it.each(['default', 'dark', 'forest', 'neutral', 'base'] as const)(
+  it.each(['default', 'dark', 'classic', 'classic-dark', 'forest', 'neutral', 'base'] as const)(
     '%s: lineColor override reaches both transitionColor and arrowheadColor (D824, #1311)',
     async (name) => {
       const t = await themed(name, { lineColor: '#ffd966' });
@@ -245,11 +275,11 @@ describe('the state theme table (#414 T3)', () => {
   );
 
   it('keeps arrowheadColor and transitionColor independent overrides under D824 (D680, D825)', async () => {
-    const headOnly = await themed('default', { arrowheadColor: '#cc0000' });
+    const headOnly = await themed('classic', { arrowheadColor: '#cc0000' });
     expect(headOnly.value('arrowheadColor')).toBe('#cc0000');
     expect(headOnly.value('transitionColor')).toBe('#333333');
 
-    const lineOnly = await themed('default', { transitionColor: '#0000cc' });
+    const lineOnly = await themed('classic', { transitionColor: '#0000cc' });
     expect(lineOnly.value('transitionColor')).toBe('#0000cc');
     expect(lineOnly.value('arrowheadColor')).toBe('#333333');
   });
@@ -260,13 +290,13 @@ describe('the state theme table (#414 T3)', () => {
       { edgeLabelBackground: '#fafafa' },
       { stateEdgeLabelBackground: '#fafafa' },
     ]) {
-      const t = await themed('dark', vars);
+      const t = await themed('classic-dark', vars);
       expect(t.value('transitionLabelColor')).toBe(t.value('stateEdgeLabelColor'));
       const ink = parseColor(t.value('transitionLabelColor'))!;
       const fill = parseColor(t.value('stateEdgeLabelBackground'))!;
       expect(contrastRatio(ink, fill), JSON.stringify(vars)).toBeGreaterThanOrEqual(4.5);
     }
-    const own = await themed('dark', {
+    const own = await themed('classic-dark', {
       stateEdgeLabelBackground: '#fafafa',
       transitionLabelColor: '#008800',
     });

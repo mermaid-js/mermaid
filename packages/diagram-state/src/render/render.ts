@@ -83,6 +83,8 @@ interface Paints {
   readonly arrow: Color;
   /** The theme's drop shadow on outlines; none for a theme whose value is `none`. */
   readonly shadow: ReturnType<ThemeOf['filter']> | undefined;
+  /** How far the choice diamond's tips are rounded off (`stateChoiceRadius`, D909). */
+  readonly choiceRadius: number;
   readonly composite?: {
     readonly title: Color;
     readonly body: Color;
@@ -114,7 +116,8 @@ function isStyled(st: StateNode, declares: ReadonlySet<string>, s: StatePrepared
 
 /**
  * Per-composite palette colour (v12 `colorSlotFor`, `state/styles.js` `genColor`). On only when
- * the theme carries a non-empty `borderColorArray`, never by theme name (D152). Each composite
+ * the theme carries a non-empty `borderColorArray`, never by theme name (D152), and not where
+ * the theme turns it off (`stateCompositePalette`, D909): composites then take the box colours. Each composite
  * takes the next slot in declaration order; a styled one (`class`, `:::`, `style`) spends its
  * slot but is not painted; its regions share its slot. The fill comes from `bkgColorArray`
  * only when that is not empty, so `redux-dark-color` colours borders only.
@@ -125,6 +128,7 @@ function compositeSlots(
   s: StatePrepared
 ): Map<string, PaletteTint> {
   const slots = new Map<string, PaletteTint>();
+  if (theme.value('stateCompositePalette') === 'false') return slots;
   const slotOf = paletteSlots(theme);
   const declares = new Set(model.classes.filter((c) => c.styles.length > 0).map((c) => c.id));
   let next = 0;
@@ -156,6 +160,7 @@ function paints(theme: ThemeOf, model: StateModel, s: StatePrepared): Paints {
     lineOutline: theme.outline('lineColor'),
     arrow: theme.color('arrowheadColor'),
     shadow: theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow'),
+    choiceRadius: theme.number('stateChoiceRadius'),
   };
   // v12's composite variables (D120, D126, #193, #197): the title band, a top-level
   // composite's body and a nested composite's body.
@@ -561,6 +566,7 @@ function drawState({ w, sm, ctx, paint }: Scene, view: StateNodeView): void {
       stroke: shape.stroke === paint.border ? paint.plainBorder : shape.stroke,
       'stroke-width': shape['stroke-width'],
     },
+    choiceRadius: paint.choiceRadius,
   };
   drawShape(w, view, shapePaint);
   const fill = view.style.shape.fill;
