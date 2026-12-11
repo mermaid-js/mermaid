@@ -103,7 +103,15 @@ describe.each(SUBJECTS)('$type groupTitlePosition', ({ type, name, ids }) => {
     const source = await read(name);
     const middle = await render(type, source);
     expect(middle.warnings).toEqual([]);
-    for (const id of ids) expect(middle.titles.get(id)!.across).toBeCloseTo(0.5, 1);
+    // Unset, the engine places the title itself; the D850 pass slides a crossed title along its
+    // band (the agentflow reporter here), so assert the D909 invariant and that the text stays
+    // inside the frame instead of at 0.5.
+    expect(titleCrossings(middle.layouts[0]!.graph, middle.layouts[0]!.model)).toEqual([]);
+    for (const id of ids) {
+      const t = middle.titles.get(id)!;
+      expect(t.left, `${id} left`).toBeGreaterThanOrEqual(t.frameLeft + 12);
+      expect(t.right, `${id} right`).toBeLessThanOrEqual(t.frameRight - 12);
+    }
     for (const [position, test] of [
       ['top-left', (a: number) => a < 0.45],
       ['top-right', (a: number) => a > 0.55],
@@ -293,17 +301,25 @@ describe('agentflow auto and a collapsed flow', () => {
   it.each(COLLAPSED)('has no route through a title under auto: %s', async (name) => {
     const source = await read(name);
     const plain = await render('agentflow', source);
-    // Unset, the middle title is crossed.
-    expect(titleCrossings(plain.layouts[0]!.graph, plain.layouts[0]!.model)).not.toEqual([]);
+    // The D850/D909 pass slides a crossed title along its band, so the plain layout has no
+    // crossing either. Every top step of agentflow's ladder searches the same band and centre
+    // range as the fallback, so no auto step can clear a title the fallback leaves crossed.
+    const plainDrawn = plain.layouts[0]!;
+    expect(titleCrossings(plainDrawn.graph, plainDrawn.model)).toEqual([]);
     const { layouts, warnings, titles } = await render('agentflow', source, {
       agentflow: { groupTitlePosition: 'auto' },
     });
     expect(warnings).toEqual([]);
     const drawn = layouts.at(-1)!;
+    expect(given(drawn)).toEqual({ researcher: 'top-left', reporter: 'top-left' });
     // The top-left route runs 0.5 px inside the title's edge and counts as clear through the
     // slack of `titleCrossings` (T3).
     expect(titleCrossings(drawn.graph, drawn.model)).toEqual([]);
     for (const g of drawn.graph.groups) expect(g.titlePosition).toMatch(/^top-/);
     for (const t of titles.values()) expect(t.down).toBeLessThan(0.3);
+    // `auto` is still applied: the researcher title, centred without the key, is moved left by
+    // its top-left start.
+    expect(plain.titles.get('researcher')!.across).toBeCloseTo(0.5, 2);
+    expect(titles.get('researcher')!.across).toBeLessThan(0.45);
   });
 });

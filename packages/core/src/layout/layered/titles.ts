@@ -62,13 +62,15 @@ export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel
       const obstacles = taken
         .map(([a, b]) => [a + gap, b - gap] as const)
         .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      let reach: number | undefined;
+      // The first span's start passes below and adds `lo`, already a candidate; a duplicate
+      // cannot win the `best` sort.
+      let reach = -Infinity;
       for (const [start, end] of obstacles) {
         // A gap narrower than 2 * SLACK still counts: a centre there clears the routes by
         // clearance >= -SLACK, which titleCrossings already treats as uncrossed.
-        if (reach !== undefined && start >= reach - 2 * SLACK)
+        if (start >= reach - 2 * SLACK)
           candidates.push(Math.max(lo, Math.min(hi, (reach + start) / 2)));
-        reach = reach === undefined ? end : Math.max(reach, end);
+        reach = Math.max(reach, end);
       }
       // `taken` is non-empty: the hit test above proves the title's own centre is inside a span.
       // titleCrossings allows 0.5px SLACK, so accept clearance >= -0.5

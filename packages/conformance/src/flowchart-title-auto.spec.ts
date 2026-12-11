@@ -84,16 +84,17 @@ describe('flowchart groupTitlePosition: auto (D899)', () => {
     expect(titleCrossings(drawn.graph, drawn.model)).toEqual([]);
     expect(given(drawn)).toEqual({
       picking: 'top-left',
-      checks: 'top-right',
+      checks: 'top-left',
       shipping: 'bottom-center',
       returns: 'bottom-center',
     });
-    // Each title is tried at the places before its own, and is crossed there.
+    // `checks` is cleared inside the top-left band by the D909 fallback, so it never steps;
+    // `shipping` has no clear top place and moves down; `returns` fills its frame and skips.
     expect(layouts.map((l) => given(l).checks)).toEqual([
       'top-left',
-      'top-center',
-      'top-right',
-      'top-right',
+      'top-left',
+      'top-left',
+      'top-left',
     ]);
     // A title that fills its frame has one place at the top, so it skips the others.
     expect(layouts.map((l) => given(l).returns)).toEqual([
