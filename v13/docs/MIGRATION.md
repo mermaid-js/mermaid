@@ -3547,6 +3547,10 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
     v12's router skipped self-loops. A route end v12 left off its box is put back on it.
   - A labelled edge to or from a subgraph puts its label in the row of its ranked end, beside
     that lane's nodes; v12 put it on top of the other end.
+  - The step that removes crossings does not lengthen an edge's route only to take bends off it
+    (D915). v12's does, and one such move can lead to the next, until two neighbouring nodes are
+    joined by a route round the whole drawing (mermaid-js/mermaid-v13#677). Where this applies, an
+    edge may take another face of its node, or more bends.
 - **Integrators.** Lane drawing is flowchart's own lazily loaded part, `flowchartLanes`
   (`@mermaid-js/diagram-flowchart/lanes`), loaded alongside the `swimlane` engine for
   flowcharts only, so a plain flowchart, or a class diagram with `layout: swimlane`, loads none
