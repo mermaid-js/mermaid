@@ -4,14 +4,12 @@
  */
 import {
   drawDiagram,
-  drawText,
   NotLoadedError,
   renderErrorSvg,
   type EmbeddedText,
-  type TextRenderContext,
   type Warning,
 } from '@mermaid-js/core';
-import { cellProfile, pxProfile } from '@mermaid-js/core/layout';
+import { pxProfile } from '@mermaid-js/core/layout';
 import type {
   RenderOptions,
   RenderResult,
@@ -61,68 +59,16 @@ export function drawAscii(
   text: string,
   s: Snapshot,
   options: RenderOptions | undefined,
-  { analysis, full }: Parsed,
+  parsed: Parsed,
   blocksFor?: (options: TextRenderOptions) => DrawBlocks<EmbeddedText> | undefined
 ): TextRenderResult {
-  const { prepared, plugin } = analysis;
-  // Text output reads the AST and the model's AST ids (D82's drop warnings).
-  const parse = full ?? analysis.full();
-  k.analyser.checkText(analysis.detected);
+  const { detected, plugin } = parsed.analysis;
+  k.analyser.checkText(detected);
   const hook = k.registry.ascii(plugin.id);
   const backend = k.textBackend;
   if (!hook || !backend)
     throw new NotLoadedError([{ kind: 'diagram', name: `${plugin.id}/ascii` }]);
-  const explicit = (options as TextRenderOptions | undefined)?.ascii;
-  const { charset, padding, maxWidth } = backend.asciiOptions(prepared.config, explicit);
-  const { title } = analysis;
-  // The diagram's text entry reads the section from the config: hand it the resolved one.
-  const ascii = Object.freeze({
-    charset,
-    padding,
-    ...(maxWidth === undefined ? {} : { maxWidth }),
-  });
-  // The blocks (ADR-15), drawn in this charset and padding at the first lookup.
-  const inner = blocksFor?.({ format: 'ascii', now: options?.now, ascii: { charset, padding } });
-  const { embed: embedText } = k.blocks.lookup(
-    inner,
-    () => ctx.idPrefix,
-    (w) => ctx.warn(w)
-  );
-  const {
-    ctx,
-    warnings,
-    hooks: textHooks,
-  } = contextFor(k, text, s, options, analysis, {
-    units: cellProfile(padding),
-    measurer: backend.cellMeasurer,
-    width: maxWidth,
-    text: {
-      config: Object.freeze({ ...prepared.config, ascii }),
-      ...(title !== undefined ? { title } : {}),
-      ast: parse.ast,
-      ...(embedText ? { embedText } : {}),
-    },
-  });
-  const textCtx = ctx as TextRenderContext;
-  // D86: postParse and postLayout run (LaidOut.units 'cell'); postRender, afterMount never.
-  const run = textHooks.size === 0 ? undefined : textHooks.start(textCtx, plugin.id);
-  const out = drawText(plugin, hook, parse.model, textCtx, run && { run, ast: parse.ast });
-  const lines = out === '' ? [] : out.split('\n');
-  const columns = lines.reduce((m, l) => Math.max(m, backend.cellWidth(l)), 0);
-  // D84: never cropped; say so when it still does not fit.
-  if (maxWidth !== undefined && columns > maxWidth)
-    ctx.warn({
-      code: 'ASCII_TOO_WIDE',
-      message: `The drawing is ${columns} columns wide; ascii.maxWidth is ${maxWidth}.`,
-    });
-  return {
-    format: 'ascii',
-    text: out,
-    columns,
-    rows: lines.length,
-    diagramType: prepared.diagramType,
-    warnings,
-  };
+  return backend.drawAscii(k, text, s, options, parsed, [contextFor, blocksFor]);
 }
 
 /** An SVG draw: the drawn svg, its context, warnings and the binder maker (#669). */
