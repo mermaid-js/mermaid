@@ -218,8 +218,7 @@
     "packages/diagram-gantt/src/facet/completions.ts:208-210|packages/diagram-gantt/src/facet/completions.ts:261-265",
     "packages/diagram-usecase/src/parser/build.ts:402-409|packages/diagram-usecase/src/parser/build.ts:457-464",
     "packages/shared/src/shapes/kit.ts:498-505|packages/shared/src/shapes/kit.ts:523-527",
-    "tools/release/src/manifest.ts:172-176|tools/release/src/manifest.ts:99-103",
-    "tools/release/src/rehearse-cli.ts:74-79|tools/release/src/rehearse-cli.ts:84-89"
+    "tools/release/src/manifest.ts:172-176|tools/release/src/manifest.ts:99-103"
   ],
   "clone_fingerprints": [
     "dup:83c3bc3e:8",
@@ -439,8 +438,7 @@
     "dup:fbe52cbb:2",
     "dup:67ebe9fb:2",
     "dup:87a74076:2",
-    "dup:cf3b3d75:2",
-    "dup:79b477ba:2"
+    "dup:cf3b3d75:2"
   ],
   "normalized_clone_fingerprints": [
     "dup:2df2177d:8",
@@ -660,7 +658,6 @@
     "dup:c753b76a:2",
     "dup:aaa843ea:2",
     "dup:bc60e3c8:2",
-    "dup:c68a5d2c:2",
-    "dup:dd02dd12:2"
+    "dup:c68a5d2c:2"
   ]
 }

@@ -34,7 +34,7 @@ if (!args.flag('no-build')) {
 }
 
 log('▶ Pack (public manifests, exact-range, workspace-leak and dangling-export gates)');
-const tarballs = packAll(ROOT, {
+const tarballs = await packAll(ROOT, {
   target: 'public',
   outDir: join(WORK, 'tarballs'),
   requirePrerelease: false,

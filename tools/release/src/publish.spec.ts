@@ -1,12 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { diagramPackages } from '../../workspace/diagrams.ts';
 import { danglingExports } from './manifest.ts';
 import type { PackedManifest } from './manifest.ts';
-import { REGISTRIES, packAll, publishAll } from './publish.ts';
+import { REGISTRIES, findUnpublished, packAll, publishAll, publishWaves } from './publish.ts';
 import type { Exec, PackedTarball } from './publish.ts';
 
 const root = join(import.meta.dirname, '..', '..', '..');
@@ -16,10 +18,10 @@ const manifestOf = (tarball: string) =>
   ) as PackedManifest;
 
 describe('packAll (this workspace)', () => {
-  it('packs the published packages, dependencies first, with private-registry manifests', () => {
+  it('packs the published packages, dependencies first, with private-registry manifests', async () => {
     const outDir = mkdtempSync(join(tmpdir(), 'release-pack-'));
     // The workspace is not versioned to a beta until `changeset version` runs in CI.
-    const packed = packAll(root, { target: 'private', outDir, requirePrerelease: false });
+    const packed = await packAll(root, { target: 'private', outDir, requirePrerelease: false });
     const names = packed.map((p) => p.name);
     // Every published diagram package, found from its manifest (so a new port joins unchanged),
     // under its private-registry name, in name order.
@@ -66,7 +68,7 @@ describe('packAll (this workspace)', () => {
     for (const p of packed) expect(danglingExports(manifestOf(p.tarball)), p.name).toEqual([]);
   }, 60_000);
 
-  it('refuses to pack a version that is not a beta prerelease', () => {
+  it('refuses to pack a version that is not a beta prerelease', async () => {
     const fake = mkdtempSync(join(tmpdir(), 'release-root-'));
     mkdirSync(join(fake, 'packages', 'x'), { recursive: true });
     writeFileSync(
@@ -74,10 +76,12 @@ describe('packAll (this workspace)', () => {
       JSON.stringify({ name: 'x', version: '1.0.0' })
     );
     const outDir = mkdtempSync(join(tmpdir(), 'release-pack-'));
-    expect(() => packAll(fake, { target: 'public', outDir })).toThrow(/not a beta prerelease/);
+    await expect(packAll(fake, { target: 'public', outDir })).rejects.toThrow(
+      /not a beta prerelease/
+    );
   });
 
-  it('refuses a tarball with test support in it, as a stale dist from an older build has (#816)', () => {
+  it('refuses a tarball with test support in it, as a stale dist from an older build has (#816)', async () => {
     const fake = mkdtempSync(join(tmpdir(), 'release-root-'));
     const dir = join(fake, 'packages', 'diagram-x');
     mkdirSync(join(dir, 'dist', 'layout'), { recursive: true });
@@ -94,17 +98,17 @@ describe('packAll (this workspace)', () => {
     writeFileSync(join(dir, 'dist', 'index.js'), 'export {};\n');
     writeFileSync(join(dir, 'dist', 'layout', 'index.js'), 'export {};\n');
     const outDir = mkdtempSync(join(tmpdir(), 'release-pack-'));
-    expect(packAll(fake, { target: 'public', outDir }).map((p) => p.name)).toEqual([
+    expect((await packAll(fake, { target: 'public', outDir })).map((p) => p.name)).toEqual([
       '@mermaid-js/diagram-x',
     ]);
     writeFileSync(join(dir, 'dist', 'layout', 'invariants.js'), 'export {};\n');
     writeFileSync(join(dir, 'dist', 'testing.js'), 'export {};\n');
-    expect(() => packAll(fake, { target: 'public', outDir })).toThrow(
+    await expect(packAll(fake, { target: 'public', outDir })).rejects.toThrow(
       /TEST SUPPORT in @mermaid-js\/diagram-x.*\n(?:.*\n)*.*dist\/layout\/invariants\.js/
     );
   });
 
-  it('refuses a tarball with a .map file or a sourceMappingURL comment (mermaid-js/mermaid-v13#1718)', () => {
+  it('refuses a tarball with a .map file or a sourceMappingURL comment (mermaid-js/mermaid-v13#1718)', async () => {
     const fake = mkdtempSync(join(tmpdir(), 'release-root-'));
     const dir = join(fake, 'packages', 'pkg-x');
     mkdirSync(join(dir, 'dist'), { recursive: true });
@@ -120,12 +124,12 @@ describe('packAll (this workspace)', () => {
     );
     writeFileSync(join(dir, 'dist', 'index.js'), 'export {};\n');
     const outDir = mkdtempSync(join(tmpdir(), 'release-pack-'));
-    expect(packAll(fake, { target: 'public', outDir }).map((p) => p.name)).toEqual([
+    expect((await packAll(fake, { target: 'public', outDir })).map((p) => p.name)).toEqual([
       '@mermaid-js/pkg-x',
     ]);
 
     writeFileSync(join(dir, 'dist', 'index.js.map'), '{"version":3,"sources":[]}\n');
-    expect(() => packAll(fake, { target: 'public', outDir })).toThrow(
+    await expect(packAll(fake, { target: 'public', outDir })).rejects.toThrow(
       /SOURCE MAP in @mermaid-js\/pkg-x.*\n.*dist\/index\.js\.map/
     );
 
@@ -146,7 +150,7 @@ describe('packAll (this workspace)', () => {
       join(dirComment, 'dist', 'index.mjs'),
       'export {};\n//# sourceMappingURL=index.mjs.map\n'
     );
-    expect(() => packAll(fakeComment, { target: 'public', outDir })).toThrow(
+    await expect(packAll(fakeComment, { target: 'public', outDir })).rejects.toThrow(
       /SOURCE MAP in @mermaid-js\/pkg-y.*\n.*dist\/index\.mjs \(sourceMappingURL\)/
     );
   });
@@ -172,9 +176,9 @@ describe('publishAll', () => {
     return { calls, exec };
   }
 
-  it('publishes each new version with the v13-beta tag, and skips versions already published', () => {
+  it('publishes each new version with the v13-beta tag, and skips versions already published', async () => {
     const npm = fakeNpm(['@mermaid-js/core@0.0.1-alpha.2']);
-    const result = publishAll(tarballs, { registry: REGISTRIES.public, exec: npm.exec });
+    const result = await publishAll(tarballs, { registry: REGISTRIES.public, exec: npm.exec });
     expect(result).toEqual({
       published: ['mermaid@13.0.0-alpha.3'],
       skipped: ['@mermaid-js/core@0.0.1-alpha.2'],
@@ -194,9 +198,9 @@ describe('publishAll', () => {
     ]);
   });
 
-  it('publishes to GitHub Packages without provenance', () => {
+  it('publishes to GitHub Packages without provenance', async () => {
     const npm = fakeNpm([]);
-    publishAll(tarballs.slice(0, 1), { registry: REGISTRIES.private, exec: npm.exec });
+    await publishAll(tarballs.slice(0, 1), { registry: REGISTRIES.private, exec: npm.exec });
     expect(npm.calls.at(-1)).toEqual([
       'publish',
       '/t/core.tgz',
@@ -207,10 +211,10 @@ describe('publishAll', () => {
     ]);
   });
 
-  it('leaves provenance off and passes the OTP for a manual publish', () => {
+  it('leaves provenance off and passes the OTP for a manual publish', async () => {
     const npm = fakeNpm([]);
     const local = { target: 'public', url: 'http://localhost:4873/' } as const;
-    publishAll(tarballs.slice(0, 1), {
+    await publishAll(tarballs.slice(0, 1), {
       registry: local,
       exec: npm.exec,
       provenance: false,
@@ -230,7 +234,7 @@ describe('publishAll', () => {
     ]);
   });
 
-  it('counts a version npm says is already published as skipped, for a re-run on a stale cache', () => {
+  it('counts a version npm says is already published as skipped, for a re-run on a stale cache', async () => {
     const exec: Exec = (args) => {
       if (args[0] === 'view') throw new Error('E404');
       throw Object.assign(new Error('Command failed: npm publish'), {
@@ -238,13 +242,13 @@ describe('publishAll', () => {
           'npm error code E403\nnpm error 403 You cannot publish over the previously published versions: 13.0.0-alpha.3.',
       });
     };
-    expect(publishAll(tarballs.slice(1), { registry: REGISTRIES.public, exec })).toEqual({
+    expect(await publishAll(tarballs.slice(1), { registry: REGISTRIES.public, exec })).toEqual({
       published: [],
       skipped: ['mermaid@13.0.0-alpha.3'],
     });
   });
 
-  it('still fails on any other publish error, and hands npm output to the log', () => {
+  it('still fails on any other publish error, and hands npm output to the log', async () => {
     const logged: string[] = [];
     const fail: Exec = (args) => {
       if (args[0] === 'view') throw new Error('E404');
@@ -252,12 +256,14 @@ describe('publishAll', () => {
         stderr: 'npm error code E403\nForbidden',
       });
     };
-    expect(() => publishAll(tarballs, { registry: REGISTRIES.public, exec: fail })).toThrow();
+    await expect(
+      publishAll(tarballs, { registry: REGISTRIES.public, exec: fail })
+    ).rejects.toThrow();
     const ok: Exec = (args) => {
       if (args[0] === 'view') throw new Error('E404');
       return '+ mermaid@13.0.0-alpha.3\n';
     };
-    publishAll(tarballs.slice(1), {
+    await publishAll(tarballs.slice(1), {
       registry: REGISTRIES.public,
       exec: ok,
       log: (o) => logged.push(o),
@@ -265,15 +271,91 @@ describe('publishAll', () => {
     expect(logged).toEqual(['+ mermaid@13.0.0-alpha.3\n']);
   });
 
-  it('dry run: looks nothing up and publishes nothing', () => {
+  it('dry run: looks nothing up and publishes nothing', async () => {
     const npm = fakeNpm([]);
-    const result = publishAll(tarballs, {
+    const result = await publishAll(tarballs, {
       registry: REGISTRIES.private,
       exec: npm.exec,
       dryRun: true,
     });
     expect(npm.calls).toEqual([]);
     expect(result.published).toEqual(['@mermaid-js/core@0.0.1-alpha.2', 'mermaid@13.0.0-alpha.3']);
+  });
+
+  it('groups independent packages into topological waves and stops before dependents on error', async () => {
+    const dag: PackedTarball[] = [
+      { name: '@mermaid-js/core', version: '13.0.0-beta.1', tarball: '/t/core.tgz', deps: [] },
+      {
+        name: '@mermaid-js/diagram-a',
+        version: '13.0.0-beta.1',
+        tarball: '/t/a.tgz',
+        deps: ['@mermaid-js/core'],
+      },
+      {
+        name: '@mermaid-js/diagram-b',
+        version: '13.0.0-beta.1',
+        tarball: '/t/b.tgz',
+        deps: ['@mermaid-js/core'],
+      },
+      {
+        name: 'mermaid',
+        version: '13.0.0-beta.1',
+        tarball: '/t/mermaid.tgz',
+        deps: ['@mermaid-js/core', '@mermaid-js/diagram-a', '@mermaid-js/diagram-b'],
+      },
+    ];
+    expect(publishWaves(dag).map((w) => w.map((t) => t.name))).toEqual([
+      ['@mermaid-js/core'],
+      ['@mermaid-js/diagram-a', '@mermaid-js/diagram-b'],
+      ['mermaid'],
+    ]);
+
+    const published: string[] = [];
+    const exec: Exec = (args) => {
+      if (args[0] === 'view') throw new Error('E404');
+      if (args[1] === '/t/a.tgz') throw new Error('E403 Forbidden A');
+      if (args[1] === '/t/b.tgz') throw new Error('E403 Forbidden B');
+      published.push(args[1]!);
+      return '';
+    };
+    await expect(
+      publishAll(dag, { registry: REGISTRIES.public, exec, concurrency: 2 })
+    ).rejects.toThrow(/2 packages failed.*E403 Forbidden A.*E403 Forbidden B/s);
+    expect(published).not.toContain('/t/mermaid.tgz');
+  });
+
+  it('findUnpublished checks a public registry over HTTP in parallel', async () => {
+    const server = createServer((req, res) => {
+      if (req.url === '/%40mermaid-js%2Fcore') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ versions: { '13.0.0-beta.1': {} } }));
+        return;
+      }
+      if (req.url === '/mermaid') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ versions: { '13.0.0-beta.1': {} } }));
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    try {
+      const missing = await findUnpublished(
+        [
+          { name: '@mermaid-js/core', version: '13.0.0-beta.1' },
+          { name: 'mermaid', version: '13.0.0-beta.2' },
+          { name: '@mermaid-js/new-pkg', version: '13.0.0-beta.1' },
+        ],
+        { target: 'public', url: `http://127.0.0.1:${port}/` }
+      );
+      expect(missing).toEqual(['mermaid@13.0.0-beta.2', '@mermaid-js/new-pkg@13.0.0-beta.1']);
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
   });
 });
 

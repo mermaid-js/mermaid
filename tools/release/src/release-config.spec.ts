@@ -113,9 +113,27 @@ describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
   });
 
   it('checks, versions, builds and rehearses before it pushes, publishes and tags', () => {
+    expect(r.needs).toEqual(['lint', 'typecheck', 'tests']);
+    const lintRuns = manual.jobs.lint!.steps.map((s) => s.run ?? '').join('\n');
+    expect(lintRuns).toContain('pnpm lint');
+    expect(lintRuns).toContain('check-generated-cli.ts');
+    expect(lintRuns).toContain('pnpm lint:knip');
+    expect(lintRuns).toContain('pnpm check:deps');
+    expect(lintRuns).toContain('pnpm check:licenses');
+    expect(manual.jobs.typecheck!.steps.some((s) => (s.run ?? '').includes('pnpm typecheck'))).toBe(
+      true
+    );
+    expect(manual.jobs.tests!.steps.some((s) => (s.run ?? '').includes('pnpm test --shard='))).toBe(
+      true
+    );
+    expect(Array.isArray(manual.jobs.tests!.strategy?.matrix?.shard)).toBe(true);
+    // Only `release` needs secrets/environment approval, so required reviewers are prompted once.
+    for (const id of ['lint', 'typecheck', 'tests']) {
+      expect(manual.jobs[id]!.environment, id).toBeUndefined();
+    }
+
     const order = [
       /pnpm release:preflight/,
-      /pnpm check/,
       /pnpm changeset version/,
       /pnpm release:sync-version/,
       /pnpm build/,
@@ -126,6 +144,7 @@ describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
     ].map(at);
     expect(order.every((i) => i >= 0)).toBe(true);
     for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThanOrEqual(order[i - 1]!);
+    expect(r.steps[at(/git push origin HEAD/)]!.env?.HUSKY).toBe('0');
   });
 
   it('sets a git identity before versioning and tagging, and checks the tags reached origin', () => {
