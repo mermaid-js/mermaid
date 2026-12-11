@@ -28,6 +28,13 @@
     },
     "./package.json": "./package.json"
   },
+  "typesVersions": {
+    "*": {
+      "loader": [
+        "./dist/loader.d.ts"
+      ]
+    }
+  },
   "files": [
     "dist",
     "THIRD_PARTY_NOTICES"
