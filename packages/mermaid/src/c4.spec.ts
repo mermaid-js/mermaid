@@ -177,8 +177,9 @@ describe('C4 diagrams through the public API (#542)', () => {
 
   it('draws the config palette, a refused colour as the default with one warning (R-SEC-2)', async () => {
     const m = createMermaid();
-    // Pinned: the default theme (D909) paints a person in its own colours.
-    m.initialize({ theme: 'redux-color' });
+    // Pinned: the default theme (D909) paints a person in its own colours. Literal colours, to
+    // compare them: an element's theme colour is otherwise a reference.
+    m.initialize({ theme: 'redux-color', output: { cssVariables: false } } as never);
     const body = 'C4Context\nPerson(u, "U")\n';
     const plain = await m.render('c6', body);
     expect(plain.svg).toContain('fill="#08427B"');
@@ -191,8 +192,9 @@ describe('C4 diagrams through the public API (#542)', () => {
 
   it('takes the theme’s fontFamily for a font family left unset, and a set one', async () => {
     const m = createMermaid();
-    // Pinned: the default theme (D909) paints a person in its own colours.
-    m.initialize({ theme: 'redux-color' });
+    // Pinned: the default theme (D909) paints a person in its own colours. Literal colours, to
+    // compare them: an element's theme colour is otherwise a reference.
+    m.initialize({ theme: 'redux-color', output: { cssVariables: false } } as never);
     const body = 'C4Context\nPerson(u, "U")\n';
     const plain = (await m.render('c7', body)).svg;
     expect(plain).not.toContain('Open Sans');

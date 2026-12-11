@@ -174,6 +174,13 @@ describe('a block as a state of the host', () => {
     expect(g?.[0]).toContain('rx="12"');
     expect(g?.[0]).toContain('fill="var(--_ebk)"');
     assertInert(svg);
+    // The other themes fill the frame like the state (ADR-15).
+    const m = createMermaid();
+    m.initialize({ theme: 'classic' });
+    const classic = (await m.render('host', text)).svg;
+    const frame = /<g class="node embed dashed" data-id="model"[^>]*><rect [^>]*>/.exec(classic);
+    expect(frame?.[0]).toContain('fill="var(--_sbg)"');
+    expect(classic).not.toContain('--_sef');
   });
 
   it('colours the host frame with an author style fill, keeps the panel on embedBkg, and inks the title', async () => {

@@ -574,13 +574,32 @@ function nodeClass(view: NodeView): string {
   return view.block === 'folded' ? 'node embed folded' : 'node embed';
 }
 
-/** The outline attributes of a node, from its palette slot and its style. */
-function shapeAttrsOf(paint: Scene['paint'], view: NodeView, slot: PaletteTint | undefined): Attrs {
+/**
+ * What the theme gives this node in place of the node paint (D909): the line colour as the
+ * outline of a solid symbol, the panel's colour as the fill of an embedded diagram's frame.
+ */
+function themeOwn(paint: Scene['paint'], view: NodeView): Attrs | undefined {
+  if (paint.symbol && isSolid(view.shape)) return { stroke: paint.symbol };
+  if (paint.embedFrame && view.block === 'embed') return { fill: paint.embedFrame };
+  return undefined;
+}
+
+/**
+ * The outline attributes of a node, from its palette slot and its style, over `own`
+ * ({@link themeOwn}): a slot or the author's style still wins.
+ */
+function shapeAttrsOf(
+  paint: Scene['paint'],
+  view: NodeView,
+  slot: PaletteTint | undefined,
+  own?: Attrs
+): Attrs {
   // A collapsed subgraph takes its palette slot; the author's style still wins (spread after).
-  if (slot === undefined && isEmpty(view.style.shape)) return paint.shape;
+  if (slot === undefined && isEmpty(view.style.shape))
+    return own ? { ...paint.shape, ...own } : paint.shape;
   return {
-    fill: slot?.fill ?? paint.node.fill,
-    stroke: slot?.stroke ?? paint.node.stroke,
+    fill: slot?.fill ?? own?.fill ?? paint.node.fill,
+    stroke: slot?.stroke ?? own?.stroke ?? paint.node.stroke,
     'stroke-width': paint.node.strokeWidth,
     filter: paint.node.shadow,
     ...view.style.shape,
@@ -613,10 +632,12 @@ function nodeAttrs(
   view: NodeView,
   slot: PaletteTint | undefined
 ): { shapeAttrs: Attrs; lineAttrs: Attrs } {
-  const shapeAttrs = shapeAttrsOf(paint, view, slot);
-  if (paint.symbol && shapeAttrs === paint.shape && isSolid(view.shape)) {
-    const ink = { stroke: paint.symbol, 'stroke-width': paint.line['stroke-width'] };
-    return { shapeAttrs: { ...shapeAttrs, stroke: paint.symbol }, lineAttrs: ink };
+  const own = themeOwn(paint, view);
+  const shapeAttrs = shapeAttrsOf(paint, view, slot, own);
+  // A solid symbol's inner lines are ink too, unless a slot or a style paints the node.
+  if (own?.stroke && slot === undefined && isEmpty(view.style.shape)) {
+    const ink = { stroke: own.stroke, 'stroke-width': paint.line['stroke-width'] };
+    return { shapeAttrs, lineAttrs: ink };
   }
   return { shapeAttrs, lineAttrs: lineAttrsOf(paint, view, slot, shapeAttrs) };
 }
@@ -644,11 +665,7 @@ function drawNodeBody(
       { width: view.w, height: view.h },
       view.label.height,
       view.embed ?? null,
-      {
-        rx: flow.pads.r > 0 ? flow.pads.r : undefined,
-        ...attrs.shapeAttrs,
-        ...(paint.embedFrame && attrs.shapeAttrs === paint.shape ? { fill: paint.embedFrame } : {}),
-      },
+      { rx: flow.pads.r > 0 ? flow.pads.r : undefined, ...attrs.shapeAttrs },
       paint.embedBkg
     );
   } else if (v?.img) drawImage(w, view, v.img, ctx.securityLevel ?? 'strict', warn);

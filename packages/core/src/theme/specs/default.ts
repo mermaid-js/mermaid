@@ -27,7 +27,6 @@ const theme: ThemeSpec = {
     ...reduxColor.values,
     primaryBorderColor: '#6a6fdc',
     mainBkg: '#f0f1fe',
-    textColor: INK,
   },
 };
 

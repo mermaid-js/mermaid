@@ -28,7 +28,8 @@ const OUTLINES: Readonly<
 };
 
 /**
- * The model with every edge end on a grown pseudo-state taken to the symbol's outline.
+ * The model with every edge end on a grown pseudo-state, or on a choice with rounded tips,
+ * taken to the symbol's outline.
  * `choiceRadius` is the theme's `stateChoiceRadius`: the choice diamond's rounded tips.
  */
 export function endsOnPseudoStates(
@@ -40,7 +41,11 @@ export function endsOnPseudoStates(
   return endsOnSymbols(model, ends, (id, box) => {
     const view = views.get(id);
     const frame = view && grownBox({ width: view.w, height: view.h }, box);
-    return frame && (frame.dx !== 0 || frame.dy !== 0)
+    if (!frame) return undefined;
+    // A choice with rounded tips stands back from its box even when the box is not grown: an
+    // end at a tip is taken to the curve (D909).
+    const rounded = view.shape === 'choice' && choiceRadius > 0;
+    return frame.dx !== 0 || frame.dy !== 0 || rounded
       ? OUTLINES[view.shape]?.(view, choiceRadius)
       : undefined;
   });

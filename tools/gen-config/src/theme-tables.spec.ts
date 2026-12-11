@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { DiagramThemeTable } from '../../../packages/core/src/theme/diagram.ts';
+import {
+  THEME_FAMILIES,
+  type DiagramThemeTable,
+} from '../../../packages/core/src/theme/diagram.ts';
 import {
   BASE_VARIABLES,
   THEME_NAMES,
@@ -178,7 +181,8 @@ describe('diagram theme tables resolve in every theme (spec #414 T0b)', () => {
     ).toBe(true);
   });
 
-  const synthetic = (['classic', 'redux', 'neo'] as const).flatMap((family) =>
+  // Every family, `indigo` (D909) included.
+  const synthetic = THEME_FAMILIES.flatMap((family) =>
     [false, true].map((dark) => twelfth(family, dark))
   );
 
@@ -203,7 +207,8 @@ describe('diagram theme tables resolve in every theme (spec #414 T0b)', () => {
   it("takes the family's entries, not a theme's", () => {
     const demo = TABLES.find(([type]) => type === 'demo')![1];
     const gap = (s: ThemeSpec) => createTheme(s, { diagram: demo }).number('demoGap');
-    expect(synthetic.map(gap)).toEqual([4, 4, 8, 8, 6, 6]);
+    // indigo takes redux's through its fallback (D909).
+    expect(synthetic.map(gap)).toEqual([4, 4, 8, 8, 6, 6, 8, 8]);
     const fill = (s: ThemeSpec) =>
       createTheme(s, { diagram: demo, cssVariables: false }).value('demoFill');
     // redux's dark value, which neo takes through its fallback.

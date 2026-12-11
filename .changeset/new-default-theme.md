@@ -11,6 +11,7 @@
 '@mermaid-js/diagram-flowchart': patch
 '@mermaid-js/diagram-gantt': patch
 '@mermaid-js/diagram-gitgraph': patch
+'@mermaid-js/diagram-json': patch
 '@mermaid-js/diagram-kanban': patch
 '@mermaid-js/diagram-mindmap': patch
 '@mermaid-js/diagram-packet': patch

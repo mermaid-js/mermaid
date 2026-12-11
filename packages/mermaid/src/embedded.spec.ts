@@ -346,7 +346,9 @@ describe('a block as a node of the host', () => {
       );
     expect(g?.[0]).toContain('stroke="#ff0000"');
     expect(g?.[0]).toContain('stroke-dasharray="4"');
-    expect(g?.[0]).toContain('fill="var(--_mb)"');
+    // The frame is filled like the panel in the default theme, under a class and a style that
+    // set no fill (D909).
+    expect(g?.[0]).toContain('fill="var(--_fef)"');
     expect(g?.[0]).toContain('fill="var(--_ebk)"');
     assertInert(svg);
   });

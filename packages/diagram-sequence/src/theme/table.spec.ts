@@ -142,4 +142,17 @@ describe('the sequence theme table (#414 T2)', () => {
     });
     expect(neoDark.value('signalColor')).toBe(neoDark.value('textColor'));
   });
+
+  it('draws the lifelines in the message colour in the default themes (D909)', async () => {
+    for (const name of ['default', 'dark'] as const) {
+      const t = createTheme(await loadTheme(name), { diagram: table, cssVariables: false });
+      expect(t.value('actorLineColor'), name).toBe(t.value('signalColor'));
+    }
+    // The other themes keep v12's lifeline colour, which is not the message colour.
+    const classic = createTheme(await loadTheme('classic'), {
+      diagram: table,
+      cssVariables: false,
+    });
+    expect(classic.value('actorLineColor')).not.toBe(classic.value('signalColor'));
+  });
 });

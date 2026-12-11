@@ -13,13 +13,7 @@
 // `->>`'s id) and `data-id`; an inferred relation's path, the lanes (`lane:<index>`), the heads,
 // rects and texts carry `data-id` only (pitfall 12).
 import type { RenderContext } from '@mermaid-js/core';
-import {
-  checkStyle,
-  rotate,
-  type Attrs,
-  type PathData,
-  type SvgWriter,
-} from '@mermaid-js/core/svg';
+import { rotate, type Attrs, type PathData, type SvgWriter } from '@mermaid-js/core/svg';
 import type { CurveKind } from '@mermaid-js/shared/svg/route';
 import { openSvgRoot, type PaletteTint } from '@mermaid-js/shared/svg/document';
 import { eventModelingUseMaxWidth } from '../config.ts';
@@ -53,12 +47,14 @@ export function renderEventModel(
     ctx.theme,
     layout.lanes.some((l) => l.turned)
   );
+  // Read before the root is written, so that it declares the weights' aliases.
+  const laneFont = laneLabelFont(layout, ctx.theme);
+  const nameWeight = weightAttr(layout.nameWeight, ctx.theme, 'emNameFontWeight');
   openRoot(model, layout, ctx, w);
   const font: Attrs = { 'font-size': layout.font.size };
-  const laneFont = laneLabelFont(layout);
   for (const [k, lane] of layout.lanes.entries())
     drawLane(lane, layout.laneRadius, paint.laneSlot?.(k), paint, laneFont, w);
-  for (const box of layout.boxes) drawBox(box, layout, paint, font, w);
+  for (const box of layout.boxes) drawBox(box, layout.radius, nameWeight, paint, font, w);
   // Once per render: `undefined` is today's look (no curve key set), not a curve kind.
   const curve = relationCurve(ctx.config, ctx.warn);
   for (const relation of layout.relations) drawRelation(relation, paint, w, curve);
@@ -70,20 +66,28 @@ function label(w: SvgWriter, p: PlacedLabel, attrs: Attrs): void {
   w.label(p.text, p.x + p.width / 2, p.y + p.height / 2, attrs);
 }
 
-/** A numeric font weight as a checked attribute value; nothing for the font's normal weight. */
-const weightAttr = (weight: number | undefined): Attrs['font-weight'] =>
-  weight === undefined || weight === FONT_WEIGHT
-    ? undefined
-    : checkStyle([`font-weight:${weight}`]).text['font-weight'];
+/**
+ * The weight variable `name` as the `font-weight` attribute, a reference a host's CSS can
+ * override (R-THEME-3); nothing where the layout measured at the font's normal `weight`.
+ */
+const weightAttr = (
+  weight: number | undefined,
+  theme: EventModelRenderContext['theme'],
+  name: string
+): Attrs['font-weight'] =>
+  weight === undefined || weight === FONT_WEIGHT ? undefined : theme.font(name);
 
 /**
  * The lane label's text attributes: its size, and its weight and letter spacing where the theme
  * sets them (a bold label carries its weight in its runs, as in v12).
  */
-function laneLabelFont({ laneFont, laneSpacing }: EventModelLayout): Attrs {
+function laneLabelFont(
+  { laneFont, laneSpacing }: EventModelLayout,
+  theme: EventModelRenderContext['theme']
+): Attrs {
   return {
     'font-size': laneFont.size,
-    'font-weight': weightAttr(laneFont.weight),
+    'font-weight': weightAttr(laneFont.weight, theme, 'emSwimlaneLabelFontWeight'),
     'letter-spacing': laneSpacing === 0 ? undefined : laneSpacing,
   };
 }
@@ -141,7 +145,8 @@ function drawLane(
 /** A box (`renderD3Box`): the rect in its kind's colours, the bold name, then the data. */
 function drawBox(
   box: EventModelBoxLayout,
-  { radius, nameWeight }: EventModelLayout,
+  radius: number,
+  nameWeight: Attrs['font-weight'],
   paint: Paints,
   font: Attrs,
   w: SvgWriter
@@ -162,7 +167,7 @@ function drawBox(
     'stroke-width': paint.boxStrokeWidth,
   });
   const ink = { 'data-id': id, fill: paint.text, ...font };
-  label(w, box.name, { ...ink, 'font-weight': weightAttr(nameWeight) });
+  label(w, box.name, { ...ink, 'font-weight': nameWeight });
   if (box.data) label(w, box.data, ink);
   w.close();
 }

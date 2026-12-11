@@ -567,3 +567,21 @@ describe('hand-drawn hook (D301, D302)', () => {
     expect(sketched.svg).not.toContain('<polygon');
   });
 });
+
+describe('the decision diamond in the default themes (D909)', () => {
+  const SRC =
+    'agentflow-beta TB\n  flow f["F"]\n    a["A"]@{ shape: task } --> d["Decide"]@{ shape: decision }\n  end';
+
+  it('rounds its tips in `default` and `dark`, as the flowchart diamond, and keeps them sharp elsewhere', async () => {
+    for (const theme of ['default', 'dark']) {
+      const { svg } = await renderAgentflowForTest(SRC, { config: { theme } });
+      const g = group(svg, 'd');
+      expect(g, theme).toMatch(/<path [^>]*d="M[^"]*Q/);
+      expect(g, theme).not.toContain('<polygon');
+    }
+    for (const theme of ['redux-color', 'classic']) {
+      const { svg } = await renderAgentflowForTest(SRC, { config: { theme } });
+      expect(group(svg, 'd'), theme).toContain('<polygon');
+    }
+  });
+});

@@ -4,9 +4,12 @@
 // by hand from v12's shape files, not from the code under test.
 import { describe, expect, it } from 'vitest';
 import { tree } from '@mermaid-js/core/layout/tree';
+import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import type { MindmapShape } from '../model.ts';
 import { contextFor, fixtureModel, themeNamed, type FixtureNode } from './fixtures.ts';
 import { layoutMindmap } from './layout.ts';
+import { rootFontWeight } from './prepare.ts';
+import { theme } from '../theme/table.ts';
 
 /** The one node of a root-only mindmap, laid out with `config` over the defaults. */
 async function only(label: string, shape: MindmapShape, config = {}, icon?: string) {
@@ -169,6 +172,19 @@ describe('labels', () => {
     expect(await weights('default')).toEqual([-400, 600]);
     expect(await weights('dark')).toEqual([-400, 600]);
     expect(await weights('redux-color')).toEqual([-400, 400]);
+  });
+
+  it('reads the keywords of a weight variable: bold is 700, normal the font’s weight', async () => {
+    const at = async (weight: string) =>
+      rootFontWeight(
+        createTheme(await loadTheme('default'), {
+          diagram: theme,
+          themeVariables: { mindmapRootFontWeight: weight },
+        })
+      );
+    expect(await at('bold')).toBe(700);
+    expect(await at('normal')).toBe(400);
+    expect(await at('300')).toBe(300);
   });
 });
 

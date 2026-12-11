@@ -306,7 +306,10 @@ function nodeView(b: Build, model: MindmapModel, index: number): MindmapNodeView
  * (D909), or the other labels' where the theme gives none.
  */
 export function rootFontWeight(theme: MindmapLayoutContext['theme']): number {
-  const n = Number(theme.value('mindmapRootFontWeight'));
+  const value = theme.value('mindmapRootFontWeight');
+  // A `weight` variable also takes the two keywords.
+  if (value === 'bold') return MINDMAP_METRICS.boldFontWeight;
+  const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : MINDMAP_METRICS.fontWeight;
 }
 

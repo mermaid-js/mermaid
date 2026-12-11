@@ -96,9 +96,9 @@ agentflow TB
   ok --> publish
 ```
 
-Passing the same three keys to `mermaid.initialize()` does it for every diagram on the page,
-and scoping the theme and look to one diagram type — `mermaid.initialize({ layout: 'dagre', agentflow: { theme: 'classic', look: 'classic' } })` —
-does it for that type alone. `layout` is a top-level option, so it applies to every diagram.
+Passing the same three keys to `mermaid.initialize()` —
+`mermaid.initialize({ layout: 'dagre', theme: 'classic', look: 'classic' })` — does it for
+every diagram on the page.
 
 ## Declaring a diagram
 

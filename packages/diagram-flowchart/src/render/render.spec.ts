@@ -213,3 +213,51 @@ describe('edge ends on the rounded decision diamond (D909)', () => {
     expect(sharp.bottom - round.bottom).toBeCloseTo(1.414, 1);
   });
 });
+
+describe('the theme’s own paint of solid symbols and embed frames (D909)', () => {
+  /** The first element drawn for node `id`: its outline. */
+  const outline = (svg: string, id: string) => {
+    const tag = new RegExp(`data-id="${id}"[^>]*>(<[a-z]+ [^>]*>)`).exec(svg)?.[1] ?? '';
+    const attr = (name: string) => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
+    return { fill: attr('fill'), stroke: attr('stroke') };
+  };
+  const symbol = (style = '') =>
+    ['flowchart LR', '  S@{ shape: f-circ } --> A', ...(style ? [`  style S ${style}`] : [])].join(
+      '\n'
+    );
+  const embed = (style = '') =>
+    [
+      'flowchart LR',
+      '  mermaid B["Inner"] {',
+      '    flowchart LR',
+      '      X --> Y',
+      '  }',
+      ...(style ? [`  style B ${style}`] : []),
+    ].join('\n');
+
+  it('draws a solid symbol in the line colour in `default`, the node border elsewhere', async () => {
+    expect(outline((await renderIn('default', symbol())).svg, 'S').stroke).toBe('#1f2240');
+    expect(outline((await renderIn('dark', symbol())).svg, 'S').stroke).toBe('#e8e9f7');
+    expect(outline((await renderIn('classic', symbol())).svg, 'S').stroke).toBe('#9370db');
+  });
+
+  it('keeps the line colour under a style that sets no stroke, and takes a style’s stroke', async () => {
+    const faded = await renderIn('default', symbol('opacity:0.5'));
+    expect(outline(faded.svg, 'S').stroke).toBe('#1f2240');
+    const red = await renderIn('default', symbol('stroke:#ff0000'));
+    expect(outline(red.svg, 'S').stroke).toBe('#ff0000');
+  });
+
+  it('fills an embedded diagram’s frame like its panel in `default`, the node fill elsewhere', async () => {
+    expect(outline((await renderIn('default', embed())).svg, 'B').fill).toBe('#ffffff');
+    expect(outline((await renderIn('dark', embed())).svg, 'B').fill).toBe('#13141f');
+    expect(outline((await renderIn('classic', embed())).svg, 'B').fill).toBe('#ececff');
+  });
+
+  it('keeps the panel-coloured frame under a style that sets no fill, and takes a style’s fill', async () => {
+    const red = outline((await renderIn('default', embed('stroke:#ff0000'))).svg, 'B');
+    expect(red).toEqual({ fill: '#ffffff', stroke: '#ff0000' });
+    const own = await renderIn('default', embed('fill:#abcdef'));
+    expect(outline(own.svg, 'B').fill).toBe('#abcdef');
+  });
+});

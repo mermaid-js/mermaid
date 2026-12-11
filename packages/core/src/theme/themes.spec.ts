@@ -152,7 +152,10 @@ describe('theme names', () => {
     expect(loadedTheme('redux-color')?.name).toBe('redux-color');
   });
 
-  it('renders with no user theme in redux-color, the schema default (D151)', () => {
+  it('renders with no user theme in default, the schema default (D909), or the type’s own', () => {
+    expect(CORE_DEFAULTS.theme).toBe('default');
+    const plain = resolveConfig(CORE_DEFAULTS, undefined, undefined, [], {});
+    expect(resolveThemeName(plain.theme)).toEqual({ name: 'default' });
     const config = resolveConfig(CORE_DEFAULTS, undefined, undefined, [], {
       flowchart: { theme: 'redux-color' },
     });

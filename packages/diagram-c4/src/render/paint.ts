@@ -24,7 +24,7 @@
  * render naming each.
  */
 import type { Warning } from '@mermaid-js/core';
-import { checkColor, checkCssColor, type Paint, type SafeValue } from '@mermaid-js/core/svg';
+import { checkCssColor, type Paint, type SafeValue } from '@mermaid-js/core/svg';
 import { composite, contrastRatio, parseColor, type Rgba } from '@mermaid-js/core/theme';
 import { C4_COLOR_INVALID } from '../codes.ts';
 import { c4Section } from '../config.ts';
@@ -121,17 +121,6 @@ export class Colours {
   }
 
   /**
-   * The theme variable `name` as its value, never a reference to its alias: what legacy C4's
-   * elements are drawn with, as the config colours they replace were (D909). One the colour
-   * check refuses throws (a theme's value is checked when the theme is made).
-   */
-  themeValue(name: string): Paint {
-    const paint = checkColor(this.ctx.theme.value(name));
-    if (paint === undefined) throw new Error(`The theme's ${name} is not a colour`);
-    return paint;
-  }
-
-  /**
    * `value` if the colour check allows it; else undefined, and `where` noted when one was given.
    * An empty value is not given: v12 reads an empty positional slot (`UpdateElementStyle(a,,,…)`)
    * as "the default", so it draws the default with no warning (#774).
@@ -189,8 +178,8 @@ function elementText(colours: Colours, chosen: Paint | undefined): Paint {
   const own = 'c4ElementTextColor';
   const alt = 'c4ElementAltTextColor';
   if (ink === undefined || ink(own) >= TEXT_CONTRAST || ink(own) >= ink(alt))
-    return colours.themeValue(own);
-  return colours.themeValue(alt);
+    return colours.theme(own);
+  return colours.theme(alt);
 }
 
 /** Where an `Update…Style` argument was given: `$<name> of <owner>`. */
@@ -256,8 +245,8 @@ export function kindPalette(
         colours.checked(section[`${kind}_${part}_color`], `c4.${kind}_${part}_color`);
       const chosenBg = set('bg');
       got = {
-        bg: chosenBg ?? colours.themeValue(paletteVariable(kind, 'bg')),
-        border: set('border') ?? colours.themeValue(paletteVariable(kind, 'border')),
+        bg: chosenBg ?? colours.theme(paletteVariable(kind, 'bg')),
+        border: set('border') ?? colours.theme(paletteVariable(kind, 'border')),
         ...(chosenBg ? { chosenBg } : {}),
       };
       palette.set(kind, got);

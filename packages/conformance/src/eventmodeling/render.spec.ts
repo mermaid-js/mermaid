@@ -366,7 +366,12 @@ describe('event modeling render: what is drawn', () => {
     for (const theme of ['default', 'dark'] as const) {
       const { tree } = await render(
         fixture('nightly-check/layout-relations.mmd'),
-        deterministicApi({ theme, lineHops: false } as MermaidConfig)
+        // Literal values: a weight the theme sets is otherwise a reference (R-THEME-3).
+        deterministicApi({
+          theme,
+          lineHops: false,
+          output: { cssVariables: false },
+        } as MermaidConfig)
       );
       const lane = tree.find((n, t) => t.getAttr(n, 'class') === 'em-swimlane')[0]!;
       const [laneRect, laneText] = tree.children(lane);
@@ -397,7 +402,11 @@ describe('event modeling render: what is drawn', () => {
     const nameWeight = async (theme: MermaidConfig['theme'], emNameFontWeight: unknown) => {
       const { tree } = await render(
         fixture('nightly-check/layout-relations.mmd'),
-        deterministicApi({ theme, themeVariables: { emNameFontWeight } } as MermaidConfig)
+        deterministicApi({
+          theme,
+          themeVariables: { emNameFontWeight },
+          output: { cssVariables: false },
+        } as MermaidConfig)
       );
       const box = tree.find((n, t) => t.getAttr(n, 'class') === 'em-box')[0]!;
       return weightOf(tree, tree.children(box)[1]!);

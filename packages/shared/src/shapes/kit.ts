@@ -370,7 +370,9 @@ function roundedCorners(points: readonly number[], r: number): number[][] {
     const corner = [x, y];
     for (const j of [(i + n - 2) % n, (i + 2) % n]) {
       const [dx, dy] = [points[j]! - x, points[j + 1]! - y];
-      const k = Math.min(r / Math.hypot(dx, dy), 0.5);
+      const len = Math.hypot(dx, dy);
+      // A side of no length has no direction to round along: the corner stays where it is.
+      const k = len > 0 ? Math.min(Math.max(r, 0) / len, 0.5) : 0;
       corner.push(x + dx * k, y + dy * k);
     }
     out.push([corner[2]!, corner[3]!, x, y, corner[4]!, corner[5]!]);

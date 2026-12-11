@@ -59,7 +59,13 @@ const STAND_INS: Readonly<Record<string, ThemeName>> = {
   null: 'base',
 };
 
-const loaded = new Map<ThemeName, ThemeSpec>([['default', defaultTheme]]);
+// `redux-color` and `redux` are in `default`'s closure, so they are loaded too, as
+// `redux-color` was while it was the default: `renderSync` draws them without a preload.
+const loaded = new Map<ThemeName, ThemeSpec>([
+  ['default', defaultTheme],
+  ['redux-color', reduxColor],
+  ['redux', redux],
+]);
 
 export function isThemeName(name: unknown): name is ThemeName {
   return typeof name === 'string' && (THEME_NAMES as readonly string[]).includes(name);

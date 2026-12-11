@@ -141,9 +141,12 @@ export const rhombusPoints = (W: number, H: number): number[] => [
 export const rhombusInset: Inset = (W, H, side, t) =>
   side & 1 ? (Math.abs(t) * W) / H : (Math.abs(t) * H) / W;
 
+/** Whether the theme rounds a diamond's tips: a `diamondRadius` above 0, as `drawPoly` tests. */
+const rounds = (p: Pads): boolean => p.diamondR !== undefined && p.diamondR > 0;
+
 /** The diamond as drawn: its tips rounded by the theme's `diamondRadius` (D909), sharp at 0. */
 const diamondOutline = (W: number, H: number, p: Pads): number[][] => [
-  p.diamondR ? roundedPolygon(rhombusPoints(W, H), p.diamondR) : rhombusPoints(W, H),
+  rounds(p) ? roundedPolygon(rhombusPoints(W, H), p.diamondR!) : rhombusPoints(W, H),
 ];
 
 /**
@@ -172,7 +175,7 @@ const roundedRhombusInset: Inset = (W, H, side, t, p) => {
 export const diamond: PolygonShape = {
   // Rounded tips stand back from the box: an end at a tip meets the curve.
   inset: (W, H, side, t, p) =>
-    p.diamondR ? roundedRhombusInset(W, H, side, t, p) : rhombusInset(W, H, side, t, p),
+    rounds(p) ? roundedRhombusInset(W, H, side, t, p) : rhombusInset(W, H, side, t, p),
   span: roundSpan,
   size: (tw, th, p) => {
     const s = tw + th + 2 * p.pad;

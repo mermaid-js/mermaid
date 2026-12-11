@@ -12,5 +12,8 @@
 export const slotTint = (n: number, weight = 16): string =>
   `slot(bkgColorArray, ${n}, mix(background, borderColorArray${n}, ${weight}%))`;
 
-/** The rule for the outline of palette slot `n`. */
-export const slotOutline = (n: number): string => `borderColorArray${n}`;
+/**
+ * The rule for the outline of palette slot `n`: the theme's slot (a palette entry is written as
+ * a literal), else, in a theme of the family with no per-item colours, the node border.
+ */
+export const slotOutline = (n: number): string => `slot(borderColorArray, ${n}, nodeBorder)`;

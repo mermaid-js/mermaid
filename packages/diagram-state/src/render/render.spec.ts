@@ -151,6 +151,22 @@ describe('state render: states and pseudo-states', () => {
     expect(tags(sharp.tree, one(sharp.tree, 'n:Q'))).toEqual(['polygon']);
   });
 
+  it('ends the edges at a rounded choice on the curve, not the sharp tip (D909)', async () => {
+    const src = 'stateDiagram-v2\n  state Q <<choice>>\n  [*] --> Q\n  Q --> A';
+    // Where the line into Q ends (its arrowhead's point) and where the line out of Q starts.
+    const ends = async (themeVariables: ConfigInput['themeVariables']) => {
+      const { svg } = await renderForTest(src, { config: { theme: 'default', themeVariables } });
+      const into = Number(/class="marker" d="M[\d.]+,([\d.]+)L/.exec(svg)![1]);
+      const lines = [...svg.matchAll(/<path d="M[\d.]+,([\d.]+)L[\d.]+,[\d.]+"\/>/g)];
+      return [into, Number(lines[1]![1])];
+    };
+    const [inSharp, outSharp] = await ends({ stateChoiceRadius: 0 });
+    const [inRound, outRound] = await ends({});
+    // The middle of a 2 px rounding stands 0.71 px back from the tip on each side.
+    expect(inRound! - inSharp!).toBeCloseTo(0.71, 2);
+    expect(outSharp! - outRound!).toBeCloseTo(0.71, 2);
+  });
+
   it('titles an aliased state with its display name and puts its description below', async () => {
     const { tree } = await renderForTest(
       'stateDiagram-v2\n  state "Some long name" as S1\n  S1 : a description\n  [*] --> S1'

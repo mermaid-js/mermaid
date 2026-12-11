@@ -54,9 +54,9 @@ venn-beta
   union Desirable,Feasible,Viable["Ship it"]
 ```
 
-Passing the same two keys to `mermaid.initialize()` does it for every diagram on the page,
-and scoping them to one diagram type — `mermaid.initialize({ venn: { theme: 'classic', look: 'classic' } })` —
-does it for that type alone.
+Passing the same two keys to `mermaid.initialize()` —
+`mermaid.initialize({ theme: 'classic', look: 'classic' })` — does it for every diagram on the
+page.
 
 ## Syntax
 
