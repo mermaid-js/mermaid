@@ -51,7 +51,8 @@ let warnedCopies = false;
 function toDiscovered(entry: unknown): DiscoveredPlugin {
   try {
     const e = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
-    if ('package' in e && ('plugin' in e || 'names' in e)) return entry as DiscoveredPlugin;
+    if ('package' in e && ('plugin' in e || 'names' in e))
+      return { kind: 'names' in e ? 'layout' : 'plugin', ...e } as DiscoveredPlugin;
     const manifest = e.manifest as Record<string, unknown> | undefined;
     const name = e.package ?? manifest?.id ?? e.id ?? e.name;
     return {

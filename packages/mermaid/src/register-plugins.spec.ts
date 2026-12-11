@@ -115,6 +115,9 @@ describe('classification', () => {
     await expect(m.registerPlugins([{ kind: 'layout', name: 'l' } as never])).rejects.toThrow(
       /Layout "l": loader must be a function/
     );
+    await expect(
+      m.registerPlugins([{ kind: 'layout', loader: async () => ({}) } as never])
+    ).rejects.toThrow(/layout loader needs a non-empty string name/);
     await expect(m.registerPlugins([{ kind: 'theme', id: 't' } as never])).rejects.toThrow(
       /Unknown plugin kind "theme"/
     );

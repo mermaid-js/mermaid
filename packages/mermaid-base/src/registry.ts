@@ -24,6 +24,7 @@ import {
 } from '@mermaid-js/core/preprocess';
 import { THEME_VARIABLE_TABLE, type ThemeRuleTable } from '@mermaid-js/core/theme';
 import { unregisteredPluginHint, why } from './errors.ts';
+import { checkLayout, kindOf, needs, refuseNonDiagrams } from './plugin-kind.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- D166: the registry holds plugins of every model and layout type
 export type AnyPlugin = DiagramPlugin<any, any>;
@@ -334,56 +335,6 @@ function layoutPackage(manifest: LayoutManifest, def: ManifestPlugin): LayoutLoa
       return (l as LayoutLoader).loader();
     },
   }));
-}
-
-type Kind = 'plugin' | 'lazy' | 'manifest' | 'extension' | 'layout';
-
-/**
- * Members only a diagram has: an untagged plugin with any of them is checked as a diagram. A
- * `loader` makes a lazy diagram or a layout, which `kindOf` tells apart first.
- */
-const DIAGRAM_MEMBERS = ['detector', 'parse', 'render', 'layoutKind'] as const;
-
-/**
- * A plugin's kind (D920): its `kind` tag, else its members. An untagged plugin with any diagram
- * member is a diagram, so `checkDiagram` names what it lacks instead of it passing as an
- * extension that never runs.
- */
-function kindOf(def: MermaidPlugin): Kind {
-  if ('manifest' in def) return 'manifest';
-  const tag = (def as { kind?: unknown }).kind;
-  if (tag !== undefined) return taggedKind(def, tag);
-  if ('loader' in def) return 'name' in def && !('id' in def) ? 'layout' : 'lazy';
-  return DIAGRAM_MEMBERS.some((m) => m in def) ? 'plugin' : 'extension';
-}
-
-function taggedKind(def: MermaidPlugin, tag: unknown): Kind {
-  if (tag === 'extension' || tag === 'layout') return tag;
-  if (tag === 'diagram') return 'loader' in def ? 'lazy' : 'plugin';
-  throw new TypeError(`Unknown plugin kind ${JSON.stringify(tag)}`);
-}
-
-/**
- * `registerExternalDiagrams` (D920): throws for a plugin that is not a diagram, naming it by its
- * id or name, before any registers.
- */
-function refuseNonDiagrams(defs: readonly MermaidPlugin[]): void {
-  for (const def of defs) {
-    const kind = kindOf(def);
-    const m = kind === 'manifest' ? readManifest((def as ManifestPlugin).manifest) : undefined;
-    if (m ? m.plugin === 'diagram' : kind !== 'extension' && kind !== 'layout') continue;
-    const d = (m ?? def) as { id?: string; name?: string; names?: readonly string[] };
-    throw new TypeError(
-      `"${d.id ?? d.name ?? d.names?.[0] ?? m?.plugin ?? kind}" is not a diagram: register it with registerPlugins`
-    );
-  }
-}
-
-/** Throws unless each of `members` is a function of `p`, which `what` names. */
-function needs(what: string, p: object, members: readonly string[]): void {
-  for (const m of members)
-    if (typeof (p as Record<string, unknown>)[m] !== 'function')
-      throw new TypeError(`${what}: ${m} must be a function`);
 }
 
 function checkDiagram(def: AnyPlugin | LazyDiagram, eager: boolean): void {
@@ -716,7 +667,7 @@ export class Registry {
     const kind = kindOf(def);
     if (kind === 'extension') return { extension: checkExtension(def) };
     if (kind === 'layout') {
-      needs(`Layout "${(def as LayoutLoader).name}"`, def, ['loader']);
+      checkLayout(def as LayoutLoader);
       return { layouts: [def as LayoutLoader] };
     }
     if (kind !== 'manifest') {
