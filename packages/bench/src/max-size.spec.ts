@@ -1,0 +1,124 @@
+/**
+ * Distribution-tier and optional-layout size gates (mermaid-js/mermaid-v13#1720; D908, D909):
+ * - `@mermaid-js/mermaid-max`'s entry static import closure stays within its committed budget
+ *   (`packages/mermaid-max/size-budget.json`) and pulls in zero diagram chunks and zero plugin or
+ *   layout engine bodies (the full CDN folder is deliberately out of scope).
+ * - `@mermaid-js/mermaid-base`'s static import closure stays at or below `mermaid`'s core closure
+ *   with zero diagram packages.
+ * - `@mermaid-js/layout-grid` stands alone (core external, zero foreign inputs) and keeps its
+ *   layout engine lazy behind the tiny loader entry.
+ */
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import gridLayouts from '@mermaid-js/layout-grid';
+import { createMermaid as createBaseMermaid } from '@mermaid-js/mermaid-base';
+import mermaidMax from '@mermaid-js/mermaid-max';
+import type { ClosureSize } from './size-budget.ts';
+import {
+  checkBudget,
+  chunkOf,
+  measureMaxSize,
+  measureStaticClosure,
+  readMaxSizeBudget,
+  readSizeBudget,
+} from './size-budget.ts';
+import type { StandalonePackageSize } from './tier-sizes.ts';
+import {
+  MAX_PLUGIN_AND_LAYOUT_ENGINES,
+  measureLayoutGridSize,
+  measureMermaidBaseSize,
+  staticClosureInputs,
+} from './tier-sizes.ts';
+
+const coreBudget = readSizeBudget();
+const maxBudget = readMaxSizeBudget();
+const tightMax = readMaxSizeBudget(
+  new URL('./__fixtures__/max-size-budget-70kb.json', import.meta.url)
+);
+
+let core: ClosureSize;
+let max: ClosureSize;
+let base: ClosureSize;
+let grid: StandalonePackageSize;
+const gridOutdir = mkdtempSync(join(tmpdir(), 'bench-grid-'));
+
+beforeAll(async () => {
+  [core, max, base, grid] = await Promise.all([
+    measureStaticClosure(coreBudget.core.entry),
+    measureStaticClosure(maxBudget.entry.entry),
+    measureMermaidBaseSize(),
+    measureLayoutGridSize(gridOutdir),
+  ]);
+}, 120_000);
+
+afterAll(() => {
+  rmSync(gridOutdir, { recursive: true, force: true });
+});
+
+describe('mermaid-max entry size budget (D909, mermaid-js/mermaid-v13#1720)', () => {
+  it('measures packages/mermaid-max/src/cdn.ts and keeps diagrams, plugins and layout bodies lazy', () => {
+    expect(maxBudget.entry.entry).toBe('packages/mermaid-max/src/cdn.ts');
+    expect(max.size.source).toBe('static');
+    const closurePaths = max.size.files.map((f) => f.path);
+    expect(closurePaths[0]).toBe(max.bundle.entryFile);
+
+    const staticInputs = staticClosureInputs(max);
+    // Zero diagram packages in the initial static closure.
+    expect(staticInputs.filter((p) => p.startsWith('packages/diagram-'))).toEqual([]);
+    // Zero plugin or layout engine bodies in the initial static closure; each lives in a lazy chunk.
+    for (const engineEntry of MAX_PLUGIN_AND_LAYOUT_ENGINES) {
+      expect(staticInputs, `${engineEntry} must stay out of static closure`).not.toContain(
+        engineEntry
+      );
+      const lazyChunk = chunkOf(max.bundle, engineEntry);
+      expect(lazyChunk, `${engineEntry} must have a lazy chunk`).toBeDefined();
+      expect(closurePaths).not.toContain(lazyChunk);
+    }
+  });
+
+  it('keeps the mermaid-max entry within the committed budget', () => {
+    const check = checkBudget(max.size, maxBudget.entry);
+    expect(check, check.detail).toMatchObject({ ok: true, limit: maxBudget.entry.gzipBytes });
+  });
+
+  it('fails the same measurement against a tighter fixture budget', () => {
+    expect(tightMax.entry.gzipBytes).toBeLessThan(maxBudget.entry.gzipBytes);
+    const check = checkBudget(max.size, tightMax.entry);
+    expect(check.ok).toBe(false);
+    expect(check.detail).toMatch(/over the .* budget/);
+  });
+
+  it('reports the budget entry closure through measureMaxSize()', async () => {
+    expect((await measureMaxSize()).gzip).toBe(max.size.gzip);
+    const other = await measureMaxSize(tightMax);
+    expect(other.gzip).toBe((await measureStaticClosure(tightMax.entry.entry)).size.gzip);
+    expect(other.gzip).not.toBe(max.size.gzip);
+  }, 60_000);
+});
+
+describe('mermaid-base size (D908, mermaid-js/mermaid-v13#1720)', () => {
+  it('stays at or below mermaid core with zero diagram packages', () => {
+    expect(base.size.source).toBe('static');
+    expect(base.size.gzip).toBeLessThanOrEqual(core.size.gzip);
+    const staticInputs = staticClosureInputs(base);
+    expect(staticInputs.filter((p) => p.startsWith('packages/diagram-'))).toEqual([]);
+  });
+});
+
+describe('layout-grid size (D912, mermaid-js/mermaid-v13#1720)', () => {
+  it('stands alone with core external and keeps the engine lazy behind its loader entry', () => {
+    expect(grid.foreign).toEqual([]);
+    expect(grid.entry.gzip).toBeGreaterThan(0);
+    expect(grid.engine.gzip).toBeGreaterThan(grid.entry.gzip);
+  });
+});
+
+describe('bench workspace entries for the new packages', () => {
+  it('exposes mermaid-base, mermaid-max and layout-grid through their public seams', () => {
+    expect(typeof createBaseMermaid).toBe('function');
+    expect(typeof mermaidMax.render).toBe('function');
+    expect(gridLayouts.map((l) => l.name)).toEqual(['grid']);
+  });
+});

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateGates } from './gates.ts';
 import { formatMarkdown } from './markdown.ts';
 import type { BenchReport, DiagramResult } from './report.ts';
-import { readSizeBudget } from './size-budget.ts';
+import { readMaxSizeBudget, readSizeBudget } from './size-budget.ts';
 
 function ok(id: string, warmMs: number, stages?: DiagramResult['stages']): DiagramResult {
   return {
@@ -125,16 +125,18 @@ describe('markdown report', () => {
     expect(row).toMatch(/\| 0\.4 \| 2× \| 0\.1 \| 0\.5× \|$/);
   });
 
-  it('prints the loaded size and the core static closure, each against the budget file', () => {
+  it('prints the loaded size, core static closure and max entry closure, each against its budget file', () => {
     const withCore: BenchReport = {
       ...report,
       coreSize: { raw: 0, gzip: 75 * 1024, brotli: 0, source: 'static', files: [] },
+      maxSize: { raw: 0, gzip: 78 * 1024, brotli: 0, source: 'static', files: [] },
     };
     const out = formatMarkdown(
       withCore,
       evaluateGates({ report: withCore, baseline: undefined, mode: 'report', corpusSize: 1 })
     );
     const { core, loaded } = readSizeBudget();
+    const { entry: maxEntry } = readMaxSizeBudget();
     // Exact bytes, as the budgets are written: a rounded KB hides a 4 B overrun.
     const b = (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} B`;
     expect(out).toMatch(
@@ -145,6 +147,11 @@ describe('markdown report', () => {
     expect(out).toMatch(
       new RegExp(
         `\\| R-PERF-8 \\| Core.*\\| 76,800 B in 0 file\\(s\\), no diagram chunk \\(budget ${b(core.gzipBytes)}\\)`
+      )
+    );
+    expect(out).toMatch(
+      new RegExp(
+        `\\| D909 \\| Max.*\\| 79,872 B in 0 file\\(s\\), no diagram or plugin body \\(budget ${b(maxEntry.gzipBytes)}\\)`
       )
     );
   });

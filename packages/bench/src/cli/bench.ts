@@ -30,7 +30,7 @@ import { identityReport } from '../identity.ts';
 import { detectPipeline } from '../pipeline.ts';
 import type { BenchReport, RendererId } from '../report.ts';
 import { REPO_ROOT, measureCodeSize } from '../code-size.ts';
-import { measureStaticClosure, readSizeBudget } from '../size-budget.ts';
+import { measureMaxSize, measureStaticClosure, readSizeBudget } from '../size-budget.ts';
 import { classifyFixtures } from '../support.ts';
 import { parseArgs } from './args.ts';
 import { commitInfo, gate, modeSetting, publish, reportOnlyGates } from './output.ts';
@@ -119,6 +119,8 @@ try {
       asciiSizeByType: asciiSizeByType(site.v13),
       // R-PERF-8: core, the entry's static closure (D161).
       coreSize: core.size,
+      // D909 / #1720: mermaid-max entry's static closure (no diagram or plugin/layout engine body).
+      maxSize: await measureMaxSize(),
       // #814: lines by category and gzip bytes per diagram chunk, from the same build.
       codeSize: await measureCodeSize(REPO_ROOT, core.bundle),
       renderers: await driveBrowser({

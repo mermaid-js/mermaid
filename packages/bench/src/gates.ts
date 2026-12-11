@@ -14,10 +14,11 @@ import type {
 } from './report.ts';
 import { bytes } from './md.ts';
 import { STAGES, rendererRun } from './report.ts';
-import { readSizeBudget } from './size-budget.ts';
+import { readMaxSizeBudget, readSizeBudget } from './size-budget.ts';
 import { geomean, round } from './stats.ts';
 
 const budget = readSizeBudget();
+const maxBudget = readMaxSizeBudget();
 
 export const LIMITS = {
   /**
@@ -30,6 +31,12 @@ export const LIMITS = {
    * `core`). `pnpm check` enforces it (`core-size.spec.ts`); the bench gate only reports it.
    */
   coreGzipBytes: budget.core.gzipBytes,
+  /**
+   * D909 / #1720: the `@mermaid-js/mermaid-max` entry's static import closure, gzip bytes
+   * (`packages/mermaid-max/size-budget.json`, `entry`). `pnpm check` enforces it
+   * (`max-size.spec.ts` and `mermaid-max/src/cdn-build.spec.ts`); the bench gate only reports it.
+   */
+  maxGzipBytes: maxBudget.entry.gzipBytes,
   /** R-PERF-3: warm geomean speedup over frozen mermaid@12.2.0 with dagre. */
   minSpeedup: 50,
   /** R-PERF-7: a stage may get at most this much slower than the stored baseline. */
@@ -50,6 +57,7 @@ export type GateModeSetting = GateMode | 'auto';
 export type GateId =
   | 'size'
   | 'core-size'
+  | 'max-size'
   | 'speed'
   | 'ok-count'
   | 'stage-regression'
@@ -185,6 +193,26 @@ function coreSizeGate(report: BenchReport): GateResult {
       core === null
         ? 'no core size measured'
         : `${bytes(core.gzip)} in ${core.files.length} file(s), no diagram chunk (budget ${bytes(LIMITS.coreGzipBytes)})`,
+  };
+}
+
+function maxSizeGate(report: BenchReport): GateResult {
+  const max = report.maxSize ?? null;
+  return {
+    id: 'max-size',
+    title: 'Max, the mermaid-max entry static import closure (gzip)',
+    requirement: 'D909',
+    // #1720: `pnpm check` enforces the budget (max-size.spec.ts and mermaid-max/src/cdn-build.spec.ts);
+    // the bench reports it so CI's bench-report carries the measured bytes (DESIGN §14).
+    level: 'should',
+    status: max !== null && max.gzip <= LIMITS.maxGzipBytes ? 'pass' : 'fail',
+    enforced: false,
+    actual: max?.gzip ?? null,
+    limit: LIMITS.maxGzipBytes,
+    detail:
+      max === null
+        ? 'no max size measured'
+        : `${bytes(max.gzip)} in ${max.files.length} file(s), no diagram or plugin body (budget ${bytes(LIMITS.maxGzipBytes)})`,
   };
 }
 
@@ -328,6 +356,7 @@ export function evaluateGates({
   const gates: GateResult[] = [
     sizeGate(report, enforces),
     coreSizeGate(report),
+    maxSizeGate(report),
     speedGate(report, enforces),
     okCountGate(report, enforces, corpusSize, corpusOk),
     stageRegressionGate(report, baseline, enforces),
