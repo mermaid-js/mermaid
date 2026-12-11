@@ -11,6 +11,28 @@ const ELEMENT_NODE = 1;
 const TEXT_NODE = 3;
 /** Default width of an image-only label in multiples of font size, matching v12 (`labelImageUtils`). */
 const IMAGE_ONLY_EM_WIDTH = 5;
+/** How close (in px) a measured label must be to its max width to count as clamped. */
+const WRAP_TOLERANCE = 0.5;
+
+/**
+ * Whether a measured HTML label has hit its wrap limit: the exact width, a fraction of a pixel
+ * under (zoom, device pixel ratio, font metrics), or wider than the box. An unbounded
+ * `maxWidth` (`Infinity`) never hits.
+ */
+export function hitWrapLimit(measuredWidth: number, maxWidth: number): boolean {
+  return Number.isFinite(maxWidth) && measuredWidth >= maxWidth - WRAP_TOLERANCE;
+}
+
+/**
+ * Reported width of a measured label: at least `maxWidth` when wrapping, still as wide as an
+ * overflowing word (#649).
+ */
+export function wrappedSize(measuredWidth: number, maxWidth: number): number {
+  const width = hitWrapLimit(measuredWidth, maxWidth)
+    ? Math.max(measuredWidth, maxWidth)
+    : measuredWidth;
+  return Math.ceil(width);
+}
 
 /** The class of a label's placeholder `<g>` in the svg, and of its HTML wrapper once mounted. */
 export const PLACEHOLDER_CLASS = 'mermaid-html-label';
@@ -254,9 +276,11 @@ export function measure(
   try {
     applyCachedIntrinsicSize(images, loadedImages);
     const box = wrapper.getBoundingClientRect();
+    // A word wider than `maxWidth` overflows the wrapper: the label is as wide as the word.
+    // Sub-pixel under-reads (zoom, device pixel ratio) still count as hitting the wrap limit.
+    const measuredWidth = Math.max(box.width, wrapper.scrollWidth);
     return {
-      // A word wider than `maxWidth` overflows the wrapper: the label is as wide as the word.
-      width: Math.ceil(Math.max(box.width, wrapper.scrollWidth)),
+      width: wrappedSize(measuredWidth, maxWidth),
       height: Math.ceil(box.height),
       html,
       ...(emptied.length > 0 && { emptied }),
