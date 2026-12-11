@@ -15,15 +15,18 @@ import {
   cylinderPath,
   cylinderRim,
   cylinderSize,
+  drawPoly,
   drawRect,
   flat,
   flatAcross,
   frameLines,
   grown,
   lines,
+  outlineInset,
   padded,
   poly,
   ring,
+  roundedPolygon,
   roundInset,
   roundSpan,
   RULE,
@@ -137,16 +140,26 @@ export const rhombusPoints = (W: number, H: number): number[] => [
 export const rhombusInset: Inset = (W, H, side, t) =>
   side & 1 ? (Math.abs(t) * W) / H : (Math.abs(t) * H) / W;
 
+/** The diamond as drawn: its tips rounded by the theme's `diamondRadius` (D909), sharp at 0. */
+const diamondOutline = (W: number, H: number, p: Pads): number[][] => [
+  p.diamondR ? roundedPolygon(rhombusPoints(W, H), p.diamondR) : rhombusPoints(W, H),
+];
+
 /** v12 `question` (`{ }`): a square rhombus, side = label width + label height + 2 × padding. */
 export const diamond: PolygonShape = {
-  inset: rhombusInset,
+  // Rounded tips stand back from the box: an end at a tip meets the curve.
+  inset: (W, H, side, t, p) =>
+    p.diamondR
+      ? outlineInset(diamondOutline(W, H, p), W, H, side, t)
+      : rhombusInset(W, H, side, t, p),
   span: roundSpan,
   size: (tw, th, p) => {
     const s = tw + th + 2 * p.pad;
     return { w: s, h: s, dy: 0 };
   },
   points: rhombusPoints,
-  draw: (w, W, H, a) => poly(w, rhombusPoints(W, H), a),
+  outline: diamondOutline,
+  draw: (w, W, H, a, _l, p) => drawPoly(w, 'node', rhombusPoints(W, H), p.diamondR, a),
 };
 
 /** v12 `hexagon` (`{{ }}`) with the axes corrected (D151): X padding to the width, Y to the height. */

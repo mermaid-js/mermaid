@@ -38,6 +38,11 @@ export interface Pads {
   /** `circlePadding` (added to the label diagonal) / `circleMinDiameter`. */
   readonly circlePad: number;
   readonly circleMin: number;
+  /**
+   * `diamondRadius`: how far each tip of a diamond is rounded off, along its sides (D909).
+   * Sharp tips when 0 or absent.
+   */
+  readonly diamondR?: number;
 }
 
 /** The smallest `hexagonSlant` drawn: a slant of 0 would put a hexagon's points at infinity. */
@@ -65,6 +70,7 @@ export function themePads(theme: Theme, pad: number): Pads {
     ringPad: padOf('doubleCirclePadding'),
     circlePad: padOf('circlePadding'),
     circleMin: theme.number('circleMinDiameter'),
+    diamondR: theme.number('diamondRadius'),
   };
 }
 
@@ -345,6 +351,72 @@ export const centred = (w: SvgWriter, W: number, H: number, a: Attrs, rx?: numbe
   drawRect(w, { x: -W / 2, y: -H / 2, width: W, height: H, rx }, a);
 export const poly = (w: SvgWriter, points: number[], a: Attrs): void =>
   w.outline('node', 'polygon', { points, ...a });
+
+/**
+ * Each corner of the closed polygon `points` as the three points of its rounding: where the
+ * outline leaves the side before it, the corner itself, and where it joins the side after it.
+ * The two are `r` from the corner along its sides, and never past a side's middle.
+ */
+function roundedCorners(points: readonly number[], r: number): number[][] {
+  const n = points.length;
+  const out: number[][] = [];
+  for (let i = 0; i < n; i += 2) {
+    const [x, y] = [points[i]!, points[i + 1]!];
+    const corner = [x, y];
+    for (const j of [(i + n - 2) % n, (i + 2) % n]) {
+      const [dx, dy] = [points[j]! - x, points[j + 1]! - y];
+      const k = Math.min(r / Math.hypot(dx, dy), 0.5);
+      corner.push(x + dx * k, y + dy * k);
+    }
+    out.push([corner[2]!, corner[3]!, x, y, corner[4]!, corner[5]!]);
+  }
+  return out;
+}
+
+/**
+ * The closed polygon `points` with every corner rounded by `r` (a theme's `diamondRadius`,
+ * D909), as path data: each corner is a quadratic curve between the points `r` from it along
+ * its two sides, with the corner as its control point.
+ */
+export function roundedPolyPath(w: SvgWriter, points: readonly number[], r: number): PathData {
+  const b = w.path();
+  roundedCorners(points, r).forEach(([sx, sy, cx, cy, ex, ey], i) => {
+    if (i === 0) b.moveTo(sx!, sy!);
+    else b.lineTo(sx!, sy!);
+    b.quadTo(cx!, cy!, ex!, ey!);
+  });
+  return b.close().done();
+}
+
+/**
+ * What {@link roundedPolyPath} draws as a closed polygon, each curve in `steps` straight
+ * pieces: the outline edges end on ({@link Shape.outline}).
+ */
+export function roundedPolygon(points: readonly number[], r: number, steps = 4): number[] {
+  const out: number[] = [];
+  for (const [sx, sy, cx, cy, ex, ey] of roundedCorners(points, r))
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const [a, b, c] = [(1 - u) * (1 - u), 2 * u * (1 - u), u * u];
+      out.push(a * sx! + b * cx! + c * ex!, a * sy! + b * cy! + c * ey!);
+    }
+  return out;
+}
+
+/**
+ * A polygon as `role`, its corners rounded by `r`: the `polygon` element itself while `r` is
+ * not above 0, so a theme without rounding draws what it always drew.
+ */
+export function drawPoly(
+  w: SvgWriter,
+  role: OutlineRole,
+  points: number[],
+  r: number | undefined,
+  a: Attrs
+): void {
+  if (r && r > 0) w.outline(role, 'path', { d: roundedPolyPath(w, points, r), ...a });
+  else w.outline(role, 'polygon', { points, ...a });
+}
 export const drawCircle = (
   w: SvgWriter,
   r: number,
