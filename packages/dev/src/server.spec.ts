@@ -133,4 +133,20 @@ describe('startServer', () => {
     expect((await call('/fonts/missing.woff2')).status).toBe(404);
     expect((await call('/fonts/..%2fpackage.json')).status).toBe(404);
   });
+
+  it('serves /fonts/recursive.css and the Recursive Variable font files (D914)', async () => {
+    const css = await call('/fonts/recursive.css');
+    expect(css.status).toBe(200);
+    expect(css.contentType).toContain('text/css');
+    expect(css.body).toContain("font-family: 'Recursive Variable'");
+    expect(css.body).toContain('font-weight: 300 1000');
+    expect(css.body).not.toContain('url(./files/');
+    expect(css.body).toContain('url(/fonts/recursive-latin-wght-normal.woff2)');
+
+    const recursive = await call('/fonts/recursive-latin-wght-normal.woff2');
+    expect(recursive.status).toBe(200);
+    expect(recursive.contentType).toBe('font/woff2');
+
+    expect((await call('/fonts/constructor.css')).status).toBe(404);
+  });
 });

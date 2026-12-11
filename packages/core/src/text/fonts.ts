@@ -6,6 +6,14 @@
  */
 export const DEFAULT_FONT_FAMILY = 'Arimo, Arial, "Liberation Sans", Helvetica, sans-serif';
 
+/**
+ * The font stack of the four redux themes (mermaid-js/mermaid-v13#1725, amends D895): Recursive,
+ * as in v12, then the default stack. A browser measures the font it draws with; in Node the
+ * measurer takes the first family with a table, so without `mermaid/fonts/recursive.json` in
+ * `fontTables` it measures with the Arimo table, and the site brings the font.
+ */
+export const REDUX_FONT_FAMILY = `"Recursive Variable", Recursive, ${DEFAULT_FONT_FAMILY}`;
+
 /** `text` without its trailing semicolons. A scan, as `/;+$/` retries a run from each position. */
 function trimSemicolons(text: string): string {
   let end = text.length;

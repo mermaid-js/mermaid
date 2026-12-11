@@ -27,6 +27,8 @@ const FILES = {
     '',
   ].join('\n'),
   'a/ok.mmd': 'flowchart LR\n  A[Alpha] --> B[Beta]\n',
+  // A theme with the default stack (D895): the redux themes put Recursive first (D914).
+  'a/arimo.mmd': '---\nconfig:\n  theme: default\n---\nflowchart LR\n  A[Alpha] --> B[Beta]\n',
   // The e2e page's plugins (#391): `fa:fa-bell` is in the static packs, `look: handDrawn` sketches.
   'a/icon.mmd': 'flowchart LR\n  A["fa:fa-bell Alert"] --> B[Beta]\n',
   'a/hand.mmd': '---\nconfig:\n  look: handDrawn\n---\nstateDiagram-v2\n  [*] --> A\n  A --> B\n',
@@ -219,7 +221,7 @@ test('the YAML fold toggle opens and folds a row before `---` and re-renders (D8
 test('the explorer loads Arimo and draws diagram labels in Arimo (D895, mermaid-js/mermaid-v13#1692)', async ({
   page,
 }) => {
-  await page.goto(explorer.url('a/ok.mmd'));
+  await page.goto(explorer.url('a/arimo.mmd'));
   await expect(diagramSvg(page)).toContainText('Alpha');
   const { checks, loadedKeys } = await page.evaluate(() => ({
     checks: [

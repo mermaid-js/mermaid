@@ -6,6 +6,7 @@
  */
 import type { ThemeSpec } from '../spec.ts';
 import { paletteSlots } from './palettes.ts';
+import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import reduxDarkColor from './redux-dark-color.ts';
 
 const INK = '#e8e9f7';
@@ -15,7 +16,14 @@ const theme: ThemeSpec = {
   ...reduxDarkColor,
   name: 'dark',
   family: 'indigo',
-  base: { ...reduxDarkColor.base, background: '#13141f', primaryTextColor: INK, lineColor: INK },
+  // The redux font is not inherited: this theme draws in the default stack (D914).
+  base: {
+    ...reduxDarkColor.base,
+    fontFamily: DEFAULT_FONT_FAMILY,
+    background: '#13141f',
+    primaryTextColor: INK,
+    lineColor: INK,
+  },
   palettes: {
     ...reduxDarkColor.palettes,
     // The chart series (D909): a soft indigo for the first, which is the bars of most charts,

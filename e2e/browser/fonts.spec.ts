@@ -1,8 +1,8 @@
 /**
- * Default font loading on the e2e page (mermaid-js/mermaid-v13#1692, D895):
- * Arimo (400 and 700, normal and italic) is loaded before any fixture is rendered or
- * photographed, and rendered labels actually draw in Arimo rather than falling through to
- * Liberation Sans or Arial.
+ * Font loading on the e2e page (mermaid-js/mermaid-v13#1692, D895, D914): Arimo (400 and 700,
+ * normal and italic) and Recursive Variable are loaded before any fixture is rendered or
+ * photographed, and rendered labels actually draw in the theme's first font rather than falling
+ * through to Liberation Sans or Arial.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { mermaidUrl } from '../helpers/util.ts';
@@ -66,8 +66,18 @@ test('Arimo is loaded before any fixture is photographed on e2e.html', async ({ 
   await assertArimoLoaded(page);
 });
 
-test('a rendered label draws in Arimo (not Liberation Sans or Arial)', async ({ page }) => {
-  await page.goto(mermaidUrl('flowchart LR\n  A[Alpha] --> B[Beta]', {}, false));
+/**
+ * Renders a flowchart in `theme` and asserts which font its first node label draws in: `family`
+ * is the CSS name, `platformName` how Blink names the font file (Recursive's variable file calls
+ * itself "Recursive Sans Linear …").
+ */
+async function assertLabelDrawsIn(
+  page: Page,
+  theme: string,
+  family: string,
+  platformName: RegExp
+): Promise<void> {
+  await page.goto(mermaidUrl('flowchart LR\n  A[Alpha] --> B[Beta]', { theme }, false));
   await page.waitForFunction(() => window.rendered === true);
 
   const fontFamily = await page.evaluate(() => {
@@ -80,12 +90,20 @@ test('a rendered label draws in Arimo (not Liberation Sans or Arial)', async ({ 
       .split(',')[0]
       ?.trim()
       .replace(/^["']|["']$/g, '')
-  ).toBe('Arimo');
+  ).toBe(family);
 
   const used = await platformFontsFor(page, '#block svg .node text');
   expect(used.length).toBeGreaterThan(0);
-  expect(used[0]?.familyName).toBe('Arimo');
+  expect(used[0]?.familyName).toMatch(platformName);
   expect(used[0]?.isCustomFont).toBe(true);
+}
+
+test('a rendered label draws in Arimo (not Liberation Sans or Arial)', async ({ page }) => {
+  await assertLabelDrawsIn(page, 'default', 'Arimo', /^Arimo$/);
+});
+
+test('a rendered label in a redux theme draws in Recursive (D914)', async ({ page }) => {
+  await assertLabelDrawsIn(page, 'redux', 'Recursive Variable', /^Recursive /);
 });
 
 test('openHarness waits for Arimo before exposing window.v13', async ({ page }) => {
