@@ -31,29 +31,49 @@ The core rules:
 - Core never reads the clock. A type that needs "now" (gantt) gets it from `RenderOptions.now`, which the `mermaid` API defaults to `Date.now()` at each call (R-API-8, D270, D275). The host time zone is an input, like the measured fonts: gantt's date arithmetic uses `Date`'s local-time methods, as v12 and the reference implementation do, so tests pin `TZ`.
 - Nothing is global. Plugin registration is held by a `Registry` instance that the public `mermaid` package owns (§12).
 
-## 2. Packages (R-PLUG-1, D25)
+## 2. Packages (R-PLUG-1, D25, D908)
 
 ```
 packages/
-  core/                 @mermaid-js/core      — pipeline, parser kit, measurer, layout, SvgWriter, theme, config
-  diagram-flowchart/    @mermaid-js/diagram-flowchart — parser, model, graph builder, shapes, renderer
-  mermaid/              mermaid               — public API (render/parse/initialize/run/…), Registry,
-                                                DOM adapter (run, mount), the CDN plugin queue, bundles
+  core/                 @mermaid-js/core      — pipeline, parser kit, measurer, layout (layered, tree, compass, swimlane), SvgWriter, theme, config
+  shared/               @mermaid-js/shared    — subpath helpers shared by several diagram types (never a root barrel)
+  diagram-<type>/       @mermaid-js/diagram-<type> — one package per diagram type (34 total): parser, model, layout, renderer, ./language facet
+  mermaid-base/         @mermaid-js/mermaid-base — public API (createMermaid/render/prepare/renderSync/preload/parse/run/mount), Registry,
+                                                first-party detectors, DOM adapter, CDN plugin queue; no diagram packages, no default instance (D908)
+  mermaid/              mermaid               — generated table of all 34 first-party diagram loaders, default instance, mermaid/slim,
+                                                mermaid CLI, standard CDN build (D908, D910)
+  mermaid-max/          @mermaid-js/mermaid-max — independent default instance pre-registering all eight public browser-compatible first-party
+                                                plugins and layouts as lazy loaders, max defaults (HTML labels off, html in secure), max CDN build (D908, D909)
+  layout-elk/           @mermaid-js/layout-elk — optional ELK layout engine (D171)
+  layout-tidy-tree/     @mermaid-js/layout-tidy-tree — optional non-layered tidy-tree layout engine (D888)
+  layout-grid/          @mermaid-js/layout-grid — optional grid layout engine, moved out of core (D912)
+  plugin-hand-drawn/    @mermaid-js/plugin-hand-drawn — optional roughjs sketch extension (D300, D909)
+  plugin-html-labels/   @mermaid-js/plugin-html-labels — optional DOMPurify HTML labels extension (D694, D909)
+  plugin-icons/         @mermaid-js/plugin-icons — optional Iconify icon extension (D291, D909)
+  plugin-interactions/  @mermaid-js/plugin-interactions — v12 click callbacks, actor menus, hover/fold interactions (§12.3, D909)
+  plugin-math/          @mermaid-js/plugin-math — optional MathJax TeX math extension (D178)
+  plugin-autoload/      @mermaid-js/plugin-autoload — Node-only package.json plugin scanner (D589; not in any tier)
+  language-*/           @mermaid-js/language-{service,server,service-codemirror,service-monaco} — editor tooling (M2.5, §4.5; not in any tier)
   conformance/          (private) parity oracle, corpus runners, normalisers — devDeps: mermaid@12
-  bench/                (private) successor of mermaid-v13-approches harness (R-TEST-7)
-  plugin-interactions/  @mermaid-js/plugin-interactions — v12 click callbacks as an extension plugin (§12.3)
+  bench/                (private) size and speed gates (R-TEST-7)
 tools/
   gen-metrics/          font metric table generator (§5.2)
   gen-config/           schema → per-package defaults + config reference doc (§9)
   gen-grammar/          grammar file → dev-only oracle parser, fuzz sentences, highlighters, syntax docs (§4.4)
 ```
 
-Later milestones add the `core/ascii` subpath and a `mermaid` CLI bin (M2, §6.3), `packages/language-service`, `language-service-codemirror`, `language-service-monaco` and `language-server` (M2.5, §4.5), `packages/diagram-<type>` (M3+) and `packages/plugin-elk|math|icons|handdrawn`.
+**Distribution tiers (D908, D909).** Inside the `@mermaid-js` scope, a name starting with `mermaid-` is an installable entry point; building blocks start with `diagram-`, `layout-`, or `plugin-`. Each tier builds on the one below it:
+
+| Package | Holds | Depends on |
+| --- | --- | --- |
+| `@mermaid-js/mermaid-base` | Public API (`createMermaid`, `render`, `prepare`, `renderSync`, `preload`, `parse`, `run`, `mount`), registry, first-party detectors, DOM adapter; no diagram types and no default instance | `@mermaid-js/core` (may also import `@mermaid-js/shared` subpaths) |
+| `mermaid` | Generated table of all 34 first-party diagram loaders, default instance, `mermaid/slim`, `mermaid` CLI, standard CDN build | `@mermaid-js/mermaid-base`, `@mermaid-js/core`, the 34 `@mermaid-js/diagram-*` packages |
+| `@mermaid-js/mermaid-max` | Lazy registration of all eight public browser-compatible first-party plugins and layouts, max defaults (HTML labels off, `html` in `secure`), own default instance, max CDN build | `mermaid`, `@mermaid-js/mermaid-base`, `@mermaid-js/plugin-hand-drawn`, `@mermaid-js/plugin-html-labels`, `@mermaid-js/plugin-icons`, `@mermaid-js/plugin-interactions`, `@mermaid-js/plugin-math`, `@mermaid-js/layout-elk`, `@mermaid-js/layout-tidy-tree`, `@mermaid-js/layout-grid` |
 
 `core` exports these subpaths so diagram packages can import only what they need:
 
 - `@mermaid-js/core/parser-kit`
-- `/layout`
+- `/layout` (`layered`, `tree`, `compass`, `swimlane`; `grid` moved out to `@mermaid-js/layout-grid`, D912)
 - `/svg`
 - `/svg/framed` and `/svg/folded`: the open and folded block shapes of embedded diagrams (ADR-15), imported by host diagrams only, so they stay outside the core bundle
 - `/text`
@@ -64,19 +84,28 @@ Later milestones add the `core/ascii` subpath and a `mermaid` CLI bin (M2, §6.3
 - `/text/markdown-warning`: `readLabel`, `labelSource` with the `MARKDOWN_NOT_READ` warning (D800, §5.3). Core's index does not re-export it, so it stays outside the core bundle (D557); the diagrams import it
 - `/text/font-tables`: the check and the table measurer of integrator font tables (D645). No diagram package imports it; `mermaid` loads it as a chunk of its own, only when `fontTables` is set, so it stays outside the core bundle (R-PERF-1)
 
-`mermaid` exports (M3.5, §12.4):
+Tier entry exports (M3.5, §12.4, D908–D913):
 
-- `.`: the public API, the same `dist/index.js` in Node and in browsers. It reads no `node_modules`: plugins are registered in code or by `@mermaid-js/plugin-autoload` (D585, D589).
-- `/slim`: the API without the first-party diagram loaders (only the diagrams passed to `createMermaid` render, as plugin objects or as lazy loaders by id, D587).
-- `dist/mermaid.esm.min.mjs` and `dist/mermaid.min.js`: the CDN build (D162), not in `exports`; `unpkg`/`jsdelivr` point at the loader.
+- `@mermaid-js/mermaid-base`: `.` exports `createMermaid({ diagrams })` and the public API types (D587, D908); `./internal` is the workspace-internal factory and extension registration seam used by `mermaid` and `@mermaid-js/mermaid-max`. No CDN build.
+- `mermaid`:
+  - `.`: the public API and default instance (`dist/index.js`), identical in Node and browsers. It reads no `node_modules` (D585, D589), defaults `startOnLoad` to `false` on npm (D911), and ships no source maps (D913).
+  - `./slim`: re-exports `@mermaid-js/mermaid-base` (D587, D908).
+  - `./dist/mermaid.esm.min.mjs` and `./dist/mermaid.esm.mjs`: the recommended code-split lazy ESM CDN build (D910).
+  - `./dist/mermaid.min.js` and `./dist/mermaid.js`: self-contained single-file classic IIFE CDN builds with all 34 first-party diagrams and third-party licence notices inline, no lazy chunks (D910, amending D162); `unpkg`/`jsdelivr` point to `./dist/mermaid.min.js`.
+  - `./dist/mermaid.core.mjs`: thin ESM re-export of `./index.js` kept for bundler consumers (D910).
+- `@mermaid-js/mermaid-max`:
+  - `.`: the same public API surface as `mermaid` with its own independent default instance, `startOnLoad: false` on npm (D911), and all eight browser plugins/layouts registered as lazy loaders (D908, D909).
+  - Max CDN build: self-contained lazy ESM folder (`dist/mermaid-max.esm.min.mjs`, `dist/mermaid-max.esm.mjs`, and `dist/chunks/` containing core, all 34 diagrams, and lazy chunks for all eight plugins/layouts, with licence notices and no source maps; D908, D910, D913).
 
-**Allowed dependency directions:**
+**Allowed dependency directions** (enforced by eslint `mermaid/import-boundaries`):
 
-- `diagram-*` → `core`.
-- `mermaid` → `core` + `diagram-*`.
-- `core` imports nothing.
-- `diagram-*` never imports another `diagram-*`. This carries over the v12 isolation rule, and is now enforced with an eslint `no-restricted-imports` rule.
-- `core` and `diagram-*` import no `node:` module (R-ARCH-1). In `mermaid`, only the CLI bin (`src/cli.ts`, `src/cli-plugins.ts`) may.
+- `core` imports nothing outside itself.
+- `shared` → `core`.
+- `diagram-*` → `core` + `shared` subpaths. Never another `diagram-*`.
+- `mermaid-base` → `core` + `shared` subpaths.
+- `mermaid` → `mermaid-base` + `core` + `diagram-*` (never `shared`, so shared helpers load only with the diagrams that use them).
+- `mermaid-max` → `mermaid` + `mermaid-base` + `core` + `plugin-*` + `layout-*` (never `shared`).
+- `core`, `shared`, `diagram-*`, `mermaid-base` and `mermaid-max` import no `node:` module (R-ARCH-1). In `mermaid`, only the CLI bin (`src/cli.ts`, `src/cli-plugins.ts`) may.
 
 ## 3. Public API and runtime flow (R-API-*, R-COMPAT-5)
 
@@ -801,7 +830,8 @@ Plugins are registered in code (D585). `mermaid` discovers nothing: it reads no 
 | First-party, any env | `mermaid` depends on all `@mermaid-js/diagram-*`. A generated `registry.gen.ts` holds `{ id, detector (static import, tiny), load: () => import('@mermaid-js/diagram-x') }`. Bundlers code-split per type (R-PLUG-4). |
 | In code, any env | `registerExternalDiagrams()` (R-PLUG-6) and `registerLayoutLoaders()`: `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`. A diagram package's main export is a lazy descriptor (D586, §12.1), so every bundler puts the detector in the app's scripts and the entry in its own chunk, with no build plugin; extensions are registered the same way. `e2e/platform/explicit-registration.spec.ts` builds this on Vite, webpack, Rollup and esbuild, and with npm. |
 | Node, on request | `@mermaid-js/plugin-autoload` (D589), Node only. It scans when the app calls `await autoload(mermaid, { root? })` and registers what it finds, in package-name order, one `registerExternalDiagrams` call per package. The root is the nearest directory at or above `process.cwd()` whose `package.json` has a `name` or a dependency field (type-marker files such as `dist/package.json` are walked past). Only the packages the root `package.json` declares are read (the keys of its `dependencies`, `devDependencies`, `optionalDependencies` and `peerDependencies`, D589), each at `<root>/node_modules/<key>`; `node_modules` is never listed and ancestor folders are never read. An npm alias is found under its key and reported under the name in its own `package.json`; a declared package that is not installed is skipped silently, and a package hoisted there without being declared is not found. Every manifest path must resolve inside its package, through symlinks too (D157's confinement), and each discovery-time import (detectors, extension entries) has a 5 s limit. A package that fails is skipped with a `PLUGIN_SKIPPED` warning that `autoload` returns, never a thrown error. A root without `node_modules` (a server deployed as a bundle) or without a readable `package.json` gives a warning meant for a log, never one on renders. The scan only reads files; `scanPlugins` is exported for tools, and the language server uses it behind its own opt-in (`plugins: true`, D157, D577, D579). The `mermaid` CLI registers one package with `--plugin <package>` (repeatable) and runs autoload with `--autoload`, importing the package from the project at run time so the bin keeps no dependency (R-PERF-2). |
-| CDN | `dist/mermaid.esm.min.mjs` (ESM, a chunk per lazy module) and the classic loader `dist/mermaid.min.js` (D162). First-party chunks lazy-load from `cdnBase` (default: the directory `mermaid` itself was loaded from; `initialize({ cdnBase })`, or `data-cdn-base` on the `mermaid.min.js` tag, which loads the whole build from there, D163). For the ESM build, a `cdnBase` other than the entry's own directory still applies but warns that the shared core chunks load a second time; `data-cdn-base` is the way to move the whole build. The loader is a classic script that `import()`s the ESM file, so the browser needs ES2022 module support (R-ARCH-8). Third-party scripts push themselves onto `globalThis.mermaidPlugins`, before or after `mermaid` (D167): `mermaid` drains the queue at startup and replaces `push`, and each entry registers on its own (anything `registerExternalDiagrams` takes, with its npm `package` name, which names it in warnings; without one the manifest id, then the plugin id stands in, with a console warning; or a seam entry). Every API object of the build, `createMermaid()` ones too, takes every entry, earlier ones included, and `initialize({ cdnBase })`. A second copy of the build on one page finds the queue connected, warns once, and leaves the queue, `globalThis.mermaid` and the startOnLoad render to the first. Never loaded from diagram text (R-PLUG-7). |
+| CDN (`mermaid`) | Five files in `dist/` (D910 amending D162; D163, D911, D913): `mermaid.esm.min.mjs` and `mermaid.esm.mjs` (recommended lazy ESM with chunks under `chunks/` and `chunks/esm/`), `mermaid.min.js` and `mermaid.js` (self-contained single-file classic IIFE bundles with all 34 first-party diagrams and third-party licence notices inline, no lazy chunks, for backwards compatibility, `file://` pages and non-ESM hosts), and `mermaid.core.mjs` (thin ESM re-export of `./index.js` for bundlers). The old `cdn-loader.ts` stub and `data-cdn-base` attribute are deleted (D910). Lazy ESM chunks load from `cdnBase` (default: the directory of the ESM entry; `initialize({ cdnBase })` moves chunks, warning if different from the entry's directory because shared core chunks load twice; never loaded from diagram text, R-PLUG-7). `startOnLoad` defaults to `true` in all CDN builds and `false` in npm entries (D911); no source maps are emitted (D913). Third-party scripts push themselves onto `globalThis.mermaidPlugins`, before or after `mermaid` (D167), in both ESM and classic IIFE builds: `mermaid` drains the queue at startup and replaces `push`, and each entry registers on its own (anything `registerExternalDiagrams` takes, with its npm `package` name, which names it in warnings; without one the manifest id, then the plugin id stands in, with a console warning; or a seam entry). Every API object of the build, `createMermaid()` ones too, takes every entry, earlier ones included, and `initialize({ cdnBase })`. A second copy of the build on one page finds the queue connected, warns once, and leaves the queue, `globalThis.mermaid` and the `startOnLoad` render to the first. |
+| CDN (`@mermaid-js/mermaid-max`) | Self-contained lazy ESM folder (`dist/mermaid-max.esm.min.mjs`, `dist/mermaid-max.esm.mjs`, and `dist/chunks/`) holding core, all 34 first-party diagrams, and lazy chunks for all eight browser-compatible plugins and layout engines (`plugin-hand-drawn`, `plugin-html-labels`, `plugin-icons`, `plugin-interactions`, `plugin-math`, `layout-elk`, `layout-tidy-tree`, `layout-grid`) with third-party licence notices and no source maps (D908, D909, D910, D911, D913). Works when copied to another host; `startOnLoad` defaults to `true`; no single-file classic IIFE build (D910). |
 
 **The CDN queue's seam.** The queue hands its entries to one internal seam (`addDiscovered` in `mermaid/src/discovery.ts`; the name is from the time `mermaid` discovered plugins): a list of `{ kind: 'plugin', package, plugin }` or `{ kind: 'layout', package, names, loader }`. Queued diagrams stay lazy (detector now, entry on first detection, with no time limit); queued extensions load when they are queued. A queued layout registers its names lazily (`elk`/`elk.*` take over the built-in aliases; `layered` and `dagre` stay first-party). The skips go into the next draw that succeeds as `PLUGIN_SKIPPED` warnings. Draws wait for a queued entry still loading at most 5 s, then render without it with a `PLUGIN_SKIPPED` warning that names the package; a late registration still lands for later draws. The extension entries of one hand-over load in parallel.
 

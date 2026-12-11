@@ -80,10 +80,14 @@ What most integrators have to change:
    ([Hand-drawn look](#hand-drawn-look)).
 8. Render errors are thrown as `MermaidError`; nothing is drawn into the page for you
    ([Errors](#errors-and-the-error-image)).
-9. `mermaid.min.js` is now a small loader that imports the ES module build: the browser needs
-   ES2022 module support, and the `chunks/` folder must be served next to it. Plugins are
-   registered in code (in Node, `@mermaid-js/plugin-autoload` can do it) and found through
-   `globalThis.mermaidPlugins` on a CDN ([Loading and plugins](#loading-and-plugins)).
+9. `mermaid.esm.min.mjs` is the recommended lazy ES module CDN build (requires ES2022 module
+   support; serve `chunks/` next to it). `mermaid.min.js` and `mermaid.js` remain single-file
+   classic IIFE bundles with every first-party diagram for backwards compatibility (D910, amending
+   D162). On npm, `startOnLoad` is now off by default (D911). For v12's built-in plugins
+   (`hand-drawn`, `html-labels`, `icons`, `interactions`, `math`, `elk`, `tidy-tree`, `grid`),
+   switch to `@mermaid-js/mermaid-max` or register plugins in code (in Node,
+   `@mermaid-js/plugin-autoload` can do it; on a CDN, `globalThis.mermaidPlugins` still works)
+   ([Loading and plugins](#loading-and-plugins)).
 10. Font Awesome's CSS no longer draws `fa:fa-car` in labels: register an icon pack (for example
     `@iconify-json/fa6-solid` as `fa`) and `@mermaid-js/plugin-icons` ([Icons](#icons)).
 
@@ -91,51 +95,64 @@ What most integrators have to change:
 
 | v12 | v13 | Why |
 | --- | --- | --- |
-| One `mermaid` package with every diagram type and its dependencies (d3, dagre, DOMPurify, khroma, KaTeX, …) | `mermaid` depends on `@mermaid-js/core` (pipeline, parser kit, layout, SVG writer, text, themes, config) and one `@mermaid-js/diagram-<type>` package per diagram type. `mermaid` has no other runtime dependencies | Small, DOM-free bundles (R-PERF-1, R-PERF-2) |
-| ESM, IIFE (`mermaid.min.js`) and "tiny" builds | Each package ships its compiled ES modules (`dist/`), Node 20 or newer. `mermaid` also ships a CDN build: `dist/mermaid.esm.min.mjs` with a chunk per diagram type, and `dist/mermaid.min.js`, a classic-script loader for it ([Loading and plugins](#loading-and-plugins)). There is no full non-lazy IIFE and no tiny build | D162, R-ARCH-8 |
+| One `mermaid` package with every diagram type and its dependencies (d3, dagre, DOMPurify, khroma, KaTeX, …) | Three distribution tiers (D908, D909): `@mermaid-js/mermaid-base` (public API, registry, detectors, DOM adapter; no diagram types), `mermaid` (all 34 first-party `@mermaid-js/diagram-*` packages, zero third-party runtime dependencies — recommended default), and `@mermaid-js/mermaid-max` (all 34 diagrams plus all 8 browser plugins and layouts pre-registered lazily, for v12 parity) | Small, DOM-free bundles and one-import v12 parity (R-PERF-1, R-PERF-2, D908, D909) |
+| ESM, IIFE (`mermaid.min.js`) and "tiny" builds | Each package ships its compiled ES modules (`dist/`), Node 20 or newer, with no source maps (D913). `mermaid` ships five CDN files (D910, amending D162): `dist/mermaid.esm.min.mjs` and `dist/mermaid.esm.mjs` (recommended lazy ESM with `chunks/`), `dist/mermaid.min.js` and `dist/mermaid.js` (self-contained single-file classic IIFE bundles with all 34 first-party diagrams for backwards compatibility), and `dist/mermaid.core.mjs` (bundler ESM entry). `@mermaid-js/mermaid-max` ships a self-contained lazy ESM CDN build (`dist/mermaid-max.esm.min.mjs`). There is no `@mermaid-js/tiny` build: install `@mermaid-js/mermaid-base` with only the diagram packages you use ([Loading and plugins](#loading-and-plugins)) | D908, D910, D913, R-ARCH-8 |
 | `mermaid@latest`, released from `develop` | Betas are released with dist-tag `v13-beta` only, so `mermaid@latest` stays v12: install `mermaid@v13-beta`. The alphas (`13.0.0-alpha.N`, dist-tag `v13-alpha`, D159) were followed by the betas, `13.0.0-beta.N` (D886) | R-REL-2, R-REL-3, D28, D159, D886, D887 |
 | No language-service or editor packages | Editor support is published as packages: `@mermaid-js/language-service` (editor-agnostic), `@mermaid-js/language-server` (LSP over stdio), and the adapters `@mermaid-js/language-service-codemirror` (CodeMirror 6) and `@mermaid-js/language-service-monaco` (Monaco). The adapters ship the generated first-paint grammars, one lazily loaded file per diagram type; the diagram packages ship none | R-LANG-2, D135, D158 |
-| `@mermaid-js/layout-elk` | Same name, a 13.x line. Register it as in v12 (`mermaid.registerLayoutLoaders(elkLayouts)`); without it `layout: elk` draws with the built-in engine and warns `ELK_NOT_INSTALLED` ([ELK](#elk)) | R-PLUG-8, D171 |
-| `@mermaid-js/layout-tidy-tree` | Same name, a pure TypeScript 13.x port of van der Ploeg's non-layered tidy tree. Register it with `mermaid.registerLayoutLoaders(tidyTreeLayouts)`; without it `layout: tidy-tree` draws with the diagram's default engine and warns `TIDY_TREE_NOT_INSTALLED` ([Mindmap](#mindmap)) | R-PLUG-8, D888 |
-| `layout: grid`, built into v12 `mermaid` (and early 13.0 betas) | `@mermaid-js/layout-grid`, an optional layout package with zero runtime dependencies (also bundled in `@mermaid-js/mermaid-max`). Register it with `mermaid.registerLayoutLoaders(gridLayouts)`; without it `layout: grid` draws with the diagram's default engine and warns `GRID_NOT_INSTALLED` ([The grid layout](#the-grid-layout)) | R-PLUG-8, #1704 |
-| `look: handDrawn`, drawn by roughjs inside `mermaid` | `@mermaid-js/plugin-hand-drawn`, an optional extension with roughjs 4.6.6 as its one dependency. Register it to enable it; without it `look: handDrawn` draws the plain diagram and warns `LOOK_REMOVED` ([Hand-drawn look](#hand-drawn-look)) | R-PLUG-8, D300 |
-| HTML labels (`htmlLabels: true`, the flowchart default), drawn by `mermaid` and sanitised by DOMPurify | `@mermaid-js/plugin-html-labels`, an optional extension with DOMPurify as its one dependency. Without it labels are SVG text ([HTML labels](#html-labels)) | D694 |
+| `@mermaid-js/layout-elk` | Same name, a 13.x line (also pre-registered lazily in `@mermaid-js/mermaid-max`). Register it with `mermaid.registerLayoutLoaders(elkLayouts)` or use `@mermaid-js/mermaid-max`; without it `layout: elk` draws with the built-in engine and warns `ELK_NOT_INSTALLED` ([ELK](#elk)) | R-PLUG-8, D171, D908 |
+| `@mermaid-js/layout-tidy-tree` | Same name, a pure TypeScript 13.x port of van der Ploeg's non-layered tidy tree (also pre-registered lazily in `@mermaid-js/mermaid-max`). Register it with `mermaid.registerLayoutLoaders(tidyTreeLayouts)` or use `@mermaid-js/mermaid-max`; without it `layout: tidy-tree` draws with the diagram's default engine and warns `TIDY_TREE_NOT_INSTALLED` ([Mindmap](#mindmap)) | R-PLUG-8, D888, D908 |
+| `layout: grid`, built into v12 `mermaid` (and early 13.0 betas) | `@mermaid-js/layout-grid`, an optional layout package with zero runtime dependencies (also pre-registered lazily in `@mermaid-js/mermaid-max`). Register it with `mermaid.registerLayoutLoaders(gridLayouts)` or use `@mermaid-js/mermaid-max`; without it `layout: grid` draws with the diagram's default engine and warns `GRID_NOT_INSTALLED` ([The grid layout](#the-grid-layout)) | R-PLUG-8, D912, #1704 |
+| `look: handDrawn`, drawn by roughjs inside `mermaid` | `@mermaid-js/plugin-hand-drawn`, an optional extension with roughjs 4.6.6 as its one dependency (also pre-registered lazily in `@mermaid-js/mermaid-max`). Register it or use `@mermaid-js/mermaid-max`; without it `look: handDrawn` draws the plain diagram and warns `LOOK_REMOVED` ([Hand-drawn look](#hand-drawn-look)) | R-PLUG-8, D300, D908 |
+| HTML labels (`htmlLabels: true`, the flowchart default), drawn by `mermaid` and sanitised by DOMPurify | `@mermaid-js/plugin-html-labels`, an optional extension with DOMPurify as its one dependency (also pre-registered in `@mermaid-js/mermaid-max`, off by default — enable with `initialize({ htmlLabels: true })`, D909). Without it labels are SVG text ([HTML labels](#html-labels)) | D694, D909 |
 | `@mermaid-js/mermaid-zenuml` (external package wrapping `@zenuml/core`) | `@mermaid-js/diagram-zenuml`, a first-party zero-dependency plugin built into `mermaid` lazily ([ZenUML](#zenuml)) | R-ARCH-1, R-PERF-1 |
 | The example diagram package | Not ported in M1 | |
 
 ## Loading and plugins
 
-### The CDN script (`mermaid.min.js`)
+### The CDN builds (`mermaid.esm.min.mjs`, `mermaid.min.js`, and `@mermaid-js/mermaid-max`)
 
-v12's `mermaid.min.js` was one IIFE with every diagram type in it. In v13 it is a loader of
-under 1 KB gz (D162): it sets `globalThis.mermaid` at once, then `import()`s
-`mermaid.esm.min.mjs` from its own directory, and each diagram type, theme and text-output entry
-loads from `chunks/` on first use. Both v12 tags keep working:
+`mermaid` ships five CDN files in `dist/` (D910, amending D162), and `@mermaid-js/mermaid-max`
+ships its own self-contained lazy ES module folder (D908, D909). All CDN builds keep
+`startOnLoad: true` by default (D911) and emit no source maps (D913):
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/mermaid@v13-beta/dist/mermaid.min.js"></script>
-<script>mermaid.initialize({ startOnLoad: true });</script>
-
+<!-- Recommended: lazy ES module build (loads diagram chunks on first use) -->
 <script type="module">
-  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@v13-beta/dist/mermaid.esm.min.mjs';
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs';
 </script>
+
+<!-- Full v12 plugin parity on CDN (lazy ES module build with plugins and layouts) -->
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/@mermaid-js/mermaid-max@13/dist/mermaid-max.esm.min.mjs';
+</script>
+
+<!-- Legacy classic script tag (self-contained single-file IIFE, all 34 diagrams, no plugins) -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.min.js"></script>
 ```
 
-- **The browser needs ES2022 module support** (R-ARCH-8): the loader is a classic script, but
-  everything it loads is an ES module. There are no polyfills and no fallback build.
-- **Serve `chunks/` next to the file.** If you self-host, copy the whole `dist/` folder
-  (`mermaid.min.js`, `mermaid.esm.min.mjs` and `chunks/`), not just one file. A bare package URL
-  (`https://unpkg.com/mermaid@13`) works: the loader then looks in `dist/`.
-- **Chunks from somewhere else (D163).** Put `data-cdn-base="https://mirror.example/mermaid/"`
-  on the `mermaid.min.js` tag to load the whole build (ESM file and every chunk) from that base.
-  With the ES module build, `initialize({ cdnBase })` moves the lazy chunks; a base other than
-  the ESM file's own directory works but warns, because the shared core chunks then load twice.
-  `cdnBase` is integrator-only: front matter and `%%{init}%%` cannot set it, and no URL in
-  diagram text ever leads to a load (R-PLUG-7).
-- Calls made before the build has loaded (`initialize`, `run`, `render`, …) are queued and
-  replayed in order; the async ones return the real result. `renderSync`, `detectType`,
-  `supportsFormat` and `mount` throw until it has loaded: call them after `await
-  mermaid.preload()`.
+- **Recommended: lazy ES module (`mermaid.esm.min.mjs` / `mermaid.esm.mjs`).** Loads only core
+  up front and fetches each diagram type, theme and text-output entry from `chunks/` (or
+  `chunks/esm/` for the non-minified file) on first use. Requires ES2022 module support (R-ARCH-8).
+  When self-hosting, copy the whole `dist/` folder (`mermaid.esm.min.mjs` and `chunks/`).
+- **Chunks from somewhere else (D163).** With the ES module build, `initialize({ cdnBase })`
+  sets the base URL for lazy chunks; a base other than the ESM file's own directory works but
+  warns, because shared core chunks then load twice. `cdnBase` is integrator-only: front matter
+  and `%%{init}%%` cannot set it, and no URL in diagram text ever leads to a load (R-PLUG-7).
+- **Max CDN build (`@mermaid-js/mermaid-max`).** `dist/mermaid-max.esm.min.mjs` (and non-minified
+  `dist/mermaid-max.esm.mjs`) with its own self-contained `chunks/` folder holding all 34
+  diagrams plus lazy chunks for all eight browser plugins and layout engines (D908, D909, D910).
+  Starts as light as `mermaid` on plain diagrams and works when copied to another host.
+- **Classic single-file IIFE (`mermaid.min.js` / `mermaid.js`).** Self-contained classic IIFE
+  bundles containing all 34 first-party diagrams and third-party licence notices with no lazy
+  chunks (D910, amending D162). Kept for backwards compatibility with existing v10–v12 `<script>`
+  tags, `file://` pages and non-ESM hosts; they include no extension plugins, and new pages
+  should use `mermaid.esm.min.mjs` instead. `globalThis.mermaidPlugins` (D167) works in both
+  the ESM and classic IIFE builds.
+- **Bundler compatibility (`mermaid.core.mjs`).** Kept as a thin ESM re-export of `dist/index.js`
+  for tools that import the v12 filename directly (D910).
+- **Coming from an earlier v13 beta:** the 1 KB classic loader (`cdn-loader.ts`) and its
+  `data-cdn-base` script attribute are removed (D910). Use `mermaid.esm.min.mjs` with
+  `initialize({ cdnBase })` for lazy loading, or `mermaid.min.js` for standalone classic scripts.
 
 ### Plugins (R-PLUG-5)
 
@@ -218,7 +235,7 @@ test checks them against the mermaid@12 declarations.
 | — | New: `renderSync(text, { availableWidth })` fits graph layouts to a width (R-LAYOUT-5) | R-LAYOUT-5 |
 | `registerExternalDiagrams([{ id, detector, loader }])` where the loader returns a v12 `DiagramDefinition` (parser, db, D3 renderer) | Same call shape, but the loader returns a v13 diagram plugin `{ id, detector, parse, layout?, render }`. v12 diagram definitions do not run in v13 | D35, R-PLUG-2 |
 | `registerLayoutLoaders([{ name, loader, algorithm? }])` where the loader returns a DOM renderer | `registerLayoutLoaders([{ name, loader }])` where the loader returns a layout engine `(graph, ctx?) → LayoutModel`; selected with `layout:` | R-LAYOUT-2 |
-| `layout: elk` / `elk.<algorithm>` uses the ELK package | Laid out by `@mermaid-js/layout-elk` once registered (`mermaid.registerLayoutLoaders(elkLayouts)`, as in v12; it registers v12's seven names plus `elk.layered` and `elk.radial`); without it, drawn with the built-in `layered` engine and one `ELK_NOT_INSTALLED` warning naming the package | DESIGN §6.1, D171, D173 |
+| `layout: elk` / `elk.<algorithm>` uses the ELK package | Laid out by `@mermaid-js/layout-elk` once registered (`mermaid.registerLayoutLoaders(elkLayouts)`, as in v12; it registers v12's seven names plus `elk.layered` and `elk.radial`), or out of the box with `@mermaid-js/mermaid-max`; without it, drawn with the built-in `layered` engine and one `ELK_NOT_INSTALLED` warning naming the package | DESIGN §6.1, D171, D173, D908 |
 | `registerIconPacks([{ name, icons } \| { name, loader }])` | Same call shape and quirks (`name` overrides the pack's `prefix`; a loader may return the pack itself). Packs belong to one `mermaid` object (`createMermaid()`), not the page, and are drawn by `@mermaid-js/plugin-icons`. Loaders run in `prepare()`/`render()` only for a diagram that names their pack, or in the new `preload({ iconPacks })`; a rejecting loader no longer fails the render. See [Icons](#icons) | R-API-2, R-API-3, D290, D294, D299 |
 | `setParseErrorHandler(fn)` or `mermaid.parseError = fn` gets the raw error | Both deprecated and still the same hook; `fn` gets the `MermaidError` of a failed `parse()` or `render()`, and of each element `run()` fails to draw | R-API-4 |
 | `initialize()` replaces the site config | Same: it swaps in a new frozen defaults object; renders already started keep the old one | R-ARCH-4, D72 |
@@ -974,9 +991,10 @@ input.
 
 ### ELK
 
-`@mermaid-js/layout-elk` keeps its v12 name and registration snippet (D171). It ports v12
-develop's ELK adapter on the same elkjs version (0.12.0), with every `elk.*` key, the presets and
-the passes (D174). Parity is with v12's ELK options, not its pixels.
+`@mermaid-js/layout-elk` keeps its v12 name and registration snippet (D171), and is also
+pre-registered lazily in `@mermaid-js/mermaid-max` (D908). It ports v12 develop's ELK adapter on
+the same elkjs version (0.12.0), with every `elk.*` key, the presets and the passes (D174).
+Parity is with v12's ELK options, not its pixels.
 
 | v12 | v13 | Why |
 | --- | --- | --- |
@@ -1899,7 +1917,8 @@ the version. The differences:
 
 - **The version** is `v` and the version of the `mermaid` package that renders it
   (`v13.0.0-alpha.1`), the same value as the root's `data-mermaid-version`. v12's `-tiny`
-  suffix is gone: v13 has no tiny build.
+  suffix is gone: v13 has no tiny build — use `@mermaid-js/mermaid-base` with only the diagram
+  packages you need (D908).
 - **`showInfo`** is accepted and draws nothing extra, as in v12, with no warning.
 - **`title`**, in the text or the front matter, is drawn nowhere, as in v12 (D218).
   **`accTitle` and `accDescr`**, which v12 parsed and then ignored, now give the SVG its
