@@ -31,6 +31,7 @@ import { parseGenericTypes, REFERENCES } from '@mermaid-js/shared/parser/generic
 import type { ErRenderContext } from './context.ts';
 import { END_CELLS, erMetrics } from './ends.ts';
 import { nameWrap } from './name-wrap.ts';
+import { sizeKey } from './size-keys.ts';
 
 /** A band of a table: its offset from the table's top (or left) border and its size. */
 export interface Band {
@@ -150,21 +151,6 @@ interface Measure {
 
 /** The smallest rank gap in cells that holds both ends of a line with line cells between. */
 const ENDS_GAP = 2 * END_CELLS + 2;
-
-type SizeKey = 'nodeSpacing' | 'rankSpacing' | 'minEntityWidth';
-
-/**
- * D118, D124: a px size key as the builder reads it. In px every value counts, the generated
- * v12 default included. In cells only a value the author set converts; v12's px defaults (140,
- * 80, 100) do not, and the cell profile's own spacing and width apply. The resolved config
- * already carries the section defaults, so a value equal to the generated default counts as
- * not set (D124: setting it to exactly that value draws as not setting it).
- */
-function sizeKey(units: UnitProfile, length: ConfigLength, key: SizeKey): number | undefined {
-  const px = length(key);
-  if (px === undefined || units.grid === undefined) return px;
-  return px === erConfigDefaults[key] ? undefined : px;
-}
 
 /**
  * D116: `er.entityPadding` (px) pads every table cell, across and down, in place of the
