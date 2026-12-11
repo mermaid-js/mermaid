@@ -358,7 +358,7 @@ describe('the CDN entry (D163, D167)', () => {
     cdn.default.initialize({ cdnBase: 'https://cdn.example/npm/mermaid@13/dist?v=1#top' });
     expect(await chunk()).toBe('https://cdn.example/npm/mermaid@13/dist/chunks/x.mjs');
     // Only a present cdnBase key changes it.
-    cdn.initialize({ theme: 'dark' });
+    cdn.initialize({ theme: 'classic-dark' });
     expect(await chunk()).toBe('https://cdn.example/npm/mermaid@13/dist/chunks/x.mjs');
     cdn.initialize({ cdnBase: undefined });
     expect(await chunk()).toBe(`${here}chunks/x.mjs`);

@@ -8,7 +8,7 @@ import { isC4Beta, type C4BetaModel } from './beta/model.ts';
 import { parseC4Beta } from './beta/parser.ts';
 import { renderC4Beta } from './beta/render.ts';
 import { edgeLabelText, stereotypeOf } from './beta/prepare.ts';
-import { c4ConfigDefaults } from './generated/config-defaults.ts';
+import { C4_PLUGIN_CONFIG_DEFAULTS } from './config.ts';
 import {
   boundaryTypeText,
   descrText,
@@ -71,7 +71,8 @@ const texts = (all: readonly (C4Text | string | undefined)[]): string[] =>
  * `parse` takes the whole source; `layout` measures everything, places the grid and routes the
  * relations (#540); `render` writes the whole `<svg>` document (#541); `theme` is the diagram's
  * own table (`theme/table.ts`, D456). The registry loads it from the package's `mermaid`
- * manifest (#542); `configDefaults` are the `c4` section's generated defaults (`gen:config`).
+ * manifest (#542); `configDefaults` are the `c4` section's generated defaults (`gen:config`)
+ * without the element palette, which the theme holds unless an author sets a key (D909).
  * Text output is the lazily loaded `./ascii` entry (#545); in a text render the layout runs on
  * the cell profile (`layout/cells.ts`).
  *
@@ -86,7 +87,7 @@ export const c4 = {
   formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   theme,
-  configDefaults: c4ConfigDefaults as Readonly<Record<string, unknown>>,
+  configDefaults: C4_PLUGIN_CONFIG_DEFAULTS,
   // D451: one of the five headers, word-bounded, where the diagram starts; or `c4-beta`.
   detector: (text: string): boolean => detectC4(text) || detectC4Beta(text),
   parse: (text: string, ctx: DiagramParseContext): ParseResult<C4AnyModel, AstNode> => {

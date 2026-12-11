@@ -32,12 +32,12 @@ describe('third-party detectors (DESIGN §12.1)', () => {
   it('see the text without front matter, directives and comments, and the config', async () => {
     const seen: { text?: string; config?: unknown } = {};
     const m = createMermaid();
-    m.initialize({ theme: 'dark' });
+    m.initialize({ theme: 'classic-dark' });
     await m.registerExternalDiagrams([foo(seen)]);
     expect(m.detectType('---\ntitle: x\n---\nfoo\n  a')).toBe('foo');
     expect(m.detectType('%%{init: {}}%%\n%% a comment\nfoo\n  a')).toBe('foo');
     expect(seen.text).not.toContain('%%');
-    expect(seen.config).toMatchObject({ theme: 'dark' });
+    expect(seen.config).toMatchObject({ theme: 'classic-dark' });
   });
 
   it('rejects a diagram plugin that is missing a member, naming it', async () => {

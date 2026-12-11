@@ -177,7 +177,7 @@ describe('the treeView config section through render() (#577)', () => {
 
   it('takes a nested themeVariables.treeView colour, and the flat name over it (D335, D540)', async () => {
     const t = createMermaid();
-    t.initialize({ theme: 'dark', themeVariables: { treeView: { lineColor: '#123456' } } });
+    t.initialize({ theme: 'classic-dark', themeVariables: { treeView: { lineColor: '#123456' } } });
     expect((await t.render('t', TEXT)).svg).toContain('#123456');
     t.initialize({
       theme: 'redux',

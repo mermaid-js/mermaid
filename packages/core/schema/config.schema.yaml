@@ -81,29 +81,41 @@ properties:
       - redux-dark
       - redux-color
       - redux-dark-color
+      - classic
+      - classic-dark
       - auto
       - 'null'
     meta:enum:
       'null': Can be set to disable any pre-defined mermaid theme
-      auto: 'New in v13: the default theme, and `dark` under `prefers-color-scheme: dark` (R-THEME-8)'
-    default: 'redux-color'
+      auto: 'New in v13: `default`, and `dark` under `prefers-color-scheme: dark` (R-THEME-8, D909)'
+      classic: 'New in v13: the theme v12 called `default` (D909)'
+      classic-dark: 'New in v13: the theme v12 called `dark` (D909)'
+    default: 'default'
     x-mermaid:
       status: honoured
       since: 13.0.0
       reason: >-
-        The default changes from `default` to `redux-color`, the theme v12's flowchart renders by
-        default (D151, amending D55). 13.0 ships the redux family (`redux`, `redux-color`,
-        `redux-dark`, `redux-dark-color`) as real themes, plus `default`, `dark`, `forest`,
-        `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12
-        `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a
-        `THEME_UNAVAILABLE` warning.
+        The default changes from v12's `default` theme, which v13 names `classic`, to a new
+        theme that takes the name `default`.
+        `default` and `dark` are new themes in v13 (D909): `default` is `redux-color` with an
+        indigo box and navy text and lines, and `dark` is its dark counterpart on a navy canvas.
+        The themes v12 called `default` and `dark` are `classic` and `classic-dark`. 13.0 also
+        ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real
+        themes, plus `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and
+        `neo-dark` (v12 `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders
+        `base`, with a `THEME_UNAVAILABLE` warning.
   themeVariables:
     tsType: any
     x-mermaid:
       status: honoured
       since: 13.0.0
       reason: >-
-        Exposed as `--mermaid-<name>` CSS variables (see theme-variables.md). Every difference
+        Exposed as `--mermaid-<name>` CSS variables (see theme-variables.md). `default` and
+        `dark` (D909) carry what `redux-color` and `redux-dark-color` carry, apart from their
+        box, text, line and page colours and what D909 lists for their own family, `indigo`: a
+        value given here, or in a variable's own note, for the redux themes or for those two is
+        theirs too. The classic themes are `classic`, `classic-dark`, `forest`, `neutral` and
+        `base`. Every difference
         between the redux and classic theme families is a theme variable (D152), listed here as
         redux / classic value: `borderColorArray` Tailwind-400 × 12 in `redux-color` and
         `redux-dark-color` / none; `bkgColorArray` Tailwind-50 × 12 in `redux-color`, empty in
@@ -123,7 +135,7 @@ properties:
         (totals) 42 / 24 and padding; `actorRadius` 6 / 3; `actorGlyphBand` 44 / 0;
         `messageEndGap` 3 / 0; `labelBoxExtraHeight` 15 / 0; `actorFooterPadding` 30 / 0; timeline `timelineRadius` 0 / 5, `timelineLabelOffset` padding / 0.5 × padding, `timelineEventLabelShift` 3 / 0, `timelineScaleColors` false / true (the neo themes take the classic timeline values, D227); gitGraph `gitCommitRadius` 7 / 10, `gitLaneShift` 9 / 0, `gitBranchLabelPaddingX` / `gitBranchLabelPaddingY` 16 / 12 and 0, `gitBranchLabelRadius` 0 / 4, `gitBranchLabelShiftX` 11 / 0, `gitBranchLabelOffsetY` 22 / 0, `gitArrowWidth` 2 / 8, `gitHighlightInnerSize` 8 / 12, `gitMergeRadius` 5 / 6, `gitReverseCrossSize` 4 / 5, `gitCherryPickDotRadius` 2.5 / 2.75, `gitPaletteColors` false / true, `commitLineColor` `#BDBCCC` / `lineColor` (the neo themes take the classic gitGraph values, D266), `gitNodeColors` true / false (true in the neo themes); `dropShadow` `drop-shadow(4px 4px 0 rgb(0 0 0 / 0.06))` (white instead of black
         on the dark redux themes) / `none`; `compositeBackground` `background` (`#16141f` on the dark redux themes) / `background`; `compositeTitleBackground` `#f9f9fb` (`#16141f` on the dark redux
-        themes) / `mainBkg`; `altBackground` `#f9f9fb` (`#16141f`) / `#f0f0f0` (`#555555` in `dark`,
+        themes) / `mainBkg`; `altBackground` `#f9f9fb` (`#16141f`) / `#f0f0f0` (`#555555` in `classic-dark`,
         `#f4f4f4` in `neutral`, `tertiaryColor` in `base`); `classText` `textColor` / `primaryTextColor`; class markers
         `classMarkerStrokeWidth` 2 / 1, `classFilledMarkerStrokeWidth` 0 / 1,
         `extensionMarkerLength` 8 / 17, `extensionMarkerGap` 8.25 / 0.25, `compositionMarkerGap`
@@ -132,7 +144,7 @@ properties:
         `quadrant1TextFill`–`quadrant4TextFill`, `quadrantPointFill`, `quadrantPointTextFill`,
         `quadrantXAxisTextFill`, `quadrantYAxisTextFill`, `quadrantInternalBorderStrokeFill`,
         `quadrantExternalBorderStrokeFill`, `quadrantTitleFill`) follow v12's rules in every
-        theme: `quadrant1Fill` `#ececfe` in `redux`, `redux-color` and `neo` / `primaryColor`;
+        theme: `quadrant1Fill` `#ececfe` in `redux`, `redux-color`, `default` and `neo` / `primaryColor`;
         fills 2–4 add 5, 10 and 15 to each RGB channel of the colour `quadrant1Fill`'s default
         comes from, not of `quadrant1Fill` itself, so an author's `quadrant1Fill` recolours
         quadrant 1 only (D738), and text fills 2–4 take 5, 10 and 15 off `primaryTextColor`
@@ -143,7 +155,7 @@ properties:
         `LineColor`, `xyChartPlotColorPalette`; nested as v12's `xyChart.*`) are the same rules in
         both families: the background `background`, the other colours `primaryTextColor`, the
         palette `plotColorArray` (each theme's own ten, D381). In `redux-dark`,
-        `redux-dark-color` and `neo-dark` the data labels inside the bars take `#131300` unless
+        `redux-dark-color`, `dark` and `neo-dark` the data labels inside the bars take `#131300` unless
         the text reads on the first bar colour; labels outside the bars take
         `xyChartDataLabelOutsideColor`, an author's `dataLabelColor` else the text colour (D749). The usecase diagram's eight
         (`usecaseActorBkg`, `usecaseActorBorder`, `usecaseBkg`, `usecaseBorder`,
@@ -151,7 +163,7 @@ properties:
         are the same rules in both families, keyed by the palette, not the family (D474): where
         the theme or the author carries a palette, `borderColorArray` slots 5, 1, 10 and 2 for the
         actor and use case borders and the include and extend lines and `bkgColorArray` slots 5
-        and 1 for the two fills (an empty `bkgColorArray`, as `redux-dark-color`'s, keeps the
+        and 1 for the two fills (an empty `bkgColorArray`, as `redux-dark-color`'s and `dark`'s, keeps the
         fallback); else `actorBkg`, `actorBorder`, `mainBkg`, `nodeBorder` and `lineColor`; the
         boundaries `clusterBkg` and `clusterBorder` (redux-color's own boundary grey `#FAFAFC` is
         not kept, D541). "padding" is `flowchart.padding`. Plain `redux` and
@@ -163,8 +175,8 @@ properties:
         because they feed layout, so overriding their CSS variables has no effect;
         `dropShadow` is a CSS value. As in v12, `base` derives `secondaryColor` and
         `tertiaryColor` from `primaryColor` and `lineColor` from `background` unless they are set
-        (D569), arrowheads follow `lineColor` in `default`, `dark` and `base` (D575), and
-        `default`, `dark`, `forest` and `neutral` pin v12's `mainBkg` and other constructor
+        (D569), arrowheads follow `lineColor` in `classic`, `classic-dark` and `base` (D575), and
+        `classic`, `classic-dark`, `forest` and `neutral` pin v12's `mainBkg` and other constructor
         colours, so `primaryColor` (or `--mermaid-primaryColor`) does not repaint their nodes:
         set `mainBkg` (D570).
     # Named variables are documented here; any other name is still accepted (R-CONF-5).
@@ -182,8 +194,8 @@ properties:
           status: honoured
           since: 13.0.0
           reason: >-
-            Tailwind-400 × 12 in `redux-color` and `redux-dark-color`; empty in every other
-            theme (D151). Read as literal colours, not CSS variables. An unsafe colour drops
+            Tailwind-400 × 12 in `default`, `dark`, `redux-color` and `redux-dark-color`; empty
+            in every other theme (D151, D909). Read as literal colours, not CSS variables. An unsafe colour drops
             the whole list with `THEME_VARIABLE_DROPPED`.
       bkgColorArray:
         description: |
@@ -196,8 +208,8 @@ properties:
           status: honoured
           since: 13.0.0
           reason: >-
-            Tailwind-50 × 12 in `redux-color`; empty in `redux-dark-color` and every other theme
-            (D151). Read as literal colours, not CSS variables. An unsafe colour drops the whole
+            Tailwind-50 × 12 in `default` and `redux-color`; empty in `dark`,
+            `redux-dark-color` and every other theme (D151, D909). Read as literal colours, not CSS variables. An unsafe colour drops the whole
             list with `THEME_VARIABLE_DROPPED`.
       cScale:
         description: |
@@ -213,13 +225,14 @@ properties:
             Every theme carries v12's values (D258): derived from `primaryColor`,
             `secondaryColor` and `tertiaryColor` by hue steps and khroma `darken` in `base`
             (25, 75 under `darkMode`), `forest` (10), `neo-dark` and `redux-dark` (25), from
-            `mainBkg` in `redux`; fixed lists in `default`, `dark` (slot 0 is `primaryColor`),
-            `neutral`, `neo` and the colour themes (Tailwind-300). Read as literal colours, not
+            `mainBkg` in `redux`; fixed lists in `classic`, `classic-dark` (slot 0 is
+            `primaryColor`), `neutral`, `neo` and the colour themes (Tailwind-300 in `default`,
+            `dark`, `redux-color` and `redux-dark-color`). Read as literal colours, not
             CSS variables. An unsafe colour drops that override with `THEME_VARIABLE_DROPPED`.
             The timeline paints with it only where `timelineScaleColors` is true and the gradient
-            is off: an override changes nothing in the redux themes (the default `redux-color`
-            included), `theme: 'auto'`, `neo` or `neo-dark`, as v12's redux and neo timeline paint
-            ignored it (D227, D257); v12's default theme was `default`.
+            is off: an override changes nothing in `default` and `dark` (D909), the redux
+            themes, `theme: 'auto'`, `neo` or `neo-dark`, as v12's redux and neo timeline paint
+            ignored it (D227, D257); v12's default theme is v13's `classic`.
       cScaleInv:
         description: |
           The colour drawn against each `cScale` slot (the timeline's rule under a box), twelve
@@ -233,10 +246,10 @@ properties:
           since: 13.0.0
           reason: >-
             v12's values in every theme (D258): the inverse of the slot (a half turn of hue in
-            `forest`), fixed in `default`. Where v12 inverts the slot before it applies an author's
+            `forest`), fixed in `classic`. Where v12 inverts the slot before it applies an author's
             `cScale<n>`, so does v13. Read as literal colours, not CSS variables. The timeline
             draws it only where `timelineScaleColors` is true and the gradient is off: an override
-            changes nothing in the redux themes (the default `redux-color` included),
+            changes nothing in `default` and `dark` (D909), the redux themes,
             `theme: 'auto'`, `neo` or `neo-dark` (v12's redux and neo paint, D227, D257).
       cScaleLabel:
         description: |
@@ -250,11 +263,12 @@ properties:
           since: 13.0.0
           reason: >-
             v12's values in every theme (D258): `labelTextColor` in most themes, with slots 0 and
-            3 inverted in `default`, slots 0 and 2 `cScale1` in `neutral`, black under `darkMode`
-            in `dark` and `neutral`, and each slot darkened by 75 in `redux-dark-color`. Read as
+            3 inverted in `classic`, slots 0 and 2 `cScale1` in `neutral`, black under `darkMode`
+            in `classic-dark` and `neutral`, and each slot darkened by 75 in `redux-dark-color`
+            and `dark`. Read as
             literal colours, not CSS variables. The timeline reads it only where
-            `timelineScaleColors` is true: an override changes nothing in the redux themes (the
-            default `redux-color` included) or `theme: 'auto'`; in `neo` and `neo-dark` it is the
+            `timelineScaleColors` is true: an override changes nothing in `default` and `dark`
+            (D909), the redux themes or `theme: 'auto'`; in `neo` and `neo-dark` it is the
             box text and (slot 11) the axis and connectors (v12's redux and neo paint, D227, D257).
       git:
         description: |
@@ -269,10 +283,11 @@ properties:
           reason: >-
             v12's values in every theme (D267): `primaryColor`, `secondaryColor`, `tertiaryColor`
             and the primary turned by −30, −60, −90, 60 and 120 degrees, darkened by 25 (lightened
-            under `darkMode`) in `base`, `forest`, `redux-dark` and `redux-dark-color`; the same
-            steps from fixed colours in `neo`, `redux` and `redux-color`; the dark pie colours
+            under `darkMode`) in `base`, `forest`, `redux-dark`, `redux-dark-color` and `dark`;
+            the same steps from fixed colours in `neo`, `redux`, `redux-color` and `default`; the
+            dark pie colours
             lightened by 25 in `neo-dark`; `cScale2`–`cScale8` (v12's `pie2`–`pie8`, D334)
-            lightened in `dark` and as given in `neutral`; fixed in `default`. Read as literal colours, not CSS variables. An unsafe
+            lightened in `classic-dark` and as given in `neutral`; fixed in `classic`. Read as literal colours, not CSS variables. An unsafe
             colour drops that override with `THEME_VARIABLE_DROPPED`.
       gitInv:
         description: |
@@ -286,8 +301,8 @@ properties:
           since: 13.0.0
           reason: >-
             v12's values in every theme (D267): the inverse of the slot (darkened by 25 in slot 0 of
-            `default`). Where v12 steps an author's `git<n>` before it inverts it, so does v13;
-            `default`, `dark` and `neutral` ignore it, as in v12. Read as literal colours, not CSS
+            `classic`). Where v12 steps an author's `git<n>` before it inverts it, so does v13;
+            `classic`, `classic-dark` and `neutral` ignore it, as in v12. Read as literal colours, not CSS
             variables.
       gitBranchLabel:
         description: |
@@ -301,8 +316,8 @@ properties:
           since: 13.0.0
           reason: >-
             v12's values in every theme (D267): `labelTextColor` (black under `darkMode`) in `base`,
-            `neo`, `neo-dark` and the redux themes; slots 0 and 3 inverted in `default` (fixed),
-            `forest` (from `actorTextColor`) and `dark`; slots 1 and 3 white in `neutral`. v12's
+            `neo`, `neo-dark`, the redux themes, `default` and `dark`; slots 0 and 3 inverted in
+            `classic` (fixed), `forest` (from `actorTextColor`) and `classic-dark`; slots 1 and 3 white in `neutral`. v12's
             `branchLabelColor` is not read: set `gitBranchLabel`. Read as literal colours, not CSS
             variables.
       THEME_COLOR_LIMIT:
@@ -330,7 +345,7 @@ properties:
             `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the
             theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor`
             `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's
-            `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `default` fixes all but
+            `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `classic` fixes all but
             the border, as v12 does.
       commitLabelBackground:
         description: |
@@ -637,8 +652,8 @@ properties:
           status: honoured
           since: 13.0.0
           reason: >-
-            v12's values (D126): `#16141f` in `redux-dark` and `redux-dark-color`; `background`
-            in every other theme.
+            v12's values (D126): `#16141f` in `redux-dark` and `redux-dark-color`, and in `dark`
+            (D909); `background` in every other theme.
       compositeTitleBackground:
         description: |
           Fill of a composite state's title strip (state diagram).
@@ -648,7 +663,8 @@ properties:
           since: 13.0.0
           reason: >-
             v12's values (D120): `#f9f9fb` in `redux` and `redux-color`, `#16141f` in
-            `redux-dark` and `redux-dark-color`; `mainBkg` in the classic themes.
+            `redux-dark` and `redux-dark-color`; `mainBkg` in the classic themes. `default` takes
+            its node fill, `#f0f1fe`, and `dark` `#16141f` (D909).
       altBackground:
         description: |
           Fill of an alternate (nested) composite state's body and of a concurrency divider
@@ -659,8 +675,9 @@ properties:
           since: 13.0.0
           reason: >-
             v12's values (D120): `#f9f9fb` in `redux` and `redux-color`, `#16141f` in
-            `redux-dark` and `redux-dark-color`; `#f0f0f0` in `default` and `forest`, `#555555`
-            in `dark`, `#f4f4f4` in `neutral`, `tertiaryColor` in `base`.
+            `redux-dark` and `redux-dark-color`, and the same in `default` and `dark` (D909);
+            `#f0f0f0` in `classic` and `forest`, `#555555` in `classic-dark`, `#f4f4f4` in
+            `neutral`, `tertiaryColor` in `base`.
       useGradient:
         description: |
           Paint node and cluster outlines with a horizontal gradient from `gradientStart` to
@@ -2345,7 +2362,7 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
+        default: 'default'
         x-mermaid: { status: honoured, since: 13.0.0 }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -3406,7 +3423,7 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
+        default: 'default'
         x-mermaid: { status: pending }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -3583,7 +3600,7 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
+        default: 'default'
         x-mermaid: { status: honoured, since: 13.0.0 }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -3853,7 +3870,7 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
+        default: 'default'
         x-mermaid: { status: honoured, since: 13.0.0 }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -4727,7 +4744,7 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
+        default: 'default'
         x-mermaid: { status: pending }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -4969,7 +4986,7 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
+        default: 'default'
         x-mermaid: { status: honoured, since: 13.0.0 }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -5058,14 +5075,14 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
+        default: 'default'
         x-mermaid:
           status: honoured
           since: 13.0.0
           reason: >-
             Set here, it wins over the top-level `theme` for agentflow diagrams (a diagram section
             beats the top level within a config layer), as 12.2.0's `resolveAppearance`. The
-            default, `redux-color`, is the top-level default too.
+            default, `default`, is the top-level default too (D909; v12's was `redux-color`).
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
         x-mermaid:
@@ -5234,7 +5251,7 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
+        default: 'default'
         x-mermaid: { status: pending }
       look:
         $ref: '#/$defs/BaseDiagramConfig/properties/look'
@@ -6155,12 +6172,13 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
+        default: 'default'
         x-mermaid:
           status: honoured
           since: 13.0.0
           reason: >-
-            v12's default: a usecase diagram with no theme set draws in `redux-color`. A `theme`
+            A usecase diagram with no theme set draws in `default`, as every diagram does (D909;
+            v12's default here was `redux-color`). A `theme`
             from `initialize()` or the diagram text wins over this default; set here, it wins
             over the top-level `theme` for usecase diagrams (a diagram section beats the top
             level within a config layer).
@@ -6341,7 +6359,7 @@ $defs:
           A, U, B. This buys per-instance variety at the cost of the stability `role` has:
           inserting an element shifts the colour of every later element of its own kind, and
           inserting an actor shifts the use cases too. Only the colour themes
-          (`redux-color`, `redux-dark-color`) carry a palette, so on every other theme the
+          (`default`, `dark`, `redux-color`, `redux-dark-color`) carry a palette, so on every other theme the
           two settings render identically.
 
           `classDef` and `style` keep overriding both, whichever is set.
@@ -6366,12 +6384,13 @@ $defs:
     properties:
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
-        default: 'redux-color'
+        default: 'default'
         x-mermaid:
           status: honoured
           since: 13.0.0
           reason: >-
-            v12's default: a venn diagram with no theme set draws in `redux-color`. A `theme`
+            A venn diagram with no theme set draws in `default`, as every diagram does (D909;
+            v12's default here was `redux-color`). A `theme`
             from `initialize()` or the diagram text wins over this default; set here, it wins
             over the top-level `theme` for venn diagrams (a diagram section beats the top level
             within a config layer).

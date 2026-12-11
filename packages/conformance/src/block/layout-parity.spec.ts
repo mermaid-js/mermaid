@@ -184,7 +184,7 @@ describe('block grid parity with v12', () => {
         'config/padding-and-fixed-width',
         ...['default', 'neo-dark', 'neo', 'redux'].map((t) => `handdrawn/${t}`),
         ...['off', 'on-dark', 'on', 'style-beats-the-palette'].map((p) => `palette/${p}`),
-        ...['base-cluster-overrides', 'default', 'neo-dark', 'neo', 'redux'].map(
+        ...['base-cluster-overrides', 'classic', 'neo-dark', 'neo', 'redux'].map(
           (t) => `themes/${t}`
         ),
       ].map((f) => `e2e/baseline/${f}.mmd`),

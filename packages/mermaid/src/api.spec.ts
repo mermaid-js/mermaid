@@ -172,7 +172,7 @@ describe('prepare and renderSync (R-API-2)', () => {
     await fresh.prepare(one);
     expect(fresh.renderSync(one).svg).toBe(m.renderSync(one).svg);
     // Different resolved options give a different prefix.
-    const dark = { config: { theme: 'dark' as const } };
+    const dark = { config: { theme: 'classic-dark' as const } };
     await m.prepare(one, dark);
     expect(ids(m.renderSync(one, dark).svg)[0]).not.toBe(a[0]);
   });
@@ -267,7 +267,7 @@ describe('initialize and concurrency (R-ARCH-4, R-ARCH-5, D72)', () => {
 
   it('keeps the defaults snapshot a render started with when initialize() runs during it', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'dark' });
+    m.initialize({ theme: 'classic-dark' });
     const expected = (await m.render('i', FLOW)).svg;
     const inFlight = m.render('i', FLOW);
     m.initialize({ theme: 'forest' });
@@ -300,7 +300,7 @@ describe('initialize and concurrency (R-ARCH-4, R-ARCH-5, D72)', () => {
   it('freezes the resolved config', async () => {
     const { config } = await prepare(FLOW);
     expect(() => {
-      (config as { theme?: string }).theme = 'dark';
+      (config as { theme?: string }).theme = 'classic-dark';
     }).toThrow(TypeError);
   });
 });
@@ -647,7 +647,7 @@ describe('layout engines (R-LAYOUT-2)', () => {
   it('parses once for prepare + renderSync with the same per-call options object', async () => {
     const m = createMermaid();
     await m.preload({ types: ['flowchart'] });
-    const options = { config: { theme: 'default' as const } };
+    const options = { config: { theme: 'classic' as const } };
     const first = await m.prepare(FLOW, options);
     m.renderSync(FLOW, options);
     // Each prepare() hands out its own full parse; the cached analysis it comes from is shared.
@@ -808,9 +808,9 @@ describe('plugins and v12 leftovers (R-API-3, R-API-4, R-PLUG-6)', () => {
     expect(m.getRegisteredDiagramsMetadata()[0]).toEqual({ id: 'error' });
   });
   it('parse() resolves the v12 diagram type and the text config', async () => {
-    expect(await parse('---\nconfig:\n  theme: dark\n---\ngraph TD\n  A')).toEqual({
+    expect(await parse('---\nconfig:\n  theme: classic-dark\n---\ngraph TD\n  A')).toEqual({
       diagramType: 'flowchart-v2',
-      config: { theme: 'dark' },
+      config: { theme: 'classic-dark' },
       warnings: [],
     });
   });
@@ -831,11 +831,11 @@ describe('v12 init() and startOnLoad (#764, D643)', () => {
   it('init(config, selector) initializes, then runs over the selector', async () => {
     const queries = fakeDocument();
     const m = createMermaid();
-    await m.init({ theme: 'dark' }, '.diagram');
+    await m.init({ theme: 'classic-dark' }, '.diagram');
     expect(queries).toEqual(['.diagram']);
     expect((await m.parse(FLOW)).diagramType).toBe('flowchart-v2');
     const dark = createMermaid();
-    dark.initialize({ theme: 'dark' });
+    dark.initialize({ theme: 'classic-dark' });
     expect((await m.render('a', FLOW)).svg).toBe((await dark.render('a', FLOW)).svg);
     await m.init();
     expect(queries).toEqual(['.diagram', '.mermaid']);

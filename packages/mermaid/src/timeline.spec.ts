@@ -111,10 +111,12 @@ const viewBox = (svg: string): number[] =>
 
 describe('timeline config (#315, spec #291 "Config")', () => {
   it('honours timeline.theme, over the top-level theme', async () => {
-    const plain = await withInit({ theme: 'default' });
+    const plain = await withInit({ theme: 'classic' });
     expect(plain.svg).not.toBe((await withInit({})).svg);
-    expect((await withInit({ timeline: { theme: 'default' } })).svg).toBe(plain.svg);
-    expect((await withInit({ theme: 'dark', timeline: { theme: 'default' } })).svg).toBe(plain.svg);
+    expect((await withInit({ timeline: { theme: 'classic' } })).svg).toBe(plain.svg);
+    expect((await withInit({ theme: 'classic-dark', timeline: { theme: 'classic' } })).svg).toBe(
+      plain.svg
+    );
   });
   it('takes v12’s effective values when a key is unset', async () => {
     const { svg } = await withInit({});
@@ -153,8 +155,8 @@ describe('timeline config (#315, spec #291 "Config")', () => {
   it('honours the top-level fontSize as v12 did: it adds 0.55 font sizes to every box', async () => {
     // v12 `drawNode`: height = text + conf.fontSize × 1.1 × 0.5 + padding; the text itself is
     // drawn at themeVariables.fontSize.
-    const base = periodHeights((await withInit({ theme: 'default' })).svg);
-    const big = periodHeights((await withInit({ theme: 'default', fontSize: 36 })).svg);
+    const base = periodHeights((await withInit({ theme: 'classic' })).svg);
+    const big = periodHeights((await withInit({ theme: 'classic', fontSize: 36 })).svg);
     expect(big.map((h, i) => Math.round((h - base[i]!) * 100) / 100)).toEqual([11, 11, 11, 11]);
   });
 
@@ -195,7 +197,7 @@ describe('timeline config (#315, spec #291 "Config")', () => {
   });
 
   it('takes a numbered cScale override', async () => {
-    const { svg } = await withInit({ theme: 'default', themeVariables: { cScale0: '#123456' } });
+    const { svg } = await withInit({ theme: 'classic', themeVariables: { cScale0: '#123456' } });
     expect(svg).toContain('#123456');
   });
 
@@ -219,7 +221,7 @@ describe('timeline config (#315, spec #291 "Config")', () => {
   );
 
   it('recolours fills, text and rules in default with the same overrides', async () => {
-    const { svg } = await withInit({ theme: 'default', themeVariables: SCALES });
+    const { svg } = await withInit({ theme: 'classic', themeVariables: SCALES });
     expect(svg).toMatch(/class="node-bkg"[^>]*fill="#123456"/);
     expect(svg).toMatch(/<text [^>]*fill="#234567"/);
     expect(svg).toMatch(/class="node-line-[-\d]+"[^>]*stroke="#345678"/);
@@ -262,12 +264,22 @@ describe("timeline under theme: 'auto' (spec #291 T4)", () => {
     const { svg } = await withInit({ theme: 'auto' }, 'timeline\n section A\n 2002 : a\n');
     const light = boxColours(svg, 'light');
     expect(light).toHaveLength(3);
-    // redux-color's palette slot fills; its nodeBorder writes the label, as without `auto`.
-    expect(light.map(([, text]) => text)).toEqual(['#28253d', '#28253d', '#302c49']);
-    const plain = await withInit({ theme: 'redux-color' }, 'timeline\n section A\n 2002 : a\n');
+    // The default's tint and outline (D909): the slot's pale fill, the label in textColor, as
+    // without `auto`.
+    expect(light).toEqual([
+      ['#fdf4ff', '#1f2240'],
+      ['#fdf4ff', '#1f2240'],
+      ['#fdf4ff', '#1f2240'],
+    ]);
+    const plain = await withInit({ theme: 'default' }, 'timeline\n section A\n 2002 : a\n');
     expect(boxColours(plain.svg, 'light')).toEqual(light);
-    // The palette is literal, so the label is too: the pair never flips separately.
-    expect(boxColours(svg, 'dark')).toEqual(light);
+    // Both are variables, so the pair switches together to what `theme: dark` draws.
+    const night = await withInit({ theme: 'dark' }, 'timeline\n section A\n 2002 : a\n');
+    expect(boxColours(svg, 'dark')).toEqual(boxColours(night.svg, 'light'));
+    expect(boxColours(svg, 'dark')[0]).toEqual([
+      'color-mix(in srgb,var(--_bg) 84%,#e879f9)',
+      '#e8e9f7',
+    ]);
   });
 
   it('keeps live paint where the fill is live: the pair switches together', async () => {
@@ -279,7 +291,8 @@ describe("timeline under theme: 'auto' (spec #291 T4)", () => {
     const dark = boxColours(svg, 'dark');
     expect(light[0]).not.toEqual(dark[0]);
     expect(new Set(light.map(([fill]) => fill)).size).toBe(1);
-    expect(dark[0]![1]).toBe('#cccccc');
+    // `dark`'s nodeBorder.
+    expect(dark[0]![1]).toBe('#8a8ff5');
   });
 });
 

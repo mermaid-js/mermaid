@@ -16,4 +16,9 @@ export const theme: DiagramThemeTable = {
         'contrast(flowchartEdgeLabelBackground, textColor, contrast(flowchartEdgeLabelBackground, #000000, #ffffff))',
     },
   },
+  families: {
+    // D909: the filled circle, the stop circle and the fork bar are ink, as the edges are.
+    // An embedded diagram's frame is filled like its panel, so no band of the node's fill shows.
+    indigo: { rules: { flowchartSymbolColor: 'lineColor', flowchartEmbedFrameBkg: 'embedBkg' } },
+  },
 };

@@ -24,7 +24,7 @@ const firstRectFill = `getComputedStyle(document.querySelector('.diagram svg .no
 // `--mermaid-primaryColor` does not.
 test('setting --mermaid-mainBkg on the host re-themes without re-rendering', async ({ page }) => {
   await openHarness(page);
-  await page.evaluate((code) => window.v13.mount(code, { config: { theme: 'default' } }), SIMPLE);
+  await page.evaluate((code) => window.v13.mount(code, { config: { theme: 'classic' } }), SIMPLE);
   const markup = await page.locator('.diagram').innerHTML();
   const before = await page.evaluate(firstRectFill);
   expect(before).toBe('rgb(236, 236, 255)'); // default theme mainBkg #ececff
@@ -71,7 +71,7 @@ test('contrast text follows a host override of the base colour it sits on (R-THE
   page,
 }) => {
   await openHarness(page);
-  await page.evaluate((code) => window.v13.mount(code, { config: { theme: 'default' } }), SIMPLE);
+  await page.evaluate((code) => window.v13.mount(code, { config: { theme: 'classic' } }), SIMPLE);
   const label = `getComputedStyle(document.querySelector('.diagram svg .node text')).fill`;
   expect(channels(await page.evaluate(label))).toEqual([51, 51, 51, 1]); // textColor #333 on #ececff
   await page.evaluate(() =>
@@ -168,7 +168,7 @@ test('nested contrast() CSS equals JS across backgrounds, including indirect, 4-
   page,
 }) => {
   await openHarness(page);
-  const dark = await loadTheme('dark');
+  const dark = await loadTheme('classic-dark');
   const forest = await loadTheme('forest');
   const rules = {
     tag: 'contrast(primaryColor, textColor, contrast(primaryColor, #000000, #ffffff))',
@@ -267,7 +267,7 @@ test('dark requirement and class edge-label tags keep >= 4.5:1 ink under light h
   for (const [kind, code] of diagrams) {
     await setHostVar('--mermaid-background', null);
     await setHostVar('--mermaid-edgeLabelBackground', null);
-    await page.evaluate((c) => window.v13.mount(c, { config: { theme: 'dark' } }), code);
+    await page.evaluate((c) => window.v13.mount(c, { config: { theme: 'classic-dark' } }), code);
     // Default dark tag: #cccccc ink on #333333 fill.
     expect(channels((await readTag()).ink), `${kind} default dark ink`).toEqual([204, 204, 204, 1]);
 
@@ -293,11 +293,11 @@ test("theme 'auto' follows prefers-color-scheme without re-rendering", async ({ 
   await openHarness(page);
   await page.evaluate((code) => window.v13.mount(code, { config: { theme: 'auto' } }), SIMPLE);
   const light = await computedPaints(page);
-  expect(await page.evaluate(firstRectFill)).toBe('rgb(255, 255, 255)'); // redux-color mainBkg
+  expect(await page.evaluate(firstRectFill)).toBe('rgb(240, 241, 254)'); // default mainBkg #f0f1fe
 
   await page.emulateMedia({ colorScheme: 'dark' });
   const dark = await computedPaints(page);
-  expect(await page.evaluate(firstRectFill)).toBe('rgb(31, 32, 32)'); // dark primaryColor #1f2020
+  expect(await page.evaluate(firstRectFill)).toBe('rgb(35, 37, 74)'); // dark mainBkg #23254a
   expect(dark).not.toEqual(light);
 });
 

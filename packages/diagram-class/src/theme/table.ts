@@ -57,6 +57,7 @@ export const theme: DiagramThemeTable = {
   families: {
     classic: { tokens: CLASSIC },
     redux: { rules: { classText: 'textColor' }, tokens: NEO },
+    indigo: { fallback: 'redux' },
     neo: { fallback: 'redux' },
   },
 };

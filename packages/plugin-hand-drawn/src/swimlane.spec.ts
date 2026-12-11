@@ -18,7 +18,7 @@ const LANES = `swimlane-beta DIRECTION
   B --> C
   Loose --> A
 `;
-const FAMILIES = ['default', 'redux', 'redux-color', 'neo', 'neo-dark'];
+const FAMILIES = ['classic', 'redux', 'redux-color', 'neo', 'neo-dark', 'default'];
 
 async function render(theme: string, look?: string, direction = 'TB') {
   const m = createMermaid();

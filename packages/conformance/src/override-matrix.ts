@@ -46,6 +46,18 @@ export const THEMES = [
 export type Classic = (typeof THEMES)[number];
 
 /**
+ * The v13 theme each of `THEMES` is (D909): the names are v12's, as the references are v12's, and
+ * v13 calls v12's `default` and `dark` `classic` and `classic-dark`.
+ */
+const V13_THEME: Readonly<Record<Classic, ThemeName>> = {
+  default: 'classic',
+  dark: 'classic-dark',
+  forest: 'forest',
+  neutral: 'neutral',
+  base: 'base',
+};
+
+/**
  * The base colours an author overrides one at a time, each to a light and a dark test colour,
  * and `mainBkg`, which the named classic themes pin (D570) and v12 derives some fills from.
  */
@@ -206,15 +218,15 @@ export const tableColours = (table: DiagramThemeTable): string[] =>
     .map(([name]) => name);
 
 /**
- * v13's colours of `names` in one classic theme, under each label of `CASES`: core's shared
- * variables, or with `table`, that diagram table's variables.
+ * v13's colours of `names` in one classic theme (named as v12 names it), under each label of
+ * `CASES`: core's shared variables, or with `table`, that diagram table's variables.
  */
 export async function v13Resolver(
   theme: Classic,
   names: readonly string[],
   table?: DiagramThemeTable
 ): Promise<Resolve> {
-  const spec = await loadTheme(theme);
+  const spec = await loadTheme(V13_THEME[theme]);
   const at = new Map(
     ALL.map((label) => {
       const t = createTheme(spec, {

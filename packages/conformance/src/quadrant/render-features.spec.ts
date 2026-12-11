@@ -650,7 +650,7 @@ describe('colours', () => {
 
   it('paints points with quadrantPointFill, textColor by default (D231)', async () => {
     const lit = async (vars: string): Promise<string> =>
-      render('A: [0.5, 0.5]', `  theme: default${vars}`, literal);
+      render('A: [0.5, 0.5]', `  theme: classic${vars}`, literal);
     const circle = (svg: string): string => /<circle[^>]*>/.exec(svg)?.[0] ?? '';
     const plain = await lit('');
     expect(circle(plain)).toContain('fill="#333333"');
@@ -690,7 +690,7 @@ describe('colours', () => {
   });
 
   it('draws every family plain: no gradient, shadow or palette (D227)', async () => {
-    for (const theme of ['default', 'redux', 'redux-color', 'neo', 'neo-dark']) {
+    for (const theme of ['classic', 'redux', 'redux-color', 'neo', 'neo-dark', 'default', 'dark']) {
       const svg = await render(CHART, `  theme: ${theme}`);
       expect(svg, theme).not.toMatch(/url\(#|filter=|<defs|data-color-id|<linearGradient/);
     }

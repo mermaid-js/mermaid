@@ -32,4 +32,22 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   pieOuterStrokeColor: { alias: 'poc', kind: 'color', usedBy: PIE },
   pieOuterStrokeWidth: { alias: 'pow', kind: 'length', usedBy: PIE },
   pieOpacity: { alias: 'pop', kind: 'opacity', usedBy: PIE },
+  // D909, set by the `indigo` family only: each slot's own outline, on its slice and its legend
+  // swatch, and the swatch's outline width. Where a theme sets no `pieStroke<n>`, a slice takes
+  // `pieStrokeColor` and a swatch its fill at the SVG default width (v12).
+  // The outer circle of a pie with no slice to draw, where a theme hides the outer circle (D909).
+  pieEmptyStrokeColor: { alias: 'pkz', kind: 'color', usedBy: PIE },
+  pieStroke1: { alias: 'pk1', kind: 'color', usedBy: PIE },
+  pieStroke2: { alias: 'pk2', kind: 'color', usedBy: PIE },
+  pieStroke3: { alias: 'pk3', kind: 'color', usedBy: PIE },
+  pieStroke4: { alias: 'pk4', kind: 'color', usedBy: PIE },
+  pieStroke5: { alias: 'pk5', kind: 'color', usedBy: PIE },
+  pieStroke6: { alias: 'pk6', kind: 'color', usedBy: PIE },
+  pieStroke7: { alias: 'pk7', kind: 'color', usedBy: PIE },
+  pieStroke8: { alias: 'pk8', kind: 'color', usedBy: PIE },
+  pieStroke9: { alias: 'pk9', kind: 'color', usedBy: PIE },
+  pieStroke10: { alias: 'pk10', kind: 'color', usedBy: PIE },
+  pieStroke11: { alias: 'pk11', kind: 'color', usedBy: PIE },
+  pieStroke12: { alias: 'pk12', kind: 'color', usedBy: PIE },
+  pieLegendStrokeWidth: { alias: 'plw', kind: 'length', usedBy: PIE },
 };

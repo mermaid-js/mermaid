@@ -55,8 +55,10 @@ describe('JSON diagrams through the public API (#1521)', () => {
     assertInert(result.svg);
   });
 
-  it('colours the values by type under the default theme (D795)', async () => {
+  it('colours the values by type under redux-color (D795)', async () => {
+    // Pinned: the default theme (D909) has type colours of its own, pinned in the package.
     const m = createMermaid();
+    m.initialize({ theme: 'redux-color' });
     const { svg } = await m.render('j2', TEXT, { config: { output: { cssVariables: false } } });
     expect(svg).toMatch(/<text class="json-key" fill="#4b48c9"/);
     expect(svg).toMatch(/<text class="json-value json-string" fill="#28253d"/);
@@ -88,7 +90,7 @@ describe('JSON diagrams through the public API (#1521)', () => {
       '  json  \n{}',
       'json',
       '---\ntitle: T\n---\njson\n{}',
-      '%%{init: {"theme": "dark"}}%%\njson\n{}',
+      '%%{init: {"theme": "classic-dark"}}%%\njson\n{}',
       '%% a comment\njson-beta\n{}',
       'json %% a comment\n{}',
       '---\ntitle: T\n---\n%%{init: {}}%%\n\n  json-beta\n[1]',

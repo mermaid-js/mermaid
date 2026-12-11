@@ -19,7 +19,7 @@ import { sequence as diagramPlugin } from '../plugin.ts';
 const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlugin;
 
 async function svgWith(units: UnitProfile): Promise<string> {
-  const theme = createTheme(await loadTheme('default'), { diagram: diagramTheme });
+  const theme = createTheme(await loadTheme('classic'), { diagram: diagramTheme });
   const config = { sequence: { showSequenceNumbers: true } } as unknown as ResolvedConfig;
   const { model } = parseSequence('sequenceDiagram\nA->>B: hi');
   const ctx = { config, theme, units, warn: () => {}, idPrefix: 's', version: '13' };
@@ -47,7 +47,7 @@ async function alignedSvg(
   align?: 'left' | 'center' | 'right',
   edit: (l: SequenceLayout) => SequenceLayout = (l) => l
 ) {
-  const theme = createTheme(await loadTheme('default'), { diagram: diagramTheme });
+  const theme = createTheme(await loadTheme('classic'), { diagram: diagramTheme });
   const sequence = align === undefined ? {} : { messageAlign: align, noteAlign: align };
   const config = { sequence } as unknown as ResolvedConfig;
   const { model } = parseSequence(ALIGN_SOURCE);

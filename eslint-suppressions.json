@@ -393,11 +393,6 @@
       "count": 3
     }
   },
-  "packages/diagram-c4/src/render/paint.ts": {
-    "mermaid/no-brand-cast": {
-      "count": 1
-    }
-  },
   "packages/diagram-c4/src/render/text.ts": {
     "mermaid/no-brand-cast": {
       "count": 2

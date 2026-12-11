@@ -208,7 +208,7 @@ Another example:
 config:
   layout: dagre
   look: classic
-  theme: default
+  theme: classic
 ---
 
 flowchart LR

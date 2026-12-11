@@ -7,6 +7,10 @@
  * branch index modulo the 8 git colours, or, with a non-empty `borderColorArray`, slot 0 for
  * the first branch and 1–7 round the rest (v12 `calcColorIndex`). Slot 0 then takes the node
  * colours, the others the border palette.
+ *
+ * Three colours a theme may set over that (D909), each read only where the theme sets it:
+ * `gitInk` and `gitTextInk` replace `nodeBorder` on the first branch and on the texts, and
+ * `gitBranchLabelBkg<slot>` fills the label box of a branch coloured by the border palette.
  */
 import type { RenderContext } from '@mermaid-js/core';
 import {
@@ -108,6 +112,9 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, titled: boolean): Pain
   const border = theme.palette('borderColorArray');
   const bordered = border.length > 0;
   const nodeBorder = theme.color('nodeBorder');
+  // The ink of the first branch and of the texts: `nodeBorder` where the theme sets neither.
+  const mainInk = colorOr(theme, GIT_PAINT.ink, nodeBorder);
+  const textInk = colorOr(theme, GIT_PAINT.textInk, nodeBorder);
   const mainBkg = theme.color('mainBkg');
   const strokeWidth = theme.length('strokeWidth');
   const palettes = new Map<PaletteName, readonly SafeColor[]>();
@@ -118,21 +125,27 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, titled: boolean): Pain
   };
   const at = (name: PaletteName, slot: number): Paint => {
     const list = listOf(name);
-    return list.length === 0 ? nodeBorder : list[slot % list.length]!;
+    return list.length === 0 ? mainInk : list[slot % list.length]!;
   };
   // Slot 0 takes the node colours with the border palette (v12 colour themes) and with the
   // node colours on (v12 neo); without the git palettes every slot does (v12 redux).
   const plain = (slot: number): boolean =>
     bordered ? slot === 0 : !paletteColors || (nodeColors && slot === 0);
-  const boxOutline = nodeColors ? theme.outline('nodeBorder') : undefined;
+  const boxOutline = nodeColors
+    ? theme.outline(theme.value(GIT_PAINT.ink) === UNSET ? 'nodeBorder' : GIT_PAINT.ink)
+    : undefined;
+  // The label box of a branch in border slot 1–7 (slot 0 is the first branch, in `mainBkg`):
+  // `gitBranchLabelBkg1`…`gitBranchLabelBkg7`, a dynamic read (`theme.dynamicReads`).
+  const boxFill = (slot: number, fallback: Paint): Paint =>
+    colorOr(theme, `${GIT_PAINT.branchLabelBkg}${slot}`, fallback);
 
   const laneOf = (slot: number): SlotPaint => {
     if (plain(slot)) {
       return {
-        ink: nodeBorder,
-        highlight: { fill: bordered ? mainBkg : nodeBorder, stroke: nodeBorder },
-        box: { fill: mainBkg, stroke: boxOutline ?? nodeBorder, strokeWidth },
-        name: nodeBorder,
+        ink: mainInk,
+        highlight: { fill: bordered ? mainBkg : mainInk, stroke: mainInk },
+        box: { fill: mainBkg, stroke: boxOutline ?? mainInk, strokeWidth },
+        name: textInk,
       };
     }
     if (bordered) {
@@ -141,9 +154,9 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, titled: boolean): Pain
         ink: c,
         highlight: { fill: c, stroke: c },
         box: nodeColors
-          ? { fill: theme.dark ? mainBkg : c, stroke: c, strokeWidth }
+          ? { fill: boxFill(slot, theme.dark ? mainBkg : c), stroke: c, strokeWidth }
           : { fill: c, stroke: c, strokeWidth },
-        name: nodeBorder,
+        name: textInk,
       };
     }
     const ink = at('git', slot);
@@ -159,14 +172,14 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, titled: boolean): Pain
 
   const shadow = theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow');
   const commitLabel = nodeColors
-    ? { text: nodeBorder, fill: 'none' as const }
+    ? { text: textInk, fill: 'none' as const }
     : {
         text: theme.color('commitLabelColor'),
         fill: theme.color('commitLabelBackground'),
         opacity: CLASSIC_LABEL_OPACITY,
       };
   const tag = nodeColors
-    ? { fill: mainBkg, stroke: nodeBorder, filter: shadow }
+    ? { fill: mainBkg, stroke: mainInk, filter: shadow }
     : { fill: theme.color('tagLabelBackground'), stroke: theme.color('tagLabelBorder') };
   return {
     slot(index) {
@@ -181,7 +194,7 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, titled: boolean): Pain
     inset: nodeColors ? mainBkg : theme.color('primaryColor'),
     crossWidth: nodeColors ? strokeWidth : CLASSIC_CROSS_WIDTH,
     cherry: {
-      fill: nodeColors ? nodeBorder : theme.color('textColor'),
+      fill: nodeColors ? mainInk : theme.color('textColor'),
       ink: colorOr(theme, GIT_PAINT.cherryPickInk, CHERRY_INK),
     },
     line: {

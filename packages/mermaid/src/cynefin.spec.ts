@@ -98,7 +98,7 @@ describe('cynefin diagrams through the public API (#469)', () => {
 
   it('takes a nested themeVariables.cynefin colour, and the flat name over it (D335, D540)', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'dark', themeVariables: { cynefin: { complexBg: '#123456' } } });
+    m.initialize({ theme: 'classic-dark', themeVariables: { cynefin: { complexBg: '#123456' } } });
     expect((await m.render('c4', TEXT)).svg).toContain('#123456');
     m.initialize({
       theme: 'redux',

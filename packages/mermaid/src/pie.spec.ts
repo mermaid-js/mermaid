@@ -88,9 +88,38 @@ describe('pie charts through the public API (#325)', () => {
 
 describe('pie config (#325)', () => {
   it('honours pie.theme, over the top-level theme', async () => {
-    const plain = await withInit({ theme: 'default' });
+    const plain = await withInit({ theme: 'classic' });
     expect(plain.svg).not.toBe((await withInit({})).svg);
-    expect((await withInit({ pie: { theme: 'default' } })).svg).toBe(plain.svg);
-    expect((await withInit({ theme: 'dark', pie: { theme: 'default' } })).svg).toBe(plain.svg);
+    expect((await withInit({ pie: { theme: 'classic' } })).svg).toBe(plain.svg);
+    expect((await withInit({ theme: 'classic-dark', pie: { theme: 'classic' } })).svg).toBe(
+      plain.svg
+    );
+  });
+});
+
+describe('an empty pie in the default themes (D909)', () => {
+  const EMPTY = 'pie title Nothing yet\n  "A" : 0\n  "B" : 0\n';
+  /** The outer circle's stroke of `text` rendered with literal colours under `config`. */
+  const outer = async (config: Record<string, unknown>, text = EMPTY): Promise<string> => {
+    const m = createMermaid();
+    m.initialize({ ...config, output: { cssVariables: false } } as never);
+    const { svg } = await m.render('pe', text);
+    return /<circle class="pieOuterCircle"[^>]*stroke="([^"]*)"/.exec(svg)![1]!;
+  };
+
+  it('shows the circle in the border colour where no slice is drawn', async () => {
+    expect(await outer({ theme: 'default' })).toBe('#6a6fdc');
+    expect(await outer({ theme: 'dark' })).toBe('#8a8ff5');
+    // A pie with slices keeps no outer circle.
+    expect(await outer({ theme: 'default' }, TEXT)).toBe('transparent');
+  });
+
+  it('takes the author’s outer circle colour on an empty pie', async () => {
+    const config = { theme: 'default', themeVariables: { pieOuterStrokeColor: '#00ff00' } };
+    expect(await outer(config)).toBe('#00ff00');
+  });
+
+  it('draws what the other themes always drew', async () => {
+    expect(await outer({ theme: 'redux-color' })).toBe(await outer({ theme: 'redux-color' }, TEXT));
   });
 });

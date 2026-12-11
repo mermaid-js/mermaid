@@ -156,9 +156,12 @@ describe('block diagrams through the public API (#558)', () => {
 
   it('honours a block-scoped theme over the top level, as 12.2.0', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'default' });
-    const dark = await m.render('b6', '---\nconfig:\n  theme: dark\n---\n' + TEXT);
-    const scoped = await m.render('b6', '%%{init: {"block": {"theme": "dark"}}}%%\n' + TEXT);
+    m.initialize({ theme: 'classic' });
+    const dark = await m.render('b6', '---\nconfig:\n  theme: classic-dark\n---\n' + TEXT);
+    const scoped = await m.render(
+      'b6',
+      '%%{init: {"block": {"theme": "classic-dark"}}}%%\n' + TEXT
+    );
     expect(scoped.svg).toBe(dark.svg);
     expect(scoped.svg).not.toBe((await m.render('b6', TEXT)).svg);
   });

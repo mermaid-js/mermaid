@@ -41,7 +41,7 @@ describe('zenuml corpus conformance', () => {
 
       const api = deterministicApi();
       const { config } = await api.prepare(source);
-      const spec = await loadTheme('default');
+      const spec = await loadTheme('classic');
       const theme = createTheme(spec, { diagram: zenuml.theme });
       const layout = layoutZenuml(parsed.model, {
         config,

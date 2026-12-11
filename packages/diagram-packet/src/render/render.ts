@@ -35,7 +35,7 @@ export function renderPacket(
   w: SvgWriter
 ): void {
   const title = layout.title;
-  const paint = paints(ctx.theme, title !== undefined);
+  const paint = paints(ctx.theme, model.fields.length, title !== undefined);
   openRoot(model, layout, ctx, paint, w);
   const parts: Parts = { model, paint, w };
   for (const row of layout.rows) {
@@ -60,8 +60,8 @@ function drawPiece({ model, paint, w }: Parts, p: PacketPieceLayout): void {
     'data-id': `${field.start}-${field.end}`,
     'data-ast': p.first ? p.ast : undefined,
     ...p.box,
-    fill: paint.blockFill,
-    stroke: paint.blockStroke,
+    fill: paint.blockFill(p.field),
+    stroke: paint.blockStroke(p.field),
   };
   const fullText = p.label.fullText;
   if (fullText !== undefined) {

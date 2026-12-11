@@ -62,7 +62,7 @@ export interface MermaidConfig {
  * You may also use `themeCSS` to override this value.
  * 
  */
-theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "auto" | "null")
+theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "classic" | "classic-dark" | "auto" | "null")
 themeVariables?: any
 /**
  * @deprecated
@@ -2969,7 +2969,7 @@ diagramPadding?: number
  * A, U, B. This buys per-instance variety at the cost of the stability `role` has:
  * inserting an element shifts the colour of every later element of its own kind, and
  * inserting an actor shifts the use cases too. Only the colour themes
- * (`redux-color`, `redux-dark-color`) carry a palette, so on every other theme the
+ * (`default`, `dark`, `redux-color`, `redux-dark-color`) carry a palette, so on every other theme the
  * two settings render identically.
  * 
  * `classDef` and `style` keep overriding both, whichever is set.

@@ -24,7 +24,7 @@ async function api(): Promise<Mermaid> {
 
 const codes = (r: { warnings: readonly { code: string }[] }) => r.warnings.map((w) => w.code);
 const THEMED =
-  '---\nconfig:\n  theme: default\n  themeVariables:\n    cScaleLabel1: "#123456"\n---\n';
+  '---\nconfig:\n  theme: classic\n  themeVariables:\n    cScaleLabel1: "#123456"\n---\n';
 
 describe('mindmap ::icon() with the icons extension', () => {
   it('draws the glyph, 40 px in its slot, in the label colour, with no warning', async () => {

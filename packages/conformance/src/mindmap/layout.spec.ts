@@ -47,7 +47,7 @@ beforeAll(async () => {
     const parse = parseMindmap(item.source, { preprocessed: pre, colorBy });
     if (parse.diagnostics.some((d) => d.severity === 'error')) continue;
     const theme =
-      typeof config.theme === 'string' && isThemeName(config.theme) ? config.theme : 'default';
+      typeof config.theme === 'string' && isThemeName(config.theme) ? config.theme : 'classic';
     fixtures.push({ id: item.id, model: parse.model, config, theme });
   }
 }, 60_000);

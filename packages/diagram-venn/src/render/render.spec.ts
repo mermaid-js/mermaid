@@ -56,7 +56,7 @@ function areas(
 
 const render = (path: string, options?: RenderVennOptions) =>
   renderVennForTest(fixtureSource(path), options);
-const literal = { config: { theme: 'default', themeVariables: {} } };
+const literal = { config: { theme: 'classic', themeVariables: {} } };
 const hex = (c: string | undefined) => (c ? formatColor(parseColor(c)!) : undefined);
 
 describe('structure (spec #429 Renderer)', () => {

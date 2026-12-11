@@ -95,27 +95,32 @@ describe('usecase diagrams through the public API (#567)', () => {
     expect((e as MermaidError).code).toBe('UNSUPPORTED_DIAGRAM');
   });
 
-  it('draws in redux-color, v12’s usecase.theme default, when no theme is set', async () => {
+  it('draws in default, the usecase.theme default (D909), when no theme is set', async () => {
     const plain = await createMermaid().render('u4', TEXT);
-    // redux-color's actor border: `borderColorArray` slot 5.
+    // The actor border, redux-color's and default's: `borderColorArray` slot 5.
     expect(rootVar(plain.svg, '_uar')).toBe('#a78bfa');
     const m = createMermaid();
-    m.initialize({ theme: 'redux-color' });
+    m.initialize({ theme: 'default' });
     expect((await m.render('u4', TEXT)).svg).toBe(plain.svg);
   });
 
   it('lets initialize() and the text win over the default, and usecase.theme over the top level', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'default' });
+    m.initialize({ theme: 'classic' });
     const classic = await m.render('u5', TEXT);
     expect(rootVar(classic.svg, '_uar')).not.toBe('#a78bfa');
-    const dark = await m.render('u5', '---\nconfig:\n  theme: dark\n---\n' + TEXT);
+    const dark = await m.render('u5', '---\nconfig:\n  theme: classic-dark\n---\n' + TEXT);
     expect(dark.svg).not.toBe(classic.svg);
     // A usecase-scoped theme beats the top-level one in its layer, as for gitGraph.
-    const scoped = await m.render('u5', '%%{init: {"usecase": {"theme": "dark"}}}%%\n' + TEXT);
+    const scoped = await m.render(
+      'u5',
+      '%%{init: {"usecase": {"theme": "classic-dark"}}}%%\n' + TEXT
+    );
     expect(scoped.svg).toBe(dark.svg);
-    m.initialize({ theme: 'default', usecase: { theme: 'dark' } });
-    expect((await m.render('u5', TEXT)).svg).toBe(dark.svg);
+    // (`forest`: a diagram section's `theme` keeps v12's type, which has no `classic-dark`, D909.)
+    const forest = await m.render('u5', '---\nconfig:\n  theme: forest\n---\n' + TEXT);
+    m.initialize({ theme: 'classic', usecase: { theme: 'forest' } });
+    expect((await m.render('u5', TEXT)).svg).toBe(forest.svg);
   });
 
   it('honours the usecase config section over its generated defaults', async () => {

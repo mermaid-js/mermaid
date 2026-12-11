@@ -26,7 +26,7 @@ let theme: Theme | undefined;
 async function lay(name: string): Promise<{ out: UsecaseLayout; graph: LayoutGraph }> {
   const text = FIXTURES[`../../../../e2e/diagrams/usecase/nightly-check/${name}.mmd`];
   if (text === undefined) throw new Error(`no fixture ${name}`);
-  theme ??= createTheme(await loadTheme('default'));
+  theme ??= createTheme(await loadTheme('classic'));
   const parse = parseUsecase(text);
   expect(parse.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   const out = layoutUsecase(parse.model, {

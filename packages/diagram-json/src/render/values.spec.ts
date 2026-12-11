@@ -7,7 +7,8 @@ import { renderJsonForTest } from './harness.ts';
 const LONG = 'the quick brown fox jumps over the lazy dog and keeps running far away';
 const doc = (body: string): string => `json\n${body}`;
 const all = (svg: string, re: RegExp): RegExpMatchArray[] => [...svg.matchAll(re)];
-const LITERAL = { cssVariables: false };
+/** The literal colours of redux-color, the theme the type was drawn for (D795). */
+const LITERAL = { cssVariables: false, config: { theme: 'redux-color' } } as const;
 
 describe('a long value wraps at json.maxValueWidth (#1526)', () => {
   const source = doc(`{ "short": "x", "text": "${LONG}", "after": 1 }`);

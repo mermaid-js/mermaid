@@ -131,9 +131,15 @@ describe('kanban boards through the public API (#459)', () => {
 
   it('takes kanban.theme over the top-level theme', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'default' });
-    const dark = await createMermaid().render('k11', '---\nconfig:\n  theme: dark\n---\n' + TEXT);
-    const scoped = await m.render('k11', '---\nconfig:\n  kanban:\n    theme: dark\n---\n' + TEXT);
+    m.initialize({ theme: 'classic' });
+    const dark = await createMermaid().render(
+      'k11',
+      '---\nconfig:\n  theme: classic-dark\n---\n' + TEXT
+    );
+    const scoped = await m.render(
+      'k11',
+      '---\nconfig:\n  kanban:\n    theme: classic-dark\n---\n' + TEXT
+    );
     expect(scoped.svg).toBe(dark.svg);
     expect(scoped.svg).not.toBe((await m.render('k11', TEXT)).svg);
   });

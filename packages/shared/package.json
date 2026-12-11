@@ -231,6 +231,11 @@
       "types": "./dist/parser/document.d.ts",
       "default": "./dist/parser/document.js"
     },
+    "./theme/tint": {
+      "mermaid-source": "./src/theme/tint.ts",
+      "types": "./dist/theme/tint.d.ts",
+      "default": "./dist/theme/tint.js"
+    },
     "./testing/layout-invariants": {
       "mermaid-source": "./src/testing/layout-invariants.ts"
     },
@@ -378,6 +383,9 @@
       ],
       "parser/document": [
         "./dist/parser/document.d.ts"
+      ],
+      "theme/tint": [
+        "./dist/theme/tint.d.ts"
       ]
     }
   },

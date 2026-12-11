@@ -71,7 +71,7 @@ describe('YAML diagrams through the public API (#1627)', () => {
       '  yaml  \na: 1',
       'yaml',
       '---\ntitle: T\n---\nyaml\na: 1',
-      '%%{init: {"theme": "dark"}}%%\nyaml\na: 1',
+      '%%{init: {"theme": "classic-dark"}}%%\nyaml\na: 1',
       '%% a comment\nyaml-beta\na: 1',
       'yaml %% a comment\na: 1',
       '---\ntitle: T\n---\n%%{init: {}}%%\n\n  yaml-beta\n[1]',

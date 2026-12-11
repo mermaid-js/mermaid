@@ -101,9 +101,13 @@ export function treemapLayoutViolations(model: TreemapModel, layout: TreemapLayo
 
   const drawn: [string, Rect][] = [];
   for (const s of layout.sections) {
-    drawn.push([s.node.astId, growRect(s.box, M.sectionStroke / 2)], [s.node.astId, s.header]);
+    drawn.push(
+      [s.node.astId, growRect(s.box, layout.strokes.section / 2)],
+      [s.node.astId, s.header]
+    );
   }
-  for (const l of layout.leaves) drawn.push([l.node.astId, growRect(l.box, M.leafStroke / 2)]);
+  for (const l of layout.leaves)
+    drawn.push([l.node.astId, growRect(l.box, layout.strokes.leaf / 2)]);
   for (const item of items.values())
     for (const text of [item.label, item.valueText])
       if (text) drawn.push([item.node.astId, text.box]);

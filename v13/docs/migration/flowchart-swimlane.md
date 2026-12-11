@@ -43,7 +43,7 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   outside every subgraph) has no label, `data-id="__swimlane_default__"` and the palette slot
   after every subgraph's, as in v12. A subgraph inside a lane is a plain subgraph box. The
   same lanes draw for any flowchart with `layout: swimlane` (D535).
-- **Lane colours.** In the colour themes (`redux-color`, `redux-dark-color`) each lane takes
+- **Lane colours.** In the colour themes (`default`, `dark`, `redux-color`, `redux-dark-color`) each lane takes
   flowchart's per-subgraph palette slot (`data-color-id`) on both halves, stroke and, where the
   theme has a background palette, fill: what v12's `[data-color-id]` lane rules drew, now as
   attributes. An author's `style` or `classDef` still wins. Lanes have no drop shadow (v12

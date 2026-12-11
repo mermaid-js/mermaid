@@ -30,7 +30,7 @@ const CONFIGS: readonly (readonly [string, Record<string, unknown>])[] = [
   ],
   ['redux, gradient on', { theme: 'redux-color', themeVariables: { useGradient: true } }],
   // Every fallback colour is declared on the root, also when a palette is emptied.
-  ['empty cScale lists', { theme: 'default', themeVariables: { cScale: [], cScaleLabel: [] } }],
+  ['empty cScale lists', { theme: 'classic', themeVariables: { cScale: [], cScaleLabel: [] } }],
   ['empty border palette', { theme: 'redux-color', themeVariables: { borderColorArray: [] } }],
 ];
 
@@ -109,7 +109,7 @@ describe('timeline render cost', () => {
   const reads = async (n: number) => {
     let count = 0;
     const r = await renderForTest(stack(n), {
-      config: { theme: 'default' },
+      config: { theme: 'classic' },
       mapLayout: (l) => ({
         ...l,
         connectors: l.connectors.map(
@@ -151,7 +151,7 @@ describe('cScale overrides the active paint does not read (D766, #1326)', () => 
     expect(more).toEqual([]);
     expect(w?.message).toContain('cScale0');
     expect(w?.message).toContain('cScaleLabel0');
-    expect(w?.message).toContain('theme: default');
+    expect(w?.message).toContain('theme: classic');
     expect(set.svg).toBe(plain.svg);
     expect(ignored(plain)).toEqual([]);
   });
@@ -177,9 +177,9 @@ describe('cScale overrides the active paint does not read (D766, #1326)', () => 
     expect(ignored(label)).toEqual([]);
   });
 
-  it('does not warn under theme: default, which reads all three', async () => {
+  it('does not warn under theme: classic, which reads all three', async () => {
     const r = await render({
-      theme: 'default',
+      theme: 'classic',
       themeVariables: { cScale0: '#ff0000', cScaleInv0: '#00ff00', cScaleLabel0: '#ffffff' },
     });
     expect(ignored(r)).toEqual([]);
