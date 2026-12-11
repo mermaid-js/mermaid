@@ -163,17 +163,24 @@ export class DevDiagramViewer extends LitElement {
   readonly #onKeyDown = (e: KeyboardEvent): void => {
     if (this.saveDialogOpen) return;
     if (this.temp) {
-      if (!e.defaultPrevented && isSaveKey(e)) {
-        e.preventDefault();
-        this.saveDialogOpen = true;
-      }
+      this.#onTempKeyDown(e);
       return;
     }
+    this.#onArrowKeyDown(e);
+  };
+
+  #onTempKeyDown(e: KeyboardEvent): void {
+    if (e.defaultPrevented || !isSaveKey(e)) return;
+    e.preventDefault();
+    this.saveDialogOpen = true;
+  }
+
+  #onArrowKeyDown(e: KeyboardEvent): void {
     const action = arrowAction(e);
     if (!action) return;
     e.preventDefault();
     this.#go(action === 'prev' ? -1 : 1);
-  };
+  }
 
   protected override updated(changed: PropertyValues<this>): void {
     if (this.#syncSource(changed)) return;
@@ -264,31 +271,53 @@ export class DevDiagramViewer extends LitElement {
     });
   }
 
-  async #onServerEvent({ time, paths }: ServerEvent): Promise<void> {
-    if (paths.some((p) => EXPLORER_CODE.some((prefix) => p.startsWith(prefix)))) {
-      if (this.#dirty) this.notice = 'The explorer changed: save, then reload the page.';
-      else location.reload();
-      return;
-    }
-    const files = this.root === undefined ? [] : paths.map((p) => eventPathToFile(this.root!, p));
-    const changedFiles = files.filter((f): f is string => f !== undefined);
-    if (!this.temp && changedFiles.some((f) => parentDir(f) === parentDir(this.filePath))) {
+  #handleExplorerCodeChange(): void {
+    if (this.#dirty) this.notice = 'The explorer changed: save, then reload the page.';
+    else location.reload();
+  }
+
+  #mapEventFiles(paths: readonly string[]): (string | undefined)[] {
+    const root = this.root;
+    return root === undefined ? [] : paths.map((p) => eventPathToFile(root, p));
+  }
+
+  #maybeReloadSiblings(changedFiles: readonly string[]): void {
+    const dir = parentDir(this.filePath);
+    if (!this.temp && changedFiles.some((f) => parentDir(f) === dir)) {
       void this.#loadSiblings();
     }
+  }
+
+  async #handleActiveFileChanged(sources: boolean): Promise<void> {
+    if (!this.#dirty) {
+      await this.#loadFile();
+      return;
+    }
+    this.diskChanged = true;
+    this.notice = 'The file changed on disk; saving overwrites it, Revert discards your edits.';
+    if (sources) await this.#render();
+  }
+
+  async #applyServerChange(changedFiles: readonly string[], sources: boolean): Promise<void> {
+    if (!this.temp && changedFiles.includes(this.filePath)) {
+      await this.#handleActiveFileChanged(sources);
+      return;
+    }
+    if (sources) await this.#render();
+  }
+
+  async #onServerEvent({ time, paths }: ServerEvent): Promise<void> {
+    if (paths.some((p) => EXPLORER_CODE.some((prefix) => p.startsWith(prefix)))) {
+      this.#handleExplorerCodeChange();
+      return;
+    }
+    const files = this.#mapEventFiles(paths);
+    const changedFiles = files.filter((f): f is string => f !== undefined);
+    this.#maybeReloadSiblings(changedFiles);
     // Anything but a fixture is a source change: the dev build was rebuilt.
     const sources = paths.length === 0 || files.includes(undefined);
     if (sources) this.build = time;
-    if (!this.temp && changedFiles.includes(this.filePath)) {
-      if (this.#dirty) {
-        this.diskChanged = true;
-        this.notice = 'The file changed on disk; saving overwrites it, Revert discards your edits.';
-        if (sources) await this.#render();
-      } else {
-        await this.#loadFile();
-      }
-    } else if (sources) {
-      await this.#render();
-    }
+    await this.#applyServerChange(changedFiles, sources);
   }
 
   #setSettings(next: RenderSettings): void {
