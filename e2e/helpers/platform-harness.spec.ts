@@ -97,10 +97,44 @@ describe('packClosure', () => {
       .map((p) => p.name);
     expect(diagrams.length).toBeGreaterThan(20);
     expect([...list].sort()).toEqual(
-      ['@mermaid-js/core', '@mermaid-js/shared', ...diagrams, 'mermaid'].sort()
+      [
+        '@mermaid-js/core',
+        '@mermaid-js/mermaid-base',
+        '@mermaid-js/shared',
+        ...diagrams,
+        'mermaid',
+      ].sort()
     );
     expect(list[0]).toBe('@mermaid-js/core');
     expect(list.at(-1)).toBe('mermaid');
+  });
+
+  it('packs only core and mermaid-base for @mermaid-js/mermaid-base', () => {
+    expect(names(packClosure(['@mermaid-js/mermaid-base']))).toEqual([
+      '@mermaid-js/core',
+      '@mermaid-js/mermaid-base',
+    ]);
+  });
+
+  it('packs mermaid, all five plugins and all three layout engines for @mermaid-js/mermaid-max', () => {
+    const list = names(packClosure(['@mermaid-js/mermaid-max']));
+    expect(list).toEqual(
+      expect.arrayContaining([
+        '@mermaid-js/core',
+        '@mermaid-js/mermaid-base',
+        'mermaid',
+        '@mermaid-js/plugin-hand-drawn',
+        '@mermaid-js/plugin-html-labels',
+        '@mermaid-js/plugin-icons',
+        '@mermaid-js/plugin-interactions',
+        '@mermaid-js/plugin-math',
+        '@mermaid-js/layout-elk',
+        '@mermaid-js/layout-grid',
+        '@mermaid-js/layout-tidy-tree',
+        '@mermaid-js/mermaid-max',
+      ])
+    );
+    expect(list.at(-1)).toBe('@mermaid-js/mermaid-max');
   });
 
   it('follows peer dependencies and leaves out devDependencies', () => {
@@ -225,6 +259,10 @@ describe('chunk parts (bundle spec)', () => {
         '../node_modules/@mermaid-js/language-service/dist/index.js',
         '../node_modules/@mermaid-js/diagram-flowchart/dist/testing.js',
         '../node_modules/@mermaid-js/core/dist/layout/index.js',
+        '../node_modules/@mermaid-js/mermaid-base/dist/index.js',
+        '../node_modules/@mermaid-js/mermaid-max/dist/index.js',
+        '../node_modules/@mermaid-js/plugin-hand-drawn/dist/index.js',
+        '../node_modules/@mermaid-js/layout-grid/dist/engine.js',
         '../node_modules/d3/src/index.js',
         'webpack://app/webpack/runtime/load script',
         '\0vite/preload-helper.js',
@@ -240,6 +278,10 @@ describe('chunk parts (bundle spec)', () => {
       'language',
       'testing',
       'core',
+      'core',
+      'core',
+      'package:@mermaid-js/plugin-hand-drawn',
+      'package:@mermaid-js/layout-grid',
       'package:d3',
       'app',
       'app',

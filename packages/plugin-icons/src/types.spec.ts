@@ -161,7 +161,7 @@ describe('currentColor strokes take the label colour', () => {
     ['sequenceDiagram\n  A->>B: %\n  Note over A: %', 2],
   ])('in every label of %s, in neo-dark too', async (source, n) => {
     const m = await api();
-    for (const theme of ['default', 'neo-dark']) {
+    for (const theme of ['classic', 'default', 'neo-dark']) {
       const text = `---\nconfig:\n  theme: ${theme}\n---\n${source.replaceAll('%', 'fa:fa-ring')}`;
       const r = await m.render('i', text);
       const colours = [

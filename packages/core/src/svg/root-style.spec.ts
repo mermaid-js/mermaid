@@ -128,7 +128,7 @@ describe('the root style attribute', () => {
   });
 
   it('is written as before for every theme, with the theme root texts it draws with', async () => {
-    const dark = await loadTheme('dark');
+    const dark = await loadTheme('classic-dark');
     for (const name of THEME_NAMES) {
       const spec = await loadTheme(name);
       for (const vars of [undefined, { fontFamily: '"Q & R", <x>', primaryColor: '#123456' }]) {

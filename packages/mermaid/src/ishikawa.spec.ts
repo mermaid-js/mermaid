@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { ishikawa } from '@mermaid-js/diagram-ishikawa';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The ishikawa diagram is a first-party type (#585): `ishikawa` and `ishikawa-beta` go to
 // `@mermaid-js/diagram-ishikawa` through the generated registry, after `radar` and before
@@ -120,11 +120,14 @@ describe('ishikawa diagrams through the public API (#585)', () => {
 
   it('lets an ishikawa-scoped theme win over the top level, and ignores ishikawa.useWidth', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'default' });
+    m.initialize({ theme: 'classic' });
     const classic = await m.render('i6', TEXT);
-    const dark = await m.render('i6', '---\nconfig:\n  theme: dark\n---\n' + TEXT);
+    const dark = await m.render('i6', '---\nconfig:\n  theme: classic-dark\n---\n' + TEXT);
     expect(lineColor(dark.svg)).not.toBe(lineColor(classic.svg));
-    const scoped = await m.render('i6', '%%{init: {"ishikawa": {"theme": "dark"}}}%%\n' + TEXT);
+    const scoped = await m.render(
+      'i6',
+      '%%{init: {"ishikawa": {"theme": "classic-dark"}}}%%\n' + TEXT
+    );
     expect(scoped.svg).toBe(dark.svg);
     const width = await m.render('i6', '%%{init: {"ishikawa": {"useWidth": 99}}}%%\n' + TEXT);
     expect(width.svg).toBe(classic.svg);

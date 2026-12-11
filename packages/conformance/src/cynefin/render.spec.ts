@@ -35,7 +35,7 @@ import { deterministicApi } from '../render-api.ts';
  * other ported types.
  */
 const THEMES = [
-  'default',
+  'classic',
   'redux-color',
   'auto',
 ] as const satisfies readonly MermaidConfig['theme'][];
@@ -510,12 +510,18 @@ describe('cynefin render: what is drawn', () => {
       /<svg[^>]*style="([^"]*)"/.exec(
         (await deterministicApi({ theme }).render('x', ALL)).svg
       )![1]!;
-    for (const theme of ['dark', 'redux-dark', 'redux-dark-color', 'neo-dark'] as const) {
+    for (const theme of [
+      'classic-dark',
+      'redux-dark',
+      'redux-dark-color',
+      'neo-dark',
+      'dark',
+    ] as const) {
       const s = await style(theme);
       expect(s, theme).toContain('--_cnx:var(--mermaid-cynefinComplexBg,#1B5E20)');
       expect(s, theme).toContain('--_cnl:var(--mermaid-cynefinCliffColor,#FF6B6B)');
     }
-    for (const theme of ['neutral', 'base', 'redux', 'neo'] as const) {
+    for (const theme of ['neutral', 'base', 'redux', 'neo', 'default'] as const) {
       const s = await style(theme);
       expect(s, theme).toContain('--_cnx:var(--mermaid-cynefinComplexBg,#E8F5E9)');
       expect(s, theme).toContain('--_cnb:var(--mermaid-cynefinBoundaryColor,var(--_cvl))');
@@ -527,7 +533,7 @@ describe('cynefin render: what is drawn', () => {
     );
   });
 
-  it.each(['default', 'dark', 'redux'] as const)(
+  it.each(['classic', 'classic-dark', 'redux'] as const)(
     'honours themeVariables.cynefin.* and the flat names in %s, the flat name winning (D335, D540)',
     async (theme) => {
       const m = deterministicApi({

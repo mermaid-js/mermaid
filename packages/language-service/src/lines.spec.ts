@@ -64,7 +64,7 @@ describe('lineFoldingRanges', () => {
 
   it('is what a snapshot gives: the front matter keeps its closing `---`', () => {
     const text =
-      '---\ntitle: T\nconfig:\n  theme: dark\n---\nflowchart LR\n  subgraph S\n    A\n  end\n';
+      '---\ntitle: T\nconfig:\n  theme: classic-dark\n---\nflowchart LR\n  subgraph S\n    A\n  end\n';
     const doc = service.update('lines:///fm.mmd', text);
     expect(doc.lineFoldingRanges()).toEqual([
       { startLine: 0, endLine: 3, kind: 'frontMatter' },

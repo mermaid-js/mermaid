@@ -18,7 +18,8 @@
     "packages/conformance/src/*/symbols-capture.ts",
     "packages/*/src/*/outline.ts",
     "packages/mermaid/src/cdn.ts",
-    "packages/mermaid/src/cdn-loader.ts",
+    "packages/mermaid/src/cdn-iife.ts",
+    "packages/mermaid-max/src/cdn.ts",
     "packages/bench/src/runner/harness.ts",
     "packages/bench/src/runner/*-entry.ts",
     "packages/dev/src/smoke/*.ts",
@@ -92,13 +93,19 @@
           "packages/conformance/**",
           "packages/dev/**",
           "packages/mermaid/scripts/**",
+          "packages/mermaid-max/scripts/**",
           "packages/language-service/examples/**",
-          "packages/mermaid/src/cdn-build.spec.ts"
+          "packages/mermaid/src/cdn-build.spec.ts",
+          "packages/mermaid-max/src/cdn-build.spec.ts"
         ]
       },
       {
         "name": "mermaid",
         "patterns": ["packages/mermaid/src/**"]
+      },
+      {
+        "name": "mermaid-max",
+        "patterns": ["packages/mermaid-max/src/**"]
       },
       {
         "name": "extension-spec",
@@ -141,6 +148,10 @@
       {
         "from": "mermaid",
         "allow": ["core", "package"]
+      },
+      {
+        "from": "mermaid-max",
+        "allow": ["mermaid", "package"]
       },
       {
         "from": "extension-spec",

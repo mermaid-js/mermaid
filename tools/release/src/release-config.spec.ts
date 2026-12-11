@@ -47,6 +47,9 @@ describe('changesets (R-REL-1, R-REL-2)', () => {
     // newest set, and a pinned `mermaid` never floats onto another beta of its packages.
     for (const dir of [
       'mermaid',
+      'mermaid-base',
+      'mermaid-max',
+      'layout-grid',
       'diagram-flowchart',
       'diagram-class',
       'diagram-er',

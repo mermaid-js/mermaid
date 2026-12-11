@@ -15,7 +15,7 @@ interface Box {
   y1: number;
 }
 
-async function render(source: string, theme: 'default' | 'redux' = 'default'): Promise<SvgView> {
+async function render(source: string, theme: 'classic' | 'redux' = 'classic'): Promise<SvgView> {
   const m = createMermaid();
   m.initialize({ deterministic: true });
   const { svg } = await m.render('mermaid-0', source, { config: { theme } });
@@ -86,7 +86,7 @@ describe('ER self-relationships', () => {
     ['with attributes', 'erDiagram\nA }o--o{ A : self\nA {\n  int id PK\n  string name\n}'],
   ] as const;
 
-  for (const theme of ['default', 'redux'] as const) {
+  for (const theme of ['classic', 'redux'] as const) {
     for (const [name, source] of LOOPS) {
       it(`keeps both ends on the loop's straight legs, clear of the label (${name}, ${theme})`, async () => {
         const tree = await render(source, theme);

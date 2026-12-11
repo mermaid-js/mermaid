@@ -42,7 +42,7 @@ import type { PrReport } from '../pr-check.ts';
 import { PR_DIAGRAMS, corpusInNode } from '../pr-check.ts';
 import { formatPrComment, formatPrReport } from '../pr-markdown.ts';
 import type { BenchReport } from '../report.ts';
-import { closureSize, measureCoreSize } from '../size-budget.ts';
+import { closureSize, measureCoreSize, measureMaxSize } from '../size-budget.ts';
 import { classifyFixtures } from '../support.ts';
 import { parseArgs } from './args.ts';
 import {
@@ -180,6 +180,7 @@ const benchView: BenchReport = {
   asciiSize: report.asciiSize,
   asciiSizeByType: report.asciiSizeByType,
   coreSize: await measureCoreSize(),
+  maxSize: await measureMaxSize(),
   renderers,
 };
 const generic = gate(benchView, setting, reportOnly, {

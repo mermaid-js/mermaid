@@ -16,7 +16,7 @@ const DEFAULT = {};
 const ALWAYS = { markdownAlwaysOn: true };
 
 async function lay(src: string, config: Record<string, unknown>): Promise<ClassLayout> {
-  theme ??= createTheme(await loadTheme('default'), { diagram: diagramTheme });
+  theme ??= createTheme(await loadTheme('classic'), { diagram: diagramTheme });
   const parse = parseClass(`classDiagram\n${src}`);
   expect(parse.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   return layoutClass(parse.model, {

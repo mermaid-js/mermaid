@@ -1791,27 +1791,6 @@
         "count": 1
       }
     },
-    "packages/mermaid/src/config-snapshot.ts": {
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/mermaid/src/dom.ts": {
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "packages/mermaid/src/registry.ts": {
-      "complexity_high": {
-        "count": 2
-      },
-      "complexity_moderate": {
-        "count": 2
-      }
-    },
     "packages/plugin-icons/src/body.ts": {
       "complexity_high": {
         "count": 1

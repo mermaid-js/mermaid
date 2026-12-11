@@ -160,7 +160,9 @@ describe('folding', () => {
   });
 
   it('folds the front matter', async () => {
-    const state = await stateOf('---\ntitle: T\nconfig:\n  theme: dark\n---\nflowchart LR\n  A\n');
+    const state = await stateOf(
+      '---\ntitle: T\nconfig:\n  theme: classic-dark\n---\nflowchart LR\n  A\n'
+    );
     const fold = foldable(state, 0, 3);
     expect(fold).toEqual({ from: 3, to: state.doc.line(4).to });
   });

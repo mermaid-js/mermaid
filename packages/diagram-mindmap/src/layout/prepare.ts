@@ -140,6 +140,8 @@ function wrapWidthOf(ctx: MindmapLayoutContext, value: unknown): number {
 interface Build {
   readonly ctx: MindmapLayoutContext;
   readonly font: FontKey;
+  /** The root's label font: `font` at the theme's `mindmapRootFontWeight` (D909). */
+  readonly rootFont: FontKey;
   /** Wrap width, units. */
   readonly wrap: number;
   /** `mindmap.padding`, px, and in units across and down. */
@@ -253,7 +255,8 @@ function nodeView(b: Build, model: MindmapModel, index: number): MindmapNodeView
   // shape, and core's handler finds one written as a whole node line. v12's HTML labels kept a
   // long word whole and widened the node (#649).
   const source = readLabel(node.label, { markdown: node.markdown === true }, b.ctx);
-  const label = layoutLabel(source.text, b.font, b.wrap, b.ctx.measurer, {
+  const font = node.section === undefined ? b.rootFont : b.font;
+  const label = layoutLabel(source.text, font, b.wrap, b.ctx.measurer, {
     ...source,
     inline: b.ctx.inline,
     keepWords: b.ctx.units.id !== 'cell',
@@ -298,6 +301,18 @@ function nodeView(b: Build, model: MindmapModel, index: number): MindmapNodeView
   };
 }
 
+/**
+ * The weight the root's label is measured and drawn at: the theme's `mindmapRootFontWeight`
+ * (D909), or the other labels' where the theme gives none.
+ */
+export function rootFontWeight(theme: MindmapLayoutContext['theme']): number {
+  const value = theme.value('mindmapRootFontWeight');
+  // A `weight` variable also takes the two keywords.
+  if (value === 'bold') return MINDMAP_METRICS.boldFontWeight;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : MINDMAP_METRICS.fontWeight;
+}
+
 /** Measures the model and builds the graph the layout engine gets. */
 export function prepareMindmap(model: MindmapModel, ctx: MindmapLayoutContext): MindmapPrepared {
   const units = ctx.units;
@@ -305,13 +320,15 @@ export function prepareMindmap(model: MindmapModel, ctx: MindmapLayoutContext): 
   const px = (v: number, axis: 'x' | 'y'): number => fromPx(units, v, axis);
   const padding = lengthOf(ctx, conf.padding, MINDMAP_METRICS.padding, 'mindmap.padding', false);
   const maxWidth = wrapWidthOf(ctx, conf.maxNodeWidth);
+  const font: FontKey = {
+    family: ctx.theme.value('fontFamily'),
+    size: ctx.theme.number('fontSize'),
+    weight: MINDMAP_METRICS.fontWeight,
+  };
   const b: Build = {
     ctx,
-    font: {
-      family: ctx.theme.value('fontFamily'),
-      size: ctx.theme.number('fontSize'),
-      weight: MINDMAP_METRICS.fontWeight,
-    },
+    font,
+    rootFont: { ...font, weight: rootFontWeight(ctx.theme) },
     wrap: Math.max(px(maxWidth, 'x'), MINDMAP_METRICS.minWrap),
     paddingPx: padding,
     padding: { x: px(padding, 'x'), y: px(padding, 'y') },

@@ -324,7 +324,7 @@ describe('arrowheads into one side of a node under ELK (#683 row 5)', () => {
 
   it('keeps the same arrowhead spread across classic (default) and neo (redux-color) themes (D154)', async () => {
     const source = fixture('pr-check/elk-fan-in-arrowheads.mmd');
-    const classic = await laidOut(source, { theme: 'default' });
+    const classic = await laidOut(source, { theme: 'classic' });
     const neo = await laidOut(source, { theme: 'redux-color' });
     expect(tips(classic, 'M', 'left').gap).toBeCloseTo(ARROWHEAD_WIDTH);
     expect(tips(neo, 'M', 'left').gap).toBeCloseTo(ARROWHEAD_WIDTH);

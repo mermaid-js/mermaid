@@ -7,7 +7,7 @@
 import type { DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { describe, expect, it } from 'vitest';
-import { defaultIdPrefix, optionsKey } from './config-snapshot.ts';
+import { defaultIdPrefix, optionsKey } from '@mermaid-js/mermaid-base/internal';
 import { createMermaid } from './index.ts';
 
 /**

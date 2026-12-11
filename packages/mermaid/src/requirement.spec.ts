@@ -5,7 +5,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { requirement } from '@mermaid-js/diagram-requirement';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The requirement diagram is a first-party type (#587): `requirementDiagram` (and v12's bare
 // `requirement`) goes to `@mermaid-js/diagram-requirement` through the generated registry,
@@ -91,19 +91,22 @@ describe('requirement diagrams through the public API (#587)', () => {
     }
   });
 
-  it('draws in redux-color, v12’s requirement.theme default, when no theme is set', async () => {
+  it('draws in default, the requirement.theme default (D909), when no theme is set', async () => {
     const plain = await createMermaid().render('r4', TEXT);
     const m = createMermaid();
-    m.initialize({ theme: 'redux-color' });
+    m.initialize({ theme: 'default' });
     expect((await m.render('r4', TEXT)).svg).toBe(plain.svg);
     const classic = createMermaid();
-    classic.initialize({ theme: 'default' });
+    classic.initialize({ theme: 'classic' });
     const drawn = (await classic.render('r4', TEXT)).svg;
     expect(box(drawn)).not.toBe(box(plain.svg));
     // A requirement-scoped theme beats the top level in its layer.
     const scoped = createMermaid();
-    scoped.initialize({ theme: 'redux-color', requirement: { theme: 'default' } });
-    expect((await scoped.render('r4', TEXT)).svg).toBe(drawn);
+    // (`forest`: a diagram section's `theme` keeps v12's type, which has no `classic`, D909.)
+    const forest = createMermaid();
+    forest.initialize({ theme: 'forest' });
+    scoped.initialize({ theme: 'redux-color', requirement: { theme: 'forest' } });
+    expect((await scoped.render('r4', TEXT)).svg).toBe((await forest.render('r4', TEXT)).svg);
   });
 
   it('honours requirement.useMaxWidth, where v12 read state.useMaxWidth', async () => {

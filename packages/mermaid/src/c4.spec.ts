@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { c4 } from '@mermaid-js/diagram-c4';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The C4 diagram is a first-party type (#542): the five headers go to `@mermaid-js/diagram-c4`
 // through the generated registry, fifth as in v12's detector order (after agentflow, before
@@ -177,6 +177,9 @@ describe('C4 diagrams through the public API (#542)', () => {
 
   it('draws the config palette, a refused colour as the default with one warning (R-SEC-2)', async () => {
     const m = createMermaid();
+    // Pinned: the default theme (D909) paints a person in its own colours. Literal colours, to
+    // compare them: an element's theme colour is otherwise a reference.
+    m.initialize({ theme: 'redux-color', output: { cssVariables: false } } as never);
     const body = 'C4Context\nPerson(u, "U")\n';
     const plain = await m.render('c6', body);
     expect(plain.svg).toContain('fill="#08427B"');
@@ -189,6 +192,9 @@ describe('C4 diagrams through the public API (#542)', () => {
 
   it('takes the theme’s fontFamily for a font family left unset, and a set one', async () => {
     const m = createMermaid();
+    // Pinned: the default theme (D909) paints a person in its own colours. Literal colours, to
+    // compare them: an element's theme colour is otherwise a reference.
+    m.initialize({ theme: 'redux-color', output: { cssVariables: false } } as never);
     const body = 'C4Context\nPerson(u, "U")\n';
     const plain = (await m.render('c7', body)).svg;
     expect(plain).not.toContain('Open Sans');
@@ -200,9 +206,9 @@ describe('C4 diagrams through the public API (#542)', () => {
 
   it('takes c4.theme over the top-level theme', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'default' });
-    const dark = await m.render('c8', '---\nconfig:\n  theme: dark\n---\n' + TEXT);
-    const scoped = await m.render('c8', '%%{init: {"c4": {"theme": "dark"}}}%%\n' + TEXT);
+    m.initialize({ theme: 'classic' });
+    const dark = await m.render('c8', '---\nconfig:\n  theme: classic-dark\n---\n' + TEXT);
+    const scoped = await m.render('c8', '%%{init: {"c4": {"theme": "classic-dark"}}}%%\n' + TEXT);
     expect(scoped.svg).toBe(dark.svg);
     expect(scoped.svg).not.toBe((await m.render('c8', TEXT)).svg);
   });

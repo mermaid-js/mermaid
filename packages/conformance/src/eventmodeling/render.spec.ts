@@ -27,7 +27,7 @@ import { deterministicApi } from '../render-api.ts';
  * Render properties of the event modeling renderer (spec #527 T4, DESIGN §13.2, §13.4) over the
  * gate corpus (e2e fixtures, v12 spec strings, the hand-written and recovery cases, each also
  * with CRLF and comment lines), through the public `render()`/`renderSync()` with
- * `deterministic: true`, in a classic, a dark neo and an `auto` theme: well-formed XML, the
+ * `deterministic: true`, in the default, a dark neo and an `auto` theme: well-formed XML, the
  * allow-list, render-twice determinism, no NaN/Infinity/undefined, no `foreignObject`,
  * `<marker>`, `clipPath` or transform (but a lane label's turn under `layout: swimlane`, the
  * #1426 prototype), no empty `<g>`, every drawn coordinate inside the viewBox,
@@ -314,7 +314,12 @@ const hex = (v: string | undefined): string | undefined => {
 
 describe('event modeling render: what is drawn', () => {
   it("draws v12's order: lanes, then boxes, then each relation's path and its head", async () => {
-    const { tree } = await render(fixture('nightly-check/layout-relations.mmd'));
+    // In `redux-color`, which keeps v12's radii and bold text (the default theme's are its
+    // own, D909).
+    const { tree } = await render(
+      fixture('nightly-check/layout-relations.mmd'),
+      deterministicApi({ theme: 'redux-color' })
+    );
     const root = tree.find({ tag: 'svg' })[0]!;
     expect(classOf(tree, root)).toBe('mermaid mermaid-eventmodeling');
     expect(attr(tree, root, 'aria-roledescription')).toBe('eventmodeling');
@@ -351,12 +356,141 @@ describe('event modeling render: what is drawn', () => {
     expect(attr(tree, tree.children(box)[0], 'rx')).toBe('3');
     expect(textOf(tree, tree.children(box)[1]!)).toBe('Start');
     expect(weightOf(tree, tree.children(box)[1]!)).toBe('bold');
+    // SVG's own stroke width of 1 on a box, unwritten as in v12.
+    expect(attr(tree, tree.children(box)[0], 'stroke-width')).toBeUndefined();
+    for (const name of ['font-weight', 'letter-spacing'])
+      expect(attr(tree, tree.children(lane)[1], name)).toBeUndefined();
+  });
+
+  it('draws the default and dark themes rounder, 1.5 wide, with plain names and small lane labels (D909)', async () => {
+    for (const theme of ['default', 'dark'] as const) {
+      const { tree } = await render(
+        fixture('nightly-check/layout-relations.mmd'),
+        // Literal values: a weight the theme sets is otherwise a reference (R-THEME-3).
+        deterministicApi({
+          theme,
+          lineHops: false,
+          output: { cssVariables: false },
+        } as MermaidConfig)
+      );
+      const lane = tree.find((n, t) => t.getAttr(n, 'class') === 'em-swimlane')[0]!;
+      const [laneRect, laneText] = tree.children(lane);
+      expect(attr(tree, laneRect, 'rx'), theme).toBe('3');
+      expect(textOf(tree, laneText!), theme).toBe('UI/Automation');
+      expect(
+        ['font-size', 'font-weight', 'letter-spacing'].map((n) => attr(tree, laneText, n)),
+        theme
+      ).toEqual(['12', '600', '0.4']);
+      // Still v12's label point: left edge at x 30, first baseline at the lane's y + 30.
+      expect(attr(tree, laneText, 'text-anchor'), theme).toBe('start');
+      const at = attr(tree, laneText, 'x') === undefined ? tree.children(laneText!)[0] : laneText;
+      expect([attr(tree, at, 'x'), attr(tree, at, 'y')], theme).toEqual(['30', '30']);
+      for (const box of tree.find((n, t) => t.getAttr(n, 'class') === 'em-box')) {
+        const [rect, name] = tree.children(box);
+        expect(attr(tree, rect, 'rx'), theme).toBe('8');
+        expect(attr(tree, rect, 'stroke-width'), theme).toBe('1.5');
+        expect(weightOf(tree, name!), theme).toBeUndefined();
+        // At the theme's font size, not the lane label's.
+        expect(attr(tree, name, 'font-size'), theme).toBe('14');
+      }
+      for (const p of tree.find((n, t) => t.getAttr(n, 'class') === 'em-relation'))
+        expect(attr(tree, p, 'stroke-width'), theme).toBe('1.5');
+    }
+  });
+
+  it("draws a name in an author's weight: bold as v12's bold, a number as written (D909)", async () => {
+    const nameWeight = async (theme: MermaidConfig['theme'], emNameFontWeight: unknown) => {
+      const { tree } = await render(
+        fixture('nightly-check/layout-relations.mmd'),
+        deterministicApi({
+          theme,
+          themeVariables: { emNameFontWeight },
+          output: { cssVariables: false },
+        } as MermaidConfig)
+      );
+      const box = tree.find((n, t) => t.getAttr(n, 'class') === 'em-box')[0]!;
+      return weightOf(tree, tree.children(box)[1]!);
+    };
+    expect(await nameWeight('default', 'bold')).toBe('bold');
+    expect(await nameWeight('default', 500)).toBe('500');
+    expect(await nameWeight('redux-color', 'normal')).toBeUndefined();
+    expect(await nameWeight('redux-color', '700')).toBe('700');
+  });
+
+  it('paints the default and dark boxes: the theme box, and tint and outline by kind (D909)', async () => {
+    const paintOf = async (theme: MermaidConfig['theme'], themeVariables?: object) => {
+      const { tree } = await render(
+        fixture('nightly-check/parser-kinds-long.mmd'),
+        literal(theme, themeVariables)
+      );
+      const lane = tree.find((n, t) => t.getAttr(n, 'class') === 'em-swimlane')[0]!;
+      const [laneRect, laneText] = tree.children(lane);
+      const name = tree.children(tree.find((n, t) => t.getAttr(n, 'class') === 'em-box')[0]!)[1];
+      return {
+        boxes: tree
+          .find((n, t) => t.getAttr(n, 'class') === 'em-box')
+          .map((b) => tree.children(b)[0])
+          .map((r) => [hex(attr(tree, r, 'fill')), hex(attr(tree, r, 'stroke'))]),
+        lane: [hex(attr(tree, laneRect, 'fill')), hex(attr(tree, laneRect, 'stroke'))],
+        laneLabel: hex(attr(tree, laneText, 'fill')),
+        name: hex(attr(tree, name, 'fill')),
+      };
+    };
+    expect(await paintOf('default')).toEqual({
+      boxes: [
+        ['#f0f1fe', '#6a6fdc'], // ui: the theme's box
+        ['#f0f9ff', '#38bdf8'], // cmd
+        ['#fff7ed', '#fb923c'], // evt
+        ['#f0fdf4', '#4ade80'], // rmo
+        ['#f0f1fe', '#6a6fdc'], // pcr: the theme's box
+        ['#f0f1fe', '#6a6fdc'],
+      ],
+      lane: ['#fafafc', '#e9eaf4'],
+      laneLabel: '#5b5e78',
+      name: '#1f2240',
+    });
+    expect(await paintOf('dark')).toEqual({
+      boxes: [
+        ['#23254a', '#8a8ff5'],
+        ['#192f42', '#38bdf8'],
+        ['#382824', '#fb923c'],
+        ['#1c342f', '#4ade80'],
+        ['#23254a', '#8a8ff5'],
+        ['#23254a', '#8a8ff5'],
+      ],
+      lane: ['#191a28', '#2a2c45'],
+      laneLabel: '#a9acd0',
+      name: '#e8e9f7',
+    });
+    // An author's text colour does not reach the lane label there; its own variable does.
+    const authored = await paintOf('default', {
+      emTextColor: '#0000ff',
+      emSwimlaneLabelColor: '#ff0000',
+    });
+    expect([authored.name, authored.laneLabel]).toEqual(['#0000ff', '#ff0000']);
+    // Elsewhere the lane label is the text, as before it had a variable.
+    const classic = await paintOf('classic', { emTextColor: '#0000ff' });
+    expect([classic.name, classic.laneLabel]).toEqual(['#0000ff', '#0000ff']);
+  });
+
+  it('declares no lane label variable where the label is the text (D909)', async () => {
+    const src = fixture('nightly-check/parser-kinds-long.mmd');
+    const styleOf = async (theme: MermaidConfig['theme']) => {
+      const { tree } = await render(src, deterministicApi({ theme }));
+      return attr(tree, tree.find({ tag: 'svg' })[0], 'style') ?? '';
+    };
+    for (const theme of ['classic', 'classic-dark', 'redux-color', 'neo-dark'] as const)
+      expect(await styleOf(theme), theme).not.toContain('emSwimlaneLabelColor');
+    expect(await styleOf('default')).toContain(
+      '--_elc:var(--mermaid-emSwimlaneLabelColor,#5b5e78)'
+    );
   });
 
   it('draws relations as one line, a self relation and one under its row in three, the inferred one without data-ast', async () => {
     // Without line hops, which add commands where two relations cross. They are off by default
     // (D689); the explicit `false` keeps this independent of the default.
-    const plain = deterministicApi({ lineHops: false } as MermaidConfig);
+    // In `redux-color`: v12's line width of 1 (the default theme's is its own, D909).
+    const plain = deterministicApi({ theme: 'redux-color', lineHops: false } as MermaidConfig);
     const { tree } = await render(fixture('nightly-check/layout-relations.mmd'), plain);
     const paths = tree.find((n, t) => t.getAttr(n, 'class') === 'em-relation');
     // The self loop and 02 → 04, which skips 03 in the Events lane (D659).
@@ -377,10 +511,10 @@ describe('event modeling render: what is drawn', () => {
     }
   });
 
-  it("paints v12 default's colours in default, and the text in textColor (D527)", async () => {
+  it("paints v12 default's colours in classic, and the text in textColor (D527)", async () => {
     const { tree } = await render(
       fixture('nightly-check/parser-kinds-long.mmd'),
-      literal('default')
+      literal('classic')
     );
     const boxes = tree.find((n, t) => t.getAttr(n, 'class') === 'em-box');
     const paint = boxes.map((b) => {
@@ -430,6 +564,8 @@ describe('event modeling render: what is drawn', () => {
     for (const theme of [
       'default',
       'dark',
+      'classic',
+      'classic-dark',
       'base',
       'redux',
       'redux-dark',
@@ -456,7 +592,7 @@ describe('event modeling render: what is drawn', () => {
       expect(hex(attr(explicit.tree, expHead, 'fill')), `${theme} explicit head`).toBe('#00aa00');
     }
     // CSS-variable mode chains `--_eah` to `--_erl`, so `--mermaid-emRelationStroke` flows to heads too.
-    const css = await render(src, deterministicApi({ theme: 'default' }));
+    const css = await render(src, deterministicApi({ theme: 'classic' }));
     const rootStyle = attr(css.tree, css.tree.find({ tag: 'svg' })[0], 'style') ?? '';
     expect(rootStyle).toContain('--_eah:var(--mermaid-emArrowhead,var(--_erl))');
   });
@@ -464,8 +600,11 @@ describe('event modeling render: what is drawn', () => {
   it('keeps default built-in arrowhead colours unchanged without overrides (D814)', async () => {
     const src = fixture('nightly-check/parser-kinds-long.mmd');
     const expected: readonly (readonly [MermaidConfig['theme'], string])[] = [
-      ['default', '#333333'],
-      ['dark', '#d3d3d3'],
+      // The new default and dark: the theme's ink (D909).
+      ['default', '#1f2240'],
+      ['dark', '#e8e9f7'],
+      ['classic', '#333333'],
+      ['classic-dark', '#d3d3d3'],
       ['forest', '#000000'],
       ['neutral', '#666666'],
       ['base', '#0b0b0b'],

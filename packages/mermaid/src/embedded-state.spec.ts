@@ -169,16 +169,24 @@ describe('a block as a state of the host', () => {
       );
     expect(g?.[0]).toContain('stroke="#ff0000"');
     expect(g?.[0]).toContain('stroke-dasharray="4"');
-    expect(g?.[0]).toContain('fill="var(--_sbg)"');
+    // The frame's fill: in the default theme it is filled like the panel (`stateEmbedFrameBkg`, D909).
+    expect(g?.[0]).toContain('fill="var(--_sef)"');
     expect(g?.[0]).toContain('rx="12"');
     expect(g?.[0]).toContain('fill="var(--_ebk)"');
     assertInert(svg);
+    // The other themes fill the frame like the state (ADR-15).
+    const m = createMermaid();
+    m.initialize({ theme: 'classic' });
+    const classic = (await m.render('host', text)).svg;
+    const frame = /<g class="node embed dashed" data-id="model"[^>]*><rect [^>]*>/.exec(classic);
+    expect(frame?.[0]).toContain('fill="var(--_sbg)"');
+    expect(classic).not.toContain('--_sef');
   });
 
   it('colours the host frame with an author style fill, keeps the panel on embedBkg, and inks the title', async () => {
     const text = [LOGIN, '  style login fill:#23254a'].join('\n');
     const m = createMermaid();
-    m.initialize({ theme: 'default' });
+    m.initialize({ theme: 'classic' });
     const { svg } = await m.render('host', text);
     const g =
       /<g class="node embed" data-id="login"[^>]*><rect ([^>]*)\/><rect class="embed-panel" ([^>]*)\/>/.exec(

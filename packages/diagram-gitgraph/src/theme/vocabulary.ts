@@ -25,6 +25,19 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   // (#374): white on light themes, black on dark ones.
   commitLineColor: { alias: 'gcl', kind: 'color', usedBy: GIT },
   gitCherryPickInk: { alias: 'gci', kind: 'color', usedBy: GIT },
+  // D909, set by the `indigo` family only; the renderer draws today's colours where a theme sets
+  // none. The ink of the first branch, the tag outline and the cherry-pick body, and of the
+  // branch names and commit labels (else `nodeBorder`); and the label box fill of a branch in
+  // border palette slot 1–7 (else the slot's colour, `mainBkg` in a dark theme).
+  gitInk: { alias: 'gik', kind: 'color', usedBy: GIT },
+  gitTextInk: { alias: 'gti', kind: 'color', usedBy: GIT },
+  gitBranchLabelBkg1: { alias: 'gbk1', kind: 'color', usedBy: GIT },
+  gitBranchLabelBkg2: { alias: 'gbk2', kind: 'color', usedBy: GIT },
+  gitBranchLabelBkg3: { alias: 'gbk3', kind: 'color', usedBy: GIT },
+  gitBranchLabelBkg4: { alias: 'gbk4', kind: 'color', usedBy: GIT },
+  gitBranchLabelBkg5: { alias: 'gbk5', kind: 'color', usedBy: GIT },
+  gitBranchLabelBkg6: { alias: 'gbk6', kind: 'color', usedBy: GIT },
+  gitBranchLabelBkg7: { alias: 'gbk7', kind: 'color', usedBy: GIT },
   // The bullet radius, how far the LR lanes sit below v12 classic's spot, the branch label box
   // (padding, corner, the TB/BT shift left and away from the commits), the arrow width, the
   // bullet insides, and whether the node colours and the git palettes paint the branches.

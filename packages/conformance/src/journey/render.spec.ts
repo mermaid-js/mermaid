@@ -23,7 +23,7 @@ import { journeyCorpus } from './corpus.ts';
  * whose id resolves to an AST range (R-PARSE-8). Colours differ by theme only (D227); the corpus
  * renders in a redux and a classic theme, and in `neo-dark`.
  */
-const THEMES = ['redux-color', 'default', 'neo-dark'] as const;
+const THEMES = ['redux-color', 'classic', 'neo-dark'] as const;
 
 interface Case {
   id: string;

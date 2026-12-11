@@ -8,7 +8,7 @@ import type {
   RendererRun,
   StageTimes,
 } from './report.ts';
-import { readSizeBudget } from './size-budget.ts';
+import { readMaxSizeBudget, readSizeBudget } from './size-budget.ts';
 
 const KB = 1024;
 const CORPUS = 158;
@@ -61,6 +61,7 @@ function healthy(): BenchReport {
     pipeline: { present: true, reason: 'render() returned an <svg>' },
     asciiSize: { raw: 0, gzip: 9 * KB, brotli: 0, source: 'static', files: [] },
     coreSize: { raw: 0, gzip: 50 * KB, brotli: 0, source: 'static', files: [] },
+    maxSize: { raw: 0, gzip: 52 * KB, brotli: 0, source: 'static', files: [] },
     renderers: [
       run(
         'v13',
@@ -116,6 +117,7 @@ describe('bench gates (R-PERF-1, -3, -4, -7, -9)', () => {
     expect(outcome.gates.map((g) => [g.id, g.status])).toEqual([
       ['size', 'pass'],
       ['core-size', 'pass'],
+      ['max-size', 'pass'],
       ['speed', 'pass'],
       ['ok-count', 'pass'],
       ['stage-regression', 'pass'],
@@ -153,6 +155,25 @@ describe('bench gates (R-PERF-1, -3, -4, -7, -9)', () => {
     expect(gate(report, 'core-size').status).toBe('pass');
     delete report.coreSize;
     expect(gate(report, 'core-size')).toMatchObject({ status: 'fail', actual: null });
+  });
+
+  // D911 / #1720: `pnpm check` enforces the max entry budget (max-size.spec.ts & cdn-build.spec.ts);
+  // the bench prints it so CI's bench-report/pr.json carries the CI-measured bytes (DESIGN §14).
+  it('reports the mermaid-max entry static closure against the max budget file without failing (D911)', () => {
+    const report = healthy();
+    const limit = readMaxSizeBudget().entry.gzipBytes;
+    report.maxSize!.gzip = limit + 1;
+    expect(gate(report, 'max-size')).toMatchObject({
+      status: 'fail',
+      enforced: false,
+      limit,
+      actual: limit + 1,
+      exitCode: 0,
+    });
+    report.maxSize!.gzip = limit;
+    expect(gate(report, 'max-size').status).toBe('pass');
+    delete report.maxSize;
+    expect(gate(report, 'max-size')).toMatchObject({ status: 'fail', actual: null });
   });
 
   // D87: the 15 KB ascii budget is soft. The gate reports, like R-PERF-9's ready-at, and never

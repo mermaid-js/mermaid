@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { DiagramThemeTable } from '../../../packages/core/src/theme/diagram.ts';
+import {
+  THEME_FAMILIES,
+  type DiagramThemeTable,
+} from '../../../packages/core/src/theme/diagram.ts';
 import {
   BASE_VARIABLES,
   THEME_NAMES,
@@ -140,14 +143,46 @@ describe('diagram theme tables resolve in every theme (spec #414 T0b)', () => {
     expect(Object.keys(AUTHOR_ONLY).length + Object.keys(SOME_THEMES).length).toBeGreaterThan(0);
   });
 
-  it.each(TABLES)('%s: every row resolves in all eleven themes', (type, table) => {
+  it.each(TABLES)('%s: every row resolves in all thirteen themes', (type, table) => {
     const [only, some] = [AUTHOR_ONLY[type], SOME_THEMES[type]];
     expect(Object.fromEntries(specs.map((s) => [s.name, resolve(s, table, only, some)]))).toEqual(
       Object.fromEntries(specs.map((s) => [s.name, []]))
     );
   });
 
-  const synthetic = (['classic', 'redux', 'neo'] as const).flatMap((family) =>
+  it('gives indigo the redux entries in every table that has them (D909)', () => {
+    // A table with no entry for a theme's family applies no family entry, so a table that
+    // sets redux tokens or rules and has no indigo entry would draw `default` and `dark`
+    // without them.
+    const reachesRedux = (table: DiagramThemeTable): boolean => {
+      const seen = new Set<ThemeFamily>();
+      for (let f: ThemeFamily | undefined = 'indigo'; f && !seen.has(f); ) {
+        if (f === 'redux') return true;
+        seen.add(f);
+        f = table.families?.[f]?.fallback;
+      }
+      return false;
+    };
+    const withRedux = TABLES.filter(([, table]) => table.families?.redux);
+    expect(withRedux.length).toBeGreaterThan(0);
+    expect(withRedux.filter(([, table]) => !reachesRedux(table)).map(([type]) => type)).toEqual([]);
+    // The check itself: no entry, an entry with no fallback, and a chain through neo.
+    const table = (families: DiagramThemeTable['families']): DiagramThemeTable => ({
+      vars: {},
+      rules: { light: {} },
+      families,
+    });
+    expect(reachesRedux(table({ redux: {} }))).toBe(false);
+    expect(reachesRedux(table({ redux: {}, indigo: {} }))).toBe(false);
+    expect(reachesRedux(table({ redux: {}, indigo: { fallback: 'classic' } }))).toBe(false);
+    expect(reachesRedux(table({ redux: {}, indigo: { fallback: 'redux' } }))).toBe(true);
+    expect(
+      reachesRedux(table({ redux: {}, neo: { fallback: 'redux' }, indigo: { fallback: 'neo' } }))
+    ).toBe(true);
+  });
+
+  // Every family, `indigo` (D909) included.
+  const synthetic = THEME_FAMILIES.flatMap((family) =>
     [false, true].map((dark) => twelfth(family, dark))
   );
 
@@ -172,7 +207,8 @@ describe('diagram theme tables resolve in every theme (spec #414 T0b)', () => {
   it("takes the family's entries, not a theme's", () => {
     const demo = TABLES.find(([type]) => type === 'demo')![1];
     const gap = (s: ThemeSpec) => createTheme(s, { diagram: demo }).number('demoGap');
-    expect(synthetic.map(gap)).toEqual([4, 4, 8, 8, 6, 6]);
+    // indigo takes redux's through its fallback (D909).
+    expect(synthetic.map(gap)).toEqual([4, 4, 8, 8, 6, 6, 8, 8]);
     const fill = (s: ThemeSpec) =>
       createTheme(s, { diagram: demo, cssVariables: false }).value('demoFill');
     // redux's dark value, which neo takes through its fallback.
@@ -190,7 +226,7 @@ describe('diagram theme tables resolve in every theme (spec #414 T0b)', () => {
       families: { redux: { tokens: { loneGap: 3 } } },
     };
     expect(resolve(twelfth('redux', false), table)).toEqual(['loneFill=currentColor']);
-    expect(resolve(specs[THEME_NAMES.indexOf('default')]!, table)).toEqual([
+    expect(resolve(specs[THEME_NAMES.indexOf('classic')]!, table)).toEqual([
       'loneFill=currentColor',
       'loneGap=currentColor',
     ]);

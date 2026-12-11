@@ -31,6 +31,31 @@ release:
 # can't see; someThemes / authorOnly: table rows that may resolve to `currentColor` (#374).
 theme:
   # Set only in the themes v12 sets them in (#374, D331): the renderer draws v12's fallback where a theme gives none (`lineColor`, white), so `currentColor` resolves too.
-  someThemes: ['commitLineColor', 'gitCherryPickInk']
+  # D909 adds the first branch's ink, the text ink and the tinted branch label boxes, which only the `indigo` family sets: the renderer draws `nodeBorder` and the slot's colour where a theme gives none.
+  someThemes:
+    [
+      'commitLineColor',
+      'gitCherryPickInk',
+      'gitInk',
+      'gitTextInk',
+      'gitBranchLabelBkg1',
+      'gitBranchLabelBkg2',
+      'gitBranchLabelBkg3',
+      'gitBranchLabelBkg4',
+      'gitBranchLabelBkg5',
+      'gitBranchLabelBkg6',
+      'gitBranchLabelBkg7',
+    ]
+  # `paints` in render/paint.ts reads the label box fills `gitBranchLabelBkg${slot}`, slots 1 to 7.
+  dynamicReads:
+    [
+      'gitBranchLabelBkg1',
+      'gitBranchLabelBkg2',
+      'gitBranchLabelBkg3',
+      'gitBranchLabelBkg4',
+      'gitBranchLabelBkg5',
+      'gitBranchLabelBkg6',
+      'gitBranchLabelBkg7',
+    ]
   # No theme sets it, only an author: `tagBorder` (D267), v12's other name for `tagLabelBorder`.
   authorOnly: ['tagBorder']

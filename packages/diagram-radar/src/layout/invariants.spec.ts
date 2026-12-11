@@ -10,7 +10,7 @@ import { radarLayoutViolations } from './invariants.ts';
 
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 const lay = (m: RadarModel, radar: Record<string, unknown> = {}): RadarLayout =>

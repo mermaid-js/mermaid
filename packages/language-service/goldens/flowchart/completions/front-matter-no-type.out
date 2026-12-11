@@ -17,7 +17,6 @@
   deterministicIDSeed property (string) 3:3-3:5 "se" -> "deterministicIDSeed: "
   flowchart property (object) 3:3-3:5 "se" -> "flowchart:\n    "
   swimlane property (object) 3:3-3:5 "se" -> "swimlane:\n    "
-  grid property (object) 3:3-3:5 "se" -> "grid:\n    "
   agentflow property (object) 3:3-3:5 "se" -> "agentflow:\n    "
   sequence property (object) 3:3-3:5 "se" -> "sequence:\n    "
   gantt property (object) 3:3-3:5 "se" -> "gantt:\n    "
