@@ -25,6 +25,7 @@ describe('workspace layout (DESIGN §2)', () => {
     ['packages/diagram-sequence', '@mermaid-js/diagram-sequence', false],
     ['packages/mermaid-base', '@mermaid-js/mermaid-base', false],
     ['packages/mermaid', 'mermaid', false],
+    ['packages/mermaid-max', '@mermaid-js/mermaid-max', false],
     ['packages/plugin-interactions', '@mermaid-js/plugin-interactions', false],
     ['packages/layout-elk', '@mermaid-js/layout-elk', false],
     ['packages/layout-grid', '@mermaid-js/layout-grid', false],
@@ -142,8 +143,8 @@ describe('workspace layout (DESIGN §2)', () => {
     );
   });
 
-  it('keeps shared out of core and mermaid sources, so it loads only with a diagram', () => {
-    for (const pkg of ['core', 'mermaid']) {
+  it('keeps shared out of core, mermaid and mermaid-max sources, so it loads only with a diagram', () => {
+    for (const pkg of ['core', 'mermaid', 'mermaid-max']) {
       const src = join(root, 'packages', pkg, 'src');
       const naming = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
         (f) =>

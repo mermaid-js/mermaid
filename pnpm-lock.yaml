@@ -1402,6 +1402,39 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/mermaid-max:
+    dependencies:
+      '@mermaid-js/layout-elk':
+        specifier: workspace:*
+        version: link:../layout-elk
+      '@mermaid-js/layout-grid':
+        specifier: workspace:*
+        version: link:../layout-grid
+      '@mermaid-js/layout-tidy-tree':
+        specifier: workspace:*
+        version: link:../layout-tidy-tree
+      '@mermaid-js/mermaid-base':
+        specifier: workspace:*
+        version: link:../mermaid-base
+      '@mermaid-js/plugin-hand-drawn':
+        specifier: workspace:*
+        version: link:../plugin-hand-drawn
+      '@mermaid-js/plugin-html-labels':
+        specifier: workspace:*
+        version: link:../plugin-html-labels
+      '@mermaid-js/plugin-icons':
+        specifier: workspace:*
+        version: link:../plugin-icons
+      '@mermaid-js/plugin-interactions':
+        specifier: workspace:*
+        version: link:../plugin-interactions
+      '@mermaid-js/plugin-math':
+        specifier: workspace:*
+        version: link:../plugin-math
+      mermaid:
+        specifier: workspace:*
+        version: link:../mermaid
+
   packages/plugin-autoload:
     dependencies:
       '@mermaid-js/core':
