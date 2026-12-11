@@ -93,20 +93,33 @@ const read = (name: string) => readFile(join(REPO_ROOT, 'e2e/diagrams', name), '
 const given = ({ graph }: Layout) =>
   Object.fromEntries(graph.groups.map((g) => [g.id, g.titlePosition]));
 
-const SUBJECTS: readonly { type: Type; name: string; ids: string[] }[] = [
-  { type: 'state', name: STATE, ids: ['TV', 'Console', 'Playing'] },
-  { type: 'agentflow', name: COLLAPSED[0]!, ids: ['researcher', 'reporter'] },
+const SUBJECTS: readonly { type: Type; name: string; ids: string[]; centred: string[] }[] = [
+  {
+    type: 'state',
+    name: STATE,
+    ids: ['TV', 'Console', 'Playing'],
+    centred: ['TV', 'Console', 'Playing'],
+  },
+  {
+    type: 'agentflow',
+    name: COLLAPSED[0]!,
+    ids: ['researcher', 'reporter'],
+    centred: ['researcher'],
+  },
 ];
 
-describe.each(SUBJECTS)('$type groupTitlePosition', ({ type, name, ids }) => {
+describe.each(SUBJECTS)('$type groupTitlePosition', ({ type, name, ids, centred }) => {
   it('puts each title at the left or the right, inside the frame', async () => {
     const source = await read(name);
     const middle = await render(type, source);
     expect(middle.warnings).toEqual([]);
-    // Unset, the engine places the title itself; the D850 pass slides a crossed title along its
-    // band (the agentflow reporter here), so assert the D909 invariant and that the text stays
-    // inside the frame instead of at 0.5.
+    // Unset, the engine keeps a title no route crosses in the middle; the D850 pass slides a
+    // crossed one along its band (the agentflow reporter here). Keep the centring regression for
+    // the titles it does not slide, and the D909 invariant plus the frame bounds for all of them.
     expect(titleCrossings(middle.layouts[0]!.graph, middle.layouts[0]!.model)).toEqual([]);
+    for (const id of centred) {
+      expect(middle.titles.get(id)!.across, `${id} centred`).toBeCloseTo(0.5, 1);
+    }
     for (const id of ids) {
       const t = middle.titles.get(id)!;
       expect(t.left, `${id} left`).toBeGreaterThanOrEqual(t.frameLeft + 12);
