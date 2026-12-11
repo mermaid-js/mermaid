@@ -122,14 +122,18 @@ describe('renderZenuml', () => {
     expect(res.svg).toContain('zenuml-seq-num-circle');
   });
 
-  it.each(['redux-color', 'default', 'dark', 'neo'] as readonly ThemeName[])(
-    'renders cleanly under theme %s',
-    async (themeName) => {
-      const res = await renderZenumlForTest(RICH_DIAGRAM, { config: { theme: themeName } });
-      expect(res.svg).not.toContain('NaN');
-      assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
-    }
-  );
+  it.each([
+    'redux-color',
+    'classic',
+    'classic-dark',
+    'neo',
+    'default',
+    'dark',
+  ] as readonly ThemeName[])('renders cleanly under theme %s', async (themeName) => {
+    const res = await renderZenumlForTest(RICH_DIAGRAM, { config: { theme: themeName } });
+    expect(res.svg).not.toContain('NaN');
+    assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
+  });
 
   it('renders an empty ZenUML diagram safely', async () => {
     const res = await renderZenumlForTest('zenuml\n');
