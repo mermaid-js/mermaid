@@ -131,7 +131,8 @@ export function createSlim(options: SlimOptions = {}, version?: string): Mermaid
   return createInstance(
     DETECTORS.map((e) => row(e, e.id === undefined ? undefined : given.get(e.id))),
     DETECTORS,
-    { version }
+    undefined,
+    version
   );
 }
 

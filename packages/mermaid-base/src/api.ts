@@ -55,14 +55,6 @@ import { hooksFor, rebuildHooks, type Session } from './session.ts';
 export type { InitializeConfig, IntegratorOptions } from './config-snapshot.ts';
 export { defaultIdPrefix } from './config-snapshot.ts';
 
-/** Internal options passed by packages built on `@mermaid-js/mermaid-base` (e.g. `mermaid`). */
-export interface CreateInstanceOptions {
-  /** First-party drawing-part loaders (e.g. `flowchartLanes` from `mermaid`). */
-  readonly layoutParts?: ReadonlyMap<string, LayoutLoader['loader']>;
-  /** Package version for `data-mermaid-version`, error SVG, and the `info` diagram. */
-  readonly version?: string;
-}
-
 /** Shape of the public Mermaid API object returned by `createMermaid()`. */
 interface MermaidApi {
   /**
@@ -181,9 +173,10 @@ function createSession(
   firstParty: readonly FirstPartyEntry[],
   firstPartyNames: readonly { readonly type: string; readonly id?: string }[] | undefined,
   iconPacks: Session['iconPacks'],
-  options?: CreateInstanceOptions
+  layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>,
+  version = ''
 ): Session {
-  const registry = new Registry(firstParty, firstPartyNames, options?.layoutParts);
+  const registry = new Registry(firstParty, firstPartyNames, layoutParts);
   const siteConfigs = new SiteConfigs();
   // The analyser reads the claims of the hooks as they are at each parse.
   const analyser = new Analyser(
@@ -220,7 +213,7 @@ function createSession(
     textBackend: undefined,
     blocks: undefined as unknown as BlockLoader,
     fontTables: new WeakMap(),
-    version: options?.version ?? '',
+    version,
   };
   // The block loader's callbacks read the session when a text with a block draws.
   k.blocks = blocksOf(k);
@@ -235,10 +228,11 @@ function createSession(
 export function createMermaid(
   firstParty: readonly FirstPartyEntry[],
   firstPartyNames?: readonly { readonly type: string; readonly id?: string }[],
-  instanceOptions?: CreateInstanceOptions
+  layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>,
+  version?: string
 ): Mermaid {
   const [iconPacks, registerPacks] = iconPackRegistry();
-  const k = createSession(firstParty, firstPartyNames, iconPacks, instanceOptions);
+  const k = createSession(firstParty, firstPartyNames, iconPacks, layoutParts, version);
   const { registry, analyser } = k;
 
   function snapshotFor(options?: RenderOptions): Snapshot {

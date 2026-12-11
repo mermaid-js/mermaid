@@ -58,16 +58,16 @@ export {
 } from '@mermaid-js/mermaid-base';
 
 /** First-party drawing parts loaded with a layout (spec #528, #651). */
-const LAYOUT_PARTS: ReadonlyMap<string, LayoutLoader['loader']> = new Map([
+const LAYOUT_PARTS: Readonly<Record<string, LayoutLoader['loader']>> = {
   // Flowchart's lane drawing, loaded with `swimlane` so a plain flowchart never loads it (R-PERF-1).
-  ['flowchartLanes', () => import('@mermaid-js/diagram-flowchart/lanes') as never],
-]);
+  flowchartLanes: () => import('@mermaid-js/diagram-flowchart/lanes') as never,
+};
 
 /**
  * A new `mermaid` API object, with its own registry and defaults and every first-party diagram.
  */
 export function createMermaid(): Mermaid {
-  return createInstance(FIRST_PARTY, FIRST_PARTY, { layoutParts: LAYOUT_PARTS, version: VERSION });
+  return createInstance(FIRST_PARTY, undefined, LAYOUT_PARTS, VERSION);
 }
 
 const mermaid = createMermaid();

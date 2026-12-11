@@ -3,7 +3,7 @@
  * it. Not part of the public `@mermaid-js/mermaid-base` API surface.
  */
 export { Analyser } from './analyser.ts';
-export { createMermaid as createInstance, type CreateInstanceOptions } from './api.ts';
+export { createMermaid as createInstance } from './api.ts';
 export {
   defaultIdPrefix,
   directiveConfig,

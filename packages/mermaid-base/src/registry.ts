@@ -388,8 +388,6 @@ const bySeq = (a: { readonly seq: number }, b: { readonly seq: number }): number
 
 const why = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-const EMPTY_PARTS: ReadonlyMap<string, LayoutLoader['loader']> = new Map();
-
 export class Registry {
   /** First-party rows, in v12 order (ADR-6). */
   private readonly entries: Entry[] = [];
@@ -426,7 +424,7 @@ export class Registry {
     { readonly loader: LayoutLoader['loader']; readonly pending: Promise<void> }
   >();
   /** First-party drawing parts injected by `mermaid` (e.g. `flowchartLanes`, #651). */
-  private readonly lazyParts: ReadonlyMap<string, LayoutLoader['loader']>;
+  private readonly lazyParts: Readonly<Record<string, LayoutLoader['loader']>> | undefined;
   private readonly fragmentsById = new Map<string, ConfigFragment>();
   private fragmentList: readonly ConfigFragment[] = [];
   private rules: ThemeRuleTable | undefined;
@@ -440,7 +438,7 @@ export class Registry {
   constructor(
     firstParty: readonly FirstPartyEntry[],
     names: readonly { readonly type: string; readonly id?: string }[] = firstParty,
-    layoutParts: ReadonlyMap<string, LayoutLoader['loader']> = EMPTY_PARTS
+    layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>
   ) {
     this.lazyParts = layoutParts;
     for (const e of names) {
@@ -656,7 +654,7 @@ export class Registry {
       return { diagram: diagramEntry(def as AnyPlugin | LazyDiagram, isPlugin) };
     }
     const manifestDef = def as ManifestPlugin;
-    const { manifest: raw, detector } = manifestDef;
+    const { manifest: raw, detector, loadAscii } = manifestDef;
     const manifest = readManifest(raw);
     if (manifest.plugin === 'layout') return { layouts: layoutPackage(manifest, manifestDef) };
     if (manifest.plugin === 'extension') {
@@ -673,7 +671,6 @@ export class Registry {
     }
     if (typeof detector !== 'function')
       throw new TypeError(`Diagram "${manifest.id}" needs its detector function`);
-    const { loadAscii } = def as ManifestPlugin;
     if (manifest.ascii !== undefined && typeof loadAscii !== 'function')
       throw new TypeError(`Diagram "${manifest.id}" needs loadAscii for its ascii entry`);
     return {
@@ -950,7 +947,7 @@ export class Registry {
       this.layoutLoaders.get(name)?.loader ??
       this.discoveredLayouts.find((d) => d.name === name)?.value ??
       LAZY_LAYOUTS.get(name) ??
-      this.lazyParts.get(name)
+      this.lazyParts?.[name]
     );
   }
 
@@ -1001,7 +998,7 @@ export class Registry {
    */
   layoutPart(plugin: AnyPlugin, name: string): [name?: string, part?: unknown] {
     const part = this.layoutLoaders.has(name) || plugin.layoutParts?.get(name);
-    return typeof part === 'string' && this.lazyParts.has(part)
+    return part === 'flowchartLanes' && this.lazyParts?.[part]
       ? [part, this.layouts.get(part)]
       : [];
   }
