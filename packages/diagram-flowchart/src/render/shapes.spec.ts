@@ -7,6 +7,7 @@ import {
   drawShape,
   isDrawnShape,
   shapeInset,
+  shapeOutline,
   shapeSize,
   shapeSpan,
   framed,
@@ -507,5 +508,69 @@ describe('the v12 look of browser, cloud and console (#1152, #1167)', () => {
       y1: size.h / 2,
     }))
       expect(Math.abs(drawn[k as keyof typeof drawn] - v), k).toBeLessThan(0.5);
+  });
+});
+
+describe('the diamond with rounded tips (`diamondRadius`, D909)', () => {
+  const ROUND: Pads = { ...PADS, diamondR: 4 };
+  const drawn = (pads: Pads): string => {
+    const w = streamWriter();
+    drawShape({ kind: 'diam', w, width: 100, height: 100, attrs: {}, lines: {}, pads });
+    return w.finish();
+  };
+
+  it('draws the polygon itself while the radius is 0 or absent', () => {
+    const sharp = '<polygon points="0,-50 50,0 0,50 -50,0"/>';
+    expect(drawn(PADS)).toBe(sharp);
+    expect(drawn({ ...PADS, diamondR: 0 })).toBe(sharp);
+  });
+
+  it('rounds each tip from 4 px before it to 4 px after it, along its sides', () => {
+    // 4 px along a 45 degree side is 2.83 across and 2.83 down.
+    expect(drawn(ROUND)).toBe(
+      '<path d="M-2.83,-47.17Q0,-50 2.83,-47.17L47.17,-2.83Q50,0 47.17,2.83' +
+        'L2.83,47.17Q0,50 -2.83,47.17L-47.17,2.83Q-50,0 -47.17,-2.83Z"/>'
+    );
+  });
+
+  it('ends an edge at a tip on the curve, and elsewhere on the side as before', () => {
+    // The curve's middle is half way from the tip to the chord between its ends: 2.83 / 2.
+    for (const side of [0, 1, 2, 3]) {
+      expect(shapeInset('diam', 100, 100, side, 0, ROUND), `side ${side}`).toBeCloseTo(1.414, 2);
+      expect(shapeInset('diam', 100, 100, side, 0, PADS), `side ${side}`).toBe(0);
+      for (const t of [-20, 10, 29])
+        expect(shapeInset('diam', 100, 100, side, t, ROUND), `side ${side} at ${t}`).toBeCloseTo(
+          shapeInset('diam', 100, 100, side, t, PADS),
+          9
+        );
+    }
+    // Between the tip and the end of its curve, the outline is inside the sharp one.
+    expect(shapeInset('diam', 100, 100, 0, 1.5, ROUND)).toBeGreaterThan(1.5);
+    expect(shapeInset('diam', 100, 100, 0, 1.5, ROUND)).toBeLessThan(2.83);
+  });
+
+  it('gives the rounded outline to a layout that ends edges on it, the sharp one at 0', () => {
+    expect(shapeOutline('diam', 100, 100, PADS)).toEqual([[0, -50, 50, 0, 0, 50, -50, 0]]);
+    const [outline] = shapeOutline('diam', 100, 100, ROUND)!;
+    expect(outline).toHaveLength(40);
+    const ys = outline!.filter((_, i) => i % 2 === 1);
+    expect(Math.min(...ys)).toBeCloseTo(-50 + 1.414, 2);
+    expect(Math.max(...ys)).toBeCloseTo(50 - 1.414, 2);
+  });
+
+  it('never rounds past the middle of a side', () => {
+    const w = streamWriter();
+    drawShape({
+      kind: 'diam',
+      w,
+      width: 8,
+      height: 8,
+      attrs: {},
+      lines: {},
+      pads: { ...PADS, diamondR: 100 },
+    });
+    expect(w.finish()).toBe(
+      '<path d="M-2,-2Q0,-4 2,-2L2,-2Q4,0 2,2L2,2Q0,4 -2,2L-2,2Q-4,0 -2,-2Z"/>'
+    );
   });
 });
