@@ -385,9 +385,10 @@ export function contextFor(
   const warnings: Warning[] = [...k.skipped, ...prepared.warnings];
   const providers = hooks.inline();
   const state: { inline?: DrawContext['inline']; icon?: DrawContext['icon'] } = {};
+  // Read only for *_NOT_RENDERED warnings (HTML_NOT_RENDERED, MATH_NOT_RENDERED, ICON_NOT_RENDERED).
   const hasFeature = (code: string): boolean => {
-    if (code === 'HTML_NOT_RENDERED') return Boolean(state.inline?.boxer);
-    if (code === 'MATH_NOT_RENDERED') return providers.some((p) => p.open === '$$');
+    if (code.startsWith('H')) return Boolean(state.inline?.boxer);
+    if (code.startsWith('M')) return providers.some((p) => p.open === '$$');
     return Boolean(state.icon) || hooks.claims().includes('icons');
   };
   const warn = (w: Warning): void =>
