@@ -15,7 +15,7 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `primaryColor` | `--mermaid-primaryColor` | base | color | | | all | core, quadrant, gitgraph, gantt, venn |
 | `secondaryColor` | `--mermaid-secondaryColor` | base | color | | | all | core |
 | `tertiaryColor` | `--mermaid-tertiaryColor` | base | color | | | all | core, gantt, railroad, sequence |
-| `background` | `--mermaid-background` | base | color | | | all | core, packet, kanban, venn, c4 |
+| `background` | `--mermaid-background` | base | color | | | all | core, packet, kanban, venn, c4, json |
 | `primaryTextColor` | `--mermaid-primaryTextColor` | base | color | | | all | core, class, packet, json, railroad, state, usecase |
 | `lineColor` | `--mermaid-lineColor` | base | color | | | all | flowchart, class, state, er, gitgraph, radar, agentflow, architecture, block, c4, ishikawa, json, mindmap, railroad, timeline, treeview, usecase, zenuml |
 | `fontFamily` | `--mermaid-fontFamily` | base | font | | | all | core, flowchart, sequence, class, state, er, journey, timeline, quadrant, mindmap, gitgraph, gantt, kanban, radar, pie, packet, cynefin, info, sankey, treemap, wardley, xychart, venn, agentflow, architecture, block, c4, eventmodeling, ishikawa, json, railroad, requirement, treeview, usecase, zenuml |
@@ -404,11 +404,11 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | `jsonBorder10` | | color | `#38bdf8` | `#38bdf8` | `#38bdf8` | `#28253d` | `#cccccc` | `#38bdf8` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
 | `jsonBorder11` | | color | `#fb7185` | `#fb7185` | `#fb7185` | `#28253d` | `#cccccc` | `#fb7185` | `#c7c7f1` | `#cccccc` | `#abb594` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
 | `jsonHeaderTextColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `jsonBoxBkg` | | color | `#f0f1fe` | `#23254a` | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
-| `jsonRowSeparator` | | color | `#e0e1fa` | `#2f325f` | `#e5e5e8` | `#e5e5e8` | `#272729` | `#272729` | `#e8e8fd` | `#343535` | `#c9de98` | `#ebebeb` | `#faf0d9` | `#f6f6f6` | `#3d3535` |
+| `jsonBoxBkg` | | color | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
+| `jsonRowSeparator` | | color | `#edeefb` | `#212339` | `#e5e5e8` | `#e5e5e8` | `#272729` | `#272729` | `#e8e8fd` | `#343535` | `#c9de98` | `#ebebeb` | `#faf0d9` | `#f6f6f6` | `#3d3535` |
 | `jsonKeyColor` | | color | `#4b48c9` | `#a5b4fc` | `#4b48c9` | `#4b48c9` | `#a5b4fc` | `#a5b4fc` | `#4b48c9` | `#a5b4fc` | `#4b48c9` | `#4b48c9` | `#4b48c9` | `#4b48c9` | `#a5b4fc` |
 | `jsonStringColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#131300` | `#e0dfdf` | `#321b67` | `#111111` | `#333333` | `#333333` | `#e0dfdf` |
-| `jsonNumberColor` | | color | `#1f2240` | `#fdba74` | `#b4530a` | `#b4530a` | `#fdba74` | `#fdba74` | `#333333` | `#fdba74` | `#000000` | `#000000` | `#b4530a` | `#b4530a` | `#fdba74` |
+| `jsonNumberColor` | | color | `#b4530a` | `#fdba74` | `#b4530a` | `#b4530a` | `#fdba74` | `#fdba74` | `#333333` | `#fdba74` | `#000000` | `#000000` | `#b4530a` | `#b4530a` | `#fdba74` |
 | `jsonBooleanColor` | | color | `#0b7a5c` | `#5eead4` | `#0b7a5c` | `#0b7a5c` | `#5eead4` | `#5eead4` | `#0b7a5c` | `#5eead4` | `#000000` | `#0b7a5c` | `#0b7a5c` | `#0b7a5c` | `#5eead4` |
 | `jsonNullColor` | | color | `#6b6880` | `#a8a5be` | `#6b6880` | `#6b6880` | `#a8a5be` | `#a8a5be` | `#6b6880` | `#a8a5be` | `#000000` | `#6b6880` | `#6b6880` | `#6b6880` | `#a8a5be` |
 | `jsonSummaryColor` | | color | `#5c5a72` | `#b4b2c6` | `#5c5a72` | `#5c5a72` | `#b4b2c6` | `#b4b2c6` | `#5c5a72` | `#b4b2c6` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#5c5a72` | `#b4b2c6` |
@@ -645,7 +645,7 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | Variable | Nested | Kind | default | dark | redux-color | redux | redux-dark | redux-dark-color | classic | classic-dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `actorTextColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
-| `actorLineColor` | | color | `#6a6fdc` | `#8a8ff5` | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#9370db` | `#cccccc` | `#a6cf47` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `actorLineColor` | | color | `#1f2240` | `#ffffff` | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#9370db` | `#cccccc` | `#a6cf47` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
 | `signalColor` | | color | `#1f2240` | `#ffffff` | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#333333` | `#d3d3d3` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
 | `signalTextColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
 | `labelBoxBkgColor` | | color | `#f0f1fe` | `#23254a` | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
