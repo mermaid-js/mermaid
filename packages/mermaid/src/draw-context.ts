@@ -394,14 +394,11 @@ export function contextFor(
   // Inline boxes (D177) are SVG only: text output shows every span as written, and warns
   // ASCII_DROPPED once per feature (D179). Glyphs (D293) are SVG only too, absent without an
   // extension that has them, and share the inline spans' once-per-render warnings (D291).
-  const inline = inlineSpans(
-    hooks.inline(),
-    warn,
-    textOutput ? 'ascii' : 'svg',
-    packs,
-    standIns,
-    config.imageLabels ? securityLevel : undefined
-  );
+  const inline = inlineSpans(hooks.inline(), warn, textOutput ? 'ascii' : 'svg', packs, standIns, {
+    image: config.imageLabels ? securityLevel : undefined,
+    securityLevel,
+    linkSchemes: s.options.linkSchemes,
+  });
   const icon = textOutput ? undefined : hooks.icon(inline, packs);
   // The blocks (ADR-15) are drawn at the first lookup, with this draw's id prefix.
   const { embed, mounter } = blocks.lookup(drawBlocks, () => ctx.idPrefix, warn);

@@ -79,7 +79,7 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `dropShadow` | `--mermaid-dropShadow` | derived | filter | | | redux-color, redux, redux-dark, redux-dark-color, neo, neo-dark | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, agentflow, block, json, requirement, zenuml |
 | `headingTextColor` | `--mermaid-headingTextColor` | derived | color | `textColor` | `textColor` | default, dark, neutral | pie |
 | `seriesTextColor` | `--mermaid-seriesTextColor` | derived | color | `textColor` | `textColor` | redux-dark-color | pie |
-| `scaleLabelColor` | `--mermaid-scaleLabelColor` | derived | color | `primaryTextColor` | `primaryTextColor` | default, dark, forest, neutral | core, sequence, zenuml |
+| `scaleLabelColor` | `--mermaid-scaleLabelColor` | derived | color | `primaryTextColor` | `primaryTextColor` | default, dark, forest, neutral | core, sequence, treemap, zenuml |
 | `mutedBkg` | `--mermaid-mutedBkg` | derived | color | `secondaryColor` | `secondaryColor` | default, forest, neutral | sequence, zenuml |
 | `mutedBorder` | `--mermaid-mutedBorder` | derived | color | `mix(secondaryColor, black, 12.5%)` | `mix(secondaryColor, black, 12.5%)` | default, dark, forest, neutral, neo-dark | sequence, flowchart, state, zenuml |
 | `linkInkColor` | `--mermaid-linkInkColor` | derived | color | `textColor` | `textColor` | dark, forest, neutral | sequence, zenuml |
@@ -97,6 +97,7 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `rowAltBkg` | `--mermaid-rowAltBkg` | derived | color | `lightenHsl(mainBkg, 5%)` | `darkenHsl(mainBkg, 10%)` | default, dark, forest, neutral | er |
 | `linkLabelBkg` | `--mermaid-linkLabelBkg` | derived | color | `edgeLabelBackground` | `edgeLabelBackground` | | er, requirement |
 | `nestedBkg` | `--mermaid-nestedBkg` | derived | color | `tertiaryColor` | `tertiaryColor` | default, dark, forest, neutral | state |
+| `embedBkg` | `--mermaid-embedBkg` | derived | color | `background` | `background` | | flowchart, state |
 | `canvasBkg` | `--mermaid-canvasBkg` | derived | color | `background` | `background` | default | state, wardley, xychart |
 | `canvasLineColor` | `--mermaid-canvasLineColor` | derived | color | `lineColor` | `lineColor` | default, dark | cynefin, wardley, eventmodeling, requirement |
 | `canvasTextColor` | `--mermaid-canvasTextColor` | derived | color | `primaryTextColor` | `primaryTextColor` | default | quadrant, cynefin, wardley, xychart |
@@ -587,8 +588,21 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | `cScalePeer9` | | color | `#a8f121` | `#a6a6a6` | `#1a1a19` | `#cef781` | `#53ffa8` | `#2a2c41` | `#cf4762` | `#a1a1a1` | `#ff2ada` | `#42f59c` | `#1a1a19` |
 | `cScalePeer10` | | color | `#41c4ff` | `#a6a6a6` | `#191a19` | `#a7e4ff` | `#53ffff` | `#003ca2` | `#cf7047` | `#808080` | `#ff2a6f` | `#42f5f5` | `#191a19` |
 | `cScalePeer11` | | color | `#ff6e81` | `#a6a6a6` | `#191a1a` | `#ffd4d9` | `#53a8ff` | `#0182cf` | `#cfb447` | `#5e5e5e` | `#ff502a` | `#429cf5` | `#191a1a` |
+| `cScaleLeafLabel0` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#000000` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel1` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel2` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#000000` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel3` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel4` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel5` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel6` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel7` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel8` | | color | `#28253d` | `#28253d` | `#000000` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#000000` |
+| `cScaleLeafLabel9` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel10` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `cScaleLeafLabel11` | | color | `#28253d` | `#28253d` | `#e0dfdf` | `#000000` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
 | `treemapTitleColor` | `treemap.titleColor` | color | `#28253d` | `#28253d` | `#dfe0e0` | `#dfe0e0` | `#333333` | `#f9fffe` | `#333333` | `#333333` | `#333333` | `#000000` | `#dfe0e0` |
 | `treemapTitleFontSize` | `treemap.titleFontSize` | length | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` | `14` |
+| `treemapLeafLabelColor` | `treemap.leafLabelColor` | color | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
 
 ### treeview
 

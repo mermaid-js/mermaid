@@ -1,0 +1,8 @@
+flowchart TB
+  Plain[Visit <a href="https://mermaid.js.org">Mermaid</a> docs]
+  MdTitle["`Read [Mermaid docs](https://mermaid.js.org 'Mermaid homepage')`"]
+  Formatted["`[**bold** and *italic*](https://mermaid.js.org)`"]
+  MultiLine[<a href="https://mermaid.js.org">First line<br>Second line</a>\nAnd plain line]
+  C["`Node with [inline link](https://mermaid.js.org)`"]
+  Plain --> MdTitle --> Formatted --> MultiLine --> C
+  click C "https://example.com"
