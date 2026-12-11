@@ -334,8 +334,11 @@ function layoutPackage(manifest: LayoutManifest, def: ManifestPlugin): LayoutLoa
 
 type Kind = 'plugin' | 'lazy' | 'manifest' | 'extension' | 'layout';
 
-/** Members only a diagram has: an untagged plugin with any of them is checked as a diagram. */
-const DIAGRAM_MEMBERS = ['detector', 'loader', 'parse', 'render', 'layoutKind'] as const;
+/**
+ * Members only a diagram has: an untagged plugin with any of them is checked as a diagram. A
+ * `loader` makes a lazy diagram or a layout, which `kindOf` tells apart first.
+ */
+const DIAGRAM_MEMBERS = ['detector', 'parse', 'render', 'layoutKind'] as const;
 
 /**
  * A plugin's kind (D908): its `kind` tag, else its members. An untagged plugin with any diagram
@@ -346,8 +349,7 @@ function kindOf(def: MermaidPlugin): Kind {
   if ('manifest' in def) return 'manifest';
   const tag = (def as { kind?: unknown }).kind;
   if (tag !== undefined) return taggedKind(def, tag);
-  if ('name' in def && 'loader' in def && !('id' in def)) return 'layout';
-  if ('loader' in def) return 'lazy';
+  if ('loader' in def) return 'name' in def && !('id' in def) ? 'layout' : 'lazy';
   return DIAGRAM_MEMBERS.some((m) => m in def) ? 'plugin' : 'extension';
 }
 
@@ -357,22 +359,20 @@ function taggedKind(def: MermaidPlugin, tag: unknown): Kind {
   throw new TypeError(`Unknown plugin kind ${JSON.stringify(tag)}`);
 }
 
-/** `registerExternalDiagrams` (D908): throws for a plugin that is not a diagram, before any registers. */
+/**
+ * `registerExternalDiagrams` (D908): throws for a plugin that is not a diagram, naming it by its
+ * id or name, before any registers.
+ */
 function refuseNonDiagrams(defs: readonly MermaidPlugin[]): void {
   for (const def of defs) {
-    const other = notDiagram(def);
-    if (other !== undefined)
-      throw new TypeError(`"${other}" is not a diagram: register it with registerPlugins`);
+    const kind = kindOf(def);
+    const m = kind === 'manifest' ? readManifest((def as ManifestPlugin).manifest) : undefined;
+    if (m ? m.plugin === 'diagram' : kind !== 'extension' && kind !== 'layout') continue;
+    const d = (m ?? def) as { id?: string; name?: string; names?: readonly string[] };
+    throw new TypeError(
+      `"${d.id ?? d.name ?? d.names?.[0] ?? m?.plugin ?? kind}" is not a diagram: register it with registerPlugins`
+    );
   }
-}
-
-/** The id or name of a plugin `registerExternalDiagrams` refuses (D908); else undefined. */
-function notDiagram(def: MermaidPlugin): string | undefined {
-  const kind = kindOf(def);
-  const m = kind === 'manifest' ? readManifest((def as ManifestPlugin).manifest) : undefined;
-  if (m ? m.plugin === 'diagram' : kind !== 'extension' && kind !== 'layout') return undefined;
-  const d = (m ?? def) as { id?: string; name?: string; names?: readonly string[] };
-  return d.id ?? d.name ?? d.names?.[0] ?? m?.plugin ?? kind;
 }
 
 /** Throws unless each of `members` is a function of `p`, which `what` names. */
