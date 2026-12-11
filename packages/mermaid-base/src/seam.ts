@@ -120,7 +120,7 @@ export class DiscoveryQueue implements Seam {
   }
 }
 
-/** Internal CDN `startOnLoad` control for an API object (D912). */
+/** Internal CDN `startOnLoad` control for an API object (D913). */
 export interface StartOnLoadControl {
   setCdn(on: boolean): void;
 }

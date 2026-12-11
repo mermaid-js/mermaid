@@ -596,7 +596,7 @@ describe('CORE_DEFAULTS', () => {
         automaticLaneOrdering: false,
       },
       maxEdges: 5000,
-      startOnLoad: false, // off by default on npm, on in CDN builds (D912)
+      startOnLoad: false, // off by default on npm, on in CDN builds (D913)
       fontFamily: DEFAULT_FONT_FAMILY, // the one stack of every theme, no trailing `;` (D895)
       fontSize: undefined, // no default, so "not set" can be told from 16 (D620)
       look: undefined, // removed, no default (D153)

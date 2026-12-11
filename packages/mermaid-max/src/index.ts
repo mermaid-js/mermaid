@@ -1,5 +1,5 @@
 /**
- * `@mermaid-js/mermaid-max` (D909, D910): the distribution tier that pre-registers every public
+ * `@mermaid-js/mermaid-max` (D910, D911): the distribution tier that pre-registers every public
  * browser-compatible first-party extension plugin and layout engine as lazy loaders on its own
  * independent Mermaid instance, without modifying `mermaid`'s default instance.
  */
@@ -77,9 +77,9 @@ export {
  * `InitializeConfig` with the config keys of the pre-registered first-party plugins and layouts.
  */
 export interface MaxInitializeConfig extends InitializeConfig {
-  /** Enable HTML labels (`@mermaid-js/plugin-html-labels`, alias for `html.labels`; D910). */
+  /** Enable HTML labels (`@mermaid-js/plugin-html-labels`, alias for `html.labels`; D911). */
   htmlLabels?: boolean;
-  /** HTML labels plugin settings (`@mermaid-js/plugin-html-labels`; off by default in max, D910). */
+  /** HTML labels plugin settings (`@mermaid-js/plugin-html-labels`; off by default in max, D911). */
   html?: { labels?: boolean };
   /** Hand-drawn look toggle (`@mermaid-js/plugin-hand-drawn`). */
   handDrawn?: boolean;
@@ -101,7 +101,7 @@ export type MermaidMax = Omit<Mermaid, 'initialize'> & {
 };
 
 /**
- * The five browser-compatible first-party extensions, registered lazily (D909, D910).
+ * The five browser-compatible first-party extensions, registered lazily (D910, D911).
  * HTML labels default to off and `html` is listed in `secure`, so only the integrator's
  * `initialize({ htmlLabels: true })` can enable them; diagram text cannot.
  */
@@ -113,7 +113,7 @@ const MAX_EXTENSIONS: readonly RegisteredExtension[] = [
   math,
 ];
 
-/** The three external first-party layout loader packages (D909, D910). */
+/** The three external first-party layout loader packages (D910, D911). */
 const MAX_LAYOUTS: readonly LayoutLoader[] = [...elkLayouts, ...tidyTreeLayouts, ...gridLayouts];
 
 /**

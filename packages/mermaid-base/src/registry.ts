@@ -84,7 +84,7 @@ export interface ManifestPlugin {
   readonly extension?: ExtensionPlugin;
 }
 
-/** An extension in the registry: either eager hooks or a lazy loader descriptor (D910). */
+/** An extension in the registry: either eager hooks or a lazy loader descriptor (D911). */
 export type RegisteredExtension = ExtensionPlugin | LazyExtension;
 
 /** `registerExternalDiagrams` input: a diagram, an extension (eager or lazy), or a manifest. */

@@ -1,5 +1,5 @@
 /**
- * Lazy loader entry for `@mermaid-js/plugin-html-labels` (DESIGN §12.2, D910).
+ * Lazy loader entry for `@mermaid-js/plugin-html-labels` (DESIGN §12.2, D911).
  *
  * Registers the `html-labels` config fragment eagerly without importing DOMPurify or the DOM
  * measurer, and dynamically imports the plugin body on the first non-deterministic SVG render
@@ -13,12 +13,12 @@ import { configFragment } from './generated/config-fragment.ts';
 export interface HtmlLabelsLoaderOptions {
   /**
    * Default value of `html.labels` (default: `true`). Pass `false` to keep labels as SVG text
-   * until the integrator calls `initialize({ htmlLabels: true })` (D910).
+   * until the integrator calls `initialize({ htmlLabels: true })` (D911).
    */
   readonly defaultEnabled?: boolean;
   /**
    * Lists `html` in `secure` so diagram front matter and directives cannot turn HTML labels on
-   * or off (D910).
+   * or off (D911).
    */
   readonly secure?: boolean;
 }

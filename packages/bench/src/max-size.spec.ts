@@ -1,5 +1,5 @@
 /**
- * Distribution-tier and optional-layout size gates (mermaid-js/mermaid-v13#1720; D909, D910):
+ * Distribution-tier and optional-layout size gates (mermaid-js/mermaid-v13#1720; D910, D911):
  * - `@mermaid-js/mermaid-max`'s entry static import closure stays within its committed budget
  *   (`packages/mermaid-max/size-budget.json`) and pulls in zero diagram chunks and zero plugin or
  *   layout engine bodies (the full CDN folder is deliberately out of scope).
@@ -57,7 +57,7 @@ afterAll(() => {
   rmSync(gridOutdir, { recursive: true, force: true });
 });
 
-describe('mermaid-max entry size budget (D910, mermaid-js/mermaid-v13#1720)', () => {
+describe('mermaid-max entry size budget (D911, mermaid-js/mermaid-v13#1720)', () => {
   it('measures packages/mermaid-max/src/cdn.ts and keeps diagrams, plugins and layout bodies lazy', () => {
     expect(maxBudget.entry.entry).toBe('packages/mermaid-max/src/cdn.ts');
     expect(max.size.source).toBe('static');
@@ -98,7 +98,7 @@ describe('mermaid-max entry size budget (D910, mermaid-js/mermaid-v13#1720)', ()
   }, 60_000);
 });
 
-describe('mermaid-base size (D909, mermaid-js/mermaid-v13#1720)', () => {
+describe('mermaid-base size (D910, mermaid-js/mermaid-v13#1720)', () => {
   it('stays at or below mermaid core with zero diagram packages', () => {
     expect(base.size.source).toBe('static');
     expect(base.size.gzip).toBeLessThanOrEqual(core.size.gzip);
@@ -107,7 +107,7 @@ describe('mermaid-base size (D909, mermaid-js/mermaid-v13#1720)', () => {
   });
 });
 
-describe('layout-grid size (D913, mermaid-js/mermaid-v13#1720)', () => {
+describe('layout-grid size (D914, mermaid-js/mermaid-v13#1720)', () => {
   it('stands alone with core external and keeps the engine lazy behind its loader entry', () => {
     expect(grid.foreign).toEqual([]);
     expect(grid.entry.gzip).toBeGreaterThan(0);

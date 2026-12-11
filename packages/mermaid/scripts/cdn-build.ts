@@ -1,5 +1,5 @@
 /**
- * The standard CDN build (D911, amending D162; D163), run by `mermaid`'s `build` script after `tsc`:
+ * The standard CDN build (D912, amending D162; D163), run by `mermaid`'s `build` script after `tsc`:
  *
  * - `dist/mermaid.esm.min.mjs`: `src/cdn.ts` as minified lazy ESM. Every module `mermaid` imports
  *   lazily (each diagram package, its `ascii` entry, the text backend, the theme specs) is its
@@ -12,7 +12,7 @@
  *   licence notices inline and loading nothing later.
  * - `dist/mermaid.core.mjs`: thin ESM re-export of `./index.js` for bundler consumers.
  *
- * No source maps are emitted (D914, mermaid-js/mermaid-v13#1718).
+ * No source maps are emitted (D915, mermaid-js/mermaid-v13#1718).
  * Node only: a build tool outside `src`, never part of the published modules.
  */
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -54,7 +54,7 @@ export interface CdnBuild {
   readonly files: readonly CdnFile[];
   /** gzip-9 bytes of `mermaid.esm.min.mjs` and every file it imports statically. */
   readonly esmClosureGzip: number;
-  /** gzip-9 bytes of `mermaid.min.js` (informational only; no budget, D911). */
+  /** gzip-9 bytes of `mermaid.min.js` (informational only; no budget, D912). */
   readonly iifeGzip: number;
 }
 

@@ -1,5 +1,5 @@
 /**
- * `@mermaid-js/mermaid-base` (D909, D587): the `mermaid` API without first-party diagram loaders.
+ * `@mermaid-js/mermaid-base` (D910, D587): the `mermaid` API without first-party diagram loaders.
  * Only the diagrams passed to `createMermaid`, as plugin objects or as loaders, can render, so a
  * bundle holds only those. Every v12 type is still detected, in v12 order (ADR-6); a type that
  * was not passed rejects with `UNSUPPORTED_DIAGRAM`. There is no default instance and nothing

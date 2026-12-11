@@ -138,7 +138,7 @@ const CDN_COPY = 'mermaid:cdnCopy';
 
 /**
  * Registers `api` as `globalThis.mermaid`, connects `globalThis.mermaidPlugins`, and enables the
- * CDN `startOnLoad: true` default (attaching the `window` `load` listener, D912). When another
+ * CDN `startOnLoad: true` default (attaching the `window` `load` listener, D913). When another
  * copy of the build already owns the page, warns once, disables `api.contentLoaded`, and returns
  * `true` (a second copy).
  */
@@ -161,7 +161,7 @@ export function registerCdnGlobal(api: Mermaid): boolean {
 }
 
 /**
- * Wires a CDN build's ESM entry (D162, D163, D167, D912): sets the default chunk base to
+ * Wires a CDN build's ESM entry (D162, D163, D167, D913): sets the default chunk base to
  * `entryUrl`, wraps `mermaid.initialize` with `cdnBase`, registers `globalThis.mermaid` and the
  * plugin queue, and returns `{ initialize, createMermaid }` for the entry to re-export.
  */

@@ -1,6 +1,6 @@
 // cspell:words mathjax roughjs hachure dompurify elkjs iconify fmin Preet Vjacheslav Trushkin Bostock Frederickson Gratzl Ploeg Shihn Cure
 /**
- * Max's CDN build (mermaid-js/mermaid-v13#1716; D909, D910, D912, D914), run by
+ * Max's CDN build (mermaid-js/mermaid-v13#1716; D910, D911, D913, D915), run by
  * `@mermaid-js/mermaid-max`'s `build` script after `tsc`:
  *
  * - `dist/mermaid-max.esm.min.mjs`: `src/cdn.ts` as minified lazy ESM. Every module
@@ -13,8 +13,8 @@
  * - `dist/THIRD_PARTY_NOTICES`: full third-party licence texts copied alongside the CDN files
  *   so copying `dist/` to another host stays self-contained and preserves attribution.
  *
- * Lazy ESM build only (no single-file classic IIFE for max, D909/D911). No source maps are
- * emitted (D914, mermaid-js/mermaid-v13#1718).
+ * Lazy ESM build only (no single-file classic IIFE for max, D910/D912). No source maps are
+ * emitted (D915, mermaid-js/mermaid-v13#1718).
  *
  * Node only: a build tool outside `src`, never part of the published modules.
  */

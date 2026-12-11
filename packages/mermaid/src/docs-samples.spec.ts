@@ -1,7 +1,7 @@
 /**
  * Verifies the distribution-tier docs and executes every documented code sample for
  * `mermaid` and `@mermaid-js/mermaid-base` against the workspace packages
- * (mermaid-js/mermaid-v13#1723, D909–D914).
+ * (mermaid-js/mermaid-v13#1723, D910–D915).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -60,11 +60,11 @@ describe('distribution tier documentation pages (#1723)', () => {
     expect(designDoc).toContain('@mermaid-js/layout-grid');
     expect(designDoc).toContain('mermaid.core.mjs');
     expect(designDoc).toContain('mermaid-max.esm.min.mjs');
-    expect(designDoc).toContain('D909');
-    expect(designDoc).toContain('D911');
+    expect(designDoc).toContain('D910');
     expect(designDoc).toContain('D912');
     expect(designDoc).toContain('D913');
     expect(designDoc).toContain('D914');
+    expect(designDoc).toContain('D915');
   });
 });
 

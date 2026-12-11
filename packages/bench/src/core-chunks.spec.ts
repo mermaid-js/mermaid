@@ -157,7 +157,7 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
   });
 
   // D280, D533, R-LAYOUT-8: `mermaid` loads the `tree` and `swimlane` engines lazily; none of them
-  // may reach core. (`grid` moved out of core to `@mermaid-js/layout-grid` in D913; checked in
+  // may reach core. (`grid` moved out of core to `@mermaid-js/layout-grid` in D914; checked in
   // `max-size.spec.ts`.)
   it.each(['tree', 'swimlane'])(
     'keeps the %s engine out of core, in a lazy chunk of its own',

@@ -151,7 +151,7 @@ describe('markdown report', () => {
     );
     expect(out).toMatch(
       new RegExp(
-        `\\| D910 \\| Max.*\\| 79,872 B in 0 file\\(s\\), no diagram or plugin body \\(budget ${b(maxEntry.gzipBytes)}\\)`
+        `\\| D911 \\| Max.*\\| 79,872 B in 0 file\\(s\\), no diagram or plugin body \\(budget ${b(maxEntry.gzipBytes)}\\)`
       )
     );
   });

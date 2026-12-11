@@ -1,5 +1,5 @@
 /**
- * Lazily loaded extension runtime (DESIGN §12.2, D910).
+ * Lazily loaded extension runtime (DESIGN §12.2, D911).
  *
  * Dynamically imported by `api.ts` only when a `LazyExtension` is registered, keeping plain
  * `mermaid`'s static core closure within budget (R-PERF-8). Holds per-Session WeakMaps so
@@ -123,7 +123,7 @@ function runnerFor(
 
 /**
  * Resolves the active `HookRunner`, all resource needs (including unloaded lazy extensions as
- * `{ kind: 'extension', name }`), and `dataAst` for one render of `a` (D910).
+ * `{ kind: 'extension', name }`), and `dataAst` for one render of `a` (D911).
  */
 export function hooks(k: Session, a: Analysis, ascii: boolean, s: Snapshot): ResolvedLazy {
   const state = stateOf(k);

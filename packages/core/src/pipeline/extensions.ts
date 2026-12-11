@@ -68,7 +68,7 @@ export type LaidOut =
  * Features an extension handles, so a diagram does not warn about them: `callbacks`
  * (`CALLBACK_IGNORED`), `menus` (element menus, `AstMenu`), `icons` (icon packs, D294:
  * `ICON_PACKS_UNSUPPORTED`), `hover` (slice hover highlights, D811: `PIE_HOVER_IGNORED`),
- * `html-labels` (HTML labels, D694/D910: `HTML_NOT_RENDERED`).
+ * `html-labels` (HTML labels, D694/D911: `HTML_NOT_RENDERED`).
  */
 export type ExtensionClaim = 'callbacks' | 'menus' | 'icons' | 'hover' | 'html-labels';
 
@@ -139,7 +139,7 @@ export interface ExtensionPlugin<El = unknown, R = unknown> {
 }
 
 /**
- * A lazily loaded extension plugin (DESIGN §12.2, D910): registers its config fragment and
+ * A lazily loaded extension plugin (DESIGN §12.2, D911): registers its config fragment and
  * parse claims eagerly, and loads its {@link ExtensionPlugin} body on first use when `needs()`
  * returns true (or via `preload({ extensions })`). Its hooks run only on renders where `needs()`
  * returns true, so diagrams that do not use it keep the plain pipeline.

@@ -1,5 +1,5 @@
 /**
- * Lazy loader for `@mermaid-js/plugin-icons` (mermaid-js/mermaid-v13#1712, D910).
+ * Lazy loader for `@mermaid-js/plugin-icons` (mermaid-js/mermaid-v13#1712, D911).
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createMermaid, NotLoadedError, type IconifyJSON } from 'mermaid';
@@ -24,7 +24,7 @@ function spiedLoader() {
   return { loader: { ...iconsLoader, load: spy }, spy };
 }
 
-describe('@mermaid-js/plugin-icons/loader (D910)', () => {
+describe('@mermaid-js/plugin-icons/loader (D911)', () => {
   it('stays unloaded for plain flowcharts (even with registered packs) and loads on first icon', async () => {
     const plain = await createMermaid().render('x', PLAIN);
     const eager = createMermaid();

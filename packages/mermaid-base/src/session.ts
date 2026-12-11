@@ -39,7 +39,7 @@ export interface Session {
   hooks: Hooks;
   /** Every registered extension in hook order, for the per-layout runners. */
   extensionList: readonly RegisteredExtension[];
-  /** Lazy extension helper, dynamically loaded only when a `LazyExtension` is registered (D910). */
+  /** Lazy extension helper, dynamically loaded only when a `LazyExtension` is registered (D911). */
   lazy?: LazyExtBackend;
   site: Snapshot;
   parseErrorHandler: ParseErrorHandler | undefined;
@@ -51,7 +51,7 @@ export interface Session {
   readonly fontTables: WeakMap<object, Measurer>;
   /** The package version written as `data-mermaid-version` and shown by the `info` diagram. */
   readonly version: string;
-  /** Internal CDN `startOnLoad` control wired by `createMermaid` (D912). */
+  /** Internal CDN `startOnLoad` control wired by `createMermaid` (D913). */
   startOnLoad?: StartOnLoadControl;
 }
 

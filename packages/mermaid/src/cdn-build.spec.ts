@@ -1,5 +1,5 @@
 /**
- * The standard CDN build (D911, amending D162; D163): the real esbuild build into a temporary
+ * The standard CDN build (D912, amending D162; D163): the real esbuild build into a temporary
  * directory. The browser behaviour (standalone IIFE over HTTP & file://, lazy ESM, `cdnBase`,
  * plugin queue) is in e2e/platform/cdn.spec.ts.
  */
@@ -79,7 +79,7 @@ function staticClosure(root: string = ESM_FILE): Set<string> {
   return seen;
 }
 
-describe('the CDN build (D911, amending D162)', () => {
+describe('the CDN build (D912, amending D162)', () => {
   it('emits all five v12 CDN filenames', () => {
     for (const name of [IIFE_PLAIN_FILE, IIFE_FILE, ESM_PLAIN_FILE, ESM_FILE, CORE_FILE]) {
       expect(existsSync(join(out.outdir, name)), name).toBe(true);
@@ -147,7 +147,7 @@ describe('the CDN build (D911, amending D162)', () => {
     expect(closure).not.toContain('plugin-autoload');
   });
 
-  it('ships self-contained classic IIFE files with third-party notices and no external loads (D911)', () => {
+  it('ships self-contained classic IIFE files with third-party notices and no external loads (D912)', () => {
     for (const name of [IIFE_PLAIN_FILE, IIFE_FILE]) {
       expect(file(name), name).toMatchObject({ imports: [], lazy: [] });
       const text = read(name);

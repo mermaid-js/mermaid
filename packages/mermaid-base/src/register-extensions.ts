@@ -1,5 +1,5 @@
 /**
- * Synchronous extension pre-registration (D910), for tier packages (`@mermaid-js/mermaid-max`)
+ * Synchronous extension pre-registration (D911), for tier packages (`@mermaid-js/mermaid-max`)
  * built on `@mermaid-js/mermaid-base`: registers eager or lazy extensions and their config
  * fragments synchronously during `createMermaid()`, avoiding any microtask race before the caller
  * invokes `initialize()` or `renderSync()`.

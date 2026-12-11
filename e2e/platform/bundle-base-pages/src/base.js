@@ -1,4 +1,4 @@
-// The @mermaid-js/mermaid-base tier page (spec #1704, D909): one diagram passed as a lazy loader
+// The @mermaid-js/mermaid-base tier page (spec #1704, D910): one diagram passed as a lazy loader
 // to createMermaid({ diagrams }). Every diagram is drawn only when the test calls
 // `window.renderDiagram(id, source)`, so the test sees which chunks each render loads.
 import { createMermaid } from '@mermaid-js/mermaid-base';

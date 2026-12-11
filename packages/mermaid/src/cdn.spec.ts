@@ -411,7 +411,7 @@ describe('the CDN entry (D163, D167)', () => {
     }
   });
 
-  it('defaults startOnLoad to true, survives initialize({ theme }), and disables on startOnLoad: false (D912)', async () => {
+  it('defaults startOnLoad to true, survives initialize({ theme }), and disables on startOnLoad: false (D913)', async () => {
     const g = globalThis as {
       window?: unknown;
       document?: unknown;
@@ -486,8 +486,8 @@ describe('the CDN entry (D163, D167)', () => {
   });
 });
 
-describe('src/cdn-iife.ts (D911)', () => {
-  it('sets globalThis.mermaid, keeps startOnLoad on across initialize({ theme }), and connects the queue (D912)', async () => {
+describe('src/cdn-iife.ts (D912)', () => {
+  it('sets globalThis.mermaid, keeps startOnLoad on across initialize({ theme }), and connects the queue (D913)', async () => {
     const g = globalThis as {
       window?: unknown;
       document?: unknown;

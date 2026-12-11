@@ -203,7 +203,7 @@ describe('@mermaid-js/mermaid-base', () => {
     });
   });
 
-  it('defaults startOnLoad to false and registers no load listener until initialize({ startOnLoad: true }) (D912)', () => {
+  it('defaults startOnLoad to false and registers no load listener until initialize({ startOnLoad: true }) (D913)', () => {
     const g = globalThis as { window?: unknown; document?: unknown };
     const added: unknown[] = [];
     g.document = { readyState: 'loading', querySelectorAll: () => [] };

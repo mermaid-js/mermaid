@@ -1,7 +1,7 @@
 /**
  * Size measurements for the distribution tiers (`@mermaid-js/mermaid-base`, `mermaid`,
  * `@mermaid-js/mermaid-max`) and standalone optional layout packages (`@mermaid-js/layout-grid`)
- * (mermaid-js/mermaid-v13#1720; D909, D910, D913).
+ * (mermaid-js/mermaid-v13#1720; D910, D911, D914).
  *
  * Max's CDN folder is deliberately not measured (out of scope in spec #1704): only the entry's
  * static import closure — what a page loads before any diagram — is measured and budgeted.
@@ -24,7 +24,7 @@ export const LAYOUT_GRID_ENTRY = 'packages/layout-grid/src/index.ts';
 
 /**
  * Source modules of the eight browser-compatible plugin and layout engine bodies registered lazily
- * by `@mermaid-js/mermaid-max` (D909, D910). None may appear in max's static import closure.
+ * by `@mermaid-js/mermaid-max` (D910, D911). None may appear in max's static import closure.
  */
 export const MAX_PLUGIN_AND_LAYOUT_ENGINES = [
   'packages/plugin-hand-drawn/src/index.ts',

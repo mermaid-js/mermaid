@@ -1,5 +1,5 @@
 /**
- * The standard CDN build (D911, amending D162; R-PLUG-7, D163, D167). `mermaid` and the fixture
+ * The standard CDN build (D912, amending D162; R-PLUG-7, D163, D167). `mermaid` and the fixture
  * plugins are packed and installed into a copy of `e2e/platform/cdn/`; its `pages/` are served
  * from one origin and its `node_modules/` from a second one that stands in for the CDN (as unpkg
  * serves `mermaid/dist/…`). A third origin serves the same files as an alternative `cdnBase`.
@@ -68,7 +68,7 @@ function allScripts(page: Page): string[] {
 }
 
 /**
- * CDN builds ship no source maps (D914, mermaid-js/mermaid-v13#1718), so verify lazy loading by
+ * CDN builds ship no source maps (D915, mermaid-js/mermaid-v13#1718), so verify lazy loading by
  * the deterministic CDN chunk filenames (`chunks/diagram-<id>.mjs` and shared `chunks/chunk-*.mjs`).
  */
 function assertCdnScriptsOnly(
@@ -129,7 +129,7 @@ test('mermaid.esm.min.mjs renders a flowchart with startOnLoad, loading only cor
   assertCdnScriptsOnly(fromCdn.all, { diagrams: ['flowchart'] });
 });
 
-test('classic mermaid.min.js renders standalone over HTTP with every other dist file removed and no initialize() call (D911)', async ({
+test('classic mermaid.min.js renders standalone over HTTP with every other dist file removed and no initialize() call (D912)', async ({
   page,
 }) => {
   const aloneDir = mkdtempSync(join(tmpdir(), 'mermaid-iife-http-'));
@@ -180,7 +180,7 @@ pie title Pets
   }
 });
 
-test('classic mermaid.min.js renders standalone from a file:// URL with every other dist file removed and no initialize() call (D911)', async ({
+test('classic mermaid.min.js renders standalone from a file:// URL with every other dist file removed and no initialize() call (D912)', async ({
   page,
 }) => {
   const fileDir = mkdtempSync(join(tmpdir(), 'mermaid-iife-file-'));
@@ -331,7 +331,7 @@ test('loading mermaid.esm.min.mjs from a mirror loads the whole build from there
   assertCdnScriptsOnly(fromOther.all, { diagrams: ['flowchart'] });
 });
 
-test('CDN keeps startOnLoad on across initialize({ theme }) and disables it on initialize({ startOnLoad: false }) (D912)', async ({
+test('CDN keeps startOnLoad on across initialize({ theme }) and disables it on initialize({ startOnLoad: false }) (D913)', async ({
   page,
 }) => {
   const htmlDir = mkdtempSync(join(tmpdir(), 'mermaid-cdn-sol-'));

@@ -1,5 +1,5 @@
 /**
- * Lazy loader entry for `@mermaid-js/plugin-icons` (DESIGN §12.2, D910).
+ * Lazy loader entry for `@mermaid-js/plugin-icons` (DESIGN §12.2, D911).
  *
  * Claims `icons` eagerly (silencing `ICON_PACKS_UNSUPPORTED`) without importing the icon
  * converter or resolver, and dynamically imports the plugin body on the first SVG render that

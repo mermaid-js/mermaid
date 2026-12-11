@@ -1,5 +1,5 @@
 /**
- * Lazily loaded extension plugins (DESIGN §12.2, D910): `LazyExtension` registers config and
+ * Lazily loaded extension plugins (DESIGN §12.2, D911): `LazyExtension` registers config and
  * parse claims eagerly, loads its body on first use (`needs()` returns true) or via
  * `preload({ extensions })`, throws `NotLoadedError` on `renderSync` until loaded, and runs
  * hooks only on renders that need it so plain diagrams keep the plain pipeline.
@@ -55,7 +55,7 @@ function leanStub(id = 'leanstub'): DiagramPlugin<{ ast: string; hit: boolean },
   };
 }
 
-describe('lazy extension plugins (DESIGN §12.2, D910)', () => {
+describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
   it('does not load the body on registration or plain renders, and loads on first needed render', async () => {
     let loads = 0;
     const hookLog: string[] = [];

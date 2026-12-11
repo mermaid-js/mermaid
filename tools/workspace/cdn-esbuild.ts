@@ -1,6 +1,6 @@
 /**
  * Shared esbuild CDN bundler helpers used by `packages/mermaid/scripts/cdn-build.ts` and
- * `packages/mermaid-max/scripts/cdn-build.ts` (D313, D911, D914):
+ * `packages/mermaid-max/scripts/cdn-build.ts` (D313, D912, D915):
  *
  * - Pass 1 (`lazyTargets`): discovers every dynamically imported module and its importer.
  * - Stable chunk naming (`chunkName`) and `cdnBase` URL rewriting (`cdnImports`, R-PLUG-7).
@@ -41,7 +41,7 @@ export interface CdnFile {
 
 export const toPosix = (p: string): string => p.split(sep).join('/');
 
-/** Shared esbuild options for browser CDN bundles (no source maps, D914). */
+/** Shared esbuild options for browser CDN bundles (no source maps, D915). */
 export const CDN_COMMON_OPTIONS: BuildOptions = {
   bundle: true,
   platform: 'browser',

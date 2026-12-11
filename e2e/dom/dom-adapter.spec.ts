@@ -31,7 +31,7 @@ async function addPres(page: Page, sources: string[]): Promise<void> {
 }
 
 test.describe('run()', () => {
-  test('from npm, importing mermaid renders nothing on load until initialize({ startOnLoad: true }) (D912)', async ({
+  test('from npm, importing mermaid renders nothing on load until initialize({ startOnLoad: true }) (D913)', async ({
     page,
   }) => {
     await open(page, '/run.html?noStart=1');

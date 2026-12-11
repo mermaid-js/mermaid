@@ -1,5 +1,5 @@
 /**
- * Lazy loader for `@mermaid-js/plugin-hand-drawn` (mermaid-js/mermaid-v13#1712, D910).
+ * Lazy loader for `@mermaid-js/plugin-hand-drawn` (mermaid-js/mermaid-v13#1712, D911).
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createMermaid, NotLoadedError } from 'mermaid';
@@ -14,7 +14,7 @@ function spiedLoader() {
   return { loader: { ...handDrawnLoader, load: spy }, spy };
 }
 
-describe('@mermaid-js/plugin-hand-drawn/loader (D910)', () => {
+describe('@mermaid-js/plugin-hand-drawn/loader (D911)', () => {
   it('does not load the body for plain flowcharts and loads on first hand-drawn render', async () => {
     const plain = await createMermaid().render('x', PLAIN);
     const eager = createMermaid();
