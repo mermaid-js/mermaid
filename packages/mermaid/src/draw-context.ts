@@ -255,23 +255,11 @@ function warnLayout(
   const using = `using the built-in ${found.standIn ?? 'layered'} engine`;
   if (found.state === 'unknown') {
     warn({ code: 'LAYOUT_UNKNOWN', message: `Unknown layout "${name}"; ${using}.` });
-  } else if (found.state === 'elk') {
-    // D173: `mermaid` names the package; core never does (D153).
+  } else if (found.state === 'elk' || found.state === 'tidy-tree' || found.state === 'grid') {
+    // D173, D888, D912: `mermaid` names the package; core never does (D153).
     warn({
-      code: 'ELK_NOT_INSTALLED',
-      message: `Layout "${name}" needs @mermaid-js/layout-elk, which is not registered; ${using}.`,
-    });
-  } else if (found.state === 'tidy-tree') {
-    // D888 (mirrors D173): `mermaid` names the package; core never does (D153).
-    warn({
-      code: 'TIDY_TREE_NOT_INSTALLED',
-      message: `Layout "${name}" needs @mermaid-js/layout-tidy-tree, which is not registered; ${using}.`,
-    });
-  } else if (found.state === 'grid') {
-    // Spec #1704 (#1711, mirrors D173): `mermaid` names the package; core never does (D153).
-    warn({
-      code: 'GRID_NOT_INSTALLED',
-      message: `Layout "${name}" needs @mermaid-js/layout-grid, which is not registered; ${using}.`,
+      code: `${found.state.toUpperCase().replace('-', '_')}_NOT_INSTALLED`,
+      message: `Layout "${name}" needs @mermaid-js/layout-${found.state}, which is not registered; ${using}.`,
     });
   }
 }
@@ -390,15 +378,15 @@ export function contextFor(
   const textOutput = units.id === 'cell';
   const warnings: Warning[] = [...k.skipped, ...prepared.warnings];
   const providers = hooks.inline();
-  const state: { inline?: DrawContext['inline']; icon?: DrawContext['icon'] } = {};
-  // Read only for *_NOT_RENDERED warnings (HTML_NOT_RENDERED, MATH_NOT_RENDERED, ICON_NOT_RENDERED).
-  const hasFeature = (code: string): boolean => {
-    if (code.startsWith('H')) return Boolean(state.inline?.boxer);
-    if (code.startsWith('M')) return providers.some((p) => p.open === '$$');
-    return Boolean(state.icon) || hooks.claims().includes('icons');
+  const warn = (w: Warning): void => {
+    const { code } = w;
+    const has =
+      code.endsWith('_NOT_RENDERED') &&
+      ((code.startsWith('H') && Boolean(ctx.inline.boxer)) ||
+        (code.startsWith('M') && providers.some((p) => p.open === '$$')) ||
+        (code.startsWith('I') && (Boolean(ctx.icon) || hooks.claims().includes('icons'))));
+    warnings.push(toWarning(w, registry.fragments(), has));
   };
-  const warn = (w: Warning): void =>
-    void warnings.push(toWarning(w, registry.fragments(), hasFeature(w.code)));
   const standIns = applyMissingPolicy(k, s, analysis, options, textOutput, warn);
   const choice = chooseLayout(registry, plugin, config, textOutput, warn);
   // The theme reads the id prefix only for the gradient (D182), after ctx exists.
@@ -415,8 +403,6 @@ export function contextFor(
     linkSchemes: s.options.linkSchemes,
   });
   const icon = textOutput ? undefined : hooks.icon(inline, packs);
-  state.inline = inline;
-  state.icon = icon;
   // The blocks (ADR-15) are drawn at the first lookup, with this draw's id prefix.
   const { embed, mounter } = blocks.lookup(drawBlocks, () => ctx.idPrefix, warn);
   // `null` too, as `??` read it when the prefix was always a getter.
