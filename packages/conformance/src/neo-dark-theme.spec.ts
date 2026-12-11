@@ -296,6 +296,17 @@ const DARK_WHY = 'D183: derived with the dark rules; v12 never set darkMode';
 
 /** Each difference from v12 neo-dark, with the decision that makes it. */
 const DIFFERENCES: Readonly<Record<string, string>> = {
+  // D909: variables only the default theme's family (`indigo`) sets; neo draws as before.
+  ...Object.fromEntries(
+    Array.from({ length: 12 }, (_, i) => [
+      `pieStroke${i + 1}`,
+      'D909: v12 has no variable; unset here, so each slice keeps pieStrokeColor',
+    ])
+  ),
+  stateCompositePalette:
+    'D909: v12 has no variable; on here, as v12 takes each composite’s colour from the palette',
+  xyChartBarStrokeColor:
+    'D909: v12 has no variable; read only at a bar stroke width above 0, which is 0 here',
   xyChartDataLabelColor:
     'D333(b), D749: v12 neo-dark sets no xyChart.dataLabelColor (its DB drew theme-default’s #131300); v13 sets #131300, unless primaryTextColor reads on the first bar colour',
   xyChartDataLabelOutsideColor:

@@ -112,7 +112,7 @@ const PINNED = [
   ['baseline/subgraphs/nested.mmd', 'subgraphs-nested'],
   ['baseline/subgraphs/own-direction.mmd', 'subgraphs-own-direction'],
   ['baseline/edges/self-loops-and-multi.mmd', 'edges-self-loops-and-multi'],
-  ['baseline/themes/default.mmd', 'themes-default'],
+  ['baseline/themes/classic.mmd', 'themes-default'],
   ['baseline/shapes/fork-tb.mmd', 'shapes-fork-tb'],
   ['pr-check/1-shapes-layout-default.mmd', 'shapes-classic'],
   ['visual-check/selected-shape-wrapping.mmd', 'selected-shape-wrapping'],

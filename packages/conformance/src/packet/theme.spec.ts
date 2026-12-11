@@ -15,16 +15,10 @@
  *   `default`, where v12 forest read its own `primaryTextColor` and `mainBkg`.
  */
 import { packet } from '@mermaid-js/diagram-packet';
-import {
-  THEME_NAMES,
-  createTheme,
-  loadTheme,
-  type Theme,
-  type ThemeName,
-} from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, type Theme, type ThemeName } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { hex } from '../hex.ts';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, v12ThemeName, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * What v12 12.2.0 draws, as the `v12Drawn` of the spec read it from v12's diagram styles, per
@@ -465,9 +459,10 @@ const v12Vars = v12Table('v12Vars', V12_VARS);
 type Drawn = Record<string, string>;
 
 const VARS = packet.theme.vars;
+/** v12's ten keys; v13's own slot variables (D909) have no nested key and no v12 value. */
+const NAMES = Object.keys(VARS).filter((n) => VARS[n]!.nested !== undefined);
 /** Flat v13 name → v12's key in the `packet` block (the table's `nested`). */
-const NESTED = Object.fromEntries(Object.entries(VARS).map(([flat, v]) => [flat, v.nested!]));
-const NAMES = Object.keys(VARS);
+const NESTED = Object.fromEntries(NAMES.map((flat) => [flat, VARS[flat]!.nested!]));
 const isColour = (name: string): boolean => VARS[name]?.kind === 'color';
 const COLOURS = NAMES.filter(isColour);
 const LENGTHS = NAMES.filter((n) => !isColour(n));
@@ -510,7 +505,7 @@ const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries([
 
 /** The themes v12 gives a packet block (`updateColors` in `theme-dark.js`, `theme-forest.js`). */
 const V12_BLOCK = ['dark', 'forest'];
-const DARK_THEMES = ['dark', 'neo-dark', 'redux-dark', 'redux-dark-color'];
+const DARK_THEMES = ['classic-dark', 'neo-dark', 'redux-dark', 'redux-dark-color'];
 
 describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () => {
   it('covers v12’s whole packet style block: six colours, four lengths', () => {
@@ -536,7 +531,7 @@ describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () =
 
   it('differs from what v12 draws only where a decision says so', async () => {
     const found: string[] = [];
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEME_NAMES) {
       const old = v12Drawn(name);
       const theme = await v13Theme(name);
       for (const n of NAMES)
@@ -546,8 +541,8 @@ describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () =
   });
 
   it('v12 gives only dark and forest a packet block', () => {
-    for (const name of THEME_NAMES)
-      expect(v12Vars(name).packet !== undefined, name).toBe(V12_BLOCK.includes(name));
+    for (const name of V12_THEME_NAMES)
+      expect(v12Vars(name).packet !== undefined, name).toBe(V12_BLOCK.includes(v12ThemeName(name)));
   });
 
   it.each(DARK_THEMES.map((n) => [n]))(
@@ -569,7 +564,7 @@ describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () =
   });
 
   it('the four lengths are v12’s in every theme', async () => {
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEME_NAMES) {
       const theme = await v13Theme(name);
       expect(
         LENGTHS.map((n) => v13Value(theme, n)),
@@ -591,7 +586,7 @@ describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () =
   };
   const OVERRIDDEN = NAMES.filter((n) => NESTED[n]! in NESTED_OVERRIDE.packet);
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: a nested themeVariables.packet value wins, as in v12 (D335, D540)',
     async (name) => {
       const old = v12Drawn(name, NESTED_OVERRIDE);
@@ -603,16 +598,16 @@ describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () =
     }
   );
 
-  it('dark: a nested value leaves the other keys on the theme’s block, as in v12', async () => {
+  it('classic-dark: a nested value leaves the other keys on the theme’s block, as in v12', async () => {
     const vars = { packet: { labelColor: '#123456' } };
-    const old = v12Drawn('dark', vars);
-    const theme = await v13Theme('dark', vars);
+    const old = v12Drawn('classic-dark', vars);
+    const theme = await v13Theme('classic-dark', vars);
     expect(Object.fromEntries(NAMES.map((n) => [n, v13Value(theme, n)]))).toEqual(
       Object.fromEntries(NAMES.map((n) => [n, v12Value(old, n)]))
     );
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: the flat name wins over the nested key when both are set (D540)',
     async (name) => {
       const theme = await v13Theme(name, {
@@ -626,10 +621,10 @@ describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () =
     }
   );
 
-  it('dark: a primaryTextColor override moves the inks, as in v12', async () => {
+  it('classic-dark: a primaryTextColor override moves the inks, as in v12', async () => {
     const vars = { primaryTextColor: '#1d3557' };
-    const old = v12Drawn('dark', vars);
-    const theme = await v13Theme('dark', vars);
+    const old = v12Drawn('classic-dark', vars);
+    const theme = await v13Theme('classic-dark', vars);
     expect(v12Value(old, 'packetLabelColor')).toBe('#1d3557');
     for (const n of COLOURS) expect(v13Value(theme, n), n).toBe(v12Value(old, n));
   });
@@ -638,5 +633,54 @@ describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () =
     const vars = { primaryTextColor: '#1d3557' };
     expect(v12Value(v12Drawn('forest', vars), 'packetLabelColor')).toBe('#1d3557');
     expect(v13Value(await v13Theme('forest', vars), 'packetLabelColor')).toBe('#000000');
+  });
+});
+
+/**
+ * v13's own `default` and `dark` (D909), which v12 has no oracle for: field `i` is "tint and
+ * outline" in palette slot `i mod 12`, 1.5 px, and every text is the theme's ink.
+ */
+describe('packet in the indigo family (D909)', () => {
+  const SLOTS = Array.from({ length: 12 }, (_, n) => n);
+  const INKS = NAMES.filter((n) => isColour(n) && !n.startsWith('packetBlock'));
+  const fills = (t: Theme) => SLOTS.map((n) => hex(t.value(`packetBlockFill${n}`)));
+  const strokes = (t: Theme) => SLOTS.map((n) => hex(t.value(`packetBlockStroke${n}`)));
+
+  it('default: the theme’s pale fills under its outline colours, text in textColor', async () => {
+    const t = await v13Theme('default');
+    expect(t.value('packetSlotColors')).toBe('true');
+    expect(fills(t)).toEqual(t.palette('bkgColorArray').map((c) => hex(c)));
+    expect(strokes(t)).toEqual(t.palette('borderColorArray').map((c) => hex(c)));
+    expect(strokes(t).slice(0, 2)).toEqual(['#e879f9', '#2dd4bf']);
+    expect(t.number('packetBlockStrokeWidth')).toBe(1.5);
+    expect(INKS).toHaveLength(4);
+    for (const n of INKS) expect(t.value(n), n).toBe(t.value('textColor'));
+    expect(t.value('textColor')).toBe('#1f2240');
+  });
+
+  it('dark: the outline colour mixed 16% into the page, under the same outlines', async () => {
+    const t = await v13Theme('dark');
+    expect(fills(t).slice(0, 3)).toEqual(['#352442', '#173339', '#382824']);
+    expect(strokes(t)).toEqual(t.palette('borderColorArray').map((c) => hex(c)));
+    expect(t.number('packetBlockStrokeWidth')).toBe(1.5);
+    for (const n of INKS) expect(t.value(n), n).toBe('#e8e9f7');
+  });
+
+  it.each(['default', 'dark'])(
+    '%s: an author’s block colours and stroke width still win, flat or nested',
+    async (name) => {
+      const t = await v13Theme(name, {
+        packet: { blockFillColor: '#abcdef', blockStrokeWidth: '3' },
+        packetBlockStrokeColor: '#123456',
+      });
+      expect(new Set(fills(t))).toEqual(new Set(['#abcdef']));
+      expect(new Set(strokes(t))).toEqual(new Set(['#123456']));
+      expect(t.number('packetBlockStrokeWidth')).toBe(3);
+    }
+  );
+
+  it('every other theme keeps one fill and one stroke for all fields', async () => {
+    for (const name of V12_THEME_NAMES)
+      expect((await v13Theme(name)).value('packetSlotColors'), name).toBe('false');
   });
 });

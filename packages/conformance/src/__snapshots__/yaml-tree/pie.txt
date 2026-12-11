@@ -15,8 +15,9 @@ e2e/diagrams/pie/baseline/text/markdown-and-tall-labels.mmd 1 2041f3b1eff287bd
 e2e/diagrams/pie/baseline/text/title-in-text-and-front-matter.mmd 1 b60b1bd18423492e
 e2e/diagrams/pie/baseline/themes/base-primary-only.mmd 1 b746d2d2c0097fdf
 e2e/diagrams/pie/baseline/themes/base.mmd 1 e36cce3c6401a28e
+e2e/diagrams/pie/baseline/themes/classic-dark.mmd 1 f4cd0c1d11cb1d10
+e2e/diagrams/pie/baseline/themes/classic.mmd 1 e6df91a60d6fd353
 e2e/diagrams/pie/baseline/themes/dark.mmd 1 8179ce351e19d247
-e2e/diagrams/pie/baseline/themes/default.mmd 1 28cc3b2358245318
 e2e/diagrams/pie/baseline/themes/forest.mmd 1 376e61fac6f4f9eb
 e2e/diagrams/pie/baseline/themes/neo-dark.mmd 1 40a83e8e93d99b33
 e2e/diagrams/pie/baseline/themes/neo.mmd 1 59d35be9686bb5a1
@@ -25,10 +26,10 @@ e2e/diagrams/pie/baseline/themes/redux-color.mmd 1 77cbb8e21bda6f84
 e2e/diagrams/pie/baseline/themes/redux-dark-color.mmd 1 f27147e1ea3451a6
 e2e/diagrams/pie/baseline/themes/redux-dark.mmd 1 d6ebca92f098371c
 e2e/diagrams/pie/baseline/themes/redux.mmd 1 9423d267d9b6b723
-e2e/diagrams/pie/nightly-check/comment-before-frontmatter.mmd 1 98ed34040f5ba69b
+e2e/diagrams/pie/nightly-check/comment-before-frontmatter.mmd 1 862946b25947229e
 e2e/diagrams/pie/nightly-check/cscale-override-redux-color.mmd 1 2ff439f81c4edee6
-e2e/diagrams/pie/nightly-check/dark-theme.mmd 1 7bdd9d68599d5583
-e2e/diagrams/pie/nightly-check/default-theme.mmd 1 f7ee6e01899a32cd
+e2e/diagrams/pie/nightly-check/dark-theme.mmd 1 9a4f36ab61daf62d
+e2e/diagrams/pie/nightly-check/default-theme.mmd 1 4579e88aec1bebbe
 e2e/diagrams/pie/nightly-check/forest-theme-base-colour-overrides.mmd 1 ba2be8aa27c5d9e4
 e2e/diagrams/pie/nightly-check/forest-theme.mmd 1 c3bc11090a6a9d9e
 e2e/diagrams/pie/nightly-check/highlights-hovered-slice.mmd 1 e0d9c10dfe3d8322
@@ -50,7 +51,7 @@ e2e/diagrams/pie/pr-check/should-render-a-pie-diagram-if-donuthole-parameter-is-
 e2e/diagrams/pie/pr-check/should-render-a-pie-diagram-if-donuthole-parameter-is-too-large.mmd 1 416a678a8b254476
 e2e/diagrams/pie/pr-check/should-render-a-pie-diagram-when-textposition-is-set.mmd 1 5fc581d485417b36
 e2e/diagrams/pie/pr-check/should-render-a-pie-diagram-with-a-long-title-without-clipping.mmd 1 f57d66ca2c68bcfe
-e2e/diagrams/pie/pr-check/should-render-a-pie-diagram-with-readable-title-and-legend-in-dark-mode.mmd 1 df221f50cd35b8f4
+e2e/diagrams/pie/pr-check/should-render-a-pie-diagram-with-readable-title-and-legend-in-dark-mode.mmd 1 0ebe394c004a27ed
 e2e/diagrams/pie/pr-check/should-render-a-pie-diagram-with-showdata.mmd 1 ed1284c8053b4b6e
 e2e/diagrams/pie/pr-check/should-render-a-simple-pie-diagram-with-capital-letters-for-labels.mmd 1 58641e92c2ace34a
 e2e/diagrams/pie/pr-check/should-render-a-simple-pie-diagram.mmd 1 39e90422549b4d52

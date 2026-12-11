@@ -89,7 +89,8 @@ let theme: Theme;
 let captured: LayoutV12;
 let corpus: CorpusItem[];
 beforeAll(async () => {
-  theme = await eventModelTestTheme();
+  // `classic` is v12's `default`: the theme v12 was captured in, with its bold names (D909).
+  theme = await eventModelTestTheme('classic');
   captured = layoutV12('eventmodeling');
   corpus = await eventModelingLayoutCorpus();
 });

@@ -13,11 +13,12 @@
  * the list has to match the differences found exactly.
  */
 import { describe, expect, it } from 'vitest';
-import { THEME_NAMES, createTheme, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
 import type { Attrs, OutlineDraw } from '@mermaid-js/core/svg';
 import { agentflow } from '@mermaid-js/diagram-agentflow';
 import { renderAgentflowForTest } from '@mermaid-js/diagram-agentflow/testing';
 import { hex } from '../hex.ts';
+import { V12_THEME_NAMES, v12ThemeName } from '../v12-calls.ts';
 
 const SOURCE = `agentflow-beta TB
   flow outer["Outer"]
@@ -47,8 +48,11 @@ interface Paint {
   readonly handDrawn: string;
 }
 
-/** 12.2.0's computed styles (Chromium), redux-color's frame being the first flow's slot. */
-const V12: Readonly<Record<ThemeName, Omit<Paint, 'handDrawn'>>> = {
+/**
+ * 12.2.0's computed styles (Chromium), redux-color's frame being the first flow's slot. The keys
+ * are v12's theme names: its `default` and `dark` are v13's `classic` and `classic-dark` (D909).
+ */
+const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
   default: {
     stroke: '#9370db',
     fill: '#ececff',
@@ -169,7 +173,7 @@ const V12: Readonly<Record<ThemeName, Omit<Paint, 'handDrawn'>>> = {
  */
 const HAND_DRAWN = (frame: string, card = frame, fill = 'none') =>
   `frame ${frame} ${fill} -; card ${card} none`;
-const V12_HAND_DRAWN: Readonly<Record<ThemeName, string>> = {
+const V12_HAND_DRAWN: Readonly<Record<string, string>> = {
   default: HAND_DRAWN('#eeeebc'),
   dark: HAND_DRAWN('#2f2f2f'),
   forest: HAND_DRAWN('#b4e599'),
@@ -183,7 +187,7 @@ const V12_HAND_DRAWN: Readonly<Record<ThemeName, string>> = {
   'neo-dark': HAND_DRAWN('#2f2f2f'),
 };
 
-const CLASSIC = ['default', 'dark', 'forest', 'neutral', 'base'];
+const CLASSIC = ['classic', 'classic-dark', 'forest', 'neutral', 'base'];
 /**
  * Themes whose border colours v13 derives with core's rule, where v12 used khroma's `mkBorder`;
  * the named classic themes pin v12's (#798).
@@ -208,9 +212,9 @@ const BORDER_RULE =
 const HAND_DRAWN_PAINT =
   'D152, D301, D302: v12 sketched frames and cards as paths its stylesheet missed (flowContainerStroke, unfilled, no shadow); v13 hands w.outline the paint it draws without the plugin';
 const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries<string>([
-  ...THEME_NAMES.map((t): [string, string] => [`${t}.handDrawn`, HAND_DRAWN_PAINT]),
+  ...V12_THEME_NAMES.map((t): [string, string] => [`${t}.handDrawn`, HAND_DRAWN_PAINT]),
   ...CLASSIC.map((t): [string, string] => [`${t}.shadow`, NEO_DEFAULT]),
-  ...['dark', 'forest', 'neutral', 'base'].flatMap((t): [string, string][] => [
+  ...['classic-dark', 'forest', 'neutral', 'base'].flatMap((t): [string, string][] => [
     [`${t}.stroke`, NEO_DEFAULT],
     [`${t}.frame`, NEO_DEFAULT],
   ]),
@@ -276,9 +280,11 @@ async function v13(name: ThemeName): Promise<Paint> {
 describe('agentflow paints against 12.2.0 in all eleven themes', () => {
   it('differs from v12 only where DIFFERENCES says, and each entry is a difference found', async () => {
     const found: string[] = [];
-    for (const name of THEME_NAMES) {
+    // The themes v12 has too: the new `default` and `dark` have no v12 oracle (D909).
+    for (const name of V12_THEME_NAMES) {
       const now = await v13(name);
-      const then: Paint = { ...V12[name], handDrawn: V12_HAND_DRAWN[name] };
+      const old = v12ThemeName(name);
+      const then: Paint = { ...V12[old]!, handDrawn: V12_HAND_DRAWN[old]! };
       for (const key of Object.keys(then) as (keyof Paint)[])
         if (now[key] !== then[key]) found.push(`${name}.${key}`);
     }

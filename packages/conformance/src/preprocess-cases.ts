@@ -20,15 +20,15 @@ const BODIES: readonly [type: string, body: string][] = [
 // v12 reads a directive only where a word follows `%%{` (blanks allowed). A comment line right
 // after the opener leaves the rest as diagram text; most grammars then reject it.
 const HEADS = [
-  '%% c\n%%{init: {"theme": "dark"}}%%\n',
-  '%%{\n%% c\ninit: {"theme": "dark"}}%%\n',
-  '%%{\n  %% c\n  init: {"theme": "dark"}}%%\n',
-  '%%{init:\n%% c\n{"theme": "dark"}}%%\n',
-  '%%{\n  init: {"theme": "dark"}}%%\n',
+  '%% c\n%%{init: {"theme": "classic-dark"}}%%\n',
+  '%%{\n%% c\ninit: {"theme": "classic-dark"}}%%\n',
+  '%%{\n  %% c\n  init: {"theme": "classic-dark"}}%%\n',
+  '%%{init:\n%% c\n{"theme": "classic-dark"}}%%\n',
+  '%%{\n  init: {"theme": "classic-dark"}}%%\n',
   '%%{}%%\n',
   '%%{ }%%\n',
-  '%%{"theme": "dark"}%%\n',
-  '%%{: {"theme": "dark"}}%%\n',
+  '%%{"theme": "classic-dark"}%%\n',
+  '%%{: {"theme": "classic-dark"}}%%\n',
 ];
 
 /** Directives around comments and without a name, before each body and inside it. */

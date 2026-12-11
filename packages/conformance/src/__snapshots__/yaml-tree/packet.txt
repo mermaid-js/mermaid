@@ -5,10 +5,11 @@ e2e/diagrams/packet/baseline/text/front-matter-title.mmd 1 d01d59c89e895319
 e2e/diagrams/packet/baseline/text/line-breaks-and-entities.mmd 1 8b820be823b22991
 e2e/diagrams/packet/baseline/text/long-label-one-bit.mmd 1 4e61076bfdd2dc43
 e2e/diagrams/packet/baseline/theme-variables/flat-over-nested-redux.mmd 1 2601b855ea97d3c7
-e2e/diagrams/packet/baseline/theme-variables/nested-dark.mmd 1 b70961a39fb9ddfc
+e2e/diagrams/packet/baseline/theme-variables/nested-dark.mmd 1 29393bde47e5f5ef
 e2e/diagrams/packet/baseline/themes/base.mmd 1 ecf6edebabb3a677
-e2e/diagrams/packet/baseline/themes/dark.mmd 1 fe1c26d9025ba3c4
-e2e/diagrams/packet/baseline/themes/default.mmd 1 b42ea6069bc54b99
+e2e/diagrams/packet/baseline/themes/classic-dark.mmd 1 2c6b7e1f8fd6ef87
+e2e/diagrams/packet/baseline/themes/classic.mmd 1 1af5436f3e288156
+e2e/diagrams/packet/baseline/themes/dark.mmd 1 72d796df0b5b3564
 e2e/diagrams/packet/baseline/themes/forest.mmd 1 9e69c958b56fad7b
 e2e/diagrams/packet/baseline/themes/neo-dark.mmd 1 c2018aa612593f02
 e2e/diagrams/packet/baseline/themes/neo.mmd 1 f079de43a8bd2239

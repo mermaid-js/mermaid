@@ -188,7 +188,7 @@ describe('class render: structure', () => {
 
   it('keeps every end marker within 12 px across the line, outline included', async () => {
     const all = ['<|--', '*--', 'o--', '-->', '..>', '--()'];
-    for (const theme of ['redux-color', 'default']) {
+    for (const theme of ['redux-color', 'classic']) {
       for (const arrow of all) {
         const { tree } = await draw(`classDiagram\nA ${arrow} B`, {
           theme,
@@ -219,11 +219,11 @@ describe('class render: marker geometry per family (D152)', () => {
   // family, from v12's classic markers and its `look: neo` `-margin` variants.
   const cases: [string, string, string, number, number, number][] = [
     ['redux-color', '<|--', 'extension', 8.25, 8, 2],
-    ['default', '<|--', 'extension', 0.25, 17, 1],
+    ['classic', '<|--', 'extension', 0.25, 17, 1],
     ['redux-color', '*--', 'composition', 2.75, 17, 0],
-    ['default', '*--', 'composition', 0.25, 17, 1],
+    ['classic', '*--', 'composition', 0.25, 17, 1],
     ['redux-color', 'o--', 'aggregation', 0.25, 17, 2],
-    ['default', 'o--', 'aggregation', 0.25, 17, 1],
+    ['classic', 'o--', 'aggregation', 0.25, 17, 1],
   ];
   it.each(cases)(
     '%s %s: %s tip gap %d, length %d, outline %d',
@@ -253,7 +253,7 @@ describe('class render: marker geometry per family (D152)', () => {
 
   it('reads the marker variables, so themeVariables override them', async () => {
     const { tree } = await draw('classDiagram\nA <|-- B', {
-      theme: 'default',
+      theme: 'classic',
       themeVariables: { extensionMarkerLength: 10, classMarkerStrokeWidth: 3 },
       output: { cssVariables: false },
     });
@@ -294,7 +294,7 @@ describe('class render: review fixes', () => {
 
   it('draws class text in classText (v12), so a themeVariables override reaches it', async () => {
     const { tree } = await draw('classDiagram\nclass A\nA --> B : x', {
-      theme: 'default',
+      theme: 'classic',
       themeVariables: { classText: '#ff0000', textColor: '#0000aa' },
       output: { cssVariables: false },
     });
@@ -341,7 +341,7 @@ describe('class render: themes (D152, R-THEME-11)', () => {
   const src = 'classDiagram\nclass A\nclass B\nA <|-- B : x';
 
   it('takes palette slots in redux-color, by declaration order', async () => {
-    const { tree } = await draw(src);
+    const { tree } = await draw(src, { theme: 'redux-color' });
     expect(attr(tree, byId(tree, 'A')!, 'data-color-id')).toBe('color-0');
     expect(attr(tree, byId(tree, 'B')!, 'data-color-id')).toBe('color-1');
     const rect = tree.children(byId(tree, 'A')!).find((n) => tree.tag(n) === 'rect')!;
@@ -349,7 +349,7 @@ describe('class render: themes (D152, R-THEME-11)', () => {
   });
 
   it('draws the classic themes without palette or shadow', async () => {
-    const { tree } = await draw(src, { theme: 'default' });
+    const { tree } = await draw(src, { theme: 'classic' });
     expect(attr(tree, byId(tree, 'A')!, 'data-color-id')).toBeUndefined();
     const rect = tree.children(byId(tree, 'A')!).find((n) => tree.tag(n) === 'rect')!;
     expect(attr(tree, rect, 'filter')).toBeUndefined();
@@ -362,8 +362,8 @@ describe('class render: themes (D152, R-THEME-11)', () => {
       const tree = parseSvg((await m.render('x', src)).svg);
       return attr(tree, tree.find({ class: 'edgeLabel' })[0]!.children[0]!, 'fill');
     };
-    expect(await label('default')).toBe('#ffffff');
-    expect(await label('dark')).toBe('#333333');
+    expect(await label('classic')).toBe('#ffffff');
+    expect(await label('classic-dark')).toBe('#333333');
     expect(await label('redux')).toBe('#ffffff');
   });
 

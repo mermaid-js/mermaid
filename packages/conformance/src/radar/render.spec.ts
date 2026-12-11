@@ -37,7 +37,7 @@ import { deterministicApi } from '../render-api.ts';
  * gate corpus above).
  */
 const THEMES = [
-  'default',
+  'classic',
   'redux-color',
   'auto',
 ] as const satisfies readonly MermaidConfig['theme'][];
@@ -427,7 +427,7 @@ describe('radar render: paints (D215, D227, D351–D353, D359)', () => {
     expect(p.axis).toEqual({ stroke: 'var(--_rda)', 'stroke-width': '2' });
     expect(p.label).toEqual({ fill: 'var(--_tx)', 'font-size': '12' });
     expect(p.legend).toEqual({ fill: 'var(--_tx)', 'font-size': '12' });
-    // v13's default theme is redux-color: its fontSize, and its cScale0 as a literal (D258).
+    // v13's default theme has redux-color's fontSize and cScale0, the latter as a literal (D258).
     expect(p.title).toEqual({ fill: 'var(--_tx)', 'font-size': '14', 'font-weight': undefined });
     expect(p.curve0).toEqual({
       fill: '#f4a8ff',
@@ -443,7 +443,7 @@ describe('radar render: paints (D215, D227, D351–D353, D359)', () => {
   });
 
   it("takes an author's flat and nested radar variables, the flat name winning (D335, D540)", async () => {
-    const m = literal('default', {
+    const m = literal('classic', {
       themeVariables: {
         radarAxisColor: '#111111',
         radarCurveOpacity: 0.25,

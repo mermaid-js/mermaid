@@ -27,7 +27,7 @@ import { infoGateCorpus } from './corpus.ts';
  * `configureSvgSize(svg, 100, 400, true)` made it.
  */
 const THEMES = [
-  'default',
+  'classic',
   'redux-color',
   'auto',
 ] as const satisfies readonly MermaidConfig['theme'][];
