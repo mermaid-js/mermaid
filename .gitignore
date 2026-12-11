@@ -78,6 +78,7 @@ generated/
 !packages/language-service/src/generated/
 !packages/plugin-autoload/src/generated/
 !packages/layout-elk/src/generated/
+!packages/layout-grid/src/generated/
 !packages/layout-tala/src/generated/
 !packages/layout-tidy-tree/src/generated/
 !packages/plugin-hand-drawn/src/generated/

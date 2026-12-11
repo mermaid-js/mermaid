@@ -11,7 +11,7 @@
  * `layout-algorithms/grid/edgeLabels.ts`, `positionGridEdgeLabels`), which reroutes around the
  * whole set of labels, retries, and lets an edge through a label as its last fallback.
  */
-import type { LayoutContext, LayoutGraph, LayoutModel } from '../types.ts';
+import type { LayoutContext, LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
 import { arcOf, isLevel, paintLabel } from './lattice.ts';
 import { reinstate, routePlan, withdraw, type Plan, type Routing } from './router.ts';
 import { rectAt } from './scene.ts';

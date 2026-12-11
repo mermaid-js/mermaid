@@ -14,7 +14,14 @@
  *   it and to either side, and else moves across past what is in the way, so it always ends
  *   clear of every node.
  */
-import type { LayoutGraph, LayoutModel, Point, RoutePoint, Side, Size } from '../types.ts';
+import type {
+  LayoutGraph,
+  LayoutModel,
+  Point,
+  RoutePoint,
+  Side,
+  Size,
+} from '@mermaid-js/core/layout';
 import type { Rect } from './edges.ts';
 import { rectAt } from './scene.ts';
 

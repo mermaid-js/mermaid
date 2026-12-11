@@ -9,8 +9,6 @@
  * (`router.ts`), the labels are placed on the routes (`labels.ts`), and routes that run through
  * another edge's label are moved off it (`avoid.ts`; D877, mermaid-js/mermaid-v13#1651).
  */
-import { checkGraph, checkGroupTitle, checkLabelSizes } from '../check.ts';
-import { titleLow, titlePoint } from '../title.ts';
 import type {
   LayoutContext,
   LayoutGraph,
@@ -21,8 +19,9 @@ import type {
   LayoutPlacement,
   Point,
   Size,
-} from '../types.ts';
+} from '@mermaid-js/core/layout';
 import { avoidLabels } from './avoid.ts';
+import { checkGridGraph } from './check.ts';
 import { drawWith } from './curve.ts';
 import { assignCells, type Item } from './cells.ts';
 import type { Rect } from './edges.ts';
@@ -31,6 +30,7 @@ import { layoutFrame, type Frame, type Insets, type LabelledEdge } from './frame
 import { resolvePlacements, type GridPlacement } from './placements.ts';
 import { LIMITS, routeAll, startRouting, type Limits } from './router.ts';
 import { gridSettings, type GridSettings } from './settings.ts';
+import { groupTitleCentre, isBottomTitle } from './title.ts';
 
 /**
  * Room between a group's padding and its content, on every side, that v12 keeps for routes
@@ -86,7 +86,7 @@ function insetsOf(g: LayoutGroup, s: GridSettings): Insets & { pad: Insets } {
     minWidth: 0,
   };
   const band = g.title && g.title.height > 0 ? g.title.height + s.titleGap : 0;
-  const low = titleLow(g);
+  const low = isBottomTitle(g);
   return {
     pad,
     left: pad.left + GUTTER,
@@ -168,9 +168,9 @@ function layoutContainers(
     const insets = insetsOf(g, s);
     const frame = lay(g.id, insets);
     sizes.set(g.id, frame);
-    const low = titleLow(g);
+    const low = isBottomTitle(g);
     const drop = (low ? insets.pad.bottom : insets.pad.top) + (g.title?.height ?? 0) / 2;
-    titles.set(g.id, titlePoint(g, [0, 0, frame.width, frame.height], drop, insets.pad.left));
+    titles.set(g.id, groupTitleCentre(g, frame.width, frame.height, drop, insets.pad.left));
   }
   lay(undefined, NO_INSETS);
   return { frames, titles };
@@ -277,7 +277,7 @@ export function layoutGrid(
 ): LayoutModel {
   const grid = (ctx?.config as Record<string, unknown> | undefined)?.grid;
   const graph = resolvePlacements(input, grid, ctx?.warn);
-  checkGraph(graph, { group: checkGroupTitle, edge: checkLabelSizes, routed: true });
+  checkGridGraph(graph);
   const nested = nesting(graph);
   const placed = place(graph, layoutContainers(graph, gridSettings(grid), nested), nested.depth);
   const routing = startRouting(graph, placed, nested.depth, limits);
