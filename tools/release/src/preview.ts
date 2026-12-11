@@ -31,16 +31,26 @@ export async function previewDirectories(root: string, outDir: string): Promise<
       requirePrerelease: false,
     });
     const lanes = Math.max(1, Math.min(availableParallelism(), 8));
-    return await pool(
+    const settled = await pool(
       packed.map((p, i) => ({ p, i })),
       lanes,
       async ({ p, i }) => {
-        const dir = join(outDir, String(i).padStart(2, '0'));
-        mkdirSync(dir, { recursive: true });
-        await execFileAsync('tar', ['-xzf', p.tarball, '-C', dir, '--strip-components', '1']);
-        return dir;
+        try {
+          const dir = join(outDir, String(i).padStart(2, '0'));
+          mkdirSync(dir, { recursive: true });
+          await execFileAsync('tar', ['-xzf', p.tarball, '-C', dir, '--strip-components', '1']);
+          return { ok: true as const, dir };
+        } catch (error) {
+          return { ok: false as const, error };
+        }
       }
     );
+    const dirs: string[] = [];
+    for (const r of settled) {
+      if (!r.ok) throw r.error;
+      dirs.push(r.dir);
+    }
+    return dirs;
   } finally {
     rmSync(tarballs, { recursive: true, force: true });
   }

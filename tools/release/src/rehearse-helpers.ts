@@ -157,11 +157,11 @@ async function waitForVerdaccio(registry: string): Promise<void> {
   throw new Error(`Verdaccio did not start on ${registry}`);
 }
 
-export async function startVerdaccio(
+export function startVerdaccio(
   dir: string,
   port: number,
   registry: string
-): Promise<{ proc: ChildProcess; token: string }> {
+): { proc: ChildProcess; ready: Promise<string> } {
   mkdirSync(dir, { recursive: true });
   const config = join(dir, 'config.yaml');
   writeFileSync(
@@ -187,15 +187,18 @@ export async function startVerdaccio(
     stdio: 'ignore',
     detached: true,
   });
-  await waitForVerdaccio(registry);
-  const res = await fetch(`${registry}-/user/org.couchdb.user:rehearsal`, {
-    method: 'PUT',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: 'rehearsal', password: 'rehearsal' }),
-  });
-  const { token } = (await res.json()) as { token?: string };
-  assert(token, `Verdaccio gave no token (${res.status})`);
-  return { proc, token };
+  const ready = (async () => {
+    await waitForVerdaccio(registry);
+    const res = await fetch(`${registry}-/user/org.couchdb.user:rehearsal`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'rehearsal', password: 'rehearsal' }),
+    });
+    const { token } = (await res.json()) as { token?: string };
+    assert(token, `Verdaccio gave no token (${res.status})`);
+    return token;
+  })();
+  return { proc, ready };
 }
 
 export function stopVerdaccio(proc: ChildProcess | undefined): void {
@@ -234,4 +237,36 @@ export async function bundleSize(dir: string, entry: string): Promise<BundleMetr
     else lazy += gz;
   }
   return { initial, lazy };
+}
+
+/** Waits for every promise to settle before rethrowing the first rejection (if any). */
+export async function allSettledOrThrow<T extends readonly unknown[]>(promises: {
+  readonly [K in keyof T]: Promise<T[K]>;
+}): Promise<T> {
+  const results = await Promise.allSettled(promises);
+  const rejected = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+  if (rejected !== undefined) throw rejected.reason;
+  return results.map((r) => (r as PromiseFulfilledResult<unknown>).value) as unknown as T;
+}
+
+export type TagLookup =
+  | { tags: Partial<Record<string, string>>; error?: undefined }
+  | { error: unknown };
+
+export async function fetchDistTagsSafe(registry: string, name: string): Promise<TagLookup> {
+  try {
+    const res = await fetch(`${registry}${encodeURIComponent(name)}`, {
+      headers: { accept: 'application/vnd.npm.install-v1+json' },
+    });
+    assert(res.ok, `GET ${name} failed with HTTP ${res.status}`);
+    const data = (await res.json()) as { 'dist-tags'?: Partial<Record<string, string>> };
+    return { tags: data['dist-tags'] ?? {} };
+  } catch (error) {
+    return { error };
+  }
+}
+
+export function unwrapTags(lookup: TagLookup): Partial<Record<string, string>> {
+  if ('error' in lookup) throw lookup.error;
+  return lookup.tags;
 }

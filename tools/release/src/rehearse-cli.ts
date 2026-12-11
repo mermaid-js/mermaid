@@ -40,17 +40,20 @@ import { DIST_TAG } from './manifest.ts';
 import { withDependents } from './preflight.ts';
 import { packAll, publishAll, publishedPackages, type PackedTarball } from './publish.ts';
 import {
+  allSettledOrThrow,
   assert,
   bundleSize,
   copyBuildOutputs,
   copyWorkingTree,
   createRecorder,
+  fetchDistTagsSafe,
   kb,
   log,
   runAsync,
   startVerdaccio,
   step,
   stopVerdaccio,
+  unwrapTags,
   type BundleMetrics,
   type Recorder,
 } from './rehearse-helpers.ts';
@@ -67,6 +70,7 @@ const nodes = (args.get('nodes') ?? process.execPath).split(',').filter(Boolean)
 const work = mkdtempSync(join(tmpdir(), 'mermaid-rehearsal-'));
 const failures: string[] = [];
 let verdaccio: ChildProcess | undefined;
+let bgWork: Promise<unknown> = Promise.resolve();
 
 const directRec = createRecorder(failures, true);
 
@@ -181,10 +185,10 @@ async function publishLocal(
     npm_config_registry: registry,
     npm_config_cache: join(work, 'npm-cache', 'publish'),
   };
-  Object.assign(process.env, npmEnv);
   const { published } = await publishAll(tarballs, {
     registry: { target: 'public', url: registry },
     provenance: false,
+    env: npmEnv,
     concurrency: VERDACCIO_PUBLISH_CONCURRENCY,
   });
   for (const p of published) log(`  published ${p}`);
@@ -193,34 +197,26 @@ async function publishLocal(
 
 /** Registry state after the first publish (parallel HTTP lookups against Verdaccio). */
 async function checkRegistry({ version, tarballs }: Packed): Promise<void> {
-  const fetchTags = async (name: string): Promise<Partial<Record<string, string>>> => {
-    const res = await fetch(`${registry}${encodeURIComponent(name)}`, {
-      headers: { accept: 'application/vnd.npm.install-v1+json' },
-    });
-    assert(res.ok, `GET ${name} failed with HTTP ${res.status}`);
-    const data = (await res.json()) as { 'dist-tags'?: Partial<Record<string, string>> };
-    return data['dist-tags'] ?? {};
-  };
   const allNames = ['mermaid', ...tarballs.filter((p) => p.name !== 'mermaid').map((p) => p.name)];
   const tagResults = await pool(allNames, 16, async (name) => ({
     name,
-    tags: await fetchTags(name),
+    lookup: await fetchDistTagsSafe(registry, name),
   }));
-  const tagsByName = new Map(tagResults.map((r) => [r.name, r.tags]));
+  const byName = new Map(tagResults.map((r) => [r.name, r.lookup]));
 
   directRec.check(`mermaid@${DIST_TAG} is the new build`, () => {
-    const tags = tagsByName.get('mermaid')!;
+    const tags = unwrapTags(byName.get('mermaid')!);
     assert(tags[DIST_TAG] === version, `${DIST_TAG} → ${tags[DIST_TAG]}`);
     return `${DIST_TAG} → ${tags[DIST_TAG]}`;
   });
   directRec.check('mermaid@latest is untouched (still v12)', () => {
-    const tags = tagsByName.get('mermaid')!;
+    const tags = unwrapTags(byName.get('mermaid')!);
     assert(tags.latest?.startsWith('12.'), `latest → ${tags.latest}`);
     return `latest → ${tags.latest}`;
   });
   for (const t of tarballs.filter((p) => p.name !== 'mermaid'))
     directRec.check(`${t.name} tags`, () => {
-      const tags = tagsByName.get(t.name)!;
+      const tags = unwrapTags(byName.get(t.name)!);
       assert(
         tags[DIST_TAG] === t.version,
         `${DIST_TAG} → ${tags[DIST_TAG]}, released ${t.version}`
@@ -596,6 +592,7 @@ async function secondRelease(
   const result = await publishAll(second, {
     registry: { target: 'public', url: registry },
     provenance: false,
+    env: npmEnv,
     concurrency: VERDACCIO_PUBLISH_CONCURRENCY,
   });
   directRec.check('publishes only the bumped packages', () => {
@@ -722,17 +719,14 @@ async function secondRelease(
 
 async function main(): Promise<void> {
   log(`Rehearsal in ${work}`);
-  // Start Verdaccio right away so its startup overlaps with build/pack.
-  const verdaccioPromise = startVerdaccio(join(work, 'verdaccio'), port, registry).then((v) => {
-    verdaccio = v.proc;
-    return v.token;
-  });
-  // Prevent an unhandled rejection if an earlier phase throws before we await Verdaccio.
-  verdaccioPromise.catch(() => undefined);
+  // Start Verdaccio right away so its startup overlaps with build/pack; capture `proc` before any await.
+  const started = startVerdaccio(join(work, 'verdaccio'), port, registry);
+  verdaccio = started.proc;
+  started.ready.catch(() => undefined);
 
   step('Version and build a copy of the working tree, as a release does');
   const { sourceRepo, secondRepoPromise, version } = await prepareRepos();
-  secondRepoPromise.catch(() => undefined);
+  bgWork = secondRepoPromise.catch(() => undefined);
 
   step('Pack for npm (beta-version, exact-range and workspace-leak gates)');
   const packed: Packed = {
@@ -742,7 +736,7 @@ async function main(): Promise<void> {
   };
 
   step(`Publish to a local Verdaccio (${registry}), tag ${DIST_TAG}`);
-  const local = await publishLocal(packed.tarballs, verdaccioPromise);
+  const local = await publishLocal(packed.tarballs, started.ready);
 
   step('Registry state');
   await checkRegistry(packed);
@@ -752,7 +746,7 @@ async function main(): Promise<void> {
     resolveFullSize = r;
   });
 
-  const [everything, baseRec, slimRec, gridRec, maxRes, adaptersRec] = await Promise.all([
+  const [everything, baseRec, slimRec, gridRec, maxRes, adaptersRec] = await allSettledOrThrow([
     scenarioEverything(packed, local, resolveFullSize),
     scenarioBase(local, fullSizePromise),
     scenarioSlim(local, fullSizePromise),
@@ -781,6 +775,7 @@ try {
   log(`\n✘ ${(e as Error).message}`);
 } finally {
   stopVerdaccio(verdaccio);
+  await bgWork;
   if (args.flag('keep')) log(`\nKept ${work}`);
   else rmSync(work, { recursive: true, force: true });
 }

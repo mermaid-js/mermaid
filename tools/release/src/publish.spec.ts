@@ -313,13 +313,14 @@ describe('publishAll', () => {
     const published: string[] = [];
     const exec: Exec = (args) => {
       if (args[0] === 'view') throw new Error('E404');
-      if (args[1] === '/t/b.tgz') throw new Error('E403 Forbidden');
+      if (args[1] === '/t/a.tgz') throw new Error('E403 Forbidden A');
+      if (args[1] === '/t/b.tgz') throw new Error('E403 Forbidden B');
       published.push(args[1]!);
       return '';
     };
     await expect(
       publishAll(dag, { registry: REGISTRIES.public, exec, concurrency: 2 })
-    ).rejects.toThrow('E403 Forbidden');
+    ).rejects.toThrow(/2 packages failed.*E403 Forbidden A.*E403 Forbidden B/s);
     expect(published).not.toContain('/t/mermaid.tgz');
   });
 

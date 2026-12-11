@@ -201,9 +201,10 @@ export async function packAll(
 /** Runs `npm <args>` and returns stdout; throws when npm exits non-zero. */
 export type Exec = (args: string[]) => string;
 
-async function npmAsync(args: string[]): Promise<string> {
+async function npmAsync(args: string[], env?: NodeJS.ProcessEnv): Promise<string> {
   const { stdout } = await execFileAsync('npm', args, {
     encoding: 'utf8',
+    env: env === undefined ? process.env : { ...process.env, ...env },
     maxBuffer: 16 * 1024 * 1024,
   });
   return stdout;
@@ -231,7 +232,7 @@ async function isPublishedHttp(
   version: string,
   registryUrl: string
 ): Promise<boolean> {
-  const url = new URL(encodeURIComponent(name), registryUrl);
+  const url = `${registryUrl.replace(/\/?$/, '/')}${encodeURIComponent(name)}`;
   try {
     const res = await fetch(url, {
       headers: { accept: 'application/vnd.npm.install-v1+json' },
@@ -302,19 +303,45 @@ export function publishWaves(tarballs: readonly PackedTarball[]): PackedTarball[
 
 function buildPublishArgs(
   t: PackedTarball,
-  opts: { target: Target; url: string; provenance?: boolean; otp?: string }
+  opts: { registry: Registry; provenance?: boolean; otp?: string }
 ): string[] {
+  const { target, url } = opts.registry;
   return [
     'publish',
     t.tarball,
     '--tag',
     DIST_TAG,
     '--registry',
-    opts.url,
-    ...(opts.target === 'public' ? ['--access', 'public'] : []),
-    ...(opts.target === 'public' && opts.provenance !== false ? ['--provenance'] : []),
+    url,
+    ...(target === 'public' ? ['--access', 'public'] : []),
+    ...(target === 'public' && opts.provenance !== false ? ['--provenance'] : []),
     ...(opts.otp === undefined ? [] : ['--otp', opts.otp]),
   ];
+}
+
+function throwWaveErrors(errors: readonly Error[]): void {
+  if (errors.length === 0) return;
+  if (errors.length === 1) throw errors[0]!;
+  const detail = errors.map((e) => e.message).join('\n---\n');
+  throw new Error(`${errors.length} packages failed to publish in this wave:\n${detail}`);
+}
+
+async function resolveAlreadyPublished(
+  tarballs: readonly PackedTarball[],
+  registry: Registry,
+  exec?: Exec
+): Promise<Set<string>> {
+  if (exec !== undefined) {
+    return new Set(
+      tarballs
+        .map((t) => `${t.name}@${t.version}`)
+        .filter((spec) => isPublished(exec, spec, registry.url))
+    );
+  }
+  const unpublished = new Set(await findUnpublished(tarballs, registry));
+  return new Set(
+    tarballs.map((t) => `${t.name}@${t.version}`).filter((spec) => !unpublished.has(spec))
+  );
 }
 
 /**
@@ -332,54 +359,35 @@ export async function publishAll(
     provenance?: boolean;
     /** A one-time password for npm accounts with 2FA on publish (manual releases). */
     otp?: string;
+    /** Extra environment variables passed to child `npm` processes (merged over `process.env`). */
+    env?: NodeJS.ProcessEnv;
     /** Max concurrent publishes within a topological wave (default 4; 1 when `exec` is provided). */
     concurrency?: number;
     /** Receives npm's own output for each publish (`+ name@version`, notices). */
     log?: (npmOutput: string) => void;
   }
 ): Promise<{ published: string[]; skipped: string[] }> {
-  const { target, url } = opts.registry;
   if (opts.dryRun) {
     return { published: tarballs.map((t) => `${t.name}@${t.version}`), skipped: [] };
   }
 
-  const already = new Set<string>();
-  if (opts.exec !== undefined) {
-    for (const t of tarballs) {
-      const spec = `${t.name}@${t.version}`;
-      if (isPublished(opts.exec, spec, url)) already.add(spec);
-    }
-  } else {
-    const unpublished = new Set(await findUnpublished(tarballs, opts.registry));
-    for (const t of tarballs) {
-      const spec = `${t.name}@${t.version}`;
-      if (!unpublished.has(spec)) already.add(spec);
-    }
-  }
-
+  const skippedSet = await resolveAlreadyPublished(tarballs, opts.registry, opts.exec);
   const publishedSet = new Set<string>();
-  const skippedSet = new Set<string>(already);
   const runNpm =
-    opts.exec !== undefined ? (args: string[]) => Promise.resolve(opts.exec!(args)) : npmAsync;
+    opts.exec !== undefined
+      ? (args: string[]) => Promise.resolve(opts.exec!(args))
+      : (args: string[]) => npmAsync(args, opts.env);
   const concurrency =
     opts.concurrency ?? (opts.exec !== undefined ? 1 : DEFAULT_PUBLISH_CONCURRENCY);
 
   for (const wave of publishWaves(tarballs)) {
-    const pending = wave.filter((t) => !already.has(`${t.name}@${t.version}`));
+    const pending = wave.filter((t) => !skippedSet.has(`${t.name}@${t.version}`));
     if (pending.length === 0) continue;
-    let firstError: Error | undefined;
+    const errors: Error[] = [];
     await pool(pending, concurrency, async (t) => {
-      if (firstError !== undefined) return;
       const spec = `${t.name}@${t.version}`;
       try {
-        const out = await runNpm(
-          buildPublishArgs(t, {
-            target,
-            url,
-            ...(opts.provenance === undefined ? {} : { provenance: opts.provenance }),
-            ...(opts.otp === undefined ? {} : { otp: opts.otp }),
-          })
-        );
+        const out = await runNpm(buildPublishArgs(t, opts));
         opts.log?.(out);
         publishedSet.add(spec);
       } catch (e) {
@@ -389,10 +397,10 @@ export async function publishAll(
           skippedSet.add(spec);
           return;
         }
-        firstError ??= e instanceof Error ? e : new Error(String(e));
+        errors.push(e instanceof Error ? e : new Error(String(e)));
       }
     });
-    if (firstError !== undefined) throw firstError;
+    throwWaveErrors(errors);
   }
 
   const published = tarballs
