@@ -74,7 +74,10 @@ describe('packet diagrams through the public API (#462)', () => {
 
   it('takes a nested themeVariables.packet colour, and the flat name over it (D335, D540)', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'dark', themeVariables: { packet: { blockFillColor: '#123456' } } });
+    m.initialize({
+      theme: 'classic-dark',
+      themeVariables: { packet: { blockFillColor: '#123456' } },
+    });
     expect((await m.render('k4', TEXT)).svg).toContain('#123456');
     m.initialize({
       theme: 'redux',

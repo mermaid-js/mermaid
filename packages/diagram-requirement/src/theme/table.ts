@@ -55,6 +55,7 @@ export const theme: DiagramThemeTable = {
     redux: {
       tokens: { relationArrowScale: 0.8 },
     },
+    indigo: { fallback: 'redux' },
     neo: { fallback: 'redux' },
   },
 };

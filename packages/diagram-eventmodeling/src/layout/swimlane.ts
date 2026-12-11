@@ -24,6 +24,7 @@ import type {
   EventModelLayout,
   EventModelRelationLayout,
   EventModelRoute,
+  EventModelTextLook,
   Point,
   Rect,
 } from './types.ts';
@@ -34,12 +35,14 @@ export type SizedBox = Omit<EventModelBoxLayout, 'x' | 'y' | 'name' | 'data'>;
 export interface SwimlaneInput {
   readonly structure: EventModelStructure;
   readonly sized: readonly SizedBox[];
-  /** A lane's label, measured bold and not wrapped. */
+  /** A lane's label, measured in the lane label font and not wrapped. */
   readonly laneLabel: (text: string) => MeasuredLabel;
   /** The name and data of box `k`, placed in `rect`. */
   readonly placeText: (k: number, rect: Rect) => Pick<EventModelBoxLayout, 'name' | 'data'>;
   readonly config: ResolvedConfig;
   readonly font: FontKey;
+  /** The theme's radii and text settings, passed on to the result. */
+  readonly look: EventModelTextLook;
   readonly padding: number;
 }
 
@@ -155,7 +158,7 @@ function frameLayers(sized: readonly SizedBox[]): Record<string, number> {
 
 /** Lays the event model out with the swimlane engine, frames in time order. */
 export function swimlaneEventModel(input: SwimlaneInput): EventModelLayout {
-  const { structure, sized, config, font, padding } = input;
+  const { structure, sized, config, font, look, padding } = input;
   const model = swimlaneInLayers(graphOf(input), frameLayers(sized), { config });
 
   const lanes = lanesOf(input, model);
@@ -178,7 +181,7 @@ export function swimlaneEventModel(input: SwimlaneInput): EventModelLayout {
   });
   return {
     font,
-    radius: M.radius,
+    ...look,
     lanes,
     boxes,
     relations,

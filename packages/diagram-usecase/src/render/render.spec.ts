@@ -30,7 +30,7 @@ function fixture(path: string): string {
 const render = (path: string, options?: RenderUsecaseOptions) =>
   renderUsecaseForTest(fixture(path), options);
 /** A theme with no palette, written as variables (`var(--_x)`). */
-const plain = { config: { theme: 'default' } };
+const plain = { config: { theme: 'classic' } };
 
 /** Every `<tag>` start tag's attributes, in document order. */
 function elements(svg: string, tag = '[a-zA-Z]+'): (Record<string, string> & { tag: string })[] {

@@ -6,10 +6,11 @@ e2e/diagrams/tree-view/baseline/text/blanks-and-markup.mmd 1 b87c5cf5967fb03d
 e2e/diagrams/tree-view/baseline/text/entity-codes-box.mmd 1 b803b11eaf01de5c
 e2e/diagrams/tree-view/baseline/text/entity-codes.mmd 1 103069aef7a776d1
 e2e/diagrams/tree-view/baseline/theme-variables/flat-over-nested-redux.mmd 1 ad55907f486eeabc
-e2e/diagrams/tree-view/baseline/theme-variables/nested-dark.mmd 1 dfda7a1e6cdd3072
+e2e/diagrams/tree-view/baseline/theme-variables/nested-dark.mmd 1 5db257bdade73b59
 e2e/diagrams/tree-view/baseline/themes/base.mmd 1 6dec43852bcc56ea
+e2e/diagrams/tree-view/baseline/themes/classic-dark.mmd 1 32b1aa2d460b7159
+e2e/diagrams/tree-view/baseline/themes/classic.mmd 1 f648ce1d029e2d57
 e2e/diagrams/tree-view/baseline/themes/dark.mmd 1 800a90eda126b470
-e2e/diagrams/tree-view/baseline/themes/default.mmd 1 eb77affa47109328
 e2e/diagrams/tree-view/baseline/themes/forest.mmd 1 c661c1105f831cae
 e2e/diagrams/tree-view/baseline/themes/neo-dark.mmd 1 cc27230d5d1bd921
 e2e/diagrams/tree-view/baseline/themes/neo.mmd 1 c09376eb57e85f20

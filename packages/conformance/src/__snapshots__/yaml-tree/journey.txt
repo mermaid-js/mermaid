@@ -6,8 +6,8 @@ e2e/diagrams/journey/baseline/sections/fill-cycle.mmd 1 74c42c541c6dc7e8
 e2e/diagrams/journey/baseline/text/labels.mmd 1 33e517bd2742e851
 e2e/diagrams/journey/baseline/text/tall-labels.mmd 1 fb7828a4898d9841
 e2e/diagrams/journey/baseline/themes/base.mmd 1 a239d5cd6bc215b3
-e2e/diagrams/journey/baseline/themes/dark.mmd 1 12c6078b10129a71
-e2e/diagrams/journey/baseline/themes/default.mmd 1 335210b41283520d
+e2e/diagrams/journey/baseline/themes/classic-dark.mmd 1 615bd6403e66a97d
+e2e/diagrams/journey/baseline/themes/classic.mmd 1 7165cafa68d6d487
 e2e/diagrams/journey/baseline/themes/forest.mmd 1 8d8bde1f37c485dc
 e2e/diagrams/journey/baseline/themes/neo-dark.mmd 1 2daff828ccd096e1
 e2e/diagrams/journey/baseline/themes/neo.mmd 1 5d517e954bc30412
@@ -16,7 +16,7 @@ e2e/diagrams/journey/baseline/themes/redux-color.mmd 1 3abf92eaddbc85cf
 e2e/diagrams/journey/baseline/themes/redux-dark-color.mmd 1 61c7d5a9f869dc12
 e2e/diagrams/journey/baseline/themes/redux-dark.mmd 1 b85996e24f05fa9d
 e2e/diagrams/journey/baseline/themes/redux.mmd 1 77182786368bcd86
-e2e/diagrams/journey/nightly-check/default-theme-base-colour-overrides.mmd 1 a71d65f0a44703b1
+e2e/diagrams/journey/nightly-check/default-theme-base-colour-overrides.mmd 1 c44a69782368834a
 e2e/diagrams/journey/nightly-check/label-syntax-compat.mmd 1 b3b96789d159a71a
 e2e/diagrams/journey/nightly-check/label-syntax.mmd 1 0dba4c025add5c2a
 e2e/diagrams/journey/nightly-check/left-margin-150px.mmd 1 c012d7b7fb1fd210

@@ -63,7 +63,7 @@ beforeAll(async () => {
     );
     const config = resolveConfig(CORE_DEFAULTS, {}, pre.frontMatter?.config, directives);
     const name =
-      typeof config.theme === 'string' && isThemeName(config.theme) ? config.theme : 'default';
+      typeof config.theme === 'string' && isThemeName(config.theme) ? config.theme : 'classic';
     let theme = themes.get(name);
     if (!theme)
       themes.set(
@@ -284,7 +284,7 @@ describe('requirement layout over parser-produced fixtures', () => {
         check(markerGeometry(wide), `${name} strokeWidth ${strokeWidth}`);
       }
     }
-    expect(rooms.get('default')).toEqual({ length: 21, width: 21 });
+    expect(rooms.get('classic')).toEqual({ length: 21, width: 21 });
     expect(rooms.get('neo')).toEqual({ length: 20, width: 20 });
     // The chevron's caps reach past its 20 × 20: 20.22 out, 20.89 across.
     const arrow = drawnMarker('arrow');

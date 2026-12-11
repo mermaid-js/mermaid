@@ -20,8 +20,8 @@ import { sequenceApi } from './render-api.ts';
  * a redux theme (v12 neo geometry) and a classic one (v12 classic geometry), #194.
  */
 
-/** One theme of each geometry set (D152): redux-color draws v12 neo, default v12 classic. */
-const THEMES = ['redux-color', 'default'] as const;
+/** One theme of each geometry set (D152): redux-color draws v12 neo, classic v12 classic. */
+const THEMES = ['redux-color', 'classic'] as const;
 
 interface Case {
   id: string;

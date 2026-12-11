@@ -19,7 +19,7 @@ const ISHIKAWA = `ishikawa-beta
   User
     Shaky hands
 `;
-const FAMILIES = ['default', 'redux', 'neo', 'neo-dark'];
+const FAMILIES = ['classic', 'redux', 'neo', 'neo-dark', 'default'];
 
 async function render(theme: string, look?: string) {
   const m = createMermaid();

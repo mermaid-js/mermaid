@@ -46,6 +46,7 @@ export const theme: DiagramThemeTable = {
       rules: fills('#ececfe'),
       dark: { rules: fills('primaryColor') },
     },
+    indigo: { fallback: 'redux' },
     neo: { fallback: 'redux' },
   },
 };

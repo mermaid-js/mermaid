@@ -32,16 +32,10 @@
  * dark's `mainBkg` is pinned (#798), both as in v12.
  */
 import { wardley } from '@mermaid-js/diagram-wardley';
-import {
-  THEME_NAMES,
-  createTheme,
-  loadTheme,
-  type Theme,
-  type ThemeName,
-} from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, type Theme, type ThemeName } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { hex } from '../hex.ts';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
@@ -565,12 +559,17 @@ const OVERRIDES: readonly Override[] = [
     ),
   },
   // dark pins v12's mainBkg #1f2020 (#798), so primaryColor leaves the fills as v12 did.
-  { label: 'dark + primaryColor', theme: 'dark', vars: { primaryColor: '#123456' }, differs: {} },
+  {
+    label: 'dark + primaryColor',
+    theme: 'classic-dark',
+    vars: { primaryColor: '#123456' },
+    differs: {},
+  },
   // default pins canvasBkg, so background leaves the canvas and fills as v12 did (D656).
-  { label: 'default + background', theme: 'default', vars: { background: '#abcdef' }, differs: {} },
+  { label: 'default + background', theme: 'classic', vars: { background: '#abcdef' }, differs: {} },
   {
     label: 'default + wardleyEvolutionColor',
-    theme: 'default',
+    theme: 'classic',
     vars: { wardleyEvolutionColor: '#00ff00' },
     differs: each(
       ['wardleyEvolutionStroke'],
@@ -593,7 +592,7 @@ describe('wardley theme variables against v12 12.2.0 (#497, D333(b), D335, D426,
     expect(wardley.theme.section).toBe('wardley');
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: every wardley colour is v12’s, apart from the listed differences',
     async (name) => {
       expect(await differing(name)).toEqual(listedIn(name));
@@ -628,7 +627,7 @@ describe('wardley theme variables against v12 12.2.0 (#497, D333(b), D335, D426,
   // D426: anchor labels, stage dividers and the annotation markers and box, v12's literals
   // (`#000`, `#000`, `white`), take the axis and annotation variables. They equal v12's white
   // annotation fill in the light themes but base, and are readable on the dark pages.
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: the D426 colours are the axis and annotation variables',
     async (name) => {
       const theme = await v13Theme(name);
@@ -651,7 +650,7 @@ describe('wardley theme variables against v12 12.2.0 (#497, D333(b), D335, D426,
     annotationFill: '#654321',
   };
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: an author `themeVariables.wardley` object wins key by key, as in v12 (D335)',
     async (name) => {
       const set = NAMES.filter((n) => Object.hasOwn(NESTED, VARS[n]!.nested ?? ''));
@@ -665,7 +664,7 @@ describe('wardley theme variables against v12 12.2.0 (#497, D333(b), D335, D426,
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: a flat wardley variable wins over the nested key (D540)',
     async (name) => {
       const theme = await v13Theme(name, {

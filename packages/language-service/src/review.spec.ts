@@ -154,7 +154,8 @@ describe('facet loading', () => {
   });
 
   it('adds the preprocess diagnostics a facet does not report, once each', async () => {
-    const text = '---\nconfig:\n  theme: dark: bad\n---\n%%{init: {"a" 1}}%%\nthird\n  A[x\n';
+    const text =
+      '---\nconfig:\n  theme: classic-dark: bad\n---\n%%{init: {"a" 1}}%%\nthird\n  A[x\n';
     // A third-party facet that leaves preprocess to the service: only its own error.
     const own: LanguageFacet = {
       ...fake('third'),

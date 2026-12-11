@@ -95,11 +95,11 @@ describe('architecture diagrams through the public API (#618)', () => {
     expect(scopedLayout.svg).toBe(swimlane.svg);
     const beatsTop = withInit({ layout: 'compass', architecture: { layout: 'swimlane' } });
     expect((await m.render('a9', beatsTop)).svg).toBe(swimlane.svg);
-    const dark = await m.render('a9', withInit({ theme: 'dark' }));
+    const dark = await m.render('a9', withInit({ theme: 'classic-dark' }));
     expect(dark.svg).not.toBe(plain.svg);
-    const scopedTheme = await m.render('a9', withInit({ architecture: { theme: 'dark' } }));
+    const scopedTheme = await m.render('a9', withInit({ architecture: { theme: 'classic-dark' } }));
     expect(scopedTheme.svg).toBe(dark.svg);
-    const themeBeatsTop = withInit({ theme: 'forest', architecture: { theme: 'dark' } });
+    const themeBeatsTop = withInit({ theme: 'forest', architecture: { theme: 'classic-dark' } });
     expect((await m.render('a9', themeBeatsTop)).svg).toBe(dark.svg);
   });
 

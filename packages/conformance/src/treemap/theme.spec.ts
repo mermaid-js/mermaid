@@ -28,7 +28,6 @@
  */
 import { treemap } from '@mermaid-js/diagram-treemap';
 import {
-  THEME_NAMES,
   createTheme,
   parseColor,
   loadTheme,
@@ -38,7 +37,7 @@ import {
   type ThemeName,
 } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
@@ -803,7 +802,7 @@ interface Case {
   readonly vars?: Readonly<Record<string, unknown>>;
 }
 const CASES: readonly Case[] = [
-  ...THEME_NAMES.map((theme) => ({ label: theme, theme })),
+  ...V12_THEME_NAMES.map((theme) => ({ label: theme, theme })),
   { label: 'base+darkMode', theme: 'base', vars: { darkMode: true } },
 ];
 
@@ -864,7 +863,7 @@ const listed = (theme: string, names: readonly string[], why: string): [string, 
  * points under the drawn `cScale`: default's `updateColors()` runs twice and darkens each slot
  * by 10 once more after its peer is set, so its peers sit 15 under.
  */
-const CLASSIC_STEP: Readonly<Record<string, number>> = { default: 15, forest: 25 };
+const CLASSIC_STEP: Readonly<Record<string, number>> = { classic: 15, forest: 25 };
 const CLASSIC = Object.keys(CLASSIC_STEP);
 /** The dark themes v12 derived peers for with the light branch. */
 const DARK_ON_LIGHT_BRANCH = ['redux-dark', 'redux-dark-color', 'neo-dark'];
@@ -915,14 +914,24 @@ describe('treemap colours against v12 12.2.0 (#514, D258, D406, D407)', () => {
   it('compares every slot v12’s renderer read, and both title keys', () => {
     expect(COLOURS).toHaveLength(37);
     expect(Object.keys(treemap.theme.vars).sort()).toEqual(
-      // `treemapLeafLabelColor` and `cScaleLeafLabel<n>` are v13's own (D898): v12 has no value
-      // to compare them with.
+      // `treemapLeafLabelColor` and `cScaleLeafLabel<n>` are v13's own (D898), and so are the
+      // "tint and outline" variables and the rect tokens (D909): v12 has no value to compare
+      // them with.
       [
         ...PEERS,
         ...PEERS.map((p) => p.replace('cScalePeer', 'cScaleLeafLabel')),
+        ...PEERS.map((p) => p.replace('cScalePeer', 'treemapSectionFill')),
+        ...PEERS.map((p) => p.replace('cScalePeer', 'treemapLeafFill')),
         'treemapTitleColor',
         'treemapTitleFontSize',
         'treemapLeafLabelColor',
+        'treemapSectionLabelColor',
+        'treemapTinted',
+        'treemapSectionStrokeWidth',
+        'treemapLeafStrokeWidth',
+        'treemapSectionFillOpacity',
+        'treemapSectionStrokeOpacity',
+        'treemapLeafFillOpacity',
       ].sort()
     );
     expect(treemap.theme.section).toBe('treemap');
@@ -983,7 +992,7 @@ describe('treemap colours against v12 12.2.0 (#514, D258, D406, D407)', () => {
   // in every theme; `styles.ts` reads `treemap.titleColor` before `titleColor` (D407).
   const NESTED = { treemap: { titleColor: '#123456', titleFontSize: '20px' } };
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: a nested themeVariables.treemap title wins, as in v12 (D335, D407)',
     async (name) => {
       const old = v12Title(name, NESTED);
@@ -994,7 +1003,7 @@ describe('treemap colours against v12 12.2.0 (#514, D258, D406, D407)', () => {
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: the flat name wins over the nested key when both are set (D540)',
     async (name) => {
       const theme = await v13Theme(name, {
@@ -1007,7 +1016,7 @@ describe('treemap colours against v12 12.2.0 (#514, D258, D406, D407)', () => {
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: an author cScalePeer<n> is drawn as given, and a cScale<n> moves its peer',
     async (name) => {
       const theme = await v13Theme(name, OVERRIDE);
@@ -1020,7 +1029,7 @@ describe('treemap colours against v12 12.2.0 (#514, D258, D406, D407)', () => {
 
   it('under author overrides, differs from v12 only where a decision says so', async () => {
     const found: string[] = [];
-    for (const theme of THEME_NAMES)
+    for (const theme of V12_THEME_NAMES)
       for (const n of await differing({ label: theme, theme, vars: OVERRIDE }))
         found.push(`${theme}/${n}`);
     const expected = [

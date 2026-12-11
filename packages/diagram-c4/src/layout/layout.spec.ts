@@ -24,14 +24,14 @@ import type { C4Layout, C4RelationLayout, PlacedLabel, Point, Rect } from './typ
 let theme: Theme;
 /**
  * The themes the invariants are checked in (#679): the product default, which a document with no
- * `theme` draws in, and the classic `default` the numbers below are pinned in.
+ * `theme` draws in, and `classic` (v12's `default`), which the numbers below are pinned in.
  */
 let themes: [string, Theme][];
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'));
+  theme = createTheme(await loadTheme('classic'));
   themes = [
     ['the product default theme', await c4TestTheme()],
-    ['theme default', await c4TestTheme('default')],
+    ['theme classic', await c4TestTheme('classic')],
   ];
 });
 
@@ -186,7 +186,7 @@ describe('c4 layout invariants on the e2e fixtures', () => {
     ['nightly-check/docs/2-container', 'email_system', 'customer'],
     ['pr-check/quotes', 'customer', 'shop'],
     ['pr-check/title-with-hash', 'customer', 'shop'],
-    ['baseline/themes/default', 'customer', 'mail'],
+    ['baseline/themes/classic', 'customer', 'mail'],
   ])('puts the label on its line where its tag fits: %s %s -> %s', (path, from, to) => {
     const { model, config } = fixture(path);
     for (const [themeName, drawn] of themes) {

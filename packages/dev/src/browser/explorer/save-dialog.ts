@@ -5,9 +5,18 @@
  */
 import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { createFile, listFolders } from './api.ts';
-import { defaultFolder, normalizeFilename, normalizeSubfolder } from './save-path.ts';
+import {
+  defaultFolder,
+  normalizeFilename,
+  normalizeSubfolder,
+  resolveSavePath,
+} from './save-path.ts';
 
 const ROOT_VALUE = '__root__';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 export class DevSaveDialog extends LitElement {
   static override properties = {
@@ -69,11 +78,14 @@ export class DevSaveDialog extends LitElement {
       this.folders = folders;
       this.folder = defaultFolder(this.originDir, folders);
     } catch (e) {
-      if (seq !== this.#loadSeq) return;
-      this.folders = this.originDir ? [this.originDir] : [];
-      this.folder = this.originDir;
-      this.error = e instanceof Error ? e.message : String(e);
+      if (seq === this.#loadSeq) this.#applyFolderError(e);
     }
+  }
+
+  #applyFolderError(e: unknown): void {
+    this.folders = this.originDir ? [this.originDir] : [];
+    this.folder = this.originDir;
+    this.error = errorMessage(e);
   }
 
   get #previewPath(): string {
@@ -89,17 +101,15 @@ export class DevSaveDialog extends LitElement {
   }
 
   async #submit(): Promise<void> {
-    const sub = normalizeSubfolder(this.subfolder);
-    if (!sub.ok) {
-      this.error = sub.error;
+    const resolved = resolveSavePath(this.folder, this.subfolder, this.fileName);
+    if (!resolved.ok) {
+      this.error = resolved.error;
       return;
     }
-    const name = normalizeFilename(this.fileName);
-    if (!name.ok) {
-      this.error = name.error;
-      return;
-    }
-    const path = [this.folder, sub.value, name.value].filter(Boolean).join('/');
+    await this.#createFile(resolved.value);
+  }
+
+  async #createFile(path: string): Promise<void> {
     this.busy = true;
     this.error = '';
     try {
@@ -116,7 +126,7 @@ export class DevSaveDialog extends LitElement {
         })
       );
     } catch (e) {
-      this.error = e instanceof Error ? e.message : String(e);
+      this.error = errorMessage(e);
     } finally {
       this.busy = false;
     }

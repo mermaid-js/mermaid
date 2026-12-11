@@ -5,7 +5,7 @@ e2e/diagrams/radar/baseline/data/thirteen-curves.mmd 1 f14630ddbdd02d3e
 e2e/diagrams/radar/baseline/text/labels.mmd 1 54e133be2bdf8331
 e2e/diagrams/radar/baseline/theme-variables/cscale0.mmd 1 1e07666765def621
 e2e/diagrams/radar/baseline/theme-variables/radar-variables.mmd 1 604c593612e16864
-e2e/diagrams/radar/baseline/themes/default.mmd 1 5b912659befac17f
+e2e/diagrams/radar/baseline/themes/classic.mmd 1 d0c1064e316102e5
 e2e/diagrams/radar/baseline/themes/neo-dark.mmd 1 b118da8b5187d59a
 e2e/diagrams/radar/baseline/themes/neo.mmd 1 c37652140f3d221f
 e2e/diagrams/radar/baseline/themes/redux-dark-color.mmd 1 f4ab60463cf1bd00

@@ -110,7 +110,7 @@ const pick = <T>(xs: readonly T[]): T => xs[next(xs.length)]!;
 /** Directives that touch every branch: `wrap`, `init` with and without `config`, odd args. */
 const DIRECTIVES = [
   '%%{wrap}%%',
-  '%%{init: {"theme": "dark"}}%%',
+  '%%{init: {"theme": "classic-dark"}}%%',
   '%%{init: {"config": {"curve": "linear", "useMaxWidth": false}}}%%',
   '%%{init: {"config": {"lanes": 3}}}%%',
   '%%{init: {"config": 5}}%%',
@@ -170,7 +170,7 @@ describe('SiteConfigs against its old form', () => {
   };
   const fragmentLists: (readonly ConfigFragment[])[] = [[], [fragment], [fragment]];
   const snaps = [
-    snapshot({ theme: 'dark', look: 'sketchy' } as unknown as MermaidConfig),
+    snapshot({ theme: 'classic-dark', look: 'sketchy' } as unknown as MermaidConfig),
     snapshot({ flowchart: { curve: 'step' }, notAKey: 1 } as MermaidConfig),
     snapshot(),
   ];
@@ -209,7 +209,7 @@ describe('config snapshots used alternately by one API object', () => {
     `%%{init: {"flowchart": {"look": "neo"}}}%%\n${FLOW}`,
   ];
   const configs: MermaidConfig[] = [
-    { theme: 'dark', look: 'handDrawn', flowchart: { curve: 'basis' } } as MermaidConfig,
+    { theme: 'classic-dark', look: 'handDrawn', flowchart: { curve: 'basis' } } as MermaidConfig,
     { fontFamily: 'serif', secure: ['theme'], notAKey: 1 } as MermaidConfig,
   ];
 
@@ -248,7 +248,7 @@ describe('textConfig against resolveText', () => {
   });
   const sites = [
     site({}),
-    site({ theme: 'dark', secure: ['theme'] } as MermaidConfig),
+    site({ theme: 'classic-dark', secure: ['theme'] } as MermaidConfig),
     site({ look: 'handDrawn' } as unknown as MermaidConfig),
   ];
   const FRONT = [
@@ -307,10 +307,10 @@ describe('textConfig against resolveText', () => {
     const hit = sites[0]!;
     const get = (front: ConfigInput | undefined, directives: ConfigInput[] = []) =>
       textConfig(texts, hit, front, directives, () => undefined);
-    const a = get({ layout: 'elk', theme: 'dark' });
-    expect(get({ layout: 'elk', theme: 'dark' })).toBe(a);
+    const a = get({ layout: 'elk', theme: 'classic-dark' });
+    expect(get({ layout: 'elk', theme: 'classic-dark' })).toBe(a);
     // Key order is part of the value: merges follow it.
-    expect(get({ theme: 'dark', layout: 'elk' })).not.toBe(a);
+    expect(get({ theme: 'classic-dark', layout: 'elk' })).not.toBe(a);
     // Front matter and a directive with the same object are different layers.
     const f = get({ flowchart: { curve: 'step' } });
     expect(get(undefined, [{ flowchart: { curve: 'step' } }])).not.toBe(f);

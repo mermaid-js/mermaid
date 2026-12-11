@@ -120,11 +120,14 @@ describe('ishikawa diagrams through the public API (#585)', () => {
 
   it('lets an ishikawa-scoped theme win over the top level, and ignores ishikawa.useWidth', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'default' });
+    m.initialize({ theme: 'classic' });
     const classic = await m.render('i6', TEXT);
-    const dark = await m.render('i6', '---\nconfig:\n  theme: dark\n---\n' + TEXT);
+    const dark = await m.render('i6', '---\nconfig:\n  theme: classic-dark\n---\n' + TEXT);
     expect(lineColor(dark.svg)).not.toBe(lineColor(classic.svg));
-    const scoped = await m.render('i6', '%%{init: {"ishikawa": {"theme": "dark"}}}%%\n' + TEXT);
+    const scoped = await m.render(
+      'i6',
+      '%%{init: {"ishikawa": {"theme": "classic-dark"}}}%%\n' + TEXT
+    );
     expect(scoped.svg).toBe(dark.svg);
     const width = await m.render('i6', '%%{init: {"ishikawa": {"useWidth": 99}}}%%\n' + TEXT);
     expect(width.svg).toBe(classic.svg);

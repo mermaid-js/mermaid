@@ -63,7 +63,7 @@ import type { Exclusion } from './d452.ts';
  * #542's 14 baselines, #683's 3, #739's 1, #681's 1, #680's 3, #730's 5, #774's 2, #1400's 2,
  * #1542's 1 and #1544's 1).
  */
-const E2E_FIXTURES = 81;
+const E2E_FIXTURES = 82;
 
 /** The sources each D452 exclusion covers as they are (not in a variant), in corpus order. */
 const D452_EXCLUDED: Record<Exclusion, string[]> = {
@@ -132,7 +132,7 @@ const D452_EXCLUDED: Record<Exclusion, string[]> = {
  * How many sources, variants included, each exclusion covers: unquoted, comment, title, hash,
  * quote, direction.
  */
-const D452_COUNTS = [386, 57, 23, 22, 21, 95];
+const D452_COUNTS = [387, 57, 23, 22, 21, 95];
 
 /** A C4 header at the start of a text, as v12's detector and lexer read it. */
 const HEADER = /^\s*C4(?:Context|Container|Component|Dynamic|Deployment)\b/;

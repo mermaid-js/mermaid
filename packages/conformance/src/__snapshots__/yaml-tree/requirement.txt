@@ -1,6 +1,6 @@
 e2e/diagrams/requirement/baseline/edge-labels/tags-line-color.mmd 1 471c8da4aa730a0a
 e2e/diagrams/requirement/baseline/edge-labels/tags.mmd 1 268ff94c3e73fedc
-e2e/diagrams/requirement/baseline/handdrawn/default.mmd 1 8ca5a4d253e9c681
+e2e/diagrams/requirement/baseline/handdrawn/default.mmd 1 a1c1d118ced5dd05
 e2e/diagrams/requirement/baseline/handdrawn/neo-dark.mmd 1 728cf16b8bf8c6f3
 e2e/diagrams/requirement/baseline/handdrawn/neo.mmd 1 f76731a26d9fa886
 e2e/diagrams/requirement/baseline/handdrawn/redux.mmd 1 7eeb758b7ba68933
@@ -9,7 +9,7 @@ e2e/diagrams/requirement/baseline/relations/two-self-loops.mmd 1 bd2a41e4810e83f
 e2e/diagrams/requirement/baseline/styles/classes-and-title.mmd 1 532909cff01e7ed4
 e2e/diagrams/requirement/baseline/text/backticks-and-emphasis.mmd 1 55afa151fb70dd59
 e2e/diagrams/requirement/baseline/text/emphasis-beside-code-span.mmd 1 35ea1b1d18a98d0b
-e2e/diagrams/requirement/baseline/themes/default.mmd 1 a680bf4cb4563f8e
+e2e/diagrams/requirement/baseline/themes/classic.mmd 1 a974736bc8d83836
 e2e/diagrams/requirement/baseline/themes/neo-dark.mmd 1 8fd71b3bb2bc9b38
 e2e/diagrams/requirement/baseline/themes/neo.mmd 1 1840cc4d051abb4e
 e2e/diagrams/requirement/baseline/themes/redux.mmd 1 3229256af4e8d24e
@@ -79,7 +79,7 @@ e2e/diagrams/requirement/nightly-check/an-element-with-type-and-docref-neo-look-
 e2e/diagrams/requirement/nightly-check/an-element-with-type-and-docref-neo-look-redux-theme.mmd 1 9a5d1caea1a036e7
 e2e/diagrams/requirement/nightly-check/comments.mmd 1 2512410457be85a5
 e2e/diagrams/requirement/nightly-check/curve-key.mmd 1 33f70d97ebb2c71d
-e2e/diagrams/requirement/nightly-check/dark-theme-base-colour-overrides.mmd 1 cc47fea029f8a379
+e2e/diagrams/requirement/nightly-check/dark-theme-base-colour-overrides.mmd 1 ae41781aca7b2a32
 e2e/diagrams/requirement/nightly-check/diagram-with-bt-direction-neo-look-neo-dark-theme.mmd 1 bf9d8b1424934bcd
 e2e/diagrams/requirement/nightly-check/diagram-with-bt-direction-neo-look-neo-theme.mmd 1 430fc9c725d9f66e
 e2e/diagrams/requirement/nightly-check/diagram-with-bt-direction-neo-look-redux-color-theme.mmd 1 006954743bdfb579
@@ -112,7 +112,7 @@ e2e/diagrams/requirement/nightly-check/html-dropped-title.mmd 1 08d282c7b5f8f229
 e2e/diagrams/requirement/nightly-check/label-syntax-compat.mmd 1 7e7a9ef1b51f831c
 e2e/diagrams/requirement/nightly-check/label-syntax.mmd 1 3289543766399776
 e2e/diagrams/requirement/nightly-check/layout-tala.mmd 1 a9b8d43efa904554
-e2e/diagrams/requirement/nightly-check/monospace-font-family-issue-759.mmd 1 9eae6e5e0c7523f6
+e2e/diagrams/requirement/nightly-check/monospace-font-family-issue-759.mmd 1 3de22da6bb3fcbe8
 e2e/diagrams/requirement/nightly-check/multi-line-text.mmd 1 1cd47bb59ebbd513
 e2e/diagrams/requirement/nightly-check/relationship-using-reverse-arrow-direction-neo-look-neo-dark-theme.mmd 1 7fa15a588c783800
 e2e/diagrams/requirement/nightly-check/relationship-using-reverse-arrow-direction-neo-look-neo-theme.mmd 1 902e29081cfbd1c8
@@ -198,5 +198,5 @@ e2e/diagrams/requirement/nightly-check/styles-before-definition.mmd 1 1b132d8412
 e2e/diagrams/requirement/nightly-check/theme-variables.mmd 1 8c0ea5b249eca14a
 e2e/diagrams/requirement/nightly-check/unknown-ends.mmd 1 c2d565b82cc7ab38
 e2e/diagrams/requirement/pr-check/sample.mmd 1 9d2bfba819be24d4
-e2e/diagrams/requirement/pr-check/should-render-a-basic-requirement-diagram-with-relationship-in-classic-look-and-default-theme.mmd 1 0b986496aee3b25a
+e2e/diagrams/requirement/pr-check/should-render-a-basic-requirement-diagram-with-relationship-in-classic-look-and-default-theme.mmd 1 02a5214e9383d82c
 e2e/diagrams/requirement/visual-check/with-a-theme-default.mmd 1 7b4cb49e26443f83

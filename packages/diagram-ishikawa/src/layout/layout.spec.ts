@@ -13,7 +13,7 @@ import type { IshikawaLayout } from './types.ts';
  */
 let classic: Theme;
 beforeAll(async () => {
-  classic = await ishikawaTestTheme(ishikawaTestConfig(undefined, { theme: 'default' }));
+  classic = await ishikawaTestTheme(ishikawaTestConfig(undefined, { theme: 'classic' }));
 });
 
 /** The layout of the fixture at `path`, with its front-matter config, at v12's sizes. */
