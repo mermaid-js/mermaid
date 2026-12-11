@@ -6,6 +6,7 @@
  */
 import type { Warning } from '@mermaid-js/core';
 import type { Mermaid } from './api.ts';
+import { why } from './errors.ts';
 import type { DiscoveredPlugin, SkippedPlugin } from './registry.ts';
 import type { Session } from './session.ts';
 
@@ -36,8 +37,6 @@ function settlesBy(p: Promise<unknown>, deadline: number): Promise<boolean> {
     new Promise<boolean>((done) => (timer = setTimeout(() => done(false), left))),
   ]).finally(() => clearTimeout(timer));
 }
-
-const why = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** One `PLUGIN_SKIPPED` warning per entry of `list`, each naming its package. */
 function skippedAll(list: readonly DiscoveredPlugin[], reason: string): SkippedPlugin[] {
@@ -123,29 +122,19 @@ export class DiscoveryQueue implements Seam {
 
 /** Internal CDN `startOnLoad` control for an API object (D911). */
 export interface StartOnLoadControl {
-  enableCdn(): void;
-  disable(): void;
+  setCdn(on: boolean): void;
 }
 
-const sessions = new WeakMap<object, { session: Session; startOnLoad?: StartOnLoadControl }>();
+const sessions = new WeakMap<object, Session>();
 
-/** Registers the session and `startOnLoad` control of `api`; `createMermaid` calls it once. */
-export function registerSeam(
-  api: object,
-  session: Session,
-  startOnLoad?: StartOnLoadControl
-): void {
-  sessions.set(api, { session, startOnLoad });
+/** Registers the session of `api`; `createMermaid` calls it once. */
+export function registerSeam(api: object, session: Session): void {
+  sessions.set(api, session);
 }
 
 /** The session of `api`, an object `createMermaid` made. */
 export function sessionOf(api: Mermaid): Session {
-  const entry = sessions.get(api);
-  if (!entry) throw new TypeError('Not a mermaid API object');
-  return entry.session;
-}
-
-/** The internal `startOnLoad` control of `api`, if `createMermaid` made it. */
-export function startOnLoadOf(api: Mermaid): StartOnLoadControl | undefined {
-  return sessions.get(api)?.startOnLoad;
+  const session = sessions.get(api);
+  if (!session) throw new TypeError('Not a mermaid API object');
+  return session;
 }

@@ -8,11 +8,12 @@ import type { ResolvedConfig, ResolvedSite } from '@mermaid-js/core/config';
 import type { EmbeddedBlock, ParseOutput } from '@mermaid-js/core/parser-kit';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type { Analysis } from './analysis-cache.ts';
-import type { BlockDeps, BlockPass, DrawBlocks, LazyBlocks } from './block-pass.ts';
+import type { BlockPass, BlockRuntime, DrawBlocks, LazyBlocks } from './block-pass.ts';
 import type { Snapshot } from './config-snapshot.ts';
+import type { Session } from './session.ts';
 
 /** The blocks a parse lists, none when the type hosts none. */
-export function embedsOf(parse: ParseOutput<unknown>): readonly EmbeddedBlock[] {
+function embedsOf(parse: ParseOutput<unknown>): readonly EmbeddedBlock[] {
   return parse.embeds ?? [];
 }
 
@@ -88,7 +89,7 @@ export interface BlockLoader {
   ): LazyBlocks<E>;
 }
 
-export function blockLoader(deps: BlockDeps): BlockLoader {
+export function blockLoader(k: Session, rt: BlockRuntime): BlockLoader {
   let loading: Promise<BlockPass> | undefined;
   let pass: BlockPass | undefined;
   const has = (a: Analysis): boolean => embedsOf(a.prepared.parse).length > 0;
@@ -100,7 +101,7 @@ export function blockLoader(deps: BlockDeps): BlockLoader {
   return {
     async load(a) {
       if (!has(a)) return undefined;
-      loading ??= import('./block-pass.ts').then((m) => m.blockPass(deps));
+      loading ??= import('./block-pass.ts').then((m) => m.blockPass(k, rt));
       return (pass ??= await loading);
     },
     of,
