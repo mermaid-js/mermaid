@@ -10,8 +10,6 @@
  *
  * Times are ratios of CPU time, each side's best of several interleaved runs (`bestOfEach`).
  */
-import { join } from 'node:path';
-import type { Plugin } from 'esbuild';
 import { layered } from '@mermaid-js/core/layout';
 import type { LayoutContext, LayoutGraph } from '@mermaid-js/core/layout';
 import talaLayouts from '@mermaid-js/layout-tala';
@@ -19,57 +17,15 @@ import { DEFAULT_SEEDS, layoutWithTala, toModel, toTala } from '@mermaid-js/layo
 import { layout } from '@mermaid-js/layout-tala/engine';
 import { newRunContext } from '@mermaid-js/layout-tala/layoutgraph';
 import { createMermaid } from 'mermaid';
-import { bundle, summarise } from './build.ts';
-import { REPO_ROOT } from './code-size.ts';
 import { loadFixtures } from './fixtures.ts';
 import { bestOfEach } from './language.ts';
+import { measureStandaloneLayout, type StandalonePackageSize } from './tier-sizes.ts';
 
-/** The package's entry, as a path esbuild resolves from the repo root. */
-const ENTRY = join(REPO_ROOT, 'packages/layout-tala/src/index.ts');
-
-/** Leaves core out of the bundle: the package has it as a peer. */
-const externalCore: Plugin = {
-  name: 'external-core',
-  setup(build) {
-    build.onResolve({ filter: /^@mermaid-js\/core(\/|$)/ }, (args) => ({
-      path: args.path,
-      external: true,
-    }));
-  },
-};
-
-export interface TalaSize {
-  /** What loads with the plugin: the entry file. Raw and gzip bytes. */
-  entry: { raw: number; gzip: number };
-  /** What loads when a diagram names `layout: tala`: every other file. */
-  engine: { raw: number; gzip: number };
-  /** Source modules of other packages in the bundle. Empty: the package stands alone. */
-  foreign: string[];
-}
+export type TalaSize = StandalonePackageSize;
 
 /** Bundles the package alone into `outdir` and sizes it. */
-export async function measureTalaSize(outdir: string): Promise<TalaSize> {
-  const built = await bundle({
-    entry: ENTRY,
-    outdir,
-    bench: false,
-    plugins: [externalCore],
-    stableCore: false,
-  });
-  const entry = summarise(
-    built.files.filter((f) => f.path === built.entryFile),
-    'static'
-  );
-  const engine = summarise(
-    built.files.filter((f) => f.path !== built.entryFile),
-    'static'
-  );
-  const inputs = Object.values(built.graph).flatMap((node) => node.inputs);
-  return {
-    entry: { raw: entry.raw, gzip: entry.gzip },
-    engine: { raw: engine.raw, gzip: engine.gzip },
-    foreign: [...new Set(inputs.filter((input) => !input.startsWith('packages/layout-tala/src/')))],
-  };
+export function measureTalaSize(outdir: string): Promise<TalaSize> {
+  return measureStandaloneLayout('packages/layout-tala/src/index.ts', 'layout-tala', outdir);
 }
 
 /** A `LayoutGraph` a corpus fixture hands its layout. */

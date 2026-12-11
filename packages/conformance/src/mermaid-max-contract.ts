@@ -1,5 +1,5 @@
 /**
- * Contract checker for `@mermaid-js/mermaid-max` (D909, mermaid-js/mermaid-v13#1714):
+ * Contract checker for `@mermaid-js/mermaid-max` (D910, mermaid-js/mermaid-v13#1714):
  * every fixture that renders without warnings in `mermaid` must render the exact same SVG string
  * in `@mermaid-js/mermaid-max`.
  */

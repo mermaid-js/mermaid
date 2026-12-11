@@ -27,7 +27,7 @@ function fakeFlowchart(): DiagramPlugin<{ text: string }, undefined> {
   };
 }
 
-describe('registerExtensionsSync (D909)', () => {
+describe('registerExtensionsSync (D910)', () => {
   it('registers lazy extensions and config fragments synchronously with zero microtask race', async () => {
     const m = createMermaid({ diagrams: [fakeFlowchart()] });
     let loaded = 0;

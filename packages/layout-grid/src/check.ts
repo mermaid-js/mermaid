@@ -26,6 +26,19 @@ function validateEdgeLabels(edge: LayoutEdge): void {
   }
 }
 
+function validateEdges(edges: readonly LayoutEdge[], knownIds: ReadonlySet<string>): void {
+  const edgeIds = new Set<string>();
+  for (const edge of edges) {
+    if (edgeIds.has(edge.id)) throw new Error(`layout: duplicate edge id '${edge.id}'`);
+    edgeIds.add(edge.id);
+    if (!knownIds.has(edge.source))
+      throw new Error(`layout: edge '${edge.id}' has unknown source '${edge.source}'`);
+    if (!knownIds.has(edge.target))
+      throw new Error(`layout: edge '${edge.id}' has unknown target '${edge.target}'`);
+    validateEdgeLabels(edge);
+  }
+}
+
 /** Validates a LayoutGraph before grid layout; throws Error or RangeError on the first fault. */
 export function checkGridGraph(graph: LayoutGraph): void {
   const seen = new Set<string>();
@@ -42,18 +55,7 @@ export function checkGridGraph(graph: LayoutGraph): void {
     register(group.id, 'group');
     validateGroup(group);
   }
-  const edgeIds = new Set<string>();
-  for (const edge of graph.edges) {
-    if (edgeIds.has(edge.id)) throw new Error(`layout: duplicate edge id '${edge.id}'`);
-    edgeIds.add(edge.id);
-    if (!seen.has(edge.source)) {
-      throw new Error(`layout: edge '${edge.id}' has unknown source '${edge.source}'`);
-    }
-    if (!seen.has(edge.target)) {
-      throw new Error(`layout: edge '${edge.id}' has unknown target '${edge.target}'`);
-    }
-    validateEdgeLabels(edge);
-  }
+  validateEdges(graph.edges, seen);
   nonNegative(graph.spacing.node, 'spacing.node');
   nonNegative(graph.spacing.rank, 'spacing.rank');
   nonNegative(graph.spacing.edge, 'spacing.edge');

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DiagramPlugin } from '@mermaid-js/core';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { createMermaid, MermaidError } from './index.ts';
+import * as baseExports from './index.ts';
 import { VERSION } from './version.ts';
 
 const FLOW = 'flowchart LR\n  A[Start] --> B(End)\n';
@@ -202,7 +203,7 @@ describe('@mermaid-js/mermaid-base', () => {
     });
   });
 
-  it('defaults startOnLoad to false and registers no load listener until initialize({ startOnLoad: true }) (D911)', () => {
+  it('defaults startOnLoad to false and registers no load listener until initialize({ startOnLoad: true }) (D912)', () => {
     const g = globalThis as { window?: unknown; document?: unknown };
     const added: unknown[] = [];
     g.document = { readyState: 'loading', querySelectorAll: () => [] };
@@ -221,6 +222,17 @@ describe('@mermaid-js/mermaid-base', () => {
       delete g.window;
       delete g.document;
     }
+  });
+
+  it('exports only the public D587 API without internal helpers such as createSlim', () => {
+    expect(Object.keys(baseExports).sort()).toEqual([
+      'MermaidError',
+      'NotLoadedError',
+      'UnsupportedFormatError',
+      'createMermaid',
+      'readManifest',
+      'renderErrorSvg',
+    ]);
   });
 
   it('keeps VERSION in step with package.json', () => {

@@ -14,7 +14,7 @@ import { outsideBlocks } from './embeds.ts';
 import { toMermaidError } from './errors.ts';
 import { rebuildHooks, type Session } from './session.ts';
 
-/** Loads the lazy-extension helper chunk once if any registered extension is lazy (D909). */
+/** Loads the lazy-extension helper chunk once if any registered extension is lazy (D910). */
 export async function loadLazy(k: Session): Promise<void> {
   const list = k.registry.extensions();
   if (!k.lazy && list.some((e) => 'load' in e)) k.lazy = await import('./lazy.ts');

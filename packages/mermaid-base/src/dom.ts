@@ -76,7 +76,7 @@ export interface DomHost {
   readonly version?: string;
 }
 
-/** Per-instance `startOnLoad` state and `window` `load` listener wiring (D911, D643). */
+/** Per-instance `startOnLoad` state and `window` `load` listener wiring (D912, D643). */
 export interface StartOnLoadController extends StartOnLoadControl {
   enabled(): boolean;
   setProp(value: boolean): void;
@@ -192,7 +192,7 @@ function showError(el: Element, error: MermaidError, suppress: unknown, version 
   if (!suppress) el.innerHTML = renderErrorSvg(error, { version });
 }
 
-/** Per-instance `startOnLoad` state and `window` `load` listener wiring (D911, D643). */
+/** Per-instance `startOnLoad` state and `window` `load` listener wiring (D912, D643). */
 function createStartOnLoad(
   host: DomHost,
   run: (options?: RunOptions) => Promise<void>
@@ -239,7 +239,10 @@ function createStartOnLoad(
     contentLoaded,
     startOnLoad: {
       enabled,
-      setProp: (v) => void (propOn = Boolean(v)),
+      setProp(v) {
+        propOn = Boolean(v);
+        sync();
+      },
       onInitialize(config) {
         if (isPlain(config) && 'startOnLoad' in config) propOn = undefined;
         sync();

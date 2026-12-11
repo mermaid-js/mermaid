@@ -13,7 +13,7 @@ export interface Analysis {
   readonly detected: Detected;
   readonly plugin: AnyPlugin;
   readonly prepared: Omit<Prepared, 'parse'> & { readonly parse: LeanParseResult<unknown> };
-  /** The diagram source text that was analysed (D909). */
+  /** The diagram source text that was analysed (D910). */
   readonly source: string;
   /** The front-matter title, for text output (D82). */
   readonly title: string | undefined;

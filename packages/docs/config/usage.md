@@ -98,34 +98,29 @@ For backwards compatibility with existing classic `<script>` tags, `file://` pag
 
 ### Fonts
 
-Mermaid currently uses a few different default `fontFamily` settings, based on
-the diagram type and the given theme.
+Every built-in theme uses the same default `fontFamily` stack:
 
-The current preferred fonts are:
+```css
+Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
+```
 
-- Recursive Variable (open-source font, since v11.15.0)
-- Open Sans (open-source font)
-- Arial ([Restrictive License](https://en.wikipedia.org/wiki/TrueType_core_fonts_for_the_Web))
-- Trebuchet MS ([Restrictive License](https://en.wikipedia.org/wiki/TrueType_core_fonts_for_the_Web))
+Because these four fonts share the same advance widths, diagrams fit their boxes on macOS, Windows, and Linux without loading any web font. Mermaid ships no font files and never emits `@font-face` or `@import`.
 
-For a consistent look, we recommend you supply these as web fonts, when possible,
-e.g. like:
+If you want identical glyphs on every platform, load Arimo (weights 400 and 700, normal and italic) on your page, for example:
 
 ```html
-<link rel="stylesheet" href="<CDN_URL>/@fontsource/open-sans@5/400.css" />
-<link rel="stylesheet" href="<CDN_URL>/@fontsource/open-sans@5/400-italic.css" />
-<link rel="stylesheet" href="<CDN_URL>/@fontsource-variable/recursive@5/index.css" />
+<link rel="stylesheet" href="<CDN_URL>/@fontsource/arimo@5/400.css" />
+<link rel="stylesheet" href="<CDN_URL>/@fontsource/arimo@5/400-italic.css" />
+<link rel="stylesheet" href="<CDN_URL>/@fontsource/arimo@5/700.css" />
+<link rel="stylesheet" href="<CDN_URL>/@fontsource/arimo@5/700-italic.css" />
 ```
+
+See [Fonts](./fonts.md) for self-hosting Arimo, Linux server rasterization packages, emoji and CJK rules, ready-made v12 tables, and generating custom tables with `mermaid font-table`.
 
 ## Simple full example:
 
 ```html
 <!doctype html>
-<head>
-  <link rel="stylesheet" href="<CDN_URL>/@fontsource/open-sans@5/400.css" />
-  <link rel="stylesheet" href="<CDN_URL>/@fontsource/open-sans@5/400-italic.css" />
-  <link rel="stylesheet" href="<CDN_URL>/@fontsource-variable/recursive@5/index.css" />
-</head>
 <html lang="en">
   <body>
     <pre class="mermaid">

@@ -157,9 +157,9 @@ describe('bench gates (R-PERF-1, -3, -4, -7, -9)', () => {
     expect(gate(report, 'core-size')).toMatchObject({ status: 'fail', actual: null });
   });
 
-  // D909 / #1720: `pnpm check` enforces the max entry budget (max-size.spec.ts & cdn-build.spec.ts);
+  // D910 / #1720: `pnpm check` enforces the max entry budget (max-size.spec.ts & cdn-build.spec.ts);
   // the bench prints it so CI's bench-report/pr.json carries the CI-measured bytes (DESIGN §14).
-  it('reports the mermaid-max entry static closure against the max budget file without failing (D909)', () => {
+  it('reports the mermaid-max entry static closure against the max budget file without failing (D910)', () => {
     const report = healthy();
     const limit = readMaxSizeBudget().entry.gzipBytes;
     report.maxSize!.gzip = limit + 1;

@@ -350,14 +350,9 @@ async function scenarioEverything(
       assert(d.version === packed.get(name), `${name}@${d.version}, released ${packed.get(name)}`);
     return found.map(([n, d]) => `${n}@${d.version}`).join(', ');
   });
-  check('no third-party runtime dependencies installed', () => {
-    const pkgs = run('npm', ['ls', '--all', '--parseable'], full, npmEnv)
-      .split('\n')
-      .filter((p) => p.includes('node_modules'))
-      .map((p) => p.slice(p.lastIndexOf('node_modules/') + 13));
-    const other = pkgs.filter((p) => p !== 'mermaid' && !p.startsWith('@mermaid-js/'));
-    assert(other.length === 0, `also installed: ${other.join(', ')}`);
-  });
+  check('no third-party runtime dependencies installed', () =>
+    assertNoThirdPartyDeps(full, npmEnv)
+  );
   for (const node of nodes)
     check(`guide snippets on ${node}`, () => run(node, ['full.mjs'], full).trim());
   check('mermaid bin: --format ascii', () => {
@@ -395,6 +390,14 @@ function installedNames(dir: string, npmEnv: Record<string, string>): string[] {
     .filter((p) => p.includes('node_modules'))
     .map((p) => p.slice(p.lastIndexOf('node_modules/') + 13));
   return [...new Set(pkgs)].sort();
+}
+
+/** Asserts that `dir` installed only `mermaid` and `@mermaid-js/*` packages. */
+function assertNoThirdPartyDeps(dir: string, npmEnv: Record<string, string>): void {
+  const other = installedNames(dir, npmEnv).filter(
+    (p) => p !== 'mermaid' && !p.startsWith('@mermaid-js/')
+  );
+  assert(other.length === 0, `also installed: ${other.join(', ')}`);
 }
 
 /** The "base tier" scenario: `@mermaid-js/mermaid-base` + `@mermaid-js/diagram-flowchart`. */
@@ -463,12 +466,9 @@ function scenarioGrid({ npmrc, npmEnv }: LocalRegistry): void {
     grid,
     npmEnv
   );
-  check('layout-grid brings no third-party runtime dependencies', () => {
-    const other = installedNames(grid, npmEnv).filter(
-      (p) => p !== 'mermaid' && !p.startsWith('@mermaid-js/')
-    );
-    assert(other.length === 0, `also installed: ${other.join(', ')}`);
-  });
+  check('layout-grid brings no third-party runtime dependencies', () =>
+    assertNoThirdPartyDeps(grid, npmEnv)
+  );
   for (const node of nodes)
     check(`layout-grid snippets on ${node}`, () => run(node, ['grid.mjs'], grid).trim());
 }

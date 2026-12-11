@@ -20,7 +20,7 @@ const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
 /** The budget file `pnpm check` and the bench read. */
 export const SIZE_BUDGET_FILE = new URL('../../mermaid/size-budget.json', import.meta.url);
-/** The committed budget file for `@mermaid-js/mermaid-max`'s entry static closure (D909, #1720). */
+/** The committed budget file for `@mermaid-js/mermaid-max`'s entry static closure (D910, #1720). */
 export const MAX_SIZE_BUDGET_FILE = new URL('../../mermaid-max/size-budget.json', import.meta.url);
 
 export interface Budget {
@@ -37,7 +37,7 @@ export interface SizeBudget {
 }
 
 export interface MaxSizeBudget {
-  /** D909: the `@mermaid-js/mermaid-max` entry's static import closure (repo-relative path). */
+  /** D910: the `@mermaid-js/mermaid-max` entry's static import closure (repo-relative path). */
   entry: Budget & { entry: string };
 }
 
@@ -181,7 +181,7 @@ export async function measureCoreSize(budget: SizeBudget = readSizeBudget()): Pr
 }
 
 /**
- * The `@mermaid-js/mermaid-max` entry size the budget enforces (D909, mermaid-js/mermaid-v13#1720):
+ * The `@mermaid-js/mermaid-max` entry size the budget enforces (D910, mermaid-js/mermaid-v13#1720):
  * the static closure of `packages/mermaid-max/size-budget.json`'s `entry.entry` (`src/cdn.ts`).
  */
 export async function measureMaxSize(

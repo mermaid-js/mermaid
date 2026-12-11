@@ -1,6 +1,8 @@
 ---
 '@mermaid-js/core': patch
+'@mermaid-js/mermaid-base': patch
+'@mermaid-js/plugin-html-labels': patch
 'mermaid': patch
 ---
 
-feat: emit a once-per-render `HTML_NOT_RENDERED` diagnostic for HTML-only labels (and `<img>` when `imageLabels` is false) without an HTML labels extension, append `@mermaid-js/mermaid-max` and migration-guide guidance to `HTML_NOT_RENDERED`, `MATH_NOT_RENDERED` and `ICON_NOT_RENDERED` when the corresponding plugin is not registered, and surface these upgrade warnings to `console.warn` during `mermaid.run()`.
+Warn once per render (`HTML_NOT_RENDERED`, `MATH_NOT_RENDERED`, `ICON_NOT_RENDERED`) with upgrade guidance when a diagram uses HTML-only labels, TeX math or icons without the corresponding plugin, and surface those warnings in `mermaid.run()`.

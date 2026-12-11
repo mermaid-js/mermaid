@@ -3,11 +3,13 @@ import {
   complexCandidatePaths,
   coveragePlan,
   filterCrapFindings,
+  findMissingHealthBaselinePaths,
   formatAnnotations,
   formatPrComment,
   isCrapCandidatePath,
   isFastCoverageSpec,
   parseCliArgs,
+  parseDeadCodeStaleness,
   parseDupesReport,
   parseHealthFindings,
   PR_COMMENT_MARKER,
@@ -119,7 +121,7 @@ describe('coveragePlan', () => {
 });
 
 describe('parsing and filtering', () => {
-  it('filters only Istanbul-measured CRAP findings >= 30 inside changed files', () => {
+  it('keeps Istanbul and estimated CRAP >= 30 plus non-CRAP complexity findings inside changed files', () => {
     const findings: HealthFinding[] = [
       {
         path: 'packages/diagram-zenuml/src/parser/builder.ts',
@@ -159,13 +161,34 @@ describe('parsing and filtering', () => {
       },
       {
         path: 'packages/diagram-zenuml/src/parser/builder.ts',
-        name: 'estimatedOnly',
+        name: '#privateEstimated',
         line: 90,
         cyclomatic: 7,
         cognitive: 4,
         line_count: 10,
         crap: 56,
         coverage_source: 'estimated',
+        exceeded: 'crap',
+      },
+      {
+        path: 'packages/diagram-zenuml/src/parser/builder.ts',
+        name: 'cognitiveOnly',
+        line: 105,
+        cyclomatic: 14,
+        cognitive: 18,
+        line_count: 28,
+        exceeded: 'cognitive',
+      },
+      {
+        path: 'packages/diagram-zenuml/src/parser/builder.ts',
+        name: 'belowCrapThreshold',
+        line: 120,
+        cyclomatic: 5,
+        cognitive: 3,
+        line_count: 9,
+        crap: 20,
+        coverage_pct: 50,
+        coverage_source: 'istanbul',
         exceeded: 'crap',
       },
       {
@@ -183,7 +206,7 @@ describe('parsing and filtering', () => {
     ];
     expect(
       filterCrapFindings(findings, new Set(['packages/diagram-zenuml/src/parser/builder.ts']))
-    ).toEqual([findings[0], findings[1], findings[2]]);
+    ).toEqual([findings[0], findings[1], findings[2], findings[3], findings[4]]);
 
     expect(
       complexCandidatePaths(
@@ -195,6 +218,43 @@ describe('parsing and filtering', () => {
         new Set(['a.ts', 'b.ts'])
       )
     ).toEqual(['b.ts']);
+  });
+
+  it('parses dead-code baseline staleness and missing health baseline paths', () => {
+    expect(
+      parseDeadCodeStaleness(JSON.stringify({ baseline_staleness: { stale_entries: 0 } }), 0)
+    ).toEqual({
+      staleEntries: 0,
+    });
+    expect(
+      parseDeadCodeStaleness(JSON.stringify({ baseline_staleness: { stale_entries: 3 } }), 1)
+    ).toEqual({
+      staleEntries: 3,
+    });
+    expect(
+      parseDeadCodeStaleness(JSON.stringify({ baseline_staleness: { stale_entries: 0 } }), 2)
+        .parseError
+    ).toContain('code 2');
+    expect(parseDeadCodeStaleness('not json', 1).parseError).toBeDefined();
+
+    const healthJson = JSON.stringify({
+      finding_counts: {
+        'packages/dev/src/browser/explorer/tabs/code.ts': { crap_high: { count: 1 } },
+        'packages/dev/src/browser/explorer/viewer.ts': { crap_moderate: { count: 4 } },
+      },
+      runtime_coverage_findings: [
+        'packages/core/src/deleted.ts:foo',
+        'packages/dev/src/browser/explorer/viewer.ts:bar',
+      ],
+    });
+    const existing = new Set(['packages/dev/src/browser/explorer/viewer.ts']);
+    expect(findMissingHealthBaselinePaths(healthJson, (p) => existing.has(p))).toEqual({
+      missingFiles: [
+        'packages/core/src/deleted.ts',
+        'packages/dev/src/browser/explorer/tabs/code.ts',
+      ],
+    });
+    expect(findMissingHealthBaselinePaths('not json', () => true).parseError).toBeDefined();
   });
 
   it('parses health findings and dupes reports safely', () => {
@@ -284,6 +344,11 @@ describe('formatAnnotations and formatPrComment', () => {
         ],
         staleEntries: 1,
       },
+      baseline: {
+        passed: false,
+        staleDeadCodeEntries: 2,
+        missingHealthFiles: ['packages/dev/src/browser/explorer/tabs/code.ts'],
+      },
       crapFindings: [
         {
           path: 'packages/diagram-zenuml/src/parser/builder.ts',
@@ -297,6 +362,26 @@ describe('formatAnnotations and formatPrComment', () => {
           coverage_source: 'istanbul',
           exceeded: 'crap',
         },
+        {
+          path: 'packages/dev/src/browser/explorer/tabs/editor.ts',
+          name: '#previewState',
+          line: 465,
+          cyclomatic: 9,
+          cognitive: 4,
+          line_count: 9,
+          crap: 90,
+          coverage_source: 'estimated',
+          exceeded: 'crap',
+        },
+        {
+          path: 'packages/dev/src/gallery.ts',
+          name: 'buildGallery',
+          line: 63,
+          cyclomatic: 15,
+          cognitive: 25,
+          line_count: 40,
+          exceeded: 'cognitive',
+        },
       ],
       crapSkipped: false,
       elapsedSeconds: 12.3,
@@ -306,13 +391,22 @@ describe('formatAnnotations and formatPrComment', () => {
     expect(failMd).toContain('Unused export `foo`');
     expect(failMd).toContain('`a.ts:1-10`<br>`b.ts:5-14`');
     expect(failMd).toContain('Stale dupes baseline');
+    expect(failMd).toContain('Stale dead-code baseline');
+    expect(failMd).toContain('packages/dev/src/browser/explorer/tabs/code.ts');
     expect(failMd).toContain('`unescapeStringBody`');
+    expect(failMd).toContain('`#previewState`');
+    expect(failMd).toContain('| est. | **90** |');
+    expect(failMd).toContain('| — |');
     expect(failMd).toContain('**56**');
     expect(failMd).toContain('tools/ci/fallow-pr-cli.ts');
 
     expect(formatAnnotations(failReport)).toEqual([
       '::error file=a.ts,line=1::Fallow duplication (10 lines, 75 tokens): a.ts:1-10, b.ts:5-14',
+      '::error file=.fallow-baseline/dead-code.json,line=1::Fallow stale dead-code baseline (2 entry/entries no longer match)',
+      '::error file=.fallow-baseline/health.json,line=1::Fallow stale health baseline: "packages/dev/src/browser/explorer/tabs/code.ts" no longer exists on disk',
       '::error file=packages/diagram-zenuml/src/parser/builder.ts,line=61::Fallow CRAP 56 >= 30 on unescapeStringBody (cyclomatic 7, coverage 0%)',
+      '::error file=packages/dev/src/browser/explorer/tabs/editor.ts,line=465::Fallow CRAP 90 >= 30 on #previewState (cyclomatic 9, coverage est.)',
+      '::error file=packages/dev/src/gallery.ts,line=63::Fallow complexity (cognitive) on buildGallery (cyclomatic 15, cognitive 25)',
     ]);
 
     const errorReport: FallowPrReport = {

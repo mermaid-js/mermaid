@@ -63,4 +63,7 @@ mermaid.initialize({
 });
 ```
 
-Recursive is measured as Arimo unless its table is passed in `fontTables` the same way.
+Recursive is measured as Arimo unless its ready-made table (`mermaid/fonts/recursive.json`) is passed
+in `fontTables` the same way. For loading Arimo, server-side rasterization packages, emoji and CJK
+rules, and generating custom tables with `mermaid font-table`, see the
+[Fonts guide](../../packages/docs/config/fonts.md).

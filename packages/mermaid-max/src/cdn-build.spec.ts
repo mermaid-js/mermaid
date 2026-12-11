@@ -1,5 +1,5 @@
 /**
- * Max's CDN build (mermaid-js/mermaid-v13#1716; D908, D909, D911, D913): the real esbuild build
+ * Max's CDN build (mermaid-js/mermaid-v13#1716; D909, D910, D912, D914): the real esbuild build
  * into a temporary directory. Browser behaviour (rendering math, ELK, hand-drawn, isolated host
  * copy, no plugin chunk fetched on plain flowchart) is in e2e/platform/cdn-max.spec.ts.
  */
@@ -77,7 +77,7 @@ function filesUnder(dir: string, prefix = ''): string[] {
   });
 }
 
-describe("max's CDN build (mermaid-js/mermaid-v13#1716; D908, D909, D913)", () => {
+describe("max's CDN build (mermaid-js/mermaid-v13#1716; D909, D910, D914)", () => {
   it('emits minified and unminified lazy ESM entries only (no single-file IIFE)', () => {
     for (const name of [ESM_FILE, ESM_PLAIN_FILE]) {
       expect(existsSync(join(out.outdir, name)), name).toBe(true);
@@ -134,7 +134,7 @@ describe("max's CDN build (mermaid-js/mermaid-v13#1716; D908, D909, D913)", () =
     expect(closureText.length).toBeGreaterThan(0);
   });
 
-  it('keeps the ESM entry and its static imports within the committed max entry budget (D909, mermaid-js/mermaid-v13#1720)', () => {
+  it('keeps the ESM entry and its static imports within the committed max entry budget (D910, mermaid-js/mermaid-v13#1720)', () => {
     expect(out.esmClosureGzip).toBe(closureGzip(out.files, ESM_FILE));
     expect(out.esmClosureGzip).toBeLessThanOrEqual(budget.entry.gzipBytes);
   });
@@ -159,7 +159,7 @@ describe("max's CDN build (mermaid-js/mermaid-v13#1716; D908, D909, D913)", () =
     expect(entryPlain).toContain('"chunks/esm/layout-elk-adapter.mjs"');
   });
 
-  it('ships no .map files and no sourceMappingURL comments (D913, mermaid-js/mermaid-v13#1718)', () => {
+  it('ships no .map files and no sourceMappingURL comments (D914, mermaid-js/mermaid-v13#1718)', () => {
     const written = filesUnder(out.outdir);
     expect(written.length).toBeGreaterThan(0);
     expect(written.filter((p) => p.endsWith('.map'))).toEqual([]);

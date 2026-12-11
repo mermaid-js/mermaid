@@ -2,4 +2,4 @@
 'mermaid': patch
 ---
 
-Move the public API, registry, detectors and DOM adapter into `@mermaid-js/mermaid-base` and re-export it from `mermaid/slim`.
+Build `mermaid` and `mermaid/slim` on `@mermaid-js/mermaid-base` so slim consumers can install the runtime without first-party diagram packages.

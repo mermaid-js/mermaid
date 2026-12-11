@@ -459,6 +459,9 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.15
         version: 6.43.15
+      '@fontsource/arimo':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/noto-sans-sc':
         specifier: ^5.3.1
         version: 5.3.1
@@ -1447,9 +1450,6 @@ importers:
         specifier: workspace:*
         version: link:../mermaid
     devDependencies:
-      esbuild:
-        specifier: ^0.25.12
-        version: 0.25.12
       tsx:
         specifier: ^4.20.6
         version: 4.20.6
@@ -2535,6 +2535,9 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource/arimo@5.3.1':
+    resolution: {integrity: sha512-lmRWOGRXT8x7GdxZF0OGdxVNyRdwhXWn9ovwkW5qiFacvBSbNqOdvdyaZU7T4OtTNEBctjoowK49ZNoyqWsOMA==}
 
   '@fontsource/noto-sans-sc@5.3.1':
     resolution: {integrity: sha512-YxZ/VWAWo9FWzH08Q6fGTzIW6vYNP2TMhUFCnfhlimbhdXnWrxJLrzX3KWt2FKnV0s8XiM5vjpGHQiyFRlTj0w==}
@@ -6941,6 +6944,8 @@ snapshots:
       '@floating-ui/utils': 0.2.12
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource/arimo@5.3.1': {}
 
   '@fontsource/noto-sans-sc@5.3.1': {}
 

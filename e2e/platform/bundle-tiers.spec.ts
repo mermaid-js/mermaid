@@ -1,5 +1,5 @@
 /**
- * Distribution-tier platform e2e (mermaid-js/mermaid-v13#1721, spec #1704, D908, D909):
+ * Distribution-tier platform e2e (mermaid-js/mermaid-v13#1721, spec #1704, D909, D910):
  * builds and renders `@mermaid-js/mermaid-base` (with one diagram passed to `createMermaid`)
  * and `@mermaid-js/mermaid-max` (plain flowchart with lazy plugin/layout bodies unloaded, plus
  * on-demand `look: handDrawn` and `layout: grid`) across Vite, webpack, Rollup and esbuild.

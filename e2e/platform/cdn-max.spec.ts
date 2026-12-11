@@ -1,5 +1,5 @@
 /**
- * Max's CDN build (mermaid-js/mermaid-v13#1716; D908, D909, D911, D913): packs
+ * Max's CDN build (mermaid-js/mermaid-v13#1716; D909, D910, D912, D914): packs
  * `@mermaid-js/mermaid-max`, extracts its `dist/` folder standalone (with no `node_modules`),
  * serves it from a CDN origin, and verifies lazy loading, zero-registration rendering of math /
  * ELK / hand-drawn / tidy-tree / grid / HTML labels, plain-flowchart isolation, and copying

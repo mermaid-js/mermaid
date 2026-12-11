@@ -7,39 +7,15 @@
  * from. Diagram text can never set it (it is an integrator-only key), so no URL in a diagram
  * ever leads to a load (R-PLUG-7).
  */
-import {
-  connectPluginQueue,
-  registerCdnGlobal,
-  setDefaultBase,
-  withCdnBase,
-} from '@mermaid-js/mermaid-base/internal';
-import mermaid, {
-  createMermaid as createSite,
-  initialize as initializeSite,
-  type Mermaid,
-} from './index.ts';
+import { initCdnEntry } from '@mermaid-js/mermaid-base/internal';
+import mermaid, { createMermaid as createSite } from './index.ts';
 
 export * from './index.ts';
 
-/** `initialize()` of the default API object, also taking `cdnBase` (D163). */
-export const initialize = withCdnBase(initializeSite);
-
-setDefaultBase(import.meta.url);
-mermaid.initialize = initialize;
-
-// A second copy of the build on the page (another URL): the first keeps `globalThis.mermaid`,
-// the plugin queue and the startOnLoad render, so `.mermaid` elements render once.
-const second = registerCdnGlobal(mermaid);
-
 /**
- * A new `mermaid` API object of this build: its own registry and defaults, every plugin the
- * `globalThis.mermaidPlugins` queue has taken or takes later, and `initialize({ cdnBase })`.
+ * `initialize()` of the default API object (also taking `cdnBase`, D163) and `createMermaid()`,
+ * which wires each new instance to `cdnBase` and `globalThis.mermaidPlugins`.
  */
-export function createMermaid(): Mermaid {
-  const api = createSite();
-  api.initialize = withCdnBase(api.initialize);
-  if (!second) connectPluginQueue(api);
-  return api;
-}
+export const { initialize, createMermaid } = initCdnEntry(mermaid, createSite, import.meta.url);
 
 export default mermaid;

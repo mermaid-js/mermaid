@@ -1109,13 +1109,13 @@ properties:
   startOnLoad:
     description: |
       Dictates whether mermaid starts on page load. Off by default in npm entries (`mermaid`,
-      `@mermaid-js/mermaid-max`); on by default in the CDN builds (D911).
+      `@mermaid-js/mermaid-max`); on by default in the CDN builds (D912).
     type: boolean
     default: false
     x-mermaid:
       status: honoured
       since: 13.0.0
-      reason: 'The default changes from `true` to `false` in npm entries so importing `mermaid` registers no `load` listener; CDN builds keep `startOnLoad: true` by default (D911). Call `initialize({ startOnLoad: true })` or `run()` to opt in from npm.'
+      reason: 'The default changes from `true` to `false` in npm entries so importing `mermaid` registers no `load` listener; CDN builds keep `startOnLoad: true` by default (D912). Call `initialize({ startOnLoad: true })` or `run()` to opt in from npm.'
   cdnBase:
     description: |
       CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)

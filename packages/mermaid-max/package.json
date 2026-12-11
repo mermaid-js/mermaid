@@ -49,7 +49,6 @@
     "mermaid": "workspace:*"
   },
   "devDependencies": {
-    "esbuild": "^0.25.12",
     "tsx": "^4.20.6"
   }
 }

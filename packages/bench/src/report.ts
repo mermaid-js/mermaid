@@ -114,7 +114,7 @@ export interface BenchReport {
    */
   coreSize?: SizeSummary | null;
   /**
-   * D909 / #1720: the `@mermaid-js/mermaid-max` entry's static import closure (core + lazy loader
+   * D910 / #1720: the `@mermaid-js/mermaid-max` entry's static import closure (core + lazy loader
    * wrappers, no diagram chunk or plugin/layout engine body), from the production build
    * (`source: 'static'`).
    */

@@ -1,5 +1,5 @@
 /**
- * Lazy loader entry for `@mermaid-js/plugin-interactions` (DESIGN §12.2, D909).
+ * Lazy loader entry for `@mermaid-js/plugin-interactions` (DESIGN §12.2, D910).
  *
  * Registers the `interactions` config fragment and parse claims (`callbacks`, `menus`, `hover`)
  * eagerly without importing the DOM binding modules, and dynamically imports the plugin body on

@@ -854,7 +854,7 @@ describe('v12 init() and startOnLoad (#764, D643)', () => {
     expect(seen).toEqual(['data-processed', 'data-processed', 'data-processed']);
   });
 
-  it('defaults startOnLoad to false on npm and runs contentLoaded() only when opted in (D911, D643)', async () => {
+  it('defaults startOnLoad to false on npm and runs contentLoaded() only when opted in (D912, D643)', async () => {
     const queries = fakeDocument();
     const m = createMermaid();
     expect(m.startOnLoad).toBe(false);
@@ -878,7 +878,7 @@ describe('v12 init() and startOnLoad (#764, D643)', () => {
     expect(queries).toEqual(['.mermaid']);
   });
 
-  it('registers no load listener on import from npm, and attaches one on initialize({ startOnLoad: true }) (D911)', async () => {
+  it('registers no load listener on import from npm, and attaches one on initialize({ startOnLoad: true }) (D912)', async () => {
     const g = globalThis as { window?: unknown; document?: unknown };
     const added: { type: string; fn: () => void }[] = [];
     const removed: { type: string; fn: () => void }[] = [];
@@ -912,7 +912,7 @@ describe('v12 init() and startOnLoad (#764, D643)', () => {
     }
   });
 
-  it('schedules contentLoaded() on initialize({ startOnLoad: true }) when the page is already complete (D911)', async () => {
+  it('schedules contentLoaded() on initialize({ startOnLoad: true }) when the page is already complete (D912)', async () => {
     const g = globalThis as { window?: unknown; document?: unknown };
     const added: unknown[] = [];
     const queries = fakeDocument();
@@ -935,6 +935,36 @@ describe('v12 init() and startOnLoad (#764, D643)', () => {
       m2.initialize({ startOnLoad: false });
       await Promise.resolve();
       expect(queries).toEqual(['.mermaid']);
+    } finally {
+      delete g.window;
+    }
+  });
+
+  it('attaches and detaches the load listener when startOnLoad property is assigned (D912, D643)', () => {
+    const g = globalThis as { window?: unknown; document?: unknown };
+    const added: { type: string; fn: () => void }[] = [];
+    const removed: { type: string; fn: () => void }[] = [];
+    const queries = fakeDocument();
+    g.document = { ...(g.document as object), readyState: 'loading' };
+    g.window = {
+      addEventListener: (type: string, fn: () => void) => void added.push({ type, fn }),
+      removeEventListener: (type: string, fn: () => void) => void removed.push({ type, fn }),
+    };
+    try {
+      const m = createMermaid();
+      expect(added).toEqual([]);
+
+      m.startOnLoad = true;
+      expect(m.startOnLoad).toBe(true);
+      expect(added).toHaveLength(1);
+      expect(added[0]!.type).toBe('load');
+
+      added[0]!.fn();
+      expect(queries).toEqual(['.mermaid']);
+
+      m.startOnLoad = false;
+      expect(m.startOnLoad).toBe(false);
+      expect(removed).toEqual(added);
     } finally {
       delete g.window;
     }

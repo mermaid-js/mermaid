@@ -196,18 +196,20 @@ function htmlTagMatch(text: string, i: number, lastGt: number, images: boolean):
   return isHtmlOnlyTag(i, end, m![1] as string, m![2] as string, images) ? -1 : end;
 }
 
+/** End index past a markdown escape, backtick code span, or `$$…$$` math span, or -1. */
+function skipNonHtmlSpan(text: string, i: number, ch: string, markdown: boolean): number {
+  if (markdown && ch === '\\' && RE_ESCAPABLE.test(text[i + 1] ?? '')) return i + 2;
+  const code = codeEnd(text, i, ch);
+  return code > 0 ? code : mathEnd(text, i, ch);
+}
+
 /** Whether `text` contains an HTML tag outside core's SVG subset (or `<img>` while `!images`). */
 function hasHtmlOnlyTag(text: string, markdown: boolean, images: boolean): boolean {
   const lastGt = text.includes('<') ? text.lastIndexOf('>') : -1;
   if (lastGt < 0) return false;
   for (let i = 0; i < text.length; ) {
     const ch = text[i] as string;
-    if (markdown && ch === '\\' && RE_ESCAPABLE.test(text[i + 1] ?? '')) {
-      i += 2;
-      continue;
-    }
-    const code = codeEnd(text, i, ch);
-    const skip = code > 0 ? code : mathEnd(text, i, ch);
+    const skip = skipNonHtmlSpan(text, i, ch, markdown);
     if (skip > 0) {
       i = skip;
       continue;
@@ -237,16 +239,18 @@ export const markdownOutside = (
 /** The part of a render's context {@link readLabel} reads. */
 export type MarkdownWarningContext = Pick<RenderContext, 'config' | 'warn' | 'inline'>;
 
+/** Contexts without `inline` that already emitted `HTML_NOT_RENDERED` during this render. */
+const htmlWarned = new WeakSet<MarkdownWarningContext>();
+
 /**
  * {@link labelSource} of `label` with `options` and `ctx.config`, giving the render its
  * {@link MARKDOWN_NOT_READ} warning when the label is plain and holds emphasis marks, a Markdown
  * link, or (when `ctx.config.imageLabels` is true) a Markdown image, and its
  * {@link HTML_NOT_RENDERED} warning when the label holds an HTML-only tag (or `<img>` while
  * `imageLabels` is off) in SVG output without a whole-label HTML provider. Call it for every
- * label, in place of `labelSource`. The render gets each warning once however many labels trigger
- * it: it goes through `ctx.inline.warn`, which the API always sets and which gives a code and
- * message once per render. A context without `inline` (a diagram called without `mermaid`) gets
- * it from every such label.
+ * label, in place of `labelSource`. The render gets `HTML_NOT_RENDERED` once per context even
+ * when `ctx.inline` is absent (direct core callers); `MARKDOWN_NOT_READ` deduplicates through
+ * `ctx.inline.warn`, which the API always sets.
  */
 export function readLabel(
   label: string,
@@ -260,9 +264,12 @@ export function readLabel(
   if (
     !ctx.inline?.boxer &&
     !ctx.inline?.link?.ascii &&
+    (ctx.inline !== undefined || !htmlWarned.has(ctx)) &&
     hasHtmlOnlyTag(source.text, source.markup === 'markdown', images)
-  )
+  ) {
+    if (ctx.inline === undefined) htmlWarned.add(ctx);
     warn(HTML_NOT_RENDERED);
+  }
   return source;
 }
 

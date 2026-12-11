@@ -1,5 +1,5 @@
 /**
- * Lazy loader for `@mermaid-js/plugin-interactions` (mermaid-js/mermaid-v13#1712, D909).
+ * Lazy loader for `@mermaid-js/plugin-interactions` (mermaid-js/mermaid-v13#1712, D910).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DiagramPlugin, RenderContext } from '@mermaid-js/core';
@@ -33,7 +33,7 @@ function spiedLoader() {
   return { loader: { ...interactionsLoader, load: spy }, spy };
 }
 
-describe('@mermaid-js/plugin-interactions/loader (D909)', () => {
+describe('@mermaid-js/plugin-interactions/loader (D910)', () => {
   it('stays unloaded for plain diagrams and loads on click callback with eager-identical output', async () => {
     const plain = await createMermaid().render('x', PLAIN);
     const plainLink = await createMermaid().render('x', LINK_ONLY);
