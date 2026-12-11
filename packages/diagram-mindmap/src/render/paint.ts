@@ -28,7 +28,7 @@ import { rootFontWeight } from '../layout/prepare.ts';
 type Theme = RenderContext['theme'];
 type Length = ReturnType<Theme['length']>;
 type Shadow = ReturnType<Theme['filter']>;
-type Weight = ReturnType<Theme['font']>;
+export type Weight = ReturnType<RenderContext['theme']['font']>;
 type PaletteName = Parameters<Theme['palette']>[0];
 
 /** v12 `MAX_SECTIONS`: slot 0 is the root's, sections take 1–11. */

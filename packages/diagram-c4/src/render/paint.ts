@@ -33,7 +33,7 @@ import type { C4ElementKind, C4Model } from '../model.ts';
 import type { C4RenderContext } from './context.ts';
 
 /** The two palette keys of an element kind: `<kind>_bg_color` and `<kind>_border_color`. */
-type Part = 'bg' | 'border';
+export type Part = 'bg' | 'border';
 
 /** The theme variable's suffix for each part: `c4<Group>BgColor`, `c4<Group>BorderColor`. */
 const PART_VARIABLE: Readonly<Record<Part, string>> = { bg: 'BgColor', border: 'BorderColor' };
@@ -231,7 +231,7 @@ function boundaryPaints(
 }
 
 /** An element kind's fill and outline, and the fill when the config set it. */
-interface KindPaint {
+export interface KindPaint {
   readonly bg: Paint;
   readonly border: Paint;
   /** The config's `<kind>_bg_color`, when an author set one the colour check allows. */

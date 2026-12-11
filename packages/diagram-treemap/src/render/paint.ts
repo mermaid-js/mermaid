@@ -14,7 +14,7 @@ import type { TreemapLayout } from '../layout/index.ts';
 type Theme = RenderContext['theme'];
 
 /** A rect's opacity attribute: none when opaque. */
-type Opacity = number | undefined;
+export type Opacity = number | undefined;
 
 export interface Paints {
   /** Fill slot → a section's fill: 0 is `transparent`, n is `cScale<n - 1>` (v12's fill range). */
