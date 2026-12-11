@@ -27,6 +27,7 @@ import {
   poly,
   ring,
   roundedPolygon,
+  TIP_STEPS,
   roundInset,
   roundSpan,
   RULE,
@@ -145,13 +146,33 @@ const diamondOutline = (W: number, H: number, p: Pads): number[][] => [
   p.diamondR ? roundedPolygon(rhombusPoints(W, H), p.diamondR) : rhombusPoints(W, H),
 ];
 
+/**
+ * {@link rhombusInset} for rounded tips: what `outlineInset` finds on {@link diamondOutline},
+ * without building the polygon for each end. Along a straight side it is the rhombus's own
+ * inset. Across the near tip it is the chord of the tip's curve the end falls on
+ * (`roundedPolygon` draws the curve in `TIP_STEPS` chords). An end over one of the two far
+ * tips, which the layouts' span never reaches, is left to `outlineInset`.
+ */
+const roundedRhombusInset: Inset = (W, H, side, t, p) => {
+  // `along` the side from its middle to a far tip, `deep` from the side to the centre.
+  const [along, deep] = side & 1 ? [H / 2, W / 2] : [W / 2, H / 2];
+  const k = Math.min(p.diamondR! / Math.hypot(along, deep), 0.5);
+  const at = Math.abs(t);
+  if (at > along * (1 - k)) return outlineInset(diamondOutline(W, H, p), W, H, side, t);
+  if (at >= along * k) return (at * deep) / along;
+  // The curve's parameter at `t` (the curve is linear in it along the side), and its chord.
+  const u = (t / (along * k) + 1) / 2;
+  const i = Math.min(TIP_STEPS - 1, Math.floor(u * TIP_STEPS));
+  const depth = (v: number): number => deep * k * (1 - 2 * v + 2 * v * v);
+  const [d0, d1] = [depth(i / TIP_STEPS), depth((i + 1) / TIP_STEPS)];
+  return d0 + (d1 - d0) * (u * TIP_STEPS - i);
+};
+
 /** v12 `question` (`{ }`): a square rhombus, side = label width + label height + 2 × padding. */
 export const diamond: PolygonShape = {
   // Rounded tips stand back from the box: an end at a tip meets the curve.
   inset: (W, H, side, t, p) =>
-    p.diamondR
-      ? outlineInset(diamondOutline(W, H, p), W, H, side, t)
-      : rhombusInset(W, H, side, t, p),
+    p.diamondR ? roundedRhombusInset(W, H, side, t, p) : rhombusInset(W, H, side, t, p),
   span: roundSpan,
   size: (tw, th, p) => {
     const s = tw + th + 2 * p.pad;

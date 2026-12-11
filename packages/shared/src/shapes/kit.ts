@@ -393,11 +393,14 @@ export function roundedPolyPath(w: SvgWriter, points: readonly number[], r: numb
   return b.close().done();
 }
 
+/** The straight pieces {@link roundedPolygon} draws each rounded corner in. */
+export const TIP_STEPS = 4;
+
 /**
  * What {@link roundedPolyPath} draws as a closed polygon, each curve in `steps` straight
  * pieces: the outline edges end on ({@link Shape.outline}).
  */
-export function roundedPolygon(points: readonly number[], r: number, steps = 4): number[] {
+export function roundedPolygon(points: readonly number[], r: number, steps = TIP_STEPS): number[] {
   const out: number[] = [];
   for (const [sx, sy, cx, cy, ex, ey] of roundedCorners(points, r))
     for (let i = 0; i <= steps; i++) {
