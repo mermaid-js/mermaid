@@ -25,6 +25,7 @@ export type { FontRange, FontTable } from '@mermaid-js/core/text';
 export type { InitializeConfig, IntegratorOptions, Mermaid } from './api.ts';
 export type {
   ExtensionPlugin,
+  LazyExtension,
   ParseErrorHandler,
   ParseOptions,
   ParseResult12 as ParseResult,

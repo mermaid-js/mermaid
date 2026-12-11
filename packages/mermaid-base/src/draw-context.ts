@@ -33,6 +33,7 @@ import type { DrawBlocks, LazyBlocks } from './block-pass.ts';
 import { defaultIdPrefix, optionsKey, type Snapshot } from './config-snapshot.ts';
 import { toWarning, type DrawContext } from './errors.ts';
 import { packsUnsupported } from './icon-packs.ts';
+import type { ResolvedLazy } from './lazy.ts';
 import { selectMeasurer } from './measurer.ts';
 import {
   builtIn,
@@ -42,7 +43,7 @@ import {
   type LayoutFound,
   type Registry,
 } from './registry.ts';
-import type { Session } from './session.ts';
+import { hooksFor, type Hooks, type Session } from './session.ts';
 
 /** How a render measures and sizes: px for SVG, cells for text (D77, D84). */
 export interface Units {
@@ -56,11 +57,12 @@ export interface Units {
   readonly blocks?: DrawBlocks;
 }
 
-/** What `contextFor` makes of a draw: its context, its warnings sink and its binder maker. */
+/** What `contextFor` makes of a draw: its context, warnings, binder maker and active hooks. */
 export interface DrawSetup {
   readonly ctx: DrawContext;
   readonly warnings: Warning[];
   readonly mounter: LazyBlocks['mounter'];
+  readonly hooks: Hooks;
 }
 
 function themeNames(config: ResolvedConfig): ThemeName[] {
@@ -146,10 +148,10 @@ export async function loadFontTables(k: Session, s: Snapshot): Promise<void> {
 
 /** Loads what `a` draws with: layout, themes, plugin and extension resources. */
 export function loadFor(k: Session, a: Analysis, ascii: boolean, s: Snapshot): Promise<unknown> {
-  return Promise.all([
-    loadResources(k.registry, missingFor(k.registry, a, ascii)),
-    ...extensionNeeds(k, a, ascii, s).map((n) => n.load()),
-  ]);
+  const base = loadResources(k.registry, missingFor(k.registry, a, ascii));
+  return k.lazy
+    ? k.lazy.prepare(k, a, ascii, s, base)
+    : Promise.all([base, ...extensionNeeds(k, a, ascii, s).map((n) => n.load())]);
 }
 
 /** The theme a draw paints with: the config's choice, or the default when it is not loaded. */
@@ -192,12 +194,13 @@ function applyMissingPolicy(
   options: RenderOptions | undefined,
   textOutput: boolean,
   warn: (w: Warning) => void
-): readonly Resource[] {
+): readonly [readonly Resource[], ResolvedLazy | undefined] {
+  const lazy = k.lazy?.hooks(k, analysis, textOutput, s);
   const missing = [
     ...missingFor(k.registry, analysis, textOutput),
     // An icon pack is missing only while `pending`: an unregistered one is unresolved (D291),
     // and so is a `failed` one until the next prepare() retries it (D299).
-    ...extensionNeeds(k, analysis, textOutput, s).flatMap(({ resource: r }) =>
+    ...(lazy?.needs ?? extensionNeeds(k, analysis, textOutput, s)).flatMap(({ resource: r }) =>
       r.kind !== 'iconPack' || k.iconPacks.state(r.name) === 'pending' ? r : []
     ),
   ];
@@ -220,7 +223,7 @@ function applyMissingPolicy(
     });
   }
   for (const w of packsUnsupported(k.iconPacks, k.hooks.claims())) warn(w);
-  return missing;
+  return [missing, lazy];
 }
 
 /** The layout a draw calls: its engine, its part of the drawing and, when ELK lays out, its name. */
@@ -370,23 +373,24 @@ export function contextFor(
   analysis: Analysis,
   { units, measurer, width, text: textOnly, blocks: drawBlocks }: Units
 ): DrawSetup {
-  const { registry, blocks, hooks, packs } = k;
+  const { registry, blocks, packs } = k;
   const { prepared, plugin } = analysis;
   const { config } = prepared;
   const now = instantOf(options);
   const textOutput = units.id === 'cell';
   const warnings: Warning[] = [...k.skipped, ...prepared.warnings];
-  const providers = hooks.inline();
   const warn = (w: Warning): void => {
     const { code } = w;
     const has =
       code.endsWith('_NOT_RENDERED') &&
       ((code.startsWith('H') && Boolean(ctx.inline.boxer)) ||
         (code.startsWith('M') && providers.some((p) => p.open === '$$')) ||
-        (code.startsWith('I') && (Boolean(ctx.icon) || hooks.claims().includes('icons'))));
+        (code.startsWith('I') && (Boolean(ctx.icon) || k.hooks.claims().includes('icons'))));
     warnings.push(toWarning(w, registry.fragments(), has));
   };
-  const standIns = applyMissingPolicy(k, s, analysis, options, textOutput, warn);
+  const [standIns, lazy] = applyMissingPolicy(k, s, analysis, options, textOutput, warn);
+  const hooks = lazy?.hooks ?? hooksFor(k, analysis, textOutput);
+  const providers = hooks.inline();
   const choice = chooseLayout(registry, plugin, config, textOutput, warn);
   // The theme reads the id prefix only for the gradient (D182), after ctx exists.
   const tables = { rules: registry.themeRules(), diagram: plugin.theme };
@@ -425,7 +429,7 @@ export function contextFor(
     linkSchemes: s.options.linkSchemes,
     deterministic: s.options.deterministic,
     limits: s.limits,
-    dataAst: analysis.dataAst,
+    dataAst: lazy?.dataAst ?? analysis.dataAst,
     now,
     availableWidth: width,
     iconPacks: packs,
@@ -453,5 +457,5 @@ export function contextFor(
       enumerable: true,
       configurable: true,
     });
-  return { ctx, warnings, mounter };
+  return { ctx, warnings, mounter, hooks };
 }

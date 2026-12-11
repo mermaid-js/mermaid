@@ -7,6 +7,7 @@
 import type { Warning } from '@mermaid-js/core';
 import type { Mermaid } from './api.ts';
 import type { DiscoveredPlugin, SkippedPlugin } from './registry.ts';
+import type { Session } from './session.ts';
 
 /** How long a draw waits for a discovered registration still in flight. */
 const ADD_TIME_LIMIT_MS = 5000;
@@ -126,21 +127,25 @@ export interface StartOnLoadControl {
   disable(): void;
 }
 
-const seams = new WeakMap<object, { seam: Seam; startOnLoad?: StartOnLoadControl }>();
+const sessions = new WeakMap<object, { session: Session; startOnLoad?: StartOnLoadControl }>();
 
-/** Registers the seam of `api`; `createMermaid` calls it once per object it makes. */
-export function registerSeam(api: object, seam: Seam, startOnLoad?: StartOnLoadControl): void {
-  seams.set(api, { seam, startOnLoad });
+/** Registers the session and `startOnLoad` control of `api`; `createMermaid` calls it once. */
+export function registerSeam(
+  api: object,
+  session: Session,
+  startOnLoad?: StartOnLoadControl
+): void {
+  sessions.set(api, { session, startOnLoad });
 }
 
-/** The discovered-list seam of `api`, an object `createMermaid` made. */
-export function seamOf(api: Mermaid): Seam {
-  const entry = seams.get(api);
+/** The session of `api`, an object `createMermaid` made. */
+export function sessionOf(api: Mermaid): Session {
+  const entry = sessions.get(api);
   if (!entry) throw new TypeError('Not a mermaid API object');
-  return entry.seam;
+  return entry.session;
 }
 
 /** The internal `startOnLoad` control of `api`, if `createMermaid` made it. */
 export function startOnLoadOf(api: Mermaid): StartOnLoadControl | undefined {
-  return seams.get(api)?.startOnLoad;
+  return sessions.get(api)?.startOnLoad;
 }

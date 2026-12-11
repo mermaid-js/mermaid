@@ -5,7 +5,7 @@
  */
 import type { Warning } from '@mermaid-js/core';
 import type { Mermaid } from './api.ts';
-import { seamOf, type AddOptions } from './seam.ts';
+import { sessionOf, type AddOptions } from './seam.ts';
 import type { DiscoveredPlugin } from './registry.ts';
 
 export type { DiscoveredPlugin, SkippedPlugin } from './registry.ts';
@@ -26,5 +26,5 @@ export function addDiscovered(
   list: readonly DiscoveredPlugin[],
   options?: AddOptions
 ): Promise<readonly Warning[]> {
-  return seamOf(api).add(list, options);
+  return sessionOf(api).discovery.add(list, options);
 }

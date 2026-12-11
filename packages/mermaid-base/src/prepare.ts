@@ -12,7 +12,15 @@ import { directiveConfig, mergeInto, type Plain, type Snapshot } from './config-
 import { loadFontTables, loadFor } from './draw-context.ts';
 import { outsideBlocks } from './embeds.ts';
 import { toMermaidError } from './errors.ts';
-import type { Session } from './session.ts';
+import { rebuildHooks, type Session } from './session.ts';
+
+/** Loads the lazy-extension helper chunk once if any registered extension is lazy (D909). */
+export async function loadLazy(k: Session): Promise<void> {
+  const list = k.registry.extensions();
+  if (!k.lazy && list.some((e) => 'load' in e)) k.lazy = await import('./lazy.ts');
+  if (k.lazy) k.lazy.rebuild(k);
+  else rebuildHooks(k, list);
+}
 
 /** Loads the ascii entry and the text backend (D76, D80): only for `format: 'ascii'`. */
 export async function loadText(k: Session, a: Analysis): Promise<void> {
@@ -102,7 +110,12 @@ export async function parseText(
 }
 
 /** The loads one type of a `preload` request: plugin, its layout and part, and ascii. */
-function loadType(k: Session, tasks: Promise<unknown>[], t: string, ascii: boolean | undefined) {
+function loadType(
+  k: Session,
+  tasks: (Promise<unknown> | undefined)[],
+  t: string,
+  ascii: boolean | undefined
+) {
   const { registry } = k;
   tasks.push(
     registry.load(t).then((p) => {
@@ -124,7 +137,7 @@ function loadType(k: Session, tasks: Promise<unknown>[], t: string, ascii: boole
 }
 
 /** The theme loads of a `preload` request: `auto` needs its dark spec too. */
-function loadThemes(tasks: Promise<unknown>[], names: readonly string[]): void {
+function loadThemes(tasks: (Promise<unknown> | undefined)[], names: readonly string[]): void {
   for (const name of names) {
     const choice = resolveThemeName(name);
     tasks.push(loadTheme(choice.name));
@@ -135,7 +148,7 @@ function loadThemes(tasks: Promise<unknown>[], names: readonly string[]): void {
 export async function preload(k: Session, req: PreloadRequest): Promise<void> {
   const { registry } = k;
   if (k.discovery.pending) await k.discovery.settle();
-  const tasks: Promise<unknown>[] = [];
+  const tasks: (Promise<unknown> | undefined)[] = [];
   const ascii = req.formats?.includes('ascii');
   if (ascii) tasks.push(import('./ascii.ts').then((b) => void (k.textBackend = b)));
   for (const t of req.types ?? []) loadType(k, tasks, t, ascii);
@@ -143,6 +156,7 @@ export async function preload(k: Session, req: PreloadRequest): Promise<void> {
   loadThemes(tasks, req.themes ?? []);
   // Extensions' resources by kind: `math: true` loads what a math extension provides (D178).
   if (req.math) for (const n of k.hooks.provided('math')) tasks.push(n.load());
+  for (const id of req.extensions ?? []) tasks.push(k.lazy?.load(k, id));
   for (const name of req.iconPacks ?? []) tasks.push(k.iconPacks.load(name));
   tasks.push(loadFontTables(k, k.site));
   try {

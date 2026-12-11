@@ -3,6 +3,7 @@
  */
 import type {
   ExtensionPlugin as CoreExtensionPlugin,
+  LazyExtension as CoreLazyExtension,
   MermaidError,
   MountContext,
   PluginFormat,
@@ -93,6 +94,13 @@ export interface RenderResult {
 export type ExtensionPlugin = CoreExtensionPlugin<Element, RenderResult>;
 
 /**
+ * A lazily loaded extension plugin (DESIGN §12.2, D909), registered through
+ * `registerExternalDiagrams`. Loads its body on first use (`needs()` returns true) or via
+ * `preload({ extensions })`.
+ */
+export type LazyExtension = CoreLazyExtension<Element, RenderResult>;
+
+/**
  * What `prepare` found: cached so `renderSync` right after does not parse again. The object is the
  * cached one, shared with later renders of the same text: read it, never change it. Only the
  * config is frozen (by `resolveText`).
@@ -139,6 +147,8 @@ export interface PreloadRequest {
   iconPacks?: readonly string[];
   /** Loads what a registered math extension provides, for `renderSync` with `$$…$$` (D178). */
   math?: boolean;
+  /** Loads lazily registered extensions by id, for `renderSync` without `prepare()` (D909). */
+  extensions?: readonly string[];
 }
 
 /**

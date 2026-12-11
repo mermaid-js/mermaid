@@ -138,6 +138,36 @@ export interface ExtensionPlugin<El = unknown, R = unknown> {
 }
 
 /**
+ * A lazily loaded extension plugin (DESIGN §12.2, D909): registers its config fragment and
+ * parse claims eagerly, and loads its {@link ExtensionPlugin} body on first use when `needs()`
+ * returns true (or via `preload({ extensions })`). Its hooks run only on renders where `needs()`
+ * returns true, so diagrams that do not use it keep the plain pipeline.
+ */
+export interface LazyExtension<El = unknown, R = unknown> {
+  readonly id: string;
+  /**
+   * Config fragment (D153), known from registration on. When set, it is kept even after
+   * `load()` resolves, allowing entries like `@mermaid-js/mermaid-max` to override defaults or
+   * `secure` keys.
+   */
+  readonly config?: ConfigFragment;
+  /** Features this extension handles, known at parse time before the body loads. */
+  readonly claims?: readonly ExtensionClaim[];
+  /**
+   * Pure synchronous predicate: whether a render needs this extension. `prepare()` loads the
+   * body when true; `renderSync()` throws `NotLoadedError` naming `{ kind: 'extension', name }`
+   * while unloaded.
+   */
+  needs(parse: ParseOutput<unknown>, request: ResourceRequest): boolean;
+  /** Loads the full extension plugin (or a module exporting it as `default` or `extension`). */
+  load(): Promise<
+    | ExtensionPlugin<El, R>
+    | { readonly default: ExtensionPlugin<El, R> }
+    | { readonly extension: ExtensionPlugin<El, R> }
+  >;
+}
+
+/**
  * An extension's whole-label provider (D695). `box` runs during layout, so it is synchronous. It
  * lays out `raw`, the label's source as written, and returns its box, whose `node` is drawn with
  * its top-left corner at the origin and is held to the allow-list as an inline box's is; or it
@@ -184,6 +214,10 @@ export interface ResourceRequest {
   readonly config: ResolvedConfig;
   /** The output being prepared or drawn: text output draws no inline boxes (D179). */
   readonly format: 'svg' | 'ascii';
+  /** The diagram plugin id (`flowchart`, `sequence`, `json`, `pie`, …), when known. */
+  readonly diagram?: string;
+  /** The diagram source text, when available. */
+  readonly source?: string;
   /** Whether the integrator asked for a deterministic render (D695, D858). */
   readonly deterministic?: boolean;
   /**

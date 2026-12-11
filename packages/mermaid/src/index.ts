@@ -33,6 +33,7 @@ export {
   type LaidOut,
   type LayoutLoader,
   type LazyDiagram,
+  type LazyExtension,
   type ManifestPlugin,
   type Mermaid,
   type MermaidConfig,
