@@ -3,7 +3,7 @@
  *
  * - `mermaid/import-boundaries`: diagram-* → core + shared, shared → core, mermaid-base → core +
  *   shared, mermaid → mermaid-base + core + diagram-*, mermaid-max → mermaid + mermaid-base +
- *   core + plugin-* + layout-*, core → nothing (so nothing in `shared` is
+ *   plugin-* + layout-*, core → nothing (so nothing in `shared` is
  *   loaded before a diagram needs it);
  *   mermaid's Node-only files (the bin `src/cli.ts` and its `src/cli-plugins.ts`, D85, D589) may
  *   also import `node:` builtins;
@@ -158,13 +158,42 @@ function mermaidMaxImportViolation(specifier: string): string | undefined {
   if (specifier === SHARED || isShared(specifier)) {
     return `mermaid-max never imports ${SHARED}: it loads with the diagrams that use it`;
   }
-  return isMermaid(specifier) ||
-    isBase(specifier) ||
-    isCore(specifier) ||
-    isPlugin(specifier) ||
-    isLayout(specifier)
+  return isMermaid(specifier) || isBase(specifier) || isPlugin(specifier) || isLayout(specifier)
     ? undefined
-    : `mermaid-max imports only ${MERMAID}, ${BASE}, ${CORE}, @mermaid-js/plugin-* and @mermaid-js/layout-*`;
+    : `mermaid-max imports only ${MERMAID}, ${BASE}, @mermaid-js/plugin-* and @mermaid-js/layout-*`;
+}
+
+/** Why relative `specifier` in `filename` is disallowed, or undefined when allowed. */
+function relativeImportViolation(
+  pkg: { readonly name: string; readonly dir: string },
+  filename: string,
+  specifier: string,
+  inTest: boolean
+): string | undefined {
+  const target = resolve(dirname(filename), specifier);
+  const src = join(pkg.dir, 'src');
+  if (relative(pkg.dir, target).startsWith('..')) {
+    return 'relative imports must stay inside the package; import its public entry';
+  }
+  if (pkg.name === 'core') {
+    if (isInside(join(src, 'ascii'), filename)) {
+      return isInside(join(src, 'svg'), target)
+        ? 'core/ascii never imports SVG code (DESIGN §6.3)'
+        : undefined;
+    }
+    return !inTest && isInside(join(src, 'ascii'), target)
+      ? 'only ASCII code imports core/ascii (DESIGN §6.3)'
+      : undefined;
+  }
+  if (
+    pkg.name.startsWith('diagram-') &&
+    !inTest &&
+    isLanguageCode(src, filename) &&
+    isRenderSide(src, target)
+  ) {
+    return 'code reachable from ./language never imports rendering code (R-LANG-8)';
+  }
+  return undefined;
 }
 
 const importBoundaries: Rule.RuleModule = {
@@ -190,24 +219,7 @@ const importBoundaries: Rule.RuleModule = {
       const specifier = source.value;
       let reason: string | undefined;
       if (specifier.startsWith('.')) {
-        const target = resolve(dirname(filename), specifier);
-        const src = join(pkg.dir, 'src');
-        if (relative(pkg.dir, target).startsWith('..')) {
-          reason = 'relative imports must stay inside the package; import its public entry';
-        } else if (pkg.name === 'core' && isInside(join(src, 'ascii'), filename)) {
-          if (isInside(join(src, 'svg'), target)) {
-            reason = 'core/ascii never imports SVG code (DESIGN §6.3)';
-          }
-        } else if (pkg.name === 'core' && !inTest && isInside(join(src, 'ascii'), target)) {
-          reason = 'only ASCII code imports core/ascii (DESIGN §6.3)';
-        } else if (
-          pkg.name.startsWith('diagram-') &&
-          !inTest &&
-          isLanguageCode(src, filename) &&
-          isRenderSide(src, target)
-        ) {
-          reason = 'code reachable from ./language never imports rendering code (R-LANG-8)';
-        }
+        reason = relativeImportViolation(pkg, filename, specifier, inTest);
       } else if (
         (isCoreAscii(specifier) || specifier === `${SHARED}/ascii`) &&
         !inTest &&

@@ -69,15 +69,15 @@ describe('documented code samples: @mermaid-js/mermaid-max (#1723)', () => {
     const mermaid = createMermaid();
     const htmlDiagram = 'flowchart LR\n  A["<span style=\'color:red\'>Styled</span>"] --> B';
 
-    // Default: HTML labels are off, so labels draw as SVG text and non-SVG tags warn.
+    // Default: HTML labels are off, so labels draw as SVG text without advising mermaid-max.
     const defaultPrepared = await mermaid.prepare(htmlDiagram);
     expect((defaultPrepared.config as { html?: { labels?: boolean } }).html?.labels).toBe(false);
     const defaultRes = mermaid.renderSync(htmlDiagram, { id: 'max-html-off' });
     expect(defaultRes.svg).not.toContain('<foreignObject');
-    expect(defaultRes.warnings.map((w) => w.code)).toContain('HTML_NOT_RENDERED');
+    expect(defaultRes.warnings).toEqual([]);
 
     // Opt in via initialize({ htmlLabels: true }).
-    mermaid.initialize({ htmlLabels: true } as never);
+    mermaid.initialize({ htmlLabels: true });
     const enabledPrepared = await mermaid.prepare(htmlDiagram);
     expect((enabledPrepared.config as { html?: { labels?: boolean } }).html?.labels).toBe(true);
     const enabledRes = mermaid.renderSync(htmlDiagram, { id: 'max-html-on' });

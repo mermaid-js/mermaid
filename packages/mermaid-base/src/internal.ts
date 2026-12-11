@@ -23,8 +23,8 @@ export {
 export { addDiscovered, type DiscoveredPlugin } from './discovery.ts';
 export { createDomAdapter, dedent } from './dom.ts';
 export { DETECTORS } from './generated/detectors.gen.ts';
-export { createSlim } from './index.ts';
-export { connectPluginQueue, registerCdnGlobal } from './plugin-queue.ts';
+export { createSlim } from './slim.ts';
+export { connectPluginQueue, initCdnEntry, registerCdnGlobal } from './plugin-queue.ts';
 export { registerExtensionsSync } from './register-extensions.ts';
 export {
   Registry,

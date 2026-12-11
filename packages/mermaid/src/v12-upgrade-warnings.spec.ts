@@ -83,6 +83,21 @@ describe('v12 upgrade warnings (#1719)', () => {
       await withPlugin.registerExternalDiagrams([mockHtmlLabels]);
       const ok = await withPlugin.render('html-2', src);
       expect(byCode(ok.warnings, 'HTML_NOT_RENDERED')).toEqual([]);
+
+      // Lazy HTML labels extension (even when disabled via needs() => false) matches eager
+      // htmlLabels by claiming 'html-labels' and emitting zero HTML_NOT_RENDERED warnings.
+      const withLazyClaim = createMermaid();
+      await withLazyClaim.registerExternalDiagrams([
+        {
+          id: 'lazy-html-labels',
+          claims: ['html-labels'],
+          needs: () => false,
+          load: async () => mockHtmlLabels,
+        },
+      ]);
+      const lazyRes = await withLazyClaim.render('html-3', src);
+      expect(byCode(lazyRes.warnings, 'HTML_NOT_RENDERED')).toEqual([]);
+      expect(lazyRes.svg).toBe(r.svg);
     } finally {
       warnSpy.mockRestore();
     }

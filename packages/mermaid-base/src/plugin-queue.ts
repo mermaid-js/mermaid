@@ -9,6 +9,7 @@
  * the queue already connected: it warns once and leaves the queue to the first copy.
  */
 import type { Mermaid } from './api.ts';
+import { setDefaultBase, withCdnBase } from './cdn-base.ts';
 import { sessionOf, type AddOptions } from './seam.ts';
 import { addDiscovered } from './discovery.ts';
 import type { DiscoveredPlugin } from './registry.ts';
@@ -157,4 +158,29 @@ export function registerCdnGlobal(api: Mermaid): boolean {
   connectPluginQueue(api);
   sessionOf(api).startOnLoad?.setCdn(true);
   return false;
+}
+
+/**
+ * Wires a CDN build's ESM entry (D162, D163, D167, D912): sets the default chunk base to
+ * `entryUrl`, wraps `mermaid.initialize` with `cdnBase`, registers `globalThis.mermaid` and the
+ * plugin queue, and returns `{ initialize, createMermaid }` for the entry to re-export.
+ */
+export function initCdnEntry<T extends Mermaid>(
+  mermaid: T,
+  createSite: () => T,
+  entryUrl: string
+): { readonly initialize: T['initialize']; readonly createMermaid: () => T } {
+  const initialize = withCdnBase(mermaid.initialize) as T['initialize'];
+  setDefaultBase(entryUrl);
+  mermaid.initialize = initialize;
+  const second = registerCdnGlobal(mermaid);
+  return {
+    initialize,
+    createMermaid(): T {
+      const api = createSite();
+      api.initialize = withCdnBase(api.initialize) as T['initialize'];
+      if (!second) connectPluginQueue(api);
+      return api;
+    },
+  };
 }

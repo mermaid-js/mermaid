@@ -367,6 +367,19 @@ describe('readLabel HTML_NOT_RENDERED warning (#1719)', () => {
     readLabel('Use `<div>` and `<img src="a.png">` here', { markdown: true }, ctx);
     expect(warnings).toEqual([]);
   });
+
+  it('deduplicates HTML_NOT_RENDERED once per render even when ctx.inline is absent', () => {
+    for (let run = 0; run < 2; run++) {
+      const warnings: Warning[] = [];
+      const ctx: MarkdownWarningContext = {
+        config: resolveConfig(CORE_DEFAULTS),
+        warn: (w) => void warnings.push(w),
+      };
+      readLabel('<span>one</span>', {}, ctx);
+      readLabel('<div>two</div>', {}, ctx);
+      expect(warnings).toEqual([HTML_NOT_RENDERED]);
+    }
+  });
 });
 
 describe('markdownOutside linear time', () => {

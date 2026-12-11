@@ -74,6 +74,7 @@ describe('architecture lint rules fire', () => {
     ['import-npm-package.ts', MERMAID_BASE, 'mermaid/import-boundaries'],
     ['import-npm-package.ts', MERMAID_MAX, 'mermaid/import-boundaries'],
     ['import-core.ts', CORE, 'mermaid/import-boundaries'],
+    ['import-core.ts', MERMAID_MAX, 'mermaid/import-boundaries'],
     ['import-diagram.ts', CORE, 'mermaid/import-boundaries'],
     ['import-diagram.ts', SHARED, 'mermaid/import-boundaries'],
     ['import-diagram.ts', MERMAID_BASE, 'mermaid/import-boundaries'],
@@ -119,7 +120,6 @@ describe('architecture lint rules fire', () => {
     ['brand-cast.ts', SHARED, 'mermaid/no-brand-cast'],
     ['brand-cast.ts', MERMAID, 'mermaid/no-brand-cast'],
     ['brand-cast.ts', MERMAID_BASE, 'mermaid/no-brand-cast'],
-    ['brand-cast.ts', MERMAID_MAX, 'mermaid/no-brand-cast'],
     ['brand-cast.ts', PLUGIN, 'mermaid/no-brand-cast'],
     ['brand-cast-core.ts', CORE_THEME, 'mermaid/no-brand-cast'],
     ['module-state.ts', DIAGRAM, 'mermaid/no-module-state'],
@@ -179,6 +179,10 @@ describe('architecture lint rules fire', () => {
     expect(facet?.messages.map((m) => m.ruleId)).toEqual(
       Array(6).fill('mermaid/import-boundaries')
     );
+    expect(await ruleIds('brand-cast.ts', MERMAID_MAX)).toEqual([
+      'mermaid/import-boundaries',
+      'mermaid/no-brand-cast',
+    ]);
   });
 });
 
@@ -202,7 +206,6 @@ describe('architecture lint rules allow the intended directions', () => {
     ['import-core.ts', DIAGRAM],
     ['import-core.ts', MERMAID],
     ['import-core.ts', MERMAID_BASE],
-    ['import-core.ts', MERMAID_MAX],
     ['import-core.ts', SHARED],
     ['import-shared.ts', DIAGRAM],
     ['import-shared.ts', MERMAID_BASE],

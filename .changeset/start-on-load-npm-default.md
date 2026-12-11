@@ -5,4 +5,4 @@
 '@mermaid-js/language-service': patch
 ---
 
-feat: make `startOnLoad` default to `false` in npm entries so importing `mermaid` registers no `load` listener, while keeping `startOnLoad: true` by default in the CDN builds (D912); bundled apps opt in with `initialize({ startOnLoad: true })` or call `run()`.
+Make `startOnLoad` default to `false` in npm imports so importing `mermaid` registers no page `load` listener, while keeping `startOnLoad: true` by default in CDN builds.

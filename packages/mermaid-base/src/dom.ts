@@ -239,7 +239,10 @@ function createStartOnLoad(
     contentLoaded,
     startOnLoad: {
       enabled,
-      setProp: (v) => void (propOn = Boolean(v)),
+      setProp(v) {
+        propOn = Boolean(v);
+        sync();
+      },
       onInitialize(config) {
         if (isPlain(config) && 'startOnLoad' in config) propOn = undefined;
         sync();

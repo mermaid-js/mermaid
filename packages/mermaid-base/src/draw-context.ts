@@ -377,11 +377,13 @@ export function contextFor(
   const warnings: Warning[] = [...k.skipped, ...prepared.warnings];
   const warn = (w: Warning): void => {
     const { code } = w;
+    const claims = k.hooks.claims();
+    if (code === 'HTML_NOT_RENDERED' && claims.includes('html-labels')) return;
     const has =
       code.endsWith('_NOT_RENDERED') &&
       ((code.startsWith('H') && Boolean(ctx.inline.boxer)) ||
         (code.startsWith('M') && providers.some((p) => p.open === '$$')) ||
-        (code.startsWith('I') && (Boolean(ctx.icon) || k.hooks.claims().includes('icons'))));
+        (code.startsWith('I') && (Boolean(ctx.icon) || claims.includes('icons'))));
     warnings.push(toWarning(w, registry.fragments(), has));
   };
   const [standIns, lazy] = applyMissingPolicy(k, s, analysis, options, textOutput, warn);

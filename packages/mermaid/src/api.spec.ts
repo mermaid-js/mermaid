@@ -939,6 +939,36 @@ describe('v12 init() and startOnLoad (#764, D643)', () => {
       delete g.window;
     }
   });
+
+  it('attaches and detaches the load listener when startOnLoad property is assigned (D912, D643)', () => {
+    const g = globalThis as { window?: unknown; document?: unknown };
+    const added: { type: string; fn: () => void }[] = [];
+    const removed: { type: string; fn: () => void }[] = [];
+    const queries = fakeDocument();
+    g.document = { ...(g.document as object), readyState: 'loading' };
+    g.window = {
+      addEventListener: (type: string, fn: () => void) => void added.push({ type, fn }),
+      removeEventListener: (type: string, fn: () => void) => void removed.push({ type, fn }),
+    };
+    try {
+      const m = createMermaid();
+      expect(added).toEqual([]);
+
+      m.startOnLoad = true;
+      expect(m.startOnLoad).toBe(true);
+      expect(added).toHaveLength(1);
+      expect(added[0]!.type).toBe('load');
+
+      added[0]!.fn();
+      expect(queries).toEqual(['.mermaid']);
+
+      m.startOnLoad = false;
+      expect(m.startOnLoad).toBe(false);
+      expect(removed).toEqual(added);
+    } finally {
+      delete g.window;
+    }
+  });
 });
 
 describe('no console output (R-ERR-4)', () => {

@@ -64,10 +64,10 @@ export function cdnUrl(path: string): string {
  * a value that is not a URL string is ignored with a console warning. A missing or non-object
  * config initializes with the defaults, as v12 did.
  */
-export function withCdnBase(
-  init: (config?: InitializeConfig) => void
-): (config?: InitializeConfig) => void {
-  return (config?: InitializeConfig): void => {
+export function withCdnBase<C extends InitializeConfig = InitializeConfig>(
+  init: (config?: C) => void
+): (config?: C) => void {
+  return (config?: C): void => {
     if (isPlain(config) && 'cdnBase' in config) {
       try {
         setCdnBase(config.cdnBase);

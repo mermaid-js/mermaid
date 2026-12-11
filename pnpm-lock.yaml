@@ -1450,9 +1450,6 @@ importers:
         specifier: workspace:*
         version: link:../mermaid
     devDependencies:
-      esbuild:
-        specifier: ^0.25.12
-        version: 0.25.12
       tsx:
         specifier: ^4.20.6
         version: 4.20.6

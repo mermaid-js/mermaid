@@ -173,7 +173,7 @@ describe('@mermaid-js/mermaid-max pre-registered plugins and layouts (D909, D910
     }
 
     // Integrator initialize({ htmlLabels: true }) enables HTML labels and triggers html-labels lazy load.
-    m.initialize({ htmlLabels: true } as never);
+    m.initialize({ htmlLabels: true });
     let thrown: unknown;
     try {
       m.renderSync(HTML_FLOW, { id: 'x' });
@@ -189,6 +189,24 @@ describe('@mermaid-js/mermaid-max pre-registered plugins and layouts (D909, D910
     expect((preparedOn.config as { html?: { labels?: boolean } }).html?.labels).toBe(true);
     const rOn = m.renderSync(HTML_FLOW, { id: 'x' });
     expect(rOn.warnings).toEqual([]);
+  });
+
+  it('emits zero HTML_NOT_RENDERED warnings with default htmlLabels: false, matching eager htmlLabels', async () => {
+    const htmlOnly =
+      'flowchart LR\n  A["<span style=\'color:red\'>One</span>"] --> B["<div>Two</div>"] --> C["<img src=\'https://example.com/a.png\' />"]\n';
+    const m = maxExports.createMermaid();
+    const maxRes = await m.render('html-only', htmlOnly);
+    expect(maxRes.warnings).toEqual([]);
+    expect(maxRes.svg).not.toContain('<foreignObject');
+
+    // Matches eager @mermaid-js/plugin-html-labels registered with htmlLabels: false.
+    const { htmlLabels } = await import('@mermaid-js/plugin-html-labels');
+    const eager = plainExports.createMermaid();
+    await eager.registerExternalDiagrams([htmlLabels]);
+    eager.initialize({ htmlLabels: false } as never);
+    const eagerRes = await eager.render('html-only', htmlOnly);
+    expect(eagerRes.warnings).toEqual([]);
+    expect(maxRes.svg).toBe(eagerRes.svg);
   });
 
   it('binds click callbacks only under securityLevel: loose', async () => {

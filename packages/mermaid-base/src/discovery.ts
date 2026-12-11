@@ -8,7 +8,7 @@ import type { Mermaid } from './api.ts';
 import { sessionOf, type AddOptions } from './seam.ts';
 import type { DiscoveredPlugin } from './registry.ts';
 
-export type { DiscoveredPlugin, SkippedPlugin } from './registry.ts';
+export type { DiscoveredPlugin } from './registry.ts';
 
 /**
  * Registers discovered packages on `api`. Diagrams are detected after every first-party type

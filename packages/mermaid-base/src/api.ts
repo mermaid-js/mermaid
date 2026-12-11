@@ -53,10 +53,9 @@ import { DiscoveryQueue, registerSeam } from './seam.ts';
 import { hooksFor, type Session } from './session.ts';
 
 export type { InitializeConfig, IntegratorOptions } from './config-snapshot.ts';
-export { defaultIdPrefix } from './config-snapshot.ts';
 
 /** Shape of the public Mermaid API object returned by `createMermaid()`. */
-interface MermaidApi {
+export interface Mermaid {
   /**
    * @deprecated Use `initialize({ startOnLoad: false })`. v12's property: `false` stops the
    * page-load `run()` as the config key does.
@@ -117,9 +116,6 @@ interface MermaidApi {
    */
   parseError: ParseErrorHandler | undefined;
 }
-
-/** Public Mermaid API object returned by `createMermaid()`. */
-export type Mermaid = { [K in keyof MermaidApi]: MermaidApi[K] };
 
 /** `render`'s third argument: v12's container element, or an options object (D80). */
 function renderOptions(arg: unknown): RenderOptions | undefined {

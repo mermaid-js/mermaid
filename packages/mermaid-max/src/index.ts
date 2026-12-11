@@ -15,7 +15,12 @@ import { createHtmlLabelsLoader } from '@mermaid-js/plugin-html-labels/loader';
 import { iconsLoader } from '@mermaid-js/plugin-icons/loader';
 import { interactionsLoader } from '@mermaid-js/plugin-interactions/loader';
 import { math } from '@mermaid-js/plugin-math';
-import { createMermaid as createBaseMermaid, type LayoutLoader, type Mermaid } from 'mermaid';
+import {
+  createMermaid as createBaseMermaid,
+  type InitializeConfig,
+  type LayoutLoader,
+  type Mermaid,
+} from 'mermaid';
 
 export {
   MermaidError,
@@ -68,6 +73,34 @@ export {
 } from 'mermaid';
 
 /**
+ * Integrator configuration accepted by `@mermaid-js/mermaid-max`'s `initialize()`, extending
+ * `InitializeConfig` with the config keys of the pre-registered first-party plugins and layouts.
+ */
+export interface MaxInitializeConfig extends InitializeConfig {
+  /** Enable HTML labels (`@mermaid-js/plugin-html-labels`, alias for `html.labels`; D910). */
+  htmlLabels?: boolean;
+  /** HTML labels plugin settings (`@mermaid-js/plugin-html-labels`; off by default in max, D910). */
+  html?: { labels?: boolean };
+  /** Hand-drawn look toggle (`@mermaid-js/plugin-hand-drawn`). */
+  handDrawn?: boolean;
+  /** Deterministic seed for `@mermaid-js/plugin-hand-drawn`. */
+  handDrawnSeed?: number;
+  /** ELK layout options (`@mermaid-js/layout-elk`). */
+  elk?: Record<string, unknown>;
+  /** Tidy-tree layout options (`@mermaid-js/layout-tidy-tree`). */
+  tidyTree?: Record<string, unknown>;
+  /** Grid layout options (`@mermaid-js/layout-grid`). */
+  grid?: Record<string, unknown>;
+  /** Interactions plugin settings (`@mermaid-js/plugin-interactions`). */
+  interactions?: { foldToggle?: boolean };
+}
+
+/** Public API object returned by `@mermaid-js/mermaid-max`'s `createMermaid()`. */
+export type MermaidMax = Omit<Mermaid, 'initialize'> & {
+  initialize: (config?: MaxInitializeConfig) => void;
+};
+
+/**
  * The five browser-compatible first-party extensions, registered lazily (D909, D910).
  * HTML labels default to off and `html` is listed in `secure`, so only the integrator's
  * `initialize({ htmlLabels: true })` can enable them; diagram text cannot.
@@ -87,14 +120,14 @@ const MAX_LAYOUTS: readonly LayoutLoader[] = [...elkLayouts, ...tidyTreeLayouts,
  * A new `mermaid` API object with every first-party diagram and every public browser-compatible
  * first-party plugin and layout engine pre-registered as lazy loaders.
  */
-export function createMermaid(): Mermaid {
+export function createMermaid(): MermaidMax {
   const api = createBaseMermaid();
   registerExtensionsSync(api, MAX_EXTENSIONS);
   api.registerLayoutLoaders(MAX_LAYOUTS);
-  return api;
+  return api as MermaidMax;
 }
 
-const mermaid = createMermaid();
+const mermaid: MermaidMax = createMermaid();
 
 export const {
   render,

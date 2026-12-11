@@ -40,6 +40,7 @@ export function createHtmlLabelsLoader(
 ): LazyExtension<Element, unknown> {
   return {
     id: 'html-labels',
+    claims: ['html-labels'],
     config: fragmentFor(options),
     needs(_parse, request) {
       if (request.format !== 'svg' || request.deterministic === true) return false;
