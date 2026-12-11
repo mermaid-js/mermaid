@@ -12,7 +12,7 @@ import { layoutCynefin, type CynefinLayout, type Point } from './index.ts';
 
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 // Round numbers, so positions are worked by hand from v12's cynefinRenderer.ts: every

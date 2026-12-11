@@ -144,7 +144,7 @@ export function postProcessSwimlaneLayout(layout: LayoutData, direction?: string
   // nudging passes. It tries bounded port-pair and outer-channel candidates,
   // preserving obstacle clearance. One edge alone is rerouted only to reduce the
   // rendered crossing count, or to take bends off an equally crossing route
-  // without lengthening it (D915).
+  // without lengthening it (D919).
   finalizeRenderedEdges();
 
   // Renderer endpoint preparation materializes the visible endpoint geometry.

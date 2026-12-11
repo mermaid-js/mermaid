@@ -183,6 +183,7 @@ export const filledCircle: Shape = {
   symbol: true,
   outline: circleOutline,
   plain: true,
+  solid: true,
   inset: roundInset,
   span: roundSpan,
   size: /* @__PURE__ */ fixed(14, 14),
@@ -201,6 +202,7 @@ export const framedCircle: Shape = {
   symbol: true,
   outline: circleOutline,
   plain: true,
+  solid: true,
   inset: roundInset,
   span: roundSpan,
   size: /* @__PURE__ */ fixed(18, 18),
@@ -218,6 +220,7 @@ export const fork: Shape = {
   symbol: true,
   outline: (W, H) => [[-W / 2, -H / 2, W / 2, -H / 2, W / 2, H / 2, -W / 2, H / 2]],
   plain: true,
+  solid: true,
   span: narrow,
   // v12 forkJoin is 70 × 10 (D604); a diagram that flows sideways swaps the two.
   size: /* @__PURE__ */ fixed(70, 10),

@@ -45,6 +45,7 @@ export const theme: DiagramThemeTable = {
       tokens: REDUX,
       dark: { values: { zenumlMessageColor: '#ffffff' } },
     },
+    indigo: { fallback: 'redux' },
     neo: {
       tokens: REDUX,
     },

@@ -43,7 +43,7 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   outside every subgraph) has no label, `data-id="__swimlane_default__"` and the palette slot
   after every subgraph's, as in v12. A subgraph inside a lane is a plain subgraph box. The
   same lanes draw for any flowchart with `layout: swimlane` (D535).
-- **Lane colours.** In the colour themes (`redux-color`, `redux-dark-color`) each lane takes
+- **Lane colours.** In the colour themes (`default`, `dark`, `redux-color`, `redux-dark-color`) each lane takes
   flowchart's per-subgraph palette slot (`data-color-id`) on both halves, stroke and, where the
   theme has a background palette, fill: what v12's `[data-color-id]` lane rules drew, now as
   attributes. An author's `style` or `classDef` still wins. Lanes have no drop shadow (v12
@@ -110,7 +110,7 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   - A labelled edge to or from a subgraph puts its label in the row of its ranked end, beside
     that lane's nodes; v12 put it on top of the other end.
   - The step that removes crossings does not lengthen an edge's route only to take bends off it
-    (D915). v12's does, and one such move can lead to the next, until two neighbouring nodes are
+    (D919). v12's does, and one such move can lead to the next, until two neighbouring nodes are
     joined by a route round the whole drawing (mermaid-js/mermaid-v13#677). Where this applies, an
     edge may take another face of its node, or more bends.
 - **Integrators.** Lane drawing is flowchart's own lazily loaded part, `flowchartLanes`

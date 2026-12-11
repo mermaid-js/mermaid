@@ -13,7 +13,7 @@ import {
 } from '@mermaid-js/core/parser-kit';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { createMermaid, MermaidError } from './index.ts';
-import type { InitializeConfig } from './api.ts';
+import type { InitializeConfig } from '@mermaid-js/mermaid-base';
 
 interface Model {
   readonly ast: string;

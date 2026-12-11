@@ -27,7 +27,7 @@ async function render(
   config: Record<string, unknown> = {}
 ): Promise<{ svg: string; tree: SvgView; warnings: readonly Warning[] }> {
   const m = createMermaid();
-  m.initialize({ deterministic: true, theme: 'default', ...config });
+  m.initialize({ deterministic: true, theme: 'classic', ...config });
   const r = await m.render('g', HEAD + source, { now: NOW });
   return { svg: r.svg, tree: parseSvg(r.svg), warnings: r.warnings };
 }
@@ -301,7 +301,7 @@ describe('gantt contrast under default (#772, #801, R-THEME-9)', () => {
     m.initialize({ deterministic: true, output: { cssVariables: false } });
     const { svg } = await m.render('g', source, { now: NOW });
     const tree = parseSvg(svg);
-    const theme = createTheme(await loadTheme('default'), { cssVariables: false });
+    const theme = createTheme(await loadTheme('classic'), { cssVariables: false });
     const background = theme.rgba('background')!;
     const rgba = (el: SvgElement | undefined, name: string): Rgba => {
       const v = attr(tree, el, name);

@@ -42,6 +42,35 @@ grammars:
       mixed:
         - SPACELINE
 
+# dynamicReads: names the sources build at run time, which the usedBy scan for literals can't see.
+theme:
+  # render/paint.ts reads a section's tint and outline by its palette slot (D909).
+  dynamicReads:
+    [
+      'mindmapSectionFill1',
+      'mindmapSectionFill2',
+      'mindmapSectionFill3',
+      'mindmapSectionFill4',
+      'mindmapSectionFill5',
+      'mindmapSectionFill6',
+      'mindmapSectionFill7',
+      'mindmapSectionFill8',
+      'mindmapSectionFill9',
+      'mindmapSectionFill10',
+      'mindmapSectionFill11',
+      'mindmapSectionBorder1',
+      'mindmapSectionBorder2',
+      'mindmapSectionBorder3',
+      'mindmapSectionBorder4',
+      'mindmapSectionBorder5',
+      'mindmapSectionBorder6',
+      'mindmapSectionBorder7',
+      'mindmapSectionBorder8',
+      'mindmapSectionBorder9',
+      'mindmapSectionBorder10',
+      'mindmapSectionBorder11',
+    ]
+
 # languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
 languageBundle:
   renderer:

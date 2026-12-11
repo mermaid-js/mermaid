@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-requirement",
-  "version": "13.0.0-beta.3",
+  "version": "13.0.0-beta.4",
   "description": "Requirement diagram plugin for Mermaid: parser, model, layout, SVG renderer, text output and language facet.",
   "type": "module",
   "license": "MIT",

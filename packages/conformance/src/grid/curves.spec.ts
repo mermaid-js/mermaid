@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import gridLayouts from '@mermaid-js/layout-grid';
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from '../index.ts';
 
@@ -55,6 +56,7 @@ const lines = (svg: string): string[] =>
 
 async function render(source: string) {
   const m = createMermaid();
+  m.registerLayoutLoaders(gridLayouts);
   m.initialize({ deterministic: true });
   return m.render('g', source);
 }

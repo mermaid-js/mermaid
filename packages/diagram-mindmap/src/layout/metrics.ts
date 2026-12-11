@@ -40,6 +40,8 @@ export interface MindmapMetrics {
   readonly minWrap: number;
   /** The weight labels are measured and drawn at (bold comes from markdown only). */
   readonly fontWeight: number;
+  /** What a weight variable's `bold` is as a number (`mindmapRootFontWeight`, D909). */
+  readonly boldFontWeight: number;
   readonly shapes: {
     /** `defaultMindmapNode.ts`: `bbox.w + 8 · padding/2`, `bbox.h + 2 · padding/2`. */
     readonly default: ShapeMetrics;
@@ -82,6 +84,7 @@ export const MINDMAP_METRICS: MindmapMetrics = {
   maxNodeWidthRange: { min: 120, max: 1200 },
   minWrap: 1,
   fontWeight: 400,
+  boldFontWeight: 700,
   shapes: {
     default: { padScale: 1, grow: { x: 4, y: 1 } },
     rounded: { pad: 15, padScale: 1, grow: { x: 2, y: 2 } },

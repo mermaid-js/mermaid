@@ -29,7 +29,7 @@ const AGENTFLOW = `agentflow-beta LR
   d -.- done
   a --> n
 `;
-const FAMILIES = ['default', 'redux', 'neo', 'neo-dark'];
+const FAMILIES = ['classic', 'redux', 'neo', 'neo-dark', 'default'];
 
 async function render(theme: string, look?: string) {
   const m = createMermaid();
@@ -62,7 +62,8 @@ describe('agentflow hand-drawn (D301, D307)', () => {
       i: 'polygon',
       t: 'rect',
       u: 'rect',
-      d: 'polygon',
+      // The decision diamond's tips are rounded in `default` (D909), so it is a path there.
+      d: theme === 'default' ? 'path' : 'polygon',
       a: 'polygon',
       n: 'path',
     });

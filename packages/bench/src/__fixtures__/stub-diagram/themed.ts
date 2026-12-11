@@ -42,6 +42,8 @@ const theme: DiagramThemeTable = {
       dark: { values: { stubTitle: '#eeeeee' } },
     },
     neo: { fallback: 'redux', tokens: { stubGap: 6 } },
+    // D909: the default theme's family takes the redux entries.
+    indigo: { fallback: 'redux' },
   },
 };
 

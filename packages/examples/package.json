@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/examples",
-  "version": "13.0.0-beta.0",
+  "version": "13.0.0-beta.1",
   "description": "Mermaid examples package",
   "author": "Sidharth Vinod",
   "type": "module",

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DiagramPlugin } from '@mermaid-js/core';
 import { tableMeasurer, type Measurer } from '@mermaid-js/core/text';
 import { createMermaid, MermaidError } from './index.ts';
-import type { InitializeConfig } from './api.ts';
+import type { InitializeConfig } from '@mermaid-js/mermaid-base';
 
 const FLOW = 'flowchart LR\n  A --> B';
 const TITLED = 'flowchart LR\n  accTitle: T\n  A --> B';
@@ -11,7 +11,7 @@ const ids = (svg: string) => [...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1
 describe('per-call config snapshots', () => {
   it('follows what a reused config object holds, not its identity', async () => {
     const m = createMermaid();
-    const config: InitializeConfig = { theme: 'dark' };
+    const config: InitializeConfig = { theme: 'classic-dark' };
     await m.prepare(FLOW, { config });
     const dark = m.renderSync(FLOW, { config }).svg;
     config.theme = 'forest';
@@ -24,9 +24,11 @@ describe('per-call config snapshots', () => {
 
   it('lets an equal fresh config object reuse the analysis from prepare()', async () => {
     const m = createMermaid();
-    const prepared = await m.prepare(FLOW, { config: { theme: 'dark' } });
+    const prepared = await m.prepare(FLOW, { config: { theme: 'classic-dark' } });
     // Each prepare() hands out its own full parse; the cached analysis it comes from is shared.
-    expect((await m.prepare(FLOW, { config: { theme: 'dark' } })).config).toBe(prepared.config);
+    expect((await m.prepare(FLOW, { config: { theme: 'classic-dark' } })).config).toBe(
+      prepared.config
+    );
   });
 });
 
@@ -134,10 +136,10 @@ describe('diagram-text configs', () => {
 
   it('shares one frozen config between texts whose text configs are equal, and only those', async () => {
     const m = createMermaid();
-    const a = await m.prepare(front('  theme: dark'));
-    const b = await m.prepare(front('  theme: dark', TITLED));
+    const a = await m.prepare(front('  theme: classic-dark'));
+    const b = await m.prepare(front('  theme: classic-dark', TITLED));
     const c = await m.prepare(front('  theme: forest'));
-    const d = await m.prepare(`%%{init: {"theme": "dark"}}%%\n${FLOW}`);
+    const d = await m.prepare(`%%{init: {"theme": "classic-dark"}}%%\n${FLOW}`);
     expect(b.config).toBe(a.config);
     expect(Object.isFrozen(a.config)).toBe(true);
     expect(c.config).not.toBe(a.config);
@@ -169,11 +171,11 @@ describe('diagram-text configs', () => {
 
   it('resolves text configs again over a new initialize() config', async () => {
     const m = createMermaid();
-    const text = front('  theme: dark');
-    expect((await m.prepare(text)).config.theme).toBe('dark');
+    const text = front('  theme: classic-dark');
+    expect((await m.prepare(text)).config.theme).toBe('classic-dark');
     m.initialize({ secure: ['theme'] } as InitializeConfig);
     const r = m.renderSync(text, { id: 'x' });
     expect(r.warnings.map((w) => w.code)).toContain('CONFIG_SECURE_KEY');
-    expect((await m.prepare(text)).config.theme).not.toBe('dark');
+    expect((await m.prepare(text)).config.theme).not.toBe('classic-dark');
   });
 });

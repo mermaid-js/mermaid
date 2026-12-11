@@ -10,9 +10,10 @@ import { REPO_ROOT } from './pack.ts';
 
 /**
  * A part of the installed code: `app` (the app's own modules and the bundler's runtime),
- * `core` (`mermaid` and `@mermaid-js/core` without their text entries), `diagram:<id>`
- * (`@mermaid-js/diagram-<id>`'s SVG entry), `ascii` (any text entry), `language` (any language
- * entry or language-service package), `testing`, or `package:<name>` for anything else.
+ * `core` (`mermaid`, `@mermaid-js/mermaid-base`, `@mermaid-js/mermaid-max` and `@mermaid-js/core`
+ * without their text entries), `diagram:<id>` (`@mermaid-js/diagram-<id>`'s SVG entry), `ascii`
+ * (any text entry), `language` (any language entry or language-service package), `testing`, or
+ * `package:<name>` for anything else (including `@mermaid-js/plugin-*` and `@mermaid-js/layout-*`).
  */
 export type ChunkPart = string;
 
@@ -31,6 +32,13 @@ function packageFile(source: string): { name: string; file: string } | undefined
   return { name, file: rest.slice(name.split('/').length).join('/') };
 }
 
+const CORE_PACKAGES = new Set([
+  'mermaid',
+  '@mermaid-js/core',
+  '@mermaid-js/mermaid-base',
+  '@mermaid-js/mermaid-max',
+]);
+
 /** The part of one source-map source path. */
 export function partOf(source: string): ChunkPart {
   const at = packageFile(source);
@@ -40,7 +48,7 @@ export function partOf(source: string): ChunkPart {
   if (/(?:^|\/)language(?:[./]|$)/.test(file) || name.startsWith('@mermaid-js/language-'))
     return 'language';
   if (/(?:^|\/)testing(?:[./]|$)/.test(file)) return 'testing';
-  if (name === 'mermaid' || name === '@mermaid-js/core') return 'core';
+  if (CORE_PACKAGES.has(name)) return 'core';
   const diagram = /^@mermaid-js\/diagram-(.+)$/.exec(name);
   return diagram ? `diagram:${diagram[1]}` : `package:${name}`;
 }

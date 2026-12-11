@@ -17,10 +17,10 @@ import { journeyGrammarCorpus } from './corpus.ts';
  * produced (#302): every source of the gate corpus (the e2e files themselves, the v12 spec
  * strings, the edge and parser cases, each also with CRLF and comment lines; the
  * every-code-unit sources left out), rejected ones included (the model of what parsed), in the
- * default and redux themes, with the file's front-matter `journey` config and with every length
+ * classic and redux themes, with the file's front-matter `journey` config and with every length
  * changed (as `src/layout/layout.spec.ts` does for its fixtures).
  */
-const THEMES = ['default', 'redux'] as const;
+const THEMES = ['classic', 'redux'] as const;
 const LENGTHS = {
   diagramMarginX: 20,
   diagramMarginY: 30,

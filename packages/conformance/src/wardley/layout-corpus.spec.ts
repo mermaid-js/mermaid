@@ -35,7 +35,7 @@ const CONFIGS: readonly Record<string, unknown>[] = [
 let theme: Theme;
 let corpus: CorpusItem[];
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'));
+  theme = createTheme(await loadTheme('classic'));
   corpus = await wardleyGateCorpus();
 });
 

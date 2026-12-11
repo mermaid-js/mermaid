@@ -198,8 +198,8 @@ describe('createTheme: base derives by rule (#797, v12 theme-base)', () => {
 describe('createTheme: the named classic themes pin v12 constructor values (#798, #773)', () => {
   // v12 sets mainBkg as a literal in each constructor and never recomputes it from primaryColor.
   const MAIN_BKG: readonly [ThemeName, string][] = [
-    ['default', '#ececff'],
-    ['dark', '#1f2020'],
+    ['classic', '#ececff'],
+    ['classic-dark', '#1f2020'],
     ['forest', '#cde498'],
     ['neutral', '#eeeeee'],
   ];
@@ -229,7 +229,7 @@ describe('createTheme: the named classic themes pin v12 constructor values (#798
   );
 
   it("keeps v12's borders and text inks, which no base colour moves; arrowheads follow lineColor", async () => {
-    const t = createTheme(await loadTheme('default'), {
+    const t = createTheme(await loadTheme('classic'), {
       cssVariables: false,
       themeVariables: { primaryColor: '#2a4d69', secondaryColor: '#2a4d69', lineColor: '#ff0000' },
     });
@@ -252,56 +252,56 @@ describe('createTheme: the named classic themes pin v12 constructor values (#798
   });
 
   it("derives dark's note and cluster fills from mainBkg, as v12's secondBkg", async () => {
-    const t = createTheme(await loadTheme('dark'), {
+    const t = createTheme(await loadTheme('classic-dark'), {
       cssVariables: false,
       themeVariables: { mainBkg: '#ff0000' },
     });
     // v12 theme-dark updateColors: secondBkg = lighten(mainBkg, 16), hsl(0, 100%, 66%).
     expect(['noteBkgColor', 'clusterBkg'].map(t.value)).toEqual(['#ff5252', '#ff5252']);
-    const own = createTheme(await loadTheme('dark'), { cssVariables: false });
+    const own = createTheme(await loadTheme('classic-dark'), { cssVariables: false });
     expect(['noteBkgColor', 'clusterBkg'].map(own.value)).toEqual(['#474949', '#474949']);
   });
 
   // D656: the canvas inputs carry a base colour as v12 12.2.0's diagrams keep it. Where v12 keeps
-  // the constructor value under an override of the base colour, the theme pins it (`default`
-  // all four, `dark` the line); elsewhere, and in `base`, the input follows the base colour.
+  // the constructor value under an override of the base colour, the theme pins it (`classic`
+  // all four, `classic-dark` the line); elsewhere, and in `base`, the input follows the base colour.
   const OVERRIDE = '#ffcc00';
   const CANVAS: readonly [input: string, base: string, ThemeName, pinned: string | null][] = [
-    ['canvasBkg', 'background', 'default', '#ffffff'],
-    ['canvasBkg', 'background', 'dark', null],
+    ['canvasBkg', 'background', 'classic', '#ffffff'],
+    ['canvasBkg', 'background', 'classic-dark', null],
     ['canvasBkg', 'background', 'forest', null],
     ['canvasBkg', 'background', 'neutral', null],
     ['canvasBkg', 'background', 'base', null],
-    ['canvasLineColor', 'lineColor', 'default', '#333333'],
-    ['canvasLineColor', 'lineColor', 'dark', '#d3d3d3'],
+    ['canvasLineColor', 'lineColor', 'classic', '#333333'],
+    ['canvasLineColor', 'lineColor', 'classic-dark', '#d3d3d3'],
     ['canvasLineColor', 'lineColor', 'forest', null],
     ['canvasLineColor', 'lineColor', 'neutral', null],
     ['canvasLineColor', 'lineColor', 'base', null],
-    ['canvasTextColor', 'primaryTextColor', 'default', '#131300'],
-    ['canvasTextColor', 'primaryTextColor', 'dark', null],
+    ['canvasTextColor', 'primaryTextColor', 'classic', '#131300'],
+    ['canvasTextColor', 'primaryTextColor', 'classic-dark', null],
     ['canvasTextColor', 'primaryTextColor', 'forest', null],
     ['canvasTextColor', 'primaryTextColor', 'neutral', null],
     ['canvasTextColor', 'primaryTextColor', 'base', null],
-    ['canvasItemBkg', 'primaryColor', 'default', '#ececff'],
-    ['canvasItemBkg', 'primaryColor', 'dark', null],
+    ['canvasItemBkg', 'primaryColor', 'classic', '#ececff'],
+    ['canvasItemBkg', 'primaryColor', 'classic-dark', null],
     ['canvasItemBkg', 'primaryColor', 'forest', null],
     ['canvasItemBkg', 'primaryColor', 'neutral', null],
     ['canvasItemBkg', 'primaryColor', 'base', null],
-    // The third item fill and the node fill (#1035): only `default` keeps them.
-    ['canvasItemBkg3', 'tertiaryColor', 'default', '#f9ffec'],
-    ['canvasItemBkg3', 'tertiaryColor', 'dark', null],
+    // The third item fill and the node fill (#1035): only `classic` keeps them.
+    ['canvasItemBkg3', 'tertiaryColor', 'classic', '#f9ffec'],
+    ['canvasItemBkg3', 'tertiaryColor', 'classic-dark', null],
     ['canvasItemBkg3', 'tertiaryColor', 'forest', null],
     ['canvasItemBkg3', 'tertiaryColor', 'neutral', null],
     ['canvasItemBkg3', 'tertiaryColor', 'base', null],
-    ['canvasNodeBkg', 'mainBkg', 'default', '#ececff'],
-    ['canvasNodeBkg', 'mainBkg', 'dark', null],
+    ['canvasNodeBkg', 'mainBkg', 'classic', '#ececff'],
+    ['canvasNodeBkg', 'mainBkg', 'classic-dark', null],
     ['canvasNodeBkg', 'mainBkg', 'forest', null],
     ['canvasNodeBkg', 'mainBkg', 'neutral', null],
     ['canvasNodeBkg', 'mainBkg', 'base', null],
     // The guide input (D656, #1041): v12's named classic themes keep their gantt
     // outline/marker colour under every override, so all four pin it.
-    ['guideLineColor', 'lineColor', 'default', '#333333'],
-    ['guideLineColor', 'lineColor', 'dark', '#d3d3d3'],
+    ['guideLineColor', 'lineColor', 'classic', '#333333'],
+    ['guideLineColor', 'lineColor', 'classic-dark', '#d3d3d3'],
     ['guideLineColor', 'lineColor', 'forest', '#000000'],
     ['guideLineColor', 'lineColor', 'neutral', '#666666'],
     ['guideLineColor', 'lineColor', 'base', null],
@@ -320,8 +320,8 @@ describe('createTheme: the named classic themes pin v12 constructor values (#798
     }
   );
 
-  it.each(CANVAS.filter(([, , name]) => name === 'default'))(
-    'default keeps %s (from %s) under a mainBkg override and takes the author’s own value',
+  it.each(CANVAS.filter(([, , name]) => name === 'classic'))(
+    'classic keeps %s (from %s) under a mainBkg override and takes the author’s own value',
     async (input, _base, name, pinned) => {
       const spec = await loadTheme(name);
       const kept = createTheme(spec, {
@@ -450,8 +450,11 @@ describe('createTheme: drop shadow (#85)', () => {
     ['redux-color', BLACK_SHADOW],
     ['redux-dark', WHITE_SHADOW],
     ['redux-dark-color', WHITE_SHADOW],
-    ['default', 'none'],
-    ['dark', 'none'],
+    // D909: default and dark keep the shadow of redux-color and redux-dark-color.
+    ['default', BLACK_SHADOW],
+    ['dark', WHITE_SHADOW],
+    ['classic', 'none'],
+    ['classic-dark', 'none'],
     ['forest', 'none'],
     ['neutral', 'none'],
     ['base', 'none'],
@@ -535,7 +538,7 @@ describe('standalone SVG (R-THEME-2)', () => {
 
 describe('createTheme: extra rules (config fragments, D153)', () => {
   it('reads a variable a rule table adds as a colour aliased by its name', async () => {
-    const spec = await loadTheme('default');
+    const spec = await loadTheme('classic');
     const theme = createTheme(spec, { rules: { fixtureInk: 'primaryTextColor' } });
     expect(theme.color('fixtureInk')).toBe('var(--_fixtureInk)');
     expect(theme.value('fixtureInk')).toBe(theme.value('primaryTextColor'));
@@ -549,12 +552,15 @@ describe('createTheme: extra rules (config fragments, D153)', () => {
 });
 
 describe('createTheme: series colours follow cScale overrides (#1202, D334)', () => {
-  // v12: redux-color and redux-dark-color `pie<i+1> ||= cScale<i>`; dark and neutral
+  // v12: redux-color and redux-dark-color `pie<i+1> ||= cScale<i>`; classic-dark and neutral
   // `pie<i> = cScale<i>`, the twelfth `cScale0` (D228).
   const OFFSETS: readonly [ThemeName, number][] = [
     ['redux-color', 0],
     ['redux-dark-color', 0],
-    ['dark', 1],
+    // D909: default and dark are redux-color and redux-dark-color here.
+    ['default', 0],
+    ['dark', 0],
+    ['classic-dark', 1],
     ['neutral', 1],
   ];
   const series = (t: ReturnType<typeof createTheme>) => t.palette('seriesColorArray').slice(0, 12);

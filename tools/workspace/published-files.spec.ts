@@ -9,6 +9,7 @@ import {
   DIAGRAM_BUILD_CONFIG,
   publishedSources,
   publishedTestDirs,
+  sourceMapOptions,
   TEST_SUBPATH,
   TEST_SUPPORT,
   testImports,
@@ -75,6 +76,32 @@ describe('test support stays out of the published packages (#816)', () => {
     const built = builtSources(join(ROOT, dir));
     expect(testNamed(join(ROOT, dir), built)).toEqual([]);
     expect(testImports(join(ROOT, dir), built)).toEqual([]);
+  });
+
+  it.each(builtPackageDirs(ROOT))(
+    '%s enables no sourceMap, inlineSourceMap or declarationMap in tsconfig.build.json (mermaid-js/mermaid-v13#1718)',
+    (dir) => {
+      expect(sourceMapOptions(join(ROOT, dir))).toEqual([]);
+    }
+  );
+
+  it('catches sourceMap, inlineSourceMap and declarationMap in a package build config, including inherited ones', () => {
+    const dir = scratchPackage({
+      'src/index.ts': 'export const ok = true;\n',
+      'tsconfig.json': JSON.stringify({
+        compilerOptions: { sourceMap: true },
+        include: ['src'],
+      }),
+      'tsconfig.build.json': JSON.stringify({
+        ...DIAGRAM_BUILD_CONFIG,
+        compilerOptions: {
+          ...DIAGRAM_BUILD_CONFIG.compilerOptions,
+          inlineSourceMap: true,
+          declarationMap: true,
+        },
+      }),
+    });
+    expect(sourceMapOptions(dir)).toEqual(['sourceMap', 'inlineSourceMap', 'declarationMap']);
   });
 
   it('catches a test file a published barrel re-exports, whatever it is called', () => {

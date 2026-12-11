@@ -9,7 +9,8 @@ import { parseYamlDiagram } from '../parser/yaml.ts';
 import { StyleStatements } from '../parser/styles.ts';
 import { renderJsonForTest, type RenderedJson } from './harness.ts';
 
-const LITERAL = { cssVariables: false };
+/** The literal colours of redux-color, the theme the type was drawn for (D795). */
+const LITERAL = { cssVariables: false, config: { theme: 'redux-color' } } as const;
 type RawGlob = (
   pattern: string,
   options: { query: '?raw'; import: 'default'; eager: true }

@@ -126,7 +126,7 @@ describe('arrowheads (spec #519 Renderer)', () => {
 describe('colours and fonts (D493, D152, D227)', () => {
   it('strokes with lineColor, fills with mainBkg, inks with textColor; the head label 600 at 14 px', async () => {
     const { svg } = await render(SIMPLE, {
-      config: { theme: 'default', themeVariables: { fontSize: '18px' } },
+      config: { theme: 'classic', themeVariables: { fontSize: '18px' } },
     });
     const vars = /style="([^"]*)"/.exec(svg)![1]!;
     expect(vars).toMatch(/--_l:var\(--mermaid-lineColor,#333333\)/);

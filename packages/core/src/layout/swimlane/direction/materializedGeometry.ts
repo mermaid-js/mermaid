@@ -2561,7 +2561,7 @@ export function resolveRenderedOrthogonalCrossings(
 
   /**
    * Whether a single-edge reroute replaces its edge's route: it leaves fewer crossings, or as
-   * many with fewer bends on a path no longer than the route (D915).
+   * many with fewer bends on a path no longer than the route (D919).
    */
   const improvesRoute = (
     path: PointLite[],

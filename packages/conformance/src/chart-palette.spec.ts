@@ -4,9 +4,9 @@
  * oracle). v12 carries it as its xyChart section's `plotColorPalette`, a comma-separated string;
  * every theme gives its ten colours as written.
  */
-import { THEME_NAMES, createTheme, loadTheme } from '@mermaid-js/core/theme';
+import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
-import { v12Table, type V12Table } from './v12-calls.ts';
+import { v12Table, type V12Table, V12_THEME_NAMES } from './v12-calls.ts';
 
 /**
  * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
@@ -95,7 +95,7 @@ function v12Palette(theme: string): string[] {
 }
 
 describe('plotColorArray against v12 12.2.0 (#506, D381)', () => {
-  it.each(THEME_NAMES)("%s: v12's ten chart colours, as written", async (theme) => {
+  it.each(V12_THEME_NAMES)("%s: v12's ten chart colours, as written", async (theme) => {
     const now = createTheme(await loadTheme(theme), { cssVariables: false });
     const old = v12Palette(theme);
     expect(old).toHaveLength(10);

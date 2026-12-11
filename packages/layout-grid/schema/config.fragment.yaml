@@ -1,0 +1,125 @@
+# The config fragment of @mermaid-js/layout-grid (D153, spec #1704): the `grid` section, moved
+# out of core's schema. Core knows these keys only while the package is registered. `pnpm gen:config`
+# writes `src/generated/config-fragment.ts` and the package's section of the config reference.
+# Same `x-mermaid` annotations as core's schema (`packages/core/schema/config.schema.yaml`).
+x-mermaid-fragment:
+  id: layout-grid
+properties:
+  grid:
+    type: object
+    description: |
+      Options of the `grid` layout (`layout: grid`), which puts each node and group in the row
+      and column its author gives it. Any graph diagram can use it once `@mermaid-js/layout-grid`
+      is registered.
+    x-mermaid: { status: honoured }
+    properties:
+      placements:
+        description: |
+          Where nodes and groups go, by id: `placements: { A: { row: 1, column: 2 } }`. Each
+          entry may set `row`, `column`, `horizontalAlign` and `verticalAlign`. An id that
+          occurs more than once (a mindmap node) takes an array, one entry per occurrence in
+          source order; a single object is the same as an array of one.
+
+          Keys are the ids an author writes: flowchart and agentflow node and subgraph ids,
+          state ids, class and namespace names, ER entity names and subgraph ids, requirement and element
+          names, use case actor and use case ids, mindmap node ids. Keys that start with `__`
+          are dropped. A flowchart or agentflow node's own `row`, `column`,
+          `horizontalAlign` and `verticalAlign` in its shape data win over its entry here,
+          key by key.
+
+          A `row` or `column` that is not a safe integer (a string, a fraction, `null`)
+          rejects the render with `GRID_INVALID_COORDINATE`. An id that is no node or group
+          warns `GRID_PLACEMENT_UNKNOWN_ID`; more array entries than occurrences warn
+          `GRID_PLACEMENT_EXTRA`. Read only when `grid` lays the diagram out.
+        type: object
+        additionalProperties: true
+        default: {}
+        x-mermaid: { status: honoured }
+      columns:
+        description: |
+          How many columns automatic placement fills before it starts a new row. `0` picks
+          `ceil(sqrt(n))` for `n` items.
+        type: integer
+        minimum: 0
+        default: 0
+        x-mermaid: { status: honoured }
+      rowGap:
+        description: Pixel gap between occupied rows.
+        type: number
+        minimum: 0
+        default: 50
+        x-mermaid: { status: honoured }
+      columnGap:
+        description: Pixel gap between occupied columns.
+        type: number
+        minimum: 0
+        default: 50
+        x-mermaid: { status: honoured }
+      cellGap:
+        description: Pixel gap between items stacked in one cell.
+        type: number
+        minimum: 0
+        default: 20
+        x-mermaid: { status: honoured }
+      containerPadding:
+        description: Least pixel padding inside a group, on every side.
+        type: number
+        minimum: 0
+        default: 20
+        x-mermaid: { status: honoured }
+      titleGap:
+        description: Room between a group's title and the grid inside the group.
+        type: number
+        minimum: 0
+        default: 8
+        x-mermaid: { status: honoured }
+      horizontalAlign:
+        description: Where an item sits across its cell, unless its placement says.
+        type: string
+        enum: ['left', 'center', 'right']
+        default: center
+        x-mermaid: { status: honoured }
+      verticalAlign:
+        description: Where the stack of items in a cell sits, unless a placement says.
+        type: string
+        enum: ['top', 'center', 'bottom']
+        default: center
+        x-mermaid: { status: honoured }
+      curve:
+        description: How grid edges are drawn between their route points.
+        type: string
+        enum:
+          - basis
+          - bumpX
+          - bumpY
+          - cardinal
+          - catmullRom
+          - linear
+          - monotoneX
+          - monotoneY
+          - natural
+          - rounded
+          - step
+          - stepAfter
+          - stepBefore
+        default: rounded
+        x-mermaid: { status: honoured }
+      edgeCornerRadius:
+        description: Pixel radius of the corners of `rounded` grid edges.
+        type: number
+        minimum: 0
+        default: 5
+        x-mermaid:
+          status: honoured
+          reason: New in v13's schema; v12 had it only under `grid`.
+      lineHops:
+        description: |
+          Draws grid edge crossings as arcs or gaps; `false` draws plain crossings. Applies
+          whenever the `grid` layout lays the diagram out, over the shared top-level
+          `lineHops` unless that is `false` (D537).
+        oneOf:
+          - type: boolean
+          - type: string
+            enum: ['arc', 'gap']
+        default: arc
+        x-mermaid: { status: honoured }

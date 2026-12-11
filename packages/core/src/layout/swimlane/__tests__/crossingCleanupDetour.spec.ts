@@ -6,7 +6,7 @@ import type { Point } from '../../types.ts';
 
 /**
  * The crossing cleanup (`resolveRenderedOrthogonalCrossings`) replaces one edge's route when the
- * new one leaves fewer crossings, or as many with fewer bends on a route that is no longer (D915).
+ * new one leaves fewer crossings, or as many with fewer bends on a route that is no longer (D919).
  * `wall` is an edge between no nodes, so the cleanup has no other route for it: every crossing
  * with it that stays is one the moved edge keeps.
  */
@@ -57,7 +57,7 @@ function cleanedUp(nodes: Node[], route: Point[], wallTop = -WALL_REACH): Point[
 const ROW = [node('a', 0, 0), node('c', 100, 0), node('b', 200, 0)];
 const OVER_C = path([20, 0], [40, 0], [40, -30], [160, -30], [160, 0], [180, 0]);
 
-describe('what the crossing cleanup takes in place of a route (D915)', () => {
+describe('what the crossing cleanup takes in place of a route (D919)', () => {
   it('keeps a route when a route with fewer bends and as many crossings is longer', () => {
     expect(crossings(OVER_C)).toBe(1);
     expect(cleanedUp(ROW, OVER_C)).toEqual(OVER_C);

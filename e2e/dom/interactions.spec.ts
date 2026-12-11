@@ -355,9 +355,12 @@ test('the real sequence diagram: menus do not bind outside securityLevel loose (
   await expect(page.locator('#d div.actorPopupMenu')).toHaveCount(0);
 });
 
+// `redux-color`: its slices are 0.7 opaque, as v12's, so the hover's brightening to 1 shows. The
+// default theme draws a slice fully opaque (D909), and there only the scaling is seen.
 const PIE_HOVER_SOURCE = [
   '---',
   'config:',
+  '  theme: redux-color',
   '  pie:',
   '    highlightSlice: hover',
   '---',

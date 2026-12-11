@@ -86,7 +86,7 @@ const REVIEW_CASES = [
   'gantt:\n    bogus: 1',
   'fontFamily: x\n  bogus: ""',
   'a: &x {b: 1}\n  bogus: *x',
-  'theme: dark\n  themeCSS: "x"',
+  'theme: classic-dark\n  themeCSS: "x"',
   'flowchart:\n    look: neo\n  sequence:\n    look: x',
   'elk:\n    look: x\n    bogus: 1',
   'layout: elk\n  elk: {mergeEdges: true}',
@@ -94,7 +94,7 @@ const REVIEW_CASES = [
   'a.b: 1',
   // YAML with an error: the render reads no config, so there are no config warnings.
   'bogus: 1\n  bogus: 2',
-  'theme: dark: bad\n  thme: dark',
+  'theme: classic-dark: bad\n  thme: dark',
 ];
 
 describe('front-matter config warnings equal a render’s', () => {
@@ -172,7 +172,7 @@ describe('front-matter YAML errors (D91, D96, #168)', () => {
   };
 
   it('shows every bad line, where the renderer shows the first (the issue’s example)', () => {
-    const text = '---\nconfig:\n  theme: dark: bad\n  layout: "x\n---\nflowchart TD\n  A\n';
+    const text = '---\nconfig:\n  theme: classic-dark: bad\n  layout: "x\n---\nflowchart TD\n  A\n';
     const [doc] = open(text);
     const editor = doc.diagnostics().filter((d) => d.code.startsWith('YAML_'));
     expect(editor).toHaveLength(2);
@@ -221,10 +221,10 @@ describe('front-matter YAML errors (D91, D96, #168)', () => {
   });
 
   it('gives no tree errors for a front matter without errors, or an unclosed one', () => {
-    const [ok] = open('---\nconfig:\n  theme: dark\n---\nflowchart TD\n');
+    const [ok] = open('---\nconfig:\n  theme: classic-dark\n---\nflowchart TD\n');
     expect(yamlOf(ok)).toEqual([]);
     // Unclosed: preprocess reads no YAML, so neither does the editor (the body is not YAML).
-    const unclosed = '---\nconfig:\n  theme: dark: bad\nflowchart TD\n  A --> B\n';
+    const unclosed = '---\nconfig:\n  theme: classic-dark: bad\nflowchart TD\n  A --> B\n';
     const [doc] = open(unclosed);
     const pre = preprocess(unclosed).diagnostics.filter((d) => d.code.startsWith('YAML_'));
     expect(doc.diagnostics().filter((d) => d.code.startsWith('YAML_'))).toEqual(pre);

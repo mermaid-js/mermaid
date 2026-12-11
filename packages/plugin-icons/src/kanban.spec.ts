@@ -23,7 +23,7 @@ async function api(): Promise<Mermaid> {
 }
 
 const codes = (r: { warnings: readonly { code: string }[] }) => r.warnings.map((w) => w.code);
-const THEMED = '---\nconfig:\n  theme: default\n  themeVariables:\n    textColor: "#123456"\n---\n';
+const THEMED = '---\nconfig:\n  theme: classic\n  themeVariables:\n    textColor: "#123456"\n---\n';
 
 describe('kanban card and column icons with the icons extension (D816)', () => {
   it('draws resolved column and card glyphs in textColor with no warning', async () => {

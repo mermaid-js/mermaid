@@ -8,11 +8,11 @@ e2e/diagrams/class-diagram/baseline/classes/visibility.mmd 1 24a5228700e53cc8
 e2e/diagrams/class-diagram/baseline/edge-labels/tags-in-container.mmd 1 f92c544e8c414a83
 e2e/diagrams/class-diagram/baseline/edge-labels/tags-line-color.mmd 1 963d727212b59884
 e2e/diagrams/class-diagram/baseline/edge-labels/tags.mmd 1 3e4e43caedbe50a2
-e2e/diagrams/class-diagram/baseline/handdrawn/default.mmd 1 f2667ce4841ddbcb
+e2e/diagrams/class-diagram/baseline/handdrawn/default.mmd 1 c3bcb6ac235a18a2
 e2e/diagrams/class-diagram/baseline/handdrawn/neo-dark.mmd 1 059ccb80f4651829
 e2e/diagrams/class-diagram/baseline/handdrawn/neo.mmd 1 3b0e0eebb04dd4c7
 e2e/diagrams/class-diagram/baseline/handdrawn/redux.mmd 1 f6a75e90a8576e2d
-e2e/diagrams/class-diagram/baseline/icons/label-icons-default.mmd 1 4c0a4eb77ee599cd
+e2e/diagrams/class-diagram/baseline/icons/label-icons-default.mmd 1 a08a88f0131db0d4
 e2e/diagrams/class-diagram/baseline/icons/label-icons-neo-dark.mmd 1 5b875e12a2c3411a
 e2e/diagrams/class-diagram/baseline/icons/label-icons-neo.mmd 1 12a2b2bb4fc95b10
 e2e/diagrams/class-diagram/baseline/icons/label-icons-redux.mmd 1 242af8467c078b99
@@ -34,8 +34,8 @@ e2e/diagrams/class-diagram/baseline/text/labels-and-markdown.mmd 1 e9338c0254852
 e2e/diagrams/class-diagram/baseline/text/list-markers-backticks-and-entities.mmd 1 d21982596c4ff33e
 e2e/diagrams/class-diagram/baseline/text/unicode.mmd 1 2bd40d344c34833b
 e2e/diagrams/class-diagram/baseline/themes/base.mmd 1 24e34fda7b0a85d7
-e2e/diagrams/class-diagram/baseline/themes/dark.mmd 1 98114b011cc4b9ea
-e2e/diagrams/class-diagram/baseline/themes/default.mmd 1 4b49dad41eb60300
+e2e/diagrams/class-diagram/baseline/themes/classic-dark.mmd 1 595224de345ccb4f
+e2e/diagrams/class-diagram/baseline/themes/classic.mmd 1 aa09d112448e7e01
 e2e/diagrams/class-diagram/baseline/themes/forest.mmd 1 7aba3fe6e4a83cc5
 e2e/diagrams/class-diagram/baseline/themes/neo-dark.mmd 1 36be203ae756e9dc
 e2e/diagrams/class-diagram/baseline/themes/neo.mmd 1 fc0bc2be9edd1ec0
