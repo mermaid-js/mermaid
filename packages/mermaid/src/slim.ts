@@ -5,11 +5,12 @@
  */
 import type { Mermaid, SlimOptions } from '@mermaid-js/mermaid-base';
 import { createSlim } from '@mermaid-js/mermaid-base/internal';
+import { LAYOUT_PARTS } from './layout-parts.ts';
 import { VERSION } from './version.ts';
 
 export * from '@mermaid-js/mermaid-base';
 
 /** A new `mermaid` API object that renders only `options.diagrams`. */
 export function createMermaid(options?: SlimOptions): Mermaid {
-  return createSlim(options, VERSION);
+  return createSlim(options, VERSION, LAYOUT_PARTS);
 }

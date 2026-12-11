@@ -37,6 +37,10 @@ yarn add mermaid
 pnpm add mermaid
 ```
 
+```note
+While Mermaid v13 is in beta (`mermaid@latest` still points to v12), install with `@v13-beta` (`npm install mermaid@v13-beta`, `@mermaid-js/mermaid-base@v13-beta`, or `@mermaid-js/mermaid-max@v13-beta`).
+```
+
 #### Which package?
 
 Mermaid v13 ships three installable distribution tiers. See [Installation & Packages](../intro/installation.md) for full recipes and defaults.

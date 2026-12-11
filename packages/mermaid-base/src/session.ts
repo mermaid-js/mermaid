@@ -84,7 +84,7 @@ export function hooksFor(
   let runner = k.layoutRunners.get(own);
   if (!runner) {
     runner = new HookRunner<Element, RenderResult>();
-    for (const e of k.extensionList) runner.register(e as ExtensionPlugin);
+    for (const e of k.extensionList) if (!('load' in e)) runner.register(e as ExtensionPlugin);
     runner.register(own);
     k.layoutRunners.set(own, runner);
   }

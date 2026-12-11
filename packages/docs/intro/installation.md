@@ -19,6 +19,10 @@ yarn add mermaid
 pnpm add mermaid
 ```
 
+```note
+While Mermaid v13 is in beta (`mermaid@latest` still points to v12), install the beta tag explicitly: `npm install mermaid@v13-beta` (or `@mermaid-js/mermaid-base@v13-beta` / `@mermaid-js/mermaid-max@v13-beta`).
+```
+
 Mermaid v13 renders without a browser DOM (Node.js 20+, Deno, web workers, and modern browsers) and splits diagram types and optional features into packages so bundlers only load what each page uses.
 
 ## Which package?

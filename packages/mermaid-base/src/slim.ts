@@ -6,7 +6,7 @@
 import type { PluginFormat } from '@mermaid-js/core';
 import { createMermaid as createInstance, type Mermaid } from './api.ts';
 import { DETECTORS, type FirstPartyDiagramId } from './generated/detectors.gen.ts';
-import type { AnyPlugin, FirstPartyEntry } from './registry.ts';
+import type { AnyPlugin, FirstPartyEntry, LayoutLoader } from './registry.ts';
 
 /**
  * A first-party diagram as a loader: `() => import('@mermaid-js/diagram-flowchart')`. It is
@@ -99,7 +99,11 @@ function once(id: string, loader: DiagramLoader): () => Promise<Loaded> {
 }
 
 /** A new `mermaid` API object that renders only `options.diagrams`, with an optional package version. */
-export function createSlim(options: SlimOptions = {}, version?: string): Mermaid {
+export function createSlim(
+  options: SlimOptions = {},
+  version?: string,
+  layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>
+): Mermaid {
   const list = options.diagrams ?? [];
   const pairs: [string, unknown][] = Array.isArray(list)
     ? (list as readonly AnyPlugin[]).map((p) => [p.id, p])
@@ -125,7 +129,7 @@ export function createSlim(options: SlimOptions = {}, version?: string): Mermaid
   return createInstance(
     DETECTORS.map((e) => row(e, e.id === undefined ? undefined : given.get(e.id))),
     DETECTORS,
-    undefined,
+    layoutParts,
     version
   );
 }

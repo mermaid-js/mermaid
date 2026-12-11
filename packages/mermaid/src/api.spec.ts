@@ -876,6 +876,64 @@ describe('v12 init() and startOnLoad (#764, D643)', () => {
     expect(m.startOnLoad).toBe(false);
     m.contentLoaded();
     expect(queries).toEqual(['.mermaid']);
+
+    // Assigning mermaid.startOnLoad = true re-enables it even after initialize({ startOnLoad: false }).
+    m.startOnLoad = true;
+    expect(m.startOnLoad).toBe(true);
+    m.contentLoaded();
+    expect(queries).toEqual(['.mermaid', '.mermaid']);
+  });
+
+  it('snapshots live node collections in run() so DOM mutations do not skip later hosts', async () => {
+    const g = globalThis as { document?: unknown };
+    const prevDoc = g.document;
+    g.document = {
+      createElement: () => {
+        let html = '';
+        return {
+          set innerHTML(v: string) {
+            html = v;
+          },
+          get textContent() {
+            return html;
+          },
+        };
+      },
+    };
+    try {
+      const live: HTMLElement[] = [];
+      const makeHost = (src: string): HTMLElement => {
+        const attrs = new Map<string, string>();
+        let html = src;
+        return {
+          get innerHTML() {
+            return html;
+          },
+          set innerHTML(v: string) {
+            html = v;
+            // Simulate a live HTMLCollection gaining the inserted `<svg class="mermaid">`.
+            const svgEl = {
+              getAttribute: () => null,
+              setAttribute: () => undefined,
+              closest: () => ({}),
+            } as unknown as HTMLElement;
+            live.splice(1, 0, svgEl);
+          },
+          getAttribute: (k: string) => attrs.get(k) ?? null,
+          setAttribute: (k: string, v: string) => void attrs.set(k, v),
+          closest: () => null,
+        } as unknown as HTMLElement;
+      };
+      const hostA = makeHost(FLOW);
+      const hostB = makeHost(FLOW);
+      live.push(hostA, hostB);
+      const m = createMermaid();
+      await m.run({ nodes: live });
+      expect(hostA.innerHTML).toContain('<svg');
+      expect(hostB.innerHTML).toContain('<svg');
+    } finally {
+      g.document = prevDoc;
+    }
   });
 
   it('registers no load listener on import from npm, and attaches one on initialize({ startOnLoad: true }) (D913)', async () => {

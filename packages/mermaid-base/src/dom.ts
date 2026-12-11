@@ -198,13 +198,14 @@ function createStartOnLoad(
   run: (options?: RunOptions) => Promise<void>
 ): { contentLoaded: () => void; startOnLoad: StartOnLoadController } {
   let defaultOn = false;
+  let disabled = false;
   let propOn: boolean | undefined;
   let registered = false;
   let listening = false;
   let scheduled = false;
 
   const enabled = (): boolean =>
-    propOn !== false && (host.siteConfig().startOnLoad ?? propOn ?? defaultOn);
+    !disabled && (propOn ?? host.siteConfig().startOnLoad ?? defaultOn);
 
   function contentLoaded(): void {
     if (enabled()) void run({ suppressErrors: true });
@@ -248,8 +249,8 @@ function createStartOnLoad(
         sync();
       },
       setCdn(on) {
-        defaultOn = on;
-        if (!on) propOn = false;
+        if (on) defaultOn = true;
+        else disabled = true;
         sync();
       },
     },
@@ -266,14 +267,15 @@ export function createDomAdapter(host: DomHost): DomAdapter {
 
   async function runThrows(options: RunOptions): Promise<void> {
     const conf = host.siteConfig();
-    const nodes =
-      options.nodes ?? document.querySelectorAll<HTMLElement>(options.querySelector ?? '.mermaid');
+    // Snapshot `nodes` so mutations to a live HTMLCollection/NodeList cannot skip hosts.
+    const nodes = Array.prototype.slice.call(
+      options.nodes ?? document.querySelectorAll<HTMLElement>(options.querySelector ?? '.mermaid')
+    ) as HTMLElement[];
     // v12's InitIDGenerator counts from the seed's length when ids are deterministic; v13
     // always counts (v12's Date.now() ids could collide on one page).
     if (conf.deterministicIds) counter = conf.deterministicIDSeed?.length ?? 0;
     const errors: MermaidError[] = [];
-    for (let i = 0, len = nodes.length; i < len; i++) {
-      const el = nodes[i]!;
+    for (const el of nodes) {
       // v13's svg root has class `mermaid` too: a drawn diagram is never a source.
       if (el.getAttribute('data-processed') || el.closest('svg')) continue;
       el.setAttribute('data-processed', 'true');

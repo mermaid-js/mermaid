@@ -9,12 +9,13 @@ import {
   MermaidError,
   type ExtensionNeed,
   type LazyExtension,
+  type Resource,
   type ResourceRequest,
 } from '@mermaid-js/core';
 import type { Analysis } from './analysis-cache.ts';
 import type { ExtensionPlugin } from './api-types.ts';
 import type { Snapshot } from './config-snapshot.ts';
-import type { RegisteredExtension } from './registry.ts';
+import { layoutName, type RegisteredExtension } from './registry.ts';
 import type { Hooks, Session } from './session.ts';
 
 interface LazyState {
@@ -49,13 +50,7 @@ function makeRunner(k: Session, list: readonly ExtensionPlugin[], own?: Extensio
 export function rebuild(k: Session): void {
   const s = stateOf(k);
   k.extensionList = k.registry.extensions();
-  const eager: ExtensionPlugin[] = [];
-  for (const e of k.extensionList) {
-    if (isLazyExtension(e)) {
-      if (typeof e.needs !== 'function')
-        throw new TypeError(`Extension "${e.id}": needs must be a function`);
-    } else eager.push(e);
-  }
+  const eager = k.extensionList.filter((e): e is ExtensionPlugin => !isLazyExtension(e));
   s.claims = [...new Set(k.extensionList.flatMap((e) => e.claims ?? []))];
   const runner = makeRunner(k, eager);
   runner.claims = () => s.claims;
@@ -76,6 +71,7 @@ function requestOf(k: Session, a: Analysis, ascii: boolean, s: Snapshot): Resour
     deterministic: s.options.deterministic,
     labels: plugin.labels && (() => plugin.labels!(parse.model)),
     icons: plugin.icons && (() => plugin.icons!(parse.model)),
+    ast: plugin.leanParse ? undefined : () => a.full().ast,
   };
 }
 
@@ -99,10 +95,7 @@ export interface ResolvedLazy {
 
 function layoutExtensionOf(k: Session, a: Analysis, ascii: boolean): ExtensionPlugin | undefined {
   if (ascii || a.plugin.layoutKind !== 'graph') return undefined;
-  const raw = String(a.prepared.config.layout ?? 'layered');
-  const aliases = a.plugin.layoutEngine?.aliases;
-  const chosen = aliases && Object.hasOwn(aliases, raw) ? aliases[raw]! : raw;
-  return k.registry.layoutEntry(chosen)?.extension;
+  return k.registry.layoutEntry(layoutName(a.prepared.config, a.plugin))?.extension;
 }
 
 function runnerFor(
@@ -187,6 +180,17 @@ export function load(k: Session, id: string): Promise<void> {
   return p;
 }
 
+/** Resource loads provided by already-loaded lazy extensions for `kind` (used by `preload()`). */
+export function provided(k: Session, kind: Resource['kind']): readonly ExtensionNeed[] {
+  const state = stateOf(k);
+  const loaded: ExtensionPlugin[] = [];
+  for (const e of k.extensionList) {
+    const body = isLazyExtension(e) ? state.loaded.get(e) : undefined;
+    if (body) loaded.push(body);
+  }
+  return loaded.length === 0 ? [] : makeRunner(k, loaded).provided(kind);
+}
+
 /**
  * Loads `base` (layout, themes, diagram resources), any needed unloaded lazy extensions, and
  * active extension resources. When any lazy extension loads, runs a second pass so resources it
@@ -199,6 +203,9 @@ export async function prepare(
   s: Snapshot,
   base: Promise<void>
 ): Promise<void> {
+  // Observe `base` before evaluating `needs()` predicates so a throwing predicate never leaves a
+  // rejecting layout/theme loader as an unhandled rejection.
+  base.catch(() => undefined);
   const first = hooks(k, a, ascii, s);
   const hadMissingExt = first.needs.some((n) => n.resource.kind === 'extension');
   await Promise.all([base, ...first.needs.map((n) => n.load())]);
@@ -212,5 +219,6 @@ export interface LazyExtBackend {
   readonly rebuild: typeof rebuild;
   readonly hooks: typeof hooks;
   readonly load: typeof load;
+  readonly provided: typeof provided;
   readonly prepare: typeof prepare;
 }

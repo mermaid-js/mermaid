@@ -29,7 +29,6 @@ import {
   filesOf,
   formatKb,
   lazyTargets,
-  PACKAGES_DIR,
   runCdnBuildCli,
   writeCdnOutputs,
   type CdnFile,
@@ -42,9 +41,6 @@ const PACKAGE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 export const ESM_FILE = 'mermaid-max.esm.min.mjs';
 export const ESM_PLAIN_FILE = 'mermaid-max.esm.mjs';
-
-/** The module the rewritten lazy imports take their URLs from; `src/cdn.ts` sets its base. */
-const CDN_BASE_MODULE = join(PACKAGES_DIR, 'mermaid-base/src/cdn-base.ts');
 
 const ENTRY_BANNER =
   '/*! @mermaid-js/mermaid-max | MIT License | Bundles @braintree/sanitize-url (MIT) and ' +
@@ -128,7 +124,6 @@ export async function buildCdn(outdir: string = join(PACKAGE_DIR, 'dist')): Prom
     minNames,
     plainNames,
     anchorGroups: [targets],
-    cdnBaseModule: CDN_BASE_MODULE,
     pluginName: 'mermaid-max-cdn-imports',
     label: 'max cdn build',
     extraPlugins: [texDefaultFont],

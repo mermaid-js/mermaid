@@ -3,9 +3,10 @@
  * detectType, supportsFormat and the register functions. The v12 `mermaidAPI` object is
  * removed (R-API-5). `run` and `mount` are the DOM adapter (`@mermaid-js/mermaid-base`).
  */
-import type { LayoutLoader, Mermaid } from '@mermaid-js/mermaid-base';
+import type { Mermaid } from '@mermaid-js/mermaid-base';
 import { createInstance } from '@mermaid-js/mermaid-base/internal';
 import { FIRST_PARTY } from './generated/registry.gen.ts';
+import { LAYOUT_PARTS } from './layout-parts.ts';
 import { VERSION } from './version.ts';
 
 export {
@@ -57,12 +58,6 @@ export {
   type TextRenderResult,
   type Warning,
 } from '@mermaid-js/mermaid-base';
-
-/** First-party drawing parts loaded with a layout (spec #528, #651). */
-const LAYOUT_PARTS: Readonly<Record<string, LayoutLoader['loader']>> = {
-  // Flowchart's lane drawing, loaded with `swimlane` so a plain flowchart never loads it (R-PERF-1).
-  flowchartLanes: () => import('@mermaid-js/diagram-flowchart/lanes') as never,
-};
 
 /**
  * A new `mermaid` API object, with its own registry and defaults and every first-party diagram.

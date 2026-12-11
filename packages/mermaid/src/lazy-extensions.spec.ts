@@ -335,4 +335,113 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
     ]);
     await expect(m.render('x', FLOW)).rejects.toThrow(/expected-id.*other-id/);
   });
+
+  it('rejects malformed lazy extensions before storing so the registry is not poisoned', async () => {
+    const m = createMermaid();
+    await expect(
+      m.registerExternalDiagrams([
+        { id: 'no-needs', load: async () => ({ id: 'no-needs' }) } as never,
+      ])
+    ).rejects.toThrow(/needs must be a function/);
+    await expect(
+      m.registerExternalDiagrams([{ id: 'no-load', needs: () => true } as never])
+    ).rejects.toThrow(/load must be a function/);
+    // Subsequent valid registration and render succeed cleanly.
+    const res = await m.render('x', FLOW);
+    expect(res.svg).toContain('<svg');
+  });
+
+  it('does not leave an unhandled rejection when needs() throws while a layout loader rejects', async () => {
+    const m = createMermaid();
+    m.registerLayoutLoaders([
+      {
+        name: 'broken-layout',
+        loader: () => Promise.reject(new Error('layout load failed')),
+      },
+    ]);
+    await m.registerExternalDiagrams([
+      {
+        id: 'bad-needs',
+        needs: () => {
+          throw new Error('predicate boom');
+        },
+        load: async () => ({ id: 'bad-needs' }),
+      },
+    ]);
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown): void => void unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      await expect(
+        m.prepare(`---\nconfig:\n  layout: broken-layout\n---\n${FLOW}`)
+      ).rejects.toThrow(/bad-needs.*predicate boom/);
+      await new Promise((r) => setTimeout(r, 10));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+
+  it('preloads math resources provided by a lazy extension without activating its hooks on plain renders', async () => {
+    let engineLoaded = false;
+    let hookCalls = 0;
+    const makeLazyMath = (): LazyExtension => ({
+      id: 'lazy-math',
+      needs: (_parse, req) => req.labels?.().some((l) => l.includes('$$')) ?? false,
+      load: async () => ({
+        id: 'lazy-math',
+        postRender(tree) {
+          hookCalls++;
+          return tree;
+        },
+        inline: [
+          {
+            open: '$$',
+            close: '$$',
+            box: () =>
+              engineLoaded
+                ? {
+                    width: 20,
+                    height: 16,
+                    baseline: 12,
+                    node: { tag: 'rect', attrs: { width: 20, height: 16 } },
+                  }
+                : undefined,
+          },
+        ],
+        resources: {
+          provides: [{ kind: 'math', name: 'tex' }],
+          missing: (_parse, req) =>
+            !engineLoaded && (req.labels?.().some((l) => l.includes('$$')) ?? false)
+              ? [{ kind: 'math', name: 'tex' }]
+              : [],
+          load: async () => {
+            engineLoaded = true;
+          },
+        },
+      }),
+    });
+
+    const mathSrc = 'flowchart LR\n  A["$$x^2$$"] --> B\n';
+    const m = createMermaid();
+    await m.registerExternalDiagrams([makeLazyMath()]);
+    await m.preload({ types: ['flowchart'], extensions: ['lazy-math'], math: true });
+    expect(engineLoaded).toBe(true);
+    // Plain render does not activate the lazy extension's hooks.
+    expect(() => m.renderSync(FLOW)).not.toThrow();
+    expect(hookCalls).toBe(0);
+    // Math render succeeds synchronously with the preloaded engine.
+    expect(m.renderSync(mathSrc).warnings).toEqual([]);
+    expect(hookCalls).toBe(1);
+
+    // Subsequent preload({ math: true }) also finds an already-loaded lazy math extension.
+    engineLoaded = false;
+    const m2 = createMermaid();
+    await m2.registerExternalDiagrams([makeLazyMath()]);
+    await m2.preload({ types: ['flowchart'], extensions: ['lazy-math'] });
+    expect(engineLoaded).toBe(false);
+    await m2.preload({ math: true });
+    expect(engineLoaded).toBe(true);
+    expect(m2.renderSync(mathSrc).warnings).toEqual([]);
+  });
 });

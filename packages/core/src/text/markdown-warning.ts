@@ -149,74 +149,74 @@ const hasLink = (raw: string, images: boolean): boolean =>
 const hasMarkdown = (text: string, images: boolean): boolean =>
   hasPair(text) || hasLink(text, images);
 
-const RE_HTML_OPEN = /<(\/?)([a-z][a-z0-9]*)(?=[\s/>])/iy;
 // Known HTML elements outside core's SVG subset (`br`, `b`/`strong`, `i`/`em`, `u`/`ins`,
 // `s`/`strike`/`del`, `sub`, `sup`, `a`); `img` is checked separately against `imageLabels`.
 // cspell:disable-next-line
 const HTML_ONLY_TAGS = new Set(
-  'abbr article aside audio big blockquote button canvas caption center cite code col colgroup dd details dialog div dl dt embed figcaption figure font footer form h1 h2 h3 h4 h5 h6 header hr iframe input kbd label li main mark meter nav object ol option p picture pre progress q rp rt ruby samp script section select small source span style summary svg table tbody td textarea tfoot th thead tr ul var video wbr'.split(
+  'blockquote button code dd div dl dt font form h1 h2 h3 h4 h5 h6 header hr iframe input kbd label li main mark nav ol p pre script section small span style svg table tbody td th thead tr ul'.split(
     ' '
   )
 );
+const RE_HTML = /\$\$[\s\S]*?\$\$|`[^`\r\n]*`|(?<!<)<(\/?)([a-z][a-z0-9]*)(?=[\s/>])([^<>]*)>/gi;
+const RE_HTML_MD =
+  /\\[!-/:-@[-`{-~]|\$\$[\s\S]*?\$\$|`[^`\r\n]*`|(?<!<)<(\/?)([a-z][a-z0-9]*)(?=[\s/>])([^<>]*)>/gi;
 
-function isHtmlOnlyTag(
+function linkMetaToken(
+  line: string,
   i: number,
-  end: number,
-  close: string,
-  name: string,
-  images: boolean
-): boolean {
-  const tag = name.toLowerCase();
-  if (tag === 'img' ? images : !HTML_ONLY_TAGS.has(tag)) return false;
-  // Bare mixed-case `<Style>` / `<Script>` / `<Table>` is a generic type, not HTML (D619, D801).
-  const bare = !close && end === i + name.length + 2;
-  return !(bare && name !== tag && name !== name.toUpperCase());
-}
-
-function htmlTagEnd(text: string, from: number, lastGt: number): number {
-  if (from > lastGt) return -1;
-  let quote = '';
-  for (let i = from; i <= lastGt; i++) {
-    const ch = text[i] as string;
-    if (quote) {
-      if (ch === quote) quote = '';
-    } else if (ch === '"' || ch === "'") quote = ch;
-    else if (ch === '>') return i + 1;
-    else if (ch === '<') return -1;
+  marks: LineMarks
+): readonly [chunk: string, next: number] | undefined {
+  const ch = line[i] as string;
+  if (ch === '\\' && RE_ESCAPABLE.test(line[i + 1] ?? '')) return [line.slice(i, i + 2), i + 2];
+  if (ch === '`') {
+    const end = skipCodeSpan(line, i);
+    return [line.slice(i, end + 1), end + 1];
   }
-  return -1;
+  if (ch === '$') {
+    const end = mathEnd(line, i, ch);
+    return end > 0 ? [line.slice(i, end), end] : undefined;
+  }
+  if (ch === '[') {
+    const found = mdLinkAt(line, i, marks);
+    return found ? [found[0], found[3]] : undefined;
+  }
+  return undefined;
 }
 
-function htmlTagMatch(text: string, i: number, lastGt: number, images: boolean): number {
-  if (text[i - 1] === '<') return 0;
-  RE_HTML_OPEN.lastIndex = i;
-  const m = RE_HTML_OPEN.exec(text);
-  const end = m ? htmlTagEnd(text, RE_HTML_OPEN.lastIndex, lastGt) : -1;
-  if (end < 0) return 0;
-  return isHtmlOnlyTag(i, end, m![1] as string, m![2] as string, images) ? -1 : end;
+function stripMdLinkMetaLine(line: string): string {
+  if (!line.includes('](')) return line;
+  const marks: LineMarks = {};
+  let out = '';
+  for (let i = 0; i < line.length; ) {
+    const tok = linkMetaToken(line, i, marks);
+    if (tok) {
+      out += tok[0];
+      i = tok[1];
+    } else {
+      out += line[i++];
+    }
+  }
+  return out;
 }
 
-/** End index past a markdown escape, backtick code span, or `$$…$$` math span, or -1. */
-function skipNonHtmlSpan(text: string, i: number, ch: string, markdown: boolean): number {
-  if (markdown && ch === '\\' && RE_ESCAPABLE.test(text[i + 1] ?? '')) return i + 2;
-  const code = codeEnd(text, i, ch);
-  return code > 0 ? code : mathEnd(text, i, ch);
-}
+/** Drops Markdown link destinations and titles while keeping displayed link text for HTML checks. */
+const stripMdLinkMeta = (text: string): string =>
+  text.split('\n').map(stripMdLinkMetaLine).join('\n');
 
 /** Whether `text` contains an HTML tag outside core's SVG subset (or `<img>` while `!images`). */
 function hasHtmlOnlyTag(text: string, markdown: boolean, images: boolean): boolean {
-  const lastGt = text.includes('<') ? text.lastIndexOf('>') : -1;
-  if (lastGt < 0) return false;
-  for (let i = 0; i < text.length; ) {
-    const ch = text[i] as string;
-    const skip = skipNonHtmlSpan(text, i, ch, markdown);
-    if (skip > 0) {
-      i = skip;
-      continue;
-    }
-    const tag = ch === '<' ? htmlTagMatch(text, i, lastGt, images) : 0;
-    if (tag < 0) return true;
-    i = tag > 0 ? tag : i + 1;
+  if (!text.includes('<') || !text.includes('>')) return false;
+  const scan = markdown && text.includes('](') ? stripMdLinkMeta(text) : text;
+  const re = markdown ? RE_HTML_MD : RE_HTML;
+  re.lastIndex = 0;
+  for (let m = re.exec(scan); m; m = re.exec(scan)) {
+    const name = m[2];
+    if (name === undefined) continue;
+    const tag = name.toLowerCase();
+    if (tag === 'img' ? images : !HTML_ONLY_TAGS.has(tag)) continue;
+    // Bare mixed-case `<Style>` / `<Script>` / `<Table>` is a generic type, not HTML (D619, D801).
+    if (!m[1] && m[3] === '' && name !== tag && name !== name.toUpperCase()) continue;
+    return true;
   }
   return false;
 }
@@ -239,17 +239,13 @@ export const markdownOutside = (
 /** The part of a render's context {@link readLabel} reads. */
 export type MarkdownWarningContext = Pick<RenderContext, 'config' | 'warn' | 'inline'>;
 
-/** Contexts without `inline` that already emitted `HTML_NOT_RENDERED` during this render. */
-const htmlWarned = new WeakSet<MarkdownWarningContext>();
-
 /**
  * {@link labelSource} of `label` with `options` and `ctx.config`, giving the render its
  * {@link MARKDOWN_NOT_READ} warning when the label is plain and holds emphasis marks, a Markdown
  * link, or (when `ctx.config.imageLabels` is true) a Markdown image, and its
  * {@link HTML_NOT_RENDERED} warning when the label holds an HTML-only tag (or `<img>` while
  * `imageLabels` is off) in SVG output without a whole-label HTML provider. Call it for every
- * label, in place of `labelSource`. The render gets `HTML_NOT_RENDERED` once per context even
- * when `ctx.inline` is absent (direct core callers); `MARKDOWN_NOT_READ` deduplicates through
+ * label, in place of `labelSource`. Both warnings deduplicate once per render through
  * `ctx.inline.warn`, which the API always sets.
  */
 export function readLabel(
@@ -264,10 +260,8 @@ export function readLabel(
   if (
     !ctx.inline?.boxer &&
     !ctx.inline?.link?.ascii &&
-    (ctx.inline !== undefined || !htmlWarned.has(ctx)) &&
     hasHtmlOnlyTag(source.text, source.markup === 'markdown', images)
   ) {
-    if (ctx.inline === undefined) htmlWarned.add(ctx);
     warn(HTML_NOT_RENDERED);
   }
   return source;

@@ -45,8 +45,6 @@ export const IIFE_FILE = 'mermaid.min.js';
 export const IIFE_PLAIN_FILE = 'mermaid.js';
 export const CORE_FILE = 'mermaid.core.mjs';
 
-/** The module the rewritten lazy imports take their URLs from; `cdn.ts` sets its base. */
-const CDN_BASE_MODULE = join(PACKAGE_DIR, 'src/cdn-base.ts');
 const CORE_REEXPORT = "export * from './index.js';\nexport { default } from './index.js';\n";
 
 export interface CdnBuild {
@@ -131,7 +129,6 @@ export async function buildCdn(outdir: string = join(PACKAGE_DIR, 'dist')): Prom
       minNames,
       plainNames,
       anchorGroups: [targets, languages],
-      cdnBaseModule: CDN_BASE_MODULE,
       pluginName: 'mermaid-cdn-imports',
       label: 'cdn build',
     }),

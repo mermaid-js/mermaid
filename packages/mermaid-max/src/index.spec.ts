@@ -266,35 +266,49 @@ describe('@mermaid-js/mermaid-max pre-registered plugins and layouts (D910, D911
 
   it('loads none of the eight packages beyond loader entries on import and plain flowchart render, and registers no load listener', () => {
     const pkgDir = join(import.meta.dirname, '..');
+    const hookSrc = `
+      import { appendFileSync } from 'node:fs';
+      let logFile = '';
+      export function initialize(file) { logFile = file; }
+      export async function load(url, ctx, next) {
+        if (logFile) appendFileSync(logFile, url + '\\n');
+        return next(url, ctx);
+      }
+    `;
     const script = `
-      import { registerHooks } from 'node:module';
-      const loaded = [];
-      registerHooks({
-        load(url, ctx, next) {
-          loaded.push(url);
-          return next(url, ctx);
-        },
-      });
-      const listeners = [];
-      globalThis.window = {
-        addEventListener(type) { listeners.push('window:' + type); },
-      };
-      globalThis.document = {
-        readyState: 'loading',
-        addEventListener(type) { listeners.push('document:' + type); },
-      };
-      const { default: mermaid } = await import('@mermaid-js/mermaid-max');
-      const plain = await mermaid.render('x', 'flowchart LR\\n  A[Start] --> B(End)\\n');
-      const afterPlain = [...loaded];
-      await mermaid.render('x', '---\\nconfig:\\n  look: handDrawn\\n---\\nflowchart LR\\n  A --> B\\n');
-      const afterHandDrawn = loaded.slice(afterPlain.length);
-      process.stdout.write(JSON.stringify({
-        startOnLoad: mermaid.startOnLoad,
-        listeners,
-        warnings: plain.warnings,
-        afterPlain,
-        afterHandDrawn,
-      }));
+      import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+      import { register } from 'node:module';
+      import { tmpdir } from 'node:os';
+      import { join } from 'node:path';
+      const dir = mkdtempSync(join(tmpdir(), 'mermaid-max-load-'));
+      const logFile = join(dir, 'loaded.log');
+      writeFileSync(logFile, '');
+      const readLoaded = () => readFileSync(logFile, 'utf8').split('\\n').filter(Boolean);
+      try {
+        register('data:text/javascript,' + encodeURIComponent(${JSON.stringify(hookSrc)}), import.meta.url, { data: logFile });
+        const listeners = [];
+        globalThis.window = {
+          addEventListener(type) { listeners.push('window:' + type); },
+        };
+        globalThis.document = {
+          readyState: 'loading',
+          addEventListener(type) { listeners.push('document:' + type); },
+        };
+        const { default: mermaid } = await import('@mermaid-js/mermaid-max');
+        const plain = await mermaid.render('x', 'flowchart LR\\n  A[Start] --> B(End)\\n');
+        const afterPlain = readLoaded();
+        await mermaid.render('x', '---\\nconfig:\\n  look: handDrawn\\n---\\nflowchart LR\\n  A --> B\\n');
+        const afterHandDrawn = readLoaded().slice(afterPlain.length);
+        process.stdout.write(JSON.stringify({
+          startOnLoad: mermaid.startOnLoad,
+          listeners,
+          warnings: plain.warnings,
+          afterPlain,
+          afterHandDrawn,
+        }));
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     `;
     const run = spawnSync(
       process.execPath,
@@ -398,5 +412,17 @@ describe('@mermaid-js/mermaid-max pre-registered plugins and layouts (D910, D911
 
     await m.prepare(handSrc);
     expect(m.renderSync(handSrc, { id: 'x' }).warnings).toEqual([]);
+  });
+
+  it('renders layout: elk without caching unloaded lazy descriptors in layoutRunners', async () => {
+    const m = maxExports.createMermaid();
+    const elkSrc = `---\nconfig:\n  layout: elk\n---\n${PLAIN}`;
+    const r1 = await m.render('e1', elkSrc);
+    expect(r1.warnings).toEqual([]);
+    expect(r1.bindFunctions).toBeUndefined();
+    // A second ELK render reuses the cached layout runner cleanly without errors or spurious hooks.
+    const r2 = await m.render('e2', elkSrc);
+    expect(r2.warnings).toEqual([]);
+    expect(r2.bindFunctions).toBeUndefined();
   });
 });

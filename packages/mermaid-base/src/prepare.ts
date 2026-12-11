@@ -154,9 +154,20 @@ export async function preload(k: Session, req: PreloadRequest): Promise<void> {
   for (const t of req.types ?? []) loadType(k, tasks, t, ascii);
   for (const l of req.layouts ?? []) tasks.push(registry.loadLayout(l));
   loadThemes(tasks, req.themes ?? []);
-  // Extensions' resources by kind: `math: true` loads what a math extension provides (D178).
-  if (req.math) for (const n of k.hooks.provided('math')) tasks.push(n.load());
-  for (const id of req.extensions ?? []) tasks.push(k.lazy?.load(k, id));
+  const extLoads = (req.extensions ?? []).map((id) => k.lazy?.load(k, id));
+  // Extensions' resources by kind: `math: true` loads what eager and loaded lazy extensions provide (D178).
+  if (req.math) {
+    tasks.push(
+      Promise.all(extLoads).then(() =>
+        Promise.all([
+          ...k.hooks.provided('math').map((n) => n.load()),
+          ...(k.lazy?.provided(k, 'math') ?? []).map((n) => n.load()),
+        ])
+      )
+    );
+  } else {
+    tasks.push(...extLoads);
+  }
   for (const name of req.iconPacks ?? []) tasks.push(k.iconPacks.load(name));
   tasks.push(loadFontTables(k, k.site));
   try {

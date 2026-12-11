@@ -135,6 +135,67 @@ describe('@mermaid-js/plugin-interactions/loader (D911)', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it('loads on sequence details preceded by form feed and on external diagram AST callbacks', async () => {
+    // Form feed before `details` matches the sequence lexer's whitespace handling.
+    const ffSeq = 'sequenceDiagram\n  Alice->>Bob: Hello\n\fdetails Alice: info-el\n';
+    const { loader: seqLoader, spy: seqSpy } = spiedLoader();
+    const mSeq = createMermaid();
+    mSeq.initialize({ securityLevel: 'loose' });
+    await mSeq.registerExternalDiagrams([seqLoader]);
+    const rSeq = await mSeq.render('x', ffSeq);
+    expect(seqSpy).toHaveBeenCalledTimes(1);
+    expect(rSeq.bindFunctions).toBeTypeOf('function');
+
+    // External diagram with empty model and AST-level callback still triggers interactions.
+    const extDiagram: DiagramPlugin<Record<string, never>, undefined> = {
+      id: 'extcb',
+      layoutKind: 'custom',
+      detector: (t) => t.startsWith('extcb'),
+      parse: (text) => {
+        const cbNode = {
+          id: 'cb:1',
+          type: 'Click',
+          range: { start: 0, end: text.length },
+          callback: { targets: ['A'], name: 'callback' },
+        } as unknown as AstNode;
+        const ast: AstNode = {
+          id: 'doc',
+          type: 'Doc',
+          range: { start: 0, end: text.length },
+          children: [cbNode],
+        };
+        return { model: {}, ast, diagnostics: [], symbols: [], statements: [] };
+      },
+      render: (_m, _l, ctx: RenderContext, w: SvgWriter) => {
+        w.open('svg', {
+          xmlns: 'http://www.w3.org/2000/svg',
+          id: ctx.idPrefix,
+          viewBox: [0, 0, 10, 10],
+        });
+        w.leaf('g', { class: 'node', 'data-id': 'A' });
+        w.close();
+      },
+    };
+
+    const { loader: extLoader, spy: extSpy } = spiedLoader();
+    const mExt = createMermaid();
+    mExt.initialize({ securityLevel: 'loose' });
+    await mExt.registerExternalDiagrams([extDiagram, extLoader]);
+    const rExt = await mExt.render('x', 'extcb');
+    expect(extSpy).toHaveBeenCalledTimes(1);
+    expect(rExt.bindFunctions).toBeTypeOf('function');
+
+    const calls: unknown[][] = [];
+    g.callback = (...args: unknown[]) => calls.push(args);
+    const dom = mountedDom(rExt.svg);
+    rExt.bindFunctions!(dom.el);
+    dom
+      .groups('A')
+      .find((e) => (e.getAttribute('class') ?? '').split(' ').includes('node'))!
+      .click();
+    expect(calls).toEqual([['A']]);
+  });
+
   it('does not emit spurious data-ast on a leanParse diagram rendered after an interactive diagram', async () => {
     const leanDiagram: DiagramPlugin<{ ast: string }, undefined> = {
       id: 'leanplain',

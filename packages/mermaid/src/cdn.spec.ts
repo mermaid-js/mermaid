@@ -333,7 +333,7 @@ describe('the CDN entry (D163, D167)', () => {
     expect((await api.render('l', 'cdnlate y')).svg).toContain('cdnlate: y');
     try {
       api.initialize({ cdnBase: 'https://cdn.example/m/' });
-      expect((await import('./cdn-base.ts')).cdnUrl('chunks/x.mjs')).toBe(
+      expect((await import('@mermaid-js/mermaid-base/internal')).cdnUrl('chunks/x.mjs')).toBe(
         'https://cdn.example/m/chunks/x.mjs'
       );
     } finally {
@@ -342,7 +342,8 @@ describe('the CDN entry (D163, D167)', () => {
   });
 
   const here = new URL('./', import.meta.url).href;
-  const chunk = async () => (await import('./cdn-base.ts')).cdnUrl('chunks/x.mjs');
+  const chunk = async () =>
+    (await import('@mermaid-js/mermaid-base/internal')).cdnUrl('chunks/x.mjs');
 
   it('sets globalThis.mermaid and keeps the base in the build, not on the page', async () => {
     const cdn = await import('./cdn.ts');
@@ -476,12 +477,35 @@ describe('the CDN entry (D163, D167)', () => {
       expect(second.default).not.toBe(owner);
       expect(g.mermaid).toBe(owner);
       expect(second.default.startOnLoad).toBe(false);
+      // Automatic rendering stays disabled on the duplicate copy even if initialize/startOnLoad opts in.
+      second.initialize({ startOnLoad: true });
+      second.default.startOnLoad = true;
+      expect(second.default.startOnLoad).toBe(false);
       expect(added).toEqual([]);
       expect(removed).toEqual([]);
+      // Explicit render() still works on the duplicate copy.
+      expect((await second.render('dup', FLOW)).svg).toContain('<svg');
       expect(warn).toHaveBeenCalledWith(expect.stringMatching(/two copies of mermaid/));
     } finally {
       warn.mockRestore();
       delete g.window;
+    }
+  });
+
+  it('starts cleanly when globalThis.mermaid is null before CDN load', async () => {
+    const g = globalThis as { mermaid?: unknown; mermaidPlugins?: unknown };
+    const prevMermaid = g.mermaid;
+    const prevPlugins = g.mermaidPlugins;
+    g.mermaid = null;
+    delete g.mermaidPlugins;
+    try {
+      vi.resetModules();
+      const cdn = await import('./cdn.ts');
+      expect(g.mermaid).toBe(cdn.default);
+      expect(cdn.default.startOnLoad).toBe(true);
+    } finally {
+      g.mermaid = prevMermaid;
+      g.mermaidPlugins = prevPlugins;
     }
   });
 });

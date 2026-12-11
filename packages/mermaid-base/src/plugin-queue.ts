@@ -144,8 +144,7 @@ const CDN_COPY = 'mermaid:cdnCopy';
  */
 export function registerCdnGlobal(api: Mermaid): boolean {
   const g = globalThis as { mermaid?: Record<PropertyKey, unknown> };
-  const otherCopy =
-    g.mermaid !== undefined && g.mermaid !== (api as unknown) && g.mermaid[CDN_COPY] === true;
+  const otherCopy = g.mermaid !== (api as unknown) && g.mermaid?.[CDN_COPY] === true;
   const second = queueOwnedElsewhere() || otherCopy;
   if (second) {
     warnTwoCopies();

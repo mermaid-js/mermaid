@@ -34,6 +34,16 @@ describe('mermaid/slim', () => {
     expect((await m.render('s', FLOW)).svg).toBe((await createFull().render('s', FLOW)).svg);
   });
 
+  it('draws flowchart swimlane bodies in mermaid/slim without SWIMLANE_LANES_NOT_DRAWN', async () => {
+    const src =
+      '---\nconfig:\n  layout: swimlane\n---\nflowchart LR\n  subgraph LaneA\n    A --> B\n  end\n';
+    const m = createMermaid({ diagrams: [flowchart] });
+    const slimRes = await m.render('sl', src);
+    const fullRes = await createFull().render('sl', src);
+    expect(slimRes.warnings).toEqual([]);
+    expect(slimRes.svg).toBe(fullRes.svg);
+  });
+
   it('rejects a first-party type that was not passed with UNSUPPORTED_DIAGRAM', async () => {
     const e = await rejection(createMermaid().render('s', FLOW));
     expect(e.code).toBe('UNSUPPORTED_DIAGRAM');

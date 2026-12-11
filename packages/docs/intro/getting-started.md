@@ -358,6 +358,8 @@ To learn more about downloading and installing `Node.js` and `npm`, visit the [n
    - **Yarn:** `yarn add mermaid`
    - **pnpm:** `pnpm add mermaid`
 
+   > **v13 beta:** While v13 is in beta (`mermaid@latest` is v12), install with `@v13-beta` (e.g. `npm install mermaid@v13-beta`, `@mermaid-js/mermaid-base@v13-beta`, or `@mermaid-js/mermaid-max@v13-beta`).
+
 3. Choose a different distribution tier if you need a smaller install or full v12 plugin parity:
 
    | Package | What it includes | When to use it |

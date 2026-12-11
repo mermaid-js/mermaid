@@ -381,8 +381,7 @@ export function contextFor(
     if (code === 'HTML_NOT_RENDERED' && claims.includes('html-labels')) return;
     const has =
       code.endsWith('_NOT_RENDERED') &&
-      ((code.startsWith('H') && Boolean(ctx.inline.boxer)) ||
-        (code.startsWith('M') && providers.some((p) => p.open === '$$')) ||
+      ((code.startsWith('M') && providers.some((p) => p.open === '$$')) ||
         (code.startsWith('I') && (Boolean(ctx.icon) || claims.includes('icons'))));
     warnings.push(toWarning(w, registry.fragments(), has));
   };

@@ -363,15 +363,21 @@ const THEME_NAMES: ReadonlySet<string> = new Set(Object.keys(THEME_VARIABLE_TABL
 
 const HOOKS = ['postParse', 'postLayout', 'postRender', 'afterMount'] as const;
 
-function checkExtension(value: unknown): ExtensionPlugin {
-  const p = value as ExtensionPlugin;
+function checkExtension(value: unknown): RegisteredExtension {
+  const p = value as Record<string, unknown>;
   if (typeof value !== 'object' || value === null || typeof p.id !== 'string' || p.id === '')
     throw new TypeError('An extension plugin needs a non-empty string id');
   for (const h of HOOKS)
     if (p[h] !== undefined && typeof p[h] !== 'function')
       throw new TypeError(`Extension "${p.id}": ${h} must be a function`);
   if ('detector' in p) throw new TypeError(`Extension "${p.id}" must not have a detector`);
-  return p;
+  if ('load' in p || 'needs' in p) {
+    if (typeof p.load !== 'function')
+      throw new TypeError(`Extension "${p.id}": load must be a function`);
+    if (typeof p.needs !== 'function')
+      throw new TypeError(`Extension "${p.id}": needs must be a function`);
+  }
+  return value as RegisteredExtension;
 }
 
 /**
@@ -382,6 +388,10 @@ function checkExtension(value: unknown): ExtensionPlugin {
  */
 function checkLayoutExtension(value: unknown): ExtensionPlugin {
   const p = checkExtension(value);
+  if ('load' in p)
+    throw new TypeError(
+      `A layout extension "${p.id}" must not be lazy: register it with registerExternalDiagrams`
+    );
   for (const key of ['claims', 'inline', 'glyphs', 'resources'] as const)
     if (p[key] !== undefined)
       throw new TypeError(
@@ -706,7 +716,7 @@ export class Registry {
 
   /** Synchronously registers one eager or lazy extension (and its config fragment) in explicit order. */
   registerExtension(ext: RegisteredExtension): void {
-    const checked = checkExtension(ext as ExtensionPlugin);
+    const checked = checkExtension(ext);
     if (checked.config !== undefined) this.addFragment(checked.config);
     const at = this.explicitExtensions.findIndex((e) => e.id === checked.id);
     if (at >= 0) this.explicitExtensions[at] = checked;

@@ -233,6 +233,12 @@ export interface ResourceRequest {
    */
   labels?(): readonly string[];
   /**
+   * The diagram's full AST, when the plugin does not parse lean (`!plugin.leanParse`). Calling
+   * it parses on demand; lazy extensions should only invoke it as a fallback (e.g. external
+   * diagrams without known model fields).
+   */
+  ast?(): AstNode | undefined;
+  /**
    * The icon names the parsed diagram draws outside labels (`DiagramPlugin.icons`, D293), when its
    * plugin lists them.
    */

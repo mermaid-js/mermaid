@@ -21,6 +21,7 @@ import {
 
 export const REPO_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const PACKAGES_DIR = join(REPO_DIR, 'packages');
+const DEFAULT_CDN_BASE_MODULE = join(PACKAGES_DIR, 'mermaid-base/src/cdn-base.ts');
 
 const CDN_URL = '__mermaidCdnUrl';
 
@@ -234,7 +235,7 @@ export interface LazyEsmPairSpec {
   readonly minNames: ReadonlyMap<string, string>;
   readonly plainNames: ReadonlyMap<string, string>;
   readonly anchorGroups: readonly (readonly string[])[];
-  readonly cdnBaseModule: string;
+  readonly cdnBaseModule?: string;
   readonly pluginName: string;
   readonly label: string;
   readonly extraPlugins?: readonly Plugin[];
@@ -251,7 +252,7 @@ export async function buildLazyEsmPair(
     entry: spec.entry,
     outdir: spec.outdir,
     importers: spec.importers,
-    cdnBaseModule: spec.cdnBaseModule,
+    cdnBaseModule: spec.cdnBaseModule ?? DEFAULT_CDN_BASE_MODULE,
     pluginName: spec.pluginName,
     label: spec.label,
     extraPlugins: spec.extraPlugins,

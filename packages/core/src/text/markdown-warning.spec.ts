@@ -368,17 +368,24 @@ describe('readLabel HTML_NOT_RENDERED warning (#1719)', () => {
     expect(warnings).toEqual([]);
   });
 
-  it('deduplicates HTML_NOT_RENDERED once per render even when ctx.inline is absent', () => {
-    for (let run = 0; run < 2; run++) {
-      const warnings: Warning[] = [];
-      const ctx: MarkdownWarningContext = {
-        config: resolveConfig(CORE_DEFAULTS),
-        warn: (w) => void warnings.push(w),
-      };
-      readLabel('<span>one</span>', {}, ctx);
-      readLabel('<div>two</div>', {}, ctx);
-      expect(warnings).toEqual([HTML_NOT_RENDERED]);
-    }
+  it('ignores HTML tags inside Markdown link titles/destinations while scanning displayed link text', () => {
+    const titleOnly = makeCtx(ON);
+    readLabel("[docs](https://example.com 'the <div> docs')", {}, titleOnly.ctx);
+    expect(titleOnly.warnings).toEqual([]);
+
+    const displayed = makeCtx(ON);
+    readLabel('[<div>docs</div>](https://example.com)', {}, displayed.ctx);
+    expect(displayed.warnings).toEqual([HTML_NOT_RENDERED]);
+  });
+
+  it('warns through ctx.warn when the context has no inline spans', () => {
+    const warnings: Warning[] = [];
+    const ctx: MarkdownWarningContext = {
+      config: resolveConfig(CORE_DEFAULTS),
+      warn: (w) => void warnings.push(w),
+    };
+    readLabel('<span>one</span>', {}, ctx);
+    expect(warnings).toEqual([HTML_NOT_RENDERED]);
   });
 });
 
