@@ -437,3 +437,55 @@ describe('the CDN entry (D163, D167)', () => {
     }
   });
 });
+
+describe('src/cdn-iife.ts (D910)', () => {
+  it('sets globalThis.mermaid and connects the globalThis.mermaidPlugins queue', async () => {
+    const g = globalThis as { mermaid?: unknown; mermaidPlugins?: unknown[] };
+    const prevMermaid = g.mermaid;
+    const prevPlugins = g.mermaidPlugins;
+    delete g.mermaid;
+    g.mermaidPlugins = [textDiagram('iife-early', 'iife-early')];
+    try {
+      vi.resetModules();
+      await import('./cdn-iife.ts');
+      const api = g.mermaid as ReturnType<typeof createMermaid>;
+      expect(api).toBeDefined();
+      expect(api.startOnLoad).toBe(true);
+      expect((await api.render('i', 'iife-early hello')).svg).toContain('iife-early: hello');
+    } finally {
+      g.mermaid = prevMermaid;
+      g.mermaidPlugins = prevPlugins;
+    }
+  });
+
+  it('a second copy keeps off globalThis.mermaid, the queue and the startOnLoad run', async () => {
+    const g = globalThis as { window?: unknown; mermaid?: unknown; mermaidPlugins?: unknown };
+    const prevMermaid = g.mermaid;
+    const prevPlugins = g.mermaidPlugins;
+    delete g.mermaid;
+    delete g.mermaidPlugins;
+    const added: unknown[] = [];
+    const removed: unknown[] = [];
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      vi.resetModules();
+      await import('./cdn-iife.ts');
+      const owner = g.mermaid;
+      g.window = {
+        addEventListener: (_t: string, fn: unknown) => void added.push(fn),
+        removeEventListener: (_t: string, fn: unknown) => void removed.push(fn),
+      };
+      vi.resetModules();
+      await import('./cdn-iife.ts');
+      expect(g.mermaid).toBe(owner);
+      expect(added).toHaveLength(1);
+      expect(removed).toEqual(added);
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/two copies of mermaid/));
+    } finally {
+      warn.mockRestore();
+      delete g.window;
+      g.mermaid = prevMermaid;
+      g.mermaidPlugins = prevPlugins;
+    }
+  });
+});

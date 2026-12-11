@@ -1,6 +1,7 @@
 /**
- * The CDN build (D162, D163; spec #218 T6): the real esbuild build into a temporary directory.
- * The browser behaviour (loader, `cdnBase`, plugin queue) is in e2e/platform/cdn.spec.ts.
+ * The standard CDN build (D910, amending D162; D163): the real esbuild build into a temporary
+ * directory. The browser behaviour (standalone IIFE over HTTP & file://, lazy ESM, `cdnBase`,
+ * plugin queue) is in e2e/platform/cdn.spec.ts.
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,8 +11,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   buildCdn,
   closureGzip,
+  CORE_FILE,
   ESM_FILE,
-  LOADER_FILE,
+  ESM_PLAIN_FILE,
+  IIFE_FILE,
+  IIFE_PLAIN_FILE,
   type CdnBuild,
 } from '../scripts/cdn-build.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
@@ -57,28 +61,36 @@ let out: CdnBuild;
 beforeAll(async () => {
   out = await buildCdn(mkdtempSync(join(tmpdir(), 'mermaid-cdn-')));
   console.log(
-    `CDN build: ${ESM_FILE} closure ${out.esmClosureGzip} B gz, ${LOADER_FILE} ${out.loaderGzip} B gz`
+    `CDN build: ${ESM_FILE} closure ${out.esmClosureGzip} B gz, ${IIFE_FILE} ${out.iifeGzip} B gz`
   );
 }, 60_000);
 
 const file = (path: string) => out.files.find((f) => f.path === path);
 const read = (path: string) => readFileSync(join(out.outdir, path), 'utf8');
-/** The ESM entry and every file it imports statically, transitively. */
-function staticClosure(): Set<string> {
+/** `root` and every file it imports statically, transitively. */
+function staticClosure(root: string = ESM_FILE): Set<string> {
   const seen = new Set<string>();
   const visit = (p: string): void => {
     if (seen.has(p)) return;
     seen.add(p);
     for (const i of file(p)?.imports ?? []) visit(i);
   };
-  visit(ESM_FILE);
+  visit(root);
   return seen;
 }
 
-describe('the CDN build (D162)', () => {
+describe('the CDN build (D910, amending D162)', () => {
+  it('emits all five v12 CDN filenames', () => {
+    for (const name of [IIFE_PLAIN_FILE, IIFE_FILE, ESM_PLAIN_FILE, ESM_FILE, CORE_FILE]) {
+      expect(existsSync(join(out.outdir, name)), name).toBe(true);
+      expect(file(name), name).toBeDefined();
+    }
+  });
+
   it('gives every first-party diagram, its ascii and language entries a stable chunk', () => {
     for (const id of ids) {
       expect(file(`${chunk(id)}.mjs`), id).toBeDefined();
+      expect(file(`chunks/esm/${packageDir.get(id) ?? `diagram-${id}`}.mjs`), id).toBeDefined();
       if (withLanguage.has(id)) expect(file(`${chunk(id)}-language.mjs`), id).toBeDefined();
     }
     // Every registered diagram except zenuml (SVG-only) exports `./language`.
@@ -88,28 +100,42 @@ describe('the CDN build (D162)', () => {
     expect(file('chunks/core-theme-specs-dark.mjs')).toBeDefined();
   });
 
-  it('keeps diagrams, text output and other themes out of the ESM entry static closure', () => {
-    const seen = staticClosure();
-    expect([...seen].filter((p) => !/^(?:mermaid\.esm\.min\.mjs|chunks\/chunk-)/.test(p))).toEqual(
-      []
-    );
-    const entries = new Set([...seen].map((p) => file(p)?.entryPoint).filter(Boolean));
-    expect(entries).toEqual(new Set(['packages/mermaid/src/cdn.ts']));
+  it('keeps diagrams, text output and other themes out of the ESM entries static closures', () => {
+    const seenMin = staticClosure(ESM_FILE);
+    expect(
+      [...seenMin].filter((p) => !/^(?:mermaid\.esm\.min\.mjs|chunks\/chunk-)/.test(p))
+    ).toEqual([]);
+    const entriesMin = new Set([...seenMin].map((p) => file(p)?.entryPoint).filter(Boolean));
+    expect(entriesMin).toEqual(new Set(['packages/mermaid/src/cdn.ts']));
+
+    const seenPlain = staticClosure(ESM_PLAIN_FILE);
+    expect(
+      [...seenPlain].filter((p) => !/^(?:mermaid\.esm\.mjs|chunks\/esm\/chunk-)/.test(p))
+    ).toEqual([]);
+    const entriesPlain = new Set([...seenPlain].map((p) => file(p)?.entryPoint).filter(Boolean));
+    expect(entriesPlain).toEqual(new Set(['packages/mermaid/src/cdn.ts']));
+    expect(read(ESM_PLAIN_FILE).length).toBeGreaterThan(read(ESM_FILE).length);
   });
 
   it('loads every lazy chunk from cdnBase, never relative to the importing file', () => {
     expect(out.files.filter((f) => f.lazy.length > 0)).toEqual([]);
-    const entry = [...new Set([ESM_FILE, ...(file(ESM_FILE)?.imports ?? [])])].map(read).join('');
-    expect(entry).toContain('"chunks/diagram-flowchart.mjs"');
+    const entryMin = [...new Set([ESM_FILE, ...(file(ESM_FILE)?.imports ?? [])])]
+      .map(read)
+      .join('');
+    expect(entryMin).toContain('"chunks/diagram-flowchart.mjs"');
     // The base lives in the build (cdn-base.ts), never on the page.
-    expect(entry).not.toContain('Symbol.for(');
+    expect(entryMin).not.toContain('Symbol.for(');
+    const entryPlain = [...new Set([ESM_PLAIN_FILE, ...(file(ESM_PLAIN_FILE)?.imports ?? [])])]
+      .map(read)
+      .join('');
+    expect(entryPlain).toContain('"chunks/esm/diagram-flowchart.mjs"');
     const manifest = JSON.parse(
       readFileSync(new URL('../package.json', import.meta.url), 'utf8')
     ) as Record<string, string>;
-    // A bare package URL (unpkg, jsDelivr) serves the classic loader, as in v12.
+    // A bare package URL (unpkg, jsDelivr) serves the classic single-file bundle, as in v12.
     expect([manifest.unpkg, manifest.jsdelivr]).toEqual([
-      `./dist/${LOADER_FILE}`,
-      `./dist/${LOADER_FILE}`,
+      `./dist/${IIFE_FILE}`,
+      `./dist/${IIFE_FILE}`,
     ]);
   });
 
@@ -121,15 +147,43 @@ describe('the CDN build (D162)', () => {
     expect(closure).not.toContain('plugin-autoload');
   });
 
-  it('ships a loader with no imports of its own', () => {
-    expect(file(LOADER_FILE)).toMatchObject({ imports: [], lazy: [] });
-    expect(read(LOADER_FILE)).toContain(ESM_FILE);
+  it('ships self-contained classic IIFE files with third-party notices and no external loads (D910)', () => {
+    for (const name of [IIFE_PLAIN_FILE, IIFE_FILE]) {
+      expect(file(name), name).toMatchObject({ imports: [], lazy: [] });
+      const text = read(name);
+      const bannerEnd = text.indexOf('*/');
+      expect(bannerEnd, `${name} should start with a legal notice banner`).toBeGreaterThan(0);
+      const banner = text.slice(0, bannerEnd + 2);
+      const code = text.slice(bannerEnd + 2);
+      expect(code.includes(ESM_FILE), `${name} code must not reference ${ESM_FILE}`).toBe(false);
+      expect(code.includes('chunks/diagram-'), `${name} code must not reference chunks/`).toBe(
+        false
+      );
+      expect(/\bimport\s*\(/.test(code), `${name} code must have no dynamic import()`).toBe(false);
+      // Third-party notices stay inside the standalone classic bundles.
+      for (const notice of [
+        'd3-sankey',
+        'd3-hierarchy',
+        'venn.js',
+        '@braintree/sanitize-url',
+        'BSD 3-Clause License',
+        'ISC License',
+      ]) {
+        expect(banner.includes(notice), `${name} banner should credit ${notice}`).toBe(true);
+      }
+    }
+    expect(read(IIFE_PLAIN_FILE).length).toBeGreaterThan(read(IIFE_FILE).length);
+  });
+
+  it('ships mermaid.core.mjs as a thin ESM re-export of ./index.js', () => {
+    const coreText = read(CORE_FILE);
+    expect(coreText).toContain("export * from './index.js';");
+    expect(coreText).toContain("export { default } from './index.js';");
   });
 
   it('keeps the ESM entry and its static imports within the core budget (R-PERF-8)', () => {
     expect(out.esmClosureGzip).toBe(closureGzip(out.files, ESM_FILE));
     expect(out.esmClosureGzip).toBeLessThanOrEqual(budget.core.gzipBytes);
-    expect(out.loaderGzip).toBeLessThan(out.esmClosureGzip);
   });
 
   it('ships no .map files and no sourceMappingURL comments (mermaid-js/mermaid-v13#1718)', () => {

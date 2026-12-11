@@ -2,21 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>CDN: data-cdn-base</title>
+    <title>CDN: mirror</title>
   </head>
   <body>
-    <!-- The loader comes from %CDN%; data-cdn-base moves the whole build to %OTHER%. -->
+    <!-- Loading mermaid.esm.min.mjs from %OTHER% serves the whole lazy build from there, once. -->
     <pre class="mermaid">
 flowchart LR
   A[Start] --> B{Choice}
   B --> C[Done]
     </pre>
-    <script
-      src="%CDN%/mermaid/dist/mermaid.min.js"
-      data-cdn-base="%OTHER%/mermaid/dist?v=1#mirror"
-    ></script>
-    <script>
-      mermaid.initialize({ startOnLoad: true });
+    <script type="module">
+      import '%OTHER%/mermaid/dist/mermaid.esm.min.mjs';
     </script>
   </body>
 </html>

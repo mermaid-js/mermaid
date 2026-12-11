@@ -67,7 +67,7 @@ function register(api: Mermaid, item: unknown, options?: AddOptions): void {
 }
 
 /** Warns, once per build copy, that a second copy of mermaid is on the page. */
-export function warnTwoCopies(): void {
+function warnTwoCopies(): void {
   if (warnedCopies) return;
   warnedCopies = true;
   console.warn(
@@ -77,9 +77,7 @@ export function warnTwoCopies(): void {
 }
 
 /** Whether another copy of the build connected the queue of `scope` (it warns once). */
-export function queueOwnedElsewhere(
-  scope: PluginQueueScope = globalThis as PluginQueueScope
-): boolean {
+function queueOwnedElsewhere(scope: PluginQueueScope = globalThis as PluginQueueScope): boolean {
   const queue = scope.mermaidPlugins as { [OWNER]?: unknown } | undefined;
   const owner = Array.isArray(queue) ? queue[OWNER] : undefined;
   if (owner === undefined || owner === COPY) return false;
@@ -132,4 +130,30 @@ export function connectPluginQueue(
   });
   take(queue.splice(0));
   return true;
+}
+
+/** Marks the default API object of a CDN build copy, as `globalThis.mermaid`. */
+const CDN_COPY = 'mermaid:cdnCopy';
+
+/**
+ * Registers `api` as `globalThis.mermaid` and connects `globalThis.mermaidPlugins`. When another
+ * copy of the build already owns the page, warns once, detaches `api.contentLoaded` from
+ * `window` `load`, and returns `true` (a second copy).
+ */
+export function registerCdnGlobal(api: Mermaid): boolean {
+  const g = globalThis as { mermaid?: Record<PropertyKey, unknown> };
+  const otherCopy =
+    g.mermaid !== undefined && g.mermaid !== (api as unknown) && g.mermaid[CDN_COPY] === true;
+  const second = queueOwnedElsewhere() || otherCopy;
+  if (second) {
+    warnTwoCopies();
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function')
+      window.removeEventListener('load', api.contentLoaded, false);
+    api.contentLoaded = () => undefined;
+    return true;
+  }
+  Object.defineProperty(api, CDN_COPY, { value: true });
+  g.mermaid = api as never;
+  connectPluginQueue(api);
+  return false;
 }
