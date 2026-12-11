@@ -34,7 +34,7 @@ Event modeling reads its own 14 flat theme variables, v12's names (`emUiFill`, `
 `emSwimlaneBackgroundStroke`, `emRelationStroke`, `emArrowhead`), and one new one, `emTextColor`
 (core's `textColor`), for box and lane text, which v12 left to the page's colour. Every light
 theme of every family draws v12 `default`'s values, relations in the theme's line colour
-(`canvasLineColor`: `lineColor`, which `default` and `dark` keep under an override, as v12 does,
+(`canvasLineColor`: `lineColor`, which `classic` and `classic-dark` keep under an override, as v12 does,
 D656), and arrowheads inheriting `emRelationStroke` (D814); the dark themes draw v12 `dark`'s.
 An author's value is drawn as given in every theme, as in v12; overriding `emRelationStroke`
 alone also recolours arrowheads unless `emArrowhead` is set explicitly (D814); the author's
@@ -43,9 +43,9 @@ alone also recolours arrowheads unless `emArrowhead` is set explicitly (D814); t
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
-| `neo-dark` | No `em*` variables: the renderer's light fallbacks (`default`'s pastels, `rgb(250,250,250)` lanes) and `#000` relations and arrowheads | `dark`'s values (`#2d2d2d` UI boxes, the darker kind colours, lanes 5% and 12% lighter than the background) and `lineColor` relations | D527, D333 |
-| `redux-dark` | The same light fallbacks and `#000` relations | `dark`'s values and `lineColor` | D527, D333 |
-| `redux-dark-color` | The same light fallbacks and `#000` relations | `dark`'s values and `lineColor` | D527, D333 |
+| `neo-dark` | No `em*` variables: the renderer's light fallbacks (`default`'s pastels, `rgb(250,250,250)` lanes) and `#000` relations and arrowheads | `classic-dark`'s values (`#2d2d2d` UI boxes, the darker kind colours, lanes 5% and 12% lighter than the background) and `lineColor` relations | D527, D333 |
+| `redux-dark` | The same light fallbacks and `#000` relations | `classic-dark`'s values and `lineColor` | D527, D333 |
+| `redux-dark-color` | The same light fallbacks and `#000` relations | `classic-dark`'s values and `lineColor` | D527, D333 |
 | Every theme | Box and lane text in the page's colour (black on a dark lane in `dark`) | `emTextColor`, core's `textColor` | D527 |
 | Every theme | Overriding `emRelationStroke` alone left arrowheads at the theme's `lineColor` | `emArrowhead` defaults to `emRelationStroke`; an explicit `emArrowhead` still wins | D814 |
 
@@ -61,6 +61,7 @@ relations) are kept.
 | `<defs>` with `<marker id="em-arrowhead-<id>">` and `marker-end` on every relation | No `<defs>`, `<marker>` or `marker-end`: each `path.em-relation` is followed by its own `<polygon>` head (v12's `0 0, 10 3.5, 0 7`, filled `emArrowhead`). The only ids are `<id>-title` and `<id>-desc`, from `accTitle` and `accDescr` | R-SEC-2, D133 |
 | Box text in a `foreignObject` holding XHTML `div`s and `span`s | SVG `<text>` and `<tspan>` through core label layout: the bold name centred, the data in mono, left-aligned, its indentation kept; data is text, never HTML | R-SEC-2, D523 |
 | Lane labels as HTML-less `<text>` at (30, `y + 30`) in the page's colour | `<text>` start-anchored at the same point, bold, filled `emTextColor` | D527 |
+| One look in every theme: a bold name, 3 px box corners | The same in every v12 theme. The new `default` and `dark` draw a box as a tint with an outline in its kind's colour, 8 px corners, a name that is not bold and a small, quiet lane label. A name is measured in the weight it is drawn in, so a box can be narrower there | D909 |
 | Text at v12's 16 px | Text in `emTextColor` at the theme's `fontSize` | D527 |
 | A self relation drew a straight line through its box | A 4-point path under the box's bottom right corner, as is a relation under its row (one that skips boxes of its lane); every other relation is `M…L…`, as v12, ending at its head's tip | D521, D659 |
 | Relations were always straight lines, or right-angled routes under a row; no curve key | Unset, the same lines and heads, byte for byte. The new `eventmodeling.curve`, then the new top-level `curve`, draw every relation between frames with `flowchart.curve`'s names (`linear`, `step`, `rounded`, `basis`, …): the line stops at the head's base and the head follows the end of the drawn line. A relation from a frame to itself keeps its loop whatever the curve. An unknown name draws `rounded` with one `CURVE_UNKNOWN` warning. Event modeling has no text output | D733, D760 |

@@ -12,9 +12,9 @@ Venn diagrams show relationships between sets using overlapping circles.
 
 ## Default theme and look (v12.0.0+)
 
-Venn diagrams use the `redux-color` theme and the `neo` look by default. Not every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the list and
-for the order in which Mermaid decides.
+Venn diagrams use the `default` theme and the `neo` look by default. Every diagram type
+draws in the `default` theme — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for
+the order in which Mermaid decides.
 
 The same diagram, drawn both ways:
 
@@ -40,7 +40,7 @@ in a diagram's front matter draws it the way Mermaid did before:
 ```mermaid-example
 ---
 config:
-  theme: default
+  theme: classic
   look: classic
 ---
 venn-beta
@@ -55,7 +55,7 @@ venn-beta
 ```
 
 Passing the same two keys to `mermaid.initialize()` does it for every diagram on the page,
-and scoping them to one diagram type — `mermaid.initialize({ venn: { theme: 'default', look: 'classic' } })` —
+and scoping them to one diagram type — `mermaid.initialize({ venn: { theme: 'classic', look: 'classic' } })` —
 does it for that type alone.
 
 ## Syntax
