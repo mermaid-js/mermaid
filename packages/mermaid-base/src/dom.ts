@@ -10,7 +10,12 @@
  * - The browser measurer is `canvasMeasurer` (selected in `selectMeasurer`); a host's
  *   `--mermaid-fontFamily` on the element is what the svg draws with, so it is measured too.
  */
-import { renderErrorSvg, type MermaidError, type MountContext } from '@mermaid-js/core';
+import {
+  renderErrorSvg,
+  type MermaidError,
+  type MountContext,
+  type Warning,
+} from '@mermaid-js/core';
 import type { MermaidConfig } from '@mermaid-js/core/config';
 import { resolveFontFamily } from '@mermaid-js/core/text';
 import type { Prepared, RenderResult, SvgRenderOptions } from './api-types.ts';
@@ -67,7 +72,7 @@ export interface DomHost {
   siteConfig(): Readonly<MermaidConfig>;
   onParseError(error: MermaidError): void;
   /** Package version for the error image. */
-  readonly version: string;
+  readonly version?: string;
 }
 
 /** Methods returned by {@link createDomAdapter}. */
@@ -167,16 +172,23 @@ function runMount(
   };
 }
 
+/** Surfaces v12-upgrade feature warnings to the console in `run()`, which returns no result (#1719). */
+function logUpgradeWarnings(warnings: readonly Warning[]): void {
+  for (const w of warnings) {
+    if (w.code.endsWith('_NOT_RENDERED')) console.warn(`mermaid: ${w.message}`);
+  }
+}
+
+function showError(el: Element, error: MermaidError, suppress: unknown, version = ''): void {
+  if (!suppress) el.innerHTML = renderErrorSvg(error, { version });
+}
+
 export function createDomAdapter(host: DomHost): DomAdapter {
   let counter = 0;
 
   async function draw(text: string, options: SvgRenderOptions): Promise<RenderResult> {
     await host.prepare(text, options);
     return host.renderSync(text, options);
-  }
-
-  function showError(el: Element, error: MermaidError, suppress: unknown): void {
-    if (!suppress) el.innerHTML = renderErrorSvg(error, { version: host.version });
   }
 
   async function runThrows(options: RunOptions): Promise<void> {
@@ -199,11 +211,12 @@ export function createDomAdapter(host: DomHost): DomAdapter {
         result = await draw(text, { id, config: fontConfig(el, undefined) });
       } catch (e) {
         const error = toMermaidError(e);
-        showError(el, error, conf.suppressErrorRendering);
+        showError(el, error, conf.suppressErrorRendering, host.version);
         errors.push(error);
         host.onParseError(error);
         continue;
       }
+      logUpgradeWarnings(result.warnings);
       try {
         el.innerHTML = result.svg;
         if (options.postRenderCallback) await options.postRenderCallback(id);
@@ -274,7 +287,7 @@ export function createDomAdapter(host: DomHost): DomAdapter {
         if (!destroyed) {
           const suppress =
             options.config?.suppressErrorRendering ?? host.siteConfig().suppressErrorRendering;
-          showError(el, error, suppress);
+          showError(el, error, suppress, host.version);
           if (!suppress) shown = undefined;
         }
         throw error;

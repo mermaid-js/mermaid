@@ -16,6 +16,45 @@ variable is in [theme-variables.md](./theme-variables.md).
 > until its package is ported. Some replacements named here are not released yet; they are
 > marked _(later in M1)_ or with their milestone.
 
+## CDN users
+
+If your page loads Mermaid from a CDN without pinning a version (such as
+`https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js`), upgrading to v13 changes which
+optional features are bundled: plain `mermaid` includes all 34 first-party diagram types, but no
+extension plugins (no HTML labels, math, icons, hand-drawn look, click callbacks or extra layout
+engines; D908).
+
+- **Pin v12 if you need time to migrate.** Point your `<script>` tag at `mermaid@12` (for example
+  `https://cdn.jsdelivr.net/npm/mermaid@12/dist/mermaid.min.js`) to keep v12 behaviour unchanged.
+- **Recommended CDN entry (lazy ES module):** load `mermaid@13/dist/mermaid.esm.min.mjs`
+  (`startOnLoad` is on by default in the CDN builds, D911). It loads only core up front and fetches
+  each diagram chunk from `chunks/` on first use (D910).
+- **Classic `<script>` compatibility (`mermaid.min.js` / `mermaid.js`):** v13 keeps single-file
+  classic IIFE bundles with every first-party diagram type and no lazy chunks so existing script
+  tags, `file://` pages and non-ESM hosts keep working (D910, amends D162). They hold no extension
+  plugins; new pages should use the lazy ES module entry above.
+- **Need v12's built-in plugins? Switch to `@mermaid-js/mermaid-max`.** Load the lazy ES module
+  build from `@mermaid-js/mermaid-max` (for example
+  `https://cdn.jsdelivr.net/npm/@mermaid-js/mermaid-max/dist/mermaid-max.esm.min.mjs`). It starts
+  as light as `mermaid` and loads HTML labels, math, icons, hand-drawn look, click callbacks and
+  optional layouts (`elk`, `tidy-tree`, `grid`) on first use (D908, D909). HTML labels are installed
+  and off by default in `mermaid-max`; call `mermaid.initialize({ htmlLabels: true })` to enable
+  them (diagram text cannot enable them, D909).
+- **Why a diagram warned in the console.** Plain `mermaid` logs a console warning in `run()` (and
+  returns a warning diagnostic in `RenderResult.warnings`) once per render when a diagram uses a
+  v12 feature that needs a plugin or opt-in:
+  - **`HTML_NOT_RENDERED`:** SVG labels natively draw `<br>`, `<b>`/`<strong>`, `<i>`/`<em>`,
+    `<u>`/`<ins>`, `<s>`/`<strike>`/`<del>`, `<sub>`, `<sup>`, and `<a>` links (D801, D907). Other
+    HTML tags (`<span>`, `<div>`, `<table>`, …) are shown as written text; switch to
+    `@mermaid-js/mermaid-max` (with `htmlLabels: true`) or register `@mermaid-js/plugin-html-labels`.
+    For `<img>` tags in SVG labels without the HTML labels plugin, call
+    `mermaid.initialize({ imageLabels: true })` (D904).
+  - **`MATH_NOT_RENDERED`:** `$$…$$` TeX math is shown as written without a math plugin. Switch to
+    `@mermaid-js/mermaid-max` or register `@mermaid-js/plugin-math` ([Math](#math)).
+  - **`ICON_NOT_RENDERED`:** `fa:fa-…` and icon shapes are not drawn by Font Awesome CSS. Switch to
+    `@mermaid-js/mermaid-max` (or register `@mermaid-js/plugin-icons`) and register an Iconify pack
+    such as `@iconify-json/fa6-solid` via `mermaid.registerIconPacks(...)` ([Icons](#icons)).
+
 ## At a glance
 
 What most integrators have to change:

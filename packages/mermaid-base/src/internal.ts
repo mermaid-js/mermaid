@@ -20,7 +20,7 @@ export {
   type TextConfigs,
 } from './config-snapshot.ts';
 export { addDiscovered, type DiscoveredPlugin } from './discovery.ts';
-export { dedent } from './dom.ts';
+export { createDomAdapter, dedent } from './dom.ts';
 export { DETECTORS } from './generated/detectors.gen.ts';
 export { createSlim } from './index.ts';
 export { connectPluginQueue, queueOwnedElsewhere, warnTwoCopies } from './plugin-queue.ts';
