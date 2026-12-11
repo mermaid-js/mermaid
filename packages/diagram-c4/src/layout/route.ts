@@ -206,18 +206,55 @@ export class Work {
   }
 }
 
+/** A point `Lanes.mark` returns, for `Lanes.fork`. */
+export interface Mark {
+  readonly upright: number;
+  readonly level: number;
+  readonly claims: readonly (readonly [Outline, number])[];
+}
+
 /**
  * What the routes drawn so far take up, so that the next keeps apart from them: upright
  * stretches as x, top, bottom; level ones as y, left, right; and where lines leave or reach each
  * side of a shape. Each scan is charged to `work`.
  */
 export class Lanes {
-  private readonly upright: number[] = [];
-  private readonly level: number[] = [];
-  private readonly frames: [number[], number[]] = [[], []];
-  private readonly taken = new Map<Outline, number[]>();
+  private upright: number[] = [];
+  private level: number[] = [];
+  private frames: [number[], number[]] = [[], []];
+  private taken = new Map<Outline, number[]>();
 
   constructor(readonly work: Work) {}
+
+  /** How far the lanes are filled, and the claims on the two ends of the next route. */
+  mark(ends: readonly Outline[]): Mark {
+    return {
+      upright: this.upright.length,
+      level: this.level.length,
+      claims: ends.map((box) => [box, this.taken.get(box)?.length ?? 0] as const),
+    };
+  }
+
+  /** A copy of the lanes as they stood at `mark`, to try another way for the same relation. */
+  fork({ upright, level, claims }: Mark): Lanes {
+    const out = new Lanes(this.work);
+    out.upright = this.upright.slice(0, upright);
+    out.level = this.level.slice(0, level);
+    out.frames = this.frames;
+    // One route claims places on its two ends alone, so the other claim lists are shared.
+    out.taken = new Map(this.taken);
+    for (const [box, length] of claims)
+      out.taken.set(box, this.taken.get(box)?.slice(0, length) ?? []);
+    this.work.charge((upright + level) / 3 + this.taken.size);
+    return out;
+  }
+
+  /** Takes on what a fork of these lanes ended up with. */
+  adopt(fork: Lanes): void {
+    this.upright = fork.upright;
+    this.level = fork.level;
+    this.taken = fork.taken;
+  }
 
   free(upright: boolean, at: number, a0: number, a1: number): boolean {
     const lo = Math.min(a0, a1);
@@ -555,6 +592,8 @@ export interface RouteOptions {
   readonly loop?: LoopPlace;
   /** Undefined once the budget is spent: the line goes straight. */
   readonly others?: readonly Outline[];
+  /** Boundary header text, which a line keeps off where it can do so cleanly (#997). */
+  readonly headers?: readonly Outline[];
   readonly lanes: Lanes;
 }
 
@@ -565,10 +604,40 @@ export interface RouteOptions {
  * budget). `lanes` holds what the routes before it take up, so that this one keeps apart from them.
  */
 export function route(a: Outline, b: Outline, options: RouteOptions): Route {
-  const { shift, others, lanes } = options;
+  const { shift, others, headers = [], lanes } = options;
   if (a === b) return loop(a, options.loop ?? ONE_LOOP);
-  const line = connect(a, b, shift);
-  return (others && around({ a, b, others, lanes, line })) ?? straight(line, shift, lanes);
+  const along = (blocks: readonly Outline[] | undefined, on: Lanes): Route => {
+    const line = connect(a, b, shift);
+    return (
+      (blocks && around({ a, b, others: blocks, lanes: on, line, shift })) ??
+      straight(line, shift, on)
+    );
+  };
+  const mark = lanes.mark([a, b]);
+  const plain = along(others, lanes);
+  if (!others || lanes.work.done || clearOf(plain.points, headers, [a, b], lanes.work))
+    return plain;
+  const trial = lanes.fork(mark);
+  const steered = along([...others, ...headers], trial);
+  if (!steersClear(steered, [a, b], [others, headers], lanes.work)) return plain;
+  lanes.adopt(trial);
+  return steered;
+}
+
+/**
+ * Whether a line steered round headers is worth taking: it crosses no header and no element, and
+ * where it bends it keeps `M.near` from every element but its ends (#1177). A straight one has
+ * kept that already (`pastHeaders`).
+ */
+function steersClear(
+  { kind, points }: Route,
+  ends: readonly [Outline, Outline],
+  [others, headers]: readonly [readonly Outline[], readonly Outline[]],
+  work: Work
+): boolean {
+  if (!clearOf(points, headers, ends, work) || !clearOf(points, others, ends, work)) return false;
+  const rest = others.filter((o) => !ends.includes(o));
+  return kind === 'line' || keepsApart(points, rest, work);
 }
 
 /** What going round the shapes in a straight line's way reads. */
@@ -578,6 +647,34 @@ interface Around {
   readonly others: readonly Outline[];
   readonly lanes: Lanes;
   readonly line: Line;
+  /** The sideways shift `line` already has, among the relations of its pair. */
+  readonly shift: number;
+}
+
+/**
+ * The straight line from a to b moved sideways past the headers in its way (#997), where they
+ * alone block it and it is not already one of a pair: the nearest to the middle, within the room
+ * the two shapes share, that keeps `M.near` from every other box and off the lanes taken.
+ */
+function pastHeaders(
+  { a, b, others, lanes, shift }: Around,
+  inTheWay: (o: Outline) => boolean
+): Line | undefined {
+  if (shift !== 0 || others.some((o) => o.form !== 'header' && inTheWay(o))) return undefined;
+  const room = pairRoom(a, b);
+  const rest = others.filter((o) => o !== a && o !== b);
+  for (let k = 1; !lanes.work.done && Math.ceil(k / 2) * M.laneStep <= room; k++) {
+    const line = connect(a, b, (k & 1 ? 1 : -1) * Math.ceil(k / 2) * M.laneStep);
+    lanes.work.charge(rest.length);
+    if (rest.every((o) => !crosses(line, grown(o, M.near))) && lanes.freePath(line)) return line;
+  }
+  return undefined;
+}
+
+/** The sides of `box`, moved out by `by`. */
+function grown(box: Outline, by: number): Sides {
+  const { x0, y0, x1, y1 } = sidesOf(box);
+  return { x0: x0 - by, y0: y0 - by, x1: x1 + by, y1: y1 + by };
 }
 
 /**
@@ -586,12 +683,14 @@ interface Around {
  * when nothing is in the way, when one holds the other, when no path is clear, or once the budget
  * is spent.
  */
-function around({ a, b, others, lanes, line }: Around): Route | undefined {
+function around({ a, b, others, lanes, line, shift }: Around): Route | undefined {
   const [sx, sy, ex, ey] = line;
   const inTheWay = (o: Outline): boolean =>
     o !== a && o !== b && hitRect(sidesOf(o), { x: sx, y: sy }, { x: ex - sx, y: ey - sy }) <= 1;
   lanes.work.charge(others.length);
   if (contains(a, b) || contains(b, a) || !others.some(inTheWay)) return undefined;
+  const past = pastHeaders({ a, b, others, lanes, line, shift }, inTheWay);
+  if (past) return straight(past, 0, lanes);
   const upright = sx === ex;
   if (upright || sy === ey) return detour({ a, b, others, lanes, upright, line, inTheWay });
   return elbow(a, b, others, lanes) ?? channel(a, b, others, lanes);

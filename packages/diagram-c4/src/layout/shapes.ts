@@ -227,7 +227,7 @@ export interface Outline extends Rect {
    * The shape it is drawn as; a boundary's frame is `frame`, and a person on the cell profile,
    * sized as a box with a head row, `person-box`.
    */
-  readonly form: C4ShapeId | 'frame' | 'person-box';
+  readonly form: C4ShapeId | 'frame' | 'person-box' | 'header';
 }
 
 /**
@@ -264,6 +264,7 @@ export function piecesOf(box: Outline): Piece[] {
     }
     case 'frame':
       return roundedPieces(box, M.boundaryRadius);
+    case 'header':
     case 'fr-rect':
       // v12's subroutine is a square polygon (its `rx` style does not round one).
       return [rectPiece(x, y, x + w, y + h)];
