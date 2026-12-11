@@ -42,10 +42,11 @@ describe('label icons without a provider (D291, D296)', () => {
       );
   });
 
-  it('names the feature, not a package (D153)', async () => {
+  it('names the feature, @mermaid-js/mermaid-max, and the migration guide (#1719)', async () => {
     const [w] = (await api().m.render('x', FLOW)).warnings;
     expect(w?.message).toMatch(/icon/i);
-    expect(w?.message).not.toMatch(/@mermaid-js|plugin/);
+    expect(w?.message).toContain('@mermaid-js/mermaid-max');
+    expect(w?.message).toMatch(/migration guide/i);
   });
 
   it('warns ASCII_DROPPED for icons in text output (D299)', async () => {

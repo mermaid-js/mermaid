@@ -596,6 +596,7 @@ describe('CORE_DEFAULTS', () => {
         automaticLaneOrdering: false,
       },
       maxEdges: 5000,
+      startOnLoad: false, // off by default on npm, on in CDN builds (D913)
       fontFamily: DEFAULT_FONT_FAMILY, // the one stack of every theme, no trailing `;` (D895)
       fontSize: undefined, // no default, so "not set" can be told from 16 (D620)
       look: undefined, // removed, no default (D153)
@@ -630,15 +631,32 @@ describe('chained sections (D534) leave curve to each section (D761)', () => {
 
 describe('null in grid.placements (D879)', () => {
   const placements = (c: unknown) => (c as { grid?: { placements?: unknown } }).grid?.placements;
+  const gridFragment = {
+    fragments: [{ id: 'layout-grid', keys: { grid: { placements: 'open' as const } } }],
+  };
 
   it('turns a null coordinate of an entry into NaN, from text and from initialize()', () => {
-    const fromText = resolveConfig(CORE_DEFAULTS, undefined, {
-      grid: { placements: { A: { row: null, column: 1 }, B: [{ row: null }] } },
-    } as ConfigInput);
+    const fromText = resolveConfig(
+      CORE_DEFAULTS,
+      undefined,
+      {
+        grid: { placements: { A: { row: null, column: 1 }, B: [{ row: null }] } },
+      } as ConfigInput,
+      [],
+      undefined,
+      gridFragment
+    );
     expect(placements(fromText)).toEqual({ A: { row: NaN, column: 1 }, B: [{ row: NaN }] });
-    const fromSite = resolveConfig(CORE_DEFAULTS, {
-      grid: { placements: { A: { row: null } } },
-    } as unknown as MermaidConfig);
+    const fromSite = resolveConfig(
+      CORE_DEFAULTS,
+      {
+        grid: { placements: { A: { row: null } } },
+      } as unknown as MermaidConfig,
+      undefined,
+      [],
+      undefined,
+      gridFragment
+    );
     expect(placements(fromSite)).toEqual({ A: { row: NaN } });
   });
 
@@ -646,7 +664,10 @@ describe('null in grid.placements (D879)', () => {
     const config = resolveConfig(
       CORE_DEFAULTS,
       { grid: { placements: { A: { row: 1 } } } } as MermaidConfig,
-      { grid: { placements: { A: { row: null } } } } as ConfigInput
+      { grid: { placements: { A: { row: null } } } } as ConfigInput,
+      [],
+      undefined,
+      gridFragment
     );
     expect(placements(config)).toEqual({ A: { row: NaN } });
   });
@@ -659,10 +680,17 @@ describe('null in grid.placements (D879)', () => {
   });
 
   it('drops a null under a key whose name only looks like the path', () => {
-    const config = resolveConfig(CORE_DEFAULTS, undefined, {
-      'grid.placements.x': null,
-      grid: { 'placements.x': null, placements: { A: null } },
-    } as unknown as ConfigInput);
+    const config = resolveConfig(
+      CORE_DEFAULTS,
+      undefined,
+      {
+        'grid.placements.x': null,
+        grid: { 'placements.x': null, placements: { A: null } },
+      } as unknown as ConfigInput,
+      [],
+      undefined,
+      gridFragment
+    );
     expect(Object.keys(config)).not.toContain('grid.placements.x');
     expect((config as { grid?: unknown }).grid).toEqual({ placements: {} });
   });

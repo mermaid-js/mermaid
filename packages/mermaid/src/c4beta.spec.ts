@@ -83,8 +83,9 @@ describe('c4-beta through the public API (spec #730)', () => {
       'b25-step-outside-dynamic.mmd': ['C4BETA_STEP_IGNORED'],
       // Its plain rows hold `**bold** _ital_`, which the default mode draws as written (#1368).
       'label-syntax.mmd': ['MARKDOWN_NOT_READ'],
-      // Holds `<a href='javascript:q()'>Tech</a>`, which D907 refuses with `URL_REFUSED`.
-      'markup-and-quotes-in-every-text.mmd': ['URL_REFUSED'],
+      // Holds `<a href='javascript:q()'>Tech</a>` (refused with `URL_REFUSED`, D907) and
+      // `<img src=x>`, `<script>`, `<svg>` (`HTML_NOT_RENDERED`, #1719).
+      'markup-and-quotes-in-every-text.mmd': ['HTML_NOT_RENDERED', 'URL_REFUSED'],
       'style-colour-forms.mmd': ['C4_COLOR_INVALID'],
       'style-colour-misspelt.mmd': ['C4_COLOR_INVALID'],
       'style-line-value-ignored.mmd': ['C4BETA_STYLE_IGNORED'],

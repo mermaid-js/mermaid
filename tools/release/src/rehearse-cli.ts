@@ -10,15 +10,22 @@
  * 2. Starts Verdaccio, proxying npmjs, and publishes the tarballs with `publishAll` and tag
  *    `v13-beta` (`DIST_TAG`), so `mermaid@latest` stays the real v12 and only `v13-beta` moves, as on npm.
  * 3. Installs as a user would, from fixtures/rehearsal, in fresh directories:
- *    - everything: `npm install mermaid@next --save-exact`, the guide's snippets on each Node,
- *      the `mermaid` bin and `npx mermaid@next`, an esbuild browser bundle;
+ *    - everything: `npm install mermaid@v13-beta --save-exact`, the guide's snippets on each Node,
+ *      the `mermaid` bin and `npx mermaid@v13-beta`, an esbuild browser bundle;
+ *    - base tier: `@mermaid-js/mermaid-base` + `@mermaid-js/diagram-flowchart`, verifying only
+ *      base/core/shared/flowchart install, rendering, bundle size and published types;
  *    - pick your diagrams: `mermaid/slim` + `@mermaid-js/diagram-flowchart`, the same checks,
  *      a bundle smaller than the full one, and the published types under `nodenext`;
+ *    - layout-grid: `mermaid` + `@mermaid-js/layout-grid`, verifying fallback warning without it
+ *      and clean `layout: grid` rendering once registered;
+ *    - max tier: `@mermaid-js/mermaid-max`, verifying every pre-registered plugin and layout,
+ *      isolation from `mermaid`'s default instance, lazy browser bundle and published types;
  *    - editor adapters: `@mermaid-js/language-service-codemirror` and `-monaco`, imported in
  *      Node with every per-type grammar loaded, their types, and a bundle that keeps each
  *      grammar in a lazy chunk of its own (`adapterChecks`, also `adapters-pack-cli.ts`).
- * 4. Releases again after a flowchart-only changeset: only flowchart and `mermaid` publish, and
- *    an upgrade of the "everything" install picks up both and keeps core.
+ * 4. Releases again after a flowchart-only changeset: only flowchart and its dependents (including
+ *    `mermaid` and `@mermaid-js/mermaid-max`) publish, and upgrading the "everything" and "max"
+ *    installs picks up the bumped packages while keeping core, mermaid-base and layout-grid.
  * Nothing in the repository changes; the temp dir is removed unless `--keep`.
  */
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
@@ -343,14 +350,9 @@ async function scenarioEverything(
       assert(d.version === packed.get(name), `${name}@${d.version}, released ${packed.get(name)}`);
     return found.map(([n, d]) => `${n}@${d.version}`).join(', ');
   });
-  check('no third-party runtime dependencies installed', () => {
-    const pkgs = run('npm', ['ls', '--all', '--parseable'], full, npmEnv)
-      .split('\n')
-      .filter((p) => p.includes('node_modules'))
-      .map((p) => p.slice(p.lastIndexOf('node_modules/') + 13));
-    const other = pkgs.filter((p) => p !== 'mermaid' && !p.startsWith('@mermaid-js/'));
-    assert(other.length === 0, `also installed: ${other.join(', ')}`);
-  });
+  check('no third-party runtime dependencies installed', () =>
+    assertNoThirdPartyDeps(full, npmEnv)
+  );
   for (const node of nodes)
     check(`guide snippets on ${node}`, () => run(node, ['full.mjs'], full).trim());
   check('mermaid bin: --format ascii', () => {
@@ -379,6 +381,151 @@ async function scenarioEverything(
     return `initial ${kb(fullSize.initial)}, lazy chunks ${kb(fullSize.lazy)}`;
   });
   return { full, fullSize };
+}
+
+/** Installed package names under `dir/node_modules`, sorted and deduplicated. */
+function installedNames(dir: string, npmEnv: Record<string, string>): string[] {
+  const pkgs = run('npm', ['ls', '--all', '--parseable'], dir, npmEnv)
+    .split('\n')
+    .filter((p) => p.includes('node_modules'))
+    .map((p) => p.slice(p.lastIndexOf('node_modules/') + 13));
+  return [...new Set(pkgs)].sort();
+}
+
+/** Asserts that `dir` installed only `mermaid` and `@mermaid-js/*` packages. */
+function assertNoThirdPartyDeps(dir: string, npmEnv: Record<string, string>): void {
+  const other = installedNames(dir, npmEnv).filter(
+    (p) => p !== 'mermaid' && !p.startsWith('@mermaid-js/')
+  );
+  assert(other.length === 0, `also installed: ${other.join(', ')}`);
+}
+
+/** The "base tier" scenario: `@mermaid-js/mermaid-base` + `@mermaid-js/diagram-flowchart`. */
+async function scenarioBase(
+  { npmrc, npmEnv }: LocalRegistry,
+  { fullSize }: Install
+): Promise<void> {
+  const base = consumer('base', npmrc);
+  run(
+    'npm',
+    [
+      'install',
+      `@mermaid-js/mermaid-base@${DIST_TAG}`,
+      `@mermaid-js/diagram-flowchart@${DIST_TAG}`,
+      '--save-exact',
+      '--no-audit',
+      '--no-fund',
+    ],
+    base,
+    npmEnv
+  );
+  check('mermaid-base installs only base, core, shared and the requested diagram', () => {
+    const pkgs = installedNames(base, npmEnv);
+    const want = [
+      '@mermaid-js/core',
+      '@mermaid-js/diagram-flowchart',
+      '@mermaid-js/mermaid-base',
+      '@mermaid-js/shared',
+    ];
+    assert(JSON.stringify(pkgs) === JSON.stringify(want), `installed: ${pkgs.join(', ')}`);
+    return pkgs.join(', ');
+  });
+  for (const node of nodes)
+    check(`base snippets on ${node}`, () => run(node, ['base.mjs'], base).trim());
+  await checkAsync('base browser bundle is smaller than full', async () => {
+    const baseSize = await bundleSize(base, 'bundle-base.mjs');
+    const total = (s: { initial: number; lazy: number }) => s.initial + s.lazy;
+    assert(
+      total(baseSize) <= total(fullSize),
+      `base + flowchart (${kb(total(baseSize))}) is bigger than full (${kb(total(fullSize))})`
+    );
+    return `base + flowchart ${kb(total(baseSize))}, full ${kb(total(fullSize))}`;
+  });
+  check('mermaid-base published types compile (nodenext, skipLibCheck off)', () => {
+    run(
+      process.execPath,
+      [join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig-base.json'],
+      base
+    );
+  });
+}
+
+/** The "layout-grid" scenario: `mermaid` + `@mermaid-js/layout-grid` registered on demand. */
+function scenarioGrid({ npmrc, npmEnv }: LocalRegistry): void {
+  const grid = consumer('grid', npmrc);
+  run(
+    'npm',
+    [
+      'install',
+      `mermaid@${DIST_TAG}`,
+      `@mermaid-js/layout-grid@${DIST_TAG}`,
+      '--save-exact',
+      '--no-audit',
+      '--no-fund',
+    ],
+    grid,
+    npmEnv
+  );
+  check('layout-grid brings no third-party runtime dependencies', () =>
+    assertNoThirdPartyDeps(grid, npmEnv)
+  );
+  for (const node of nodes)
+    check(`layout-grid snippets on ${node}`, () => run(node, ['grid.mjs'], grid).trim());
+}
+
+/** The "max tier" scenario: `npm install @mermaid-js/mermaid-max@v13-beta`. */
+async function scenarioMax(
+  { tarballs }: Packed,
+  { npmrc, npmEnv }: LocalRegistry
+): Promise<string> {
+  const max = consumer('max', npmrc);
+  const packed = new Map(tarballs.map((t) => [t.name, t.version]));
+  const maxVersion = packed.get('@mermaid-js/mermaid-max')!;
+  run(
+    'npm',
+    ['install', `@mermaid-js/mermaid-max@${DIST_TAG}`, '--save-exact', '--no-audit', '--no-fund'],
+    max,
+    npmEnv
+  );
+  check('package.json pins the exact mermaid-max build', () => {
+    const pkg = JSON.parse(readFileSync(join(max, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+    };
+    assert(
+      pkg.dependencies['@mermaid-js/mermaid-max'] === maxVersion,
+      `mermaid-max: ${pkg.dependencies['@mermaid-js/mermaid-max']}`
+    );
+  });
+  check('mermaid-max installs exact workspace package versions just released', () => {
+    const tree = JSON.parse(run('npm', ['ls', '--all', '--json'], max, npmEnv)) as {
+      dependencies: Record<
+        string,
+        { version: string; dependencies?: Record<string, { version: string }> }
+      >;
+    };
+    const found = Object.entries(tree.dependencies['@mermaid-js/mermaid-max']?.dependencies ?? {});
+    assert(found.length > 0, 'mermaid-max has no dependencies in npm ls');
+    for (const [name, d] of found) {
+      const want = packed.get(name);
+      if (want !== undefined) assert(d.version === want, `${name}@${d.version}, released ${want}`);
+    }
+    return found.map(([n, d]) => `${n}@${d.version}`).join(', ');
+  });
+  for (const node of nodes)
+    check(`max snippets on ${node}`, () => run(node, ['max.mjs'], max).trim());
+  await checkAsync('max browser bundle keeps plugins and layouts lazy', async () => {
+    const size = await bundleSize(max, 'bundle-max.mjs');
+    assert(size.lazy > 0, 'expected lazy plugin/layout/diagram chunks');
+    return `initial ${kb(size.initial)}, lazy chunks ${kb(size.lazy)}`;
+  });
+  check('mermaid-max and layout-grid published types compile (nodenext, skipLibCheck off)', () => {
+    run(
+      process.execPath,
+      [join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig-max.json'],
+      max
+    );
+  });
+  return max;
 }
 
 /** The "pick your diagrams" scenario: `mermaid/slim` and the flowchart package. */
@@ -453,11 +600,12 @@ async function scenarioAdapters(
     await checkAsync(c.name, async () => c.run());
 }
 
-/** The second release: a flowchart-only changeset, and an upgrade of the "everything" install. */
+/** The second release: a flowchart-only changeset, and an upgrade of the "everything" and "max" installs. */
 function secondRelease(
   { repo, tarballs }: Packed,
   { npmEnv }: LocalRegistry,
-  { full }: Install
+  { full }: Install,
+  max: string
 ): void {
   const before = new Map(tarballs.map((t) => [t.name, t.version]));
   writeFileSync(
@@ -474,8 +622,8 @@ function secondRelease(
   });
   check('publishes only the bumped packages', () => {
     const names = (specs: string[]) => specs.map((s) => s.slice(0, s.lastIndexOf('@'))).sort();
-    // flowchart and everything pinned to it (RELEASING.md §2): mermaid, the language server, the
-    // language service and its adapters. Every other package keeps its version.
+    // flowchart and everything pinned to it (RELEASING.md §2): mermaid, mermaid-max, the language
+    // server, the language service and its adapters. Every other package keeps its version.
     const want = withDependents(
       publishedPackages(repo).map((p) => p.manifest),
       '@mermaid-js/diagram-flowchart'
@@ -494,31 +642,87 @@ function secondRelease(
     );
     return `published ${result.published.join(', ')}; skipped ${result.skipped.join(', ')}`;
   });
-  check('an upgrade picks up the new flowchart and keeps core', () => {
+  const installed = (dir: string, name: string) =>
+    (
+      JSON.parse(readFileSync(join(dir, 'node_modules', name, 'package.json'), 'utf8')) as {
+        version: string;
+      }
+    ).version;
+  const now = new Map(second.map((t) => [t.name, t.version]));
+  check('an upgrade picks up the new flowchart and keeps core and mermaid-base', () => {
     run(
       'npm',
       ['install', `mermaid@${DIST_TAG}`, '--save-exact', '--no-audit', '--no-fund'],
       full,
       npmEnv
     );
-    const installed = (name: string) =>
-      (
-        JSON.parse(readFileSync(join(full, 'node_modules', name, 'package.json'), 'utf8')) as {
-          version: string;
-        }
-      ).version;
-    const now = new Map(second.map((t) => [t.name, t.version]));
-    for (const name of ['mermaid', '@mermaid-js/diagram-flowchart', '@mermaid-js/core'])
+    for (const name of [
+      'mermaid',
+      '@mermaid-js/diagram-flowchart',
+      '@mermaid-js/core',
+      '@mermaid-js/mermaid-base',
+    ])
       assert(
-        installed(name) === now.get(name),
-        `${name}@${installed(name)}, want ${now.get(name)}`
+        installed(full, name) === now.get(name),
+        `${name}@${installed(full, name)}, want ${now.get(name)}`
       );
     assert(now.get('@mermaid-js/core') === before.get('@mermaid-js/core'), 'core moved');
-    return ['mermaid', '@mermaid-js/diagram-flowchart', '@mermaid-js/core']
-      .map((n) => `${n} ${before.get(n)} → ${installed(n)}`)
+    assert(
+      now.get('@mermaid-js/mermaid-base') === before.get('@mermaid-js/mermaid-base'),
+      'mermaid-base moved'
+    );
+    return [
+      'mermaid',
+      '@mermaid-js/diagram-flowchart',
+      '@mermaid-js/core',
+      '@mermaid-js/mermaid-base',
+    ]
+      .map((n) => `${n} ${before.get(n)} → ${installed(full, n)}`)
       .join(', ');
   });
   check('guide snippets after the upgrade', () => run(nodes[0]!, ['full.mjs'], full).trim());
+  check(
+    'a mermaid-max upgrade picks up the new flowchart and keeps core, base and layout-grid',
+    () => {
+      run(
+        'npm',
+        [
+          'install',
+          `@mermaid-js/mermaid-max@${DIST_TAG}`,
+          '--save-exact',
+          '--no-audit',
+          '--no-fund',
+        ],
+        max,
+        npmEnv
+      );
+      for (const name of [
+        '@mermaid-js/mermaid-max',
+        'mermaid',
+        '@mermaid-js/diagram-flowchart',
+        '@mermaid-js/core',
+        '@mermaid-js/mermaid-base',
+        '@mermaid-js/layout-grid',
+      ])
+        assert(
+          installed(max, name) === now.get(name),
+          `${name}@${installed(max, name)}, want ${now.get(name)}`
+        );
+      assert(
+        now.get('@mermaid-js/layout-grid') === before.get('@mermaid-js/layout-grid'),
+        'layout-grid moved'
+      );
+      return [
+        '@mermaid-js/mermaid-max',
+        'mermaid',
+        '@mermaid-js/diagram-flowchart',
+        '@mermaid-js/layout-grid',
+      ]
+        .map((n) => `${n} ${before.get(n)} → ${installed(max, n)}`)
+        .join(', ');
+    }
+  );
+  check('max snippets after the upgrade', () => run(nodes[0]!, ['max.mjs'], max).trim());
 }
 
 async function main(): Promise<void> {
@@ -539,14 +743,25 @@ async function main(): Promise<void> {
   step(`Scenario "everything": npm install mermaid@${DIST_TAG}`);
   const install = await scenarioEverything(packed, local);
 
+  step(`Scenario "base tier": @mermaid-js/mermaid-base + @mermaid-js/diagram-flowchart`);
+  await scenarioBase(local, install);
+
   step('Scenario "pick your diagrams": mermaid/slim + @mermaid-js/diagram-flowchart');
   await scenarioSlim(local, install);
+
+  step('Scenario "layout-grid": mermaid + @mermaid-js/layout-grid');
+  scenarioGrid(local);
+
+  step(`Scenario "max tier": npm install @mermaid-js/mermaid-max@${DIST_TAG}`);
+  const max = await scenarioMax(packed, local);
 
   step('Scenario "editor adapters": the CodeMirror and Monaco adapters (#174)');
   await scenarioAdapters(packed, local);
 
-  step('Second release: a flowchart-only changeset ships flowchart and mermaid, nothing else');
-  secondRelease(packed, local, install);
+  step(
+    'Second release: a flowchart-only changeset ships flowchart and its dependents (mermaid, mermaid-max, language-*), nothing else'
+  );
+  secondRelease(packed, local, install, max);
 }
 
 try {

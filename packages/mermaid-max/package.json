@@ -1,0 +1,54 @@
+{
+  "name": "@mermaid-js/mermaid-max",
+  "version": "13.0.0-beta.0",
+  "description": "Mermaid v13 with all first-party diagrams, plugins and layout engines pre-registered as lazy loaders.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mermaid-js/mermaid",
+    "directory": "packages/mermaid-max"
+  },
+  "sideEffects": [
+    "./dist/mermaid-max.esm.mjs",
+    "./dist/mermaid-max.esm.min.mjs"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "mermaid-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./dist/mermaid-max.esm.mjs": "./dist/mermaid-max.esm.mjs",
+    "./dist/mermaid-max.esm.min.mjs": "./dist/mermaid-max.esm.min.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "THIRD_PARTY_NOTICES"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && tsx scripts/cdn-build.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@mermaid-js/layout-elk": "workspace:*",
+    "@mermaid-js/layout-grid": "workspace:*",
+    "@mermaid-js/layout-tidy-tree": "workspace:*",
+    "@mermaid-js/mermaid-base": "workspace:*",
+    "@mermaid-js/plugin-hand-drawn": "workspace:*",
+    "@mermaid-js/plugin-html-labels": "workspace:*",
+    "@mermaid-js/plugin-icons": "workspace:*",
+    "@mermaid-js/plugin-interactions": "workspace:*",
+    "@mermaid-js/plugin-math": "workspace:*",
+    "mermaid": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.6"
+  }
+}

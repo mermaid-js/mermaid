@@ -1,14 +1,23 @@
 /**
- * The CDN build (spec #218 T6; R-PLUG-7, D162, D163, D167). `mermaid` and the fixture plugins
- * are packed and installed into a copy of `e2e/platform/cdn/`; its `pages/` are served from one
- * origin and its `node_modules/` from a second one that stands in for the CDN (as unpkg serves
- * `mermaid/dist/…`). A third origin serves the same files as an alternative `cdnBase`.
+ * The standard CDN build (D912, amending D162; R-PLUG-7, D163, D167). `mermaid` and the fixture
+ * plugins are packed and installed into a copy of `e2e/platform/cdn/`; its `pages/` are served
+ * from one origin and its `node_modules/` from a second one that stands in for the CDN (as unpkg
+ * serves `mermaid/dist/…`). A third origin serves the same files as an alternative `cdnBase`.
  */
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { assertLoadedOnly, installApp, recordScripts, serveDir } from './harness/index.ts';
+import { installApp, recordScripts, serveDir } from './harness/index.ts';
 import type { InstalledApp, StaticServer } from './harness/index.ts';
 
 test.describe.configure({ timeout: 180_000 });
@@ -58,7 +67,27 @@ function allScripts(page: Page): string[] {
   return urls;
 }
 
-/** What the pages reach as `globalThis.mermaid` (the loader's stand-in, then the module). */
+/**
+ * CDN builds ship no source maps (D915, mermaid-js/mermaid-v13#1718), so verify lazy loading by
+ * the deterministic CDN chunk filenames (`chunks/diagram-<id>.mjs` and shared `chunks/chunk-*.mjs`).
+ */
+function assertCdnScriptsOnly(
+  paths: readonly string[],
+  expected: { diagrams: readonly string[] }
+): void {
+  const required = [
+    '/mermaid/dist/mermaid.esm.min.mjs',
+    ...expected.diagrams.map((d) => `/mermaid/dist/chunks/diagram-${d}.mjs`),
+  ];
+  const allowed = new Set(required);
+  const extra = paths.filter(
+    (p) => !allowed.has(p) && !/^\/mermaid\/dist\/chunks\/chunk-[A-Za-z0-9_-]+\.mjs$/.test(p)
+  );
+  expect(extra, `unexpected CDN scripts:\n${paths.join('\n')}`).toEqual([]);
+  expect(paths).toEqual(expect.arrayContaining(required));
+}
+
+/** What the pages reach as `globalThis.mermaid`. */
 interface PageMermaid {
   initialize(config: Record<string, unknown>): void;
   render(
@@ -82,7 +111,7 @@ test.afterEach(async () => {
   await s.close();
 });
 
-test('the classic mermaid.min.js tag renders a flowchart with startOnLoad, loading only core and flowchart from the CDN', async ({
+test('mermaid.esm.min.mjs renders a flowchart with startOnLoad, loading only core and flowchart from the CDN', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -93,21 +122,97 @@ test('the classic mermaid.min.js tag renders a flowchart with startOnLoad, loadi
   await expect(page.locator('pre.mermaid svg [data-id="A"]')).toHaveCount(1);
   await page.waitForLoadState('networkidle');
   expect(errors).toEqual([]);
-  // Every script came from the CDN's mermaid directory: the loader, the ESM build, its chunks.
-  expect(scripts.length).toBeGreaterThan(2);
+  // Every script came from the CDN's mermaid directory: the ESM build and its chunks.
+  expect(scripts.length).toBeGreaterThanOrEqual(2);
   for (const url of scripts)
     expect(url.startsWith(`${s.cdn.origin}/mermaid/dist/`), url).toBe(true);
-  expect(fromCdn.all).toEqual(
-    expect.arrayContaining([
-      '/mermaid/dist/mermaid.min.js',
-      '/mermaid/dist/mermaid.esm.min.mjs',
-      '/mermaid/dist/chunks/diagram-flowchart.mjs',
-    ])
-  );
-  assertLoadedOnly(join(s.app.dir, 'node_modules'), fromCdn.all, {
-    diagrams: ['flowchart'],
-    required: ['flowchart'],
-  });
+  assertCdnScriptsOnly(fromCdn.all, { diagrams: ['flowchart'] });
+});
+
+test('classic mermaid.min.js renders standalone over HTTP with every other dist file removed and no initialize() call (D912)', async ({
+  page,
+}) => {
+  const aloneDir = mkdtempSync(join(tmpdir(), 'mermaid-iife-http-'));
+  const htmlDir = mkdtempSync(join(tmpdir(), 'mermaid-iife-page-'));
+  let aloneServer: StaticServer | undefined;
+  let htmlServer: StaticServer | undefined;
+  try {
+    // Only mermaid.min.js exists in the served CDN folder; every other dist/ file is absent.
+    copyFileSync(
+      join(s.app.dir, 'node_modules/mermaid/dist/mermaid.min.js'),
+      join(aloneDir, 'mermaid.min.js')
+    );
+    aloneServer = await serveDir(aloneDir, { headers: CORS });
+    writeFileSync(
+      join(htmlDir, 'index.html'),
+      `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Standalone classic IIFE</title></head>
+  <body>
+    <pre class="mermaid">
+flowchart LR
+  A[Start] --> B[Done]
+    </pre>
+    <pre class="mermaid">
+pie title Pets
+  "Dogs" : 3
+  "Cats" : 2
+    </pre>
+    <script src="${aloneServer.origin}/mermaid.min.js"></script>
+  </body>
+</html>`
+    );
+    htmlServer = await serveDir(htmlDir);
+
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const scripts = allScripts(page);
+    await page.goto(htmlServer.url('/index.html'));
+    await expect(page.locator('pre.mermaid svg [data-id="A"]')).toHaveCount(1);
+    await expect(page.locator('pre.mermaid svg text', { hasText: 'Pets' })).toHaveCount(1);
+    await page.waitForLoadState('networkidle');
+    expect(errors).toEqual([]);
+    expect(scripts).toEqual([`${aloneServer.origin}/mermaid.min.js`]);
+  } finally {
+    await Promise.all([aloneServer?.close(), htmlServer?.close()]);
+    rmSync(aloneDir, { recursive: true, force: true });
+    rmSync(htmlDir, { recursive: true, force: true });
+  }
+});
+
+test('classic mermaid.min.js renders standalone from a file:// URL with every other dist file removed and no initialize() call (D912)', async ({
+  page,
+}) => {
+  const fileDir = mkdtempSync(join(tmpdir(), 'mermaid-iife-file-'));
+  try {
+    copyFileSync(
+      join(s.app.dir, 'node_modules/mermaid/dist/mermaid.min.js'),
+      join(fileDir, 'mermaid.min.js')
+    );
+    const htmlPath = join(fileDir, 'index.html');
+    writeFileSync(
+      htmlPath,
+      `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Standalone file:// classic IIFE</title></head>
+  <body>
+    <pre class="mermaid">
+flowchart LR
+  A[Start] --> B[Done]
+    </pre>
+    <script src="./mermaid.min.js"></script>
+  </body>
+</html>`
+    );
+
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(pathToFileURL(htmlPath).href);
+    await expect(page.locator('pre.mermaid svg [data-id="A"]')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  } finally {
+    rmSync(fileDir, { recursive: true, force: true });
+  }
 });
 
 test('cdnBase in front matter or %%{init}%% warns as a secure key and leads to no request', async ({
@@ -170,7 +275,7 @@ test('initialize({ cdnBase }) moves the first-party chunk loads to that base, wi
   expect(warnings).toEqual([expect.stringMatching(/second copy/)]);
 });
 
-test('plugin scripts placed before and after mermaid both register, and later pushes too', async ({
+test('plugin scripts placed before and after classic mermaid.min.js both register, and later pushes too', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -203,7 +308,7 @@ test('plugin scripts placed before and after mermaid both register, and later pu
   expect(errors).toEqual([]);
 });
 
-test('data-cdn-base loads the whole build from the mirror, with no module loaded twice', async ({
+test('loading mermaid.esm.min.mjs from a mirror loads the whole build from there, with no module loaded twice', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -219,20 +324,57 @@ test('data-cdn-base loads the whole build from the mirror, with no module loaded
   await page.waitForLoadState('networkidle');
   expect(errors).toEqual([]);
   expect(warnings).toEqual([]);
-  // The loader from the CDN origin; everything else from the mirror.
-  expect(scripts[0]).toBe(`${s.cdn.origin}/mermaid/dist/mermaid.min.js`);
-  for (const url of scripts.slice(1))
+  for (const url of scripts)
     expect(url.startsWith(`${s.other.origin}/mermaid/dist/`), url).toBe(true);
   const paths = scripts.map((u) => new URL(u).pathname);
   expect(new Set(paths).size, paths.join('\n')).toBe(paths.length);
-  expect(fromOther.all).toEqual(
-    expect.arrayContaining([
-      '/mermaid/dist/mermaid.esm.min.mjs',
-      '/mermaid/dist/chunks/diagram-flowchart.mjs',
-    ])
-  );
-  assertLoadedOnly(join(s.app.dir, 'node_modules'), fromOther.all, {
-    diagrams: ['flowchart'],
-    required: ['flowchart'],
-  });
+  assertCdnScriptsOnly(fromOther.all, { diagrams: ['flowchart'] });
+});
+
+test('CDN keeps startOnLoad on across initialize({ theme }) and disables it on initialize({ startOnLoad: false }) (D913)', async ({
+  page,
+}) => {
+  const htmlDir = mkdtempSync(join(tmpdir(), 'mermaid-cdn-sol-'));
+  let htmlServer: StaticServer | undefined;
+  try {
+    writeFileSync(
+      join(htmlDir, 'theme.html'),
+      `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>CDN initialize theme</title></head>
+  <body>
+    <pre class="mermaid">flowchart LR\n  A[Start] --> B[Done]</pre>
+    <script type="module">
+      import mermaid from '${s.cdn.origin}/mermaid/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({ theme: 'dark' });
+    </script>
+  </body>
+</html>`
+    );
+    writeFileSync(
+      join(htmlDir, 'off.html'),
+      `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>CDN startOnLoad false</title></head>
+  <body>
+    <pre class="mermaid">flowchart LR\n  A[Start] --> B[Done]</pre>
+    <script type="module">
+      import mermaid from '${s.cdn.origin}/mermaid/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({ startOnLoad: false });
+    </script>
+  </body>
+</html>`
+    );
+    htmlServer = await serveDir(htmlDir);
+
+    await page.goto(htmlServer.url('/theme.html'));
+    await expect(page.locator('pre.mermaid svg [data-id="A"]')).toHaveCount(1);
+
+    await page.goto(htmlServer.url('/off.html'));
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('pre.mermaid svg')).toHaveCount(0);
+  } finally {
+    await htmlServer?.close();
+    rmSync(htmlDir, { recursive: true, force: true });
+  }
 });

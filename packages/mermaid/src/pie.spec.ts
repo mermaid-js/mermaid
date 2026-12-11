@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, UnsupportedFormatError } from './index.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The pie chart is a first-party type (#325): `pie` goes to `@mermaid-js/diagram-pie` through
 // the generated registry, right after `info` as in v12's detector order.

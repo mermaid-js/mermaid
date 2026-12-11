@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { cynefin } from '@mermaid-js/diagram-cynefin';
 import { createMermaid, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The cynefin diagram is a first-party type (#469): `cynefin-beta` goes to
 // `@mermaid-js/diagram-cynefin` through the generated registry, after `wardley` as in v12's

@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { ishikawa } from '@mermaid-js/diagram-ishikawa';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The ishikawa diagram is a first-party type (#585): `ishikawa` and `ishikawa-beta` go to
 // `@mermaid-js/diagram-ishikawa` through the generated registry, after `radar` and before

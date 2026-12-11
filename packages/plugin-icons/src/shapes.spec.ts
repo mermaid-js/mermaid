@@ -135,7 +135,7 @@ describe('an icon that is not drawn (D298, D299)', () => {
     expect(codes(r)).toEqual(['ICON_NOT_RENDERED', 'ICON_UNAVAILABLE']);
     const shapes = await plain.render('x', 'flowchart LR\n  B@{ icon: "fa:car" }');
     expect(shapes.warnings[0]!.message).toBe(
-      'Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form.'
+      'Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form. Use @mermaid-js/mermaid-max or see the v13 migration guide.'
     );
   });
 

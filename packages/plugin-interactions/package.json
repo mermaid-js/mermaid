@@ -21,7 +21,19 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./loader": {
+      "mermaid-source": "./src/loader.ts",
+      "types": "./dist/loader.d.ts",
+      "default": "./dist/loader.js"
+    },
     "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "loader": [
+        "./dist/loader.d.ts"
+      ]
+    }
   },
   "files": [
     "dist"

@@ -4,7 +4,7 @@ import { layered, pxProfile, validateLayout, type LayoutEngine } from '@mermaid-
 import { tree } from '@mermaid-js/core/layout/tree';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { tableMeasurer } from '@mermaid-js/core/text';
-import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
+import { HTML_NOT_RENDERED, MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { createTheme, isThemeName, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
 import { mindmap } from '@mermaid-js/diagram-mindmap';
 import {
@@ -64,6 +64,12 @@ const ENGINES: readonly [string, () => LayoutEngine][] = [
  */
 const MARKDOWN_SOURCES = ['e2e/nightly-check/label-syntax.mmd'];
 
+/**
+ * The sources whose labels hold HTML-only tags outside core's SVG subset, which give
+ * `HTML_NOT_RENDERED` once per render (#1719).
+ */
+const HTML_SOURCES = ['e2e/nightly-check/html-attribute-in-quoted-label.mmd'];
+
 async function laidOut(f: Fixture, engine: LayoutEngine) {
   const warnings: string[] = [];
   const layout = layoutMindmap(f.model, {
@@ -94,17 +100,22 @@ describe('mindmap layout over parser-produced fixtures', () => {
     async (name, engineOf) => {
       const engine = engineOf();
       const markdown: string[] = [];
+      const html: string[] = [];
       for (const f of fixtures) {
         const { layout, warnings } = await laidOut(f, engine);
         expect(validateLayout(layout.mindmap.graph, layout), f.id).toEqual([]);
         expect(mindmapProblems(layout), f.id).toEqual([]);
         if (name === 'tree') expect(treeProblems(layout.mindmap.graph, layout), f.id).toEqual([]);
-        const other = warnings.filter((code) => code !== MARKDOWN_NOT_READ.code);
+        const other = warnings.filter(
+          (code) => code !== MARKDOWN_NOT_READ.code && code !== HTML_NOT_RENDERED.code
+        );
         expect(other, f.id).toEqual([]);
-        if (other.length < warnings.length) markdown.push(f.id);
+        if (warnings.includes(MARKDOWN_NOT_READ.code)) markdown.push(f.id);
+        if (warnings.includes(HTML_NOT_RENDERED.code)) html.push(f.id);
       }
-      // Markdown in a plain label warns (#1368): only these sources hold it.
+      // Markdown in a plain label warns (#1368) and HTML-only tags warn (#1719).
       expect(markdown).toEqual(MARKDOWN_SOURCES);
+      expect(html).toEqual(HTML_SOURCES);
     },
     120_000
   );

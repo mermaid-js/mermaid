@@ -5,7 +5,7 @@ import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { usecase } from '@mermaid-js/diagram-usecase';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The usecase diagram is a first-party type (#567): `usecase-beta` goes to
 // `@mermaid-js/diagram-usecase` through the generated registry, last, after `cynefin`, as in

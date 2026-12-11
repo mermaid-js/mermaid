@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { DiagramPlugin } from '@mermaid-js/core';
-import { dedent } from './dom.ts';
+import { dedent } from '@mermaid-js/mermaid-base/internal';
 import { createMermaid } from './index.ts';
 import { VERSION } from './version.ts';
 

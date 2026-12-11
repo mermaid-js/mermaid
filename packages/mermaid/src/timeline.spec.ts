@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, UnsupportedFormatError } from './index.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The timeline is a first-party type (#315): `timeline` goes to `@mermaid-js/diagram-timeline`
 // through the generated registry, after `flowchart-v2` and before `gitGraph` as in v12.
@@ -83,7 +83,7 @@ describe('timeline label markup through the public API (D710, D711)', () => {
     expect(result.svg).not.toContain('&lt;b&gt;');
     expect(result.svg).not.toContain('**md**');
     expect(result.svg).toContain('&lt;span&gt;x&lt;/span&gt;');
-    expect(result.warnings).toEqual([]);
+    expect(result.warnings.map((w) => w.code)).toEqual(['HTML_NOT_RENDERED']);
     assertInert(result.svg);
   });
 });

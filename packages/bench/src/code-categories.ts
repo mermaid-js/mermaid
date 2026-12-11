@@ -99,7 +99,10 @@ export const CATEGORIES: readonly Category[] = [
     id: 'plugins',
     label: 'Plugins, ELK adapter, DOM',
     short: 'Plugins',
-    match: [/^packages\/(plugin-[^/]+|layout-[^/]+)\/src\//, /^packages\/mermaid\/src\/dom\.ts$/],
+    match: [
+      /^packages\/(plugin-[^/]+|layout-[^/]+)\/src\//,
+      /^packages\/mermaid(?:-base)?\/src\/dom\.ts$/,
+    ],
   },
   {
     id: 'examples',
@@ -133,7 +136,7 @@ export const CATEGORIES: readonly Category[] = [
     label: 'API, pipeline, glue',
     short: 'API',
     match: [
-      /^packages\/mermaid\/src\//,
+      /^packages\/mermaid(?:-(?:base|max))?\/src\//,
       re(C, '(pipeline|limits|timing)/'),
       re(C, 'index\\.ts$'),
       // A diagram package's other top-level modules: index, plugin, labels, codes, ids, …

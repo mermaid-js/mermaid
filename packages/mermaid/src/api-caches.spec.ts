@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DiagramPlugin } from '@mermaid-js/core';
 import { tableMeasurer, type Measurer } from '@mermaid-js/core/text';
 import { createMermaid, MermaidError } from './index.ts';
-import type { InitializeConfig } from './api.ts';
+import type { InitializeConfig } from '@mermaid-js/mermaid-base';
 
 const FLOW = 'flowchart LR\n  A --> B';
 const TITLED = 'flowchart LR\n  accTitle: T\n  A --> B';
