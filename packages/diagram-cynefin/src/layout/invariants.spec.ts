@@ -11,7 +11,7 @@ import { cynefinCrowdingViolations, cynefinLayoutViolations } from './invariants
 
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 function lay(m: CynefinModel, cynefin: unknown, warnings: Warning[] = []): CynefinLayout {
