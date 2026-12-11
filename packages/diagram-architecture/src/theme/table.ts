@@ -39,6 +39,7 @@ export const theme: DiagramThemeTable = {
       rules: { archEdgeColor: 'defaultLinkColor', archEdgeArrowColor: 'archEdgeColor' },
     },
     redux: WIDTHS,
+    indigo: { fallback: 'redux' },
     neo: { fallback: 'redux' },
   },
 };
