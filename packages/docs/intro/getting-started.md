@@ -227,13 +227,13 @@ A `mermaid.initialize()` call takes all the definitions contained within `<pre c
 Rendering in Mermaid is initialized by the `mermaid.initialize()` call. However, doing the opposite lets you control when it starts looking for `<pre>` tags inside the web page with `mermaid.initialize()`. This is useful when you think that not all `<pre>` tags may have loaded on the execution of `mermaid.esm.min.mjs` file.
 ```
 
-`startOnLoad` is one of the parameters that can be defined by `mermaid.initialize()`
+`startOnLoad` is one of the parameters that can be defined by `mermaid.initialize()`. It is **`true` by default in CDN builds** and **`false` by default when installed from npm** (call `render()`, `run()`, or `initialize({ startOnLoad: true })` in bundled apps).
 
 | Parameter   | Description                       | Type    | Values      |
 | ----------- | --------------------------------- | ------- | ----------- |
 | startOnLoad | Toggle for Rendering upon loading | Boolean | true, false |
 
-In this example, the `mermaidAPI` is being called through the `CDN`:
+In this example, Mermaid is loaded from a CDN using the recommended lazy ES module entry (`mermaid.esm.min.mjs`):
 
 ```html
 <html>
@@ -291,6 +291,18 @@ In this example, `mermaid.js` is referenced in `src` as a separate JavaScript fi
 </html>
 ```
 
+If your CDN page uses optional plugins (math, icons, hand-drawn look, HTML labels, click callbacks, or `elk` / `tidy-tree` / `grid` layouts), load `@mermaid-js/mermaid-max` instead:
+
+```html
+<script type="module">
+  import mermaid from '<CDN_URL>/@mermaid-js/mermaid-max@<MERMAID_VERSION>/dist/mermaid-max.esm.min.mjs';
+</script>
+```
+
+```note
+For backwards compatibility with existing `<script>` tags, `file://` pages, or hosts that cannot load ES modules, `mermaid` also ships a single-file classic bundle (`dist/mermaid.min.js`) containing all first-party diagrams and no plugins. New pages should use `mermaid.esm.min.mjs` above.
+```
+
 ##### Custom fonts
 
 Mermaid comes with some default recommended fonts that you can setup on your
@@ -339,19 +351,24 @@ To learn more about downloading and installing `Node.js` and `npm`, visit the [n
 
 2. Add Mermaid using your preferred package manager:
 
-   **npm**
+   ```bash
+   npm install mermaid
+   ```
 
-   `npm install mermaid`
+   - **Yarn:** `yarn add mermaid`
+   - **pnpm:** `pnpm add mermaid`
 
-   **yarn**
+3. Choose a different distribution tier if you need a smaller install or full v12 plugin parity:
 
-   `yarn add mermaid`
+   | Package | What it includes | When to use it |
+   | --- | --- | --- |
+   | `@mermaid-js/mermaid-base` | Public API (`createMermaid`, `render`, `prepare`, `renderSync`, `preload`, `run`, `mount`), registry, detectors, and DOM adapter — no diagram packages bundled | Minimal install and bundle with only the diagram packages you pass to `createMermaid({ diagrams })` |
+   | `mermaid` *(recommended)* | `@mermaid-js/mermaid-base` plus all 34 first-party diagram types and built-in layouts (`layered`, `tree`, `compass`, `swimlane`), with zero third-party runtime dependencies | Default choice for most websites, apps, and servers |
+   | `@mermaid-js/mermaid-max` | Everything in `mermaid` plus all 8 first-party browser plugins and optional layouts (`hand-drawn`, `html-labels`, `icons`, `interactions`, `math`, `elk`, `tidy-tree`, `grid`), loaded lazily on first use | Full v12 feature parity from a single import |
 
-   **pnpm**
+   When installed from npm, `startOnLoad` defaults to `false`, so importing Mermaid runs nothing until you call `mermaid.render()`, `mermaid.run()`, or `mermaid.initialize({ startOnLoad: true })`. See [Installation & Packages](installation.md) for the three ways to render (`render()`, `prepare()` + `renderSync()`, and `preload()` + `renderSync()`) and the compose-from-base recipe.
 
-   `pnpm add mermaid`
-
-3. To add Mermaid as a dev dependency instead, append the dev flag:
+4. To add Mermaid as a dev dependency instead, append the dev flag:
 
    **npm:** `npm install --save-dev mermaid`
 

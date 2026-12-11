@@ -23,7 +23,7 @@ import {
   type PreprocessResult,
 } from '@mermaid-js/core/preprocess';
 import { THEME_VARIABLE_TABLE, type ThemeRuleTable } from '@mermaid-js/core/theme';
-import { unregisteredPluginHint } from './errors.ts';
+import { unregisteredPluginHint, why } from './errors.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- D166: the registry holds plugins of every model and layout type
 export type AnyPlugin = DiagramPlugin<any, any>;
@@ -268,23 +268,26 @@ export interface LayoutFound {
   readonly standIn?: string;
 }
 
-/** The plugin a loaded entry module holds: `manifest.export`, the default export, or itself. */
-function entryExport(module: unknown, manifest: PluginManifest): unknown {
-  const m = module as Record<string, unknown> | null;
-  if (typeof m !== 'object' || m === null) return m;
-  if (manifest.export !== undefined) return m[manifest.export];
-  if (typeof m.id === 'string') return m;
-  return m.default ?? m.diagram ?? m.extension;
+/** Extracts a manifest's export from a loaded module, or falls back to `fallback`. */
+function moduleExport(
+  module: unknown,
+  manifest: { readonly export?: string },
+  fallback: (m: Record<string, unknown>) => unknown
+): unknown {
+  if (typeof module !== 'object' || module === null || Array.isArray(module)) return module;
+  const m = module as Record<string, unknown>;
+  return manifest.export !== undefined ? m[manifest.export] : fallback(m);
 }
 
+/** The plugin a loaded entry module holds: `manifest.export`, the default export, or itself. */
+const entryExport = (module: unknown, manifest: PluginManifest): unknown =>
+  moduleExport(module, manifest, (m) =>
+    typeof m.id === 'string' ? m : (m.default ?? m.diagram ?? m.extension)
+  );
+
 /** What a layout entry module holds: `manifest.export`, the default export, or itself. */
-function layoutsOf(module: unknown, manifest: LayoutManifest): unknown {
-  if (typeof module === 'function' || Array.isArray(module)) return module;
-  const m = module as Record<string, unknown> | null;
-  if (typeof m !== 'object' || m === null) return m;
-  if (manifest.export !== undefined) return m[manifest.export];
-  return m.default ?? m.layouts ?? m.layout;
-}
+const layoutsOf = (module: unknown, manifest: LayoutManifest): unknown =>
+  moduleExport(module, manifest, (m) => m.default ?? m.layouts ?? m.layout);
 
 /** A layout manifest (D177) as loaders: each name lazily, one shared load of the entry. */
 function layoutPackage(manifest: LayoutManifest, def: ManifestPlugin): LayoutLoader[] {
@@ -389,8 +392,6 @@ function checkLayoutExtension(value: unknown): ExtensionPlugin {
 
 /** The order entries were handed over in, whichever finished registering first. */
 const bySeq = (a: { readonly seq: number }, b: { readonly seq: number }): number => a.seq - b.seq;
-
-const why = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export class Registry {
   /** First-party rows, in v12 order (ADR-6). */
@@ -830,6 +831,23 @@ export class Registry {
     return this.resolve(def);
   }
 
+  private placeDiscovered<T extends { readonly id?: string }>(
+    list: Found<T>[],
+    from: Omit<Found<unknown>, 'value'>,
+    kind: 'extension' | 'diagram',
+    value: T,
+    skip: (pkg: string, reason: string) => void,
+    beforePlace?: () => void
+  ): Found<T>[] {
+    const id = value.id!;
+    const owner = list.find((d) => d.value.id === id);
+    if (owner && owner.seq < from.seq)
+      throw new TypeError(`${kind} "${id}" belongs to "${owner.package}"`);
+    beforePlace?.();
+    if (owner) skip(owner.package, `${kind} "${id}" belongs to "${from.package}"`);
+    return [...list.filter((d) => d !== owner), { ...from, value }].sort(bySeq);
+  }
+
   private discoverPlugin(
     from: Omit<Found<unknown>, 'value'>,
     r: Resolved | { explicit: string },
@@ -848,15 +866,14 @@ export class Registry {
       claim(`${pkg}\0extension\0${id}`);
       // Registered explicitly while its entry loaded: explicit wins, silently.
       if (this.explicitExtensions.some((e) => e.id === id)) return;
-      const owner = this.discoveredExtensions.find((d) => d.value.id === id);
-      if (owner && owner.seq < from.seq)
-        throw new TypeError(`extension "${id}" belongs to "${owner.package}"`);
-      if (r.extension.config !== undefined) this.addFragment(r.extension.config);
-      if (owner) skip(owner.package, `extension "${id}" belongs to "${pkg}"`);
-      this.discoveredExtensions = [
-        ...this.discoveredExtensions.filter((d) => d !== owner),
-        { ...from, value: r.extension },
-      ].sort(bySeq);
+      this.discoveredExtensions = this.placeDiscovered(
+        this.discoveredExtensions,
+        from,
+        'extension',
+        r.extension,
+        skip,
+        () => r.extension.config !== undefined && this.addFragment(r.extension.config)
+      );
       return;
     }
     const entry = r.diagram;
@@ -864,15 +881,7 @@ export class Registry {
     claim(`${pkg}\0diagram\0${id}`);
     if (this.firstPartyNames.has(id))
       throw new TypeError(`"${id}" is a first-party diagram id or type`);
-    const owner = this.discovered.find((d) => d.value.id === id);
-    if (owner && owner.seq < from.seq)
-      throw new TypeError(`diagram "${id}" belongs to "${owner.package}"`);
-    // An entry handed over earlier takes the id over when it registers after a later one.
-    if (owner) skip(owner.package, `diagram "${id}" belongs to "${pkg}"`);
-    this.discovered = [
-      ...this.discovered.filter((d) => d !== owner),
-      { ...from, value: entry },
-    ].sort(bySeq);
+    this.discovered = this.placeDiscovered(this.discovered, from, 'diagram', entry, skip);
     this.reset(id);
   }
 
@@ -929,10 +938,17 @@ export class Registry {
    * Returns whether any brought an extension.
    */
   registerLayouts(loaders: readonly LayoutLoader[]): boolean {
-    for (const l of loaders) if (l.extension !== undefined) checkLayoutExtension(l.extension);
-    for (const l of loaders) if (l.config !== undefined) this.addFragment(l.config);
-    for (const l of loaders)
+    let hooked = false;
+    for (const l of loaders) {
+      if (l.extension !== undefined) {
+        checkLayoutExtension(l.extension);
+        hooked = true;
+      }
+    }
+    for (const l of loaders) {
+      if (l.config !== undefined) this.addFragment(l.config);
       if (l.extension?.config !== undefined) this.addFragment(l.extension.config);
+    }
     for (const l of loaders) {
       // Core's line-hop chunk (D537) and the drawing parts load under these names: no loader
       // replaces them.
@@ -941,7 +957,7 @@ export class Registry {
       if (isElkName(l.name)) this.elkRegistered = true;
       this.forgetLayout(l.name);
     }
-    return loaders.some((l) => l.extension !== undefined);
+    return hooked;
   }
 
   /**

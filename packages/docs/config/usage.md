@@ -26,15 +26,7 @@ We have compiled some Video [Tutorials](../ecosystem/tutorials.md) on how to use
 
 Requirements:
 
-- Node.js >= 22.12.0
-
-### Supported browsers and runtimes
-
-Mermaid v12.0.0+'s published bundles target ES2024 and are aimed to support Safari 17.4 or later.
-
-We run linting for Chromium 121 and Firefox 123 support as well, but unlike Safari 17.4, we don't commit to supporting these outdated versions.
-
-Older browsers may work too, or you may need to polyfill/transpile mermaid to support them.
+- Node.js >= 20
 
 ```bash
 # NPM
@@ -45,9 +37,27 @@ yarn add mermaid
 pnpm add mermaid
 ```
 
-**Hosting mermaid on a web page:**
+#### Which package?
 
-> Note: This topic is explored in greater depth in the [User Guide for Beginners](../intro/getting-started.md)
+Mermaid v13 ships three installable distribution tiers. See [Installation & Packages](../intro/installation.md) for full recipes and defaults.
+
+| Package | What it includes | When to use it |
+| --- | --- | --- |
+| `@mermaid-js/mermaid-base` | Public API (`createMermaid`, `render`, `prepare`, `renderSync`, `preload`, `run`, `mount`), registry, first-party detectors, and DOM adapter — no diagram packages bundled | Smallest install and bundle; pass only the `@mermaid-js/diagram-*` packages you need |
+| `mermaid` *(recommended)* | `@mermaid-js/mermaid-base` plus all 34 first-party diagram types and built-in layouts (`layered`, `tree`, `compass`, `swimlane`), with zero third-party runtime dependencies | Default choice for most websites, apps, and servers |
+| `@mermaid-js/mermaid-max` | Everything in `mermaid` plus all 8 first-party browser plugins and optional layouts (`hand-drawn`, `html-labels`, `icons`, `interactions`, `math`, `elk`, `tidy-tree`, `grid`), loaded lazily on first use | Full v12 feature parity in one import |
+
+```note
+From npm, `startOnLoad` defaults to **`false`** for both `mermaid` and `@mermaid-js/mermaid-max`: importing the package registers no `load` listener and renders nothing until you call `render()`, `run()`, or `initialize({ startOnLoad: true })`. In the CDN builds, `startOnLoad` stays **`true`** by default.
+```
+
+### Supported browsers and runtimes
+
+Mermaid v13's published bundles target ES2022 and run without a browser DOM in Node.js 20+, Deno, web workers, and modern browsers.
+
+**Hosting mermaid on a web page (CDN):**
+
+> Note: This topic is explored in greater depth in the [User Guide for Beginners](../intro/getting-started.md) and [Installation & Packages](../intro/installation.md).
 
 The easiest way to integrate mermaid on a web page requires two elements:
 
@@ -57,16 +67,14 @@ Example:
 
 ```html
 <pre class="mermaid">
-    graph LR
+    flowchart LR
     A --- B
-    B-->C[fa:fa-ban forbidden]
-    B-->D(fa:fa-spinner);
+    B --> C[Approved]
+    B --> D(Pending)
 </pre>
 ```
 
-- The mermaid js script. Added using a `script` tag as an ESM import.
-
-Example:
+- The recommended lazy ES module CDN script (`mermaid.esm.min.mjs`):
 
 ```html
 <script type="module">
@@ -74,7 +82,19 @@ Example:
 </script>
 ```
 
-**Following these directions, mermaid starts at page load and (when the page has loaded) it will locate the graph definitions inside the `pre` tags with `class="mermaid"` and return diagrams in SVG form, following given definitions.**
+Need math, icons, hand-drawn look, HTML labels, click callbacks, or `elk` / `tidy-tree` / `grid` layouts on a CDN page? Load `@mermaid-js/mermaid-max`'s self-contained lazy ES module build instead:
+
+```html
+<script type="module">
+  import mermaid from '<CDN_URL>/@mermaid-js/mermaid-max@<MERMAID_VERSION>/dist/mermaid-max.esm.min.mjs';
+</script>
+```
+
+```note
+For backwards compatibility with existing classic `<script>` tags, `file://` pages, and hosts that cannot load ES modules, `mermaid` also ships self-contained single-file classic bundles (`dist/mermaid.min.js` and `dist/mermaid.js`) with every first-party diagram type and no extension plugins. New pages should use `mermaid.esm.min.mjs` above.
+```
+
+**In the CDN builds, `startOnLoad` defaults to `true`, so when the page finishes loading Mermaid locates `<pre class="mermaid">` elements and replaces them with rendered SVGs.**
 
 ### Fonts
 
@@ -130,34 +150,45 @@ Mermaid can load multiple diagrams, in the same page.
 > Try it out, save this code as HTML and load it using any browser.
 > (Except Internet Explorer, please don't use Internet Explorer.)
 
-## Tiny Mermaid
+## Composing a minimal install (`@mermaid-js/mermaid-base`)
 
-We offer a smaller version of Mermaid that's approximately half the size of the full library. This tiny version doesn't include Mindmap Diagrams, Architecture Diagrams, KaTeX rendering, lazy loading, or the ELK layout engine.
+Mermaid v13 replaces v12's `@mermaid-js/tiny` build with `@mermaid-js/mermaid-base`. Install `@mermaid-js/mermaid-base` and only the `@mermaid-js/diagram-*` packages your application uses:
 
-If you need a more lightweight version without these features, you can use [Mermaid Tiny](https://github.com/mermaid-js/mermaid/tree/develop/packages/tiny).
-
-### ELK and the tiny build
-
-The tiny build has never included ELK, and still doesn't — it is a large dependency and staying small is the point of that build. Diagrams that ask for an ELK layout here fall back to Dagre and still render; nothing breaks, they are simply laid out by Dagre.
-
-What changed in v12.0.0 is the main package, not this one: ELK used to be an opt-in `@mermaid-js/layout-elk` install, and is now bundled with `mermaid` and used by default. So **if you want a Mermaid without ELK, the tiny build is the way to get one** — it is no longer simply a matter of not installing the layout package.
-
-If you want the tiny build _and_ ELK, register `@mermaid-js/layout-elk` alongside it. That package continues to be published for exactly this case:
-
-```html
-<script src="https://cdn.jsdelivr.net/npm/@mermaid-js/tiny/dist/mermaid.tiny.js"></script>
-<script type="module">
-  import elkLayouts from 'https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk/dist/mermaid-layout-elk.esm.min.mjs';
-
-  // The tiny build is an IIFE that assigns `globalThis.mermaid`, so it is loaded
-  // with a plain `<script>` tag and used as a global — there is no default
-  // export to import.
-  mermaid.registerLayoutLoaders(elkLayouts);
-  mermaid.initialize({ startOnLoad: true, layout: 'elk' });
-</script>
+```bash
+npm install @mermaid-js/mermaid-base @mermaid-js/diagram-flowchart @mermaid-js/diagram-sequence
 ```
 
-Registering the package also makes the named ELK algorithms available — `elk.stress`, `elk.force`, `elk.mrtree`, `elk.sporeOverlap`, `elk.box` and `elk.rectpacking`. On a normal `mermaid` build you do not need this package at all: registering it is harmless but redundant, since the same layouts are already built in.
+Pass eager plugin objects, lazy loader functions, or both to `createMermaid({ diagrams })`:
+
+```js
+import { createMermaid } from '@mermaid-js/mermaid-base';
+import { flowchart } from '@mermaid-js/diagram-flowchart';
+
+const mermaid = createMermaid({
+  diagrams: {
+    flowchart,
+    sequence: () => import('@mermaid-js/diagram-sequence'),
+  },
+});
+
+const { svg } = await mermaid.render('diagram-1', 'flowchart LR\n  A --> B');
+```
+
+Any diagram type not passed to `createMermaid` is still detected and rejects with `MermaidError` (`code: 'UNSUPPORTED_DIAGRAM'`). If you already install `mermaid`, `mermaid/slim` re-exports `@mermaid-js/mermaid-base`.
+
+### Optional layouts and plugins
+
+`mermaid` uses the built-in `layered` layout engine by default and ships zero third-party runtime dependencies. Optional layout engines (`@mermaid-js/layout-elk`, `@mermaid-js/layout-tidy-tree`, `@mermaid-js/layout-grid`) and optional extension plugins (`@mermaid-js/plugin-hand-drawn`, `@mermaid-js/plugin-html-labels`, `@mermaid-js/plugin-icons`, `@mermaid-js/plugin-interactions`, `@mermaid-js/plugin-math`) can either be registered explicitly on `mermaid` / `@mermaid-js/mermaid-base`, or used out of the box with `@mermaid-js/mermaid-max`:
+
+```js
+import mermaid from 'mermaid';
+import elkLayouts from '@mermaid-js/layout-elk';
+
+mermaid.registerLayoutLoaders(elkLayouts);
+const { svg } = await mermaid.render('diagram-1', '---\nconfig:\n  layout: elk\n---\nflowchart TD\n  A --> B');
+```
+
+See [Layouts](./layouts.md) and [Installation & Packages](../intro/installation.md) for details.
 
 ## Enabling Click Event and Tags in Nodes
 
@@ -214,12 +245,11 @@ pre.mermaid {
 
 ### Using `mermaid.run`
 
-mermaid.run was added in v10 and is the preferred way of handling more complex integration.
-By default, `mermaid.run` will be called when the document is ready, rendering all elements with `class="mermaid"`.
+`mermaid.run` is the preferred way to render DOM elements (`<pre class="mermaid">`). In CDN builds, `startOnLoad` defaults to `true` and runs automatically when the document finishes loading; on npm, `startOnLoad` defaults to `false`, so call `await mermaid.run()` directly or opt in with `mermaid.initialize({ startOnLoad: true })`.
 
 You can customize that behavior by calling `await mermaid.run(<config>)`.
 
-`mermaid.initialize({startOnLoad: false})` will prevent `mermaid.run` from being called automatically after load.
+`mermaid.initialize({ startOnLoad: false })` prevents `mermaid.run` from being called automatically after load in CDN builds.
 
 Render all elements with querySelector ".someOtherClass"
 
@@ -285,25 +315,59 @@ mermaid fully supports webpack. Here is a [working demo](https://github.com/merm
 
 ## API usage
 
-The main idea of the API is to be able to call a render function with the graph definition as a string. The render function will render the graph and call a callback with the resulting SVG code. With this approach it is up to the site creator to fetch the graph definition from the site (perhaps from a textarea), render it and place the graph somewhere in the site.
+Mermaid v13 provides three ways to render diagram text to an SVG string (in browsers, Node.js, Deno, or workers, without a DOM):
 
-The example below shows an example of how this could be used. The example just logs the resulting SVG to the JavaScript console.
+### 1. Async `render()`
+
+Detects the diagram type, loads any needed diagram or plugin chunks, and returns `{ svg, width, height, warnings, bindFunctions? }`:
+
+```js
+import mermaid from 'mermaid';
+
+const { svg } = await mermaid.render('graphDiv', 'flowchart TB\n  A --> B');
+```
+
+In a browser page with the CDN build:
 
 ```html
 <script type="module">
   import mermaid from './mermaid.esm.mjs';
   mermaid.initialize({ startOnLoad: false });
 
-  // Example of using the render function
   const drawDiagram = async function () {
-    element = document.querySelector('#graphDiv');
-    const graphDefinition = 'graph TB\na-->b';
+    const element = document.querySelector('#graphDiv');
+    const graphDefinition = 'flowchart TB\n  a --> b';
     const { svg } = await mermaid.render('graphDiv', graphDefinition);
     element.innerHTML = svg;
   };
 
   await drawDiagram();
 </script>
+```
+
+### 2. `prepare()` then `renderSync()`
+
+Parses the diagram text and loads every resource it needs asynchronously, then draws synchronously using the cached parse:
+
+```js
+import mermaid from 'mermaid';
+
+const graphDefinition = 'flowchart TB\n  A --> B';
+await mermaid.prepare(graphDefinition);
+
+const { svg } = mermaid.renderSync(graphDefinition, { id: 'graphDiv' });
+```
+
+### 3. `preload()` then `renderSync()`
+
+Loads known diagram types, layouts, themes, output formats, icon packs, math, or extensions once at startup, then renders synchronously on demand:
+
+```js
+import mermaid from 'mermaid';
+
+await mermaid.preload({ types: ['flowchart', 'sequence'] });
+
+const { svg } = mermaid.renderSync('flowchart TB\n  A --> B', { id: 'graphDiv' });
 ```
 
 To determine the type of diagram present in a given text, you can utilize the `mermaid.detectType` function, as demonstrated in the example below.
