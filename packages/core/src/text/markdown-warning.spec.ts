@@ -53,7 +53,10 @@ const COUNTED = [
   'line one\\n![alt](img.png)',
   '[a](/one "a`b") [b](/two \'c`d\')',
   '[](/one "a`b") [b](/two \'c`d\')',
+  'prefix[a](/one "a`b") [b](/two \'c`d\')',
   '[a](/one`x) [b](/two`y)',
+  '`$$` [x](y) $$',
+  '\\\\![](url)',
   '\\`[x](y)`',
   '\\$$[x](y)$$',
 ];
@@ -118,6 +121,7 @@ const NOT_COUNTED = [
   '$$a\n[b](c)\nd$$',
   '\\`a` [x](y) `c`',
   '\\\\`[x](y)`',
+  '\\![](url)',
   '\\[x](y)',
 ];
 

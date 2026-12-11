@@ -371,44 +371,48 @@ function switchLink(
 function writeChildren(
   w: SvgWriter,
   children: readonly (SvgFragment | string)[],
-  flattenA: boolean
+  flattenA: boolean,
+  inText: boolean
 ): boolean {
   let nested = false;
   for (const child of children) {
     if (typeof child === 'string') w.text(child);
-    else if (writeFragmentInner(w, child, flattenA)) nested = true;
+    else if (writeFragmentInner(w, child, flattenA, inText)) nested = true;
   }
   return nested;
 }
 
-function nonLinkAttrs(attrs: Attrs | undefined): Attrs | undefined {
+const LINK_ATTRS = new Set(['href', 'target', 'rel', 'cursor']);
+
+function openFlattened(w: SvgWriter, attrs: Attrs | undefined, inText: boolean): boolean {
   let kept: Record<string, unknown> | undefined;
   for (const k in attrs) {
     const v = attrs[k as keyof Attrs];
-    if (v !== undefined && k !== 'href' && k !== 'target' && k !== 'rel' && k !== 'cursor')
-      (kept ??= {})[k] = v;
+    if (v !== undefined && !LINK_ATTRS.has(k)) (kept ??= {})[k] = v;
   }
-  return kept as Attrs | undefined;
+  if (!kept) return false;
+  w.open(inText ? 'tspan' : 'g', kept as Attrs);
+  return true;
 }
 
-function writeFragmentInner(w: SvgWriter, node: SvgFragment, flattenA: boolean): boolean {
+function writeFragmentInner(
+  w: SvgWriter,
+  node: SvgFragment,
+  flattenA: boolean,
+  inText = false
+): boolean {
+  const drop = flattenA && node.tag === 'a';
   const children = node.children;
-  if (flattenA && node.tag === 'a') {
-    if (!children?.length) return true;
-    const kept = nonLinkAttrs(node.attrs);
-    if (kept) w.open('g', kept);
-    writeChildren(w, children, true);
-    if (kept) w.close();
-    return true;
-  }
   if (!children?.length) {
-    w.leaf(node.tag, node.attrs);
-    return false;
+    if (!drop) w.leaf(node.tag, node.attrs);
+    return drop;
   }
-  w.open(node.tag, node.attrs);
-  const nested = writeChildren(w, children, flattenA);
-  w.close();
-  return nested;
+  const wrapped = drop
+    ? openFlattened(w, node.attrs, inText)
+    : (w.open(node.tag, node.attrs), true);
+  const nested = writeChildren(w, children, flattenA, inText || TEXT_HOLDERS.has(node.tag));
+  if (wrapped) w.close();
+  return drop || nested;
 }
 
 /** Replays `node` into `w` through `open`/`leaf`/`text`/`close`, so the allow-list holds. */

@@ -604,6 +604,42 @@ describe('SvgWriter inline label links', () => {
           '<g><g transform="translate(10,0)"><rect width="10" height="10"/></g></g>' +
           '</a></g>'
       );
+
+      // 5) Flattening <a> with non-link attrs inside <text> uses <tspan> so SVG still renders text
+      const textBox: LabelBoxSpan = {
+        ...linkedBox,
+        node: {
+          tag: 'text',
+          children: [
+            {
+              tag: 'a',
+              attrs: { href: inner, class: 'tok' },
+              children: [{ tag: 'tspan', children: ['hi'] }],
+            },
+          ],
+        },
+      };
+      const onTextNested = vi.fn();
+      const w5: SvgWriter & { finish(): string } = makeWriter();
+      w5.label(
+        {
+          lines: [[textBox]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onTextNested,
+        },
+        0,
+        0
+      );
+      const out5 = w5.finish();
+      expect(onTextNested).toHaveBeenCalledTimes(1);
+      expect(out5).toBe(
+        '<g transform="translate(-5,-5)">' +
+          '<a href="/outer" target="_self" cursor="pointer">' +
+          '<text><tspan class="tok"><tspan>hi</tspan></tspan></text>' +
+          '</a></g>'
+      );
     }
   );
 });

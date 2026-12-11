@@ -28,6 +28,7 @@ const hasPair = (text: string): boolean =>
   (text.match(RE_PAIR)?.some((m) => m > '%' && m < '`') ?? false);
 
 const RE_BR = /<br\s*\/?>/iy;
+const RE_BR_OR_NL = /<br\s*\/?>|[\r\n]/i;
 const RE_NL = /[\r\n]/;
 const RE_WORD = /\w/;
 
@@ -35,6 +36,12 @@ function mathEnd(text: string, i: number, ch: string): number {
   if (ch !== '$' || text[i + 1] !== '$') return -1;
   const end = text.indexOf('$$', i + 2);
   return end >= 0 ? end + 2 : -1;
+}
+
+function codeEnd(text: string, i: number, ch: string): number {
+  if (ch !== '`') return -1;
+  const end = text.indexOf('`', i + 1);
+  return end > i + 1 && !RE_BR_OR_NL.test(text.slice(i + 1, end)) ? end + 1 : -1;
 }
 
 function breakEnd(text: string, i: number, ch: string): number {
@@ -45,7 +52,8 @@ function breakEnd(text: string, i: number, ch: string): number {
 }
 
 // Replace `$$...$$` math spans with a neutral char (or `\n` if multi-line) and normalize `<br>` /
-// `\r` to `\n`, so links inside math vanish and `<br>` breaks lines. Respects backslash escapes.
+// `\r` to `\n`, so links inside math vanish and `<br>` breaks lines. Respects backslash escapes
+// and keeps inline code spans intact so `$$` inside backticks cannot open math.
 function prepareForLinks(text: string): string {
   let out = '';
   for (let i = 0; i < text.length; ) {
@@ -53,6 +61,12 @@ function prepareForLinks(text: string): string {
     if (ch === '\\' && RE_ESCAPABLE.test(text[i + 1] ?? '')) {
       out += ch + (text[i + 1] as string);
       i += 2;
+      continue;
+    }
+    const code = codeEnd(text, i, ch);
+    if (code > 0) {
+      out += text.slice(i, code);
+      i = code;
       continue;
     }
     const end = mathEnd(text, i, ch);
@@ -73,38 +87,35 @@ function prepareForLinks(text: string): string {
   return out;
 }
 
-function skipEscapeOrCode(line: string, i: number, ch: string): number {
-  if (ch === '\\' && RE_ESCAPABLE.test(line[i + 1] ?? '')) return i + 1;
-  if (ch === '`') {
-    const end = line.indexOf('`', i + 1);
-    if (end > i + 1) return end;
-  }
-  return i;
-}
-
-function linkCheckAt(line: string, i: number, marks: LineMarks): number {
-  const isImg = line[i - 1] === '!';
-  const prev = isImg ? line[i - 2] : line[i - 1];
-  if (prev !== undefined && RE_WORD.test(prev)) return i;
+function linkCheckAt(line: string, i: number, marks: LineMarks, escapedBang: boolean): number {
   const found = mdLinkAt(line, i, marks);
   if (!found) return i;
-  return isImg || found[0].trim() !== '' ? -1 : found[3] - 1;
+  const isImg = line[i - 1] === '!' && !escapedBang;
+  const prev = isImg ? line[i - 2] : line[i - 1];
+  const wordPrefix = prev !== undefined && RE_WORD.test(prev);
+  return !wordPrefix && (isImg || found[0].trim() !== '') ? -1 : found[3] - 1;
 }
+
+const skipCodeSpan = (line: string, i: number): number => {
+  const end = line.indexOf('`', i + 1);
+  return end > i + 1 ? end : i;
+};
 
 // Strictly O(n): reuses core's `mdLinkAt` to detect a Markdown link `[text](url)` or image
 // `![alt](url)` on one line (non-empty dest, non-empty label unless image, not preceded by `\w`).
 function hasLinkInLine(line: string): boolean {
   if (!line.includes('](')) return false;
   const marks: LineMarks = {};
+  let escaped = -1;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i] as string;
-    if (ch !== '[') {
-      i = skipEscapeOrCode(line, i, ch);
-      continue;
+    if (ch === '\\' && RE_ESCAPABLE.test(line[i + 1] ?? '')) escaped = ++i;
+    else if (ch === '`') i = skipCodeSpan(line, i);
+    else if (ch === '[') {
+      const next = linkCheckAt(line, i, marks, escaped === i - 1);
+      if (next < 0) return true;
+      i = next;
     }
-    const next = linkCheckAt(line, i, marks);
-    if (next < 0) return true;
-    i = next;
   }
   return false;
 }
