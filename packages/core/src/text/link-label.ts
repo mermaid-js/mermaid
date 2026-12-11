@@ -2,7 +2,7 @@
 // `![alt](url)` in labels. URLs pass through `checkUrl` and targets through `checkLinkTarget`.
 import { checkLinkTarget, checkUrl } from '../svg/url.ts';
 import type { LabelLink } from '../svg/writer.ts';
-import { decodeEntities } from './entities.ts';
+import { decodeEntities, decodeXmlEntities } from './entities.ts';
 import type { InlineSpans, LinkLabelConfig } from './inline.ts';
 
 /** ASCII punctuation escapable by `\` in Markdown labels (shared with `label.ts` & `image-label.ts`). */
@@ -43,12 +43,11 @@ export interface LineMarks {
   links?: ReadonlyMap<number, MdLink>;
 }
 
-const DEFAULT_LINK_CONFIG: LinkLabelConfig = { securityLevel: 'strict', ascii: false };
-
 /** Builds a per-label link context from `LabelOptions.inline`, or `undefined` when disabled. */
 export function linkContext(inline: InlineSpans | undefined): LinkLabelContext | undefined {
-  const cfg = inline ? inline.link : DEFAULT_LINK_CONFIG;
-  return cfg ? { cfg, warn: inline?.warn, open: false, used: false } : undefined;
+  return inline?.link
+    ? { cfg: inline.link, warn: inline.warn, open: false, used: false }
+    : undefined;
 }
 
 /** `LabelBox.onNestedLink` callback when a label used inline links or provider boxes. */
@@ -226,7 +225,7 @@ function mdLinkTail(
     title = decodeEntities(t[0]);
     end = skipSpaces(source, t[1]);
   }
-  return source[end] === ')' ? [decodeEntities(dest[0], true), title, end + 1] : undefined;
+  return source[end] === ')' ? [decodeXmlEntities(dest[0]), title, end + 1] : undefined;
 }
 
 /** Parses Markdown `[label](dest "title")` starting at `[` (`at`), or `undefined`. */
@@ -272,7 +271,7 @@ export function scanAnchorAt(
   flush();
   ctx.open = true;
   ctx.link = resolveLink(
-    a.href && decodeEntities(a.href, true),
+    a.href && decodeXmlEntities(a.href),
     a.target,
     a.title && decodeEntities(a.title),
     ctx

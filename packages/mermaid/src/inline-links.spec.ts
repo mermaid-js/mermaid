@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid } from './index.ts';
@@ -307,9 +308,17 @@ requirementDiagram
     expect(resStricter.svg).not.toContain('https://example.com/ext');
     expect(resStricter.svg).toContain('href="/docs/local"');
     expect(resStricter.warnings.some((w) => w.code === 'URL_REFUSED')).toBe(true);
+    const plainName = await m.render(
+      'links-treeview-brackets',
+      `treeView-beta
+  "file[1].txt"`
+    );
+    assertInert(plainName.svg);
+    expect(plainName.warnings).toEqual([]);
+    expect(plainName.svg).toContain('file[1].txt');
   });
 
-  it('emits MARKDOWN_NOT_READ for plain [text](url) and ![alt](url), not for markdown strings or markdownAlwaysOn', async () => {
+  it('emits MARKDOWN_NOT_READ for plain URL links (and images when imageLabels: true), staying quiet on prose', async () => {
     const m = createMermaid();
     const plainLink = await m.render(
       'md-not-read-link',
@@ -320,14 +329,33 @@ requirementDiagram
     expect(plainLink.warnings.map((w) => w.code)).toEqual(['MARKDOWN_NOT_READ']);
     expect(plainLink.svg).not.toContain('<a ');
 
-    const plainImg = await m.render(
-      'md-not-read-img',
+    const prose = await m.render(
+      'md-not-read-prose',
+      `flowchart LR
+        A["see [1](2) and [TODO](later)"]`
+    );
+    assertInert(prose.svg);
+    expect(prose.warnings).toEqual([]);
+
+    const plainImgOff = await m.render(
+      'md-not-read-img-off',
       `flowchart LR
         A["![Logo](https://example.com/logo.png)"]`
     );
-    assertInert(plainImg.svg);
-    expect(plainImg.warnings.map((w) => w.code)).toEqual(['MARKDOWN_NOT_READ']);
-    expect(plainImg.svg).not.toContain('<image');
+    assertInert(plainImgOff.svg);
+    expect(plainImgOff.warnings).toEqual([]);
+    expect(plainImgOff.svg).not.toContain('<image');
+
+    const imgOn = createMermaid();
+    imgOn.initialize({ imageLabels: true });
+    const plainImgOn = await imgOn.render(
+      'md-not-read-img-on',
+      `flowchart LR
+        A["![Logo](https://example.com/logo.png)"]`
+    );
+    assertInert(plainImgOn.svg);
+    expect(plainImgOn.warnings.map((w) => w.code)).toEqual(['MARKDOWN_NOT_READ']);
+    expect(plainImgOn.svg).not.toContain('<image');
 
     const mdString = await m.render(
       'md-read-string',
@@ -348,5 +376,21 @@ requirementDiagram
     assertInert(mdAlways.svg);
     expect(mdAlways.warnings).toEqual([]);
     expect(mdAlways.svg).toContain('href="https://example.com"');
+  });
+
+  it('renders the e2e flowchart inline-links fixture cleanly with assertInert()', async () => {
+    const src = readFileSync(
+      new URL('../../../e2e/diagrams/flowchart/nightly-check/inline-links.mmd', import.meta.url),
+      'utf8'
+    );
+    const m = createMermaid();
+    const { svg, warnings } = await m.render('e2e-inline-links', src);
+    assertInert(svg);
+    expect(warnings.map((w) => w.code)).toEqual(['NESTED_LINK']);
+    expect(svg).toContain('href="https://mermaid.js.org"');
+    expect(svg).toContain('<title>Mermaid homepage</title>');
+    expect(svg).toContain('font-weight="bold">bold</tspan>');
+    expect(svg).toContain('font-style="italic">italic</tspan>');
+    expect(svg).toContain('href="https://example.com"');
   });
 });

@@ -307,6 +307,7 @@ exports[`layered over parser-produced flowchart graphs > lays out every corpus g
   "flowchart/nightly-check/icon/08-should-render-icons-from-fontawesome-library-on-theme-forest.mmd": 0,
   "flowchart/nightly-check/icon/09-should-render-icons-from-fontawesome-library-on-theme-neutral.mmd": 0,
   "flowchart/nightly-check/icon/10-should-render-registered-icons-on-theme-neutral.mmd": 0,
+  "flowchart/nightly-check/inline-links.mmd": 0,
   "flowchart/nightly-check/layered/subgraph-to-member-edge.mmd": 0,
   "flowchart/nightly-check/layout-tala-branches.mmd": 0,
   "flowchart/nightly-check/layout-tala-edge-ends.mmd": 0,

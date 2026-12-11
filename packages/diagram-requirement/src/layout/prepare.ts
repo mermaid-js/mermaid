@@ -469,7 +469,7 @@ export function prepareRequirement(
   // v12 `insertTitle` writes the title as plain text in the diagram's font: no inline boxes.
   // Text output prints it as written (D82), so only the px drawing reports the tags it loses.
   const title = model.title?.trim();
-  const inline = tagsOnly(cells ? undefined : ctx.inline);
+  const inline = cells ? undefined : tagsOnly(ctx.inline);
   return {
     graph: withPlacementKeys(
       withConfigPins(

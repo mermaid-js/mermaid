@@ -109,6 +109,13 @@ export interface LinkLabelConfig {
   readonly ascii: boolean;
 }
 
+/** Options configuring inline images and links on {@link inlineSpans}. */
+export interface InlineLabelOptions {
+  readonly image?: SecurityLevel;
+  readonly securityLevel?: SecurityLevel;
+  readonly linkSchemes?: readonly string[];
+}
+
 /** One render's providers and its once-per-render warnings, for `LabelOptions.inline`. */
 export interface InlineSpans {
   /**
@@ -312,12 +319,9 @@ export function inlineSpans(
   format: 'svg' | 'ascii' = 'svg',
   iconPacks?: IconPacks,
   standIns: readonly Resource[] = [],
-  options?: {
-    readonly image?: SecurityLevel;
-    readonly securityLevel?: SecurityLevel;
-    readonly linkSchemes?: readonly string[];
-  }
+  imageOrOptions?: SecurityLevel | InlineLabelOptions
 ): InlineSpans {
+  const options = typeof imageOrOptions === 'string' ? { image: imageOrOptions } : imageOrOptions;
   const ascii = format === 'ascii';
   const finders = ascii ? [] : providers.map(finder);
   const given = new Set<string>();
@@ -347,7 +351,7 @@ export function inlineSpans(
     scratch,
     image: options?.image === undefined ? undefined : { securityLevel: options.image, ascii },
     link: {
-      securityLevel: options?.securityLevel ?? 'strict',
+      securityLevel: options?.securityLevel ?? options?.image ?? 'strict',
       linkSchemes: options?.linkSchemes,
       ascii,
     },

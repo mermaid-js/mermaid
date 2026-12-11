@@ -31,6 +31,9 @@ const RE_BR = /<br\s*\/?>/iy;
 const RE_BR_OR_NL = /<br\s*\/?>|[\r\n]/i;
 const RE_NL = /[\r\n]/;
 const RE_WORD = /\w/;
+// Destinations that look like a URL, path, filename or anchor, keeping prose such as `see [1](2)`
+// and `[TODO](later)` quiet while warning on `https://…`, `mailto:a@b`, `/docs`, `./a`, `a.md`, `#sec`.
+const RE_LINK_DEST = /^(?:mailto:\S|[^:/?#\s]+:\/\/)|[./#]/i;
 
 function mathEnd(text: string, i: number, ch: string): number {
   if (ch !== '$' || text[i + 1] !== '$') return -1;
@@ -87,13 +90,20 @@ function prepareForLinks(text: string): string {
   return out;
 }
 
-function linkCheckAt(line: string, i: number, marks: LineMarks, escapedBang: boolean): number {
+function linkCheckAt(
+  line: string,
+  i: number,
+  marks: LineMarks,
+  escapedBang: boolean,
+  images: boolean
+): number {
   const found = mdLinkAt(line, i, marks);
   if (!found) return i;
   const isImg = line[i - 1] === '!' && !escapedBang;
   const prev = isImg ? line[i - 2] : line[i - 1];
   const wordPrefix = prev !== undefined && RE_WORD.test(prev);
-  return !wordPrefix && (isImg || found[0].trim() !== '') ? -1 : found[3] - 1;
+  const active = isImg ? images : found[0].trim() !== '';
+  return !wordPrefix && active && RE_LINK_DEST.test(found[1]) ? -1 : found[3] - 1;
 }
 
 const skipCodeSpan = (line: string, i: number): number => {
@@ -101,9 +111,9 @@ const skipCodeSpan = (line: string, i: number): number => {
   return end > i + 1 ? end : i;
 };
 
-// Strictly O(n): reuses core's `mdLinkAt` to detect a Markdown link `[text](url)` or image
-// `![alt](url)` on one line (non-empty dest, non-empty label unless image, not preceded by `\w`).
-function hasLinkInLine(line: string): boolean {
+// Strictly O(n): reuses core's `mdLinkAt` to detect a Markdown link `[text](url)` or (when
+// `imageLabels` is on) image `![alt](url)` on one line with a URL/path/anchor destination.
+function hasLinkInLine(line: string, images: boolean): boolean {
   if (!line.includes('](')) return false;
   const marks: LineMarks = {};
   let escaped = -1;
@@ -112,7 +122,7 @@ function hasLinkInLine(line: string): boolean {
     if (ch === '\\' && RE_ESCAPABLE.test(line[i + 1] ?? '')) escaped = ++i;
     else if (ch === '`') i = skipCodeSpan(line, i);
     else if (ch === '[') {
-      const next = linkCheckAt(line, i, marks, escaped === i - 1);
+      const next = linkCheckAt(line, i, marks, escaped === i - 1, images);
       if (next < 0) return true;
       i = next;
     }
@@ -120,16 +130,20 @@ function hasLinkInLine(line: string): boolean {
   return false;
 }
 
-const hasLink = (raw: string): boolean =>
-  raw.includes('](') && prepareForLinks(raw).split('\n').some(hasLinkInLine);
+const hasLink = (raw: string, images: boolean): boolean =>
+  raw.includes('](') &&
+  prepareForLinks(raw)
+    .split('\n')
+    .some((line) => hasLinkInLine(line, images));
 
-const hasMarkdown = (text: string): boolean => hasPair(text) || hasLink(text);
+const hasMarkdown = (text: string, images: boolean): boolean =>
+  hasPair(text) || hasLink(text, images);
 
 /**
  * Whether `label`, read by {@link labelSource} with `options` and `config`, is plain and holds
- * emphasis marks, a Markdown link, or a Markdown image: markdown the render draws as written
- * (D800). A markdown string, quoted or marked by the parser, and every label under
- * `markdownAlwaysOn` are read as markdown, so they never count.
+ * emphasis marks, a Markdown link, or (when `config?.imageLabels` is true) a Markdown image:
+ * markdown the render draws as written (D800). A markdown string, quoted or marked by the parser,
+ * and every label under `markdownAlwaysOn` are read as markdown, so they never count.
  */
 export const markdownOutside = (
   label: string,
@@ -137,7 +151,7 @@ export const markdownOutside = (
   config?: LabelConfig
 ): boolean => {
   const source = labelSource(label, options, config);
-  return source.markup === 'plain' && hasMarkdown(source.text);
+  return source.markup === 'plain' && hasMarkdown(source.text, config?.imageLabels === true);
 };
 
 /** The part of a render's context {@link readLabel} reads. */
@@ -146,10 +160,11 @@ export type MarkdownWarningContext = Pick<RenderContext, 'config' | 'warn' | 'in
 /**
  * {@link labelSource} of `label` with `options` and `ctx.config`, giving the render its
  * {@link MARKDOWN_NOT_READ} warning when the label is plain and holds emphasis marks, a Markdown
- * link, or a Markdown image. Call it for every label, in place of `labelSource`. The render gets
- * the warning once however many labels hold markdown: it goes through `ctx.inline.warn`, which
- * the API always sets and which gives a code and message once per render. A context without
- * `inline` (a diagram called without `mermaid`) gets it from every such label.
+ * link, or (when `ctx.config.imageLabels` is true) a Markdown image. Call it for every label, in
+ * place of `labelSource`. The render gets the warning once however many labels hold markdown: it
+ * goes through `ctx.inline.warn`, which the API always sets and which gives a code and message
+ * once per render. A context without `inline` (a diagram called without `mermaid`) gets it from
+ * every such label.
  */
 export function readLabel(
   label: string,
@@ -157,7 +172,7 @@ export function readLabel(
   ctx: MarkdownWarningContext
 ): LabelSource {
   const source = labelSource(label, options, ctx.config);
-  if (source.markup === 'plain' && hasMarkdown(source.text))
+  if (source.markup === 'plain' && hasMarkdown(source.text, ctx.config.imageLabels === true))
     (ctx.inline?.warn ?? ctx.warn)(MARKDOWN_NOT_READ);
   return source;
 }

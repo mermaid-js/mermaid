@@ -13,6 +13,7 @@ import {
 } from './markdown-warning.ts';
 
 const ON: LabelConfig = { markdownAlwaysOn: true };
+const IMG_ON: LabelConfig = { imageLabels: true };
 
 const COUNTED = [
   '**b**',
@@ -29,36 +30,41 @@ const COUNTED = [
   '`a span\nover two lines` and **b**',
   '**b** then `a span\nover two lines`',
   '[Mermaid](https://mermaid.js.org)',
-  '[text](url)',
   '[text](https://example.com "title")',
   "See [docs](/docs/intro 'Guide') here",
-  '([text](url))',
-  'line one\\n[text](url)',
-  'a<br>[text](url)',
-  'a<br/>[text](url)',
+  '[guide](./guide)',
+  '[readme](a.md)',
+  '[section](#sec)',
+  '[email](mailto:a@b)',
+  '([text](/docs))',
+  'line one\\n[text](/docs)',
+  'a<br>[text](/docs)',
+  'a<br/>[text](/docs)',
   '[Docs]( https://example.com )',
   '[Docs]( https://example.com "tip" )',
   '[Docs](<https://example.com/a b>)',
-  '`code` and [text](url)',
+  '`code` and [text](/docs)',
   '[`code`](https://example.com)',
-  '$$x$$ and [text](url)',
+  '$$x$$ and [text](/docs)',
   '[Wiki](https://en.wikipedia.org/wiki/Foo_(bar))',
   '[foo [bar]](https://example.com)',
-  '![logo](https://example.com/logo.png)',
-  '![](url)',
-  '![](/logo.png)',
-  '![alt](img.png "title")',
-  'Icon ![logo](img.png) here',
   '[![alt](https://example.com/img.png)](https://example.com)',
-  'line one\\n![alt](img.png)',
   '[a](/one "a`b") [b](/two \'c`d\')',
   '[](/one "a`b") [b](/two \'c`d\')',
   'prefix[a](/one "a`b") [b](/two \'c`d\')',
   '[a](/one`x) [b](/two`y)',
-  '`$$` [x](y) $$',
-  '\\\\![](url)',
-  '\\`[x](y)`',
-  '\\$$[x](y)$$',
+  '`$$` [x](/y) $$',
+  '\\`[x](/y)`',
+  '\\$$[x](/y)$$',
+];
+const COUNTED_IMAGES = [
+  '![logo](https://example.com/logo.png)',
+  '![](img.png)',
+  '![](/logo.png)',
+  '![alt](img.png "title")',
+  'Icon ![logo](./img.png) here',
+  'line one\\n![alt](img.png)',
+  '\\\\![](img.png)',
 ];
 const NOT_COUNTED = [
   'snake_case',
@@ -90,39 +96,43 @@ const NOT_COUNTED = [
   '[x]',
   'fn(a)',
   'arr[0](x)',
-  'arr![0](x)',
-  '[INFO] arr[0](x)',
+  'arr[0](/x)',
+  'arr![0](/x)',
+  '[INFO] arr[0](/x)',
+  'see [1](2)',
+  '[TODO](later)',
+  '[text](url)',
   '[]()',
-  '[](url)',
+  '[](/docs)',
   '[text]()',
-  '[ ](url)',
+  '[ ](/docs)',
   '[text](   )',
   '![]()',
   '![alt]()',
-  '[text] (url)',
-  '[text\nmore](url)',
-  '[text](url\nmore)',
-  '[text<br>more](url)',
-  '[text<br/>more](url)',
-  '[text](url<br>more)',
+  '[text] (/docs)',
+  '[text\nmore](/docs)',
+  '[text](/docs\nmore)',
+  '[text<br>more](/docs)',
+  '[text<br/>more](/docs)',
+  '[text](/docs<br>more)',
   'Step [1](see section 2)',
   '[1](foo bar baz)',
   '[Docs](https://example.com "tip" extra)',
   '[Docs](<>)',
-  '[text](url',
-  'text](url)',
-  '`[text](url)`',
-  '`![alt](url)`',
-  'a `[text](url)` b',
-  '`code [with` and `more](url)`',
-  '[a `b\nc`](url)',
-  '$$[a](b)$$',
-  '$$![a](b)$$',
-  '$$a\n[b](c)\nd$$',
-  '\\`a` [x](y) `c`',
-  '\\\\`[x](y)`',
-  '\\![](url)',
-  '\\[x](y)',
+  '[text](/docs',
+  'text](/docs)',
+  '`[text](/docs)`',
+  '`![alt](img.png)`',
+  'a `[text](/docs)` b',
+  '`code [with` and `more](/docs)`',
+  '[a `b\nc`](/docs)',
+  '$$[a](/b)$$',
+  '$$![a](b.png)$$',
+  '$$a\n[b](/c)\nd$$',
+  '\\`a` [x](/y) `c`',
+  '\\\\`[x](/y)`',
+  '\\![](img.png)',
+  '\\[x](/y)',
 ];
 
 describe('markdownOutside (D800)', () => {
@@ -132,6 +142,13 @@ describe('markdownOutside (D800)', () => {
 
   it.each(NOT_COUNTED)('does not count %s', (label) => {
     expect(markdownOutside(label)).toBe(false);
+    expect(markdownOutside(label, {}, IMG_ON)).toBe(false);
+  });
+
+  it.each(COUNTED_IMAGES)('counts image %s only when imageLabels is true', (label) => {
+    expect(markdownOutside(label)).toBe(false);
+    expect(markdownOutside(label, {}, { imageLabels: false })).toBe(false);
+    expect(markdownOutside(label, {}, IMG_ON)).toBe(true);
   });
 
   it('does not count a markdown string, quoted or marked by a parser', () => {
@@ -201,12 +218,18 @@ describe('readLabel and warnMarkdownOutside (D800)', () => {
     expect(warnings).toEqual([MARKDOWN_NOT_READ]);
   });
 
-  it('warns once for a plain link or image label alone', () => {
-    for (const label of ['[docs](https://example.com)', '![logo](img.png)']) {
-      const { ctx, warnings } = render();
-      readLabel(label, {}, ctx);
-      expect(warnings).toEqual([MARKDOWN_NOT_READ]);
-    }
+  it('warns once for a plain link, and for a plain image only when imageLabels is true', () => {
+    const linkRun = render();
+    readLabel('[docs](https://example.com)', {}, linkRun.ctx);
+    expect(linkRun.warnings).toEqual([MARKDOWN_NOT_READ]);
+
+    const imgOff = render();
+    readLabel('![logo](img.png)', {}, imgOff.ctx);
+    expect(imgOff.warnings).toEqual([]);
+
+    const imgOn = render(IMG_ON);
+    readLabel('![logo](img.png)', {}, imgOn.ctx);
+    expect(imgOn.warnings).toEqual([MARKDOWN_NOT_READ]);
   });
 
   it('gives it again in the next render', () => {

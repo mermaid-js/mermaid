@@ -6,7 +6,7 @@ import { ASCII_MAX, LATIN1_MAX, SPACE } from '../parser-kit/char-codes.ts';
 import { entityAt } from './entities.ts';
 import { familyNames } from './fonts.ts';
 import { createTableMeasurer } from './font-tables.ts';
-import { PLACEHOLDER, type InlineSpans } from './inline.ts';
+import { PLACEHOLDER } from './inline.ts';
 import {
   breakAt,
   layoutLabel,
@@ -184,14 +184,6 @@ function maxWidths(rnd: () => number, text: string, font: FontKey, style: number
   return out;
 }
 
-// Reference layout (b14915334) predates inline links; disable link parsing when comparing.
-const NO_LINKS: InlineSpans = {
-  extract: () => undefined,
-  notRendered: () => false,
-  warn: () => undefined,
-  scratch: {},
-};
-
 function compare(measurer: Measurer, seed: number, count: number): number {
   const rnd = random(seed);
   let compared = 0;
@@ -202,7 +194,7 @@ function compare(measurer: Measurer, seed: number, count: number): number {
     for (const max of maxWidths(rnd, text, font, style)) {
       for (const keepWords of [false, true]) {
         for (const markup of MODES) {
-          const options: LabelOptions = { style, keepWords, markup, inline: NO_LINKS };
+          const options: LabelOptions = { style, keepWords, markup };
           const now = layoutLabel(text, font, max, measurer, options);
           const before = referenceLayoutLabel(text, font, max, measurer, options);
           if (!same(now, before)) {

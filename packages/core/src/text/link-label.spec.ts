@@ -80,14 +80,57 @@ describe('inline HTML <a> links in layoutLabel', () => {
     expect(svg).toContain('>Only</tspan></a>');
   });
 
-  it('supports standalone layoutLabel() without options.inline by default', () => {
-    const label = layoutLabel(
-      '<a href="https://example.com">Go</a>',
+  it('fails closed when layoutLabel() is called without options.inline', () => {
+    const html = layoutLabel('<a href="https://x.io">link</a>', font, Infinity, tableMeasurer);
+    expect(html.lines[0]?.map((r) => r.text).join('')).toBe('<a href="https://x.io">link</a>');
+    expect(html.lines[0]?.every((r) => r.link === undefined)).toBe(true);
+
+    const md = layoutLabel('[link](https://x.io)', font, Infinity, tableMeasurer, {
+      markup: 'markdown',
+    });
+    expect(md.lines[0]?.map((r) => r.text).join('')).toBe('[link](https://x.io)');
+    expect(md.lines[0]?.every((r) => r.link === undefined)).toBe(true);
+  });
+
+  it('keeps backwards-compatible SecurityLevel 6th argument on inlineSpans()', () => {
+    const warnings: WarnMsg[] = [];
+    const strictInline = inlineSpans(
+      [],
+      (w) => void warnings.push(w),
+      'svg',
+      undefined,
+      [],
+      'strict'
+    );
+    const imgLabel = layoutLabel(
+      '<a href="https://example.com"><img src="https://example.com/a.png" width="16" height="16" /></a>',
       font,
       Infinity,
-      tableMeasurer
+      tableMeasurer,
+      { inline: strictInline }
     );
-    expect(label.lines[0]?.[0]?.link).toEqual({ href: 'https://example.com', target: '_blank' });
+    expect(warnings).toEqual([]);
+    expect(imgLabel.lines[0]?.[0]?.kind).toBe('box');
+    expect(imgLabel.lines[0]?.[0]?.link?.href).toBe('https://example.com');
+
+    const stricterWarnings: WarnMsg[] = [];
+    const stricterInline = inlineSpans(
+      [],
+      (w) => void stricterWarnings.push(w),
+      'svg',
+      undefined,
+      [],
+      'stricter'
+    );
+    const blocked = layoutLabel(
+      '<a href="https://example.com">Ext</a>',
+      font,
+      Infinity,
+      tableMeasurer,
+      { inline: stricterInline }
+    );
+    expect(stricterWarnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+    expect(blocked.lines[0]?.[0]?.link).toBeUndefined();
   });
 
   it('handles unquoted href, case-insensitive tags/attrs, target, title, entities, and strips disallowed attrs', () => {
@@ -494,11 +537,12 @@ describe('Markdown [text](url) links and ![alt](url) images in layoutLabel', () 
       (n) => '[<a x="' + "<b y='".repeat(n) + ' !>',
       (n) => '['.repeat(n) + 'a' + '](b '.repeat(n) + ')',
     ];
+    const inline = inlineSpans([], () => undefined, 'svg', undefined, [], { image: 'strict' });
     for (const build of builders) {
       const small = build(500);
       const large = build(4000);
       const run = (s: string) =>
-        layoutLabel(s, font, Infinity, tableMeasurer, { markup: 'markdown' });
+        layoutLabel(s, font, Infinity, tableMeasurer, { markup: 'markdown', inline });
       let reps = 1;
       for (;;) {
         const t0 = Date.now();

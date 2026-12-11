@@ -344,8 +344,8 @@ describe('HTML subset (R-TEXT-3)', () => {
   });
 
   it('draws every other tag as written, with its attributes (#1440)', () => {
-    expect(runs(layout('<span class="x">a</span> <big>b</big> <div id="y">c</div>'))).toEqual([
-      [['<span class="x">a</span> <big>b</big> <div id="y">c</div>', 0]],
+    expect(runs(layout('<span class="x">a</span> <big>b</big> <a href="x">c</a>'))).toEqual([
+      [['<span class="x">a</span> <big>b</big> <a href="x">c</a>', 0]],
     ]);
   });
 
@@ -420,6 +420,7 @@ describe('HTML subset (R-TEXT-3)', () => {
       '<script>alert(1)</script>',
       'a <SCRIPT type="x">1</Script > b<style>.x{}</style>c',
       '<span>s</span>',
+      '<a href=x>link</a>',
       '<div>d</div><font color=red>f</font>',
       'List<T>',
       '<T>',

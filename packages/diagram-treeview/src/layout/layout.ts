@@ -51,11 +51,12 @@ const ignoreWarning = (): void => undefined;
 const RE_READ = /[<\\\n\r]/;
 
 /**
- * A name the label rule reads nothing in, in either mode: no tag, backslash or line break, no
- * emphasis, link/image or code mark and no list marker at its start. It is drawn as written
- * without asking the handler (and gives no warning, which needs an emphasis or link mark).
+ * A name the label rule reads nothing in, in either mode (when it also holds no `](`): no tag,
+ * backslash or line break, no emphasis or code mark and no list marker at its start. It is drawn
+ * as written without asking the handler (and gives no warning, which needs an emphasis or link).
  */
-const RE_NOTHING_READ = /^(?!\s*[-+*]\s)[^<\\\n\r*_`[]*$/;
+const RE_NOTHING_READ = /^(?!\s*[-+*]\s)[^<\\\n\r*_`]*$/;
+const nothingRead = (name: string): boolean => RE_NOTHING_READ.test(name) && !name.includes('](');
 
 /** v12's virtual root row (`db.ts`: name `/`, a directory). */
 const ROOT = { name: '/', directory: true } as const;
@@ -127,7 +128,7 @@ function frameOf(ctx: TreeViewLayoutContext): Frame {
   const label = (name: string, directory: boolean, markdown: boolean): TreeViewText => {
     const f = directory ? bold : font;
     const style = directory ? Style.Bold : 0;
-    if (!markdown && RE_NOTHING_READ.test(name)) return measure(name, f, style);
+    if (!markdown && nothingRead(name)) return measure(name, f, style);
     const source = readLabel(markdown ? name.slice(1, -1) : name, { markdown }, read);
     // A plain name with nothing the rule reads: as written, its blank runs kept.
     if (source.markup === 'plain' && !RE_READ.test(name)) return measure(name, f, style);

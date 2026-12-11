@@ -149,9 +149,9 @@ flowchart LR
 
 ### The `MARKDOWN_NOT_READ` Warning
 
-In the default mode (`markdownAlwaysOn: false`), Markdown syntax written in a plain label is drawn literally. When a plain label contains a Markdown emphasis pair (`**bold**`, `__bold__`, `*italic*`, `_italic_`), a Markdown link (`[text](url)`), or a Markdown image (`![alt](url)`), Mermaid emits a single `MARKDOWN_NOT_READ` warning per render suggesting either a quoted Markdown string (`` "`…`" ``) or `markdownAlwaysOn: true`.
+In the default mode (`markdownAlwaysOn: false`), Markdown syntax written in a plain label is drawn literally. When a plain label contains a Markdown emphasis pair (`**bold**`, `__bold__`, `*italic*`, `_italic_`), a Markdown link (`[text](url)` with a URL, path, or anchor destination), or (when `imageLabels: true`) a Markdown image (`![alt](url)`), Mermaid emits a single `MARKDOWN_NOT_READ` warning per render suggesting either a quoted Markdown string (`` "`…`" ``) or `markdownAlwaysOn: true`.
 
-Ordinary text does not trigger this warning: `snake_case`, `__init__.py`, `2*3*4`, a lone `*`, `[x]`, `arr[0](x)`, code spans, list markers, and TeX inside `$$…$$` stay quiet.
+Ordinary text does not trigger this warning: `snake_case`, `__init__.py`, `2*3*4`, a lone `*`, `[x]`, `arr[0](x)`, `see [1](2)`, `[TODO](later)`, code spans, list markers, and TeX inside `$$…$$` stay quiet.
 
 ## Inline Links (Hyperlinks)
 
@@ -238,6 +238,8 @@ Existing diagram-level link directives attach links to whole nodes, tasks, or pa
 
 Because SVG forbids nested `<a>` elements, if a node is already wrapped in an outer `<a>` (from `click` or `link`), Mermaid flattens any inline link inside that node's label to plain text and emits a `NESTED_LINK` warning instead of emitting invalid nested `<a>` markup.
 
+> **Note:** Nesting an `<a>` tag inside another `<a>` in the same label leaves the inner tag as literal text with no warning (unlike an inline link inside a node-level `click` or `link`, which flattens with `NESTED_LINK`).
+
 ### Link Security
 
 Every inline link passes strict validation before anything reaches the SVG:
@@ -247,8 +249,8 @@ Every inline link passes strict validation before anything reaches the SVG:
   - `strict` (default): allows `http`, `https`, `mailto`, and relative URLs.
   - `loose`: same link URL allow-list as `strict` (and enables diagram click callbacks).
   - `stricter`: allows relative URLs only.
-- **Custom schemes (`linkSchemes`):** integrators can replace the allowed scheme list via `mermaid.initialize({ linkSchemes: ['https', 'mailto'] })`. `linkSchemes` is integrator-only and cannot be set from diagram text; never add executable schemes such as `javascript:`, `vbscript:`, or `data:` to `linkSchemes`.
-- **Refused URLs:** under the default scheme list, schemes such as `javascript:`, `vbscript:`, and `data:` are refused; protocol-relative URLs (`//host`) and URLs containing `<` or `>` are always refused regardless of `linkSchemes`. Refused URLs emit a `URL_REFUSED` warning, and the link falls back to rendering its text without an `<a>` wrapper.
+- **Custom schemes (`linkSchemes`):** integrators can replace the allowed scheme list via `mermaid.initialize({ linkSchemes: ['https', 'mailto'] })`. `linkSchemes` is integrator-only and cannot be set from diagram text.
+- **Refused URLs:** `javascript:`, `vbscript:`, `data:`, `file:`, protocol-relative URLs (`//host`), and URLs containing `<` or `>` are unconditionally refused regardless of `linkSchemes`. Refused URLs emit a `URL_REFUSED` warning, and the link falls back to rendering its text without an `<a>` wrapper.
 
 ## Inline Images
 
@@ -370,7 +372,7 @@ When rendering diagrams to text output (`format: 'ascii'`):
 
 | Warning code | Trigger | Fallback behavior |
 | --- | --- | --- |
-| `MARKDOWN_NOT_READ` | Plain label contains emphasis pairs, `[text](url)`, or `![alt](url)` while `markdownAlwaysOn` is `false` | Drawn literally as written (once per render) |
+| `MARKDOWN_NOT_READ` | Plain label contains emphasis pairs, `[text](url)`, or (when `imageLabels: true`) `![alt](url)` while `markdownAlwaysOn` is `false` | Drawn literally as written (once per render) |
 | `URL_REFUSED` | Link `href` or image `src` fails `checkUrl` / `checkImageUrl` under active `securityLevel` | Link renders plain text without `<a>`; image renders `alt` text |
 | `LINK_TARGET_DROPPED` | `<a target="…">` uses a value other than `_self`, `_blank`, `_parent`, or `_top` | Attribute is ignored and default target behavior applies |
 | `ASCII_DROPPED` | `format: 'ascii'` encounters inline links (`feature: 'link'`), images (`feature: 'image'`), math, or icons | Links render link text; images render `alt` text or raw source |

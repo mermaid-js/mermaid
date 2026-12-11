@@ -1,8 +1,8 @@
-// Inline SVG `<img>` and Markdown `![alt](url)` label parsing (D904, D905; gated by `imageLabels: true`).
+// Inline SVG `<img>` and Markdown `![alt](url)` label parsing (D904, D907; gated by `imageLabels: true`).
 // Turns images into measured `LabelBoxSpan` SVG `<image>` nodes checked with `checkImageUrl` (D854).
 import { checkImageUrl } from '../svg/url.ts';
 import type { LabelBoxSpan } from '../svg/writer.ts';
-import { decodeEntities } from './entities.ts';
+import { decodeEntities, decodeXmlEntities } from './entities.ts';
 import { INLINE_LIMIT, MAX_BOXES, type ImageLabelConfig, type InlineSpans } from './inline.ts';
 import { RE_ESCAPABLE, mdLinkAt, parseTagAttrs, tagEnd, type LineMarks } from './link-label.ts';
 import type { FontKey, VerticalMetrics } from './measurer.ts';
@@ -125,7 +125,7 @@ export function imgTagAt(
   if (next < 0) return undefined;
   const raw = source.slice(at, next);
   const a = parseTagAttrs(raw.slice(4, raw.endsWith('/>') ? -2 : -1));
-  const dec = (v: string | undefined): string | undefined => v && decodeEntities(v, true);
+  const dec = (v: string | undefined): string | undefined => v && decodeXmlEntities(v);
   return imgFromAttrs(
     raw,
     { src: dec(a.src), width: a.width, height: a.height, alt: dec(a.alt), title: dec(a.title) },
