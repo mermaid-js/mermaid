@@ -74,6 +74,7 @@ export const theme: DiagramThemeTable = {
       rules: { rectBkgColor: REDUX_RECT },
       dark: { rules: { rectBkgColor: 'tertiaryColor' }, values: { signalColor: '#ffffff' } },
     },
+    indigo: { fallback: 'redux' },
     // The redux geometry, without redux's dark message colour.
     neo: {
       tokens: NEO,
