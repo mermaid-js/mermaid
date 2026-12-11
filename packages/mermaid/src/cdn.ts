@@ -7,15 +7,19 @@
  * from. Diagram text can never set it (it is an integrator-only key), so no URL in a diagram
  * ever leads to a load (R-PLUG-7).
  */
-import type { Mermaid } from './api.ts';
+import {
+  connectPluginQueue,
+  isPlain as isObject,
+  queueOwnedElsewhere,
+  warnTwoCopies,
+} from '@mermaid-js/mermaid-base/internal';
 import { setCdnBase, setDefaultBase } from './cdn-base.ts';
-import { isPlain as isObject } from './config-snapshot.ts';
 import mermaid, {
   createMermaid as createSite,
   initialize as initializeSite,
   type InitializeConfig,
+  type Mermaid,
 } from './index.ts';
-import { connectPluginQueue, queueOwnedElsewhere, warnTwoCopies } from './plugin-queue.ts';
 
 export * from './index.ts';
 

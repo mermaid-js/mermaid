@@ -14,7 +14,7 @@ import {
   LOADER_FILE,
   type CdnBuild,
 } from '../scripts/cdn-build.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 const budget = JSON.parse(
   readFileSync(new URL('../size-budget.json', import.meta.url), 'utf8')

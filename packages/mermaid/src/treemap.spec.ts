@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { treemap } from '@mermaid-js/diagram-treemap';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // Treemaps are a first-party type (#514): `treemap` and `treemap-beta` go to
 // `@mermaid-js/diagram-treemap` through the generated registry, after ishikawa and before the

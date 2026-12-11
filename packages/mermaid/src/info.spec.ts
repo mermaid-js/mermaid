@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, MermaidError } from './index.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 import { VERSION } from './version.ts';
 
 // The info diagram is a first-party type (#420): `info` goes to `@mermaid-js/diagram-info`

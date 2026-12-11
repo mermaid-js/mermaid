@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { json } from '@mermaid-js/diagram-json';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The JSON diagram is a first-party type (spec #1519, #1521, D793): `json` and `json-beta` go
 // to `@mermaid-js/diagram-json` through the generated registry. v12 has no such type, so its

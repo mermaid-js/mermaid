@@ -25,7 +25,6 @@ import { contextFor } from './draw-context.ts';
 import type { DrawContext } from './errors.ts';
 import { checkFormat } from './prepare.ts';
 import { hooksFor, type Session } from './session.ts';
-import { VERSION } from './version.ts';
 
 /** The cached or fresh analysis of `text`, or a placeholder svg for an unloaded plugin. */
 function analysisFor(
@@ -44,7 +43,7 @@ function analysisFor(
   const missing = new NotLoadedError([{ kind: 'diagram', name: f.detected.id }]);
   if (ascii || !options?.placeholders) throw missing;
   return {
-    svg: renderErrorSvg(missing, { version: VERSION }),
+    svg: renderErrorSvg(missing, { version: k.version }),
     diagramType: f.detected.type,
     width: 0,
     height: 0,

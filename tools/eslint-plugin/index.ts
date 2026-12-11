@@ -1,8 +1,9 @@
 /**
  * Local eslint plugin holding the v13 architecture in place (DESIGN §2, R-ARCH-1/5, R-PARSE-7).
  *
- * - `mermaid/import-boundaries`: diagram-* → core + shared, shared → core, mermaid → core +
- *   diagram-*, core → nothing (so nothing in `shared` is loaded before a diagram needs it);
+ * - `mermaid/import-boundaries`: diagram-* → core + shared, shared → core, mermaid-base → core +
+ *   shared, mermaid → mermaid-base + core + diagram-*, core → nothing (so nothing in `shared` is
+ *   loaded before a diagram needs it);
  *   mermaid's Node-only files (the bin `src/cli.ts` and its `src/cli-plugins.ts`, D85, D589) may
  *   also import `node:` builtins;
  *   `core/ascii` imports no SVG code and only ASCII code imports it (DESIGN §6.3);
@@ -25,6 +26,7 @@ import type { CallExpression, Expression, NewExpression, Node as EsNode } from '
 
 const CORE = '@mermaid-js/core';
 const SHARED = '@mermaid-js/shared';
+const BASE = '@mermaid-js/mermaid-base';
 
 /** Which workspace package a file belongs to, from its path. */
 function packageOf(filename: string): { name: string; dir: string } | undefined {
@@ -40,6 +42,7 @@ function packageOf(filename: string): { name: string; dir: string } | undefined 
 const isCore = (s: string) => s === CORE || s.startsWith(`${CORE}/`);
 /** A `shared` subpath. The bare name is not an entry: one barrel would be one chunk. */
 const isShared = (s: string) => s.startsWith(`${SHARED}/`);
+const isBase = (s: string) => s === BASE || s.startsWith(`${BASE}/`);
 const isDiagram = (s: string) => s.startsWith('@mermaid-js/diagram-');
 const isCoreAscii = (s: string) => s === `${CORE}/ascii` || s.startsWith(`${CORE}/ascii/`);
 /** ASCII code: a path inside the package with an `ascii` directory or an `ascii.*` file. */
@@ -98,10 +101,24 @@ function bareImportViolation(
   if (pkg.startsWith('diagram-')) {
     return diagramImportViolation(specifier);
   }
+  if (pkg === 'mermaid-base') {
+    return mermaidBaseImportViolation(specifier);
+  }
   if (pkg === 'mermaid') {
     return mermaidImportViolation(specifier);
   }
   return undefined;
+}
+
+/** Why `mermaid-base` may not import `specifier`, or undefined when it may. */
+function mermaidBaseImportViolation(specifier: string): string | undefined {
+  if (isCore(specifier) || isShared(specifier)) {
+    return undefined;
+  }
+  if (specifier === SHARED) {
+    return `${SHARED} has no root entry; import a subpath`;
+  }
+  return `mermaid-base imports only ${CORE} and ${SHARED} subpaths`;
 }
 
 /** Why a diagram package may not import `specifier`, or undefined when it may. */
@@ -123,9 +140,9 @@ function mermaidImportViolation(specifier: string): string | undefined {
   if (specifier === SHARED || isShared(specifier)) {
     return `mermaid never imports ${SHARED}: it loads with the diagrams that use it`;
   }
-  return isCore(specifier) || isDiagram(specifier)
+  return isBase(specifier) || isCore(specifier) || isDiagram(specifier)
     ? undefined
-    : `mermaid imports only ${CORE} and @mermaid-js/diagram-*`;
+    : `mermaid imports only ${BASE}, ${CORE} and @mermaid-js/diagram-*`;
 }
 
 const importBoundaries: Rule.RuleModule = {

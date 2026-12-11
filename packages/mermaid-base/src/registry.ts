@@ -24,9 +24,9 @@ import {
 import { THEME_VARIABLE_TABLE, type ThemeRuleTable } from '@mermaid-js/core/theme';
 import { unregisteredPluginHint } from './errors.ts';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the registry holds plugins of every model and layout type
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- D166: the registry holds plugins of every model and layout type
 export type AnyPlugin = DiagramPlugin<any, any>;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the registry holds ascii hooks of every model and layout type
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- D76: the registry holds ascii hooks of every model and layout type
 type AnyAsciiHook = AsciiHook<any, any>;
 
 /** A row of the generated first-party table. Rows without `load` have no v13 package yet. */
@@ -228,10 +228,6 @@ const LAZY_LAYOUTS = new Map<string, LayoutLoader['loader']>([
   ['compass', () => import('@mermaid-js/core/layout/compass').then((m) => m.compass)],
   ['swimlane', () => import('@mermaid-js/core/layout/swimlane')],
   ['grid', () => import('@mermaid-js/core/layout/grid')],
-  // Not an engine (`NOT_ENGINES`): flowchart's lane drawing (spec #528), a part its
-  // `layoutParts` asks for with `swimlane`, so a plain flowchart and other diagrams never load
-  // it (R-PERF-1).
-  ['flowchartLanes', () => import('@mermaid-js/diagram-flowchart/lanes') as never],
 ]);
 
 /**
@@ -394,6 +390,8 @@ const bySeq = (a: { readonly seq: number }, b: { readonly seq: number }): number
 
 const why = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
+const EMPTY_PARTS: ReadonlyMap<string, LayoutLoader['loader']> = new Map();
+
 export class Registry {
   /** First-party rows, in v12 order (ADR-6). */
   private readonly entries: Entry[] = [];
@@ -429,19 +427,24 @@ export class Registry {
     string,
     { readonly loader: LayoutLoader['loader']; readonly pending: Promise<void> }
   >();
+  /** First-party drawing parts injected by `mermaid` (e.g. `flowchartLanes`, #651). */
+  private readonly lazyParts: ReadonlyMap<string, LayoutLoader['loader']>;
   private readonly fragmentsById = new Map<string, ConfigFragment>();
   private fragmentList: readonly ConfigFragment[] = [];
   private rules: ThemeRuleTable | undefined;
 
   /**
-   * `firstParty`: the generated table, with loaders (`mermaid`) or without (`mermaid/slim`).
+   * `firstParty`: the generated table, with loaders (`mermaid`) or without (`mermaid-base`).
    * `names`: every first-party row, for the collision rules (D166), whatever was loadable;
-   * `mermaid/slim` passes the full detector table.
+   * `mermaid-base` passes the full detector table.
+   * `layoutParts`: first-party drawing-part loaders (e.g. `flowchartLanes` from `mermaid`).
    */
   constructor(
     firstParty: readonly FirstPartyEntry[],
-    names: readonly { readonly type: string; readonly id?: string }[] = firstParty
+    names: readonly { readonly type: string; readonly id?: string }[] = firstParty,
+    layoutParts: ReadonlyMap<string, LayoutLoader['loader']> = EMPTY_PARTS
   ) {
+    this.lazyParts = layoutParts;
     for (const e of names) {
       this.firstPartyNames.add(e.type);
       if (e.id !== undefined) this.firstPartyNames.add(e.id);
@@ -654,14 +657,16 @@ export class Registry {
       const isPlugin = kind === 'plugin';
       return { diagram: diagramEntry(def as AnyPlugin | LazyDiagram, isPlugin) };
     }
-    const { manifest: raw, detector, load } = def as ManifestPlugin;
+    const manifestDef = def as ManifestPlugin;
+    const { manifest: raw, detector } = manifestDef;
     const manifest = readManifest(raw);
-    if (manifest.plugin === 'layout')
-      return { layouts: layoutPackage(manifest, def as ManifestPlugin) };
+    if (manifest.plugin === 'layout') return { layouts: layoutPackage(manifest, manifestDef) };
     if (manifest.plugin === 'extension') {
       if (detector !== undefined)
         throw new TypeError(`Extension "${manifest.id}" must not have a detector`);
-      const loaded = checkExtension(entryExport(await load(), manifest) as ExtensionPlugin);
+      const loaded = checkExtension(
+        entryExport(await manifestDef.load(), manifest) as ExtensionPlugin
+      );
       if (loaded.id !== manifest.id)
         throw new TypeError(
           `Extension entry has id "${loaded.id}", its manifest says "${manifest.id}"`
@@ -680,7 +685,7 @@ export class Registry {
           detector,
           formats: manifest.formats,
           loader: async () => {
-            const plugin = entryExport(await load(), manifest) as AnyPlugin | undefined;
+            const plugin = entryExport(await manifestDef.load(), manifest) as AnyPlugin | undefined;
             if (plugin?.id !== manifest.id)
               throw new TypeError(
                 `Diagram entry has id "${String(plugin?.id)}", its manifest says "${manifest.id}"`
@@ -946,7 +951,8 @@ export class Registry {
     return (
       this.layoutLoaders.get(name)?.loader ??
       this.discoveredLayouts.find((d) => d.name === name)?.value ??
-      LAZY_LAYOUTS.get(name)
+      LAZY_LAYOUTS.get(name) ??
+      this.lazyParts.get(name)
     );
   }
 
@@ -996,7 +1002,9 @@ export class Registry {
    */
   layoutPart(plugin: AnyPlugin, name: string): [name?: string, part?: unknown] {
     const part = this.layoutLoaders.has(name) || plugin.layoutParts?.get(name);
-    return part === 'flowchartLanes' ? [part, this.layouts.get(part)] : [];
+    return typeof part === 'string' && this.lazyParts.has(part)
+      ? [part, this.layouts.get(part)]
+      : [];
   }
 
   /** Core's line-hop step (D537), part of core since D672. */

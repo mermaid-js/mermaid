@@ -12,9 +12,13 @@ import { CORE_DEFAULTS, KEY_TREE } from '@mermaid-js/core/config';
 import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
 import { flowchart } from '@mermaid-js/diagram-flowchart';
 import { describe, expect, it } from 'vitest';
-import { SiteConfigs, snapshot } from './config-snapshot.ts';
+import {
+  SiteConfigs,
+  snapshot,
+  type AnyPlugin,
+  type Detected,
+} from '@mermaid-js/mermaid-base/internal';
 import { createMermaid, detectType, type MermaidConfig } from './index.ts';
-import type { AnyPlugin, Detected } from './registry.ts';
 
 const SWIMLANE = 'swimlane-beta TD\n  A --> B';
 const FLOWCHART = 'flowchart TD\n  A --> B';

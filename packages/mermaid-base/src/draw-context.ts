@@ -43,7 +43,6 @@ import {
   type Registry,
 } from './registry.ts';
 import type { Session } from './session.ts';
-import { VERSION } from './version.ts';
 
 /** How a render measures and sizes: px for SVG, cells for text (D77, D84). */
 export interface Units {
@@ -419,7 +418,7 @@ export function contextFor(
     // A given id is the prefix itself. A getter in this literal would leave V8 holding the
     // context in dictionary mode, and every read of it during the draw would pay for that.
     idPrefix: id as string,
-    version: VERSION,
+    version: k.version,
     linkSchemes: s.options.linkSchemes,
     deterministic: s.options.deterministic,
     limits: s.limits,

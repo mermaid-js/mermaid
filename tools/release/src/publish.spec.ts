@@ -41,6 +41,7 @@ describe('packAll (this workspace)', () => {
       '@mermaid-chart/language-service-monaco',
       '@mermaid-chart/layout-elk',
       '@mermaid-chart/layout-tidy-tree',
+      '@mermaid-chart/mermaid-base',
       '@mermaid-chart/plugin-hand-drawn',
       '@mermaid-chart/plugin-html-labels',
       '@mermaid-chart/plugin-icons',

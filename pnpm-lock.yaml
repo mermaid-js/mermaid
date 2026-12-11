@@ -1367,6 +1367,9 @@ importers:
       '@mermaid-js/diagram-zenuml':
         specifier: workspace:*
         version: link:../diagram-zenuml
+      '@mermaid-js/mermaid-base':
+        specifier: workspace:*
+        version: link:../mermaid-base
       '@mermaid-js/shared':
         specifier: workspace:*
         version: link:../shared
@@ -1377,6 +1380,12 @@ importers:
       tsx:
         specifier: ^4.20.6
         version: 4.20.6
+
+  packages/mermaid-base:
+    dependencies:
+      '@mermaid-js/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/plugin-autoload:
     dependencies:

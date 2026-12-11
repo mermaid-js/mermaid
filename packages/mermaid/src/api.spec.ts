@@ -20,7 +20,7 @@ import mermaid, {
   type ExtensionPlugin,
 } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { defaultIdPrefix } from './config-snapshot.ts';
+import { defaultIdPrefix } from '@mermaid-js/mermaid-base/internal';
 import { VERSION } from './version.ts';
 
 const FLOW = 'flowchart LR\n  A[Start] --> B(End)\n';

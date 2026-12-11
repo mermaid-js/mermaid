@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { c4 } from '@mermaid-js/diagram-c4';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The C4 diagram is a first-party type (#542): the five headers go to `@mermaid-js/diagram-c4`
 // through the generated registry, fifth as in v12's detector order (after agentflow, before

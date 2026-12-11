@@ -5,7 +5,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { requirement } from '@mermaid-js/diagram-requirement';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The requirement diagram is a first-party type (#587): `requirementDiagram` (and v12's bare
 // `requirement`) goes to `@mermaid-js/diagram-requirement` through the generated registry,

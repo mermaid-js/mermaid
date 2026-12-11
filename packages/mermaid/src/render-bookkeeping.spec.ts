@@ -6,12 +6,15 @@
 import { describe, expect, it } from 'vitest';
 import { MermaidError } from '@mermaid-js/core';
 import type { SvgWriter } from '@mermaid-js/core/svg';
-import { Analyser } from './analyser.ts';
-import { SiteConfigs, snapshot } from './config-snapshot.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
-import { addDiscovered } from './discovery.ts';
+import {
+  addDiscovered,
+  Analyser,
+  DETECTORS,
+  Registry,
+  SiteConfigs,
+  snapshot,
+} from '@mermaid-js/mermaid-base/internal';
 import { createMermaid, type LazyDiagram } from './index.ts';
-import { Registry } from './registry.ts';
 
 const FLOW = 'flowchart LR\n  A --> B\n';
 

@@ -4,7 +4,7 @@ import { mindmap } from '@mermaid-js/diagram-mindmap';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, MermaidError, NotLoadedError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The mindmap is a first-party type (#390): `mindmap` goes to `@mermaid-js/diagram-mindmap`
 // through the generated registry, second after `flowchart-elk` as in v12, and lays out with

@@ -10,7 +10,7 @@ import { tableMeasurer, type FontKey, type FontTable } from '@mermaid-js/core/te
 import trebuchet from './generated/fonts/trebuchet-ms.json' with { type: 'json' };
 import verdana from './generated/fonts/verdana.json' with { type: 'json' };
 import { createMermaid } from './index.ts';
-import type { InitializeConfig } from './api.ts';
+import type { InitializeConfig } from '@mermaid-js/mermaid-base';
 
 // The files `mermaid/fonts/trebuchet-ms.json` and `mermaid/fonts/verdana.json` export. A JSON
 // import's `format` is `number`; the published `types` of these exports say `FontTable`.

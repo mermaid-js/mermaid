@@ -65,6 +65,7 @@
   },
   "dependencies": {
     "@mermaid-js/core": "workspace:*",
+    "@mermaid-js/mermaid-base": "workspace:*",
     "@mermaid-js/diagram-agentflow": "workspace:*",
     "@mermaid-js/diagram-architecture": "workspace:*",
     "@mermaid-js/diagram-block": "workspace:*",
