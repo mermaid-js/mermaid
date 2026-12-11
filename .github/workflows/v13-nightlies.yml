@@ -1,0 +1,59 @@
+name: v13 nightlies
+
+# Mermaid v13 (branch mermaid-v13) has four nightly workflows: fuzz-nightly.yml,
+# bench-nightly.yml, fallow-nightly.yml and visual-nightly.yml. They live on mermaid-v13 only,
+# and GitHub fires `schedule:` only from workflows on the default branch, so this file starts each
+# one there at its time. A started run is an ordinary workflow_dispatch run of the file as it is on
+# mermaid-v13, on current mermaid-v13 code. v13's decision D872 records this
+# (v13/docs/decisions/D872.md on mermaid-v13; mermaid-js/mermaid#8999).
+#
+# Delete this file when mermaid-v13 becomes develop: the four workflows' own schedules take over.
+# Keep the crons in step with theirs.
+on:
+  schedule:
+    - cron: '41 2 * * *' # fuzz-nightly.yml
+    - cron: '17 3 * * *' # bench-nightly.yml
+    - cron: '41 3 * * *' # fallow-nightly.yml
+    - cron: '53 3 * * *' # visual-nightly.yml
+  workflow_dispatch:
+    inputs:
+      workflow:
+        description: The v13 nightly to start on mermaid-v13
+        type: choice
+        options: [fuzz-nightly.yml, bench-nightly.yml, fallow-nightly.yml, visual-nightly.yml]
+
+permissions: {}
+
+jobs:
+  dispatch:
+    name: Start the v13 nightly
+    # The schedule also fires on forks, which have no mermaid-v13 nightlies to start.
+    if: github.repository == 'mermaid-js/mermaid'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # A run that GITHUB_TOKEN starts by workflow_dispatch does run (the exception to the rule
+      # that the token's events start no workflows).
+      actions: write
+    steps:
+      - name: Dispatch on mermaid-v13
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CRON: ${{ github.event.schedule }}
+          INPUT_WORKFLOW: ${{ inputs.workflow }}
+        run: |
+          set -euo pipefail
+          case "$CRON" in
+            '41 2 * * *') workflow=fuzz-nightly.yml ;;
+            '17 3 * * *') workflow=bench-nightly.yml ;;
+            '41 3 * * *') workflow=fallow-nightly.yml ;;
+            '53 3 * * *') workflow=visual-nightly.yml ;;
+            '') workflow="$INPUT_WORKFLOW" ;;
+            *) echo "::error::No v13 nightly for the cron '$CRON'"; exit 1 ;;
+          esac
+          # fuzz files its `fuzz` issue for a nightly run, not for one started on its own page by hand.
+          args=()
+          if [ "$workflow" = fuzz-nightly.yml ]; then args=(-f nightly=true); fi
+          gh workflow run "$workflow" --ref mermaid-v13 "${args[@]}"
+          echo "Started \`$workflow\` on \`mermaid-v13\`: $GITHUB_SERVER_URL/$GH_REPO/actions/workflows/$workflow" >> "$GITHUB_STEP_SUMMARY"
