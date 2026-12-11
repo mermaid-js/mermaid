@@ -32,10 +32,10 @@ const AGREES_WITH_JS_YAML: [string, unknown][] = [
     { label: 'folded text\nsecond paragraph\n', other: 1 },
   ],
   [
-    'title: Hello world\nconfig:\n  theme: dark\n  flowchart:\n    curve: linear\n    htmlLabels: false\n',
+    'title: Hello world\nconfig:\n  theme: classic-dark\n  flowchart:\n    curve: linear\n    htmlLabels: false\n',
     {
       title: 'Hello world',
-      config: { theme: 'dark', flowchart: { curve: 'linear', htmlLabels: false } },
+      config: { theme: 'classic-dark', flowchart: { curve: 'linear', htmlLabels: false } },
     },
   ],
   [
@@ -121,11 +121,11 @@ describe('parseYaml', () => {
   });
 
   it('reads a range of a larger text in place, with an indent removed', () => {
-    const src = 'xx\n\t\ttitle: a\n\t\tconfig:\n\t\t  theme: dark\nyy';
+    const src = 'xx\n\t\ttitle: a\n\t\tconfig:\n\t\t  theme: classic-dark\nyy';
     const start = 3;
     const end = src.indexOf('\nyy');
     expect(parseYaml(src, { start, end, indent: '\t\t' })).toEqual({
-      value: { title: 'a', config: { theme: 'dark' } },
+      value: { title: 'a', config: { theme: 'classic-dark' } },
       diagnostics: [],
     });
   });
@@ -310,13 +310,13 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
     ['config:\n  a:\n    b: 1\n ---\n', 'bad indentation of a mapping entry', '4:2'],
     // An anchor over a nested block mapping gets the same message as an inline one (#774).
     ['base: &b dark\n', NO_ANCHORS, '1:7'],
-    ['base: &b\n  theme: dark\n', NO_ANCHORS, '1:7'],
-    ['base: &b # c\n\n  theme: dark\n', NO_ANCHORS, '1:7'],
-    ['a: 1\nbase: &b\n  theme: dark\n  look: neo\n', NO_ANCHORS, '2:7'],
-    ['- &b\n  theme: dark\n', NO_ANCHORS, '1:3'],
+    ['base: &b\n  theme: classic-dark\n', NO_ANCHORS, '1:7'],
+    ['base: &b # c\n\n  theme: classic-dark\n', NO_ANCHORS, '1:7'],
+    ['a: 1\nbase: &b\n  theme: classic-dark\n  look: neo\n', NO_ANCHORS, '2:7'],
+    ['- &b\n  theme: classic-dark\n', NO_ANCHORS, '1:3'],
     // Only there: an alias or a tag over a block keeps the continuation line's error.
-    ['base: *b\n  theme: dark\n', 'bad indentation of a mapping entry', '2:3'],
-    ['base: !t\n  theme: dark\n', 'bad indentation of a mapping entry', '2:3'],
+    ['base: *b\n  theme: classic-dark\n', 'bad indentation of a mapping entry', '2:3'],
+    ['base: !t\n  theme: classic-dark\n', 'bad indentation of a mapping entry', '2:3'],
   ])('rejects %j: %s', (src, reason, at) => {
     const r = parseYaml(src);
     expect(r.value).toBeNull();

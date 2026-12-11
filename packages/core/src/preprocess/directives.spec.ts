@@ -12,7 +12,7 @@ const dirs = (src: string) =>
 describe('preprocess: directives', () => {
   it('reads an init directive and leaves it in place', () => {
     const src =
-      '%%{init: {"theme": "dark", "flowchart": {"curve": "linear"}}}%%\ngraph TD\n  A-->B\n';
+      '%%{init: {"theme": "classic-dark", "flowchart": {"curve": "linear"}}}%%\ngraph TD\n  A-->B\n';
     const r = preprocess(src);
     expect(r.bodyStart).toBe(0);
     expect(r.directives).toEqual([
@@ -21,7 +21,7 @@ describe('preprocess: directives', () => {
         name: 'init',
         range: { start: 0, end: src.indexOf('\n') },
         argsRange: { start: 9, end: src.indexOf('}%%') },
-        args: { theme: 'dark', flowchart: { curve: 'linear' } },
+        args: { theme: 'classic-dark', flowchart: { curve: 'linear' } },
       },
     ]);
     expect(r.diagnostics).toEqual([]);
@@ -48,11 +48,11 @@ describe('preprocess: directives', () => {
   });
 
   it('reads a directive that spans several lines', () => {
-    const src = 'graph TD\n%%{\n  init: {\n    "theme": "dark"\n  }\n}%%\nA-->B\n';
+    const src = 'graph TD\n%%{\n  init: {\n    "theme": "classic-dark"\n  }\n}%%\nA-->B\n';
     const [d] = preprocess(src).directives;
-    expect(d?.args).toEqual({ theme: 'dark' });
+    expect(d?.args).toEqual({ theme: 'classic-dark' });
     expect(src.slice(d?.range.start, d?.range.end)).toBe(
-      '%%{\n  init: {\n    "theme": "dark"\n  }\n}%%'
+      '%%{\n  init: {\n    "theme": "classic-dark"\n  }\n}%%'
     );
   });
 
@@ -69,9 +69,9 @@ describe('preprocess: directives', () => {
   it.each([
     ['empty', '%%{}%%'],
     ['blank', '%%{ \n }%%'],
-    ['JSON only', '%%{"theme": "dark"}%%'],
-    ['a colon first', '%%{: {"theme": "dark"}}%%'],
-    ['a comment line after the opener', '%%{\n%% c\ninit: {"theme": "dark"}}%%'],
+    ['JSON only', '%%{"theme": "classic-dark"}%%'],
+    ['a colon first', '%%{: {"theme": "classic-dark"}}%%'],
+    ['a comment line after the opener', '%%{\n%% c\ninit: {"theme": "classic-dark"}}%%'],
     ['unclosed', '%%{ "a"\ngraph TD'],
   ])('reads no directive from an opener without a name: %s', (_name, src) => {
     const r = preprocess(src);
@@ -106,7 +106,7 @@ describe('preprocess: directive diagnostics are at original positions', () => {
   // v12's `directiveRegex` makes `}%%` optional (D884): the directive takes the word after its
   // name, or everything up to the end of the text. v13 says so with a warning.
   it('warns about an unclosed directive at its opener; the directive takes the text after it', () => {
-    const src = 'graph TD\n  %%{init: {"theme": "dark"}\n  A-->B\n';
+    const src = 'graph TD\n  %%{init: {"theme": "classic-dark"}\n  A-->B\n';
     const r = preprocess(src);
     expect(r.diagnostics).toEqual([
       {
@@ -118,7 +118,7 @@ describe('preprocess: directive diagnostics are at original positions', () => {
     ]);
     expect(
       r.directives.map((d) => [d.kind, src.slice(d.range.start, d.range.end), d.args])
-    ).toEqual([['init', '%%{init: {"theme": "dark"}\n  A-->B\n', undefined]]);
+    ).toEqual([['init', '%%{init: {"theme": "classic-dark"}\n  A-->B\n', undefined]]);
   });
 
   it.each([
@@ -138,9 +138,9 @@ describe('preprocess: directive diagnostics are at original positions', () => {
     ['at the end of the text', 'graph TD\n%%{wrap', '%%{wrap', undefined],
     [
       'JSON up to the end of the text is read',
-      'graph TD\nA-->B\n%%{init: {"theme": "dark"} \n',
-      '%%{init: {"theme": "dark"} \n',
-      { theme: 'dark' },
+      'graph TD\nA-->B\n%%{init: {"theme": "classic-dark"} \n',
+      '%%{init: {"theme": "classic-dark"} \n',
+      { theme: 'classic-dark' },
     ],
     [
       'a line separator ends the text it takes',
@@ -176,7 +176,8 @@ describe('preprocess: directive diagnostics are at original positions', () => {
   });
 
   it('warns about invalid JSON at the offending character and drops only that directive', () => {
-    const src = '%%{init: {"theme": "dark",}}%%\r\n%%{init: {"look": "neo"}}%%\r\ngraph TD\r\n';
+    const src =
+      '%%{init: {"theme": "classic-dark",}}%%\r\n%%{init: {"look": "neo"}}%%\r\ngraph TD\r\n';
     const r = preprocess(src);
     expect(r.directives.map((d) => d.args)).toEqual([undefined, { look: 'neo' }]);
     expect(
@@ -186,7 +187,7 @@ describe('preprocess: directive diagnostics are at original positions', () => {
         'warning',
         'INVALID_DIRECTIVE',
         'The `init` directive is not valid JSON: expected a string key, got `}`.',
-        { line: 0, column: 26 },
+        { line: 0, column: 34 },
       ],
     ]);
   });
@@ -194,7 +195,12 @@ describe('preprocess: directive diagnostics are at original positions', () => {
   it.each([
     ['an unclosed string', '%%{init: {"a": "x}}%%', 'the string is never closed', 15],
     ['a missing comma', '%%{init: {"a": 1 "b": 2}}%%', 'expected `,` or `}`, got `"`', 17],
-    ['an unquoted key', '%%{init: {theme: "dark"}}%%', 'expected a string key, got `t`', 10],
+    [
+      'an unquoted key',
+      '%%{init: {theme: "classic-dark"}}%%',
+      'expected a string key, got `t`',
+      10,
+    ],
     ['trailing text', '%%{init: {"a": 1} x}%%', 'unexpected text after the value', 18],
     [
       'a raw line break in a string',
@@ -212,9 +218,9 @@ describe('preprocess: directive diagnostics are at original positions', () => {
   });
 
   it.each(['__proto__', 'constructor', 'prototype'])('drops `%s` keys with a warning', (key) => {
-    const src = `%%{init: {"${key}": {"polluted": true}, "flowchart": {'${key}': 1}, "theme": "dark"}}%%`;
+    const src = `%%{init: {"${key}": {"polluted": true}, "flowchart": {'${key}': 1}, "theme": "classic-dark"}}%%`;
     const r = preprocess(src);
-    expect(r.directives[0]?.args).toEqual({ flowchart: {}, theme: 'dark' });
+    expect(r.directives[0]?.args).toEqual({ flowchart: {}, theme: 'classic-dark' });
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(r.diagnostics.map((d) => [d.code, src.slice(d.range.start, d.range.end)])).toEqual([
       ['DIRECTIVE_UNSAFE_KEY', `"${key}"`],
@@ -244,9 +250,9 @@ describe('preprocess: directive diagnostics are at original positions', () => {
   );
 
   it('still reports DIRECTIVE_UNSAFE_KEY for an unclosed directive whose JSON is kept', () => {
-    const src = 'graph TD\nA-->B\n%%{init: {"__proto__": 1, "theme": "dark"} \n';
+    const src = 'graph TD\nA-->B\n%%{init: {"__proto__": 1, "theme": "classic-dark"} \n';
     const r = preprocess(src);
-    expect(r.directives[0]?.args).toEqual({ theme: 'dark' });
+    expect(r.directives[0]?.args).toEqual({ theme: 'classic-dark' });
     expect(r.diagnostics.map((d) => d.code)).toEqual([
       'UNCLOSED_DIRECTIVE',
       'DIRECTIVE_UNSAFE_KEY',

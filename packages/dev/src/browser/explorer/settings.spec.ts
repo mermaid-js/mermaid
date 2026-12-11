@@ -12,15 +12,15 @@ describe('viewer tabs', () => {
 
 describe('buildExplorerUrl', () => {
   it('updates path, file, temp and optionally clears tab while keeping other params', () => {
-    const base = 'http://localhost:9000/dev/?path=a&file=a/one.mmd&tab=compare&theme=dark';
+    const base = 'http://localhost:9000/dev/?path=a&file=a/one.mmd&tab=compare&theme=classic-dark';
     expect(buildExplorerUrl(base, { dir: 'a', file: '', temp: true, clearTab: true }).search).toBe(
-      '?theme=dark&path=a&temp=1'
+      '?theme=classic-dark&path=a&temp=1'
     );
     expect(buildExplorerUrl(base, { dir: 'b', file: 'b/two.mmd', temp: false }).search).toBe(
-      '?tab=compare&theme=dark&path=b&file=b%2Ftwo.mmd'
+      '?tab=compare&theme=classic-dark&path=b&file=b%2Ftwo.mmd'
     );
     expect(buildExplorerUrl(base, { dir: '', file: '', temp: false }).search).toBe(
-      '?tab=compare&theme=dark'
+      '?tab=compare&theme=classic-dark'
     );
   });
 });

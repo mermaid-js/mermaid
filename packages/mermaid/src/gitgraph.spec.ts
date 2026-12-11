@@ -93,10 +93,12 @@ describe('git graphs through the public API (#374)', () => {
 
 describe('gitGraph config (#374, spec #292 "Config")', () => {
   it('honours gitGraph.theme, over the top-level theme', async () => {
-    const plain = await withInit({ theme: 'default' });
+    const plain = await withInit({ theme: 'classic' });
     expect(plain.svg).not.toBe((await withInit({})).svg);
-    expect((await withInit({ gitGraph: { theme: 'default' } })).svg).toBe(plain.svg);
-    expect((await withInit({ theme: 'dark', gitGraph: { theme: 'default' } })).svg).toBe(plain.svg);
+    expect((await withInit({ gitGraph: { theme: 'classic' } })).svg).toBe(plain.svg);
+    expect((await withInit({ theme: 'classic-dark', gitGraph: { theme: 'classic' } })).svg).toBe(
+      plain.svg
+    );
   });
   it('takes v12’s defaults when a key is unset', async () => {
     const { svg } = await withInit({});
@@ -182,16 +184,19 @@ describe('gitGraph config (#374, spec #292 "Config")', () => {
 describe('gitGraph theme variables (#374, D152, D266)', () => {
   it('draws classic geometry in the classic and neo themes and redux geometry in the redux ones', async () => {
     for (const [theme, r] of [
-      ['default', '10'],
+      ['classic', '10'],
       ['neo', '10'],
       ['redux', '7'],
       ['redux-dark-color', '7'],
+      // The default theme and its dark counterpart take redux geometry (D909).
+      ['default', '7'],
+      ['dark', '7'],
     ] as const)
       expect(new Set(radii((await withInit({ theme })).svg)), theme).toEqual(new Set([r]));
   });
 
   it('takes a geometry override in any theme', async () => {
-    const { svg } = await withInit({ theme: 'default', themeVariables: { gitCommitRadius: 4 } });
+    const { svg } = await withInit({ theme: 'classic', themeVariables: { gitCommitRadius: 4 } });
     expect(new Set(radii(svg))).toEqual(new Set(['4']));
   });
 
@@ -207,9 +212,9 @@ describe('gitGraph theme variables (#374, D152, D266)', () => {
   it('draws lineColor where a theme sets no commitLineColor, as v12’s `??`', async () => {
     const line = (svg: string) =>
       /<line class="branch branch0"[^>]* stroke="([^"]*)"/.exec(svg)?.[1]?.toLowerCase();
-    expect(line(await literal({ theme: 'default' }))).toBe('#333333');
+    expect(line(await literal({ theme: 'classic' }))).toBe('#333333');
     expect(line(await literal({ theme: 'redux' }))).toBe('#bdbccc');
-    const set = { theme: 'default', themeVariables: { commitLineColor: '#123456' } };
+    const set = { theme: 'classic', themeVariables: { commitLineColor: '#123456' } };
     expect(line(await literal(set))).toBe('#123456');
   });
 
@@ -220,8 +225,8 @@ describe('gitGraph theme variables (#374, D152, D266)', () => {
         [...svg.matchAll(/commit-cherry-pick"[^>]* r="2\.75" fill="([^"]*)"/g)].map((m) => m[1])
       ),
     ];
-    const light = await literal({ theme: 'default', themeVariables: { darkMode: true } });
+    const light = await literal({ theme: 'classic', themeVariables: { darkMode: true } });
     expect(ink(light)).toEqual(['#ffffff']);
-    expect(ink(await literal({ theme: 'dark' }))).toEqual(['#000000']);
+    expect(ink(await literal({ theme: 'classic-dark' }))).toEqual(['#000000']);
   });
 });

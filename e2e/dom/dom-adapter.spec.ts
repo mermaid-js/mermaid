@@ -134,7 +134,7 @@ test.describe('run()', () => {
       const seen: string[] = [];
       const el = document.getElementById('d1');
       if (!el) throw new Error('no #d1');
-      await window.mermaid.init({ theme: 'dark' }, el, (id) => seen.push(id));
+      await window.mermaid.init({ theme: 'classic-dark' }, el, (id) => seen.push(id));
       return seen;
     });
     expect(calls).toHaveLength(1);
@@ -228,7 +228,7 @@ test.describe('mount()', () => {
     const out = await page.evaluate(async (code) => {
       const el = document.createElement('div');
       document.body.appendChild(el);
-      const m = window.mermaid.mount(el, code, { config: { theme: 'default' } });
+      const m = window.mermaid.mount(el, code, { config: { theme: 'classic' } });
       await m.ready;
       const svg = el.firstElementChild;
       const markup = el.innerHTML;

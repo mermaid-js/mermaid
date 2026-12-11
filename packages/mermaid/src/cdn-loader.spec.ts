@@ -160,11 +160,11 @@ describe('mermaid.min.js', () => {
     expect(stub.startOnLoad).toBe(true);
     expect(() => (stub.getRegisteredDiagramsMetadata as () => unknown)()).toThrow(/module loaded/);
     stub.startOnLoad = false;
-    const done = (stub.init as (c: unknown) => Promise<unknown>)({ theme: 'dark' });
+    const done = (stub.init as (c: unknown) => Promise<unknown>)({ theme: 'classic-dark' });
     expect(done).toBeInstanceOf(Promise);
     await done;
     await settled();
-    expect(calls).toEqual([['init', { theme: 'dark' }]]);
+    expect(calls).toEqual([['init', { theme: 'classic-dark' }]]);
     expect(g.mermaid!.startOnLoad).toBe(false);
   });
 

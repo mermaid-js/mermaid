@@ -122,8 +122,11 @@ export interface ParseResult12 {
   warnings: Warning[];
 }
 
-/** The `theme` names v12 declared: every v13 name except `auto`. */
-type V12Theme = Exclude<MermaidConfig['theme'], 'auto'>;
+/**
+ * The `theme` names v12 declared: every v13 name except `auto` and the two names v13 gives
+ * v12's `default` and `dark` (D909).
+ */
+type V12Theme = Exclude<MermaidConfig['theme'], 'auto' | 'classic' | 'classic-dark'>;
 
 export interface PreloadRequest {
   /** Diagram types or plugin ids. */

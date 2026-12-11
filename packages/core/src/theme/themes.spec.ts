@@ -31,7 +31,7 @@ const TEXT_ON_FILL: readonly [text: string, fill: string][] = [
 ];
 
 describe('built-in themes', () => {
-  it('ships the redux family and default, dark, forest, neutral and base (D64, D151)', () => {
+  it('ships default and dark, the redux family, and classic, classic-dark, forest, neutral and base (D64, D151, D909)', () => {
     expect(specs.map((s) => s.name)).toEqual([...THEME_NAMES]);
     expect([...THEME_NAMES].sort()).toEqual(
       [
@@ -41,6 +41,8 @@ describe('built-in themes', () => {
         'redux-dark-color',
         'default',
         'dark',
+        'classic',
+        'classic-dark',
         'forest',
         'neutral',
         'base',
@@ -49,9 +51,10 @@ describe('built-in themes', () => {
       ].sort()
     );
     expect(specs.filter((s) => s.dark).map((s) => s.name)).toEqual([
+      'dark',
       'redux-dark',
       'redux-dark-color',
-      'dark',
+      'classic-dark',
       'neo-dark',
     ]);
   });
@@ -143,8 +146,9 @@ describe('built-in themes', () => {
 });
 
 describe('theme names', () => {
-  it('defaults to redux-color, which is always loaded for renderSync (D151)', () => {
-    expect(resolveThemeName(undefined)).toEqual({ name: 'redux-color' });
+  it('defaults to default, which is always loaded for renderSync (D909)', () => {
+    expect(resolveThemeName(undefined)).toEqual({ name: 'default' });
+    expect(loadedTheme('default')?.name).toBe('default');
     expect(loadedTheme('redux-color')?.name).toBe('redux-color');
   });
 
@@ -186,8 +190,8 @@ describe('theme names', () => {
     const warnings: ThemeWarning[] = [];
     const warn = (w: ThemeWarning) => warnings.push(w);
     expect(resolveThemeName('null', warn)).toEqual({ name: 'base' });
-    expect(resolveThemeName('purple', warn)).toEqual({ name: 'redux-color' });
-    expect(resolveThemeName('__proto__', warn)).toEqual({ name: 'redux-color' });
+    expect(resolveThemeName('purple', warn)).toEqual({ name: 'default' });
+    expect(resolveThemeName('__proto__', warn)).toEqual({ name: 'default' });
     expect(warnings.map((w) => w.code)).toEqual([
       'THEME_UNAVAILABLE',
       'THEME_UNAVAILABLE',
@@ -195,8 +199,8 @@ describe('theme names', () => {
     ]);
   });
 
-  it('auto pairs the default with dark (R-THEME-8)', () => {
-    expect(resolveThemeName('auto')).toEqual({ name: 'redux-color', dark: 'dark' });
+  it('auto pairs default with dark (R-THEME-8, D909)', () => {
+    expect(resolveThemeName('auto')).toEqual({ name: 'default', dark: 'dark' });
   });
 });
 
@@ -231,8 +235,11 @@ describe('node padding per theme (#83, D151, D152)', () => {
     'redux-color': REDUX,
     'redux-dark': REDUX,
     'redux-dark-color': REDUX,
-    default: CLASSIC,
-    dark: CLASSIC,
+    // D909: default and dark keep redux-color's geometry.
+    default: REDUX,
+    dark: REDUX,
+    classic: CLASSIC,
+    'classic-dark': CLASSIC,
     forest: CLASSIC,
     neutral: CLASSIC,
     base: CLASSIC,
@@ -258,7 +265,7 @@ describe('node padding per theme (#83, D151, D152)', () => {
   });
 
   it('scales the classic values with the diagram padding; in redux only the lean padding', () => {
-    expect(resolved('default', 10)).toEqual([
+    expect(resolved('classic', 10)).toEqual([
       20, 10, 10, 10, 10, 10, 4, 5, 10, 10, 0, 10, 10, 10, 10, 10, 10, 10, 10,
     ]);
     // v12 neo lean and trapezoid shapes take 2 × padding / padding too.

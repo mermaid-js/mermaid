@@ -159,7 +159,10 @@ describe('block isolation', () => {
   });
 
   it('inherits the host theme, and keeps a theme: auto sheet inside its own root', async () => {
-    const dark = await createMermaid().render('host', `---\nconfig:\n  theme: dark\n---\n${twins}`);
+    const dark = await createMermaid().render(
+      'host',
+      `---\nconfig:\n  theme: classic-dark\n---\n${twins}`
+    );
     const light = await createMermaid().render('host', twins);
     expect(roots(dark.svg)[1]).not.toBe(roots(light.svg)[1]);
     const m = createMermaid();
@@ -372,8 +375,10 @@ describe('block frame and opaque canvas panel (D903)', () => {
   it.each([
     ['redux-color', '#ffffff', '12', '4'],
     ['redux-dark', '#333333', '12', '4'],
-    ['default', '#ffffff', '5', undefined],
-    ['dark', '#333333', '5', undefined],
+    ['default', '#ffffff', '12', '4'],
+    ['dark', '#13141f', '12', '4'],
+    ['classic', '#ffffff', '5', undefined],
+    ['classic-dark', '#333333', '5', undefined],
     ['neo', '#ffffff', '3', undefined],
     ['base', '#f4f4f4', '5', undefined],
   ] as const)(
@@ -456,7 +461,7 @@ describe('block frame and opaque canvas panel (D903)', () => {
       '  }',
     ].join('\n');
     const m = createMermaid();
-    m.initialize({ theme: 'dark' });
+    m.initialize({ theme: 'classic-dark' });
     const { svg } = await m.render('host', text);
     for (const id of ['outer', 'inner']) {
       expect(attr(embedRects(svg, id).panel, 'fill')).toBe('var(--_ebk)');
@@ -468,7 +473,7 @@ describe('block frame and opaque canvas panel (D903)', () => {
 
   it('lets authors override embedBkg independently of background', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'default', themeVariables: { embedBkg: '#f8fafc' } });
+    m.initialize({ theme: 'classic', themeVariables: { embedBkg: '#f8fafc' } });
     const { svg } = await m.render('host', sample);
     const style = attr(roots(svg)[0]!, 'style') ?? '';
     expect(style).toContain('--_ebk:var(--mermaid-embedBkg,#f8fafc)');

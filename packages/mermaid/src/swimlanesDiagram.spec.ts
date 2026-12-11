@@ -174,17 +174,17 @@ describe('swimlane-beta registration (D534, D535)', () => {
       );
       expect(both.config.layout).toBe('dagre');
       expect(both.config.flowchart?.layout).toBe('dagre');
-      const dark = await m.prepare(front('  flowchart:\n    theme: dark'));
-      expect(dark.config.theme).toBe('dark');
+      const dark = await m.prepare(front('  flowchart:\n    theme: classic-dark'));
+      expect(dark.config.theme).toBe('classic-dark');
       const themes = await m.prepare(
-        front('  flowchart:\n    theme: dark\n  swimlane:\n    theme: forest')
+        front('  flowchart:\n    theme: classic-dark\n  swimlane:\n    theme: forest')
       );
       expect(themes.config.theme).toBe('forest');
       // A plain flowchart reads no swimlane.* at all.
       const flow = await m.prepare(
         `---\nconfig:\n  swimlane:\n    theme: forest\n---\n${FLOWCHART}`
       );
-      expect(flow.config.theme).toBe('redux-color');
+      expect(flow.config.theme).toBe('default');
     });
 
     it('resolves a key both sections have (useMaxWidth) the same way, into both', async () => {

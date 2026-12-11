@@ -178,7 +178,7 @@ describe('a block as a state of the host', () => {
   it('colours the host frame with an author style fill, keeps the panel on embedBkg, and inks the title', async () => {
     const text = [LOGIN, '  style login fill:#23254a'].join('\n');
     const m = createMermaid();
-    m.initialize({ theme: 'default' });
+    m.initialize({ theme: 'classic' });
     const { svg } = await m.render('host', text);
     const g =
       /<g class="node embed" data-id="login"[^>]*><rect ([^>]*)\/><rect class="embed-panel" ([^>]*)\/>/.exec(
