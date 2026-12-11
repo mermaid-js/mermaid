@@ -286,6 +286,8 @@ const DIFFERENCES: Readonly<Record<string, string>> = {
   xyChartDataLabelOutsideColor:
     'D749: v12 has no variable; it drew labels outside the bars in dataLabelColor; v13 takes primaryTextColor',
   dropShadow: 'D181: the same blurred shadow, written in the syntax `checkFilter` accepts',
+  embedBkg:
+    'D903: v13 embedded-diagram panel fill, defaulting to background (v12 has no embedded diagrams)',
   // Journey (#327): v12 sets neither; `.face` falls back to #FFF8DC and dots to actorColours.
   faceColor: 'D245: v12 sets no faceColor; v13 gives its `.face` fallback #FFF8DC as the value',
   ...Object.fromEntries(

@@ -1467,7 +1467,7 @@ v12 element classes (`actor`, `actor-top`, `actor-bottom`, `actor-man`, `actor-b
 | v12's `look: neo` geometry: the band model of `actorBands.ts` (rows as tall as glyph band 44 + 6 + label + 6, one lifeline start per row, the symbols on the band, the stick figure scaled to it, the database cylinder as tall as it, a `collections` stack 6 shorter), messages 3 px shorter, label tabs 15 px taller, 30 px more below the drawing | The same geometry in the redux themes and v12 classic geometry in the classic themes, from the `actorGlyphBand`, `messageEndGap`, `labelBoxExtraHeight` and `actorFooterPadding` theme variables (see "Theme geometry"), so any theme can take either. Text output draws every symbol as a box and ignores them (#194) | D152 |
 | v12 classic geometry started the content `sequence.height` below the top of the participant row, and a stick figure's or symbol's name hangs below that: a first frame, note or message could cover it (with the default height of 65 by a few px; with `height: 50` the frame's tab sat on the name). 12.4.x drew sequence diagrams with `look: neo` by default, whose rows hold the name | The first row is as tall as its tallest participant, name included, so the content starts below every name. In the classic themes a diagram with a stick figure or symbol starts about 12 px lower at the default height | mermaid-js/mermaid-v13#1680 |
 | A front-matter `title` was drawn above the diagram like a `title` statement | The same: drawn as a `title` statement when the text has none; a `title` statement wins. It does not feed the accessible name: only `accTitle` does (D133) | D218, D652 |
-| `actor`/`link` popup menus (`actorPopupMenu`, `onclick`) | Not drawn by the renderer; `@mermaid-js/plugin-interactions` adds them when `securityLevel: 'loose'` is set (outside `loose`, it warns `MENU_IGNORED` and binds nothing, D854 amending D554) | No script in output (R-SVG-4), interactive widgets gated on `loose` (D854) |
+| `actor`/`link` popup menus (`actorPopupMenu`, `onclick`) | Not drawn by the renderer; `@mermaid-js/plugin-interactions` adds them when `securityLevel: 'loose'` is set (outside `loose`, it warns `MENU_IGNORED` and binds nothing, D854 amending D554). A participant has a menu only when it has at least one link (`link`, `links` or `details`), as in v12. With `mirrorActors` on, a click on the participant's bottom box opens the menu too, where v12 bound only the top box (D906) | No script in output (R-SVG-4), interactive widgets gated on `loose` (D854) |
 | Labels broke at `<br>` only; a `\n` written as two characters was drawn, `C:\new\path` included | A written `\n` breaks the line in every label: title, box, participant, message, note and block titles, in a markdown string too, but not inside `$$…$$` math. `C:\new\path` draws as `C:` and `ew\path`. Write `#92;` for a backslash that must stay text (`C:#92;new`). A deliberate divergence from v12, with every diagram type (earlier v13 alphas kept it as text) | #1368, #1330 (amends D564) |
 | A markdown string (`` "`**x**`" ``) was drawn as written, with its quotes and backticks | Drawn as markdown, without its wrapper, in every label kind. Plain `**x**`, a bare `` `**x**` `` and a code span are still drawn as written, and the render warns `MARKDOWN_NOT_READ` once. `markdownAlwaysOn: true` (or `sequence.markdownAlwaysOn`) draws every label as markdown, plain ones included | #1368, #1400 |
 | `<br>` broke a label and `<b>`, `<i>`, `<sub>` and the other tags were drawn as text; in the title `<br>` was text too | The tags draw in every label kind, the title included | D709, D710 |
@@ -2579,7 +2579,7 @@ light branch in the three dark redux and neo themes, and another rule for an aut
 in `redux`, `base` and `neo`. `treemapTitleFontSize` is 14 px, as v12's `.treemapTitle`, and
 `treemapTitleColor` follows core's `titleColor`, which differs from v12's in `base`, `redux` and
 `redux-color`. What changed (`packages/conformance/src/treemap/theme.spec.ts` lists each one);
-only section outlines and the title change:
+in this table only section outlines and the title change (leaf labels are below):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -2591,6 +2591,42 @@ only section outlines and the title change:
 | `neo-dark` | The light branch: peers 10 points under the slot, so on its black slots the same black | The dark rule: 10 points over every slot | D406 |
 | `redux`, `base`, `neo` | An author's `cScale<n>` moved its peer by another rule: `redux` kept the theme's own peer, `base` and `neo` darkened the author's slot by 35 points | The theme's rule over the author's slot (10 points), as without the override | D406 |
 | `base` (with or without `darkMode`), `redux`, `redux-color` | The title in v12's `titleColor` (`rgb(8.5, 5.75, 0)` in `base`, `#000000` in the redux themes) | Core's `titleColor` (`#333333`, `#28253d`), which every type's titles take | D407, R-THEME-9 |
+
+### Treemap leaf labels
+
+A leaf's label and value take their ink from what the leaf is drawn on (D898). v12 drew them at
+`cScaleLabel` of the leaf's own name, while the leaf's fill is `cScale` of its parent's name, so
+the ink was chosen for another colour than the one it was drawn on.
+
+- A leaf directly under the root has no fill. Its ink is `treemapLeafLabelColor` (also
+  `themeVariables.treemap.leafLabelColor`; CSS `--mermaid-treemapLeafLabelColor`), which follows
+  `scaleLabelColor`.
+- A leaf inside a section is drawn on that section's colour: the section at 60% over the page,
+  then the leaf at 30%. Its ink is `cScaleLeafLabel<n>`, `n` being the section's `cScale` slot:
+  `scaleLabelColor` where that reaches 4.5:1 on the fill, else black or white.
+
+Both reach 4.5:1 in every theme, with and without `darkMode`
+(`packages/conformance/src/treemap/leaf-ink.spec.ts`). Sections do not change.
+
+| Themes | v12 | v13 |
+| --- | --- | --- |
+| `default` | Leaves whose name took slot 0 or 3: white, 1.05:1 on the palest leaf and invisible on a leaf directly under the root | `#000000` |
+| `neutral` | Leaves whose name took slot 0 or 2: `#f4f4f4`, 1.03:1 on the palest leaf | `#333333`, and `#000000` on the darker greys |
+| `redux-dark`, `neo-dark` | `#e0dfdf`, or black from slot 8, 1.09:1 at worst | `#e0dfdf`, and `#000000` on the light fills |
+| `redux-dark-color` | Each slot's near-black ink, 1.51:1 on a leaf directly under the root | `#000000` inside a section, `#e0dfdf` under the root |
+| `base`, `dark`, `forest`, `neo`, `redux`, `redux-color` | `scaleLabelColor` in every slot | The same colour. With `darkMode`, `base`, `neo` and `redux` take black or white on some fills |
+
+What to change:
+
+- **`themeVariables.cScaleLabel<n>` no longer colours a leaf's text.** It still colours a
+  section's. Set `treemapLeafLabelColor` for all leaves, `cScaleLeafLabel<n>` for the leaves on
+  one fill, or a `classDef` with `color` for some.
+- Your `treemapLeafLabelColor` is drawn as written on every leaf. Your `scaleLabelColor` reaches
+  a leaf where it has 4.5:1 on that leaf's fill.
+- The contrast holds for each theme's own colours, one section deep. In a section inside another
+  section the outer colour shows through, and the text can fall below 4.5:1. With your own
+  `background` or `cScale<n>`, check the leaf text too. Set `treemapLeafLabelColor` or a
+  `classDef` if it needs another ink.
 
 ## Treemap SVG structure
 
@@ -3108,7 +3144,7 @@ why (spec #525). The layout itself is `compass` (D326).
 
 | v12 | v13 | Why |
 | --- | --- | --- |
-| Only `architecture-beta` started an architecture diagram; bare `architecture` was detected as architecture and then failed to parse | Both `architecture` and `architecture-beta` start an architecture diagram, producing the same model and byte-identical SVG; `architecture` is now a reserved keyword (longer names such as `architectures` remain valid ids, and invalid headers such as `architecture-beta2` remain rejected) | D812, #1213 |
+| Only `architecture-beta` started an architecture diagram; bare `architecture` was detected as architecture and then failed to parse | Both `architecture` and `architecture-beta` start an architecture diagram, producing the same model and byte-identical SVG; `architecture` is the header only as the first word of the diagram: after it, it is still an id, as in v12 (`group architecture(cloud)[Architecture]`), and invalid headers such as `architecture-beta2` remain rejected | D812, D902, #1213, #1696 |
 | `layout` never reached architecture: whatever it said (`dagre` by default, or set site-wide with `initialize`), the diagram was laid out by its own cytoscape + fcose layout from the sides each edge names | `compass` by default (D326). `layout` names the engine, from any config layer (`initialize`, front matter, directives, `architecture.layout`), so a site-wide `layout: 'dagre'` now reaches architecture: `layered` and `dagre` rank services down the flow, and an edge's sides only set where its line attaches, so `a:R --> L:b` puts `b` under `a`. Each line is drawn at right angles, apart from the lines drawn before it, and the lines on one side of a node attach apart (D718). They also ignore `{group}` edge ends and `align`. One `ARCHITECTURE_PLACEMENT_IGNORED` warning names what the diagram uses that they ignore. Set `architecture.layout: compass` to keep v12's placement from the sides under a site-wide `dagre`. `compass` and an installed `elk.*` (its ports on the named sides) warn nothing | D560, D327, D718 |
 | The seven built-in icons (`database`, `server`, `disk`, `internet`, `cloud`, `blank`, `unknown`) were an icon pack, `mermaid-architecture`, registered globally when the diagram loaded | The package draws them itself, in v12's look (80 × 80 `#087ebf` squares with white strokes, scaled to `architecture.iconSize`), the same in every theme, with no extension | D505, D152 |
 | An icon name that resolved nowhere drew a blue square with a white `?` and logged an error | The same `?` square, and one `ICON_NOT_RENDERED` warning per render naming each such icon once | D505, D291 |

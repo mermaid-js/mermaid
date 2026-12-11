@@ -93,6 +93,8 @@ interface Paints {
   readonly note?: { fill: Color; stroke: OutlinePaint; text: Color };
   /** Folded blocks (#670): the icon's filled nodes and the type's muted grey. */
   readonly folded?: { readonly ink: Color; readonly muted: Color };
+  /** Open embedded blocks (ADR-15): the opaque canvas panel fill (`embedBkg`) and host radius. */
+  readonly embed?: { readonly panel: Color; readonly radius: number };
   readonly edgeLabel?: { fill: Color; text: Color };
   /** The palette slot of each composite and region; empty when the theme has no palette. */
   readonly slots: ReadonlyMap<string, PaletteTint>;
@@ -181,11 +183,15 @@ function paints(theme: ThemeOf, model: StateModel, s: StatePrepared): Paints {
   const folded = s.nodes.some((v) => v.block === 'folded')
     ? { ink: theme.color('nodeBorder'), muted: theme.color('mutedBorder') }
     : undefined;
+  const embed = s.nodes.some((v) => v.block === 'embed')
+    ? { panel: theme.color('embedBkg'), radius: theme.number('radius') }
+    : undefined;
   return {
     ...node,
     composite,
     note,
     folded,
+    embed,
     edgeLabel: labelPaint,
     slots: compositeSlots(theme, model, s),
   };
@@ -497,15 +503,15 @@ function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined
   // v12 opened every state link in a new window.
   if (href) w.open('a', { href, target: checkLinkTarget('_blank', warn) });
   if (view.block) {
-    // A border and a transparent background, which set a block apart from a composite.
-    const frame: Attrs = {
-      fill: 'none',
-      stroke: paint.border,
-      'stroke-width': paint.strokeWidth,
-      ...view.style.shape,
-    };
     const size = { width: view.w, height: view.h };
     if (view.block === 'folded') {
+      // A border and a transparent background, which set a folded block apart from a composite.
+      const frame: Attrs = {
+        fill: 'none',
+        stroke: paint.border,
+        'stroke-width': paint.strokeWidth,
+        ...view.style.shape,
+      };
       const fold = view.fold!;
       const marks = { frame, mark: frame.stroke ?? paint.border, ...paint.folded! };
       drawFolded(w, size, view.label, fold.label, fold.type.length, {
@@ -513,8 +519,23 @@ function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined
         title: view.style.text,
       });
     } else {
-      const y = drawFramed(w, size, view.label.height, view.embed ?? null, frame);
-      if (view.label.height > 0) w.label(view.label, 0, y, view.style.text);
+      const { panel, radius } = paint.embed!;
+      const frame: Attrs = {
+        rx: radius > 0 ? radius : undefined,
+        fill: paint.fill,
+        stroke: paint.border,
+        'stroke-width': paint.strokeWidth,
+        filter: paint.shadow,
+        ...view.style.shape,
+      };
+      const y = drawFramed(w, size, view.label.height, view.embed ?? null, frame, panel);
+      if (view.label.height > 0) {
+        const fill = view.style.shape.fill;
+        const text: Attrs = fill
+          ? { fill: ctx.theme.ink(fill), ...view.style.text }
+          : view.style.text;
+        w.label(view.label, 0, y, text);
+      }
     }
   } else drawState(scene, grown(view, box));
   if (href) w.close();

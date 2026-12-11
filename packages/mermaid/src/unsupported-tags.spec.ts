@@ -44,17 +44,19 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
     expect(out.warned).toEqual([]);
   });
 
-  it('draws <a> as written, with its text (#354)', async () => {
+  it('draws <a> as SVG inline links in SVG and as plain text with ASCII_DROPPED in text output (#354, #9154)', async () => {
     const out = await draw('flowchart/nightly-check/html-dropped-links.mmd');
     const labels = out.labels.join('|').replace(/\s+/g, '');
-    expect(labels).toContain(
-      '<ahref=https://trello.com/c/m0kNPToP/173-investment-process>Source</a>'
-    );
-    expect(labels).toContain('Companies</a>(generatedorprepopulated)');
-    for (const part of ['<a href=https://trello.com', 'Source</a>', 'Companies</a>'])
-      expect(out.text).toContain(part);
-    // The one link is the one `click` makes.
-    expect(out.svg.match(/<a\b[^>]*>/g)).toEqual(['<a href="aaa.com">']);
+    expect(labels).toContain('Source');
+    expect(labels).toContain('ListsofCompanies(generatedorprepopulated)');
+    expect(labels).not.toContain('<a');
+    for (const part of ['Source', 'Companies', 'contact list']) expect(out.text).toContain(part);
+    expect(out.text).not.toContain('<a href');
+    expect(out.svg).toContain('href="https://trello.com/c/m0kNPToP/173-investment-process"');
+    expect(out.svg).toContain('href="https://drive.google.com/drive/folders/x"');
+    expect(out.svg).toContain('href="https://trello.com/b/Aw8jXEx0"');
+    expect(out.svg).toContain('href="https://docs.google.com/document/d/1UqG"');
+    expect(out.svg).toContain('<a href="aaa.com">');
     expect(out.warned).toEqual([]);
   });
 
