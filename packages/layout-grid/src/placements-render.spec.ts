@@ -1,14 +1,14 @@
 /**
- * Grid placements (D879) through the public render: the eight diagram types that v12's `grid`
- * layout supports carry an author's placements on the `LayoutGraph`, and the grid engine's
- * `resolvePlacements` reads them with `grid.placements`. The `grid` engine itself is not ported
- * yet, so a loader registered under `grid` stands in: it resolves the placements, records the
- * graph and lays it out with `layered`.
+ * Grid placements (D879, spec #1704) through the public render: the eight diagram types that
+ * v12's `grid` layout supports carry an author's placements on the `LayoutGraph`, and the grid
+ * engine's `resolvePlacements` reads them with `grid.placements`.
  */
 import { layered, type LayoutGraph } from '@mermaid-js/core/layout';
-import { resolvePlacements } from '@mermaid-js/core/layout/grid';
+import { createMermaid, MermaidError } from 'mermaid';
 import { describe, expect, it } from 'vitest';
-import { createMermaid, MermaidError } from './index.ts';
+import { configFragment } from './generated/config-fragment.ts';
+import gridLayouts from './index.ts';
+import { resolvePlacements } from './placements.ts';
 
 function gridMermaid() {
   const seen: LayoutGraph[] = [];
@@ -16,9 +16,14 @@ function gridMermaid() {
   m.registerLayoutLoaders([
     {
       name: 'grid',
+      config: configFragment,
       loader: () =>
         Promise.resolve((graph, ctx) => {
-          const resolved = resolvePlacements(graph, ctx?.config?.grid, ctx?.warn);
+          const resolved = resolvePlacements(
+            graph,
+            (ctx?.config as { grid?: unknown } | undefined)?.grid,
+            ctx?.warn
+          );
           seen.push(resolved);
           return layered(resolved);
         }),
@@ -217,12 +222,14 @@ describe('grid placements through render (D879)', () => {
     expect(codes(await m.render('l', text))).toEqual([]);
   });
 
-  it('draws layout: grid with the first-party grid engine, with no LAYOUT_UNKNOWN (G2)', async () => {
-    const r = await createMermaid().render('u', grid('flowchart TB\n  A@{ row: 1 } --> B'));
+  it('draws layout: grid with @mermaid-js/layout-grid registered, with no warnings', async () => {
+    const m = createMermaid();
+    m.registerLayoutLoaders(gridLayouts);
+    const r = await m.render('u', grid('flowchart TB\n  A@{ row: 1 } --> B'));
     expect(codes(r)).toEqual([]);
   });
 
-  it('the engine knows the grid config keys: a misspelt one warns CONFIG_UNKNOWN_KEY', async () => {
+  it('validates the grid config keys through its fragment: a misspelt one warns CONFIG_UNKNOWN_KEY', async () => {
     const { m } = gridMermaid();
     const text =
       '---\nconfig:\n  layout: grid\n  grid:\n    rowGap: 10\n    rowgap: 10\n---\nflowchart TB\n  A';
@@ -232,11 +239,13 @@ describe('grid placements through render (D879)', () => {
     ]);
   });
 
-  it('core leaves the grid section open: no warning under another layout', async () => {
-    const r = await createMermaid().render(
-      'k',
-      '---\nconfig:\n  grid:\n    rowgap: 10\n---\nflowchart TB\n  A'
-    );
-    expect(codes(r)).toEqual([]);
+  it('warns CONFIG_UNKNOWN_KEY for `grid` when the plugin is not registered, and accepts known keys once registered', async () => {
+    const text = '---\nconfig:\n  grid:\n    rowGap: 10\n---\nflowchart TB\n  A';
+    const without = await createMermaid().render('k', text);
+    expect(codes(without)).toEqual(['CONFIG_UNKNOWN_KEY']);
+    const m = createMermaid();
+    m.registerLayoutLoaders(gridLayouts);
+    const withPlugin = await m.render('k', text);
+    expect(codes(withPlugin)).toEqual([]);
   });
 });

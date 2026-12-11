@@ -124,11 +124,11 @@ describe('render bookkeeping', () => {
     expect(m.renderSync(FLOW).svg).not.toContain('flowchartTitleText');
   });
 
-  it('draws a tag labels do not draw as text, with no warning (#1440)', async () => {
+  it('draws a tag labels do not draw as text, with one HTML_NOT_RENDERED warning (#1440, #1719)', async () => {
     const m = await ready();
     expect(m.renderSync('flowchart LR\n A["<b>x</b>"]').warnings).toEqual([]);
     const r = m.renderSync('flowchart LR\n A["<div>x</div>"]');
-    expect(r.warnings).toEqual([]);
+    expect(r.warnings.map((w) => w.code)).toEqual(['HTML_NOT_RENDERED']);
     expect(r.svg).toContain('&lt;div&gt;x&lt;/div&gt;');
   });
 

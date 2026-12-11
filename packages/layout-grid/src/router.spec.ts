@@ -7,8 +7,8 @@
  * their counters) have no counterpart at this seam; the PR lists them.
  */
 import { describe, expect, it } from 'vitest';
-import { MermaidError } from '../../pipeline/errors.ts';
-import type { LayoutModel } from '../types.ts';
+import { MermaidError } from '@mermaid-js/core';
+import type { LayoutModel } from '@mermaid-js/core/layout';
 import {
   bends,
   edge,

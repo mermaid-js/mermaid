@@ -1,5 +1,7 @@
 // A tag labels do not draw is drawn as written text, in SVG and in text output, in every diagram
-// type and mode (R-TEXT-3, #1440, #1368). Nothing is dropped, so no render warns about tags.
+// type and mode (R-TEXT-3, #1440, #1368). SVG output without an HTML labels plugin emits one
+// HTML_NOT_RENDERED warning for known HTML-only tags and <img> (when imageLabels is false), while
+// staying silent on generic type parameters and tag-shaped non-HTML text (#1719).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Warning } from './index.ts';
@@ -41,7 +43,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
     );
     for (const part of ['<img', "'/> Logo 2"]) expect(out.text).toContain(part);
     noElement(out.svg, 'img');
-    expect(out.warned).toEqual([]);
+    expect(out.warned).toEqual(['HTML_NOT_RENDERED']);
   });
 
   it('draws <a> as SVG inline links in SVG and as plain text with ASCII_DROPPED in text output (#354, #9154)', async () => {
@@ -72,7 +74,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
     for (const part of ['<script>alert(4', ')</script>', 'alert(3)', '</SCRIPT>'])
       expect(out.text).toContain(part);
     noElement(out.svg, 'script', 'style');
-    expect(out.warned).toEqual([]);
+    expect(out.warned).toEqual(['HTML_NOT_RENDERED']);
   });
 
   it('keeps what follows a <script> or <style> with no end tag, and the tag', async () => {
@@ -84,7 +86,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
     ]);
     for (const part of ['before <script>', '<script> c', ')</script> z'])
       expect(out.text).toContain(part);
-    expect(out.warned).toEqual([]);
+    expect(out.warned).toEqual(['HTML_NOT_RENDERED']);
   });
 
   it('draws <span> with attributes as written, in a plain and a markdown string', async () => {
@@ -100,7 +102,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
     for (const part of ["onclick='alert(1)", "'>click</span>", '>red</span> text'])
       expect(out.text).toContain(part);
     noElement(out.svg, 'span');
-    expect(out.warned).toEqual([]);
+    expect(out.warned).toEqual(['HTML_NOT_RENDERED']);
   });
 
   it('draws <span> in a title, a railroad special and a mindmap icon text', async () => {
@@ -112,7 +114,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
     const icon = await svgOf('mindmap/nightly-check/html-dropped-icon-text.mmd');
     expect(drawn(icon.svg).join('|')).toContain('<span>fa</span> fa-book');
     for (const { warnings } of [title, icon]) expect(html(warnings)).toEqual([]);
-    expect(railroad.warned).toEqual([]);
+    expect(railroad.warned).toEqual(['HTML_NOT_RENDERED']);
   });
 
   it('draws a class member whose generic type is named Style or Script as written (D619)', async () => {

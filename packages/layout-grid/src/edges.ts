@@ -6,7 +6,7 @@
  * (`router.ts`, D877, mermaid-js/mermaid-v13#1651) it is what an edge gets when the routing
  * budget is spent.
  */
-import type { RoutePoint, Side } from '../types.ts';
+import type { RoutePoint, Side } from '@mermaid-js/core/layout';
 
 /** A box by its sides. */
 export interface Rect {

@@ -3,8 +3,8 @@
  * rules (develop a9d92c6abe, `utils/gridPlacement.ts` and `layout-algorithms/grid/placement.ts`).
  */
 import { describe, expect, it } from 'vitest';
-import { MermaidError } from '../../pipeline/errors.ts';
-import type { LayoutGraph, LayoutGroup, LayoutNode } from '../types.ts';
+import { MermaidError } from '@mermaid-js/core';
+import type { LayoutGraph, LayoutGroup, LayoutNode } from '@mermaid-js/core/layout';
 import { resolvePlacements } from './placements.ts';
 
 const node = (id: string, placement?: LayoutNode['placement']): LayoutNode => ({
@@ -149,26 +149,8 @@ describe('resolvePlacements (D879)', () => {
     expect(of('A')).toEqual({ horizontalAlign: 'left' });
   });
 
-  it('warns CONFIG_UNKNOWN_KEY for a grid key it does not know, as core does for its own', () => {
-    const warnings: { code: string; message: string }[] = [];
-    resolvePlacements(graph([node('A')]), { rowgap: 4, rowGap: 4, placements: {} }, (w) =>
-      warnings.push(w)
-    );
-    expect(warnings).toEqual([
-      { code: 'CONFIG_UNKNOWN_KEY', message: 'Unknown config key "grid.rowgap"; ignored.' },
-    ]);
-  });
-
-  it('checks no keys of a grid section that is not a map', () => {
-    for (const grid of ['abc', 3, ['rowgap'], null]) {
-      const warnings: unknown[] = [];
-      resolvePlacements(graph([node('A')]), grid, (w) => warnings.push(w));
-      expect(warnings).toEqual([]);
-    }
-  });
-
   it('reads no map from a config without one, or from one that is not a map', () => {
-    for (const grid of [undefined, {}, { placements: [] }, { placements: 'A' }]) {
+    for (const grid of [undefined, {}, { placements: [] }, { placements: 'A' }, 'abc', 3, null]) {
       const out = resolvePlacements(graph([node('A', { row: 1 })]), grid);
       expect(out.nodes[0]!.placement).toEqual({ row: 1 });
     }

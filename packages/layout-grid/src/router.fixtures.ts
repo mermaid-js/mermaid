@@ -5,7 +5,7 @@
  * `layout-algorithms/grid/router.spec.ts` (`normalizePolyline`,
  * `longestSharedNonterminalSubpath`, `invalidRoutingIssues`).
  */
-import type { ResolvedConfig } from '../../config/resolve.ts';
+import type { ResolvedConfig } from '@mermaid-js/core/config';
 import type {
   LayoutEdge,
   LayoutGraph,
@@ -14,8 +14,8 @@ import type {
   LayoutNode,
   LayoutPlacement,
   Size,
-} from '../types.ts';
-import { boxCrossings, validateLayout } from '../validate.ts';
+} from '@mermaid-js/core/layout';
+import { boxCrossings, validateLayout } from '@mermaid-js/core/layout';
 import { layoutGrid } from './grid.ts';
 import type { Rect } from './edges.ts';
 import { LIMITS, type Limits } from './router.ts';

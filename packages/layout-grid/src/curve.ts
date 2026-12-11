@@ -8,7 +8,7 @@
  * The names are those of the shared route drawing (`curveKind`), which the other engines'
  * edges are drawn with: a second list here keeps it out of the page's closure (D878).
  */
-import type { EdgeCurve, LayoutModel } from '../types.ts';
+import type { EdgeCurve, LayoutModel } from '@mermaid-js/core/layout';
 import type { PlacementWarn } from './placements.ts';
 
 // The d3 curve names of v12's `curve` enum with no step: drawn as S-curves.

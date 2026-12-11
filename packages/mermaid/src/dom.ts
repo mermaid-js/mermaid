@@ -10,7 +10,12 @@
  * - The browser measurer is `canvasMeasurer` (selected in `selectMeasurer`); a host's
  *   `--mermaid-fontFamily` on the element is what the svg draws with, so it is measured too.
  */
-import { renderErrorSvg, type MermaidError, type MountContext } from '@mermaid-js/core';
+import {
+  renderErrorSvg,
+  type MermaidError,
+  type MountContext,
+  type Warning,
+} from '@mermaid-js/core';
 import type { MermaidConfig } from '@mermaid-js/core/config';
 import { resolveFontFamily } from '@mermaid-js/core/text';
 import type { Prepared, RenderResult, SvgRenderOptions } from './api-types.ts';
@@ -155,6 +160,13 @@ function runMount(
   };
 }
 
+/** Surfaces v12-upgrade feature warnings to the console in `run()`, which returns no result (#1719). */
+function logUpgradeWarnings(warnings: readonly Warning[]): void {
+  for (const w of warnings) {
+    if (w.code.endsWith('_NOT_RENDERED')) console.warn(`mermaid: ${w.message}`);
+  }
+}
+
 export function createDomAdapter(host: DomHost) {
   let counter = 0;
 
@@ -191,6 +203,7 @@ export function createDomAdapter(host: DomHost) {
         host.onParseError(error);
         continue;
       }
+      logUpgradeWarnings(result.warnings);
       try {
         el.innerHTML = result.svg;
         if (options.postRenderCallback) await options.postRenderCallback(id);

@@ -7,7 +7,7 @@
  * The speed case reads no clock: it gives every size of one diagram the same budget per edge.
  */
 import { describe, expect, it } from 'vitest';
-import type { LayoutGraph, LayoutModel } from '../types.ts';
+import type { LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
 import {
   clustered,
   edge,

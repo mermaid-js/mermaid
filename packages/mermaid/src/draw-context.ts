@@ -255,17 +255,11 @@ function warnLayout(
   const using = `using the built-in ${found.standIn ?? 'layered'} engine`;
   if (found.state === 'unknown') {
     warn({ code: 'LAYOUT_UNKNOWN', message: `Unknown layout "${name}"; ${using}.` });
-  } else if (found.state === 'elk') {
-    // D173: `mermaid` names the package; core never does (D153).
+  } else if (found.state === 'elk' || found.state === 'tidy-tree' || found.state === 'grid') {
+    // D173, D888, D912: `mermaid` names the package; core never does (D153).
     warn({
-      code: 'ELK_NOT_INSTALLED',
-      message: `Layout "${name}" needs @mermaid-js/layout-elk, which is not registered; ${using}.`,
-    });
-  } else if (found.state === 'tidy-tree') {
-    // D888 (mirrors D173): `mermaid` names the package; core never does (D153).
-    warn({
-      code: 'TIDY_TREE_NOT_INSTALLED',
-      message: `Layout "${name}" needs @mermaid-js/layout-tidy-tree, which is not registered; ${using}.`,
+      code: `${found.state.toUpperCase().replace('-', '_')}_NOT_INSTALLED`,
+      message: `Layout "${name}" needs @mermaid-js/layout-${found.state}, which is not registered; ${using}.`,
     });
   }
 }
@@ -383,7 +377,16 @@ export function contextFor(
   const now = instantOf(options);
   const textOutput = units.id === 'cell';
   const warnings: Warning[] = [...k.skipped, ...prepared.warnings];
-  const warn = (w: Warning): void => void warnings.push(toWarning(w, registry.fragments()));
+  const providers = hooks.inline();
+  const warn = (w: Warning): void => {
+    const { code } = w;
+    const has =
+      code.endsWith('_NOT_RENDERED') &&
+      ((code.startsWith('H') && Boolean(ctx.inline.boxer)) ||
+        (code.startsWith('M') && providers.some((p) => p.open === '$$')) ||
+        (code.startsWith('I') && (Boolean(ctx.icon) || hooks.claims().includes('icons'))));
+    warnings.push(toWarning(w, registry.fragments(), has));
+  };
   const standIns = applyMissingPolicy(k, s, analysis, options, textOutput, warn);
   const choice = chooseLayout(registry, plugin, config, textOutput, warn);
   // The theme reads the id prefix only for the gradient (D182), after ctx exists.
@@ -394,7 +397,7 @@ export function contextFor(
   // Inline boxes (D177) are SVG only: text output shows every span as written, and warns
   // ASCII_DROPPED once per feature (D179). Glyphs (D293) are SVG only too, absent without an
   // extension that has them, and share the inline spans' once-per-render warnings (D291).
-  const inline = inlineSpans(hooks.inline(), warn, textOutput ? 'ascii' : 'svg', packs, standIns, {
+  const inline = inlineSpans(providers, warn, textOutput ? 'ascii' : 'svg', packs, standIns, {
     image: config.imageLabels ? securityLevel : undefined,
     securityLevel,
     linkSchemes: s.options.linkSchemes,

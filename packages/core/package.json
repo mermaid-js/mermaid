@@ -68,11 +68,6 @@
       "types": "./dist/layout/tree/index.d.ts",
       "default": "./dist/layout/tree/index.js"
     },
-    "./layout/grid": {
-      "mermaid-source": "./src/layout/grid/index.ts",
-      "types": "./dist/layout/grid/index.d.ts",
-      "default": "./dist/layout/grid/index.js"
-    },
     "./layout/compass": {
       "mermaid-source": "./src/layout/compass/index.ts",
       "types": "./dist/layout/compass/index.d.ts",
@@ -186,9 +181,6 @@
       ],
       "layout/tree": [
         "./dist/layout/tree/index.d.ts"
-      ],
-      "layout/grid": [
-        "./dist/layout/grid/index.d.ts"
       ],
       "layout/compass": [
         "./dist/layout/compass/index.d.ts"
