@@ -202,6 +202,27 @@ describe('@mermaid-js/mermaid-base', () => {
     });
   });
 
+  it('defaults startOnLoad to false and registers no load listener until initialize({ startOnLoad: true }) (D911)', () => {
+    const g = globalThis as { window?: unknown; document?: unknown };
+    const added: unknown[] = [];
+    g.document = { readyState: 'loading', querySelectorAll: () => [] };
+    g.window = {
+      addEventListener: (_t: string, fn: unknown) => void added.push(fn),
+      removeEventListener: () => undefined,
+    };
+    try {
+      const m = createMermaid({ diagrams: [flowPlugin] });
+      expect(m.startOnLoad).toBe(false);
+      expect(added).toEqual([]);
+      m.initialize({ startOnLoad: true });
+      expect(m.startOnLoad).toBe(true);
+      expect(added).toHaveLength(1);
+    } finally {
+      delete g.window;
+      delete g.document;
+    }
+  });
+
   it('keeps VERSION in step with package.json', () => {
     const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
       version: string;

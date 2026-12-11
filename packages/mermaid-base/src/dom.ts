@@ -19,7 +19,8 @@ import {
 import type { MermaidConfig } from '@mermaid-js/core/config';
 import { resolveFontFamily } from '@mermaid-js/core/text';
 import type { Prepared, RenderResult, SvgRenderOptions } from './api-types.ts';
-import type { InitializeConfig } from './config-snapshot.ts';
+import { isPlain, type InitializeConfig } from './config-snapshot.ts';
+import type { StartOnLoadControl } from './seam.ts';
 import { toMermaidError } from './errors.ts';
 
 /** v12's `RunOptions`, unchanged (R-COMPAT-5). */
@@ -75,11 +76,19 @@ export interface DomHost {
   readonly version?: string;
 }
 
+/** Per-instance `startOnLoad` state and `window` `load` listener wiring (D911, D643). */
+export interface StartOnLoadController extends StartOnLoadControl {
+  enabled(): boolean;
+  setProp(value: boolean): void;
+  onInitialize(config?: InitializeConfig): void;
+}
+
 /** Methods returned by {@link createDomAdapter}. */
 export interface DomAdapter {
   run: (options?: RunOptions) => Promise<void>;
   mount: (el: HTMLElement, text: string, options?: MountOptions) => Mounted;
   contentLoaded: () => void;
+  startOnLoad: StartOnLoadController;
 }
 
 /** v12's `utils.entityDecode`: decodes entities in the element's markup, keeps tags as text. */
@@ -181,6 +190,69 @@ function logUpgradeWarnings(warnings: readonly Warning[]): void {
 
 function showError(el: Element, error: MermaidError, suppress: unknown, version = ''): void {
   if (!suppress) el.innerHTML = renderErrorSvg(error, { version });
+}
+
+/** Per-instance `startOnLoad` state and `window` `load` listener wiring (D911, D643). */
+function createStartOnLoad(
+  host: DomHost,
+  run: (options?: RunOptions) => Promise<void>
+): { contentLoaded: () => void; startOnLoad: StartOnLoadController } {
+  let defaultOn = false;
+  let propOn: boolean | undefined;
+  let registered = false;
+  let listening: (() => void) | undefined;
+  let scheduled = false;
+
+  const enabled = (): boolean =>
+    propOn === false ? false : (host.siteConfig().startOnLoad ?? propOn ?? defaultOn);
+
+  function contentLoaded(): void {
+    if (enabled()) void run({ suppressErrors: true });
+  }
+
+  function sync(): void {
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    if (enabled()) {
+      if (registered) return;
+      registered = true;
+      if (typeof document !== 'undefined' && document.readyState === 'complete') {
+        if (!scheduled) {
+          scheduled = true;
+          queueMicrotask(() => ((scheduled = false), contentLoaded()));
+        }
+        return;
+      }
+      window.addEventListener('load', (listening = contentLoaded), false);
+      return;
+    }
+    registered = false;
+    if (listening) {
+      if (typeof window.removeEventListener === 'function')
+        window.removeEventListener('load', listening, false);
+      listening = undefined;
+    }
+  }
+
+  return {
+    contentLoaded,
+    startOnLoad: {
+      enabled,
+      setProp: (v) => void (propOn = Boolean(v)),
+      onInitialize(config) {
+        if (isPlain(config) && 'startOnLoad' in config) propOn = undefined;
+        sync();
+      },
+      enableCdn() {
+        defaultOn = true;
+        sync();
+      },
+      disable() {
+        defaultOn = false;
+        propOn = false;
+        sync();
+      },
+    },
+  };
 }
 
 export function createDomAdapter(host: DomHost): DomAdapter {
@@ -350,13 +422,5 @@ export function createDomAdapter(host: DomHost): DomAdapter {
     };
   }
 
-  /**
-   * v12's `contentLoaded`: runs `run()` unless `startOnLoad` is off. Failing diagrams show the
-   * error image and reach `setParseErrorHandler`; nothing is thrown from the load handler.
-   */
-  function contentLoaded(): void {
-    if (host.siteConfig().startOnLoad !== false) void run({ suppressErrors: true });
-  }
-
-  return { run, mount, contentLoaded };
+  return { run, mount, ...createStartOnLoad(host, run) };
 }
