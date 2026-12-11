@@ -80,7 +80,8 @@ release:
 # can't see; someThemes / authorOnly: table rows that may resolve to `currentColor` (#374).
 theme:
   # `paints` in render/paint.ts reads the column colours `columnVar(n)`, `kanbanColumn${n}`,
-  # and their title inks `columnLabelVar(n)`, `kanbanColumnLabel${n}`.
+  # their title inks `columnLabelVar(n)`, `kanbanColumnLabel${n}`, and, where the theme
+  # outlines its columns (D909), their strokes `columnStrokeVar(n)`, `kanbanColumnStroke${n}`.
   dynamicReads:
     [
       'kanbanColumn0',
@@ -107,4 +108,16 @@ theme:
       'kanbanColumnLabel9',
       'kanbanColumnLabel10',
       'kanbanColumnLabel11',
+      'kanbanColumnStroke0',
+      'kanbanColumnStroke1',
+      'kanbanColumnStroke2',
+      'kanbanColumnStroke3',
+      'kanbanColumnStroke4',
+      'kanbanColumnStroke5',
+      'kanbanColumnStroke6',
+      'kanbanColumnStroke7',
+      'kanbanColumnStroke8',
+      'kanbanColumnStroke9',
+      'kanbanColumnStroke10',
+      'kanbanColumnStroke11',
     ]

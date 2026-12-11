@@ -172,7 +172,7 @@ describe('structure (spec #424 Renderer)', () => {
 
   it('draws in the font the layout measured in (pitfall 16)', async () => {
     const { svg, layout } = await renderKanbanForTest(BOARD, {
-      config: { theme: 'default', themeVariables: { fontFamily: 'Courier', fontSize: '20px' } },
+      config: { theme: 'classic', themeVariables: { fontFamily: 'Courier', fontSize: '20px' } },
     });
     expect(layout.font).toMatchObject({ family: 'Courier', size: 20 });
     expect(svg).toMatch(/<svg [^>]*font-family="var\(--_ff\)" font-size="var\(--_fs\)"/);
@@ -228,25 +228,48 @@ describe('colours (v12 styles.ts, D374)', () => {
     );
 
   it('lightens cScale<n> by 10 in a light theme, and darkens it under the dark trait', async () => {
-    expect(await column('default', { cScale2: RED })).toBe(LIGHTER);
+    expect(await column('classic', { cScale2: RED })).toBe(LIGHTER);
     expect(await column('neo', { cScale2: RED })).toBe(LIGHTER);
     expect(await column('redux', { cScale2: RED })).toBe(LIGHTER);
     // neo-dark and redux-dark, which v12 left light (D183), darken: the trait, not the name.
     expect(await column('neo-dark', { cScale2: RED })).toBe(DARKER);
     expect(await column('redux-dark', { cScale2: RED })).toBe(DARKER);
     expect(await column('redux-dark-color', { cScale2: RED })).toBe(DARKER);
-    expect(await column('default', { cScale2: RED, darkMode: true })).toBe(DARKER);
+    expect(await column('classic', { cScale2: RED, darkMode: true })).toBe(DARKER);
   });
 
-  it('lightens under theme: dark, as v12 does, even with darkMode (D741)', async () => {
-    expect(await column('dark', { cScale2: RED })).toBe(LIGHTER);
-    expect(await column('dark', { cScale2: RED, darkMode: true })).toBe(LIGHTER);
+  it('lightens under theme: classic-dark, as v12 does, even with darkMode (D741)', async () => {
+    expect(await column('classic-dark', { cScale2: RED })).toBe(LIGHTER);
+    expect(await column('classic-dark', { cScale2: RED, darkMode: true })).toBe(LIGHTER);
+  });
+
+  it('draws a column as tint and outline in the default and dark themes only (D909)', async () => {
+    const source = 'kanban\n  a\n    b\n';
+    const rect = (svg: string) => /<rect (?![^>]*class=)[^>]*>/.exec(svg)![0];
+    const paint = async (theme: ThemeName) => {
+      const { svg } = await renderKanbanForTest(source, {
+        config: { theme },
+        cssVariables: false,
+      });
+      const r = rect(svg);
+      return [/ fill="([^"]+)"/, / stroke="([^"]+)"/, / stroke-width="([^"]+)"/].map(
+        (re) => re.exec(r)![1]
+      );
+    };
+    // Column 1 takes slot 2: the pale fill, or in dark the outline mixed 16% into the page.
+    expect(await paint('default')).toEqual(['#fff7ed', '#fb923c', '1.5']);
+    expect(await paint('dark')).toEqual(['#382824', '#fb923c', '1.5']);
+    for (const theme of ['redux-color', 'classic', 'neo-dark'] as const) {
+      const [fill, stroke, width] = await paint(theme);
+      expect(stroke, theme).toBe(fill);
+      expect(width, theme).toBe('1');
+    }
   });
 
   it("gives column k slot (k + 1) mod 12, so the eleventh and later columns aren't black", async () => {
     const cols = Array.from({ length: 15 }, (_, k) => `  c${k + 1}`).join('\n');
     const { svg } = await renderKanbanForTest(`kanban\n${cols}\n`, {
-      config: { theme: 'default' },
+      config: { theme: 'classic' },
     });
     expect(elements(svg, 'rect').map((r) => r.fill)).toEqual(
       [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4].map((n) => `var(--_kbc${n})`)
@@ -258,7 +281,7 @@ describe('colours (v12 styles.ts, D374)', () => {
 
   it('recolours columns from a cScale override, fill and stroke alike', async () => {
     const { svg } = await renderKanbanForTest('kanban\n  todo\n', {
-      config: { theme: 'default', themeVariables: { cScale2: RED } },
+      config: { theme: 'classic', themeVariables: { cScale2: RED } },
     });
     const rect = elements(svg, 'rect')[0]!;
     expect([rect.fill, rect.stroke]).toEqual(['var(--_kbc2)', 'var(--_kbc2)']);
@@ -270,7 +293,7 @@ describe('colours (v12 styles.ts, D374)', () => {
   it('paints cards in background and nodeBorder, 1 px, card text in textColor and each column title in its kanbanColumnLabel', async () => {
     const { svg } = await renderKanbanForTest(BOARD, {
       config: {
-        theme: 'default',
+        theme: 'classic',
         themeVariables: { background: '#101010', nodeBorder: '#202020', textColor: '#303030' },
       },
     });

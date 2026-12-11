@@ -1,5 +1,6 @@
 import type { DiagramThemeTable } from '@mermaid-js/core/theme';
-import { columnLabelVar, perSlot } from './columns.ts';
+import { slotOutline, slotTint } from '@mermaid-js/shared/theme/tint';
+import { columnLabelVar, columnStrokeVar, columnVar, perSlot } from './columns.ts';
 import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
 
 /**
@@ -11,7 +12,28 @@ const labels = perSlot(
   columnLabelVar
 );
 
-const lighter = { ...perSlot((n) => `lightenHsl(cScale${n}, 10%)`), ...labels };
+/** A column's stroke is its fill (v12), but where a family outlines its columns (D909). */
+const strokes = perSlot(columnVar, columnStrokeVar);
+const lighter = { ...perSlot((n) => `lightenHsl(cScale${n}, 10%)`), ...labels, ...strokes };
+
+/**
+ * What every family before D909 draws: a column stroked in its own fill, 1 px wide (v12's CSS
+ * default, `KANBAN_METRICS.stroke`).
+ */
+const PLAIN = { tokens: { kanbanColumnOutlined: false, kanbanColumnStrokeWidth: 1 } };
+
+/**
+ * D909 "tint and outline": slot `n`'s pale fill behind its outline. An author's `cScale<n>`,
+ * which recolours the column elsewhere, still paints it, and an author's `kanbanColumn<n>` its
+ * stroke too, as where the stroke is the fill.
+ */
+const TINTS = {
+  ...perSlot((n) => `ifSet(cScale${n}, ${slotTint(n)})`),
+  ...perSlot(
+    (n) => `ifSet(${columnVar(n)}, ifSet(cScale${n}, ${slotOutline(n)}))`,
+    columnStrokeVar
+  ),
+};
 
 /**
  * Kanban's theme table (`DiagramPlugin.theme`, D331, D374, D741;
@@ -21,6 +43,10 @@ const lighter = { ...perSlot((n) => `lightenHsl(cScale${n}, 10%)`), ...labels };
  * lightens, as v12 did, where v12 never set `darkMode` (D741): its family entry applies over the
  * table's dark rules, even with an author's `darkMode`. `neo-dark`, `redux-dark` and
  * `redux-dark-color` darken (D374). An author's `cScale<n>` recolours its columns.
+ *
+ * D909: the `indigo` family draws a column as "tint and outline": `kanbanColumn<n>` is the
+ * slot's tint, its stroke `kanbanColumnStroke<n>` at 1.5 px (`kanbanColumnOutlined`). The title
+ * ink is still picked against the fill. Every other family strokes a column in its fill.
  */
 export const theme: DiagramThemeTable = {
   vars: THEME_VARIABLE_TABLE,
@@ -28,5 +54,14 @@ export const theme: DiagramThemeTable = {
     light: lighter,
     dark: { ...perSlot((n) => `darkenHsl(cScale${n}, 10%)`), ...labels },
   },
-  families: { classic: { dark: { rules: lighter } } },
+  families: {
+    classic: { ...PLAIN, dark: { rules: lighter } },
+    redux: PLAIN,
+    neo: { fallback: 'redux' },
+    indigo: {
+      fallback: 'redux',
+      tokens: { kanbanColumnOutlined: true, kanbanColumnStrokeWidth: 1.5 },
+      rules: TINTS,
+    },
+  },
 };

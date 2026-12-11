@@ -8,13 +8,14 @@ import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { EDGE_CASES, gridMeasurer, kanban, parsed } from './fixtures.ts';
 import { layoutKanban, type KanbanLayout, type KanbanLayoutInput } from './index.ts';
 import { kanbanLayoutViolations } from './invariants.ts';
+import { theme as table } from '../theme/table.ts';
 
 /** The parsed layout input of a board. */
 const board = (...lines: string[]): KanbanLayoutInput => parsed(kanban(...lines)).input;
 
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 function lay(
@@ -26,7 +27,7 @@ function lay(
     config: { kanban: kanbanConfig } as ResolvedConfig,
     measurer: gridMeasurer,
     units: pxProfile,
-    theme: createTheme(spec),
+    theme: createTheme(spec, { diagram: table }),
     warn: (w) => warnings.push(w),
   });
 }
@@ -171,7 +172,7 @@ describe('kanban layout: the room under a column title', () => {
       config: { kanban: {} } as ResolvedConfig,
       measurer: tableMeasurer,
       units: pxProfile,
-      theme: createTheme(spec),
+      theme: createTheme(spec, { diagram: table }),
       warn: () => undefined,
     });
     const label = columns[0]!.title!;
@@ -257,7 +258,7 @@ describe('kanban layout: a ticket and an assignee that do not fit side by side (
       config: {} as ResolvedConfig,
       measurer: cellMeasurer,
       units: cellProfile(),
-      theme: createTheme(spec),
+      theme: createTheme(spec, { diagram: table }),
       warn: () => {},
     }).cards[0]!;
     expect(c.assignee!.y).toBe(c.ticket!.y + c.ticket!.height);
@@ -298,7 +299,7 @@ describe('kanban layout: tags in a ticket and an assignee (D710, D712)', () => {
 
 describe('kanban layout: font', () => {
   it('carries the font it measured in, for the renderer to draw in (pitfall 16)', () => {
-    const theme = createTheme(spec);
+    const theme = createTheme(spec, { diagram: table });
     expect(lay(board('')).font).toEqual({
       family: theme.value('fontFamily'),
       size: theme.number('fontSize'),
@@ -449,7 +450,7 @@ describe('kanban layout: a word wider than its wrap width (D765)', () => {
       config: {} as ResolvedConfig,
       measurer: cellMeasurer,
       units: cellProfile(),
-      theme: createTheme(spec),
+      theme: createTheme(spec, { diagram: table }),
       warn: () => {},
     });
     const card = layout.cards[0]!;
@@ -480,7 +481,7 @@ describe('kanban layout invariants', () => {
         config: { kanban: config } as ResolvedConfig,
         measurer: tableMeasurer,
         units: pxProfile,
-        theme: createTheme(spec),
+        theme: createTheme(spec, { diagram: table }),
         warn: () => {},
       });
       expect(kanbanLayoutViolations(input, layout)).toEqual([]);
@@ -564,7 +565,7 @@ describe('kanban layout in cells', () => {
         config: { kanban: config } as ResolvedConfig,
         measurer: cellMeasurer,
         units: cellProfile(),
-        theme: createTheme(spec),
+        theme: createTheme(spec, { diagram: table }),
         warn: () => {},
       });
       expect(layout.units).toBe('cell');
@@ -574,7 +575,7 @@ describe('kanban layout in cells', () => {
       config: {} as ResolvedConfig,
       measurer: cellMeasurer,
       units: cellProfile(),
-      theme: createTheme(spec),
+      theme: createTheme(spec, { diagram: table }),
       warn: () => {},
     });
     // 200 px at 8 px a cell; text corners are square (KANBAN_CELL_METRICS, #466).
@@ -585,7 +586,7 @@ describe('kanban layout in cells', () => {
       config: { kanban: { sectionWidth: 26 } } as unknown as ResolvedConfig,
       measurer: cellMeasurer,
       units: cellProfile(),
-      theme: createTheme(spec),
+      theme: createTheme(spec, { diagram: table }),
       warn: () => {},
     });
     expect(narrow.sectionWidth - narrow.cards[0]!.width).toBe(4);
@@ -600,7 +601,7 @@ describe('kanban layout in cells', () => {
         config: { kanban: { sectionWidth } } as unknown as ResolvedConfig,
         measurer: cellMeasurer,
         units: cellProfile(),
-        theme: createTheme(spec),
+        theme: createTheme(spec, { diagram: table }),
         warn: (w) => warnings.push(w),
       });
       return { width: layout.sectionWidth, warnings };
@@ -746,7 +747,7 @@ describe('kanban layout: card and column icons (D816)', () => {
         config: {} as ResolvedConfig,
         measurer: cellMeasurer,
         units: cellProfile(),
-        theme: createTheme(spec),
+        theme: createTheme(spec, { diagram: table }),
         warn: () => {},
       });
     const laidIcons = cell(withIcons);

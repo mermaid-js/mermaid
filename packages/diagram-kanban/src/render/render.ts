@@ -133,8 +133,8 @@ function drawColumn({ w, layout, ctx, paint, items, unwarnedIcons }: Scene, c: C
     rx: layout.radius,
     ry: layout.radius,
     fill,
-    stroke: fill,
-    'stroke-width': layout.stroke,
+    stroke: paint.columnStroke(c.ordinal),
+    'stroke-width': layout.columnStroke,
   });
   const ink = paint.columnLabel(c.ordinal);
   if (c.icon && drawIcon(w, ctx, c.icon, ink)) unwarnedIcons.push(c.icon.reference);
