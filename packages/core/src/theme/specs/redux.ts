@@ -3,7 +3,7 @@
  * are what makes every diagram type in redux look like one family (R-THEME-11).
  */
 import type { ThemeRuleTable, ThemeSpec } from '../spec.ts';
-import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
+import { REDUX_FONT_FAMILY } from '../../text/fonts.ts';
 import { gitSources } from './base-scales.ts';
 import { BASE_PLOT, BASE_SECONDARY, LABEL_SCALE, paletteSlots, series } from './palettes.ts';
 import { NEO_ARROWHEADS, REDUX_PADDING } from './geometry.ts';
@@ -67,7 +67,7 @@ const redux: ThemeSpec = {
     background: '#ffffff',
     primaryTextColor: '#28253d',
     lineColor: '#000000',
-    fontFamily: DEFAULT_FONT_FAMILY,
+    fontFamily: REDUX_FONT_FAMILY,
     fontSize: '14px',
   },
   tokens: {

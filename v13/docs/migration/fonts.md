@@ -1,6 +1,6 @@
 ## Default font
 
-Every built-in theme draws and measures text in one stack (D895):
+Every built-in theme except the four redux themes draws and measures text in one stack (D895):
 
 ```css
 Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
@@ -9,7 +9,7 @@ Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
 | Theme | v12 font | v13 font |
 | --- | --- | --- |
 | `default`, `base`, `dark`, `forest`, `neutral` | `"trebuchet ms", verdana, arial, sans-serif` | The stack above |
-| `redux`, `redux-color`, `redux-dark`, `redux-dark-color` | `"Recursive Variable", arial, sans-serif` | The stack above |
+| `redux`, `redux-color`, `redux-dark`, `redux-dark-color` | `"Recursive Variable", arial, sans-serif` | `"Recursive Variable", Recursive,` then the stack above (D909) |
 | `neo`, `neo-dark` | `arial, sans-serif` | The stack above |
 
 The `fontFamily` config default is the same stack, without v12's trailing `;`. Font size and
@@ -19,12 +19,19 @@ weight stay as each theme had them.
 table sizes the boxes right whichever of them draws the text: Arial on macOS and Windows,
 Liberation Sans or Arimo on Linux. Trebuchet MS and Verdana have no open font with the same
 widths, so on a Linux server or in a container their text was sized for a font that was not
-there. Nothing loaded Recursive, and the table measurer sized it as Arial. Arimo comes first so
+there. Arimo comes first so
 that a page which loads it draws the same glyphs on every platform; a page that does not load
 it loses nothing. Mermaid ships no font file and emits no `@font-face`.
 
 Text in the classic themes is a little narrower than in Trebuchet MS, and boxes shrink to fit it. The
 sans table is read from Arimo; it equals v12's Arial widths except bold `µ` (D897).
+
+**The redux themes and Recursive.** The redux themes name Recursive first, as in v12 (D909).
+Mermaid does not load it: for their real look, the page loads the font, for example
+`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Recursive:wght@300..1000&display=swap">`.
+Without it they draw in Arimo or Arial, and the boxes fit. Where text is measured with tables
+(Node, `deterministic: true`), pass `mermaid/fonts/recursive.json` in `fontTables`, or the text
+is measured as Arimo and overflows its boxes where Recursive is loaded.
 
 **Getting the v12 font back.** Set `fontFamily` to the v12 value, in `initialize()` or in the
 diagram's front matter. It also sets `themeVariables.fontFamily`, which drawing and measuring
