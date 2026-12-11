@@ -9,38 +9,17 @@
  */
 import {
   connectPluginQueue,
-  isPlain as isObject,
   registerCdnGlobal,
+  setDefaultBase,
+  withCdnBase,
 } from '@mermaid-js/mermaid-base/internal';
-import { setCdnBase, setDefaultBase } from './cdn-base.ts';
 import mermaid, {
   createMermaid as createSite,
   initialize as initializeSite,
-  type InitializeConfig,
   type Mermaid,
 } from './index.ts';
 
 export * from './index.ts';
-
-/**
- * `init`, also taking `cdnBase` (D163). Unlike the other keys, the base changes only when
- * `cdnBase` is present: `{ cdnBase: undefined }` returns to the default, and a value that is
- * not a URL string is ignored with a console warning. A missing or non-object config
- * initializes with the defaults, as v12 did. The base is one per build copy (chunks are
- * module singletons), so every API object of the copy sets the same one.
- */
-function withCdnBase(init: (config?: InitializeConfig) => void) {
-  return (config?: InitializeConfig): void => {
-    if (isObject(config) && 'cdnBase' in config) {
-      try {
-        setCdnBase(config.cdnBase);
-      } catch (e) {
-        console.warn(`mermaid: cdnBase ignored: ${e instanceof Error ? e.message : String(e)}`);
-      }
-    }
-    init(config);
-  };
-}
 
 /** `initialize()` of the default API object, also taking `cdnBase` (D163). */
 export const initialize = withCdnBase(initializeSite);

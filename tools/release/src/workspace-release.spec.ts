@@ -172,6 +172,12 @@ describe('published packages in this workspace', () => {
     expect(mermaid.exports?.['./dist/mermaid.core.mjs']).toBe('./dist/mermaid.core.mjs');
   });
 
+  it('mermaid-max exports its lazy ESM CDN bundle files', () => {
+    const max = readRawManifest(join(ROOT, 'packages', 'mermaid-max'));
+    expect(max.exports?.['./dist/mermaid-max.esm.mjs']).toBe('./dist/mermaid-max.esm.mjs');
+    expect(max.exports?.['./dist/mermaid-max.esm.min.mjs']).toBe('./dist/mermaid-max.esm.min.mjs');
+  });
+
   it('language-server requires at least the Node version its runtime dependencies require', () => {
     const server = readRawManifest(join(ROOT, 'packages', 'language-server'));
     const autoload = readRawManifest(join(ROOT, 'packages', 'plugin-autoload'));

@@ -56,6 +56,10 @@
       "entry": ["src/index.ts", "src/slim.ts", "src/cli.ts", "src/cdn.ts", "src/cdn-iife.ts"],
       "project": ["src/**/*.ts", "scripts/**/*.ts"]
     },
+    "packages/mermaid-max": {
+      "entry": ["src/index.ts", "src/cdn.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts"]
+    },
     "packages/bench": {
       "entry": ["src/index.ts", "src/cli/*.ts", "src/runner/harness.ts", "src/runner/*-entry.ts"],
       "project": ["src/**/*.ts"],
