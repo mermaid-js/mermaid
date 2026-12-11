@@ -310,6 +310,11 @@ export function generateFullSineWavePoints(
   return points;
 }
 
+/** Limit the slope of document waves when a wrapped label makes the node tall. */
+export function documentWaveAmplitude(width: number, height: number) {
+  return Math.min(height / 8, width / 12);
+}
+
 /**
  * @param centerX - x-coordinate of center of circle
  * @param centerY - y-coordinate of center of circle
