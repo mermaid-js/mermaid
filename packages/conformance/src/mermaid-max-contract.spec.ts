@@ -1,5 +1,5 @@
 /**
- * Contract test for `@mermaid-js/mermaid-max` (D909, mermaid-js/mermaid-v13#1714):
+ * Contract test for `@mermaid-js/mermaid-max` (D910, mermaid-js/mermaid-v13#1714):
  * every corpus fixture (`e2e/diagrams/**\/*.mmd`) that renders without warnings in `mermaid`
  * must produce the exact same SVG string in `@mermaid-js/mermaid-max`.
  */
@@ -26,7 +26,7 @@ function deterministicPair(): { std: ContractRenderer; max: ContractRenderer } {
   return { std, max };
 }
 
-describe('mermaid-max contract checker (D909)', () => {
+describe('mermaid-max contract checker (D910)', () => {
   it('skips fixtures that warn or throw in mermaid and compares warning-free fixtures', async () => {
     const { std, max } = deterministicPair();
     const items = [

@@ -1,5 +1,5 @@
 /**
- * Lazy loader for `@mermaid-js/plugin-html-labels` (mermaid-js/mermaid-v13#1712, D909).
+ * Lazy loader for `@mermaid-js/plugin-html-labels` (mermaid-js/mermaid-v13#1712, D910).
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createMermaid, NotLoadedError } from 'mermaid';
@@ -31,7 +31,7 @@ function standInEnv(): { env: Env; loadedImages: string[] } {
   return { env, loadedImages };
 }
 
-describe('@mermaid-js/plugin-html-labels/loader (D909)', () => {
+describe('@mermaid-js/plugin-html-labels/loader (D910)', () => {
   it('stays unloaded when html.labels is off and loads when enabled by integrator', async () => {
     const plain = await createMermaid().render('x', PLAIN);
     const eager = createMermaid();

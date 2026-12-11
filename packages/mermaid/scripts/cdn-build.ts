@@ -1,5 +1,5 @@
 /**
- * The standard CDN build (D910, amending D162; D163), run by `mermaid`'s `build` script after `tsc`:
+ * The standard CDN build (D911, amending D162; D163), run by `mermaid`'s `build` script after `tsc`:
  *
  * - `dist/mermaid.esm.min.mjs`: `src/cdn.ts` as minified lazy ESM. Every module `mermaid` imports
  *   lazily (each diagram package, its `ascii` entry, the text backend, the theme specs) is its
@@ -24,7 +24,7 @@
  * too). A first pass finds them; the build then anchors every lazy import target to all of them,
  * and every `language` entry to those of them that some `language` entry already uses.
  *
- * No source maps are emitted (D913, mermaid-js/mermaid-v13#1718).
+ * No source maps are emitted (D914, mermaid-js/mermaid-v13#1718).
  *
  * Node only: a build tool outside `src`, never part of the published modules.
  */
@@ -75,7 +75,7 @@ export interface CdnBuild {
   readonly files: readonly CdnFile[];
   /** gzip-9 bytes of `mermaid.esm.min.mjs` and every file it imports statically. */
   readonly esmClosureGzip: number;
-  /** gzip-9 bytes of `mermaid.min.js` (informational only; no budget, D910). */
+  /** gzip-9 bytes of `mermaid.min.js` (informational only; no budget, D911). */
   readonly iifeGzip: number;
 }
 

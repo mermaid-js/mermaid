@@ -94,7 +94,7 @@ export interface RenderResult {
 export type ExtensionPlugin = CoreExtensionPlugin<Element, RenderResult>;
 
 /**
- * A lazily loaded extension plugin (DESIGN §12.2, D909), registered through
+ * A lazily loaded extension plugin (DESIGN §12.2, D910), registered through
  * `registerExternalDiagrams`. Loads its body on first use (`needs()` returns true) or via
  * `preload({ extensions })`.
  */
@@ -147,7 +147,7 @@ export interface PreloadRequest {
   iconPacks?: readonly string[];
   /** Loads what a registered math extension provides, for `renderSync` with `$$…$$` (D178). */
   math?: boolean;
-  /** Loads lazily registered extensions by id, for `renderSync` without `prepare()` (D909). */
+  /** Loads lazily registered extensions by id, for `renderSync` without `prepare()` (D910). */
   extensions?: readonly string[];
 }
 

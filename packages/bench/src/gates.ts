@@ -32,7 +32,7 @@ export const LIMITS = {
    */
   coreGzipBytes: budget.core.gzipBytes,
   /**
-   * D909 / #1720: the `@mermaid-js/mermaid-max` entry's static import closure, gzip bytes
+   * D910 / #1720: the `@mermaid-js/mermaid-max` entry's static import closure, gzip bytes
    * (`packages/mermaid-max/size-budget.json`, `entry`). `pnpm check` enforces it
    * (`max-size.spec.ts` and `mermaid-max/src/cdn-build.spec.ts`); the bench gate only reports it.
    */
@@ -201,7 +201,7 @@ function maxSizeGate(report: BenchReport): GateResult {
   return {
     id: 'max-size',
     title: 'Max, the mermaid-max entry static import closure (gzip)',
-    requirement: 'D909',
+    requirement: 'D910',
     // #1720: `pnpm check` enforces the budget (max-size.spec.ts and mermaid-max/src/cdn-build.spec.ts);
     // the bench reports it so CI's bench-report carries the measured bytes (DESIGN §14).
     level: 'should',

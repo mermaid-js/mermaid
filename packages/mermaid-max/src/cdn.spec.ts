@@ -1,5 +1,5 @@
 /**
- * The max CDN entry (`packages/mermaid-max/src/cdn.ts`; D908, D909, D911, D163, D167):
+ * The max CDN entry (`packages/mermaid-max/src/cdn.ts`; D909, D910, D912, D163, D167):
  * sets `globalThis.mermaid`, connects `globalThis.mermaidPlugins`, defaults `startOnLoad` to
  * `true`, and wires `initialize({ cdnBase })` without modifying plain `mermaid`.
  */
@@ -8,7 +8,7 @@ import { cdnUrl } from '@mermaid-js/mermaid-base/internal';
 
 const FLOW = 'flowchart LR\n  A --> B';
 
-describe('mermaid-max CDN entry (D908, D909, D911)', () => {
+describe('mermaid-max CDN entry (D909, D910, D912)', () => {
   it('sets globalThis.mermaid, connects the plugin queue, and enables startOnLoad by default', async () => {
     const g = globalThis as {
       window?: unknown;

@@ -254,7 +254,7 @@ function warnLayout(
   if (found.state === 'unknown') {
     warn({ code: 'LAYOUT_UNKNOWN', message: `Unknown layout "${name}"; ${using}.` });
   } else if (found.state !== 'ready' && found.state !== 'missing') {
-    // D173, D888, D912: `mermaid` names the package; core never does (D153).
+    // D173, D888, D913: `mermaid` names the package; core never does (D153).
     warn({
       code: `${found.state.toUpperCase().replace('-', '_')}_NOT_INSTALLED`,
       message: `Layout "${name}" needs @mermaid-js/layout-${found.state}, which is not registered; ${using}.`,

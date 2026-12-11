@@ -1,5 +1,5 @@
 /**
- * Public API and behaviour specs for `@mermaid-js/mermaid-max` (mermaid-js/mermaid-v13#1713, D908, D909).
+ * Public API and behaviour specs for `@mermaid-js/mermaid-max` (mermaid-js/mermaid-v13#1713, D909, D910).
  */
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -54,7 +54,7 @@ function fakeNodeMount(nodeId: string): { el: Element; click: () => void } {
   };
 }
 
-describe('@mermaid-js/mermaid-max API and isolation (D908, D909)', () => {
+describe('@mermaid-js/mermaid-max API and isolation (D909, D910)', () => {
   it('exports the same public API surface as mermaid', () => {
     expect(Object.keys(maxExports).sort()).toEqual(Object.keys(plainExports).sort());
     expect(Object.keys(maxMermaid).sort()).toEqual(Object.keys(plainMermaid).sort());
@@ -78,7 +78,7 @@ describe('@mermaid-js/mermaid-max API and isolation (D908, D909)', () => {
   });
 });
 
-describe('@mermaid-js/mermaid-max pre-registered plugins and layouts (D908, D909)', () => {
+describe('@mermaid-js/mermaid-max pre-registered plugins and layouts (D909, D910)', () => {
   it('renders look: handDrawn, icons from a registered pack, math, elk, tidy-tree and grid with no registration call', async () => {
     const plain = await plainMermaid.render('x', PLAIN);
 

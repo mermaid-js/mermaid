@@ -1,5 +1,5 @@
 /**
- * Lazy loader entry for `@mermaid-js/plugin-hand-drawn` (DESIGN §12.2, D909).
+ * Lazy loader entry for `@mermaid-js/plugin-hand-drawn` (DESIGN §12.2, D910).
  *
  * Registers the `hand-drawn` config fragment eagerly without importing `roughjs`, and dynamically
  * imports the plugin body on the first render with `handDrawn: true` (or `look: handDrawn`).

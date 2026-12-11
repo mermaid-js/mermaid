@@ -1,6 +1,6 @@
 /**
  * Executes the documented `@mermaid-js/mermaid-max` code samples against the live package
- * (mermaid-js/mermaid-v13#1723, D908–D912).
+ * (mermaid-js/mermaid-v13#1723, D909–D913).
  */
 import { describe, expect, it } from 'vitest';
 import elkLayouts from '@mermaid-js/layout-elk';
@@ -65,7 +65,7 @@ describe('documented code samples: @mermaid-js/mermaid-max (#1723)', () => {
     expect(preloaded.warnings).toEqual([]);
   });
 
-  it('runs the HTML labels opt-in sample on @mermaid-js/mermaid-max (D909)', async () => {
+  it('runs the HTML labels opt-in sample on @mermaid-js/mermaid-max (D910)', async () => {
     const mermaid = createMermaid();
     const htmlDiagram = 'flowchart LR\n  A["<span style=\'color:red\'>Styled</span>"] --> B';
 

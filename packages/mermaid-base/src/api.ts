@@ -362,7 +362,7 @@ export function createMermaid(
   const api: Mermaid = {
     /**
      * @deprecated Use `initialize({ startOnLoad })`. Off by default on npm, on in CDN builds
-     * (D911); `false` stops the page-load `run()` as the config key does (D643).
+     * (D912); `false` stops the page-load `run()` as the config key does (D643).
      */
     get startOnLoad(): boolean {
       return startOnLoad.enabled();

@@ -137,7 +137,7 @@ const CDN_COPY = 'mermaid:cdnCopy';
 
 /**
  * Registers `api` as `globalThis.mermaid`, connects `globalThis.mermaidPlugins`, and enables the
- * CDN `startOnLoad: true` default (attaching the `window` `load` listener, D911). When another
+ * CDN `startOnLoad: true` default (attaching the `window` `load` listener, D912). When another
  * copy of the build already owns the page, warns once, disables `api.contentLoaded`, and returns
  * `true` (a second copy).
  */

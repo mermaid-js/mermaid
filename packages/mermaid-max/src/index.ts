@@ -1,5 +1,5 @@
 /**
- * `@mermaid-js/mermaid-max` (D908, D909): the distribution tier that pre-registers every public
+ * `@mermaid-js/mermaid-max` (D909, D910): the distribution tier that pre-registers every public
  * browser-compatible first-party extension plugin and layout engine as lazy loaders on its own
  * independent Mermaid instance, without modifying `mermaid`'s default instance.
  */
@@ -68,7 +68,7 @@ export {
 } from 'mermaid';
 
 /**
- * The five browser-compatible first-party extensions, registered lazily (D908, D909).
+ * The five browser-compatible first-party extensions, registered lazily (D909, D910).
  * HTML labels default to off and `html` is listed in `secure`, so only the integrator's
  * `initialize({ htmlLabels: true })` can enable them; diagram text cannot.
  */
@@ -80,7 +80,7 @@ const MAX_EXTENSIONS: readonly RegisteredExtension[] = [
   math,
 ];
 
-/** The three external first-party layout loader packages (D908, D909). */
+/** The three external first-party layout loader packages (D909, D910). */
 const MAX_LAYOUTS: readonly LayoutLoader[] = [...elkLayouts, ...tidyTreeLayouts, ...gridLayouts];
 
 /**

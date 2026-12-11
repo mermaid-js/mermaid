@@ -138,7 +138,7 @@ export interface ExtensionPlugin<El = unknown, R = unknown> {
 }
 
 /**
- * A lazily loaded extension plugin (DESIGN §12.2, D909): registers its config fragment and
+ * A lazily loaded extension plugin (DESIGN §12.2, D910): registers its config fragment and
  * parse claims eagerly, and loads its {@link ExtensionPlugin} body on first use when `needs()`
  * returns true (or via `preload({ extensions })`). Its hooks run only on renders where `needs()`
  * returns true, so diagrams that do not use it keep the plain pipeline.
