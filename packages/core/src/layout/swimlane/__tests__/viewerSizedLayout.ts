@@ -3,7 +3,8 @@
 // (`ddlt.fixtures.ts`, flowchart's `LayoutGraph` with v13's measurer), laid out by the engine
 // with the render's tuning, and returned as the engine's internal data, as v12 returned its
 // `LayoutData`. The sizes the dev viewer measured in v12 still replace the nodes they name, and
-// an `edge-label-<start>-<end>-<edge>` entry sizes that edge's label.
+// an `edge-label-<start>-<end>-<edge>` entry sizes that edge's label. A direction may be given
+// instead of the fixture's (v13, mermaid-js/mermaid-v13#677).
 import type { LayoutGraph } from '../../types.ts';
 import type { LayoutData } from '../layoutData.ts';
 import { runSwimlane } from '../swimlane.ts';
@@ -28,9 +29,15 @@ function withSizes(graph: LayoutGraph, sizes: NodeSizes): LayoutGraph {
  * Lays out a swimlane fixture, replacing the nodes named in `measuredInViewer` by the sizes the
  * dev viewer measured.
  */
-export function layOutFixture(name: string, measuredInViewer: NodeSizes = {}): LayoutData {
+export function layOutFixture(
+  name: string,
+  measuredInViewer: NodeSizes = {},
+  direction?: LayoutGraph['direction']
+): LayoutData {
   const tuning = DDLT_FIXTURES[name]?.tuning ?? {};
-  return runSwimlane(withSizes(fixtureGraph(name), measuredInViewer), tuning);
+  const graph = withSizes(fixtureGraph(name), measuredInViewer);
+  if (direction) graph.direction = direction;
+  return runSwimlane(graph, tuning);
 }
 
 /** v12 laid out a fixture without a sizes file from the viewer's sizes; every fixture has one here. */
