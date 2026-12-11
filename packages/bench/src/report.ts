@@ -113,6 +113,12 @@ export interface BenchReport {
    * the production build (`source: 'static'`). Absent in reports older than M3.5.
    */
   coreSize?: SizeSummary | null;
+  /**
+   * D909 / #1720: the `@mermaid-js/mermaid-max` entry's static import closure (core + lazy loader
+   * wrappers, no diagram chunk or plugin/layout engine body), from the production build
+   * (`source: 'static'`).
+   */
+  maxSize?: SizeSummary | null;
   /** #814: lines by package and category, gzip bytes per diagram chunk, v13 and compare. */
   codeSize?: CodeSizeReport;
   /** Browser runs (Chromium through Playwright); every gate reads these. */

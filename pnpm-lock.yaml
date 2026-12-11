@@ -217,9 +217,18 @@ importers:
       '@mermaid-js/language-service':
         specifier: workspace:^
         version: link:../language-service
+      '@mermaid-js/layout-grid':
+        specifier: workspace:^
+        version: link:../layout-grid
       '@mermaid-js/layout-tala':
         specifier: workspace:^
         version: link:../layout-tala
+      '@mermaid-js/mermaid-base':
+        specifier: workspace:^
+        version: link:../mermaid-base
+      '@mermaid-js/mermaid-max':
+        specifier: workspace:^
+        version: link:../mermaid-max
       '@playwright/test':
         specifier: ^1.62.1
         version: 1.62.1

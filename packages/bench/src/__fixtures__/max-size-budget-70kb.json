@@ -1,0 +1,7 @@
+{
+  "entry": {
+    "description": "Fixture: a 70 KB max entry budget, below today's mermaid-max entry, so the size check must fail.",
+    "entry": "packages/mermaid-max/src/index.ts",
+    "gzipBytes": 71680
+  }
+}

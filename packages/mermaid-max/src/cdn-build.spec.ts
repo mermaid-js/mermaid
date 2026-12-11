@@ -16,6 +16,9 @@ import {
   type CdnBuild,
 } from '../scripts/cdn-build.ts';
 
+const budget = JSON.parse(
+  readFileSync(new URL('../size-budget.json', import.meta.url), 'utf8')
+) as { entry: { gzipBytes: number } };
 const ids = [...new Set(DETECTORS.flatMap((d) => (d.id ? [d.id] : [])))];
 const packageDir = new Map<string, string>();
 for (const dir of readdirSync(new URL('../../', import.meta.url))) {
@@ -129,6 +132,11 @@ describe("max's CDN build (mermaid-js/mermaid-v13#1716; D908, D909, D913)", () =
       expect(flowClosure.has(`chunks/${name}.mjs`), name).toBe(false);
     }
     expect(closureText.length).toBeGreaterThan(0);
+  });
+
+  it('keeps the ESM entry and its static imports within the committed max entry budget (D909, mermaid-js/mermaid-v13#1720)', () => {
+    expect(out.esmClosureGzip).toBe(closureGzip(out.files, ESM_FILE));
+    expect(out.esmClosureGzip).toBeLessThanOrEqual(budget.entry.gzipBytes);
   });
 
   it('loads every lazy chunk through cdnBase, never relative to the importing file', () => {
