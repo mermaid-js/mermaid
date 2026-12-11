@@ -9,7 +9,7 @@ import {
 } from '@mermaid-js/diagram-sankey/testing';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // Sankey diagrams are a first-party type (#503): `sankey` and `sankey-beta` go to
 // `@mermaid-js/diagram-sankey` through the generated registry, after quadrantChart and before

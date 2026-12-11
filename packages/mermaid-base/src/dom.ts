@@ -21,7 +21,6 @@ import { resolveFontFamily } from '@mermaid-js/core/text';
 import type { Prepared, RenderResult, SvgRenderOptions } from './api-types.ts';
 import type { InitializeConfig } from './config-snapshot.ts';
 import { toMermaidError } from './errors.ts';
-import { VERSION } from './version.ts';
 
 /** v12's `RunOptions`, unchanged (R-COMPAT-5). */
 export interface RunOptions {
@@ -72,13 +71,22 @@ export interface DomHost {
   /** The `initialize()` config, read at the start of each call. */
   siteConfig(): Readonly<MermaidConfig>;
   onParseError(error: MermaidError): void;
+  /** Package version for the error image. */
+  readonly version?: string;
+}
+
+/** Methods returned by {@link createDomAdapter}. */
+export interface DomAdapter {
+  run: (options?: RunOptions) => Promise<void>;
+  mount: (el: HTMLElement, text: string, options?: MountOptions) => Mounted;
+  contentLoaded: () => void;
 }
 
 /** v12's `utils.entityDecode`: decodes entities in the element's markup, keeps tags as text. */
 export function entityDecode(html: string): string {
   const decoder = document.createElement('div');
   decoder.innerHTML = escape(html).replace(/%26/g, '&').replace(/%23/g, '#').replace(/%3B/g, ';');
-  return unescape(decoder.textContent ?? '');
+  return unescape(decoder.textContent);
 }
 
 /** ts-dedent as v12 used it: drops the indentation common to every line after the first. */
@@ -120,7 +128,11 @@ function fontConfig(el: Element, base: InitializeConfig | undefined): Initialize
 export function v12Init(
   initialize: (config: InitializeConfig) => void,
   run: (options: RunOptions) => Promise<void>
-) {
+): (
+  config?: InitializeConfig,
+  nodes?: string | HTMLElement | ArrayLike<HTMLElement>,
+  callback?: (id: string) => unknown
+) => Promise<void> {
   /**
    * @deprecated Use `initialize(config)` and `run({ querySelector, nodes, postRenderCallback })`.
    * `nodes` is a selector, an element or a list of elements (default `.mermaid`), and
@@ -167,16 +179,16 @@ function logUpgradeWarnings(warnings: readonly Warning[]): void {
   }
 }
 
-export function createDomAdapter(host: DomHost) {
+function showError(el: Element, error: MermaidError, suppress: unknown, version = ''): void {
+  if (!suppress) el.innerHTML = renderErrorSvg(error, { version });
+}
+
+export function createDomAdapter(host: DomHost): DomAdapter {
   let counter = 0;
 
   async function draw(text: string, options: SvgRenderOptions): Promise<RenderResult> {
     await host.prepare(text, options);
     return host.renderSync(text, options);
-  }
-
-  function showError(el: Element, error: MermaidError, suppress: unknown): void {
-    if (!suppress) el.innerHTML = renderErrorSvg(error, { version: VERSION });
   }
 
   async function runThrows(options: RunOptions): Promise<void> {
@@ -187,7 +199,8 @@ export function createDomAdapter(host: DomHost) {
     // always counts (v12's Date.now() ids could collide on one page).
     if (conf.deterministicIds) counter = conf.deterministicIDSeed?.length ?? 0;
     const errors: MermaidError[] = [];
-    for (const el of Array.from(nodes)) {
+    for (let i = 0, len = nodes.length; i < len; i++) {
+      const el = nodes[i]!;
       // v13's svg root has class `mermaid` too: a drawn diagram is never a source.
       if (el.getAttribute('data-processed') || el.closest('svg')) continue;
       el.setAttribute('data-processed', 'true');
@@ -198,7 +211,7 @@ export function createDomAdapter(host: DomHost) {
         result = await draw(text, { id, config: fontConfig(el, undefined) });
       } catch (e) {
         const error = toMermaidError(e);
-        showError(el, error, conf.suppressErrorRendering);
+        showError(el, error, conf.suppressErrorRendering, host.version);
         errors.push(error);
         host.onParseError(error);
         continue;
@@ -212,7 +225,7 @@ export function createDomAdapter(host: DomHost) {
         errors.push(toMermaidError(e));
       }
     }
-    if (errors.length > 0) throw errors[0];
+    if (errors[0] !== undefined) throw errors[0];
   }
 
   /** v12's `run()`: renders every unprocessed `.mermaid` element, carrying on after failures. */
@@ -274,7 +287,7 @@ export function createDomAdapter(host: DomHost) {
         if (!destroyed) {
           const suppress =
             options.config?.suppressErrorRendering ?? host.siteConfig().suppressErrorRendering;
-          showError(el, error, suppress);
+          showError(el, error, suppress, host.version);
           if (!suppress) shown = undefined;
         }
         throw error;
@@ -308,7 +321,8 @@ export function createDomAdapter(host: DomHost) {
     // A web font that finishes loading changes canvas widths (R-TEXT-5): measure again once
     // `fonts.ready` settles. WebKit fires `loading` but never `loadingdone`, so a load is
     // seen when it starts, and one already running at mount is waited for too.
-    const fonts = typeof document === 'undefined' ? undefined : document.fonts;
+    const fonts: Partial<FontFaceSet> | undefined =
+      typeof document === 'undefined' ? undefined : document.fonts;
     const afterLoad = (): void => {
       fonts?.ready?.then(background, background);
     };

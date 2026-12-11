@@ -5,9 +5,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { createMermaid } from './index.ts';
-import { connectPluginQueue } from './plugin-queue.ts';
-import type { ExtensionPlugin } from './api-types.ts';
-import type { LazyDiagram } from './registry.ts';
+import { connectPluginQueue } from '@mermaid-js/mermaid-base/internal';
+import type { ExtensionPlugin, LazyDiagram } from '@mermaid-js/mermaid-base';
 
 const FLOW = 'flowchart LR\n  A --> B';
 

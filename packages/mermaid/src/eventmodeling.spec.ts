@@ -4,7 +4,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { eventmodeling } from '@mermaid-js/diagram-eventmodeling';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // Event models are a first-party type (#611): `eventmodeling` goes to
 // `@mermaid-js/diagram-eventmodeling` through the generated registry, after block and before

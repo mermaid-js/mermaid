@@ -216,7 +216,7 @@ describe('first-party language facets (R-LANG-8, D89)', () => {
 
   it("reads mermaid's lazy engines from LAZY_LAYOUTS, parts and line hops left out (#651)", () => {
     const source = readFileSync(
-      new URL('../../../packages/mermaid/src/registry.ts', import.meta.url),
+      new URL('../../../packages/mermaid-base/src/registry.ts', import.meta.url),
       'utf8'
     );
     expect([...lazyEngines(source)].sort()).toEqual(['compass', 'swimlane', 'tree']);

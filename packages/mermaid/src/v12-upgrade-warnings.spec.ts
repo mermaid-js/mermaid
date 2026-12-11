@@ -6,7 +6,7 @@
  * diagnostics (`RenderResult.warnings`, R-ERR-4), and is surfaced to the console by `run()`.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { createDomAdapter } from './dom.ts';
+import { createDomAdapter } from '@mermaid-js/mermaid-base/internal';
 import { createMermaid, type ExtensionPlugin, type Warning } from './index.ts';
 
 const byCode = (warnings: readonly Warning[], code: string): Warning[] =>

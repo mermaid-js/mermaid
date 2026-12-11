@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, UnsupportedFormatError } from './index.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The timeline is a first-party type (#315): `timeline` goes to `@mermaid-js/diagram-timeline`
 // through the generated registry, after `flowchart-v2` and before `gitGraph` as in v12.

@@ -28,18 +28,18 @@ afterEach(() => {
 });
 
 describe('workspace typecheck discovery & config', () => {
-  it('discovers all 62 typechecked workspace packages and 69 total tsc steps', () => {
+  it('discovers all 63 typechecked workspace packages and 70 total tsc steps', () => {
     const pkgs = discoverWorkspacePackages(ROOT);
     expect(pkgs.some((p) => p.dir === 'packages/docs')).toBe(false);
     expect(pkgs.some((p) => p.dir === 'packages/language-service/examples/codemirror')).toBe(true);
     expect(pkgs.some((p) => p.dir === 'packages/language-server/examples/vscode')).toBe(true);
 
     const steps = discoverTypecheckSteps(ROOT);
-    expect(steps.length).toBe(69);
+    expect(steps.length).toBe(70);
     expect(steps.every((s) => s.kind === 'tsc')).toBe(true);
 
     const buildInfos = steps.map((s) => (s.kind === 'tsc' ? s.buildInfo : s.label));
-    expect(new Set(buildInfos).size).toBe(69);
+    expect(new Set(buildInfos).size).toBe(70);
     for (const name of buildInfos) {
       expect(name).not.toContain('/');
       expect(name).not.toContain('..');

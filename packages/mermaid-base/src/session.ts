@@ -48,6 +48,8 @@ export interface Session {
   blocks: BlockLoader;
   /** The table measurer of each `fontTables` list, made by the font-table chunk (D645). */
   readonly fontTables: WeakMap<object, Measurer>;
+  /** The package version written as `data-mermaid-version` and shown by the `info` diagram. */
+  readonly version: string;
 }
 
 /** Rebuilds the hooks after a registration, so they run in D166 order whenever plugins arrived. */

@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { json } from '@mermaid-js/diagram-json';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 const rejection = (p: Promise<unknown>): Promise<unknown> =>
   p.then(

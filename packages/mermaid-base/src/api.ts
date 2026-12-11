@@ -30,7 +30,13 @@ import {
   type InitializeConfig,
   type Snapshot,
 } from './config-snapshot.ts';
-import { createDomAdapter, v12Init } from './dom.ts';
+import {
+  createDomAdapter,
+  v12Init,
+  type Mounted,
+  type MountOptions,
+  type RunOptions,
+} from './dom.ts';
 import { blockLoader, type BlockLoader } from './embeds.ts';
 import { loadFor } from './draw-context.ts';
 import { draw, drawAscii, drawSvg } from './draw.ts';
@@ -48,6 +54,72 @@ import { hooksFor, rebuildHooks, type Session } from './session.ts';
 
 export type { InitializeConfig, IntegratorOptions } from './config-snapshot.ts';
 export { defaultIdPrefix } from './config-snapshot.ts';
+
+/** Shape of the public Mermaid API object returned by `createMermaid()`. */
+interface MermaidApi {
+  /**
+   * @deprecated Use `initialize({ startOnLoad: false })`. v12's property: `false` stops the
+   * page-load `run()` as the config key does.
+   */
+  startOnLoad: boolean;
+  render: {
+    (id: string, text: string, options: TextRenderOptions): Promise<TextRenderResult>;
+    (
+      id: string,
+      text: string,
+      containerOrOptions?: Element | SvgRenderOptions
+    ): Promise<RenderResult>;
+  };
+  prepare: (text: string, options?: RenderOptions) => Promise<Prepared>;
+  renderSync: {
+    (text: string, options: TextRenderOptions): TextRenderResult;
+    (text: string, options?: SvgRenderOptions): RenderResult;
+  };
+  preload: (req: PreloadRequest) => Promise<void>;
+  parse: {
+    (
+      text: string,
+      parseOptions: ParseOptions & { suppressErrors: true }
+    ): Promise<ParseResult12 | false>;
+    (text: string, parseOptions?: ParseOptions): Promise<ParseResult12>;
+  };
+  initialize: {
+    (config?: InitializeConfig): void;
+    (config: InitializeConfig): void;
+  };
+  run: (options?: RunOptions) => Promise<void>;
+  mount: (el: HTMLElement, text: string, options?: MountOptions) => Mounted;
+  contentLoaded: () => void;
+  detectType: (text: string, config?: MermaidConfig) => string;
+  supportsFormat: (type: string, format: PluginFormat) => boolean;
+  registerExternalDiagrams: (
+    diagrams: readonly ExternalDiagram[],
+    options?: { lazyLoad?: boolean; replace?: boolean }
+  ) => Promise<void>;
+  registerLayoutLoaders: (loaders: readonly LayoutLoader[]) => void;
+  registerIconPacks: (packs: readonly IconLoader[]) => void;
+  /**
+   * @deprecated Catch the `MermaidError` that `parse()` or `render()` rejects with instead.
+   * The same hook as `mermaid.parseError = handler`, as in v12.
+   */
+  setParseErrorHandler: (handler: ParseErrorHandler) => void;
+  /** @deprecated Use `initialize(config)`, then `run({ querySelector, nodes })` (D643). */
+  init: (
+    config?: InitializeConfig,
+    nodes?: string | HTMLElement | ArrayLike<HTMLElement>,
+    callback?: (id: string) => unknown
+  ) => Promise<void>;
+  /** @deprecated Use `detectType(text)` and `supportsFormat(type, format)` (D643). */
+  getRegisteredDiagramsMetadata: () => { id: string }[];
+  /**
+   * @deprecated v12's hook, the one `setParseErrorHandler` sets: called with the
+   * `MermaidError` of a failed `parse()`, `render()` or `run()` element (R-API-4, #757).
+   */
+  parseError: ParseErrorHandler | undefined;
+}
+
+/** Public Mermaid API object returned by `createMermaid()`. */
+export type Mermaid = { [K in keyof MermaidApi]: MermaidApi[K] };
 
 /** `render`'s third argument: v12's container element, or an options object (D80). */
 function renderOptions(arg: unknown): RenderOptions | undefined {
@@ -100,9 +172,11 @@ function blocksOf(k: Session): BlockLoader {
 function createSession(
   firstParty: readonly FirstPartyEntry[],
   firstPartyNames: readonly { readonly type: string; readonly id?: string }[] | undefined,
-  iconPacks: Session['iconPacks']
+  iconPacks: Session['iconPacks'],
+  layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>,
+  version = ''
 ): Session {
-  const registry = new Registry(firstParty, firstPartyNames);
+  const registry = new Registry(firstParty, firstPartyNames, layoutParts);
   const siteConfigs = new SiteConfigs();
   // The analyser reads the claims of the hooks as they are at each parse.
   const analyser = new Analyser(
@@ -139,6 +213,7 @@ function createSession(
     textBackend: undefined,
     blocks: undefined as unknown as BlockLoader,
     fontTables: new WeakMap(),
+    version,
   };
   // The block loader's callbacks read the session when a text with a block draws.
   k.blocks = blocksOf(k);
@@ -152,10 +227,12 @@ function createSession(
  */
 export function createMermaid(
   firstParty: readonly FirstPartyEntry[],
-  firstPartyNames?: readonly { readonly type: string; readonly id?: string }[]
-) {
+  firstPartyNames?: readonly { readonly type: string; readonly id?: string }[],
+  layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>,
+  version?: string
+): Mermaid {
   const [iconPacks, registerPacks] = iconPackRegistry();
-  const k = createSession(firstParty, firstPartyNames, iconPacks);
+  const k = createSession(firstParty, firstPartyNames, iconPacks, layoutParts, version);
   const { registry, analyser } = k;
 
   function snapshotFor(options?: RenderOptions): Snapshot {
@@ -311,6 +388,7 @@ export function createMermaid(
     renderSync,
     siteConfig: () => k.site.config,
     onParseError: (error) => k.parseErrorHandler?.(error),
+    version: k.version,
   });
 
   /**
@@ -328,12 +406,12 @@ export function createMermaid(
     if (api.startOnLoad) startOnLoadRun();
   }
 
-  const api = {
+  const api: Mermaid = {
     /**
      * @deprecated Use `initialize({ startOnLoad: false })`. v12's property: `false` stops the
      * page-load `run()` as the config key does.
      */
-    startOnLoad: true as boolean,
+    startOnLoad: true,
     render,
     prepare,
     renderSync,
@@ -367,5 +445,3 @@ export function createMermaid(
   registerSeam(api, k.discovery);
   return api;
 }
-
-export type Mermaid = ReturnType<typeof createMermaid>;

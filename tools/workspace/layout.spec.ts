@@ -23,6 +23,7 @@ describe('workspace layout (DESIGN §2)', () => {
     ['packages/diagram-flowchart', '@mermaid-js/diagram-flowchart', false],
     ['packages/diagram-er', '@mermaid-js/diagram-er', false],
     ['packages/diagram-sequence', '@mermaid-js/diagram-sequence', false],
+    ['packages/mermaid-base', '@mermaid-js/mermaid-base', false],
     ['packages/mermaid', 'mermaid', false],
     ['packages/plugin-interactions', '@mermaid-js/plugin-interactions', false],
     ['packages/layout-elk', '@mermaid-js/layout-elk', false],
