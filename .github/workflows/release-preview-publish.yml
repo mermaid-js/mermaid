@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'release/**'
+      - '!release/*.x'
 
 permissions:
   contents: read
