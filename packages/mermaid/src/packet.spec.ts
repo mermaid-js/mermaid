@@ -49,6 +49,19 @@ describe('packet diagrams through the public API (#462)', () => {
     expect(m.renderSync(TEXT).diagramType).toBe('packet');
   });
 
+  it('renders a packet after two front-matter blocks, using only the first (#8985)', async () => {
+    const body = 'packet\n0-7: "a"\n';
+    const first = `---\ntitle: A\n---\n${body}`;
+    const two = `---\ntitle: A\n---\n---\nconfig:\n  theme: forest\n---\n${body}`;
+    const m = createMermaid();
+    const plain = await m.render('k8985', first);
+    const doubled = await m.render('k8985', two);
+    expect(doubled.diagramType).toBe('packet');
+    expect(doubled.svg).toBe(plain.svg);
+    expect(doubled.svg).toContain('>a<');
+    expect(doubled.svg).toContain('>A<');
+  });
+
   it('keeps v12’s detector pattern and place, after sankey', () => {
     const types = DETECTORS.map((d) => d.type);
     expect(types.indexOf('packet')).toBe(types.indexOf('sankey') + 1);

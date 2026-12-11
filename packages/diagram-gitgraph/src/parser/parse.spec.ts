@@ -13,6 +13,13 @@ const codes = (src: string, options: GitGraphParseOptions = {}) =>
 const ids = (src: string) => parse(src).model.commits.map((c) => c.id);
 
 describe('gitGraph parser', () => {
+  it('hides a second front-matter block and reads the graph (#8985)', () => {
+    const src = '---\ntitle: A\n---\n---\nconfig:\n  theme: forest\n---\ngitGraph\n  commit\n';
+    const { model, diagnostics } = parse(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.commits).toHaveLength(1);
+  });
+
   it('reads commits on main with derived ids (D260)', () => {
     const { model, diagnostics } = parse('gitGraph\n  commit\n  commit id:"b" msg:"two"');
     expect(diagnostics).toEqual([]);
