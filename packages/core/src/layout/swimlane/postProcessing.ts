@@ -142,8 +142,9 @@ export function postProcessSwimlaneLayout(layout: LayoutData, direction?: string
   // Wybrow-style crossing cleanup for the materialized render geometry. This
   // pass only activates when strict H/V crossings remain after the lower-level
   // nudging passes. It tries bounded port-pair and outer-channel candidates,
-  // preserving obstacle clearance and accepting only candidates that reduce the
-  // rendered crossing count or shorten an equally crossing route.
+  // preserving obstacle clearance. One edge alone is rerouted only to reduce the
+  // rendered crossing count, or to take bends off an equally crossing route
+  // without lengthening it (D915).
   finalizeRenderedEdges();
 
   // Renderer endpoint preparation materializes the visible endpoint geometry.

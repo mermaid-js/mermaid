@@ -2,7 +2,8 @@
 // Changed: the title-band passes follow D536 (BT lifts a top band, RL shifts a left band); types
 // tightened for `noUncheckedIndexedAccess`; v12 `Edge`/`Node` are the engine's `layoutData.ts` types;
 // the tail swap keeps legs off the destination's box (#636); `liftRailsOffForeignEdgeLabels` (#634);
-// the crossing cleanup keeps an edge whose ends share a lane inside it (#683).
+// the crossing cleanup keeps an edge whose ends share a lane inside it (#683), and does not
+// lengthen a route only to take bends off it (mermaid-js/mermaid-v13#677).
 /* eslint-disable complexity, max-depth, max-lines, max-lines-per-function, no-nested-ternary -- v12's file kept whole so upstream fixes port by hand (D532) */
 // cspell:ignore Wybrow sonarjs
 
@@ -2558,6 +2559,21 @@ export function resolveRenderedOrthogonalCrossings(
   const totalLength = (): number =>
     visibleEdges.reduce((sum, edge) => sum + pathLength(basePointsFor(edge)), 0);
 
+  /**
+   * Whether a single-edge reroute replaces its edge's route: it leaves fewer crossings, or as
+   * many with fewer bends on a path no longer than the route (D915).
+   */
+  const improvesRoute = (
+    path: PointLite[],
+    crossings: number,
+    bends: number,
+    route: { crossings: number; bends: number; length: number }
+  ): boolean =>
+    crossings < route.crossings ||
+    (crossings === route.crossings &&
+      bends < route.bends &&
+      pathLength(path) <= route.length + EPS_LOCAL);
+
   const nodeHits = buildRectHitIndex(realNodeRects, 2);
   /**
    * A candidate meets a node: another node's box with its buffer, or the inside of one of its
@@ -3393,7 +3409,11 @@ export function resolveRenderedOrthogonalCrossings(
     let bestBends = Number.POSITIVE_INFINITY;
 
     for (const edge of current.edges) {
-      const currentEdgeBends = countOrthogonalBends(basePointsFor(edge), EPS_LOCAL);
+      const route = {
+        crossings: currentCrossings,
+        bends: countOrthogonalBends(basePointsFor(edge), EPS_LOCAL),
+        length: pathLength(basePointsFor(edge)),
+      };
       const settled = currentCrossings - (crossingCountByEdge.get(edge) ?? 0);
       for (const { path: candidate, rerouted, bends: candidateBends } of candidatesFor(edge)) {
         // v13 (#687): a candidate is tested against the nodes and the other routes only once
@@ -3407,10 +3427,7 @@ export function resolveRenderedOrthogonalCrossings(
           bestCrossings,
           bestBends
         );
-        const improvesCurrentEdge =
-          candidateCrossings < currentCrossings ||
-          (candidateCrossings === currentCrossings && candidateBends < currentEdgeBends);
-        if (!improvesCurrentEdge) {
+        if (!improvesRoute(candidate, candidateCrossings, candidateBends, route)) {
           continue;
         }
         if (
