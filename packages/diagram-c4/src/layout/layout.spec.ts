@@ -130,7 +130,7 @@ const CROWDED_EXCEPTIONS = [
       (r) => `nightly-check/large-diagram ${name}: ${r}`
     ),
   ]),
-  'nightly-check/docs/2-container grid (theme default): backend_api -> banking_system',
+  'nightly-check/docs/2-container grid (theme classic): backend_api -> banking_system',
   'nightly-check/docs/3-component grid (the product default theme): ma -> sign',
   'nightly-check/docs/5-deployment table: db -> db2',
   ...['mobile -> api', 'api -> db2', 'db -> db2'].map(
