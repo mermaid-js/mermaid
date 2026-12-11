@@ -51,6 +51,10 @@ env:
     }}
   RUN_VISUAL_TEST: >-
     ${{ github.repository == 'mermaid-js/mermaid' && (github.event_name == 'workflow_dispatch' || github.event_name != 'pull_request' || !startsWith(github.head_ref, 'renovate/')) }}
+  # Argos uploads here are tokenless. v13's Argos project (atlantians/mermaid-v13)
+  # is linked to this repository too, so name v12's project or Argos refuses with
+  # "Multiple projects found".
+  ARGOS_PROJECT: mermaid/mermaid
   # Automatic runs always batch; manual runs can upload per-screenshot instead.
   GROUP_ARGOS_IMAGES: 'false'
   # On a push to the baseline branch (develop), upload BOTH the grouped sheets
