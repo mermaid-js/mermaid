@@ -27,5 +27,6 @@ export function copyWorkspaceInputs(from: string, to: string): void {
   }
   copy(RELEASING);
   copy('packages/mermaid/notices');
+  copy('packages/mermaid-max/notices');
   copy('tools/gen-grammar/src');
 }

@@ -9,7 +9,10 @@
     "url": "https://github.com/mermaid-js/mermaid",
     "directory": "packages/mermaid-max"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/mermaid-max.esm.mjs",
+    "./dist/mermaid-max.esm.min.mjs"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -18,16 +21,19 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./dist/mermaid-max.esm.mjs": "./dist/mermaid-max.esm.mjs",
+    "./dist/mermaid-max.esm.min.mjs": "./dist/mermaid-max.esm.min.mjs",
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "THIRD_PARTY_NOTICES"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && tsx scripts/cdn-build.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
@@ -41,5 +47,9 @@
     "@mermaid-js/plugin-interactions": "workspace:*",
     "@mermaid-js/plugin-math": "workspace:*",
     "mermaid": "workspace:*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "tsx": "^4.20.6"
   }
 }
