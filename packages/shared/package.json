@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/shared",
-  "version": "13.0.0-beta.2",
+  "version": "13.0.0-beta.3",
   "description": "Code shared by several Mermaid diagram packages: lexer and parser families, node shapes, edge drawing, graph layout helpers and ASCII drawing. Each subpath loads only with the diagrams that use it.",
   "type": "module",
   "license": "MIT",

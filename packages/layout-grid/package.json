@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/layout-grid",
-  "version": "13.0.0-beta.0",
+  "version": "13.0.0-beta.1",
   "description": "Grid layout for Mermaid v13 (`layout: grid`): deterministic row and column placement with orthogonal edge routing, as a layout plugin.",
   "type": "module",
   "license": "MIT",

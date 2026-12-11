@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/mermaid-max",
-  "version": "13.0.0-beta.0",
+  "version": "13.0.0-beta.1",
   "description": "Mermaid v13 with all first-party diagrams, plugins and layout engines pre-registered as lazy loaders.",
   "type": "module",
   "license": "MIT",
