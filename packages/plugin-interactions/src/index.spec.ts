@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { PAYLOADS, V12_XSS_CASES } from '@mermaid-js/core/svg/testing';
 import { createMermaid } from 'mermaid';
-import { callbackArgs, interactions } from './index.ts';
+import { interactions } from './index.ts';
+import { callbackArgs } from './testing.ts';
 import { mounted as mountedDom } from './testing/fake-dom.ts';
 
 const CLICK = 'flowchart LR\n  A[Start] --> B(End)\n  click A callback\n';

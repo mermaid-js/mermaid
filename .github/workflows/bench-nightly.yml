@@ -1,21 +1,15 @@
 name: Nightly bench
 
-# The full browser bench (packages/bench, `pnpm bench`) on mermaid-v13 every night: the corpus
+# The full browser bench (packages/bench, `pnpm bench`) on develop every night: the corpus
 # through v13, its instrumented build, mermaid@12 (frozen 12.2.0 and the newest 12.x) and compare
 # in Chromium. It measures what the PR check does not: speed over the corpus against mermaid@12
 # (R-PERF-3, reported only on shared runners, D150), per-stage times and compare by time. The
 # report is the run's artifact and job summary. Also runs on demand.
 on:
-  # D880: in mermaid-js/mermaid this schedule fires nothing, because GitHub runs schedules only
-  # from the default branch, `develop`. There `v13-nightlies.yml` starts this workflow on
-  # mermaid-v13 at the same time, as a workflow_dispatch run. Keep the two crons in step. The
-  # push trigger runs it once whenever this file changes on mermaid-v13, which is what
-  # registers it with GitHub so that the dispatch can find it.
+  # GitHub runs schedules from the default branch, develop, which is v13 since D885; D880's
+  # dispatcher on the old develop went with the switch.
   schedule:
     - cron: '17 3 * * *'
-  push:
-    branches: [mermaid-v13]
-    paths: [.github/workflows/bench-nightly.yml]
   workflow_dispatch:
 
 permissions:

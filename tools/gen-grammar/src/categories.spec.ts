@@ -4,7 +4,7 @@ import {
   detectFlowchart,
   flowchartTokens,
   FlowTokenKind as T,
-} from '@mermaid-js/diagram-flowchart';
+} from '@mermaid-js/diagram-flowchart/testing';
 // The checked-in table, read from source: the package exports it from `./language` (#29),
 // never from its main entry (the renderer's lazy chunk would keep it). The source view gives
 // the spans the lexer removed (comments, directives, dropped `;`).
@@ -64,6 +64,12 @@ s = { NODE_ID | NUM } ;
       'K'
     );
     expect(keys).toEqual(['NodeId', 'Num', 'Quote']);
+    expect(
+      kindKeys(
+        "const NAMES =\n  'NodeId Num Quote';\nexport const K = Object.fromEntries(NAMES.split(' ').map((n, i) => [n, F + i]));",
+        'K'
+      )
+    ).toEqual(keys);
     expect(categoryTable(g, keys, source)).toEqual({
       entries: [
         ['NodeId', 'Variable'],
@@ -77,6 +83,15 @@ s = { NODE_ID | NUM } ;
   it('fails on a kind with no grammar rule, an unreadable entry or an unlisted mixed terminal', () => {
     expect(() => categoryTable(g, ['Arrow'], source)).toThrow(/kind Arrow matches no token rule/);
     expect(() => kindKeys('const x = 1;', 'K')).toThrow(/no `export const K/);
+    expect(() =>
+      kindKeys("export const K = Object.fromEntries(N.split(' ').map((n) => [n, 0]));", 'K')
+    ).toThrow(/no `const N = '…'`/);
+    expect(() =>
+      kindKeys(
+        "const N = 'A  B';\nexport const K = Object.fromEntries(N.split(' ').map((n) => [n, 0]));",
+        'K'
+      )
+    ).toThrow(/names separated by single spaces/);
     expect(() => kindKeys('export const K = { A: F, ...B };', 'K')).toThrow(/cannot read/);
     expect(() => categoryTable(g, ['Num'], { ...source, mixed: [] })).toThrow(
       /NUM has rules of different scopes \(Number, String\); list it in kinds.mixed/

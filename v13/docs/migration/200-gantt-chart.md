@@ -28,9 +28,14 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   is neither a date nor a duration (`GANTT_BAD_DURATION`), one each per render, where v12 only
   logged. The unknown-id text has one clause for each statement involved and says only what
   that statement did (`after` starts and `until` ends at midnight today, a click does nothing);
-  `__proto__` is reported as a reserved id; the milestone hint appears for a milestone's own `after`/`until`, and when an unknown id is the one a milestone wrote where its duration goes. Also new: `GANTT_TICK_INTERVAL_IGNORED` (a `tickInterval` that would draw more than
+  `__proto__` is reported as a reserved id; the milestone hint appears for a milestone's own `after`/`until`, and when an unknown id is the one a milestone wrote where its duration goes. Also new: `GANTT_UNRESOLVED_TASK` (tasks whose dates could not be worked out, such as a cycle of `after`/`until` references), `GANTT_TICK_INTERVAL_IGNORED` (a `tickInterval` that would draw more than
   10,000 ticks: automatic ticks instead), `GANTT_EXCLUDES_NOT_DRAWN` (a chart over five years
   draws no excluded days, as v12) and `GANTT_CONFIG_IGNORED`.
+- **Forward `after`/`until` dependencies (#4424):** a task listing several ids in `after` or
+  `until` waits for every referenced task that is defined later in the chart instead of ignoring
+  later ids once an earlier id resolves, and forward-reference chains resolve past v12's 11-pass
+  limit. A circular reference such as `a : a, after x b, 1d` with `b : b, after a, 1d` stays
+  unresolved and emits `GANTT_UNRESOLVED_TASK` instead of silently ignoring `b`.
 - **Nothing at NaN (D277, R-LAYOUT-3):** a chart with nothing to schedule draws its title and
   an empty plot with no ticks; a task in a cycle of `after`/`until` keeps its row but draws no
   bar; an `x`/`X` timestamp past the `Date` range is an invalid date; a bar whose `until` is
@@ -95,10 +100,11 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
 - **Derived in every theme (D331):** each is derived from the shared variables as v12's
   `theme-base.js` derives it (`vertLineColor` from `primaryBorderColor`, as v12's redux and neo
   themes do; dark themes fill done tasks with `mainBkg` lightened, v12's `secondBkg`). v12's
-  classic themes set their own gantt colours, and `redux-color` and `redux-dark-color` took
-  the bands from `cScale0`/`cScale1`; those are not carried, so gantt colours differ from v12
-  most in `default`, `dark`, `forest` and `neutral` (bars are the theme's `primaryColor`, text
-  `textColor`). Set the variables in `themeVariables` for v12's look.
+  classic themes set their own gantt colours; those are not carried, so gantt colours differ
+  from v12 most in `default`, `dark`, `forest` and `neutral` (bars are the theme's
+  `primaryColor`, text `textColor`). `redux-color` and `redux-dark-color` took the bands from
+  `cScale0`/`cScale1` in v12; v13 takes the first from `cScale0` too (D889, below). Set the
+  variables in `themeVariables` for v12's look.
 - **Under a `themeVariables` override (D656, D657):** in the classic family the task bars,
   the active bar and the section bands (`taskBkgColor`, `activeTaskBkgColor`, and through
   `sectionBkgColor`, `sectionBkgColor2`) read `mainBkg`, and the active bar's outline and the `vert` marker read
@@ -125,6 +131,17 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   band's, `dark` `#eae8d9`, `base` `#fff4dd`); in v13 it was `mainBkg`, which at opacity 0.2 was
   barely apart from the page. An author's `sectionBkgColor` moves both tinted bands; set
   `sectionBkgColor2` as well to colour the third band on its own.
+- **Section bands show in the redux and neo themes (D889, mermaid-js/mermaid-v13#1664):** in
+  `redux-color` (the default), `redux`, `redux-dark`, `redux-dark-color`, `neo` and `neo-dark`
+  the tinted bands are the theme's first palette colour, `cScale0` (lightened by 5% in `neo`),
+  and the third band repeats the first. `redux-color` and `redux-dark-color` draw v12's first
+  band, `#f4a8ff`; their third band is no longer v12's `#46ecd5`. In the other four, v12's
+  bands were the page colour or within 1.06:1 of it and could not be seen: v13 draws
+  `#bfbfbf` in `redux`, `#8b8bf9` in `neo` and `#000000` in `redux-dark` and `neo-dark`. Every
+  theme's bands now meet the contrast listed above for the classic themes. An author's
+  `sectionBkgColor` wins; an author's `cScale0` also moves the bands in these six themes, and
+  in `redux`, whose palette is built from `mainBkg`, an author's `mainBkg` does as well. Set
+  `sectionBkgColor` and `sectionBkgColor2` for v12's colours.
 - **A `mainBkg` override moves the bars (D657):** an author's `mainBkg` recolours the task
   bars, the active bar and the third band in every classic theme, where v12's `default`,
   `forest` and `neutral` kept their own; under `dark` the text on the active bar follows that

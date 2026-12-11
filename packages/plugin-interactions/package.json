@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/plugin-interactions",
-  "version": "13.0.0-alpha.4",
+  "version": "13.0.0-beta.5",
   "description": "Mermaid extension plugin restoring v12 click callbacks and actor menus (DESIGN §12.3).",
   "type": "module",
   "license": "MIT",
@@ -10,12 +10,18 @@
     "directory": "packages/plugin-interactions"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
+    "./testing": {
+      "mermaid-source": "./src/testing.ts"
+    },
     ".": {
       "mermaid-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist"

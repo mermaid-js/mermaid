@@ -79,6 +79,7 @@ generated/
 !packages/plugin-autoload/src/generated/
 !packages/layout-elk/src/generated/
 !packages/layout-tala/src/generated/
+!packages/layout-tidy-tree/src/generated/
 !packages/plugin-hand-drawn/src/generated/
 !packages/plugin-interactions/src/generated/
 !packages/plugin-html-labels/src/generated/
@@ -90,13 +91,14 @@ generated/
 /assistant/
 # Local output of the mermaid-docs skills (architecture docs, health reports)
 /.mermaid/
-# Project skills are shared (v13/docs/RELEASING.md uses release-alpha); the rest of .claude stays
+# Project skills are shared (v13/docs/RELEASING.md uses release-beta); the rest of .claude stays
 # local. `!/.claude/` first, so a global `.claude` ignore can't hide the skills.
 !/.claude/
 /.claude/*
 !/.claude/skills/
 packages/mermaid/src/diagrams/CLAUDE.md
 packages/parser/CLAUDE.md
+mermaid-live-editor/
 AGENTS.mermaid.md
 CLAUDE.mermaid.md
 .envrc
@@ -104,7 +106,11 @@ AGENTS.alana.md
 CLAUDE.alana.md
 mermaid-parser.tar.gz
 .gitnexus
-.agents/
+# Cross-agent skills (Agent Skills standard: Codex, Gemini, etc.) are shared; the rest of
+# .agents stays local. `!/.agents/` first, so a global `.agents` ignore can't hide the skills.
+!/.agents/
+/.agents/*
+!/.agents/skills/
 .ralph/
 .tmp
 .fallow/

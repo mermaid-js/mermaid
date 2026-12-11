@@ -24,3 +24,25 @@ export {
 } from './layout/index.ts';
 export { cynefinLayoutViolations } from './layout/invariants.ts';
 export { curveData, ellipseData } from './render/path.ts';
+export { renderCynefin, type CynefinRenderContext } from './render/index.ts';
+export { detectCynefin, parseCynefin } from './parser/index.ts';
+export type {
+  CynefinDocument,
+  CynefinDomainNode,
+  CynefinHeaderNode,
+  CynefinItemNode,
+  CynefinParseOptions,
+  CynefinParseResult,
+  CynefinStatementNode,
+  CynefinTextNode,
+  CynefinTransitionNode,
+} from './parser/index.ts';
+export type {
+  CynefinDomain,
+  CynefinDomainName,
+  CynefinItem,
+  CynefinModel,
+  CynefinTransition,
+} from './model.ts';
+export { layoutCynefin } from './layout/index.ts';
+export type { CynefinLayout, CynefinLayoutContext } from './layout/index.ts';

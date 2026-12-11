@@ -4,7 +4,7 @@
 // the two can be compared although their layouts differ (box widths, label places, fragment
 // titles on the border or under it).
 import { graphemes } from '@mermaid-js/core/ascii';
-import type { SequenceLayout } from '@mermaid-js/diagram-sequence';
+import type { SequenceLayout } from '@mermaid-js/diagram-sequence/testing';
 import type { Charset } from './structure.ts';
 
 /** What a drawing should show, from the parsed diagram's cell layout. */

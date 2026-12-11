@@ -1,7 +1,7 @@
 // #362, D609: a `state` line with several words gives one warning for the line. v12's lexer
 // reads each word as its own `state X`, and v13 draws the same; only the warnings change.
 import { describe, expect, it } from 'vitest';
-import { parseState } from '../index.ts';
+import { parseState } from '../testing.ts';
 
 const lines = (...body: string[]) => ['stateDiagram-v2', ...body].join('\n') + '\n';
 

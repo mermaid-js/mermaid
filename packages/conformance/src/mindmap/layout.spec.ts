@@ -6,13 +6,14 @@ import { preprocess } from '@mermaid-js/core/preprocess';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { createTheme, isThemeName, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
+import { mindmap } from '@mermaid-js/diagram-mindmap';
 import {
   layoutMindmap,
-  mindmap,
   parseMindmap,
-  type MindmapModel,
-} from '@mermaid-js/diagram-mindmap';
-import { mindmapProblems, treeProblems } from '@mermaid-js/diagram-mindmap/testing';
+  mindmapProblems,
+  treeProblems,
+} from '@mermaid-js/diagram-mindmap/testing';
+import type { MindmapModel } from '@mermaid-js/diagram-mindmap/testing';
 import elkLayouts from '@mermaid-js/layout-elk';
 import { mindmapCases, mindmapCorpus } from './corpus.ts';
 

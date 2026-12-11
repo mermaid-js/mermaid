@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseVenn } from '@mermaid-js/diagram-venn';
+import { parseVenn } from '@mermaid-js/diagram-venn/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { INTERNAL_NAMES, vennCases, vennCorpus, withoutQuotes } from './corpus.ts';
 

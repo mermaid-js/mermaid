@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectSankey, parseSankey } from '@mermaid-js/diagram-sankey';
-import type { SankeyParseResult } from '@mermaid-js/diagram-sankey';
+import { detectSankey, parseSankey } from '@mermaid-js/diagram-sankey/testing';
+import type { SankeyParseResult } from '@mermaid-js/diagram-sankey/testing';
 import { sankeyGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

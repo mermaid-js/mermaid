@@ -94,7 +94,9 @@ export function shardTalaGraphs(
     }))
     .sort((a, b) => b.size - a.size);
   const largest = rankedBySize[0]!;
-  const warmGraph = rankedBySize[1]?.graph ?? largest.graph;
+  // Warm each DynamoRIO shard on a median-sized graph so V8 compiles every TALA stage without
+  // paying 8× emulation of the second-largest corpus graph (D856).
+  const warmGraph = rankedBySize[Math.floor(rankedBySize.length / 2)]!.graph;
   const rest = rankedBySize.slice(1).sort((a, b) => b.weight - a.weight);
   const buckets = Array.from({ length: Math.max(1, shardCount) }, () => ({
     weight: 0,
@@ -196,7 +198,6 @@ async function countTalaWithDynamoRio(
   graphs: readonly LayoutGraph[],
   all: string,
   one: string,
-  repeats: number,
   log: (line: string) => void
 ): Promise<Record<TalaMode, number[]>> {
   const weights = profileTalaWeights(all);
@@ -210,6 +211,7 @@ async function countTalaWithDynamoRio(
   });
   // Run the largest graph (`whole`) plus 7 weight-balanced shards of the remaining graphs, then
   // `layered` and `adapter`, across 4 concurrent DynamoRIO processes so all 4 vCPUs stay busy (D856).
+  // Under `--predictable`, A/A variation is ≤ 0.002%, so one repeat suffices for every mode.
   const results = await runPool<number[]>(
     [
       () =>
@@ -232,9 +234,9 @@ async function countTalaWithDynamoRio(
           dr,
           mode: 'layered',
           file: all,
-          warm: 3,
-          measured: 10,
-          repeats,
+          warm: 1,
+          measured: 3,
+          repeats: 1,
           log,
         }),
       () =>
@@ -242,9 +244,9 @@ async function countTalaWithDynamoRio(
           dr,
           mode: 'adapter',
           file: one,
-          warm: 3,
-          measured: 10,
-          repeats,
+          warm: 1,
+          measured: 3,
+          repeats: 1,
           log,
         }),
     ],
@@ -276,7 +278,7 @@ export async function countTalaInstructions(o: TalaInstructionOptions): Promise<
   );
   let counts: Record<TalaMode, number[]>;
   if (o.counter.kind === 'dynamorio') {
-    counts = await countTalaWithDynamoRio(o.counter, graphs, all, one, o.repeats, o.log);
+    counts = await countTalaWithDynamoRio(o.counter, graphs, all, one, o.log);
   } else {
     counts = { layered: [], tala: [], adapter: [], whole: [] };
     const perf = o.counter.perf;

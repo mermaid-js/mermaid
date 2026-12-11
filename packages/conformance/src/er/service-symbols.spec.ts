@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseEr } from '@mermaid-js/diagram-er';
-import type { ErSubgraphNode } from '@mermaid-js/diagram-er';
+import { parseEr } from '@mermaid-js/diagram-er/testing';
+import type { ErSubgraphNode } from '@mermaid-js/diagram-er/testing';
 import type { AstNode, Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';

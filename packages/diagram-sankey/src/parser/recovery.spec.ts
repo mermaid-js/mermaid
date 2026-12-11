@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { parseSankey } from '../index.ts';
+import { parseSankey } from '../testing.ts';
 import { JISON_NAMES, SankeyKind } from './tokens.ts';
 
 /**

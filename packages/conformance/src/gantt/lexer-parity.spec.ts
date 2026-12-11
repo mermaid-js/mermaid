@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ganttTokens, JISON_NAMES } from '@mermaid-js/diagram-gantt';
+import { ganttTokens, JISON_NAMES } from '@mermaid-js/diagram-gantt/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
@@ -97,7 +97,7 @@ describe('gantt lexer parity with mermaid@12 (jison)', () => {
     }
     process.stdout.write(`lexer parity: ${compared} of ${items.length} sources lexed by v12\n`);
     // Every e2e fixture and every harvested spec and syntax-page string reaches the lexer.
-    expect(e2e).toBe(100);
+    expect(e2e).toBe(101);
     expect(specs).toBe(41);
     const show = (t: JisonToken[]) => t.map(([n, i]) => `${n}:${JSON.stringify(i)}`).join(' ');
     expect(

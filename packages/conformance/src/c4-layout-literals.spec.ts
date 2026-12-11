@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkColor } from '@mermaid-js/core/svg';
-import { c4, C4_CONFIG_DEFAULTS, C4_ELEMENT_KINDS } from '@mermaid-js/diagram-c4';
+import { c4 } from '@mermaid-js/diagram-c4';
+import { C4_CONFIG_DEFAULTS, C4_ELEMENT_KINDS } from '@mermaid-js/diagram-c4/testing';
 import { REPO_ROOT } from './index.ts';
 import { numericLiterals } from './literals.ts';
 

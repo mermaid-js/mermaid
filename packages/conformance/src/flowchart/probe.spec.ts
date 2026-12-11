@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseFlowchart } from '@mermaid-js/diagram-flowchart';
-import type { FlowParseResult } from '@mermaid-js/diagram-flowchart';
+import { parseFlowchart } from '@mermaid-js/diagram-flowchart/testing';
+import type { FlowParseResult } from '@mermaid-js/diagram-flowchart/testing';
 import { resolveCorpus } from '../corpus.ts';
 import { PARITY_SUITES } from '../registry.ts';
 import { FLOWCHART_ERRORS } from './error-corpus.ts';

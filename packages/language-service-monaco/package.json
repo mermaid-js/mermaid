@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/language-service-monaco",
-  "version": "13.0.0-alpha.4",
+  "version": "13.0.0-beta.5",
   "description": "Monaco adapter for the Mermaid language service: language id, Monarch tokens and every provider in one call.",
   "type": "module",
   "license": "MIT",
@@ -10,12 +10,15 @@
     "directory": "packages/language-service-monaco"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist"

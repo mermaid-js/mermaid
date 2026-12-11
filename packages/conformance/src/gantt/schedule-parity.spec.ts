@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import {
-  parseGantt,
-  schedule,
-  ScheduleError,
-  type GanttModel,
-  type GanttTask,
-  type ScheduleErrorKind,
-} from '@mermaid-js/diagram-gantt';
+import { parseGantt, schedule, ScheduleError } from '@mermaid-js/diagram-gantt/testing';
+import type { GanttModel, GanttTask, ScheduleErrorKind } from '@mermaid-js/diagram-gantt/testing';
 import { layoutV12 } from '../layout-capture.ts';
 import {
   ganttScheduleCorpus,
@@ -35,7 +29,9 @@ import type { V12Task } from './v12-schedule.ts';
  * A reference to an id the text never declares compares with the today fallback, not with
  * v12's stale `taskDb` (`v12-schedule.ts` flushes it).
  *
- * Listed: `topAxis` (D273), which v12's grammar rejects and v13 draws.
+ * Listed: `topAxis` (D273), which v12's grammar rejects and v13 draws; and `#4424`'s multi-id
+ * forward-reference fixture, whose `node2`/`id2` dates are adjusted to the fixed values while all
+ * other tasks and fields are still compared against v12.
  */
 /** What is compared of a task. */
 type Times = V12Task;
@@ -108,11 +104,35 @@ function v12Failure(error: string, model: GanttModel | undefined): Omit<Failure,
   return { kind: 'parse' };
 }
 
+const ISSUE_4424_FIXTURE =
+  'e2e/nightly-check/should-wait-for-later-after-and-until-ids-issue-4424.mmd';
+
 /** Why a disagreement is expected, or undefined. */
 function listed(v12: GanttV12, v13: V13Schedule): string | undefined {
   // v12's grammar threw on `topAxis` before scheduling; v13 schedules (and may reject) it.
   if (!v12.ok && v12.error.includes('TopAxis') && v13.model?.topAxis) return 'topAxis (D273)';
   return undefined;
+}
+
+/**
+ * Adjusts v12's captured tasks for `#4424`'s regression fixture, where v12 ignored the later-defined
+ * `after`/`until` ids (`node3`, `id3`). Every variant and every other task/field is still compared.
+ */
+function expectedTasks(id: string, v12: readonly Times[]): readonly Times[] {
+  if (!id.startsWith(ISSUE_4424_FIXTURE)) return v12;
+  const byId = new Map(v12.map((t) => [t.id, t]));
+  const node3 = byId.get('node3');
+  const id3 = byId.get('id3');
+  if (node3?.end === undefined || id3?.start === undefined) return v12;
+  const node2Start = node3.end;
+  const id2End = id3.start;
+  return v12.map((t) => {
+    if (t.id === 'node2' && t.start !== undefined && t.end !== undefined) {
+      return { ...t, start: node2Start, end: node2Start + (t.end - t.start) };
+    }
+    if (t.id === 'id2') return { ...t, end: id2End };
+    return t;
+  });
 }
 
 describe('schedule parity with v12 getTasks()', () => {
@@ -148,7 +168,7 @@ describe('schedule parity with v12 getTasks()', () => {
         }
         if (!v12.ok || !v13.ok) continue;
         scheduled++;
-        const want = JSON.stringify(v12.tasks);
+        const want = JSON.stringify(expectedTasks(item.id, v12.tasks));
         const got = JSON.stringify(v13.tasks);
         if (want !== got) diffs.push(`${at}:\n  v12 ${want}\n  v13 ${got}`);
       }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { parseFlowchart } from '../index.ts';
+import { parseFlowchart } from '../testing.ts';
 
 /**
  * Recovery set (R-PARSE-4): documents with N independent errors give N error diagnostics,

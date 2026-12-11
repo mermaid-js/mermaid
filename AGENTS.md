@@ -4,7 +4,7 @@ Read this before your first edit. It holds the rules that are easy to break with
 
 ## What this branch is
 
-Mermaid v13 is a rewrite of Mermaid, developed on the branch `mermaid-v13` of `mermaid-js/mermaid` (until December 2026 in `mermaid-js/mermaid-v13`, now archived). The v12 code is not in the tree: v12 is a test oracle, installed from npm in `packages/conformance` (R-ARCH-9). To read v12 source, use `git show fa796a943:packages/mermaid/src/diagrams/<type>/…`.
+Mermaid v13 is a rewrite of Mermaid, developed on `develop` of `mermaid-js/mermaid` since 4 December 2026 (D885). Before that it was the branch `mermaid-v13`, first in `mermaid-js/mermaid-v13` (now archived), then in `mermaid-js/mermaid`. v12 bug fixes go to `release/12.4.2`. The v12 code is not in the tree: v12 is a test oracle, installed from npm in `packages/conformance` (R-ARCH-9). To read v12 source, use `git show fa796a943:packages/mermaid/src/diagrams/<type>/…`.
 
 The pipeline is `text → preprocess → detect → parse → layout → render → SVG string`. Every stage is a pure function of its inputs, and the resolved config is passed into each stage (DESIGN §1).
 
@@ -62,7 +62,7 @@ v13/docs/                  requirements, design, decisions, migration notes, ref
 - **Add files instead of editing shared lists.** A diagram type is found from its own files; see [shared-files.md](v13/docs/agents/port-diagram/shared-files.md).
 - **Timing tests assert ratios**, never absolute times.
 - **Escalate decisions.** If your change contradicts DESIGN, REQUIREMENTS or a D-id, or changes a v12 default or v12 semantics, stop and ask the maintainer. An answer becomes a new decision file, `v13/docs/decisions/D<n>.md` (D636). Never add a row to DECISIONS.md.
-- **Never loosen a gate** (a size or speed limit, a lint rule, a test bar, a workflow) to make a change pass. Report the failure instead.
+- **Never loosen a gate** (a size or speed limit, a lint rule, a test bar, a workflow) to make a change pass. Report the failure instead. A size budget the maintainer approves is set as in [DESIGN §14, "Setting a budget"](v13/docs/DESIGN.md#14-performance-plan-r-perf).
 
 ## Commands
 
@@ -99,10 +99,10 @@ The per-package check does not replace the full gate. Specs that cover every typ
 
 ### The pre-push hook
 
-`git push` runs `tools/pre-push/cli.ts`, which checks what the push changes since it left `mermaid-v13`. It does not run the unit suite or the build: CI does.
+`git push` runs `tools/pre-push/cli.ts`, which checks what the push changes since it left `develop`. It does not run the unit suite or the build: CI does.
 
 - A push that changes only documentation (`*.md`, `docs/`, `v13/docs/`) runs Prettier on those files. Markdown that code reads (snapshots, fixtures, a docs file that source code names) does not count as documentation.
-- Any other push runs these at the same time and reports every failure: ESLint and Prettier on the changed files; cspell, knip and the typecheck over everything; `check:deps`, `check:licenses` and the generated-file check; and CI's structural audit, which is `fallow audit` without coverage and runs no tests. CRAP findings are warnings there and do not fail the push; the nightly fallow run gates on them (D640).
+- Any other push runs these at the same time and reports every failure: ESLint and Prettier on the changed files; cspell, knip and the typecheck over everything; `check:deps`, `check:licenses` and the generated-file check; and `fallow audit` (without coverage) plus `fallow dupes` against `.fallow-baseline/dupes.json` (D896). Exact scoped CRAP runs on PRs in CI's `Structural audit` job (`pnpm exec tsx tools/ci/fallow-pr-cli.ts --base origin/develop`), and the nightly fallow run guards the full tree.
 - Each check's log is in `node_modules/.cache/pre-push/`. To run some checks again: `pnpm exec tsx tools/pre-push/cli.ts typecheck knip`.
 - `PRE_PUSH_FULL=1 git push` runs the full `pnpm check` instead. Run it, or `pnpm test`, before a push that changes shared code if you do not want to wait for CI to find a failing test.
 
@@ -118,8 +118,8 @@ The per-package check does not replace the full gate. Specs that cover every typ
 
 ### How they work
 
-- **Every fixture is a screenshot.** `e2e/rendering/mmd-snapshots.spec.ts` photographs each `.mmd` file under `e2e/diagrams/<type>/<tier>/`. Nothing lists them. Screenshots are taken in Chromium only and compared by Argos (D631). v13 uses v12's project, `mermaid/mermaid`, through the secret `ARGOS_TOKEN_V13`, and is kept apart from v12 by its reference branch, `mermaid-v13` (D881). The old project `atlantians/mermaid-v13` is no longer used. The dev explorer (`pnpm dev`) shows the same fixtures that CI photographs.
-- **Tiers.** `pr-check` and `baseline` (about 1,300 fixtures) are photographed on PRs and on every push to `mermaid-v13`. That push build is the baseline that PRs are compared with. `nightly-check` and `visual-check` (about 2,200 more) are photographed only by the nightly build, `nightly` (`visual-nightly.yml`). The nightly runs in Argos monitoring mode (D703): it is compared with the last nightly a maintainer approved and is never approved automatically, so its differences wait in Argos until someone reviews them. Never approve a nightly run started on another branch: it could become the baseline for everyone.
+- **Every fixture is a screenshot.** `e2e/rendering/mmd-snapshots.spec.ts` photographs each `.mmd` file under `e2e/diagrams/<type>/<tier>/`. Nothing lists them. Screenshots are taken in Chromium only and compared by Argos (D631). v13 uses v12's project, `mermaid/mermaid`, through the secret `ARGOS_TOKEN_V13`, and is kept apart from v12 by its reference branch, `develop` (D881, D885). The old project `atlantians/mermaid-v13` is no longer used, but it is still linked to `mermaid-js/mermaid`, so an upload without a token must name its project with `ARGOS_PROJECT`. The dev explorer (`pnpm dev`) shows the same fixtures that CI photographs.
+- **Tiers.** `pr-check` and `baseline` (about 1,300 fixtures) are photographed on PRs and on every push to `develop`. That push build is the baseline that PRs are compared with. `nightly-check` and `visual-check` (about 2,200 more) are photographed only by the nightly build, `nightly` (`visual-nightly.yml`). The nightly runs in Argos monitoring mode (D703): it is compared with the last nightly a maintainer approved and is never approved automatically, so its differences wait in Argos until someone reviews them. Never approve a nightly run started on another branch: it could become the baseline for everyone.
 - **A PR photographs only what it changes** (D632). The `visual` job renders all fixtures to SVG in Node twice, once on the PR and once on its base. It photographs only the fixtures whose SVG differs and uploads them as an Argos subset build. If nothing differs, Argos is told to skip and the status is still green. Changed fixtures in the nightly tiers are listed in the job summary and photographed that night.
 - **Full runs.** Every fixture in the PR tiers is photographed when the PR changes the page, the snapshot harness, the Playwright config, the DOM adapter, `package.json` or the job itself. The same happens when the comparison fails, and on a PR with the label `visual: full`. A PR that changes only docs, tests or tools photographs nothing.
 - **Report only.** The job and the Argos status are not required checks. A maintainer approves the differences in Argos. Before you mark a PR ready, open its Argos build and check that your change explains every changed or added image. Give the count in the PR body ("4 added, 0 changed"). A difference you cannot explain is a bug to fix, not one to approve.
@@ -127,7 +127,7 @@ The per-package check does not replace the full gate. Specs that cover every typ
 
 ### Before you add a visual test
 
-Every fixture costs time on every later run. Each push to `mermaid-v13` photographs the PR tiers again, the nightly photographs everything, and the unit corpus and render-property tests read every `.mmd` file. There are about 3,500 fixtures. Most changes are already shown by one of them, so add a fixture only for something no existing image shows.
+Every fixture costs time on every later run. Each push to `develop` photographs the PR tiers again, the nightly photographs everything, and the unit corpus and render-property tests read every `.mmd` file. There are about 3,500 fixtures. Most changes are already shown by one of them, so add a fixture only for something no existing image shows.
 
 1. **See which fixtures your change already affects.** Hash the fixtures before your change and after it, then compare. A run takes about 10 seconds. The command runs in `packages/dev`, so give it absolute paths outside the checkout:
 
@@ -149,16 +149,18 @@ Every fixture costs time on every later run. Each push to `mermaid-v13` photogra
 - Bug reports and feature issues, including the team's own, are in `mermaid-js/mermaid`, with titles starting `[v13]`. Execution specs and their implementation tickets are in `mermaid-js/mermaid-v13`, which is kept for that purpose only. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 - Pass `-R` to every `gh` call, because a checkout can have several GitHub remotes. Cite a ticket in full: `mermaid-js/mermaid-v13#<n>`. A bare `#<n>` in an older commit or decision refers to `mermaid-js/mermaid-v13`.
 - Claim a ticket by assigning it to yourself before any other write.
-- Base your branch on `mermaid-v13`. A PR targets `mermaid-v13` and its body says `Resolves #<issue>` for an issue in `mermaid-js/mermaid`. Closing keywords do not work across repositories or on `mermaid-v13`, so an execution ticket is closed by hand after its merge.
+- Base your branch on `develop`. A PR targets `develop` and its body says `Resolves #<issue>` for an issue in `mermaid-js/mermaid`. Closing keywords do not work across repositories, so an execution ticket in `mermaid-js/mermaid-v13` is closed by hand after its merge.
 - Open the PR as a draft while the work is in progress. Mark it ready when it is finished and CI is green. Do not merge it; the maintainer merges.
 - A PR that changes a published package adds a changeset: `pnpm changeset`, bump type `patch`, a one-line summary written for users (RELEASING §3). Never edit a `version` field or a CHANGELOG by hand.
 - Do not edit `.github/workflows` unless the ticket is about them.
 
 ## Skills
 
-Shared skills are committed under `.claude/skills/`:
+Shared skills are committed under `.agents/skills/` (cross-agent open standard: Codex, Gemini, and other Agent Skills tools) and `.claude/skills/` (Claude Code):
 
-- `port-diagram-v13`: points at the port recipe in `v13/docs/agents/port-diagram/`.
-- `release-alpha`: the manual alpha release, as described in RELEASING.md.
+- `migrate-pr-v13` ([`.agents/skills/migrate-pr-v13/SKILL.md`](.agents/skills/migrate-pr-v13/SKILL.md), pointer in `.claude/skills/migrate-pr-v13/`): evaluate an open v12 PR or branch against v13 and either prepare a close verdict or port it onto v13's packages and plugins, with v12 → v13 file maps and adaptation patterns.
+- `review-pr` ([`.agents/skills/review-pr/SKILL.md`](.agents/skills/review-pr/SKILL.md), pointer in `.claude/skills/review-pr/`): review a v13 pull request, or the current branch before it is marked ready, against the rules here, its issue and for correctness. It reports a verdict and findings, and posts them only when asked.
+- `port-diagram-v13` (`.claude/skills/port-diagram-v13/`): points at the port recipe in `v13/docs/agents/port-diagram/`.
+- `release-beta` (`.claude/skills/release-beta/`): the manual beta release, as described in RELEASING.md (D886).
 
-The rest of `.claude/` is local and ignored by git.
+The rest of `.agents/` and `.claude/` is local and ignored by git.

@@ -4,12 +4,8 @@ import type { ExtensionPlugin, Mermaid } from 'mermaid';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert, type SvgNode, type SvgTree } from '@mermaid-js/core/svg';
 import { V12_XSS_CASES } from '@mermaid-js/core/svg/testing';
-import {
-  detectQuadrant,
-  parseQuadrant,
-  type QuadrantLayout,
-  type QuadrantModel,
-} from '@mermaid-js/diagram-quadrant';
+import { detectQuadrant, parseQuadrant } from '@mermaid-js/diagram-quadrant/testing';
+import type { QuadrantLayout, QuadrantModel } from '@mermaid-js/diagram-quadrant/testing';
 import { REPO_ROOT, corpusFromDir } from '../index.ts';
 import { deterministicApi } from '../render-api.ts';
 

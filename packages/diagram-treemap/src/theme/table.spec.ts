@@ -74,4 +74,55 @@ describe('treemap theme table', () => {
     expect(baseDark.value('treemapTitleColor')).toBe(baseDark.value('titleColor'));
     expect(baseDark.number('treemapTitleFontSize')).toBe(14);
   });
+
+  it('gives leaf labels on the page scaleLabelColor in every theme (D898)', async () => {
+    for (const name of [
+      'default',
+      'neutral',
+      'dark',
+      'redux',
+      'redux-dark-color',
+      'neo-dark',
+    ] as const) {
+      const t = await resolve(name);
+      expect(t.value('treemapLeafLabelColor'), name).toBe(t.value('scaleLabelColor'));
+    }
+  });
+
+  it('gives a leaf inside a section scaleLabelColor, or black or white where that misses AA on its fill (D898)', async () => {
+    const inks = async (
+      name: Parameters<typeof resolve>[0],
+      vars?: Parameters<typeof resolve>[1]
+    ) => {
+      const t = await resolve(name, vars);
+      return Array.from({ length: 12 }, (_, i) => t.value(`cScaleLeafLabel${i}`));
+    };
+    // Every fill of these themes takes the theme's own ink.
+    expect(new Set(await inks('base'))).toEqual(new Set(['#333333']));
+    expect(new Set(await inks('dark'))).toEqual(new Set(['#d3d3d3']));
+    // neutral's darker greys and redux-dark's light slots need black.
+    expect(new Set(await inks('neutral'))).toEqual(new Set(['#333333', '#000000']));
+    expect(new Set(await inks('redux-dark'))).toEqual(new Set(['#e0dfdf', '#000000']));
+    // redux-dark-color's fills are all bright: its light ink gives way on each.
+    expect(new Set(await inks('redux-dark-color'))).toEqual(new Set(['#000000']));
+    // An author's ink is taken as written, on every fill.
+    expect(new Set(await inks('redux-dark-color', { treemapLeafLabelColor: '#fefefe' }))).toEqual(
+      new Set(['#fefefe'])
+    );
+  });
+
+  it("follows an author's scaleLabelColor, and is set flat or under treemap (D898, D540)", async () => {
+    const follows = await resolve('default', { scaleLabelColor: '#123456' });
+    expect(follows.value('treemapLeafLabelColor')).toBe('#123456');
+    for (const name of ['default', 'redux-dark'] as const) {
+      const nested = await resolve(name, { treemap: { leafLabelColor: '#ff0000' } });
+      expect(nested.value('treemapLeafLabelColor'), name).toBe('#ff0000');
+      expect(nested.value('cScaleLeafLabel0'), name).toBe('#ff0000');
+      const flat = await resolve(name, {
+        treemapLeafLabelColor: '#00ff00',
+        treemap: { leafLabelColor: '#ff0000' },
+      });
+      expect(flat.value('treemapLeafLabelColor'), name).toBe('#00ff00');
+    }
+  });
 });

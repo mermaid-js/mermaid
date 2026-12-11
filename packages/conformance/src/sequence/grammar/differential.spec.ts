@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectSequence } from '@mermaid-js/diagram-sequence';
+import { detectSequence } from '@mermaid-js/diagram-sequence/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { sequenceGateCorpus } from '../corpus.ts';
 import { D875_ACCEPTS, d875Id, isD875 } from '../d875.ts';

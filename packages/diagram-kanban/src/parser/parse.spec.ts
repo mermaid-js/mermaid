@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseKanban } from '../index.ts';
-import type { KanbanModel } from '../index.ts';
+import { parseKanban } from '../testing.ts';
+import type { KanbanModel } from '../testing.ts';
 
 /**
  * The kanban parser through `parseKanban` (spec #424 T2). Expected values are mermaid\@12's, from

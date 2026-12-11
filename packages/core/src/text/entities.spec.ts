@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { decodeXmlEntities } from './entities.ts';
 import { decodeEntities, entityAt } from './index.ts';
 
 describe('decodeEntities', () => {
@@ -46,6 +47,22 @@ describe('decodeEntities', () => {
 
   it('decodes a name written with its semicolon before trying a legacy prefix', () => {
     expect(decodeEntities('&times; &timesx &ltx;')).toBe('× ×x <x;');
+  });
+
+  it('is 1-argument so Array.prototype.map(decodeEntities) works cleanly', () => {
+    expect(['a &amp; b', 'c &lt; d', 'x &copy 2026'].map(decodeEntities)).toEqual([
+      'a & b',
+      'c < d',
+      'x © 2026',
+    ]);
+  });
+});
+
+describe('decodeXmlEntities', () => {
+  it('decodes only semicolon-terminated references and preserves URL query parameters', () => {
+    expect(decodeXmlEntities('https://x.io?a=1&region=us&copy=2&amp;ok=1&lt_min=5')).toBe(
+      'https://x.io?a=1&region=us&copy=2&ok=1&lt_min=5'
+    );
   });
 });
 

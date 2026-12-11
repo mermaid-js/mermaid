@@ -1,9 +1,10 @@
 /**
  * The gantt schedule (spec #293 T3, D274): v12's `ganttDb.js` `getTasks()` as a pure function of
- * the raw tasks, the settings and `now` (D270). It follows v12 step by step, quirks included:
- * up to eleven passes over every task (a task may refer to one defined after it), `after` takes
- * the latest end and `until` the earliest start of the tasks it names (last definition wins),
- * unknown ids fall back to local midnight of `now`, excluded days push an end out one day each
+ * the raw tasks, the settings and `now` (D270). Forward references (`after` / `until` naming
+ * tasks defined later) are resolved in dependency-driven waves until fixed point (O(V + E), no
+ * fixed pass cap, #4424). `after` waits for every referenced task's end and takes the latest;
+ * `until` waits for every referenced task's start and takes the earliest (last definition wins).
+ * Unknown ids fall back to local midnight of `now`, excluded days push an end out one day each
  * (at most 10,000), and an end written as `YYYY-MM-DD` is never pushed, whatever the format.
  *
  * Where v12 threw (`Invalid date:`, a TypeError for a first task with no start or for more
@@ -31,8 +32,6 @@ import {
   type UnknownRef,
 } from './types.ts';
 
-/** v12 `getTasks`: one pass, then up to ten more while a task is unresolved. */
-const MAX_PASSES = 11;
 /** v12 `fixTaskDates`: an end pushed past this many days fails. */
 const MAX_PUSHED_DAYS = 10000;
 const WEEKEND_START_DAY = { friday: 5, saturday: 6 } as const;
@@ -83,6 +82,12 @@ class Scheduler {
   >();
   private readonly bad = new Set<string>();
   private readonly milestoneBad = new Set<string>();
+  /** Task index → tasks waiting for its start (`until`) or end (`after` / previous task). */
+  private readonly waitStart = new Map<number, number[]>();
+  private readonly waitEnd = new Map<number, number[]>();
+  /** Waiting task index → count of pending dependencies still unresolved. */
+  private readonly remaining = new Map<number, number>();
+  private nextWave: number[] = [];
 
   /** What each walked day costs (`steps.ts`). */
   private readonly cost: number;
@@ -109,14 +114,20 @@ class Scheduler {
   }
 
   run(): Schedule {
-    for (let pass = 0; pass < MAX_PASSES; pass++) {
-      let all = true;
-      for (let i = 0; i < this.tasks.length; i++) all = this.compile(i) && all;
-      if (all) break;
+    // Pass 1 in source order (preserves first-seen errors and warnings).
+    for (let i = 0; i < this.tasks.length; i++) this.compile(i);
+    // Resolve forward-referencing tasks in dependency-driven waves until fixed point.
+    while (this.nextWave.length > 0) {
+      const wave = this.nextWave;
+      this.nextWave = [];
+      if (wave.length > 1) wave.sort((a, b) => a - b);
+      for (const i of wave) this.compile(i);
     }
     let order = 0;
+    const unresolved = new Set<string>();
     const tasks = this.tasks.map((task, index): ScheduledTask => {
       const s = this.state[index]!;
+      if (!s.processed) unresolved.add(task.id);
       return {
         index,
         task,
@@ -133,14 +144,45 @@ class Scheduler {
       unknownRefs: [...this.unknownRefs.values()],
       badDurations: [...this.bad],
       milestoneBadDurations: [...this.milestoneBad],
+      unresolvedIds: [...unresolved],
       steps: this.steps.taken,
     };
   }
 
-  /** v12 `compileTask`: whether the task is processed after this pass. */
-  private compile(i: number): boolean {
+  /** Registers `waiter` on each unique dependency in `deps` inside `table`. */
+  private defer(waiter: number, deps: readonly number[], table: Map<number, number[]>): void {
+    const seen = new Set<number>();
+    for (const dep of deps) {
+      if (seen.has(dep)) continue;
+      seen.add(dep);
+      const list = table.get(dep);
+      if (list === undefined) table.set(dep, [waiter]);
+      else list.push(waiter);
+    }
+    this.remaining.set(waiter, seen.size);
+  }
+
+  /** Notifies tasks waiting on `target` in `table`, queueing those with no pending deps left. */
+  private wake(target: number, table: Map<number, number[]>): void {
+    const waiters = table.get(target);
+    if (waiters === undefined) return;
+    table.delete(target);
+    for (const w of waiters) {
+      const left = (this.remaining.get(w) ?? 0) - 1;
+      if (left <= 0) {
+        this.remaining.delete(w);
+        this.nextWave.push(w);
+      } else {
+        this.remaining.set(w, left);
+      }
+    }
+  }
+
+  /** v12 `compileTask`: resolves `start` and `end` once their dependencies are ready. */
+  private compile(i: number): void {
     const task = this.tasks[i]!;
     const s = this.state[i]!;
+    if (s.processed) return;
     if (task.fields.length > 3) {
       throw new ScheduleError(
         'tooManyFields',
@@ -148,28 +190,34 @@ class Scheduler {
         `Task "${task.text.trim()}" has too many fields: a task takes tags, then an id, a start, and an end or a duration.`
       );
     }
-    if (task.start === undefined) {
-      const prev = task.prevId === undefined ? undefined : this.byId.get(task.prevId);
-      if (prev === undefined) {
-        throw new ScheduleError(
-          'noStart',
-          i,
-          `Task "${task.text.trim()}" has no start: the first task needs a start date or "after <id>".`
-        );
-      }
-      s.start = this.state[prev]!.end;
-    } else {
-      const start = this.startDate(i, task.start);
-      if (start !== undefined) s.start = start;
+    if (s.start === undefined) {
+      const start = this.resolveStart(i, task);
+      if (start === undefined) return;
+      s.start = start;
+      this.wake(i, this.waitStart);
     }
-    if (s.start === undefined) return s.processed;
     const end = this.endDate(i, s.start, task.end);
-    if (end === undefined) return s.processed;
+    if (end === undefined) return;
     s.end = end;
     s.processed = true;
     s.manualEnd = parseStrict(task.end, MANUAL_END_FORMAT, this.nowDate) !== undefined;
     if (this.hasExcludes && !s.manualEnd) this.pushEnd(i, s);
-    return s.processed;
+    this.wake(i, this.waitEnd);
+  }
+
+  private resolveStart(i: number, task: ScheduleTask): number | undefined {
+    if (task.start !== undefined) return this.startDate(i, task.start);
+    const prev = task.prevId === undefined ? undefined : this.byId.get(task.prevId);
+    if (prev === undefined) {
+      throw new ScheduleError(
+        'noStart',
+        i,
+        `Task "${task.text.trim()}" has no start: the first task needs a start date or "after <id>".`
+      );
+    }
+    const end = this.state[prev]!.end;
+    if (end === undefined) this.defer(i, [prev], this.waitEnd);
+    return end;
   }
 
   /** The tasks `list` names (space-separated), unknown ones noted. */
@@ -194,20 +242,44 @@ class Scheduler {
     else if (milestone) seen.milestone = true;
   }
 
-  /** v12 `getStartDate`. */
+  /** Resolves an `after` (latest end) or `until` (earliest start) reference list (#4424). */
+  private resolveRefDate(
+    i: number,
+    list: string,
+    spec: {
+      readonly kind: UnknownRef['kind'];
+      readonly field: 'start' | 'end';
+      readonly choose: (a: number, b: number) => number;
+      readonly table: Map<number, number[]>;
+    }
+  ): number | undefined {
+    const refs = this.referenced(list, spec.kind, i);
+    if (refs.length === 0) return this.today;
+    let best: number | undefined;
+    const pending: number[] = [];
+    for (const at of refs) {
+      const value = this.state[at]![spec.field];
+      if (value === undefined) pending.push(at);
+      else best = best === undefined ? value : spec.choose(best, value);
+    }
+    if (pending.length > 0) {
+      this.defer(i, pending, spec.table);
+      return undefined;
+    }
+    return best;
+  }
+
+  /** v12 `getStartDate`: waits for every referenced `after` task to have an end date (#4424). */
   private startDate(i: number, raw: string): number | undefined {
     const str = raw.trim();
     const after = RE_AFTER.exec(str);
     if (after !== null) {
-      // The first task named, then any whose end is later; an unresolved first one wins (v12).
-      let latest: number | undefined;
-      let found = false;
-      for (const at of this.referenced(after[1]!, 'after', i)) {
-        const end = this.state[at]!.end;
-        if (!found || (end !== undefined && latest !== undefined && end > latest)) latest = end;
-        found = true;
-      }
-      return found ? latest : this.today;
+      return this.resolveRefDate(i, after[1]!, {
+        kind: 'after',
+        field: 'end',
+        choose: Math.max,
+        table: this.waitEnd,
+      });
     }
     const date = readStartDate(str, this.format, this.nowDate);
     if (date === undefined || !isValid(date)) {
@@ -220,20 +292,17 @@ class Scheduler {
     return date.getTime();
   }
 
-  /** v12 `getEndDate`. */
+  /** v12 `getEndDate`: waits for every referenced `until` task to have a start date (#4424). */
   private endDate(i: number, start: number, raw: string): number | undefined {
     const str = raw.trim();
     const until = RE_UNTIL.exec(str);
     if (until !== null) {
-      let earliest: number | undefined;
-      let found = false;
-      for (const at of this.referenced(until[1]!, 'until', i)) {
-        const begin = this.state[at]!.start;
-        if (!found || (begin !== undefined && earliest !== undefined && begin < earliest))
-          earliest = begin;
-        found = true;
-      }
-      return found ? earliest : this.today;
+      return this.resolveRefDate(i, until[1]!, {
+        kind: 'until',
+        field: 'start',
+        choose: Math.min,
+        table: this.waitStart,
+      });
     }
     const date = readEndDate(str, this.format, this.nowDate);
     if (date !== undefined) {

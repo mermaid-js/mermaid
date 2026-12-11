@@ -78,6 +78,8 @@ export interface Task {
   readonly label: string;
   readonly command: string;
   readonly args: readonly string[];
+  /** Working directory for this task. Defaults to `RunOptions.cwd`. */
+  readonly cwd?: string;
 }
 
 export interface TaskResult extends Finished {
@@ -90,6 +92,8 @@ export interface RunOptions {
   readonly cwd: string;
   /** How many commands run at once. Defaults to the core count. */
   readonly lanes?: number;
+  /** Environment for child processes. Defaults to `process.env`. */
+  readonly env?: NodeJS.ProcessEnv;
   /** Called as each command ends, in the order they end. */
   readonly onDone?: (result: TaskResult) => void;
 }
@@ -98,7 +102,10 @@ export interface RunOptions {
 export function runAll(tasks: readonly Task[], options: RunOptions): Promise<TaskResult[]> {
   return pool(tasks, options.lanes ?? availableParallelism(), async (task) => {
     const start = performance.now();
-    const finished = await runProcess(task.command, task.args, { cwd: options.cwd });
+    const finished = await runProcess(task.command, task.args, {
+      cwd: task.cwd ?? options.cwd,
+      env: options.env,
+    });
     const result = {
       ...finished,
       task,
@@ -139,7 +146,7 @@ export function staticSteps(script: string): string[] {
 
 /**
  * How many steps `parallel-cli.ts` runs at once: all of them, but one at a time under CI,
- * where `pnpm check` runs on small runners (release-alpha.yml: 4 vCPUs) and the generated-files
+ * where `pnpm check` runs on small runners (release-beta.yml: 4 vCPUs) and the generated-files
  * check runs a vitest spec with a 10 s hook timeout.
  */
 export function stepLanes(
@@ -148,4 +155,21 @@ export function stepLanes(
 ): number {
   const ci = env.CI !== undefined && !['', '0', 'false'].includes(env.CI);
   return ci ? 1 : count;
+}
+
+/**
+ * Environment for `parallel-cli.ts` children: when multiple steps run side by side, caps
+ * `MERMAID_TYPECHECK_LANES` to half the cores (at least 2) unless already set, so `pnpm typecheck`
+ * does not starve `pnpm lint` and `pnpm lint:knip`.
+ */
+export function childEnv(
+  lanes: number,
+  env: NodeJS.ProcessEnv,
+  cores: number = availableParallelism()
+): NodeJS.ProcessEnv {
+  if (lanes <= 1 || env.MERMAID_TYPECHECK_LANES !== undefined) return env;
+  return {
+    ...env,
+    MERMAID_TYPECHECK_LANES: String(Math.max(2, Math.floor(cores / 2))),
+  };
 }

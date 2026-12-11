@@ -7,7 +7,7 @@ import { CORE_DEFAULTS, resolveConfig, type MermaidConfig } from '@mermaid-js/co
 import { Style, tableMeasurer, type MeasuredLabel } from '@mermaid-js/core/text';
 import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { createTheme, loadTheme } from '@mermaid-js/core/theme';
-import { parseEr } from '../index.ts';
+import { parseEr } from '../testing.ts';
 import { er } from '../plugin.ts';
 import { layoutEr, type ErRenderContext } from './layout.ts';
 import type { ErPrepared } from './prepare.ts';

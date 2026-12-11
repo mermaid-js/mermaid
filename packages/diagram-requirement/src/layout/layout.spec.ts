@@ -4,7 +4,7 @@ import { layered, type LayoutGraph } from '@mermaid-js/core/layout';
 import { LimitError } from '@mermaid-js/core/limits';
 import { Style, tableMeasurer, type FontKey, type Measurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
-import { parseRequirement } from '../index.ts';
+import { parseRequirement } from '../testing.ts';
 import type { RequirementModel } from '../model.ts';
 import { layoutRequirement, type RequirementLayout } from './layout.ts';
 import type { RequirementRenderContext } from './context.ts';
@@ -78,7 +78,8 @@ describe('the requirement box (requirementBox.ts)', () => {
       ['verification', 'Verification: Test', 'start'],
     ]);
     expect(box.lines[1]!.label.lines[0]![0]!.style).toBe(Style.Bold);
-    const widest = width('Text: the test text.');
+    // In Arial advances (D895) the kind line is the widest.
+    const widest = width('<<Requirement>>');
     expect(box.width).toBeCloseTo(widest + 20, 6);
     // Six lines, the gap before the body and the padding.
     expect(box.height).toBeCloseTo(6 * line + 20 + 20, 6);

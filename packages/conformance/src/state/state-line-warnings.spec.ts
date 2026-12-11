@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../corpus.ts';
-import { parseState } from '@mermaid-js/diagram-state';
+import { parseState } from '@mermaid-js/diagram-state/testing';
 
 // #362, D609: the fixtures that hold `state X: description` lines give one warning per line.
 const DIR = 'e2e/diagrams/state-diagram-v2/nightly-check';

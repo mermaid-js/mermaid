@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseTreeView } from '@mermaid-js/diagram-treeview';
-import type { TreeViewNodeNode } from '@mermaid-js/diagram-treeview';
+import { parseTreeView } from '@mermaid-js/diagram-treeview/testing';
+import type { TreeViewNodeNode } from '@mermaid-js/diagram-treeview/testing';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';

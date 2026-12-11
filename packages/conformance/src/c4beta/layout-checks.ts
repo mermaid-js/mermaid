@@ -3,12 +3,15 @@
  * layout returns: the geometric rules the engine's own `validateLayout` does not state in C4's
  * terms. Each check returns one message per violation; an empty list means it holds.
  */
-import {
-  legendViolations,
-  type C4BetaModel,
-  type C4BetaLaidOut,
+import { legendViolations } from '@mermaid-js/diagram-c4/testing';
+import type {
+  C4Layout,
+  PlacedLabel,
+  Point,
+  Rect,
+  C4BetaModel,
+  C4BetaLaidOut,
 } from '@mermaid-js/diagram-c4/testing';
-import type { C4Layout, PlacedLabel, Point, Rect } from '@mermaid-js/diagram-c4';
 import { validateLayout } from '@mermaid-js/core/layout';
 
 /** How far boxes may overlap, or a line may enter a box, and still count as clear (px). */

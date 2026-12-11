@@ -10,7 +10,12 @@ import {
   type Warning,
 } from '@mermaid-js/core';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
-import { layered, type LayoutEngine, type UnitProfile } from '@mermaid-js/core/layout';
+import {
+  layered,
+  layoutTitles,
+  type LayoutEngine,
+  type UnitProfile,
+} from '@mermaid-js/core/layout';
 import { resolveSecurityLevel } from '@mermaid-js/core/svg';
 import { inlineSpans, type Measurer } from '@mermaid-js/core/text';
 import {
@@ -256,6 +261,12 @@ function warnLayout(
       code: 'ELK_NOT_INSTALLED',
       message: `Layout "${name}" needs @mermaid-js/layout-elk, which is not registered; ${using}.`,
     });
+  } else if (found.state === 'tidy-tree') {
+    // D888 (mirrors D173): `mermaid` names the package; core never does (D153).
+    warn({
+      code: 'TIDY_TREE_NOT_INSTALLED',
+      message: `Layout "${name}" needs @mermaid-js/layout-tidy-tree, which is not registered; ${using}.`,
+    });
   }
 }
 
@@ -342,7 +353,10 @@ function layoutCall(
         elk = undefined;
       }
     }
-    return engine(
+    // D899: a group with its title at the bottom gets its room there, and one whose title core
+    // places (`auto`) gets its place, whatever the diagram type and the engine.
+    return layoutTitles(
+      engine,
       width !== undefined && graph.availableWidth === undefined
         ? { ...graph, availableWidth: width }
         : graph,
@@ -376,10 +390,15 @@ export function contextFor(
   const tables = { rules: registry.themeRules(), diagram: plugin.theme };
   const theme = themeFor(config, s, warn, tables, () => ctx.idPrefix);
   let idPrefix: string | undefined;
+  const securityLevel = resolveSecurityLevel(config.securityLevel, warn);
   // Inline boxes (D177) are SVG only: text output shows every span as written, and warns
   // ASCII_DROPPED once per feature (D179). Glyphs (D293) are SVG only too, absent without an
   // extension that has them, and share the inline spans' once-per-render warnings (D291).
-  const inline = inlineSpans(hooks.inline(), warn, textOutput ? 'ascii' : 'svg', packs, standIns);
+  const inline = inlineSpans(hooks.inline(), warn, textOutput ? 'ascii' : 'svg', packs, standIns, {
+    image: config.imageLabels ? securityLevel : undefined,
+    securityLevel,
+    linkSchemes: s.options.linkSchemes,
+  });
   const icon = textOutput ? undefined : hooks.icon(inline, packs);
   // The blocks (ADR-15) are drawn at the first lookup, with this draw's id prefix.
   const { embed, mounter } = blocks.lookup(drawBlocks, () => ctx.idPrefix, warn);
@@ -396,7 +415,7 @@ export function contextFor(
       }),
     units,
     theme,
-    securityLevel: resolveSecurityLevel(config.securityLevel, warn),
+    securityLevel,
     // A given id is the prefix itself. A getter in this literal would leave V8 holding the
     // context in dictionary mode, and every read of it during the draw would pay for that.
     idPrefix: id as string,

@@ -7,8 +7,8 @@ import {
   type CellRect,
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
-import type { C4Layout, PlacedLabel, Rect } from '@mermaid-js/diagram-c4';
 import { c4AsciiDrawing, c4CellRect } from '@mermaid-js/diagram-c4/testing';
+import type { C4Layout, PlacedLabel, Rect } from '@mermaid-js/diagram-c4/testing';
 import { createMermaid, MermaidError } from 'mermaid';
 import { renderC4Ascii, type C4AsciiResult, type C4Charset } from '../c4/ascii-render.ts';
 import { sizeFaults } from './flow-checks.ts';

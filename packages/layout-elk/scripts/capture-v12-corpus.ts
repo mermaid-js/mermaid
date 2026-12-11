@@ -99,11 +99,7 @@ async function main() {
 
   const corpus = [];
   for (const file of corpusFiles()) {
-    // Two class sources carry literal &lt;&lt;interface&gt;&gt;, which v12's Cypress pages
-    // decoded as HTML before mermaid saw them.
-    const source = readFileSync(join(repo, file), 'utf8')
-      .replaceAll('&lt;', '<')
-      .replaceAll('&gt;', '>');
+    const source = readFileSync(join(repo, file), 'utf8');
     const run = await page.evaluate(async (text) => {
       const w = window as unknown as Hooks;
       w.__cur = { inputs: [], outputs: [] };

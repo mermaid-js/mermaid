@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-pie",
-  "version": "13.0.0-alpha.4",
+  "version": "13.0.0-beta.5",
   "description": "Pie chart plugin for Mermaid: parser, layout and SVG renderer.",
   "type": "module",
   "license": "MIT",
@@ -10,6 +10,8 @@
     "directory": "packages/diagram-pie"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
@@ -23,6 +25,14 @@
     },
     "./testing": {
       "mermaid-source": "./src/testing.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "language": [
+        "./dist/language.d.ts"
+      ]
     }
   },
   "files": [

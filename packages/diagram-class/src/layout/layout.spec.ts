@@ -4,7 +4,7 @@ import { pxProfile } from '@mermaid-js/core/layout';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
-import { parseClass } from '../index.ts';
+import { parseClass } from '../testing.ts';
 import { layoutClass, type ClassLayout, type ClassLayoutContext } from './index.ts';
 import { MARKER_ROOM } from './prepare.ts';
 import { CLASS_CURVE } from './curve.ts';
@@ -16,7 +16,7 @@ const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlug
 
 let theme: Theme | undefined;
 
-/** Lays `src` out with the table measurer (16 px trebuchet: line height 18.576). */
+/** Lays `src` out with the table measurer (16 px Arimo: line height 18.4). */
 async function lay(
   src: string,
   config: Record<string, unknown> = {},
@@ -34,7 +34,7 @@ async function lay(
   return layoutClass(parse.model, ctx);
 }
 
-const LINE = 18.576;
+const LINE = 18.4;
 
 describe('class boxes', () => {
   it('stacks the name row, a divider, the attributes and a divider, then the methods', async () => {
@@ -46,7 +46,7 @@ class Animal {
     const box = out.class!.boxes[0]!;
     // 12 px padding (v12's class box) above and below each part.
     expect(box.height).toBeCloseTo(3 * (12 + LINE + 12));
-    expect(box.dividers.map((d) => +d.toFixed(3))).toEqual([42.576, 85.152]);
+    expect(box.dividers.map((d) => +d.toFixed(3))).toEqual([42.4, 84.8]);
     expect(box.compartments.map((c) => [c.kind, c.rows.length])).toEqual([
       ['attributes', 1],
       ['methods', 1],
@@ -118,17 +118,64 @@ class C {
     }
   });
 
-  it('drops both compartments of a member-less class when hideEmptyMembersBox', async () => {
-    const hidden = (
-      await lay('classDiagram\nclass A\nclass B {\n+run()\n}', {
-        class: { hideEmptyMembersBox: true },
-      })
-    ).class!.boxes;
-    expect(hidden[0]!.compartments).toEqual([]);
-    expect(hidden[0]!.dividers).toEqual([]);
-    expect(hidden[0]!.height).toBeCloseTo(12 + LINE + 12);
-    // Only a class with no members at all loses its compartments, as in v12.
-    expect(hidden[1]!.compartments.map((c) => c.rows.length)).toEqual([0, 1]);
+  it('drops every empty compartment when hideEmptyMembersBox is enabled (#6192)', async () => {
+    const src = `classDiagram
+class Both {
+  +a
+  +foo()
+}
+class AttrsOnly {
+  +a
+}
+class MethodsOnly {
+  +foo()
+}
+class Empty`;
+    const hidden = (await lay(src, { class: { hideEmptyMembersBox: true } })).class!.boxes;
+    const shown = (await lay(src, { class: { hideEmptyMembersBox: false } })).class!.boxes;
+    const [both, attrsOnly, methodsOnly, empty] = hidden;
+    const [bothShown, attrsShown, methodsShown, emptyShown] = shown;
+
+    const header = 12 + LINE + 12;
+    const oneRow = 12 + LINE + 12;
+
+    // Both sections present: two compartments, two dividers, unchanged height.
+    expect(both!.compartments.map((c) => [c.kind, c.rows.length])).toEqual([
+      ['attributes', 1],
+      ['methods', 1],
+    ]);
+    expect(both!.dividers).toHaveLength(2);
+    expect(both!.height).toBeCloseTo(bothShown!.height);
+
+    // Attributes only: empty methods compartment and second divider are omitted.
+    expect(attrsOnly!.compartments.map((c) => [c.kind, c.rows.length])).toEqual([
+      ['attributes', 1],
+    ]);
+    expect(attrsOnly!.dividers).toHaveLength(1);
+    expect(attrsOnly!.dividers[0]).toBeCloseTo(header);
+    expect(attrsOnly!.height).toBeCloseTo(header + oneRow);
+    expect(attrsOnly!.height).toBeLessThan(attrsShown!.height);
+
+    // Methods only: empty attributes compartment is omitted and methods sit directly under header.
+    expect(methodsOnly!.compartments.map((c) => [c.kind, c.rows.length])).toEqual([['methods', 1]]);
+    expect(methodsOnly!.dividers).toHaveLength(1);
+    expect(methodsOnly!.dividers[0]).toBeCloseTo(header);
+    expect(methodsOnly!.compartments[0]!.top).toBeCloseTo(header);
+    expect(methodsOnly!.compartments[0]!.rows[0]!.y).toBeCloseTo(header + 12);
+    expect(methodsOnly!.height).toBeCloseTo(header + oneRow);
+    expect(methodsOnly!.height).toBeLessThan(methodsShown!.height);
+
+    // Neither attributes nor methods: no compartments or dividers.
+    expect(empty!.compartments).toEqual([]);
+    expect(empty!.dividers).toEqual([]);
+    expect(empty!.height).toBeCloseTo(header);
+    expect(empty!.height).toBeLessThan(emptyShown!.height);
+
+    // Default (hideEmptyMembersBox: false) keeps both compartments and both dividers on all four.
+    for (const box of shown) {
+      expect(box.compartments).toHaveLength(2);
+      expect(box.dividers).toHaveLength(2);
+    }
   });
 
   it('reads member and name text as markdown with markdownAlwaysOn', async () => {

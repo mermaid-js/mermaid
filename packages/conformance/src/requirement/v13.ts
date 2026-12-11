@@ -5,8 +5,8 @@
  * direction, the accessible title and description, and each box's `cssStyles` and classes in
  * order (the front-matter title is left out, as `v12.ts` says).
  */
-import { detectRequirement, parseRequirement } from '@mermaid-js/diagram-requirement';
-import type { RequirementModel } from '@mermaid-js/diagram-requirement';
+import { detectRequirement, parseRequirement } from '@mermaid-js/diagram-requirement/testing';
+import type { RequirementModel } from '@mermaid-js/diagram-requirement/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { REQUIREMENT_V12_TYPES, requirementV12Snapshot } from './v12.ts';

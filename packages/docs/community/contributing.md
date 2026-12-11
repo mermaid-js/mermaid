@@ -53,6 +53,19 @@ git switch -c fix/1234_arrowhead-on-dotted-edge develop
 
 Use `feat/`, `fix/`, `docs/`, `chore/` or `test/` as the prefix.
 
+## Migrating an open pull request from v12
+
+If you have an open pull request or branch that was written against Mermaid v12 (before the v13 package layout landed on `develop`), do not rebase or merge it directly. Files moved into separate packages, parsers are hand-written instead of Jison or Langium, rendering runs without a DOM through `SvgWriter`, and optional features live in `packages/plugin-*` and `packages/layout-*`.
+
+1. **Check whether the change still applies on v13.** Reproduce the bug or check the behaviour against the current `develop` branch first. If v13 already fixes it, or if the v12 code path no longer exists by design (see `v13/docs/MIGRATION.md`), close the pull request with a short note explaining why.
+2. **Port onto a fresh branch if it is still valid.** Create a clean branch from `develop`, map the v12 files to their v13 packages, write a failing unit spec first, and adapt the change to the v13 pipeline and rules below.
+
+The repository ships a cross-agent skill, [`migrate-pr-v13`](../../../.agents/skills/migrate-pr-v13/SKILL.md), that walks through both steps — evaluating validity on v13, mapping files and specs, adapting to the plugin architecture, and running the v13 checks. It follows the open [Agent Skills](https://agentskills.io) format and works across coding agents:
+
+- **Codex, Gemini CLI, Cursor, Copilot, and other Agent Skills tools** discover it automatically at [`.agents/skills/migrate-pr-v13/SKILL.md`](../../../.agents/skills/migrate-pr-v13/SKILL.md).
+- **Claude Code** discovers it automatically via the pointer at [`.claude/skills/migrate-pr-v13/SKILL.md`](../../../.claude/skills/migrate-pr-v13/SKILL.md).
+- **Any other agent or manual migration:** point the agent at `.agents/skills/migrate-pr-v13/SKILL.md` with your PR number or branch, or read its bundled [v12 → v13 file map](../../../.agents/skills/migrate-pr-v13/references/file-map.md) and [adaptation patterns](../../../.agents/skills/migrate-pr-v13/references/adaptation-patterns.md) directly.
+
 ## Rules the code must keep
 
 Most of these are enforced by ESLint or by a check in CI. Each one protects a property of the library that users depend on.
@@ -112,7 +125,7 @@ pnpm changeset
 ```
 
 - **Packages:** choose the packages whose code you changed. Do not add the packages that depend on them; that happens automatically.
-- **Bump type:** `patch` for a fix, `minor` for a new feature. Never `major`.
+- **Bump type:** `patch`. Use `minor` only for a new feature you want called out. Never `major`.
 - **Summary:** one line written for users, for example "Fix arrowheads on dotted edges".
 
 A change to tests, documentation, tools or a private package needs no changeset. Never edit a `version` field or a `CHANGELOG.md` by hand.

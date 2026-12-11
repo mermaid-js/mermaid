@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/plugin-autoload",
-  "version": "13.0.0-alpha.1",
+  "version": "13.0.0-beta.2",
   "description": "Opt-in plugin discovery for Mermaid v13 in Node: registers the plugins your package.json lists, with one await (D589).",
   "type": "module",
   "license": "MIT",
@@ -10,12 +10,15 @@
     "directory": "packages/plugin-autoload"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "node": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist"

@@ -73,16 +73,12 @@ export function resolveThemeName(theme: unknown, warn?: (w: ThemeWarning) => voi
   if (theme === 'auto') return { name: DEFAULT_THEME, dark: 'dark' };
   if (isThemeName(theme)) return { name: theme };
   const key = String(theme);
-  const name = (own(STAND_INS, key) ? STAND_INS[key] : undefined) ?? DEFAULT_THEME;
+  const name = (Object.hasOwn(STAND_INS, key) ? STAND_INS[key] : undefined) ?? DEFAULT_THEME;
   warn?.({
     code: 'THEME_UNAVAILABLE',
     message: `Theme ${JSON.stringify(key.slice(0, 40))} is not available; using ${name}.`,
   });
   return { name };
-}
-
-function own(o: object, k: string): boolean {
-  return Object.hasOwn(o, k);
 }
 
 /** Loads a built-in theme spec. */

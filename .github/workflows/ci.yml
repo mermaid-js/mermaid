@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [mermaid-v13]
+    branches: [develop]
   merge_group:
   pull_request:
   workflow_dispatch:
@@ -17,12 +17,13 @@ permissions:
 jobs:
   changes:
     # What this run has to check (tools/ci/scope.ts). `code`: everything. `docs`: the change
-    # touches only documentation, by the pre-push hook's rule, so only `lint` runs (Prettier
-    # and the generated-file checks) plus, in `docs-tests`, the tests of the code that reads a
-    # changed docs file. On a PR that changes only TypeScript source of packages, `.mmd`
-    # fixtures and vitest snapshots (besides docs and changesets), `tests` is `related` and
-    # `test_files` lists the unit tests the change can reach (D637, D648); the unit shards run
-    # those. Every doubt ends in `code` with every test. The other jobs read these outputs.
+    # touches only documentation (or `.cspell/*.txt` word lists), by the pre-push hook's rule,
+    # so only `lint` runs (Prettier, cspell and the generated-file checks) plus, in `docs-tests`,
+    # the tests of the code that reads a changed docs file. On a PR that changes only TypeScript
+    # source of packages, `.mmd` fixtures and vitest snapshots (besides docs and changesets),
+    # `tests` is `related` and `related-tests` resolves `test_files` via Vitest (D637, D648).
+    # Runs directly on Node 24 without `pnpm install` or Vitest so every downstream job starts
+    # immediately. Every doubt ends in `code` with every test.
     name: Scope
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 5
@@ -30,11 +31,33 @@ jobs:
       scope: ${{ steps.scope.outputs.scope }}
       readers: ${{ steps.scope.outputs.readers }}
       tests: ${{ steps.scope.outputs.tests }}
-      test_files: ${{ steps.scope.outputs.test_files }}
+      data_readers: ${{ steps.scope.outputs.data_readers }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           # HEAD^1..HEAD is the change: on a PR the checkout is the merge commit.
+          fetch-depth: 2
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+      - id: scope
+        run: node tools/ci/scope-cli.ts --scope-only
+
+  related-tests:
+    # Resolves the unit test files affected by a `related` PR change (D637, D648) using Vitest's
+    # import graph. Separated from `changes` so every other job starts as soon as the cheap git
+    # scope finishes without waiting on `pnpm install` or Vitest module graph loading.
+    name: Related unit tests
+    needs: changes
+    if: ${{ needs.changes.outputs.tests == 'related' }}
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 5
+    outputs:
+      tests: ${{ steps.related.outputs.tests }}
+      test_files: ${{ steps.related.outputs.test_files }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
           fetch-depth: 2
       - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
       - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
@@ -42,8 +65,8 @@ jobs:
           cache: pnpm
           node-version-file: '.node-version'
       - run: pnpm install --frozen-lockfile
-      - id: scope
-        run: pnpm exec tsx tools/ci/scope-cli.ts
+      - id: related
+        run: pnpm exec tsx tools/ci/scope-cli.ts --related-only
 
   docs-tests:
     # The tests of the code that reads a changed docs file or the changesets (a spec that
@@ -90,7 +113,7 @@ jobs:
           cache: pnpm
           node-version-file: '.node-version'
       - run: pnpm install --frozen-lockfile
-      # ESLint's and Prettier's caches (both keyed on file content). A push to mermaid-v13
+      # ESLint's and Prettier's caches (both keyed on file content). A push to develop
       # lints every file from scratch and saves the result; a pull request restores the newest
       # one and lints only the files whose content differs. ESLint does not re-lint an unchanged
       # file when a type it uses changed elsewhere, so a type-aware finding in such a file shows
@@ -106,6 +129,15 @@ jobs:
           key: lint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.js') }}-${{ github.event.pull_request.base.sha }}
           restore-keys: |
             lint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.js') }}-
+      # Separate from `.eslintcache` so adding a word to `.cspell/*.txt` does not bust ESLint.
+      - name: Restore the cspell cache
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: node_modules/.cache/cspell
+          key: cspell-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'cspell.config.yaml', '.cspell/**') }}-${{ github.event.pull_request.base.sha }}
+          restore-keys: |
+            cspell-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'cspell.config.yaml', '.cspell/**') }}-
       - run: pnpm lint
       - name: Save the lint caches
         if: github.event_name == 'push'
@@ -115,11 +147,42 @@ jobs:
             .eslintcache
             node_modules/.cache/prettier
           key: lint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.js') }}-${{ github.sha }}
-      - run: pnpm lint:knip
-      - run: pnpm check:deps
-      - run: pnpm check:licenses
-      - run: pnpm check:config
-      - run: pnpm check:grammar
+      - name: Save the cspell cache
+        if: github.event_name == 'push'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: node_modules/.cache/cspell
+          key: cspell-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'cspell.config.yaml', '.cspell/**') }}-${{ github.sha }}
+      - name: Knip, dependencies, licenses, config and grammar
+        run: |
+          set -u
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          cmds=(
+            "pnpm lint:knip"
+            "pnpm check:deps"
+            "pnpm check:licenses"
+            "pnpm check:config"
+            "pnpm check:grammar"
+          )
+          pids=()
+          for i in "${!cmds[@]}"; do
+            bash -c "${cmds[$i]}" >"$dir/$i.log" 2>&1 &
+            pids+=("$!")
+          done
+          failed=0
+          for i in "${!cmds[@]}"; do
+            if wait "${pids[$i]}"; then
+              echo "ok     ${cmds[$i]}"
+            else
+              echo "FAILED ${cmds[$i]}"
+              failed=1
+            fi
+            if [ -s "$dir/$i.log" ]; then
+              cat "$dir/$i.log"
+            fi
+          done
+          exit "$failed"
 
   typecheck:
     name: Typecheck
@@ -135,7 +198,23 @@ jobs:
           cache: pnpm
           node-version-file: '.node-version'
       - run: pnpm install --frozen-lockfile
+      # Incremental `tsc` build-info cache: a push to develop saves `.tsbuildinfo` files under
+      # `node_modules/.cache/tsc`; a pull request restores them and rechecks only what changed.
+      - name: Restore the typecheck cache
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: node_modules/.cache/tsc
+          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.json', '**/tsconfig*.json') }}-${{ github.event.pull_request.base.sha }}
+          restore-keys: |
+            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.json', '**/tsconfig*.json') }}-
       - run: pnpm typecheck
+      - name: Save the typecheck cache
+        if: github.event_name == 'push'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: node_modules/.cache/tsc
+          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.json', '**/tsconfig*.json') }}-${{ github.sha }}
 
   build:
     name: Build
@@ -154,22 +233,23 @@ jobs:
       - run: pnpm build
 
   structure:
-    # #722: `fallow audit` on the files this change touches, against the base (HEAD^1: the base
-    # branch on a PR, whose checkout is the merge commit; the previous tip on a push). It fails
-    # on findings the change introduces: dead code (every dead-code rule in .fallowrc.json is
-    # `error`, private type leaks and duplicate exports among them), import cycles, boundary
-    # violations (the zones in .fallowrc.json) and cyclomatic or cognitive complexity above the
-    # thresholds. Findings the base already has are reported, not failed. Two kinds only warn:
-    # D640: it runs no tests and reads no coverage, so fallow only estimates CRAP scores, and
-    # .fallowrc.pr.json makes CRAP findings warnings; exact CRAP, from the full unit suite's
-    # coverage, gates in the nightly run (fallow-nightly.yml). D664: new duplication warns,
-    # because fallow 3.41's audit has no setting that fails on an introduced clone group; the
-    # nightly fails on it, so a deliberate clone goes into .fallow-baseline/dupes.json in its PR.
+    # D896 (amends D640, D664): `tools/ci/fallow-pr-cli.ts` gates PRs on everything the nightly
+    # fallow run gates on for changed files, without blowing up CI time:
+    # 1. `fallow audit -c .fallowrc.pr.json --base HEAD^1` (dead code, cycles, boundaries,
+    #    cyclomatic/cognitive complexity).
+    # 2. `fallow dupes --baseline .fallow-baseline/dupes.json --fail-on-issues` (~0.7 s, closes
+    #    D664's introduced-clone gap).
+    # 3. Bounded, package-scoped Vitest coverage + `fallow health --baseline .fallow-baseline/health.json`
+    #    for exact CRAP on changed files that have functions with cyclomatic >= 5.
+    # On same-repo PRs, failures also post/update a single sticky PR comment (`<!-- fallow-pr-audit -->`).
     name: Structural audit
     needs: changes
     if: ${{ needs.changes.outputs.scope == 'code' }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -180,12 +260,43 @@ jobs:
           cache: pnpm
           node-version-file: '.node-version'
       - run: pnpm install --frozen-lockfile
-      - name: fallow audit
-        run: pnpm exec fallow audit -c .fallowrc.pr.json --base HEAD^1 --quiet --format github-annotations
-      - name: Job summary
-        if: ${{ !cancelled() }}
-        run: |
-          pnpm exec fallow audit -c .fallowrc.pr.json --base HEAD^1 --quiet --format github-summary >> "$GITHUB_STEP_SUMMARY" || true
+      - name: fallow PR audit (structure, duplication, scoped CRAP)
+        id: audit
+        run: pnpm exec tsx tools/ci/fallow-pr-cli.ts --base HEAD^1 --summary-file fallow-pr-summary.md
+      - name: Comment on PR
+        if: >-
+          ${{ !cancelled() && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        env:
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const marker = '<!-- fallow-pr-audit -->';
+            const summaryPath = 'fallow-pr-summary.md';
+            if (!fs.existsSync(summaryPath)) return;
+            const body = fs.readFileSync(summaryPath, 'utf8').trim();
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker)
+            );
+            if (process.env.AUDIT_OUTCOME !== 'success') {
+              if (existing) {
+                await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+              } else {
+                await github.rest.issues.createComment({ owner, repo, issue_number, body });
+              }
+            } else if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            }
 
   checks:
     # The one check to require on the branch: green only when the scope was decided and lint,
@@ -195,20 +306,51 @@ jobs:
     # must succeed. It keeps the name the single job had before it was split.
     name: Check and build
     if: ${{ always() }}
-    needs: [changes, lint, typecheck, build, structure, tests, docs-tests]
+    needs: [changes, related-tests, lint, typecheck, build, structure, tests, docs-tests]
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - env:
           SCOPE: ${{ needs.changes.result }}
           LINT: ${{ needs.lint.result }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "changes, lint, typecheck, build, structure, tests, docs-tests: $RESULTS"
+          echo "changes, related-tests, lint, typecheck, build, structure, tests, docs-tests: $RESULTS"
           if [ "$SCOPE" != "success" ] || [ "$LINT" != "success" ]; then exit 1; fi
           for result in $RESULTS; do
             if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then exit 1; fi
           done
+      - name: Clear stale fallow comment on docs-only PRs
+        if: >-
+          ${{ !cancelled() && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && needs.changes.result == 'success'
+          && needs.changes.outputs.scope == 'docs'
+          && needs.structure.result == 'skipped' }}
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            const marker = '<!-- fallow-pr-audit -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker)
+            );
+            if (!existing) return;
+            const body = [
+              marker,
+              '✅ **Fallow PR audit skipped (docs-only)** — previously reported code findings no longer apply.',
+            ].join('\n');
+            await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
 
   tests:
     # `pnpm test` (the rest of `pnpm check`) split across runners: about 13 minutes on one 4-vCPU runner, CPU-bound,
@@ -217,14 +359,14 @@ jobs:
     # Six shards, filled by measured duration rather than equal file counts (#984,
     # tools/ci/duration-sequencer.ts). Each shard uploads a JSON report as `unit-durations-<n>`;
     # tools/ci/durations-cli.ts turns a run's six reports into tools/ci/test-durations.json.
-    # A `related` run (D637) gives vitest the Scope job's list of test files: those the import
-    # graph finds affected by the change, the owners of changed snapshots and the readers of
+    # A `related` run (D637) gives vitest the `related-tests` job's list of test files: those the
+    # import graph finds affected by the change, the owners of changed snapshots and the readers of
     # the e2e corpus when a fixture changed (D648), and those that read the tree without
-    # importing it. A push to mermaid-v13 always runs every test, which catches one a PR
+    # importing it. A push to develop always runs every test, which catches one a PR
     # wrongly left out.
     name: Unit tests (${{ matrix.shard }}/6)
-    needs: changes
-    if: ${{ needs.changes.outputs.scope == 'code' }}
+    needs: [changes, related-tests]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.scope == 'code' }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 30
     strategy:
@@ -241,8 +383,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Unit tests
         env:
-          TESTS: ${{ needs.changes.outputs.tests }}
-          TEST_FILES: ${{ needs.changes.outputs.test_files }}
+          TESTS: ${{ needs.changes.outputs.tests == 'related' && needs.related-tests.outputs.tests || needs.changes.outputs.tests }}
+          TEST_FILES: ${{ needs.related-tests.outputs.test_files }}
           SHARD: ${{ matrix.shard }}/6
           # The default reporter for the log, and a JSON report of each file's duration.
           REPORT: --reporter=default --reporter=json --outputFile.json=unit-durations.json
@@ -272,8 +414,8 @@ jobs:
     # - v13 against this PR's base branch (the merge commit's first parent) and compare: CPU
     #   instruction counts in Node, steady to ~1% on a shared runner. Reported only.
     # - A small browser run of v13 and mermaid@12 on 5 diagrams: Ready at (R-PERF-9), indicative speed.
-    # Speed over the corpus (R-PERF-3) and stage timings run in the nightly and release bench
-    # (bench-nightly.yml, release-v13.yml). On a PR from this repository the result is posted as a
+    # Speed over the corpus (R-PERF-3) and stage timings run in the nightly bench
+    # (bench-nightly.yml). On a PR from this repository the result is posted as a
     # PR comment, updated in place on every run; fork PRs get a read-only token and only the artifact.
     name: Bench gates
     needs: changes
@@ -403,7 +545,7 @@ jobs:
     # fixture is rendered to SVG in Node on the PR and on its base, and the hashes compared) and
     # uploads them as an Argos subset build, which is never a baseline; with none, it tells
     # Argos to skip. The label `visual: full` on the PR photographs everything.
-    # Screenshots go to Argos, which compares a PR with the newest mermaid-v13 build (R-REL-1)
+    # Screenshots go to Argos, which compares a PR with the newest develop build (R-REL-1)
     # and reports the differences on the PR for a maintainer to approve. Report only: this job
     # is not part of `checks`, and the Argos status is not a required check. R-TEST-6: the theme
     # gallery is built from the same fixtures and kept as an artifact.
@@ -420,7 +562,7 @@ jobs:
     env:
       RUN_VISUAL_TEST: 'true'
       MERMAID_PORT: '9000'
-      # A push to mermaid-v13 runs the same tiers as a PR, so the two builds hold the same
+      # A push to develop runs the same tiers as a PR, so the two builds hold the same
       # screenshots and Argos can tell a removed fixture from one that did not run.
       MERMAID_E2E_FIXTURE_TIER: pr-check,baseline
     steps:
@@ -437,12 +579,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Outputs `mode` (full, subset or skip) and, for subset, `list`: the file of fixtures to
       # photograph. The job summary says which and why. A failed comparison ends in `full`.
+      # On a `docs` run, skip `visual:scope` and emit `mode=skip` directly so `argos skip` still
+      # gives the PR its green Argos status without rendering every fixture.
       - name: Decide what to photograph
         id: scope
         env:
           VISUAL_PR: ${{ github.event.pull_request.number }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: pnpm --silent --filter @mermaid-js/dev visual:scope
+          CI_SCOPE: ${{ needs.changes.outputs.scope }}
+        run: |
+          if [ "$CI_SCOPE" = "docs" ]; then
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+            printf '### Visual scope: skip\n\nDocs-only change.\n' >> "$GITHUB_STEP_SUMMARY"
+          else
+            pnpm --silent --filter @mermaid-js/dev visual:scope
+          fi
       # The file comes before `--project`, which would otherwise take it as a project name.
       - name: Playwright (fixture snapshots)
         if: ${{ steps.scope.outputs.mode != 'skip' }}
@@ -455,13 +606,13 @@ jobs:
           # 'true' or 'false', never empty: the CLI reads anything but 'false' as true.
           ARGOS_SUBSET: ${{ steps.scope.outputs.mode == 'subset' }}
           # D881: v13 shares v12's Argos project, mermaid/mermaid, and is kept apart from v12 by
-          # its reference branch, mermaid-v13. ARGOS_TOKEN_V13 is a token of that project made for
-          # v13. Empty on forks; Argos then falls back to tokenless upload, and ARGOS_PROJECT
-          # names the project, because the old v13 project (atlantians/mermaid-v13) is linked to
-          # this repository too.
+          # its reference branch, develop (D885; v12 builds come from master and release/**).
+          # ARGOS_TOKEN_V13 is a token of that project made for v13. Empty on forks; Argos then
+          # falls back to tokenless upload, and ARGOS_PROJECT names the project, because the old
+          # v13 project (atlantians/mermaid-v13) is linked to this repository too.
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_V13 }}
           ARGOS_PROJECT: mermaid/mermaid
-          ARGOS_REFERENCE_BRANCH: mermaid-v13
+          ARGOS_REFERENCE_BRANCH: develop
           ARGOS_PARALLEL_NONCE: ${{ github.run_id }}-${{ github.run_attempt }}
         # In parts: one upload of this many screenshots is too large for Argos to accept. The
         # version line is for the log, and it is where knip sees that @argos-ci/cli is used.
@@ -476,9 +627,10 @@ jobs:
           ARGOS_PROJECT: mermaid/mermaid
         run: pnpm exec argos skip
       - name: Build the theme gallery
+        if: ${{ needs.changes.outputs.scope == 'code' }}
         run: pnpm --filter @mermaid-js/dev gallery
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.changes.outputs.scope == 'code' }}
         with:
           name: theme-gallery
           path: packages/dev/dist/gallery/

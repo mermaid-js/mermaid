@@ -2,8 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { parseEventModel } from '@mermaid-js/diagram-eventmodeling';
-import { LANGIUM_NAMES } from '@mermaid-js/diagram-eventmodeling/testing';
+import { parseEventModel, LANGIUM_NAMES } from '@mermaid-js/diagram-eventmodeling/testing';
 import { REPO_ROOT } from '../corpus.ts';
 
 /**

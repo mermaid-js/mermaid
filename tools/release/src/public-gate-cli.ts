@@ -1,5 +1,5 @@
 /**
- * Refuses the public alpha publish unless R-PERF-1…4 pass (R-REL-3). Run after a full bench:
+ * Refuses the public beta publish unless R-PERF-1…4 pass (R-REL-3). Run after a full bench:
  *
  *   pnpm release:public-gate [packages/bench/dist/reports/latest.json] [--commit <sha>]
  *

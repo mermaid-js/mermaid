@@ -81,7 +81,7 @@ const input = (
 const status = (outcome: ReturnType<typeof evaluatePublicGate>, requirement: string) =>
   outcome.checks.find((c) => c.requirement === requirement)?.status;
 
-describe('public alpha gate (R-REL-3: R-PERF-1…4)', () => {
+describe('public beta gate (R-REL-3: R-PERF-1…4)', () => {
   it('allows the public publish when every requirement passes', () => {
     const outcome = input(passing(), { expectedCommit: 'abc1234def' });
     expect(outcome.allowed).toBe(true);
@@ -177,7 +177,7 @@ describe('public-gate CLI', () => {
 
   it('exits 0 and says the publish may run for a passing report', () => {
     const out = runCli(passing());
-    expect(out.stdout).toContain('Public alpha publish allowed');
+    expect(out.stdout).toContain('Public beta publish allowed');
     expect(out.status).toBe(0);
   });
 
@@ -189,6 +189,6 @@ describe('public-gate CLI', () => {
     );
     expect(out.status).toBe(1);
     expect(out.stdout).toMatch(/FAIL\s+R-PERF-1/);
-    expect(out.stdout).toContain('Public alpha publish refused');
+    expect(out.stdout).toContain('Public beta publish refused');
   });
 });

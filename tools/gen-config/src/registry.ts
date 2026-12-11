@@ -75,6 +75,9 @@ export const V12_DETECTORS: readonly (readonly [string, string, string])[] = [
   ['json', '^\\s*json(?:-beta)?(?![\\w-])', ''],
   // yaml (spec #1626, D868): a second syntax of the JSON diagram; v12 12.2.0 lacks it too.
   ['yaml', '^\\s*yaml(?:-beta)?(?![\\w-])', ''],
+  // zenuml: an external package in v12 (`@mermaid-js/mermaid-zenuml`), now a first-party v13
+  // diagram package (`@mermaid-js/diagram-zenuml`).
+  ['zenuml', '^\\s*zenuml(?![\\w-])', ''],
 ];
 
 /** The `mermaid` key of a diagram package's package.json (DESIGN §12.1). */
@@ -262,7 +265,7 @@ export function generateRegistry(manifests: readonly ManifestSource[]): string {
     "import type { FirstPartyEntry } from '../registry.ts';",
     '',
     '/** First-party diagram types in v12 detection order (DESIGN §12.4, ADR-6). */',
-    'export const FIRST_PARTY: readonly FirstPartyEntry[] = [',
+    'const ROWS: readonly FirstPartyEntry[] = [',
   ];
   for (const [type, source, flags] of V12_DETECTORS) {
     const m = byType.get(type);
@@ -272,12 +275,14 @@ export function generateRegistry(manifests: readonly ManifestSource[]): string {
       continue;
     }
     const formats = formatsLiteral(m, type);
+    // The defaults FIRST_PARTY fills in: the id is the type, the formats what the loaders give.
+    const derived = m.manifest.ascii === undefined ? "'svg'" : "'svg', 'ascii'";
     lines.push(
       `  {`,
       `    type: '${type}',`,
       `    pattern: ${pattern},`,
-      `    id: '${m.manifest.id}',`,
-      `    formats: [${formats}],`,
+      ...(m.manifest.id === type ? [] : [`    id: '${m.manifest.id}',`]),
+      ...(formats === derived ? [] : [`    formats: [${formats}],`]),
       ...typeFields(m, type).map((f) => `    ${f},`),
       `    load: () => import('${m.name}').then((m) => m.${m.manifest.export}),`
     );
@@ -287,7 +292,18 @@ export function generateRegistry(manifests: readonly ManifestSource[]): string {
     }
     lines.push(`  },`);
   }
-  lines.push('];', '');
+  lines.push(
+    '];',
+    '',
+    "const SVG: readonly string[] = ['svg'];",
+    "const SVG_ASCII: readonly string[] = ['svg', 'ascii'];",
+    '',
+    '/** A row with a loader: its id defaults to its type, its formats to what its loaders give. */',
+    'export const FIRST_PARTY: readonly FirstPartyEntry[] = ROWS.map((r) =>',
+    '  r.load ? { id: r.type, formats: r.loadAscii ? SVG_ASCII : SVG, ...r } : r',
+    ');',
+    ''
+  );
   return lines.join('\n');
 }
 

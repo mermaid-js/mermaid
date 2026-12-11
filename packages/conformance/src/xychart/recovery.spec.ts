@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { JISON_NAMES, parseXyChart, XyChartTokenKind } from '@mermaid-js/diagram-xychart';
+import { JISON_NAMES, parseXyChart, XyChartTokenKind } from '@mermaid-js/diagram-xychart/testing';
 import { xyChartRecovery } from './corpus.ts';
 
 /**

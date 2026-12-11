@@ -18,6 +18,7 @@ The repository is a [pnpm](https://pnpm.io) workspace. Every package is a folder
 | [`dev-diagrams/`](../../../dev-diagrams) | Diagram files for manual work. The dev server (`pnpm dev`) shows them in its diagram explorer next to the fixtures in `e2e/diagrams/`. The benchmark reads the large diagrams in `dev-diagrams/performance/`. |
 | [`.changeset/`](../../../.changeset) | One Markdown file per change that has not been released yet, written with `pnpm changeset`. [Changesets](https://github.com/changesets/changesets) turns them into version numbers and changelogs. |
 | [`.github/`](../../../.github) | The CI workflows (`workflows/`), the issue templates and the pull request template. |
+| [`.agents/skills/`](../../../.agents/skills), [`.claude/skills/`](../../../.claude/skills) | Shared agent skills (for example [`migrate-pr-v13`](../../../.agents/skills/migrate-pr-v13/SKILL.md) for evaluating and porting v12 pull requests onto v13). `.agents/skills/` is the cross-agent source of truth; `.claude/skills/` exposes skills for Claude Code. |
 | [`.husky/`](../../../.husky) | The git hooks. `pre-commit` formats and lints the staged files (`.lintstagedrc.mjs`). `pre-push` runs the checks in `tools/pre-push/`. |
 | [`.cspell/`](../../../.cspell), `cspell.config.yaml` | The spell checker's configuration and word lists. Add a new technical term to one of the lists. |
 | [`patches/`](../../../patches) | Patches that pnpm applies to third-party dependencies at install time. `pnpm-workspace.yaml` names each one. |

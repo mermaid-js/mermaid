@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { agentflow, agentflowConfigDefaults, parseAgentflow } from '@mermaid-js/diagram-agentflow';
+import { agentflow } from '@mermaid-js/diagram-agentflow';
+import { agentflowConfigDefaults, parseAgentflow } from '@mermaid-js/diagram-agentflow/testing';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from './generated/detectors.gen.ts';

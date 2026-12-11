@@ -13,7 +13,7 @@
  * rendered once by `v13` and by `v13-base`, with the same id and source, and the run fails when
  * any SVG string differs. A fixture that fails in both is identical only with the same error.
  *
- * `v13-base` is v13 built from `--base` (else BENCH_BASE_REF, else origin/mermaid-v13). In the
+ * `v13-base` is v13 built from `--base` (else BENCH_BASE_REF, else origin/develop). In the
  * default "every renderer" set it runs only when that ref exists here.
  *
  * BENCH_COMMIT names the commit the report is for; BENCH_RUNNER names the machine for baselines

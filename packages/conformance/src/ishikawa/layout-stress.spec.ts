@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutIshikawa, parseIshikawa, type IshikawaModel } from '@mermaid-js/diagram-ishikawa';
 import {
+  layoutIshikawa,
+  parseIshikawa,
   ishikawaLayoutViolations,
   ishikawaTestContext,
   ishikawaTestTheme,
 } from '@mermaid-js/diagram-ishikawa/testing';
+import type { IshikawaModel } from '@mermaid-js/diagram-ishikawa/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

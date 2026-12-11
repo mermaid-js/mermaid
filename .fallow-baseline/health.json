@@ -400,11 +400,6 @@
         "count": 4
       }
     },
-    "packages/core/src/preprocess/frontmatter.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "packages/core/src/preprocess/yaml-scalar.ts": {
       "complexity_moderate": {
         "count": 1
@@ -432,7 +427,7 @@
         "count": 1
       },
       "complexity_moderate": {
-        "count": 3
+        "count": 2
       },
       "crap_critical": {
         "count": 3
@@ -1874,9 +1869,6 @@
     "tools/eslint-plugin/index.ts": {
       "complexity_moderate": {
         "count": 1
-      },
-      "crap_high": {
-        "count": 3
       }
     },
     "tools/gen-config/src/generate.ts": {
@@ -1926,9 +1918,6 @@
       }
     },
     "tools/gen-grammar/src/highlight.ts": {
-      "complexity_high": {
-        "count": 1
-      },
       "complexity_moderate": {
         "count": 1
       }

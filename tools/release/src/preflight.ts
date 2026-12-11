@@ -1,5 +1,5 @@
 /**
- * What a manual alpha release would do, read-only (v13/docs/RELEASING.md): the packages the
+ * What a manual beta release would do, read-only (v13/docs/RELEASING.md): the packages the
  * pending changesets bump (from `changeset status --output`), and the versions already bumped
  * but not yet on the registry (a release that stopped half way).
  */
@@ -50,7 +50,7 @@ export type NextStep = 'version' | 'publish' | 'version-then-publish' | 'nothing
 /**
  * A publish ships HEAD. With changesets pending, HEAD already holds their code, so version first
  * and then publish every version not on the registry yet, a half-finished release's included.
- * An alpha number that never reaches the registry is harmless; a changelog that misses code is not.
+ * A beta number that never reaches the registry is harmless; a changelog that misses code is not.
  */
 export function nextStep(pending: number, unpublished: number): NextStep {
   if (unpublished > 0) return pending > 0 ? 'version-then-publish' : 'publish';

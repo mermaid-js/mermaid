@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/plugin-html-labels",
-  "version": "13.0.0-alpha.0",
+  "version": "13.0.0-beta.1",
   "description": "HTML labels in Mermaid v13: labels drawn as sanitized HTML in the mounted diagram, as v12's htmlLabels did (D694).",
   "type": "module",
   "license": "MIT",
@@ -10,12 +10,18 @@
     "directory": "packages/plugin-html-labels"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
+    "./testing": {
+      "mermaid-source": "./src/testing.ts"
+    },
     ".": {
       "mermaid-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -32,7 +38,7 @@
     "@mermaid-js/core": "workspace:*"
   },
   "dependencies": {
-    "dompurify": "3.4.17"
+    "dompurify": "3.5.0"
   },
   "devDependencies": {
     "@mermaid-js/core": "workspace:^",

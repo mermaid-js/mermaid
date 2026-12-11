@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-info",
-  "version": "13.0.0-alpha.3",
+  "version": "13.0.0-beta.4",
   "description": "Info diagram plugin for Mermaid: prints the version of mermaid, as SVG or text.",
   "type": "module",
   "license": "MIT",
@@ -10,6 +10,8 @@
     "directory": "packages/diagram-info"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
@@ -28,6 +30,17 @@
     },
     "./testing": {
       "mermaid-source": "./src/testing.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "ascii": [
+        "./dist/ascii.d.ts"
+      ],
+      "language": [
+        "./dist/language.d.ts"
+      ]
     }
   },
   "files": [

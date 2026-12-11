@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectCynefin, parseCynefin } from '@mermaid-js/diagram-cynefin';
-import type { CynefinParseResult } from '@mermaid-js/diagram-cynefin';
+import { detectCynefin, parseCynefin } from '@mermaid-js/diagram-cynefin/testing';
+import type { CynefinParseResult } from '@mermaid-js/diagram-cynefin/testing';
 import { cynefinGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

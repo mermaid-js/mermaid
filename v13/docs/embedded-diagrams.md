@@ -100,7 +100,7 @@ editor still shows them.
 
 ## Look and config
 
-- The box has a border and a transparent background, which sets it apart from a subgraph.
+- An open block keeps the host node's fill, border, and corner radius as a frame (with the title in a band of the host's fill at the top when titled) around an opaque inset panel filled with `embedBkg` (which defaults to the theme's `background`, so the inner diagram keeps its designed contrast at every nesting level and inside subgraphs or author-styled hosts). Styling the block with `classDef` or `style fill:…` colours the frame and title band while keeping the inner panel on `embedBkg`; override `themeVariables.embedBkg` (or `--mermaid-embedBkg`) to recolour the panel itself. Folded blocks stay transparent.
 - The diagram inside starts from the host's config, including the host's front matter and
   directives: it uses the host's theme, look and font, at its natural size. Options for its type
   set on the host (say `sequence.mirrorActors` in the host's front matter) apply to it too.

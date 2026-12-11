@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/language-service",
-  "version": "13.0.0-alpha.4",
+  "version": "13.0.0-beta.5",
   "description": "Editor-agnostic Mermaid language service: diagnostics, navigation, rename, folding, semantic tokens.",
   "type": "module",
   "license": "MIT",
@@ -10,6 +10,8 @@
     "directory": "packages/language-service"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
@@ -20,6 +22,14 @@
       "mermaid-source": "./src/testing/index.ts",
       "types": "./dist/testing/index.d.ts",
       "default": "./dist/testing/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "testing": [
+        "./dist/testing/index.d.ts"
+      ]
     }
   },
   "files": [

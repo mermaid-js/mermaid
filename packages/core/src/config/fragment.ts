@@ -49,7 +49,7 @@ export interface ConfigFragment {
 const RE_KEY = /^[A-Za-z_$][\w$-]*$/;
 const POLLUTION = new Set(['__proto__', 'constructor', 'prototype']);
 
-const isObject = (v: unknown): v is Record<string, unknown> =>
+export const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
 function checkTree(tree: unknown, at: string, id: string): void {

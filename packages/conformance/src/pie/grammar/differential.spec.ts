@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectPie } from '@mermaid-js/diagram-pie';
+import { detectPie } from '@mermaid-js/diagram-pie/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { pieGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

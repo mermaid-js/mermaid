@@ -858,12 +858,12 @@ export const configSchema: ConfigSchema = {
     },
     "layout": {
       "$ref": "#/$defs/BaseDiagramConfig/properties/layout",
-      "description": "Defines which layout algorithm to use for rendering the diagram.\n\nDefaults to `layered`, the layout engine built into core (DESIGN §6.1);\nmindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's\n`cose-bilkent` and `tidy-tree` to it.\nThe v12 name `dagre` is still accepted and maps to `layered`. `elk` and\n`elk.<algorithm>` need an ELK layout plugin; without one they draw with\nthe diagram's default engine and warn `ELK_NOT_INSTALLED`. Text output\n(`format: 'ascii'`) always uses `layered`.\n",
+      "description": "Defines which layout algorithm to use for rendering the diagram.\n\nDefaults to `layered`, the layout engine built into core (DESIGN §6.1);\nmindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's\n`cose-bilkent` to it.\nThe v12 name `dagre` is still accepted and maps to `layered`. `elk` and\n`elk.<algorithm>` need an ELK layout plugin; without one they draw with\nthe diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`\nneeds a tidy-tree layout plugin; without one it draws with the diagram's\ndefault engine and warns `TIDY_TREE_NOT_INSTALLED`. Text output\n(`format: 'ascii'`) always uses `layered`.\n",
       "default": "layered",
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` and `tidy-tree` to it silently (D282), honours `layered`, `dagre` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179)."
+        "reason": "The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). `tidy-tree` is laid out by `@mermaid-js/layout-tidy-tree` once registered, on mindmap and any other graph diagram; without it, it draws with the diagram's default engine and adds one `TIDY_TREE_NOT_INSTALLED` warning (D888). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` to it silently (D282, D888), honours `layered`, `dagre`, an installed `tidy-tree` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179)."
       }
     },
     "lineHops": {
@@ -892,6 +892,15 @@ export const configSchema: ConfigSchema = {
         "status": "honoured",
         "since": "13.0.0",
         "reason": "New in v13 (D733, #1338): one key for the curve of every diagram type that draws edges. v12 had only `flowchart.curve`. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
+      }
+    },
+    "groupTitlePosition": {
+      "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
+      "description": "Where the title of every group sits in its frame, for each diagram type\nthat reads it (D899): at the top or the bottom, and at the left, the\nmiddle or the right. Unset by default: each title is where the layout\nengine puts it, at the top in the middle (at the top left with the\n`compass` layout).\n\nPrecedence, per type, strongest first: a group's own value where the\ntype has one (`id@{ titlePosition: … }` on a flowchart subgraph), then\nthe type's own key (`flowchart.groupTitlePosition`) when set, then this\nkey when set, then unset. A subgraph's own value does not pass to the\nsubgraphs nested in it. Flowchart, `class`, `er`, `state` and\n`agentflow` read it. `state` and `agentflow` take the top positions and\n`auto` only, and ignore a `bottom-…` value with a warning. Swimlane\nlanes, collapsed groups and text output keep their own placement.\n\n`auto` lets Mermaid find the place of each title: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center` (`top-right` is the\nlast for `state` and `agentflow`), and keeps the first where no edge\nruns through the title, with any layout engine. A title that fills its\nframe goes straight to the last place. See\n`flowchart.groupTitlePosition`.\n",
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0",
+        "reason": "New in v13 (D899): one key for the title position of every type that draws titled groups. v12 had none. A value that is not a position or `auto` is ignored, with one `FLOWCHART_CONFIG_IGNORED` warning per render in a flowchart."
       }
     },
     "maxTextSize": {
@@ -976,10 +985,20 @@ export const configSchema: ConfigSchema = {
         "replacement": "the HTML labels plugin, which reads the key as `html.labels` (D694, D696)"
       }
     },
+    "imageLabels": {
+      "description": "Render HTML `<img>` tags inside labels as SVG `<image>` elements without requiring HTML labels\nor a DOM (D904). Image sources are validated with `checkImageUrl` under the active\n`securityLevel` (D854). Integrator-only: diagram text cannot enable it.\n**Security note:** While SVG `<image>` elements are script-inert, rendering external\n`http:`/`https:` URLs triggers automatic GET requests on render (tracking pixels / IP leakage\nin browsers, SSRF to internal endpoints in headless/server-side renderers), and relative URLs\nissue same-origin GETs. Keep `imageLabels: false` for untrusted diagrams, or pair with\n`securityLevel: 'stricter'` (which refuses `http:`/`https:` and allows only relative and\nraster `data:image/*` sources) alongside appropriate CSP and network isolation.\n",
+      "type": "boolean",
+      "default": false,
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0",
+        "reason": "New in v13 (D904). Integrator-only (`initialize()`); off by default so `<img>` tags stay literal text (D801) unless opted in."
+      }
+    },
     "fontFamily": {
       "description": "Specifies the font to be used in the rendered diagrams.\nCan be any possible CSS `font-family`.\nSee https://developer.mozilla.org/en-US/docs/Web/CSS/font-family\n",
       "type": "string",
-      "default": "\"trebuchet ms\", verdana, arial, sans-serif;",
+      "default": "Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif",
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
@@ -1376,6 +1395,13 @@ export const configSchema: ConfigSchema = {
     },
     "json": {
       "$ref": "#/$defs/JsonDiagramConfig",
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0"
+      }
+    },
+    "zenuml": {
+      "$ref": "#/$defs/ZenumlDiagramConfig",
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0"
@@ -3434,7 +3460,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Set here, it wins over the top-level `layout` for mindmaps. Unset in both, mindmaps lay out with `tree`, core's two-sided tidy tree (D284). v12's `cose-bilkent` and `tidy-tree` map to `tree` silently (D282); `layered`, `dagre` and an installed `elk.*` are honoured; an unknown or uninstalled name draws with `tree` and warns `LAYOUT_UNKNOWN` or `ELK_NOT_INSTALLED`."
+            "reason": "Set here, it wins over the top-level `layout` for mindmaps. Unset in both, mindmaps lay out with `tree`, core's two-sided tidy tree (D284). v12's `cose-bilkent` maps to `tree` silently (D282, D888); `layered`, `dagre`, an installed `tidy-tree` (`@mermaid-js/layout-tidy-tree`, D888) and an installed `elk.*` are honoured; an unknown or uninstalled name draws with `tree` and warns `LAYOUT_UNKNOWN`, `ELK_NOT_INSTALLED` or `TIDY_TREE_NOT_INSTALLED`."
           }
         },
         "useMaxWidth": {
@@ -3490,7 +3516,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "ignored",
             "since": "13.0.0",
-            "reason": "v12 never read it. Mindmap lays out with core's `tree` engine (D284); `mindmap.layout` or the top-level `layout` chooses another engine, and `cose-bilkent` and `tidy-tree` there map to `tree`.",
+            "reason": "v12 never read it. Mindmap lays out with core's `tree` engine (D284); `mindmap.layout` or the top-level `layout` chooses another engine (`cose-bilkent` maps to `tree`, and `tidy-tree` uses `@mermaid-js/layout-tidy-tree` once registered, D888).",
             "replacement": "`mindmap.layout` or `layout`"
           }
         }
@@ -3656,13 +3682,13 @@ export const configSchema: ConfigSchema = {
           }
         },
         "valueFormat": {
-          "description": "The d3-format specifier values are printed with (`,`, `$0,0`, `.1%`, `$,.2f`, …), with\nv12's `$` cases.\n",
+          "description": "The d3-format specifier values are printed with (`,`, `$0,0`, `.1%`, `$,.2f`, …), with\n`$0,0` and `$<specifier>` currency prefixes.\n",
           "type": "string",
           "default": ",",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Every specifier formats as in v12 (D409): an empty one is `,`, and one d3-format rejects falls back to `,`, as v12 did. A value that is not a string falls back to `,` with one `TREEMAP_CONFIG_INVALID` warning."
+            "reason": "Re-implements d3-format's specifier grammar (D409) and keeps the full specifier after `$` even when it contains a comma (D900). An empty `valueFormat` is `,`. A `$` with an empty specifier prints a `$` prefix and the default format, without grouping. One d3-format rejects falls back to `,`. A value that is not a string falls back to `,` with one `TREEMAP_CONFIG_INVALID` warning."
           }
         }
       }
@@ -4516,6 +4542,15 @@ export const configSchema: ConfigSchema = {
             "reason": "mermaid 12.2.0 does not read it either; only the legacy ER renderer, no longer used, did. Entities use the theme font size.",
             "replacement": "`themeVariables.fontSize`"
           }
+        },
+        "groupTitlePosition": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
+          "description": "Where the title of each group sits in its frame (D899).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it. An ER diagram has no position of its own per group.\n\n`auto` lets Mermaid find the place: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center`, and keeps the\nfirst where no relationship runs through the title. No box or group\nchanges size, and the diagram is laid out at most four times. See\n`flowchart.groupTitlePosition`.\n",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D899). A value that is not a position or `auto` is ignored, with one `ER_CONFIG_IGNORED` warning per render. Text output keeps the title on the top border."
+          }
         }
       }
     },
@@ -4591,11 +4626,20 @@ export const configSchema: ConfigSchema = {
         },
         "curve": {
           "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
-          "description": "How transitions and note connectors are drawn between their route\npoints (D733).\n\nDefaults to `curved`, today's state look. Precedence: this key when\nset, then the top-level `curve` when set, then `curved`. State does\nnot read `flowchart.curve`. A self-transition stays `rounded`, and\ntext output stays stepped on the grid (D78).\n",
+          "description": "How transitions and note connectors are drawn between their route\npoints (D733).\n\nDefaults to `rounded` (D892). Precedence: this key when\nset, then the top-level `curve` when set, then `rounded`. State does\nnot read `flowchart.curve`. A self-transition stays `rounded`, and\ntext output stays stepped on the grid (D78).\n",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "New in v13 (D733, #1324, #1325): v12 drew state edges with `flowchart.curve`, which v13 does not read. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
+          }
+        },
+        "groupTitlePosition": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
+          "description": "Where the title of each composite state sits in its frame (D899).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n\nState places a title from the top of its frame, so it takes\n`top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is\nignored with one warning, and the title stays where it is when the key\nis unset. `auto` tries `top-left`, `top-center` and then `top-right`,\nand keeps the first where no edge runs through the title; it never\ngoes to the bottom. Text output keeps the title on the border and\nreads no position.\n",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D899). A value that is not one of `top-left`, `top-center`, `top-right` or `auto` (a `bottom-…` value included) is ignored, with one `STATE_CONFIG_IGNORED` warning per render."
           }
         },
         "titleTopMargin": {
@@ -4826,6 +4870,15 @@ export const configSchema: ConfigSchema = {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "New in v13 (D733, #1378): v12 drew class edges with `flowchart.curve`. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
+          }
+        },
+        "groupTitlePosition": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
+          "description": "Where the title of each namespace sits in its frame (D899).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it. A class diagram has no position of its own per group.\n\n`auto` lets Mermaid find the place: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center`, and keeps the\nfirst where no relationship runs through the title. No box or group\nchanges size, and the diagram is laid out at most four times. See\n`flowchart.groupTitlePosition`.\n",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D899). A value that is not a position or `auto` is ignored, with one `CLASS_CONFIG_IGNORED` warning per render."
           }
         },
         "titleTopMargin": {
@@ -6409,6 +6462,15 @@ export const configSchema: ConfigSchema = {
             "reason": "New in v13 (D733, #1378): v12 drew agentflow edges with `flowchart.curve`. A name outside the list is drawn with `rounded` and warns `CURVE_UNKNOWN` once per render (D602, D681)."
           }
         },
+        "groupTitlePosition": {
+          "$ref": "#/$defs/FlowchartDiagramConfig/properties/groupTitlePosition",
+          "description": "Where the title of each group sits in its frame (D899).\n\nPrecedence, strongest first: this key when set, then the top-level\n`groupTitlePosition` when set, then unset: the title is where the\nlayout engine puts it.\n\nAgentflow places a title from the top of its frame, so it takes\n`top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is\nignored with one warning, and the title stays where it is when the key\nis unset. `auto` tries `top-left`, `top-center` and then `top-right`,\nand keeps the first where no edge runs through the title; it never\ngoes to the bottom. Text output keeps the title on the border and\nreads no position.\n",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (D899). A value that is not one of `top-left`, `top-center`, `top-right` or `auto` (a `bottom-…` value included) is ignored, with one `AGENTFLOW_CONFIG_IGNORED` warning per render."
+          }
+        },
         "useWidth": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/useWidth",
           "x-mermaid": {
@@ -6553,8 +6615,8 @@ export const configSchema: ConfigSchema = {
             "status": "pending"
           }
         },
-        "subGraphTitlePosition": {
-          "description": "Where the title of a subgraph sits: at the top or the bottom of the subgraph, and at\nthe left, the middle or the right. A subgraph can set its own with\n`id@{ titlePosition: bottom-left }`.\n\nWhen unset, the title is at the top in the middle (at the top left with the `compass`\nlayout). Swimlane lanes, collapsed subgraphs and text output keep their own placement.\n",
+        "groupTitlePosition": {
+          "description": "Where the title of a subgraph sits: at the top or the bottom of the\nsubgraph, and at the left, the middle or the right (D624, D899).\n\nPrecedence, strongest first: the subgraph's own\n`id@{ titlePosition: bottom-left }`, then this key when set, then the\ntop-level `groupTitlePosition` when set, then unset: the title is at\nthe top in the middle (at the top left with the `compass` layout). A\nsubgraph's own value does not pass to the subgraphs nested in it.\nSwimlane lanes, collapsed subgraphs and text output keep their own\nplacement. The top-level `groupTitlePosition` and every\n`<type>.groupTitlePosition` take these values.\n\n`auto` lets Mermaid find the place: it tries `top-left`,\n`top-center`, `top-right` and then `bottom-center`, and keeps the\nfirst where no edge runs through the title. A title that no edge\ncrosses is at the top left. A title that fills its frame has one\nplace at the top, so it goes straight to `bottom-center`. Where no\nplace is free, the diagram is\ndrawn with the fewest edges through titles. No node or subgraph\nchanges size, and the diagram is laid out at most four times.\n`auto` on one subgraph (`id@{ titlePosition: auto }`) places only\nthat subgraph's title, and a subgraph's own position is kept under\n`auto` in the config.\n",
           "type": "string",
           "enum": [
             "top-left",
@@ -6562,12 +6624,13 @@ export const configSchema: ConfigSchema = {
             "top-right",
             "bottom-left",
             "bottom-center",
-            "bottom-right"
+            "bottom-right",
+            "auto"
           ],
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (mermaid-js/mermaid#2977). Any other value draws with the default and adds one `FLOWCHART_CONFIG_IGNORED` warning."
+            "reason": "New in v13 (mermaid-js/mermaid#2977, D624, D899). It was `flowchart.subGraphTitlePosition` in 13.0.0-alpha.4 and 13.0.0-beta.5; that name is now an unknown key. Any other value is ignored and adds one `FLOWCHART_CONFIG_IGNORED` warning; a subgraph's own value that is not a position adds a `FLOWCHART_TITLE_POSITION` warning."
           }
         },
         "arrowMarkerAbsolute": {
@@ -7970,6 +8033,63 @@ export const configSchema: ConfigSchema = {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "`false` gives the root its drawn width and height; any other value keeps `width=\"100%\"` and a `max-width`."
+          }
+        }
+      }
+    },
+    "ZenumlDiagramConfig": {
+      "title": "ZenUML Diagram Config",
+      "description": "Configuration for ZenUML sequence diagrams (`zenuml`). The section holds only its own keys:\nnone of v12's per-diagram keys (`useWidth`, `look`, …) applies to it.\n",
+      "type": "object",
+      "unevaluatedProperties": false,
+      "properties": {
+        "useMaxWidth": {
+          "description": "When this flag is set to `true`, the height and width is set to 100%\nand is then scaled with the available space.\nIf set to `false`, the absolute space required is used.\n",
+          "type": "boolean",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "`false` gives the root its drawn width and height; any other value keeps `width=\"100%\"` and a `max-width`."
+          }
+        },
+        "mirrorActors": {
+          "description": "Whether to mirror participant headers at the bottom of the diagram as well as the top.\n",
+          "type": "boolean",
+          "default": false,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "ZenUML draws participant headers at the top by default (`false`); setting `true` mirrors them at the bottom of the lifelines too."
+          }
+        },
+        "actorMargin": {
+          "description": "Horizontal margin between participant columns, in px.\n",
+          "type": "number",
+          "minimum": 10,
+          "default": 50,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Sets the minimum horizontal gap in px between neighbouring participant boxes."
+          }
+        },
+        "showSequenceNumbers": {
+          "description": "Whether to number messages sequentially along the diagram.\n",
+          "type": "boolean",
+          "default": false,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "When `true`, draws sequential message numbers beside each message arrow."
+          }
+        },
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Reads every ZenUML label as markdown, overriding the top-level setting within a config layer."
           }
         }
       }

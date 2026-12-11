@@ -135,6 +135,26 @@ describe('the explorer file API', () => {
     });
   });
 
+  describe('GET /dev/api/folders', () => {
+    it('lists every directory under the allowed top-level folders, including empty ones', async () => {
+      const reply = await call('/dev/api/folders');
+      expect(reply.status).toBe(200);
+      expect(JSON.parse(reply.body)).toEqual({
+        root,
+        folders: [
+          'Empty',
+          'Empty/nested',
+          'flowchart',
+          'flowchart/baseline',
+          'flowchart/helpers',
+          'Zeta',
+          'Zeta/deep',
+          'Zeta/deep/er',
+        ],
+      });
+    });
+  });
+
   describe('GET /dev/api/file', () => {
     it('reads a .mmd file as text', async () => {
       const reply = await call(file('flowchart/baseline/a.mmd'));
@@ -320,6 +340,7 @@ describe('the explorer file API', () => {
 
     it.each([
       '/dev/api/files',
+      '/dev/api/folders',
       file('top.mmd'),
       '/dev/api/versions',
       '/build/explorer.js',

@@ -915,7 +915,15 @@ describe('treemap colours against v12 12.2.0 (#514, D258, D406, D407)', () => {
   it('compares every slot v12’s renderer read, and both title keys', () => {
     expect(COLOURS).toHaveLength(37);
     expect(Object.keys(treemap.theme.vars).sort()).toEqual(
-      [...PEERS, 'treemapTitleColor', 'treemapTitleFontSize'].sort()
+      // `treemapLeafLabelColor` and `cScaleLeafLabel<n>` are v13's own (D898): v12 has no value
+      // to compare them with.
+      [
+        ...PEERS,
+        ...PEERS.map((p) => p.replace('cScalePeer', 'cScaleLeafLabel')),
+        'treemapTitleColor',
+        'treemapTitleFontSize',
+        'treemapLeafLabelColor',
+      ].sort()
     );
     expect(treemap.theme.section).toBe('treemap');
   });

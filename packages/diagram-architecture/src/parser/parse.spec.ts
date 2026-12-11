@@ -4,7 +4,7 @@ import {
   ARCHITECTURE_GROUP_EDGE_UNGROUPED,
   ARCHITECTURE_UNKNOWN_PARENT,
   parseArchitecture,
-} from '../index.ts';
+} from '../testing.ts';
 import { T } from './tokens.ts';
 
 const src = (...lines: string[]) => ['architecture-beta', ...lines].join('\n');
@@ -143,6 +143,52 @@ describe('parseArchitecture: model', () => {
     expect(parseArchitecture('architecture service a').model.services.map((s) => s.id)).toEqual([
       'a',
     ]);
+  });
+
+  it('reads `architecture` after the header as an id, as v12 did (D902)', () => {
+    for (const header of ['architecture-beta', 'architecture']) {
+      const { model, diagnostics } = parseArchitecture(
+        [
+          header,
+          'group architecture(cloud)[Architecture]',
+          'service db(database)[DB] in architecture',
+          'service api(server)[API]',
+          'db:R -- L:api',
+        ].join('\n')
+      );
+      expect(diagnostics).toEqual([]);
+      expect(model.groups.map((g) => g.id)).toEqual(['architecture']);
+      expect(model.services[0]?.in).toBe('architecture');
+    }
+    const ends = parseArchitecture(
+      src(
+        'service architecture(database)[DB]',
+        'junction j',
+        'service b',
+        'architecture:R -- L:j',
+        'b:B -- T:architecture',
+        'architecture{group}:L -- R:b',
+        'align row architecture j',
+        'align column b architecture'
+      )
+    );
+    expect(ends.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(ends.model.edges.map((e) => [e.lhsId, e.rhsId])).toEqual([
+      ['architecture', 'j'],
+      ['b', 'architecture'],
+      ['architecture', 'b'],
+    ]);
+    expect(ends.model.alignments.map((a) => a.members)).toEqual([
+      ['architecture', 'j'],
+      ['b', 'architecture'],
+    ]);
+    expect(parseArchitecture(src('junction architecture')).model.junctions[0]?.id).toBe(
+      'architecture'
+    );
+    // The header may share its line with the first statement.
+    expect(
+      parseArchitecture('architecture service architecture').model.services.map((s) => s.id)
+    ).toEqual(['architecture']);
   });
 
   it('accepts `__proto__` as an id, and pollutes no prototype', () => {
@@ -305,6 +351,26 @@ describe('parseArchitecture: errors', () => {
     expect(errors('architecture\narchitecture\nservice a')).toEqual([
       'Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture`; a diagram has one `architecture` (or `architecture-beta`), at its start.',
     ]);
+    expect(errors('architecture-beta\nservice a\narchitecture')[0]).toMatch(
+      /got `architecture`; a diagram has one `architecture` \(or `architecture-beta`\), at its start\.$/
+    );
+    expect(errors('architecture\narchitecture-beta\nservice a')[0]).toMatch(
+      /got `architecture-beta`; a diagram has one `architecture` \(or `architecture-beta`\), at its start\.$/
+    );
+  });
+
+  it('keeps the hint and the statements after a title written above the header', () => {
+    const text = 'title My System\narchitecture\nservice a';
+    expect(errors(text)[1]).toMatch(/a diagram has one `architecture`/);
+    expect(parseArchitecture(text).model.services.map((s) => s.id)).toEqual(['a']);
+  });
+
+  it('keeps `architecture-beta` a keyword where an id is meant, as v12 did', () => {
+    expect(errors(src('group architecture-beta(cloud)[A]'))).toEqual([
+      'Expected an id such as `db`, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.',
+    ]);
+    // Any other failing use of the id `architecture` gets the usual message.
+    expect(errors(src('architecture:R'))[0]).not.toMatch(/a diagram has one/);
   });
 });
 

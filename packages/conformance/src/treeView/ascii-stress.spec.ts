@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
-import { parseTreeView, type TreeViewModel } from '@mermaid-js/diagram-treeview';
+import { parseTreeView } from '@mermaid-js/diagram-treeview/testing';
+import type { TreeViewModel } from '@mermaid-js/diagram-treeview/testing';
 import { ascii } from '@mermaid-js/diagram-treeview/ascii';
 
 /**

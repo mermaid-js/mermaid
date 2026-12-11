@@ -11,8 +11,8 @@
  * shape-data label with no `labelType` (`../shape-data-labels.ts`).
  */
 import { sanitizeUrl } from '@braintree/sanitize-url';
-import { detectFlowchart, parseFlowchart } from '@mermaid-js/diagram-flowchart';
-import type { FlowModel } from '@mermaid-js/diagram-flowchart';
+import { detectFlowchart, parseFlowchart } from '@mermaid-js/diagram-flowchart/testing';
+import type { FlowModel } from '@mermaid-js/diagram-flowchart/testing';
 import { modelOrThrow } from '../parity-parse.ts';
 import { readUntypedDataLabel, untypedDataLabels } from '../shape-data-labels.ts';
 import type { DiagramAdapter } from '../types.ts';

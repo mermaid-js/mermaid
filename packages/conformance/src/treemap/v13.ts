@@ -2,9 +2,8 @@
  * The v13 side of treemap parity: the treemap parser and the normaliser from its
  * `TreemapModel` to the {@link TreemapSnapshot} that `v12.ts` takes from mermaid\@12's DB.
  */
-import { detectTreemap, parseTreemap } from '@mermaid-js/diagram-treemap';
-import { classStyles } from '@mermaid-js/diagram-treemap/testing';
-import type { TreemapModel, TreemapNode } from '@mermaid-js/diagram-treemap';
+import { detectTreemap, parseTreemap, classStyles } from '@mermaid-js/diagram-treemap/testing';
+import type { TreemapModel, TreemapNode } from '@mermaid-js/diagram-treemap/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { TREEMAP_V12_TYPES, treemapV12Snapshot } from './v12.ts';

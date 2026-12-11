@@ -3,18 +3,13 @@ import * as venn from '@upsetjs/venn.js';
 import type { Theme } from '@mermaid-js/core/theme';
 import {
   layoutVenn,
-  type Circle,
-  type RegionPath,
-  type VennLayout,
-  type VennModel,
-} from '@mermaid-js/diagram-venn';
-import {
   parsedVenn,
   seededRandom,
   VENN_SEED,
   vennTestContext,
   vennTestTheme,
 } from '@mermaid-js/diagram-venn/testing';
+import type { Circle, RegionPath, VennLayout, VennModel } from '@mermaid-js/diagram-venn/testing';
 import { layoutV12 } from '../layout-capture.ts';
 import { v12DecodeEntities } from '../v12-entities.ts';
 import { vennLayoutCorpus, type VennV12 } from './layout-capture.ts';

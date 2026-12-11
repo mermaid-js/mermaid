@@ -5,7 +5,7 @@
  * stays near a second: `pnpm --filter @mermaid-js/diagram-gantt bench:steps`.
  */
 import { MAX_STEPS } from '@mermaid-js/core/limits';
-import { parseGantt, schedule } from '../src/index.ts';
+import { parseGantt, schedule } from '../src/testing.ts';
 
 const SHAPES: readonly (readonly [format: string, start: string])[] = [
   ['YYYY-MM-DD', '2000-01-01'],

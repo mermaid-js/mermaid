@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-c4",
-  "version": "13.0.0-alpha.2",
+  "version": "13.0.0-beta.3",
   "description": "C4 diagram plugin for Mermaid: lexer, parser, model, layout, SVG renderer and language facet.",
   "type": "module",
   "license": "MIT",
@@ -10,6 +10,8 @@
     "directory": "packages/diagram-c4"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
@@ -28,6 +30,17 @@
     },
     "./testing": {
       "mermaid-source": "./src/testing.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "ascii": [
+        "./dist/ascii.d.ts"
+      ],
+      "language": [
+        "./dist/language.d.ts"
+      ]
     }
   },
   "files": [

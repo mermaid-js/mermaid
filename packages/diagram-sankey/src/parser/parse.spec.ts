@@ -4,8 +4,8 @@ import {
   SANKEY_CYCLE,
   SANKEY_INVALID_VALUE,
   SANKEY_VALUE_TRAILING_TEXT,
-} from '../index.ts';
-import type { SankeyLinkNode } from '../index.ts';
+} from '../testing.ts';
+import type { SankeyLinkNode } from '../testing.ts';
 
 /**
  * The sankey parser and its model (spec #427 T2). Expected names and values are mermaid\@12's

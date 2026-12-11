@@ -2,8 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../corpus.ts';
-import { FlowTokenKind, parseFlowchart } from '@mermaid-js/diagram-flowchart';
-import { JISON_NAMES } from '@mermaid-js/diagram-flowchart/testing';
+import { FlowTokenKind, parseFlowchart, JISON_NAMES } from '@mermaid-js/diagram-flowchart/testing';
 
 /**
  * R-ERR-5: messages name constructs in Mermaid terms, never a token kind or grammar rule. We

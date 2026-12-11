@@ -19,3 +19,38 @@ export {
 export { drawBlockText } from './ascii/text.ts';
 export type { TextBox } from './ascii/grid.ts';
 export type { Route } from './ascii/route.ts';
+export {
+  BlockTokenKind,
+  blockTokens,
+  detectBlock,
+  JISON_NAMES,
+  parseBlock,
+} from './parser/index.ts';
+export type {
+  MAX_SPACE_CELLS,
+  MAX_SPAN,
+  BlockParseOptions,
+  BlockParseResult,
+  BlockToken,
+  BlockLeafNode,
+  BlockEdgeNode,
+  BlockCompositeNode,
+  BlockSpaceNode,
+  BlockColumnsNode,
+  BlockClassDefNode,
+  BlockTarget,
+  BlockClassNode,
+  BlockStyleNode,
+  BlockStatementNode,
+  BlockDocument,
+} from './parser/index.ts';
+export type * from './model.ts';
+export {
+  BLOCK_CONFIG_INVALID,
+  BLOCK_SIZE_INVALID,
+  BLOCK_STYLE_UNKNOWN,
+  BLOCK_TRUNCATED,
+} from './codes.ts';
+export { renderBlock, type BlockRenderContext } from './render/index.ts';
+export { layoutBlock, type BlockLayoutContext } from './layout/index.ts';
+export type * from './layout/types.ts';

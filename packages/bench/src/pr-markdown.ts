@@ -4,7 +4,7 @@ import type { GateOutcome } from './gates.ts';
 import { countChange, medianCount } from './instruction-counts.ts';
 import type { CounterKind, InstructionDiagram } from './instruction-counts.ts';
 import { gatesLines } from './markdown.ts';
-import { dash, kb, ms, row, rule } from './md.ts';
+import { bytes, dash, kb, ms, row, rule } from './md.ts';
 import type { PrReport } from './pr-check.ts';
 import { PR_DIAGRAMS } from './pr-check.ts';
 import type { RendererId } from './report.ts';
@@ -65,13 +65,17 @@ function statusLine(report: PrReport): string {
   const size = report.renderers.find((r) => r.renderer === 'v13')?.size?.gzip;
   const { v13, base } = report.staticGzip;
   const d = base === undefined ? undefined : v13 - base;
+  // The base is not loaded in the browser, so its delta is the static closure's, labelled as such.
   const delta =
     d === undefined
-      ? ''
-      : ` (${d === 0 ? '±0' : `${d > 0 ? '+' : '−'}${Math.abs(d) < 1024 ? `${Math.abs(d)} B` : kb(Math.abs(d))}`} against the base)`;
+      ? []
+      : [
+          `static closure ${d === 0 ? '±0' : `${d > 0 ? '+' : '−'}${Math.abs(d) < 1024 ? `${Math.abs(d)} B` : kb(Math.abs(d))}`} against the base`,
+        ];
   const ready = report.renderers.find((r) => r.renderer === 'v13')?.readyAtMs ?? null;
   const parts = [
-    `Loaded size ${kb(size)} gzip${delta}`,
+    `Loaded size ${bytes(size)} gzip`,
+    ...delta,
     `Ready at ${ms(ready, 1)}`,
     `${report.corpus.ok}/${report.corpus.total} corpus diagrams render`,
   ];

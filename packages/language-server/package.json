@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/language-server",
-  "version": "13.0.0-alpha.4",
+  "version": "13.0.0-beta.5",
   "description": "Mermaid language server (LSP over stdio) for .mmd and .mermaid files.",
   "type": "module",
   "license": "MIT",
@@ -10,12 +10,15 @@
     "directory": "packages/language-server"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "bin": {
     "mermaid-language-server": "./dist/cli.js"
@@ -24,7 +27,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

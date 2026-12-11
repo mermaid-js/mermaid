@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
-import type { GanttDocument, GanttModel } from '@mermaid-js/diagram-gantt';
+import type { GanttDocument, GanttModel } from '@mermaid-js/diagram-gantt/testing';
 import { createMermaid, MermaidError } from 'mermaid';
 import { astIndex, extents, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgView } from '../svg-tree.ts';
@@ -87,7 +87,7 @@ beforeAll(async () => {
 
 describe('gantt render properties over the parsed corpus', () => {
   it('renders the corpus in every theme', () => {
-    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(100);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(101);
     expect(cases.length).toBeGreaterThan(150 * RUNS.length);
     expect(cases.reduce((n, c) => n + c.model.tasks.length, 0)).toBeGreaterThan(500 * RUNS.length);
     expect(cases.some((c) => c.svg.includes('<line class="today"'))).toBe(true);

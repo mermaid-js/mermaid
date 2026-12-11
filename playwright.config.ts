@@ -39,6 +39,11 @@ const port = resolveE2EPort();
 process.env.MERMAID_PORT ??= port;
 process.env.MERMAID_DEV_PORT ??= port;
 
+// Seeded in the runner process so every worker sends to the same Applitools batches (D886).
+if (process.env.USE_APPLI) {
+  process.env.APPLITOOLS_BATCH_ID ??= Date.now().toString();
+}
+
 // The v13 page server (packages/dev, the same server as `pnpm dev`): bundles the browser
 // adapter and serves e2e.html.
 const devCommand = 'pnpm --filter @mermaid-js/dev serve';

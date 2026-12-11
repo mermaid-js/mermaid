@@ -4,17 +4,13 @@ import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { LimitError, MAX_STEPS } from '@mermaid-js/core/limits';
-import {
-  layoutGantt,
-  parseGantt,
-  type GanttLayout,
-  type GanttModel,
-} from '@mermaid-js/diagram-gantt';
+import { layoutGantt, parseGantt } from '@mermaid-js/diagram-gantt/testing';
+import type { GanttLayout, GanttModel } from '@mermaid-js/diagram-gantt/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**
  * R-SEC-5 stress for the schedule and layout (spec #293 T3): cost grows linearly with the
- * excluded span, the length of an `after` chain, forward references (eleven passes) and the
+ * excluded span, the length of an `after` chain, forward references and the
  * days an exclude walk draws. Shape copied from `conformance/src/gantt/stress.spec.ts`: n and
  * 8n units; linear is ~8x, quadratic ~64x, and the bar is 24x, on this thread's CPU time.
  *
@@ -96,7 +92,7 @@ const SHAPES: [string, (n: number) => Chart][] = [
     },
   ],
   [
-    'forward references (eleven passes)',
+    'forward references',
     (n) => {
       const f = fixture();
       for (let i = n - 1; i >= 1; i--) f.addTask(`t${i}`, `t${i},after t${i - 1},1d`);

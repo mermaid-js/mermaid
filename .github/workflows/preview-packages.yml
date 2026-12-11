@@ -1,0 +1,54 @@
+name: Preview packages
+
+# D886: every pull request into v13 gets installable preview builds of its packages from
+# pkg.pr.new (the pkg-pr-new GitHub App), which comments the install lines on the PR, as
+# develop's release-preview.yml did for v12. Nothing goes to npm. The packages are packed as
+# `release:publish` packs them (tools/release/src/preview.ts) and handed to pkg-pr-new as
+# directories, so a preview `mermaid` depends on this PR's previews of its own packages.
+# A diagram package's peers (core, shared) keep their versions; see the publish step.
+on:
+  pull_request:
+    # master: a release branch's PR gets previews, as v12's release-preview-publish gave it.
+    branches: [develop, master]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - 'docs/**'
+      - 'v13/docs/**'
+      - 'packages/docs/**'
+      - '**.md'
+      - '.cspell/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Publish preview packages
+    # A fork's PR gets a read-only token, which pkg-pr-new cannot comment with.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+    # The pkg-pr-new GitHub App posts the comment; this job's token only checks out (D886).
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          cache: pnpm
+          node-version-file: '.node-version'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Pack the packages as for npm
+        run: pnpm release:preview "$RUNNER_TEMP/preview"
+      # pkg-pr-new points `dependencies` on each other at the previews. A peer dependency (core
+      # and shared for the diagram packages and plugins) keeps its exact version, so a preview of
+      # one diagram package installed on its own takes core from npm: install `mermaid`'s
+      # preview, or add the core and shared preview URLs (v13/docs/RELEASING.md §6).
+      - name: Publish to pkg.pr.new
+        run: pnpm dlx pkg-pr-new@0.0.95 publish "$RUNNER_TEMP/preview/*"

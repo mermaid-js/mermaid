@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Arrowheads } from '@mermaid-js/shared/svg/arrowheads';
+import { parseBlock } from '../parser/index.ts';
+import { rectAgainstOutline, type Outline } from '../shapes/outline.ts';
+import { blockTestContext, blockTestTheme } from '../test-context.ts';
 import { clearTags } from './edge-label.ts';
+import { layoutBlock } from './layout.ts';
 import type { BlockEdgeLayout, BlockNodeLayout, PlacedLabel, Rect } from './types.ts';
 
 /**
@@ -87,5 +91,133 @@ describe('clearTags (#1362)', () => {
     for (let i = 0; i < 9; i++) blocks.push(rect(`w${i}`, 113 + i * 200, 0, 150, 60));
     const [e] = clearTags([edge('a', 'b', 0, 2000, tagAt(1040, 0))], blocks, heads);
     expect(centreX(e!.label!)).toBe(1026);
+  });
+
+  it('bails out early and skips arrowheads when no straight edge has a label', () => {
+    const blocks = [rect('a', 0, 0, 40, 40), rect('b', 100, 0, 40, 40)];
+    const edges = [
+      { ...edge('a', 'b', 20, 80, tagAt(50, 0)), label: undefined },
+    ] as unknown as BlockEdgeLayout[];
+    const getHeads = vi.fn(() => heads);
+    const out = clearTags(edges, blocks, getHeads);
+    expect(out).toBe(edges);
+    expect(getHeads).not.toHaveBeenCalled();
+  });
+
+  it('uses the 2D spatial grid on large graphs with multiple labelled edges', () => {
+    const blocks: BlockNodeLayout[] = [rect('c', 500, 50, 1200, 400)];
+    for (let i = 0; i < 40; i++) {
+      blocks.push(rect(`n${i}`, i * 60, (i % 4) * 50, 40, 30, 0));
+    }
+    const edges = [
+      edge('n0', 'n8', 20, 460, tagAt(240, 0)),
+      edge('n20', 'n28', 1220, 1660, tagAt(1440, 0)),
+    ];
+    const out = clearTags(edges, blocks, heads);
+    expect(out).toHaveLength(2);
+    // Tag on n0->n8 starts at x=240 (inside n4 at 220..260) and must slide clear of n4.
+    const n4 = blocks.find((b) => b.id === 'n4')!;
+    const first = out[0]!.label!;
+    expect(first.x + first.width <= n4.box.x || first.x >= n4.box.x + n4.box.width).toBe(true);
+    // Batched spatial-grid placement matches running each edge alone on the full block list.
+    const single0 = clearTags([edges[0]!], blocks, heads)[0]!.label!;
+    const single1 = clearTags([edges[1]!], blocks, heads)[0]!.label!;
+    expect(out[0]!.label).toEqual(single0);
+    expect(out[1]!.label).toEqual(single1);
+  });
+
+  it('preserves beside() tie-breaks, tangent border tolerance, and exact diamond-tip clearance', async () => {
+    const ctx = blockTestContext(await blockTestTheme());
+    const place = (src: string) => layoutBlock(parseBlock(src).model, ctx).edges.at(-1)!.label!;
+
+    // Exact symmetry tie in beside(): must keep side=-1 (x≈92.76, y≈3.86), not flip on 1-ULP reassociation.
+    const tie = place(
+      'block\n  columns 2\n  n0["xx"]\n  n1["xxxxxxxx"]\n  space\n  n2["xxxx"]\n  n3["xxxx"]\n  space\n  n4["xxxxxx"]\n  space\n  n1 -- "(7,3)" --> n4\n'
+    );
+    expect(tie.x).toBeCloseTo(92.76, 1);
+    expect(tie.y).toBeCloseTo(3.86, 1);
+
+    // Tag flush against n1.box.x within floating-point dust (~3e-14): stays beside n1 instead of jumping across it.
+    const tangent = place(
+      'block\n  columns 5\n  n0["xx"]\n  space\n  n1["xxxxxxxx"]\n  space\n  n2["xxxxxx"]\n  space\n  n3["xx"]\n  n1 -- "(176,0)" --> n2\n  n3 -- "(176,1)" --> n2\n  n2 -- "(176,2)" --> n0\n'
+    );
+    expect(tangent.x).toBeCloseTo(129.65, 1);
+    expect(tangent.y).toBeCloseTo(-36.1, 1);
+
+    // Sharp diamond tip (n3 top vertex at y=25.0) pokes 0.1px into the y=-1 clearance box; exact
+    // outline testing detects it (unlike 1px rim sampling) and places the tag cleanly below n3.
+    const diamondTip = place(
+      'block\n  columns 2\n  n0{"xxxxxxxx"}\n  n1{"xx"}\n  n2{"xxxxxxxxxx"}\n  space\n  n3{"xxxx"}\n  space\n  n4{"xxxxxxxx"}\n  space\n  n4 -- "(7,4)" --> n0\n'
+    );
+    expect(diamondTip.x).toBeCloseTo(28.66, 1);
+    expect(diamondTip.y).toBeCloseTo(88, 1);
+  });
+});
+
+describe('rectAgainstOutline analytical classification', () => {
+  it('classifies plain and rounded rectangles accurately', () => {
+    const plain: Outline = { kind: 'rect', width: 100, height: 60, rx: 0 };
+    expect(rectAgainstOutline(plain, -20, -10, 20, 10)).toBe('in');
+    expect(rectAgainstOutline(plain, -50, -10, 20, 10)).toBe('cross');
+    expect(rectAgainstOutline(plain, 30, -10, 60, 10)).toBe('cross');
+
+    const rounded: Outline = { kind: 'rect', width: 100, height: 60, rx: 20 };
+    // Strictly inside
+    expect(rectAgainstOutline(rounded, -10, -10, 10, 10)).toBe('in');
+    // Inside AABB corner cut-out, strictly outside rounded corner circle centred at (30, 10) r=20
+    expect(rectAgainstOutline(rounded, 46, 26, 49, 29)).toBe('out');
+    // Straddling the rounded corner arc
+    expect(rectAgainstOutline(rounded, 40, 20, 49, 29)).toBe('cross');
+  });
+
+  it('classifies ellipses and cylinders accurately', () => {
+    const ellipse: Outline = { kind: 'ellipse', rx: 50, ry: 30 };
+    expect(rectAgainstOutline(ellipse, -10, -10, 10, 10)).toBe('in');
+    expect(rectAgainstOutline(ellipse, 40, 24, 49, 29)).toBe('out');
+    expect(rectAgainstOutline(ellipse, 20, 10, 49, 29)).toBe('cross');
+
+    const cyl: Outline = { kind: 'cylinder', width: 100, height: 80, ry: 15 };
+    // Strictly inside barrel
+    expect(rectAgainstOutline(cyl, -20, -20, 20, 20)).toBe('in');
+    // Outside top cap curve near AABB corner
+    expect(rectAgainstOutline(cyl, 45, -39, 49, -35)).toBe('out');
+    // Crossing cap curve
+    expect(rectAgainstOutline(cyl, 20, -39, 45, -25)).toBe('cross');
+  });
+
+  it('classifies centered diamonds and general/concave polygons accurately', () => {
+    const diamond: Outline = {
+      kind: 'polygon',
+      points: [
+        { x: 0, y: -40 },
+        { x: 60, y: 0 },
+        { x: 0, y: 40 },
+        { x: -60, y: 0 },
+      ],
+    };
+    expect(rectAgainstOutline(diamond, -10, -10, 10, 10)).toBe('in');
+    expect(rectAgainstOutline(diamond, 40, 25, 55, 38)).toBe('out');
+    expect(rectAgainstOutline(diamond, 20, 10, 50, 30)).toBe('cross');
+
+    // Concave arrow-like polygon with a notch at top-right (0..20, -20..0)
+    const concave: Outline = {
+      kind: 'polygon',
+      points: [
+        { x: -20, y: -20 },
+        { x: 0, y: -20 },
+        { x: 0, y: 0 },
+        { x: 20, y: 0 },
+        { x: 20, y: 20 },
+        { x: -20, y: 20 },
+      ],
+    };
+    // Strictly inside the lower-left lobe
+    expect(rectAgainstOutline(concave, -15, 5, -5, 15)).toBe('in');
+    // Inside the concave cut-out (outside polygon, touching boundary edges at x=0 and y=0)
+    expect(rectAgainstOutline(concave, 0, -15, 15, 0)).toBe('out');
+    // Inside polygon, touching outer boundary edge at x=-20
+    expect(rectAgainstOutline(concave, -20, 5, -5, 15)).toBe('cross');
+    // Concave notch vertex (0,0) pokes strictly into rect
+    expect(rectAgainstOutline(concave, -5, -5, 5, 5)).toBe('cross');
   });
 });

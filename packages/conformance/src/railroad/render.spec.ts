@@ -2,8 +2,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
-import { parseRailroad } from '@mermaid-js/diagram-railroad';
-import { renderRailroadForTest, type RenderedRailroad } from '@mermaid-js/diagram-railroad/testing';
+import { parseRailroad, renderRailroadForTest } from '@mermaid-js/diagram-railroad/testing';
+import type { RenderedRailroad } from '@mermaid-js/diagram-railroad/testing';
 import { astIndex, extents, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgElement, type SvgView } from '../svg-tree.ts';
 import { railroadGateCorpus } from './corpus.ts';

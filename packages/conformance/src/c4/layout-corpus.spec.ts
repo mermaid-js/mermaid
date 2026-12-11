@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutC4 } from '@mermaid-js/diagram-c4';
 import {
+  layoutC4,
   c4LayoutViolations,
   c4TestContext,
   c4TestTheme,

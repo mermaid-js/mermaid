@@ -8,6 +8,7 @@ import {
   type ConfigWarning,
   type MermaidConfig,
 } from './index.ts';
+import { DEFAULT_FONT_FAMILY } from '../text/fonts.ts';
 
 const flowchartDefaults = {
   flowchart: { nodeSpacing: 50, rankSpacing: 50, curve: 'basis', theme: 'redux-color' },
@@ -257,6 +258,7 @@ describe('secure and integrator-only keys', () => {
       output: { cssVariables: false },
       limits: { maxNodes: 1e9 },
       linkSchemes: ['javascript'],
+      imageLabels: true,
     };
     const { config, warnings } = resolve({
       initialize: { secure: [] },
@@ -264,6 +266,7 @@ describe('secure and integrator-only keys', () => {
       directives: [frontMatter],
     });
     expect(config.securityLevel).toBe('strict');
+    expect(config.imageLabels).toBe(false);
     expect(config.maxTextSize).toBe(50000);
     expect(config.maxEdges).toBe(5000);
     expect(config.secure).toEqual(CORE_DEFAULTS.secure);
@@ -346,11 +349,11 @@ describe('unknown, removed and not-yet-ported keys (R-CONF-2, R-CONF-5)', () => 
 
   it("accepts a third-party plugin's own section", () => {
     const { config, warnings } = resolve({
-      pluginDefaults: { zenuml: { width: 1 } } as MermaidConfig,
-      frontMatter: { zenuml: { width: 2 } },
+      pluginDefaults: { customDiagram: { width: 1 } } as MermaidConfig,
+      frontMatter: { customDiagram: { width: 2 } },
     });
     expect(warnings).toEqual([]);
-    expect(config).toHaveProperty('zenuml', { width: 2 });
+    expect(config).toHaveProperty('customDiagram', { width: 2 });
   });
 });
 
@@ -443,13 +446,13 @@ describe('diagram text is sanitised as in v12', () => {
 
   it('does not sanitise a nested themeVariables object outside the top level', () => {
     const { config, warnings } = resolve({
-      pluginDefaults: { zenuml: { themeVariables: {} } } as MermaidConfig,
+      pluginDefaults: { customDiagram: { themeVariables: {} } } as MermaidConfig,
       frontMatter: {
-        zenuml: { themeVariables: { primaryColor: 'color-mix(in srgb, red, blue)' } },
+        customDiagram: { themeVariables: { primaryColor: 'color-mix(in srgb, red, blue)' } },
       },
     });
     expect(config).toHaveProperty(
-      'zenuml.themeVariables.primaryColor',
+      'customDiagram.themeVariables.primaryColor',
       'color-mix(in srgb, red, blue)'
     );
     expect(warnings).toEqual([]);
@@ -545,7 +548,7 @@ describe('the resolved config is frozen (R-ARCH-5)', () => {
 });
 
 describe('CORE_DEFAULTS', () => {
-  it('are the v12.2.0 top-level defaults, with redux-color, layered and 5,000 edges (D31) as the new defaults (securityLevel stays strict per D854)', () => {
+  it('are the v12.2.0 top-level defaults, with redux-color, layered, 5,000 edges (D31) and the Arimo font stack (D895) as the new defaults (securityLevel stays strict per D854)', () => {
     // Read from mermaid@12.2.0's `mermaidAPI.defaultConfig` (objects and functions left out).
     const v12 = {
       theme: 'default',
@@ -580,6 +583,7 @@ describe('CORE_DEFAULTS', () => {
       theme: 'redux-color',
       layout: 'layered',
       lineHops: false, // new in v13, shared by every edge-drawing diagram (D537), off by default (D689)
+      imageLabels: false, // new in v13 (D904): SVG <img> labels, integrator-only, off by default
       markdownAlwaysOn: false, // new in v13: every label read as markdown, off (D799)
       // Core's own swimlane engine: its section's defaults resolve in core (D533, D537).
       swimlane: {
@@ -592,6 +596,7 @@ describe('CORE_DEFAULTS', () => {
         automaticLaneOrdering: false,
       },
       maxEdges: 5000,
+      fontFamily: DEFAULT_FONT_FAMILY, // the one stack of every theme, no trailing `;` (D895)
       fontSize: undefined, // no default, so "not set" can be told from 16 (D620)
       look: undefined, // removed, no default (D153)
       handDrawnSeed: undefined, // the hand-drawn plugin's own key (D303)

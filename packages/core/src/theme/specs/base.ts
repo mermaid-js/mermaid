@@ -7,6 +7,7 @@
  * are v12's constructor literals (#825).
  */
 import type { ThemeSpec } from '../spec.ts';
+import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { BASE_PLOT, BASE_SERIES, LABEL_SCALE } from './palettes.ts';
 import { darkenedScale, gitPalettes, gitSources, hueSources } from './scales.ts';
 import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './geometry.ts';
@@ -27,7 +28,7 @@ const base: ThemeSpec = {
     primaryTextColor: '#333333',
     // v12 invert(background): #0b0b0b.
     lineColor: 'invert(background)',
-    fontFamily: '"trebuchet ms", verdana, arial, sans-serif',
+    fontFamily: DEFAULT_FONT_FAMILY,
     fontSize: '16px',
   },
   tokens: {

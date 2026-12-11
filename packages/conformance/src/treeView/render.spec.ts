@@ -1,13 +1,9 @@
 // cspell:words preorder
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import {
-  detectTreeView,
-  resolveIcon,
-  treeView,
-  type TreeViewIconOptions,
-  type TreeViewModel,
-} from '@mermaid-js/diagram-treeview';
+import { treeView } from '@mermaid-js/diagram-treeview';
+import { detectTreeView, resolveIcon } from '@mermaid-js/diagram-treeview/testing';
+import type { TreeViewIconOptions, TreeViewModel } from '@mermaid-js/diagram-treeview/testing';
 import {
   MermaidError,
   type Mermaid,
