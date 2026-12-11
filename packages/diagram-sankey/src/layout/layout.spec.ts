@@ -59,8 +59,9 @@ describe('sankey layout: d3-sankey as v12 configures it', () => {
     expect(lay(FORK).padding).toBe(27);
     expect(lay(FORK, { showValues: false }).padding).toBe(12);
     expect(lay(FORK, { nodePadding: 30, showValues: false }).padding).toBe(30);
-    // A column of two nodes in 20 px cannot keep 27 apart: d3 pads by the height.
-    expect(lay(FORK, { height: 20 }).padding).toBe(20);
+    // A column of two nodes in 20 px cannot keep 27 apart: padding is capped at half the height
+    // so nodes and links keep visible height instead of collapsing to 0 (#6632).
+    expect(lay(FORK, { height: 20 }).padding).toBe(10);
   });
 
   it('scales node heights so the tallest column fills the extent', () => {
@@ -98,6 +99,23 @@ describe('sankey layout: d3-sankey as v12 configures it', () => {
     expect(ab!.path.to).toEqual({ x: 590, y: ab!.y1 });
     expect(ab!.path.c1).toEqual({ x: 300, y: ab!.y0 });
     expect(ab!.path.c2).toEqual({ x: 300, y: ab!.y1 });
+  });
+
+  it('keeps links proportional when showValues is true with many nodes in a column (#6632)', () => {
+    // 18 sinks in the last layer at default height (400): 17 × 27 = 459 > 400 would collapse ky
+    // to 0 under raw d3 clamping, leaving every link at minLinkWidth (1 px).
+    const rows = [
+      'a,hub,7000',
+      'b,hub,1300',
+      ...Array.from({ length: 18 }, (_, i) => `hub,s${i},${(i + 1) * 100}`),
+    ];
+    const src = `sankey-beta\n${rows.join('\n')}`;
+    const shown = lay(src, { showValues: true });
+    const hidden = lay(src, { showValues: false });
+    // Layer 2 has 18 sinks summing to 17,100; capping padding at half the height leaves 200 px.
+    expect(shown.links[0]!.width).toBeCloseTo((7000 / 17100) * 200, 9);
+    expect(shown.links[0]!.strokeWidth).toBeCloseTo(hidden.links[0]!.strokeWidth, 9);
+    expect(shown.nodes.every((n) => n.y1 - n.y0 > 0)).toBe(true);
   });
 
   it('draws a zero link 1 px wide and never NaN (D394)', () => {

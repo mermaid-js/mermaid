@@ -41,7 +41,16 @@
   numeric string as its number; a negative or non-numeric length, an unknown `nodeAlignment` or
   `labelStyle` and a value of the wrong type lay out with the default and warn
   `SANKEY_CONFIG_INVALID`, once per key (v12 passed them to d3 as they were: a negative
-  `nodePadding` overlapped nodes, and a string one was concatenated with 15). A `linkColor` or
+  `nodePadding` overlapped nodes, and a string one was concatenated with 15). Vertical padding
+  between nodes in a column is now capped on purpose at half the vertical extent across the
+  tallest column's gaps (`height / (2 * (maxNodes - 1))`, #6632) so padding cannot consume the
+  full height and drive the vertical scale factor to 0 (v12's d3-sankey clamped only to
+  `height / (maxNodes - 1)`, collapsing all node heights and link widths to 0 whenever total
+  padding reached `height`); links whose proportional width is subpixel may still be drawn at the
+  renderer's 1 px minimum regardless of `showValues`. This also changes v12 layout for diagrams
+  that did not collapse — for
+  example, with an effective `nodePadding` of 27 px, a 400 px extent and 10 nodes in the tallest
+  column, padding becomes `400 / (2 * 9)` ≈ 22.22 px where v12 kept 27 px. A `linkColor` or
   `nodeColors` value that fails the colour check, a misspelt colour included (D690), is dropped,
   the default drawn (the gradient, or the node's next Tableau10 colour), with one
   `SANKEY_COLOR_INVALID` warning per render naming each. `useWidth` is ignored (v12's
