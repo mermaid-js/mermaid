@@ -8,7 +8,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { assertLoadedOnly, installApp, recordScripts, serveDir } from './harness/index.ts';
+import { installApp, recordScripts, serveDir } from './harness/index.ts';
 import type { InstalledApp, StaticServer } from './harness/index.ts';
 
 test.describe.configure({ timeout: 180_000 });
@@ -58,6 +58,27 @@ function allScripts(page: Page): string[] {
   return urls;
 }
 
+/**
+ * CDN builds ship no source maps (mermaid-js/mermaid-v13#1718), so verify lazy loading by the
+ * deterministic CDN chunk filenames (`chunks/diagram-<id>.mjs` and shared `chunks/chunk-*.mjs`).
+ */
+function assertCdnScriptsOnly(
+  paths: readonly string[],
+  expected: { loader?: boolean; diagrams: readonly string[] }
+): void {
+  const required = [
+    ...(expected.loader ? ['/mermaid/dist/mermaid.min.js'] : []),
+    '/mermaid/dist/mermaid.esm.min.mjs',
+    ...expected.diagrams.map((d) => `/mermaid/dist/chunks/diagram-${d}.mjs`),
+  ];
+  const allowed = new Set(required);
+  const extra = paths.filter(
+    (p) => !allowed.has(p) && !/^\/mermaid\/dist\/chunks\/chunk-[A-Za-z0-9_-]+\.mjs$/.test(p)
+  );
+  expect(extra, `unexpected CDN scripts:\n${paths.join('\n')}`).toEqual([]);
+  expect(paths).toEqual(expect.arrayContaining(required));
+}
+
 /** What the pages reach as `globalThis.mermaid` (the loader's stand-in, then the module). */
 interface PageMermaid {
   initialize(config: Record<string, unknown>): void;
@@ -97,17 +118,7 @@ test('the classic mermaid.min.js tag renders a flowchart with startOnLoad, loadi
   expect(scripts.length).toBeGreaterThan(2);
   for (const url of scripts)
     expect(url.startsWith(`${s.cdn.origin}/mermaid/dist/`), url).toBe(true);
-  expect(fromCdn.all).toEqual(
-    expect.arrayContaining([
-      '/mermaid/dist/mermaid.min.js',
-      '/mermaid/dist/mermaid.esm.min.mjs',
-      '/mermaid/dist/chunks/diagram-flowchart.mjs',
-    ])
-  );
-  assertLoadedOnly(join(s.app.dir, 'node_modules'), fromCdn.all, {
-    diagrams: ['flowchart'],
-    required: ['flowchart'],
-  });
+  assertCdnScriptsOnly(fromCdn.all, { loader: true, diagrams: ['flowchart'] });
 });
 
 test('cdnBase in front matter or %%{init}%% warns as a secure key and leads to no request', async ({
@@ -225,14 +236,5 @@ test('data-cdn-base loads the whole build from the mirror, with no module loaded
     expect(url.startsWith(`${s.other.origin}/mermaid/dist/`), url).toBe(true);
   const paths = scripts.map((u) => new URL(u).pathname);
   expect(new Set(paths).size, paths.join('\n')).toBe(paths.length);
-  expect(fromOther.all).toEqual(
-    expect.arrayContaining([
-      '/mermaid/dist/mermaid.esm.min.mjs',
-      '/mermaid/dist/chunks/diagram-flowchart.mjs',
-    ])
-  );
-  assertLoadedOnly(join(s.app.dir, 'node_modules'), fromOther.all, {
-    diagrams: ['flowchart'],
-    required: ['flowchart'],
-  });
+  assertCdnScriptsOnly(fromOther.all, { diagrams: ['flowchart'] });
 });

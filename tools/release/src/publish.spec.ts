@@ -100,6 +100,53 @@ describe('packAll (this workspace)', () => {
       /TEST SUPPORT in @mermaid-js\/diagram-x.*\n(?:.*\n)*.*dist\/layout\/invariants\.js/
     );
   });
+
+  it('refuses a tarball with a .map file or a sourceMappingURL comment (mermaid-js/mermaid-v13#1718)', () => {
+    const fake = mkdtempSync(join(tmpdir(), 'release-root-'));
+    const dir = join(fake, 'packages', 'pkg-x');
+    mkdirSync(join(dir, 'dist'), { recursive: true });
+    writeFileSync(join(fake, 'LICENSE'), 'MIT\n');
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({
+        name: '@mermaid-js/pkg-x',
+        version: '13.0.0-beta.1',
+        files: ['dist'],
+        exports: { '.': './dist/index.js' },
+      })
+    );
+    writeFileSync(join(dir, 'dist', 'index.js'), 'export {};\n');
+    const outDir = mkdtempSync(join(tmpdir(), 'release-pack-'));
+    expect(packAll(fake, { target: 'public', outDir }).map((p) => p.name)).toEqual([
+      '@mermaid-js/pkg-x',
+    ]);
+
+    writeFileSync(join(dir, 'dist', 'index.js.map'), '{"version":3,"sources":[]}\n');
+    expect(() => packAll(fake, { target: 'public', outDir })).toThrow(
+      /SOURCE MAP in @mermaid-js\/pkg-x.*\n.*dist\/index\.js\.map/
+    );
+
+    const fakeComment = mkdtempSync(join(tmpdir(), 'release-root-'));
+    const dirComment = join(fakeComment, 'packages', 'pkg-y');
+    mkdirSync(join(dirComment, 'dist'), { recursive: true });
+    writeFileSync(join(fakeComment, 'LICENSE'), 'MIT\n');
+    writeFileSync(
+      join(dirComment, 'package.json'),
+      JSON.stringify({
+        name: '@mermaid-js/pkg-y',
+        version: '13.0.0-beta.1',
+        files: ['dist'],
+        exports: { '.': './dist/index.mjs' },
+      })
+    );
+    writeFileSync(
+      join(dirComment, 'dist', 'index.mjs'),
+      'export {};\n//# sourceMappingURL=index.mjs.map\n'
+    );
+    expect(() => packAll(fakeComment, { target: 'public', outDir })).toThrow(
+      /SOURCE MAP in @mermaid-js\/pkg-y.*\n.*dist\/index\.mjs \(sourceMappingURL\)/
+    );
+  });
 });
 
 describe('publishAll', () => {
