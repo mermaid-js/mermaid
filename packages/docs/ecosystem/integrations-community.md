@@ -275,7 +275,7 @@ Communication tools and platforms
   - [Rendering Mermaid graphs](https://github.com/elixir-lang/ex_doc#rendering-mermaid-graphs)
 - [MarkChart: Preview Mermaid diagrams on macOS](https://markchart.app/)
 - [mermaid-isomorphic](https://github.com/remcohaszing/mermaid-isomorphic)
-- [mermaid-lint: Validate Mermaid diagrams in Markdown with the official parser, in CI and editors](https://github.com/jasonworden/mermaid-lint)
+- [mermaid-lint: Validate Mermaid diagrams in Markdown with the official parser, in CI and editors](https://jasonworden.com/mermaid-lint)
 - [mermaid-server: Generate diagrams using a HTTP request](https://github.com/TomWright/mermaid-server)
 - [NiceGUI: Let any browser be the frontend of your Python code](https://nicegui.io) ✅
   - [ui.mermaid(...)](https://nicegui.io/documentation/mermaid)
