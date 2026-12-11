@@ -6,7 +6,7 @@
  * the rest fill cells row by row, `grid.columns` wide (or `ceil(sqrt(n))` when it is 0). Each
  * cursor starts at 1 and only moves forward. Siblings that name one cell stack in it.
  */
-import { MermaidError } from '../../pipeline/errors.ts';
+import { MermaidError } from '@mermaid-js/core';
 import type { GridPlacement } from './placements.ts';
 import type { GridSettings, HorizontalAlign, VerticalAlign } from './settings.ts';
 

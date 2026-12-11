@@ -19,7 +19,7 @@
  * warns once (`GRID_ROUTE_BUDGET_EXHAUSTED`). Where there is no route at all, the layout rejects with
  * `GRID_ROUTE_NOT_FOUND`.
  */
-import { MermaidError } from '../../pipeline/errors.ts';
+import { MermaidError } from '@mermaid-js/core';
 import type {
   LayoutContext,
   LayoutEdge,
@@ -27,7 +27,7 @@ import type {
   LayoutModel,
   LayoutModelEdge,
   Side,
-} from '../types.ts';
+} from '@mermaid-js/core/layout';
 import { route, toRoute, type Rect } from './edges.ts';
 import { buildLattice, isLevel, mark, type Lattice } from './lattice.ts';
 import { CORNER, latticeLines, SLOT, type Demand } from './lines.ts';

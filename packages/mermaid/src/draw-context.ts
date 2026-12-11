@@ -267,6 +267,12 @@ function warnLayout(
       code: 'TIDY_TREE_NOT_INSTALLED',
       message: `Layout "${name}" needs @mermaid-js/layout-tidy-tree, which is not registered; ${using}.`,
     });
+  } else if (found.state === 'grid') {
+    // Spec #1704 (#1711, mirrors D173): `mermaid` names the package; core never does (D153).
+    warn({
+      code: 'GRID_NOT_INSTALLED',
+      message: `Layout "${name}" needs @mermaid-js/layout-grid, which is not registered; ${using}.`,
+    });
   }
 }
 
