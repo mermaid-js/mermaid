@@ -237,7 +237,7 @@ mermaid.initialize({
 const { svg } = await mermaid.render('diagram', 'flowchart LR\n  A[Привет] --> B[Γεια]');
 ```
 
-If you use `renderSync()` with `fontTables`, call `await mermaid.prepare(text)` (or `await mermaid.preload({ types: ['flowchart'] })`) first so the lazy font-table reader and diagram plugin are loaded.
+If you use `renderSync()` with `fontTables`, call `await mermaid.prepare(text, options)` before `mermaid.renderSync(text, options)` so the lazy font-table reader and diagram plugin are loaded for those options. For tables supplied through `initialize()`, `await mermaid.preload({ types: ['flowchart'] })` also loads them ahead of time.
 
 ## Limits
 

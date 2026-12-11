@@ -50,33 +50,57 @@ function b64ToUtf8(b64: string): string {
   return new TextDecoder().decode(bytes);
 }
 
-async function main(): Promise<void> {
+const errorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+// Read raw: the base64 may hold `+`, which URLSearchParams would turn into a space.
+const graphParam = (): string | undefined => /[?&]graph=([^&]*)/.exec(location.search)?.[1];
+
+const toBlocks = (code: string | string[]): readonly { code: string; id: string }[] =>
+  Array.isArray(code)
+    ? code.map((c, i) => ({ code: c, id: `block${i}` }))
+    : [{ code, id: 'block' }];
+
+const themeOf = (theme: unknown, first?: { code: string }): unknown =>
+  theme ?? /^\s*theme:\s*([\w-]+)/m.exec(first ? first.code : '')?.[1];
+
+async function loadArimo(): Promise<string | undefined> {
   // Wait for Arimo before exposing `window.v13` or rendering any fixture (D895, mermaid-js/mermaid-v13#1692).
   try {
     await waitForArimo();
+    return undefined;
+  } catch (error) {
+    return errorMessage(error);
   } finally {
     window.v13 = api;
   }
-  // Read raw: the base64 may hold `+`, which URLSearchParams would turn into a space.
-  const graph = /[?&]graph=([^&]*)/.exec(location.search)?.[1];
-  if (!graph) return;
+}
+
+async function renderGraph(graph: string): Promise<void> {
   const obj = JSON.parse(b64ToUtf8(decodeURIComponent(graph))) as GraphObject;
   const { cssVariables, measurer, ...config } = obj.mermaid ?? {};
-  const blocks = Array.isArray(obj.code)
-    ? obj.code.map((code, i) => ({ code, id: `block${i}` }))
-    : [{ code: obj.code, id: 'block' }];
-  const theme = config.theme ?? /^\s*theme:\s*([\w-]+)/m.exec(blocks[0]?.code ?? '')?.[1];
-  if (theme === 'dark') document.body.classList.add('dark');
+  const blocks = toBlocks(obj.code);
+  if (themeOf(config.theme, blocks[0]) === 'dark') document.body.classList.add('dark');
+  for (const { code, id } of blocks) {
+    const { div } = await api.mount(code, { config, cssVariables, measurer, idPrefix: id });
+    div.id = id;
+  }
+  // Wait for any non-Latin Arimo unicode-range subsets triggered by the rendered glyphs.
+  await document.fonts.ready;
+}
+
+async function main(): Promise<void> {
+  const fontError = await loadArimo();
+  const graph = graphParam();
+  if (!graph) return;
   try {
-    for (const { code, id } of blocks) {
-      const { div } = await api.mount(code, { config, cssVariables, measurer, idPrefix: id });
-      div.id = id;
+    if (fontError !== undefined) {
+      window.renderError = fontError;
+      return;
     }
-    // Wait for any non-Latin Arimo unicode-range subsets triggered by the rendered glyphs.
-    await document.fonts.ready;
+    await renderGraph(graph);
   } catch (error) {
-    window.renderError = error instanceof Error ? error.message : String(error);
-    throw error;
+    window.renderError = errorMessage(error);
   } finally {
     window.rendered = true;
   }

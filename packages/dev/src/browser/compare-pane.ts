@@ -94,7 +94,7 @@ interface NpmMermaid {
 }
 
 async function loadRenderer(bundle: PaneBundle): Promise<Renderer> {
-  await waitForArimo();
+  await waitForArimo().catch(() => undefined);
   if (bundle.kind === 'dev') {
     const module = (await import(/* @vite-ignore */ bundle.url)) as typeof DevBundleModule;
     const instance = module.createMermaid();

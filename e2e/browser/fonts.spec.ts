@@ -93,8 +93,24 @@ test('openHarness waits for Arimo before exposing window.v13', async ({ page }) 
   await assertArimoLoaded(page);
 });
 
+test('a font load failure records window.renderError and signals window.rendered', async ({
+  page,
+}) => {
+  const pageErrors: Error[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err));
+  await page.route('**/fonts/arimo-*.woff*', (route) => route.abort());
+
+  await page.goto(mermaidUrl('flowchart LR\n  A[Alpha] --> B[Beta]', {}, false));
+  await page.waitForFunction(() => window.rendered === true);
+
+  const renderError = await page.evaluate(() => window.renderError);
+  expect(renderError).toBeTruthy();
+  expect(pageErrors).toEqual([]);
+});
+
 declare global {
   interface Window {
     rendered?: boolean;
+    renderError?: string;
   }
 }
