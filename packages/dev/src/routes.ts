@@ -4,7 +4,9 @@
  * - `GET /` → links to the Dev Explorer and the e2e page;
  * - `POST /node-render` `{ code, options }` → the same adapter's output rendered in Node, for
  *   the Node-vs-browser equality spec (bodies over `MAX_BODY_BYTES` are a 413);
- * - `GET /fonts/<file>` → the `@fontsource/noto-sans-sc` files, for the late-font spec;
+ * - `GET /fonts/<file>` → `/fonts/arimo.css` plus the `@fontsource/arimo` and
+ *   `@fontsource/noto-sans-sc` font files, for the default font stack (D895) and the late-font
+ *   spec;
  * - `GET /gallery[?themes=neo,neo-dark]` → the theme gallery (R-TEST-6) of every baseline, built
  *   on request, in all themes or the listed ones (an unknown theme is a 400);
  * - `GET /smoke.mjs` → the smoke bundle (`smoke:build`), for the browser and worker smoke renders.
@@ -18,11 +20,18 @@ import { renderDiagram, type RenderOptions } from './adapter.ts';
 import { galleryFixtures, REPO_ROOT } from './fixtures.ts';
 import { buildGallery } from './gallery.ts';
 
+const require = createRequire(import.meta.url);
 const SMOKE = join(import.meta.dirname, '..', 'dist', 'smoke', 'smoke.mjs');
-const FONTS = join(
-  dirname(createRequire(import.meta.url).resolve('@fontsource/noto-sans-sc/package.json')),
-  'files'
-);
+const ARIMO_ROOT = dirname(require.resolve('@fontsource/arimo/package.json'));
+const NOTO_ROOT = dirname(require.resolve('@fontsource/noto-sans-sc/package.json'));
+const FONT_DIRS = [join(ARIMO_ROOT, 'files'), join(NOTO_ROOT, 'files')] as const;
+// Only 400 and 700 (normal and italic) are declared so weight 600 in the redux themes maps to
+// 700, matching the table measurer (which treats weight >= 600 as bold).
+const ARIMO_CSS = ['400.css', '400-italic.css', '700.css', '700-italic.css']
+  .map((file) =>
+    readFileSync(join(ARIMO_ROOT, file), 'utf8').replaceAll('url(./files/', 'url(/fonts/')
+  )
+  .join('\n');
 
 export interface Route {
   /** The pathname to match: exact, or, with `prefix`, every pathname starting with it. */
@@ -155,7 +164,23 @@ export const builtInRoutes: readonly Route[] = [
     prefix: true,
     method: 'GET',
     handle: (_req, res, url) => {
-      const file = join(FONTS, basename(url.pathname));
+      const name = basename(url.pathname);
+      if (name === 'arimo.css') {
+        res.writeHead(200, {
+          'content-type': 'text/css; charset=utf-8',
+          'cache-control': 'no-store',
+        });
+        res.end(ARIMO_CSS);
+        return;
+      }
+      if (!name.endsWith('.woff2') && !name.endsWith('.woff')) {
+        res.writeHead(404, { 'content-type': 'text/plain' });
+        res.end();
+        return;
+      }
+      const file =
+        FONT_DIRS.map((dir) => join(dir, name)).find((candidate) => existsSync(candidate)) ??
+        join(FONT_DIRS[0], name);
       sendFile(res, file, file.endsWith('.woff2') ? 'font/woff2' : 'font/woff');
     },
   },
