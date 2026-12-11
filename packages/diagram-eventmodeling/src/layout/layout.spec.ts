@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
-import type { Theme } from '@mermaid-js/core/theme';
+import { Style, type Measurer } from '@mermaid-js/core/text';
+import type { Theme, ThemeName } from '@mermaid-js/core/theme';
 import { EVENTMODELING_CONFIG_INVALID } from '../codes.ts';
 import { eventModelTestContext, eventModelTestTheme } from '../test-context.ts';
 import { frame, halfEm, model } from './layout.fixtures.ts';
@@ -9,11 +10,12 @@ import { layoutEventModel } from './layout.ts';
 import type { EventModel } from '../model.ts';
 import type { EventModelLayout } from './types.ts';
 
-// Worked by hand with the half-em measurer at the default theme's 16 px: a character is 8 wide,
-// a line 16 high. A box with short text is `80 + 20` square.
+// Worked by hand with the half-em measurer at the classic theme's 16 px (v12's `default`, whose
+// geometry this is): a character is 8 wide, a line 16 high. A box with short text is `80 + 20`
+// square.
 let theme: Theme;
 beforeAll(async () => {
-  theme = await eventModelTestTheme();
+  theme = await eventModelTestTheme('classic');
 });
 
 function lay(m: EventModel, section: Record<string, unknown> = {}, warn?: (w: Warning) => void) {
@@ -30,7 +32,79 @@ describe('layoutEventModel', () => {
   it('measures in the theme font', () => {
     const l = lay(model(frame('ui', 'A')));
     expect(l.font).toEqual({ family: theme.value('fontFamily'), size: 16, weight: 400 });
+    // v12's literals, which the theme table holds: `rx 3`, bold lane labels at the font size.
     expect(l.radius).toBe(3);
+    expect(l.laneRadius).toBe(3);
+    expect(l.laneFont).toEqual(l.font);
+    expect(l.laneSpacing).toBe(0);
+    expect(l.nameWeight).toBeUndefined();
+    expect(l.boxes[0]?.name.text.lines[0]?.[0]).toMatchObject({ text: 'A', bold: true });
+  });
+
+  describe('in the weights and sizes the theme sets (D909)', () => {
+    /** Half an em a character, twice that in bold (the run style, or a font weight from 600). */
+    const boldTwice: Measurer = {
+      ...halfEm,
+      id: 'bold-twice',
+      width: (text, font, style = 0) =>
+        halfEm.width(text, font, style) * (style & Style.Bold || font.weight >= 600 ? 2 : 1),
+    };
+    const layIn = async (name: ThemeName, vars?: Record<string, unknown>) =>
+      layoutEventModel(
+        model(frame('ui', 'Abcdefghijkl')),
+        eventModelTestContext(await eventModelTestTheme(name, vars), {}, boldTwice)
+      );
+
+    it('measures a bold name and lane label bold, as v12 drew them', async () => {
+      for (const name of ['classic', 'redux-color', 'neo'] as const) {
+        const l = await layIn(name);
+        const size = l.font.size;
+        // 12 characters, each a whole em in bold, in a box 20 wider and its 20 of padding.
+        expect(l.boxes[0]?.name.width, name).toBe(12 * size);
+        expect(l.boxes[0]?.width, name).toBe(12 * size + 40);
+        // 'UI/Automation': 13 characters.
+        expect(l.lanes[0]?.label.width, name).toBe(13 * size);
+        expect(l.radius, name).toBe(3);
+      }
+    });
+
+    it('measures the indigo name plain and its lane label at 12 px, 600, spaced 0.4', async () => {
+      for (const name of ['default', 'dark'] as const) {
+        const l = await layIn(name);
+        const size = l.font.size;
+        const [box] = l.boxes;
+        expect(box?.name.width, name).toBe(6 * size);
+        expect(box?.width, name).toBe(6 * size + 40);
+        expect(box?.name.text.lines[0]?.[0]?.bold, name).toBeFalsy();
+        expect(l.nameWeight, name).toBeUndefined();
+        expect(l.laneFont, name).toEqual({ family: l.font.family, size: 12, weight: 600 });
+        expect(l.laneSpacing, name).toBe(0.4);
+        // 13 characters, a whole em of 12 each at weight 600, and 0.4 after each.
+        const [lane] = l.lanes;
+        expect(lane?.label.width, name).toBeCloseTo(13 * 12 + 13 * 0.4, 10);
+        expect(lane?.label.text.lines[0]?.[0]?.bold, name).toBeFalsy();
+        // Its first baseline stays at v12's label point.
+        expect(lane?.label.y, name).toBeCloseTo(30 - 12 * 0.8, 10);
+        expect([l.radius, l.laneRadius], name).toEqual([8, 10]);
+      }
+    });
+
+    it("measures in an author's weights", async () => {
+      const bold = await layIn('default', {
+        emNameFontWeight: 'bold',
+        emSwimlaneLabelFontWeight: 'bold',
+      });
+      expect(bold.boxes[0]?.name.width).toBe(12 * bold.font.size);
+      expect(bold.boxes[0]?.name.text.lines[0]?.[0]).toMatchObject({ bold: true });
+      expect(bold.laneFont.weight).toBe(400);
+      expect(bold.lanes[0]?.label.text.lines[0]?.[0]).toMatchObject({ bold: true });
+      const numbered = await layIn('classic', { emNameFontWeight: 500 });
+      expect(numbered.nameWeight).toBe(500);
+      expect(numbered.boxes[0]?.name.width).toBe(6 * numbered.font.size);
+      const heavy = await layIn('classic', { emNameFontWeight: '700' });
+      expect(heavy.nameWeight).toBe(700);
+      expect(heavy.boxes[0]?.name.width).toBe(12 * heavy.font.size);
+    });
   });
 
   it('places one box at x 250 in a lane 130 high (v12)', () => {

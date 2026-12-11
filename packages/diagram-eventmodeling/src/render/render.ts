@@ -13,7 +13,13 @@
 // `->>`'s id) and `data-id`; an inferred relation's path, the lanes (`lane:<index>`), the heads,
 // rects and texts carry `data-id` only (pitfall 12).
 import type { RenderContext } from '@mermaid-js/core';
-import { rotate, type Attrs, type PathData, type SvgWriter } from '@mermaid-js/core/svg';
+import {
+  checkStyle,
+  rotate,
+  type Attrs,
+  type PathData,
+  type SvgWriter,
+} from '@mermaid-js/core/svg';
 import type { CurveKind } from '@mermaid-js/shared/svg/route';
 import { openSvgRoot, type PaletteTint } from '@mermaid-js/shared/svg/document';
 import { eventModelingUseMaxWidth } from '../config.ts';
@@ -25,6 +31,7 @@ import type {
   PlacedLabel,
 } from '../layout/index.ts';
 import { headAt } from '../layout/index.ts';
+import { FONT_WEIGHT } from '../layout/metrics.ts';
 import type { EventModel } from '../model.ts';
 import { curvedRelation, keepsItsRoute, relationCurve } from './curve.ts';
 import { paints, type Paints } from './paint.ts';
@@ -48,9 +55,10 @@ export function renderEventModel(
   );
   openRoot(model, layout, ctx, w);
   const font: Attrs = { 'font-size': layout.font.size };
+  const laneFont = laneLabelFont(layout);
   for (const [k, lane] of layout.lanes.entries())
-    drawLane(lane, layout.radius, paint.laneSlot?.(k), paint, font, w);
-  for (const box of layout.boxes) drawBox(box, layout.radius, paint, font, w);
+    drawLane(lane, layout.laneRadius, paint.laneSlot?.(k), paint, laneFont, w);
+  for (const box of layout.boxes) drawBox(box, layout, paint, font, w);
   // Once per render: `undefined` is today's look (no curve key set), not a curve kind.
   const curve = relationCurve(ctx.config, ctx.warn);
   for (const relation of layout.relations) drawRelation(relation, paint, w, curve);
@@ -60,6 +68,24 @@ export function renderEventModel(
 /** A placed label, centred on its box, as core's label layout set it. */
 function label(w: SvgWriter, p: PlacedLabel, attrs: Attrs): void {
   w.label(p.text, p.x + p.width / 2, p.y + p.height / 2, attrs);
+}
+
+/** A numeric font weight as a checked attribute value; nothing for the font's normal weight. */
+const weightAttr = (weight: number | undefined): Attrs['font-weight'] =>
+  weight === undefined || weight === FONT_WEIGHT
+    ? undefined
+    : checkStyle([`font-weight:${weight}`]).text['font-weight'];
+
+/**
+ * The lane label's text attributes: its size, and its weight and letter spacing where the theme
+ * sets them (a bold label carries its weight in its runs, as in v12).
+ */
+function laneLabelFont({ laneFont, laneSpacing }: EventModelLayout): Attrs {
+  return {
+    'font-size': laneFont.size,
+    'font-weight': weightAttr(laneFont.weight),
+    'letter-spacing': laneSpacing === 0 ? undefined : laneSpacing,
+  };
 }
 
 /** A lane (`renderD3Swimlane`): the rect from x 0, then the bold label from (30, y + 30). */
@@ -89,7 +115,12 @@ function drawLane(
   // `layout: swimlane` (#1426 prototype): centred on `labelAt`, turned −90°.
   if (lane.turned) {
     const { x, y } = lane.labelAt;
-    w.label(text, x, y, { 'data-id': id, fill: paint.text, transform: rotate(-90, x, y), ...font });
+    w.label(text, x, y, {
+      'data-id': id,
+      fill: paint.laneText,
+      transform: rotate(-90, x, y),
+      ...font,
+    });
     w.close();
     return;
   }
@@ -100,7 +131,7 @@ function drawLane(
     lane.label.y + text.height / 2,
     {
       'data-id': id,
-      fill: paint.text,
+      fill: paint.laneText,
       ...font,
     }
   );
@@ -110,7 +141,7 @@ function drawLane(
 /** A box (`renderD3Box`): the rect in its kind's colours, the bold name, then the data. */
 function drawBox(
   box: EventModelBoxLayout,
-  radius: number,
+  { radius, nameWeight }: EventModelLayout,
   paint: Paints,
   font: Attrs,
   w: SvgWriter
@@ -128,15 +159,17 @@ function drawBox(
     height: box.height,
     fill: kind.fill,
     stroke: kind.stroke,
+    'stroke-width': paint.boxStrokeWidth,
   });
   const ink = { 'data-id': id, fill: paint.text, ...font };
-  label(w, box.name, ink);
+  label(w, box.name, { ...ink, 'font-weight': weightAttr(nameWeight) });
   if (box.data) label(w, box.data, ink);
   w.close();
 }
 
 /**
- * A relation (`renderD3Relation`): the line, fill `none`, stroke `emRelationStroke` 1 wide, and
+ * A relation (`renderD3Relation`): the line, fill `none`, stroke `emRelationStroke`
+ * `emRelationStrokeWidth` wide (v12 1), and
  * v12's marker as an inline polygon in `emArrowhead`. With a curve set (D760) the line is drawn
  * by the shared `routePath` and the head follows the end of that path; a self relation, and
  * every relation with no curve set, is drawn from the layout's points and head.
@@ -157,7 +190,7 @@ function drawRelation(
     d: routed?.d ?? polyline(r, w),
     fill: 'none',
     stroke: paint.relation,
-    'stroke-width': 1,
+    'stroke-width': paint.relationStrokeWidth,
   });
   const head = routed ? headAt({ x: routed.ex, y: routed.ey }, routed.edx, routed.edy) : r.head;
   w.leaf('polygon', {

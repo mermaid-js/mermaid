@@ -17,9 +17,72 @@
  * `redux-dark` and `redux-dark-color` take the dark ones, where v12 drew those six themes with
  * `default`'s pastels and `#000` arrows (no `em*` there): T5 lists each in `DIFFERENCES`
  * (D333(b)).
+ *
+ * The sizes, radii and weights v12 wrote as literals are tokens of the classic entry (`V12_TOKENS`),
+ * so every family draws them as v12 did until its own entry says otherwise. The indigo family
+ * does (`INDIGO`, D909).
  */
-import type { DiagramThemeTable } from '@mermaid-js/core/theme';
+import type { DiagramThemeFamily, DiagramThemeTable } from '@mermaid-js/core/theme';
+import { slotOutline, slotTint } from '@mermaid-js/shared/theme/tint';
 import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
+
+/** v12's literals (`renderer.ts`): `rx 3`, lines 1 wide, bold names and lane labels. */
+const V12_TOKENS = {
+  emBoxRadius: 3,
+  emSwimlaneRadius: 3,
+  emBoxStrokeWidth: 1,
+  emRelationStrokeWidth: 1,
+  emNameFontWeight: 'bold',
+  emSwimlaneLabelFontWeight: 'bold',
+  emSwimlaneLabelLetterSpacing: 0,
+} as const;
+
+/** The palette slots of the three kinds that take a colour in the indigo family (D909). */
+const COMMAND_SLOT = 10;
+const EVENT_SLOT = 2;
+const READ_MODEL_SLOT = 4;
+
+/**
+ * The indigo family (D909), over the classic entries. A screen and a processor are the theme's
+ * box (`mainBkg`, `nodeBorder`); a command, an event and a read model are tint and outline in
+ * sky, orange and green. Rounder boxes and lanes, lines 1.5 wide, names in the normal weight,
+ * and small, spaced lane labels in a muted ink on a lane tuned by eye for each page (literals).
+ */
+const INDIGO: DiagramThemeFamily = {
+  fallback: 'redux',
+  rules: {
+    emUiFill: 'mainBkg',
+    emUiStroke: 'nodeBorder',
+    emProcessorFill: 'mainBkg',
+    emProcessorStroke: 'nodeBorder',
+    emCommandFill: slotTint(COMMAND_SLOT),
+    emCommandStroke: slotOutline(COMMAND_SLOT),
+    emEventFill: slotTint(EVENT_SLOT),
+    emEventStroke: slotOutline(EVENT_SLOT),
+    emReadModelFill: slotTint(READ_MODEL_SLOT),
+    emReadModelStroke: slotOutline(READ_MODEL_SLOT),
+    emSwimlaneBackgroundOdd: '#fafafc',
+    emSwimlaneBackgroundStroke: '#e9eaf4',
+    emSwimlaneLabelColor: '#5b5e78',
+  },
+  tokens: {
+    emBoxRadius: 8,
+    emSwimlaneRadius: 10,
+    emBoxStrokeWidth: 1.5,
+    emRelationStrokeWidth: 1.5,
+    emNameFontWeight: 'normal',
+    emSwimlaneLabelFontSize: 12,
+    emSwimlaneLabelFontWeight: 600,
+    emSwimlaneLabelLetterSpacing: 0.4,
+  },
+  dark: {
+    rules: {
+      emSwimlaneBackgroundOdd: '#191a28',
+      emSwimlaneBackgroundStroke: '#2a2c45',
+      emSwimlaneLabelColor: '#a9acd0',
+    },
+  },
+};
 
 export const theme: DiagramThemeTable = {
   vars: THEME_VARIABLE_TABLE,
@@ -40,12 +103,18 @@ export const theme: DiagramThemeTable = {
       emRelationStroke: 'canvasLineColor',
       emArrowhead: 'emRelationStroke',
       emTextColor: 'textColor',
+      // A lane label is the text, at the theme's font size, unless a family says otherwise.
+      emSwimlaneLabelColor: 'emTextColor',
+      emSwimlaneLabelFontSize: 'fontSize',
     },
   },
   families: {
     classic: {
+      tokens: V12_TOKENS,
       dark: {
-        values: {
+        // Rules, not values, although each is a literal: a value beats every rule, and so would
+        // beat the rules of a family that falls back to this one (indigo's kind colours).
+        rules: {
           emUiFill: '#2d2d2d',
           emUiStroke: '#555555',
           // khroma's lighten(#5a3d5c, 10) and the others: hsl(296.13, 20.26%, 40%) and so on.
@@ -57,14 +126,13 @@ export const theme: DiagramThemeTable = {
           emCommandStroke: '#5c6d8c',
           emEventFill: '#7c5f3e',
           emEventStroke: '#8c755c',
-        },
-        rules: {
           emSwimlaneBackgroundOdd: 'lightenHsl(background, 5%)',
           emSwimlaneBackgroundStroke: 'lightenHsl(background, 12%)',
         },
       },
     },
     redux: { fallback: 'classic' },
+    indigo: INDIGO,
     neo: { fallback: 'classic' },
   },
 };
