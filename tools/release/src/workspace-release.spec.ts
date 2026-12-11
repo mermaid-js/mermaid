@@ -124,8 +124,11 @@ describe('published packages in this workspace', () => {
 
   it('mermaid exports its CDN bundle files', () => {
     const mermaid = readRawManifest(join(ROOT, 'packages', 'mermaid'));
-    expect(mermaid.exports?.['./dist/mermaid.esm.min.mjs']).toBe('./dist/mermaid.esm.min.mjs');
+    expect(mermaid.exports?.['./dist/mermaid.js']).toBe('./dist/mermaid.js');
     expect(mermaid.exports?.['./dist/mermaid.min.js']).toBe('./dist/mermaid.min.js');
+    expect(mermaid.exports?.['./dist/mermaid.esm.mjs']).toBe('./dist/mermaid.esm.mjs');
+    expect(mermaid.exports?.['./dist/mermaid.esm.min.mjs']).toBe('./dist/mermaid.esm.min.mjs');
+    expect(mermaid.exports?.['./dist/mermaid.core.mjs']).toBe('./dist/mermaid.core.mjs');
   });
 
   it('language-server requires at least the Node version its runtime dependencies require', () => {

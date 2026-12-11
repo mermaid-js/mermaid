@@ -1118,7 +1118,7 @@ properties:
       load from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL
       resolves against `document.baseURI`; query and hash are dropped. A base other than that
       directory loads a second copy of the shared core chunks and warns: to move the whole
-      build, put `data-cdn-base` on the `mermaid.min.js` tag instead. Integrator-only: diagram
+      build, load `mermaid.esm.min.mjs` itself from that mirror instead. Integrator-only: diagram
       text cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).
     type: string
     x-mermaid:

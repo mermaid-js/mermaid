@@ -1,15 +1,19 @@
 /**
- * The CDN build (D162, D163; spec #218 T6), run by `mermaid`'s `build` script after `tsc`:
+ * The standard CDN build (D910, amending D162; D163), run by `mermaid`'s `build` script after `tsc`:
  *
- * - `dist/mermaid.esm.min.mjs`: `src/cdn.ts` as minified ESM. Every module `mermaid` imports
+ * - `dist/mermaid.esm.min.mjs`: `src/cdn.ts` as minified lazy ESM. Every module `mermaid` imports
  *   lazily (each diagram package, its `ascii` entry, the text backend, the theme specs) is its
  *   own file under `dist/chunks/` with a stable name (`diagram-flowchart.mjs`,
  *   `core-theme-specs-dark.mjs`); code they share is split into hashed `chunks/chunk-*.mjs`.
  *   Each diagram's `language` entry is built there too, for editors loading from a CDN.
- * - `dist/mermaid.min.js`: `src/cdn-loader.ts` as a classic script, with no imports.
+ * - `dist/mermaid.esm.mjs`: non-minified lazy ESM with its own non-minified chunks under `dist/chunks/esm/`.
+ * - `dist/mermaid.min.js` and `dist/mermaid.js`: `src/cdn-iife.ts` as self-contained classic IIFE
+ *   files (minified and non-minified) bundling every first-party diagram type with third-party
+ *   licence notices inline and loading nothing later.
+ * - `dist/mermaid.core.mjs`: thin ESM re-export of `./index.js` for bundler consumers.
  *
- * Lazy imports load against `cdnBase` (R-PLUG-7): before bundling, every `import('…')` in the
- * sources is rewritten to `import(cdnUrl("chunks/<name>.mjs"))`, with `cdnUrl` from
+ * Lazy imports in the ESM builds load against `cdnBase` (R-PLUG-7): before bundling, every
+ * `import('…')` in the sources is rewritten to `import(cdnUrl("<chunk>.mjs"))`, with `cdnUrl` from
  * `src/cdn-base.ts` (one module per build, so the base is never page-wide). `cdn.ts` sets the
  * base (by default, the directory of the ESM file) and `initialize({ cdnBase })` changes it. A
  * lazy import the build cannot name fails the build, so nothing loads relative to a URL the
@@ -20,7 +24,7 @@
  * too). A first pass finds them; the build then anchors every lazy import target to all of them,
  * and every `language` entry to those of them that some `language` entry already uses.
  *
- * No source maps are emitted (mermaid-js/mermaid-v13#1718).
+ * No source maps are emitted (D913, mermaid-js/mermaid-v13#1718).
  *
  * Node only: a build tool outside `src`, never part of the published modules.
  */
@@ -40,13 +44,19 @@ const PACKAGES_DIR = resolve(PACKAGE_DIR, '..');
 const REPO_DIR = resolve(PACKAGES_DIR, '..');
 
 export const ESM_FILE = 'mermaid.esm.min.mjs';
-export const LOADER_FILE = 'mermaid.min.js';
+export const ESM_PLAIN_FILE = 'mermaid.esm.mjs';
+export const IIFE_FILE = 'mermaid.min.js';
+export const IIFE_PLAIN_FILE = 'mermaid.js';
+export const CORE_FILE = 'mermaid.core.mjs';
+
 /** The module the rewritten lazy imports take their URLs from; `cdn.ts` sets its base. */
 const CDN_BASE_MODULE = join(PACKAGE_DIR, 'src/cdn-base.ts');
 const CDN_URL = '__mermaidCdnUrl';
 
 /** A lazy import's dynamic `import('…')` in source text (single or double quotes). */
 const DYNAMIC_IMPORT = /\bimport\((['"])([^'"]+)\1\)/g;
+
+const CORE_REEXPORT = "export * from './index.js';\nexport { default } from './index.js';\n";
 
 export interface CdnFile {
   /** Path relative to the output directory, `/`-separated. */
@@ -56,17 +66,17 @@ export interface CdnFile {
   readonly imports: readonly string[];
   /** Files it imports lazily through a relative URL (the build fails on any). */
   readonly lazy: readonly string[];
-  /** Source module (repo-relative) of an entry: the ESM entry, the loader or a named chunk. */
+  /** Source module (repo-relative) of an entry: an ESM entry, an IIFE entry or a named chunk. */
   readonly entryPoint?: string;
 }
 
 export interface CdnBuild {
   readonly outdir: string;
   readonly files: readonly CdnFile[];
-  /** gzip-9 bytes of the ESM entry and every file it imports statically. */
+  /** gzip-9 bytes of `mermaid.esm.min.mjs` and every file it imports statically. */
   readonly esmClosureGzip: number;
-  /** gzip-9 bytes of `mermaid.min.js`. */
-  readonly loaderGzip: number;
+  /** gzip-9 bytes of `mermaid.min.js` (informational only; no budget, D910). */
+  readonly iifeGzip: number;
 }
 
 const toPosix = (p: string): string => p.split(sep).join('/');
@@ -87,13 +97,13 @@ function packageOf(
   return { name, dir };
 }
 
-/** The stable chunk name of a lazily imported source module: `<package dir>-<path in src>`. */
-function chunkName(file: string, cache?: Map<string, string>): string {
+/** The stable chunk name of a lazily imported source module: `<prefix>/<package>-<path in src>`. */
+function chunkName(file: string, prefix: string, cache?: Map<string, string>): string {
   const pkg = packageOf(file, cache);
   if (!pkg) throw new Error(`cdn build: lazy import outside the workspace packages: ${file}`);
   const inSrc = toPosix(relative(join(pkg.dir, 'src'), file)).replace(/\.[cm]?[jt]s$/, '');
   const short = pkg.dir.slice(PACKAGES_DIR.length + 1);
-  return `chunks/${inSrc === 'index' ? short : `${short}-${inSrc.replaceAll('/', '-')}`}`;
+  return `${prefix}/${inSrc === 'index' ? short : `${short}-${inSrc.replaceAll('/', '-')}`}`;
 }
 
 /** The `language` entries of the first-party diagram packages `mermaid` depends on. */
@@ -112,6 +122,17 @@ function languageEntries(): string[] {
     if (source) out.push(join(dir, source));
   }
   return out;
+}
+
+/** Third-party licence notices banner embedded in standalone classic IIFE bundles (`mermaid.js` / `mermaid.min.js`). */
+function iifeNoticeBanner(): string {
+  const notices = [
+    readFileSync(join(PACKAGE_DIR, 'THIRD_PARTY_NOTICES'), 'utf8').trim(),
+    readFileSync(join(PACKAGES_DIR, 'core/THIRD_PARTY_NOTICES'), 'utf8').trim(),
+  ]
+    .join('\n\n')
+    .replaceAll('*/', '* /');
+  return `/*!\n${notices}\n*/`;
 }
 
 const COMMON: BuildOptions = {
@@ -153,7 +174,7 @@ async function lazyTargets(outdir: string): Promise<{ targets: string[]; importe
 }
 
 /**
- * Rewrites each lazy import in `importers` to load `chunks/<name>.mjs` from `cdnBase`. An
+ * Rewrites each lazy import in `importers` to load `<chunk>.mjs` from `cdnBase`. An
  * importer that `plan` anchors (D313) gets its anchoring imports here too.
  */
 function cdnImports(
@@ -226,55 +247,146 @@ export function closureGzip(files: readonly CdnFile[], root: string): number {
   return [...seen].reduce((n, p) => n + (files.find((f) => f.path === p)?.gzip ?? 0), 0);
 }
 
-/** Builds both CDN files into `outdir` (default `dist`), replacing an earlier CDN build there. */
-export async function buildCdn(outdir: string = join(PACKAGE_DIR, 'dist')): Promise<CdnBuild> {
-  const pkgCache = new Map<string, string>();
-  const { targets, importers } = await lazyTargets(outdir);
-  const names = new Map(targets.map((t) => [t, chunkName(t, pkgCache)]));
-  const languages = languageEntries();
-  for (const lang of languages) names.set(lang, chunkName(lang, pkgCache));
-  const entry = join(PACKAGE_DIR, 'src/cdn.ts');
-  const esmOptions = (plan?: StableCorePlan): BuildOptions => ({
+interface EsmBuildSpec {
+  readonly entry: string;
+  readonly outFile: string;
+  readonly outdir: string;
+  readonly importers: ReadonlySet<string>;
+  readonly names: ReadonlyMap<string, string>;
+  readonly chunkNames: string;
+  readonly minify: boolean;
+  readonly plan?: StableCorePlan;
+}
+
+function esmOptions(spec: EsmBuildSpec): BuildOptions {
+  return {
     ...COMMON,
+    minify: spec.minify,
     entryPoints: [
-      { in: entry, out: ESM_FILE.replace(/\.mjs$/, '') },
-      ...[...names].map(([file, out]) => ({ in: file, out })),
+      { in: spec.entry, out: spec.outFile.replace(/\.mjs$/, '') },
+      ...[...spec.names].map(([file, out]) => ({ in: file, out })),
     ],
-    outdir,
+    outdir: spec.outdir,
     format: 'esm',
     splitting: true,
     outExtension: { '.js': '.mjs' },
-    chunkNames: 'chunks/[name]-[hash]',
-    plugins: [cdnImports(importers, names, plan), ...(plan ? [stableCorePlugin(plan)] : [])],
-  });
+    chunkNames: spec.chunkNames,
+    plugins: [
+      cdnImports(spec.importers, spec.names, spec.plan),
+      ...(spec.plan ? [stableCorePlugin(spec.plan)] : []),
+    ],
+  };
+}
+
+function iifeOptions(
+  entry: string,
+  outfile: string,
+  banner: string,
+  minify: boolean
+): BuildOptions {
+  return {
+    ...COMMON,
+    minify,
+    legalComments: 'inline',
+    banner: { js: banner },
+    entryPoints: [entry],
+    outfile,
+    format: 'iife',
+    splitting: false,
+  };
+}
+
+/** Builds all five standard CDN files into `outdir` (default `dist`), replacing an earlier CDN build. */
+export async function buildCdn(outdir: string = join(PACKAGE_DIR, 'dist')): Promise<CdnBuild> {
+  const pkgCache = new Map<string, string>();
+  const { targets, importers } = await lazyTargets(outdir);
+  const languages = languageEntries();
+  const minNames = new Map([
+    ...targets.map((t) => [t, chunkName(t, 'chunks', pkgCache)] as const),
+    ...languages.map((l) => [l, chunkName(l, 'chunks', pkgCache)] as const),
+  ]);
+  const plainNames = new Map(
+    targets.map((t) => [t, chunkName(t, 'chunks/esm', pkgCache)] as const)
+  );
+  const esmEntry = join(PACKAGE_DIR, 'src/cdn.ts');
+  const iifeEntry = join(PACKAGE_DIR, 'src/cdn-iife.ts');
+  const banner = iifeNoticeBanner();
+
   // D313: the same build once more, with every lazy import target anchored to core's shared modules.
   const plan = stableCorePlan(
-    (await build({ ...esmOptions(), minify: false })).metafile!,
+    (
+      await build(
+        esmOptions({
+          entry: esmEntry,
+          outFile: ESM_FILE,
+          outdir,
+          importers,
+          names: minNames,
+          chunkNames: 'chunks/[name]-[hash]',
+          minify: false,
+        })
+      )
+    ).metafile!,
     PACKAGES_DIR,
-    entry,
+    esmEntry,
     [targets, languages]
   );
-  const [esm, loader] = await Promise.all([
-    build(esmOptions(plan)),
-    build({
-      ...COMMON,
-      entryPoints: [join(PACKAGE_DIR, 'src/cdn-loader.ts')],
-      outfile: join(outdir, LOADER_FILE),
-      format: 'iife',
-    }),
+
+  const [esmMin, esmPlain, iifeMin, iifePlain] = await Promise.all([
+    build(
+      esmOptions({
+        entry: esmEntry,
+        outFile: ESM_FILE,
+        outdir,
+        importers,
+        names: minNames,
+        chunkNames: 'chunks/[name]-[hash]',
+        minify: true,
+        plan,
+      })
+    ),
+    build(
+      esmOptions({
+        entry: esmEntry,
+        outFile: ESM_PLAIN_FILE,
+        outdir,
+        importers,
+        names: plainNames,
+        chunkNames: 'chunks/esm/[name]-[hash]',
+        minify: false,
+        plan,
+      })
+    ),
+    build(iifeOptions(iifeEntry, join(outdir, IIFE_FILE), banner, true)),
+    build(iifeOptions(iifeEntry, join(outdir, IIFE_PLAIN_FILE), banner, false)),
   ]);
 
   rmSync(join(outdir, 'chunks'), { recursive: true, force: true });
   const written = new Map<string, Buffer>();
-  for (const f of [...esm.outputFiles!, ...loader.outputFiles!]) {
-    const bytes = Buffer.from(f.contents);
-    mkdirSync(dirname(f.path), { recursive: true });
-    writeFileSync(f.path, bytes);
-    written.set(toPosix(relative(outdir, f.path)), bytes);
+  for (const res of [esmMin, esmPlain, iifeMin, iifePlain]) {
+    for (const f of res.outputFiles!) {
+      const bytes = Buffer.from(f.contents);
+      mkdirSync(dirname(f.path), { recursive: true });
+      writeFileSync(f.path, bytes);
+      written.set(toPosix(relative(outdir, f.path)), bytes);
+    }
   }
-  const files = [
-    ...filesOf(esm.metafile!, outdir, written),
-    ...filesOf(loader.metafile!, outdir, written),
+  const coreBytes = Buffer.from(CORE_REEXPORT, 'utf8');
+  mkdirSync(outdir, { recursive: true });
+  writeFileSync(join(outdir, CORE_FILE), coreBytes);
+  written.set(CORE_FILE, coreBytes);
+
+  const files: CdnFile[] = [
+    ...filesOf(esmMin.metafile!, outdir, written),
+    ...filesOf(esmPlain.metafile!, outdir, written),
+    ...filesOf(iifeMin.metafile!, outdir, written),
+    ...filesOf(iifePlain.metafile!, outdir, written),
+    {
+      path: CORE_FILE,
+      gzip: gzipSync(coreBytes, { level: 9 }).length,
+      imports: [],
+      lazy: [],
+    },
   ];
   // A relative lazy import would load from the ESM file's directory, not from `cdnBase`.
   const relative_ = files.filter((f) => f.lazy.length > 0).map((f) => f.path);
@@ -284,7 +396,7 @@ export async function buildCdn(outdir: string = join(PACKAGE_DIR, 'dist')): Prom
     outdir,
     files,
     esmClosureGzip: closureGzip(files, ESM_FILE),
-    loaderGzip: files.find((f) => f.path === LOADER_FILE)!.gzip,
+    iifeGzip: files.find((f) => f.path === IIFE_FILE)!.gzip,
   };
 }
 
@@ -294,6 +406,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const out = await buildCdn(process.argv[2] ? resolve(process.argv[2]) : undefined);
   console.log(
     `CDN build: ${ESM_FILE} with its static imports ${kb(out.esmClosureGzip)} gz, ` +
-      `${LOADER_FILE} ${kb(out.loaderGzip)} gz, ${out.files.length} files`
+      `${IIFE_FILE} ${kb(out.iifeGzip)} gz, ${out.files.length} files`
   );
 }

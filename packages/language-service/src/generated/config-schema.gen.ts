@@ -1083,7 +1083,7 @@ export const configSchema: ConfigSchema = {
       }
     },
     "cdnBase": {
-      "description": "CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)\nload from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL\nresolves against `document.baseURI`; query and hash are dropped. A base other than that\ndirectory loads a second copy of the shared core chunks and warns: to move the whole\nbuild, put `data-cdn-base` on the `mermaid.min.js` tag instead. Integrator-only: diagram\ntext cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).\n",
+      "description": "CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)\nload from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL\nresolves against `document.baseURI`; query and hash are dropped. A base other than that\ndirectory loads a second copy of the shared core chunks and warns: to move the whole\nbuild, load `mermaid.esm.min.mjs` itself from that mirror instead. Integrator-only: diagram\ntext cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).\n",
       "type": "string",
       "x-mermaid": {
         "status": "honoured",

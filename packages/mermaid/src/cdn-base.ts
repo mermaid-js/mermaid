@@ -29,7 +29,7 @@ export function setDefaultBase(entryUrl: string): void {
  * anything but a non-empty string or `undefined`. A base other than the entry's own directory
  * still applies, with one console warning per build copy: the lazy chunks' static imports of
  * the shared core chunks resolve against the mirror, so core loads a second time (D163 as
- * amended; load mermaid itself from the mirror, e.g. `data-cdn-base` on `mermaid.min.js`).
+ * amended; load `mermaid.esm.min.mjs` itself from the mirror instead).
  */
 export function setCdnBase(value: unknown): void {
   if (value === undefined) {
@@ -44,7 +44,7 @@ export function setCdnBase(value: unknown): void {
     console.warn(
       `mermaid: cdnBase ${chosen.href} is not the directory mermaid was loaded from ` +
         `(${fallback.href}): the shared core chunks will load a second copy from there. ` +
-        'Load mermaid itself from that mirror instead (for mermaid.min.js: data-cdn-base).'
+        'Load mermaid itself from that mirror instead.'
     );
   }
 }
