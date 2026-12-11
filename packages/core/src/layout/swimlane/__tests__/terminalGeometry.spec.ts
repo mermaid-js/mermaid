@@ -30,19 +30,13 @@ function terminalViolations(layout: LayoutData): string[] {
 
 const layout = () => layOutFixture('8-query-process-2', VIEWER_SIZES_8_QUERY_PROCESS_2);
 
-/**
- * Expected failures with v13's capture (v13 label sizes and 20px group padding under v12's viewer
- * sizes), tracked by #677 (first reported on #595). A2, E and B share one rank, one column, and A2 to E lands beside
- * E's vertex; E to G leaves beside E's bottom vertex, and A2 to E detours round A2's right.
- */
-const KNOWN_TERMINAL_VIOLATIONS = ['L_A2_E_0 ends off the boundary of E'];
-
 describe('where an edge ends on the node it points at', () => {
   it('8-query-process-2: every edge ends on its target, perpendicular to the face', () => {
-    expect(terminalViolations(layout())).toEqual(KNOWN_TERMINAL_VIOLATIONS);
+    expect(terminalViolations(layout())).toEqual([]);
   });
 
-  // Expected failure (#677, see KNOWN_TERMINAL_VIOLATIONS): E -> G leaves beside the vertex.
+  // Expected failure: E -> G leaves E's bottom vertex but enters Investigate from its side, with
+  // three bends.
   it.fails(
     '8-query-process-2: "No" leaves the diamond vertex and enters the middle of Investigate',
     () => {
@@ -74,18 +68,21 @@ describe('where an edge ends on the node it points at', () => {
     expect(points.at(-2)).toEqual(points.at(-1));
   });
 
-  // Expected failure (#677, see KNOWN_TERMINAL_VIOLATIONS): A2 -> E detours round A2's right.
-  it.fails(
-    '8-query-process-2: "No" from "Knows which team?" runs straight down into the diamond below it',
-    () => {
-      const data = layout();
+  // A2 and E share a rank: A2 stands above E in LR and left of it in TB.
+  it.each([
+    ['LR', [0, 1]],
+    ['TB', [1, 0]],
+  ] as const)(
+    '8-query-process-2 %s: "No" from "Knows which team?" runs straight into the diamond beside it',
+    (direction, [dx, dy]) => {
+      const data = layOutFixture('8-query-process-2', VIEWER_SIZES_8_QUERY_PROCESS_2, direction);
       const byId = new Map(data.nodes.map((n) => [n.id, n]));
       const source = byId.get('A2')!;
       const target = byId.get('E')!;
       const points = data.edges.find((e) => e.id === 'L_A2_E_0')?.points ?? [];
       expect(dedupeConsecutivePoints(points)).toEqual([
-        { x: source.x, y: (source.y ?? 0) + (source.height ?? 0) / 2 },
-        { x: target.x, y: (target.y ?? 0) - (target.height ?? 0) / 2 },
+        { x: source.x! + (dx * source.width!) / 2, y: source.y! + (dy * source.height!) / 2 },
+        { x: target.x! - (dx * target.width!) / 2, y: target.y! - (dy * target.height!) / 2 },
       ]);
     }
   );
