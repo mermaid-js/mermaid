@@ -217,7 +217,7 @@ Container(f, "F", $tags="component")`;
 
 describe('element colours: config, UpdateElementStyle and the colour check', () => {
   it('fills and strokes with v12’s palette by kind, text #FFFFFF, 2px outlines', async () => {
-    const { svg } = await renderC4ForTest(CONTEXT);
+    const { svg } = await renderC4ForTest(CONTEXT, { config: { theme: 'classic' } });
     const fills = (alias: string) => {
       const g = group(svg, `data-id="${alias}" data-ast`);
       return [elements(g, 'rect|path')[0], elements(g, 'text')[0]!.fill];
@@ -243,6 +243,130 @@ describe('element colours: config, UpdateElementStyle and the colour check', () 
     expect(elements(b, 'text').map((t) => t.fill)).toEqual(['red', 'red']);
   });
 
+  it('draws the theme’s colours by kind in `default` and `dark` (D909): the box, neutral externals, the page’s ink', async () => {
+    const src = `C4Container
+Person(p, "P")
+Person_Ext(pe, "PE")
+SystemDb(sd, "SD")
+SystemQueue_Ext(sqe, "SQE")
+Container(c, "C")
+ContainerDb_Ext(cde, "CDE")
+ComponentQueue(cq, "CQ")
+Component_Ext(ce, "CE")`;
+    // [own fill, own stroke, external fill, external stroke, text]
+    const LOOK = {
+      default: ['#f0f1fe', '#6a6fdc', '#f5f5f7', '#8b8d9c', '#1f2240'],
+      dark: ['#23254a', '#8a8ff5', '#1d1e2b', '#7d7f92', '#e8e9f7'],
+    };
+    for (const [theme, [fill, stroke, extFill, extStroke, text]] of Object.entries(LOOK)) {
+      const { svg } = await renderC4ForTest(src, { config: { theme } });
+      for (const alias of ['p', 'pe', 'sd', 'sqe', 'c', 'cde', 'cq', 'ce']) {
+        const g = group(svg, `data-id="${alias}" data-ast`);
+        const external = alias.endsWith('e');
+        // Every outline, the rim of a cylinder and of a queue included, at v12's width.
+        for (const shape of elements(g, 'rect|path|circle')) {
+          expect(shape.stroke, `${theme} ${alias}`).toBe(external ? extStroke : stroke);
+          expect(shape['stroke-width'], `${theme} ${alias}`).toBe('2');
+          if (shape.fill !== 'none')
+            expect(shape.fill, `${theme} ${alias}`).toBe(external ? extFill : fill);
+        }
+        for (const t of elements(g, 'text')) expect(t.fill, `${theme} ${alias}`).toBe(text);
+      }
+      // They are the theme's values, not references: nothing new is declared on the root.
+      expect(elements(svg, 'svg')[0]!.style, theme).not.toMatch(/--_c4(?:[psxcm]|et)/);
+    }
+  });
+
+  it('follows the author’s mainBkg, nodeBorder and textColor in `default`, and its own variables in any theme (D909)', async () => {
+    const src = `C4Context\nPerson(a, "A")\nSystem_Ext(s, "S")`;
+    const shape = (svg: string, alias: string) => {
+      const g = group(svg, `data-id="${alias}" data-ast`);
+      const { fill, stroke } = elements(g, 'rect')[0]!;
+      return [fill, stroke, elements(g, 'text')[0]!.fill];
+    };
+    const shared = await renderC4ForTest(src, {
+      config: {
+        themeVariables: { mainBkg: '#eeffee', nodeBorder: '#006600', textColor: '#002200' },
+      },
+    });
+    expect(shape(shared.svg, 'a')).toEqual(['#eeffee', '#006600', '#002200']);
+    expect(shape(shared.svg, 's')).toEqual(['#f5f5f7', '#8b8d9c', '#002200']);
+    const themeVariables = {
+      c4PersonBgColor: '#111111',
+      c4ExternalSystemBorderColor: '#222222',
+      c4ElementTextColor: '#eeeeee',
+    };
+    for (const theme of ['default', 'classic']) {
+      const { svg } = await renderC4ForTest(src, { config: { theme, themeVariables } });
+      expect(shape(svg, 'a')[0], theme).toBe('#111111');
+      expect(shape(svg, 's')[1], theme).toBe('#222222');
+      expect(shape(svg, 'a')[2], theme).toBe('#eeeeee');
+    }
+  });
+
+  it('lets a config colour win over the theme’s in `default` and `dark`, the schema’s default as written included (D909)', async () => {
+    const src = `---
+config:
+  c4:
+    system_border_color: '#00ff00'
+---
+C4Context
+Person(a, "A")
+System(s, "S")
+SystemDb(d, "D")`;
+    for (const theme of ['default', 'dark', 'classic']) {
+      const { svg, warnings } = await renderC4ForTest(src, {
+        config: { theme, c4: { person_bg_color: '#08427B', person_border_color: 'teal' } },
+      });
+      expect(warnings, theme).toEqual([]);
+      const a = group(svg, 'data-id="a" data-ast');
+      expect(elements(a, 'rect')[0], theme).toMatchObject({ fill: '#08427B', stroke: 'teal' });
+      // Front matter sets the kind it names, and no other: a `_db` kind has its own key.
+      expect(elements(group(svg, 'data-id="s" data-ast'), 'rect')[0]!.stroke, theme).toBe(
+        '#00ff00'
+      );
+      expect(elements(group(svg, 'data-id="d" data-ast'), 'path')[0]!.stroke, theme).not.toBe(
+        '#00ff00'
+      );
+    }
+  });
+
+  it('inks an element on a fill the author chose with whichever of the ink and the page reads better (D909)', async () => {
+    const src = `C4Context
+Person(a, "A")
+System(s, "S")
+System(t, "T")
+System(u, "U")
+UpdateElementStyle(s, $bgColor="#08427B")
+UpdateElementStyle(t, $bgColor="#ffffcc")
+UpdateElementStyle(u, $bgColor="#08427B", $fontColor="pink")`;
+    const text = (svg: string, alias: string) =>
+      elements(group(svg, `data-id="${alias}" data-ast`), 'text')[0]!.fill;
+    const config = { c4: { person_bg_color: '#000000' } };
+    const light = await renderC4ForTest(src, { config: { ...config, theme: 'default' } });
+    expect(['a', 's', 't', 'u'].map((alias) => text(light.svg, alias))).toEqual([
+      '#ffffff',
+      '#ffffff',
+      '#1f2240',
+      'pink',
+    ]);
+    const dark = await renderC4ForTest(src, { config: { ...config, theme: 'dark' } });
+    expect(['a', 's', 't', 'u'].map((alias) => text(dark.svg, alias))).toEqual([
+      '#e8e9f7',
+      '#e8e9f7',
+      '#13141f',
+      'pink',
+    ]);
+    // Every other theme draws v12's white on any fill.
+    for (const theme of ['classic', 'classic-dark', 'redux-color', 'neo']) {
+      const { svg } = await renderC4ForTest(src, { config: { ...config, theme } });
+      expect(
+        ['a', 's', 't'].map((alias) => text(svg, alias)),
+        theme
+      ).toEqual(['#FFFFFF', '#FFFFFF', '#FFFFFF']);
+    }
+  });
+
   it('drops a colour the check refuses and draws the default, with one C4_COLOR_INVALID naming each', async () => {
     const src = `C4Context
 Person(a, "A")
@@ -251,7 +375,7 @@ Rel(a, s, "uses")
 UpdateElementStyle(a, $bgColor="red;stroke:url(javascript:alert(1))", $fontColor="expression(x)")
 UpdateRelStyle(a, s, $lineColor="url(#x)")`;
     const { svg, warnings } = await renderC4ForTest(src, {
-      config: { c4: { system_bg_color: 'url(https://x)' } },
+      config: { theme: 'classic', c4: { system_bg_color: 'url(https://x)' } },
     });
     expect(svg).not.toMatch(/javascript|expression|url\(/);
     expect(warnings).toHaveLength(1);
@@ -278,7 +402,7 @@ Rel(a, s, "uses")
 UpdateElementStyle(a, $bgColor="redd", $fontColor="bluu", $borderColor="darkgrey")
 UpdateRelStyle(a, s, $textColor="redd", $lineColor="bluu")`;
     const { svg, warnings } = await renderC4ForTest(src, {
-      config: { c4: { system_bg_color: 'greeen' } },
+      config: { theme: 'classic', c4: { system_bg_color: 'greeen' } },
     });
     expect(svg).not.toMatch(/lightgren|#12345"|redd|bluu|greeen/);
     expect(warnings.map((w) => w.code)).toEqual([C4_COLOR_INVALID]);
@@ -300,7 +424,8 @@ UpdateRelStyle(a, s, $textColor="redd", $lineColor="bluu")`;
 
   it('reads an empty UpdateElementStyle slot as not given: the default, with no warning (#774)', async () => {
     const { svg, warnings } = await renderC4ForTest(
-      fixtureSource('nightly-check/styling/update-element-style-empty-slots')
+      fixtureSource('nightly-check/styling/update-element-style-empty-slots'),
+      { config: { theme: 'classic' } }
     );
     expect(warnings).toEqual([]);
     for (const alias of ['a', 'b'])
@@ -385,7 +510,7 @@ Boundary(b, "Boundary", "TYPE", $descr="Details") {
 }
 UpdateElementStyle(b, $bgColor="lightyellow")`;
     for (const config of [
-      { theme: 'dark' },
+      { theme: 'classic-dark' },
       { theme: 'redux-dark' },
       { theme: 'redux-dark-color' },
       { theme: 'neo-dark' },
@@ -474,7 +599,7 @@ Boundary(strong, "Strong", "TYPE", $bgColor="rgba(255, 255, 224, 0.85)") {
 Boundary(faint, "Faint", "TYPE", $bgColor="rgba(255, 255, 224, 0.1)") {
   System(s2, "S2")
 }`;
-    const { svg } = await renderC4ForTest(src, { config: { theme: 'dark' } });
+    const { svg } = await renderC4ForTest(src, { config: { theme: 'classic-dark' } });
     const strong = group(svg, 'class="c4-boundary" data-id="strong"');
     const strongBg = boundaryBg(svg, elements(strong, 'rect')[0]!.fill!, '#333333');
     for (const t of elements(strong, 'text')) {
@@ -494,7 +619,7 @@ Boundary(faint, "Faint", "TYPE", $bgColor="rgba(255, 255, 224, 0.1)") {
 Boundary(b, "Boundary", "TYPE", $bgColor="lightyellow", $borderColor="green") {
   System(s, "S")
 }`;
-    const { svg } = await renderC4ForTest(src, { config: { theme: 'dark' } });
+    const { svg } = await renderC4ForTest(src, { config: { theme: 'classic-dark' } });
     const style = elements(svg, 'svg')[0]!.style!;
     expect(style).toContain('--_bg:');
     expect(style).not.toContain('--_c4b:');
@@ -595,7 +720,7 @@ describe('the theme table (D456)', () => {
   };
 
   it('draws textColor relations (D714), v12’s #444444 boundaries and the page’s textColor title in light themes', async () => {
-    for (const theme of ['default', 'forest', 'neutral', 'base', 'redux', 'neo']) {
+    for (const theme of ['classic', 'forest', 'neutral', 'base', 'redux', 'neo']) {
       const style = await roots({ theme });
       expect(style, theme).toContain('--_c4r:var(--mermaid-c4RelationColor,var(--_tx))');
       expect(style, theme).toContain('--_c4b:var(--mermaid-c4BoundaryColor,#444444)');
@@ -603,9 +728,18 @@ describe('the theme table (D456)', () => {
     }
   });
 
+  it('draws a muted ink for boundaries in `default` and `dark` (D909)', async () => {
+    expect(await roots({ theme: 'default' })).toContain(
+      '--_c4b:var(--mermaid-c4BoundaryColor,#5b5e78)'
+    );
+    expect(await roots({ theme: 'dark' })).toContain(
+      '--_c4b:var(--mermaid-c4BoundaryColor,#b9bbd0)'
+    );
+  });
+
   it('draws textColor relations (D714) and nodeBorder boundaries under the dark trait and darkMode', async () => {
     for (const config of [
-      { theme: 'dark' },
+      { theme: 'classic-dark' },
       { theme: 'neo-dark' },
       { theme: 'redux-dark' },
       { theme: 'base', themeVariables: { darkMode: true } },
@@ -642,7 +776,15 @@ describe('the theme table (D456)', () => {
   });
 
   it('draws no gradient or shadow in any family (D227)', async () => {
-    for (const theme of ['default', 'redux', 'redux-dark-color', 'neo', 'neo-dark']) {
+    for (const theme of [
+      'default',
+      'dark',
+      'classic',
+      'redux',
+      'redux-dark-color',
+      'neo',
+      'neo-dark',
+    ]) {
       const { svg } = await renderC4ForTest(SRC, { config: { theme } });
       expect(svg, theme).not.toMatch(/filter=|url\(#|<linearGradient/);
     }

@@ -45,6 +45,62 @@ const ELEMENT_DARK = {
 } as const;
 
 /**
+ * Legacy C4's element colours (D909): v12's `c4` config defaults (`C4DiagramConfig`, which the
+ * schema still documents; `conformance/src/c4-layout-literals.spec.ts` holds the two together),
+ * as v12 wrote them, by group: a `_db` and a `_queue` kind share their group's pair. They are the
+ * rule of every theme but the `indigo` family's, light and dark alike, as v12 drew them.
+ */
+const LEGACY_ELEMENTS = {
+  c4PersonBgColor: '#08427B',
+  c4PersonBorderColor: '#073B6F',
+  c4ExternalPersonBgColor: '#686868',
+  c4ExternalPersonBorderColor: '#8A8A8A',
+  c4SystemBgColor: '#1168BD',
+  c4SystemBorderColor: '#3C7FC0',
+  c4ExternalSystemBgColor: '#999999',
+  c4ExternalSystemBorderColor: '#8A8A8A',
+  c4ContainerBgColor: '#438DD5',
+  c4ContainerBorderColor: '#3C7FC0',
+  c4ExternalContainerBgColor: '#B3B3B3',
+  c4ExternalContainerBorderColor: '#A6A6A6',
+  c4ComponentBgColor: '#85BBF0',
+  c4ComponentBorderColor: '#78A8D8',
+  c4ExternalComponentBgColor: '#CCCCCC',
+  c4ExternalComponentBorderColor: '#BFBFBF',
+  // v12's element text (`c4ShapeAdapter.ts`), on every fill.
+  c4ElementTextColor: '#FFFFFF',
+  c4ElementAltTextColor: '#FFFFFF',
+} as const;
+
+const OWN = ['Person', 'System', 'Container', 'Component'] as const;
+
+/** One rule for the `part` (`BgColor`, `BorderColor`) of every own group, or of every external one. */
+const forGroups = (external: boolean, part: string, rule: string): Record<string, string> =>
+  Object.fromEntries(OWN.map((g) => [`c4${external ? 'External' : ''}${g}${part}`, rule]));
+
+/**
+ * The `indigo` family's legacy C4 (D909): an own element is the theme's box (`mainBkg` inside
+ * `nodeBorder`), an external one a neutral grey, and the text the page's ink, with the page's
+ * `background` for a fill an author chose that the ink does not read on. Boundaries are a muted
+ * ink.
+ */
+const INDIGO = {
+  ...forGroups(false, 'BgColor', 'mainBkg'),
+  ...forGroups(false, 'BorderColor', 'nodeBorder'),
+  ...forGroups(true, 'BgColor', '#f5f5f7'),
+  ...forGroups(true, 'BorderColor', '#8b8d9c'),
+  c4ElementTextColor: 'textColor',
+  c4ElementAltTextColor: 'background',
+  c4BoundaryColor: '#5b5e78',
+};
+
+const INDIGO_DARK = {
+  ...forGroups(true, 'BgColor', '#1d1e2b'),
+  ...forGroups(true, 'BorderColor', '#7d7f92'),
+  c4BoundaryColor: '#b9bbd0',
+};
+
+/**
  * C4's theme table (`DiagramPlugin.theme`, D331, D456; `v13/docs/agents/runs/414/CONTRACT.md`).
  * v12 C4 is "fixed style": its relations and boundaries are `#444444` literals
  * (`svgDraw.ts:30-31, 141-142, 167-205`), its title takes the page's `textColor` (the root
@@ -54,8 +110,9 @@ const ELEMENT_DARK = {
  * dark (D333(b)). Relations take the page's `textColor` in every theme (D714), and a relation
  * label's tag the edge-label variables (D713, D715). The title's `textColor` is already the
  * page's ink in both.
- * Every family takes the same rules: v12 C4 has no theme-name branch, gradient or shadow (D227).
- * The element rows are c4-beta's alone; legacy C4 keeps its config palette (D456).
+ * Every family but `indigo` takes the same rules: v12 C4 has no theme-name branch, gradient or
+ * shadow (D227). The `c4<Kind>Color` and `c4<Kind>Border` rows are c4-beta's alone; legacy C4's
+ * are `LEGACY_ELEMENTS`, under the config palette an author sets (D456, D909).
  */
 export const theme: DiagramThemeTable = {
   vars: THEME_VARIABLE_TABLE,
@@ -71,11 +128,15 @@ export const theme: DiagramThemeTable = {
       c4EdgeLabelColor:
         'contrast(c4EdgeLabelBackground, textColor, contrast(c4EdgeLabelBackground, #000000, #ffffff))',
       ...ELEMENT_LIGHT,
+      ...LEGACY_ELEMENTS,
     },
     dark: {
       c4BoundaryColor: 'nodeBorder',
       c4TitleColor: 'textColor',
       ...ELEMENT_DARK,
     },
+  },
+  families: {
+    indigo: { rules: INDIGO, dark: { rules: INDIGO_DARK } },
   },
 };
