@@ -58,10 +58,9 @@ describe('the requirement theme table (D435)', () => {
     }
   });
 
-  it('draws v12 classic geometry in classic, 1.5 px neo in default, and 2 px neo in redux/neo', async () => {
+  it('draws v12 classic geometry in classic and 2 px neo in default/redux/neo', async () => {
     for (const name of CLASSIC) expect(geometry(await themed(name)), name).toEqual([1.3, 1, 1]);
-    for (const name of DEFAULT) expect(geometry(await themed(name)), name).toEqual([1.5, 1.5, 0.8]);
-    for (const name of [...REDUX, ...NEO])
+    for (const name of [...DEFAULT, ...REDUX, ...NEO])
       expect(geometry(await themed(name)), name).toEqual([2, 2, 0.8]);
   });
 
@@ -83,10 +82,10 @@ describe('the requirement theme table (D435)', () => {
         'requirementTextColor',
         'relationColor',
       ].map((v) => t.value(v))
-    ).toEqual(['#f0f1fe', '#6a6fdc', '#1f2240', '#6b7090']);
+    ).toEqual(['#f0f1fe', '#6a6fdc', '#1f2240', '#1f2240']);
     const dark = await themed('dark');
     expect([dark.value('relationColor'), dark.value('relationLabelColor')]).toEqual([
-      '#8e93b5',
+      '#e8e9f7',
       '#e8e9f7',
     ]);
     // The text ink is `nodeTextColor` where a theme writes one, else `textColor` (v12's

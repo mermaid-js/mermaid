@@ -158,8 +158,8 @@ describe('default and dark themes (D907)', () => {
     expect(t.value('nodeTextColor')).toBe('#1f2240');
     expect(t.value('titleColor')).toBe('#565b7a');
     expect(t.value('mutedTextColor')).toBe('#454a68');
-    expect(t.value('lineColor')).toBe('#6b7090');
-    expect(t.value('arrowheadColor')).toBe('#6b7090');
+    expect(t.value('lineColor')).toBe('#1f2240');
+    expect(t.value('arrowheadColor')).toBe('#1f2240');
     expect(t.value('clusterBkg')).toBe('#f8f9fd');
     expect(t.value('clusterBorder')).toBe('#d3d6e8');
     expect(t.value('edgeLabelBackground')).toBe('#ffffff');
@@ -173,7 +173,7 @@ describe('default and dark themes (D907)', () => {
     expect(t.value('rowBkg')).toBe('#ffffff');
     expect(t.value('rowAltBkg')).toBe('#f7f8ff');
     expect(t.value('dropShadow')).toBe('drop-shadow(0 1px 2px rgb(31 34 64 / 0.12))');
-    expect(t.number('strokeWidth')).toBe(1.5);
+    expect(t.number('strokeWidth')).toBe(2);
     expect(t.number('clusterStrokeWidth')).toBe(1);
     expect(t.number('radius')).toBe(8);
     expect(t.number('diamondRadius')).toBe(4);
@@ -204,8 +204,8 @@ describe('default and dark themes (D907)', () => {
     expect(t.value('nodeTextColor')).toBe('#e8e9f7');
     expect(t.value('titleColor')).toBe('#a3a7c6');
     expect(t.value('mutedTextColor')).toBe('#c5c8e2');
-    expect(t.value('lineColor')).toBe('#8e93b5');
-    expect(t.value('arrowheadColor')).toBe('#8e93b5');
+    expect(t.value('lineColor')).toBe('#e8e9f7');
+    expect(t.value('arrowheadColor')).toBe('#e8e9f7');
     expect(t.value('clusterBkg')).toBe('#191a29');
     expect(t.value('clusterBorder')).toBe('#34374f');
     expect(t.value('edgeLabelBackground')).toBe('#13141f');
@@ -219,7 +219,7 @@ describe('default and dark themes (D907)', () => {
     expect(t.value('rowBkg')).toBe('#1b1c2c');
     expect(t.value('rowAltBkg')).toBe('#20223a');
     expect(t.value('dropShadow')).toBe('none');
-    expect(t.number('strokeWidth')).toBe(1.5);
+    expect(t.number('strokeWidth')).toBe(2);
     expect(t.number('clusterStrokeWidth')).toBe(1);
     expect(t.number('radius')).toBe(8);
     expect(t.number('diamondRadius')).toBe(4);

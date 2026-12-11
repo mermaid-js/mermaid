@@ -402,9 +402,9 @@ describe('event modeling render: what is drawn', () => {
       '#f0f0f0',
     ]);
     const path = tree.find((n, t) => t.getAttr(n, 'class') === 'em-relation')[0]!;
-    expect(hex(attr(tree, path, 'stroke'))).toBe('#6b7090');
+    expect(hex(attr(tree, path, 'stroke'))).toBe('#1f2240');
     const head = tree.find({ tag: 'polygon' })[0]!;
-    expect(hex(attr(tree, head, 'fill'))).toBe('#6b7090');
+    expect(hex(attr(tree, head, 'fill'))).toBe('#1f2240');
     for (const t of tree.find({ tag: 'text' })) expect(hex(attr(tree, t, 'fill'))).toBe('#1f2240');
   });
 
@@ -464,8 +464,8 @@ describe('event modeling render: what is drawn', () => {
   it('keeps default built-in arrowhead colours unchanged without overrides (D814)', async () => {
     const src = fixture('nightly-check/parser-kinds-long.mmd');
     const expected: readonly (readonly [MermaidConfig['theme'], string])[] = [
-      ['default', '#6b7090'],
-      ['dark', '#8e93b5'],
+      ['default', '#1f2240'],
+      ['dark', '#e8e9f7'],
       ['forest', '#000000'],
       ['neutral', '#666666'],
       ['base', '#0b0b0b'],

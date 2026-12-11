@@ -217,7 +217,7 @@ describe('treeView render: theme (D483, D540)', () => {
 
   it("takes the theme's text and line colours and blue grey 300 icons in a dark theme", async () => {
     const expected = {
-      dark: { label: '#e8e9f7', line: '#8e93b5' },
+      dark: { label: '#e8e9f7', line: '#e8e9f7' },
       'redux-dark': { label: '#cccccc', line: '#cccccc' },
       'neo-dark': { label: '#cccccc', line: '#cccccc' },
     } as const;

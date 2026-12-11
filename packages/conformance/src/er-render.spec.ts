@@ -257,7 +257,7 @@ describe('ER render: tables, ends and lines', () => {
     expect(tree.getAttr(tree.find({ class: 'name' })[0]!, 'fill')).toBe('#ffffff');
   });
 
-  it('strokes outline and rules with the theme strokeWidth: 1 classic, 1.5 default, 2 redux (D117, D907)', async () => {
+  it('strokes outline and rules with the theme strokeWidth: 1 classic, 2 default/redux (D117, D907)', async () => {
     const src = 'erDiagram\n  A {\n    int x\n  }';
     const width = async (theme: 'default' | 'forest' | 'redux') => {
       const m = createMermaid();
@@ -268,7 +268,7 @@ describe('ER render: tables, ends and lines', () => {
       );
     };
     expect(await width('forest')).toEqual(['1', '1']);
-    expect(await width('default')).toEqual(['1.5', '1.5']);
+    expect(await width('default')).toEqual(['2', '2']);
     expect(await width('redux')).toEqual(['2', '2']);
   });
 

@@ -37,7 +37,7 @@ const theme: ThemeSpec = {
     tertiaryColor: '#191a29',
     background: '#13141f',
     primaryTextColor: '#e8e9f7',
-    lineColor: '#8e93b5',
+    lineColor: '#e8e9f7',
     fontFamily: DEFAULT_FONT_FAMILY,
     fontSize: '14px',
   },

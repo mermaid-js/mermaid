@@ -56,8 +56,8 @@ const DARK: Readonly<Record<string, readonly number[]>> = {
   emEventStroke: [140, 117, 92],
   emSwimlaneBackgroundOdd: [29, 30, 47], // lightenHsl(#13141f, 5%)
   emSwimlaneBackgroundStroke: [42, 44, 69], // lightenHsl(#13141f, 12%)
-  emRelationStroke: [142, 147, 181], // #8e93b5
-  emArrowhead: [142, 147, 181],
+  emRelationStroke: [232, 233, 247], // #e8e9f7
+  emArrowhead: [232, 233, 247],
 };
 
 describe('event modeling theme table', () => {
@@ -68,7 +68,7 @@ describe('event modeling theme table', () => {
       expect(t.value('emRelationStroke'), name).toBe(t.value('lineColor'));
       expect(t.value('emArrowhead'), name).toBe(t.value('lineColor'));
     }
-    near((await resolve('default')).rgba('emRelationStroke'), [107, 112, 144]);
+    near((await resolve('default')).rgba('emRelationStroke'), [31, 34, 64]);
     near((await resolve('neutral')).rgba('emArrowhead'), [102, 102, 102]);
   });
 

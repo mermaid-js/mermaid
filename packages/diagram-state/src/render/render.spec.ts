@@ -396,8 +396,8 @@ describe('state render: v12 state theme variables (D825, #1315)', () => {
   });
 
   it.each([
-    ['default', '#f0f1fe', '#6b7090', '#454a68'],
-    ['dark', '#23254a', '#8e93b5', '#c5c8e2'],
+    ['default', '#f0f1fe', '#1f2240', '#454a68'],
+    ['dark', '#23254a', '#e8e9f7', '#c5c8e2'],
     ['redux-color', '#ffffff', '#000000', '#28253d'],
     ['neo', '#ffffff', '#000000', '#333333'],
   ] as const)(
@@ -453,8 +453,8 @@ describe('state render: lineColor overrides transitions and arrowheads together 
       cssVariables: false,
     });
     expect(edgePaints(headOnly.tree)).toEqual({
-      line: '#6b7090',
-      label: '#6b7090',
+      line: '#1f2240',
+      label: '#1f2240',
       arrow: '#cc0000',
     });
 
@@ -465,7 +465,7 @@ describe('state render: lineColor overrides transitions and arrowheads together 
     expect(edgePaints(lineOnly.tree)).toEqual({
       line: '#0000cc',
       label: '#0000cc',
-      arrow: '#6b7090',
+      arrow: '#1f2240',
     });
   });
 });

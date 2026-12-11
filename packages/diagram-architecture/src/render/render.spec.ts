@@ -516,8 +516,8 @@ describe('theme table (D331, D541, D813)', () => {
   it('keeps default built-in arrowhead colours unchanged without overrides (D813)', async () => {
     const src = `${PAIR}  a:R --> L:b\n`;
     const expected: readonly (readonly [ThemeName, string])[] = [
-      ['default', '#6b7090'],
-      ['dark', '#8e93b5'],
+      ['default', '#1f2240'],
+      ['dark', '#e8e9f7'],
       ['forest', '#000000'],
       ['neutral', '#666666'],
       ['base', '#0b0b0b'],

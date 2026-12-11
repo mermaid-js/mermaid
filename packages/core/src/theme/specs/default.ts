@@ -14,7 +14,7 @@ import { REDUX_PADDING } from './geometry.ts';
 
 /** Shape and arrowhead tokens shared by `default` and `dark` (D907). */
 export const DEFAULT_TOKENS: ThemeSpec['tokens'] = {
-  strokeWidth: 1.5,
+  strokeWidth: 2,
   clusterStrokeWidth: 1,
   radius: 8,
   diamondRadius: 4,
@@ -68,7 +68,7 @@ const theme: ThemeSpec = {
     tertiaryColor: '#f8f9fd',
     background: '#ffffff',
     primaryTextColor: '#1f2240',
-    lineColor: '#6b7090',
+    lineColor: '#1f2240',
     fontFamily: DEFAULT_FONT_FAMILY,
     fontSize: '14px',
   },

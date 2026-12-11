@@ -107,7 +107,7 @@ describe('a nested object is a summary row and a box of its own (#1522)', () => 
     const edges = all(svg, /<path class="json-edge"[^>]*>/g).map((m) => m[0]);
     expect(edges).toHaveLength(3);
     for (const e of edges) {
-      expect(e).toContain('stroke="#6b7090"');
+      expect(e).toContain('stroke="#1f2240"');
       expect(e).toContain('stroke-width="1.5"');
       expect(e).toContain('fill="none"');
       expect(e).not.toContain('marker');
