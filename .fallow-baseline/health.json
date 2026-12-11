@@ -517,14 +517,6 @@
         "count": 1
       }
     },
-    "packages/dev/src/browser/explorer/tabs/code.ts": {
-      "crap_high": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 4
-      }
-    },
     "packages/dev/src/browser/explorer/tabs/compare.ts": {
       "crap_critical": {
         "count": 4
@@ -567,12 +559,6 @@
       }
     },
     "packages/dev/src/browser/explorer/viewer.ts": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "crap_critical": {
-        "count": 1
-      },
       "crap_moderate": {
         "count": 4
       }
