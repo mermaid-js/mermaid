@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { THEME_NAMES, type ThemeName } from '@mermaid-js/core/theme';
+import { THEME_NAMES } from '@mermaid-js/core/theme';
 import { createMermaid, type InitializeConfig } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 import { parseSvg, type SvgElement, type SvgView } from './svg-tree.ts';
@@ -61,25 +61,14 @@ async function draw(kind: Kind, config: InitializeConfig): Promise<Head[]> {
   return heads(parseSvg((await m.render('mermaid-0', text)).svg));
 }
 
-/**
- * In D907's `default` and `dark`, unstyled arrowheads use a dedicated darker/lighter ink than
- * `lineColor` (`ifSet(lineColor, ...)`), while `linkStyle` strokes still paint their own head.
- */
-const DEFAULT_HEAD: Partial<Record<ThemeName, string>> = {
-  default: '#33375a',
-  dark: '#d5d7ee',
-};
-
 describe('arrowheads take their line colour (#1161, D680)', () => {
   describe.each(KINDS)('%s', (kind) => {
     it.each(THEME_NAMES)('fills every head in its line stroke under %s', async (theme) => {
       const found = await draw(kind, { theme });
       expect(found.length).toBeGreaterThan(0);
-      const styled = LINK_STYLE[kind];
-      const unstyledHead = DEFAULT_HEAD[theme];
-      for (const h of found)
-        expect(h.fill).toBe(h.stroke === styled ? styled : (unstyledHead ?? h.stroke));
+      for (const h of found) expect(h.fill).toBe(h.stroke);
       // The fixture covers a `linkStyle` stroke where the type has one.
+      const styled = LINK_STYLE[kind];
       if (styled) expect(found.filter((h) => h.stroke === styled).length).toBeGreaterThan(0);
     });
 

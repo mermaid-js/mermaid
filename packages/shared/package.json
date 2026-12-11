@@ -106,11 +106,6 @@
       "types": "./dist/svg/arrowheads.d.ts",
       "default": "./dist/svg/arrowheads.js"
     },
-    "./svg/cluster": {
-      "mermaid-source": "./src/svg/cluster.ts",
-      "types": "./dist/svg/cluster.d.ts",
-      "default": "./dist/svg/cluster.js"
-    },
     "./svg/graph": {
       "mermaid-source": "./src/svg/graph.ts",
       "types": "./dist/svg/graph.d.ts",
@@ -308,9 +303,6 @@
       ],
       "svg/arrowheads": [
         "./dist/svg/arrowheads.d.ts"
-      ],
-      "svg/cluster": [
-        "./dist/svg/cluster.d.ts"
       ],
       "svg/graph": [
         "./dist/svg/graph.d.ts"

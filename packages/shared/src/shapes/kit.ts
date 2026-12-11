@@ -19,8 +19,8 @@ export interface Pads {
   readonly node: PadXY;
   /** Corner radius of rounded shapes. */
   readonly r: number;
-  /** Corner radius of plain rectangles (`[ ]`, D907). Defaults to 0 when omitted. */
-  readonly rectR?: number;
+  /** Corner radius of diamond tips (`{ }`, D907). Defaults to 0 when omitted. */
+  readonly diamondR?: number;
   /** The diagram's `padding`: the diamond and rounded rectangle use it in every theme. */
   readonly pad: number;
   /** `stadiumPaddingX` / `stadiumPaddingY`, totals. */
@@ -55,7 +55,7 @@ export function themePads(theme: Theme, pad: number): Pads {
   return {
     node: xy('node'),
     r: theme.number('radius'),
-    rectR: theme.number('rectRadius'),
+    diamondR: theme.number('diamondRadius'),
     pad,
     stadium: xy('stadium'),
     hexagon: xy('hexagon'),

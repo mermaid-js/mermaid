@@ -28,7 +28,6 @@ import {
   type PlacedTitle,
 } from '@mermaid-js/shared/svg/document';
 import { grownBox } from '@mermaid-js/shared/layout/grown';
-import { clusterPaint, drawCluster, type ClusterPaint } from '@mermaid-js/shared/svg/cluster';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath } from '@mermaid-js/shared/svg/route';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
@@ -78,7 +77,7 @@ interface Paints {
   readonly line: Color;
   readonly markers: Markers;
   readonly note?: { fill: Color; stroke: Color; text: Color };
-  readonly cluster?: ClusterPaint;
+  readonly cluster?: { fill: Color; stroke: OutlinePaint; strokeWidth: Length; text: Color };
   /** Relationship labels and multiplicities, and the interface names. */
   readonly text?: Color;
   /** A relationship label's tag: its fill and the ink that reads on it (#1327). */
@@ -109,7 +108,15 @@ function paints(theme: ThemeOf, p: ClassPrepared): Paints {
           text: theme.color('noteTextColor'),
         }
       : undefined;
-  const cluster = p.groups.length ? clusterPaint(theme) : undefined;
+  const cluster =
+    p.groups.length > 0
+      ? {
+          fill: theme.color('clusterBkg'),
+          stroke: theme.outline('clusterBorder'),
+          strokeWidth: theme.length('clusterStrokeWidth'),
+          text: theme.color('titleColor'),
+        }
+      : undefined;
   const labelled = p.edges.some((e) => e.label);
   const text =
     labelled || p.interfaces.length > 0 || p.edges.some((e) => e.startLabel ?? e.endLabel)
@@ -323,14 +330,19 @@ function drawNamespaces({ w, layout, p, paint }: Scene): void {
   for (const g of p.groups) {
     const box = layout.groups.get(g.layoutId);
     if (!box) continue;
-    drawCluster(
-      w,
-      box,
-      cluster,
-      g.label,
-      { class: 'cluster namespace', 'data-id': g.id, 'data-ast': g.ast },
-      { filter: paint.shadow }
-    );
+    w.open('g', { class: 'cluster namespace', 'data-id': g.id, 'data-ast': g.ast });
+    w.outline('group', 'rect', {
+      x: box.x - box.width / 2,
+      y: box.y - box.height / 2,
+      width: box.width,
+      height: box.height,
+      fill: cluster.fill,
+      stroke: cluster.stroke,
+      'stroke-width': cluster.strokeWidth,
+      filter: paint.shadow,
+    });
+    w.label(g.label, box.title.x, box.title.y, { class: 'cluster-label', fill: cluster.text });
+    w.close();
   }
   w.close();
 }

@@ -126,7 +126,6 @@ describe('workspace layout (DESIGN §2)', () => {
         './shapes/kit',
         './shapes/outline',
         './svg/arrowheads',
-        './svg/cluster',
         './svg/document',
         './svg/graph',
         './svg/icons',

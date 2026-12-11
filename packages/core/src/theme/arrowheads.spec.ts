@@ -71,29 +71,12 @@ describe('arrowhead geometry per theme (D152)', () => {
   });
 });
 
-describe('arrowhead colour per theme (#1161, D680, D907)', () => {
-  const FOLLOW_LINE = THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark');
-
-  it.each(FOLLOW_LINE)('follows lineColor in %s', async (name) => {
+describe('arrowhead colour per theme (#1161, D680)', () => {
+  it.each(THEME_NAMES)('follows lineColor in %s', async (name) => {
     const t = createTheme(await loadTheme(name));
     expect(t.value('arrowheadColor')).toBe(t.value('lineColor'));
     const moved = createTheme(await loadTheme(name), { themeVariables: { lineColor: '#aa3300' } });
     expect(moved.value('arrowheadColor')).toBe('#aa3300');
-  });
-
-  it('pins darker/brighter arrowheadColor in default and dark, and follows lineColor overrides (D680, D907)', async () => {
-    expect(
-      createTheme(await loadTheme('default'), { cssVariables: false }).value('arrowheadColor')
-    ).toBe('#33375a');
-    expect(
-      createTheme(await loadTheme('dark'), { cssVariables: false }).value('arrowheadColor')
-    ).toBe('#d5d7ee');
-    for (const name of ['default', 'dark'] as const) {
-      const moved = createTheme(await loadTheme(name), {
-        themeVariables: { lineColor: '#aa3300' },
-      });
-      expect(moved.value('arrowheadColor')).toBe('#aa3300');
-    }
   });
 
   it.each(['forest', 'neutral'] as const)(

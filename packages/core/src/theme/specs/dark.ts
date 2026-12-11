@@ -43,7 +43,6 @@ const theme: ThemeSpec = {
   },
   tokens: DEFAULT_TOKENS,
   rules: {
-    arrowheadColor: 'ifSet(lineColor, #d5d7ee)',
     ...gitLabelRules('invert(lightenHsl(#1f2020, 16%))', '#8a8ff5'),
   },
   values: {

@@ -465,7 +465,7 @@ describe('state render: lineColor overrides transitions and arrowheads together 
     expect(edgePaints(lineOnly.tree)).toEqual({
       line: '#0000cc',
       label: '#0000cc',
-      arrow: '#33375a',
+      arrow: '#6b7090',
     });
   });
 });

@@ -17,8 +17,7 @@ export const DEFAULT_TOKENS: ThemeSpec['tokens'] = {
   strokeWidth: 1.5,
   clusterStrokeWidth: 1,
   radius: 8,
-  rectRadius: 8,
-  clusterRadius: 8,
+  diamondRadius: 4,
   fontWeight: 600,
   spacing1: 4,
   spacing2: 8,
@@ -70,9 +69,6 @@ const theme: ThemeSpec = {
     fontSize: '14px',
   },
   tokens: DEFAULT_TOKENS,
-  rules: {
-    arrowheadColor: 'ifSet(lineColor, #33375a)',
-  },
   values: {
     dropShadow: 'drop-shadow(0 1px 2px rgb(31 34 64 / 0.12))',
     titleColor: '#565b7a',

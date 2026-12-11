@@ -4047,7 +4047,7 @@ Because `default` falls back to the `redux` family where a diagram has no dedica
 ### New theme variables
 
 - **`clusterBkgArray` / `clusterBorderArray`** — per-container fill and border palettes for subgraphs and other containers holding nodes inside. When unset or empty, containers fall back to `bkgColorArray` and `borderColorArray`.
-- **`rectRadius` / `clusterRadius`** — corner radius (in pixels) for plain `[ ]` rectangles and cluster rectangles. Defaults to `8` in `default` and `dark`, and `0` in all other built-in themes.
+- **`diamondRadius`** — corner radius (in pixels) softening the four tips of diamond (`{ }`) nodes. Defaults to `4` in `default` and `dark`, and `0` in all other built-in themes. Plain `[ ]` rectangles and subgraphs keep square corners.
 - **`mutedTextColor`** — secondary ink used for edge labels, transition labels, sequence signals and fragment/loop labels in `default` (`#454a68`) and `dark` (`#c5c8e2`).
 
 ## Tree view

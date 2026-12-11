@@ -251,7 +251,7 @@ describe('the state theme table (#414 T3)', () => {
 
     const lineOnly = await themed('default', { transitionColor: '#0000cc' });
     expect(lineOnly.value('transitionColor')).toBe('#0000cc');
-    expect(lineOnly.value('arrowheadColor')).toBe('#33375a');
+    expect(lineOnly.value('arrowheadColor')).toBe('#6b7090');
   });
 
   it('keeps transitionLabelColor readable under D713 contrast rules unless overridden directly (D825, #1315)', async () => {

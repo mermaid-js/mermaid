@@ -20,13 +20,12 @@ import {
   type PaletteTint,
 } from '@mermaid-js/shared/svg/document';
 import { grownBox } from '@mermaid-js/shared/layout/grown';
-import { clusterPaint, drawCluster, type ClusterPaint } from '@mermaid-js/shared/svg/cluster';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { routePath as curvePath } from '@mermaid-js/shared/svg/route';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { ErLayout } from '../layout/layout.ts';
 import type { ErRenderContext } from '../layout/context.ts';
-import type { EdgeView, EntityView, ErPrepared } from '../layout/prepare.ts';
+import type { EdgeView, EntityView, ErPrepared, GroupView } from '../layout/prepare.ts';
 import { prepareEr } from '../layout/prepare.ts';
 import type { ErModel } from '../parser/index.ts';
 import { drawEnd, fitEnds, lineEnd, routePath, type EndPaint, type LineEnd } from './edges.ts';
@@ -69,7 +68,7 @@ interface Paints {
   readonly table: TablePaint;
   readonly line?: { stroke: Color; strokeWidth: Length };
   readonly ends?: EndPaint;
-  readonly cluster?: ClusterPaint;
+  readonly cluster?: { fill: Color; stroke: OutlinePaint; strokeWidth: Length; text: Color };
   readonly edgeLabel?: { fill: Color; text: Color };
   readonly slotOf: (order: number) => PaletteTint | undefined;
 }
@@ -123,7 +122,16 @@ function paints(theme: ThemeOf, er: ErPrepared): Paints {
     circleFill: zero ? theme.color('erMarkerFill') : undefined,
     manyCircle: zero ? theme.number('erZeroOrMoreCircleOffset') : 0,
   };
-  const cluster = er.groups.length ? clusterPaint(theme) : undefined;
+  const cluster =
+    er.groups.length > 0
+      ? {
+          fill: theme.color('clusterBkg'),
+          // v12 neo `.cluster rect`: the gradient (D182).
+          stroke: theme.outline('clusterBorder'),
+          strokeWidth: theme.length('clusterStrokeWidth'),
+          text: theme.color('titleColor'),
+        }
+      : undefined;
   const labelPaint = er.edges.some((e) => e.label.width > 0)
     ? { fill: theme.color('erEdgeLabelBackground'), text: theme.color('erEdgeLabelColor') }
     : undefined;
@@ -240,19 +248,42 @@ function openRoot(
 function drawClusters({ w, layout, er, ctx, paint }: Scene): void {
   const cluster = paint.cluster!;
   w.open('g', { class: 'clusters' });
-  for (const g of er.groups) {
-    const box = layout.groups.get(g.id);
-    if (!box) continue;
-    const sg = g.subgraph;
-    drawCluster(
-      w,
-      box,
-      cluster,
-      g.label,
-      { class: 'cluster' + cls(sg.classes), 'data-id': sg.name, 'data-ast': sg.id },
-      { filter: paint.table.shadow, style: g.style, ink: (f) => ctx.theme.ink(f) }
-    );
-  }
+  for (const g of er.groups) drawCluster(w, g, layout.groups.get(g.id), ctx, paint, cluster);
+  w.close();
+}
+
+function drawCluster(
+  w: SvgWriter,
+  g: GroupView,
+  box: ReturnType<ErLayout['groups']['get']>,
+  ctx: ErRenderContext,
+  paint: Paints,
+  cluster: NonNullable<Paints['cluster']>
+): void {
+  if (!box) return;
+  const sg = g.subgraph;
+  const fill = g.style.shape.fill;
+  w.open('g', {
+    class: 'cluster' + cls(sg.classes),
+    'data-id': sg.name,
+    'data-ast': sg.id,
+  });
+  w.outline('group', 'rect', {
+    x: box.x - box.width / 2,
+    y: box.y - box.height / 2,
+    width: box.width,
+    height: box.height,
+    fill: cluster.fill,
+    stroke: cluster.stroke,
+    'stroke-width': cluster.strokeWidth,
+    filter: paint.table.shadow,
+    ...g.style.shape,
+  });
+  w.label(g.label, box.title.x, box.title.y, {
+    class: 'cluster-label',
+    fill: (fill && ctx.theme.ink(fill)) || cluster.text,
+    ...g.style.text,
+  });
   w.close();
 }
 

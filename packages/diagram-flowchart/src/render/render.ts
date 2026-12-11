@@ -214,13 +214,7 @@ export interface Paints {
   readonly shape: Attrs;
   readonly line: Attrs;
   readonly head: MarkerPaint;
-  readonly cluster?: {
-    fill: Color;
-    stroke: OutlinePaint;
-    strokeWidth: Length;
-    radius: number;
-    text: Color;
-  };
+  readonly cluster?: { fill: Color; stroke: OutlinePaint; strokeWidth: Length; text: Color };
   /**
    * A lane's border: clusterBorder as a colour, never the gradient (v12's swimlane styles forced
    * `stroke: clusterBorder` on lanes without a palette slot). Set only under the swimlane engine.
@@ -259,7 +253,6 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
           fill: theme.color('clusterBkg'),
           stroke: theme.outline('clusterBorder'),
           strokeWidth: theme.length('clusterStrokeWidth'),
-          radius: theme.number('clusterRadius'),
           text: theme.color('titleColor'),
         }
       : undefined;
@@ -427,7 +420,6 @@ function drawClusters(scene: Scene): void {
       y: box.y - box.height / 2,
       width: box.width,
       height: box.height,
-      rx: cluster.radius || undefined,
       fill: slot?.fill ?? cluster.fill,
       stroke: slot?.stroke ?? cluster.stroke,
       'stroke-width': cluster.strokeWidth,

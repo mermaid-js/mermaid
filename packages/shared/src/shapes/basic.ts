@@ -38,11 +38,11 @@ import {
   type Sizer,
 } from './kit.ts';
 
-/** v12 `rect` (`[ ]`), with optional corner radius `rectRadius` (D907). */
+/** v12 `rect` (`[ ]`). */
 export const rect: Shape = {
   size: box,
   span: flat,
-  draw: (w, W, H, a, _l, p) => centred(w, W, H, a, p.rectR ? Math.min(p.rectR, H / 2) : undefined),
+  draw: (w, W, H, a) => centred(w, W, H, a),
 };
 
 /** v12 `roundedRect` (`( )`): the diagram's `padding` per side in every theme. */
@@ -141,16 +141,56 @@ export const rhombusPoints = (W: number, H: number): number[] => [
 export const rhombusInset: Inset = (W, H, side, t) =>
   side & 1 ? (Math.abs(t) * W) / H : (Math.abs(t) * H) / W;
 
+/** Corner fraction along each half-side of a `W` × `H` diamond rounded with tip radius `r`. */
+const diamondCorner = (W: number, H: number, r: number): number =>
+  Math.min((r * Math.SQRT2) / Math.hypot(W / 2, H / 2), 0.25);
+
+/** Inset of a diamond, including the quadratic corner setback when `diamondR` is set. */
+const diamondInset: Inset = (W, H, side, t, p) => {
+  const r = p.diamondR;
+  if (!r) return rhombusInset(W, H, side, t, p);
+  const k = diamondCorner(W, H, r);
+  const along = (side & 1 ? H : W) / 2;
+  const across = (side & 1 ? W : H) / 2;
+  const d = along * k;
+  const at = Math.abs(t);
+  return at < d ? ((across * k) / 2) * (1 + (at / d) ** 2) : (at * across) / along;
+};
+
+/** A diamond with its four tips softened by quadratic corners of radius `r` at each vertex. */
+function roundedDiamond(w: SvgWriter, W: number, H: number, r: number, a: Attrs): void {
+  const x = W / 2;
+  const h = H / 2;
+  const k = diamondCorner(W, H, r);
+  const dx = x * k;
+  const dy = h * k;
+  const d = w
+    .path()
+    .moveTo(dx, -h + dy)
+    .lineTo(x - dx, -dy)
+    .quadTo(x, 0, x - dx, dy)
+    .lineTo(dx, h - dy)
+    .quadTo(0, h, -dx, h - dy)
+    .lineTo(-x + dx, dy)
+    .quadTo(-x, 0, -x + dx, -dy)
+    .lineTo(-dx, -h + dy)
+    .quadTo(0, -h, dx, -h + dy)
+    .close()
+    .done();
+  w.outline('node', 'path', { d, ...a });
+}
+
 /** v12 `question` (`{ }`): a square rhombus, side = label width + label height + 2 × padding. */
 export const diamond: PolygonShape = {
-  inset: rhombusInset,
+  inset: diamondInset,
   span: roundSpan,
   size: (tw, th, p) => {
     const s = tw + th + 2 * p.pad;
     return { w: s, h: s, dy: 0 };
   },
   points: rhombusPoints,
-  draw: (w, W, H, a) => poly(w, rhombusPoints(W, H), a),
+  draw: (w, W, H, a, _l, p) =>
+    p.diamondR ? roundedDiamond(w, W, H, p.diamondR, a) : poly(w, rhombusPoints(W, H), a),
 };
 
 /** v12 `hexagon` (`{{ }}`) with the axes corrected (D151): X padding to the width, Y to the height. */

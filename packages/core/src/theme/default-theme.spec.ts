@@ -128,10 +128,9 @@ describe('default theme primitives (D907)', () => {
     expect(overridden.palette('clusterBkgArray')).toEqual([]);
   });
 
-  it('exposes rectRadius, clusterRadius and mutedTextColor', () => {
+  it('exposes diamondRadius and mutedTextColor', () => {
     const t = createTheme(base, { cssVariables: false });
-    expect(t.number('rectRadius')).toBe(0);
-    expect(t.number('clusterRadius')).toBe(0);
+    expect(t.number('diamondRadius')).toBe(0);
     expect(t.value('mutedTextColor')).toBe(t.value('textColor'));
   });
 });
@@ -160,7 +159,7 @@ describe('default and dark themes (D907)', () => {
     expect(t.value('titleColor')).toBe('#565b7a');
     expect(t.value('mutedTextColor')).toBe('#454a68');
     expect(t.value('lineColor')).toBe('#6b7090');
-    expect(t.value('arrowheadColor')).toBe('#33375a');
+    expect(t.value('arrowheadColor')).toBe('#6b7090');
     expect(t.value('clusterBkg')).toBe('#f8f9fd');
     expect(t.value('clusterBorder')).toBe('#d3d6e8');
     expect(t.value('edgeLabelBackground')).toBe('#ffffff');
@@ -177,8 +176,7 @@ describe('default and dark themes (D907)', () => {
     expect(t.number('strokeWidth')).toBe(1.5);
     expect(t.number('clusterStrokeWidth')).toBe(1);
     expect(t.number('radius')).toBe(8);
-    expect(t.number('rectRadius')).toBe(8);
-    expect(t.number('clusterRadius')).toBe(8);
+    expect(t.number('diamondRadius')).toBe(4);
     expect(t.number('arrowheadLength')).toBe(9);
     expect(t.number('arrowheadWidth')).toBe(8.5);
     expect(t.number('arrowheadGap')).toBe(3);
@@ -207,7 +205,7 @@ describe('default and dark themes (D907)', () => {
     expect(t.value('titleColor')).toBe('#a3a7c6');
     expect(t.value('mutedTextColor')).toBe('#c5c8e2');
     expect(t.value('lineColor')).toBe('#8e93b5');
-    expect(t.value('arrowheadColor')).toBe('#d5d7ee');
+    expect(t.value('arrowheadColor')).toBe('#8e93b5');
     expect(t.value('clusterBkg')).toBe('#191a29');
     expect(t.value('clusterBorder')).toBe('#34374f');
     expect(t.value('edgeLabelBackground')).toBe('#13141f');
@@ -224,8 +222,7 @@ describe('default and dark themes (D907)', () => {
     expect(t.number('strokeWidth')).toBe(1.5);
     expect(t.number('clusterStrokeWidth')).toBe(1);
     expect(t.number('radius')).toBe(8);
-    expect(t.number('rectRadius')).toBe(8);
-    expect(t.number('clusterRadius')).toBe(8);
+    expect(t.number('diamondRadius')).toBe(4);
     expect(t.number('arrowheadLength')).toBe(9);
     expect(t.number('arrowheadWidth')).toBe(8.5);
     expect(t.number('arrowheadGap')).toBe(3);
