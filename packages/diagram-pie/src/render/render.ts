@@ -57,8 +57,15 @@ export function renderPie(
     });
   for (const row of layout.legend) {
     w.open('g', { class: 'legend', 'data-id': row.ast, 'data-ast': row.ast });
-    const fill = paint.slot(row.colour);
-    w.leaf('rect', { ...row.swatch, fill, stroke: fill });
+    // The swatch is outlined as its slice where the slot has an outline of its own (D909), else
+    // in its fill, at the SVG default width (v12).
+    const { fill, stroke } = paint.slot(row.colour);
+    w.leaf('rect', {
+      ...row.swatch,
+      fill,
+      stroke: stroke ?? fill,
+      'stroke-width': stroke === undefined ? undefined : paint.legendStrokeWidth,
+    });
     // Left-aligned at the row's text start, as v12's start-anchored text.
     w.label({ ...row.label.text, left: true }, centreX(row.label), centreY(row.label), {
       fill: paint.legend,
@@ -86,13 +93,14 @@ function drawPie(layout: PieLayout, paint: Paints, w: SvgWriter): void {
   const marked = layout.hover ? 'pieCircle highlightedOnHover' : 'pieCircle highlighted';
   for (const s of layout.slices) {
     const highlighted = s.highlighted;
+    const slot = paint.slot(s.colour);
     w.leaf('path', {
       class: layout.hover || highlighted ? marked : 'pieCircle',
       'data-id': s.ast,
       d: slicePath(s, layout.innerRadius, layout.radius),
       transform: highlighted ? scale(layout.highlightScale) : undefined,
-      fill: paint.slot(s.colour),
-      stroke: paint.stroke,
+      fill: slot.fill,
+      stroke: slot.stroke ?? paint.stroke,
       'stroke-width': layout.strokeWidth,
       opacity: highlighted ? OPAQUE : paint.opacity,
     });
