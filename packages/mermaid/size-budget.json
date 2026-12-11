@@ -3,7 +3,7 @@
     "description": "R-PERF-8 / D161, D310, D546, D567, D583, D599, D625, D662, D670, D671, D849, D859, D862, D866, D867, D864, D871, D876, D879, D878, D899, D901, D904, D907, D914: the mermaid entry's static import closure (@mermaid-js/core plus the public API, registry, detectors and DOM adapter, no diagram chunk), measured on the CDN build's ESM entry (src/cdn.ts, which is src/index.ts plus the CDN queue and cdnBase; spec #218 T6), bundled with the bench's production esbuild options, gzip level 9. Enforced by packages/bench/src/core-size.spec.ts in pnpm check.",
     "decision": "D914",
     "entry": "packages/mermaid/src/cdn.ts",
-    "gzipBytes": 115721
+    "gzipBytes": 115724
   },
   "loaded": {
     "description": "R-PERF-1 / D160, D311, D312, D553, D567, D559, D583, D600, D651, D653, D660, D661, D669, D670, D671, D728, D788, D843, D844, D847, D828, D833, D835, D829, D849, D864, D871, D876, D879, D878, D882, D899, D904, D903, D907, D908: core + flowchart as a browser page loads them for one flowchart render, gzip level 9. Gated by the bench (packages/bench/src/gates.ts, gate `size`).",
