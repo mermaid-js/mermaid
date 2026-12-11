@@ -9,8 +9,8 @@
 import type { ThemeSpec } from '../spec.ts';
 import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { gitPalettes, gitSources } from './base-scales.ts';
-import { BASE_PLOT, hexSeries, INVERTED_SCALE, LABEL_SCALE, paletteSlots } from './palettes.ts';
-import { NEO_ARROWHEADS, REDUX_PADDING } from './geometry.ts';
+import { hexSeries, INVERTED_SCALE, LABEL_SCALE, paletteSlots } from './palettes.ts';
+import { REDUX_PADDING } from './geometry.ts';
 
 /** Shape and arrowhead tokens shared by `default` and `dark` (D907). */
 export const DEFAULT_TOKENS: ThemeSpec['tokens'] = {
@@ -22,10 +22,14 @@ export const DEFAULT_TOKENS: ThemeSpec['tokens'] = {
   spacing1: 4,
   spacing2: 8,
   spacing3: 16,
-  ...NEO_ARROWHEADS,
+  arrowheadGap: 3,
   arrowheadLength: 9,
   arrowheadWidth: 8.5,
-  arrowheadGap: 3,
+  circleArrowheadSize: 14,
+  circleArrowheadGap: 3.15,
+  crossArrowheadSize: 10.4,
+  crossArrowheadGap: 2.96,
+  crossArrowheadStrokeWidth: 2,
   ...REDUX_PADDING,
   useGradient: false,
 };
@@ -87,7 +91,6 @@ const theme: ThemeSpec = {
     errorTextColor: '#1f2240',
   },
   palettes: {
-    plotColorArray: BASE_PLOT,
     borderColorArray: LIGHT_BORDER,
     bkgColorArray: LIGHT_BKG,
     clusterBorderArray: LIGHT_CLUSTER_BORDER,
@@ -97,12 +100,8 @@ const theme: ThemeSpec = {
     cScaleLabel: LABEL_SCALE,
     seriesColorArray: [...paletteSlots((i) => `cScale${i}`), ...LIGHT_BKG.slice(0, 8)],
     ...gitPalettes(GIT_SOURCES),
-    git: hexSeries('7373f89b9bbff9f98673b5f873f8f873f8b5f873f8f87373'),
   },
-  darkModePalettes: {
-    ...gitPalettes(GIT_SOURCES, 'lightenHsl', 'black'),
-    git: GIT_SOURCES.map(() => '#ffffff'),
-  },
+  darkModePalettes: gitPalettes(GIT_SOURCES, 'lightenHsl', 'black'),
 };
 
 export default theme;

@@ -62,7 +62,7 @@ describe('agentflow hand-drawn (D301, D307)', () => {
       i: 'polygon',
       t: 'rect',
       u: 'rect',
-      d: 'polygon',
+      d: theme === 'default' ? 'path' : 'polygon',
       a: 'polygon',
       n: 'path',
     });

@@ -6,7 +6,8 @@ import type { ThemeRuleTable, ThemeSpec } from '../spec.ts';
 import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { gitSources } from './base-scales.ts';
 import { BASE_PLOT, BASE_SECONDARY, LABEL_SCALE, paletteSlots, series } from './palettes.ts';
-import { NEO_ARROWHEADS, REDUX_PADDING } from './geometry.ts';
+import { REDUX_PADDING } from './geometry.ts';
+import { NEO_ARROWHEADS } from './neo-arrowheads.ts';
 
 /** `theme-redux.js`: `mainBkg` darkened by `step` in every slot, and its inverse. */
 const mainBkgScale = (

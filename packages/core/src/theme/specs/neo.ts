@@ -10,7 +10,8 @@ import type { ThemeSpec } from '../spec.ts';
 import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { BASE_PLOT, BASE_SECONDARY, LABEL_SCALE } from './palettes.ts';
 import { darkenedScale, gitLabelRules, hueSources } from './scales.ts';
-import { NEO_ARROWHEADS, REDUX_PADDING } from './geometry.ts';
+import { REDUX_PADDING } from './geometry.ts';
+import { NEO_ARROWHEADS } from './neo-arrowheads.ts';
 import { NEO_GIT, NEO_GIT_DARK_MODE, REDUX_SERIES } from './redux.ts';
 
 const SOURCES = hueSources(true, '#ececfe', '#e9e9f1', 'lightenHsl(adjustHue(#ececfe, 180), 5%)');

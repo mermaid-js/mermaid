@@ -682,18 +682,15 @@ interface RootTexts {
 type Literals = Readonly<Record<string, string | number | boolean>>;
 
 function familyChain(
-  table: DiagramThemeTable | undefined,
+  families: DiagramThemeTable['families'],
   start: ThemeFamily
 ): readonly DiagramThemeFamily[] {
   const chain: DiagramThemeFamily[] = [];
   let f: ThemeFamily | undefined = start;
+  if (!families?.[f]) f = f === 'default' ? 'redux' : undefined;
   while (f) {
-    const e: DiagramThemeFamily | undefined = table?.families?.[f];
-    if (!e) {
-      f = f === 'default' ? 'redux' : undefined;
-      continue;
-    }
-    if (chain.includes(e)) break;
+    const e: DiagramThemeFamily | undefined = families?.[f];
+    if (!e || chain.includes(e)) break;
     chain.unshift(e);
     f = e.fallback;
   }
@@ -711,7 +708,7 @@ function familyEntries(
 ): { rules: ThemeRuleTable; lits: Literals } {
   const rules: Record<string, string> = {};
   const lits: Record<string, string | number | boolean> = {};
-  for (const e of familyChain(table, spec.family)) {
+  for (const e of familyChain(table?.families, spec.family)) {
     const dark = spec.dark ? e.dark : undefined;
     Object.assign(rules, e.rules, dark?.rules);
     Object.assign(lits, e.values, e.tokens, dark?.values, dark?.tokens);

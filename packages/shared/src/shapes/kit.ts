@@ -48,26 +48,27 @@ const MIN_SLANT = 1;
 /** The theme's shape padding, over the diagram's own `padding` (`flowchart.padding`, `block.padding`). */
 export function themePads(theme: Theme, pad: number): Pads {
   const padOf = (name: string): number => theme.padding(name, pad);
+  const num = (name: string): number => theme.number(name);
   const xy = (shape: string): PadXY => ({
     x: padOf(`${shape}PaddingX`),
     y: padOf(`${shape}PaddingY`),
   });
   return {
     node: xy('node'),
-    r: theme.number('radius'),
-    diamondR: theme.number('diamondRadius'),
+    r: num('radius'),
+    diamondR: num('diamondRadius'),
     pad,
     stadium: xy('stadium'),
     hexagon: xy('hexagon'),
-    hexagonSlant: Math.max(theme.number('hexagonSlant'), MIN_SLANT),
+    hexagonSlant: Math.max(num('hexagonSlant'), MIN_SLANT),
     subroutine: xy('subroutine'),
     cylinder: xy('cylinder'),
     lean: xy('lean'),
     odd: xy('odd'),
-    ringGap: theme.number('doubleCircleGap'),
+    ringGap: num('doubleCircleGap'),
     ringPad: padOf('doubleCirclePadding'),
     circlePad: padOf('circlePadding'),
-    circleMin: theme.number('circleMinDiameter'),
+    circleMin: num('circleMinDiameter'),
   };
 }
 

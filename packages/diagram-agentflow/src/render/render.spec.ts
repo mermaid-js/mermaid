@@ -243,7 +243,7 @@ describe('shapes on the layout outlines (D446)', () => {
   it('draws each polygon shape with the outline the layout ends edges on', async () => {
     const { svg, layout } = await renderAgentflowForTest(EVERY);
     const p = layout.agentflow;
-    for (const id of ['t3', 't4', 't6']) {
+    for (const id of ['t4', 't6']) {
       const view = p.views.get(id)!;
       const outline = shapeOutline(view.shape, view.w, view.h, p.geometry);
       const pts = elements(group(svg, id), 'polygon')[0]!.points!.split(/[ ,]/).map(Number);
@@ -255,6 +255,8 @@ describe('shapes on the layout outlines (D446)', () => {
         expect(q.y, id).toBeCloseTo(outline[i]!.y, 1);
       });
     }
+    // Decision (`t3`, diamond) softens its four tips under default (`diamondRadius: 4`, D907).
+    expect(elements(group(svg, 't3'), 'path')[0]!.d).toMatch(/^M.*Q.*Z$/);
     // The tool's rails are 8 px in; the task box and card take their outline's corner radius.
     const tool = group(svg, 't1');
     const w1 = p.views.get('t1')!.w;

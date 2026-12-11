@@ -166,10 +166,12 @@ export function clusterPaletteSlots(
   },
   fillBy: 'order' | 'slot' = 'order'
 ): (order: number) => PaletteTint | undefined {
-  const clusterBorder = theme.palette('clusterBorderArray');
-  return clusterBorder.length > 0
-    ? slotsFrom(clusterBorder, theme.palette('clusterBkgArray'), fillBy)
-    : paletteSlots(theme, fillBy);
+  const b = theme.palette('clusterBorderArray');
+  return slotsFrom(
+    b.length ? b : theme.palette('borderColorArray'),
+    theme.palette(b.length ? 'clusterBkgArray' : 'bkgColorArray'),
+    fillBy
+  );
 }
 
 function slotsFrom(

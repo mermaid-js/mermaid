@@ -12,7 +12,8 @@ import type { ThemeSpec } from '../spec.ts';
 import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { BASE_PLOT, LABEL_SCALE } from './palettes.ts';
 import { DARK_HUE_SOURCES, darkenedScale, gitLabelRules, gitPalettes } from './scales.ts';
-import { NEO_ARROWHEADS, REDUX_PADDING } from './geometry.ts';
+import { REDUX_PADDING } from './geometry.ts';
+import { NEO_ARROWHEADS } from './neo-arrowheads.ts';
 import { REDUX_DARK_SERIES } from './redux-dark-values.ts';
 
 /**

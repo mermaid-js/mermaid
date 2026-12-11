@@ -143,18 +143,15 @@ export const rhombusInset: Inset = (W, H, side, t) =>
 
 /** Corner fraction along each half-side of a `W` × `H` diamond rounded with tip radius `r`. */
 const diamondCorner = (W: number, H: number, r: number): number =>
-  Math.min((r * Math.SQRT2) / Math.hypot(W / 2, H / 2), 0.25);
+  Math.min((r * 2 * Math.SQRT2) / Math.hypot(W, H), 0.25);
 
 /** Inset of a diamond, including the quadratic corner setback when `diamondR` is set. */
 const diamondInset: Inset = (W, H, side, t, p) => {
-  const r = p.diamondR;
-  if (!r) return rhombusInset(W, H, side, t, p);
-  const k = diamondCorner(W, H, r);
-  const along = (side & 1 ? H : W) / 2;
-  const across = (side & 1 ? W : H) / 2;
-  const d = along * k;
-  const at = Math.abs(t);
-  return at < d ? ((across * k) / 2) * (1 + (at / d) ** 2) : (at * across) / along;
+  const k = p.diamondR ? diamondCorner(W, H, p.diamondR) : 0;
+  const d = ((side & 1 ? H : W) * k) / 2;
+  return Math.abs(t) < d
+    ? (((side & 1 ? W : H) * k) / 4) * (1 + (t / d) ** 2)
+    : rhombusInset(W, H, side, t, p);
 };
 
 /** A diamond with its four tips softened by quadratic corners of radius `r` at each vertex. */
@@ -164,20 +161,24 @@ function roundedDiamond(w: SvgWriter, W: number, H: number, r: number, a: Attrs)
   const k = diamondCorner(W, H, r);
   const dx = x * k;
   const dy = h * k;
-  const d = w
-    .path()
-    .moveTo(dx, -h + dy)
-    .lineTo(x - dx, -dy)
-    .quadTo(x, 0, x - dx, dy)
-    .lineTo(dx, h - dy)
-    .quadTo(0, h, -dx, h - dy)
-    .lineTo(-x + dx, dy)
-    .quadTo(-x, 0, -x + dx, -dy)
-    .lineTo(-dx, -h + dy)
-    .quadTo(0, -h, dx, -h + dy)
-    .close()
-    .done();
-  w.outline('node', 'path', { d, ...a });
+  const X = x - dx;
+  const Y = h - dy;
+  w.outline('node', 'path', {
+    d: w
+      .path()
+      .moveTo(dx, -Y)
+      .lineTo(X, -dy)
+      .quadTo(x, 0, X, dy)
+      .lineTo(dx, Y)
+      .quadTo(0, h, -dx, Y)
+      .lineTo(-X, dy)
+      .quadTo(-x, 0, -X, -dy)
+      .lineTo(-dx, -Y)
+      .quadTo(0, -h, dx, -Y)
+      .close()
+      .done(),
+    ...a,
+  });
 }
 
 /** v12 `question` (`{ }`): a square rhombus, side = label width + label height + 2 × padding. */

@@ -109,6 +109,22 @@ export interface CompareOptions {
   readonly response: boolean;
 }
 
+function variableDiffs(
+  theme: Classic,
+  name: string,
+  ref: Reference,
+  at: ReadonlyMap<string, Readonly<Record<string, Colour | undefined>>>,
+  response: boolean
+): string[] {
+  const now = (label: string): Colour => at.get(label)![name] ?? null;
+  const byResponse = response && now('none') !== referenceAt(ref, 'none');
+  const matches = (label: string): boolean =>
+    byResponse && label !== 'none'
+      ? (now(label) !== now('none')) !== (referenceAt(ref, label) !== referenceAt(ref, 'none'))
+      : now(label) !== referenceAt(ref, label);
+  return ALL.filter(matches).map((label) => `${theme} / ${label} / ${name}`);
+}
+
 /**
  * Each `theme / override / variable` of one theme where v13 differs from the reference. With
  * `response`, a variable that differs with no override is reported once, under `none`, and then
@@ -121,19 +137,9 @@ export function findDifferences(
   { response }: CompareOptions
 ): string[] {
   const at = new Map(ALL.map((label) => [label, resolve(label)]));
-  const out: string[] = [];
-  for (const [name, ref] of Object.entries(reference)) {
-    const now = (label: string): Colour => at.get(label)![name] ?? null;
-    const byResponse = response && now('none') !== referenceAt(ref, 'none');
-    for (const label of ALL) {
-      const differs =
-        byResponse && label !== 'none'
-          ? (now(label) !== now('none')) !== (referenceAt(ref, label) !== referenceAt(ref, 'none'))
-          : now(label) !== referenceAt(ref, label);
-      if (differs) out.push(`${theme} / ${label} / ${name}`);
-    }
-  }
-  return out;
+  return Object.entries(reference).flatMap(([name, ref]) =>
+    variableDiffs(theme, name, ref, at, response)
+  );
 }
 
 /** The found differences against the listed ones: each found and not listed, each listed and gone. */
