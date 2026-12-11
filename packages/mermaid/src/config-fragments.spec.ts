@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ConfigFragment } from '@mermaid-js/core/config';
 import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
-import { addDiscovered } from './discovery.ts';
+import { addDiscovered } from '@mermaid-js/mermaid-base/internal';
 import { createMermaid, type ExtensionPlugin, type LayoutLoader, type Warning } from './index.ts';
 
 const FLOW = 'flowchart LR\n  A[Start] --> B(End)\n';

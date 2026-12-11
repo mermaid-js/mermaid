@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, UnsupportedFormatError } from './index.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The gantt chart is a first-party type (#385): `gantt` goes to `@mermaid-js/diagram-gantt`
 // through the generated registry, after `er` and before `info` as in v12. Every render passes a

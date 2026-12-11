@@ -4,7 +4,7 @@ import { architecture } from '@mermaid-js/diagram-architecture';
 import { ARCHITECTURE_SETTINGS_IGNORED } from '@mermaid-js/diagram-architecture/testing';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // cspell:words betax
 // The architecture diagram is a first-party type (#618): `architecture-beta` goes to

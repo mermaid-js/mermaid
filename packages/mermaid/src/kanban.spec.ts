@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { kanban } from '@mermaid-js/diagram-kanban';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The kanban board is a first-party type (#459): `kanban` goes to `@mermaid-js/diagram-kanban`
 // through the generated registry, between c4 and classDiagram as in v12's detector order.

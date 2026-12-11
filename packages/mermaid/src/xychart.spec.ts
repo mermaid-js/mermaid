@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { xychart } from '@mermaid-js/diagram-xychart';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // XY charts are a first-party type (#513): `xychart` and `xychart-beta` go to
 // `@mermaid-js/diagram-xychart` through the generated registry, after packet and before block as

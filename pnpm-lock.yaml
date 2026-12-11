@@ -373,6 +373,9 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: workspace:^
         version: link:../layout-elk
+      '@mermaid-js/layout-grid':
+        specifier: workspace:^
+        version: link:../layout-grid
       '@mermaid-js/layout-tala':
         specifier: workspace:^
         version: link:../layout-tala
@@ -471,6 +474,9 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: workspace:^
         version: link:../layout-elk
+      '@mermaid-js/layout-grid':
+        specifier: workspace:^
+        version: link:../layout-grid
       '@mermaid-js/layout-tala':
         specifier: workspace:^
         version: link:../layout-tala
@@ -1239,6 +1245,15 @@ importers:
         specifier: workspace:*
         version: link:../mermaid
 
+  packages/layout-grid:
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      mermaid:
+        specifier: workspace:*
+        version: link:../mermaid
+
   packages/layout-tala:
     devDependencies:
       '@mermaid-js/core':
@@ -1367,6 +1382,9 @@ importers:
       '@mermaid-js/diagram-zenuml':
         specifier: workspace:*
         version: link:../diagram-zenuml
+      '@mermaid-js/mermaid-base':
+        specifier: workspace:*
+        version: link:../mermaid-base
       '@mermaid-js/shared':
         specifier: workspace:*
         version: link:../shared
@@ -1377,6 +1395,12 @@ importers:
       tsx:
         specifier: ^4.20.6
         version: 4.20.6
+
+  packages/mermaid-base:
+    dependencies:
+      '@mermaid-js/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/plugin-autoload:
     dependencies:

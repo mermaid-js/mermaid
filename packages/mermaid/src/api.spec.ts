@@ -20,7 +20,7 @@ import mermaid, {
   type ExtensionPlugin,
 } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { defaultIdPrefix } from './config-snapshot.ts';
+import { defaultIdPrefix } from '@mermaid-js/mermaid-base/internal';
 import { VERSION } from './version.ts';
 
 const FLOW = 'flowchart LR\n  A[Start] --> B(End)\n';
@@ -537,6 +537,19 @@ describe('layout engines (R-LAYOUT-2)', () => {
     expect(r.warnings[0]!.message).toContain('layered');
     expect(r.width).toBe(plain.width);
     expect(renderSync(text).warnings.map((w) => w.code)).toEqual(['TIDY_TREE_NOT_INSTALLED']);
+  });
+
+  it('draws grid with layered and one GRID_NOT_INSTALLED warning without the plugin (#1711)', async () => {
+    const plain = await render('l', FLOW);
+    const text = `---\nconfig:\n  layout: grid\n---\n${FLOW}`;
+    const r = await render('l', text);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]!.code).toBe('GRID_NOT_INSTALLED');
+    expect(r.warnings[0]!.message).toContain('@mermaid-js/layout-grid');
+    expect(r.warnings[0]!.message).toContain('"grid"');
+    expect(r.warnings[0]!.message).toContain('layered');
+    expect(r.width).toBe(plain.width);
+    expect(renderSync(text).warnings.map((w) => w.code)).toEqual(['GRID_NOT_INSTALLED']);
   });
 
   // D174: `@{ algorithm }` reaches the engine (LayoutGroup.algorithm) but is not applied yet.

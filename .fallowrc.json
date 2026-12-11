@@ -18,7 +18,7 @@
     "packages/conformance/src/*/symbols-capture.ts",
     "packages/*/src/*/outline.ts",
     "packages/mermaid/src/cdn.ts",
-    "packages/mermaid/src/cdn-loader.ts",
+    "packages/mermaid/src/cdn-iife.ts",
     "packages/bench/src/runner/harness.ts",
     "packages/bench/src/runner/*-entry.ts",
     "packages/dev/src/smoke/*.ts",

@@ -1,5 +1,6 @@
 ---
 '@mermaid-js/core': patch
+'@mermaid-js/mermaid-base': patch
 'mermaid': patch
 '@mermaid-js/plugin-hand-drawn': patch
 '@mermaid-js/plugin-html-labels': patch

@@ -48,8 +48,12 @@
       ],
       "project": ["src/**/*.ts"]
     },
+    "packages/mermaid-base": {
+      "entry": ["src/index.ts", "src/internal.ts"],
+      "project": ["src/**/*.ts"]
+    },
     "packages/mermaid": {
-      "entry": ["src/index.ts", "src/slim.ts", "src/cli.ts", "src/cdn.ts", "src/cdn-loader.ts"],
+      "entry": ["src/index.ts", "src/slim.ts", "src/cli.ts", "src/cdn.ts", "src/cdn-iife.ts"],
       "project": ["src/**/*.ts", "scripts/**/*.ts"]
     },
     "packages/bench": {

@@ -7,20 +7,20 @@
  * from. Diagram text can never set it (it is an integrator-only key), so no URL in a diagram
  * ever leads to a load (R-PLUG-7).
  */
-import type { Mermaid } from './api.ts';
+import {
+  connectPluginQueue,
+  isPlain as isObject,
+  registerCdnGlobal,
+} from '@mermaid-js/mermaid-base/internal';
 import { setCdnBase, setDefaultBase } from './cdn-base.ts';
-import { isPlain as isObject } from './config-snapshot.ts';
 import mermaid, {
   createMermaid as createSite,
   initialize as initializeSite,
   type InitializeConfig,
+  type Mermaid,
 } from './index.ts';
-import { connectPluginQueue, queueOwnedElsewhere, warnTwoCopies } from './plugin-queue.ts';
 
 export * from './index.ts';
-
-/** Marks the default API object of a CDN build copy, as `globalThis.mermaid`. */
-const CDN_COPY = 'mermaid:cdnCopy';
 
 /**
  * `init`, also taking `cdnBase` (D163). Unlike the other keys, the base changes only when
@@ -50,20 +50,7 @@ mermaid.initialize = initialize;
 
 // A second copy of the build on the page (another URL): the first keeps `globalThis.mermaid`,
 // the plugin queue and the startOnLoad render, so `.mermaid` elements render once.
-const g = globalThis as { mermaid?: Record<PropertyKey, unknown> };
-const otherCopy = g.mermaid !== undefined && g.mermaid !== mermaid && g.mermaid[CDN_COPY] === true;
-const second = queueOwnedElsewhere() || otherCopy;
-if (second) {
-  warnTwoCopies();
-  if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function')
-    window.removeEventListener('load', mermaid.contentLoaded, false);
-  // The classic loader calls contentLoaded itself after the load event: a no-op here too.
-  mermaid.contentLoaded = () => undefined;
-} else {
-  Object.defineProperty(mermaid, CDN_COPY, { value: true });
-  g.mermaid = mermaid as never;
-  connectPluginQueue(mermaid);
-}
+const second = registerCdnGlobal(mermaid);
 
 /**
  * A new `mermaid` API object of this build: its own registry and defaults, every plugin the
