@@ -108,7 +108,8 @@ function pieces(model: LayoutModel): Piece[] {
 
 // The open spans of title centres that would put a title, `reach` wide either side of its
 // centre, over a route segment that runs in the band `half` above and below `y`, in route order.
-// A piece that misses the band has no segment in it.
+// A piece that misses the band has no segment in it. The band shrinks by SLACK at each side,
+// as the title box `titleCrossings` tests does, so a route in that outer sliver is no obstacle.
 function spans(
   cut: Piece[],
   y: number,
@@ -116,7 +117,7 @@ function spans(
   reach: number
 ): (readonly [number, number])[] {
   const out: (readonly [number, number])[] = [];
-  const band = (lo: number, hi: number): boolean => lo < y + half && hi > y - half;
+  const band = (lo: number, hi: number): boolean => lo < y + half - SLACK && hi > y - half + SLACK;
   for (const [p, top, bottom] of cut) {
     if (!band(top, bottom)) continue;
     for (let i = 1; i < p.length; i++) {

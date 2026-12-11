@@ -761,6 +761,57 @@ describe('layered group title clearing (D850, #675)', () => {
     expect(titleCrossings(graph, model)).toEqual([]);
   });
 
+  it('ignores a route in the outer SLACK of the band, as titleCrossings does (#9127)', () => {
+    // Regression: a horizontal route at y = 56.8 sits 0.2 px inside the top of the 43..57
+    // band, so titleCrossings, whose title box shrinks by SLACK at each side (43.5..56.5),
+    // does not count it. `spans` tested the full band, so that route became an obstacle and
+    // covered both 6 px-clear span ends (74, 126), leaving the title on the crossed vertical
+    // route at x = 100. With the same SLACK in `spans`, only the vertical route is an
+    // obstacle and the title moves to 74, a place titleCrossings already counts as clear.
+    const titleW = 40,
+      titleH = 14;
+    const graph = baseGraph(
+      [
+        { id: 'a', width: 20, height: 30 },
+        { id: 'b', width: 20, height: 30, parent: 'g' },
+      ],
+      [
+        { id: 'e1', source: 'a', target: 'b', minLen: 1 },
+        { id: 'e2', source: 'a', target: 'b', minLen: 1 },
+      ],
+      [group('g', { width: titleW, height: titleH })]
+    );
+    const model: LayoutModel = {
+      width: 200,
+      height: 200,
+      direction: 'TB',
+      nodes: new Map([
+        ['a', { x: 100, y: 0, width: 20, height: 30 }],
+        ['b', { x: 100, y: 100, width: 20, height: 30 }],
+      ]),
+      edges: new Map<string, LayoutModelEdge>([
+        ['e1', verticalEdge(100)],
+        [
+          'e2',
+          {
+            points: [
+              { x: 60, y: 56.8, axis: 'h' },
+              { x: 140, y: 56.8, axis: 'h' },
+            ],
+            ports: { source: 'right' as Side, target: 'left' as Side },
+          },
+        ],
+      ]),
+      groups: new Map([
+        ['g', { x: 100, y: 75, width: 140, height: 150, title: { x: 100, y: 50 } }],
+      ]),
+    };
+    clearTitles(graph, model);
+    const box = model.groups.get('g')!;
+    expect(box.title.x).toBeCloseTo(74, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
   it('keeps a crossed title in place when room < 0 (padding exceeds available space) (#9127)', () => {
     // Group with large padding relative to its width: room = box.width/2 - max(pad) - half < 0.
     // The fallback must not pick inverted bounds. Title stays at its initial position.
