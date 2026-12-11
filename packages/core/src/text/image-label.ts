@@ -1,15 +1,14 @@
-// Inline SVG `<img>` label parsing (D904, gated by `imageLabels: true`). Turns HTML `<img …>`
-// tags into measured `LabelBoxSpan` SVG `<image>` nodes validated through `checkImageUrl` (D854).
-import type { Attrs } from '../svg/types.ts';
+// Inline SVG `<img>` and Markdown `![alt](url)` label parsing (D904, D907; gated by `imageLabels: true`).
+// Turns images into measured `LabelBoxSpan` SVG `<image>` nodes checked with `checkImageUrl` (D854).
 import { checkImageUrl } from '../svg/url.ts';
 import type { LabelBoxSpan } from '../svg/writer.ts';
-import { entityAt } from './entities.ts';
-import { INLINE_LIMIT, type ImageLabelConfig, type InlineSpans } from './inline.ts';
+import { decodeEntities, decodeXmlEntities } from './entities.ts';
+import { INLINE_LIMIT, MAX_BOXES, type ImageLabelConfig, type InlineSpans } from './inline.ts';
+import { RE_ESCAPABLE, mdLinkAt, parseTagAttrs, tagEnd, type LineMarks } from './link-label.ts';
 import type { FontKey, VerticalMetrics } from './measurer.ts';
 
 const MAX_DIM = 4000;
 const RE_IMG_START = /<img(?=[\s/>])/iy;
-const RE_ATTR = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 const RE_DIM = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/i;
 
 const ASCII_IMAGE = {
@@ -23,41 +22,33 @@ interface ImgAttrs {
   width?: string;
   height?: string;
   alt?: string;
+  title?: string;
 }
 
-/** Context passed from `layoutLabel` to `imgTagAt` when `imageLabels: true`. */
+/** Context passed from `layoutLabel` to image scanners when `imageLabels: true`. */
 export interface ImageLabelContext {
   readonly font: FontKey;
   readonly metrics: VerticalMetrics;
   readonly cfg: ImageLabelConfig;
   readonly warn: InlineSpans['warn'];
-  readonly limitReached: () => boolean;
-  readonly onBox: () => void;
+  boxes: number;
 }
 
-/** Result of reading an `<img>` tag at a line position: a box, fallback text, or nothing. */
+/** Builds a per-label image context when `inline.image` is enabled. */
+export function imageContext(
+  inline: InlineSpans | undefined,
+  font: FontKey,
+  metrics: VerticalMetrics,
+  boxes: number
+): ImageLabelContext | undefined {
+  return inline?.image ? { font, metrics, cfg: inline.image, warn: inline.warn, boxes } : undefined;
+}
+
+/** Result of reading an image at a line position: a box, fallback text, or nothing. */
 export interface ImgTagResult {
   readonly next: number;
   readonly box?: LabelBoxSpan;
   readonly text?: string;
-}
-
-const decodeAttr = (text: string): string =>
-  text.replace(/&[#\w]+;/g, (all) => entityAt(all, 0, true)?.[0] ?? all);
-
-function setAttr(out: ImgAttrs, name: string, raw: string): void {
-  const k = name.toLowerCase();
-  if (k === 'src' || k === 'alt') out[k] ??= decodeAttr(raw);
-  else if (k === 'width' || k === 'height') out[k] ??= raw;
-}
-
-function parseImgAttrs(attrs: string): ImgAttrs {
-  const out: ImgAttrs = {};
-  for (const m of attrs.matchAll(RE_ATTR)) {
-    const raw = m[2] ?? m[3] ?? m[4];
-    if (raw !== undefined) setAttr(out, m[1] as string, raw);
-  }
-  return out;
 }
 
 function parseDim(raw = ''): number | undefined {
@@ -65,63 +56,56 @@ function parseDim(raw = ''): number | undefined {
   return n > 0 && n <= MAX_DIM ? n : undefined;
 }
 
-function imageSize(
-  widthAttr: string | undefined,
-  heightAttr: string | undefined,
-  fontSize: number
-): readonly [width: number, height: number] {
-  const w = parseDim(widthAttr);
-  const h = parseDim(heightAttr);
-  if (w !== undefined && h !== undefined) return [w, h];
-  const side = w ?? h ?? fontSize * 5;
-  return [side, side];
-}
-
-function buildBox(
+function makeImageBox(
   raw: string,
-  src: string,
+  href: NonNullable<ReturnType<typeof checkImageUrl>>,
   attrs: ImgAttrs,
   ctx: ImageLabelContext
-): LabelBoxSpan | undefined {
-  const href = checkImageUrl(src, { securityLevel: ctx.cfg.securityLevel, warn: ctx.warn });
-  if (!href) return undefined;
-  const [width, height] = imageSize(attrs.width, attrs.height, ctx.font.size);
-  const baseline = ctx.metrics.ascent + (height - ctx.metrics.lineHeight) / 2;
-  const svgAttrs: Attrs = {
-    href,
-    width,
-    height,
-    preserveAspectRatio: 'xMidYMid meet',
-    'aria-label': attrs.alt || undefined,
-  };
+): LabelBoxSpan {
+  const w = parseDim(attrs.width);
+  const h = parseDim(attrs.height);
+  const side = w ?? h ?? ctx.font.size * 5;
+  const width = w ?? side;
+  const height = h ?? side;
   return {
     kind: 'box',
     text: raw,
     width,
     height,
-    baseline,
-    node: { tag: 'image', attrs: svgAttrs },
+    baseline: ctx.metrics.ascent + (height - ctx.metrics.lineHeight) / 2,
+    node: {
+      tag: 'image',
+      attrs: {
+        href,
+        width,
+        height,
+        preserveAspectRatio: 'xMidYMid meet',
+        'aria-label': attrs.alt || undefined,
+      },
+      children: attrs.title ? [{ tag: 'title', children: [attrs.title] }] : undefined,
+    },
   };
 }
 
-/** Index right after the closing `>` of `<img …>` starting at `at`, or -1 if none/unclosed. */
-function imgTagEnd(source: string, at: number): number {
-  RE_IMG_START.lastIndex = at;
-  if (!RE_IMG_START.test(source)) return -1;
-  let quote = '';
-  for (let i = at + 4; i < source.length; i++) {
-    const ch = source[i] as string;
-    if (quote) {
-      if (ch === quote) quote = '';
-    } else if (ch === '"' || ch === "'") {
-      quote = ch;
-    } else if (ch === '>') {
-      return i + 1;
-    } else if (ch === '<') {
-      return -1;
-    }
+function imgFromAttrs(
+  raw: string,
+  attrs: ImgAttrs,
+  next: number,
+  ctx: ImageLabelContext
+): ImgTagResult {
+  if (ctx.cfg.ascii) {
+    ctx.warn(ASCII_IMAGE);
+    return { next, text: attrs.alt || raw };
   }
-  return -1;
+  if (ctx.boxes >= MAX_BOXES) {
+    ctx.warn(INLINE_LIMIT);
+    return { next, text: raw };
+  }
+  const src = attrs.src?.trim();
+  const href = src ? checkImageUrl(src, { ...ctx.cfg, warn: ctx.warn }) : undefined;
+  if (!href) return { next, text: attrs.alt };
+  ctx.boxes++;
+  return { next, box: makeImageBox(raw, href, attrs, ctx) };
 }
 
 /**
@@ -132,22 +116,36 @@ function imgTagEnd(source: string, at: number): number {
 export function imgTagAt(
   source: string,
   at: number,
-  ctx: ImageLabelContext
+  marks: LineMarks,
+  ctx: ImageLabelContext | undefined
 ): ImgTagResult | undefined {
-  const next = imgTagEnd(source, at);
+  if (!ctx) return undefined;
+  RE_IMG_START.lastIndex = at;
+  const next = RE_IMG_START.test(source) ? tagEnd(source, at, at + 4, marks) : -1;
   if (next < 0) return undefined;
   const raw = source.slice(at, next);
-  const attrs = parseImgAttrs(raw.slice(4, raw.endsWith('/>') ? -2 : -1));
-  if (ctx.cfg.ascii) {
-    ctx.warn(ASCII_IMAGE);
-    return { next, text: attrs.alt || raw };
-  }
-  if (ctx.limitReached()) {
-    ctx.warn(INLINE_LIMIT);
-    return undefined;
-  }
-  const src = attrs.src?.trim();
-  if (!src) return { next, text: attrs.alt };
-  const box = buildBox(raw, src, attrs, ctx);
-  return box ? { next, box } : { next, text: attrs.alt };
+  const a = parseTagAttrs(raw.slice(4, raw.endsWith('/>') ? -2 : -1));
+  const dec = (v: string | undefined): string | undefined => v && decodeXmlEntities(v);
+  return imgFromAttrs(
+    raw,
+    { src: dec(a.src), width: a.width, height: a.height, alt: dec(a.alt), title: dec(a.title) },
+    next,
+    ctx
+  );
+}
+
+/** Handles Markdown `![alt](url "title")` at `!` (`i`), returning `undefined` when `img` is off. */
+export function mdImageAt(
+  source: string,
+  i: number,
+  marks: LineMarks,
+  img: ImageLabelContext | undefined
+): ImgTagResult | undefined {
+  const found = img && mdLinkAt(source, i + 1, marks);
+  if (!found) return undefined;
+  const [label, dest, title, next] = found;
+  const alt =
+    decodeEntities(label.replace(/\\(.)/g, (m, c: string) => (RE_ESCAPABLE.test(c) ? c : m))) ||
+    undefined;
+  return imgFromAttrs(source.slice(i, next), { src: dest, alt, title }, next, img);
 }
