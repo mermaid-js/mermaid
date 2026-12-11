@@ -5,7 +5,7 @@
  * for v13's layout contract after the obstacle model of v12's grid router by timmy-wright
  * (develop a9d92c6abe, `layout-algorithms/grid/routerTopology.ts`).
  */
-import type { LayoutGraph, LayoutModel, Point, Size } from '../types.ts';
+import type { LayoutGraph, LayoutModel, Point, Size } from '@mermaid-js/core/layout';
 import type { Rect } from './edges.ts';
 
 export interface SceneBox extends Rect {

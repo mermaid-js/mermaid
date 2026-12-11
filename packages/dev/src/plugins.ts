@@ -3,10 +3,11 @@
  * draw the same diagram the same way (#391): `@mermaid-js/plugin-math` (`$$…$$`, MathJax loaded
  * only for a diagram with math, D178), `@mermaid-js/plugin-icons` with the static packs of
  * `icon-packs.ts` (D290–D299), and `@mermaid-js/plugin-hand-drawn` (`look: handDrawn`, D300).
- * ELK's layouts, TALA and tidy-tree are registered beside them. `adapter.ts` and the explorer's
- * bundle (`browser/mermaid.ts`) both take this list.
+ * ELK's layouts, grid, TALA and tidy-tree are registered beside them. `adapter.ts` and the
+ * explorer's bundle (`browser/mermaid.ts`) both take this list.
  */
 import elkLayouts from '@mermaid-js/layout-elk';
+import gridLayouts from '@mermaid-js/layout-grid';
 import talaLayouts from '@mermaid-js/layout-tala';
 import tidyTreeLayouts from '@mermaid-js/layout-tidy-tree';
 import handDrawn from '@mermaid-js/plugin-hand-drawn';
@@ -17,6 +18,7 @@ import { iconPacks } from './icon-packs.ts';
 
 /** Layout engines the dev pages register (`registerLayoutLoaders`) besides the built-in one. */
 export const devLayoutLoaders: readonly LayoutLoader[] = [
+  ...gridLayouts,
   ...elkLayouts,
   ...talaLayouts,
   ...tidyTreeLayouts,

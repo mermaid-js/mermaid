@@ -373,6 +373,9 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: workspace:^
         version: link:../layout-elk
+      '@mermaid-js/layout-grid':
+        specifier: workspace:^
+        version: link:../layout-grid
       '@mermaid-js/layout-tala':
         specifier: workspace:^
         version: link:../layout-tala
@@ -471,6 +474,9 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: workspace:^
         version: link:../layout-elk
+      '@mermaid-js/layout-grid':
+        specifier: workspace:^
+        version: link:../layout-grid
       '@mermaid-js/layout-tala':
         specifier: workspace:^
         version: link:../layout-tala
@@ -1231,6 +1237,15 @@ importers:
       elkjs:
         specifier: 0.12.0
         version: 0.12.0
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      mermaid:
+        specifier: workspace:*
+        version: link:../mermaid
+
+  packages/layout-grid:
     devDependencies:
       '@mermaid-js/core':
         specifier: workspace:^

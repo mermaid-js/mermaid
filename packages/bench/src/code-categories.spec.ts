@@ -54,6 +54,7 @@ describe('code categories', () => {
     ['packages/diagram-pie/src/config.ts', 'theme-config'],
     ['packages/plugin-math/src/engine.ts', 'plugins'],
     ['packages/layout-elk/src/adapter.ts', 'plugins'],
+    ['packages/layout-grid/src/engine.ts', 'plugins'],
     ['packages/layout-tala/src/go-rand/rand.ts', 'plugins'],
     ['packages/layout-tidy-tree/src/engine.ts', 'plugins'],
     ['packages/mermaid/src/dom.ts', 'plugins'],

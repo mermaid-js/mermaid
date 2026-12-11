@@ -5,8 +5,8 @@
  * read a node's row and column back, these read which row and column band its box lands in.
  */
 import { describe, expect, it } from 'vitest';
-import { MermaidError } from '../../pipeline/errors.ts';
-import type { ResolvedConfig } from '../../config/resolve.ts';
+import { MermaidError } from '@mermaid-js/core';
+import type { ResolvedConfig } from '@mermaid-js/core/config';
 import type {
   LayoutContext,
   LayoutEdge,
@@ -15,9 +15,9 @@ import type {
   LayoutModel,
   LayoutNode,
   LayoutPlacement,
-} from '../types.ts';
-import { validateLayout } from '../validate.ts';
-import { grid } from './index.ts';
+} from '@mermaid-js/core/layout';
+import { validateLayout } from '@mermaid-js/core/layout';
+import { grid } from './engine.ts';
 
 const leaf = (
   id: string,

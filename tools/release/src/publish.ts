@@ -23,6 +23,7 @@ import {
   danglingExports,
   inexactWorkspaceRanges,
   publishManifest,
+  sourceMapEntries,
   testSupportEntries,
   workspaceLeaks,
 } from './manifest.ts';
@@ -125,11 +126,18 @@ export function packAll(
       throw new Error(
         `DANGLING EXPORT in ${manifest.name} (no published target), do not publish:\n${dangling.join('\n')}`
       );
-    const testSupport = testSupportEntries(manifest, filesUnder(join(work, 'package')));
+    const packageDir = join(work, 'package');
+    const entries = filesUnder(packageDir);
+    const testSupport = testSupportEntries(manifest, entries);
     if (testSupport.length > 0)
       throw new Error(
         `TEST SUPPORT in ${manifest.name} (a stale dist? rebuild it clean), do not publish:\n${testSupport.join('\n')}`
       );
+    const sourceMaps = sourceMapEntries(entries, (entry) =>
+      readFileSync(join(packageDir, entry), 'utf8')
+    );
+    if (sourceMaps.length > 0)
+      throw new Error(`SOURCE MAP in ${manifest.name}, do not publish:\n${sourceMaps.join('\n')}`);
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 
     const tarball = join(

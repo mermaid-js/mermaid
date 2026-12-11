@@ -132,6 +132,13 @@ describe('the CDN build (D162)', () => {
     expect(out.loaderGzip).toBeLessThan(out.esmClosureGzip);
   });
 
+  it('ships no .map files and no sourceMappingURL comments (mermaid-js/mermaid-v13#1718)', () => {
+    const written = filesUnder(out.outdir);
+    expect(written.length).toBeGreaterThan(0);
+    expect(written.filter((p) => p.endsWith('.map'))).toEqual([]);
+    expect(written.filter((p) => read(p).includes('sourceMappingURL'))).toEqual([]);
+  });
+
   // The theme vocabulary inventory (`THEME_VARIABLES`, with its `usedBy` lists) is for tools and
   // specs; the runtime reads the generated alias table. Any spread or side effect in it pulls
   // the whole inventory back into core (R-PERF-8).
@@ -173,6 +180,14 @@ async function packageThemeNames(): Promise<Map<string, string>> {
     for (const name of Object.keys(THEME_VARIABLES)) names.set(name, dir);
   }
   return names;
+}
+
+/** Every file under `dir`, relative to it, with `/` separators. */
+function filesUnder(dir: string, prefix = ''): string[] {
+  return readdirSync(join(dir, prefix), { withFileTypes: true }).flatMap((entry) => {
+    const path = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
+    return entry.isDirectory() ? filesUnder(dir, path) : [path];
+  });
 }
 
 /** The names that occur in `text` as a whole word, in the order given. */

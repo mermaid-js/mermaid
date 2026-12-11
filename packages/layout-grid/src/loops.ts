@@ -13,7 +13,7 @@
  *   side, up or down past the box, to a run of its own that carries the label. v12 gets such a
  *   loop from its search and its label pass; here it is a shape, which is v13's own.
  */
-import type { Point, Side, Size } from '../types.ts';
+import type { Point, Side, Size } from '@mermaid-js/core/layout';
 import type { Rect } from './edges.ts';
 
 /** Between a loop's two ports (v12's `SELF_LOOP_PORT_GAP`). */

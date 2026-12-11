@@ -539,6 +539,19 @@ describe('layout engines (R-LAYOUT-2)', () => {
     expect(renderSync(text).warnings.map((w) => w.code)).toEqual(['TIDY_TREE_NOT_INSTALLED']);
   });
 
+  it('draws grid with layered and one GRID_NOT_INSTALLED warning without the plugin (#1711)', async () => {
+    const plain = await render('l', FLOW);
+    const text = `---\nconfig:\n  layout: grid\n---\n${FLOW}`;
+    const r = await render('l', text);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]!.code).toBe('GRID_NOT_INSTALLED');
+    expect(r.warnings[0]!.message).toContain('@mermaid-js/layout-grid');
+    expect(r.warnings[0]!.message).toContain('"grid"');
+    expect(r.warnings[0]!.message).toContain('layered');
+    expect(r.width).toBe(plain.width);
+    expect(renderSync(text).warnings.map((w) => w.code)).toEqual(['GRID_NOT_INSTALLED']);
+  });
+
   // D174: `@{ algorithm }` reaches the engine (LayoutGroup.algorithm) but is not applied yet.
   const GROUPS =
     'flowchart TD\n  subgraph g1\n    a --> b\n  end\n  subgraph g2\n    c --> d\n  end\n  g1@{ algorithm: elk.box }\n  g2@{ algorithm: elk.rectpacking }\n';

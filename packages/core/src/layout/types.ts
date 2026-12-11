@@ -78,8 +78,8 @@ export interface LayoutNode {
  * Where an author placed a node or group for the `grid` engine (D879), as written: a diagram
  * copies a flowchart or agentflow `@{ row, column, horizontalAlign, verticalAlign }` here without
  * checking it, and where `grid.placements` cannot name the item by its id, sets `key`. Only the
- * grid engine reads it (`resolvePlacements` of `@mermaid-js/core/layout/grid`), with the map,
- * and it rejects a bad coordinate there. Every other engine ignores it, silently, as v12 did.
+ * grid engine reads it (`resolvePlacements`), with the map, and it rejects a bad coordinate there.
+ * Every other engine ignores it, silently, as v12 did.
  */
 export interface LayoutPlacement {
   row?: unknown;
