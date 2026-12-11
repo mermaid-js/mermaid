@@ -200,36 +200,38 @@ function createStartOnLoad(
   let defaultOn = false;
   let propOn: boolean | undefined;
   let registered = false;
-  let listening: (() => void) | undefined;
+  let listening = false;
   let scheduled = false;
 
   const enabled = (): boolean =>
-    propOn === false ? false : (host.siteConfig().startOnLoad ?? propOn ?? defaultOn);
+    propOn !== false && (host.siteConfig().startOnLoad ?? propOn ?? defaultOn);
 
   function contentLoaded(): void {
     if (enabled()) void run({ suppressErrors: true });
   }
 
   function sync(): void {
-    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    const g = globalThis as { window?: Partial<Window>; document?: Partial<Document> };
+    const w = g.window;
+    if (typeof w?.addEventListener !== 'function') return;
     if (enabled()) {
       if (registered) return;
       registered = true;
-      if (typeof document !== 'undefined' && document.readyState === 'complete') {
+      if (g.document?.readyState === 'complete') {
         if (!scheduled) {
           scheduled = true;
           queueMicrotask(() => ((scheduled = false), contentLoaded()));
         }
-        return;
+      } else {
+        listening = true;
+        w.addEventListener('load', contentLoaded, false);
       }
-      window.addEventListener('load', (listening = contentLoaded), false);
       return;
     }
     registered = false;
     if (listening) {
-      if (typeof window.removeEventListener === 'function')
-        window.removeEventListener('load', listening, false);
-      listening = undefined;
+      listening = false;
+      w.removeEventListener?.('load', contentLoaded, false);
     }
   }
 
@@ -242,13 +244,9 @@ function createStartOnLoad(
         if (isPlain(config) && 'startOnLoad' in config) propOn = undefined;
         sync();
       },
-      enableCdn() {
-        defaultOn = true;
-        sync();
-      },
-      disable() {
-        defaultOn = false;
-        propOn = false;
+      setCdn(on) {
+        defaultOn = on;
+        if (!on) propOn = false;
         sync();
       },
     },

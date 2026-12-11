@@ -127,47 +127,6 @@ function renderOptions(arg: unknown): RenderOptions | undefined {
   return arg as RenderOptions;
 }
 
-/**
- * Embedded diagrams (ADR-15): a host's blocks, parsed and drawn before the host draws. The
- * pass is a chunk of its own, loaded for the first text with a block (D553).
- */
-function blocksOf(k: Session): BlockLoader {
-  const { analyser } = k;
-  return blockLoader({
-    detect: (text, s) => analyser.detect(text, s),
-    analyse: (text, s, found, plugin, host) =>
-      analyser.analyse(text, s, plugin, found, host).analysis,
-    load: (id) => k.registry.load(id),
-    loaded: (id) => k.registry.plugin(id),
-    resources: async (a, format, s) => {
-      if (format === 'svg') return loadFor(k, a, false, s);
-      // A block without text output is a stand-in, which needs nothing loaded.
-      if (analyser.textOf(a)) await Promise.all([loadText(k, a), loadFor(k, a, true, s)]);
-    },
-    draw: (text, s, options, a, id, inner) => {
-      const { now, placeholders } = options ?? {};
-      const drawing = { id, now, placeholders };
-      const { drawn, ctx, warnings, mount } = drawSvg(k, text, s, drawing, { analysis: a }, inner);
-      const own = warnings.slice(k.skipped.length);
-      return {
-        ...drawn,
-        securityLevel: ctx.securityLevel,
-        linkSchemes: ctx.linkSchemes,
-        warnings: own,
-        // A block binds in its own root, so its ids never meet the host's or another block's.
-        bind: mount({ ...drawn, diagramType: a.prepared.diagramType, warnings: own }),
-      };
-    },
-    drawText: (b, s, options, a, id, inner) => {
-      if (!analyser.textOf(a)) return k.textBackend!.blockStandIn(a.detected.type, b.id);
-      const { now, ascii } = (options ?? {}) as Partial<TextRenderOptions>;
-      const call = { format: 'ascii', id, now, ascii } as const;
-      const { warnings, ...drawn } = drawAscii(k, b.text, s, call, { analysis: a }, () => inner);
-      return { ...drawn, warnings: warnings.slice(k.skipped.length) };
-    },
-  });
-}
-
 /** The state of one API object, with discovery and the blocks wired to it. */
 function createSession(
   firstParty: readonly FirstPartyEntry[],
@@ -216,7 +175,7 @@ function createSession(
     version,
   };
   // The block loader's callbacks read the session when a text with a block draws.
-  k.blocks = blocksOf(k);
+  k.blocks = blockLoader(k, { loadFor, loadText, drawSvg, drawAscii });
   return k;
 }
 
@@ -441,6 +400,7 @@ export function createMermaid(
       k.parseErrorHandler = handler;
     },
   };
-  registerSeam(api, k, startOnLoad);
+  k.startOnLoad = startOnLoad;
+  registerSeam(api, k);
   return api;
 }

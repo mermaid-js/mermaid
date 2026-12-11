@@ -25,10 +25,17 @@ import { LIMIT_CODES } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { embeddedSvg, type SecurityLevel } from '@mermaid-js/core/svg';
 import type { Analysis, Detection } from './analysis-cache.ts';
-import type { RenderOptions } from './api-types.ts';
+import type { RenderOptions, TextRenderOptions } from './api-types.ts';
 import type { Snapshot } from './config-snapshot.ts';
-import { embedsOf, type BlockHost } from './embeds.ts';
+import type { loadFor } from './draw-context.ts';
+import type { drawAscii, drawSvg } from './draw.ts';
+import type { BlockHost } from './embeds.ts';
+import type { loadText } from './prepare.ts';
 import type { AnyPlugin } from './registry.ts';
+import type { Session } from './session.ts';
+
+/** The blocks a parse lists, none when the type hosts none. */
+const embedsOf = (parse: ParseOutput<unknown>): readonly EmbeddedBlock[] => parse.embeds ?? [];
 
 /** The edges a parse made, for a limit counted across blocks; 0 for a type that does not say. */
 function edgesOf(parse: ParseOutput<unknown>): number {
@@ -535,6 +542,14 @@ export interface BlockPass {
   readonly lazy: typeof lazyEmbed;
 }
 
+/** What `blockPass` needs from `mermaid-base` to prepare and draw embedded blocks. */
+export interface BlockRuntime {
+  readonly loadFor: typeof loadFor;
+  readonly loadText: typeof loadText;
+  readonly drawSvg: typeof drawSvg;
+  readonly drawAscii: typeof drawAscii;
+}
+
 /**
  * The block pass of one API object: `prepare` walks the block tree before a draw, loading
  * each block's plugin; `draw` renders a host's blocks, deepest first, for its lookup. Block
@@ -542,7 +557,47 @@ export interface BlockPass {
  * the nesting depth and count the edges of the whole text against `maxEdges`. A folded
  * block is never walked: `foldedType` detects its type alone (#670).
  */
-export function blockPass(deps: BlockDeps): BlockPass {
+export function blockPass(k: Session, rt: BlockRuntime): BlockPass {
+  const { analyser } = k;
+  const deps: BlockDeps = {
+    detect: (text, s) => analyser.detect(text, s),
+    analyse: (text, s, found, plugin, host) =>
+      analyser.analyse(text, s, plugin, found, host).analysis,
+    load: (id) => k.registry.load(id),
+    loaded: (id) => k.registry.plugin(id),
+    resources: async (a, format, s) => {
+      if (format === 'svg') return rt.loadFor(k, a, false, s);
+      // A block without text output is a stand-in, which needs nothing loaded.
+      if (analyser.textOf(a)) await Promise.all([rt.loadText(k, a), rt.loadFor(k, a, true, s)]);
+    },
+    draw: (text, s, options, a, id, inner) => {
+      const { now, placeholders } = options ?? {};
+      const { drawn, ctx, warnings, mount } = rt.drawSvg(
+        k,
+        text,
+        s,
+        { id, now, placeholders },
+        { analysis: a },
+        inner
+      );
+      const own = warnings.slice(k.skipped.length);
+      return {
+        ...drawn,
+        securityLevel: ctx.securityLevel,
+        linkSchemes: ctx.linkSchemes,
+        warnings: own,
+        // A block binds in its own root, so its ids never meet the host's or another block's.
+        bind: mount({ ...drawn, diagramType: a.prepared.diagramType, warnings: own }),
+      };
+    },
+    drawText: (b, s, options, a, id, inner) => {
+      if (!analyser.textOf(a)) return k.textBackend!.blockStandIn(a.detected.type, b.id);
+      const { now, ascii } = (options ?? {}) as Partial<TextRenderOptions>;
+      const call = { format: 'ascii', id, now, ascii } as const;
+      const { warnings, ...drawn } = rt.drawAscii(k, b.text, s, call, { analysis: a }, () => inner);
+      return { ...drawn, warnings: warnings.slice(k.skipped.length) };
+    },
+  };
   return { ...walks(deps), foldedType: folds(deps), lazy: lazyEmbed };
 }
 

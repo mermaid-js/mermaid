@@ -9,7 +9,7 @@
  * the queue already connected: it warns once and leaves the queue to the first copy.
  */
 import type { Mermaid } from './api.ts';
-import { startOnLoadOf, type AddOptions } from './seam.ts';
+import { sessionOf, type AddOptions } from './seam.ts';
 import { addDiscovered } from './discovery.ts';
 import type { DiscoveredPlugin } from './registry.ts';
 
@@ -148,13 +148,13 @@ export function registerCdnGlobal(api: Mermaid): boolean {
   const second = queueOwnedElsewhere() || otherCopy;
   if (second) {
     warnTwoCopies();
-    startOnLoadOf(api)?.disable();
+    sessionOf(api).startOnLoad?.setCdn(false);
     api.contentLoaded = () => undefined;
     return true;
   }
   Object.defineProperty(api, CDN_COPY, { value: true });
   g.mermaid = api as never;
   connectPluginQueue(api);
-  startOnLoadOf(api)?.enableCdn();
+  sessionOf(api).startOnLoad?.setCdn(true);
   return false;
 }
