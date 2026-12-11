@@ -199,7 +199,15 @@ describe('railroad SVG structure (v12 class names)', () => {
   });
 
   it('passes the allow-list and renders deterministically in every theme and auto', async () => {
-    for (const theme of ['default', 'dark', 'redux-color', 'neo-dark', 'auto']) {
+    for (const theme of [
+      'classic',
+      'classic-dark',
+      'redux-color',
+      'neo-dark',
+      'default',
+      'dark',
+      'auto',
+    ]) {
       const a = await render(JSON_RULE, { config: { theme } });
       const b = await render(JSON_RULE, { config: { theme } });
       expect(() => assertInert(a.svg, { themeStyle: a.themeStyle }), theme).not.toThrow();
@@ -215,14 +223,14 @@ describe('railroad colours and fonts (v12 styles.spec.ts, on the SVG)', () => {
     selector: string,
     attr: 'fill' | 'stroke'
   ) => {
-    const { t } = await tree(JSON_RULE, { theme: 'default', ...config });
+    const { t } = await tree(JSON_RULE, { theme: 'classic', ...config });
     const [g] = t.find({ class: selector });
     const leaf = selector.startsWith('railroad-') && g && t.tag(g) === 'g' ? kids(t, g)[0]! : g!;
     return t.getAttr(leaf, attr);
   };
 
   it('draws each part in its theme variable by default', async () => {
-    const { svg } = await render(JSON_RULE, { config: { theme: 'default' } });
+    const { svg } = await render(JSON_RULE, { config: { theme: 'classic' } });
     for (const alias of [
       'rtf',
       'rts',
@@ -242,7 +250,7 @@ describe('railroad colours and fonts (v12 styles.spec.ts, on the SVG)', () => {
 
   it('declares only the colours a diagram draws', async () => {
     const { svg } = await render('railroad-beta\na = terminal("x") ;\n', {
-      config: { theme: 'default' },
+      config: { theme: 'classic' },
     });
     expect(svg).toContain('--_rtf:');
     expect(svg).not.toMatch(/--_r(nf|ns|nt|sf|ss):/);
@@ -290,7 +298,7 @@ describe('railroad colours and fonts (v12 styles.spec.ts, on the SVG)', () => {
     );
     expect(nested).toBe('var(--_rtf)');
     const { svg } = await render(JSON_RULE, {
-      config: { theme: 'default', themeVariables: { railroad: { terminalFill: '#111111' } } },
+      config: { theme: 'classic', themeVariables: { railroad: { terminalFill: '#111111' } } },
     });
     expect(svg).toContain('--_rtf:var(--mermaid-railroadTerminalFill,#111111)');
     const config = await paintOf(
@@ -315,7 +323,7 @@ describe('railroad colours and fonts (v12 styles.spec.ts, on the SVG)', () => {
   });
 
   it('uses the theme’s font where the config sets none', async () => {
-    const { t, svg } = await tree(JSON_RULE, { theme: 'default' });
+    const { t, svg } = await tree(JSON_RULE, { theme: 'classic' });
     const root = t.find({ tag: 'svg' })[0]!;
     expect(t.getAttr(root, 'font-family')).toBe('var(--_ff)');
     expect(t.getAttr(root, 'font-size')).toBe('var(--_fs)');
@@ -332,7 +340,7 @@ describe('railroad colours and fonts (v12 styles.spec.ts, on the SVG)', () => {
 
   it('drops an unusable colour or font with one RAILROAD_CONFIG_INVALID (D515)', async () => {
     const r = await tree(JSON_RULE, {
-      theme: 'default',
+      theme: 'classic',
       railroad: {
         lineColor: 'red; display: none',
         terminalFill: 'url(#x)',
@@ -358,7 +366,7 @@ describe('railroad colours and fonts (v12 styles.spec.ts, on the SVG)', () => {
     const layout = layoutRailroad(r.model, {
       config: r.config,
       measurer: tableMeasurer,
-      theme: createTheme(await loadTheme('default'), {}),
+      theme: createTheme(await loadTheme('classic'), {}),
       warn: (w) => void warned.push(w.code),
     });
     expect(warned).toEqual([RAILROAD_CONFIG_INVALID]);
