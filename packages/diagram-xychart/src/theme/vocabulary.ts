@@ -39,4 +39,11 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
     usedBy: XYCHART,
     nested: 'plotColorPalette',
   },
+  // v13's own (D909), flat names with no v12 key under `xyChart`: the outline of a bar and of
+  // its legend swatch, drawn where its width is above 0 (v12 strokes a bar in its own colour at
+  // width 0), and the stroke width of a line plot (v12 `xychartDb.ts`: 2). The widths are read
+  // as numbers at render time.
+  xyChartBarStrokeColor: { alias: 'xbs', kind: 'color', usedBy: XYCHART },
+  xyChartBarStrokeWidth: { alias: 'xbw', kind: 'length', usedBy: XYCHART },
+  xyChartLineWidth: { alias: 'xlw', kind: 'length', usedBy: XYCHART },
 };
