@@ -102,7 +102,14 @@ export const T = {
   Number: F + 45,
   /** Identifier (participant, method, variable, type). */
   Ident: F + 46,
+  /** `[rocket]` emoji shortcode before a name (skipped as trivia; the parser looks it up). */
+  Emoji: F + 47,
 } as const;
 
 /** Trivia skipped automatically by the ZenUML parser (`%%` comments, block comments, directives, spaces). */
-export const ZENUML_TRIVIA = /* @__PURE__ */ kindSet(Kind.Comment, Kind.Directive, Kind.Space);
+export const ZENUML_TRIVIA = /* @__PURE__ */ kindSet(
+  Kind.Comment,
+  Kind.Directive,
+  Kind.Space,
+  T.Emoji
+);

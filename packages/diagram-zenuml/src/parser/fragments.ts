@@ -32,6 +32,7 @@ export interface FragmentHost {
   takeComment(): string | undefined;
   skipNewlines(): void;
   readName(what: string): NameRead;
+  emojiBefore(): string | undefined;
   readStringToken(): NameRead;
   readParenText(what: string): { readonly text: string; readonly end: number };
   parseBlock(
@@ -165,6 +166,10 @@ export function parseIfFragment(host: FragmentHost, ctx: FragmentContext): void 
   const start = c.start;
   c.next();
   const cond = c.at(T.LParen) ? host.readParenText('`if` condition').text : undefined;
+  // ZenUML needs `(` after `if`; only `if()` and `if(x)` may have their body still to come.
+  if (cond === undefined && !c.at(T.LBrace)) {
+    host.error(`Expected \`(\` after \`if\`, got ${host.found()}.`);
+  }
   host.skipNewlines();
   const firstBlock = host.parseBlock(ctx.caller, ctx.parentCaller, ctx.depth, 'if', start);
   const sections: ZenumlFragmentSection[] = [];
@@ -273,23 +278,25 @@ export function parseTryFragment(host: FragmentHost, ctx: FragmentContext): void
 function readRefParticipants(
   host: FragmentHost,
   initialEnd: number
-): { readonly participants: string[]; readonly end: number } {
+): { readonly names: NameRead[]; readonly end: number } {
   const { c } = host;
-  const participants: string[] = [];
-  if (!c.eat(T.LParen)) return { participants, end: initialEnd };
+  const names: NameRead[] = [];
+  if (!c.eat(T.LParen)) return { names, end: initialEnd };
   while (!c.at(T.RParen) && !c.at(Kind.EOF)) {
-    const read = host.readName('a participant name in `ref(...)`');
-    host.builder.refParticipant(read.name, read.range);
-    participants.push(read.name);
+    const emoji = host.emojiBefore();
+    if (emoji !== undefined) {
+      host.error(`Expected a participant name in \`ref(...)\`, got \`${emoji}\`.`);
+    }
+    names.push(host.readName('a participant name in `ref(...)`'));
     if (!c.eat(T.Comma)) break;
   }
   if (c.at(T.RParen)) {
     const end = c.end;
     c.next();
-    return { participants, end };
+    return { names, end };
   }
   host.error(`Expected \`)\` after \`ref\` participants, got ${host.found()}.`);
-  return { participants, end: initialEnd };
+  return { names, end: initialEnd };
 }
 
 function readRefLabel(
@@ -323,16 +330,23 @@ export function parseRefStatement(
   const start = c.start;
   const initEnd = c.end;
   c.next();
-  const partRead = readRefParticipants(host, initEnd);
-  const labelRead = readRefLabel(host, partRead.end);
+  const argsRead = readRefParticipants(host, initEnd);
+  const labelRead = readRefLabel(host, argsRead.end);
+  // ZenUML's `ref(Title, A, B)`: without a quoted label after `)`, the first argument is the
+  // title of the box and only the rest are participants.
+  const titled = labelRead.label === '' && argsRead.names.length > 0;
+  const covered = titled ? argsRead.names.slice(1) : argsRead.names;
+  for (const read of covered) host.builder.refParticipant(read.name, read.range);
+  const participants = covered.map((read) => read.name);
+  const label = titled ? argsRead.names[0]!.name : labelRead.label;
   const range = { start, end: labelRead.end };
   const ast = host.builder.refAstId();
   const commentProp = comment !== undefined ? { comment } : {};
   const stmt: ZenumlRef = {
     kind: 'ref',
     ast,
-    participants: partRead.participants,
-    label: labelRead.label,
+    participants,
+    label,
     ...commentProp,
   };
   outStmts.push(stmt);
@@ -340,8 +354,8 @@ export function parseRefStatement(
     id: ast,
     type: 'ZenumlRef',
     range,
-    participants: partRead.participants,
-    label: labelRead.label,
+    participants,
+    label,
     ...commentProp,
   };
   outAst.push(node);

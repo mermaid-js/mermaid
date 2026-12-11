@@ -75,11 +75,11 @@ BookLibService.Borrow(id) {
       'BookLibService',
       'Session',
       'BookRepository',
-      'Receipt',
+      'receipt:Receipt',
       'ErrorService',
       'Connection',
     ]);
-    const receiptParticipant = res.model.participants.find((p) => p.id === 'Receipt');
+    const receiptParticipant = res.model.participants.find((p) => p.id === 'receipt:Receipt');
     expect(receiptParticipant?.createdBy).toBeDefined();
 
     const borrow = res.model.statements[0]!;
@@ -106,7 +106,7 @@ BookLibService.Borrow(id) {
     expect(tryFrag.sections[0]!.statements[1]).toMatchObject({
       kind: 'create',
       from: 'BookLibService',
-      to: 'Receipt',
+      to: 'receipt:Receipt',
       args: 'id, dueDate',
       assignee: 'receipt',
     });

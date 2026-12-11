@@ -10,7 +10,12 @@ import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { accDescrValue, accTitleValue } from '@mermaid-js/shared/parser/common-values';
 import { parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
 import { foundText } from '@mermaid-js/shared/parser/support';
-import { ZENUML_INVALID_WIDTH, ZENUML_PARSE, ZENUML_UNCLOSED_BLOCK } from '../codes.ts';
+import {
+  ZENUML_INCOMPLETE,
+  ZENUML_INVALID_WIDTH,
+  ZENUML_PARSE,
+  ZENUML_UNCLOSED_BLOCK,
+} from '../codes.ts';
 import type { ZenumlDivider, ZenumlParticipantKind, ZenumlStatement } from '../model.ts';
 import type {
   ZenumlDividerNode,
@@ -87,6 +92,9 @@ const PROBE_FOLLOWS = /* @__PURE__ */ kindSet(
   T.Arrow,
   T.ReturnArrow
 );
+
+/** Tokens that start a participant declaration: several may share a line (`A B C`). */
+const PARTICIPANT_START = /* @__PURE__ */ kindSet(T.Ident, T.String, T.Annotator, T.Stereotype);
 
 export const STMT_END = /* @__PURE__ */ kindSet(
   Kind.Newline,
@@ -201,7 +209,13 @@ export abstract class ZenumlParserBase {
   }
 
   protected fail(message: string, range: Range = this.c.range, code = ZENUML_PARSE): never {
-    this.error(message, range, code);
+    if (this.c.at(Kind.EOF) && code === ZENUML_PARSE) {
+      // The text ends inside this statement: the last line is still being typed. ZenUML draws
+      // what came before it, so this is a warning, not an error.
+      this.st.diagnostics.warning(ZENUML_INCOMPLETE, message, range);
+    } else {
+      this.error(message, range, code);
+    }
     throw STOP;
   }
 
@@ -268,16 +282,31 @@ export abstract class ZenumlParserBase {
     return { name: decoded.value, range };
   }
 
-  protected readName(what: string): NameRead {
+  /** The `[emoji]` token right before the current token (spaces allowed between), as written. */
+  protected emojiBefore(): string | undefined {
+    const { tokens, pos } = this.c;
+    let idx = pos - 1;
+    while (idx >= 0 && tokens.kind[idx] === Kind.Space) idx--;
+    if (idx < 0 || tokens.kind[idx] !== T.Emoji) return undefined;
+    return tokens.source.slice(tokens.start[idx] ?? 0, tokens.end[idx] ?? 0);
+  }
+
+  /** Reads a name; a `[emoji]` before it is recorded for a participant unless `participant` is false. */
+  protected readName(what: string, participant = true): NameRead {
     const { c } = this;
+    const emoji = this.emojiBefore();
+    let read: NameRead;
     if (c.at(T.Ident)) {
-      const range = c.range;
-      const name = c.text;
+      read = { name: c.text, range: c.range };
       c.next();
-      return { name, range };
+    } else if (c.at(T.String)) {
+      read = this.readStringToken();
+    } else {
+      return this.fail(`Expected ${what}, got ${this.found()}.`);
     }
-    if (c.at(T.String)) return this.readStringToken();
-    return this.fail(`Expected ${what}, got ${this.found()}.`);
+    if (participant && emoji !== undefined)
+      this.builder.noteEmoji(read.name, emoji.slice(1, -1).trim());
+    return read;
   }
 
   protected readMethodName(): string {
@@ -285,10 +314,11 @@ export abstract class ZenumlParserBase {
     if (METHOD_NAME_ALLOWED[c.kind] !== 1) {
       this.fail(`Expected a method name after \`.\`, got ${this.found()}.`);
     }
-    if (c.at(T.String)) return this.readStringToken().name;
+    const emoji = this.emojiBefore() ?? '';
+    if (c.at(T.String)) return emoji + this.readStringToken().name;
     const name = c.text;
     c.next();
-    return name;
+    return emoji + name;
   }
 
   protected readParenText(what: string): { readonly text: string; readonly end: number } {
@@ -542,10 +572,10 @@ export abstract class ZenumlParserBase {
     const start = this.c.start;
     const prefixes = this.readParticipantPrefixes();
     const nameRead = this.readName('a participant name');
-    const aliasRead = this.c.eat(T.As) ? this.readAlias() : undefined;
+    const aliasRead = this.c.eat(T.As) ? this.readAliasOrIncomplete() : undefined;
     const { style, end } = this.readParticipantStyle(aliasRead?.end ?? nameRead.range.end);
 
-    this.assertStmtEnd('participant declaration');
+    if (PARTICIPANT_START[this.c.kind] !== 1) this.assertStmtEnd('participant declaration');
     const attrs = { ...prefixes, ...style };
     const decl = this.builder.declareParticipant({
       id: nameRead.name,
@@ -570,6 +600,17 @@ export abstract class ZenumlParserBase {
     return nameRead.name;
   }
 
+  /** `A as` at the end of the text: the alias is still being typed, so `A` is declared as is. */
+  private readAliasOrIncomplete(): { readonly text: string; readonly end: number } | undefined {
+    if (!this.c.at(Kind.EOF)) return this.readAlias();
+    this.st.diagnostics.warning(
+      ZENUML_INCOMPLETE,
+      `Expected a participant alias after \`as\`, got ${this.found()}.`,
+      this.c.range
+    );
+    return undefined;
+  }
+
   private readAlias(): { readonly text: string; readonly end: number } {
     const { c } = this;
     if (c.at(T.String)) {
@@ -579,14 +620,10 @@ export abstract class ZenumlParserBase {
     if (!c.at(T.Ident)) {
       this.fail(`Expected a participant alias after \`as\`, got ${this.found()}.`);
     }
-    const start = c.start;
-    let end = c.end;
+    const text = c.text;
+    const end = c.end;
     c.next();
-    while (c.at(T.Ident)) {
-      end = c.end;
-      c.next();
-    }
-    return { text: this.src.slice(start, end).trim(), end };
+    return { text, end };
   }
 
   private readGroupHeader(): { readonly label?: string; readonly color?: string } {
@@ -597,8 +634,10 @@ export abstract class ZenumlParserBase {
         header.color = c.text;
         c.next();
       } else {
-        const read = this.readName('a group name');
-        header.label = header.label === undefined ? read.name : `${header.label} ${read.name}`;
+        const emoji = this.emojiBefore();
+        const read = this.readName('a group name', false);
+        const part = emoji === undefined ? read.name : `${emoji} ${read.name}`;
+        header.label = header.label === undefined ? part : `${header.label} ${part}`;
       }
     }
     return header;

@@ -116,7 +116,7 @@ describe('layoutZenuml', () => {
     expect(cell.layout.participants.map((p) => p.id)).toEqual([IMPLICIT_STARTER, 'A', 'B']);
   });
 
-  it('lays out implicit assignment returns when no direct return exists', async () => {
+  it('lays out implicit assignment returns labelled with the variable name', async () => {
     const src = `zenuml
       @Starter Client
       res = Service.compute(42)
@@ -147,7 +147,7 @@ describe('layoutZenuml', () => {
       kind: 'return',
       from: 'Service',
       to: 'Client',
-      label: 'String typed',
+      label: 'typed',
       dashed: true,
       arrowHead: 'open',
       implicitReturn: true,
@@ -164,7 +164,7 @@ describe('layoutZenuml', () => {
       }`;
     const { layout, violations } = await runLayout(src);
     expect(violations).toEqual([]);
-    const worker = layout.participants.find((p) => p.id === 'Worker')!;
+    const worker = layout.participants.find((p) => p.id === 'obj:Worker')!;
     const client = layout.participants.find((p) => p.id === 'Client')!;
     expect(worker.createdY).toBeDefined();
     expect(worker.topY).toBe(worker.createdY);

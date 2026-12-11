@@ -45,6 +45,27 @@ import type { Probe, Range, TokenStream } from '@mermaid-js/core/parser-kit';
 import { T } from './tokens.ts';
 
 const DOLLAR = 0x24;
+const LBRACKET = 0x5b;
+const RBRACKET = 0x5d;
+
+/**
+ * End of a `[name]` shortcode on one line that a name follows (`[rocket]Prod`, `[x] q`), or -1:
+ * ZenUML reads brackets only there, so any other `[` stays an error.
+ */
+function emojiEnd(src: string, pos: number): number {
+  let i = pos + 1;
+  for (; i < src.length; i++) {
+    const c = src.charCodeAt(i);
+    if (c === RBRACKET) break;
+    if (c === LBRACKET || c === LF || c === CR) return -1;
+  }
+  if (i >= src.length || i === pos + 1) return -1;
+  const end = i + 1;
+  let next = end;
+  while (src.charCodeAt(next) === SPACE || src.charCodeAt(next) === TAB) next++;
+  const c = src.charCodeAt(next);
+  return isIdentStart(c) || c === DQUOTE ? end : -1;
+}
 
 const KEYWORDS: Readonly<Record<string, number>> = {
   zenuml: T.Header,
@@ -186,14 +207,18 @@ function numberOrDigitIdent(src: string, i: number): { kind: number; end: number
   return { kind: T.Number, end: digitsEnd };
 }
 
-const NON_TITLE_NEXT: ReadonlySet<number> = new Set([LF, CR, EQUALS, DOT, LPAREN, COLON]);
+const NON_TITLE_NEXT: ReadonlySet<number> = new Set([EQUALS, DOT, LPAREN, COLON]);
 
-/** Whether `title` ending at `end` starts a diagram title line (`title Demo`). */
+/**
+ * Whether `title` ending at `end` starts a diagram title line (`title Demo`). A bare `title`
+ * line is an empty title, as in ZenUML.
+ */
 function isTitleLine(src: string, end: number): boolean {
-  if (!isBlank(src.charCodeAt(end))) return false;
   const next = scanWhile(src, end, isBlank);
-  if (next >= src.length) return false;
+  if (next >= src.length) return true;
   const c = src.charCodeAt(next);
+  if (c === LF || c === CR) return true;
+  if (next === end) return false;
   if (NON_TITLE_NEXT.has(c)) return false;
   if (c !== DASH) return true;
   const afterDash = src.charCodeAt(next + 1);
@@ -365,6 +390,7 @@ class ZenumlLexer {
     if (ch === LT) return this.scanStereotype(pos);
     if (ch === AT) return this.scanAnnotator(pos);
     if (ch === HASH) return this.scanColor(pos);
+    if (ch === LBRACKET) return this.scanEmoji(pos);
     return undefined;
   }
 
@@ -387,6 +413,11 @@ class ZenumlLexer {
     const end = scanWhile(this.src, pos + 1, isAnnotatorPart);
     const word = this.src.slice(pos, end).toLowerCase();
     return this.emit(pos, end, WRAPPERS.has(word) ? T.Wrapper : T.Annotator);
+  }
+
+  private scanEmoji(pos: number): number | undefined {
+    const end = emojiEnd(this.src, pos);
+    return end > 0 ? this.emit(pos, end, T.Emoji) : undefined;
   }
 
   private scanColor(pos: number): number | undefined {

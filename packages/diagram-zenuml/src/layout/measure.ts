@@ -10,6 +10,7 @@ import {
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
+import { resolveEmoji } from '../emoji.ts';
 import type { ZenumlCreateMessage, ZenumlSyncMessage } from '../model.ts';
 
 /** Minimal context slice required by ZenUML layout. */
@@ -43,15 +44,19 @@ export function zenumlFonts(ctx: ZenumlLayoutContext): ZenumlFonts {
   };
 }
 
-/** Measures a label through `readLabel` + `layoutLabel` with the context's measurer. */
+/**
+ * Measures a label through `readLabel` + `layoutLabel` with the context's measurer. Known `[name]`
+ * shortcodes become emoji first, unless `emoji` is false (text already resolved).
+ */
 export function measureText(
   text: string,
   font: FontKey,
   ctx: ZenumlLayoutContext,
   maxWidth = Infinity,
-  role?: LabelRole
+  role?: LabelRole,
+  emoji = true
 ): MeasuredLabel {
-  const source = readLabel(text, undefined, ctx);
+  const source = readLabel(emoji ? resolveEmoji(text) : text, undefined, ctx);
   return layoutLabel(source.text, font, maxWidth, ctx.measurer, {
     ...source,
     inline: ctx.inline,
@@ -59,21 +64,26 @@ export function measureText(
   });
 }
 
-/** Formats a synchronous call label as `method(args)`. */
+/** Formats a synchronous call label as `method(args)`, or `method` when written without parentheses. */
 export function formatSyncLabel(stmt: ZenumlSyncMessage): string {
-  const args = stmt.args ?? '';
-  return `${stmt.method}(${args})`;
+  return stmt.args === undefined ? stmt.method : `${stmt.method}(${stmt.args})`;
 }
 
-/** Formats a creation call label as `new Target(args)`. */
+/** Formats a creation call label as `new Type(args)`; an assigned creation's target is `name:Type`. */
 export function formatCreateLabel(stmt: ZenumlCreateMessage): string {
   const args = stmt.args ?? '';
-  return `new ${stmt.to}(${args})`;
+  const type = stmt.assignee === undefined ? stmt.to : stmt.to.slice(stmt.assignee.length + 1);
+  return `new ${type}(${args})`;
 }
 
-/** Formats an implicit assignment return label as `Type var` or `var`. */
-export function formatAssigneeLabel(assignee: string, assigneeType?: string): string {
-  return assigneeType ? `${assigneeType} ${assignee}` : assignee;
+/**
+ * Whether a call draws an implicit return for its assignment: ZenUML draws one for every
+ * assigned call except a self call, labelled with the variable name only.
+ */
+export function assignmentReturn(
+  stmt: ZenumlSyncMessage | ZenumlCreateMessage
+): string | undefined {
+  return stmt.assignee !== undefined && stmt.from !== stmt.to ? stmt.assignee : undefined;
 }
 
 /** Rounds a coordinate up to whole cells in ASCII mode; returns `value` as-is in `px` mode. */

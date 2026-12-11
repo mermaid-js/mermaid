@@ -16,7 +16,7 @@ import type {
 } from '../model.ts';
 import type { ColumnLayoutResult, MeasuredColumn } from './columns.ts';
 import {
-  formatAssigneeLabel,
+  assignmentReturn,
   formatCreateLabel,
   formatSyncLabel,
   half,
@@ -25,6 +25,7 @@ import {
   type ZenumlFonts,
   type ZenumlLayoutContext,
 } from './measure.ts';
+import { resolveEmoji } from '../emoji.ts';
 import type { ZenumlMetrics } from './metrics.ts';
 import type {
   ActivationLayout,
@@ -66,9 +67,10 @@ export interface RowLayoutResult {
 
 function formatGuardLabel(
   kind: string,
-  label: string | undefined,
+  written: string | undefined,
   isFirst: boolean
 ): string | undefined {
+  const label = written === undefined ? undefined : resolveEmoji(written);
   if (isFirst) return label ? `[${label}]` : undefined;
   if (label) return `[${kind} ${label}]`;
   return `[${kind}]`;
@@ -381,14 +383,14 @@ class RowWalker {
     barStart: number,
     alwaysPadBottom: boolean
   ): void {
-    const hasDirectReturn = stmt.statements.some((s) => s.kind === 'return');
-    if (stmt.assignee && !hasDirectReturn) {
+    const assigned = assignmentReturn(stmt);
+    if (assigned !== undefined) {
       const retMsg = this.emitMessage({
         kind: 'return',
         ast: stmt.ast,
         from: stmt.to,
         to: stmt.from,
-        label: formatAssigneeLabel(stmt.assignee, stmt.assigneeType),
+        label: assigned,
         dashed: true,
         arrowHead: 'open',
         implicitReturn: true,
@@ -554,7 +556,9 @@ class RowWalker {
   private placeFragmentDivider(sec: ZenumlFragment['sections'][number]): FragmentSectionLayout {
     const divY = snap(this.y, this.m.cells);
     const secText = formatGuardLabel(sec.kind, sec.label, false);
-    const secBox = secText ? measureText(secText, this.fonts.small, this.ctx) : undefined;
+    const secBox = secText
+      ? measureText(secText, this.fonts.small, this.ctx, Infinity, undefined, false)
+      : undefined;
     this.y =
       divY +
       Math.max(this.m.fragmentSectionHeaderH, (secBox?.height ?? 0) + this.m.fragmentSectionGapY);
@@ -601,7 +605,14 @@ class RowWalker {
       true
     );
     if (!guardLabel) return { guardH: 0 };
-    const guardBox = measureText(guardLabel, this.fonts.small, this.ctx);
+    const guardBox = measureText(
+      guardLabel,
+      this.fonts.small,
+      this.ctx,
+      Infinity,
+      undefined,
+      false
+    );
     const guardH = guardBox.height + (this.m.cells ? 1 : 6);
     return { guardLabel, guardBox, guardH };
   }

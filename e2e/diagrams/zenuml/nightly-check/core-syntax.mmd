@@ -1,0 +1,21 @@
+---
+description: >-
+  Forms @zenuml/core 4.17.0 draws: several participants on one line, emoji
+  participants and shortcodes, a bare self call with a block, a call chain, an
+  async message from the active participant, a ref titled by its first
+  argument, an assigned creation (r:Repo) and an assignment return.
+---
+zenuml
+  title [rocket] Checkout
+  [globe]Web [lock]Auth
+  group Backend { API [database]DB }
+  Web->API.checkout() {
+    validate {
+      Auth.check().token()
+    }
+    DB: [fire] warm up
+    r = new Repo()
+    total = DB.sum(cart)
+    ref(Payment, API, DB)
+    return [check] done
+  }

@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { pxProfile } from '@mermaid-js/core/layout';
+import { tableMeasurer, type MeasuredLabel } from '@mermaid-js/core/text';
+import { createTheme, loadTheme } from '@mermaid-js/core/theme';
+import { layoutZenuml } from '../layout/index.ts';
+import { zenuml } from '../plugin.ts';
+import { parseZenuml } from './index.ts';
+
+const parse = (body: string) => parseZenuml(`zenuml\n${body}`);
+const errors = (body: string) =>
+  parse(body)
+    .diagnostics.filter((d) => d.severity === 'error')
+    .map((d) => d.message);
+const theme = createTheme(await loadTheme('default'), { diagram: zenuml.theme });
+const text = (box: MeasuredLabel | undefined) =>
+  (box?.lines ?? []).map((line) => line.map((run) => run.text).join('')).join('\n');
+
+function laidOut(body: string) {
+  return layoutZenuml(parse(body).model, {
+    config: { ...zenuml.configDefaults },
+    measurer: tableMeasurer,
+    theme,
+    units: pxProfile,
+    warn: () => undefined,
+  });
+}
+
+/** ZenUML emoji (since 2026-04): `[rocket]Prod`, and `[name]` shortcodes in any text. */
+describe('emoji', () => {
+  it.each([
+    '[rocket]Prod->[lock]Auth: go',
+    '[rocket] Production\n[lock] Auth\nProduction->Auth: validate',
+    '@Database [fire] HotDB\n<<service>> [lock] Auth\nAuth->HotDB: query',
+    'group Backend {[database]DB [cache]Redis}\n[globe]Gateway->DB.query()',
+    '[rocket] Prod #FF6600\n[lock] Auth #0747A6\nProd->Auth.validate()',
+    '[rocket]A.[lock]auth().[fire]process()',
+    'while([rocket] deploying) {\n  A->[database]B.check()\n  B-->A: [check] status\n}',
+    'A.m() {\n  return [check] success\n}',
+    'title [rocket] Deploy\n== [fire] Phase ==\n[lock]A->[database]B.save()',
+  ])('accepts %j', (body) => {
+    expect(errors(body)).toEqual([]);
+  });
+
+  // ZenUML rejects brackets anywhere a name does not follow, and inside `ref(...)`.
+  it.each(['A.m()[0]', 'A->B: x\n[foo]', 'ref([lock] Shared, A, B)'])('rejects %j', (body) => {
+    expect(errors(body)).not.toEqual([]);
+  });
+
+  it('keeps the emoji of a participant apart from its name', () => {
+    const { model } = parse('[nosuch]C\n[rocket]Prod->[lock]Auth: go\n[fire]D');
+    expect(model.participants.map((p) => [p.id, p.label, p.emoji])).toEqual([
+      ['C', 'C', 'nosuch'],
+      ['Prod', 'Prod', 'rocket'],
+      ['Auth', 'Auth', 'lock'],
+    ]);
+    // After the first message a bare name is a self call; its shortcode stays in the method.
+    expect(model.statements.at(-1)).toMatchObject({ kind: 'sync', method: '[fire]D' });
+  });
+
+  it('gives a participant no emoji from a self call or group of the same name', () => {
+    const { model } = parse('A B D\nA->B: x\n[fire]D\ngroup [lock] A {}');
+    expect(model.participants.map((p) => p.emoji)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('keeps the shortcode in method names and return values', () => {
+    const { model } = parse('A.m() {\n  B.[fire]save()\n  return [check] done\n}');
+    expect(model.statements[0]).toMatchObject({
+      statements: [{ method: '[fire]save' }, { kind: 'return', label: '[check] done' }],
+    });
+  });
+
+  it('draws known shortcodes as emoji and leaves unknown ones as written', () => {
+    const layout = laidOut(
+      '[rocket]Prod [nosuch]C\nProd->C.[fire]save()\nC->Prod: [check] ok [nosuch] x'
+    );
+    expect(layout.participants.map((p) => text(p.labelBox))).toEqual(['🚀 Prod', 'nosuch C']);
+    expect(layout.messages.map((m) => text(m.labelBox))).toEqual(['🔥save()', '✅ ok [nosuch] x']);
+  });
+
+  it('draws the emoji of a group before its name', () => {
+    const layout = laidOut('group [rocket] G {A B}\nA->B: x');
+    expect(text(layout.groups[0]?.labelBox)).toBe('🚀 G');
+  });
+
+  it('does not read the guard brackets of a fragment as a shortcode', () => {
+    const layout = laidOut('if(x) {\n  A.m()\n}');
+    expect(text(layout.fragments[0]?.guardBox)).toBe('[x]');
+  });
+});
