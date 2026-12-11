@@ -87,7 +87,7 @@ description: >-
   accTitle/accDescr pair, rendered under the "dark" theme via an in-body
   %%{init}%% directive.
 ---
-%%{init: { 'logLevel': 0, 'theme': 'dark'} }%%
+%%{init: { 'logLevel': 0, 'theme': 'classic-dark'} }%%
 journey
   accTitle: This is a title
   accDescr: This is a description
@@ -110,7 +110,7 @@ description: >-
   accTitle/accDescr pair, rendered under the "default" theme via an in-body
   %%{init}%% directive.
 ---
-%%{init: { 'logLevel': 0, 'theme': 'default'} }%%
+%%{init: { 'logLevel': 0, 'theme': 'classic'} }%%
 journey
   accTitle: This is a title
   accDescr: This is a description

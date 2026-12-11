@@ -13,7 +13,7 @@ import type { Rect } from './types.ts';
 
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 // A measurer with round numbers, so expected positions are worked by hand from v12's code:

@@ -211,7 +211,7 @@ describe('the treemap config section through render() (#514)', () => {
 
   it('takes a nested themeVariables.treemap title colour, and the flat name over it (D407, D540)', async () => {
     const t = createMermaid();
-    t.initialize({ theme: 'dark', themeVariables: { treemap: { titleColor: '#123456' } } });
+    t.initialize({ theme: 'classic-dark', themeVariables: { treemap: { titleColor: '#123456' } } });
     expect((await t.render('t', TEXT)).svg).toContain('#123456');
     t.initialize({
       theme: 'redux',

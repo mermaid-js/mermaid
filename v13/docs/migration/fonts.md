@@ -8,7 +8,7 @@ Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
 
 | Theme | v12 font | v13 font |
 | --- | --- | --- |
-| `default`, `base`, `dark`, `forest`, `neutral` | `"trebuchet ms", verdana, arial, sans-serif` | The stack above |
+| `classic`, `classic-dark` (v12's `default` and `dark`), `base`, `forest`, `neutral` | `"trebuchet ms", verdana, arial, sans-serif` | The stack above |
 | `redux`, `redux-color`, `redux-dark`, `redux-dark-color` | `"Recursive Variable", arial, sans-serif` | `"Recursive Variable", Recursive,` then the stack above (D914) |
 | `neo`, `neo-dark` | `arial, sans-serif` | The stack above |
 

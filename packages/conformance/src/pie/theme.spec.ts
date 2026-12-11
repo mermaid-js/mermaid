@@ -5,17 +5,11 @@
  * (v12 `dark` leaves `pie12` unset, so a twelfth slice drew black; v13 gives it `cScale0`, as
  * `neutral` has) and D333(a)'s rounding artefacts, which v13 derives instead.
  */
-import {
-  THEME_NAMES,
-  createTheme,
-  loadTheme,
-  type Theme,
-  type ThemeName,
-} from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, type Theme, type ThemeName } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from '../diagram-themes.ts';
 import { describe, expect, it } from 'vitest';
 import { hex } from '../hex.ts';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
@@ -591,14 +585,14 @@ function then(old: Record<string, unknown>, name: string): string | number | und
 }
 
 /** D228: the one variable v13 sets where v12 does not, with what it is set to. */
-const D228 = { theme: 'dark', name: 'pie12', from: 'cScale0' } as const;
+const D228 = { theme: 'classic-dark', name: 'pie12', from: 'cScale0' } as const;
 
 /**
  * D333(a): slots v12 stepped from its unrounded HSL base colour, which lands a few steps off the
  * hex one. v13 derives them from the theme's hex base colour, by v12's own formula (the rule).
  */
 const D333A: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  default: { pie3: 'darkenHsl(tertiaryColor, 40%)', pie6: 'darkenHsl(tertiaryColor, 20%)' },
+  classic: { pie3: 'darkenHsl(tertiaryColor, 40%)', pie6: 'darkenHsl(tertiaryColor, 20%)' },
   forest: { pie6: 'darkenHsl(adjustHue(tertiaryColor, 40), 40%)' },
   'redux-dark': { pie5: 'darkenHsl(secondaryColor, 10%)' },
   'neo-dark': { pie5: 'darkenHsl(secondaryColor, 10%)' },
@@ -606,7 +600,7 @@ const D333A: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 
 /** Each pie variable that differs from v12, by theme, with the decision that makes it. */
 const DIFFERENCES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  dark: { [D228.name]: 'D228: v12 leaves pie12 unset; v13 gives it cScale0' },
+  [D228.theme]: { [D228.name]: 'D228: v12 leaves pie12 unset; v13 gives it cScale0' },
   ...Object.fromEntries(
     Object.entries(D333A).map(([theme, slots]) => [
       theme,
@@ -620,7 +614,7 @@ describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
     expect(PIE_VARIABLES).toHaveLength(23);
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))('%s: every pie variable is v12’s', async (name) => {
+  it.each(V12_THEME_NAMES.map((n) => [n]))('%s: every pie variable is v12’s', async (name) => {
     const old = v12Vars(name);
     const theme = createTheme(await loadTheme(name), {
       diagram: DIAGRAM_TABLES.pie,
@@ -656,10 +650,10 @@ describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
     }
   );
 
-  it('dark: pie12 is cScale0, where v12 leaves it unset (D228)', async () => {
-    const old = v12Vars('dark');
+  it('classic-dark: pie12 is cScale0, where v12 leaves it unset (D228)', async () => {
+    const old = v12Vars(D228.theme);
     expect(old.pie12).toBeUndefined();
-    const theme = createTheme(await loadTheme('dark'), {
+    const theme = createTheme(await loadTheme(D228.theme), {
       diagram: DIAGRAM_TABLES.pie,
       cssVariables: false,
     });
@@ -671,7 +665,7 @@ describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
     expect(hex(old.pie12)).toBe(hex(old.cScale0));
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: an author pie variable wins, as v12 re-applies overrides',
     async (name) => {
       const themeVariables = {
@@ -695,7 +689,7 @@ describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
   );
 
   // D707: v12 writes `pieOpacity` into CSS as given, where `50%` means 0.5 (#1203).
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: pieOpacity "50%" is 0.5, as in v12’s CSS',
     async (name) => {
       const themeVariables = { pieOpacity: '50%' };
@@ -713,7 +707,7 @@ describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
   );
 
   // D334: the slots v12 reads from `cScale` follow an author's `cScale` override (#1202).
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: the slices follow a cScale1 override as in v12',
     async (name) => {
       const themeVariables = { cScale1: '#ff0000' };
@@ -730,6 +724,75 @@ describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
       );
     }
   );
+
+  // D909: v13's own default theme and its dark counterpart, which v12 has no values for.
+  describe('default and dark (D909)', () => {
+    const NAMES = ['pie1', 'pie4', 'pieStroke1', 'pieStroke4', 'pieOuterStrokeColor'] as const;
+    const read = async (name: ThemeName, themeVariables?: Record<string, unknown>) => {
+      const theme = createTheme(await loadTheme(name), {
+        diagram: DIAGRAM_TABLES.pie,
+        themeVariables,
+        cssVariables: false,
+      });
+      return {
+        colours: NAMES.map((n) => hex(theme.value(n))),
+        text: hex(theme.value('pieSectionTextColor')),
+        opacity: theme.number('pieOpacity'),
+        legendStroke: theme.number('pieLegendStrokeWidth'),
+        stroke: theme.number('pieStrokeWidth'),
+      };
+    };
+
+    it('default: each slot is its strong colour, half mixed into the page, and outlined in it', async () => {
+      expect(await read('default')).toEqual({
+        // Slot 4 keeps the purple of `cScale3` (Tailwind purple-400), not the border cyan.
+        colours: ['#f4bcfc', '#e0c2fe', '#e879f9', '#c084fc', '#00000000'],
+        text: '#1f2240',
+        opacity: 1,
+        legendStroke: 1.5,
+        stroke: 2,
+      });
+    });
+
+    it('dark: the strong colour is mixed 42% into the page', async () => {
+      expect(await read('dark')).toEqual({
+        colours: ['#6c3e7b', '#5c437c', '#e879f9', '#c084fc', '#00000000'],
+        text: '#e8e9f7',
+        opacity: 1,
+        legendStroke: 1.5,
+        stroke: 2,
+      });
+    });
+
+    it('an author’s pie<n>, pieStrokeColor, pieOpacity and pieOuterStrokeColor win', async () => {
+      const own = await read('default', { pie1: '#123456', pieOpacity: 0.4 });
+      // The author's slot colour outlines its own slice; the other slots keep the theme's.
+      expect(own.colours).toEqual(['#123456', '#e0c2fe', '#123456', '#c084fc', '#00000000']);
+      expect(own.opacity).toBe(0.4);
+      const strokes = await read('dark', {
+        pieStrokeColor: '#ff0000',
+        pieOuterStrokeColor: '#00ff00',
+        textColor: '#abcdef',
+        background: '#000000',
+      });
+      // 42% of #e879f9 in the author's black page.
+      expect(strokes.colours).toEqual(['#613369', '#51376a', '#ff0000', '#ff0000', '#00ff00']);
+      expect(strokes.text).toBe('#abcdef');
+    });
+
+    it.each(['redux-color', 'redux-dark-color', 'classic', 'neo'] as const)(
+      '%s: no slot has an outline of its own, and the slices stay translucent',
+      async (name) => {
+        const theme = createTheme(await loadTheme(name), {
+          diagram: DIAGRAM_TABLES.pie,
+          cssVariables: false,
+        });
+        for (let n = 1; n <= 12; n++) expect(theme.value(`pieStroke${n}`)).toBe('currentColor');
+        expect(theme.number('pieOpacity')).toBe(0.7);
+        expect(theme.value('pieOuterStrokeColor')).toBe('black');
+      }
+    );
+  });
 
   it('base: the slots v12 derives by lightness follow custom base colours', async () => {
     const themeVariables = {

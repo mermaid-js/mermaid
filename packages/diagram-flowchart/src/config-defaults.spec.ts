@@ -8,9 +8,10 @@ describe('flowchartConfigDefaults', () => {
     // mermaid@12.2.0 `mermaidAPI.defaultConfig.flowchart`, minus the removed `htmlLabels`,
     // plus `stepDuration`/`stepNumbers`, which the v12 schema at the v13 branch point adds;
     // `look` is removed (D153). `curve` has no schema default: its default is in code (D733).
+    // `theme` is v13's new default theme, where v12's section default was redux-color (D909).
     expect(flowchartConfigDefaults).toEqual({
       useMaxWidth: true,
-      theme: 'redux-color',
+      theme: 'default',
       titleTopMargin: 25,
       subGraphTitleMargin: { top: 0, bottom: 0 },
       diagramPadding: 8,

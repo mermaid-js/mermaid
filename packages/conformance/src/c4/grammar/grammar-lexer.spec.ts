@@ -72,8 +72,8 @@ describe('c4 grammar lexer', () => {
     expect(diffs.slice(0, 10)).toEqual([]);
     expect(against.jison).toBeGreaterThan(2000);
     expect(against).toEqual({
-      jison: 2387,
-      unquoted: 386,
+      jison: 2394,
+      unquoted: 387,
       comment: 57,
       title: 23,
       hash: 22,

@@ -213,3 +213,17 @@ rqec
 rqlb
 rqlc
 rqrc
+tmlo
+tmlw
+tmsl
+tmso
+tmsp
+tmsw
+xcbd
+xcbg
+xmbd
+xmbg
+xpbd
+xpbg
+xsbd
+xsbg

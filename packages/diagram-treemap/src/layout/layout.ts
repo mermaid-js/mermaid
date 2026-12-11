@@ -50,6 +50,7 @@ import { tileTreemap, type Tile } from './tiles.ts';
 import type {
   Rect,
   TreemapLayout,
+  TreemapStrokes,
   TreemapLeafLayout,
   TreemapSectionLayout,
   TreemapText,
@@ -117,17 +118,18 @@ function computeBounds(
     readonly height: number;
     readonly band: number;
     readonly pad: number;
+    readonly strokes: TreemapStrokes;
   }
 ): Rect {
   const box = new Box();
   for (const s of sections) {
-    box.add(growRect(s.box, M.sectionStroke / 2));
+    box.add(growRect(s.box, canvas.strokes.section / 2));
     box.add(s.header);
     if (s.label) box.add(s.label.box);
     if (s.valueText) box.add(s.valueText.box);
   }
   for (const l of leaves) {
-    box.add(growRect(l.box, M.leafStroke / 2));
+    box.add(growRect(l.box, canvas.strokes.leaf / 2));
     if (l.label) box.add(l.label.box);
     if (l.valueText) box.add(l.valueText.box);
   }
@@ -190,11 +192,16 @@ export function layoutTreemap(model: TreemapModel, ctx: TreemapLayoutContext): T
     if (t.node) leaves.push(leafOf(t, index, frame, fit, fills, labels));
   });
   const title = head.text && titleOf(head.text, head.block, width, frame);
+  const strokes = {
+    section: ctx.theme.number('treemapSectionStrokeWidth'),
+    leaf: ctx.theme.number('treemapLeafStrokeWidth'),
+  };
   const bounds = computeBounds(sections, leaves, title, {
     width,
     height,
     band,
     pad: config.diagramPadding,
+    strokes,
   });
 
   return {
@@ -206,6 +213,7 @@ export function layoutTreemap(model: TreemapModel, ctx: TreemapLayoutContext): T
     sections,
     leaves,
     ...(title ? { title } : {}),
+    strokes,
     bounds,
   };
 }

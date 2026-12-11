@@ -336,6 +336,9 @@ export function layoutKanban(input: KanbanLayoutInput, ctx: KanbanLayoutContext)
     });
   });
   const stroke = lengths.stroke;
+  // A column's outline is the theme's (D909); in cells a border is a cell, as a card's is.
+  const columnStroke =
+    ctx.units.id === 'cell' ? stroke : ctx.theme.number('kanbanColumnStrokeWidth');
   return {
     units: ctx.units.id,
     font: env.font,
@@ -343,8 +346,9 @@ export function layoutKanban(input: KanbanLayoutInput, ctx: KanbanLayoutContext)
     titleRow,
     radius: lengths.radius,
     stroke,
+    columnStroke,
     columns,
     cards,
-    bounds: growRect(union(drawnRects({ columns, cards, stroke })), env.padding),
+    bounds: growRect(union(drawnRects({ columns, cards, stroke, columnStroke })), env.padding),
   };
 }

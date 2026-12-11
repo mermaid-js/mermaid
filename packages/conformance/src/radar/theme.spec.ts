@@ -10,16 +10,10 @@
  * theme's own `lineColor` where v12 drew theme-default's `#333333`.
  */
 import { radar } from '@mermaid-js/diagram-radar';
-import {
-  THEME_NAMES,
-  createTheme,
-  loadTheme,
-  type Theme,
-  type ThemeName,
-} from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, type Theme, type ThemeName } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { hex } from '../hex.ts';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
@@ -365,7 +359,7 @@ describe('radar theme variables against v12 12.2.0 (#449, D333(b), D335, D351, D
     );
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: every radar variable is v12’s, apart from the listed differences',
     async (name) => {
       const listed = Object.keys(DIFFERENCES[name] ?? {});
@@ -390,7 +384,7 @@ describe('radar theme variables against v12 12.2.0 (#449, D333(b), D335, D351, D
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: an author `themeVariables.radar` object wins key by key, as in v12 (D335)',
     async (name) => {
       const nested = {
@@ -410,7 +404,7 @@ describe('radar theme variables against v12 12.2.0 (#449, D333(b), D335, D351, D
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: a flat radar variable wins over the nested key (D540)',
     async (name) => {
       const theme = await v13Theme(name, {
@@ -424,7 +418,7 @@ describe('radar theme variables against v12 12.2.0 (#449, D333(b), D335, D351, D
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: the axes follow an author lineColor in every theme (D351)',
     async (name) => {
       const old = v12Radar(name, { lineColor: '#ff00ff' });

@@ -1,9 +1,9 @@
 [
   {
-    "id": "theme/default-font-family",
-    "inputHash": "sha256:b2136a604ed47a8a",
+    "id": "theme/classic-font-family",
+    "inputHash": "sha256:8960e2eadd58317f",
     "kind": "model",
-    "reason": "A font difference, not a parse one: `default` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `default` named `\"trebuchet ms\", verdana, arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: default\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "reason": "A font difference, not a parse one: `classic` (v12's `default`, D909) draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `default` named `\"trebuchet ms\", verdana, arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: classic\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
     "owner": "D895",
     "since": "2026-12-09"
   },
@@ -16,12 +16,28 @@
     "since": "2026-12-09"
   },
   {
-    "id": "theme/dark-font-family",
-    "inputHash": "sha256:141cef15342c667c",
+    "id": "theme/classic-dark-font-family",
+    "inputHash": "sha256:4ac66056e6f3fad4",
     "kind": "model",
-    "reason": "A font difference, not a parse one: `dark` draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `dark` named `\"trebuchet ms\", verdana, arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: dark\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
+    "reason": "A font difference, not a parse one: `classic-dark` (v12's `dark`, D909) draws and measures text in `Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif`, the one stack of every built-in theme, where v12's `dark` named `\"trebuchet ms\", verdana, arial, sans-serif` (D895). Set `fontFamily` to the v12 value to get it back. Source: `---\\nconfig:\\n  theme: classic-dark\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it; `packages/mermaid/src/default-font.spec.ts` checks the root font of every theme (MIGRATION, Default font).",
     "owner": "D895",
     "since": "2026-12-09"
+  },
+  {
+    "id": "theme/default-new-theme",
+    "inputHash": "sha256:b2136a604ed47a8a",
+    "kind": "model",
+    "reason": "A theme difference, not a parse one: `default` is v13's new light theme (D909), not v12's `default`, which is kept as `classic`. Every diagram drawn in `default` differs from v12's `default` in colour; the syntax and meaning are the same. Set `theme: classic` to get v12's look back. Source: `---\\nconfig:\\n  theme: default\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it (MIGRATION, Themes).",
+    "owner": "D909",
+    "since": "2026-12-11"
+  },
+  {
+    "id": "theme/dark-new-theme",
+    "inputHash": "sha256:141cef15342c667c",
+    "kind": "model",
+    "reason": "A theme difference, not a parse one: `dark` is v13's new dark theme (D909), not v12's `dark`, which is kept as `classic-dark`. Every diagram drawn in `dark` differs from v12's `dark` in colour; the syntax and meaning are the same. Set `theme: classic-dark` to get v12's look back. Source: `---\\nconfig:\\n  theme: dark\\n---\\nflowchart LR\\n  a --> b\\n`. No corpus item has this id, so the parity runner never observes it (MIGRATION, Themes).",
+    "owner": "D909",
+    "since": "2026-12-11"
   },
   {
     "id": "theme/forest-font-family",

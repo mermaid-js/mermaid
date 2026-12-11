@@ -151,7 +151,7 @@ describe('agentflow diagrams through the public API (#550)', () => {
     expect(agentflow.configDefaults).toBe(agentflowConfigDefaults);
     expect(agentflowConfigDefaults).toEqual({
       useMaxWidth: true,
-      theme: 'redux-color',
+      theme: 'default',
       titleTopMargin: 25,
       diagramPadding: 8,
       nodeSpacing: 50,
@@ -251,9 +251,9 @@ describe('agentflow diagrams through the public API (#550)', () => {
 
   it('honours an agentflow-scoped theme over the top level, as 12.2.0', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'default' });
-    const dark = await m.render('a10', `---\nconfig:\n  theme: dark\n---\n${TEXT}`);
-    const scoped = await m.render('a10', init('{"agentflow": {"theme": "dark"}}'));
+    m.initialize({ theme: 'classic' });
+    const dark = await m.render('a10', `---\nconfig:\n  theme: classic-dark\n---\n${TEXT}`);
+    const scoped = await m.render('a10', init('{"agentflow": {"theme": "classic-dark"}}'));
     expect(scoped.svg).toBe(dark.svg);
     expect(scoped.svg).not.toBe((await m.render('a10', TEXT)).svg);
   });

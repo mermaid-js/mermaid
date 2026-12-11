@@ -46,7 +46,7 @@ import { deterministicApi } from '../render-api.ts';
  * gate corpus above).
  */
 const THEMES = [
-  'default',
+  'classic',
   'redux-color',
   'auto',
 ] as const satisfies readonly MermaidConfig['theme'][];
@@ -84,7 +84,7 @@ let layoutTheme: Theme;
 
 beforeAll(async () => {
   api = deterministicApi();
-  layoutTheme = createTheme(await loadTheme('default'), { diagram: wardley.theme });
+  layoutTheme = createTheme(await loadTheme('classic'), { diagram: wardley.theme });
   const corpus = await wardleyGateCorpus();
   for (const theme of THEMES) {
     const themed = deterministicApi({ theme });
@@ -166,7 +166,7 @@ describe('wardley render properties over the corpus', () => {
     expect(PROBES.size).toBeGreaterThan(10);
     for (const id of PROBES.keys())
       expect(
-        cases.some((c) => c.id === `default ${id}`),
+        cases.some((c) => c.id === `classic ${id}`),
         id
       ).toBe(true);
   });
@@ -722,9 +722,9 @@ describe('wardley render: paints (D215, D227, D426, D540)', () => {
   // `background` (dark: fills `mainBkg`), strokes from `lineColor`, text `primaryTextColor`,
   // evolution `#dc3545` (dark `#ff6b6b`).
   it.each([
-    ['default', '#ffffff', '#333333', '#131300', '#ffffff', '#dc3545'],
+    ['classic', '#ffffff', '#333333', '#131300', '#ffffff', '#dc3545'],
     ['base', '#f4f4f4', '#0b0b0b', '#333333', '#f4f4f4', '#dc3545'],
-    ['dark', '#333333', '#d3d3d3', '#e0dfdf', '#1f2020', '#ff6b6b'],
+    ['classic-dark', '#333333', '#d3d3d3', '#e0dfdf', '#1f2020', '#ff6b6b'],
     ['forest', '#ffffff', '#000000', '#321b67', '#ffffff', '#dc3545'],
     ['neutral', '#ffffff', '#666666', '#111111', '#ffffff', '#dc3545'],
   ] as const)('draws v12 colours in %s', async (theme, bg, line, text, fill, evolution) => {
@@ -747,7 +747,7 @@ describe('wardley render: paints (D215, D227, D426, D540)', () => {
   });
 
   it("keeps v12's fixed overlay and accelerator literals in every theme (D426)", async () => {
-    const { tree } = await render(probe('strategies'), literal('dark'));
+    const { tree } = await render(probe('strategies'), literal('classic-dark'));
     const fill = (cls: string) => attr(tree, byClass(tree, cls)[0], 'fill');
     expect(fill('wardley-build-overlay')).toBe('#eee');
     expect(attr(tree, byClass(tree, 'wardley-build-overlay')[0], 'stroke')).toBe('#000');
@@ -758,7 +758,7 @@ describe('wardley render: paints (D215, D227, D426, D540)', () => {
   });
 
   it("takes an author's flat and nested wardley variables, the flat name winning (D335, D540)", async () => {
-    const m = literal('default', {
+    const m = literal('classic', {
       themeVariables: {
         wardleyAxisColor: '#111111',
         wardleyEvolutionColor: '#00ff00',
@@ -773,7 +773,7 @@ describe('wardley render: paints (D215, D227, D426, D540)', () => {
     // `wardleyEvolutionColor` feeds `wardleyEvolutionStroke`, as in v12.
     expect(p.trend).toBe('#00ff00');
     const nested = await paintsOf(
-      literal('default', {
+      literal('classic', {
         themeVariables: { wardley: { evolutionStroke: '#0000ff' } },
       } as MermaidConfig)
     );

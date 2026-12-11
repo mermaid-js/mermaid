@@ -160,7 +160,7 @@ export const renderer = {
     if (!model) throw new Error('draw: nothing parsed');
     const ctx = {
       config: { packet: section } as unknown as ResolvedConfig,
-      theme: createTheme(await loadTheme('default'), { diagram: packet.theme }),
+      theme: createTheme(await loadTheme('classic'), { diagram: packet.theme }),
       measurer: tableMeasurer,
       idPrefix: 'packet-diagram',
       version,

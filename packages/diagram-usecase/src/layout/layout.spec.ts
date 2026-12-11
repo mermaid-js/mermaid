@@ -22,7 +22,7 @@ async function lay(
   usecase: Record<string, unknown> = {},
   top: Record<string, unknown> = {}
 ): Promise<Laid> {
-  theme ??= createTheme(await loadTheme('default'));
+  theme ??= createTheme(await loadTheme('classic'));
   const parse = parseUsecase(src);
   expect(parse.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   const warnings: string[] = [];

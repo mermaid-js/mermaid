@@ -9,6 +9,8 @@
  * what each call returned.
  */
 
+import { THEME_NAMES, type ThemeName } from '@mermaid-js/core/theme';
+
 /** What v12 returned for each call, by the key {@link callKey} gives the call's arguments. */
 export type V12Calls<T> = Readonly<Record<string, T>>;
 
@@ -19,7 +21,7 @@ export type V12Calls<T> = Readonly<Record<string, T>>;
 function callKey(args: readonly unknown[]): string {
   const given = [...args];
   while (given.length > 0 && isAbsent(given.at(-1))) given.pop();
-  if (given.length === 1 && typeof given[0] === 'string') return given[0];
+  if (given.length === 1 && typeof given[0] === 'string') return v12ThemeName(given[0]);
   return JSON.stringify(given.length === 1 ? given[0] : given);
 }
 
@@ -54,6 +56,20 @@ export class Varies {
  */
 export const varies = (values: Readonly<Record<string, unknown>>): Varies => new Varies(values);
 
+/**
+ * The v12 name of a v13 theme (D909): v13 calls v12's `default` and `dark` `classic` and
+ * `classic-dark`. Any other name is the same in both.
+ */
+export function v12ThemeName(theme: string): string {
+  if (theme === 'classic') return 'default';
+  return theme === 'classic-dark' ? 'dark' : theme;
+}
+
+/** The v13 themes v12 has too: all but v13's own `default` and `dark` (D909). */
+export const V12_THEME_NAMES: readonly ThemeName[] = THEME_NAMES.filter(
+  (n) => n !== 'default' && n !== 'dark'
+);
+
 /** A v12 function of a theme that returns a `T`, as literals (D654's form). */
 export interface V12Table<T extends object = Record<string, unknown>> {
   /** The overrides the spec calls v12 with, as {@link callKey} writes them. */
@@ -74,7 +90,7 @@ export function v12Table<T extends object = Record<string, unknown>>(
   return (theme, ...rest) => {
     const given = callKey(rest);
     const label = given === '[]' ? 'none' : given;
-    const values = table.themes[theme];
+    const values = table.themes[v12ThemeName(theme)];
     if (!values || (label !== 'none' && !table.overrides.includes(label))) {
       throw new Error(`${name}(${theme}, ${label}): no v12 value is written in the spec`);
     }

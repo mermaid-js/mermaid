@@ -28,7 +28,12 @@ function sources(dir: string): string[] {
 }
 
 describe('no theme names or look in the gitGraph package (D152)', () => {
-  const files = sources(SRC).map((path) => ({ path, text: readFileSync(path, 'utf8') }));
+  // A table entry's `fallback` names a theme family (D331, D909), which is how a family takes
+  // another's entries: not a theme name, so it is left out of the scan.
+  const files = sources(SRC).map((path) => ({
+    path,
+    text: readFileSync(path, 'utf8').replace(/\bfallback: '[a-z]+'/g, 'fallback'),
+  }));
 
   it('scans the renderer', () => {
     for (const file of [join('render', 'render.ts'), join('render', 'paint.ts'), 'plugin.ts'])

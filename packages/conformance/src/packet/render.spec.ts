@@ -415,7 +415,7 @@ describe('packet render: theme', () => {
     paints(parseSvg((await deterministicApi(config).render('x', SRC)).svg));
 
   it('paints from packet’s variables, as CSS variables by default', async () => {
-    expect(await render({})).toEqual({
+    expect(await render({ theme: 'redux-color' })).toEqual({
       fill: 'var(--_pkf)',
       stroke: 'var(--_pkb)',
       strokeWidth: '1',
@@ -425,6 +425,38 @@ describe('packet render: theme', () => {
       title: 'var(--_pkt)',
       sizes: ['12', '10', '14'],
     });
+  });
+
+  it('cycles the palette slots by field in the default and dark themes (D909)', async () => {
+    const three = 'packet\n0-7: "a"\n8-15: "b"\n16-47: "c"';
+    const rects = async (config: MermaidConfig) => {
+      const tree = parseSvg((await deterministicApi(config).render('x', three)).svg);
+      return blocks(tree).map((r) =>
+        ['fill', 'stroke', 'stroke-width'].map((a) => inherited(tree, r, a))
+      );
+    };
+    // No theme is the default theme: one slot variable per field, by field order.
+    expect(await rects({})).toEqual([
+      ['var(--_pkf0)', 'var(--_pkb0)', '1.5'],
+      ['var(--_pkf1)', 'var(--_pkb1)', '1.5'],
+      // The third field wraps onto a second row: both pieces take its slot.
+      ['var(--_pkf2)', 'var(--_pkb2)', '1.5'],
+      ['var(--_pkf2)', 'var(--_pkb2)', '1.5'],
+    ]);
+    const lit = { output: { cssVariables: false } } as const;
+    expect(await rects({ ...lit, theme: 'default' })).toEqual([
+      ['#fdf4ff', '#e879f9', '1.5'],
+      ['#f0fdfa', '#2dd4bf', '1.5'],
+      ['#fff7ed', '#fb923c', '1.5'],
+      ['#fff7ed', '#fb923c', '1.5'],
+    ]);
+    expect((await rects({ ...lit, theme: 'dark' })).slice(0, 2)).toEqual([
+      ['#352442', '#e879f9', '1.5'],
+      ['#173339', '#2dd4bf', '1.5'],
+    ]);
+    // Every other theme keeps one fill and one stroke.
+    for (const theme of ['redux-color', 'classic', 'neo-dark'] as const)
+      expect(new Set((await rects({ ...lit, theme })).map(String)).size, theme).toBe(1);
   });
 
   it('draws v12’s colours in default and dark, and the dark entry in neo-dark (D333(b))', async () => {
@@ -439,8 +471,8 @@ describe('packet render: theme', () => {
       title: ink,
       sizes: ['12', '10', '14'],
     });
-    expect(await render({ ...lit, theme: 'default' })).toEqual(inks('black', '#efefef'));
-    expect(await render({ ...lit, theme: 'dark' })).toEqual(inks('#e0dfdf', '#333333'));
+    expect(await render({ ...lit, theme: 'classic' })).toEqual(inks('black', '#efefef'));
+    expect(await render({ ...lit, theme: 'classic-dark' })).toEqual(inks('#e0dfdf', '#333333'));
     const neoDark = await render({ ...lit, theme: 'neo-dark' });
     expect(neoDark.fill).not.toBe('#efefef');
     expect(neoDark.label).not.toBe('black');
@@ -448,7 +480,7 @@ describe('packet render: theme', () => {
 
   it('takes themeVariables.packet.* and the flat names (D335, D540)', async () => {
     const config = {
-      theme: 'dark',
+      theme: 'classic-dark',
       output: { cssVariables: false },
       themeVariables: {
         packet: { startByteColor: 'red', labelFontSize: '16px', blockStrokeWidth: 3 },

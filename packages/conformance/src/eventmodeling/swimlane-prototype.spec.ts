@@ -41,7 +41,8 @@ function sharedStarts(
 let theme: Theme;
 let corpus: CorpusItem[];
 beforeAll(async () => {
-  theme = await eventModelTestTheme();
+  // In `classic`: the counts below are of v12's sizes and bold names, which it keeps (D909).
+  theme = await eventModelTestTheme('classic');
   // Every diagram is laid out with `layout: swimlane` here, so the `layout-swimlane/` fixtures,
   // copies of others with that config, are left out: they would count their originals twice.
   corpus = (await eventModelingCorpus()).filter(
@@ -75,13 +76,13 @@ describe('event modeling with layout: swimlane (#1426 prototype)', () => {
       );
     }
     expect({ diagrams: corpus.length, failing: failing.size, shared, rules }).toEqual({
-      diagrams: 74,
-      failing: 67,
+      diagrams: 75,
+      failing: 68,
       shared: 0,
       rules: {
         // Frames of different lanes share a column (the adapter's `frameLayers`), so x order
         // follows frame order only loosely: the invariant asks for strictly increasing x.
-        'box N is not right of box N': 159,
+        'box N is not right of box N': 164,
         'box N is outside its lane': 3,
         'relations R and R share a run': 1,
         "relation R starts off its source's edge": 1,

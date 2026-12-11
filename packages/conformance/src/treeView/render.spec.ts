@@ -32,10 +32,10 @@ import { treeViewApi } from './render-api.ts';
  * no element; nor has v12's root row `/` (D482), which is not an AST node.
  */
 const VARIANTS: readonly { name: string; config: MermaidConfig }[] = [
-  { name: 'default', config: { theme: 'default' } },
+  { name: 'default', config: { theme: 'classic' } },
   { name: 'redux-color', config: { theme: 'redux-color' } },
   { name: 'auto', config: { theme: 'auto' } },
-  { name: 'icons', config: { theme: 'dark', treeView: { showIcons: true } } },
+  { name: 'icons', config: { theme: 'classic-dark', treeView: { showIcons: true } } },
 ];
 
 /** The glyphs treeView draws itself (D485); `mermaid-treeview:react` is not one. */

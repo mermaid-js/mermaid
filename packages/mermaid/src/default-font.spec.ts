@@ -34,6 +34,12 @@ describe('the default font stack (D895)', () => {
     expect(svg).not.toMatch(/trebuchet|recursive/i);
   });
 
+  it('is the root font of a render with no config, whose theme is default (D909)', async () => {
+    const { svg } = await createMermaid().render('f1', FLOW);
+    expect(svg).toContain(ROOT_FONT);
+    expect(svg).not.toMatch(/recursive/i);
+  });
+
   it('is checked in each theme, not in one theme many times', async () => {
     const svgs = await Promise.all(THEME_NAMES.map(renderIn));
     // Front matter sets the theme: the themes do not all draw the same SVG.
@@ -48,11 +54,6 @@ describe('the redux font stack (mermaid-js/mermaid-v13#1725)', () => {
 
   it('is every redux theme, and only those', () => {
     expect([...THEME_NAMES.filter((t) => REDUX_THEMES.includes(t))].sort()).toEqual(REDUX_THEMES);
-  });
-
-  it('is the root font of a render with no config, whose theme is redux-color', async () => {
-    const { svg } = await createMermaid().render('f1', FLOW);
-    expect(svg).toContain(rootFont(REDUX_STACK));
   });
 
   it.each(REDUX_THEMES)('is the root font of theme %s', async (theme) => {
