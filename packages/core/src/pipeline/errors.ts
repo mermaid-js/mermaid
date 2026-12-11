@@ -22,6 +22,8 @@ export type Resource =
   | { readonly kind: 'theme'; readonly name: string }
   | { readonly kind: 'iconPack'; readonly name: string }
   | { readonly kind: 'math'; readonly name: string }
+  /** An extension plugin registered lazily whose body has not loaded yet (D909). */
+  | { readonly kind: 'extension'; readonly name: string }
   /** The integrator's `fontTables` (D645), named by their families. */
   | { readonly kind: 'fontTables'; readonly name: string }
   /** An image URL an extension needs loaded before a synchronous draw can measure it (D858). */

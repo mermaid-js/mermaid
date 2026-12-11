@@ -10,6 +10,7 @@ import {
   type ExtensionPlugin,
   type LayoutManifest,
   type LayoutSupport,
+  type LazyExtension,
   type PluginManifest,
 } from '@mermaid-js/core';
 import { checkFragment, type ConfigFragment, type ResolvedConfig } from '@mermaid-js/core/config';
@@ -83,8 +84,11 @@ export interface ManifestPlugin {
   readonly extension?: ExtensionPlugin;
 }
 
-/** `registerExternalDiagrams` input: a diagram, an extension, or either by manifest. */
-export type ExternalDiagram = AnyPlugin | LazyDiagram | ExtensionPlugin | ManifestPlugin;
+/** An extension in the registry: either eager hooks or a lazy loader descriptor (D909). */
+export type RegisteredExtension = ExtensionPlugin | LazyExtension;
+
+/** `registerExternalDiagrams` input: a diagram, an extension (eager or lazy), or a manifest. */
+export type ExternalDiagram = AnyPlugin | LazyDiagram | RegisteredExtension | ManifestPlugin;
 
 /** `registerLayoutLoaders` input (R-LAYOUT-2): an engine `(graph, ctx?) → LayoutModel`. */
 export interface LayoutLoader {
@@ -171,7 +175,7 @@ interface Entry extends Detected {
 
 /** A diagram, extension or layout package checked and ready to enter a source. */
 type Resolved =
-  | { readonly extension: ExtensionPlugin }
+  | { readonly extension: RegisteredExtension }
   | { readonly diagram: Entry }
   | { readonly layouts: readonly LayoutLoader[] };
 
@@ -408,13 +412,13 @@ export class Registry {
   /** Detection order, rebuilt after each registration. */
   private order: Entry[] | undefined;
   /** Discovered extensions, in the order handed over. */
-  private discoveredExtensions: Found<ExtensionPlugin>[] = [];
+  private discoveredExtensions: Found<RegisteredExtension>[] = [];
   /** Every discovered (package, kind, id or name) seen so far, registered or not. */
   private readonly claimed = new Set<string>();
   /** How many discovered entries were handed over so far: the next one's `seq`. */
   private handed = 0;
   /** Explicit extensions, in call order (a repeated id keeps its place). */
-  private readonly explicitExtensions: ExtensionPlugin[] = [];
+  private readonly explicitExtensions: RegisteredExtension[] = [];
   private readonly plugins = new Map<string, AnyPlugin>();
   private readonly loading = new Map<string, Promise<AnyPlugin>>();
   private readonly asciiHooks = new Map<string, AnyAsciiHook>();
@@ -742,7 +746,7 @@ export class Registry {
   }
 
   /** Extension hook order: discovered as handed over, then explicit in call order. */
-  extensions(): ExtensionPlugin[] {
+  extensions(): RegisteredExtension[] {
     const explicit = new Set(this.explicitExtensions.map((e) => e.id));
     return [
       ...this.discoveredExtensions.filter((d) => !explicit.has(d.value.id)).map((d) => d.value),

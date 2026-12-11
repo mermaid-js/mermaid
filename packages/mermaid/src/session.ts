@@ -5,9 +5,7 @@
  * `textBackend`, and `rebuildHooks` and `hooksFor` here write `hooks`, `extensionList` and
  * `layoutRunners`.
  */
-import { HookRunner } from '@mermaid-js/core';
-import { layoutName } from './registry.ts';
-import type { Warning } from '@mermaid-js/core';
+import { HookRunner, type Warning } from '@mermaid-js/core';
 import type { Measurer } from '@mermaid-js/core/text';
 import type { ExtensionPlugin, ParseErrorHandler, Prepared, RenderResult } from './api-types.ts';
 import type { Analysis } from './analysis-cache.ts';
@@ -16,7 +14,8 @@ import type * as TextModule from './ascii.ts';
 import type { Overlays, SiteConfigs, Snapshot } from './config-snapshot.ts';
 import type { BlockLoader } from './embeds.ts';
 import type { iconPackRegistry } from './icon-packs.ts';
-import type { Registry } from './registry.ts';
+import type { LazyExtBackend } from './lazy.ts';
+import { layoutName, type RegisteredExtension, type Registry } from './registry.ts';
 import type { DiscoveryQueue } from './seam.ts';
 
 export type TextBackend = typeof TextModule;
@@ -39,7 +38,9 @@ export interface Session {
   /** The hooks of the registered extensions, rebuilt after each registration (D166 order). */
   hooks: Hooks;
   /** Every registered extension in hook order, for the per-layout runners. */
-  extensionList: readonly ExtensionPlugin[];
+  extensionList: readonly RegisteredExtension[];
+  /** Lazy extension helper, dynamically loaded only when a `LazyExtension` is registered (D909). */
+  lazy?: LazyExtBackend;
   site: Snapshot;
   parseErrorHandler: ParseErrorHandler | undefined;
   /** `core/ascii`'s cell measurer and width, loaded by the first text `prepare` (D87). */
@@ -51,10 +52,10 @@ export interface Session {
 }
 
 /** Rebuilds the hooks after a registration, so they run in D166 order whenever plugins arrived. */
-export function rebuildHooks(k: Session): void {
+export function rebuildHooks(k: Session, list: readonly RegisteredExtension[]): void {
   const next = new HookRunner<Element, RenderResult>();
-  k.extensionList = k.registry.extensions();
-  for (const e of k.extensionList) next.register(e);
+  k.extensionList = list;
+  for (const e of list) next.register(e as ExtensionPlugin);
   k.hooks = next;
   k.layoutRunners.clear();
 }
@@ -79,7 +80,7 @@ export function hooksFor(
   let runner = k.layoutRunners.get(own);
   if (!runner) {
     runner = new HookRunner<Element, RenderResult>();
-    for (const e of k.extensionList) runner.register(e);
+    for (const e of k.extensionList) runner.register(e as ExtensionPlugin);
     runner.register(own);
     k.layoutRunners.set(own, runner);
   }

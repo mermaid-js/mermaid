@@ -145,6 +145,7 @@ export class Analyser {
       detected,
       plugin,
       prepared: { diagramType: detected.type, config, parse, warnings },
+      source: text,
       title: pre.frontMatter?.title,
       sources,
       dataAst,

@@ -1,0 +1,62 @@
+/**
+ * Lazy loader entry for `@mermaid-js/plugin-interactions` (DESIGN §12.2, D909).
+ *
+ * Registers the `interactions` config fragment and parse claims (`callbacks`, `menus`, `hover`)
+ * eagerly without importing the DOM binding modules, and dynamically imports the plugin body on
+ * the first render that uses callbacks, sequence actor menus/details, pie slice hover, or
+ * JSON/YAML fold toggles.
+ */
+import type { LazyExtension, ResourceRequest } from '@mermaid-js/core';
+import type { ParseOutput } from '@mermaid-js/core/parser-kit';
+import { configFragment } from './generated/config-fragment.ts';
+
+/** Sequence `details <actor>: <id>` statement (kept on the AST, not the sequence model). */
+const DETAILS_STMT = /(?:^|[\r\n;])[ \t]*details[ \t]+\S/i;
+
+function hasModelInteraction(model: unknown): boolean {
+  if (typeof model !== 'object' || model === null) return false;
+  const m = model as { callbacks?: unknown; clicks?: unknown; participants?: unknown };
+  if (Array.isArray(m.callbacks) && m.callbacks.length > 0) return true;
+  if (
+    Array.isArray(m.clicks) &&
+    m.clicks.some(
+      (c) => typeof c === 'object' && c !== null && (c as { call?: unknown }).call !== undefined
+    )
+  )
+    return true;
+  if (
+    Array.isArray(m.participants) &&
+    m.participants.some((p) => {
+      if (typeof p !== 'object' || p === null) return false;
+      const part = p as { links?: unknown; properties?: unknown };
+      return part.links !== undefined || part.properties !== undefined;
+    })
+  )
+    return true;
+  return false;
+}
+
+function needsInteractions(parse: ParseOutput<unknown>, request: ResourceRequest): boolean {
+  const { config, format, diagram, source } = request;
+  if (format === 'svg') {
+    if (
+      (diagram === 'json' || diagram === 'yaml') &&
+      (config as { interactions?: { foldToggle?: unknown } }).interactions?.foldToggle !== false
+    )
+      return true;
+    if (diagram === 'pie' && config.pie?.highlightSlice === 'hover') return true;
+  }
+  if (hasModelInteraction(parse.model)) return true;
+  return diagram === 'sequence' && source !== undefined && DETAILS_STMT.test(source);
+}
+
+/** Lazy descriptor for `registerExternalDiagrams([interactionsLoader])`. */
+export const interactionsLoader: LazyExtension<Element, unknown> = {
+  id: 'interactions',
+  config: configFragment,
+  claims: ['callbacks', 'menus', 'hover'],
+  needs: needsInteractions,
+  load: () => import('./index.ts'),
+};
+
+export default interactionsLoader;

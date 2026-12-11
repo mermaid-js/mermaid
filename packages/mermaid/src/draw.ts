@@ -24,7 +24,7 @@ import type { Snapshot } from './config-snapshot.ts';
 import { contextFor } from './draw-context.ts';
 import type { DrawContext } from './errors.ts';
 import { checkFormat } from './prepare.ts';
-import { hooksFor, type Session } from './session.ts';
+import type { Session } from './session.ts';
 import { VERSION } from './version.ts';
 
 /** The cached or fresh analysis of `text`, or a placeholder svg for an unloaded plugin. */
@@ -89,7 +89,11 @@ export function drawAscii(
     () => ctx.idPrefix,
     (w) => ctx.warn(w)
   );
-  const { ctx, warnings } = contextFor(k, text, s, options, analysis, {
+  const {
+    ctx,
+    warnings,
+    hooks: textHooks,
+  } = contextFor(k, text, s, options, analysis, {
     units: cellProfile(padding),
     measurer: backend.cellMeasurer,
     width: maxWidth,
@@ -102,7 +106,6 @@ export function drawAscii(
   });
   const textCtx = ctx as TextRenderContext;
   // D86: postParse and postLayout run (LaidOut.units 'cell'); postRender, afterMount never.
-  const textHooks = hooksFor(k, analysis, true);
   const run = textHooks.size === 0 ? undefined : textHooks.start(textCtx, plugin.id);
   const out = drawText(plugin, hook, parse.model, textCtx, run && { run, ast: parse.ast });
   const lines = out === '' ? [] : out.split('\n');
@@ -141,8 +144,7 @@ export function drawSvg(
   blockDraw: DrawBlocks | undefined
 ): SvgDraw {
   const units = { units: pxProfile, width: options?.availableWidth, blocks: blockDraw };
-  const { ctx, warnings, mounter } = contextFor(k, text, s, options, a, units);
-  const renderHooks = hooksFor(k, a);
+  const { ctx, warnings, mounter, hooks: renderHooks } = contextFor(k, text, s, options, a, units);
   const run = renderHooks.size === 0 ? undefined : renderHooks.start(ctx, a.plugin.id);
   // A `postParse` hook reads the AST: this draw has the full parse (DESIGN §4.2).
   const parse = renderHooks.readsAst ? (full ?? a.full()) : a.prepared.parse;

@@ -36,7 +36,7 @@ import { loadFor } from './draw-context.ts';
 import { draw, drawAscii, drawSvg } from './draw.ts';
 import { toMermaidError } from './errors.ts';
 import { iconPackRegistry, type IconLoader } from './icon-packs.ts';
-import { loadText, parseText, preload, prepareWith } from './prepare.ts';
+import { loadLazy, loadText, parseText, preload, prepareWith } from './prepare.ts';
 import {
   Registry,
   type ExternalDiagram,
@@ -44,7 +44,7 @@ import {
   type LayoutLoader,
 } from './registry.ts';
 import { DiscoveryQueue, registerSeam } from './seam.ts';
-import { hooksFor, rebuildHooks, type Session } from './session.ts';
+import { hooksFor, type Session } from './session.ts';
 
 export type { InitializeConfig, IntegratorOptions } from './config-snapshot.ts';
 export { defaultIdPrefix } from './config-snapshot.ts';
@@ -114,11 +114,11 @@ function createSession(
   // The discovered-list seam (D166, the CDN queue): its warnings wait for the next draw that
   // succeeds.
   const discovery = new DiscoveryQueue(
-    (list) =>
-      registry.registerDiscovered(list).then((warnings) => {
-        rebuildHooks(k);
-        return warnings;
-      }),
+    async (list) => {
+      const w = await registry.registerDiscovered(list);
+      await loadLazy(k);
+      return w;
+    },
     () => analyser.invalidate()
   );
   const k: Session = {
@@ -269,7 +269,7 @@ export function createMermaid(
     try {
       await registry.registerExternal(diagrams, lazyLoad, replace);
     } finally {
-      rebuildHooks(k);
+      await loadLazy(k);
       // Again after the await, as `DiscoveryQueue.add` does: a render while it was pending
       // resolved its config without the new fragments and hooks.
       analyser.invalidate();
