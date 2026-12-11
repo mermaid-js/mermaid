@@ -330,3 +330,51 @@ test('loading mermaid.esm.min.mjs from a mirror loads the whole build from there
   expect(new Set(paths).size, paths.join('\n')).toBe(paths.length);
   assertCdnScriptsOnly(fromOther.all, { diagrams: ['flowchart'] });
 });
+
+test('CDN keeps startOnLoad on across initialize({ theme }) and disables it on initialize({ startOnLoad: false }) (D911)', async ({
+  page,
+}) => {
+  const htmlDir = mkdtempSync(join(tmpdir(), 'mermaid-cdn-sol-'));
+  let htmlServer: StaticServer | undefined;
+  try {
+    writeFileSync(
+      join(htmlDir, 'theme.html'),
+      `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>CDN initialize theme</title></head>
+  <body>
+    <pre class="mermaid">flowchart LR\n  A[Start] --> B[Done]</pre>
+    <script type="module">
+      import mermaid from '${s.cdn.origin}/mermaid/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({ theme: 'dark' });
+    </script>
+  </body>
+</html>`
+    );
+    writeFileSync(
+      join(htmlDir, 'off.html'),
+      `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>CDN startOnLoad false</title></head>
+  <body>
+    <pre class="mermaid">flowchart LR\n  A[Start] --> B[Done]</pre>
+    <script type="module">
+      import mermaid from '${s.cdn.origin}/mermaid/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({ startOnLoad: false });
+    </script>
+  </body>
+</html>`
+    );
+    htmlServer = await serveDir(htmlDir);
+
+    await page.goto(htmlServer.url('/theme.html'));
+    await expect(page.locator('pre.mermaid svg [data-id="A"]')).toHaveCount(1);
+
+    await page.goto(htmlServer.url('/off.html'));
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('pre.mermaid svg')).toHaveCount(0);
+  } finally {
+    await htmlServer?.close();
+    rmSync(htmlDir, { recursive: true, force: true });
+  }
+});

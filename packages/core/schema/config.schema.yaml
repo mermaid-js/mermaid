@@ -1107,13 +1107,15 @@ properties:
       since: 13.0.0
       reason: "`securityLevel` has three levels (D854, replacing D48/D75/D634): `strict` (the default, matching v12's `http`/`https`/`mailto`/relative links), `loose` (also enables click callbacks and interactive widgets, no warning), and `stricter` (relative links only; raster `data:image/*` images still allowed, `data:image/svg+xml` refused everywhere). `antiscript`, `sandbox`, and retired `default` resolve to `strict` with a `SECURITY_LEVEL` warning."
   startOnLoad:
-    description: Dictates whether mermaid starts on Page load
+    description: |
+      Dictates whether mermaid starts on page load. Off by default in npm entries (`mermaid`,
+      `@mermaid-js/mermaid-max`); on by default in the CDN builds (D911).
     type: boolean
-    default: true
+    default: false
     x-mermaid:
       status: honoured
       since: 13.0.0
-      reason: As in v12, the browser build runs `run()` on `window` load unless `initialize()` turns this off.
+      reason: 'The default changes from `true` to `false` in npm entries so importing `mermaid` registers no `load` listener; CDN builds keep `startOnLoad: true` by default (D911). Call `initialize({ startOnLoad: true })` or `run()` to opt in from npm.'
   cdnBase:
     description: |
       CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)

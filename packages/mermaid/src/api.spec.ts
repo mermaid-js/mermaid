@@ -854,19 +854,90 @@ describe('v12 init() and startOnLoad (#764, D643)', () => {
     expect(seen).toEqual(['data-processed', 'data-processed', 'data-processed']);
   });
 
-  it('contentLoaded() runs only while the startOnLoad property and config are on', async () => {
+  it('defaults startOnLoad to false on npm and runs contentLoaded() only when opted in (D911, D643)', async () => {
     const queries = fakeDocument();
     const m = createMermaid();
+    expect(m.startOnLoad).toBe(false);
+    m.contentLoaded();
+    m.initialize({ theme: 'dark' });
+    m.contentLoaded();
+    expect(queries).toEqual([]);
+
+    m.initialize({ startOnLoad: true });
     expect(m.startOnLoad).toBe(true);
     m.startOnLoad = false;
     m.contentLoaded();
-    m.startOnLoad = true;
-    m.initialize({ startOnLoad: false });
-    m.contentLoaded();
     expect(queries).toEqual([]);
-    m.initialize({});
+    m.startOnLoad = true;
     m.contentLoaded();
     expect(queries).toEqual(['.mermaid']);
+
+    m.initialize({ startOnLoad: false });
+    expect(m.startOnLoad).toBe(false);
+    m.contentLoaded();
+    expect(queries).toEqual(['.mermaid']);
+  });
+
+  it('registers no load listener on import from npm, and attaches one on initialize({ startOnLoad: true }) (D911)', async () => {
+    const g = globalThis as { window?: unknown; document?: unknown };
+    const added: { type: string; fn: () => void }[] = [];
+    const removed: { type: string; fn: () => void }[] = [];
+    const queries = fakeDocument();
+    g.document = { ...(g.document as object), readyState: 'loading' };
+    g.window = {
+      addEventListener: (type: string, fn: () => void) => void added.push({ type, fn }),
+      removeEventListener: (type: string, fn: () => void) => void removed.push({ type, fn }),
+    };
+    try {
+      vi.resetModules();
+      const entry = await import('./index.ts');
+      expect(entry.default.startOnLoad).toBe(false);
+      expect(added).toEqual([]);
+
+      entry.initialize({ theme: 'dark' });
+      expect(added).toEqual([]);
+
+      entry.initialize({ startOnLoad: true });
+      entry.initialize({ startOnLoad: true, theme: 'dark' });
+      expect(added).toHaveLength(1);
+      expect(added[0]!.type).toBe('load');
+
+      added[0]!.fn();
+      expect(queries).toEqual(['.mermaid']);
+
+      entry.initialize({ startOnLoad: false });
+      expect(removed).toEqual(added);
+    } finally {
+      delete g.window;
+    }
+  });
+
+  it('schedules contentLoaded() on initialize({ startOnLoad: true }) when the page is already complete (D911)', async () => {
+    const g = globalThis as { window?: unknown; document?: unknown };
+    const added: unknown[] = [];
+    const queries = fakeDocument();
+    g.document = { ...(g.document as object), readyState: 'complete' };
+    g.window = {
+      addEventListener: (_type: string, fn: unknown) => void added.push(fn),
+      removeEventListener: () => undefined,
+    };
+    try {
+      const m = createMermaid();
+      m.initialize({ startOnLoad: true });
+      m.initialize({ startOnLoad: true });
+      expect(added).toEqual([]);
+      await Promise.resolve();
+      expect(queries).toEqual(['.mermaid']);
+
+      // Turning it off before the microtask runs cancels the run.
+      const m2 = createMermaid();
+      m2.initialize({ startOnLoad: true });
+      m2.initialize({ startOnLoad: false });
+      await Promise.resolve();
+      expect(queries).toEqual(['.mermaid']);
+    } finally {
+      delete g.window;
+    }
   });
 });
 
