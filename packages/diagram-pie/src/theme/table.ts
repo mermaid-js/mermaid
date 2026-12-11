@@ -74,8 +74,9 @@ export const theme: DiagramThemeTable = {
           ])
         ),
         pieSectionTextColor: 'textColor',
-        // No outer circle shows.
+        // No outer circle shows, but for a pie with no slice to draw: an empty circle.
         pieOuterStrokeColor: 'transparent',
+        pieEmptyStrokeColor: 'nodeBorder',
       },
       tokens: { pieOpacity: 1, pieLegendStrokeWidth: 1.5 },
       dark: { rules: blends(42) },

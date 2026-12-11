@@ -28,4 +28,7 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   stateCompositePalette: { alias: 'scp', kind: 'flag', usedBy: ['state'] },
   // How far each tip of the choice diamond is rounded off, along its sides; 0 is sharp (D909).
   stateChoiceRadius: { alias: 'scr', kind: 'length', usedBy: ['state'] },
+  // The frame around an embedded diagram, where a theme fills it like the panel inside it, so
+  // no band of the state's fill shows around the panel (D909). Unset elsewhere: the state's fill.
+  stateEmbedFrameBkg: { alias: 'sef', kind: 'color', usedBy: ['state'] },
 };

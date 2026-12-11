@@ -107,7 +107,6 @@ describe('the legacy C4 element variables (D909)', () => {
     ['#B3B3B3', '#A6A6A6'],
     ['#CCCCCC', '#BFBFBF'],
   ];
-  const own = (pair: string[]) => [pair, pair, pair, pair];
 
   it('are v12’s config colours, white text and v12’s boundaries in every theme but `default` and `dark`', async () => {
     for (const name of THEME_NAMES.filter((n) => n !== 'default' && n !== 'dark')) {
@@ -125,9 +124,11 @@ describe('the legacy C4 element variables (D909)', () => {
 
   it('are the box, neutral externals, the ink and a muted boundary in `default` and `dark`', async () => {
     const light = await themed('default');
+    // Four nuances of one fill, the person the darkest (as v12's four blues), in one border.
+    const nuanced = (fills: string[], border: string) => fills.map((fill) => [fill, border]);
     expect(palette(light)).toEqual([
-      ...own(['#f0f1fe', '#6a6fdc']),
-      ...own(['#f5f5f7', '#8b8d9c']),
+      ...nuanced(['#d0d2f6', '#e0e1fa', '#f0f1fe', '#f8f8ff'], '#6a6fdc'),
+      ...nuanced(['#dcdce1', '#e8e9ec', '#f5f5f7', '#fafafb'], '#8b8d9c'),
     ]);
     expect([
       light.value('c4ElementTextColor'),
@@ -135,7 +136,10 @@ describe('the legacy C4 element variables (D909)', () => {
       light.value('c4BoundaryColor'),
     ]).toEqual(['#1f2240', '#ffffff', '#5b5e78']);
     const dark = await themed('dark');
-    expect(palette(dark)).toEqual([...own(['#23254a', '#8a8ff5']), ...own(['#1d1e2b', '#7d7f92'])]);
+    expect(palette(dark)).toEqual([
+      ...nuanced(['#3c3e73', '#2f325f', '#23254a', '#1b1d35'], '#8a8ff5'),
+      ...nuanced(['#343544', '#292a37', '#1d1e2b', '#181925'], '#7d7f92'),
+    ]);
     expect([
       dark.value('c4ElementTextColor'),
       dark.value('c4ElementAltTextColor'),
@@ -149,7 +153,9 @@ describe('the legacy C4 element variables (D909)', () => {
       nodeBorder: '#006600',
       textColor: '#002200',
     });
-    expect(palette(shared).slice(0, 4)).toEqual(own(['#eeffee', '#006600']));
+    expect(palette(shared).slice(0, 4)).toEqual(
+      ['#b5dab5', '#d1edd1', '#eeffee', '#f7fff7'].map((fill) => [fill, '#006600'])
+    );
     expect(shared.value('c4ElementTextColor')).toBe('#002200');
     for (const name of ['default', 'dark', 'classic', 'redux-color']) {
       const t = await themed(name, { c4SystemBgColor: '#123456', c4BoundaryColor: '#654321' });

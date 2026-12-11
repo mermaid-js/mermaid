@@ -332,15 +332,25 @@ describe('priority (D375)', () => {
     `kanban\n  todo\n${p.map((v, i) => `    c${i}@{ priority: ${v} }`).join('\n')}\n`;
 
   it("draws v12's bar colours for the four values, matched exactly, and no bar otherwise", async () => {
-    const { svg } = await renderKanbanForTest(
-      src("'Very High'", 'High', 'Low', "'Very Low'", 'Medium', 'high', '1')
-    );
-    expect(elements(svg, 'line').map((l) => [l.stroke, l['stroke-width']])).toEqual([
+    const text = src("'Very High'", 'High', 'Low', "'Very Low'", 'Medium', 'high', '1');
+    const bars = (svg: string) => elements(svg, 'line').map((l) => [l.stroke, l['stroke-width']]);
+    const { svg } = await renderKanbanForTest(text, { config: { theme: 'redux-color' } });
+    expect(bars(svg)).toEqual([
       ['red', '4'],
       ['orange', '4'],
       ['blue', '4'],
       ['lightblue', '4'],
     ]);
+    // D909: the default and dark themes soften `Low`'s blue, which is hard to read on a dark page.
+    for (const theme of ['default', 'dark']) {
+      const themed = await renderKanbanForTest(text, { config: { theme }, cssVariables: false });
+      expect(bars(themed.svg), theme).toEqual([
+        ['red', '4'],
+        ['orange', '4'],
+        ['#60a5fa', '4'],
+        ['lightblue', '4'],
+      ]);
+    }
   });
 
   it('warns KANBAN_PRIORITY once per render, naming each value that is none of the five', async () => {

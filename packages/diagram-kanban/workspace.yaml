@@ -82,6 +82,8 @@ theme:
   # `paints` in render/paint.ts reads the column colours `columnVar(n)`, `kanbanColumn${n}`,
   # their title inks `columnLabelVar(n)`, `kanbanColumnLabel${n}`, and, where the theme
   # outlines its columns (D909), their strokes `columnStrokeVar(n)`, `kanbanColumnStroke${n}`.
+  # D909: only the `indigo` family sets the `Low` priority bar's colour; the renderer draws v12's blue where a theme gives none.
+  someThemes: ['kanbanLowPriorityColor']
   dynamicReads:
     [
       'kanbanColumn0',

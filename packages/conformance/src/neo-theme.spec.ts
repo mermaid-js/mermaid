@@ -288,6 +288,14 @@ const DIFFERENCES: Readonly<Record<string, string>> = {
       'D909: v12 has no variable; unset here, so each slice keeps pieStrokeColor',
     ])
   ),
+  flowchartEmbedFrameBkg:
+    'D909: v12 has no variable; unset here, so an embedded diagram’s frame keeps the node fill',
+  flowchartSymbolColor:
+    'D909: v12 has no variable; unset here, so the solid symbols keep the node border',
+  stateEmbedFrameBkg:
+    'D909: v12 has no variable; unset here, so an embedded diagram’s frame keeps the state fill',
+  pieEmptyStrokeColor:
+    'D909: v12 has no variable; unset here, so an empty pie keeps its outer circle’s colour',
   stateCompositePalette:
     'D909: v12 has no variable; on here, as v12 takes each composite’s colour from the palette',
   xyChartBarStrokeColor:

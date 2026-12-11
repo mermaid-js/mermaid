@@ -85,7 +85,7 @@ describe('layoutEventModel', () => {
         expect(lane?.label.text.lines[0]?.[0]?.bold, name).toBeFalsy();
         // Its first baseline stays at v12's label point.
         expect(lane?.label.y, name).toBeCloseTo(30 - 12 * 0.8, 10);
-        expect([l.radius, l.laneRadius], name).toEqual([8, 10]);
+        expect([l.radius, l.laneRadius], name).toEqual([8, 3]);
       }
     });
 

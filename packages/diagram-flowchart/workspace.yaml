@@ -71,3 +71,5 @@ theme:
       'circleMinDiameter',
       'diamondRadius',
     ]
+  # D909: only the `indigo` family sets the solid symbols' colour; the renderer draws the node's border where a theme gives none.
+  someThemes: ['flowchartSymbolColor', 'flowchartEmbedFrameBkg']

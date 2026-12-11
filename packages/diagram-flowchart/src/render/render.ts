@@ -54,6 +54,7 @@ import {
   shapeInset,
   shapeOutline,
   shapeSize,
+  isSolid,
   usesPlain,
   type Pads,
 } from './shapes.ts';
@@ -213,6 +214,8 @@ export interface Paints {
    */
   readonly shape: Attrs;
   readonly line: Attrs;
+  /** The ink of a solid symbol with no style of its own, where the theme sets one (D909). */
+  readonly symbol?: Color;
   readonly head: MarkerPaint;
   readonly cluster?: { fill: Color; stroke: OutlinePaint; strokeWidth: Length; text: Color };
   /**
@@ -226,6 +229,8 @@ export interface Paints {
   readonly folded?: { readonly ink: Color; readonly muted: Color };
   /** Open embedded blocks (ADR-15): the opaque canvas panel fill (`embedBkg`). */
   readonly embedBkg?: Color;
+  /** An embedded diagram's frame fill where the theme sets one (D909); else the node's fill. */
+  readonly embedFrame?: Color;
   /** A subgraph's palette slot from its source order (a lane's too, the default lane's included). */
   readonly slotOf: (view: Pick<NodeView, 'order'>) => PaletteTint | undefined;
   /** `text` is the label paint of an edge without a text style. */
@@ -237,6 +242,9 @@ function isEmpty(style: Attrs): boolean {
   for (const _name in style) return false;
   return true;
 }
+
+/** What an unset colour variable resolves to. */
+const UNSET = 'currentColor';
 
 /**
  * Every theme variable the body uses, looked up before the root is written, so the root
@@ -264,9 +272,13 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
   const folded = flow.nodes.some((v) => v.block === 'folded')
     ? { ink: theme.color('nodeBorder'), muted: theme.color('mutedBorder') }
     : undefined;
-  const embedBkg = flow.nodes.some((v) => v.block === 'embed')
-    ? theme.color('embedBkg')
-    : undefined;
+  const embeds = flow.nodes.some((v) => v.block === 'embed');
+  const embedBkg = embeds ? theme.color('embedBkg') : undefined;
+  // The frame around an embedded diagram, where the theme fills it like the panel (D909).
+  const embedFrame =
+    embeds && theme.value('flowchartEmbedFrameBkg') !== UNSET
+      ? theme.color('flowchartEmbedFrameBkg')
+      : undefined;
   const slot = paletteSlots(theme);
   const slotOf = (view: Pick<NodeView, 'order'>): PaletteTint | undefined =>
     view.order === undefined ? undefined : slot(view.order);
@@ -283,6 +295,11 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
     filter: node.shadow,
   };
   const line: Attrs = { stroke: node.stroke, 'stroke-width': node.strokeWidth };
+  // The solid symbols' ink (D909): set only by the themes that draw them in the edges' colour.
+  const symbol =
+    flow.nodes.some((v) => isSolid(v.shape)) && theme.value('flowchartSymbolColor') !== UNSET
+      ? theme.color('flowchartSymbolColor')
+      : undefined;
   // An arrowhead's paint: these three keys in this order, as an edge with a style writes them.
   const head: MarkerPaint = { fill: node.arrow, opacity: undefined, 'fill-opacity': undefined };
   return {
@@ -290,12 +307,14 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
     node,
     shape,
     line,
+    symbol,
     head,
     cluster,
     laneStroke,
     collapsedLine,
     folded,
     embedBkg,
+    embedFrame,
     slotOf,
     edgeLabel: labelPaint,
   };
@@ -595,6 +614,10 @@ function nodeAttrs(
   slot: PaletteTint | undefined
 ): { shapeAttrs: Attrs; lineAttrs: Attrs } {
   const shapeAttrs = shapeAttrsOf(paint, view, slot);
+  if (paint.symbol && shapeAttrs === paint.shape && isSolid(view.shape)) {
+    const ink = { stroke: paint.symbol, 'stroke-width': paint.line['stroke-width'] };
+    return { shapeAttrs: { ...shapeAttrs, stroke: paint.symbol }, lineAttrs: ink };
+  }
   return { shapeAttrs, lineAttrs: lineAttrsOf(paint, view, slot, shapeAttrs) };
 }
 
@@ -621,7 +644,11 @@ function drawNodeBody(
       { width: view.w, height: view.h },
       view.label.height,
       view.embed ?? null,
-      { rx: flow.pads.r > 0 ? flow.pads.r : undefined, ...attrs.shapeAttrs },
+      {
+        rx: flow.pads.r > 0 ? flow.pads.r : undefined,
+        ...attrs.shapeAttrs,
+        ...(paint.embedFrame && attrs.shapeAttrs === paint.shape ? { fill: paint.embedFrame } : {}),
+      },
       paint.embedBkg
     );
   } else if (v?.img) drawImage(w, view, v.img, ctx.securityLevel ?? 'strict', warn);

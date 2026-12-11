@@ -67,7 +67,6 @@ const INDIGO: DiagramThemeFamily = {
   },
   tokens: {
     emBoxRadius: 8,
-    emSwimlaneRadius: 10,
     emBoxStrokeWidth: 1.5,
     emRelationStrokeWidth: 1.5,
     emNameFontWeight: 'normal',

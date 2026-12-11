@@ -391,7 +391,9 @@ describe('block frame and opaque canvas panel (D903)', () => {
       expect(style).toContain('--_ebk:var(--mermaid-embedBkg,var(--_bg))');
       expect(style).toContain(`--_bg:var(--mermaid-background,${bg})`);
       const { outer, panel } = embedRects(svg, 'auth');
-      expect(attr(outer, 'fill')).toBe('var(--_mb)');
+      // The frame is the node's fill; `default` and `dark` fill it like the panel (D909).
+      const indigo = theme === 'default' || theme === 'dark';
+      expect(attr(outer, 'fill')).toBe(indigo ? 'var(--_fef)' : 'var(--_mb)');
       expect(attr(outer, 'rx')).toBe(outerRx);
       expect(attr(panel, 'fill')).toBe('var(--_ebk)');
       expect(attr(panel, 'stroke')).toBe('none');

@@ -35,6 +35,7 @@ theme:
   # D909: each slot's own outline, which only the `indigo` family sets; the renderer draws `pieStrokeColor` on a slice and the fill on a legend swatch where a theme gives none.
   someThemes:
     [
+      'pieEmptyStrokeColor',
       'pieStroke1',
       'pieStroke2',
       'pieStroke3',

@@ -79,15 +79,33 @@ const forGroups = (external: boolean, part: string, rule: string): Record<string
   Object.fromEntries(OWN.map((g) => [`c4${external ? 'External' : ''}${g}${part}`, rule]));
 
 /**
+ * How much of its border colour each group's fill takes (D909). v12 told the four groups apart
+ * by four blues, the person the darkest and the component the lightest; here they are four
+ * nuances of one fill, in the same order.
+ */
+const NUANCE = { Person: 24, System: 12, Container: 0, Component: -1 } as const;
+
+/** The fill of every own group, or of every external one: `fill` with its nuance of `border`. */
+const nuances = (external: boolean, fill: string, border: string): Record<string, string> =>
+  Object.fromEntries(
+    OWN.map((g) => {
+      const part = NUANCE[g];
+      // The lightest is half way to the page.
+      const rule = part < 0 ? `mix(${fill}, background, 50%)` : `mix(${fill}, ${border}, ${part}%)`;
+      return [`c4${external ? 'External' : ''}${g}BgColor`, part === 0 ? fill : rule];
+    })
+  );
+
+/**
  * The `indigo` family's legacy C4 (D909): an own element is the theme's box (`mainBkg` inside
- * `nodeBorder`), an external one a neutral grey, and the text the page's ink, with the page's
- * `background` for a fill an author chose that the ink does not read on. Boundaries are a muted
- * ink.
+ * `nodeBorder`), an external one a neutral grey, each group in its nuance of that fill, and the
+ * text the page's ink, with the page's `background` for a fill an author chose that the ink does
+ * not read on. Boundaries are a muted ink.
  */
 const INDIGO = {
-  ...forGroups(false, 'BgColor', 'mainBkg'),
+  ...nuances(false, 'mainBkg', 'nodeBorder'),
   ...forGroups(false, 'BorderColor', 'nodeBorder'),
-  ...forGroups(true, 'BgColor', '#f5f5f7'),
+  ...nuances(true, '#f5f5f7', '#8b8d9c'),
   ...forGroups(true, 'BorderColor', '#8b8d9c'),
   c4ElementTextColor: 'textColor',
   c4ElementAltTextColor: 'background',
@@ -95,7 +113,7 @@ const INDIGO = {
 };
 
 const INDIGO_DARK = {
-  ...forGroups(true, 'BgColor', '#1d1e2b'),
+  ...nuances(true, '#1d1e2b', '#7d7f92'),
   ...forGroups(true, 'BorderColor', '#7d7f92'),
   c4BoundaryColor: '#b9bbd0',
 };

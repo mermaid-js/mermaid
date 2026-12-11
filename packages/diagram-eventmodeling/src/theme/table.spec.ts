@@ -184,7 +184,7 @@ describe('event modeling theme table', () => {
       const t = await resolve(name);
       expect(tokens(t), name).toEqual({
         boxRadius: 8,
-        laneRadius: 10,
+        laneRadius: 3,
         boxStroke: 1.5,
         relationStroke: 1.5,
         nameWeight: 'normal',

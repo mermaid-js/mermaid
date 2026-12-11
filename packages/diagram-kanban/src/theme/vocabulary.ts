@@ -42,5 +42,7 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   // D909: whether a column is "tint and outline", its outline's width, and each slot's outline.
   kanbanColumnOutlined: { alias: 'kbo', kind: 'flag', usedBy: KANBAN },
   kanbanColumnStrokeWidth: { alias: 'kbw', kind: 'length', usedBy: KANBAN },
+  // D909: the `Low` priority bar, where a theme softens v12's pure blue. Unset elsewhere.
+  kanbanLowPriorityColor: { alias: 'kbl', kind: 'color', usedBy: KANBAN },
   ...perSlot((n) => color(`kbs${n}`), columnStrokeVar),
 };

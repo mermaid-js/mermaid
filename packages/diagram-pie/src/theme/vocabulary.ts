@@ -35,6 +35,8 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   // D909, set by the `indigo` family only: each slot's own outline, on its slice and its legend
   // swatch, and the swatch's outline width. Where a theme sets no `pieStroke<n>`, a slice takes
   // `pieStrokeColor` and a swatch its fill at the SVG default width (v12).
+  // The outer circle of a pie with no slice to draw, where a theme hides the outer circle (D909).
+  pieEmptyStrokeColor: { alias: 'pkz', kind: 'color', usedBy: PIE },
   pieStroke1: { alias: 'pk1', kind: 'color', usedBy: PIE },
   pieStroke2: { alias: 'pk2', kind: 'color', usedBy: PIE },
   pieStroke3: { alias: 'pk3', kind: 'color', usedBy: PIE },

@@ -253,12 +253,35 @@ Container(c, "C")
 ContainerDb_Ext(cde, "CDE")
 ComponentQueue(cq, "CQ")
 Component_Ext(ce, "CE")`;
-    // [own fill, own stroke, external fill, external stroke, text]
+    // [own stroke, external stroke, text], and each alias's fill: a nuance of the group's fill,
+    // the person the darkest and the component the lightest.
     const LOOK = {
-      default: ['#f0f1fe', '#6a6fdc', '#f5f5f7', '#8b8d9c', '#1f2240'],
-      dark: ['#23254a', '#8a8ff5', '#1d1e2b', '#7d7f92', '#e8e9f7'],
+      default: ['#6a6fdc', '#8b8d9c', '#1f2240'],
+      dark: ['#8a8ff5', '#7d7f92', '#e8e9f7'],
     };
-    for (const [theme, [fill, stroke, extFill, extStroke, text]] of Object.entries(LOOK)) {
+    const FILLS: Record<string, Record<string, string>> = {
+      default: {
+        p: '#d0d2f6',
+        pe: '#dcdce1',
+        sd: '#e0e1fa',
+        sqe: '#e8e9ec',
+        c: '#f0f1fe',
+        cde: '#f5f5f7',
+        cq: '#f8f8ff',
+        ce: '#fafafb',
+      },
+      dark: {
+        p: '#3c3e73',
+        pe: '#343544',
+        sd: '#2f325f',
+        sqe: '#292a37',
+        c: '#23254a',
+        cde: '#1d1e2b',
+        cq: '#1b1d35',
+        ce: '#181925',
+      },
+    };
+    for (const [theme, [stroke, extStroke, text]] of Object.entries(LOOK)) {
       const { svg } = await renderC4ForTest(src, { config: { theme } });
       for (const alias of ['p', 'pe', 'sd', 'sqe', 'c', 'cde', 'cq', 'ce']) {
         const g = group(svg, `data-id="${alias}" data-ast`);
@@ -268,7 +291,7 @@ Component_Ext(ce, "CE")`;
           expect(shape.stroke, `${theme} ${alias}`).toBe(external ? extStroke : stroke);
           expect(shape['stroke-width'], `${theme} ${alias}`).toBe('2');
           if (shape.fill !== 'none')
-            expect(shape.fill, `${theme} ${alias}`).toBe(external ? extFill : fill);
+            expect(shape.fill, `${theme} ${alias}`).toBe(FILLS[theme]![alias]);
         }
         for (const t of elements(g, 'text')) expect(t.fill, `${theme} ${alias}`).toBe(text);
       }
@@ -289,8 +312,9 @@ Component_Ext(ce, "CE")`;
         themeVariables: { mainBkg: '#eeffee', nodeBorder: '#006600', textColor: '#002200' },
       },
     });
-    expect(shape(shared.svg, 'a')).toEqual(['#eeffee', '#006600', '#002200']);
-    expect(shape(shared.svg, 's')).toEqual(['#f5f5f7', '#8b8d9c', '#002200']);
+    // A person is its nuance of the author's fill; an external system of the neutral grey.
+    expect(shape(shared.svg, 'a')).toEqual(['#b5dab5', '#006600', '#002200']);
+    expect(shape(shared.svg, 's')).toEqual(['#e8e9ec', '#8b8d9c', '#002200']);
     const themeVariables = {
       c4PersonBgColor: '#111111',
       c4ExternalSystemBorderColor: '#222222',

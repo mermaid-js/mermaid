@@ -169,7 +169,8 @@ describe('a block as a state of the host', () => {
       );
     expect(g?.[0]).toContain('stroke="#ff0000"');
     expect(g?.[0]).toContain('stroke-dasharray="4"');
-    expect(g?.[0]).toContain('fill="var(--_sbg)"');
+    // The frame's fill: in the default theme it is filled like the panel (`stateEmbedFrameBkg`, D909).
+    expect(g?.[0]).toContain('fill="var(--_sef)"');
     expect(g?.[0]).toContain('rx="12"');
     expect(g?.[0]).toContain('fill="var(--_ebk)"');
     assertInert(svg);

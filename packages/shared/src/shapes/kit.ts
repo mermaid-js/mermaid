@@ -153,6 +153,11 @@ export interface Shape {
    * (the lin-doc and lin-rect rules, the div-rect and browser bars).
    */
   readonly plain?: true;
+  /**
+   * A symbol drawn as solid ink (the filled circle, the stop circle, the fork bar). A renderer
+   * may give its outline and line paint the colour of the edges where the theme asks (D909).
+   */
+  readonly solid?: true;
 }
 
 /** A shape whose outline is a polygon. */

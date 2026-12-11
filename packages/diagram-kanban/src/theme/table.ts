@@ -61,7 +61,8 @@ export const theme: DiagramThemeTable = {
     indigo: {
       fallback: 'redux',
       tokens: { kanbanColumnOutlined: true, kanbanColumnStrokeWidth: 1.5 },
-      rules: TINTS,
+      // A softer blue than v12's for the `Low` priority bar: it reads on the dark page too.
+      rules: { ...TINTS, kanbanLowPriorityColor: '#60a5fa' },
     },
   },
 };

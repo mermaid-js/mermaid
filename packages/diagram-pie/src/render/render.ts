@@ -45,7 +45,8 @@ export function renderPie(
   const paint = paints(
     ctx.theme,
     layout.legend.map((r) => r.colour),
-    layout.title !== undefined
+    layout.title !== undefined,
+    layout.slices.length === 0
   );
   openRoot(model, layout, ctx, w);
   drawPie(layout, paint, w);

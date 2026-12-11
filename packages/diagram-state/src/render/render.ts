@@ -96,7 +96,12 @@ interface Paints {
   /** Folded blocks (#670): the icon's filled nodes and the type's muted grey. */
   readonly folded?: { readonly ink: Color; readonly muted: Color };
   /** Open embedded blocks (ADR-15): the opaque canvas panel fill (`embedBkg`) and host radius. */
-  readonly embed?: { readonly panel: Color; readonly radius: number };
+  readonly embed?: {
+    readonly panel: Color;
+    readonly radius: number;
+    /** The frame's fill where the theme sets one (`stateEmbedFrameBkg`, D909); else the state's. */
+    readonly frame?: Color;
+  };
   readonly edgeLabel?: { fill: Color; text: Color };
   /** The palette slot of each composite and region; empty when the theme has no palette. */
   readonly slots: ReadonlyMap<string, PaletteTint>;
@@ -189,7 +194,14 @@ function paints(theme: ThemeOf, model: StateModel, s: StatePrepared): Paints {
     ? { ink: theme.color('nodeBorder'), muted: theme.color('mutedBorder') }
     : undefined;
   const embed = s.nodes.some((v) => v.block === 'embed')
-    ? { panel: theme.color('embedBkg'), radius: theme.number('radius') }
+    ? {
+        panel: theme.color('embedBkg'),
+        radius: theme.number('radius'),
+        frame:
+          theme.value('stateEmbedFrameBkg') === 'currentColor'
+            ? undefined
+            : theme.color('stateEmbedFrameBkg'),
+      }
     : undefined;
   return {
     ...node,
@@ -524,10 +536,10 @@ function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined
         title: view.style.text,
       });
     } else {
-      const { panel, radius } = paint.embed!;
+      const { panel, radius, frame: frameFill } = paint.embed!;
       const frame: Attrs = {
         rx: radius > 0 ? radius : undefined,
-        fill: paint.fill,
+        fill: frameFill ?? paint.fill,
         stroke: paint.border,
         'stroke-width': paint.strokeWidth,
         filter: paint.shadow,

@@ -27,7 +27,7 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `tertiaryTextColor` | `--mermaid-tertiaryTextColor` | derived | color | `contrast(tertiaryColor, primaryTextColor, background)` | `contrast(tertiaryColor, primaryTextColor, background)` | dark, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral, neo, neo-dark | core, venn |
 | `textColor` | `--mermaid-textColor` | derived | color | `primaryTextColor` | `primaryTextColor` | default, dark, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral, neo-dark | core, flowchart, sequence, class, state, er, journey, timeline, quadrant, gitgraph, gantt, kanban, cynefin, info, radar, sankey, venn, agentflow, architecture, c4, eventmodeling, ishikawa, mindmap, pie, requirement, treeview, usecase |
 | `mainBkg` | `--mermaid-mainBkg` | derived | color | `primaryColor` | `primaryColor` | default, dark, redux-color, redux, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral, neo, neo-dark | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, sankey, wardley, agentflow, block, eventmodeling, gantt, ishikawa, json, railroad, requirement, usecase |
-| `nodeBorder` | `--mermaid-nodeBorder` | derived | color | `primaryBorderColor` | `primaryBorderColor` | dark, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral, neo | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, kanban, agentflow, block, c4, eventmodeling, requirement, treeview, usecase |
+| `nodeBorder` | `--mermaid-nodeBorder` | derived | color | `primaryBorderColor` | `primaryBorderColor` | dark, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral, neo | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, kanban, agentflow, block, c4, eventmodeling, pie, requirement, treeview, usecase |
 | `nodeTextColor` | `--mermaid-nodeTextColor` | derived | color | `contrast(mainBkg, textColor, background)` | `contrast(mainBkg, textColor, background)` | dark, redux-dark, redux-dark-color, neo-dark | core, flowchart, state, er, agentflow, block, requirement |
 | `clusterBkg` | `--mermaid-clusterBkg` | derived | color | `tertiaryColor` | `tertiaryColor` | default, dark, redux-color, redux, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral | flowchart, class, er, block, json, railroad, usecase, zenuml |
 | `clusterBorder` | `--mermaid-clusterBorder` | derived | color | `tertiaryBorderColor` | `tertiaryBorderColor` | default, dark, redux-color, redux, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral | flowchart, class, er, block, usecase, zenuml |
@@ -188,21 +188,21 @@ flags and opacities, which are read literally.
 | `c4InfrastructureNodeBorder` | | color | `#5a5a5a` | `#8d8d8d` | `#5a5a5a` | `#5a5a5a` | `#8d8d8d` | `#8d8d8d` | `#5a5a5a` | `#8d8d8d` | `#5a5a5a` | `#5a5a5a` | `#5a5a5a` | `#5a5a5a` | `#8d8d8d` |
 | `c4ExternalColor` | | color | `#6c6c6c` | `#bfbfbf` | `#6c6c6c` | `#6c6c6c` | `#bfbfbf` | `#bfbfbf` | `#6c6c6c` | `#bfbfbf` | `#6c6c6c` | `#6c6c6c` | `#6c6c6c` | `#6c6c6c` | `#bfbfbf` |
 | `c4ExternalBorder` | | color | `#8a8a8a` | `#b0b0b0` | `#8a8a8a` | `#8a8a8a` | `#b0b0b0` | `#b0b0b0` | `#8a8a8a` | `#b0b0b0` | `#8a8a8a` | `#8a8a8a` | `#8a8a8a` | `#8a8a8a` | `#b0b0b0` |
-| `c4PersonBgColor` | | color | `#f0f1fe` | `#23254a` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` |
+| `c4PersonBgColor` | | color | `#d0d2f6` | `#3c3e73` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` | `#08427B` |
 | `c4PersonBorderColor` | | color | `#6a6fdc` | `#8a8ff5` | `#073B6F` | `#073B6F` | `#073B6F` | `#073B6F` | `#073B6F` | `#073B6F` | `#073B6F` | `#073B6F` | `#073B6F` | `#073B6F` | `#073B6F` |
-| `c4ExternalPersonBgColor` | | color | `#f5f5f7` | `#1d1e2b` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` |
+| `c4ExternalPersonBgColor` | | color | `#dcdce1` | `#343544` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` | `#686868` |
 | `c4ExternalPersonBorderColor` | | color | `#8b8d9c` | `#7d7f92` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` |
-| `c4SystemBgColor` | | color | `#f0f1fe` | `#23254a` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` |
+| `c4SystemBgColor` | | color | `#e0e1fa` | `#2f325f` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` | `#1168BD` |
 | `c4SystemBorderColor` | | color | `#6a6fdc` | `#8a8ff5` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` |
-| `c4ExternalSystemBgColor` | | color | `#f5f5f7` | `#1d1e2b` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` |
+| `c4ExternalSystemBgColor` | | color | `#e8e9ec` | `#292a37` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` | `#999999` |
 | `c4ExternalSystemBorderColor` | | color | `#8b8d9c` | `#7d7f92` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` | `#8A8A8A` |
 | `c4ContainerBgColor` | | color | `#f0f1fe` | `#23254a` | `#438DD5` | `#438DD5` | `#438DD5` | `#438DD5` | `#438DD5` | `#438DD5` | `#438DD5` | `#438DD5` | `#438DD5` | `#438DD5` | `#438DD5` |
 | `c4ContainerBorderColor` | | color | `#6a6fdc` | `#8a8ff5` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` | `#3C7FC0` |
 | `c4ExternalContainerBgColor` | | color | `#f5f5f7` | `#1d1e2b` | `#B3B3B3` | `#B3B3B3` | `#B3B3B3` | `#B3B3B3` | `#B3B3B3` | `#B3B3B3` | `#B3B3B3` | `#B3B3B3` | `#B3B3B3` | `#B3B3B3` | `#B3B3B3` |
 | `c4ExternalContainerBorderColor` | | color | `#8b8d9c` | `#7d7f92` | `#A6A6A6` | `#A6A6A6` | `#A6A6A6` | `#A6A6A6` | `#A6A6A6` | `#A6A6A6` | `#A6A6A6` | `#A6A6A6` | `#A6A6A6` | `#A6A6A6` | `#A6A6A6` |
-| `c4ComponentBgColor` | | color | `#f0f1fe` | `#23254a` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` |
+| `c4ComponentBgColor` | | color | `#f8f8ff` | `#1b1d35` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` | `#85BBF0` |
 | `c4ComponentBorderColor` | | color | `#6a6fdc` | `#8a8ff5` | `#78A8D8` | `#78A8D8` | `#78A8D8` | `#78A8D8` | `#78A8D8` | `#78A8D8` | `#78A8D8` | `#78A8D8` | `#78A8D8` | `#78A8D8` | `#78A8D8` |
-| `c4ExternalComponentBgColor` | | color | `#f5f5f7` | `#1d1e2b` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` |
+| `c4ExternalComponentBgColor` | | color | `#fafafb` | `#181925` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` | `#CCCCCC` |
 | `c4ExternalComponentBorderColor` | | color | `#8b8d9c` | `#7d7f92` | `#BFBFBF` | `#BFBFBF` | `#BFBFBF` | `#BFBFBF` | `#BFBFBF` | `#BFBFBF` | `#BFBFBF` | `#BFBFBF` | `#BFBFBF` | `#BFBFBF` | `#BFBFBF` |
 | `c4ElementTextColor` | | color | `#1f2240` | `#e8e9f7` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
 | `c4ElementAltTextColor` | | color | `#ffffff` | `#13141f` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
@@ -278,7 +278,7 @@ flags and opacities, which are read literally.
 | `emBoxStrokeWidth` | | length | `1.5` | `1.5` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` |
 | `emNameFontWeight` | | weight | `normal` | `normal` | `bold` | `bold` | `bold` | `bold` | `bold` | `bold` | `bold` | `bold` | `bold` | `bold` | `bold` |
 | `emRelationStrokeWidth` | | length | `1.5` | `1.5` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` |
-| `emSwimlaneRadius` | | length | `10` | `10` | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` |
+| `emSwimlaneRadius` | | length | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` | `3` |
 | `emSwimlaneLabelColor` | | color | `#5b5e78` | `#a9acd0` | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 | `emSwimlaneLabelFontSize` | | length | `12` | `12` | `14` | `14` | `14` | `14` | `16` | `16` | `16` | `16` | `16` | `14` | `14` |
 | `emSwimlaneLabelFontWeight` | | weight | `600` | `600` | `bold` | `bold` | `bold` | `bold` | `bold` | `bold` | `bold` | `bold` | `bold` | `bold` | `bold` |
@@ -290,6 +290,8 @@ flags and opacities, which are read literally.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `flowchartEdgeLabelBackground` | | color | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
 | `flowchartEdgeLabelColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
+| `flowchartSymbolColor` | | color | `#1f2240` | `#e8e9f7` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
+| `flowchartEmbedFrameBkg` | | color | `#ffffff` | `#13141f` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
 
 ### gantt
 
@@ -446,6 +448,7 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | `kanbanColumnLabel11` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#000000` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 | `kanbanColumnOutlined` | | flag | `true` | `true` | `false` | `false` | `false` | `false` | `false` | `false` | `false` | `false` | `false` | `false` | `false` |
 | `kanbanColumnStrokeWidth` | | length | `1.5` | `1.5` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` |
+| `kanbanLowPriorityColor` | | color | `#60a5fa` | `#60a5fa` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
 | `kanbanColumnStroke0` | | color | `#e879f9` | `#e879f9` | `#fadbff` | `#d9d9d9` | `#000000` | `#ee75ff` | `#b9b9ff` | `#383a3a` | `#cde498` | `#6e6e6e` | `#ffdb90` | `#a3a3fa` | `#000000` |
 | `kanbanColumnStroke1` | | color | `#2dd4bf` | `#2dd4bf` | `#74f1e0` | `#d9d9d9` | `#000000` | `#18e7cb` | `#ffffab` | `#3e0000` | `#cdffb2` | `#ffffff` | `#db90ff` | `#babad3` | `#000000` |
 | `kanbanColumnStroke2` | | color | `#fb923c` | `#fb923c` | `#ffd09d` | `#d9d9d9` | `#000000` | `#ffa037` | `#e8ffb9` | `#771955` | `#e1efc0` | `#6e6e6e` | `#aac5ff` | `#fbfbb6` | `#000000` |
@@ -559,6 +562,7 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | `pieOuterStrokeColor` | | color | `transparent` | `transparent` | `black` | `black` | `black` | `black` | `black` | `black` | `black` | `black` | `black` | `black` | `black` |
 | `pieOuterStrokeWidth` | | length | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` | `2` |
 | `pieOpacity` | | opacity | `1` | `1` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` | `0.7` |
+| `pieEmptyStrokeColor` | | color | `#6a6fdc` | `#8a8ff5` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
 | `pieStroke1` | | color | `#e879f9` | `#e879f9` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
 | `pieStroke2` | | color | `#2dd4bf` | `#2dd4bf` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
 | `pieStroke3` | | color | `#fb923c` | `#fb923c` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
@@ -678,6 +682,7 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | `transitionLabelColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 | `stateCompositePalette` | | flag | `false` | `false` | `true` | `true` | `true` | `true` | `true` | `true` | `true` | `true` | `true` | `true` | `true` |
 | `stateChoiceRadius` | | length | `2` | `2` | `0` | `0` | `0` | `0` | `0` | `0` | `0` | `0` | `0` | `0` | `0` |
+| `stateEmbedFrameBkg` | | color | `#ffffff` | `#13141f` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
 
 ### timeline
 

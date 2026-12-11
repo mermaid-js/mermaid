@@ -36,9 +36,16 @@ export interface Paints {
 /**
  * Every paint the chart uses, read before the root is written so that it declares their
  * aliases: the slots `slots` lists (each drawn slice and legend row), and the title's colour
- * only when there is a title.
+ * only when there is a title. A pie with no slice to draw (`empty`) takes the theme's
+ * `pieEmptyStrokeColor` for its outer circle where the theme sets one (D909), so that a theme
+ * that hides the outer circle still shows an empty pie.
  */
-export function paints(theme: Theme, slots: Iterable<number>, title: boolean): Paints {
+export function paints(
+  theme: Theme,
+  slots: Iterable<number>,
+  title: boolean,
+  empty = false
+): Paints {
   const fills = new Map<number, SlotPaint>();
   // `pie1`…`pie12` (a dynamic read, listed in `theme-used-by.spec.ts`).
   for (const s of slots)
@@ -55,7 +62,10 @@ export function paints(theme: Theme, slots: Iterable<number>, title: boolean): P
     slot: (c) => fills.get(c)!,
     legendStrokeWidth: outlined ? theme.length('pieLegendStrokeWidth') : undefined,
     stroke: theme.color('pieStrokeColor'),
-    outerStroke: theme.color('pieOuterStrokeColor'),
+    outerStroke:
+      empty && theme.value('pieEmptyStrokeColor') !== UNSET
+        ? theme.color('pieEmptyStrokeColor')
+        : theme.color('pieOuterStrokeColor'),
     opacity: theme.number('pieOpacity'),
     title: title ? theme.color('pieTitleTextColor') : 'currentColor',
     section: theme.color('pieSectionTextColor'),

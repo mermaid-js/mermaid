@@ -29,6 +29,7 @@ const OWN = [
   'transitionLabelColor',
   'stateCompositePalette',
   'stateChoiceRadius',
+  'stateEmbedFrameBkg',
 ];
 
 const themed = async (name: string, themeVariables?: Record<string, unknown>) =>

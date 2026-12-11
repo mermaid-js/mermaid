@@ -22,7 +22,7 @@ import { columnLabelVar, columnSlot, columnStrokeVar, columnVar } from '../theme
 type Theme = RenderContext['theme'];
 
 /** v12 `colorFromPriority` (`kanbanItem.ts:9-22`): renderer constants, matched exactly (D375). */
-export const PRIORITY_COLORS: Readonly<Record<KanbanPriority, Paint>> = {
+const PRIORITY_COLORS: Readonly<Record<KanbanPriority, Paint>> = {
   'Very High': fixedPaint('red'),
   High: fixedPaint('orange'),
   Low: fixedPaint('blue'),
@@ -36,6 +36,11 @@ export interface CardPaint {
 }
 
 export interface Paints {
+  /**
+   * A priority bar's colour: v12's constants, and for `Low` the theme's `kanbanLowPriorityColor`
+   * where it sets one (D909): v12's pure blue is hard to read on a dark page.
+   */
+  priority(priority: KanbanPriority): Paint;
   /** Column `ordinal` (from 1, `ColumnLayout.ordinal`): its fill. */
   column(ordinal: number): Paint;
   /** Column `ordinal`: its stroke, the fill unless the theme outlines its columns (D909). */
@@ -62,12 +67,18 @@ export function paints(theme: Theme, layout: KanbanLayout): Paints {
     }
     if ((c.title || c.icon) && !labels.has(n)) labels.set(n, theme.color(columnLabelVar(n)));
   }
+  const low =
+    layout.cards.some((c) => c.bar?.priority === 'Low') &&
+    theme.value('kanbanLowPriorityColor') !== 'currentColor'
+      ? theme.color('kanbanLowPriorityColor')
+      : undefined;
   const text = theme.color('textColor');
   const card =
     layout.cards.length > 0
       ? { fill: theme.color('background'), stroke: theme.color('nodeBorder') }
       : undefined;
   return {
+    priority: (priority) => (priority === 'Low' && low) || PRIORITY_COLORS[priority],
     column: (ordinal) => columns.get(columnSlot(ordinal))!,
     columnStroke: (ordinal) => strokes.get(columnSlot(ordinal))!,
     columnLabel: (ordinal) => labels.get(columnSlot(ordinal))!,

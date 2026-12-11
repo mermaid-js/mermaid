@@ -17,7 +17,12 @@ import { describe, expect, it } from 'vitest';
 import { flowchart } from '../plugin.ts';
 
 const { theme: table }: Pick<DiagramPlugin, 'id' | 'theme'> = flowchart;
-const OWN = ['flowchartEdgeLabelBackground', 'flowchartEdgeLabelColor'];
+const OWN = [
+  'flowchartEdgeLabelBackground',
+  'flowchartEdgeLabelColor',
+  'flowchartEmbedFrameBkg',
+  'flowchartSymbolColor',
+];
 
 const themed = async (name: string, themeVariables?: Record<string, unknown>) =>
   createTheme(await loadTheme(name as 'default'), {

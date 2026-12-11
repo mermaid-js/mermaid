@@ -14,7 +14,7 @@ import type { KanbanItem, KanbanModel } from '../model.ts';
 import type { KanbanRenderContext } from './context.ts';
 import { drawIcon, iconsNotRendered } from './assets.ts';
 import { ticketUrl } from './links.ts';
-import { paints, PRIORITY_COLORS, type CardPaint, type Paints } from './paint.ts';
+import { paints, type CardPaint, type Paints } from './paint.ts';
 import { priorityWarning } from './priority.ts';
 
 interface Scene {
@@ -222,7 +222,7 @@ function drawCard(scene: Scene, card: CardLayout, rect: CardPaint): void {
       y1: card.bar.y1,
       x2: card.bar.x,
       y2: card.bar.y2,
-      stroke: PRIORITY_COLORS[card.bar.priority],
+      stroke: paint.priority(card.bar.priority),
       'stroke-width': card.bar.width,
     });
   if (card.icon && drawIcon(w, ctx, card.icon, paint.text)) unwarnedIcons.push(card.icon.reference);

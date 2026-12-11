@@ -370,7 +370,7 @@ describe('event modeling render: what is drawn', () => {
       );
       const lane = tree.find((n, t) => t.getAttr(n, 'class') === 'em-swimlane')[0]!;
       const [laneRect, laneText] = tree.children(lane);
-      expect(attr(tree, laneRect, 'rx'), theme).toBe('10');
+      expect(attr(tree, laneRect, 'rx'), theme).toBe('3');
       expect(textOf(tree, laneText!), theme).toBe('UI/Automation');
       expect(
         ['font-size', 'font-weight', 'letter-spacing'].map((n) => attr(tree, laneText, n)),

@@ -69,6 +69,7 @@ export const theme: DiagramThemeTable = {
     indigo: {
       fallback: 'redux',
       tokens: { stateCompositePalette: false, stateChoiceRadius: 2 },
+      rules: { stateEmbedFrameBkg: 'embedBkg' },
       values: { compositeTitleBackground: '#f0f1fe' },
       dark: { values: { compositeTitleBackground: '#16141f' } },
     },
