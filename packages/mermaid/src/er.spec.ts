@@ -38,7 +38,7 @@ describe('ER through the public API (#134)', () => {
     expect(supportsFormat('er', 'ascii')).toBe(true);
   });
 
-  it('applies the er section defaults: v12 spacing 140 / 80', async () => {
+  it('applies the er section defaults: v12 rank spacing 80', async () => {
     const two = 'erDiagram\n  A ||--o{ B : x\n';
     const m = createMermaid();
     m.initialize({ deterministic: true });
@@ -52,6 +52,42 @@ describe('ER through the public API (#134)', () => {
     expect((await createSlim({ diagrams: [er] }).render('s', ER)).svg).toBe(
       (await full.render('s', ER)).svg
     );
+  });
+});
+
+describe('the gap between ER entities on one rank (D908, mermaid-v13#1172)', () => {
+  // A, C and E share a rank.
+  const PAIRS = 'erDiagram\n  A ||--|| B : x\n  C ||--|| D : y\n  E ||--|| F : z\n';
+  const BOX =
+    /data-id="[ACE]"[^>]*translate\(([\d.]+),[^>]*><rect class="outer-path" x="-[\d.]+"[^>]* width="([\d.]+)"/g;
+  /** The clear px between the boxes of A and C, and of C and E. */
+  const gaps = async (nodeSpacing?: number): Promise<number[]> => {
+    const m = createMermaid();
+    m.initialize({ deterministic: true });
+    const init = nodeSpacing === undefined ? {} : { er: { nodeSpacing } };
+    const { svg } = await m.render('gap', `%%{init: ${JSON.stringify(init)}}%%\n${PAIRS}`);
+    const boxes = [...svg.matchAll(BOX)].map(([, centre, width]) => ({
+      centre: Number(centre),
+      half: Number(width) / 2,
+    }));
+    expect(boxes).toHaveLength(3);
+    return boxes.slice(1).map((box, i) => {
+      const before = boxes[i]!;
+      return box.centre - box.half - (before.centre + before.half);
+    });
+  };
+
+  it('is the 40 px mermaid 12 draws when er.nodeSpacing is not set', async () => {
+    expect(await gaps()).toEqual([40, 40]);
+  });
+
+  it("is the author's er.nodeSpacing", async () => {
+    expect(await gaps(100)).toEqual([100, 100]);
+    expect(await gaps(40)).toEqual([40, 40]);
+  });
+
+  it('is 40 px for er.nodeSpacing: 140, the generated default, which counts as not set', async () => {
+    expect(await gaps(140)).toEqual([40, 40]);
   });
 });
 
