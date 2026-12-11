@@ -13,14 +13,6 @@ import { configFragment } from './generated/config-fragment.ts';
 /** Sequence `details <actor>: <id>` statement (kept on the AST, not the sequence model). */
 const DETAILS_STMT = /(?:^|[\r\n;])[\t \f]*details(?=\s|$)/i;
 
-/** First-party diagram ids whose interaction features are fully checked without walking the AST. */
-// cspell:disable-next-line
-const FIRST_PARTY_IDS: ReadonlySet<string> = new Set(
-  'agentflow architecture block c4 class cynefin er eventmodeling flowchart gantt gitGraph info ishikawa journey json kanban mindmap packet pie quadrantChart radar railroad requirement sankey sequence state timeline treeView treemap usecase venn wardley xychart yaml'.split(
-    ' '
-  )
-);
-
 function hasAstInteraction(node: AstNode): boolean {
   const fields = node as unknown as Record<string, unknown>;
   if (fields.callback !== undefined || fields.menu !== undefined) return true;
@@ -66,7 +58,6 @@ function needsInteractions(parse: ParseOutput<unknown>, request: ResourceRequest
   )
     return true;
   if ('ast' in parse && parse.ast) return hasAstInteraction(parse.ast as AstNode);
-  if (request.diagram === undefined || FIRST_PARTY_IDS.has(request.diagram)) return false;
   const ast = request.ast?.();
   return ast !== undefined && hasAstInteraction(ast);
 }

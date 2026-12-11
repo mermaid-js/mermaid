@@ -113,7 +113,7 @@ describe('mindmap layout over parser-produced fixtures', () => {
         if (warnings.includes(MARKDOWN_NOT_READ.code)) markdown.push(f.id);
         if (warnings.includes(HTML_NOT_RENDERED.code)) html.push(f.id);
       }
-      // Markdown in a plain label warns (#1368) and HTML-only tags warn once (#1719).
+      // Markdown in a plain label warns (#1368) and HTML-only tags warn (#1719).
       expect(markdown).toEqual(MARKDOWN_SOURCES);
       expect(html).toEqual(HTML_SOURCES);
     },
