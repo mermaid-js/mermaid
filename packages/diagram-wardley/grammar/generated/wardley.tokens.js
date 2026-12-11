@@ -4,19 +4,29 @@ import { styleTags, tags as t } from '@lezer/highlight';
 import * as TERMS from './wardley.parser.terms.js';
 
 /** mode -> [pattern, token, push target, pop] in priority order. */
-const TABLE = {"@frontMatterStart":[["(?=(?:[^\\S\\n]*\\n)*[^\\S\\n]*---[^\\S\\n]*(?:\\n|$))","Other","@frontMatterOpen",true],["","Other",null,true]],"@frontMatterOpen":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatterFirst",true],["[^\\S\\n]*\\n","Other",null,false]],"@frontMatterFirst":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatter",true],["","Other","@frontMatter",true]],"@frontMatter":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta",null,true],["[^\\S\\n]*#[^\\n]*","Comment",null,false],["^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))","Variable",null,false],["[^#\\n]+|\\n","Other",null,false]],"INITIAL":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false],["\\[","Punctuation",null,false],[",","Punctuation",null,false],["\\]","Punctuation",null,false],["@","Punctuation",null,false],["\\/","Punctuation",null,false],["\\(","Punctuation",null,false],["\\)","Punctuation",null,false],["-(?!>|->|\\.->|--[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S)))","Operator",null,false],["\\{","Punctuation",null,false],["\\}","Punctuation",null,false],["[0-9]+\\.[0-9]+","Number",null,false],["->","Operator",null,false],["\\+<>|\\+>|\\+<","Operator",null,false],["-->|-\\.->|>|\\+'[^']*'<>|\\+'[^']*'<|\\+'[^']*'>","Operator",null,false],[";[^\\n\\r]+","String",null,false],["build|buy|outsource|market","Keyword",null,false],["wardley-beta","Keyword",null,false],["size","Keyword",null,false],["evolution","Keyword",null,false],["anchor","Keyword",null,false],["component","Keyword",null,false],["label","Keyword",null,false],["inertia","Keyword",null,false],["evolve","Keyword",null,false],["pipeline","Keyword",null,false],["note","Keyword",null,false],["annotations","Keyword",null,false],["annotation","Keyword",null,false],["accelerator","Keyword",null,false],["deaccelerator","Keyword",null,false],["(?!title\\s|accTitle|accDescr)[A-Za-z](?:[A-Za-z0-9_()&]|-(?!>))*(?:[\\t ]+[A-Za-z(](?:[A-Za-z0-9_()&]|-(?!>))*)*","Variable",null,false],["[\\t ]+","Other",null,false],["[\\t ]*accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)","Keyword",null,false],["[\\t ]*accDescr\\s*\\{[\\s\\S]*?\\}","Keyword",null,false],["[\\t ]*accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)","Keyword",null,false],["[\\t ]*title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)","Keyword",null,false],["0|[1-9][0-9]*(?!\\.)","Number",null,false],["\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'","String",null,false],["\\w(?:[-\\w]*\\w)?","Variable",null,false],["\\r?\\n","Other",null,false],["---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))","Meta",null,false],["[\\t ]*%%\\{[\\S\\s]*?\\}%%(?:\\r?\\n|(?!\\S))","Meta",null,false],["[\\t ]*%%[^\\n\\r]*","Comment",null,false],["$","Other",null,false]]};
-/** Trivia (comments, directives): no other token runs into one (the lexer never sees them). */
-const TRIVIA = ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%"].map(
+const TABLE = {"@frontMatterStart":[["(?=(?:[^\\S\\n]*\\n)*[^\\S\\n]*---[^\\S\\n]*(?:\\n|$))","Other","@frontMatterOpen",true],["","Other",null,true]],"@frontMatterOpen":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatterFirst",true],["[^\\S\\n]*\\n","Other",null,false]],"@frontMatterFirst":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatter",true],["","Other","@frontMatter",true]],"@frontMatter":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta",null,true],["[^\\S\\n]*#[^\\n]*","Comment",null,false],["^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))","Variable",null,false],["[^#\\n]+|\\n","Other",null,false]],"@directiveRest":[["[\\u2028\\u2029]\\s*","Meta","@directiveTail",true],["[^\\u2028\\u2029]+","Meta",null,false]],"@directiveTail":[["\\s+","Meta",null,false],["","Other",null,true]],"INITIAL":[["^[^\\S\\n]*%%(?!\\{)[^\\n]+","Comment",null,false],["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["\\[","Punctuation",null,false],[",","Punctuation",null,false],["\\]","Punctuation",null,false],["@","Punctuation",null,false],["\\/","Punctuation",null,false],["\\(","Punctuation",null,false],["\\)","Punctuation",null,false],["-(?!>|->|\\.->|--[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S)))","Operator",null,false],["\\{","Punctuation",null,false],["\\}","Punctuation",null,false],["[0-9]+\\.[0-9]+","Number",null,false],["->","Operator",null,false],["\\+<>|\\+>|\\+<","Operator",null,false],["-->|-\\.->|>|\\+'[^']*'<>|\\+'[^']*'<|\\+'[^']*'>","Operator",null,false],[";[^\\n\\r]+","String",null,false],["build|buy|outsource|market","Keyword",null,false],["wardley-beta","Keyword",null,false],["size","Keyword",null,false],["evolution","Keyword",null,false],["anchor","Keyword",null,false],["component","Keyword",null,false],["label","Keyword",null,false],["inertia","Keyword",null,false],["evolve","Keyword",null,false],["pipeline","Keyword",null,false],["note","Keyword",null,false],["annotations","Keyword",null,false],["annotation","Keyword",null,false],["accelerator","Keyword",null,false],["deaccelerator","Keyword",null,false],["(?!title\\s|accTitle|accDescr)[A-Za-z](?:[A-Za-z0-9_()&]|-(?!>))*(?:[\\t ]+[A-Za-z(](?:[A-Za-z0-9_()&]|-(?!>))*)*","Variable",null,false],["[\\t ]+","Other",null,false],["[\\t ]*accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)","Keyword",null,false],["[\\t ]*accDescr\\s*\\{[\\s\\S]*?\\}","Keyword",null,false],["[\\t ]*accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)","Keyword",null,false],["[\\t ]*title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)","Keyword",null,false],["0|[1-9][0-9]*(?!\\.)","Number",null,false],["\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'","String",null,false],["\\w(?:[-\\w]*\\w)?","Variable",null,false],["\\r?\\n","Other",null,false],["---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))","Meta",null,false],["[\\t ]*%%\\{[\\S\\s]*?\\}%%(?:\\r?\\n|(?!\\S))","Meta",null,false],["[\\t ]*%%[^\\n\\r]*","Comment",null,false],["$","Other",null,false]]};
+/**
+ * Trivia (comments, directives): no other token runs into one (the lexer never sees them).
+ * Without the blanks a pattern starts with: see `triviaFrom`.
+ */
+const TRIVIA = ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","%%\\{[\\s\\S]*?\\}%%","%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?"].map(
   (p) => new RegExp(p, p.startsWith('^') ? 'gm' : 'g')
 );
+/** Per trivia: whether blanks may stand before what its pattern in `TRIVIA` matches. */
+const BLANKS_FIRST = [false,true,true];
+/** Per trivia: whether it matches only where a `}%%` follows (a closed directive). */
+const NEEDS_CLOSER = [false,true];
+/** What every far rule starts with. */
+const FAR = new RegExp("(?:[^\\S\\n]*%%\\{)", 'y');
 const MODES = Object.fromEntries(
   Object.entries(TABLE).map(([mode, rules]) => [
     mode,
-    rules.map(([p, token, push, pop]) => ({
+    rules.map(([p, token, push, pop, far]) => ({
       re: new RegExp(p, 'y'),
       term: TERMS[token],
       push,
       pop,
+      far,
       bol: p.startsWith('^'),
     })),
   ])
@@ -40,19 +50,48 @@ class Modes {
     return stack === this.stack ? this : new Modes(stack);
   }
 }
-/** Front matter modes (`@…`) sit above INITIAL and pop back to it. */
+/** The tokenizer's own modes (`@…`) sit above the grammar's; front matter starts the text. */
 const START = new Modes(['INITIAL', '@frontMatterStart']);
 
 /** How far a token may look ahead. Each token depends on this much text (incremental reuse). */
 const LOOKAHEAD = 4096;
 
+/**
+ * The first match of trivia `i` that starts at or after `from` in `s`: [start, end], or
+ * null. The blanks a trivia starts with are not in its pattern: searched for, they are read
+ * again from every position of a long run of blanks. They are found behind the match instead.
+ * A trivia whose blanks start before `from` is not one that starts there: it is the token at
+ * the position before, blanks included, and cuts nothing.
+ */
+function triviaFrom(i, s, from, lastCloser) {
+  for (let m; (m = triviaAt(i, s, from, lastCloser)); from = m.index + Math.max(m[0].length, 1)) {
+    let at = m.index;
+    while (BLANKS_FIRST[i] && at > 0 && BLANK.test(s[at - 1])) at--;
+    if (at >= from) return [at, m.index + m[0].length];
+  }
+  return null;
+}
+/**
+ * A closed directive is searched for only if a `}%%` follows the next opener, so the search
+ * matches there. Else it would read the text to its end from that opener and every later one.
+ */
+function triviaAt(i, s, from, lastCloser) {
+  if (NEEDS_CLOSER[i]) {
+    const open = s.indexOf('%%{', from);
+    if (open < 0 || open > lastCloser) return null;
+  }
+  TRIVIA[i].lastIndex = from;
+  return TRIVIA[i].exec(s);
+}
+const BLANK = /[^\S\n]/;
+
 /** The first trivia match at or after `from` in `s`, at most `limit` ends; -1 if none. */
 function triviaCut(s, from, limit) {
   let cut = -1;
-  for (const re of TRIVIA) {
-    re.lastIndex = from;
-    const m = re.exec(s);
-    if (m && m.index + m[0].length <= limit && (cut < 0 || m.index < cut)) cut = m.index;
+  const lastCloser = s.lastIndexOf('}%%');
+  for (let i = 0; i < TRIVIA.length; i++) {
+    const m = triviaFrom(i, s, from, lastCloser);
+    if (m && m[1] <= limit && (cut < 0 || m[0] < cut)) cut = m[0];
   }
   return cut;
 }
@@ -69,34 +108,44 @@ function textOf(input) {
   const range = input.ranges[0];
   let entry = texts.get(inner);
   if (!entry || entry.from !== range.from || entry.to !== range.to) {
+    const text = inner.read(range.from, range.to);
     entry = {
       from: range.from,
       to: range.to,
-      text: inner.read(range.from, range.to),
+      text,
       found: TRIVIA.map(() => ({ from: Infinity, at: -1, end: -1 })),
+      // The last `}%%`: a directive is closed where one follows it (D884).
+      lastCloser: text.lastIndexOf('}%%'),
     };
     texts.set(inner, entry);
   }
   return entry;
 }
 
-/** The first trivia start in (from, end) whose match ends by `end`; `end` if none. */
+/**
+ * The first trivia start in (from, end) whose match ends by `end`; `end` if none. A
+ * directive may end later: its rules read all the text (`farMatch`), and `entry.reach` is
+ * how far the cut depends on it.
+ */
 function nextTrivia(entry, from, end) {
   let cut = end;
   let exact = true;
+  entry.reach = 0;
   for (let i = 0; i < TRIVIA.length; i++) {
     const f = entry.found[i];
     if (!(f.from <= from && (f.at < 0 || from <= f.at))) {
-      const re = TRIVIA[i];
-      re.lastIndex = from;
-      const m = re.exec(entry.text);
+      const m = triviaFrom(i, entry.text, from, entry.lastCloser);
       f.from = from;
-      f.at = m ? m.index : -1;
-      f.end = m ? m.index + m[0].length : -1;
+      f.at = m ? m[0] : -1;
+      f.end = m ? m[1] : -1;
     }
     if (f.at >= 0 && f.at < cut) {
+      const unclosed = i >= NEEDS_CLOSER.length;
       if (f.end <= end) cut = f.at;
-      else exact = false; // runs past the lookahead: the window may hold another match
+      else if (unclosed || NEEDS_CLOSER[i]) {
+        cut = f.at;
+        entry.reach = unclosed ? entry.text.length : f.end;
+      } else exact = false; // runs past the lookahead: the window may hold another match
     }
   }
   return exact ? cut : -1;
@@ -104,7 +153,7 @@ function nextTrivia(entry, from, end) {
 
 /**
  * The text a token is matched against: the lookahead, cut at the next trivia unless `whole`
- * (front matter, where no trivia rule runs).
+ * (the tokenizer's own modes, where no trivia rule runs).
  */
 function ahead(input, whole) {
   if (!input.input || !input.ranges || input.ranges.length !== 1) return aheadSlow(input, whole);
@@ -115,6 +164,7 @@ function ahead(input, whole) {
   input.peek(end - at - 1); // record the lookahead, as reading each character would
   if (whole) return entry.text.slice(at, end);
   const cut = nextTrivia(entry, at + 1, end);
+  if (entry.reach > end) input.peek(entry.reach - at - 1);
   if (cut >= 0) return entry.text.slice(at, cut);
   const s = entry.text.slice(at, end);
   const c = triviaCut(s, 1, s.length);
@@ -133,6 +183,27 @@ function aheadSlow(input, whole) {
   return cut < 0 ? s : s.slice(0, cut);
 }
 
+/**
+ * A `far` rule's match at the input position, against the text to its end: where a
+ * directive ends depends on all the text after it. A closed rule (1) is tried only where a
+ * `}%%` follows and an unclosed one (2) only where none does; the token of an unclosed one
+ * depends on the text to its end. Inputs of several ranges have no such text: there the rule
+ * sees what the other rules see.
+ */
+function farMatch(rule, input, text) {
+  const closed = rule.far === 1;
+  const ranged = !input.input || !input.ranges || input.ranges.length !== 1;
+  if (ranged) return text.includes('}%%') === closed ? rule.re.exec(text) : null;
+  const entry = textOf(input);
+  const at = input.pos - entry.from;
+  if (entry.lastCloser >= at !== closed) return null;
+  rule.re.lastIndex = at;
+  const m = rule.re.exec(entry.text);
+  // The last character: a peek past the end of the text records nothing.
+  if (m) input.peek(closed ? m[0].length : entry.text.length - at - 1);
+  return m;
+}
+
 /** Whether only blanks stand between the line start and the input position. */
 function atLineStart(input) {
   let k = -1;
@@ -143,7 +214,7 @@ function atLineStart(input) {
 
 /** The next token: [term, length, modes after it]; empty matches only change the mode. */
 function next(modes, input) {
-  const text = ahead(input, inFrontMatter(modes));
+  const text = ahead(input, inOwnMode(modes));
   if (text.length === 0) return undefined;
   // The tokenizer and then the context tracker's shift ask for the same token.
   // The key is the (immutable) Lezer input when there is one, else the text.
@@ -161,24 +232,27 @@ function next(modes, input) {
 }
 let last = { modes: undefined, pos: -1, key: undefined, ranges: undefined, result: undefined };
 
-/** Whether the top mode is a front matter one (`@…`), where no trivia cuts the text. */
-const inFrontMatter = (modes) => modes.top.charCodeAt(0) === 64;
+/** Whether the top mode is one of the tokenizer's own (`@…`): no trivia cuts the text. */
+const inOwnMode = (modes) => modes.top.charCodeAt(0) === 64;
 
 function match(modes, input, text) {
   // A `^` rule matches only at a line start (the regex sees the text from here on).
   const bol = atLineStart(input);
-  let whole = inFrontMatter(modes);
+  // Far rules are tried only where one may start: one test per token, not one per rule.
+  FAR.lastIndex = 0;
+  const far = FAR.test(text);
+  let whole = inOwnMode(modes);
   for (let guard = 0; guard < 8; guard++) {
-    // Left the front matter without reading anything: the diagram's rules see trivia cuts.
-    if (whole && !inFrontMatter(modes)) {
+    // Left an own mode without reading anything: the diagram's rules see trivia cuts.
+    if (whole && !inOwnMode(modes)) {
       text = ahead(input, false);
       whole = false;
     }
     let changed = false;
     for (const rule of MODES[modes.top] ?? []) {
-      if (rule.bol && !bol) continue;
+      if ((rule.bol && !bol) || (rule.far && !far)) continue;
       rule.re.lastIndex = 0;
-      const m = rule.re.exec(text);
+      const m = rule.far ? farMatch(rule, input, text) : rule.re.exec(text);
       if (!m) continue;
       if (m[0].length > 0) return [rule.term, m[0].length, modes.apply(rule)];
       if (rule.push || rule.pop) {
