@@ -26,7 +26,7 @@ import { textStyle } from '@mermaid-js/shared/svg/graph';
 import {
   layoutLabel,
   type FontKey,
-  type LabelRole,
+  type LabelOptions,
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
 import type { FlowModel, FlowModelEdge, FlowVertex } from '../parser/index.ts';
@@ -153,7 +153,7 @@ interface Measure {
     f: FontKey,
     max: number,
     bits?: number,
-    role?: LabelRole
+    how?: Pick<LabelOptions, 'role' | 'minWidth'>
   ) => MeasuredLabel;
   /**
    * The curve for the given names, strongest first, then the global `curve`, then `rounded`
@@ -192,7 +192,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     // Read by core's label handler (#1368), which also warns of markdown outside a markdown
     // string. `markdownAutoWrap: false` breaks a markdown label only where its source does (v12).
     // v12's HTML labels kept a long word whole (D852, #1547); in cells it is split to fit its box.
-    label: (text, markdown, f, max, bits = 0, role = 'node') => {
+    label: (text, markdown, f, max, bits = 0, { role = 'node', minWidth } = {}) => {
       const source = readLabel(text, { markdown }, ctx);
       const unwrapped = source.markup === 'markdown' && ctx.config.markdownAutoWrap === false;
       return layoutLabel(source.text, f, unwrapped ? Infinity : max, measurer, {
@@ -200,6 +200,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
         style: bits,
         inline,
         role,
+        minWidth,
         keepWords: !cells,
       });
     },
@@ -304,7 +305,9 @@ function nodeViews(
   for (const view of groups) {
     const sg = subgraphs.get(view.id)!;
     const [f, bits] = textStyle(view.style, m.font);
-    view.label = m.label(sg.title, sg.labelType === 'markdown', f, Infinity, bits, 'group');
+    view.label = m.label(sg.title, sg.labelType === 'markdown', f, Infinity, bits, {
+      role: 'group',
+    });
   }
   groups.sort((g, h) => g.depth - h.depth);
   return { views, groups, nodes };
@@ -312,6 +315,20 @@ function nodeViews(
 
 /** A size's label shift sideways, none when it has no `dx`. */
 const labelDx = (s: { dx?: number }): number => s.dx ?? 0;
+
+/** v12 widens vertex labels to minNodeWidth; round shapes and collapsed subgraphs keep theirs. */
+const keepsWidth = (shape: string): boolean =>
+  shape === 'circle' || shape === 'dbl-circ' || shape === 'collapsedGroup';
+
+/**
+ * The width `measureNode` widens the node's shape to around its label, or `undefined` when it does
+ * not. A whole-label provider is told it, so content sized against the label (an HTML image at
+ * `width: 100%`) fills it, as in v12 (D914).
+ */
+function widenedTo(view: NodeView, m: Measure, v?: FlowVertex): number | undefined {
+  if (m.cells || view.fold || view.block || v?.img || v?.icon || m.minWidth <= 0) return undefined;
+  return shapeHasLabel(view.shape) && !keepsWidth(view.shape) ? m.minWidth : undefined;
+}
 
 function measureNode(
   view: NodeView,
@@ -327,7 +344,9 @@ function measureNode(
   const title = fold && !text ? view.id : text;
   // A block's title stays on one line: the strip is as wide as the inner diagram allows.
   const wrap = block ? Infinity : m.wrap;
-  view.label = m.label(has || v?.img || v?.icon ? title : '', markdown, f, wrap, bits);
+  view.label = m.label(has || v?.img || v?.icon ? title : '', markdown, f, wrap, bits, {
+    minWidth: widenedTo(view, m, v),
+  });
   const lw = view.label.width;
   const lh = view.label.height;
   if (m.cells) {
@@ -350,9 +369,6 @@ function measureNode(
     view.h = view.label.lines.length + 2 * (pad.y + 1);
     return;
   }
-  // v12 widens vertex labels to minNodeWidth; round shapes and collapsed subgraphs keep theirs.
-  const keepWidth =
-    view.shape === 'circle' || view.shape === 'dbl-circ' || view.shape === 'collapsedGroup';
   let s: ShapeSize;
   if (fold) {
     fold.label = m.label(
@@ -368,7 +384,7 @@ function measureNode(
   else
     s = shapeSize(
       view.shape,
-      lw > 0 && has && !keepWidth ? Math.max(lw, m.minWidth) : lw,
+      lw > 0 && has && !keepsWidth(view.shape) ? Math.max(lw, m.minWidth) : lw,
       lh,
       m.pads
     );
@@ -417,7 +433,7 @@ function edgeViews(
       id,
       source,
       target,
-      label: m.label(e.text, e.labelType === 'markdown', f, edgeWrap, bits, 'edge'),
+      label: m.label(e.text, e.labelType === 'markdown', f, edgeWrap, bits, { role: 'edge' }),
       style,
       start,
       end,

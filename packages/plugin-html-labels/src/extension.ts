@@ -15,6 +15,7 @@ import type { InlineBox, LabelRequest } from '@mermaid-js/core/text';
 import {
   LABEL_CLASS,
   PLACEHOLDER_CLASS,
+  type LabelSource,
   type LoadedImage,
   type loadImage,
   type measure,
@@ -108,13 +109,15 @@ function measured(
   env: Env,
   document: Document,
   raw: string,
-  { font, maxWidth, markup, role }: LabelRequest,
+  { font, maxWidth, minWidth, markup, role }: LabelRequest,
   ctx: HookContext,
   loadedImages: ReadonlyMap<string, LoadedImage>
 ): Measured {
   const state = ctx.state as State;
   // Layout and drawing may both ask for a label.
-  const key = [markup, maxWidth, role, font.family, font.size, font.weight, raw].join('\n');
+  const key = [markup, maxWidth, minWidth, role, font.family, font.size, font.weight, raw].join(
+    '\n'
+  );
   const known = (state.measured ??= new Map<string, Measured>());
   let label = known.get(key);
   if (!label) {
@@ -126,7 +129,13 @@ function measured(
         if (state.collecting) ctx.warn(w);
       },
     });
-    const source = { html: labelHtml(raw, markup), font, maxWidth, className: classOf(role) };
+    const source: LabelSource = {
+      html: labelHtml(raw, markup),
+      font,
+      maxWidth,
+      ...(minWidth !== undefined && { minWidth }),
+      className: classOf(role),
+    };
     label = env.measure(document, state.sanitize, source, loadedImages);
     known.set(key, label);
     if (label.emptied) ctx.warn(emptiedWarning(raw, label.emptied));

@@ -165,7 +165,8 @@ interface Measure {
     text: string | Text,
     style: CheckedStyle,
     max: number,
-    role?: LabelRole
+    role?: LabelRole,
+    minWidth?: number
   ) => MeasuredLabel;
   readonly styleOf: (classes: readonly string[], own?: readonly string[]) => CheckedStyle;
   readonly embed: StateRenderContext['embed'];
@@ -191,7 +192,8 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
     written: string | Text,
     style: CheckedStyle,
     max: number,
-    role: LabelRole = 'node'
+    role: LabelRole = 'node',
+    minWidth?: number
   ): MeasuredLabel => {
     const { text, markdown } = typeof written === 'string' ? { text: written } : written;
     // A marked markdown string still holds its backticks: the handler takes it without them.
@@ -205,6 +207,7 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
       // v12's HTML labels kept a long word whole (#649); in cells it is split to fit its box.
       keepWords: units.id !== 'cell',
       role,
+      minWidth,
     });
   };
   const m: Measure = {
@@ -447,6 +450,14 @@ function folded(
   return { ...base, shape: 'embed', block: 'folded', label, fold, w, h };
 }
 
+/**
+ * The width a plain state's box is widened to around its label, `undefined` for none (in cells,
+ * or with no minimum). A whole-label provider is told it, so content sized against the label (an
+ * HTML image at `width: 100%`) fills it, as in v12 (D914).
+ */
+const widenedTo = (m: Measure): number | undefined =>
+  m.cells || m.minWidth <= 0 ? undefined : m.minWidth;
+
 function measureState(
   s: StateNode,
   style: CheckedStyle,
@@ -491,12 +502,13 @@ function measureState(
     const h = tall + sm.descGap + (m.cells ? 2 * (sm.statePad.y + 1) : 2 * sm.statePad.y);
     return { ...base, shape: 'described', label, rows, w: box.w, h };
   }
-  const label = m.label(labelText(s), style, m.wrap);
+  const least = widenedTo(m);
+  const label = m.label(labelText(s), style, m.wrap, 'node', least);
   return {
     ...base,
     shape: 'state',
     label,
-    ...boxOf(label, sm.statePad, m, m.cells ? 0 : m.minWidth),
+    ...boxOf(label, sm.statePad, m, least),
   };
 }
 

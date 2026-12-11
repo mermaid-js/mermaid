@@ -205,6 +205,45 @@ describe('a whole-label provider (D695)', () => {
     expect(roleOf('Group')).toBe('group');
   });
 
+  it("asks for a flowchart node's label to be at least minNodeWidth wide, as v12 did (#1726)", async () => {
+    const asked: Asked[] = [];
+    const { m, ready } = api(boxer('whole', asked, () => false));
+    await ready;
+    const text = [
+      'flowchart LR',
+      '  subgraph G["Group"]',
+      '    A["Alpha"]',
+      '  end',
+      '  A -->|goes| C(("Circle"))',
+    ].join('\n');
+    await m.render('x', text);
+    const minOf = (raw: string) => asked.find((a) => a.raw === raw)?.request.minWidth;
+    expect(minOf('Alpha')).toBe(120);
+    // v12 widened neither a round node, an edge label nor a group title.
+    expect(minOf('Circle')).toBeUndefined();
+    expect(minOf('goes')).toBeUndefined();
+    expect(minOf('Group')).toBeUndefined();
+
+    asked.length = 0;
+    await m.render(
+      'y',
+      '---\nconfig:\n  flowchart:\n    minNodeWidth: 200\n---\nflowchart LR\n  A["Alpha"]'
+    );
+    expect(minOf('Alpha')).toBe(200);
+  });
+
+  it("asks for a state's label to be at least minNodeWidth wide, as v12 did (#1726)", async () => {
+    const asked: Asked[] = [];
+    const { m, ready } = api(boxer('whole', asked, () => false));
+    await ready;
+    await m.render('x', 'stateDiagram-v2\n  state Comp {\n    s1 --> s2 : go\n  }');
+    const minOf = (raw: string) => asked.find((a) => a.raw === raw)?.request.minWidth;
+    expect(minOf('s1')).toBe(120);
+    // v12 widened neither a transition's label nor a composite's title.
+    expect(minOf('go')).toBeUndefined();
+    expect(minOf('Comp')).toBeUndefined();
+  });
+
   it.each([
     [
       'class',

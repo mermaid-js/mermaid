@@ -78,7 +78,17 @@ export interface LabelRequest extends InlineRequest {
    * `undefined` says nothing about the label.
    */
   readonly role?: LabelRole;
+  /**
+   * The width the diagram widens the label's shape to, in px, when the label is narrower:
+   * `LabelOptions.minWidth`, when the diagram set it (D914). A provider whose content is sized
+   * against the label, such as an HTML image at `width: 100%`, lays the label out at least this
+   * wide, as v12's HTML labels were. `undefined` asks for no minimum.
+   */
+  readonly minWidth?: number;
 }
+
+/** How label layout asks {@link InlineSpans.label} for a whole label: the request's own fields. */
+export type LabelHow = Pick<LabelRequest, 'maxWidth' | 'markup' | 'role' | 'minWidth'>;
 
 /** One render's whole-label providers as one function: the first box, or `undefined`. */
 export type LabelBoxer = (raw: string, request: LabelRequest) => InlineBox | undefined;
@@ -129,14 +139,7 @@ export interface InlineSpans {
    * output and a label that holds a placeholder character get `undefined`. Optional, so spans
    * made by hand (a test's) need not have it.
    */
-  label?(
-    raw: string,
-    font: FontKey,
-    measurer: Measurer,
-    maxWidth: number,
-    markup: LabelMarkup,
-    role?: LabelRole
-  ): LabelBoxes | undefined;
+  label?(raw: string, font: FontKey, measurer: Measurer, how: LabelHow): LabelBoxes | undefined;
   /** The render's whole-label providers (D695). The hook run sets it when an extension has one. */
   boxer?: LabelBoxer;
   /**
@@ -356,13 +359,14 @@ export function inlineSpans(
       ascii,
     },
     notRendered: (feature) => notDrawn.has(feature),
-    label(raw, font, measurer, maxWidth, markup, role) {
+    label(raw, font, measurer, { maxWidth, markup, role, minWidth }) {
       if (ascii || !self.boxer || RE_PLACEHOLDER.test(raw)) return undefined;
       const box = self.boxer(raw, {
         ...requestFor(font, measurer),
         maxWidth,
         markup,
         role,
+        ...(minWidth !== undefined && { minWidth }),
       });
       if (!box) return undefined;
       const { width, height, baseline, node } = box;

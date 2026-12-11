@@ -426,6 +426,45 @@ test('labels with no-store intrinsic <img>, explicit width, and broken <img> siz
   expect(maxWidthOnly.contentHeight!).toBeLessThanOrEqual(maxWidthOnly.height);
 });
 
+test("an image fills a node's label widened to minNodeWidth, and a narrower one is centred, as in v12 (mermaid-v13#1726)", async ({
+  page,
+}) => {
+  await page.route('**/test-img/fixed-64.svg', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/svg+xml', body: INTRINSIC_SVG })
+  );
+  await open(page);
+  const source = [
+    'flowchart LR',
+    "  A[<img src='/test-img/fixed-64.svg'> pic]",
+    "  B[<img src='/test-img/fixed-64.svg' width='40'> a caption that wraps the label]",
+    "  C((<img src='/test-img/fixed-64.svg'> pic))",
+  ].join('\n');
+  await run(page, source);
+  const shown = await page.evaluate(() =>
+    [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => {
+      const wrapper = holder.firstElementChild as HTMLElement;
+      const box = wrapper.getBoundingClientRect();
+      const img = wrapper.querySelector('img')!.getBoundingClientRect();
+      return {
+        node: holder.closest('g.node')?.getAttribute('data-id'),
+        width: Number(holder.getAttribute('width')),
+        imageWidth: img.width,
+        // How far the image's centre is from the label's.
+        offCentre: Math.abs(img.left + img.width / 2 - (box.left + box.width / 2)),
+      };
+    })
+  );
+  const [short, sized, round] = ['A', 'B', 'C'].map((id) => shown.find((l) => l.node === id));
+  // A rectangle's label is at least minNodeWidth (120 px), and an image beside text fills it.
+  expect(short!.width).toBeGreaterThanOrEqual(120);
+  expect(short!.imageWidth).toBeGreaterThanOrEqual(119);
+  // An image with its own width stays that wide, centred as the text is.
+  expect(sized!.imageWidth).toBeCloseTo(40, 0);
+  expect(sized!.offCentre).toBeLessThan(1);
+  // v12 did not widen a circle's label.
+  expect(round!.width).toBeLessThan(120);
+});
+
 test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIED (#8989)', async ({
   page,
 }) => {

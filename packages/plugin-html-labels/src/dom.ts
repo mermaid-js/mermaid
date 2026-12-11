@@ -22,6 +22,11 @@ export interface LabelSource {
   readonly font: FontKey;
   /** The width the label wraps at, in px; `Infinity` for none. */
   readonly maxWidth: number;
+  /**
+   * The width the diagram widens the label's shape to, in px (D914). The label is laid out at
+   * least this wide, as v12's were, so an image at `width: 100%` fills it. Absent for none.
+   */
+  readonly minWidth?: number;
   /** The wrapper's classes: `html-label`, and v12's class for the label's role (D699). */
   readonly className: string;
 }
@@ -109,6 +114,17 @@ export function hasTextBesidesImages(node: Node): boolean {
   return false;
 }
 
+/**
+ * Centres `img` in its label, as the label's text is centred (D914): `display: flex` makes it a
+ * block, which `text-align` does not move. An author's horizontal margin is kept.
+ */
+function centre(img: HTMLImageElement): void {
+  const { style } = img;
+  if (style.marginLeft !== '' || style.marginRight !== '') return;
+  style.marginLeft = 'auto';
+  style.marginRight = 'auto';
+}
+
 /** Whether the author gave `img` an explicit width via attribute or inline style. */
 function hasExplicitWidth(img: HTMLImageElement): boolean {
   return img.hasAttribute('width') || img.style.width !== '' || img.style.minWidth !== '';
@@ -128,6 +144,7 @@ export function styleLabelImages(wrapper: HTMLElement, fontSize: number): HTMLIm
   for (const img of images) {
     if (!img.style.display) img.style.display = 'flex';
     if (!img.style.flexDirection) img.style.flexDirection = 'column';
+    centre(img);
     if (hasExplicitWidth(img)) continue;
     if (imageOnly) {
       if (img.style.maxWidth !== '') {
@@ -229,7 +246,7 @@ export function measure(
   label: LabelSource,
   loadedImages?: ReadonlyMap<string, LoadedImage>
 ): Measured {
-  const { font, maxWidth } = label;
+  const { font, maxWidth, minWidth } = label;
   const wrapper = document.createElement('div');
   wrapper.className = label.className;
   const { style } = wrapper;
@@ -242,6 +259,9 @@ export function measure(
   style.fontSize = `${font.size}px`;
   style.fontWeight = String(font.weight);
   if (Number.isFinite(maxWidth)) style.maxWidth = `${maxWidth}px`;
+  if (minWidth !== undefined && minWidth > 0 && Number.isFinite(minWidth)) {
+    style.minWidth = `${minWidth}px`;
+  }
   wrapper.append(sanitize(label.html));
   const images = styleLabelImages(wrapper, font.size);
   const emptied = emptiedElements(wrapper);

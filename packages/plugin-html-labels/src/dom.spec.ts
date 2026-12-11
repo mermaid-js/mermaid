@@ -128,7 +128,16 @@ function imgNode(attrs: Record<string, string> = {}, style: Record<string, strin
     tagName: 'IMG',
     childNodes: [],
     attrs,
-    style: { display: '', flexDirection: '', width: '', minWidth: '', maxWidth: '', ...style },
+    style: {
+      display: '',
+      flexDirection: '',
+      width: '',
+      minWidth: '',
+      maxWidth: '',
+      marginLeft: '',
+      marginRight: '',
+      ...style,
+    },
     hasAttribute: (name) => name in attrs,
   };
 }
@@ -205,6 +214,23 @@ describe('hasTextBesidesImages and styleLabelImages (#1577)', () => {
     });
     expect(withStyle.style).toMatchObject({ width: '50px', minWidth: '', maxWidth: '' });
     expect(withMax.style).toMatchObject({ width: '80px', minWidth: '', maxWidth: '120px' });
+  });
+
+  it('centres every image in its label, as the text is centred (#1726)', () => {
+    const sized = imgNode({ width: '60' });
+    const auto = imgNode();
+    styleLabelImages(wrapperOf([sized, textNode(' text '), auto]), 16);
+    for (const img of [sized, auto]) {
+      expect(img.style).toMatchObject({ marginLeft: 'auto', marginRight: 'auto' });
+    }
+  });
+
+  it("keeps an author's horizontal margin (#1726)", () => {
+    const left = imgNode({}, { marginLeft: '4px' });
+    const right = imgNode({}, { marginRight: '0px' });
+    styleLabelImages(wrapperOf([left, textNode(' text '), right]), 16);
+    expect(left.style).toMatchObject({ marginLeft: '4px', marginRight: '' });
+    expect(right.style).toMatchObject({ marginLeft: '', marginRight: '0px' });
   });
 });
 

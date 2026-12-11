@@ -76,6 +76,20 @@ describe('the HTML labels extension', () => {
     expect(calls.measured[0]!.font.family).not.toBe('');
   });
 
+  it("measures a node's label at least as wide as the diagram asks, and others without a minimum (#1726)", async () => {
+    const { env, calls } = standIn();
+    await (await api(extensionWith(env))).render('x', 'flowchart LR\n  A["Alpha"] -->|goes| B');
+    const minOf = (html: string) => calls.measured.find((m) => m.html === html)?.minWidth;
+    expect(minOf('Alpha')).toBe(120);
+    expect(minOf('goes')).toBeUndefined();
+  });
+
+  it('measures the same label again when its minimum width differs (#1726)', async () => {
+    const { env, calls } = standIn();
+    await (await api(extensionWith(env))).render('x', 'flowchart LR\n  A["Same"] --> B(("Same"))');
+    expect(calls.measured.map((m) => m.minWidth).sort()).toEqual([120, undefined]);
+  });
+
   it("gives a node's and a group's label v12's nodeLabel class, an edge's edgeLabel (D699)", async () => {
     const { env, calls } = standIn();
     const text = 'flowchart LR\n  subgraph G["Group"]\n    A["Alpha"]\n  end\n  A -->|goes| B';
