@@ -113,6 +113,12 @@ async function copyAndInstallRepo(withBuildOutputs: boolean): Promise<string> {
   return repo;
 }
 
+function canReuseExistingBuild(pending: readonly string[]): boolean {
+  return (
+    reuseBuild && pending.length === 0 && existsSync(join(ROOT, 'packages/mermaid/dist/cli.js'))
+  );
+}
+
 /** Prepares the source repo for first release and an isolated copy for the second release. */
 async function prepareRepos(): Promise<{
   sourceRepo: string;
@@ -120,9 +126,7 @@ async function prepareRepos(): Promise<{
   version: string;
 }> {
   const pending = pendingChangesets(ROOT);
-  const canReuse =
-    reuseBuild && pending.length === 0 && existsSync(join(ROOT, 'packages/mermaid/dist/cli.js'));
-  if (canReuse) {
+  if (canReuseExistingBuild(pending)) {
     log('  reusing existing build (--reuse-build, no pending changesets)');
     const version = readMermaidVersion(ROOT);
     log(`  mermaid under test: ${version}`);
@@ -419,6 +423,18 @@ async function scenarioGrid(local: LocalRegistry): Promise<Recorder> {
   return rec;
 }
 
+function assertWorkspaceVersionsMatch(
+  found: readonly [string, { version: string }][],
+  packed: ReadonlyMap<string, string>
+): string {
+  assert(found.length > 0, 'mermaid-max has no dependencies in npm ls');
+  for (const [name, d] of found) {
+    const want = packed.get(name);
+    if (want !== undefined) assert(d.version === want, `${name}@${d.version}, released ${want}`);
+  }
+  return found.map(([n, d]) => `${n}@${d.version}`).join(', ');
+}
+
 /** The "max tier" scenario: `npm install @mermaid-js/mermaid-max@v13-beta`. */
 async function scenarioMax(
   { tarballs }: Packed,
@@ -455,13 +471,7 @@ async function scenarioMax(
       const found = Object.entries(
         tree.dependencies['@mermaid-js/mermaid-max']?.dependencies ?? {}
       );
-      assert(found.length > 0, 'mermaid-max has no dependencies in npm ls');
-      for (const [name, d] of found) {
-        const want = packed.get(name);
-        if (want !== undefined)
-          assert(d.version === want, `${name}@${d.version}, released ${want}`);
-      }
-      return found.map(([n, d]) => `${n}@${d.version}`).join(', ');
+      return assertWorkspaceVersionsMatch(found, packed);
     }
   );
   for (const node of nodes)

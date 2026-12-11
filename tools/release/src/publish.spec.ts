@@ -1,12 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { diagramPackages } from '../../workspace/diagrams.ts';
 import { danglingExports } from './manifest.ts';
 import type { PackedManifest } from './manifest.ts';
-import { REGISTRIES, packAll, publishAll, publishWaves } from './publish.ts';
+import { REGISTRIES, findUnpublished, packAll, publishAll, publishWaves } from './publish.ts';
 import type { Exec, PackedTarball } from './publish.ts';
 
 const root = join(import.meta.dirname, '..', '..', '..');
@@ -319,6 +321,40 @@ describe('publishAll', () => {
       publishAll(dag, { registry: REGISTRIES.public, exec, concurrency: 2 })
     ).rejects.toThrow('E403 Forbidden');
     expect(published).not.toContain('/t/mermaid.tgz');
+  });
+
+  it('findUnpublished checks a public registry over HTTP in parallel', async () => {
+    const server = createServer((req, res) => {
+      if (req.url === '/%40mermaid-js%2Fcore') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ versions: { '13.0.0-beta.1': {} } }));
+        return;
+      }
+      if (req.url === '/mermaid') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ versions: { '13.0.0-beta.1': {} } }));
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    try {
+      const missing = await findUnpublished(
+        [
+          { name: '@mermaid-js/core', version: '13.0.0-beta.1' },
+          { name: 'mermaid', version: '13.0.0-beta.2' },
+          { name: '@mermaid-js/new-pkg', version: '13.0.0-beta.1' },
+        ],
+        { target: 'public', url: `http://127.0.0.1:${port}/` }
+      );
+      expect(missing).toEqual(['mermaid@13.0.0-beta.2', '@mermaid-js/new-pkg@13.0.0-beta.1']);
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
   });
 });
 

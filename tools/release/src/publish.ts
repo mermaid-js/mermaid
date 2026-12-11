@@ -231,8 +231,7 @@ async function isPublishedHttp(
   version: string,
   registryUrl: string
 ): Promise<boolean> {
-  const base = registryUrl.endsWith('/') ? registryUrl : `${registryUrl}/`;
-  const url = `${base}${encodeURIComponent(name)}`;
+  const url = new URL(encodeURIComponent(name), registryUrl);
   try {
     const res = await fetch(url, {
       headers: { accept: 'application/vnd.npm.install-v1+json' },
