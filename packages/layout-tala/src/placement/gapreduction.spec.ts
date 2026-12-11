@@ -85,7 +85,7 @@ describe('gapNormalization', () => {
       const txn = mustNewTransaction(graph);
       expect(() =>
         placementGapNormalization(ctx, [], txn, graph, { axis, direction, costTxn: undefined })
-      ).toThrow();
+      ).toThrow(/GapNormalization requires a/);
     }
   );
 

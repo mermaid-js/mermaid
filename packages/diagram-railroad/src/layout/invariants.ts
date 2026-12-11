@@ -53,7 +53,7 @@ import {
 } from '@mermaid-js/shared/testing/layout-invariants';
 
 const same = (p: Point, x: number, y: number): boolean => near(p.x, x) && near(p.y, y);
-const last = (path: TrackPath): Point => path.segments[path.segments.length - 1] ?? path.start;
+const last = (path: TrackPath): Point => path.segments.at(-1) ?? path.start;
 const pathPoints = (path: TrackPath): Point[] => [path.start, ...path.segments];
 const pt = (p: Point): string => `(${p.x}, ${p.y})`;
 const box0 = (e: RailroadExpressionLayout): Rect => ({
@@ -81,6 +81,11 @@ const childrenOf = (n: RailroadNode): readonly RailroadNode[] => {
 
 /** A unit direction along an axis. */
 type Heading = readonly [number, number];
+
+/** A layout as the checks take it: one read back may lack its metrics (see `metricsFor`). */
+export type CheckedLayout = Omit<RailroadLayout, 'metrics'> & {
+  readonly metrics?: RailroadMetrics;
+};
 
 /**
  * A quarter circle's heading where it starts and where it ends. Its start is across (x) or down
@@ -405,7 +410,7 @@ function meets(l: Line, b: Rect, edges: boolean): 'through' | 'along' | undefine
 /** Text and box sizes against an independent measurement (`measurer`). */
 function measuredViolations(
   rule: RailroadRuleLayout,
-  layout: RailroadLayout,
+  layout: CheckedLayout,
   measurer: Measurer,
   out: string[]
 ): void {
@@ -475,7 +480,7 @@ function cellViolations(rule: RailroadRuleLayout, out: string[]): void {
  */
 export function railroadLayoutViolations(
   model: RailroadModel,
-  layout: RailroadLayout,
+  layout: CheckedLayout,
   measurer?: Measurer
 ): string[] {
   const out: string[] = [];
@@ -497,11 +502,7 @@ export function railroadLayoutViolations(
       return;
     }
     expressionViolations(rule.definition, mr.definition, o, out, layout.units === 'cell');
-    ruleViolations(
-      rule,
-      (layout.metrics as RailroadMetrics | undefined) ?? metricsFor(layout.units === 'cell'),
-      out
-    );
+    ruleViolations(rule, layout.metrics ?? metricsFor(layout.units === 'cell'), out);
     if (layout.units === 'cell') cellViolations(rule, out);
     if (measurer) measuredViolations(rule, layout, measurer, out);
     // v12 ends the lead-out at the end marker's left edge, behind its start under a marker

@@ -163,7 +163,7 @@ function scanRegex(st: Scan): void {
   if (j >= src.length) scanErr(st, 'unclosed regex');
   // A long regex may be broken over lines: a line break and the indent after it vanish.
   const body = src.slice(st.i + 1, j);
-  scanPush(st, 'regex', body.replace(/\n\s*/g, ''));
+  scanPush(st, 'regex', body.replaceAll(/\n\s*/g, ''));
   countLines(st, body);
   st.i = j + 1;
 }
@@ -463,10 +463,14 @@ export function symbolsOf(e: Expr, out: string[] = []): string[] {
       out.push(e.name);
       break;
     case 'seq':
-      e.items.forEach((x) => symbolsOf(x, out));
+      e.items.forEach((x) => {
+        symbolsOf(x, out);
+      });
       break;
     case 'alt':
-      e.alts.forEach((x) => symbolsOf(x, out));
+      e.alts.forEach((x) => {
+        symbolsOf(x, out);
+      });
       break;
     case 'opt':
     case 'rep':

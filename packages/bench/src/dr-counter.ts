@@ -240,7 +240,7 @@ export async function countInstructionsWithDynamoRio(
   mkdirSync(DIR, { recursive: true });
   writeFileSync(BATCH_CHILD, BATCH_CHILD_SOURCE);
   const prepared = o.diagrams.map(({ diagram, fixture }) => {
-    const file = join(DIR, diagram.id.replace(/\W/g, '_') + '.mmd');
+    const file = join(DIR, diagram.id.replaceAll(/\W/g, '_') + '.mmd');
     writeFileSync(file, stripMermaidOnlyConfig(fixture.source).source);
     const size = DR_SIZES[diagram.id] ?? DEFAULT_DR_SIZE;
     return { diagram, file, ...size };

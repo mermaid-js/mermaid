@@ -196,7 +196,7 @@ export function sizeGrid(root: GridNode, padding: number, maxSizings: number): v
   root.w = 0;
   call(root, ZERO_SIBLING);
   while (stack.length > 0) {
-    const top = stack[stack.length - 1]!;
+    const top = stack.at(-1)!;
     const kids = top.node.children;
     if (top.next < kids.length) {
       call(kids[top.next++]!, top.second ? top.max : ZERO_SIBLING);

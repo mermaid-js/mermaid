@@ -42,9 +42,11 @@ function classHover(name: string, at: Range, doc: DocumentView<JsonDocument>): H
   const tokens = result.tokens;
   const styles = definedClasses(text, tokens).find((c) => c.name === name)?.styles;
   let given = 0;
-  for (let i = 0; tokens && i < tokens.length; i++) {
-    if (tokens.kind[i] === T.ClassName && text.slice(tokens.start[i], tokens.end[i]) === name) {
-      given++;
+  if (tokens) {
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens.kind[i] === T.ClassName && text.slice(tokens.start[i], tokens.end[i]) === name) {
+        given++;
+      }
     }
   }
   const used =

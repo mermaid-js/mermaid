@@ -21,7 +21,13 @@ describe('sample', () => {
 
   it('stops warm samples once the budget is spent, after at least one', async () => {
     const reply = await sample(
-      { renderOnce: () => new Promise((r) => setTimeout(() => r(5), 5)), adapter },
+      {
+        renderOnce: () =>
+          new Promise((r) => {
+            setTimeout(() => r(5), 5);
+          }),
+        adapter,
+      },
       's',
       10,
       1
@@ -35,7 +41,9 @@ describe('sample', () => {
       {
         renderOnce: () => Promise.reject(new Error('Expected a node id')),
         adapter,
-        cleanup: () => cleaned++,
+        cleanup: () => {
+          cleaned++;
+        },
       },
       's',
       3,

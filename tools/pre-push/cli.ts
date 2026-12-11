@@ -3,7 +3,7 @@
  * `develop` and leaves the full gate to CI:
  *
  * - A push of documentation only runs Prettier on those files.
- * - Any other push runs, at the same time: ESLint, Prettier and cspell on the changed files
+ * - Any other push runs, at the same time: oxlint, Prettier and cspell on the changed files
  *   (cspell cached, or in full when its config changes); knip and the typecheck over everything
  *   (the typecheck incrementally); the dependency, licence and generated-file checks; and the
  *   structural audit as CI's job runs it, which is `fallow audit` without coverage and runs no
@@ -36,7 +36,6 @@ import {
 const ROOT = join(import.meta.dirname, '..', '..');
 const CACHE = join(ROOT, 'node_modules', '.cache', 'pre-push');
 const TSC_CACHE = join(ROOT, 'node_modules', '.cache', 'tsc');
-const ESLINT_CACHE = 'node_modules/.cache/eslint/pre-push';
 const CSPELL_CACHE = 'node_modules/.cache/cspell/.cspellcache';
 const TYPECHECK_CLI = join(ROOT, 'tools', 'workspace', 'typecheck-cli.ts');
 const TIMINGS = join(CACHE, 'timings.json');
@@ -170,20 +169,16 @@ function codeReference(docs: readonly string[]): string | undefined {
 // --- The checks ---
 
 function lintChecks(files: readonly string[]): Check[] {
-  const { eslint, prettier } = lintTargets(files);
+  const { oxlint, prettier } = lintTargets(files);
   // Nothing left to lint when the push only deletes files.
   if (prettier.length === 0) return [];
   const checks = [
     nodeCommand('prettier', 'prettier', '--cache', '--check', '--ignore-unknown', ...prettier),
   ];
-  if (eslint.length > 0)
+  // A push may change only files that oxlint ignores (generated code, the parked e2e harness).
+  if (oxlint.length > 0)
     checks.unshift(
-      nodeCommand(
-        'eslint',
-        'eslint',
-        ...['--quiet', '--cache', '--cache-strategy', 'content'],
-        ...['--cache-location', ESLINT_CACHE, '--no-warn-ignored', ...eslint]
-      )
+      nodeCommand('oxlint', 'oxlint', '--quiet', '--no-error-on-unmatched-pattern', ...oxlint)
     );
   return checks;
 }
@@ -394,11 +389,11 @@ function changedSummary(count: number, base: string): string {
   return `${count} ${count === 1 ? 'file' : 'files'} changed since ${base.slice(0, 9)}`;
 }
 
-async function checkChangedFiles(
+function checkChangedFiles(
   base: string,
   files: readonly string[],
   present: readonly string[]
-): Promise<number> {
+): number | Promise<number> {
   const changed = changedSummary(files.length, base);
   if (files.length === 0) {
     say(`pre-push: ${changed}; nothing to check.`);
@@ -412,9 +407,9 @@ async function checkChangedFiles(
   return runChecks('checks', selected(allChecks(base, present)));
 }
 
-async function checkPush(base: string): Promise<number> {
+function checkPush(base: string): number | Promise<number> {
   // Deleted files count as changes (a deleted module can break its importers); only the
-  // file lists for ESLint and Prettier leave them out.
+  // file lists for oxlint and Prettier leave them out.
   const files = changedFiles(base);
   const present = changedFiles(base, true);
   if (files === undefined || present === undefined) return fullCheck('git diff failed');

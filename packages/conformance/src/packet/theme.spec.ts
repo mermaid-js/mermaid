@@ -509,7 +509,7 @@ const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries([
 ]);
 
 /** The themes v12 gives a packet block (`updateColors` in `theme-dark.js`, `theme-forest.js`). */
-const V12_BLOCK = ['dark', 'forest'];
+const V12_BLOCK: ReadonlySet<string> = new Set(['dark', 'forest']);
 const DARK_THEMES = ['dark', 'neo-dark', 'redux-dark', 'redux-dark-color'];
 
 describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () => {
@@ -547,7 +547,7 @@ describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () =
 
   it('v12 gives only dark and forest a packet block', () => {
     for (const name of THEME_NAMES)
-      expect(v12Vars(name).packet !== undefined, name).toBe(V12_BLOCK.includes(name));
+      expect(v12Vars(name).packet !== undefined, name).toBe(V12_BLOCK.has(name));
   });
 
   it.each(DARK_THEMES.map((n) => [n]))(

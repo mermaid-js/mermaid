@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
@@ -52,7 +51,7 @@ describe('journey layout invariants on parsed models', () => {
       for (const theme of THEMES) {
         for (const extra of [{}, LENGTHS]) {
           const layout = layoutJourney(model, {
-            config: { journey: { ...own, ...extra } } as unknown as ResolvedConfig,
+            config: { journey: { ...own, ...extra } },
             measurer: tableMeasurer,
             theme: createTheme(specs.get(theme) as ThemeSpec, { diagram: DIAGRAM_TABLES.journey }),
             warn: () => {},

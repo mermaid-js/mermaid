@@ -140,9 +140,9 @@ function rangesProblem(e: Entry): string | undefined {
 type Checked = [names: string[], row: Row, key: unknown];
 
 /** `entry` as a row and its names, or a `SEMANTIC` `MermaidError` naming the entry and what is wrong. */
-function checked(entry: FontTable, i: number): Checked {
+function checked(raw: unknown, i: number): Checked {
   // An integrator's value: anything at all, whatever its type says.
-  const e = ((entry as unknown) ?? {}) as Entry;
+  const e = (raw ?? {}) as Entry;
   const name = typeof e.family === 'string' ? ` ("${e.family}")` : '';
   const fail = (problem: string): never => {
     throw new MermaidError('SEMANTIC', `Font table ${i}${name}: ${problem}.`);
@@ -150,6 +150,7 @@ function checked(entry: FontTable, i: number): Checked {
   for (const [key, ok, what] of FIELDS) if (!ok(e[key])) fail(`${key} must be ${what}`);
   const problem = rangesProblem(e);
   if (problem) fail(problem);
+  const entry = raw as FontTable;
   const { family, aliases = [], ascent, descent, lineGap, ranges = [] } = entry;
   const regular = entry.regular.toLowerCase();
   const names = [family, ...aliases].map(familyName) as string[];

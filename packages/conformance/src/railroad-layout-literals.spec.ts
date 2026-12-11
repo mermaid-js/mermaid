@@ -26,12 +26,12 @@ const FACTORS: Readonly<Record<string, (before: string, after: string) => boolea
 /** The source with comments and string text blanked; a template keeps its `${…}` code. */
 function codeOf(source: string): string {
   return source
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\/\/.*$/gm, ' ')
-    .replace(/`(?:[^`\\]|\\.)*`/g, (t) =>
+    .replaceAll(/\/\*[\s\S]*?\*\//g, ' ')
+    .replaceAll(/\/\/.*$/gm, ' ')
+    .replaceAll(/`(?:[^`\\]|\\.)*`/g, (t) =>
       [...t.matchAll(/\$\{([^}]*)\}/g)].map((m) => ` ${m[1]} `).join(' ')
     )
-    .replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, "''");
+    .replaceAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, "''");
 }
 
 const NUMBER = /(?<![\w$.])\d[\d_]*(?:\.\d+)?(?:e[-+]?\d+)?/gi;

@@ -22,7 +22,7 @@ Run the scoped commands while you work. The full unit suite and the browser test
 - **Diagram sources go in `.mmd` fixtures.** Do not keep a list of diagram strings inside a spec. Put each source in a `.mmd` file under `e2e/diagrams/<type>/` and read it from the spec. A short source that one test case needs inline is fine.
 - **Do not use a picture to test a number.** A position, a size, an attribute, a class name or a warning is asserted in a unit spec. A screenshot is for how a diagram looks as a whole.
 - **Timing tests assert ratios, never absolute times.** A test may check that a parser takes about ten times longer for ten times the input. It may not check that a render takes less than some number of milliseconds, because machines differ.
-- **Do not commit `.only`.** ESLint rejects it.
+- **Do not commit `.only`.** oxlint rejects it.
 - **Do not loosen a check to make a change pass.** If a size limit, a speed check or a lint rule fails, report it in the pull request.
 
 ## Unit specs
@@ -44,8 +44,8 @@ Then check types and lint for the same package:
 
 ```bash
 pnpm --filter @mermaid-js/diagram-pie typecheck
-pnpm eslint --quiet packages/diagram-pie
-pnpm prettier --check <files>      # for files ESLint does not cover, such as Markdown
+pnpm oxlint --quiet packages/diagram-pie
+pnpm prettier --check <files>      # for files oxlint does not cover, such as Markdown
 ```
 
 `pnpm test` runs every unit spec. `pnpm check` runs the static checks and then every unit spec. Use them before a push that changes code many packages share.
@@ -69,7 +69,7 @@ Run the conformance tests of one type with a path filter:
 ```bash
 pnpm vitest run packages/conformance/src/pie
 pnpm --filter @mermaid-js/conformance typecheck
-pnpm eslint --quiet packages/conformance/src/pie
+pnpm oxlint --quiet packages/conformance/src/pie
 ```
 
 The filter matches any spec path that contains it, so `packages/conformance/src/pie` also runs spec files beside the folder whose names start with `pie`. The folder is named after the diagram type and is not always lower case (`treeView`).
@@ -224,7 +224,7 @@ The port is derived from the path of your checkout, so two checkouts do not coll
 
   | Check | What it runs |
   | --- | --- |
-  | `eslint`, `prettier` | ESLint and Prettier on the changed files |
+  | `oxlint`, `prettier` | oxlint and Prettier on the changed files |
   | `cspell` | The spell check over all TypeScript sources |
   | `knip` | The search for unused files, exports and dependencies |
   | `typecheck` | `tsc` for every package, incrementally |
@@ -255,7 +255,7 @@ The workflow is [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml).
 | Job | What it checks | Required to merge |
 | --- | --- | --- |
 | Scope | Decides what the other jobs run | Through "Check and build" |
-| Lint and static checks | ESLint, Prettier, the spell check, unused code, dependency and licence rules, generated config and grammar files | Through "Check and build" |
+| Lint and static checks | oxlint, Prettier, the spell check, unused code, dependency and licence rules, generated config and grammar files | Through "Check and build" |
 | Typecheck | `tsc` for every package | Through "Check and build" |
 | Build | Every package builds | Through "Check and build" |
 | Structural audit | Dead code, import cycles, crossed package boundaries and complexity that the change introduces | Through "Check and build" |
@@ -289,7 +289,7 @@ flowchart TD
 
   pkg --> unit["pnpm vitest run packages/diagram-TYPE"]
   unit --> conf["pnpm vitest run packages/conformance/src/TYPE"]
-  conf --> static["typecheck and eslint for both packages"]
+  conf --> static["typecheck and oxlint for both packages"]
   static --> draws{"Does the output change?"}
 
   shared --> all["pnpm test"]
@@ -318,7 +318,7 @@ Replace `TYPE` with the diagram type, for example `pie`. The static commands for
 ```bash
 pnpm --filter @mermaid-js/diagram-pie typecheck
 pnpm --filter @mermaid-js/conformance typecheck
-pnpm eslint --quiet packages/diagram-pie packages/conformance/src/pie
+pnpm oxlint --quiet packages/diagram-pie packages/conformance/src/pie
 ```
 
 ## If you know v12

@@ -57,7 +57,7 @@ export async function layoutItems(capture: LayoutCapture): Promise<CorpusItem[]>
 }
 
 /** The runs' items, read once for a type's capture. */
-export async function planLayout(capture: LayoutCapture): Promise<LayoutPlan> {
+export function planLayout(capture: LayoutCapture): Promise<LayoutPlan> {
   return Promise.all(
     capture.runs.map(async (run) => ({
       sources: new Map((await run.items()).map((i) => [i.id, i.source])),

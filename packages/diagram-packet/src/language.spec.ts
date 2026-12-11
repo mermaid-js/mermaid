@@ -55,8 +55,8 @@ describe('packet language facet', () => {
     const text = 'packet\n  title TCP\n  0-15: "Source Port"\n  +16: \'Data\'\n  accDescr: x\n';
     const result = packetLanguage.parse(text, { keepTokens: true });
     expect(result.diagnostics).toEqual([]);
-    const kinds = [...result.tokens!.kind.slice(0, result.tokens!.length)];
-    expect(kinds.map((k) => packetLanguage.categories[k])).not.toContain(undefined);
+    const kinds = result.tokens!.kind.slice(0, result.tokens!.length);
+    expect(Array.from(kinds, (k) => packetLanguage.categories[k])).not.toContain(undefined);
     expect(result.symbols.map((s) => `${s.kind}:${s.name}`)).toEqual([
       'field:Source Port',
       'field:Data',

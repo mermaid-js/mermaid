@@ -17,7 +17,9 @@ const KEYS = ['padding', 'nodeSpacing', 'curve', 'rankSpacing', 'padding'];
 
 function run(make: (warn: (w: ConfigLengthWarning) => void) => (key: string) => unknown) {
   const warnings: ConfigLengthWarning[] = [];
-  const length = make((w) => warnings.push(w));
+  const length = make((w) => {
+    warnings.push(w);
+  });
   return { values: KEYS.map((k) => length(k)), warnings };
 }
 

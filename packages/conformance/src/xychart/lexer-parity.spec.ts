@@ -118,7 +118,9 @@ describe('xychart lexer parity with mermaid@12 (jison)', () => {
   it('fires every jison rule over the corpus', async () => {
     const fired = new Set<number>();
     for (const item of await xyChartGateCorpus())
-      lexXyChart(item.source, (rule) => fired.add(rule));
+      lexXyChart(item.source, (rule) => {
+        fired.add(rule);
+      });
     // Rule 26 (the dead `md_string` rule) fires on its own text (`md-string-dead-rule-*`); rule
     // 5 (`%%[^\n]*`) on a `%%{` v12 keeps (`comment-empty-directive`).
     const never = Array.from({ length: 47 }, (_, k) => k).filter((k) => !fired.has(k));

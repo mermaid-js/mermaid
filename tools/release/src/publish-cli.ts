@@ -22,7 +22,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from '../../../packages/bench/src/cli/args.ts';
-import { DIST_TAG, type Target } from './manifest.ts';
+import { DIST_TAG } from './manifest.ts';
 import { REGISTRIES, packAll, publishAll } from './publish.ts';
 import {
   DEFAULT_REPORT,
@@ -40,7 +40,7 @@ if (target !== 'private' && target !== 'public') {
 }
 
 const skipGate = args.get('skip-gate');
-if ((target as Target) === 'public' && skipGate !== undefined) {
+if (target === 'public' && skipGate !== undefined) {
   const report = args.flag('no-bench-report')
     ? undefined
     : (args.get('bench-report') ??
@@ -49,7 +49,7 @@ if ((target as Target) === 'public' && skipGate !== undefined) {
     process.env.GITHUB_SHA ||
     execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
   showLastKnownBench(report, skipGate, head);
-} else if ((target as Target) === 'public') {
+} else if (target === 'public') {
   const gate = args.get('gate');
   if (gate === undefined) {
     process.stderr.write(
@@ -70,7 +70,9 @@ const { published, skipped } = publishAll(tarballs, {
   dryRun: args.flag('dry-run'),
   provenance: !args.flag('no-provenance'),
   ...(args.get('otp') === undefined ? {} : { otp: args.get('otp') }),
-  log: (out) => process.stdout.write(out.endsWith('\n') || out === '' ? out : `${out}\n`),
+  log: (out) => {
+    process.stdout.write(out.endsWith('\n') || out === '' ? out : `${out}\n`);
+  },
 });
 for (const s of skipped) process.stdout.write(`already published: ${s}\n`);
 for (const s of published)

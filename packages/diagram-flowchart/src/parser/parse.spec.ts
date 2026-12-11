@@ -214,7 +214,7 @@ describe('flowchart parse', () => {
       ['removing the label', base.replace('[one]', '')],
       ['a comment above', base.replace('flowchart TD\n', 'flowchart TD\n  %% hi\n')],
       ['a statement about other nodes above', base.replace('TD\n', 'TD\n  X --> Y\n')],
-      ['CRLF line breaks', base.replace(/\n/g, '\r\n')],
+      ['CRLF line breaks', base.replaceAll('\n', '\r\n')],
     ])('%s', (_name, edited) => {
       const after = idsByName(parse(edited).ast);
       for (const key of ['A', 'B', 'C', '<Edge>', '<Style>', '<Subgraph>']) {

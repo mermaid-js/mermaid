@@ -86,7 +86,7 @@ export function viewOf(spec: GraphSpec, opts: { groups?: boolean } = {}): Graph 
   const g = toGraphView(prepared(layoutGraph(spec)));
   if (opts.groups === false) {
     g.nodes = g.nodes.filter((id) => !g.nodeById.get(id)?.isGroup);
-    for (const [id, n] of [...g.nodeById]) if (n.isGroup) g.nodeById.delete(id);
+    for (const [id, n] of g.nodeById) if (n.isGroup) g.nodeById.delete(id);
   }
   return g;
 }

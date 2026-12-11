@@ -189,7 +189,9 @@ describe('layoutQuadrant', () => {
         ],
       }),
       config(),
-      (w) => warnings.push(w)
+      (w) => {
+        warnings.push(w);
+      }
     );
     expect(l.points.map((p) => p.ast)).toEqual(['pt:ok']);
     expect(warnings.map((w) => [w.code, w.astIds])).toEqual([

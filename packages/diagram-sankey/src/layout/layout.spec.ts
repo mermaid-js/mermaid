@@ -141,11 +141,11 @@ describe('sankey layout: colours, labels and bounds, worked from v12 sankeyRende
   it('gives nodes not in nodeColors the next Tableau10 slot, mod 10', () => {
     const rows = Array.from({ length: 11 }, (_, i) => `s,t${i},1`).join('\n');
     const l = lay(`sankey\n${rows}`, { nodeColors: { t0: '#123456', constructor: '#fff' } });
-    expect(l.nodes.map((n) => n.fill)).toEqual([
-      ...[0, undefined, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((slot) =>
+    expect(l.nodes.map((n) => n.fill)).toEqual(
+      [0, undefined, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((slot) =>
         slot === undefined ? '#123456' : TABLEAU10[slot]
-      ),
-    ]);
+      )
+    );
     expect(node(l, 't0').fill).toBe('#123456');
     expect(node(l, 's').fill).toBe('#4e79a7');
     expect(node(l, 't10').fill).toBe('#4e79a7');

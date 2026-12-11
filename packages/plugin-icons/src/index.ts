@@ -117,7 +117,10 @@ function packsOf(parse: ParseOutput<unknown>, request: ResourceRequest): Readonl
     for (const m of text.matchAll(LABELS)) found.add(m[1]!);
     return false;
   };
-  if (request.labels) request.labels().forEach(scan);
+  if (request.labels)
+    request.labels().forEach((text) => {
+      scan(text);
+    });
   // The parse is lean when nothing of the render reads the AST: its model holds the labels.
   else someString(parse.model, scan);
   for (const icon of request.icons?.() ?? []) {

@@ -124,7 +124,7 @@ function recording(calls: Call[]): ExtensionPlugin {
 
 async function api(extension: ExtensionPlugin, config: Record<string, unknown> = {}) {
   const m = createMermaid();
-  m.initialize({ deterministic: true, ...config } as never);
+  m.initialize({ deterministic: true, ...config });
   await m.registerExternalDiagrams([extension]);
   return m;
 }
@@ -235,8 +235,8 @@ describe('allow-list and determinism with hand-drawn on (R-SEC-2, R-ARCH-6)', ()
         return [
           `flowchart LR\n  A[${q}] --> B\n  style A fill:${p},stroke:${p}\n`,
           `flowchart LR\n  A --> B\n  linkStyle 0 stroke:${p},stroke-dasharray:${p}\n`,
-          `classDiagram\n  class A["${p.replace(/"/g, "'")}"]\n  style A fill:${p}\n`,
-          `stateDiagram-v2\n  a : ${p.replace(/\n/g, ' ')}\n  style a fill:${p}\n`,
+          `classDiagram\n  class A["${p.replaceAll('"', "'")}"]\n  style A fill:${p}\n`,
+          `stateDiagram-v2\n  a : ${p.replaceAll('\n', ' ')}\n  style a fill:${p}\n`,
         ];
       }),
     ];

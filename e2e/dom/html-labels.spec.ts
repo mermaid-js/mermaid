@@ -226,7 +226,9 @@ test('hostile labels run nothing once mounted', async ({ page }) => {
       mounted += el.querySelectorAll('foreignObject').length;
     }
     // A failed image load reports late: give `onerror` handlers the time to run.
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 500);
+    });
     const handlers = [...root.querySelectorAll('*')].filter((el) =>
       el.getAttributeNames().some((name) => name.startsWith('on'))
     );
@@ -324,7 +326,9 @@ test('labels with <img> wait for images to load and size image-only and mixed la
   page,
 }) => {
   await page.route('**/test-img/logo-viewbox.svg', async (route) => {
-    await new Promise((r) => setTimeout(r, 120));
+    await new Promise((r) => {
+      setTimeout(r, 120);
+    });
     await route.fulfill({
       status: 200,
       contentType: 'image/svg+xml',
@@ -371,7 +375,9 @@ test('labels with no-store intrinsic <img>, explicit width, and broken <img> siz
   page,
 }) => {
   await page.route('**/test-img/fixed-64.svg', async (route) => {
-    await new Promise((r) => setTimeout(r, 80));
+    await new Promise((r) => {
+      setTimeout(r, 80);
+    });
     await route.fulfill({
       status: 200,
       contentType: 'image/svg+xml',

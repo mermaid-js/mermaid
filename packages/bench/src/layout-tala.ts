@@ -141,8 +141,14 @@ export interface TalaSpeed {
 export function measureTalaSpeed(corpus: readonly CorpusGraph[], runs: number): TalaSpeed {
   const [layeredMs, talaMs] = bestOfEach(
     runs,
-    () => corpus.forEach(({ graph }) => layered(graph)),
-    () => corpus.forEach(({ graph }) => layoutWithTala(graph, DEFAULT_SEEDS))
+    () =>
+      corpus.forEach(({ graph }) => {
+        layered(graph);
+      }),
+    () =>
+      corpus.forEach(({ graph }) => {
+        layoutWithTala(graph, DEFAULT_SEEDS);
+      })
   ) as [number, number];
   return { graphs: corpus.length, layeredMs, talaMs, ratio: talaMs / layeredMs };
 }

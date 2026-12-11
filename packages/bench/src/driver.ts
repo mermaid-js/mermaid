@@ -212,7 +212,9 @@ export async function serve(site: Site): Promise<Server> {
     });
     res.end(readFileSync(file));
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
   const { port } = server.address() as AddressInfo;
   return {
     origin: `http://127.0.0.1:${port}`,
@@ -226,7 +228,10 @@ export async function serve(site: Site): Promise<Server> {
       }
       return s;
     },
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+      }),
   };
 }
 
@@ -310,9 +315,9 @@ async function measureOn(
 ): Promise<DiagramResult> {
   const source = o.strip ? stripMermaidOnlyConfig(f.source).source : f.source;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<'timeout'>(
-    (resolve) => (timer = setTimeout(() => resolve('timeout'), o.timeoutMs))
-  );
+  const timeout = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), o.timeoutMs);
+  });
   const reply = await Promise.race([
     holder.runner.page
       .evaluate(
@@ -415,9 +420,9 @@ async function renderSvgOn(
   id: string
 ): Promise<IdentityOutcome> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<'timeout'>(
-    (resolve) => (timer = setTimeout(() => resolve('timeout'), o.timeoutMs))
-  );
+  const timeout = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), o.timeoutMs);
+  });
   const reply = await Promise.race([
     holder.runner.page
       .evaluate(

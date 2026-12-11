@@ -100,7 +100,7 @@ export function brokenCycles(model: Pick<C4Model, 'boundaries'>): {
   const n = model.boundaries.length;
   const parents = model.boundaries.map((b) => (b.parent >= 0 && b.parent < n ? b.parent : -1));
   // 0 unvisited, 1 on the walk now, 2 reaches the top level.
-  const state = new Array<number>(n).fill(0);
+  const state = new Uint8Array(n);
   const moved: number[] = [];
   for (let start = 0; start < n; start++) {
     if (state[start] !== 0) continue;

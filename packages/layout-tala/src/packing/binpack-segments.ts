@@ -158,7 +158,7 @@ export function routedEdgeSegments(
     if (edge === undefined) {
       throw new InvariantError('BinPack routed segment scan encountered a nil edge');
     }
-    addAxisSegments(edge.points as readonly (Point | undefined)[], horizontal, out, guard);
+    addAxisSegments(edge.points, horizontal, out, guard);
   }
   return out;
 }

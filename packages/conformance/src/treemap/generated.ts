@@ -70,6 +70,7 @@ export function generatedTreemap(seed: number, leaves: number): TreemapModel {
     return rows;
   };
   const roots: TreemapNode[] = [];
-  while (n < leaves) roots.push(...build(0, leaves - n));
+  // `build` counts the leaves it adds in `n`.
+  for (let rest = leaves - n; rest > 0; rest = leaves - n) roots.push(...build(0, rest));
   return { roots, classes: [], accTitle: '', accDescr: '', warnings: [] };
 }

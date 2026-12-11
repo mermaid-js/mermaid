@@ -213,9 +213,9 @@ class Drawing {
         const x = Math.max(r.x + 1, r.x + Math.floor((r.width - cellWidth(first)) / 2));
         this.labels.push(() => onBorder(this.canvas, x, r.y, first, r.x, right));
         for (let i = 1; i < label.text.lines.length; i++)
-          this.labels.push(() =>
-            drawText(this.canvas, label.x, label.y + i, textOf(label.text, i))
-          );
+          this.labels.push(() => {
+            drawText(this.canvas, label.x, label.y + i, textOf(label.text, i));
+          });
       }
     }
   }
@@ -400,7 +400,7 @@ export function drawSequence(
   let lines = new Drawing(layout, glyphs, align).draw().split('\n');
   const title = options.title;
   while (lines.length > 0 && lines[0] === '') lines.shift();
-  while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+  while (lines.length > 0 && lines.at(-1) === '') lines.pop();
   const margin = Math.min(...lines.filter((l) => l !== '').map((l) => l.search(/\S/)));
   if (margin > 0 && Number.isFinite(margin)) lines = lines.map((l) => l.slice(margin));
   const text = title?.trim();

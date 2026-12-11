@@ -29,7 +29,7 @@ export function plainNumber(s: string): number | undefined {
 export function unescapeDouble(body: string, fail: (message: string) => never): string {
   if (!body.includes('\\')) return fold(body);
   let out = '';
-  const s = fold(lf(body).replace(/\\\n[ \t]*/g, ''));
+  const s = fold(lf(body).replaceAll(/\\\n[ \t]*/g, ''));
   for (let i = 0; i < s.length; i++) {
     const ch = s[i] ?? '';
     if (ch !== '\\') {

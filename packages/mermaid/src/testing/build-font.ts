@@ -162,7 +162,7 @@ export function buildVariableFont(opts: {
   );
   const glyfOffsets = [0];
   for (const o of outlines) glyfOffsets.push((glyfOffsets.at(-1) ?? 0) + o.length);
-  const maxp = new Array<number>(32).fill(0);
+  const maxp = Array.from({ length: 32 }, () => 0);
   maxp.splice(0, 8, ...u32(0x00010000), ...u16(opts.glyphs.length, opts.maxPoints ?? 0xffff));
   maxp.splice(28, 2, ...u16(opts.maxComponents ?? 0xffff));
   const bodies = opts.glyphs.map(glyphData);
@@ -177,7 +177,7 @@ export function buildVariableFont(opts: {
     ...u16(count, 0),
     ...u32(dataAt),
     ...u16(...dataOffsets.map((o) => o / 2)),
-    ...new Array<number>(dataAt - gvarHead).fill(0),
+    ...Array.from({ length: dataAt - gvarHead }, () => 0),
     ...bodies.flat(),
   ];
   const font = buildFont({

@@ -36,7 +36,7 @@ async function context(src: string, options: DrawOptions) {
   const pre = preprocess(src);
   const resolved = resolveConfig(CORE_DEFAULTS, {}, pre.frontMatter?.config, [], {
     json: jsonConfigDefaults,
-  } as never);
+  });
   const config = {
     ...resolved,
     ascii: { ...(resolved as { ascii?: object }).ascii, ...options },

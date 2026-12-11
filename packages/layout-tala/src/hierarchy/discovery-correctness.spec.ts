@@ -191,7 +191,7 @@ describe('hierarchy discovery correctness (discovery_correctness_test.go)', () =
     expect(first).toBeDefined();
     for (const node of nodes) expect(node.hierarchy).toBe(first);
     // The map-only stale membership PreprocessHierarchies used to leave for isolated descendants.
-    (nodes[nodes.length - 1] as Node).hierarchy = undefined;
+    (nodes.at(-1) as Node).hierarchy = undefined;
     assignAll(g);
     const second = (nodes[0] as Node).hierarchy;
     expect(second).toBeDefined();

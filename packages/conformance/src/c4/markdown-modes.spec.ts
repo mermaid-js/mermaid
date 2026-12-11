@@ -17,7 +17,7 @@ const C4 = [
   '}',
   'Rel(c, s, "rel **b** _i_", "rtech **b** _i_")',
 ].join('\n');
-const C4_MD = C4.replace(/"([^"]*\*\*b\*\*[^"]*)"/g, '"`$1`"');
+const C4_MD = C4.replaceAll(/"([^"]*\*\*b\*\*[^"]*)"/g, '"`$1`"');
 
 const BETA = [
   'c4-beta dynamic',
@@ -27,7 +27,7 @@ const BETA = [
   '}',
   '1: c --> s : "rel **b** _i_" "rtech **b** _i_"',
 ].join('\n');
-const BETA_MD = BETA.replace(/"([^"]*\*\*b\*\*[^"]*)"/g, '"`$1`"');
+const BETA_MD = BETA.replaceAll(/"([^"]*\*\*b\*\*[^"]*)"/g, '"`$1`"');
 
 const codes = (warnings: readonly { code: string }[]) =>
   warnings.filter((w) => w.code === MARKDOWN_NOT_READ.code).length;

@@ -29,7 +29,9 @@ interface Located {
 /** Each id's last task (index), as `after`/`until` read them; {@link NEVER_STORED} left out. */
 export function lastById(tasks: readonly { readonly id: string }[]): Map<string, number> {
   const out = new Map<string, number>();
-  tasks.forEach((t, i) => out.set(t.id, i));
+  tasks.forEach((t, i) => {
+    out.set(t.id, i);
+  });
   out.delete(NEVER_STORED);
   return out;
 }

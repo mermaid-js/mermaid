@@ -9,7 +9,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createMermaid, type InitializeConfig } from 'mermaid';
+import { createMermaid } from 'mermaid';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { REPO_ROOT } from './corpus.ts';
 
@@ -56,11 +56,11 @@ const RE_COLOUR = /\b(fill|stroke|color)(\s*:\s*)(?:#\w+|\w+(?:\([^)]*\))?)/g;
 
 /** `source` with every colour of its style statements replaced by `colour`. */
 const recoloured = (source: string, colour: string): string =>
-  source.replace(RE_STATEMENT, (line) => line.replace(RE_COLOUR, `$1$2${colour}`));
+  source.replaceAll(RE_STATEMENT, (line) => line.replaceAll(RE_COLOUR, `$1$2${colour}`));
 
 async function render(source: string, config: object = {}) {
   const m = createMermaid();
-  m.initialize({ deterministic: true, ...config } as InitializeConfig);
+  m.initialize({ deterministic: true, ...config });
   const r = await m.render('misspelt', source);
   return {
     svg: r.svg,
@@ -104,7 +104,10 @@ describe('#1195: a misspelt `color` of a classDef', () => {
     async (type) => {
       const source = readFileSync(join(DIAGRAMS, CLASS_FIXTURES[type]), 'utf8');
       // A misspelling of its own for each class, as equal styles are checked once.
-      const misspelt = source.replace(/^(\s*classDef\s+(\w+)\s+).*$/gm, '$1color:rebeccapurpel$2');
+      const misspelt = source.replaceAll(
+        /^(\s*classDef\s+(\w+)\s+).*$/gm,
+        '$1color:rebeccapurpel$2'
+      );
       const { dropped, svg } = await render(misspelt);
       expect(svg).not.toContain('rebeccapurpel');
       expect(dropped.map((w) => /"(\w+)"/.exec(w.message)![1]).sort()).toEqual(
@@ -149,7 +152,7 @@ describe.each(Object.entries(AUTHOR_FIXTURES))(
     const source = readFileSync(join(DIAGRAMS, file), 'utf8');
     /** `source` with every quoted hex colour and every `rgb()` replaced by `colour`. */
     const given = (colour: string): string =>
-      source.replace(
+      source.replaceAll(
         /(['"])#[\da-f]{6}\1|rgb\([^)]*\)/gi,
         (_m, quote = '') => quote + colour + quote
       );

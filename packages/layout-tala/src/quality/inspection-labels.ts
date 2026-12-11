@@ -132,7 +132,7 @@ interface Measure {
 function labelOverlapsNode(m: Measure, placed: PositionedLabel, node: Node): void {
   const rectangular = isRectangular(node.shape);
   if (node.isInvisible || (!rectangular && m.issues === undefined)) return;
-  if (!boxesOverlapWithPadding(placed.box, node as QualityBox, 0)) return;
+  if (!boxesOverlapWithPadding(placed.box, node, 0)) return;
   let ancestor: boolean;
   if (placed.node !== undefined) {
     ancestor = evaluationIsDescendantOf(placed.node, node, m.guard);
@@ -142,7 +142,7 @@ function labelOverlapsNode(m: Measure, placed: PositionedLabel, node: Node): voi
     // Labels may be inside enclosing containers, but stay outside the shapes their edge joins.
     ancestor = ancestor && node !== edge.from && node !== edge.to;
   }
-  if (ancestor && boxCovers(node as QualityBox, placed.box)) return;
+  if (ancestor && boxCovers(node, placed.box)) return;
   if (rectangular) m.score.textOcclusions++;
   const loopOffsets = node.loopOffsets !== undefined && node.loopOffsets.size !== 0;
   m.issues?.add(placed.item, nodeItem(node), 1, rectangular && (onLoop(placed) || loopOffsets));

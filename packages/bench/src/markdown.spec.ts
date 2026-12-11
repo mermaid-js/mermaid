@@ -136,7 +136,7 @@ describe('markdown report', () => {
     );
     const { core, loaded } = readSizeBudget();
     // Exact bytes, as the budgets are written: a rounded KB hides a 4 B overrun.
-    const b = (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} B`;
+    const b = (n: number) => `${String(n).replaceAll(/\B(?=(\d{3})+(?!\d))/g, ',')} B`;
     expect(out).toMatch(
       new RegExp(
         `\\| R-PERF-1 \\| Loaded size.*\\| 51,200 B fetched by the runner for one flowchart render \\(limit ${b(loaded.gzipBytes)}\\)`

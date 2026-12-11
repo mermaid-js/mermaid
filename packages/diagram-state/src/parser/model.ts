@@ -273,11 +273,11 @@ export class StateBuilder {
   constructor(private readonly ctx: BuildContext) {}
 
   setAccTitle(text: string): void {
-    this.accTitle = text.replace(/^\s+/g, '');
+    this.accTitle = text.replaceAll(/^\s+/g, '');
   }
 
   setAccDescr(text: string): void {
-    this.accDescr = text.replace(/\n\s+/g, '\n');
+    this.accDescr = text.replaceAll(/\n\s+/g, '\n');
   }
 
   build(root: Item[]): StateModel {
@@ -356,14 +356,16 @@ export class StateBuilder {
       } else current.push(stmt);
     }
     if (regions.length > 0 && current.length > 0) {
-      const last = regions[regions.length - 1] as StateItem;
+      const last = regions.at(-1) as StateItem;
       regions.push({
         ...last,
         doc: current,
         ast: item.tail?.ast ?? last.ast,
         region: item.tail?.region ?? regions.length + 1,
       });
-      regions.forEach((r, k) => (r.id = regionId(item.id, r.region ?? k + 1)));
+      regions.forEach((r, k) => {
+        r.id = regionId(item.id, r.region ?? k + 1);
+      });
       item.doc = regions;
     } else if (regions.length > 0) {
       // v12 splits nothing when the last region is empty and draws each `--` as a stray node.
@@ -373,7 +375,7 @@ export class StateBuilder {
         this.ctx.warn(
           'EMPTY_REGION',
           'A `--` separator needs states after it: a composite state whose last region is empty is drawn without regions.',
-          regions[regions.length - 1]?.range ?? item.range
+          regions.at(-1)?.range ?? item.range
         );
       }
       item.doc = item.doc.filter((s) => !(s.stmt === 'state' && s.type === DIVIDER));
@@ -412,7 +414,7 @@ export class StateBuilder {
           this.addStyleClass(item.id.trim(), item.classes);
           break;
         case 'style': {
-          const styles = item.styleClass.split(',').map((x) => x.replace(/;/g, '').trim());
+          const styles = item.styleClass.split(',').map((x) => x.replaceAll(';', '').trim());
           for (const id of item.id.trim().split(',')) {
             (this.table.get(id) ?? this.addState(id)).styles = [...styles];
           }

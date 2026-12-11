@@ -65,9 +65,7 @@ const NORMAL = 400;
 function fontAttrs(f: FontKey, family: string, size: number): Attrs {
   return {
     'font-family':
-      f.family === family
-        ? undefined
-        : (checkStyle(['font-family:' + f.family]).text['font-family'] as SafeValue | undefined),
+      f.family === family ? undefined : checkStyle(['font-family:' + f.family]).text['font-family'],
     'font-size': f.size === size ? undefined : f.size,
     'font-weight': f.weight === NORMAL ? undefined : (String(f.weight) as SafeValue),
   };

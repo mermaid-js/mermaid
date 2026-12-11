@@ -171,16 +171,15 @@ export function extensionWith(env: Env): ExtensionPlugin<Element, unknown> {
         if (cache.settled.has(resource.name)) return Promise.resolve();
         let pending = cache.loading.get(resource.name);
         if (!pending) {
-          pending = loader(document, resource.name).then(
-            (info) => {
-              cache.settled.set(resource.name, info);
-              cache.loading.delete(resource.name);
-            },
-            () => {
+          const started = loader(document, resource.name);
+          pending = (async () => {
+            try {
+              cache.settled.set(resource.name, await started);
+            } catch {
               cache.settled.set(resource.name, FAILED_IMAGE);
-              cache.loading.delete(resource.name);
             }
-          );
+            cache.loading.delete(resource.name);
+          })();
           cache.loading.set(resource.name, pending);
         }
         return pending;

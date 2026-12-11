@@ -214,7 +214,7 @@ describe('kanban AST round-trip over the parsed corpus (R-PARSE-8)', () => {
   it('maps each Item to exactly one g.cluster or g.node, and nothing else has data-ast', () => {
     for (const c of cases) {
       const ast = c.r.ast!;
-      const index = astIndex(ast as AstNode);
+      const index = astIndex(ast);
       const seen = new Map<string, number>();
       for (const el of c.tree.find((n, t) => t.getAttr(n, 'data-ast') !== undefined)) {
         const id = c.tree.getAttr(el, 'data-ast')!;
@@ -227,7 +227,7 @@ describe('kanban AST round-trip over the parsed corpus (R-PARSE-8)', () => {
         const { start, end } = node!.range;
         expect(start >= 0 && end >= start && end <= c.source.length, `${c.id}: ${id}`).toBe(true);
         // The text, compared without punctuation and as a subsequence: entities are decoded.
-        const bare = (t: string): string => t.replace(/\W+/g, '');
+        const bare = (t: string): string => t.replaceAll(/\W+/g, '');
         const text = bare((node as AstNode & { text: string }).text);
         const written = bare(c.source.slice(start, end));
         let k = 0;

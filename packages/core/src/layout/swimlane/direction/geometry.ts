@@ -210,7 +210,7 @@ export function routesTouchAtBend(first: Point[], second: Point[], tolerance: nu
 export function dedupeConsecutivePoints(points: Point[], epsilon = EPS): Point[] {
   const result: Point[] = [];
   for (const point of points) {
-    const last = result.length > 0 ? result[result.length - 1] : undefined;
+    const last = result.length > 0 ? result.at(-1) : undefined;
     if (!last || !samePoint(last, point, epsilon)) {
       result.push({ x: point.x, y: point.y });
     }
@@ -656,7 +656,7 @@ function simplifyPolylineOnce(points: Point[]): SimplifyPassResult {
   const out: Point[] = [];
 
   for (let i = 0; i < points.length; i++) {
-    const prev = out[out.length - 1];
+    const prev = out.at(-1);
     const cur = points[i]!;
     const next = i + 1 < points.length ? points[i + 1] : undefined;
     if (prev && next) {
@@ -681,10 +681,10 @@ function simplifyPolylineOnce(points: Point[]): SimplifyPassResult {
 export function orthogonalizePolyline(pts: Point[]): Point[] {
   const cleaned: Point[] = [pts[0]!];
   for (let i = 1; i < pts.length; i++) {
-    const prev = cleaned[cleaned.length - 1]!;
+    const prev = cleaned.at(-1)!;
     const curr = pts[i]!;
     if (!sameX(prev, curr) && !sameY(prev, curr)) {
-      const prevPrev = cleaned.length >= 2 ? cleaned[cleaned.length - 2] : undefined;
+      const prevPrev = cleaned.length >= 2 ? cleaned.at(-2) : undefined;
       const incomingVertical = prevPrev ? sameX(prevPrev, prev) : false;
       const corner = incomingVertical ? { x: prev.x, y: curr.y } : { x: curr.x, y: prev.y };
       cleaned.push(corner);
@@ -693,7 +693,7 @@ export function orthogonalizePolyline(pts: Point[]): Point[] {
   }
   const deduped: Point[] = [];
   for (const p of cleaned) {
-    const last = deduped[deduped.length - 1];
+    const last = deduped.at(-1);
     if (!last || !samePoint(last, p)) {
       deduped.push(p);
     }

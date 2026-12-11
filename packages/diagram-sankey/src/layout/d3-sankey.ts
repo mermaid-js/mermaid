@@ -97,25 +97,27 @@ function sum<T>(values: Iterable<T>, valueof: (d: T) => number): number {
   return s;
 }
 
-/** d3-array 2's `min` over numbers: skips NaN; `undefined` when nothing is left. */
-function min<T>(values: Iterable<T>, valueof: (d: T) => number): number | undefined {
+/** The value `before` puts first, skipping NaN; `undefined` when nothing is left. */
+function extreme<T>(
+  values: Iterable<T>,
+  valueof: (d: T) => number,
+  before: (a: number, b: number) => boolean
+): number | undefined {
   let m: number | undefined;
   for (const d of values) {
     const v = valueof(d);
-    if (v >= v && (m === undefined || m > v)) m = v;
+    if (!Number.isNaN(v) && (m === undefined || before(v, m))) m = v;
   }
   return m;
 }
 
+/** d3-array 2's `min` over numbers: skips NaN; `undefined` when nothing is left. */
+const min = <T>(values: Iterable<T>, valueof: (d: T) => number): number | undefined =>
+  extreme(values, valueof, (a, b) => a < b);
+
 /** d3-array 2's `max` over numbers: skips NaN; `undefined` when nothing is left. */
-function max<T>(values: Iterable<T>, valueof: (d: T) => number): number | undefined {
-  let m: number | undefined;
-  for (const d of values) {
-    const v = valueof(d);
-    if (v >= v && (m === undefined || m < v)) m = v;
-  }
-  return m;
-}
+const max = <T>(values: Iterable<T>, valueof: (d: T) => number): number | undefined =>
+  extreme(values, valueof, (a, b) => a > b);
 
 const value = (d: { value: number }): number => d.value;
 
@@ -435,12 +437,16 @@ export function d3Sankey(
     node.value = Math.max(sum(node.sourceLinks, value), sum(node.targetLinks, value));
   longestPaths(
     nodes,
-    (node, x) => (node.depth = x),
+    (node, x) => {
+      node.depth = x;
+    },
     (node) => node.sourceLinks.map((l) => l.target)
   );
   longestPaths(
     nodes,
-    (node, x) => (node.height = x),
+    (node, x) => {
+      node.height = x;
+    },
     (node) => node.targetLinks.map((l) => l.source)
   );
 

@@ -10,7 +10,9 @@ import { spawnServer, superviseServer, watchServerSources } from '../supervise.t
 const supervisor = superviseServer({
   start: () => spawnServer(join(import.meta.dirname, 'dev-server.ts')),
   watch: (onChange) => watchServerSources(REPO_ROOT, onChange),
-  note: (text) => process.stdout.write(`${text}\n`),
+  note: (text) => {
+    process.stdout.write(`${text}\n`);
+  },
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

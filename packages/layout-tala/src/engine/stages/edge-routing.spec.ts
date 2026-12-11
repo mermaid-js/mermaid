@@ -112,7 +112,9 @@ describe('the EdgeRouting stage', () => {
     const complete = routeGraph(g, {
       forceReroute: false,
       routesPreviouslyCompleted: true,
-      completionObserver: () => completed++,
+      completionObserver: () => {
+        completed++;
+      },
     });
     expect(complete).toBe(true);
     expect(completed).toBe(1);
@@ -146,7 +148,7 @@ describe('the EdgeRouting stage', () => {
     const { g, edge } = mutationGraph();
     edge.points = [newPoint(Number.POSITIVE_INFINITY, 5), newPoint(100, 5)];
     const pipeline = newPipeline(g, 1);
-    expect(() => runStage(pipeline)).toThrow();
+    expect(() => runStage(pipeline)).toThrow(/EdgeRouting edge 0 has a non-finite/);
     expect(pipeline.edgeRoutingComplete).toBe(false);
   });
 });

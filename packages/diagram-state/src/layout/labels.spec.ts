@@ -5,7 +5,7 @@ import { pxProfile } from '@mermaid-js/core/layout';
 import { Style, tableMeasurer, type MeasuredLabel } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { layoutState, parseState } from '../testing.ts';
-import type { StateRenderContext, StateWarning } from '../testing.ts';
+import type { StateRenderContext } from '../testing.ts';
 import { state as diagramPlugin } from '../plugin.ts';
 
 // Label handling (#1368, T2 #1390): every label goes through core's label handler. Markdown is
@@ -22,13 +22,13 @@ const ALWAYS_ON: ConfigInput = { markdownAlwaysOn: true };
 
 /** Every label of the layout by what it labels: `node:<id>`, `group:<id>`, `edge:<label>`. */
 function labels(src: string, config?: ConfigInput): Map<string, MeasuredLabel> {
-  const warnings: StateWarning[] = [];
   const ctx: StateRenderContext = {
     config: resolveConfig(CORE_DEFAULTS, config),
     measurer: tableMeasurer,
     units: pxProfile,
     theme: createTheme(spec, { diagram: diagramTheme }),
-    warn: (w) => warnings.push(w),
+    // The labels are what these tests read; a warning is not.
+    warn: () => {},
   };
   const { model } = parseState(src);
   const { state } = layoutState(model, ctx);

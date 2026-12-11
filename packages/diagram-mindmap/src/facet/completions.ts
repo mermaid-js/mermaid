@@ -59,7 +59,8 @@ function closerItems(probe: ProbeResult, tokens: TokenStream, text: string): Com
   if (open < 0) return [];
   const opener = text.slice(tokens.start[open] ?? 0, tokens.end[open] ?? 0);
   // Text is needed first: an empty shape is an error.
-  if (BLANK.test(text.slice(tokens.end[open] ?? 0, probe.offset).replace(/[\n\r]/g, ''))) return [];
+  if (BLANK.test(text.slice(tokens.end[open] ?? 0, probe.offset).replaceAll(/[\n\r]/g, '')))
+    return [];
   const close = CLOSER_OF[opener];
   if (close === undefined) return [];
   const name = SHAPES.find((s) => s.open === opener)?.name ?? 'default';

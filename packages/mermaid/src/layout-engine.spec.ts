@@ -89,6 +89,11 @@ function thrown(f: () => unknown): MermaidError {
   throw new Error('expected a throw');
 }
 
+/** What a {@link NotLoadedError} names as missing; `undefined` for any other error. */
+function missingOf(e: MermaidError): NotLoadedError['missing'] | undefined {
+  return e instanceof NotLoadedError ? e.missing : undefined;
+}
+
 describe('a plugin’s layout engine (D284)', () => {
   it('lays out with the plugin’s default when no config layer sets `layout`', async () => {
     expect(BY_TREE).not.toBe(BY_LAYERED);
@@ -148,10 +153,10 @@ describe('a plugin’s layout engine (D284)', () => {
     const m = await withProbe(MINDMAP_LIKE);
     const e = thrown(() => m.renderSync(TEXT));
     expect(e).toBeInstanceOf(NotLoadedError);
-    expect((e as NotLoadedError).missing).toEqual([{ kind: 'layout', name: 'tree' }]);
+    expect(missingOf(e)).toEqual([{ kind: 'layout', name: 'tree' }]);
     // The stand-in for an unknown name is the default, so it is the one missing.
     const unknown = thrown(() => m.renderSync(withLayout('nope')));
-    expect((unknown as NotLoadedError).missing).toEqual([{ kind: 'layout', name: 'tree' }]);
+    expect(missingOf(unknown)).toEqual([{ kind: 'layout', name: 'tree' }]);
     await m.prepare(TEXT);
     expect(desc(m.renderSync(TEXT).svg)).toBe(BY_TREE);
   });
@@ -207,7 +212,7 @@ describe('the swimlane engine, a peer of layered (D535)', () => {
     expect(BY_SWIMLANE).not.toBe(BY_LAYERED);
     const m = await withProbe();
     const e = thrown(() => m.renderSync(withLayout('swimlane')));
-    expect((e as NotLoadedError).missing).toEqual([{ kind: 'layout', name: 'swimlane' }]);
+    expect(missingOf(e)).toEqual([{ kind: 'layout', name: 'swimlane' }]);
     const r = await m.render('p', withLayout('swimlane'));
     // D862: the probe declares no lane part, so the engine places it and lanes are not drawn.
     expect(r.warnings.map((w) => w.code)).toEqual(['SWIMLANE_LANES_NOT_DRAWN']);
@@ -244,7 +249,7 @@ describe('the grid engine, a peer of layered (D879)', () => {
     expect(BY_GRID).not.toBe(BY_LAYERED);
     const m = await withProbe();
     const e = thrown(() => m.renderSync(withLayout('grid')));
-    expect((e as NotLoadedError).missing).toEqual([{ kind: 'layout', name: 'grid' }]);
+    expect(missingOf(e)).toEqual([{ kind: 'layout', name: 'grid' }]);
     const r = await m.render('p', withLayout('grid'));
     expect(r.warnings).toEqual([]);
     expect(desc(r.svg)).toBe(BY_GRID);

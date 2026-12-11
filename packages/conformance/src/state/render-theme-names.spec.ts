@@ -9,7 +9,7 @@ const NAMES =
   /\.look\b|['"`]look['"`]|\.name\b|['"`](?:redux(?:-dark)?(?:-color)?|dark|forest|neutral|base|neo|classic)['"`]/;
 
 const strip = (source: string): string =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  source.replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceAll(/(^|[^:])\/\/.*$/gm, '$1');
 
 const dir = join(REPO_ROOT, 'packages/diagram-state/src/render');
 const files = [

@@ -157,7 +157,9 @@ describe('swimlane.curve is swimlane-beta’s own key, from any source (D761, #1
     paths(source(diagram, config));
 
   describe('swimlane-beta', () => {
-    expect(body).toMatch(/^swimlane-beta TD/);
+    it('uses a swimlane-beta TD body', () => {
+      expect(body).toMatch(/^swimlane-beta TD/);
+    });
 
     it('draws an initialize() swimlane.curve over a front-matter flowchart.curve', async () => {
       const drawn = await paths(source(body, { flowchart: curve('linear') }), {

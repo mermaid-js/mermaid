@@ -23,20 +23,20 @@ export function snapRoute(points: readonly RoutePoint[], grid = 1): Point[] {
     // Pop collinear and backtracked points first, then check for a duplicate, so a pop can
     // never leave `p` next to its own copy (review 4).
     for (;;) {
-      const last = out[out.length - 1];
-      const before = out[out.length - 2];
+      const last = out.at(-1);
+      const before = out.at(-2);
       if (!last || !before) break;
       if ((before.x === last.x) !== (last.x === p.x) || (before.y === last.y) !== (last.y === p.y))
         break;
       out.pop();
     }
-    const last = out[out.length - 1];
+    const last = out.at(-1);
     if (last && last.x === p.x && last.y === p.y) return;
     out.push(p);
   };
   for (const p of points) {
     const next = { x: cell(p.x, grid), y: cell(p.y, grid) };
-    const last = out[out.length - 1];
+    const last = out.at(-1);
     if (last && last.x !== next.x && last.y !== next.y)
       push(p.axis === 'v' ? { x: next.x, y: last.y } : { x: last.x, y: next.y });
     push(next);

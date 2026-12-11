@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { Style, type Measurer, type MeasuredLabel } from '@mermaid-js/core/text';
 import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
@@ -35,10 +34,12 @@ function lay(
   themeVariables: Record<string, unknown> = {}
 ): RadarLayout {
   return layoutRadar(m, {
-    config: { radar } as unknown as ResolvedConfig,
+    config: { radar },
     measurer: tenPx,
     theme: createTheme(spec, { themeVariables, diagram: plugin.theme }),
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
   });
 }
 
@@ -369,7 +370,7 @@ describe('radar layout: labels through the core label handler (#1368, #1394)', (
   const kinds = (src: string, markdownAlwaysOn = false) => {
     const { model: m } = parseRadar(src);
     const l = layoutRadar(m, {
-      config: { radar: {}, markdownAlwaysOn } as unknown as ResolvedConfig,
+      config: { radar: {}, markdownAlwaysOn },
       measurer: tenPx,
       theme: createTheme(spec, { diagram: plugin.theme }),
     });
@@ -431,7 +432,7 @@ describe('radar layout: labels through the core label handler (#1368, #1394)', (
       l.lines.flat().map((r) => [r.text, r.style & (Style.Bold | Style.Italic | Style.Mono)]);
     const { model: m } = parseRadar(chart('**t** _i_ `c`', '"**l** _i_ `c`"'));
     const l = layoutRadar(m, {
-      config: { radar: {}, markdownAlwaysOn: true } as unknown as ResolvedConfig,
+      config: { radar: {}, markdownAlwaysOn: true },
       measurer: tenPx,
       theme: createTheme(spec, { diagram: plugin.theme }),
     });
@@ -451,10 +452,12 @@ describe('radar layout: labels through the core label handler (#1368, #1394)', (
     const codes = (src: string, markdownAlwaysOn = false) => {
       const warnings: Warning[] = [];
       layoutRadar(parseRadar(src).model, {
-        config: { radar: {}, markdownAlwaysOn } as unknown as ResolvedConfig,
+        config: { radar: {}, markdownAlwaysOn },
         measurer: tenPx,
         theme: createTheme(spec, { diagram: plugin.theme }),
-        warn: (w) => warnings.push(w),
+        warn: (w) => {
+          warnings.push(w);
+        },
       });
       return warnings.map((w) => w.code);
     };

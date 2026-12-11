@@ -307,12 +307,23 @@ function expectRigidInterior(f: Fixture, candidate: Graph, delta: Point): void {
 type UnsafeChange = (e: Edge, block: Node) => void;
 
 const UNSAFE_INTERIORS: readonly (readonly [string, UnsafeChange])[] = [
-  ['incomplete', (e) => (e.points = e.points.slice(0, 1))],
-  ['detached', (e) => (e.points[0] = center(e.from))],
+  [
+    'incomplete',
+    (e) => {
+      e.points = e.points.slice(0, 1);
+    },
+  ],
+  [
+    'detached',
+    (e) => {
+      e.points[0] = center(e.from);
+    },
+  ],
   [
     'escaped',
-    (e) =>
-      (e.points = [e.points[0] as Point, P(750, -180), P(850, -180), e.points.at(-1) as Point]),
+    (e) => {
+      e.points = [e.points[0] as Point, P(750, -180), P(850, -180), e.points.at(-1) as Point];
+    },
   ],
   [
     'subpixel-escape',

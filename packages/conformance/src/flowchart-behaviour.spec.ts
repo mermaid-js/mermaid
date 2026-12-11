@@ -139,7 +139,7 @@ describe('flowchart render: per-subgraph palette colour (#86)', () => {
     Array.from({ length: n }, (_, i) => `  subgraph g${i}[G${i}]\n    n${i}\n  end`).join('\n');
   const paint = async (text: string, config: InitializeConfig = {}) => {
     const { tree } = await draw(text, {
-      config: { output: { cssVariables: false }, ...config } as InitializeConfig,
+      config: { output: { cssVariables: false }, ...config },
     });
     return (id: string) => {
       const el = byAst(tree, `s:${id}`)[0]!;
@@ -181,7 +181,7 @@ describe('flowchart render: per-subgraph palette colour (#86)', () => {
   it("colours a collapsed subgraph's card, separator and dots from its slot", async () => {
     const { tree } = await draw(
       'flowchart TD\n  subgraph a\n    x\n  end\n  subgraph grp[Group]\n    p\n  end\n  grp@{ view: collapsed }',
-      { config: { theme: 'redux-color', output: { cssVariables: false } } as InitializeConfig }
+      { config: { theme: 'redux-color', output: { cssVariables: false } } }
     );
     const node = byAst(tree, 's:grp')[0]!;
     expect(tree.getAttr(node, 'data-color-id')).toBe('color-1');
@@ -228,7 +228,7 @@ describe('flowchart render: per-subgraph palette colour (#86)', () => {
     const at = await paint(subgraphs(3), {
       theme: 'redux-color',
       themeVariables: { borderColorArray: ['#ff0000', '#0000ff'] },
-    } as InitializeConfig);
+    });
     expect([at('g0'), at('g1'), at('g2')].map((a) => [a.slot, a.stroke, a.fill])).toEqual([
       ['color-0', '#ff0000', FILL[0]],
       ['color-1', '#0000ff', FILL[1]],
@@ -240,7 +240,7 @@ describe('flowchart render: per-subgraph palette colour (#86)', () => {
     const at = await paint(subgraphs(2), {
       theme: 'default',
       themeVariables: { borderColorArray: ['#ff0000'] },
-    } as InitializeConfig);
+    });
     expect([at('g0').stroke, at('g1').stroke]).toEqual(['#ff0000', '#ff0000']);
   });
 
@@ -782,7 +782,7 @@ describe('flowchart render: drop shadow (#85)', () => {
 
   it('uses white at 6% in redux-dark-color', async () => {
     const { svg, tree } = await draw(SHAPES, {
-      config: { theme: 'redux-dark-color', output: { cssVariables: false } } as InitializeConfig,
+      config: { theme: 'redux-dark-color', output: { cssVariables: false } },
     });
     const values = new Set(shadowed(tree).map((n) => tree.getAttr(n, 'filter')));
     expect([...values]).toEqual([WHITE]);
@@ -908,7 +908,7 @@ describe('flowchart render: neo gradient (D182, #229)', () => {
       case 'polyline':
       case 'path': {
         const d = a('d') ?? a('points') ?? '';
-        if (/[AaHhVvSsTt]|[a-z]/.test(d.replace(/e-?\d/g, ''))) return false;
+        if (/[AaHhVvSsTt]|[a-z]/.test(d.replaceAll(/e-?\d/g, ''))) return false;
         const v = nums(d);
         xs = v.filter((_, i) => i % 2 === 0);
         ys = v.filter((_, i) => i % 2 === 1);
@@ -959,7 +959,7 @@ describe('flowchart render: neo gradient (D182, #229)', () => {
     ];
     const { tree } = await draw(
       ['flowchart LR', ...names.map((s, i) => `  n${i}@{ shape: ${s}, label: "x" }`)].join('\n'),
-      { config: { theme: 'neo', output: { cssVariables: false } } as InitializeConfig }
+      { config: { theme: 'neo', output: { cssVariables: false } } }
     );
     names.forEach((s, i) => {
       const kids = tree.children(byAst(tree, `n:n${i}`)[0]!);
@@ -971,7 +971,7 @@ describe('flowchart render: neo gradient (D182, #229)', () => {
 
   it('fills the fork and join bar plainly, never with the gradient', async () => {
     const { tree } = await draw('flowchart LR\n  a@{ shape: fork }\n  b@{ shape: join }', {
-      config: { theme: 'neo', output: { cssVariables: false } } as InitializeConfig,
+      config: { theme: 'neo', output: { cssVariables: false } },
     });
     for (const id of ['a', 'b']) {
       const bar = tree.children(byAst(tree, `n:${id}`)[0]!).find((c) => tree.tag(c) === 'rect')!;
@@ -995,7 +995,7 @@ describe('flowchart render: neo gradient (D182, #229)', () => {
     // A bounding-box gradient paints nothing on a line with no width or height, and v12 neo
     // fills no node part with the gradient.
     const { tree } = await draw(SHAPES, {
-      config: { theme: 'neo', output: { cssVariables: false } } as InitializeConfig,
+      config: { theme: 'neo', output: { cssVariables: false } },
     });
     const dot = tree.children(byAst(tree, 'n:F')[0]!).find((c) => tree.tag(c) === 'circle')!;
     expect(tree.getAttr(dot, 'fill')).toBe('#000000');
@@ -1030,7 +1030,7 @@ describe('flowchart render: neo gradient (D182, #229)', () => {
         '  end',
         '  style S stroke:#0000ff',
       ].join('\n'),
-      { config: { theme: 'neo', output: { cssVariables: false } } as InitializeConfig }
+      { config: { theme: 'neo', output: { cssVariables: false } } }
     );
     const stroke = (ast: string) => tree.getAttr(outlineOf(tree, byAst(tree, ast)[0]!), 'stroke');
     expect(stroke('n:A')).toBe('#ff0000');

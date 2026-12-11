@@ -31,7 +31,11 @@ describe('the render scan and the server discovery (D577)', () => {
     const root = scanFixtureWorkspace();
     const scan = await scanPlugins(root, { firstPartyIds: FIRST_PARTY_IDS });
     const log: string[] = [];
-    const facets = await discoverFacets(root, { log: (m) => log.push(m) });
+    const facets = await discoverFacets(root, {
+      log: (m) => {
+        log.push(m);
+      },
+    });
 
     const kept = scan.packages.filter((p) => !(p.package in RENDER_DROPS));
     expect(facets.map((f) => f.id)).toEqual(kept.map((p) => p.manifest.id));
@@ -47,7 +51,11 @@ describe('the render scan and the server discovery (D577)', () => {
   it('skip the same packages: autoload on a mermaid instance drops what the server drops', async () => {
     const root = scanFixtureWorkspace();
     const log: string[] = [];
-    await discoverFacets(root, { log: (m) => log.push(m) });
+    await discoverFacets(root, {
+      log: (m) => {
+        log.push(m);
+      },
+    });
     const warnings = await autoload(createMermaid(), { root });
     const dropped = (names: Iterable<string>) => [...new Set(names)].sort();
     expect(dropped(warnings.flatMap((w) => ('package' in w ? [w.package] : [])))).toEqual(
@@ -58,7 +66,11 @@ describe('the render scan and the server discovery (D577)', () => {
   it('agree on the cases where the old server scan did not', async () => {
     const root = scanFixtureWorkspace();
     const log: string[] = [];
-    const facets = await discoverFacets(root, { log: (m) => log.push(m) });
+    const facets = await discoverFacets(root, {
+      log: (m) => {
+        log.push(m);
+      },
+    });
     const byId = new Map(facets.map((f) => [f.id, f]));
     // A module named `..detector.js` is inside its package.
     expect(byId.has('dotted')).toBe(true);

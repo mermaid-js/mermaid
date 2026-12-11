@@ -57,8 +57,8 @@ describe('cynefin language facet', () => {
     const text = `${H}  title T\n  complex "a"\n  complex --> clear : "x"\n  accDescr: d\n`;
     const result = cynefinLanguage.parse(text, { keepTokens: true });
     expect(result.diagnostics).toEqual([]);
-    const kinds = [...result.tokens!.kind.slice(0, result.tokens!.length)];
-    expect(kinds.map((k) => cynefinLanguage.categories[k])).not.toContain(undefined);
+    const kinds = result.tokens!.kind.slice(0, result.tokens!.length);
+    expect(Array.from(kinds, (k) => cynefinLanguage.categories[k])).not.toContain(undefined);
     expect(result.symbols.map((s) => `${s.kind}:${s.name}:${s.role}`)).toEqual([
       'domain:complex:def',
       'domain:complex:ref',

@@ -106,10 +106,10 @@ describe('layoutSync', () => {
   describe('schedules nothing', () => {
     const scheduled: string[] = [];
     const spy = (name: 'setTimeout' | 'setInterval' | 'setImmediate' | 'queueMicrotask') =>
-      vi.spyOn(globalThis, name).mockImplementation(((..._args: unknown[]) => {
+      vi.spyOn(globalThis, name).mockImplementation((..._args: unknown[]) => {
         scheduled.push(name);
         return 0;
-      }) as never);
+      });
 
     afterEach(() => {
       vi.restoreAllMocks();
@@ -131,7 +131,7 @@ describe('layoutSync', () => {
       const fresh = await import('./sync.ts');
       for (const { input } of graphs) fresh.layoutSync(structuredClone(input));
       // GWT reports uncaught errors with setTimeout(throw); a thrown layout must not reach it.
-      expect(() => fresh.layoutSync(bad())).toThrow();
+      expect(() => fresh.layoutSync(bad())).toThrow(/Referenced shape does not exist: missing/);
       expect(scheduled).toEqual([]);
       vi.restoreAllMocks();
       expect(process.getActiveResourcesInfo().filter((r) => r === 'Timeout')).toEqual(before);

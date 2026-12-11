@@ -348,8 +348,15 @@ function polygon(b: PathBuilder, points: readonly Point[]): void {
     const [x1, y1] = points[(i + 1) % points.length] as Point;
     area += x0 * y1 - x1 * y0;
   }
-  const ordered = area < 0 ? [...points].reverse() : points;
-  ordered.forEach(([x, y], i) => (i === 0 ? b.moveTo(x, y) : b.lineTo(x, y)));
+  trace(b, area < 0 ? [...points].reverse() : points);
+}
+
+/** `points` as one closed subpath, in their order. */
+function trace(b: PathBuilder, points: readonly Point[]): void {
+  points.forEach(([x, y], i) => {
+    if (i === 0) b.moveTo(x, y);
+    else b.lineTo(x, y);
+  });
   b.close();
 }
 
@@ -732,8 +739,7 @@ function pathLeaf(leaf: Leaf): void {
       for (const poly of flatten(segs, m)) {
         const cut = clipPolygon(poly, clip);
         if (cut.length < 3) continue;
-        cut.forEach(([x, y], i) => (i === 0 ? b.moveTo(x, y) : b.lineTo(x, y)));
-        b.close();
+        trace(b, cut);
       }
     });
   }

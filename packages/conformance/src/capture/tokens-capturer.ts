@@ -179,11 +179,13 @@ function extraOf(type: string) {
   return found;
 }
 
-async function captureDefaultChevrotain(type: string, source: string): Promise<CapturedTokens> {
+function captureDefaultChevrotain(type: string, source: string): Promise<CapturedTokens> {
   const row = langiumRow(type);
   if (row !== undefined) return captureLangium(row, source);
   if (type === 'usecase') return captureUsecase(source);
-  throw new Error(`${type}: no v12 lexer (no row of JISON_TYPES or LANGIUM_LEXERS)`);
+  return Promise.reject(
+    new Error(`${type}: no v12 lexer (no row of JISON_TYPES or LANGIUM_LEXERS)`)
+  );
 }
 
 async function captureChevrotain(

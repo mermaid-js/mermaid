@@ -80,7 +80,9 @@ function scoreCandidate(
     const score = frameScore(trial.frame, trial.packedWithCurr, guard);
     return usableScore(score) ? score : undefined;
   } finally {
-    currPacking.forEach((n, k) => Object.assign(n.topLeft as Point, saved[k]));
+    currPacking.forEach((n, k) => {
+      Object.assign(n.topLeft as Point, saved[k]);
+    });
   }
 }
 

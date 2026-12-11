@@ -148,7 +148,7 @@ async function load(type: JisonType, descriptor: JisonTypeDescriptor): Promise<J
     captured = undefined;
     await oracle.parse(source);
     // Set by the wrapped setInput during the parse.
-    return captured as string | undefined;
+    return captured;
   };
   // eslint-disable-next-line @typescript-eslint/unbound-method -- called with jison's lexer as `this`
   const lex = lexer.lex;
@@ -198,7 +198,16 @@ async function load(type: JisonType, descriptor: JisonTypeDescriptor): Promise<J
 
   function tokensOf(input: string, options: TokensOptions = {}): JisonToken[] {
     const listeners: ((name: string, image: string) => void)[] = [];
-    setInput(input, yy({ db, lexer, onToken: (listener) => listeners.push(listener) }));
+    setInput(
+      input,
+      yy({
+        db,
+        lexer,
+        onToken: (listener) => {
+          listeners.push(listener);
+        },
+      })
+    );
     const restore = options.rules ? replaceRules(lexer, options.rules) : undefined;
     const out: JisonToken[] = [];
     try {

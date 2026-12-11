@@ -38,15 +38,14 @@ export function edgeIsStraightGuarded(edge: Edge, guard: RouteWorkGuard): boolea
 
 function endsAt(edge: Edge, point: Point): boolean {
   return (
-    nonNilEquals(edge.points[0] as Point, point) ||
-    nonNilEquals(edge.points[edge.points.length - 1] as Point, point)
+    nonNilEquals(edge.points[0] as Point, point) || nonNilEquals(edge.points.at(-1) as Point, point)
   );
 }
 
 /** Go's `edgeHasOverlappingEndGuarded`: another edge of an end node ends where this one does. */
 export function edgeHasOverlappingEndGuarded(edge: Edge, guard: RouteWorkGuard): boolean {
   const start = edge.points[0] as Point;
-  const end = edge.points[edge.points.length - 1] as Point;
+  const end = edge.points.at(-1) as Point;
   for (const fromEdge of edge.from.edges) {
     guard.step();
     if (fromEdge !== edge && endsAt(fromEdge, start)) return true;
@@ -85,7 +84,7 @@ function sameArrowheads(edge: Edge, other: Edge): boolean {
 }
 
 function lastPoint(edge: Edge): Point {
-  return edge.points[edge.points.length - 1] as Point;
+  return edge.points.at(-1) as Point;
 }
 
 /**
@@ -146,7 +145,7 @@ function moveLabelInward(edge: Edge, order: readonly Edge[], guard: RouteWorkGua
   }
   if (currentIndex === 0 || currentIndex === order.length - 1) return;
   const first = order[0] as Edge;
-  const last = order[order.length - 1] as Edge;
+  const last = order.at(-1) as Edge;
   if (first.label !== undefined && last.label !== undefined) return;
   guard.step();
   if (last.label === undefined) tradeRoutes(edge, last, guard);

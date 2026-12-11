@@ -16,9 +16,9 @@ const ALLOWED: Readonly<Record<string, string>> = {
 
 const DIR = join(REPO_ROOT, 'packages/diagram-mindmap/src/layout');
 // The table, the outlines' proportions, test fixtures and specs are not layout code.
-const EXEMPT = ['metrics.ts', 'outline.ts', 'fixtures.ts'];
+const EXEMPT: ReadonlySet<string> = new Set(['metrics.ts', 'outline.ts', 'fixtures.ts']);
 const SOURCES = readdirSync(DIR).filter(
-  (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts') && !EXEMPT.includes(f)
+  (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts') && !EXEMPT.has(f)
 );
 
 describe('mindmap layout', () => {

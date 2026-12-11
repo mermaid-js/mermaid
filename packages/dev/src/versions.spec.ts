@@ -16,7 +16,9 @@ function get(path: string, port = PORT): Promise<{ status: number; body: string 
     const req = request({ host: '127.0.0.1', port, path }, (res) => {
       let text = '';
       res.setEncoding('utf8');
-      res.on('data', (chunk: string) => (text += chunk));
+      res.on('data', (chunk: string) => {
+        text += chunk;
+      });
       res.on('end', () => resolve({ status: res.statusCode ?? 0, body: text }));
     });
     req.on('error', reject);
@@ -46,7 +48,9 @@ describe('GET /dev/api/versions', () => {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify(DOCUMENT));
     });
-    await new Promise<void>((done) => registry.listen(0, '127.0.0.1', done));
+    await new Promise<void>((done) => {
+      registry.listen(0, '127.0.0.1', done);
+    });
     registryUrl = `http://127.0.0.1:${(registry.address() as AddressInfo).port}`;
   };
   const stopRegistry = (): Promise<void> =>

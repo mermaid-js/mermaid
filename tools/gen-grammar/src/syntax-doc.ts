@@ -22,7 +22,7 @@ export function ebnfText(e: Expr, top = true): string {
   }
 }
 
-const cell = (s: string) => s.replace(/\|/g, '\\|');
+const cell = (s: string) => s.replaceAll('|', '\\|');
 
 function action(r: LexRule): string {
   return r.actions
@@ -67,7 +67,7 @@ export function syntaxDoc(g: Grammar, title: string, source: string): string {
   out.push('| Modes | Token | Pattern | Action | Doc |', '| --- | --- | --- | --- | --- |');
   for (const r of g.lexRules) {
     const pattern = r.pattern.length > 80 ? `${r.pattern.slice(0, 77)}…` : r.pattern;
-    const doc = (r.doc ?? '').replace(/\s+/g, ' ');
+    const doc = (r.doc ?? '').replaceAll(/\s+/g, ' ');
     out.push(
       `| ${cell(r.modes.join(', '))} | ${r.name ?? '—'} | \`${cell(pattern)}\` | ${cell(action(r))} | ${cell(doc)} |`
     );

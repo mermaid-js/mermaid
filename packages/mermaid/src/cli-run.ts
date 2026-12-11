@@ -302,7 +302,7 @@ function asUsage<T>(step: () => T, is: (e: unknown) => boolean): T {
 /** `value` as JSON, with a list of names on one line, as Prettier writes it. */
 function json(value: unknown): string {
   const oneLine = (_: string, names: string): string => `[${names.split(/,\s+/).join(', ')}]`;
-  return `${JSON.stringify(value, null, 2).replace(/\[\s+("[^\]]*")\s+\]/g, oneLine)}\n`;
+  return `${JSON.stringify(value, null, 2).replaceAll(/\[\s+("[^\]]*")\s+\]/g, oneLine)}\n`;
 }
 
 /** `mermaid font-table`: the generator and core's check load only for this command (D895). */

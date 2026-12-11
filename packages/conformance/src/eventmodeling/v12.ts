@@ -34,7 +34,7 @@ const RE_PLACEHOLDER = /ﬂ°(°?)(\w+)¶ß/g;
 
 /** v12's text as a browser drew it: its placeholders as their characters. */
 export const d = (text: string): string =>
-  text.replace(RE_PLACEHOLDER, (_, hash: string, name: string) =>
+  text.replaceAll(RE_PLACEHOLDER, (_, hash: string, name: string) =>
     decodeHTMLStrict(`&${hash ? '#' : ''}${name};`)
   );
 
@@ -65,7 +65,7 @@ export interface EventModelSnapshot {
 }
 
 /** Every blank run as one space, trimmed: text as a browser lays it out. */
-export const plain = (text: string): string => text.replace(/\s+/g, ' ').trim();
+export const plain = (text: string): string => text.replaceAll(/\s+/g, ' ').trim();
 
 // ---- v12's AST (Langium, `@mermaid-js/parser@2.0.1`) ----------------------------------------
 
@@ -115,11 +115,11 @@ interface EventModelingDbV12 {
 /** A box's HTML as plain text (see the module comment). */
 export function boxText(html: string): string {
   const text = html
-    .replace(/<\/?b>/g, '')
+    .replaceAll(/<\/?b>/g, '')
     .replace(/<code[^>]*>/, '')
     .replace(/<\/code>$/, '')
-    .replace(/<br\/>/g, ' ')
-    .replace(/&nbsp;/g, ' ');
+    .replaceAll('<br/>', ' ')
+    .replaceAll('&nbsp;', ' ');
   return plain(d(text));
 }
 
@@ -151,7 +151,7 @@ function minIndent(lines: readonly string[]): number {
  * quotes.
  */
 export function blockText(raw: string): string {
-  const lines = trimmedBlankLines(unwrappedBlock(raw).replace(/\r/g, '').split('\n'));
+  const lines = trimmedBlankLines(unwrappedBlock(raw).replaceAll('\r', '').split('\n'));
   const indent = minIndent(lines);
   return lines.map((line) => line.slice(Math.min(indent, line.length)).trimEnd()).join('\n');
 }
@@ -165,15 +165,15 @@ const TITLE = /title([\t ][^\n\r]*|)/;
 export function converted(raw: string, regex: RegExp): string {
   const match = regex.exec(raw);
   if (!match) return raw;
-  if (match[1] !== undefined) return match[1].trim().replace(/[\t ]{2,}/gm, ' ');
+  if (match[1] !== undefined) return match[1].trim().replaceAll(/[\t ]{2,}/gm, ' ');
   if (match[2] !== undefined) {
     return (
       match[2]
-        .replace(/^\s*/gm, '')
+        .replaceAll(/^\s*/gm, '')
         // eslint-disable-next-line mermaid/no-nested-quantifier -- v12's regex byte for byte (dev-only reference)
-        .replace(/\s+$/gm, '')
-        .replace(/[\t ]{2,}/gm, ' ')
-        .replace(/[\n\r]{2,}/gm, '\n')
+        .replaceAll(/\s+$/gm, '')
+        .replaceAll(/[\t ]{2,}/gm, ' ')
+        .replaceAll(/[\n\r]{2,}/gm, '\n')
     );
   }
   return raw;

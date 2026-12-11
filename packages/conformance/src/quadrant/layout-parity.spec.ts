@@ -172,7 +172,9 @@ function flatten(value: unknown, path = '', out: Flat = {}): Flat {
   if (value === null || typeof value !== 'object') out[path] = value as number | string;
   else if (Array.isArray(value)) {
     out[`${path}.length`] = value.length;
-    value.forEach((v, i) => flatten(v, `${path}[${i}]`, out));
+    value.forEach((v, i) => {
+      flatten(v, `${path}[${i}]`, out);
+    });
   } else for (const [k, v] of Object.entries(value)) flatten(v, path ? `${path}.${k}` : k, out);
   return out;
 }
@@ -215,9 +217,9 @@ describe('quadrant layout parity with v12 getQuadrantData()', () => {
         continue;
       }
       const warnings: Warning[] = [];
-      const layout = layoutQuadrant(model(item.source), v13QuadrantConfig(item.source), (w) =>
-        warnings.push(w)
-      );
+      const layout = layoutQuadrant(model(item.source), v13QuadrantConfig(item.source), (w) => {
+        warnings.push(w);
+      });
       for (const d of differences(v13Shape(layout), v12Shape(v12.data)))
         problems.push(`${item.id}: ${d}`);
       for (const v of quadrantLayoutViolations(layout)) problems.push(`${item.id}: ${v}`);
@@ -229,9 +231,9 @@ describe('quadrant layout parity with v12 getQuadrantData()', () => {
   it('leaves out the point v12 drew at x = 2455 (0x5), and keeps v12 for the rest (D226)', () => {
     const source = D226_SOURCE;
     const warnings: Warning[] = [];
-    const layout = layoutQuadrant(model(source), v13QuadrantConfig(source), (w) =>
-      warnings.push(w)
-    );
+    const layout = layoutQuadrant(model(source), v13QuadrantConfig(source), (w) => {
+      warnings.push(w);
+    });
     const v12Points = V12_D226.points;
     expect(v12Points[0]!.x).toBeCloseTo(2455, 2);
     expect(warnings.map((w) => [w.code, w.astIds])).toEqual([

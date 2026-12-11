@@ -36,7 +36,7 @@ export function speaker(ctx: Pick<UsecaseRenderContext, 'config' | 'measurer'>):
     return lines
       .map((runs) => {
         const line = runs.map((r) => r.text).join('');
-        return type === 'markdown' ? line.replace(/\s+/g, ' ').trim() : line;
+        return type === 'markdown' ? line.replaceAll(/\s+/g, ' ').trim() : line;
       })
       .join('\n');
   };

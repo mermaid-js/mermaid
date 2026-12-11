@@ -282,7 +282,9 @@ async function source(
     all: statements(parsed.ast.children),
     shapeAliases: new Set(model.shapes.map((x) => x.alias)),
     n,
-    fail: (what) => n.problems.push(`${item.id}: ${what}`),
+    fail: (what) => {
+      n.problems.push(`${item.id}: ${what}`);
+    },
   };
 }
 

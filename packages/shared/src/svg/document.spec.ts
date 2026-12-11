@@ -126,7 +126,9 @@ describe('render helpers', () => {
         ['a', ['font-family:Georgia']],
         ['b', ['bold', 'fill:rgb(255', ' 0', ' 0)']],
       ]),
-      (w) => warnings.push(w.code)
+      (w) => {
+        warnings.push(w.code);
+      }
     );
     const { shape, text } = styleOf(['a', 'b'], ['stroke:rgb(0', ' 0', ' 0)']);
     expect(text).toMatchObject({ 'font-family': 'Georgia' });

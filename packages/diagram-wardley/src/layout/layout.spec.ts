@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import type { Measurer } from '@mermaid-js/core/text';
 import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
@@ -35,10 +34,12 @@ function lay(
   const errors = diagnostics.filter((d) => d.severity === 'error');
   if (errors.length > 0) throw new Error(errors.map((d) => d.message).join('; '));
   return layoutWardley(model, {
-    config: { ...top, 'wardley-beta': section } as unknown as ResolvedConfig,
+    config: { ...top, 'wardley-beta': section },
     measurer: tenPx,
     theme,
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
   });
 }
 
@@ -337,10 +338,12 @@ describe('wardley layout: links and trends (:382-582)', () => {
     layoutWardley(
       { ...model, warnings: [] },
       {
-        config: {} as unknown as ResolvedConfig,
+        config: {},
         measurer: tenPx,
         theme,
-        warn: (w) => warnings.push(w),
+        warn: (w) => {
+          warnings.push(w);
+        },
       }
     );
     expect(warnings.map((w) => [w.code, w.astIds])).toEqual([

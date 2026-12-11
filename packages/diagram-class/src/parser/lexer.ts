@@ -77,7 +77,7 @@ class ClassLexer {
     for (let done = false; !done; ) {
       if (p >= n) done = true;
       const before = p;
-      const mode = probe ? (S_NAMES[this.stack[this.stack.length - 1] ?? 0] ?? '') : '';
+      const mode = probe ? (S_NAMES[this.stack.at(-1) ?? 0] ?? '') : '';
       const at = this.step(p);
       if (at >= 0) p = at;
       else if (p < n) {
@@ -90,11 +90,7 @@ class ClassLexer {
       }
       probe?.lexed(this.sourceStart(before), this.sourceStart(p), mode);
     }
-    probe?.lexed(
-      this.src.length,
-      this.src.length,
-      S_NAMES[this.stack[this.stack.length - 1] ?? 0] ?? ''
-    );
+    probe?.lexed(this.src.length, this.src.length, S_NAMES[this.stack.at(-1) ?? 0] ?? '');
     this.trivia(this.src.length + 1);
     const tokens = this.w.finish(this.src);
     this.starts.push(this.v12.length);
@@ -109,7 +105,7 @@ class ClassLexer {
 
   /** Apply the first matching rule of the current state at `p`: the new offset, or -1. */
   private step(p: number): number {
-    const state = this.stack[this.stack.length - 1] ?? S.INITIAL;
+    const state = this.stack.at(-1) ?? S.INITIAL;
     for (const k of rulesAt(state, this.scan.text.charCodeAt(p))) {
       const rule = RULES[k] as Rule;
       const e = rule.match(this.scan, p);

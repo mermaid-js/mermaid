@@ -60,8 +60,20 @@ describe('block SVG structure (v12 class names)', () => {
       .filter((t) => t.includes('class="label-container"'))
       .map((t) => /^<([a-z]+)/.exec(t)![1]);
     expect(shapes).toEqual([
-      ...['rect', 'rect', 'rect', 'rect', 'path', 'circle', 'circle', 'polygon'],
-      ...['polygon', 'polygon', 'polygon', 'polygon', 'polygon', 'polygon'],
+      'rect',
+      'rect',
+      'rect',
+      'rect',
+      'path',
+      'circle',
+      'circle',
+      'polygon',
+      'polygon',
+      'polygon',
+      'polygon',
+      'polygon',
+      'polygon',
+      'polygon',
     ]);
     // Round's radius, stadium's half height.
     const rects = tags(svg).filter((t) => t.startsWith('<rect class="label-container"'));

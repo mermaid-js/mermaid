@@ -193,7 +193,7 @@ describe('radar parser on the fixtures', () => {
   });
 
   it('maps ranges to the source through CRLF, comments and directives', () => {
-    const src = fixture('parser-source-ranges').replace(/\n/g, '\r\n');
+    const src = fixture('parser-source-ranges').replaceAll('\n', '\r\n');
     const { ast, diagnostics } = parse(src);
     expect(diagnostics).toEqual([]);
     expect(ast.children.map((n) => src.slice(n.range.start, n.range.end))).toEqual([

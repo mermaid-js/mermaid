@@ -92,10 +92,7 @@ async function mathjaxSvgs(): Promise<string[]> {
 }
 
 /** Draws both SVGs at 4× on canvases in the page and counts pixels whose coverage differs. */
-async function pixelDiff(
-  page: Page,
-  pairs: { ours: string; theirs: string; w: number; h: number }[]
-) {
+function pixelDiff(page: Page, pairs: { ours: string; theirs: string; w: number; h: number }[]) {
   return page.evaluate(async (list) => {
     const SCALE = 4;
     const draw = async (svg: string, w: number, h: number) => {
@@ -180,7 +177,7 @@ async function main() {
   });
 
   const rows = node.map(
-    (r) => ({ tex: r.tex, node: Number(r.medianMs.toFixed(3)) }) as Record<string, unknown>
+    (r): Record<string, unknown> => ({ tex: r.tex, node: Number(r.medianMs.toFixed(3)) })
   );
   for (const type of [chromium, firefox, webkit]) {
     let browser;
@@ -213,11 +210,15 @@ async function main() {
       differentFromNode: formulas.filter((_, i) => !same[i]),
       medianMsSum: result.reduce((s, r) => s + r.medianMs, 0),
     });
-    result.forEach((r, i) => (rows[i]![type.name()] = Number(r.medianMs.toFixed(3))));
+    result.forEach((r, i) => {
+      rows[i]![type.name()] = Number(r.medianMs.toFixed(3));
+    });
     if (type === chromium) {
       await page.evaluate('globalThis.__name = (f) => f');
       const diffs = await pixelDiff(page, pairs);
-      diffs.forEach((d, i) => (rows[i]!.pixelDiff = d));
+      diffs.forEach((d, i) => {
+        rows[i]!.pixelDiff = d;
+      });
     }
     await browser.close();
   }

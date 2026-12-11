@@ -40,17 +40,13 @@ const withoutGrid = (source: string, keys: RegExp): string =>
 const lines = (svg: string): string[] =>
   [
     // A line in an edge's group (flowchart, class, state, ER, use case) …
-    ...[
-      ...svg.matchAll(/<g class="(?:edge|transition|relationship)[^"]*"[^>]*><path d="([^"]+)"/g),
-    ],
+    ...svg.matchAll(/<g class="(?:edge|transition|relationship)[^"]*"[^>]*><path d="([^"]+)"/g),
     // … a line with its classes after its data (mindmap) …
-    ...[...svg.matchAll(/<path d="([^"]+)"[^>]* class="edge /g)],
+    ...svg.matchAll(/<path d="([^"]+)"[^>]* class="edge /g),
     // … or a line that carries the edge's classes itself (agentflow, requirement, JSON).
-    ...[
-      ...svg.matchAll(
-        /<path class="[^"]*(?:flowchart-link|relationshipLine|mindmap-edge|json-edge)[^"]*"[^>]* d="([^"]+)"/g
-      ),
-    ],
+    ...svg.matchAll(
+      /<path class="[^"]*(?:flowchart-link|relationshipLine|mindmap-edge|json-edge)[^"]*"[^>]* d="([^"]+)"/g
+    ),
   ].map((m) => m[1]!);
 
 async function render(source: string) {

@@ -55,7 +55,7 @@ describe('timelines through the public API (#315)', () => {
     const m = createMermaid();
     expect(m.detectType('  timeline TD\n  2002 : a')).toBe('timeline');
     // Case-sensitive, as v12's detector.
-    expect(() => m.detectType('Timeline\n  2002 : a')).toThrow();
+    expect(() => m.detectType('Timeline\n  2002 : a')).toThrow(/No diagram type detected/);
   });
 
   it('supports svg only: ascii is refused with UnsupportedFormatError (D216)', async () => {
@@ -285,7 +285,7 @@ describe("timeline under theme: 'auto' (spec #291 T4)", () => {
 
 /** The text of the drawn title (`text.timeline-title`), or undefined when none is drawn. */
 const drawnTitle = (svg: string): string | undefined =>
-  /<text class="timeline-title"[^>]*>(.*?)<\/text>/.exec(svg)?.[1]?.replace(/<[^>]*>/g, '');
+  /<text class="timeline-title"[^>]*>(.*?)<\/text>/.exec(svg)?.[1]?.replaceAll(/<[^>]*>/g, '');
 
 describe('timeline title precedence (D218)', () => {
   const FM = '---\ntitle: From front matter\n---\n';

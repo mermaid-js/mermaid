@@ -35,7 +35,7 @@ function textsOf(svg: string): string[] {
     const spans = [...(body as string).matchAll(/<tspan\b[^>]*>([^<]*)<\/tspan>/g)].map(
       (m) => m[1] as string
     );
-    out.push(spans.length > 0 ? spans.join(' / ') : (body as string).replace(/<[^>]*>/g, ''));
+    out.push(spans.length > 0 ? spans.join(' / ') : (body as string).replaceAll(/<[^>]*>/g, ''));
   }
   return out;
 }
@@ -131,6 +131,8 @@ describe('flowchart and swimlane-beta keep a long word whole and widen the node 
     const svg = await svgOf(fixture('kanban/nightly-check/long-words.mmd'));
     const texts = textsOf(svg);
     expect(texts).not.toContain(LONG_WORD);
-    expect(texts.some((t) => t.includes(' / ') && t.replace(/ \/ /g, '') === LONG_WORD)).toBe(true);
+    expect(texts.some((t) => t.includes(' / ') && t.replaceAll(' / ', '') === LONG_WORD)).toBe(
+      true
+    );
   });
 });

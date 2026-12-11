@@ -37,7 +37,7 @@ interface Built extends LoadedGrammar {
 const cache = new Map<RailroadNotation, Built>();
 
 /** A kind key or grammar terminal name reduced for matching: `ACC_TITLE` ~ `AccTitle`. */
-const fold = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+const fold = (name: string) => name.toLowerCase().replaceAll(/[^a-z0-9]/g, '');
 
 export function railroadGrammar(notation: RailroadNotation): Built {
   let built = cache.get(notation);

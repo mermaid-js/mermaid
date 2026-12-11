@@ -65,7 +65,8 @@ beforeAll(async () => {
       try {
         const prepared = await m.prepare(item.source, { id: PREFIX });
         const { svg } = m.renderSync(item.source, { id: PREFIX });
-        expect(prepared.diagramType, item.id).toBe('timeline');
+        if (prepared.diagramType !== 'timeline')
+          throw new Error(`${item.id}: detected as ${prepared.diagramType}, not timeline`);
         cases.push({
           id: `${item.id} ${theme}`,
           theme,
@@ -187,7 +188,7 @@ describe('timeline render properties over the parsed corpus', () => {
 describe('timeline AST round-trip over the parsed corpus (R-PARSE-8)', () => {
   it('maps each section, period and event node to exactly one data-ast element of its kind', () => {
     for (const c of cases) {
-      const index = astIndex(c.ast as AstNode);
+      const index = astIndex(c.ast);
       const seen = new Map<string, SvgElement[]>();
       for (const el of c.tree.find((n, t) => t.getAttr(n, 'data-ast') !== undefined)) {
         const id = c.tree.getAttr(el, 'data-ast')!;
@@ -204,7 +205,7 @@ describe('timeline AST round-trip over the parsed corpus (R-PARSE-8)', () => {
         const { start, end } = node!.range;
         expect(start >= 0 && end >= start && end <= c.source.length, `${c.id}: ${id}`).toBe(true);
         // The text, compared without punctuation: v12 encodes entities (`#lt;` is `&lt;`).
-        const bare = (t: string): string => t.replace(/\W+/g, '');
+        const bare = (t: string): string => t.replaceAll(/\W+/g, '');
         const text = bare((node as AstNode & { text: string }).text);
         expect(bare(c.source.slice(start, end)), `${c.id}: ${id}`).toContain(text);
       }

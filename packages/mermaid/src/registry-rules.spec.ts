@@ -59,7 +59,10 @@ const found = (pkg: string, plugin: ExternalDiagram): DiscoveredPlugin => ({
   plugin,
 });
 
-const tick = () => new Promise((r) => setTimeout(r, 0));
+const tick = () =>
+  new Promise((r) => {
+    setTimeout(r, 0);
+  });
 
 /** An extension by manifest, whose entry `load` gives. */
 const extensionByManifest = (id: string, load: () => Promise<unknown>): ExternalDiagram => ({
@@ -89,7 +92,9 @@ describe('detection order (D166, D588)', () => {
   it('keeps the order of the calls when an earlier call registers after a later one', async () => {
     const m = createMermaid();
     let open!: () => void;
-    const gate = new Promise<void>((r) => (open = r));
+    const gate = new Promise<void>((r) => {
+      open = r;
+    });
     // The diagram of the first call waits for the slow extension entry before it.
     const first = addDiscovered(m, [
       found(
@@ -317,7 +322,9 @@ describe('review fixes', () => {
   it('tells the package an earlier call displaces when it registers after a later one', async () => {
     const m = createMermaid();
     let open!: () => void;
-    const gate = new Promise<void>((r) => (open = r));
+    const gate = new Promise<void>((r) => {
+      open = r;
+    });
     const first = addDiscovered(m, [
       found(
         'pkg-z',
@@ -369,7 +376,9 @@ describe('review fixes', () => {
         return layered(graph, ctx);
       };
     let release!: () => void;
-    const gate = new Promise<void>((r) => (release = r));
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
     await addDiscovered(m, [
       {
         kind: 'layout',
@@ -412,7 +421,9 @@ describe('integration review fixes (#218)', () => {
   it('renders after the limit when an extension entry stalls; it registers when it settles', async () => {
     const m = createMermaid();
     let settle!: (module: unknown) => void;
-    const entry = new Promise((r) => (settle = r));
+    const entry = new Promise((r) => {
+      settle = r;
+    });
     void addDiscovered(
       m,
       [
@@ -440,7 +451,9 @@ describe('integration review fixes (#218)', () => {
     const m = createMermaid();
     const started: string[] = [];
     let open!: () => void;
-    const gate = new Promise<void>((r) => (open = r));
+    const gate = new Promise<void>((r) => {
+      open = r;
+    });
     const slow = (id: string) =>
       extensionByManifest(id, async () => {
         started.push(id);

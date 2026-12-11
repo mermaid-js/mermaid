@@ -86,8 +86,11 @@ interface Setting {
   last: ReadonlySet<string>;
 }
 
-/** v12's `parseInt` (no radix, as `c4Db.ts` called it: `0x10` reads 16). */
-const toInt = (text: string): number => parseInt(text);
+/**
+ * v12's `parseInt` with no radix, as `c4Db.ts` called it: `0x10` reads 16. That call reads a
+ * `0x` prefix after the leading blanks and an optional sign as hexadecimal, and decimal otherwise.
+ */
+const toInt = (text: string): number => parseInt(text, /^\s*[-+]?0x/i.test(text) ? 16 : 10);
 
 /** `%`, `>`, `@` and `#` percent-encoded. */
 const esc = /* @__PURE__ */ idEscaper();
@@ -566,7 +569,8 @@ export class C4Builder {
     this.ref(to.value, to);
     // Every relation between the pair written so far (#680), listed before any is styled: a
     // `$from` or `$to` among the arguments moves each out of that list.
-    for (const i of [...(this.relationIndex.get(from.value)?.get(to.value) ?? [])]) {
+    const listed = [...(this.relationIndex.get(from.value)?.get(to.value) ?? [])];
+    for (const i of listed) {
       const item: Item = { type: 'relation', bag: this.relations[i] as OpenRelation, index: i };
       this.rest(item, args, { table: REL_STYLE, from: 2, to: 4 });
       this.relStyleOffsets(item, args);

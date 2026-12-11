@@ -22,7 +22,9 @@ function get(path: string, port = PORT): Promise<{ status: number; type: string;
     request({ host: '127.0.0.1', port, path }, (res) => {
       let body = '';
       res.setEncoding('utf8');
-      res.on('data', (chunk: string) => (body += chunk));
+      res.on('data', (chunk: string) => {
+        body += chunk;
+      });
       res.on('end', () =>
         resolve({ status: res.statusCode ?? 0, type: res.headers['content-type'] ?? '', body })
       );
@@ -43,7 +45,9 @@ function raw(path: string, headers: Record<string, string> = {}, port = PORT): P
   return new Promise((resolve, reject) => {
     request({ host: '127.0.0.1', port, path, headers }, (res) => {
       const chunks: Buffer[] = [];
-      res.on('data', (chunk: Buffer) => chunks.push(chunk));
+      res.on('data', (chunk: Buffer) => {
+        chunks.push(chunk);
+      });
       res.on('end', () =>
         resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) })
       );
@@ -120,7 +124,9 @@ function events(port: number): Promise<Events> {
               done(d);
             });
           }),
-        close: () => res.destroy(),
+        close: () => {
+          res.destroy();
+        },
       });
     });
     req.on('error', reject);
@@ -218,7 +224,12 @@ describe('the dev bundle', () => {
       expect(bundle.STAGE_TIMING).toBe(true);
       const stages: string[] = [];
       let tick = 0;
-      bundle.installStageClock({ now: () => ++tick, record: (stage) => stages.push(stage) });
+      bundle.installStageClock({
+        now: () => ++tick,
+        record: (stage) => {
+          stages.push(stage);
+        },
+      });
       await bundle.createMermaid().render('timing', 'flowchart LR\n  A --> B\n');
       expect([...new Set(stages)].sort()).toEqual(['layout', 'parse', 'serialise']);
     } finally {
@@ -308,7 +319,9 @@ describe('the page build', () => {
     writeFileSync(probe, "document.title = 'after';\n");
     // esbuild's serve rebuilt on any request that came more than a moment after its last
     // build, which would serve 'after' here.
-    await new Promise((done) => setTimeout(done, 500));
+    await new Promise((done) => {
+      setTimeout(done, 500);
+    });
     expect((await get('/build/probe.js', PAGE_PORT)).body).toContain('before');
     await server.rebuild();
     expect((await get('/build/probe.js', PAGE_PORT)).body).toContain('after');

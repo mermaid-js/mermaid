@@ -113,17 +113,33 @@ describe('curveKind (#356, D602, D681)', () => {
   it('returns each known name unchanged and warns for none', () => {
     const seen: unknown[] = [];
     for (const k of ['linear', 'step', 'stepBefore', 'stepAfter', 'rounded']) {
-      expect(curveKind(k, (w) => seen.push(w))).toBe(k);
+      expect(
+        curveKind(k, (w) => {
+          seen.push(w);
+        })
+      ).toBe(k);
     }
-    expect(curveKind('basis', (w) => seen.push(w))).toBe('curved');
-    expect(curveKind(undefined, (w) => seen.push(w))).toBe('curved');
+    expect(
+      curveKind('basis', (w) => {
+        seen.push(w);
+      })
+    ).toBe('curved');
+    expect(
+      curveKind(undefined, (w) => {
+        seen.push(w);
+      })
+    ).toBe('curved');
     expect(seen).toEqual([]);
   });
 
   it('draws an unknown name with the default curve and reports it as CURVE_UNKNOWN (D681)', () => {
     const seen: { code: string; message: string }[] = [];
     expect(DEFAULT_CURVE).toBe('rounded');
-    expect(curveKind('bogus', (w) => seen.push(w))).toBe(DEFAULT_CURVE);
+    expect(
+      curveKind('bogus', (w) => {
+        seen.push(w);
+      })
+    ).toBe(DEFAULT_CURVE);
     expect(seen).toHaveLength(1);
     expect(seen[0]!.code).toBe('CURVE_UNKNOWN');
     expect(seen[0]!.message).toContain('bogus');
@@ -139,7 +155,9 @@ describe('curveKind (#356, D602, D681)', () => {
 describe('curveReporter', () => {
   it('warns once per unknown name, however many edges use it', () => {
     const seen: string[] = [];
-    const kind = curveReporter((w) => seen.push(w.message));
+    const kind = curveReporter((w) => {
+      seen.push(w.message);
+    });
     for (const c of ['bogus', 'bogus', 'oops', 'bogus', 'step', undefined]) kind(c);
     expect(seen).toHaveLength(2);
     expect(seen[0]).toContain('bogus');
@@ -148,8 +166,12 @@ describe('curveReporter', () => {
 
   it('starts afresh for every render', () => {
     const seen: string[] = [];
-    curveReporter((w) => seen.push(w.message))('bogus');
-    curveReporter((w) => seen.push(w.message))('bogus');
+    curveReporter((w) => {
+      seen.push(w.message);
+    })('bogus');
+    curveReporter((w) => {
+      seen.push(w.message);
+    })('bogus');
     expect(seen).toHaveLength(2);
   });
 });
@@ -180,7 +202,9 @@ describe('curveResolver (D733)', () => {
 
   it('draws an unknown name with DEFAULT_CURVE and warns CURVE_UNKNOWN once per render', () => {
     const seen: { code: string; message: string }[] = [];
-    const curve = curveResolver('bogus', 'curved', (w) => seen.push(w));
+    const curve = curveResolver('bogus', 'curved', (w) => {
+      seen.push(w);
+    });
     expect(curve()).toBe(DEFAULT_CURVE);
     expect(curve(undefined)).toBe(DEFAULT_CURVE);
     expect(curve('oops')).toBe(DEFAULT_CURVE);

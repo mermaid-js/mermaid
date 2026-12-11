@@ -87,8 +87,8 @@ export function kindKeys(
   if (!head) throw new Error(`no \`export const ${object} = {\` found`);
   const text = moduleText
     .slice(head.index + head[0].length)
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\/\/[^\n]*/g, ' ');
+    .replaceAll(/\/\*[\s\S]*?\*\//g, ' ')
+    .replaceAll(/\/\/[^\n]*/g, ' ');
   const entries: string[] = [];
   let depth = 0;
   let from = 0;
@@ -111,7 +111,7 @@ export function kindKeys(
 }
 
 /** A kind key or grammar terminal name reduced for matching: `acc_title` ~ `AccTitle`. */
-const fold = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+const fold = (name: string) => name.toLowerCase().replaceAll(/[^a-z0-9]/g, '');
 
 export interface CategoryTable {
   /** Kind key → category, in kind order. */

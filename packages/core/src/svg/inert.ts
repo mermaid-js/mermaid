@@ -98,7 +98,7 @@ function gradientPlace(
   base: number,
   g: GradientScan
 ): string | undefined {
-  const parent = stack[stack.length - 1];
+  const parent = stack.at(-1);
   const depth = stack.length - base;
   if (depth === 1) g.rootChildren++;
   switch (tag) {
@@ -228,7 +228,7 @@ const XML_NAMED: Readonly<Record<string, string>> = {
 
 function decodeAttr(value: string): string {
   if (!value.includes('&')) return value;
-  return value.replace(
+  return value.replaceAll(
     /&(?:#x([0-9a-fA-F]{1,8})|#(\d{1,8})|(quot|apos|lt|gt|amp));/g,
     (_all, hex?: string, dec?: string, named?: string) => {
       if (named) return XML_NAMED[named] as string;
@@ -249,7 +249,7 @@ function badAmp(text: string): boolean {
 // eslint-disable-next-line no-control-regex -- C0 controls are what browsers strip
 const RE_LEADING_CTRL = /^[\u0000-\u0020]+/;
 function browserView(value: string): string {
-  return value.replace(/[\t\n\r]/g, '').replace(RE_LEADING_CTRL, '');
+  return value.replaceAll(/[\t\n\r]/g, '').replace(RE_LEADING_CTRL, '');
 }
 
 function hrefProblem(tag: string, value: string, options: InertOptions): string | undefined {
@@ -475,7 +475,7 @@ function closingProblem(s: Scan, tag: string): string | undefined {
   if (tag === 'defs' && s.f.g.ids.size === 0) return '<defs> without a gradient';
   if (tag === 'svg' && frames.length > 1 && stack.length === s.f.base) {
     frames.pop();
-    s.f = frames[frames.length - 1] as Scope;
+    s.f = frames.at(-1) as Scope;
   }
   return undefined;
 }
@@ -593,7 +593,7 @@ export function inertProblem(svg: string, options: InertOptions = {}): string | 
     if (problem !== undefined) return problem;
     if (s.lt === -1) break;
   }
-  if (s.stack.length > 0) return `unclosed <${s.stack[s.stack.length - 1]}>`;
+  if (s.stack.length > 0) return `unclosed <${s.stack.at(-1)}>`;
   return undefined;
 }
 

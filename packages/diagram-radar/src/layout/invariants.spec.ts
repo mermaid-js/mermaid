@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import type { RadarModel } from '../model.ts';
@@ -15,7 +14,7 @@ beforeAll(async () => {
 
 const lay = (m: RadarModel, radar: Record<string, unknown> = {}): RadarLayout =>
   layoutRadar(m, {
-    config: { radar } as unknown as ResolvedConfig,
+    config: { radar },
     measurer: tableMeasurer,
     theme: createTheme(spec, { diagram: plugin.theme }),
   });

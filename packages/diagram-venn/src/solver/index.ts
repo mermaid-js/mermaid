@@ -9,7 +9,6 @@
  * Copyright (c) 2021 Samuel Gratzl. Dropping the zero-size sets, which `VennDiagram` does first,
  * is the layout's step.
  */
-import type { Circle } from './circles.ts';
 import { normalizeSolution, ORIENTATION, scaleSolution, type SetCircle } from './normalize.ts';
 import { seededRandom } from '@mermaid-js/shared/random';
 import { VENN_SEED } from './random.ts';
@@ -46,11 +45,6 @@ export function solveVenn(areas: readonly Area[], box: SolveBox): Solved {
     fitCircles(areas, { random: seededRandom(VENN_SEED) }),
     ORIENTATION
   );
-  const circles = scaleSolution(
-    solution as Record<string, Circle>,
-    box.width,
-    box.height,
-    box.padding
-  );
+  const circles = scaleSolution(solution, box.width, box.height, box.padding);
   return { circles, centres: computeTextCentres(circles, areas) };
 }

@@ -447,7 +447,7 @@ describe('BalanceEdgeSegments', () => {
       [1, 2000],
     ]);
     const e2 = route(g, a, b, [[1, 1000]]);
-    expect(() => routingBalanceEdgeSegments(g)).toThrow();
+    expect(() => routingBalanceEdgeSegments(g)).toThrow(/layout invariant violated: edge 0 has/);
     expect(e1.points.map(xy)).toEqual([
       [1, 1000],
       [1, 2000],

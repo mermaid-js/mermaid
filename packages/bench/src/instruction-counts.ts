@@ -225,7 +225,7 @@ function countWithPerf(
     const row: Partial<Record<RendererId, (number | null)[]>> = {};
     for (const r of o.renderers) row[r] = Array<number | null>(o.repeats).fill(null);
 
-    const file = join(DIR, diagram.id.replace(/\W/g, '_') + '.mmd');
+    const file = join(DIR, diagram.id.replaceAll(/\W/g, '_') + '.mmd');
     writeFileSync(file, stripMermaidOnlyConfig(fixture.source).source);
     const per = (r: RendererId, m: number) => {
       const e = entries.get(r)!;
@@ -260,7 +260,7 @@ function countWithPerf(
 }
 
 /** Instructions per warm render of every diagram on every renderer, `repeats` times. */
-export async function countInstructions(o: InstructionOptions): Promise<InstructionRun> {
+export function countInstructions(o: InstructionOptions): Promise<InstructionRun> {
   const { entries, info } = resolveEntries(o.site, o.renderers);
   if (o.counter.kind === 'dynamorio') {
     return countInstructionsWithDynamoRio({
@@ -273,7 +273,7 @@ export async function countInstructions(o: InstructionOptions): Promise<Instruct
       log: o.log,
     });
   }
-  return countWithPerf(o.counter.perf, entries, info, o);
+  return Promise.resolve(countWithPerf(o.counter.perf, entries, info, o));
 }
 
 const median = (xs: number[]) => {

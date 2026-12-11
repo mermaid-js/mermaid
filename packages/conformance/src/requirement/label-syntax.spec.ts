@@ -42,7 +42,7 @@ element "\`_e_\`" {
 /** The drawn text of each `<text>` element, its tspans joined. */
 const drawn = (svg: string): string =>
   [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)]
-    .map((m) => m[1]!.replace(/<[^>]*>/g, ''))
+    .map((m) => m[1]!.replaceAll(/<[^>]*>/g, ''))
     .join('\n');
 
 const notRead = (warnings: readonly Warning[]) =>

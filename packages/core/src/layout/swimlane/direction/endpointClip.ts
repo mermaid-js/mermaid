@@ -473,8 +473,8 @@ export function prepareEdgeEndpointsForRenderer(
       newPts[0]!,
       { ...newPts[0]! },
       ...newPts.slice(1, -1),
-      newPts[newPts.length - 1]!,
-      { ...newPts[newPts.length - 1]! },
+      newPts.at(-1)!,
+      { ...newPts.at(-1)! },
     ];
     context.edge.points = duplicated;
   }

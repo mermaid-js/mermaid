@@ -40,14 +40,14 @@ describe('lineHops on a flowchart with crossing edges (D537)', () => {
     expect(changed.length).toBeGreaterThan(0);
     for (const d of changed) {
       // Only straight runs are split; every other command, corners included, is kept.
-      expect(d.replace(ARC, '')).toBe(plain[hopped.indexOf(d)]);
+      expect(d.replaceAll(ARC, '')).toBe(plain[hopped.indexOf(d)]);
       for (const hop of d.matchAll(HOP)) {
         const [x1, y1, x2, y2] = hop.slice(1).map(Number) as [number, number, number, number];
         expect(Math.hypot(x2 - x1, y2 - y1)).toBeCloseTo(12, 1);
       }
     }
     // Everything but the edge lines is drawn as without hops.
-    expect(on.svg.replace(/ d="[^"]+"/g, '')).toBe(off.svg.replace(/ d="[^"]+"/g, ''));
+    expect(on.svg.replaceAll(/ d="[^"]+"/g, '')).toBe(off.svg.replaceAll(/ d="[^"]+"/g, ''));
   });
 
   it('is off by default (D689): the same drawing as `lineHops: false`', async () => {

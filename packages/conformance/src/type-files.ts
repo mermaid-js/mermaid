@@ -25,7 +25,7 @@ export function typeDirs(file: string): string[] {
  * when the module does not export what the table needs (a misnamed export would otherwise drop
  * the type from the table without a word).
  */
-export async function importTypeFiles<T>(
+export function importTypeFiles<T>(
   file: string,
   shape: (module: Readonly<Record<string, unknown>>, where: string) => T
 ): Promise<{ dir: string; module: T }[]> {

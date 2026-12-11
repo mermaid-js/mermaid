@@ -74,7 +74,7 @@ describe('gen-config', () => {
     const found = findMigrationFragments(root);
     expect(found.length).toBeGreaterThan(0);
     // The numbered fragments keep the old order; a port's `<type>.md` sorts after them.
-    expect(found.map((f) => f.name)).toEqual([...found.map((f) => f.name)].sort());
+    expect(found.map((f) => f.name)).toEqual(found.map((f) => f.name).sort());
     const doc = read('v13/docs/MIGRATION.md')!;
     expect(doc.endsWith(found.map((f) => f.text).join('\n'))).toBe(true);
     const head = '# Migrating\n\nIntro.\n\n';

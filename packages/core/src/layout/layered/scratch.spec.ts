@@ -72,14 +72,14 @@ describe('layout scratch arrays', () => {
         // The innermost frame is over: what it had is free again, the rest is kept.
         const next = S.i32(16);
         expect(shared(next, inner)).toBe(false);
-        expect([...next]).toEqual(new Array(16).fill(0));
-        expect([...inner]).toEqual(new Array(16).fill(9));
+        expect([...next]).toEqual(Array.from({ length: 16 }, () => 0));
+        expect([...inner]).toEqual(Array.from({ length: 16 }, () => 9));
       });
-      expect([...outer]).toEqual(new Array(16).fill(7));
+      expect([...outer]).toEqual(Array.from({ length: 16 }, () => 7));
       // After the inner frame ends, its room is used again, zeroed.
       const again = S.i32(16);
       expect(shared(again, inner!)).toBe(true);
-      expect([...again]).toEqual(new Array(16).fill(0));
+      expect([...again]).toEqual(Array.from({ length: 16 }, () => 0));
     });
     expect(S.scratchState()).toMatchObject({ top: 0, depth: 0 });
   });

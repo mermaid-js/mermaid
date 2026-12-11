@@ -83,8 +83,7 @@ const UNCAPPED = { limits: { maxOutputLength: Infinity } } as MermaidConfig;
 // The writer rounds coordinates to two decimals.
 const TOL = 0.01;
 
-const textOf = (tree: SvgView, n: SvgElement): string =>
-  n.children.map((c) => c.text ?? textOf(tree, c)).join('');
+const textOf = (n: SvgElement): string => n.children.map((c) => c.text ?? textOf(c)).join('');
 const classOf = (tree: SvgView, n: SvgElement): string => tree.getAttr(n, 'class') ?? '';
 const rootOf = (tree: SvgView): SvgElement => tree.find({ tag: 'svg' })[0]!;
 /** The root's row groups, as v12's `#id > g`. */
@@ -238,8 +237,8 @@ describe('packet render: what is drawn', () => {
     const [rect, label, start, end] = tree.children(rows[1]!);
     expect(tree.tag(rect!)).toBe('rect');
     expect(attrs(tree, rect!, ['x', 'y', 'width', 'height'])).toEqual(['1', '62', '123', '32']);
-    expect(textOf(tree, label!)).toBe('Off');
-    expect([textOf(tree, start!), textOf(tree, end!)]).toEqual(['32', '35']);
+    expect(textOf(label!)).toBe('Off');
+    expect([textOf(start!), textOf(end!)]).toEqual(['32', '35']);
     expect(attrs(tree, start!, ['x', 'y', 'text-anchor'])).toEqual(['1', '60', 'start']);
     expect(attrs(tree, end!, ['x', 'y', 'text-anchor'])).toEqual(['124', '60', 'end']);
     // No title: no packetTitle text (v12 always wrote an empty one).
@@ -256,7 +255,7 @@ describe('packet render: what is drawn', () => {
       ['4-19', undefined],
     ]);
     // Each piece draws its own label.
-    expect(tree.find({ tag: 'text', class: 'packetLabel' }).map((n) => textOf(tree, n))).toEqual([
+    expect(tree.find({ tag: 'text', class: 'packetLabel' }).map((n) => textOf(n))).toEqual([
       'a',
       'long',
       'long',
@@ -278,13 +277,13 @@ describe('packet render: what is drawn', () => {
   it('draws the title from the layout’s box, every line, below the rows', async () => {
     const one = parseSvg((await api.render('x', 'packet\ntitle Hello\n0-31: "a"')).svg);
     const t = one.find({ tag: 'text', class: 'packetTitle' })[0]!;
-    expect(textOf(one, t)).toBe('Hello');
+    expect(textOf(t)).toBe('Hello');
     expect(one.getAttr(t, 'x')).toBe('513');
     const src = '---\ntitle: First<br>Second<br>Third\n---\npacket\n0-31: "a"';
     const tree = parseSvg((await api.render('x', src)).svg);
     const title = tree.find({ tag: 'text', class: 'packetTitle' })[0]!;
     const lines = tree.children(title).filter((n) => tree.tag(n) === 'tspan');
-    expect(lines.map((n) => textOf(tree, n))).toEqual(['First', 'Second', 'Third']);
+    expect(lines.map((n) => textOf(n))).toEqual(['First', 'Second', 'Third']);
     const ys = lines.map((n) => Number(tree.getAttr(n, 'y')));
     // The first line sits where the one-line title does; the others grow down.
     expect(ys[0]).toBe(Number(one.getAttr(t, 'y')));
@@ -309,29 +308,29 @@ describe('packet render: what is drawn', () => {
     const [oneBit, twoBit, shrunkFit, kept] = labels;
     expect(inherited(tree, oneBit!, 'font-size')).toBe('10');
     expect(inherited(tree, twoBit!, 'font-size')).toBe('10');
-    expect(textOf(tree, oneBit!)).toMatch(/…$/);
-    expect(textOf(tree, twoBit!)).toMatch(/…$/);
-    expect(textOf(tree, oneBit!)).not.toBe('a very long label for one bit');
-    expect(textOf(tree, twoBit!)).not.toBe('Two bits, long label');
+    expect(textOf(oneBit!)).toMatch(/…$/);
+    expect(textOf(twoBit!)).toMatch(/…$/);
+    expect(textOf(oneBit!)).not.toBe('a very long label for one bit');
+    expect(textOf(twoBit!)).not.toBe('Two bits, long label');
     // Truncated labels pass pointer events through so hovering the text reveals `<rect><title>`.
     expect(tree.getAttr(oneBit!, 'pointer-events')).toBe('none');
     expect(tree.getAttr(twoBit!, 'pointer-events')).toBe('none');
     // Truncated blocks expose the full untruncated text via a `<title>` child of `<rect>`.
-    expect(tree.children(rects[0]!).map((n) => [tree.tag(n), textOf(tree, n)])).toEqual([
+    expect(tree.children(rects[0]!).map((n) => [tree.tag(n), textOf(n)])).toEqual([
       ['title', 'a very long label for one bit'],
     ]);
-    expect(tree.children(rects[1]!).map((n) => [tree.tag(n), textOf(tree, n)])).toEqual([
+    expect(tree.children(rects[1]!).map((n) => [tree.tag(n), textOf(n)])).toEqual([
       ['title', 'Two bits, long label'],
     ]);
     // A label that shrinks to fit without truncating ("Flags" in 1 bit) or fits at 12 px ("ok")
     // emits no `<title>`, no `pointer-events`, and stays a self-closing `<rect .../>` leaf.
     expect(Number(inherited(tree, shrunkFit!, 'font-size'))).toBeLessThan(12);
     expect(Number(inherited(tree, shrunkFit!, 'font-size'))).toBeGreaterThanOrEqual(10);
-    expect(textOf(tree, shrunkFit!)).toBe('Flags');
+    expect(textOf(shrunkFit!)).toBe('Flags');
     expect(tree.getAttr(shrunkFit!, 'pointer-events')).toBeUndefined();
     expect(tree.children(rects[2]!)).toEqual([]);
     expect(inherited(tree, kept!, 'font-size')).toBe('12');
-    expect(textOf(tree, kept!)).toBe('ok');
+    expect(textOf(kept!)).toBe('ok');
     expect(tree.getAttr(kept!, 'pointer-events')).toBeUndefined();
     expect(tree.children(rects[3]!)).toEqual([]);
     expect(svg).toMatch(/<rect class="packetBlock" data-id="4-31"[^>]*\/>/);
@@ -343,11 +342,11 @@ describe('packet render: what is drawn', () => {
     expect(() => assertInert(svg)).not.toThrow();
     const tree = parseSvg(svg);
     const rects = blocks(tree);
-    expect(tree.children(rects[0]!).map((n) => [tree.tag(n), textOf(tree, n)])).toEqual([
+    expect(tree.children(rects[0]!).map((n) => [tree.tag(n), textOf(n)])).toEqual([
       ['title', 'Hidden'],
     ]);
     expect(tree.children(rects[1]!)).toEqual([]);
-    expect(tree.find({ tag: 'text', class: 'packetLabel' }).map((n) => textOf(tree, n))).toEqual([
+    expect(tree.find({ tag: 'text', class: 'packetLabel' }).map((n) => textOf(n))).toEqual([
       'Shown',
     ]);
   });
@@ -363,7 +362,7 @@ describe('packet render: what is drawn', () => {
     const rect = blocks(tree)[0]!;
     const titles = tree.children(rect).filter((n) => tree.tag(n) === 'title');
     expect(titles).toHaveLength(1);
-    expect(textOf(tree, titles[0]!)).toBe(raw);
+    expect(textOf(titles[0]!)).toBe(raw);
   });
 
   it('decodes entities and breaks lines in labels through core label layout (D343)', async () => {
@@ -374,7 +373,7 @@ describe('packet render: what is drawn', () => {
       tree
         .children(label)
         .filter((n) => tree.tag(n) === 'tspan')
-        .map((n) => textOf(tree, n))
+        .map((n) => textOf(n))
     ).toEqual(['a & b', 'c']);
   });
 
@@ -478,8 +477,8 @@ describe('packet render: accessibility, ids, security and formats', () => {
     const r = rootOf(named);
     expect(named.getAttr(r, 'aria-labelledby')).toBe('m-title');
     expect(named.getAttr(r, 'aria-describedby')).toBe('m-desc');
-    expect(textOf(named, named.find({ tag: 'title' })[0]!)).toBe('Header');
-    expect(textOf(named, named.find({ tag: 'desc' })[0]!)).toBe('The TCP header');
+    expect(textOf(named.find({ tag: 'title' })[0]!)).toBe('Header');
+    expect(textOf(named.find({ tag: 'desc' })[0]!)).toBe('The TCP header');
   });
 
   it('gives two renders in one document no colliding ids', async () => {

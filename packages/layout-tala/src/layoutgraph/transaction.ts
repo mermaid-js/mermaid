@@ -75,8 +75,9 @@ export interface TransactionOptions {
 /**
  * An operation of a transaction: Go's `func() error`. It returns a candidate rejection where
  * Go returns `ErrInvalidCandidate` or `ErrNonImprovingCandidate`, and throws every other error.
+ * An operation that never rejects may return nothing.
  */
-export type TransactionOp = () => CandidateRejection | undefined | void;
+export type TransactionOp = (() => CandidateRejection | undefined) | (() => void);
 
 /** Go's `commitScratch`: what one commit's checks leave for the next check of that commit. */
 export interface CommitScratch {
@@ -218,7 +219,9 @@ export function restoreGraphState(graph: Graph, state: GraphState): void {
   for (const s of state.treeOrientations) s.tree.orientation = s.orientation;
   const nodes = state.originalNodesRef;
   nodes.length = state.originalNodes.length;
-  state.originalNodes.forEach((node, i) => (nodes[i] = node));
+  state.originalNodes.forEach((node, i) => {
+    nodes[i] = node;
+  });
   graph.nodes = nodes;
 }
 

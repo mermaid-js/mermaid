@@ -57,9 +57,9 @@ it(
   TIMEOUT
 );
 
-// Skipped, and listed in `allowlists/skips.json`: a skipped test holds the real check, so that
-// removing the entry and the `.skip` runs it.
-it.skip(
+// Expected to fail, and listed in `allowlists/skips.json`: each test holds the real check, so
+// that removing the entry and the `.fails` makes it a plain test once the ends meet.
+it.fails(
   'class-diagram lollipop: a lollipop interface draws no outline for its end to meet',
   async () => {
     expect(
@@ -69,7 +69,7 @@ it.skip(
   TIMEOUT
 );
 
-it.skip(
+it.fails(
   'architecture group edges: a {group} end meets the service, not the group (D789)',
   async () => {
     expect(

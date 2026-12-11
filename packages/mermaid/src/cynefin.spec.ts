@@ -28,7 +28,7 @@ const rejection = (p: Promise<unknown>): Promise<unknown> =>
 /** The text of the one `text.cynefinTitle`, or undefined when none is drawn. */
 const title = (svg: string): string | undefined => {
   const m = /<text\b[^>]*class="cynefinTitle"[^>]*>([\s\S]*?)<\/text>/.exec(svg);
-  return m?.[1]?.replace(/<[^>]+>/g, '');
+  return m?.[1]?.replaceAll(/<[^>]+>/g, '');
 };
 
 describe('cynefin diagrams through the public API (#469)', () => {
@@ -64,7 +64,7 @@ describe('cynefin diagrams through the public API (#469)', () => {
     const m = createMermaid();
     expect(m.detectType('  cynefin-beta\n complex "a"')).toBe('cynefin');
     expect(m.detectType('cynefin-beta: x')).toBe('cynefin');
-    expect(() => m.detectType('cynefin-betax\n')).toThrow();
+    expect(() => m.detectType('cynefin-betax\n')).toThrow(/No diagram type detected/);
   });
 
   it('detects a header with a comment right after it, as v12’s detectType does', async () => {
@@ -73,7 +73,7 @@ describe('cynefin diagrams through the public API (#469)', () => {
     const text = 'cynefin-beta%% c\ncomplex\n  "a"\n';
     expect(m.detectType(text)).toBe('cynefin');
     expect((await m.render('c7', text)).diagramType).toBe('cynefin');
-    expect(() => m.detectType('cynefin-betax%% c\n')).toThrow();
+    expect(() => m.detectType('cynefin-betax%% c\n')).toThrow(/No diagram type detected/);
   });
 
   it('draws a front-matter title where v12 draws the title statement (D218)', async () => {

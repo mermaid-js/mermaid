@@ -25,7 +25,7 @@ The repository is a [pnpm](https://pnpm.io) workspace. Every package is a folder
 | [`img/`](../../../img) | Images that the root `README.md` shows. |
 | `v13/` and `docs/agents/` | The maintainers' working notes: design documents, decision records and process notes. They are not part of the published documentation. The guides in `packages/docs/community/` say what a contributor needs to know. |
 | `package.json` | The root scripts: `pnpm dev`, `pnpm test`, `pnpm check`, `pnpm e2e`, `pnpm regen` and the smaller checks they are built from. |
-| `eslint.config.js`, `eslint-suppressions.json` | The lint rules. The suppressions file lists older code that breaks a newer rule. New code must not add entries to it. |
+| `oxlint.config.ts`, `oxlint-suppressions.json` | The lint rules. The suppressions file lists older code that breaks a newer rule. New code must not add entries to it. |
 | `vitest.config.ts` | The unit test configuration. Unit tests are `*.spec.ts` files beside the source. |
 | `playwright.config.ts` | The browser test configuration for `e2e/`. |
 | `tsconfig.json` | The TypeScript settings that every package extends. |
@@ -189,7 +189,7 @@ Each folder in [`tools/`](../../../tools) is one tool.
 | --- | --- |
 | `check-deps/` | Checks what a published package may depend on. Run it with `pnpm check:deps`. |
 | `ci/` | Decides which jobs and which tests a CI run needs for a given change, and splits the unit tests into shards. |
-| `eslint-plugin/` | The repository's own ESLint rules, for example the rule that restricts which package may import which. |
+| `eslint-plugin/` | The repository's own lint rules (an oxlint plugin), for example the rule that restricts which package may import which. |
 | `gen-config/` | Generates the config types, defaults and key tables from the config schema, the table of first-party diagram types from the package manifests, and the theme variable tables. Run it with `pnpm gen:config`, `pnpm gen:registry` and `pnpm gen:theme`. |
 | `gen-grammar/` | Reads each `grammar/*.ebnf` file and generates the editor highlighting grammars, the token category tables and the syntax reference. Its tests check that each hand-written parser agrees with its grammar. Run it with `pnpm gen:grammar`. |
 | `gen-metrics/` | Generates the font width tables in `packages/core/src/text/metrics.ts` from font files. |

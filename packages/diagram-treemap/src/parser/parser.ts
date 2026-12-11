@@ -244,7 +244,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     const { view } = this;
     return view.text
       .slice(localOffset(view, start), localOffset(view, end))
-      .replace(/\r\n?/g, '\n');
+      .replaceAll(/\r\n?/g, '\n');
   }
 
   // ---- errors and recovery ------------------------------------------------------------
@@ -682,7 +682,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     const open: { indent: number; span: StatementSpan }[] = [];
     let last = 0;
     this.rows.forEach((row, n) => {
-      while ((open[open.length - 1]?.indent ?? -1) >= row.indent) {
+      while ((open.at(-1)?.indent ?? -1) >= row.indent) {
         const top = open.pop();
         if (top) top.span.range.end = last;
       }
@@ -695,9 +695,8 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     const flat = statements.splice(0);
     const stack: StatementSpan[] = [];
     for (const s of flat) {
-      while (stack.length > 0 && s.range.start >= (stack[stack.length - 1]?.range.end ?? 0))
-        stack.pop();
-      const parent = stack[stack.length - 1];
+      while (stack.length > 0 && s.range.start >= (stack.at(-1)?.range.end ?? 0)) stack.pop();
+      const parent = stack.at(-1);
       if (parent) (parent.children ??= []).push(s);
       else statements.push(s);
       if (s.kind === 'section') stack.push(s);

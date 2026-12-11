@@ -90,7 +90,7 @@ describe('mindmaps through the public API (#390)', () => {
     const m = createMermaid();
     expect(m.detectType('  mindmap\n  root')).toBe('mindmap');
     // Case-sensitive, as v12's detector.
-    expect(() => m.detectType('Mindmap\n  root')).toThrow();
+    expect(() => m.detectType('Mindmap\n  root')).toThrow(/No diagram type detected/);
   });
 
   it('supports svg only: ascii is refused with UnsupportedFormatError (D216)', async () => {

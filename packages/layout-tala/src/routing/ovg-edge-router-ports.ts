@@ -271,7 +271,7 @@ export function clusterHasDesirableArrangementTo(cluster: Cluster, node: Node): 
   let bounds: Node = cluster.vessel;
   if (!isActiveCluster(cluster)) {
     const first = cluster.nodes[0] as Node;
-    const last = cluster.nodes[cluster.nodes.length - 1] as Node;
+    const last = cluster.nodes.at(-1) as Node;
     const topLeft = { ...(first.topLeft as Point) };
     const lastTopLeft = last.topLeft as Point;
     const bottomRight = { x: lastTopLeft.x + last.width, y: lastTopLeft.y + last.height };

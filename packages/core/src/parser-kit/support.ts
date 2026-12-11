@@ -27,7 +27,7 @@ export function idEscaper(set: string = ID_RESERVED): (name: string) => string {
       .toUpperCase()
       .padStart(n < TWO_DIGITS ? 2 : 4, '0')}`;
   };
-  return (name) => (needs.test(name) ? name.replace(all, hex) : name);
+  return (name) => (needs.test(name) ? name.replaceAll(all, hex) : name);
 }
 
 /**
@@ -38,12 +38,12 @@ export function decodePlaceholders(text: string): string {
   // Most text holds none: a parser calls this once per token.
   if (!text.includes('ﬂ') && !text.includes('¶ß')) return text;
   return text
-    .replace(/ﬂ°(?!°)(\w+)¶ß/g, (all, name: string) =>
+    .replaceAll(/ﬂ°(?!°)(\w+)¶ß/g, (all, name: string) =>
       entityAt(`&${name};`, 0) ? all : `#${name};`
     )
-    .replace(/ﬂ°°/g, '&#')
-    .replace(/ﬂ°/g, '&')
-    .replace(/¶ß/g, ';');
+    .replaceAll('ﬂ°°', '&#')
+    .replaceAll('ﬂ°', '&')
+    .replaceAll('¶ß', ';');
 }
 
 /**
@@ -53,7 +53,7 @@ export function decodePlaceholders(text: string): string {
  */
 export const ampEntities = (text: string): string =>
   text.includes('#')
-    ? text.replace(/#(\w+);/g, (all, name: string) => {
+    ? text.replaceAll(/#(\w+);/g, (all, name: string) => {
         const ref = /^\d+$/.test(name) ? `&#${name};` : `&${name};`;
         return ref[1] === '#' || entityAt(ref, 0) ? ref : all;
       })

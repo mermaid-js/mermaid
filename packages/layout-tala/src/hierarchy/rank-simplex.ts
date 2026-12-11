@@ -63,8 +63,8 @@ export function solveRankProblem(
 /** Go's `newRankSimplex`. */
 export function newRankSimplex(problem: RankProblem, guard: OptimizationWorkGuard): RankSimplex {
   const nodeCount = problem.nodes.length;
-  const degree = new Array<number>(nodeCount).fill(0);
-  const balance = new Array<number>(nodeCount).fill(0);
+  const degree = Array.from({ length: nodeCount }, () => 0);
+  const balance = Array.from({ length: nodeCount }, () => 0);
   for (const edge of problem.edges) {
     guard.step();
     degree[edge.from] = (degree[edge.from] as number) + 1;
@@ -72,12 +72,12 @@ export function newRankSimplex(problem: RankProblem, guard: OptimizationWorkGuar
     balance[edge.from] = checkedAdd(balance[edge.from] as number, edge.weight, 'supply');
     balance[edge.to] = checkedSub(balance[edge.to] as number, edge.weight, 'demand');
   }
-  const incidentStart = new Array<number>(nodeCount + 1).fill(0);
+  const incidentStart = Array.from({ length: nodeCount + 1 }, () => 0);
   degree.forEach((count, node) => {
     guard.step();
     incidentStart[node + 1] = (incidentStart[node] as number) + count;
   });
-  const incidentEdges = new Array<number>(problem.edges.length * 2).fill(0);
+  const incidentEdges = Array.from({ length: problem.edges.length * 2 }, () => 0);
   const next = incidentStart.slice(0, nodeCount);
   for (const edgeIndex of problem.pivotOrder) {
     guard.step();
@@ -99,12 +99,12 @@ export function newRankSimplex(problem: RankProblem, guard: OptimizationWorkGuar
     incidentEdges,
     balance,
     scratch: {
-      parent: new Array<number>(nodeCount).fill(0),
-      parentEdge: new Array<number>(nodeCount).fill(0),
-      subtreeBalance: new Array<number>(nodeCount).fill(0),
-      cutValue: new Array<number>(problem.edges.length).fill(0),
-      head: new Array<boolean>(nodeCount).fill(false),
-      computedBalance: new Array<number>(nodeCount).fill(0),
+      parent: Array.from({ length: nodeCount }, () => 0),
+      parentEdge: Array.from({ length: nodeCount }, () => 0),
+      subtreeBalance: Array.from({ length: nodeCount }, () => 0),
+      cutValue: Array.from({ length: problem.edges.length }, () => 0),
+      head: Array.from({ length: nodeCount }, () => false),
+      computedBalance: Array.from({ length: nodeCount }, () => 0),
     },
   };
 }

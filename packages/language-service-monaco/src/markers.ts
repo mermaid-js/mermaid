@@ -102,7 +102,8 @@ export function watchDiagnostics(
     dispose() {
       created.dispose();
       retyped.dispose();
-      for (const model of [...watched.keys()]) unwatch(model);
+      const models = [...watched.keys()];
+      for (const model of models) unwatch(model);
     },
   };
 }

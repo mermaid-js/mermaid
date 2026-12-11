@@ -18,7 +18,8 @@ class Emitter<T> {
     return { dispose: () => this.listeners.delete(listener) };
   };
   fire(e: T): void {
-    for (const l of [...this.listeners]) l(e);
+    const listeners = [...this.listeners];
+    for (const l of listeners) l(e);
   }
 }
 
@@ -51,9 +52,9 @@ export class FakeModel {
   getVersionId(): number {
     return this.version;
   }
-  getPositionAt(offset: number): Monaco.Position {
+  getPositionAt(offset: number): Monaco.IPosition {
     const p = this.lines.position(offset);
-    return { lineNumber: p.line + 1, column: p.column + 1 } as Monaco.Position;
+    return { lineNumber: p.line + 1, column: p.column + 1 };
   }
   getOffsetAt(p: Monaco.IPosition): number {
     return this.lines.offset(p.lineNumber - 1, p.column - 1);
@@ -146,7 +147,9 @@ export function fakeMonaco(): FakeMonaco {
     createModel(uri, text, languageId) {
       const m = new FakeModel(uri, text, languageId);
       models.push(m);
-      m.onWillDispose(() => models.splice(models.indexOf(m), 1));
+      m.onWillDispose(() => {
+        models.splice(models.indexOf(m), 1);
+      });
       created.fire(m);
       return m;
     },

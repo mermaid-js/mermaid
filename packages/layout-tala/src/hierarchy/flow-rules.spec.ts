@@ -279,7 +279,9 @@ describe('hierarchy flow rules (flow_rules_test.go)', () => {
     for (const tt of workflowBounds) {
       const g = boundGraph(tt);
       const h = newHierarchy();
-      g.nodes.forEach((n, i) => h.levels.set(n, i === 1 ? 1 : Math.max(0, i - 1)));
+      g.nodes.forEach((n, i) => {
+        h.levels.set(n, i === 1 ? 1 : Math.max(0, i - 1));
+      });
       h.levelCount = tt.nodes - 1;
       expect(isValid(newDiscovery(), h, g, undefined, 1, 1), tt.name).toBe(tt.want);
     }
@@ -297,7 +299,9 @@ describe('hierarchy flow rules (flow_rules_test.go)', () => {
     for (let column = 0; column < columns - 1; column++) edges.push([column, column + 1]);
     const g = flowRuleGraph(levels * columns, edges);
     const h = newHierarchy();
-    g.nodes.forEach((n, i) => h.levels.set(n, Math.trunc(i / columns)));
+    g.nodes.forEach((n, i) => {
+      h.levels.set(n, Math.trunc(i / columns));
+    });
     h.levelCount = levels;
     expect(isValid(newDiscovery(), h, g, undefined, 1, columns)).toBe(true);
   });

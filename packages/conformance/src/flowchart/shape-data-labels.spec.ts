@@ -17,7 +17,9 @@ async function draw(source: string, config: InitializeConfig = {}): Promise<Rend
 
 /** The text of every `<text>`, tags stripped. */
 const texts = (svg: string): string[] =>
-  [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map((t) => t[1]!.replace(/<[^>]+>/g, ''));
+  [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map((t) =>
+    t[1]!.replaceAll(/<[^>]+>/g, '')
+  );
 
 const BOLD = /font-weight="bold"/;
 const notRead = (r: RenderResult): number =>

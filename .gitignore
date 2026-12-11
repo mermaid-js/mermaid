@@ -35,8 +35,6 @@ e2e/__snapshots__/
 e2e/snapshots/
 e2e/sheets/
 
-# eslint --cache file
-.eslintcache
 .tsbuildinfo
 tsconfig.tsbuildinfo
 

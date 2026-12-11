@@ -491,7 +491,7 @@ function check(
     return value;
   };
 
-  return isPlainObject(input) ? walkObject(input, tree as KeyTree, '') : {};
+  return isPlainObject(input) ? walkObject(input, tree, '') : {};
 }
 
 /** Advances paren depth, returning -1 on unbalanced parens or tokens after a closing `)`. */

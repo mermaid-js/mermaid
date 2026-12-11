@@ -130,7 +130,12 @@ describe('StraightEdgesFallback (coordinator.go)', () => {
     let charges = 0;
     const counted = straight();
     const kept = captureExactRoute(counted.edge);
-    routingStraightEdgesFallback(counted.graph, new ProbeGuard('EdgeRouting', () => charges++));
+    routingStraightEdgesFallback(
+      counted.graph,
+      new ProbeGuard('EdgeRouting', () => {
+        charges++;
+      })
+    );
     expect(routeChanged(kept)).toBe(false);
     // Fail on the last charge: the costs are set by then, and the straight route is kept.
     const { graph, edge } = straight();

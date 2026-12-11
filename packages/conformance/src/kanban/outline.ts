@@ -3,7 +3,7 @@ import { kanban } from '@mermaid-js/diagram-kanban';
 import type { OutlineCase } from '../outline-cases.ts';
 
 export const outline: OutlineCase = {
-  plugin: kanban as unknown as OutlineCase['plugin'],
+  plugin: kanban,
   dirs: ['kanban'],
   roles: ['group', 'node'],
   // The priority bar is a vertical line (x1 = x2): a zero-width box, which an outline

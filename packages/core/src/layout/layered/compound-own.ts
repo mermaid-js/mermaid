@@ -71,7 +71,9 @@ export function ownEdgesOf(
     }
   }
   for (const lines of byMember.values())
-    lines.forEach((own, k) => (own.offset = (k - (lines.length - 1) / 2) * pitch));
+    lines.forEach((own, k) => {
+      own.offset = (k - (lines.length - 1) / 2) * pitch;
+    });
   return out;
 }
 

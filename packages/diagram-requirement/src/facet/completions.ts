@@ -88,7 +88,7 @@ function statementBefore(text: string, tokens: TokenStream, at: number): Stateme
   }));
   return {
     head: found[0]?.kind ?? -1,
-    prev: found[found.length - 1]?.kind ?? -1,
+    prev: found.at(-1)?.kind ?? -1,
     groups: groupsAfterHead(text, found),
   };
 }

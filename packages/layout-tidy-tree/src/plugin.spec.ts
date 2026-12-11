@@ -235,7 +235,7 @@ describe('layout: tidy-tree through mermaid public API', () => {
         config: {
           layout: 'tidy-tree',
           ...(orientation !== undefined ? { tidyTree: { orientation } } : {}),
-        } as never,
+        },
       });
 
     const auto = await renderMindmap('auto');

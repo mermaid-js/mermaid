@@ -3,7 +3,7 @@ import { venn } from '@mermaid-js/diagram-venn';
 import type { OutlineCase } from '../outline-cases.ts';
 
 export const outline: OutlineCase = {
-  plugin: venn as unknown as OutlineCase['plugin'],
+  plugin: venn,
   dirs: ['venn'],
   roles: ['node'],
   // v12 sketched each circle and an overlap a style fills; an unfilled overlap is a transparent

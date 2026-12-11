@@ -142,9 +142,9 @@ function drawEntity(
     row.cells.forEach((cell, c) => {
       const col = view.columns[c]!;
       if (col.size === 0) return;
-      cell.lines.forEach((_, i) =>
-        drawText(canvas, r.x + col.at + pad, r.y + row.band.at + i, textOf(cell, i))
-      );
+      cell.lines.forEach((_, i) => {
+        drawText(canvas, r.x + col.at + pad, r.y + row.band.at + i, textOf(cell, i));
+      });
     });
   }
 }

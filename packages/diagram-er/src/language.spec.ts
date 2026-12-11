@@ -48,7 +48,9 @@ describe('er language facet: parse, categories, namespaces', () => {
 
   it('gives every token of the parse a category', () => {
     const { tokens } = erLanguage.parse(text, { keepTokens: true });
-    const named = [...tokens!.kind.slice(0, tokens!.length)].map((k) => erLanguage.categories[k]);
+    const named = [...tokens!.kind.subarray(0, tokens!.length)].map(
+      (k) => erLanguage.categories[k]
+    );
     expect(named).not.toContain(undefined);
     // `erDiagram`, `subgraph` and `end` are keywords; `||`, `--`, `o{` operators.
     expect(named.filter((c) => c === 'Keyword')).toHaveLength(3);

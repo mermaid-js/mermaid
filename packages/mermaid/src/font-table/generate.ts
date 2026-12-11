@@ -265,7 +265,7 @@ export function fontTable(
       from: codes[0] as number,
       to: codes.at(-1) as number,
       regular: r.columns.ranges[i] as string,
-      ...(b ? { bold: b.columns.ranges[i] as string } : {}),
+      ...(b ? { bold: b.columns.ranges[i] } : {}),
     })
   );
   const table: FontTable = {

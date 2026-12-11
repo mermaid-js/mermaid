@@ -52,7 +52,7 @@ export { defaultIdPrefix } from './config-snapshot.ts';
 /** `render`'s third argument: v12's container element, or an options object (D80). */
 function renderOptions(arg: unknown): RenderOptions | undefined {
   if (!isPlain(arg) || typeof arg.nodeType === 'number') return undefined;
-  return arg as RenderOptions;
+  return arg;
 }
 
 /**
@@ -217,12 +217,12 @@ export function createMermaid(
     }
   }
 
-  async function parse(
+  function parse(
     text: string,
     parseOptions: ParseOptions & { suppressErrors: true }
   ): Promise<ParseResult12 | false>;
-  async function parse(text: string, parseOptions?: ParseOptions): Promise<ParseResult12>;
-  async function parse(text: string, parseOptions?: ParseOptions): Promise<ParseResult12 | false> {
+  function parse(text: string, parseOptions?: ParseOptions): Promise<ParseResult12>;
+  function parse(text: string, parseOptions?: ParseOptions): Promise<ParseResult12 | false> {
     return parseText(k, text, parseOptions);
   }
 

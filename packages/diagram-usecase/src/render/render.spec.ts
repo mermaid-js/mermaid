@@ -46,11 +46,11 @@ function elements(svg: string, tag = '[a-zA-Z]+'): (Record<string, string> & { t
 /** An attribute value's character references, decoded. */
 const decode = (v: string): string =>
   v
-    .replace(/&#10;/g, '\n')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, '&');
+    .replaceAll('&#10;', '\n')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&amp;', '&');
 
 const hasClass = (e: Record<string, string>, c: string): boolean =>
   (e.class ?? '').split(' ').includes(c);
@@ -68,7 +68,7 @@ function texts(svg: string): { cls: string; id?: string; fill?: string; text: st
       cls: attr('class') ?? '',
       id: attr('data-id'),
       fill: attr('fill'),
-      text: m[2]!.replace(/<[^>]+>/g, ''),
+      text: m[2]!.replaceAll(/<[^>]+>/g, ''),
     };
   });
 }
@@ -199,7 +199,7 @@ describe('labels', () => {
     // The decoded `Hostile("<img …>")` of D471: the tag's text, escaped (wrapped over two lines),
     // and no element.
     const label = texts(inside(svg, 'node', 'Hostile')).find((t) => t.cls === 'usecase-label')!;
-    expect(decode(label.text).replace(/\s+/g, '')).toBe('<imgsrc=xonerror=alert(1)>');
+    expect(decode(label.text).replaceAll(/\s+/g, '')).toBe('<imgsrc=xonerror=alert(1)>');
     expect(svg).not.toMatch(/<img\b/);
     const name = elements(svg, 'g').find((e) => e['data-id'] === 'Hostile')!['aria-label'];
     expect(name).toBe('use case <img src=x onerror=alert(1)>');
@@ -652,15 +652,16 @@ describe('hand-drawn (D302, spec #517)', () => {
     tag: OutlineTag;
     cls?: string;
   }
-  const record = (calls: Call[], draw = false): OutlineDraw =>
-    ((role: OutlineRole, tag: OutlineTag, attrs: Attrs, sink) => {
+  const record =
+    (calls: Call[], draw = false): OutlineDraw =>
+    (role: OutlineRole, tag: OutlineTag, attrs: Attrs, sink) => {
       calls.push({ role, tag, cls: attrs.class });
       if (!draw) return false;
       sink.open('g', { class: `sketch-${role}` });
       sink.leaf('path', { d: sink.path().moveTo(0, 0).lineTo(1, 1).done() });
       sink.close();
       return true;
-    }) as OutlineDraw;
+    };
 
   it('sends every shape, frame and line through w.outline with its role', async () => {
     const calls: Call[] = [];

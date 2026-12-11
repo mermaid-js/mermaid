@@ -100,7 +100,7 @@ export function architectureLayoutProblems(graph: LayoutGraph, model: LayoutMode
     const pts = placed.points;
     const ends = [
       ['source', e.source, e.sides?.source, e.border?.source, pts[0]],
-      ['target', e.target, e.sides?.target, e.border?.target, pts[pts.length - 1]],
+      ['target', e.target, e.sides?.target, e.border?.target, pts.at(-1)],
     ] as const;
     for (const [end, id, side, border, p] of ends) {
       if (!side || !p) continue;

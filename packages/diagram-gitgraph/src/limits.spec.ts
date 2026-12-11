@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { DiagramParseContext } from '@mermaid-js/core';
 import { resolveLimits, type Limits } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { gitGraph } from './plugin.ts';
@@ -11,7 +10,7 @@ const limitErrors = (text: string, limits?: Partial<Limits>): string[] =>
       preprocessed: preprocess(text),
       config: {},
       ...(limits ? { limits: resolveLimits(undefined, limits) } : {}),
-    } as unknown as DiagramParseContext)
+    })
     .diagnostics.filter((d) => d.severity === 'error')
     .map((d) => `${d.code} ${d.range.start}`);
 const message = (text: string, limits: Partial<Limits>): string | undefined =>
@@ -19,7 +18,7 @@ const message = (text: string, limits: Partial<Limits>): string | undefined =>
     preprocessed: preprocess(text),
     config: {},
     limits: resolveLimits(undefined, limits),
-  } as unknown as DiagramParseContext).diagnostics[0]?.message;
+  }).diagnostics[0]?.message;
 
 describe('gitGraph parse limits (R-SEC-5, #721)', () => {
   const graph =

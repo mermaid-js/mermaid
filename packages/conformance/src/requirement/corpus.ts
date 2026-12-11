@@ -24,7 +24,7 @@ const HEADER = /^\s*requirement/;
 
 /** A blank before every line break of the body, and at its end (D431's case everywhere). */
 export const trailingBlanks = (src: string): string =>
-  body(src, (b) => b.replace(/\r?\n/g, ' $&') + ' ');
+  body(src, (b) => b.replaceAll(/\r?\n/g, ' $&') + ' ');
 
 /** The cases (`corpus/requirement-cases.json`): each corpus gap, quirk and rejection v12 has. */
 export const requirementCases = (): CorpusItem[] => corpusJson('requirement-cases.json');

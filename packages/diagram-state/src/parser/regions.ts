@@ -32,7 +32,7 @@ export function splitRegions(
   const close = (children: StateStatementNode[]) => {
     k++;
     const first = children[0];
-    const end = children[children.length - 1];
+    const end = children.at(-1);
     out.push({
       id: `r:${key}#${k}`,
       type: 'Region',

@@ -59,7 +59,7 @@ function head(): Decls {
     d[prop] = pick(2) ? pick(5000) / 7 : one(HEAD_VALUES);
   }
   if (pick(3) === 0) d['max-width'] = px(pick(4000)) as unknown as SafeValue;
-  return d as Decls;
+  return d;
 }
 
 const svgTag = (style: string): string => {

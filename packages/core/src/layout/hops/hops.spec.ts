@@ -303,7 +303,7 @@ describe('hopStyle: the shared key and an engine section (D537)', () => {
       const shared = setIn(layers, (l) => l);
       if (shared && c.lineHops === false) return false;
       let v: unknown = own ?? c.lineHops;
-      if (section !== undefined && setIn(layers, (l) => l?.[section] as Layer)) v = own;
+      if (section !== undefined && setIn(layers, (l) => l?.[section])) v = own;
       else if (shared) v = c.lineHops;
       return v ? (v === 'gap' ? 'gap' : 'arc') : false;
     };

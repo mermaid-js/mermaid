@@ -513,7 +513,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     // plain text (no `#` comment, no `&` anchor).
     const placed = /#\w+;/.test(src.slice(range.start, range.end));
     const data = placed
-      ? text.replace(ENTITY, (_m, num: string, name: string) =>
+      ? text.replaceAll(ENTITY, (_m, num: string, name: string) =>
           num ? `ﬂ°°${name}¶ß` : `ﬂ°${name}¶ß`
         )
       : text;
@@ -768,7 +768,8 @@ function valueText(src: string, start: number, end: number): string {
 }
 
 /** `s` with v12's entity placeholders turned back into `&…;`. */
-const entitiesBack = (s: string): string => s.replace(PLACEHOLDER, (m) => PLACEHOLDER_TEXT[m] ?? m);
+const entitiesBack = (s: string): string =>
+  s.replaceAll(PLACEHOLDER, (m) => PLACEHOLDER_TEXT[m] ?? m);
 
 /** `value` with v12's entity placeholders in its strings and keys turned back into `&…;`. */
 function fromPlaceholders(value: YamlValue): YamlValue {

@@ -76,7 +76,7 @@ const nextLeftContour = (node: TidyNode): TidyNode | null =>
   node.children.length === 0 ? node.leftThread : node.children[0]!;
 
 const nextRightContour = (node: TidyNode): TidyNode | null =>
-  node.children.length === 0 ? node.rightThread : node.children[node.children.length - 1]!;
+  node.children.length === 0 ? node.rightThread : node.children.at(-1)!;
 
 function setExtremes(node: TidyNode): void {
   const count = node.children.length;
@@ -211,7 +211,7 @@ function separate(parent: TidyNode, i: number, head: ContourBound): void {
 
 function positionRoot(node: TidyNode): void {
   const first = node.children[0]!;
-  const last = node.children[node.children.length - 1]!;
+  const last = node.children.at(-1)!;
   node.preliminary =
     (first.preliminary + first.modifier + last.preliminary + last.modifier + last.width) / 2 -
     node.width / 2;

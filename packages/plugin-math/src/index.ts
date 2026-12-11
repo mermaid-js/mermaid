@@ -33,15 +33,14 @@ let engine: Engine | undefined;
 let loading: Promise<void> | undefined;
 
 function load(): Promise<void> {
-  loading ??= import('./engine.ts').then(
-    (e) => {
-      engine = e;
-    },
-    (error: unknown) => {
+  loading ??= (async () => {
+    try {
+      engine = await import('./engine.ts');
+    } catch (error: unknown) {
       loading = undefined; // a failed download may be retried
       throw error;
     }
-  );
+  })();
   return loading;
 }
 

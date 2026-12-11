@@ -73,7 +73,7 @@ describe('node set bounds', () => {
     const g = newGraph();
     addNodeUnchecked(g, newNode(1, 10, 10));
     expect(nodesUnroundedBounds(g.nodes)).toBeUndefined();
-    expect(() => nodesCenter(g.nodes)).toThrow();
+    expect(() => nodesCenter(g.nodes)).toThrow(/found an unplaced node/);
   });
 });
 

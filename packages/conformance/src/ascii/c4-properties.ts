@@ -41,11 +41,11 @@ interface Case {
 }
 
 const cases: Case[] = [];
-const failed: Record<string, string> = {};
+const failed = new Map<string, string>();
 
 async function load(sources: Sources): Promise<void> {
   cases.length = 0;
-  for (const id of Object.keys(failed)) delete failed[id];
+  failed.clear();
   const svg = createMermaid();
   svg.initialize({ deterministic: true });
   for (const item of await sources()) {
@@ -64,7 +64,7 @@ async function load(sources: Sources): Promise<void> {
       }
       cases.push({ id: item.id, out, again });
     } catch (e) {
-      failed[item.id] = String(e);
+      failed.set(item.id, String(e));
     }
   }
 }
@@ -396,7 +396,7 @@ const labelsCheck = (c: Case, cs: C4Charset): unknown[] => {
     );
     if (gap > 2) found.push(`${label.ast}: label ${gap} cells from its line`);
     const rel = layout.relations.find((r) => r.ast === label.ast)!;
-    const fold = (t: string): string => t.replace(/\s+/g, ' ').trim();
+    const fold = (t: string): string => t.replaceAll(/\s+/g, ' ').trim();
     const want = fold([...linesOf(rel.label), ...linesOf(rel.techn)].join(' '));
     const got = fold(
       g.rows
@@ -461,7 +461,7 @@ export function describeC4AsciiProperties(title: string, sources: Sources, least
 
     it('renders every diagram that renders to SVG', () => {
       expect(cases.length).toBeGreaterThan(least);
-      expect(failed).toEqual({});
+      expect(Object.fromEntries(failed)).toEqual({});
     });
 
     for (const [name, check] of CHECKS)

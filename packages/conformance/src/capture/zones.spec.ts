@@ -17,8 +17,11 @@ const localHour = () => new Date(0).getHours();
 /** Today, as a day number: it moves when the clock moves by {@link CLOCK_SHIFT}. */
 const today = () => Math.floor(Date.now() / 86_400_000);
 
-const line = (fields: Record<string, unknown>): CaptureLine =>
-  ({ id: 'e2e/a.mmd', hash: 'sha256:0123456789abcdef', ...fields }) as CaptureLine;
+const line = (fields: Record<string, unknown>): CaptureLine => ({
+  id: 'e2e/a.mmd',
+  hash: 'sha256:0123456789abcdef',
+  ...fields,
+});
 
 /**
  * Decision 4 of the #1044 review (D863): a result that depends on the time zone is captured

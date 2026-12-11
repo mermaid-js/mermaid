@@ -79,7 +79,8 @@ export async function diffRenders(
     throw new Error(
       e instanceof Error && e.name === 'SecurityError'
         ? 'The canvas was tainted while rasterising (HTML labels in <foreignObject>), so its pixels cannot be read.'
-        : `Rasterising failed: ${e instanceof Error ? e.message : String(e)}`
+        : `Rasterising failed: ${e instanceof Error ? e.message : String(e)}`,
+      { cause: e }
     );
   }
   const out = canvas2d(width, height);

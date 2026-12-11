@@ -80,7 +80,7 @@ export function validateGrid(graph: LayoutGraph, model: LayoutModel): string[] {
         out.push(`edge '${e.id}' does not end off a ${side} side of '${id}' (${key})`);
     };
     end(e.source, placed.ports.source, pts[0]);
-    end(e.target, placed.ports.target, pts[pts.length - 1]);
+    end(e.target, placed.ports.target, pts.at(-1));
   }
   return out;
 }

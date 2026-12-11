@@ -429,7 +429,7 @@ describe('neo-dark against v12 12.2.0 (#227, D151, D181, D183)', () => {
     expect(b.slice(0, 3).map((x) => Number.parseFloat(x))).toEqual(
       a.slice(0, 3).map((x) => Number.parseFloat(x))
     );
-    expect(parseColor(b[3]!)).toEqual(parseColor(a[3]!.replace(/\s+/g, '')));
+    expect(parseColor(b[3]!)).toEqual(parseColor(a[3]!.replaceAll(/\s+/g, '')));
   });
 
   it('gives the ER rows and marker what v12 neo draws (D152)', () => {

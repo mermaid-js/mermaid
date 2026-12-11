@@ -78,7 +78,7 @@ function nearBox(p: Pt, q: Pt, r: Box): boolean {
 function d743(v13: EventModelLayout, k: number, v12: number[]): 'detour' | 'spread' | 'none' {
   const r = v13.relations[k] as EventModelLayout['relations'][number];
   const from = { x: v12[0] ?? 0, y: r.points[0]?.y ?? 0 };
-  const to = { x: v12[2] ?? 0, y: r.points[r.points.length - 1]?.y ?? 0 };
+  const to = { x: v12[2] ?? 0, y: r.points.at(-1)?.y ?? 0 };
   if (v13.boxes.some((b, j) => j !== r.source && j !== r.target && nearBox(from, to, b)))
     return 'detour';
   const sameSide = (o: typeof r): boolean => o.source === r.source && o.route === r.route;

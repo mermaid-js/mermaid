@@ -23,8 +23,14 @@ async function open(page: Page): Promise<void> {
   await page.waitForFunction(() => typeof window.mermaid?.run === 'function');
   await page.evaluate(() => {
     window.calls = [];
-    window.callback = (...args) => window.calls.push(['callback', ...args]);
-    window.app = { go: (...args) => window.calls.push(['go', ...args]) };
+    window.callback = (...args) => {
+      window.calls.push(['callback', ...args]);
+    };
+    window.app = {
+      go: (...args) => {
+        window.calls.push(['go', ...args]);
+      },
+    };
   });
 }
 
@@ -58,14 +64,14 @@ test('with the plugin, a v12 render() + bindFunctions(el) call site binds once',
   const warnings = await page.evaluate(async (src) => {
     window.mermaid.initialize({ securityLevel: 'loose' });
     await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
-    const { svg, bindFunctions, warnings } = await window.mermaid.render('d1', src);
+    const result = await window.mermaid.render('d1', src);
     const el = document.createElement('div');
     el.id = 'd';
-    el.innerHTML = svg;
+    el.innerHTML = result.svg;
     document.body.appendChild(el);
-    bindFunctions?.(el);
-    bindFunctions?.(el);
-    return warnings.map((w) => w.code);
+    result.bindFunctions?.(el);
+    result.bindFunctions?.(el);
+    return result.warnings.map((w) => w.code);
   }, SOURCE);
   expect(warnings).not.toContain('CALLBACK_IGNORED');
   await node(page, 'A').click();

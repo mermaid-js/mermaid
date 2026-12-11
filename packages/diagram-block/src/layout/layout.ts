@@ -183,11 +183,11 @@ export function layoutBlock(model: BlockModel, ctx: BlockLayoutContext): BlockLa
   const { root, items, padding, pads, base, measure } = prepare(model, ctx);
   sizeGrid(root, padding, BLOCK_METRICS.maxSizings);
   placeGrid(root, padding);
-  const blocks = new Array<BlockNodeLayout>(items.length);
+  const blocks: BlockNodeLayout[] = [];
   const indexById = new Map<string, number>();
   for (let i = 0; i < items.length; i++) {
     const b = placedBlock(items[i]!, padding, pads);
-    blocks[i] = b;
+    blocks.push(b);
     if (b.shape !== 'space' && !indexById.has(b.id)) indexById.set(b.id, i);
   }
   const placed = edgesOf(model.edges, blocks, indexById, (e) => measure(e, base, 0, 'edge'));

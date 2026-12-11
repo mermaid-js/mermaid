@@ -238,12 +238,42 @@ describe('review cases (#593)', () => {
   it('rejects bad sizes and spacing, with layered’s messages', () => {
     const base = () => layoutGraph({ lanes: { A: ['a', 'b'] }, edges: [['a', 'b']] });
     const cases: [string, (g: LayoutGraph) => void][] = [
-      ['label width of edge', (g) => (g.edges[0]!.label = { width: -1, height: 1 })],
-      ['label height of edge', (g) => (g.edges[0]!.endLabel = { width: 1, height: NaN })],
-      ['title width of group', (g) => (g.groups[0]!.title = { width: Infinity, height: 1 })],
-      ['spacing.node', (g) => (g.spacing = { ...g.spacing, node: -5 })],
-      ['spacing.rank', (g) => (g.spacing = { ...g.spacing, rank: NaN })],
-      ['diagramPadding', (g) => (g.diagramPadding = -1)],
+      [
+        'label width of edge',
+        (g) => {
+          g.edges[0]!.label = { width: -1, height: 1 };
+        },
+      ],
+      [
+        'label height of edge',
+        (g) => {
+          g.edges[0]!.endLabel = { width: 1, height: NaN };
+        },
+      ],
+      [
+        'title width of group',
+        (g) => {
+          g.groups[0]!.title = { width: Infinity, height: 1 };
+        },
+      ],
+      [
+        'spacing.node',
+        (g) => {
+          g.spacing = { ...g.spacing, node: -5 };
+        },
+      ],
+      [
+        'spacing.rank',
+        (g) => {
+          g.spacing = { ...g.spacing, rank: NaN };
+        },
+      ],
+      [
+        'diagramPadding',
+        (g) => {
+          g.diagramPadding = -1;
+        },
+      ],
     ];
     for (const [what, spoil] of cases) {
       const g = base();

@@ -591,7 +591,7 @@ pnpm vitest run packages/diagram-tally                 # every spec of the packa
 pnpm vitest run packages/conformance/src/tally         # grammar differential and other conformance specs
 pnpm vitest run tools/gen-grammar/src/tally-agreement.spec.ts
 pnpm --filter @mermaid-js/diagram-tally typecheck
-pnpm eslint --quiet packages/diagram-tally
+pnpm oxlint --quiet packages/diagram-tally
 pnpm check:grammar                                     # generated files are up to date
 ```
 

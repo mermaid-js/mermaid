@@ -44,7 +44,7 @@ const above = (items: readonly Draft[]): number =>
 
 const span = (items: readonly Draft[]): Range => ({
   start: items[0]?.range.start ?? 0,
-  end: items[items.length - 1]?.range.end ?? 0,
+  end: items.at(-1)?.range.end ?? 0,
 });
 
 /** A sequence of `items`, or the one item. */

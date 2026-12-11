@@ -27,7 +27,7 @@ function lay(
   themeVariables: Record<string, unknown> = {}
 ): TimelineLayout {
   return layoutTimeline(model, {
-    config: { timeline } as ResolvedConfig,
+    config: { timeline },
     measurer: tableMeasurer,
     theme: createTheme(specs.get(theme)!, { diagram: diagramTheme, themeVariables }),
   });
@@ -112,7 +112,11 @@ describe('timeline LR follows timelineRenderer.ts', () => {
   it('keeps v12 event positions for normal periods (D252)', () => {
     for (const m of [fx.simple, fx.sections, fx.space, fx.stacked]) {
       const l = lay(m);
-      for (const p of l.periods) if (p.events[0]) expect(p.events[0].y).toBe(p.y + 200);
+      for (const p of l.periods) {
+        if (p.events[0]) {
+          expect(p.events[0].y).toBe(p.y + 200);
+        }
+      }
     }
   });
 
@@ -268,7 +272,7 @@ describe('timeline TD follows timelineRendererVertical.ts', () => {
     const big = layoutTimeline(
       { ...fx.verticalSimple, title: undefined },
       {
-        config: { timeline: {}, fontSize: 20 } as ResolvedConfig,
+        config: { timeline: {}, fontSize: 20 },
         measurer: tableMeasurer,
         theme: createTheme(specs.get('default')!, { diagram: diagramTheme }),
       }
@@ -285,10 +289,12 @@ describe('timeline TD follows timelineRendererVertical.ts', () => {
     const at = (model: TimelineModel, config: Partial<ResolvedConfig>) => {
       const warnings: unknown[] = [];
       const l = layoutTimeline(model, {
-        config: { timeline: {}, ...config } as ResolvedConfig,
+        config: { timeline: {}, ...config },
         measurer: tableMeasurer,
         theme: createTheme(specs.get('default')!, { diagram: diagramTheme }),
-        warn: (w) => warnings.push(w),
+        warn: (w) => {
+          warnings.push(w);
+        },
       });
       return { l, warnings };
     };

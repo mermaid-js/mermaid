@@ -291,7 +291,7 @@ class BlockParser extends BlockParserBase {
     if (frames.length === 1 && frames[0]?.statements === 0) this.failEmptyDiagram(curStart);
     while (frames.length > 1) {
       const f = frames.pop()!;
-      this.topFrame = frames[frames.length - 1]!;
+      this.topFrame = frames.at(-1)!;
       this.closeUnclosed(f, curStart);
     }
   }
@@ -311,7 +311,7 @@ class BlockParser extends BlockParserBase {
       d.message = withHint(d.message, EMPTY_COMPOSITE_HINT);
     }
     frames.pop();
-    this.topFrame = frames[frames.length - 1]!;
+    this.topFrame = frames.at(-1)!;
     if (!this.lean) {
       const end = this.tightEnd(j);
       if (f.span) this.st.endStatement(f.span, end);

@@ -29,7 +29,7 @@ const size = (n: number) => String(Number.isInteger(n) ? n : Number(n.toPrecisio
 
 function setHover(model: VennModel, ast: VennDocument, name: string): string {
   const own = model.subsets.filter((s) => setIdOf(s) === name);
-  const last = own[own.length - 1];
+  const last = own.at(-1);
   const parts: string[] = [];
   if (!last) {
     parts.push(

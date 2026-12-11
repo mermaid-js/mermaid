@@ -26,7 +26,7 @@ describe('third-party detectors (DESIGN §12.1)', () => {
       return /^\s*foo/.test(text);
     },
     parse: () => ({ model: {}, diagnostics: [] }) as never,
-    render: () => undefined as never,
+    render: () => undefined,
   });
 
   it('see the text without front matter, directives and comments, and the config', async () => {

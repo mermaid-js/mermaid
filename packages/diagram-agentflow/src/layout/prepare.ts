@@ -306,7 +306,7 @@ function nodeViews(model: AgentflowModel, rootDir: Dir, m: Measure): Views {
     return (id: string | undefined): T => {
       const chain: AgentflowGroupView[] = [];
       let value = base;
-      for (let at = id; at !== undefined; at = chain[chain.length - 1]!.parent) {
+      for (let at = id; at !== undefined; at = chain.at(-1)!.parent) {
         const seen = memo.get(at);
         if (seen !== undefined) {
           value = seen;

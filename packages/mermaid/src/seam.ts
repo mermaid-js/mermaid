@@ -32,8 +32,12 @@ function settlesBy(p: Promise<unknown>, deadline: number): Promise<boolean> {
       () => true,
       () => true
     ),
-    new Promise<boolean>((done) => (timer = setTimeout(() => done(false), left))),
-  ]).finally(() => clearTimeout(timer));
+    new Promise<boolean>((done) => {
+      timer = setTimeout(done, left, false);
+    }),
+  ]).finally(() => {
+    clearTimeout(timer);
+  });
 }
 
 const why = (e: unknown): string => (e instanceof Error ? e.message : String(e));

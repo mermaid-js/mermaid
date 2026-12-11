@@ -60,7 +60,7 @@ describe('positionTreeEdgeLabels', () => {
 
     expect(() => {
       positionTreeEdgeLabels(placementTree, true, newWorkGuard('TreeInvariantTest'));
-    }).toThrow();
+    }).toThrow(/layout invariant violated: tree node/);
     expect(placementTree.node.topLeft).toEqual({ x: 10, y: 20 });
     expect([placementTree.node.width, placementTree.node.height]).toEqual([10, 20]);
     expect(invalid.node.topLeft).toEqual({ x: 10, y: 20 });

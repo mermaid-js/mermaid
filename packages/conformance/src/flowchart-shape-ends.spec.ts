@@ -10,7 +10,7 @@ import { REPO_ROOT } from './index.ts';
 // `createMermaid().render()`, every edge end at one of them lies within 1 px of the outline the
 // node draws (the topmost layer's edge of a stack, not a layer's inner edge).
 const FIXTURE = join(REPO_ROOT, 'e2e/diagrams/flowchart/visual-check/triangle-and-stack-edges.mmd');
-const SHAPED = ['t', 'f', 's', 'u'];
+const SHAPED: ReadonlySet<string> = new Set(['t', 'f', 's', 'u']);
 
 /** A fixture's nodes (position, outlines) and edges (line ends, arrowhead tip), as rendered. */
 async function draw(path: string, flow?: string): Promise<Drawn> {
@@ -27,7 +27,7 @@ describe('flowchart tri, flip-tri, procs and docs edge ends (#395, #403)', () =>
   it('ends every edge on the drawn outline within 1 px', async () => {
     const { nodes, edges: found } = await draw(FIXTURE);
     // The arrowhead stops short of the outline by a fixed gap: measured on a plain rectangle.
-    const rectEnd = found.find((f) => !SHAPED.includes(f.to))!;
+    const rectEnd = found.find((f) => !SHAPED.has(f.to))!;
     const rect = nodes.get(rectEnd.to)!;
     const gap = rect.at[0] + rect.layers[0]![0]![0] - rectEnd.tip![0];
     expect(gap).toBeGreaterThan(0);
@@ -35,7 +35,7 @@ describe('flowchart tri, flip-tri, procs and docs edge ends (#395, #403)', () =>
     for (const f of found) {
       for (const id of [f.from, f.to]) {
         const node = nodes.get(id);
-        if (!node || !SHAPED.includes(id)) continue;
+        if (!node || !SHAPED.has(id)) continue;
         // The source end is the line's start; the target end is the tip, `gap` further on.
         const p: Pt = id === f.to ? [f.tip![0] + gap, f.tip![1]] : f.start;
         const local: Pt = [p[0] - node.at[0], p[1] - node.at[1]];

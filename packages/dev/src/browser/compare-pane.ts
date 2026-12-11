@@ -84,7 +84,7 @@ async function loadRenderer(bundle: PaneBundle): Promise<Renderer> {
     const instance = module.createMermaid();
     await module.setUpDevMermaid(instance);
     return async (id, text, config) => {
-      instance.initialize(config as Parameters<typeof instance.initialize>[0]);
+      instance.initialize(config);
       const result = await instance.render(id, text);
       return { svg: result.svg, bindFunctions: result.bindFunctions };
     };
@@ -252,6 +252,7 @@ function start(): void {
         () => {
           show('');
           post({ type: 'loaded' });
+          return undefined;
         },
         (e: unknown) => {
           const message = `Could not load ${label}: ${errorMessage(e)}`;

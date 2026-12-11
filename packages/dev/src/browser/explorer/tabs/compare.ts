@@ -276,9 +276,9 @@ export class CompareTab extends ViewerTabElement {
     return this.renderRoot.querySelector(`iframe[data-side="${side}"]`);
   }
 
-  #post(side: Side, message: ParentMessage): void {
+  #post(side: Side, msg: ParentMessage): void {
     // The pane's origin is opaque (sandboxed), so it can't be named: '*' to that one window.
-    this.#iframe(side)?.contentWindow?.postMessage(message, '*');
+    this.#iframe(side)?.contentWindow?.postMessage(msg, '*');
   }
 
   #setState(patch: { version?: string; diff?: boolean }): void {

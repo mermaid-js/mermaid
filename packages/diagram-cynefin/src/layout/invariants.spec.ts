@@ -20,7 +20,9 @@ function lay(m: CynefinModel, cynefin: unknown, warnings: Warning[] = []): Cynef
     measurer: tableMeasurer,
     theme: createTheme(spec, { diagram: plugin.theme }),
     idPrefix: 'mermaid-0',
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
   });
 }
 

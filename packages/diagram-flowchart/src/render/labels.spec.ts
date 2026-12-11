@@ -22,7 +22,7 @@ async function prepared(src: string, config: Record<string, unknown> = {}): Prom
   const pre = preprocess(src);
   const resolved = resolveConfig(CORE_DEFAULTS, config, undefined, [], {
     flowchart: flowchartConfigDefaults,
-  } as never);
+  });
   theme ??= createTheme(await loadTheme('default'), { diagram: diagramTheme });
   const ctx: FlowRenderContext = {
     config: resolved,

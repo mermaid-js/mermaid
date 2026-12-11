@@ -206,7 +206,7 @@ function edgeFaults(c: Case, cs: Charset): string[] {
     if (!r) continue;
     const ends = [
       [r.cells[0]!, r.startInto, e.arrowTypeStart],
-      [r.cells[r.cells.length - 1]!, r.endInto, e.arrowTypeEnd],
+      [r.cells.at(-1)!, r.endInto, e.arrowTypeEnd],
     ] as const;
     for (const [p, into, type] of ends) {
       if (onFrame(p.x, p.y)) out.push(`${e.ast}: an end on a frame at ${p.x},${p.y}`);
@@ -231,7 +231,7 @@ function labelFaults(c: Case, cs: Charset): string[] {
     // The label as the grid cuts it: its first word is enough to find it.
     const word =
       e.label
-        .replace(/<br\s*\/?>/gi, ' ')
+        .replaceAll(/<br\s*\/?>/gi, ' ')
         .trim()
         .split(/\s+/)[0] ?? '';
     const probe = word.length > 6 ? word.slice(0, 6) : word;

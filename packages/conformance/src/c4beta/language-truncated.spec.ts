@@ -70,10 +70,12 @@ function facetAt(text: string, at: number): void {
   const plain = language.parse(text, { keepTokens: true });
   const t = plain.tokens;
   let token: { kind: number; range: { start: number; end: number } } | undefined;
-  for (let j = 0; t && j < t.length; j++) {
-    const start = t.start[j] ?? 0;
-    const end = t.end[j] ?? 0;
-    if (start <= at && at <= end) token = { kind: t.kind[j] ?? 0, range: { start, end } };
+  if (t) {
+    for (let j = 0; j < t.length; j++) {
+      const start = t.start[j] ?? 0;
+      const end = t.end[j] ?? 0;
+      if (start <= at && at <= end) token = { kind: t.kind[j] ?? 0, range: { start, end } };
+    }
   }
   const symbol = plain.symbols.find((s) => s.range.start <= at && at <= s.range.end);
   language.hover(

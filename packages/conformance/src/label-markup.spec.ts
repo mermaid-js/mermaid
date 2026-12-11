@@ -160,7 +160,7 @@ function labels(svg: string): Label[] {
         italic: tree.getAttr(n, 'font-style') === 'italic',
       };
       if (lines.length === 0 || (n !== t && tree.getAttr(n, 'y') !== undefined)) lines.push([]);
-      lines[lines.length - 1]!.push(run);
+      lines.at(-1)!.push(run);
     }
     const text = lines.map((l) => l.map((r) => r.text).join('')).map((l) => l.trim());
     return { lines, text: text.join('\n') };

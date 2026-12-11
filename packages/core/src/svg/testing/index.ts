@@ -294,7 +294,7 @@ function outlineD(tag: OutlineTag, a: Attrs, p: PathBuilder): string {
  */
 export function hostileLabelSources(): readonly (readonly [id: string, source: string])[] {
   const asLabel = (text: string): string => {
-    const label = text.replace(/"/g, '#quot;');
+    const label = text.replaceAll('"', '#quot;');
     return `flowchart LR\n  A["${label}"] -->|"${label}"| B`;
   };
   return [

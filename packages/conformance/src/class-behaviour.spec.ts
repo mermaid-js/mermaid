@@ -19,7 +19,7 @@ async function draw(
   config: Record<string, unknown> = {}
 ): Promise<RenderResult & { tree: SvgView }> {
   const m = createMermaid();
-  m.initialize({ deterministic: true, ...config } as never);
+  m.initialize({ deterministic: true, ...config });
   const r = await m.render('mermaid-0', source);
   return { ...r, tree: parseSvg(r.svg) };
 }

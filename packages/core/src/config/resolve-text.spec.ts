@@ -94,11 +94,7 @@ function oldLayered(site: ResolvedSite, text: Plain, under?: Plain): Plain {
   const config: Plain = { ...site.base };
   if (under) oldMerge(config, under);
   oldMerge(config, text);
-  oldResolveAppearance(
-    config,
-    [text, site.site as Plain, site.plugin as Plain, site.defaults as Plain],
-    site
-  );
+  oldResolveAppearance(config, [text, site.site, site.plugin, site.defaults], site);
   return config;
 }
 
@@ -215,8 +211,8 @@ describe('resolveText against the old merge', () => {
       const site = resolveSite(CORE_DEFAULTS, initialize, pluginDefaults, options);
       // The old base: the defaults, the plugin's and the integrator's layers merged in turn.
       const base = oldClone(site.defaults) as Plain;
-      oldMerge(base, site.plugin as Plain);
-      oldMerge(base, site.site as Plain);
+      oldMerge(base, site.plugin);
+      oldMerge(base, site.site);
       expect(ordered(site.base)).toBe(ordered(base));
       expect(ordered(site.plain)).toBe(ordered(oldLayered(site, {})));
       for (let t = 0; t < 12; t++) {

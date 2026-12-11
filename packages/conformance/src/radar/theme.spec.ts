@@ -343,7 +343,7 @@ const DIFFERENCES: Readonly<Record<string, Readonly<Record<string, string>>>> = 
 );
 
 /** The themes whose v12 axes moved with an author `lineColor` (D351 makes it every theme). */
-const V12_FOLLOWS_LINE_COLOR: readonly string[] = ['forest', 'neutral', 'base'];
+const V12_FOLLOWS_LINE_COLOR: ReadonlySet<string> = new Set(['forest', 'neutral', 'base']);
 
 /** The variables whose v13 value is not v12's, in one theme. */
 async function differing(
@@ -431,7 +431,7 @@ describe('radar theme variables against v12 12.2.0 (#449, D333(b), D335, D351, D
       // v12's block followed the override only in forest, neutral and base: default kept
       // #333333, dark's updateColors() resets lineColor to mainContrastColor (lightgrey) before
       // it builds the block, and the redux/neo themes have no block.
-      expect(hex(old.axisColor) === '#ff00ff').toBe(V12_FOLLOWS_LINE_COLOR.includes(name));
+      expect(hex(old.axisColor) === '#ff00ff').toBe(V12_FOLLOWS_LINE_COLOR.has(name));
       const theme = await v13Theme(name, { lineColor: '#ff00ff' });
       expect(hex(theme.value('radarAxisColor'))).toBe('#ff00ff');
     }

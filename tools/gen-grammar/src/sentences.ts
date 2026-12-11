@@ -93,7 +93,7 @@ export function buildGenerator(parser: ReferenceParser, model: SentenceModel): S
           r -= weight(x);
           if (r <= 0) return x;
         }
-        return items[items.length - 1] as T;
+        return items.at(-1) as T;
       };
       const expand = (sym: string, depth: number): void => {
         if (parser.tokens.has(sym)) {

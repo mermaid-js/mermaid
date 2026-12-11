@@ -203,8 +203,8 @@ describe('Raykov orthogonal router crossing repro', () => {
     const legalX = 150;
     const rowGap = 95;
 
-    const H = mkNode('H', constrX, rowGap * 0);
-    const I = mkNode('I', legalX, rowGap * 0);
+    const H = mkNode('H', constrX, 0);
+    const I = mkNode('I', legalX, 0);
     const J = mkNode('J', legalX, rowGap * 1);
     const K = mkNode('K', legalX, rowGap * 2);
     const E = mkNode('E', constrX, rowGap * 1);

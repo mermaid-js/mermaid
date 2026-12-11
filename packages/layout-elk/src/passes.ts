@@ -70,7 +70,7 @@ export function findSubgraphFeedbackEdges(edges: readonly EdgeEnds[], tree: Tree
       state.set(root, ON_STACK);
       const stack = [{ node: root, next: 0 }];
       while (stack.length > 0) {
-        const frame = stack[stack.length - 1]!;
+        const frame = stack.at(-1)!;
         const out = successors.get(frame.node)!;
         if (frame.next >= out.length) {
           state.set(frame.node, DONE);
@@ -154,7 +154,7 @@ export function findCyclicEntryNodes(
     }
 
     const { component, count } = components(ids, neighbours);
-    const hasSource = new Array<boolean>(count).fill(false);
+    const hasSource = Array.from({ length: count }, () => false);
     for (const id of ids) if (inDegree.get(id) === 0) hasSource[component.get(id)!] = true;
     if (!hasSource.includes(false)) continue;
 
@@ -180,7 +180,7 @@ export function findCyclicEntryNodes(
       forward.get(source)!.push(target);
       residual.set(target, residual.get(target)! + 1);
     }
-    const nominated = new Array<boolean>(count).fill(false);
+    const nominated = Array.from({ length: count }, () => false);
     for (const id of ids) {
       const c = component.get(id)!;
       if (!hasSource[c] && !nominated[c] && residual.get(id) === 0) {

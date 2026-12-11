@@ -132,7 +132,7 @@ describe('flowchart icon frames (#1150)', () => {
 
   it('ends every edge on the frame, not on the glyph or the label box', async () => {
     // No gap before the arrowhead, so a target end is the arrowhead's tip.
-    const svg = await draw({ themeVariables: { arrowheadGap: 0 } } as InitializeConfig);
+    const svg = await draw({ themeVariables: { arrowheadGap: 0 } });
     const all = nodes(svg);
     let checked = 0;
     for (const e of svg.matchAll(

@@ -334,7 +334,9 @@ describe('layoutTitles: the auto title position (D899)', () => {
     const engine: LayoutEngine = (graph, ctx) => (seen.push(ctx), s.engine(graph, ctx));
     layoutTitles(engine, graphOf(group('g', { titleLadder: 'bottom-center' })), {
       options,
-      warn: (w) => warnings.push(w.message),
+      warn: (w) => {
+        warnings.push(w.message);
+      },
     });
     expect(s.graphs).toHaveLength(3);
     expect(warnings).toEqual(['top-right']);

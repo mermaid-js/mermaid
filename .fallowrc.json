@@ -3,6 +3,8 @@
   "entry": [
     "tools/check-deps/cli.ts",
     "tools/pre-push/*cli.ts",
+    // oxlint.config.ts loads the lint plugin by path (jsPlugins), not by an import.
+    "tools/eslint-plugin/index.ts",
     "tools/ci/*cli.ts",
     "e2e/dom/server.ts",
     "e2e/dom/page.ts",

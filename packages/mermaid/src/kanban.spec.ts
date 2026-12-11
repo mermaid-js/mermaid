@@ -65,8 +65,8 @@ describe('kanban boards through the public API (#459)', () => {
     expect(m.detectType('  kanban\n  todo')).toBe('kanban');
     expect(m.detectType('kanbanBoard\n  todo')).toBe('kanban');
     expect(m.detectType('kanbanx\n  todo')).toBe('kanban');
-    expect(() => m.detectType('Kanban\n  todo')).toThrow();
-    expect(() => m.detectType('KANBAN\n  todo')).toThrow();
+    expect(() => m.detectType('Kanban\n  todo')).toThrow(/No diagram type detected/);
+    expect(() => m.detectType('KANBAN\n  todo')).toThrow(/No diagram type detected/);
   });
 
   it('rejects a header the detector takes but the grammar does not, as v12 does', async () => {

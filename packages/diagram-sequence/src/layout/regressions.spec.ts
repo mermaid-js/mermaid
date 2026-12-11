@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { DiagramPlugin, Warning } from '@mermaid-js/core';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { cellProfile, pxProfile } from '@mermaid-js/core/layout';
 import { tableMeasurer } from '@mermaid-js/core/text';
@@ -32,14 +31,16 @@ function lay(
   theme: { classic?: boolean; vars?: Record<string, unknown> } = {}
 ): SequenceLayout {
   return layoutSequence(m, {
-    config: { sequence } as ResolvedConfig,
+    config: { sequence },
     measurer: cell ? cellMeasurer : tableMeasurer,
     units: cell ? cellProfile() : pxProfile,
     theme: createTheme(theme.classic ? classicSpec : spec, {
       diagram: diagramTheme,
       themeVariables: theme.vars ?? {},
     }),
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
   });
 }
 

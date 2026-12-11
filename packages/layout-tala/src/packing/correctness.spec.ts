@@ -123,8 +123,18 @@ describe('pack on routed containers', () => {
       string,
       (graph: ReturnType<typeof newGraph>, descendant: ReturnType<typeof placedNode>) => void,
     ][] = [
-      ['route omitted from graph inventory', (graph) => (graph.edges = [])],
-      ['route omitted from descendant inventory', (_, descendant) => (descendant.edges = [])],
+      [
+        'route omitted from graph inventory',
+        (graph) => {
+          graph.edges = [];
+        },
+      ],
+      [
+        'route omitted from descendant inventory',
+        (_, descendant) => {
+          descendant.edges = [];
+        },
+      ],
     ];
     for (const [name, configure] of cases) {
       it(name, () => {
@@ -190,7 +200,7 @@ describe('pack on routed containers', () => {
 
     it('nil point', () => {
       const { graph, position } = build([newPoint(10, 5), undefined]);
-      expect(() => pack(packContext(), graph, undefined)).toThrow();
+      expect(() => pack(packContext(), graph, undefined)).toThrow(TypeError);
       expect(() =>
         allEdgesHaveCompleteRoutesGuarded(graph, undefined, newWorkGuard(1_000_000))
       ).toThrow('BinPack edge 0 has a nil route point at index 1');
@@ -205,7 +215,7 @@ describe('pack on routed containers', () => {
     graph.edges.push(undefined as unknown as Edge);
     const position = capturePosition(node);
 
-    expect(() => pack(packContext(), graph, undefined)).toThrow();
+    expect(() => pack(packContext(), graph, undefined)).toThrow(TypeError);
     expect(() =>
       allEdgesHaveCompleteRoutesGuarded(graph, undefined, newWorkGuard(1_000_000))
     ).toThrow('nil edge');

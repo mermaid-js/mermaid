@@ -91,13 +91,25 @@ const sentence = (rnd: () => number): string => {
 const SPACES = [' ', ' ', ' ', '  ', '\t', ' \t ', '   '];
 const spaced = (rnd: () => number): string =>
   pick(rnd, ['', ' ', '\t']) +
-  sentence(rnd).replace(/ /g, () => pick(rnd, SPACES)) +
+  sentence(rnd).replaceAll(' ', () => pick(rnd, SPACES)) +
   pick(rnd, ['', ' ', '  ']);
 // Breaks, written `\N` among them, and backslashes before a break, before other letters or
 // at the end of a line.
 const BREAKS = [
-  ...['<br>', '<br/>', '<br />', '<BR>', '\\n', '\\N', '\n', '\r\n', '<br><br>'],
-  ...['\\\\n', '\\\n', '\\', '\\m', 'n\\'],
+  '<br>',
+  '<br/>',
+  '<br />',
+  '<BR>',
+  '\\n',
+  '\\N',
+  '\n',
+  '\r\n',
+  '<br><br>',
+  '\\\\n',
+  '\\\n',
+  '\\',
+  '\\m',
+  'n\\',
 ];
 const withBreaks = (rnd: () => number): string => {
   const n = 1 + Math.floor(rnd() * 4);
@@ -660,7 +672,7 @@ function plainLabel(
   for (let line of slow ? sourceLines(text) : [text]) {
     if (slow) {
       // As `tidy`, which leaves white space other than spaces and tabs: the line must have none.
-      line = line.replace(RE_SPACES, ' ');
+      line = line.replaceAll(RE_SPACES, ' ');
       if (RE_OTHER_SPACE.test(line) || marked.test((line = line.trim()))) return undefined;
     }
     if (line === '') push([], 0);
@@ -723,7 +735,7 @@ const RE_MD_BREAK = /<br\s*\/?>|\r\n?/gi;
  * there by default, and now leaves it to the label handler (D797).
  */
 function sourceLines(text: string): string[] {
-  return text.replace(RE_MD_BREAK, '\n').split('\n');
+  return text.replaceAll(RE_MD_BREAK, '\n').split('\n');
 }
 
 /** Lines of a plain or emphasis label, as `sourceLines`. */
@@ -738,7 +750,7 @@ function plainLines(text: string): SourceLine[] {
 function markdownLines(text: string): SourceLine[] {
   const out: SourceLine[] = [];
   let top: number | undefined;
-  const source = text.replace(RE_MD_BREAK, '\n').split('\n');
+  const source = text.replaceAll(RE_MD_BREAK, '\n').split('\n');
   let common = Infinity;
   for (const line of source) {
     if (line.trim() !== '') common = Math.min(common, line.length - line.trimStart().length);
@@ -910,13 +922,13 @@ function tidy(pieces: Piece[]): Piece[] {
       space = false;
       continue;
     }
-    let text = piece.text.replace(RE_SPACES, ' ');
+    let text = piece.text.replaceAll(RE_SPACES, ' ');
     if (space) text = text.replace(/^ /, '');
     if (text === '') continue;
     space = text.endsWith(' ');
     out.push({ text, style: piece.style });
   }
-  const last = out[out.length - 1];
+  const last = out.at(-1);
   if (last && !last.box) last.text = last.text.replace(/ $/, '');
   return out.filter((p) => p.text !== '');
 }
@@ -990,7 +1002,7 @@ function wrap(
           .slice(p, k + 1)
           .join('')
           .trimEnd()
-          .replace(RE_SHY, '');
+          .replaceAll(RE_SHY, '');
         fits =
           width + measure(part.slice(0, -1) + '-', style) <= max ||
           width + measure(rest, style) <= max;
@@ -1183,13 +1195,13 @@ function splitWord(
 function finish(line: Piece[], broken: boolean, font: FontKey, measurer: Measurer): Run[] {
   const merged: Piece[] = [];
   for (const piece of line) {
-    const last = merged[merged.length - 1];
+    const last = merged.at(-1);
     if (last && !last.box && !piece.box && last.style === piece.style) last.text += piece.text;
     else merged.push({ ...piece });
   }
   const first = merged[0];
   if (first && !first.box) first.text = first.text.trimStart();
-  const last = merged[merged.length - 1];
+  const last = merged.at(-1);
   if (last && !last.box) {
     last.text = last.text.trimEnd();
     // A soft hyphen at a line break shows as '-'.
@@ -1203,7 +1215,7 @@ function finish(line: Piece[], broken: boolean, font: FontKey, measurer: Measure
       shift = 0;
       continue;
     }
-    const text = piece.text.replace(RE_SHY, '');
+    const text = piece.text.replaceAll(RE_SHY, '');
     if (text === '') continue;
     runs.push(run(text, piece.style, measurer.width(text, font, piece.style), font.size, shift));
     shift = shiftOf(piece.style);

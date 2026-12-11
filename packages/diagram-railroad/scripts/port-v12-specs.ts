@@ -100,17 +100,17 @@ let skipped = 0;
 for (const { file, name, adapter } of SOURCES) {
   const original = git('show', `${V12}:${file}`);
   const vitest: string[] = [];
-  let body = original.replace(IMPORT, (m: string, from: string) => {
+  let body = original.replaceAll(IMPORT, (m: string, from: string) => {
     if (from === 'vitest') vitest.push(m.trimEnd());
     return '';
   });
   const notes: string[] = [];
   for (const [title, reason] of Object.entries(SKIP[name] ?? {})) {
     let hit = 0;
-    body = body.replace(
+    body = body.replaceAll(
       /\b(it|describe)\((['"`])((?:(?!\2)[^\\]|\\.)*)\2/g,
       (m, fn: string, q: string, t: string) => {
-        if (!t.replace(/\\(.)/g, '$1').startsWith(title)) return m;
+        if (!t.replaceAll(/\\(.)/g, '$1').startsWith(title)) return m;
         hit++;
         return `${fn}.skip(${q}${t}${q}`;
       }

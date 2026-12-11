@@ -58,7 +58,7 @@ const FIXTURES: [string, string][] = [
   ['marker after a blank line', "\n---\n---\ntitle: it's (open\n---\nflowchart LR\n  A --> B\n"],
 ];
 
-const blank = (src: string, end: number) => src.slice(0, end).replace(/[^\n]/g, ' ');
+const blank = (src: string, end: number) => src.slice(0, end).replaceAll(/[^\n]/g, ' ');
 
 describe.each(HIGHLIGHTERS)('%s front matter', (_name, highlight) => {
   const corpus = mmdFiles(join(root, 'e2e/diagrams'))

@@ -236,7 +236,7 @@ class SequenceLexer extends KeepTextLexer {
   protected override step(c: number): void {
     if (!this.rule(c)) {
       // No rule matches (jison throws): an Error token, then the initial state again.
-      this.emit(Kind.Error, this.p, c === LF ? this.p : codePointEnd(this.text, this.p));
+      this.put(Kind.Error, this.p, c === LF ? this.p : codePointEnd(this.text, this.p));
       this.stack.length = 0;
       this.state = S.INITIAL;
     }
@@ -264,8 +264,9 @@ class SequenceLexer extends KeepTextLexer {
 
   // --- Offsets and output -------------------------------------------------------------------
 
-  protected override emit(kind: number, s: number, end: number, next: number = end): true {
-    super.emit(kind, s, end, next);
+  /** `emit`, then `true`, so a state can end with `return this.put(…)`. */
+  private put(kind: number, s: number, end: number, next: number = end): true {
+    this.emit(kind, s, end, next);
     return true;
   }
 
@@ -275,7 +276,7 @@ class SequenceLexer extends KeepTextLexer {
     let b = e;
     while (a < b && isSpace(this.text.charCodeAt(a))) a++;
     while (b > a && isSpace(this.text.charCodeAt(b - 1))) b--;
-    return this.emit(kind, a, b, e);
+    return this.put(kind, a, b, e);
   }
 
   // --- Scans --------------------------------------------------------------------------------
@@ -323,7 +324,7 @@ class SequenceLexer extends KeepTextLexer {
     if (c === LF) {
       let e = p + 1;
       while (text.charCodeAt(e) === LF) e++;
-      return this.emit(Kind.Newline, p, e);
+      return this.put(Kind.Newline, p, e);
     }
     if (isSpace(c)) {
       this.p = this.spaces(p);
@@ -335,23 +336,23 @@ class SequenceLexer extends KeepTextLexer {
       (c === PERCENT && text.charCodeAt(p + 1) !== LBRACE) ||
       (c !== RBRACE && text.charCodeAt(p + 1) === PERCENT && text.charCodeAt(p + 2) === PERCENT)
     ) {
-      return this.emit(Kind.Comment, p, this.lineEnd(p));
+      return this.put(Kind.Comment, p, this.lineEnd(p));
     }
     if (this.num(c)) return true;
     if (this.keyword(KEYWORDS)) return true;
     if (this.titles(c)) return true;
     if (this.acc(c)) return true;
     if (this.keyword(LATE_KEYWORDS)) return true;
-    if (c === COMMA) return this.emit(T.Comma, p, p + 1);
-    if (c === SEMI) return this.emit(T.Semi, p, p + 1);
+    if (c === COMMA) return this.put(T.Comma, p, p + 1);
+    if (c === SEMI) return this.put(T.Semi, p, p + 1);
     if (this.actor(c)) return true;
     if (isArrowStart(c) && this.arrow()) return true;
-    if (c === COLON) return this.emit(T.Txt, p, this.lineRun(p + 1));
-    if (c === PLUS) return this.emit(T.Plus, p, p + 1);
-    if (c === DASH) return this.emit(T.Minus, p, p + 1);
-    if (c === LPAREN && text.charCodeAt(p + 1) === RPAREN) return this.emit(T.Parens, p, p + 2);
+    if (c === COLON) return this.put(T.Txt, p, this.lineRun(p + 1));
+    if (c === PLUS) return this.put(T.Plus, p, p + 1);
+    if (c === DASH) return this.put(T.Minus, p, p + 1);
+    if (c === LPAREN && text.charCodeAt(p + 1) === RPAREN) return this.put(T.Parens, p, p + 2);
     // `.`: one code unit (line terminators were taken by `\s+`).
-    return this.emit(T.Invalid, p, p + 1);
+    return this.put(T.Invalid, p, p + 1);
   }
 
   /** `([0-9]+(\.[0-9]{1,2})?|\.[0-9]{1,2})(?=[ \n]+)` */
@@ -366,7 +367,7 @@ class SequenceLexer extends KeepTextLexer {
     } else if (e === p) return false;
     const d = text.charCodeAt(e);
     if (d !== SPACE && d !== LF) return false;
-    return this.emit(T.Num, p, e);
+    return this.put(T.Num, p, e);
   }
 
   private keyword(list: readonly Keyword[]): boolean {
@@ -382,7 +383,7 @@ class SequenceLexer extends KeepTextLexer {
         while (text.charCodeAt(j) === SPACE || text.charCodeAt(j) === TAB) j++;
         if (j === e || isMenuStop(text.charCodeAt(j))) continue;
       }
-      this.emit(k.kind, p, e);
+      this.put(k.kind, p, e);
       if (k.begin !== -1) this.pushState(k.begin);
       return true;
     }
@@ -399,7 +400,7 @@ class SequenceLexer extends KeepTextLexer {
     const after = q + colon + (this.raw.charCodeAt(q + colon) === CR ? 2 : 1);
     const e = this.lineRun(after);
     if (e === after) return false;
-    return this.emit(colon ? T.LegacyTitle : T.Title, this.p, e);
+    return this.put(colon ? T.LegacyTitle : T.Title, this.p, e);
   }
 
   /** `accTitle\s*:\s*`, `accDescr\s*:\s*` and `accDescr\s*\{\s*`. */
@@ -465,7 +466,7 @@ class SequenceLexer extends KeepTextLexer {
   private arrow(): boolean {
     for (const [word, kind] of ARROWS) {
       if (!this.literal(word, this.p)) continue;
-      this.emit(kind, this.p, this.p + word.length);
+      this.put(kind, this.p, this.p + word.length);
       this.pushState(S.ARROW_END);
       return true;
     }
@@ -485,8 +486,8 @@ class SequenceLexer extends KeepTextLexer {
       return true;
     }
     this.popState();
-    if (c === DASH) return this.emit(T.Minus, this.p, this.p + 1);
-    if (c === PLUS) return this.emit(T.Plus, this.p, this.p + 1);
+    if (c === DASH) return this.put(T.Minus, this.p, this.p + 1);
+    if (c === PLUS) return this.put(T.Plus, this.p, this.p + 1);
     return true;
   }
 
@@ -498,9 +499,9 @@ class SequenceLexer extends KeepTextLexer {
       this.p = e;
       return true;
     }
-    if (c === HASH) return this.emit(Kind.Comment, p, this.lineEnd(p));
+    if (c === HASH) return this.put(Kind.Comment, p, this.lineEnd(p));
     if (c === AT && text.charCodeAt(p + 1) === LBRACE) {
-      this.emit(T.ConfigStart, p, p + 2);
+      this.put(T.ConfigStart, p, p + 2);
       this.pushState(S.CONFIG);
       return true;
     }
@@ -510,10 +511,10 @@ class SequenceLexer extends KeepTextLexer {
     if (e > p) {
       const j = this.spaces(e);
       if (text.charCodeAt(j) === AT && text.charCodeAt(j + 1) === LBRACE) {
-        return this.emit(T.Actor, p, e);
+        return this.put(T.Actor, p, e);
       }
       if (j > e && this.asAt(j)) {
-        this.emit(T.Actor, p, e);
+        this.put(T.Actor, p, e);
         this.pushState(S.ALIAS);
         return true;
       }
@@ -543,7 +544,7 @@ class SequenceLexer extends KeepTextLexer {
     }
     // `[^<>:\n,;@]*<[^\n]*` and `[^\n]+` (trimmed): INVALID.
     if (d === LT) {
-      this.emit(T.Invalid, p, this.lineEnd(e));
+      this.put(T.Invalid, p, this.lineEnd(e));
       this.popState();
       return true;
     }
@@ -561,15 +562,15 @@ class SequenceLexer extends KeepTextLexer {
       this.p = e;
       return true;
     }
-    if (c === HASH) return this.emit(Kind.Comment, p, this.lineEnd(p));
+    if (c === HASH) return this.put(Kind.Comment, p, this.lineEnd(p));
     this.popState();
     this.popState();
     if (this.literal('as', p) && !isWord(this.text.charCodeAt(p + 2))) {
-      this.emit(T.As, p, p + 2);
+      this.put(T.As, p, p + 2);
       this.pushState(S.LINE);
       return true;
     }
-    return this.emit(T.AliasEnd, p, p);
+    return this.put(T.AliasEnd, p, p);
   }
 
   private line(c: number): boolean {
@@ -580,18 +581,18 @@ class SequenceLexer extends KeepTextLexer {
       this.p = e;
       return true;
     }
-    if (c === HASH) return this.emit(Kind.Comment, p, this.lineEnd(p));
+    if (c === HASH) return this.put(Kind.Comment, p, this.lineEnd(p));
     this.popState();
-    return this.emit(T.RestOfLine, p, this.lineRun(p));
+    return this.put(T.RestOfLine, p, this.lineRun(p));
   }
 
   private config(c: number): boolean {
     const { text, p } = this;
     if (c !== RBRACE) {
       const e = text.indexOf('}', p);
-      return this.emit(T.ConfigContent, p, e === -1 ? this.n : e);
+      return this.put(T.ConfigContent, p, e === -1 ? this.n : e);
     }
-    this.emit(T.ConfigEnd, p, p + 1);
+    this.put(T.ConfigEnd, p, p + 1);
     this.popState();
     // `\}(?=\s+as\s)`: on to ALIAS; else out of ID too.
     const j = this.spaces(p + 1);
@@ -604,16 +605,16 @@ class SequenceLexer extends KeepTextLexer {
   private accValue(): boolean {
     const kind = this.state === S.acc_title ? T.AccTitleValue : T.AccDescrValue;
     this.popState();
-    return this.emit(kind, this.p, this.lineEnd(this.p));
+    return this.put(kind, this.p, this.lineEnd(this.p));
   }
 
   private accDescrMultiline(c: number): boolean {
     const { text, p } = this;
     if (c === RBRACE) {
       this.popState();
-      return this.emit(T.AccDescrMultilineEnd, p, p + 1);
+      return this.put(T.AccDescrMultilineEnd, p, p + 1);
     }
     const e = text.indexOf('}', p);
-    return this.emit(T.AccDescrMultilineValue, p, e === -1 ? this.n : e);
+    return this.put(T.AccDescrMultilineValue, p, e === -1 ? this.n : e);
   }
 }

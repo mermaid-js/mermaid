@@ -129,7 +129,7 @@ function name(node: PlacementNode): string {
 /** Moves the node to the right end of its siblings, keeping the best place on the way. */
 function siftRight(s: Sift): void {
   const { siblings, node } = s;
-  if (node === siblings[siblings.length - 1]) {
+  if (node === siblings.at(-1)) {
     // Already the rightmost.
     s.best.index = siblings.length - 1;
     return;
@@ -141,7 +141,7 @@ function siftRight(s: Sift): void {
     }
     trySwap(s, i + 1, i, i + 1);
   }
-  if (siblings[siblings.length - 1] !== node) {
+  if (siblings.at(-1) !== node) {
     throw new Error(
       `sifting: expected node ${name(node)} to have moved to the right of siblings slice`
     );

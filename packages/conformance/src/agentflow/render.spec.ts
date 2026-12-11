@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
 import {
@@ -159,7 +158,7 @@ describe('agentflow render properties over the parsed corpus', () => {
 describe('agentflow AST round-trip over the parsed corpus (R-PARSE-8, D468)', () => {
   it('maps every drawn vertex, card, frame and edge to exactly one data-ast element and back', () => {
     for (const c of cases.filter((x) => x.theme === 'redux-color')) {
-      const index = astIndex(c.r.ast as AstNode);
+      const index = astIndex(c.r.ast);
       const seen = new Map<string, number>();
       for (const el of c.tree.find((n, t) => t.getAttr(n, 'data-ast') !== undefined)) {
         const id = c.tree.getAttr(el, 'data-ast')!;

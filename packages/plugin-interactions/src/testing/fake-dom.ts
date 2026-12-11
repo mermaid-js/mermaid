@@ -67,7 +67,8 @@ export class FakeEl {
   }
   /** Replaces the children with `html` parsed, as the DOM adapter's `mount()` sets it. */
   set innerHTML(html: string) {
-    for (const c of [...this.children]) c.remove();
+    const children = [...this.children];
+    for (const c of children) c.remove();
     parseInto(this, html);
   }
   /** The number of click listeners. */

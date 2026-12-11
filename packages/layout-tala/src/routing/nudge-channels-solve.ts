@@ -257,8 +257,10 @@ export function channelWireLength(
   for (const e of g.edges) {
     for (let i = 1; i < e.points.length; i++) {
       guard.step();
-      const a = proposal?.get(e.points[i - 1] as Point) ?? (e.points[i - 1] as Point);
-      const b = proposal?.get(e.points[i] as Point) ?? (e.points[i] as Point);
+      const from = e.points[i - 1] as Point;
+      const to = e.points[i] as Point;
+      const a = proposal?.get(from) ?? from;
+      const b = proposal?.get(to) ?? to;
       length += hypot(b.x - a.x, b.y - a.y);
     }
   }

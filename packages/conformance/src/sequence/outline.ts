@@ -3,6 +3,6 @@ import { sequence } from '@mermaid-js/diagram-sequence';
 import type { OutlineCase } from '../outline-cases.ts';
 
 export const outline: OutlineCase = {
-  plugin: sequence as unknown as OutlineCase['plugin'],
+  plugin: sequence,
   dirs: ['sequence'],
 };

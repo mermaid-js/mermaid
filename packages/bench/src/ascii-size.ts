@@ -66,11 +66,13 @@ export function asciiPaths(bundle: Bundle): { diagram: string; size: SizeSummary
   for (const f of entries) {
     const diagram = diagramOf(bundle.graph[f]!.entryPoint!);
     if (diagram === undefined) continue;
-    const files = closure(bundle, [...shared, f], () => true).filter((x) => ascii.includes(x));
+    const files = new Set(
+      closure(bundle, [...shared, f], () => true).filter((x) => ascii.includes(x))
+    );
     out.push({
       diagram,
       size: summarise(
-        bundle.files.filter((x) => files.includes(x.path)),
+        bundle.files.filter((x) => files.has(x.path)),
         'static'
       ),
     });

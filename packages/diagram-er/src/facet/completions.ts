@@ -78,7 +78,7 @@ function statementBefore(text: string, tokens: TokenStream, at: number): Stateme
   const found = statementTokens(tokens, at, STATEMENT_END, isTrivia);
   return {
     head: tokens.kind[found[0] ?? -1] ?? -1,
-    prev: tokens.kind[found[found.length - 1] ?? -1] ?? -1,
+    prev: tokens.kind[found.at(-1) ?? -1] ?? -1,
     // The lexer skips blanks, so groups are told apart by the text between tokens.
     groups: blankGaps(text, tokens, found),
   };

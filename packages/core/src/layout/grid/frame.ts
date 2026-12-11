@@ -42,7 +42,9 @@ function tracks(
   sizes: number[]
 ): Map<number, number> {
   const out = new Map<number, number>();
-  cells.forEach((c, i) => out.set(c[axis], Math.max(out.get(c[axis]) ?? 0, sizes[i]!)));
+  cells.forEach((c, i) => {
+    out.set(c[axis], Math.max(out.get(c[axis]) ?? 0, sizes[i]!));
+  });
   return new Map([...out].sort((a, b) => a[0] - b[0]));
 }
 

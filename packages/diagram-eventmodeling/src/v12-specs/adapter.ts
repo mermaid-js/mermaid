@@ -44,12 +44,11 @@ export const parser = {
   parse: (text: string): Promise<void> => {
     // v12's `setAst` dropped the last AST before it checked the new one.
     current = undefined;
-    try {
+    // The executor runs now, and a throw in it rejects the promise with what was thrown.
+    return new Promise<void>((resolve) => {
       current = modelOf(text);
-      return Promise.resolve();
-    } catch (error) {
-      return Promise.reject(error as Error);
-    }
+      resolve();
+    });
   },
 };
 
@@ -79,12 +78,10 @@ export const db = {
 
 export const mermaidAPI = {
   parse: (text: string): Promise<{ diagramType: string }> => {
-    try {
+    return new Promise<{ diagramType: string }>((resolve) => {
       modelOf(text);
-      return Promise.resolve({ diagramType: 'eventmodeling' });
-    } catch (error) {
-      return Promise.reject(error as Error);
-    }
+      resolve({ diagramType: 'eventmodeling' });
+    });
   },
 };
 

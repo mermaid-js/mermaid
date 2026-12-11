@@ -37,7 +37,7 @@ export async function railroadGateCorpus(): Promise<GateItem[]> {
     ...all,
     ...all.map((item) => ({
       id: `${item.id} (CRLF)`,
-      source: item.source.replace(/\n/g, '\r\n'),
+      source: item.source.replaceAll('\n', '\r\n'),
       variant: 'CRLF' as const,
     })),
     ...all.map((item) => ({

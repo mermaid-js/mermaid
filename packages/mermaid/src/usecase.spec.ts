@@ -78,7 +78,7 @@ describe('usecase diagrams through the public API (#567)', () => {
     expect(m.detectType('  usecase-beta\n  actor A')).toBe('usecase');
     expect(m.detectType('usecase-beta')).toBe('usecase');
     for (const text of ['usecase-betax\n  actor A', 'USECASE-BETA\n  actor A', 'usecase\n'])
-      expect(() => m.detectType(text), text).toThrow();
+      expect(() => m.detectType(text), text).toThrow(/No diagram type detected/);
   });
 
   it('rejects what v12 rejects, and an undetected header as UNSUPPORTED_DIAGRAM', async () => {
@@ -362,7 +362,7 @@ describe('usecase labels: markdown strings, markdownAlwaysOn and the warning (#1
     // Drawn as written (in the text, not counting the accessible names).
     expect(count(r.svg, />[^<]*\*\*bold\*\*[^<]*</g)).toBe(6);
     expect(codes(r).filter((c) => c === MARKDOWN_NOT_READ.code)).toHaveLength(1);
-    const quoted = KINDS.replace(/"([a-z]+ \*\*bold\*\* _ital_)"/g, '"`$1`"').replace(
+    const quoted = KINDS.replaceAll(/"([a-z]+ \*\*bold\*\* _ital_)"/g, '"`$1`"').replace(
       'S[square **bold** _ital_]',
       'S["`square **bold** _ital_`"]'
     );

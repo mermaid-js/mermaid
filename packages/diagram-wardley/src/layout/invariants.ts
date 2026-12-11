@@ -128,7 +128,7 @@ function checkPipelines(check: Check): void {
       out.push(`${name} has ${drawn.joins.length} joins`);
 
     const centre = box.y + box.height / 2;
-    const lastId = pipeline.componentIds[pipeline.componentIds.length - 1]!;
+    const lastId = pipeline.componentIds.at(-1)!;
     const last = check.nodes.get(lastId);
     if (last && !check.moved.has(lastId) && !near(centre, last.point.y))
       out.push(`${name}'s box is not on its last child's line`);
@@ -298,11 +298,15 @@ function textsOf(layout: WardleyLayout): [string, PlacedText][] {
   const texts: [string, PlacedText][] = [];
   if (layout.title) texts.push(['the title', layout.title]);
   texts.push(['the x axis label', layout.axes.xLabel], ['the y axis label', layout.axes.yLabel]);
-  layout.stages.forEach((s, i) => texts.push([`stage ${i}`, s.label]));
+  layout.stages.forEach((s, i) => {
+    texts.push([`stage ${i}`, s.label]);
+  });
   for (const node of layout.nodes) texts.push([`node ${node.id}`, node.label]);
   for (const link of layout.links) if (link.label) texts.push([`link ${link.ast}`, link.label]);
   for (const a of layout.annotations) texts.push([`annotation ${a.number}`, a.label]);
-  layout.annotationsBox?.lines.forEach((t, i) => texts.push([`annotations line ${i}`, t]));
+  layout.annotationsBox?.lines.forEach((t, i) => {
+    texts.push([`annotations line ${i}`, t]);
+  });
   for (const note of layout.notes) texts.push([`note ${note.ast}`, note.label]);
   for (const a of [...layout.accelerators, ...layout.deaccelerators])
     texts.push([`accelerator ${a.ast}`, a.label]);

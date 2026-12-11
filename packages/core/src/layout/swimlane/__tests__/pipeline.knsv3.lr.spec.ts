@@ -48,7 +48,9 @@ function makeKnsv3Graph(): LayoutGraph {
     size: (id) => SIZES[id]!,
     spacing: { node: 40, rank: 100 },
   });
-  graph.edges.forEach((e, i) => (e.id = EDGES[i]![0]));
+  graph.edges.forEach((e, i) => {
+    e.id = EDGES[i]![0];
+  });
   return graph;
 }
 

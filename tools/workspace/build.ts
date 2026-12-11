@@ -562,6 +562,7 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildSummary
             }
             if (active === 0 && ready.length === 0) done();
             else pump();
+            return result;
           });
         }
         if (active === 0 && ready.length === 0) done();

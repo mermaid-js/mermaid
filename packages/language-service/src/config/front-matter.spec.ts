@@ -39,7 +39,9 @@ function rendered(doc: DocumentSnapshot): string[] {
   const sections = configSections(contextOf(doc));
   const out: ConfigWarning[] = [];
   resolveConfig(CORE_DEFAULTS, {}, config, [], Object.fromEntries(sections.map((s) => [s, {}])), {
-    warn: (w) => out.push(w),
+    warn: (w) => {
+      out.push(w);
+    },
     ...(sections.length > 0 ? { section: sections } : {}),
   });
   return out.map((w) => `${w.code} ${w.message}`).sort();

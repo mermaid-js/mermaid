@@ -128,19 +128,19 @@ for (const file of files) {
     .filter((line) => !/^import .* from ['"]/.test(line))
     .join('\n');
   // Multi-line imports (`import {\n  a,\n} from '…';`).
-  body = body.replace(/^import \{[^}]*\} from ['"][^'"]+['"];\n/gm, '');
+  body = body.replaceAll(/^import \{[^}]*\} from ['"][^'"]+['"];\n/gm, '');
   const notes: string[] = [];
   const whole = WHOLE_FILE[file];
   if (whole) {
-    body = body.replace(/\b(describe|it)\(/g, '$1.skip(');
+    body = body.replaceAll(/\b(describe|it)\(/g, '$1.skip(');
     notes.push(`// skipped: every test — ${whole}`);
   }
   for (const [title, reason] of Object.entries(SKIP[file] ?? {})) {
     let hit = 0;
-    body = body.replace(
+    body = body.replaceAll(
       /\b(it|describe)\((['"`])((?:(?!\2)[^\\]|\\.)*)\2/g,
       (m, fn: string, q: string, t: string) => {
-        if (!t.replace(/\\(.)/g, '$1').startsWith(title)) return m;
+        if (!t.replaceAll(/\\(.)/g, '$1').startsWith(title)) return m;
         hit++;
         return `${fn}.skip(${q}${t}${q}`;
       }

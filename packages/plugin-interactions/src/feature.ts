@@ -32,7 +32,7 @@ export interface Feature<T> {
 export type AnyFeature = Feature<unknown>;
 
 export function defineFeature<T>(feature: Feature<T>): AnyFeature {
-  return feature as unknown as AnyFeature;
+  return feature;
 }
 
 /** A plain object (not null, not an array). */

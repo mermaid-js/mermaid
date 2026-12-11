@@ -447,7 +447,7 @@ export function checkStyle(
     }
     const raw = decl
       .slice(at + 1)
-      .replace(/!important/gi, '')
+      .replaceAll(/!important/gi, '')
       .trim();
     const value =
       raw === '' || RE_UNSAFE_STYLE.test(raw) || RE_INVALID_XML.test(raw)
@@ -468,7 +468,7 @@ export function checkStyle(
       if (target !== 'shape') text[prop === 'color' ? 'fill' : prop] = value;
     }
   }
-  return any ? { shape: shape as Attrs, text: text as Attrs } : EMPTY;
+  return any ? { shape, text } : EMPTY;
 }
 
 /** Properties a `style` attribute built by `styleText` may set, besides custom properties. */

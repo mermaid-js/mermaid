@@ -273,11 +273,11 @@ function cutRuns(
     const out: Run[] = [];
     for (let i = 0; i < n; i++) {
       const { c, r } = chars[i]!;
-      const last = out[out.length - 1];
+      const last = out.at(-1);
       if (last && chars[i - 1]!.r === r) out[out.length - 1] = { ...last, text: last.text + c };
       else out.push({ ...runs[r]!, text: c });
     }
-    const end = out[out.length - 1];
+    const end = out.at(-1);
     if (end) out[out.length - 1] = { ...end, text: end.text + ELLIPSIS };
     else out.push({ ...runs[0]!, text: ELLIPSIS });
     return out.map((run) => ({ ...run, width: measurer.width(run.text, font, run.style) }));

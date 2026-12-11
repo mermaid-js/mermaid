@@ -480,7 +480,7 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
   protected closeOpenBlocks(): void {
     const { frames, st, src } = this;
     while (frames.length > 0) {
-      const frame = frames[frames.length - 1] as Frame;
+      const frame = frames.at(-1) as Frame;
       if (!frame.failed)
         st.diagnostics.error(
           'UNCLOSED_BLOCK',

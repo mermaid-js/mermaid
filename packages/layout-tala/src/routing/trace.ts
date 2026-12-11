@@ -81,17 +81,13 @@ export function routingTraceToShapeBorder(edge: Edge | undefined): void {
   try {
     const points = edge.points;
     fromMoved = moveModifierEnd(fromNode, points[0] as Point, points[1] as Point);
-    toMoved = moveModifierEnd(
-      toNode,
-      points[points.length - 1] as Point,
-      points[points.length - 2] as Point
-    );
+    toMoved = moveModifierEnd(toNode, points.at(-1) as Point, points.at(-2) as Point);
     let borderPoint = traceToD2ShapeBorder(fromNode.shape, points[0] as Point, points[1] as Point);
     points[0] = borderPoint;
     borderPoint = traceToD2ShapeBorder(
       toNode.shape,
-      points[points.length - 1] as Point,
-      points[points.length - 2] as Point
+      points.at(-1) as Point,
+      points.at(-2) as Point
     );
     points[points.length - 1] = borderPoint;
   } finally {

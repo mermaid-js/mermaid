@@ -21,7 +21,7 @@ export function makeLoopRoute(e: Edge, points: readonly Point[], ovg: OVG): Rout
   return {
     gEdge: e,
     fromPort: { ...(points[0] as Point) },
-    toPort: { ...(points[points.length - 1] as Point) },
+    toPort: { ...(points.at(-1) as Point) },
     ovgNodes: [
       ovg.centers.get(e.from) as OVGNode,
       ...points.map((p) => newOVGNode(p)),

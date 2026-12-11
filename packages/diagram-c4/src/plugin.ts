@@ -38,7 +38,9 @@ function c4Labels(model: C4Model): string[] {
   const out: (C4Text | string | undefined)[] = [];
   for (const e of model.elements) out.push(labelText(e), stereotypeText(e), descrText(e));
   for (const b of model.boundaries) out.push(labelText(b), boundaryTypeText(b), descrText(b));
-  model.relations.forEach((r, i) => out.push(relationLabelText(model, r, i), relationTechnText(r)));
+  model.relations.forEach((r, i) => {
+    out.push(relationLabelText(model, r, i), relationTechnText(r));
+  });
   out.push(model.title);
   return texts(out);
 }

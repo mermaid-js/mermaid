@@ -131,8 +131,8 @@ describe('the per-type Monarch highlighters (D134)', () => {
     fake.createModel('file:///er.mmd', text);
     await vi.waitFor(() => expect(spans(text)[0]).toBe('erDiagram:keyword.mermaid-er'));
     // `|O` and `O{` are the cardinalities `|o` and `o{`: the same tokens as lower case.
-    const lower = text.replace(/O/g, 'o');
-    expect(spans(text).map((x) => x.replace(/O/g, 'o'))).toEqual(spans(lower));
+    const lower = text.replaceAll('O', 'o');
+    expect(spans(text).map((x) => x.replaceAll('O', 'o'))).toEqual(spans(lower));
   });
 
   it.each([

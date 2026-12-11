@@ -140,9 +140,17 @@ const CROWDED_EXCEPTIONS = [
   // D746: the three short lines from the Bank frame's side to Vault leave no room inside it.
   ...['table', 'grid'].flatMap((name) =>
     [
-      ...['ledger -> billing', 'ledger -> billing', 'billing -> ledger', 'ledger -> billing'],
-      ...['billing -> ledger', 'ledger -> billing', 'billing -> ledger', 'ledger -> billing'],
-      ...['bank -> vault', 'bank -> vault', 'vault -> bank'],
+      'ledger -> billing',
+      'ledger -> billing',
+      'billing -> ledger',
+      'ledger -> billing',
+      'billing -> ledger',
+      'ledger -> billing',
+      'billing -> ledger',
+      'ledger -> billing',
+      'bank -> vault',
+      'bank -> vault',
+      'vault -> bank',
     ].map((r) => `pr-check/repeated-relations-room ${name}: ${r}`)
   ),
 ];
@@ -1007,7 +1015,7 @@ describe('c4 relations (D455)', () => {
       // They fill the side, `loopSpreadInset` clear of its ends.
       const box = el(sound(`C4Context\nSystem(a, "A")\n${src}`), 'a').box;
       expect(ys[0]).toBeCloseTo(box.y + M.loopSpreadInset, 9);
-      expect(ys[ys.length - 1]).toBeCloseTo(bottom(box) - M.loopSpreadInset, 9);
+      expect(ys.at(-1)).toBeCloseTo(bottom(box) - M.loopSpreadInset, 9);
     });
 
     it('keeps a lone loop at the middle of the box, also on a person', () => {
@@ -1105,7 +1113,7 @@ describe('c4 relations (D455)', () => {
     const r = rel(layout, 'a', 'c');
     const path = c4RelationPath(r, 0, 10);
     expect(path.filter((c) => c.op === 'Q')).toHaveLength(r.points.length - 2);
-    const last = path[path.length - 1]! as { x: number; y: number };
+    const last = path.at(-1)! as { x: number; y: number };
     expect(Math.hypot(last.x - r.end.x, last.y - r.end.y)).toBeCloseTo(10);
   });
 

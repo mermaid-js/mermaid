@@ -178,7 +178,7 @@ export abstract class TableParser<S extends AstNode, L extends { readonly tokens
     const t =
       this.src.slice(r.start, r.end).trim() || this.cfg.value(this.lexed, this.c.pos).trim();
     // A quoted label may span lines: quote its first, whatever line break ends it.
-    return foundText(k, t.replace(OTHER_BREAK, '\n'));
+    return foundText(k, t.replaceAll(OTHER_BREAK, '\n'));
   }
 
   /** Report what was found where `names` were expected, then stop the statement. */

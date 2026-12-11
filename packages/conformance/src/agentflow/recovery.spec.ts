@@ -46,10 +46,10 @@ const INTERNAL_NAMES = new RegExp(
 /** A message without the source text it quotes. */
 const withoutQuotes = (message: string): string =>
   message
-    .replace(/got `[\s\S]*?`/g, 'got `…`')
-    .replace(/character `[\s\S]*?`/g, 'character `…`')
-    .replace(/the `[^`]*` at line/g, 'the `…` at line')
-    .replace(/No such shape: [^.]*\./g, 'No such shape: ….');
+    .replaceAll(/got `[\s\S]*?`/g, 'got `…`')
+    .replaceAll(/character `[\s\S]*?`/g, 'character `…`')
+    .replaceAll(/the `[^`]*` at line/g, 'the `…` at line')
+    .replaceAll(/No such shape: [^.]*\./g, 'No such shape: ….');
 
 const CASES = agentflowCases().filter((c): c is RecoveryCase =>
   c.id.startsWith('agentflow-cases/recovery-')

@@ -80,11 +80,11 @@ function railroadDb() {
     getRules: (): V12Rule[] => rules,
     getRule: (name: string): V12Rule | undefined => byName.get(name),
     setAccTitle(text: string): void {
-      accTitle = text.replace(/^\s+/g, '');
+      accTitle = text.replaceAll(/^\s+/g, '');
     },
     getAccTitle: (): string => accTitle,
     setAccDescription(text: string): void {
-      accDescription = text.replace(/\n\s+/g, '\n');
+      accDescription = text.replaceAll(/\n\s+/g, '\n');
     },
     getAccDescription: (): string => accDescription,
     setDiagramTitle(text: string): void {
@@ -286,7 +286,7 @@ function v12Format(name: string, value: string): string {
     return (value.match(/[MLA][^MLA]*/g) ?? [])
       .map((seg) => [seg[0], ...(seg.slice(1).match(/-?[\d.]+(?:e[-+]?\d+)?/g) ?? [])].join(' '))
       .join(' ');
-  if (name === 'transform') return value.replace(/,/g, ', ');
+  if (name === 'transform') return value.replaceAll(',', ', ');
   if (name === 'style')
     return value
       .split(';')

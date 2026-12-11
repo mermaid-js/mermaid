@@ -102,7 +102,7 @@ describe('the outlining types draw through the hook (D302, #340, #459, #501)', (
             expect(count(svg, re), `${item.id}: ${String(re)}`).toBe(count(expected, re));
           expect(ends(svg), item.id).toEqual(ends(expected));
           // Every other shape went to the drawer.
-          let rest = withoutEnds(svg).replace(OUTLINED, '');
+          let rest = withoutEnds(svg).replaceAll(OUTLINED, '');
           for (const re of [...PLAIN, ...own]) rest = rest.replace(re, '');
           expect(SHAPE.exec(rest)?.[0], item.id).toBeUndefined();
           compared++;

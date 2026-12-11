@@ -178,7 +178,11 @@ export function transposeUnlessQuiet(
 export function skipSwapSearch(optim: SizedOptimizer, guard: OptimizationWorkGuard): void {
   optim.current = new OptimizerCurrentScore();
   const n = optim.g.nodes.length;
-  shuffle(new Array<number>(n).fill(0), optim.randGenerator, guard);
+  shuffle(
+    Array.from({ length: n }, () => 0),
+    optim.randGenerator,
+    guard
+  );
 }
 
 /** Go's `(*sizedOptimizer).releaseQuiet`: drops the node references. */

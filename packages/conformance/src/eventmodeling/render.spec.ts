@@ -93,7 +93,7 @@ function extents(tree: SvgView): { x: number; y: number; tag: string }[] {
     const put = (x: number, y: number): void => void out.push({ x, y, tag: tag ?? '' });
     const pairs = (data: string): void => {
       // A line hop's arc (D537) has no point but its end: drop its radii, rotation and flags.
-      const s = data.replace(/A[^A-Za-z]*?([-\d.]+,[-\d.]+)(?=[A-Za-z]|$)/g, 'L$1');
+      const s = data.replaceAll(/A[^A-Za-z]*?([-\d.]+,[-\d.]+)(?=[A-Za-z]|$)/g, 'L$1');
       const n = s.match(/-?[\d.]+(?:e-?\d+)?/g)?.map(Number) ?? [];
       for (let i = 0; i + 1 < n.length; i += 2) put(n[i]!, n[i + 1]!);
     };
@@ -187,7 +187,7 @@ describe('event modeling render properties over the corpus', () => {
       // title band, the one transform allowed, and only on a lane's `<text>`.
       const svg =
         c.prepared.config.layout === 'swimlane'
-          ? c.result.svg.replace(TURNED_LANE_LABEL, '$1')
+          ? c.result.svg.replaceAll(TURNED_LANE_LABEL, '$1')
           : c.result.svg;
       expect(svg, c.id).not.toMatch(
         /NaN|Infinity|undefined|foreignObject|clipPath|clip-path|transform=|<marker|marker-end|<defs/
@@ -289,10 +289,9 @@ describe('event modeling render properties over the corpus', () => {
 const fixture = (name: string): string =>
   readFileSync(join(REPO_ROOT, 'e2e/diagrams/eventmodeling', name), 'utf8');
 const attr = (tree: SvgView, n: SvgElement | undefined, name: string): string | undefined =>
-  n && tree.getAttr(n, name as never);
+  n && tree.getAttr(n, name);
 const classOf = (tree: SvgView, n: SvgElement): string => attr(tree, n, 'class') ?? '';
-const textOf = (tree: SvgView, n: SvgElement): string =>
-  n.children.map((c) => c.text ?? textOf(tree, c)).join('');
+const textOf = (n: SvgElement): string => n.children.map((c) => c.text ?? textOf(c)).join('');
 /** A text's weight: on the text, or on its one span (core's label layout). */
 const weightOf = (tree: SvgView, n: SvgElement): string | undefined =>
   attr(tree, n, 'font-weight') ?? attr(tree, tree.children(n)[0], 'font-weight');
@@ -306,7 +305,7 @@ const literal = (theme: MermaidConfig['theme'], themeVariables?: object) =>
     theme,
     output: { cssVariables: false },
     ...(themeVariables ? { themeVariables } : {}),
-  } as MermaidConfig);
+  });
 const hex = (v: string | undefined): string | undefined => {
   const c = v === undefined ? undefined : parseColor(v);
   return c && `#${[c[0], c[1], c[2]].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
@@ -337,7 +336,7 @@ describe('event modeling render: what is drawn', () => {
     expect(tree.children(lane).map((n) => tree.tag(n))).toEqual(['rect', 'text']);
     expect(attr(tree, tree.children(lane)[0], 'x')).toBe('0');
     expect(attr(tree, tree.children(lane)[0], 'rx')).toBe('3');
-    expect(textOf(tree, tree.children(lane)[1]!)).toBe('UI/Automation');
+    expect(textOf(tree.children(lane)[1]!)).toBe('UI/Automation');
     expect(weightOf(tree, tree.children(lane)[1]!)).toBe('bold');
     // v12's start-anchored label: left edge at x 30, first baseline at the lane's y + 30.
     const laneText = tree.children(lane)[1]!;
@@ -349,25 +348,25 @@ describe('event modeling render: what is drawn', () => {
     expect(attr(tree, box, 'data-ast')).toBe('frame:01');
     expect(tree.children(box).map((n) => tree.tag(n))).toEqual(['rect', 'text']);
     expect(attr(tree, tree.children(box)[0], 'rx')).toBe('3');
-    expect(textOf(tree, tree.children(box)[1]!)).toBe('Start');
+    expect(textOf(tree.children(box)[1]!)).toBe('Start');
     expect(weightOf(tree, tree.children(box)[1]!)).toBe('bold');
   });
 
   it('draws relations as one line, a self relation and one under its row in three, the inferred one without data-ast', async () => {
     // Without line hops, which add commands where two relations cross. They are off by default
     // (D689); the explicit `false` keeps this independent of the default.
-    const plain = deterministicApi({ lineHops: false } as MermaidConfig);
+    const plain = deterministicApi({ lineHops: false });
     const { tree } = await render(fixture('nightly-check/layout-relations.mmd'), plain);
     const paths = tree.find((n, t) => t.getAttr(n, 'class') === 'em-relation');
     // The self loop and 02 → 04, which skips 03 in the Events lane (D659).
-    const bent = ['relation:06->06', 'relation:02->04'];
+    const bent = new Set(['relation:06->06', 'relation:02->04']);
     const self = paths.find((p) => attr(tree, p, 'data-id') === 'relation:06->06')!;
     expect(attr(tree, self, 'data-ast')).toBe('relation:06->06');
     for (const p of paths)
       expect(attr(tree, p, 'd')!.match(/[ML]/g)).toEqual(
-        bent.includes(attr(tree, p, 'data-id')!) ? ['M', 'L', 'L', 'L'] : ['M', 'L']
+        bent.has(attr(tree, p, 'data-id')!) ? ['M', 'L', 'L', 'L'] : ['M', 'L']
       );
-    expect(paths.filter((p) => bent.includes(attr(tree, p, 'data-id')!))).toHaveLength(2);
+    expect(paths.filter((p) => bent.has(attr(tree, p, 'data-id')!))).toHaveLength(2);
     const last = paths.at(-1)!;
     expect(attr(tree, last, 'data-id')).toBe('relation:08->09');
     expect(attr(tree, last, 'data-ast')).toBeUndefined();
@@ -489,11 +488,11 @@ describe('event modeling render: what is drawn', () => {
     const { tree } = await render(fixture('pr-check/with-data-block-reference.mmd'));
     const box = tree.find((n, t) => t.getAttr(n, 'data-ast') === 'frame:03')[0]!;
     const [, name, data] = tree.children(box);
-    expect(textOf(tree, name!)).toBe('ItemAdded');
+    expect(textOf(name!)).toBe('ItemAdded');
     expect(attr(tree, data, 'text-anchor')).toBe('start');
     const spans = tree.children(data!);
     // The block's text between its braces, dedented (D523).
-    expect(spans.map((s) => textOf(tree, s).replace(/\u00a0/g, ' '))).toEqual([
+    expect(spans.map((s) => textOf(s).replaceAll('\xA0', ' '))).toEqual([
       'productId: 7,',
       'quantity: 1',
     ]);
@@ -505,11 +504,9 @@ describe('event modeling render: what is drawn', () => {
     const root = tree.find({ tag: 'svg' })[0]!;
     expect(attr(tree, root, 'aria-labelledby')).toBe('x-title');
     expect(attr(tree, root, 'aria-describedby')).toBe('x-desc');
-    expect(textOf(tree, tree.find({ tag: 'title' })[0]!)).toBe('An accessible title');
+    expect(textOf(tree.find({ tag: 'title' })[0]!)).toBe('An accessible title');
     // The `title` is modelled and not drawn (D218).
-    expect(tree.find({ tag: 'text' }).some((t) => textOf(tree, t).includes('Last wins'))).toBe(
-      false
-    );
+    expect(tree.find({ tag: 'text' }).some((t) => textOf(t).includes('Last wins'))).toBe(false);
   });
 
   it('sizes the root as v12 with useMaxWidth, and to the viewBox without it', async () => {

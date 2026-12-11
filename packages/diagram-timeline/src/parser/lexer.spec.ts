@@ -89,7 +89,7 @@ describe('tokens across removed spans', () => {
     const covered = new Set(
       tokens.flatMap((t) => [...Array(t.end - t.start).keys()].map((k) => t.start + k))
     );
-    expect([...src.slice(9)].every((ch, k) => ch === ' ' || covered.has(9 + k))).toBe(true);
+    expect([...src].slice(9).every((ch, k) => ch === ' ' || covered.has(9 + k))).toBe(true);
     expect(tokens.filter((t) => t.kind === Kind.Space)).toEqual([
       { kind: Kind.Space, start: 23, end: 24 },
     ]);

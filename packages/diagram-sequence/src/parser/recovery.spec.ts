@@ -72,9 +72,10 @@ describe('sequence recovery', () => {
     for (const [src] of CASES) {
       for (const d of errors(src)) {
         // Keywords the author writes are quoted in backticks; the rest is prose.
-        for (const word of d.message.replace(/`[^`]*`/g, '').split(/[^A-Za-z_]+/)) {
-          if (word.length > 2 && /[A-Z_]/.test(word.slice(1)))
+        for (const word of d.message.replaceAll(/`[^`]*`/g, '').split(/[^A-Za-z_]+/)) {
+          if (word.length > 2 && /[A-Z_]/.test(word.slice(1))) {
             expect(names.has(word), `${d.message} names ${word}`).toBe(false);
+          }
         }
       }
     }

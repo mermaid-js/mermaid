@@ -150,7 +150,11 @@ describe('public beta gate (R-REL-3: R-PERF-1…4)', () => {
       { sets: ['compare'] },
       { renderers: ['v13'] },
     ]) {
-      const outcome = input(passing((r) => (r.options = options)));
+      const outcome = input(
+        passing((r) => {
+          r.options = options;
+        })
+      );
       expect(outcome.allowed, JSON.stringify(options)).toBe(false);
       expect(status(outcome, 'bench run')).toBe('fail');
     }

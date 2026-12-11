@@ -32,7 +32,7 @@ export { relativeRadius };
 /** v12 `closedRoundCurve(points, tension)`: the path data, with v12's spaces before `C` and `Z`. */
 export function closedRoundCurve(points: Point[], tension: number): string {
   const d = curvePath(points, curveSegments(points, tension), pathBuilder());
-  return d.replace(/([CZ])/g, ' $1');
+  return d.replaceAll(/([CZ])/g, ' $1');
 }
 
 /** v12 `mermaidAPI.parse`: rejects as v12 did on an error. */

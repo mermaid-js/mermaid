@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import type { DiagramPlugin, Warning } from '@mermaid-js/core';
 import { num } from '@mermaid-js/core/svg';
 import { tableMeasurer } from '@mermaid-js/core/text';
@@ -27,10 +26,12 @@ function lay(
   theme: ThemeName = 'default'
 ): JourneyLayout {
   return layoutJourney(model, {
-    config: { journey: journeyConfig } as ResolvedConfig,
+    config: { journey: journeyConfig },
     measurer: tableMeasurer,
     theme: createTheme(specs.get(theme)!, { diagram: diagramTheme }),
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
   });
 }
 

@@ -305,7 +305,7 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
     // Wybrow-Marriott alley-midpoint centering (src `e8804c93`), which
     // picks the placement with widest clearance to foreign geometry.
     const firstVisibleSegment = segments[0];
-    const lastVisibleSegment = segments[segments.length - 1];
+    const lastVisibleSegment = segments.at(-1);
     const ALONG_SEGMENT_TS = [0.5, 0.25, 0.75, 0.05, 0.95, 0.15, 0.85, 0.1, 0.9];
     const anchorAtT = (seg: SegmentCandidate, t: number): { midX: number; midY: number } => {
       const a = pts[seg.idx]!;

@@ -89,7 +89,9 @@ async function load(
     // callback) finish.
     settled: async () => {
       await vi.waitUntil(() => g.__imported![id] === true, { timeout: 30_000, interval: 5 });
-      await new Promise((r) => setTimeout(r, 0));
+      await new Promise((r) => {
+        setTimeout(r, 0);
+      });
     },
   };
   return current;

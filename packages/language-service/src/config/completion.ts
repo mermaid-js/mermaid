@@ -95,7 +95,7 @@ function shortType(schema: SchemaView, node: SchemaNode): string {
 /** A string as a YAML plain scalar when it reads back as itself, else single-quoted. */
 function yamlString(s: string): string {
   const plain = /^[A-Za-z_][\w.-]*$/.test(s) && !/^(?:true|false|null|yes|no|on|off|y|n)$/i.test(s);
-  return plain ? s : `'${s.replace(/'/g, "''")}'`;
+  return plain ? s : `'${s.replaceAll("'", "''")}'`;
 }
 
 /** Whether a root config key is offered: a diagram section only when it is the type's own. */

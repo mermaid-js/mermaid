@@ -28,7 +28,7 @@ describe.each(THEME_NAMES)('theme %s (#1529)', (theme) => {
   it('reads at 4.5:1 on the box and on every header fill', async () => {
     const { svg } = await renderJsonForTest(`json\n${nest(DEPTHS)}`, {
       cssVariables: false,
-      config: { theme } as never,
+      config: { theme },
     });
     const boxFill = attr(/<rect class="json-box-outline"[^>]*>/.exec(svg)![0], 'fill')!;
     const texts = [...svg.matchAll(/<text class="json-(?:key|value)[^"]*"[^>]*>/g)].map(
@@ -56,7 +56,7 @@ describe.each(THEME_NAMES)('theme %s (#1529)', (theme) => {
       'json\n{"a":{"b":1},"c":{"d":2}}\na@{ view: collapsed }',
       {
         cssVariables: false,
-        config: { theme } as never,
+        config: { theme },
       }
     );
     const boxFill = attr(/<rect class="json-box-outline"[^>]*>/.exec(svg)![0], 'fill')!;
@@ -70,7 +70,7 @@ describe.each(THEME_NAMES)('theme %s (#1529)', (theme) => {
   it("draws a stub's collapsed marker at 3:1 on its header fill (D832, D834)", async () => {
     const { svg } = await renderJsonForTest(
       'json\nl[0]@{ view: collapsed }\n{"l":[{"a":1},{"b":2}]}',
-      { cssVariables: false, config: { theme } as never }
+      { cssVariables: false, config: { theme } }
     );
     const stub = svg.slice(svg.indexOf('<g class="json-box" data-id="l[0]"'));
     const fill = attr(/<path class="json-header-bkg"[^>]*>/.exec(stub)![0], 'fill')!;
@@ -84,7 +84,7 @@ describe.each(THEME_NAMES)('theme %s (#1529)', (theme) => {
   it('gives a dark box its own key, number and boolean hues, not one ink for all', async () => {
     const { svg } = await renderJsonForTest('json\n{"k":1,"b":true,"z":null,"o":{"x":1}}', {
       cssVariables: false,
-      config: { theme } as never,
+      config: { theme },
     });
     const boxFill = attr(/<rect class="json-box-outline"[^>]*>/.exec(svg)![0], 'fill')!;
     const dark = ratio(boxFill, '#000000') < ratio(boxFill, '#ffffff');
@@ -103,7 +103,7 @@ describe('the port dot (#1529, D845)', () => {
     async (theme) => {
       const { svg } = await renderJsonForTest('json\n{"a":{"b":1}}', {
         cssVariables: false,
-        config: { theme } as never,
+        config: { theme },
       });
       const boxFill = attr(/<rect class="json-box-outline"[^>]*>/.exec(svg)![0], 'fill')!;
       const dot = attr(/<circle class="json-port"[^>]*>/.exec(svg)![0], 'fill')!;
@@ -114,7 +114,7 @@ describe('the port dot (#1529, D845)', () => {
   it('keeps the dark values of the dark rules', async () => {
     const { svg } = await renderJsonForTest('json\n{"k":1,"b":true,"z":null,"o":{"x":1}}', {
       cssVariables: false,
-      config: { theme: 'redux-dark' } as never,
+      config: { theme: 'redux-dark' },
     });
     const ink = (cls: string): string | undefined =>
       attr(new RegExp(`<text class="json-[^"]*${cls}"[^>]*>`).exec(svg)![0], 'fill');
@@ -135,12 +135,12 @@ describe('jsonHeaderTextColor (D837)', () => {
     const text = '---\ntitle: Root\n---\njson\n{ "a": { "b": 1 } }';
     const plain = await renderJsonForTest(text, {
       cssVariables: false,
-      config: { themeVariables: { primaryTextColor: '#101010' } } as never,
+      config: { themeVariables: { primaryTextColor: '#101010' } },
     });
     expect(header(plain.svg)).toBe('#101010');
     const own = await renderJsonForTest(text, {
       cssVariables: false,
-      config: { themeVariables: { jsonHeaderTextColor: '#202020' } } as never,
+      config: { themeVariables: { jsonHeaderTextColor: '#202020' } },
     });
     expect(header(own.svg)).toBe('#202020');
   });

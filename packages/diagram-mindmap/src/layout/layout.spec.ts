@@ -269,7 +269,7 @@ describe('the graph', () => {
 describe('config', () => {
   it('takes numeric strings, as v12 and flowchart do', async () => {
     const ctx = contextFor(tree, await themeNamed(), {
-      mindmap: { padding: '5', maxNodeWidth: '150' } as never,
+      mindmap: { padding: '5', maxNodeWidth: '150' },
     });
     const n = layoutMindmap(fixtureModel([{ label: 'aaaa bbbb cccc dddd', depth: 0 }]), ctx).mindmap
       .nodes[0]!;
@@ -280,7 +280,7 @@ describe('config', () => {
   it('clamps mindmap.maxNodeWidth to 120..1200 with one warning (D769)', async () => {
     const label = Array.from({ length: 150 }, () => 'aaaa').join(' ');
     const wrapped = async (maxNodeWidth: unknown) => {
-      const ctx = contextFor(tree, await themeNamed(), { mindmap: { maxNodeWidth } as never });
+      const ctx = contextFor(tree, await themeNamed(), { mindmap: { maxNodeWidth } });
       const n = layoutMindmap(fixtureModel([{ label, depth: 0 }]), ctx).mindmap.nodes[0]!;
       return { width: n.label.width, warnings: ctx.warnings };
     };

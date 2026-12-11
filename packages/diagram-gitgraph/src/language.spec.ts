@@ -32,8 +32,8 @@ describe('gitGraph language facet', () => {
     const text =
       'gitGraph TB:\n  accTitle: t\n  accDescr {\n    d\n  }\n  title T\n  commit id:"A" msg:"m" tag:"v1" type: HIGHLIGHT\n  branch dev order: 1\n  checkout dev\n  commit\n  switch main\n  merge dev id:"M" type: REVERSE\n  cherry-pick id:"A" parent:"B" %% c\n';
     const result = gitGraphLanguage.parse(text, { keepTokens: true });
-    const kinds = [...result.tokens!.kind.slice(0, result.tokens!.length)];
-    expect(kinds.map((k) => gitGraphLanguage.categories[k])).not.toContain(undefined);
+    const kinds = result.tokens!.kind.slice(0, result.tokens!.length);
+    expect(Array.from(kinds, (k) => gitGraphLanguage.categories[k])).not.toContain(undefined);
   });
 
   it('records no symbol for the main branch: its name lives in config', () => {

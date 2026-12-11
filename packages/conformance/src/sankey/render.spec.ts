@@ -232,7 +232,7 @@ describe('sankey AST round-trip over the parsed corpus (R-PARSE-8, D397)', () =>
           // Compared without blanks and punctuation, and as a subsequence: v12's preprocessing
           // collapses blank lines, removes `%%` comments and turns attribute quotes into `'`
           // before the name is read.
-          const bare = (t: string): string => t.replace(/\W+/g, '');
+          const bare = (t: string): string => t.replaceAll(/\W+/g, '');
           const name = bare((node as SankeyNodeNode).name);
           let k = 0;
           for (const ch of bare(text)) if (ch === name[k]) k++;

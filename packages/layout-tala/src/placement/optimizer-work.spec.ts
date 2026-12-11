@@ -111,7 +111,8 @@ function legacyFillPlacementPoints(
   guard: OptimizationWorkGuard
 ): Point[] {
   const { node, minimizingSelf } = request;
-  for (const key of [...scratch.seen]) {
+  const seen = [...scratch.seen];
+  for (const key of seen) {
     guard.step();
     scratch.seen.delete(key);
   }

@@ -162,7 +162,9 @@ describe('theme names', () => {
 
   it('resolves the redux family to their own specs, with no warning (D151)', () => {
     const warnings: ThemeWarning[] = [];
-    const warn = (w: ThemeWarning) => warnings.push(w);
+    const warn = (w: ThemeWarning) => {
+      warnings.push(w);
+    };
     for (const name of ['redux', 'redux-color', 'redux-dark', 'redux-dark-color'])
       expect(resolveThemeName(name, warn)).toEqual({ name });
     expect(warnings).toEqual([]);
@@ -170,21 +172,31 @@ describe('theme names', () => {
 
   it('resolves neo to its own spec, with no warning (D180)', async () => {
     const warnings: ThemeWarning[] = [];
-    expect(resolveThemeName('neo', (w) => warnings.push(w))).toEqual({ name: 'neo' });
+    expect(
+      resolveThemeName('neo', (w) => {
+        warnings.push(w);
+      })
+    ).toEqual({ name: 'neo' });
     expect(warnings).toEqual([]);
     expect((await loadTheme('neo')).name).toBe('neo');
   });
 
   it('resolves neo-dark to its own spec, with no warning (D180)', async () => {
     const warnings: ThemeWarning[] = [];
-    expect(resolveThemeName('neo-dark', (w) => warnings.push(w))).toEqual({ name: 'neo-dark' });
+    expect(
+      resolveThemeName('neo-dark', (w) => {
+        warnings.push(w);
+      })
+    ).toEqual({ name: 'neo-dark' });
     expect(warnings).toEqual([]);
     expect((await loadTheme('neo-dark')).name).toBe('neo-dark');
   });
 
   it('stands in for unknown names and null, with a warning', () => {
     const warnings: ThemeWarning[] = [];
-    const warn = (w: ThemeWarning) => warnings.push(w);
+    const warn = (w: ThemeWarning) => {
+      warnings.push(w);
+    };
     expect(resolveThemeName('null', warn)).toEqual({ name: 'base' });
     expect(resolveThemeName('purple', warn)).toEqual({ name: 'redux-color' });
     expect(resolveThemeName('__proto__', warn)).toEqual({ name: 'redux-color' });
@@ -269,7 +281,9 @@ describe('node padding per theme (#83, D151, D152)', () => {
     const warnings: ThemeWarning[] = [];
     const t = theme('redux-color', {
       themeVariables: { nodePaddingX: '3 * padding', nodePaddingY: '9px', circlePadding: '-4' },
-      warn: (w) => warnings.push(w),
+      warn: (w) => {
+        warnings.push(w);
+      },
     });
     expect(t.padding('nodePaddingX', 10)).toBe(30);
     expect(t.padding('nodePaddingY', 10)).toBe(9);

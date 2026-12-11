@@ -9,7 +9,7 @@ export const BASELINES_DIR = fileURLToPath(new URL('../baselines/', import.meta.
 /** `BENCH_RUNNER` names the machine; unset, it is `local-<platform>-<arch>`. */
 export function runnerId(env: Record<string, string | undefined> = process.env): string {
   const id = env.BENCH_RUNNER?.trim() || `local-${platform()}-${arch()}`;
-  return id.replace(/[^\w.-]/g, '-');
+  return id.replaceAll(/[^\w.-]/g, '-');
 }
 
 export function baselinePath(runner: string): string {

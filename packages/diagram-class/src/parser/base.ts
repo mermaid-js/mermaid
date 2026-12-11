@@ -333,7 +333,7 @@ export abstract class ParserBase extends TokenParser {
   /** Skip to the next statement boundary after an error (R-PARSE-4). */
   protected recover(): void {
     const { probe } = this;
-    const frame = this.frames[this.frames.length - 1];
+    const frame = this.frames.at(-1);
     if (frame) {
       frame.needSeparator = true;
       frame.items++;

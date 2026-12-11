@@ -542,7 +542,9 @@ export function guardedMergeSort<T>(
   step: (() => void) | undefined
 ): T[] {
   let source = items;
-  let buffer: T[] = new Array<T>(items.length);
+  // Sized, with holes: each merge pass writes every slot before the next pass reads it.
+  let buffer: T[] = [];
+  buffer.length = items.length;
   for (let width = 1; width < source.length; ) {
     for (let start = 0; start < source.length; start += 2 * width) {
       const middle = Math.min(start + width, source.length);

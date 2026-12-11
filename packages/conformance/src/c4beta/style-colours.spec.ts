@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createMermaid, type InitializeConfig } from 'mermaid';
+import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../corpus.ts';
 
@@ -15,7 +15,7 @@ const DIR = join(REPO_ROOT, 'e2e/diagrams/c4beta/pr-check');
 
 async function render(fixture: string) {
   const m = createMermaid();
-  m.initialize({ deterministic: true } as InitializeConfig);
+  m.initialize({ deterministic: true });
   return m.render('c4beta-style', readFileSync(join(DIR, fixture), 'utf8'));
 }
 

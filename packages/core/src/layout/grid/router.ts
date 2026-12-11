@@ -136,7 +136,9 @@ function plansOf(graph: LayoutGraph, scene: Scene): Plan[] {
   for (const bundle of bundles.values()) {
     // One way first, then the other, each by id.
     bundle.sort((a, b) => Number(a.s > a.t) - Number(b.s > b.t) || codeUnits(a.edge.id, b.edge.id));
-    bundle.forEach((p, k) => (p.lane = (k - (bundle.length - 1) / 2) * SLOT));
+    bundle.forEach((p, k) => {
+      p.lane = (k - (bundle.length - 1) / 2) * SLOT;
+    });
   }
   return plans;
 }

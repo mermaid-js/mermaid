@@ -159,7 +159,7 @@ function comparedWithTheme(node: ts.Node): boolean {
 }
 
 /** A property's name as written, without quotes. */
-const propName = (p: ts.PropertyAssignment): string => p.name.getText().replace(/['"`]/g, '');
+const propName = (p: ts.PropertyAssignment): string => p.name.getText().replaceAll(/['"`]/g, '');
 
 /**
  * Whether a literal names a family where a table may (D331): a `fallback: '<family>'` value,
@@ -308,13 +308,13 @@ export function checkThemeDirection(input: DirectionInput): Violation[] {
         if (themes.has(text) && (!WORDS.has(text) || comparedWithTheme(node)))
           out.push({ rule: 'diagram-names-theme', where: `${type}: ${file.path}`, name: text });
       });
-      themeNameReads(nodes, () =>
+      themeNameReads(nodes, () => {
         out.push({
           rule: 'diagram-names-theme',
           where: `${type}: ${file.path}`,
           name: 'theme.name',
-        })
-      );
+        });
+      });
     }
 
   // 3. A table reads shared names, palette slots and its own (and a `palette` variable's rule a

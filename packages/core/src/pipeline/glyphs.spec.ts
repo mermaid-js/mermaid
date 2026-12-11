@@ -1,7 +1,6 @@
 // `RenderContext.icon` (D293) over the extensions' glyph providers: a placeholder (`'pending'`)
 // and a name no extension has (`undefined`) are told apart for a caller that asks (M4 follow-up).
 import { describe, expect, it } from 'vitest';
-import type { Paint } from '../svg/types.ts';
 import type { SvgFragment } from '../text/index.ts';
 import { HookRunner, type GlyphProvider } from './extensions.ts';
 
@@ -41,7 +40,7 @@ describe('RenderContext.icon (D293)', () => {
     hooks.register({ id: 'g', glyphs: { glyph: (_, request) => (seen.push(request), GLYPH) } });
     hooks.icon({ warn: () => {}, scratch: {} })!('fa:bell', 8, {
       pending: true,
-      paint: 'none' as Paint,
+      paint: 'none',
     });
     expect(seen[0]).not.toHaveProperty('pending');
     expect(seen[0]).toMatchObject({ size: 8, paint: 'none' });

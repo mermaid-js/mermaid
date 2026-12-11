@@ -54,7 +54,7 @@ const lineRoute = (edge: Edge, points: [number, number][]): Route => {
     gEdge: edge,
     ovgNodes,
     fromPort: { ...(ovgNodes[1] as OVGNode).point },
-    toPort: { ...(ovgNodes[ovgNodes.length - 2] as OVGNode).point },
+    toPort: { ...(ovgNodes.at(-2) as OVGNode).point },
   };
 };
 
@@ -68,7 +68,7 @@ describe('finalizeSelectedRoutes', () => {
       gEdge: edge,
       ovgNodes: nodes,
       fromPort: { ...(nodes[1] as OVGNode).point },
-      toPort: { ...(nodes[nodes.length - 2] as OVGNode).point },
+      toPort: { ...(nodes.at(-2) as OVGNode).point },
     };
     const before = edge.points;
     const guard = new RouteSearchWorkGuard(DEFAULT_FLAVOR, 2);

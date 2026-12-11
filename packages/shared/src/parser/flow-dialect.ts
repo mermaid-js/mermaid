@@ -99,7 +99,7 @@ export type FlowKeywords = readonly (readonly FlowKeyword[] | undefined)[];
 /** The table of a dialect's own keywords. `words` are in jison's rule order. */
 export function flowKeywords(words: readonly FlowKeyword[]): FlowKeywords {
   // One entry a character code, none a hole: the lexer reads it at every token start.
-  const table = new Array<FlowKeyword[] | undefined>(ASCII_MAX + 1).fill(undefined);
+  const table = Array.from<FlowKeyword[] | undefined>({ length: ASCII_MAX + 1 });
   for (const word of words) (table[word[0].charCodeAt(0)] ??= []).push(word);
   return table;
 }

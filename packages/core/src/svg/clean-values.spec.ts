@@ -144,7 +144,7 @@ describe('keywords written as they are', () => {
     for (const [name, keywords] of PLAIN_ATTRS)
       for (const k of keywords) {
         expect(escAttr(k), `${name}=${k}`).toBe(k);
-        const [stream, tree] = both((w) => w.leaf('g', { [name]: k } as Attrs));
+        const [stream, tree] = both((w) => w.leaf('g', { [name]: k }));
         expect(stream).toBe(`<g ${name}="${k}"/>`);
         expect(tree).toBe(stream);
         n++;
@@ -190,14 +190,16 @@ describe('a value cannot be passed off as built', () => {
       null,
       1n,
     ];
+    // A bigint fails on the arithmetic before the check sees it.
+    const refused = /Cannot write the number .* into SVG|Cannot mix BigInt/;
     for (const x of bad) {
       const n = x as number;
-      expect(() => pathBuilder().moveTo(n, 0), String(x)).toThrow();
-      expect(() => pathBuilder().arcTo(1, 1, 0, false, false, 0, n)).toThrow();
-      expect(() => translate(0, n)).toThrow();
-      expect(() => rotate(n)).toThrow();
-      if (x !== undefined) expect(() => rotate(0, 0, n)).toThrow();
-      expect(() => scale(n)).toThrow();
+      expect(() => pathBuilder().moveTo(n, 0), String(x)).toThrow(refused);
+      expect(() => pathBuilder().arcTo(1, 1, 0, false, false, 0, n)).toThrow(refused);
+      expect(() => translate(0, n)).toThrow(refused);
+      expect(() => rotate(n)).toThrow(refused);
+      if (x !== undefined) expect(() => rotate(0, 0, n)).toThrow(refused);
+      expect(() => scale(n)).toThrow(refused);
     }
   });
 
@@ -423,11 +425,11 @@ describe('name checks resolved once give the same answers', () => {
         // An undefined value is skipped before any check, as before.
         expect(formatValue(tag, name, undefined)).toBeUndefined();
         const attrs = JSON.parse(`{${JSON.stringify(name)}:"x"}`) as Attrs;
-        expect(error(() => write(streamWriter, (w) => w.leaf(tag as 'g', attrs)))).toBe(want);
-        expect(error(() => write(treeWriter, (w) => w.leaf(tag as 'g', attrs)))).toBe(want);
+        expect(error(() => write(streamWriter, (w) => w.leaf(tag, attrs)))).toBe(want);
+        expect(error(() => write(treeWriter, (w) => w.leaf(tag, attrs)))).toBe(want);
         if (want !== undefined) continue;
         // An accepted name is written as itself, the same on both backings.
-        const [stream, tree] = both((w) => w.leaf(tag as 'g', attrs));
+        const [stream, tree] = both((w) => w.leaf(tag, attrs));
         expect(stream, `<${tag} ${name}>`).toContain(` ${name}="x"`);
         expect(stream.split('="').length, `<${tag} ${name}>`).toBe(2);
         expect(tree).toBe(stream);
@@ -510,8 +512,12 @@ describe('the writers’ tables are fixed at module load', () => {
       tags.add('script');
       expect(isAllowedTag('script')).toBe(true);
       expect(() => checkTag('script')).toThrow('<script> is not an allowed SVG element');
-      expect(() => streamWriter().leaf('script' as 'g')).toThrow();
-      expect(() => treeWriter().leaf('script' as 'g')).toThrow();
+      expect(() => streamWriter().leaf('script' as 'g')).toThrow(
+        '<script> is not an allowed SVG element'
+      );
+      expect(() => treeWriter().leaf('script' as 'g')).toThrow(
+        '<script> is not an allowed SVG element'
+      );
     } finally {
       restore(tags, saved);
     }

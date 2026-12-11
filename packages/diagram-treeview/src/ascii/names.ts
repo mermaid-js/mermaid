@@ -16,7 +16,7 @@ import { nameForm, type NameLine, type NameQuote } from '../parser/written.ts';
  * Line breaks, tabs and other controls are one blank each: one row a node, and every glyph a
  * cell (an SVG text shows them as blanks too).
  */
-export const plain = (text: string): string => text.replace(/[\p{Cc}\u2028\u2029]/gu, ' ');
+export const plain = (text: string): string => text.replaceAll(/[\p{Cc}\u2028\u2029]/gu, ' ');
 
 const FORMS: readonly NameQuote[] = ['', '"', "'"];
 

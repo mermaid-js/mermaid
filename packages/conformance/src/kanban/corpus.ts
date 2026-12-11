@@ -23,7 +23,7 @@ import type { CorpusItem } from '../types.ts';
  */
 export const multiLineData = (src: string): string =>
   body(src, (b) =>
-    b.replace(
+    b.replaceAll(
       /^([^\S\n]*)(.*?)@\{([^}\n]*)\}/gm,
       (_m, indent: string, head: string, data: string) => {
         const pairs = data

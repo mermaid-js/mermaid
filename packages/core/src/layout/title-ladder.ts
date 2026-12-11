@@ -52,7 +52,12 @@ export function layoutTitles(
       }),
     });
     const warnings: EngineWarning[] = [];
-    const model = engine(tried, { ...ctx, warn: (w) => warnings.push(w) });
+    const model = engine(tried, {
+      ...ctx,
+      warn: (w) => {
+        warnings.push(w);
+      },
+    });
     // Per group, in `graph`'s order: how many routes run through its title.
     const crossed = countTitleCrossings(tried, model);
     const crossings = crossed.reduce((a, b) => a + b, 0);

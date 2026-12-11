@@ -60,8 +60,8 @@ const totalBends = (edges: RefEdge[], replacements: Replacements = new Map()): n
 function tailOf(edge: RefEdge): Tail | undefined {
   const points = pointsOf(edge);
   if (points.length < 4) return undefined;
-  const tailStart = points[points.length - 2]!;
-  const terminal = points[points.length - 1]!;
+  const tailStart = points.at(-2)!;
+  const terminal = points.at(-1)!;
   const straight =
     isHorizontalSegment(tailStart, terminal, EPS) || isVerticalSegment(tailStart, terminal, EPS);
   return straight ? { tailStart, terminal } : undefined;

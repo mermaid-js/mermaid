@@ -81,12 +81,12 @@ function iconPlace(c: Context, before: readonly number[]): boolean {
  * end (the line's first token) or its right-hand end (after `:`).
  */
 function groupMarkId(c: Context, before: readonly number[]): string | undefined {
-  const last = before[before.length - 1];
+  const last = before.at(-1);
   if (kindOf(c, last) !== T.Id || kindOf(c, before[0]) !== T.Id || last === undefined) {
     return undefined;
   }
   const lhs = before.length === 1;
-  const rhs = kindOf(c, before[before.length - 2]) === T.Colon && before.length > 2;
+  const rhs = kindOf(c, before.at(-2)) === T.Colon && before.length > 2;
   return lhs || rhs ? textOf(c, last) : undefined;
 }
 
@@ -142,7 +142,7 @@ function unfinished(c: Context, offset: number): CompletionItem[] | undefined {
 /** Ids for the place: groups after `in`, members after `align`, edge ends elsewhere. */
 function ids(c: Context, offset: number, lineStart: boolean): { id: string; kind: string }[] {
   const { model } = c;
-  const last = kindOf(c, c.before[c.before.length - 1]);
+  const last = kindOf(c, c.before.at(-1));
   const first = kindOf(c, c.before[0]);
   if (last === T.In) {
     if (first !== T.Group) return model.groups.map((g) => ({ id: g.id, kind: 'group' }));
@@ -164,7 +164,7 @@ function ids(c: Context, offset: number, lineStart: boolean): { id: string; kind
     return nodes.filter((n) => !listed.has(n.id));
   }
   // An edge's ends: the first word of a line, and after the right-hand side's `:`.
-  const rhs = last === T.Colon && kindOf(c, c.before[c.before.length - 2]) === T.Direction;
+  const rhs = last === T.Colon && kindOf(c, c.before.at(-2)) === T.Direction;
   return (lineStart || (rhs && inEdge(c))) && first !== T.Align ? nodes : [];
 }
 
@@ -207,13 +207,7 @@ export function architectureCompletions(
   // Nothing but the header before the word on its line: a statement starts here (the first
   // statement may share the `architecture` / `architecture-beta` line).
   const lineStart = c.before.length === 0;
-  const out = keywords(
-    expected,
-    range,
-    prefix,
-    lineStart,
-    kindOf(c, c.before[c.before.length - 1])
-  );
+  const out = keywords(expected, range, prefix, lineStart, kindOf(c, c.before.at(-1)));
   if (expected.has(T.Icon) && iconPlace(c, c.before)) out.push(...icons(range, prefix));
   if (expected.has(T.ArrowGroup)) {
     const id = groupMarkId(c, c.before);

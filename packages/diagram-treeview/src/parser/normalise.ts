@@ -44,8 +44,8 @@ export function buildTree(nodes: readonly TreeViewNodeNode[]): {
   const stack: { m: Mutable; level: number; path: string }[] = [];
   const paths = new Map<string, number>();
   for (const n of nodes) {
-    while (stack.length > 0 && n.level <= (stack[stack.length - 1]?.level ?? -1)) stack.pop();
-    const parent = stack[stack.length - 1];
+    while (stack.length > 0 && n.level <= (stack.at(-1)?.level ?? -1)) stack.pop();
+    const parent = stack.at(-1);
     const path = parent ? `${parent.path}/${escapeName(n.name)}` : escapeName(n.name);
     const count = (paths.get(path) ?? 0) + 1;
     paths.set(path, count);

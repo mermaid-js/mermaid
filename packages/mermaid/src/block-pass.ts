@@ -42,7 +42,7 @@ function edgesOf(parse: ParseOutput<unknown>): number {
  */
 export function blockPrefix(host: string, id: string): string {
   const part = (c: string) => (c === '_' ? '__' : `_${c.codePointAt(0)!.toString(16)}_`);
-  return `${host}-${id.replace(/[^A-Za-z0-9]/gu, part)}`;
+  return `${host}-${id.replaceAll(/[^A-Za-z0-9]/gu, part)}`;
 }
 
 const bodies = new WeakMap<EmbeddedBlock, BlockBody>();

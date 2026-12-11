@@ -104,7 +104,7 @@ function sizesOf(ctx: ArchitectureLayoutContext, font: FontKey): ArchitectureSiz
   const length = configLengths(
     'architecture',
     ARCHITECTURE_CONFIG_IGNORED,
-    (ctx.config.architecture ?? {}) as Readonly<Record<string, unknown>>,
+    ctx.config.architecture ?? {},
     D,
     ctx.warn
   );

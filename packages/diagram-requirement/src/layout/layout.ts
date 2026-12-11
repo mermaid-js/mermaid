@@ -22,6 +22,6 @@ export function layoutRequirement(
 ): RequirementLayout {
   checkStyleCopies(model);
   const prepared = prepareRequirement(model, ctx);
-  const laid = (ctx.layout ?? layered)(prepared.graph);
+  const laid = ctx.layout ? ctx.layout(prepared.graph) : layered(prepared.graph);
   return { ...laid, requirement: prepared };
 }

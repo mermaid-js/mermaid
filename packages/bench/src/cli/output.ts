@@ -117,7 +117,7 @@ export function publish(
   const md = formatMarkdown(report, outcome);
   if (opts.write) {
     mkdirSync(REPORTS_DIR, { recursive: true });
-    const stamp = report.createdAt.slice(0, 19).replace(/:/g, '');
+    const stamp = report.createdAt.slice(0, 19).replaceAll(':', '');
     for (const name of [stamp, 'latest']) {
       writeFileSync(
         join(REPORTS_DIR, `${name}.json`),

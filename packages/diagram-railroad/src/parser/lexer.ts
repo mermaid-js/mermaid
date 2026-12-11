@@ -149,5 +149,5 @@ export abstract class RailroadLexer extends RuleLexer {
  * a comment as any other text would.
  */
 function placeholders(text: string): string {
-  return text.includes('#') ? text.replace(/#(\w+);/g, (_, name: string) => `ﬂ${name}¶`) : text;
+  return text.includes('#') ? text.replaceAll(/#(\w+);/g, (_, name: string) => `ﬂ${name}¶`) : text;
 }

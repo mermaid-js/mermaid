@@ -159,7 +159,7 @@ function spacedSlots(n: Node, face: Orientation, found: FaceLanes): number[] | u
   if (!(width + FAN_MARKER_PITCH <= hi - lo)) return undefined;
   let start = lo + (hi - lo - width) / 2;
   if ((lanes[0] as FanLane).positive) start = hi - FAN_MARKER_PITCH / 2 - width;
-  else if (!(lanes[lanes.length - 1] as FanLane).positive) start = lo + FAN_MARKER_PITCH / 2;
+  else if (!(lanes.at(-1) as FanLane).positive) start = lo + FAN_MARKER_PITCH / 2;
   const spaced: number[] = [];
   for (let i = 0; i < slots.length; i++) spaced.push(start + i * gap);
   return spaced;

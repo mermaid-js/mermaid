@@ -471,7 +471,9 @@ export class ProfileTab extends ViewerTabElement {
       this.copyMessage = 'Clipboard blocked';
     }
     clearTimeout(this.#copyTimer);
-    this.#copyTimer = setTimeout(() => (this.copyMessage = ''), 2500);
+    this.#copyTimer = setTimeout(() => {
+      this.copyMessage = '';
+    }, 2500);
   }
 
   #canRun(ctx: ViewerContext | undefined): boolean {

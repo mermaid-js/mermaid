@@ -75,7 +75,7 @@ describe('class language facet: parse, categories, namespaces', () => {
 
   it('gives every token of the parse a category', () => {
     const { tokens } = classLanguage.parse(text, { keepTokens: true });
-    const kinds = [...tokens!.kind.slice(0, tokens!.length)];
+    const kinds = [...tokens!.kind.subarray(0, tokens!.length)];
     const named = kinds.map((k) => classLanguage.categories[k]);
     expect(named).not.toContain(undefined);
     // `classDiagram`, `class` and `click`, `href` are keywords; `<|`, `--` operators.

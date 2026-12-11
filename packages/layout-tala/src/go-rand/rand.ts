@@ -136,7 +136,7 @@ export class GoRand {
 
   /** Go's `Perm`: a random permutation of `0..n-1`. */
   perm(n: number): number[] {
-    const m = new Array<number>(n).fill(0);
+    const m = Array.from({ length: n }, () => 0);
     for (let i = 0; i < n; i++) {
       const j = this.intn(i + 1);
       m[i] = m[j] as number;

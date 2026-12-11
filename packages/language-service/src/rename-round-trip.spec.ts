@@ -110,7 +110,7 @@ const NAME_ORDERED: Readonly<Record<string, (model: unknown) => unknown>> = {
   // name them) are compared as ids again, and the `astId`s made of them are dropped.
   usecase: (model) => {
     const ID_KEYS = new Set(['id', 'source', 'target', 'parentId', 'members']);
-    const generated = (label: string) => label.replace(/\W/g, '_');
+    const generated = (label: string) => label.replaceAll(/\W/g, '_');
     // The labels of quoted elements written back as ids: the element's id is the label itself
     // (renamed back from the fresh name), and its id would be the label's generated id.
     const m = model as Record<

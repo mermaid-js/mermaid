@@ -14,7 +14,7 @@ import corpus from '../fixtures/v12-elk-corpus.json' with { type: 'json' };
 import { toElkGraph, type ElkAlgorithm } from './adapter.ts';
 import elkLayouts from './index.ts';
 import { elkConfigOf } from './options.ts';
-import { findCommonAncestor, ROOT, type Tree } from './tree.ts';
+import { findCommonAncestor, ROOT } from './tree.ts';
 
 // The ELK corpus (every e2e/diagrams source that selects ELK, `fixtures/v12-elk-corpus.json`)
 // for the four graph types v13 has: parsed and measured by v13 through `createMermaid().render()`,
@@ -128,7 +128,9 @@ const v12Id = (id: string): string => id.replace(/^entity-(.*)-\d+$/, '$1');
 
 const opt = (o: Record<string, unknown> | undefined, key: string): string | undefined => {
   const v = o?.[`elk.${key}`] ?? o?.[key];
-  return v === undefined ? undefined : String(v as string | number | boolean);
+  if (v === undefined) return undefined;
+  if (typeof v === 'string') return v;
+  return typeof v === 'number' || typeof v === 'boolean' ? String(v) : JSON.stringify(v);
 };
 
 /** The fixed (config-independent) options v12 develop sets on the root and on every group. */
@@ -213,7 +215,7 @@ function shape(root: ElkNode, rename: (id: string) => string, edgeList: ElkExten
       .filter((l) => (l.width ?? 0) > 0)
       .map((l) => opt(l.layoutOptions, 'edgeLabels.placement'))
       .join(',');
-    const home = findCommonAncestor(source, target, tree as Tree) || 'root';
+    const home = findCommonAncestor(source, target, tree) || 'root';
     (edges[home] ??= []).push(`${source}>${target}:${kinds}`);
   }
   const rootOptions = Object.fromEntries(

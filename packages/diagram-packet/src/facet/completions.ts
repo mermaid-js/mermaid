@@ -48,7 +48,7 @@ function nextBit(ast: PacketDocument, text: string, at: number): number {
     config = { bitsPerRow: Math.max(1, last + 1) };
   }
   const { children } = parsePacket(src, { config }).ast;
-  const last = children[children.length - 1];
+  const last = children.at(-1);
   return last?.type === 'Field' ? last.start : 0;
 }
 

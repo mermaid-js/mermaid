@@ -80,8 +80,12 @@ export function mindmapV12Snapshot(dbValue: unknown): MindmapSnapshot {
   };
   walk(root, -1);
   db.assignSections(root, undefined, 0, false);
-  order.forEach((n, k) => ((nodes[k] as MindmapNodeSnapshot).section = n.section ?? null));
+  order.forEach((n, k) => {
+    (nodes[k] as MindmapNodeSnapshot).section = n.section ?? null;
+  });
   db.assignSections(root, undefined, 0, true);
-  order.forEach((n, k) => ((nodes[k] as MindmapNodeSnapshot).depthSection = n.section ?? null));
+  order.forEach((n, k) => {
+    (nodes[k] as MindmapNodeSnapshot).depthSection = n.section ?? null;
+  });
   return { nodes };
 }

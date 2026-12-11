@@ -1,9 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
 import type { GitGraphDocument, GitModel } from '@mermaid-js/diagram-gitgraph/testing';
-import { MermaidError, type Mermaid, type MermaidConfig } from 'mermaid';
+import { MermaidError, type Mermaid } from 'mermaid';
 import { astIndex, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgElement, type SvgView } from '../svg-tree.ts';
 import type { CorpusItem } from '../types.ts';
@@ -52,20 +51,21 @@ let corpus: CorpusItem[];
 beforeAll(async () => {
   corpus = await gitGraphGateCorpus();
   for (const theme of THEMES) {
-    const m = deterministicApi({ theme } as MermaidConfig);
+    const m = deterministicApi({ theme });
     for (const item of corpus) {
       if (rejected.has(item.id)) continue;
       try {
         const prepared = await m.prepare(item.source, { id: PREFIX });
         const { svg } = m.renderSync(item.source, { id: PREFIX });
-        expect(prepared.diagramType, item.id).toBe('gitGraph');
+        if (prepared.diagramType !== 'gitGraph')
+          throw new Error(`${item.id}: detected as ${prepared.diagramType}, not gitGraph`);
         cases.push({
           id: `${item.id} ${theme}`,
           theme,
           source: item.source,
           model: prepared.parse.model as GitModel,
           ast: prepared.parse.ast as GitGraphDocument,
-          diagnostics: prepared.parse.diagnostics as Case['diagnostics'],
+          diagnostics: prepared.parse.diagnostics,
           svg,
           auto: String(prepared.config.theme) === 'auto',
           tree: parseSvg(svg),
@@ -144,7 +144,7 @@ function points(tree: SvgView, node: SvgElement): [number, number][] {
     case 'polygon': {
       const raw = tree.getAttr(node, tree.tag(node) === 'path' ? 'd' : 'points') ?? '';
       // Arcs: radius, rotation and flags come before the end point.
-      const text = raw.replace(/A[\d.]+,[\d.]+ [\d.]+ [01],[01] /g, 'L');
+      const text = raw.replaceAll(/A[\d.]+,[\d.]+ [\d.]+ [01],[01] /g, 'L');
       const n = text.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
       for (let i = 0; i + 1 < n.length; i += 2) local.push([n[i]!, n[i + 1]!]);
       break;
@@ -183,7 +183,7 @@ describe('gitGraph render properties over the gate corpus', () => {
 
   it('is deterministic: a fresh API object renders the same bytes (D260, R-ARCH-6)', async () => {
     const fresh = new Map<string, Mermaid>();
-    for (const theme of THEMES) fresh.set(theme, deterministicApi({ theme } as MermaidConfig));
+    for (const theme of THEMES) fresh.set(theme, deterministicApi({ theme }));
     for (const c of cases)
       expect((await fresh.get(c.theme)!.render(PREFIX, c.source)).svg, c.id).toBe(c.svg);
   }, 600_000);
@@ -238,7 +238,7 @@ describe('gitGraph AST round-trip over the gate corpus (R-PARSE-8)', () => {
   it('maps each commit and branch statement to exactly one data-ast element, and no other node', () => {
     let replaced = 0;
     for (const c of cases) {
-      const index = astIndex(c.ast as AstNode);
+      const index = astIndex(c.ast);
       const seen = new Map<string, SvgElement[]>();
       for (const el of c.tree.find((n, t) => t.getAttr(n, 'data-ast') !== undefined))
         seen.set(c.tree.getAttr(el, 'data-ast')!, [

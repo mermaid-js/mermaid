@@ -188,9 +188,9 @@ function drawLeaf(sc: Scene, box: TextBox, i: number) {
     for (const p of markCells(r, form)) sc.marks[i]!.add(sc.board.at(p.x, p.y));
   const inner = r.width - 2;
   const top = r.y + 1 + Math.floor((r.height - 2 - box.lines.length) / 2);
-  box.lines.forEach((line, k) =>
-    drawText(sc.canvas, r.x + 1 + Math.floor((inner - cellWidth(line)) / 2), top + k, line)
-  );
+  box.lines.forEach((line, k) => {
+    drawText(sc.canvas, r.x + 1 + Math.floor((inner - cellWidth(line)) / 2), top + k, line);
+  });
 }
 
 /** Routes every edge whose ends are drawn, in model order. */

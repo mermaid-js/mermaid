@@ -13,7 +13,12 @@ import {
 
 const collect = () => {
   const warnings: SvgWarning[] = [];
-  return { warnings, warn: (w: SvgWarning) => warnings.push(w) };
+  return {
+    warnings,
+    warn: (w: SvgWarning) => {
+      warnings.push(w);
+    },
+  };
 };
 
 describe('checkStyle', () => {

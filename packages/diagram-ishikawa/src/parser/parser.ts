@@ -50,7 +50,7 @@ import type {
 } from '@mermaid-js/core/parser-kit';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { ISHIKAWA_EMPTY, ISHIKAWA_INDENT_CLAMPED } from '../codes.ts';
-import type { IshikawaCause, IshikawaEffect, IshikawaModel } from '../model.ts';
+import type { IshikawaEffect, IshikawaModel } from '../model.ts';
 import { causeId, EFFECT_ID } from './ast-ids.ts';
 import type { IshikawaDocument, IshikawaLineNode } from './ast.ts';
 import { KEYWORD_REWORD, KEYWORDS } from './keywords.ts';
@@ -201,7 +201,7 @@ class IshikawaParser {
     const title = pre.frontMatter?.title;
     const model: IshikawaModel = {
       ...(this.effect ? { effect: this.effect } : {}),
-      causes: this.causes as IshikawaCause[],
+      causes: this.causes,
       ...(title ? { title } : {}),
       warnings: parseWarnings(st),
     };
@@ -401,12 +401,12 @@ class IshikawaParser {
     this.baseline ??= indent;
     const level = Math.max(1, indent - this.baseline + 1);
     const { stack, st } = this;
-    for (let top = stack[stack.length - 1]; stack.length > 1 && top && top.level >= level; ) {
+    for (let top = stack.at(-1); stack.length > 1 && top && top.level >= level; ) {
       stack.pop();
       if (top.span) st.endStatement(top.span, before);
-      top = stack[stack.length - 1];
+      top = stack.at(-1);
     }
-    const parent = stack[stack.length - 1]!;
+    const parent = stack.at(-1)!;
     const ast = causeId(parent.ast, parent.causes.length + 1);
     const cause: OpenCause = { ast, text, level, range, causes: [] };
     parent.causes.push(cause);

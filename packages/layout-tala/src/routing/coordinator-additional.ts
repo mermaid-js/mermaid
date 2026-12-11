@@ -132,11 +132,7 @@ function keptRoute(e: Edge, ovg: OVG, guard: OVGBuildGuard): Route | undefined {
       ovgNodes.push(ovgNode);
     }
     if (ovgNodes.length > 1) {
-      guard.connect(
-        ovg,
-        ovgNodes[ovgNodes.length - 2] as OVGNode,
-        ovgNodes[ovgNodes.length - 1] as OVGNode
-      );
+      guard.connect(ovg, ovgNodes.at(-2) as OVGNode, ovgNodes.at(-1) as OVGNode);
     }
   };
   addPoint(center(e.from));
@@ -147,7 +143,7 @@ function keptRoute(e: Edge, ovg: OVG, guard: OVGBuildGuard): Route | undefined {
     gEdge: e,
     ovgNodes,
     fromPort: { ...(e.points[0] as Point) },
-    toPort: { ...(e.points[e.points.length - 1] as Point) },
+    toPort: { ...(e.points.at(-1) as Point) },
   };
 }
 

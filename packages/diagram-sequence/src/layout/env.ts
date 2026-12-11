@@ -147,7 +147,7 @@ export function fontsOf(
     const f = seq[key];
     let safe: string | undefined;
     if (typeof f === 'string' && f.trim() !== '') {
-      safe = checkStyle(['font-family:' + f]).text['font-family'] as string | undefined;
+      safe = checkStyle(['font-family:' + f]).text['font-family'];
       if (safe === undefined)
         warn?.({
           code: 'STYLE_VALUE_DROPPED',

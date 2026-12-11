@@ -71,8 +71,12 @@ describe('routeGraph', () => {
     const complete = routeGraph(g, {
       forceReroute: false,
       routesPreviouslyCompleted: false,
-      observer: (ovg) => ovgs.push(ovg),
-      completionObserver: () => completed++,
+      observer: (ovg) => {
+        ovgs.push(ovg);
+      },
+      completionObserver: () => {
+        completed++;
+      },
     });
     expect(complete).toBe(true);
     expect(completed).toBe(1);

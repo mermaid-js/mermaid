@@ -59,7 +59,7 @@ export function stringifyArgs(args: readonly unknown[]): string {
       }
     })
     .join(' ')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim();
 }
 

@@ -147,7 +147,7 @@ export class XyChartBuilder {
       });
     }
     const { min, max } = x;
-    if (data.length === 1) return [{ x: `${min}`, y: data[0] as number }];
+    if (data.length === 1) return [{ x: `${min}`, y: data[0] }];
     const step = (max - min) / (data.length - 1);
     return data.map((y, i) => ({ x: `${min + i * step}`, y }));
   }

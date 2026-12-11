@@ -82,8 +82,12 @@ describe('runParity over the capture', () => {
   });
 
   it('reads items from several captures by id and source', async () => {
-    const one = await writeCapture('one', (lines) => lines.splice(1, 1));
-    const two = await writeCapture('two', (lines) => lines.splice(0, 1));
+    const one = await writeCapture('one', (lines) => {
+      lines.splice(1, 1);
+    });
+    const two = await writeCapture('two', (lines) => {
+      lines.splice(0, 1);
+    });
     const report = await run(joinCaptures([one, two]));
     expect(report.results.map((r) => r.status)).toEqual(['agree', 'agree']);
     await expect(run(one)).rejects.toThrow(/no line for "pie\/broken"/);

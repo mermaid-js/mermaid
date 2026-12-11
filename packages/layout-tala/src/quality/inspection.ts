@@ -83,7 +83,7 @@ function measureRoute(score: Metrics, edge: Edge, scale: number, guard: WorkGuar
   score.routeLength += length / scale;
   if (edge.points.length < 2 || isLoop(edge)) return;
   const first = edge.points[0] as Point;
-  const last = edge.points[edge.points.length - 1] as Point;
+  const last = edge.points.at(-1) as Point;
   const direct = Math.abs(last.x - first.x) + Math.abs(last.y - first.y);
   score.detour += Math.max(0, length - direct) / Math.max(scale, direct);
 }

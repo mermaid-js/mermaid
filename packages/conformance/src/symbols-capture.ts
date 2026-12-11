@@ -91,7 +91,8 @@ function liveV12(
       view?: (read: unknown) => T
     ): Promise<T | undefined> {
       const result = await parse(text);
-      const read = result && (capture.readBack ?? capture.read)(result.db);
+      const read =
+        result && (capture.readBack ? capture.readBack(result.db) : capture.read(result.db));
       let value: unknown = null;
       if (read !== undefined) value = view ? view(read) : read;
       if (recorded) {

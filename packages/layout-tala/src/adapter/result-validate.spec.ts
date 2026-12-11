@@ -94,23 +94,53 @@ describe('validateCompletedGraph (TestEvaluateSeedRejectsInvalidCompletedGraphs)
   const cases: [string, (graph: Graph) => void, string][] = [
     [
       'non-finite node position',
-      (graph) => ((node0(graph).topLeft as { x: number }).x = Number.NaN),
+      (graph) => {
+        (node0(graph).topLeft as { x: number }).x = Number.NaN;
+      },
       'node x',
     ],
-    ['non-positive node dimension', (graph) => (node0(graph).width = 0), 'node width'],
-    ['incomplete edge route', (graph) => (edge0(graph).points = []), 'incomplete route'],
+    [
+      'non-positive node dimension',
+      (graph) => {
+        node0(graph).width = 0;
+      },
+      'node width',
+    ],
+    [
+      'incomplete edge route',
+      (graph) => {
+        edge0(graph).points = [];
+      },
+      'incomplete route',
+    ],
     [
       'non-finite route point',
-      (graph) => ((edge0(graph).points[0] as { y: number }).y = Infinity),
+      (graph) => {
+        (edge0(graph).points[0] as { y: number }).y = Infinity;
+      },
       'route y',
     ],
     [
       'invalid label percentage',
-      (graph) => (edge0(graph).labelPercentage = Number.NaN),
+      (graph) => {
+        edge0(graph).labelPercentage = Number.NaN;
+      },
       'label percentage',
     ],
-    ['foreign endpoint', (graph) => (edge0(graph).from = newNode(1, 100, 60)), 'source outside'],
-    ['duplicate node ID', (graph) => (node1(graph).id = node0(graph).id), 'node ID'],
+    [
+      'foreign endpoint',
+      (graph) => {
+        edge0(graph).from = newNode(1, 100, 60);
+      },
+      'source outside',
+    ],
+    [
+      'duplicate node ID',
+      (graph) => {
+        node1(graph).id = node0(graph).id;
+      },
+      'node ID',
+    ],
   ];
   it.each(cases)('rejects a %s', (_name, mutate, want) => {
     const attempt = clone(completed);
@@ -188,26 +218,62 @@ describe('validateLayoutResultMetadata (TestEvaluateSeedRejectsChangedImmutableG
   const icon = (node: Node) => node.icon as NonNullable<Node['icon']>;
   const edgeLabel = (edge: Edge) => edge.label as NonNullable<Edge['label']>;
   const cases: [string, (graph: Graph) => void, string][] = [
-    ['root hierarchy', (g) => (g.isRootHierarchy = false), 'root hierarchy metadata'],
+    [
+      'root hierarchy',
+      (g) => {
+        g.isRootHierarchy = false;
+      },
+      'root hierarchy metadata',
+    ],
     [
       'graph direction',
-      (g) => g.directions.set(undefined, Orientation.Left),
+      (g) => {
+        g.directions.set(undefined, Orientation.Left);
+      },
       'graph direction metadata',
     ],
     ['node shape', (g) => setShape(node0(g), 'Circle'), 'shape changed'],
-    ['node container', (g) => (node0(g).container = node1(g)), 'container ownership changed'],
+    [
+      'node container',
+      (g) => {
+        node0(g).container = node1(g);
+      },
+      'container ownership changed',
+    ],
     ['node table columns', (g) => setNodeNumColumns(node0(g), 3), 'table column count'],
-    ['node 3D outline', (g) => (node0(g).is3D = true), '3D outline'],
-    ['node multiple outline', (g) => (node0(g).isMultiple = true), 'multiple outline'],
-    ['node visibility', (g) => (node0(g).isInvisible = true), 'visibility metadata'],
+    [
+      'node 3D outline',
+      (g) => {
+        node0(g).is3D = true;
+      },
+      '3D outline',
+    ],
+    [
+      'node multiple outline',
+      (g) => {
+        node0(g).isMultiple = true;
+      },
+      'multiple outline',
+    ],
+    [
+      'node visibility',
+      (g) => {
+        node0(g).isInvisible = true;
+      },
+      'visibility metadata',
+    ],
     [
       'node fixed position metadata',
-      (g) => (node0(g).fixedTopLeft as { x: number }).x++,
+      (g) => {
+        (node0(g).fixedTopLeft as { x: number }).x++;
+      },
       'fixed position metadata',
     ],
     [
       'node desired width metadata',
-      (g) => (node0(g).desiredWidth = (node0(g).desiredWidth as number) + 1),
+      (g) => {
+        node0(g).desiredWidth = (node0(g).desiredWidth as number) + 1;
+      },
       'desired-size metadata',
     ],
     [
@@ -217,48 +283,82 @@ describe('validateLayoutResultMetadata (TestEvaluateSeedRejectsChangedImmutableG
     ],
     [
       'node forced hierarchy',
-      (g) => (node0(g).forceHierarchy = false),
+      (g) => {
+        node0(g).forceHierarchy = false;
+      },
       'forced-hierarchy metadata',
     ],
-    ['node label text', (g) => (label(node0(g)).text = 'replacement'), 'label identity'],
+    [
+      'node label text',
+      (g) => {
+        label(node0(g)).text = 'replacement';
+      },
+      'label identity',
+    ],
     ['node label presence', (g) => (node0(g).label = undefined), 'label identity'],
     [
       'node fixed label position',
-      (g) => (label(node0(g)).position = positionFromString('INSIDE_BOTTOM_RIGHT')),
+      (g) => {
+        label(node0(g)).position = positionFromString('INSIDE_BOTTOM_RIGHT');
+      },
       'fixed label position',
     ],
     ['node icon presence', (g) => (node0(g).icon = undefined), 'icon presence'],
     [
       'node fixed icon position',
-      (g) => (icon(node0(g)).position = positionFromString('OUTSIDE_BOTTOM_RIGHT')),
+      (g) => {
+        icon(node0(g)).position = positionFromString('OUTSIDE_BOTTOM_RIGHT');
+      },
       'fixed icon position',
     ],
     ['node font size presence', (g) => (node0(g).fontSize = undefined), 'font size is outside'],
-    ['node font size domain', (g) => (node0(g).fontSize = 17), 'font size is outside'],
+    [
+      'node font size domain',
+      (g) => {
+        node0(g).fontSize = 17;
+      },
+      'font size is outside',
+    ],
     [
       'edge arrowhead',
-      (g) => (edge0(g).sourceArrowhead = TRIANGLE_ARROWHEAD),
+      (g) => {
+        edge0(g).sourceArrowhead = TRIANGLE_ARROWHEAD;
+      },
       'arrowhead metadata',
     ],
     [
       'authored route direction',
-      (g) => (edge0(g).reversedForLayout = !edge0(g).reversedForLayout),
+      (g) => {
+        edge0(g).reversedForLayout = !edge0(g).reversedForLayout;
+      },
       'arrowhead metadata',
     ],
     [
       'source arrowhead label',
-      (g) => (edge0(g).sourceArrowheadLabel as { width: number }).width++,
+      (g) => {
+        (edge0(g).sourceArrowheadLabel as { width: number }).width++;
+      },
       'source arrowhead label',
     ],
     [
       'target arrowhead label',
-      (g) => ((edge0(g).targetArrowheadLabel as { text: string }).text = 'replacement'),
+      (g) => {
+        (edge0(g).targetArrowheadLabel as { text: string }).text = 'replacement';
+      },
       'target arrowhead label',
     ],
-    ['edge minimum geometry', (g) => edge0(g).minWidth++, 'minimum geometry'],
+    [
+      'edge minimum geometry',
+      (g) => {
+        edge0(g).minWidth++;
+      },
+      'minimum geometry',
+    ],
     [
       'edge source table column',
-      (g) => (edge0(g).fromTableColumnIndex = 1),
+      (g) => {
+        edge0(g).fromTableColumnIndex = 1;
+      },
       'table column attachment',
     ],
     [
@@ -266,11 +366,41 @@ describe('validateLayoutResultMetadata (TestEvaluateSeedRejectsChangedImmutableG
       (g) => (edge0(g).toTableColumnIndex = undefined),
       'table column attachment',
     ],
-    ['edge visibility', (g) => (edge0(g).isInvisible = true), 'visibility metadata'],
-    ['edge style', (g) => (edge0(g).style.stroke = 'red'), 'style metadata'],
-    ['edge label text', (g) => (edgeLabel(edge0(g)).text = 'replacement'), 'label identity'],
-    ['edge label width', (g) => edgeLabel(edge0(g)).width++, 'label identity or dimensions'],
-    ['edge label height', (g) => edgeLabel(edge0(g)).height++, 'label identity or dimensions'],
+    [
+      'edge visibility',
+      (g) => {
+        edge0(g).isInvisible = true;
+      },
+      'visibility metadata',
+    ],
+    [
+      'edge style',
+      (g) => {
+        edge0(g).style.stroke = 'red';
+      },
+      'style metadata',
+    ],
+    [
+      'edge label text',
+      (g) => {
+        edgeLabel(edge0(g)).text = 'replacement';
+      },
+      'label identity',
+    ],
+    [
+      'edge label width',
+      (g) => {
+        edgeLabel(edge0(g)).width++;
+      },
+      'label identity or dimensions',
+    ],
+    [
+      'edge label height',
+      (g) => {
+        edgeLabel(edge0(g)).height++;
+      },
+      'label identity or dimensions',
+    ],
     ['edge label presence', (g) => (edge0(g).label = undefined), 'label identity'],
   ];
   it.each(cases)('rejects a changed %s', (_name, mutate, want) => {
@@ -286,7 +416,7 @@ describe('validateLayoutResultMetadata (TestEvaluateSeedRejectsChangedImmutableG
     const attempt = clone(completed);
     edge0(attempt).style[key] = 'corrupt';
     expect(() => validateLayoutResultMetadata(input, attempt, undefined)).toThrow('style metadata');
-    delete edge0(attempt).style[key];
+    Reflect.deleteProperty(edge0(attempt).style, key);
     expect(() => validateLayoutResultMetadata(input, attempt, undefined)).toThrow('style metadata');
   });
 
@@ -421,7 +551,7 @@ describe('validateLayoutResultTopology (TestValidateLayoutResultTopologyAllowsOn
             ? (sequence.nodes[0] as Node)
             : { ...(sequence.nodes[1] as Node) };
       }
-      expect(() => validateLayoutResultTopology(input, attempt)).toThrow();
+      expect(() => validateLayoutResultTopology(input, attempt)).toThrow(/missing edge ID/);
     }
   );
 

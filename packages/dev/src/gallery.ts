@@ -39,7 +39,11 @@ async function ground(theme: string): Promise<string> {
 }
 
 const esc = (s: string): string =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  s
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 
 const STYLE = `
 body{margin:0;font:14px/1.4 system-ui,sans-serif;background:#fafafa;color:#222}

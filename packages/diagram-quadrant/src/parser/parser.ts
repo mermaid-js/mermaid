@@ -644,7 +644,7 @@ function buildModel(
   for (const n of nodes) {
     if (n.type === 'Title') title = n;
     else if (n.type === 'AccTitle') accTitle = n.text;
-    else if (n.type === 'AccDescr') accDescr = n.text.replace(/\n\s+/g, '\n');
+    else if (n.type === 'AccDescr') accDescr = n.text.replaceAll(/\n\s+/g, '\n');
     else if (n.type === 'Quadrant') {
       if (n.id.startsWith('q:')) quadrants[n.quadrant - 1] = { ast: n.id, ...label(n.label) };
     } else if (n.type === 'Axis') {

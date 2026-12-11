@@ -97,7 +97,7 @@ describe('YAML diagrams through the public API (#1627)', () => {
       'yaml5\na: 1',
       'yaml_x\na: 1',
     ]) {
-      expect(() => m.detectType(text), text).toThrow();
+      expect(() => m.detectType(text), text).toThrow(/No diagram type detected/);
     }
   });
 

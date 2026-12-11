@@ -92,7 +92,7 @@ describe('generated highlighters', () => {
     for (const line of SAMPLE) {
       let p = 0;
       for (let guard = 0; p <= line.length && guard < 1000; guard++) {
-        const rules = states[stack[stack.length - 1] ?? 'root'] ?? [];
+        const rules = states[stack.at(-1) ?? 'root'] ?? [];
         let hit = false;
         for (const [pattern, action] of rules) {
           const re = new RegExp(pattern, 'y');

@@ -176,7 +176,9 @@ function drawActor(canvas: Canvas, glyphs: GlyphSet, v: ActorView, r: CellRect):
   const at = offsetIn(r, v);
   // Rounded as the engine rounds a lone end on the box's middle.
   const figure = r.x + Math.round((r.width - FIGURE[0].length) / 2);
-  FIGURE.forEach((row, i) => drawText(canvas, figure, at.y + v.glyphTop + i, row));
+  FIGURE.forEach((row, i) => {
+    drawText(canvas, figure, at.y + v.glyphTop + i, row);
+  });
   if (v.stereotype)
     writeLabel(
       canvas,
@@ -237,12 +239,12 @@ function drawJson(
   }
   for (const row of v.rows) {
     const y = top + row.top + Math.floor((row.height - Math.max(row.key.height, 1)) / 2);
-    row.key.lines.forEach((runs, i) =>
-      drawText(canvas, r.x + v.border + pad, y + i, runs.map((t) => t.text).join(''))
-    );
-    row.value.lines.forEach((runs, i) =>
-      drawText(canvas, divider + 1 + pad, y + i, runs.map((t) => t.text).join(''))
-    );
+    row.key.lines.forEach((runs, i) => {
+      drawText(canvas, r.x + v.border + pad, y + i, runs.map((t) => t.text).join(''));
+    });
+    row.value.lines.forEach((runs, i) => {
+      drawText(canvas, divider + 1 + pad, y + i, runs.map((t) => t.text).join(''));
+    });
   }
 }
 

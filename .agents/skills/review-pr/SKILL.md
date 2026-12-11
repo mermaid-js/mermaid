@@ -89,7 +89,7 @@ Does the PR do any of these?
 - Raise a size or speed budget, or loosen any other gate (a lint rule, a suppression list, a fallow baseline or config, a test bar, a workflow). This shows them all:
 
   ```bash
-  git diff --stat <base>...<head> -- eslint-suppressions.json .fallow-baseline '.fallowrc*' packages/mermaid/size-budget.json .github/workflows
+  git diff --stat <base>...<head> -- oxlint-suppressions.json .fallow-baseline '.fallowrc*' packages/mermaid/size-budget.json .github/workflows
   ```
 
 - Add or replace a decision file.

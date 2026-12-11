@@ -38,7 +38,9 @@ function aligned(
   const byLevel = buildHierarchicalGraph();
   const nodes = mustCreateAlignmentNodes(byLevel, vertical, horizontal);
   const n: Record<string, AlignmentNode> = {};
-  [...order].forEach((name, i) => (n[name] = nodes[i] as AlignmentNode));
+  [...order].forEach((name, i) => {
+    n[name] = nodes[i] as AlignmentNode;
+  });
   verticalAlignment(nodes, mustMarkConflicts(byLevel), horizontal);
   return { nodes, n };
 }

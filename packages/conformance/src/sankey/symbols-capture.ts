@@ -159,7 +159,15 @@ async function source(
   if (doc.facet?.id !== 'sankey') return undefined;
   if (doc.diagnostics().some((d) => d.severity === 'error')) return undefined;
   n.checked++;
-  return { item, doc, graph, n, fail: (what) => n.problems.push(`${item.id}: ${what}`) };
+  return {
+    item,
+    doc,
+    graph,
+    n,
+    fail: (what) => {
+      n.problems.push(`${item.id}: ${what}`);
+    },
+  };
 }
 
 async function checkSource(s: Source, v12: SymbolsV12<SankeySnapshot>): Promise<void> {

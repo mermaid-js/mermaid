@@ -18,8 +18,11 @@ import { loadCapture } from './reader.ts';
 const dir = mkdtempSync(join(tmpdir(), 'captured-tokens-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-const line = (id: string, source: string, fields: Record<string, unknown>): CaptureLine =>
-  ({ id, hash: inputHash(source), ...fields }) as CaptureLine;
+const line = (id: string, source: string, fields: Record<string, unknown>): CaptureLine => ({
+  id,
+  hash: inputHash(source),
+  ...fields,
+});
 
 const flow = 'flowchart LR\nA';
 /** A rule set as the capture keys it: its name and a hash of its definition. */

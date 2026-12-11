@@ -7,7 +7,6 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { Style, tableMeasurer, type MeasuredLabel } from '@mermaid-js/core/text';
 import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
@@ -48,10 +47,12 @@ function lay(field: string, title: string, alwaysOn = false): Laid {
   const warnings: Warning[] = [];
   const layout = layoutPacket(model, {
     // The resolved config carries the effective top-level value (core folds `packet.…` in).
-    config: { packet: {}, markdownAlwaysOn: alwaysOn } as unknown as ResolvedConfig,
+    config: { packet: {}, markdownAlwaysOn: alwaysOn },
     measurer: tableMeasurer,
     theme: createTheme(spec, { diagram: plugin.theme }),
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
   });
   return {
     field: shown(layout.rows[0]!.pieces[0]!.label.text),

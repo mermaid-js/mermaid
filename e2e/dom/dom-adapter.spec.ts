@@ -55,7 +55,9 @@ test.describe('run()', () => {
     await addPres(page, [VALID, BROKEN, VALID]);
     const outcome = await page.evaluate(async () => {
       const seen: string[] = [];
-      window.mermaid.setParseErrorHandler((e) => seen.push(e.code));
+      window.mermaid.setParseErrorHandler((e) => {
+        seen.push(e.code);
+      });
       try {
         await window.mermaid.run();
         return { rejected: false, seen };
@@ -192,7 +194,9 @@ test.describe('mount()', () => {
       await m.ready;
       const svg = el.firstElementChild;
       el.style.width = '200px';
-      await new Promise((r) => setTimeout(r, 300));
+      await new Promise((r) => {
+        setTimeout(r, 300);
+      });
       return svg !== null && el.firstElementChild === svg;
     }, WIDE);
     expect(same).toBe(true);
@@ -210,7 +214,9 @@ test.describe('mount()', () => {
       el.style.width = '300px';
       const deadline = Date.now() + 3000;
       while (el.firstElementChild === svg && Date.now() < deadline) {
-        await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => {
+          setTimeout(r, 50);
+        });
       }
       return {
         replaced: el.firstElementChild !== svg,
@@ -235,7 +241,9 @@ test.describe('mount()', () => {
       const rect = () => getComputedStyle(el.querySelector('svg .node rect, svg .node path')!).fill;
       const before = rect();
       el.style.setProperty('--mermaid-mainBkg', '#ff0000');
-      await new Promise((r) => setTimeout(r, 200));
+      await new Promise((r) => {
+        setTimeout(r, 200);
+      });
       return {
         before,
         after: rect(),
@@ -278,7 +286,9 @@ test.describe('mount()', () => {
         m.destroy();
         const svg = el.firstElementChild;
         el.style.width = '300px';
-        await new Promise((r) => setTimeout(r, 300));
+        await new Promise((r) => {
+          setTimeout(r, 300);
+        });
         return { afterUpdate, same: el.firstElementChild === svg };
       },
       { a: VALID, b: WIDE }
@@ -303,7 +313,9 @@ for (const dropLoadingDone of [false, true]) {
   }) => {
     test.skip(!FONT, 'no monospace font file on this machine');
     let release!: () => void;
-    const released = new Promise<void>((r) => (release = r));
+    const released = new Promise<void>((r) => {
+      release = r;
+    });
     await page.route('**/late-font.ttf', async (route) => {
       await released;
       await route.fulfill({ body: readFileSync(FONT!), contentType: 'font/ttf' });

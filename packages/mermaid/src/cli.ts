@@ -33,8 +33,12 @@ const fontTableArgs = (args: string[]): FontTableArgs =>
   parseArgs({ args, allowPositionals: true, options: FONT_TABLE_OPTIONS });
 
 const io: CliIo = {
-  stdout: (text) => process.stdout.write(text),
-  stderr: (text) => process.stderr.write(text),
+  stdout: (text) => {
+    process.stdout.write(text);
+  },
+  stderr: (text) => {
+    process.stderr.write(text);
+  },
   readStdin,
   readText: (file) => readFile(file, 'utf8'),
   readBytes: (file) => readFile(file),

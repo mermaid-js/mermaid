@@ -4,7 +4,6 @@ import type { DiagramPlugin } from '@mermaid-js/core';
 import { describe, expect, it } from 'vitest';
 import { Style, tableMeasurer, type MeasuredLabel } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { parseClass } from '../testing.ts';
 import { layoutClass, type ClassLayout } from './index.ts';
 import { classDiagram as diagramPlugin } from '../plugin.ts';
@@ -20,7 +19,7 @@ async function lay(src: string, config: Record<string, unknown>): Promise<ClassL
   const parse = parseClass(`classDiagram\n${src}`);
   expect(parse.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   return layoutClass(parse.model, {
-    config: config as ResolvedConfig,
+    config,
     measurer: tableMeasurer,
     theme,
   });

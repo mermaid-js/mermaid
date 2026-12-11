@@ -206,7 +206,7 @@ describe('warnings (D82, pitfall 22)', () => {
   });
 
   it('reads a numeric string as its number, and a default as not set', async () => {
-    const config = (agentflow: Record<string, unknown>) => undrawnConfig({ agentflow } as never);
+    const config = (agentflow: Record<string, unknown>) => undrawnConfig({ agentflow });
     expect(config({ diagramPadding: '8', minNodeWidth: 120, useMaxWidth: true })).toEqual([]);
     expect(config({ diagramPadding: '20', titleTopMargin: 0 })).toEqual([
       'agentflow.diagramPadding',

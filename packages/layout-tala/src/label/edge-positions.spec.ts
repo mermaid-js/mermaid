@@ -54,14 +54,14 @@ describe('Mirrored and IsOnEdge', () => {
   });
 
   it('puts only the middle positions on the edge', () => {
-    const onEdge = [
+    const onEdge = new Set([
       'INSIDE_MIDDLE_LEFT',
       'INSIDE_MIDDLE_CENTER',
       'INSIDE_MIDDLE_RIGHT',
       'UNLOCKED_MIDDLE',
-    ];
+    ]);
     for (let p = 0; p <= 36; p++) {
-      expect(isOnEdge(p), positionString(p)).toBe(onEdge.includes(positionString(p)));
+      expect(isOnEdge(p), positionString(p)).toBe(onEdge.has(positionString(p)));
     }
   });
 });

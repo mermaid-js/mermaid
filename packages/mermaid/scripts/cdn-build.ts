@@ -179,7 +179,7 @@ function cdnImports(
         }
         // The import goes last (imports hoist), so the source map's lines stay put.
         const contents =
-          source.replace(
+          source.replaceAll(
             DYNAMIC_IMPORT,
             (_m, _q, spec: string) => `import(${CDN_URL}(${JSON.stringify(urls.get(spec))}))`
           ) + `\nimport { cdnUrl as ${CDN_URL} } from ${JSON.stringify(CDN_BASE_MODULE)};\n`;

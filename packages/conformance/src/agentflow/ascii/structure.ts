@@ -268,7 +268,7 @@ function endsOf({ layout, paths }: Ctx): End[] {
       { id: e.id, cell: cells[0]!, into: INTO[placed.ports.source], marker: e.start, at: e.source },
       {
         id: e.id,
-        cell: cells[cells.length - 1]!,
+        cell: cells.at(-1)!,
         into: INTO[placed.ports.target],
         marker: e.end,
         at: e.target,

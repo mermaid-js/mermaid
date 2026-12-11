@@ -126,8 +126,8 @@ function routeOf(source: SizedBox, target: SizedBox, self: boolean): EventModelR
 
 /** The arrowhead at the route's last point, along its last segment. */
 function head(points: readonly Point[]): EventModelRelationLayout['head'] {
-  const tip = points[points.length - 1]!;
-  const from = points[points.length - 2] ?? tip;
+  const tip = points.at(-1)!;
+  const from = points.at(-2) ?? tip;
   const length = Math.hypot(tip.x - from.x, tip.y - from.y);
   return length > 0
     ? headAt(tip, (tip.x - from.x) / length, (tip.y - from.y) / length)

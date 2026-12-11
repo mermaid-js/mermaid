@@ -14,7 +14,6 @@
  * They are kept for the last text asked about: completion parses again for its probe, so a
  * cache on the parse would never hit there.
  */
-import type { TreeViewDiagramConfig } from '@mermaid-js/core/config';
 import type { ParseResult } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { treeViewOptions } from '../config.ts';
@@ -46,9 +45,7 @@ function readIconOptions(text: string): TreeViewIconOptions {
     if (!isPlain(s)) continue;
     for (const key of ICON_KEYS) merged[key] = s[key] ?? merged[key];
   }
-  const { showIcons, defaultIconPack, filenameIcons, extensionIcons } = treeViewOptions(
-    merged as TreeViewDiagramConfig
-  );
+  const { showIcons, defaultIconPack, filenameIcons, extensionIcons } = treeViewOptions(merged);
   return {
     showIcons,
     defaultIconPack,

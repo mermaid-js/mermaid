@@ -36,7 +36,11 @@ function skeleton(svg: string): string[] {
 function texts(svg: string): { cls: string; id?: string; text: string }[] {
   return [...svg.matchAll(/<text\b([^>]*)>(.*?)<\/text>/g)].map((m) => {
     const attr = (k: string) => new RegExp(`\\s${k}="([^"]*)"`).exec(m[1]!)?.[1];
-    return { cls: attr('class') ?? '', id: attr('data-id'), text: m[2]!.replace(/<[^>]+>/g, '') };
+    return {
+      cls: attr('class') ?? '',
+      id: attr('data-id'),
+      text: m[2]!.replaceAll(/<[^>]+>/g, ''),
+    };
   });
 }
 

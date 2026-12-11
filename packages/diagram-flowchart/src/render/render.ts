@@ -112,7 +112,7 @@ function lanesFor(
 /** Measures the model and lays it out with `ctx.layout` (default `layered`). */
 export function layoutFlowchart(model: FlowModel, ctx: FlowRenderContext): FlowLayout {
   const prepared = prepare(model, ctx);
-  const laid = (ctx.layout ?? layered)(prepared.graph);
+  const laid = ctx.layout ? ctx.layout(prepared.graph) : layered(prepared.graph);
   // Its warnings at layout, as prepare's own: once per layout, also for a host that only lays out.
   const lanes = lanesFor(ctx, model, prepared, laid, (w) => ctx.warn(w));
   return { ...laid, flow: prepared, lanes };

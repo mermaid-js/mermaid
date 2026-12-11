@@ -47,7 +47,9 @@ function weekCalendar(weekStart: number): Calendar {
       d.setDate(d.getDate() - ((d.getDay() + 7 - weekStart) % 7));
       startOfDay(d);
     },
-    offset: (d, step) => d.setDate(d.getDate() + step * 7),
+    offset: (d, step) => {
+      d.setDate(d.getDate() + step * 7);
+    },
     cycle: Infinity,
     ms: WEEK,
   };
@@ -56,35 +58,50 @@ function weekCalendar(weekStart: number): Calendar {
 const CALENDARS: Record<Exclude<TickUnit, 'week'>, Calendar> = {
   millisecond: {
     floor: () => undefined,
-    offset: (d, step) => d.setTime(+d + step),
+    offset: (d, step) => {
+      d.setTime(+d + step);
+    },
     cycle: Infinity,
     ms: 1,
   },
   second: {
-    floor: (d) => d.setTime(+d - d.getMilliseconds()),
-    offset: (d, step) => d.setTime(+d + step * SECOND),
+    floor: (d) => {
+      d.setTime(+d - d.getMilliseconds());
+    },
+    offset: (d, step) => {
+      d.setTime(+d + step * SECOND);
+    },
     field: (d) => d.getUTCSeconds(),
     cycle: 60,
     ms: SECOND,
   },
   minute: {
-    floor: (d) => d.setTime(+d - d.getMilliseconds() - d.getSeconds() * SECOND),
-    offset: (d, step) => d.setTime(+d + step * MINUTE),
+    floor: (d) => {
+      d.setTime(+d - d.getMilliseconds() - d.getSeconds() * SECOND);
+    },
+    offset: (d, step) => {
+      d.setTime(+d + step * MINUTE);
+    },
     field: (d) => d.getMinutes(),
     cycle: 60,
     ms: MINUTE,
   },
   hour: {
-    floor: (d) =>
-      d.setTime(+d - d.getMilliseconds() - d.getSeconds() * SECOND - d.getMinutes() * MINUTE),
-    offset: (d, step) => d.setTime(+d + step * HOUR),
+    floor: (d) => {
+      d.setTime(+d - d.getMilliseconds() - d.getSeconds() * SECOND - d.getMinutes() * MINUTE);
+    },
+    offset: (d, step) => {
+      d.setTime(+d + step * HOUR);
+    },
     field: (d) => d.getHours(),
     cycle: 24,
     ms: HOUR,
   },
   day: {
     floor: startOfDay,
-    offset: (d, step) => d.setDate(d.getDate() + step),
+    offset: (d, step) => {
+      d.setDate(d.getDate() + step);
+    },
     field: (d) => d.getDate() - 1,
     cycle: 31,
     ms: DAY,
@@ -94,7 +111,9 @@ const CALENDARS: Record<Exclude<TickUnit, 'week'>, Calendar> = {
       d.setDate(1);
       startOfDay(d);
     },
-    offset: (d, step) => d.setMonth(d.getMonth() + step),
+    offset: (d, step) => {
+      d.setMonth(d.getMonth() + step);
+    },
     field: (d) => d.getMonth(),
     cycle: 12,
     ms: MONTH_ESTIMATE,
@@ -104,7 +123,9 @@ const CALENDARS: Record<Exclude<TickUnit, 'week'>, Calendar> = {
       d.setMonth(0, 1);
       startOfDay(d);
     },
-    offset: (d, step) => d.setFullYear(d.getFullYear() + step),
+    offset: (d, step) => {
+      d.setFullYear(d.getFullYear() + step);
+    },
     cycle: Infinity,
     ms: YEAR,
   },
@@ -128,8 +149,12 @@ function every(unit: TickUnit, step: number, weekStart: number): Calendar {
   if (unit === 'millisecond') {
     return {
       ...base,
-      floor: (d) => d.setTime(Math.floor(+d / step) * step),
-      offset: (d, n) => d.setTime(+d + n * step),
+      floor: (d) => {
+        d.setTime(Math.floor(+d / step) * step);
+      },
+      offset: (d, n) => {
+        d.setTime(+d + n * step);
+      },
     };
   }
   if (unit === 'year') {
@@ -139,7 +164,9 @@ function every(unit: TickUnit, step: number, weekStart: number): Calendar {
         d.setFullYear(Math.floor(d.getFullYear() / step) * step);
         base.floor(d);
       },
-      offset: (d, n) => d.setFullYear(d.getFullYear() + n * step),
+      offset: (d, n) => {
+        d.setFullYear(d.getFullYear() + n * step);
+      },
     };
   }
   if (unit === 'week') {
@@ -184,12 +211,14 @@ function range(
   calendar.floor(d);
   const out: number[] = [];
   let previous = -Infinity;
-  while (+d <= stop && +d > previous) {
+  let time = +d;
+  while (time <= stop && time > previous) {
     if (out.length >= limit) return undefined;
-    previous = +d;
+    previous = time;
     out.push(previous);
     calendar.offset(d, 1);
     calendar.floor(d);
+    time = +d;
   }
   return out;
 }

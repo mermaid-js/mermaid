@@ -65,7 +65,7 @@ export function terminals(
       const trailing =
         LEADING[k] !== 1 &&
         !(k === T.Quote && prevKind !== T.StateDescr && prevKind !== T.NoteText);
-      if (trailing && to.length > 0) to[to.length - 1] = Math.max(to[to.length - 1] ?? 0, e);
+      if (trailing && to.length > 0) to[to.length - 1] = Math.max(to.at(-1) ?? 0, e);
       else if (lead < 0) lead = s;
       prevKind = k;
       continue;

@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from '../diagram-themes.ts';
@@ -39,7 +38,7 @@ describe('pie layout invariants on parser-produced fixtures', () => {
       for (const legendPosition of POSITIONS) {
         for (const pie of CONFIGS) {
           const layout = layoutPie(model, {
-            config: { pie: { ...pie, legendPosition } } as unknown as ResolvedConfig,
+            config: { pie: { ...pie, legendPosition } },
             measurer: tableMeasurer,
             theme,
           });

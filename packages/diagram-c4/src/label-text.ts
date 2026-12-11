@@ -54,7 +54,8 @@ const REFERENCE: Readonly<Record<string, string>> = {
   '`': '&#96;',
   '\\': '&#92;',
 };
-const escaped = (text: string): string => text.replace(RE_MARKDOWN_CHAR, (c) => REFERENCE[c] ?? c);
+const escaped = (text: string): string =>
+  text.replaceAll(RE_MARKDOWN_CHAR, (c) => REFERENCE[c] ?? c);
 
 /**
  * `t` as the label layout takes it: each field read by `read` (core's handler, which gives the

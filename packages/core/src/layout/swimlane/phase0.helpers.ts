@@ -197,7 +197,7 @@ export function buildLayerIndex(layer: NodeId[]): Map<NodeId, number> {
 }
 
 export function countInversions(values: number[]): number {
-  const tmp = new Array<number>(values.length);
+  const tmp = new Float64Array(values.length);
   const count = (left: number, right: number): number => {
     if (right - left <= 1) {
       return 0;

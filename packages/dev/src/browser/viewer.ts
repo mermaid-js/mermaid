@@ -18,7 +18,7 @@ type PageRenderOptions = Omit<RenderOptions, 'measurer'> & { measurer?: 'canvas'
 
 const api = {
   /** Renders and returns the SVG text (no DOM insertion). */
-  async render(code: string, options: PageRenderOptions = {}): Promise<RenderOutput> {
+  render(code: string, options: PageRenderOptions = {}): Promise<RenderOutput> {
     return renderDiagram(code, options);
   },
   /** Renders into a fresh `<div>` appended to `parent` (default body) and returns it. */

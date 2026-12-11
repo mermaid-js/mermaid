@@ -75,7 +75,7 @@ describe('requirement diagrams through the public API (#587)', () => {
     expect(m.detectType('  requirementDiagram\n')).toBe('requirement');
     expect(m.detectType('requirement\n')).toBe('requirement');
     expect(m.detectType('requirementsx\n')).toBe('requirement');
-    expect(() => m.detectType('RequirementDiagram\n')).toThrow();
+    expect(() => m.detectType('RequirementDiagram\n')).toThrow(/No diagram type detected/);
   });
 
   it('rejects what v12 rejects with SYNTAX', async () => {

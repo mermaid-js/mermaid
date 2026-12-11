@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from '../diagram-themes.ts';
@@ -45,7 +44,7 @@ describe('timeline layout invariants on parser-produced fixtures', () => {
         for (const name of THEMES)
           for (const timeline of CONFIGS) {
             const layout = layoutTimeline(m, {
-              config: { timeline } as unknown as ResolvedConfig,
+              config: { timeline },
               measurer: tableMeasurer,
               theme: createTheme(specs.get(name)!, { diagram: DIAGRAM_TABLES.timeline }),
             });

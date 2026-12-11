@@ -27,7 +27,7 @@ async function draw(text: string, config: InitializeConfig = {}): Promise<SvgVie
     },
     ...config,
     flowchart: { minNodeWidth: 0, wrappingWidth: 1000, ...config.flowchart },
-  } as InitializeConfig);
+  });
   return parseSvg((await m.render('m', text)).svg);
 }
 

@@ -79,7 +79,9 @@ describe.each(['layered', 'elk'])('%s', (engine) => {
       measurer: tableMeasurer,
       units: pxProfile,
       theme,
-      warn: (w) => warnings.push({ code: w.code, ...(w.path ? { path: w.path } : {}) }),
+      warn: (w) => {
+        warnings.push({ code: w.code, ...(w.path ? { path: w.path } : {}) });
+      },
       layout: (g) => {
         graph = g;
         model = engines[engine]!(g, { config });
@@ -100,7 +102,7 @@ describe.each(['layered', 'elk'])('%s', (engine) => {
       const points = r.layout.edges.get(e.id)!.points;
       return [
         [e.source, points[0]!],
-        [e.target, points[points.length - 1]!],
+        [e.target, points.at(-1)!],
       ].flatMap(([id, p]) => {
         const f = r.layout.groups.get(id as string);
         if (!f) return [];
@@ -217,7 +219,7 @@ describe.each(['layered', 'elk'])('%s', (engine) => {
               const points = r.layout.edges.get(e.id)!.points;
               return [
                 ...(e.source === id ? [points[0]!] : []),
-                ...(e.target === id ? [points[points.length - 1]!] : []),
+                ...(e.target === id ? [points.at(-1)!] : []),
               ];
             });
             let min = Infinity;

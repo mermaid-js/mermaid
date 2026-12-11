@@ -8,11 +8,11 @@ import type { Charset } from './structure.ts';
 
 // ASCII render properties of the kanban board (#466, D320, R-ASCII-9) over the kanban corpus
 // (e2e fixtures, v12 spec and syntax-page strings, the cases file), in both charsets: renders
-// wherever SVG renders, deterministic, every column and card a whole box where its layout puts
-// it (corners and sides; a column's title on its top border), no two boxes on one cell, every
-// label line on its row, a priority edge on every card with a bar, `rows` lines none wider
-// than `columns` and one exactly that wide, no trailing spaces, and no Unicode glyph in ASCII
-// output.
+// wherever SVG renders, deterministic, every column and card a whole box where its layout
+// puts it (corners and sides; a column's title on its top border), no two boxes on one
+// cell, every label line on its row, a priority edge on every card with a bar, `rows` lines
+// none wider than `columns` and one exactly that wide, no trailing spaces, and no Unicode
+// glyph in ASCII output.
 
 const CHARSETS: Charset[] = ['unicode', 'ascii'];
 

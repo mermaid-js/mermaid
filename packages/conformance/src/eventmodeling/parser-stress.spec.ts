@@ -26,7 +26,8 @@ const SHAPES: [string, (n: number) => string, number][] = [
   ],
   [
     'one frame with many sources',
-    (n) => `${H}tf 001 cmd A\ntf 002 evt B ${lines(n, (k) => `->> ${fid(k)}`).replace(/\n/g, ' ')}`,
+    (n) =>
+      `${H}tf 001 cmd A\ntf 002 evt B ${lines(n, (k) => `->> ${fid(k)}`).replaceAll('\n', ' ')}`,
     1_500,
   ],
   ['many namespaces', (n) => H + lines(n, (k) => `tf ${fid(k)} cmd N${k}.C`), 120],
@@ -43,7 +44,7 @@ const SHAPES: [string, (n: number) => string, number][] = [
   ['an error on every line', (n) => H + lines(n, () => 'tf 01 evt text'), 800],
   [
     'a keyword name inside every line',
-    (n) => `${H}${lines(n, (k) => `tf 01 cmd data ${k}`).replace(/\n/g, ' ')}`,
+    (n) => `${H}${lines(n, (k) => `tf 01 cmd data ${k}`).replaceAll('\n', ' ')}`,
     800,
   ],
   [
@@ -53,7 +54,7 @@ const SHAPES: [string, (n: number) => string, number][] = [
   ],
   [
     'a long qualified name',
-    (n) => `${H}tf 01 evt ${lines(n, (k) => `p${k}`).replace(/\n/g, '.')}`,
+    (n) => `${H}tf 01 evt ${lines(n, (k) => `p${k}`).replaceAll('\n', '.')}`,
     3_000,
   ],
   [

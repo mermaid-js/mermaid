@@ -31,9 +31,9 @@ const FIRST = [
   'swimlanes',
 ];
 /** The folders whose labels are fixed text that cannot break a line (requirement's `<<kind>>`). */
-const FIXED_LABELS = ['requirement'];
+const FIXED_LABELS: ReadonlySet<string> = new Set(['requirement']);
 /** The folders of types with no label-fill variable of their own: class and C4 fill with `background`. */
-const NO_FILL_VARIABLE = ['class-diagram', 'c4', 'c4beta'];
+const NO_FILL_VARIABLE: ReadonlySet<string> = new Set(['class-diagram', 'c4', 'c4beta']);
 /** The stroke the fixtures give a styled edge, or the line colour they set. */
 const PINK = '#d6336c';
 /** Whether a fixture styles an edge in pink: a `stroke`, or C4's `UpdateRelStyle` `$lineColor`. */
@@ -153,7 +153,7 @@ describe('edge labels are tags (D626–D630)', () => {
 
   it('draws one box around a label of two lines, taller than a one-line one', async () => {
     const sources = CASES.filter(([, s]) => s.includes('<br/>'));
-    const breakable = DIRS.filter((dir) => !FIXED_LABELS.includes(dir));
+    const breakable = DIRS.filter((dir) => !FIXED_LABELS.has(dir));
     expect([...new Set(sources.map(([id]) => folder(id)))]).toEqual(
       expect.arrayContaining(breakable)
     );
@@ -175,7 +175,7 @@ describe('edge labels are tags (D626–D630)', () => {
     expect(tags(svg).map((t) => t.text)).toContain('holds');
   });
 
-  it.each(CASES.filter(([id]) => !NO_FILL_VARIABLE.includes(folder(id))))(
+  it.each(CASES.filter(([id]) => !NO_FILL_VARIABLE.has(folder(id))))(
     '%s: an author label fill still wins',
     async (id, source) => {
       const fill = ownFill(folder(id));

@@ -158,7 +158,7 @@ describe('architecture is laid out by the engine `layout` names (#673, D560)', (
       'architecture.layout',
     ],
   ] as const)('%s: that engine, with one warning', async (_, source, config, engine, path) => {
-    const r = await render(source, config as MermaidConfig);
+    const r = await render(source, config);
     expect(r.engine).toBe(engine);
     // Ranked down the flow: `a:R --> L:b` puts `b` under `a`, its line on the named sides.
     expectBelow(r.model, 'a', 'b');

@@ -187,7 +187,7 @@ export function splitStyles(styleText: string): { styles: string[]; textStyles: 
  * decode as written (D561).
  */
 export function v12StyleEntities(text: string): string {
-  return text.replace(/#(\w+);/g, (_, name: string) =>
+  return text.replaceAll(/#(\w+);/g, (_, name: string) =>
     /^\d+$/.test(name) ? `&#${name};` : `&${name};`
   );
 }

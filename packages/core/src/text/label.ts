@@ -319,7 +319,7 @@ function plainLabel(
 
 /** `line` with its runs of spaces and tabs collapsed: only a tab or two spaces in a row change. */
 function collapsed(line: string): string {
-  return line.includes('\t') || line.includes('  ') ? line.replace(RE_SPACES, ' ') : line;
+  return line.includes('\t') || line.includes('  ') ? line.replaceAll(RE_SPACES, ' ') : line;
 }
 
 /**
@@ -365,7 +365,7 @@ const RE_MD_BREAK = /<br\s*\/?>|\r\n?/gi;
  * here: the label handler (`labelSource`, D797) has already made it a break where it is one.
  */
 function sourceLines(text: string): string[] {
-  return text.replace(RE_MD_BREAK, '\n').split('\n');
+  return text.replaceAll(RE_MD_BREAK, '\n').split('\n');
 }
 
 /** Lines of a plain or emphasis label, as `sourceLines`. */
@@ -380,7 +380,7 @@ function plainLines(text: string): SourceLine[] {
 export function markdownLines(text: string): SourceLine[] {
   const out: SourceLine[] = [];
   let top: number | undefined;
-  const source = text.replace(RE_MD_BREAK, '\n').split('\n');
+  const source = text.replaceAll(RE_MD_BREAK, '\n').split('\n');
   let common = Infinity;
   for (const line of source) {
     if (line.trim() !== '') common = Math.min(common, line.length - line.trimStart().length);
@@ -596,20 +596,20 @@ function tidy(pieces: Piece[]): Piece[] {
       space = false;
       continue;
     }
-    let text = piece.text.replace(RE_SPACES, ' ');
+    let text = piece.text.replaceAll(RE_SPACES, ' ');
     if (space) text = text.replace(/^ /, '');
     if (text === '') continue;
     space = text.endsWith(' ');
     out.push(mkPiece(text, piece.style, piece.link));
   }
-  const last = out[out.length - 1];
+  const last = out.at(-1);
   if (last && !last.box) last.text = last.text.replace(/ $/, '');
   return out.filter((p) => p.text !== '');
 }
 
 function lineWidth(runs: Run[]): number {
   let w = 0;
-  for (const run of runs) w += run.width;
+  for (const r of runs) w += r.width;
   return w;
 }
 
@@ -689,7 +689,7 @@ function wrap(
       .slice(p, k + 1)
       .join('')
       .trimEnd()
-      .replace(RE_SHY, '');
+      .replaceAll(RE_SHY, '');
     const part = parts[p] as string;
     return (
       width + measure(part.slice(0, -1) + '-', style) <= max || width + measure(rest, style) <= max
@@ -943,7 +943,7 @@ function splitWord(
 function mergePieces(line: Piece[]): Piece[] {
   const merged: Piece[] = [];
   for (const piece of line) {
-    const last = merged[merged.length - 1];
+    const last = merged.at(-1);
     if (last && !last.box && !piece.box && last.style === piece.style && last.link === piece.link)
       last.text += piece.text;
     else merged.push({ ...piece });
@@ -955,7 +955,7 @@ function mergePieces(line: Piece[]): Piece[] {
 function trimEnds(pieces: Piece[], broken: boolean): void {
   const first = pieces[0];
   if (first && !first.box) first.text = first.text.trimStart();
-  const last = pieces[pieces.length - 1];
+  const last = pieces.at(-1);
   if (last && !last.box) {
     last.text = last.text.trimEnd();
     // A soft hyphen at a line break shows as '-'.
@@ -979,7 +979,7 @@ function finish(line: Piece[], broken: boolean, font: FontKey, measurer: Measure
       shift = 0;
       continue;
     }
-    const text = piece.text.replace(RE_SHY, '');
+    const text = piece.text.replaceAll(RE_SHY, '');
     if (text === '') continue;
     runs.push(
       run(text, piece.style, measurer.width(text, font, piece.style), font.size, shift, piece.link)

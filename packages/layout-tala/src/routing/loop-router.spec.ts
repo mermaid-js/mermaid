@@ -123,7 +123,7 @@ describe('loop routes', () => {
     for (const edge of routed) {
       expect(edge.points).toHaveLength(5);
       const first = edge.points[0] as Point;
-      const last = edge.points[edge.points.length - 1] as Point;
+      const last = edge.points.at(-1) as Point;
       portPairs.add([first.x, first.y, last.x, last.y].join(','));
     }
     expect(portPairs.size).toBe(4);

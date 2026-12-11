@@ -45,16 +45,16 @@ for (const file of files) {
     .filter((line) => !/^import .* from ['"]/.test(line))
     .join('\n');
   const notes: string[] = [];
-  body = body.replace(JISON_MESSAGE, (_m, error = '') => {
+  body = body.replaceAll(JISON_MESSAGE, (_m, error = '') => {
     notes.push('// rewritten: a jison message check keeps only the rejection (R-ERR-5)');
     return `.toThrow${error}()`;
   });
   for (const [title, reason] of Object.entries(SKIP[name] ?? {})) {
     let hit = 0;
-    body = body.replace(
+    body = body.replaceAll(
       /\b(it|describe)\((['"`])((?:(?!\2)[^\\]|\\.)*)\2/g,
       (m, fn: string, q: string, t: string) => {
-        if (!t.replace(/\\(.)/g, '$1').startsWith(title)) return m;
+        if (!t.replaceAll(/\\(.)/g, '$1').startsWith(title)) return m;
         hit++;
         return `${fn}.skip(${q}${t}${q}`;
       }

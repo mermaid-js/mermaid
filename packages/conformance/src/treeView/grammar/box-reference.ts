@@ -30,7 +30,7 @@ function boxLine(
   origLineNo: number,
   segmentWidth: number
 ): string | undefined | { kind: 'error'; message: string } {
-  const normalized = line.replace(/\t/g, '    ');
+  const normalized = line.replaceAll('	', '    ');
   const branchMatch = BRANCH_CHAR.exec(normalized);
   if (branchMatch?.index !== undefined) {
     const branchCol = branchMatch.index;
@@ -75,7 +75,7 @@ export function boxReference(input: string): BoxReference {
     const line = lines[i] ?? '';
     if (line.trim() === '' || COMMENT_LINE.test(line) || METADATA_LINE.test(line)) continue;
     if (DECORATION_ONLY.test(line)) continue;
-    contentLineTexts.push(line.replace(/\t/g, '    '));
+    contentLineTexts.push(line.replaceAll('	', '    '));
   }
   if (!contentLineTexts.some((line) => ALL_BOX_CHARS.test(line))) return { kind: 'none' };
   const segmentWidth = inferSegmentWidth(contentLineTexts);

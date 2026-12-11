@@ -29,7 +29,7 @@ export function hopWriter<W extends StreamSvgWriter | TreeSvgWriter>(w: W, style
   const lines: Line[] = [];
   const frames = [0];
   let next = 0;
-  const top = (): number => frames[frames.length - 1]!;
+  const top = (): number => frames.at(-1)!;
   const note = (attrs: Attrs | undefined): void => {
     if (typeof attrs?.d === 'string')
       lines.push({ d: attrs.d, frame: attrs.transform === undefined ? top() : ++next });

@@ -244,7 +244,7 @@ describe('the route shapes and edits of port swapping', () => {
   it('reads the segments at either end', () => {
     const a = newNode(1, 1, 1);
     const b = newNode(2, 1, 1);
-    const e = { ...edge(0, 0, 1, 1, 2, 2, 3, 3), from: a, to: b } as Edge;
+    const e = { ...edge(0, 0, 1, 1, 2, 2, 3, 3), from: a, to: b };
     expect(pointsAt(e, a)).toStrictEqual([e.points[0], e.points[1], e.points[2]]);
     expect(pointsAt(e, b)).toStrictEqual([e.points[3], e.points[2], e.points[1]]);
   });

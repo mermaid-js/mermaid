@@ -60,7 +60,12 @@ describe('tidyAttributes', () => {
     for (const url of raster) {
       const warnings: { code: string; message: string }[] = [];
       const img = element({ src: url });
-      tidy(img, { securityLevel: 'stricter', warn: (w) => warnings.push(w) });
+      tidy(img, {
+        securityLevel: 'stricter',
+        warn: (w) => {
+          warnings.push(w);
+        },
+      });
       expect(img.attrs(), url).toEqual({ src: url });
       expect(warnings, url).toEqual([]);
 
@@ -76,7 +81,12 @@ describe('tidyAttributes', () => {
 
     const extWarnings: { code: string; message: string }[] = [];
     const ext = element({ src: 'https://example.com/pic.png' });
-    tidy(ext, { securityLevel: 'stricter', warn: (w) => extWarnings.push(w) });
+    tidy(ext, {
+      securityLevel: 'stricter',
+      warn: (w) => {
+        extWarnings.push(w);
+      },
+    });
     expect(ext.attrs()).toEqual({});
     expect(extWarnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
 
@@ -96,7 +106,12 @@ describe('tidyAttributes', () => {
       for (const url of svgUrls) {
         const warnings: { code: string; message: string }[] = [];
         const img = element({ src: url });
-        tidy(img, { securityLevel: level, warn: (w) => warnings.push(w) });
+        tidy(img, {
+          securityLevel: level,
+          warn: (w) => {
+            warnings.push(w);
+          },
+        });
         expect(img.attrs(), `${level} ${url}`).toEqual({});
         expect(
           warnings.map((w) => w.code),

@@ -19,7 +19,7 @@ import { sortFunc } from '../xsort/index.ts';
  * member of its group.
  */
 function addCousin(siblings: Node[], node: Node): void {
-  if (siblings.length === 0 || siblings[siblings.length - 1] !== node) siblings.push(node);
+  if (siblings.length === 0 || siblings.at(-1) !== node) siblings.push(node);
 }
 
 /** A new group for `uncle`, which keeps the place it was first seen in across the graph. */

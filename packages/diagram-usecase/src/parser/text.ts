@@ -48,7 +48,7 @@ export function shown(raw: string): string {
 
 /** v12's `generateId`: a quoted name's id is its label with every non-word character as `_`. */
 export function generatedId(label: string): string {
-  return label.replace(/\W/g, '_');
+  return label.replaceAll(/\W/g, '_');
 }
 
 /** `%`, `>`, `@` and `#` in a name, percent-encoded (core's AST id rule). */

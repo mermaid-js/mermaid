@@ -130,8 +130,8 @@ export function isValid(
  */
 export function minimumWorkflowExtentFits(h: Hierarchy, g: Graph): boolean {
   const horizontal = isHorizontalHierarchy(g.nodes);
-  const levelSize = new Array<number>(h.levelCount).fill(0);
-  const levelBreadth = new Array<number>(h.levelCount).fill(0);
+  const levelSize = Array.from({ length: h.levelCount }, () => 0);
+  const levelBreadth = Array.from({ length: h.levelCount }, () => 0);
   for (const [node, level] of h.levels) {
     const size = horizontal ? node.width : node.height;
     const breadth = horizontal ? node.height : node.width;

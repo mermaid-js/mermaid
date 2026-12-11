@@ -82,7 +82,7 @@ describe('state render: labels (#1368)', () => {
   ] as const)(
     'draws plain markdown as markdown in every label kind with markdownAlwaysOn set %s',
     async (_, config) => {
-      const r = await render(PLAIN, config as MermaidConfig);
+      const r = await render(PLAIN, config);
       expect(r.svg).not.toContain('**');
       expect(emphasis(r.svg)).toEqual(KINDS.map((k) => [k, true, true]));
       // A markdown string draws as without the key.

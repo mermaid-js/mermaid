@@ -23,7 +23,7 @@ export function channels(css: string): number[] | string {
 }
 
 /** Computed paint of every drawn element in the first diagram, in document order. */
-export async function computedPaints(page: Page, selector = '.diagram svg'): Promise<string[]> {
+export function computedPaints(page: Page, selector = '.diagram svg'): Promise<string[]> {
   return page.evaluate((sel) => {
     const svg = document.querySelector(sel);
     if (!svg) throw new Error(`no ${sel}`);

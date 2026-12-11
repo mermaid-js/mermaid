@@ -82,7 +82,9 @@ beforeAll(async () => {
   ]);
   prod = built[0]!;
   erLanguage = built[1]!;
-  PACKAGES.forEach((p, i) => language.set(p.name, built[i + 2]!));
+  PACKAGES.forEach((p, i) => {
+    language.set(p.name, built[i + 2]!);
+  });
 }, 60_000);
 
 // R-LANG-8, D89: the language service loads a diagram's parser and tables, never its renderer.

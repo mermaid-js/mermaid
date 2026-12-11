@@ -234,7 +234,7 @@ const SOURCES = (import.meta as ImportMeta & { glob: RawGlob }).glob(
 /** `src` with its `direction` statements replaced by `direction dir`, after the header. */
 const directed = (src: string, dir: string): string =>
   src
-    .replace(/^direction\s+\w+\s*$/gm, '')
+    .replaceAll(/^direction\s+\w+\s*$/gm, '')
     .replace(/^(\s*json(?:-beta)?)\s*$/m, `$1\ndirection ${dir}`);
 
 describe('routes over the fixtures', () => {
@@ -258,7 +258,7 @@ describe('routes over the fixtures', () => {
           const route = drawing.routes.get(id)!;
           const to = drawing.rects.get(child)!;
           const first = route.points[0]!;
-          const last = route.points[route.points.length - 1]!;
+          const last = route.points.at(-1)!;
           const side = dir === 'LR' ? from.x + from.width : from.x - 1;
           const into = dir === 'LR' ? to.x - 1 : to.x + to.width;
           if (first.x !== side || first.y !== from.y + row.y + Math.floor((row.height - 1) / 2))

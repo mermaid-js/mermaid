@@ -93,7 +93,7 @@ function decisionLog(): string {
     return [
       `| ${id} | ${readFileSync(join(dir, name), 'utf8')
         .trim()
-        .replace(/\s*\n\s*/g, ' ')} |`,
+        .replaceAll(/\s*\n\s*/g, ' ')} |`,
     ];
   });
   return [read(DECISIONS_FILE), ...files].join('\n');
@@ -231,7 +231,7 @@ function swimlaneEntries(): Entry[] {
 }
 
 const LINTED = /\.(?:[cm]?[jt]sx?|vue)$/;
-/** The documentation site is parked as files and ESLint ignores it (eslint.config.js), so its disables suppress nothing. */
+/** The documentation site is parked as files and oxlint ignores it (oxlint.config.ts), so its disables suppress nothing. */
 const NOT_LINTED = 'packages/docs/';
 const LINT_DISABLE = new RegExp('(?://|/[*])\\s*eslint-disable(?:-next-line|-line)?(?![\\w-])');
 

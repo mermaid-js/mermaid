@@ -53,7 +53,7 @@ export function readV12Error(source: string, error: string): V12Error | undefine
   const offset = toSource(Number(at[1]));
   if (error.startsWith('Error lexing')) return { kind: 'lexer', at: offset };
   if (error.startsWith('Error parsing')) return { kind: 'parser', at: offset };
-  const message = shownV12(error.replace(PREVIOUS, '').replace(LOCATION, ''));
+  const message = shownV12(error.replace(PREVIOUS, '').replaceAll(LOCATION, ''));
   return { kind: 'model', at: offset, message };
 }
 

@@ -176,13 +176,8 @@ function copy(obj: Readonly<Record<string, unknown>>): Record<string, unknown> {
 }
 
 function remove(obj: Record<string, unknown>, path: readonly string[]): void {
-  let at: Record<string, unknown> = obj;
-  for (const p of path.slice(0, -1)) {
-    const next = at[p];
-    if (!isObject(next)) return;
-    at = next;
-  }
-  delete at[path[path.length - 1]!];
+  const at = get(obj, path.slice(0, -1));
+  if (isObject(at)) Reflect.deleteProperty(at, path.at(-1)!);
 }
 
 function set(obj: Record<string, unknown>, path: readonly string[], value: unknown): void {
@@ -191,5 +186,5 @@ function set(obj: Record<string, unknown>, path: readonly string[], value: unkno
     const next = at[p];
     at = at[p] = isObject(next) ? next : {};
   }
-  at[path[path.length - 1]!] = value;
+  at[path.at(-1)!] = value;
 }

@@ -90,9 +90,7 @@ export function layoutIshikawaUnfixed(
 }
 
 function layout(model: IshikawaModel, ctx: IshikawaLayoutContext, fix: boolean): IshikawaLayout {
-  const { diagramPadding: padding } = ishikawaLayoutConfig(
-    ctx.config.ishikawa as Readonly<Record<string, unknown>> | undefined
-  );
+  const { diagramPadding: padding } = ishikawaLayoutConfig(ctx.config.ishikawa);
   const family = ctx.theme.value('fontFamily');
   const fontSize = ctx.theme.number('fontSize');
   const fonts = {
@@ -362,7 +360,7 @@ function flatten(cause: IshikawaCause, side: IshikawaSide): { entries: Entry[]; 
     { nodes: ordered(cause.causes), at: 0, owner: undefined, ownerAst: cause.ast, depth: 2 },
   ];
   while (stack.length > 0) {
-    const list = stack[stack.length - 1]!;
+    const list = stack.at(-1)!;
     const child = list.nodes[list.at++];
     if (child === undefined) {
       stack.pop();

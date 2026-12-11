@@ -253,8 +253,8 @@ describe('placementOptimizeClusters', () => {
     const fixture = fixtures[0] as Fixture;
     // Both outside nodes are offset, so the row alignment moves the vessel and reaches the gap
     // reduction that computes the cell size.
-    (fixture.nodes[0]?.topLeft as Point).x += 200;
-    (fixture.nodes[1]?.topLeft as Point).x += 200;
+    (fixture.nodes[0]!.topLeft as Point).x += 200;
+    (fixture.nodes[1]!.topLeft as Point).x += 200;
     graph.cellSize = 0;
     const assertRestored = captureState(graph, fixtures);
     const observed = interruptWhen(

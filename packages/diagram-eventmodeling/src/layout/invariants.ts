@@ -138,7 +138,7 @@ function relationViolations(layout: EventModelLayout, out: string[]): void {
     const s = boxes[r.source];
     const t = boxes[r.target];
     const first = r.points[0];
-    const end = r.points[r.points.length - 1];
+    const end = r.points.at(-1);
     if (!s || !t || !first || !end || r.points.length < 2) {
       out.push(`relation ${r.id} has no line`);
       continue;
@@ -191,7 +191,7 @@ function loopCrossingViolations(
 function loopEndViolations(relations: readonly EventModelRelationLayout[], out: string[]): void {
   const ends = (r: EventModelLayout['relations'][number]): Point[] => [
     r.points[0] as Point,
-    r.points[r.points.length - 1] as Point,
+    r.points.at(-1) as Point,
   ];
   const same = (a: Point, b: Point): boolean => near(a.x, b.x) && near(a.y, b.y);
   for (const loop of relations) {

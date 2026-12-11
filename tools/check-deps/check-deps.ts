@@ -190,7 +190,7 @@ export interface SourceFile {
   text: string;
 }
 
-const escapeRegExp = (s: string) => s.replace(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
+const escapeRegExp = (s: string) => s.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
 
 /** A name as a whole package name: not a prefix of a longer one (`plugin-math` vs `plugin-maths`). */
 const nameOf = (name: string) => new RegExp(`${escapeRegExp(name)}(?![\\w-])`);

@@ -30,11 +30,11 @@ const TYPE_CODE: Readonly<Record<GitCommitType, number>> = {
  */
 export function sanitizeLikeV12(text: string): string {
   return text
-    .replace(/<\/?br\s*\/?>/gi, '#br#')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/=/g, '&equals;')
-    .replace(/#br#/g, '<br/>');
+    .replaceAll(/<\/?br\s*\/?>/gi, '#br#')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('=', '&equals;')
+    .replaceAll('#br#', '<br/>');
 }
 
 export function gitGraphV13Snapshot(model: GitModel): GitSnapshot {

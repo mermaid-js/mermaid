@@ -32,7 +32,7 @@ const MERGED = new Set(['TEXT', 'EDGE_TEXT', 'STR', 'MD_STR']);
 function normalise(tokens: JisonToken[]): JisonToken[] {
   const out: JisonToken[] = [];
   for (const [name, image] of tokens) {
-    const last = out[out.length - 1];
+    const last = out.at(-1);
     if (last && last[0] === name && MERGED.has(name)) last[1] += image;
     else out.push([name, image]);
     if (name === 'INVALID') {
@@ -57,7 +57,7 @@ function v13Tokens(source: string): JisonToken[] {
       else if (quoted) {
         // At the end of the text v12's appended line break folded in too.
         const atEnd = t.range.end === source.length;
-        return [[name, (atEnd ? t.text + '\n' : t.text).replace(/\n\s*/g, '<br/>')]];
+        return [[name, (atEnd ? t.text + '\n' : t.text).replaceAll(/\n\s*/g, '<br/>')]];
       }
       return [[name, t.text]];
     })

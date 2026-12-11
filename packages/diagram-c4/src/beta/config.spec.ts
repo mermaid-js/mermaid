@@ -34,7 +34,7 @@ describe('c4betaDiagramPadding', () => {
       showStereotypes: true,
     });
     expect(c4betaDiagramPadding(c4TestConfig(undefined, undefined, true))).toBe(10);
-    expect(c4betaDiagramPadding({} as never)).toBe(10);
+    expect(c4betaDiagramPadding({})).toBe(10);
   });
 
   it('takes a number of at least 0, or a numeric string as its number', () => {
@@ -103,7 +103,7 @@ describe('c4betaStereotypeShown', () => {
 
   it('shows every kind when the section is silent', () => {
     expect(shown({}, 'person')).toBe(true);
-    expect(c4betaStereotypeShown({} as never)('container')).toBe(true);
+    expect(c4betaStereotypeShown({})('container')).toBe(true);
   });
 
   it('showStereotypes: false hides every kind, and wins over a list', () => {
@@ -137,7 +137,7 @@ describe('c4betaStereotypeShown', () => {
 describe('c4betaPersonWrappingWidth', () => {
   it('is unset when the section is silent: the person wraps as every other element does', () => {
     expect(c4betaPersonWrappingWidth(c4TestConfig(undefined, undefined, true))).toBeUndefined();
-    expect(c4betaPersonWrappingWidth({} as never)).toBeUndefined();
+    expect(c4betaPersonWrappingWidth({})).toBeUndefined();
     expect(c4betaConfigDefaults).not.toHaveProperty('personWrappingWidth');
   });
 

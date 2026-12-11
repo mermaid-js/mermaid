@@ -1,6 +1,6 @@
 // Ported from v12 `swimlanes/__tests__/routeTouches.spec.ts` (c9b12739f). Changed: the sweep is
 // over every v13 capture (`ddlt.fixtures.ts`), each laid out with the viewer sizes v12 used for
-// it (`viewerSizedLayout.ts`), so `UNRESOLVED_TOUCHES` lists what v13's geometry leaves.
+// that fixture (`viewerSizedLayout.ts`), so `UNRESOLVED_TOUCHES` lists what v13's geometry leaves.
 import { describe, expect, it } from 'vitest';
 import { EDGE_ROUTING } from '../config.ts';
 import { DDLT_FIXTURES } from './ddlt.fixtures.ts';

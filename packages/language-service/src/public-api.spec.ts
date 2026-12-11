@@ -20,7 +20,6 @@ import type {
   ProbeResult,
   StatementSpan,
   SymbolOccurrence,
-  TokenKind,
   TokenStream,
 } from '@mermaid-js/language-service';
 import * as testing from '@mermaid-js/language-service/testing';
@@ -45,7 +44,7 @@ const tiny: LanguageFacet = {
     statements,
     tokens,
   }),
-  categories: {} as Record<TokenKind, 'Keyword'>,
+  categories: {},
   namespaces: [],
   isValidId: () => undefined,
   completions: (_probe: ProbeResult, _doc: DocumentView): CompletionItem[] => [],

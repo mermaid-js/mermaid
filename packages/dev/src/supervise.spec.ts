@@ -44,7 +44,9 @@ function harness() {
       change = onChange;
       return { close: async () => {} };
     },
-    note: (text) => notes.push(text),
+    note: (text) => {
+      notes.push(text);
+    },
   });
   return { log, notes, supervisor, change: (paths: readonly string[]) => change(paths) };
 }

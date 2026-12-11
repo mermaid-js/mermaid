@@ -98,7 +98,7 @@ describe('clearTags (#1362)', () => {
     const edges = [
       { ...edge('a', 'b', 20, 80, tagAt(50, 0)), label: undefined },
     ] as unknown as BlockEdgeLayout[];
-    const getHeads = vi.fn(() => heads);
+    const getHeads = vi.fn<() => Arrowheads>(() => heads);
     const out = clearTags(edges, blocks, getHeads);
     expect(out).toBe(edges);
     expect(getHeads).not.toHaveBeenCalled();

@@ -34,10 +34,10 @@ function unit(a: RoutePoint, b: RoutePoint): { x: number; y: number } {
 function corners(route: readonly RoutePoint[]): RoutePoint[] {
   const out: RoutePoint[] = [];
   for (const p of route) {
-    if (out.length > 0 && near(out[out.length - 1]!, p)) continue;
+    if (out.length > 0 && near(out.at(-1)!, p)) continue;
     if (out.length >= 2) {
-      const a = out[out.length - 2]!;
-      const b = out[out.length - 1]!;
+      const a = out.at(-2)!;
+      const b = out.at(-1)!;
       const u = unit(a, b);
       const v = unit(b, p);
       if (Math.abs(u.x * v.y - u.y * v.x) < 1e-6 && u.x * v.x + u.y * v.y > 0) out.pop();
@@ -62,7 +62,7 @@ export function routePath(w: SvgWriter, route: readonly RoutePoint[]): PathData 
     const v = unit(p, next);
     b.lineTo(p.x - u.x * r, p.y - u.y * r).quadTo(p.x, p.y, p.x + v.x * r, p.y + v.y * r);
   }
-  const last = pts[pts.length - 1]!;
+  const last = pts.at(-1)!;
   return b.lineTo(last.x, last.y).done();
 }
 
@@ -115,8 +115,8 @@ export function fitEnds(ends: readonly BoxEnd[]): LineEnd[] {
 export function lineEnd(route: readonly RoutePoint[], start: boolean): LineEnd | undefined {
   const pts = corners(route);
   if (pts.length < 2) return undefined;
-  const at = start ? pts[0]! : pts[pts.length - 1]!;
-  const next = start ? pts[1]! : pts[pts.length - 2]!;
+  const at = start ? pts[0]! : pts.at(-1)!;
+  const next = start ? pts[1]! : pts.at(-2)!;
   const u = unit(at, next);
   return { x: at.x, y: at.y, dx: u.x, dy: u.y };
 }

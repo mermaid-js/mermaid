@@ -114,7 +114,7 @@ describe('JSON diagrams through the public API (#1521)', () => {
       'json5\n{}',
       'json_x\n{}',
     ]) {
-      expect(() => m.detectType(text), text).toThrow();
+      expect(() => m.detectType(text), text).toThrow(/No diagram type detected/);
     }
   });
 

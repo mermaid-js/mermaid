@@ -91,13 +91,13 @@ export function restore(
   edges: CEdge[],
   levels: Level[]
 ): CompoundResult {
-  nodes.forEach((c, i) => Object.assign(c, s.nodes[i]));
-  edges.forEach((e, i) => Object.assign(e, s.edges[i]));
+  nodes.forEach((c, i) => void Object.assign(c, s.nodes[i]));
+  edges.forEach((e, i) => void Object.assign(e, s.edges[i]));
   levels.forEach((level, i) => {
     const saved = s.levels[i]!;
     level.x = saved.x;
     level.y = saved.y;
-    level.ports.forEach((port, j) => Object.assign(port, saved.ports[j]));
+    level.ports.forEach((port, j) => void Object.assign(port, saved.ports[j]));
   });
   return s.total;
 }

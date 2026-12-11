@@ -76,7 +76,7 @@ function chain(pack: IconifyJSON, name: string): string[] | undefined {
 export function getIcon(pack: IconifyJSON, name: string): IconData | undefined {
   const names = chain(pack, name);
   if (names === undefined) return undefined;
-  const icon = iconOf(pack, names[names.length - 1] as string) as IconifyIcon;
+  const icon = iconOf(pack, names.at(-1) as string) as IconifyIcon;
   let rotate = 0;
   let hFlip = false;
   let vFlip = false;
@@ -122,7 +122,7 @@ export function iconBox(icon: IconData): IconBox {
     );
     left = top = 0;
   }
-  rotation = (((rotation % 4) + 4) % 4) as 0 | 1 | 2 | 3;
+  rotation = ((rotation % 4) + 4) % 4;
   if (rotation === 1) {
     const c = String(height / 2 + top);
     transforms.unshift(`rotate(90 ${c} ${c})`);

@@ -83,9 +83,12 @@ function makeUnsupported(f: ContainerOrientationFixture, name: string): Box[] {
       break;
     case 'ancestor-obstacle':
       return [{ topLeft: newPoint(0, 1000), width: 100, height: 100 }];
-    case 'parallel-boundary':
-      for (const e of [...f.root.edges]) reconnect(e, firstDestination(f), true);
+    case 'parallel-boundary': {
+      // `reconnect` changes the edge lists: walk a copy.
+      const edges = [...f.root.edges];
+      for (const e of edges) reconnect(e, firstDestination(f), true);
       break;
+    }
     case 'inbound-boundary': {
       const e = f.root.edges[0];
       if (e !== undefined) {
@@ -186,7 +189,9 @@ describe('orientSourceInterior', () => {
 
   it('counts the semantic boundary arrows (TestContainerOrientationCountsSemanticBoundaryArrows)', () => {
     const f = newContainerOrientationFixture(Orientation.Bottom, ROW_OF_THREE, false);
-    for (const e of [...f.root.edges]) {
+    // `reconnect` changes the edge lists: walk a copy.
+    const edges = [...f.root.edges];
+    for (const e of edges) {
       const destination = e.to;
       reconnect(e, destination, false);
       reconnect(e, f.root, true);

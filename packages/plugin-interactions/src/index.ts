@@ -47,7 +47,7 @@ function runFunction(name: string, args: readonly string[]): void {
     owner = (owner as Record<string, unknown> | null | undefined)?.[key];
     if (owner === null || owner === undefined) return;
   }
-  const fn = (owner as Record<string, unknown>)[path[path.length - 1]!];
+  const fn = (owner as Record<string, unknown>)[path.at(-1)!];
   if (typeof fn === 'function') (fn as (...a: string[]) => unknown).apply(owner, [...args]);
 }
 

@@ -424,7 +424,7 @@ function route(
     };
   } else r = straight(boxes.get(e.source)!, boxes.get(e.target)!, f.graph.spacing.rank / 2);
   const a = r.points[0]!;
-  const b = r.points[r.points.length - 1]!;
+  const b = r.points.at(-1)!;
   const along = (u: number): Point => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
   if (e.label) r.label = along(0.5);
   if (e.startLabel) r.startLabel = along(0.25);
@@ -482,9 +482,9 @@ export function layoutTree(graph: LayoutGraph): LayoutModel {
   const dy = pad - all.y0;
   const move = <P extends Point>(p: P): P => ({ ...p, x: p.x + dx, y: p.y + dy });
   const nodes = new Map<string, LayoutModelNode>();
-  graph.nodes.forEach((d, i) =>
-    nodes.set(d.id, { x: at.x[i]! + dx, y: at.y[i]! + dy, width: w[i]!, height: h[i]! })
-  );
+  graph.nodes.forEach((d, i) => {
+    nodes.set(d.id, { x: at.x[i]! + dx, y: at.y[i]! + dy, width: w[i]!, height: h[i]! });
+  });
   const groups = new Map<string, LayoutModelGroup>();
   for (const g of graph.groups) {
     const r = boxes.get(g.id)!;

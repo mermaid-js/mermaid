@@ -6,7 +6,7 @@ import { block } from '@mermaid-js/diagram-block';
 import type { OutlineCase } from '../outline-cases.ts';
 
 export const outline: OutlineCase = {
-  plugin: block as unknown as OutlineCase['plugin'],
+  plugin: block,
   dirs: ['block'],
   roles: ['divider', 'label', 'node'],
   // v12 sketched leaf shapes only (D447): composites, block arrows and edges stay plain.

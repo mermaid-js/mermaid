@@ -175,9 +175,12 @@ function siteFor(sections: readonly string[]): ResolvedSite {
   let site = sites.get(key);
   if (site === undefined) {
     const plugin = Object.fromEntries(sections.map((s) => [s, {}]));
-    site = resolveSite(CORE_DEFAULTS, undefined, plugin, {
-      ...(sections.length > 0 ? { section: sections } : {}),
-    });
+    site = resolveSite(
+      CORE_DEFAULTS,
+      undefined,
+      plugin,
+      sections.length > 0 ? { section: sections } : {}
+    );
     sites.set(key, site);
   }
   return site;
@@ -235,7 +238,11 @@ export function configDiagnostics(
   if (fm === undefined || config === undefined) return [];
   const site = siteFor(configSections(ctx));
   const warnings: ConfigWarning[] = [];
-  resolveText(site, config, [], { warn: (w) => warnings.push(w) });
+  resolveText(site, config, [], {
+    warn: (w) => {
+      warnings.push(w);
+    },
+  });
   const configPair =
     fm.root?.kind === 'map' ? fm.root.pairs.find((p) => p.key === 'config') : undefined;
   const fallback = configPair?.keyRange ?? fm.yamlRange;

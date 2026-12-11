@@ -187,7 +187,7 @@ class CynefinParser extends RuleParser<PreprocessResult> {
     state.diagnostics.list.sort((a, b) => a.range.start - b.range.start);
     const domains: CynefinDomain[] = [];
     for (const [name, nodes] of this.blocks) {
-      const last = nodes[nodes.length - 1];
+      const last = nodes.at(-1);
       if (!last) continue;
       const items = last.children.map((n) =>
         Object.freeze({

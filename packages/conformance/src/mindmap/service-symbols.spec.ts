@@ -43,7 +43,9 @@ describe('mindmap symbols and folding through the service match v12', () => {
       if (doc.facet?.id !== 'mindmap') continue;
       if (doc.diagnostics().some((d) => d.severity === 'error')) continue;
       checked++;
-      const fail = (what: string) => problems.push(`${item.id}: ${what}`);
+      const fail = (what: string) => {
+        problems.push(`${item.id}: ${what}`);
+      };
       const model = read.model;
       const parsed = parseMindmap(item.source);
       if (parsed.model.nodes.length !== model.nodes.length) {
@@ -94,7 +96,7 @@ describe('mindmap symbols and folding through the service match v12', () => {
         if (v.classes.length === 0) return;
         const ast = astOf.get(parsed.model.nodes[k]!.ast);
         const lines = ast?.decorations.filter((d) => d.type === 'Class') ?? [];
-        const kept = lines[lines.length - 1];
+        const kept = lines.at(-1);
         if (!kept || classWords(kept.text).join(' ') !== v.classes.join(' '))
           fail(`node ${v.id}: v12 classes ${v.classes.join(' ')} are not its last class line`);
       });

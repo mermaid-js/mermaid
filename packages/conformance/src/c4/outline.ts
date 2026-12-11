@@ -7,7 +7,7 @@ import { c4 } from '@mermaid-js/diagram-c4';
 import type { OutlineCase } from '../outline-cases.ts';
 
 export const outline: OutlineCase = {
-  plugin: c4 as unknown as OutlineCase['plugin'],
+  plugin: c4,
   dirs: ['c4'],
   roles: ['divider', 'label', 'node'],
   // v12 sketched elements only (D301): boundary frames and relation lines stay plain (arrowheads

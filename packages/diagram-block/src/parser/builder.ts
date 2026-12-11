@@ -59,9 +59,7 @@ export interface BuilderLimits {
 }
 
 function trimDirections(dirs: readonly string[]): string[] {
-  const out = new Array<string>(dirs.length);
-  for (let i = 0; i < dirs.length; i++) out[i] = dirs[i]!.trim();
-  return out;
+  return dirs.map((d) => d.trim());
 }
 
 export class ModelBuilder {

@@ -15,7 +15,9 @@ const config = (c: Record<string, unknown>) => c as ResolvedConfig;
 
 function read(c: Record<string, unknown>, options: GroupTitleOptions) {
   const warnings: Warning[] = [];
-  const at = groupTitlePositions(config(c), options, (w) => warnings.push(w));
+  const at = groupTitlePositions(config(c), options, (w) => {
+    warnings.push(w);
+  });
   return { at, warnings };
 }
 

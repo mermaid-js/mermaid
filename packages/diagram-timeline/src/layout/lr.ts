@@ -203,7 +203,8 @@ export function layoutLR(env: Env, model: TimelineModel): TimelineLayout {
         width: span - lr.sectionTrim + 2 * lr.padding,
         height: sectionHeights[k]!,
       };
-      const band = new Bounds().add(box);
+      const band = new Bounds();
+      band.add(box);
       for (const i of own) {
         const p = periods[i]!;
         band.add(p);

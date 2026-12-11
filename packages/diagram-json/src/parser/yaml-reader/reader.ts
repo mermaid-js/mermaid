@@ -165,14 +165,14 @@ class AnchorYamlReader extends DuplicateYamlReader {
 
   protected override bind<T extends CoreYamlNode>(value: YamlValue, node: T): T {
     const pending = this.consumePending();
-    if (pending) this.saveAnchor(pending.name, value, node as YamlNode);
+    if (pending) this.saveAnchor(pending.name, value, node);
     return node;
   }
 
   override leaf(value: YamlValue, start: number, end: number, style: YamlScalarStyle): void {
     super.leaf(value, start, end, style);
     const pending = this.consumePending();
-    if (pending && this.node) this.saveAnchor(pending.name, value, this.node as YamlNode);
+    if (pending && this.node) this.saveAnchor(pending.name, value, this.node);
   }
 
   override flow(pos: number, limit: number, stops: string, depth: number): [YamlValue, number] {
@@ -317,5 +317,5 @@ export function parseYamlDocument(
   } else {
     reader = new YamlReader(src, start, end, indent, diagnostics, tree);
   }
-  return reader.run() as YamlResult | YamlTreeResult;
+  return reader.run();
 }

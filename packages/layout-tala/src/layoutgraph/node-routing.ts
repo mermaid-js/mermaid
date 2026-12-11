@@ -161,7 +161,7 @@ export function sequenceFirst(sequence: Sequence): Node {
 
 /** Go's `(*Sequence).Last`. */
 export function sequenceLast(sequence: Sequence): Node {
-  return sequence.nodes[sequence.nodes.length - 1] as Node;
+  return sequence.nodes.at(-1) as Node;
 }
 
 /** Go's `(*Tree).isSentinelEdgeSource`: the tree's node is the source of its sentinel edge. */

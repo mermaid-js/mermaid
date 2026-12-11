@@ -160,7 +160,7 @@ export class StateDB {
         const ids = n.type === 'Class' ? refs.slice(0, -1) : refs;
         for (const raw of ids) {
           const state = this.add(raw.trim());
-          if (n.type === 'Class') state.classes.push(refs[refs.length - 1] ?? '');
+          if (n.type === 'Class') state.classes.push(refs.at(-1) ?? '');
           else state.styles = [...(model.states.find((x) => x.id === raw.trim())?.styles ?? [])];
         }
         break;

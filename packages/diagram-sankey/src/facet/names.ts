@@ -23,7 +23,7 @@ export function invalidReason(name: string, _kind?: string): string | undefined 
   if (name.trim() === '') return 'A node name cannot be empty.';
   if (!NAME_CHARS.test(name))
     return `'${name}' has a character outside printable ASCII: sankey names take printable ASCII only (and line breaks, in quotes).`;
-  if (BLANK.test(name.charAt(0)) || BLANK.test(name.charAt(name.length - 1)))
+  if (BLANK.test(name.at(0) ?? '') || BLANK.test(name.at(-1) ?? ''))
     return `'${name}' starts or ends with a blank, and sankey reads each field trimmed.`;
   if (name.includes('\n\n'))
     return `'${name}' has a blank line, and sankey reads a run of line breaks as one.`;

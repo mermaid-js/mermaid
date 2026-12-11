@@ -85,7 +85,7 @@ function withPairs(subsets: readonly Datum[]): Datum[] {
 
 /** Lays out a venn diagram in px. */
 export function layoutVenn(model: VennModel, ctx: VennLayoutContext): VennLayout {
-  const config = vennLayoutConfig(ctx.config.venn as Readonly<Record<string, unknown>> | undefined);
+  const config = vennLayoutConfig(ctx.config.venn);
   const m = VENN_METRICS;
   const { width, height } = config;
   const scale = width / m.referenceWidth;
@@ -354,11 +354,13 @@ function capped(text: string, font: FontKey, maxWidth: number, measure: Measure)
  * width only) is large for the circles; v13 keeps that place whenever it is free.
  */
 function clear(label: PlacedLabel, taken: readonly PlacedLabel[]): PlacedLabel {
-  let at = label;
+  const { x, width, height } = label;
+  let y = label.y;
   for (;;) {
+    const at = { x, y, width, height };
     const on = taken.filter((t) => overlaps(at, t));
-    if (on.length === 0) return at;
-    at = { ...at, y: Math.max(at.y, ...on.map((t) => t.y + t.height)) };
+    if (on.length === 0) return y === label.y ? label : { ...label, y };
+    y = Math.max(y, ...on.map((t) => t.y + t.height));
   }
 }
 

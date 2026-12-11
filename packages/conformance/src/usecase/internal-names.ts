@@ -53,4 +53,4 @@ export const INTERNAL_NAMES = new RegExp(
 
 /** A message without what it quotes from the source (a token after `got`, an id). */
 export const withoutQuotes = (message: string): string =>
-  message.replace(/`[^`\n]*`/g, '`…`').replace(/'[^'\n]*'/g, "'…'");
+  message.replaceAll(/`[^`\n]*`/g, '`…`').replaceAll(/'[^'\n]*'/g, "'…'");

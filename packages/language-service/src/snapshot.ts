@@ -202,7 +202,8 @@ class Snapshot implements DocumentSnapshot {
 
   /** The service's context of `doc` (specs and the service only; not exported). */
   static contextOf(doc: DocumentSnapshot): DocumentContext {
-    return (doc as Snapshot).#context;
+    if (!(#context in doc)) throw new TypeError('Not a snapshot of this service');
+    return doc.#context;
   }
 
   get version(): number {

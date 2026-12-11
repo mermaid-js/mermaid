@@ -212,7 +212,7 @@ export function treeViewLayoutViolations(
     const kids = children.get(i) ?? [];
     let want: Omit<TreeViewLine, 'kind' | 'row'> | undefined;
     if (kids.length > 0) {
-      const last = rows[rowOf.get(kids[kids.length - 1]!)!]!;
+      const last = rows[rowOf.get(kids.at(-1)!)!]!;
       const x = r.box.x + paddingX;
       want = { x1: x, y1: r.box.y + r.box.height, x2: x, y2: centre(last) + lineThickness / 2 };
     }

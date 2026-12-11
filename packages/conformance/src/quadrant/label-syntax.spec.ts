@@ -94,7 +94,7 @@ describe('quadrant label syntax', () => {
     ['set in the quadrantChart section', { quadrantChart: { markdownAlwaysOn: true } }],
   ] as const)('reads every label as markdown with markdownAlwaysOn %s', async (_how, config) => {
     const source = Object.keys(config).length === 0 ? ALWAYS_ON : SOURCE;
-    const result = await render(source, config as InitializeConfig);
+    const result = await render(source, config);
     const labels = drawn(result.svg);
     expect(labels).toEqual(
       expect.arrayContaining([

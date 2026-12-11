@@ -3,7 +3,6 @@
 // The engine pulls the nodes and bends that lead to a group's held ends toward those ends
 // (`pullToHeld` in core's layered.ts).
 import { describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { validateLayout, type LayoutGraph } from '@mermaid-js/core/layout';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
@@ -30,7 +29,7 @@ async function lay(name: string): Promise<{ out: UsecaseLayout; graph: LayoutGra
   const parse = parseUsecase(text);
   expect(parse.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   const out = layoutUsecase(parse.model, {
-    config: { usecase: {} } as unknown as ResolvedConfig,
+    config: { usecase: {} },
     measurer: tableMeasurer,
     theme,
     warn: () => undefined,

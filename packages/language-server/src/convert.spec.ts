@@ -80,7 +80,7 @@ function encodingProblems(
     prev = t;
   }
   const expected = tokens
-    .map((s) => text.slice(s.range.start, s.range.end).replace(/(?:\r\n|\r|\n)[ \t]*/g, ''))
+    .map((s) => text.slice(s.range.start, s.range.end).replaceAll(/(?:\r\n|\r|\n)[ \t]*/g, ''))
     .join('');
   if (covered !== expected)
     problems.push(

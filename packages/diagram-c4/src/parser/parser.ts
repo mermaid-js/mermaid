@@ -279,7 +279,7 @@ interface Start {
 }
 
 /** An accessible description as v12's `setAccDescription` kept it: line indents dropped. */
-const accText = (text: string): string => text.replace(/\n\s+/g, '\n');
+const accText = (text: string): string => text.replaceAll(/\n\s+/g, '\n');
 
 /**
  * One parse. Each grammar rule is a method; a rule that fails records a diagnostic and throws
@@ -579,7 +579,7 @@ class C4Parser {
 
   /** What may start a statement here. */
   private statementKinds(): number[] {
-    const frame = this.frames[this.frames.length - 1];
+    const frame = this.frames.at(-1);
     if (!frame) return STATEMENT_KINDS;
     return frame.count === 0 ? BOUNDARY_FIRST_KINDS : BOUNDARY_STATEMENT_KINDS;
   }
@@ -589,7 +589,7 @@ class C4Parser {
     const { cursor: c } = this;
     c.tested(this.statementKinds());
     const k = c.kind;
-    const frame = this.frames[this.frames.length - 1];
+    const frame = this.frames.at(-1);
     if (k === T.RBrace && frame) {
       if (frame.count === 0) {
         this.st.diagnostics.error(
@@ -636,7 +636,7 @@ class C4Parser {
    */
   private direction(): After {
     const { cursor: c } = this;
-    const frame = this.frames[this.frames.length - 1];
+    const frame = this.frames.at(-1);
     if (!frame || frame.boundary >= 0)
       this.builder.direction(frame ? frame.boundary : -1, DIRECTION_OF.get(c.kind) ?? 'TB');
     this.st.statement('direction', c.range);
@@ -841,12 +841,12 @@ class C4Parser {
 
   /** The boundary statements are in now (-1: the top level). */
   private current(): number {
-    return this.frames[this.frames.length - 1]?.current ?? -1;
+    return this.frames.at(-1)?.current ?? -1;
   }
 
   /** Add `node` to the open boundary's children (a failed boundary's go to the one around it). */
   private place(node: C4StatementNode): void {
-    (this.frames[this.frames.length - 1]?.children ?? this.doc.children).push(node);
+    (this.frames.at(-1)?.children ?? this.doc.children).push(node);
   }
 
   /** A boundary's statement and its `{`: `{` NEWLINE, or NEWLINE `{` [NEWLINE]. */
@@ -895,7 +895,7 @@ class C4Parser {
     start = open.start
   ): void {
     const span = this.st.beginStatement('boundary', start);
-    const around = this.frames[this.frames.length - 1]?.children ?? this.doc.children;
+    const around = this.frames.at(-1)?.children ?? this.doc.children;
     const children = node?.children ?? around;
     const current = boundary >= 0 ? boundary : this.current();
     this.frames.push({ boundary, current, node, children, span, open, count: 0 });

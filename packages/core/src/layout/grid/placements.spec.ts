@@ -28,9 +28,9 @@ const graph = (nodes: LayoutNode[], groups: LayoutGroup[] = []): LayoutGraph => 
 
 function run(g: LayoutGraph, placements?: unknown) {
   const warnings: { code: string; message: string }[] = [];
-  const out = resolvePlacements(g, placements === undefined ? {} : { placements }, (w) =>
-    warnings.push(w)
-  );
+  const out = resolvePlacements(g, placements === undefined ? {} : { placements }, (w) => {
+    warnings.push(w);
+  });
   const of = (id: string) =>
     [...out.nodes, ...out.groups].find((item) => item.id === id)?.placement;
   return { out, of, codes: warnings.map((w) => w.code), warnings };
@@ -151,9 +151,9 @@ describe('resolvePlacements (D879)', () => {
 
   it('warns CONFIG_UNKNOWN_KEY for a grid key it does not know, as core does for its own', () => {
     const warnings: { code: string; message: string }[] = [];
-    resolvePlacements(graph([node('A')]), { rowgap: 4, rowGap: 4, placements: {} }, (w) =>
-      warnings.push(w)
-    );
+    resolvePlacements(graph([node('A')]), { rowgap: 4, rowGap: 4, placements: {} }, (w) => {
+      warnings.push(w);
+    });
     expect(warnings).toEqual([
       { code: 'CONFIG_UNKNOWN_KEY', message: 'Unknown config key "grid.rowgap"; ignored.' },
     ]);
@@ -162,7 +162,9 @@ describe('resolvePlacements (D879)', () => {
   it('checks no keys of a grid section that is not a map', () => {
     for (const grid of ['abc', 3, ['rowgap'], null]) {
       const warnings: unknown[] = [];
-      resolvePlacements(graph([node('A')]), grid, (w) => warnings.push(w));
+      resolvePlacements(graph([node('A')]), grid, (w) => {
+        warnings.push(w);
+      });
       expect(warnings).toEqual([]);
     }
   });

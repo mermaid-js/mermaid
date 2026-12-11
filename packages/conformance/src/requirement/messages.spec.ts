@@ -44,10 +44,10 @@ const BANNED = new RegExp(`\\b(?:${[...RULES, ...TOKENS].join('|')})\\b`);
  */
 const quoted = (message: string): string =>
   message
-    .replace(/"[\s\S]*?"/g, '""')
-    .replace(/(got|Unexpected|character|after) `[\s\S]*?`/g, '$1 ``')
-    .replace(/`[^`]*` is a keyword/g, '`` is a keyword')
-    .replace(/e\.g\. `"[^`]*"`/g, 'e.g. ``');
+    .replaceAll(/"[\s\S]*?"/g, '""')
+    .replaceAll(/(got|Unexpected|character|after) `[\s\S]*?`/g, '$1 ``')
+    .replaceAll(/`[^`]*` is a keyword/g, '`` is a keyword')
+    .replaceAll(/e\.g\. `"[^`]*"`/g, 'e.g. ``');
 
 const FRAGMENTS = ['{', '}', '"', '""', '\n', '\r\n', ' ', '  \n', ':', ':::', ',', '-', '->'];
 const FRAGMENTS_MORE = [

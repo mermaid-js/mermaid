@@ -13,7 +13,7 @@ import { decodeEntities, entityAt } from '@mermaid-js/core/text';
  * in `divergences/`.
  */
 export function v12DecodeEntities(text: string): string {
-  return text.replace(/ﬂ°°/g, '&#').replace(/ﬂ°/g, '&').replace(/¶ß/g, ';');
+  return text.replaceAll('ﬂ°°', '&#').replaceAll('ﬂ°', '&').replaceAll('¶ß', ';');
 }
 
 /**
@@ -23,7 +23,7 @@ export function v12DecodeEntities(text: string): string {
  * showed it.
  */
 export function v12ShownText(text: string): string {
-  return text.replace(/ﬂ°°?[^¶]*¶ß/g, (p) => decodeEntities(v12DecodeEntities(p)));
+  return text.replaceAll(/ﬂ°°?[^¶]*¶ß/g, (p) => decodeEntities(v12DecodeEntities(p)));
 }
 
 /**
@@ -42,7 +42,7 @@ export const v12TokenText = decodePlaceholders;
  * Directives are taken out first, as both versions do: one may sit inside the code.
  */
 export function hasUnknownEntityName(source: string): boolean {
-  for (const m of source.replace(/%%\{[^]*?\}%%/g, '').matchAll(/#(\w+);/g)) {
+  for (const m of source.replaceAll(/%%\{[^]*?\}%%/g, '').matchAll(/#(\w+);/g)) {
     const name = m[1] ?? '';
     if (!/^\d+$/.test(name) && !entityAt(`&${name};`, 0)) return true;
   }

@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { cellProfile, pxProfile } from '@mermaid-js/core/layout';
 import { Style, tableMeasurer } from '@mermaid-js/core/text';
@@ -23,11 +22,13 @@ function lay(
   warnings: Warning[] = []
 ): KanbanLayout {
   return layoutKanban(input, {
-    config: { kanban: kanbanConfig } as ResolvedConfig,
+    config: { kanban: kanbanConfig },
     measurer: gridMeasurer,
     units: pxProfile,
     theme: createTheme(spec),
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
   });
 }
 
@@ -168,7 +169,7 @@ describe('kanban layout: the shared title row', () => {
 describe('kanban layout: the room under a column title', () => {
   const roomUnder = (title: string): number => {
     const { columns, cards } = layoutKanban(board(`  a[${title}]`, '    c[Card]'), {
-      config: { kanban: {} } as ResolvedConfig,
+      config: { kanban: {} },
       measurer: tableMeasurer,
       units: pxProfile,
       theme: createTheme(spec),
@@ -254,7 +255,7 @@ describe('kanban layout: a ticket and an assignee that do not fit side by side (
       "    x[Card]@{ ticket: 'MC-1234567890', assigned: 'Dana Smith' }"
     );
     const c = layoutKanban(input, {
-      config: {} as ResolvedConfig,
+      config: {},
       measurer: cellMeasurer,
       units: cellProfile(),
       theme: createTheme(spec),
@@ -446,7 +447,7 @@ describe('kanban layout: a word wider than its wrap width (D765)', () => {
 
   it('is split between characters in cells, as before', () => {
     const layout = layoutKanban(input, {
-      config: {} as ResolvedConfig,
+      config: {},
       measurer: cellMeasurer,
       units: cellProfile(),
       theme: createTheme(spec),
@@ -477,7 +478,7 @@ describe('kanban layout invariants', () => {
   it('in the theme font measured by the table measurer, every case holds them too', () => {
     for (const [, { input, config }] of CASES) {
       const layout = layoutKanban(input, {
-        config: { kanban: config } as ResolvedConfig,
+        config: { kanban: config },
         measurer: tableMeasurer,
         units: pxProfile,
         theme: createTheme(spec),
@@ -561,7 +562,7 @@ describe('kanban layout in cells', () => {
   it('takes its lengths from the cell table and the config through the profile, and holds the invariants', () => {
     for (const [, { input, config }] of CASES) {
       const layout = layoutKanban(input, {
-        config: { kanban: config } as ResolvedConfig,
+        config: { kanban: config },
         measurer: cellMeasurer,
         units: cellProfile(),
         theme: createTheme(spec),
@@ -571,7 +572,7 @@ describe('kanban layout in cells', () => {
       expect(kanbanLayoutViolations(input, layout)).toEqual([]);
     }
     const { sectionWidth, radius } = layoutKanban(board('  a'), {
-      config: {} as ResolvedConfig,
+      config: {},
       measurer: cellMeasurer,
       units: cellProfile(),
       theme: createTheme(spec),
@@ -582,7 +583,7 @@ describe('kanban layout in cells', () => {
     // The least W in cells still leaves card labels a cell to wrap at: 26 px is 3 cells, raised
     // to the cell table's `wrapInset` (8) + `minWrap` (1); cards are `cardInset` (4) narrower.
     const narrow = layoutKanban(board('  a[A]', '    x'), {
-      config: { kanban: { sectionWidth: 26 } } as unknown as ResolvedConfig,
+      config: { kanban: { sectionWidth: 26 } },
       measurer: cellMeasurer,
       units: cellProfile(),
       theme: createTheme(spec),
@@ -597,11 +598,13 @@ describe('kanban layout in cells', () => {
     const cells = (sectionWidth: number) => {
       const warnings: Warning[] = [];
       const layout = layoutKanban(board('  a[A]', '    x'), {
-        config: { kanban: { sectionWidth } } as unknown as ResolvedConfig,
+        config: { kanban: { sectionWidth } },
         measurer: cellMeasurer,
         units: cellProfile(),
         theme: createTheme(spec),
-        warn: (w) => warnings.push(w),
+        warn: (w) => {
+          warnings.push(w);
+        },
       });
       return { width: layout.sectionWidth, warnings };
     };
@@ -743,7 +746,7 @@ describe('kanban layout: card and column icons (D816)', () => {
     const plain = board('  todo[Todo]', '    a[Card]');
     const cell = (input: KanbanLayoutInput) =>
       layoutKanban(input, {
-        config: {} as ResolvedConfig,
+        config: {},
         measurer: cellMeasurer,
         units: cellProfile(),
         theme: createTheme(spec),

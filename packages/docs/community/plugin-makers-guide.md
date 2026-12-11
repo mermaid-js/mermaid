@@ -239,7 +239,7 @@ Text output (`format: 'ascii'`) runs `postParse` and `postLayout`, with `laidOut
 
 These rules keep the output identical for identical input, and keep the pipeline usable in Node, in a worker and on a server.
 
-- **No DOM in the pure stages.** `detector`, `parse`, `layout`, `render`, a layout engine and every hook except `afterMount` run without a document. In this repository, ESLint rejects browser globals, `node:` imports and `console` in `packages/core`, `packages/shared` and every `packages/diagram-*`. A plugin that needs the browser (as `plugin-html-labels` does to measure HTML) must decline when there is no document and must keep the DOM code out of the parts that tests run in Node.
+- **No DOM in the pure stages.** `detector`, `parse`, `layout`, `render`, a layout engine and every hook except `afterMount` run without a document. In this repository, oxlint rejects browser globals, `node:` imports and `console` in `packages/core`, `packages/shared` and every `packages/diagram-*`. A plugin that needs the browser (as `plugin-html-labels` does to measure HTML) must decline when there is no document and must keep the DOM code out of the parts that tests run in Node.
 - **No clock.** Read `ctx.now`. Diagram, shared and core code may not call `Date.now()` or `new Date()` without arguments; the same lint rule set rejects `localeCompare`, because output must not depend on the host locale.
 - **No module state.** A top-level `let` or `var` survives between renders and between API objects. The lint rule `mermaid/no-module-state` rejects it in `packages/plugin-*`, `packages/layout-*` and `packages/diagram-*`. Keep per-render data in `ctx.state`. A cache of a pure function, such as a `WeakMap` keyed by an input object or the handle of a lazy `import()`, does not change output and is the one accepted exception; say why in a comment.
 - **No global config.** The config arrives as `ctx.config`. It is frozen, so a hook cannot change it.
@@ -249,7 +249,7 @@ These rules keep the output identical for identical input, and keep the pipeline
 - **Nothing asynchronous in the draw.** `layout`, `render`, a layout engine, every hook and every provider are synchronous. Anything that has to load is a resource, loaded in `prepare`.
 - **Do not change another party's data.** An outline drawer must not change the `attrs` it is given. `Prepared` values and parse results are shared with later renders of the same text.
 
-The lint rules are in [`eslint.config.js`](../../../eslint.config.js) and [`tools/eslint-plugin/index.ts`](../../../tools/eslint-plugin/index.ts). A plugin outside this repository is not linted by them, but the same rules decide whether its output is deterministic.
+The lint rules are in [`oxlint.config.ts`](../../../oxlint.config.ts) and [`tools/eslint-plugin/index.ts`](../../../tools/eslint-plugin/index.ts). A plugin outside this repository is not linted by them, but the same rules decide whether its output is deterministic.
 
 ## Registering a plugin
 
@@ -615,7 +615,7 @@ In this repository, run only your package's checks while you work:
 ```bash
 pnpm vitest run packages/plugin-math
 pnpm --filter @mermaid-js/plugin-math typecheck
-pnpm eslint --quiet packages/plugin-math
+pnpm oxlint --quiet packages/plugin-math
 ```
 
 [testing.md](./testing.md) describes every kind of test in the repository.

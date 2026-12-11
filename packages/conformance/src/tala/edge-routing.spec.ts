@@ -52,7 +52,9 @@ function observedOVGs(c: StageCase, index: number): { ovgs: SerializedOVG[]; rou
       pipeline.edgeRoutingComplete = routeGraph(pipeline.graph, {
         forceReroute: pipeline.forceReroute,
         routesPreviouslyCompleted: pipeline.edgeRoutingComplete,
-        observer: (ovg) => ovgs.push(serializeOVG(deserializeOVG(serializeOVG(ovg)))),
+        observer: (ovg) => {
+          ovgs.push(serializeOVG(deserializeOVG(serializeOVG(ovg))));
+        },
       });
     },
   });

@@ -73,10 +73,7 @@ function frameOf(config: RadarLayoutConfig, n: number): Frame {
 
 /** Lays out a radar chart in px. */
 export function layoutRadar(model: RadarModel, ctx: RadarLayoutContext): RadarLayout {
-  const config = radarLayoutConfig(
-    ctx.config.radar as Readonly<Record<string, unknown>> | undefined,
-    ctx.warn ?? ignoreWarning
-  );
+  const config = radarLayoutConfig(ctx.config.radar, ctx.warn ?? ignoreWarning);
   const { theme } = ctx;
   const family = theme.value('fontFamily');
   const font = (size: number): FontKey => ({ family, size, weight: NORMAL_WEIGHT });
@@ -315,11 +312,14 @@ function legendRowsAt(parts: LegendParts, x: number): RadarLegendRow[] {
  * put it.
  */
 function titleOf(text: MeasuredLabel, center: Point, axisLabels: readonly Rect[]): PlacedLabel {
-  let title = placeAt(text, { x: center.x, y: 0 }, 'middle', 'hanging');
+  const title = placeAt(text, { x: center.x, y: 0 }, 'middle', 'hanging');
+  const { x, width, height } = title;
+  let y = title.y;
   for (;;) {
-    const hit = axisLabels.find((label) => meets(title, label));
-    if (!hit) return title;
-    title = { ...title, y: hit.y - RADAR_METRICS.titleLabelGap - title.height };
+    const at = { x, y, width, height };
+    const hit = axisLabels.find((label) => meets(at, label));
+    if (!hit) return y === title.y ? title : { ...title, y };
+    y = hit.y - RADAR_METRICS.titleLabelGap - height;
   }
 }
 

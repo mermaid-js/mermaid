@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { contrastRatio, parseColor } from '@mermaid-js/core/theme';
-import { createMermaid, type InitializeConfig } from 'mermaid';
+import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from './corpus.ts';
 import { parseSvg } from './svg-tree.ts';
@@ -47,7 +47,7 @@ describe('#407: subgraph titles under base with a dark primaryColor (fixed by #7
 
   it('fills the subgraphs with v12 clusterBkg and writes the titles in titleColor', async () => {
     const m = createMermaid();
-    m.initialize({ deterministic: true, output: { cssVariables: false } } as InitializeConfig);
+    m.initialize({ deterministic: true, output: { cssVariables: false } });
     const tree = parseSvg((await m.render('qa407', source)).svg);
     const old = v12Vars('base', themeVariables);
     // v12's derived green; v13 drew `#f6f9ff` before #797.

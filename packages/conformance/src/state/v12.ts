@@ -80,7 +80,7 @@ export function userClasses(css: string): string[] {
 }
 
 // eslint-disable-next-line mermaid/no-nested-quantifier -- v12's regex byte for byte (dev-only reference)
-const unquote = (s: string) => s.replace(/^"+|"+$/g, '');
+const unquote = (s: string) => s.replaceAll(/^"+|"+$/g, '');
 
 function renameEndpoint(rename: ReadonlyMap<string, string>, raw: string): string {
   const m = /^(.*)_(start|end)$/.exec(raw);

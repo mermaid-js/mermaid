@@ -53,7 +53,7 @@ describe('pie language facet', () => {
     const text = 'pie showData\n  title Pets\n  "Dogs" : 386\n  accDescr: x\n';
     const result = pieLanguage.parse(text, { keepTokens: true });
     expect(result.diagnostics).toEqual([]);
-    const kinds = [...result.tokens!.kind.slice(0, result.tokens!.length)];
+    const kinds = [...result.tokens!.kind.subarray(0, result.tokens!.length)];
     expect(kinds.map((k) => pieLanguage.categories[k])).not.toContain(undefined);
     expect(result.symbols.map((s) => `${s.kind}:${s.name}`)).toEqual(['slice:Dogs']);
   });

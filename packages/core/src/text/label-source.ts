@@ -80,8 +80,8 @@ export function labelSource(
     text: read
       ? withoutEndBreaks(
           (quoted ?? label)
-            .replace(RE_WRITTEN_BREAK, (m) => (m[2] ? m : '<br>'))
-            .replace(RE_BLANK_LINES, '\n')
+            .replaceAll(RE_WRITTEN_BREAK, (m) => (m[2] ? m : '<br>'))
+            .replaceAll(RE_BLANK_LINES, '\n')
         )
       : label,
     markup:

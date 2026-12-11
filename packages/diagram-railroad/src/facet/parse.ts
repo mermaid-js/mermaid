@@ -56,7 +56,7 @@ const DEFINE_AFTER_TITLE: Readonly<Record<RailroadNotation, RegExp>> = {
   railroadPeg: /^title[\t ]+<-/,
 };
 /** What can end an ABNF element, before a `;` meant to end its rule. */
-const ELEMENT_ENDS: readonly number[] = [T.String, T.NumVal, T.Id, T.RParen, T.RBracket];
+const ELEMENT_ENDS: ReadonlySet<number> = new Set([T.String, T.NumVal, T.Id, T.RParen, T.RBracket]);
 
 const LINE_BREAK = /[\r\n]/;
 
@@ -122,7 +122,7 @@ function semiHint(text: string, tokens: TokenStream, j: number): Diagnostic | un
   const start = tokens.start[j] ?? 0;
   if (atLineStart(text, start, isSpace)) return undefined;
   const before = significant(tokens, j, -1);
-  if (before < 0 || !ELEMENT_ENDS.includes(tokens.kind[before] ?? Kind.EOF)) return undefined;
+  if (before < 0 || !ELEMENT_ENDS.has(tokens.kind[before] ?? Kind.EOF)) return undefined;
   const after = significant(tokens, j, 1);
   const k = after < 0 ? Kind.EOF : (tokens.kind[after] ?? Kind.EOF);
   const ruleStart = k === T.Id && tokens.kind[significant(tokens, after, 1)] === T.Equals;

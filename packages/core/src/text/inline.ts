@@ -260,7 +260,7 @@ type Finder<P> = (raw: string, at: number) => Found<P> | undefined;
 function finder<P extends Spans>(by: P): Finder<P> {
   const { open, close, pattern } = by;
   const re = pattern
-    ? new RegExp(pattern.source, `${pattern.flags.replace(/[gmy]/g, '')}g`)
+    ? new RegExp(pattern.source, `${pattern.flags.replaceAll(/[gmy]/g, '')}g`)
     : new RegExp(`${escape(open!)}([^]*?)${escape(close!)}`, 'g');
   return (raw, at) => {
     re.lastIndex = at;
@@ -274,7 +274,7 @@ function finder<P extends Spans>(by: P): Finder<P> {
 }
 
 /** `text` as a regex matching it: every character but a letter, digit, `_` or space escaped. */
-const escape = (text: string): string => text.replace(/[^\w\s]/g, '\\$&');
+const escape = (text: string): string => text.replaceAll(/[^\w\s]/g, '\\$&');
 
 const FINDERS = FEATURES.map(finder);
 

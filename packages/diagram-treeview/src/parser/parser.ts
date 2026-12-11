@@ -682,7 +682,7 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     const ends = new Map<TreeViewModel['nodes'][number], number>();
     for (let k = nodes.length - 1; k >= 0; k--) {
       const n = nodes[k]!;
-      const last = n.children[n.children.length - 1];
+      const last = n.children.at(-1);
       const end = last === undefined ? n.range.end : (ends.get(last) ?? n.range.end);
       ends.set(n, end);
       const span = this.nodeSpans[k];
@@ -694,9 +694,8 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     const flat = statements.splice(0);
     const stack: StatementSpan[] = [];
     for (const s of flat) {
-      while (stack.length > 0 && s.range.start >= (stack[stack.length - 1]?.range.end ?? 0))
-        stack.pop();
-      const parent = stack[stack.length - 1];
+      while (stack.length > 0 && s.range.start >= (stack.at(-1)?.range.end ?? 0)) stack.pop();
+      const parent = stack.at(-1);
       if (parent) (parent.children ??= []).push(s);
       else statements.push(s);
       if (parents.has(s)) stack.push(s);

@@ -8,8 +8,8 @@
 // `TestRouteStagePreflightCapsExtraEdgesBeforeSnapshot`,
 // `TestRouteStagePanicRestoresGraphCachesAndNodePositions` and
 // `TestRouteWorkGuardAdditionCannotOverflow`, and filter_test.go. Go runs them through
-// `runAtomicRouteStage`, whose topology preflight comes with #1479; they need only what follows
-// it (`runAtomicRouteStageAfterPreflight`). The tests of each post-processing stage's rollback
+// `runAtomicRouteStage`, whose topology preflight comes with #1479; they need only what follows the
+// preflight (`runAtomicRouteStageAfterPreflight`). The tests of each post-processing stage's rollback
 // come with those stages (#1477). The rest checks the snapshot and the stable sort, which Go
 // tests through the stages.
 import { describe, expect, it } from 'vitest';

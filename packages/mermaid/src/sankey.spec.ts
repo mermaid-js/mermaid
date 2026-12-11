@@ -72,7 +72,7 @@ describe('sankey diagrams through the public API (#503)', () => {
     expect(m.detectType('  sankey\na,b,1')).toBe('sankey');
     expect(m.detectType('sankey-beta\na,b,1')).toBe('sankey');
     expect(m.detectType('sankeyx\na,b,1')).toBe('sankey');
-    expect(() => m.detectType('Sankey\na,b,1')).toThrow();
+    expect(() => m.detectType('Sankey\na,b,1')).toThrow(/No diagram type detected/);
     expect((await m.render('s3', 'sankey-beta\na,b,1\n')).diagramType).toBe('sankey');
   });
 

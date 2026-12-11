@@ -136,7 +136,7 @@ function existingRoute(graph: Graph, ovg: OVG, record: RouteRecord): Route {
     gEdge: edge,
     ovgNodes,
     fromPort: { ...(ovgNodes[1] as OVGNode).point },
-    toPort: { ...(ovgNodes[ovgNodes.length - 2] as OVGNode).point },
+    toPort: { ...(ovgNodes.at(-2) as OVGNode).point },
   };
 }
 

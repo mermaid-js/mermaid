@@ -65,8 +65,11 @@ describe('test support stays out of the published packages (#816)', () => {
 
   it.each(PACKAGES)('%s resolves its test subpaths from the workspace only', (dir) => {
     const exports = readJson(`${dir}/package.json`).exports as Record<string, object>;
-    for (const [key, value] of Object.entries(exports))
-      if (TEST_SUBPATH.test(key)) expect(Object.keys(value), key).toEqual(['mermaid-source']);
+    for (const [key, value] of Object.entries(exports)) {
+      if (TEST_SUBPATH.test(key)) {
+        expect(Object.keys(value), key).toEqual(['mermaid-source']);
+      }
+    }
   });
 
   // Every published package, core and the plugins too. A test subpath a package publishes on

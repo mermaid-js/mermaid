@@ -30,7 +30,8 @@ const byClass = (svg: string, tag: string, cls: string) =>
 /** The markup of the first `<g …>` whose start tag holds `attr`, to its matching `</g>`. */
 function group(svg: string, attr: string): string {
   const start =
-    new RegExp(`<g\\b[^>]*${attr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).exec(svg)?.index ?? -1;
+    new RegExp(`<g\\b[^>]*${attr.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).exec(svg)?.index ??
+    -1;
   expect(start, attr).toBeGreaterThanOrEqual(0);
   let depth = 0;
   for (const m of svg.slice(start).matchAll(/<g\b[^>]*?(\/?)>|<\/g>/g)) {
@@ -680,7 +681,7 @@ describe('the plugin', () => {
   it('lists every text the layout measures (D176)', () => {
     const { model } = c4.parse(
       `C4Dynamic\ntitle T\nBoundary(b, "B", "kind", $descr="bd") {\nContainer(a, "A", "Java", "ad")\n}\nRel(a, b, "uses", "HTTP")`,
-      { config: {} as never, preprocessed: undefined as never }
+      { config: {}, preprocessed: undefined as never }
     );
     expect(c4.labels(model)).toEqual([
       'A',

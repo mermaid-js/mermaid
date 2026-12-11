@@ -70,7 +70,7 @@ describe('ishikawa diagrams through the public API (#585)', () => {
     expect(m.detectType('  ishikawa\n  Effect')).toBe('ishikawa');
     expect(m.detectType('ishikawa-beta\n  Effect')).toBe('ishikawa');
     expect(m.detectType('ISHIKAWA-Beta\n  Effect')).toBe('ishikawa');
-    expect(() => m.detectType('ishikawas\n  Effect')).toThrow();
+    expect(() => m.detectType('ishikawas\n  Effect')).toThrow(/No diagram type detected/);
   });
 
   it('rejects what v12 rejects, detected headers included', async () => {

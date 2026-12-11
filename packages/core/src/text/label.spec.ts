@@ -916,8 +916,23 @@ describe('plain-label wrapper', () => {
   // at (a tag dropped as markup, or text) and other white space. A written `\n` (or `\N`) is
   // text: the label handler, not the layout, makes it a break (D797).
   const BREAKS = [
-    ...['<br>', '<br/>', '<br />', '<BR>', '<Br  />', '<bR\t/>', '<br\n>', '<br\r\n/>'],
-    ...['\\n', '\\N', '\n', '\r\n', '\r', '\n\r', '\\n\\n', '<br><br>', '\\\\n'],
+    '<br>',
+    '<br/>',
+    '<br />',
+    '<BR>',
+    '<Br  />',
+    '<bR\t/>',
+    '<br\n>',
+    '<br\r\n/>',
+    '\\n',
+    '\\N',
+    '\n',
+    '\r\n',
+    '\r',
+    '\n\r',
+    '\\n\\n',
+    '<br><br>',
+    '\\\\n',
   ];
   const NOT_BREAKS = [
     '<br/ >',
@@ -932,12 +947,12 @@ describe('plain-label wrapper', () => {
   const AROUND = ['', '', '', ' ', ' ', '  ', '\t', ' \t '];
   const NOT_AROUND = ['\u00a0', '\u3000 ', '&#32;', '\u00ad'];
   const spaced = (rnd: () => number): string =>
-    sentence(rnd).replace(/ /g, () => (rnd() < 0.5 ? ' ' : ' \t  '));
+    sentence(rnd).replaceAll(' ', () => (rnd() < 0.5 ? ' ' : ' \t  '));
   // `*`, `_`, backticks and backslashes: text in a plain label; `*` and `_` are emphasis in an
   // emphasis label, which then takes the general path.
   const MARKS = ['*', '_', '`', '\\', '**', '__', '\\*', '\\\\', '`a`', '*a*', '_a_', 'a_b'];
   const marked = (rnd: () => number): string =>
-    sentence(rnd).replace(/ |$/g, (s) =>
+    sentence(rnd).replaceAll(/ |$/g, (s) =>
       rnd() < 0.3 ? MARKS[Math.floor(rnd() * MARKS.length)] + s : s
     );
   const LINES = [sentence, sentence, hyphenated, spaced, marked, () => '', () => ' '];

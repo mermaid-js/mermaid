@@ -14,7 +14,7 @@ Argument: a pull request number or URL on `mermaid-js/mermaid`, or a local branc
 - **Evaluate before coding.** Prove whether the bug or need still exists on v13 before writing any implementation.
 - **Ask before every outward GitHub or git-remote write.** Draft comments, close explanations, and PR descriptions for the user to review. Run `gh pr close`, `gh pr comment`, `gh pr create`, or `git push` only after explicit user approval.
 - **Pass `-R mermaid-js/mermaid` to every `gh` command** so multiple remotes cannot target the wrong repository.
-- **Keep every v13 gate intact.** Never loosen a bundle size budget (`packages/mermaid/size-budget.json`), a lint rule, `eslint-suppressions.json`, `.fallowrc.json`, `.fallow-baseline/`, or a test bar to make a port pass.
+- **Keep every v13 gate intact.** Never loosen a bundle size budget (`packages/mermaid/size-budget.json`), a lint rule, `oxlint-suppressions.json`, `.fallowrc.json`, `.fallow-baseline/`, or a test bar to make a port pass.
 - **Respect single sources of truth.** Edit source schemas, EBNF grammars, manifests, and theme vocabularies, then run `pnpm regen`. Never hand-edit `generated/` files.
 
 ## Step 1: Extract the v12 PR intent
@@ -140,7 +140,7 @@ pnpm vitest run packages/mermaid/src/pie.spec.ts packages/conformance/src/parity
 pnpm --filter @mermaid-js/diagram-pie typecheck
 pnpm --filter @mermaid-js/conformance typecheck
 pnpm --filter mermaid typecheck                                                            # when packages/mermaid/ specs changed
-pnpm eslint --quiet packages/diagram-pie packages/conformance/src/pie
+pnpm oxlint --quiet packages/diagram-pie packages/conformance/src/pie
 ```
 
 Run additional checks based on what changed:

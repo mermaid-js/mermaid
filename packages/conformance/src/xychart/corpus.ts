@@ -48,7 +48,7 @@ const separated =
   (src: string): string =>
     body(src, (b) => {
       const nl = b.indexOf('\n');
-      return nl < 0 ? b : b.slice(0, nl + 1) + b.slice(nl + 1).replace(/\n/g, sep + '\n');
+      return nl < 0 ? b : b.slice(0, nl + 1) + b.slice(nl + 1).replaceAll('\n', sep + '\n');
     });
 
 /** Every line break after the header line preceded by U+2028. */
@@ -230,7 +230,9 @@ export async function xyChartOrderCorpus(): Promise<CorpusItem[]> {
     for (const order of orders(slots)) {
       if (order.every((k, i) => k === slots[i])) continue;
       const next = [...lines];
-      slots.forEach((slot, i) => (next[slot] = lines[order[i] as number] as string));
+      slots.forEach((slot, i) => {
+        next[slot] = lines[order[i] as number] as string;
+      });
       const source = head + next.join('\n');
       if (seen.has(source)) continue;
       seen.add(source);

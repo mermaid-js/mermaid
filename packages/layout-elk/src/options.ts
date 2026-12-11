@@ -85,7 +85,7 @@ export function resolveElkPreset(name: string | undefined): ElkPreset {
 /** The section from a resolved config: `ctx.config.elk`, or nothing. */
 export function elkConfigOf(config: unknown): ElkConfig {
   const elk = (config as { elk?: unknown } | undefined)?.elk;
-  return typeof elk === 'object' && elk !== null ? (elk as ElkConfig) : {};
+  return typeof elk === 'object' && elk !== null ? elk : {};
 }
 
 /** Options with every unset (undefined) value left out, the rest as ELK's strings. */

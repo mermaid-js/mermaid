@@ -79,7 +79,7 @@ function packageSection(pkg: ThemePackage, specs: readonly ThemeSpec[]): string[
         ? ''
         : code(`${diagram.section}.${d.nested}`);
     const cells = [code(name), nested, d.kind, ...themes.map((t) => code(t.value(name)))];
-    return '| ' + cells.join(' | ').replace(/ {2}/g, ' ') + ' |';
+    return '| ' + cells.join(' | ').replaceAll(/ {2}/g, ' ') + ' |';
   });
   return [
     '',
@@ -122,7 +122,7 @@ export async function themeInventory(packages: readonly ThemePackage[] = []): Pr
       setBy,
       coreUsers(name, def.usedBy, reads).join(', '),
     ];
-    return '| ' + cells.join(' | ').replace(/ {2}/g, ' ') + ' |';
+    return '| ' + cells.join(' | ').replaceAll(/ {2}/g, ' ') + ' |';
   });
   const palettes = PALETTE_VARIABLES.map((name) => {
     const names = NUMBERED_PALETTES.includes(name as NumberedPalette)

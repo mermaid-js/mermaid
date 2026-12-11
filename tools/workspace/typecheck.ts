@@ -109,7 +109,7 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', 'coverage']);
 function matchSegment(pattern: string, name: string): boolean {
   if (pattern === '*') return true;
   if (!pattern.includes('*')) return pattern === name;
-  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*');
+  const escaped = pattern.replaceAll(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*');
   return new RegExp(`^${escaped}$`).test(name);
 }
 
@@ -165,7 +165,7 @@ export function safeReaddir(dir: string): Dirent[] {
 
 function matchesGlob(pattern: string, path: string): boolean {
   const regex = pattern
-    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+    .replaceAll(/[.+?^${}()|[\]\\]/g, '\\$&')
     .replaceAll('**/', '(?:.+/)?')
     .replaceAll('**', '.*')
     .replaceAll('*', '[^/]*');

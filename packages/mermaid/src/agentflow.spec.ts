@@ -95,10 +95,10 @@ describe('agentflow diagrams through the public API (#550)', () => {
     expect(m.detectType('  agentflow-beta LR\n  a')).toBe('agentflow');
     expect(m.detectType('agentflow-beta\n  a')).toBe('agentflow');
     expect(m.detectType('agentflow\n  a')).toBe('agentflow');
-    expect(() => m.detectType('agentflow-betas\n  a')).toThrow();
-    expect(() => m.detectType('agentflows\n  a')).toThrow();
-    expect(() => m.detectType('agentflow-alpha\n  a')).toThrow();
-    expect(() => m.detectType('Agentflow-beta\n  a')).toThrow();
+    expect(() => m.detectType('agentflow-betas\n  a')).toThrow(/No diagram type detected/);
+    expect(() => m.detectType('agentflows\n  a')).toThrow(/No diagram type detected/);
+    expect(() => m.detectType('agentflow-alpha\n  a')).toThrow(/No diagram type detected/);
+    expect(() => m.detectType('Agentflow-beta\n  a')).toThrow(/No diagram type detected/);
   });
 
   it('rejects what v12 rejects; a removed shape still renders, with a warning (D461)', async () => {

@@ -94,9 +94,9 @@ function hasEdge(this: Builder, id: string): boolean {
 function addClass(this: Builder, ids: string, styles: string[]): void {
   const style = styles
     .join()
-    .replace(/\\,/g, '§§§')
-    .replace(/,/g, ';')
-    .replace(/§§§/g, ',')
+    .replaceAll('\\,', '§§§')
+    .replaceAll(',', ';')
+    .replaceAll('§§§', ',')
     .split(';');
   for (const id of ids.split(',')) {
     let def = this.classes.get(id);
@@ -127,6 +127,8 @@ export function referencePaths<T>(run: () => T): T {
   try {
     return run();
   } finally {
-    REFERENCE.forEach(([proto, key], k) => ((proto as Record<string, unknown>)[key] = saved[k]));
+    REFERENCE.forEach(([proto, key], k) => {
+      (proto as Record<string, unknown>)[key] = saved[k];
+    });
   }
 }

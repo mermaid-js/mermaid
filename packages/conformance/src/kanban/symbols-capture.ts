@@ -165,7 +165,7 @@ function checkClasses(s: Source): void {
   s.model.nodes.forEach((v, k) => {
     if (!v.classes || v.classes.length === 0) return;
     const lines = s.asts[k]!.decorations.filter((d) => d.type === 'Class');
-    const kept = lines[lines.length - 1];
+    const kept = lines.at(-1);
     if (!kept || classWords(kept.text).join(' ') !== v.classes.join(' '))
       s.fail(`column ${v.id}: v12 classes ${v.classes.join(' ')} are not its last class line`);
   });

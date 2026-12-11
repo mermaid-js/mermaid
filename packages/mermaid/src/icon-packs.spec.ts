@@ -188,11 +188,19 @@ describe('registerIconPacks (D294)', () => {
     const m = await api(log);
     let release!: (pack: typeof LOGOS) => void;
     m.registerIconPacks([
-      { name: 'logos', loader: () => new Promise<typeof LOGOS>((r) => (release = r)) },
+      {
+        name: 'logos',
+        loader: () =>
+          new Promise<typeof LOGOS>((r) => {
+            release = r;
+          }),
+      },
     ]);
     const prepared = m.prepare(WITH);
     await Promise.resolve();
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => {
+      setTimeout(r, 0);
+    });
     m.registerIconPacks([{ name: 'logos', loader: () => Promise.resolve(MDI) }]);
     release(LOGOS);
     await prepared;

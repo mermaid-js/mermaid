@@ -9,7 +9,7 @@ const SHARED: Record<number, string> = { 0: 'EOF', 1: 'NEWLINE', 2: 'COMMENT', 5
 const NAMES = new Map<number, string>(
   Object.entries(C4BetaTokenKind).map(([key, kind]) => [
     kind,
-    key.replace(/[A-Z][a-z0-9]*/g, (w, i: number) => (i ? '_' : '') + w.toUpperCase()),
+    key.replaceAll(/[A-Z][a-z0-9]*/g, (w, i: number) => (i ? '_' : '') + w.toUpperCase()),
   ])
 );
 

@@ -74,6 +74,6 @@ describe('text details', () => {
     const r = await ascii(`---\ntitle: ${title}\n---\nflowchart LR\na --> b`, { maxWidth: 30 });
     expect(r.columns).toBeLessThanOrEqual(30);
     expect(r.warnings.map((w) => w.code)).not.toContain('ASCII_TOO_WIDE');
-    expect(r.text.replace(/\s+/g, ' ')).toContain(title);
+    expect(r.text.replaceAll(/\s+/g, ' ')).toContain(title);
   });
 });

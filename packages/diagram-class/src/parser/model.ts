@@ -456,7 +456,7 @@ export class ClassBuilder {
   }
 
   setAccDescription(text: string): void {
-    this.accDescr = text.replace(/\n\s+/g, '\n');
+    this.accDescr = text.replaceAll(/\n\s+/g, '\n');
   }
 
   /**
@@ -464,7 +464,7 @@ export class ClassBuilder {
    * ancestors made as needed. Returns the qualified id; `popNamespace` closes it.
    */
   addNamespace(id: string, ast: AstId, label?: string): string {
-    const top = this.namespaceStack[this.namespaceStack.length - 1];
+    const top = this.namespaceStack.at(-1);
     const qualified = top ? `${top}.${id}` : id;
     this.namespaceStack.push(qualified);
     const existing = this.namespaces.get(qualified);

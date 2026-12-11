@@ -319,8 +319,8 @@ describe('Raykov Router Issues', () => {
 
     expect(e1.points).toBeDefined();
     const points = e1.points!;
-    const last = points[points.length - 1]!;
-    const prev = points[points.length - 2]!;
+    const last = points.at(-1)!;
+    const prev = points.at(-2)!;
 
     const boundaryX = Stop.x - Stop.width / 2; // 138.95
 
@@ -635,8 +635,8 @@ describe('Raykov Router Issues', () => {
 
     expect(e1.points).toBeDefined();
     const points = e1.points!;
-    const last = points[points.length - 1]!;
-    const prev = points[points.length - 2]!;
+    const last = points.at(-1)!;
+    const prev = points.at(-2)!;
 
     // With orthogonal routing, the port should be at the center of the left side:
     // Stop center: (169.3515625, 22.5), width: 60.8046875

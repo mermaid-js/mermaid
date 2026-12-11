@@ -159,7 +159,7 @@ export class Analyser {
     const pre = preprocess(text);
     if (hasError(pre.diagnostics)) throw errorFromDiagnostics(text, pre.diagnostics)!;
     return {
-      detected: this.registry.detect(text, pre, s.config as Readonly<Record<string, unknown>>),
+      detected: this.registry.detect(text, pre, s.config),
       pre,
     };
   }

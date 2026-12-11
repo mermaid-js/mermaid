@@ -23,7 +23,7 @@ import { layered } from './index.ts';
 
 vi.mock(import('./compound-state.ts'), async (original) => {
   const m = await original();
-  return { ...m, restore: vi.fn(m.restore) };
+  return { ...m, restore: vi.fn<typeof m.restore>(m.restore) };
 });
 
 const DIRS: Dir[] = ['TB', 'BT', 'LR', 'RL'];

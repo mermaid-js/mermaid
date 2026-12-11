@@ -64,7 +64,9 @@ beforeAll(async () => {
 function wellFormed(svg: string): string | undefined {
   const parser = new SaxesParser({ xmlns: true });
   let problem: string | undefined;
-  parser.on('error', (e) => (problem ??= e.message));
+  parser.on('error', (e) => {
+    problem ??= e.message;
+  });
   parser.write(svg).close();
   return problem;
 }

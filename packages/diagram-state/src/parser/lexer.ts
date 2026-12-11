@@ -156,7 +156,7 @@ class StateLexer {
   ) {
     this.t = view.text;
     this.n = view.text.length;
-    this.lower = view.text.replace(/[A-Z]+/g, (s) => s.toLowerCase());
+    this.lower = view.text.replaceAll(/[A-Z]+/g, (s) => s.toLowerCase());
   }
 
   run(probe?: Probe): Lexed {
@@ -233,7 +233,7 @@ class StateLexer {
 
   private pop(): void {
     if (this.stack.length > 1) this.stack.pop();
-    this.state = this.stack[this.stack.length - 1] ?? S.INITIAL;
+    this.state = this.stack.at(-1) ?? S.INITIAL;
   }
 
   // --- scanning helpers ---

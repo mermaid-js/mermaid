@@ -50,10 +50,10 @@ export function ticks(start: number, stop: number, count: number): number[] {
   const [i1, i2, inc] = reverse ? tickSpec(stop, start, count) : tickSpec(start, stop, count);
   if (!(i2 >= i1)) return [];
   const n = i2 - i1 + 1;
-  const out = new Array<number>(n);
+  const out: number[] = [];
   for (let i = 0; i < n; ++i) {
     const k = reverse ? i2 - i : i1 + i;
-    out[i] = inc < 0 ? k / -inc : k * inc;
+    out.push(inc < 0 ? k / -inc : k * inc);
   }
   return out;
 }

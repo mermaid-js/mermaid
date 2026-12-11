@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { theme } from '../theme/table.ts';
 import type { GitModel } from '../model.ts';
@@ -26,7 +25,7 @@ interface Options {
 function lay(model: GitModel, gitGraph: Record<string, unknown> = {}, o: Options = {}): GitLayout {
   const themeVariables = { ...(o.redux ? reduxGeometry : {}), ...o.themeVariables };
   return layoutGitGraph(model, {
-    config: { gitGraph } as ResolvedConfig,
+    config: { gitGraph },
     measurer: fx.halfEm,
     theme: createTheme(classic, { diagram: theme, themeVariables }),
   });
@@ -395,10 +394,12 @@ describe('bounds and title (D224, D265)', () => {
     const warnings: string[] = [];
     const base = createTheme(classic, { diagram: theme });
     const l = layoutGitGraph(one(), {
-      config: { gitGraph: { ...bare, diagramPadding: -3 } } as ResolvedConfig,
+      config: { gitGraph: { ...bare, diagramPadding: -3 } },
       measurer: fx.halfEm,
       theme: base,
-      warn: (d) => warnings.push(d.code),
+      warn: (d) => {
+        warnings.push(d.code);
+      },
     });
     expect(l.bounds.x).toBe(-8);
     expect(warnings).toEqual(['GIT_CONFIG_IGNORED']);

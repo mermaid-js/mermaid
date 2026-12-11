@@ -209,6 +209,8 @@ describe('plugin discovery in the package root of an opened document (D579)', ()
         const inner = fileUri(root, 'packages/foo/docs/inner/c.mmd');
         client.open(inner, 'inner\n');
         await pushed(client, inner, FAKE);
+        expect(history(client, doc)).toContainEqual(FAKE);
+        expect(history(client, inner)).toContainEqual(FAKE);
       } finally {
         await client.stop();
       }

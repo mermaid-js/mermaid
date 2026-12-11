@@ -630,7 +630,7 @@ class VennParser {
   private unionStatement(): VennUnionNode {
     const start = this.range(this.i++).start;
     const members = this.ids(SET_ID);
-    const tail = this.tail(members[members.length - 1]?.range.end ?? start);
+    const tail = this.tail(members.at(-1)?.range.end ?? start);
     const range = { start, end: tail.end };
     const sets = members.map((m) => m.name).sort();
     const node: VennUnionNode = {
@@ -745,7 +745,7 @@ class VennParser {
       this.i++;
       fields.push(this.field());
     }
-    const end = fields[fields.length - 1]?.valueRange.end ?? start;
+    const end = fields.at(-1)?.valueRange.end ?? start;
     const range = { start, end };
     const node: VennStyleNode = {
       id: `style:${++this.styleCount}`,

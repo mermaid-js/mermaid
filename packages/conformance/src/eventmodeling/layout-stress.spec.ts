@@ -39,7 +39,7 @@ const SHAPES: [string, (n: number) => string, number][] = [
     (n) => `${H}tf 01 evt A [[D]]\ndata D {\n${lines(n, (k) => `    line ${k} of the data`)}\n}`,
     6_000,
   ],
-  ['a long name', (n) => `${H}tf 01 evt ${lines(n, (k) => `p${k}`).replace(/\n/g, '_')}`, 3_000],
+  ['a long name', (n) => `${H}tf 01 evt ${lines(n, (k) => `p${k}`).replaceAll('\n', '_')}`, 3_000],
 ];
 
 let theme: Theme;

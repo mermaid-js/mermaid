@@ -18,7 +18,7 @@ const OPTIONS = {
 async function nodeWidth(page: Page): Promise<number> {
   return page.evaluate(
     async ([code, options]) => {
-      const { svg } = await window.v13.render(code as string, options as Record<string, unknown>);
+      const { svg } = await window.v13.render(code, options);
       const m = /<circle [^>]*r="([\d.]+)"/.exec(svg);
       if (!m) throw new Error('no node circle');
       return Number(m[1]);
@@ -57,7 +57,7 @@ test('the canvas measurer differs from the table where the browser font does', a
   const canvas = await nodeWidth(page);
   const table = await page.evaluate(
     async ([code, options]) => {
-      const { svg } = await window.v13.render(code as string, {
+      const { svg } = await window.v13.render(code, {
         ...(options as Record<string, unknown>),
         measurer: 'table',
       });

@@ -32,9 +32,8 @@ function shape(d: string): { points: Point[]; runs: Run[] } {
     const n = [...args!.matchAll(/-?\d+(?:\.\d+)?/g)].map(Number);
     const at: Point[] = [];
     for (let i = 0; i + 1 < n.length; i += 2) at.push([n[i]!, n[i + 1]!]);
-    const end = at[at.length - 1];
-    if (cmd === 'L' && end && points.length > 0)
-      runs.push({ from: points[points.length - 1]!, to: end });
+    const end = at.at(-1);
+    if (cmd === 'L' && end && points.length > 0) runs.push({ from: points.at(-1)!, to: end });
     points.push(...at);
   }
   return { points, runs };

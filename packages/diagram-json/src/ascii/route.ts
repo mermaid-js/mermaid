@@ -171,7 +171,7 @@ function rowRoutes(
 function onCanvas(rects: Map<string, CellRect>, routes: Map<string, CellRoute>): CellDrawing {
   const left = Math.min(0, ...[...rects.values()].map((r) => r.x));
   if (left === 0) return { rects, routes };
-  for (const id of [...rects.keys()]) moveBy(rects, id, -left);
+  for (const id of rects.keys()) moveBy(rects, id, -left);
   for (const [id, route] of routes)
     routes.set(id, { ...route, points: route.points.map((p) => ({ x: p.x - left, y: p.y })) });
   return { rects, routes };

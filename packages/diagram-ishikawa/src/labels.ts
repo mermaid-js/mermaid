@@ -7,7 +7,9 @@ import { eachCause, type IshikawaModel } from './model.ts';
 export function ishikawaLabels(model: IshikawaModel): readonly string[] {
   const out: string[] = [];
   if (model.effect) out.push(model.effect.text);
-  eachCause(model.causes, (c) => out.push(c.text));
+  eachCause(model.causes, (c) => {
+    out.push(c.text);
+  });
   return out;
 }
 
@@ -24,7 +26,7 @@ export function plainLabel(lines: LabelLines, line: (text: string) => string = (
   return lines
     .map((runs) => line(runs.map((r) => r.text).join('')))
     .join(' ')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim();
 }
 
@@ -33,5 +35,5 @@ export function plainLabel(lines: LabelLines, line: (text: string) => string = (
  * write it: blanks collapsed and trimmed; `undefined` when it has no text.
  */
 export function plainTitle(title: string | undefined): string | undefined {
-  return title?.replace(/\s+/g, ' ').trim() || undefined;
+  return title?.replaceAll(/\s+/g, ' ').trim() || undefined;
 }

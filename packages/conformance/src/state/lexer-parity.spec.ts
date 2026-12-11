@@ -30,7 +30,7 @@ import { stateLexerCorpus } from './lexer-capture.ts';
  *   streams are cut at the first `ERROR`. jison's `INVALID` (its `.` rule) is a normal token.
  */
 function v12Image(image: string): string {
-  return image.replace(/ﬂ°°|ﬂ°/g, '#').replace(/¶ß/g, ';');
+  return image.replaceAll(/ﬂ°°|ﬂ°/g, '#').replaceAll('¶ß', ';');
 }
 
 function cut(tokens: JisonToken[]): JisonToken[] {

@@ -31,7 +31,7 @@ function dropBlankLines(s: string): string {
 }
 
 function v12(src: string): Outcome {
-  const text = src.replace(/\r\n?/g, '\n');
+  const text = src.replaceAll(/\r\n?/g, '\n');
   const m = V12_FRONT_MATTER.exec(text);
   // v12 registers a `---` pseudo-diagram whose parse throws "Diagrams beginning with --- …".
   if (!m) return { matched: false, rejected: text.trimStart().startsWith('---') };
@@ -44,7 +44,7 @@ function v12(src: string): Outcome {
 
 function v13(src: string): Outcome {
   const r = preprocess(src);
-  const text = (s: string) => s.replace(/\r\n?/g, '\n');
+  const text = (s: string) => s.replaceAll(/\r\n?/g, '\n');
   const fm = r.frontMatter;
   if (!fm) {
     // A stray `---` that is not a fence is left to detection, which rejects it as v12 does.
@@ -208,7 +208,7 @@ describe('YAML and directive divergences (decided)', () => {
     'graph TD\n%%{a_1 b_2\n%%{c\n\n\n',
     'graph TD\n%%{init\né --> B\n',
   ])('removes what v12 removed for an unclosed directive: %j', (src) => {
-    const lf = (s: string) => s.replace(/\r\n?/g, '\n');
+    const lf = (s: string) => s.replaceAll(/\r\n?/g, '\n');
     const v12Regex =
       // eslint-disable-next-line mermaid/no-nested-quantifier -- v12's released directiveRegex is the oracle; small inputs only (D884)
       /%{2}{\s*(?:(\w+)\s*:|(\w+))\s*(?:(\w+)|((?:(?!}%{2}).|\r?\n)*))?\s*(?:}%{2})?/gi;
@@ -219,7 +219,7 @@ describe('YAML and directive divergences (decided)', () => {
       left += src.slice(at, range.start);
       at = range.end;
     }
-    expect(lf(left + src.slice(at))).toBe(lf(src).replace(v12Regex, ''));
+    expect(lf(left + src.slice(at))).toBe(lf(src).replaceAll(v12Regex, ''));
     expect(r.diagnostics.every((d) => d.code === 'UNCLOSED_DIRECTIVE')).toBe(true);
   });
 

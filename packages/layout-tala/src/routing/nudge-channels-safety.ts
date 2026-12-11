@@ -69,7 +69,7 @@ function legsSafe(e: Edge, candidate: Edge, guard: RouteWorkGuard): Point[] | un
         return undefined;
       }
     }
-    const last = nonzero[nonzero.length - 1];
+    const last = nonzero.at(-1);
     if (last === undefined || !samePoint(last, point)) nonzero.push(point);
   }
   if (afterLength > beforeLength + CHANNEL_EPSILON) return undefined;

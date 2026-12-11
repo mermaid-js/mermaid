@@ -20,7 +20,7 @@ const service = createLanguageService({ facets: UNLISTED_FACETS });
 beforeAll(() => service.preload(), 60_000);
 
 const cases = goldenCases(ROOT);
-for (const diagram of [...new Set(cases.map((c) => c.diagram))]) {
+for (const diagram of new Set(cases.map((c) => c.diagram))) {
   describe(diagram, () => {
     it.each(cases.filter((c) => c.diagram === diagram))('$feature: $name', async (c) => {
       const fixture = readFixture(readFileSync(c.input, 'utf8'));

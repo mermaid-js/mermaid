@@ -1,5 +1,5 @@
 /**
- * Local eslint plugin holding the v13 architecture in place (DESIGN §2, R-ARCH-1/5, R-PARSE-7).
+ * Local lint plugin (an oxlint JS plugin, ESLint-compatible) holding the v13 architecture in place (DESIGN §2, R-ARCH-1/5, R-PARSE-7).
  *
  * - `mermaid/import-boundaries`: diagram-* → core + shared, shared → core, mermaid → core +
  *   diagram-*, core → nothing (so nothing in `shared` is loaded before a diagram needs it);
@@ -16,12 +16,24 @@
  *   (`SafeValue`, `Paint`, any `Brand<…>`), which only core's checks may mint (#1023).
  * - `mermaid/no-module-state`: no top-level `let`/`var`, which keeps state between renders
  *   and between `createMermaid()` instances (R-ARCH-6, #1023).
+ * - `mermaid/no-clock`: no `Date.now()`, `Date()` or argument-less `new Date()` (D270).
+ * - `mermaid/no-locale-compare`: no `localeCompare`, whose order depends on the host locale
+ *   (R-ARCH-6, DESIGN §12.4).
+ * - `mermaid/no-enum`: no `enum`; use a union type.
+ * - `mermaid/type-naming`: type-like names in PascalCase, without an `I` prefix.
+ *
+ * The last four replace ESLint's `no-restricted-syntax` and typescript-eslint's
+ * `naming-convention`, which oxlint does not have.
  */
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { RegExpParser, visitRegExpAST } from '@eslint-community/regexpp';
 import type { AST } from '@eslint-community/regexpp';
-import type { ESLint, Rule, Scope } from 'eslint';
-import type { CallExpression, Expression, NewExpression, Node as EsNode } from 'estree';
+import type { ESTree, Plugin, Rule, Scope } from '@oxlint/plugins';
+
+type CallExpression = ESTree.CallExpression;
+type Expression = ESTree.Expression;
+type NewExpression = ESTree.NewExpression;
+type EsNode = ESTree.Node;
 
 const CORE = '@mermaid-js/core';
 const SHARED = '@mermaid-js/shared';
@@ -72,9 +84,11 @@ const isTestOnly = (s: string) =>
   s === 'vitest' || s.startsWith('vitest/') || s.startsWith('node:');
 
 /** mermaid's Node-only files: the bin and its plugin flags (D85, D589). */
-const NODE_ONLY = ['cli.ts', 'cli-plugins.ts'].map((f) => join('src', f));
+const NODE_ONLY: ReadonlySet<string> = new Set(
+  ['cli.ts', 'cli-plugins.ts'].map((f) => join('src', f))
+);
 const isBin = (pkg: string, dir: string, filename: string) =>
-  pkg === 'mermaid' && NODE_ONLY.includes(relative(dir, filename));
+  pkg === 'mermaid' && NODE_ONLY.has(relative(dir, filename));
 
 /** Why `specifier` may not be imported from package `pkg`, or undefined when allowed. */
 function bareImportViolation(
@@ -128,7 +142,7 @@ function mermaidImportViolation(specifier: string): string | undefined {
     : `mermaid imports only ${CORE} and @mermaid-js/diagram-*`;
 }
 
-const importBoundaries: Rule.RuleModule = {
+const importBoundaries: Rule = {
   meta: {
     type: 'problem',
     docs: { description: 'Enforce the v13 package dependency directions (DESIGN §2).' },
@@ -219,7 +233,7 @@ function calleeName(node: CallExpression): string | undefined {
   return undefined;
 }
 
-const noGlobalConfig: Rule.RuleModule = {
+const noGlobalConfig: Rule = {
   meta: {
     type: 'problem',
     docs: { description: 'Ban global config lookup; config is passed explicitly (R-ARCH-5).' },
@@ -252,7 +266,7 @@ function isCharCodeCall(node: EsNode | null | undefined): boolean {
   return name !== undefined && CHAR_CODE_METHODS.has(name);
 }
 
-const noMagicCharCode: Rule.RuleModule = {
+const noMagicCharCode: Rule = {
   meta: {
     type: 'suggestion',
     docs: { description: 'Ban comparing char codes with bare numbers; name the character.' },
@@ -271,7 +285,7 @@ const noMagicCharCode: Rule.RuleModule = {
       if (node.type !== 'Identifier') {
         return false;
       }
-      let scope: Scope.Scope | null = context.sourceCode.getScope(node);
+      let scope: Scope | null = context.sourceCode.getScope(node);
       for (; scope; scope = scope.upper) {
         const variable = scope.set.get(node.name);
         if (!variable) {
@@ -374,7 +388,7 @@ function isAnchored(node: AST.Node): boolean {
 /**
  * What makes a pattern backtrack, if anything.
  *
- * `nested`: a quantifier sits inside another quantifier which can repeat (max > 1). The
+ * `nested`: a quantifier sits inside another quantifier which can repeat (max \> 1). The
  * inner one must itself be variable (min !== max); `(?:x{3})+` is linear and allowed.
  *
  * `trailing`: an unbounded quantifier comes right before `$` and nothing before it pins the
@@ -423,7 +437,7 @@ function backtracking(pattern: string, flags: string): Finding | undefined {
   return finding;
 }
 
-const noNestedQuantifier: Rule.RuleModule = {
+const noNestedQuantifier: Rule = {
   meta: {
     type: 'problem',
     docs: {
@@ -459,7 +473,7 @@ const noNestedQuantifier: Rule.RuleModule = {
 
     return {
       Literal(node) {
-        if ('regex' in node && node.regex) {
+        if ('regex' in node) {
           check(node, node.regex.pattern, node.regex.flags);
         }
       },
@@ -516,7 +530,7 @@ function isCoreSource(filename: string, specifier: string): boolean {
   );
 }
 
-const noBrandCast: Rule.RuleModule = {
+const noBrandCast: Rule = {
   meta: {
     type: 'problem',
     docs: {
@@ -620,7 +634,7 @@ const noBrandCast: Rule.RuleModule = {
   },
 };
 
-const noModuleState: Rule.RuleModule = {
+const noModuleState: Rule = {
   meta: {
     type: 'problem',
     docs: {
@@ -629,7 +643,7 @@ const noModuleState: Rule.RuleModule = {
     },
     messages: {
       state:
-        "Top-level '{{kind}}' keeps its value between renders and between createMermaid() instances, so the same input can render differently (R-ARCH-6). Keep the state in the render's context or a closure. A lazy-load cache or handle, which never changes output, is the one exception: ask the maintainer before listing it in eslint-suppressions.json.",
+        "Top-level '{{kind}}' keeps its value between renders and between createMermaid() instances, so the same input can render differently (R-ARCH-6). Keep the state in the render's context or a closure. A lazy-load cache or handle, which never changes output, is the one exception: ask the maintainer before listing it in oxlint-suppressions.json.",
     },
     schema: [],
   },
@@ -649,15 +663,132 @@ const noModuleState: Rule.RuleModule = {
   },
 };
 
-const plugin: ESLint.Plugin = {
-  meta: { name: 'eslint-plugin-mermaid' },
+const noEnum: Rule = {
+  meta: {
+    type: 'suggestion',
+    docs: { description: 'Ban `enum`: a union type says the same without runtime code.' },
+    messages: { enum: 'Use a union type instead of an enum.' },
+    schema: [],
+  },
+  create(context) {
+    return {
+      TSEnumDeclaration(node) {
+        context.report({ node, messageId: 'enum' });
+      },
+    };
+  },
+};
+
+/** typescript-eslint's `PascalCase` test: an upper-case first letter and no underscore. */
+const isPascalCase = (name: string): boolean => {
+  const first = name.charAt(0);
+  return first === first.toUpperCase() && !name.includes('_');
+};
+const HUNGARIAN_INTERFACE = /^I[A-Z]/;
+
+const typeNaming: Rule = {
+  meta: {
+    type: 'suggestion',
+    docs: {
+      description:
+        'Name classes, interfaces, type aliases, enums and type parameters in PascalCase, without an `I` prefix.',
+    },
+    messages: {
+      pascal: "Type name '{{name}}' must be in PascalCase.",
+      prefix: "Type name '{{name}}' must not start with an `I` prefix.",
+    },
+    schema: [],
+  },
+  create(context) {
+    function check(id: { type: string; name?: string } | null | undefined): void {
+      if (id?.type !== 'Identifier' || id.name === undefined) {
+        return;
+      }
+      const node = id as EsNode;
+      const name = id.name;
+      if (!isPascalCase(name)) {
+        context.report({ node, messageId: 'pascal', data: { name } });
+      } else if (HUNGARIAN_INTERFACE.test(name)) {
+        context.report({ node, messageId: 'prefix', data: { name } });
+      }
+    }
+    return {
+      ClassDeclaration: (node) => check(node.id),
+      ClassExpression: (node) => check(node.id),
+      TSInterfaceDeclaration: (node) => check(node.id),
+      TSTypeAliasDeclaration: (node) => check(node.id),
+      TSEnumDeclaration: (node) => check(node.id),
+      TSTypeParameter: (node) => check(node.name),
+    };
+  },
+};
+
+const noClock: Rule = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Ban reading the clock in core and diagram code (D270).' },
+    messages: { clock: 'Core and diagram code never read the clock (D270); use `ctx.now`.' },
+    schema: [],
+  },
+  create(context) {
+    const isDate = (node: EsNode): boolean => node.type === 'Identifier' && node.name === 'Date';
+    return {
+      CallExpression(node) {
+        const callee = node.callee;
+        const dateNow =
+          callee.type === 'MemberExpression' &&
+          isDate(callee.object) &&
+          callee.property.type === 'Identifier' &&
+          callee.property.name === 'now';
+        if (dateNow || isDate(callee)) {
+          context.report({ node, messageId: 'clock' });
+        }
+      },
+      NewExpression(node) {
+        if (isDate(node.callee) && node.arguments.length === 0) {
+          context.report({ node, messageId: 'clock' });
+        }
+      },
+    };
+  },
+};
+
+const noLocaleCompare: Rule = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Ban `localeCompare`: the output must not depend on the host locale.',
+    },
+    messages: {
+      locale:
+        'The output must not depend on the host locale (R-ARCH-6, DESIGN §12.4); compare by code unit (`byCodeUnit`).',
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        if (calleeName(node) === 'localeCompare' && node.callee.type === 'MemberExpression') {
+          context.report({ node, messageId: 'locale' });
+        }
+      },
+    };
+  },
+};
+
+const plugin: Plugin = {
+  meta: { name: 'mermaid' },
   rules: {
     'import-boundaries': importBoundaries,
     'no-brand-cast': noBrandCast,
+    'no-clock': noClock,
+    'no-enum': noEnum,
     'no-global-config': noGlobalConfig,
+    'no-locale-compare': noLocaleCompare,
     'no-magic-char-code': noMagicCharCode,
     'no-module-state': noModuleState,
     'no-nested-quantifier': noNestedQuantifier,
+    'type-naming': typeNaming,
   },
 };
 

@@ -118,7 +118,8 @@ export function connectPluginQueue(
   const take = (items: readonly unknown[]): void => {
     for (const item of items) {
       connection.taken.push(item);
-      for (const a of [...connection.apis]) register(a.api, item, a.options);
+      const apis = [...connection.apis];
+      for (const a of apis) register(a.api, item, a.options);
     }
   };
   Object.defineProperty(queue, OWNER, { configurable: true, value: COPY });

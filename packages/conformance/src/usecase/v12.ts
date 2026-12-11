@@ -33,7 +33,7 @@ const RE_PLACEHOLDER = /ﬂ°(°?)(\w+)¶ß/g;
 
 /** v12's text as a browser drew it. */
 export const shownV12 = (text: string): string =>
-  text.replace(RE_PLACEHOLDER, (_, hash: string, name: string) =>
+  text.replaceAll(RE_PLACEHOLDER, (_, hash: string, name: string) =>
     decodeHTMLStrict(`&${hash ? '#' : ''}${name};`)
   );
 const d = shownV12;

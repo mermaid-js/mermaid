@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { validateLayout, type LayoutGraph } from '@mermaid-js/core/layout';
 import { Style, tableMeasurer, type MeasuredLabel } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
@@ -27,10 +26,12 @@ async function lay(
   expect(parse.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   const warnings: string[] = [];
   const ctx: UsecaseLayoutContext = {
-    config: { ...top, usecase } as unknown as ResolvedConfig,
+    config: { ...top, usecase },
     measurer: tableMeasurer,
     theme,
-    warn: (w) => warnings.push(w.code),
+    warn: (w) => {
+      warnings.push(w.code);
+    },
   };
   const out = layoutUsecase(parse.model, ctx);
   return { out, graph: out.usecase!.graph, warnings };

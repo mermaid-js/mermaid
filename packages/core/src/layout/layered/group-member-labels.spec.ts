@@ -138,10 +138,10 @@ function check(g: LayoutGraph, m: LayoutModel, cells: boolean): void {
   for (const own of g.edges) {
     if (!own.id.startsWith('own')) continue;
     const p = m.edges.get(own.id)!.points;
-    const end = own.source === 'G' ? p[p.length - 1]! : p[0]!;
+    const end = own.source === 'G' ? p.at(-1)! : p[0]!;
     for (const [id, o] of m.edges) {
       if (id === own.id) continue;
-      for (const q of [o.points[0]!, o.points[o.points.length - 1]!]) {
+      for (const q of [o.points[0]!, o.points.at(-1)!]) {
         const d = Math.hypot(q.x - end.x, q.y - end.y);
         expect(d, `${own.id} ends ${d} from an end of ${id}`).toBeGreaterThanOrEqual(apart - 1e-6);
       }

@@ -152,14 +152,13 @@ export abstract class FlowLexer extends StateLexer {
    * its mode.
    */
   run(probe?: Probe): TokenStream {
-    const { T } = this;
     if (this.trimmed && this.firstGraph) this.trim();
     // Two loops, so a plain lex does no probe work per step.
     if (probe === undefined) this.steps();
     else this.probedSteps(probe);
     const kind = this.eofValueKind(this.state);
     if (kind !== -1) this.emit(kind, this.len, this.len);
-    if (this.state === S.INITIAL) this.emit(T.Eof, this.len, this.len);
+    if (this.state === S.INITIAL) this.emit(this.T.Eof, this.len, this.len);
     this.trivia(this.src.length + 1);
     return this.w.finish(this.src);
   }
@@ -168,7 +167,7 @@ export abstract class FlowLexer extends StateLexer {
     const { text, n } = this;
     while (this.p < n) {
       const before = this.p;
-      if (!this.step(text.charCodeAt(this.p)) || this.p === before) this.noMatch();
+      if (!this.match(text.charCodeAt(this.p)) || this.p === before) this.noMatch();
     }
   }
 
@@ -178,7 +177,7 @@ export abstract class FlowLexer extends StateLexer {
     while (this.p < n) {
       const before = this.p;
       const mode = FLOW_STATE_NAMES[this.state] ?? '';
-      if (!this.step(text.charCodeAt(this.p)) || this.p === before) this.noMatch();
+      if (!this.match(text.charCodeAt(this.p)) || this.p === before) this.noMatch();
       probe.lexed(this.source(before), this.source(this.p), mode);
     }
     probe.lexed(this.src.length, this.src.length, FLOW_STATE_NAMES[this.state] ?? '');
@@ -402,7 +401,13 @@ export abstract class FlowLexer extends StateLexer {
 
   // --- States -------------------------------------------------------------------------------
 
-  protected step(c: number): boolean {
+  /** {@link StateLexer.step}; {@link steps} calls {@link match} for whether a rule matched. */
+  protected step(c: number): void {
+    this.match(c);
+  }
+
+  /** One rule match at `p` (`c`, its character); false when none matched. */
+  private match(c: number): boolean {
     switch (this.state) {
       case S.INITIAL:
         return this.initial(c);

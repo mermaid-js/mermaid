@@ -79,7 +79,9 @@ function oldSortLayer(
   for (let i = s; i < e; i++) if (Number.isNaN(key(order[i]!))) return false;
   const layer = [...order.subarray(s, e)];
   const index = new Map<number, number>();
-  layer.forEach((v, i) => index.set(v, i));
+  layer.forEach((v, i) => {
+    index.set(v, i);
+  });
   layer.sort((a, b) => key(a) - key(b) || index.get(a)! - index.get(b)!);
   order.set(layer, s);
   return true;
@@ -155,8 +157,8 @@ describe('groupArranger', () => {
       for (let r = 0; r < ranks; r++)
         for (let i = layerStart[r]!; i < layerStart[r + 1]!; i++)
           pos[order[i]!] = stale ? Math.floor(rand() * 4) : i - layerStart[r]!;
-      const oldOrder = order.slice();
-      const oldPos = pos.slice();
+      const oldOrder = new Int32Array(order);
+      const oldPos = new Int32Array(pos);
       const next = groupArranger(n, layerStart, order, pos, GRP, groupParent);
       const prev = oldGroupArranger(n, layerStart, oldOrder, oldPos, GRP, groupParent);
       // Several passes so that rows come back already in order, as in the sweeps.
@@ -220,8 +222,8 @@ describe('sortLayer', () => {
       // Sort a slice so that items outside it must stay put.
       const s = n > 2 && rand() < 0.3 ? 1 : 0;
       const e = n > 2 && rand() < 0.3 ? n - 1 : n;
-      const oldOrder = order.slice();
-      const before = order.slice();
+      const oldOrder = new Int32Array(order);
+      const before = new Int32Array(order);
       const done = sortLayer(order, s, e, key);
       expect(done).toBe(oldSortLayer(oldOrder, s, e, key));
       expect([...order]).toEqual([...oldOrder]);

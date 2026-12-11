@@ -308,7 +308,7 @@ class JourneyParser extends OffsetTokenParser {
     this.text(
       title ? 'AccTitle' : 'AccDescr',
       this.span(first, value),
-      title ? raw : raw.replace(/\n\s+/g, '\n'),
+      title ? raw : raw.replaceAll(/\n\s+/g, '\n'),
       title ? 'accTitle' : 'accDescr'
     );
   }
@@ -329,7 +329,7 @@ class JourneyParser extends OffsetTokenParser {
       throw STOP;
     }
     this.c.next();
-    const text = this.raw(j).trim().replace(/\n\s+/g, '\n');
+    const text = this.raw(j).trim().replaceAll(/\n\s+/g, '\n');
     this.text('AccDescr', this.span(opener, close), text, 'accDescr');
   }
 

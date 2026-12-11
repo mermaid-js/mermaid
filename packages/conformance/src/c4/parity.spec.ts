@@ -72,7 +72,7 @@ function difference(item: CorpusItem): string {
   const trimmed = old.title.trim() === v13.title;
   const paths = diffPaths(old, v13, '', 1_000).filter((p) => !(p === 'title' && trimmed));
   return `model ${paths
-    .map((p) => p.replace(/\s+/g, ''))
+    .map((p) => p.replaceAll(/\s+/g, ''))
     .sort()
     .join(', ')}`;
 }

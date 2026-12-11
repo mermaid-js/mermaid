@@ -37,11 +37,11 @@ export function clusterDivergences(divergences: ObservedDivergence[]): Divergenc
 function signatureOf(d: ObservedDivergence): string {
   if (d.kind === 'model') {
     // Differing paths without indices: `vertices[3].text` → `vertices[].text`.
-    const paths = d.detail.split(', ').map((p) => p.replace(/\[\d+\]/g, '[]'));
+    const paths = d.detail.split(', ').map((p) => p.replaceAll(/\[\d+\]/g, '[]'));
     return [...new Set(paths)].join(', ');
   }
   // v12 jison errors end with the "Expecting …, got …" line; other errors are one line.
   const lines = d.detail.split('\n').filter((l) => l.trim() !== '');
-  const line = (lines.length > 1 ? lines[lines.length - 1] : lines[0]) ?? '';
-  return line.trim().replace(/\d+/g, 'N');
+  const line = (lines.length > 1 ? lines.at(-1) : lines[0]) ?? '';
+  return line.trim().replaceAll(/\d+/g, 'N');
 }

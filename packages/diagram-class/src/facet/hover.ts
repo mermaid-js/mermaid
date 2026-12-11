@@ -29,7 +29,7 @@ import {
 function* relations(children: readonly ClassStatementNode[]): Generator<ClassRelationStmt> {
   for (const c of children) {
     if (c.type === 'Relation') yield c;
-    else if (c.type === 'Namespace') yield* relations(c.children as ClassStatementNode[]);
+    else if (c.type === 'Namespace') yield* relations(c.children);
   }
 }
 
@@ -108,7 +108,7 @@ function namespaceAt(
 ): string | undefined {
   for (const c of children) {
     if (c.type !== 'Namespace' || at < c.range.start || at > c.range.end) continue;
-    const inner = namespaceAt(text, at, c.children as ClassStatementNode[]);
+    const inner = namespaceAt(text, at, c.children);
     if (inner !== undefined) return inner;
     const header = text.slice(c.range.start, at);
     return /[\r\n{]/.test(header) ? undefined : c.name;

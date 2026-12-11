@@ -9,8 +9,14 @@ import { registerMermaid, revealAst, trackAst } from './index.ts';
 import type { MermaidRegistration } from './index.ts';
 
 const TOKEN = {} as Monaco.CancellationToken;
-const pos = (lineNumber: number, column: number) => ({ lineNumber, column }) as Monaco.Position;
-const at = (model: FakeModel, offset: number) => model.getPositionAt(offset);
+// A literal stands in for monaco's `Position` class, which needs monaco's runtime; the providers
+// read only the two fields. Passed `as never`, like the fake model.
+const pos = (lineNumber: number, column: number) => ({ lineNumber, column }) as never;
+/** The model's position at `offset`, as the `Position` a provider takes. */
+const at = (model: FakeModel, offset: number) => {
+  const p = model.getPositionAt(offset);
+  return pos(p.lineNumber, p.column);
+};
 
 const FLOW = 'flowchart LR\n  A["one\ntwo"] --> B\n  subgraph S\n    B\n  end\n  A --> C\n';
 
@@ -261,7 +267,7 @@ describe('providers', () => {
   it('folds subgraphs and multi-line chains by 1-based line, keeping `end` visible', () => {
     const model = fake.createModel('file:///h.mmd', FLOW);
     const folding = fake.provider('folding') as Monaco.languages.FoldingRangeProvider;
-    expect(folding.provideFoldingRanges(model as never, {} as never, TOKEN)).toEqual([
+    expect(folding.provideFoldingRanges(model as never, {}, TOKEN)).toEqual([
       { start: 2, end: 3 },
       { start: 4, end: 5 },
     ]);
@@ -327,17 +333,17 @@ describe('semantic tokens', () => {
 
 /** A stand-in for a code editor: one model, a cursor, cursor events. */
 function fakeEditor(model: FakeModel) {
-  let position = pos(1, 1);
+  let position: Monaco.IPosition = pos(1, 1);
   const listeners = new Set<() => void>();
   return {
     getModel: () => model,
     getPosition: () => position,
     setPosition(p: Monaco.IPosition) {
-      position = p as Monaco.Position;
+      position = p;
       for (const l of listeners) l();
     },
-    revealPositionInCenterIfOutsideViewport: vi.fn(),
-    focus: vi.fn(),
+    revealPositionInCenterIfOutsideViewport: vi.fn<(p: Monaco.IPosition) => void>(),
+    focus: vi.fn<() => void>(),
     onDidChangeCursorPosition(l: () => void) {
       listeners.add(l);
       return { dispose: () => listeners.delete(l) };
@@ -353,7 +359,9 @@ describe('preview sync', () => {
     const model = fake.createModel('file:///k.mmd', FLOW);
     const editor = fakeEditor(model);
     const seen: (readonly string[])[] = [];
-    const d = trackAst(editor as never, reg.service, (ids) => seen.push(ids));
+    const d = trackAst(editor as never, reg.service, (ids) => {
+      seen.push(ids);
+    });
     editor.setPosition(at(model, cursor(FLOW.replace('-> B', '-> |B')).offset));
     expect(seen.at(-1)).toEqual(['n:B', 'e:A>B', 'chain:1']);
     d.dispose();
@@ -366,7 +374,9 @@ describe('preview sync', () => {
     const editor = fakeEditor(model);
     const seen: (readonly string[])[] = [];
     const update = vi.spyOn(reg.service, 'update');
-    const d = trackAst(editor as never, reg.service, (ids) => seen.push(ids));
+    const d = trackAst(editor as never, reg.service, (ids) => {
+      seen.push(ids);
+    });
     editor.setPosition(pos(3, 11));
     model.setValue(FLOW + '  X --> Y\n');
     vi.advanceTimersByTime(500);
@@ -380,7 +390,9 @@ describe('preview sync', () => {
     const model = fake.createModel('file:///typing.mmd', FLOW);
     const editor = fakeEditor(model);
     const seen: (readonly string[])[] = [];
-    const d = trackAst(editor as never, reg.service, (ids) => seen.push(ids));
+    const d = trackAst(editor as never, reg.service, (ids) => {
+      seen.push(ids);
+    });
     const update = vi.spyOn(reg.service, 'update');
     model.setValue(FLOW + '  X');
     model.setValue(FLOW + '  X -');

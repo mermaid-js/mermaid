@@ -54,7 +54,8 @@ describe('HTML labels over the corpus', () => {
 
   it.each(corpus)('%s draws, and stays on the allow-list', async (_path, source) => {
     const svg = await draw(source);
-    if (svg !== undefined) assertInert(svg);
+    if (svg === undefined) return;
+    assertInert(svg);
   });
 
   it('boxed labels in most of them', () => {
@@ -66,6 +67,7 @@ describe('hostile labels with HTML labels on', () => {
   // v12's flowchart sources as written, and every hostile text as a node and an edge label.
   it.each(hostileLabelSources())('%s', async (_id, source) => {
     const svg = await draw(source);
-    if (svg !== undefined) assertInert(svg);
+    if (svg === undefined) return;
+    assertInert(svg);
   });
 });

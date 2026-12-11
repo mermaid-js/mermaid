@@ -39,7 +39,7 @@ import { sankeyGateCorpus, VARIANTS } from './corpus.ts';
  * Sources v12 never lexed as a sankey (`oracle.tokens` is undefined: the detector
  * `/^\s*sankey(-beta)?/` is case-sensitive) are skipped; the test bounds which.
  */
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escape = (s: string) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const VARIANT = new RegExp(` \\((?:${VARIANTS.map(([s]) => escape(s)).join('|')})\\)$`);
 const TEXT = new Set(['NON_ESCAPED_TEXT', 'ESCAPED_TEXT']);
 

@@ -19,11 +19,11 @@ function namedHex(name: string): string | undefined {
     named = new Map();
     for (const entry of NAMED.split(' ')) named.set(entry.slice(0, -6), entry.slice(-6));
   }
-  return named.get(name.replace(/grey/g, 'gray'));
+  return named.get(name.replaceAll('grey', 'gray'));
 }
 
 function hex(digits: string): Rgba {
-  const d = digits.length < 6 ? digits.replace(/./g, '$&$&') : digits;
+  const d = digits.length < 6 ? digits.replaceAll(/./g, '$&$&') : digits;
   const at = (i: number): number => parseInt(d.slice(2 * i, 2 * i + 2), 16);
   return [at(0), at(1), at(2), d.length === 8 ? at(3) / 255 : 1];
 }

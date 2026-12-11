@@ -120,12 +120,10 @@ const initQuadrantArgs = (d: {
 
 /** The `quadrantChart` options of the source's `%%{init}` directives, merged in order. */
 function directiveOptions(source: string): Record<string, unknown> {
-  let section: Record<string, unknown> = {};
-  for (const d of preprocess(source).directives) {
-    const add = initQuadrantArgs(d);
-    if (add) section = { ...section, ...add };
-  }
-  return section;
+  // Later directives win, as a spread of each in turn would merge them.
+  return Object.fromEntries(
+    preprocess(source).directives.flatMap((d) => Object.entries(initQuadrantArgs(d) ?? {}))
+  );
 }
 
 /** What v12's quadrant DB stored for a parse, in the shape of v13's `QuadrantModel`. */
@@ -225,7 +223,7 @@ const QUADRANT_CALLS = new Map<string, (s: QuadrantBuildState, args: readonly un
   [
     'setAccDescription',
     (s, [a]) => {
-      s.out.accDescr = v12DecodeEntities((a as string).replace(/\n\s+/g, '\n'));
+      s.out.accDescr = v12DecodeEntities((a as string).replaceAll(/\n\s+/g, '\n'));
     },
   ],
   [

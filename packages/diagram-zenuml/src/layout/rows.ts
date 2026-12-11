@@ -160,7 +160,7 @@ class RowWalker {
     if (!col) return 0;
     const stack = this.actStacks.get(participant);
     if (!stack || stack.length === 0) return col.centerX;
-    const top = stack[stack.length - 1]!;
+    const top = stack.at(-1)!;
     if (side === 'left') return top.x;
     if (side === 'right') return top.x + this.m.activationWidth;
     return top.x + half(this.m.activationWidth, this.m.cells);
@@ -533,7 +533,7 @@ class RowWalker {
       x2 = snap(frame.maxX + padX, this.m.cells);
     } else {
       const firstCol = this.cols.columns[0];
-      const lastCol = this.cols.columns[this.cols.columns.length - 1];
+      const lastCol = this.cols.columns.at(-1);
       x1 = firstCol ? firstCol.x : 0;
       x2 = lastCol ? lastCol.x + lastCol.width : mFallbackWidth(this.m);
     }
@@ -723,7 +723,7 @@ class RowWalker {
     const boxW = snap(labelBox.width + 2 * this.m.dividerPadX, this.m.cells);
     const boxH = snap(labelBox.height + 2 * this.m.dividerPadY, this.m.cells);
     const firstCol = this.cols.columns[0];
-    const lastCol = this.cols.columns[this.cols.columns.length - 1];
+    const lastCol = this.cols.columns.at(-1);
     const baseX1 = firstCol ? firstCol.x : 0;
     const baseX2 = lastCol ? lastCol.x + lastCol.width : Math.max(boxW, mFallbackWidth(this.m));
     const cx = (baseX1 + baseX2) / 2;

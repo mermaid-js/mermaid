@@ -44,7 +44,7 @@ function laid(src: string, pluginDefaults: Readonly<Record<string, unknown>>): V
     undefined,
     Object.keys(frontMatter).length > 0 ? { venn: frontMatter } : undefined,
     [],
-    { venn: pluginDefaults } as never
+    { venn: pluginDefaults }
   );
   return layoutVenn(model, { config, theme, measurer: tableMeasurer });
 }
@@ -105,10 +105,10 @@ describe("the venn plugin's configDefaults (#501)", () => {
   ): unknown =>
     resolveConfig(
       { ...CORE_DEFAULTS, theme: global } as never,
-      initialize as never,
+      initialize,
       undefined,
       [],
-      { venn: section } as never,
+      { venn: section },
       { section: 'venn' }
     ).theme;
 

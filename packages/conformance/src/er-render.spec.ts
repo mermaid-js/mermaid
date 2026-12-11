@@ -292,7 +292,7 @@ describe('ER render: tables, ends and lines', () => {
 
   it('renders hostile names, labels and comments inert', async () => {
     for (const p of PAYLOADS) {
-      const q = p.replace(/"/g, '');
+      const q = p.replaceAll('"', '');
       const source = `erDiagram\n  A["${q}"] {\n    string x "${q}"\n  }\n  A ||--o{ B : "${q}"`;
       let svg: string;
       try {

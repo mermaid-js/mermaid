@@ -619,7 +619,7 @@ export abstract class ZenumlParserBase {
       this.skipSeparators(false);
       if (c.at(Kind.EOF) || c.at(T.RBrace)) break;
       try {
-        participants.push(this.parseParticipantDecl(groupId, children as ZenumlStatementNode[]));
+        participants.push(this.parseParticipantDecl(groupId, children));
       } catch (err) {
         if (err !== STOP) throw err;
         this.recoverStatement();

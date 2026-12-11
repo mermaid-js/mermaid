@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { gitGraph as plugin } from '@mermaid-js/diagram-gitgraph';
@@ -52,7 +51,7 @@ describe('gitGraph layout invariants on parser-produced fixtures', () => {
             for (const options of CONFIGS) {
               const gitGraph = { ...options, parallelCommits };
               const layout = layoutGitGraph(m, {
-                config: { gitGraph } as unknown as ResolvedConfig,
+                config: { gitGraph },
                 measurer: tableMeasurer,
                 theme: theme(),
               });

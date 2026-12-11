@@ -188,7 +188,7 @@ function origin(
 function hasLabel(c: Ctx, r: Rect, label: MeasuredLabel | undefined, name: string): void {
   label?.lines.forEach((_, i) => {
     let want = lineText(label, i)
-      .replace(/\p{Cc}/gu, '')
+      .replaceAll(/\p{Cc}/gu, '')
       .trim();
     if (want === '') return;
     // A Markdown list's bullets are `-` in the ascii charset (as the flowchart's).
@@ -399,7 +399,7 @@ export function readUsecase(out: string, cs: Charset, layout: UsecaseCellLayout)
     row: (y, x0, x1) => {
       let s = '';
       for (let x = x0; x <= x1; x++) s += at(x, y);
-      return s.replace(/\p{Cc}/gu, '');
+      return s.replaceAll(/\p{Cc}/gu, '');
     },
     fault: (s) => void faults.push(s),
   };

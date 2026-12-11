@@ -326,7 +326,9 @@ function flatten(value: unknown, path = '', out: Flat = {}): Flat {
   if (value === null || typeof value !== 'object') out[path] = value as number | string;
   else if (Array.isArray(value)) {
     out[`${path}.length`] = value.length;
-    value.forEach((v, i) => flatten(v, `${path}[${i}]`, out));
+    value.forEach((v, i) => {
+      flatten(v, `${path}[${i}]`, out);
+    });
   } else for (const [k, v] of Object.entries(value)) flatten(v, path ? `${path}.${k}` : k, out);
   return out;
 }
@@ -489,7 +491,7 @@ describe('xychart layout parity with v12', () => {
     (name) => {
       const { problems, listed } = compare(corpus, name);
       expect(problems.slice(0, 30)).toEqual([]);
-      const allowed = [
+      const allowed: ReadonlySet<string> = new Set([
         'D385 line break',
         '#683 spaced words',
         'D383 label too small',
@@ -497,8 +499,8 @@ describe('xychart layout parity with v12', () => {
         'D857 label collision avoidance',
         'D857 short stub data label',
         'v12: a negative titlePadding overlaps the title and the plot',
-      ];
-      expect([...listed.keys()].filter((r) => !allowed.includes(r))).toEqual([]);
+      ]);
+      expect([...listed.keys()].filter((r) => !allowed.has(r))).toEqual([]);
     }
   );
 

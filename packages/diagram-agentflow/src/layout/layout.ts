@@ -26,7 +26,7 @@ export function layoutAgentflow(
   ctx: AgentflowLayoutContext
 ): AgentflowLayout {
   const prepared = prepareAgentflow(model, ctx);
-  const laid = (ctx.layout ?? layered)(prepared.graph);
+  const laid = ctx.layout ? ctx.layout(prepared.graph) : layered(prepared.graph);
   // In cells (text output, #551) the routes stay on the grid, ending on the boxes' sides: the
   // `./ascii` entry repairs and draws them.
   if (prepared.graph.grid !== undefined) return { ...laid, agentflow: prepared };

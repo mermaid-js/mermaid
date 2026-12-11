@@ -279,18 +279,19 @@ export async function startServer(port: number, options: ServerOptions = {}): Pr
   const routes = [...builtInRoutes, ...own, ...(options.routes ?? [])];
 
   let queue = Promise.resolve();
+  const runRebuild = async (paths: readonly string[]): Promise<void> => {
+    await Promise.all([
+      page.build(),
+      mermaid.build(),
+      Promise.resolve()
+        .then(() => options.onRebuild?.(paths))
+        .catch((error: unknown) => report('onRebuild failed', error)),
+    ]);
+    const event: ReloadEvent = { time: Date.now(), paths };
+    hub.broadcast(event);
+  };
   const rebuild = (paths: readonly string[] = []): Promise<void> =>
-    (queue = queue.then(async () => {
-      await Promise.all([
-        page.build(),
-        mermaid.build(),
-        Promise.resolve()
-          .then(() => options.onRebuild?.(paths))
-          .catch((error: unknown) => report('onRebuild failed', error)),
-      ]);
-      const event: ReloadEvent = { time: Date.now(), paths };
-      hub.broadcast(event);
-    }));
+    (queue = queue.then(() => runRebuild(paths)));
 
   const watchOptions = options.watch === true ? {} : options.watch;
   const watcher: SourceWatcher | undefined = watchOptions
@@ -332,7 +333,9 @@ export async function startServer(port: number, options: ServerOptions = {}): Pr
     rebuild,
     async close() {
       await watcher?.close();
-      const closed = new Promise<void>((done) => server.close(() => done()));
+      const closed = new Promise<void>((done) => {
+        server.close(() => done());
+      });
       server.closeAllConnections();
       await closed;
       await queue;

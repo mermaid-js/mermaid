@@ -189,7 +189,7 @@ function edgeAdjacents(
   guard: OptimizationWorkGuard,
   adjacents: Node[]
 ): boolean {
-  const usedEdgeAbductions = new Array<boolean>(edgeAbductions.length).fill(false);
+  const usedEdgeAbductions = edgeAbductions.map(() => false);
   for (const edge of node.edges) {
     guard.step();
     if (edge.from !== node && edge.to !== node) {

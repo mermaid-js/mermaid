@@ -170,7 +170,7 @@ function sharedEntries(): Map<string, string> {
 function sharedSources(text: string): string[] {
   const entries = sharedEntries();
   const seen = new Set<string>();
-  const runtime = text.replace(/^import type [^;]*;/gm, '');
+  const runtime = text.replaceAll(/^import type [^;]*;/gm, '');
   const queue = [...runtime.matchAll(/'@mermaid-js\/shared\/([\w/-]+)'/g)].flatMap((m) => {
     const entry = PER_EXPORT.has(m[1]!) ? undefined : entries.get(m[1]!);
     return entry === undefined ? [] : [entry];

@@ -36,7 +36,7 @@ export interface RequirementStructure {
 /** The most cells a value shows (D438). */
 export const VALUE_CELLS = 40;
 
-const squash = (s: string): string => s.replace(/\s+/g, '');
+const squash = (s: string): string => s.replaceAll(/\s+/g, '');
 const LINE_H = { unicode: '─│', ascii: '-|' } as const;
 
 /**

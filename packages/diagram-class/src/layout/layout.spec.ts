@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { pxProfile } from '@mermaid-js/core/layout';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { parseClass } from '../testing.ts';
 import { layoutClass, type ClassLayout, type ClassLayoutContext } from './index.ts';
 import { MARKER_ROOM } from './prepare.ts';
@@ -26,7 +25,7 @@ async function lay(
   const parse = parseClass(src);
   expect(parse.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   const ctx: ClassLayoutContext = {
-    config: config as ResolvedConfig,
+    config,
     measurer: tableMeasurer,
     theme,
     ...(warn ? { warn } : {}),
@@ -406,7 +405,11 @@ note "floating"`);
     const plain = (await lay(src)).class!;
     for (const config of [{ class: { curve: 'bogus' } }, { curve: 'bogus' }]) {
       const codes: string[] = [];
-      const bogus = (await lay(src, config, (w) => codes.push(w.code))).class!;
+      const bogus = (
+        await lay(src, config, (w) => {
+          codes.push(w.code);
+        })
+      ).class!;
       expect([bogus.curve, bogus.graph.routing]).toEqual([plain.curve, plain.graph.routing]);
       expect(codes.filter((c) => c === 'CURVE_UNKNOWN')).toHaveLength(1);
     }
@@ -428,11 +431,11 @@ note "floating"`);
     ['lollipop', '--()', '()--'],
   ];
   const MARKED = ARROWS.flatMap(([kind, end, start]) =>
-    ['TB', 'LR'].flatMap((dir) => [
+    ['TB', 'LR'].flatMap((dir): [RelationType, string, string, string][] => [
       [kind, dir, 'end', end],
       [kind, dir, 'start', start],
     ])
-  ) as [RelationType, string, string, string][];
+  );
   it.each(MARKED)(
     '%s %s: the %s cardinality is past the marker, clear of the label',
     async (kind, dir, at, arrow) => {

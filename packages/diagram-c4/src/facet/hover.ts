@@ -38,7 +38,7 @@ interface ArgAt {
 function statementAt(list: readonly C4StatementNode[], at: number): C4StatementNode | undefined {
   const n = statementOverlapping(list, at);
   if (!n) return undefined;
-  const last = n.args[n.args.length - 1];
+  const last = n.args.at(-1);
   if (n.type !== 'Boundary' || (last !== undefined && at <= last.range.end)) return n;
   return statementAt(n.children, at);
 }

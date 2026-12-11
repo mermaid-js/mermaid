@@ -23,7 +23,7 @@ export function labelValue(image: string): string {
     (result.startsWith('"') && result.endsWith('"')) ||
     (result.startsWith("'") && result.endsWith("'"))
   ) {
-    result = result.slice(1, -1).replace(/\\"/g, '"').replace(/\\'/g, "'");
+    result = result.slice(1, -1).replaceAll('\\"', '"').replaceAll("\\'", "'");
   }
   return result.trim();
 }

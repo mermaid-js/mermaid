@@ -404,7 +404,12 @@ describe('sequences_correctness_test.go and resource_test.go', () => {
           b.stepPaint = { order: 2, zIndex: 0, opaque: true };
         },
       ],
-      ['reading direction changed', (g) => g.directions.set(undefined, Orientation.Bottom)],
+      [
+        'reading direction changed',
+        (g) => {
+          g.directions.set(undefined, Orientation.Bottom);
+        },
+      ],
       [
         'exterior captions now overlap',
         (_g, a, b) => {

@@ -41,7 +41,7 @@ describe('ranking resources', () => {
     expect(result.levelCount).toBe(0);
     expect(result.nodeToLevel.size).toBe(0);
     const { g: disconnected } = nodesOf(2);
-    expect(() => rankDAG(disconnected)).toThrow();
+    expect(() => rankDAG(disconnected)).toThrow(/input graph is disconnected/);
   });
 
   it('TestRankDAGHostileDepthIsIterative', () => {

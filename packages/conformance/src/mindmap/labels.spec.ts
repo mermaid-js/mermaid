@@ -40,10 +40,10 @@ const STRINGS = `mindmap
 const texts = (svg: string): string[] =>
   [...svg.matchAll(/<text\b[^>]*class="mindmap-node-label"[^>]*>([\s\S]*?)<\/text>/g)].map((m) =>
     m[1]!
-      .replace(/<tspan[^>]*font-weight="bold"[^>]*>([^<]*)<\/tspan>/g, '[B:$1]')
-      .replace(/<tspan[^>]*font-style="italic"[^>]*>([^<]*)<\/tspan>/g, '[I:$1]')
-      .replace(/<\/tspan>\s*<tspan[^>]*\bx="[^"]*"[^>]*>/g, '|')
-      .replace(/<[^>]+>/g, '')
+      .replaceAll(/<tspan[^>]*font-weight="bold"[^>]*>([^<]*)<\/tspan>/g, '[B:$1]')
+      .replaceAll(/<tspan[^>]*font-style="italic"[^>]*>([^<]*)<\/tspan>/g, '[I:$1]')
+      .replaceAll(/<\/tspan>\s*<tspan[^>]*\bx="[^"]*"[^>]*>/g, '|')
+      .replaceAll(/<[^>]+>/g, '')
   );
 
 const ALWAYS_ON = [{ markdownAlwaysOn: true }, { mindmap: { markdownAlwaysOn: true } }];

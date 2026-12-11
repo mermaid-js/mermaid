@@ -90,7 +90,7 @@ describe('packet label syntax', () => {
   ] as const)(
     'reads every label as markdown with markdownAlwaysOn %s',
     async (_how, source, config) => {
-      const { svg, warnings } = await api(config as InitializeConfig).render('m', source);
+      const { svg, warnings } = await api(config).render('m', source);
       expect(drawn(svg)).toEqual([
         'field [b:bold] [i:ital]',
         'field [b:bold] [i:ital]',
@@ -100,7 +100,7 @@ describe('packet label syntax', () => {
         'title [b:bold] [i:ital]',
       ]);
       expect(notRead(warnings)).toBe(0);
-      const ascii = await api(config as InitializeConfig).render('m', source, { format: 'ascii' });
+      const ascii = await api(config).render('m', source, { format: 'ascii' });
       expect(ascii.text).not.toContain('**');
       expect(ascii.text).toContain('field a code b');
       expect(notRead(ascii.warnings)).toBe(0);

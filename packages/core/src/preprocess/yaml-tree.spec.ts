@@ -19,7 +19,9 @@ function spans(src: string, node: YamlNode | undefined, path = '$'): Record<stri
       Object.assign(out, spans(src, pair.value, p));
     }
   } else if (node.kind === 'seq') {
-    node.items.forEach((item, i) => Object.assign(out, spans(src, item, `${path}[${i}]`)));
+    node.items.forEach((item, i) => {
+      Object.assign(out, spans(src, item, `${path}[${i}]`));
+    });
   }
   return out;
 }

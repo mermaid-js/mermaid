@@ -343,7 +343,7 @@ class RequirementParser {
       if (/^\s$/.test(raw)) return 'a blank other than a space';
       return `\`${raw}\``;
     }
-    const t = (raw.trim() || this.lexed.text(c.pos).trim()).replace(/\s+/g, ' ');
+    const t = (raw.trim() || this.lexed.text(c.pos).trim()).replaceAll(/\s+/g, ' ');
     if (t === '') return 'blanks';
     const line = FIRST_LINE.exec(t)?.[0] ?? '';
     const cut = line.length > 24 ? line.slice(0, 24) : line;
@@ -689,7 +689,7 @@ class RequirementParser {
   }
 
   private unclosedBody(open: Range, node: RequirementDefNode | ElementDefNode): void {
-    const last = node.fields[node.fields.length - 1];
+    const last = node.fields.at(-1);
     const tail = last?.value.trimEnd().endsWith('}')
       ? ' (a `}` after a value on its line is part of the value)'
       : '';
@@ -839,11 +839,11 @@ class RequirementParser {
       to = c.range;
       c.next();
     }
-    const text = this.src.slice(from.start, to.end).replace(/\s+/g, ' ');
+    const text = this.src.slice(from.start, to.end).replaceAll(/\s+/g, ' ');
     const shown = text.length > 24 ? `${text.slice(0, 24)}…` : text;
     st.diagnostics.error(
       'UNEXPECTED',
-      `Unexpected \`${shown}\` after \`${d.text.replace(/\s+/g, ' ')}\`; a direction statement ends its line: move what follows to a line of its own.`,
+      `Unexpected \`${shown}\` after \`${d.text.replaceAll(/\s+/g, ' ')}\`; a direction statement ends its line: move what follows to a line of its own.`,
       { start: from.start, end: to.end },
       { expected: EXPECTED.names(NEWLINES) }
     );

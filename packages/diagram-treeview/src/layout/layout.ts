@@ -88,7 +88,7 @@ export function layoutTreeView(model: TreeViewModel, ctx: TreeViewLayoutContext)
   for (const r of rows) width = Math.max(width, r.box.x + r.box.width);
   width = addDescriptions(rows, frame, width);
   width = addHighlights(rows, width);
-  const last = rows[rows.length - 1]!.box;
+  const last = rows.at(-1)!.box;
   const height = last.y + last.height;
   const { lineThickness } = frame.config;
   return {
@@ -170,7 +170,7 @@ function asWritten(
   if (line.length > 1) return undefined;
   const run = line[0] ?? { text: '', width: 0, style };
   if (run.style !== style || run.kind === 'box' || run.link) return undefined;
-  return run.text === text.replace(/[ \t]+/g, ' ').trim() ? run : undefined;
+  return run.text === text.replaceAll(/[ \t]+/g, ' ').trim() ? run : undefined;
 }
 
 /**
@@ -275,7 +275,7 @@ function connect(
   // The open rows: the path from the root to the row last placed.
   const open: number[] = [];
   rows.forEach((r, i) => {
-    while (open.length > 0 && open[open.length - 1] !== parents[i]) stem(open.pop()!);
+    while (open.length > 0 && open.at(-1) !== parents[i]) stem(open.pop()!);
     open.push(i);
     if (i === 0) return;
     const y = r.box.y + r.box.height / 2;

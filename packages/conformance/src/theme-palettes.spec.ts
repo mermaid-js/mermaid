@@ -1811,7 +1811,12 @@ async function v13Palettes(theme: ThemeName, themeVariables?: object): Promise<P
  * labels follow it. v13's `darkMode` switches the derivation rules, not the base colours, so the
  * labels keep the theme's `labelTextColor` (GAPS.md "#338 T4a").
  */
-const TEXT_UNDER_DARK_MODE: readonly ThemeName[] = ['base', 'neo', 'redux', 'redux-color'];
+const TEXT_UNDER_DARK_MODE: ReadonlySet<ThemeName> = new Set([
+  'base',
+  'neo',
+  'redux',
+  'redux-color',
+]);
 
 /**
  * D544: `redux-dark` draws a `cScaleLabel` slot black where v12's ink is below AA on the slot's
@@ -1865,7 +1870,7 @@ describe('cScale, cScaleInv and cScaleLabel against v12 12.2.0 (#338, D258)', ()
     const old = expected(theme, v12Palettes(theme, vars));
     expect(now.cScale).toEqual(old.cScale);
     expect(now.cScaleInv).toEqual(old.cScaleInv);
-    if (!TEXT_UNDER_DARK_MODE.includes(theme)) expect(now.cScaleLabel).toEqual(old.cScaleLabel);
+    if (!TEXT_UNDER_DARK_MODE.has(theme)) expect(now.cScaleLabel).toEqual(old.cScaleLabel);
     else
       expect(now.cScaleLabel).toEqual(
         Array(12).fill(

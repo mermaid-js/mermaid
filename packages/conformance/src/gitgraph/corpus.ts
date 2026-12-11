@@ -170,7 +170,10 @@ export async function gitGraphGateCorpus(): Promise<CorpusItem[]> {
   ];
   return [
     ...all,
-    ...all.map((item) => ({ id: `${item.id} (CRLF)`, source: item.source.replace(/\n/g, '\r\n') })),
+    ...all.map((item) => ({
+      id: `${item.id} (CRLF)`,
+      source: item.source.replaceAll('\n', '\r\n'),
+    })),
     ...all.map((item) => ({ id: `${item.id} (commented)`, source: commented(item.source) })),
   ];
 }

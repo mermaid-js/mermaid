@@ -26,7 +26,7 @@ export type LinkContext = Pick<
  */
 export function ticketUrl(ticket: string | undefined, ctx: LinkContext): SafeUrl | undefined {
   const base = ctx.config.kanban?.ticketBaseUrl;
-  const text = ticket?.replace(RE_DRAWN_TAG, '');
+  const text = ticket?.replaceAll(RE_DRAWN_TAG, '');
   if (!text || typeof base !== 'string' || base === '') return undefined;
   return checkUrl(
     base.replace(PLACEHOLDER, () => text),

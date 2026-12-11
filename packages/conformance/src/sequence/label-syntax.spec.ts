@@ -35,12 +35,12 @@ const svgOf = async (source: string, config?: MermaidConfig): Promise<string> =>
 const texts = (svg: string): string[] =>
   [...svg.matchAll(/<text\b[^>]*>(.*?)<\/text>/g)].map((t) =>
     (t[1] ?? '')
-      .replace(/<tspan font-weight="bold">([^<]*)<\/tspan>/g, '{b:$1}')
-      .replace(/<tspan font-style="italic">([^<]*)<\/tspan>/g, '{i:$1}')
-      .replace(/<tspan x="[^"]*" y="[^"]*" font-family="monospace">([^<]*)<\/tspan>/g, '|{m:$1}')
-      .replace(/<tspan font-family="monospace">([^<]*)<\/tspan>/g, '{m:$1}')
-      .replace(/<tspan x="[^"]*" y="[^"]*">/g, '|')
-      .replace(/<[^>]*>/g, '')
+      .replaceAll(/<tspan font-weight="bold">([^<]*)<\/tspan>/g, '{b:$1}')
+      .replaceAll(/<tspan font-style="italic">([^<]*)<\/tspan>/g, '{i:$1}')
+      .replaceAll(/<tspan x="[^"]*" y="[^"]*" font-family="monospace">([^<]*)<\/tspan>/g, '|{m:$1}')
+      .replaceAll(/<tspan font-family="monospace">([^<]*)<\/tspan>/g, '{m:$1}')
+      .replaceAll(/<tspan x="[^"]*" y="[^"]*">/g, '|')
+      .replaceAll(/<[^>]*>/g, '')
       .replace(/^\|/, '')
       .replaceAll('&quot;', '"')
   );
@@ -93,7 +93,7 @@ describe('sequence label syntax, markdownAlwaysOn', () => {
   it('draws the plain title as markdown, set globally or in the sequence section', async () => {
     const source = 'sequenceDiagram\n  title title **bold** _ital_\n  A->>B: m **bold** _ital_';
     for (const config of [{ markdownAlwaysOn: true }, { sequence: { markdownAlwaysOn: true } }]) {
-      const drawn = texts(await svgOf(source, config as MermaidConfig));
+      const drawn = texts(await svgOf(source, config));
       expect(drawn).toContain('title {b:bold} {i:ital}');
       expect(drawn).toContain('m {b:bold} {i:ital}');
     }

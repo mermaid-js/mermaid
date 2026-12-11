@@ -16,9 +16,9 @@ function elements(svg: string, tag: string): Record<string, string>[] {
     const attrs: Record<string, string> = {};
     for (const a of m[1]!.matchAll(/([\w:-]+)="([^"]*)"/g))
       attrs[a[1]!] = a[2]!
-        .replace(/&gt;/g, '>')
-        .replace(/&lt;/g, '<')
-        .replace(/&quot;/g, '"');
+        .replaceAll('&gt;', '>')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&quot;', '"');
     out.push(attrs);
   }
   return out;
@@ -350,7 +350,7 @@ describe('edges follow requirement.curve (D733)', () => {
       'path',
       'relationshipLine'
     )
-      .map((l) => l.d!.replace(/[^A-Z]/g, ''))
+      .map((l) => l.d!.replaceAll(/[^A-Z]/g, ''))
       .join(' ');
 
   it('draws linear as straight segments, basis as S-curves, and rounds corners by default', async () => {

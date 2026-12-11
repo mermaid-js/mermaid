@@ -23,8 +23,8 @@ export function computeSubtreeCrossCounts(
   }
   const n = nodes.length;
 
-  const parentIdx = new Array<number>(n).fill(-1);
-  const depth = new Array<number>(n).fill(0);
+  const parentIdx = new Int32Array(n).fill(-1);
+  const depth = new Int32Array(n);
 
   const queue: NodeId[] = [];
   const seen = new Set<NodeId>();
@@ -83,7 +83,7 @@ export function computeSubtreeCrossCounts(
   }
 
   const maxLog = Math.max(1, Math.ceil(Math.log2(Math.max(1, n))) + 1);
-  const up: number[][] = Array.from({ length: maxLog }, () => new Array<number>(n).fill(-1));
+  const up: Int32Array[] = Array.from({ length: maxLog }, () => new Int32Array(n).fill(-1));
   for (let i = 0; i < n; i++) {
     up[0]![i] = parentIdx[i]!;
   }

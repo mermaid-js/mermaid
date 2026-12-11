@@ -162,7 +162,9 @@ export function groupsOf(model: TimelineModel): Group[] {
   const out: Group[] = [];
   const lead = by.get(undefined);
   if (lead) out.push({ periods: lead });
-  model.sections.forEach((_, s) => out.push({ section: s, periods: by.get(s) ?? [] }));
+  model.sections.forEach((_, s) => {
+    out.push({ section: s, periods: by.get(s) ?? [] });
+  });
   return out;
 }
 
@@ -223,8 +225,8 @@ export class Bounds extends RectUnion {
     return this;
   }
 
-  override add(r: Rect): this {
-    return this.point(r.x, r.y).point(r.x + r.width, r.y + r.height);
+  override add(r: Rect): void {
+    this.point(r.x, r.y).point(r.x + r.width, r.y + r.height);
   }
 
   /** The line's ends only, as v12's `getBBox` measured it. */

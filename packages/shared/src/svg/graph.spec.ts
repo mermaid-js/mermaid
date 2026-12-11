@@ -91,7 +91,9 @@ describe('edgeLabel draws an edge label as a tag (D626–D630)', () => {
 
   it('draws the box through the label outline role', () => {
     const roles: OutlineRole[] = [];
-    draw(ONE, {}, (role) => roles.push(role));
+    draw(ONE, {}, (role) => {
+      roles.push(role);
+    });
     expect(roles).toEqual(['label']);
   });
 });

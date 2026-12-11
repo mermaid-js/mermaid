@@ -105,7 +105,7 @@ export function topologicalOrder(dag: Graph, guard: WorkGuard): Map<Node, number
   const nodes = [...dag.nodes];
   sortNodesById(nodes);
   const index = new Map<Node, number>();
-  const indegree = new Array<number>(nodes.length).fill(0);
+  const indegree = Array.from({ length: nodes.length }, () => 0);
   nodes.forEach((node, i) => {
     guard.step();
     index.set(node, i);

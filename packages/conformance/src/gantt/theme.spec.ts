@@ -526,7 +526,10 @@ describe('gantt theme variables against v12 12.2.0 (#385, D151, D331)', () => {
     const dir = `${REPO_ROOT}/packages/core/src/theme/specs`;
     for (const file of readdirSync(dir)) {
       // Code only: a comment may cite where v12 took a colour from.
-      const text = readFileSync(`${dir}/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+      const text = readFileSync(`${dir}/${file}`, 'utf8').replaceAll(
+        /\/\*[\s\S]*?\*\/|\/\/.*$/gm,
+        ''
+      );
       for (const v of GANTT) expect(text, `${file}: ${v}`).not.toMatch(new RegExp(`\\b${v}\\b`));
     }
   });

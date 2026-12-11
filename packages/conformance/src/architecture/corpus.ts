@@ -41,7 +41,10 @@ export async function architectureGateCorpus(): Promise<CorpusItem[]> {
   const all = [...(await architectureCorpus()), ...architectureCases()];
   return [
     ...all,
-    ...all.map((item) => ({ id: `${item.id} (CRLF)`, source: item.source.replace(/\n/g, '\r\n') })),
+    ...all.map((item) => ({
+      id: `${item.id} (CRLF)`,
+      source: item.source.replaceAll('\n', '\r\n'),
+    })),
     ...all.map((item) => ({ id: `${item.id} (commented)`, source: commented(item.source) })),
   ];
 }

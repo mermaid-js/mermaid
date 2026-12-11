@@ -61,6 +61,6 @@ export function isSpecialEdgeForBalancing(g: Graph, e: Edge): boolean {
   if (hasTableColumn(e) || isLoop(e)) return true;
   if (e.from.shape.type === DIAMOND_TYPE || e.to.shape.type === DIAMOND_TYPE) return true;
   const first = e.points[0] as Point;
-  const last = e.points[e.points.length - 1] as Point;
+  const last = e.points.at(-1) as Point;
   return Math.abs(first.x - last.x) === 1 || Math.abs(first.y - last.y) === 1;
 }

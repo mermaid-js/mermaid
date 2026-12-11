@@ -167,16 +167,17 @@ describe('event modeling parser on the fixtures', () => {
       { frame: '02', data: { text: 'second note' }, astId: 'note:02@2' },
       { frame: '09', data: { text: 'on no frame' }, astId: 'note:09' },
     ]);
-    expect(model.gwts[0]).toEqual({
+    const { then: outcome, ...gwt } = model.gwts[0]!;
+    expect(gwt).toEqual({
       frame: '01',
       given: [
         { kind: 'evt', keyword: 'evt', name: 'CartUpdated' },
         { kind: 'cmd', keyword: 'cmd', name: 'UpdateCart' },
       ],
       when: [{ kind: 'cmd', keyword: 'cmd', name: 'UpdateCart' }],
-      then: [{ kind: 'evt', keyword: 'evt', name: 'CartUpdated' }],
       astId: 'gwt:01',
     });
+    expect(outcome).toEqual([{ kind: 'evt', keyword: 'evt', name: 'CartUpdated' }]);
     expect(model.gwts.map((g) => [g.frame, g.when.length, g.astId])).toEqual([
       ['01', 1, 'gwt:01'],
       ['02', 0, 'gwt:02'],

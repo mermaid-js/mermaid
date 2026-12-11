@@ -240,7 +240,7 @@ describe('addRoute', () => {
       gEdge: edge,
       ovgNodes: nodes,
       fromPort: { ...(nodes[1] as OVGNode).point },
-      toPort: { ...(nodes[nodes.length - 2] as OVGNode).point },
+      toPort: { ...(nodes.at(-2) as OVGNode).point },
     };
     const start = router.work.used;
     (router.work as { limit: number }).limit = start + nodes.length + 2;
@@ -449,7 +449,9 @@ describe('route search index', () => {
         if (random.intn(5) === 0) addOVGNodeUnchecked(ovg, node);
         else addOVGNode(ovg, node);
       }
-      ovg.nodes.forEach((node, i) => (node.index = i));
+      ovg.nodes.forEach((node, i) => {
+        node.index = i;
+      });
       for (let i = 0; i < 2 * ovg.nodes.length; i++) {
         const a = ovg.nodes[random.intn(ovg.nodes.length)] as OVGNode;
         const b = ovg.nodes[random.intn(ovg.nodes.length)] as OVGNode;

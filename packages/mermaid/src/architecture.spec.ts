@@ -112,7 +112,9 @@ describe('architecture diagrams through the public API (#618)', () => {
     expect(m.detectType('  architecture-beta\n  service a')).toBe('architecture');
     expect(m.detectType('architecture-betax\n  service a')).toBe('architecture');
     expect(m.detectType('architecture\n  service a')).toBe('architecture');
-    expect(() => m.detectType('ARCHITECTURE-BETA\n  service a')).toThrow();
+    expect(() => m.detectType('ARCHITECTURE-BETA\n  service a')).toThrow(
+      /No diagram type detected/
+    );
   });
 
   it('renders bare `architecture` byte-identically to `architecture-beta` (D812)', async () => {

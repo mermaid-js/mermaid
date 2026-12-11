@@ -123,17 +123,28 @@ describe('codeReferencePattern', () => {
 });
 
 describe('lintTargets', () => {
-  it('gives ESLint the script files and Prettier every file', () => {
+  it('gives oxlint the script files and Prettier every file', () => {
     const files = ['packages/core/src/a.ts', 'tools/x.mjs', 'package.json', 'e2e/a.mmd'];
     expect(lintTargets(files)).toEqual({
-      eslint: ['packages/core/src/a.ts', 'tools/x.mjs'],
+      oxlint: ['packages/core/src/a.ts', 'tools/x.mjs'],
       prettier: files,
     });
   });
 
+  it('lints the whole tree when the lint configuration changes', () => {
+    for (const config of [
+      'oxlint.config.ts',
+      'oxlint-suppressions.json',
+      'tools/eslint-plugin/index.ts',
+    ]) {
+      const files = ['packages/core/src/a.ts', config];
+      expect(lintTargets(files)).toEqual({ oxlint: ['.'], prettier: files });
+    }
+  });
+
   it('lints the whole tree when the list is too long for a command line', () => {
     const files = Array.from({ length: 2001 }, (_, i) => `packages/core/src/f${i}.ts`);
-    expect(lintTargets(files)).toEqual({ eslint: ['.'], prettier: ['.'] });
+    expect(lintTargets(files)).toEqual({ oxlint: ['.'], prettier: ['.'] });
   });
 });
 
@@ -236,14 +247,14 @@ describe('reportLines', () => {
     const long = Array.from({ length: 45 }, (_, i) => `line ${i + 1}`).join('\n') + '\n';
     const lines = reportLines([
       passed,
-      { name: 'eslint', ok: false, output: 'a.ts: error', log: 'logs/eslint.log' },
+      { name: 'oxlint', ok: false, output: 'a.ts: error', log: 'logs/oxlint.log' },
       { name: 'knip', ok: false, output: long, log: 'logs/knip.log' },
     ]);
-    expect(lines).toContain('── eslint failed (logs/eslint.log) ──');
+    expect(lines).toContain('── oxlint failed (logs/oxlint.log) ──');
     expect(lines).toContain('a.ts: error');
     expect(lines).toContain('… 5 lines above, in the log');
     expect(lines).not.toContain('line 5');
     expect(lines).toContain('line 6');
-    expect(lines.at(-1)).toBe('pre-push: 2 of 3 checks failed: eslint, knip');
+    expect(lines.at(-1)).toBe('pre-push: 2 of 3 checks failed: oxlint, knip');
   });
 });

@@ -187,13 +187,13 @@ describe('venn AST round-trip (R-PARSE-8)', () => {
   });
 
   it('leaves out a set only when it is laid out at size 0 (D417)', () => {
+    const dropped: string[] = [];
     for (const c of cases.filter((k) => k.theme === 'default')) {
       const drawnSets = new Set(c.r.layout.areas.filter((a) => a.kind === 'set').map((a) => a.ast));
       for (const s of c.r.model.subsets.filter((t) => t.sets.length === 1))
-        if (!drawnSets.has(s.ast))
-          expect(!(s.size > 0) || !Number.isFinite(s.size * s.size), `${c.id}: ${s.ast}`).toBe(
-            true
-          );
+        if (!drawnSets.has(s.ast) && s.size > 0 && Number.isFinite(s.size * s.size))
+          dropped.push(`${c.id}: ${s.ast}`);
     }
+    expect(dropped).toEqual([]);
   });
 });

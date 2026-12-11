@@ -60,7 +60,9 @@ describe('initializeByGraphDistance', () => {
     (kind) => {
       const n = kind === 'large' ? 65 : 8;
       const g = stressTestGraph(n, kind !== 'disconnected');
-      g.nodes.forEach((node, i) => (node.topLeft = newPoint(i, 17)));
+      g.nodes.forEach((node, i) => {
+        node.topLeft = newPoint(i, 17);
+      });
       if (kind === 'fixed') (g.nodes[2] as Node).fixedTopLeft = newPoint(20, 30);
       const points = g.nodes.map((node) => node.topLeft);
       expect(initializeByGraphDistance(newRunContext('Test'), g)).toBe(false);

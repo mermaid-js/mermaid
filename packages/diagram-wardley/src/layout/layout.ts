@@ -327,7 +327,9 @@ function stagesOf({ model, frame, type, warn }: StageParts): WardleyStageLayout[
     }
   } else {
     const share = 1 / names.length;
-    names.forEach((_, i) => spans.push([i * share, (i + 1) * share]));
+    names.forEach((_, i) => {
+      spans.push([i * share, (i + 1) * share]);
+    });
   }
   const { padding, height } = config;
   const labelY = height - padding / metrics.stage.labelDivisor;
@@ -390,7 +392,7 @@ function pipelinesOf(
     const minX = Math.min(...xs);
     const maxX = Math.max(...xs);
     const boxHeight = config.nodeRadius * metrics.pipeline.heightFactor;
-    const top = children[children.length - 1]!.pos.y - boxHeight / 2;
+    const top = children.at(-1)!.pos.y - boxHeight / 2;
     if (positions.has(pipeline.nodeId))
       positions.set(pipeline.nodeId, {
         x: (minX + maxX) / 2,

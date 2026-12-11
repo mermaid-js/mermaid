@@ -142,7 +142,7 @@ const polylinePassesThroughNode = (pts: Point[], node: TestNode): boolean => {
  */
 const lastPointOnNodeBoundary = (pts: Point[], node: TestNode, tolerance = 1): boolean => {
   if (pts.length === 0) return false;
-  const last = pts[pts.length - 1]!;
+  const last = pts.at(-1)!;
   const hw = node.width / 2;
   const hh = node.height / 2;
 

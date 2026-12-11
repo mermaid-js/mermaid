@@ -69,7 +69,7 @@ const EXCLUDED: ReadonlyMap<string, string> = new Map([
   ],
 ]);
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escape = (s: string) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const VARIANT = new RegExp(` \\((?:${VARIANTS.map(([s]) => escape(s)).join('|')})\\)$`);
 
 function v13Tokens(source: string): JisonToken[] {

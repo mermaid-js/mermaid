@@ -239,7 +239,9 @@ async function checkSource(
     want,
     symbols,
     out,
-    fail: (what) => out.problems.push(`${item.id}: ${what}`),
+    fail: (what) => {
+      out.problems.push(`${item.id}: ${what}`);
+    },
   };
   const defs = symbols.filter((x) => x.kind === 'frame' && x.role === 'def');
   checkFrames(s, defs, sameLanes);

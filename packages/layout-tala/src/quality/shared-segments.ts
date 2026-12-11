@@ -151,7 +151,9 @@ export function sortSharedSegments(
       ? coordinate(left.end) < coordinate(right.end)
       : coordinate(left.start) < coordinate(right.start);
   let items = segments;
-  let buffer = new Array<Segment>(segments.length);
+  // Sized, with holes: each merge pass writes every slot before the next pass reads it.
+  let buffer: Segment[] = [];
+  buffer.length = segments.length;
   for (let width = 1; width < items.length; ) {
     for (let start = 0; start < items.length; start += 2 * width) {
       const middle = Math.min(start + width, items.length);

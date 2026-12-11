@@ -115,7 +115,7 @@ const GLYPHS = {
 /** Where row `r`'s box lines start (its top border). */
 const topOf = (c: Case, r: number): number => (c.showBits ? 4 * r + 1 : 2 * r);
 
-const normal = (s: string): string => s.replace(/\s+/g, ' ').trim();
+const normal = (s: string): string => s.replaceAll(/\s+/g, ' ').trim();
 /** A label core label layout shows as written: no tags, entities, markdown or escapes. */
 const asWritten = (s: string): boolean => /^[^<>#&*_`$\\]*$/.test(s);
 

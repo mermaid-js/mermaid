@@ -84,7 +84,12 @@ function marker(cls: string): { manifest: unknown; load: () => Promise<unknown> 
   };
   return {
     manifest: { plugin: 'extension', id: cls, entry: './index.js', export: 'plugin' },
-    load: () => new Promise((resolve) => setTimeout(() => resolve({ plugin }), 5)),
+    load: () =>
+      new Promise((resolve) => {
+        setTimeout(() => {
+          resolve({ plugin });
+        }, 5);
+      }),
   };
 }
 
@@ -184,7 +189,9 @@ describe('globalThis.mermaidPlugins (D167)', () => {
       load: () => wait.then(() => ({ plugin: { id, postRender: () => void ran.push(id) } })),
     });
     let release!: () => void;
-    const gate = new Promise<void>((r) => (release = r));
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
     scope.mermaidPlugins!.push(entry('zz-slow', gate), entry('aa-fast', Promise.resolve()));
     setTimeout(release, 5);
     expect((await api.render('q', FLOW)).warnings).toEqual([]);
@@ -208,7 +215,9 @@ describe('globalThis.mermaidPlugins (D167)', () => {
 /** A manifest extension whose `load` never settles, or settles when `release` is called. */
 function stuck(id: string): { manifest: unknown; load: () => Promise<unknown>; release(): void } {
   let release!: () => void;
-  const gate = new Promise<void>((r) => (release = r));
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
   const plugin: ExtensionPlugin = { id, postRender: () => undefined };
   return {
     manifest: { plugin: 'extension', id, entry: './index.js', export: 'plugin' },
@@ -256,12 +265,19 @@ describe('the plugin queue under bad plugins (D167)', () => {
     connectPluginQueue(api, scope, { timeLimitMs: 10 });
     const mark = marker('slow-mark');
     let release!: () => void;
-    const gate = new Promise<void>((r) => (release = r));
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
     let loaded!: () => void;
-    const done = new Promise<void>((r) => (loaded = r));
+    const done = new Promise<void>((r) => {
+      loaded = r;
+    });
     scope.mermaidPlugins!.push({
       ...mark,
-      load: () => gate.then(mark.load).finally(() => setTimeout(loaded, 0)),
+      load: () =>
+        gate.then(mark.load).finally(() => {
+          setTimeout(loaded, 0);
+        }),
     });
     const text = 'flowchart LR\n  S --> T';
     expect((await api.render('a', text)).svg).not.toContain('slow-mark');

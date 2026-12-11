@@ -235,7 +235,7 @@ function checkValue(kind: Exclude<ThemeVarKind, 'palette'>, raw: unknown): strin
     case 'weight':
       return WEIGHTS.has(v.toLowerCase()) ? v.toLowerCase() : undefined;
     case 'font':
-      return checkStyle(['font-family:' + v]).text['font-family'] as string | undefined;
+      return checkStyle(['font-family:' + v]).text['font-family'];
     case 'filter':
       return checkFilter(v);
     case 'flag': {

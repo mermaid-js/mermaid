@@ -207,8 +207,8 @@ export function readAttrs(raw: ReadonlyMap<string, string>, report: AttrReport):
       const at = decl.indexOf(':');
       if (at < 0) continue;
       const name = decl.slice(0, at).trim().toLowerCase();
-      readAttr(out, name, decl.slice(at + 1).replace(/!important/gi, ''), report);
+      readAttr(out, name, decl.slice(at + 1).replaceAll(/!important/gi, ''), report);
     }
   }
-  return out as Attrs;
+  return out;
 }

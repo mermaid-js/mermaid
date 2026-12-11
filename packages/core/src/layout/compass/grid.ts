@@ -106,8 +106,8 @@ class Placer {
     this.root = G;
     this.parent = new Int32Array(N + G).fill(G);
     this.depth = new Int32Array(G + 1);
-    this.hintLinks = new Array<number[] | undefined>(N + G);
-    this.edgeLinks = new Array<number[] | undefined>(N + G);
+    this.hintLinks = Array.from<number[] | undefined>({ length: N + G });
+    this.edgeLinks = Array.from<number[] | undefined>({ length: N + G });
     this.x = new Int32Array(N + G);
     this.y = new Int32Array(N + G);
     this.w = new Int32Array(N + G).fill(1);
@@ -441,10 +441,10 @@ class Placer {
   pack(starts: number[]): [number, number] {
     const { order, x, y, w, h } = this;
     const count = starts.length - 1;
-    const minX = new Array<number>(count);
-    const minY = new Array<number>(count);
-    const partW = new Array<number>(count);
-    const partH = new Array<number>(count);
+    const minX = new Float64Array(count);
+    const minY = new Float64Array(count);
+    const partW = new Float64Array(count);
+    const partH = new Float64Array(count);
     let area = 0;
     let widest = 0;
     for (let p = 0; p < count; p++) {

@@ -9,7 +9,7 @@
 const LONE_SURROGATE = /\p{Cs}/gu;
 
 const visible = (s: string): string =>
-  s.replace(LONE_SURROGATE, (c) => `\\u${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  s.replaceAll(LONE_SURROGATE, (c) => `\\u${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
 /** `JSON.stringify(value, null, space)`, with every lone surrogate in a string made visible. */
 export function reportJson(value: unknown, space?: number): string {

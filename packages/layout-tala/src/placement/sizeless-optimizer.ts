@@ -305,7 +305,9 @@ export class SizelessOptimizer {
       // Go wraps the error with %w: work limits and invariants keep their type.
       if (error instanceof WorkLimitError || error instanceof InvariantError) throw error;
       const reason = error instanceof Error ? error.message : String(error);
-      throw new Error(`could not find an unoccupied distance for ${String(node.id)}: ${reason}`);
+      throw new Error(`could not find an unoccupied distance for ${String(node.id)}: ${reason}`, {
+        cause: error,
+      });
     }
   }
 

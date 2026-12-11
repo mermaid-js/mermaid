@@ -26,7 +26,7 @@ async function drawPrepared(text: string) {
 /** Each drawn `<text>` as its words and its number of lines (a wrapped line has its own `y`). */
 const texts = (svg: string): { text: string; lines: number }[] =>
   [...svg.matchAll(/<text\b([^>]*)>(.*?)<\/text>/gs)].map((t) => ({
-    text: t[2]!.replace(/<[^>]*>/g, ''),
+    text: t[2]!.replaceAll(/<[^>]*>/g, ''),
     lines: Math.max(1, new Set(t[2]!.match(/<tspan\b[^>]*\sy="[^"]*"/g)).size),
   }));
 

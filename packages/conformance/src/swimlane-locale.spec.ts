@@ -31,8 +31,12 @@ function node(locale: string, args: string[]): Promise<string> {
     });
     let stdout = '';
     let stderr = '';
-    child.stdout.setEncoding('utf8').on('data', (c: string) => (stdout += c));
-    child.stderr.setEncoding('utf8').on('data', (c: string) => (stderr += c));
+    child.stdout.setEncoding('utf8').on('data', (c: string) => {
+      stdout += c;
+    });
+    child.stderr.setEncoding('utf8').on('data', (c: string) => {
+      stderr += c;
+    });
     child.on('error', fail);
     child.on('close', (code) =>
       code === 0 ? done(stdout) : fail(new Error(`node exited with ${code}: ${stderr}`))

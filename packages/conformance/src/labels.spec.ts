@@ -154,9 +154,9 @@ describe('label layout over the e2e flowchart labels', () => {
       if (label.markdown || RE_UNDRAWN.test(label.text)) continue;
       const expected = label.text.split(/\\n|\n|<br\s*\/?>/gi).map((line) =>
         line
-          .replace(/<\/?[a-zA-Z][^<>]*>/g, '')
-          .replace(/&(\w+);/g, (all, name: string) => ENTITIES[name] ?? all)
-          .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+          .replaceAll(/<\/?[a-zA-Z][^<>]*>/g, '')
+          .replaceAll(/&(\w+);/g, (all, name: string) => ENTITIES[name] ?? all)
+          .replaceAll(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
           .trim()
           .split(/\s+/)
           .filter(Boolean)

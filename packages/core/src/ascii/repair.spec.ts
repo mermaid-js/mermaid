@@ -151,7 +151,7 @@ describe('repairRoutes (D78, R-ASCII-1)', () => {
     expect(routeCollisions(graph, model, result.routes)).toEqual([]);
     const route = result.routes.get('e')!;
     expect(route[0]).toEqual({ x: 4, y: 3 });
-    expect(route[route.length - 1]).toEqual({ x: 4, y: 13 });
+    expect(route.at(-1)).toEqual({ x: 4, y: 13 });
   });
 
   // One case per collision kind (research/ascii-snapping.md, "What the repair router has to
@@ -378,8 +378,8 @@ describe('repairRoutes (D78, R-ASCII-1)', () => {
     for (const [id, route] of result.routes) {
       const snapped = model.edges.get(id)!.points;
       expect(route[0]).toEqual({ x: snapped[0]!.x, y: snapped[0]!.y });
-      const last = snapped[snapped.length - 1]!;
-      expect(route[route.length - 1]).toEqual({ x: last.x, y: last.y });
+      const last = snapped.at(-1)!;
+      expect(route.at(-1)).toEqual({ x: last.x, y: last.y });
     }
   });
 
@@ -848,8 +848,8 @@ describe('repairRoutes (D78, R-ASCII-1)', () => {
         expect(square(route), `${name} ${id}`).toBe(true);
         expect(simple(route), `${name} ${id} visits a cell twice`).toBe(true);
         expect(route[0], `${name} ${id}`).toEqual({ x: points[0]!.x, y: points[0]!.y });
-        const last = points[points.length - 1]!;
-        expect(route[route.length - 1], `${name} ${id}`).toEqual({ x: last.x, y: last.y });
+        const last = points.at(-1)!;
+        expect(route.at(-1), `${name} ${id}`).toEqual({ x: last.x, y: last.y });
       }
     }
   });

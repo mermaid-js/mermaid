@@ -209,19 +209,33 @@ describe('routeTouchingPins (trace.go)', () => {
     ['a circle', (p: ReturnType<typeof touchingPins>) => setShape(p.from, 'Circle')],
     [
       'an icon',
-      (p: ReturnType<typeof touchingPins>) =>
-        (p.to.icon = { position: p.to.label?.position ?? 0, positionFixed: false }),
+      (p: ReturnType<typeof touchingPins>) => {
+        p.to.icon = { position: p.to.label?.position ?? 0, positionFixed: false };
+      },
     ],
     [
       'no modifier',
-      (p: ReturnType<typeof touchingPins>) => ((p.from.is3D = false), (p.to.is3D = false)),
+      (p: ReturnType<typeof touchingPins>) => {
+        p.from.is3D = false;
+        p.to.is3D = false;
+      },
     ],
     [
       'a node that is not pinned',
       (p: ReturnType<typeof touchingPins>) => (p.to.fixedTopLeft = undefined),
     ],
-    ['a curve', (p: ReturnType<typeof touchingPins>) => (p.edge.isCurve = true)],
-    ['a third node', (p: ReturnType<typeof touchingPins>) => node(p.g, 3, [500, 500], 'Square')],
+    [
+      'a curve',
+      (p: ReturnType<typeof touchingPins>) => {
+        p.edge.isCurve = true;
+      },
+    ],
+    [
+      'a third node',
+      (p: ReturnType<typeof touchingPins>) => {
+        node(p.g, 3, [500, 500], 'Square');
+      },
+    ],
   ])('keeps the route with %s', (_, change) => {
     const pins = touchingPins();
     change(pins);

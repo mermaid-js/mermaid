@@ -14,11 +14,11 @@ export function body(src: string, edit: (text: string) => string): string {
 }
 
 /** Every line break a CRLF. */
-export const crlf = (src: string): string => body(src, (b) => b.replace(/\r?\n/g, '\r\n'));
+export const crlf = (src: string): string => body(src, (b) => b.replaceAll(/\r?\n/g, '\r\n'));
 
 /** Each indent of spaces as tabs, one per two spaces (rounded up). */
 export const tabs = (src: string): string =>
-  body(src, (b) => b.replace(/^ +/gm, (m) => '\t'.repeat(Math.ceil(m.length / 2))));
+  body(src, (b) => b.replaceAll(/^ +/gm, (m) => '\t'.repeat(Math.ceil(m.length / 2))));
 
 /** A directive v12 removes, wherever in a line it is. */
 export const DIRECTIVE = '%%{init: {}}%%';

@@ -235,7 +235,7 @@ describe('diagram theme tables resolve in every theme (spec #414 T0b)', () => {
       gitBranchLabel: 8,
     };
     for (const [p, n] of Object.entries(lengths)) {
-      const list = theme.palette(p as keyof typeof lengths);
+      const list = theme.palette(p);
       expect(list, p).toHaveLength(n);
       expect(
         list.filter((c) => parseColor(c) === undefined),

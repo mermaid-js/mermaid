@@ -127,7 +127,9 @@ export const CAPTURERS: Capturers = {
       try {
         models[adapter.id] = 'model' in result ? { model: packModel(result.model) } : result;
       } catch (error) {
-        throw new Error(`"${item.id}", ${adapter.id}: ${(error as Error).message}`);
+        throw new Error(`"${item.id}", ${adapter.id}: ${(error as Error).message}`, {
+          cause: error,
+        });
       }
     }
     return models;

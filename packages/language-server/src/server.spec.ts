@@ -325,7 +325,9 @@ describe('review fixes (#38)', () => {
   const within = <R>(p: Promise<R>, ms = 8000): Promise<R> =>
     Promise.race([
       p,
-      new Promise<never>((_, fail) => setTimeout(() => fail(new Error('no answer')), ms)),
+      new Promise<never>((_, fail) => {
+        setTimeout(() => fail(new Error('no answer')), ms);
+      }),
     ]);
   const LOUD = FAKE_FACET.replace(
     'parse: (text) => ({',

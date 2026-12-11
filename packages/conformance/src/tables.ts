@@ -23,9 +23,9 @@ export interface TypeTables {
   readonly harvest?: Readonly<Record<string, Harvest>>;
 }
 
-const parts = await importTypeFiles('tables.ts', (module, where) => {
+const parts = await importTypeFiles<TypeTables>('tables.ts', (module, where) => {
   exportsOnly(module, where, ['jison', 'langium', 'harvest']);
-  return module as TypeTables;
+  return module;
 });
 const pick = <K extends keyof TypeTables>(key: K) =>
   parts.map(({ dir, module }) => ({ dir, record: module[key] }));

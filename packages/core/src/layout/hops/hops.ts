@@ -68,7 +68,7 @@ function runsOf(edge: number, commands: PathCommand[]): Run[] {
       at = start;
       return;
     }
-    const end = { x: c.args[c.args.length - 2]!, y: c.args[c.args.length - 1]! };
+    const end = { x: c.args.at(-2)!, y: c.args.at(-1)! };
     if (c.op === 'L') runs.push({ edge, index, a: at, b: end });
     if (c.op === 'M') start = end;
     at = end;
@@ -203,8 +203,7 @@ function withHops(
   let start = at;
   commands.forEach((c, index) => {
     const [a0, a1, a2, a3, a4, a5, a6] = c.args;
-    const end =
-      c.op === 'Z' ? start : { x: c.args[c.args.length - 2]!, y: c.args[c.args.length - 1]! };
+    const end = c.op === 'Z' ? start : { x: c.args.at(-2)!, y: c.args.at(-1)! };
     if (c.op === 'L') {
       const length = Math.hypot(end.x - at.x, end.y - at.y);
       const ux = (end.x - at.x) / length;

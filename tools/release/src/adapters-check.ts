@@ -64,7 +64,9 @@ function exec(cmd: string, argv: string[], cwd: string): string {
     return execFileSync(cmd, argv, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (e) {
     const err = e as { stdout?: string; stderr?: string };
-    throw new Error(`${cmd} ${argv.join(' ')} failed:\n${err.stdout ?? ''}${err.stderr ?? ''}`);
+    throw new Error(`${cmd} ${argv.join(' ')} failed:\n${err.stdout ?? ''}${err.stderr ?? ''}`, {
+      cause: e,
+    });
   }
 }
 

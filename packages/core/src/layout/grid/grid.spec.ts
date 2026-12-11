@@ -6,7 +6,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MermaidError } from '../../pipeline/errors.ts';
-import type { ResolvedConfig } from '../../config/resolve.ts';
 import type {
   LayoutContext,
   LayoutEdge,
@@ -67,8 +66,10 @@ function graph(
 /** The context `mermaid` passes: the `grid` section, and where warnings go. */
 function context(section: Record<string, unknown> = {}, warnings: string[] = []): LayoutContext {
   return {
-    config: { grid: section } as unknown as ResolvedConfig,
-    warn: (w) => warnings.push(w.code),
+    config: { grid: section },
+    warn: (w) => {
+      warnings.push(w.code);
+    },
   };
 }
 

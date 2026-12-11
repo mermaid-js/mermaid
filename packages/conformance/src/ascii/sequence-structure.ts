@@ -43,7 +43,7 @@ function cellsOf(text: string): string[][] {
     const row: string[] = [];
     for (const g of graphemes(line)) {
       if (g.width === 0) continue;
-      row.push(g.text.replace(/[\p{M}\p{Cc}\p{Cf}]/gu, ''));
+      row.push(g.text.replaceAll(/[\p{M}\p{Cc}\p{Cf}]/gu, ''));
       if (g.width === 2) row.push('');
     }
     return row;

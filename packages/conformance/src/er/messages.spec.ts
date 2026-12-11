@@ -51,7 +51,7 @@ const FRAGMENTS_MORE = [
  * token kind that happens to share its spelling.
  */
 const ownWords = (message: string, source: string): string =>
-  message.replace(/`"?([^`"]+)"?`/g, (span: string, text: string) =>
+  message.replaceAll(/`"?([^`"]+)"?`/g, (span: string, text: string) =>
     source.includes(text) ? '' : span
   );
 

@@ -80,7 +80,7 @@ function decimalParts(x: number, p?: number): [string, number] | undefined {
 
 function formatDecimal(x: number): string {
   const r = Math.round(x);
-  return Math.abs(r) >= LOCALE_FROM ? r.toLocaleString('en').replace(/,/g, '') : r.toString(10);
+  return Math.abs(r) >= LOCALE_FROM ? r.toLocaleString('en').replaceAll(',', '') : r.toString(10);
 }
 
 function formatRounded(x: number, p: number): string {

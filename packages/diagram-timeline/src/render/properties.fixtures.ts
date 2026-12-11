@@ -56,7 +56,7 @@ export function elementsOf(svg: string): { elements: Element[]; problem?: string
     }
     const selfClose = rest!.endsWith('/');
     const rawAttrs = selfClose ? rest!.slice(0, -1) : rest!;
-    if (rawAttrs.replace(RE_ATTR, '').trim() !== '')
+    if (rawAttrs.replaceAll(RE_ATTR, '').trim() !== '')
       return { elements, problem: `malformed attributes on <${tag}> at ${at}` };
     if (close) {
       if (rawAttrs.trim() !== '') return { elements, problem: `attributes on </${tag}>` };
@@ -69,10 +69,10 @@ export function elementsOf(svg: string): { elements: Element[]; problem?: string
       if (name! in attrs) return { elements, problem: `${name} twice on <${tag}>` };
       if (RE_BAD_REF.test(value!)) return { elements, problem: `a bad reference in ${name}` };
       attrs[name!] = value!
-        .replace(/&quot;/g, '"')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&amp;/g, '&');
+        .replaceAll('&quot;', '"')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&amp;', '&');
     }
     elements.push({ tag: tag!, attrs });
     if (!selfClose) stack.push(tag!);

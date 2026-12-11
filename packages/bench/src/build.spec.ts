@@ -24,7 +24,12 @@ describe('bench builds', () => {
     };
     let t = 0;
     const recorded: [string, number][] = [];
-    mod.installStageClock({ now: () => (t += 5), record: (s, ms) => recorded.push([s, ms]) });
+    mod.installStageClock({
+      now: () => (t += 5),
+      record: (s, ms) => {
+        recorded.push([s, ms]);
+      },
+    });
     expect(await mod.render('a\nb')).toContain('data-lines="2"');
     expect(recorded).toEqual([['parse', 5]]);
   });

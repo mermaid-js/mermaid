@@ -271,7 +271,7 @@ export class RequirementBuilder {
         if (!this.push(box.styles, split)) return;
       }
       // Once per statement (its names are applied one after another).
-      if (id === 'default' && this.defaults[this.defaults.length - 1]?.at !== at) {
+      if (id === 'default' && this.defaults.at(-1)?.at !== at) {
         this.defaults.push({ at, boxes: this.boxes });
       }
     }
@@ -288,7 +288,7 @@ export class RequirementBuilder {
 
   /** v12 `setAccDescription`: blanks after each line break off. */
   setAccDescr(text: string): void {
-    this.accDescr = text.replace(/\n\s+/g, '\n');
+    this.accDescr = text.replaceAll(/\n\s+/g, '\n');
   }
 
   // ---- the model ----------------------------------------------------------------------
@@ -300,8 +300,12 @@ export class RequirementBuilder {
   ): { model: Omit<RequirementModel, 'warnings'>; warnings: RequirementWarning[] } {
     const requirements = [...this.requirements.values()];
     const elements = [...this.elements.values()];
-    requirements.forEach((r, k) => (r.slot = k));
-    elements.forEach((e, k) => (e.slot = requirements.length + k));
+    requirements.forEach((r, k) => {
+      r.slot = k;
+    });
+    elements.forEach((e, k) => {
+      e.slot = requirements.length + k;
+    });
     const resolve = (name: string) => this.lookup(name)?.ast;
     const relations = this.relations.map(
       ({ kind, src, dst, at }): Relation => ({
@@ -408,7 +412,7 @@ export class RequirementBuilder {
 
   /** Record a name a statement lost; one entry per statement (its names in order). */
   private dropped(at: At, id: Ref, what: 'style' | 'class', rest: number): void {
-    const last = this.lost[this.lost.length - 1];
+    const last = this.lost.at(-1);
     if (last?.at === at) {
       last.names.push(id.name);
       last.rest = rest;

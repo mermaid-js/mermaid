@@ -100,7 +100,7 @@ jobs:
   # of `lint` and `typecheck` in step with the `check:static` script in package.json: between
   # them they run every part of it.
   lint:
-    # ESLint, Prettier, cspell, knip, runtime dependencies (R-PERF-2), licenses (R-REL-4),
+    # oxlint, Prettier, cspell, knip, runtime dependencies (R-PERF-2), licenses (R-REL-4),
     # generated config (R-CONF-4) and generated grammar files (R-PARSE-9).
     name: Lint and static checks
     runs-on: blacksmith-4vcpu-ubuntu-2404
@@ -113,23 +113,18 @@ jobs:
           cache: pnpm
           node-version-file: '.node-version'
       - run: pnpm install --frozen-lockfile
-      # ESLint's and Prettier's caches (both keyed on file content). A push to develop
-      # lints every file from scratch and saves the result; a pull request restores the newest
-      # one and lints only the files whose content differs. ESLint does not re-lint an unchanged
-      # file when a type it uses changed elsewhere, so a type-aware finding in such a file shows
-      # on the push after the merge, not on the pull request; `typecheck` still checks every
-      # file on every run.
+      # Prettier's cache (keyed on file content). A push to develop checks every file from
+      # scratch and saves the result; a pull request restores the newest one and checks only the
+      # files whose content differs. oxlint keeps no cache: it lints every file on every run.
       - name: Restore the lint caches
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: |
-            .eslintcache
-            node_modules/.cache/prettier
-          key: lint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.js') }}-${{ github.event.pull_request.base.sha }}
+          path: node_modules/.cache/prettier
+          key: lint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.event.pull_request.base.sha }}
           restore-keys: |
-            lint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.js') }}-
-      # Separate from `.eslintcache` so adding a word to `.cspell/*.txt` does not bust ESLint.
+            lint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      # Separate from Prettier's so adding a word to `.cspell/*.txt` does not bust it.
       - name: Restore the cspell cache
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -143,10 +138,8 @@ jobs:
         if: github.event_name == 'push'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: |
-            .eslintcache
-            node_modules/.cache/prettier
-          key: lint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.js') }}-${{ github.sha }}
+          path: node_modules/.cache/prettier
+          key: lint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
       - name: Save the cspell cache
         if: github.event_name == 'push'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0

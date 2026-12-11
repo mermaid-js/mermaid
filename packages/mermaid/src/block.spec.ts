@@ -76,7 +76,7 @@ describe('block diagrams through the public API (#558)', () => {
     expect(m.detectType('  block-beta\n  a')).toBe('block');
     expect(m.detectType('block\n  a')).toBe('block');
     expect(m.detectType('blockchain\n  a')).toBe('block');
-    expect(() => m.detectType('Block\n  a')).toThrow();
+    expect(() => m.detectType('Block\n  a')).toThrow(/No diagram type detected/);
   });
 
   it('rejects what v12 rejects, detected headers included', async () => {

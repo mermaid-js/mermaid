@@ -99,7 +99,7 @@ function routeAll(router: OVGEdgeRouter, straightLineFallback: boolean): number 
       gEdge: edge,
       ovgNodes: nodes,
       fromPort: { ...(nodes[1] as OVGNode).point },
-      toPort: { ...(nodes[nodes.length - 2] as OVGNode).point },
+      toPort: { ...(nodes.at(-2) as OVGNode).point },
     });
   }
   return totalDistance;

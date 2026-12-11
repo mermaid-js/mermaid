@@ -72,7 +72,8 @@ export interface DomHost {
 /** v12's `utils.entityDecode`: decodes entities in the element's markup, keeps tags as text. */
 export function entityDecode(html: string): string {
   const decoder = document.createElement('div');
-  decoder.innerHTML = escape(html).replace(/%26/g, '&').replace(/%23/g, '#').replace(/%3B/g, ';');
+  // One pass is the same as three: `escape` leaves no bare `%`, so no replacement makes a new one.
+  decoder.innerHTML = escape(html).replaceAll(/%(?:26|23|3B)/g, unescape);
   return unescape(decoder.textContent ?? '');
 }
 
@@ -83,9 +84,9 @@ export function dedent(text: string): string {
   if (indents) {
     // Only blanks count: a line that starts with text has no indent (as ts-dedent, v12).
     const min = Math.min(
-      ...indents.map((m) => m.length - 1 - m.slice(1).replace(/[\t ]/g, '').length)
+      ...indents.map((m) => m.length - 1 - m.slice(1).replaceAll(/[\t ]/g, '').length)
     );
-    out = out.replace(new RegExp(`\\n[\\t ]{${min}}`, 'g'), '\n');
+    out = out.replaceAll(new RegExp(`\\n[\\t ]{${min}}`, 'g'), '\n');
   }
   return out.replace(/^\r?\n/, '');
 }
@@ -94,7 +95,7 @@ export function dedent(text: string): string {
 export function elementText(el: Element): string {
   return dedent(entityDecode(el.innerHTML))
     .trim()
-    .replace(/<br\s*\/?>/gi, '<br/>');
+    .replaceAll(/<br\s*\/?>/gi, '<br/>');
 }
 
 /** The host's `--mermaid-fontFamily` on `el`, as per-call config so it is measured. */

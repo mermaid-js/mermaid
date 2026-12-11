@@ -722,8 +722,8 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
     // Parse node ID and side from key
     const parts = key.split(':');
     const nodeId = parts.slice(0, -2).join(':'); // handle IDs with colons
-    const side = parts[parts.length - 2];
-    const role = parts[parts.length - 1]; // 'src' or 'dst'
+    const side = parts.at(-2);
+    const role = parts.at(-1); // 'src' or 'dst'
     const node = nodeById.get(nodeId);
     if (!node) {
       continue;
@@ -1401,7 +1401,7 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
 
     if (foundPath.length > 4) {
       const start = foundPath[0]!;
-      const end = foundPath[foundPath.length - 1]!;
+      const end = foundPath.at(-1)!;
 
       // Find the extreme x and y values in the path (excluding start/end)
       // These represent how far we had to go to clear obstacles
@@ -1579,9 +1579,9 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
     // If the path goes A -> B -> C, and A-B-C are collinear, and B is "beyond" C, truncate B.
     // This happens if pDstAnchor (B) is on the node boundary but pDstPort (C) is slightly outside (margin).
     if (fullPoints.length >= 3) {
-      const C = fullPoints[fullPoints.length - 1]!;
-      const B = fullPoints[fullPoints.length - 2]!;
-      const A = fullPoints[fullPoints.length - 3]!;
+      const C = fullPoints.at(-1)!;
+      const B = fullPoints.at(-2)!;
+      const A = fullPoints.at(-3)!;
 
       // Check collinearity (Horizontal or Vertical)
       const isHoriz = Math.abs(A.y - B.y) < EPS && Math.abs(B.y - C.y) < EPS;
@@ -1615,7 +1615,7 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
         simplified.push(fullPoints[k]!);
         continue;
       }
-      const prev = simplified[simplified.length - 1]!;
+      const prev = simplified.at(-1)!;
       const curr = fullPoints[k]!;
       const next = fullPoints[k + 1]!;
 
@@ -1646,7 +1646,7 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
 
       simplified.push(curr);
     }
-    simplified.push(fullPoints[fullPoints.length - 1]!);
+    simplified.push(fullPoints.at(-1)!);
 
     // Create Segments
     for (let k = 0; k < simplified.length - 1; k++) {
@@ -2004,7 +2004,7 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
             return 0;
           }
           // Shorter perpendicular connector means better target-handle alignment.
-          const prev = allRoutedSegments[indices[indices.length - 2]!]!;
+          const prev = allRoutedSegments[indices.at(-2)!]!;
           return Math.abs(prev.to - prev.from);
         };
 
@@ -2162,7 +2162,9 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
     // Assign local coordinates for each cluster
     for (const cluster of clusters) {
       const usedTracks = new Set<number>();
-      cluster.forEach((s) => usedTracks.add(s.trackIndex));
+      cluster.forEach((s) => {
+        usedTracks.add(s.trackIndex);
+      });
       const trackScores = new Map<number, number>();
       cluster.forEach((s) => {
         const info = getDestInfo(s.edgeIndex);
@@ -2263,7 +2265,7 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
 
     for (let k = 0; k < lines.length; k++) {
       const line = lines[k]!;
-      const prevPt = newPoints[newPoints.length - 1]!;
+      const prevPt = newPoints.at(-1)!;
       const prevAlong = line.orient === 'vertical' ? prevPt.y : prevPt.x;
       const prevTrackCoord = line.orient === 'vertical' ? prevPt.x : prevPt.y;
       const nextLine = lines[k + 1]!;
@@ -2293,7 +2295,7 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
     }
 
     // Ensure we end at pDstPort to protect the last anchor from being eaten by the renderer's intersection logic
-    const last = newPoints[newPoints.length - 1]!;
+    const last = newPoints.at(-1)!;
     if (Math.abs(last.x - pDstPort.x) > EPS || Math.abs(last.y - pDstPort.y) > EPS) {
       newPoints.push(pDstPort);
     }
@@ -2309,7 +2311,7 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
     }
     for (let k = 1; k < newPoints.length; k++) {
       const p = newPoints[k]!;
-      const prev = filtered[filtered.length - 1]!;
+      const prev = filtered.at(-1)!;
       if (Math.abs(p.x - prev.x) > EPS || Math.abs(p.y - prev.y) > EPS) {
         filtered.push(p);
       }
@@ -2388,7 +2390,7 @@ export function routeEdgesOrthogonal(data: LayoutData, direction?: string): Layo
       pts[0] = nodeBoundaryClamp(pts[0]!, src);
     }
     if (dst) {
-      pts[pts.length - 1] = nodeBoundaryClamp(pts[pts.length - 1]!, dst);
+      pts[pts.length - 1] = nodeBoundaryClamp(pts.at(-1)!, dst);
     }
   }
 

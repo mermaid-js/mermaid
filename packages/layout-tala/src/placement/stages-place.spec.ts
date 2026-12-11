@@ -87,6 +87,8 @@ describe('placementPlace', () => {
   });
 
   it('rejects a missing graph (TestPlaceRejectsNilGraph)', () => {
-    expect(() => placementPlace(newRunContext('Test'), undefined, 1)).toThrow();
+    expect(() => placementPlace(newRunContext('Test'), undefined, 1)).toThrow(
+      /Place requires a graph/
+    );
   });
 });

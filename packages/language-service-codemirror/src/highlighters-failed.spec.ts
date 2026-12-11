@@ -36,7 +36,9 @@ const highlighter = tagHighlighter([
 
 function spans(text: string, tree: Tree): string[] {
   const out: string[] = [];
-  highlightTree(tree, highlighter, (from, to, cls) => out.push(`${text.slice(from, to)}:${cls}`));
+  highlightTree(tree, highlighter, (from, to, cls) => {
+    out.push(`${text.slice(from, to)}:${cls}`);
+  });
   return out;
 }
 

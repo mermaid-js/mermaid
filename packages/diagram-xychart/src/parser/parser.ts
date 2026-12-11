@@ -419,7 +419,7 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
       this.take();
       points.push(this.point());
     }
-    const lastLabelled = points[points.length - 1]?.label !== undefined;
+    const lastLabelled = points.at(-1)?.label !== undefined;
     this.expect(
       [T.SquareBracesEnd],
       lastLabelled ? [NEXT_VALUE, CLOSE] : [POINT_LABEL, NEXT_VALUE, CLOSE]
@@ -560,7 +560,7 @@ function buildModel(
       if (n.orientation !== undefined) orientation = orientationOf(n.orientation);
     } else if (n.type === 'Title') title = n;
     else if (n.type === 'AccTitle') accTitle = n.text;
-    else if (n.type === 'AccDescr') accDescr = n.text.replace(/\n\s+/g, '\n');
+    else if (n.type === 'AccDescr') accDescr = n.text.replaceAll(/\n\s+/g, '\n');
     else if (n.type === 'Axis') axisStatement(b, n);
     else {
       const points = n.points.map((p) => ({ value: Number(p.value), label: p.label ?? '' }));

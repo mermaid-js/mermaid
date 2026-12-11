@@ -85,7 +85,9 @@ export function contextFor(
     units: pxProfile,
     theme: t,
     layout: (graph) => engine(graph, { config: resolved }),
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
     warnings,
   };
 }

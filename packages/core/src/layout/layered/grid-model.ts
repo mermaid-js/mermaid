@@ -89,7 +89,8 @@ export function growOnGrid(
       nodes.some((n, i) => n !== current.nodes[i]) ||
       groups.some((g, i) => g !== current.groups[i]);
     if (!grew) break;
-    current = { ...current, nodes, groups };
+    // Only nodes and groups change between passes; the rest is still `graph`'s.
+    current = { ...graph, nodes, groups };
     model = rerun(current);
   }
   placeTitles(current, model, grid);
@@ -318,12 +319,12 @@ export function ontoCells(grid: number, points: RoutePoint[], from: Side, to: Si
   };
   const pts = points.map((p) => ({ ...p }));
   pts[0] = out(pts[0]!, from);
-  pts[pts.length - 1] = out(pts[pts.length - 1]!, to);
+  pts[pts.length - 1] = out(pts.at(-1)!, to);
   const kept: RoutePoint[] = [];
   for (const p of pts) {
-    const last = kept[kept.length - 1];
+    const last = kept.at(-1);
     if (last && last.x === p.x && last.y === p.y) continue;
-    const before = kept[kept.length - 2];
+    const before = kept.at(-2);
     if (
       last &&
       before &&

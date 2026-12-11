@@ -31,7 +31,7 @@ function statementIds(ast: AstNode | undefined, types: readonly string[], out: A
 function titleId(ast: AstNode | undefined): string | undefined {
   const titles: AstNode[] = [];
   statementIds(ast, ['Title'], titles);
-  const last = titles.at(-1) as (AstNode & { text?: string }) | undefined;
+  const last: (AstNode & { text?: string }) | undefined = titles.at(-1);
   return last?.text ? last.id : undefined;
 }
 

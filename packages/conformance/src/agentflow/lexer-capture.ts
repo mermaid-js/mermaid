@@ -16,12 +16,12 @@ import {
 export const LONE_PERCENT = /(?<!%)%(?!%)|(?<!%)%(?=%%\{)|(?<=\}%%)%(?!%)/g;
 
 /** D463: `source` with every lone `%` written as `!`. */
-export const percentAsBang = (source: string): string => source.replace(LONE_PERCENT, '!');
+export const percentAsBang = (source: string): string => source.replaceAll(LONE_PERCENT, '!');
 
 /** D691: `source` with every comment line before its header cut down to the `%%`. */
 export function cutHeaderComments(source: string): string {
   const [head, rest] = splitAtHeader(source);
-  return head.replace(/%%(?!\{)[^\r\n]*/g, '%%') + rest;
+  return head.replaceAll(/%%(?!\{)[^\r\n]*/g, '%%') + rest;
 }
 
 export const tokensCapture: TokensCapture = {

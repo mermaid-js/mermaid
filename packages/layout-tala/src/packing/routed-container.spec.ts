@@ -227,8 +227,20 @@ describe('binPackCanUseRoutedContainerBox', () => {
   describe('fails closed for unsafe shapes (TestBinPackCanUseRoutedContainerBoxFailsClosedForUnsafeShapes)', () => {
     const cases: [string, string, ((n: Node) => void) | undefined][] = [
       ['curved', 'Oval', undefined],
-      ['3d', 'Square', (n) => (n.is3D = true)],
-      ['multiple', 'Square', (n) => (n.isMultiple = true)],
+      [
+        '3d',
+        'Square',
+        (n) => {
+          n.is3D = true;
+        },
+      ],
+      [
+        'multiple',
+        'Square',
+        (n) => {
+          n.isMultiple = true;
+        },
+      ],
       ['non-container shape', 'Image', undefined],
     ];
     for (const [name, shapeType, configure] of cases) {

@@ -141,7 +141,9 @@ describe('compound_test.go', () => {
           n.topLeft = newPoint(4000, 100);
           addNewNodeToContainer(g, undefined, n);
         } else {
-          for (const e of [...g.edges]) {
+          // `disconnect` changes `g.edges`: walk a copy.
+          const edges = [...g.edges];
+          for (const e of edges) {
             if (e.from === children[0] && e.to === children[1]) disconnect(g, e);
           }
         }

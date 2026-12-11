@@ -67,7 +67,7 @@ describe('radar language facet', () => {
       'radar-beta\n  title Skills\n  axis A["Alpha"], B\n  curve c{A: 1, B: 2} %% c\n  showLegend false\n  accDescr: x\n';
     const result = radarLanguage.parse(text, { keepTokens: true });
     expect(result.diagnostics).toEqual([]);
-    const kinds = [...result.tokens!.kind.slice(0, result.tokens!.length)];
+    const kinds = [...result.tokens!.kind.subarray(0, result.tokens!.length)];
     expect(kinds.map((k) => radarLanguage.categories[k])).not.toContain(undefined);
     expect(result.symbols.map((s) => `${s.kind}:${s.role}:${s.name}`)).toEqual([
       'axis:def:A',

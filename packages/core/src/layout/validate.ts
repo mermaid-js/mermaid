@@ -196,7 +196,7 @@ function checkEdgeEnds(c: Check, e: LayoutGraph['edges'][number]): void {
   const points = c.model.edges.get(e.id)!.points;
   if (!meets(c, e.source, e.border?.source, points[0]!))
     c.problems.push(`edge '${e.id}' does not start at its source`);
-  if (!meets(c, e.target, e.border?.target, points[points.length - 1]!))
+  if (!meets(c, e.target, e.border?.target, points.at(-1)!))
     c.problems.push(`edge '${e.id}' does not end at its target`);
 }
 
@@ -417,7 +417,7 @@ function walkTitleCrossings(
  * `layoutTitles` so checking crossings is linear-ish in groups + route points.
  */
 export function countTitleCrossings(graph: LayoutGraph, model: LayoutModel): number[] {
-  const counts = new Array<number>(graph.groups.length).fill(0);
+  const counts = Array<number>(graph.groups.length).fill(0);
   walkTitleCrossings(graph, model, (gi) => {
     counts[gi]!++;
   });
@@ -499,8 +499,8 @@ export function countCrossings(model: LayoutModel): number {
     const a = routes[i]!;
     for (let j = i + 1; j < routes.length; j++) {
       const b = routes[j]!;
-      const ends = [a[0]!, a[a.length - 1]!];
-      if (ends.some((p) => same(p, b[0]!) || same(p, b[b.length - 1]!))) continue;
+      const ends = [a[0]!, a.at(-1)!];
+      if (ends.some((p) => same(p, b[0]!) || same(p, b.at(-1)!))) continue;
       let hit = false;
       for (let s = 0; s + 1 < a.length && !hit; s++) {
         for (let t = 0; t + 1 < b.length && !hit; t++)

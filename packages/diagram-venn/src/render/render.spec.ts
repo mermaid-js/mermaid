@@ -36,7 +36,7 @@ function texts(svg: string): { cls: string; id?: string; fill?: string; text: st
       cls: attr('class') ?? '',
       id: attr('data-id'),
       fill: attr('fill'),
-      text: m[2]!.replace(/<[^>]+>/g, ''),
+      text: m[2]!.replaceAll(/<[^>]+>/g, ''),
     };
   });
 }
@@ -142,7 +142,7 @@ describe('label markup (D710, spec #1333 T5)', () => {
   const textWith = (svg: string, word: string): string =>
     [...svg.matchAll(/<text\b[^>]*>.*?<\/text>/g)]
       .map((m) => m[0])
-      .find((t) => t.replace(/<[^>]+>/g, '').includes(word)) ?? '';
+      .find((t) => t.replaceAll(/<[^>]+>/g, '').includes(word)) ?? '';
 
   it('lays a set, union or text-node label in backticks out as markdown, without them', async () => {
     const { svg } = await render('nightly-check/markdown-labels');
@@ -153,7 +153,7 @@ describe('label markup (D710, spec #1333 T5)', () => {
     );
     // The characters drawn; a text node's `data-id` keeps its text as written.
     for (const word of ['bold', 'both', 'italic'])
-      expect(textWith(svg, word).replace(/<[^>]+>/g, '')).not.toMatch(/`|\*/);
+      expect(textWith(svg, word).replaceAll(/<[^>]+>/g, '')).not.toMatch(/`|\*/);
   });
 
   it('keeps markdown syntax literal in any other label, and draws its tags and breaks', async () => {

@@ -47,7 +47,9 @@ function start(dir: string, env: Record<string, string> = {}): Promise<Server> {
       resolve({ origin: m[1], close: () => void child.kill() });
     };
     child.stdout!.on('data', read);
-    child.stderr!.on('data', (c: Buffer) => (output += c.toString()));
+    child.stderr!.on('data', (c: Buffer) => {
+      output += c.toString();
+    });
     child.on('exit', (code) => {
       clearTimeout(timer);
       reject(new Error(`the SSR server exited (${String(code)}):\n${output}`));

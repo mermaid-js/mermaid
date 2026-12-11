@@ -74,9 +74,9 @@ function stacked(parts: readonly PlacedLabel[]): LabelBox & { readonly width: nu
   const baselines: number[] = [];
   let top = 0;
   for (const { text } of parts) {
-    text.lines.forEach((_, i) =>
-      baselines.push(top + (text.baselines?.[i] ?? i * text.lineHeight + text.baseline))
-    );
+    text.lines.forEach((_, i) => {
+      baselines.push(top + (text.baselines?.[i] ?? i * text.lineHeight + text.baseline));
+    });
     top += text.height;
   }
   return {

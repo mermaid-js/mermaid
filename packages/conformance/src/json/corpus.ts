@@ -22,7 +22,7 @@ export async function jsonCorpus(): Promise<CorpusItem[]> {
     ...items,
     ...items.map((item) => ({
       id: `${item.id} (CRLF)`,
-      source: item.source.replace(/\n/g, '\r\n'),
+      source: item.source.replaceAll('\n', '\r\n'),
     })),
   ];
 }

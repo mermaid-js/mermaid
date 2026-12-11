@@ -49,7 +49,7 @@ export function isDocsPath(path: string): boolean {
   return path.endsWith('.md') || DOCS_ROOTS.some((root) => path.startsWith(`${root}/`));
 }
 
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The folders a docs file is in, below the docs root: code may read a whole folder. */
 function foldersBelowDocsRoot(path: string): string[] {
@@ -82,14 +82,20 @@ export function codeReferencePattern(path: string): string {
 /** Above this many files the changed-file list is replaced by `.`, as `pnpm lint` runs it. */
 const MAX_LINT_FILES = 2000;
 
+/** Files that change what oxlint reports for every file: then it lints the whole tree. */
+const LINT_CONFIG = /^(oxlint\.config\.ts|oxlint-suppressions\.json|tools\/eslint-plugin\/)/;
+
 /**
- * The arguments for ESLint and Prettier. ESLint gets the script files (it reports any other
- * explicit file as unmatched); Prettier gets every file and skips what it cannot parse
+ * The arguments for oxlint and Prettier. oxlint gets the script files, or `.` when the push
+ * changes the lint configuration; Prettier gets every file and skips what it cannot parse
  * (`--ignore-unknown`). Both still apply their own ignore lists, as `pnpm lint` does.
  */
-export function lintTargets(files: readonly string[]): { eslint: string[]; prettier: string[] } {
-  if (files.length > MAX_LINT_FILES) return { eslint: ['.'], prettier: ['.'] };
-  return { eslint: files.filter((file) => SCRIPT_FILE.test(file)), prettier: [...files] };
+export function lintTargets(files: readonly string[]): { oxlint: string[]; prettier: string[] } {
+  if (files.length > MAX_LINT_FILES) return { oxlint: ['.'], prettier: ['.'] };
+  const oxlint = files.some((file) => LINT_CONFIG.test(file))
+    ? ['.']
+    : files.filter((file) => SCRIPT_FILE.test(file));
+  return { oxlint, prettier: [...files] };
 }
 
 const CSPELL_FILE = /^(packages\/.+\.ts|tools\/.+\.[jt]s)$/;

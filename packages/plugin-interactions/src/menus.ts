@@ -141,7 +141,8 @@ function place(menu: HTMLElement, anchor: Element): void {
 /** Removes the menus right after `svg`: its own from an earlier bind, or a replaced svg's. */
 function removeMenusAfter(svg: Element): void {
   let next = svg.nextElementSibling;
-  while (next?.hasAttribute(MARK)) {
+  while (next) {
+    if (!next.hasAttribute(MARK)) break;
     const after = next.nextElementSibling;
     next.remove();
     next = after;
@@ -215,7 +216,9 @@ export const menus = defineFeature<MenuState>({
             const style = (a as HTMLElement).style as CSSStyleDeclaration | undefined;
             if (style) {
               style.cursor = 'pointer';
-              scope.onTeardown(() => (style.cursor = ''));
+              scope.onTeardown(() => {
+                style.cursor = '';
+              });
             }
             scope.listen(a, 'click', toggle);
           }

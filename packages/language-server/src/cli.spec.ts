@@ -18,9 +18,9 @@ const VERSION = (
 const exitWithin = (exited: Promise<number | null>, ms: number): Promise<number | null> =>
   Promise.race([
     exited,
-    new Promise<never>((_, fail) =>
-      setTimeout(() => fail(new Error(`the server still runs ${ms} ms after stdin ended`)), ms)
-    ),
+    new Promise<never>((_, fail) => {
+      setTimeout(() => fail(new Error(`the server still runs ${ms} ms after stdin ended`)), ms);
+    }),
   ]);
 
 describe('mermaid-language-server lifecycle', () => {

@@ -161,7 +161,7 @@ export function initializeByGraphDistance(ctx: RunContext, graph: Graph): boolea
     (a, b) => (graph.nodes[a]?.edges.length ?? 0) > (graph.nodes[b]?.edges.length ?? 0)
   );
   const occupiedCells = new Set<string>();
-  const points: Point[] = new Array<Point>(n);
+  const points: Point[] = Array.from<Point>({ length: n });
   for (const i of order) {
     const tx = (x[i] as number) * 2 + n;
     const ty = (y[i] as number) * 2 + n;
@@ -169,6 +169,8 @@ export function initializeByGraphDistance(ctx: RunContext, graph: Graph): boolea
     occupiedCells.add(`${best[0]},${best[1]}`);
     points[i] = newPoint(best[0], best[1]);
   }
-  graph.nodes.forEach((node, i) => (node.topLeft = points[i]));
+  graph.nodes.forEach((node, i) => {
+    node.topLeft = points[i];
+  });
   return true;
 }

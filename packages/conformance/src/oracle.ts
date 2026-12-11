@@ -77,12 +77,13 @@ interface MermaidV12 {
 
 const identityPurify = {
   sanitize: (text: unknown) => text,
-  addHook() {},
-  removeHook() {},
-  removeHooks() {},
-  removeAllHooks() {},
-  setConfig() {},
-  clearConfig() {},
+  // DOMPurify's hook and config calls change nothing when sanitising is the identity.
+  addHook: () => undefined,
+  removeHook: () => undefined,
+  removeHooks: () => undefined,
+  removeAllHooks: () => undefined,
+  setConfig: () => undefined,
+  clearConfig: () => undefined,
   isSupported: true,
 };
 

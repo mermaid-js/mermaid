@@ -60,7 +60,9 @@ describe('xyChartOptions', () => {
         xAxis: 3,
         yAxis: { tickLength: [] },
       },
-      (w) => warnings.push(w)
+      (w) => {
+        warnings.push(w);
+      }
     );
     expect(warnings.map((w) => [w.code, w.path])).toEqual([
       [XYCHART_CONFIG_INVALID, 'xyChart.width'],

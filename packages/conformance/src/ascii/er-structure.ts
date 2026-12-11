@@ -201,7 +201,7 @@ export function stripMarks(
   return { text: grid.map((r) => r.join('')).join('\n'), ends, kinds: kinds.sort() };
 }
 
-const squash = (s: string) => s.replace(/\s+/g, '');
+const squash = (s: string) => s.replaceAll(/\s+/g, '');
 const WORD = /[\p{L}\p{N}]/u;
 
 /**

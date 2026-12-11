@@ -17,13 +17,15 @@ const svgOf = async (source: string, config?: InitializeConfig): Promise<string>
 
 /** The text of every `<text>`, tags stripped. */
 const texts = (svg: string): string[] =>
-  [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map((t) => t[1]!.replace(/<[^>]+>/g, ''));
+  [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map((t) =>
+    t[1]!.replaceAll(/<[^>]+>/g, '')
+  );
 
 /** Whether a `<text>` whose text is `want` draws bold and italic runs. */
 const emphasised = (svg: string, want: string): boolean =>
   [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].some(
     (t) =>
-      t[1]!.replace(/<[^>]+>/g, '') === want &&
+      t[1]!.replaceAll(/<[^>]+>/g, '') === want &&
       t[1]!.includes('font-weight="bold"') &&
       t[1]!.includes('font-style="italic"')
   );
@@ -31,7 +33,7 @@ const emphasised = (svg: string, want: string): boolean =>
 const BOLD = /font-weight="bold"/;
 const ALWAYS_ON: readonly (readonly [string, InitializeConfig])[] = [
   ['globally', { markdownAlwaysOn: true }],
-  ['in the flowchart section', { flowchart: { markdownAlwaysOn: true } } as InitializeConfig],
+  ['in the flowchart section', { flowchart: { markdownAlwaysOn: true } }],
 ];
 
 /** Every flowchart label kind, written plain with an emphasis pair. */

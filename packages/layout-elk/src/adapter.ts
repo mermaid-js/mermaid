@@ -633,7 +633,7 @@ function pointAlong(points: Point[], along: number): Point {
     }
     left -= len;
   }
-  return points[points.length - 1]!;
+  return points.at(-1)!;
 }
 
 const near = (r: Rect, p: Point, slack = 1): boolean =>
@@ -865,7 +865,7 @@ function portsOf(
   const named = placedByElk ? e.sides : undefined;
   return {
     source: named?.source ?? sideOf(rects.get(e.source)!, points[0]!),
-    target: named?.target ?? sideOf(rects.get(e.target)!, points[points.length - 1]!),
+    target: named?.target ?? sideOf(rects.get(e.target)!, points.at(-1)!),
   };
 }
 

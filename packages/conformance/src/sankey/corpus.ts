@@ -37,7 +37,7 @@ export const directiveMidLine = (src: string): string =>
   );
 
 /** Every line break doubled: v12's `prepareTextForParsing` collapsed the blank lines. */
-export const blankLines = (src: string): string => body(src, (b) => b.replace(/\n/g, '\n\n'));
+export const blankLines = (src: string): string => body(src, (b) => b.replaceAll('\n', '\n\n'));
 
 /** The generated variants of each gate source, by id suffix. */
 export const VARIANTS: readonly Variant[] = [

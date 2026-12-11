@@ -88,7 +88,7 @@ function firstTwoCaptions(
     const target = e.to === parent;
     const caption = positionArrowheadLabel(e, target, points);
     if (caption === undefined || caption.width <= 0 || caption.height <= 0) return undefined;
-    const port = (target ? points[points.length - 1] : points[0]) as Point;
+    const port = (target ? points.at(-1) : points[0]) as Point;
     if (first === undefined) first = { caption, port, parent };
     else return [first, { caption, port, parent }];
   }

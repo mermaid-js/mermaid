@@ -65,7 +65,7 @@ function target(el: Element): { path: string; folded: boolean } | undefined {
 const plain = (path: string): string =>
   path
     .trim()
-    .replace(/\["([A-Za-z_$][\w$]*)"\]/g, '.$1')
+    .replaceAll(/\["([A-Za-z_$][\w$]*)"\]/g, '.$1')
     .replace(/^\.|^\$\./, '');
 
 /** A fold statement on a line of its own, YAML quotes and blanks allowed: the path and the view. */
@@ -300,7 +300,7 @@ export function toggled(
     }
   }
   const removed: string[] = [];
-  const stripped = source.replace(STATEMENT, (text, named: string, view: string) => {
+  const stripped = source.replaceAll(STATEMENT, (text, named: string, view: string) => {
     if (plain(named) !== plain(path)) return text;
     removed.push(view);
     return '';

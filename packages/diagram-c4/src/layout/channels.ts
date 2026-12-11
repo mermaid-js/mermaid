@@ -61,7 +61,7 @@ function lanesOf(edges: number[], ports: readonly number[]): number[] {
   const out = new Set<number>(ports);
   if (sorted.length) {
     out.add(sorted[0]! - M.lane);
-    out.add(sorted[sorted.length - 1]! + M.lane);
+    out.add(sorted.at(-1)! + M.lane);
   }
   for (let i = 1; i < sorted.length; i++) out.add((sorted[i - 1]! + sorted[i]!) / 2);
   return [...out].sort((p, q) => p - q);
@@ -282,7 +282,9 @@ export function channelPath(ground: Ground, work: Budget): Channel | undefined {
     search.heap.push(0, s);
   }
   const goal = new Map<number, number>();
-  ends.forEach((p, k) => goal.set(node(p) * 4 + wayOf(-p.dx, -p.dy), k));
+  ends.forEach((p, k) => {
+    goal.set(node(p) * 4 + wayOf(-p.dx, -p.dy), k);
+  });
   while (search.heap.size) {
     work.charge(1);
     if (work.done) return undefined;

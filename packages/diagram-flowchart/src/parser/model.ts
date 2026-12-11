@@ -207,7 +207,11 @@ export function destructLink(end: string, start?: string): LinkInfo {
   return startInfo;
 }
 
-const INTERNAL_METADATA_KEYS = ['laneRole', 'laneIndex', 'drawnExtent'];
+const INTERNAL_METADATA_KEYS: ReadonlySet<string> = new Set([
+  'laneRole',
+  'laneIndex',
+  'drawnExtent',
+]);
 
 /** What one mention of a vertex sets. */
 export type VertexParts = FlowVertexParts;
@@ -259,8 +263,9 @@ export class FlowBuilder extends FlowBuilderBase<
     const { data } = parts;
     let doc: YamlMap | undefined;
     if (data !== undefined && isYamlMap(data)) {
-      doc = { ...data };
-      for (const key of INTERNAL_METADATA_KEYS) delete doc[key];
+      doc = Object.fromEntries(
+        Object.entries(data).filter(([key]) => !INTERNAL_METADATA_KEYS.has(key))
+      );
     }
 
     const subgraph = this.subgraphById.get(id);

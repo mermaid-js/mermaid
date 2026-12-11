@@ -87,7 +87,7 @@ export function eventModelingLexerInput(src: string): MappedText {
   m = replaceMapped(
     m,
     /<(\w+)([^>]*)>/g,
-    (_, tag = '', attrs = '') => '<' + tag + attrs.replace(/="([^"]*)"/g, "='$1'") + '>'
+    (_, tag = '', attrs = '') => '<' + tag + attrs.replaceAll(/="([^"]*)"/g, "='$1'") + '>'
   );
   const fm = FRONT_MATTER.exec(m.text);
   if (fm) m = sliceMapped(m, fm[0].length);

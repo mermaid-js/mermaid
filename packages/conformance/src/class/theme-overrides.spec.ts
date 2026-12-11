@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { contrastRatio, parseColor } from '@mermaid-js/core/theme';
 import { classDiagram } from '@mermaid-js/diagram-class';
-import { createMermaid, type InitializeConfig } from 'mermaid';
+import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../corpus.ts';
 import { hex } from '../hex.ts';
@@ -101,7 +101,7 @@ describe('the class relation-label tag (#1327)', () => {
       deterministic: true,
       output: { cssVariables: false },
       ...(themeVariables && { themeVariables }),
-    } as InitializeConfig);
+    });
     return (await m.render('tag1327', source)).svg;
   };
   const tags = (svg: string) => {

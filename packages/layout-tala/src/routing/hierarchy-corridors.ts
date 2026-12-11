@@ -102,8 +102,8 @@ function shorterWithSameEnds(e: Edge, points: readonly Point[]): boolean {
   return (
     sameRouteDirection(old[0] as Point, old[1] as Point, points[0] as Point, points[1] as Point) &&
     sameRouteDirection(
-      old[old.length - 2] as Point,
-      old[old.length - 1] as Point,
+      old.at(-2) as Point,
+      old.at(-1) as Point,
       points[n - 2] as Point,
       points[n - 1] as Point
     )

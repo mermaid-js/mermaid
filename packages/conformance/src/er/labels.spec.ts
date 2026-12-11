@@ -57,8 +57,8 @@ const drawnTexts = (svg: string): string =>
   [...svg.matchAll(/<text\b[^>]*>(.*?)<\/text>/gs)]
     .map((m) =>
       (m[1] ?? '')
-        .replace(/<tspan\b[^>]*\sx="[^"]*"[^>]*>/g, ' ')
-        .replace(/<[^>]+>/g, '')
+        .replaceAll(/<tspan\b[^>]*\sx="[^"]*"[^>]*>/g, ' ')
+        .replaceAll(/<[^>]+>/g, '')
         .trim()
     )
     .join('\n');

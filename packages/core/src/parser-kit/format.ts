@@ -9,7 +9,7 @@ import type { Range } from './positions.ts';
 function snippet(src: string, lines: LineIndex, range: Range, gutter: number): string[] {
   const { line, column } = lines.position(range.start);
   const start = lines.offset(line, 0);
-  const text = src.slice(start, lines.offset(line, Number.MAX_SAFE_INTEGER)).replace(/\t/g, ' ');
+  const text = src.slice(start, lines.offset(line, Number.MAX_SAFE_INTEGER)).replaceAll('	', ' ');
   const width = Math.max(1, Math.min(range.end, start + text.length) - range.start);
   const no = String(line + 1).padStart(gutter);
   return [`${no} | ${text}`, `${' '.repeat(gutter)} | ${' '.repeat(column)}${'^'.repeat(width)}`];

@@ -93,7 +93,7 @@ function parseBoxCandidate(str: string): { color: string; title: string | undefi
 
 export async function patchSequenceOracle(mermaid: MermaidV12): Promise<void> {
   const probe = await mermaid.mermaidAPI.getDiagramFromText('sequenceDiagram\n  A->>B: x');
-  const proto = Object.getPrototypeOf(probe.db as object) as SequenceDbPrototype;
+  const proto = Object.getPrototypeOf(probe.db) as SequenceDbPrototype;
   proto.parseBoxData = function (this: SequenceDbPrototype, str: string) {
     const parsed = parseBoxCandidate(str);
     const valid = supportsColor(parsed.color);

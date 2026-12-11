@@ -21,7 +21,7 @@ async function renderGrown(src: string, dw: number, dh: number): Promise<string>
   const pre = preprocess(src);
   const resolved = resolveConfig(CORE_DEFAULTS, {}, undefined, [], {
     flowchart: flowchartConfigDefaults,
-  } as never);
+  });
   const theme = createTheme(await loadTheme('default'), { diagram: diagramTheme });
   const grow: LayoutEngine = (graph) => {
     const out = layered(graph);

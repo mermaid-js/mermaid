@@ -111,7 +111,7 @@ function esc(name: string): string {
   for (let i = 0; i < name.length; i++) {
     const c = name.charCodeAt(i);
     if (c === PERCENT || c === GT || c === AT || c === HASH) {
-      return name.replace(/[%>@#]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+      return name.replaceAll(/[%>@#]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
     }
   }
   return name;

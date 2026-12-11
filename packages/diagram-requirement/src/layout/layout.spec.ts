@@ -280,9 +280,9 @@ describe('the graph', () => {
     const plain = lay(src);
     for (const config of [{ requirement: { curve: 'bogus' } }, { curve: 'bogus' }]) {
       const codes: string[] = [];
-      const bogus = lay(src, config as unknown as MermaidConfig, tableMeasurer, theme, (w) =>
-        codes.push(w.code)
-      );
+      const bogus = lay(src, config as unknown as MermaidConfig, tableMeasurer, theme, (w) => {
+        codes.push(w.code);
+      });
       expect(bogus.layout.requirement!.curve).toBe(plain.layout.requirement!.curve);
       expect(bogus.graph.routing).toBe(plain.graph.routing);
       expect(codes.filter((c) => c === 'CURVE_UNKNOWN')).toHaveLength(1);

@@ -50,7 +50,7 @@ describe('flowchart language facet: parse, categories, namespaces', () => {
 
   it('gives every token of the parse a category', () => {
     const { tokens } = flowchartLanguage.parse(text, { keepTokens: true });
-    const kinds = [...tokens!.kind.slice(0, tokens!.length)];
+    const kinds = [...tokens!.kind.subarray(0, tokens!.length)];
     const named = kinds.map((k) => flowchartLanguage.categories[k]);
     expect(named).not.toContain(undefined);
     // `flowchart`, `subgraph` and `end` are keywords; `-->` is an operator.

@@ -96,7 +96,7 @@ function titleAt(text: string, from: number): string {
   if (!isQuote(quote)) return text.slice(from, from + 40);
   let end = from + 1;
   while (end < text.length && text[end] !== quote) end += text[end] === '\\' ? 2 : 1;
-  return text.slice(from + 1, end).replace(/\\(.)/g, '$1');
+  return text.slice(from + 1, end).replaceAll(/\\(.)/g, '$1');
 }
 
 /** Advance past `.each`/`.for` optional type arguments and table argument. */

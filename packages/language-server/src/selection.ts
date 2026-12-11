@@ -27,7 +27,7 @@ export function selectionChain(doc: DocumentSnapshot, offset: number): Range[] {
   candidates.sort((a, b) => a.end - a.start - (b.end - b.start) || a.start - b.start);
   const chain: Range[] = [];
   for (const r of candidates) {
-    const last = chain[chain.length - 1];
+    const last = chain.at(-1);
     if (!last || strictlyHolds(r, last)) chain.push(r);
   }
   return chain;

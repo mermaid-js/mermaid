@@ -67,7 +67,7 @@ function locks(g: Graph, guard: RouteWorkGuard): Locks {
     guard.step();
     if (e.points.length < 2) continue;
     fixedPoints.add(e.points[0] as Point);
-    fixedPoints.add(e.points[e.points.length - 1] as Point);
+    fixedPoints.add(e.points.at(-1) as Point);
     let locked =
       e.isCurve ||
       isLoop(e) ||

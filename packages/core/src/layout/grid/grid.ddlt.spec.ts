@@ -136,7 +136,12 @@ describe('grid: DDLT checks on generated graphs', () => {
     (name, graph) => {
       const codes: string[] = [];
       const config = {} as ResolvedConfig;
-      const model = grid(graph, { config, warn: (w) => codes.push(w.code) });
+      const model = grid(graph, {
+        config,
+        warn: (w) => {
+          codes.push(w.code);
+        },
+      });
       const spent = codes.includes('GRID_ROUTE_BUDGET_EXHAUSTED');
       expect(spent).toBe(name.startsWith('random 2,000 nodes'));
       if (!spent) expect(boxCrossings(graph, model)).toEqual([]);

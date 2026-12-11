@@ -4,7 +4,7 @@ import { diagramData } from './index.ts';
 
 describe('examples', () => {
   it('should have examples for each diagram', () => {
-    const skippedDiagrams = [
+    const skippedDiagrams = new Set([
       // These diagrams have no examples
       'error',
       'info',
@@ -22,10 +22,10 @@ describe('examples', () => {
       // v13 diagram types without entries in @mermaid-js/examples yet
       'c4beta',
       'zenuml',
-    ];
+    ]);
     const diagrams = mermaid
       .getRegisteredDiagramsMetadata()
-      .filter((d) => !skippedDiagrams.includes(d.id));
+      .filter((d) => !skippedDiagrams.has(d.id));
     expect(diagrams.length).toBeGreaterThan(0);
     for (const diagram of diagrams) {
       const data = diagramData.find((d) => d.id === diagram.id);

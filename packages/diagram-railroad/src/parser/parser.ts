@@ -65,7 +65,14 @@ export const RULE_SYMBOL = 'rule';
 
 const TEXT = [T.Title, T.AccTitle, T.AccDescr];
 /** What ends an alternative: found where an element should start, the alternative is empty. */
-const EMPTY_ENDS = [T.Pipe, T.Slash, T.Semi, T.RParen, T.RBracket, T.RBrace];
+const EMPTY_ENDS: ReadonlySet<number> = new Set([
+  T.Pipe,
+  T.Slash,
+  T.Semi,
+  T.RParen,
+  T.RBracket,
+  T.RBrace,
+]);
 
 /** What a token before a missing element needs, where it is not an alternative's start. */
 const OPERAND: Readonly<Record<number, string>> = {
@@ -330,7 +337,7 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
       if (operand) return operand;
       if (this.defines.includes(before))
         return `a rule needs a definition after \`${this.raw(this.i - 1)}\``;
-      if (EMPTY_ENDS.includes(k) || this.startsRule()) return 'an alternative cannot be empty';
+      if (EMPTY_ENDS.has(k) || this.startsRule()) return 'an alternative cannot be empty';
     }
     if (TEXT.includes(k)) {
       return `\`${TEXTS[k]?.word ?? 'title'}\` goes on its own line after \`${this.headerWord}\`, before the rules`;

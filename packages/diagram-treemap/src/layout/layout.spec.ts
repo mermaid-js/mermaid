@@ -314,7 +314,9 @@ describe('layoutTreemap', () => {
   });
 
   it('extracts inline boxes once per label across full treemap layout', () => {
-    const box = vi.fn(() => ({
+    const box = vi.fn<
+      () => { width: number; height: number; baseline: number; node: { tag: 'g' } }
+    >(() => ({
       width: 20,
       height: 14,
       baseline: 11,

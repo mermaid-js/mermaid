@@ -61,7 +61,9 @@ describe('withConfigPins', () => {
   };
   const run = (pins: unknown, g: LayoutGraph = graph) => {
     const warnings: { code: string; message: string }[] = [];
-    const out = withConfigPins(g, { tala: { pins } }, (w) => warnings.push(w));
+    const out = withConfigPins(g, { tala: { pins } }, (w) => {
+      warnings.push(w);
+    });
     return { out, warnings };
   };
 
@@ -119,7 +121,9 @@ describe('withConfigPins with idsOf', () => {
     const out = withConfigPins(
       g,
       { tala: { pins: { A: { x: 0, y: 0 } } } },
-      (w) => warnings.push(w.code),
+      (w) => {
+        warnings.push(w.code);
+      },
       (id) => [`c:${id}`]
     );
     expect(out.nodes[0]!.pin).toEqual({ x: 40, y: 20 });

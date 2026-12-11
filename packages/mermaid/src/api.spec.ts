@@ -46,6 +46,11 @@ function thrown(f: () => unknown): MermaidError {
   throw new Error('expected a throw');
 }
 
+/** What a {@link NotLoadedError} names as missing; `undefined` for any other error. */
+function missingOf(e: MermaidError): NotLoadedError['missing'] | undefined {
+  return e instanceof NotLoadedError ? e.missing : undefined;
+}
+
 describe('render (R-API-1, R-COMPAT-5)', () => {
   it('renders a flowchart to an svg string with its type, size and warnings', async () => {
     const result = await render('bench-probe', FLOW);
@@ -182,7 +187,7 @@ describe('prepare and renderSync (R-API-2)', () => {
     const e = thrown(() => m.renderSync(FLOW));
     expect(e).toBeInstanceOf(NotLoadedError);
     expect(e.code).toBe('NOT_LOADED');
-    expect((e as NotLoadedError).missing).toEqual([{ kind: 'diagram', name: 'flowchart' }]);
+    expect(missingOf(e)).toEqual([{ kind: 'diagram', name: 'flowchart' }]);
     expect(e.message).toContain('diagram "flowchart"');
   });
 
@@ -191,7 +196,7 @@ describe('prepare and renderSync (R-API-2)', () => {
     m.registerLayoutLoaders([{ name: 'stub', loader: () => Promise.resolve(layered) }]);
     await m.preload({ types: ['flowchart'] });
     const e = thrown(() => m.renderSync(FLOW, { config: { layout: 'stub' } }));
-    expect((e as NotLoadedError).missing).toEqual([{ kind: 'layout', name: 'stub' }]);
+    expect(missingOf(e)).toEqual([{ kind: 'layout', name: 'stub' }]);
   });
 
   it('draws with stand-ins and a warning when placeholders are allowed', async () => {
@@ -214,7 +219,7 @@ describe('prepare and renderSync (R-API-2)', () => {
     await m.preload({ types: ['flowchart-v2'] });
     const text = '---\nconfig:\n  theme: forest\n---\nflowchart LR\n  A --> B';
     const e = thrown(() => m.renderSync(text));
-    expect((e as NotLoadedError).missing).toEqual([{ kind: 'theme', name: 'forest' }]);
+    expect(missingOf(e)).toEqual([{ kind: 'theme', name: 'forest' }]);
     await m.prepare(text);
     expect(m.renderSync(text).svg).toContain('<svg');
   });
@@ -603,9 +608,9 @@ describe('layout engines (R-LAYOUT-2)', () => {
     expect(seen).toEqual([]);
     await m.render('l', `---\nconfig:\n  layout: one\n---\n${FLOW}`);
     expect(seen).toEqual(['layout one', 'render one']);
-    expect(() =>
-      m.registerLayoutLoaders([{ name: 'bad', loader, extension: { id: '' } as ExtensionPlugin }])
-    ).toThrow(TypeError);
+    expect(() => m.registerLayoutLoaders([{ name: 'bad', loader, extension: { id: '' } }])).toThrow(
+      TypeError
+    );
   });
 
   it('does not take a name that only starts with elk for an ELK name', async () => {
@@ -748,7 +753,9 @@ describe('plugins and v12 leftovers (R-API-3, R-API-4, R-PLUG-6)', () => {
   it('passes a failed parse to the deprecated parse error handler as a MermaidError', async () => {
     const m = createMermaid();
     const seen: unknown[] = [];
-    m.setParseErrorHandler((e) => seen.push(e));
+    m.setParseErrorHandler((e) => {
+      seen.push(e);
+    });
     await rejection(m.parse('flowchart TD\n  A[x'));
     expect(seen).toHaveLength(1);
     expect(seen[0]).toBeInstanceOf(MermaidError);
@@ -759,7 +766,9 @@ describe('plugins and v12 leftovers (R-API-3, R-API-4, R-PLUG-6)', () => {
   it('passes a failed render to the parse error handler, the error it rejects with (#757)', async () => {
     const m = createMermaid();
     const seen: unknown[] = [];
-    m.setParseErrorHandler((e) => seen.push(e));
+    m.setParseErrorHandler((e) => {
+      seen.push(e);
+    });
     const error = await rejection(m.render('x', 'flowchart TD\n  A[x'));
     expect(seen).toEqual([error]);
     expect(error).toBeInstanceOf(MermaidError);
@@ -771,7 +780,9 @@ describe('plugins and v12 leftovers (R-API-3, R-API-4, R-PLUG-6)', () => {
     const m = createMermaid();
     expect(m.parseError).toBeUndefined();
     const seen: [string, MermaidError][] = [];
-    m.parseError = (e) => seen.push(['property', e]);
+    m.parseError = (e) => {
+      seen.push(['property', e]);
+    };
     await rejection(m.parse('flowchart TD\n  A[x'));
     await rejection(m.render('x', 'flowchart TD\n  A[x'));
     expect(seen.map(([via]) => via)).toEqual(['property', 'property']);

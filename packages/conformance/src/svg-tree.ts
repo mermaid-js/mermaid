@@ -34,7 +34,7 @@ export function parseSvg(svg: string): SvgView {
     throw e;
   });
   parser.on('opentag', (t) => {
-    const parent = stack[stack.length - 1]!;
+    const parent = stack.at(-1)!;
     const attrs: Record<string, string> = {};
     for (const [k, v] of Object.entries(t.attributes)) attrs[k] = String(v);
     const el: SvgElement = { tag: t.name, attrs, children: [], parent };
@@ -43,7 +43,7 @@ export function parseSvg(svg: string): SvgView {
   });
   parser.on('closetag', () => void stack.pop());
   parser.on('text', (text) => {
-    const parent = stack[stack.length - 1]!;
+    const parent = stack.at(-1)!;
     parent.children.push({ attrs: {}, children: [], text, parent });
   });
   parser.write(svg).close();

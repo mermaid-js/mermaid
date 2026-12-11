@@ -23,8 +23,7 @@ export interface StageClock {
 }
 
 /** True only in a bench build (`__MERMAID_BENCH__` defined as `true`). */
-export const STAGE_TIMING: boolean =
-  typeof __MERMAID_BENCH__ !== 'undefined' && __MERMAID_BENCH__ === true;
+export const STAGE_TIMING: boolean = typeof __MERMAID_BENCH__ === 'boolean' && __MERMAID_BENCH__;
 
 let clock: StageClock | undefined;
 

@@ -3,7 +3,12 @@ import { checkLinkTarget, checkUrl, resolveSecurityLevel, type SvgWarning } from
 
 const collect = () => {
   const warnings: SvgWarning[] = [];
-  return { warnings, warn: (w: SvgWarning) => warnings.push(w) };
+  return {
+    warnings,
+    warn: (w: SvgWarning) => {
+      warnings.push(w);
+    },
+  };
 };
 
 const ALLOWED_DEFAULT = [

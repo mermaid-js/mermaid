@@ -54,7 +54,9 @@ describe('createTheme: CSS variables (R-THEME-2, -4)', () => {
         fontFamily: 'x</style><script>',
       },
       cssVariables: false,
-      warn: (w) => warnings.push(w),
+      warn: (w) => {
+        warnings.push(w);
+      },
     });
     expect(t.color('primaryColor')).toBe('#fff4dd');
     expect(t.color('lineColor')).toBe('#0b0b0b');
@@ -76,7 +78,9 @@ describe('createTheme: CSS variables (R-THEME-2, -4)', () => {
           cScaleLabel: ['red', given],
         },
         cssVariables: false,
-        warn: (w) => warnings.push(w),
+        warn: (w) => {
+          warnings.push(w);
+        },
       });
       const plain = createTheme(base, { cssVariables: false });
       for (const name of ['primaryColor', 'mainBkg', 'nodeBorder'])
@@ -111,7 +115,9 @@ describe('createTheme: CSS variables (R-THEME-2, -4)', () => {
       const t = createTheme(base, {
         themeVariables: { mainBkg: given, cScale0: given },
         cssVariables: false,
-        warn: (w) => warnings.push(w),
+        warn: (w) => {
+          warnings.push(w);
+        },
       });
       expect(t.color('mainBkg')).toBe(given);
       expect(t.palette('cScale')[0]).toBe(given);
@@ -430,7 +436,9 @@ describe('createTheme: opacity (D221, D707)', () => {
       const t = createTheme(base, {
         diagram: OPACITY,
         themeVariables: { sliceOpacity: given },
-        warn: (w) => warnings.push(w),
+        warn: (w) => {
+          warnings.push(w);
+        },
       });
       expect(t.number('sliceOpacity'), String(given)).toBe(0.7);
       expect(
@@ -492,7 +500,9 @@ describe('createTheme: drop shadow (#85)', () => {
       const t = createTheme(await loadTheme('redux-color'), {
         themeVariables: { dropShadow: value },
         cssVariables: false,
-        warn: (w) => warnings.push(w),
+        warn: (w) => {
+          warnings.push(w);
+        },
       });
       expect(t.value('dropShadow')).toBe(BLACK_SHADOW);
       expect(warnings.map((w) => w.code)).toEqual(['THEME_VARIABLE_DROPPED']);

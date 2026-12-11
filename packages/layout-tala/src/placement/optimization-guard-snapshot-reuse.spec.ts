@@ -213,7 +213,7 @@ describe('optimizer snapshot reuse', () => {
   it('swaps speculatively as the reference does (TestOptimizerSpeculativeSwapSnapshotParity)', () => {
     for (const count of [1, 12, 128]) {
       const { graph, root } = candidateMovementGraph(count);
-      const other = graph.nodes[graph.nodes.length - 1] as Node;
+      const other = graph.nodes.at(-1) as Node;
       const expectOriginal = exactPositions(graph);
       for (const limit of [0, 1, 2, 10, 128, 512, 1024, MAX_OPTIMIZATION_WORK_UNITS]) {
         const ag = new OptimizationWorkGuard('test', limit);

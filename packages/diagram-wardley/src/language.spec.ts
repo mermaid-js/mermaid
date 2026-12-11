@@ -72,7 +72,7 @@ describe('wardley language facet', () => {
     const text = `${MAP}title Shop\nUser -> Tea; serves %% c\nevolve Tea 0.8\naccDescr: x\n`;
     const result = wardleyLanguage.parse(text, { keepTokens: true });
     expect(result.diagnostics).toEqual([]);
-    const kinds = [...result.tokens!.kind.slice(0, result.tokens!.length)];
+    const kinds = [...result.tokens!.kind.subarray(0, result.tokens!.length)];
     expect(kinds.map((k) => wardleyLanguage.categories[k])).not.toContain(undefined);
     expect(result.symbols.map((s) => `${s.kind}:${s.role}:${s.name}`)).toEqual([
       'node:def:User',

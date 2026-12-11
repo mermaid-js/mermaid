@@ -181,7 +181,9 @@ describe('nested theme sections (D335, D540)', () => {
     const warnings: ThemeWarning[] = [];
     const t = lit(spec.base, {
       themeVariables: { demoFill: '#445566', demo: { fill: '#112233' } },
-      warn: (w) => warnings.push(w),
+      warn: (w) => {
+        warnings.push(w);
+      },
     });
     expect(t.value('demoFill')).toBe('#445566');
     expect(warnings).toEqual([]);
@@ -191,7 +193,9 @@ describe('nested theme sections (D335, D540)', () => {
     const warnings: ThemeWarning[] = [];
     const t = lit(spec.base, {
       themeVariables: { demo: { nope: '#000000', pad: 3, text: 'url(x)' } },
-      warn: (w) => warnings.push(w),
+      warn: (w) => {
+        warnings.push(w);
+      },
     });
     expect(t.padding('demoPad', 7)).toBe(7);
     expect(t.value('demoText')).toBe(t.value('primaryTextColor'));
@@ -614,7 +618,9 @@ describe("a table's palette variable (D545)", () => {
     const warnings: ThemeWarning[] = [];
     const both = read(spec.base, {
       themeVariables: { demoSeries: '#555555', demo: { series: '#666666' } },
-      warn: (w) => warnings.push(w),
+      warn: (w) => {
+        warnings.push(w);
+      },
     });
     expect([both.palette('demoSeries'), warnings]).toEqual([['#555555'], []]);
     expect(both.palette('plotColorArray')).toEqual(BASE_TEN);
@@ -624,7 +630,9 @@ describe("a table's palette variable (D545)", () => {
     const warnings: ThemeWarning[] = [];
     const t = read(spec.base, {
       themeVariables: { demo: { series: '#111111, url(x)' } },
-      warn: (w) => warnings.push(w),
+      warn: (w) => {
+        warnings.push(w);
+      },
     });
     expect(t.palette('demoSeries')).toEqual(BASE_TEN);
     expect(warnings.map((w) => w.message)).toEqual([
@@ -634,7 +642,9 @@ describe("a table's palette variable (D545)", () => {
 
   it('takes an empty list as unset, as an empty value is, with no warning', () => {
     const warnings: ThemeWarning[] = [];
-    const warn = (w: ThemeWarning) => warnings.push(w);
+    const warn = (w: ThemeWarning) => {
+      warnings.push(w);
+    };
     for (const themeVariables of [
       { demoSeries: [] },
       { demoSeries: '' },

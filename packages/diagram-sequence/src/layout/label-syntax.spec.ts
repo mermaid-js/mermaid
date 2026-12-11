@@ -5,7 +5,6 @@
  */
 import type { DiagramPlugin } from '@mermaid-js/core';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { cellProfile, pxProfile } from '@mermaid-js/core/layout';
 import { Style, tableMeasurer, type MeasuredLabel } from '@mermaid-js/core/text';
@@ -90,7 +89,7 @@ const shown = (label: MeasuredLabel): string[] =>
 function lay(src: string, config: Record<string, unknown> = {}, cells = false): SequenceLayout {
   const { model } = parseSequence(src);
   return layoutSequence(model, {
-    config: { sequence: {}, ...config } as ResolvedConfig,
+    config: { sequence: {}, ...config },
     measurer: cells ? cellMeasurer : tableMeasurer,
     units: cells ? cellProfile() : pxProfile,
     theme: createTheme(spec, { diagram: diagramTheme }),

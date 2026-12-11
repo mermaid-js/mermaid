@@ -428,7 +428,7 @@ class TimelineParser {
     } else {
       // v12's DB threw a TypeError here; the statement still stands in the AST.
       node.id = this.statementId();
-      const last = this.children[this.children.length - 1];
+      const last = this.children.at(-1);
       const bare =
         last?.type === 'Section' && /^section[\n\r]/i.test(this.src.slice(last.range.start));
       this.st.diagnostics.error(
@@ -542,5 +542,5 @@ class TimelineParser {
 
 /** v12's common DB: `setAccDescription` folds the blanks after each line break. */
 function description(text: string, title: boolean): string {
-  return title ? text : text.replace(/\n\s+/g, '\n');
+  return title ? text : text.replaceAll(/\n\s+/g, '\n');
 }

@@ -119,7 +119,7 @@ describe('the parse cache', () => {
         parses++;
         return { model: {}, diagnostics: [] } as never;
       },
-      render: () => undefined as never,
+      render: () => undefined,
     };
     const m = createMermaid();
     await m.registerExternalDiagrams([counted]);
@@ -171,7 +171,7 @@ describe('diagram-text configs', () => {
     const m = createMermaid();
     const text = front('  theme: dark');
     expect((await m.prepare(text)).config.theme).toBe('dark');
-    m.initialize({ secure: ['theme'] } as InitializeConfig);
+    m.initialize({ secure: ['theme'] });
     const r = m.renderSync(text, { id: 'x' });
     expect(r.warnings.map((w) => w.code)).toContain('CONFIG_SECURE_KEY');
     expect((await m.prepare(text)).config.theme).not.toBe('dark');

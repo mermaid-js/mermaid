@@ -15,7 +15,7 @@ const XML_BREAK = /[\t\n\r]/;
  * A terminal's text as the SVG draws it with its spaces kept (`xml:space="preserve"`, #774):
  * every space, and a space for each tab and line break. It is what the box is measured for.
  */
-export const drawnText = (text: string): string => text.replace(XML_BREAKS, ' ');
+export const drawnText = (text: string): string => text.replaceAll(XML_BREAKS, ' ');
 
 /**
  * Whether a terminal's text draws nothing: empty, or only spaces, tabs and line breaks (#774).
@@ -34,7 +34,7 @@ export const keepsSpaces = (text: string): boolean =>
   (text.startsWith(' ') || text.endsWith(' ') || text.includes('  ') || XML_BREAK.test(text));
 
 /** `text` on one line: each tab and line break a space, as the SVG draws a special's text. */
-export const oneLine = (text: string): string => text.replace(XML_BREAKS, ' ');
+export const oneLine = (text: string): string => text.replaceAll(XML_BREAKS, ' ');
 
 /**
  * Whether a laid-out label draws formatting (D710): more than one line, or a run with a style

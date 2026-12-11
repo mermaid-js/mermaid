@@ -17,8 +17,6 @@
  * - `ChartLegend` is the layout's own legend component (`./testing`), placed where the spec says
  *   and drawn within the chart `layoutXyChart` lays out, of which only the legend is read back.
  */
-import type { ResolvedConfig } from '@mermaid-js/core/config';
-import type { AstId } from '@mermaid-js/core/parser-kit';
 import { streamWriter } from '@mermaid-js/core/svg';
 import { labelSource, type FontKey, type Measurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
@@ -106,14 +104,14 @@ function modelOf(data: V12Data): XyChartModel {
   const x = data.xAxis;
   return {
     title: data.title,
-    titleAst: 'title' as AstId,
+    titleAst: 'title',
     accTitle: '',
     accDescr: '',
     xAxis:
       x.type === 'band'
-        ? { kind: 'band', title: x.title, categories: x.categories, ast: 'x-axis' as AstId }
-        : { kind: 'linear', title: x.title, min: x.min, max: x.max, ast: 'x-axis' as AstId },
-    yAxis: { kind: 'linear', ...data.yAxis, explicit: true, ast: 'y-axis' as AstId },
+        ? { kind: 'band', title: x.title, categories: x.categories, ast: 'x-axis' }
+        : { kind: 'linear', title: x.title, min: x.min, max: x.max, ast: 'x-axis' },
+    yAxis: { kind: 'linear', ...data.yAxis, explicit: true, ast: 'y-axis' },
     plots: data.plots.map(
       (p, index): XyChartPlot => ({
         ast: `plot:${index + 1}`,
@@ -186,9 +184,9 @@ function datum(
   if (tag === 'path')
     return {
       path: a
-        .d!.replace(/([ML])/g, ' $1 ')
+        .d!.replaceAll(/([ML])/g, ' $1 ')
         .trim()
-        .replace(/\s+/g, ' '),
+        .replaceAll(/\s+/g, ' '),
       strokeFill: a.stroke,
       strokeWidth: n('stroke-width'),
     };
@@ -238,7 +236,7 @@ function push(
   d: Record<string, unknown>
 ): void {
   const groupTexts = groups.slice(1); // under `g.main`
-  const last = out[out.length - 1];
+  const last = out.at(-1);
   if (last && last.type === type && last.groupTexts.join('.') === groupTexts.join('.'))
     last.data.push(d);
   else out.push({ groupTexts, type, data: [d] });
@@ -250,7 +248,7 @@ export const XYChartBuilder = {
     const model = modelOf(data);
     const theme = themeOf(data, themeConfig);
     const layout = layoutXyChart(model, {
-      config: { xyChart: config } as unknown as ResolvedConfig,
+      config: { xyChart: config },
       measurer: measurer(),
       theme,
     });
@@ -301,7 +299,7 @@ export class ChartLegend {
     const legend = this.legend.result()?.legend;
     if (!legend) return [];
     const chart = layoutXyChart(this.model, {
-      config: { xyChart: this.config } as unknown as ResolvedConfig,
+      config: { xyChart: this.config },
       measurer: measurer(),
       theme: this.theme,
     });

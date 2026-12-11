@@ -5,7 +5,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { describe, expect, it } from 'vitest';
 import { buildIcon } from './icon.ts';
 import { markup } from './markup.fixtures.ts';
-import { getIcon, type IconifyJSON } from './resolve.ts';
+import { getIcon } from './resolve.ts';
 
 const PACKS = [
   ['fa6-solid', fa6Solid],
@@ -41,7 +41,7 @@ describe.each(PACKS)('every icon of %s', (_id, pack) => {
   it('converts to inert markup, keeping every shape of a body without defs', () => {
     let simplified = 0;
     for (const name of names) {
-      const data = getIcon(pack as IconifyJSON, name);
+      const data = getIcon(pack, name);
       if (data === undefined) continue;
       const icon = buildIcon(data);
       const svg = markup(icon.nodes, icon.viewBox);

@@ -19,7 +19,7 @@ const fixture = (dir: string): string =>
   );
 
 /** The fixture with every `<span …>` and `</span>` taken out: the labels as plain text. */
-const plain = (text: string): string => text.replace(/<\/?span\b[^>]*>/g, '');
+const plain = (text: string): string => text.replaceAll(/<\/?span\b[^>]*>/g, '');
 
 async function render(text: string): Promise<{ svg: string; warnings: Warning[] }> {
   const m = createMermaid();
@@ -28,7 +28,7 @@ async function render(text: string): Promise<{ svg: string; warnings: Warning[] 
 }
 
 /** What each `<text>` draws, its runs joined and its blanks collapsed. */
-const texts = (svg: string): string[] => drawn(svg).map((l) => l.replace(/\s+/g, ' ').trim());
+const texts = (svg: string): string[] => drawn(svg).map((l) => l.replaceAll(/\s+/g, ' ').trim());
 
 interface Element {
   readonly name: string;
@@ -153,12 +153,12 @@ describe.each([
     const drawnTexts = texts(svg);
     // With its tags taken out, the same text as the labels written without them.
     // Compared without white space: a label may wrap inside a tag, where the plain one does not.
-    const flat = (l: string): string => l.replace(/\s+/g, '');
-    const untagged = drawnTexts.map((l) => flat(l).replace(/<\/?span[^>]*>/g, ''));
+    const flat = (l: string): string => l.replaceAll(/\s+/g, '');
+    const untagged = drawnTexts.map((l) => flat(l).replaceAll(/<\/?span[^>]*>/g, ''));
     for (const label of labels) expect(untagged).toContain(flat(label));
     expect(untagged).toEqual(texts((await render(plain(fixture(type)))).svg).map(flat));
     // The tags, their attributes and the event handler are shown, as v12 cleaned them up.
-    const shown = drawnTexts.join('|').replace(/\s+/g, '');
+    const shown = drawnTexts.join('|').replaceAll(/\s+/g, '');
     expect(shown).toContain("<spanstyle='color:red'>red</span>");
     expect(shown).toContain("<spanonclick='alert(1)'>click</span>");
   });
@@ -176,7 +176,7 @@ describe.each([
     expect(own.warnings).toEqual([]);
     expect(flow.warnings).toEqual([]);
     // Every label flowchart draws is drawn with the same text (each wraps at its own width).
-    const flat = (svg: string): string[] => texts(svg).map((l) => l.replace(/\s+/g, ''));
+    const flat = (svg: string): string[] => texts(svg).map((l) => l.replaceAll(/\s+/g, ''));
     for (const label of flat(flow.svg)) expect(flat(own.svg)).toContain(label);
     // The tags add no markup to a label: nothing beyond what the plain labels have.
     const plainShape = labelShape((await render(plain(fixture(type)))).svg);

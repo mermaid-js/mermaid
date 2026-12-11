@@ -9,12 +9,10 @@ import { globby } from 'globby';
 /** Relative to the working directory: the checkout root, where Playwright and vitest run. */
 export const DIAGRAMS_DIR = 'e2e/diagrams';
 
-export const collectMmdFixtures = async (
+export const collectMmdFixtures = (
   diagramsDir = DIAGRAMS_DIR,
   pattern: string | string[] = '**/*.mmd'
-): Promise<string[]> => {
-  return globby(pattern, { cwd: diagramsDir, onlyFiles: true });
-};
+): Promise<string[]> => globby(pattern, { cwd: diagramsDir, onlyFiles: true });
 
 /**
  * The v12 diagram types (as `detectType` reports them) that each top-level fixture folder

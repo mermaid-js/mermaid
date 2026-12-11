@@ -67,7 +67,7 @@ describe('dataKey', () => {
       { '': 1 },
       { 0: 1 },
       [1],
-      { __proto__: null, constructor: 1 } as unknown,
+      { __proto__: null, constructor: 1 },
     ];
     const keys = values.map((v) => dataKey(v));
     for (const k of keys) expect(k).toBeTypeOf('string');

@@ -127,7 +127,7 @@ async function load(): Promise<UsecaseLexerOracle> {
       hook = undefined;
     }
     // Set by the wrapped `tokenize` during the await (TS cannot see that).
-    return captured as { lexer: ChevrotainLexer; text: string } | undefined;
+    return captured;
   };
   const probe = await capture(PROBE);
   if (!probe) {

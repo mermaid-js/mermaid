@@ -433,7 +433,7 @@ export abstract class FlowParserBase<
     const k = this.kind();
     const where = this.range(this.i);
     this.unclosedString(k, where);
-    const open = opens[opens.length - 1];
+    const open = opens.at(-1);
     if (open) this.unclosed(open, k, where, want);
     // The tokens after an error may come from a lexer mode the bad text opened (`>` starts a
     // label, for one): lex again from the next statement boundary.
@@ -708,7 +708,7 @@ export abstract class FlowParserBase<
       if (piece === '"' && this.end(this.i) === this.start(this.i) + 1) {
         text.inString = !text.inString;
         text.built += piece;
-      } else text.built += text.inString ? piece.replace(/\n\s*/g, '<br/>') : piece;
+      } else text.built += text.inString ? piece.replaceAll(/\n\s*/g, '<br/>') : piece;
       this.i++;
     }
   }

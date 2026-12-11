@@ -102,22 +102,27 @@ function replay(): void {
   }
 }
 
-import(esmUrl(script)).then(
-  (m: { default: Api }) => {
+/** Loads the ESM build at `url`, then replays the calls queued until then (or rejects them). */
+async function loadReal(url: string): Promise<void> {
+  try {
+    const m = (await import(url)) as { default: Api };
     real = m.default;
-    replay();
-  },
-  (e: unknown) => {
+  } catch (e) {
     console.error(`mermaid: ${ESM_FILE} failed to load`, e);
     for (const { done } of calls.splice(0)) done?.reject(e);
+    return;
   }
-);
+  replay();
+}
+void loadReal(esmUrl(script));
 
 for (const name of DEFERRED)
   stub[name] = (...args: unknown[]) => {
     if (real) return invoke(name, args);
     if (!ASYNC.has(name)) return void calls.push({ name, args });
-    return new Promise((resolve, reject) => calls.push({ name, args, done: { resolve, reject } }));
+    return new Promise((resolve, reject) => {
+      calls.push({ name, args, done: { resolve, reject } });
+    });
   };
 for (const name of SYNC)
   stub[name] = (...args: unknown[]) => {

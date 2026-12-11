@@ -131,9 +131,9 @@ function metadata(
   for (let i = m + 1; i < tokens.length && (tokens.end[i] ?? 0) <= at; i++) {
     if (tokens.kind[i] !== Kind.Comment) inside.push(i);
   }
-  const last = inside[inside.length - 1];
+  const last = inside.at(-1);
   if (last !== undefined && tokens.kind[last] === T.Colon) {
-    const keyAt = inside[inside.length - 2];
+    const keyAt = inside.at(-2);
     if (keyAt === undefined) return;
     const key = nameText(doc.text, tokens, keyAt);
     for (const k of METADATA_KEYS) {
@@ -163,7 +163,7 @@ type IdPlace = 'elements' | 'stylables' | 'classes' | 'none';
 
 function idPlace(tokens: TokenStream, line: readonly number[]): IdPlace {
   const kinds = line.map((i) => tokens.kind[i]!);
-  const prev = kinds[kinds.length - 1];
+  const prev = kinds.at(-1);
   if (prev === undefined) return 'none';
   // `:::a,b`: class names to the `:::`.
   for (let n = kinds.length - 1; n >= 0; n--) {
@@ -227,7 +227,7 @@ function keywords(items: Items, expected: ReadonlySet<number>): void {
  */
 function parts(items: Items, expected: ReadonlySet<number>, tokens: TokenStream, line: number[]) {
   const kinds = line.map((i) => tokens.kind[i]!);
-  const prev = kinds[kinds.length - 1];
+  const prev = kinds.at(-1);
   if (prev === T.Direction) {
     for (const [dir, kind, meaning] of DIRECTIONS) {
       if (expected.has(kind)) items.add(dir, 'constant', { detail: meaning });
@@ -236,7 +236,7 @@ function parts(items: Items, expected: ReadonlySet<number>, tokens: TokenStream,
   if (prev === T.Note && expected.has(T.For)) {
     items.add('for', 'keyword', { documentation: usecaseDocs[T.For] ?? '' });
   }
-  if (prev === T.Colon && kinds[kinds.length - 2] === T.DependencyArrow) {
+  if (prev === T.Colon && kinds.at(-2) === T.DependencyArrow) {
     items.add('include', 'keyword', { documentation: usecaseDocs[T.Include] ?? '' });
     items.add('extend', 'keyword', { documentation: usecaseDocs[T.Extend] ?? '' });
   }

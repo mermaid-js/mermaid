@@ -88,14 +88,14 @@ for (const { file, name, imports, inSource } of SOURCES) {
     .filter((line) => !/^import .* from ['"]/.test(line))
     .join('\n');
   // Multi-line imports.
-  body = body.replace(/^import (?:type )?\{[^}]*\} from ['"][^'"]+['"];\n/gm, '');
+  body = body.replaceAll(/^import (?:type )?\{[^}]*\} from ['"][^'"]+['"];\n/gm, '');
   const notes: string[] = [];
   for (const [title, reason] of Object.entries(SKIP[name] ?? {})) {
     let hit = 0;
-    body = body.replace(
+    body = body.replaceAll(
       /\b(it|describe)\((['"`])((?:(?!\2)[^\\]|\\.)*)\2/g,
       (m, fn: string, q: string, t: string) => {
-        if (!t.replace(/\\(.)/g, '$1').startsWith(title)) return m;
+        if (!t.replaceAll(/\\(.)/g, '$1').startsWith(title)) return m;
         hit++;
         return `${fn}.skip(${q}${t}${q}`;
       }

@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
@@ -45,7 +44,7 @@ describe('railroad layout invariants on parser-produced fixtures', () => {
       rules += model.rules.length;
       for (const o of OVERRIDES) {
         const layout = layoutRailroad(model, {
-          config: { railroad: { ...section, ...o } } as unknown as ResolvedConfig,
+          config: { railroad: { ...section, ...o } },
           measurer: tableMeasurer,
           theme,
         });

@@ -411,10 +411,10 @@ describe('parser kit through a tiny grammar', () => {
       ['the element’s own label', base.replace('[one]', '[a much longer label]')],
       ['removing the label', base.replace('[one]', '')],
       ['a comment above', `%% hello\n${base}`],
-      ['blank lines and spacing', base.replace(/\n/g, '\n\n   ').replace('-->', '   -->   ')],
+      ['blank lines and spacing', base.replaceAll('\n', '\n\n   ').replace('-->', '   -->   ')],
       ['a statement about other nodes above', `X --> Y\nZ\n${base}`],
       ['a statement appended below', `${base}\nQ --> R`],
-      ['CRLF line breaks', base.replace(/\n/g, '\r\n')],
+      ['CRLF line breaks', base.replaceAll('\n', '\r\n')],
     ])('%s', (_name, edited) => {
       const after = idsByName(parse(edited));
       for (const key of ['A', 'B', 'C', '<Edge>', '<Style>', '<Group>']) {

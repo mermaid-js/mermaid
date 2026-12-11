@@ -55,8 +55,7 @@ const one = (tree: SvgView, c: string): SvgElement => {
 };
 const attrs = (tree: SvgView, n: SvgElement, ...names: string[]) =>
   Object.fromEntries(names.map((k) => [k, tree.getAttr(n, k)]));
-const textOf = (tree: SvgView, n: SvgElement): string =>
-  n.children.map((c) => c.text ?? textOf(tree, c)).join('');
+const textOf = (n: SvgElement): string => n.children.map((c) => c.text ?? textOf(c)).join('');
 /** The bullet group of commit `id` and its parts. */
 const bullet = (tree: SvgView, id: string): SvgElement[] => {
   const g = byClass(tree, 'commit-bullet').find((n) => tree.getAttr(n, 'data-id') === id)!;
@@ -444,7 +443,7 @@ describe('gitGraph render: text', () => {
       t
         .find((n) => n.parent === name || n.parent?.parent === name)
         .filter((n) => t.tag(n) === 'tspan')
-        .map((n) => textOf(t, n))
+        .map((n) => textOf(n))
     ).toEqual(['a', 'b<br>c']);
   });
 
@@ -455,7 +454,7 @@ describe('gitGraph render: text', () => {
     ]) {
       const t = await draw(src, literal('default'));
       const title = one(t, 'gitTitleText');
-      expect(textOf(t, title)).toMatch(/In text|Front/);
+      expect(textOf(title)).toMatch(/In text|Front/);
       expect(attrs(t, title, 'fill', 'font-size')).toEqual({
         fill: NODE.textColor,
         'font-size': '18',

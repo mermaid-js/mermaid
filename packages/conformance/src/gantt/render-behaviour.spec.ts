@@ -400,7 +400,7 @@ describe('gantt labels draw tags and markdown strings (D803)', () => {
         ]).toEqual([b, true, true]);
       // A milestone label is italic as a whole (v12), so its `_mi_` shows only as read markers.
       // The drawn text, not the attributes (a section's `data-id` is its name as written).
-      const drawn = svg.replace(/<[^>]*>/g, '');
+      const drawn = svg.replaceAll(/<[^>]*>/g, '');
       expect(drawn).not.toContain('**');
       expect(drawn).not.toMatch(/_[a-z]{2}_/);
       expect(drawn).not.toContain('`cc`');

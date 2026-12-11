@@ -7,7 +7,7 @@ import { usecase } from '@mermaid-js/diagram-usecase';
 import type { OutlineCase } from '../outline-cases.ts';
 
 export const outline: OutlineCase = {
-  plugin: usecase as unknown as OutlineCase['plugin'],
+  plugin: usecase,
   dirs: ['usecase'],
   roles: ['edge', 'group', 'label', 'node', 'part'],
   // v12 drew the business marks with `append('path')`, never through roughjs; arrowheads are the

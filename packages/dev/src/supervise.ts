@@ -42,14 +42,15 @@ export interface Supervisor {
 export function superviseServer(options: SupervisorOptions): Supervisor {
   let child = options.start();
   let queue = Promise.resolve();
+  const restart = async (server: readonly string[]): Promise<void> => {
+    options.note(`[dev] server code changed (${server.join(', ')}); restarting the server`);
+    await child.stop();
+    child = options.start();
+  };
   const watcher = options.watch((paths) => {
     const server = paths.filter(restartsServer);
     if (server.length === 0) return;
-    queue = queue.then(async () => {
-      options.note(`[dev] server code changed (${server.join(', ')}); restarting the server`);
-      await child.stop();
-      child = options.start();
-    });
+    queue = queue.then(() => restart(server));
   });
   return {
     idle: () => queue,
@@ -73,7 +74,9 @@ export function spawnServer(script: string): ServerChild {
     stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
     env: process.env,
   });
-  const exited = new Promise<void>((done) => proc.once('exit', () => done()));
+  const exited = new Promise<void>((done) => {
+    proc.once('exit', () => done());
+  });
   return {
     async stop() {
       if (proc.exitCode === null && proc.signalCode === null) proc.kill('SIGTERM');

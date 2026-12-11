@@ -84,14 +84,14 @@ function commentLines(source: string): string[] {
       inBlock = !t.includes('*/', 2);
     }
   }
-  return out.map((l) => l.replace(/\/\*+|\*+\/|^\*|\/\/+|^#!?/g, ' ').trim());
+  return out.map((l) => l.replaceAll(/\/\*+|\*+\/|^\*|\/\/+|^#!?/g, ' ').trim());
 }
 
 /** Whether a source file's comments carry an MPL notice, anywhere in the file. */
 function carriesMpl(source: string): boolean {
   const lines = commentLines(source);
   return (
-    lines.some((l) => MPL_SPDX.test(l)) || MPL_NOTICE.test(lines.join(' ').replace(/\s+/g, ' '))
+    lines.some((l) => MPL_SPDX.test(l)) || MPL_NOTICE.test(lines.join(' ').replaceAll(/\s+/g, ' '))
   );
 }
 

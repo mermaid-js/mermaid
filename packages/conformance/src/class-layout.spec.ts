@@ -103,7 +103,7 @@ function markerBoxes(layout: ClassLayout, m: Markers): { what: string; box: Box 
     if (pts.length < 2) continue;
     for (const [type, a, b] of [
       [e.startMarker, pts[0]!, pts[1]!],
-      [e.endMarker, pts[pts.length - 1]!, pts[pts.length - 2]!],
+      [e.endMarker, pts.at(-1)!, pts.at(-2)!],
     ] as const) {
       const reach = markerReach(type, m);
       if (reach === 0) continue;

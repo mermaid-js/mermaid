@@ -658,7 +658,9 @@ describe('tidyTreeEngine: tidyTree.orientation overrides', () => {
     );
     const config = { tidyTree: { orientation: 'diagonal' } } as never;
     const warnings: { code: string; message: string }[] = [];
-    const warn = (w: { code: string; message: string }) => warnings.push(w);
+    const warn = (w: { code: string; message: string }) => {
+      warnings.push(w);
+    };
 
     const model = tidyTreeEngine(g, { config, warn });
     expect(validateLayout(g, model)).toEqual([]);
@@ -1213,7 +1215,7 @@ describe('tidyTreeEngine: edge labels (label, startLabel, endLabel)', () => {
 
     const e = m.edges.get('e0')!;
     const p0 = e.points[0]!;
-    const pLast = e.points[e.points.length - 1]!;
+    const pLast = e.points.at(-1)!;
     // startLabel sits past startMarker.length (18) from source port and beside the vertical segment.
     expect(e.startLabel!.y - startLabel.height / 2).toBeGreaterThanOrEqual(
       p0.y + startMarker.length

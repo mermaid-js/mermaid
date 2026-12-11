@@ -72,7 +72,9 @@ async function laidOut(f: Fixture, engine: LayoutEngine) {
     units: pxProfile,
     theme: createTheme(await loadTheme(f.theme), { diagram: mindmap.theme }),
     layout: (graph) => engine(graph, { config: f.config }),
-    warn: (w) => warnings.push(w.code),
+    warn: (w) => {
+      warnings.push(w.code);
+    },
   });
   return { layout, warnings };
 }

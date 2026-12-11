@@ -62,17 +62,17 @@ function codeOf(source: string): string {
       i++;
       template();
     } else if (templates.length > 0 && c === '{') {
-      templates[templates.length - 1]!++;
+      templates.push(templates.pop()! + 1);
       out += c;
       i++;
     } else if (templates.length > 0 && c === '}') {
       i++;
-      if (templates[templates.length - 1] === 0) {
+      if (templates.at(-1) === 0) {
         templates.pop();
         out += ' ';
         template();
       } else {
-        templates[templates.length - 1]!--;
+        templates.push(templates.pop()! - 1);
         out += c;
       }
     } else {
@@ -94,17 +94,17 @@ function numericLiterals(source: string): string[] {
 
 const PACKAGE = join(REPO_ROOT, 'packages/diagram-architecture/src');
 // The table, the specs' fixtures and harness, and the built-in icons' art are not layout code.
-const EXEMPT = [
+const EXEMPT: ReadonlySet<string> = new Set([
   'layout/metrics.ts',
   'layout/fixtures.ts',
   'render/builtins.ts',
   'render/harness.ts',
-];
+]);
 /** `layout/` (#607) and `render/` (#614 review): every file but the specs and the exempt ones. */
 const SOURCES = ['layout', 'render'].flatMap((dir) =>
   readdirSync(join(PACKAGE, dir), { recursive: true, encoding: 'utf8' })
     .map((f) => `${dir}/${f}`)
-    .filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts') && !EXEMPT.includes(f))
+    .filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts') && !EXEMPT.has(f))
 );
 
 describe('architecture layout', () => {

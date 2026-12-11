@@ -1,5 +1,5 @@
 // D597: this file stays whole as a port of the reference implementation; its `complexity` entries
-// in eslint-suppressions.json are deliberate.
+// in oxlint-suppressions.json are deliberate.
 /**
  * A small YAML reader covering what Mermaid feeds to js-yaml with the JSON schema: block and
  * flow collections, quoted and plain scalars, and block scalars. Used for front matter and for
@@ -496,7 +496,7 @@ export class YamlReader {
       if (next < 0) this.fail(`this ${kind} quoted value is never closed`, open);
       const raw = s.slice(pos + 1, next - 1);
       this.printableQuoted(pos + 1, next - 1);
-      const value = dbl ? this.unquoteDouble(raw, open) : fold(raw).replace(/''/g, "'");
+      const value = dbl ? this.unquoteDouble(raw, open) : fold(raw).replaceAll("''", "'");
       if (this.tree) this.leaf(value, open, next, kind);
       return [value, next];
     }
@@ -719,6 +719,18 @@ export class YamlReader {
     return value;
   }
 
+  // The value of a key with nothing after it on its line: the lines indented deeper, or a
+  // sequence at the key's own indent. Null when neither follows.
+  nestedBlock(indent: number, depth: number): YamlValue {
+    this.skipBlank();
+    if (this.i >= this.lines.length) return null;
+    const next = this.indent();
+    const seq = isSeqItem((this.lines[this.i] ?? '').slice(next));
+    if (next > indent || (seq && next === indent))
+      return this.block(seq ? indent : indent + 1, depth + 1);
+    return null;
+  }
+
   block(minIndent: number, depth: number): YamlValue {
     this.node = undefined;
     this.skipBlank();
@@ -809,18 +821,8 @@ export class YamlReader {
         this.i++;
         this.node = undefined;
         let value: YamlValue = null;
-        if (stripComment(rest).trim() === '') {
-          this.skipBlank();
-          if (this.i < this.lines.length) {
-            const next = this.indent();
-            const seq = isSeqItem((this.lines[this.i] ?? '').slice(next));
-            if (next > indent || (seq && next === indent)) {
-              value = this.block(seq ? indent : indent + 1, depth + 1);
-            }
-          }
-        } else {
-          value = this.inlineValue(rest.trim(), restAt, indent, depth + 1, true);
-        }
+        if (stripComment(rest).trim() === '') value = this.nestedBlock(indent, depth);
+        else value = this.inlineValue(rest.trim(), restAt, indent, depth + 1, true);
         const node = pairs ? this.take(restAt) : undefined;
         if (this.assign(out, key, value, keyAt, keyEnd) && pairs && node) {
           pairs.push({ key, keyRange: { start: keyAt, end: keyEnd }, value: node });

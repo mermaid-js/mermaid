@@ -54,7 +54,8 @@ const registerFixtureNode = (node: FixtureTree): void => {
         source = readFileSync(fixturePath(relativePath), 'utf8');
       } catch (error) {
         throw new Error(
-          `Failed to read mmd fixture ${relativePath}: ${error instanceof Error ? error.message : String(error)}`
+          `Failed to read mmd fixture ${relativePath}: ${error instanceof Error ? error.message : String(error)}`,
+          { cause: error }
         );
       }
       const fixedClock = fixedClockFor(relativePath);

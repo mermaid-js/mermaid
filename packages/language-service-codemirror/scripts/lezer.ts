@@ -34,7 +34,7 @@ export function lezerFiles(): Map<string, string> {
     const named = (text: string) =>
       type === id
         ? text
-        : text.replace(/(["'])\.\/([\w-]+)\./g, (m, q: string, name: string) =>
+        : text.replaceAll(/(["'])\.\/([\w-]+)\./g, (m, q: string, name: string) =>
             name === type ? `${q}./${id}.` : m
           );
     const grammar = readFileSync(join(grammarDir(type), `${type}.grammar`), 'utf8');

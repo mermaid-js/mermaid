@@ -76,11 +76,11 @@ for (const [file, name] of Object.entries(FILES)) {
     )
     .join('\n');
   const notes: string[] = [];
-  body = body.replace(JISON_MESSAGE, (_m, error = '') => {
+  body = body.replaceAll(JISON_MESSAGE, (_m, error = '') => {
     notes.push('// rewritten: a jison message check keeps only the rejection (R-ERR-5)');
     return `.toThrow${error}()`;
   });
-  body = body.replace(CONFIG_IMPORT, () => {
+  body = body.replaceAll(CONFIG_IMPORT, () => {
     notes.push("// rewritten: v12's config imports come from the adapter");
     return "await import('./adapter.ts')";
   });
@@ -102,10 +102,10 @@ for (const [file, name] of Object.entries(FILES)) {
   }
   for (const [title, reason] of Object.entries(SKIP[name] ?? {})) {
     let hit = 0;
-    body = body.replace(
+    body = body.replaceAll(
       /\b(it|describe|it\.each\([^)]*\))\((['"`])((?:(?!\2)[^\\]|\\.)*)\2/g,
       (m, fn: string, q: string, t: string) => {
-        const plain = t.replace(/\\(.)/g, '$1');
+        const plain = t.replaceAll(/\\(.)/g, '$1');
         if (
           !plain.startsWith(title) &&
           !(fn.startsWith('it.each') && title.startsWith(plain.split('%s')[0] ?? '\0'))

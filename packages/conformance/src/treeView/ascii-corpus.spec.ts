@@ -107,7 +107,7 @@ const textLines = (r: TextRenderResult): string[] => (r.text === '' ? [] : r.tex
  * Entity codes are drawn as their characters (D563), controls and line separators as blanks (one
  * row a node).
  */
-const blanked = (s: string): string => decodeEntities(s).replace(/[\p{Cc}\u2028\u2029]/gu, ' ');
+const blanked = (s: string): string => decodeEntities(s).replaceAll(/[\p{Cc}\u2028\u2029]/gu, ' ');
 /** `s` without the spaces which end it. */
 function unpadded(s: string): string {
   let end = s.length;
@@ -123,7 +123,7 @@ function family(model: TreeViewModel) {
   const last = new Set<TreeViewNode>(model.roots.slice(-1));
   for (const n of model.nodes) {
     for (const c of n.children) parent.set(c, n);
-    if (n.children.length > 0) last.add(n.children[n.children.length - 1]!);
+    if (n.children.length > 0) last.add(n.children.at(-1)!);
   }
   return { parent, last };
 }
@@ -273,10 +273,10 @@ describe('treeView ascii corpus properties (D488, R-ASCII-9)', { timeout: 120_00
         const want = c.model.nodes
           .filter((n) => n.directory && n.icon === undefined)
           .map((n) => n.astId);
-        const got = icon.flatMap((w) => w.astIds ?? []);
+        const got = new Set(icon.flatMap((w) => w.astIds ?? []));
         if (icon.length > 1 || (want.length > 0 && icon.length === 0))
           found.push(`showIcons: ${icon.length} icon warnings`);
-        if (want.some((id) => !got.includes(id))) found.push('showIcons: an icon not named');
+        if (want.some((id) => !got.has(id))) found.push('showIcons: an icon not named');
         return found;
       })
     ).toEqual({});

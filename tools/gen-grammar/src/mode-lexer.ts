@@ -64,7 +64,7 @@ function runActions(rule: LexRule, match: string, stack: string[], onceDone: boo
         image = '';
         break;
       case 'fold':
-        image = image.replace(/\n\s*/g, '<br/>');
+        image = image.replaceAll(/\n\s*/g, '<br/>');
         break;
       case 'attach-next':
       case 'attach-prev':
@@ -113,7 +113,7 @@ export function buildLexer(g: Grammar): ModeLexer {
       let stalls = 0;
       while (!done) {
         if (p >= text.length) done = true;
-        const mode = stack[stack.length - 1] ?? 'INITIAL';
+        const mode = stack.at(-1) ?? 'INITIAL';
         const found = firstMatch(rulesFor(mode), compiled, text, p);
         if (!found) {
           if (p >= text.length) break;
@@ -139,7 +139,7 @@ export function buildLexer(g: Grammar): ModeLexer {
         } else if (rule.actions.some((a) => a.op === 'attach-next')) {
           pendingStart ??= start;
         } else if (rule.actions.some((a) => a.op === 'attach-prev')) {
-          const last = tokens[tokens.length - 1];
+          const last = tokens.at(-1);
           if (last && last.outerEnd === start && pendingStart === undefined) last.outerEnd = end;
           pendingStart = undefined;
         }

@@ -668,7 +668,7 @@ pnpm vitest run packages/diagram-tally            # the package's specs
 pnpm vitest run packages/conformance/src/tally    # conformance for the type
 pnpm --filter @mermaid-js/diagram-tally typecheck
 pnpm --filter @mermaid-js/conformance typecheck
-pnpm eslint --quiet packages/diagram-tally packages/conformance/src/tally
+pnpm oxlint --quiet packages/diagram-tally packages/conformance/src/tally
 pnpm prettier --check packages/diagram-tally
 ```
 

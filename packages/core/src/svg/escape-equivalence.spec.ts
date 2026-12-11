@@ -23,14 +23,14 @@ const ESC: Readonly<Record<string, string>> = {
   '"': '&quot;',
 };
 function oldEsc(text: string): string {
-  return RE_NEEDS_ESC.test(text) ? text.replace(RE_ESC, (c) => ESC[c] ?? '') : text;
+  return RE_NEEDS_ESC.test(text) ? text.replaceAll(RE_ESC, (c) => ESC[c] ?? '') : text;
 }
 const RE_ATTR_WS = /[\t\n\r]/;
 const RE_ATTR_WS_G = /[\t\n\r]/g;
 const ATTR_WS: Readonly<Record<string, string>> = { '\t': '&#9;', '\n': '&#10;', '\r': '&#13;' };
 function oldEscAttr(value: string): string {
   const e = oldEsc(value);
-  return RE_ATTR_WS.test(e) ? e.replace(RE_ATTR_WS_G, (c) => ATTR_WS[c] as string) : e;
+  return RE_ATTR_WS.test(e) ? e.replaceAll(RE_ATTR_WS_G, (c) => ATTR_WS[c] as string) : e;
 }
 
 /** Characters escaping treats specially, with neighbours on each side of every boundary. */
@@ -247,7 +247,7 @@ function brokenEsc(maybeInvalid: string, markup: Readonly<Record<number, string>
   const reMaybe = new RegExp(`[${maybeInvalid}]`);
   return (text: string): string => {
     if (!RE_NEEDS_ESC.test(text)) return text;
-    if (reMaybe.test(text)) return text.replace(RE_ESC, (c) => ESC[c] ?? '');
+    if (reMaybe.test(text)) return text.replaceAll(RE_ESC, (c) => ESC[c] ?? '');
     let out = '';
     let from = 0;
     for (let i = 0; i < text.length; i++) {

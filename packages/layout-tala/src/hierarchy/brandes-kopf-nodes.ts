@@ -170,7 +170,7 @@ export function leafNodesContext(
   }
   if (!padOutside || leaves.length === 0) return leaves;
   const leftNode = leaves[0] as AlignmentNode;
-  const rightNode = leaves[leaves.length - 1] as AlignmentNode;
+  const rightNode = leaves.at(-1) as AlignmentNode;
   leftNode.leftPad += placementContainerPadding(leftNode.pn).left;
   rightNode.rightPad += placementContainerPadding(rightNode.pn).right;
   return leaves;

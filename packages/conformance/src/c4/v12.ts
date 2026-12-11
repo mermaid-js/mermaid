@@ -77,7 +77,7 @@ function primitiveText(v: unknown): string {
 
 function objectText(v: object): string {
   if (!('text' in v)) return JSON.stringify(v);
-  const text = (v as { text: unknown }).text;
+  const text = v.text;
   return typeof text === 'string' ? v12DecodeEntities(text) : JSON.stringify(text);
 }
 
@@ -105,10 +105,14 @@ const SHAPE_KEYS = new Set(['alias', 'typeC4Shape', 'parentBoundary', 'wrap']);
 const BOUNDARY_KEYS = new Set(['alias', 'parentBoundary', 'nodeType', 'wrap']);
 const REL_KEYS = new Set(['type', 'from', 'to', 'wrap', 'offsetX', 'offsetY']);
 
-/** An offset as v12's `drawRels` read it (a string or a number, as v12 stored it). */
+/**
+ * An offset as v12's `drawRels` read it (a string or a number, as v12 stored it). v12 calls
+ * `parseInt` with no radix, which reads a `0x` prefix as hexadecimal and anything else as decimal.
+ */
 function drawnOffset(v: unknown): number {
   if (typeof v !== 'string' && typeof v !== 'number') return 0;
-  return v ? parseInt(String(v)) : 0;
+  const text = String(v);
+  return v ? parseInt(text, /^\s*[-+]?0x/i.test(text) ? 16 : 10) : 0;
 }
 
 export function c4V12Snapshot(dbValue: unknown): C4Snapshot {

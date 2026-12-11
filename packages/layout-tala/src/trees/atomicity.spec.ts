@@ -324,12 +324,13 @@ describe('treesPlace is atomic', () => {
     let laterRoot;
     for (const roots of g.trees.values()) {
       if (roots.length > 1) {
-        laterRoot = roots[roots.length - 1];
+        laterRoot = roots.at(-1);
         break;
       }
     }
     expect(laterRoot?.children.length).toBeGreaterThanOrEqual(2);
-    (laterRoot?.children.at(-1) as { sentinelEdge: unknown }).sentinelEdge = undefined;
+    const lastChild = laterRoot?.children.at(-1) as { sentinelEdge: unknown };
+    lastChild.sentinelEdge = undefined;
     const state = captureTreeState(g);
     const reconnected = watchNodeAdditions(g);
     expect(() => {

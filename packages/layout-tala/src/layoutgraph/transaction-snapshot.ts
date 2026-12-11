@@ -184,7 +184,7 @@ export function restoreEdge(edge: Edge, s: EdgeSnapshot): void {
   for (const point of s.pointValues) restoreRecord(point);
   const points = restoreArray(s.points);
   const style = s.style.ref;
-  for (const key of Object.keys(style)) delete style[key as keyof typeof style];
+  for (const key of Object.keys(style)) Reflect.deleteProperty(style, key);
   Object.assign(style, s.style.value);
   Object.assign(edge, s.value);
   edge.points = points;

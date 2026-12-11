@@ -84,7 +84,12 @@ describe('runAll', { timeout: 60_000 }, () => {
   });
 
   it('keeps the order of the items in `pool`, whatever order they end in', async () => {
-    const wait = (ms: number) => new Promise<number>((done) => setTimeout(() => done(ms), ms));
+    const wait = (ms: number) =>
+      new Promise<number>((done) => {
+        setTimeout(() => {
+          done(ms);
+        }, ms);
+      });
     expect(await pool([30, 1, 10], 3, wait)).toEqual([30, 1, 10]);
     expect(await pool([], 3, wait)).toEqual([]);
   });
@@ -158,7 +163,9 @@ describe('pnpm check:static', () => {
       'b',
       'c',
     ]);
-    expect(() => staticSteps("tsx tools/workspace/parallel-cli.ts 'a' b")).toThrow();
+    expect(() => staticSteps("tsx tools/workspace/parallel-cli.ts 'a' b")).toThrow(
+      /cannot read the steps/
+    );
   });
 });
 

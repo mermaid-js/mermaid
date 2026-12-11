@@ -349,7 +349,7 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
   protected closeOpenBlocks(): void {
     const { frames, st, src } = this;
     while (frames.length > 0) {
-      const frame = frames[frames.length - 1] as Frame;
+      const frame = frames.at(-1) as Frame;
       st.diagnostics.error(
         'UNCLOSED_SUBGRAPH',
         `Unclosed subgraph: the subgraph opened at line ${this.lineOf(frame.opener.start)} has no \`end\`. Add \`end\` to close it.`,

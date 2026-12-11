@@ -465,7 +465,7 @@ describe('layoutEventModel', () => {
     const l = lay(model(frame('cmd', 'A', { data: { text } })));
     const data = l.boxes[0]?.data;
     const shown = data?.text.lines.map((line) =>
-      line.map((r) => r.text.replace(/\u00a0/g, ' ')).join('')
+      line.map((r) => r.text.replaceAll('\xA0', ' ')).join('')
     );
     expect(shown).toEqual([
       '{',
@@ -486,7 +486,7 @@ describe('layoutEventModel', () => {
     const data = lay(model(frame('cmd', 'A', { data: { text } }))).boxes[0]?.data;
     expect(data?.text.indents).toEqual([0, 32, 64, 0]);
     expect(
-      data?.text.lines.map((line) => line.map((r) => r.text.replace(/\u00a0/g, ' ')).join(''))
+      data?.text.lines.map((line) => line.map((r) => r.text.replaceAll('\xA0', ' ')).join(''))
     ).toEqual(['{', '"a": 1,', '"b":    2', '}']);
   });
 
@@ -538,7 +538,9 @@ describe('layoutEventModel', () => {
     expect(lay(model(frame('ui', 'A')), { padding: '12' }).padding).toBe(12);
     const warnings: Warning[] = [];
     for (const padding of [-1, 'wide', 1e308, Infinity, Number.NaN, true]) {
-      const l = lay(model(frame('ui', 'A')), { padding }, (w) => warnings.push(w));
+      const l = lay(model(frame('ui', 'A')), { padding }, (w) => {
+        warnings.push(w);
+      });
       expect(l.padding).toBe(30);
     }
     expect(warnings.map((w) => [w.code, w.path])).toEqual(

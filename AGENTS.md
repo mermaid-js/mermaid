@@ -34,12 +34,12 @@ packages/mermaid           the public API, the Registry, the DOM adapter, the CD
 packages/conformance       (private) parity against v12, corpus runners, per-type suites in src/<type>/
 packages/bench             (private) size and speed gates
 packages/plugin-*, layout-elk, language-*   optional plugins and editor tooling
-tools/                     generators (gen-config, gen-grammar, gen-metrics), check-deps, release, eslint rules
+tools/                     generators (gen-config, gen-grammar, gen-metrics), check-deps, release, the `mermaid` lint plugin
 e2e/                       Playwright specs; e2e/diagrams/<type>/**/*.mmd is the corpus
 v13/docs/                  requirements, design, decisions, migration notes, references
 ```
 
-## Rules that eslint and the checks enforce
+## Rules that oxlint and the checks enforce
 
 - **Dependency directions** (DESIGN §2, rule `mermaid/import-boundaries`): `core` imports nothing outside itself. `shared` imports only `core`. A `diagram-*` package imports only `@mermaid-js/core` and `@mermaid-js/shared` subpaths and never another `diagram-*` package. `mermaid` imports only `core` and `diagram-*`, never `shared`. Relative imports stay inside their package.
 - **No DOM** (R-ARCH-1): `core`, `shared` and `diagram-*` use no browser global and no `node:` module. Take what you need as a parameter. Tests run in plain Node with no DOM shim.
@@ -48,9 +48,10 @@ v13/docs/                  requirements, design, decisions, migration notes, ref
 - **No enums.** Use a union type. Type imports use `import type`.
 - **Code in the `./language` facet** of a diagram package never imports rendering code (R-LANG-8).
 - **No casts to SVG brand types** (rule `mermaid/no-brand-cast`, #1023): outside `packages/core/src/svg`, nothing casts to `SafeValue`, `SafeColor`, `Paint`, `Transform` or any other type of `core/src/svg/types.ts` that holds a `Brand<…>`. The writer emits those values unescaped, so only core's checks make them: use `checkColor`, `checkStyle`, `px`, `translate`, `pathBuilder`, `styleText`, or keep the type the value had when it was checked. Tests and test helpers are exempt.
-- **No module state in plugins, layouts and diagrams** (rule `mermaid/no-module-state`, R-ARCH-6, #1023): no top-level `let` or `var` in `packages/plugin-*`, `layout-*` or `diagram-*` `src`. It survives between renders and between `createMermaid()` instances. The lazy-load caches and handles kept today, which never change output, are listed in `eslint-suppressions.json`, each with a `// Kept module state, …` comment that says why.
+- **No module state in plugins, layouts and diagrams** (rule `mermaid/no-module-state`, R-ARCH-6, #1023): no top-level `let` or `var` in `packages/plugin-*`, `layout-*` or `diagram-*` `src`. It survives between renders and between `createMermaid()` instances. The lazy-load caches and handles kept today, which never change output, are listed in `oxlint-suppressions.json`, each with a `// Kept module state, …` comment that says why.
+- **oxlint's fixes are reviewed** (D909): `oxlint --fix` rewrites some code wrongly (typed arrays and strings under `prefer-spread` and `no-useless-spread`). Read every fix it makes, and typecheck after it.
 - **Dependencies:** `pnpm check:deps` and `pnpm check:licenses` gate what a published package may depend on. Ask before adding a runtime dependency.
-- **Readability limits** (complexity, function and file length, nesting), brand casts and module state: old violations are listed in `eslint-suppressions.json`. New ones fail. Do not add entries to that file.
+- **Readability limits** (complexity, function and file length, nesting), brand casts and module state: old violations are listed in `oxlint-suppressions.json`. New ones fail. Do not add entries to that file (D909).
 
 ## Rules the tools cannot check
 
@@ -72,7 +73,7 @@ Use pnpm. Node 22.12 or newer; `.node-version` names the version CI uses.
 pnpm install          # once per checkout or worktree
 pnpm dev              # dev server with the diagram explorer
 pnpm test             # every unit test (vitest, no build needed)
-pnpm check:static     # eslint (sharded), prettier, cspell, knip, tsc, dependency, licence, config and grammar checks, side by side
+pnpm check:static     # oxlint, prettier, cspell, knip, tsc, dependency, licence, config and grammar checks, side by side
 pnpm check            # check:static, then test: the full gate. Most of its time is the unit suite
 pnpm e2e              # Playwright: visual baseline, browser and dev explorer specs
 pnpm regen            # run every generator
@@ -87,12 +88,12 @@ pnpm vitest run packages/diagram-pie            # the package's tests
 pnpm vitest run packages/conformance/src/pie    # conformance for that type
 pnpm --filter @mermaid-js/diagram-pie typecheck
 pnpm --filter @mermaid-js/conformance typecheck
-pnpm eslint --quiet packages/diagram-pie packages/conformance/src/pie
+pnpm oxlint --quiet packages/diagram-pie packages/conformance/src/pie
 ```
 
 - The vitest argument is a path filter, so `packages/conformance/src/pie` also runs the type's top-level specs such as `pie-layout-literals.spec.ts`. The conformance folder uses the type's id, which is not always lower case (`treeView`).
-- For another package, use its folder and its name: `pnpm vitest run packages/core`, `pnpm --filter @mermaid-js/core typecheck`, `pnpm eslint --quiet packages/core`.
-- Run `pnpm prettier --check <files>` on files that eslint does not cover, such as Markdown.
+- For another package, use its folder and its name: `pnpm vitest run packages/core`, `pnpm --filter @mermaid-js/core typecheck`, `pnpm oxlint --quiet packages/core`.
+- Run `pnpm prettier --check <files>` on files that oxlint does not cover, such as Markdown.
 - If you changed a schema, a grammar file, a manifest or a `workspace.yaml`, run `pnpm regen` and commit what it writes.
 
 The per-package check does not replace the full gate. Specs that cover every type at once (parity, corpus, manifests, registry), knip and the dependency checks only run in `pnpm check`. CI runs it on every PR.
@@ -102,7 +103,7 @@ The per-package check does not replace the full gate. Specs that cover every typ
 `git push` runs `tools/pre-push/cli.ts`, which checks what the push changes since it left `develop`. It does not run the unit suite or the build: CI does.
 
 - A push that changes only documentation (`*.md`, `docs/`, `v13/docs/`) runs Prettier on those files. Markdown that code reads (snapshots, fixtures, a docs file that source code names) does not count as documentation.
-- Any other push runs these at the same time and reports every failure: ESLint and Prettier on the changed files; cspell, knip and the typecheck over everything; `check:deps`, `check:licenses` and the generated-file check; and `fallow audit` (without coverage) plus `fallow dupes` against `.fallow-baseline/dupes.json` (D896). Exact scoped CRAP runs on PRs in CI's `Structural audit` job (`pnpm exec tsx tools/ci/fallow-pr-cli.ts --base origin/develop`), and the nightly fallow run guards the full tree.
+- Any other push runs these at the same time and reports every failure: oxlint and Prettier on the changed files (oxlint on the whole tree when the lint config changes); cspell, knip and the typecheck over everything; `check:deps`, `check:licenses` and the generated-file check; and `fallow audit` (without coverage) plus `fallow dupes` against `.fallow-baseline/dupes.json` (D896). Exact scoped CRAP runs on PRs in CI's `Structural audit` job (`pnpm exec tsx tools/ci/fallow-pr-cli.ts --base origin/develop`), and the nightly fallow run guards the full tree.
 - Each check's log is in `node_modules/.cache/pre-push/`. To run some checks again: `pnpm exec tsx tools/pre-push/cli.ts typecheck knip`.
 - `PRE_PUSH_FULL=1 git push` runs the full `pnpm check` instead. Run it, or `pnpm test`, before a push that changes shared code if you do not want to wait for CI to find a failing test.
 

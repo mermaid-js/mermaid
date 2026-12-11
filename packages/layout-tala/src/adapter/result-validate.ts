@@ -292,7 +292,7 @@ function formatGoFloat(value: number): string {
  * `FONT_SIZE_S` 14, `FONT_SIZE_M` 16, `FONT_SIZE_L` 20, `FONT_SIZE_XL` 24, `FONT_SIZE_XXL` 28
  * and `FONT_SIZE_XXXL` 32: the font sizes a layout may give a node.
  */
-const RESULT_FONT_SIZES: readonly number[] = [13, 14, 16, 20, 24, 28, 32];
+const RESULT_FONT_SIZES: ReadonlySet<number> = new Set([13, 14, 16, 20, 24, 28, 32]);
 
 /**
  * Go's `validateLayoutResultMetadata`: checks the immutable geometry semantics that a
@@ -524,7 +524,7 @@ function sameStepPaint(expected: StepPaint, actual: StepPaint): boolean {
 /** Go's `isValidResultFontSize`: the input's size, or one of the sizes a layout may choose. */
 function isValidResultFontSize(expected: number | undefined, actual: number | undefined): boolean {
   if (expected === undefined || actual === undefined) return expected === actual;
-  return actual === expected || RESULT_FONT_SIZES.includes(actual);
+  return actual === expected || RESULT_FONT_SIZES.has(actual);
 }
 
 /** Go's `directionKey`: a node's id, or the root (Go's nil node). */

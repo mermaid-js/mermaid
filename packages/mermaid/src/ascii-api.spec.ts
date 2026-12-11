@@ -13,6 +13,11 @@ function thrown(f: () => unknown): MermaidError {
   throw new Error('expected a throw');
 }
 
+/** What a {@link NotLoadedError} names as missing; `undefined` for any other error. */
+function missingOf(e: MermaidError): NotLoadedError['missing'] | undefined {
+  return e instanceof NotLoadedError ? e.missing : undefined;
+}
+
 describe("format: 'ascii' (R-ASCII-4, D80)", () => {
   it('renderSync after prepare returns a TextRenderResult', async () => {
     const m = createMermaid();
@@ -107,7 +112,7 @@ describe('formats and loading (R-ASCII-5, D80)', () => {
     expect(m.renderSync(FLOW).svg).toContain('<svg');
     const e = thrown(() => m.renderSync(FLOW, { format: 'ascii' }));
     expect(e).toBeInstanceOf(NotLoadedError);
-    expect((e as NotLoadedError).missing).toEqual([{ kind: 'diagram', name: 'flowchart/ascii' }]);
+    expect(missingOf(e)).toEqual([{ kind: 'diagram', name: 'flowchart/ascii' }]);
     await m.prepare(FLOW, { format: 'ascii' });
     expect(m.renderSync(FLOW, { format: 'ascii' }).rows).toBe(3);
   });
@@ -333,7 +338,7 @@ describe('text output keeps layered (D179)', () => {
       expect((await m.render('t', text, { format: 'ascii' })).text).toBe(r.text);
       expect(ran).toEqual([]);
       // SVG still lays out with the replacement.
-      await expect(m.render('t', text)).rejects.toThrow();
+      await expect(m.render('t', text)).rejects.toThrow(/not for text/);
       expect(ran).toEqual(['load', 'engine']);
     }
   );

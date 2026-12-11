@@ -91,8 +91,9 @@ class JourneyLexer extends KeepTextLexer {
 
   // --- Offsets and output -------------------------------------------------------------------
 
-  protected override emit(kind: number, s: number, end: number, next: number = end): true {
-    super.emit(kind, s, end, next);
+  /** {@link emit}, then `true`: a rule that matched. */
+  private token(kind: number, s: number, end: number, next: number = end): true {
+    this.emit(kind, s, end, next);
     return true;
   }
 
@@ -131,18 +132,18 @@ class JourneyLexer extends KeepTextLexer {
     const { text, p } = this;
     // `\%%(?!\{)[^\n]*`, which jison reads as `%(?!\{)[^\n]*`: one `%` will do.
     if (c === PERCENT && text.charCodeAt(p + 1) !== LBRACE)
-      return this.emit(Kind.Comment, p, this.lineEnd(p));
+      return this.token(Kind.Comment, p, this.lineEnd(p));
     // `[^\}]%%[^\n]*`: takes the character before the `%%`, a line break included.
     if (c !== RBRACE) {
       const q = this.oneChar(p);
       if (text.charCodeAt(q) === PERCENT && text.charCodeAt(q + 1) === PERCENT)
-        return this.emit(Kind.Comment, p, this.lineEnd(q));
+        return this.token(Kind.Comment, p, this.lineEnd(q));
     }
     // `[\n]+`
     if (c === LF) {
       let e = p + 1;
       while (text.charCodeAt(e) === LF) e++;
-      return this.emit(Kind.Newline, p, e);
+      return this.token(Kind.Newline, p, e);
     }
     // `\s+`: skipped, line breaks after a blank included.
     if (isSpace(c)) {
@@ -150,22 +151,22 @@ class JourneyLexer extends KeepTextLexer {
       return true;
     }
     // `#[^\n]*`
-    if (c === HASH) return this.emit(Kind.Comment, p, this.lineEnd(p));
+    if (c === HASH) return this.token(Kind.Comment, p, this.lineEnd(p));
     const l = lowerCode(c);
     if (l === LOWER_J && this.literal('journey', p) && !isAsciiWord(text.charCodeAt(p + 7)))
-      return this.emit(T.Journey, p, p + 7);
+      return this.token(T.Journey, p, p + 7);
     if (l === LOWER_T && this.keywordLine('title', T.Title, isLineStop)) return true;
     if (l === LOWER_A && this.acc()) return true;
     if (l === LOWER_S && this.keywordLine('section', T.Section, isNameStop)) return true;
     // `[^#:\n;]+`
-    if (!isNameStop(c)) return this.emit(T.TaskName, p, this.runOf(p, isNameStop));
+    if (!isNameStop(c)) return this.token(T.TaskName, p, this.runOf(p, isNameStop));
     // `:[^#\n;]+`, then `:`
     if (c === COLON) {
       const e = this.runOf(p + 1, isLineStop);
-      return e > p + 1 ? this.emit(T.TaskData, p, e) : this.emit(T.Colon, p, p + 1);
+      return e > p + 1 ? this.token(T.TaskData, p, e) : this.token(T.Colon, p, p + 1);
     }
     // `.`: one code unit (`;`; `#` and line breaks were taken above).
-    return this.emit(T.Invalid, p, p + 1);
+    return this.token(T.Invalid, p, p + 1);
   }
 
   /**
@@ -179,7 +180,7 @@ class JourneyLexer extends KeepTextLexer {
     const after = this.oneChar(q);
     const e = this.runOf(after, stop);
     if (e === after) return false;
-    return this.emit(kind, p, e);
+    return this.token(kind, p, e);
   }
 
   /** `accTitle\s*:\s*`, `accDescr\s*:\s*` and `accDescr\s*\{\s*`. */

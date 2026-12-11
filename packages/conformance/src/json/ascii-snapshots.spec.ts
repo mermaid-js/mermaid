@@ -25,7 +25,7 @@ describe('json text output snapshots (#1532)', () => {
       config: { ascii: { charset } },
     });
     const warnings = out.warnings.map((w) => `${w.code}: ${w.message}`);
-    const name = `${fixture.replace(/\//g, '-')}.${charset}.txt`;
+    const name = `${fixture.replaceAll('/', '-')}.${charset}.txt`;
     await expect([out.text, '', ...warnings, ''].join('\n')).toMatchFileSnapshot(
       join('__snapshots__', 'ascii', name)
     );

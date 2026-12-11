@@ -38,8 +38,12 @@ interface Outcome {
 async function cli(argv: string[], options: Partial<CliIo> & { stdin?: string } = {}) {
   const out: Outcome = { code: 0, stdout: '', stderr: '', written: {} };
   const io: CliIo = {
-    stdout: (text) => (out.stdout += text),
-    stderr: (text) => (out.stderr += text),
+    stdout: (text) => {
+      out.stdout += text;
+    },
+    stderr: (text) => {
+      out.stderr += text;
+    },
     readStdin: () => Promise.resolve(options.stdin ?? ''),
     readText: (file) => readFile(file, 'utf8'),
     readBytes: (file) => readFile(file),

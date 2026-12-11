@@ -43,7 +43,7 @@ async function renderOnce(source: string): Promise<number> {
   // A unique trailing comment per call defeats any cache keyed on the source text.
   const input = `${source}\n%% run ${seq}\n`;
   const t0 = performance.now();
-  const svg = await adapter.render(input, `d${renderer.replace(/\W/g, '')}${seq++}`);
+  const svg = await adapter.render(input, `d${renderer.replaceAll(/\W/g, '')}${seq++}`);
   stage.innerHTML = svg;
   const el = stage.querySelector('svg');
   if (!el) throw new Error('Renderer produced no <svg> element');
@@ -61,7 +61,7 @@ const ready: Promise<ReadyInfo> = (async () => {
     // before the resource list is read and its lazily imported chunks are counted. A failure
     // here shows up again on every fixture; the size is still what was fetched.
     try {
-      await adapter.render(PROBE_SOURCE, `size${renderer.replace(/\W/g, '')}`);
+      await adapter.render(PROBE_SOURCE, `size${renderer.replaceAll(/\W/g, '')}`);
     } catch {
       // Reported by the fixtures that fail the same way.
     }

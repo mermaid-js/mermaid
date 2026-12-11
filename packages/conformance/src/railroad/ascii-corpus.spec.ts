@@ -170,8 +170,8 @@ const TEE: Record<Charset, [string, string]> = { unicode: ['┤', '├'], ascii:
 const MARKER: Record<Charset, string> = { unicode: '●', ascii: 'o' };
 
 /** A text as one row: control characters are spaces (`cellText`). */
-// eslint-disable-next-line no-control-regex -- control characters are what it replaces
-const oneRow = (s: string): string => s.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ');
+// `\p{Cc}` is U+0000 to U+001F and U+007F to U+009F.
+const oneRow = (s: string): string => s.replaceAll(/[\p{Cc}\u2028\u2029]/gu, ' ');
 
 /** The arms of each unicode track glyph: up, right, down, left. */
 const ARMS: Record<string, string> = {

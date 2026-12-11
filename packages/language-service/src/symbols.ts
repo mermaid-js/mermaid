@@ -135,7 +135,7 @@ function sameSymbol(list: readonly Occurrence[], o: Occurrence): Occurrence[] {
   const out: Occurrence[] = [];
   for (const x of list) {
     if (x.space !== o.space || x.name !== o.name) continue;
-    const last = out[out.length - 1];
+    const last = out.at(-1);
     if (last?.range.start === x.range.start) continue;
     out.push(x);
   }
@@ -381,7 +381,8 @@ function writtenAs(facet: LanguageFacet, newName: string, bare: string): (kind: 
 function tokenAround(ctx: DocumentContext, r: Range): Range | undefined {
   const tokens = ctx.result?.tokens;
   let best: Range | undefined;
-  for (let j = 0; tokens && j < tokens.length; j++) {
+  if (!tokens) return best;
+  for (let j = 0; j < tokens.length; j++) {
     const start = tokens.start[j] ?? 0;
     const end = tokens.end[j] ?? 0;
     if (start > r.start) break;

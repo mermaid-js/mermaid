@@ -24,7 +24,7 @@ describe('packet completion offers the bit the parser would start a field at', (
         if (!bit) continue;
         checked++;
         const { children } = parsePacket(`${source.slice(0, bit.range.start)}+1: ""`).ast;
-        const last = children[children.length - 1];
+        const last = children.at(-1);
         const want = last?.type === 'Field' ? String(last.start) : '0';
         if (bit.label !== want) problems.push(`${id} @${at}: ${bit.label}, the parser ${want}`);
       }

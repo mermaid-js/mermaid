@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { cellProfile, pxProfile } from '@mermaid-js/core/layout';
 import type { UnitProfile } from '@mermaid-js/core/layout';
@@ -64,7 +63,7 @@ describe('sequence layout invariants on parsed models', () => {
       for (const [unit, units, measurer] of PROFILES) {
         for (const sequence of [{}, VARIANT]) {
           const layout = layoutSequence(result.model, {
-            config: { sequence } as unknown as ResolvedConfig,
+            config: { sequence },
             measurer,
             units,
             theme: createTheme(spec, { diagram: DIAGRAM_TABLES.sequence }),
@@ -89,7 +88,7 @@ describe('sequence layout invariants on parsed models', () => {
       ['warning', 'SEQUENCE_AFTER_DESTROY'],
     ]);
     const layout = layoutSequence(result.model, {
-      config: { sequence: {} } as unknown as ResolvedConfig,
+      config: { sequence: {} },
       measurer: tableMeasurer,
       units: pxProfile,
       theme: createTheme(spec, { diagram: DIAGRAM_TABLES.sequence }),
@@ -105,7 +104,7 @@ describe('sequence layout invariants on parsed models', () => {
     const item = (await sequenceGateCorpus()).find((x) => x.id.endsWith(name));
     const result = parseSequence(item!.source);
     const layout = layoutSequence(result.model, {
-      config: { sequence: {} } as unknown as ResolvedConfig,
+      config: { sequence: {} },
       measurer: tableMeasurer,
       units: pxProfile,
       theme: createTheme(spec, { diagram: DIAGRAM_TABLES.sequence }),
@@ -132,7 +131,7 @@ describe('sequence layout invariants on parsed models', () => {
 describe('sequence message labels in cells', () => {
   const cellLayout = (source: string, wrap: boolean) =>
     layoutSequence(parseSequence(source).model, {
-      config: { sequence: { wrap } } as unknown as ResolvedConfig,
+      config: { sequence: { wrap } },
       measurer: cellMeasurer,
       units: cellProfile(),
       theme: createTheme(spec, { diagram: DIAGRAM_TABLES.sequence }),

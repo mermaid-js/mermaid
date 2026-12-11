@@ -391,7 +391,7 @@ function openFlattened(w: SvgWriter, attrs: Attrs | undefined, inText: boolean):
     if (v !== undefined && !LINK_ATTRS.has(k)) (kept ??= {})[k] = v;
   }
   if (!kept) return false;
-  w.open(inText ? 'tspan' : 'g', kept as Attrs);
+  w.open(inText ? 'tspan' : 'g', kept);
   return true;
 }
 
@@ -736,7 +736,7 @@ class Stream implements StreamSvgWriter {
   }
 
   text(content: string): void {
-    const top = this.stack[this.stack.length - 1];
+    const top = this.stack.at(-1);
     if (top === undefined || !HOLDERS[top])
       throw new TypeError(`<${top ?? 'document'}> cannot hold text`);
     const e = esc(content);
@@ -754,7 +754,7 @@ class Stream implements StreamSvgWriter {
   }
 
   styleSheet(css: ThemeStyleSheet): void {
-    checkSheetParent(this.stack[this.stack.length - 1], this.stack.length);
+    checkSheetParent(this.stack.at(-1), this.stack.length);
     this.flush();
     this.out += '<style>' + esc(css) + '</style>';
   }
@@ -767,7 +767,7 @@ class Stream implements StreamSvgWriter {
 
   finish(): string {
     if (this.stack.length > 0)
-      throw new Error(`SvgWriter.finish() with <${this.stack[this.stack.length - 1]}> still open`);
+      throw new Error(`SvgWriter.finish() with <${this.stack.at(-1)}> still open`);
     return withDefs(this.out, this.referred ? this.gradient : undefined, this.user);
   }
 }
@@ -793,7 +793,7 @@ class Tree implements TreeSvgWriter {
   }
 
   private get current(): number {
-    return this.stack[this.stack.length - 1] as number;
+    return this.stack.at(-1) as number;
   }
 
   open(tag: AllowedTag, attrs?: Attrs): void {

@@ -55,6 +55,7 @@ monocart
 Nextra
 nodenext
 npmjs
+oxlint
 pageview
 pathe
 phpbb
@@ -70,6 +71,7 @@ rscratch
 scanline
 shiki
 Slidev
+sonarjs
 sparkline
 speccharts
 sphinxcontrib
@@ -81,6 +83,7 @@ termaid
 trybox
 tsbuildinfo
 tseslint
+tsgolint
 Tuleap
 Typora
 uninstrumented

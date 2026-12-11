@@ -287,7 +287,7 @@ describe('mindmap parser: AST, statements, syntax', () => {
       children?: unknown[];
     }): unknown => [
       s.kind,
-      src.slice(s.range.start, s.range.end).replace(/\s+/g, ' '),
+      src.slice(s.range.start, s.range.end).replaceAll(/\s+/g, ' '),
       ...(s.children ?? []).map((c) => show(c as typeof s)),
     ];
     expect(parseMindmap(src).statements.map(show)).toEqual([

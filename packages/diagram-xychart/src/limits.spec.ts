@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { DiagramParseContext } from '@mermaid-js/core';
 import { resolveLimits, type Limits } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { xychart } from './plugin.ts';
@@ -9,7 +8,7 @@ const parse = (text: string, limits?: Partial<Limits>) =>
     preprocessed: preprocess(text),
     config: {},
     ...(limits ? { limits: resolveLimits(undefined, limits) } : {}),
-  } as unknown as DiagramParseContext);
+  });
 /** The limit errors of a parse through the plugin, as `CODE offset`. */
 const limitErrors = (text: string, limits?: Partial<Limits>): string[] =>
   parse(text, limits)

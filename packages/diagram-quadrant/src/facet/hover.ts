@@ -21,7 +21,7 @@ function classHover(name: string, doc: DocumentView<QuadrantDocument>): string {
   const defs = doc.result.ast.children.filter(
     (n): n is QuadrantClassDefNode => n.type === 'ClassDef' && n.name === name
   );
-  const def = defs[defs.length - 1];
+  const def = defs.at(-1);
   const styles =
     def === undefined
       ? 'No `classDef` defines it.'

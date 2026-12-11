@@ -72,5 +72,5 @@ export function quoted(value: string, prefer = '"'): string {
   const plain = !value.includes('\\');
   if (plain && !value.includes(prefer)) return `${prefer}${value}${prefer}`;
   if (plain && !value.includes(other)) return `${other}${value}${other}`;
-  return `${prefer}${value.replace(/[\\"']/g, (c) => `\\${c}`)}${prefer}`;
+  return `${prefer}${value.replaceAll(/[\\"']/g, (c) => `\\${c}`)}${prefer}`;
 }

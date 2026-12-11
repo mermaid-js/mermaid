@@ -41,7 +41,7 @@ const SHAPES: [string, (n: number) => string][] = [
   ['many strings', (n) => H + '"a" - traces -> "b"\n'.repeat(n / 2)],
   ['quotes in a style line', (n) => H + 'style ' + '"a",'.repeat(n / 2)],
   ['blanks before a line end', (n) => H + 'requirement a {' + ' '.repeat(n) + '\n}'],
-  ['trailing blanks on every line', (n) => H + BLOCK.replace(/\n/g, '  \n').repeat(n / 6)],
+  ['trailing blanks on every line', (n) => H + BLOCK.replaceAll('\n', '  \n').repeat(n / 6)],
   ['blank lines with blanks', (n) => H + '   \n'.repeat(n) + 'a - traces -> b'],
   ['a long indent', (n) => H + ' '.repeat(n) + 'a - traces -> b'],
   ['a long indent before direction', (n) => H + ' '.repeat(n) + 'direction LR'],

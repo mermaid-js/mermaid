@@ -106,7 +106,7 @@ describe('text on its own fill', () => {
     expect(failures).toEqual([]);
     expect(measured).toBeGreaterThanOrEqual(MIN_MEASURED);
     console.info(
-      `text-contrast: ${measured} measured; author colour or unreadable fill in ${[...skipped].length} sources`
+      `text-contrast: ${measured} measured; author colour or unreadable fill in ${skipped.size} sources`
     );
   }, 600_000);
 });

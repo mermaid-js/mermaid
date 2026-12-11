@@ -76,7 +76,7 @@ function renameSet(snap: VennSnapshot, from: string, to: string): VennSnapshot {
 }
 
 /** `snap` with text node `from` renamed `to` (and the one-id styles that name it). */
-function renameText(snap: VennSnapshot, sets: Set<string>, from: string, to: string) {
+function renameText(snap: VennSnapshot, sets: Set<string>, from: string, to: string): VennSnapshot {
   return {
     ...snap,
     textNodes: snap.textNodes.map(([s, id, label]) => [s, id === from ? to : id, label]),
@@ -84,7 +84,7 @@ function renameText(snap: VennSnapshot, sets: Set<string>, from: string, to: str
       targets.length === 1 && targets[0] === from && !sets.has(from) ? [to] : targets,
       props,
     ]),
-  } as VennSnapshot;
+  };
 }
 
 export interface VennSymbolsResult {
@@ -311,7 +311,9 @@ export async function checkVennSymbols(
       setNames: new Set(snap.subsets.filter(([x]) => x.length === 1).map(([x]) => x[0]!)),
       textIds: new Set(snap.textNodes.map(([, id]) => id)),
       out,
-      fail: (what) => out.problems.push(`${item.id}: ${what}`),
+      fail: (what) => {
+        out.problems.push(`${item.id}: ${what}`);
+      },
     };
     checkNames(s);
     checkFolds(s);

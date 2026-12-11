@@ -214,12 +214,12 @@ function cacheImg(opts: {
   complete?: boolean;
   naturalWidth?: number;
 }) {
-  const attrs: Record<string, string> = { ...(opts.attrs ?? {}) };
+  const attrs: Record<string, string> = { ...opts.attrs };
   const style: Record<string, string> = {
     aspectRatio: '',
     width: '',
     height: '',
-    ...(opts.style ?? {}),
+    ...opts.style,
   };
   return {
     attrs,

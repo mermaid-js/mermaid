@@ -35,8 +35,8 @@ export const GRID_CONFIG_KEYS: ReadonlySet<string> = new Set([
   'lineHops',
 ]);
 
-const HORIZONTAL: readonly unknown[] = ['left', 'center', 'right'];
-const VERTICAL: readonly unknown[] = ['top', 'center', 'bottom'];
+const HORIZONTAL: ReadonlySet<unknown> = new Set(['left', 'center', 'right']);
+const VERTICAL: ReadonlySet<unknown> = new Set(['top', 'center', 'bottom']);
 
 /**
  * How v12 shows a coordinate it rejects: `"2"` (string), `1.5` (number), `null` (null). Core's
@@ -74,10 +74,10 @@ function checked(id: string, data: unknown): GridPlacement {
     if (!Number.isSafeInteger(value)) throw invalid(id, field, value);
     p[field] = value as number;
   }
-  if (HORIZONTAL.includes(d.horizontalAlign)) {
+  if (HORIZONTAL.has(d.horizontalAlign)) {
     p.horizontalAlign = d.horizontalAlign as GridPlacement['horizontalAlign'];
   }
-  if (VERTICAL.includes(d.verticalAlign)) {
+  if (VERTICAL.has(d.verticalAlign)) {
     p.verticalAlign = d.verticalAlign as GridPlacement['verticalAlign'];
   }
   return p;

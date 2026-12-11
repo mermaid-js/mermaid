@@ -73,7 +73,7 @@ describe('glyph sets (D79)', () => {
   });
 
   it('every ASCII glyph is printable ASCII', () => {
-    const all = JSON.stringify(ascii).replace(/"(name|solid|dotted|thick|rounded|double)"/g, '');
+    const all = JSON.stringify(ascii).replaceAll(/"(name|solid|dotted|thick|rounded|double)"/g, '');
     expect(all).toMatch(/^[\x20-\x7e]*$/);
   });
 });

@@ -105,7 +105,7 @@ function clipLast(points: readonly RoutePoint[], o: Oval): readonly RoutePoint[]
   if (!c) return points;
   const kept = points.slice(0, c.keep);
   if (!c.hit) return kept;
-  const from = kept[kept.length - 1]!;
+  const from = kept.at(-1)!;
   const axis = c.stepped ? axisOf(from, c.hit) : points[c.keep]!.axis;
   return [...kept, { ...c.hit, axis }];
 }

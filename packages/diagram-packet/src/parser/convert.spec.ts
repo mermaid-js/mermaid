@@ -7,7 +7,7 @@ import { accDescrValue, accTitleValue, labelValue, titleValue } from './convert.
  * scans must give what v12's regexes gave.
  */
 const v12 = {
-  oneLine: (m: string) => m.trim().replace(/[\t ]{2,}/gm, ' '),
+  oneLine: (m: string) => m.trim().replaceAll(/[\t ]{2,}/gm, ' '),
   title: (image: string) => v12.oneLine(/title([\t ][^\n\r]*|)/.exec(image)?.[1] ?? ''),
   accTitle: (image: string) => v12.oneLine(/accTitle[\t ]*:([^\n\r]*)/.exec(image)?.[1] ?? ''),
   accDescr: (image: string) => {
@@ -15,11 +15,11 @@ const v12 = {
     if (m?.[1] !== undefined) return v12.oneLine(m[1]);
     return (
       (m?.[2] ?? '')
-        .replace(/^\s*/gm, '')
+        .replaceAll(/^\s*/gm, '')
         // eslint-disable-next-line mermaid/no-nested-quantifier -- v12's released regex is the oracle; small inputs only
-        .replace(/\s+$/gm, '')
-        .replace(/[\t ]{2,}/gm, ' ')
-        .replace(/[\n\r]{2,}/gm, '\n')
+        .replaceAll(/\s+$/gm, '')
+        .replaceAll(/[\t ]{2,}/gm, ' ')
+        .replaceAll(/[\n\r]{2,}/gm, '\n')
     );
   },
   label: (image: string) => {
@@ -76,7 +76,7 @@ function text(rand: () => number, max: number): string {
   for (let k = 0; k < n; k++) out += PARTS[Math.floor(rand() * PARTS.length)] ?? '';
   return out;
 }
-const oneLine = (t: string) => t.replace(/[\n\r]/g, '');
+const oneLine = (t: string) => t.replaceAll(/[\n\r]/g, '');
 
 describe('packet value conversion', () => {
   it('matches v12 on generated values', () => {
@@ -85,11 +85,11 @@ describe('packet value conversion', () => {
       const t = text(rand, 14);
       const pre = rand() < 0.5 ? '' : ' \t';
       const cases: [string, (s: string) => string, (s: string) => string][] = [
-        [`${pre}accDescr {${t.replace(/}/g, '')}}`, accDescrValue, v12.accDescr],
+        [`${pre}accDescr {${t.replaceAll('}', '')}}`, accDescrValue, v12.accDescr],
         [`${pre}accDescr${rand() < 0.5 ? ' ' : ''}:${oneLine(t)}`, accDescrValue, v12.accDescr],
         [`${pre}accTitle ${rand() < 0.5 ? '\t' : ''}:${oneLine(t)}`, accTitleValue, v12.accTitle],
         [`${pre}title${oneLine(t) === '' ? '' : ' ' + oneLine(t)}`, titleValue, v12.title],
-        [`"${t.replace(/["\\]/g, '\\$&').replace(/a/g, '\\a')}"`, labelValue, v12.label],
+        [`"${t.replaceAll(/["\\]/g, '\\$&').replaceAll('a', '\\a')}"`, labelValue, v12.label],
       ];
       for (const [image, ours, theirs] of cases) {
         expect(ours(image), JSON.stringify(image)).toBe(theirs(image));

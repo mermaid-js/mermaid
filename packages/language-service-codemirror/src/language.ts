@@ -50,16 +50,19 @@ export function loadHighlighter(id: string): Promise<void> {
   let started = loading.get(id);
   if (!started) {
     failed.delete(id);
-    started = load()
-      .then((parser) => {
+    const parsing = load();
+    started = (async () => {
+      try {
+        const parser = await parsing;
         // The top node carries the language data (completion source, comment tokens), as
         // `LRLanguage.define` does for a plain LR parser.
         loaded.set(id, parser.configure({ props: [languageDataProp.add({ Document: data })] }));
-      })
-      .catch(() => {
+      } catch {
         failed.add(id);
-      })
-      .finally(() => loading.delete(id));
+      } finally {
+        loading.delete(id);
+      }
+    })();
     loading.set(id, started);
   }
   return started;

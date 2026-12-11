@@ -66,7 +66,11 @@ export async function startExplorerServer(
       return `${origin}/dev/?${params}`;
     },
     async close() {
-      const exited = new Promise((done) => child.once('exit', done));
+      const exited = new Promise<void>((done) => {
+        child.once('exit', () => {
+          done();
+        });
+      });
       // pnpm runs tsx in a child; signal the whole group.
       if (child.pid !== undefined) process.kill(-child.pid, 'SIGTERM');
       await exited;

@@ -33,7 +33,7 @@ export function idEscaper(set: string = ID_RESERVED): (name: string) => string {
       .toUpperCase()
       .padStart(n < TWO_DIGITS ? 2 : 4, '0')}`;
   };
-  return (name) => (needs.test(name) ? name.replace(all, hex) : name);
+  return (name) => (needs.test(name) ? name.replaceAll(all, hex) : name);
 }
 
 /**

@@ -14,9 +14,16 @@ import {
  * `common/valueConverter.ts`, `matcher.ts`), copied here as the reference, over generated
  * values: the hand-written scans must give what v12's regexes gave.
  */
-const LABEL = ['color', 'font-size', 'font-weight', 'text-align', 'white-space', 'hyphens'];
+const LABEL: ReadonlySet<string> = new Set([
+  'color',
+  'font-size',
+  'font-weight',
+  'text-align',
+  'white-space',
+  'hyphens',
+]);
 const v12 = {
-  oneLine: (m: string) => m.trim().replace(/[\t ]{2,}/gm, ' '),
+  oneLine: (m: string) => m.trim().replaceAll(/[\t ]{2,}/gm, ' '),
   title: (image: string) => v12.oneLine(/title([\t ][^\n\r]*|)/.exec(image)?.[1] ?? ''),
   accTitle: (image: string) => v12.oneLine(/accTitle[\t ]*:([^\n\r]*)/.exec(image)?.[1] ?? ''),
   accDescr: (image: string) => {
@@ -24,28 +31,28 @@ const v12 = {
     if (m?.[1] !== undefined) return v12.oneLine(m[1]);
     return (
       (m?.[2] ?? '')
-        .replace(/^\s*/gm, '')
+        .replaceAll(/^\s*/gm, '')
         // eslint-disable-next-line mermaid/no-nested-quantifier -- v12's released regex is the oracle; small inputs only
-        .replace(/\s+$/gm, '')
-        .replace(/[\t ]{2,}/gm, ' ')
-        .replace(/[\n\r]{2,}/gm, '\n')
+        .replaceAll(/\s+$/gm, '')
+        .replaceAll(/[\t ]{2,}/gm, ' ')
+        .replaceAll(/[\n\r]{2,}/gm, '\n')
     );
   },
-  number: (image: string) => parseFloat(image.replace(/,/g, '')),
+  number: (image: string) => parseFloat(image.replaceAll(',', '')),
   classDef: (image: string) => {
     const m = /classDef\s+([A-Z_a-z]\w+)(?:\s+([^\n\r;]*))?;?/.exec(image);
     return { name: m?.[1], styleText: m?.[2] || undefined };
   },
   /** `addClass` on text whose entities are v12's placeholders, decoded after the split. */
   styles: (text: string) => {
-    const encoded = text.replace(/#(\w+);/g, (_, n: string) => `ﬂ°${n}¶ß`);
+    const encoded = text.replaceAll(/#(\w+);/g, (_, n: string) => `ﬂ°${n}¶ß`);
     const styles = encoded
-      .replace(/\\,/g, '§§§')
-      .replace(/,/g, ';')
-      .replace(/§§§/g, ',')
+      .replaceAll('\\,', '§§§')
+      .replaceAll(',', ';')
+      .replaceAll('§§§', ',')
       .split(';')
-      .map((s) => s.replace(/ﬂ°(\d+)¶ß/g, '&#$1;').replace(/ﬂ°(\w+)¶ß/g, '&$1;'));
-    return { styles, textStyles: styles.filter((s) => LABEL.includes(s)) };
+      .map((s) => s.replaceAll(/ﬂ°(\d+)¶ß/g, '&#$1;').replaceAll(/ﬂ°(\w+)¶ß/g, '&$1;'));
+    return { styles, textStyles: styles.filter((s) => LABEL.has(s)) };
   },
 };
 
@@ -82,7 +89,7 @@ const STYLES = [
   ':',
   'font-size',
 ];
-const oneLine = (t: string) => t.replace(/[\n\r]/g, '');
+const oneLine = (t: string) => t.replaceAll(/[\n\r]/g, '');
 
 describe('treemap value conversion', () => {
   it('matches v12 on generated titles and accessibility values', () => {
@@ -91,7 +98,7 @@ describe('treemap value conversion', () => {
       const t = pick(rand, TEXT, 14);
       const pre = rand() < 0.5 ? '' : ' \t';
       const cases: [string, (s: string) => string, (s: string) => string][] = [
-        [`${pre}accDescr {${t.replace(/}/g, '')}}`, accDescrValue, v12.accDescr],
+        [`${pre}accDescr {${t.replaceAll('}', '')}}`, accDescrValue, v12.accDescr],
         [`${pre}accDescr${rand() < 0.5 ? ' ' : ''}:${oneLine(t)}`, accDescrValue, v12.accDescr],
         [`${pre}accTitle ${rand() < 0.5 ? '\t' : ''}:${oneLine(t)}`, accTitleValue, v12.accTitle],
         [`${pre}title${oneLine(t) === '' ? '' : ' ' + oneLine(t)}`, titleValue, v12.title],
@@ -116,7 +123,7 @@ describe('treemap value conversion', () => {
     for (let k = 0; k < 3000; k++) {
       const gap = pick(rand, [' ', '\t', '\n'], 3) || ' ';
       const name = ['ab', 'a1', '_x', 'abc_9'][Math.floor(rand() * 4)] ?? 'ab';
-      const styles = oneLine(pick(rand, STYLES, 8)).replace(/;/g, ',');
+      const styles = oneLine(pick(rand, STYLES, 8)).replaceAll(';', ',');
       const tail = rand() < 0.3 ? '' : `${gap}${styles}${rand() < 0.5 ? ';' : ''}`;
       const image = `classDef${gap}${name}${tail}`;
       const ours = classDefParts(image);

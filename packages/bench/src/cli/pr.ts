@@ -56,7 +56,7 @@ import {
 } from './output.ts';
 
 const args = parseArgs(process.argv.slice(2));
-const log = (line: string) => process.stdout.write(line + '\n');
+const log = (line: string): void => void process.stdout.write(line + '\n');
 const baseRef = args.get('base') ?? process.env.BENCH_BASE_REF ?? DEFAULT_BASE_REF;
 const setting = modeSetting(args.get('mode'));
 const reportOnly = reportOnlyGates(args.get('report-only'));

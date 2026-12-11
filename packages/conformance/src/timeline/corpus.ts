@@ -38,7 +38,7 @@ export async function timelineGateCorpus(): Promise<CorpusItem[]> {
  */
 export function crCut(src: string, removed: string): string {
   const head = /^---[\s\S]*?\n---[^\S\n]*\n/.exec(src)?.[0] ?? '';
-  return head + src.slice(head.length).replace(/\r?\n/g, `\r${removed}\n\n`);
+  return head + src.slice(head.length).replaceAll(/\r?\n/g, `\r${removed}\n\n`);
 }
 
 /** The timeline corpus: the e2e fixtures and the v12 spec and syntax-page strings. */

@@ -37,7 +37,7 @@ describe('routeStageGraphBoundingBox', () => {
       node.label = label(OUTSIDE_BOTTOM_RIGHT, 60 + index, 15);
       addNewNodeToContainer(g, undefined, node);
     }
-    const edge = connect(g, g.nodes[0] as Node, g.nodes[g.nodes.length - 1] as Node);
+    const edge = connect(g, g.nodes[0] as Node, g.nodes.at(-1) as Node);
     edge.points = [newPoint(0, 0), newPoint(25, -50), newPoint(100, -50), newPoint(300, 60)];
     edge.label = label(UNLOCKED_MIDDLE, 35, 12);
     edge.sourceArrowheadLabel = label(UNSET, 20, 10);

@@ -34,7 +34,9 @@ function call(
     const req = request({ host: '127.0.0.1', port: PORT, path, method, headers }, (res) => {
       let text = '';
       res.setEncoding('utf8');
-      res.on('data', (chunk: string) => (text += chunk));
+      res.on('data', (chunk: string) => {
+        text += chunk;
+      });
       res.on(
         'end',
         () =>
@@ -50,7 +52,9 @@ function call(
     });
     // A reply counts once the whole body was sent too: a 413 arrives while the client is
     // still writing, and the server must let it finish (#830).
-    const sent = new Promise<void>((done) => req.on('finish', done));
+    const sent = new Promise<void>((done) => {
+      req.on('finish', done);
+    });
     req.on('error', reject);
     req.end(body);
   });
@@ -206,7 +210,7 @@ describe('the explorer file API', () => {
       ['a path above the root', '../created.mmd'],
     ])('refuses %s', async (_what, path) => {
       expect((await call(file(path), 'POST', 'x')).status).toBe(400);
-      expect(() => readFileSync(join(parent, 'created.mmd'))).toThrow();
+      expect(() => readFileSync(join(parent, 'created.mmd'))).toThrow(/ENOENT/);
     });
   });
 
@@ -238,7 +242,7 @@ describe('the explorer file API', () => {
       });
       expect(reply.status).toBe(403);
       expect(readFileSync(join(root, 'guarded.mmd'), 'utf8')).toBe('flowchart LR\n  G\n');
-      expect(() => readFileSync(join(root, 'guarded-new.mmd'))).toThrow();
+      expect(() => readFileSync(join(root, 'guarded-new.mmd'))).toThrow(/ENOENT/);
     });
 
     it.each(['POST', 'PUT'])('%s from a foreign Origin is a 403', async (method) => {
@@ -286,7 +290,7 @@ describe('the explorer file API', () => {
 
     it('a POST over 1 MiB is a 413 and creates nothing', async () => {
       expect((await call(file('big-new.mmd'), 'POST', big)).status).toBe(413);
-      expect(() => readFileSync(join(root, 'big-new.mmd'))).toThrow();
+      expect(() => readFileSync(join(root, 'big-new.mmd'))).toThrow(/ENOENT/);
     });
 
     it('/node-render over 1 MiB is a 413', async () => {
@@ -302,7 +306,9 @@ describe('the explorer file API', () => {
         const socket = connect(PORT, '127.0.0.1');
         let text = '';
         socket.setEncoding('utf8');
-        socket.on('data', (chunk: string) => (text += chunk));
+        socket.on('data', (chunk: string) => {
+          text += chunk;
+        });
         socket.on('end', () => resolve(text));
         socket.on('error', reject);
         socket.write(

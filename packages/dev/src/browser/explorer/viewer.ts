@@ -137,6 +137,7 @@ export class DevDiagramViewer extends LitElement {
         this.themes = module.devThemes;
         this.layouts = module.devLayouts;
         this.settings = loadSettings(this.themes, this.layouts);
+        return undefined;
       },
       (e: unknown) => {
         this.loadError = `Could not load /mermaid.esm.mjs: ${message(e)}`;

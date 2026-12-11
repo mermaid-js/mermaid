@@ -42,13 +42,11 @@ function finite(svg: string): void {
 const edgePaths = (svg: string): string[] =>
   [
     // A line in an edge's group (flowchart, class, state, ER, use case) …
-    ...[...svg.matchAll(/<g class="(?:edge|transition|relation)[^"]*"[^>]*><path d="([^"]+)"/g)],
+    ...svg.matchAll(/<g class="(?:edge|transition|relation)[^"]*"[^>]*><path d="([^"]+)"/g),
     // … or a line that carries the edge's classes itself (agentflow, requirement).
-    ...[
-      ...svg.matchAll(
-        /<path class="[^"]*(?:flowchart-link|relationshipLine)[^"]*"[^>]* d="([^"]+)"/g
-      ),
-    ],
+    ...svg.matchAll(
+      /<path class="[^"]*(?:flowchart-link|relationshipLine)[^"]*"[^>]* d="([^"]+)"/g
+    ),
   ].map((m) => m[1]!);
 
 /**

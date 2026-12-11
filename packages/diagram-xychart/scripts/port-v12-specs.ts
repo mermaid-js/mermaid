@@ -63,21 +63,21 @@ for (const [file, imports] of FILES) {
   const name = file.slice(file.lastIndexOf('/') + 1);
   let body = git('show', `${V12}:${DIR}/${file}`)
     // Imports, a multi-line one included: the adapter's import replaces them.
-    .replace(/^import\b[^;]*?\bfrom ['"][^'"]+['"];?$/gm, '')
+    .replaceAll(/^import\b[^;]*?\bfrom ['"][^'"]+['"];?$/gm, '')
     .split('\n')
     .filter((line) => !/^import .* from ['"]/.test(line) && !line.startsWith('// @ts-ignore'))
     .join('\n');
   const notes: string[] = [];
-  body = body.replace(V12_MESSAGE, () => {
+  body = body.replaceAll(V12_MESSAGE, () => {
     notes.push("// rewritten: a check of v12's error text keeps only the rejection (R-ERR-5)");
     return '.toThrowError()';
   });
   for (const [title, reason] of Object.entries(SKIP[name] ?? {})) {
     let hit = 0;
-    body = body.replace(
+    body = body.replaceAll(
       /\b(it|describe)\((['"`])((?:(?!\2)[^\\]|\\.)*)\2/g,
       (m, fn: string, q: string, t: string) => {
-        if (!t.replace(/\\(.)/g, '$1').startsWith(title)) return m;
+        if (!t.replaceAll(/\\(.)/g, '$1').startsWith(title)) return m;
         hit++;
         return `${fn}.skip(${q}${t}${q}`;
       }

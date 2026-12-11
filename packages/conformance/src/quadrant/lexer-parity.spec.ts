@@ -122,7 +122,9 @@ describe('quadrant lexer parity with mermaid@12 (jison)', () => {
   it('fires every reachable jison rule over the corpus', async () => {
     const fired = new Set<number>();
     for (const item of await quadrantGateCorpus())
-      lexQuadrant(item.source, (rule) => fired.add(rule));
+      lexQuadrant(item.source, (rule) => {
+        fired.add(rule);
+      });
     const never = Array.from({ length: 53 }, (_, k) => k).filter((k) => !fired.has(k));
     expect(never).toEqual(UNREACHABLE);
   }, 60_000);

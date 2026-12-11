@@ -1,13 +1,13 @@
 # Review checklists
 
-Each line is a prompt, not the rule. Open the source it names before you report a finding against it. A line marked *(heuristic)* has no written rule behind it: it is where earlier reviews found problems, so a finding from it states the failing case and what goes wrong, not a rule. Rules that a check enforces (eslint, typecheck, knip, fallow, the generated-file check, the specs named in AGENTS.md) are left out: read the check's status instead. What is listed here is what no tool checks, or what a tool checks only in part.
+Each line is a prompt, not the rule. Open the source it names before you report a finding against it. A line marked *(heuristic)* has no written rule behind it: it is where earlier reviews found problems, so a finding from it states the failing case and what goes wrong, not a rule. Rules that a check enforces (oxlint, typecheck, knip, fallow, the generated-file check, the specs named in AGENTS.md) are left out: read the check's status instead. What is listed here is what no tool checks, or what a tool checks only in part.
 
 Short source names: **AGENTS** is `AGENTS.md`. **DESIGN** is `v13/docs/DESIGN.md`. **pitfalls** is `v13/docs/agents/port-diagram/pitfalls.md`. **testing** is `packages/docs/community/testing.md`. **contributing** is `packages/docs/community/contributing.md`. **RELEASING** is `v13/docs/RELEASING.md`. A D-id from D633 on is the file `v13/docs/decisions/D<n>.md`; an earlier one is a row in `v13/docs/DECISIONS.md`.
 
 ## Every PR
 
 - The escalation check of step 3 is done and each question has a recorded answer. (AGENTS "Escalate decisions"; pitfalls #32, #33)
-- No gate is looser: `eslint-suppressions.json` has no new entry, `.fallow-baseline/` is untouched, `.fallowrc*.json` gains no ignore, no wider `allow`, no glob in place of named paths and no raised threshold (one line that registers a new package by name is not loosening), `packages/mermaid/size-budget.json` is unchanged or covered by a decision, no test was deleted or weakened to pass, no workflow step was made to pass. (AGENTS "Never loosen a gate")
+- No gate is looser: `oxlint-suppressions.json` has no new entry, `.fallow-baseline/` is untouched, `.fallowrc*.json` gains no ignore, no wider `allow`, no glob in place of named paths and no raised threshold (one line that registers a new package by name is not loosening), `packages/mermaid/size-budget.json` is unchanged or covered by a decision, no test was deleted or weakened to pass, no workflow step was made to pass. (AGENTS "Never loosen a gate")
 - A `// fallow-ignore-next-line` is for a false positive and has its reason on the line above. (contributing, "Structural checks")
 - Generated files changed only because their source changed. (AGENTS "Generated files"; `v13/docs/agents/port-diagram/shared-files.md` lists them)
 - The PR has one concern. A stacked PR says so at the top of its body and gives the merge order. (pitfalls #34)
@@ -77,7 +77,7 @@ Most lines apply to all three. A plugin or layout must not copy core's code eith
 - Compare the exports before and after. A removed or renamed export, a new required config key, or a changed plugin-contract signature is 🔴 unless a decision covers it and the migration notes list it. (DESIGN §12)
 - `node:` imports in `packages/mermaid` only in `src/cli.ts` and `src/cli-plugins.ts`. (DESIGN §2)
 - A layout manifest never claims `layered`, `dagre` or `tree`. A plugin's config fragment reuses no core key. (ADR-6; DESIGN §12.1)
-- No module state in plugins and layouts beyond what `eslint-suppressions.json` already lists. A layout reports a warning with `ctx.warn`, not through a module-level `WeakMap` and a hook, even where an older plugin still does. (R-ARCH-6; D879)
+- No module state in plugins and layouts beyond what `oxlint-suppressions.json` already lists. A layout reports a warning with `ctx.warn`, not through a module-level `WeakMap` and a hook, even where an older plugin still does. (R-ARCH-6; D879)
 
 ## A new package
 

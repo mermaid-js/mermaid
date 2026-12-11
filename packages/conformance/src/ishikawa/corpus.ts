@@ -26,7 +26,7 @@ import type { CorpusItem } from '../types.ts';
  * Every indent removed: each line after the effect is then a level-1 cause, and the first
  * cause's indent (the baseline) is 0, so the line-start rules see `TEXT` without `SPACELIST`.
  */
-export const dedented = (src: string): string => body(src, (b) => b.replace(/^[ \t]+/gm, ''));
+export const dedented = (src: string): string => body(src, (b) => b.replaceAll(/^[ \t]+/gm, ''));
 
 /** The cases (`corpus/ishikawa-cases.json`): each corpus gap, quirk and rejection v12 has. */
 export const ishikawaCases = (): CorpusItem[] => corpusJson('ishikawa-cases.json');
@@ -82,6 +82,6 @@ export const INTERNAL_NAMES = new RegExp(
  */
 export const withoutQuotes = (message: string): string =>
   message
-    .replace(/got `[\s\S]*?`/g, 'got `…`')
-    .replace(/`[^`]*` at line/g, '`…` at line')
-    .replace(/after `[^`]*`/g, 'after `…`');
+    .replaceAll(/got `[\s\S]*?`/g, 'got `…`')
+    .replaceAll(/`[^`]*` at line/g, '`…` at line')
+    .replaceAll(/after `[^`]*`/g, 'after `…`');

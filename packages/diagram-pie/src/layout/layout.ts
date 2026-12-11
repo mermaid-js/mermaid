@@ -201,7 +201,7 @@ function optionsOf(pie: Readonly<PieDiagramConfig>): Options {
   return {
     textPosition: typeof tp === 'number' && Number.isFinite(tp) ? tp : PIE_OPTIONS.textPosition,
     donut: typeof hole === 'number' && hole > 0 && hole <= PIE_OPTIONS.maxDonutHole ? hole : 0,
-    position: typeof lp === 'string' && POSITIONS.has(lp) ? (lp as LegendPosition) : 'right',
+    position: typeof lp === 'string' && POSITIONS.has(lp) ? lp : 'right',
     highlight,
     hover: highlight === 'hover',
   };

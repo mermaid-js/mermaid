@@ -96,7 +96,7 @@ function cubicOnly(d: string): string {
       const n = (seg.slice(1).match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/g) ?? []).map(Number);
       const cmd = seg[0]!;
       if (cmd !== 'Q') {
-        if (n.length >= 2) at = { x: n[n.length - 2]!, y: n[n.length - 1]! };
+        if (n.length >= 2) at = { x: n.at(-2)!, y: n.at(-1)! };
         return seg;
       }
       const [qx, qy, x, y] = n as [number, number, number, number];
@@ -146,8 +146,7 @@ const classOf = (tree: SvgView, n: SvgElement): string[] =>
   (tree.getAttr(n, 'class') ?? '').split(' ');
 const byClass = (tree: SvgView, name: string): SvgElement[] =>
   tree.find((n, t) => (t.getAttr(n, 'class') ?? '').split(' ').includes(name));
-const textOf = (tree: SvgView, n: SvgElement): string =>
-  n.children.map((c) => c.text ?? textOf(tree, c)).join('');
+const textOf = (n: SvgElement): string => n.children.map((c) => c.text ?? textOf(c)).join('');
 const elements = (tree: SvgView, n: SvgElement): SvgElement[] =>
   tree.children(n).filter((c) => tree.tag(c) !== undefined);
 
@@ -255,7 +254,7 @@ describe('cynefin render properties over the corpus', () => {
         } else {
           // A confusion item past the third: the `+N more` badge stands for it.
           expect(block.id, `${c.id}: ${node.id}`).toBe(confusion?.ast);
-          const more = textOf(tree, byClass(tree, 'cynefinItemOverflow')[0]!.parent!);
+          const more = textOf(byClass(tree, 'cynefinItemOverflow')[0]!.parent!);
           expect(more, c.id).toBe(`+${confusion!.items.length - 3} more`);
           excluded.overflow++;
         }
@@ -322,14 +321,14 @@ describe('cynefin render: what is drawn', () => {
       'cynefinBoundary',
       'cynefinCliff',
     ]);
-    expect(elements(tree, labels!).map((n) => textOf(tree, n))).toEqual([
+    expect(elements(tree, labels!).map((n) => textOf(n))).toEqual([
       'Complex',
       'Complicated',
       'Chaotic',
       'Clear',
       'Confusion',
     ]);
-    expect(elements(tree, subs!).map((n) => textOf(tree, n))).toEqual([
+    expect(elements(tree, subs!).map((n) => textOf(n))).toEqual([
       'Probe → Sense → Respond',
       'Emergent Practices',
       'Sense → Analyse → Respond',
@@ -342,14 +341,7 @@ describe('cynefin render: what is drawn', () => {
     ]);
     // Quadrants in drawing order, then confusion's three and its overflow badge.
     const badges = elements(tree, items!);
-    expect(badges.map((g) => textOf(tree, g))).toEqual([
-      'Probe',
-      'Check',
-      'a',
-      'b',
-      'c',
-      '+2 more',
-    ]);
+    expect(badges.map((g) => textOf(g))).toEqual(['Probe', 'Check', 'a', 'b', 'c', '+2 more']);
     for (const g of badges.slice(0, 5)) {
       expect(tree.tag(g)).toBe('g');
       expect(tree.getAttr(g, 'class')).toBeUndefined();
@@ -427,7 +419,7 @@ describe('cynefin render: what is drawn', () => {
     const src = 'cynefin-beta\ncomplex\n  "old"\ncomplex\n  "new"\nclear --> clear';
     const { svg, warnings } = await api.render('x', src);
     const tree = parseSvg(svg);
-    expect(byClass(tree, 'cynefinItemText').map((n) => textOf(tree, n))).toEqual(['new']);
+    expect(byClass(tree, 'cynefinItemText').map((n) => textOf(n))).toEqual(['new']);
     expect(byClass(tree, 'cynefinDomain').map((n) => tree.getAttr(n, 'data-ast'))[0]).toBe(
       'd:complex@2'
     );
@@ -634,8 +626,8 @@ describe('cynefin render: accessibility, ids, security and formats', () => {
     const r = named.find({ tag: 'svg' })[0]!;
     expect(named.getAttr(r, 'aria-labelledby')).toBe('m-title');
     expect(named.getAttr(r, 'aria-describedby')).toBe('m-desc');
-    expect(named.find({ tag: 'title' }).map((n) => textOf(named, n))).toEqual(['Sense-making']);
-    expect(named.find({ tag: 'desc' }).map((n) => textOf(named, n))).toEqual(['Five domains']);
+    expect(named.find({ tag: 'title' }).map((n) => textOf(n))).toEqual(['Sense-making']);
+    expect(named.find({ tag: 'desc' }).map((n) => textOf(n))).toEqual(['Five domains']);
   });
 
   it('gives two renders in one document no colliding ids', async () => {

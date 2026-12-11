@@ -429,7 +429,7 @@ export function route(
         return {
           cells: found.cells.map(toPoint),
           startInto: starts.get(found.cells[0]!)!,
-          endInto: goals.get(found.cells[found.cells.length - 1]!)!,
+          endInto: goals.get(found.cells.at(-1)!)!,
           forced: false,
         };
       }

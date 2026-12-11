@@ -69,7 +69,7 @@ export function intersectionStats(circles: readonly Circle[]): AreaStats {
 
     // iterate over all points, get arc between the points
     // and update the areas
-    let p2 = innerPoints[innerPoints.length - 1]!;
+    let p2 = innerPoints.at(-1)!;
     for (const p1 of innerPoints) {
       // polygon area updates easily ...
       polygonArea += (p2.x + p1.x) * (p1.y - p2.y);

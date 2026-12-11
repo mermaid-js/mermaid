@@ -6,7 +6,9 @@ const DEFAULTS = { wrappingWidth: 120, minNodeWidth: 120 } as const;
 
 function reader(section: unknown) {
   const warnings: ConfigLengthWarning[] = [];
-  const length = configLengths(section, DEFAULTS, 'agentflow', (w) => warnings.push(w));
+  const length = configLengths(section, DEFAULTS, 'agentflow', (w) => {
+    warnings.push(w);
+  });
   return { length, warnings };
 }
 

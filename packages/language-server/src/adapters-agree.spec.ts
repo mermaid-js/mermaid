@@ -74,9 +74,9 @@ async function lspView(text: string): Promise<{ folds: string[]; tokens: string[
     await client.sendRequest('initialize', { processId: null, rootUri: null, capabilities: {} });
     await client.sendNotification('initialized', {});
     const uri = 'file:///agree.mmd';
-    const published = new Promise<void>((done) =>
-      client.onNotification('textDocument/publishDiagnostics', () => done())
-    );
+    const published = new Promise<void>((done) => {
+      client.onNotification('textDocument/publishDiagnostics', () => done());
+    });
     await client.sendNotification('textDocument/didOpen', {
       textDocument: { uri, languageId: 'mermaid', version: 1, text },
     });

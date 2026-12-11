@@ -23,7 +23,7 @@ See `packages/docs/community/new-diagram-parser.md`.
 
 v12 mixed parsing state (`*Db.ts`), DOM measurement (`getBBox()`), layout, and d3 SVG mutation. v13 splits them cleanly:
 
-- **Model (`src/model.ts`):** plain, `structuredClone`-safe data in source order. No functions, no DOM references, no module-level mutable state (`let`/`var` at top level is forbidden by ESLint).
+- **Model (`src/model.ts`):** plain, `structuredClone`-safe data in source order. No functions, no DOM references, no module-level mutable state (`let`/`var` at top level is forbidden by oxlint).
 - **Layout (`src/layout/`):** all text measurement and geometry happen here.
   - Measure labels with `layoutLabel()` from `@mermaid-js/core/text` (using `ctx.measurer`), never DOM elements.
   - For graph diagrams (`layoutKind: 'graph'`), build a `LayoutGraph` with measured boxes and call `ctx.layout(graph)` to receive a `LayoutModel`. Do not call a layout engine by name from a diagram package.

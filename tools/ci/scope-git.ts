@@ -28,7 +28,7 @@ export function grepFiles(args: string[]): string[] | undefined {
   return status === 0 ? lines(stdout) : undefined;
 }
 
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * The specs that own `snapshot` (`snapshotOwner`): the spec a `.snap` file is named after, if

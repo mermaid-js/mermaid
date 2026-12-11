@@ -50,7 +50,7 @@ export async function draw(source: string, options: DrawOptions = {}): Promise<D
     options.config,
     pre.frontMatter?.config,
     directives,
-    { agentflow: agentflow.configDefaults } as never,
+    { agentflow: agentflow.configDefaults },
     { warn, section: 'agentflow' }
   );
   const { charset, padding, maxWidth } = options;

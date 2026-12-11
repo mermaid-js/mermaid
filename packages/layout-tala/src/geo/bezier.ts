@@ -50,7 +50,7 @@ export function bezierAt(bc: BezierCurve, t: number): Point {
   }
   const t1 = 1 - t;
   let tt = t1;
-  const last = (c[c.length - 1] as ControlPoint).point;
+  const last = (c.at(-1) as ControlPoint).point;
   const p = { x: last.x, y: last.y };
   for (let i = c.length - 2; i >= 0; i--) {
     const ci = (c[i] as ControlPoint).point;

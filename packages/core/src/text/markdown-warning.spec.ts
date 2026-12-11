@@ -192,7 +192,7 @@ describe('readLabel and warnMarkdownOutside (D800)', () => {
     const warnings: Warning[] = [];
     const warn = (w: Warning): void => void warnings.push(w);
     const ctx = { config, warn, inline: withInline ? inlineSpans([], warn) : undefined };
-    return { ctx: ctx as unknown as MarkdownWarningContext, warnings };
+    return { ctx, warnings };
   };
 
   it('returns what labelSource returns', () => {

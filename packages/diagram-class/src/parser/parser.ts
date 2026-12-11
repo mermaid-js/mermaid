@@ -695,7 +695,7 @@ class ClassParser extends ParserBase {
     }
     frame.node.range = { start: frame.node.range.start, end };
     this.st.endStatement(frame.span, end);
-    const outer = this.frames[this.frames.length - 1];
+    const outer = this.frames.at(-1);
     if (outer) {
       outer.node.children.push(frame.node);
       outer.items++;
@@ -770,7 +770,7 @@ class ClassParser extends ParserBase {
 
   /** The text ended inside namespace bodies: one error for the innermost, all closed. */
   protected unclosedNamespaces(): void {
-    const frame = this.frames[this.frames.length - 1];
+    const frame = this.frames.at(-1);
     if (frame) {
       this.st.diagnostics.error(
         'UNCLOSED_NAMESPACE',
@@ -835,7 +835,7 @@ class ClassParser extends ParserBase {
 
   protected document(): void {
     for (let k = this.kind(); k !== Kind.EOF; k = this.kind()) {
-      const frame = this.frames[this.frames.length - 1];
+      const frame = this.frames.at(-1);
       try {
         if (frame) this.namespaceItem(frame);
         else if (this.ended) {

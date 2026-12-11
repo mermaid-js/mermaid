@@ -116,7 +116,7 @@ export function openSvgRoot(w: SvgWriter, ctx: RootContext, o: RootOptions): voi
 export function cls(names: readonly string[]): string {
   let out = '';
   for (const n of names) {
-    const c = n.replace(/[^\w-]/g, '');
+    const c = n.replaceAll(/[^\w-]/g, '');
     if (c) out += ' ' + c;
   }
   return out;

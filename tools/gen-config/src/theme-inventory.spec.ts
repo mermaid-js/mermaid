@@ -167,9 +167,11 @@ describe('package theme vocabularies (spec #414 T0b)', () => {
   });
 
   it("keeps every package's generated table up to date (run `pnpm gen:theme`)", () => {
-    for (const { dir, vocabulary } of REPO)
-      if (vocabulary)
+    for (const { dir, vocabulary } of REPO) {
+      if (vocabulary) {
         expect(readFileSync(generatedPath(dir), 'utf8')).toBe(packageTable(vocabulary));
+      }
+    }
   });
 
   it('keeps the runtime half equal to the vocabulary without usedBy', () => {

@@ -122,7 +122,7 @@ interface Transition {
 }
 
 /** A label as a cynefin string: `"…"`, with `\` and `"` escaped (Langium unescapes them). */
-const quote = (label: string) => `"${label.replace(/[\\"]/g, (c) => `\\${c}`)}"`;
+const quote = (label: string) => `"${label.replaceAll(/[\\"]/g, (c) => `\\${c}`)}"`;
 
 class CynefinDB {
   private model: CynefinModel | undefined;

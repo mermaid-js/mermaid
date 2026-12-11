@@ -51,7 +51,7 @@ A layout engine can also put an edge end outside that span. For those ends the f
 
 ## Rules
 
-- **No DOM.** Shape code uses no browser global and no `node:` module. It runs in plain Node, in a worker and in the browser. ESLint enforces this in `packages/shared`.
+- **No DOM.** Shape code uses no browser global and no `node:` module. It runs in plain Node, in a worker and in the browser. oxlint enforces this in `packages/shared`.
 - **SVG goes through the writer.** Never build markup as a string. Path data comes from `w.path()`, which returns a builder with `moveTo`, `lineTo`, `quadTo`, `arcTo`, `close` and `done`.
 - **No theme name and no look checks.** A shape never asks which theme is active or whether the look is hand-drawn. Every difference between themes is a theme variable that reaches the shape through `p` or through the paint.
 - **No colours of its own.** Use `a` and `line`. For a filled dot inside a shape, fill with `line.stroke`.
@@ -178,7 +178,7 @@ pnpm vitest run packages/conformance/src/flowchart packages/conformance/src/tala
 pnpm vitest run packages/bench/src/shape-chunks.spec.ts
 pnpm --filter @mermaid-js/shared typecheck
 pnpm --filter @mermaid-js/diagram-flowchart typecheck
-pnpm eslint --quiet packages/shared/src/shapes packages/diagram-flowchart/src/render
+pnpm oxlint --quiet packages/shared/src/shapes packages/diagram-flowchart/src/render
 ```
 
 **A fixture.** Every shape has one fixture in [`e2e/diagrams/flowchart/baseline/shapes/`](../../e2e/diagrams/flowchart/baseline/shapes), named after its short name. It shows the shape with one edge in and one edge out. Add `point-r.mmd`:

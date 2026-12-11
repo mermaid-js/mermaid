@@ -162,7 +162,7 @@ export function combineMonarch(
     includeLF: true,
     start: tokenizer.frontMatterStart ? 'frontMatterStart' : 'detect',
     tokenizer,
-  } as Monaco.languages.IMonarchLanguage;
+  };
 }
 
 interface MonacoTokens {
@@ -203,15 +203,21 @@ export function watchHighlighters(
     const id = highlighterOf(service, model);
     if (id === undefined || loaded.has(id) || loading.has(id)) return;
     loading.add(id);
-    MONARCH_HIGHLIGHTERS[id].load().then(
-      (def) => {
+    const pending = MONARCH_HIGHLIGHTERS[id].load();
+    const settle = async (): Promise<void> => {
+      let def: Awaited<typeof pending>;
+      try {
+        def = await pending;
+      } catch {
+        // A failed import leaves the type uncoloured; the next check of a model tries again.
         loading.delete(id);
-        loaded.set(id, def);
-        if (open) register();
-      },
-      // A failed import leaves the type uncoloured; the next check of a model tries again.
-      () => loading.delete(id)
-    );
+        return;
+      }
+      loading.delete(id);
+      loaded.set(id, def);
+      if (open) register();
+    };
+    void settle();
   };
   const watched = new Map<TextModel, Monaco.IDisposable>();
   const watch = (model: TextModel) => {
@@ -244,7 +250,8 @@ export function watchHighlighters(
       open = false;
       created.dispose();
       retyped.dispose();
-      for (const model of [...watched.keys()]) unwatch(model);
+      const models = [...watched.keys()];
+      for (const model of models) unwatch(model);
       registration?.dispose();
     },
   };

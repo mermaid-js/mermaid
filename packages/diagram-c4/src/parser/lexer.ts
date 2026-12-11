@@ -158,10 +158,10 @@ export function lex(src: string, from: number, view: SourceView, probe?: Probe):
 function rewritten(view: SourceView, offsets: SourceOffsets | undefined): string {
   const { text, mask } = view;
   let out = text.includes('#')
-    ? text.replace(/#(\w+);/g, (_m, name: string) => `${ENTITY}${name}${ENTITY_END}`)
+    ? text.replaceAll(/#(\w+);/g, (_m, name: string) => `${ENTITY}${name}${ENTITY_END}`)
     : text;
   if (mask && out.includes('"')) {
-    out = out.replace(/"/g, (q, i: number) =>
+    out = out.replaceAll('"', (q, i: number) =>
       ((mask[offsets ? offsets.source(i) : i] ?? 0) & QUOTE) !== 0 ? "'" : q
     );
   }

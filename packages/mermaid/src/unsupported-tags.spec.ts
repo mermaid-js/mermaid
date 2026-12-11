@@ -36,7 +36,7 @@ const noElement = (svg: string, ...names: string[]): void => {
 describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
   it('draws <img> as written, with its attributes (#691)', async () => {
     const out = await draw('flowchart/nightly-check/html-dropped-img.mmd');
-    expect(out.labels.join(' ').replace(/\s+/g, '')).toBe(
+    expect(out.labels.join(' ').replaceAll(/\s+/g, '')).toBe(
       "<imgsrc='https://example.com/a.png'/>Logo2B"
     );
     for (const part of ['<img', "'/> Logo 2"]) expect(out.text).toContain(part);
@@ -46,7 +46,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
 
   it('draws <a> as SVG inline links in SVG and as plain text with ASCII_DROPPED in text output (#354, #9154)', async () => {
     const out = await draw('flowchart/nightly-check/html-dropped-links.mmd');
-    const labels = out.labels.join('|').replace(/\s+/g, '');
+    const labels = out.labels.join('|').replaceAll(/\s+/g, '');
     expect(labels).toContain('Source');
     expect(labels).toContain('ListsofCompanies(generatedorprepopulated)');
     expect(labels).not.toContain('<a');
@@ -62,7 +62,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
 
   it('draws <script> and <style> as written, with what they hold', async () => {
     const out = await draw('flowchart/nightly-check/html-dropped-script.mmd');
-    expect(out.labels.map((l) => l.replace(/\s+/g, ''))).toEqual([
+    expect(out.labels.map((l) => l.replaceAll(/\s+/g, ''))).toEqual([
       'before<script>alert(1)</script>after',
       '<style>.x{color:red}</style>styled',
       // `<br>` still breaks the line inside them.
@@ -77,7 +77,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
 
   it('keeps what follows a <script> or <style> with no end tag, and the tag', async () => {
     const out = await draw('flowchart/nightly-check/html-dropped-unclosed.mmd');
-    expect(out.labels.map((l) => l.replace(/\s+/g, ''))).toEqual([
+    expect(out.labels.map((l) => l.replaceAll(/\s+/g, ''))).toEqual([
       'before<script>after',
       'a<style>.x{color:red}</style>b<script>c',
       'x<style>y<script>alert(1)</script>z',
@@ -90,7 +90,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
   it('draws <span> with attributes as written, in a plain and a markdown string', async () => {
     const out = await draw('kanban/nightly-check/html-attribute-in-quoted-label.mmd');
     // Without white space: where a card wraps depends on the measurer, not on how tags are read.
-    const flat = (l: string): string => l.replace(/ \/ /g, '').replace(/\s+/g, '');
+    const flat = (l: string): string => l.replaceAll(' / ', '').replaceAll(/\s+/g, '');
     expect(out.labels.slice(0, 3).map(flat)).toEqual(
       Array(3).fill("<spanstyle='color:red'>red</span>text")
     );

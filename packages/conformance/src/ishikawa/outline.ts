@@ -3,7 +3,7 @@ import { ishikawa } from '@mermaid-js/diagram-ishikawa';
 import type { OutlineCase } from '../outline-cases.ts';
 
 export const outline: OutlineCase = {
-  plugin: ishikawa as unknown as OutlineCase['plugin'],
+  plugin: ishikawa,
   dirs: ['ishikawa'],
   roles: ['node', 'edge'],
   // Arrowheads are filled triangles after their bone, never sketched (D302), as the shared

@@ -786,7 +786,7 @@ function relationOut(r: Routed, { ox, oy }: Shift): C4RelationLayout {
   const pts = pointsOf(r.route.points).map(at);
   const c = r.route.controls ? pointsOf(r.route.controls).map(at) : [];
   const first = pts[0]!;
-  const last = pts[pts.length - 1]!;
+  const last = pts.at(-1)!;
   return {
     ast: r.rel.ast,
     index: r.index,

@@ -200,7 +200,10 @@ function drawEdges(scene: Scene): void {
       continue;
     }
     const d = w.path();
-    e.points.forEach((p, k) => (k === 0 ? d.moveTo(p.x, p.y) : d.lineTo(p.x, p.y)));
+    e.points.forEach((p, k) => {
+      if (k === 0) d.moveTo(p.x, p.y);
+      else d.lineTo(p.x, p.y);
+    });
     // Plain in every look (D301), and where line hops find it (D537, #655).
     w.plainEdge({
       class: 'edge',

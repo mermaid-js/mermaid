@@ -136,10 +136,10 @@ for (const [file, name, imports] of FILES) {
   const notes: string[] = [];
   for (const [title, reason] of Object.entries(SKIP[name] ?? {})) {
     let hit = 0;
-    body = body.replace(
+    body = body.replaceAll(
       /\b(it|describe)((?:\.each\([\s\S]*?\]\))?)\((\s*)(['"`])((?:(?!\4)[^\\]|\\.)*)\4/g,
       (m, fn: string, each: string, gap: string, q: string, t: string) => {
-        if (!t.replace(/\\(.)/g, '$1').startsWith(title)) return m;
+        if (!t.replaceAll(/\\(.)/g, '$1').startsWith(title)) return m;
         hit++;
         return `${fn}.skip${each}(${gap}${q}${t}${q}`;
       }

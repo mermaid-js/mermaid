@@ -100,7 +100,8 @@ export function withLock<T>(name: string, fn: () => T): T {
       } catch {
         // Released meanwhile.
       }
-      if (Date.now() > deadline) throw new Error(`Timed out waiting for the lock ${lock}`);
+      if (Date.now() > deadline)
+        throw new Error(`Timed out waiting for the lock ${lock}`, { cause: error });
       sleep(200);
     }
   }

@@ -240,12 +240,12 @@ function derivedFiles(root: string, dir: string, problems: string[]): Derived[] 
 /** The part of the notices under `name`'s heading line; empty without that heading. */
 function section(notices: string, name: string): string {
   const lines = notices.split('\n');
-  const headings = UPSTREAMS.map((u) => u.name);
+  const headings: ReadonlySet<string> = new Set(UPSTREAMS.map((u) => u.name));
   const start = lines.findIndex((l) => l.trim() === name);
   if (start < 0) return '';
   let end = lines.length;
   for (let i = start + 1; i < lines.length; i++)
-    if (headings.includes(lines[i]!.trim())) {
+    if (headings.has(lines[i]!.trim())) {
       end = i;
       break;
     }

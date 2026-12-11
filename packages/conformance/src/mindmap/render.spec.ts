@@ -218,7 +218,7 @@ describe('mindmap AST round-trip over the parsed corpus (R-PARSE-8)', () => {
   it('maps each Node to exactly one g.mindmap-node, and nothing else has data-ast', () => {
     for (const c of cases) {
       const ast = c.r.ast!;
-      const index = astIndex(ast as AstNode);
+      const index = astIndex(ast);
       const seen = new Map<string, number>();
       for (const el of c.tree.find((n, t) => t.getAttr(n, 'data-ast') !== undefined)) {
         const id = c.tree.getAttr(el, 'data-ast')!;
@@ -231,7 +231,7 @@ describe('mindmap AST round-trip over the parsed corpus (R-PARSE-8)', () => {
         expect(start >= 0 && end >= start && end <= c.source.length, `${c.id}: ${id}`).toBe(true);
         // The text, compared without punctuation and as a subsequence: entities are decoded,
         // and comments v12's preprocessing removed may sit inside a shape's text.
-        const bare = (t: string): string => t.replace(/\W+/g, '');
+        const bare = (t: string): string => t.replaceAll(/\W+/g, '');
         const text = bare((node as AstNode & { label: string }).label);
         const written = bare(c.source.slice(start, end));
         let k = 0;

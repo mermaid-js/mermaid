@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
 import {
@@ -225,7 +224,7 @@ describe('xychart AST round-trip over the parsed corpus (R-PARSE-8)', () => {
   it('maps each drawn Plot, Axis and Title to exactly one group, and nothing else has data-ast', () => {
     for (const c of cases) {
       const ast = c.r.ast!;
-      const index = astIndex(ast as AstNode);
+      const index = astIndex(ast);
       const seen = new Map<string, number>();
       for (const el of c.tree.find((n, t) => t.getAttr(n, 'data-ast') !== undefined)) {
         const id = c.tree.getAttr(el, 'data-ast')!;

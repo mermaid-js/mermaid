@@ -29,7 +29,7 @@ type Section = Readonly<Record<string, unknown>>;
 
 /** The resolved `wardley-beta` section (D421), which the layout and the renderer read. */
 export function wardleySection(config: RenderContext['config']): Section | undefined {
-  return config[WARDLEY_SECTION] as Section | undefined;
+  return config[WARDLEY_SECTION];
 }
 
 /** The options the layout reads, every one set. */

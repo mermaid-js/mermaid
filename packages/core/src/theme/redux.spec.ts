@@ -158,7 +158,9 @@ describe('palette overrides through themeVariables (D152)', () => {
     const t = createTheme(await loadTheme('neutral'), {
       cssVariables: false,
       themeVariables: { cScale05: '#123456', cScaleInv012: '#123456' },
-      warn: (w) => warnings.push(w),
+      warn: (w) => {
+        warnings.push(w);
+      },
     });
     expect(t.palette('cScale')[5]).toBe('#999999');
     expect(warnings).toEqual([]);
@@ -211,7 +213,9 @@ describe('palette overrides through themeVariables (D152)', () => {
         cScale0: 'red;x',
         cScaleLabel1: 'url(#x)',
       },
-      warn: (w) => warnings.push(w),
+      warn: (w) => {
+        warnings.push(w);
+      },
     });
     expect(t.palette('borderColorArray')).toEqual(BORDER_400);
     expect(t.palette('cScale')[0]).toBe('#f4a8ff');
@@ -246,7 +250,9 @@ describe('palette overrides through themeVariables (D152)', () => {
     const t = createTheme(await loadTheme('redux-color'), {
       cssVariables: false,
       themeVariables: { git0: 'red;x', gitBranchLabel1: 'url(#x)', gitInv: ['#000', 'x(y)'] },
-      warn: (w) => warnings.push(w),
+      warn: (w) => {
+        warnings.push(w);
+      },
     });
     const plain = await literal('redux-color');
     expect(t.palette('git')).toEqual(plain.palette('git'));

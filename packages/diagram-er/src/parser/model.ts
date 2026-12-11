@@ -240,7 +240,7 @@ export class ErBuilder {
   }
 
   setAccDescr(text: string): void {
-    this.accDescr = text.replace(/\n\s+/g, '\n');
+    this.accDescr = text.replaceAll(/\n\s+/g, '\n');
   }
 
   /** v12 `addSubGraph`: members from the body's items, deduplicated, each taken once. */

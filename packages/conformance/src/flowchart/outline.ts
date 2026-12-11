@@ -3,7 +3,7 @@ import { flowchart } from '@mermaid-js/diagram-flowchart';
 import type { OutlineCase } from '../outline-cases.ts';
 
 export const outline: OutlineCase = {
-  plugin: flowchart as unknown as OutlineCase['plugin'],
+  plugin: flowchart,
   dirs: ['flowchart'],
   roles: ['node', 'part', 'divider', 'mark', 'group', 'edge', 'label'],
 };

@@ -32,8 +32,12 @@ export function runProcess(
   return new Promise((done) => {
     const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     const chunks: Buffer[] = [];
-    child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
-    child.stderr.on('data', (chunk: Buffer) => chunks.push(chunk));
+    child.stdout.on('data', (chunk: Buffer) => {
+      chunks.push(chunk);
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      chunks.push(chunk);
+    });
     let finished = false;
     const finish = (code: number | null, signal: NodeJS.Signals | null, extra = '') => {
       if (finished) return;

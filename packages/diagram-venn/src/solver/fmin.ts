@@ -45,8 +45,8 @@ export function bisect(f: (x: number) => number, from: number, b: number): numbe
 
 /** `n` zeros. */
 export function zeros(n: number): number[] {
-  const r = new Array<number>(n);
-  for (let i = 0; i < n; ++i) r[i] = 0;
+  const r: number[] = [];
+  for (let i = 0; i < n; ++i) r.push(0);
   return r;
 }
 
@@ -108,7 +108,7 @@ export function nelderMead(
 
   // initialize simplex.
   const N = x0.length;
-  const simplex = new Array<Vector>(N + 1);
+  const simplex: Vector[] = [];
   simplex[0] = x0;
   x0.fx = f(x0);
   for (let i = 0; i < N; ++i) {

@@ -37,7 +37,7 @@ import { commitInfo, gate, modeSetting, publish, reportOnlyGates } from './outpu
 
 const ALL: RendererId[] = ['v13', 'v13-stages', 'v13-base', 'v12-frozen', 'v12-current', 'compare'];
 const args = parseArgs(process.argv.slice(2));
-const log = (line: string) => process.stdout.write(line + '\n');
+const log = (line: string): void => void process.stdout.write(line + '\n');
 const baseRef = args.get('base') ?? process.env.BENCH_BASE_REF ?? DEFAULT_BASE_REF;
 const asked = args.list('renderers') as RendererId[] | undefined;
 for (const r of asked ?? [])

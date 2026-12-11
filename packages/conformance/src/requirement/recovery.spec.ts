@@ -287,7 +287,7 @@ describe('requirement recovery', () => {
           ...(d.expected ?? []),
         ];
         for (const t of texts) {
-          expect(re.test(t.replace(/`[^`]*`/g, '``')), `${c.name}: ${t}`).toBe(false);
+          expect(re.test(t.replaceAll(/`[^`]*`/g, '``')), `${c.name}: ${t}`).toBe(false);
         }
       }
     }

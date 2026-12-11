@@ -322,7 +322,7 @@ export const usecaseLabelSource = (
  * the `<<` of the `ascii` charset's `<<s>>` is never a tag.
  */
 const asWritten = (text: string): string =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 /** Builds the measure: styled fonts (one warning per size it cannot use), labels, styles. */
 function measureFor(model: UsecaseModel, ctx: UsecaseLayoutContext): Measure {
@@ -367,10 +367,7 @@ function measureFor(model: UsecaseModel, ctx: UsecaseLayoutContext): Measure {
  * Measures the model and builds the graph the layout engine gets.
  */
 export function prepareUsecase(model: UsecaseModel, ctx: UsecaseLayoutContext): UsecasePrepared {
-  const config = usecaseLayoutConfig(
-    ctx.config.usecase as Readonly<Record<string, unknown>> | undefined,
-    (w) => ctx.warn(w)
-  );
+  const config = usecaseLayoutConfig(ctx.config.usecase, (w) => ctx.warn(w));
   const curve = curveResolver(ctx.config.curve, USECASE_CURVE, (w) => ctx.warn(w))(
     ctx.config.usecase?.curve
   );

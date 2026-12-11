@@ -7,7 +7,7 @@ import { icons as logos } from '@iconify-json/logos';
 import { icons as mdi } from '@iconify-json/mdi';
 import { defaultIconProps, getIconData, iconToSVG, wrapSVGContent } from '@iconify/utils';
 import { describe, expect, it } from 'vitest';
-import { getIcon, iconBox, type IconifyJSON } from './resolve.ts';
+import { getIcon, iconBox } from './resolve.ts';
 
 /** Iconify's own pack type, as `@iconify/utils` takes it. */
 type UpstreamJSON = Parameters<typeof getIconData>[0];
@@ -48,7 +48,7 @@ describe.each(PACKS)('parity with @iconify/utils over %s', (_id, pack) => {
     let checked = 0;
     for (const name of names(pack)) {
       const upstream = getIconData(pack, name);
-      const ours = getIcon(pack as IconifyJSON, name);
+      const ours = getIcon(pack, name);
       if (upstream === null) {
         expect(ours, name).toBeUndefined();
         continue;
@@ -65,7 +65,7 @@ describe.each(PACKS)('parity with @iconify/utils over %s', (_id, pack) => {
       const upstream = getIconData(pack, name);
       if (upstream === null) continue;
       const svg = iconToSVG(upstream);
-      const ours = iconBox(getIcon(pack as IconifyJSON, name)!);
+      const ours = iconBox(getIcon(pack, name)!);
       expect(ours.viewBox, name).toEqual(svg.viewBox);
       const body = upstream.body;
       expect(

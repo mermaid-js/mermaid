@@ -145,7 +145,7 @@ export const buildFixtureTree = (relativePaths: readonly string[]): FixtureTree 
  * that would share a baseline.
  */
 export const snapshotNameKey = (relativePath: string): string =>
-  relativePath.replace(/\.mmd$/i, '').replace(/[^\w.-]+/g, '-');
+  relativePath.replace(/\.mmd$/i, '').replaceAll(/[^\w.-]+/g, '-');
 
 /**
  * Throws if two fixtures collapse to the same snapshot name — otherwise they

@@ -19,7 +19,7 @@ import { join } from 'node:path';
 const ROOT = join(import.meta.dirname, '..', '..');
 const TIMINGS = join(ROOT, 'node_modules', '.cache', 'pre-push', 'timings.json');
 /** What a new worktree does not have: the lint caches, the hook's tsc build info, fallow's cache. */
-const CACHES = ['.eslintcache', 'node_modules/.cache', '.fallow'];
+const CACHES = ['node_modules/.cache', '.fallow'];
 
 /** The pushes: a name for the table and the file that gets a one-line edit. */
 const PUSHES: readonly (readonly [string, string, string])[] = [

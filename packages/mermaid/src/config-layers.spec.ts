@@ -88,7 +88,7 @@ class OldSiteConfigs {
       if (plugin.layoutEngine) pluginDefaults.layout = plugin.layoutEngine.default;
       if (detected.layout) pluginDefaults.layout = detected.layout;
       const recorded: Warning[] = [];
-      const site = resolveSite(CORE_DEFAULTS, snap.config, pluginDefaults as MermaidConfig, {
+      const site = resolveSite(CORE_DEFAULTS, snap.config, pluginDefaults, {
         warn: (w) => void recorded.push(w),
         section,
         ...(fragments.length > 0 ? { fragments } : {}),
@@ -209,7 +209,7 @@ describe('config snapshots used alternately by one API object', () => {
     `%%{init: {"flowchart": {"look": "neo"}}}%%\n${FLOW}`,
   ];
   const configs: MermaidConfig[] = [
-    { theme: 'dark', look: 'handDrawn', flowchart: { curve: 'basis' } } as MermaidConfig,
+    { theme: 'dark', look: 'handDrawn', flowchart: { curve: 'basis' } },
     { fontFamily: 'serif', secure: ['theme'], notAKey: 1 } as MermaidConfig,
   ];
 
@@ -240,15 +240,20 @@ describe('config snapshots used alternately by one API object', () => {
 
 describe('textConfig against resolveText', () => {
   const site = (config: MermaidConfig, fragments: readonly ConfigFragment[] = []): SiteConfig => ({
-    site: resolveSite(CORE_DEFAULTS, config, { flowchart: {} } as MermaidConfig, {
-      section: 'flowchart',
-      ...(fragments.length > 0 ? { fragments } : {}),
-    }),
+    site: resolveSite(
+      CORE_DEFAULTS,
+      config,
+      { flowchart: {} },
+      {
+        section: 'flowchart',
+        ...(fragments.length > 0 ? { fragments } : {}),
+      }
+    ),
     warnings: [],
   });
   const sites = [
     site({}),
-    site({ theme: 'dark', secure: ['theme'] } as MermaidConfig),
+    site({ theme: 'dark', secure: ['theme'] }),
     site({ look: 'handDrawn' } as unknown as MermaidConfig),
   ];
   const FRONT = [

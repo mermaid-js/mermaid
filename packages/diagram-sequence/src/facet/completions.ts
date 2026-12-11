@@ -132,7 +132,7 @@ function dataState(text: string, from: number, o: number) {
   let key = '';
   let valueOf = '';
   let quote = '';
-  const unquote = (k: string) => k.trim().replace(/^["']|["']$/g, '');
+  const unquote = (k: string) => k.trim().replaceAll(/^["']|["']$/g, '');
   for (let i = from; i < o; i++) {
     const c = text.charAt(i);
     if (quote !== '') {

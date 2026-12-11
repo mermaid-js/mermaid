@@ -230,7 +230,7 @@ describe('the HTML labels extension declines (D697)', () => {
 function sanitizingEnv() {
   const mountedHtml: string[] = [];
   function runTidy(html: string, links: LinkRules): string {
-    return html.replace(
+    return html.replaceAll(
       /<([a-zA-Z][\w-]*)(\s[^<>]*)?(\/?)>/g,
       (_all, tag: string, raw: string | undefined, end: string) => {
         const attrs = new Map<string, string>();
@@ -270,10 +270,10 @@ function sanitizingEnv() {
 function descText(svg: string): string {
   const m = /<desc>([^<]*)<\/desc>/.exec(svg);
   return (m?.[1] ?? '')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, '&');
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&amp;', '&');
 }
 
 describe('HTML label URL and image sanitization through render() + bindFunctions() (D854)', () => {

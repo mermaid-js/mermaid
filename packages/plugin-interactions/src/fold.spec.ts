@@ -12,7 +12,10 @@ import { mounted as mountedDom } from './testing/fake-dom.ts';
 const SOURCE = ['json', '{ "a": { "x": 1 }, "list": [ { "p": 1 }, { "q": 2 } ] }', ''].join('\n');
 
 /** Lets the queued draws reach the mount context. */
-const flush = () => new Promise((done) => setTimeout(done, 0));
+const flush = () =>
+  new Promise((done) => {
+    setTimeout(done, 0);
+  });
 
 async function bound(text: string, config: Record<string, unknown> = {}) {
   const m = createMermaid();

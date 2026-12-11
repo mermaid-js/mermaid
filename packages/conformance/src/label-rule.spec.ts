@@ -149,7 +149,7 @@ async function sectionsOf(source: string): Promise<string[]> {
   const m = deterministicApi();
   const out: string[] = [];
   for (const section of SECTIONS) {
-    const p = await m.prepare(source, { config: { [section]: ON } as InitializeConfig });
+    const p = await m.prepare(source, { config: { [section]: ON } });
     if (p.config.markdownAlwaysOn) out.push(section);
   }
   return out;
@@ -190,10 +190,11 @@ describe('the label rule over every label-syntax pair (#1368)', () => {
       });
 
       const differs = SOURCE_DIFFERS[pair.id];
-      (differs ? it.fails : it)(
-        `has a twin with the same source apart from markdownAlwaysOn${differs ? ` (known: ${differs})` : ''}`,
-        () => expect(withoutSetting(pair.twin)).toBe(withoutSetting(pair.source))
-      );
+      // A known difference (`SOURCE_DIFFERS`) is asserted to be still there.
+      it(`has a twin with the same source apart from markdownAlwaysOn${differs ? ` (known: ${differs})` : ''}`, () => {
+        const twin = expect(withoutSetting(pair.twin));
+        (differs ? twin.not : twin).toBe(withoutSetting(pair.source));
+      });
 
       it('warns once in the default mode, never with the setting; both draw inert SVG', async () => {
         const plain = await render(pair.source);
@@ -217,10 +218,7 @@ describe('the label rule over every label-syntax pair (#1368)', () => {
         expect(sections.length, 'no config section honours markdownAlwaysOn').toBeGreaterThan(0);
         expect((await render(pair.source, ON)).svg, 'globally').toBe(svg);
         for (const section of sections)
-          expect(
-            (await render(pair.source, { [section]: ON } as InitializeConfig)).svg,
-            section
-          ).toBe(svg);
+          expect((await render(pair.source, { [section]: ON })).svg, section).toBe(svg);
       });
     });
 });

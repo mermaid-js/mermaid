@@ -46,7 +46,7 @@ describe.each(TYPES)('lineHops in $type (#655, D537)', ({ dir, line }) => {
     expect(changed).toHaveLength(1);
     expect(changed[0]).toMatch(ARC);
     // Only the hopped run's data changes: everything else is drawn as without hops.
-    expect(on.svg.replace(/ d="[^"]+"/g, '')).toBe(off.svg.replace(/ d="[^"]+"/g, ''));
+    expect(on.svg.replaceAll(/ d="[^"]+"/g, '')).toBe(off.svg.replaceAll(/ d="[^"]+"/g, ''));
   });
 
   it('is off by default (D689), and `gap` breaks the run instead of bumping it', async () => {
@@ -87,6 +87,6 @@ describe("lineHops in #655's class sample (#793, D650)", () => {
     const hops = [...changed[0]!.matchAll(/A([\d.]+),6 0 0,[01] /g)];
     expect(hops).toHaveLength(1);
     expect(Number(hops[0]![1])).toBeGreaterThan(8);
-    expect(on.svg.replace(/ d="[^"]+"/g, '')).toBe(off.svg.replace(/ d="[^"]+"/g, ''));
+    expect(on.svg.replaceAll(/ d="[^"]+"/g, '')).toBe(off.svg.replaceAll(/ d="[^"]+"/g, ''));
   });
 });

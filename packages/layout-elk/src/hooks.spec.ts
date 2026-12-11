@@ -129,7 +129,7 @@ describe('what the engine could not do as asked', () => {
     expect(r.warnings[0]!.message).toMatch(/layered/);
     // Drawn as the built-in engine draws it.
     const layered = await createMermaid().render('d', doc(forest, '', 'layered'));
-    expect(r.svg.replace(/elk\.radial/g, '')).toBe(layered.svg.replace(/layered/g, ''));
+    expect(r.svg.replaceAll('elk.radial', '')).toBe(layered.svg.replaceAll('layered', ''));
     // Once per render, and again on the next render of the same text.
     const m = api();
     for (let i = 0; i < 2; i++)
@@ -154,7 +154,7 @@ describe('what the engine could not do as asked', () => {
     // Laid out as if the groups named nothing.
     const without = await api().render(
       'd',
-      text.replace(/ {2}g[12]@\{ algorithm: elk.box \}\n/g, '')
+      text.replaceAll(/ {2}g[12]@\{ algorithm: elk.box \}\n/g, '')
     );
     expect(without.warnings).toEqual([]);
     expect(r.svg).toBe(without.svg);

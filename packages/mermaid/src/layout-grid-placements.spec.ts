@@ -200,7 +200,7 @@ describe('grid placements through render (D879)', () => {
 
   it('rejects a null in front matter over an initialize() value, and shows it as null', async () => {
     const { m } = gridMermaid();
-    m.initialize({ grid: { placements: { A: { row: 1 } } } } as never);
+    m.initialize({ grid: { placements: { A: { row: 1 } } } });
     const e = await m.render('c', grid('flowchart TB\n  A --> B', { A: '{ row: ~ }' })).then(
       () => undefined,
       (err: unknown) => err

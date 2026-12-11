@@ -4,7 +4,7 @@
  * `regexes.ts` `frontMatterRegex`, `frontmatter.ts` (dedent + js-yaml `JSON_SCHEMA`) and
  * `utils.ts` `detectDirective` (`'`→`"` swap, `directiveRegex`, `JSON.parse`).
  */
-import { JSON_SCHEMA, load } from 'js-yaml';
+import { JSON_SCHEMA, load, YAMLException } from 'js-yaml';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
@@ -15,6 +15,15 @@ import { DIRECTIVE_CASES, INVALID_YAML, invalidYamlCase, PREPROCESS } from './pr
 import type { CorpusItem } from './types.ts';
 
 const FRONT_MATTER = /^([^\S\n\r]*)-{3}\s*[\n\r](.*?)[\n\r]\1-{3}\s*[\n\r]+/s;
+
+/**
+ * `String(value)` of a value js-yaml's JSON schema reads, as v12 converts it: a mapping is a
+ * plain object, so it reads `[object Object]`.
+ */
+const yamlString = (value: unknown): string =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? '[object Object]'
+    : String(value);
 // eslint-disable-next-line mermaid/no-nested-quantifier -- v12's released directiveRegex is the oracle; small inputs only
 const DIRECTIVE = /%{2}{\s*(?:(\w+)\s*:|(\w+))\s*(?:(\w+)|((?:(?!}%{2}).|\r?\n)*))?\s*(?:}%{2})?/gi;
 
@@ -28,10 +37,10 @@ interface Read {
 
 function cleanupText(code: string): string {
   return code
-    .replace(/\r\n?/g, '\n')
-    .replace(
+    .replaceAll(/\r\n?/g, '\n')
+    .replaceAll(
       /<(\w+)([^>]*)>/g,
-      (_m, tag: string, attrs: string) => '<' + tag + attrs.replace(/="([^"]*)"/g, "='$1'") + '>'
+      (_m, tag: string, attrs: string) => '<' + tag + attrs.replaceAll(/="([^"]*)"/g, "='$1'") + '>'
     );
 }
 
@@ -55,10 +64,10 @@ function v12(src: string): Read {
     }
     if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
       const p = parsed as Record<string, unknown>;
-      if (p.title) out.title = String(p.title as string);
+      if (p.title) out.title = yamlString(p.title);
       const config = (p.config ?? {}) as Record<string, Record<string, unknown> | undefined>;
       // preprocess.ts processFrontmatter: legacy displayMode moves to gantt.displayMode.
-      if (p.displayMode) (config.gantt ??= {}).displayMode = String(p.displayMode as string);
+      if (p.displayMode) (config.gantt ??= {}).displayMode = yamlString(p.displayMode);
       if (p.config || p.displayMode) out.config = config;
     }
     text = text.slice(m[0].length);
@@ -67,7 +76,7 @@ function v12(src: string): Read {
     return { error: true };
   }
   try {
-    const swapped = text.trim().replace(/'/gm, '"');
+    const swapped = text.trim().replaceAll(/'/gm, '"');
     const found: [string, unknown][] = [];
     for (const d of swapped.matchAll(DIRECTIVE)) {
       const args = d[3] ? d[3].trim() : d[4] ? (JSON.parse(d[4].trim()) as unknown) : undefined;
@@ -215,7 +224,7 @@ describe('directives around comments and without a name, against v12 (#208)', ()
 
 describe('front matter that js-yaml rejects is reported, against v12 (#208)', () => {
   it.each(INVALID_YAML)('rejects %j', async (yaml) => {
-    expect(() => load(yaml, { schema: JSON_SCHEMA })).toThrow();
+    expect(() => load(yaml, { schema: JSON_SCHEMA })).toThrow(YAMLException);
     const c = invalidYamlCase(yaml);
     expect(parse12(c)).toEqual({ accepted: false });
     expect(await parse13(c.text)).toEqual({ accepted: false });

@@ -34,10 +34,12 @@ function lay(
   const warnings: Warning[] = [];
   const model = 'model' in f ? f.model() : f;
   const layout = layoutGantt(model, {
-    config: { ...extra.config, gantt } as ResolvedConfig,
+    config: { ...extra.config, gantt },
     measurer: tableMeasurer,
     theme: createTheme(spec),
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
     now: 'now' in extra ? extra.now! : NOW,
     ...(extra.availableWidth !== undefined ? { availableWidth: extra.availableWidth } : {}),
   });
@@ -649,7 +651,7 @@ describe('final review fixes', () => {
       () => undefined
     );
     const layout = layoutGantt(fixture().addTask('$$<b>x</b>$$ & y', 'a,2014-01-01,1d').model(), {
-      config: { gantt: {} } as ResolvedConfig,
+      config: { gantt: {} },
       measurer: tableMeasurer,
       theme: createTheme(spec),
       warn: () => undefined,
@@ -820,7 +822,7 @@ describe('gantt labels follow the label handler (D803)', () => {
   });
 });
 
-const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRe = (s: string): string => s.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 type RawGlob = (
   pattern: string,

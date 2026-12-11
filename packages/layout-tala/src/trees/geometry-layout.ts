@@ -547,7 +547,7 @@ function levelRights(t: Tree, overhangs: Overhangs, guard: WorkGuard): number[] 
   const rights: number[] = [];
   for (let level = 0; level < levels.size; level++) {
     const members = levels.get(level) ?? [];
-    const last = members[members.length - 1];
+    const last = members.at(-1);
     if (last === undefined) {
       throw treePreprocessBadState('tree placement encountered an empty level');
     }

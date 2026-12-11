@@ -102,9 +102,8 @@ export function resolveWithin(
   root: string,
   requested: string | null
 ): { abs: string; rel: string } {
-  const raw = requested ?? '';
-  if (raw.includes('\0')) throw new BadPath('Invalid path');
-  const abs = resolve(root, raw.replaceAll('\\', '/').replace(/^\/+/, ''));
+  if (requested?.includes('\0')) throw new BadPath('Invalid path');
+  const abs = resolve(root, (requested ?? '').replaceAll('\\', '/').replace(/^\/+/, ''));
   const rel = relative(root, abs);
   if (escapes(rel)) throw new BadPath('Path escapes the explorer root');
   return { abs, rel: posix(rel) };

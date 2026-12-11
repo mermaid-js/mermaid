@@ -11,7 +11,7 @@ import { REPO_ROOT } from './index.ts';
 const LAYERED = join(REPO_ROOT, 'packages/core/src/layout/layered');
 const source = (file: string): string => readFileSync(join(LAYERED, file), 'utf8');
 
-const MOVED = [
+const MOVED: ReadonlySet<string> = new Set([
   'PORT_PITCH',
   'MIN_PITCH',
   'PORT_SEP',
@@ -30,12 +30,12 @@ const MOVED = [
   'LOOP',
   'LOOP_GAP',
   'CORNER',
-];
+]);
 
 describe('layered engine metrics (D77)', () => {
   it.each(['layered.ts', 'compound.ts', 'index.ts'])('%s defines no length constant', (file) => {
     const defined = [...source(file).matchAll(/^const ([A-Z_]+) = /gm)].map((m) => m[1]);
-    expect(defined.filter((name) => MOVED.includes(name!))).toEqual([]);
+    expect(defined.filter((name) => MOVED.has(name!))).toEqual([]);
     expect(source(file)).not.toMatch(/node\.w \/ 2 \+ \d+ \+ e\.labelW/);
   });
 

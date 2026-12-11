@@ -1,6 +1,5 @@
 import type { DiagramPlugin } from '@mermaid-js/core';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer, type Measurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import type { PieModel } from '../model.ts';
@@ -36,7 +35,7 @@ function lay(
   themeVariables: Record<string, unknown> = {}
 ): PieLayout {
   return layoutPie(m, {
-    config: { pie } as unknown as ResolvedConfig,
+    config: { pie },
     measurer,
     theme: createTheme(spec, { diagram: diagramTheme, themeVariables }),
   });

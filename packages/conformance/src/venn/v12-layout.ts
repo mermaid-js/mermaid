@@ -86,10 +86,10 @@ export function v12Drawn({ subsets, width, height, title, padding = 15 }: V12Inp
   let circles: Record<string, V12Circle> = {};
   let textCentres: V12Drawn['textCentres'] = {};
   if (data.length > 0) {
-    let solution = venn.venn(data, { lossFunction: venn.lossFunction } as never);
+    let solution = venn.venn(data, { lossFunction: venn.lossFunction });
     solution = venn.normalizeSolution(solution, Math.PI / 2, null as never);
     circles = venn.scaleSolution(solution, width, height - titleHeight, padding, null as never);
-    textCentres = venn.computeTextCentres(circles, data, false) as never;
+    textCentres = venn.computeTextCentres(circles, data, false);
   }
   return { data, circles, textCentres };
 }

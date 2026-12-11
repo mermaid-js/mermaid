@@ -114,7 +114,7 @@ export function frameFaults(
   for (const e of flow.edges) {
     const route = routes.get(e.id);
     if (!route || route.length === 0) continue;
-    const ends = [route[0]!, route[route.length - 1]!];
+    const ends = [route[0]!, route.at(-1)!];
     for (const p of ends) exempt.add(`${p.x},${p.y}`);
   }
   const groupEnds = new Set(flow.edges.flatMap((e) => [e.source, e.target]));

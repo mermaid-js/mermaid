@@ -71,7 +71,9 @@ describe('crossing_test.go', () => {
       [1, [newPlacementNode(1, undefined), newPlacementNode(1, undefined)]],
     ]);
     for (let level = 0; level < byLevel.size; level++) {
-      levelNodes(byLevel, level).forEach((pn, i) => (pn.rank = i));
+      levelNodes(byLevel, level).forEach((pn, i) => {
+        pn.rank = i;
+      });
     }
     const l0 = levelNodes(byLevel, 0);
     const l1 = levelNodes(byLevel, 1);

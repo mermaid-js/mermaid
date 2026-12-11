@@ -459,7 +459,7 @@ describe('the C4 token stream', () => {
       ['', ''],
     ]);
     expect(slices(src, T.Str).at(-1)).toEqual(['B\nC', 'B\r\nC']);
-    expect(jison(src)).toEqual(jison(src.replace(/\r\n?/g, '\n')));
+    expect(jison(src)).toEqual(jison(src.replaceAll(/\r\n?/g, '\n')));
   });
 
   it('writes front matter, directives, comment lines and skipped blanks as trivia', () => {

@@ -97,7 +97,7 @@ export class SequenceBuilder {
   ) {}
 
   private get list(): SequenceStatement[] {
-    return this.lists[this.lists.length - 1] as SequenceStatement[];
+    return this.lists.at(-1) as SequenceStatement[];
   }
 
   // ---- participants (v12 addActor) -----------------------------------------------------

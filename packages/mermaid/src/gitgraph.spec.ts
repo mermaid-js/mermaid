@@ -28,7 +28,7 @@ const count = (svg: string, re: RegExp): number => svg.match(re)?.length ?? 0;
 /** The SVG of `text` with literal colours (`cssVariables: false`) under `config`. */
 async function literal(config: object, text = TEXT): Promise<string> {
   const m = createMermaid();
-  m.initialize({ ...config, output: { cssVariables: false } } as never);
+  m.initialize({ ...config, output: { cssVariables: false } });
   return (await m.render('l', text)).svg;
 }
 
@@ -78,7 +78,7 @@ describe('git graphs through the public API (#374)', () => {
     const m = createMermaid();
     expect(m.detectType('  gitGraph TB:\n  commit')).toBe('gitGraph');
     // Case-sensitive, as v12's detector.
-    expect(() => m.detectType('gitgraph\n  commit')).toThrow();
+    expect(() => m.detectType('gitgraph\n  commit')).toThrow(/No diagram type detected/);
   });
 
   it('supports svg only: ascii is refused with UnsupportedFormatError (D216)', async () => {

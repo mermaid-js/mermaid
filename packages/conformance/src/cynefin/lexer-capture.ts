@@ -22,7 +22,7 @@ export async function cynefinRawItems(): Promise<CorpusItem[]> {
     ...raw,
     ...raw.map((item) => ({
       id: `${item.id} (CRLF)`,
-      source: item.source.replace(/\n/g, '\r\n'),
+      source: item.source.replaceAll('\n', '\r\n'),
     })),
     ...raw.map((item) => ({ id: `${item.id} (commented)`, source: commented(item.source) })),
   ];

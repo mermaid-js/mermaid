@@ -21,10 +21,10 @@ import { eventModelingCorpus } from './corpus.ts';
 /** A violation message without its numbers, ids and quoted names: the rule it breaks. */
 const ruleOf = (message: string): string =>
   message
-    .replace(/relation:\S+/g, 'R')
-    .replace(/-?\d+(\.\d+)?/g, 'N')
-    .replace(/\(N, N, N × N\)/g, '')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/relation:\S+/g, 'R')
+    .replaceAll(/-?\d+(\.\d+)?/g, 'N')
+    .replaceAll('(N, N, N × N)', '')
+    .replaceAll(/\s+/g, ' ')
     .trim();
 
 /** Relations other than self loops that leave one box from the same point (D743). */

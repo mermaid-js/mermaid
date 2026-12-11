@@ -30,7 +30,7 @@ import { parseUsecaseForParity, usecaseV13Snapshot } from './v13.ts';
 import { applyEdits, rangeInside, rangeKey } from '../text-edits.ts';
 
 const FRESH = 'renamedZq7';
-const generatedId = (label: string) => label.replace(/\W/g, '_');
+const generatedId = (label: string) => label.replaceAll(/\W/g, '_');
 
 /** `snap` with element `from` renamed `to`: its id everywhere, and a quoted one's label. */
 function renamed(snap: UsecaseSnapshot, from: string, to: string, quoted: boolean) {
@@ -297,7 +297,9 @@ async function checkItem(
   const doc: DocumentSnapshot = service.update(`corpus:///${item.id}`, item.source);
   if (!isUsecaseDoc(doc)) return;
   n.checked++;
-  const fail = (what: string) => problems.push(`${item.id}: ${what}`);
+  const fail = (what: string) => {
+    problems.push(`${item.id}: ${what}`);
+  };
   const symbols = language.parse(doc.text, { keepTokens: true }).symbols;
   const s: Source = { item, doc, snap, symbols, elements: elementsOf(snap), n, fail };
   for (const e of s.elements) await checkElement(s, v12, e);

@@ -87,15 +87,10 @@ export function shortcutCandidate(
   const raw = [...points.slice(0, start + 1), elbow, ...points.slice(end)];
   const result: Point[] = [];
   for (const p of raw) {
-    if (result.length > 0 && samePoint(result[result.length - 1] as Point, p)) continue;
+    if (result.length > 0 && samePoint(result.at(-1) as Point, p)) continue;
     while (
       result.length >= 2 &&
-      sameRouteDirection(
-        result[result.length - 2] as Point,
-        result[result.length - 1] as Point,
-        result[result.length - 1] as Point,
-        p
-      )
+      sameRouteDirection(result.at(-2) as Point, result.at(-1) as Point, result.at(-1) as Point, p)
     ) {
       result.pop();
     }

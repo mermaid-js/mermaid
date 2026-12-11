@@ -5,8 +5,8 @@
 
 // Ported from d2 d2layouts/d2talalayout/internal/routing/swap_ports.go (d2 411e9ce52): the
 // SwapEdgePorts stage (`SwapAllEdgePorts`, `swapAllEdgePortsWithWorkLimit`), one node's swaps
-// (`swapEdgePortsGuarded`), the swaps on one side (`swapEdgesOnSameSide`) and their crossing
-// test (`edgesIntersect`). The swaps on adjacent sides are in swap-ports-adjacent.ts, the point
+// (`swapEdgePortsGuarded`), the swaps on one side (`swapEdgesOnSameSide`) and the crossing
+// check they use (`edgesIntersect`). The swaps on adjacent sides are in swap-ports-adjacent.ts, the point
 // helpers in swap-ports-points.ts.
 //
 // Go keeps the edges by side in a map and swaps each side in map order. A side's swaps read

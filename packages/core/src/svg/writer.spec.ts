@@ -351,11 +351,11 @@ describe('SvgWriter inline label links', () => {
         node: { tag: 'rect', attrs: { width: 10, height: 10 } },
         link: inner,
       };
-      const onSingle = vi.fn();
-      const onMulti = vi.fn();
-      const onBoxed = vi.fn();
-      const onPlain = vi.fn();
-      const onAfter = vi.fn();
+      const onSingle = vi.fn<() => void>();
+      const onMulti = vi.fn<() => void>();
+      const onBoxed = vi.fn<() => void>();
+      const onPlain = vi.fn<() => void>();
+      const onAfter = vi.fn<() => void>();
 
       const w: SvgWriter & { finish(): string } = makeWriter();
       w.open('a', { href: outer, target: '_self' });
@@ -501,9 +501,9 @@ describe('SvgWriter inline label links', () => {
         baseline: 8,
         node: fragmentWithA,
       };
-      const onLinked = vi.fn();
-      const onEnclosing = vi.fn();
-      const onStandalone = vi.fn();
+      const onLinked = vi.fn<() => void>();
+      const onEnclosing = vi.fn<() => void>();
+      const onStandalone = vi.fn<() => void>();
 
       // 1) <a href="/outer">$$x$$</a> where $$x$$ fragment contains <a href="/inner">
       const w1: SvgWriter & { finish(): string } = makeWriter();
@@ -583,7 +583,7 @@ describe('SvgWriter inline label links', () => {
           ],
         },
       };
-      const onTransformed = vi.fn();
+      const onTransformed = vi.fn<() => void>();
       const w4: SvgWriter & { finish(): string } = makeWriter();
       w4.label(
         {
@@ -619,7 +619,7 @@ describe('SvgWriter inline label links', () => {
           ],
         },
       };
-      const onTextNested = vi.fn();
+      const onTextNested = vi.fn<() => void>();
       const w5: SvgWriter & { finish(): string } = makeWriter();
       w5.label(
         {

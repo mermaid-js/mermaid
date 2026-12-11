@@ -1,5 +1,6 @@
 // The icons extension through the public API (D290–D299): label icons, glyphs, packs, warnings.
 import { assertInert, writeFragment } from '@mermaid-js/core/svg';
+import type { InlineRequest } from '@mermaid-js/core/text';
 import {
   createMermaid,
   NotLoadedError,
@@ -58,7 +59,7 @@ const text = (svg: string) =>
   [...svg.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>|<text[^>]*>([^<]+)<\/text>/g)]
     .map((m) => m[1] ?? m[2])
     .join(' ')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim();
 /** The icon boxes drawn: each box's `<g transform="scale(…)">` scale. */
 const boxes = (svg: string) =>
@@ -97,7 +98,9 @@ describe('v12 createText.spec.ts icon cases, as renders', () => {
   });
 
   it('handles strings without FontAwesome icon notations: no change, no warning, no loader', async () => {
-    const loader = vi.fn(() => Promise.resolve(staticBellIconPack));
+    const loader = vi.fn<() => Promise<typeof staticBellIconPack>>(() =>
+      Promise.resolve(staticBellIconPack)
+    );
     const m = await api({ name: 'fa', loader });
     const input = 'This string has no icons';
     const r = await m.render('i', flow(input));
@@ -155,7 +158,7 @@ const ready = (packs: Record<string, unknown>) => ({
 
 describe('label icons (D292, D296)', () => {
   it('is 1em tall, 1em × its aspect wide, its bottom 0.125em below the baseline', () => {
-    const warn = vi.fn();
+    const warn = vi.fn<InlineRequest['warn']>();
     const metrics = { ascent: 16, descent: 4, lineHeight: 24 };
     const box = icons.inline![0]!.box('fa:fa-bell', {
       font: { family: 'sans-serif', size: 20, weight: 400 },
@@ -232,7 +235,9 @@ describe('label icons (D292, D296)', () => {
   });
 
   it('text output shows icons as written, with ASCII_DROPPED, and runs no loader (D299)', async () => {
-    const loader = vi.fn(() => Promise.resolve(staticBellIconPack));
+    const loader = vi.fn<() => Promise<typeof staticBellIconPack>>(() =>
+      Promise.resolve(staticBellIconPack)
+    );
     const m = await api({ name: 'fa', loader });
     const r = await m.render('i', flow('fa:fa-bell'), { format: 'ascii' });
     expect(r.text).toContain('fa:fa-bell');
@@ -245,8 +250,12 @@ describe('label icons (D292, D296)', () => {
 
 describe('packs (D290, D294, D299)', () => {
   it('runs only the loaders of the packs a diagram names', async () => {
-    const fa = vi.fn(() => Promise.resolve(staticBellIconPack));
-    const mdi = vi.fn(() => Promise.resolve(pack('mdi', ['fire'])));
+    const fa = vi.fn<() => Promise<typeof staticBellIconPack>>(() =>
+      Promise.resolve(staticBellIconPack)
+    );
+    const mdi = vi.fn<() => Promise<ReturnType<typeof pack>>>(() =>
+      Promise.resolve(pack('mdi', ['fire']))
+    );
     const m = await api({ name: 'fa', loader: fa }, { name: 'mdi', loader: mdi });
     await m.render('i', 'flowchart LR\n  A --> B');
     expect([fa.mock.calls.length, mdi.mock.calls.length]).toEqual([0, 0]);
@@ -414,7 +423,9 @@ describe('glyphs (D292, D293)', () => {
   };
 
   it('loads a pack named only through a fallbackPrefix in icons()', async () => {
-    const loader = vi.fn(() => Promise.resolve(pack('arch', ['database'])));
+    const loader = vi.fn<() => Promise<ReturnType<typeof pack>>>(() =>
+      Promise.resolve(pack('arch', ['database']))
+    );
     const m = await api({ name: 'arch', loader });
     await m.registerExternalDiagrams([icons, fallbackDiagram]);
     const thrownBefore = thrown(() => m.renderSync('glyphs database'));

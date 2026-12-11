@@ -5,7 +5,6 @@ import {
   layered,
   validateLayout,
   type LayoutEngine,
-  type LayoutModel,
   type Point,
 } from '@mermaid-js/core/layout';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -341,10 +340,7 @@ describe('requirement layout over parser-produced fixtures', () => {
       const bad: Record<string, string[]> = {};
       for (const f of fixtures) {
         const layout = laidOut(f, engine);
-        const found = [
-          ...validateLayout(layout.requirement!.graph, layout as LayoutModel),
-          ...problems(layout),
-        ];
+        const found = [...validateLayout(layout.requirement!.graph, layout), ...problems(layout)];
         if (found.length > 0) bad[f.id] = found;
       }
       expect(bad).toEqual({});

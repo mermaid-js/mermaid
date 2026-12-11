@@ -155,7 +155,7 @@ function compoundEnclosedRoute(edge: Edge, guard: WorkGuard): boolean {
     if (!insideRoot(root, point, 0, 0)) return false;
   }
   const first = edge.points[0] as Point;
-  const last = edge.points[edge.points.length - 1] as Point;
+  const last = edge.points.at(-1) as Point;
   if (!attached(edge.from, first) || !attached(edge.to, last)) return false;
   return labelsInsideRoot(edge, root, guard);
 }

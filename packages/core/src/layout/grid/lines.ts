@@ -75,7 +75,7 @@ const ALL: Span = [-Infinity, Infinity];
 export function merged(spans: readonly (readonly [number, number])[]): [number, number][] {
   const out: [number, number][] = [];
   for (const [lo, hi] of [...spans].sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
-    const last = out[out.length - 1];
+    const last = out.at(-1);
     if (last && lo <= last[1]) last[1] = Math.max(last[1], hi);
     else out.push([lo, hi]);
   }
@@ -130,7 +130,7 @@ function gapLanes(
   const count = coarse ? 1 : OUTER;
   at.push(
     ...outerLanes(m[0]![0], -1, limit?.[0], count),
-    ...outerLanes(m[m.length - 1]![1], 1, limit?.[1], count)
+    ...outerLanes(m.at(-1)![1], 1, limit?.[1], count)
   );
   for (const v of at)
     out.push({

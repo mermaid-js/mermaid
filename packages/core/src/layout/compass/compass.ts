@@ -100,7 +100,9 @@ function check(graph: LayoutGraph): void {
  */
 function groupParents(graph: LayoutGraph): Int32Array {
   const index = new Map<string, number>();
-  graph.groups.forEach((g, i) => index.set(g.id, i));
+  graph.groups.forEach((g, i) => {
+    index.set(g.id, i);
+  });
   const up = Int32Array.from(graph.groups, (g) => index.get(g.parent ?? '') ?? -1);
   // 0 unseen, 1 on the current walk up, 2 settled.
   const state = new Uint8Array(up.length);
@@ -141,7 +143,9 @@ function groupOrder(graph: LayoutGraph): { order: number[]; parentOf: Int32Array
     for (let k = chain.length - 1; k >= 0; k--) order.push(chain[k]!);
   }
   const at = new Int32Array(up.length);
-  order.forEach((g, k) => (at[g] = k));
+  order.forEach((g, k) => {
+    at[g] = k;
+  });
   const parentOf = Int32Array.from(order, (g) => (up[g]! < 0 ? -1 : at[up[g]!]!));
   return { order, parentOf };
 }
@@ -238,8 +242,12 @@ class Pixels {
     this.E = graph.edges.length;
     const nodeIndex = new Map<string, number>();
     const groupIndex = new Map<string, number>();
-    graph.nodes.forEach((n, i) => nodeIndex.set(n.id, i));
-    this.groups.forEach((g, i) => groupIndex.set(g.id, i));
+    graph.nodes.forEach((n, i) => {
+      nodeIndex.set(n.id, i);
+    });
+    this.groups.forEach((g, i) => {
+      groupIndex.set(g.id, i);
+    });
     this.nodeParent = Int32Array.from(graph.nodes, (n) => groupIndex.get(n.parent ?? '') ?? -1);
     const item = (id: string): number => nodeIndex.get(id) ?? N + groupIndex.get(id)!;
     const derived = DERIVED[graph.direction];
@@ -704,8 +712,8 @@ class Pixels {
     const size = atStart ? edge.startLabel : edge.endLabel;
     if (!size) return undefined;
     const pts = placed.points;
-    const p = atStart ? pts[0]! : pts[pts.length - 1]!;
-    const q = atStart ? pts[1]! : pts[pts.length - 2]!;
+    const p = atStart ? pts[0]! : pts.at(-1)!;
+    const q = atStart ? pts[1]! : pts.at(-2)!;
     const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
     const ux = (q.x - p.x) / len;
     const uy = (q.y - p.y) / len;

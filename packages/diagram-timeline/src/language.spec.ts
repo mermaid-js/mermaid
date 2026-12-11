@@ -65,7 +65,7 @@ describe('timeline language facet', () => {
       'timeline TD\n  title History\n  section A\n  2002 : x : y\n  accTitle: t\n  accDescr {\n    d\n  }\n';
     const result = timelineLanguage.parse(text, { keepTokens: true });
     expect(result.diagnostics).toEqual([]);
-    const kinds = [...result.tokens!.kind.slice(0, result.tokens!.length)];
+    const kinds = [...result.tokens!.kind.subarray(0, result.tokens!.length)];
     expect(kinds.map((k) => timelineLanguage.categories[k])).not.toContain(undefined);
     expect(result.symbols).toEqual([]);
   });

@@ -116,7 +116,7 @@ function labelViolations(layout: PieLayout, out: string[]): void {
 /** The legend is centred on the pie both ways: `legendPosition: center`. */
 function overPie({ legend, center }: PieLayout): boolean {
   const first = legend[0];
-  const last = legend[legend.length - 1];
+  const last = legend.at(-1);
   if (first === undefined || last === undefined) return false;
   return (
     first.swatch.x < center.x &&

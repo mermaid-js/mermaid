@@ -45,7 +45,7 @@ function drawnTexts(svg: string): DrawnText[] {
     }
     lines.push(line.trim());
     // A run split over lines, or into words, is one run.
-    out.push({ lines, flat: lines.join(' ').replace(RE_SPLIT_RUN, '$2') });
+    out.push({ lines, flat: lines.join(' ').replaceAll(RE_SPLIT_RUN, '$2') });
   }
   return out;
 }

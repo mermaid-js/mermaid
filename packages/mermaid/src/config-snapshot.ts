@@ -121,8 +121,8 @@ function stableJson(value: unknown): string {
       .map((k) => `${JSON.stringify(k)}:${stableJson((value as Plain)[k])}`);
     return `{${entries.join(',')}}`;
   }
-  // undefined for undefined and functions, whatever its type says.
-  return (JSON.stringify(value) as string | undefined) ?? 'null';
+  // undefined for undefined and functions, whatever its type says (and never '').
+  return JSON.stringify(value) || 'null';
 }
 
 /**
@@ -326,7 +326,7 @@ export class SiteConfigs {
       if (plugin.layoutEngine) pluginDefaults.layout = plugin.layoutEngine.default;
       if (detected.layout) pluginDefaults.layout = detected.layout;
       const recorded: Warning[] = [];
-      const site = resolveSite(CORE_DEFAULTS, snap.config, pluginDefaults as MermaidConfig, {
+      const site = resolveSite(CORE_DEFAULTS, snap.config, pluginDefaults, {
         warn: (w) => void recorded.push(w),
         section,
         ...(fragments.length > 0 ? { fragments } : {}),

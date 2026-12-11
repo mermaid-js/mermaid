@@ -51,7 +51,7 @@ export function c4Default<K extends keyof C4DiagramConfig>(
 ): NonNullable<C4DiagramConfig[K]> {
   const value = c4ConfigDefaults[key];
   if (value === undefined) throw new Error(`The c4 config section has no default for ${key}`);
-  return value as NonNullable<C4DiagramConfig[K]>;
+  return value;
 }
 
 /** The `C4DiagramConfig` defaults the layout falls back to. */
@@ -177,7 +177,7 @@ export function c4Fonts(
     const f = c4[key];
     let safe: string | undefined;
     if (typeof f === 'string' && f.trim() !== '') {
-      safe = checkStyle(['font-family:' + f]).text['font-family'] as string | undefined;
+      safe = checkStyle(['font-family:' + f]).text['font-family'];
       if (safe === undefined)
         warn({
           code: 'STYLE_VALUE_DROPPED',

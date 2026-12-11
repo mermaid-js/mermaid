@@ -685,7 +685,7 @@ class UsecaseParser extends ItemReader {
       this.kind(j) === T.AccDescrLine
         ? image.slice(image.indexOf(':') + 1)
         : image.slice(image.indexOf('{') + 1, image.lastIndexOf('}'));
-    this.builder.setAccDescription(text.trim().replace(/\n\s+/g, '\n'));
+    this.builder.setAccDescription(text.trim().replaceAll(/\n\s+/g, '\n'));
     return this.simple('AccDescr', range, []);
   }
 

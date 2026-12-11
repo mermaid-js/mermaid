@@ -118,7 +118,7 @@ export function detourRoutes(
   const scene: Scene = { boxes, lanes, rows, bands, loops, taken };
   for (const r of routes) {
     addEnd(scene, r.source, r.points[0]);
-    addEnd(scene, r.target, r.points[r.points.length - 1]);
+    addEnd(scene, r.target, r.points.at(-1));
   }
   return routes.map((r) => {
     if ((r.route !== 'up' && r.route !== 'down') || !meetsAnother(scene, r))
@@ -497,7 +497,7 @@ function take(scene: Scene, r: FirstRoute, runs: readonly Run[], points: Point[]
     scene.taken.columns.set(cell, list);
   }
   moveEnd(scene, r.source, r.points[0] as Point, points[0] as Point);
-  moveEnd(scene, r.target, r.points[1] as Point, points[points.length - 1] as Point);
+  moveEnd(scene, r.target, r.points[1] as Point, points.at(-1) as Point);
 }
 
 function moveEnd(scene: Scene, k: number, was: Point, now: Point): void {

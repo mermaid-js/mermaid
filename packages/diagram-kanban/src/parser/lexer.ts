@@ -49,7 +49,7 @@ export function lex(src: string, from: number, view: SourceView, probe?: Probe):
       const text = cook(src, start, tokens.end[j] ?? 0, view);
       if (kind !== T.ShapeDataStr) return text;
       // `<shapeDataStr>[^\"]+`'s action.
-      return (start === open ? text + '\n' : text).replace(/\n\s*/g, '<br/>');
+      return (start === open ? text + '\n' : text).replaceAll(/\n\s*/g, '<br/>');
     },
   };
 }

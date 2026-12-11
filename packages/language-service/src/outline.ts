@@ -91,7 +91,7 @@ export function outline(
     const key = `${o.space}\u0000${o.name}`;
     const group = groups.get(key);
     if (!group) groups.set(key, [o]);
-    else if (group[group.length - 1]!.range.start !== o.range.start) group.push(o);
+    else if (group.at(-1)!.range.start !== o.range.start) group.push(o);
   }
   const defs: Occurrence[] = [];
   for (const group of groups.values()) {
@@ -104,7 +104,7 @@ export function outline(
   const owner = new Map<StatementSpan, Building>();
   const placed = defs.map((d) => {
     const path = holders(top, d.range, sorted);
-    const span = path[path.length - 1];
+    const span = path.at(-1);
     const node: Building = {
       name: d.name,
       kind: d.kind,

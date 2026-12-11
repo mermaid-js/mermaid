@@ -433,11 +433,11 @@ describe('venn colours against v12 12.2.0 (#495, D415)', () => {
   });
 
   it('v12 gives eight slots to seven themes and none to redux, redux-dark, neo and neo-dark', () => {
-    const none = ['neo', 'neo-dark', 'redux', 'redux-dark'];
+    const none: ReadonlySet<string> = new Set(['neo', 'neo-dark', 'redux', 'redux-dark']);
     for (const name of THEME_NAMES) {
       const vars = v12Vars(name);
       const slots = Array.from({ length: SLOTS }, (_, i) => vars[`venn${i + 1}`]).filter(Boolean);
-      expect(slots.length, name).toBe(none.includes(name) ? 0 : SLOTS);
+      expect(slots.length, name).toBe(none.has(name) ? 0 : SLOTS);
     }
   });
 

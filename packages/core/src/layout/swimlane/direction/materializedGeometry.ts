@@ -132,8 +132,8 @@ export function separateSharedRenderedTerminalLanes(
       return undefined;
     }
 
-    const endpoint = atStart ? points[0]! : points[points.length - 1]!;
-    const adjacent = atStart ? points[1]! : points[points.length - 2]!;
+    const endpoint = atStart ? points[0]! : points.at(-1)!;
+    const adjacent = atStart ? points[1]! : points.at(-2)!;
     const boundary = rectIntersect(node, endpoint);
     let railEnd = endpoint;
     if (orthogonallyAligned(adjacent, boundary)) {
@@ -282,9 +282,9 @@ export function separateSharedRenderedTerminalLanes(
     }
 
     const railEndIsAdjacent =
-      points.length > 1 && samePoint(points[points.length - 2]!, lane.railEnd, EPS_LOCAL);
+      points.length > 1 && samePoint(points.at(-2)!, lane.railEnd, EPS_LOCAL);
     const before = points.slice(0, railEndIsAdjacent ? -2 : -1);
-    const previous = before[before.length - 1];
+    const previous = before.at(-1);
     if (previous && !orthogonallyAligned(previous, shiftedRailEnd)) {
       return undefined;
     }
@@ -626,11 +626,13 @@ export function liftObstacleHuggingSameSideRails(
   };
 
   const blockingRectsFor = (edge: MaterializedEdge, rail: SegmentLite) => {
-    const endpointIds = [(edge as { start?: string }).start, (edge as { end?: string }).end].filter(
-      (id): id is string => Boolean(id)
+    const endpointIds: ReadonlySet<string> = new Set(
+      [(edge as { start?: string }).start, (edge as { end?: string }).end].filter(
+        (id): id is string => Boolean(id)
+      )
     );
     return realNodeRects.filter((entry) => {
-      if (endpointIds.includes(entry.id)) {
+      if (endpointIds.has(entry.id)) {
         return false;
       }
       const rect = entry.rect;
@@ -1136,8 +1138,8 @@ export function swapDestinationTerminalTailsToReduceCrossings(
     if (points.length < 4) {
       return undefined;
     }
-    const tailStart = points[points.length - 2]!;
-    const terminal = points[points.length - 1]!;
+    const tailStart = points.at(-2)!;
+    const terminal = points.at(-1)!;
     if (
       !isHorizontalSegment(tailStart, terminal, EPS_LOCAL) &&
       !isVerticalSegment(tailStart, terminal, EPS_LOCAL)
@@ -1543,7 +1545,7 @@ export function reassignCrossingExternalRailChannels(
     const assignments: number[][] = [];
 
     if (component.length <= MAX_EXHAUSTIVE_COMPONENT) {
-      const used = new Array(coords.length).fill(false);
+      const used = Array.from({ length: coords.length }, () => false);
       const next: number[] = [];
       const visit = () => {
         if (next.length === component.length) {

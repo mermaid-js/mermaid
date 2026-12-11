@@ -66,7 +66,7 @@ export function valuesOf(text: string, result: ParseResult<unknown, TreemapDocum
   }));
   stack.reverse();
   while (stack.length > 0) {
-    const top = stack[stack.length - 1]!;
+    const top = stack.at(-1)!;
     const { node } = top;
     if (top.next === 0) nodes.set(node.astId, node);
     const child = node.children[top.next];

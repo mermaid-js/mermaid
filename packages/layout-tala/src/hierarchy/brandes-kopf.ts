@@ -159,7 +159,7 @@ export function fitSiblingContainers(row: readonly PlacementNode[], guard: WorkG
     }
   }
   if (!hasContainer || row.length < 2) return;
-  const shifts = new Array<number>(row.length).fill(0);
+  const shifts = row.map(() => 0);
   for (let i = 1; i < row.length; i++) {
     guard.step();
     const prev = row[i - 1] as PlacementNode;

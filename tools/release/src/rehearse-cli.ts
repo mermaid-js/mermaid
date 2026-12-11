@@ -63,29 +63,30 @@ function run(cmd: string, argv: string[], cwd: string, env: NodeJS.ProcessEnv = 
   } catch (e) {
     const err = e as { stdout?: string; stderr?: string };
     throw new Error(
-      `${cmd} ${argv.join(' ')} (in ${cwd}) failed:\n${err.stdout ?? ''}${err.stderr ?? ''}`
+      `${cmd} ${argv.join(' ')} (in ${cwd}) failed:\n${err.stdout ?? ''}${err.stderr ?? ''}`,
+      { cause: e }
     );
   }
 }
 
 /** Records a failed check and carries on, so one run reports every problem. */
-function check(name: string, f: () => string | void): void {
+function check(name: string, f: () => string | undefined): void {
   try {
     const detail = f();
     log(`  ✔ ${name}${detail ? `: ${detail}` : ''}`);
   } catch (e) {
     failures.push(name);
-    log(`  ✘ ${name}\n${(e as Error).message.replace(/^/gm, '    ')}`);
+    log(`  ✘ ${name}\n${(e as Error).message.replaceAll(/^/gm, '    ')}`);
   }
 }
 
-async function checkAsync(name: string, f: () => Promise<string | void>): Promise<void> {
+async function checkAsync(name: string, f: () => Promise<string | undefined>): Promise<void> {
   try {
     const detail = await f();
     log(`  ✔ ${name}${detail ? `: ${detail}` : ''}`);
   } catch (e) {
     failures.push(name);
-    log(`  ✘ ${name}\n${(e as Error).message.replace(/^/gm, '    ')}`);
+    log(`  ✘ ${name}\n${(e as Error).message.replaceAll(/^/gm, '    ')}`);
   }
 }
 
@@ -141,7 +142,9 @@ async function startVerdaccio(dir: string): Promise<string> {
     } catch {
       // not up yet
     }
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => {
+      setTimeout(r, 500);
+    });
     if (i === 119) throw new Error(`Verdaccio did not start on ${registry}`);
   }
   const res = await fetch(`${registry}-/user/org.couchdb.user:rehearsal`, {
@@ -450,7 +453,7 @@ async function scenarioAdapters(
     tarballs: new Map(tarballs.map((t) => [t.name, t.tarball])),
     tsc: join(ROOT, 'node_modules/typescript/bin/tsc'),
   }))
-    await checkAsync(c.name, async () => c.run());
+    await checkAsync(c.name, () => Promise.resolve(c.run()));
 }
 
 /** The second release: a flowchart-only changeset, and an upgrade of the "everything" install. */

@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { FIXTURES, type Fixture } from './fixtures.ts';
@@ -14,7 +13,7 @@ beforeAll(async () => {
 
 const lay = ({ model, config = {} }: Fixture, packet = {}): PacketLayout =>
   layoutPacket(model, {
-    config: { packet: { ...config, ...packet } } as unknown as ResolvedConfig,
+    config: { packet: { ...config, ...packet } },
     measurer: tableMeasurer,
     theme: createTheme(spec, { diagram: plugin.theme }),
     warn: () => {},

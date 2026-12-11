@@ -65,7 +65,7 @@ export function chunkSources(dist: string, path: string): string[] {
   if (!existsSync(mapFile)) {
     // Rolldown (Vite) writes no map for a facade chunk: re-exports of other chunks, which
     // the browser requests (and the recorder records) on their own.
-    if (code.replace(FACADE_STATEMENT, '').trim() === '') return [];
+    if (code.replaceAll(FACADE_STATEMENT, '').trim() === '') return [];
     throw new Error(`${path} has no source map: build the app with source maps on`);
   }
   const map = JSON.parse(readFileSync(mapFile, 'utf8')) as { sources: string[] };
@@ -119,7 +119,7 @@ const moduleName = (file: string): string =>
 function specifiers(code: string): string[] {
   // Only comments that start a line: a `/*` inside a line comment or after code
   // (`shared/shapes/*`) opens no block.
-  const text = code.replace(/^\s*\/\/.*$/gm, '').replace(/^\s*\/\*[\s\S]*?\*\//gm, '');
+  const text = code.replaceAll(/^\s*\/\/.*$/gm, '').replaceAll(/^\s*\/\*[\s\S]*?\*\//gm, '');
   // `import type` and `export type` load nothing; `import { type A, b }` does.
   const statics = text.matchAll(
     /\b(?:import|export)\s+(?!type\s)(?:[^'";]*?\sfrom\s*)?['"]([^'"]+)['"]/g

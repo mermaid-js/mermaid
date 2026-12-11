@@ -18,7 +18,7 @@ const TOKENS = [
 const BANNED = new RegExp(`\\b(?:${[...RULES, ...TOKENS].join('|')})\\b`);
 /** The author's own text a message quotes: a name or value, and what was found. */
 const quoted = (message: string): string =>
-  message.replace(/"[\s\S]*?"/g, '""').replace(/got `[\s\S]*?`/g, 'got `…`');
+  message.replaceAll(/"[\s\S]*?"/g, '""').replaceAll(/got `[\s\S]*?`/g, 'got `…`');
 
 const FRAGMENTS = [',', '"', '""', '\n', '\r\n', ' ', '  \n', 'sankey', 'sankey-beta'];
 const FRAGMENTS_MORE = ['%%', '%% c\n', '\t', 'é', '#9829;', 'abc', '-1', '1;', 'title x', '1e'];

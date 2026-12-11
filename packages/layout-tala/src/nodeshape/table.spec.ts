@@ -44,8 +44,14 @@ describe('tableColumnPortValue', () => {
   });
 
   it('throws for a column outside the rows', () => {
-    expect(() => tableColumnPortValue(table(2).shape, Orientation.Left, 2)).toThrow();
-    expect(() => tableColumnPortValue(table(2).shape, Orientation.Left, -1)).toThrow();
-    expect(() => tableColumnPortValue(table(0).shape, Orientation.Left, 1)).toThrow();
+    expect(() => tableColumnPortValue(table(2).shape, Orientation.Left, 2)).toThrow(
+      /column port index out of range/
+    );
+    expect(() => tableColumnPortValue(table(2).shape, Orientation.Left, -1)).toThrow(
+      /column port index out of range/
+    );
+    expect(() => tableColumnPortValue(table(0).shape, Orientation.Left, 1)).toThrow(
+      /column port index out of range/
+    );
   });
 });

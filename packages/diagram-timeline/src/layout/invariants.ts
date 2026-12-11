@@ -83,7 +83,7 @@ function noOverlaps(layout: TimelineLayout, out: string[]): void {
   const boxes: { what: string; r: Rect }[] = [
     ...layout.sections.map((s) => ({ what: `section ${s.ast}`, r: s as Rect })),
     ...layout.periods.flatMap((p) => [
-      { what: `period ${p.ast}`, r: p as Rect },
+      { what: `period ${p.ast}`, r: p },
       ...p.events.map((e) => ({ what: `event ${e.ast}`, r: e as Rect })),
     ]),
   ];
@@ -167,7 +167,9 @@ function td(layout: TimelineLayout, own: BySection, out: string[]): void {
     }
   });
   let n = 0;
-  layout.periods.forEach((p) => (n += p.events.length));
+  layout.periods.forEach((p) => {
+    n += p.events.length;
+  });
   if (layout.connectors.length !== n)
     out.push(`${layout.connectors.length} connectors for ${n} events`);
   for (const c of layout.connectors) {
@@ -282,7 +284,7 @@ function inBounds(layout: TimelineLayout, out: string[]): void {
   const rects: { what: string; r: Rect }[] = [
     ...layout.sections.map((s) => ({ what: s.ast, r: s as Rect })),
     ...layout.periods.flatMap((p: TimelinePeriodLayout) => [
-      { what: p.ast, r: p as Rect },
+      { what: p.ast, r: p },
       ...p.events.map((e) => ({ what: e.ast, r: e as Rect })),
     ]),
   ];

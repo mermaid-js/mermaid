@@ -39,7 +39,7 @@ export function commented(src: string): string {
  */
 export const multiLineData = (src: string): string =>
   body(src, (b) =>
-    b.replace(
+    b.replaceAll(
       /^([^\S\n]*)(?!%%)(.*?)@\{([^}\n]*)\}/gm,
       (_m, indent: string, head: string, data: string) => {
         const pairs = data
@@ -56,7 +56,7 @@ export const multiLineData = (src: string): string =>
  * blanks (`}[^\S\n]*\n`) and kept the blank line.
  */
 export const braceBlanks = (src: string): string =>
-  body(src, (b) => b.replace(/\}[^\S\n]*\n/g, '} \t \n\n'));
+  body(src, (b) => b.replaceAll(/\}[^\S\n]*\n/g, '} \t \n\n'));
 
 /** The cases (`corpus/agentflow-cases.json`): each corpus gap, quirk and rejection v12 has. */
 export const agentflowCases = (): CorpusItem[] => corpusJson('agentflow-cases.json');

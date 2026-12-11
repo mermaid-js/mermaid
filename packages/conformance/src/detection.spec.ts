@@ -63,9 +63,9 @@ const DIRECTIVE_CUT =
   'v12’s directive cut before detection is not reproduced in core (size, R-PERF-8): core removes the directive to its `}%%`';
 
 /** Case name → why v13 detects otherwise than v12. */
-const DIVERGENCES: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(DIRECTIVE_SPLITS.map(([n]) => [`directive: ${n}`, DIRECTIVE_CUT])),
-};
+const DIVERGENCES: Readonly<Record<string, string>> = Object.fromEntries(
+  DIRECTIVE_SPLITS.map(([n]) => [`directive: ${n}`, DIRECTIVE_CUT])
+);
 
 /** Each row's pattern, as the table writes it (`[type, source, flags]`). */
 const PATTERNS: Readonly<Record<string, RegExp>> = Object.fromEntries(

@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { envOf, type Env } from './env.ts';
@@ -10,7 +9,7 @@ import { tickLabel, ticksOf } from './ticks.ts';
 let env: Env;
 beforeAll(async () => {
   env = envOf({
-    config: { gantt: {} } as ResolvedConfig,
+    config: { gantt: {} },
     measurer: tableMeasurer,
     theme: createTheme(await loadTheme('default')),
     warn: () => undefined,

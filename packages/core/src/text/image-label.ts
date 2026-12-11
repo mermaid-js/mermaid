@@ -145,7 +145,7 @@ export function mdImageAt(
   if (!found) return undefined;
   const [label, dest, title, next] = found;
   const alt =
-    decodeEntities(label.replace(/\\(.)/g, (m, c: string) => (RE_ESCAPABLE.test(c) ? c : m))) ||
+    decodeEntities(label.replaceAll(/\\(.)/g, (m, c: string) => (RE_ESCAPABLE.test(c) ? c : m))) ||
     undefined;
   return imgFromAttrs(source.slice(i, next), { src: dest, alt, title }, next, img);
 }

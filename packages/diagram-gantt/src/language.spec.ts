@@ -29,7 +29,7 @@ describe('gantt language facet', () => {
       '  click a1 href "u" call f(x)\n  accTitle: t\n  accDescr {\n    d\n  }\n';
     const result = ganttLanguage.parse(text, { keepTokens: true });
     expect(result.diagnostics).toEqual([]);
-    const kinds = [...result.tokens!.kind.slice(0, result.tokens!.length)];
+    const kinds = [...result.tokens!.kind.subarray(0, result.tokens!.length)];
     expect(kinds.map((k) => ganttLanguage.categories[k])).not.toContain(undefined);
   });
 });

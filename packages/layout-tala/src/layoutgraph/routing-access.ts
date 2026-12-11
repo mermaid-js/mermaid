@@ -82,7 +82,7 @@ export function sourcePort(edge: Edge): Point | undefined {
 
 /** Go's `(*Edge).TargetPort`: the route's last point. */
 export function targetPort(edge: Edge): Point | undefined {
-  return edge.points[edge.points.length - 1];
+  return edge.points.at(-1);
 }
 
 /** The style keys Go's `stylesMatchOneWay` compares. */

@@ -57,7 +57,7 @@ describe('gantt charts through the public API (#385)', () => {
     const m = createMermaid();
     // No word boundary, as v12's detector; case-sensitive.
     expect(m.detectType('  ganttish\n')).toBe('gantt');
-    expect(() => m.detectType('Gantt\n  title x')).toThrow();
+    expect(() => m.detectType('Gantt\n  title x')).toThrow(/No diagram type detected/);
   });
 
   it('supports svg only: ascii is refused with UnsupportedFormatError (D216)', async () => {

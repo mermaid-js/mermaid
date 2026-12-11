@@ -173,16 +173,17 @@ export function sketch(
           attrs: { d, fill: 'none', stroke: fill, 'stroke-width': options.fillWeight },
         };
       case 'path':
-        return {
-          set: type,
-          attrs: {
-            d,
-            fill: 'none',
-            stroke,
-            'stroke-width': attrs['stroke-width'],
-            'stroke-dasharray': attrs['stroke-dasharray'],
-          },
-        };
+        break;
     }
+    return {
+      set: type,
+      attrs: {
+        d,
+        fill: 'none',
+        stroke,
+        'stroke-width': attrs['stroke-width'],
+        'stroke-dasharray': attrs['stroke-dasharray'],
+      },
+    };
   });
 }

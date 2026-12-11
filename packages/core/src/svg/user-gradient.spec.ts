@@ -234,7 +234,12 @@ describe('assertInert: user-space gradients (D391, R-SEC-2)', () => {
 describe('mix-blend-mode (D392)', () => {
   const run = (decls: string[]) => {
     const warnings: SvgWarning[] = [];
-    return { style: checkStyle(decls, (w) => warnings.push(w)), warnings };
+    return {
+      style: checkStyle(decls, (w) => {
+        warnings.push(w);
+      }),
+      warnings,
+    };
   };
 
   it('is kept by checkStyle with normal and multiply only, as a style on the shape', () => {

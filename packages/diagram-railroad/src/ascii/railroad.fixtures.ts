@@ -39,10 +39,10 @@ export async function draw(src: string, options: DrawOptions = {}): Promise<Draw
   const directives = pre.directives.flatMap((d) => (d.kind === 'init' ? [d.args] : []));
   const resolved = resolveConfig(
     CORE_DEFAULTS,
-    (site ? { railroad: site } : {}) as never,
-    pre.frontMatter?.config as never,
+    site ? { railroad: site } : {},
+    pre.frontMatter?.config,
     directives as never,
-    { railroad: railroadConfigDefaults } as never
+    { railroad: railroadConfigDefaults }
   );
   const ascii_ = { charset, padding: options.configPadding ?? padding };
   const config = { ...resolved, ascii: ascii_ } as unknown as ResolvedConfig;

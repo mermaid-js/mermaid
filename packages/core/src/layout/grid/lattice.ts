@@ -244,8 +244,8 @@ function link(
 
 /** The stretch of each axis that holds every box and every line. */
 function extents(scene: Scene, lines: Lines): [x: Span, y: Span] {
-  const x: Span = [lines.xs[0] ?? 0, lines.xs[lines.xs.length - 1] ?? 0];
-  const y: Span = [lines.ys[0] ?? 0, lines.ys[lines.ys.length - 1] ?? 0];
+  const x: Span = [lines.xs[0] ?? 0, lines.xs.at(-1) ?? 0];
+  const y: Span = [lines.ys[0] ?? 0, lines.ys.at(-1) ?? 0];
   for (const b of scene.boxes) {
     x[0] = Math.min(x[0], b.x0);
     x[1] = Math.max(x[1], b.x1);

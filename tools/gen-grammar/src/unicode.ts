@@ -27,7 +27,7 @@ export function packUnicodeLetters(jison: string): string {
   ranges.sort((x, y) => x[0] - y[0]);
   const merged: [number, number][] = [];
   for (const r of ranges) {
-    const last = merged[merged.length - 1];
+    const last = merged.at(-1);
     if (last && r[0] <= last[1] + 1) last[1] = Math.max(last[1], r[1]);
     else merged.push([r[0], r[1]]);
   }

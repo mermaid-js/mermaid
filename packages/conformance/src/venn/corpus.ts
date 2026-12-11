@@ -26,7 +26,7 @@ import type { CorpusItem } from '../types.ts';
  * Every indent removed: an indented `text` is then a plain `text` statement, which v12 parses
  * differently (or rejects), so the lexer's line-start rules see the other branch.
  */
-export const dedented = (src: string): string => body(src, (b) => b.replace(/^[ \t]+/gm, ''));
+export const dedented = (src: string): string => body(src, (b) => b.replaceAll(/^[ \t]+/gm, ''));
 
 /** The cases (`corpus/venn-cases.json`): each corpus gap, quirk and rejection v12 has. */
 export const vennCases = (): CorpusItem[] => corpusJson('venn-cases.json');
@@ -106,9 +106,9 @@ export const INTERNAL_NAMES = new RegExp(
  */
 export const withoutQuotes = (message: string): string =>
   message
-    .replace(/got `[\s\S]*?`/g, 'got `…`')
-    .replace(/character `[\s\S]*?`/g, 'character `…`')
-    .replace(/`[^`]*` at line/g, '`…` at line')
-    .replace(/text node `[^`]*`/g, 'text node `…`')
-    .replace(/identifier: [^.]*\./g, 'identifier: ….')
-    .replace(/as in `set [^`]*`/g, 'as in `set …`');
+    .replaceAll(/got `[\s\S]*?`/g, 'got `…`')
+    .replaceAll(/character `[\s\S]*?`/g, 'character `…`')
+    .replaceAll(/`[^`]*` at line/g, '`…` at line')
+    .replaceAll(/text node `[^`]*`/g, 'text node `…`')
+    .replaceAll(/identifier: [^.]*\./g, 'identifier: ….')
+    .replaceAll(/as in `set [^`]*`/g, 'as in `set …`');

@@ -251,7 +251,7 @@ function oversizedChannelGraph(kind: 'nodes' | 'edges' | 'points'): { g: Graph; 
     }
   } else {
     while (e.points.length <= MAX_CHANNEL_SEGMENTS) {
-      e.points.push(copyPoint(e.points[e.points.length - 1]!));
+      e.points.push(copyPoint(e.points.at(-1)!));
     }
   }
   return { g, e };

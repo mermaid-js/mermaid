@@ -31,7 +31,9 @@ function graphLR(nodeSpecs: NodeSpec[], edges: [string, string][], lanes: string
     padding: 8,
   });
   for (const n of graph.nodes) n.shape = byId.get(n.id)!.shape ?? 'rounded';
-  graph.edges.forEach((e) => (e.id = `L_${e.source}_${e.target}_0`));
+  graph.edges.forEach((e) => {
+    e.id = `L_${e.source}_${e.target}_0`;
+  });
   return graph;
 }
 

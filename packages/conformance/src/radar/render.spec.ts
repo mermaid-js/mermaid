@@ -226,10 +226,9 @@ const byClass = (tree: SvgView, cls: string): SvgElement[] =>
   tree.find((n, t) => (t.getAttr(n, 'class') ?? '').split(' ').includes(cls));
 const prefixed = (tree: SvgView, prefix: string): SvgElement[] =>
   tree.find((n, t) => (t.getAttr(n, 'class') ?? '').startsWith(prefix));
-const textOf = (tree: SvgView, n: SvgElement): string =>
-  n.children.map((c) => c.text ?? textOf(tree, c)).join('');
+const textOf = (n: SvgElement): string => n.children.map((c) => c.text ?? textOf(c)).join('');
 const attr = (tree: SvgView, n: SvgElement | undefined, name: string): string | undefined =>
-  n && tree.getAttr(n, name as never);
+  n && tree.getAttr(n, name);
 const render = async (src: string, m: Mermaid = api) => {
   const result = await m.render('x', src);
   return { ...result, tree: parseSvg(result.svg) };
@@ -356,11 +355,11 @@ describe('radar render: what is drawn', () => {
   it('draws the in-text title with data-ast, a front-matter one without (D218)', async () => {
     const own = await render(probe('repeated-title'));
     const [t] = byClass(own.tree, 'radarTitle');
-    expect(textOf(own.tree, t!)).toBe('Last');
+    expect(textOf(t!)).toBe('Last');
     expect(attr(own.tree, t, 'data-ast')).toBe('title@2');
     const front = await render(probe('front-matter-title'));
     const [f] = byClass(front.tree, 'radarTitle');
-    expect(textOf(front.tree, f!)).toBe('Front');
+    expect(textOf(f!)).toBe('Front');
     expect(attr(front.tree, f, 'data-ast')).toBeUndefined();
     const none = await render('radar-beta\naxis A');
     expect(byClass(none.tree, 'radarTitle')).toEqual([]);
@@ -413,7 +412,7 @@ async function paintsOf(m: Mermaid, src = SIMPLE) {
 }
 
 const literal = (theme: MermaidConfig['theme'], extra: MermaidConfig = {}) =>
-  deterministicApi({ theme, output: { cssVariables: false }, ...extra } as MermaidConfig);
+  deterministicApi({ theme, output: { cssVariables: false }, ...extra });
 
 describe('radar render: paints (D215, D227, D351–D353, D359)', () => {
   it("paints from radar's theme table, the cScale palette and textColor", async () => {
@@ -457,7 +456,7 @@ describe('radar render: paints (D215, D227, D351–D353, D359)', () => {
           axisLabelFontSize: 15,
         },
       },
-    } as MermaidConfig);
+    });
     const p = await paintsOf(m);
     expect(p.axis.stroke).toBe('#111111');
     expect(p.graticule).toMatchObject({ fill: '#333333', 'fill-opacity': '0.6' });
@@ -474,7 +473,7 @@ describe('radar render: paints (D215, D227, D351–D353, D359)', () => {
   it("moves the axes with an author's lineColor (D351)", async () => {
     const m = literal('forest', {
       themeVariables: { lineColor: '#ff0000' },
-    } as MermaidConfig);
+    });
     expect((await paintsOf(m)).axis.stroke).toBe('#ff0000');
   });
 
@@ -486,7 +485,7 @@ describe('radar render: paints (D215, D227, D351–D353, D359)', () => {
     ['neo', '#000000', '#7373f8', '#9b9bbf', '#333333', '14'],
     ['neo-dark', '#cccccc', '#000000', '#080909', '#cccccc', '14'],
   ] as const)('draws v12 computed styles in %s', async (theme, axis, c0, c1, text, title) => {
-    const p = await paintsOf(literal(theme, { look: 'neo' } as MermaidConfig));
+    const p = await paintsOf(literal(theme, { look: 'neo' }));
     expect(p.graticule).toEqual({
       fill: '#DEDEDE',
       'fill-opacity': '0.3',
@@ -514,8 +513,8 @@ describe('radar render: accessibility, ids, security and formats', () => {
     const r = named.tree.find({ tag: 'svg' })[0]!;
     expect(attr(named.tree, r, 'aria-labelledby')).toBe('x-title');
     expect(attr(named.tree, r, 'aria-describedby')).toBe('x-desc');
-    expect(textOf(named.tree, named.tree.find({ tag: 'title' })[0]!)).toBe('Skills');
-    expect(textOf(named.tree, named.tree.find({ tag: 'desc' })[0]!)).toBe('Two axes');
+    expect(textOf(named.tree.find({ tag: 'title' })[0]!)).toBe('Skills');
+    expect(textOf(named.tree.find({ tag: 'desc' })[0]!)).toBe('Two axes');
   });
 
   it('gives two renders in one document no colliding ids', async () => {

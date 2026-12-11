@@ -26,7 +26,9 @@ const svgOf = async (source: string, config?: Record<string, unknown>) =>
 
 /** The text of every `<text>`, tags stripped. */
 const texts = (svg: string): string[] =>
-  [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map((t) => t[1]!.replace(/<[^>]+>/g, ''));
+  [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map((t) =>
+    t[1]!.replaceAll(/<[^>]+>/g, '')
+  );
 
 /** The `<tspan>`s drawn bold, and those drawn italic, by their text. */
 const styled = (svg: string, attr: RegExp): string[] =>

@@ -204,10 +204,9 @@ describe('treemap render properties over the corpus', () => {
 
 const byClass = (tree: SvgView, cls: string): SvgElement[] =>
   tree.find((n, t) => (t.getAttr(n, 'class') ?? '').split(' ').includes(cls));
-const textOf = (tree: SvgView, n: SvgElement): string =>
-  n.children.map((c) => c.text ?? textOf(tree, c)).join('');
+const textOf = (n: SvgElement): string => n.children.map((c) => c.text ?? textOf(c)).join('');
 const attr = (tree: SvgView, n: SvgElement | undefined, name: string): string | undefined =>
-  n && tree.getAttr(n, name as never);
+  n && tree.getAttr(n, name);
 const classOf = (tree: SvgView, n: SvgElement): string => attr(tree, n, 'class') ?? '';
 const render = async (src: string, m: Mermaid = api) => {
   const result = await m.render('x', src);
@@ -217,7 +216,7 @@ const render = async (src: string, m: Mermaid = api) => {
 function groupOf(tree: SvgView, name: string): SvgElement {
   const g = tree
     .find({ tag: 'g' })
-    .find((n) => tree.children(n).some((k) => tree.tag(k) === 'text' && textOf(tree, k) === name));
+    .find((n) => tree.children(n).some((k) => tree.tag(k) === 'text' && textOf(k) === name));
   if (!g) throw new Error(`no group labelled ${name}`);
   return g;
 }
@@ -267,21 +266,17 @@ describe('treemap render: what is drawn', () => {
       'treemapSectionValue',
     ]);
     // Section 2 (45) sorts before Section 1 (24); Section 1.2 is the third section.
-    expect(byClass(tree, 'treemapSectionLabel').map((n) => textOf(tree, n))).toEqual([
+    expect(byClass(tree, 'treemapSectionLabel').map((n) => textOf(n))).toEqual([
       'Section 2',
       'Section 1',
       'Section 1.2',
     ]);
-    expect(byClass(tree, 'treemapSectionValue').map((n) => textOf(tree, n))).toEqual([
-      '45',
-      '24',
-      '12',
-    ]);
+    expect(byClass(tree, 'treemapSectionValue').map((n) => textOf(n))).toEqual(['45', '24', '12']);
     expect(groups.slice(3).map((g) => tree.children(g).map((n) => classOf(tree, n)))).toEqual(
       Array(4).fill(['treemapLeaf', 'treemapLabel', 'treemapValue'])
     );
     // Ties keep source order, as d3's stable sort: Leaf 1.1 before Section 1.2's leaf.
-    expect(byClass(tree, 'treemapLabel').map((n) => textOf(tree, n))).toEqual([
+    expect(byClass(tree, 'treemapLabel').map((n) => textOf(n))).toEqual([
       'Leaf 2.2',
       'Leaf 2.1',
       'Leaf 1.1',
@@ -332,7 +327,7 @@ describe('treemap render: what is drawn', () => {
       return { ...r, prepared: await api.prepare(source, { id: 'x' }) };
     })();
     const [title] = byClass(tree, 'treemapTitle');
-    expect(textOf(tree, title!)).toBe('Budget');
+    expect(textOf(title!)).toBe('Budget');
     const astId = (prepared.parse.model as TreemapModel).titleAstId!;
     expect(attr(tree, title, 'data-ast')).toBe(astId);
     expect(attr(tree, title, 'text-anchor')).toBe('middle');
@@ -341,23 +336,19 @@ describe('treemap render: what is drawn', () => {
     expect(Number(attr(tree, rectOf(tree, groupOf(tree, 'Team')), 'y'))).toBe(30 + 35);
     const front = (await render(probe('front-matter-title'))).tree;
     const [fm] = byClass(front, 'treemapTitle');
-    expect(textOf(front, fm!)).toBe('Front matter title');
+    expect(textOf(fm!)).toBe('Front matter title');
     expect(attr(front, fm, 'data-ast')).toBeUndefined();
   });
 
   it("ports v12 utils.test.ts's hierarchies: what buildHierarchy built is what is drawn", async () => {
     // "should convert a flat array into a hierarchical structure"
     const flat = (await render(probe('utils-flat-to-tree'))).tree;
-    expect(byClass(flat, 'treemapSectionLabel').map((n) => textOf(flat, n))).toEqual([
+    expect(byClass(flat, 'treemapSectionLabel').map((n) => textOf(n))).toEqual([
       'Root',
       'Branch 2',
       'Branch 1',
     ]);
-    expect(byClass(flat, 'treemapSectionValue').map((n) => textOf(flat, n))).toEqual([
-      '100',
-      '75',
-      '25',
-    ]);
+    expect(byClass(flat, 'treemapSectionValue').map((n) => textOf(n))).toEqual(['100', '75', '25']);
     const leavesOf: Record<string, string[]> = {
       'Branch 1': ['Leaf 1.1', 'Leaf 1.2'],
       'Branch 2': ['Leaf 2.1', 'Leaf 2.2', 'Leaf 2.3'],
@@ -378,7 +369,7 @@ describe('treemap render: what is drawn', () => {
     ]);
     // "should handle complex nesting levels"
     const deep = (await render(probe('utils-complex-nesting'))).tree;
-    expect(byClass(deep, 'treemapSectionLabel').map((n) => textOf(deep, n))).toEqual([
+    expect(byClass(deep, 'treemapSectionLabel').map((n) => textOf(n))).toEqual([
       'Root',
       'Level 1',
       'Level 2 again',
@@ -402,7 +393,7 @@ describe('treemap render: paints (D215, D227, D404, D406, D407)', () => {
       theme,
       output: { cssVariables: false },
       ...(themeVariables ? { themeVariables } : {}),
-    } as MermaidConfig);
+    });
   /** `paint`'s channels within 1.5 of `want` (v12 kept HSL fractions). */
   function near(paint: string | undefined, want: readonly number[]): void {
     const got = parseColor(paint ?? '');
@@ -564,10 +555,8 @@ describe('treemap render: accessibility, ids, security and formats', () => {
     const r = named.tree.find({ tag: 'svg' })[0]!;
     expect(attr(named.tree, r, 'aria-labelledby')).toBe('x-title');
     expect(attr(named.tree, r, 'aria-describedby')).toBe('x-desc');
-    expect(textOf(named.tree, named.tree.find({ tag: 'title' })[0]!)).toBe('Budget by team');
-    expect(textOf(named.tree, named.tree.find({ tag: 'desc' })[0]!)).toBe(
-      'Spend per team and project'
-    );
+    expect(textOf(named.tree.find({ tag: 'title' })[0]!)).toBe('Budget by team');
+    expect(textOf(named.tree.find({ tag: 'desc' })[0]!)).toBe('Spend per team and project');
   });
 
   it('gives two renders in one document no colliding ids', async () => {
@@ -585,7 +574,7 @@ describe('treemap render: accessibility, ids, security and formats', () => {
     expect(wellFormed(result.svg)).toBeUndefined();
     expect(result.svg).not.toMatch(/<script|<img|javascript:|expression\(|url\(/);
     // A tag outside the drawn set is drawn as written (#1440): escaped character data, no element.
-    expect(textOf(result.tree, byClass(result.tree, 'treemapSectionLabel')[0]!)).toBe(
+    expect(textOf(byClass(result.tree, 'treemapSectionLabel')[0]!)).toBe(
       '<script>alert(1)</script>'
     );
     expect(result.svg).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');

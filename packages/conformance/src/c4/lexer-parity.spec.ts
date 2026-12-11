@@ -232,7 +232,7 @@ describe('c4 lexer parity with mermaid@12 (jison)', () => {
     const byId = new Map(items.map((item) => [item.id, item.source]));
     for (const id of skipped) {
       const original = byId.get(id.replace(VARIANT, '')) ?? '';
-      const cut = (byId.get(id) ?? '').replace(/%%[^\n]*\n/g, '');
+      const cut = (byId.get(id) ?? '').replaceAll(/%%[^\n]*\n/g, '');
       expect(original.split('\n').length, id).toBeLessThanOrEqual(2);
       expect(original, id).toMatch(HEADER);
       expect(cut, id).not.toMatch(HEADER);

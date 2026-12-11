@@ -118,7 +118,7 @@ export function monarchCategorise(json: string): Categorise {
       // the state; a few in a row at one offset end there.
       for (let p = 0, still = 0, once = true; (once || p < line.length) && still < 8; ) {
         once = false;
-        const rules = compiled[stack[stack.length - 1] ?? 'root'] ?? [];
+        const rules = compiled[stack.at(-1) ?? 'root'] ?? [];
         const step = monarchStep(rules, line, p, cats, stack);
         stack = step.stack;
         if (step.width > 0) {

@@ -32,7 +32,7 @@ describe('railroad text output snapshots (D518)', () => {
       format: 'ascii',
       config: { ascii: { charset } },
     });
-    const name = `${fixture.replace(/\//g, '-')}.${charset}.txt`;
+    const name = `${fixture.replaceAll('/', '-')}.${charset}.txt`;
     await expect(`${out.text}\n`).toMatchFileSnapshot(join('__snapshots__', 'ascii', name));
   });
 });

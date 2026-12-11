@@ -100,7 +100,7 @@ export function readWiring(root: string, dir = ''): DiagramWiring {
     throw new Error(`${dir}/${WIRING_FILE}: must be a mapping`);
   for (const key of Object.keys(parsed))
     if (!WIRING_KEYS.has(key)) throw new Error(`${dir}/${WIRING_FILE}: unknown key "${key}"`);
-  return parsed as DiagramWiring;
+  return parsed;
 }
 
 /**

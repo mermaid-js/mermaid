@@ -43,7 +43,7 @@ describe('priorityQueue', () => {
     queue.push(2, node, false, undefined);
     queue.decrease(entry, 1, undefined);
     expect(queue.pop(undefined)).toBe(entry);
-    expect(() => queue.decrease(entry, 0, undefined)).toThrow();
+    expect(() => queue.decrease(entry, 0, undefined)).toThrow(/entry is not in the priority queue/);
   });
 
   it('keeps insertion order on a decrease to a tie (TestPriorityQueueDecreasePreservesOrder)', () => {

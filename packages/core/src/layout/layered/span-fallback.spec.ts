@@ -13,7 +13,7 @@ function ends(m: LayoutModel): unknown {
   return Object.fromEntries(
     [...m.edges].map(([id, e]) => {
       const a = e.points[0]!;
-      const b = e.points[e.points.length - 1]!;
+      const b = e.points.at(-1)!;
       return [id, `${r(a.x)},${r(a.y)} -> ${r(b.x)},${r(b.y)}`];
     })
   );

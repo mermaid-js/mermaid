@@ -79,7 +79,7 @@ function statementBefore(text: string, tokens: TokenStream, at: number): Stateme
   const found = statementTokens(tokens, at, STATEMENT_END, skip, endsAcross);
   const kinds = found.map((i) => tokens.kind[i]!);
   const groups = blankGaps(text, tokens, found);
-  return { kinds, head: kinds[0] ?? -1, prev: kinds[kinds.length - 1] ?? -1, groups };
+  return { kinds, head: kinds[0] ?? -1, prev: kinds.at(-1) ?? -1, groups };
 }
 
 /** Names of `kind` in first-mention order, leaving out the word being typed. */

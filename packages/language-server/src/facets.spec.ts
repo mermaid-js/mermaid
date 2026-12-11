@@ -57,7 +57,13 @@ describe('discoverFacets', () => {
       { manifest: false }
     );
     const log: string[] = [];
-    expect(await discoverFacets(root, { log: (m) => log.push(m) })).toEqual([]);
+    expect(
+      await discoverFacets(root, {
+        log: (m) => {
+          log.push(m);
+        },
+      })
+    ).toEqual([]);
     expect(log).toEqual([
       `No readable package.json in ${root}: no plugins discovered (only the packages it declares are)`,
     ]);
@@ -77,7 +83,13 @@ describe('discoverFacets', () => {
       seq: facetPackage('seq', 'sequence', 'sequenceDiagram'),
     });
     const log: string[] = [];
-    expect(await discoverFacets(root, { log: (m) => log.push(m) })).toEqual([]);
+    expect(
+      await discoverFacets(root, {
+        log: (m) => {
+          log.push(m);
+        },
+      })
+    ).toEqual([]);
     expect(log).toHaveLength(4);
     expect(await codes(root, 'flowchart LR\n  A --> B\n')).toEqual([]);
   });
@@ -116,7 +128,13 @@ describe('discoverFacets', () => {
     symlinkSync(join(outside, 'detector.js'), join(root, 'node_modules/link-detector/detector.js'));
     symlinkSync(join(outside, 'language.js'), join(root, 'node_modules/link-language/language.js'));
     const log: string[] = [];
-    expect(await discoverFacets(root, { log: (m) => log.push(m) })).toEqual([]);
+    expect(
+      await discoverFacets(root, {
+        log: (m) => {
+          log.push(m);
+        },
+      })
+    ).toEqual([]);
     expect(log.sort()).toEqual([
       'abs-language: "language" is outside the package',
       'link-detector: "detector" is outside the package',
@@ -133,7 +151,12 @@ describe('discoverFacets', () => {
     });
     const log: string[] = [];
     const t = Date.now();
-    const rows = await discoverFacets(root, { log: (m) => log.push(m), importTimeoutMs: 300 });
+    const rows = await discoverFacets(root, {
+      log: (m) => {
+        log.push(m);
+      },
+      importTimeoutMs: 300,
+    });
     expect(rows.map((r) => r.id)).toEqual(['sl']);
     expect(log).toEqual(['slow-detector: detector failed to load (timed out after 300 ms)']);
     const service = createLanguageService({ facets: rows });
@@ -214,7 +237,11 @@ describe('discoverFacets', () => {
       },
     });
     const log: string[] = [];
-    const rows = await discoverFacets(root, { log: (m) => log.push(m) });
+    const rows = await discoverFacets(root, {
+      log: (m) => {
+        log.push(m);
+      },
+    });
     expect(rows.map((r) => r.id)).toEqual(['good']);
     // The render scan's rules and warnings (D577): `readManifest` checks the id, and a
     // manifest that is not an object is reported, not passed over.

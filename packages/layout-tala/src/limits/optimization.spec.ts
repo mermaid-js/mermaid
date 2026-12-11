@@ -117,7 +117,7 @@ describe('shuffle', () => {
 
     // `shuffle`'s first draw is `shuffleIndex(random, n)` and swaps index n - 1 with it; a
     // guard of `draws` units then stops the second draw.
-    const values: unknown[] = new Array(n);
+    const values: unknown[] = Array.from({ length: n });
     values[want] = 'drawn';
     const guard = new OptimizationWorkGuard('test', draws);
     expect(() => shuffle(values, new GoRand(seed), guard)).toThrow(OptimizationResourceLimitError);

@@ -50,7 +50,7 @@ function edgePath(
 ): Drawn {
   const p = e.points;
   const s = p[0]!;
-  const t = p[p.length - 1]!;
+  const t = p.at(-1)!;
   if (e.kind === 'loop' && p.length === 4) {
     const p1 = p[1]!;
     const p2 = p[2]!;

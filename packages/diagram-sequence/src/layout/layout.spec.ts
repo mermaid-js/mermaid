@@ -54,7 +54,7 @@ function lay(
   themeVariables: Record<string, unknown> = {}
 ): SequenceLayout {
   return layoutSequence(model, {
-    config: { sequence } as ResolvedConfig,
+    config: { sequence },
     measurer,
     units,
     theme: createTheme(specs.get(theme)!, { diagram: diagramTheme, themeVariables }),

@@ -17,7 +17,7 @@ export interface ClassLayout extends LayoutModel {
 /** Measures the model and lays it out with `ctx.layout` (default `layered`). */
 export function layoutClass(model: ClassModel, ctx: ClassLayoutContext): ClassLayout {
   const prepared = prepare(model, ctx);
-  const laid = (ctx.layout ?? layered)(prepared.graph);
+  const laid = ctx.layout ? ctx.layout(prepared.graph) : layered(prepared.graph);
   return { ...laid, class: prepared };
 }
 

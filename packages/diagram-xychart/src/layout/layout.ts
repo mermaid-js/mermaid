@@ -84,10 +84,7 @@ const finiteValue = (v: number): number => clamp(v, -valueLimit, valueLimit);
 
 /** Lays out an XY chart in px. */
 export function layoutXyChart(model: XyChartModel, ctx: XyChartLayoutContext): XyChartLayout {
-  const options = xyChartOptions(
-    ctx.config[XYCHART_SECTION] as Readonly<Record<string, unknown>> | undefined,
-    ctx.warn
-  );
+  const options = xyChartOptions(ctx.config[XYCHART_SECTION], ctx.warn);
   const warn = once(ctx.warn ?? ignoreWarning);
   const family = ctx.theme.value('fontFamily');
   // The label warning goes out once per layout, as the layout's own warnings do (D383).
@@ -189,8 +186,8 @@ export function layoutXyChart(model: XyChartModel, ctx: XyChartLayoutContext): X
     xAxis: xAxis.result(),
     yAxis: yAxis.result(),
     plots: labelled,
-    ...(legend.result() ?? {}),
-    ...(title.result() ?? {}),
+    ...legend.result(),
+    ...title.result(),
   };
   return { ...layout, bounds: boundsOf(layout) };
 }

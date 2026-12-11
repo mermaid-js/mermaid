@@ -54,5 +54,5 @@ docs/
 .changeset/
 *.md
 
-# Written by `eslint --suppress-all` / `--prune-suppressions`.
-eslint-suppressions.json
+# Written by `oxlint --suppress-all` / `--prune-suppressions`.
+oxlint-suppressions.json

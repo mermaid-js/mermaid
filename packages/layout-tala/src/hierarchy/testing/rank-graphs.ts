@@ -91,7 +91,7 @@ export function rankCost(
 /** Go's `minimumRankCost`: the cheapest feasible ranking, by trying every assignment. */
 export function minimumRankCost(g: Graph, nodes: readonly Node[]): number {
   let best = Infinity;
-  const levels = new Array<number>(nodes.length).fill(0);
+  const levels = Array.from({ length: nodes.length }, () => 0);
   const score = (): void => {
     let cost = 0;
     for (const edge of g.edges) {

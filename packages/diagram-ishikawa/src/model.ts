@@ -95,6 +95,8 @@ export function eachCause<N extends CauseTree<N>>(
 /** The number of causes under `causes`, at any depth. */
 export function causeCount(causes: readonly IshikawaCause[]): number {
   let n = 0;
-  eachCause(causes, () => n++);
+  eachCause(causes, () => {
+    n++;
+  });
   return n;
 }

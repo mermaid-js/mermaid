@@ -118,7 +118,7 @@ const numeric = (code: number): string =>
   );
 
 function decode(text: string, xml: boolean): string {
-  return text.replace(/&[#\w]+;?/g, (all) => {
+  return text.replaceAll(/&[#\w]+;?/g, (all) => {
     const entity = entityAt(all, 0, xml);
     return entity ? entity[0] + all.slice(entity[1]) : all;
   });

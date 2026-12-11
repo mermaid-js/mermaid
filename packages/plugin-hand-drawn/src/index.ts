@@ -24,15 +24,9 @@ export const handDrawn: ExtensionPlugin = {
   id: 'hand-drawn',
   config: configFragment,
   outline: {
-    active: (ctx) => activate(ctx.config as Readonly<Record<string, unknown>>),
+    active: (ctx) => activate(ctx.config),
     draw: (role, tag, attrs, sink, ctx) =>
-      draw(
-        role,
-        tag,
-        withNodeBorder(role, attrs, ctx),
-        sink,
-        ctx.config as Readonly<Record<string, unknown>>
-      ),
+      draw(role, tag, withNodeBorder(role, attrs, ctx), sink, ctx.config),
   },
   postLayout(laidOut, ctx) {
     if ((ctx.config as { handDrawn?: unknown }).handDrawn !== true) return laidOut;

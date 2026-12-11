@@ -220,7 +220,7 @@ function styleSlot(slot: Slot, tags: readonly string[]) {
 function idSlot(slot: Slot) {
   const { before, items, model, doc } = slot;
   const [one, two] = before;
-  if (before[before.length - 1]?.kind === BETA.Style) styleSlot(slot, tagsIn(doc, items.offset));
+  if (before.at(-1)?.kind === BETA.Style) styleSlot(slot, tagsIn(doc, items.offset));
   else if (one !== undefined && (ARROW_KINDS.has(one.kind) || two?.kind === BETA.Step))
     items.ids(model);
 }
@@ -250,7 +250,7 @@ export function c4betaCompletions(
   if (expected.has(BETA.Header)) items.word('c4-beta', docOf(BETA.Header));
   SLOTS.find(([kind]) => expected.has(kind))?.[1](slot);
   // Words that end a line's fields, wherever the line is.
-  if (expected.has(BETA.Instances) && before[before.length - 1]?.kind === BETA.DeploymentNode)
+  if (expected.has(BETA.Instances) && before.at(-1)?.kind === BETA.DeploymentNode)
     items.word('instances', docOf(BETA.Instances));
   if (expected.has(BETA.Tag))
     for (const tag of tagsIn(doc, probe.offset)) items.add(`:::${tag}`, 'class', { detail: 'tag' });

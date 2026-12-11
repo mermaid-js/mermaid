@@ -159,7 +159,7 @@ function eachUnknown(d: Diagnostics, p: Sourced<unknown>, at: At, isSet: (id: st
     );
   }
   const first = ids[0];
-  const last = ids[ids.length - 1];
+  const last = ids.at(-1);
   if (missing.length > 0 || !first || !last) return;
   const overlap = `union ${ids.map((n) => idText(n.name)).join(',')}`;
   d.warning(

@@ -143,7 +143,7 @@ describe('rankDAG', () => {
     for (const weight of [-1, 0, MAX_ENGINE_EDGES + 1]) {
       const { g } = newDirectedGraph(2, [[0, 1]]);
       setHierarchyRankWeight(g.edges[0] as Graph['edges'][number], weight);
-      expect(() => rankDAG(g), `rank weight ${weight}`).toThrow();
+      expect(() => rankDAG(g), `rank weight ${weight}`).toThrow(/has invalid rank weight/);
     }
   });
 
@@ -173,7 +173,7 @@ describe('rankDAG', () => {
       [1, 2],
       [2, 0],
     ]);
-    expect(() => rankDAG(g)).toThrow();
+    expect(() => rankDAG(g)).toThrow(/input graph contains a directed cycle/);
   });
 });
 

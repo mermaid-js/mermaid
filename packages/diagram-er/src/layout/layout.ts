@@ -13,7 +13,7 @@ export interface ErLayout extends LayoutModel {
 /** Measures the model and lays it out with `ctx.layout` (default `layered`). */
 export function layoutEr(model: ErModel, ctx: ErRenderContext): ErLayout {
   const prepared = prepareEr(model, ctx);
-  const laid = (ctx.layout ?? layered)(prepared.graph);
+  const laid = ctx.layout ? ctx.layout(prepared.graph) : layered(prepared.graph);
   return { ...laid, er: prepared };
 }
 

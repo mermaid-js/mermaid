@@ -191,7 +191,7 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, titled: boolean): Pain
       return {
         fill: tint ?? named('mainBkg', bright),
         stroke: outline,
-        strokeWidth: gradient ? (widths.outline as Length) : undefined,
+        strokeWidth: gradient ? widths.outline : undefined,
         text: slotted('cScaleLabel', slot, bright) ?? on(lit, 'nodeBorder', bright),
         rule: {
           stroke: gradient

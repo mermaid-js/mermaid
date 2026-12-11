@@ -675,7 +675,12 @@ function trace(spec: DSpec, stop: string | undefined): string {
     ['C', () => addClusters(ctx(), g, spec.seed, random)],
     ['H', () => addHubs(g)],
     ['N', () => vesselNears(g, spec)],
-    ['T', () => spec.seed % 3 === 0 && resetClusters(g)],
+    [
+      'T',
+      () => {
+        if (spec.seed % 3 === 0) resetClusters(g);
+      },
+    ],
     ['L', () => cleanup(g)],
     [
       'D',

@@ -100,8 +100,8 @@ describe('snapRoute (D78, R-ASCII-1)', () => {
         const route = snapRoute(e.points);
         expect(square(route), `${name} ${id}`).toBe(true);
         expect(route[0], `${name} ${id}`).toEqual({ x: e.points[0]!.x, y: e.points[0]!.y });
-        const last = e.points[e.points.length - 1]!;
-        expect(route[route.length - 1], `${name} ${id}`).toEqual({ x: last.x, y: last.y });
+        const last = e.points.at(-1)!;
+        expect(route.at(-1), `${name} ${id}`).toEqual({ x: last.x, y: last.y });
       }
     }
   });

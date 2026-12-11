@@ -7,15 +7,17 @@ export type ReadFile = (file: URL, encoding: 'utf8') => string;
 
 const unescaped = (text: string): string =>
   text
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, '&');
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&amp;', '&');
 
 /** The text of every `<text>` element as a reader sees it, its lines joined by a blank. */
 export function drawn(svg: string): string[] {
   return [...svg.matchAll(/<text\b[^>]*>(.*?)<\/text>/gs)].map((m) =>
-    unescaped((m[1] ?? '').replace(/<\/tspan>\s*<tspan\b[^>]*>/g, ' ').replace(/<[^>]+>/g, ''))
+    unescaped(
+      (m[1] ?? '').replaceAll(/<\/tspan>\s*<tspan\b[^>]*>/g, ' ').replaceAll(/<[^>]+>/g, '')
+    )
   );
 }
 

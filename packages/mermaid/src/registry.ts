@@ -229,8 +229,8 @@ const LAZY_LAYOUTS = new Map<string, LayoutLoader['loader']>([
   ['swimlane', () => import('@mermaid-js/core/layout/swimlane')],
   ['grid', () => import('@mermaid-js/core/layout/grid')],
   // Not an engine (`NOT_ENGINES`): flowchart's lane drawing (spec #528), a part its
-  // `layoutParts` asks for with `swimlane`, so a plain flowchart and other diagrams never load
-  // it (R-PERF-1).
+  // `layoutParts` asks for with `swimlane`, so a plain flowchart and other diagrams never
+  // load it (R-PERF-1).
   ['flowchartLanes', () => import('@mermaid-js/diagram-flowchart/lanes') as never],
 ]);
 
@@ -589,7 +589,7 @@ export class Registry {
       this.loading.set(id, pending);
       pending.catch(() => this.loading.delete(id));
     }
-    return pending;
+    return await pending;
   }
 
   /** `typeOrId`'s entry, unless its row draws no text (a type without its plugin's ascii). */
@@ -661,7 +661,7 @@ export class Registry {
     if (manifest.plugin === 'extension') {
       if (detector !== undefined)
         throw new TypeError(`Extension "${manifest.id}" must not have a detector`);
-      const loaded = checkExtension(entryExport(await load(), manifest) as ExtensionPlugin);
+      const loaded = checkExtension(entryExport(await load(), manifest));
       if (loaded.id !== manifest.id)
         throw new TypeError(
           `Extension entry has id "${loaded.id}", its manifest says "${manifest.id}"`
@@ -797,9 +797,9 @@ export class Registry {
         if (item.kind === 'layout') {
           if (typeof item.loader !== 'function')
             throw new TypeError('its layout loader is missing');
-          if (!Array.isArray(item.names as unknown) || item.names.length === 0)
+          if (!Array.isArray(item.names) || item.names.length === 0)
             throw new TypeError('it names no layouts');
-          const loaders = item.names.map((n) => ({ ...item, name: n }));
+          const loaders = item.names.map((n: string) => ({ ...item, name: n }));
           this.discoverLayouts(from, loaders, known, skip);
         } else this.discoverPlugin(from, (await resolved[i])!, claim, skip, known);
       } catch (e) {
@@ -817,7 +817,7 @@ export class Registry {
     const id = extensionIdOf(def);
     if (id !== undefined && this.explicitExtensions.some((e) => e.id === id))
       return { explicit: id };
-    return this.resolve(def);
+    return await this.resolve(def);
   }
 
   private discoverPlugin(
@@ -1013,6 +1013,7 @@ export class Registry {
         const engine = unwrap<LayoutEngine>(m);
         if (typeof engine !== 'function') throw new TypeError(`Layout "${name}" loaded no engine`);
         if (this.layoutLoader(name) === loader) this.layouts.set(name, engine);
+        return undefined;
       })
       .finally(() => {
         if (this.layoutLoading.get(name)?.pending === pending) this.layoutLoading.delete(name);

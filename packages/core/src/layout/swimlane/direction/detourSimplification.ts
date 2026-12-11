@@ -204,7 +204,7 @@ export function simplifyDetouredEdges(edges: Edge[], nodes: Node[]): void {
     if (endId) {
       const info = nodeInfoById.get(endId);
       if (info) {
-        addFaceClaim(endId, nearestSideOfRect(pts[pts.length - 1]!, info), eId);
+        addFaceClaim(endId, nearestSideOfRect(pts.at(-1)!, info), eId);
       }
     }
   }
@@ -219,7 +219,7 @@ export function simplifyDetouredEdges(edges: Edge[], nodes: Node[]): void {
     if (edge.isLayoutOnly) {
       continue;
     }
-    const pts = edge.points as { x: number; y: number }[] | undefined;
+    const pts = edge.points;
     if (!pts || pts.length < 2) {
       continue;
     }
@@ -306,7 +306,7 @@ export function simplifyDetouredEdges(edges: Edge[], nodes: Node[]): void {
         );
       }
       addFaceClaim(srcId, nearestSideOfRect(bestPath[0]!, srcInfo), edgeId);
-      addFaceClaim(dstId, nearestSideOfRect(bestPath[bestPath.length - 1]!, dstInfo), edgeId);
+      addFaceClaim(dstId, nearestSideOfRect(bestPath.at(-1)!, dstInfo), edgeId);
     }
   }
 }

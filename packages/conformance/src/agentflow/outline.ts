@@ -3,7 +3,7 @@ import { agentflow } from '@mermaid-js/diagram-agentflow';
 import type { OutlineCase } from '../outline-cases.ts';
 
 export const outline: OutlineCase = {
-  plugin: agentflow as unknown as OutlineCase['plugin'],
+  plugin: agentflow,
   dirs: ['agentflow'],
   // Vertices and the collapsed card (`node`), the tool's rails, the refdoc's rule and the card's
   // separator (`divider`), the card's dots (`mark`), flow frames (`group`) and edges (`edge`), as

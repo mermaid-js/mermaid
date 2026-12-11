@@ -38,7 +38,7 @@ export const log = {
 
 /** v12 `cleanupComments` (the specs call it before parsing). */
 export function cleanupComments(text: string): string {
-  return text.replace(/^\s*%%(?!{)[^\n]+\n?/gm, '').trimStart();
+  return text.replaceAll(/^\s*%%(?!{)[^\n]+\n?/gm, '').trimStart();
 }
 
 const EMPTY: FlowModel = {
@@ -65,7 +65,9 @@ export class FlowDB {
     this.model = undefined;
   }
 
-  setGen(): void {}
+  setGen(): void {
+    // v12 picked its parser generator here; v13 has one parser, so there is nothing to set.
+  }
 
   load(result: FlowParseResult): void {
     this.model = result.model;

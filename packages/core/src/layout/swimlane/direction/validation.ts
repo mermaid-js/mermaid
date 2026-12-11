@@ -75,7 +75,7 @@ export function validateSwimlanesLayout(layout: LayoutData): ValidationIssue[] {
     if (edge.isLayoutOnly) {
       continue;
     }
-    const points = edge.points as { x: number; y: number }[] | undefined;
+    const points = edge.points;
     if (!points || points.length < 2) {
       continue;
     }

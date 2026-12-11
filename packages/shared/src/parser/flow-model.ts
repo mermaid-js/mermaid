@@ -302,7 +302,7 @@ export abstract class FlowBuilderBase<
       return;
     }
     const id = info.id?.replace('@', '');
-    const lastStart = starts[starts.length - 1];
+    const lastStart = starts.at(-1);
     const firstEnd = ends[0];
     for (const start of starts) {
       for (const end of ends) {
@@ -354,7 +354,7 @@ export abstract class FlowBuilderBase<
     // `\,` is a kept comma (v12 swapped it through `§§§`); without either, split at both.
     const style =
       joined.includes('\\,') || joined.includes('§§§')
-        ? joined.replace(/\\,/g, '§§§').replace(/,/g, ';').replace(/§§§/g, ',').split(';')
+        ? joined.replaceAll('\\,', '§§§').replaceAll(',', ';').replaceAll('§§§', ',').split(';')
         : joined.split(/[,;]/);
     for (const id of ids.split(',')) {
       let def = this.classes.get(id);
@@ -419,10 +419,10 @@ export abstract class FlowBuilderBase<
   }
 
   setAccTitle(text: string): void {
-    this.accTitle = text.replace(/^\s+/g, '');
+    this.accTitle = text.replaceAll(/^\s+/g, '');
   }
 
   setAccDescription(text: string): void {
-    this.accDescr = text.replace(/\n\s+/g, '\n');
+    this.accDescr = text.replaceAll(/\n\s+/g, '\n');
   }
 }

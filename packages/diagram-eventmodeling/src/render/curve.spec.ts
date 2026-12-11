@@ -103,19 +103,19 @@ describe('eventmodeling relation curve (D733, D760, #1380)', () => {
       let turned = 0;
       for (const [i, r] of relations.entries()) {
         const laid = layout.relations[i]!;
-        const tip = laid.points[laid.points.length - 1]!;
+        const tip = laid.points.at(-1)!;
         // The head's tip stays on the target's edge.
         expect([r.head[2], r.head[3]]).toEqual([r2(tip.x), r2(tip.y)]);
         if (i === selfOf(layout)) continue;
         const line = polyline(r.d);
-        const end = line[line.length - 1]!;
+        const end = line.at(-1)!;
         // The line ends at the middle of the head's base (to the writer's two decimals).
         const mid = [(r.head[0]! + r.head[4]!) / 2, (r.head[1]! + r.head[5]!) / 2];
         expect(end[0]).toBeCloseTo(mid[0]!, 1);
         expect(end[1]).toBeCloseTo(mid[1]!, 1);
         const head = [r.head[2]! - end[0], r.head[3]! - end[1]];
         // A relation along a lane to the next box is as long as its head: no line is left.
-        const before = line[line.length - 2];
+        const before = line.at(-2);
         if (before) {
           const along = [end[0] - before[0], end[1] - before[1]];
           const scale = Math.hypot(along[0]!, along[1]!) * Math.hypot(head[0]!, head[1]!);

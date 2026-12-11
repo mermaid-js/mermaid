@@ -30,12 +30,25 @@ if (mode === 'profile') {
   writeSync(1, JSON.stringify(times) + '\n');
 } else {
   const passOf = (name: string | undefined): (() => void) => {
-    if (name === 'layered') return () => graphs.forEach((g) => layered(g));
-    if (name === 'tala') return () => graphs.forEach((g) => talaEngine(g));
-    if (name === 'whole') return () => talaEngine(first);
+    if (name === 'layered')
+      return () =>
+        graphs.forEach((g) => {
+          layered(g);
+        });
+    if (name === 'tala')
+      return () =>
+        graphs.forEach((g) => {
+          talaEngine(g);
+        });
+    if (name === 'whole')
+      return () => {
+        talaEngine(first);
+      };
     if (name === 'adapter') {
       const result = layout(newRunContext('bench'), toTala(first).graph, { seed: 1 });
-      return () => toModel(toTala(first), result);
+      return () => {
+        toModel(toTala(first), result);
+      };
     }
     throw new Error(`unknown mode ${String(name)}`);
   };
@@ -46,7 +59,10 @@ if (mode === 'profile') {
     : null;
   const warmPass =
     warmGraphs && (mode === 'tala' || mode === 'whole')
-      ? () => warmGraphs.forEach((g) => talaEngine(g))
+      ? () =>
+          warmGraphs.forEach((g) => {
+            talaEngine(g);
+          })
       : pass;
   const warm = Number(passes);
   for (let i = 0; i < warm; i++) warmPass();

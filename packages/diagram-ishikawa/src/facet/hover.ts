@@ -55,7 +55,7 @@ function clamped(doc: DocumentView<IshikawaDocument>, range: Range): boolean {
 function causeHover(doc: DocumentView<IshikawaDocument>, ast: string): string | undefined {
   const position = positionOf(ast);
   const path = pathTo(doc.result.model as IshikawaModel, position);
-  const cause = path[path.length - 1];
+  const cause = path.at(-1);
   if (!cause) return undefined;
   const depth = path.length;
   const parent = path[depth - 2];

@@ -39,7 +39,7 @@ function facing(graph: LayoutGraph, model: LayoutModel): { total: number; good: 
     total++;
     const pts = model.edges.get(e.id)!.points;
     const a = pts[0]!;
-    const b = pts[pts.length - 1]!;
+    const b = pts.at(-1)!;
     const across = s === 'left' || s === 'right';
     const dir = s === 'right' || s === 'bottom' ? 1 : -1;
     const ahead = across ? (b.x - a.x) * dir > 0 : (b.y - a.y) * dir > 0;

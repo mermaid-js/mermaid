@@ -1,5 +1,5 @@
 // D597: this file stays whole as a port of the reference implementation; its `complexity` entries
-// in eslint-suppressions.json are deliberate.
+// in oxlint-suppressions.json are deliberate.
 /**
  * Text helpers of the YAML reader (`yaml.ts`): pure functions over one line or one scalar's
  * text, with no reader state.
@@ -33,7 +33,7 @@ export function isSeqItem(line: string): boolean {
 
 /** `\r\n` and `\r` read as `\n` inside scalar text (offsets are not taken from it). */
 export function lf(text: string): string {
-  return text.includes('\r') ? text.replace(/\r\n?/g, '\n') : text;
+  return text.includes('\r') ? text.replaceAll(/\r\n?/g, '\n') : text;
 }
 
 // Splits `key: rest` at the start of a line. Returns the raw key and the offset where the value starts.
@@ -135,7 +135,7 @@ export function fold(raw: string): string {
   }
   return lines
     .join('\n')
-    .replace(/\n+/g, (m) => (m.length === 1 ? ' ' : '\n'.repeat(m.length - 1)));
+    .replaceAll(/\n+/g, (m) => (m.length === 1 ? ' ' : '\n'.repeat(m.length - 1)));
 }
 
 export function stripComment(s: string): string {

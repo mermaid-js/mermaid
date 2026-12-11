@@ -216,9 +216,8 @@ describe('user-space gradients and blend mode through render (D391, D392)', () =
 
   it('fails the render when a hook plants a gradient into a type that draws none', async () => {
     const plant = (t: SvgTree) => {
-      const g = t.append(t.root, 'linearGradient' as 'g', { id: 'd2-g-abc' });
+      t.append(t.root, 'linearGradient' as 'g', { id: 'd2-g-abc' });
       t.setAttr(t.find({ tag: 'rect' })[0]!, 'stroke', 'url(#d2-g-abc)' as GradientRef);
-      return g;
     };
     for (const edit of [plant, (t: SvgTree) => void t.append(t.root, 'defs' as 'g')]) {
       const m = await mermaidWith({ id: 'hostile', postRender: edit });

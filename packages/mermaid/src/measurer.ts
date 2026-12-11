@@ -34,7 +34,7 @@ const MONO_FAMILY = 'monospace';
 function context(): Context2D | null {
   try {
     if (typeof OffscreenCanvas !== 'undefined') {
-      return new OffscreenCanvas(1, 1).getContext('2d') as Context2D | null;
+      return new OffscreenCanvas(1, 1).getContext('2d');
     }
     if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
       return document.createElement('canvas').getContext('2d');

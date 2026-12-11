@@ -46,7 +46,7 @@ export const utf8ToB64 = (str: string): string => {
 
 /** Keep screenshot names within filesystem limits (ENAMETOOLONG on long test titles). */
 const shortenScreenshotName = (name: string, maxLen = 180): string => {
-  const sanitized = name.replace(/\s+/g, '-');
+  const sanitized = name.replaceAll(/\s+/g, '-');
   if (sanitized.length <= maxLen) {
     return sanitized;
   }
@@ -157,7 +157,8 @@ export const openURLAndVerifyRendering = async (
       const details = [...pageErrors, ...consoleErrors];
       if (details.length > 0) {
         throw new Error(
-          `Diagram did not render (window.rendered never set, no SVG). Browser errors:\n${details.join('\n')}`
+          `Diagram did not render (window.rendered never set, no SVG). Browser errors:\n${details.join('\n')}`,
+          { cause: error }
         );
       }
       throw error;
@@ -241,7 +242,7 @@ export const verifyScreenshot = async (
     // (grouped by folder) and uploads them once.
     const screenshotDir = process.env.SCREENSHOT_DIR ?? 'e2e/screenshots';
     const sanitizeSegment = (segment: string) =>
-      segment.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
+      segment.replaceAll(/[^\w.-]+/g, '-').replaceAll(/^-+|-+$/g, '');
     let outPath: string;
     if (screenshotPath) {
       // Mirror the source's storage path (e.g. diagrams/<type>/<name>) so the

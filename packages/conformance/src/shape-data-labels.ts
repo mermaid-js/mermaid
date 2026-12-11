@@ -42,7 +42,7 @@ function v12BlockText(text: string): string | undefined {
     out += body.text;
     i = body.end + 1;
   }
-  return out.replace(/"[^"]*"/g, (s) => s.replace(/\n\s*/g, '<br/>'));
+  return out.replaceAll(/"[^"]*"/g, (s) => s.replaceAll(/\n\s*/g, '<br/>'));
 }
 
 /** What is between `start` and the `}` that closes the block, outside strings; or undefined. */
@@ -57,7 +57,7 @@ function blockBody(text: string, start: number): { text: string; end: number } |
 /** The `@{ … }` block at `range` of `source` as v12 read it, or undefined when it cannot. */
 function readBlock(source: string, range: Range): Record<string, unknown> | undefined {
   // v12 removed directives before it lexed, wherever in a line they were.
-  const text = source.slice(range.start, range.end).replace(DIRECTIVES, '');
+  const text = source.slice(range.start, range.end).replaceAll(DIRECTIVES, '');
   const inner = v12BlockText(text);
   if (inner === undefined) return undefined;
   // v12's `addVertex`: a block on one line is wrapped in braces, one over several lines is not.

@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { cellProfile, pxProfile, type UnitProfile } from '@mermaid-js/core/layout';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -56,7 +55,7 @@ describe('kanban layout invariants on parsed models', () => {
       for (const [units, measurer] of UNITS)
         for (const extra of CONFIGS) {
           const layout = layoutKanban(input, {
-            config: { kanban: { ...own, ...extra } } as unknown as ResolvedConfig,
+            config: { kanban: { ...own, ...extra } },
             measurer,
             units,
             theme: createTheme(spec),

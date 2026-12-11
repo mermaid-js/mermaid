@@ -173,7 +173,7 @@ function checkConnected(
   guard: OptimizationWorkGuard
 ): void {
   if (nodes.length <= 1) return;
-  const seen = new Array<boolean>(nodes.length).fill(false);
+  const seen = Array.from({ length: nodes.length }, () => false);
   seen[0] = true;
   const queue = [0];
   for (const uIndex of queue) {
@@ -196,7 +196,7 @@ function buildProblem(
   guard: OptimizationWorkGuard
 ): RankProblem {
   const problemEdges: RankEdge[] = [];
-  const outgoingStart = new Array<number>(nodes.length + 1).fill(0);
+  const outgoingStart = Array.from({ length: nodes.length + 1 }, () => 0);
   for (const { edge, from, to } of edges) {
     guard.step();
     problemEdges.push({ from, to, weight: hierarchyRankWeight(edge), id: edge.id });
@@ -220,7 +220,7 @@ function buildProblem(
 
 /** Go's `(*rankProblem).longestPathLevels`: Kahn's order by node index, each edge spanning one. */
 export function longestPathLevels(problem: RankProblem, guard: OptimizationWorkGuard): number[] {
-  const indegree = new Array<number>(problem.nodes.length).fill(0);
+  const indegree = Array.from({ length: problem.nodes.length }, () => 0);
   for (const edge of problem.edges) {
     guard.step();
     indegree[edge.to] = (indegree[edge.to] as number) + 1;
@@ -233,7 +233,7 @@ export function longestPathLevels(problem: RankProblem, guard: OptimizationWorkG
       guard.step();
     }
   });
-  const levels = new Array<number>(problem.nodes.length).fill(0);
+  const levels = Array.from({ length: problem.nodes.length }, () => 0);
   let visited = 0;
   while (ready.length > 0) {
     guard.step();

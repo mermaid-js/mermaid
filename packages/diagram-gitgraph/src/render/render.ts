@@ -176,7 +176,7 @@ function arrowPath(w: SvgWriter, path: readonly PathCommand[]) {
 }
 
 /** A commit id in an arrow's `data-id`: `%` and `>` percent-encoded, so the `>` is unambiguous. */
-const arrowEnd = (id: string): string => id.replace(/[%>]/g, (c) => (c === '%' ? '%25' : '%3E'));
+const arrowEnd = (id: string): string => id.replaceAll(/[%>]/g, (c) => (c === '%' ? '%25' : '%3E'));
 
 /**
  * v12 `drawArrows`: one per parent (a repeated parent once), in its lane's colour, round caps;

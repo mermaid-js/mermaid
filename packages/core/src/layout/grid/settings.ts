@@ -36,8 +36,8 @@ export const GRID_DEFAULTS: Readonly<GridSettings> = {
   verticalAlign: 'center',
 };
 
-const HORIZONTAL: readonly unknown[] = ['left', 'center', 'right'];
-const VERTICAL: readonly unknown[] = ['top', 'center', 'bottom'];
+const HORIZONTAL: ReadonlySet<unknown> = new Set(['left', 'center', 'right']);
+const VERTICAL: ReadonlySet<unknown> = new Set(['top', 'center', 'bottom']);
 
 /** A finite number of at least 0, or undefined. */
 const length = (v: unknown): number | undefined =>
@@ -58,10 +58,10 @@ export function gridSettings(section: unknown): GridSettings {
     cellGap: length(s.cellGap) ?? d.cellGap,
     containerPadding: length(s.containerPadding) ?? d.containerPadding,
     titleGap: length(s.titleGap) ?? d.titleGap,
-    horizontalAlign: HORIZONTAL.includes(s.horizontalAlign)
+    horizontalAlign: HORIZONTAL.has(s.horizontalAlign)
       ? (s.horizontalAlign as HorizontalAlign)
       : d.horizontalAlign,
-    verticalAlign: VERTICAL.includes(s.verticalAlign)
+    verticalAlign: VERTICAL.has(s.verticalAlign)
       ? (s.verticalAlign as VerticalAlign)
       : d.verticalAlign,
   };

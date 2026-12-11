@@ -85,8 +85,7 @@ export function wardleyCompletions(
   // A reference: after an arrow or flow (not in `evolution`, whose stages are no nodes), or
   // after a keyword that names a node.
   const last = before[0] ?? Kind.EOF;
-  const reference =
-    BEFORE_REFERENCE.has(last) && before[before.length - 1] !== T.Evolution && !lineStart;
+  const reference = BEFORE_REFERENCE.has(last) && before.at(-1) !== T.Evolution && !lineStart;
   if (reference && [...expected].some((k) => NAME_SET[k] === 1)) {
     // After `evolve` and `pipeline` a node id, as the parser reads it: no pipeline component.
     const idOnly = last === T.Evolve || last === T.Pipeline;

@@ -52,7 +52,10 @@ export async function usecaseGateCorpus(): Promise<CorpusItem[]> {
   const all = [...(await usecaseCorpus()), ...usecaseCases(), ...LINE_SEPARATORS];
   return [
     ...all,
-    ...all.map((item) => ({ id: `${item.id} (CRLF)`, source: item.source.replace(/\n/g, '\r\n') })),
+    ...all.map((item) => ({
+      id: `${item.id} (CRLF)`,
+      source: item.source.replaceAll('\n', '\r\n'),
+    })),
     ...all.map((item) => ({ id: `${item.id} (commented)`, source: commented(item.source) })),
     ...all.map((item) => ({ id: `${item.id} (CR cut)`, source: crCut(item.source, '%% c') })),
     ...all.map((item) => ({

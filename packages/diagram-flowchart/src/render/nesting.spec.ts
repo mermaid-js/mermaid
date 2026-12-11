@@ -17,7 +17,7 @@ let cachedTheme: Theme | undefined;
 async function prepareModel(model: FlowModel): Promise<Prepared> {
   const config = resolveConfig(CORE_DEFAULTS, {}, undefined, [], {
     flowchart: flowchartConfigDefaults,
-  } as never);
+  });
   cachedTheme ??= createTheme(await loadTheme('default'), { diagram: flowchart.theme });
   const ctx: FlowRenderContext = {
     config,

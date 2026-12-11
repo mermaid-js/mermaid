@@ -197,7 +197,7 @@ describe('icons (D505, D506)', () => {
   it('leaves the warning to the extension that reported a name unresolved (null)', async () => {
     const r = await render('architecture-beta\n  service a(logos:nope)[A]\n', {
       ...grid,
-      icon: (() => null) as RenderContext['icon'],
+      icon: () => null,
     });
     expect(count(r.svg, />\?<\/text>/g)).toBe(1);
     expect(codes(r)).toEqual([]);
@@ -264,7 +264,7 @@ describe('edges (D507)', () => {
     expect(heads).toHaveLength(2);
     const path = numbers(
       attrs(r.svg, /<path class="edge"([^>]*)\/>/)
-        .d!.replace(/[ML]/g, ' ')
+        .d!.replaceAll(/[ML]/g, ' ')
         .trim()
     );
     const [sx, sy, ex] = [path[0]!, path[1]!, path[2]!];

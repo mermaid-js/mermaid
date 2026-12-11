@@ -107,7 +107,8 @@ function foldCompletions(probe: ProbeResult, doc: DocumentView<JsonDocument>): C
 /** Whether `offset` is in or at the end of the path of a fold, `fruits[0]@{ … }`. */
 function inFoldPath(doc: DocumentView<JsonDocument>, offset: number): boolean {
   const t = doc.result.tokens;
-  for (let i = 0; t && i < t.length; i++) {
+  if (!t) return false;
+  for (let i = 0; i < t.length; i++) {
     if (t.kind[i] === T.FoldPath && t.start[i]! <= offset && offset <= t.end[i]!) return true;
   }
   return false;

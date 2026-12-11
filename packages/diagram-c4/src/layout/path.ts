@@ -33,7 +33,7 @@ export function c4RelationPath(
 ): C4PathCommand[] {
   const p = rel.points;
   const first = p[0]!;
-  const last = p[p.length - 1]!;
+  const last = p.at(-1)!;
   // Each trim runs back along the way its arrowhead points.
   const from = { x: first.x - rel.start.dx * startTrim, y: first.y - rel.start.dy * startTrim };
   const to = { x: last.x - rel.end.dx * endTrim, y: last.y - rel.end.dy * endTrim };

@@ -103,7 +103,16 @@ export function lay(
 ): Run {
   const warnings: string[] = [];
   const config = { grid: section } as unknown as ResolvedConfig;
-  const model = layoutGrid(g, { config, warn: (w) => warnings.push(w.code) }, limits);
+  const model = layoutGrid(
+    g,
+    {
+      config,
+      warn: (w) => {
+        warnings.push(w.code);
+      },
+    },
+    limits
+  );
   return { model, warnings };
 }
 

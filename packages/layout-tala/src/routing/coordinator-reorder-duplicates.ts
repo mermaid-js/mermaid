@@ -43,7 +43,9 @@ export function routingReorderDuplicates(
   } catch (error) {
     for (const snapshot of snapshots) {
       // Go's `copy(snapshot.points, snapshot.values)`: the same length, so every point.
-      snapshot.values.forEach((point, index) => (snapshot.points[index] = point));
+      snapshot.values.forEach((point, index) => {
+        snapshot.points[index] = point;
+      });
       snapshot.edge.points = snapshot.points;
     }
     throw error;

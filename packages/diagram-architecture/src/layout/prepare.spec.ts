@@ -424,7 +424,7 @@ describe('the invariant checks', () => {
   it('catch an end on the wrong side, a bent facing edge and a broken align', async () => {
     const { graph, model } = await laid();
     const e = model.edges.get('edge:a->b')!;
-    const [p0, p1] = [e.points[0]!, e.points[e.points.length - 1]!];
+    const [p0, p1] = [e.points[0]!, e.points.at(-1)!];
     const bent = {
       ...e,
       points: [

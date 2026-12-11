@@ -242,7 +242,11 @@ class OrderWalk {
 function scalar(value: unknown): string {
   if (typeof value === 'string') return value;
   if (value === null) return 'null';
-  return String(value as number | boolean);
+  if (typeof value === 'number' || typeof value === 'boolean' || value === undefined) {
+    return String(value);
+  }
+  // `JSON.parse` makes no other scalar: an object or array is visited, never a cell.
+  return JSON.stringify(value);
 }
 
 /**

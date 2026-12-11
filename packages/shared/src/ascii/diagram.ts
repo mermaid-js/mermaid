@@ -202,7 +202,7 @@ export function trimmed(drawn: Canvas | string): { text: string; top: number; le
     lines.shift();
     top++;
   }
-  while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+  while (lines.length > 0 && lines.at(-1) === '') lines.pop();
   const margin = Math.min(...lines.filter((l) => l !== '').map((l) => l.search(/\S/)));
   const left = margin > 0 && Number.isFinite(margin) ? margin : 0;
   if (left > 0) lines = lines.map((l) => l.slice(left));
@@ -235,9 +235,9 @@ export function centredTitleLines(
     maxWidth === undefined ? [line] : wrapTitle(line, Math.max(width, maxWidth))
   );
   const out = new Canvas();
-  wrapped.forEach((line, i) =>
-    drawText(out, Math.max(0, Math.floor((width - cellWidth(line)) / 2)), i, line)
-  );
+  wrapped.forEach((line, i) => {
+    drawText(out, Math.max(0, Math.floor((width - cellWidth(line)) / 2)), i, line);
+  });
   return out.toString().split('\n');
 }
 

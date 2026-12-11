@@ -229,7 +229,7 @@ function titleViolations(model: PacketModel, layout: PacketLayout, out: string[]
   if (!title) return;
   if (Math.abs(title.x + title.width / 2 - layout.width / 2) > EPS)
     out.push('the title is not centred on the canvas');
-  const lastRow = layout.rows[layout.rows.length - 1];
+  const lastRow = layout.rows.at(-1);
   const bottom = lastRow ? lastRow.y + lastRow.height : -Infinity;
   if (title.y < bottom - EPS)
     out.push(`the title's top ${title.y} is above the last row's bottom ${bottom}`);

@@ -11,7 +11,6 @@
 
 import { InvariantError } from '../invariant/errors.ts';
 import { nodeDebugId } from '../layoutgraph/node-placement-access.ts';
-import type { Node } from '../layoutgraph/node.ts';
 import type { OptimizationWorkGuard } from '../limits/optimization.ts';
 import {
   checkedAdd,
@@ -144,8 +143,8 @@ export function feasibleTree(
 ): boolean[] {
   const nodeCount = solver.problem.nodes.length;
   const grow: GrowingTree = {
-    tree: new Array<boolean>(solver.problem.edges.length).fill(false),
-    inTree: new Array<boolean>(nodeCount).fill(false),
+    tree: Array.from({ length: solver.problem.edges.length }, () => false),
+    inTree: Array.from({ length: nodeCount }, () => false),
     count: 1,
     queue: [0],
   };
@@ -300,7 +299,7 @@ export function certify(
   solver.balance.forEach((want, node) => {
     guard.step();
     if (computedBalance[node] !== want) {
-      const name = nodeDebugId(solver.problem.nodes[node] as Node);
+      const name = nodeDebugId(solver.problem.nodes[node]);
       throw new InvariantError(
         `certificate balance mismatch on node ${name}: got ${computedBalance[node]}, want ${want}`
       );

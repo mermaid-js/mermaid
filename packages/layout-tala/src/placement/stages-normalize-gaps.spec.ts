@@ -144,7 +144,7 @@ describe('normalizeGaps', () => {
     const ctx = newRunContext('NormalizeGapsCacheCharge', MAX_TRANSACTION_WORK_UNITS);
     ctx.transactionWork.setLimit(withExtra - 1);
 
-    expect(() => normalizeGaps(ctx, graph)).toThrow();
+    expect(() => normalizeGaps(ctx, graph)).toThrow(/work exceeds limit/);
     expect(ctx.transactionWork.used).toBe(withExtra);
     expectRestored(graph, snapshot);
   });

@@ -42,7 +42,9 @@ export function contextFor(
     measurer,
     theme,
     layout: (graph) => engine(graph, { config: resolved }),
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
     warnings,
   };
 }

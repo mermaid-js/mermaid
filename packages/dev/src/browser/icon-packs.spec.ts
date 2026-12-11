@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { IconifyJSON } from '@mermaid-js/core';
-import { createExplorerIconPacks } from './icon-packs.ts';
+import { createExplorerIconPacks, type FetchIconPack } from './icon-packs.ts';
 
 function loaderOf(packs: ReturnType<typeof createExplorerIconPacks>, name: string) {
   const found = packs.find((p) => p.name === name);
@@ -10,7 +10,7 @@ function loaderOf(packs: ReturnType<typeof createExplorerIconPacks>, name: strin
 
 describe('createExplorerIconPacks', () => {
   it('merges CDN Iconify packs with static test icons when online', async () => {
-    const fetchJson = vi.fn(
+    const fetchJson = vi.fn<FetchIconPack>(
       async (): Promise<IconifyJSON> => ({
         prefix: 'fa6-solid',
         icons: { user: { body: '<path d="M0 0"/>' } },
@@ -33,7 +33,7 @@ describe('createExplorerIconPacks', () => {
   });
 
   it('falls back to the static pack when the CDN is unreachable', async () => {
-    const fetchJson = vi.fn(async (): Promise<IconifyJSON> => {
+    const fetchJson = vi.fn<FetchIconPack>(async (): Promise<IconifyJSON> => {
       throw new Error('offline');
     });
     const packs = createExplorerIconPacks(fetchJson);
@@ -44,7 +44,7 @@ describe('createExplorerIconPacks', () => {
   });
 
   it('propagates the error when a CDN-only pack is unreachable', async () => {
-    const fetchJson = vi.fn(async (): Promise<IconifyJSON> => {
+    const fetchJson = vi.fn<FetchIconPack>(async (): Promise<IconifyJSON> => {
       throw new Error('offline');
     });
     const packs = createExplorerIconPacks(fetchJson);

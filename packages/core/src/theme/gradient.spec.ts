@@ -46,7 +46,9 @@ describe('theme.outline (D182)', () => {
     const warnings: ThemeWarning[] = [];
     const t = createTheme(reduxColor, {
       themeVariables: { useGradient: 'yes' },
-      warn: (w) => warnings.push(w),
+      warn: (w) => {
+        warnings.push(w);
+      },
     });
     expect(t.gradient()).toBeUndefined();
     expect(warnings.map((w) => w.code)).toEqual(['THEME_VARIABLE_DROPPED']);

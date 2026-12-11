@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
 import type { GanttDocument, GanttModel } from '@mermaid-js/diagram-gantt/testing';
@@ -64,7 +63,8 @@ beforeAll(async () => {
       try {
         const prepared = await m.prepare(item.source, { id: PREFIX, now });
         const { svg } = m.renderSync(item.source, { id: PREFIX, now });
-        expect(prepared.diagramType, item.id).toBe('gantt');
+        if (prepared.diagramType !== 'gantt')
+          throw new Error(`${item.id}: detected as ${prepared.diagramType}, not gantt`);
         cases.push({
           id: `${item.id} ${theme} ${now}`,
           theme,
@@ -108,7 +108,7 @@ describe('gantt render properties over the parsed corpus', () => {
         c.id
       ).not.toThrow();
       // Task ids and texts are the author's (`test task:undefined, …` is a v12 spec string).
-      const drawn = c.svg.replace(/ data-(?:id|ast)="[^"]*"/g, '').replace(/>[^<]*</g, '><');
+      const drawn = c.svg.replaceAll(/ data-(?:id|ast)="[^"]*"/g, '').replaceAll(/>[^<]*</g, '><');
       expect(drawn, c.id).not.toMatch(/NaN|Infinity|undefined|foreignObject|<marker/);
     }
   });
@@ -164,7 +164,7 @@ describe('gantt AST round-trip over the parsed corpus (R-PARSE-8)', () => {
   it('maps each drawn task and section to exactly one data-ast element of its kind', () => {
     let tasks = 0;
     for (const c of cases) {
-      const index = astIndex(c.ast as AstNode);
+      const index = astIndex(c.ast);
       const seen = new Map<string, number>();
       for (const el of c.tree.find((n, t) => t.getAttr(n, 'data-ast') !== undefined)) {
         const id = c.tree.getAttr(el, 'data-ast')!;

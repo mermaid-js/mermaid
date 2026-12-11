@@ -31,7 +31,7 @@ export async function eventModelingGateCorpus(): Promise<CorpusItem[]> {
     ...all,
     ...all.map((item) => ({
       id: `${item.id} (CRLF)`,
-      source: item.source.replace(/\r?\n/g, '\r\n'),
+      source: item.source.replaceAll(/\r?\n/g, '\r\n'),
     })),
     ...all.map((item) => ({ id: `${item.id} (commented)`, source: commented(item.source) })),
   ];

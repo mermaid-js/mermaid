@@ -285,7 +285,7 @@ class Lexer {
   }
 
   private state(): number {
-    return this.stack[this.stack.length - 1] ?? S.INITIAL;
+    return this.stack.at(-1) ?? S.INITIAL;
   }
 
   /** One rule match from `i`: the offset after it. */

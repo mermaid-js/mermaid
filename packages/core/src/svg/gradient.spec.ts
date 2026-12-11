@@ -87,7 +87,7 @@ describe('assertInert: the gradient (D182, R-SEC-2)', () => {
     expect(inertProblem(ok)).toBeUndefined();
     expect(inertProblem(ok, { gradient: 'd1-gradient' })).toBeUndefined();
     expect(inertProblem(doc(DEFS, `<rect fill="${REF}"/>`))).toBeUndefined();
-    const literal = DEFS.replace(/var\(--mermaid-gradientSt\w+,(#\w+)\)/g, '$1');
+    const literal = DEFS.replaceAll(/var\(--mermaid-gradientSt\w+,(#\w+)\)/g, '$1');
     expect(inertProblem(doc(literal))).toBeUndefined();
   });
 

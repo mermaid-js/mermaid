@@ -27,9 +27,9 @@ function drawRow(canvas: Canvas, view: BoxView, row: RowView, r: CellRect): void
   const y = r.y + row.y;
   if (row.key) drawText(canvas, r.x + view.keyX, y + middle(row), textOf(row.key));
   if (row.row.folded) drawText(canvas, r.x + view.valueX, y + middle(row), FOLD_MARKER.trimEnd());
-  row.value.lines.forEach((_, i) =>
-    drawText(canvas, r.x + view.valueX + row.offset, y + i, textOf(row.value, i))
-  );
+  row.value.lines.forEach((_, i) => {
+    drawText(canvas, r.x + view.valueX + row.offset, y + i, textOf(row.value, i));
+  });
 }
 
 function drawJsonBox(canvas: Canvas, glyphs: GlyphSet, view: BoxView, r: CellRect): void {
@@ -63,7 +63,7 @@ export function drawJson(
     const into = { source: INTO[route.source], target: INTO[route.target] };
     drawLineCells(canvas, glyphs, cells, into.source, into.target);
     ends.push({ cell: cells[0]!, into: into.source });
-    ends.push({ cell: cells[cells.length - 1]!, into: into.target });
+    ends.push({ cell: cells.at(-1)!, into: into.target });
   }
   for (const view of json.boxes) {
     const r = rects.get(view.id);

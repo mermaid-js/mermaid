@@ -170,9 +170,11 @@ export function outlinePoints(o: Outline, steps: number, dx = 0, dy = 0): number
   let at = o.start;
   for (const a of o.arcs) {
     const e = ellipseOf(at, a);
-    for (let k = 1; e !== undefined && k < steps; k++) {
-      const p = pointAt(e, e.t1 + (e.dt * k) / steps);
-      out.push(p.x + dx, p.y + dy);
+    if (e !== undefined) {
+      for (let k = 1; k < steps; k++) {
+        const p = pointAt(e, e.t1 + (e.dt * k) / steps);
+        out.push(p.x + dx, p.y + dy);
+      }
     }
     out.push(a.x + dx, a.y + dy);
     at = a;

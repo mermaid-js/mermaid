@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { PacketDiagramConfig, ResolvedConfig } from '@mermaid-js/core/config';
+import type { PacketDiagramConfig } from '@mermaid-js/core/config';
 import { tableMeasurer, type Measurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import type { PacketModel } from '../model.ts';
@@ -35,7 +35,7 @@ function lay(
   measurer: Measurer = halfEm
 ): PacketLayout {
   return layoutPacket(m, {
-    config: { packet } as unknown as ResolvedConfig,
+    config: { packet },
     measurer,
     theme: createTheme(spec, { diagram: plugin.theme, ...(themeVariables && { themeVariables }) }),
     warn: () => {},
@@ -547,7 +547,7 @@ describe('packet layout: positions do not depend on measurements', () => {
   // is compared as that rule, not as a point.
   const titlePoint = (l: PacketLayout) => {
     const t = l.title!;
-    const last = l.rows[l.rows.length - 1];
+    const last = l.rows.at(-1);
     if (last && t.y === last.y + last.height) return 'on the last row';
     return t.y + t.text.lineHeight / 2;
   };

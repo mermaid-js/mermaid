@@ -27,7 +27,7 @@
  * `db.getAST()` (D476), v12's `createModel`/`commit` and `getStyles`.
  */
 import { Kind } from '@mermaid-js/core/parser-kit';
-import type { Diagnostic, Range, SourceView } from '@mermaid-js/core/parser-kit';
+import type { Diagnostic, Range } from '@mermaid-js/core/parser-kit';
 import { MODEL_CODES, USECASE_INVALID_JSON } from '../codes.ts';
 import type { UsecaseArrowType, UsecaseModel } from '../model.ts';
 import { lex, parseOrderedJson, parseUsecase } from '../parser/index.ts';
@@ -131,11 +131,13 @@ function v12Message(src: string, d: Diagnostic, tokens: UsecaseParseResult['toke
   }
   let token: Range = { start: d.range.start, end: d.range.start };
   let lexer = false;
-  for (let j = 0; tokens && j < tokens.length; j++) {
-    if (tokens.start[j] !== d.range.start) continue;
-    token = { start: d.range.start, end: tokens.end[j] ?? d.range.start };
-    lexer = tokens.kind[j] === Kind.Error;
-    break;
+  if (tokens) {
+    for (let j = 0; j < tokens.length; j++) {
+      if (tokens.start[j] !== d.range.start) continue;
+      token = { start: d.range.start, end: tokens.end[j] ?? d.range.start };
+      lexer = tokens.kind[j] === Kind.Error;
+      break;
+    }
   }
   const kind = lexer ? 'lexing' : 'parsing';
   const image = src.slice(token.start, token.end);
@@ -247,7 +249,7 @@ export const usecaseLexer = {
   } {
     const src = PREFIX + text;
     const raw = { mask: undefined, holes: [], text: src, runs: undefined, braceNewline: false };
-    const { tokens, input, at } = lex(src, 0, raw as unknown as SourceView);
+    const { tokens, input, at } = lex(src, 0, raw);
     const last = input.text.length - 1;
     const out: ChevrotainToken[] & { [SOURCE]?: string } = [];
     const errors: { offset: number }[] = [];

@@ -33,7 +33,7 @@ const RE_PLAIN_BREAK = /\\n|\n/;
 const RE_ESCAPABLE = /[!-/:-@[-`{-~]/;
 
 const escape = (text: string): string =>
-  text.replace(/[<>]/g, (ch) => (ch === '<' ? '&lt;' : '&gt;'));
+  text.replaceAll(/[<>]/g, (ch) => (ch === '<' ? '&lt;' : '&gt;'));
 
 /** A piece of a line as HTML, and how many characters of source it stands for. */
 type Piece = readonly [html: string, length: number];
@@ -151,7 +151,7 @@ export function labelHtml(raw: string, markup: LabelMarkup): string {
   const text = raw.trim();
   if (markup === 'markdown') return markdownHtml(text);
   return text
-    .replace(RE_BREAK, '\n')
+    .replaceAll(RE_BREAK, '\n')
     .split(RE_PLAIN_BREAK)
     .map((line) => inline(line, markup))
     .join('<br>');
@@ -179,7 +179,7 @@ function imgSrcOf(attrs: string): string | undefined {
  */
 export function imageUrls(raw: string, securityLevel: SecurityLevel): string[] {
   if (!RE_IMG_HINT.test(raw)) return [];
-  const cleaned = raw.replace(RE_DROPPED_BLOCK, '');
+  const cleaned = raw.replaceAll(RE_DROPPED_BLOCK, '');
   const urls: string[] = [];
   for (const m of cleaned.matchAll(RE_IMG_TAG)) {
     const src = m[1] ? imgSrcOf(m[1]) : undefined;

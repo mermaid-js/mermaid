@@ -15,7 +15,7 @@ import { symbolsOf } from './ebnf.ts';
 import { categoryOf } from './highlight.ts';
 
 /** A kind key or grammar terminal name reduced for matching: `acc_title` ~ `AccTitle`. */
-const fold = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+const fold = (name: string) => name.toLowerCase().replaceAll(/[^a-z0-9]/g, '');
 
 /** Categories whose kinds get a doc: what hover explains (keywords and arrows). */
 const DOCUMENTED = new Set(['Keyword', 'Operator']);
@@ -28,7 +28,7 @@ export interface DocTable {
 }
 
 /** First paragraph of a rule doc, on one line. */
-const oneLine = (doc: string) => (doc.split(/\n\s*\n/)[0] ?? '').replace(/\s+/g, ' ').trim();
+const oneLine = (doc: string) => (doc.split(/\n\s*\n/)[0] ?? '').replaceAll(/\s+/g, ' ').trim();
 
 /** Terminals each rule can start with, and whether it can match nothing. */
 function firstSets(g: Grammar): Map<string, Set<string>> {

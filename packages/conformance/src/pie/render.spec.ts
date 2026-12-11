@@ -214,8 +214,7 @@ describe('pie render properties over the corpus', () => {
 const slices = (tree: SvgView): SvgElement[] =>
   tree.find((n, t) => (t.getAttr(n, 'class') ?? '').split(' ').includes('pieCircle'));
 const legendRows = (tree: SvgView): SvgElement[] => tree.find({ tag: 'g', class: 'legend' });
-const textOf = (tree: SvgView, n: SvgElement): string =>
-  n.children.map((c) => c.text ?? textOf(tree, c)).join('');
+const textOf = (n: SvgElement): string => n.children.map((c) => c.text ?? textOf(c)).join('');
 
 describe('pie render: what is drawn', () => {
   it('draws slices in input order, a hidden slice keeping its colour slot (pieRenderer.spec)', async () => {
@@ -236,8 +235,8 @@ describe('pie render: what is drawn', () => {
     expect(tree.getAttr(drawn[2]!, 'fill')).toBe(swatch(3));
     expect(swatch(3)).not.toBe(swatch(2));
     // The hidden slice still has its legend row, and no percentage.
-    expect(textOf(tree, rows[2]!)).toBe('C');
-    expect(tree.find({ tag: 'text', class: 'slice' }).map((n) => textOf(tree, n))).toEqual([
+    expect(textOf(rows[2]!)).toBe('C');
+    expect(tree.find({ tag: 'text', class: 'slice' }).map((n) => textOf(n))).toEqual([
       '6%',
       '62%',
       '31%',
@@ -298,9 +297,7 @@ describe('pie render: what is drawn', () => {
       const tree = parseSvg(svg);
       expect(tree.find({ tag: 'circle', class: 'pieOuterCircle' }), src).toHaveLength(1);
       expect(slices(tree), src).toEqual([]);
-      expect(textOf(tree, tree.find({ tag: 'text', class: 'pieTitleText' })[0]!)).toMatch(
-        /Nothing|Zero/
-      );
+      expect(textOf(tree.find({ tag: 'text', class: 'pieTitleText' })[0]!)).toMatch(/Nothing|Zero/);
       expect(svg).not.toMatch(/NaN|Infinity/);
     }
   });
@@ -316,8 +313,8 @@ describe('pie render: what is drawn', () => {
     const tree = parseSvg(
       (await api.render('x', '---\ntitle: Front\n---\npie showData\n"Dogs": 50')).svg
     );
-    expect(textOf(tree, legendRows(tree)[0]!)).toBe('Dogs [50]');
-    expect(textOf(tree, tree.find({ tag: 'text', class: 'pieTitleText' })[0]!)).toBe('Front');
+    expect(textOf(legendRows(tree)[0]!)).toBe('Dogs [50]');
+    expect(textOf(tree.find({ tag: 'text', class: 'pieTitleText' })[0]!)).toBe('Front');
   });
 
   it('sizes the root as v12 with and without useMaxWidth', async () => {
@@ -358,7 +355,7 @@ describe('pie render: what is drawn', () => {
       output: { cssVariables: false },
       themeVariables: { pie2: '#123456', pieOpacity: 0.4, pieStrokeWidth: 5, pieTitleTextSize: 30 },
     } as const;
-    const m = deterministicApi(config as MermaidConfig);
+    const m = deterministicApi(config);
     const tree = parseSvg((await m.render('x', 'pie title T\n"a": 1\n"b": 1')).svg);
     const [a, b] = slices(tree);
     // dark takes v12's off-by-one cScale: slot 1 is cScale1.
@@ -385,8 +382,8 @@ describe('pie render: accessibility, ids, security and formats', () => {
     const r = named.find({ tag: 'svg' })[0]!;
     expect(named.getAttr(r, 'aria-labelledby')).toBe('m-title');
     expect(named.getAttr(r, 'aria-describedby')).toBe('m-desc');
-    expect(textOf(named, named.find({ tag: 'title' })[0]!)).toBe('Pets');
-    expect(textOf(named, named.find({ tag: 'desc' })[0]!)).toBe('Owned pets');
+    expect(textOf(named.find({ tag: 'title' })[0]!)).toBe('Pets');
+    expect(textOf(named.find({ tag: 'desc' })[0]!)).toBe('Owned pets');
   });
 
   it('gives two renders in one document no colliding ids', async () => {

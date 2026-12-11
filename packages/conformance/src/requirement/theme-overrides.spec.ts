@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { contrastRatio, parseColor, type Rgba } from '@mermaid-js/core/theme';
 import { requirement } from '@mermaid-js/diagram-requirement';
-import { createMermaid, type InitializeConfig } from 'mermaid';
+import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../corpus.ts';
 import { hex } from '../hex.ts';
@@ -239,7 +239,7 @@ describe('#1322: the relation label ink reads on the tag (D713)', () => {
 
   it('draws every relation label at 4.5:1 or more on its tag', async () => {
     const m = createMermaid();
-    m.initialize({ deterministic: true, output: { cssVariables: false } } as InitializeConfig);
+    m.initialize({ deterministic: true, output: { cssVariables: false } });
     const tree = parseSvg((await m.render('rq1322', source)).svg);
     const tags = tree.find({ class: 'edgeLabel' });
     expect(tags).toHaveLength(4);
@@ -270,7 +270,7 @@ requirementDiagram
 
   it('applies authored fill and border under the default redux-color theme while keeping style/classDef highest priority', async () => {
     const m = createMermaid();
-    m.initialize({ deterministic: true, output: { cssVariables: false } } as InitializeConfig);
+    m.initialize({ deterministic: true, output: { cssVariables: false } });
 
     // #1323 repro: default requirement theme is redux-color
     const tree = parseSvg((await m.render('rq1323', repro)).svg);

@@ -99,7 +99,7 @@ export interface ClosureOptions {
   hidden?: readonly string[];
 }
 
-const escapeRegExp = (s: string) => s.replace(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
+const escapeRegExp = (s: string) => s.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
 
 function installedPaths(installed: ClosureOptions['installed'] = []): string[] {
   if (installed.length === 0) return [];

@@ -27,12 +27,12 @@ const NAMES = ['layered', 'dagre', 'elk', 'elk.layered', 'elk.box', 'elk.rectpac
  */
 function withoutLayout(source: string): string {
   const fm = /^---\n([\s\S]*?)\n---\n/.exec(source);
-  const rest = (fm ? source.slice(fm[0].length) : source).replace(
+  const rest = (fm ? source.slice(fm[0].length) : source).replaceAll(
     /"layout"\s*:\s*"[^"]*"\s*,?/g,
     ''
   );
   if (!fm) return rest;
-  return `---\n${fm[1]!.replace(/^\s*layout:.*$/gm, '')}\n---\n${rest}`;
+  return `---\n${fm[1]!.replaceAll(/^\s*layout:.*$/gm, '')}\n---\n${rest}`;
 }
 
 describe.each(TYPES)('compass over parser-produced %s graphs (D327)', (_, dir) => {

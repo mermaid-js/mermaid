@@ -607,8 +607,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
   if (pinned) {
     for (let r = 0; r <= maxRank; r++) {
       const layer = Array.from(order.subarray(layerStart[r], layerStart[r + 1]));
-      const index = new Map<number, number>();
-      layer.forEach((v, i) => index.set(v, i));
+      const index = new Map(layer.map((v, i) => [v, i]));
       const pinOf = (v: number): number => (v < real ? nodes[v]!.pin : 0);
       layer.sort((a, b) => pinOf(a) - pinOf(b) || index.get(a)! - index.get(b)!);
       order.set(layer, layerStart[r]);
@@ -736,20 +735,20 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
       if (twin) continue;
       const port = +edges[ei]!.port;
       let x = xs[EF[firstSeg[ei]!]!]! + EFD[firstSeg[ei]!]!;
-      let rank = RANK[EF[firstSeg[ei]!]!]!;
+      let atRank = RANK[EF[firstSeg[ei]!]!]!;
       for (let d = d0, end = d0 < 0 ? d0 : d0 + span[ei]! - 1; d < end; d++) {
         if (empty?.[RANK[d]!]) continue;
         pieces.from.push(x);
         pieces.to.push(xs[d]!);
-        pieces.rank.push(rank);
+        pieces.rank.push(atRank);
         pieces.lower.push(d);
         pieces.port.push(port);
         x = xs[d]!;
-        rank = RANK[d]!;
+        atRank = RANK[d]!;
       }
       pieces.from.push(x);
       pieces.to.push(xs[ET[lastSeg[ei]!]!]! + ETD[lastSeg[ei]!]!);
-      pieces.rank.push(rank);
+      pieces.rank.push(atRank);
       pieces.lower.push(-1);
       pieces.port.push(port);
     }
@@ -818,7 +817,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
       if (empty?.[r]) continue;
       let next = r + 1;
       room[r] = gapUnder[r]!;
-      while (next < maxRank && empty?.[next]) room[r]! += gapUnder[next++]!;
+      if (empty) while (next < maxRank && empty[next]) room[r]! += gapUnder[next++]!;
       below[r] = next;
     }
     for (let k = 0; k < pieces.from.length; k++)
@@ -962,8 +961,8 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
         e.labelY = top + hooks.floor((bandBottom[RANK[ln]!]! - top - e.labelH) / 2) + e.labelH / 2;
       }
     } else if (e.labelW > 0) {
-      e.labelX = (pts[0]! + pts[pts.length - 2]!) / 2;
-      e.labelY = (pts[1]! + pts[pts.length - 1]!) / 2;
+      e.labelX = (pts[0]! + pts.at(-2)!) / 2;
+      e.labelY = (pts[1]! + pts.at(-1)!) / 2;
     }
   }
 
@@ -1030,9 +1029,11 @@ function roomForEnds(
     const upper = below.get(a) ?? 0;
     const lower = above.get(b) ?? 0;
     let next = ra + 1;
-    while (next < rb && empty?.[next]) next++;
     let prev = rb - 1;
-    while (prev > ra && empty?.[prev]) prev--;
+    if (empty) {
+      while (next < rb && empty[next]) next++;
+      while (prev > ra && empty[prev]) prev--;
+    }
     if (next === rb) grow(ra, rb, upper + lower, ra);
     else {
       grow(ra, next, upper, ra);
@@ -1153,7 +1154,7 @@ export function orient(nodes: LNode[], edges: LEdge[]): void {
     stack.push(root);
     state[root] = 1;
     while (stack.length > 0) {
-      const v = stack[stack.length - 1]!;
+      const v = stack.at(-1)!;
       if (cursor[v]! < start[v + 1]!) {
         const e = edges[out[cursor[v]!++]!]!;
         const w = e.head;
@@ -1400,7 +1401,7 @@ function alignPorts(g: Graph, xs: Float64Array, empty: Uint8Array | undefined): 
         start ? 1 : 0
       );
       const at = start ? xs[ET[e]!]! + ETD[e]! : xs[EF[e]!]! + EFD[e]!;
-      if (to.length > 0 && at < to[to.length - 1]! + TWIN) break;
+      if (to.length > 0 && at < to.at(-1)! + TWIN) break;
       to.push(at);
     }
     if (to.length === 0 || to.length !== end - s) continue;
@@ -1661,15 +1662,14 @@ function settle(
             let together = j > 0 && room[k + j]! === 0;
             while (
               sum.length > 1 &&
-              (together ||
-                sum[sum.length - 2]! / count[count.length - 2]! >
-                  sum[sum.length - 1]! / count[count.length - 1]!)
+              (together || sum.at(-2)! / count.at(-2)! > sum.at(-1)! / count.at(-1)!)
             ) {
               together = false;
               const top = sum.pop()!;
               const pooled = count.pop()!;
-              sum[sum.length - 1]! += top;
-              count[count.length - 1]! += pooled;
+              const last = sum.length - 1;
+              sum[last]! += top;
+              count[last]! += pooled;
             }
           }
           const total = before;
@@ -1872,7 +1872,7 @@ function assignTracks(
   tall: Float64Array,
   M: LayoutMetrics
 ): void {
-  const { from, to, rank, track, levels, wide, port } = pieces;
+  const { from, to, rank: pieceRank, track, levels, wide, port } = pieces;
   // How near pieces of an edge with a port (D794) may come to another piece, across the flow,
   // and still count as apart: half a track pitch, where other pieces need only not overlap. Pairs
   // that far apart are compared too.
@@ -1885,9 +1885,9 @@ function assignTracks(
     // A piece of an edge with a port (D794) runs straight only when it is: one less than
     // `IN_LINE` across gets a track too, so that its route stays square (#1541).
     if (Math.abs(from[k]! - to[k]!) < (port[k] ? 1e-9 : IN_LINE)) continue;
-    const list = byRank.get(rank[k]!);
+    const list = byRank.get(pieceRank[k]!);
     if (list) list.push(k);
-    else byRank.set(rank[k]!, [k]);
+    else byRank.set(pieceRank[k]!, [k]);
   }
   if (byRank.size === 0) return;
   // The pieces are compared pair by pair, so where each begins and ends across the flow is worked out once.
@@ -2004,7 +2004,7 @@ function assignTracks(
     for (const at of sequence) {
       const k = list[at]!;
       let t = 0;
-      for (const i of above[at]! ?? []) if (track[list[i]!]! >= t) t = track[list[i]!]! + 1;
+      for (const i of above[at] ?? []) if (track[list[i]!]! >= t) t = track[list[i]!]! + 1;
       if (weighed) {
         taken.clear();
         for (const i of clashes[at]!) taken.add(track[list[i]!]!);
@@ -2510,7 +2510,7 @@ export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
   if (best === 0) return [0, declared];
   const bestOrder = order.slice();
   // Require improvements over both the grouped and ungrouped starting orders.
-  const start = Math.min(best, declared);
+  const startCount = Math.min(best, declared);
 
   const sweep = (down: boolean, biasRight: boolean): void => {
     const start = down ? predStart : succStart;
@@ -2645,7 +2645,7 @@ export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
       order.set(initial);
       settlePositions();
     }
-    let found = start;
+    let found = startCount;
     const foundOrder = initial.slice();
     for (let i = 0, stale = 0; stale < 4 && i < MAX_SWEEPS; i++, stale++) {
       sweep((i + attempt) % 2 === 0, i % 4 >= 2);

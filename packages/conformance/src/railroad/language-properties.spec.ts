@@ -43,9 +43,11 @@ function boundaries(doc: DocumentSnapshot): number[] {
     at.add(m.index + m[0].length);
   }
   const tokens = language.parse(doc.text, { keepTokens: true }).tokens;
-  for (let i = 0; tokens && i < tokens.length; i++) {
-    at.add(tokens.start[i]!);
-    at.add(tokens.end[i]!);
+  if (tokens) {
+    for (let i = 0; i < tokens.length; i++) {
+      at.add(tokens.start[i]!);
+      at.add(tokens.end[i]!);
+    }
   }
   return [...at].sort((a, b) => a - b);
 }

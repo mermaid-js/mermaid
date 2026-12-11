@@ -128,7 +128,9 @@ function sectionWidthOf(
 
 function envOf(ctx: KanbanLayoutContext): Env {
   const warnings: Warning[] = [];
-  const config = configLengths(ctx.config.kanban ?? {}, (w) => warnings.push(w));
+  const config = configLengths(ctx.config.kanban ?? {}, (w) => {
+    warnings.push(w);
+  });
   const convert = (px: number, axis: 'x' | 'y'): number => fromPx(ctx.units, px, axis);
   const { lengths, meta } = unitsOf(ctx.units);
   const sectionWidth = sectionWidthOf(ctx, lengths, config.sectionWidth, warnings);

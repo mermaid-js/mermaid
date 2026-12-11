@@ -36,7 +36,7 @@ declare const __MERMAID_BROWSER__: boolean | undefined;
  */
 export function unregisteredPluginHint(): string {
   const node =
-    !(typeof __MERMAID_BROWSER__ !== 'undefined' && __MERMAID_BROWSER__ === true) &&
+    !(typeof __MERMAID_BROWSER__ === 'boolean' && __MERMAID_BROWSER__) &&
     (globalThis as { process?: { versions?: { node?: unknown } } }).process?.versions?.node;
   return `
 To use a plugin's diagram, register it with registerExternalDiagrams${node ? ' or @mermaid-js/plugin-autoload' : ''}.`;

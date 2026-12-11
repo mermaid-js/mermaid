@@ -411,7 +411,7 @@ function stepYamlBody(
   plainWordEnd: number
 ): { readonly next: number; readonly atBodyStart: boolean; readonly plainWordEnd: number } {
   const { src, stack, w, probe } = st;
-  const mode = stack[stack.length - 1]!;
+  const mode = stack.at(-1)!;
   const hit = runMatchers(src, i, MODE_MATCHERS[mode]);
   if (!hit) {
     const end = codePointEnd(src, i);
@@ -449,7 +449,7 @@ function lexYamlBody(
     atBodyStart = step.atBodyStart;
     plainWordEnd = step.plainWordEnd;
   }
-  return i === bodyStart || plainWordEnd === src.length ? 'statements' : stack[stack.length - 1]!;
+  return i === bodyStart || plainWordEnd === src.length ? 'statements' : stack.at(-1)!;
 }
 
 /** Full token stream and `bodyStart` of a YAML diagram (from `from`, after front matter). */

@@ -736,7 +736,7 @@ class GanttParser {
     let id = '';
     if (!many) id = `task${++this.autoIds}`;
     else if (!tooMany) id = fields[0] ?? '';
-    const prev = this.tasks[this.tasks.length - 1];
+    const prev = this.tasks.at(-1);
     const section = this.sections.length - 1;
     let ast: string;
     if (tooMany) ast = this.statementId();
@@ -949,7 +949,7 @@ class GanttParser {
 
 /** v12's common DB: `setAccDescription` folds the blanks after each line break. */
 function description(text: string, title: boolean): string {
-  return title ? text : text.replace(/\n\s+/g, '\n');
+  return title ? text : text.replaceAll(/\n\s+/g, '\n');
 }
 
 /** v12 `mergeTokens`: lower case, split on blanks and commas, each token once, appended. */

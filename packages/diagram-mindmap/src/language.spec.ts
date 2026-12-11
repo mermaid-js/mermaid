@@ -74,7 +74,7 @@ describe('mindmap language facet', () => {
     const text = 'mindmap\n  root\n    a[A]\n    :::x  y\n    a\n    :::y\n    [no id]\n';
     const result = mindmapLanguage.parse(text, { keepTokens: true });
     expect(result.diagnostics).toEqual([]);
-    const kinds = [...result.tokens!.kind.slice(0, result.tokens!.length)];
+    const kinds = [...result.tokens!.kind.subarray(0, result.tokens!.length)];
     expect(kinds.map((k) => mindmapLanguage.categories[k])).not.toContain(undefined);
     expect(
       result.symbols.map((s) => [s.name, s.kind, s.role, text.slice(s.range.start, s.range.end)])

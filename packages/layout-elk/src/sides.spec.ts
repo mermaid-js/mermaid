@@ -97,9 +97,9 @@ describe('ELK layered: named sides become FIXED_SIDE ports (D503)', () => {
     const pts = e.points;
     expect(e.ports).toEqual({ source, target });
     expect(onSide(model, 'A', source, pts[0]!)).toBe(true);
-    expect(onSide(model, 'B', target, pts[pts.length - 1]!)).toBe(true);
+    expect(onSide(model, 'B', target, pts.at(-1)!)).toBe(true);
     expect(leaves(pts[0]!, pts[1]!, source)).toBe(true);
-    expect(leaves(pts[pts.length - 1]!, pts[pts.length - 2]!, target)).toBe(true);
+    expect(leaves(pts.at(-1)!, pts.at(-2)!, target)).toBe(true);
     expect(e.label && e.startLabel && e.endLabel).toBeTruthy();
     expect(validateLayout(g, model)).toEqual([]);
   });
@@ -113,7 +113,7 @@ describe('ELK layered: named sides become FIXED_SIDE ports (D503)', () => {
         const e = model.edges.get('e')!;
         const pts = e.points;
         if (sides.source) expect(onSide(model, 'A', side, pts[0]!)).toBe(true);
-        else expect(onSide(model, 'B', side, pts[pts.length - 1]!)).toBe(true);
+        else expect(onSide(model, 'B', side, pts.at(-1)!)).toBe(true);
         expect(e.ports[sides.source ? 'source' : 'target']).toBe(side);
         const built = toElkGraph(g, 'layered');
         const free = sides.source ? 'B' : 'A';
@@ -138,7 +138,7 @@ describe('ELK layered: named sides become FIXED_SIDE ports (D503)', () => {
     const r = model.edges.get('r')!.points;
     const b = model.edges.get('b')!.points;
     expect(l[0]).toMatchObject({ x: a.x - a.width / 2, y: top + 10 });
-    expect(r[r.length - 1]).toMatchObject({ x: a.x + a.width / 2, y: top + 10 });
+    expect(r.at(-1)).toMatchObject({ x: a.x + a.width / 2, y: top + 10 });
     expect(onSide(model, 'A', 'bottom', b[0]!)).toBe(true);
     expect(toElkGraph(g, 'layered').nodes.get('A')!.layoutOptions).toMatchObject({
       'elk.portConstraints': 'FIXED_POS',
@@ -311,7 +311,7 @@ describe('ELK layered: named sides become FIXED_SIDE ports (D503)', () => {
     const model = elkEngine('layered')(g);
     const into = model.edges.get('in')!.points;
     const g0 = model.groups.get('G')!;
-    expect(into[into.length - 1]!.x).toBeCloseTo(g0.x - g0.width / 2);
+    expect(into.at(-1)!.x).toBeCloseTo(g0.x - g0.width / 2);
     expect(onSide(model, 'X', 'right', model.edges.get('out')!.points[0]!)).toBe(true);
     expect(model.edges.get('in')!.ports.target).toBe('left');
     expect(validateLayout(g, model)).toEqual([]);
@@ -330,7 +330,7 @@ describe('ELK layered: named sides become FIXED_SIDE ports (D503)', () => {
     const s = model.edges.get('s')!;
     expect(s.ports).toEqual({ source: 'right', target: 'top' });
     expect(onSide(model, 'A', 'right', s.points[0]!)).toBe(true);
-    expect(onSide(model, 'A', 'top', s.points[s.points.length - 1]!)).toBe(true);
+    expect(onSide(model, 'A', 'top', s.points.at(-1)!)).toBe(true);
   });
 
   it('builds no port and no constraint for a graph without sides, or under another algorithm', () => {

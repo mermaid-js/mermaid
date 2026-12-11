@@ -76,7 +76,7 @@ export function typeSectionOwners(root?: string): Readonly<Record<string, string
  * a dash is camel-cased (`wardley-beta` → `wardleyBetaConfigDefaults`).
  */
 export function defaultsName(section: string): string {
-  return `${section.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}ConfigDefaults`;
+  return `${section.replaceAll(/-(\w)/g, (_, c: string) => c.toUpperCase())}ConfigDefaults`;
 }
 
 /** A plugin's schema fragment, workspace-relative to its package (D153). */
@@ -340,8 +340,8 @@ async function typesSource(root: RootSchema): Promise<string> {
 
 const cell = (text = '') =>
   text
-    .replace(/\s*\n\s*/g, ' ')
-    .replace(/\|/g, '\\|')
+    .replaceAll(/\s*\n\s*/g, ' ')
+    .replaceAll('|', '\\|')
     .trim();
 
 interface DocRow {
@@ -362,7 +362,7 @@ function typeOf(root: RootSchema, node: SchemaNode): string {
     return target.enum.map((v) => JSON.stringify(v)).join(' \\| ');
   }
   if (target.tsType !== undefined) {
-    return target.tsType.replace(/\|/g, '\\|');
+    return target.tsType.replaceAll('|', '\\|');
   }
   if (defName(target.$ref) !== undefined) {
     return 'object';
@@ -825,7 +825,7 @@ export async function generate(
       // A schema without the section (a spec's cut-down one) writes no defaults for it; the real
       // schema has every owner's section (generate.spec.ts).
       if (node === undefined) return [];
-      const typeName = root.$defs[defName(node.$ref) ?? '']?.title?.replace(/\s+/g, '');
+      const typeName = root.$defs[defName(node.$ref) ?? '']?.title?.replaceAll(/\s+/g, '');
       if (typeName === undefined) {
         throw new Error(`section ${section} must $ref a titled def`);
       }

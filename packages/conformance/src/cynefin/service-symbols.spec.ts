@@ -78,7 +78,7 @@ describe('cynefin definition, references, rename and folding through the service
         if (refs.length !== at.length || !refs.some((r) => r.start === first))
           fail(`${name}: ${refs.length} references for ${at.length} occurrences`);
         // The drawn block: the last one, holding exactly v12's items.
-        const last = mine[mine.length - 1]!;
+        const last = mine.at(-1)!;
         const span = { start: last.nameRange.start, end: last.range.end };
         if (!LINE_BREAK.test(text(doc, span))) continue;
         const fold = doc

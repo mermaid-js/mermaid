@@ -28,9 +28,9 @@ export function c4betaSources(): C4BetaSource[] {
 }
 
 /** A comment line before every line. */
-const commented = (src: string): string => src.replace(/^/gm, '%% c\n');
+const commented = (src: string): string => src.replaceAll(/^/gm, '%% c\n');
 /** Every line break a CRLF. */
-const crlf = (src: string): string => src.replace(/\n/g, '\r\n');
+const crlf = (src: string): string => src.replaceAll('\n', '\r\n');
 /** A directive after the first line, and front matter before the header. */
 const directive = (src: string): string => src.replace('\n', '\n%%{init: {}}%%\n');
 const frontMatter = (src: string): string => `---\ntitle: Front\n---\n${src}`;

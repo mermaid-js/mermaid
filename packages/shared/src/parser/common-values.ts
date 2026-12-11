@@ -62,7 +62,7 @@ const RE_MARKDOWN_STRING = /^(["'])`[^`]*`\1$/;
 /** `match[1].trim().replace(/[\t ]{2,}/gm, ' ')`: the one-line value. */
 export function oneLine(text: string): string {
   const t = text.trim();
-  return /[\t ]{2}/.test(t) ? t.replace(/[\t ]{2,}/g, ' ') : t;
+  return /[\t ]{2}/.test(t) ? t.replaceAll(/[\t ]{2,}/g, ' ') : t;
 }
 
 /** `title …`: the text after the keyword, trimmed, blank runs as one space. */
@@ -85,8 +85,8 @@ export function accDescrValue(image: string): string {
   if (image[j] === ':') return oneLine(image.slice(j + 1));
   const body = image.slice(image.indexOf('{', j) + 1, image.lastIndexOf('}'));
   return dropLineEnds(dropLineStarts(body))
-    .replace(/[\t ]{2,}/g, ' ')
-    .replace(/[\n\r]{2,}/g, '\n');
+    .replaceAll(/[\t ]{2,}/g, ' ')
+    .replaceAll(/[\n\r]{2,}/g, '\n');
 }
 
 /**

@@ -39,8 +39,10 @@ const STROKE_ONLY = [
 ];
 
 const without = (attrs: Attrs, names: readonly string[]): Mutable => {
-  const out: Mutable = { ...attrs };
-  for (const n of names) delete out[n as keyof Attrs];
+  const out: Mutable = {};
+  for (const key of Object.keys(attrs) as (keyof Attrs)[]) {
+    if (!names.includes(key)) (out as Record<string, unknown>)[key] = attrs[key];
+  }
   return out;
 };
 

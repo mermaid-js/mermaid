@@ -148,7 +148,7 @@ function randomProgram(seed: number): Program {
       if (rnd() < 0.3) a.y = n();
       if (rnd() < 0.2) a.fill = checkColor(text()) ?? 'none';
       if (rnd() < 0.2) a.transform = translate(n(), n());
-      return a as Attrs;
+      return a;
     };
     let depth = 0;
     const steps = 1 + Math.floor(rnd() * 40);
@@ -251,7 +251,7 @@ describe('data-ast off (R-PARSE-8)', () => {
     const on = run(streamWriter());
     const off = run(streamWriter({ dataAst: false }));
     expect(on.match(/ data-ast=/g)).toHaveLength(4);
-    expect(off).toBe(on.replace(/ data-ast="[^"]*"/g, ''));
+    expect(off).toBe(on.replaceAll(/ data-ast="[^"]*"/g, ''));
     expect(run(treeWriter({ dataAst: false }))).toBe(off);
   });
 

@@ -15,7 +15,7 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
 };
 
 export const asHostText = (source: string): string =>
-  source.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (whole, ref: string) => {
+  source.replaceAll(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (whole, ref: string) => {
     if (ref.startsWith('#')) {
       const code =
         ref[1] === 'x' || ref[1] === 'X' ? parseInt(ref.slice(2), 16) : Number(ref.slice(1));

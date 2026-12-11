@@ -30,5 +30,5 @@ export const NAMED_COLORS: ReadonlySet<string> = NAMES;
 
 /** Whether `word` (lower case) is a CSS named colour; `grey` spellings count as `gray`. */
 export function isNamedColor(word: string): boolean {
-  return NAMES.has(word.replace(/grey/g, 'gray'));
+  return NAMES.has(word.replaceAll('grey', 'gray'));
 }

@@ -15,7 +15,7 @@ export type C4LimitOptions = Partial<Pick<Limits, 'maxNodes' | 'maxEdges' | 'max
 /** A boundary's range runs to its `}`: its macro and arguments, where a cap is reported. */
 function opening(s: C4StatementNode): Range {
   const { start } = s.range;
-  return { start, end: s.args[s.args.length - 1]?.range.end ?? start + s.macro.length };
+  return { start, end: s.args.at(-1)?.range.end ?? start + s.macro.length };
 }
 
 /**
@@ -37,10 +37,12 @@ export function checkLimits(
   const rows: { depth: number; range: Range }[] = [];
   let nodes = 0;
   let edges = 0;
-  const open: { list: readonly C4StatementNode[]; next: number }[] = [
-    { list: statements, next: 0 },
-  ];
-  for (let top = open[0]; top; top = open[open.length - 1]) {
+  interface Open {
+    list: readonly C4StatementNode[];
+    next: number;
+  }
+  const open: Open[] = [{ list: statements, next: 0 }];
+  for (let top: Open | undefined = open[0]; top; top = open.at(-1)) {
     const s = top.list[top.next++];
     if (!s) {
       open.pop();

@@ -282,13 +282,13 @@ export function startServer(connection: Connection, options: ServerOptions = {})
    * diagnostics (D579). Rebuilds run one at a time; a change that arrives meanwhile goes to
    * the old service and is parsed again by the new one.
    */
+  const rebuild = async (rows: readonly FacetEntry[]): Promise<void> => {
+    facets = [...facets, ...rows];
+    service = await preloaded(facets);
+    for (const [uri, o] of open) update(uri, o.text, o.version, o.markdown);
+  };
   const addFacets = (rows: readonly FacetEntry[]): void => {
-    if (rows.length === 0) return;
-    rebuilt = rebuilt.then(async () => {
-      facets = [...facets, ...rows];
-      service = await preloaded(facets);
-      for (const [uri, o] of open) update(uri, o.text, o.version, o.markdown);
-    });
+    if (rows.length > 0) rebuilt = rebuilt.then(() => rebuild(rows));
   };
 
   /** The snapshot at `position` of the open document, and the offset in it. */

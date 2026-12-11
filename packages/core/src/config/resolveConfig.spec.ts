@@ -30,7 +30,11 @@ function resolve(
     sources.frontMatter,
     sources.directives,
     sources.pluginDefaults,
-    { warn: (w) => warnings.push(w) }
+    {
+      warn: (w) => {
+        warnings.push(w);
+      },
+    }
   );
   return { config, warnings };
 }
@@ -362,7 +366,7 @@ describe('diagram text is sanitised as in v12', () => {
     const frontMatter = JSON.parse(
       '{"__proto__": {"polluted": 1}, "flowchart": {"__proto__": {"polluted": 2}, "constructor": {"prototype": {"polluted": 3}}}, "themeVariables": {"__proto__": {"polluted": 4}}}'
     ) as ConfigInput;
-    const { config } = resolve({ frontMatter, initialize: frontMatter as MermaidConfig });
+    const { config } = resolve({ frontMatter, initialize: frontMatter });
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(Object.getPrototypeOf(config)).toBe(Object.prototype);
     expect(Object.hasOwn(config, '__proto__')).toBe(false);
@@ -631,7 +635,7 @@ describe('null in grid.placements (D879)', () => {
   it('turns a null coordinate of an entry into NaN, from text and from initialize()', () => {
     const fromText = resolveConfig(CORE_DEFAULTS, undefined, {
       grid: { placements: { A: { row: null, column: 1 }, B: [{ row: null }] } },
-    } as ConfigInput);
+    });
     expect(placements(fromText)).toEqual({ A: { row: NaN, column: 1 }, B: [{ row: NaN }] });
     const fromSite = resolveConfig(CORE_DEFAULTS, {
       grid: { placements: { A: { row: null } } },
@@ -642,8 +646,8 @@ describe('null in grid.placements (D879)', () => {
   it('lets a null in text over an initialize() value through, for the engine to reject', () => {
     const config = resolveConfig(
       CORE_DEFAULTS,
-      { grid: { placements: { A: { row: 1 } } } } as MermaidConfig,
-      { grid: { placements: { A: { row: null } } } } as ConfigInput
+      { grid: { placements: { A: { row: 1 } } } },
+      { grid: { placements: { A: { row: null } } } }
     );
     expect(placements(config)).toEqual({ A: { row: NaN } });
   });
@@ -659,7 +663,7 @@ describe('null in grid.placements (D879)', () => {
     const config = resolveConfig(CORE_DEFAULTS, undefined, {
       'grid.placements.x': null,
       grid: { 'placements.x': null, placements: { A: null } },
-    } as unknown as ConfigInput);
+    });
     expect(Object.keys(config)).not.toContain('grid.placements.x');
     expect((config as { grid?: unknown }).grid).toEqual({ placements: {} });
   });

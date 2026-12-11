@@ -36,8 +36,16 @@ describe('useMaxWidth', () => {
     expect(useMaxWidth(0, 'truthy')).toBe(false);
     expect(useMaxWidth(undefined, 'truthy')).toBe(true);
     const bad: unknown[] = [];
-    expect(useMaxWidth('no', 'boolean', false, (v) => bad.push(v))).toBe(false);
-    expect(useMaxWidth(undefined, 'boolean', true, (v) => bad.push(v))).toBe(true);
+    expect(
+      useMaxWidth('no', 'boolean', false, (v) => {
+        bad.push(v);
+      })
+    ).toBe(false);
+    expect(
+      useMaxWidth(undefined, 'boolean', true, (v) => {
+        bad.push(v);
+      })
+    ).toBe(true);
     expect(bad).toEqual(['no']);
   });
 });
@@ -46,7 +54,9 @@ describe('configRanges', () => {
   it('takes a number in range, drops any other set value for the default and warns', () => {
     const warnings: ConfigRangeWarning[] = [];
     const section = { a: '7', b: -1, c: 'wide', d: undefined, e: 2 };
-    const number = configRanges('pie', 'PIE_CONFIG_INVALID', section, (w) => warnings.push(w));
+    const number = configRanges('pie', 'PIE_CONFIG_INVALID', section, (w) => {
+      warnings.push(w);
+    });
     expect(number('a', 1, NON_NEGATIVE)).toBe(7);
     expect(number('b', 1, NON_NEGATIVE)).toBe(1);
     expect(number('c', 1)).toBe(1);
@@ -68,7 +78,15 @@ describe('configRanges', () => {
 
   it('names the key in the warning when asked, and reads no section as unset', () => {
     const warnings: ConfigRangeWarning[] = [];
-    const number = configRanges('xyChart', 'X', { w: null }, (w) => warnings.push(w), true);
+    const number = configRanges(
+      'xyChart',
+      'X',
+      { w: null },
+      (w) => {
+        warnings.push(w);
+      },
+      true
+    );
     expect(number('w', 5)).toBe(5);
     expect(warnings).toEqual([
       {
@@ -84,7 +102,9 @@ describe('configRanges', () => {
 describe('lengthReader', () => {
   it('takes a finite number at least min, nothing else, and warns when a set value is dropped', () => {
     const warnings: ConfigLengthWarning[] = [];
-    const length = lengthReader('GIT_CONFIG_IGNORED', (w) => warnings.push(w));
+    const length = lengthReader('GIT_CONFIG_IGNORED', (w) => {
+      warnings.push(w);
+    });
     expect(length(12, 8, 'gitGraph.padding')).toBe(12);
     expect(length(undefined, 8, 'gitGraph.padding')).toBe(8);
     expect(length('20', 8, 'gitGraph.padding')).toBe(8);

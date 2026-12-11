@@ -36,13 +36,8 @@ const lineOf = (outline: Attrs): Attrs => ({
 
 /** Points as the flat `[x0, y0, x1, y1, …]` a `points` attribute takes. */
 function flat(points: readonly Point[]): number[] {
-  const len = points.length;
-  const out = new Array<number>(len * 2);
-  for (let i = 0; i < len; i++) {
-    const p = points[i]!;
-    out[i * 2] = p.x;
-    out[i * 2 + 1] = p.y;
-  }
+  const out: number[] = [];
+  for (const p of points) out.push(p.x, p.y);
   return out;
 }
 

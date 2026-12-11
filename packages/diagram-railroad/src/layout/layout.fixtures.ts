@@ -6,7 +6,6 @@
  * Vite's `import.meta.glob` (Vitest runs it) reads the files, so the package needs no Node
  * types; this file is a spec helper and is not built (`tsconfig.build.json`).
  */
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import type { Diagnostic } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { Measurer } from '@mermaid-js/core/text';
@@ -47,7 +46,7 @@ export function context(
   measurer: Measurer = v12Measurer,
   theme: Theme = plainTheme
 ): RailroadLayoutContext {
-  return { config: { railroad: section } as unknown as ResolvedConfig, measurer, theme };
+  return { config: { railroad: section }, measurer, theme };
 }
 
 /** `path` in v12's `PathBuilder` format (`M x y L x y A r r 0 0 sweep x y`). */

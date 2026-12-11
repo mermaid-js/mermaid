@@ -308,7 +308,7 @@ const BLANKS = /[ \t]/g;
  * core change.
  */
 const literal = (text: string): string =>
-  text.replace(MARKUP, (m) => ESCAPES[m] ?? m).replace(BLANKS, '\u00a0');
+  text.replaceAll(MARKUP, (m) => ESCAPES[m] ?? m).replaceAll(BLANKS, '\u00a0');
 
 /**
  * The data as one left-aligned label in mono: each source line laid out on its own, as written
@@ -491,8 +491,8 @@ function underRow(s: Rect, t: Rect, from: number, to: number, channel: number): 
 
 /** v12's arrowhead (`0 0, 10 3.5, 0 7`, tip at the line's end) along the last segment. */
 function headOf(points: readonly Point[]): [Point, Point, Point] {
-  const tip = points[points.length - 1] as Point;
-  const from = points[points.length - 2] ?? tip;
+  const tip = points.at(-1) as Point;
+  const from = points.at(-2) ?? tip;
   const dx = tip.x - from.x;
   const dy = tip.y - from.y;
   const length = Math.hypot(dx, dy);

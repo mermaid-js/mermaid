@@ -361,37 +361,37 @@ function routePenalties(sum: DistanceSum, view: EdgeView, ends: RouteEnds): void
   }
 }
 
-const EAST: readonly Orientation[] = [
+const EAST: ReadonlySet<Orientation> = new Set([
   Orientation.BottomRight,
   Orientation.Right,
   Orientation.TopRight,
-];
-const WEST: readonly Orientation[] = [
+]);
+const WEST: ReadonlySet<Orientation> = new Set([
   Orientation.BottomLeft,
   Orientation.Left,
   Orientation.TopLeft,
-];
+]);
 
 /** The column index at the far end of `e` from `table`. */
 function otherColumnIndex(e: Edge, table: Node): number {
   return (e.from === table ? e.toTableColumnIndex : e.fromTableColumnIndex) as number;
 }
 
-const TABLE_ABOVE: readonly Orientation[] = [
+const TABLE_ABOVE: ReadonlySet<Orientation> = new Set([
   Orientation.TopRight,
   Orientation.Top,
   Orientation.TopLeft,
-];
-const TABLE_BELOW: readonly Orientation[] = [
+]);
+const TABLE_BELOW: ReadonlySet<Orientation> = new Set([
   Orientation.BottomRight,
   Orientation.Bottom,
   Orientation.BottomLeft,
-];
+]);
 
 /** The two table edges run to the same side, so their columns can cross. */
 function onSameSide(edgeDir: Orientation, otherEdgeDirection: Orientation): boolean {
-  if (EAST.includes(edgeDir)) return EAST.includes(otherEdgeDirection);
-  return WEST.includes(edgeDir) && WEST.includes(otherEdgeDirection);
+  if (EAST.has(edgeDir)) return EAST.has(otherEdgeDirection);
+  return WEST.has(edgeDir) && WEST.has(otherEdgeDirection);
 }
 
 /**
@@ -399,8 +399,8 @@ function onSameSide(edgeDir: Orientation, otherEdgeDirection: Orientation): bool
  * when that table is below, lower when it is above.
  */
 function columnsCross(directionToOther: Orientation, otherIndex: number, columnIndex: number) {
-  if (TABLE_ABOVE.includes(directionToOther)) return otherIndex < columnIndex;
-  if (TABLE_BELOW.includes(directionToOther)) return otherIndex > columnIndex;
+  if (TABLE_ABOVE.has(directionToOther)) return otherIndex < columnIndex;
+  if (TABLE_BELOW.has(directionToOther)) return otherIndex > columnIndex;
   return false;
 }
 

@@ -66,7 +66,8 @@ describe('quadrant language facet: parse, categories, namespaces', () => {
 
   it('gives every token of the parse a category', () => {
     const { tokens } = quadrantLanguage.parse(text, { keepTokens: true });
-    const named = [...tokens!.kind.slice(0, tokens!.length)].map(
+    const named = Array.from(
+      tokens!.kind.slice(0, tokens!.length),
       (k) => quadrantLanguage.categories[k]
     );
     expect(named).not.toContain(undefined);

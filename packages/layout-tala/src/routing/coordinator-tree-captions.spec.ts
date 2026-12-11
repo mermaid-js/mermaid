@@ -52,7 +52,7 @@ function routeOf(edge: Edge, points: [number, number][]): Route {
     gEdge: edge,
     ovgNodes: [center(edge.from), ...inner, center(edge.to)],
     fromPort: { ...(inner[0] as OVGNode).point },
-    toPort: { ...(inner[inner.length - 1] as OVGNode).point },
+    toPort: { ...(inner.at(-1) as OVGNode).point },
   };
 }
 

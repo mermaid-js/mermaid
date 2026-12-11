@@ -47,7 +47,7 @@ export const lowerCode = (c: number): number => (c >= 65 && c <= 90 ? c + 32 : c
  * takes its `#` or `;`: v12's `encodeEntities` placeholders (`ﬂ°name¶ß`), which hold neither.
  */
 export function entityPlaceholders(text: string): string {
-  return text.includes('#') ? text.replace(/#(\w+);/g, (_, name: string) => `ﬂ${name}¶`) : text;
+  return text.includes('#') ? text.replaceAll(/#(\w+);/g, (_, name: string) => `ﬂ${name}¶`) : text;
 }
 
 /**
@@ -57,7 +57,7 @@ export function entityPlaceholders(text: string): string {
  * ({@link entityPlaceholders}).
  */
 export function lexerText(text: string): string {
-  return entityPlaceholders(text.includes('\r') ? text.replace(/\r/g, '\n') : text);
+  return entityPlaceholders(text.includes('\r') ? text.replaceAll('\r', '\n') : text);
 }
 
 /** One lex. Offsets are into {@link text}, v12's text; {@link emit} maps them to the source. */

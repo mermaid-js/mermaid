@@ -47,7 +47,7 @@ export async function draw(src: string, options: DrawOptions = {}): Promise<Draw
   const pre = preprocess(src);
   const resolved = resolveConfig(CORE_DEFAULTS, {}, pre.frontMatter?.config, [], {
     er: ER_DEFAULTS,
-  } as never);
+  });
   const { px, tweak, ...section } = options;
   const config = {
     ...resolved,

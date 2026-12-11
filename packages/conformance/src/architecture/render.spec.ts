@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
 import {
@@ -230,7 +229,7 @@ describe('architecture render properties over the parsed corpus', () => {
 describe('architecture AST round-trip over the parsed corpus (R-PARSE-8, D508)', () => {
   it('maps each service, junction, group and edge to exactly one element, and nothing else has data-ast', () => {
     for (const c of cases) {
-      const index = astIndex(c.r.ast as AstNode);
+      const index = astIndex(c.r.ast);
       const seen = new Map<string, number>();
       for (const el of c.tree.find((n, t) => t.getAttr(n, 'data-ast') !== undefined)) {
         const id = c.tree.getAttr(el, 'data-ast')!;

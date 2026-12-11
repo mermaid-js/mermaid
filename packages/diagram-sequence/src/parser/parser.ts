@@ -326,7 +326,7 @@ class SequenceParser extends TokenRules {
 
   /** Where the current statement's AST node goes. */
   private get body(): SequenceStatementNode[] {
-    return this.frames[this.frames.length - 1]?.body ?? this.children;
+    return this.frames.at(-1)?.body ?? this.children;
   }
 
   /** A message: `A->>B: text`, with `+`, `-` or `()` around the arrow. */
@@ -558,12 +558,12 @@ class SequenceParser extends TokenRules {
       this.i++;
       last = this.expect(ACC_DESCR_VALUE);
       type = 'AccDescr';
-      text = this.raw(last).trim().replace(/\n\s+/g, '\n');
+      text = this.raw(last).trim().replaceAll(/\n\s+/g, '\n');
       db.accDescr = text;
     } else {
       this.i++;
       type = 'AccDescr';
-      text = this.raw(from).trim().replace(/\n\s+/g, '\n');
+      text = this.raw(from).trim().replaceAll(/\n\s+/g, '\n');
       db.accDescr = text;
     }
     const range = this.range(from, last);
@@ -696,7 +696,7 @@ class SequenceParser extends TokenRules {
   private section(from: number): void {
     const { st, db } = this;
     const k = this.kind();
-    const frame = this.frames[this.frames.length - 1];
+    const frame = this.frames.at(-1);
     const fragment = frame?.fragment;
     if (!frame || !fragment || SECTION_OF[fragment.fragment] !== k) {
       const name = SECTION_NAMES[k] ?? '';
@@ -823,7 +823,7 @@ class SequenceParser extends TokenRules {
   private document(): void {
     const { frames, st, src } = this;
     for (;;) {
-      const frame = frames[frames.length - 1];
+      const frame = frames.at(-1);
       const inBox = frame?.keyword === T.Box;
       this.tested(this.expected(frame));
       const k = this.kind();

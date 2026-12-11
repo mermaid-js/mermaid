@@ -69,7 +69,7 @@ for (const c of checks) {
     log(`  ✔ ${c.name}${detail ? `: ${detail}` : ''}`);
   } catch (e) {
     failures.push(c.name);
-    log(`  ✘ ${c.name}\n${(e as Error).message.replace(/^/gm, '    ')}`);
+    log(`  ✘ ${c.name}\n${(e as Error).message.replaceAll(/^/gm, '    ')}`);
   }
 }
 if (failures.length > 0) {

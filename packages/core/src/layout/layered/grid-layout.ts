@@ -81,7 +81,9 @@ export function onGrid(
         fixed[i] ? xs[v]! + dx[e]! : Math.min(Math.max(want(e), lo), hi)
       );
       spreadOnGrid(at, fixed, lo, hi, pitch, grid);
-      ends.forEach((e, i) => (dx[e] = at[i]! - xs[v]!));
+      ends.forEach((e, i) => {
+        dx[e] = at[i]! - xs[v]!;
+      });
     }
   }
   return labelAt;

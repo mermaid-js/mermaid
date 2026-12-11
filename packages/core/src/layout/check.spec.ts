@@ -146,9 +146,15 @@ describe('checkGraph', () => {
     const g = { ...graph([edge('e1', 'a', 'b'), edge('e2', 'x', 'b')]), groups: [group('g')] };
     expect(() =>
       checkGraph(g, {
-        node: (n) => seen.push(`node ${n.id}`),
-        group: (x) => seen.push(`group ${x.id}`),
-        edge: (e) => seen.push(`edge ${e.id}`),
+        node: (n) => {
+          seen.push(`node ${n.id}`);
+        },
+        group: (x) => {
+          seen.push(`group ${x.id}`);
+        },
+        edge: (e) => {
+          seen.push(`edge ${e.id}`);
+        },
       })
     ).toThrow("edge 'e2' has unknown source");
     expect(seen).toEqual(['node a', 'node b', 'group g', 'edge e1']);

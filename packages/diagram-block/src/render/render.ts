@@ -122,7 +122,7 @@ function nodeClass(block: Block): string {
   let any = false;
   for (const entry of block.classes)
     for (const name of entry.split(/\s+/)) {
-      const c = name.replace(/[^\w-]/g, '');
+      const c = name.replaceAll(/[^\w-]/g, '');
       if (c) {
         out += ' ' + c;
         any = true;

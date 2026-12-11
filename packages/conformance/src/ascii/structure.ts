@@ -134,7 +134,7 @@ export function readStructure(text: string, charset: Charset, expected: Expected
   d.markBoxes(boxes);
   // The ASCII charset draws a markdown bullet as `-`.
   const squash = (s: string) =>
-    (charset === 'ascii' ? s.replace(/•/g, '-') : s).replace(/\s+/g, '');
+    (charset === 'ascii' ? s.replaceAll('•', '-') : s).replaceAll(/\s+/g, '');
   const missingNodes = expected.nodes.filter(
     (label) => !boxes.some((b) => squash(b.lines.join('')) === squash(label))
   );
@@ -142,16 +142,16 @@ export function readStructure(text: string, charset: Charset, expected: Expected
     // A title on a border first: an edge label may be the same text (`A -- Lane --> B`).
     for (const line of t.split('\n')) {
       const want = line.trim();
-      if (want && !d.find(want, TEXT, true)) d.find(want, TEXT);
+      if (want && !d.claimText(want, TEXT, true)) d.claimText(want, TEXT);
     }
   }
   // A label line as drawn, else its words: v13 may wrap a label where mermaid-ascii does not.
   // Lines first, so that labels sharing words (`a **b**` and `` `a **b**` ``) find their own.
   const lines = expected.edgeLabels.flatMap((label) => label.split('\n').map((l) => l.trim()));
-  const notFound = lines.filter((line) => line && !d.find(line, WILD));
+  const notFound = lines.filter((line) => line && !d.claimText(line, WILD));
   const missingEdgeLabels = notFound
     .flatMap((line) => line.split(/\s+/).filter(Boolean))
-    .filter((word) => !d.find(word, WILD));
+    .filter((word) => !d.claimText(word, WILD));
   const { heads, dangling } = d.traceLines();
   return { boxes, heads, missingNodes, missingEdgeLabels, dangling };
 }
@@ -194,8 +194,8 @@ class Drawing {
     if (arms && this.charset === 'ascii' && LETTERS.has(c)) {
       const l = this.at(x - 1, y);
       const r = this.at(x + 1, y);
-      // A vertical glyph a line runs into from above or below is a line, whatever sits beside
-      // it (two heads side by side read `vv`).
+      // A vertical glyph a line runs into from above or below is a line, whatever sits
+      // beside it (two heads side by side read `vv`).
       const joined =
         arms === V &&
         ((this.table.get(this.at(x, y - 1) ?? '') ?? 0) & DOWN ||
@@ -321,7 +321,7 @@ class Drawing {
    * Marks the first free occurrence of `needle` (outside node boxes) as `mark`; with `titled`,
    * only one `maskTitle` found on a horizontal line.
    */
-  find(needle: string, mark: typeof TEXT | typeof WILD, titled = false): boolean {
+  claimText(needle: string, mark: typeof TEXT | typeof WILD, titled = false): boolean {
     const want = toGrid(needle)[0]!;
     if (want.length === 0) return true;
     for (let y = 0; y < this.grid.length; y++) {
@@ -359,8 +359,10 @@ class Drawing {
     // A label line is centred in its block: the spaces padding it join the line too.
     let from = x;
     let to = x + length - 1;
-    for (let i = 0; mark === WILD && i < PAD && row[from - 1] === ' '; i++) from--;
-    for (let i = 0; mark === WILD && i < PAD && row[to + 1] === ' '; i++) to++;
+    if (mark === WILD) {
+      for (let i = 0; i < PAD && row[from - 1] === ' '; i++) from--;
+      for (let i = 0; i < PAD && row[to + 1] === ' '; i++) to++;
+    }
     for (let i = from; i <= to; i++) if (kind[i] !== BORDER) kind[i] = mark;
     if (mark === TEXT) for (let i = x; i < x + length; i++) this.titles.add(`${y},${i}`);
   }

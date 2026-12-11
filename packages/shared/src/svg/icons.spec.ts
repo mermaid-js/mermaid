@@ -55,7 +55,16 @@ describe('warnIconsNotRendered', () => {
       'mdi:9',
       'mdi:10',
     ];
-    warnIconsNotRendered(many, 'ICON_NOT_RENDERED', { warn: (w) => warnings.push(w) }, (l) => l);
+    warnIconsNotRendered(
+      many,
+      'ICON_NOT_RENDERED',
+      {
+        warn: (w) => {
+          warnings.push(w);
+        },
+      },
+      (l) => l
+    );
     expect(warnings).toHaveLength(1);
     expect(warnings[0]!.code).toBe('ICON_NOT_RENDERED');
     expect(warnings[0]!.message).toContain('"mdi:one"');
@@ -71,7 +80,16 @@ describe('warnIconsNotRendered', () => {
     warnIconsNotRendered(
       ['mdi:fire'],
       'ICON_NOT_RENDERED',
-      { warn: (w) => direct.push(w), inline: { warn: (w) => inline.push(w) } },
+      {
+        warn: (w) => {
+          direct.push(w);
+        },
+        inline: {
+          warn: (w) => {
+            inline.push(w);
+          },
+        },
+      },
       (list) => `Missing: ${list}`
     );
     expect(direct).toEqual([]);

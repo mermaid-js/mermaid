@@ -28,10 +28,10 @@ export function draw(src: string, options: DrawOptions = {}): Drawn {
   const directives = pre.directives.flatMap((d) => (d.kind === 'init' ? [d.args] : []));
   const resolved = resolveConfig(
     CORE_DEFAULTS,
-    (packet ? { packet } : {}) as never,
-    pre.frontMatter?.config as never,
+    packet ? { packet } : {},
+    pre.frontMatter?.config,
     directives as never,
-    { packet: packetConfigDefaults } as never
+    { packet: packetConfigDefaults }
   );
   const config = {
     ...resolved,

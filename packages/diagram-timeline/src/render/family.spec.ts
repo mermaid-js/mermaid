@@ -257,7 +257,8 @@ describe('label markup (D710, D711)', () => {
   const textOf = (svg: string, ast: string) =>
     new RegExp(`<text data-id="${ast}"[^>]*>(.*?)</text>`).exec(svg)![1]!;
   // A label's runs without the line positions.
-  const runs = (svg: string, ast: string) => textOf(svg, ast).replace(/ x="[^"]*" y="[^"]*"/g, '');
+  const runs = (svg: string, ast: string) =>
+    textOf(svg, ast).replaceAll(/ x="[^"]*" y="[^"]*"/g, '');
 
   it('draws <b>, <i> and <u> in sections, periods, events and the title; <br> breaks', async () => {
     const m = fx.timeline(['a <b>bold</b> c', ['a <i>it</i> c<br>next', 'a <u>u</u> &amp; c']], {

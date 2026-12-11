@@ -356,7 +356,11 @@ describe('plugin manifests (R-PLUG-3, DESIGN §12.1)', () => {
   it('registers a diagram by manifest: formats without loading, entry on first use', async () => {
     const m = createMermaid();
     let loads = 0;
-    await m.registerExternalDiagrams([tinypie(() => loads++)]);
+    await m.registerExternalDiagrams([
+      tinypie(() => {
+        loads++;
+      }),
+    ]);
     expect(m.supportsFormat('tinypie', 'ascii')).toBe(true);
     expect(m.supportsFormat('tinypie', 'svg')).toBe(true);
     expect(m.detectType('tinypie\n  "a": 1')).toBe('tinypie');

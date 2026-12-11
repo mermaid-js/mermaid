@@ -136,13 +136,13 @@ flowchart TD
 | A relative import stays inside its package. | A package is used through its public entries. Reaching into another package's `src` would bypass them. |
 | In a diagram package, code that the `./language` entry reaches (`src/parser/`, `src/facet/`, `src/language.ts`) never imports the layout, the renderer or the plugin object. | An editor needs the parser, not the renderer. This keeps the editor bundle small. |
 
-The ESLint rule `mermaid/import-boundaries` in [`tools/eslint-plugin/index.ts`](../../../tools/eslint-plugin/index.ts) enforces every row of this table. A forbidden import is a lint error, with the reason in the message.
+The lint rule `mermaid/import-boundaries` in [`tools/eslint-plugin/index.ts`](../../../tools/eslint-plugin/index.ts) enforces every row of this table. A forbidden import is a lint error, with the reason in the message.
 
 The optional packages (`plugin-*`, `layout-elk`, `layout-tala`) build on core's types and are registered by the application, so nothing in the four packages above imports them.
 
 ## No DOM, no clock, no global config
 
-`core`, `shared` and every `diagram-*` package follow four restrictions. ESLint enforces each of them ([`eslint.config.js`](../../../eslint.config.js)).
+`core`, `shared` and every `diagram-*` package follow four restrictions. oxlint enforces each of them ([`oxlint.config.ts`](../../../oxlint.config.ts)).
 
 - **No DOM.** The code uses no browser global such as `document` or `window`, and no `node:` module. What it needs from its environment arrives as a parameter.
 - **No clock.** The code never calls `Date.now()` or `new Date()` without arguments. A diagram that needs the current time, such as a Gantt chart with a `today` marker, reads `ctx.now`. The `mermaid` API reads the clock once per call, or takes the instant from `RenderOptions.now`.

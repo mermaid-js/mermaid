@@ -89,7 +89,7 @@ function symbolTokens(list: readonly Occurrence[], declaredOnly: boolean): Seman
     // A quoted name is one token with its quotes, as the lexer has it (#199).
     const q = o.quote?.length ?? 0;
     const range = q === 0 ? o.range : { start: o.range.start - q, end: o.range.end + q };
-    const last = out[out.length - 1];
+    const last = out.at(-1);
     if (last && last.range.end > range.start) continue;
     // Typed by what the name denotes: an edge to a subgraph id is a subgraph.
     out.push({ range, type: BY_SYMBOL[(def ?? o).kind] ?? 'variable', modifiers });

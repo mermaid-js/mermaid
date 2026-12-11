@@ -304,7 +304,7 @@ class C4BetaParser extends OffsetTokenParser {
     }
     if (this.open.length === depth && end > this.i && this.kind(end - 1) === BETA.Lbrace) {
       // Its elements join the body they sit in, so no relation to one is reported unknown.
-      this.open.push({ list: this.open[this.open.length - 1]?.list ?? this.children });
+      this.open.push({ list: this.open.at(-1)?.list ?? this.children });
     }
     this.i = end;
   }
@@ -375,7 +375,7 @@ class C4BetaParser extends OffsetTokenParser {
   private unquote(j: number): string {
     return this.raw(j)
       .slice(1, -1)
-      .replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c));
+      .replaceAll(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c));
   }
 
   private quoted(hint: string): string {
@@ -383,7 +383,7 @@ class C4BetaParser extends OffsetTokenParser {
   }
 
   private place(node: C4BetaStatementNode): void {
-    const frame = this.open[this.open.length - 1];
+    const frame = this.open.at(-1);
     (frame ? frame.list : this.children).push(node);
   }
 

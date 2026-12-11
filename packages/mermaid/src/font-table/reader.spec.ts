@@ -142,12 +142,13 @@ describe('gvar bounds', () => {
 
   it('rejects tuples whose data does not hold their deltas, quickly', () => {
     // knsv's crafted font: many tuples of size 0 over one copy of the deltas of 60,000 points.
+    const zeros = Array.from({ length: 60004 }, () => 0);
     const glyph: VarGlyph = {
       points: 60000,
       sharedData: true,
       tuples: Array.from({ length: 1000 }, () => ({
         points: 'all' as const,
-        xs: new Array<number>(60004).fill(0),
+        xs: zeros,
         size: 0,
       })),
     };

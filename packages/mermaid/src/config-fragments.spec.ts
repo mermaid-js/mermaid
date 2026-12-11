@@ -206,7 +206,9 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
     const engineFor =
       (name: string): LayoutEngine =>
       (graph, ctx) => {
-        log.push(`${name}:${String((ctx?.config as { lattice?: { gap?: number } }).lattice?.gap)}`);
+        log.push(
+          `${name}:${String((ctx?.config as { lattice?: { gap?: number } } | undefined)?.lattice?.gap)}`
+        );
         return layered(graph, ctx);
       };
     const loaders = names.map((name) => ({

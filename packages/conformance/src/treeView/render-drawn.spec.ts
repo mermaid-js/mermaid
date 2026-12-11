@@ -29,15 +29,14 @@ const LITERAL = { output: { cssVariables: false } } as const;
 const classOf = (tree: SvgView, n: SvgElement): string => tree.getAttr(n, 'class') ?? '';
 const byClass = (tree: SvgView, cls: string): SvgElement[] =>
   tree.find((n, t) => classOf(t, n).split(' ').includes(cls));
-const textOf = (tree: SvgView, n: SvgElement): string =>
-  n.children.map((c) => c.text ?? textOf(tree, c)).join('');
+const textOf = (n: SvgElement): string => n.children.map((c) => c.text ?? textOf(c)).join('');
 const attr = (tree: SvgView, n: SvgElement, name: string): string | undefined =>
   tree.getAttr(n, name);
 const codes = (r: { warnings: readonly { code: string }[] }) => r.warnings.map((w) => w.code);
 
 async function render(source: string, config: MermaidConfig = {}, api?: Mermaid) {
   const m = api ?? (await treeViewApi());
-  const result = await m.render('x', source, { config: { ...LITERAL, ...config } as never });
+  const result = await m.render('x', source, { config: { ...LITERAL, ...config } });
   return { ...result, tree: parseSvg(result.svg) };
 }
 
@@ -47,7 +46,7 @@ function drawingOrder(tree: SvgView): string[] {
   return tree.children(view).map((n) => {
     if (tree.tag(n) === 'line') return `line ${attr(tree, n, 'data-id') ?? '-'}`;
     const label = tree.children(n).find((k) => classOf(tree, k).startsWith('treeView-node-label'));
-    return `g ${textOf(tree, label!)}`;
+    return `g ${textOf(label!)}`;
   });
 }
 
@@ -58,7 +57,7 @@ function row(tree: SvgView, name: string): SvgElement {
     .find((n) =>
       tree
         .children(n)
-        .some((k) => classOf(tree, k).startsWith('treeView-node-label') && textOf(tree, k) === name)
+        .some((k) => classOf(tree, k).startsWith('treeView-node-label') && textOf(k) === name)
     );
   if (!g) throw new Error(`no row ${name}`);
   return g;
@@ -117,10 +116,10 @@ describe('treeView render: structure', () => {
     expect(attr(tree, dir!, 'font-size')).toBe('16');
     expect(attr(tree, dir!, 'dominant-baseline')).toBe('middle');
     const descriptions = byClass(tree, 'treeView-node-description');
-    expect(descriptions.map((d) => textOf(tree, d))).toEqual(['entry  point', 'read  me']);
+    expect(descriptions.map((d) => textOf(d))).toEqual(['entry  point', 'read  me']);
     expect(descriptions.map((d) => attr(tree, d, 'font-style'))).toEqual(['italic', 'italic']);
     expect(new Set(descriptions.map((d) => attr(tree, d, 'x'))).size).toBe(1);
-    const file = byClass(tree, 'treeView-node-label').find((n) => textOf(tree, n) === 'util.ts')!;
+    const file = byClass(tree, 'treeView-node-label').find((n) => textOf(n) === 'util.ts')!;
     expect(attr(tree, file, 'font-weight')).toBeUndefined();
   });
 
@@ -135,13 +134,13 @@ describe('treeView render: structure', () => {
       // Entity codes are drawn as their characters (D563). A name follows the label rule
       // (#1368): `<br>` is a line break (its empty first line drawn as a blank); a tag outside
       // the drawn set (`<script>`) is text, as written (#1440); the rest is drawn as written.
-      expect(labels.map((l) => textOf(tree, l))).toEqual(
+      expect(labels.map((l) => textOf(l))).toEqual(
         name === 'plain-text'
           ? ['/', '<script>alert(1)</script>', 'a & b', ' x', 'fa:fa-car', 'javascript:alert(1)']
           : ['/', ...model.nodes.map((n) => decodeEntities(n.name))]
       );
       for (const l of labels) expect(attr(tree, l, 'xml:space')).toBe('preserve');
-      const descriptions = byClass(tree, 'treeView-node-description').map((d) => textOf(tree, d));
+      const descriptions = byClass(tree, 'treeView-node-description').map((d) => textOf(d));
       expect(descriptions).toEqual(
         model.nodes.flatMap((n) =>
           n.description === undefined ? [] : decodeEntities(n.description)
@@ -313,9 +312,9 @@ describe('treeView render: icons (D485, D486, D299)', () => {
       if (!label) continue;
       const icon = parts.find((k) => classOf(tree, k) === 'treeView-node-icon');
       const drawn = icon && tree.children(icon)[0]!;
-      out[textOf(tree, label)] = !drawn
+      out[textOf(label)] = !drawn
         ? '-'
-        : tree.tag(drawn) === 'g' && textOf(tree, drawn) === '?'
+        : tree.tag(drawn) === 'g' && textOf(drawn) === '?'
           ? '?'
           : tree.tag(drawn) === 'path'
             ? attr(tree, drawn, 'fill-rule') === 'evenodd'
@@ -377,11 +376,7 @@ describe('treeView render: icons (D485, D486, D299)', () => {
     });
     const x = (name: string) =>
       Number(
-        attr(
-          r.tree,
-          byClass(r.tree, 'treeView-node-label').find((l) => textOf(r.tree, l) === name)!,
-          'x'
-        )
+        attr(r.tree, byClass(r.tree, 'treeView-node-label').find((l) => textOf(l) === name)!, 'x')
       );
     // 14 px icon + 4 px gap before an icon's label, none before the others'.
     expect(x('pinned.ts') - x('constructor')).toBe(18);

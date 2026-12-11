@@ -376,7 +376,7 @@ describe('venn layout parity with venn.js 2.0.0 (D411, D412)', () => {
       const diff = compare(layout, v12);
       if (diff.circle > 1e-6 || diff.point > 1e-6 || diff.problems.length > 0)
         failures.push(
-          `${src.replace(/\n/g, ' ')}: circle ${diff.circle}; ${diff.problems.join('; ')}`
+          `${src.replaceAll('\n', ' ')}: circle ${diff.circle}; ${diff.problems.join('; ')}`
         );
     }
     expect(mds).toBe(60);

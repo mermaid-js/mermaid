@@ -344,8 +344,12 @@ function compoundNodes(
     const p = index.get(id);
     return p !== undefined && p >= nodeCount ? p : -1;
   };
-  graph.nodes.forEach((n, i) => (cnodes[i]!.parent = parentOf(n.parent)));
-  graph.groups.forEach((g, j) => (cnodes[nodeCount + j]!.parent = parentOf(g.parent)));
+  graph.nodes.forEach((n, i) => {
+    cnodes[i]!.parent = parentOf(n.parent);
+  });
+  graph.groups.forEach((g, j) => {
+    cnodes[nodeCount + j]!.parent = parentOf(g.parent);
+  });
   return { cnodes, index, bands };
 }
 
@@ -508,7 +512,7 @@ function run(
     // border into the member's top (compound.ts), whatever side the ends lie nearest.
     const own = hooks?.isOwnEdge(cnodes, src, dst) === true;
     const source = own ? 'top' : sideOf(boxes[src]!, points[0], flowEnd(rootDir));
-    const target = own ? 'top' : sideOf(boxes[dst]!, points[points.length - 1], flowStart(rootDir));
+    const target = own ? 'top' : sideOf(boxes[dst]!, points.at(-1), flowStart(rootDir));
     const model: LayoutModelEdge = {
       points: hooks ? hooks.ontoCells(points, source, target) : points,
       ports: { source, target },

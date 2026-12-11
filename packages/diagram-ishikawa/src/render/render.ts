@@ -238,9 +238,7 @@ function label(w: SvgWriter, p: PlacedLabel, attrs: Attrs, box: LabelBox = p.tex
 /** The `<svg>` root with its title (R-A11Y-1, D133, D492). */
 function openRoot(model: IshikawaModel, { w, layout }: Scene, ctx: IshikawaRenderContext): void {
   const { theme, config } = ctx;
-  const maxWidth = ishikawaUseMaxWidth(
-    config.ishikawa as Readonly<Record<string, unknown>> | undefined
-  );
+  const maxWidth = ishikawaUseMaxWidth(config.ishikawa);
   const title =
     plainTitle(model.title) ?? (layout.head && plainLabel(layout.head.label.text.lines));
   // Read before the root style is written, so it declares its alias.

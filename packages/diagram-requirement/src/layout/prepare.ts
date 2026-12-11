@@ -270,7 +270,9 @@ function cellBoxView(of: BoxOf, { font, measure, styleOf }: BoxEnv, units: UnitP
   let widest = 0;
   for (const [, l] of head) widest = Math.max(widest, l.width);
   for (const [, l, cuts] of body)
-    cuts.forEach((c, i) => (widest = Math.max(widest, Math.min(l.widths[i] ?? 0, c))));
+    cuts.forEach((c, i) => {
+      widest = Math.max(widest, Math.min(l.widths[i] ?? 0, c));
+    });
   const border = 1;
   const width = widest + 2 * (pad.x + border);
   const lines: LineView[] = [];

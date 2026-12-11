@@ -8,7 +8,7 @@ export function inputHash(source: string): string {
   return 'sha256:' + createHash('sha256').update(source).digest('hex').slice(0, 16);
 }
 
-const KINDS: readonly DivergenceKind[] = ['accept', 'reject', 'model'];
+const KINDS: ReadonlySet<DivergenceKind> = new Set(['accept', 'reject', 'model']);
 const FIELDS = ['id', 'inputHash', 'kind', 'reason', 'owner', 'since'] as const;
 
 /**
@@ -51,7 +51,7 @@ export function parseDivergences(data: unknown, origin = 'divergences'): Diverge
       }
     }
     const d = record as unknown as Divergence;
-    if (!KINDS.includes(d.kind)) throw new Error(`${where}: unknown kind "${d.kind}"`);
+    if (!KINDS.has(d.kind)) throw new Error(`${where}: unknown kind "${d.kind}"`);
     const k = `${d.id}\0${d.kind}`;
     if (seen.has(k)) throw new Error(`${where}: duplicate entry for ${d.id} (${d.kind})`);
     seen.add(k);

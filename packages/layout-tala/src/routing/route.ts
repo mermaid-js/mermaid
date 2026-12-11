@@ -38,7 +38,7 @@ export function createSegmentEndpoints(r: Route): Point[] {
     if (current.x === last.x && current.x !== next.x) points.push(copyPoint(current));
     else if (current.y === last.y && current.y !== next.y) points.push(copyPoint(current));
   }
-  points.push(copyPoint((nodes[nodes.length - 2] as OVGNode).point));
+  points.push(copyPoint((nodes.at(-2) as OVGNode).point));
   return points;
 }
 

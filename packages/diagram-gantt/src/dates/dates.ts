@@ -93,9 +93,13 @@ function setCalendar(date: Date, apply: (d: Date) => void): Date {
 export function add(date: Date, amount: number, unit: Unit): Date {
   switch (unit) {
     case 'M':
-      return setCalendar(date, (d) => d.setMonth(date.getMonth() + amount));
+      return setCalendar(date, (d) => {
+        d.setMonth(date.getMonth() + amount);
+      });
     case 'y':
-      return setCalendar(date, (d) => d.setFullYear(date.getFullYear() + amount));
+      return setCalendar(date, (d) => {
+        d.setFullYear(date.getFullYear() + amount);
+      });
     case 'd':
       return addDays(date, Math.round(amount));
     case 'w':
@@ -179,9 +183,9 @@ export function format(date: Date, template: string): string | undefined {
   const str = template || DEFAULT_FORMAT;
   if (str === 'YYYY-MM-DD') return isoDate(date);
   if (str.match(RE_ADVANCED)?.some((token) => UNSUPPORTED.has(token))) return undefined;
-  const advanced = str.replace(RE_ADVANCED, (match) => ADVANCED.get(match)?.(date) ?? match);
+  const advanced = str.replaceAll(RE_ADVANCED, (match) => ADVANCED.get(match)?.(date) ?? match);
   // A bracketed literal is never empty (`[^\]]+`), so `??` picks it whenever it matched.
-  return advanced.replace(
+  return advanced.replaceAll(
     RE_FORMAT,
     (match, literal: string | undefined) => literal ?? BASIC.get(match)?.(date) ?? match
   );
@@ -307,10 +311,10 @@ const READERS = new Map<string, { re: RegExp; read: Reader }>([
 
 function compile(template: string): Step[] | null {
   // dayjs expands localized tokens through a locale table the English locale does not have, and fails.
-  if (/[Ll]/.test(template.replace(RE_LITERAL, ''))) return null;
+  if (/[Ll]/.test(template.replaceAll(RE_LITERAL, ''))) return null;
   const tokens = template.match(RE_TOKENS);
   if (!tokens) return null;
-  return tokens.map((token) => READERS.get(token) ?? token.replace(/^\[|\]$/g, ''));
+  return tokens.map((token) => READERS.get(token) ?? token.replaceAll(/^\[|\]$/g, ''));
 }
 
 // `a`/`A` move a 12-hour clock reading to 24 hours.

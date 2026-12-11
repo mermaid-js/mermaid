@@ -534,7 +534,7 @@ The four tests are the minimum for any engine:
 ```bash
 pnpm vitest run packages/layout-<name>
 pnpm --filter @mermaid-js/layout-<name> typecheck
-pnpm eslint --quiet packages/layout-<name>
+pnpm oxlint --quiet packages/layout-<name>
 ```
 
 Run `pnpm check:deps` after you change a `package.json` or add an import of another package. [testing.md](./testing.md) describes the other kinds of test in the repository, including the visual tests that draw every fixture in a browser.

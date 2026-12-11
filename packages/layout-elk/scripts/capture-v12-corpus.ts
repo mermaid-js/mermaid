@@ -79,7 +79,9 @@ async function main() {
       res.writeHead(404).end();
     }
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   const browser = await chromium.launch();
@@ -91,7 +93,9 @@ async function main() {
       .default;
     w.mermaid = mermaid;
     mermaid.initialize({ startOnLoad: false });
-    w.__elkIn = (g: unknown) => w.__cur.inputs.push(JSON.parse(JSON.stringify(g)));
+    w.__elkIn = (g: unknown) => {
+      w.__cur.inputs.push(JSON.parse(JSON.stringify(g)));
+    };
     w.__elkOut = (g: unknown) => {
       if (g && typeof g === 'object') w.__cur.outputs.push(JSON.parse(JSON.stringify(g)));
     };

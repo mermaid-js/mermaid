@@ -566,7 +566,7 @@ class ErParser {
     const n = this.take(ENTITY_NAME);
     if (kind === T.EntityName) {
       n.markdown = isMarkdownString(n.name);
-      n.name = n.name.replace(/"/g, '');
+      n.name = n.name.replaceAll('"', '');
     }
     return n;
   }
@@ -589,7 +589,7 @@ class ErParser {
     const names = this.idList();
     node.classNames = names.map((n) => n.name);
     for (const n of names) this.st.symbol(n.name, 'class', n.range, 'ref');
-    node.range.end = names[names.length - 1]?.range.end ?? node.range.end;
+    node.range.end = names.at(-1)?.range.end ?? node.range.end;
     return node.classNames;
   }
 
@@ -680,7 +680,7 @@ class ErParser {
     this.take([T.Colon]);
     const roleKind = c.kind;
     const role = this.take(ROLE, LABEL);
-    const label = roleKind === T.UnicodeText ? role.name : role.name.replace(/"/g, '');
+    const label = roleKind === T.UnicodeText ? role.name : role.name.replaceAll('"', '');
     const range = this.span(a.range.start, role.range);
     db.addEntity(a.name, nodeId(a.name), a.nameRange, '', { name: aMarkdown });
     db.addEntity(b.name, nodeId(b.name), b.nameRange, '', { name: bName.markdown });
@@ -749,7 +749,7 @@ class ErParser {
       let commentMarkdown = false;
       if (c.at(T.AttributeComment)) {
         const cm = this.take([T.AttributeComment]);
-        comment = cm.name.replace(/"/g, '');
+        comment = cm.name.replaceAll('"', '');
         commentMarkdown = isMarkdownString(cm.name);
         last = cm.range;
       }
@@ -826,7 +826,7 @@ class ErParser {
     this.take([T.Class]);
     const ids = this.idList();
     const classes = this.idList();
-    const range = { start, end: classes[classes.length - 1]?.range.end ?? start };
+    const range = { start, end: classes.at(-1)?.range.end ?? start };
     const names = ids.map((n) => n.name);
     this.db.setClass(
       names,

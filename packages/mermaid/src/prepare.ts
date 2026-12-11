@@ -86,11 +86,11 @@ export async function parseText(
       ...(front ? [front] : []),
       ...directiveConfig(outsideBlocks(pre, a.prepared.parse), sectionOf(detected, plugin)),
     ])
-      mergeInto(config, c as Plain);
-    for (const key of INTEGRATOR_ONLY_KEYS) delete config[key];
+      mergeInto(config, c);
+    for (const key of INTEGRATOR_ONLY_KEYS) Reflect.deleteProperty(config, key);
     return {
       diagramType: a.prepared.diagramType,
-      config: config as ParseResult12['config'],
+      config,
       warnings: [...a.prepared.warnings],
     };
   } catch (e) {
@@ -111,7 +111,9 @@ function loadType(k: Session, tasks: Promise<unknown>[], t: string, ascii: boole
       // The plugin's own default engine (D284), or the type's (D534), comes with it.
       const layout = registry.layoutOf(t) ?? p.layoutEngine?.default;
       return Promise.all(
-        [layout, registry.layoutPart(p, layout!)[0]].map((n) => n && registry.loadLayout(n))
+        [layout, registry.layoutPart(p, layout!)[0]].map((n) =>
+          n ? registry.loadLayout(n) : Promise.resolve()
+        )
       );
     })
   );
@@ -119,6 +121,7 @@ function loadType(k: Session, tasks: Promise<unknown>[], t: string, ascii: boole
     tasks.push(
       registry.loadAscii(t).then((hook) => {
         if (!hook) throw new UnsupportedFormatError(t, 'ascii');
+        return hook;
       })
     );
 }

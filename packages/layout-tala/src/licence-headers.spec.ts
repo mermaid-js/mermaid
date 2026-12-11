@@ -100,7 +100,7 @@ function licenceOf(path: string, text: string): string {
 
 const files = [...filesUnder(join(ROOT, 'src')), ...filesUnder(join(ROOT, 'schema'))].sort();
 const headed = files.filter((f) => !(f in DATA));
-const LICENCES = ['MPL-2.0', 'BSD-3-Clause', 'MIT'];
+const LICENCES: ReadonlySet<string> = new Set(['MPL-2.0', 'BSD-3-Clause', 'MIT']);
 
 /** The build's compiler options, for one file at a time (the package is `isolatedModules`). */
 function buildOptions(): ts.CompilerOptions {
@@ -121,7 +121,7 @@ describe('licence headers (D818)', () => {
   it('every source file names its licence', () => {
     const problems = headed
       .map((f) => [f, licenceOf(f, readFileSync(join(ROOT, f), 'utf8'))] as const)
-      .filter(([, licence]) => !LICENCES.includes(licence))
+      .filter(([, licence]) => !LICENCES.has(licence))
       .map(([f, problem]) => `${f}: ${problem}`);
     expect(problems).toEqual([]);
   });

@@ -38,7 +38,9 @@ export function createEventHub(): EventHub {
         // A comment, so the client's `open` fires now rather than at the first event.
         res.write(': connected\n\n');
         clients.add(res);
-        req.on('close', () => clients.delete(res));
+        req.on('close', () => {
+          clients.delete(res);
+        });
       },
     },
     broadcast(event) {
@@ -92,7 +94,9 @@ export async function watchSources(
       onChange(paths);
     }, debounceMs);
   });
-  await new Promise<void>((done) => watcher.once('ready', () => done()));
+  await new Promise<void>((done) => {
+    watcher.once('ready', () => done());
+  });
   return {
     async close() {
       clearTimeout(timer);

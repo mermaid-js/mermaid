@@ -85,7 +85,7 @@ const TREE = {
   ascii: { tee: '|-- ', last: '`-- ', bar: '|   ' },
 } as const;
 
-const normal = (s: string): string => s.replace(/\s+/g, ' ').trim();
+const normal = (s: string): string => s.replaceAll(/\s+/g, ' ').trim();
 /** A label core label layout shows as written: no tags, entities, markdown or escapes. */
 const asWritten = (s: string): boolean => /^[^<>#&*_`$\\]*$/.test(s);
 

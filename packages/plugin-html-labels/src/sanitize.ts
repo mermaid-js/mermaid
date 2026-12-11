@@ -53,7 +53,8 @@ export type Sanitize = (html: string) => DocumentFragment;
 function tidyStyle(el: Element): void {
   const style = (el as HTMLElement).style as CSSStyleDeclaration | undefined;
   if (!style) return el.removeAttribute('style');
-  for (const name of [...style]) {
+  const names = [...style];
+  for (const name of names) {
     if (POSITIONING.has(name) || RE_LOADS.test(style.getPropertyValue(name)))
       style.removeProperty(name);
   }

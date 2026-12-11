@@ -14,7 +14,10 @@ export interface EdgeAbductionBoolScratch {
 
 /** Go's `borrowEdgeAbductionBools`: `length` flags, all false. */
 export function borrowEdgeAbductionBools(length: number): EdgeAbductionBoolScratch {
-  return { values: new Array<boolean>(length).fill(false) };
+  // A plain fill: `Array.from` with a callback costs more per call.
+  const values: boolean[] = [];
+  for (let i = 0; i < length; i++) values.push(false);
+  return { values };
 }
 
 /** Go's `returnEdgeAbductionBools`: nothing to give back without a pool. */

@@ -3,7 +3,7 @@ import { classDiagram } from '@mermaid-js/diagram-class';
 import type { OutlineCase } from '../outline-cases.ts';
 
 export const outline: OutlineCase = {
-  plugin: classDiagram as unknown as OutlineCase['plugin'],
+  plugin: classDiagram,
   dirs: ['class-diagram'],
   roles: ['node', 'divider', 'group', 'edge', 'label'],
 };

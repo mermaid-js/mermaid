@@ -45,6 +45,10 @@
       "matchPackagePatterns": ["eslint"]
     },
     {
+      "groupName": "oxlint",
+      "matchPackageNames": ["oxlint", "oxlint-tsgolint", "@oxlint/plugins"]
+    },
+    {
       "groupName": "dompurify",
       "matchPackagePatterns": ["dompurify"]
     },

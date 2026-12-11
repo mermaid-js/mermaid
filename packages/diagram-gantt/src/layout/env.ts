@@ -88,7 +88,7 @@ const RE_MATH = /(\$\$[\s\S]*?\$\$)/;
 const RE_ESCAPED = /[&<]|\\(?=n)/g;
 const ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '\\': '&#92;' };
 const escaped = (part: string): string =>
-  decodeEntities(part).replace(RE_ESCAPED, (c) => ESCAPES[c]!);
+  decodeEntities(part).replaceAll(RE_ESCAPED, (c) => ESCAPES[c]!);
 /** `text` shown as written, but the math spans `boxed` says a provider takes. */
 const literal = (text: string, boxed: (span: string) => boolean): string =>
   text
@@ -189,7 +189,7 @@ export function envOf(ctx: GanttLayoutContext): Env {
     width,
     fonts,
     label: measure,
-    sectionLabel: (text) => measure(text.replace(RE_V12_CLOSE_BREAK, '<br>'), fonts.section),
+    sectionLabel: (text) => measure(text.replaceAll(RE_V12_CLOSE_BREAK, '<br>'), fonts.section),
     tickLabel: (text) =>
       layoutLabel(
         literal(text, (span) => boxed(span, fonts.tick)),

@@ -4,7 +4,7 @@
  * `markdownAlwaysOn: true` reads every label as markdown, without the warning. A markdown
  * string, tags and a written `\n` read the same in both modes.
  */
-import { createMermaid, type InitializeConfig } from 'mermaid';
+import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 import { parseSvg, type SvgElement } from '../svg-tree.ts';
 
@@ -64,7 +64,7 @@ const MD_STRINGS = `classDiagram
 
 async function render(source: string, config: Record<string, unknown> = {}) {
   const m = createMermaid();
-  m.initialize({ deterministic: true, ...config } as InitializeConfig);
+  m.initialize({ deterministic: true, ...config });
   const result = await m.render('labels1389', source);
   const tree = parseSvg(result.svg);
   const texts = tree.find({ tag: 'text' }).flatMap(lines);

@@ -78,7 +78,9 @@ describe('the zenuml theme table', () => {
       const t = createTheme(spec, {
         diagram: table,
         cssVariables: false,
-        warn: (w) => warnings.push(w),
+        warn: (w) => {
+          warnings.push(w);
+        },
       });
       expect(warnings).toEqual([]);
       for (const name of COLOR_VARS) {
@@ -108,7 +110,9 @@ describe('the zenuml theme table', () => {
     const t = createTheme(spec, {
       diagram: table,
       cssVariables: false,
-      warn: (w) => warnings.push(w),
+      warn: (w) => {
+        warnings.push(w);
+      },
     });
     expect(warnings).toEqual([]);
     for (const name of COLOR_VARS) {

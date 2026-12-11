@@ -63,7 +63,7 @@ function check(name: string, doc: DocumentSnapshot): string[] {
     for (let i = 1; i < chain.length; i++)
       if (!holds(chain[i]!, chain[i - 1]!))
         problems.push(`${name} @${at}: range ${i} does not strictly contain range ${i - 1}`);
-    const last = chain[chain.length - 1];
+    const last = chain.at(-1);
     if (last?.start !== 0 || last.end !== doc.text.length)
       problems.push(`${name} @${at}: the last range is not the whole text`);
     for (let s: SelectionRange = lsp; s.parent; s = s.parent) {

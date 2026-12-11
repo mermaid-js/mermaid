@@ -91,6 +91,7 @@ export function createLanguageService(options: LanguageServiceOptions = {}): Lan
     (schemaLoad ??= import('./generated/config-schema.gen.ts').then(
       (m) => {
         schema ??= m.configSchema;
+        return undefined;
       },
       () => {
         schemaLoad = undefined; // a failed load is tried again by the next preload
@@ -135,8 +136,11 @@ export function createLanguageService(options: LanguageServiceOptions = {}): Lan
       .then((facet) => {
         if (isFacet(facet)) loaded.set(entry, facet);
         else fail(new Error('the module has no `language` facet export'));
+        return undefined;
       }, fail)
-      .finally(() => loading.delete(entry));
+      .finally(() => {
+        loading.delete(entry);
+      });
     loading.set(entry, done);
     return done;
   };

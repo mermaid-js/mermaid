@@ -98,10 +98,16 @@ export function runCli(args: readonly string[], bin: Bin = 'source'): Promise<Cl
   const child = spawn(...command(bin, args), { cwd: ROOT, stdio: ['pipe', 'pipe', 'pipe'] });
   let stdout = '';
   let stderr = '';
-  child.stdout.setEncoding('utf8').on('data', (c: string) => (stdout += c));
-  child.stderr.setEncoding('utf8').on('data', (c: string) => (stderr += c));
+  child.stdout.setEncoding('utf8').on('data', (c: string) => {
+    stdout += c;
+  });
+  child.stderr.setEncoding('utf8').on('data', (c: string) => {
+    stderr += c;
+  });
   child.stdin.end();
-  return new Promise((done) => child.on('close', (code) => done({ code, stdout, stderr })));
+  return new Promise((done) => {
+    child.on('close', (code) => done({ code, stdout, stderr }));
+  });
 }
 
 export async function startClient(options: ClientOptions = {}): Promise<Client> {
@@ -110,8 +116,12 @@ export async function startClient(options: ClientOptions = {}): Promise<Client> 
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   let stderr = '';
-  child.stderr.setEncoding('utf8').on('data', (c: string) => (stderr += c));
-  const exited = new Promise<number | null>((done) => child.on('exit', (code) => done(code)));
+  child.stderr.setEncoding('utf8').on('data', (c: string) => {
+    stderr += c;
+  });
+  const exited = new Promise<number | null>((done) => {
+    child.on('exit', (code) => done(code));
+  });
   const connection = createProtocolConnection(
     new StreamMessageReader(child.stdout),
     new StreamMessageWriter(child.stdin)
@@ -153,7 +163,9 @@ export async function startClient(options: ClientOptions = {}): Promise<Client> 
     diagnostics(uri) {
       const i = unread.findIndex((x) => x.uri === uri);
       if (i >= 0) return Promise.resolve(unread.splice(i, 1)[0]!);
-      return new Promise((done) => waiting.push({ uri, done }));
+      return new Promise((done) => {
+        waiting.push({ uri, done });
+      });
     },
     open(uri, text, languageId = 'mermaid') {
       void connection.sendNotification('textDocument/didOpen', {

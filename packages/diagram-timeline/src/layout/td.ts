@@ -68,7 +68,7 @@ export function layoutTD(env: Env, model: TimelineModel): TimelineLayout {
   }
   const pitch = Math.max(taskHeight, stackHeight) + td.rowGap;
 
-  const periods: TimelinePeriodLayout[] = new Array<TimelinePeriodLayout>(model.periods.length);
+  const periods = Array.from<TimelinePeriodLayout>({ length: model.periods.length });
   const connectors: TimelineConnector[] = [];
   const sections: TimelineSectionLayout[] = [];
   let y = top;

@@ -50,7 +50,7 @@ export function graphOf(spec: GraphSpec): { g: Graph; nodes: LNode[] } {
     const start = new Int32Array(n + 1);
     for (let e = 0; e < m; e++) start[end[e]! + 1]!++;
     for (let i = 0; i < n; i++) start[i + 1]! += start[i]!;
-    const fill = start.slice();
+    const fill = new Int32Array(start);
     const list = new Int32Array(m);
     for (let e = 0; e < m; e++) list[fill[end[e]!]!++] = e;
     return [start, list];

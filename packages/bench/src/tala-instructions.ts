@@ -132,7 +132,7 @@ function profileTalaWeights(all: string): number[] | undefined {
 }
 
 async function runPool<T>(tasks: readonly (() => Promise<T>)[], concurrency: number): Promise<T[]> {
-  const out = new Array<T>(tasks.length);
+  const out: T[] = Array.from({ length: tasks.length });
   let next = 0;
   const worker = async (): Promise<void> => {
     while (next < tasks.length) {

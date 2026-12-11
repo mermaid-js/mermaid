@@ -28,7 +28,9 @@ function reading(spec: ThemeSpec, options: ThemeOptions, prefix = 'm') {
   const warnings: ThemeWarning[] = [];
   const t = createTheme(spec, {
     ...options,
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
     idPrefix: () => prefix,
   });
   const values = NAMES.map((n) => {
@@ -111,7 +113,12 @@ describe('createTheme: parts kept for equal overrides', () => {
     expect(lit({ strokeWidth: 3 })).toBe(3);
     const warned = (tv: Record<string, unknown>) => {
       const w: ThemeWarning[] = [];
-      createTheme(specs.base!, { themeVariables: tv, warn: (x) => w.push(x) });
+      createTheme(specs.base!, {
+        themeVariables: tv,
+        warn: (x) => {
+          w.push(x);
+        },
+      });
       return w.length;
     };
     expect(warned({ primaryColor: 'red' })).toBe(0);

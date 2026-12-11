@@ -105,7 +105,7 @@ function cut(text: string, width: number, ellipsis: string, force = false): stri
 function fit(lines: readonly string[], rows: number, width: number, ellipsis: string): string[] {
   if (lines.length <= rows) return [...lines];
   const kept = lines.slice(0, Math.max(0, rows));
-  if (kept.length > 0) kept[kept.length - 1] = cut(kept[kept.length - 1]!, width, ellipsis, true);
+  if (kept.length > 0) kept[kept.length - 1] = cut(kept.at(-1)!, width, ellipsis, true);
   return kept;
 }
 
@@ -173,7 +173,7 @@ function elementText(pen: Pen, e: C4ElementLayout): Written[] {
   const parts = [e.name, e.type, e.descr].filter((l): l is PlacedLabel => l !== undefined);
   const lines = fit(parts.flatMap(linesOf), r.height - 2, r.width - 4, pen.ellipsis);
   const first = parts[0]!;
-  const end = parts[parts.length - 1]!;
+  const end = parts.at(-1)!;
   const middle = (pen.grid.row(first.y) + pen.grid.row(end.y + end.height)) / 2;
   const top = clamp(
     Math.round(middle - lines.length / 2),
@@ -254,7 +254,7 @@ function requestOf(pen: Pen, rel: C4RelationLayout, from: EndBox, to: EndBox): R
   const startInto = into(rel.start, from.px);
   const endInto = into(rel.end, to.px);
   const start = outside(from.cells, startInto, points[0]!);
-  let end = outside(to.cells, endInto, points[points.length - 1]!);
+  let end = outside(to.cells, endInto, points.at(-1)!);
   // A self-loop's ends a row apart at the least, its controls in the guide.
   if (rel.route === 'loop' && end.x === start.x && end.y === start.y) {
     const below = start.y + 1 < to.cells.y + to.cells.height - 1;
@@ -262,9 +262,7 @@ function requestOf(pen: Pen, rel: C4RelationLayout, from: EndBox, to: EndBox): R
   }
   const controls = (rel.controls ?? []).map((c) => grid.at(c.x, c.y));
   const guide =
-    controls.length === 2
-      ? [points[0]!, controls[0]!, controls[1]!, points[points.length - 1]!]
-      : points;
+    controls.length === 2 ? [points[0]!, controls[0]!, controls[1]!, points.at(-1)!] : points;
   return { start, startInto, end, endInto, guide };
 }
 
@@ -289,7 +287,7 @@ function drawEnds(pen: Pen, line: Line): void {
   const { canvas, glyphs, labelBlocks } = pen;
   const ends = [
     { c: line.cells[0]!, d: line.startInto, arrow: line.rel.startArrow },
-    { c: line.cells[line.cells.length - 1]!, d: line.endInto, arrow: line.rel.endArrow },
+    { c: line.cells.at(-1)!, d: line.endInto, arrow: line.rel.endArrow },
   ];
   for (const { c, d, arrow } of ends) {
     if (arrow) {
@@ -503,9 +501,9 @@ function relationLabel(pen: Pen, line: Line, lineCells: CellSet): PlacedText | u
       canvas.set(at.x + i, at.y + j, ' ');
       labelBlocks.add(at.x + i, at.y + j);
     }
-  lines.forEach((t, k) =>
-    drawText(canvas, at.x + 1 + Math.floor((width - 2 - cellWidth(t)) / 2), at.y + k, t)
-  );
+  lines.forEach((t, k) => {
+    drawText(canvas, at.x + 1 + Math.floor((width - 2 - cellWidth(t)) / 2), at.y + k, t);
+  });
   return { ast: line.rel.ast, x: at.x, y: at.y, width, height, ...(crowded ? { crowded } : {}) };
 }
 

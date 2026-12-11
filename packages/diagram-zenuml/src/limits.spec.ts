@@ -38,6 +38,7 @@ const countMessages = (list: readonly ZenumlStatement[]): number =>
         return n + s.sections.reduce((m, sec) => m + countMessages(sec.statements), 0);
       case 'ref':
       case 'divider':
+      default:
         return n;
     }
   }, 0);

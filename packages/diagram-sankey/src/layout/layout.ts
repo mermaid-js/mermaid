@@ -48,7 +48,7 @@ function valueText(value: number, config: SankeyLayoutConfig): string {
 // math): written as character references, the value stays plain text after any label.
 const RE_MARKUP_CHAR = /[&<*_`\\~$]/g;
 const asText = (text: string): string =>
-  text.replace(RE_MARKUP_CHAR, (c) => `&#${c.charCodeAt(0)};`);
+  text.replaceAll(RE_MARKUP_CHAR, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
  * A node's label by the label rule (#1368): the name read by core's handler, which gives the

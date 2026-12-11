@@ -52,7 +52,7 @@ function visitFrom(
   const stack: Frame[] = [{ node: start, next: 0 }];
   while (stack.length > 0) {
     guard.step();
-    const top = stack[stack.length - 1] as Frame;
+    const top = stack.at(-1) as Frame;
     if (top.next === top.node.edges.length) {
       color.set(top.node, VISITED);
       finished.push(top.node);

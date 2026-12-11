@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { Style, type Measurer, type MeasuredLabel } from '@mermaid-js/core/text';
 import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
@@ -34,11 +33,13 @@ function lay(
   warnings: Warning[] = []
 ): CynefinLayout {
   return layoutCynefin(m, {
-    config: { cynefin } as unknown as ResolvedConfig,
+    config: { cynefin },
     measurer: tenPx,
     theme: createTheme(spec, { diagram: plugin.theme }),
     idPrefix,
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
   });
 }
 
@@ -464,11 +465,13 @@ describe('cynefin layout: labels through the core label handler (#1368, #1394)',
     }));
   const layout = (src: string, markdownAlwaysOn = false, warnings: Warning[] = []) =>
     layoutCynefin(parseCynefin(src).model, {
-      config: { cynefin: {}, markdownAlwaysOn } as unknown as ResolvedConfig,
+      config: { cynefin: {}, markdownAlwaysOn },
       measurer: tenPx,
       theme: createTheme(spec, { diagram: plugin.theme }),
       idPrefix: 'mermaid-1',
-      warn: (w) => warnings.push(w),
+      warn: (w) => {
+        warnings.push(w);
+      },
     });
   const kinds = (src: string, markdownAlwaysOn = false) => {
     const l = layout(src, markdownAlwaysOn);

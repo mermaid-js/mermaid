@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
 import {
@@ -50,10 +49,12 @@ function layOut(
   warnings: Warning[] = []
 ): WardleyLayout {
   return layoutWardley(model, {
-    config: { 'wardley-beta': section } as unknown as ResolvedConfig,
+    config: { 'wardley-beta': section },
     measurer: tableMeasurer,
     theme,
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
   });
 }
 

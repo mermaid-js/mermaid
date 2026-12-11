@@ -238,7 +238,7 @@ describe('usecase hand-drawn: every outline goes through w.outline (D301, D302, 
       });
       for (const re of [...PLAIN, /<text\b/g, /<tspan\b/g])
         expect(count(drawn.svg, re), `${c.id}: ${String(re)}`).toBe(count(c.rendered.svg, re));
-      let rest = drawn.svg.replace(OUTLINED, '');
+      let rest = drawn.svg.replaceAll(OUTLINED, '');
       for (const re of PLAIN) rest = rest.replace(re, '');
       expect(SHAPE.exec(rest)?.[0], c.id).toBeUndefined();
       compared++;

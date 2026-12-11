@@ -30,7 +30,10 @@ describe('no theme names or look in the ER package (D152)', () => {
   // both; the direction check (`tools/gen-config/src/theme-direction.ts`) checks those.
   const files = sources(SRC).map((path) => ({
     path,
-    text: readFileSync(path, 'utf8').replace(/\bfallback:\s*['"`](?:classic|redux|neo)['"`]/g, ''),
+    text: readFileSync(path, 'utf8').replaceAll(
+      /\bfallback:\s*['"`](?:classic|redux|neo)['"`]/g,
+      ''
+    ),
   }));
 
   it('scans the renderer', () => {
@@ -40,7 +43,7 @@ describe('no theme names or look in the ER package (D152)', () => {
   // `default` is also v12's entity class (and `base`, `dark` are plain words), so the classic
   // names are checked only on a line that mentions the theme; the rest never appear at all.
   it.each(THEME_NAMES)('never compares the theme with %s', (name) => {
-    const q = `['"\`]${name.replace(/-/g, '\\-')}['"\`]`;
+    const q = `['"\`]${name.replaceAll('-', '\\-')}['"\`]`;
     const compared = new RegExp(`theme[^\\n]*${q}|${q}[^\\n]*theme`, 'i');
     expect(files.filter((f) => compared.test(f.text)).map((f) => f.path)).toEqual([]);
   });
@@ -48,7 +51,7 @@ describe('no theme names or look in the ER package (D152)', () => {
   it.each([...THEME_NAMES.filter((n) => n.startsWith('redux')), 'neo', 'handDrawn'])(
     'never names %s at all',
     (name) => {
-      const quoted = new RegExp(`['"\`]${name.replace(/-/g, '\\-')}['"\`]`);
+      const quoted = new RegExp(`['"\`]${name.replaceAll('-', '\\-')}['"\`]`);
       expect(files.filter((f) => quoted.test(f.text)).map((f) => f.path)).toEqual([]);
     }
   );

@@ -336,7 +336,7 @@ function treeEndLabelCandidates(
   size: Size
 ): Point[] {
   const first = ctx.route.points[0]!;
-  const last = ctx.route.points[ctx.route.points.length - 1]!;
+  const last = ctx.route.points.at(-1)!;
   const { fx, fy, horizontal } = directionSpec(dir);
   const gap = (last.x - first.x) * fx + (last.y - first.y) * fy;
   const depth = horizontal ? size.width : size.height;
@@ -384,7 +384,7 @@ function treeLabelCandidates(
     return treeEndLabelCandidates(edge, ctx, dir, slot, size);
   }
   const first = ctx.route.points[0]!;
-  const last = ctx.route.points[ctx.route.points.length - 1]!;
+  const last = ctx.route.points.at(-1)!;
   const { fx, fy } = directionSpec(dir);
   const halfGap = ((last.x - first.x) * fx + (last.y - first.y) * fy) / 2;
   const onChildColumn: Point = { x: last.x - fx * halfGap, y: last.y - fy * halfGap };
@@ -416,7 +416,7 @@ function straightEdgeCandidates(
   headRoom: number
 ): Point[] {
   const first = route.points[0]!;
-  const last = route.points[route.points.length - 1]!;
+  const last = route.points.at(-1)!;
   if (slot === 'label') {
     return [{ x: (first.x + last.x) / 2, y: (first.y + last.y) / 2 }];
   }
@@ -567,7 +567,7 @@ interface LabelPlacementContext {
 function ownSegment(ctx: LabelPlacementContext, slot: LabelSlot): OwnSegment {
   const pts = ctx.route.points;
   if (slot === 'label' || ctx.isSelfLoop || pts.length < 2) return undefined;
-  return slot === 'startLabel' ? [pts[0]!, pts[1]!] : [pts[pts.length - 2]!, pts[pts.length - 1]!];
+  return slot === 'startLabel' ? [pts[0]!, pts[1]!] : [pts.at(-2)!, pts.at(-1)!];
 }
 
 function placeSingleLabel(

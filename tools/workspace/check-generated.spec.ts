@@ -98,7 +98,12 @@ describe('the generated-files check (#694)', () => {
       const failures = await checkGeneratedParallel(
         'pnpm gen:config && pnpm gen:grammar && pnpm -r --filter "./packages/language-service-*" run gen',
         { 'check:config': 'true', 'check:grammar': 'false' },
-        { root: dir, onDone: (result) => completed.push(result.task.label) }
+        {
+          root: dir,
+          onDone: (result) => {
+            completed.push(result.task.label);
+          },
+        }
       );
       expect(completed).toHaveLength(4);
       expect(failures.map((f) => f.step)).toEqual([
@@ -146,11 +151,19 @@ describe('emit (gen-config’s write-or-check)', async () => {
 
   it('--check reports the stale files and the step, and writes nothing', () => {
     const lines: string[] = [];
-    expect(emit(files, { check: true, step: 'pnpm gen:x', log: (l) => lines.push(l) })).toBe(false);
+    expect(
+      emit(files, {
+        check: true,
+        step: 'pnpm gen:x',
+        log: (l) => {
+          lines.push(l);
+        },
+      })
+    ).toBe(false);
     expect(lines.join('')).toContain('run `pnpm gen:x`');
     expect(lines.join('')).toContain(stale);
     expect(lines.join('')).not.toContain(fresh);
-    expect(() => readFileSync(stale)).toThrow();
+    expect(() => readFileSync(stale)).toThrow(/ENOENT/);
   });
 
   it('writes the stale files otherwise, and then --check passes', () => {

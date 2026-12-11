@@ -24,7 +24,7 @@ export function draw(src: string, options: DrawOptions = {}): Drawn {
   const parse = parseBlock(src);
   const warnings: Warning[] = [];
   const ctx: BlockAsciiContext = {
-    config: { ascii: section, ...(block ? { block } : {}) } as never,
+    config: { ascii: section, ...(block ? { block } : {}) },
     warn: (w) => void warnings.push(w),
     ast: parse.ast,
   };

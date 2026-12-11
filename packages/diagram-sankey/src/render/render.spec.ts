@@ -23,7 +23,7 @@ function elements(svg: string, tag: string): Record<string, string>[] {
 }
 
 const unescape = (v: string): string =>
-  v.replace(
+  v.replaceAll(
     /&(lt|gt|quot|amp);/g,
     (_, e: string) => ({ lt: '<', gt: '>', quot: '"', amp: '&' })[e]!
   );
@@ -334,7 +334,7 @@ describe('ids, title and determinism', () => {
   it('has no theme-name or look branch: neo and default differ only in theme values', async () => {
     const neo = await renderSankeyForTest(CHAIN, { config: { theme: 'neo', look: 'neo' } });
     const def = await renderSankeyForTest(CHAIN, { config: { theme: 'default' } });
-    const shape = (s: string) => s.replace(/ (style|font-family)="[^"]*"/g, '');
+    const shape = (s: string) => s.replaceAll(/ (style|font-family)="[^"]*"/g, '');
     expect(shape(neo.svg)).toBe(shape(def.svg));
   });
 });

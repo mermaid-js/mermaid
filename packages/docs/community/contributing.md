@@ -68,7 +68,7 @@ The repository ships a cross-agent skill, [`migrate-pr-v13`](../../../.agents/sk
 
 ## Rules the code must keep
 
-Most of these are enforced by ESLint or by a check in CI. Each one protects a property of the library that users depend on.
+Most of these are enforced by oxlint or by a check in CI. Each one protects a property of the library that users depend on.
 
 | Rule | Reason |
 | --- | --- |
@@ -83,7 +83,7 @@ Most of these are enforced by ESLint or by a check in CI. Each one protects a pr
 | No `enum`. Use a union type. Import types with `import type`. | An enum produces runtime code. A union type and a type import do not. |
 | Files in a `generated/` folder are never edited by hand. Change the source and run `pnpm regen`, then commit what it writes. | The next run of the generator would discard a manual edit. |
 
-The repository also limits function length, nesting and complexity. Code that already broke these limits is listed in `eslint-suppressions.json`. New code must keep them; do not add entries to that file.
+The repository also limits function length, nesting and complexity. Code that already broke these limits is listed in `oxlint-suppressions.json`. New code must keep them; do not add entries to that file.
 
 Ask in the issue before you add a runtime dependency to a published package. The published packages have no third-party runtime dependencies, and `pnpm check:deps` enforces that.
 
@@ -101,7 +101,7 @@ While you work on one package, run its own checks. They take well under a minute
 pnpm vitest run packages/diagram-pie            # the package's tests
 pnpm vitest run packages/conformance/src/pie    # compatibility tests for that type
 pnpm --filter @mermaid-js/diagram-pie typecheck
-pnpm eslint --quiet packages/diagram-pie
+pnpm oxlint --quiet packages/diagram-pie
 ```
 
 For another package, use its folder and its name, for example `pnpm vitest run packages/core` and `pnpm --filter @mermaid-js/core typecheck`.
@@ -109,7 +109,7 @@ For another package, use its folder and its name, for example `pnpm vitest run p
 The full set is slower and is what CI runs:
 
 ```bash
-pnpm check:static     # ESLint, Prettier, spelling, unused code, types, dependency and licence checks
+pnpm check:static     # oxlint, Prettier, spelling, unused code, types, dependency and licence checks
 pnpm test             # every unit test
 pnpm check            # both of the above
 ```
@@ -175,7 +175,7 @@ Every pull request runs the following. [Testing](./testing.md) describes each in
 
 | Check | What it covers |
 | --- | --- |
-| Lint and static checks | ESLint, Prettier, spelling, unused code, the dependency and licence rules |
+| Lint and static checks | oxlint, Prettier, spelling, unused code, the dependency and licence rules |
 | Typecheck and build | Every package compiles and builds |
 | Unit tests | Every `*.spec.ts`, including the compatibility tests against v12 |
 | Structural audit | The fallow checks described above |

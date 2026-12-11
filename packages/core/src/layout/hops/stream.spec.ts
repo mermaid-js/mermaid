@@ -8,7 +8,7 @@ import { hopWriter } from './index.ts';
 
 vi.mock(import('../../svg/writer.ts'), async (original) => {
   const m = await original();
-  return { ...m, treeWriter: vi.fn(m.treeWriter) };
+  return { ...m, treeWriter: vi.fn<typeof m.treeWriter>(m.treeWriter) };
 });
 
 const probe = {

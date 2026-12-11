@@ -104,7 +104,7 @@ function routeTreeEdge(tree: Tree, ovg: OVG, rules: RuleRoutes): void {
   }
   rules.existingRoutes.push(route);
   const fromPort = route.ovgNodes[1] as OVGNode;
-  const toPort = route.ovgNodes[route.ovgNodes.length - 2] as OVGNode;
+  const toPort = route.ovgNodes.at(-2) as OVGNode;
   // Both sets are made before either arrowhead is added, as in Go (one port can be both).
   const fromArrowheads = arrowheadsAt(rules, fromPort);
   const toArrowheads = arrowheadsAt(rules, toPort);
@@ -157,7 +157,9 @@ function splitTreeFallback(
   ovgGuard: OVGBuildGuard
 ): Route[] | undefined {
   let competingAnnotations = false;
-  for (const [parent, count] of [...rules.annotationCount]) {
+  // The loop deletes from the map: walk a copy.
+  const counts = [...rules.annotationCount];
+  for (const [parent, count] of counts) {
     ovgGuard.step();
     // Giving each caption its own port is impossible at this junction.
     if (count > (ovg.ports.get(parent)?.length ?? 0)) rules.annotationCount.delete(parent);

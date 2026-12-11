@@ -38,7 +38,7 @@ const BANNED = new RegExp(`\\b(?:${[...RULES, ...TOKENS].join('|')})\\b`);
  * token name the parser makes up is still found (#1368, #1400).
  */
 function withoutQuotedSource(message: string, src: string): string {
-  return message.replace(/`([^`]+)`/g, (span, quoted: string) =>
+  return message.replaceAll(/`([^`]+)`/g, (span, quoted: string) =>
     src.includes(quoted) ? '' : span
   );
 }

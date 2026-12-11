@@ -545,7 +545,7 @@ function buildSpatialGrid(blocks: readonly BlockNodeLayout[]): SpatialGrid | und
     rows,
     invCellW: spanX > 0 ? cols / spanX : 0,
     invCellH: spanY > 0 ? rows / spanY : 0,
-    buckets: new Array<number[] | undefined>(cols * rows),
+    buckets: Array.from<number[] | undefined>({ length: cols * rows }),
     large: [],
     seen: new Int32Array(blocks.length),
     queryId: 0,
@@ -646,7 +646,7 @@ function placeEdgeTag(
 ): BlockEdgeLayout {
   if (e.kind !== 'line' || !e.label) return e;
   const s = e.points[0]!;
-  const t = e.points[e.points.length - 1]!;
+  const t = e.points.at(-1)!;
   const sweep = sweepBounds(e.label, s, t);
   if (grid) querySpatialGrid(grid, sweep, nearby);
   else filterBlocks(blocks, sweep, nearby);
@@ -683,9 +683,5 @@ export function clearTags(
       ? buildSpatialGrid(blocks)
       : undefined;
   const nearby: BlockNodeLayout[] = [];
-  const out = new Array<BlockEdgeLayout>(edges.length);
-  for (let i = 0; i < edges.length; i++) {
-    out[i] = placeEdgeTag(edges[i]!, blocks, resolvedHeads, idIndex, grid, nearby);
-  }
-  return out;
+  return edges.map((edge) => placeEdgeTag(edge, blocks, resolvedHeads, idIndex, grid, nearby));
 }

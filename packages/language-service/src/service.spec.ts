@@ -208,7 +208,7 @@ describe('definition, references and rename (D92)', () => {
     let out = src;
     for (const e of [...result.edits].sort((a, b) => b.range.start - a.range.start))
       out = out.slice(0, e.range.start) + e.newText + out.slice(e.range.end);
-    expect(out).toBe(src.replace(/\bA\b/g, 'Start'));
+    expect(out).toBe(src.replaceAll(/\bA\b/g, 'Start'));
   });
 
   it('prepares a rename on the name under the cursor', async () => {
@@ -278,8 +278,8 @@ describe('definition, references and rename (D92)', () => {
       at(cls, 'link'),
       at(cls, 'link', 2),
     ]);
-    expect(await renamed(cls, at(cls, 'link'), 'e1')).toBe(cls.replace(/link/g, 'e1'));
-    expect(await renamed(cls, at(cls, 'b'), 'c')).toBe(cls.replace(/\bb\b/g, 'c'));
+    expect(await renamed(cls, at(cls, 'link'), 'e1')).toBe(cls.replaceAll('link', 'e1'));
+    expect(await renamed(cls, at(cls, 'b'), 'c')).toBe(cls.replaceAll(/\bb\b/g, 'c'));
   });
 
   it('keeps each occurrence of a `standalone` kind a symbol of its own (D289)', () => {

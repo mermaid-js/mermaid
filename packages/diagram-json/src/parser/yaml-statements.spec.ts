@@ -418,8 +418,8 @@ describe('YAML accTitle, accDescr, comments, body boundary and indentation (#162
         (k, i) => k === YamlKind.YamlKey && tokens.start[i] === source.indexOf('a: 1')
       );
       expect(bodyKeyIdx).toBeGreaterThan(-1);
-      expect([...tokens.kind.slice(0, bodyKeyIdx)]).not.toContain(T.LBrace);
-      expect([...tokens.kind.slice(0, bodyKeyIdx)]).not.toContain(T.LBracket);
+      expect([...tokens.kind.subarray(0, bodyKeyIdx)]).not.toContain(T.LBrace);
+      expect([...tokens.kind.subarray(0, bodyKeyIdx)]).not.toContain(T.LBracket);
     }
   );
 

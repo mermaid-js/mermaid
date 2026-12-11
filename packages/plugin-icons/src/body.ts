@@ -71,7 +71,7 @@ function decode(text: string): string {
     from = at + ref[1];
     at = from - 1;
   }
-  return (out + text.slice(from)).replace(RE_INVALID, '');
+  return (out + text.slice(from)).replaceAll(RE_INVALID, '');
 }
 
 function sticky(re: RegExp, s: string, at: number): string | undefined {
@@ -106,7 +106,7 @@ class Scan {
   }
 
   private get top(): Frame {
-    return this.stack[this.stack.length - 1] as Frame;
+    return this.stack.at(-1) as Frame;
   }
 
   /** Character data: kept only directly inside a kept `text` or `tspan`. */
@@ -134,7 +134,7 @@ class Scan {
     if (src.startsWith('<![CDATA[', at)) {
       const end = src.indexOf(']]>', at + 9);
       if (end === -1) return false;
-      this.text(src.slice(at + 9, end).replace(RE_INVALID, ''));
+      this.text(src.slice(at + 9, end).replaceAll(RE_INVALID, ''));
       this.pos = end + 3;
       return true;
     }

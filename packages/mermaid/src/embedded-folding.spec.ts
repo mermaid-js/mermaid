@@ -119,7 +119,7 @@ describe('a folded block in text output', () => {
     const out: string[] = [];
     for (let i = top; i < rows.length; i++) {
       out.push(rows[i]!.slice(left, right + 1));
-      if (i > top && /^[└+][─-]+[┘+]$/.test(out[out.length - 1]!)) break;
+      if (i > top && /^[└+][─-]+[┘+]$/.test(out.at(-1)!)) break;
     }
     return out;
   }

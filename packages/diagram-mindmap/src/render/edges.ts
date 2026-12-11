@@ -28,7 +28,7 @@ function basis(p: PathBuilder, pts: readonly RoutePoint[]): void {
       (p0.y + 4 * p1.y + p2.y) / 6
     );
   }
-  const last = pts[pts.length - 1]!;
+  const last = pts.at(-1)!;
   p.lineTo(last.x, last.y);
 }
 
@@ -43,7 +43,7 @@ export function edgePath(w: SvgWriter, route: LayoutModelEdge): PathData {
     return p.done();
   }
   const a = pts[0]!;
-  const b = pts[pts.length - 1]!;
+  const b = pts.at(-1)!;
   const mx = (a.x + b.x) / 2;
   const my = (a.y + b.y) / 2;
   const [c1x, c1y] = across(route.ports.source) ? [mx, a.y] : [a.x, my];

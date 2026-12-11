@@ -202,7 +202,9 @@ describe('publishAll', () => {
         stderr: 'npm error code E403\nForbidden',
       });
     };
-    expect(() => publishAll(tarballs, { registry: REGISTRIES.public, exec: fail })).toThrow();
+    expect(() => publishAll(tarballs, { registry: REGISTRIES.public, exec: fail })).toThrow(
+      /Command failed/
+    );
     const ok: Exec = (args) => {
       if (args[0] === 'view') throw new Error('E404');
       return '+ mermaid@13.0.0-alpha.3\n';
@@ -210,7 +212,9 @@ describe('publishAll', () => {
     publishAll(tarballs.slice(1), {
       registry: REGISTRIES.public,
       exec: ok,
-      log: (o) => logged.push(o),
+      log: (o) => {
+        logged.push(o);
+      },
     });
     expect(logged).toEqual(['+ mermaid@13.0.0-alpha.3\n']);
   });

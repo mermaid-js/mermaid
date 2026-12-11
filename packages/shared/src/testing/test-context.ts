@@ -75,7 +75,7 @@ export function defaultsWith(
   if (!base) plain.set(section, (base = testConfig(section)));
   const own = merge ? (base as Record<string, unknown>)[section] : undefined;
   const merged = own && typeof own === 'object' ? { ...own, ...values } : values;
-  return { ...base, [section]: merged } as unknown as ResolvedConfig;
+  return { ...base, [section]: merged };
 }
 
 /** What {@link testTheme} takes besides the config. */
@@ -124,7 +124,7 @@ export async function namedTestTheme(
 export const sectionConfig = (
   section: string,
   values: Readonly<Record<string, unknown>>
-): ResolvedConfig => ({ [section]: values }) as unknown as ResolvedConfig;
+): ResolvedConfig => ({ [section]: values });
 
 /** The `ctx.layout` of a diagram that lays itself out (`layoutKind: 'custom'`). */
 export const selfLaidOut =

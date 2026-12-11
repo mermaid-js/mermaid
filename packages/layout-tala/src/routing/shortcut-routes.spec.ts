@@ -89,7 +89,7 @@ describe('shortcutEdgeRoutes', () => {
     expect(shortcutBends(e.points)).toBe(2);
     expect(shortcutLength(e.points)).toBe(shortcutLength(before));
     expect(e.points[0]).toBe(before[0]);
-    expect(e.points[e.points.length - 1]).toBe(before[before.length - 1]);
+    expect(e.points.at(-1)).toBe(before.at(-1));
     expect(sameRouteDirection(before[0]!, before[1]!, e.points[0]!, e.points[1]!)).toBe(true);
     expect(sameRouteDirection(before[4]!, before[5]!, e.points[2]!, e.points[3]!)).toBe(true);
     const after = captureExactRoute(e);

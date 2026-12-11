@@ -139,11 +139,11 @@ export function parseBoxData(str: string): BoxData {
 }
 
 /** `&equals;` and `&amp;` back to `=` and `&`, as v12's menu statements did. */
-const unescapeMenu = (text: string) => text.replace(/&equals;/g, '=').replace(/&amp;/g, '&');
+const unescapeMenu = (text: string) => text.replaceAll('&equals;', '=').replaceAll('&amp;', '&');
 
 /** v12's `encodeEntities` placeholders, which its menu statements worked on. */
 const encode = (text: string) =>
-  text.replace(/#(\w+);/g, (_, name: string) =>
+  text.replaceAll(/#(\w+);/g, (_, name: string) =>
     /^\+?\d+$/.test(name) ? `ﬂ°°${name}¶ß` : `ﬂ°${name}¶ß`
   );
 const decoded = (v: unknown): unknown => {

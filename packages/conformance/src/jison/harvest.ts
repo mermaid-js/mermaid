@@ -120,7 +120,7 @@ const SIMPLE: Record<string, string> = {
 
 /** The value of a JS string literal's body: its escapes decoded, line continuations dropped. */
 export function unescape(raw: string): string {
-  return raw.replace(
+  return raw.replaceAll(
     /\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(\r\n|[\s\S]))/g,
     decodeEscape
   );
@@ -168,7 +168,7 @@ function chains(text: string): string[][] {
   const out: string[][] = [];
   let end = -1;
   for (const m of text.matchAll(PART)) {
-    const last = out[out.length - 1];
+    const last = out.at(-1);
     if (last && /^\s*\+\s*$/.test(text.slice(end, m.index))) last.push(m[0]);
     else out.push([m[0]]);
     end = m.index + m[0].length;
@@ -182,12 +182,12 @@ function chains(text: string): string[][] {
  */
 function decodeLiteral(lit: string, keywords: readonly string[]): string[] {
   const body = lit.slice(1, -1);
-  const raw = lit.startsWith('`') ? body : body.replace(/`/g, '\\`');
+  const raw = lit.startsWith('`') ? body : body.replaceAll('`', '\\`');
   if (!lit.startsWith('`') || !body.includes('${')) {
     // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- decodes a JS literal from the v12 specs (trusted repo text)
     return [new Function('return `' + raw + '`')() as string];
   }
-  if (body.replace(/\$\{keyword\}/g, '').includes('${')) throw new Error('template');
+  if (body.replaceAll('${keyword}', '').includes('${')) throw new Error('template');
   // eslint-disable-next-line @typescript-eslint/no-implied-eval -- decodes a JS literal from the v12 specs (trusted repo text)
   const f = new Function('keyword', 'return `' + raw + '`') as (k: string) => string;
   return keywords.map(f);
@@ -281,12 +281,12 @@ export function runSpec(
     }
   };
   const describe = (_name: unknown, body: Fn) => {
-    hooks.push([...(hooks[hooks.length - 1] ?? [])]);
+    hooks.push([...(hooks.at(-1) ?? [])]);
     call(body);
     hooks.pop();
   };
   const it = (_name: unknown, body: Fn) => {
-    const before = [...(hooks[hooks.length - 1] ?? [])];
+    const before = [...(hooks.at(-1) ?? [])];
     queue.push(() => {
       for (const h of before) call(h);
       call(body);
@@ -298,10 +298,10 @@ export function runSpec(
   };
   Object.assign(it, { each, skip: it, only: it });
   Object.assign(describe, { each, skip: describe, only: describe });
-  const beforeEach = (fn: Fn) => hooks[hooks.length - 1]?.push(fn);
+  const beforeEach = (fn: Fn) => hooks.at(-1)?.push(fn);
   const expect = (value: unknown) => {
     let called = false;
-    const matcher: unknown = new Proxy(noop as unknown as object, {
+    const matcher: unknown = new Proxy(noop, {
       get: () => matcher,
       apply: () => {
         if (typeof value === 'function' && !called) {
@@ -328,10 +328,13 @@ export function runSpec(
   const body = stripImports(text);
   const names = Object.keys(scope);
   // Free identifiers the specs import (the DB, setConfig, …) resolve to inert values.
-  const free = new Proxy({} as Record<string | symbol, unknown>, {
-    has: (_, key) => typeof key === 'string' && !(key in globalThis) && !names.includes(key),
-    get: (_, key) => (key === Symbol.unscopables ? undefined : inert()),
-  });
+  const free = new Proxy(
+    {},
+    {
+      has: (_, key) => typeof key === 'string' && !(key in globalThis) && !names.includes(key),
+      get: (_, key) => (key === Symbol.unscopables ? undefined : inert()),
+    }
+  );
   // eslint-disable-next-line @typescript-eslint/no-implied-eval -- runs v12's own spec text, read from git
   const spec = new Function('__free', ...names, `with (__free) {\n${body}\n}`) as Fn;
   spec(free, ...names.map((k) => scope[k]));

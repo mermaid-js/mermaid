@@ -405,9 +405,12 @@ function guarded(plugin: { id: string }, provider: InlineProvider): InlineProvid
   } as InlineProvider;
 }
 
-function checkOutline(plugin: { id: string }, o: unknown): OutlineDrawer | undefined {
-  if (o === undefined) return undefined;
-  const d = o as Partial<OutlineDrawer> | null;
+// The parameter types are what a typed caller passes; an untyped one can pass anything.
+function checkOutline(
+  plugin: { id: string },
+  d: Partial<OutlineDrawer> | null | undefined
+): OutlineDrawer | undefined {
+  if (d === undefined) return undefined;
   if (
     typeof d !== 'object' ||
     d === null ||
@@ -445,7 +448,7 @@ function guardedOutline(
           alive();
           // Untyped callers can pass any tag.
           if ((t as string) !== 'g')
-            throw new TypeError(`an outline sink opens <g> only, not <${String(t as unknown)}>`);
+            throw new TypeError(`an outline sink opens <g> only, not <${String(t)}>`);
           // Both backings reject a disallowed attribute name as they write it.
           w.open(t, a);
           depth++;
@@ -453,9 +456,7 @@ function guardedOutline(
         leaf(t, a) {
           alive();
           if ((t as string) !== 'path')
-            throw new TypeError(
-              `an outline sink writes <path> leaves only, not <${String(t as unknown)}>`
-            );
+            throw new TypeError(`an outline sink writes <path> leaves only, not <${String(t)}>`);
           w.leaf(t, a);
         },
         close() {
@@ -485,9 +486,11 @@ function guardedOutline(
 const providesResource = (provided: Resource, needed: Resource): boolean =>
   provided.kind === needed.kind && (provided.name === needed.name || provided.name === '*');
 
-function checkResources(plugin: { id: string }, r: unknown): ExtensionResources | undefined {
-  if (r === undefined) return undefined;
-  const res = r as Partial<ExtensionResources> | null;
+function checkResources(
+  plugin: { id: string },
+  res: Partial<ExtensionResources> | null | undefined
+): ExtensionResources | undefined {
+  if (res === undefined) return undefined;
   if (
     typeof res !== 'object' ||
     res === null ||

@@ -38,7 +38,8 @@ async function fetchMermaid(
     });
   } catch (error) {
     throw new Error(
-      `npm registry unreachable: ${error instanceof Error ? error.message : String(error)}`
+      `npm registry unreachable: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error }
     );
   }
   if (!res.ok) throw new Error(`npm registry answered HTTP ${res.status}`);

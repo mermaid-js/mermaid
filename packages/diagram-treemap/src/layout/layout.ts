@@ -99,7 +99,7 @@ function classFontsOf(model: TreemapModel): Map<string, ClassFontOverride> | und
 }
 
 function leafFontCache(family: string): (size: number) => FontKey {
-  const fonts = new Array<FontKey | undefined>(M.simple.labelSize + 1);
+  const fonts = Array.from<FontKey | undefined>({ length: M.simple.labelSize + 1 });
   return (size) => {
     if (!Number.isInteger(size) || size < 0 || size > M.simple.labelSize) {
       return { family, size, weight: NORMAL_WEIGHT };
@@ -615,8 +615,12 @@ function largestFit(
   // The guess, then the size beside it on the side the answer is.
   if (lo < hi && ask(Math.floor(guess)) && lo < hi) ask(lo + 1);
   else if (lo < hi) ask(hi);
-  // Not `>> 1`: a class font-size can be past 2^30.
-  while (lo < hi) ask(lo + Math.ceil((hi - lo) / 2));
+  // Not `>> 1`: a class font-size can be past 2^30. `ask`, written out so the loop moves its ends.
+  while (lo < hi) {
+    const size = Math.min(hi, Math.max(lo + 1, lo + Math.ceil((hi - lo) / 2)));
+    if (fits(size)) lo = size;
+    else hi = size - 1;
+  }
   return lo;
 }
 

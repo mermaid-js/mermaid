@@ -65,7 +65,7 @@ describe('state error messages', () => {
     }
     expect(messages.size).toBeGreaterThan(30);
     // Text in backticks is the author's own or Mermaid syntax.
-    const prose = (m: string) => m.replace(/`[^`]*`/g, '');
+    const prose = (m: string) => m.replaceAll(/`[^`]*`/g, '');
     expect([...messages].filter((m) => BANNED.test(prose(m)))).toEqual([]);
   });
 

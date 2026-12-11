@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { LimitError, MAX_STEPS } from '@mermaid-js/core/limits';
@@ -58,10 +57,12 @@ const NOW = new Date(2031, 4, 6).getTime();
 function lay(f: Chart | GanttModel): { layout: GanttLayout; warnings: Warning[] } {
   const warnings: Warning[] = [];
   const layout = layoutGantt(f instanceof Chart ? f.model() : f, {
-    config: { gantt: {} } as ResolvedConfig,
+    config: { gantt: {} },
     measurer: tableMeasurer,
     theme: createTheme(spec),
-    warn: (w) => warnings.push(w),
+    warn: (w) => {
+      warnings.push(w);
+    },
     now: NOW,
   });
   return { layout, warnings };

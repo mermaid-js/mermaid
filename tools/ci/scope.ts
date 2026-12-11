@@ -196,7 +196,7 @@ function testsFor(
 }
 
 /** The events whose checkout has the change as `HEAD^1..HEAD`. */
-const DIFFED_EVENTS = ['pull_request', 'push'];
+const DIFFED_EVENTS: ReadonlySet<string> = new Set(['pull_request', 'push']);
 
 /**
  * `files`: what the change touches. `readers`: the source files that name one of its docs
@@ -211,7 +211,7 @@ export function ciScope(input: {
   readonly data?: DataReaders | undefined;
 }): CiScope {
   const { event, files, readers, data } = input;
-  if (!DIFFED_EVENTS.includes(event)) return code(`a ${event} run checks everything`);
+  if (!DIFFED_EVENTS.has(event)) return code(`a ${event} run checks everything`);
   if (files === undefined || files.length === 0) return code('the changed files are not known');
   const notDocs = files.find((file) => !isCiDocsPath(file));
   if (notDocs !== undefined) {

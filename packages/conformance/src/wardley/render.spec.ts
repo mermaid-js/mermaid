@@ -294,10 +294,9 @@ describe('wardley render properties over the corpus', () => {
 
 const byClass = (tree: SvgView, cls: string): SvgElement[] =>
   tree.find((n, t) => (t.getAttr(n, 'class') ?? '').split(' ').includes(cls));
-const textOf = (tree: SvgView, n: SvgElement): string =>
-  n.children.map((c) => c.text ?? textOf(tree, c)).join('');
+const textOf = (n: SvgElement): string => n.children.map((c) => c.text ?? textOf(c)).join('');
 const attr = (tree: SvgView, n: SvgElement | undefined, name: string): string | undefined =>
-  n && tree.getAttr(n, name as never);
+  n && tree.getAttr(n, name);
 const classes = (tree: SvgView, nodes: SvgElement[]): (string | undefined)[] =>
   nodes.map((n) => attr(tree, n, 'class') ?? tree.tag(n));
 const render = async (src: string, m: Mermaid = api) => {
@@ -381,7 +380,7 @@ describe('wardley render: what is drawn', () => {
   it('draws the default stages without a data-ast and no grid without showGrid', async () => {
     const { tree } = await render(probe('simple'));
     const [stages] = byClass(tree, 'wardley-stages');
-    expect(byClass(tree, 'wardley-stage-label').map((n) => textOf(tree, n))).toEqual([
+    expect(byClass(tree, 'wardley-stage-label').map((n) => textOf(n))).toEqual([
       'Genesis',
       'Custom Built',
       'Product',
@@ -399,7 +398,7 @@ describe('wardley render: what is drawn', () => {
     const nodes = byClass(tree, 'wardley-node');
     const parts = Object.fromEntries(
       nodes.map((n) => [
-        textOf(tree, byClass(tree, 'wardley-node-label').find((l) => l.parent === n)!),
+        textOf(byClass(tree, 'wardley-node-label').find((l) => l.parent === n)!),
         classes(tree, tree.children(n)),
       ])
     );
@@ -444,7 +443,7 @@ describe('wardley render: what is drawn', () => {
     expect(dashed.map((n) => attr(tree, n, 'stroke-dasharray'))).toEqual(['6 6']);
     const labels = byClass(tree, 'wardley-link-label');
     // `+'backup'>` labels its link too (v12: the flow label, else the `; label`).
-    expect(labels.map((n) => textOf(tree, n))).toEqual(['dashed', 'up the hill', 'backup']);
+    expect(labels.map((n) => textOf(n))).toEqual(['dashed', 'up the hill', 'backup']);
     for (const l of labels) expect(attr(tree, l, 'transform')).toMatch(/^rotate\(/);
   });
 
@@ -477,16 +476,16 @@ describe('wardley render: what is drawn', () => {
     const [box] = byClass(tree, 'wardley-annotations-box');
     expect(attr(tree, box, 'data-ast')).toBe('annotations');
     const lines = tree.children(box!).filter((n) => tree.tag(n) === 'text');
-    expect(lines.map((n) => textOf(tree, n))).toEqual(['1. First', '2. Second']);
+    expect(lines.map((n) => textOf(n))).toEqual(['1. First', '2. Second']);
   });
 
   it("draws v12's #name; codes and entities as their characters (GAPS #493, #1368)", async () => {
     // v12 showed a literal `&amp;` as written; the label rule decodes entities in every label.
     const { tree, svg } = await render(probe('entities'));
-    expect(textOf(tree, byClass(tree, 'wardley-title')[0]!)).toBe('A & B & C');
-    expect(textOf(tree, byClass(tree, 'wardley-node-label')[0]!)).toBe('Tea & & "Cups"');
+    expect(textOf(byClass(tree, 'wardley-title')[0]!)).toBe('A & B & C');
+    expect(textOf(byClass(tree, 'wardley-node-label')[0]!)).toBe('Tea & & "Cups"');
     const [notes] = byClass(tree, 'wardley-notes');
-    expect(textOf(tree, notes!)).toBe('♥ love <3');
+    expect(textOf(notes!)).toBe('♥ love <3');
     expect(svg).toContain('>Tea &amp; &amp; &quot;Cups&quot;</text>');
   });
 
@@ -501,7 +500,7 @@ describe('wardley render: what is drawn', () => {
     ].join('\n');
     const { tree } = await render(src);
     const tspans = (n: SvgElement) =>
-      tree.children(n).map((c) => [textOf(tree, c), attr(tree, c, 'font-weight') ?? '']);
+      tree.children(n).map((c) => [textOf(c), attr(tree, c, 'font-weight') ?? '']);
     const [title] = byClass(tree, 'wardley-title');
     expect(tspans(title!)).toEqual([
       ['t ', ''],
@@ -513,9 +512,9 @@ describe('wardley render: what is drawn', () => {
       ['b', 'bold'],
     ]);
     // One plain line is written as v12 wrote it, with no <tspan>.
-    expect(textOf(tree, plain!)).toBe('c **b**');
+    expect(textOf(plain!)).toBe('c **b**');
     expect(tree.children(plain!).every((c) => c.text !== undefined)).toBe(true);
-    expect(tree.children(lines!).map((c) => [textOf(tree, c), attr(tree, c, 'x')])).toEqual([
+    expect(tree.children(lines!).map((c) => [textOf(c), attr(tree, c, 'x')])).toEqual([
       ['one', attr(tree, lines, 'x')],
       ['two', attr(tree, lines, 'x')],
     ]);
@@ -557,7 +556,7 @@ describe('wardley render: what is drawn', () => {
       .map((n) => {
         const parts = n.children.map((c) => {
           if (c.text !== undefined) return c.text;
-          const t = textOf(tree, c);
+          const t = textOf(c);
           if (attr(tree, c, 'font-weight') === 'bold') return `*${t}*`;
           return attr(tree, c, 'font-style') === 'italic' ? `_${t}_` : t;
         });
@@ -614,11 +613,11 @@ describe('wardley render: what is drawn', () => {
   it('draws the in-text title with data-ast, a front-matter one without (D218)', async () => {
     const own = await render(probe('repeated-title'));
     const [t] = byClass(own.tree, 'wardley-title');
-    expect(textOf(own.tree, t!)).toBe('Last');
+    expect(textOf(t!)).toBe('Last');
     expect(attr(own.tree, t, 'data-ast')).toBe('title@2');
     const front = await render(probe('front-matter-title'));
     const [f] = byClass(front.tree, 'wardley-title');
-    expect(textOf(front.tree, f!)).toBe('Front');
+    expect(textOf(f!)).toBe('Front');
     expect(attr(front.tree, f, 'data-ast')).toBeUndefined();
     const none = await render('wardley-beta\ncomponent A [0.5, 0.5]');
     expect(byClass(none.tree, 'wardley-title')).toEqual([]);
@@ -636,7 +635,7 @@ describe('wardley render: what is drawn', () => {
     );
     const fixed = deterministicApi({
       'wardley-beta': { useMaxWidth: false, showGrid: true },
-    } as MermaidConfig);
+    });
     const { tree } = await render('wardley-beta\ncomponent A [0.5, 0.5]', fixed);
     const r = tree.find({ tag: 'svg' })[0]!;
     expect([attr(tree, r, 'width'), attr(tree, r, 'height')]).toEqual(['900', '600']);
@@ -687,7 +686,7 @@ async function paintsOf(m: Mermaid, src = probe('everything')) {
 }
 
 const literal = (theme: MermaidConfig['theme'], extra: MermaidConfig = {}) =>
-  deterministicApi({ theme, output: { cssVariables: false }, ...extra } as MermaidConfig);
+  deterministicApi({ theme, output: { cssVariables: false }, ...extra });
 
 describe('wardley render: paints (D215, D227, D426, D540)', () => {
   it("paints from wardley's theme table", async () => {
@@ -764,7 +763,7 @@ describe('wardley render: paints (D215, D227, D426, D540)', () => {
         wardleyEvolutionColor: '#00ff00',
         wardley: { axisColor: '#222222', componentFill: '#333333', annotationFill: '#444444' },
       },
-    } as MermaidConfig);
+    });
     const p = await paintsOf(m);
     expect(p.axis).toBe('#111111');
     expect(p.divider.stroke).toBe('#111111');
@@ -775,7 +774,7 @@ describe('wardley render: paints (D215, D227, D426, D540)', () => {
     const nested = await paintsOf(
       literal('default', {
         themeVariables: { wardley: { evolutionStroke: '#0000ff' } },
-      } as MermaidConfig)
+      })
     );
     expect(nested.trend).toBe('#0000ff');
   });
@@ -783,7 +782,7 @@ describe('wardley render: paints (D215, D227, D426, D540)', () => {
   it("moves the strokes with an author's lineColor", async () => {
     const m = literal('forest', {
       themeVariables: { lineColor: '#ff0000' },
-    } as MermaidConfig);
+    });
     const p = await paintsOf(m);
     expect([p.axis, p.link, p.circle.stroke]).toEqual(['#ff0000', '#ff0000', '#ff0000']);
   });
@@ -815,8 +814,8 @@ describe('wardley render: accessibility, ids, security and formats', () => {
     const r = named.tree.find({ tag: 'svg' })[0]!;
     expect(attr(named.tree, r, 'aria-labelledby')).toBe('x-title');
     expect(attr(named.tree, r, 'aria-describedby')).toBe('x-desc');
-    expect(textOf(named.tree, named.tree.find({ tag: 'title' })[0]!)).toBe('Tea map');
-    expect(textOf(named.tree, named.tree.find({ tag: 'desc' })[0]!)).toBe('How tea is made');
+    expect(textOf(named.tree.find({ tag: 'title' })[0]!)).toBe('Tea map');
+    expect(textOf(named.tree.find({ tag: 'desc' })[0]!)).toBe('How tea is made');
   });
 
   it('gives two renders in one document no colliding ids', async () => {

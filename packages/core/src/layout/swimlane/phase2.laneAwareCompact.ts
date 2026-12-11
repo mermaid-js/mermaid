@@ -70,12 +70,10 @@ export function assignLayers_LaneAwareCompact(gAcyclic: Graph, opts?: LayeringOp
     } // do not assign ranks/capacity to lane/group containers
     const preds = incoming(g, v);
     let base = 0;
-    if (preds.length > 0) {
-      for (const e of preds) {
-        const u = e.src;
-        const ru = rankOf[u] ?? 0;
-        base = Math.max(base, ru + edgeWeight(u, v));
-      }
+    for (const e of preds) {
+      const u = e.src;
+      const ru = rankOf[u] ?? 0;
+      base = Math.max(base, ru + edgeWeight(u, v));
     }
     const lane = laneOf(v);
     const nf = nextFree.get(lane) ?? 0;

@@ -88,7 +88,7 @@ function sizesAndEnds(layout: AgentflowLayout): string[] {
     if (points.length < 2) continue;
     const ends = [
       [e.source, points[0]!],
-      [e.target, points[points.length - 1]!],
+      [e.target, points.at(-1)!],
     ] as const;
     for (const [id, p] of ends) {
       const view = prepared.views.get(id);

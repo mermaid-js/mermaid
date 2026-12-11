@@ -36,7 +36,7 @@ function namespaceBodies(
   for (const n of nodes) {
     if (n.type !== 'Namespace') continue;
     into.set(n.name, [...(into.get(n.name) ?? []), n.range]);
-    namespaceBodies(n.children as ClassStatementNode[], into);
+    namespaceBodies(n.children, into);
   }
   return into;
 }

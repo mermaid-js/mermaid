@@ -25,7 +25,7 @@ const ENTITIES: Readonly<Record<string, string>> = {
 
 /** Character data with the writer's escapes decoded. */
 export const decode = (s: string): string =>
-  s.replace(/&(#\d+|\w+);/g, (m, e: string) =>
+  s.replaceAll(/&(#\d+|\w+);/g, (m, e: string) =>
     e.startsWith('#') ? String.fromCodePoint(Number(e.slice(1))) : (ENTITIES[e] ?? m)
   );
 

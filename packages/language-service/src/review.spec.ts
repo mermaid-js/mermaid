@@ -48,7 +48,7 @@ describe('rename is checked in context (D92)', () => {
 
   it('accepts names that read back the same', async () => {
     const cls = 'flowchart TD\nA --> B\nclassDef foo fill:red\nclass A foo\nA:::foo\n';
-    expect(applied(cls, await renamed(cls, 'foo', 1, 'bar'))).toBe(cls.replace(/foo/g, 'bar'));
+    expect(applied(cls, await renamed(cls, 'foo', 1, 'bar'))).toBe(cls.replaceAll('foo', 'bar'));
     const edge = 'flowchart TD\nA e1@--> B\n';
     expect(applied(edge, await renamed(edge, 'e1', 1, 'e9'))).toBe('flowchart TD\nA e9@--> B\n');
   });
@@ -67,7 +67,7 @@ describe('rename is checked in context (D92)', () => {
       at(text, 'e1'),
       at(text, 'e1', 2),
     ]);
-    expect(applied(text, doc.rename(at(text, 'e1'), 'e9'))).toBe(text.replace(/e1/g, 'e9'));
+    expect(applied(text, doc.rename(at(text, 'e1'), 'e9'))).toBe(text.replaceAll('e1', 'e9'));
   });
 });
 
@@ -246,7 +246,7 @@ describe('snapshots are immutable', () => {
     const tokens = doc.semanticTokens();
     expect(() => {
       (tokens as unknown[]).length = 0;
-    }).toThrow();
+    }).toThrow(/read only/);
     expect(doc.semanticTokens().length).toBeGreaterThan(0);
     const diags = doc.diagnostics();
     expect(Object.isFrozen(diags)).toBe(true);

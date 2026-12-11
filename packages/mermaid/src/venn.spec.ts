@@ -29,7 +29,7 @@ const box = (svg: string): string | undefined => /viewBox="([^"]*)"/.exec(svg)?.
 const firstFill = (svg: string): string | undefined =>
   /<g class="venn-area venn-circle venn-set-0"[^>]*><path [^>]*fill="([^"]*)"/.exec(svg)?.[1];
 const title = (svg: string): string | undefined =>
-  /<text class="venn-title"[^>]*>([\s\S]*?)<\/text>/.exec(svg)?.[1]?.replace(/<[^>]+>/g, '');
+  /<text class="venn-title"[^>]*>([\s\S]*?)<\/text>/.exec(svg)?.[1]?.replaceAll(/<[^>]+>/g, '');
 
 describe('venn diagrams through the public API (#501)', () => {
   it('renders, where it was UNSUPPORTED_DIAGRAM before the port', async () => {
@@ -68,8 +68,8 @@ describe('venn diagrams through the public API (#501)', () => {
     // Case-sensitive, with no word boundary, as v12's `/^\s*venn-beta/`.
     expect(m.detectType('  venn-beta\n  set A')).toBe('venn');
     expect(m.detectType('venn-betax\n  set A')).toBe('venn');
-    expect(() => m.detectType('VENN-BETA\n  set A')).toThrow();
-    expect(() => m.detectType('venn\n  set A')).toThrow();
+    expect(() => m.detectType('VENN-BETA\n  set A')).toThrow(/No diagram type detected/);
+    expect(() => m.detectType('venn\n  set A')).toThrow(/No diagram type detected/);
   });
 
   it('rejects what v12 rejects, detected headers included', async () => {

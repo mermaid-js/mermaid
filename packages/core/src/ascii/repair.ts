@@ -133,7 +133,9 @@ class Field {
     for (const n of graph.nodes) if (n.parent) this.parent.set(n.id, n.parent);
     for (const g of graph.groups) if (g.parent) this.parent.set(g.id, g.parent);
     [...model.nodes.values()].forEach((b, k) =>
-      this.fill(rect(b, grid), (i) => (this.box[i] = k + 1))
+      this.fill(rect(b, grid), (i) => {
+        this.box[i] = k + 1;
+      })
     );
     for (const g of graph.groups) this.addGroup(g.id, g.title);
     for (const e of graph.edges) {

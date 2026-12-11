@@ -60,7 +60,7 @@ describe('sequence language facet: parse, categories, namespaces', () => {
 
   it('gives every token of the parse a category', () => {
     const { tokens } = sequenceLanguage.parse(text, { keepTokens: true });
-    const named = [...tokens!.kind.slice(0, tokens!.length)].map(
+    const named = [...tokens!.kind.subarray(0, tokens!.length)].map(
       (k) => sequenceLanguage.categories[k]
     );
     expect(named).not.toContain(undefined);

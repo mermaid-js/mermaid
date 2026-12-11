@@ -160,7 +160,7 @@ describe('architecture layout over parser-produced fixtures (#607)', () => {
     const lines = [...svg.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map((m) => m[1]);
     expect(lines.length).toBeGreaterThan(1);
     // Every character, in order: a word wider than the line is broken across two.
-    const letters = (t: string): string => t.replace(/\s/g, '');
+    const letters = (t: string): string => t.replaceAll(/\s/g, '');
     expect(letters(lines.join(''))).toBe(letters(f.model.edges[0]!.title!));
   });
 

@@ -47,11 +47,11 @@ function route(next: (below: number) => number, turns: number): Point[] {
   const points: Point[] = [{ x: at(), y: at() }];
   let horizontal = next(2) === 0;
   for (let i = 0; i <= turns; i++) {
-    const last = points[points.length - 1]!;
+    const last = points.at(-1)!;
     points.push(horizontal ? { x: at(), y: last.y } : { x: last.x, y: at() });
     // Now and then the same point twice, as the routes in the engine have.
     if (next(8) === 0) {
-      points.push({ ...points[points.length - 1]! });
+      points.push({ ...points.at(-1)! });
     }
     horizontal = !horizontal;
   }

@@ -48,7 +48,7 @@ function components(nodeCount: number, links: readonly Edge[]) {
   };
   /** `v` is done: fold its low link into its parent's; close its component if it roots one. */
   const finish = (v: number) => {
-    const parent = path[path.length - 1];
+    const parent = path.at(-1);
     if (parent !== undefined) low[parent] = Math.min(low[parent] ?? 0, low[v] ?? 0);
     if (low[v] !== index[v]) return;
     let w: number;
@@ -63,8 +63,8 @@ function components(nodeCount: number, links: readonly Edge[]) {
     if (index[root] !== -1) continue;
     visit(root);
     while (path.length > 0) {
-      const v = path[path.length - 1] ?? 0;
-      const e = edge[edge.length - 1] ?? 0;
+      const v = path.at(-1) ?? 0;
+      const e = edge.at(-1) ?? 0;
       if (e < (head[v + 1] ?? 0)) {
         edge[edge.length - 1] = e + 1;
         const w = links[out[e] ?? 0]?.to ?? 0;

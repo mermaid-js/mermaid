@@ -87,23 +87,25 @@ export function decodePercent(uri: string): string {
 
 function decodeOnce(text: string, mermaid: boolean): string {
   let out = text
-    .replace(RE_NUMERIC_ENTITY, (_m, hex: string | undefined, dec: string | undefined) =>
+    .replaceAll(RE_NUMERIC_ENTITY, (_m, hex: string | undefined, dec: string | undefined) =>
       codePoint(hex === undefined ? Number(dec) : parseInt(hex, 16))
     )
-    .replace(RE_NAMED_ENTITY, (m, name: string) => NAMED[name] ?? m);
+    .replaceAll(RE_NAMED_ENTITY, (m, name: string) => NAMED[name] ?? m);
   if (mermaid) {
-    out = out.replace(RE_MERMAID_ENTITY, (m, name: string | undefined, dec: string | undefined) =>
-      name === undefined ? codePoint(Number(dec)) : (NAMED[name] ?? m)
+    out = out.replaceAll(
+      RE_MERMAID_ENTITY,
+      (m, name: string | undefined, dec: string | undefined) =>
+        name === undefined ? codePoint(Number(dec)) : (NAMED[name] ?? m)
     );
   }
-  return out.replace(RE_CTRL, '').replace(RE_WS_ESCAPE, '');
+  return out.replaceAll(RE_CTRL, '').replaceAll(RE_WS_ESCAPE, '');
 }
 
 // Strips what could hide a scheme until nothing changes. With `deep`, also percent escapes
 // and Mermaid entity codes (the form an app that decodes the href before opening it sees).
 // Undefined for a URL wrapped too many times to be a real one.
 function unwrap(url: string, deep: boolean): string | undefined {
-  let out = (deep ? decodePercent(url) : url).replace(RE_CTRL, '').trim();
+  let out = (deep ? decodePercent(url) : url).replaceAll(RE_CTRL, '').trim();
   for (let round = 0; round < 32; round++) {
     let next = decodeOnce(out, deep).trim();
     if (deep) next = decodePercent(next);

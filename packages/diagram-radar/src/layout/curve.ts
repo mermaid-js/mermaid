@@ -30,7 +30,7 @@ export function closedRoundCurve(points: readonly Point[], tension: number): Cub
  * the radius; a share past a double (a finite value over an Infinity range) is the centre.
  */
 export function relativeRadius(value: number, min: number, max: number, radius: number): number {
-  if (!(max > min || max < min)) return 0;
+  if (max === min || Number.isNaN(max) || Number.isNaN(min)) return 0;
   const clipped = Math.min(Math.max(value, min), max);
   if (clipped === max) return radius;
   if (clipped === min) return 0;

@@ -34,7 +34,7 @@ function replacedBy(doc: DocumentView<CynefinDocument>, range: Range, name: stri
   const blocks = doc.result.ast.children.filter(
     (n): n is CynefinDomainNode => n.type === 'Domain' && n.name === name
   );
-  const last = blocks[blocks.length - 1];
+  const last = blocks.at(-1);
   if (!last || !blocks.some((b) => b !== last && b.nameRange.start === range.start)) return;
   return new LineIndex(doc.text).position(last.nameRange.start).line + 1;
 }

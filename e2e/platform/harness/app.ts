@@ -135,7 +135,8 @@ function exec(command: string, args: readonly string[], opts: ExecFileSyncOption
     const err = e as { stdout?: string; stderr?: string; message: string };
     throw new Error(
       `${command} ${args.join(' ')} failed in ${String(opts.cwd)}:\n` +
-        `${err.stdout ?? ''}${err.stderr ?? err.message}`
+        `${err.stdout ?? ''}${err.stderr ?? err.message}`,
+      { cause: e }
     );
   }
 }

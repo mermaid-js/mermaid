@@ -62,8 +62,8 @@ export function buildTree(rows: readonly TreemapRowNode[]): Building[] {
   const stack: { node: Building; indent: number; path: string }[] = [];
   const paths = new Map<string, number>();
   for (const row of rows) {
-    while (stack.length > 0 && (stack[stack.length - 1]?.indent ?? 0) >= row.indent) stack.pop();
-    const parent = stack[stack.length - 1];
+    while (stack.length > 0 && (stack.at(-1)?.indent ?? 0) >= row.indent) stack.pop();
+    const parent = stack.at(-1);
     const escaped = escapeName(row.name);
     const path = parent ? `${parent.path}/${escaped}` : escaped;
     const prev = paths.get(path);

@@ -159,7 +159,7 @@ async function main() {
     await page.setContent('<!doctype html><title>elk sync</title>');
     await page.addScriptTag({ content: script });
     const result = await page.evaluate(
-      async ([fn, entries, runs]) => {
+      ([fn, entries, runs]) => {
         const spike = (window as unknown as { __elkSpike: { layoutSync: never; ELK: never } })
           .__elkSpike;
         // tsx's esbuild wraps named functions in `__name(…)`; the page has no such helper.
@@ -184,7 +184,7 @@ async function main() {
     });
 
     if (type === chromium) {
-      const worker = await page.evaluate(async (code) => {
+      const worker = await page.evaluate((code) => {
         const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
         return new Promise<string>((resolve) => {
           const w = new Worker(url);

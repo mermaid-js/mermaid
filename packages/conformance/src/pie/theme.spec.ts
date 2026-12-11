@@ -705,7 +705,9 @@ describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
         diagram: DIAGRAM_TABLES.pie,
         themeVariables,
         cssVariables: false,
-        warn: (w) => warnings.push(w.code),
+        warn: (w) => {
+          warnings.push(w.code);
+        },
       });
       expect(theme.number('pieOpacity')).toBe(0.5);
       expect(warnings).toEqual([]);

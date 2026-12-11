@@ -75,7 +75,7 @@ const SHAPES: [string, (n: number) => string, number][] = [
   ],
   [
     'a long name of many words',
-    (n) => `${W}component ${lines(n, (k) => `w${k}`).replace(/\n/g, ' ')} [0.5, 0.5]`,
+    (n) => `${W}component ${lines(n, (k) => `w${k}`).replaceAll('\n', ' ')} [0.5, 0.5]`,
     3_000,
   ],
 ];

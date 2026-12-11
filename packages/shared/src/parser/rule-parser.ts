@@ -142,7 +142,9 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> exte
           pre.directives.map((d) => d.range)
         );
     this.full = grammar.lex(src, pre.bodyStart, this.view);
-    this.tokens = this.t = (grammar.tokens ?? significantTokens)(this.full, grammar.trivia);
+    this.tokens = this.t = grammar.tokens
+      ? grammar.tokens(this.full, grammar.trivia)
+      : significantTokens(this.full, grammar.trivia);
     this.boundary = grammar.boundary ?? LINE_BOUNDARY;
     this.grammar = grammar;
     if (probeAt !== undefined) {

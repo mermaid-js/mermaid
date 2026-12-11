@@ -135,9 +135,9 @@ function endPoint(
 function corners(points: readonly Point[]): Point[] {
   const out: Point[] = [];
   for (const p of points) {
-    const last = out[out.length - 1];
+    const last = out.at(-1);
     if (last && last.x === p.x && last.y === p.y) continue;
-    const before = out[out.length - 2];
+    const before = out.at(-2);
     if (
       before &&
       last &&
@@ -231,7 +231,7 @@ export function edgeScene(
   const raw = route.points;
   const [lhs, rhs] = sidesOf(edge, route);
   const start = endPoint(raw[0]!, lhs, edge.lhsGroup, source, sizes);
-  const end = endPoint(raw[raw.length - 1]!, rhs, edge.rhsGroup, target, sizes);
+  const end = endPoint(raw.at(-1)!, rhs, edge.rhsGroup, target, sizes);
   const points = corners([start, ...raw.slice(1, -1), end]);
   const line = points.length > 1 ? points : [start, end];
 
@@ -289,7 +289,7 @@ function placeLabel(
     };
   }
   const start = points[0]!;
-  const end = points[points.length - 1]!;
+  const end = points.at(-1)!;
   // v12's midpoint: the corner of a bend (D507 turns the label about it); on a straight line the
   // engine's label point, where it made room (`compass` puts it halfway, as v12 did), else
   // halfway between the engine's ends.
@@ -297,8 +297,8 @@ function placeLabel(
     bends === 1
       ? points[1]!
       : (route.label ?? {
-          x: (raw[0]!.x + raw[raw.length - 1]!.x) / 2,
-          y: (raw[0]!.y + raw[raw.length - 1]!.y) / 2,
+          x: (raw[0]!.x + raw.at(-1)!.x) / 2,
+          y: (raw[0]!.y + raw.at(-1)!.y) / 2,
         });
   const dx = Math.abs(start.x - end.x);
   const dy = Math.abs(start.y - end.y);

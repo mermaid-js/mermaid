@@ -379,7 +379,7 @@ function placeGraph(state: CombineState, graph: Graph, compactCorners: boolean):
   const points = state.candidatePoints;
   if (best.index >= 0 && best.index < points.length) {
     // Remove the candidate point used.
-    points[best.index] = points[points.length - 1] as Point;
+    points[best.index] = points.at(-1) as Point;
     points.pop();
   }
 

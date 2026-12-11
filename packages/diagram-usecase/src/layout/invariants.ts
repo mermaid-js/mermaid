@@ -71,7 +71,7 @@ function endProblems(
   const points = layout.edges.get(e.id)!.points;
   for (const [end, p] of [
     [e.source, points[0]!],
-    [e.target, points[points.length - 1]!],
+    [e.target, points.at(-1)!],
   ] as const) {
     const v = prepared.nodes.get(end);
     const n = layout.nodes.get(end);

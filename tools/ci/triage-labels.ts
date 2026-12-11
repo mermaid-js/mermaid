@@ -53,11 +53,11 @@ export function findMismatches(
   };
 }
 
-const escapeRegExp = (text: string) => text.replace(/[$()*+.?[\\\]^{|}]/g, '\\$&');
+const escapeRegExp = (text: string) => text.replaceAll(/[$()*+.?[\\\]^{|}]/g, '\\$&');
 
 /** First line of a diagram once front matter, directives and comments are removed. */
 function firstStatement(code: string): string {
-  const body = code.replace(/^\s*---\n[\S\s]*?\n---\s*\n/, '').replace(/%%{[\S\s]*?}%%/g, '');
+  const body = code.replace(/^\s*---\n[\S\s]*?\n---\s*\n/, '').replaceAll(/%%{[\S\s]*?}%%/g, '');
   return body.split('\n').find((line) => line.trim() && !line.trim().startsWith('%%')) ?? '';
 }
 
@@ -70,7 +70,7 @@ const DIAGRAM_FENCE_LANGUAGES = new Set(['', 'mermaid', 'mmd', 'text']);
 /** Labels for every diagram type found in the fenced code blocks of `text`. */
 export function detectLabels(config: TriageConfig, text: string | null | undefined): string[] {
   // Mermaid normalises line endings before reading front matter, so do the same.
-  const normalised = (text ?? '').replace(/\r\n?/g, '\n');
+  const normalised = (text ?? '').replaceAll(/\r\n?/g, '\n');
   const blocks = [...normalised.matchAll(/```([^\n]*)\n([\S\s]*?)```/g)]
     .filter((m) => DIAGRAM_FENCE_LANGUAGES.has((m[1] ?? '').trim().toLowerCase()))
     .map((m) => m[2] ?? '');

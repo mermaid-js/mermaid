@@ -72,14 +72,14 @@ export function place(env: Env, model: GitModel): Placed {
   };
 
   const order = commits.map((c, i) => i).sort((a, b) => commits[a]!.seq - commits[b]!.seq);
-  const along = new Array<number>(commits.length).fill(0);
-  const raw = new Array<number>(commits.length).fill(0);
+  const along = Array.from({ length: commits.length }, () => 0);
+  const raw = Array.from({ length: commits.length }, () => 0);
   let maxPos = 0;
 
   if (model.direction === 'BT' && env.parallelCommits) {
     // setParallelBTPos: a first pass for the roots' depth, then each commit one step above its
     // closest (highest) parent; drawCommits then lifts every commit one more step.
-    const first = new Array<number>(commits.length).fill(0);
+    const first = Array.from({ length: commits.length }, () => 0);
     const roots = new Set<number>();
     let cur = axis.start;
     let deepest = axis.start;
@@ -91,7 +91,7 @@ export function place(env: Env, model: GitModel): Placed {
       } else roots.add(i);
       first[i] = cur + axis.offset;
     }
-    const second = new Array<number>(commits.length).fill(0);
+    const second = Array.from({ length: commits.length }, () => 0);
     for (const i of roots) second[i] = deepest + axis.start;
     for (const i of order) {
       if (roots.has(i)) continue;

@@ -171,7 +171,7 @@ export function layoutPacket(model: PacketModel, ctx: PacketLayoutContext): Pack
   let title: PlacedLabel | undefined;
   if (model.title) {
     const text = measure(packetLabelSource(model.title, ctx), fonts.title);
-    const last = rows[rows.length - 1];
+    const last = rows.at(-1);
     const bottom = last ? last.y + last.height : -Infinity;
     const y = Math.max(height - pitch / 2 - text.lineHeight / 2, bottom);
     title = {

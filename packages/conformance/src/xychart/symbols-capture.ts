@@ -166,10 +166,12 @@ export async function checkXyChartSymbols(
       doc,
       model,
       symbols: parsed.symbols,
-      band: bands[bands.length - 1],
+      band: bands.at(-1),
       plotSymbols: parsed.symbols.filter((x) => x.kind === 'plot'),
       out,
-      fail: (what) => out.problems.push(`${item.id}: ${what}`),
+      fail: (what) => {
+        out.problems.push(`${item.id}: ${what}`);
+      },
     };
     checkCategories(s);
     checkPlots(s);

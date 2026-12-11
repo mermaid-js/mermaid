@@ -152,8 +152,8 @@ describe('routePath and drawRoute', () => {
   it('refuse a route of fewer than two points', () => {
     for (const kind of KINDS)
       for (const points of [[], [{ x: 3, y: 4, axis: 'v' }]] as RoutePoint[][]) {
-        expect(() => routePath(streamWriter(), points, kind, 4.5, 9)).toThrow();
-        expect(() => drawRoute(streamWriter(), [...points], kind, 0, 0)).toThrow();
+        expect(() => routePath(streamWriter(), points, kind, 4.5, 9)).toThrow(TypeError);
+        expect(() => drawRoute(streamWriter(), [...points], kind, 0, 0)).toThrow(TypeError);
       }
   });
 

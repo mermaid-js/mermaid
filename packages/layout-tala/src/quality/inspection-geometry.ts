@@ -41,7 +41,7 @@ function measureNodeOverlaps(
     if (
       other.isInvisible ||
       (!known && issues === undefined) ||
-      !boxesOverlapWithPadding(node as QualityBox, other as QualityBox, 0)
+      !boxesOverlapWithPadding(node, other, 0)
     ) {
       continue;
     }
@@ -66,7 +66,7 @@ function routeEntersNode(edge: Edge, node: Node, guard: WorkGuard): boolean {
     if (approach) continue;
     const a = edge.points[i - 1] as Point;
     // One obstruction per edge and node, independent of subdivision.
-    if (segmentEntersBox(node as QualityBox, a, edge.points[i] as Point)) return true;
+    if (segmentEntersBox(node, a, edge.points[i] as Point)) return true;
   }
   return false;
 }

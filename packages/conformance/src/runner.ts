@@ -86,7 +86,10 @@ export async function runParity(options: RunParityOptions): Promise<ParityReport
     results.push(result);
     if (result.divergence) observed.push(result.divergence);
     // Let the event loop breathe on long runs (timers, reporters).
-    if (++count % 50 === 0) await new Promise((resolve) => setImmediate(resolve));
+    if (++count % 50 === 0)
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
   }
 
   const listedKeys = new Set(listed.map((d) => key(d.id, d.kind, d.inputHash)));
