@@ -293,11 +293,11 @@ test("theme 'auto' follows prefers-color-scheme without re-rendering", async ({ 
   await openHarness(page);
   await page.evaluate((code) => window.v13.mount(code, { config: { theme: 'auto' } }), SIMPLE);
   const light = await computedPaints(page);
-  expect(await page.evaluate(firstRectFill)).toBe('rgb(255, 255, 255)'); // redux-color mainBkg
+  expect(await page.evaluate(firstRectFill)).toBe('rgb(240, 241, 254)'); // default mainBkg #f0f1fe
 
   await page.emulateMedia({ colorScheme: 'dark' });
   const dark = await computedPaints(page);
-  expect(await page.evaluate(firstRectFill)).toBe('rgb(31, 32, 32)'); // dark primaryColor #1f2020
+  expect(await page.evaluate(firstRectFill)).toBe('rgb(35, 37, 74)'); // dark mainBkg #23254a
   expect(dark).not.toEqual(light);
 });
 
