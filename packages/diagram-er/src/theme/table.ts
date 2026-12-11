@@ -43,6 +43,7 @@ export const theme: DiagramThemeTable = {
       rules: { rowOdd: 'mainBkg', rowEven: 'mainBkg', erMarkerFill: 'mainBkg' },
       tokens: { erZeroOrMoreCircleOffset: 28 },
     },
+    indigo: { fallback: 'redux' },
     neo: { fallback: 'redux' },
   },
 };

@@ -150,3 +150,24 @@ describe('the eventmodeling config section through render() (#611)', () => {
     expect(r.svg).toBe(plain.svg);
   });
 });
+
+describe('font weights the theme sets (D909)', () => {
+  const SRC =
+    'eventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd Inventory.AddItem\ntf 03 evt Inventory.ItemAdded\n';
+
+  it('draws the lane labels’ weight as a reference a host’s CSS can override (R-THEME-3)', async () => {
+    const m = createMermaid();
+    m.initialize({ theme: 'default' });
+    const { svg } = await m.render('emw', SRC);
+    expect(svg).toContain('font-weight="var(--_elw)"');
+    expect(svg).toContain('--_elw:var(--mermaid-emSwimlaneLabelFontWeight,600)');
+  });
+
+  it('writes no font-weight where the theme draws v12’s bold runs', async () => {
+    const m = createMermaid();
+    m.initialize({ theme: 'classic' });
+    const { svg } = await m.render('emw', SRC);
+    expect(svg).not.toContain('font-weight="var(');
+    expect(svg).not.toContain('--mermaid-emSwimlaneLabelFontWeight');
+  });
+});

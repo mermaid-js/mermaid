@@ -1,9 +1,9 @@
 e2e/diagrams/sankey/baseline/config/lengths-prefix-suffix.mmd 1 f7866a58d156026c
-e2e/diagrams/sankey/baseline/config/outlined-labels-dark.mmd 1 78b57fefb56d8595
+e2e/diagrams/sankey/baseline/config/outlined-labels-dark.mmd 1 e5541bdefea4fa2b
 e2e/diagrams/sankey/baseline/config/values-hidden-colours.mmd 1 d59df225ca7f717b
 e2e/diagrams/sankey/baseline/data/many-nodes-center.mmd 1 87bf11e093ecc4fa
 e2e/diagrams/sankey/baseline/data/quoted-names.mmd 1 5868c18b8ba55660
-e2e/diagrams/sankey/baseline/themes/default.mmd 1 6b6b6e1a9481ef20
+e2e/diagrams/sankey/baseline/themes/classic.mmd 1 a7e17bf45fc341f4
 e2e/diagrams/sankey/baseline/themes/neo-dark.mmd 1 c2e0c2dd1a0411e4
 e2e/diagrams/sankey/baseline/themes/neo.mmd 1 c70343c8dfdd47f5
 e2e/diagrams/sankey/baseline/themes/redux.mmd 1 8440c629e1e644c6

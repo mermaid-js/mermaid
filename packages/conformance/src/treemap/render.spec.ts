@@ -487,7 +487,7 @@ describe('treemap render: paints (D215, D227, D404, D406, D407)', () => {
   });
 
   it('fills and strokes the 13th section and later ones, cycling cScale0 to 11 (D612, #844)', async () => {
-    const { tree } = await render(probe('thirteen-sections'), literal('default'));
+    const { tree } = await render(probe('thirteen-sections'), literal('classic'));
     const rects = byClass(tree, 'treemapSection').filter((n) => tree.tag(n) === 'rect');
     expect(rects).toHaveLength(14);
     const paints = rects.map((r) => [attr(tree, r, 'fill'), attr(tree, r, 'stroke')]);
@@ -522,9 +522,53 @@ describe('treemap render: paints (D215, D227, D404, D406, D407)', () => {
   it('reads cScalePeer from the theme, so an author cScalePeer<n> recolours the strokes (D406)', async () => {
     const { tree } = await render(probe('simple'), literal('neutral', { cScalePeer0: '#123456' }));
     expect(attr(tree, rectOf(tree, groupOf(tree, 'Section 2')), 'stroke')).toBe('#123456');
-    const dark = (await render(probe('simple'), literal('dark'))).tree;
+    const dark = (await render(probe('simple'), literal('classic-dark'))).tree;
     // v12 dark: cScale0 #1f2020, cScalePeer0 = lighten(cScale0, 10) = hsl(180, 1.59%, 22.35%).
     near(attr(dark, rectOf(dark, groupOf(dark, 'Section 2')), 'stroke'), [56, 58, 58]);
+  });
+
+  it('draws tint and outline in the default and dark themes only (D909)', async () => {
+    const paint = async (theme: MermaidConfig['theme']) => {
+      // `thirteen-sections` has no classDef, so every paint is the theme's.
+      const { tree } = await render(probe('thirteen-sections'), literal(theme));
+      const of = (n: SvgElement) =>
+        ['fill', 'stroke', 'stroke-width', 'fill-opacity', 'stroke-opacity'].map((a) =>
+          attr(tree, n, a)
+        );
+      const g = byClass(tree, 'treemapSection').find((n) => tree.tag(n) === 'g')!;
+      const leaf = byClass(tree, 'treemapLeaf').find(
+        (n) => attr(tree, n, 'fill') !== 'transparent'
+      );
+      const texts = new Set(
+        tree
+          .find((n, t) => t.tag(n) === 'text')
+          .map((n) => attr(tree, n, 'fill'))
+          .filter((f) => f !== undefined)
+      );
+      return { section: of(rectOf(tree, g)), leaf: of(leaf!), texts: [...texts] };
+    };
+    const light = await paint('default');
+    // Opaque rects, 1.5 px, in the slot's outline colour; every text in the theme's ink.
+    expect(light.section.slice(2)).toEqual(['1.5', undefined, undefined]);
+    expect(light.leaf.slice(2)).toEqual(['1.5', undefined, undefined]);
+    expect(light.texts).toEqual(['#1f2240']);
+    const dark = await paint('dark');
+    expect(dark.section.slice(2)).toEqual(['1.5', undefined, undefined]);
+    expect(dark.leaf.slice(2)).toEqual(['1.5', undefined, undefined]);
+    expect(dark.texts).toEqual(['#e8e9f7']);
+    const OUTLINES = ['#e879f9', '#2dd4bf', '#fb923c', '#22d3ee', '#4ade80', '#a78bfa'];
+    for (const p of [light, dark]) {
+      expect(OUTLINES).toContain(p.section[1]);
+      expect(OUTLINES).toContain(p.leaf[1]);
+      expect(p.leaf[0]).not.toBe(p.leaf[1]);
+    }
+    // Every other theme keeps v12's translucent rects, a leaf stroked in its fill.
+    for (const theme of ['redux-color', 'classic', 'neo-dark'] as const) {
+      const p = await paint(theme);
+      expect(p.section.slice(2), theme).toEqual(['2', '0.6', '0.4']);
+      expect(p.leaf.slice(2), theme).toEqual(['3', '0.3', undefined]);
+      expect(p.leaf[1], theme).toBe(p.leaf[0]);
+    }
   });
 
   it('draws the title at treemapTitleColor and treemapTitleFontSize, flat or nested (D407, D540)', async () => {

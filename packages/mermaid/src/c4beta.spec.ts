@@ -266,7 +266,7 @@ describe('c4-beta through the public API (spec #730)', () => {
 
       it('draws distinct element-weight kind swatches under neo-dark matching each element (#1545)', async () => {
         const neoDarkSource = fixture('legend-kinds.mmd').replace(
-          'theme: default',
+          'theme: classic',
           'theme: neo-dark'
         );
         const r = await createMermaid().render('c1', neoDarkSource);

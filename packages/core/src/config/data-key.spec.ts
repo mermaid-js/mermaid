@@ -7,7 +7,7 @@ import { dataKey } from './data-key.ts';
 
 describe('dataKey', () => {
   it('gives equal plain data the same key, whatever object holds it', () => {
-    const a = { theme: 'dark', flowchart: { curve: 'step', padding: [1, 2] } };
+    const a = { theme: 'classic-dark', flowchart: { curve: 'step', padding: [1, 2] } };
     const b = JSON.parse(JSON.stringify(a)) as unknown;
     expect(dataKey(b)).toBe(dataKey(a));
     expect(dataKey(Object.freeze({ x: 1 }))).toBe(dataKey({ x: 1 }));

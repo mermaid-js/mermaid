@@ -28,7 +28,7 @@ export interface Drawn {
 }
 
 // Text output reads no theme colour; the classic theme gives the font it measures with.
-const classic: Promise<Theme> = loadTheme('default').then((t) =>
+const classic: Promise<Theme> = loadTheme('classic').then((t) =>
   createTheme(t, { diagram: diagramTheme })
 );
 

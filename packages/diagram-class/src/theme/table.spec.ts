@@ -43,16 +43,16 @@ describe('the class theme table (#414 T2)', () => {
       return MARKERS.map((m) => t.number(m));
     };
     expect(await markers('base')).toEqual([1, 1, 17, 0.25, 0.25, 1]);
-    for (const name of ['redux-color', 'redux-dark', 'neo', 'neo-dark'])
+    for (const name of ['redux-color', 'redux-dark', 'neo', 'neo-dark', 'default', 'dark'])
       expect(await markers(name), name).toEqual([2, 0, 8, 8.25, 2.75, 4]);
-    for (const name of ['default', 'redux', 'neo'])
+    for (const name of ['classic', 'redux', 'neo', 'default'])
       expect((await themed(name)).number('classTerminalFontSize'), name).toBe(11);
   });
 
   it('takes classText from primaryTextColor in classic, from textColor in redux and neo', async () => {
     const vars = { primaryTextColor: '#111111', textColor: '#222222' };
     expect((await themed('neutral', vars)).value('classText')).toBe('#111111');
-    for (const name of ['redux', 'neo-dark'])
+    for (const name of ['redux', 'neo-dark', 'default', 'dark'])
       expect((await themed(name, vars)).value('classText'), name).toBe('#222222');
   });
 
@@ -61,8 +61,8 @@ describe('the class theme table (#414 T2)', () => {
     // textColor: the classic themes' classText (primaryTextColor) gave way in default (#131300),
     // dark (#e0dfdf), forest (#321b67) and neutral (#111111).
     const TAG: Record<string, [string, string]> = {
-      default: ['#333333', '#ffffff'],
-      dark: ['#cccccc', '#333333'],
+      classic: ['#333333', '#ffffff'],
+      'classic-dark': ['#cccccc', '#333333'],
       forest: ['#000000', '#ffffff'],
       neutral: ['#000000', '#ffffff'],
       base: ['#333333', '#f4f4f4'],
@@ -72,8 +72,11 @@ describe('the class theme table (#414 T2)', () => {
       'redux-dark-color': ['#cccccc', '#333333'],
       neo: ['#333333', '#ffffff'],
       'neo-dark': ['#cccccc', '#333333'],
+      // D909: the new default and dark themes.
+      default: ['#1f2240', '#ffffff'],
+      dark: ['#e8e9f7', '#13141f'],
     };
-    expect(THEME_NAMES).toHaveLength(11);
+    expect(THEME_NAMES).toHaveLength(13);
     for (const name of THEME_NAMES) {
       const t = await themed(name);
       expect([t.value('classEdgeLabelColor'), t.value('classEdgeLabelBackground')], name).toEqual(
@@ -83,9 +86,9 @@ describe('the class theme table (#414 T2)', () => {
   });
 
   it('follows edgeLabelBackground, and classEdgeLabelBackground for class alone (D715)', async () => {
-    const shared = await themed('default', { edgeLabelBackground: '#ffe0a0' });
+    const shared = await themed('classic', { edgeLabelBackground: '#ffe0a0' });
     expect(shared.value('classEdgeLabelBackground')).toBe('#ffe0a0');
-    const own = await themed('default', { classEdgeLabelBackground: '#a0e0ff' });
+    const own = await themed('classic', { classEdgeLabelBackground: '#a0e0ff' });
     expect([own.value('classEdgeLabelBackground'), own.value('edgeLabelBackground')]).toEqual([
       '#a0e0ff',
       '#ffffff',
@@ -101,8 +104,8 @@ describe('the class theme table (#414 T2)', () => {
     });
     expect(repro.value('classText')).toBe('#fff');
     expect(repro.value('classEdgeLabelColor')).toBe('#000000');
-    // A dark tag under a light theme: dark textColor gives way to white.
-    const dark = await themed('default', { classEdgeLabelBackground: '#202020' });
+    // A dark tag under a light theme: classic-dark textColor gives way to white.
+    const dark = await themed('classic', { classEdgeLabelBackground: '#202020' });
     expect(dark.value('classEdgeLabelColor')).toBe('#ffffff');
     // An author's own value wins as written.
     const own = await themed('base', { classEdgeLabelColor: '#123456' });

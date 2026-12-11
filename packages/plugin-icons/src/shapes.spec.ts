@@ -44,7 +44,7 @@ describe('the glyph (D298)', () => {
     const r = await m.render('x', source);
     expect(codes(r)).toEqual([]);
     expect(attr(wrapper(r.svg), 'color')).toBe('var(--_nb)');
-    const lit = await m.render('x', themed('default', '  A@{ icon: "fa:bell" }'), {
+    const lit = await m.render('x', themed('classic', '  A@{ icon: "fa:bell" }'), {
       config: { output: { cssVariables: false } },
     });
     expect(attr(wrapper(lit.svg), 'color')).toBe('#9370db'); // default's nodeBorder
@@ -110,7 +110,7 @@ describe('an icon that is not drawn (D298, D299)', () => {
     const m = await api();
     const plain = createMermaid();
     plain.initialize({ deterministic: true });
-    for (const theme of ['default', 'neo']) {
+    for (const theme of ['classic', 'default', 'neo']) {
       const source = themed(theme, UNRESOLVED.slice('flowchart LR\n'.length));
       expect((await m.render('x', source)).svg, theme).toBe((await plain.render('x', source)).svg);
     }

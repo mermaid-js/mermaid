@@ -32,8 +32,8 @@
   than v12's.
 - **Arrows are drawn in commit order**; v12 used its commit map's insertion order, which differs
   only for repeated ids.
-- **The default theme is `redux-color`** (D151): a v12 diagram without a `theme` drew in
-  `default`. Add `theme: 'default'` for v12's look. `look` is ignored, with one `LOOK_REMOVED`
+- **The default theme is new** (D909): a v12 diagram without a `theme` drew in v12's `default`,
+  which v13 names `classic`. Add `theme: 'classic'` for v12's look. `look` is ignored, with one `LOOK_REMOVED`
   warning (D153): the redux themes carry v12's `look: neo` gitGraph geometry and colours, the
   classic themes v12 classic, and `neo` / `neo-dark` classic geometry with the neo colours, as
   v12 drew them (D266). Each difference is a theme variable ([Theme geometry](#theme-geometry)).

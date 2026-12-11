@@ -15,16 +15,10 @@
  * redux and redux-color), is 12.2.0's in all eleven themes.
  */
 import { railroad } from '@mermaid-js/diagram-railroad';
-import {
-  THEME_NAMES,
-  createTheme,
-  loadTheme,
-  type Theme,
-  type ThemeName,
-} from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, type Theme, type ThemeName } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { hex } from '../hex.ts';
-import { v12Table, type V12Table } from '../v12-calls.ts';
+import { v12Table, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * What v12 12.2.0 draws, as the `v12Drawn` of the spec read it from v12's diagram styles, per
@@ -271,7 +265,7 @@ describe('railroad theme variables against v12 12.2.0 (#613, D516, D541)', () =>
 
   it('differs from what v12 draws only where a decision says so', async () => {
     const found: string[] = [];
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEME_NAMES) {
       const old = v12Drawn(name);
       const theme = await v13Theme(name);
       const shared = v12Vars(name);
@@ -289,7 +283,7 @@ describe('railroad theme variables against v12 12.2.0 (#613, D516, D541)', () =>
 
   it('fills terminals as 12.2.0 in all eleven themes (v12’s secondBkg)', async () => {
     const fills: Record<string, string | undefined> = {};
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEME_NAMES) {
       expect(hex((await v13Theme(name)).value('railroadTerminalFill')), name).toBe(
         v12Drawn(name).railroadTerminalFill
       );

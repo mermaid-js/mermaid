@@ -25,11 +25,11 @@ function agrees(doc: string): boolean {
 describe('simpleConfig', () => {
   it.each([
     'config:\n  layout: elk',
-    'config:\n  theme: dark\n  layout: fixed',
+    'config:\n  theme: classic-dark\n  layout: fixed',
     'config:\n  look: handDrawn\n  theme: base\n  layout: dagre',
     'config:\n  layout:   elk   ',
     'config:\n  theme: my-theme_2',
-    'config:\r\n  layout: elk\r\n  theme: dark',
+    'config:\r\n  layout: elk\r\n  theme: classic-dark',
     'config:\r  layout: elk',
     'config:\n  htmlLabels: nope',
     'config:\n  a1: b',
@@ -86,10 +86,12 @@ describe('simpleConfig', () => {
   });
 
   it('reads only its range of the source', () => {
-    const src = 'xx\nconfig:\n  layout: elk\n  theme: dark\nyy';
+    const src = 'xx\nconfig:\n  layout: elk\n  theme: classic-dark\nyy';
     const start = src.indexOf('config');
     const end = src.indexOf('\nyy');
-    expect(simpleConfig(src, start, end)).toEqual({ config: { layout: 'elk', theme: 'dark' } });
+    expect(simpleConfig(src, start, end)).toEqual({
+      config: { layout: 'elk', theme: 'classic-dark' },
+    });
     expect(simpleConfig(src, start, src.indexOf('\n  theme'))).toEqual({
       config: { layout: 'elk' },
     });
@@ -129,7 +131,7 @@ describe('simpleConfig', () => {
 describe('preprocess with simple front matter', () => {
   it.each([
     '---\nconfig:\n  layout: elk\n---\nflowchart TD\n  A-->B\n',
-    '---\r\nconfig:\r\n  theme: dark\r\n  layout: fixed\r\n---\r\nflowchart TD\r\n',
+    '---\r\nconfig:\r\n  theme: classic-dark\r\n  layout: fixed\r\n---\r\nflowchart TD\r\n',
     '﻿---\nconfig:\n  layout: elk\n---\nflowchart TD\n',
     '\n\n---\nconfig:\n  layout: elk\n---\nflowchart TD\n',
     '---   \nconfig:\n  look: handDrawn\n---  \nflowchart TD\n',

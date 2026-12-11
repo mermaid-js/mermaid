@@ -5,7 +5,7 @@ import type { UsecaseDiagramConfig } from '@mermaid-js/core/config';
 /** Defaults of the `usecase` config section. */
 export const usecaseConfigDefaults: UsecaseDiagramConfig = {
   "useMaxWidth": true,
-  "theme": "redux-color",
+  "theme": "default",
   "wrappingWidth": 120,
   "minNodeWidth": 120,
   "actorFontSize": 14,

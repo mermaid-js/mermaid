@@ -60,6 +60,7 @@ export const theme: DiagramThemeTable = {
       },
     },
     redux: { fallback: 'classic' },
+    indigo: { fallback: 'redux' },
     neo: { fallback: 'classic' },
   },
 };

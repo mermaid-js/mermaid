@@ -153,7 +153,7 @@ export async function draw(
 ): Promise<void> {
   const model = diagObj.db.current();
   if (!model) throw new Error('draw: nothing parsed');
-  const theme = createTheme(await loadTheme('default'), { diagram: diagramTheme });
+  const theme = createTheme(await loadTheme('classic'), { diagram: diagramTheme });
   const ctx = {
     config: { pie: {} } as unknown as ResolvedConfig,
     theme,

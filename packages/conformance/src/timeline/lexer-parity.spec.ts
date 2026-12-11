@@ -83,8 +83,9 @@ describe('timeline lexer parity with mermaid@12 (jison)', () => {
     }
     process.stdout.write(`lexer parity: ${compared} of ${items.length} sources lexed by v12\n`);
     // Every e2e fixture and every harvested spec and syntax-page string reaches the lexer
-    // (#649 added two long-word fixtures, #1368 the two label-syntax fixtures).
-    expect(e2e).toBe(63);
+    // (#649 added two long-word fixtures, #1368 the two label-syntax fixtures, D909 the dark
+    // theme baseline).
+    expect(e2e).toBe(64);
     expect(specs).toBe(24);
     const show = (t: JisonToken[]) => t.map(([n, i]) => `${n}:${JSON.stringify(i)}`).join(' ');
     expect(

@@ -23,7 +23,10 @@ export interface EventModelLaneLayout extends Rect {
   readonly id: string;
   /** Where v12 started the label's first baseline: `(30, y + 30)`. */
   readonly labelAt: Point;
-  /** The label, bold, not wrapped; its first baseline at `labelAt`. */
+  /**
+   * The label in the lane label font ({@link EventModelTextLook.laneFont}), not wrapped; its
+   * first baseline at `labelAt`.
+   */
   readonly label: PlacedLabel;
   /**
    * The label is turned −90° (reading upward), centred on `labelAt` in a band at the lane's left
@@ -40,7 +43,7 @@ export interface EventModelBoxLayout extends Rect {
   readonly kind: EventModelKind;
   /** Index into {@link EventModelLayout.lanes}. */
   readonly lane: number;
-  /** The bold name, centred on the box's text area. */
+  /** The name (bold unless the theme says otherwise), centred on the box's text area. */
   readonly name: PlacedLabel;
   /**
    * The data in mono (D523), left-aligned (`text.left`, line indents kept in `text.indents`)
@@ -87,11 +90,34 @@ export interface EventModelRelationLayout {
   readonly noDetour?: true;
 }
 
-export interface EventModelLayout {
-  /** The font every text was measured in and is drawn in (pitfall 16). */
-  readonly font: FontKey;
-  /** Corner radius of lanes and boxes. */
+/**
+ * What the theme sets of the geometry and the text (the table's tokens, D909): v12's literals in
+ * every family whose entry does not replace them. The layout reads them, since it measures in
+ * them; the renderer draws what is here.
+ */
+export interface EventModelTextLook {
+  /** Corner radius of boxes (`emBoxRadius`). */
   readonly radius: number;
+  /** Corner radius of lanes (`emSwimlaneRadius`). */
+  readonly laneRadius: number;
+  /**
+   * The CSS weight a box name is drawn in where it is not the font's own (`emNameFontWeight`
+   * as a number other than 400). Absent for `bold`, which is the name's run style as in v12, and
+   * for `normal`.
+   */
+  readonly nameWeight?: number;
+  /**
+   * The font a lane label was measured in and is drawn in: `emSwimlaneLabelFontSize`, and
+   * `emSwimlaneLabelFontWeight` where it is a number (`bold` is the label's run style, as in v12).
+   */
+  readonly laneFont: FontKey;
+  /** A lane label's letter spacing (`emSwimlaneLabelLetterSpacing`), part of its measured width. */
+  readonly laneSpacing: number;
+}
+
+export interface EventModelLayout extends EventModelTextLook {
+  /** The font every text but the lane labels was measured in and is drawn in (pitfall 16). */
+  readonly font: FontKey;
   /** In index order, top to bottom. */
   readonly lanes: readonly EventModelLaneLayout[];
   /** One per frame, in frame order (left to right). */

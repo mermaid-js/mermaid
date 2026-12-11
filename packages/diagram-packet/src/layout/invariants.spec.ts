@@ -9,7 +9,7 @@ import { packet as plugin } from '../plugin.ts';
 
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 const lay = ({ model, config = {} }: Fixture, packet = {}): PacketLayout =>

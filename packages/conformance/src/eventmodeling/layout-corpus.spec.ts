@@ -62,7 +62,7 @@ describe('event modeling layout invariants on parser-produced fixtures', () => {
             );
         }
     }
-    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(48);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(49);
     expect(boxes).toBeGreaterThan(10_000);
     // Every route and clipping are exercised.
     expect(clipped).toBeGreaterThan(0);

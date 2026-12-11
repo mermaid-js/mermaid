@@ -212,9 +212,9 @@ describe('railroad diagrams through the public API (#615)', () => {
   it('takes a railroad-scoped theme over the top level, in all four notations', async () => {
     const m = createMermaid();
     for (const [, text] of NOTATIONS) {
-      const dark = await m.render('r8', '---\nconfig:\n  theme: dark\n---\n' + text);
+      const dark = await m.render('r8', '---\nconfig:\n  theme: classic-dark\n---\n' + text);
       expect(dark.svg).not.toBe((await m.render('r8', text)).svg);
-      expect((await m.render('r8', init({ theme: 'dark' }, text))).svg).toBe(dark.svg);
+      expect((await m.render('r8', init({ theme: 'classic-dark' }, text))).svg).toBe(dark.svg);
     }
   });
 

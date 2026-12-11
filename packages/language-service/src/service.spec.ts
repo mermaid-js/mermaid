@@ -125,8 +125,11 @@ describe('snapshots', () => {
         },
       ],
     });
-    custom.update('x', '---\nconfig:\n  theme: dark\n---\n%%{init: {}}%%\ncustom %% note\n  A\n');
-    expect(seen).toEqual([['custom\n  A\n', { theme: 'dark' }]]);
+    custom.update(
+      'x',
+      '---\nconfig:\n  theme: classic-dark\n---\n%%{init: {}}%%\ncustom %% note\n  A\n'
+    );
+    expect(seen).toEqual([['custom\n  A\n', { theme: 'classic-dark' }]]);
   });
 });
 

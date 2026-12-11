@@ -21,13 +21,14 @@ describe('the c4-beta relation-label tag (#1351, D713, D714, D715)', () => {
 });
 
 describe("a relation's own text colour (#1351, D713)", () => {
-  const OWN = { theme: 'dark', themeVariables: { c4EdgeLabelColor: '#fefefe' } };
+  const OWN = { theme: 'classic-dark', themeVariables: { c4EdgeLabelColor: '#fefefe' } };
 
   it('UpdateRelStyle $textColor wins as written over the tag ink, with no contrast check', async () => {
     // The fourth relation is `UpdateRelStyle(d, e, $lineColor="#d6336c", $textColor="#d6336c")`.
     const source = diagramFixture('c4/baseline/edge-labels/tags.mmd');
-    // The default theme is redux-color, whose textColor is #28253d.
-    expect(tagPaints(await renderTags(source)).map((t) => t.ink)).toEqual([
+    // redux-color's textColor is #28253d.
+    const redux = { theme: 'redux-color' };
+    expect(tagPaints(await renderTags(source, redux)).map((t) => t.ink)).toEqual([
       '#28253d',
       '#28253d',
       '#28253d',

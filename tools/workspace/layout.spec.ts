@@ -137,6 +137,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './testing/render-harness',
         './testing/test-context',
         './text/ellipsis',
+        './theme/tint',
       ].sort()
     );
   });

@@ -69,6 +69,7 @@ type PaddingToken = Extract<
   | 'leanPaddingY'
   | 'oddPaddingX'
   | 'oddPaddingY'
+  | 'diamondRadius'
 >;
 
 export const REDUX_PADDING: Readonly<Record<PaddingToken, number | string>> = {
@@ -92,6 +93,8 @@ export const REDUX_PADDING: Readonly<Record<PaddingToken, number | string>> = {
   // v12 neo: 21 / 12 per side.
   oddPaddingX: 42,
   oddPaddingY: 24,
+  // Sharp tips, as v12 draws them; a theme that rounds them sets its own (D909).
+  diamondRadius: 0,
 };
 
 export const CLASSIC_PADDING: Readonly<Record<PaddingToken, number | string>> = {
@@ -114,4 +117,5 @@ export const CLASSIC_PADDING: Readonly<Record<PaddingToken, number | string>> = 
   leanPaddingY: 'padding',
   oddPaddingX: 'padding',
   oddPaddingY: 'padding',
+  diamondRadius: 0,
 };

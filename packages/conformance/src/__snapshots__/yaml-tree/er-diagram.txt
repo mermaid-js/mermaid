@@ -5,11 +5,11 @@ e2e/diagrams/er-diagram/baseline/direction-lr.mmd 1 f54fddb00606fd7f
 e2e/diagrams/er-diagram/baseline/edge-labels/tags-in-container.mmd 1 77605266d38ce28d
 e2e/diagrams/er-diagram/baseline/edge-labels/tags-line-color.mmd 1 264e4a17073b7afb
 e2e/diagrams/er-diagram/baseline/edge-labels/tags.mmd 1 c88b2914a4bb4d70
-e2e/diagrams/er-diagram/baseline/handdrawn/default.mmd 1 1e27da3412b651bc
+e2e/diagrams/er-diagram/baseline/handdrawn/default.mmd 1 322c8e9577c5a975
 e2e/diagrams/er-diagram/baseline/handdrawn/neo-dark.mmd 1 f921886591f70a53
 e2e/diagrams/er-diagram/baseline/handdrawn/neo.mmd 1 0dc7493ae9ff1a77
 e2e/diagrams/er-diagram/baseline/handdrawn/redux.mmd 1 98c7b687aa183875
-e2e/diagrams/er-diagram/baseline/icons/label-icons-default.mmd 1 7c5a620e772155e8
+e2e/diagrams/er-diagram/baseline/icons/label-icons-default.mmd 1 270e66ecd7292780
 e2e/diagrams/er-diagram/baseline/icons/label-icons-neo-dark.mmd 1 06189e1454f64153
 e2e/diagrams/er-diagram/baseline/icons/label-icons-neo.mmd 1 865d0c72bc807694
 e2e/diagrams/er-diagram/baseline/icons/label-icons-redux.mmd 1 309b5bde11dd800d
@@ -19,9 +19,9 @@ e2e/diagrams/er-diagram/baseline/subgraphs.mmd 1 6918388ab987072f
 e2e/diagrams/er-diagram/baseline/tables.mmd 1 be3715008774a6a4
 e2e/diagrams/er-diagram/baseline/text/entity-names.mmd 1 d06ff3484fb1439c
 e2e/diagrams/er-diagram/baseline/text/markdown-emphasis.mmd 1 a5caba9a2db7a221
-e2e/diagrams/er-diagram/baseline/theme-dark.mmd 1 79dbc491bc563f1d
+e2e/diagrams/er-diagram/baseline/theme-dark.mmd 1 ce5c017bb31ef680
 e2e/diagrams/er-diagram/baseline/themes/base-dark-primary.mmd 1 ef5ab4f898fc918e
-e2e/diagrams/er-diagram/baseline/themes/default-tertiary-label.mmd 1 1ae181ec6b66d6f7
+e2e/diagrams/er-diagram/baseline/themes/default-tertiary-label.mmd 1 40e1869f774e178c
 e2e/diagrams/er-diagram/baseline/themes/neo-dark.mmd 1 039b7eec6886114c
 e2e/diagrams/er-diagram/baseline/themes/neo.mmd 1 2fd26e4b8ce45073
 e2e/diagrams/er-diagram/baseline/two-self-loops.mmd 1 c25bbf590016911f

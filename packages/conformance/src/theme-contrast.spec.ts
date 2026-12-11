@@ -16,7 +16,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { DIAGRAM_TABLES } from './diagram-themes.ts';
 
-const CLASSIC = ['default', 'dark', 'forest', 'neutral', 'base'] as const;
+const CLASSIC = ['classic', 'classic-dark', 'forest', 'neutral', 'base'] as const;
 
 const TEXT = 4.5;
 const MARK = 3;

@@ -11,7 +11,7 @@ let classic: ThemeSpec;
 /** The `redux` theme's geometry variables, laid over `default` (its fonts) by `redux: true`. */
 let reduxGeometry: Record<string, number>;
 beforeAll(async () => {
-  classic = await loadTheme('default');
+  classic = await loadTheme('classic');
   const redux = createTheme(await loadTheme('redux'), { diagram: theme });
   reduxGeometry = Object.fromEntries(
     Object.values(GIT_GEOMETRY).map((name) => [name, redux.number(name)])
