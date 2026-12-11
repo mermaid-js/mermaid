@@ -203,7 +203,7 @@ describe('treeView render: theme (D483, D540)', () => {
   };
 
   it("paints v12's colours in every light theme, darkMode included", async () => {
-    for (const theme of ['default', 'redux-color', 'neo', 'base'] as const) {
+    for (const theme of ['classic', 'redux-color', 'neo', 'base'] as const) {
       const { tree } = await render(probe('structure'), { theme, ...ICONS });
       expect(paints(tree), theme).toEqual(LIGHT);
     }
@@ -217,7 +217,7 @@ describe('treeView render: theme (D483, D540)', () => {
 
   it("takes the theme's text and line colours and blue grey 300 icons in a dark theme", async () => {
     const expected = {
-      dark: { label: '#cccccc', line: '#d3d3d3' },
+      'classic-dark': { label: '#cccccc', line: '#d3d3d3' },
       'redux-dark': { label: '#cccccc', line: '#cccccc' },
       'neo-dark': { label: '#cccccc', line: '#cccccc' },
     } as const;
@@ -259,10 +259,72 @@ describe('treeView render: theme (D483, D540)', () => {
 
   it('declares only the paints it draws, as CSS variables by default', async () => {
     const api = await treeViewApi();
-    const { svg } = await api.render('x', 'treeView-beta\na');
+    // In `redux-color`, whose label ink is v12's `black` (the default theme's is its own, D909).
+    const { svg } = await api.render('x', 'treeView-beta\na', {
+      config: { theme: 'redux-color' } as never,
+    });
     expect(svg).toContain('--_tvl:var(--mermaid-treeViewLabelColor,black)');
     expect(svg).toContain('stroke="var(--_tvn)"');
-    expect(svg).not.toMatch(/--_tv[idhk]:/);
+    // Nor the directories' own variable: the root row is drawn in the label's.
+    expect(svg).not.toMatch(/--_tv[idhkr]:/);
+  });
+
+  /** The fills of the directory labels and of the file labels, and the guide lines' strokes. */
+  const inks = (tree: SvgView) => {
+    const labels = byClass(tree, 'treeView-node-label');
+    const fills = (dir: boolean) => [
+      ...new Set(
+        labels
+          .filter((n) => classOf(tree, n).split(' ').includes('treeView-node-dir') === dir)
+          .map((n) => attr(tree, n, 'fill'))
+      ),
+    ];
+    const lines = byClass(tree, 'treeView-node-line').map((n) => attr(tree, n, 'stroke'));
+    return { dirs: fills(true), files: fills(false), lines: [...new Set(lines)] };
+  };
+
+  it('draws directories in the label ink in every theme but default and dark (D909)', async () => {
+    for (const theme of ['classic', 'classic-dark', 'redux-color', 'redux-dark', 'neo'] as const) {
+      const { tree } = await render(probe('structure'), { theme, ...ICONS });
+      const { dirs, files } = inks(tree);
+      expect(dirs, theme).toHaveLength(1);
+      expect(files, theme).toEqual(dirs);
+    }
+  });
+
+  it('draws the default and dark themes: indigo directories, files in the ink, lines in the border colour (D909)', async () => {
+    const light = await render(probe('structure'), { theme: 'default', ...ICONS });
+    expect(inks(light.tree)).toEqual({ dirs: ['#2f3391'], files: ['#1f2240'], lines: ['#6a6fdc'] });
+    expect(paints(light.tree)).toEqual({ ...LIGHT, label: '#2f3391', line: '#6a6fdc' });
+    const dark = await render(probe('structure'), { theme: 'dark', ...ICONS });
+    expect(inks(dark.tree)).toEqual({ dirs: ['#b9bcff'], files: ['#e8e9f7'], lines: ['#8a8ff5'] });
+    expect(paints(dark.tree)).toEqual({
+      ...LIGHT,
+      label: '#b9bcff',
+      line: '#8a8ff5',
+      icon: '#90a4ae',
+    });
+    // An author's label colour is the directories' too; their own variable sets them apart.
+    const authored = await render(probe('structure'), {
+      theme: 'default',
+      themeVariables: { treeView: { labelColor: '#123456' } },
+    });
+    expect(inks(authored.tree)).toMatchObject({ dirs: ['#123456'], files: ['#123456'] });
+    const own = await render(probe('structure'), {
+      theme: 'classic',
+      themeVariables: { treeView: { dirLabelColor: '#654321' } },
+    });
+    expect(inks(own.tree)).toMatchObject({ dirs: ['#654321'], files: ['black'] });
+    // As CSS variables: the directories' own beside the label's.
+    const api = await treeViewApi();
+    const { svg } = await api.render('x', probe('structure'), {
+      config: { theme: 'default' } as never,
+    });
+    expect(svg).toContain(
+      '--_tvr:var(--mermaid-treeViewDirLabelColor,var(--mermaid-treeViewLabelColor,#2f3391))'
+    );
+    expect(svg).toContain('fill="var(--_tvr)"');
+    expect(svg).toContain('fill="var(--_tvl)"');
   });
 });
 

@@ -215,7 +215,7 @@ export interface TextRenderContext extends RenderContext {
 
 /** A diagram plugin (DESIGN §12.1). `M` is its model, `L` its layout. */
 export interface DiagramPlugin<M = unknown, L = unknown> {
-  /** Its plugin kind (D908): `registerPlugins` checks a tagged plugin as this kind. */
+  /** Its plugin kind (D920): `registerPlugins` checks a tagged plugin as this kind. */
   readonly kind?: 'diagram';
   /** Also the config section that holds its options (`flowchart`), unless `configSection` names it. */
   readonly id: string;

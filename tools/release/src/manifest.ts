@@ -116,6 +116,29 @@ export function testSupportEntries(manifest: PackedManifest, entries: readonly s
   );
 }
 
+/** Compiled module and declaration extensions that can carry a `sourceMappingURL` comment. */
+const SOURCE_MAP_COMMENT_EXT = /\.(?:[cm]?js|d\.[cm]?ts)$/;
+
+/**
+ * Tarball entries (paths relative to `package/`) that ship source maps: any `.map` file, or any
+ * `.js`/`.mjs`/`.cjs`/`.d.ts` file whose contents contain `sourceMappingURL`
+ * (mermaid-js/mermaid-v13#1718).
+ */
+export function sourceMapEntries(
+  entries: readonly string[],
+  readFile: (entry: string) => string
+): string[] {
+  const problems: string[] = [];
+  for (const entry of entries) {
+    if (entry.endsWith('.map')) {
+      problems.push(entry);
+    } else if (SOURCE_MAP_COMMENT_EXT.test(entry) && readFile(entry).includes('sourceMappingURL')) {
+      problems.push(`${entry} (sourceMappingURL)`);
+    }
+  }
+  return problems;
+}
+
 function stripSourceCondition(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stripSourceCondition);
   if (value === null || typeof value !== 'object') return value;

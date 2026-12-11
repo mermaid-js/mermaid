@@ -58,7 +58,7 @@ const SHAPES: [string, (n: number) => string, number][] = [
 
 let theme: Theme;
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'));
+  theme = createTheme(await loadTheme('classic'));
 });
 
 describe('stress: the c4-beta layout is linear in the size of the diagram', () => {

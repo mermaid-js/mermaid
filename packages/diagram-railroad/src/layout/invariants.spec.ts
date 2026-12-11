@@ -27,7 +27,7 @@ const OVERRIDES: readonly Readonly<Record<string, unknown>>[] = [
 
 let theme: Theme;
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'), {});
+  theme = createTheme(await loadTheme('classic'), {});
 });
 
 const MEASURERS = [tableMeasurer, v12Measurer, boldMeasurer];

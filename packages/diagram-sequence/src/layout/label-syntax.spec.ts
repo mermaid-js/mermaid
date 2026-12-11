@@ -17,7 +17,7 @@ import { layoutSequence, type SequenceLayout } from './index.ts';
 const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlugin;
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 /** Every label kind, each holding `write(kind)`. */

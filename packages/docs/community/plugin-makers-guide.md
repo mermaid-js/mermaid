@@ -275,7 +275,7 @@ const other = createMermaid();
 | An `ExtensionPlugin` object | None of the above and no `manifest` | It is already loaded |
 | A `ManifestPlugin`: `{ manifest, load, detector?, loadAscii?, config?, extension? }` | It has `manifest` | A diagram loads on first use, an extension at registration, a layout when a diagram names it |
 
-Tag a plugin with its kind so Mermaid checks it as that kind instead of guessing from its members (D908). `defineDiagram` (for a `DiagramPlugin` or a `LazyDiagram`) and `defineExtension` from `@mermaid-js/core` return the plugin tagged; a layout loader takes `kind: 'layout'`. A tagged plugin that does not meet its kind's contract, or an unknown kind, throws `TypeError` at registration. An untagged object with any diagram member is held to the diagram contract, so a diagram that forgets its detector throws instead of registering as an extension that never runs.
+Tag a plugin with its kind so Mermaid checks it as that kind instead of guessing from its members (D920). `defineDiagram` (for a `DiagramPlugin` or a `LazyDiagram`) and `defineExtension` from `@mermaid-js/core` return the plugin tagged; a layout loader takes `kind: 'layout'`. A tagged plugin that does not meet its kind's contract, or an unknown kind, throws `TypeError` at registration. An untagged object with any diagram member is held to the diagram contract, so a diagram that forgets its detector throws instead of registering as an extension that never runs.
 
 ```ts
 import { defineDiagram, defineExtension } from '@mermaid-js/core';

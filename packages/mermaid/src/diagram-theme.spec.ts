@@ -20,6 +20,8 @@ const theme: DiagramThemeTable = {
     classic: { tokens: { demoGap: 4 } },
     redux: { tokens: { demoGap: 8 }, dark: { values: { demoFill: '#222222' } } },
     neo: { fallback: 'redux' },
+    // The default theme's family (D909): without an entry it would take no family entry.
+    indigo: { fallback: 'redux' },
   },
 };
 

@@ -66,7 +66,7 @@ export async function draw(source: string, options: DrawOptions = {}): Promise<D
   const parse = agentflow.parse(source, { config, preprocessed: pre });
   const error = parse.diagnostics.find((d) => d.severity === 'error');
   if (error) throw new Error(`agentflow parse error: ${error.message}`);
-  theme ??= createTheme(await loadTheme('default'), { diagram: agentflow.theme });
+  theme ??= createTheme(await loadTheme('classic'), { diagram: agentflow.theme });
   const title = pre.frontMatter?.title;
   const ctx: AgentflowAsciiContext = {
     config,

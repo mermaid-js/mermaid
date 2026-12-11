@@ -217,9 +217,18 @@ importers:
       '@mermaid-js/language-service':
         specifier: workspace:^
         version: link:../language-service
+      '@mermaid-js/layout-grid':
+        specifier: workspace:^
+        version: link:../layout-grid
       '@mermaid-js/layout-tala':
         specifier: workspace:^
         version: link:../layout-tala
+      '@mermaid-js/mermaid-base':
+        specifier: workspace:^
+        version: link:../mermaid-base
+      '@mermaid-js/mermaid-max':
+        specifier: workspace:^
+        version: link:../mermaid-max
       '@playwright/test':
         specifier: ^1.62.1
         version: 1.62.1
@@ -373,9 +382,15 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: workspace:^
         version: link:../layout-elk
+      '@mermaid-js/layout-grid':
+        specifier: workspace:^
+        version: link:../layout-grid
       '@mermaid-js/layout-tala':
         specifier: workspace:^
         version: link:../layout-tala
+      '@mermaid-js/mermaid-max':
+        specifier: workspace:*
+        version: link:../mermaid-max
       '@mermaid-js/plugin-math':
         specifier: workspace:^
         version: link:../plugin-math
@@ -444,6 +459,9 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.15
         version: 6.43.15
+      '@fontsource/arimo':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/noto-sans-sc':
         specifier: ^5.3.1
         version: 5.3.1
@@ -471,6 +489,9 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: workspace:^
         version: link:../layout-elk
+      '@mermaid-js/layout-grid':
+        specifier: workspace:^
+        version: link:../layout-grid
       '@mermaid-js/layout-tala':
         specifier: workspace:^
         version: link:../layout-tala
@@ -1239,6 +1260,15 @@ importers:
         specifier: workspace:*
         version: link:../mermaid
 
+  packages/layout-grid:
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      mermaid:
+        specifier: workspace:*
+        version: link:../mermaid
+
   packages/layout-tala:
     devDependencies:
       '@mermaid-js/core':
@@ -1367,6 +1397,9 @@ importers:
       '@mermaid-js/diagram-zenuml':
         specifier: workspace:*
         version: link:../diagram-zenuml
+      '@mermaid-js/mermaid-base':
+        specifier: workspace:*
+        version: link:../mermaid-base
       '@mermaid-js/shared':
         specifier: workspace:*
         version: link:../shared
@@ -1374,6 +1407,49 @@ importers:
       esbuild:
         specifier: ^0.25.12
         version: 0.25.12
+      tsx:
+        specifier: ^4.20.6
+        version: 4.20.6
+
+  packages/mermaid-base:
+    dependencies:
+      '@mermaid-js/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/mermaid-max:
+    dependencies:
+      '@mermaid-js/layout-elk':
+        specifier: workspace:*
+        version: link:../layout-elk
+      '@mermaid-js/layout-grid':
+        specifier: workspace:*
+        version: link:../layout-grid
+      '@mermaid-js/layout-tidy-tree':
+        specifier: workspace:*
+        version: link:../layout-tidy-tree
+      '@mermaid-js/mermaid-base':
+        specifier: workspace:*
+        version: link:../mermaid-base
+      '@mermaid-js/plugin-hand-drawn':
+        specifier: workspace:*
+        version: link:../plugin-hand-drawn
+      '@mermaid-js/plugin-html-labels':
+        specifier: workspace:*
+        version: link:../plugin-html-labels
+      '@mermaid-js/plugin-icons':
+        specifier: workspace:*
+        version: link:../plugin-icons
+      '@mermaid-js/plugin-interactions':
+        specifier: workspace:*
+        version: link:../plugin-interactions
+      '@mermaid-js/plugin-math':
+        specifier: workspace:*
+        version: link:../plugin-math
+      mermaid:
+        specifier: workspace:*
+        version: link:../mermaid
+    devDependencies:
       tsx:
         specifier: ^4.20.6
         version: 4.20.6
@@ -2459,6 +2535,9 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource/arimo@5.3.1':
+    resolution: {integrity: sha512-lmRWOGRXT8x7GdxZF0OGdxVNyRdwhXWn9ovwkW5qiFacvBSbNqOdvdyaZU7T4OtTNEBctjoowK49ZNoyqWsOMA==}
 
   '@fontsource/noto-sans-sc@5.3.1':
     resolution: {integrity: sha512-YxZ/VWAWo9FWzH08Q6fGTzIW6vYNP2TMhUFCnfhlimbhdXnWrxJLrzX3KWt2FKnV0s8XiM5vjpGHQiyFRlTj0w==}
@@ -6865,6 +6944,8 @@ snapshots:
       '@floating-ui/utils': 0.2.12
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource/arimo@5.3.1': {}
 
   '@fontsource/noto-sans-sc@5.3.1': {}
 

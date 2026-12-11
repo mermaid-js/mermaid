@@ -66,7 +66,7 @@ export const gridMeasurer: Measurer = {
 };
 
 /** A fresh theme (one per layout: a theme records the variables read). */
-export async function themeNamed(name: ThemeName = 'default'): Promise<Theme> {
+export async function themeNamed(name: ThemeName = 'classic'): Promise<Theme> {
   return createTheme(await loadTheme(name), { diagram: theme });
 }
 

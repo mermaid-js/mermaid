@@ -35,7 +35,7 @@ function renderLabel(
     options.format ?? 'svg',
     undefined,
     [],
-    options.image
+    { image: options.image }
   );
   const inline = options.tagsOnly ? tagsOnly(base) : base;
   const label = layoutLabel(raw, font, options.maxWidth ?? Infinity, tableMeasurer, {
@@ -206,6 +206,44 @@ describe('SVG <img> labels in layoutLabel', () => {
     expect(svg).toContain('&lt;img');
   });
 
+  it('parses Markdown ![alt](url "title") only when imageLabels is enabled and markup is markdown', () => {
+    const off = renderLabel('![Logo](https://example.com/a.png "Icon")', { markup: 'markdown' });
+    expect(off.svg).not.toContain('<image');
+    expect(off.svg).not.toContain('<a ');
+    expect(off.svg).toContain('![Logo](https://example.com/a.png &quot;Icon&quot;)');
+
+    const on = renderLabel('![Logo](https://example.com/a.png "Icon")', {
+      image: 'strict',
+      markup: 'markdown',
+    });
+    expect(on.warnings).toEqual([]);
+    expect(on.label.width).toBe(80);
+    expect(on.label.height).toBe(80);
+    expect(on.svg).toContain(
+      '<image href="https://example.com/a.png" width="80" height="80" preserveAspectRatio="xMidYMid meet" aria-label="Logo"><title>Icon</title></image>'
+    );
+  });
+
+  it('emits <title> from <img title="…"> and preserves query-param URLs with legacy entity prefixes', () => {
+    const titled = renderLabel(
+      '<img src="a.png" title="Badge &amp; Co" width="24" height="24" />',
+      {
+        image: 'strict',
+      }
+    );
+    expect(titled.warnings).toEqual([]);
+    expect(titled.svg).toContain(
+      '<image href="a.png" width="24" height="24" preserveAspectRatio="xMidYMid meet"><title>Badge &amp; Co</title></image>'
+    );
+
+    const url = 'https://example.com/api?a=1&region=us&timestamp=1&copy=2&lt_min=5';
+    const escaped =
+      'https://example.com/api?a=1&amp;region=us&amp;timestamp=1&amp;copy=2&amp;lt_min=5';
+    const query = renderLabel(`<img src="${url}" width="24" height="24" />`, { image: 'strict' });
+    expect(query.warnings).toEqual([]);
+    expect(query.svg).toContain(`href="${escaped}"`);
+  });
+
   it('preserves query parameters in src without legacy semicolon-less entity mangling', () => {
     const { svg, warnings } = renderLabel(
       "<img src='https://example.com/a.png?a=1&copy=2&region=us&lt=5&amp;ok=1' width='40' height='40' alt='A &amp; B &copy=1' />",
@@ -218,7 +256,7 @@ describe('SVG <img> labels in layoutLabel', () => {
     expect(svg).toContain('aria-label="A &amp; B &amp;copy=1"');
   });
 
-  it('caps <img> boxes at MAX_BOXES (32) per label and shares the cap with inline providers', () => {
+  it('caps <img> and Markdown ![alt](url) boxes at MAX_BOXES (32) per label and shares the cap with inline providers', () => {
     const forty = Array.from(
       { length: MAX_BOXES + 8 },
       (_, i) => `<img src='https://example.com/${i}.png' width='10' height='10' />`
@@ -227,6 +265,16 @@ describe('SVG <img> labels in layoutLabel', () => {
     expect(svg.match(/<image\b/g)).toHaveLength(MAX_BOXES);
     expect(warnings.map((w) => w.code)).toEqual(['INLINE_LIMIT']);
     expect(svg).toContain(`&lt;img src='https://example.com/${MAX_BOXES}.png'`);
+
+    const fortyMd = Array.from(
+      { length: MAX_BOXES + 4 },
+      (_, i) => `![i${i}](https://example.com/${i}.png)`
+    ).join(' ');
+    const mdCap = renderLabel(fortyMd, { image: 'strict', markup: 'markdown' });
+    expect(mdCap.svg.match(/<image\b/g)).toHaveLength(MAX_BOXES);
+    expect(mdCap.svg).not.toContain('<a ');
+    expect(mdCap.warnings.map((w) => w.code)).toEqual(['INLINE_LIMIT']);
+    expect(mdCap.svg).toContain(`![i${MAX_BOXES}](https://example.com/${MAX_BOXES}.png)`);
 
     const provider: InlineProvider = {
       open: '[[',

@@ -35,8 +35,8 @@ describe("theme: 'auto' (R-THEME-8)", () => {
     const svg = render(streamWriter());
     expect(svg).toBe(
       '<svg xmlns="http://www.w3.org/2000/svg" data-p="m1" style="--_sw:var(--mermaid-strokeWidth,2px)">' +
-        '<style>svg[data-p=m1]{--_mb:var(--mermaid-mainBkg,#ffffff)}' +
-        '@media (prefers-color-scheme:dark){svg[data-p=m1]{--_mb:var(--mermaid-mainBkg,#1f2020)}}</style>' +
+        '<style>svg[data-p=m1]{--_mb:var(--mermaid-mainBkg,#f0f1fe)}' +
+        '@media (prefers-color-scheme:dark){svg[data-p=m1]{--_mb:var(--mermaid-mainBkg,#23254a)}}</style>' +
         '<rect width="10" height="10" fill="var(--_mb)" stroke-width="var(--_sw)"/></svg>'
     );
   });

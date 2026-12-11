@@ -26,4 +26,4 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
  * The inventory doc's note (`v13/docs/theme-variables.md`): what the rows below do not show.
  */
 export const THEME_NOTE =
-  'With a palette (a non-empty `borderColorArray`: redux-color, redux-dark-color, or an author’s) each system boundary takes its own palette slot over `usecaseBoundaryBkg`/`usecaseBoundaryBorder`, and under `usecase.colorScheme: rotate` each actor and use case does too.';
+  'With a palette (a non-empty `borderColorArray`: default, dark, redux-color, redux-dark-color, or an author’s) each system boundary takes its own palette slot over `usecaseBoundaryBkg`/`usecaseBoundaryBorder`, and under `usecase.colorScheme: rotate` each actor and use case does too.';

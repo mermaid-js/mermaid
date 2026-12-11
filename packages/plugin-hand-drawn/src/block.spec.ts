@@ -17,7 +17,7 @@ const BLOCK = `block-beta
   e<["Next"]>(right)
   a --> b
 `;
-const FAMILIES = ['default', 'redux', 'neo', 'neo-dark'];
+const FAMILIES = ['classic', 'redux', 'neo', 'neo-dark', 'default'];
 
 async function render(theme: string, look?: string) {
   const m = createMermaid();

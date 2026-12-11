@@ -17,7 +17,7 @@ e2e/diagrams/state-diagram/nightly-check/should-handle-multiple-arrows-from-one-
 e2e/diagrams/state-diagram/nightly-check/should-render-a-long-descriptions-instead-of-id-when-available.mmd 1 42e6eac78329da04
 e2e/diagrams/state-diagram/nightly-check/should-render-a-long-descriptions-with-additional-descriptions.mmd 1 81228788fc512065
 e2e/diagrams/state-diagram/nightly-check/should-render-a-note-with-multiple-lines-in-it.mmd 1 f1ef1b8755fb61bd
-e2e/diagrams/state-diagram/nightly-check/should-render-a-simple-state-diagram.mmd 1 882c05520176174a
+e2e/diagrams/state-diagram/nightly-check/should-render-a-simple-state-diagram.mmd 1 a1da4f777c0d2635
 e2e/diagrams/state-diagram/nightly-check/should-render-a-simple-state-diagrams-2.mmd 1 aa98d6958d990449
 e2e/diagrams/state-diagram/nightly-check/should-render-a-simple-state-diagrams.mmd 1 30397677022d708a
 e2e/diagrams/state-diagram/nightly-check/should-render-a-single-state-with-short-descriptions.mmd 1 c910f4189c132828

@@ -1,5 +1,5 @@
 /**
- * `registerPlugins` (D908): one entry point for diagrams, extensions and layouts, classified by
+ * `registerPlugins` (D920): one entry point for diagrams, extensions and layouts, classified by
  * their `kind` tag or, untagged, strictly by shape. `registerExternalDiagrams` takes diagrams only.
  */
 import { describe, expect, it } from 'vitest';
@@ -57,7 +57,7 @@ function countingLayout(name: string, calls: string[]) {
 
 const withLayout = (layout: string) => `---\nconfig:\n  layout: ${layout}\n---\n${FLOW}`;
 
-describe('registerPlugins (D908)', () => {
+describe('registerPlugins (D920)', () => {
   it('registers diagrams, extensions and layouts in one call', async () => {
     const m = createMermaid();
     const calls: string[] = [];
@@ -138,7 +138,7 @@ describe('classification', () => {
   });
 });
 
-describe('registerExternalDiagrams takes diagrams only (D908)', () => {
+describe('registerExternalDiagrams takes diagrams only (D920)', () => {
   it('still registers v12-style lazy diagrams', async () => {
     const m = createMermaid();
     await m.registerExternalDiagrams([lazyBox()]);

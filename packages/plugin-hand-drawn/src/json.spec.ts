@@ -18,7 +18,7 @@ const FIXTURES = readdirSync(DIR, { recursive: true, encoding: 'utf8' })
   .map((f) => [f, readFileSync(join(DIR, f), 'utf8')] as const)
   // The hand-drawn baselines set the look themselves; corpus.spec.ts renders them.
   .filter(([, s]) => !s.includes('look: handDrawn'));
-const FAMILIES: Config['theme'][] = ['default', 'redux', 'neo', 'neo-dark'];
+const FAMILIES: Config['theme'][] = ['classic', 'redux', 'neo', 'neo-dark', 'default'];
 
 type Config = Parameters<ReturnType<typeof createMermaid>['initialize']>[0];
 
@@ -103,8 +103,8 @@ describe('YAML hand-drawn parity (D868, #1627)', () => {
     const src = ['yaml', 'node: &self', '  label: head', '  next: *self', 'other: *self', ''].join(
       '\n'
     );
-    const plain = await render(src, 'default');
-    const sketched = await render(src, 'default', 'handDrawn');
+    const plain = await render(src, 'classic');
+    const sketched = await render(src, 'classic', 'handDrawn');
     expect(warned(sketched.warnings)).toEqual([]);
     expect(sketched.svg).not.toMatch(/<(?:rect|circle) /);
     const aliasEdge = /<path class="json-edge json-alias"[^>]*>/g;

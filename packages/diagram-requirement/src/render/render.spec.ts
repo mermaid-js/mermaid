@@ -97,7 +97,7 @@ const nums = (d: string): number[] => [...d.matchAll(/-?\d+(?:\.\d+)?/g)].map((m
 
 describe('structure (spec #520 Renderer)', () => {
   it('draws edgePaths, edgeLabels and nodes, one g.node.default per box with data-id and data-ast', async () => {
-    const { svg, model } = await render(SAMPLE, { theme: 'default' });
+    const { svg, model } = await render(SAMPLE, { theme: 'classic' });
     expect(svg).toMatch(
       /^<svg [^>]*class="mermaid mermaid-requirement requirementDiagram"[^>]*aria-roledescription="requirement"/
     );
@@ -119,7 +119,7 @@ describe('structure (spec #520 Renderer)', () => {
   });
 
   it("writes a box's outline, its lines in order and its divider", async () => {
-    const { svg } = await render(SMALL, { theme: 'default' });
+    const { svg } = await render(SMALL, { theme: 'classic' });
     const a = /<g class="node default" data-id="a"[^>]*>(.*?)<\/g><g class="node/.exec(svg)![1]!;
     expect(a).toMatch(/^<rect class="basic label-container outer-path" /);
     expect(
@@ -138,7 +138,7 @@ describe('structure (spec #520 Renderer)', () => {
   });
 
   it('draws relations as dashed or solid relationshipLine paths with data-ast, v12 data-ids and labels on a tag', async () => {
-    const { svg } = await render(SMALL, { theme: 'default' });
+    const { svg } = await render(SMALL, { theme: 'classic' });
     const lines = byClass(svg, 'path', 'relationshipLine');
     expect(lines.map((l) => [l.class, l['data-id'], l['data-ast'], l['stroke-dasharray']])).toEqual(
       [
@@ -169,7 +169,7 @@ describe('structure (spec #520 Renderer)', () => {
 
   it('draws each relation label as a tag bordered 1 px solid in the relation colour (D626, D627)', async () => {
     const { svg, layout } = await render(SMALL, {
-      theme: 'default',
+      theme: 'classic',
       themeVariables: { relationColor: '#d6336c' },
     });
     const lines = byClass(svg, 'path', 'relationshipLine');
@@ -199,7 +199,7 @@ describe('structure (spec #520 Renderer)', () => {
     const box = elements(plain.svg.split('<g class="edgeLabel"')[1]!, 'rect')[0]!;
     expect(lit(plain.svg, box.fill)).toBe(lit(plain.svg, 'var(--_bg)'));
     const own = await render(SMALL, {
-      theme: 'default',
+      theme: 'classic',
       themeVariables: { relationLabelBackground: '#123456' },
     });
     const ownBox = elements(own.svg.split('<g class="edgeLabel"')[1]!, 'rect')[0]!;
@@ -207,7 +207,7 @@ describe('structure (spec #520 Renderer)', () => {
   });
 
   it('puts the chevron tip on the target and the contains circle at the source, outside the boxes', async () => {
-    const { svg, layout } = await render(SMALL, { theme: 'default' });
+    const { svg, layout } = await render(SMALL, { theme: 'classic' });
     const route = (id: string) => layout.edges.get(id)!.points;
     const arrow = byClass(svg, 'path', 'requirement_arrow');
     expect(arrow).toHaveLength(1);
@@ -252,7 +252,7 @@ describe('structure (spec #520 Renderer)', () => {
   r - contains -> r
   r - refines -> r
 `;
-    const { svg, layout } = await render(src, { theme: 'default' });
+    const { svg, layout } = await render(src, { theme: 'classic' });
     const lines = byClass(svg, 'path', 'relationshipLine');
     expect(lines).toHaveLength(2);
     expect(lines[0]!.d).not.toBe(lines[1]!.d);
@@ -282,7 +282,7 @@ describe('structure (spec #520 Renderer)', () => {
 });
 
 describe('the families (D152, D215, D227)', () => {
-  const FAMILIES = ['default', 'redux', 'neo', 'neo-dark'] as const;
+  const FAMILIES = ['classic', 'redux', 'neo', 'neo-dark'] as const;
 
   it.each(FAMILIES)('matches the %s snapshot', async (theme) => {
     expect((await render(SAMPLE, { theme })).svg).toMatchSnapshot();
@@ -517,7 +517,7 @@ describe('the title and the root', () => {
   const TITLED = `---\ntitle: A rather long requirement diagram title\n---\nrequirementDiagram\nrequirement a {\n}\n`;
 
   it('writes the front-matter title as requirementDiagramTitleText above the drawing, inside the viewBox (D218)', async () => {
-    const { svg, layout } = await render(TITLED, { theme: 'default' });
+    const { svg, layout } = await render(TITLED, { theme: 'classic' });
     const title = elements(svg, 'text').find((t) => t.class === 'requirementDiagramTitleText')!;
     expect(svg).toContain('>A rather long requirement diagram title</text>');
     const [x, y, w] = elements(svg, 'svg')[0]!.viewBox!.split(' ').map(Number);
@@ -526,7 +526,7 @@ describe('the title and the root', () => {
     expect(x).toBeLessThan(0);
     expect(x! + w! / 2).toBeCloseTo(layout.width / 2, 0);
     expect(lit(svg, title.fill)).toBe('#333333');
-    const untitled = await render('requirementDiagram\nrequirement a {\n}\n', { theme: 'default' });
+    const untitled = await render('requirementDiagram\nrequirement a {\n}\n', { theme: 'classic' });
     expect(elements(untitled.svg, 'svg')[0]!.viewBox!.startsWith('0 0 ')).toBe(true);
   });
 
@@ -556,8 +556,10 @@ describe('the w.outline hook (D301, D302)', () => {
       calls.push({ role, tag, attrs });
       return false;
     };
-    const plain = await render(SMALL);
-    const r = await renderRequirementForTest(SMALL, { outline: record });
+    // Pinned to redux-color, the theme the snapshot below was taken in.
+    const config = { theme: 'redux-color' };
+    const plain = await render(SMALL, config);
+    const r = await renderRequirementForTest(SMALL, { config, outline: record });
     // A drawer that declines leaves the output byte-identical.
     expect(r.svg).toBe(plain.svg);
     expect(calls.map((c) => `${c.role} ${c.tag}`)).toEqual([
@@ -578,7 +580,7 @@ describe('the w.outline hook (D301, D302)', () => {
       });
       return true;
     };
-    const drawn = await renderRequirementForTest(SMALL, { outline: sketch });
+    const drawn = await renderRequirementForTest(SMALL, { config, outline: sketch });
     expect(byClass(drawn.svg, 'path', 'sketch')).toHaveLength(7);
     expect(elements(drawn.svg, 'rect')).toEqual([]);
     const markers = (s: string) =>

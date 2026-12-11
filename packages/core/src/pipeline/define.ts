@@ -1,5 +1,5 @@
 /**
- * Plugin helpers (D908): each returns its plugin tagged with its kind, so `registerPlugins`
+ * Plugin helpers (D920): each returns its plugin tagged with its kind, so `registerPlugins`
  * checks it as that kind instead of guessing from its members, and the editor checks it against
  * that kind's interface. A layout loader is tagged by hand: `kind: 'layout'`.
  */
@@ -10,7 +10,7 @@ import type { DiagramPlugin } from './types.ts';
 export interface LazyDescriptor {
   readonly id: string;
   detector(text: string, config?: Readonly<Record<string, unknown>>): boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a descriptor loads a diagram of any model and layout type (D908)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a descriptor loads a diagram of any model and layout type (D920)
   loader(): Promise<DiagramPlugin<any, any> | { diagram: DiagramPlugin<any, any> }>;
 }
 

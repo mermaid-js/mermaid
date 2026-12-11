@@ -19,11 +19,11 @@
  *
  * An author's flat `em*` variable is drawn as given in every theme, in both.
  */
-import { createTheme, loadTheme, parseColor, THEME_NAMES } from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, parseColor } from '@mermaid-js/core/theme';
 import type { Rgba, Theme, ThemeName } from '@mermaid-js/core/theme';
 import { eventmodeling } from '@mermaid-js/diagram-eventmodeling';
 import { describe, expect, it } from 'vitest';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
@@ -859,7 +859,7 @@ interface Case {
   readonly vars?: Readonly<Record<string, unknown>>;
 }
 const CASES: readonly Case[] = [
-  ...THEME_NAMES.map((theme) => ({ label: theme, theme })),
+  ...V12_THEME_NAMES.map((theme) => ({ label: theme, theme })),
   { label: 'base+darkMode', theme: 'base', vars: { darkMode: true } },
 ];
 
@@ -901,11 +901,29 @@ const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries(
   DARK_UNSET.flatMap((t) => V12_NAMES.map((n) => [`${t}/${n}`, D527_DARK]))
 );
 
+/**
+ * New in v13 (D909): what v12's renderer wrote as literals (`rx 3`, lines 1 wide, bold names and
+ * lane labels with no letter spacing), by variable. v12 had no variable for them, so each v12
+ * theme resolves v12's literal.
+ */
+const V13_LITERALS = [
+  'emBoxRadius',
+  'emSwimlaneRadius',
+  'emBoxStrokeWidth',
+  'emRelationStrokeWidth',
+  'emNameFontWeight',
+  'emSwimlaneLabelFontWeight',
+  'emSwimlaneLabelLetterSpacing',
+];
+const V12_LITERALS = ['3', '3', '1', '1', 'bold', 'bold', '0'];
+/** New in v13 (D909): a lane label's ink and size, and what v12 drew it in. */
+const V13_LANE_LABEL = { emSwimlaneLabelColor: 'emTextColor', emSwimlaneLabelFontSize: 'fontSize' };
+
 describe('event modeling colours against v12 12.2.0 (#611, D527, D333)', () => {
-  it('compares v12’s 14 variables, and the table has them plus emTextColor', () => {
+  it('compares v12’s 14 variables, and the table has them plus v13’s own', () => {
     expect(V12_NAMES).toHaveLength(14);
     expect(Object.keys(eventmodeling.theme.vars).sort()).toEqual(
-      [...V12_NAMES, 'emTextColor'].sort()
+      [...V12_NAMES, 'emTextColor', ...V13_LITERALS, ...Object.keys(V13_LANE_LABEL)].sort()
     );
     // Flat only: v12 read no nested section (D527).
     expect(eventmodeling.theme.section).toBeUndefined();
@@ -920,7 +938,7 @@ describe('event modeling colours against v12 12.2.0 (#611, D527, D333)', () => {
   it.each(DARK_UNSET.map((n) => [n]))(
     '%s: v13 draws v12 dark’s values, so the listed difference is D527’s (not another)',
     async (name) => {
-      const dark = v12Vars('dark');
+      const dark = v12Vars('classic-dark');
       const theme = await v13Theme(name as ThemeName);
       // The kinds and lanes are `dark`'s exactly (the lanes as lighten(background) of each
       // theme's own background, which is dark's in neo-dark only, so lanes are left out here).
@@ -939,13 +957,23 @@ describe('event modeling colours against v12 12.2.0 (#611, D527, D333)', () => {
     }
   );
 
+  it.each(CASES.map((c) => [c.label, c]))(
+    '%s: the sizes, radii and weights that are variables in v13 are v12’s literals (D909)',
+    async (_label, c) => {
+      const theme = await v13Theme(c.theme, c.vars);
+      expect(V13_LITERALS.map((n) => theme.value(n))).toEqual(V12_LITERALS);
+      for (const [name, source] of Object.entries(V13_LANE_LABEL))
+        expect(theme.value(name), name).toBe(theme.value(source));
+    }
+  );
+
   // v12 merges an author's `themeVariables` over the theme's: `this.em… || …` keeps an author's
   // value, and the renderer reads it before its fallback.
   const AUTHOR = Object.fromEntries(
     V12_NAMES.map((n, i) => [n, `#${(0x102030 + i * 0x010101).toString(16)}`])
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: an author’s flat em* variables are drawn as given, as in v12',
     async (name) => {
       expect(await differing({ label: name, theme: name }, AUTHOR)).toEqual([]);
@@ -955,7 +983,7 @@ describe('event modeling colours against v12 12.2.0 (#611, D527, D333)', () => {
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: overriding emRelationStroke alone recolours emArrowhead; explicit emArrowhead wins (D814)',
     async (name) => {
       const inherited = await v13Theme(name, { emRelationStroke: '#ff0000' });

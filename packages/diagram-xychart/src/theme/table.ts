@@ -27,6 +27,9 @@ import { XYCHART_SECTION } from '../config.ts';
 const DARK_INK =
   'contrast(slot(xyChartPlotColorPalette, 0, plotColorArray0), canvasTextColor, #131300)';
 
+/** v12's strokes: a bar has no outline, and a line plot is 2 wide (`xychartDb.ts`). */
+const V12_STROKES = { xyChartBarStrokeWidth: 0, xyChartLineWidth: 2 };
+
 export const theme: DiagramThemeTable = {
   section: XYCHART_SECTION,
   vars: THEME_VARIABLE_TABLE,
@@ -46,12 +49,18 @@ export const theme: DiagramThemeTable = {
       xyChartYAxisTickColor: 'canvasTextColor',
       xyChartYAxisLineColor: 'canvasTextColor',
       xyChartPlotColorPalette: 'plotColorArray',
+      // Read only where a theme gives bars an outline (`xyChartBarStrokeWidth` above 0).
+      xyChartBarStrokeColor: 'primaryBorderColor',
     },
   },
   families: {
     // The dark redux and neo themes draw light text on a light palette. v12 drew theme-default's
     // #131300 there, AA on every slot of their palette (D749).
-    redux: { dark: { rules: { xyChartDataLabelColor: DARK_INK } } },
-    neo: { dark: { rules: { xyChartDataLabelColor: DARK_INK } } },
+    classic: { tokens: V12_STROKES },
+    redux: { tokens: V12_STROKES, dark: { rules: { xyChartDataLabelColor: DARK_INK } } },
+    // D909: bars are outlined in the box border colour and a line plot is a little heavier. The
+    // bar and line colours are the themes' own `plotColorArray`.
+    indigo: { fallback: 'redux', tokens: { xyChartBarStrokeWidth: 1, xyChartLineWidth: 2.5 } },
+    neo: { tokens: V12_STROKES, dark: { rules: { xyChartDataLabelColor: DARK_INK } } },
   },
 };

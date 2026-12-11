@@ -10,9 +10,11 @@ Agents: the `release-beta` skill (`.claude/skills/release-beta/SKILL.md`) walks 
 
 | Package | What it is | Users install it… |
 | --- | --- | --- |
-| `mermaid` | The API (`render`, `initialize`, `run`, `mount`, CLI) plus every first-party diagram, each loaded on first use. | for everything: `npm install mermaid@v13-beta` |
-| `mermaid/slim` | A subpath of `mermaid`, not a package: the same API with only the diagrams passed to `createMermaid({ diagrams })`. | to pick diagrams, with the `@mermaid-js/diagram-*` packages they want |
-| `@mermaid-js/core` | The DOM-free engine: plugin contract, parser kit, layout, SVG writer, theme, config. | never directly; `mermaid` brings it |
+| `@mermaid-js/mermaid-base` | The public API (`createMermaid`, `render`, `prepare`, `renderSync`, `preload`, `parse`, `run`, `mount`), registry, detectors and DOM adapter, with no diagram packages bundled. | for small installs: `npm install @mermaid-js/mermaid-base@v13-beta` with the `@mermaid-js/diagram-*` packages they want |
+| `mermaid` | The API (via `@mermaid-js/mermaid-base`), CLI and standard CDN build plus every first-party diagram, each loaded on first use. | for all diagrams: `npm install mermaid@v13-beta` |
+| `@mermaid-js/mermaid-max` | `mermaid` plus every public browser-compatible first-party plugin and layout engine (`hand-drawn`, `html-labels`, `icons`, `interactions`, `math`, `layout-elk`, `layout-tidy-tree`, `layout-grid`) pre-registered as lazy loaders on its own default instance. | for v12 parity and all built-in plugins/layouts: `npm install @mermaid-js/mermaid-max@v13-beta` |
+| `mermaid/slim` | A subpath of `mermaid`, not a package: re-exports `@mermaid-js/mermaid-base`, keeping only the diagrams passed to `createMermaid({ diagrams })`. | to pick diagrams when `mermaid` is already installed |
+| `@mermaid-js/core` | The DOM-free engine: plugin contract, parser kit, layout, SVG writer, theme, config. | never directly; `@mermaid-js/mermaid-base` brings it |
 | `@mermaid-js/diagram-agentflow` | The agentflow diagram plugin (SVG, and text output from `/ascii`; `agentflow`, alias `agentflow-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-architecture` | The architecture diagram plugin (SVG; `architecture-beta`), laid out by `compass`. | with `mermaid/slim` |
 | `@mermaid-js/diagram-block` | The block diagram plugin (SVG, and text output from `/ascii`; `block`, `block-beta`). | with `mermaid/slim` |
@@ -44,7 +46,8 @@ Agents: the `release-beta` skill (`.claude/skills/release-beta/SKILL.md`) walks 
 | `@mermaid-js/diagram-wardley` | The Wardley map plugin (SVG; `wardley-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-xychart` | The XY chart plugin (SVG; `xychart`, `xychart-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-zenuml` | The ZenUML sequence diagram plugin (SVG; `zenuml`). | with `mermaid/slim` |
-| `@mermaid-js/plugin-interactions` | v12 click callbacks as an extension plugin. | when they use `click A callback` |
+| `@mermaid-js/layout-grid` | Grid layout engine (`layout: grid`) as an optional layout plugin, with zero runtime dependencies. | when they use `layout: grid` without `@mermaid-js/mermaid-max` |
+| `@mermaid-js/plugin-interactions` | v12 click callbacks as an extension plugin. | when they use `click A callback` without `@mermaid-js/mermaid-max` |
 
 <!-- END GENERATED DIAGRAM ROWS -->
 
@@ -72,15 +75,17 @@ The packages depend on each other at **exact** versions (`workspace:*` in packag
 
 | Changeset names | `changeset version` releases |
 | --- | --- |
-| `@mermaid-js/diagram-flowchart` | flowchart, `mermaid` |
-| `@mermaid-js/diagram-class` | class, `mermaid` |
-| `mermaid` | `mermaid` |
-| `@mermaid-js/core` | core, flowchart, class, interactions (they peer-depend on core), `mermaid` |
-| `@mermaid-js/plugin-interactions` | interactions |
+| `@mermaid-js/diagram-flowchart` | flowchart, `mermaid`, `@mermaid-js/mermaid-max` (plus the language service/server packages that peer-depend on it) |
+| `@mermaid-js/diagram-class` | class, `mermaid`, `@mermaid-js/mermaid-max` (plus language packages) |
+| `@mermaid-js/mermaid-base` | `@mermaid-js/mermaid-base`, `mermaid`, `@mermaid-js/mermaid-max` |
+| `mermaid` | `mermaid`, `@mermaid-js/mermaid-max` |
+| `@mermaid-js/core` | core, `@mermaid-js/mermaid-base`, diagrams, plugins, layouts (they depend or peer-depend on core), `mermaid`, `@mermaid-js/mermaid-max` |
+| `@mermaid-js/layout-grid` | `@mermaid-js/layout-grid`, `@mermaid-js/mermaid-max` |
+| `@mermaid-js/plugin-interactions` | interactions, `@mermaid-js/mermaid-max` |
 
 `fixed` and `linked` in `.changeset/config.json` are empty on purpose, and a spec (`tools/release/src/release-config.spec.ts`) keeps them that way.
 
-`packages/mermaid/src/version.ts` holds the version `mermaid --version` and the error image report. `changeset version` does not touch it, so `pnpm release:sync-version` always runs right after it.
+`packages/mermaid/src/version.ts` and `packages/mermaid-base/src/version.ts` hold the version `mermaid --version` and the error image report. `changeset version` does not touch them, so `pnpm release:sync-version` always runs right after it.
 
 ## 3. In your PR: add a changeset
 
@@ -114,8 +119,8 @@ Never edit `version` in a package.json, `version.ts` or the CHANGELOG files by h
 | --- | --- | --- |
 | `pnpm release:preflight` | Checks branch, clean tree, origin, pre mode, Node, npm login, GitHub token. Prints the release plan (from `changeset status`), the versions not yet on npm and the next step. | nothing |
 | `pnpm changeset version` | Applies the pending changesets: bumps versions (dependents too), writes CHANGELOGs, records them in `pre.json`. | package.json, CHANGELOG.md, `.changeset/pre.json` |
-| `pnpm release:sync-version` | Writes `packages/mermaid/src/version.ts` from package.json. | `version.ts` |
-| `pnpm release:rehearse` | Copies the working tree, versions and builds it, publishes to a local Verdaccio, then installs both ways and runs the guide's snippets, the CLI, bundles and types, and installs the editor adapters and checks their per-type grammars load and stay lazy chunks (`--nodes a,b` to test several Node binaries). | nothing (temp dir) |
+| `pnpm release:sync-version` | Writes `packages/mermaid/src/version.ts` and `packages/mermaid-base/src/version.ts` from package.json. | `version.ts` |
+| `pnpm release:rehearse` | Copies the working tree, versions and builds it, publishes to a local Verdaccio, then installs and verifies all three tiers (`mermaid`, `@mermaid-js/mermaid-base`, `@mermaid-js/mermaid-max`), `mermaid/slim`, `@mermaid-js/layout-grid` and the editor adapters (`--nodes a,b` to test several Node binaries). | nothing (temp dir) |
 | `pnpm release:preview <dir>` | Packs every published package as `release:publish` does, at any version, and unpacks each into its own directory under `<dir>`. `.github/workflows/preview-packages.yml` hands them to pkg-pr-new, so every PR gets installable previews on pkg.pr.new (D886). |
 | `pnpm release:publish --target public …` | Packs every published package (beta-version, exact-range, workspace-leak and dangling-export gates, LICENSE added), then `npm publish --tag v13-beta` for **each version not on npm yet**. Already published versions are skipped, so only what `changeset version` bumped goes out, and a re-run after a failure finishes the set. | npm |
 | `pnpm changeset tag` | Creates a git tag `<name>@<version>` for each package version that has none. | git tags |
@@ -275,9 +280,11 @@ One-time setup:
 
 ## 6. Installing a release
 
-- Everything: `npm install mermaid@v13-beta --save-exact`.
-- Pick diagrams: `npm install mermaid@v13-beta @mermaid-js/diagram-flowchart@v13-beta --save-exact`. The newest `mermaid` always pins the newest diagram packages, so the `v13-beta` tags line up. To match an older `mermaid`, use the versions in `npm view mermaid@<version> dependencies`.
-- Which build is installed: `npm ls mermaid @mermaid-js/core @mermaid-js/diagram-flowchart`.
+- Standard tier (all diagrams): `npm install mermaid@v13-beta --save-exact`.
+- Max tier (all diagrams + built-in plugins and layouts): `npm install @mermaid-js/mermaid-max@v13-beta --save-exact`.
+- Base tier (pick diagrams, small install): `npm install @mermaid-js/mermaid-base@v13-beta @mermaid-js/diagram-flowchart@v13-beta --save-exact`. (Or `mermaid/slim` with `mermaid@v13-beta`.) The newest `mermaid` always pins the newest diagram packages, so the `v13-beta` tags line up. To match an older `mermaid`, use the versions in `npm view mermaid@<version> dependencies`.
+- Optional grid layout on standard `mermaid`: `npm install @mermaid-js/layout-grid@v13-beta --save-exact`.
+- Which build is installed: `npm ls mermaid @mermaid-js/mermaid-base @mermaid-js/mermaid-max @mermaid-js/core @mermaid-js/diagram-flowchart`.
 
 ### A pull request's preview
 

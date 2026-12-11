@@ -33,7 +33,7 @@ const byClass = (svg: string, tag: string, cls: string) =>
 
 describe('structure', () => {
   it('draws the edges under the nodes, one g.mindmap-node per node with data-id and data-ast', async () => {
-    const { svg, model } = await renderMindmapForTest(ALL_SHAPES, { config: { theme: 'default' } });
+    const { svg, model } = await renderMindmapForTest(ALL_SHAPES, { config: { theme: 'classic' } });
     expect(svg.indexOf('mindmap-edges')).toBeLessThan(svg.indexOf('mindmap-nodes'));
     const nodes = byClass(svg, 'g', 'mindmap-node');
     expect(nodes.map((n) => n['data-ast'])).toEqual(model.nodes.map((n) => n.ast));
@@ -52,7 +52,7 @@ describe('structure', () => {
 
   it('gives edges their v12 classes: section of the child, depth from the raw indent (GAPS #388)', async () => {
     const src = 'mindmap\nroot\n  a\n    b\n      c\n';
-    const { svg } = await renderMindmapForTest(src, { config: { theme: 'default' } });
+    const { svg } = await renderMindmapForTest(src, { config: { theme: 'classic' } });
     const edges = byClass(svg, 'path', 'edge');
     expect(edges.map((e) => [e.class, e['data-id']])).toEqual([
       ['edge section-edge-0 edge-depth-1', 'edge:n:a'],
@@ -97,15 +97,22 @@ describe('edge widths (v12 styles.ts, pitfall 17)', () => {
       byClass((await renderMindmapForTest(src, { config: { theme } })).svg, 'path', 'edge').map(
         (e) => e['stroke-width']
       );
-    expect(await widths('default')).toEqual(['11', '8']);
+    expect(await widths('classic')).toEqual(['11', '8']);
     expect(await widths('redux')).toEqual(['8', '6']);
   });
 });
 
 describe('the four families (D152, D227, D288)', () => {
   const src = 'mindmap\nroot\n  a\n    b(round)\n';
-  async function paints(theme: string, themeVariables?: Record<string, unknown>) {
-    const r = await renderMindmapForTest(src, { config: { theme, themeVariables } });
+  async function paints(
+    theme: string,
+    themeVariables?: Record<string, unknown>,
+    cssVariables?: boolean
+  ) {
+    const r = await renderMindmapForTest(src, {
+      config: { theme, themeVariables },
+      cssVariables,
+    });
     const bkg = elements(r.svg, '(?:path|rect|circle|polygon)').filter((e) =>
       (e.class ?? '').startsWith('node-bkg')
     );
@@ -114,6 +121,8 @@ describe('the four families (D152, D227, D288)', () => {
       shapes: bkg.map((e) => e.class),
       fill: bkg.map((e) => e.fill),
       stroke: bkg.map((e) => e.stroke),
+      width: bkg.map((e) => e['stroke-width']),
+      weight: byClass(r.svg, 'text', 'mindmap-node-label').map((e) => e['font-weight']),
       filter: bkg.map((e) => e.filter),
       text: byClass(r.svg, 'text', 'mindmap-node-label').map((e) => e.fill),
       edges: byClass(r.svg, 'path', 'edge').map((e) => e.stroke),
@@ -122,7 +131,7 @@ describe('the four families (D152, D227, D288)', () => {
   }
 
   it('classic: cScale fills, cScaleLabel text, the root in git0 and gitBranchLabel0, no outline', async () => {
-    const p = await paints('default', {
+    const p = await paints('classic', {
       cScale1: '#111111',
       cScaleLabel1: '#222222',
       cScaleInv1: '#333333',
@@ -207,8 +216,89 @@ describe('the four families (D152, D227, D288)', () => {
     expect(p.edges).toEqual(['var(--_nb)', 'var(--_nb)']);
   });
 
+  it('default (D909): tint and outline per section, ink text and edges, a ringed root in semibold', async () => {
+    const p = await paints('default', undefined, false);
+    expect(p.shapes).toEqual([
+      'node-bkg node-rounded',
+      'node-bkg node-rounded',
+      'node-bkg node-rounded',
+    ]);
+    // Section 0 takes slot 1: Tailwind teal 50 behind teal 400. The root keeps mainBkg.
+    expect(p.fill).toEqual(['#f0f1fe', '#f0fdfa', '#f0fdfa']);
+    expect(p.stroke).toEqual(['#1f2240', '#2dd4bf', '#2dd4bf']);
+    expect(p.width).toEqual(['3', '2', '2']);
+    expect(p.text).toEqual(['#1f2240', '#1f2240', '#1f2240']);
+    expect(p.weight).toEqual(['600', undefined, undefined]);
+    expect(p.edges).toEqual(['#1f2240', '#1f2240']);
+    expect(p.rules).toEqual([]);
+  });
+
+  it('dark (D909): the outline mixed 16% into the page as the fill, the light ink', async () => {
+    const p = await paints('dark', undefined, false);
+    expect(p.fill).toEqual(['#23254a', '#173339', '#173339']);
+    expect(p.stroke).toEqual(['#e8e9f7', '#2dd4bf', '#2dd4bf']);
+    expect(p.width).toEqual(['3', '2', '2']);
+    expect(p.text).toEqual(['#e8e9f7', '#e8e9f7', '#e8e9f7']);
+    expect(p.weight).toEqual(['600', undefined, undefined]);
+    expect(p.edges).toEqual(['#e8e9f7', '#e8e9f7']);
+  });
+
+  it('default: follows textColor, lineColor, the palettes and an author’s cScale<n>', async () => {
+    const p = await paints(
+      'default',
+      {
+        textColor: '#010101',
+        lineColor: '#020202',
+        mainBkg: '#030303',
+        borderColorArray: ['#040404', '#050505'],
+        bkgColorArray: ['#060606', '#070707'],
+      },
+      false
+    );
+    expect(p.fill).toEqual(['#030303', '#070707', '#070707']);
+    expect(p.stroke).toEqual(['#020202', '#050505', '#050505']);
+    expect(p.text).toEqual(['#010101', '#010101', '#010101']);
+    expect(p.edges).toEqual(['#020202', '#020202']);
+    // `cScale<n>` paints a section's node in the redux themes, and still does here.
+    const scale = await paints('default', { cScale1: '#111111' }, false);
+    expect(scale.fill.slice(1)).toEqual(['#111111', '#111111']);
+    expect(scale.stroke.slice(1)).toEqual(['#111111', '#111111']);
+  });
+
+  it('default: declares its colours as variables, and keeps the redux paint without a border palette', async () => {
+    const live = await paints('auto');
+    expect(live.fill).toEqual(['var(--_mb)', 'var(--_mmf1)', 'var(--_mmf1)']);
+    expect(live.stroke).toEqual(['var(--_l)', 'var(--_mmb1)', 'var(--_mmb1)']);
+    const mono = await paints('default', { borderColorArray: [] });
+    expect(mono.fill).toEqual(['var(--_mb)', 'var(--_mb)', 'var(--_mb)']);
+    expect(mono.stroke).toEqual(['var(--_nb)', 'var(--_nb)', 'var(--_nb)']);
+    expect(mono.edges).toEqual(['var(--_nb)', 'var(--_nb)']);
+  });
+
+  it('measures the root’s label at the weight it draws (D909)', async () => {
+    const wide = 'mindmap\nroot[A root label of some width]\n';
+    const at = async (theme: string) =>
+      Number(
+        byClass(
+          (await renderMindmapForTest(wide, { config: { theme } })).svg,
+          'rect',
+          'node-bkg'
+        )[0]!.width
+      );
+    expect(await at('default')).toBeGreaterThan(await at('redux-color'));
+    expect(await at('redux-color')).toBe(await at('redux'));
+  });
+
+  it('every other family keeps the normal root weight and its own outline width', async () => {
+    for (const theme of ['classic', 'redux', 'redux-color', 'redux-dark-color', 'neo']) {
+      const p = await paints(theme, undefined, false);
+      expect(p.weight, theme).toEqual([undefined, undefined, undefined]);
+      expect(new Set(p.width).size, theme).toBe(1);
+    }
+  });
+
   it('follows the flags in any theme, not the theme name (D152)', async () => {
-    const p = await paints('default', {
+    const p = await paints('classic', {
       mindmapRoundedNodes: true,
       mindmapOutlinedNodes: true,
       mindmapBorderEdges: true,
@@ -226,9 +316,9 @@ describe('the w.outline hook (D302, D309)', () => {
       calls.push({ role, tag, attrs });
       return false;
     };
-    const plain = await renderMindmapForTest(ALL_SHAPES, { config: { theme: 'default' } });
+    const plain = await renderMindmapForTest(ALL_SHAPES, { config: { theme: 'classic' } });
     const r = await renderMindmapForTest(ALL_SHAPES, {
-      config: { theme: 'default' },
+      config: { theme: 'classic' },
       outline: record,
     });
     // A drawer that declines leaves the output byte-identical.
@@ -272,7 +362,7 @@ describe('the ::icon() reference without an icons extension (D286, D291)', () =>
   it('is drawn as written in its slot, in the label slot colour, with one ICON_NOT_RENDERED', async () => {
     const src = 'mindmap\nroot\n  a\n  ::icon(fa fa-book)\n  b\n  ::icon( mdi:fire )\n';
     const r = await renderMindmapForTest(src, {
-      config: { theme: 'default', themeVariables: { cScaleLabel1: '#123456' } },
+      config: { theme: 'classic', themeVariables: { cScaleLabel1: '#123456' } },
     });
     const icons = byClass(r.svg, 'text', 'mindmap-icon');
     expect(icons.map((e) => e.fill)).toEqual(['#123456', expect.any(String)]);

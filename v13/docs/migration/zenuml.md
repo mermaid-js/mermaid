@@ -14,8 +14,9 @@ built into `mermaid` and loaded lazily on first use:
   in Node, workers and browsers without a DOM; set `deterministic: true` to use font tables across
   all environments for byte-identical output (by default browsers measure text with canvas while
   Node uses font tables).
-- **Themes.** ZenUML follows all eleven v13 themes (`redux-color`, `redux`, `redux-dark`,
-  `redux-dark-color`, `default`, `dark`, `forest`, `neutral`, `base`, `neo`, `neo-dark`) and
+- **Themes.** ZenUML follows all thirteen v13 themes (`default`, `dark`, `redux-color`, `redux`,
+  `redux-dark`, `redux-dark-color`, `classic`, `classic-dark`, `forest`, `neutral`, `base`, `neo`,
+  `neo-dark`) and
   `theme: 'auto'` through its own `zenuml*` theme variables (colour variables accept
   `--mermaid-zenuml*` CSS overrides; layout lengths `zenumlActorRadius` and `zenumlGlyphBand` are
   read as numbers at render time and must be configured via `themeVariables`, D331) and shared

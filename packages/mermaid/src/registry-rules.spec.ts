@@ -6,9 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
-import { addDiscovered, type DiscoveredPlugin } from './discovery.ts';
+import { addDiscovered, Registry, type DiscoveredPlugin } from '@mermaid-js/mermaid-base/internal';
 import { createMermaid, type MermaidPlugin, type LazyDiagram } from './index.ts';
-import { Registry } from './registry.ts';
 import { createMermaid as createSlim } from './slim.ts';
 
 const FLOW = 'flowchart LR\n  A --> B\n';

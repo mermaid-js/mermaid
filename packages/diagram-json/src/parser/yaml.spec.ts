@@ -28,7 +28,7 @@ describe('detectYaml (#1627)', () => {
       '  yaml  \na: 1',
       'yaml',
       '---\ntitle: T\n---\nyaml\na: 1',
-      '%%{init: {"theme": "dark"}}%%\nyaml\na: 1',
+      '%%{init: {"theme": "classic-dark"}}%%\nyaml\na: 1',
       '%% comment\nyaml-beta\na: 1',
       'yaml %% comment\na: 1',
       'ya%%{init: {}}%%ml\na: 1',

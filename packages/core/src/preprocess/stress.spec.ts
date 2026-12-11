@@ -51,7 +51,7 @@ const SHAPES: [string, (n: number) => string][] = [
     (n) => '---\na: {\n' + ' b: 1,\n'.repeat(n) + '---\n',
   ],
   ['unclosed quoted value in front matter', (n) => '---\na: "' + 'x \n'.repeat(n) + '---\n'],
-  ['many directives', (n) => '%%{init: {"theme": "dark"}}%%\n'.repeat(n)],
+  ['many directives', (n) => '%%{init: {"theme": "classic-dark"}}%%\n'.repeat(n)],
   ['many unclosed directives', (n) => '%%{init: {"a": 1}\n'.repeat(n)],
   ['many unclosed directives that a word ends', (n) => '%%{init: dark\n  \n'.repeat(n)],
   ['many unclosed openers without a name', (n) => '%%{ \n\t'.repeat(n) + '%%{wrap'],

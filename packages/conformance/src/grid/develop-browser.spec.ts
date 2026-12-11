@@ -13,6 +13,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import gridLayouts from '@mermaid-js/layout-grid';
 import { MermaidError, createMermaid } from 'mermaid';
 import { REPO_ROOT } from '../index.ts';
 
@@ -25,6 +26,7 @@ const gridSource = (body: string, ...config: string[]): string =>
 
 async function render(source: string, config: Record<string, unknown> = {}) {
   const m = createMermaid();
+  m.registerLayoutLoaders(gridLayouts);
   m.initialize({ deterministic: true, ...config });
   return m.render('grid-0', source);
 }

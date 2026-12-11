@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-packet",
-  "version": "13.0.0-beta.4",
+  "version": "13.0.0-beta.5",
   "description": "Packet diagram plugin for Mermaid: parser, layout, SVG renderer and text output.",
   "type": "module",
   "license": "MIT",

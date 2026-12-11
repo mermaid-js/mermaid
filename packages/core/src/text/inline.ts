@@ -102,6 +102,20 @@ export interface ImageLabelConfig {
   readonly ascii: boolean;
 }
 
+/** Settings for inline SVG `<a>` / Markdown links in labels. */
+export interface LinkLabelConfig {
+  readonly securityLevel: SecurityLevel;
+  readonly linkSchemes?: readonly string[];
+  readonly ascii: boolean;
+}
+
+/** Options configuring inline images and links on {@link inlineSpans}. */
+export interface InlineLabelOptions {
+  readonly image?: SecurityLevel;
+  readonly securityLevel?: SecurityLevel;
+  readonly linkSchemes?: readonly string[];
+}
+
 /** One render's providers and its once-per-render warnings, for `LabelOptions.inline`. */
 export interface InlineSpans {
   /**
@@ -146,6 +160,8 @@ export interface InlineSpans {
   readonly scratch: Record<string, unknown>;
   /** Set when `imageLabels: true`: enables inline SVG `<img>` parsing in `layoutLabel`. */
   readonly image?: ImageLabelConfig;
+  /** Enabled by default; `tagsOnly` clears it to keep links out of titles. */
+  readonly link?: LinkLabelConfig;
 }
 
 /** What core finds spans by: a delimiter pair or a pattern, as providers have them. */
@@ -303,8 +319,9 @@ export function inlineSpans(
   format: 'svg' | 'ascii' = 'svg',
   iconPacks?: IconPacks,
   standIns: readonly Resource[] = [],
-  image?: SecurityLevel
+  imageOrOptions?: SecurityLevel | InlineLabelOptions
 ): InlineSpans {
+  const options = typeof imageOrOptions === 'string' ? { image: imageOrOptions } : imageOrOptions;
   const ascii = format === 'ascii';
   const finders = ascii ? [] : providers.map(finder);
   const given = new Set<string>();
@@ -313,7 +330,7 @@ export function inlineSpans(
   const once: Warn = (w) => {
     let key = `${w.code}\n${w.message}`;
     for (const { warning, ascii: dropped } of FEATURES)
-      if (w === dropped || w.code === warning.code) notDrawn.add((key = dropped.feature));
+      if (w.code === warning.code) notDrawn.add((key = dropped.feature));
     if (w.code === 'ASCII_DROPPED' && w.feature) notDrawn.add((key = w.feature));
     if (given.has(key)) return;
     given.add(key);
@@ -332,7 +349,12 @@ export function inlineSpans(
   const self: InlineSpans = {
     warn: once,
     scratch,
-    image: image === undefined ? undefined : { securityLevel: image, ascii },
+    image: options?.image === undefined ? undefined : { securityLevel: options.image, ascii },
+    link: {
+      securityLevel: options?.securityLevel ?? options?.image ?? 'strict',
+      linkSchemes: options?.linkSchemes,
+      ascii,
+    },
     notRendered: (feature) => notDrawn.has(feature),
     label(raw, font, measurer, maxWidth, markup, role) {
       if (ascii || !self.boxer || RE_PLACEHOLDER.test(raw)) return undefined;

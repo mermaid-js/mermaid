@@ -8,7 +8,7 @@ import { layered, type LayoutGraph, type LayoutModel } from '@mermaid-js/core/la
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { describe, expect, it } from 'vitest';
 import { createMermaid, type LayoutLoader } from './index.ts';
-import { connectPluginQueue } from './plugin-queue.ts';
+import { connectPluginQueue } from '@mermaid-js/mermaid-base/internal';
 
 /** `A>B` lines are edges, `A@x,y` pins a node's centre; `twice` lays the graph out twice. */
 const pinned: DiagramPlugin<string[], LayoutModel> = {

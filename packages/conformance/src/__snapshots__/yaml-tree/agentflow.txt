@@ -1,6 +1,6 @@
 e2e/diagrams/agentflow/baseline/edge-labels/tags-in-container.mmd 1 86c053b628df68d8
 e2e/diagrams/agentflow/baseline/edge-labels/tags.mmd 1 ada25ca76cddf762
-e2e/diagrams/agentflow/baseline/handdrawn/default.mmd 9 7209f7a34351560a
+e2e/diagrams/agentflow/baseline/handdrawn/default.mmd 9 945134da11618482
 e2e/diagrams/agentflow/baseline/handdrawn/neo-dark.mmd 9 9c6962c5166686ee
 e2e/diagrams/agentflow/baseline/handdrawn/neo.mmd 9 58fdb2206b61bfc5
 e2e/diagrams/agentflow/baseline/handdrawn/redux.mmd 9 e0815a154ce78edf
@@ -16,7 +16,7 @@ e2e/diagrams/agentflow/baseline/palette/off.mmd 9 82b6c1f3a62bada6
 e2e/diagrams/agentflow/baseline/palette/on-dark.mmd 9 a223a6241c2a55d2
 e2e/diagrams/agentflow/baseline/palette/on.mmd 9 5b64ebc55a0b0a3c
 e2e/diagrams/agentflow/baseline/palette/style-beats-the-palette.mmd 9 7a53d97ee303422f
-e2e/diagrams/agentflow/baseline/themes/default.mmd 9 3899543838a7a4dc
+e2e/diagrams/agentflow/baseline/themes/classic.mmd 9 c25469dc9d73798b
 e2e/diagrams/agentflow/baseline/themes/neo-dark.mmd 9 e4fbd00bab5c4ee8
 e2e/diagrams/agentflow/baseline/themes/neo.mmd 9 52e9508c00b5b568
 e2e/diagrams/agentflow/baseline/themes/redux.mmd 9 120afe093686c763
@@ -28,7 +28,7 @@ e2e/diagrams/agentflow/conformance/pattern-reference-doc.mmd 2 eb0a58c11e29b1b2
 e2e/diagrams/agentflow/conformance/smoke-valid.mmd 1 eb5d6ca5aea2bb66
 e2e/diagrams/agentflow/conformance/warning-shape-unsupported.mmd 2 79db3cd5f5792076
 e2e/diagrams/agentflow/nightly-check/10-should-keep-a-global-scoped-node-outside-the-flow-container.mmd 1 12377ce9e0b435af
-e2e/diagrams/agentflow/nightly-check/11-should-render-every-container-kind-with-the-dark-theme.mmd 7 4450a9395256332c
+e2e/diagrams/agentflow/nightly-check/11-should-render-every-container-kind-with-the-dark-theme.mmd 7 cb4d45a9b3fbbd31
 e2e/diagrams/agentflow/nightly-check/4b-should-render-the-input-value-pattern.mmd 3 f1c2a0fb69e0a1ea
 e2e/diagrams/agentflow/nightly-check/7a-should-render-a-connector-declaration-with-a-bound-tool.mmd 4 c015e09e07ab4e18
 e2e/diagrams/agentflow/nightly-check/7b-should-render-multiple-connector-declarations.mmd 5 2fa323ae72897dd9
@@ -43,7 +43,7 @@ e2e/diagrams/agentflow/nightly-check/layout/edge-from-reserved-connectors-id.mmd
 e2e/diagrams/agentflow/nightly-check/layout/mutual-containment-cut.mmd 1 a8a2cee05ef0f580
 e2e/diagrams/agentflow/pr-check/1-should-render-nested-flow-containers.mmd 1 099672847383b0eb
 e2e/diagrams/agentflow/pr-check/11-should-render-every-container-kind-with-the-base-theme.mmd 7 b80f1810a32665fc
-e2e/diagrams/agentflow/pr-check/11-should-render-every-container-kind-with-the-default-theme.mmd 7 f0f068d3b8c65c67
+e2e/diagrams/agentflow/pr-check/11-should-render-every-container-kind-with-the-default-theme.mmd 7 b2898d5aa73d5bca
 e2e/diagrams/agentflow/pr-check/13-should-render-the-short-input-form.mmd 3 3581575a58e1f96f
 e2e/diagrams/agentflow/pr-check/2-should-render-all-three-edge-types-plus-a-labeled-branch.mmd 3 e5edb89ae45709e0
 e2e/diagrams/agentflow/pr-check/3-should-render-a-decision-with-labeled-branches.mmd 2 be69b487d96e4b56
@@ -69,8 +69,8 @@ e2e/diagrams/agentflow/visual-check/11-should-render-every-container-kind-with-t
 e2e/diagrams/agentflow/visual-check/12-keep-a-global-scoped-node-outside-the-flow-container.mmd 1 03f55b686614fb73
 e2e/diagrams/agentflow/visual-check/13-render-the-input-value-pattern.mmd 3 29a6707119313d68
 e2e/diagrams/agentflow/visual-check/14-render-multiple-connector-declarations.mmd 5 fdbd5e5cbba0e5c4
-e2e/diagrams/agentflow/visual-check/15-support-triage-dark-theme.mmd 15 542d98850168b02c
-e2e/diagrams/agentflow/visual-check/15-support-triage-default-theme.mmd 15 10b5b5d2cf87c56f
+e2e/diagrams/agentflow/visual-check/15-support-triage-dark-theme.mmd 15 f3d53266d45c9ab3
+e2e/diagrams/agentflow/visual-check/15-support-triage-default-theme.mmd 15 6b6b4913d7aff063
 e2e/diagrams/agentflow/visual-check/15-support-triage-redux-color-theme.mmd 15 71189537d4c146ef
 e2e/diagrams/agentflow/visual-check/15-support-triage-redux-dark-color-theme.mmd 15 35dce569f3de15c8
 e2e/diagrams/agentflow/visual-check/15-support-triage.mmd 15 0b10728b9910882d

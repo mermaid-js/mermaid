@@ -63,6 +63,8 @@ export function renderGitGraph(
 ): void {
   const paint = paints(ctx, layout.title !== undefined);
   const scene: Scene = { w, layout, paint, slots: layout.lanes.map((l) => paint.slot(l.index)) };
+  // Each lane's colours are read before the root style is written, so it declares their aliases.
+  for (const slot of scene.slots) paint.lane(slot);
   openRoot(model, layout, ctx, w);
   drawLanes(scene, model);
   drawArrows(scene);

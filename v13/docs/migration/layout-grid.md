@@ -1,9 +1,20 @@
 ## The grid layout
 
-`layout: grid` works as in v12: placements, the `grid` config section and its defaults are
-v12's, the engine is built in, and nothing has to be installed or registered (D879). See
-[layout-grid.md](./layout-grid.md). The same nodes share a row and a column, in the same order,
-and groups hold the same members. Pixel positions and route shapes are v13's own.
+`layout: grid` moves out of `@mermaid-js/core` into its own optional layout package,
+`@mermaid-js/layout-grid` (spec mermaid-js/mermaid-v13#1704). Register it with
+`mermaid.registerLayoutLoaders(gridLayouts)`, or use `@mermaid-js/mermaid-max`, which registers it
+for you. Without it, `layout: grid` falls back to the diagram's default engine with one
+`GRID_NOT_INSTALLED` warning naming `@mermaid-js/layout-grid`, and `grid` config keys warn
+`CONFIG_UNKNOWN_KEY`.
+
+**For 13.0 beta users:** earlier 13.0 betas bundled `grid` inside `@mermaid-js/core` (subpath
+`@mermaid-js/core/layout/grid`, D879) and loaded it automatically from `mermaid`. That subpath is
+removed; install and register `@mermaid-js/layout-grid` (or switch to `@mermaid-js/mermaid-max`) to
+keep using `layout: grid`.
+
+Once `@mermaid-js/layout-grid` is registered, placements, the `grid` config section and its defaults
+are v12's. See [layout-grid.md](./layout-grid.md). The same nodes share a row and a column, in the
+same order, and groups hold the same members. Pixel positions and route shapes are v13's own.
 
 Each difference below is marked for review at the merge of the grid port into `mermaid-v13`.
 

@@ -32,7 +32,7 @@ erDiagram
           PRODUCT ||--o{ ORDER-ITEM : "ordered in"
 ```
 
-The [Getting Started](./getting-started.md) section can also provide some practical examples of mermaid syntax.
+The [Getting Started](./getting-started.md) section can also provide some practical examples of mermaid syntax. For formatting inside labels across diagram types — Markdown strings, line breaks, supported HTML tags, inline hyperlinks, and inline images — see [Common Label Handling](./common-label-handling.md).
 
 ## Diagram Breaking
 
@@ -208,7 +208,7 @@ Another example:
 config:
   layout: dagre
   look: classic
-  theme: default
+  theme: classic
 ---
 
 flowchart LR
