@@ -411,6 +411,53 @@ describe('the CDN entry (D163, D167)', () => {
     }
   });
 
+  it('defaults startOnLoad to true, survives initialize({ theme }), and disables on startOnLoad: false (D911)', async () => {
+    const g = globalThis as {
+      window?: unknown;
+      document?: unknown;
+      mermaid?: unknown;
+      mermaidPlugins?: unknown;
+    };
+    const prevMermaid = g.mermaid;
+    const prevPlugins = g.mermaidPlugins;
+    delete g.mermaid;
+    delete g.mermaidPlugins;
+    const added: { type: string; fn: () => void }[] = [];
+    const removed: { type: string; fn: () => void }[] = [];
+    const queries: string[] = [];
+    g.document = { readyState: 'loading', querySelectorAll: (q: string) => (queries.push(q), []) };
+    g.window = {
+      addEventListener: (type: string, fn: () => void) => void added.push({ type, fn }),
+      removeEventListener: (type: string, fn: () => void) => void removed.push({ type, fn }),
+    };
+    try {
+      vi.resetModules();
+      const cdn = await import('./cdn.ts');
+      expect(cdn.default.startOnLoad).toBe(true);
+      expect(added).toHaveLength(1);
+      expect(added[0]!.type).toBe('load');
+
+      // Calling initialize({ theme }) without startOnLoad keeps CDN auto-rendering on.
+      cdn.initialize({ theme: 'dark' });
+      expect(cdn.default.startOnLoad).toBe(true);
+      expect(removed).toEqual([]);
+      added[0]!.fn();
+      expect(queries).toEqual(['.mermaid']);
+
+      // Explicit startOnLoad: false disables it and removes the load listener.
+      cdn.initialize({ startOnLoad: false });
+      expect(cdn.default.startOnLoad).toBe(false);
+      expect(removed).toEqual(added);
+      cdn.contentLoaded();
+      expect(queries).toEqual(['.mermaid']);
+    } finally {
+      delete g.window;
+      delete g.document;
+      g.mermaid = prevMermaid;
+      g.mermaidPlugins = prevPlugins;
+    }
+  });
+
   it('a second build copy keeps off globalThis.mermaid, the queue and the startOnLoad run', async () => {
     await import('./cdn.ts');
     const g = globalThis as { window?: unknown; mermaid?: unknown };
@@ -428,8 +475,9 @@ describe('the CDN entry (D163, D167)', () => {
       const second = await import('./cdn.ts');
       expect(second.default).not.toBe(owner);
       expect(g.mermaid).toBe(owner);
-      expect(added).toHaveLength(1);
-      expect(removed).toEqual(added);
+      expect(second.default.startOnLoad).toBe(false);
+      expect(added).toEqual([]);
+      expect(removed).toEqual([]);
       expect(warn).toHaveBeenCalledWith(expect.stringMatching(/two copies of mermaid/));
     } finally {
       warn.mockRestore();
@@ -439,20 +487,47 @@ describe('the CDN entry (D163, D167)', () => {
 });
 
 describe('src/cdn-iife.ts (D910)', () => {
-  it('sets globalThis.mermaid and connects the globalThis.mermaidPlugins queue', async () => {
-    const g = globalThis as { mermaid?: unknown; mermaidPlugins?: unknown[] };
+  it('sets globalThis.mermaid, keeps startOnLoad on across initialize({ theme }), and connects the queue (D911)', async () => {
+    const g = globalThis as {
+      window?: unknown;
+      document?: unknown;
+      mermaid?: unknown;
+      mermaidPlugins?: unknown[];
+    };
     const prevMermaid = g.mermaid;
     const prevPlugins = g.mermaidPlugins;
     delete g.mermaid;
     g.mermaidPlugins = [textDiagram('iife-early', 'iife-early')];
+    const added: { type: string; fn: () => void }[] = [];
+    const removed: { type: string; fn: () => void }[] = [];
+    const queries: string[] = [];
+    g.document = { readyState: 'loading', querySelectorAll: (q: string) => (queries.push(q), []) };
+    g.window = {
+      addEventListener: (type: string, fn: () => void) => void added.push({ type, fn }),
+      removeEventListener: (type: string, fn: () => void) => void removed.push({ type, fn }),
+    };
     try {
       vi.resetModules();
       await import('./cdn-iife.ts');
       const api = g.mermaid as ReturnType<typeof createMermaid>;
       expect(api).toBeDefined();
       expect(api.startOnLoad).toBe(true);
+      expect(added).toHaveLength(1);
+      expect(added[0]!.type).toBe('load');
+
+      api.initialize({ theme: 'dark' });
+      expect(api.startOnLoad).toBe(true);
+      added[0]!.fn();
+      expect(queries).toEqual(['.mermaid']);
+
+      api.initialize({ startOnLoad: false });
+      expect(api.startOnLoad).toBe(false);
+      expect(removed).toEqual(added);
+
       expect((await api.render('i', 'iife-early hello')).svg).toContain('iife-early: hello');
     } finally {
+      delete g.window;
+      delete g.document;
       g.mermaid = prevMermaid;
       g.mermaidPlugins = prevPlugins;
     }
@@ -478,8 +553,8 @@ describe('src/cdn-iife.ts (D910)', () => {
       vi.resetModules();
       await import('./cdn-iife.ts');
       expect(g.mermaid).toBe(owner);
-      expect(added).toHaveLength(1);
-      expect(removed).toEqual(added);
+      expect(added).toEqual([]);
+      expect(removed).toEqual([]);
       expect(warn).toHaveBeenCalledWith(expect.stringMatching(/two copies of mermaid/));
     } finally {
       warn.mockRestore();

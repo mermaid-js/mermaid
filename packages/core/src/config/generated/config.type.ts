@@ -221,7 +221,9 @@ logLevel?: ("trace" | 0 | "debug" | 1 | "info" | 2 | "warn" | 3 | "error" | 4 | 
  */
 securityLevel?: ("strict" | "loose" | "stricter" | "antiscript" | "sandbox")
 /**
- * Dictates whether mermaid starts on Page load
+ * Dictates whether mermaid starts on page load. Off by default in npm entries (`mermaid`,
+ * `@mermaid-js/mermaid-max`); on by default in the CDN builds (D911).
+ * 
  */
 startOnLoad?: boolean
 /**

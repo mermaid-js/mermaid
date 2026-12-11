@@ -1073,13 +1073,13 @@ export const configSchema: ConfigSchema = {
       }
     },
     "startOnLoad": {
-      "description": "Dictates whether mermaid starts on Page load",
+      "description": "Dictates whether mermaid starts on page load. Off by default in npm entries (`mermaid`,\n`@mermaid-js/mermaid-max`); on by default in the CDN builds (D911).\n",
       "type": "boolean",
-      "default": true,
+      "default": false,
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "As in v12, the browser build runs `run()` on `window` load unless `initialize()` turns this off."
+        "reason": "The default changes from `true` to `false` in npm entries so importing `mermaid` registers no `load` listener; CDN builds keep `startOnLoad: true` by default (D911). Call `initialize({ startOnLoad: true })` or `run()` to opt in from npm."
       }
     },
     "cdnBase": {

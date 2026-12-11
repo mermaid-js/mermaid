@@ -220,6 +220,33 @@ function createSession(
   return k;
 }
 
+/** Registers third-party diagrams and extensions on `k`, invalidating parsed analyses around awaits. */
+async function registerExternal(
+  k: Session,
+  diagrams: readonly ExternalDiagram[],
+  { lazyLoad = true, replace = false }: { lazyLoad?: boolean; replace?: boolean } = {}
+): Promise<void> {
+  k.analyser.invalidate();
+  try {
+    await k.registry.registerExternal(diagrams, lazyLoad, replace);
+  } finally {
+    rebuildHooks(k);
+    // Again after the await, as `DiscoveryQueue.add` does: a render while it was pending
+    // resolved its config without the new fragments and hooks.
+    k.analyser.invalidate();
+  }
+}
+
+/** Registers layout loaders on `k`, clearing cached runners and invalidating analyses if needed. */
+function registerLayouts(k: Session, loaders: readonly LayoutLoader[]): void {
+  const before = k.registry.fragments();
+  const hooked = k.registry.registerLayouts(loaders);
+  k.layoutRunners.clear();
+  // A new fragment changes how config resolves, and a new hook how texts draw: parsed texts
+  // must resolve again.
+  if (k.registry.fragments() !== before || hooked) k.analyser.invalidate();
+}
+
 /**
  * One `mermaid` API object with its own registry and defaults, detecting the types of
  * `firstParty` in its order. `mermaid` passes the generated table with loaders, `mermaid/slim`
@@ -307,6 +334,7 @@ export function createMermaid(
   function initialize(config: InitializeConfig): void;
   function initialize(config?: InitializeConfig): void {
     k.site = snapshot(config);
+    startOnLoad.onInitialize(config);
   }
 
   /**
@@ -332,35 +360,10 @@ export function createMermaid(
     return registry.formats(type).includes(format);
   }
 
-  /**
-   * Third-party diagrams and extensions, detected after first-party types and the CDN queue's
-   * plugins, in call order (D588). A first-party id or v12 type (`flowchart`, `pie`, `classDiagram`) throws
-   * `TypeError` unless `replace: true`, which makes the plugin take over that id or type
-   * (detected in its first-party slot), e.g. to fill a type v13 has no package for.
-   */
-  async function registerExternalDiagrams(
-    diagrams: readonly ExternalDiagram[],
-    { lazyLoad = true, replace = false }: { lazyLoad?: boolean; replace?: boolean } = {}
-  ): Promise<void> {
-    analyser.invalidate();
-    try {
-      await registry.registerExternal(diagrams, lazyLoad, replace);
-    } finally {
-      rebuildHooks(k);
-      // Again after the await, as `DiscoveryQueue.add` does: a render while it was pending
-      // resolved its config without the new fragments and hooks.
-      analyser.invalidate();
-    }
-  }
-
-  function registerLayoutLoaders(loaders: readonly LayoutLoader[]): void {
-    const before = registry.fragments();
-    const hooked = registry.registerLayouts(loaders);
-    k.layoutRunners.clear();
-    // A new fragment changes how config resolves, and a new hook how texts draw: parsed texts
-    // must resolve again.
-    if (registry.fragments() !== before || hooked) analyser.invalidate();
-  }
+  const registerExternalDiagrams: Mermaid['registerExternalDiagrams'] = (diagrams, options) =>
+    registerExternal(k, diagrams, options);
+  const registerLayoutLoaders = (loaders: readonly LayoutLoader[]): void =>
+    registerLayouts(k, loaders);
 
   /**
    * v12's icon packs (D290, D294), `{ name, icons }` or `{ name, loader }`: `name` overrides the
@@ -379,11 +382,7 @@ export function createMermaid(
   }
 
   // The DOM adapter (run, mount) reads the defaults at the start of each call, like render.
-  const {
-    run,
-    mount,
-    contentLoaded: startOnLoadRun,
-  } = createDomAdapter({
+  const { run, mount, contentLoaded, startOnLoad } = createDomAdapter({
     prepare,
     renderSync,
     siteConfig: () => k.site.config,
@@ -401,17 +400,17 @@ export function createMermaid(
     return ['error', '---', ...registry.types()].map((id) => ({ id }));
   }
 
-  /** v12's `contentLoaded`: `run()` on page load unless `startOnLoad` is off, here or in config. */
-  function contentLoaded(): void {
-    if (api.startOnLoad) startOnLoadRun();
-  }
-
   const api: Mermaid = {
     /**
-     * @deprecated Use `initialize({ startOnLoad: false })`. v12's property: `false` stops the
-     * page-load `run()` as the config key does.
+     * @deprecated Use `initialize({ startOnLoad })`. Off by default on npm, on in CDN builds
+     * (D911); `false` stops the page-load `run()` as the config key does (D643).
      */
-    startOnLoad: true,
+    get startOnLoad(): boolean {
+      return startOnLoad.enabled();
+    },
+    set startOnLoad(value: boolean) {
+      startOnLoad.setProp(value);
+    },
     render,
     prepare,
     renderSync,
@@ -442,6 +441,6 @@ export function createMermaid(
       k.parseErrorHandler = handler;
     },
   };
-  registerSeam(api, k.discovery);
+  registerSeam(api, k.discovery, startOnLoad);
   return api;
 }

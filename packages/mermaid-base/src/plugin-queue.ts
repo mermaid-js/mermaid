@@ -9,7 +9,7 @@
  * the queue already connected: it warns once and leaves the queue to the first copy.
  */
 import type { Mermaid } from './api.ts';
-import type { AddOptions } from './seam.ts';
+import { startOnLoadOf, type AddOptions } from './seam.ts';
 import { addDiscovered } from './discovery.ts';
 import type { DiscoveredPlugin } from './registry.ts';
 
@@ -136,9 +136,10 @@ export function connectPluginQueue(
 const CDN_COPY = 'mermaid:cdnCopy';
 
 /**
- * Registers `api` as `globalThis.mermaid` and connects `globalThis.mermaidPlugins`. When another
- * copy of the build already owns the page, warns once, detaches `api.contentLoaded` from
- * `window` `load`, and returns `true` (a second copy).
+ * Registers `api` as `globalThis.mermaid`, connects `globalThis.mermaidPlugins`, and enables the
+ * CDN `startOnLoad: true` default (attaching the `window` `load` listener, D911). When another
+ * copy of the build already owns the page, warns once, disables `api.contentLoaded`, and returns
+ * `true` (a second copy).
  */
 export function registerCdnGlobal(api: Mermaid): boolean {
   const g = globalThis as { mermaid?: Record<PropertyKey, unknown> };
@@ -147,13 +148,13 @@ export function registerCdnGlobal(api: Mermaid): boolean {
   const second = queueOwnedElsewhere() || otherCopy;
   if (second) {
     warnTwoCopies();
-    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function')
-      window.removeEventListener('load', api.contentLoaded, false);
+    startOnLoadOf(api)?.disable();
     api.contentLoaded = () => undefined;
     return true;
   }
   Object.defineProperty(api, CDN_COPY, { value: true });
   g.mermaid = api as never;
   connectPluginQueue(api);
+  startOnLoadOf(api)?.enableCdn();
   return false;
 }

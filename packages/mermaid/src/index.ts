@@ -92,9 +92,4 @@ export const {
   getRegisteredDiagramsMetadata,
 } = mermaid;
 
-// v12's `startOnLoad`: in a browser, `run()` once the page has loaded.
-if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-  window.addEventListener('load', mermaid.contentLoaded, false);
-}
-
 export default mermaid;

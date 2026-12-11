@@ -120,16 +120,27 @@ export class DiscoveryQueue implements Seam {
   }
 }
 
-const seams = new WeakMap<object, Seam>();
+/** Internal CDN `startOnLoad` control for an API object (D911). */
+export interface StartOnLoadControl {
+  enableCdn(): void;
+  disable(): void;
+}
+
+const seams = new WeakMap<object, { seam: Seam; startOnLoad?: StartOnLoadControl }>();
 
 /** Registers the seam of `api`; `createMermaid` calls it once per object it makes. */
-export function registerSeam(api: object, seam: Seam): void {
-  seams.set(api, seam);
+export function registerSeam(api: object, seam: Seam, startOnLoad?: StartOnLoadControl): void {
+  seams.set(api, { seam, startOnLoad });
 }
 
 /** The discovered-list seam of `api`, an object `createMermaid` made. */
 export function seamOf(api: Mermaid): Seam {
-  const seam = seams.get(api);
-  if (!seam) throw new TypeError('Not a mermaid API object');
-  return seam;
+  const entry = seams.get(api);
+  if (!entry) throw new TypeError('Not a mermaid API object');
+  return entry.seam;
+}
+
+/** The internal `startOnLoad` control of `api`, if `createMermaid` made it. */
+export function startOnLoadOf(api: Mermaid): StartOnLoadControl | undefined {
+  return seams.get(api)?.startOnLoad;
 }

@@ -10,9 +10,6 @@
     "directory": "packages/mermaid"
   },
   "sideEffects": [
-    "./src/index.ts",
-    "./dist/index.js",
-    "./dist/mermaid.core.mjs",
     "./dist/mermaid.esm.mjs",
     "./dist/mermaid.esm.min.mjs",
     "./dist/mermaid.js",
