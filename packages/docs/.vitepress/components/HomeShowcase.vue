@@ -686,6 +686,39 @@ onBeforeUnmount(() => {
 
     <DiagramGallery />
 
+    <section class="hs-eco-v2" aria-label="Platforms supporting Mermaid">
+      <div class="hs-section-header">
+        <h2 class="hs-h2">Works where you already write</h2>
+        <p class="hs-sub">Find Mermaid support in your editor, docs or wiki.</p>
+      </div>
+      <div class="hs-v2-grid">
+        <a
+          v-for="brand in BRAND_LOGOS"
+          :key="brand.id"
+          :href="withSiteBase('/ecosystem/integrations-community#platform-' + brand.id)"
+          class="hs-v2-cell"
+        >
+          <span class="hs-v2-well">
+            <span class="hs-v2-icon" v-html="renderBrandSvg(brand, 'eco')" />
+          </span>
+          <span class="hs-v2-meta">
+            <span class="hs-v2-name">{{ brand.name }}</span>
+            <span class="hs-v2-tag">{{ brand.tag }}</span>
+          </span>
+        </a>
+        <a
+          :href="withSiteBase('/ecosystem/integrations-community')"
+          class="hs-v2-cell hs-v2-cta"
+        >
+          <span class="hs-v2-well hs-v2-cta-well">+100</span>
+          <span class="hs-v2-meta">
+            <span class="hs-v2-name hs-v2-cta-title">Explore all →</span>
+            <span class="hs-v2-tag">Plugins &amp; tools</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
     <!-- =================================================================== -->
     <!-- v13 highlights and interactive examples                             -->
     <!-- =================================================================== -->
@@ -869,39 +902,6 @@ onBeforeUnmount(() => {
           </div>
           <pre class="hs-term-out"><code>{{ cliOutput }}</code></pre>
         </div>
-      </div>
-    </section>
-
-    <section class="hs-eco-v2" aria-label="Platforms supporting Mermaid">
-      <div class="hs-section-header">
-        <h2 class="hs-h2">Works where you already write</h2>
-        <p class="hs-sub">Find Mermaid support in your editor, docs or wiki.</p>
-      </div>
-      <div class="hs-v2-grid">
-        <a
-          v-for="brand in BRAND_LOGOS"
-          :key="brand.id"
-          :href="withSiteBase('/ecosystem/integrations-community#platform-' + brand.id)"
-          class="hs-v2-cell"
-        >
-          <span class="hs-v2-well">
-            <span class="hs-v2-icon" v-html="renderBrandSvg(brand, 'eco')" />
-          </span>
-          <span class="hs-v2-meta">
-            <span class="hs-v2-name">{{ brand.name }}</span>
-            <span class="hs-v2-tag">{{ brand.tag }}</span>
-          </span>
-        </a>
-        <a
-          :href="withSiteBase('/ecosystem/integrations-community')"
-          class="hs-v2-cell hs-v2-cta"
-        >
-          <span class="hs-v2-well hs-v2-cta-well">+100</span>
-          <span class="hs-v2-meta">
-            <span class="hs-v2-name hs-v2-cta-title">Explore all →</span>
-            <span class="hs-v2-tag">Plugins &amp; tools</span>
-          </span>
-        </a>
       </div>
     </section>
   </div>
@@ -1549,12 +1549,6 @@ html:not(.dark) .hs-em-rose {
   }
 }
 
-@media (max-width: 680px) {
-  .hs-v2-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .hs-v2-cell {
   display: flex;
   align-items: center;
@@ -1637,6 +1631,49 @@ html:not(.dark) .hs-em-rose {
 
 .hs-v2-cta-title {
   color: var(--vp-c-brand-1);
+}
+
+@media (max-width: 760px), (min-width: 1081px) and (max-width: 1199px) {
+  .hs-v2-cell { padding: 12px 8px; gap: 7px; }
+  .hs-v2-well { width: 32px; height: 32px; }
+}
+
+@media (max-width: 680px) {
+  .hs-eco-v2 .hs-section-header {
+    margin-bottom: 12px;
+  }
+
+  .hs-eco-v2 .hs-sub,
+  .hs-v2-tag {
+    display: none;
+  }
+
+  .hs-v2-cell {
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 3px;
+    text-align: center;
+  }
+
+  .hs-v2-well {
+    height: 22px;
+    background: transparent;
+    border: none;
+  }
+
+  .hs-v2-name {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 375px) {
+  .hs-v2-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .hs-v2-cell {
+    padding-block: 8px;
+  }
 }
 
 /* 4. "What’s new in v13" — 3-Card Interactive Bento */
@@ -1905,18 +1942,6 @@ html:not(.dark) .hs-em-rose {
   gap: 7px;
   font-size: 0.78rem;
   color: var(--vp-c-text-2);
-}
-
-@media (max-width: 760px), (min-width: 1081px) and (max-width: 1199px) {
-  .hs-v2-cell { padding: 12px 8px; gap: 7px; }
-  .hs-v2-well { width: 32px; height: 32px; }
-}
-
-@media (max-width: 375px) {
-  .hs-v2-name { font-size: 0.79rem; }
-  .hs-v2-tag { display: none; }
-  .hs-v2-cell { padding: 12px 6px; gap: 6px; }
-  .hs-v2-well { width: 28px; height: 28px; }
 }
 
 /* Terminal */
