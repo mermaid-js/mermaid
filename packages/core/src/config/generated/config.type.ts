@@ -196,7 +196,7 @@ darkMode?: boolean
  * issue same-origin GETs. Keep `imageLabels: false` for untrusted diagrams, or pair with
  * `securityLevel: 'stricter'` (which refuses `http:`/`https:` and allows only relative and
  * raster `data:image/*` sources) alongside appropriate CSP and network isolation.
- *
+ * 
  */
 imageLabels?: boolean
 /**
@@ -223,7 +223,7 @@ securityLevel?: ("strict" | "loose" | "stricter" | "antiscript" | "sandbox")
 /**
  * Dictates whether mermaid starts on page load. Off by default in npm entries (`mermaid`,
  * `@mermaid-js/mermaid-max`); on by default in the CDN builds (D913).
- *
+ * 
  */
 startOnLoad?: boolean
 /**
