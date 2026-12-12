@@ -578,7 +578,7 @@ const tsSnippet = computed(() => {
 
   // 4. Configuration
   const cfgLines: string[] = [];
-  if (isBrowser && !isSlim) cfgLines.push('  startOnLoad: false,');
+  if (isBrowser && !isBase) cfgLines.push('  startOnLoad: false,');
   if (!isBrowser) cfgLines.push('  deterministic: true,');
   cfgLines.push("  theme: 'redux-color',");
   if (hasHandDrawn.value) cfgLines.push('  handDrawn: true,');
@@ -614,7 +614,7 @@ const tsSnippet = computed(() => {
 
   if (includeAscii.value) {
     const canAscii =
-      !isSlim || activeDiagrams.value.some((d) => d.supportsAscii);
+      !isBase || activeDiagrams.value.some((d) => d.supportsAscii);
     lines.push('');
     if (canAscii) {
       lines.push(
@@ -623,7 +623,7 @@ const tsSnippet = computed(() => {
       lines.push('console.log(text);');
     } else {
       lines.push(
-        '// Note: None of the currently selected slim diagrams support { format: "ascii" }.'
+        '// Note: None of the currently selected diagrams support { format: "ascii" }.'
       );
     }
   }
