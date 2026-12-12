@@ -29,7 +29,7 @@ Or via ESM `<script type="module">`:
 </script>
 ```
 
-`mermaid` keeps v12's CDN entry points: `dist/mermaid.min.js` is an all-in-one IIFE bundle (no lazy loading, `startOnLoad` enabled), while `dist/mermaid.esm.min.mjs` loads diagram chunks lazily on demand. When self-hosting `dist/`, keep `mermaid.esm.min.mjs` and `chunks/` together (or set `data-cdn-base="https://cdn.example.com/mermaid/dist/"` on the `<script>` tag). For batteries-included plugins and layouts, use `@mermaid-js/mermaid-max` (see **[Packages & Bundles](./packages.md)**).
+`mermaid` keeps v12's CDN entry points: `dist/mermaid.min.js` is an all-in-one IIFE bundle (no lazy loading, `startOnLoad` enabled), while `dist/mermaid.esm.min.mjs` loads diagram chunks lazily on demand. When self-hosting `dist/`, keep `mermaid.esm.min.mjs` and `chunks/` together (or set `data-cdn-base="https://cdn.example.com/mermaid/dist/"` on the `<script>` tag). For batteries-included plugins and layouts, use `@mermaid-js/mermaid-max` (`dist/mermaid-max.esm.min.mjs`); for minimal installs, use `@mermaid-js/mermaid-base` (see **[Packages & Bundles](./packages.md)**).
 
 ---
 
@@ -117,8 +117,8 @@ Pass `output: { cssVariables: false }` to `initialize()` when rasterizing outsid
 | Method | When to use |
 | :--- | :--- |
 | **`await mermaid.render(id, text)`** | Default choice for browsers, Node, and async pipelines — loads any needed diagram/layout chunk automatically. |
-| **`await m.preload({ types })` + `m.renderSync(text)`** | Synchronous hosts (`markdown-it`, React `renderToString`) where you preload the diagram types you support once at startup. |
-| **`await m.prepare(text)` + `m.renderSync(text)`** | Loads only the chunks required for one specific `text` (diagram, layout, plugins) so a subsequent `renderSync(text)` never throws `NotLoadedError`. |
+| **`await mermaid.preload({ types })` + `mermaid.renderSync(text)`** | Synchronous hosts (`markdown-it`, React `renderToString`) where you preload the diagram types you support once at startup. |
+| **`await mermaid.prepare(text)` + `mermaid.renderSync(text)`** | Loads only the chunks required for one specific `text` (diagram, layout, plugins) so a subsequent `renderSync(text)` never throws `NotLoadedError`. |
 
 ```js
 import { createMermaid } from 'mermaid';
