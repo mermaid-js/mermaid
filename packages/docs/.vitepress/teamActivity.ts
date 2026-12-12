@@ -39,6 +39,11 @@ export function splitTeam(roster: TeamMember[], now: Date, history: string) {
   const coreTeam: TeamMember[] = [];
   const emeritusTeam: TeamMember[] = [];
   for (const member of roster) {
+    // Mermaid's creator always leads the core team, regardless of recent activity.
+    if (member.github.toLowerCase() === 'knsv') {
+      coreTeam.unshift(member);
+      continue;
+    }
     const current =
       (member.lastActive >= since && member.lastActive <= today) ||
       active.has(member.github.toLowerCase()) ||

@@ -85,3 +85,22 @@ test.each([
 ])('should process url %s under the /open-source/ base to %s', (link: string, path) => {
   expect(getRedirect(new URL(link), '/open-source/')).toBe(path);
 });
+
+test.each([
+  ['/syntax/flowchart.html#configuration', '/'],
+  ['/config/usage#setup', '/'],
+  ['/syntax/sequenceDiagram.html#examples', '/'],
+  ['/open-source/syntax/flowchart.html#configuration', '/open-source/'],
+  ['/open-source/syntax/flowchart#configuration', '/open-source/'],
+])('keeps section links on the current documentation page %s', (path, base) => {
+  expect(getRedirect(new URL(path, 'https://mermaid.ai'), base)).toBeUndefined();
+});
+
+test.each([
+  ['/#configuration', '/'],
+  ['/mermaid/#configuration', '/'],
+  ['/open-source/#configuration', '/open-source/'],
+  ['/index.html#/configuration.md', '/'],
+])('preserves legacy documentation links at %s', (path, base) => {
+  expect(getRedirect(new URL(path, 'https://mermaid.ai'), base)).toBe('config/configuration.html');
+});

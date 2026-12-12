@@ -150,7 +150,15 @@ export const getRedirect = (url: URL, base = '/'): string | undefined => {
     return `${urlRedirectMap[pathname]}${url.hash}`;
   }
 
-  // Redirects for old docs URLs
+  // Bare legacy IDs belong to the old site entry point. A page's own
+  // #configuration, #examples, etc. must remain in-page links.
+  if (
+    !url.hash.startsWith('#/') &&
+    !['/', '/index.html', '/mermaid/', '/mermaid/index.html'].includes(pathname)
+  ) {
+    return;
+  }
+
   const { path, id } = getBaseFile(url);
   if (path in idRedirectMap) {
     return `${idRedirectMap[path]}.html${id ? `#${id}` : ''}`;

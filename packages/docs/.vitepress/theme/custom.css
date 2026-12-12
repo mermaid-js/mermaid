@@ -225,6 +225,39 @@ html.dark .VPSidebarItem.is-active > .item > .link {
   color: #ff6b9d;
 }
 
+/* Only the outline scrolls. Keep its links clear of the navbar and bottom fade. */
+.VPDoc .aside .aside-container {
+  top: calc(
+    var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + var(--vp-doc-top-height, 0px) + 32px
+  );
+  bottom: 32px;
+  height: auto;
+  padding-top: 0;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+}
+
+.VPDoc .aside .aside-content {
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+/* The stock marker assumes fixed-height rows. Anchor it to the first line
+   of the active link, even when subsections expand or titles wrap. */
+.VPDocAsideOutline .outline-marker {
+  display: none;
+}
+
+.VPDocAsideOutline .outline-link.active::before {
+  content: '';
+  position: absolute;
+  left: -17px;
+  width: 2px;
+  height: 1.45em;
+  border-radius: 1px;
+  background: currentColor;
+}
+
 /* Keep the full list of sections visible. Follow the reader into one subsection at a time. */
 .VPDocAsideOutline .VPDocOutlineItem.nested:not(:has(.active)),
 .VPLocalNavOutlineDropdown .outline > ul ul {
@@ -270,8 +303,13 @@ html.dark .VPSidebarItem.is-active > .item > .link {
   font-weight: 650;
   letter-spacing: -0.02em;
   border-top: none;
-  padding-top: 12px;
+  --heading-inset: 12px;
+  padding-top: var(--heading-inset);
   margin-top: 44px;
+}
+
+.vp-doc h2 .header-anchor {
+  top: var(--heading-inset);
 }
 
 .vp-doc p,

@@ -127,11 +127,10 @@ function nav() {
       activeMatch: '/ecosystem/|/config/editors',
     },
     {
-      text: 'Community',
+      text: 'Contributing',
       activeMatch: '/community/|/adding-new-shape',
       items: [
-        { text: 'Contributing', link: '/community/contributing' },
-        { text: 'Meet the team', link: '/#meet-the-team' },
+        { text: 'Contributing Guide', link: '/community/contributing' },
         { text: 'Discord', link: 'https://discord.gg/sKeNQX4Wtj' },
       ],
     },
@@ -192,7 +191,7 @@ function sidebarAll() {
     ...sidebarConfig(),
     ...sidebarEcosystem(),
     ...sidebarAgentflow(),
-    ...sidebarCommunity(),
+    ...sidebarContributing(),
     ...sidebarNews(),
   ];
 }
@@ -340,13 +339,12 @@ function sidebarEcosystem() {
   ];
 }
 
-function sidebarCommunity() {
+function sidebarContributing() {
   return [
     {
-      text: section('account-group-outline', 'Community'),
+      text: section('account-group-outline', 'Contributing'),
       collapsed: true,
       items: [
-        { text: 'Meet the team', link: '/#meet-the-team' },
         { text: 'Contributing Guide', link: '/community/contributing' },
         { text: 'Repository Layout', link: '/community/repo-layout' },
         { text: 'Architecture', link: '/community/architecture' },

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { onContentUpdated } from 'vitepress';
 import { nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { useOutlineNavigation } from './outlineNavigation.js';
+
+useOutlineNavigation();
 
 const host = shallowRef<HTMLElement | null>(null);
 const query = ref('');
@@ -28,7 +31,7 @@ onContentUpdated(async () => {
   // Scroll only the drawer, preserving the article's scroll position and hash.
   const { top, bottom } = current.getBoundingClientRect();
   const navHeight = sidebar.querySelector('.curtain')?.clientHeight ?? 0;
-  const filterHeight = host.value?.offsetHeight ?? 0;
+  const filterHeight = group?.contains(current) ? (host.value?.offsetHeight ?? 0) : 0;
   if (top < navHeight + filterHeight || bottom > sidebar.clientHeight) {
     sidebar.scrollTop += top - sidebar.clientHeight / 2;
   }
@@ -66,6 +69,7 @@ watch(query, (value) => {
 .diagram-filter {
   position: sticky;
   z-index: 1;
+  /* Sticky offsets start inside the sidebar padding, including the desktop navbar. */
   top: 0;
   padding: 6px 0 8px;
   background: var(--vp-c-bg);
@@ -73,9 +77,9 @@ watch(query, (value) => {
   font-size: 13px;
 }
 
-@media (min-width: 960px) {
+@media (max-width: 959px) {
   .diagram-filter {
-    top: var(--vp-nav-height);
+    top: -32px;
   }
 }
 

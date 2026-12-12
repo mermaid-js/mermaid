@@ -5,6 +5,18 @@ const member = { github: 'example', name: 'Example Name', lastActive: '2024-12-1
 const now = new Date('2026-12-12T05:00:00Z'); // Dec 11 in California
 
 describe('homepage team activity', () => {
+  it.each(['2024-12-10', '2026-12-11'])(
+    'keeps the creator first even when listed last with activity on %s',
+    (lastActive) => {
+      const current = { ...member, github: 'current', lastActive: '2026-12-11' };
+      const creator = { github: 'knsv', name: 'Knut Sveidqvist', lastActive };
+      expect(splitTeam([current, member, creator], now, '')).toEqual({
+        coreTeam: [creator, current],
+        emeritusTeam: [member],
+      });
+    }
+  );
+
   it('includes the two-year anniversary and excludes the preceding day without Git history', () => {
     const other = { ...member, github: 'other', lastActive: '2024-12-11' };
     expect(splitTeam([member, other], now, '')).toEqual({
