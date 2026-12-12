@@ -121,7 +121,8 @@ node -e '
     fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
   }
 '
-pnpm -C packages/docs install --ignore-workspace --no-frozen-lockfile --config.confirmModulesPurge=false
+printf 'allowBuilds:\n  esbuild: true\n' > packages/docs/pnpm-workspace.yaml
+pnpm -C packages/docs install --no-frozen-lockfile --config.confirmModulesPurge=false
 DOCS_ORIGIN="${DEPLOY_PRIME_URL:-https://mermaid.js.org}"
 DOCS_SITE_URL="${DOCS_ORIGIN%/}/docs/" DOCS_HOSTNAME="mermaid.js.org" pnpm -C packages/docs run build
 rm -rf mermaid-live-editor/docs/docs
