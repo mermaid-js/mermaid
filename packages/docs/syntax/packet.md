@@ -99,7 +99,7 @@ Each row is mirrored on its own, so a packet wider than `bitsPerRow` reads as a 
 
 ## Configuration
 
-Please refer to the [configuration](/config/schema-docs/config-defs-packet-diagram-config.html) guide for details.
+Please refer to the [configuration](/config/schema-docs/config.html) guide for details.
 
 <!--
 

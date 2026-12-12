@@ -1,25 +1,53 @@
 <template>
-  <div ref="diagram" class="mermaid-diagram" :class="{ pending: !svg }" v-html="svg"></div>
-  <component :is="props.collapsed ? 'details' : 'div'" v-if="props.showCode">
-    <summary v-if="props.collapsed">Code</summary>
-    <h5 v-else>Code:</h5>
-    <div class="language-mermaid">
-      <button class="copy"></button>
-      <span class="lang">mermaid</span>
-      <pre><code :contenteditable="contentEditable" @input="updateCode"  @keydown.meta.enter="renderChart" @keydown.ctrl.enter="renderChart" class="editable-code">{{ initialCode }}</code></pre>
-      <div class="buttons-container">
-        <span>{{ ctrlSymbol }} + Enter</span><span>|</span>
-        <button @click="renderChart">Run ▶</button>
-      </div>
+  <div class="mmd-example" :class="{ 'has-code': props.showCode && !props.collapsed }">
+    <div class="mmd-example-stage">
+      <div ref="diagram" class="mermaid-diagram" :class="{ pending: !svg }" v-html="svg"></div>
     </div>
-  </component>
+    <component
+      :is="props.collapsed ? 'details' : 'div'"
+      v-if="props.showCode"
+      class="mmd-example-code"
+    >
+      <summary v-if="props.collapsed">Code</summary>
+      <h5 v-else>Code:</h5>
+      <div class="language-mermaid">
+        <button class="copy"></button>
+        <span class="lang">mermaid</span>
+        <MermaidCodeEditor
+          v-if="isEditing"
+          v-show="editorReady"
+          v-model="code"
+          auto-focus
+          variant="inline"
+          :initial-click-coords="clickCoords"
+          @ready="editorReady = true"
+          @run="renderChart"
+        />
+        <pre
+          v-if="!editorReady"
+          class="mmd-static-code"
+          tabindex="0"
+          title="Click to edit, or drag to select"
+          @mouseenter="warmEditor"
+          @click="handleStaticClick"
+          @keydown.enter.prevent="activateEditor"
+        ><code class="editable-code" v-html="highlightedHtml"></code></pre>
+        <div class="buttons-container">
+          <span>{{ ctrlSymbol }} + Enter</span><span>|</span>
+          <button @click="renderChart">Run ▶</button>
+        </div>
+      </div>
+    </component>
+  </div>
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref } from 'vue';
+import MermaidCodeEditor, { preloadCodeMirror } from '../components/MermaidCodeEditor.vue';
 import { render } from './mermaid';
 import { buildExampleConfig } from './exampleConfig';
 import { watchColorScheme } from './colorScheme';
+import { highlightMermaidHtml, highlightMermaidSync } from './mermaidHighlight';
 import '@fontsource/open-sans/400.css';
 import '@fontsource/open-sans/400-italic.css';
 import '@fontsource-variable/recursive/index.css';
@@ -44,25 +72,38 @@ const props = defineProps({
 });
 
 const svg = ref('');
-const initialCode = decodeURIComponent(props.graph);
+const initialCode = decodeURIComponent(props.graph).replace(/\n$/, '');
 const code = ref(initialCode);
+const highlightedHtml = ref(highlightMermaidSync(initialCode));
+const isEditing = ref(false);
+const editorReady = ref(false);
+const clickCoords = ref(null);
 const ctrlSymbol = ref('Ctrl');
-const contentEditable = ref('plaintext-only');
 const diagram = ref(null);
 
 let stopWatching = null;
 let observer = null;
 
-const updateCode = (event) => {
-  code.value = event.target.innerText;
+const warmEditor = () => {
+  void preloadCodeMirror();
+};
+
+const activateEditor = () => {
+  isEditing.value = true;
+};
+
+const handleStaticClick = (event) => {
+  const sel = window.getSelection();
+  if (sel && sel.toString().length > 0) {
+    return;
+  }
+  clickCoords.value = { x: event.clientX, y: event.clientY };
+  isEditing.value = true;
 };
 
 onMounted(async () => {
   if (navigator.platform.includes('Mac')) {
     ctrlSymbol.value = '⌘';
-  }
-  if (navigator.userAgent.toLowerCase().includes('firefox')) {
-    contentEditable.value = 'true';
   }
   stopWatching = watchColorScheme(() => {
     if (svg.value) {
@@ -76,6 +117,11 @@ onMounted(async () => {
         observer?.disconnect();
         observer = null;
         void renderFirstTime();
+        if (props.showCode) {
+          void highlightMermaidHtml(code.value).then((html) => {
+            highlightedHtml.value = html;
+          });
+        }
       }
     },
     { rootMargin: '1000px 0px' }
@@ -117,14 +163,13 @@ const renderFirstTime = async () => {
 const renderChart = async () => {
   const hasDarkClass = document.documentElement.classList.contains('dark');
   const mermaidConfig = buildExampleConfig(code.value, hasDarkClass);
-  let svgCode = await render(props.id, code.value, mermaidConfig);
-  // This is a hack to force v-html to re-render, otherwise the diagram disappears
-  // when **switching themes** or **reloading the page**.
-  // The cause is that the diagram is deleted during rendering (out of Vue's knowledge).
-  // Because svgCode does NOT change, v-html does not re-render.
-  // This is not required for all diagrams, but it is required for c4c, mindmap and zenuml.
+  const result = await render(props.id, code.value, mermaidConfig);
   const salt = Math.random().toString(36).substring(7);
-  svg.value = `${svgCode} <span style="display: none">${salt}</span>`;
+  svg.value = `${result.svg} <span style="display: none">${salt}</span>`;
+  await nextTick();
+  if (diagram.value) {
+    result.bindFunctions?.(diagram.value);
+  }
 };
 </script>
 

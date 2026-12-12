@@ -5,11 +5,11 @@ outline: 'deep' # shows all h3 headings in outline in Vitepress
 
 # Announcements
 
-## Mermaid is going on a diet: try the v13 alpha
+## Mermaid v13 is here
 
-The v13 alpha is a proof of concept of a plugin-based, DOM-free Mermaid. With the same syntax, a flowchart-only bundle is about 100 kB (min+gzip) and renders about 50× faster than v12 today. We are aiming for 100×. The alpha tries one path for v13, a full rewrite. The other path is gradual updates to v12, and your feedback decides which one we take.
+Mermaid v13, the plugin-based, DOM-free, zero-dependency rewrite of Mermaid, is now live! It renders 35+ diagram types with the same syntax as v12 across browsers, Node.js, Deno, Bun, web workers, and terminals — adding plain-text (`ascii`) output, deterministic server rendering, structured `MermaidError` diagnostics, and first-party CodeMirror, Monaco, and LSP editor tooling. Install it with `npm install mermaid`, or load it from a CDN.
 
-[Try the alpha](../intro/v13-alpha.md) and [join the discussion](https://github.com/orgs/mermaid-js/discussions/8685).
+[See v12 vs v13 live](../v13/index.md), read [Using Mermaid (Install & JS API)](../config/usage.md), or check the [v12 → v13 Migration Guide](../config/migration.md).
 
 ## 🚀 Exciting News from Mermaid Chart! 🚀
 

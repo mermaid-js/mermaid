@@ -96,9 +96,10 @@ The package has no root entry. A diagram package imports one subpath, for exampl
 - the DOM adapter (`src/dom.ts`), which finds diagram elements in a page and inserts the SVG;
 - the browser text measurer (`src/measurer.ts`);
 - the command line tool (`src/cli.ts`, the `mermaid` bin);
-- `mermaid/slim` (`src/slim.ts`), the same API without the built-in diagram types, for applications that pick their own;
 - the script that builds the bundle for CDN use (`scripts/cdn-build.ts`);
 - `size-budget.json`, the bundle size limits that CI enforces.
+
+*(For applications that want to avoid installing all built-in diagram packages, `@mermaid-js/mermaid-base` ships the same core API without first-party diagram dependencies so callers install only the `@mermaid-js/diagram-*` packages they need.)*
 
 Many `*.spec.ts` files in `packages/mermaid/src/` test a diagram type or a feature through the public API.
 

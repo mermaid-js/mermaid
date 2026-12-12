@@ -14,6 +14,9 @@
 
   /* use for custom container or badges */
   --vp-c-pink-4: rgba(159, 122, 234, 0.14);
+
+  /* Remove grey/darker box behind top-left Mermaid brand title & sidebar */
+  --vp-sidebar-bg-color: var(--vp-c-bg);
 }
 
 :root {
@@ -41,5 +44,600 @@ a.edit {
  */
 .vp-doc .mermaid-diagram p {
   line-height: inherit;
+  font-size: inherit;
   margin: 0;
+}
+
+/* HomeShowcase renders the full-width v13 hero aligned with the interactive stage */
+.VPHome .VPHomeHero {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Editorial Inner Page Design
+   ========================================================================== */
+
+/* Use VitePress's compact menu until the full docs navigation fits. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .VPNavBar .VPNavBarMenu,
+  .VPNavBar .VPNavBarExtra,
+  .VPNavBar .VPNavBarAppearance,
+  .VPNavBar .VPNavBarSocialLinks {
+    display: none;
+  }
+
+  .VPNavBar .VPNavBarHamburger {
+    display: flex;
+  }
+
+  .VPNav .VPNavScreen {
+    display: block;
+  }
+
+  .VPNavBar .VPNavBarSearch {
+    flex-grow: 1;
+    justify-content: end;
+  }
+}
+
+/* Leave room for the sidebar before exposing the full row of social links. */
+@media (min-width: 1280px) and (max-width: 1359px) {
+  .VPNavBar.has-sidebar .VPNavBarAppearance,
+  .VPNavBar.has-sidebar .VPNavBarSocialLinks {
+    display: none;
+  }
+
+  .VPNavBar.has-sidebar .VPNavBarExtra {
+    display: block;
+  }
+}
+
+/* Seamless Navbar Title & Sidebar */
+.VPNavBar.has-sidebar .title,
+.VPNavBar.has-sidebar .VPNavBarTitle.has-sidebar {
+  background-color: var(--vp-c-bg);
+}
+
+.VPSidebar {
+  background: var(--vp-c-bg);
+  border-right: 1px solid color-mix(in srgb, var(--vp-c-divider) 65%, transparent);
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.VPSidebar:hover {
+  scrollbar-color: color-mix(in srgb, var(--vp-c-text-3) 35%, transparent) transparent;
+}
+
+.VPSidebar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.VPSidebar::-webkit-scrollbar-track {
+  background: transparent;
+  margin-top: var(--vp-nav-height);
+}
+
+.VPSidebar::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+
+.VPSidebar:hover::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--vp-c-text-3) 32%, transparent);
+}
+
+.VPSidebar::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--vp-c-text-2) 55%, transparent);
+}
+
+.VPSidebar .VPSidebarItem.level-0 {
+  padding-bottom: 9px;
+}
+
+.VPSidebarItem.level-0 > .item > .text {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.86rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--vp-c-text-1);
+  padding: 4px 0;
+}
+
+.VPSidebarItem.level-0 > .item .mdi {
+  color: var(--vp-c-text-2);
+  font-size: 18px;
+  font-weight: normal;
+}
+
+.VPSidebarItem.level-0.has-active > .item .mdi {
+  color: var(--vp-c-brand-1);
+}
+
+.VPSidebarItem.level-0 > .items {
+  margin: 4px 0 6px;
+}
+
+.VPSidebarItem.level-1.collapsible > .item {
+  padding-left: 10px;
+}
+
+.VPSidebarItem.level-1 .link,
+.VPSidebarItem.level-2 .link {
+  border-radius: 7px;
+  padding: 3px 10px;
+  margin: 0;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.VPSidebarItem.level-1 .text,
+.VPSidebarItem.level-2 .text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 0;
+  line-height: 1.35;
+  font-size: 0.86rem;
+}
+
+.VPSidebarItem .VPBadge {
+  flex-shrink: 0;
+  white-space: nowrap;
+  margin: 0 !important;
+  transform: none !important;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.VPSidebarItem .VPBadge.tip {
+  border: 1px solid rgba(224, 9, 95, 0.22);
+  background: rgba(224, 9, 95, 0.09);
+  color: #cf0856;
+}
+
+html.dark .VPSidebarItem .VPBadge.tip {
+  border-color: rgba(255, 71, 133, 0.28);
+  background: rgba(255, 71, 133, 0.14);
+  color: #ff6b9d;
+}
+
+.VPSidebarItem.level-1 .link:hover,
+.VPSidebarItem.level-2 .link:hover {
+  background: var(--vp-c-bg-soft);
+}
+
+.VPSidebarItem.is-active > .item > .link {
+  background: rgba(224, 9, 95, 0.08);
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+
+html.dark .VPSidebarItem.is-active > .item > .link {
+  background: rgba(255, 71, 133, 0.12);
+  color: #ff6b9d;
+}
+
+/* Only the outline scrolls. Keep its links clear of the navbar and bottom fade. */
+.VPDoc .aside .aside-container {
+  top: calc(
+    var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + var(--vp-doc-top-height, 0px) + 32px
+  );
+  bottom: 32px;
+  height: auto;
+  padding-top: 0;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+}
+
+.VPDoc .aside .aside-content {
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+/* The stock marker assumes fixed-height rows. Anchor it to the first line
+   of the active link, even when subsections expand or titles wrap. */
+.VPDocAsideOutline .outline-marker {
+  display: none;
+}
+
+.VPDocAsideOutline .outline-link.active::before {
+  content: '';
+  position: absolute;
+  left: -17px;
+  width: 2px;
+  height: 1.45em;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+/* Keep the full list of sections visible. Follow the reader into one subsection at a time. */
+.VPDocAsideOutline .VPDocOutlineItem.nested:not(:has(.active)),
+.VPLocalNavOutlineDropdown .outline > ul ul {
+  display: none;
+}
+
+.VPDocAsideOutline .outline-link.active + .VPDocOutlineItem.nested {
+  display: block;
+}
+
+.VPDocAsideOutline .VPDocOutlineItem.nested {
+  padding: 0 0 0 12px;
+}
+
+.VPDocAsideOutline .VPDocOutlineItem .outline-link,
+.VPLocalNavOutlineDropdown .outline .outline-link {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  padding-block: 6px;
+}
+
+.VPDocAsideOutline .VPDocOutlineItem .outline-link.active {
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+
+/* Editorial Reading Measure & Typography */
+.VPDoc.has-aside .content-container {
+  max-width: 740px;
+}
+
+.vp-doc h1 {
+  font-size: 2.3rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+  margin-bottom: 18px;
+}
+
+.vp-doc h2 {
+  font-size: 1.45rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  border-top: none;
+  --heading-inset: 12px;
+  padding-top: var(--heading-inset);
+  margin-top: 44px;
+}
+
+.vp-doc h2 .header-anchor {
+  top: var(--heading-inset);
+}
+
+.vp-doc p,
+.vp-doc li {
+  line-height: 1.76;
+  font-size: 1.01rem;
+}
+
+.vp-doc div[class*='language-'] {
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.vp-doc :not(pre) > code {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* Soft Tinted Callouts */
+.vp-doc .custom-block {
+  border-radius: 12px;
+  border: none;
+  padding: 16px 20px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vp-c-divider) 70%, transparent);
+}
+
+.vp-doc .custom-block-title {
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+/* Soft Borderless Tables */
+.vp-doc table {
+  display: block;
+  max-width: 100%;
+  width: fit-content;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 10px;
+  overflow-x: auto;
+  border: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc th {
+  background: var(--vp-c-bg-soft);
+  border: none;
+  border-bottom: 1px solid var(--vp-c-divider);
+  padding: 11px 14px;
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
+.vp-doc td {
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--vp-c-divider) 65%, transparent);
+  padding: 11px 14px;
+}
+
+.vp-doc tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.vp-doc tbody tr:hover {
+  background: var(--vp-c-bg-soft);
+}
+
+/* Prev / Next Pager Cards */
+.VPDocFooter .pager-link {
+  border-radius: 12px;
+  padding: 14px 18px;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.VPDocFooter .pager-link:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+/* Mermaid Live Example: Elevated Editorial Gallery Card */
+.mmd-example {
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--vp-c-divider) 85%, transparent);
+  background: var(--vp-c-bg);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  margin: 28px 0;
+}
+
+html.dark .mmd-example {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+}
+
+.mmd-example-stage {
+  padding: 28px 24px;
+  background: radial-gradient(var(--vp-c-divider) 1px, transparent 1px) 0 0 / 16px 16px
+    var(--vp-c-bg);
+  overflow-x: auto;
+}
+
+.mmd-example-stage .mermaid-diagram {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  /* Keep short examples from collapsing above an outline link as they load. */
+  min-height: min(150px, 22vw);
+}
+
+.mmd-example-stage .mermaid-diagram > svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.mmd-example-code > h5 {
+  display: none;
+}
+
+.mmd-example-code div[class*='language-'] {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+/* Docked collapsible "Code" footer (used on All Diagram Examples) */
+.mmd-example details.mmd-example-code {
+  margin: 0;
+  border-top: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+}
+
+.mmd-example details.mmd-example-code > summary {
+  margin: 0;
+  padding: 10px 18px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+  cursor: pointer;
+  user-select: none;
+  list-style-position: inside;
+  transition: color 0.15s;
+}
+
+.mmd-example details.mmd-example-code > summary:hover {
+  color: var(--vp-c-text-1);
+}
+
+.mmd-example .buttons-container > button {
+  background: var(--vp-c-brand-1);
+  color: #fff;
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.mmd-example .buttons-container > button:hover {
+  background: var(--vp-c-brand-2);
+  color: #fff;
+}
+
+/* Editorial Search Popup */
+.VPLocalSearchBox .backdrop {
+  background: rgba(15, 15, 20, 0.42);
+  backdrop-filter: blur(4px);
+}
+
+.VPLocalSearchBox .shell {
+  width: min(600px, 100%);
+  padding: 16px;
+  gap: 12px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--vp-c-divider) 85%, transparent);
+  background: var(--vp-c-bg);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+}
+
+html.dark .VPLocalSearchBox .shell {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.VPLocalSearchBox .search-bar {
+  border-radius: 10px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  padding: 6px 12px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.VPLocalSearchBox .search-bar:focus-within {
+  border-color: var(--vp-c-brand-1);
+  box-shadow: 0 0 0 3px rgba(224, 9, 95, 0.12);
+}
+
+.VPLocalSearchBox .results {
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--vp-c-text-3) 30%, transparent) transparent;
+}
+
+.VPLocalSearchBox .result {
+  border-radius: 10px;
+  border: none;
+  padding: 8px 12px;
+  transition: background-color 0.14s;
+}
+
+.VPLocalSearchBox .result.selected {
+  background: rgba(224, 9, 95, 0.09);
+}
+
+html.dark .VPLocalSearchBox .result.selected {
+  background: rgba(255, 71, 133, 0.14);
+}
+
+.VPLocalSearchBox .result.selected .title {
+  color: var(--vp-c-text-1);
+}
+
+.VPLocalSearchBox mark {
+  background: rgba(224, 9, 95, 0.16);
+  color: #cf0856;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+html.dark .VPLocalSearchBox mark {
+  background: rgba(255, 71, 133, 0.22);
+  color: #ff7aa8;
+}
+
+.VPLocalSearchBox .search-keyboard-shortcuts {
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--vp-c-divider) 65%, transparent);
+  opacity: 0.85;
+}
+
+/* ==========================================================================
+   Mermaid Language Service Semantic Token Palette
+   Shared 1:1 between static highlighted <pre> blocks and CodeMirror 6 editors
+   ========================================================================== */
+
+:root {
+  --mmd-tok-keyword: #cf222e;
+  --mmd-tok-string: #0a3069;
+  --mmd-tok-operator: #953800;
+  --mmd-tok-number: #0550ae;
+  --mmd-tok-comment: #6e7781;
+  --mmd-tok-variable: #0550ae;
+  --mmd-tok-class: #8250df;
+  --mmd-tok-function: #8250df;
+  --mmd-tok-enum: #116329;
+  --mmd-tok-macro: #953800;
+}
+
+html.dark,
+.mmd-cm-stage {
+  --mmd-tok-keyword: #ff7b72;
+  --mmd-tok-string: #a5d6ff;
+  --mmd-tok-operator: #ffa657;
+  --mmd-tok-number: #79c0ff;
+  --mmd-tok-comment: #8b949e;
+  --mmd-tok-variable: #79c0ff;
+  --mmd-tok-class: #d2a8ff;
+  --mmd-tok-function: #d2a8ff;
+  --mmd-tok-enum: #7ee787;
+  --mmd-tok-macro: #ffa657;
+}
+
+.cm-mermaid-keyword {
+  color: var(--mmd-tok-keyword) !important;
+  font-weight: 500;
+}
+
+.cm-mermaid-string {
+  color: var(--mmd-tok-string) !important;
+}
+
+.cm-mermaid-operator {
+  color: var(--mmd-tok-operator) !important;
+}
+
+.cm-mermaid-number {
+  color: var(--mmd-tok-number) !important;
+}
+
+.cm-mermaid-comment {
+  color: var(--mmd-tok-comment) !important;
+  font-style: italic;
+}
+
+.cm-mermaid-variable,
+.cm-mermaid-node {
+  color: var(--mmd-tok-variable) !important;
+}
+
+.cm-mermaid-subgraph,
+.cm-mermaid-class {
+  color: var(--mmd-tok-class) !important;
+  font-weight: 500;
+}
+
+.cm-mermaid-function {
+  color: var(--mmd-tok-function) !important;
+}
+
+.cm-mermaid-enumMember {
+  color: var(--mmd-tok-enum) !important;
+}
+
+.cm-mermaid-macro {
+  color: var(--mmd-tok-macro) !important;
+}
+
+/* Pixel-match static <pre> to inline CodeMirror 6 `.cm-content` for zero-jitter swap */
+.vp-doc .mmd-example-code pre.mmd-static-code {
+  cursor: text;
+  margin: 0;
+  padding: 20px 24px 32px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.vp-doc .mmd-example-code pre.mmd-static-code > code {
+  display: block;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }

@@ -1,0 +1,114 @@
+import type { DiagramOption, Feature } from './setupOptions.js';
+
+export interface Setup {
+  max: boolean;
+  node: boolean;
+  diagrams: DiagramOption[];
+  plugins: Feature[];
+  layout: string;
+  ascii: boolean;
+}
+
+function packageName({ max, diagrams }: Setup) {
+  if (max) return '@mermaid-js/mermaid-max';
+  return diagrams.length ? '@mermaid-js/mermaid-base' : 'mermaid';
+}
+
+export function withIcons(options: Setup) {
+  return options.max || options.plugins.some((plugin) => plugin.id === 'icons');
+}
+
+export function installCommand(manager: string, options: Setup) {
+  const packages = [packageName(options), ...options.diagrams.map((d) => d.pkg)];
+  if (!options.max) packages.push(...options.plugins.map((p) => p.pkg));
+  if (withIcons(options)) packages.push('@iconify-json/fa6-solid');
+  return [manager, manager === 'npm' ? 'install' : 'add', ...packages].join(' ');
+}
+
+export function configuration({ max, plugins, layout, node, diagrams }: Setup) {
+  const has = (id: string) => plugins.some((p) => p.id === id);
+  return {
+    ...(!node && !diagrams.length && { startOnLoad: false }),
+    ...(has('hand-drawn') && { look: 'handDrawn' as const }),
+    // HTML labels default to on when registered explicitly, but off in Max.
+    ...(max && has('html-labels') && { htmlLabels: true }),
+    ...(layout && { layout }),
+  };
+}
+
+function customDiagram(d: DiagramOption, ascii: boolean) {
+  if (!ascii) return "() => import('" + d.pkg + "')";
+  return d.supportsAscii
+    ? '{ ...' + d.exportName + ', ascii: ' + d.exportName + 'Ascii }'
+    : d.exportName;
+}
+
+function imports(options: Setup) {
+  const { diagrams, node, max, plugins, ascii } = options;
+  const binding = diagrams.length || node ? '{ createMermaid }' : 'mermaid';
+  const lines = ['import ' + binding + " from '" + packageName(options) + "';"];
+  if (!max) lines.push(...plugins.map((plugin) => plugin.importStmt));
+  if (ascii) {
+    for (const d of diagrams) {
+      lines.push('import { ' + d.exportName + " } from '" + d.pkg + "';");
+      if (d.supportsAscii)
+        lines.push('import { ascii as ' + d.exportName + "Ascii } from '" + d.pkg + "/ascii';");
+    }
+  }
+  return lines;
+}
+
+export function createSnippet(options: Setup, source: string) {
+  const { diagrams, node, max, plugins, ascii } = options;
+  const lines = [...imports(options), ''];
+  if (diagrams.length) {
+    lines.push(
+      'const mermaid = createMermaid({',
+      '  diagrams: {',
+      ...diagrams.map((d) => '    ' + d.id + ': ' + customDiagram(d, ascii) + ','),
+      '  },',
+      '});',
+      ''
+    );
+  } else if (node) lines.push('const mermaid = createMermaid();', '');
+  if (!max && plugins.length) {
+    lines.push('await mermaid.registerPlugins([' + plugins.map((p) => p.symbol).join(', ') + ']);');
+  }
+  if (withIcons(options)) {
+    lines.push(
+      'mermaid.registerIconPacks([{',
+      "  name: 'fa',",
+      "  loader: () => import('@iconify-json/fa6-solid').then(m => m.icons)",
+      '}]);',
+      ''
+    );
+  }
+  const config = Object.entries(configuration(options));
+  if (config.length) {
+    const values = config.map(
+      ([key, value]) => key + ': ' + JSON.stringify(value).replaceAll('"', "'")
+    );
+    lines.push('mermaid.initialize({ ' + values.join(', ') + ' });', '');
+  }
+  lines.push(
+    'const source = `' +
+      source.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${') +
+      '`;',
+    ''
+  );
+  if (ascii) {
+    lines.push(
+      "const { text } = await mermaid.render('demo', source, { format: 'ascii' });",
+      'console.log(text);'
+    );
+  } else if (node) {
+    lines.push("const { svg } = await mermaid.render('demo', source);", 'console.log(svg);');
+  } else {
+    lines.push(
+      '// In your HTML, put <div id="diagram"></div> where the diagram should appear.',
+      "const el = document.getElementById('diagram')!;",
+      'await mermaid.mount(el, source).ready;'
+    );
+  }
+  return lines.join('\n');
+}

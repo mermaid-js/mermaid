@@ -288,7 +288,7 @@ The options are `lazyLoad` (default `true`; with `false`, lazy diagrams load dur
 
 v12's `registerExternalDiagrams` still works for diagrams and throws `TypeError` naming `registerPlugins` for an extension or a layout; `registerLayoutLoaders` still takes `LayoutLoader[]`.
 
-`createMermaid()` from `mermaid` takes no arguments. `createMermaid({ diagrams })` from `mermaid/slim` takes the first-party diagrams to include, as plugin objects or loaders, so that a bundle holds only those. Third-party diagrams, extensions and layouts are registered with the two functions above in both cases. See [`packages/mermaid/src/slim.ts`](../../mermaid/src/slim.ts).
+`createMermaid()` from `mermaid` takes no arguments. `createMermaid({ diagrams })` from `@mermaid-js/mermaid-base` takes the first-party diagrams to include, as plugin objects or loaders, so that an application only installs the diagram packages it needs. Third-party diagrams, extensions and layouts are registered with the two functions above in both cases.
 
 ### Lazy loading
 

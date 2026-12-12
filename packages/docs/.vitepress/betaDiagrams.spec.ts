@@ -5,6 +5,8 @@ import { betaSyntaxPages, optionalBetaKeywordPages } from './betaDiagrams.js';
 import { getDiagramType } from './theme/exampleConfig.js';
 
 const syntaxDir = [
+  resolve(process.cwd(), 'syntax'),
+  resolve(process.cwd(), 'packages/docs/syntax'),
   resolve(process.cwd(), 'packages/mermaid/src/docs/syntax'),
   resolve(process.cwd(), 'src/docs/syntax'),
 ].find((candidate) => existsSync(candidate))!;

@@ -1,50 +1,46 @@
 ---
-description: 'How Mermaid configuration works: defaults, site config via initialize, and per-diagram frontmatter config, and how they are merged.'
+title: Configuration
+description: 'Configuration precedence across initialize(), per-render overrides, YAML frontmatter, and legacy directives, plus locked integrator-only keys.'
+outline: 'deep'
 ---
 
 # Configuration
 
-When mermaid starts, configuration is extracted to determine a configuration to be used for a diagram. There are 3 sources for configuration:
+## Precedence (Lowest → Highest)
 
-- The default configuration
-- Overrides at the site level are set by the initialize call, and will be applied to all diagrams in the site/app. The term for this is the **siteConfig**.
-- Frontmatter (v10.5.0+) - diagram authors can update selected configuration parameters in the frontmatter of the diagram. These are applied to the render config.
-- Directives (Deprecated by Frontmatter) - diagram authors can update selected configuration parameters directly in the diagram code via directives. These are applied to the render config.
+Later layers override earlier layers:
 
-**The render config** is configuration that is used when rendering by applying these configurations.
+1. **Schema defaults** — Global defaults (see **[Configuration Reference](./schema-docs/config.md)**).
+2. **Diagram-type defaults** — Per-diagram defaults (e.g., `mindmap` defaults to `layout: 'tree'`).
+3. **`mermaid.initialize(config)`** — Application-wide snapshot.
+4. **Per-call `{ config }`** — `mermaid.render(id, text, { config })` or `mermaid.mount(el, text, { config })`.
+5. **YAML frontmatter (`config:`)** — Per-diagram settings at the top of diagram text.
+6. **Legacy directives (`%%{init: { … }}%%`)** — Deprecated inline JSON overrides (still supported for v12 compatibility; prefer YAML frontmatter).
 
-## Frontmatter config
+```js
+import mermaid from 'mermaid';
 
-The entire mermaid configuration (except the secure configs) can be overridden by the diagram author in the frontmatter of the diagram. The frontmatter is a YAML block at the top of the diagram.
+// Site-wide:
+mermaid.initialize({
+  startOnLoad: false,
+  securityLevel: 'strict',
+  theme: 'redux-color',
+  limits: { maxSourceLength: 50_000, maxEdges: 1_000 },
+});
 
-```mermaid-example
----
-title: Hello Title
-config:
-  theme: base
-  themeVariables:
-    primaryColor: "#00ff00"
----
-flowchart
-	Hello --> World
-
+// Single-render override:
+const { svg } = await mermaid.render('preview', code, {
+  config: { theme: 'dark', flowchart: { rankSpacing: 60 } },
+});
 ```
 
-## Theme configuration
+## Locked Integrator-Only Keys
 
-## Starting mermaid
+Diagram text (frontmatter and `%%{init}%%` directives) **cannot** modify security or runtime keys; attempts are ignored with a `CONFIG_SECURE_KEY` warning in `result.warnings`:
 
-```mermaid
-sequenceDiagram
-	Site->>mermaid: initialize
-	Site->>mermaid: content loaded
-	mermaid->>mermaidAPI: init
-```
+- `securityLevel`, `secure`, `linkSchemes`
+- `limits` (`maxSourceLength`, `maxEdges`, `maxNodes`, `maxDepth`, `maxOutputLength`, `maxLayoutWork`)
+- `cdnBase`, `startOnLoad`, `suppressErrorRendering`
+- `deterministic`, `measurer`, `idPrefix`, `output`
 
-## Initialize
-
-The initialize call is applied **only once**. It is called by the site integrator in order to override the default configuration at a site level.
-
-## configApi.reset
-
-This method resets the configuration for a diagram to the overall site configuration, which is the configuration provided by the site integrator. Before each rendering of a diagram, reset is called at the very beginning.
+See **[Configuration Reference](./schema-docs/config.md)** for every option and default.

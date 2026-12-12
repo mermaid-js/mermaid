@@ -43,11 +43,11 @@ a _transition._ The example diagram above shows three states: **Still**, **Movin
 **Still** state. From **Still** you can change to the **Moving** state. From **Moving** you can change either back to the **Still** state or to
 the **Crash** state. There is no transition from **Still** to **Crash**. (You can't crash if you're still.)
 
-## Default theme, look and layout (v12.0.0+)
+## Default theme and layout (v12.0.0+)
 
-State diagrams use the `default` theme and the `neo` look by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Every diagram type
-draws in the `default` theme — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for
-the order in which Mermaid decides.
+State diagrams use the `redux-color` theme by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Not every diagram type
+does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the list and
+for the order in which Mermaid decides.
 
 For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
 
@@ -71,14 +71,13 @@ stateDiagram-v2
 
 ### The previous appearance
 
-Both are only defaults, so anything you set yourself wins. Naming the previous theme and look
+Both are only defaults, so anything you set yourself wins. Naming the previous theme
 in a diagram's front matter draws it the way Mermaid did before:
 
 ```mermaid-example
 ---
 config:
-  theme: classic
-  look: classic
+  theme: default
   layout: dagre
 ---
 stateDiagram-v2
@@ -94,9 +93,9 @@ stateDiagram-v2
   Published --> [*]
 ```
 
-Passing the same three keys to `mermaid.initialize()` —
-`mermaid.initialize({ layout: 'dagre', theme: 'classic', look: 'classic' })` — does it for
-every diagram on the page.
+Passing the same two keys to `mermaid.initialize()` does it for every diagram on the page,
+and scoping the theme to one diagram type — `mermaid.initialize({ layout: 'dagre', state: { theme: 'default' } })` —
+does it for that type alone. `layout` is a top-level option, so it applies to every diagram.
 
 ## States
 

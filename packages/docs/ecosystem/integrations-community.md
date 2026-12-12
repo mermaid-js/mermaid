@@ -4,29 +4,17 @@ description: 'Tools, editors, wikis, documentation generators, and other applica
 
 # Integrations
 
-## Official integration
+## Official: Mermaid Chart
 
-### Mermaid Chart
+[Mermaid Chart](https://mermaid.ai) is built by the team behind Mermaid ([overview](./mermaid-chart.md)).
 
-Mermaid Chart is built by the team behind Mermaid JS.
+## Community Integrations
 
-For more details, visit the [Mermaid Chart page](./mermaid-chart.md), or visit the [Mermaid Chart website](https://mermaid.ai) .
-
-## Community integrations
-
-We're excited about the growth of the Mermaid community, and the number of plugins and integrations that have been created by the community.
-
-See the list below of community plugins and integrations created with Mermaid.
-
-```note
-A ✅ indicates Native support for Mermaid on the respective platform.
-```
-
-To add an integration to this list, see the [Integrations - create page](./integrations-create.md).
+A ✅ indicates native platform support. See [Building an Integration](#building-an-integration) to add yours.
 
 ### Productivity tools
 
-- [Atlassian Products](https://www.atlassian.com)
+- <span id="platform-confluence"></span>[Atlassian Products](https://www.atlassian.com)
   - [Mermaid for Confluence](https://marketplace.atlassian.com/apps/1224722/mermaid-for-confluence?hosting=cloud&tab=overview)
   - [Mermaid Integration for Confluence](https://marketplace.atlassian.com/apps/1222792/mermaid-integration-for-confluence?hosting=cloud&tab=overview)
   - [Mermaid Charts & Diagrams for Confluence](https://marketplace.atlassian.com/apps/1222572/)
@@ -40,7 +28,7 @@ To add an integration to this list, see the [Integrations - create page](./integ
   - [Mermaid for Jira Cloud - Draw UML diagrams easily](https://marketplace.atlassian.com/apps/1223053/mermaid-for-jira-cloud-draw-uml-diagrams-easily?hosting=cloud&tab=overview)
   - [CloudScript.io Mermaid Addon](https://marketplace.atlassian.com/apps/1219878/cloudscript-io-mermaid-addon?hosting=cloud&tab=overview)
   - [Mermaid plus for Confluence](https://marketplace.atlassian.com/apps/1236814/mermaid-plus-for-confluence?hosting=cloud&tab=overview)
-- [Azure Devops](https://learn.microsoft.com/en-us/azure/devops/project/wiki/markdown-guidance?view=azure-devops#add-mermaid-diagrams-to-a-wiki-page) ✅
+- <span id="platform-azuredevops"></span>[Azure Devops](https://learn.microsoft.com/en-us/azure/devops/project/wiki/markdown-guidance?view=azure-devops#add-mermaid-diagrams-to-a-wiki-page) ✅
 - [Deepdwn](https://billiam.itch.io/deepdwn) ✅
 - [Doctave](https://www.doctave.com/) ✅
   - [Mermaid in Markdown code blocks](https://docs.doctave.com/components/mermaid) ✅
@@ -49,21 +37,22 @@ To add an integration to this list, see the [Integrations - create page](./integ
   - [Mermaid Plugin](https://github.com/JozoVilcek/gitbook-plugin-mermaid)
   - [Markdown with Mermaid CLI](https://github.com/miao1007/gitbook-plugin-mermaid-cli)
 - [Gitea](https://gitea.io) ✅
-- [GitHub](https://github.com) ✅
+- <span id="platform-github"></span>[GitHub](https://github.com) ✅
   - [Using code blocks](https://github.blog/2022-02-14-include-diagrams-markdown-files-mermaid/) ✅
   - [GitHub action: Compile mermaid to image](https://github.com/neenjaw/compile-mermaid-markdown-action)
   - [GitHub Writer](https://github.com/ckeditor/github-writer)
   - [SVG diagram generator](https://github.com/SimonKenyonShepard/mermaidjs-github-svg-generator)
-- [GitLab](https://docs.gitlab.com/ee/user/markdown.html#diagrams-and-flowcharts) ✅
+- <span id="platform-gitlab"></span>[GitLab](https://docs.gitlab.com/ee/user/markdown.html#diagrams-and-flowcharts) ✅
 - [Glim](https://github.com/NeoPanic/Glim) - macOS Markdown reader with built-in Mermaid diagram rendering. ✅
 - [GNU Octave](https://octave.org/) ✅
   - [octave_mermaid_js](https://github.com/CNOCTAVE/octave_mermaid_js) ✅
 - [HackMD](https://hackmd.io/c/tutorials/%2F%40docs%2Fflowchart-en#Create-more-complex-flowcharts) ✅
-- [JetBrains IDEs](https://www.jetbrains.com)
+- <span id="platform-jetbrains"></span>[JetBrains IDEs](https://www.jetbrains.com)
   - [Mermaid Plugin](https://plugins.jetbrains.com/plugin/20146-mermaid)
   - [Mermaid Studio](https://plugins.jetbrains.com/plugin/29870-mermaid-studio)
 - [MonsterWriter](https://www.monsterwriter.com/) ✅
 - [Joplin](https://joplinapp.org) ✅
+- <span id="platform-linear"></span>[Linear](https://linear.app/docs) ✅
 - [LiveBook](https://livebook.dev) ✅
 - [Slidev](https://sli.dev) ✅
 - [Tuleap](https://docs.tuleap.org/user-guide/writing-in-tuleap.html#graphs) ✅
@@ -73,9 +62,9 @@ To add an integration to this list, see the [Integrations - create page](./integ
 - [Slab](https://slab.com) ✅
 - [Swimm](https://docs.swimm.io/features/diagrams-and-charts) ✅
 - [NotesHub](https://noteshub.app) ✅
-- [Notion](https://notion.so) ✅
+- <span id="platform-notion"></span>[Notion](https://notion.so) ✅
 - [Observable](https://observablehq.com/@observablehq/mermaid) ✅
-- [Obsidian](https://help.obsidian.md/Editing+and+formatting/Advanced+formatting+syntax#Diagram) ✅
+- <span id="platform-obsidian"></span>[Obsidian](https://help.obsidian.md/Editing+and+formatting/Advanced+formatting+syntax#Diagram) ✅
 - [Outline](https://docs.getoutline.com/s/guide/doc/diagrams-KQiKoT4wzK) ✅
 - [Redmine](https://redmine.org)
   - [Mermaid Macro](https://redmine.org/plugins/redmine_mermaid_macro)
@@ -182,7 +171,7 @@ Communication tools and platforms
   - [Org-Mode integration](https://github.com/arnm/ob-mermaid)
 - [GNU Nano](https://www.nano-editor.org/)
   - [Nano Mermaid](https://github.com/Yash-Singh1/nano-mermaid)
-- [Google docs](https://docs.google.com/)
+- <span id="platform-googledocs"></span>[Google docs](https://docs.google.com/)
   - [Mermaid plugin for google docs](https://workspace.google.com/marketplace/app/mermaid/636321283856)
 - [Inkdrop](https://www.inkdrop.app)
   - [Mermaid Plugin](https://github.com/inkdropapp/inkdrop-mermaid)
@@ -199,7 +188,7 @@ Communication tools and platforms
   - [=Diagram block](https://github.com/zag/podlite/tree/main/packages/podlite-diagrams)
 - [Standard Notes](https://standardnotes.com/)
   - [Mermaid Extension](https://github.com/nienow/sn-mermaid)
-- [VS Code](https://code.visualstudio.com/)
+- <span id="platform-vscode"></span>[VS Code](https://code.visualstudio.com/)
   - [Mermaid Editor](https://marketplace.visualstudio.com/items?itemName=tomoyukim.vscode-mermaid-editor)
   - [Mermaid Export](https://marketplace.visualstudio.com/items?itemName=Gruntfuggly.mermaid-export)
   - [Markdown PDF](https://marketplace.visualstudio.com/items?itemName=yzane.markdown-pdf)
@@ -222,7 +211,7 @@ Communication tools and platforms
 - [Codedoc](https://codedoc.cc/)
   - [codedoc-mermaid-plugin](https://www.npmjs.com/package/codedoc-mermaid-plugin)
 - [Docsy Hugo Theme](https://www.docsy.dev/docs/content/diagrams-and-formulae/) ✅
-- [Docusaurus](https://docusaurus.io/docs/markdown-features/diagrams) ✅
+- <span id="platform-docusaurus"></span>[Docusaurus](https://docusaurus.io/docs/markdown-features/diagrams) ✅
 - [Gatsby](https://www.gatsbyjs.com/)
   - [gatsby-remark-mermaid](https://github.com/remcohaszing/gatsby-remark-mermaid)
 - [Jekyll](https://jekyllrb.com/)
@@ -286,5 +275,11 @@ Communication tools and platforms
 - [speccharts: Turn your test suites into specification diagrams](https://github.com/arnaudrenaud/speccharts)
 - [termaid: Render Mermaid diagrams as Unicode art in the terminal](https://github.com/fasouto/termaid)
 - [Vitepress Plugin](https://github.com/sametcn99/vitepress-mermaid-renderer)
+
+## Building an Integration {#building-an-integration}
+
+- **File extensions:** `.mmd` or `.mermaid`
+- **MIME type:** [`text/vnd.mermaid`](https://www.iana.org/assignments/media-types/text/vnd.mermaid)
+- **List your integration:** Open a pull request on [`mermaid-js/mermaid`](https://github.com/mermaid-js/mermaid) or share in `#showcase` on [Discord](https://discord.gg/sKeNQX4Wtj).
 
 <!--- cspell:ignore Blazorade HueHive --->

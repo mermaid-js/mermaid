@@ -1,6 +1,11 @@
 import type { MarkdownRenderer } from 'vitepress';
+import { expandVirtualIncludes } from './virtualIncludes.js';
 
 const MermaidExample = (md: MarkdownRenderer) => {
+  md.core.ruler.before('normalize', 'mermaid-virtual-includes', (state) => {
+    state.src = expandVirtualIncludes(state.src);
+  });
+
   const defaultRenderer = md.renderer.rules.fence;
 
   if (!defaultRenderer) {
@@ -26,9 +31,13 @@ const MermaidExample = (md: MarkdownRenderer) => {
       </Suspense>
 `;
     } else if (language === 'warning') {
-      return `<div class="warning custom-block"><p class="custom-block-title">WARNING</p><p>${token.content}}</p></div>`;
-    } else if (language === 'note') {
-      return `<div class="tip custom-block"><p class="custom-block-title">NOTE</p><p>${token.content}}</p></div>`;
+      return `<div class="warning custom-block"><p class="custom-block-title">WARNING</p><p>${token.content}</p></div>`;
+    } else if (language === 'note' || language === 'info') {
+      return `<div class="info custom-block"><p class="custom-block-title">${language.toUpperCase()}</p><p>${token.content}</p></div>`;
+    } else if (language === 'tip') {
+      return `<div class="tip custom-block"><p class="custom-block-title">TIP</p><p>${token.content}</p></div>`;
+    } else if (language === 'danger') {
+      return `<div class="danger custom-block"><p class="custom-block-title">DANGER</p><p>${token.content}</p></div>`;
     } else if (language === 'regexp') {
       // shiki doesn't yet support regexp code blocks, but the javascript
       // one still makes RegExes look good

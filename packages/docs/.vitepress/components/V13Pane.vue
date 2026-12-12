@@ -1,0 +1,220 @@
+<script setup lang="ts">
+import { useData } from 'vitepress';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { withSiteBase } from '../theme/siteBase.js';
+import type { Side } from '../v13Demo.js';
+
+/**
+ * One Mermaid version in its own sandboxed iframe (`public/v13-demo/v12.html` or `v13.html`).
+ * The iframe is created when the pane comes near the viewport or gets its first request, so a
+ * page with many panes does not load Mermaid many times up front.
+ */
+
+export interface PaneReply {
+  type: string;
+  height?: number;
+  renders?: number;
+  text?: string;
+  times?: number[];
+}
+
+/** What a failed request rejects with. `code`, `line` and `column` come from v13 only. */
+export interface PaneError {
+  message: string;
+  code?: string;
+  line?: number;
+  column?: number;
+}
+
+interface Progress {
+  done: number;
+  total: number;
+}
+
+interface Pending {
+  resolve: (reply: PaneReply) => void;
+  reject: (error: PaneError) => void;
+  onProgress?: (progress: Progress) => void;
+}
+
+const props = withDefaults(
+  defineProps<{
+    side: Side;
+    version: string;
+    /** Height in px, set by a parent that lines several panes up. */
+    height?: number;
+    minHeight?: number;
+    maxHeight?: number;
+    /** Keeps the iframe out of sight, for a pane that only parses. */
+    hidden?: boolean;
+  }>(),
+  { height: undefined, minHeight: 200, maxHeight: 640, hidden: false }
+);
+
+const emit = defineEmits<{ height: [height: number] }>();
+
+const { isDark } = useData();
+
+const root = ref<HTMLElement>();
+const frame = ref<HTMLIFrameElement>();
+const active = ref(false);
+const contentHeight = ref(0);
+
+const pending = new Map<number, Pending>();
+let nextRequestId = 0;
+let observer: IntersectionObserver | undefined;
+let markLoaded: () => void;
+let failLoad: (error: PaneError) => void;
+const loaded = new Promise<void>((resolve, reject) => {
+  markLoaded = resolve;
+  failLoad = reject;
+});
+// A request that is never sent leaves `loaded` without a handler.
+loaded.catch(() => undefined);
+
+const frameHeight = computed(() => {
+  const wanted = props.height ?? contentHeight.value;
+  return `${Math.min(props.maxHeight, Math.max(props.minHeight, wanted))}px`;
+});
+
+// The pane is sandboxed without `allow-same-origin`, so its origin is opaque and the target
+// origin has to be '*'. Only diagram text, colours and options are sent.
+const send = (message: Record<string, unknown>) => {
+  frame.value?.contentWindow?.postMessage(message, '*');
+};
+
+const onMessage = (event: MessageEvent) => {
+  if (!frame.value || event.source !== frame.value.contentWindow) {
+    return;
+  }
+  const msg = event.data as
+    | (PaneReply & PaneError & Progress & { requestId?: number | null })
+    | null;
+  if (!msg || typeof msg !== 'object') {
+    return;
+  }
+  if (msg.type === 'ready') {
+    send({ type: 'load', version: props.version });
+    return;
+  }
+  if (msg.type === 'loaded') {
+    markLoaded();
+    return;
+  }
+  if (msg.type === 'error' && msg.requestId === null) {
+    failLoad({ message: String(msg.message) });
+    return;
+  }
+  const request = typeof msg.requestId === 'number' ? pending.get(msg.requestId) : undefined;
+  if (!request) {
+    return;
+  }
+  if (msg.type === 'progress') {
+    request.onProgress?.({ done: msg.done, total: msg.total });
+    return;
+  }
+  pending.delete(msg.requestId as number);
+  if (msg.type === 'error') {
+    request.reject({
+      message: String(msg.message),
+      code: msg.code,
+      line: msg.line,
+      column: msg.column,
+    });
+    return;
+  }
+  if (typeof msg.height === 'number') {
+    contentHeight.value = msg.height;
+    emit('height', msg.height);
+  }
+  request.resolve(msg);
+};
+
+/**
+ * Sends one request to the pane and resolves with its reply. The site's current light or dark
+ * setting and background go along unless the payload sets its own.
+ */
+const request = async (
+  type: 'render' | 'parse' | 'vars' | 'race',
+  payload: Record<string, unknown> = {},
+  onProgress?: (progress: Progress) => void
+): Promise<PaneReply> => {
+  active.value = true;
+  await loaded;
+  const requestId = ++nextRequestId;
+  return new Promise<PaneReply>((resolve, reject) => {
+    pending.set(requestId, { resolve, reject, onProgress });
+    send({
+      dark: isDark.value,
+      background: getComputedStyle(document.documentElement).getPropertyValue('--vp-c-bg').trim(),
+      ...payload,
+      type,
+      requestId,
+    });
+  });
+};
+
+defineExpose({ request });
+
+onMounted(() => {
+  window.addEventListener('message', onMessage);
+  if (!root.value || typeof IntersectionObserver === 'undefined') {
+    active.value = true;
+    return;
+  }
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        active.value = true;
+        observer?.disconnect();
+      }
+    },
+    { rootMargin: '600px' }
+  );
+  observer.observe(root.value);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('message', onMessage);
+  observer?.disconnect();
+  pending.clear();
+});
+</script>
+
+<template>
+  <div ref="root" class="v13-pane-frame" :class="{ 'v13-pane-hidden': hidden }">
+    <iframe
+      v-if="active"
+      ref="frame"
+      class="v13-frame"
+      :style="{ height: frameHeight }"
+      :src="withSiteBase(`/v13-demo/${side}.html`)"
+      :title="`Diagram rendered by Mermaid ${version}`"
+      :tabindex="hidden ? -1 : undefined"
+      :aria-hidden="hidden ? 'true' : undefined"
+      sandbox="allow-scripts"
+      referrerpolicy="no-referrer"
+    ></iframe>
+    <div v-else class="v13-frame" :style="{ height: frameHeight }"></div>
+  </div>
+</template>
+
+<style scoped>
+.v13-frame {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg);
+}
+
+/* Not `display: none`: the pane still has to run. */
+.v13-pane-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+</style>

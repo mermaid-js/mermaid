@@ -1,0 +1,103 @@
+---
+title: Packages & Bundles
+description: 'Mermaid v13 distribution tiers (@mermaid-js/mermaid-base, mermaid, @mermaid-js/mermaid-max), CDN entry points, FirstPartyDiagramId mappings, and all 34 diagram packages.'
+outline: 'deep'
+---
+
+# Packages & Bundles
+
+Mermaid v13 ships three distribution tiers with the same public API — pick the one that fits your bundle and install-size budget:
+
+| Package | Diagrams Included | Plugins & Layouts Pre-Registered | Best For |
+| :--- | :--- | :--- | :--- |
+| **`mermaid`** *(default)* | All 34 first-party diagrams (lazy-loaded chunks) | Built-in layouts (`layered`, `grid`, `tree`, `compass`, `swimlane`) only | Most web apps & docs sites — zero runtime dependencies |
+| **`@mermaid-js/mermaid-max`** | All 34 first-party diagrams (lazy-loaded chunks) | All browser-compatible plugins (`math`, `htmlLabels`, `handDrawn`, `icons`, `interactions`) & layouts (`elk`, `grid`, `tidy-tree`) | Batteries-included apps & drop-in v12 feature parity |
+| **`@mermaid-js/mermaid-base`** | None (install only the `@mermaid-js/diagram-*` packages you need) | Built-in layouts only | Minimal `node_modules`, serverless/edge, CLI, or container builds |
+
+- **Excluded from all default tiers:** Tala (`@mermaid-js/layout-tala`) and ZenUML (`@mermaid-js/diagram-zenuml`) are large external packages and must be installed and registered separately.
+- **Plugins activate on registration, not install:** Installing a `@mermaid-js/plugin-*` or `@mermaid-js/layout-*` package does nothing until you pass it to `mermaid.registerPlugins([...])` (or use `@mermaid-js/plugin-autoload` in Node).
+- **Source maps:** Published packages omit source maps to keep install and CDN payloads small.
+
+Use the **[Interactive Builder](./usage.md#install)** to generate your install command and TypeScript setup for any tier.
+
+## CDN Entry Points
+
+`mermaid` keeps v12's CDN entry point file names so existing `<script>` embeds continue to work:
+
+- **ESM (lazy-loaded chunks):** `dist/mermaid.esm.min.mjs` — loads each diagram type on demand.
+- **IIFE (all-in-one, no lazy loading):** `dist/mermaid.min.js` — single script tag with `startOnLoad` enabled.
+
+`@mermaid-js/mermaid-max` also publishes `dist/mermaid-max.esm.min.mjs`.
+
+## Using `@mermaid-js/mermaid-base`
+
+`@mermaid-js/mermaid-base` has no default singleton and runs nothing on page load. Pass diagram plugins eagerly or as lazy `() => import(…)` loaders keyed by **`FirstPartyDiagramId`**. To enable `{ format: 'ascii' }`, attach each diagram's `/ascii` export:
+
+```js
+import { createMermaid } from '@mermaid-js/mermaid-base';
+import { flowchart } from '@mermaid-js/diagram-flowchart';
+import { ascii as flowchartAscii } from '@mermaid-js/diagram-flowchart/ascii';
+
+const mermaid = createMermaid({
+  diagrams: {
+    flowchart: { ...flowchart, ascii: flowchartAscii }, // eager SVG + ASCII
+    sequence: () => import('@mermaid-js/diagram-sequence'), // lazy SVG chunk
+  },
+});
+```
+
+::: info `FirstPartyDiagramId` keys vs. named exports
+Object keys in `diagrams` must match each plugin's `id`: `@mermaid-js/diagram-class` exports `{ classDiagram }` under id **`class`**, and `@mermaid-js/diagram-quadrant` exports `{ quadrant }` under id **`quadrantChart`**.
+:::
+
+## Using `@mermaid-js/mermaid-max`
+
+`@mermaid-js/mermaid-max` pre-registers every public browser-compatible first-party plugin (`math`, `htmlLabels`, `handDrawn`, `icons`, `interactions`) and layout (`elk`, `grid`, `tidy-tree`) as lazy loaders on its own independent instance:
+
+```js
+import mermaid from '@mermaid-js/mermaid-max';
+
+mermaid.initialize({ startOnLoad: false });
+const { svg } = await mermaid.render('graph', 'flowchart LR\n  A["$$E = mc^2$$"] --> B[Max]');
+```
+
+*(For icons, still supply your Iconify JSON collections via `mermaid.registerIconPacks([...])`.)*
+
+## Built-In Diagram Packages (34)
+
+| Package | `FirstPartyDiagramId` | Named Export | Header Keywords | `ascii` | `./language` |
+| :--- | :--- | :--- | :--- | :---: | :---: |
+| `@mermaid-js/diagram-flowchart` | `flowchart` | `flowchart` | `flowchart`, `flowchart-elk`, `graph`, `swimlane-beta` | Yes | Yes |
+| `@mermaid-js/diagram-sequence` | `sequence` | `sequence` | `sequenceDiagram` | Yes | Yes |
+| `@mermaid-js/diagram-class` | `class` | `classDiagram` | `classDiagram`, `classDiagram-v2` | — | Yes |
+| `@mermaid-js/diagram-state` | `state` | `state` | `stateDiagram`, `stateDiagram-v2` | — | Yes |
+| `@mermaid-js/diagram-er` | `er` | `er` | `erDiagram` | Yes | Yes |
+| `@mermaid-js/diagram-gantt` | `gantt` | `gantt` | `gantt` | — | Yes |
+| `@mermaid-js/diagram-journey` | `journey` | `journey` | `journey` | — | Yes |
+| `@mermaid-js/diagram-gitgraph` | `gitGraph` | `gitGraph` | `gitGraph` | — | Yes |
+| `@mermaid-js/diagram-pie` | `pie` | `pie` | `pie` | — | Yes |
+| `@mermaid-js/diagram-mindmap` | `mindmap` | `mindmap` | `mindmap` | — | Yes |
+| `@mermaid-js/diagram-timeline` | `timeline` | `timeline` | `timeline` | — | Yes |
+| `@mermaid-js/diagram-zenuml` | `zenuml` | `zenuml` | `zenuml` | — | — |
+| `@mermaid-js/diagram-sankey` | `sankey` | `sankey` | `sankey`, `sankey-beta` | — | Yes |
+| `@mermaid-js/diagram-quadrant` | `quadrantChart` | `quadrant` | `quadrantChart` | — | Yes |
+| `@mermaid-js/diagram-xychart` | `xychart` | `xychart` | `xychart`, `xychart-beta` | — | Yes |
+| `@mermaid-js/diagram-requirement` | `requirement` | `requirement` | `requirement`, `requirementDiagram` | Yes | Yes |
+| `@mermaid-js/diagram-c4` | `c4` | `c4` | `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`, `c4-beta` | Yes | Yes |
+| `@mermaid-js/diagram-block` | `block` | `block` | `block`, `block-beta` | Yes | Yes |
+| `@mermaid-js/diagram-packet` | `packet` | `packet` | `packet`, `packet-beta` | Yes | Yes |
+| `@mermaid-js/diagram-kanban` | `kanban` | `kanban` | `kanban` | Yes | Yes |
+| `@mermaid-js/diagram-architecture` | `architecture` | `architecture` | `architecture`, `architecture-beta` | — | Yes |
+| `@mermaid-js/diagram-radar` | `radar` | `radar` | `radar-beta` | — | Yes |
+| `@mermaid-js/diagram-treemap` | `treemap` | `treemap` | `treemap`, `treemap-beta` | — | Yes |
+| `@mermaid-js/diagram-venn` | `venn` | `venn` | `venn-beta` | — | Yes |
+| `@mermaid-js/diagram-ishikawa` | `ishikawa` | `ishikawa` | `ishikawa`, `ishikawa-beta` | Yes | Yes |
+| `@mermaid-js/diagram-wardley` | `wardley` | `wardley` | `wardley-beta` | — | Yes |
+| `@mermaid-js/diagram-cynefin` | `cynefin` | `cynefin` | `cynefin-beta` | — | Yes |
+| `@mermaid-js/diagram-treeview` | `treeView` | `treeView` | `treeView-beta` | Yes | Yes |
+| `@mermaid-js/diagram-eventmodeling` | `eventmodeling` | `eventmodeling` | `eventmodeling` | — | Yes |
+| `@mermaid-js/diagram-usecase` | `usecase` | `usecase` | `usecase-beta` | Yes | Yes |
+| `@mermaid-js/diagram-railroad` | `railroad` | `railroad` | `railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta` | Yes | Yes |
+| `@mermaid-js/diagram-agentflow` | `agentflow` | `agentflow` | `agentflow`, `agentflow-beta` | Yes | Yes |
+| `@mermaid-js/diagram-json` | `json` | `json` | `json`, `json-beta`, `yaml`, `yaml-beta` | Yes | Yes |
+| `@mermaid-js/diagram-info` | `info` | `info` | `info` | Yes | Yes |

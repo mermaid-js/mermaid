@@ -15,42 +15,37 @@ const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const readDoc = (relPath: string): string => readFileSync(join(REPO_ROOT, relPath), 'utf8');
 
 describe('distribution tier documentation pages (#1723)', () => {
-  it('documents the install page with npm install mermaid, the three-row table, three render modes, compose-from-base recipe and CDN entries', () => {
-    const installDoc = readDoc('packages/docs/intro/installation.md');
-    expect(installDoc).toContain('npm install mermaid');
-    expect(installDoc).toContain('@mermaid-js/mermaid-base');
-    expect(installDoc).toContain('@mermaid-js/mermaid-max');
-    expect(installDoc).toContain('mermaid.render(');
-    expect(installDoc).toContain('mermaid.prepare(');
-    expect(installDoc).toContain('mermaid.renderSync(');
-    expect(installDoc).toContain('mermaid.preload(');
-    expect(installDoc).toContain("import { createMermaid } from '@mermaid-js/mermaid-base'");
-    expect(installDoc).toContain('mermaid.esm.min.mjs');
-    expect(installDoc).toContain('mermaid-max.esm.min.mjs');
-    expect(installDoc).toContain('mermaid.min.js');
-    expect(installDoc).toContain('startOnLoad');
+  it('documents the packages page with the three tiers, compose-from-base recipe and CDN entries', () => {
+    const packagesDoc = readDoc('packages/docs/config/packages.md');
+    expect(packagesDoc).toContain('@mermaid-js/mermaid-base');
+    expect(packagesDoc).toContain('@mermaid-js/mermaid-max');
+    expect(packagesDoc).toContain("import { createMermaid } from '@mermaid-js/mermaid-base'");
+    expect(packagesDoc).toContain('mermaid.esm.min.mjs');
+    expect(packagesDoc).toContain('mermaid-max.esm.min.mjs');
+    expect(packagesDoc).toContain('mermaid.min.js');
+    expect(packagesDoc).toContain('startOnLoad');
   });
 
-  it('updates usage.md, getting-started.md and layouts.md for the three tiers', () => {
+  it('updates usage.md, intro/index.md and plugins.md for the three tiers', () => {
     const usageDoc = readDoc('packages/docs/config/usage.md');
     expect(usageDoc).toContain('@mermaid-js/mermaid-base');
     expect(usageDoc).toContain('@mermaid-js/mermaid-max');
+    expect(usageDoc).toContain('mermaid.render(');
     expect(usageDoc).toContain('mermaid.prepare(');
     expect(usageDoc).toContain('mermaid.preload(');
     expect(usageDoc).toContain('mermaid.renderSync(');
     expect(usageDoc).toContain('mermaid-max.esm.min.mjs');
     expect(usageDoc).not.toContain('mermaid.tiny.js');
 
-    const gettingStartedDoc = readDoc('packages/docs/intro/getting-started.md');
-    expect(gettingStartedDoc).toContain('@mermaid-js/mermaid-base');
-    expect(gettingStartedDoc).toContain('@mermaid-js/mermaid-max');
-    expect(gettingStartedDoc).toContain('mermaid-max.esm.min.mjs');
+    const introDoc = readDoc('packages/docs/intro/index.md');
+    expect(introDoc).toContain('npm install mermaid');
+    expect(introDoc).toContain('@mermaid-js/mermaid-base');
 
-    const layoutsDoc = readDoc('packages/docs/config/layouts.md');
-    expect(layoutsDoc).toContain('@mermaid-js/layout-elk');
-    expect(layoutsDoc).toContain('@mermaid-js/layout-grid');
-    expect(layoutsDoc).toContain('@mermaid-js/mermaid-max');
-    expect(layoutsDoc).not.toContain('elk-and-the-tiny-build');
+    const pluginsDoc = readDoc('packages/docs/config/plugins.md');
+    expect(pluginsDoc).toContain('@mermaid-js/layout-elk');
+    expect(pluginsDoc).toContain('@mermaid-js/layout-tidy-tree');
+    expect(pluginsDoc).toContain('@mermaid-js/mermaid-max');
+    expect(pluginsDoc).not.toContain('elk-and-the-tiny-build');
   });
 
   it('updates DESIGN.md §2 and §12 for the three tiers, layout-grid and five standard CDN files', () => {
