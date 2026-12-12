@@ -1,0 +1,14 @@
+%% A lane whose only child is an empty nested subgraph must keep its declared
+%% column, wide enough for its title, with the nested subgraph inside it (#8781).
+swimlane-beta TB
+  subgraph L1[Legal]
+    subgraph Inner[Review]
+    end
+  end
+  subgraph L2[Sales]
+    A
+  end
+  subgraph L3[Warehouse]
+    C
+  end
+  A --> C
