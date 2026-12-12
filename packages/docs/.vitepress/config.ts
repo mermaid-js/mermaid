@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { MarkdownOptions } from 'vitepress';
 import { defineConfig } from 'vitepress';
 import packageJson from '../../mermaid/package.json' with { type: 'json' };
+import { writeLlmsFiles } from './llmsTxt.js';
 import { getHeaderLogo, getHeaderLogoLink, withConditionalHomeNav } from './headerDomainRules.js';
 import { applyHomePageHeroCopy } from './homepageHeroCopy.js';
 import MermaidExample from './mermaid-markdown-all.js';
@@ -39,7 +40,8 @@ export default defineConfig({
     hostname: siteUrl,
     transformItems: (items) => items.filter((item) => !isNoindexPage(item.url)),
   },
-  buildEnd: ({ outDir }) => {
+  buildEnd: ({ srcDir, outDir }) => {
+    writeLlmsFiles(sidebarAll(), srcDir, outDir, siteUrl);
     writeFileSync(
       join(outDir, 'robots.txt'),
       `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}sitemap.xml\n`
