@@ -158,6 +158,7 @@ function sidebarAll() {
       items: [
         { text: 'Quickstart', link: '/intro/' },
         { text: 'Syntax Basics', link: '/intro/syntax-reference' },
+        { text: 'Common Label Handling', link: '/intro/common-label-handling' },
         {
           text: 'Embedded Diagrams <span class="VPBadge tip">New</span>',
           link: '/syntax/embedded-diagrams',
@@ -283,7 +284,7 @@ function sidebarConfig() {
         { text: 'Plugins & Layouts', link: '/config/plugins' },
         { text: 'Grid Layout', link: '/syntax/grid-layout' },
         { text: 'TeX Math', link: '/config/math' },
-        { text: 'Packages & mermaid-slim', link: '/config/packages' },
+        { text: 'Packages & Bundles', link: '/config/packages' },
         { text: 'Configuration', link: '/config/configuration' },
         { text: 'Configuration Reference', link: '/config/schema-docs/config' },
         { text: 'Themes & Fonts', link: '/config/theming' },

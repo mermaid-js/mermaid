@@ -6,7 +6,7 @@ outline: 'deep'
 
 # TeX Math
 
-Mermaid renders TeX expressions wrapped in `$$…$$` to standalone **SVG `<path>` glyphs** using `@mermaid-js/plugin-math`.
+Mermaid renders TeX expressions wrapped in `$$…$$` to standalone **SVG `<path>` glyphs** using `@mermaid-js/plugin-math`. Math is excluded from the standard `mermaid` package and pre-registered out of the box in **`@mermaid-js/mermaid-max`**.
 
 - **Zero external CSS:** No KaTeX stylesheets or browser MathML quirks — formulas render identically across Chrome, Safari, Firefox, Node.js, Workers, and exported SVGs.
 - **Lazy loaded:** The MathJax typesetter chunk loads on demand only when a diagram actually contains `$$…$$`.
@@ -25,7 +25,7 @@ await mermaid.registerPlugins([math]);
 mermaid.initialize({ startOnLoad: false });
 ```
 
-*(If you are using `mermaid-slim`, register `math` on the instance returned by `createMermaid(...)` the same way.)*
+*(If you are using `@mermaid-js/mermaid-base`, register `math` on the instance returned by `createMermaid(...)` the same way. If you are using `@mermaid-js/mermaid-max`, math is already registered.)*
 
 ## Examples
 

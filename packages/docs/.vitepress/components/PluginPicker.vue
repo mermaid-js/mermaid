@@ -17,7 +17,7 @@ const highlighter = createHighlighterCoreSync({
 import { computed, ref } from 'vue';
 
 type PackageManager = 'npm' | 'pnpm' | 'yarn';
-type BundleMode = 'full' | 'slim';
+type BundleMode = 'full' | 'max' | 'base';
 type TargetEnv = 'browser' | 'node';
 
 interface PluginOption {
@@ -417,15 +417,15 @@ function applyPreset(preset: 'default' | 'v12-parity' | 'docs-math' | 'slim-flow
     includeAscii.value = false;
     useNodeAutoload.value = false;
   } else if (preset === 'v12-parity') {
-    mode.value = 'full';
-    selectedPlugins.value = new Set(PLUGINS.map((p) => p.id));
+    mode.value = 'max';
+    selectedPlugins.value = new Set(['icons']);
     useNodeAutoload.value = false;
   } else if (preset === 'docs-math') {
     mode.value = 'full';
     selectedPlugins.value = new Set(['icons', 'math']);
     useNodeAutoload.value = false;
   } else if (preset === 'slim-flow') {
-    mode.value = 'slim';
+    mode.value = 'base';
     selectedDiagrams.value = new Set(['flowchart']);
     selectedPlugins.value = new Set();
     useNodeAutoload.value = false;
@@ -445,12 +445,20 @@ const autoloadEnabled = computed(
 );
 
 const packageList = computed(() => {
-  const pkgs: string[] = [mode.value === 'slim' ? 'mermaid-slim' : 'mermaid'];
-  if (mode.value === 'slim') {
+  const rootPkg =
+    mode.value === 'base'
+      ? '@mermaid-js/mermaid-base'
+      : mode.value === 'max'
+        ? '@mermaid-js/mermaid-max'
+        : 'mermaid';
+  const pkgs: string[] = [rootPkg];
+  if (mode.value === 'base') {
     for (const d of activeDiagrams.value) pkgs.push(d.pkg);
   }
-  for (const p of activePlugins.value) pkgs.push(p.pkg);
-  if (autoloadEnabled.value) pkgs.push('@mermaid-js/plugin-autoload');
+  if (mode.value !== 'max') {
+    for (const p of activePlugins.value) pkgs.push(p.pkg);
+    if (autoloadEnabled.value) pkgs.push('@mermaid-js/plugin-autoload');
+  }
   if (hasIcons.value) pkgs.push('@iconify-json/fa6-solid');
   return pkgs;
 });
@@ -463,7 +471,7 @@ const installCommand = computed(() => {
 });
 
 const sampleDiagram = computed(() => {
-  const firstId = mode.value === 'slim' ? (activeDiagrams.value[0]?.id ?? 'flowchart') : 'flowchart';
+  const firstId = mode.value === 'base' ? (activeDiagrams.value[0]?.id ?? 'flowchart') : 'flowchart';
   if (firstId === 'sequence') {
     return 'sequenceDiagram\\n  Alice->>Bob: Hello from Mermaid v13!\\n  Bob-->>Alice: Ready';
   }
@@ -484,12 +492,14 @@ const sampleDiagram = computed(() => {
 
 const tsSnippet = computed(() => {
   const lines: string[] = [];
-  const isSlim = mode.value === 'slim';
+  const isBase = mode.value === 'base';
+  const isMax = mode.value === 'max';
   const isBrowser = target.value === 'browser';
+  const pkgName = isMax ? '@mermaid-js/mermaid-max' : 'mermaid';
 
   // 1. Imports
-  if (isSlim) {
-    lines.push("import { createMermaid, type InitializeConfig } from 'mermaid-slim';");
+  if (isBase) {
+    lines.push("import { createMermaid, type InitializeConfig } from '@mermaid-js/mermaid-base';");
     if (includeAscii.value) {
       for (const d of activeDiagrams.value) {
         if (d.supportsAscii) {
@@ -503,24 +513,26 @@ const tsSnippet = computed(() => {
       }
     }
   } else if (isBrowser) {
-    lines.push("import mermaid, { type InitializeConfig } from 'mermaid';");
+    lines.push(`import mermaid, { type InitializeConfig } from '${pkgName}';`);
   } else {
-    lines.push("import { createMermaid, type InitializeConfig } from 'mermaid';");
+    lines.push(`import { createMermaid, type InitializeConfig } from '${pkgName}';`);
   }
 
-  if (autoloadEnabled.value) {
-    lines.push("import { autoload } from '@mermaid-js/plugin-autoload';");
-  } else {
-    for (const p of activePlugins.value) {
-      lines.push(p.importStmt);
+  if (!isMax) {
+    if (autoloadEnabled.value) {
+      lines.push("import { autoload } from '@mermaid-js/plugin-autoload';");
+    } else {
+      for (const p of activePlugins.value) {
+        lines.push(p.importStmt);
+      }
     }
   }
 
   lines.push('');
 
-  // 2. Instance creation (slim or isolated server instance)
-  const instanceName = isSlim || !isBrowser ? 'mermaid' : 'mermaid';
-  if (isSlim) {
+  // 2. Instance creation (base or isolated server instance)
+  const instanceName = 'mermaid';
+  if (isBase) {
     lines.push('const mermaid = createMermaid({');
     lines.push('  diagrams: {');
     for (const d of activeDiagrams.value) {
@@ -541,7 +553,9 @@ const tsSnippet = computed(() => {
   }
 
   // 3. Plugin & layout registration
-  if (autoloadEnabled.value) {
+  if (isMax) {
+    // @mermaid-js/mermaid-max pre-registers all first-party plugins & layouts
+  } else if (autoloadEnabled.value) {
     lines.push('// Auto-registers all Mermaid plugins & layouts declared in package.json:');
     lines.push('await autoload(mermaid);');
   } else if (activePlugins.value.length > 0) {
@@ -774,9 +788,28 @@ async function copyText(text: string, which: 'install' | 'code') {
               type="button"
               role="radio"
               class="mp-choice-card"
-              :class="{ active: mode === 'slim' }"
-              :aria-checked="mode === 'slim'"
-              @click="(mode = 'slim'), (activePreset = null)"
+              :class="{ active: mode === 'max' }"
+              :aria-checked="mode === 'max'"
+              @click="(mode = 'max'), (activePreset = null)"
+            >
+              <span class="mp-choice-ico" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M10 2.5l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7L10 2.5z" />
+                </svg>
+              </span>
+              <span class="mp-choice-copy">
+                <strong>mermaid-max</strong>
+                <span>All diagrams, plugins &amp; layouts</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="radio"
+              class="mp-choice-card"
+              :class="{ active: mode === 'base' }"
+              :aria-checked="mode === 'base'"
+              @click="(mode = 'base'), (activePreset = null)"
             >
               <span class="mp-choice-ico" aria-hidden="true">
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -784,7 +817,7 @@ async function copyText(text: string, which: 'install' | 'code') {
                 </svg>
               </span>
               <span class="mp-choice-copy">
-                <strong>mermaid-slim</strong>
+                <strong>mermaid-base</strong>
                 <span>Pick only what you install</span>
               </span>
             </button>
@@ -792,8 +825,8 @@ async function copyText(text: string, which: 'install' | 'code') {
         </div>
       </div>
 
-      <!-- Slim Diagram Picker -->
-      <div v-if="mode === 'slim'" class="mp-slim-box">
+      <!-- Base Diagram Picker -->
+      <div v-if="mode === 'base'" class="mp-slim-box">
         <div class="mp-slim-head">
           <span class="mp-u1-label">
             Choose diagrams to install ({{ activeDiagrams.length }} selected)

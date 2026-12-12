@@ -6,7 +6,7 @@ outline: 'deep'
 
 # Plugins & Layouts
 
-Optional features and external layout engines live in separate `@mermaid-js/*` packages so core `mermaid` stays zero-dependency. **Every installed plugin or layout must be registered in code** (use the **[Interactive Builder](./usage.md#install)** to generate your install command and setup).
+Optional features and external layout engines live in separate `@mermaid-js/*` packages so core `mermaid` stays zero-dependency. **Every installed plugin or layout must be registered in code** via `mermaid.registerPlugins([...])` — or install **`@mermaid-js/mermaid-max`** to get all browser-compatible first-party plugins and layouts pre-registered automatically (see **[Packages & Bundles](./packages.md)** or the **[Interactive Builder](./usage.md#install)**).
 
 ## Feature Plugins (`@mermaid-js/plugin-*`)
 
@@ -48,7 +48,7 @@ mermaid.registerIconPacks([
 
 - **TeX Math (`math`):** Wrap formulas in `` `$$…$$` `` inside labels. Emits pure SVG `<path>` glyphs with no external CSS required — see **[TeX Math](./math.md)** for full examples.
 - **Interactions (`interactions`):** Plain links (`click A "https://…"`) work in core without a plugin. `interactions` adds JSON fold & pie hover at `securityLevel: 'strict'`, and JS `click` callbacks / sequence menus at `securityLevel: 'loose'`.
-- **HTML Labels (`htmlLabels`):** Core renders `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<br>`, and Markdown `` "`…`" `` natively as SVG `<text>`. Add `htmlLabels` only for raw `<div>`/`<table>`/`<img>` HTML, and always mount with `mermaid.mount()`, `mermaid.run()`, or `result.bindFunctions?.(el)`.
+- **HTML Labels (`htmlLabels`):** Core renders `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<br>`, native `<img>` tags, inline links, and Markdown `` "`…`" `` as SVG `<text>` without DOMPurify (see **[Common Label Handling](../intro/common-label-handling.md)**). Add `htmlLabels` only for raw `<div>`/`<table>` HTML in a browser DOM (server rendering is unsupported), and always mount with `mermaid.mount()`, `mermaid.run()`, or `result.bindFunctions?.(el)`.
 - **Node Autoload (`autoload`):** `import { autoload } from '@mermaid-js/plugin-autoload'; await autoload(mermaid);`
 
 ---

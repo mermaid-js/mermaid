@@ -99,7 +99,7 @@ The package has no root entry. A diagram package imports one subpath, for exampl
 - the script that builds the bundle for CDN use (`scripts/cdn-build.ts`);
 - `size-budget.json`, the bundle size limits that CI enforces.
 
-*(For applications that want to avoid installing all built-in diagram packages, `mermaid-slim` ships the same core API without first-party diagram dependencies so callers install only the `@mermaid-js/diagram-*` packages they need.)*
+*(For applications that want to avoid installing all built-in diagram packages, `@mermaid-js/mermaid-base` ships the same core API without first-party diagram dependencies so callers install only the `@mermaid-js/diagram-*` packages they need.)*
 
 Many `*.spec.ts` files in `packages/mermaid/src/` test a diagram type or a feature through the public API.
 

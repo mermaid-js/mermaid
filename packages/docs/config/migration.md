@@ -21,8 +21,8 @@ Top-level `initialize()`, `render()`, `run()`, `parse()`, and v12 diagram syntax
 
 ## Labels and Text {#labels-and-text}
 
-- **SVG `<text>` by default:** `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>`, and `<br>` are styled natively; other raw HTML tags render literally as text.
-- **Full HTML labels:** Install `@mermaid-js/plugin-html-labels`, register `htmlLabels`, and run `bindFunctions?.(el)` (or `mount` / `run`).
+- **SVG `<text>` by default:** `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<br>`, inline links, and configurable native `<img>` tags are rendered directly to SVG without DOMPurify — see **[Common Label Handling](../intro/common-label-handling.md)**. Other raw HTML tags (such as `<table>` or `<div>`) render literally as text.
+- **Full HTML labels (breaking change for HTML tables/divs):** `@mermaid-js/plugin-html-labels` (and DOMPurify) is no longer in the default `mermaid` package. Install it and register `htmlLabels` (or switch to `@mermaid-js/mermaid-max`), and run `bindFunctions?.(el)` (or `mount` / `run`). HTML labels are browser-only and unsupported in server rendering.
 - **Markdown labels:** Markdown is read only in a quoted markdown string (`` A["`**bold**`"] ``), the same in every diagram type. Class, state, requirement, mindmap, ER, kanban and architecture labels that v12 read as Markdown without backticks are now plain text, with a `MARKDOWN_NOT_READ` warning. Set `markdownAlwaysOn: true` to read every label as Markdown.
 
 ## Optional Plugins & Layouts {#plugins}
@@ -39,7 +39,7 @@ Top-level `initialize()`, `render()`, `run()`, `parse()`, and v12 diagram syntax
 
 `mermaid.registerPlugins([...])` accepts diagrams, extensions, and layout loader arrays together. `registerExternalDiagrams([...])` keeps its v12 diagrams-only contract and throws a `TypeError` if passed an extension or layout.
 
-See **[Plugins & Layouts](./plugins.md)** or generate setup code with the **[Interactive Builder](./usage.md#install)**.
+For drop-in v12 feature parity without registering each plugin individually, install **`@mermaid-js/mermaid-max`** — it pre-registers all browser-compatible first-party plugins (`math`, `htmlLabels`, `handDrawn`, `icons`, `interactions`) and layouts (`elk`, `grid`, `tidy-tree`). See **[Packages & Bundles](./packages.md)**, **[Plugins & Layouts](./plugins.md)**, or generate setup code with the **[Interactive Builder](./usage.md#install)**.
 
 ## `securityLevel` {#securitylevel}
 

@@ -19,7 +19,6 @@ function workspacePackagePlugin(): Plugin {
     enforce: 'pre',
     resolveId(source) {
       if (source === 'mermaid') return path.join(packagesRoot, 'mermaid/src/index.ts');
-      if (source === 'mermaid-slim') return path.join(packagesRoot, 'mermaid/src/slim.ts');
       if (source.startsWith('mermaid/fonts/')) {
         const file = source.slice('mermaid/fonts/'.length);
         return path.join(packagesRoot, 'mermaid/src/generated/fonts', file);

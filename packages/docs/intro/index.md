@@ -63,4 +63,4 @@ npx mermaid render diagram.mmd --format ascii
 npx mermaid render diagram.mmd --format svg > diagram.svg
 ```
 
-For optional plugins, React/Vue `mount()`, SSR, or minimal-install `mermaid-slim`, see **[Install & JS API](../config/usage.md)**.
+For optional plugins, React/Vue `mount()`, SSR, or minimal-install `@mermaid-js/mermaid-base`, see **[Install & JS API](../config/usage.md)**.

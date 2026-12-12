@@ -31,7 +31,7 @@ Wrap a label in double quotes `"…"` whenever it contains reserved words or sha
 
 ## Markdown & Line Breaks
 
-Wrap text in **backticks inside quotes** (`` "`…`" ``) for Markdown (`**bold**`, `*italic*`, word wrap), or use `\n` for line breaks (set `markdownAlwaysOn: true` in config to parse all labels as Markdown):
+Wrap text in **backticks inside quotes** (`` "`…`" ``) for Markdown (`**bold**`, `*italic*`, word wrap), or use `\n` for line breaks (set `markdownAlwaysOn: true` in config to parse all labels as Markdown). For full rules on supported HTML tags, native images, and inline links, see **[Common Label Handling](./common-label-handling.md)**:
 
 ```mermaid-example
 flowchart LR

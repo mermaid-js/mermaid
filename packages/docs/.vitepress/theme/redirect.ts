@@ -114,6 +114,8 @@ export const urlRedirectMap: Record<string, string> = {
   '/config/n00b-advanced.html': 'config/configuration.html',
   '/intro/getting-started.html': 'intro/index.html',
   '/intro/getting-started': 'intro/index.html',
+  '/intro/installation.html': 'config/packages.html',
+  '/intro/installation': 'config/packages.html',
   '/intro/n00b-gettingStarted.html': 'intro/index.html',
   '/intro/n00b-syntaxReference.html': 'intro/syntax-reference.html',
   '/community/n00b-overview.html': 'intro/index.html',

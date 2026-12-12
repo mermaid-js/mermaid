@@ -731,7 +731,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="hs-s2-figure">~1 KB</div>
         <div class="hs-s2-title">CDN entry loader</div>
-        <p class="hs-s2-desc">Grammars load lazily on demand, plus standalone <code>mermaid-slim</code>.</p>
+        <p class="hs-s2-desc">Grammars load lazily on demand, plus standalone <code>@mermaid-js/mermaid-base</code>.</p>
       </a>
 
       <a :href="withSiteBase('/syntax/all-examples')" class="hs-s2-col">

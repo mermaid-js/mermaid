@@ -1,22 +1,40 @@
 ---
-title: Packages & mermaid-slim
-description: 'When to use mermaid vs mermaid-slim to minimize install size, FirstPartyDiagramId mappings, and all 34 diagram packages.'
+title: Packages & Bundles
+description: 'Mermaid v13 distribution tiers (@mermaid-js/mermaid-base, mermaid, @mermaid-js/mermaid-max), CDN entry points, FirstPartyDiagramId mappings, and all 34 diagram packages.'
 outline: 'deep'
 ---
 
-# Packages & `mermaid-slim`
+# Packages & Bundles
 
-- **`mermaid`** *(default)* — Includes core and all 34 built-in diagram packages as dynamic `import()` chunks. At runtime, browsers only fetch the diagram types a page actually renders.
-- **`mermaid-slim`** — Standalone core package **without** the 34 `@mermaid-js/diagram-*` dependencies, used to minimize `node_modules`, serverless/edge, CLI, or container **install size** when you only need specific diagrams.
+Mermaid v13 ships three distribution tiers with the same public API — pick the one that fits your bundle and install-size budget:
 
-Use the **[Interactive Builder](./usage.md#install)** (select **`mermaid-slim`**) to generate your exact install command and TypeScript snippet.
+| Package | Diagrams Included | Plugins & Layouts Pre-Registered | Best For |
+| :--- | :--- | :--- | :--- |
+| **`mermaid`** *(default)* | All 34 first-party diagrams (lazy-loaded chunks) | Built-in layouts (`layered`, `grid`, `tree`, `compass`, `swimlane`) only | Most web apps & docs sites — zero runtime dependencies |
+| **`@mermaid-js/mermaid-max`** | All 34 first-party diagrams (lazy-loaded chunks) | All browser-compatible plugins (`math`, `htmlLabels`, `handDrawn`, `icons`, `interactions`) & layouts (`elk`, `grid`, `tidy-tree`) | Batteries-included apps & drop-in v12 feature parity |
+| **`@mermaid-js/mermaid-base`** | None (install only the `@mermaid-js/diagram-*` packages you need) | Built-in layouts only | Minimal `node_modules`, serverless/edge, CLI, or container builds |
 
-## Using `mermaid-slim`
+- **Excluded from all default tiers:** Tala (`@mermaid-js/layout-tala`) and ZenUML (`@mermaid-js/diagram-zenuml`) are large external packages and must be installed and registered separately.
+- **Plugins activate on registration, not install:** Installing a `@mermaid-js/plugin-*` or `@mermaid-js/layout-*` package does nothing until you pass it to `mermaid.registerPlugins([...])` (or use `@mermaid-js/plugin-autoload` in Node).
+- **Source maps:** Published packages omit source maps to keep install and CDN payloads small.
 
-Pass diagram plugins eagerly or as lazy `() => import(…)` loaders keyed by **`FirstPartyDiagramId`**. To enable `{ format: 'ascii' }`, attach each diagram's `/ascii` export:
+Use the **[Interactive Builder](./usage.md#install)** to generate your install command and TypeScript setup for any tier.
+
+## CDN Entry Points
+
+`mermaid` keeps v12's CDN entry point file names so existing `<script>` embeds continue to work:
+
+- **ESM (lazy-loaded chunks):** `dist/mermaid.esm.min.mjs` — loads each diagram type on demand.
+- **IIFE (all-in-one, no lazy loading):** `dist/mermaid.min.js` — single script tag with `startOnLoad` enabled.
+
+`@mermaid-js/mermaid-max` also publishes `dist/mermaid-max.esm.min.mjs`.
+
+## Using `@mermaid-js/mermaid-base`
+
+`@mermaid-js/mermaid-base` has no default singleton and runs nothing on page load. Pass diagram plugins eagerly or as lazy `() => import(…)` loaders keyed by **`FirstPartyDiagramId`**. To enable `{ format: 'ascii' }`, attach each diagram's `/ascii` export:
 
 ```js
-import { createMermaid } from 'mermaid-slim';
+import { createMermaid } from '@mermaid-js/mermaid-base';
 import { flowchart } from '@mermaid-js/diagram-flowchart';
 import { ascii as flowchartAscii } from '@mermaid-js/diagram-flowchart/ascii';
 
@@ -31,6 +49,19 @@ const mermaid = createMermaid({
 ::: info `FirstPartyDiagramId` keys vs. named exports
 Object keys in `diagrams` must match each plugin's `id`: `@mermaid-js/diagram-class` exports `{ classDiagram }` under id **`class`**, and `@mermaid-js/diagram-quadrant` exports `{ quadrant }` under id **`quadrantChart`**.
 :::
+
+## Using `@mermaid-js/mermaid-max`
+
+`@mermaid-js/mermaid-max` pre-registers every public browser-compatible first-party plugin (`math`, `htmlLabels`, `handDrawn`, `icons`, `interactions`) and layout (`elk`, `grid`, `tidy-tree`) as lazy loaders on its own independent instance:
+
+```js
+import mermaid from '@mermaid-js/mermaid-max';
+
+mermaid.initialize({ startOnLoad: false });
+const { svg } = await mermaid.render('graph', 'flowchart LR\n  A["$$E = mc^2$$"] --> B[Max]');
+```
+
+*(For icons, still supply your Iconify JSON collections via `mermaid.registerIconPacks([...])`.)*
 
 ## Built-In Diagram Packages (34)
 

@@ -29,7 +29,7 @@ Or via ESM `<script type="module">`:
 </script>
 ```
 
-When self-hosting `dist/`, keep `mermaid.min.js`, `mermaid.esm.min.mjs`, and `chunks/` together (or set `data-cdn-base="https://cdn.example.com/mermaid/dist/"` on the `<script>` tag).
+`mermaid` keeps v12's CDN entry points: `dist/mermaid.min.js` is an all-in-one IIFE bundle (no lazy loading, `startOnLoad` enabled), while `dist/mermaid.esm.min.mjs` loads diagram chunks lazily on demand. When self-hosting `dist/`, keep `mermaid.esm.min.mjs` and `chunks/` together (or set `data-cdn-base="https://cdn.example.com/mermaid/dist/"` on the `<script>` tag). For batteries-included plugins and layouts, use `@mermaid-js/mermaid-max` (see **[Packages & Bundles](./packages.md)**).
 
 ---
 
@@ -112,9 +112,13 @@ const { svg, width, height, warnings } = await m.render('arch', 'flowchart TD\n 
 Pass `output: { cssVariables: false }` to `initialize()` when rasterizing outside a browser so colors emit as static hex/RGB instead of CSS Color 5 expressions.
 :::
 
-### Synchronous Hosts (`preload` + `renderSync`)
+### Synchronous Hosts (`preload`, `prepare` & `renderSync`)
 
-For synchronous renderers like **`markdown-it`** or **React `renderToString`**, preload chunks once at startup and call `renderSync()` during render:
+| Method | When to use |
+| :--- | :--- |
+| **`await mermaid.render(id, text)`** | Default choice for browsers, Node, and async pipelines — loads any needed diagram/layout chunk automatically. |
+| **`await m.preload({ types })` + `m.renderSync(text)`** | Synchronous hosts (`markdown-it`, React `renderToString`) where you preload the diagram types you support once at startup. |
+| **`await m.prepare(text)` + `m.renderSync(text)`** | Loads only the chunks required for one specific `text` (diagram, layout, plugins) so a subsequent `renderSync(text)` never throws `NotLoadedError`. |
 
 ```js
 import { createMermaid } from 'mermaid';
@@ -169,7 +173,7 @@ Failed `parse()` / `render()` calls throw `MermaidError { code, message, line, c
 | `mount` | `(el: HTMLElement, text: string, opts?) => Mounted` | Mount & manage a live browser container (`update`, `destroy`, `ready`). |
 | `run` | `(opts?: RunOptions) => Promise<void>` | Render matching DOM elements (`.mermaid` by default). |
 | `parse` | `(text: string, opts?: ParseOptions) => Promise<ParseResult \| false>` | Validate syntax and extract metadata (`diagramType`, `config`, `warnings`). |
-| `preload` / `renderSync` | `(req: PreloadRequest) => Promise<void>` / `(text, opts?) => RenderResult \| TextRenderResult` | Preload chunks once for synchronous `renderSync()`. |
+| `preload` / `prepare` / `renderSync` | `(req) => Promise<void>` / `(text, opts?) => Promise<void>` / `(text, opts?) => RenderResult \| TextRenderResult` | Preload chunks by type (`preload`) or for a single diagram (`prepare`) so `renderSync()` runs synchronously. |
 | `createMermaid` | `() => Mermaid` | Create an isolated `mermaid` instance. |
 | `registerPlugins` | `(plugins, opts?) => Promise<void>` | Register diagrams, `@mermaid-js/plugin-*` extensions, and layout loaders (`elkLayouts`, `tidyTreeLayouts`) in one call. |
 | `registerExternalDiagrams` | `(diagrams, opts?) => Promise<void>` | Register external diagrams only (throws `TypeError` for extensions or layouts; use `registerPlugins` instead). |
