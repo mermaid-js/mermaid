@@ -14,8 +14,8 @@ read as `}` and the line break; and a line break appended. *)
 
 @lexer
 
-@modes string md_string acc_title acc_descr acc_descr_multiline dir text ellipseText trapText
-  edgeText thickEdgeText dottedEdgeText click callbackname callbackargs shapeData shapeDataStr
+@modes string md_string acc_title acc_descr acc_descr_multiline dir text pipeText ellipseText
+  trapText edgeText thickEdgeText dottedEdgeText click callbackname callbackargs shapeData shapeDataStr
   embed ;
 
 (** `accTitle: …` and `accDescr: …` take the rest of the line; `accDescr { … }` runs to `}`. *)
@@ -124,15 +124,15 @@ START_LINK                /\s*[xo<]?-\.\s*/                push(dottedEdgeText) 
 <ellipseText> ELLIPSE_END /[-\/)]\)/                       pop :punctuation ;
 <ellipseText> TEXT        /[^()[\]{}]|!\)+/                :string ;
 <*> ELLIPSE_START         /\(-/                            push(ellipseText) :punctuation ;
-<text> STADIUMEND         /\]\)/                           pop :punctuation ;
+<text,pipeText> STADIUMEND /\]\)/                           pop :punctuation ;
 <*> STADIUMSTART          /\(\[/                           push(text) :punctuation ;
-<text> SUBROUTINEEND      /\]\]/                           pop :punctuation ;
+<text,pipeText> SUBROUTINEEND /\]\]/                           pop :punctuation ;
 <*> SUBROUTINESTART       /\[\[/                           push(text) :punctuation ;
 VERTEX_WITH_PROPS_START   /\[\|/                           :punctuation ;
 TAGEND                    />/                              push(text) :punctuation ;
-<text> CYLINDEREND        /\)\]/                           pop :punctuation ;
+<text,pipeText> CYLINDEREND /\)\]/                           pop :punctuation ;
 <*> CYLINDERSTART         /\[\(/                           push(text) :punctuation ;
-<text> DOUBLECIRCLEEND    /\)\)\)/                         pop :punctuation ;
+<text,pipeText> DOUBLECIRCLEEND /\)\)\)/                         pop :punctuation ;
 <*> DOUBLECIRCLESTART     /\(\(\(/                         push(text) :punctuation ;
 <trapText> TRAPEND        /[\\(?=\]]\]/                    pop :punctuation ;
 <trapText> INVTRAPEND     /\/\]/                           pop :punctuation ;
@@ -204,15 +204,18 @@ UNICODE_TEXT
     \uFFDA-\uFFDC]/ :variable ;
 
 (** Plain label brackets, and the text inside them. *)
-<text> PIPE               /\|/                             pop :punctuation ;
-<*> PIPE                  /\|/                             push(text) :punctuation ;
-<text> PE                 /\)/                             pop :punctuation ;
+(** A pipe opens and closes an edge label (`pipeText`). In a shape's label (`text`) it is text,
+as in `A[Low | High]`. *)
+<pipeText> PIPE           /\|/                             pop :punctuation ;
+<text> TEXT               /\|/                             :string ;
+<*> PIPE                  /\|/                             push(pipeText) :punctuation ;
+<text,pipeText> PE        /\)/                             pop :punctuation ;
 <*> PS                    /\(/                             push(text) :punctuation ;
-<text> SQE                /\]/                             pop :punctuation ;
+<text,pipeText> SQE       /\]/                             pop :punctuation ;
 <*> SQS                   /\[/                             push(text) :punctuation ;
-<text> DIAMOND_STOP       /\}/                             pop :punctuation ;
+<text,pipeText> DIAMOND_STOP /\}/                             pop :punctuation ;
 <*> DIAMOND_START         /\{/                             push(text) :punctuation ;
-<text> TEXT               /[^[\](){}|"]+/                  :string ;
+<text,pipeText> TEXT      /[^[\](){}|"]+/                  :string ;
 
 (** Separators. `EOF` is the end of the text in the initial mode. *)
 NEWLINE                   /(?:\r?\n)+/ ;

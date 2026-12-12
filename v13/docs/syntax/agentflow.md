@@ -325,7 +325,7 @@ AccDescr @AccDescr = acc_descr acc_descr_value
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
 
-Modes: `INITIAL`, `string`, `md_string`, `acc_title`, `acc_descr`, `acc_descr_multiline`, `dir`, `text`, `ellipseText`, `trapText`, `edgeText`, `click`, `callbackname`, `callbackargs`, `shapeData`, `shapeDataStr`.
+Modes: `INITIAL`, `string`, `md_string`, `acc_title`, `acc_descr`, `acc_descr_multiline`, `dir`, `text`, `pipeText`, `ellipseText`, `trapText`, `edgeText`, `click`, `callbackname`, `callbackargs`, `shapeData`, `shapeDataStr`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
@@ -396,15 +396,15 @@ Modes: `INITIAL`, `string`, `md_string`, `acc_title`, `acc_descr`, `acc_descr_mu
 | ellipseText | ELLIPSE_END | `[-\/)]\)` | pop |  |
 | ellipseText | TEXT | `[^()[\]{}]\|!\)+` |  |  |
 | * | ELLIPSE_START | `\(-` | push(ellipseText) |  |
-| text | STADIUMEND | `\]\)` | pop |  |
+| text, pipeText | STADIUMEND | `\]\)` | pop |  |
 | * | STADIUMSTART | `\(\[` | push(text) |  |
-| text | SUBROUTINEEND | `\]\]` | pop |  |
+| text, pipeText | SUBROUTINEEND | `\]\]` | pop |  |
 | * | SUBROUTINESTART | `\[\[` | push(text) |  |
 | INITIAL | VERTEX_WITH_PROPS_START | `\[\\|` |  |  |
 | INITIAL | TAGEND | `>` | push(text) |  |
-| text | CYLINDEREND | `\)\]` | pop |  |
+| text, pipeText | CYLINDEREND | `\)\]` | pop |  |
 | * | CYLINDERSTART | `\[\(` | push(text) |  |
-| text | DOUBLECIRCLEEND | `\)\)\)` | pop |  |
+| text, pipeText | DOUBLECIRCLEEND | `\)\)\)` | pop |  |
 | * | DOUBLECIRCLESTART | `\(\(\(` | push(text) |  |
 | trapText | — | `%%(?!\{)[^\n]*` |  |  |
 | trapText | TRAPEND | `[\\(?=\]]\]` | pop |  |
@@ -420,16 +420,17 @@ Modes: `INITIAL`, `string`, `md_string`, `acc_title`, `acc_descr`, `acc_descr_mu
 | INITIAL | NODE_STRING | `(?:[A-Za-z0-9!"#$%&'*+.`?\\_\/]\|-(?=[^>\-.]))+` |  | Node ids. `-` joins an id unless an arrow (`>`, `-`, `.`) follows; `=` never does. |
 | INITIAL | MINUS | `-` |  |  |
 | INITIAL | UNICODE_TEXT | `[\u00AA\u00B5\u00BA\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02C1\u02C6-\u02D1\u02E0…` |  | Letters outside ASCII (v12's `UNICODE_TEXT` class), one per token. |
-| text | PIPE | `\\|` | pop | Plain label brackets, and the text inside them. |
-| * | PIPE | `\\|` | push(text) |  |
-| text | PE | `\)` | pop |  |
+| pipeText | PIPE | `\\|` | pop | A pipe opens and closes an edge label (`pipeText`). In a shape's label (`text`) it is text, as in `A[Low \| High]`. |
+| text | TEXT | `\\|` |  |  |
+| * | PIPE | `\\|` | push(pipeText) |  |
+| text, pipeText | PE | `\)` | pop |  |
 | * | PS | `\(` | push(text) |  |
-| text | SQE | `\]` | pop |  |
+| text, pipeText | SQE | `\]` | pop |  |
 | * | SQS | `\[` | push(text) |  |
-| text | DIAMOND_STOP | `\}` | pop |  |
+| text, pipeText | DIAMOND_STOP | `\}` | pop |  |
 | * | DIAMOND_START | `\{` | push(text) |  |
-| text | — | `%%(?!\{)[^\n]*` |  |  |
-| text | TEXT | `(?:[^[\](){}\|"%]+\|%(?!%))+` |  |  |
+| text, pipeText | — | `%%(?!\{)[^\n]*` |  |  |
+| text, pipeText | TEXT | `(?:[^[\](){}\|"%]+\|%(?!%))+` |  |  |
 | INITIAL | NEWLINE | `(?:\r?\n)+` |  | Separators. A blank is one token; `EOF` is the end of the text in the initial mode. |
 | INITIAL | SPACE | `\s` |  |  |
 | INITIAL | EOF | `$` |  |  |
