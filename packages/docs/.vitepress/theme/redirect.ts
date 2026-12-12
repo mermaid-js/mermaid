@@ -92,6 +92,7 @@ export const urlRedirectMap: Record<string, string> = {
   '/config/accessibility.html': 'intro/syntax-reference.html#accessibility',
   '/config/accessibility': 'intro/syntax-reference.html#accessibility',
   '/config/8.6.0_docs.html': 'intro/index.html',
+  '/config/8.6.0_docs': 'intro/index.html',
   '/config/icons.html': 'config/plugins.html#icons',
   '/config/icons': 'config/plugins.html#icons',
   '/config/grid.html': 'syntax/grid-layout.html',
@@ -126,12 +127,91 @@ export const urlRedirectMap: Record<string, string> = {
   '/community/documentation.html': 'community/contributing.html#contributing-documentation',
   '/syntax/examples.html': 'syntax/all-examples.html',
   '/intro/examples.html': 'syntax/all-examples.html',
+  '/intro/examples': 'syntax/all-examples.html',
   '/intro/v13-alpha.html': 'v13/index.html',
   '/intro/v13-alpha': 'v13/index.html',
   '/config/layered.html': 'config/plugins.html#layouts',
   '/config/layered': 'config/plugins.html#layouts',
   '/config/setup/README.html': 'config/usage.html',
   '/config/setup/index.html': 'config/usage.html',
+  '/community/e2e-tests.html': 'community/testing.html',
+  '/community/e2e-tests': 'community/testing.html',
+  '/community/new-diagram-jison.html': 'community/new-diagram-parser.html',
+  '/community/new-diagram-jison': 'community/new-diagram-parser.html',
+};
+
+/**
+ * Per-definition config schema pages generated for v12, now folded into the single
+ * `config/schema-docs/config` reference. Listed explicitly because some
+ * `config-defs-*` pages still exist.
+ */
+export const removedSchemaDocPages: readonly string[] = [
+  'config-defs',
+  'config-defs-agentflow-diagram-config',
+  'config-defs-architecture-diagram-config',
+  'config-defs-base-diagram-config',
+  'config-defs-block-diagram-config',
+  'config-defs-c4-diagram-config',
+  'config-defs-class-diagram-config',
+  'config-defs-cynefin-diagram-config',
+  'config-defs-er-diagram-config',
+  'config-defs-event-modeling-diagram-config',
+  'config-defs-flowchart-diagram-config',
+  'config-defs-font-calculator',
+  'config-defs-font-config',
+  'config-defs-gantt-diagram-config',
+  'config-defs-git-graph-diagram-config',
+  'config-defs-grid-layout-config-default',
+  'config-defs-grid-placement',
+  'config-defs-gridhorizontalalign',
+  'config-defs-gridverticalalign',
+  'config-defs-ishikawa-diagram-config',
+  'config-defs-journey-diagram-config',
+  'config-defs-kanban-diagram-config',
+  'config-defs-mindmap-diagram-config',
+  'config-defs-node-label',
+  'config-defs-packet-diagram-config',
+  'config-defs-pie-diagram-config',
+  'config-defs-quadrant-chart-config',
+  'config-defs-radar-diagram-config',
+  'config-defs-railroad-diagram-config',
+  'config-defs-requirement-diagram-config',
+  'config-defs-sankey-diagram-config',
+  'config-defs-sankeylabelstyle',
+  'config-defs-sankeylabelstyle-metaenum',
+  'config-defs-sankeylinkcolor',
+  'config-defs-sankeylinkcolor-metaenum',
+  'config-defs-sankeynodealignment',
+  'config-defs-sankeynodealignment-metaenum',
+  'config-defs-sequence-diagram-config',
+  'config-defs-state-diagram-config',
+  'config-defs-swimlane-diagram-config',
+  'config-defs-timeline-diagram-config',
+  'config-defs-treeview-diagram-config',
+  'config-defs-usecase-diagram-config',
+  'config-defs-venn-diagram-config',
+  'config-defs-wardley-diagram-config',
+  'config-defs-xychart-axis-config',
+  'config-defs-xychart-config',
+];
+
+const schemaDocsPrefix = '/config/schema-docs/';
+
+/**
+ * Redirects for whole generated page trees removed in v13 (v12 generated API pages
+ * and per-definition config schema pages).
+ */
+const getGeneratedPageRedirect = (pathname: string): string | undefined => {
+  const page = pathname.replace(/\.html$/, '');
+  if (page.startsWith('/config/setup/')) {
+    return 'config/usage.html';
+  }
+  if (
+    page.startsWith(schemaDocsPrefix) &&
+    removedSchemaDocPages.includes(page.slice(schemaDocsPrefix.length))
+  ) {
+    return 'config/schema-docs/config.html';
+  }
 };
 
 /**
@@ -150,6 +230,11 @@ export const getRedirect = (url: URL, base = '/'): string | undefined => {
     return `${urlRedirectMap[pathname]}${url.hash}`;
   }
 
+  const generatedPageRedirect = getGeneratedPageRedirect(pathname);
+  if (generatedPageRedirect) {
+    return generatedPageRedirect;
+  }
+
   // Bare legacy IDs belong to the old site entry point. A page's own
   // #configuration, #examples, etc. must remain in-page links.
   if (
@@ -165,4 +250,4 @@ export const getRedirect = (url: URL, base = '/'): string | undefined => {
   }
 };
 
-// cspell:ignore mermaidapi, breakingchanges, classdiagram, entityrelationshipdiagram, mermaidapi, mermaidcli, gettingstarted, syntaxreference, newdiagram, requirementdiagram, sequencediagram
+// cspell:ignore sankeylabelstyle, sankeylinkcolor, sankeynodealignment, gridhorizontalalign, gridverticalalign, metaenum, mermaidapi, breakingchanges, classdiagram, entityrelationshipdiagram, mermaidapi, mermaidcli, gettingstarted, syntaxreference, newdiagram, requirementdiagram, sequencediagram

@@ -4,7 +4,7 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect, test } from 'vitest';
-import { getRedirect, idRedirectMap, urlRedirectMap } from './redirect.js';
+import { getRedirect, idRedirectMap, removedSchemaDocPages, urlRedirectMap } from './redirect.js';
 
 test.each([
   // Old docs, localhost
@@ -103,4 +103,34 @@ test.each([
   ['/index.html#/configuration.md', '/'],
 ])('preserves legacy documentation links at %s', (path, base) => {
   expect(getRedirect(new URL(path, 'https://mermaid.ai'), base)).toBe('config/configuration.html');
+});
+
+test.each([
+  ['/community/e2e-tests.html', 'community/testing.html'],
+  ['/community/e2e-tests', 'community/testing.html'],
+  ['/community/new-diagram-jison.html', 'community/new-diagram-parser.html'],
+  ['/community/new-diagram-jison', 'community/new-diagram-parser.html'],
+  ['/config/8.6.0_docs', 'intro/index.html'],
+  ['/intro/examples', 'syntax/all-examples.html'],
+  ['/config/setup/mermaid/interfaces/MermaidConfig.html', 'config/usage.html'],
+  ['/config/setup/config/functions/setConfig', 'config/usage.html'],
+  ['/config/setup/defaultConfig/README.html', 'config/usage.html'],
+  ['/config/schema-docs/config-defs.html', 'config/schema-docs/config.html'],
+  [
+    '/config/schema-docs/config-defs-flowchart-diagram-config.html',
+    'config/schema-docs/config.html',
+  ],
+  ['/config/schema-docs/config-defs-sankeylinkcolor-metaenum', 'config/schema-docs/config.html'],
+  ['/config/schema-docs/config-defs-grid-layout-config.html', undefined],
+  ['/config/schema-docs/config.html', undefined],
+])('redirects removed v12 page %s to %s', (path, expected) => {
+  expect(getRedirect(new URL(path, 'https://mermaid.js.org'))).toBe(expected);
+});
+
+test.each([
+  ...Object.keys(urlRedirectMap),
+  ...removedSchemaDocPages.map((page) => `/config/schema-docs/${page}`),
+])('redirect source %s should not shadow an existing page', (source: string) => {
+  const page = source.replace(/^\//, '').replace(/\.html$/, '');
+  expect(existsSync(join(generatedDocsDir, `${page}.md`))).toBe(false);
 });
