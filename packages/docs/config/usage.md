@@ -6,7 +6,7 @@ outline: 'deep'
 
 # Install & JS API
 
-## Install
+## Install Mermaid v13 {#install}
 
 <PluginPicker />
 
