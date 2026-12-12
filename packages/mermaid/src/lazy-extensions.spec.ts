@@ -339,9 +339,7 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
   it('rejects malformed lazy extensions before storing so the registry is not poisoned', async () => {
     const m = createMermaid();
     await expect(
-      m.registerPlugins([
-        { id: 'no-needs', load: async () => ({ id: 'no-needs' }) } as never,
-      ])
+      m.registerPlugins([{ id: 'no-needs', load: async () => ({ id: 'no-needs' }) } as never])
     ).rejects.toThrow(/needs must be a function/);
     await expect(
       m.registerPlugins([{ id: 'no-load', needs: () => true } as never])
