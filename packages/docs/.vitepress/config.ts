@@ -109,22 +109,30 @@ export default defineConfig({
 // Top (across the page) menu
 function nav() {
   const baseNav = [
-    { text: 'Quickstart', link: '/intro/', activeMatch: '/intro/' },
-    { text: 'Integrate', link: '/config/usage', activeMatch: '/config/' },
-    { text: 'v12 vs v13', link: '/v13/', activeMatch: '/v13/' },
+    { text: 'Quickstart', link: '/intro/', activeMatch: '/intro/(index.html)?$' },
+    { text: 'Install & API', link: '/config/usage', activeMatch: '/config/' },
+    { text: 'Syntax', link: '/intro/syntax-reference', activeMatch: '/syntax/|/intro/syntax-reference' },
     {
       text: 'Integrations',
       link: '/ecosystem/integrations-community',
       activeMatch: '/ecosystem/',
     },
     {
-      text: 'Contributing',
-      link: '/community/contributing',
+      text: 'Community',
       activeMatch: '/community/',
+      items: [
+        { text: 'Contributing', link: '/community/contributing' },
+        { text: 'Meet the team', link: '/#meet-the-team' },
+        { text: 'Discord', link: 'https://discord.gg/sKeNQX4Wtj' },
+      ],
     },
     {
       text: `v${packageJson.version.replace(/-.*$/, '')}`,
       items: [
+        {
+          text: 'v12 vs v13',
+          link: '/v13/',
+        },
         {
           text: 'Migrating from v12 to v13',
           link: '/config/migration',
@@ -140,7 +148,7 @@ function nav() {
       ],
     },
     {
-      text: '💻 Live Editor',
+      text: 'Live Editor',
       link: 'https://mermaid.live/edit',
       target: '_blank',
       rel: 'external',
@@ -315,6 +323,7 @@ function sidebarCommunity() {
       text: '🙌 Contributing',
       collapsed: true,
       items: [
+        { text: 'Meet the team', link: '/#meet-the-team' },
         { text: 'Contributing Guide', link: '/community/contributing' },
         { text: 'Repository Layout', link: '/community/repo-layout' },
         { text: 'Architecture', link: '/community/architecture' },

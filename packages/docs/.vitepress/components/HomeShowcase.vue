@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useData } from 'vitepress';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { BRAND_LOGOS, renderBrandSvg } from '../brandLogos.js';
 import { highlightMermaidLive } from '../liveCodeHighlight.js';
 import { withSiteBase } from '../theme/siteBase.js';
+import { usePlayground } from '../playground.js';
+import DiagramGallery from './DiagramGallery.vue';
 import MermaidCodeEditor from './MermaidCodeEditor.vue';
 
 const { isDark, frontmatter } = useData();
@@ -31,6 +33,7 @@ interface PlaygroundSample {
   id: string;
   label: string;
   fileName: string;
+  syntax: string;
   supportsAscii: boolean;
   code: string;
   typoCode: string;
@@ -40,21 +43,21 @@ const SAMPLES: PlaygroundSample[] = [
   {
     id: 'flowchart',
     label: 'Flowchart',
-    fileName: 'edge-cache.mmd',
+    fileName: 'deploy.mmd',
+    syntax: 'flowchart',
     supportsAscii: true,
-    code: `flowchart LR
-  Client([Browser]) --> Edge{Cache Hit?}
-  Edge -- Yes --> Fast[2 ms Response]
-  Edge -- No --> API[API Service]
-  API --> DB[(Postgres)]
-  DB --> Fast`,
-    typoCode: `flowchart LR
-  Client([Browser]) --> Edge{Cache Hit?}
-  Edge -- Yes --> Fast[2 ms Response]
-  Edge -- No -->`,
+    code: `flowchart TD
+  A[Push] --> B{Tests pass?}
+  B -->|Yes| C[Deploy]
+  B -->|No| D[Fix]`,
+    typoCode: `flowchart TD
+  A[Push] --> B{Tests pass?}
+  B -->|Yes| C[Deploy]
+  B -->|No|`,
   },
   {
     id: 'nested',
+    syntax: 'embedded-diagrams',
     label: 'Nested',
     fileName: 'oauth-nested.mmd',
     supportsAscii: true,
@@ -75,6 +78,7 @@ const SAMPLES: PlaygroundSample[] = [
   },
   {
     id: 'sequence',
+    syntax: 'sequenceDiagram',
     label: 'Sequence',
     fileName: 'checkout.mmd',
     supportsAscii: true,
@@ -93,7 +97,8 @@ const SAMPLES: PlaygroundSample[] = [
   },
   {
     id: 'json',
-    label: 'JSON / YAML',
+    syntax: 'json',
+    label: 'JSON',
     fileName: 'manifest.json.mmd',
     supportsAscii: true,
     code: `json
@@ -111,6 +116,7 @@ const SAMPLES: PlaygroundSample[] = [
   },
   {
     id: 'architecture',
+    syntax: 'architecture',
     label: 'Architecture',
     fileName: 'cloud-edge.mmd',
     supportsAscii: false,
@@ -131,41 +137,34 @@ const SAMPLES: PlaygroundSample[] = [
   },
 ];
 
-const activeSampleId = ref('flowchart');
-const playgroundSource = ref(SAMPLES[0]!.code);
+const {
+  activeSample,
+  source: playgroundSource,
+  typoActive,
+  select,
+  toggleTypo,
+} = usePlayground(SAMPLES);
+const isStarter = computed(() =>
+  activeSample.value.id === 'flowchart' && playgroundSource.value === activeSample.value.code
+);
 const outputFormat = ref<'svg' | 'ascii'>('svg');
 const renderTimeMs = ref<string>('—');
 const playgroundSvgRaw = ref('');
 const playgroundAscii = ref('');
 const playgroundError = ref<string | null>(null);
 const liveDiag = ref<{ line: number; col: number; message: string } | null>(null);
-const typoActive = ref(false);
-
-const activeSample = computed(
-  () => SAMPLES.find((s) => s.id === activeSampleId.value) ?? SAMPLES[0]!
-);
 
 function selectSample(sample: PlaygroundSample) {
-  activeSampleId.value = sample.id;
-  typoActive.value = false;
-  if (!sample.supportsAscii && outputFormat.value === 'ascii') {
-    outputFormat.value = 'svg';
-  }
-  playgroundSource.value = sample.code;
+  select(sample);
+  if (!sample.supportsAscii) outputFormat.value = 'svg';
 }
 
-function toggleTypoDemo() {
-  if (typoActive.value) {
-    typoActive.value = false;
-    playgroundSource.value = activeSample.value.code;
-  } else {
-    typoActive.value = true;
-    playgroundSource.value = activeSample.value.typoCode;
-  }
+function changePreset(event: Event) {
+  selectSample(SAMPLES[(event.target as HTMLSelectElement).selectedIndex]!);
 }
 
 // ---------------------------------------------------------------------------
-// 4. "New in the v13 Engine" — 3-Card Interactive Bento
+// 4. "What’s new in v13" — 3-Card Interactive Bento
 // ---------------------------------------------------------------------------
 // 4A. Click-to-Fold JSON / YAML
 const foldFormat = ref<'json' | 'yaml'>('json');
@@ -362,7 +361,6 @@ let runPlayground: (() => Promise<void>) | undefined;
 let runTerminal: (() => Promise<void>) | undefined;
 let updateFoldMount: ((code: string) => Promise<void>) | undefined;
 let renderNestedCard: (() => Promise<void>) | undefined;
-let cleanupFns: (() => void)[] = [];
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
 onMounted(async () => {
@@ -379,7 +377,9 @@ onMounted(async () => {
     types: ['flowchart', 'sequence', 'architecture', 'json'],
   });
 
+  // Keep the editable preview reproducible from the source alone.
   const pgMermaid = createMermaid();
+  pgMermaid.initialize({ startOnLoad: false });
   await pgMermaid.registerPlugins([interactions]);
 
   let renderSeq = 0;
@@ -407,12 +407,6 @@ onMounted(async () => {
     }
 
     // 2. Render SVG or ASCII & time with performance.now()
-    const theme = isDark.value ? 'redux-dark-color' : 'redux-color';
-    pgMermaid.initialize({
-      startOnLoad: false,
-      theme,
-    });
-
     try {
       // Warm diagram chunk once if not yet loaded so timer reflects render speed
       await pgMermaid.parse(text);
@@ -517,14 +511,12 @@ watch(activeCliTabId, () => {
 });
 
 watch(isDark, () => {
-  void runPlayground?.();
   void updateFoldMount?.(foldLiveSource.value || FOLD_SOURCES[foldFormat.value]);
   void renderNestedCard?.();
 });
 
 onBeforeUnmount(() => {
   clearTimeout(debounceTimer);
-  for (const fn of cleanupFns) fn();
 });
 </script>
 
@@ -537,9 +529,8 @@ onBeforeUnmount(() => {
       <!-- Swiss 2-Column Asymmetric Grid -->
       <header class="hs-h-swiss">
         <a :href="withSiteBase('/v13/')" class="hs-h-kicker hs-h-swiss-kicker">
-          <span class="hs-h-kicker-ver">v13.0</span>
-          <span class="hs-h-kicker-div" aria-hidden="true">/</span>
-          <span>DOM-free engine · Up to 100× faster →</span>
+          <span class="hs-h-kicker-ver">Mermaid v13</span>
+          <span>What’s new →</span>
         </a>
 
         <div class="hs-h-swiss-left">
@@ -555,17 +546,11 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="hs-h-swiss-right">
-          <p class="hs-h-body">
-            <template v-if="isMermaidAiHero">{{ frontmatter.hero.tagline }}</template>
-            <template v-else>
-              Write, review, and generate diagrams as plain text in your repo. Render crisp SVG or
-              terminal ASCII across browsers, servers, and the CLI.
-            </template>
-          </p>
+          <p class="hs-h-body">{{ frontmatter.hero.tagline }}</p>
 
           <div class="hs-h-bar">
             <a :href="withSiteBase('/intro/')" class="hs-h-cta-solid">Quickstart →</a>
-            <a :href="withSiteBase('/config/usage')" class="hs-h-cta-outline">Install &amp; JS API</a>
+            <a :href="withSiteBase('/syntax/all-examples')" class="hs-h-cta-outline">Browse examples →</a>
             <button
               type="button"
               class="hs-h-cmd"
@@ -603,17 +588,19 @@ onBeforeUnmount(() => {
       </header>
 
       <!-- 1. LIVE HERO STUDIO STAGE + FLOATING GLASS CODE CARD -->
-      <section class="hs-e2-stage" aria-label="Interactive Mermaid v13 Playground">
+      <section class="hs-e2-stage" :class="{ 'hs-long-example': activeSample.id !== 'flowchart' }" aria-label="Interactive Mermaid v13 Playground">
       <div class="hs-e2-dock-row">
-        <div class="hs-e2-capsule" role="tablist" aria-label="Diagram presets">
+        <select class="hs-preset-select" aria-label="Diagram preset" :value="activeSample.id" @change="changePreset">
+          <option v-for="s in SAMPLES" :key="s.id" :value="s.id">{{ s.label }}</option>
+        </select>
+        <div class="hs-e2-capsule hs-presets" role="group" aria-label="Diagram presets">
           <button
             v-for="s in SAMPLES"
             :key="s.id"
             type="button"
-            role="tab"
             class="hs-e2-pill"
-            :class="{ active: activeSampleId === s.id }"
-            :aria-selected="activeSampleId === s.id"
+            :class="{ active: activeSample.id === s.id }"
+            :aria-pressed="activeSample.id === s.id"
             @click="selectSample(s)"
           >
             {{ s.label }}
@@ -625,6 +612,7 @@ onBeforeUnmount(() => {
             type="button"
             class="hs-e2-pill"
             :class="{ active: outputFormat === 'svg' }"
+            :aria-pressed="outputFormat === 'svg'"
             @click="outputFormat = 'svg'"
           >
             SVG
@@ -633,6 +621,7 @@ onBeforeUnmount(() => {
             type="button"
             class="hs-e2-pill"
             :class="{ active: outputFormat === 'ascii' }"
+            :aria-pressed="outputFormat === 'ascii'"
             :disabled="!activeSample.supportsAscii"
             :title="
               activeSample.supportsAscii
@@ -659,8 +648,8 @@ onBeforeUnmount(() => {
               </div>
               <code>{{ activeSample.fileName }}</code>
             </div>
-            <button type="button" class="hs-e2-err-toggle" @click="toggleTypoDemo">
-              {{ typoActive ? '↺ Fix' : '⚡ Test LSP' }}
+            <button type="button" class="hs-e2-err-toggle" @click="toggleTypo">
+              {{ typoActive ? 'Restore code' : 'Try a typo' }}
             </button>
           </div>
 
@@ -672,7 +661,7 @@ onBeforeUnmount(() => {
             />
           </div>
 
-          <div class="hs-e2-card-foot" :class="{ 'is-err': Boolean(liveDiag || playgroundError) }">
+          <div class="hs-e2-card-foot" aria-live="polite" :class="{ 'is-err': Boolean(liveDiag || playgroundError) }">
             <template v-if="liveDiag">
               <span class="hs-dot hs-dot-err" />
               <span>Ln {{ liveDiag.line }}, Col {{ liveDiag.col }}: {{ liveDiag.message }}</span>
@@ -683,25 +672,179 @@ onBeforeUnmount(() => {
             </template>
             <template v-else>
               <span class="hs-dot hs-dot-ok" />
-              <span>Edit code live · <code>@mermaid-js/language-service</code></span>
+              <span>{{ isStarter ? 'Try renaming “Deploy” on line 3' : 'Edit the code to update the diagram' }}</span>
+              <a class="hs-syntax" :href="withSiteBase('/syntax/' + activeSample.syntax)">Syntax →</a>
             </template>
           </div>
         </div>
 
         <div class="hs-e2-canvas">
           <pre v-if="outputFormat === 'ascii'" class="hs-ascii-pre"><code>{{ playgroundAscii }}</code></pre>
-          <div
-            v-else
-            class="hs-svg-target mermaid-diagram"
-            v-html="playgroundSvgRaw"
-          />
+          <div v-else class="hs-svg-target mermaid-diagram" v-html="playgroundSvgRaw" />
         </div>
       </div>
       </section>
     </div>
 
+    <DiagramGallery />
+
     <!-- =================================================================== -->
-    <!-- 2. ARCHITECTURAL SPEC STRIP                                         -->
+    <!-- 3. "WORKS WHERE YOU ALREADY WRITE" — 6×2 BENTO MATRIX               -->
+    <!-- =================================================================== -->
+    <section class="hs-eco-v2" aria-label="Platforms supporting Mermaid">
+      <div class="hs-v2-head">
+        <span class="hs-eco-label">Works where you already write</span>
+        <span class="hs-v2-sub">Built-in support and plugins for docs, IDEs and wikis</span>
+      </div>
+      <div class="hs-v2-grid">
+        <a
+          v-for="brand in BRAND_LOGOS"
+          :key="brand.id"
+          :href="withSiteBase('/ecosystem/integrations-community#platform-' + brand.id)"
+          class="hs-v2-cell"
+        >
+          <span class="hs-v2-well">
+            <span class="hs-v2-icon" v-html="renderBrandSvg(brand, 'eco')" />
+          </span>
+          <span class="hs-v2-meta">
+            <span class="hs-v2-name">{{ brand.name }}</span>
+            <span class="hs-v2-tag">{{ brand.tag }}</span>
+          </span>
+        </a>
+        <a
+          :href="withSiteBase('/ecosystem/integrations-community')"
+          class="hs-v2-cell hs-v2-cta"
+        >
+          <span class="hs-v2-well hs-v2-cta-well">+100</span>
+          <span class="hs-v2-meta">
+            <span class="hs-v2-name hs-v2-cta-title">Explore all →</span>
+            <span class="hs-v2-tag">Plugins, CLIs &amp; more</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. "NEW IN THE V13 ENGINE" — 3-CARD INTERACTIVE BENTO               -->
+    <!-- =================================================================== -->
+    <section class="hs-bento-section" aria-label="Interactive v13 Capabilities">
+      <div class="hs-section-header">
+        <h2 class="hs-h2">What’s new in v13</h2>
+        <p class="hs-sub">Nest diagrams, change colors with CSS, and explore structured data.</p>
+      </div>
+
+      <div class="hs-bento-grid">
+        <article class="hs-bento-card hs-card-glow">
+          <div class="hs-bento-head">
+            <div>
+              <div class="hs-eyebrow">Composable Blocks</div>
+              <h3 class="hs-h3">Diagrams Inside Diagrams</h3>
+            </div>
+            <a :href="withSiteBase('/syntax/embedded-diagrams')" class="hs-card-link">Syntax →</a>
+          </div>
+          <p class="hs-card-copy">
+            Embed a <code>sequenceDiagram</code>, <code>erDiagram</code>, or <code>json</code> tree
+            directly inside a flowchart or state node with <code>mermaid id { … }</code>.
+          </p>
+          <div
+            class="hs-bento-canvas mermaid-diagram"
+            v-html="nestedSvgRaw"
+          />
+        </article>
+
+        <article
+          class="hs-bento-card hs-card-glow-dynamic"
+          :style="{ '--card-tint': activeSwatch.dot }"
+        >
+          <div class="hs-bento-head">
+            <div>
+              <div class="hs-eyebrow" :style="{ color: activeSwatch.dot }">CSS Custom Properties</div>
+              <h3 class="hs-h3">Change themes instantly</h3>
+            </div>
+            <span class="hs-render-counter">
+              <span class="hs-rc-val">{{ themeRenderCalls }} render()</span>
+              <span class="hs-rc-sep" aria-hidden="true" />
+              <span class="hs-rc-swaps" :class="{ active: themeSwitches > 0 }">
+                {{ themeSwitches }} {{ themeSwitches === 1 ? 'swap' : 'swaps' }}
+              </span>
+            </span>
+          </div>
+          <p class="hs-card-copy">
+            v13 binds colors to <code>--mermaid-*</code> CSS variables so dark mode and brand tokens
+            apply instantaneously without re-running layout.
+          </p>
+          <div class="hs-sw-v3" role="group" aria-label="Color palette swatches">
+            <div class="hs-sw-v3-dots">
+              <button
+                v-for="sw in SWATCHES"
+                :key="sw.name"
+                type="button"
+                class="hs-sw-v3-dot"
+                :class="{ active: activeSwatch.name === sw.name }"
+                :style="{ '--sw': sw.dot }"
+                :title="sw.name"
+                :aria-label="sw.name"
+                :aria-pressed="activeSwatch.name === sw.name"
+                @click="pickSwatch(sw)"
+              />
+            </div>
+            <div class="hs-sw-v3-readout">
+              <span class="hs-sw-v3-name">{{ activeSwatch.name }}</span>
+              <code class="hs-sw-v3-var">--mermaid-primaryColor: {{ activeSwatch.fill }}</code>
+            </div>
+          </div>
+          <div
+            class="hs-bento-canvas mermaid-diagram"
+            :style="themeCssStyle"
+            v-html="themeSvgRaw"
+          />
+        </article>
+
+        <article class="hs-bento-card hs-bento-wide hs-card-glow">
+          <div class="hs-bento-head">
+            <div>
+              <div class="hs-eyebrow">Interactive Data Diagrams</div>
+              <h3 class="hs-h3">Explore JSON and YAML</h3>
+            </div>
+            <div class="hs-wide-head-right">
+              <span class="hs-inline-hint">
+                Click <code>{{ foldFormat === 'json' ? 'runtime' : 'on' }}</code> or
+                <code>{{ foldFormat === 'json' ? 'plugins' : 'jobs' }}</code> to fold
+              </span>
+              <div class="hs-seg" role="group" aria-label="Data format">
+                <button
+                  type="button"
+                  class="hs-seg-btn"
+                  :class="{ active: foldFormat === 'json' }"
+                  @click="foldFormat = 'json'"
+                >
+                  JSON
+                </button>
+                <button
+                  type="button"
+                  class="hs-seg-btn"
+                  :class="{ active: foldFormat === 'yaml' }"
+                  @click="foldFormat = 'yaml'"
+                >
+                  YAML
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hs-fold-split">
+            <pre class="hs-fold-code hs-fold-code-dark"><code v-html="foldHighlightedDark" /></pre>
+            <div
+              ref="foldContainerEl"
+              class="hs-bento-canvas hs-fold-canvas mermaid-diagram"
+            />
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- Performance and portability -->
     <!-- =================================================================== -->
     <section class="hs-s2-ledger" aria-label="Mermaid v13 Engine Highlights">
       <a :href="withSiteBase('/v13/#speed')" class="hs-s2-col">
@@ -746,165 +889,11 @@ onBeforeUnmount(() => {
     </section>
 
     <!-- =================================================================== -->
-    <!-- 3. "WORKS WHERE YOU ALREADY WRITE" — 6×2 BENTO MATRIX               -->
-    <!-- =================================================================== -->
-    <section class="hs-eco-v2" aria-label="Platforms supporting Mermaid">
-      <div class="hs-v2-head">
-        <span class="hs-eco-label">Works where you already write</span>
-        <span class="hs-v2-sub">Built-in native rendering and official plugins across docs, IDEs &amp; wikis</span>
-      </div>
-      <div class="hs-v2-grid">
-        <a
-          v-for="brand in BRAND_LOGOS"
-          :key="brand.id"
-          :href="withSiteBase('/ecosystem/integrations-community')"
-          class="hs-v2-cell"
-        >
-          <span class="hs-v2-well">
-            <span class="hs-v2-icon" v-html="renderBrandSvg(brand, 'eco')" />
-          </span>
-          <span class="hs-v2-meta">
-            <span class="hs-v2-name">{{ brand.name }}</span>
-            <span class="hs-v2-tag">{{ brand.tag }}</span>
-          </span>
-        </a>
-        <a
-          :href="withSiteBase('/ecosystem/integrations-community')"
-          class="hs-v2-cell hs-v2-cta"
-        >
-          <span class="hs-v2-well hs-v2-cta-well">+100</span>
-          <span class="hs-v2-meta">
-            <span class="hs-v2-name hs-v2-cta-title">Explore all →</span>
-            <span class="hs-v2-tag">Plugins, CLIs &amp; more</span>
-          </span>
-        </a>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- 4. "NEW IN THE V13 ENGINE" — 3-CARD INTERACTIVE BENTO               -->
-    <!-- =================================================================== -->
-    <section class="hs-bento-section" aria-label="Interactive v13 Capabilities">
-      <div class="hs-section-header">
-        <h2 class="hs-h2">New in the v13 Engine</h2>
-        <p class="hs-sub">Composable blocks, zero-rerender CSS theming, and interactive data diagrams.</p>
-      </div>
-
-      <div class="hs-bento-grid">
-        <article class="hs-bento-card hs-card-glow">
-          <div class="hs-bento-head">
-            <div>
-              <div class="hs-eyebrow">Composable Blocks</div>
-              <h3 class="hs-h3">Diagrams Inside Diagrams</h3>
-            </div>
-            <a :href="withSiteBase('/syntax/embedded-diagrams')" class="hs-card-link">Syntax →</a>
-          </div>
-          <p class="hs-card-copy">
-            Embed a <code>sequenceDiagram</code>, <code>erDiagram</code>, or <code>json</code> tree
-            directly inside a flowchart or state node with <code>mermaid id { … }</code>.
-          </p>
-          <div
-            class="hs-bento-canvas hs-canvas-grid mermaid-diagram"
-            v-html="nestedSvgRaw"
-          />
-        </article>
-
-        <article
-          class="hs-bento-card hs-card-glow-dynamic"
-          :style="{ '--card-tint': activeSwatch.dot }"
-        >
-          <div class="hs-bento-head">
-            <div>
-              <div class="hs-eyebrow" :style="{ color: activeSwatch.dot }">CSS Custom Properties</div>
-              <h3 class="hs-h3">Re-Theme with Zero Re-Renders</h3>
-            </div>
-            <span class="hs-render-counter">
-              <span class="hs-rc-val">{{ themeRenderCalls }} render()</span>
-              <span class="hs-rc-sep" aria-hidden="true" />
-              <span class="hs-rc-swaps" :class="{ active: themeSwitches > 0 }">
-                {{ themeSwitches }} {{ themeSwitches === 1 ? 'swap' : 'swaps' }}
-              </span>
-            </span>
-          </div>
-          <p class="hs-card-copy">
-            v13 binds colors to <code>--mermaid-*</code> CSS variables so dark mode and brand tokens
-            apply instantaneously without re-running layout.
-          </p>
-          <div class="hs-sw-v3" role="group" aria-label="Color palette swatches">
-            <div class="hs-sw-v3-dots">
-              <button
-                v-for="sw in SWATCHES"
-                :key="sw.name"
-                type="button"
-                class="hs-sw-v3-dot"
-                :class="{ active: activeSwatch.name === sw.name }"
-                :style="{ '--sw': sw.dot }"
-                :title="sw.name"
-                :aria-label="sw.name"
-                @click="pickSwatch(sw)"
-              />
-            </div>
-            <div class="hs-sw-v3-readout">
-              <span class="hs-sw-v3-name">{{ activeSwatch.name }}</span>
-              <code class="hs-sw-v3-var">--mermaid-primaryColor: {{ activeSwatch.dot }}</code>
-            </div>
-          </div>
-          <div
-            class="hs-bento-canvas hs-canvas-grid mermaid-diagram"
-            :style="themeCssStyle"
-            v-html="themeSvgRaw"
-          />
-        </article>
-
-        <article class="hs-bento-card hs-bento-wide hs-card-glow">
-          <div class="hs-bento-head">
-            <div>
-              <div class="hs-eyebrow">Interactive Data Diagrams</div>
-              <h3 class="hs-h3">Paste JSON or YAML — Click Any Row to Fold</h3>
-            </div>
-            <div class="hs-wide-head-right">
-              <span class="hs-inline-hint">
-                Click <code>{{ foldFormat === 'json' ? 'runtime' : 'on' }}</code> or
-                <code>{{ foldFormat === 'json' ? 'plugins' : 'jobs' }}</code> to fold
-              </span>
-              <div class="hs-seg" role="group" aria-label="Data format">
-                <button
-                  type="button"
-                  class="hs-seg-btn"
-                  :class="{ active: foldFormat === 'json' }"
-                  @click="foldFormat = 'json'"
-                >
-                  JSON
-                </button>
-                <button
-                  type="button"
-                  class="hs-seg-btn"
-                  :class="{ active: foldFormat === 'yaml' }"
-                  @click="foldFormat = 'yaml'"
-                >
-                  YAML
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="hs-fold-split">
-            <pre class="hs-fold-code hs-fold-code-dark"><code v-html="foldHighlightedDark" /></pre>
-            <div
-              ref="foldContainerEl"
-              class="hs-bento-canvas hs-canvas-grid hs-fold-canvas mermaid-diagram"
-            />
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
     <!-- 5. TERMINAL `npx mermaid render` MOMENT                             -->
     <!-- =================================================================== -->
     <section class="hs-cli-section" aria-label="Terminal ASCII CLI">
       <div class="hs-section-header">
-        <h2 class="hs-h2">Native in Terminals, CI &amp; AI Agents</h2>
+        <h2 class="hs-h2">Diagrams in your terminal</h2>
         <p class="hs-sub">
           Built-in <code>mermaid render</code> CLI outputs deterministic SVG or character-cell
           diagrams with no headless browser.
@@ -951,6 +940,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .hs-wrap {
+  --hs-dot-grid: radial-gradient(var(--vp-c-divider) 1px, transparent 1px) 0 0 / 16px 16px;
   max-width: 1200px;
   margin: 0 auto;
   padding: 36px 24px 48px;
@@ -986,10 +976,6 @@ onBeforeUnmount(() => {
 .hs-h-kicker-ver {
   color: var(--vp-c-text-1);
   font-weight: 600;
-}
-
-.hs-h-kicker-div {
-  color: var(--vp-c-text-3);
 }
 
 .hs-h-title {
@@ -1212,7 +1198,7 @@ html:not(.dark) .hs-em-rose {
 
 .hs-svg-target :deep(svg) {
   max-width: 100%;
-  max-height: 320px;
+  max-height: 380px;
   height: auto;
 }
 
@@ -1225,7 +1211,7 @@ html:not(.dark) .hs-em-rose {
   white-space: pre;
 }
 
-/* Pixel-aligned Shiki + transparent textarea live code editor */
+/* Playground editor */
 .hs-le-scroll {
   position: relative;
   display: flex;
@@ -1249,95 +1235,6 @@ html:not(.dark) .hs-em-rose {
 .hs-le-dark {
   background: #0d1117;
   color: #e6edf3;
-}
-
-.hs-le-err-band {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 21px;
-  background: rgba(248, 81, 73, 0.16);
-  border-left: 2px solid #f85149;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.hs-le-gutter {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 16px 12px 16px 14px;
-  min-width: 40px;
-  text-align: right;
-  user-select: none;
-  flex-shrink: 0;
-}
-
-.hs-le-ln {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
-  line-height: 21px;
-  height: 21px;
-  color: #484f58;
-}
-
-.hs-le-ln.is-err {
-  color: #ff7b72;
-  font-weight: 700;
-}
-
-.hs-le-overlay {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  display: grid;
-  min-width: 0;
-}
-
-.hs-le-layer {
-  grid-area: 1 / 1;
-  margin: 0 !important;
-  padding: 16px 18px 16px 4px !important;
-  border: 0 !important;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-  font-size: 13px !important;
-  line-height: 21px !important;
-  letter-spacing: 0px !important;
-  word-spacing: 0px !important;
-  tab-size: 2 !important;
-  white-space: pre !important;
-  box-sizing: border-box !important;
-  width: 100%;
-  min-height: 100%;
-}
-
-.hs-le-pre {
-  pointer-events: none;
-  background: transparent !important;
-  color: inherit;
-  overflow: visible;
-}
-
-.hs-le-pre code {
-  font: inherit !important;
-  background: transparent !important;
-  padding: 0 !important;
-  color: inherit;
-}
-
-.hs-le-ta {
-  background: transparent !important;
-  color: transparent !important;
-  -webkit-text-fill-color: transparent;
-  caret-color: #ff3670;
-  resize: none;
-  outline: none;
-  overflow: hidden;
-}
-
-.hs-le-ta::selection {
-  background: rgba(255, 54, 112, 0.3);
 }
 
 /* Floating Studio Stage + Glass Code Card */
@@ -1364,12 +1261,9 @@ html:not(.dark) .hs-em-rose {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background-color: var(--vp-c-bg-soft);
-  background-image:
-    radial-gradient(circle at 72% 50%, rgba(255, 54, 112, 0.08), transparent 52%),
-    linear-gradient(to right, var(--vp-c-divider) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--vp-c-divider) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px, 28px 28px;
+  background:
+    radial-gradient(circle at 72% 50%, rgba(255, 54, 112, 0.06), transparent 52%),
+    var(--hs-dot-grid) var(--vp-c-bg-soft);
   overflow: hidden;
 }
 
@@ -1432,7 +1326,7 @@ html:not(.dark) .hs-em-rose {
   font-family: var(--vp-font-family-mono);
   font-size: 0.74rem;
   font-weight: 700;
-  color: #10b981;
+  color: #047857;
 }
 
 .hs-e2-body {
@@ -1442,9 +1336,9 @@ html:not(.dark) .hs-em-rose {
   align-items: stretch;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 768px) {
   .hs-e2-body {
-    grid-template-columns: 410px minmax(0, 1fr);
+    grid-template-columns: min(410px, 47%) minmax(0, 1fr);
   }
 }
 
@@ -1453,7 +1347,7 @@ html:not(.dark) .hs-em-rose {
   border: 1px solid #30363d;
   background: rgba(13, 17, 23, 0.95);
   backdrop-filter: blur(14px);
-  box-shadow: 0 22px 44px -14px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.24);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1495,14 +1389,17 @@ html:not(.dark) .hs-em-rose {
   border-top: 1px solid #21262d;
   background: rgba(22, 27, 34, 0.75);
   font-size: 0.73rem;
-  color: #8b949e;
+  color: #bbc6d3;
 }
 
-.hs-e2-card-foot code {
-  font-size: 0.71rem;
-  color: #c9d1d9;
-  background: none;
-  padding: 0;
+.hs-syntax {
+  margin-left: auto;
+  white-space: nowrap;
+  color: #8bceff;
+}
+
+.hs-syntax:hover {
+  text-decoration: underline;
 }
 
 .hs-e2-card-foot.is-err {
@@ -1512,18 +1409,84 @@ html:not(.dark) .hs-em-rose {
 
 .hs-e2-canvas {
   position: relative;
-  min-height: 368px;
-  padding: 24px 28px;
+  min-height: 350px;
+  padding: 12px 20px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--vp-c-bg) 76%, transparent);
   border: 1px solid var(--vp-c-divider);
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   overflow: auto;
 }
 
-/* 2. Architectural Spec Strip */
+/* Default SVG strokes are dark, even when the surrounding docs are dark. */
+.dark .hs-e2-canvas:has(.hs-svg-target) {
+  background: radial-gradient(#e4e4e7 1px, transparent 1px) 0 0 / 16px 16px #fff;
+}
+
+.dark .hs-e2-speed { color: #34d399; }
+
+.hs-preset-select { display: none; }
+
+@media (max-width: 767px) {
+  .hs-e2-editor {
+    flex: none;
+    min-height: 0;
+    height: 110px;
+  }
+
+  .hs-e2-canvas {
+    min-height: 0;
+    padding: 10px;
+  }
+
+  .hs-wrap {
+    padding: 10px 16px 32px;
+    gap: 44px;
+  }
+
+  .hs-h-swiss {
+    gap: 10px;
+    padding: 4px 0 0;
+  }
+
+  .hs-h-swiss-right { gap: 12px; }
+  .hs-h-swiss-right .hs-h-body { font-size: 0.94rem; line-height: 1.45; }
+  .hs-h-title { font-size: clamp(1.88rem, 9.2vw, 2.25rem); }
+  .hs-h-cmd, .hs-presets, .hs-e2-speed, .hs-e2-sep { display: none; }
+  .hs-h-cta-solid, .hs-h-cta-outline { padding: 0 12px; }
+  .hs-top-fold { gap: 18px; }
+  .hs-e2-stage { padding: 10px; gap: 10px; border-radius: 16px; }
+  .hs-e2-body { gap: 10px; }
+  .hs-preset-select {
+    display: block;
+    appearance: auto;
+    min-width: 0;
+    max-width: 48%;
+    height: 42px;
+    padding: 0 8px;
+    border-radius: 9px;
+    background: var(--vp-c-bg);
+    border: 1px solid var(--vp-c-divider);
+    font-size: 0.83rem;
+    font-weight: 600;
+  }
+  .hs-e2-pill { padding: 4px 9px; }
+  .hs-long-example .hs-e2-editor { height: 220px; }
+  .hs-e2-card-head { padding: 5px 10px; }
+  .hs-e2-card-foot { padding: 5px 10px; font-size: 0.75rem; }
+  .hs-svg-target :deep(svg) { max-height: 320px; }
+}
+
+@media (max-width: 380px) {
+  .hs-e2-card-title .hs-term-dots { display: none; }
+  .hs-e2-card-title { min-width: 0; }
+  .hs-e2-card-title code { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .hs-e2-card-head { gap: 6px; }
+}
+
+/* Performance and portability */
 .hs-s2-ledger {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1621,6 +1584,11 @@ html:not(.dark) .hs-em-rose {
 
 .hs-s2-desc code {
   font-size: 0.76rem;
+}
+
+@media (max-width: 540px) {
+  .hs-s2-ledger .hs-s2-col { border-right: none; padding: 16px 8px; }
+  .hs-s2-col:not(:last-child) { border-bottom: 1px solid var(--vp-c-divider); }
 }
 
 /* 3. Ecosystem Strip — Architectural 6×2 Hairline Bento Matrix */
@@ -1764,7 +1732,7 @@ html:not(.dark) .hs-em-rose {
   color: var(--vp-c-brand-1);
 }
 
-/* 4. "New in the v13 Engine" — 3-Card Interactive Bento */
+/* 4. "What’s new in v13" — 3-Card Interactive Bento */
 .hs-section-header {
   display: flex;
   flex-direction: column;
@@ -1878,18 +1846,11 @@ html:not(.dark) .hs-em-rose {
   padding: 16px;
   border-radius: 12px;
   border: 1px solid var(--vp-c-divider);
-  background-color: var(--vp-c-bg);
+  background: var(--hs-dot-grid) var(--vp-c-bg);
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   overflow: auto;
-}
-
-.hs-canvas-grid {
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--vp-c-divider) 60%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--vp-c-divider) 60%, transparent) 1px, transparent 1px);
-  background-size: 24px 24px;
 }
 
 .hs-bento-canvas :deep(svg) {

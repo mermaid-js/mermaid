@@ -57,6 +57,29 @@ a.edit {
    Editorial Inner Page Design
    ========================================================================== */
 
+/* Use VitePress's compact menu until the full docs navigation fits. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .VPNavBar .VPNavBarMenu,
+  .VPNavBar .VPNavBarExtra,
+  .VPNavBar .VPNavBarAppearance,
+  .VPNavBar .VPNavBarSocialLinks {
+    display: none;
+  }
+
+  .VPNavBar .VPNavBarHamburger {
+    display: flex;
+  }
+
+  .VPNav .VPNavScreen {
+    display: block;
+  }
+
+  .VPNavBar .VPNavBarSearch {
+    flex-grow: 1;
+    justify-content: end;
+  }
+}
+
 /* Seamless Navbar Title & Sidebar */
 .VPNavBar.has-sidebar .title,
 .VPNavBar.has-sidebar .VPNavBarTitle.has-sidebar {

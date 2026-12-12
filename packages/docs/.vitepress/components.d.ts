@@ -10,6 +10,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     ConfigReference: typeof import('./components/ConfigReference.vue')['default']
     Contributors: typeof import('./components/Contributors.vue')['default']
+    DiagramGallery: typeof import('./components/DiagramGallery.vue')['default']
     EditorSelectionModal: typeof import('./components/EditorSelectionModal.vue')['default']
     HomePage: typeof import('./components/HomePage.vue')['default']
     HomeShowcase: typeof import('./components/HomeShowcase.vue')['default']

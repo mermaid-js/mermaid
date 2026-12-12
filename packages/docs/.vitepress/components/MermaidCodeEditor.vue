@@ -120,7 +120,7 @@ onMounted(async () => {
     '&': {
       backgroundColor: 'transparent',
       color: 'inherit',
-      fontSize: props.variant === 'stage' ? '0.82rem' : '14px',
+      fontSize: props.variant === 'stage' ? 'clamp(13px, 1.2vw, 15px)' : '14px',
       fontFamily: 'var(--vp-font-family-mono)',
     },
     '.cm-scroller': {
@@ -129,7 +129,7 @@ onMounted(async () => {
       overflow: 'auto',
     },
     '.cm-content': {
-      padding: props.variant === 'stage' ? '14px 16px' : '20px 24px 32px',
+      padding: props.variant === 'stage' ? '10px clamp(6px, 1.2vw, 16px)' : '20px 24px 32px',
       caretColor: 'var(--vp-c-brand-1)',
     },
     '.cm-line': {
@@ -253,7 +253,7 @@ onUnmounted(() => {
 
 .mmd-cm-stage {
   height: 100%;
-  min-height: 280px;
+  min-height: 0;
   color: #e6edf3;
 }
 

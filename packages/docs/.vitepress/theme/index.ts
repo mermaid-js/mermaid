@@ -29,13 +29,12 @@ export default {
     });
   },
   enhanceApp({ app, router, siteData }: EnhanceAppContext) {
-    if (typeof window !== 'undefined') {
-      void initPlausible();
-    }
-
     // register global components
     app.component('Mermaid', Mermaid);
     app.component('Contributors', Contributors);
+
+    if (typeof window === 'undefined') return;
+    void initPlausible();
 
     router.onBeforeRouteChange = (to) => {
       try {
