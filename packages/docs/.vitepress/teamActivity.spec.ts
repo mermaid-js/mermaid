@@ -17,6 +17,31 @@ describe('homepage team activity', () => {
     }
   );
 
+  it('orders each team by all-time commit rank while keeping the creator first', () => {
+    const creator = { ...member, github: 'knsv' };
+    const recent = { ...member, github: 'recent', lastActive: '2026-10-21' };
+    const active = { ...recent, github: 'active' };
+    const former = { ...member, github: 'Former' };
+    const roster = [recent, member, creator, active, former];
+    const ranked = ['former', 'active', 'unlisted', 'recent', 'example', 'knsv'];
+
+    expect(splitTeam(roster, now, '', ranked)).toEqual({
+      coreTeam: [creator, active, recent],
+      emeritusTeam: [former, member],
+    });
+    expect(roster).toEqual([recent, member, creator, active, former]);
+  });
+
+  it('keeps members missing from GitHub at the end in roster order', () => {
+    const other = { ...member, github: 'other' };
+    const ranked = { ...member, github: 'ranked' };
+    expect(splitTeam([member, other, ranked], now, '', ['ranked']).emeritusTeam).toEqual([
+      ranked,
+      member,
+      other,
+    ]);
+  });
+
   it('includes the two-year anniversary and excludes the preceding day without Git history', () => {
     const other = { ...member, github: 'other', lastActive: '2024-12-11' };
     expect(splitTeam([member, other], now, '')).toEqual({

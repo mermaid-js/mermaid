@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 // Adapted from https://github.dev/vitest-dev/vitest/blob/991ff33ab717caee85ef6cbe1c16dc514186b4cc/scripts/update-contributors.ts#L6
 
 import { existsSync } from 'node:fs';
@@ -7,8 +6,19 @@ import { teamMembers } from '../teamMembers.js';
 
 const pathContributors = new URL('../contributor-names.json', import.meta.url);
 
+function isContributor(value: unknown): value is { login: string; contributions: number } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'login' in value &&
+    typeof value.login === 'string' &&
+    'contributions' in value &&
+    typeof value.contributions === 'number'
+  );
+}
+
 async function fetchContributors() {
-  const names = new Set<string>();
+  const commits = new Map<string, number>();
   for (let page = 1; ; page++) {
     const response = await fetch(
       `https://api.github.com/repos/mermaid-js/mermaid/contributors?per_page=100&page=${page}`
@@ -16,14 +26,18 @@ async function fetchContributors() {
     if (!response.ok) {
       throw new Error(`GitHub contributors page ${page} returned ${response.status}`);
     }
-    const data: { login: string }[] = await response.json();
-    for (const { login } of data) {
+    const data: unknown = await response.json();
+    if (!Array.isArray(data) || !data.every(isContributor)) {
+      throw new Error(`Invalid contributor data on GitHub page ${page}`);
+    }
+    for (const { login, contributions } of data) {
       if (!login.includes('[bot]')) {
-        names.add(login);
+        commits.set(login, contributions);
       }
     }
     if (data.length < 100) {
-      return [...names];
+      // Keep the names-only cache in descending order of all-time GitHub commits.
+      return [...commits].sort((a, b) => b[1] - a[1]).map(([login]) => login);
     }
   }
 }
@@ -32,8 +46,12 @@ async function generate() {
   const team = teamMembers.map((member) => member.github);
   if (existsSync(pathContributors)) {
     // Refresh the old team-only development cache once.
-    const cached: string[] = JSON.parse(await readFile(pathContributors, 'utf8'));
-    if (cached.some((name) => !team.includes(name))) {
+    const cached: unknown = JSON.parse(await readFile(pathContributors, 'utf8'));
+    if (
+      Array.isArray(cached) &&
+      cached.every((name): name is string => typeof name === 'string') &&
+      cached.some((name) => !team.includes(name))
+    ) {
       return;
     }
   }

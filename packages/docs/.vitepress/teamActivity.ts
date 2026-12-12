@@ -8,7 +8,12 @@ const pacificDate = new Intl.DateTimeFormat('sv-SE', {
   day: '2-digit',
 });
 
-export function splitTeam(roster: TeamMember[], now: Date, history: string) {
+export function splitTeam(
+  roster: readonly TeamMember[],
+  now: Date,
+  history: string,
+  contributorsByCommits: readonly string[] = []
+): { coreTeam: TeamMember[]; emeritusTeam: TeamMember[] } {
   const today = pacificDate.format(now);
   const cutoff = new Date(today);
   const month = cutoff.getUTCMonth();
@@ -38,7 +43,12 @@ export function splitTeam(roster: TeamMember[], now: Date, history: string) {
 
   const coreTeam: TeamMember[] = [];
   const emeritusTeam: TeamMember[] = [];
-  for (const member of roster) {
+  // The two-year window controls membership only. GitHub ranks authors across
+  // their entire history, including commits made under different names.
+  const ranks = new Map(contributorsByCommits.map((login, index) => [login.toLowerCase(), index]));
+  const rank = (member: TeamMember) =>
+    ranks.get(member.github.toLowerCase()) ?? contributorsByCommits.length;
+  for (const member of [...roster].sort((a, b) => rank(a) - rank(b))) {
     // Mermaid's creator always leads the core team, regardless of recent activity.
     if (member.github.toLowerCase() === 'knsv') {
       coreTeam.unshift(member);

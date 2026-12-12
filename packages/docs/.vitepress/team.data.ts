@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { defineLoader } from 'vitepress';
+import contributorsByCommits from './contributor-names.json' with { type: 'json' };
 import { activityYears, splitTeam } from './teamActivity.js';
 import { teamMembers } from './teamMembers.js';
 
@@ -37,9 +38,9 @@ function readHistory(now: Date) {
 }
 
 export default defineLoader({
-  watch: ['./teamMembers.ts'],
+  watch: ['./teamMembers.ts', './contributor-names.json'],
   load() {
     const now = new Date();
-    return splitTeam(teamMembers, now, readHistory(now));
+    return splitTeam(teamMembers, now, readHistory(now), contributorsByCommits);
   },
 });
