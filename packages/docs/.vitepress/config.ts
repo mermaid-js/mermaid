@@ -84,11 +84,12 @@ export default defineConfig({
       },
       text: 'Edit this page on GitHub',
     },
+    sidebarMenuLabel: 'Documentation',
     sidebar: {
       '/': sidebarAll(),
     },
     outline: {
-      level: 'deep',
+      level: [2, 3],
     },
     socialLinks: [
       { icon: 'github', link: 'https://github.com/mermaid-js/mermaid' },
@@ -110,16 +111,24 @@ export default defineConfig({
 function nav() {
   const baseNav = [
     { text: 'Quickstart', link: '/intro/', activeMatch: '/intro/(index.html)?$' },
-    { text: 'Install & API', link: '/config/usage', activeMatch: '/config/' },
-    { text: 'Syntax', link: '/intro/syntax-reference', activeMatch: '/syntax/|/intro/syntax-reference' },
+    {
+      text: 'Install & API',
+      link: '/config/usage',
+      activeMatch: '/config/(?!editors|migration)|/syntax/grid-layout',
+    },
+    {
+      text: 'Syntax',
+      link: '/intro/syntax-reference',
+      activeMatch: '/syntax/(?!grid-layout)|/intro/(syntax-reference|common-label-handling)|/agentflow/',
+    },
     {
       text: 'Integrations',
       link: '/ecosystem/integrations-community',
-      activeMatch: '/ecosystem/',
+      activeMatch: '/ecosystem/|/config/editors',
     },
     {
       text: 'Community',
-      activeMatch: '/community/',
+      activeMatch: '/community/|/adding-new-shape',
       items: [
         { text: 'Contributing', link: '/community/contributing' },
         { text: 'Meet the team', link: '/#meet-the-team' },
@@ -128,6 +137,7 @@ function nav() {
     },
     {
       text: `v${packageJson.version.replace(/-.*$/, '')}`,
+      activeMatch: '/v13/|/news/|/config/migration',
       items: [
         {
           text: 'v12 vs v13',
@@ -158,11 +168,15 @@ function nav() {
   return withConditionalHomeNav(baseNav, getDocsHostname());
 }
 
+function section(icon: string, title: string) {
+  return `<span aria-hidden="true" class="mdi mdi-${icon}"></span>${title}`;
+}
+
 function sidebarAll() {
   return [
     {
-      text: '📔 Getting Started',
-      collapsed: false,
+      text: section('book-open-page-variant-outline', 'Getting started'),
+      collapsed: true,
       items: [
         { text: 'Quickstart', link: '/intro/' },
         { text: 'Syntax Basics', link: '/intro/syntax-reference' },
@@ -172,13 +186,12 @@ function sidebarAll() {
           link: '/syntax/embedded-diagrams',
         },
         { text: 'Examples Gallery', link: '/syntax/all-examples' },
-        { text: 'v12 vs v13 Live', link: '/v13/' },
       ],
     },
-    ...sidebarConfig(),
     ...sidebarSyntax(),
-    ...sidebarAgentflow(),
+    ...sidebarConfig(),
     ...sidebarEcosystem(),
+    ...sidebarAgentflow(),
     ...sidebarCommunity(),
     ...sidebarNews(),
   ];
@@ -187,8 +200,8 @@ function sidebarAll() {
 function sidebarSyntax() {
   return [
     {
-      text: '📊 Diagram Syntax',
-      collapsed: false,
+      text: '<span aria-hidden="true" class="mdi mdi-chart-tree" data-diagrams></span>Diagram syntax',
+      collapsed: true,
       items: [
         // Top 5 most popular diagrams
         syntaxItem('Flowchart', 'flowchart'),
@@ -196,36 +209,41 @@ function sidebarSyntax() {
         syntaxItem('Class Diagram', 'classDiagram'),
         syntaxItem('State Diagram', 'stateDiagram'),
         syntaxItem('Entity Relationship Diagram', 'entityRelationshipDiagram'),
-        // Remaining diagrams (A–Z)
-        syntaxItem('Agentflow', 'agentflow'),
-        syntaxItem('Architecture', 'architecture'),
-        syntaxItem('Block Diagram', 'block'),
-        syntaxItem('C4 Diagram', 'c4'),
-        syntaxItem('Cynefin', 'cynefin'),
-        syntaxItem('Event Modeling', 'eventmodeling'),
-        syntaxItem('Gantt', 'gantt'),
-        syntaxItem('GitGraph (Git) Diagram', 'gitgraph'),
-        syntaxItem('Ishikawa', 'ishikawa'),
-        { text: 'JSON & YAML <span class="VPBadge tip">New</span>', link: '/syntax/json' },
-        syntaxItem('Kanban', 'kanban'),
-        syntaxItem('Mindmaps', 'mindmap'),
-        syntaxItem('Packet', 'packet'),
-        syntaxItem('Pie Chart', 'pie'),
-        syntaxItem('Quadrant Chart', 'quadrantChart'),
-        syntaxItem('Radar', 'radar'),
-        syntaxItem('Railroad', 'railroad'),
-        syntaxItem('Requirement Diagram', 'requirementDiagram'),
-        syntaxItem('Sankey', 'sankey'),
-        syntaxItem('Swimlanes Diagram', 'swimlanes'),
-        syntaxItem('Timeline', 'timeline'),
-        syntaxItem('Treemap', 'treemap'),
-        syntaxItem('TreeView', 'treeView'),
-        syntaxItem('Use Case Diagram', 'usecase'),
-        syntaxItem('User Journey', 'userJourney'),
-        syntaxItem('Venn', 'venn'),
-        syntaxItem('Wardley', 'wardley'),
-        syntaxItem('XY Chart', 'xyChart'),
-        syntaxItem('ZenUML', 'zenuml'),
+        {
+          text: 'More diagrams (A–Z)',
+          collapsed: true,
+          items: [
+            syntaxItem('Agentflow', 'agentflow'),
+            syntaxItem('Architecture', 'architecture'),
+            syntaxItem('Block Diagram', 'block'),
+            syntaxItem('C4 Diagram', 'c4'),
+            syntaxItem('Cynefin', 'cynefin'),
+            syntaxItem('Event Modeling', 'eventmodeling'),
+            syntaxItem('Gantt', 'gantt'),
+            syntaxItem('GitGraph (Git) Diagram', 'gitgraph'),
+            syntaxItem('Ishikawa', 'ishikawa'),
+            { text: 'JSON & YAML <span class="VPBadge tip">New</span>', link: '/syntax/json' },
+            syntaxItem('Kanban', 'kanban'),
+            syntaxItem('Mindmaps', 'mindmap'),
+            syntaxItem('Packet', 'packet'),
+            syntaxItem('Pie Chart', 'pie'),
+            syntaxItem('Quadrant Chart', 'quadrantChart'),
+            syntaxItem('Radar', 'radar'),
+            syntaxItem('Railroad', 'railroad'),
+            syntaxItem('Requirement Diagram', 'requirementDiagram'),
+            syntaxItem('Sankey', 'sankey'),
+            syntaxItem('Swimlanes Diagram', 'swimlanes'),
+            syntaxItem('Timeline', 'timeline'),
+            syntaxItem('Treemap', 'treemap'),
+            syntaxItem('TreeView', 'treeView'),
+            syntaxItem('Use Case Diagram', 'usecase'),
+            syntaxItem('User Journey', 'userJourney'),
+            syntaxItem('Venn', 'venn'),
+            syntaxItem('Wardley', 'wardley'),
+            syntaxItem('XY Chart', 'xyChart'),
+            syntaxItem('ZenUML', 'zenuml'),
+          ],
+        },
       ],
     },
   ];
@@ -234,7 +252,7 @@ function sidebarSyntax() {
 function sidebarAgentflow() {
   return [
     {
-      text: '🤖 Agentflow Semantics',
+      text: section('robot-outline', 'Agentflow'),
       collapsed: true,
       items: [
         { text: 'Overview', link: '/agentflow/' },
@@ -285,20 +303,24 @@ function syntaxItem(text: string, page: string) {
 function sidebarConfig() {
   return [
     {
-      text: '⚙️ Integrating Mermaid',
-      collapsed: false,
+      text: section('code-tags', 'Install & API'),
+      collapsed: true,
       items: [
-        { text: 'Install & JS API', link: '/config/usage' },
+        { text: 'Install & API', link: '/config/usage' },
+        { text: 'CLI', link: '/config/mermaidCLI' },
+        { text: 'Packages & Bundles', link: '/config/packages' },
+      ],
+    },
+    {
+      text: section('tune-variant', 'Customization'),
+      collapsed: true,
+      items: [
         { text: 'Plugins & Layouts', link: '/config/plugins' },
         { text: 'Grid Layout', link: '/syntax/grid-layout' },
         { text: 'TeX Math', link: '/config/math' },
-        { text: 'Packages & Bundles', link: '/config/packages' },
         { text: 'Configuration', link: '/config/configuration' },
         { text: 'Configuration Reference', link: '/config/schema-docs/config' },
         { text: 'Themes & Fonts', link: '/config/theming' },
-        { text: 'CLI', link: '/config/mermaidCLI' },
-        { text: 'Editor Tooling', link: '/config/editors' },
-        { text: 'Migrating from v12', link: '/config/migration' },
       ],
     },
   ];
@@ -307,9 +329,10 @@ function sidebarConfig() {
 function sidebarEcosystem() {
   return [
     {
-      text: '📚 Ecosystem',
+      text: section('puzzle-outline', 'Integrations'),
       collapsed: true,
       items: [
+        { text: 'Editor Tooling', link: '/config/editors' },
         { text: 'Community Integrations', link: '/ecosystem/integrations-community' },
         { text: 'Mermaid Chart', link: '/ecosystem/mermaid-chart' },
       ],
@@ -320,7 +343,7 @@ function sidebarEcosystem() {
 function sidebarCommunity() {
   return [
     {
-      text: '🙌 Contributing',
+      text: section('account-group-outline', 'Community'),
       collapsed: true,
       items: [
         { text: 'Meet the team', link: '/#meet-the-team' },
@@ -342,9 +365,11 @@ function sidebarCommunity() {
 function sidebarNews() {
   return [
     {
-      text: '📰 Latest News',
+      text: section('tag-outline', 'Releases'),
       collapsed: true,
       items: [
+        { text: 'v12 vs v13', link: '/v13/' },
+        { text: 'Migrating from v12', link: '/config/migration' },
         { text: 'Announcements', link: '/news/announcements' },
         { text: 'Blog', link: '/news/blog' },
       ],

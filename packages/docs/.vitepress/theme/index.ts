@@ -8,6 +8,7 @@ import './custom.css';
 import Mermaid from './Mermaid.vue';
 import OssHomeHeroNameClipApplier from './OssHomeHeroNameClipApplier.js';
 import { getRedirect } from './redirect.js';
+import SidebarTools from './SidebarTools.vue';
 import Tooltip from './Tooltip.vue';
 // @ts-ignore Type not available
 import 'uno.css';
@@ -23,6 +24,7 @@ export default {
     return h(Theme.Layout, null, {
       'home-features-after': () => h(HomePage),
       'home-hero-after': () => h(OssHomeHeroNameClipApplier),
+      'sidebar-nav-before': () => h(SidebarTools),
       'doc-before': () => h(TopBar),
       'layout-bottom': () => h(Tooltip),
       'layout-top': () => h(EditorSelectionModal),

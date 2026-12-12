@@ -691,6 +691,8 @@ async function copyItem(item: ConfigItem) {
 }
 
 .cr-key-group {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -736,6 +738,7 @@ async function copyItem(item: ConfigItem) {
 }
 
 .cr-default {
+  max-width: 100%;
   background: var(--vp-c-bg-soft);
   border: 1px solid var(--vp-c-divider);
   color: var(--vp-c-text-1);

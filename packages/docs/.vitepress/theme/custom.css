@@ -80,6 +80,18 @@ a.edit {
   }
 }
 
+/* Leave room for the sidebar before exposing the full row of social links. */
+@media (min-width: 1280px) and (max-width: 1359px) {
+  .VPNavBar.has-sidebar .VPNavBarAppearance,
+  .VPNavBar.has-sidebar .VPNavBarSocialLinks {
+    display: none;
+  }
+
+  .VPNavBar.has-sidebar .VPNavBarExtra {
+    display: block;
+  }
+}
+
 /* Seamless Navbar Title & Sidebar */
 .VPNavBar.has-sidebar .title,
 .VPNavBar.has-sidebar .VPNavBarTitle.has-sidebar {
@@ -119,22 +131,43 @@ a.edit {
   background: color-mix(in srgb, var(--vp-c-text-2) 55%, transparent);
 }
 
-.VPSidebarItem.level-0 {
-  padding-bottom: 14px !important;
+.VPSidebar .VPSidebarItem.level-0 {
+  padding-bottom: 9px;
 }
 
 .VPSidebarItem.level-0 > .item > .text {
-  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.86rem;
   font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--vp-c-text-1);
   padding: 4px 0;
 }
 
+.VPSidebarItem.level-0 > .item .mdi {
+  color: var(--vp-c-text-2);
+  font-size: 18px;
+  font-weight: normal;
+}
+
+.VPSidebarItem.level-0.has-active > .item .mdi {
+  color: var(--vp-c-brand-1);
+}
+
+.VPSidebarItem.level-0 > .items {
+  margin: 4px 0 6px;
+}
+
+.VPSidebarItem.level-1.collapsible > .item {
+  padding-left: 10px;
+}
+
 .VPSidebarItem.level-1 .link,
 .VPSidebarItem.level-2 .link {
   border-radius: 7px;
-  padding: 1px 10px;
+  padding: 3px 10px;
   margin: 0;
   transition: background-color 0.15s, color 0.15s;
 }
@@ -192,6 +225,33 @@ html.dark .VPSidebarItem.is-active > .item > .link {
   color: #ff6b9d;
 }
 
+/* Keep the full list of sections visible. Follow the reader into one subsection at a time. */
+.VPDocAsideOutline .VPDocOutlineItem.nested:not(:has(.active)),
+.VPLocalNavOutlineDropdown .outline > ul ul {
+  display: none;
+}
+
+.VPDocAsideOutline .outline-link.active + .VPDocOutlineItem.nested {
+  display: block;
+}
+
+.VPDocAsideOutline .VPDocOutlineItem.nested {
+  padding: 0 0 0 12px;
+}
+
+.VPDocAsideOutline .VPDocOutlineItem .outline-link,
+.VPLocalNavOutlineDropdown .outline .outline-link {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  padding-block: 6px;
+}
+
+.VPDocAsideOutline .VPDocOutlineItem .outline-link.active {
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+
 /* Editorial Reading Measure & Typography */
 .VPDoc.has-aside .content-container {
   max-width: 740px;
@@ -225,6 +285,11 @@ html.dark .VPSidebarItem.is-active > .item > .link {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
+.vp-doc :not(pre) > code {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
 /* Soft Tinted Callouts */
 .vp-doc .custom-block {
   border-radius: 12px;
@@ -240,12 +305,13 @@ html.dark .VPSidebarItem.is-active > .item > .link {
 
 /* Soft Borderless Tables */
 .vp-doc table {
-  display: table;
-  width: 100%;
+  display: block;
+  max-width: 100%;
+  width: fit-content;
   border-collapse: separate;
   border-spacing: 0;
   border-radius: 10px;
-  overflow: hidden;
+  overflow-x: auto;
   border: 1px solid var(--vp-c-divider);
 }
 
@@ -300,7 +366,8 @@ html.dark .mmd-example {
 
 .mmd-example-stage {
   padding: 28px 24px;
-  background: var(--vp-c-bg);
+  background: radial-gradient(var(--vp-c-divider) 1px, transparent 1px) 0 0 / 16px 16px
+    var(--vp-c-bg);
   overflow-x: auto;
 }
 
@@ -308,6 +375,9 @@ html.dark .mmd-example {
   width: 100%;
   display: flex;
   justify-content: center;
+  align-items: center;
+  /* Keep short examples from collapsing above an outline link as they load. */
+  min-height: min(150px, 22vw);
 }
 
 .mmd-example-stage .mermaid-diagram > svg {
