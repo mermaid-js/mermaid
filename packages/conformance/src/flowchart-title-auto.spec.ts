@@ -88,7 +88,7 @@ describe('flowchart groupTitlePosition: auto (D899)', () => {
       shipping: 'bottom-center',
       returns: 'bottom-center',
     });
-    // `checks` is cleared inside the top-left band by the D909 fallback, so it never steps;
+    // `checks` is cleared inside the top-left band by the D917 fallback, so it never steps;
     // `shipping` has no clear top place and moves down; `returns` fills its frame and skips.
     expect(layouts.map((l) => given(l).checks)).toEqual([
       'top-left',

@@ -115,7 +115,7 @@ describe.each(SUBJECTS)('$type groupTitlePosition', ({ type, name, ids, centred 
     expect(middle.warnings).toEqual([]);
     // Unset, the engine keeps a title no route crosses in the middle; the D850 pass slides a
     // crossed one along its band (the agentflow reporter here). Keep the centring regression for
-    // the titles it does not slide, and the D909 invariant plus the frame bounds for all of them.
+    // the titles it does not slide, and the D917 invariant plus the frame bounds for all of them.
     expect(titleCrossings(middle.layouts[0]!.graph, middle.layouts[0]!.model)).toEqual([]);
     for (const id of centred) {
       expect(middle.titles.get(id)!.across, `${id} centred`).toBeCloseTo(0.5, 1);
@@ -314,7 +314,7 @@ describe('agentflow auto and a collapsed flow', () => {
   it.each(COLLAPSED)('has no route through a title under auto: %s', async (name) => {
     const source = await read(name);
     const plain = await render('agentflow', source);
-    // The D850/D909 pass slides a crossed title along its band, so the plain layout has no
+    // The D850/D917 pass slides a crossed title along its band, so the plain layout has no
     // crossing either. Every top step of agentflow's ladder searches the same band and centre
     // range as the fallback, so no auto step can clear a title the fallback leaves crossed.
     const plainDrawn = plain.layouts[0]!;
