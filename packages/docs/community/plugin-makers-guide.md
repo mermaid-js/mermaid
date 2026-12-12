@@ -14,9 +14,9 @@ For how a render moves through the code, read [architecture.md](./architecture.m
 
 | Kind | What it adds | Contract type | Registered with |
 | --- | --- | --- | --- |
-| Diagram plugin | A new diagram type: its detector, parser, layout and renderer | `DiagramPlugin<M, L>` | `registerExternalDiagrams` |
-| Layout engine | A new way to place the nodes and route the edges of graph diagrams | `LayoutEngine`, wrapped in a `LayoutLoader` | `registerLayoutLoaders` |
-| Extension plugin | Behaviour for every diagram type: drawing math or icons in labels, sketching outlines, binding click handlers, reading the layout | `ExtensionPlugin` | `registerExternalDiagrams` |
+| Diagram plugin | A new diagram type: its detector, parser, layout and renderer | `DiagramPlugin<M, L>` | `registerPlugins` |
+| Layout engine | A new way to place the nodes and route the edges of graph diagrams | `LayoutEngine`, wrapped in a `LayoutLoader` | `registerPlugins` (or v12's `registerLayoutLoaders`) |
+| Extension plugin | Behaviour for every diagram type: drawing math or icons in labels, sketching outlines, binding click handlers, reading the layout | `ExtensionPlugin` | `registerPlugins` |
 
 The types are exported from two packages:
 
@@ -258,26 +258,35 @@ Registration happens on one API object: the default `mermaid` export, or an obje
 ```ts
 import mermaid, { createMermaid } from 'mermaid';
 
-// Diagrams and extensions. Resolves when extensions are active.
-await mermaid.registerExternalDiagrams([myDiagram, myExtension]);
-
-// Layout engines. Synchronous: the engines load later.
-mermaid.registerLayoutLoaders(myLayoutLoaders);
+// Diagrams, extensions and layouts. Resolves when extensions are active; engines load later.
+await mermaid.registerPlugins([myDiagram, myExtension, myLayoutLoaders]);
 
 // A separate API object with its own registry and config.
 const other = createMermaid();
 ```
 
-`registerExternalDiagrams(diagrams, options?)` accepts four shapes, typed as `ExternalDiagram`:
+`registerPlugins(plugins, options?)` accepts these shapes, typed as `MermaidPlugin`, and a layout package's `LayoutLoader[]` as one item:
 
-| Shape | How Mermaid recognises it | When its code loads |
+| Shape | How Mermaid recognises it untagged | When its code loads |
 | --- | --- | --- |
-| A `DiagramPlugin` object | It has `parse` or `render` | It is already loaded |
-| A `LazyDiagram`: `{ id, detector, loader, formats? }` | It has `detector` and `loader` | `loader()` runs on the first render of that type |
+| A `DiagramPlugin` object | It has `detector`, `parse`, `render` or `layoutKind` | It is already loaded |
+| A `LazyDiagram`: `{ id, detector, loader, formats? }` | It has `loader` and an `id` | `loader()` runs on the first render of that type |
+| A `LayoutLoader`: `{ name, loader, config?, extension?, supports? }` | It has `name` and `loader` and no `id` | When a diagram names the layout |
 | An `ExtensionPlugin` object | None of the above and no `manifest` | It is already loaded |
 | A `ManifestPlugin`: `{ manifest, load, detector?, loadAscii?, config?, extension? }` | It has `manifest` | A diagram loads on first use, an extension at registration, a layout when a diagram names it |
 
-The options are `lazyLoad` (default `true`; with `false`, lazy diagrams load during registration) and `replace` (default `false`; with `true`, a plugin may take over a first-party id or type).
+Tag a plugin with its kind so Mermaid checks it as that kind instead of guessing from its members (D920). `defineDiagram` (for a `DiagramPlugin` or a `LazyDiagram`) and `defineExtension` from `@mermaid-js/core` return the plugin tagged; a layout loader takes `kind: 'layout'`. A tagged plugin that does not meet its kind's contract, or an unknown kind, throws `TypeError` at registration. An untagged object with any diagram member is held to the diagram contract, so a diagram that forgets its detector throws instead of registering as an extension that never runs. The helpers copy the plugin's own properties, so pass a plain object: methods defined on a class, and getters, are not copied.
+
+```ts
+import { defineDiagram, defineExtension } from '@mermaid-js/core';
+
+export const box = defineDiagram({ id: 'box', detector, loader: () => import('./entry.js') });
+export const budget = defineExtension({ id: 'node-budget', postLayout });
+```
+
+The options are `lazyLoad` (default `true`; with `false`, lazy diagrams load during registration) and `replace` (default `false`; with `true`, a diagram may take over a first-party id or type). Both apply to diagrams only.
+
+v12's `registerExternalDiagrams` still works for diagrams and throws `TypeError` naming `registerPlugins` for an extension or a layout; `registerLayoutLoaders` still takes `LayoutLoader[]`.
 
 `createMermaid()` from `mermaid` takes no arguments. `createMermaid({ diagrams })` from `mermaid-slim` takes the first-party diagrams to include, as plugin objects or loaders, so that an application only installs the diagram packages it needs. Third-party diagrams, extensions and layouts are registered with the two functions above in both cases.
 
@@ -286,7 +295,7 @@ The options are `lazyLoad` (default `true`; with `false`, lazy diagrams load dur
 A lazy diagram ships two things: a small detector that is loaded with the page, and a loader for the rest.
 
 ```ts
-await mermaid.registerExternalDiagrams([
+await mermaid.registerPlugins([
   {
     id: 'hello',
     detector: (text) => /^\s*hello\b/.test(text),
@@ -355,7 +364,7 @@ The CDN build (`mermaid.min.js` and `mermaid.esm.min.mjs`) has one extra way in,
 </script>
 ```
 
-Each entry is anything `registerExternalDiagrams` accepts, plus a `package` field with the plugin's npm package name. The name decides the detection and hook order, so that a page orders plugins the same way an npm install does. An entry without `package` still registers, with a console warning. A layout package pushes `{ kind: 'layout', package, names, loader, config?, extension?, supports? }`. A bad entry is skipped with a `PLUGIN_SKIPPED` warning on the next render. A draw waits up to five seconds for a registration that is still in progress, then renders without it and adds a `PLUGIN_DISCOVERY_FAILED` warning. See [`packages/mermaid/src/plugin-queue.ts`](../../mermaid/src/plugin-queue.ts).
+Each entry is anything `registerPlugins` accepts, plus a `package` field with the plugin's npm package name. The name decides the detection and hook order, so that a page orders plugins the same way an npm install does. An entry without `package` still registers, with a console warning. A layout package pushes `{ kind: 'layout', package, names, loader, config?, extension?, supports? }`. A bad entry is skipped with a `PLUGIN_SKIPPED` warning on the next render. A draw waits up to five seconds for a registration that is still in progress, then renders without it and adds a `PLUGIN_DISCOVERY_FAILED` warning. See [`packages/mermaid/src/plugin-queue.ts`](../../mermaid/src/plugin-queue.ts).
 
 The npm build does not read the queue. There you register in code.
 
@@ -451,7 +460,7 @@ Use it:
 import mermaid from 'mermaid';
 import { nodeBudget } from './node-budget.js';
 
-await mermaid.registerExternalDiagrams([nodeBudget]);
+await mermaid.registerPlugins([nodeBudget]);
 
 const result = await mermaid.render(
   'd1',
@@ -547,7 +556,7 @@ export const hello: DiagramPlugin<HelloModel, HelloLayout> = {
 };
 ```
 
-After `await mermaid.registerExternalDiagrams([hello])`:
+After `await mermaid.registerPlugins([hello])`:
 
 - `mermaid.detectType('hello World')` returns `'hello'`.
 - `await mermaid.render('h', 'hello World')` resolves with an SVG that holds `<text …>World</text>`.
@@ -571,7 +580,7 @@ const withMax = (max: number): string => `---\nconfig:\n  nodeBudget:\n    max: 
 async function api() {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([nodeBudget]);
+  await m.registerPlugins([nodeBudget]);
   return m;
 }
 
@@ -692,4 +701,4 @@ These are things a plugin cannot do with the contract as it is. Each is a fact a
 - The SVG string can hold no HTML. A plugin that needs HTML puts it into the mounted DOM in `afterMount` and is responsible for sanitizing it.
 - Not every diagram type hands its text to label layout, so `label` and `inline` providers do not see all text. Gitgraph, info, JSON, YAML and treeView diagrams draw their text themselves and ask no provider. Several other types draw some of their text themselves.
 
-**If you know v12:** `registerExternalDiagrams` and `registerLayoutLoaders` keep their names, and a v12-style `{ id, detector, loader }` entry still registers. What a loader returns is different: a `DiagramPlugin` object with `parse`, `layout` and `render` as pure functions, not a `db`, a `renderer` and a `styles` function. A layout is a function from a measured graph to positions, and no longer receives an SVG element.
+**If you know v12:** `registerExternalDiagrams` and `registerLayoutLoaders` keep their names and v12 meanings (`registerPlugins` takes diagrams, extensions and layouts in one call), and a v12-style `{ id, detector, loader }` entry still registers. What a loader returns is different: a `DiagramPlugin` object with `parse`, `layout` and `render` as pure functions, not a `db`, a `renderer` and a `styles` function. A layout is a function from a measured graph to positions, and no longer receives an SVG element.

@@ -32,7 +32,7 @@ Installing the plugin does not turn it on. Register it before the first render:
 import mermaid from 'mermaid';
 import { icons } from '@mermaid-js/plugin-icons';
 
-await mermaid.registerExternalDiagrams([icons]);
+await mermaid.registerPlugins([icons]);
 ```
 
 A Node app that uses `@mermaid-js/plugin-autoload` can leave the line out: `await autoload(mermaid)`

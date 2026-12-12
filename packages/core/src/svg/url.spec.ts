@@ -87,6 +87,26 @@ describe('checkUrl at strict and loose security levels', () => {
     expect(checkUrl('https://example.com', { linkSchemes: ['tel'] })).toBeUndefined();
     expect(checkUrl('javascript:alert(1)', { linkSchemes: ['tel'] })).toBeUndefined();
   });
+
+  it('unconditionally refuses javascript, vbscript, data, and file even if listed in linkSchemes', () => {
+    const forbidden: [string, string][] = [
+      ['javascript', 'javascript:alert(1)'],
+      ['javascript', 'JAVASCRIPT:alert(1)'],
+      ['javascript', '&#106;avascript:alert(1)'],
+      ['vbscript', 'vbscript:msgbox(1)'],
+      ['data', 'data:text/html,<script>alert(1)</script>'],
+      ['data', 'data:text/plain,hello'],
+      ['file', 'file:///etc/passwd'],
+    ];
+    for (const [scheme, url] of forbidden) {
+      const { warnings, warn } = collect();
+      expect(
+        checkUrl(url, { linkSchemes: [scheme, scheme.toUpperCase()], warn }),
+        url
+      ).toBeUndefined();
+      expect(warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+    }
+  });
 });
 
 describe('checkUrl at the stricter security level', () => {

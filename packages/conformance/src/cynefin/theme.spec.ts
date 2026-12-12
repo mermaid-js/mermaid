@@ -16,16 +16,10 @@
  *   forest had literals of its own.
  */
 import { cynefin } from '@mermaid-js/diagram-cynefin';
-import {
-  THEME_NAMES,
-  createTheme,
-  loadTheme,
-  type Theme,
-  type ThemeName,
-} from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, type Theme, type ThemeName } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { hex } from '../hex.ts';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
@@ -438,9 +432,9 @@ const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries([
 ]);
 
 /** Themes v12 gives a cynefin block of their own (the classic family). */
-const CLASSIC = ['default', 'base', 'dark', 'forest', 'neutral'];
-const V12_UNTHEMED = THEME_NAMES.filter((n) => !CLASSIC.includes(n));
-const DARK_THEMES = ['dark', 'neo-dark', 'redux-dark', 'redux-dark-color'];
+const CLASSIC = ['classic', 'base', 'classic-dark', 'forest', 'neutral'];
+const V12_UNTHEMED = V12_THEME_NAMES.filter((n) => !CLASSIC.includes(n));
+const DARK_THEMES = ['classic-dark', 'neo-dark', 'redux-dark', 'redux-dark-color'];
 
 describe('cynefin theme variables against v12 12.2.0 (#469, D333(b), D541)', () => {
   it('covers v12’s whole cynefin block: ten colours, five lengths', () => {
@@ -451,7 +445,7 @@ describe('cynefin theme variables against v12 12.2.0 (#469, D333(b), D541)', () 
 
   it('differs from what v12 draws only where a decision says so', async () => {
     const found: string[] = [];
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEME_NAMES) {
       const old = v12Drawn(name);
       const theme = await v13Theme(name);
       for (const n of NAMES) if (now(theme, n) !== then(old, n)) found.push(`${name}/${n}`);
@@ -498,7 +492,7 @@ describe('cynefin theme variables against v12 12.2.0 (#469, D333(b), D541)', () 
   it('the five lengths are v12’s in every theme', async () => {
     const lengths = NAMES.filter((n) => !isColour(n));
     expect(lengths.map((n) => then(DEFAULT_BLOCK, n))).toEqual([16, 12, 2, 4, 2]);
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEME_NAMES) {
       const theme = await v13Theme(name);
       expect(
         lengths.map((n) => now(theme, n)),
@@ -522,7 +516,7 @@ describe('cynefin theme variables against v12 12.2.0 (#469, D333(b), D541)', () 
   };
   const OVERRIDDEN = NAMES.filter((n) => NESTED[n]! in NESTED_OVERRIDE.cynefin);
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: a nested themeVariables.cynefin value wins, as in v12 (D335)',
     async (name) => {
       const old = v12Drawn(name, NESTED_OVERRIDE);
@@ -534,7 +528,7 @@ describe('cynefin theme variables against v12 12.2.0 (#469, D333(b), D541)', () 
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: the flat name wins over the nested key when both are set (D540)',
     async (name) => {
       const theme = await v13Theme(name, {

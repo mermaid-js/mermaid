@@ -5,6 +5,6 @@
   | Theme, the CSS style sheet.
   | You may also use `themeCSS` to override this value.
   |
-  | Type: `"default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "auto" | "null"` · Default: `"redux-color"`
+  | Type: `"default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "classic" | "classic-dark" | "auto" | "null"` · Default: `"default"`
   |
-  | Status: honoured (since 13.0.0). The default changes from `default` to `redux-color`, the theme v12's flowchart renders by default (D151, amending D55). 13.0 ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes, plus `default`, `dark`, `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a `THEME_UNAVAILABLE` warning.
+  | Status: honoured (since 13.0.0). The default changes from v12's `default` theme, which v13 names `classic`, to a new theme that takes the name `default`. `default` and `dark` are new themes in v13 (D909): `default` is `redux-color` with an indigo box and navy text and lines, and `dark` is its dark counterpart on a navy canvas. The themes v12 called `default` and `dark` are `classic` and `classic-dark`. 13.0 also ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes, plus `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a `THEME_UNAVAILABLE` warning.

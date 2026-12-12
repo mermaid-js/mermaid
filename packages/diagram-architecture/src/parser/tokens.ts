@@ -48,7 +48,10 @@ export const T = {
   Icon: F + 20,
   /** `[` a quoted string, or a run with no bracket or line break, `]` (ARCH_TITLE). */
   Label: F + 21,
-  /** The `architecture` header keyword (D812). No boundary, but a longer ID wins over it. */
+  /**
+   * The `architecture` header keyword (D812), as the first word of the text only: after it the
+   * word is an {@link T.Id}, as in v12 (D902). No boundary, but a longer ID wins over it.
+   */
   Architecture: F + 22,
 } as const;
 

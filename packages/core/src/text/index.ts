@@ -23,6 +23,7 @@ export type { LabelConfig, LabelSource, LabelSourceOptions } from './label-sourc
 export { decodeEntities, entityAt } from './entities.ts';
 export { inlineSpans } from './inline.ts';
 export type {
+  ImageLabelConfig,
   InlinePairProvider,
   InlinePatternProvider,
   InlineProvider,
@@ -31,5 +32,13 @@ export type {
   LabelBoxer,
   LabelBoxes,
   LabelRequest,
+  LinkLabelConfig,
 } from './inline.ts';
-export type { InlineBox, LabelBox, LabelBoxSpan, LabelSpan, SvgFragment } from '../svg/writer.ts';
+export type {
+  InlineBox,
+  LabelBox,
+  LabelBoxSpan,
+  LabelLink,
+  LabelSpan,
+  SvgFragment,
+} from '../svg/writer.ts';

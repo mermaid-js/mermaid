@@ -9,7 +9,9 @@ describe('sourceTheme', () => {
   it("reads an init directive, which wins over the front matter (#1093's dev-02)", () => {
     expect(sourceTheme("%%{init: {'theme':'forest'}}%%\nflowchart LR\n  A")).toBe('forest');
     expect(
-      sourceTheme("---\nconfig:\n  theme: dark\n---\n%%{init: {'theme':'neutral'}}%%\npie\n")
+      sourceTheme(
+        "---\nconfig:\n  theme: classic-dark\n---\n%%{init: {'theme':'neutral'}}%%\npie\n"
+      )
     ).toBe('neutral');
   });
 

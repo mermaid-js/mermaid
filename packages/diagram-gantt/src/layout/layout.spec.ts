@@ -15,7 +15,7 @@ import { ganttLayoutViolations } from './invariants.ts';
 // and DST-free, so each case holds in both gantt zones.
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 const NOW = new Date(2031, 4, 6, 9, 30).getTime();
@@ -380,9 +380,18 @@ describe('nothing to schedule (D277)', () => {
     ]);
   });
 
-  it('keeps the row of a task that never resolves, and draws no bar for it', () => {
-    const { layout } = lay(fixture().addTask('a', 'a,after b,1d').addTask('b', 'b,after a,1d'));
+  it('keeps the row of a task that never resolves, draws no bar for it, and warns GANTT_UNRESOLVED_TASK', () => {
+    const { layout, warnings } = lay(
+      fixture().addTask('a', 'a,after b,1d').addTask('b', 'b,after a,1d')
+    );
     expect([layout.rows, layout.bands.length, layout.bars]).toEqual([2, 2, []]);
+    expect(warnings).toEqual([
+      {
+        code: 'GANTT_UNRESOLVED_TASK',
+        message:
+          'No dates could be worked out for task(s) "a", "b": check their "after" and "until" ids for tasks that wait for each other.',
+      },
+    ]);
   });
 });
 

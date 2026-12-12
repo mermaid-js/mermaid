@@ -75,9 +75,11 @@ generated/
 # A diagram's theme alias and kind table, from its src/theme/vocabulary.ts by `pnpm gen:theme`
 !packages/diagram-*/src/theme/generated/
 !packages/mermaid/src/generated/
+!packages/mermaid-base/src/generated/
 !packages/language-service/src/generated/
 !packages/plugin-autoload/src/generated/
 !packages/layout-elk/src/generated/
+!packages/layout-grid/src/generated/
 !packages/layout-tala/src/generated/
 !packages/layout-tidy-tree/src/generated/
 !packages/plugin-hand-drawn/src/generated/

@@ -51,7 +51,9 @@ credits:
 # dynamicReads: names the sources build at run time, which the usedBy scan for literals
 # can't see; someThemes / authorOnly: table rows that may resolve to `currentColor` (#374).
 theme:
-  # `paints` in render/paint.ts reads the section strokes `cScalePeer${slot - 1}`.
+  # `paints` in render/paint.ts reads the section strokes `cScalePeer${slot - 1}` and the leaf
+  # inks `cScaleLeafLabel${slot - 1}` (D898), and, where the theme tints (D909), the fills
+  # `treemapSectionFill${slot - 1}` and `treemapLeafFill${slot - 1}`.
   dynamicReads:
     [
       'cScalePeer0',
@@ -66,4 +68,40 @@ theme:
       'cScalePeer9',
       'cScalePeer10',
       'cScalePeer11',
+      'cScaleLeafLabel0',
+      'cScaleLeafLabel1',
+      'cScaleLeafLabel2',
+      'cScaleLeafLabel3',
+      'cScaleLeafLabel4',
+      'cScaleLeafLabel5',
+      'cScaleLeafLabel6',
+      'cScaleLeafLabel7',
+      'cScaleLeafLabel8',
+      'cScaleLeafLabel9',
+      'cScaleLeafLabel10',
+      'cScaleLeafLabel11',
+      'treemapSectionFill0',
+      'treemapSectionFill1',
+      'treemapSectionFill2',
+      'treemapSectionFill3',
+      'treemapSectionFill4',
+      'treemapSectionFill5',
+      'treemapSectionFill6',
+      'treemapSectionFill7',
+      'treemapSectionFill8',
+      'treemapSectionFill9',
+      'treemapSectionFill10',
+      'treemapSectionFill11',
+      'treemapLeafFill0',
+      'treemapLeafFill1',
+      'treemapLeafFill2',
+      'treemapLeafFill3',
+      'treemapLeafFill4',
+      'treemapLeafFill5',
+      'treemapLeafFill6',
+      'treemapLeafFill7',
+      'treemapLeafFill8',
+      'treemapLeafFill9',
+      'treemapLeafFill10',
+      'treemapLeafFill11',
     ]

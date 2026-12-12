@@ -9,7 +9,7 @@ import {
 } from '@mermaid-js/diagram-sankey/testing';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // Sankey diagrams are a first-party type (#503): `sankey` and `sankey-beta` go to
 // `@mermaid-js/diagram-sankey` through the generated registry, after quadrantChart and before
@@ -270,11 +270,11 @@ describe('sankey diagrams through the public API (#503)', () => {
     const m = createMermaid();
     const themed = (theme: string) =>
       m.render('s14', `---\nconfig:\n  theme: ${theme}\n---\n${TEXT}`).then((r) => r.svg);
-    const light = await themed('default');
-    const dark = await themed('dark');
+    const light = await themed('classic');
+    const dark = await themed('classic-dark');
     expect(dark).not.toBe(light);
-    expect(await themed('default')).toBe(light);
-    expect(await themed('dark')).toBe(dark);
+    expect(await themed('classic')).toBe(light);
+    expect(await themed('classic-dark')).toBe(dark);
   });
 });
 

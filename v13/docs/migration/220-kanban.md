@@ -93,14 +93,14 @@
   v12 drew every title in `textColor`. Darkening by 10 leaves the bright columns of
   `redux-dark-color` bright, so all its titles are black, where v12 drew `#cccccc` on its
   lightened columns at 1.13 to 1.34:1. The other titles that change: the light grey column of `redux-dark` and
-  `neo-dark` (black), four columns of `dark` (two black, two white) and the two mid-grey columns
+  `neo-dark` (black), four columns of `classic-dark` (two black, two white) and the two mid-grey columns
   of `neutral` (white). `themeVariables.kanbanColumnLabel<n>` sets the ink of one `cScale` slot. A host page's
   `--mermaid-textColor` recolours card text but no longer the column titles: the inks a title
   chooses between are fixed when the diagram is rendered. The choice still follows the fill, so a
   host that sets `--mermaid-kanbanColumn<n>` can move that title to another of them. Set
   `--mermaid-kanbanColumnLabel<n>` for a title.
-- **`theme: dark` with `themeVariables.darkMode: true`** (D741): the columns lighten, as under
-  `theme: dark` alone, where v12 darkened them. The dark theme's columns follow v12's `dark`,
+- **`theme: classic-dark` with `themeVariables.darkMode: true`** (D741): the columns lighten, as
+  under `theme: classic-dark` alone, where v12 darkened them. That theme's columns follow v12's `dark`,
   which never set `darkMode`; an author's `darkMode` darkens only a light theme.
 - **Config** (D378). The `kanban` section is honoured with v12's defaults: `sectionWidth` (200),
   `padding` (8), `ticketBaseUrl` (empty, so no links) and `useMaxWidth` (true); `kanban.theme`

@@ -19,6 +19,7 @@ import { takeNotes } from './notes.ts';
 
 /** A layout name and its engine, loaded on first use (`mermaid`'s `LayoutLoader`). */
 export interface TidyTreeLayoutLoader {
+  readonly kind: 'layout';
   readonly name: string;
   loader(): Promise<LayoutEngine>;
   /** The `tidyTree` config section (D153). */
@@ -41,6 +42,7 @@ export const tidyTreeExtension: ExtensionPlugin = {
 
 const tidyTreeLayouts: readonly TidyTreeLayoutLoader[] = [
   {
+    kind: 'layout',
     name: 'tidy-tree',
     config: configFragment,
     extension: tidyTreeExtension,

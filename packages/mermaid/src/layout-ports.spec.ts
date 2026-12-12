@@ -61,7 +61,7 @@ const withLayout = (name: string, body = 'probe') =>
 
 async function codes(text: string, layoutEngine?: DiagramPlugin['layoutEngine']) {
   const m = createMermaid();
-  await m.registerExternalDiagrams([probe(layoutEngine)]);
+  await m.registerPlugins([probe(layoutEngine)]);
   m.registerLayoutLoaders([
     { name: 'other', loader: () => Promise.resolve(() => layered(graphOf(false))) },
     { name: 'same', loader: () => Promise.resolve(layered) },

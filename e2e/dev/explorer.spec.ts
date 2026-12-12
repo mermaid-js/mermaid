@@ -77,12 +77,14 @@ test('the selectors offer only what v13 supports', async ({ page }) => {
     .poll(() => values('theme'))
     .toEqual([
       'unset',
+      'default',
+      'dark',
       'redux-color',
       'redux',
       'redux-dark',
       'redux-dark-color',
-      'default',
-      'dark',
+      'classic',
+      'classic-dark',
       'forest',
       'neutral',
       'base',

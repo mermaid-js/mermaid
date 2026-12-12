@@ -3,7 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <title>mermaid v13 run() on load</title>
-    <script type="module" src="./build/page.js"></script>
+    <script type="module">
+      import './build/page.js';
+      if (!new URLSearchParams(location.search).has('noStart')) {
+        window.mermaid.initialize({ startOnLoad: true });
+      }
+    </script>
   </head>
   <body>
     <pre class="mermaid" id="first">

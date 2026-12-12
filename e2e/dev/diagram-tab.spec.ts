@@ -1,13 +1,14 @@
 /**
  * The Diagram tab (#60): the svg and the Messages panel side by side in a resizable split.
  * The panel lists the render's warnings and parse diagnostics (clicking a diagnostic opens the
- * Code tab at its line) and captures `console.*` with level toggles, a filter and clear.
+ * Editor tab at its line) and captures `console.*` with level toggles, a filter and clear.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { startExplorerServer, type ExplorerServer } from './explorer-server.ts';
 
 const FILES = {
-  'a/warn.mmd': 'flowchart LR\n  A@{ icon: "fa:user", label: "User" } --> B[Beta]\n',
+  'a/warn.mmd':
+    'flowchart LR\n  A@{ icon: "fa:not-a-real-icon-xyz", label: "User" } --> B[Beta]\n',
   // The `[` on line 3 is never closed: UNCLOSED at 3:10.
   'a/error.mmd': 'flowchart LR\n  A --> B\n  B --> C[oops\n',
   // Two rows folded by statement (D796); the fold toggle (D833) opens one through the explorer.
@@ -49,11 +50,31 @@ const logs = (page: Page) => tab(page).locator('dev-console-panel .logline');
 test('a render warning is listed with its code and message', async ({ page }) => {
   await page.goto(explorer.url('a/warn.mmd'));
   await expect(diagramSvg(page)).toContainText('User');
-  // The icons extension is registered (#391); `fa` has no `user` in the static packs.
-  const warning = messages(page).filter({ hasText: 'has no icon "user"' });
+  // The icons extension is registered (#391); `not-a-real-icon-xyz` is in neither CDN nor static packs.
+  const warning = messages(page).filter({ hasText: 'has no icon "not-a-real-icon-xyz"' });
   await expect(warning).toHaveCount(1);
   await expect(warning).toHaveAttribute('data-severity', 'warning');
   await expect(warning).toContainText('ICON_NOT_RENDERED');
+});
+
+test('renders HTML labels by default via @mermaid-js/plugin-html-labels and toggles via header selector', async ({
+  page,
+}) => {
+  await page.goto(explorer.url('a/ok.mmd'));
+  await expect(diagramSvg(page).locator('foreignObject').first()).toBeVisible();
+
+  const select = page.locator('sl-select[data-setting="htmlLabels"]');
+  await select.click();
+  await select.locator('sl-option[value="off"]').click();
+  await expect(diagramSvg(page).locator('foreignObject')).toHaveCount(0);
+  await expect(diagramSvg(page)).toContainText('Alpha');
+  expect(new URL(page.url()).searchParams.get('htmlLabels')).toBe('off');
+  await expect(select.locator('sl-option[value="off"]')).toBeHidden();
+
+  await select.click();
+  await select.locator('sl-option[value="on"]').click();
+  await expect(diagramSvg(page).locator('foreignObject').first()).toBeVisible();
+  expect(new URL(page.url()).searchParams.get('htmlLabels')).toBe('on');
 });
 
 test('renders with the e2e page\'s plugins: icons from the static packs (#391)', async ({ page }) => {
@@ -71,7 +92,7 @@ test('renders with the e2e page\'s plugins: look handDrawn is sketched (#391)', 
   await expect(messages(page).filter({ hasText: 'LOOK_REMOVED' })).toHaveCount(0);
 });
 
-test('a syntax error lists its diagnostic at line:column; clicking opens Code there', async ({
+test('a syntax error lists its diagnostic at line:column; clicking opens Editor there', async ({
   page,
 }) => {
   await page.goto(explorer.url('a/error.mmd'));
@@ -83,11 +104,11 @@ test('a syntax error lists its diagnostic at line:column; clicking opens Code th
   await expect(diagnostic).toContainText('Unclosed node label');
 
   await diagnostic.click();
-  await expect(page).toHaveURL(/[?&]tab=code\b/);
+  await expect(page).toHaveURL(/[?&]tab=editor\b/);
   await expect
     .poll(() =>
       page
-        .locator('dev-tab-code')
+        .locator('dev-tab-editor')
         .evaluate((el) => (el as unknown as { position: unknown }).position)
     )
     .toEqual({ line: 3, column: 10 });
@@ -168,9 +189,9 @@ test('the JSON fold toggle opens a row: the editor loses the fold statement and 
   await collapsed.first().click();
   await expect(collapsed).toHaveCount(1);
   await expect(diagramSvg(page)).toContainText('Apple');
-  await page.getByRole('tab', { name: 'Code' }).click();
-  await expect(page.locator('dev-tab-code .cm-content')).not.toContainText('fruits[0]@{');
-  await expect(page.locator('dev-tab-code .cm-content')).toContainText('fruits[1]@{ view: collapsed }');
+  await page.getByRole('tab', { name: 'Editor' }).click();
+  await expect(page.locator('dev-tab-editor .cm-content')).not.toContainText('fruits[0]@{');
+  await expect(page.locator('dev-tab-editor .cm-content')).toContainText('fruits[1]@{ view: collapsed }');
 });
 
 test('the YAML fold toggle opens and folds a row before `---` and re-renders (D833, #1634)', async ({
@@ -186,11 +207,55 @@ test('the YAML fold toggle opens and folds a row before `---` and re-renders (D8
   await diagramSvg(page).locator('g.json-row[data-id="fruits"]').click();
   await expect(collapsed).toHaveCount(1);
   await expect(diagramSvg(page)).not.toContainText('Apple');
-  await page.getByRole('tab', { name: 'Code' }).click();
-  const cm = page.locator('dev-tab-code .cm-content');
+  await page.getByRole('tab', { name: 'Editor' }).click();
+  const cm = page.locator('dev-tab-editor .cm-content');
   await expect(cm).not.toContainText('fruits[0]@{');
   await expect(cm).toContainText('fruits[1]@{ view: collapsed }');
   await expect(cm).toContainText('fruits@{ view: collapsed }');
   const code = await cm.innerText();
   expect(code.indexOf('fruits@{ view: collapsed }')).toBeLessThan(code.indexOf('---'));
+});
+
+test('the explorer loads Arimo and draws diagram labels in Arimo (D895, mermaid-js/mermaid-v13#1692)', async ({
+  page,
+}) => {
+  await page.goto(explorer.url('a/ok.mmd'));
+  await expect(diagramSvg(page)).toContainText('Alpha');
+  const { checks, loadedKeys } = await page.evaluate(() => ({
+    checks: [
+      document.fonts.check('16px Arimo'),
+      document.fonts.check('700 16px Arimo'),
+      document.fonts.check('italic 400 16px Arimo'),
+      document.fonts.check('italic 700 16px Arimo'),
+    ],
+    loadedKeys: [
+      ...new Set(
+        [...document.fonts]
+          .filter((f) => f.family.replace(/^["']|["']$/g, '') === 'Arimo' && f.status === 'loaded')
+          .map((f) => `${f.style}:${f.weight}`)
+      ),
+    ].sort(),
+  }));
+  expect(checks).toEqual([true, true, true, true]);
+  expect(loadedKeys).toEqual(['italic:400', 'italic:700', 'normal:400', 'normal:700']);
+
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+    const { result } = await cdp.send('Runtime.evaluate', {
+      expression:
+        "document.querySelector('dev-tab-diagram')?.shadowRoot?.querySelector('.canvas > svg .node foreignObject div, .canvas > svg .node text')",
+    });
+    expect(result.objectId).toBeTruthy();
+    const { nodeId } = await cdp.send('DOM.requestNode', { objectId: result.objectId! });
+    const { fonts } = (await cdp.send('CSS.getPlatformFontsForNode', { nodeId })) as {
+      fonts: { familyName: string; isCustomFont: boolean }[];
+    };
+    expect(fonts[0]?.familyName).toBe('Arimo');
+    expect(fonts[0]?.isCustomFont).toBe(true);
+  } finally {
+    await cdp.detach();
+  }
 });

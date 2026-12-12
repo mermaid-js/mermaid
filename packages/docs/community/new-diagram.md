@@ -572,7 +572,7 @@ Colours, text sizes and stroke widths are theme variables. A diagram reads the s
    };
    ```
 
-   A table is keyed by theme traits, never by a theme name: `rules.light`, `rules.dark`, and `families` for the theme families `classic`, `redux` and `neo`. [`packages/diagram-pie/src/theme/table.ts`](../../diagram-pie/src/theme/table.ts) shows literal sizes per family.
+   A table is keyed by theme traits, never by a theme name: `rules.light`, `rules.dark`, and `families` for the theme families `classic`, `redux`, `indigo` and `neo`. [`packages/diagram-pie/src/theme/table.ts`](../../diagram-pie/src/theme/table.ts) shows literal sizes per family.
 
 4. Set `theme` on the plugin object (step 6 already does).
 5. Read the values in the layout and the renderer: `ctx.theme.color(name)`, `ctx.theme.number(name)`, `ctx.theme.length(name)`, `ctx.theme.value(name)` and `ctx.theme.font()`.

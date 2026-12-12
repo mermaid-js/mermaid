@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { treeView } from '@mermaid-js/diagram-treeview';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // Tree views are a first-party type (#577): `treeView-beta` goes to `@mermaid-js/diagram-treeview`
 // through the generated registry, after eventmodeling and before radar as in v12, and no longer
@@ -177,7 +177,7 @@ describe('the treeView config section through render() (#577)', () => {
 
   it('takes a nested themeVariables.treeView colour, and the flat name over it (D335, D540)', async () => {
     const t = createMermaid();
-    t.initialize({ theme: 'dark', themeVariables: { treeView: { lineColor: '#123456' } } });
+    t.initialize({ theme: 'classic-dark', themeVariables: { treeView: { lineColor: '#123456' } } });
     expect((await t.render('t', TEXT)).svg).toContain('#123456');
     t.initialize({
       theme: 'redux',

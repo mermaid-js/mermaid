@@ -20,6 +20,8 @@ const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
 /** The budget file `pnpm check` and the bench read. */
 export const SIZE_BUDGET_FILE = new URL('../../mermaid/size-budget.json', import.meta.url);
+/** The committed budget file for `@mermaid-js/mermaid-max`'s entry static closure (D911, #1720). */
+export const MAX_SIZE_BUDGET_FILE = new URL('../../mermaid-max/size-budget.json', import.meta.url);
 
 export interface Budget {
   description: string;
@@ -32,6 +34,11 @@ export interface SizeBudget {
   core: Budget & { entry: string };
   /** R-PERF-1: core + flowchart as loaded for one flowchart render. */
   loaded: Budget;
+}
+
+export interface MaxSizeBudget {
+  /** D911: the `@mermaid-js/mermaid-max` entry's static import closure (repo-relative path). */
+  entry: Budget & { entry: string };
 }
 
 function budgetAt(raw: unknown, key: string): Budget {
@@ -47,6 +54,13 @@ export function readSizeBudget(file: URL | string = SIZE_BUDGET_FILE): SizeBudge
   const entry = raw.core?.entry;
   if (typeof entry !== 'string') throw new Error('size budget: "core.entry" must be a path');
   return { core: { ...budgetAt(raw, 'core'), entry }, loaded: budgetAt(raw, 'loaded') };
+}
+
+export function readMaxSizeBudget(file: URL | string = MAX_SIZE_BUDGET_FILE): MaxSizeBudget {
+  const raw = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Record<string, unknown>>;
+  const entry = raw.entry?.entry;
+  if (typeof entry !== 'string') throw new Error('max size budget: "entry.entry" must be a path');
+  return { entry: { ...budgetAt(raw, 'entry'), entry } };
 }
 
 /** Totals over the files reachable from `roots` through static imports (paths relative to the outdir). */
@@ -164,6 +178,16 @@ export function fileDigests(b: Bundle): Record<string, string> {
  */
 export async function measureCoreSize(budget: SizeBudget = readSizeBudget()): Promise<SizeSummary> {
   return (await measureStaticClosure(budget.core.entry)).size;
+}
+
+/**
+ * The `@mermaid-js/mermaid-max` entry size the budget enforces (D911, mermaid-js/mermaid-v13#1720):
+ * the static closure of `packages/mermaid-max/size-budget.json`'s `entry.entry` (`src/cdn.ts`).
+ */
+export async function measureMaxSize(
+  budget: MaxSizeBudget = readMaxSizeBudget()
+): Promise<SizeSummary> {
+  return (await measureStaticClosure(budget.entry.entry)).size;
 }
 
 export interface BudgetCheck {

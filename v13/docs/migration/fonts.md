@@ -8,7 +8,7 @@ Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
 
 | Theme | v12 font | v13 font |
 | --- | --- | --- |
-| `default`, `base`, `dark`, `forest`, `neutral` | `"trebuchet ms", verdana, arial, sans-serif` | The stack above |
+| `classic`, `classic-dark` (v12's `default` and `dark`), `base`, `forest`, `neutral` | `"trebuchet ms", verdana, arial, sans-serif` | The stack above |
 | `redux`, `redux-color`, `redux-dark`, `redux-dark-color` | `"Recursive Variable", arial, sans-serif` | The stack above |
 | `neo`, `neo-dark` | `arial, sans-serif` | The stack above |
 
@@ -63,4 +63,7 @@ mermaid.initialize({
 });
 ```
 
-Recursive is measured as Arimo unless its table is passed in `fontTables` the same way.
+Recursive is measured as Arimo unless its ready-made table (`mermaid/fonts/recursive.json`) is passed
+in `fontTables` the same way. For loading Arimo, server-side rasterization packages, emoji and CJK
+rules, and generating custom tables with `mermaid font-table`, see the
+[Fonts guide](../../packages/docs/config/fonts.md).

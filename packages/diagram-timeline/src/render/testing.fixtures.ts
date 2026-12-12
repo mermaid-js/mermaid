@@ -27,6 +27,8 @@ export interface RenderForTestOptions {
   /** Integrator config, as `initialize()` would get it. */
   readonly config?: Readonly<Record<string, unknown>>;
   readonly idPrefix?: string;
+  /** `output.cssVariables`: `false` draws literal colours. Core's default when absent. */
+  readonly cssVariables?: boolean;
   /** Replaces the layout before it is drawn (the cost spec counts what the renderer reads). */
   readonly mapLayout?: (layout: TimelineLayout) => TimelineLayout;
 }
@@ -62,6 +64,7 @@ export async function renderForTest(
     dark: choice.dark ? await loadTheme(choice.dark) : undefined,
     warn,
     idPrefix: () => idPrefix,
+    cssVariables: options.cssVariables,
   });
   const ctx: RenderContext = {
     config,

@@ -3,6 +3,7 @@
 // box drawn on the line's baseline. Math (`$$…$$`) is the first user; icons (`fa:fa-car`) the next.
 import type { Resource } from '../pipeline/errors.ts';
 import type { IconPacks } from '../pipeline/icon-packs.ts';
+import type { SecurityLevel } from '../svg/url.ts';
 import type { InlineBox, LabelBoxSpan } from '../svg/writer.ts';
 import type { LabelMarkup, LabelRole } from './label.ts';
 import type { FontKey, Measurer, VerticalMetrics } from './measurer.ts';
@@ -95,6 +96,26 @@ type Warn = (warning: {
   readonly feature?: string;
 }) => void;
 
+/** Settings for inline SVG `<img>` labels when `imageLabels: true`. */
+export interface ImageLabelConfig {
+  readonly securityLevel: SecurityLevel;
+  readonly ascii: boolean;
+}
+
+/** Settings for inline SVG `<a>` / Markdown links in labels. */
+export interface LinkLabelConfig {
+  readonly securityLevel: SecurityLevel;
+  readonly linkSchemes?: readonly string[];
+  readonly ascii: boolean;
+}
+
+/** Options configuring inline images and links on {@link inlineSpans}. */
+export interface InlineLabelOptions {
+  readonly image?: SecurityLevel;
+  readonly securityLevel?: SecurityLevel;
+  readonly linkSchemes?: readonly string[];
+}
+
 /** One render's providers and its once-per-render warnings, for `LabelOptions.inline`. */
 export interface InlineSpans {
   /**
@@ -137,6 +158,10 @@ export interface InlineSpans {
    * so an extension keeps no module state. Every extension shares it: key it by extension id.
    */
   readonly scratch: Record<string, unknown>;
+  /** Set when `imageLabels: true`: enables inline SVG `<img>` parsing in `layoutLabel`. */
+  readonly image?: ImageLabelConfig;
+  /** Enabled by default; `tagsOnly` clears it to keep links out of titles. */
+  readonly link?: LinkLabelConfig;
 }
 
 /** What core finds spans by: a delimiter pair or a pattern, as providers have them. */
@@ -200,9 +225,10 @@ const FEATURES: readonly Feature[] = [
 
 /** Placeholders are Unicode non-characters, which never occur in interchange text. */
 export const PLACEHOLDER = 0xfdd0;
-const MAX_BOXES = 32;
+/** Maximum inline boxes per label across all inline providers and `<img>` labels. */
+export const MAX_BOXES = 32;
 /** Given once per render when a label's spans are shown as written because of the limits above. */
-const LIMIT = {
+export const INLINE_LIMIT = {
   code: 'INLINE_LIMIT',
   message: `A label has more than ${MAX_BOXES} inline spans, or a character in U+FDD0–U+FDEF: those spans are shown as written.`,
 } as const;
@@ -292,8 +318,10 @@ export function inlineSpans(
   warn: Warn,
   format: 'svg' | 'ascii' = 'svg',
   iconPacks?: IconPacks,
-  standIns: readonly Resource[] = []
+  standIns: readonly Resource[] = [],
+  imageOrOptions?: SecurityLevel | InlineLabelOptions
 ): InlineSpans {
+  const options = typeof imageOrOptions === 'string' ? { image: imageOrOptions } : imageOrOptions;
   const ascii = format === 'ascii';
   const finders = ascii ? [] : providers.map(finder);
   const given = new Set<string>();
@@ -302,7 +330,8 @@ export function inlineSpans(
   const once: Warn = (w) => {
     let key = `${w.code}\n${w.message}`;
     for (const { warning, ascii: dropped } of FEATURES)
-      if (w === dropped || w.code === warning.code) notDrawn.add((key = dropped.feature));
+      if (w.code === warning.code) notDrawn.add((key = dropped.feature));
+    if (w.code === 'ASCII_DROPPED' && w.feature) notDrawn.add((key = w.feature));
     if (given.has(key)) return;
     given.add(key);
     warn(w);
@@ -320,6 +349,12 @@ export function inlineSpans(
   const self: InlineSpans = {
     warn: once,
     scratch,
+    image: options?.image === undefined ? undefined : { securityLevel: options.image, ascii },
+    link: {
+      securityLevel: options?.securityLevel ?? options?.image ?? 'strict',
+      linkSchemes: options?.linkSchemes,
+      ascii,
+    },
     notRendered: (feature) => notDrawn.has(feature),
     label(raw, font, measurer, maxWidth, markup, role) {
       if (ascii || !self.boxer || RE_PLACEHOLDER.test(raw)) return undefined;
@@ -349,7 +384,7 @@ export function inlineSpans(
         const { by, start, next } = found;
         spans.push(found);
         let box: InlineBox | undefined;
-        if (boxes.length === room) once(LIMIT);
+        if (boxes.length === room) once(INLINE_LIMIT);
         else box = by.box(found.source, (request ??= requestFor(font, measurer)));
         if (box) {
           source += raw.slice(at, start) + String.fromCharCode(PLACEHOLDER + boxes.length);

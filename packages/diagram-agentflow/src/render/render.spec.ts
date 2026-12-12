@@ -241,7 +241,10 @@ describe('edge animation (#1196, D606)', () => {
 
 describe('shapes on the layout outlines (D446)', () => {
   it('draws each polygon shape with the outline the layout ends edges on', async () => {
-    const { svg, layout } = await renderAgentflowForTest(EVERY);
+    // redux-color: its corners are sharp, so each shape is a polygon of the outline's points.
+    const { svg, layout } = await renderAgentflowForTest(EVERY, {
+      config: { theme: 'redux-color' },
+    });
     const p = layout.agentflow;
     for (const id of ['t3', 't4', 't6']) {
       const view = p.views.get(id)!;
@@ -342,7 +345,7 @@ describe('palette slots (v12 colorSlots.ts, D152)', () => {
       stroke: '#facc15',
       fill: 'none',
     });
-    for (const theme of ['redux', 'default', 'neo', 'dark']) {
+    for (const theme of ['redux', 'classic', 'neo', 'classic-dark']) {
       const { svg } = await renderAgentflowForTest(EVERY, { config: { theme } });
       expect(svg, theme).not.toContain('data-color-id');
       expect(elements(group(svg, 't1'), 'rect')[0]!.fill, theme).toBe('var(--_mb)');
@@ -352,7 +355,7 @@ describe('palette slots (v12 colorSlots.ts, D152)', () => {
   it('turns on for an author palette in any theme, and wraps a short one', async () => {
     const { svg } = await renderAgentflowForTest(EVERY, {
       config: {
-        theme: 'default',
+        theme: 'classic',
         themeVariables: { borderColorArray: ['#ff0000', '#00ff00', '#0000ff'] },
       },
     });
@@ -416,7 +419,7 @@ describe('paints as v12.2.0 drew them (pitfall 17)', () => {
       filter: 'var(--_ds)',
     });
     const classic = elements(
-      group((await renderAgentflowForTest(EVERY, { config: { theme: 'default' } })).svg, 'outer'),
+      group((await renderAgentflowForTest(EVERY, { config: { theme: 'classic' } })).svg, 'outer'),
       'rect'
     )[0]!;
     expect(classic.stroke).toBe('var(--_nb)');
@@ -562,5 +565,23 @@ describe('hand-drawn hook (D301, D302)', () => {
       },
     });
     expect(sketched.svg).not.toContain('<polygon');
+  });
+});
+
+describe('the decision diamond in the default themes (D909)', () => {
+  const SRC =
+    'agentflow-beta TB\n  flow f["F"]\n    a["A"]@{ shape: task } --> d["Decide"]@{ shape: decision }\n  end';
+
+  it('rounds its tips in `default` and `dark`, as the flowchart diamond, and keeps them sharp elsewhere', async () => {
+    for (const theme of ['default', 'dark']) {
+      const { svg } = await renderAgentflowForTest(SRC, { config: { theme } });
+      const g = group(svg, 'd');
+      expect(g, theme).toMatch(/<path [^>]*d="M[^"]*Q/);
+      expect(g, theme).not.toContain('<polygon');
+    }
+    for (const theme of ['redux-color', 'classic']) {
+      const { svg } = await renderAgentflowForTest(SRC, { config: { theme } });
+      expect(group(svg, 'd'), theme).toContain('<polygon');
+    }
   });
 });

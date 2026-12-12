@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { packet } from '@mermaid-js/diagram-packet';
 import { createMermaid } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The packet diagram is a first-party type (#462): `packet` and `packet-beta` go to
 // `@mermaid-js/diagram-packet` through the generated registry, after `sankey` as in v12's
@@ -74,7 +74,10 @@ describe('packet diagrams through the public API (#462)', () => {
 
   it('takes a nested themeVariables.packet colour, and the flat name over it (D335, D540)', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'dark', themeVariables: { packet: { blockFillColor: '#123456' } } });
+    m.initialize({
+      theme: 'classic-dark',
+      themeVariables: { packet: { blockFillColor: '#123456' } },
+    });
     expect((await m.render('k4', TEXT)).svg).toContain('#123456');
     m.initialize({
       theme: 'redux',

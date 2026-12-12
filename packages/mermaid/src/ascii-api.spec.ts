@@ -81,7 +81,7 @@ describe('formats and loading (R-ASCII-5, D80)', () => {
 
   it('throws UnsupportedFormatError from prepare and renderSync for an svg-only type', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([tiny(['svg'])]);
+    await m.registerPlugins([tiny(['svg'])]);
     expect(m.supportsFormat('tiny', 'ascii')).toBe(false);
     const e = await m.prepare('tiny', { format: 'ascii' }).then(
       () => undefined,
@@ -96,7 +96,7 @@ describe('formats and loading (R-ASCII-5, D80)', () => {
 
   it('draws a type that carries its own ascii hook', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([{ ...tiny(['svg', 'ascii']), ascii: () => '[tiny]' }]);
+    await m.registerPlugins([{ ...tiny(['svg', 'ascii']), ascii: () => '[tiny]' }]);
     const r = await m.render('t', 'tiny', { format: 'ascii' });
     expect(r).toMatchObject({ text: '[tiny]', columns: 6, rows: 1, diagramType: 'tiny' });
   });
@@ -267,6 +267,13 @@ describe('text output keeps layered (D179)', () => {
     expect(r.text).toBe(await plain());
     expect(r.warnings.map((w) => [w.code, w.feature])).toEqual([['ASCII_DROPPED', 'layout']]);
     expect(r.warnings[0]?.message).toContain('"tidy-tree"');
+  });
+
+  it('draws `layout: grid` with layered and one ASCII_DROPPED, not GRID_NOT_INSTALLED (D179, #1711)', async () => {
+    const r = await createMermaid().render('t', withLayout('grid'), { format: 'ascii' });
+    expect(r.text).toBe(await plain());
+    expect(r.warnings.map((w) => [w.code, w.feature])).toEqual([['ASCII_DROPPED', 'layout']]);
+    expect(r.warnings[0]?.message).toContain('"grid"');
   });
 
   // So the swimlane engine never sees a grid graph; it throws on one (#593).

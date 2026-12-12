@@ -119,12 +119,12 @@ function pluginOf(module: Record<string, unknown>, pkg: PackageJson): unknown {
 
 /**
  * Registers the plugin package `name` on `mermaid`: a lazy diagram (`{ id, detector, loader }`,
- * D586), a full diagram plugin or an extension, as `registerExternalDiagrams` takes them. It
+ * D586), a full diagram plugin or an extension, as `registerPlugins` takes them. It
  * must be the package's default export, the export its `mermaid` manifest names, or its only
  * plugin-shaped export. A layout package is not taken here: use `--autoload`.
  */
 export async function registerPlugin(
-  mermaid: Pick<Mermaid, 'registerExternalDiagrams'>,
+  mermaid: Pick<Mermaid, 'registerPlugins'>,
   name: string,
   cwd: string
 ): Promise<void> {
@@ -149,7 +149,7 @@ export async function registerPlugin(
       `${label}: its main export is not a plugin (expected a lazy diagram, a diagram plugin or an extension)`
     );
   try {
-    await mermaid.registerExternalDiagrams([plugin as never]);
+    await mermaid.registerPlugins([plugin as never]);
   } catch (e) {
     throw new PluginError(`${label}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
   }
@@ -157,7 +157,7 @@ export async function registerPlugin(
 
 /** What `--autoload` calls: `autoload(mermaid, { root })` of `@mermaid-js/plugin-autoload`. */
 type Autoload = (
-  mermaid: Pick<Mermaid, 'registerExternalDiagrams'>,
+  mermaid: Pick<Mermaid, 'registerPlugins'>,
   options: { root: string }
 ) => Promise<readonly { code: string; message: string }[]>;
 
@@ -166,7 +166,7 @@ type Autoload = (
  * Returns the warnings; a project without the package gets an error naming it.
  */
 export async function autoloadPlugins(
-  mermaid: Pick<Mermaid, 'registerExternalDiagrams'>,
+  mermaid: Pick<Mermaid, 'registerPlugins'>,
   cwd: string
 ): Promise<readonly { code: string; message: string }[]> {
   let loaded: Awaited<ReturnType<typeof importPackage>>;

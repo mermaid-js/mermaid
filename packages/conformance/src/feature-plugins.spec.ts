@@ -39,7 +39,7 @@ async function both() {
   const m = createMermaid();
   m.initialize({ deterministic: true });
   m.registerLayoutLoaders(elkLayouts);
-  await m.registerExternalDiagrams([math]);
+  await m.registerPlugins([math]);
   return m;
 }
 

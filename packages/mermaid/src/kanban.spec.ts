@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { kanban } from '@mermaid-js/diagram-kanban';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The kanban board is a first-party type (#459): `kanban` goes to `@mermaid-js/diagram-kanban`
 // through the generated registry, between c4 and classDiagram as in v12's detector order.
@@ -131,9 +131,15 @@ describe('kanban boards through the public API (#459)', () => {
 
   it('takes kanban.theme over the top-level theme', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'default' });
-    const dark = await createMermaid().render('k11', '---\nconfig:\n  theme: dark\n---\n' + TEXT);
-    const scoped = await m.render('k11', '---\nconfig:\n  kanban:\n    theme: dark\n---\n' + TEXT);
+    m.initialize({ theme: 'classic' });
+    const dark = await createMermaid().render(
+      'k11',
+      '---\nconfig:\n  theme: classic-dark\n---\n' + TEXT
+    );
+    const scoped = await m.render(
+      'k11',
+      '---\nconfig:\n  kanban:\n    theme: classic-dark\n---\n' + TEXT
+    );
     expect(scoped.svg).toBe(dark.svg);
     expect(scoped.svg).not.toBe((await m.render('k11', TEXT)).svg);
   });

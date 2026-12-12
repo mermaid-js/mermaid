@@ -10,15 +10,15 @@ import { describe, expect, it } from 'vitest';
 import { handDrawn } from './index.ts';
 
 const MODEL = readFileSync(
-  new URL('../../../e2e/diagrams/eventmodeling/baseline/themes/default.mmd', import.meta.url),
+  new URL('../../../e2e/diagrams/eventmodeling/baseline/themes/classic.mmd', import.meta.url),
   'utf8'
 ).replace(/^---\n[\s\S]*?\n---\n/, '');
-const FAMILIES = ['default', 'redux', 'neo', 'neo-dark'];
+const FAMILIES = ['classic', 'redux', 'neo', 'neo-dark', 'default'];
 
 async function render(theme: string, look?: string) {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([handDrawn]);
+  await m.registerPlugins([handDrawn]);
   const front = `---\nconfig:\n  theme: ${theme}\n${look ? `  look: ${look}\n` : ''}---\n`;
   return m.render('e', front + MODEL);
 }

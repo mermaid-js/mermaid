@@ -18,17 +18,11 @@
  * every theme but `default`, which keeps its block (D656, replacing D388; `OVERRIDES` lists none).
  */
 import { xychart } from '@mermaid-js/diagram-xychart';
-import {
-  THEME_NAMES,
-  createTheme,
-  loadTheme,
-  type Theme,
-  type ThemeName,
-} from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, type Theme, type ThemeName } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { flatName, paletteColours } from '../diagram-themes.ts';
 import { hex } from '../hex.ts';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
@@ -1258,9 +1252,13 @@ const VARS = xychart.theme.vars;
  * `dataLabelColor` like the ones inside (D749). Compared with v12 on its own below.
  */
 const OUTSIDE = 'xyChartDataLabelOutsideColor';
-/** Flat v13 name → v12's nested `xyChart` key (the table's `nested`, D335). */
+/**
+ * Flat v13 name → v12's nested `xyChart` key (the table's `nested`, D335). v13's variables with
+ * no nested key are not v12's: the bar outline and the line width (D909), which every theme with
+ * a v12 oracle leaves at v12's drawing (`diagram-xychart` `theme/table.spec.ts`).
+ */
 const NESTED = Object.entries(VARS)
-  .filter(([name]) => name !== OUTSIDE)
+  .filter(([name, v]) => name !== OUTSIDE && v.nested !== undefined)
   .map(([name, v]) => [name, v.nested ?? ''] as const);
 const PALETTE = 'xyChartPlotColorPalette';
 
@@ -1323,7 +1321,7 @@ describe('xychart theme variables against v12 12.2.0 (#513, D333(b), D335, D381,
     expect(NESTED.every(([n, key]) => n === flatName(SECTION, key))).toBe(true);
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: every xychart variable is v12’s, apart from the listed differences',
     async (name) => {
       const listed = Object.keys(DIFFERENCES[name] ?? {});
@@ -1357,7 +1355,7 @@ describe('xychart theme variables against v12 12.2.0 (#513, D333(b), D335, D381,
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: labels outside the bars are v12’s dataLabelColor, or the canvas text where v12 fell back to #131300 (D749)',
     async (name) => {
       const theme = await v13Theme(name);
@@ -1376,7 +1374,7 @@ describe('xychart theme variables against v12 12.2.0 (#513, D333(b), D335, D381,
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: an author `themeVariables.xyChart` object wins key by key, as in v12 (D335)',
     async (name) => {
       for (const nested of [
@@ -1404,7 +1402,7 @@ describe('xychart theme variables against v12 12.2.0 (#513, D333(b), D335, D381,
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: a flat xychart variable wins over the nested key (D540)',
     async (name) => {
       const theme = await v13Theme(name, {
@@ -1418,7 +1416,7 @@ describe('xychart theme variables against v12 12.2.0 (#513, D333(b), D335, D381,
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: shared primaryTextColor and background overrides, against v12 (D656)',
     async (name) => {
       for (const vars of [{ primaryTextColor: '#102030' }, { background: '#fafafa' }]) {

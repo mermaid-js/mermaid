@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { json } from '@mermaid-js/diagram-json';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 const rejection = (p: Promise<unknown>): Promise<unknown> =>
   p.then(
@@ -71,7 +71,7 @@ describe('YAML diagrams through the public API (#1627)', () => {
       '  yaml  \na: 1',
       'yaml',
       '---\ntitle: T\n---\nyaml\na: 1',
-      '%%{init: {"theme": "dark"}}%%\nyaml\na: 1',
+      '%%{init: {"theme": "classic-dark"}}%%\nyaml\na: 1',
       '%% a comment\nyaml-beta\na: 1',
       'yaml %% a comment\na: 1',
       '---\ntitle: T\n---\n%%{init: {}}%%\n\n  yaml-beta\n[1]',

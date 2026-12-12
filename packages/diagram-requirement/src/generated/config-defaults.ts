@@ -5,7 +5,7 @@ import type { RequirementDiagramConfig } from '@mermaid-js/core/config';
 /** Defaults of the `requirement` config section. */
 export const requirementConfigDefaults: RequirementDiagramConfig = {
   "useMaxWidth": true,
-  "theme": "redux-color",
+  "theme": "default",
   "rect_fill": "#f9f9f9",
   "text_color": "#333",
   "rect_border_size": "0.5px",

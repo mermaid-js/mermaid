@@ -151,7 +151,7 @@ describe('block colour slots', () => {
   });
 
   it.skip('emits nothing for a theme that carries no palette', () => {
-    const styles = getStyles({ ...paletteOptions, theme: 'default' });
+    const styles = getStyles({ ...paletteOptions, theme: 'classic' });
 
     expect(styles).not.toContain('data-color-id');
   });

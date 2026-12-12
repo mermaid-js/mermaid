@@ -1,8 +1,10 @@
 /**
  * Local eslint plugin holding the v13 architecture in place (DESIGN §2, R-ARCH-1/5, R-PARSE-7).
  *
- * - `mermaid/import-boundaries`: diagram-* → core + shared, shared → core, mermaid → core +
- *   diagram-*, core → nothing (so nothing in `shared` is loaded before a diagram needs it);
+ * - `mermaid/import-boundaries`: diagram-* → core + shared, shared → core, mermaid-base → core +
+ *   shared, mermaid → mermaid-base + core + diagram-*, mermaid-max → mermaid + mermaid-base +
+ *   plugin-* + layout-*, core → nothing (so nothing in `shared` is
+ *   loaded before a diagram needs it);
  *   mermaid's Node-only files (the bin `src/cli.ts` and its `src/cli-plugins.ts`, D85, D589) may
  *   also import `node:` builtins;
  *   `core/ascii` imports no SVG code and only ASCII code imports it (DESIGN §6.3);
@@ -25,6 +27,8 @@ import type { CallExpression, Expression, NewExpression, Node as EsNode } from '
 
 const CORE = '@mermaid-js/core';
 const SHARED = '@mermaid-js/shared';
+const BASE = '@mermaid-js/mermaid-base';
+const MERMAID = 'mermaid';
 
 /** Which workspace package a file belongs to, from its path. */
 function packageOf(filename: string): { name: string; dir: string } | undefined {
@@ -40,7 +44,11 @@ function packageOf(filename: string): { name: string; dir: string } | undefined 
 const isCore = (s: string) => s === CORE || s.startsWith(`${CORE}/`);
 /** A `shared` subpath. The bare name is not an entry: one barrel would be one chunk. */
 const isShared = (s: string) => s.startsWith(`${SHARED}/`);
+const isBase = (s: string) => s === BASE || s.startsWith(`${BASE}/`);
+const isMermaid = (s: string) => s === MERMAID || s.startsWith(`${MERMAID}/`);
 const isDiagram = (s: string) => s.startsWith('@mermaid-js/diagram-');
+const isPlugin = (s: string) => s.startsWith('@mermaid-js/plugin-');
+const isLayout = (s: string) => s.startsWith('@mermaid-js/layout-');
 const isCoreAscii = (s: string) => s === `${CORE}/ascii` || s.startsWith(`${CORE}/ascii/`);
 /** ASCII code: a path inside the package with an `ascii` directory or an `ascii.*` file. */
 const isAsciiCode = (dir: string, filename: string) =>
@@ -98,10 +106,27 @@ function bareImportViolation(
   if (pkg.startsWith('diagram-')) {
     return diagramImportViolation(specifier);
   }
+  if (pkg === 'mermaid-base') {
+    return mermaidBaseImportViolation(specifier);
+  }
   if (pkg === 'mermaid') {
     return mermaidImportViolation(specifier);
   }
+  if (pkg === 'mermaid-max') {
+    return mermaidMaxImportViolation(specifier);
+  }
   return undefined;
+}
+
+/** Why `mermaid-base` may not import `specifier`, or undefined when it may. */
+function mermaidBaseImportViolation(specifier: string): string | undefined {
+  if (isCore(specifier) || isShared(specifier)) {
+    return undefined;
+  }
+  if (specifier === SHARED) {
+    return `${SHARED} has no root entry; import a subpath`;
+  }
+  return `mermaid-base imports only ${CORE} and ${SHARED} subpaths`;
 }
 
 /** Why a diagram package may not import `specifier`, or undefined when it may. */
@@ -123,9 +148,52 @@ function mermaidImportViolation(specifier: string): string | undefined {
   if (specifier === SHARED || isShared(specifier)) {
     return `mermaid never imports ${SHARED}: it loads with the diagrams that use it`;
   }
-  return isCore(specifier) || isDiagram(specifier)
+  return isBase(specifier) || isCore(specifier) || isDiagram(specifier)
     ? undefined
-    : `mermaid imports only ${CORE} and @mermaid-js/diagram-*`;
+    : `mermaid imports only ${BASE}, ${CORE} and @mermaid-js/diagram-*`;
+}
+
+/** Why `mermaid-max` may not import `specifier`, or undefined when it may. */
+function mermaidMaxImportViolation(specifier: string): string | undefined {
+  if (specifier === SHARED || isShared(specifier)) {
+    return `mermaid-max never imports ${SHARED}: it loads with the diagrams that use it`;
+  }
+  return isMermaid(specifier) || isBase(specifier) || isPlugin(specifier) || isLayout(specifier)
+    ? undefined
+    : `mermaid-max imports only ${MERMAID}, ${BASE}, @mermaid-js/plugin-* and @mermaid-js/layout-*`;
+}
+
+/** Why relative `specifier` in `filename` is disallowed, or undefined when allowed. */
+function relativeImportViolation(
+  pkg: { readonly name: string; readonly dir: string },
+  filename: string,
+  specifier: string,
+  inTest: boolean
+): string | undefined {
+  const target = resolve(dirname(filename), specifier);
+  const src = join(pkg.dir, 'src');
+  if (relative(pkg.dir, target).startsWith('..')) {
+    return 'relative imports must stay inside the package; import its public entry';
+  }
+  if (pkg.name === 'core') {
+    if (isInside(join(src, 'ascii'), filename)) {
+      return isInside(join(src, 'svg'), target)
+        ? 'core/ascii never imports SVG code (DESIGN §6.3)'
+        : undefined;
+    }
+    return !inTest && isInside(join(src, 'ascii'), target)
+      ? 'only ASCII code imports core/ascii (DESIGN §6.3)'
+      : undefined;
+  }
+  if (
+    pkg.name.startsWith('diagram-') &&
+    !inTest &&
+    isLanguageCode(src, filename) &&
+    isRenderSide(src, target)
+  ) {
+    return 'code reachable from ./language never imports rendering code (R-LANG-8)';
+  }
+  return undefined;
 }
 
 const importBoundaries: Rule.RuleModule = {
@@ -151,24 +219,7 @@ const importBoundaries: Rule.RuleModule = {
       const specifier = source.value;
       let reason: string | undefined;
       if (specifier.startsWith('.')) {
-        const target = resolve(dirname(filename), specifier);
-        const src = join(pkg.dir, 'src');
-        if (relative(pkg.dir, target).startsWith('..')) {
-          reason = 'relative imports must stay inside the package; import its public entry';
-        } else if (pkg.name === 'core' && isInside(join(src, 'ascii'), filename)) {
-          if (isInside(join(src, 'svg'), target)) {
-            reason = 'core/ascii never imports SVG code (DESIGN §6.3)';
-          }
-        } else if (pkg.name === 'core' && !inTest && isInside(join(src, 'ascii'), target)) {
-          reason = 'only ASCII code imports core/ascii (DESIGN §6.3)';
-        } else if (
-          pkg.name.startsWith('diagram-') &&
-          !inTest &&
-          isLanguageCode(src, filename) &&
-          isRenderSide(src, target)
-        ) {
-          reason = 'code reachable from ./language never imports rendering code (R-LANG-8)';
-        }
+        reason = relativeImportViolation(pkg, filename, specifier, inTest);
       } else if (
         (isCoreAscii(specifier) || specifier === `${SHARED}/ascii`) &&
         !inTest &&

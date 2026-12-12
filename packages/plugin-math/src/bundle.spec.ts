@@ -68,7 +68,7 @@ describe('bundle: MathJax loads only for a diagram with math', () => {
       math: ExtensionPlugin;
     };
     const m = page.createMermaid();
-    await m.registerExternalDiagrams([page.math]);
+    await m.registerPlugins([page.math]);
     const plain = await m.render('p', 'flowchart LR\n  A["costs $5 or $10"] --> B["x"]');
     expect(plain.svg).toContain('costs $5 or $10');
     // The math diagram asks for the deleted chunk, through the plugin's resource.

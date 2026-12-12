@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { venn } from '@mermaid-js/diagram-venn';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The venn diagram is a first-party type (#501): `venn-beta` goes to `@mermaid-js/diagram-venn`
 // through the generated registry, after the railroad rows and before `wardley`, as in v12's
@@ -83,32 +83,34 @@ describe('venn diagrams through the public API (#501)', () => {
     expect((e as MermaidError).code).toBe('UNSUPPORTED_DIAGRAM');
   });
 
-  it('draws in redux-color, v12’s venn.theme default, when no theme is set', async () => {
+  it('draws in default, the venn.theme default (D909), when no theme is set', async () => {
     const plain = await createMermaid().render('v4', TEXT);
-    // redux-color's palette: the first set is `borderColorArray[0]`.
+    // redux-color's palette, which default keeps: the first set is `borderColorArray[0]`.
     expect(firstFill(plain.svg)).toBe('#e879f9');
     const m = createMermaid();
-    m.initialize({ theme: 'redux-color' });
+    m.initialize({ theme: 'default' });
     expect((await m.render('v4', TEXT)).svg).toBe(plain.svg);
   });
 
   it('lets initialize() and the text win over the venn.theme default', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'default' });
+    m.initialize({ theme: 'classic' });
     const classic = await m.render('v5', TEXT);
     expect(firstFill(classic.svg)).not.toBe('#e879f9');
     const fmDefault = await createMermaid().render(
       'v5',
-      '---\nconfig:\n  theme: default\n---\n' + TEXT
+      '---\nconfig:\n  theme: classic\n---\n' + TEXT
     );
     expect(fmDefault.svg).toBe(classic.svg);
     // The text beats initialize(), and a venn-scoped theme beats the top level in its layer.
-    const dark = await m.render('v5', '---\nconfig:\n  theme: dark\n---\n' + TEXT);
+    const dark = await m.render('v5', '---\nconfig:\n  theme: classic-dark\n---\n' + TEXT);
     expect(dark.svg).not.toBe(classic.svg);
-    const scoped = await m.render('v5', '%%{init: {"venn": {"theme": "dark"}}}%%\n' + TEXT);
+    const scoped = await m.render('v5', '%%{init: {"venn": {"theme": "classic-dark"}}}%%\n' + TEXT);
     expect(scoped.svg).toBe(dark.svg);
-    m.initialize({ theme: 'default', venn: { theme: 'dark' } });
-    expect((await m.render('v5', TEXT)).svg).toBe(dark.svg);
+    // (`forest`: a diagram section's `theme` keeps v12's type, which has no `classic-dark`, D909.)
+    const forest = await m.render('v5', '---\nconfig:\n  theme: forest\n---\n' + TEXT);
+    m.initialize({ theme: 'classic', venn: { theme: 'forest' } });
+    expect((await m.render('v5', TEXT)).svg).toBe(forest.svg);
   });
 
   it('honours the venn config section over its generated defaults', async () => {

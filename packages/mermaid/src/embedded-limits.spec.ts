@@ -366,7 +366,7 @@ describe('block config', () => {
     const text = withHead(
       '---',
       'config:',
-      '  theme: dark',
+      '  theme: classic-dark',
       '  look: handDrawn',
       '  securityLevel: loose',
       '  themeVariables:',

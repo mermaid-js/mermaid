@@ -24,25 +24,29 @@ export const configSchema: ConfigSchema = {
         "redux-dark",
         "redux-color",
         "redux-dark-color",
+        "classic",
+        "classic-dark",
         "auto",
         "null"
       ],
       "meta:enum": {
         "null": "Can be set to disable any pre-defined mermaid theme",
-        "auto": "New in v13: the default theme, and `dark` under `prefers-color-scheme: dark` (R-THEME-8)"
+        "auto": "New in v13: `default`, and `dark` under `prefers-color-scheme: dark` (R-THEME-8, D909)",
+        "classic": "New in v13: the theme v12 called `default` (D909)",
+        "classic-dark": "New in v13: the theme v12 called `dark` (D909)"
       },
-      "default": "redux-color",
+      "default": "default",
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "The default changes from `default` to `redux-color`, the theme v12's flowchart renders by default (D151, amending D55). 13.0 ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes, plus `default`, `dark`, `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a `THEME_UNAVAILABLE` warning."
+        "reason": "The default changes from v12's `default` theme, which v13 names `classic`, to a new theme that takes the name `default`. `default` and `dark` are new themes in v13 (D909): `default` is `redux-color` with an indigo box and navy text and lines, and `dark` is its dark counterpart on a navy canvas. The themes v12 called `default` and `dark` are `classic` and `classic-dark`. 13.0 also ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes, plus `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a `THEME_UNAVAILABLE` warning."
       }
     },
     "themeVariables": {
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "Exposed as `--mermaid-<name>` CSS variables (see theme-variables.md). Every difference between the redux and classic theme families is a theme variable (D152), listed here as redux / classic value: `borderColorArray` Tailwind-400 × 12 in `redux-color` and `redux-dark-color` / none; `bkgColorArray` Tailwind-50 × 12 in `redux-color`, empty in `redux-dark-color` / none; `arrowheadGap` 4 / 0; `arrowheadLength` 10.5 / 8; `arrowheadWidth` ≈12.8 / 8; `circleArrowheadSize` 14 / 11; `circleArrowheadGap` ≈3.15 / ≈1.1; `crossArrowheadSize` 10.4 / 9; `crossArrowheadGap` ≈2.96 / ≈2; `crossArrowheadStrokeWidth` 2 / 2; `erZeroOrMoreCircleOffset` 28 / 30; `rowOdd` and `rowEven` the entity fill (`mainBkg`) / v12's lightened `mainBkg`; `erMarkerFill` `mainBkg` / white; `nodePaddingX` (per side) 16 / 2 × padding; `nodePaddingY` (per side) 12 / padding; `stadiumPaddingX` (total) 40 / padding; `stadiumPaddingY` (total) 24 / padding; `hexagonPaddingX` 70 / padding; `hexagonPaddingY` 32 / padding; `hexagonSlant` 3.5 / 4; `doubleCircleGap` 12 / 5; `doubleCirclePadding` 16 / padding; `circlePadding` 16 / padding; `circleMinDiameter` 44 / none; `subroutinePaddingX` / `subroutinePaddingY` (totals) 28 / 12 and padding; `cylinderPaddingX` / `cylinderPaddingY` (totals) 24 and padding; `leanPaddingX` / `leanPaddingY` (totals) 2 × padding / padding and padding; `oddPaddingX` / `oddPaddingY` (totals) 42 / 24 and padding; `actorRadius` 6 / 3; `actorGlyphBand` 44 / 0; `messageEndGap` 3 / 0; `labelBoxExtraHeight` 15 / 0; `actorFooterPadding` 30 / 0; timeline `timelineRadius` 0 / 5, `timelineLabelOffset` padding / 0.5 × padding, `timelineEventLabelShift` 3 / 0, `timelineScaleColors` false / true (the neo themes take the classic timeline values, D227); gitGraph `gitCommitRadius` 7 / 10, `gitLaneShift` 9 / 0, `gitBranchLabelPaddingX` / `gitBranchLabelPaddingY` 16 / 12 and 0, `gitBranchLabelRadius` 0 / 4, `gitBranchLabelShiftX` 11 / 0, `gitBranchLabelOffsetY` 22 / 0, `gitArrowWidth` 2 / 8, `gitHighlightInnerSize` 8 / 12, `gitMergeRadius` 5 / 6, `gitReverseCrossSize` 4 / 5, `gitCherryPickDotRadius` 2.5 / 2.75, `gitPaletteColors` false / true, `commitLineColor` `#BDBCCC` / `lineColor` (the neo themes take the classic gitGraph values, D266), `gitNodeColors` true / false (true in the neo themes); `dropShadow` `drop-shadow(4px 4px 0 rgb(0 0 0 / 0.06))` (white instead of black on the dark redux themes) / `none`; `compositeBackground` `background` (`#16141f` on the dark redux themes) / `background`; `compositeTitleBackground` `#f9f9fb` (`#16141f` on the dark redux themes) / `mainBkg`; `altBackground` `#f9f9fb` (`#16141f`) / `#f0f0f0` (`#555555` in `dark`, `#f4f4f4` in `neutral`, `tertiaryColor` in `base`); `classText` `textColor` / `primaryTextColor`; class markers `classMarkerStrokeWidth` 2 / 1, `classFilledMarkerStrokeWidth` 0 / 1, `extensionMarkerLength` 8 / 17, `extensionMarkerGap` 8.25 / 0.25, `compositionMarkerGap` 2.75 / 0.25, `dependencyMarkerGap` 4 / 1. `classTerminalFontSize` (class multiplicities) is 11 in every theme. The quadrant chart's 15 colours (`quadrant1Fill`–`quadrant4Fill`, `quadrant1TextFill`–`quadrant4TextFill`, `quadrantPointFill`, `quadrantPointTextFill`, `quadrantXAxisTextFill`, `quadrantYAxisTextFill`, `quadrantInternalBorderStrokeFill`, `quadrantExternalBorderStrokeFill`, `quadrantTitleFill`) follow v12's rules in every theme: `quadrant1Fill` `#ececfe` in `redux`, `redux-color` and `neo` / `primaryColor`; fills 2–4 add 5, 10 and 15 to each RGB channel of the colour `quadrant1Fill`'s default comes from, not of `quadrant1Fill` itself, so an author's `quadrant1Fill` recolours quadrant 1 only (D738), and text fills 2–4 take 5, 10 and 15 off `primaryTextColor` (D232); `quadrantPointFill` `textColor` (D231); the other text fills `primaryTextColor`; both borders `primaryBorderColor`. The XY chart's 14 (`xyChartBackgroundColor`, `xyChartTitleColor`, `xyChartDataLabelColor`, `xyChartDataLabelOutsideColor`, `xyChartLegendTextColor`, the x and y axis `TitleColor`, `LabelColor`, `TickColor` and `LineColor`, `xyChartPlotColorPalette`; nested as v12's `xyChart.*`) are the same rules in both families: the background `background`, the other colours `primaryTextColor`, the palette `plotColorArray` (each theme's own ten, D381). In `redux-dark`, `redux-dark-color` and `neo-dark` the data labels inside the bars take `#131300` unless the text reads on the first bar colour; labels outside the bars take `xyChartDataLabelOutsideColor`, an author's `dataLabelColor` else the text colour (D749). The usecase diagram's eight (`usecaseActorBkg`, `usecaseActorBorder`, `usecaseBkg`, `usecaseBorder`, `usecaseBoundaryBkg`, `usecaseBoundaryBorder`, `usecaseIncludeLine`, `usecaseExtendLine`) are the same rules in both families, keyed by the palette, not the family (D474): where the theme or the author carries a palette, `borderColorArray` slots 5, 1, 10 and 2 for the actor and use case borders and the include and extend lines and `bkgColorArray` slots 5 and 1 for the two fills (an empty `bkgColorArray`, as `redux-dark-color`'s, keeps the fallback); else `actorBkg`, `actorBorder`, `mainBkg`, `nodeBorder` and `lineColor`; the boundaries `clusterBkg` and `clusterBorder` (redux-color's own boundary grey `#FAFAFC` is not kept, D541). \"padding\" is `flowchart.padding`. Plain `redux` and `redux-dark` carry no per-subgraph palette; every theme carries v12's `cScale`, `cScaleInv` and `cScaleLabel` (D258). `neo` carries the redux values of the geometry, ER and `classText` variables (v12 `look: neo`, D181) and no per-subgraph palette, with its own corner (`radius` 3) and shadow (`drop-shadow(0 1px 2px rgb(0 0 0 / 0.25))`); `neo-dark` the same, with `drop-shadow(1px 2px 2px rgb(185 185 185 / 0.2))`. Geometry variables are read as numbers at render time, because they feed layout, so overriding their CSS variables has no effect; `dropShadow` is a CSS value. As in v12, `base` derives `secondaryColor` and `tertiaryColor` from `primaryColor` and `lineColor` from `background` unless they are set (D569), arrowheads follow `lineColor` in `default`, `dark` and `base` (D575), and `default`, `dark`, `forest` and `neutral` pin v12's `mainBkg` and other constructor colours, so `primaryColor` (or `--mermaid-primaryColor`) does not repaint their nodes: set `mainBkg` (D570)."
+        "reason": "Exposed as `--mermaid-<name>` CSS variables (see theme-variables.md). `default` and `dark` (D909) carry what `redux-color` and `redux-dark-color` carry, apart from their box, text, line and page colours and what D909 lists for their own family, `indigo`: a value given here, or in a variable's own note, for the redux themes or for those two is theirs too. The classic themes are `classic`, `classic-dark`, `forest`, `neutral` and `base`. Every difference between the redux and classic theme families is a theme variable (D152), listed here as redux / classic value: `borderColorArray` Tailwind-400 × 12 in `redux-color` and `redux-dark-color` / none; `bkgColorArray` Tailwind-50 × 12 in `redux-color`, empty in `redux-dark-color` / none; `arrowheadGap` 4 / 0; `arrowheadLength` 10.5 / 8; `arrowheadWidth` ≈12.8 / 8; `circleArrowheadSize` 14 / 11; `circleArrowheadGap` ≈3.15 / ≈1.1; `crossArrowheadSize` 10.4 / 9; `crossArrowheadGap` ≈2.96 / ≈2; `crossArrowheadStrokeWidth` 2 / 2; `erZeroOrMoreCircleOffset` 28 / 30; `rowOdd` and `rowEven` the entity fill (`mainBkg`) / v12's lightened `mainBkg`; `erMarkerFill` `mainBkg` / white; `nodePaddingX` (per side) 16 / 2 × padding; `nodePaddingY` (per side) 12 / padding; `stadiumPaddingX` (total) 40 / padding; `stadiumPaddingY` (total) 24 / padding; `hexagonPaddingX` 70 / padding; `hexagonPaddingY` 32 / padding; `hexagonSlant` 3.5 / 4; `doubleCircleGap` 12 / 5; `doubleCirclePadding` 16 / padding; `circlePadding` 16 / padding; `circleMinDiameter` 44 / none; `subroutinePaddingX` / `subroutinePaddingY` (totals) 28 / 12 and padding; `cylinderPaddingX` / `cylinderPaddingY` (totals) 24 and padding; `leanPaddingX` / `leanPaddingY` (totals) 2 × padding / padding and padding; `oddPaddingX` / `oddPaddingY` (totals) 42 / 24 and padding; `actorRadius` 6 / 3; `actorGlyphBand` 44 / 0; `messageEndGap` 3 / 0; `labelBoxExtraHeight` 15 / 0; `actorFooterPadding` 30 / 0; timeline `timelineRadius` 0 / 5, `timelineLabelOffset` padding / 0.5 × padding, `timelineEventLabelShift` 3 / 0, `timelineScaleColors` false / true (the neo themes take the classic timeline values, D227); gitGraph `gitCommitRadius` 7 / 10, `gitLaneShift` 9 / 0, `gitBranchLabelPaddingX` / `gitBranchLabelPaddingY` 16 / 12 and 0, `gitBranchLabelRadius` 0 / 4, `gitBranchLabelShiftX` 11 / 0, `gitBranchLabelOffsetY` 22 / 0, `gitArrowWidth` 2 / 8, `gitHighlightInnerSize` 8 / 12, `gitMergeRadius` 5 / 6, `gitReverseCrossSize` 4 / 5, `gitCherryPickDotRadius` 2.5 / 2.75, `gitPaletteColors` false / true, `commitLineColor` `#BDBCCC` / `lineColor` (the neo themes take the classic gitGraph values, D266), `gitNodeColors` true / false (true in the neo themes); `dropShadow` `drop-shadow(4px 4px 0 rgb(0 0 0 / 0.06))` (white instead of black on the dark redux themes) / `none`; `compositeBackground` `background` (`#16141f` on the dark redux themes) / `background`; `compositeTitleBackground` `#f9f9fb` (`#16141f` on the dark redux themes) / `mainBkg`; `altBackground` `#f9f9fb` (`#16141f`) / `#f0f0f0` (`#555555` in `classic-dark`, `#f4f4f4` in `neutral`, `tertiaryColor` in `base`); `classText` `textColor` / `primaryTextColor`; class markers `classMarkerStrokeWidth` 2 / 1, `classFilledMarkerStrokeWidth` 0 / 1, `extensionMarkerLength` 8 / 17, `extensionMarkerGap` 8.25 / 0.25, `compositionMarkerGap` 2.75 / 0.25, `dependencyMarkerGap` 4 / 1. `classTerminalFontSize` (class multiplicities) is 11 in every theme. The quadrant chart's 15 colours (`quadrant1Fill`–`quadrant4Fill`, `quadrant1TextFill`–`quadrant4TextFill`, `quadrantPointFill`, `quadrantPointTextFill`, `quadrantXAxisTextFill`, `quadrantYAxisTextFill`, `quadrantInternalBorderStrokeFill`, `quadrantExternalBorderStrokeFill`, `quadrantTitleFill`) follow v12's rules in every theme: `quadrant1Fill` `#ececfe` in `redux`, `redux-color`, `default` and `neo` / `primaryColor`; fills 2–4 add 5, 10 and 15 to each RGB channel of the colour `quadrant1Fill`'s default comes from, not of `quadrant1Fill` itself, so an author's `quadrant1Fill` recolours quadrant 1 only (D738), and text fills 2–4 take 5, 10 and 15 off `primaryTextColor` (D232); `quadrantPointFill` `textColor` (D231); the other text fills `primaryTextColor`; both borders `primaryBorderColor`. The XY chart's 14 (`xyChartBackgroundColor`, `xyChartTitleColor`, `xyChartDataLabelColor`, `xyChartDataLabelOutsideColor`, `xyChartLegendTextColor`, the x and y axis `TitleColor`, `LabelColor`, `TickColor` and `LineColor`, `xyChartPlotColorPalette`; nested as v12's `xyChart.*`) are the same rules in both families: the background `background`, the other colours `primaryTextColor`, the palette `plotColorArray` (each theme's own ten, D381). In `redux-dark`, `redux-dark-color`, `dark` and `neo-dark` the data labels inside the bars take `#131300` unless the text reads on the first bar colour; labels outside the bars take `xyChartDataLabelOutsideColor`, an author's `dataLabelColor` else the text colour (D749). The usecase diagram's eight (`usecaseActorBkg`, `usecaseActorBorder`, `usecaseBkg`, `usecaseBorder`, `usecaseBoundaryBkg`, `usecaseBoundaryBorder`, `usecaseIncludeLine`, `usecaseExtendLine`) are the same rules in both families, keyed by the palette, not the family (D474): where the theme or the author carries a palette, `borderColorArray` slots 5, 1, 10 and 2 for the actor and use case borders and the include and extend lines and `bkgColorArray` slots 5 and 1 for the two fills (an empty `bkgColorArray`, as `redux-dark-color`'s and `dark`'s, keeps the fallback); else `actorBkg`, `actorBorder`, `mainBkg`, `nodeBorder` and `lineColor`; the boundaries `clusterBkg` and `clusterBorder` (redux-color's own boundary grey `#FAFAFC` is not kept, D541). \"padding\" is `flowchart.padding`. Plain `redux` and `redux-dark` carry no per-subgraph palette; every theme carries v12's `cScale`, `cScaleInv` and `cScaleLabel` (D258). `neo` carries the redux values of the geometry, ER and `classText` variables (v12 `look: neo`, D181) and no per-subgraph palette, with its own corner (`radius` 3) and shadow (`drop-shadow(0 1px 2px rgb(0 0 0 / 0.25))`); `neo-dark` the same, with `drop-shadow(1px 2px 2px rgb(185 185 185 / 0.2))`. Geometry variables are read as numbers at render time, because they feed layout, so overriding their CSS variables has no effect; `dropShadow` is a CSS value. As in v12, `base` derives `secondaryColor` and `tertiaryColor` from `primaryColor` and `lineColor` from `background` unless they are set (D569), arrowheads follow `lineColor` in `classic`, `classic-dark` and `base` (D575), and `classic`, `classic-dark`, `forest` and `neutral` pin v12's `mainBkg` and other constructor colours, so `primaryColor` (or `--mermaid-primaryColor`) does not repaint their nodes: set `mainBkg` (D570)."
       },
       "type": "object",
       "additionalProperties": true,
@@ -59,7 +63,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Tailwind-400 × 12 in `redux-color` and `redux-dark-color`; empty in every other theme (D151). Read as literal colours, not CSS variables. An unsafe colour drops the whole list with `THEME_VARIABLE_DROPPED`."
+            "reason": "Tailwind-400 × 12 in `default`, `dark`, `redux-color` and `redux-dark-color`; empty in every other theme (D151, D909). Read as literal colours, not CSS variables. An unsafe colour drops the whole list with `THEME_VARIABLE_DROPPED`."
           }
         },
         "bkgColorArray": {
@@ -74,7 +78,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Tailwind-50 × 12 in `redux-color`; empty in `redux-dark-color` and every other theme (D151). Read as literal colours, not CSS variables. An unsafe colour drops the whole list with `THEME_VARIABLE_DROPPED`."
+            "reason": "Tailwind-50 × 12 in `default` and `redux-color`; empty in `dark`, `redux-dark-color` and every other theme (D151, D909). Read as literal colours, not CSS variables. An unsafe colour drops the whole list with `THEME_VARIABLE_DROPPED`."
           }
         },
         "cScale": {
@@ -89,7 +93,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Every theme carries v12's values (D258): derived from `primaryColor`, `secondaryColor` and `tertiaryColor` by hue steps and khroma `darken` in `base` (25, 75 under `darkMode`), `forest` (10), `neo-dark` and `redux-dark` (25), from `mainBkg` in `redux`; fixed lists in `default`, `dark` (slot 0 is `primaryColor`), `neutral`, `neo` and the colour themes (Tailwind-300). Read as literal colours, not CSS variables. An unsafe colour drops that override with `THEME_VARIABLE_DROPPED`. The timeline paints with it only where `timelineScaleColors` is true and the gradient is off: an override changes nothing in the redux themes (the default `redux-color` included), `theme: 'auto'`, `neo` or `neo-dark`, as v12's redux and neo timeline paint ignored it (D227, D257); v12's default theme was `default`."
+            "reason": "Every theme carries v12's values (D258): derived from `primaryColor`, `secondaryColor` and `tertiaryColor` by hue steps and khroma `darken` in `base` (25, 75 under `darkMode`), `forest` (10), `neo-dark` and `redux-dark` (25), from `mainBkg` in `redux`; fixed lists in `classic`, `classic-dark` (slot 0 is `primaryColor`), `neutral`, `neo` and the colour themes (Tailwind-300 in `default`, `dark`, `redux-color` and `redux-dark-color`). Read as literal colours, not CSS variables. An unsafe colour drops that override with `THEME_VARIABLE_DROPPED`. The timeline paints with it only where `timelineScaleColors` is true and the gradient is off: an override changes nothing in `default` and `dark` (D909), the redux themes, `theme: 'auto'`, `neo` or `neo-dark`, as v12's redux and neo timeline paint ignored it (D227, D257); v12's default theme is v13's `classic`."
           }
         },
         "cScaleInv": {
@@ -104,7 +108,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's values in every theme (D258): the inverse of the slot (a half turn of hue in `forest`), fixed in `default`. Where v12 inverts the slot before it applies an author's `cScale<n>`, so does v13. Read as literal colours, not CSS variables. The timeline draws it only where `timelineScaleColors` is true and the gradient is off: an override changes nothing in the redux themes (the default `redux-color` included), `theme: 'auto'`, `neo` or `neo-dark` (v12's redux and neo paint, D227, D257)."
+            "reason": "v12's values in every theme (D258): the inverse of the slot (a half turn of hue in `forest`), fixed in `classic`. Where v12 inverts the slot before it applies an author's `cScale<n>`, so does v13. Read as literal colours, not CSS variables. The timeline draws it only where `timelineScaleColors` is true and the gradient is off: an override changes nothing in `default` and `dark` (D909), the redux themes, `theme: 'auto'`, `neo` or `neo-dark` (v12's redux and neo paint, D227, D257)."
           }
         },
         "cScaleLabel": {
@@ -119,7 +123,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's values in every theme (D258): `labelTextColor` in most themes, with slots 0 and 3 inverted in `default`, slots 0 and 2 `cScale1` in `neutral`, black under `darkMode` in `dark` and `neutral`, and each slot darkened by 75 in `redux-dark-color`. Read as literal colours, not CSS variables. The timeline reads it only where `timelineScaleColors` is true: an override changes nothing in the redux themes (the default `redux-color` included) or `theme: 'auto'`; in `neo` and `neo-dark` it is the box text and (slot 11) the axis and connectors (v12's redux and neo paint, D227, D257)."
+            "reason": "v12's values in every theme (D258): `labelTextColor` in most themes, with slots 0 and 3 inverted in `classic`, slots 0 and 2 `cScale1` in `neutral`, black under `darkMode` in `classic-dark` and `neutral`, and each slot darkened by 75 in `redux-dark-color` and `dark`. Read as literal colours, not CSS variables. The timeline reads it only where `timelineScaleColors` is true: an override changes nothing in `default` and `dark` (D909), the redux themes or `theme: 'auto'`; in `neo` and `neo-dark` it is the box text and (slot 11) the axis and connectors (v12's redux and neo paint, D227, D257)."
           }
         },
         "git": {
@@ -134,7 +138,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's values in every theme (D267): `primaryColor`, `secondaryColor`, `tertiaryColor` and the primary turned by −30, −60, −90, 60 and 120 degrees, darkened by 25 (lightened under `darkMode`) in `base`, `forest`, `redux-dark` and `redux-dark-color`; the same steps from fixed colours in `neo`, `redux` and `redux-color`; the dark pie colours lightened by 25 in `neo-dark`; `cScale2`–`cScale8` (v12's `pie2`–`pie8`, D334) lightened in `dark` and as given in `neutral`; fixed in `default`. Read as literal colours, not CSS variables. An unsafe colour drops that override with `THEME_VARIABLE_DROPPED`."
+            "reason": "v12's values in every theme (D267): `primaryColor`, `secondaryColor`, `tertiaryColor` and the primary turned by −30, −60, −90, 60 and 120 degrees, darkened by 25 (lightened under `darkMode`) in `base`, `forest`, `redux-dark`, `redux-dark-color` and `dark`; the same steps from fixed colours in `neo`, `redux`, `redux-color` and `default`; the dark pie colours lightened by 25 in `neo-dark`; `cScale2`–`cScale8` (v12's `pie2`–`pie8`, D334) lightened in `classic-dark` and as given in `neutral`; fixed in `classic`. Read as literal colours, not CSS variables. An unsafe colour drops that override with `THEME_VARIABLE_DROPPED`."
           }
         },
         "gitInv": {
@@ -149,7 +153,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's values in every theme (D267): the inverse of the slot (darkened by 25 in slot 0 of `default`). Where v12 steps an author's `git<n>` before it inverts it, so does v13; `default`, `dark` and `neutral` ignore it, as in v12. Read as literal colours, not CSS variables."
+            "reason": "v12's values in every theme (D267): the inverse of the slot (darkened by 25 in slot 0 of `classic`). Where v12 steps an author's `git<n>` before it inverts it, so does v13; `classic`, `classic-dark` and `neutral` ignore it, as in v12. Read as literal colours, not CSS variables."
           }
         },
         "gitBranchLabel": {
@@ -164,7 +168,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's values in every theme (D267): `labelTextColor` (black under `darkMode`) in `base`, `neo`, `neo-dark` and the redux themes; slots 0 and 3 inverted in `default` (fixed), `forest` (from `actorTextColor`) and `dark`; slots 1 and 3 white in `neutral`. v12's `branchLabelColor` is not read: set `gitBranchLabel`. Read as literal colours, not CSS variables."
+            "reason": "v12's values in every theme (D267): `labelTextColor` (black under `darkMode`) in `base`, `neo`, `neo-dark`, the redux themes, `default` and `dark`; slots 0 and 3 inverted in `classic` (fixed), `forest` (from `actorTextColor`) and `classic-dark`; slots 1 and 3 white in `neutral`. v12's `branchLabelColor` is not read: set `gitBranchLabel`. Read as literal colours, not CSS variables."
           }
         },
         "THEME_COLOR_LIMIT": {
@@ -182,7 +186,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `default` fixes all but the border, as v12 does."
+            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `classic` fixes all but the border, as v12 does."
           }
         },
         "commitLabelBackground": {
@@ -191,7 +195,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `default` fixes all but the border, as v12 does."
+            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `classic` fixes all but the border, as v12 does."
           }
         },
         "commitLabelFontSize": {
@@ -203,7 +207,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `default` fixes all but the border, as v12 does."
+            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `classic` fixes all but the border, as v12 does."
           }
         },
         "tagLabelColor": {
@@ -212,7 +216,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `default` fixes all but the border, as v12 does."
+            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `classic` fixes all but the border, as v12 does."
           }
         },
         "tagLabelBackground": {
@@ -221,7 +225,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `default` fixes all but the border, as v12 does."
+            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `classic` fixes all but the border, as v12 does."
           }
         },
         "tagLabelBorder": {
@@ -230,7 +234,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `default` fixes all but the border, as v12 does."
+            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `classic` fixes all but the border, as v12 does."
           }
         },
         "tagBorder": {
@@ -239,7 +243,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `default` fixes all but the border, as v12 does."
+            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `classic` fixes all but the border, as v12 does."
           }
         },
         "tagLabelFontSize": {
@@ -251,7 +255,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `default` fixes all but the border, as v12 does."
+            "reason": "gitGraph label variable (D267), derived as each v12 theme derives it: `commitLabelColor` the author's `secondaryTextColor`, else v12's inverse of the theme's `secondaryColor`; `commitLabelBackground` `secondaryColor`; `tagLabelColor` `primaryTextColor`; `tagLabelBackground` `primaryColor`; `tagLabelBorder` the author's `tagBorder`, else `primaryBorderColor`; both font sizes 10px. `classic` fixes all but the border, as v12 does."
           }
         },
         "arrowheadGap": {
@@ -641,7 +645,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's values (D126): `#16141f` in `redux-dark` and `redux-dark-color`; `background` in every other theme."
+            "reason": "v12's values (D126): `#16141f` in `redux-dark` and `redux-dark-color`, and in `dark` (D909); `background` in every other theme."
           }
         },
         "compositeTitleBackground": {
@@ -650,7 +654,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's values (D120): `#f9f9fb` in `redux` and `redux-color`, `#16141f` in `redux-dark` and `redux-dark-color`; `mainBkg` in the classic themes."
+            "reason": "v12's values (D120): `#f9f9fb` in `redux` and `redux-color`, `#16141f` in `redux-dark` and `redux-dark-color`; `mainBkg` in the classic themes. `default` takes its node fill, `#f0f1fe`, and `dark` `#16141f` (D909)."
           }
         },
         "altBackground": {
@@ -659,7 +663,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's values (D120): `#f9f9fb` in `redux` and `redux-color`, `#16141f` in `redux-dark` and `redux-dark-color`; `#f0f0f0` in `default` and `forest`, `#555555` in `dark`, `#f4f4f4` in `neutral`, `tertiaryColor` in `base`."
+            "reason": "v12's values (D120): `#f9f9fb` in `redux` and `redux-color`, `#16141f` in `redux-dark` and `redux-dark-color`, and the same in `default` and `dark` (D909); `#f0f0f0` in `classic` and `forest`, `#555555` in `classic-dark`, `#f4f4f4` in `neutral`, `tertiaryColor` in `base`."
           }
         },
         "useGradient": {
@@ -858,12 +862,12 @@ export const configSchema: ConfigSchema = {
     },
     "layout": {
       "$ref": "#/$defs/BaseDiagramConfig/properties/layout",
-      "description": "Defines which layout algorithm to use for rendering the diagram.\n\nDefaults to `layered`, the layout engine built into core (DESIGN §6.1);\nmindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's\n`cose-bilkent` to it.\nThe v12 name `dagre` is still accepted and maps to `layered`. `elk` and\n`elk.<algorithm>` need an ELK layout plugin; without one they draw with\nthe diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`\nneeds a tidy-tree layout plugin; without one it draws with the diagram's\ndefault engine and warns `TIDY_TREE_NOT_INSTALLED`. Text output\n(`format: 'ascii'`) always uses `layered`.\n",
+      "description": "Defines which layout algorithm to use for rendering the diagram.\n\nDefaults to `layered`, the layout engine built into core (DESIGN §6.1);\nmindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's\n`cose-bilkent` to it.\nThe v12 name `dagre` is still accepted and maps to `layered`. `elk` and\n`elk.<algorithm>` need an ELK layout plugin; without one they draw with\nthe diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`\nneeds a tidy-tree layout plugin; without one it draws with the diagram's\ndefault engine and warns `TIDY_TREE_NOT_INSTALLED`. `grid` needs a grid\nlayout plugin; without one it draws with the diagram's default engine and\nwarns `GRID_NOT_INSTALLED`. Text output (`format: 'ascii'`) always uses\n`layered`.\n",
       "default": "layered",
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). `tidy-tree` is laid out by `@mermaid-js/layout-tidy-tree` once registered, on mindmap and any other graph diagram; without it, it draws with the diagram's default engine and adds one `TIDY_TREE_NOT_INSTALLED` warning (D888). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` to it silently (D282, D888), honours `layered`, `dagre`, an installed `tidy-tree` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179)."
+        "reason": "The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). `tidy-tree` is laid out by `@mermaid-js/layout-tidy-tree` once registered, on mindmap and any other graph diagram; without it, it draws with the diagram's default engine and adds one `TIDY_TREE_NOT_INSTALLED` warning (D888). `grid` is laid out by `@mermaid-js/layout-grid` once registered, on any graph diagram; without it, it draws with the diagram's default engine and adds one `GRID_NOT_INSTALLED` warning (spec #1704). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` to it silently (D282, D888), honours `layered`, `dagre`, an installed `tidy-tree`, an installed `grid` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179)."
       }
     },
     "lineHops": {
@@ -985,6 +989,16 @@ export const configSchema: ConfigSchema = {
         "replacement": "the HTML labels plugin, which reads the key as `html.labels` (D694, D696)"
       }
     },
+    "imageLabels": {
+      "description": "Render HTML `<img>` tags inside labels as SVG `<image>` elements without requiring HTML labels\nor a DOM (D904). Image sources are validated with `checkImageUrl` under the active\n`securityLevel` (D854). Integrator-only: diagram text cannot enable it.\n**Security note:** While SVG `<image>` elements are script-inert, rendering external\n`http:`/`https:` URLs triggers automatic GET requests on render (tracking pixels / IP leakage\nin browsers, SSRF to internal endpoints in headless/server-side renderers), and relative URLs\nissue same-origin GETs. Keep `imageLabels: false` for untrusted diagrams, or pair with\n`securityLevel: 'stricter'` (which refuses `http:`/`https:` and allows only relative and\nraster `data:image/*` sources) alongside appropriate CSP and network isolation.\n",
+      "type": "boolean",
+      "default": false,
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0",
+        "reason": "New in v13 (D904). Integrator-only (`initialize()`); off by default so `<img>` tags stay literal text (D801) unless opted in."
+      }
+    },
     "fontFamily": {
       "description": "Specifies the font to be used in the rendered diagrams.\nCan be any possible CSS `font-family`.\nSee https://developer.mozilla.org/en-US/docs/Web/CSS/font-family\n",
       "type": "string",
@@ -1063,17 +1077,17 @@ export const configSchema: ConfigSchema = {
       }
     },
     "startOnLoad": {
-      "description": "Dictates whether mermaid starts on Page load",
+      "description": "Dictates whether mermaid starts on page load. Off by default in npm entries (`mermaid`,\n`@mermaid-js/mermaid-max`); on by default in the CDN builds (D913).\n",
       "type": "boolean",
-      "default": true,
+      "default": false,
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "As in v12, the browser build runs `run()` on `window` load unless `initialize()` turns this off."
+        "reason": "The default changes from `true` to `false` in npm entries so importing `mermaid` registers no `load` listener; CDN builds keep `startOnLoad: true` by default (D913). Call `initialize({ startOnLoad: true })` or `run()` to opt in from npm."
       }
     },
     "cdnBase": {
-      "description": "CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)\nload from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL\nresolves against `document.baseURI`; query and hash are dropped. A base other than that\ndirectory loads a second copy of the shared core chunks and warns: to move the whole\nbuild, put `data-cdn-base` on the `mermaid.min.js` tag instead. Integrator-only: diagram\ntext cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).\n",
+      "description": "CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)\nload from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL\nresolves against `document.baseURI`; query and hash are dropped. A base other than that\ndirectory loads a second copy of the shared core chunks and warns: to move the whole\nbuild, load `mermaid.esm.min.mjs` itself from that mirror instead. Integrator-only: diagram\ntext cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).\n",
       "type": "string",
       "x-mermaid": {
         "status": "honoured",
@@ -1160,14 +1174,6 @@ export const configSchema: ConfigSchema = {
       "$ref": "#/$defs/SwimlaneDiagramConfig",
       "x-mermaid": {
         "status": "pending"
-      }
-    },
-    "grid": {
-      "$ref": "#/$defs/GridLayoutConfig",
-      "x-mermaid": {
-        "status": "pending",
-        "since": "13.0.0",
-        "reason": "The options of the `grid` engine (D879), v12's twelve keys with v12's defaults. Diagrams read `placements` and the inline `row`, `column`, `horizontalAlign` and `verticalAlign` into the layout graph already; the engine that places by them is not ported yet, so `layout: grid` still draws with `layered` and warns `LAYOUT_UNKNOWN`."
       }
     },
     "agentflow": {
@@ -3153,7 +3159,7 @@ export const configSchema: ConfigSchema = {
       "properties": {
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
-          "default": "redux-color",
+          "default": "default",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0"
@@ -3450,7 +3456,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Set here, it wins over the top-level `layout` for mindmaps. Unset in both, mindmaps lay out with `tree`, core's two-sided tidy tree (D284). v12's `cose-bilkent` maps to `tree` silently (D282, D888); `layered`, `dagre`, an installed `tidy-tree` (`@mermaid-js/layout-tidy-tree`, D888) and an installed `elk.*` are honoured; an unknown or uninstalled name draws with `tree` and warns `LAYOUT_UNKNOWN`, `ELK_NOT_INSTALLED` or `TIDY_TREE_NOT_INSTALLED`."
+            "reason": "Set here, it wins over the top-level `layout` for mindmaps. Unset in both, mindmaps lay out with `tree`, core's two-sided tidy tree (D284). v12's `cose-bilkent` maps to `tree` silently (D282, D888); `layered`, `dagre`, an installed `tidy-tree` (`@mermaid-js/layout-tidy-tree`, D888), an installed `grid` (`@mermaid-js/layout-grid`) and an installed `elk.*` are honoured; an unknown or uninstalled name draws with `tree` and warns `LAYOUT_UNKNOWN`, `ELK_NOT_INSTALLED`, `TIDY_TREE_NOT_INSTALLED` or `GRID_NOT_INSTALLED`."
           }
         },
         "useMaxWidth": {
@@ -4367,7 +4373,7 @@ export const configSchema: ConfigSchema = {
       "properties": {
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
-          "default": "redux-color",
+          "default": "default",
           "x-mermaid": {
             "status": "pending"
           }
@@ -4557,7 +4563,7 @@ export const configSchema: ConfigSchema = {
       "properties": {
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
-          "default": "redux-color",
+          "default": "default",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0"
@@ -4814,7 +4820,7 @@ export const configSchema: ConfigSchema = {
       "properties": {
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
-          "default": "redux-color",
+          "default": "default",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0"
@@ -5753,7 +5759,7 @@ export const configSchema: ConfigSchema = {
       "properties": {
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
-          "default": "redux-color",
+          "default": "default",
           "x-mermaid": {
             "status": "pending"
           }
@@ -6105,205 +6111,6 @@ export const configSchema: ConfigSchema = {
         }
       }
     },
-    "GridLayoutConfig": {
-      "title": "Grid Layout Config",
-      "description": "Options of the `grid` layout (`layout: grid`), which puts each node and group in the row\nand column its author gives it (D879). Any graph diagram can use it.\n",
-      "type": "object",
-      "additionalProperties": true,
-      "properties": {
-        "placements": {
-          "description": "Where nodes and groups go, by id: `placements: { A: { row: 1, column: 2 } }`. Each\nentry may set `row`, `column`, `horizontalAlign` and `verticalAlign`. An id that\noccurs more than once (a mindmap node) takes an array, one entry per occurrence in\nsource order; a single object is the same as an array of one.\n\nKeys are the ids an author writes: flowchart and agentflow node and subgraph ids,\nstate ids, class and namespace names, ER entity names and subgraph ids, requirement and element\nnames, use case actor and use case ids, mindmap node ids. Keys that start with `__`\nare dropped. A flowchart or agentflow node's own `row`, `column`,\n`horizontalAlign` and `verticalAlign` in its shape data win over its entry here,\nkey by key.\n\nA `row` or `column` that is not a safe integer (a string, a fraction, `null`)\nrejects the render with `GRID_INVALID_COORDINATE`. An id that is no node or group\nwarns `GRID_PLACEMENT_UNKNOWN_ID`; more array entries than occurrences warn\n`GRID_PLACEMENT_EXTRA`. Read only when `grid` lays the diagram out.\n",
-          "type": "object",
-          "additionalProperties": {
-            "oneOf": [
-              {
-                "$ref": "#/$defs/GridPlacement"
-              },
-              {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                  "$ref": "#/$defs/GridPlacement"
-                }
-              }
-            ]
-          },
-          "default": {},
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "columns": {
-          "description": "How many columns automatic placement fills before it starts a new row. `0` picks\n`ceil(sqrt(n))` for `n` items.\n",
-          "type": "integer",
-          "minimum": 0,
-          "default": 0,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "rowGap": {
-          "description": "Pixel gap between occupied rows.",
-          "type": "number",
-          "minimum": 0,
-          "default": 50,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "columnGap": {
-          "description": "Pixel gap between occupied columns.",
-          "type": "number",
-          "minimum": 0,
-          "default": 50,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "cellGap": {
-          "description": "Pixel gap between items stacked in one cell.",
-          "type": "number",
-          "minimum": 0,
-          "default": 20,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "containerPadding": {
-          "description": "Least pixel padding inside a group, on every side.",
-          "type": "number",
-          "minimum": 0,
-          "default": 20,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "titleGap": {
-          "description": "Room between a group's title and the grid inside the group.",
-          "type": "number",
-          "minimum": 0,
-          "default": 8,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "horizontalAlign": {
-          "description": "Where an item sits across its cell, unless its placement says.",
-          "$ref": "#/$defs/GridHorizontalAlign",
-          "default": "center",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "verticalAlign": {
-          "description": "Where the stack of items in a cell sits, unless a placement says.",
-          "$ref": "#/$defs/GridVerticalAlign",
-          "default": "center",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "curve": {
-          "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
-          "description": "How grid edges are drawn between their route points.",
-          "default": "rounded",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "edgeCornerRadius": {
-          "description": "Pixel radius of the corners of `rounded` grid edges.",
-          "type": "number",
-          "minimum": 0,
-          "default": 5,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0",
-            "reason": "New in v13's schema; v12 had it only under `grid`."
-          }
-        },
-        "lineHops": {
-          "description": "Draws grid edge crossings as arcs or gaps; `false` draws plain crossings. Applies\nwhenever the `grid` layout lays the diagram out, over the shared top-level\n`lineHops` unless that is `false` (D537).\n",
-          "type": [
-            "boolean",
-            "string"
-          ],
-          "enum": [
-            false,
-            "arc",
-            "gap"
-          ],
-          "default": "arc",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        }
-      }
-    },
-    "GridPlacement": {
-      "title": "Grid Placement",
-      "description": "Where one node or group goes in the grid of its direct parent group.",
-      "type": "object",
-      "properties": {
-        "row": {
-          "description": "The row track, a safe integer; zero and negative values are allowed.",
-          "type": "integer",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "column": {
-          "description": "The column track, a safe integer; zero and negative values are allowed.",
-          "type": "integer",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "horizontalAlign": {
-          "$ref": "#/$defs/GridHorizontalAlign",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "verticalAlign": {
-          "$ref": "#/$defs/GridVerticalAlign",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        }
-      }
-    },
-    "GridHorizontalAlign": {
-      "type": "string",
-      "enum": [
-        "left",
-        "center",
-        "right"
-      ]
-    },
-    "GridVerticalAlign": {
-      "type": "string",
-      "enum": [
-        "top",
-        "center",
-        "bottom"
-      ]
-    },
     "SwimlaneDiagramConfig": {
       "title": "Swimlane Diagram Config",
       "allOf": [
@@ -6317,7 +6124,7 @@ export const configSchema: ConfigSchema = {
       "properties": {
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
-          "default": "redux-color",
+          "default": "default",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0"
@@ -6411,11 +6218,11 @@ export const configSchema: ConfigSchema = {
       "properties": {
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
-          "default": "redux-color",
+          "default": "default",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Set here, it wins over the top-level `theme` for agentflow diagrams (a diagram section beats the top level within a config layer), as 12.2.0's `resolveAppearance`. The default, `redux-color`, is the top-level default too."
+            "reason": "Set here, it wins over the top-level `theme` for agentflow diagrams (a diagram section beats the top level within a config layer), as 12.2.0's `resolveAppearance`. The default, `default`, is the top-level default too (D909; v12's was `redux-color`)."
           }
         },
         "look": {
@@ -6548,7 +6355,7 @@ export const configSchema: ConfigSchema = {
       "properties": {
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
-          "default": "redux-color",
+          "default": "default",
           "x-mermaid": {
             "status": "pending"
           }
@@ -7521,11 +7328,11 @@ export const configSchema: ConfigSchema = {
       "properties": {
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
-          "default": "redux-color",
+          "default": "default",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's default: a usecase diagram with no theme set draws in `redux-color`. A `theme` from `initialize()` or the diagram text wins over this default; set here, it wins over the top-level `theme` for usecase diagrams (a diagram section beats the top level within a config layer)."
+            "reason": "A usecase diagram with no theme set draws in `default`, as every diagram does (D909; v12's default here was `redux-color`). A `theme` from `initialize()` or the diagram text wins over this default; set here, it wins over the top-level `theme` for usecase diagrams (a diagram section beats the top level within a config layer)."
           }
         },
         "useWidth": {
@@ -7686,7 +7493,7 @@ export const configSchema: ConfigSchema = {
           }
         },
         "colorScheme": {
-          "description": "How a use case diagram takes its colours from the active theme.\n\n`role` (the default) gives every element of a kind one colour, read from the\n`usecaseActorBkg` / `usecaseActorBorder`, `usecaseBkg` / `usecaseBorder`, and\n`usecaseBoundaryBkg` / `usecaseBoundaryBorder` theme variables. Colour then says\nwhat an element *is*, and it is invariant under insertion, reordering, and\nrenaming -- adding one use case in the middle does not recolour the ones after it,\nso diffs, documentation screenshots, and visual baselines stay stable.\n\n`rotate` instead gives each actor, use case, and system boundary its own slot from\nthe theme's categorical palette (`borderColorArray` / `bkgColorArray`), the way ER\nentities and class boxes are coloured. Actors and use cases share one cycle, and\nsystem boundaries run a second one from zero, so a boundary is never forced to\nmatch an element inside it. Within the shared cycle the actors are numbered first\nand the use cases after them, each in declaration order -- an interleaved\n`actor A`, `usecase U`, `actor B` is therefore numbered A, B, U rather than\nA, U, B. This buys per-instance variety at the cost of the stability `role` has:\ninserting an element shifts the colour of every later element of its own kind, and\ninserting an actor shifts the use cases too. Only the colour themes\n(`redux-color`, `redux-dark-color`) carry a palette, so on every other theme the\ntwo settings render identically.\n\n`classDef` and `style` keep overriding both, whichever is set.\n",
+          "description": "How a use case diagram takes its colours from the active theme.\n\n`role` (the default) gives every element of a kind one colour, read from the\n`usecaseActorBkg` / `usecaseActorBorder`, `usecaseBkg` / `usecaseBorder`, and\n`usecaseBoundaryBkg` / `usecaseBoundaryBorder` theme variables. Colour then says\nwhat an element *is*, and it is invariant under insertion, reordering, and\nrenaming -- adding one use case in the middle does not recolour the ones after it,\nso diffs, documentation screenshots, and visual baselines stay stable.\n\n`rotate` instead gives each actor, use case, and system boundary its own slot from\nthe theme's categorical palette (`borderColorArray` / `bkgColorArray`), the way ER\nentities and class boxes are coloured. Actors and use cases share one cycle, and\nsystem boundaries run a second one from zero, so a boundary is never forced to\nmatch an element inside it. Within the shared cycle the actors are numbered first\nand the use cases after them, each in declaration order -- an interleaved\n`actor A`, `usecase U`, `actor B` is therefore numbered A, B, U rather than\nA, U, B. This buys per-instance variety at the cost of the stability `role` has:\ninserting an element shifts the colour of every later element of its own kind, and\ninserting an actor shifts the use cases too. Only the colour themes\n(`default`, `dark`, `redux-color`, `redux-dark-color`) carry a palette, so on every other theme the\ntwo settings render identically.\n\n`classDef` and `style` keep overriding both, whichever is set.\n",
           "type": "string",
           "enum": [
             "role",
@@ -7714,11 +7521,11 @@ export const configSchema: ConfigSchema = {
       "properties": {
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
-          "default": "redux-color",
+          "default": "default",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's default: a venn diagram with no theme set draws in `redux-color`. A `theme` from `initialize()` or the diagram text wins over this default; set here, it wins over the top-level `theme` for venn diagrams (a diagram section beats the top level within a config layer)."
+            "reason": "A venn diagram with no theme set draws in `default`, as every diagram does (D909; v12's default here was `redux-color`). A `theme` from `initialize()` or the diagram text wins over this default; set here, it wins over the top-level `theme` for venn diagrams (a diagram section beats the top level within a config layer)."
           }
         },
         "look": {
