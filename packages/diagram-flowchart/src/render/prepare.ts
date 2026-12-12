@@ -84,6 +84,8 @@ export interface NodeView {
   vertex?: FlowVertex;
   /** An embedded diagram block (ADR-15), drawn in its frame or folded (#670); absent otherwise. */
   block?: 'embed' | 'folded';
+  /** Visible self-loops routed to this block's frame (#8706). */
+  blockLoops?: number;
   /** An unfolded block: what it holds, `null` for a stand-in frame. */
   embed?: EmbedSlot;
   /** Text output: a block's inner diagram as text, absent when `mermaid` drew none. */
@@ -398,8 +400,13 @@ function edgeViews(
   for (const e of model.edges) {
     const source = collapsedInto.get(e.start) ?? e.start;
     const target = collapsedInto.get(e.end) ?? e.end;
-    if (!views.has(source) || !views.has(target)) continue;
-    if (source === target && (collapsedInto.has(e.start) || collapsedInto.has(e.end))) continue;
+    const owner = views.get(source);
+    if (!owner || !views.has(target)) continue;
+    if (source === target) {
+      if (collapsedInto.has(e.start) || collapsedInto.has(e.end)) continue;
+      if (owner.block) owner.blockLoops = (owner.blockLoops ?? 0) + 1;
+    }
+
     let id = e.id;
     for (let n = 2; ids.has(id); n++) id = `${e.id}#${n}`;
     ids.add(id);

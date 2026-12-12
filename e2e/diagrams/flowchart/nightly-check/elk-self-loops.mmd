@@ -1,8 +1,8 @@
 ---
 description: >-
   Self-loops under ELK (#1233, D719): each loop reaches the engine's loop length
-  out from its node before it turns, and the labelled one keeps its label clear
-  of the loop.
+  out from its node before it turns. Labels stay clear of the loops, and both
+  loops on the circle meet its outline as it grows (#8706).
 config:
   layout: elk
 ---
@@ -10,3 +10,5 @@ flowchart TD
   A[Start] --> A
   A --> B[Retry]
   B -->|again| B
+  C((C)) ---|retry| C
+  C ---|wait| C

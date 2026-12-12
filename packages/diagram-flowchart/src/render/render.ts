@@ -131,7 +131,7 @@ const outlineInset = (view: NodeView, side: number, t: number, pads: Pads): numb
 /**
  * The node as it is drawn in its layout box: at the box's size where the layout grew the box
  * past the measured size (TALA grows a node whose sides are too short for its ports, and ends
- * the routes on the box it grew, D785), else as measured. An image, an icon and a block keep
+ * the routes on the box it grew, D785), else as measured. An image and an icon keep
  * their measured picture, and so does a fixed-size symbol; a cloud's frame grows to fill its box.
  */
 /**
@@ -154,12 +154,15 @@ function grownFrame(view: NodeView, w: number, h: number, pads: Pads): NodeView[
 }
 
 function drawnView(view: NodeView, box: LayoutModelNode | undefined, pads: Pads): NodeView {
-  if (!box || view.group || view.block || view.vertex?.img || view.vertex?.icon) return view;
+  // Only nested loops need the frame to reach the ports on the enlarged box (#8706).
+  const fixedBlock = view.block && (view.blockLoops ?? 0) < 2;
+  if (!box || view.group || fixedBlock || view.vertex?.img || view.vertex?.icon) return view;
   // A fixed-size symbol (a junction dot, a fork bar) keeps its size, centred in the box. The
   // sizes first: most boxes are as measured, and the shape is looked up by name.
   if ((box.width <= view.w && box.height <= view.h) || isSymbol(view.shape)) return view;
   const w = Math.max(view.w, box.width);
   const h = Math.max(view.h, box.height);
+  if (view.block) return { ...view, w, h, dy: view.dy - (h - view.h) / 2 };
   return { ...view, w, h, frame: grownFrame(view, w, h, pads) };
 }
 
@@ -716,10 +719,11 @@ function drawFoldedNode({ w, paint }: Scene, view: NodeView): void {
   });
 }
 
-function drawNode(scene: Scene, view: NodeView, tip?: string): void {
+function drawNode(scene: Scene, measured: NodeView, tip?: string): void {
   const { w, layout, paint, warn } = scene;
-  const box = layout.nodes.get(view.id);
+  const box = layout.nodes.get(measured.id);
   if (!box) return;
+  const view = drawnView(measured, box, scene.flow.pads);
   const v = view.vertex;
   const slot = paint.slotOf(view);
   const { block } = view;
@@ -737,23 +741,20 @@ function drawNode(scene: Scene, view: NodeView, tip?: string): void {
   if (tip) textElement(w, 'title', tip);
   const href = nodeHref(scene, v);
   if (href) w.open('a', { href, target: checkLinkTarget(v?.linkTarget, warn) });
-  if (block === 'folded') {
-    drawFoldedNode(scene, view);
-    if (href) w.close();
-    w.close();
-    return;
+  if (block === 'folded') drawFoldedNode(scene, view);
+  else {
+    drawNodeBody(scene, view, nodeAttrs(paint, view, slot));
+    const fill = view.style.shape.fill;
+    const ink =
+      fill && shapeFilled(view.shape) && !v?.img && !v?.icon ? inkOf(scene, fill) : undefined;
+    // No attributes at all writes the same label as `{ fill: undefined }`.
+    w.label(
+      view.label,
+      view.dx,
+      view.dy,
+      ink === undefined && isEmpty(view.style.text) ? undefined : { fill: ink, ...view.style.text }
+    );
   }
-  drawNodeBody(scene, drawnView(view, box, scene.flow.pads), nodeAttrs(paint, view, slot));
-  const fill = view.style.shape.fill;
-  const ink =
-    fill && shapeFilled(view.shape) && !v?.img && !v?.icon ? inkOf(scene, fill) : undefined;
-  // No attributes at all writes the same label as `{ fill: undefined }`.
-  w.label(
-    view.label,
-    view.dx,
-    view.dy,
-    ink === undefined && isEmpty(view.style.text) ? undefined : { fill: ink, ...view.style.text }
-  );
   if (href) w.close();
   w.close();
 }

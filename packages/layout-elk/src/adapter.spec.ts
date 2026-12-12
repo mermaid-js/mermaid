@@ -425,7 +425,9 @@ const fixture = (path: string): string =>
   );
 
 /** Renders `source` with the package registered; the graph ELK got and the model it gave. */
-async function laidOut(source: string): Promise<{ graph: LayoutGraph; model: LayoutModel }> {
+async function laidOut(
+  source: string
+): Promise<{ graph: LayoutGraph; model: LayoutModel; svg: string }> {
   const laid: { graph: LayoutGraph; model: LayoutModel }[] = [];
   const m = createMermaid();
   m.initialize({ deterministic: true });
@@ -442,9 +444,9 @@ async function laidOut(source: string): Promise<{ graph: LayoutGraph; model: Lay
       },
     }))
   );
-  await m.render('d', source);
+  const { svg } = await m.render('d', source);
   expect(laid).toHaveLength(1);
-  return laid[0]!;
+  return { ...laid[0]!, svg };
 }
 
 /** How far `p` lies out from `side` of box `b`, and where it lies along that side. */
@@ -501,7 +503,7 @@ describe('self-loops reach `metrics.loop` out before they turn (#1233, D719)', (
   it.each([
     ['er-diagram/visual-check/an-er-diagram-with-a-recursive-relationship-elk-layout', 1],
     ['class-diagram/nightly-check/elk-self-relationship', 1],
-    ['flowchart/nightly-check/elk-self-loops', 2],
+    ['flowchart/nightly-check/elk-self-loops', 4],
   ])('%s', async (path, count) => {
     const laid = await laidOut(fixture(path));
     const { loop, loopGap } = laid.graph.metrics ?? pxProfile.engine;
@@ -531,6 +533,98 @@ describe('self-loops reach `metrics.loop` out before they turn (#1233, D719)', (
     const marks = { out: [0, loop], along: [a! - ER_HALF_SPAN, b! + ER_HALF_SPAN] };
     const label = l!.label!;
     expect(overlaps(label.out, marks.out) && overlaps(label.along, marks.along)).toBe(false);
+  });
+
+  it.each([
+    ['LR', '((C))'],
+    ['TB', '((C))'],
+    ['LR', '(((C)))'],
+  ])('keeps both ends of each %s loop on the grown circle %s (#8706)', async (dir, shape) => {
+    const source = fixture('flowchart/nightly-check/elk-self-loops');
+    const laid = await laidOut(
+      source.replace('flowchart TD', `flowchart ${dir}`).replace('((C))', shape)
+    );
+    const box = laid.model.nodes.get('C')!;
+    const measured = laid.graph.nodes.find((n) => n.id === 'C')!;
+    const radius = Number(/<circle\b[^>]* r="([^"]+)"/.exec(laid.svg)?.[1]);
+    expect(box.width).toBeCloseTo(box.height);
+    expect(box.width).toBeGreaterThan(measured.width);
+    expect(2 * radius).toBeCloseTo(box.width, 1);
+    // With no arrowheads the first and last points of each SVG path touch the outer ring.
+    const paths = [
+      ...laid.svg.matchAll(
+        /data-id="L_C_C_\d+"[^>]*><path d="M([\d.]+),([\d.]+)[^"]*L([\d.]+),([\d.]+)"/g
+      ),
+    ];
+    expect(paths).toHaveLength(2);
+    for (const [, x1, y1, x2, y2] of paths) {
+      expect(Math.hypot(Number(x1) - box.x, Number(y1) - box.y)).toBeCloseTo(radius, 1);
+      expect(Math.hypot(Number(x2) - box.x, Number(y2) - box.y)).toBeCloseTo(radius, 1);
+    }
+  });
+
+  it.each(['TB', 'LR'])('clears nested state self-loop labels in %s (#8706)', async (direction) => {
+    const source = fixture('state-diagram-v2/nightly-check/elk/8706-elk-self-loop-labels');
+    const diagram = source.replace('stateDiagram-v2', `stateDiagram-v2\n  direction ${direction}`);
+    const loops = selfLoops(await laidOut(diagram));
+    expect(loops).toHaveLength(2);
+    const [inner, outer] = loops.sort((a, b) => a.reach[0]! - b.reach[0]!);
+    expect(inner!.side).toBe(outer!.side);
+    expect(inner!.same && outer!.same).toBe(true);
+    expect(inner!.ends[0]!.along).not.toBeCloseTo(inner!.ends[1]!.along);
+    const outerLegs = outer!.ends.map((p) => p.along).sort((a, b) => a - b);
+    // The inner label lies between the outer legs and before its far bend.
+    expect(inner!.label!.along[0]).toBeGreaterThan(outerLegs[0]!);
+    expect(inner!.label!.along[1]).toBeLessThan(outerLegs[1]!);
+    expect(inner!.label!.out[1]).toBeLessThan(Math.min(...outer!.reach));
+  });
+
+  it.each([
+    ['stateDiagram-v2\n  direction LR', 'collapsed', '--> login: LABEL'],
+    ['flowchart LR', 'collapsed', '---|LABEL| login'],
+    ['flowchart LR', 'expanded', '---|LABEL| login'],
+  ])('keeps self-loop ends on the %s %s block frame (#8706)', async (diagram, mode, edge) => {
+    const loop = (label: string) => 'login ' + edge.replace('LABEL', label);
+    const laid = await laidOut(`---
+config:
+  layout: elk
+---
+${diagram}
+  ${mode === 'collapsed' ? 'login@{ view: collapsed }' : ''}
+  mermaid login["Login"] {
+    stateDiagram-v2
+      A
+  }
+  ${loop('request another authentication token')}
+  ${loop('retry authentication with credentials')}`);
+    const frame = /data-id="login"[^>]*>[\s\S]*?<rect\b[^>]*? width="([^"]+)"/.exec(laid.svg);
+    const width = Number(frame?.[1]);
+    const box = laid.model.nodes.get('login')!;
+    expect(width).toBeCloseTo(box.width, 1);
+    const loops = selfLoops(laid);
+    expect(loops).toHaveLength(2);
+    for (const { ends } of loops) {
+      for (const end of ends) {
+        expect(end.out).toBeCloseTo(0, 1);
+        expect(Math.abs(end.along - box.x)).toBeLessThanOrEqual(width / 2);
+      }
+    }
+  });
+
+  it('uses the enclosing group’s direction to make room for self-loop labels (#8706)', async () => {
+    const source = fixture('state-diagram-v2/nightly-check/elk/8706-elk-self-loop-labels');
+    const [header, body] = source.split('stateDiagram-v2\n');
+    const inner = body!.trimEnd().replace(/^/gm, '  ');
+    const laid = await laidOut(
+      `${header}stateDiagram-v2\n  state Outer {\n    direction LR\n${inner}\n  }`
+    );
+    const loops = selfLoops(laid).sort((a, b) => a.reach[0]! - b.reach[0]!);
+    expect(loops.map((l) => l.side)).toEqual(['top', 'top']);
+    const [inside, outside] = loops;
+    const [lo, hi] = outside!.ends.map((p) => p.along).sort((a, b) => a - b);
+    expect(inside!.label!.along[0]).toBeGreaterThan(lo!);
+    expect(inside!.label!.along[1]).toBeLessThan(hi!);
+    expect(inside!.label!.out[1]).toBeLessThan(Math.min(...outside!.reach));
   });
 
   it('sets nothing on a graph with no self-loop', () => {

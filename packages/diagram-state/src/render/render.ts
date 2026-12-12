@@ -520,7 +520,7 @@ function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined
   // v12 opened every state link in a new window.
   if (href) w.open('a', { href, target: checkLinkTarget('_blank', warn) });
   if (view.block) {
-    const size = { width: view.w, height: view.h };
+    const size = grownBox({ width: view.w, height: view.h }, box);
     if (view.block === 'folded') {
       // A border and a transparent background, which set a folded block apart from a composite.
       const frame: Attrs = {
