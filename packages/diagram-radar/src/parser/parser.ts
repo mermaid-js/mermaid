@@ -362,15 +362,16 @@ class RadarParser extends RuleParser<PreprocessResult> {
   }
 
   /** `("[" STRING "]")?`: the label and its markdown-string mark, or nothing. */
-  private label(): Pick<RadarAxisNode, 'label' | 'markdown'> {
+  private label(): Pick<RadarAxisNode, 'label' | 'labelRange' | 'markdown'> {
     this.tested([T.LBracket]);
     if (this.kind() !== T.LBracket) return {};
     this.i++;
-    const raw = this.raw(this.expect(T.String));
+    const s = this.expect(T.String);
+    const labelRange = this.range(s);
+    const raw = this.raw(s);
     this.expect(T.RBracket);
-    return isMarkdownString(raw)
-      ? { label: labelValue(raw), markdown: true }
-      : { label: labelValue(raw) };
+    const label = labelValue(raw);
+    return isMarkdownString(raw) ? { label, labelRange, markdown: true } : { label, labelRange };
   }
 
   /** One more axis or curve, against the node cap. */

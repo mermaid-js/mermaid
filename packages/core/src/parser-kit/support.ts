@@ -3,7 +3,7 @@
  * hand-written diagram parsers repeat. A subpath of its own, so that only the diagrams that use
  * them load it (DESIGN §2).
  */
-import { decodeEntities, entityAt } from '../text/entities.ts';
+import { entityAt } from '../text/entities.ts';
 
 /** The characters every AST id escapes: the id grammar's own (`%`, `>`, `@`, `#`). */
 export const ID_RESERVED = '%>@#';
@@ -44,17 +44,6 @@ export function decodePlaceholders(text: string): string {
     .replace(/ﬂ°°/g, '&#')
     .replace(/ﬂ°/g, '&')
     .replace(/¶ß/g, ';');
-}
-
-/**
- * Turns v12 `encodeEntities` placeholders into the characters a label is drawn as, for plain-text
- * error messages. Text with no placeholder is unchanged, so a typed `&amp;x` stays as written.
- */
-export function decodeEntityPlaceholders(text: string): string {
-  if (!text.includes('ﬂ°')) return text;
-  return text.replace(/ﬂ°°\d+¶ß|ﬂ°\w+¶ß/g, (placeholder) =>
-    decodeEntities(decodePlaceholders(placeholder))
-  );
 }
 
 /**

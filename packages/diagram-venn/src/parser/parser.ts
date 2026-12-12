@@ -56,7 +56,6 @@ import {
   significantTokens,
   skipTo,
 } from '@mermaid-js/core/parser-kit';
-import { decodeEntityPlaceholders } from '@mermaid-js/core/parser-kit/support';
 import { isMarkdownString } from '@mermaid-js/shared/parser/common-values';
 import { bodySourceView, parsePreamble } from '@mermaid-js/shared/parser/preamble';
 import { STOP } from '@mermaid-js/shared/parser/support';
@@ -658,10 +657,13 @@ class VennParser {
     const unknown = members.filter((m) => !this.knownSets.has(m.name));
     const first = unknown[0];
     if (first) {
-      const names = unknown.map((m) => decodeEntityPlaceholders(m.name)).join(', ');
+      // Quote the source slice so `#35;` / `#quot;` stay as typed (and the `set "…"` hint
+      // still parses); `cook()` would have turned them into `&#35;` / `&quot;`.
+      const typed = (m: VennName) => normalizeText(this.src.slice(m.range.start, m.range.end));
+      const names = unknown.map(typed).join(', ');
       d.error(
         VENN_UNKNOWN_SET,
-        `unknown set identifier: ${names}. A \`union\` names sets declared before it, as in \`set ${idText(decodeEntityPlaceholders(first.name))}\`.`,
+        `unknown set identifier: ${names}. A \`union\` names sets declared before it, as in \`set ${idText(typed(first))}\`.`,
         first.range
       );
       return node;

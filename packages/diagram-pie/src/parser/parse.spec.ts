@@ -143,21 +143,16 @@ describe('pie parser', () => {
   });
 
   it.each([
-    ['#35;x', '#x'],
-    ['#quot;x', '"x'],
-    ['#35;&amp;x', '#&amp;x'],
+    ['#35;x', '#35;x'],
+    ['#quot;x', '#quot;x'],
+    ['#35;&amp;x', '#35;&amp;x'],
     ['x', 'x'],
     ['&amp;x', '&amp;x'],
-  ])('shows entity placeholder label %j as %j in the negative-value error', (label, shown) => {
-    const encoded = label.replace(/#\w+;/g, (s) => {
-      const inner = s.slice(1, -1);
-      return /^\+?\d+$/.test(inner) ? `ﬂ°°${inner}¶ß` : `ﬂ°${inner}¶ß`;
-    });
-    const { diagnostics } = parse(`pie\n"${encoded}" : -1\n`);
+  ])('quotes typed entity label %j as %j in the negative-value error', (label, shown) => {
+    const { diagnostics } = parse(`pie\n"${label}" : -1\n`);
     expect(diagnostics[0]?.message).toBe(
       `"${shown}" has invalid value: -1. Negative values are not allowed in pie charts. All slice values must be >= 0.`
     );
-    expect(diagnostics[0]?.message).not.toMatch(/ﬂ°/);
   });
 
   it('leaves out a value too large for a double, with a warning, never Infinity (D226)', () => {

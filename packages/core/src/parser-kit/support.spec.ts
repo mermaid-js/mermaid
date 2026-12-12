@@ -1,20 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ID_CONTROL,
-  ID_RESERVED,
-  ampEntities,
-  decodeEntityPlaceholders,
-  decodePlaceholders,
-  idEscaper,
-} from './support.ts';
+import { ID_CONTROL, ID_RESERVED, ampEntities, decodePlaceholders, idEscaper } from './support.ts';
 import { Stop, STOP } from './stop.ts';
-
-/** v12 `encodeEntities` for the placeholder cases these specs cover. */
-const encodeEntities = (text: string): string =>
-  text.replace(/#\w+;/g, (s) => {
-    const inner = s.slice(1, -1);
-    return /^\+?\d+$/.test(inner) ? `ﬂ°°${inner}¶ß` : `ﬂ°${inner}¶ß`;
-  });
 
 describe('decodePlaceholders (D561)', () => {
   it('undoes the placeholders of v12 as its renderer did', () => {
@@ -29,19 +15,6 @@ describe('decodePlaceholders (D561)', () => {
   it('decodes the halves of a placeholder that was split, as v12 did', () => {
     expect(decodePlaceholders('ﬂ°')).toBe('&');
     expect(decodePlaceholders('¶ß')).toBe(';');
-  });
-});
-
-describe('decodeEntityPlaceholders', () => {
-  it.each([
-    ['#35;x', '#x'],
-    ['#quot;x', '"x'],
-    ['#35;&amp;x', '#&amp;x'],
-    ['x', 'x'],
-    ['&amp;x', '&amp;x'],
-  ])('shows %j as %j', (label, shown) => {
-    expect(decodeEntityPlaceholders(encodeEntities(label))).toBe(shown);
-    expect(decodeEntityPlaceholders(encodeEntities(label))).not.toMatch(/ﬂ°/);
   });
 });
 

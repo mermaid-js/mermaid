@@ -157,19 +157,14 @@ describe('radar parser', () => {
   });
 
   it.each([
-    ['#35;x', '#x'],
-    ['#quot;x', '"x'],
-    ['#35;&amp;x', '#&amp;x'],
+    ['#35;x', '#35;x'],
+    ['#quot;x', '#quot;x'],
+    ['#35;&amp;x', '#35;&amp;x'],
     ['x', 'x'],
     ['&amp;x', '&amp;x'],
-  ])('shows entity placeholder axis %j as %j in the missing-entry error', (label, shown) => {
-    const encoded = label.replace(/#\w+;/g, (s) => {
-      const inner = s.slice(1, -1);
-      return /^\+?\d+$/.test(inner) ? `ﬂ°°${inner}¶ß` : `ﬂ°${inner}¶ß`;
-    });
-    const src = `radar-beta\naxis a["${encoded}"], b\ncurve c{ b: 1 }\n`;
+  ])('quotes typed entity axis %j as %j in the missing-entry error', (label, shown) => {
+    const src = `radar-beta\naxis a["${label}"], b\ncurve c{ b: 1 }\n`;
     const message = parse(src).diagnostics.find((d) => d.code === 'RADAR_MISSING_ENTRY')?.message;
     expect(message).toBe(`Missing entry for axis ${shown}`);
-    expect(message).not.toMatch(/ﬂ°/);
   });
 });

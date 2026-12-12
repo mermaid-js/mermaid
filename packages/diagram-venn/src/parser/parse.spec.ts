@@ -8,6 +8,7 @@ import {
   VENN_UNKNOWN_TARGET,
 } from '../codes.ts';
 import { parseVenn } from './parser.ts';
+import { idText } from './text.ts';
 
 /**
  * The venn parser through its public seam, `parseVenn`. Values marked 12.2.0 are what
@@ -233,21 +234,19 @@ describe('venn errors (R-PARSE-4)', () => {
   });
 
   it.each([
-    ['#35;x', '#x'],
-    ['#quot;x', '"x'],
-    ['#35;&amp;x', '#&amp;x'],
+    ['#35;x', '#35;x'],
+    ['#quot;x', '#quot;x'],
+    ['#35;&amp;x', '#35;&amp;x'],
     ['x', 'x'],
     ['&amp;x', '&amp;x'],
-  ])('reports unknown set %j as %j without entity placeholders', (label, shown) => {
-    const encoded = label.replace(/#\w+;/g, (s) => {
-      const inner = s.slice(1, -1);
-      return /^\+?\d+$/.test(inner) ? `ﬂ°°${inner}¶ß` : `ﬂ°${inner}¶ß`;
-    });
-    const message = parse(`set A\nunion A,"B${encoded}"`).diagnostics.find(
+  ])('quotes typed unknown set %j as %j and keeps the set hint valid', (label, shown) => {
+    const message = parse(`set A\nunion A,"B${label}"`).diagnostics.find(
       (d) => d.code === VENN_UNKNOWN_SET
     )?.message;
     expect(message).toContain(`unknown set identifier: B${shown}`);
-    expect(message).not.toMatch(/ﬂ°/);
+    // Typed `#quot;` keeps `set "B#quot;x"` valid; decoding to `"` would suggest `set "B"x"`.
+    expect(message).toContain(`as in \`set ${idText(`B${shown}`)}\``);
+    expect(message).not.toContain('set "B"x"');
   });
 
   it('resumes at the next statement keyword, so two errors on one line give two', () => {
