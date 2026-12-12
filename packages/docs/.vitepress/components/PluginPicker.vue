@@ -165,6 +165,14 @@ const DIAGRAMS: DiagramOption[] = [
     label: 'ER',
     supportsAscii: true,
   },
+  // Remaining diagrams (A–Z)
+  {
+    id: 'agentflow',
+    pkg: '@mermaid-js/diagram-agentflow',
+    exportName: 'agentflow',
+    label: 'Agentflow',
+    supportsAscii: true,
+  },
   {
     id: 'architecture',
     pkg: '@mermaid-js/diagram-architecture',
@@ -173,10 +181,31 @@ const DIAGRAMS: DiagramOption[] = [
     supportsAscii: false,
   },
   {
-    id: 'mindmap',
-    pkg: '@mermaid-js/diagram-mindmap',
-    exportName: 'mindmap',
-    label: 'Mindmap',
+    id: 'block',
+    pkg: '@mermaid-js/diagram-block',
+    exportName: 'block',
+    label: 'Block',
+    supportsAscii: true,
+  },
+  {
+    id: 'c4',
+    pkg: '@mermaid-js/diagram-c4',
+    exportName: 'c4',
+    label: 'C4',
+    supportsAscii: true,
+  },
+  {
+    id: 'cynefin',
+    pkg: '@mermaid-js/diagram-cynefin',
+    exportName: 'cynefin',
+    label: 'Cynefin',
+    supportsAscii: false,
+  },
+  {
+    id: 'eventmodeling',
+    pkg: '@mermaid-js/diagram-eventmodeling',
+    exportName: 'eventmodeling',
+    label: 'Event Modeling',
     supportsAscii: false,
   },
   {
@@ -194,10 +223,17 @@ const DIAGRAMS: DiagramOption[] = [
     supportsAscii: false,
   },
   {
-    id: 'c4',
-    pkg: '@mermaid-js/diagram-c4',
-    exportName: 'c4',
-    label: 'C4',
+    id: 'info',
+    pkg: '@mermaid-js/diagram-info',
+    exportName: 'info',
+    label: 'Info',
+    supportsAscii: true,
+  },
+  {
+    id: 'ishikawa',
+    pkg: '@mermaid-js/diagram-ishikawa',
+    exportName: 'ishikawa',
+    label: 'Ishikawa',
     supportsAscii: true,
   },
   {
@@ -208,20 +244,6 @@ const DIAGRAMS: DiagramOption[] = [
     supportsAscii: true,
   },
   {
-    id: 'pie',
-    pkg: '@mermaid-js/diagram-pie',
-    exportName: 'pie',
-    label: 'Pie',
-    supportsAscii: false,
-  },
-  {
-    id: 'timeline',
-    pkg: '@mermaid-js/diagram-timeline',
-    exportName: 'timeline',
-    label: 'Timeline',
-    supportsAscii: false,
-  },
-  {
     id: 'kanban',
     pkg: '@mermaid-js/diagram-kanban',
     exportName: 'kanban',
@@ -229,24 +251,24 @@ const DIAGRAMS: DiagramOption[] = [
     supportsAscii: true,
   },
   {
-    id: 'block',
-    pkg: '@mermaid-js/diagram-block',
-    exportName: 'block',
-    label: 'Block',
-    supportsAscii: true,
-  },
-  {
-    id: 'sankey',
-    pkg: '@mermaid-js/diagram-sankey',
-    exportName: 'sankey',
-    label: 'Sankey',
+    id: 'mindmap',
+    pkg: '@mermaid-js/diagram-mindmap',
+    exportName: 'mindmap',
+    label: 'Mindmap',
     supportsAscii: false,
   },
   {
-    id: 'xychart',
-    pkg: '@mermaid-js/diagram-xychart',
-    exportName: 'xychart',
-    label: 'XY Chart',
+    id: 'packet',
+    pkg: '@mermaid-js/diagram-packet',
+    exportName: 'packet',
+    label: 'Packet',
+    supportsAscii: true,
+  },
+  {
+    id: 'pie',
+    pkg: '@mermaid-js/diagram-pie',
+    exportName: 'pie',
+    label: 'Pie',
     supportsAscii: false,
   },
   {
@@ -257,25 +279,18 @@ const DIAGRAMS: DiagramOption[] = [
     supportsAscii: false,
   },
   {
-    id: 'zenuml',
-    pkg: '@mermaid-js/diagram-zenuml',
-    exportName: 'zenuml',
-    label: 'ZenUML',
+    id: 'radar',
+    pkg: '@mermaid-js/diagram-radar',
+    exportName: 'radar',
+    label: 'Radar',
     supportsAscii: false,
   },
   {
-    id: 'agentflow',
-    pkg: '@mermaid-js/diagram-agentflow',
-    exportName: 'agentflow',
-    label: 'Agentflow',
+    id: 'railroad',
+    pkg: '@mermaid-js/diagram-railroad',
+    exportName: 'railroad',
+    label: 'Railroad',
     supportsAscii: true,
-  },
-  {
-    id: 'journey',
-    pkg: '@mermaid-js/diagram-journey',
-    exportName: 'journey',
-    label: 'User Journey',
-    supportsAscii: false,
   },
   {
     id: 'requirement',
@@ -285,17 +300,17 @@ const DIAGRAMS: DiagramOption[] = [
     supportsAscii: true,
   },
   {
-    id: 'packet',
-    pkg: '@mermaid-js/diagram-packet',
-    exportName: 'packet',
-    label: 'Packet',
-    supportsAscii: true,
+    id: 'sankey',
+    pkg: '@mermaid-js/diagram-sankey',
+    exportName: 'sankey',
+    label: 'Sankey',
+    supportsAscii: false,
   },
   {
-    id: 'radar',
-    pkg: '@mermaid-js/diagram-radar',
-    exportName: 'radar',
-    label: 'Radar',
+    id: 'timeline',
+    pkg: '@mermaid-js/diagram-timeline',
+    exportName: 'timeline',
+    label: 'Timeline',
     supportsAscii: false,
   },
   {
@@ -306,46 +321,11 @@ const DIAGRAMS: DiagramOption[] = [
     supportsAscii: false,
   },
   {
-    id: 'venn',
-    pkg: '@mermaid-js/diagram-venn',
-    exportName: 'venn',
-    label: 'Venn',
-    supportsAscii: false,
-  },
-  {
-    id: 'ishikawa',
-    pkg: '@mermaid-js/diagram-ishikawa',
-    exportName: 'ishikawa',
-    label: 'Ishikawa',
-    supportsAscii: true,
-  },
-  {
-    id: 'wardley',
-    pkg: '@mermaid-js/diagram-wardley',
-    exportName: 'wardley',
-    label: 'Wardley',
-    supportsAscii: false,
-  },
-  {
-    id: 'cynefin',
-    pkg: '@mermaid-js/diagram-cynefin',
-    exportName: 'cynefin',
-    label: 'Cynefin',
-    supportsAscii: false,
-  },
-  {
     id: 'treeView',
     pkg: '@mermaid-js/diagram-treeview',
     exportName: 'treeView',
     label: 'TreeView',
     supportsAscii: true,
-  },
-  {
-    id: 'eventmodeling',
-    pkg: '@mermaid-js/diagram-eventmodeling',
-    exportName: 'eventmodeling',
-    label: 'Event Modeling',
-    supportsAscii: false,
   },
   {
     id: 'usecase',
@@ -355,18 +335,39 @@ const DIAGRAMS: DiagramOption[] = [
     supportsAscii: true,
   },
   {
-    id: 'railroad',
-    pkg: '@mermaid-js/diagram-railroad',
-    exportName: 'railroad',
-    label: 'Railroad',
-    supportsAscii: true,
+    id: 'journey',
+    pkg: '@mermaid-js/diagram-journey',
+    exportName: 'journey',
+    label: 'User Journey',
+    supportsAscii: false,
   },
   {
-    id: 'info',
-    pkg: '@mermaid-js/diagram-info',
-    exportName: 'info',
-    label: 'Info',
-    supportsAscii: true,
+    id: 'venn',
+    pkg: '@mermaid-js/diagram-venn',
+    exportName: 'venn',
+    label: 'Venn',
+    supportsAscii: false,
+  },
+  {
+    id: 'wardley',
+    pkg: '@mermaid-js/diagram-wardley',
+    exportName: 'wardley',
+    label: 'Wardley',
+    supportsAscii: false,
+  },
+  {
+    id: 'xychart',
+    pkg: '@mermaid-js/diagram-xychart',
+    exportName: 'xychart',
+    label: 'XY Chart',
+    supportsAscii: false,
+  },
+  {
+    id: 'zenuml',
+    pkg: '@mermaid-js/diagram-zenuml',
+    exportName: 'zenuml',
+    label: 'ZenUML',
+    supportsAscii: false,
   },
 ];
 
@@ -385,6 +386,23 @@ const copiedCode = ref(false);
 
 const EXTENSION_PLUGINS = PLUGINS.filter((p) => p.kind === 'extension');
 const LAYOUT_PLUGINS = PLUGINS.filter((p) => p.kind === 'layout');
+const BROWSER_ONLY_PLUGIN_IDS = new Set(['html-labels', 'interactions']);
+const MAX_INCLUDED_FEATURES = [
+  'All 34 diagrams',
+  'TeX Math',
+  'Icons',
+  'Hand-Drawn',
+  'Interactions',
+  'HTML Labels',
+  'ELK Layout',
+  'Tidy-Tree Layout',
+];
+
+const visibleExtensionPlugins = computed(() =>
+  target.value === 'node'
+    ? EXTENSION_PLUGINS.filter((p) => !BROWSER_ONLY_PLUGIN_IDS.has(p.id))
+    : EXTENSION_PLUGINS
+);
 
 function toggleDiagram(id: string) {
   activePreset.value = null;
@@ -412,36 +430,53 @@ function togglePlugin(id: string) {
 function applyPreset(preset: 'default' | 'v12-parity' | 'docs-math' | 'slim-flow') {
   activePreset.value = preset;
   if (preset === 'default') {
+    target.value = 'browser';
     mode.value = 'full';
     selectedPlugins.value = new Set();
     includeAscii.value = false;
     useNodeAutoload.value = false;
   } else if (preset === 'v12-parity') {
+    target.value = 'browser';
     mode.value = 'max';
     selectedPlugins.value = new Set(['icons']);
+    includeAscii.value = false;
     useNodeAutoload.value = false;
   } else if (preset === 'docs-math') {
+    target.value = 'browser';
     mode.value = 'full';
     selectedPlugins.value = new Set(['icons', 'math']);
+    includeAscii.value = false;
     useNodeAutoload.value = false;
   } else if (preset === 'slim-flow') {
+    target.value = 'node';
     mode.value = 'base';
-    selectedDiagrams.value = new Set(['flowchart']);
+    selectedDiagrams.value = new Set(['flowchart', 'sequence']);
     selectedPlugins.value = new Set();
+    includeAscii.value = false;
     useNodeAutoload.value = false;
   }
 }
 
-const activePlugins = computed(() => PLUGINS.filter((p) => selectedPlugins.value.has(p.id)));
+const activePlugins = computed(() =>
+  PLUGINS.filter(
+    (p) =>
+      selectedPlugins.value.has(p.id) &&
+      (target.value === 'browser' || !BROWSER_ONLY_PLUGIN_IDS.has(p.id))
+  )
+);
 const activeDiagrams = computed(() => DIAGRAMS.filter((d) => selectedDiagrams.value.has(d.id)));
 
 const hasIcons = computed(() => selectedPlugins.value.has('icons'));
-const hasInteractions = computed(() => selectedPlugins.value.has('interactions'));
-const hasHandDrawn = computed(() => selectedPlugins.value.has('hand-drawn'));
-const hasElk = computed(() => selectedPlugins.value.has('layout-elk'));
-const hasTidyTree = computed(() => selectedPlugins.value.has('layout-tidy-tree'));
+const hasInteractions = computed(
+  () => mode.value !== 'max' && target.value === 'browser' && selectedPlugins.value.has('interactions')
+);
+const hasHandDrawn = computed(() => mode.value !== 'max' && selectedPlugins.value.has('hand-drawn'));
+const hasElk = computed(() => mode.value !== 'max' && selectedPlugins.value.has('layout-elk'));
+const hasTidyTree = computed(
+  () => mode.value !== 'max' && selectedPlugins.value.has('layout-tidy-tree')
+);
 const autoloadEnabled = computed(
-  () => target.value === 'node' && useNodeAutoload.value && activePlugins.value.length > 0
+  () => mode.value !== 'max' && target.value === 'node' && useNodeAutoload.value && activePlugins.value.length > 0
 );
 
 const packageList = computed(() => {
@@ -481,10 +516,13 @@ const sampleDiagram = computed(() => {
   if (firstId === 'json') {
     return 'json\\n{ "service": "api", "version": 13, "ready": true }';
   }
-  if (hasIcons.value && (firstId === 'flowchart' || mode.value === 'full')) {
+  if (hasIcons.value && (firstId === 'flowchart' || mode.value !== 'base')) {
     return 'flowchart LR\\n  A[fa:fa-rocket Build] --> B[fa:fa-check Ship]';
   }
-  if (selectedPlugins.value.has('math') && (firstId === 'flowchart' || mode.value === 'full')) {
+  if (
+    (mode.value === 'max' || selectedPlugins.value.has('math')) &&
+    (firstId === 'flowchart' || mode.value !== 'base')
+  ) {
     return 'flowchart LR\\n  A["$$E = mc^2$$"] --> B[SVG Math]';
   }
   return 'flowchart LR\\n  A[Start] --> B{Ready?}\\n  B -- Yes --> C[Ship]';
@@ -497,9 +535,24 @@ const tsSnippet = computed(() => {
   const isBrowser = target.value === 'browser';
   const pkgName = isMax ? '@mermaid-js/mermaid-max' : 'mermaid';
 
+  const cfgLines: string[] = [];
+  if (isBrowser && !isBase) cfgLines.push('  startOnLoad: false,');
+  if (!isBrowser) cfgLines.push('  deterministic: true,');
+  if (hasHandDrawn.value) cfgLines.push('  handDrawn: true,');
+  if (hasElk.value) cfgLines.push("  layout: 'elk',");
+  else if (hasTidyTree.value) cfgLines.push("  layout: 'tidy-tree',");
+  if (hasInteractions.value && isBrowser) {
+    cfgLines.push("  securityLevel: 'strict', // set 'loose' only if enabling JS click callbacks");
+  }
+  const hasConfig = cfgLines.length > 0;
+
   // 1. Imports
   if (isBase) {
-    lines.push("import { createMermaid, type InitializeConfig } from '@mermaid-js/mermaid-base';");
+    lines.push(
+      hasConfig
+        ? "import { createMermaid, type InitializeConfig } from '@mermaid-js/mermaid-base';"
+        : "import { createMermaid } from '@mermaid-js/mermaid-base';"
+    );
     if (includeAscii.value) {
       for (const d of activeDiagrams.value) {
         if (d.supportsAscii) {
@@ -577,22 +630,13 @@ const tsSnippet = computed(() => {
   }
 
   // 4. Configuration
-  const cfgLines: string[] = [];
-  if (isBrowser && !isBase) cfgLines.push('  startOnLoad: false,');
-  if (!isBrowser) cfgLines.push('  deterministic: true,');
-  cfgLines.push("  theme: 'redux-color',");
-  if (hasHandDrawn.value) cfgLines.push('  handDrawn: true,');
-  if (hasElk.value) cfgLines.push("  layout: 'elk',");
-  else if (hasTidyTree.value) cfgLines.push("  layout: 'tidy-tree',");
-  if (hasInteractions.value && isBrowser) {
-    cfgLines.push("  securityLevel: 'strict', // set 'loose' only if enabling JS click callbacks");
+  if (hasConfig) {
+    lines.push('const config: InitializeConfig = {');
+    lines.push(...cfgLines);
+    lines.push('};');
+    lines.push(`${instanceName}.initialize(config);`);
+    lines.push('');
   }
-
-  lines.push('const config: InitializeConfig = {');
-  lines.push(...cfgLines);
-  lines.push('};');
-  lines.push(`${instanceName}.initialize(config);`);
-  lines.push('');
 
   // 5. Render / Mount call
   lines.push(`const source = \`${sampleDiagram.value.replace(/\\n/g, '\n')}\`;`);
@@ -697,7 +741,7 @@ async function copyText(text: string, which: 'install' | 'code') {
             :class="{ active: activePreset === 'v12-parity' }"
             @click="applyPreset('v12-parity')"
           >
-            Everything
+            All-in-One (Max)
           </button>
           <button
             type="button"
@@ -705,7 +749,7 @@ async function copyText(text: string, which: 'install' | 'code') {
             :class="{ active: activePreset === 'slim-flow' }"
             @click="applyPreset('slim-flow')"
           >
-            Minimal Slim
+            Minimal Server
           </button>
         </div>
       </div>
@@ -762,8 +806,8 @@ async function copyText(text: string, which: 'install' | 'code') {
         </div>
 
         <div class="mp-u1-group">
-          <div class="mp-u1-label">Which package fits best?</div>
-          <div class="mp-u1-pair" role="radiogroup" aria-label="Base package">
+          <div class="mp-u1-label">Which package tier fits best?</div>
+          <div class="mp-u1-trio" role="radiogroup" aria-label="Package tier">
             <button
               type="button"
               role="radio"
@@ -871,16 +915,64 @@ async function copyText(text: string, which: 'install' | 'code') {
         </div>
       </div>
 
-      <!-- Feature Toggles (5 clean switch rows) + Extra Layouts (2 balanced cards) -->
-      <div class="mp-u1-group">
+      <!-- Mermaid Max: Included Capabilities + Optional Icon Pack -->
+      <div v-if="mode === 'max'" class="mp-max-box">
+        <div class="mp-max-head">
+          <span class="mp-u1-label">Included out of the box in <code>@mermaid-js/mermaid-max</code></span>
+          <span class="mp-max-badge">Pre-registered</span>
+        </div>
+        <div class="mp-max-chips">
+          <span v-for="feat in MAX_INCLUDED_FEATURES" :key="feat" class="mp-max-chip">
+            <span class="mp-max-check" aria-hidden="true">✓</span>
+            <span>{{ feat }}</span>
+          </span>
+        </div>
+        <button
+          type="button"
+          class="mp-switch-row mp-max-icon-toggle"
+          :class="{ active: hasIcons }"
+          :aria-pressed="hasIcons"
+          @click="togglePlugin('icons')"
+        >
+          <span class="mp-feat-ico" aria-hidden="true">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M9 2.5l1.9 3.9 4.3.6-3.1 3 .7 4.3L9 12.2l-3.8 2.1.7-4.3-3.1-3 4.3-.6L9 2.5z" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="mp-switch-text">
+            <span class="mp-switch-title-row">
+              <strong>Add Font Awesome icon pack</strong>
+              <span class="mp-size-tag">@iconify-json/fa6-solid</span>
+            </span>
+            <span class="mp-switch-desc">
+              Icons plugin is already registered — add this only if you want <code>fa:*</code> icons ready to use.
+            </span>
+          </span>
+          <span class="mp-track" :class="{ on: hasIcons }" aria-hidden="true">
+            <span class="mp-thumb" />
+          </span>
+        </button>
+        <p v-if="target === 'node'" class="mp-max-note">
+          Note: <code>htmlLabels</code> and <code>interactions</code> are browser-only. For lean server/CLI builds, <code>mermaid</code> or <code>@mermaid-js/mermaid-base</code> is recommended.
+        </p>
+      </div>
+
+      <!-- Feature Toggles & Extra Layouts (only for mermaid & mermaid-base) -->
+      <div v-else class="mp-u1-group">
         <div class="mp-u1-label-row">
           <span class="mp-u1-label">Optional features</span>
-          <span class="mp-u1-hint">Core ships with 0 dependencies — add only what you need</span>
+          <span class="mp-u1-hint">
+            {{
+              target === 'node'
+                ? 'Showing server-compatible plugins — browser-only plugins are hidden'
+                : 'Core ships with 0 dependencies — add only what you need'
+            }}
+          </span>
         </div>
 
         <div class="mp-switch-list">
           <button
-            v-for="p in EXTENSION_PLUGINS"
+            v-for="p in visibleExtensionPlugins"
             :key="p.id"
             type="button"
             class="mp-switch-row"
@@ -970,7 +1062,30 @@ async function copyText(text: string, which: 'install' | 'code') {
               :class="{ copied: copiedInstall }"
               @click="copyText(installCommand, 'install')"
             >
-              {{ copiedInstall ? 'Copied ✓' : 'Copy' }}
+              <svg
+                v-if="copiedInstall"
+                class="mp-copy-ico"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <path d="M3.5 8.5l3 3 6-6.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <svg
+                v-else
+                class="mp-copy-ico"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <rect x="5.5" y="5.5" width="7.5" height="8" rx="1.4" />
+                <path d="M10.5 5.5V3.9A1.4 1.4 0 0 0 9.1 2.5H4.4A1.4 1.4 0 0 0 3 3.9v5.7A1.4 1.4 0 0 0 4.4 11h1.1" />
+              </svg>
+              <span>{{ copiedInstall ? 'Copied' : 'Copy' }}</span>
             </button>
           </div>
           <pre class="mp-code mp-code-wrap vp-code"><code
@@ -994,7 +1109,10 @@ async function copyText(text: string, which: 'install' | 'code') {
                 <input v-model="includeAscii" type="checkbox" />
                 <span>ASCII output</span>
               </label>
-              <label v-if="target === 'node' && activePlugins.length > 0" class="mp-inline-check">
+              <label
+                v-if="mode !== 'max' && target === 'node' && activePlugins.length > 0"
+                class="mp-inline-check"
+              >
                 <input v-model="useNodeAutoload" type="checkbox" />
                 <span>Autoload</span>
               </label>
@@ -1004,7 +1122,30 @@ async function copyText(text: string, which: 'install' | 'code') {
                 :class="{ copied: copiedCode }"
                 @click="copyText(tsSnippet, 'code')"
               >
-                {{ copiedCode ? 'Copied ✓' : 'Copy code' }}
+                <svg
+                  v-if="copiedCode"
+                  class="mp-copy-ico"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M3.5 8.5l3 3 6-6.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <svg
+                  v-else
+                  class="mp-copy-ico"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  aria-hidden="true"
+                >
+                  <rect x="5.5" y="5.5" width="7.5" height="8" rx="1.4" />
+                  <path d="M10.5 5.5V3.9A1.4 1.4 0 0 0 9.1 2.5H4.4A1.4 1.4 0 0 0 3 3.9v5.7A1.4 1.4 0 0 0 4.4 11h1.1" />
+                </svg>
+                <span>{{ copiedCode ? 'Copied' : 'Copy code' }}</span>
               </button>
             </div>
           </div>
@@ -1242,7 +1383,10 @@ async function copyText(text: string, which: 'install' | 'code') {
 }
 
 .mp-copy-pill {
-  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
   border-radius: 7px;
   border: 1px solid var(--vp-c-divider);
   background: var(--vp-c-bg);
@@ -1251,6 +1395,12 @@ async function copyText(text: string, which: 'install' | 'code') {
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s;
+}
+
+.mp-copy-ico {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
 }
 
 .mp-copy-pill:hover {
@@ -1351,6 +1501,82 @@ async function copyText(text: string, which: 'install' | 'code') {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.mp-u1-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mp-max-box {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mp-max-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mp-max-badge {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(224, 9, 95, 0.1);
+  color: var(--vp-c-brand-1);
+}
+
+.mp-max-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mp-max-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  font-size: 0.74rem;
+  color: var(--vp-c-text-2);
+}
+
+.mp-max-check {
+  color: var(--vp-c-brand-1);
+  font-weight: 700;
+}
+
+.mp-max-icon-toggle {
+  margin-top: 2px;
+}
+
+.mp-max-note {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--vp-c-text-3);
+}
+
+@media (max-width: 720px) {
+  .mp-u1-trio {
+    grid-template-columns: 1fr;
+  }
 }
 
 .mp-choice-card {
