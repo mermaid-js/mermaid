@@ -42,7 +42,7 @@ let classic: Theme;
 let corpus: CorpusItem[];
 let captured: LayoutV12;
 beforeAll(async () => {
-  classic = await ishikawaTestTheme(ishikawaTestConfig(undefined, { theme: 'default' }));
+  classic = await ishikawaTestTheme(ishikawaTestConfig(undefined, { theme: 'classic' }));
   corpus = await ishikawaGateCorpus();
   captured = layoutV12('ishikawa');
 });

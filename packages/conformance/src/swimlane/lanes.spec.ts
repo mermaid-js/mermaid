@@ -137,8 +137,8 @@ describe('lane body fill (#1217, #1245, #1316, D768)', () => {
   const rectFill = (tree: SvgView, lane: Lane, part: string) =>
     tree.getAttr(tree.children(lane.el).find((k) => classesOf(tree, k).includes(part))!, 'fill');
   const THEMES = [
-    'default',
-    'dark',
+    'classic',
+    'classic-dark',
     'forest',
     'neutral',
     'base',
@@ -276,7 +276,7 @@ describe('lanes follow the engine that laid out, not the layout name', () => {
     const DX = 37;
     const shifted = createMermaid();
     shifted.initialize({ deterministic: true });
-    await shifted.registerExternalDiagrams([
+    await shifted.registerPlugins([
       {
         id: 'shift-groups',
         postLayout(l) {

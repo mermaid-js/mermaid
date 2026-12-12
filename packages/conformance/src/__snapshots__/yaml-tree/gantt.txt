@@ -17,9 +17,10 @@ e2e/diagrams/gantt/baseline/text/labels-outside.mmd 1 ebdc449b1ca946a2
 e2e/diagrams/gantt/baseline/text/section-line-breaks.mmd 1 2ebd81a43252a8b2
 e2e/diagrams/gantt/baseline/text/title-and-accessibility.mmd 1 1fb34b86f2b63ea1
 e2e/diagrams/gantt/baseline/themes/base.mmd 1 34fac5de14144ecd
-e2e/diagrams/gantt/baseline/themes/dark.mmd 1 8ff801cd823d4f8c
-e2e/diagrams/gantt/baseline/themes/default-active-crit-vert.mmd 1 dae47bb0fb6a86e4
-e2e/diagrams/gantt/baseline/themes/default.mmd 1 97a8a4adc2eba3f3
+e2e/diagrams/gantt/baseline/themes/classic-dark.mmd 1 4f05d1dbfcec7539
+e2e/diagrams/gantt/baseline/themes/classic.mmd 1 2ba7926bfa2092db
+e2e/diagrams/gantt/baseline/themes/dark.mmd 1 a1b818100c3fcb80
+e2e/diagrams/gantt/baseline/themes/default-active-crit-vert.mmd 1 c215b13c635002f2
 e2e/diagrams/gantt/baseline/themes/forest.mmd 1 4dda731614b8b1d6
 e2e/diagrams/gantt/baseline/themes/neo-dark.mmd 1 73526a2d6d197e37
 e2e/diagrams/gantt/baseline/themes/neo.mmd 1 ea0e9dbacfd86ef1
@@ -28,7 +29,7 @@ e2e/diagrams/gantt/baseline/themes/redux-color.mmd 1 4e653031f5228a2c
 e2e/diagrams/gantt/baseline/themes/redux-dark-color.mmd 1 73b8f8b1861c851f
 e2e/diagrams/gantt/baseline/themes/redux-dark.mmd 1 7c2f0fcd1d82eb21
 e2e/diagrams/gantt/baseline/themes/redux.mmd 1 3528919122d990ba
-e2e/diagrams/gantt/nightly-check/default-theme-base-colour-overrides.mmd 1 4dfd7b8e15f30dd0
+e2e/diagrams/gantt/nightly-check/default-theme-base-colour-overrides.mmd 1 130c1e2dbfb70a7d
 e2e/diagrams/gantt/nightly-check/handle-multiline-section-titles-with-different-line-breaks.mmd 1 9c4d856ca06c4c4d
 e2e/diagrams/gantt/nightly-check/label-syntax-compat.mmd 1 2030b3e5db55aa92
 e2e/diagrams/gantt/nightly-check/label-syntax.mmd 1 11d70949c845d232
@@ -62,8 +63,8 @@ e2e/diagrams/gantt/nightly-check/should-render-a-gantt-diagram-with-tick-is-15-m
 e2e/diagrams/gantt/nightly-check/should-render-a-gantt-diagram-with-tick-is-2-milliseconds.mmd 1 2d5cf995e0775147
 e2e/diagrams/gantt/nightly-check/should-render-a-gantt-diagram-with-tick-is-2-seconds.mmd 1 365d7d1408461e12
 e2e/diagrams/gantt/nightly-check/should-render-a-gantt-diagram-with-tick-is-6-hours.mmd 1 551a1e1ee67a543d
-e2e/diagrams/gantt/nightly-check/should-render-done-task-outside-text-readable-in-dark-mode-regression-7433.mmd 1 607acb455df3b526
-e2e/diagrams/gantt/nightly-check/should-render-done-tasks-with-readable-text-in-dark-mode.mmd 1 35e758eeaaaa3af9
+e2e/diagrams/gantt/nightly-check/should-render-done-task-outside-text-readable-in-dark-mode-regression-7433.mmd 1 9373efb3aab64ae3
+e2e/diagrams/gantt/nightly-check/should-render-done-tasks-with-readable-text-in-dark-mode.mmd 1 d0410558ef246d2a
 e2e/diagrams/gantt/nightly-check/should-render-multi-line-excludes-issue-6270.mmd 1 14e98452c6dcd458
 e2e/diagrams/gantt/nightly-check/should-render-only-the-day-when-using-dateformat-d.mmd 1 0b3f6b121f4d6abf
 e2e/diagrams/gantt/nightly-check/should-render-when-compact-is-true.mmd 1 2fea1329cfcc9d83
@@ -74,6 +75,7 @@ e2e/diagrams/gantt/nightly-check/should-render-when-theres-a-semicolon-in-a-sect
 e2e/diagrams/gantt/nightly-check/should-render-when-theres-a-semicolon-in-the-task-data.mmd 1 f73e053e7d535964
 e2e/diagrams/gantt/nightly-check/should-render-when-theres-a-semicolon-in-the-title.mmd 1 2ae898146c21bf49
 e2e/diagrams/gantt/nightly-check/should-style-today-marker.mmd 1 c7a272a941c6663d
+e2e/diagrams/gantt/nightly-check/should-wait-for-later-after-and-until-ids-issue-4424.mmd 1 2c1ee646eeaeb7dd
 e2e/diagrams/gantt/nightly-check/should-warn-about-a-reserved-id-in-a-click.mmd 1 cb9493b108788522
 e2e/diagrams/gantt/nightly-check/should-warn-about-unknown-ids-in-an-after-statement-issue-4121.mmd 1 b1739f3ba0363086
 e2e/diagrams/gantt/nightly-check/should-warn-about-unknown-ids-in-an-until-statement.mmd 1 1c5aebeb1b7c881d
@@ -88,10 +90,10 @@ e2e/diagrams/gantt/pr-check/should-render-a-gantt-diagram-with-a-vert-tag.mmd 1 
 e2e/diagrams/gantt/pr-check/should-render-a-gantt-diagram-with-data-labels-at-the-top-when-topaxis-is-true.mmd 1 eee1ec80431c6005
 e2e/diagrams/gantt/pr-check/should-render-a-gantt-diagram-with-tick-is-1-week-with-the-day-starting-on-monday.mmd 1 b88ea39a5c8d40f5
 e2e/diagrams/gantt/pr-check/should-render-a-gantt-diagram-with-very-large-intervals-skipping-excludes-if-interval-5-years.mmd 1 6662fbfae2a770b9
-e2e/diagrams/gantt/pr-check/should-render-done-task-inside-text-readable-in-dark-mode.mmd 1 45ab129210a4cc21
+e2e/diagrams/gantt/pr-check/should-render-done-task-inside-text-readable-in-dark-mode.mmd 1 34ca84939e6b7fb8
 e2e/diagrams/gantt/pr-check/should-render-vertical-markers-without-creating-extra-rows-and-show-their-labels.mmd 1 9a94be0ce21c5006
-e2e/diagrams/gantt/visual-check/dark-theme.mmd 1 952f5cc7b21aecc8
-e2e/diagrams/gantt/visual-check/default-theme.mmd 1 7525fb42ca5734ed
+e2e/diagrams/gantt/visual-check/dark-theme.mmd 1 b0ff36c6de0db480
+e2e/diagrams/gantt/visual-check/default-theme.mmd 1 1b6fa7566fc7d77b
 e2e/diagrams/gantt/visual-check/forest-theme.mmd 1 6bcf982ed8389160
 e2e/diagrams/gantt/visual-check/neutral-theme.mmd 1 a135e8b554e73c3e
 e2e/diagrams/gantt/visual-check/redux-color-theme.mmd 1 21f5a5b758dc1ae6

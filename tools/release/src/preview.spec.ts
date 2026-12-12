@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { previewDirectories } from './preview.ts';
 
 describe('preview packages (D886)', () => {
-  it('unpacks each package as packed for npm into a directory of its own, whatever its version', () => {
+  it('unpacks each package as packed for npm into a directory of its own, whatever its version', async () => {
     const fake = mkdtempSync(join(tmpdir(), 'preview-root-'));
     const dir = join(fake, 'packages', 'diagram-x');
     mkdirSync(join(dir, 'dist'), { recursive: true });
@@ -23,7 +23,7 @@ describe('preview packages (D886)', () => {
     writeFileSync(join(dir, 'dist', 'index.js'), 'export {};\n');
     const out = mkdtempSync(join(tmpdir(), 'preview-out-'));
 
-    const dirs = previewDirectories(fake, out);
+    const dirs = await previewDirectories(fake, out);
 
     expect(dirs).toEqual([join(out, '00')]);
     const manifest = JSON.parse(readFileSync(join(dirs[0]!, 'package.json'), 'utf8')) as {
@@ -35,6 +35,6 @@ describe('preview packages (D886)', () => {
     expect(existsSync(join(dirs[0]!, 'dist', 'index.js'))).toBe(true);
     expect(existsSync(join(dirs[0]!, 'LICENSE'))).toBe(true);
     // A second run into the same directory would leave stale files behind.
-    expect(() => previewDirectories(fake, out)).toThrow(/not empty/);
+    await expect(previewDirectories(fake, out)).rejects.toThrow(/not empty/);
   });
 });

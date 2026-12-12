@@ -14,15 +14,13 @@
   "unused_exports": [
     "unused-export:packages/core/src/layout/layered/compound.ts:direction",
     "unused-export:packages/core/src/layout/layered/compound.ts:shiftLayout",
-    "unused-export:packages/core/src/layout/swimlane/postProcessing.ts:validateSwimlanesLayout",
-    "unused-export:packages/mermaid/src/api.ts:defaultIdPrefix"
+    "unused-export:packages/core/src/layout/swimlane/postProcessing.ts:validateSwimlanesLayout"
   ],
   "unused_types": [
     "unused-type:packages/conformance/src/jison/oracle.ts:JisonTypeDescriptor",
     "unused-type:packages/dev/src/server.ts:ReloadEvent",
     "unused-type:packages/diagram-gantt/src/layout/rows.ts:Rowed",
-    "unused-type:packages/diagram-sequence/src/parser/parser.ts:SourceView",
-    "unused-type:packages/mermaid/src/discovery.ts:SkippedPlugin"
+    "unused-type:packages/diagram-sequence/src/parser/parser.ts:SourceView"
   ],
   "private_type_leaks": [
     "private-type-leak:e2e/helpers/util.ts:imgSnapshotTest:E2EMermaidConfig",
@@ -265,14 +263,14 @@
     "private-type-leak:packages/language-service-monaco/src/providers.ts:completionProvider:Languages",
     "private-type-leak:packages/language-service/src/testing/goldens.ts:FEATURES:Render",
     "private-type-leak:packages/layout-elk/src/adapter.ts:toElkGraph:Built",
-    "private-type-leak:packages/mermaid/src/api-types.ts:ParseResult12:V12Theme",
-    "private-type-leak:packages/mermaid/src/block-pass.ts:BlockDeps:Options",
-    "private-type-leak:packages/mermaid/src/block-pass.ts:BlockPass:Options",
-    "private-type-leak:packages/mermaid/src/block-pass.ts:DrawBlocks:Into",
-    "private-type-leak:packages/mermaid/src/block-pass.ts:HostAt:Place",
-    "private-type-leak:packages/mermaid/src/block-pass.ts:LazyBlocks:Mounting",
-    "private-type-leak:packages/mermaid/src/registry.ts:FirstPartyEntry:AnyAsciiHook",
-    "private-type-leak:packages/mermaid/src/registry.ts:Registry:AnyAsciiHook",
+    "private-type-leak:packages/mermaid-base/src/api-types.ts:ParseResult12:V12Theme",
+    "private-type-leak:packages/mermaid-base/src/block-pass.ts:BlockDeps:Options",
+    "private-type-leak:packages/mermaid-base/src/block-pass.ts:BlockPass:Options",
+    "private-type-leak:packages/mermaid-base/src/block-pass.ts:DrawBlocks:Into",
+    "private-type-leak:packages/mermaid-base/src/block-pass.ts:HostAt:Place",
+    "private-type-leak:packages/mermaid-base/src/block-pass.ts:LazyBlocks:Mounting",
+    "private-type-leak:packages/mermaid-base/src/registry.ts:FirstPartyEntry:AnyAsciiHook",
+    "private-type-leak:packages/mermaid-base/src/registry.ts:Registry:AnyAsciiHook",
     "private-type-leak:packages/plugin-interactions/src/menus.ts:menus:MenuState",
     "private-type-leak:tools/gen-config/src/registry.ts:ManifestSource:Exports",
     "private-type-leak:tools/release/src/licenses.ts:UPSTREAMS:Upstream",
@@ -283,13 +281,9 @@
   "deprecated_exports_in_use": [],
   "unused_dependencies": [],
   "unused_dev_dependencies": [],
-  "circular_dependencies": [
-    "circular-dependency:packages/mermaid/src/block-pass.ts|packages/mermaid/src/embeds.ts"
-  ],
+  "circular_dependencies": [],
   "re_export_cycles": [],
-  "package_cycles": [
-    "package-cycle:packages/bench|packages/mermaid"
-  ],
+  "package_cycles": [],
   "unused_optional_dependencies": [],
   "unused_enum_members": [],
   "unused_class_members": [],

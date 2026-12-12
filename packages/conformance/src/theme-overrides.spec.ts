@@ -504,12 +504,13 @@ const COLOURS = Object.entries(THEME_VARIABLES)
   .map(([name]) => name);
 
 /**
- * The colour variables v12 does not resolve: v13's shared inputs (D332), `nodeTextColor`, which
- * only v12 base sets, and `border1`, which v12 base leaves unset.
+ * The colour variables v12 does not resolve: v13's shared inputs (D332), `embedBkg` (D903, v12
+ * has no embedded diagrams), `nodeTextColor`, which only v12 base sets, and `border1`, which
+ * v12 base leaves unset.
  */
 function notInV12(theme: Classic): string[] {
   const own = COLOURS.filter((n) => D332_INPUTS.includes(n));
-  return [...own, theme === 'base' ? 'border1' : 'nodeTextColor'];
+  return [...own, 'embedBkg', theme === 'base' ? 'border1' : 'nodeTextColor'];
 }
 
 describe('shared colour variables under one override, against v12 12.2.0 (#796, D151, D654)', () => {

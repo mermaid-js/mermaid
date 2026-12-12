@@ -83,6 +83,8 @@ interface Paints {
   readonly arrow: Color;
   /** The theme's drop shadow on outlines; none for a theme whose value is `none`. */
   readonly shadow: ReturnType<ThemeOf['filter']> | undefined;
+  /** How far the choice diamond's tips are rounded off (`stateChoiceRadius`, D909). */
+  readonly choiceRadius: number;
   readonly composite?: {
     readonly title: Color;
     readonly body: Color;
@@ -93,6 +95,13 @@ interface Paints {
   readonly note?: { fill: Color; stroke: OutlinePaint; text: Color };
   /** Folded blocks (#670): the icon's filled nodes and the type's muted grey. */
   readonly folded?: { readonly ink: Color; readonly muted: Color };
+  /** Open embedded blocks (ADR-15): the opaque canvas panel fill (`embedBkg`) and host radius. */
+  readonly embed?: {
+    readonly panel: Color;
+    readonly radius: number;
+    /** The frame's fill where the theme sets one (`stateEmbedFrameBkg`, D909); else the state's. */
+    readonly frame?: Color;
+  };
   readonly edgeLabel?: { fill: Color; text: Color };
   /** The palette slot of each composite and region; empty when the theme has no palette. */
   readonly slots: ReadonlyMap<string, PaletteTint>;
@@ -112,7 +121,8 @@ function isStyled(st: StateNode, declares: ReadonlySet<string>, s: StatePrepared
 
 /**
  * Per-composite palette colour (v12 `colorSlotFor`, `state/styles.js` `genColor`). On only when
- * the theme carries a non-empty `borderColorArray`, never by theme name (D152). Each composite
+ * the theme carries a non-empty `borderColorArray`, never by theme name (D152), and not where
+ * the theme turns it off (`stateCompositePalette`, D909): composites then take the box colours. Each composite
  * takes the next slot in declaration order; a styled one (`class`, `:::`, `style`) spends its
  * slot but is not painted; its regions share its slot. The fill comes from `bkgColorArray`
  * only when that is not empty, so `redux-dark-color` colours borders only.
@@ -123,6 +133,7 @@ function compositeSlots(
   s: StatePrepared
 ): Map<string, PaletteTint> {
   const slots = new Map<string, PaletteTint>();
+  if (theme.value('stateCompositePalette') === 'false') return slots;
   const slotOf = paletteSlots(theme);
   const declares = new Set(model.classes.filter((c) => c.styles.length > 0).map((c) => c.id));
   let next = 0;
@@ -154,6 +165,7 @@ function paints(theme: ThemeOf, model: StateModel, s: StatePrepared): Paints {
     lineOutline: theme.outline('lineColor'),
     arrow: theme.color('arrowheadColor'),
     shadow: theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow'),
+    choiceRadius: theme.number('stateChoiceRadius'),
   };
   // v12's composite variables (D120, D126, #193, #197): the title band, a top-level
   // composite's body and a nested composite's body.
@@ -181,11 +193,22 @@ function paints(theme: ThemeOf, model: StateModel, s: StatePrepared): Paints {
   const folded = s.nodes.some((v) => v.block === 'folded')
     ? { ink: theme.color('nodeBorder'), muted: theme.color('mutedBorder') }
     : undefined;
+  const embed = s.nodes.some((v) => v.block === 'embed')
+    ? {
+        panel: theme.color('embedBkg'),
+        radius: theme.number('radius'),
+        frame:
+          theme.value('stateEmbedFrameBkg') === 'currentColor'
+            ? undefined
+            : theme.color('stateEmbedFrameBkg'),
+      }
+    : undefined;
   return {
     ...node,
     composite,
     note,
     folded,
+    embed,
     edgeLabel: labelPaint,
     slots: compositeSlots(theme, model, s),
   };
@@ -497,15 +520,15 @@ function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined
   // v12 opened every state link in a new window.
   if (href) w.open('a', { href, target: checkLinkTarget('_blank', warn) });
   if (view.block) {
-    // A border and a transparent background, which set a block apart from a composite.
-    const frame: Attrs = {
-      fill: 'none',
-      stroke: paint.border,
-      'stroke-width': paint.strokeWidth,
-      ...view.style.shape,
-    };
     const size = grownBox({ width: view.w, height: view.h }, box);
     if (view.block === 'folded') {
+      // A border and a transparent background, which set a folded block apart from a composite.
+      const frame: Attrs = {
+        fill: 'none',
+        stroke: paint.border,
+        'stroke-width': paint.strokeWidth,
+        ...view.style.shape,
+      };
       const fold = view.fold!;
       const marks = { frame, mark: frame.stroke ?? paint.border, ...paint.folded! };
       drawFolded(w, size, view.label, fold.label, fold.type.length, {
@@ -513,8 +536,23 @@ function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined
         title: view.style.text,
       });
     } else {
-      const y = drawFramed(w, size, view.label.height, view.embed ?? null, frame);
-      if (view.label.height > 0) w.label(view.label, 0, y, view.style.text);
+      const { panel, radius, frame: frameFill } = paint.embed!;
+      const frame: Attrs = {
+        rx: radius > 0 ? radius : undefined,
+        fill: frameFill ?? paint.fill,
+        stroke: paint.border,
+        'stroke-width': paint.strokeWidth,
+        filter: paint.shadow,
+        ...view.style.shape,
+      };
+      const y = drawFramed(w, size, view.label.height, view.embed ?? null, frame, panel);
+      if (view.label.height > 0) {
+        const fill = view.style.shape.fill;
+        const text: Attrs = fill
+          ? { fill: ctx.theme.ink(fill), ...view.style.text }
+          : view.style.text;
+        w.label(view.label, 0, y, text);
+      }
     }
   } else drawState(scene, grown(view, box));
   if (href) w.close();
@@ -540,6 +578,7 @@ function drawState({ w, sm, ctx, paint }: Scene, view: StateNodeView): void {
       stroke: shape.stroke === paint.border ? paint.plainBorder : shape.stroke,
       'stroke-width': shape['stroke-width'],
     },
+    choiceRadius: paint.choiceRadius,
   };
   drawShape(w, view, shapePaint);
   const fill = view.style.shape.fill;

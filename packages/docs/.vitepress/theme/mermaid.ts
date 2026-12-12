@@ -3,7 +3,7 @@ import zenuml from '../../../../../mermaid-zenuml/dist/mermaid-zenuml.core.mjs';
 import tidyTreeLayout from '../../../../../mermaid-layout-tidy-tree/dist/mermaid-layout-tidy-tree.core.mjs';
 
 const init = Promise.all([
-  mermaid.registerExternalDiagrams([zenuml]),
+  mermaid.registerPlugins([zenuml]),
   mermaid.registerLayoutLoaders(tidyTreeLayout),
 ]);
 mermaid.registerIconPacks([

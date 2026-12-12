@@ -281,11 +281,32 @@ const LOOK_GEOMETRY_WHY =
 
 /** Each difference from v12 neo, with the decision that makes it. */
 const DIFFERENCES: Readonly<Record<string, string>> = {
+  // D909: variables only the default theme's family (`indigo`) sets; neo draws as before.
+  ...Object.fromEntries(
+    Array.from({ length: 12 }, (_, i) => [
+      `pieStroke${i + 1}`,
+      'D909: v12 has no variable; unset here, so each slice keeps pieStrokeColor',
+    ])
+  ),
+  flowchartEmbedFrameBkg:
+    'D909: v12 has no variable; unset here, so an embedded diagram’s frame keeps the node fill',
+  flowchartSymbolColor:
+    'D909: v12 has no variable; unset here, so the solid symbols keep the node border',
+  stateEmbedFrameBkg:
+    'D909: v12 has no variable; unset here, so an embedded diagram’s frame keeps the state fill',
+  pieEmptyStrokeColor:
+    'D909: v12 has no variable; unset here, so an empty pie keeps its outer circle’s colour',
+  stateCompositePalette:
+    'D909: v12 has no variable; on here, as v12 takes each composite’s colour from the palette',
+  xyChartBarStrokeColor:
+    'D909: v12 has no variable; read only at a bar stroke width above 0, which is 0 here',
   xyChartDataLabelColor:
     'D333(b): v12 neo sets no xyChart.dataLabelColor (its DB drew theme-default’s); v13 takes primaryTextColor',
   xyChartDataLabelOutsideColor:
     'D749: v12 has no variable; it drew labels outside the bars in dataLabelColor; v13 takes primaryTextColor',
   dropShadow: 'D181: the same blurred shadow, written in the syntax `checkFilter` accepts',
+  embedBkg:
+    'D903: v13 embedded-diagram panel fill, defaulting to background (v12 has no embedded diagrams)',
   // Journey (#327): v12 sets neither; `.face` falls back to #FFF8DC and dots to actorColours.
   faceColor: 'D245: v12 sets no faceColor; v13 gives its `.face` fallback #FFF8DC as the value',
   ...Object.fromEntries(
@@ -387,13 +408,18 @@ describe('neo against v12 12.2.0 (#225, D151, D181)', () => {
   });
 
   it('takes the classic timeline values, as v12 theme neo drew (D227)', async () => {
-    const classic = everyTable(await loadTheme('default'), { cssVariables: false });
-    expect(TIMELINE.length).toBe(4);
-    for (const name of TIMELINE) expect(v13Value(neo, name), name).toEqual(v13Value(classic, name));
+    const classic = everyTable(await loadTheme('classic'), { cssVariables: false });
+    // The four box variables of spec #291 and D909's `timelineTintedBoxes`, which only the
+    // default theme's family turns on. Its 24 slot colours (`timelineSlot…`) are drawn only
+    // there, and follow each theme's own colours.
+    const boxes = TIMELINE.filter((n) => !n.startsWith('timelineSlot'));
+    expect(boxes.length).toBe(5);
+    expect(TIMELINE.length).toBe(29);
+    for (const name of boxes) expect(v13Value(neo, name), name).toEqual(v13Value(classic, name));
   });
 
   it('takes classic gitGraph geometry with the node colours, as v12 theme neo drew (D266)', async () => {
-    const classic = everyTable(await loadTheme('default'), { cssVariables: false });
+    const classic = everyTable(await loadTheme('classic'), { cssVariables: false });
     for (const name of GITGRAPH.filter((n) => n.startsWith('git') && n !== 'gitNodeColors'))
       expect(v13Value(neo, name), name).toEqual(v13Value(classic, name));
     expect(neo.value('gitNodeColors')).toBe('true');

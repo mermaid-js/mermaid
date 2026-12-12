@@ -3,6 +3,7 @@ import { ascii } from '@mermaid-js/diagram-flowchart/ascii';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createMermaid as createFull } from './index.ts';
 import { createMermaid, MermaidError, type DiagramPlugin } from './slim.ts';
+import * as slimExports from './slim.ts';
 
 const FLOW = 'flowchart LR\n  A[Start] --> B(End)\n';
 
@@ -17,9 +18,30 @@ async function rejection(p: Promise<unknown>): Promise<MermaidError> {
 }
 
 describe('mermaid/slim', () => {
+  it('exports only the public D587 API without internal helpers such as createSlim', () => {
+    expect(Object.keys(slimExports).sort()).toEqual([
+      'MermaidError',
+      'NotLoadedError',
+      'UnsupportedFormatError',
+      'createMermaid',
+      'readManifest',
+      'renderErrorSvg',
+    ]);
+  });
+
   it('renders a diagram passed in, byte for byte as mermaid does', async () => {
     const m = createMermaid({ diagrams: [flowchart] });
     expect((await m.render('s', FLOW)).svg).toBe((await createFull().render('s', FLOW)).svg);
+  });
+
+  it('draws flowchart swimlane bodies in mermaid/slim without SWIMLANE_LANES_NOT_DRAWN', async () => {
+    const src =
+      '---\nconfig:\n  layout: swimlane\n---\nflowchart LR\n  subgraph LaneA\n    A --> B\n  end\n';
+    const m = createMermaid({ diagrams: [flowchart] });
+    const slimRes = await m.render('sl', src);
+    const fullRes = await createFull().render('sl', src);
+    expect(slimRes.warnings).toEqual([]);
+    expect(slimRes.svg).toBe(fullRes.svg);
   });
 
   it('rejects a first-party type that was not passed with UNSUPPORTED_DIAGRAM', async () => {
@@ -47,7 +69,7 @@ describe('mermaid/slim', () => {
 
   it('refuses a diagram that is not first-party', () => {
     const other = { ...flowchart, id: 'other' };
-    expect(() => createMermaid({ diagrams: [other] })).toThrow(/registerExternalDiagrams/);
+    expect(() => createMermaid({ diagrams: [other] })).toThrow(/registerPlugins/);
   });
 
   describe('lazy loaders (D587)', () => {
@@ -183,7 +205,7 @@ describe('mermaid/slim', () => {
     it('refuses a key that is not first-party, and a plugin under another id', () => {
       const other = { other: () => import('@mermaid-js/diagram-flowchart') };
       // @ts-expect-error `other` is not a first-party id
-      expect(() => createMermaid({ diagrams: other })).toThrow(/registerExternalDiagrams/);
+      expect(() => createMermaid({ diagrams: other })).toThrow(/registerPlugins/);
       expect(() => createMermaid({ diagrams: { pie: flowchart } })).toThrow(
         /has the id "flowchart"/
       );

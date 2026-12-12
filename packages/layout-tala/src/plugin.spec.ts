@@ -135,7 +135,7 @@ describe('the layout manifest (D177)', () => {
 
   it('activates as registerLayoutLoaders does', async () => {
     const byManifest = createMermaid();
-    await byManifest.registerExternalDiagrams([
+    await byManifest.registerPlugins([
       {
         manifest: pkg.mermaid,
         load: () => import('./index.ts'),

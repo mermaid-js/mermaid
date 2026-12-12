@@ -150,7 +150,9 @@ export function extensionWith(env: Env): ExtensionPlugin<Element, unknown> {
     return entry;
   };
   return {
+    kind: 'extension',
     id: 'html-labels',
+    claims: ['html-labels'],
     config: configFragment,
     resources: {
       provides: [IMAGE_WILDCARD],

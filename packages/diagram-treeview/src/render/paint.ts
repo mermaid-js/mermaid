@@ -10,6 +10,8 @@ type Theme = RenderContext['theme'];
 export interface Paints {
   /** `.treeView-node-label`'s fill. */
   readonly label: Paint;
+  /** A directory's label fill (`.treeView-node-dir`): `label` unless the theme sets it apart. */
+  readonly dirLabel: Paint;
   /** `.treeView-node-line`'s stroke. */
   readonly line: Paint;
   /** `.treeView-node-icon`'s `color`, which the glyphs' `currentColor` takes. */
@@ -31,7 +33,7 @@ const UNUSED: Paint = 'currentColor';
 export function paints(theme: Theme, layout: TreeViewLayout): Paints {
   const has = (f: (r: TreeViewRow) => unknown): boolean => layout.rows.some(f);
   const highlight = has((r) => r.highlight);
-  return {
+  const v12 = {
     label: theme.color('treeViewLabelColor'),
     line: layout.lines.length > 0 ? theme.color('treeViewLineColor') : UNUSED,
     icon: has((r) => r.icon) ? theme.color('treeViewIconColor') : UNUSED,
@@ -39,4 +41,10 @@ export function paints(theme: Theme, layout: TreeViewLayout): Paints {
     highlightBg: highlight ? theme.color('treeViewHighlightBg') : UNUSED,
     highlightStroke: highlight ? theme.color('treeViewHighlightStroke') : UNUSED,
   };
+  // The label's paint where a directory resolves to the same ink, so a theme with no directory
+  // ink of its own declares and reads one variable, as before directories had their own.
+  const own =
+    has((r) => r.directory) &&
+    theme.value('treeViewDirLabelColor') !== theme.value('treeViewLabelColor');
+  return { ...v12, dirLabel: own ? theme.color('treeViewDirLabelColor') : v12.label };
 }

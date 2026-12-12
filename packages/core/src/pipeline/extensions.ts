@@ -67,9 +67,10 @@ export type LaidOut =
 /**
  * Features an extension handles, so a diagram does not warn about them: `callbacks`
  * (`CALLBACK_IGNORED`), `menus` (element menus, `AstMenu`), `icons` (icon packs, D294:
- * `ICON_PACKS_UNSUPPORTED`), `hover` (slice hover highlights, D811: `PIE_HOVER_IGNORED`).
+ * `ICON_PACKS_UNSUPPORTED`), `hover` (slice hover highlights, D811: `PIE_HOVER_IGNORED`),
+ * `html-labels` (HTML labels, D694/D911: `HTML_NOT_RENDERED`).
  */
-export type ExtensionClaim = 'callbacks' | 'menus' | 'icons' | 'hover';
+export type ExtensionClaim = 'callbacks' | 'menus' | 'icons' | 'hover' | 'html-labels';
 
 /**
  * What the DOM adapter gives `afterMount` when it can render the diagram again (D833): the
@@ -99,6 +100,8 @@ export interface HookContext extends RenderContext {
  * result `afterMount` gets; `mermaid` exports it as `ExtensionPlugin<Element, RenderResult>`.
  */
 export interface ExtensionPlugin<El = unknown, R = unknown> {
+  /** Its plugin kind (D920): `registerPlugins` checks a tagged plugin as this kind. */
+  readonly kind?: 'extension';
   readonly id: string;
   /** Data in, data out: returns the AST the next hook sees. */
   postParse?(ast: AstNode, ctx: HookContext): AstNode;
@@ -135,6 +138,36 @@ export interface ExtensionPlugin<El = unknown, R = unknown> {
    * variables, known to the validator while the extension is registered.
    */
   readonly config?: ConfigFragment;
+}
+
+/**
+ * A lazily loaded extension plugin (DESIGN §12.2, D911): registers its config fragment and
+ * parse claims eagerly, and loads its {@link ExtensionPlugin} body on first use when `needs()`
+ * returns true (or via `preload({ extensions })`). Its hooks run only on renders where `needs()`
+ * returns true, so diagrams that do not use it keep the plain pipeline.
+ */
+export interface LazyExtension<El = unknown, R = unknown> {
+  readonly id: string;
+  /**
+   * Config fragment (D153), known from registration on. When set, it is kept even after
+   * `load()` resolves, allowing entries like `@mermaid-js/mermaid-max` to override defaults or
+   * `secure` keys.
+   */
+  readonly config?: ConfigFragment;
+  /** Features this extension handles, known at parse time before the body loads. */
+  readonly claims?: readonly ExtensionClaim[];
+  /**
+   * Pure synchronous predicate: whether a render needs this extension. `prepare()` loads the
+   * body when true; `renderSync()` throws `NotLoadedError` naming `{ kind: 'extension', name }`
+   * while unloaded.
+   */
+  needs(parse: ParseOutput<unknown>, request: ResourceRequest): boolean;
+  /** Loads the full extension plugin (or a module exporting it as `default` or `extension`). */
+  load(): Promise<
+    | ExtensionPlugin<El, R>
+    | { readonly default: ExtensionPlugin<El, R> }
+    | { readonly extension: ExtensionPlugin<El, R> }
+  >;
 }
 
 /**
@@ -184,6 +217,10 @@ export interface ResourceRequest {
   readonly config: ResolvedConfig;
   /** The output being prepared or drawn: text output draws no inline boxes (D179). */
   readonly format: 'svg' | 'ascii';
+  /** The diagram plugin id (`flowchart`, `sequence`, `json`, `pie`, …), when known. */
+  readonly diagram?: string;
+  /** The diagram source text, when available. */
+  readonly source?: string;
   /** Whether the integrator asked for a deterministic render (D695, D858). */
   readonly deterministic?: boolean;
   /**
@@ -197,6 +234,12 @@ export interface ResourceRequest {
    * them. Without it, every string in the parse may be a label.
    */
   labels?(): readonly string[];
+  /**
+   * The diagram's full AST, when the plugin does not parse lean (`!plugin.leanParse`). Calling
+   * it parses on demand; lazy extensions should only invoke it as a fallback (e.g. external
+   * diagrams without known model fields).
+   */
+  ast?(): AstNode | undefined;
   /**
    * The icon names the parsed diagram draws outside labels (`DiagramPlugin.icons`, D293), when its
    * plugin lists them.

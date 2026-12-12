@@ -19,12 +19,12 @@ const VENN = `venn-beta
   union B, C
   style A,B fill:#ffe66d
 `;
-const FAMILIES = ['default', 'redux', 'neo', 'neo-dark'];
+const FAMILIES = ['classic', 'redux', 'neo', 'neo-dark', 'default'];
 
 async function render(theme: string, look?: string) {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([handDrawn]);
+  await m.registerPlugins([handDrawn]);
   const front = `---\nconfig:\n  theme: ${theme}\n${look ? `  look: ${look}\n` : ''}---\n`;
   return m.render('v', front + VENN);
 }

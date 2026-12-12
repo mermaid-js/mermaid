@@ -1,6 +1,6 @@
 // Embedded diagram blocks (ADR-15): a node that holds another diagram, rendered before the
-// draw and looked up by id. Its frame is core's (`@mermaid-js/core/svg/framed`): a border, a
-// transparent background, an optional title strip, and the inner diagram's own <svg>.
+// draw and looked up by id. Its frame is core's (`@mermaid-js/core/svg/framed`): the host's
+// filled outline, an optional title band, an opaque inset canvas panel, and the inner <svg>.
 import type { EmbeddedDiagram, EmbeddedText } from '@mermaid-js/core';
 import { framedSize, titleStrip } from '@mermaid-js/core/svg/framed';
 import type { FlowRenderContext } from './context.ts';

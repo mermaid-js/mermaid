@@ -29,7 +29,7 @@ const OVERRIDES: readonly Readonly<Record<string, unknown>>[] = [
 let theme: Theme;
 let corpus: GateItem[];
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'), {});
+  theme = createTheme(await loadTheme('classic'), {});
   corpus = await railroadGateCorpus();
 });
 

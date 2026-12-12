@@ -125,7 +125,7 @@ function recording(calls: Call[]): ExtensionPlugin {
 async function api(extension: ExtensionPlugin, config: Record<string, unknown> = {}) {
   const m = createMermaid();
   m.initialize({ deterministic: true, ...config } as never);
-  await m.registerExternalDiagrams([extension]);
+  await m.registerPlugins([extension]);
   return m;
 }
 

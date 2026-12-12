@@ -187,14 +187,16 @@ describe('YAML and directive divergences (decided)', () => {
 
   it('keeps the other directives when one has invalid JSON; v12 dropped them all', () => {
     expect(
-      preprocess('%%{init: {bad}}%%\n%%{init: {"theme": "dark"}}%%').directives.map((d) => d.args)
-    ).toEqual([undefined, { theme: 'dark' }]);
+      preprocess('%%{init: {bad}}%%\n%%{init: {"theme": "classic-dark"}}%%').directives.map(
+        (d) => d.args
+      )
+    ).toEqual([undefined, { theme: 'classic-dark' }]);
   });
 
   // Not a divergence any more (D884): the text left after the directives is v12's, which ran
   // `directiveRegex` after `cleanupText` had turned every line break into `\n`.
   it.each([
-    '%%{init: {"theme": "dark"}\ngraph TD\nA-->B',
+    '%%{init: {"theme": "classic-dark"}\ngraph TD\nA-->B',
     'graph TD\n  A --> B\n  %%{init\n  C --> D\n  E --> F\n',
     'graph TD\n  A --> B\n  %%{init: x\n  C --> D\n',
     'graph TD\n  A --> B\n  %%{init\n  [x] --> D\n  E --> F\n',

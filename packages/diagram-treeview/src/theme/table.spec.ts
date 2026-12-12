@@ -28,7 +28,7 @@ const NAMES = [
 const V12 = ['black', 'black', '#546e7a', '#6a9955', 'rgba(255, 193, 7, 0.15)', '#ffc107'];
 
 const LIGHT: readonly ThemeName[] = [
-  'default',
+  'classic',
   'forest',
   'neutral',
   'base',
@@ -36,7 +36,7 @@ const LIGHT: readonly ThemeName[] = [
   'redux-color',
   'neo',
 ];
-const DARK: readonly ThemeName[] = ['dark', 'redux-dark', 'redux-dark-color', 'neo-dark'];
+const DARK: readonly ThemeName[] = ['classic-dark', 'redux-dark', 'redux-dark-color', 'neo-dark'];
 
 describe('treeView theme table', () => {
   it("is v12's values and 16 px in every light theme, darkMode included", async () => {
@@ -65,7 +65,7 @@ describe('treeView theme table', () => {
       expect(t.number('treeViewLabelFontSize'), name).toBe(16);
     }
     // An author's dark textColor reaches the labels.
-    const ink = await resolve('dark', { textColor: '#abcdef' });
+    const ink = await resolve('classic-dark', { textColor: '#abcdef' });
     expect(ink.value('treeViewLabelColor')).toBe('#abcdef');
   });
 
@@ -88,5 +88,49 @@ describe('treeView theme table', () => {
       treeView: { lineColor: '#ff0000' },
     });
     expect(flat.value('treeViewLineColor')).toBe('#00ff00');
+  });
+
+  it('draws a directory in the label ink in every family but indigo (D909)', async () => {
+    for (const name of [...LIGHT, ...DARK]) {
+      const t = await resolve(name);
+      expect(t.value('treeViewDirLabelColor'), name).toBe(t.value('treeViewLabelColor'));
+    }
+    const author = await resolve('redux-color', { treeView: { labelColor: '#123456' } });
+    expect(author.value('treeViewDirLabelColor')).toBe('#123456');
+  });
+
+  it('gives the indigo family its own directories, ink and guide lines (D909)', async () => {
+    const light = await resolve('default');
+    expect(light.value('treeViewDirLabelColor')).toBe('#2f3391');
+    expect(light.value('treeViewLabelColor')).toBe(light.value('textColor'));
+    expect(light.value('treeViewLabelColor')).toBe('#1f2240');
+    expect(light.value('treeViewLineColor')).toBe(light.value('nodeBorder'));
+    expect(light.value('treeViewLineColor')).toBe('#6a6fdc');
+    const dark = await resolve('dark');
+    expect(dark.value('treeViewDirLabelColor')).toBe('#b9bcff');
+    expect(dark.value('treeViewLabelColor')).toBe('#e8e9f7');
+    expect(dark.value('treeViewLineColor')).toBe('#8a8ff5');
+    // What it shares with every family stays: the icons, the description, the highlight, 16 px.
+    expect(NAMES.slice(2).map((n) => light.value(n))).toEqual(V12.slice(2));
+    expect(dark.value('treeViewIconColor')).toBe('#90a4ae');
+    expect(NAMES.slice(3).map((n) => dark.value(n))).toEqual(V12.slice(3));
+    for (const t of [light, dark]) expect(t.number('treeViewLabelFontSize')).toBe(16);
+  });
+
+  it('keeps an author override of each indigo colour (D909)', async () => {
+    for (const name of ['default', 'dark'] as const) {
+      // The label ink the author sets is the directories' too, as in every other family.
+      const label = await resolve(name, { treeViewLabelColor: '#123456' });
+      expect(label.value('treeViewLabelColor'), name).toBe('#123456');
+      expect(label.value('treeViewDirLabelColor'), name).toBe('#123456');
+      const own = await resolve(name, {
+        treeView: { dirLabelColor: '#654321', lineColor: '#00ff00' },
+      });
+      expect(own.value('treeViewDirLabelColor'), name).toBe('#654321');
+      expect(own.value('treeViewLineColor'), name).toBe('#00ff00');
+      const base = await resolve(name, { textColor: '#abcdef', nodeBorder: '#fedcba' });
+      expect(base.value('treeViewLabelColor'), name).toBe('#abcdef');
+      expect(base.value('treeViewLineColor'), name).toBe('#fedcba');
+    }
   });
 });

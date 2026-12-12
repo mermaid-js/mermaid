@@ -54,6 +54,7 @@ import {
   shapeInset,
   shapeOutline,
   shapeSize,
+  isSolid,
   usesPlain,
   type Pads,
 } from './shapes.ts';
@@ -130,7 +131,7 @@ const outlineInset = (view: NodeView, side: number, t: number, pads: Pads): numb
 /**
  * The node as it is drawn in its layout box: at the box's size where the layout grew the box
  * past the measured size (TALA grows a node whose sides are too short for its ports, and ends
- * the routes on the box it grew, D785), else as measured. An image, an icon and a block keep
+ * the routes on the box it grew, D785), else as measured. An image and an icon keep
  * their measured picture, and so does a fixed-size symbol; a cloud's frame grows to fill its box.
  */
 /**
@@ -159,7 +160,11 @@ function drawnView(view: NodeView, box: LayoutModelNode | undefined, pads: Pads)
   if ((box.width <= view.w && box.height <= view.h) || isSymbol(view.shape)) return view;
   const w = Math.max(view.w, box.width);
   const h = Math.max(view.h, box.height);
-  if (view.block) return { ...view, w, h, dy: view.dy - (h - view.h) / 2 };
+  if (view.block) {
+    // Only nested loops need the frame to reach the ports on the enlarged box (#8706).
+    if ((view.blockLoops ?? 0) < 2) return view;
+    return { ...view, w, h, dy: view.dy - (h - view.h) / 2 };
+  }
   return { ...view, w, h, frame: grownFrame(view, w, h, pads) };
 }
 
@@ -214,6 +219,8 @@ export interface Paints {
    */
   readonly shape: Attrs;
   readonly line: Attrs;
+  /** The ink of a solid symbol with no style of its own, where the theme sets one (D909). */
+  readonly symbol?: Color;
   readonly head: MarkerPaint;
   readonly cluster?: { fill: Color; stroke: OutlinePaint; strokeWidth: Length; text: Color };
   /**
@@ -225,6 +232,10 @@ export interface Paints {
   readonly collapsedLine?: Attrs;
   /** Folded blocks (#670): the icon's filled nodes and the type's muted grey. */
   readonly folded?: { readonly ink: Color; readonly muted: Color };
+  /** Open embedded blocks (ADR-15): the opaque canvas panel fill (`embedBkg`). */
+  readonly embedBkg?: Color;
+  /** An embedded diagram's frame fill where the theme sets one (D909); else the node's fill. */
+  readonly embedFrame?: Color;
   /** A subgraph's palette slot from its source order (a lane's too, the default lane's included). */
   readonly slotOf: (view: Pick<NodeView, 'order'>) => PaletteTint | undefined;
   /** `text` is the label paint of an edge without a text style. */
@@ -236,6 +247,9 @@ function isEmpty(style: Attrs): boolean {
   for (const _name in style) return false;
   return true;
 }
+
+/** What an unset colour variable resolves to. */
+const UNSET = 'currentColor';
 
 /**
  * Every theme variable the body uses, looked up before the root is written, so the root
@@ -263,6 +277,13 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
   const folded = flow.nodes.some((v) => v.block === 'folded')
     ? { ink: theme.color('nodeBorder'), muted: theme.color('mutedBorder') }
     : undefined;
+  const embeds = flow.nodes.some((v) => v.block === 'embed');
+  const embedBkg = embeds ? theme.color('embedBkg') : undefined;
+  // The frame around an embedded diagram, where the theme fills it like the panel (D909).
+  const embedFrame =
+    embeds && theme.value('flowchartEmbedFrameBkg') !== UNSET
+      ? theme.color('flowchartEmbedFrameBkg')
+      : undefined;
   const slot = paletteSlots(theme);
   const slotOf = (view: Pick<NodeView, 'order'>): PaletteTint | undefined =>
     view.order === undefined ? undefined : slot(view.order);
@@ -279,6 +300,11 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
     filter: node.shadow,
   };
   const line: Attrs = { stroke: node.stroke, 'stroke-width': node.strokeWidth };
+  // The solid symbols' ink (D909): set only by the themes that draw them in the edges' colour.
+  const symbol =
+    flow.nodes.some((v) => isSolid(v.shape)) && theme.value('flowchartSymbolColor') !== UNSET
+      ? theme.color('flowchartSymbolColor')
+      : undefined;
   // An arrowhead's paint: these three keys in this order, as an edge with a style writes them.
   const head: MarkerPaint = { fill: node.arrow, opacity: undefined, 'fill-opacity': undefined };
   return {
@@ -286,11 +312,14 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
     node,
     shape,
     line,
+    symbol,
     head,
     cluster,
     laneStroke,
     collapsedLine,
     folded,
+    embedBkg,
+    embedFrame,
     slotOf,
     edgeLabel: labelPaint,
   };
@@ -550,13 +579,32 @@ function nodeClass(view: NodeView): string {
   return view.block === 'folded' ? 'node embed folded' : 'node embed';
 }
 
-/** The outline attributes of a node, from its palette slot and its style. */
-function shapeAttrsOf(paint: Scene['paint'], view: NodeView, slot: PaletteTint | undefined): Attrs {
+/**
+ * What the theme gives this node in place of the node paint (D909): the line colour as the
+ * outline of a solid symbol, the panel's colour as the fill of an embedded diagram's frame.
+ */
+function themeOwn(paint: Scene['paint'], view: NodeView): Attrs | undefined {
+  if (paint.symbol && isSolid(view.shape)) return { stroke: paint.symbol };
+  if (paint.embedFrame && view.block === 'embed') return { fill: paint.embedFrame };
+  return undefined;
+}
+
+/**
+ * The outline attributes of a node, from its palette slot and its style, over `own`
+ * ({@link themeOwn}): a slot or the author's style still wins.
+ */
+function shapeAttrsOf(
+  paint: Scene['paint'],
+  view: NodeView,
+  slot: PaletteTint | undefined,
+  own?: Attrs
+): Attrs {
   // A collapsed subgraph takes its palette slot; the author's style still wins (spread after).
-  if (slot === undefined && isEmpty(view.style.shape)) return paint.shape;
+  if (slot === undefined && isEmpty(view.style.shape))
+    return own ? { ...paint.shape, ...own } : paint.shape;
   return {
-    fill: slot?.fill ?? paint.node.fill,
-    stroke: slot?.stroke ?? paint.node.stroke,
+    fill: slot?.fill ?? own?.fill ?? paint.node.fill,
+    stroke: slot?.stroke ?? own?.stroke ?? paint.node.stroke,
     'stroke-width': paint.node.strokeWidth,
     filter: paint.node.shadow,
     ...view.style.shape,
@@ -589,12 +637,18 @@ function nodeAttrs(
   view: NodeView,
   slot: PaletteTint | undefined
 ): { shapeAttrs: Attrs; lineAttrs: Attrs } {
-  const shapeAttrs = shapeAttrsOf(paint, view, slot);
+  const own = themeOwn(paint, view);
+  const shapeAttrs = shapeAttrsOf(paint, view, slot, own);
+  // A solid symbol's inner lines are ink too, unless a slot or a style paints the node.
+  if (own?.stroke && slot === undefined && isEmpty(view.style.shape)) {
+    const ink = { stroke: own.stroke, 'stroke-width': paint.line['stroke-width'] };
+    return { shapeAttrs, lineAttrs: ink };
+  }
   return { shapeAttrs, lineAttrs: lineAttrsOf(paint, view, slot, shapeAttrs) };
 }
 
-/** A block's border and transparent background, which set a block apart from a subgraph. */
-function blockFrame(paint: Scene['paint'], view: NodeView): Attrs {
+/** A folded block's border and transparent background (#670). */
+function foldedFrame(paint: Scene['paint'], view: NodeView): Attrs {
   return {
     fill: 'none',
     stroke: paint.node.stroke,
@@ -616,7 +670,8 @@ function drawNodeBody(
       { width: view.w, height: view.h },
       view.label.height,
       view.embed ?? null,
-      blockFrame(paint, view)
+      { rx: flow.pads.r > 0 ? flow.pads.r : undefined, ...attrs.shapeAttrs },
+      paint.embedBkg
     );
   } else if (v?.img) drawImage(w, view, v.img, ctx.securityLevel ?? 'strict', warn);
   else if (v?.icon) {
@@ -656,7 +711,7 @@ function nodeHref({ ctx, warn }: Scene, v: NodeView['vertex']): ReturnType<typeo
 
 /** A folded block: its frame, mark and title. */
 function drawFoldedNode({ w, paint }: Scene, view: NodeView): void {
-  const frame = blockFrame(paint, view);
+  const frame = foldedFrame(paint, view);
   const { type, label } = view.fold!;
   drawFolded(w, { width: view.w, height: view.h }, view.label, label!, type.length, {
     frame,
@@ -693,9 +748,7 @@ function drawNode(scene: Scene, measured: NodeView, tip?: string): void {
     drawNodeBody(scene, view, nodeAttrs(paint, view, slot));
     const fill = view.style.shape.fill;
     const ink =
-      fill && shapeFilled(view.shape) && !v?.img && !v?.icon && !block
-        ? inkOf(scene, fill)
-        : undefined;
+      fill && shapeFilled(view.shape) && !v?.img && !v?.icon ? inkOf(scene, fill) : undefined;
     // No attributes at all writes the same label as `{ fill: undefined }`.
     w.label(
       view.label,

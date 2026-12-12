@@ -64,7 +64,10 @@ export interface KanbanMetrics {
   /** The priority bar's ends from the card's top and bottom (v12 `floor(rx / 2)`, 2). */
   readonly barInsetY: number;
   readonly barWidth: number;
-  /** Outline width of columns and cards (v12's CSS default). */
+  /**
+   * Outline width of cards (v12's CSS default). A column's is the theme's
+   * `kanbanColumnStrokeWidth`, the same but where D909 outlines columns.
+   */
   readonly stroke: number;
 }
 

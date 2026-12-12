@@ -3,8 +3,9 @@
 import type { InlineSpans } from './inline.ts';
 
 /**
- * `inline` for a label that draws no inline boxes, such as a title: it finds no span, and keeps
- * the render's whole-label provider (D695) and warnings.
+ * `inline` for a label that draws no inline boxes, images or links, such as a title: it finds no
+ * span, disables inline images and links, and keeps the render's whole-label provider (D695) and
+ * warnings.
  */
 export const tagsOnly = (inline: InlineSpans | undefined): InlineSpans | undefined =>
-  inline && { ...inline, extract: () => undefined };
+  inline && { ...inline, extract: () => undefined, image: undefined, link: undefined };

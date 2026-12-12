@@ -42,14 +42,14 @@ const CONFIGS: readonly Record<string, unknown>[] = [
 
 /**
  * The themes the corpus is laid out in (#679): the product default, which a document with no
- * `theme` draws in, and the classic `default`.
+ * `theme` draws in, and `classic` (v12's `default`).
  */
 let themes: [string, Theme][];
 let corpus: CorpusItem[];
 beforeAll(async () => {
   themes = [
     ['the product default theme', await c4TestTheme()],
-    ['theme default', await c4TestTheme('default')],
+    ['theme classic', await c4TestTheme('classic')],
   ];
   corpus = await c4GateCorpus();
 });

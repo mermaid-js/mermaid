@@ -10,7 +10,7 @@ const warnings = await autoload(mermaid);
 // ...then render as usual
 ```
 
-`mermaid` itself registers no plugin it was not told about. `autoload` is how you tell it about all of them at once, from `package.json`, instead of one `registerExternalDiagrams` line per plugin. Node only: it reads files, so it has no browser build.
+`mermaid` itself registers no plugin it was not told about. `autoload` is how you tell it about all of them at once, from `package.json`, instead of one `registerPlugins` line per plugin. Node only: it reads files, so it has no browser build.
 
 ```sh
 npm install @mermaid-js/plugin-autoload@v13-beta mermaid-box mermaid-foo
@@ -26,9 +26,9 @@ npm install @mermaid-js/plugin-autoload@v13-beta mermaid-box mermaid-foo
 
 A plugin must be listed in your `package.json` to be found. One that npm or Yarn hoisted as a dependency of another package is not read, so the set of plugins does not depend on the package manager. An npm alias is found under its key.
 
-Packages register in package-name order (code-unit order, so the same on every file system), one `registerExternalDiagrams` call each, so detectors run in that order after the first-party ones. A first-party id or type is never replaced. When two packages claim the same diagram id, extension id or layout name, the first by package name keeps it and the other is skipped with a warning.
+Packages register in package-name order (code-unit order, so the same on every file system), one `registerPlugins` call each, so detectors run in that order after the first-party ones. A first-party id or type is never replaced. When two packages claim the same diagram id, extension id or layout name, the first by package name keeps it and the other is skipped with a warning.
 
-Call `autoload` before the first render. Installing a plugin does nothing by itself: until a plugin is registered, by `autoload` or by `registerExternalDiagrams`, its diagrams give `UNSUPPORTED_DIAGRAM` and its extension does not run.
+Call `autoload` before the first render. Installing a plugin does nothing by itself: until a plugin is registered, by `autoload` or by `registerPlugins`, its diagrams give `UNSUPPORTED_DIAGRAM` and its extension does not run.
 
 ## Warnings, never a throw
 

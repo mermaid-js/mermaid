@@ -5,17 +5,11 @@
  * difference is `quadrantPointFill` (D231): v12 resolved it to `hsl(…, NaN%)` and points showed
  * the root `textColor`, which is v13's default.
  */
-import {
-  THEME_NAMES,
-  THEME_VARIABLES,
-  createTheme,
-  loadTheme,
-  type ThemeName,
-} from '@mermaid-js/core/theme';
+import { THEME_VARIABLES, createTheme, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from '../diagram-themes.ts';
 import { describe, expect, it } from 'vitest';
 import { hex } from '../hex.ts';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
@@ -464,7 +458,7 @@ describe('quadrant theme variables against v12 12.2.0', () => {
     'redux-color': ['#171717', '#28253d'],
   };
 
-  it.each(THEME_NAMES)('derive as v12 does in %s', async (name) => {
+  it.each(V12_THEME_NAMES)('derive as v12 does in %s', async (name) => {
     const old = v12Vars(name);
     const theme = createTheme(await loadTheme(name), {
       diagram: DIAGRAM_TABLES.quadrant,
@@ -505,7 +499,16 @@ describe('quadrant theme variables against v12 12.2.0', () => {
     ];
   };
 
-  it.each(['dark', 'forest', 'neutral', 'base', 'redux', 'redux-dark', 'neo', 'neo-dark'] as const)(
+  it.each([
+    'classic-dark',
+    'forest',
+    'neutral',
+    'base',
+    'redux',
+    'redux-dark',
+    'neo',
+    'neo-dark',
+  ] as const)(
     'follow a user primaryColor in %s as v12 does (#ececfe pinned in redux and neo, D232)',
     async (name) => {
       const both = await userPrimary(name);
@@ -513,7 +516,7 @@ describe('quadrant theme variables against v12 12.2.0', () => {
     }
   );
 
-  it.each(THEME_NAMES)(
+  it.each(V12_THEME_NAMES)(
     'keep fills 2–4 when an author sets quadrant1Fill alone in %s, as v12 does (#1265, D738)',
     async (name) => {
       const vars = { quadrant1Fill: '#ff8888' };
@@ -535,7 +538,7 @@ describe('quadrant theme variables against v12 12.2.0', () => {
     }
   );
 
-  it.each(THEME_NAMES)('honour explicit quadrant fills in %s, as v12 does', async (name) => {
+  it.each(V12_THEME_NAMES)('honour explicit quadrant fills in %s, as v12 does', async (name) => {
     const vars = {
       quadrant1Fill: '#ff8888',
       quadrant2Fill: '#88ff88',
@@ -551,8 +554,8 @@ describe('quadrant theme variables against v12 12.2.0', () => {
     for (const n of FILLS) expect(hex(theme.value(n)), n).toBe(hex(old[n]));
   });
 
-  it('keep their own fills under a user primaryColor in default, as v12 does (D656)', async () => {
-    const both = await userPrimary('default');
+  it('keep their own fills under a user primaryColor in classic, as v12 does (D656)', async () => {
+    const both = await userPrimary('classic');
     // v12 theme-default.js derives them once in its constructor, before the overrides arrive.
     expect(both[0]).toEqual({ quadrant1Fill: '#ececff' });
     expect(both.slice(4)).toEqual(both.slice(0, 4));
@@ -561,7 +564,7 @@ describe('quadrant theme variables against v12 12.2.0', () => {
   it('keep the text fills under a user primaryTextColor in default, as v12 does (D656), and follow primaryBorderColor, where v12 did not', async () => {
     const vars = { primaryTextColor: '#112233', primaryBorderColor: '#445566' };
     const old = v12Vars('default', vars);
-    const theme = createTheme(await loadTheme('default'), {
+    const theme = createTheme(await loadTheme('classic'), {
       diagram: DIAGRAM_TABLES.quadrant,
       cssVariables: false,
       themeVariables: vars,
@@ -593,7 +596,7 @@ describe('quadrant theme variables against v12 12.2.0', () => {
   );
 
   it('honour a user quadrantPointFill (D231)', async () => {
-    const theme = createTheme(await loadTheme('default'), {
+    const theme = createTheme(await loadTheme('classic'), {
       diagram: DIAGRAM_TABLES.quadrant,
       cssVariables: false,
       themeVariables: { quadrantPointFill: '#0149ff' },

@@ -12,7 +12,7 @@ beforeAll(async () => {
   env = envOf({
     config: { gantt: {} } as ResolvedConfig,
     measurer: tableMeasurer,
-    theme: createTheme(await loadTheme('default')),
+    theme: createTheme(await loadTheme('classic')),
     warn: () => undefined,
   });
 });

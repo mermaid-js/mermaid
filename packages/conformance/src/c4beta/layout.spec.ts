@@ -29,7 +29,7 @@ import {
  */
 let theme: Theme;
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'));
+  theme = createTheme(await loadTheme('classic'));
 });
 
 const DIRECTIONS = ['TB', 'BT', 'LR', 'RL'] as const;

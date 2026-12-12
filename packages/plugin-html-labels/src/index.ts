@@ -4,7 +4,7 @@
  *
  * ```ts
  * import { htmlLabels } from '@mermaid-js/plugin-html-labels';
- * await mermaid.registerExternalDiagrams([htmlLabels]);
+ * await mermaid.registerPlugins([htmlLabels]);
  * ```
  *
  * Its whole-label provider (D695) measures each label as sanitized HTML in the browser and gives
@@ -30,7 +30,7 @@ export type { LinkRules } from './sanitize.ts';
 
 type View = Window & typeof globalThis;
 
-/** The HTML labels extension: register it with `registerExternalDiagrams([htmlLabels])`. */
+/** The HTML labels extension: register it with `registerPlugins([htmlLabels])`. */
 export const htmlLabels: ExtensionPlugin<Element, unknown> = extensionWith({
   document() {
     const d = (globalThis as { document?: Document }).document;

@@ -66,7 +66,7 @@
   line above, and a font whose half line passes the 20px padding no longer draws text above
   the box (its top is clamped). Body lines are left-aligned 10px in under every engine, where
   v12 with dagre centred them.
-- **Config.** The `requirement` section is honoured: `theme` (default `redux-color`, as v12),
+- **Config.** The `requirement` section is honoured: `theme` (default `default`, D909; v12's was `redux-color`),
   `layout` (no requirement default: the top-level `layout`, `layered`) and `useMaxWidth`. v12's
   renderer read `state.useMaxWidth`, `state.nodeSpacing`, `state.rankSpacing` and
   `state.titleTopMargin` instead (a v12 bug): v13 reads `requirement.useMaxWidth`, and the

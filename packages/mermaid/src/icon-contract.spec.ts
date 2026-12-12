@@ -12,7 +12,7 @@ import { createMermaid, MermaidError, type ExtensionPlugin } from './index.ts';
 function api(...extensions: ExtensionPlugin[]) {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  return { m, ready: m.registerExternalDiagrams(extensions) };
+  return { m, ready: m.registerPlugins(extensions) };
 }
 
 const codes = (warnings: readonly { code: string }[]): string[] => warnings.map((w) => w.code);
@@ -42,10 +42,11 @@ describe('label icons without a provider (D291, D296)', () => {
       );
   });
 
-  it('names the feature, not a package (D153)', async () => {
+  it('names the feature, @mermaid-js/mermaid-max, and the migration guide (#1719)', async () => {
     const [w] = (await api().m.render('x', FLOW)).warnings;
     expect(w?.message).toMatch(/icon/i);
-    expect(w?.message).not.toMatch(/@mermaid-js|plugin/);
+    expect(w?.message).toContain('@mermaid-js/mermaid-max');
+    expect(w?.message).toMatch(/migration guide/i);
   });
 
   it('warns ASCII_DROPPED for icons in text output (D299)', async () => {
@@ -107,7 +108,7 @@ describe('pattern providers (D293)', () => {
     for (const wrappingWidth of [200, 60, 30, 5]) {
       const m = createMermaid();
       m.initialize({ deterministic: true, flowchart: { wrappingWidth } });
-      await m.registerExternalDiagrams([icons]);
+      await m.registerPlugins([icons]);
       const { svg } = await m.render('x', label);
       expect(
         boxes(svg).map((b) => b.width),
@@ -169,7 +170,7 @@ describe('pattern providers (D293)', () => {
     ]) {
       const m = createMermaid();
       await expect(
-        m.registerExternalDiagrams([{ id: 'bad', inline: [p as never] }]),
+        m.registerPlugins([{ id: 'bad', inline: [p as never] }]),
         JSON.stringify(p)
       ).rejects.toThrow(/"bad".*or a pattern/);
     }
@@ -457,7 +458,7 @@ describe('the glyph slot (D293)', () => {
 
   it('refuses glyphs without a glyph function', async () => {
     await expect(
-      createMermaid().registerExternalDiagrams([{ id: 'bad', glyphs: {} as never }])
+      createMermaid().registerPlugins([{ id: 'bad', glyphs: {} as never }])
     ).rejects.toThrow(/"bad": glyphs needs a glyph\(\) function/);
   });
 });

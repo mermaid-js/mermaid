@@ -75,7 +75,7 @@ describe('lineHops on a flowchart with crossing edges (D537)', () => {
   it('draws the same hops on the tree writer, under a postRender hook', async () => {
     const stream = (await createMermaid().render('d', ON)).svg;
     const m = createMermaid();
-    await m.registerExternalDiagrams([{ id: 'tree-probe', postRender: () => undefined }]);
+    await m.registerPlugins([{ id: 'tree-probe', postRender: () => undefined }]);
     expect((await m.render('d', ON)).svg).toBe(stream);
   });
 

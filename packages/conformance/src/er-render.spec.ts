@@ -31,7 +31,7 @@ interface Case {
   prepared: Prepared;
 }
 
-const THEMES = ['redux-color', 'default'] as const;
+const THEMES = ['redux-color', 'classic'] as const;
 const cases: Case[] = [];
 const skipped: { id: string; reason: string }[] = [];
 
@@ -95,7 +95,7 @@ describe('ER render properties over the e2e corpus', () => {
   it('is deterministic: a fresh API object renders the same bytes (R-ARCH-6)', async () => {
     const m = erMermaid();
     for (const c of cases) {
-      const theme = c.id.endsWith('[default]') ? 'default' : 'redux-color';
+      const theme = c.id.endsWith('[classic]') ? 'classic' : 'redux-color';
       const again = await m.render('mermaid-0', c.source, { config: { theme } });
       expect(again.svg, c.id).toBe(c.result.svg);
     }
@@ -242,7 +242,7 @@ describe('ER render: tables, ends and lines', () => {
   it('applies style and classDef to the table, over the palette; a fill fills every row (D117)', async () => {
     const { tree } = await render(
       'erDiagram\n  A {\n    int x\n    int y\n  }\n  classDef hot fill:#ff0000,color:#ffffff\n  class A hot\n  style A stroke:#00ff00',
-      'default'
+      'classic'
     );
     const a = tree.find({ 'data-id': 'A' })[0]!;
     expect(tree.getAttr(a, 'class')).toBe('node default hot');
@@ -259,7 +259,7 @@ describe('ER render: tables, ends and lines', () => {
 
   it('strokes outline and rules with the theme strokeWidth: 1 classic, 2 redux (D117)', async () => {
     const src = 'erDiagram\n  A {\n    int x\n  }';
-    const width = async (theme: 'default' | 'redux') => {
+    const width = async (theme: 'classic' | 'redux') => {
       const m = createMermaid();
       m.initialize({ deterministic: true, output: { cssVariables: false } });
       const tree = parseSvg((await m.render('mermaid-0', src, { config: { theme } })).svg);
@@ -267,7 +267,7 @@ describe('ER render: tables, ends and lines', () => {
         tree.getAttr(tree.find({ class: cls })[0]!, 'stroke-width')
       );
     };
-    expect(await width('default')).toEqual(['1', '1']);
+    expect(await width('classic')).toEqual(['1', '1']);
     expect(await width('redux')).toEqual(['2', '2']);
   });
 
@@ -277,7 +277,7 @@ describe('ER render: tables, ends and lines', () => {
       tree.find({ class: 'node' }).map((n) => tree.getAttr(n, 'data-color-id'));
     expect(slots((await render(src, 'redux-color')).tree)).toEqual(['color-0', 'color-1']);
     expect(slots((await render(src, 'redux')).tree)).toEqual([undefined, undefined]);
-    expect(slots((await render(src, 'default')).tree)).toEqual([undefined, undefined]);
+    expect(slots((await render(src, 'classic')).tree)).toEqual([undefined, undefined]);
   });
 
   it('writes only the title and description ids', async () => {

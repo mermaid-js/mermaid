@@ -2,7 +2,7 @@ e2e/diagrams/block/baseline/config/padding-and-fixed-width.mmd 1 ce20d103820a233
 e2e/diagrams/block/baseline/edge-labels/tags-in-container.mmd 1 8500216122a4e92c
 e2e/diagrams/block/baseline/edge-labels/tags-line-color.mmd 1 9601ee077b611bbb
 e2e/diagrams/block/baseline/edge-labels/tags.mmd 1 a4f32daa738db89f
-e2e/diagrams/block/baseline/handdrawn/default.mmd 1 168400b3073aa747
+e2e/diagrams/block/baseline/handdrawn/default.mmd 1 0d430dc27e198f87
 e2e/diagrams/block/baseline/handdrawn/neo-dark.mmd 1 cdc765d81fd32255
 e2e/diagrams/block/baseline/handdrawn/neo.mmd 1 7844ec304cf42f45
 e2e/diagrams/block/baseline/handdrawn/redux.mmd 1 034e5feabd53dcac
@@ -11,7 +11,7 @@ e2e/diagrams/block/baseline/palette/on-dark.mmd 1 fe7894a40c12de47
 e2e/diagrams/block/baseline/palette/on.mmd 1 ba47ed9181a0dc1b
 e2e/diagrams/block/baseline/palette/style-beats-the-palette.mmd 1 a1547a129d9dd002
 e2e/diagrams/block/baseline/themes/base-cluster-overrides.mmd 1 8a0310555eebcfa9
-e2e/diagrams/block/baseline/themes/default.mmd 1 2785c625c39e1beb
+e2e/diagrams/block/baseline/themes/classic.mmd 1 ecf850392daafe23
 e2e/diagrams/block/baseline/themes/neo-dark.mmd 1 ec6d1b4d050080de
 e2e/diagrams/block/baseline/themes/neo.mmd 1 a0887ecdd47c8d63
 e2e/diagrams/block/baseline/themes/redux.mmd 1 d0414ff8970634a2

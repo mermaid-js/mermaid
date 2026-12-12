@@ -20,7 +20,7 @@ const fa = {
 async function api(...packs: IconLoader[]): Promise<Mermaid> {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([icons]);
+  await m.registerPlugins([icons]);
   m.registerIconPacks(packs.length > 0 ? packs : [{ name: 'fa', icons: fa }]);
   await m.preload({ types: ['flowchart'] });
   return m;
@@ -44,7 +44,7 @@ describe('the glyph (D298)', () => {
     const r = await m.render('x', source);
     expect(codes(r)).toEqual([]);
     expect(attr(wrapper(r.svg), 'color')).toBe('var(--_nb)');
-    const lit = await m.render('x', themed('default', '  A@{ icon: "fa:bell" }'), {
+    const lit = await m.render('x', themed('classic', '  A@{ icon: "fa:bell" }'), {
       config: { output: { cssVariables: false } },
     });
     expect(attr(wrapper(lit.svg), 'color')).toBe('#9370db'); // default's nodeBorder
@@ -110,7 +110,7 @@ describe('an icon that is not drawn (D298, D299)', () => {
     const m = await api();
     const plain = createMermaid();
     plain.initialize({ deterministic: true });
-    for (const theme of ['default', 'neo']) {
+    for (const theme of ['classic', 'default', 'neo']) {
       const source = themed(theme, UNRESOLVED.slice('flowchart LR\n'.length));
       expect((await m.render('x', source)).svg, theme).toBe((await plain.render('x', source)).svg);
     }
@@ -135,14 +135,14 @@ describe('an icon that is not drawn (D298, D299)', () => {
     expect(codes(r)).toEqual(['ICON_NOT_RENDERED', 'ICON_UNAVAILABLE']);
     const shapes = await plain.render('x', 'flowchart LR\n  B@{ icon: "fa:car" }');
     expect(shapes.warnings[0]!.message).toBe(
-      'Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form.'
+      'Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form. Use @mermaid-js/mermaid-max or see the v13 migration guide.'
     );
   });
 
   it('gives no alias for a placeholder: the frame with PLACEHOLDER', async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([icons]);
+    await m.registerPlugins([icons]);
     m.registerIconPacks([{ name: 'fa', loader: () => Promise.resolve(fa) }]);
     await m.preload({ types: ['flowchart'] });
     const source = 'flowchart LR\n  A@{ icon: "fa:bell", form: square }';
@@ -156,7 +156,7 @@ describe('an icon that is not drawn (D298, D299)', () => {
   it('names only the unresolved shapes in a placeholder render, not the pending ones', async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([icons]);
+    await m.registerPlugins([icons]);
     m.registerIconPacks([{ name: 'fa', loader: () => Promise.resolve(fa) }]);
     await m.preload({ types: ['flowchart'] });
     const source = 'flowchart LR\n  A@{ icon: "fa:bell", form: square }\n  B@{ icon: "mdi:x" }';

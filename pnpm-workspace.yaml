@@ -7,8 +7,14 @@ packages:
   - 'tools/*'
   - 'packages/language-service/examples/*'
   - 'packages/language-server/examples/*'
-onlyBuiltDependencies:
-  - esbuild
+# pnpm 11+ read install settings only from this file, not from .npmrc.
+autoInstallPeers: true
+strictPeerDependencies: false
+packageImportMethod: clone-or-copy
+# pnpm 11+ fail the install on any build script not listed here.
+allowBuilds:
+  esbuild: true
+  canvas: false
 
 patchedDependencies:
   '@changesets/get-github-info@0.7.0': patches/@changesets__get-github-info@0.7.0.patch

@@ -7,14 +7,14 @@
  * - Messages lists the render's warnings (`RenderResult.warnings`) or, when it failed, the
  *   `MermaidError`'s diagnostics with code, message and line:column. Each entry is a
  *   `[data-message]` with `data-severity` and `data-code`; clicking one that has a position
- *   calls `ctx.goto('code', { line, column })`.
+ *   calls `ctx.goto('editor', { line, column })`.
  * - Below that, `dev-console-panel` (`./console-panel.ts`) captures `console.*`.
  */
 import '@shoelace-style/shoelace/dist/components/split-panel/split-panel.js';
 import { css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { effectiveTheme, isDarkTheme, readStorage, writeStorage } from '../settings.ts';
+import { effectiveTheme, isDarkTheme, readSplit, saveSplit } from '../settings.ts';
 import './console-panel.ts';
-import { ViewerTabElement, type RenderOutcome } from './context.ts';
+import { bindOutcome, ViewerTabElement, type RenderOutcome } from './context.ts';
 
 const SPLIT_KEY = 'devExplorer.viewer.splitPosition';
 const DEFAULT_SPLIT = 75;
@@ -68,11 +68,6 @@ export function messagesOf(outcome: RenderOutcome | undefined, text: string): Me
     message: d.message,
     ...position(text, d.range.start),
   }));
-}
-
-function readSplit(): number {
-  const stored = Number(readStorage(SPLIT_KEY));
-  return stored > 0 && stored < 100 ? stored : DEFAULT_SPLIT;
 }
 
 export class DiagramTab extends ViewerTabElement {
@@ -180,7 +175,7 @@ export class DiagramTab extends ViewerTabElement {
     }
   `;
 
-  #split = readSplit();
+  #split = readSplit(SPLIT_KEY, DEFAULT_SPLIT);
 
   #renderMessage(m: Message) {
     const at = m.line === undefined ? nothing : html`<span class="at">${m.line}:${m.column}</span>`;
@@ -198,8 +193,8 @@ export class DiagramTab extends ViewerTabElement {
       data-message
       data-severity=${m.severity}
       data-code=${m.code}
-      title="Open in Code at ${at1.line}:${at1.column}"
-      @click=${() => this.ctx?.goto('code', at1)}
+      title="Open in Editor at ${at1.line}:${at1.column}"
+      @click=${() => this.ctx?.goto('editor', at1)}
     >
       ${body}
     </button>`;
@@ -216,7 +211,7 @@ export class DiagramTab extends ViewerTabElement {
         const pos = (e.target as HTMLElement & { position: number }).position;
         if (pos === this.#split) return;
         this.#split = pos;
-        writeStorage(SPLIT_KEY, String(Math.round(pos * 10) / 10));
+        saveSplit(SPLIT_KEY, pos);
       }}
     >
       <div slot="start" class="canvas ${dark ? 'dark' : ''}" .innerHTML=${svg}></div>
@@ -236,20 +231,7 @@ export class DiagramTab extends ViewerTabElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    const before = changed.get('ctx');
-    const outcome = this.ctx?.outcome;
-    if (outcome?.ok && outcome !== before?.outcome) {
-      const canvas = this.renderRoot.querySelector('.canvas');
-      const ctx = this.ctx;
-      // D833: a plugin that changes the text (the JSON fold toggle) asks the explorer to put it
-      // in the editor and draw it the way an edit would.
-      if (canvas && ctx) {
-        outcome.result.bindFunctions?.(canvas, {
-          source: ctx.text,
-          rerender: (text) => ctx.setText(text),
-        });
-      }
-    }
+    bindOutcome(this.renderRoot, this.ctx, changed.get('ctx'));
   }
 }
 

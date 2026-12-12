@@ -103,7 +103,7 @@ describe('an installed plugin that is not registered (D590)', () => {
   it('says, in Node, to register it or to use @mermaid-js/plugin-autoload', async () => {
     const e = await rejection(createMermaid().render('a', 'box hello'));
     expect(e.message).toMatch(/^No diagram type detected matching given configuration for text: /);
-    expect(e.message).toContain('registerExternalDiagrams');
+    expect(e.message).toContain('registerPlugins');
     expect(e.message).toContain('@mermaid-js/plugin-autoload');
   });
 
@@ -121,7 +121,7 @@ describe('an installed plugin that is not registered (D590)', () => {
     }
     expect(e).toBeInstanceOf(MermaidError);
     expect((e as MermaidError).code).toBe('UNSUPPORTED_DIAGRAM');
-    expect((e as MermaidError).message).toContain('registerExternalDiagrams');
+    expect((e as MermaidError).message).toContain('registerPlugins');
     expect((e as MermaidError).message).not.toContain('plugin-autoload');
   });
 });

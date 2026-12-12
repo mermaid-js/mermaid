@@ -54,6 +54,8 @@ export interface Schedule {
   readonly badDurations: readonly string[];
   /** The `badDurations` a milestone wrote: the id of a milestone put where the duration goes. */
   readonly milestoneBadDurations: readonly string[];
+  /** Task ids whose dates could not be worked out (e.g. a cycle of `after`/`until` refs), source order. */
+  readonly unresolvedIds: readonly string[];
   /** The steps the schedule took (`steps.ts`, D542), on the counter it was given. */
   readonly steps: number;
 }

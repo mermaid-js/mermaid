@@ -6,7 +6,7 @@ The hand-drawn look for Mermaid v13: node, group and edge outlines sketched with
 import mermaid from 'mermaid';
 import { handDrawn } from '@mermaid-js/plugin-hand-drawn';
 
-await mermaid.registerExternalDiagrams([handDrawn]); // installing the package alone does not enable it
+await mermaid.registerPlugins([handDrawn]); // installing the package alone does not enable it
 mermaid.initialize({ handDrawn: true }); // v12's `look: handDrawn` also works
 ```
 

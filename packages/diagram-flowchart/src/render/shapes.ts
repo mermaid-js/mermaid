@@ -199,6 +199,9 @@ export const shapeSpan = (shape: string, W: number, H: number, sideways: boolean
  * `plain`. conformance's every-shape neo tests check it.
  */
 export const usesPlain = (shape: string): boolean => BY_NAME.get(shape)?.plain === true;
+
+/** Whether the shape is a solid symbol (filled circle, stop circle, fork bar). */
+export const isSolid = (shape: string): boolean => BY_NAME.get(shape)?.solid === true;
 export const shapeHasLabel = (shape: string): boolean => def(shape).noLabel !== true;
 export const shapeFilled = (shape: string): boolean => def(shape).bare !== true;
 /** Whether the shape is drawn by its own code rather than falling back to a rectangle. */

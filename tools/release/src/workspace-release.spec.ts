@@ -65,6 +65,9 @@ describe('published packages in this workspace', () => {
   it('resolves root and typed subpath declarations under legacy node10 moduleResolution', () => {
     const coreJson = readFileSync(join(ROOT, 'packages', 'core', 'package.json'), 'utf8');
     const mermaidJson = readFileSync(join(ROOT, 'packages', 'mermaid', 'package.json'), 'utf8');
+    const baseJson = readFileSync(join(ROOT, 'packages', 'mermaid-base', 'package.json'), 'utf8');
+    const maxJson = readFileSync(join(ROOT, 'packages', 'mermaid-max', 'package.json'), 'utf8');
+    const gridJson = readFileSync(join(ROOT, 'packages', 'layout-grid', 'package.json'), 'utf8');
     const sharedJson = readFileSync(join(ROOT, 'packages', 'shared', 'package.json'), 'utf8');
     const files: Record<string, string> = {
       '/app/node_modules/@mermaid-js/core/package.json': coreJson,
@@ -78,6 +81,14 @@ describe('published packages in this workspace', () => {
       '/app/node_modules/mermaid/dist/slim.d.ts': 'export {};',
       '/app/node_modules/mermaid/dist/fonts/font-table.d.ts': 'export {};',
       '/app/node_modules/mermaid/dist/api.d.ts': 'export {};',
+      '/app/node_modules/@mermaid-js/mermaid-base/package.json': baseJson,
+      '/app/node_modules/@mermaid-js/mermaid-base/dist/index.d.ts': 'export {};',
+      '/app/node_modules/@mermaid-js/mermaid-base/dist/internal.d.ts': 'export {};',
+      '/app/node_modules/@mermaid-js/mermaid-max/package.json': maxJson,
+      '/app/node_modules/@mermaid-js/mermaid-max/dist/index.d.ts': 'export {};',
+      '/app/node_modules/@mermaid-js/layout-grid/package.json': gridJson,
+      '/app/node_modules/@mermaid-js/layout-grid/dist/index.d.ts': 'export {};',
+      '/app/node_modules/@mermaid-js/layout-grid/dist/plugin.d.ts': 'export {};',
       '/app/node_modules/@mermaid-js/shared/package.json': sharedJson,
       '/app/node_modules/@mermaid-js/shared/dist/layout/index.d.ts': 'export {};',
     };
@@ -120,12 +131,51 @@ describe('published packages in this workspace', () => {
     expect(resolveNode10('@mermaid-js/shared/layout')).toBe(
       '/app/node_modules/@mermaid-js/shared/dist/layout/index.d.ts'
     );
+    expect(resolveNode10('@mermaid-js/mermaid-base')).toBe(
+      '/app/node_modules/@mermaid-js/mermaid-base/dist/index.d.ts'
+    );
+    expect(resolveNode10('@mermaid-js/mermaid-base/internal')).toBe(
+      '/app/node_modules/@mermaid-js/mermaid-base/dist/internal.d.ts'
+    );
+    expect(resolveNode10('@mermaid-js/mermaid-max')).toBe(
+      '/app/node_modules/@mermaid-js/mermaid-max/dist/index.d.ts'
+    );
+    expect(resolveNode10('@mermaid-js/layout-grid')).toBe(
+      '/app/node_modules/@mermaid-js/layout-grid/dist/index.d.ts'
+    );
+    expect(resolveNode10('@mermaid-js/layout-grid/plugin')).toBe(
+      '/app/node_modules/@mermaid-js/layout-grid/dist/plugin.d.ts'
+    );
+  });
+
+  it('lists the distribution tiers and layout-grid in topological publish order (mermaid-js/mermaid-v13#1722)', () => {
+    const order = published.map((p) => p.manifest.name);
+    const at = (name: string) => {
+      const i = order.indexOf(name);
+      expect(i, `${name} in publishedPackages`).toBeGreaterThanOrEqual(0);
+      return i;
+    };
+    expect(at('@mermaid-js/core')).toBeLessThan(at('@mermaid-js/mermaid-base'));
+    expect(at('@mermaid-js/core')).toBeLessThan(at('@mermaid-js/layout-grid'));
+    expect(at('@mermaid-js/mermaid-base')).toBeLessThan(at('mermaid'));
+    expect(at('mermaid')).toBeLessThan(at('@mermaid-js/mermaid-max'));
+    expect(at('@mermaid-js/layout-grid')).toBeLessThan(at('@mermaid-js/mermaid-max'));
+    expect(at('@mermaid-js/mermaid-base')).toBeLessThan(at('@mermaid-js/mermaid-max'));
   });
 
   it('mermaid exports its CDN bundle files', () => {
     const mermaid = readRawManifest(join(ROOT, 'packages', 'mermaid'));
-    expect(mermaid.exports?.['./dist/mermaid.esm.min.mjs']).toBe('./dist/mermaid.esm.min.mjs');
+    expect(mermaid.exports?.['./dist/mermaid.js']).toBe('./dist/mermaid.js');
     expect(mermaid.exports?.['./dist/mermaid.min.js']).toBe('./dist/mermaid.min.js');
+    expect(mermaid.exports?.['./dist/mermaid.esm.mjs']).toBe('./dist/mermaid.esm.mjs');
+    expect(mermaid.exports?.['./dist/mermaid.esm.min.mjs']).toBe('./dist/mermaid.esm.min.mjs');
+    expect(mermaid.exports?.['./dist/mermaid.core.mjs']).toBe('./dist/mermaid.core.mjs');
+  });
+
+  it('mermaid-max exports its lazy ESM CDN bundle files', () => {
+    const max = readRawManifest(join(ROOT, 'packages', 'mermaid-max'));
+    expect(max.exports?.['./dist/mermaid-max.esm.mjs']).toBe('./dist/mermaid-max.esm.mjs');
+    expect(max.exports?.['./dist/mermaid-max.esm.min.mjs']).toBe('./dist/mermaid-max.esm.min.mjs');
   });
 
   it('language-server requires at least the Node version its runtime dependencies require', () => {
@@ -153,6 +203,7 @@ describe('published packages in this workspace', () => {
       '@mermaid-js/language-service',
       '@mermaid-js/language-service-codemirror',
       '@mermaid-js/language-service-monaco',
+      '@mermaid-js/mermaid-max',
       'mermaid',
     ]);
   });

@@ -50,7 +50,7 @@ function recorder(into: Seen): ExtensionPlugin {
   };
 }
 
-const FAMILIES = ['default', 'redux-color', 'neo', 'neo-dark'] as const;
+const FAMILIES = ['classic', 'redux-color', 'neo', 'neo-dark'] as const;
 const hooked: Seen = {};
 let recorded: Mermaid;
 // No hooks: the pipeline writes through the streaming writer.
@@ -84,7 +84,7 @@ const families: Case[] = [];
 
 beforeAll(async () => {
   recorded = deterministicApi();
-  await recorded.registerExternalDiagrams([recorder(hooked)]);
+  await recorded.registerPlugins([recorder(hooked)]);
   streaming = deterministicApi();
   const dir = 'e2e/diagrams/quadrant-chart';
   for await (const item of corpusFromDir(`${REPO_ROOT}/${dir}`, dir)) {

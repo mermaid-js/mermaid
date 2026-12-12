@@ -26,7 +26,7 @@ import { railroadGateCorpus } from './corpus.ts';
  * kind the node's); every `data-ast` names a node; the header, title and accessibility
  * statements have no element of their own; every text's `data-id` names a drawn node.
  */
-const THEMES = ['default', 'redux-dark', 'auto'] as const;
+const THEMES = ['classic', 'redux-dark', 'auto'] as const;
 
 interface Case {
   id: string;

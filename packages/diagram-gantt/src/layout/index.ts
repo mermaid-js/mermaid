@@ -7,6 +7,7 @@ export {
   GANTT_BAD_DURATION,
   GANTT_ERROR_CODES,
   GANTT_UNKNOWN_TASK,
+  GANTT_UNRESOLVED_TASK,
   layoutGantt,
 } from './layout.ts';
 export { GANTT_EXCLUDES_NOT_DRAWN } from './parts.ts';

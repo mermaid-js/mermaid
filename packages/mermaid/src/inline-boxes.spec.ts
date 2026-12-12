@@ -50,7 +50,7 @@ const math: ExtensionPlugin = { id: 'fixture-math', inline: [fixture] };
 function api(...extensions: ExtensionPlugin[]) {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  return { m, ready: m.registerExternalDiagrams(extensions) };
+  return { m, ready: m.registerPlugins(extensions) };
 }
 
 const codes = (warnings: readonly { code: string }[]): string[] => warnings.map((w) => w.code);
@@ -80,10 +80,11 @@ describe('$$…$$ without a provider (D176)', () => {
     expect(codes((await m.render('x', 'flowchart LR\n  A["costs $$5"]')).warnings)).toEqual([]);
   });
 
-  it('names the feature, not a package (D153)', async () => {
+  it('names the feature, @mermaid-js/mermaid-max, and the migration guide (#1719)', async () => {
     const [w] = (await api().m.render('x', FLOW)).warnings;
     expect(w?.message).toMatch(/math/i);
-    expect(w?.message).not.toMatch(/@mermaid-js|plugin/);
+    expect(w?.message).toContain('@mermaid-js/mermaid-max');
+    expect(w?.message).toMatch(/migration guide/i);
   });
 });
 
@@ -135,7 +136,7 @@ describe('inline boxes from an extension (D177)', () => {
     for (const wrappingWidth of [200, 60, 30, 5]) {
       const m = createMermaid();
       m.initialize({ deterministic: true, flowchart: { wrappingWidth } });
-      await m.registerExternalDiagrams([math]);
+      await m.registerPlugins([math]);
       const { svg } = await m.render('x', label);
       expect(
         boxes(svg).map((b) => b.width),

@@ -86,7 +86,7 @@ const close = (got: { w: number; h: number }, want: { w: number; h: number }) =>
 };
 
 const REDUX = { theme: 'redux-color' } as InitializeConfig;
-const CLASSIC = { theme: 'default' } as InitializeConfig;
+const CLASSIC = { theme: 'classic' } as InitializeConfig;
 
 describe('flowchart node padding (#83)', () => {
   it('pads a rectangle 16 / 12 per side in redux-color, 2 × padding / padding in default', async () => {

@@ -400,11 +400,6 @@
         "count": 4
       }
     },
-    "packages/core/src/preprocess/frontmatter.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "packages/core/src/preprocess/yaml-scalar.ts": {
       "complexity_moderate": {
         "count": 1
@@ -522,14 +517,6 @@
         "count": 1
       }
     },
-    "packages/dev/src/browser/explorer/tabs/code.ts": {
-      "crap_high": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 4
-      }
-    },
     "packages/dev/src/browser/explorer/tabs/compare.ts": {
       "crap_critical": {
         "count": 4
@@ -572,12 +559,6 @@
       }
     },
     "packages/dev/src/browser/explorer/viewer.ts": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "crap_critical": {
-        "count": 1
-      },
       "crap_moderate": {
         "count": 4
       }
@@ -1799,6 +1780,14 @@
         "count": 2
       }
     },
+    "packages/mermaid-base/src/registry.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
     "packages/mermaid/src/cli.ts": {
       "complexity_critical": {
         "count": 1
@@ -1808,27 +1797,6 @@
       },
       "crap_moderate": {
         "count": 1
-      }
-    },
-    "packages/mermaid/src/config-snapshot.ts": {
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/mermaid/src/dom.ts": {
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "packages/mermaid/src/registry.ts": {
-      "complexity_high": {
-        "count": 2
-      },
-      "complexity_moderate": {
-        "count": 2
       }
     },
     "packages/plugin-icons/src/body.ts": {

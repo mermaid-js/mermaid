@@ -324,8 +324,6 @@
     "packages/diagram-xychart/src/v12-specs/xychart.jison.spec.ts": 1,
     "packages/diagram-xychart/src/v12-specs/xychartDb.spec.ts": 1,
     "packages/layout-elk/scripts/spike-evidence.ts": 1,
-    "packages/mermaid/src/measurer.spec.ts": 1,
-    "packages/mermaid/src/registry.ts": 2,
     "packages/plugin-icons/src/body.ts": 1,
     "packages/plugin-math/scripts/spike-evidence.ts": 1
   }

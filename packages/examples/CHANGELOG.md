@@ -1,5 +1,13 @@
 # @mermaid-js/examples
 
+## 13.0.0-beta.1
+
+### Patch Changes
+
+- [#9107](https://github.com/mermaid-js/mermaid/pull/9107) [`da9170b`](https://github.com/mermaid-js/mermaid/commit/da9170b7ee031f31b1fbc4ba91a3b6b83f6c0e71) Thanks [@sidharthv96](https://github.com/sidharthv96)! - feat: first release of `@mermaid-js/examples` for Mermaid v13.
+
+- [#9108](https://github.com/mermaid-js/mermaid/pull/9108) [`f33d08d`](https://github.com/mermaid-js/mermaid/commit/f33d08df035a0b36ea81423dbc3041efdb19d858) Thanks [@sidharthv96](https://github.com/sidharthv96)! - Add top-level `main` and `types` fields, `typesVersions` subpath mappings, and `./package.json` exports across published packages, export CDN bundle files in `mermaid`, align `@mermaid-js/language-server` Node engine to `>=20.19`, and ignore non-object inputs passed to `mermaid.initialize()`.
+
 ## 2.0.0
 
 ### Major Changes

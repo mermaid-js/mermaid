@@ -7,7 +7,7 @@
 import type { DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { describe, expect, it } from 'vitest';
-import { defaultIdPrefix, optionsKey } from './config-snapshot.ts';
+import { defaultIdPrefix, optionsKey } from '@mermaid-js/mermaid-base/internal';
 import { createMermaid } from './index.ts';
 
 /**
@@ -71,7 +71,7 @@ describe('the render context', () => {
   it('has the old keys in the old order, with a given id as its prefix', async () => {
     const { plugin, seen } = probe();
     const m = createMermaid();
-    await m.registerExternalDiagrams([plugin]);
+    await m.registerPlugins([plugin]);
     await m.prepare(TEXT);
     for (const id of ['m1', '', 'a b', 'x"y']) {
       const svg = m.renderSync(TEXT, { id }).svg;
@@ -91,7 +91,7 @@ describe('the render context', () => {
   it('works the default prefix out at the first read, as the getter did', async () => {
     const p = probe();
     const m = createMermaid();
-    await m.registerExternalDiagrams([p.plugin]);
+    await m.registerPlugins([p.plugin]);
     await m.prepare(TEXT);
     for (const options of [undefined, {}, { id: undefined }, { id: null as unknown as string }]) {
       const svg = m.renderSync(TEXT, options).svg;
@@ -110,7 +110,7 @@ describe('the render context', () => {
   it('gives hooks, SVG and text output the same keys and prefix as before', async () => {
     const m = createMermaid();
     const seen: Record<string, unknown>[] = [];
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'keys',
         postLayout(l, ctx) {

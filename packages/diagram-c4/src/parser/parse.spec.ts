@@ -390,6 +390,32 @@ describe('D452: parse quirks that damaged the model', () => {
     ).toHaveLength(3);
   });
 
+  it('skips the line break an empty `%%` comment leaves before the header (#1697)', () => {
+    // v12 cut a comment line with text before lexing and left an empty one to the lexer, whose
+    // rule ate the line breaks after it. Here the comment keeps its line break (D452).
+    for (const before of [
+      '%%\n',
+      '%%\n\n',
+      '%% a comment\n%%\n',
+      '%%\r\n',
+      '  %%\n',
+      '\n%%\n',
+      '%%\n%%\n',
+      '%%{init: {}}%%\n%%\n',
+      // v12 rejected a line of blanks after the empty comment; it is skipped all the same.
+      '%%\n  \n',
+    ]) {
+      const m = model(`${before}C4Context\n  Person(a, "A")`);
+      expect(m.c4Type, JSON.stringify(before)).toBe('C4Context');
+      expect(m.elements.map((e) => e.alias)).toEqual(['a']);
+    }
+  });
+
+  it('still wants the header first after an empty `%%` comment', () => {
+    const r = parse('%%\nPerson(a, "A")');
+    expect(r.diagnostics.map((d) => [d.code, d.range.start])).toEqual([['UNEXPECTED', 3]]);
+  });
+
   it('reads a lone `title` as an empty title', () => {
     const m = model('C4Context\ntitle\nPerson(a, "A")');
     expect(m.title).toBe('');

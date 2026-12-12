@@ -82,6 +82,11 @@ export interface TreemapLeafLayout extends TreemapItem {
   readonly index: number;
 }
 
+export interface TreemapStrokes {
+  readonly section: number;
+  readonly leaf: number;
+}
+
 export interface TreemapLayout {
   /** The treemap's area: `nodeWidth × 10` by `nodeHeight × 10`, below the title band. */
   readonly width: number;
@@ -98,6 +103,11 @@ export interface TreemapLayout {
   readonly leaves: readonly TreemapLeafLayout[];
   /** At `(width / 2, titleBand / 2)`, middle-anchored; absent without a title. */
   readonly title?: TreemapText;
+  /**
+   * The outline widths of a section's and a leaf's rect: the theme's
+   * `treemapSectionStrokeWidth` and `treemapLeafStrokeWidth` (v12's 2 and 3; D909).
+   */
+  readonly strokes: TreemapStrokes;
   /**
    * What is drawn (D224), stroke half-widths included, padded by `diagramPadding` on every
    * side; with no rows, the canvas (v12 drew the hidden root as one transparent leaf).

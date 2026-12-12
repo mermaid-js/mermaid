@@ -246,10 +246,10 @@ function drawSection(
     width: box.width,
     height: box.height,
     fill: paint.fill(s.fill),
-    'fill-opacity': M.sectionFillOpacity,
+    'fill-opacity': paint.sectionFillOpacity,
     stroke: paint.peer(s.fill),
-    'stroke-width': M.sectionStroke,
-    'stroke-opacity': M.sectionStrokeOpacity,
+    'stroke-width': paint.strokes.section,
+    'stroke-opacity': paint.sectionStrokeOpacity,
   };
   w.leaf('rect', style.hasShape ? { ...sectionRect, ...style.shape } : sectionRect);
   if (s.label || s.valueText) drawSectionTexts(s, id, paint.label(s.labelColor), style, w);
@@ -270,8 +270,10 @@ function drawLeafText(
 
 /**
  * A leaf (`renderer.ts:312-523`): the rect filled and stroked at `cScale` of its parent's name
- * (`transparent` at the top, D404) with the class's shape styles, the label and the value at
- * `cScaleLabel` of its own name with the class's text styles.
+ * (`transparent` at the top, D404) with the class's shape styles, the label and the value in the
+ * leaf ink of that fill (`treemapLeafLabelColor` at the top, `cScaleLeafLabel<n>` inside a
+ * section) with the class's text styles. v12 drew them at `cScaleLabel` of the leaf's own name,
+ * a slot unrelated to the fill's (D898).
  */
 function drawLeaf(l: TreemapLeafLayout, paint: Paints, style: CompiledClassStyle, w: SvgWriter) {
   const id = l.node.astId;
@@ -282,7 +284,6 @@ function drawLeaf(l: TreemapLeafLayout, paint: Paints, style: CompiledClassStyle
     'data-id': id,
     'data-ast': id,
   });
-  const colour = paint.fill(l.fill);
   const leafRect: Attrs = {
     class: 'treemapLeaf',
     'data-id': id,
@@ -290,14 +291,14 @@ function drawLeaf(l: TreemapLeafLayout, paint: Paints, style: CompiledClassStyle
     y: box.y,
     width: box.width,
     height: box.height,
-    fill: colour,
-    'fill-opacity': M.leafFillOpacity,
-    stroke: colour,
-    'stroke-width': M.leafStroke,
+    fill: paint.leafFill(l.fill),
+    'fill-opacity': paint.leafFillOpacity,
+    stroke: paint.leafStroke(l.fill),
+    'stroke-width': paint.strokes.leaf,
   };
   w.leaf('rect', style.hasShape ? { ...leafRect, ...style.shape } : leafRect);
   if (l.label || l.valueText) {
-    const fill = paint.label(l.labelColor);
+    const fill = paint.leafLabel(l.fill);
     if (l.label) drawLeafText(l.label, 'treemapLabel', id, fill, style, w);
     if (l.valueText) drawLeafText(l.valueText, 'treemapValue', id, fill, style, w);
   }

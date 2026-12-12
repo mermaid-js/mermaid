@@ -36,7 +36,7 @@ describe('non-graph plugin contract (DESIGN §15 item 23)', () => {
   it('renders through the public API; postLayout receives kind "custom" with its own layout', async () => {
     const m = createMermaid();
     const seen: LaidOut[] = [];
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       sankeyStub,
       {
         id: 'custom-reader',
@@ -59,13 +59,13 @@ describe('non-graph plugin contract (DESIGN §15 item 23)', () => {
 
   it('a graph-only postLayout hook passes the custom layout through unchanged', async () => {
     const bare = createMermaid();
-    await bare.registerExternalDiagrams([sankeyStub]);
+    await bare.registerPlugins([sankeyStub]);
     const without = await bare.render('s', SOURCE);
 
     const m = createMermaid();
     const seen: LaidOut[] = [];
     const captured: SankeyLayout[] = [];
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       graphOnly(seen),
       {
         id: 'capture',
