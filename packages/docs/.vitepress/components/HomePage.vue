@@ -90,15 +90,19 @@ const groups = [
   --accent: #ff729f;
 }
 
-section + section {
+section {
   border-top: 1px solid var(--vp-c-divider);
+  padding-top: 36px;
+}
+
+section + section {
   margin-top: 36px;
   padding-top: 28px;
 }
 
 h2 {
   scroll-margin-top: calc(var(--vp-nav-height) + 24px);
-  font-size: 23px;
+  font-size: clamp(1.2rem, 3vw, 23px);
   font-weight: 650;
   letter-spacing: -0.035em;
   line-height: 1.3;
@@ -106,7 +110,7 @@ h2 {
 }
 
 #meet-the-team {
-  font-size: clamp(27px, 3vw, 36px);
+  font-size: clamp(1.35rem, 4vw, 1.65rem);
 }
 
 #the-team {

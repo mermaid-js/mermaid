@@ -44,7 +44,7 @@ const diagrams = popularDiagrams.filter((diagram) => diagram.id !== 'pie');
 }
 h2 {
   margin-bottom: 18px;
-  font-size: clamp(1.3rem, 4vw, 1.65rem);
+  font-size: var(--hs-section-size);
   line-height: 1.2;
   font-weight: 700;
   letter-spacing: -0.02em;

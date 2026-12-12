@@ -39,6 +39,11 @@ interface PlaygroundSample {
   typoCode: string;
 }
 
+const deploySource = `flowchart TD
+  A[Push] --> B{Tests pass?}
+  B -->|Yes| C[Deploy]
+  B -->|No| D[Fix]`;
+
 const SAMPLES: PlaygroundSample[] = [
   {
     id: 'flowchart',
@@ -46,10 +51,7 @@ const SAMPLES: PlaygroundSample[] = [
     fileName: 'deploy.mmd',
     syntax: 'flowchart',
     supportsAscii: true,
-    code: `flowchart TD
-  A[Push] --> B{Tests pass?}
-  B -->|Yes| C[Deploy]
-  B -->|No| D[Fix]`,
+    code: deploySource,
     typoCode: `flowchart TD
   A[Push] --> B{Tests pass?}
   B -->|Yes| C[Deploy]
@@ -303,36 +305,32 @@ interface CliTab {
   source: string;
 }
 
+const deployFile = 'data:text/plain;charset=utf-8,' + encodeURIComponent(deploySource);
+
 const CLI_TABS: CliTab[] = [
   {
     id: 'unicode',
-    label: 'Unicode Box-Drawing',
-    command: 'npx mermaid render pipeline.mmd --format ascii',
+    label: 'Unicode',
+    command: 'npx mermaid render deploy.mmd --format ascii',
     charset: 'unicode',
-    source: `flowchart LR
-    Commit[git push] --> Test{CI Green?}
-    Test -- Yes --> Prod[Deploy]
-    Test -- No --> Alert[Notify]`,
+    source: deploySource,
   },
   {
     id: 'ascii',
-    label: 'Pure 7-Bit ASCII',
-    command: 'npx mermaid render pipeline.mmd --format ascii --charset ascii',
+    label: 'ASCII',
+    command: 'npx mermaid render deploy.mmd --format ascii --charset ascii',
     charset: 'ascii',
-    source: `flowchart LR
-    Commit[git push] --> Test{CI Green?}
-    Test -- Yes --> Prod[Deploy]
-    Test -- No --> Alert[Notify]`,
+    source: deploySource,
   },
   {
     id: 'pipe',
-    label: 'Stdin / AI Agent Pipe',
+    label: 'Stdin',
     command:
-      "echo 'sequenceDiagram\\n  Agent->>CLI: render --format ascii\\n  CLI-->>Agent: stdout diagram' | npx mermaid render --format ascii",
+      "printf 'sequenceDiagram\\n  Agent->>CLI: render\\n  CLI-->>Agent: diagram' | npx mermaid render --format ascii",
     charset: 'unicode',
     source: `sequenceDiagram
-    Agent->>CLI: render --format ascii
-    CLI-->>Agent: stdout diagram`,
+    Agent->>CLI: render
+    CLI-->>Agent: diagram`,
   },
 ];
 
@@ -689,104 +687,48 @@ onBeforeUnmount(() => {
     <DiagramGallery />
 
     <!-- =================================================================== -->
-    <!-- 3. "WORKS WHERE YOU ALREADY WRITE" — 6×2 BENTO MATRIX               -->
-    <!-- =================================================================== -->
-    <section class="hs-eco-v2" aria-label="Platforms supporting Mermaid">
-      <div class="hs-v2-head">
-        <span class="hs-eco-label">Works where you already write</span>
-        <span class="hs-v2-sub">Built-in support and plugins for docs, IDEs and wikis</span>
-      </div>
-      <div class="hs-v2-grid">
-        <a
-          v-for="brand in BRAND_LOGOS"
-          :key="brand.id"
-          :href="withSiteBase('/ecosystem/integrations-community#platform-' + brand.id)"
-          class="hs-v2-cell"
-        >
-          <span class="hs-v2-well">
-            <span class="hs-v2-icon" v-html="renderBrandSvg(brand, 'eco')" />
-          </span>
-          <span class="hs-v2-meta">
-            <span class="hs-v2-name">{{ brand.name }}</span>
-            <span class="hs-v2-tag">{{ brand.tag }}</span>
-          </span>
-        </a>
-        <a
-          :href="withSiteBase('/ecosystem/integrations-community')"
-          class="hs-v2-cell hs-v2-cta"
-        >
-          <span class="hs-v2-well hs-v2-cta-well">+100</span>
-          <span class="hs-v2-meta">
-            <span class="hs-v2-name hs-v2-cta-title">Explore all →</span>
-            <span class="hs-v2-tag">Plugins, CLIs &amp; more</span>
-          </span>
-        </a>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- 4. "NEW IN THE V13 ENGINE" — 3-CARD INTERACTIVE BENTO               -->
+    <!-- v13 highlights and interactive examples                             -->
     <!-- =================================================================== -->
     <section class="hs-bento-section" aria-label="Interactive v13 Capabilities">
-      <div class="hs-section-header">
+      <div class="hs-section-header hs-section-row">
         <h2 class="hs-h2">What’s new in v13</h2>
-        <p class="hs-sub">Nest diagrams, change colors with CSS, and explore structured data.</p>
+        <a class="hs-card-link" :href="withSiteBase('/v13/')">Compare v12 and v13 →</a>
       </div>
 
       <div class="hs-s2-ledger" aria-label="Mermaid v13 Engine Highlights">
         <a :href="withSiteBase('/v13/#speed')" class="hs-s2-col">
-          <div class="hs-s2-head">
-            <span class="hs-s2-idx">01 / THROUGHPUT</span>
-            <span class="hs-s2-up">↗</span>
-          </div>
           <div class="hs-s2-figure">Up to 100×</div>
           <div class="hs-s2-title">Faster rendering</div>
-          <p class="hs-s2-desc">~1.8 ms median flowchart render in the new v13 layout engine.</p>
+          <p class="hs-s2-desc">Compare v12 and v13 on the same diagrams.</p>
         </a>
 
         <a :href="withSiteBase('/config/usage')" class="hs-s2-col">
-          <div class="hs-s2-head">
-            <span class="hs-s2-idx">02 / PORTABILITY</span>
-            <span class="hs-s2-up">↗</span>
-          </div>
           <div class="hs-s2-figure">0 deps</div>
           <div class="hs-s2-title">DOM-free core</div>
-          <p class="hs-s2-desc">Identical deterministic output across Browser, Node, Bun, Deno &amp; Workers.</p>
+          <p class="hs-s2-desc">Render in browsers, Node.js and workers.</p>
         </a>
 
         <a :href="withSiteBase('/config/packages')" class="hs-s2-col">
-          <div class="hs-s2-head">
-            <span class="hs-s2-idx">03 / FOOTPRINT</span>
-            <span class="hs-s2-up">↗</span>
-          </div>
           <div class="hs-s2-figure">~1 KB</div>
           <div class="hs-s2-title">CDN entry loader</div>
-          <p class="hs-s2-desc">Grammars load lazily on demand, plus standalone <code>@mermaid-js/mermaid-base</code>.</p>
+          <p class="hs-s2-desc">Load diagram types as you need them.</p>
         </a>
 
-        <a :href="withSiteBase('/syntax/all-examples')" class="hs-s2-col">
-          <div class="hs-s2-head">
-            <span class="hs-s2-idx">04 / GRAMMARS</span>
-            <span class="hs-s2-up">↗</span>
-          </div>
-          <div class="hs-s2-figure">35+ types</div>
-          <div class="hs-s2-title">SVG &amp; terminal ASCII</div>
-          <p class="hs-s2-desc">Flowcharts, sequence, architecture, interactive JSON/YAML &amp; nested blocks.</p>
+        <a :href="withSiteBase('/v13/#text-output')" class="hs-s2-col">
+          <div class="hs-s2-figure">2 formats</div>
+          <div class="hs-s2-title">SVG &amp; ASCII</div>
+          <p class="hs-s2-desc">Render diagrams for the web or the terminal.</p>
         </a>
       </div>
 
       <div class="hs-bento-grid">
         <article class="hs-bento-card hs-card-glow">
           <div class="hs-bento-head">
-            <div>
-              <div class="hs-eyebrow">Composable Blocks</div>
-              <h3 class="hs-h3">Diagrams Inside Diagrams</h3>
-            </div>
+            <h3 class="hs-h3">Nest diagrams</h3>
             <a :href="withSiteBase('/syntax/embedded-diagrams')" class="hs-card-link">Syntax →</a>
           </div>
           <p class="hs-card-copy">
-            Embed a <code>sequenceDiagram</code>, <code>erDiagram</code>, or <code>json</code> tree
-            directly inside a flowchart or state node with <code>mermaid id { … }</code>.
+            Show what happens inside a step. This checkout flow embeds a sequence diagram in the payment node.
           </p>
           <div
             class="hs-bento-canvas mermaid-diagram"
@@ -799,10 +741,7 @@ onBeforeUnmount(() => {
           :style="{ '--card-tint': activeSwatch.dot }"
         >
           <div class="hs-bento-head">
-            <div>
-              <div class="hs-eyebrow" :style="{ color: activeSwatch.dot }">CSS Custom Properties</div>
-              <h3 class="hs-h3">Change themes instantly</h3>
-            </div>
+            <h3 class="hs-h3">Change themes instantly</h3>
             <span class="hs-render-counter">
               <span class="hs-rc-val">{{ themeRenderCalls }} render()</span>
               <span class="hs-rc-sep" aria-hidden="true" />
@@ -812,8 +751,7 @@ onBeforeUnmount(() => {
             </span>
           </div>
           <p class="hs-card-copy">
-            v13 binds colors to <code>--mermaid-*</code> CSS variables so dark mode and brand tokens
-            apply instantaneously without re-running layout.
+            Pick a color to update the diagram with CSS variables. The layout stays in place.
           </p>
           <div class="hs-sw-v3" role="group" aria-label="Color palette swatches">
             <div class="hs-sw-v3-dots">
@@ -844,13 +782,10 @@ onBeforeUnmount(() => {
 
         <article class="hs-bento-card hs-bento-wide hs-card-glow">
           <div class="hs-bento-head">
-            <div>
-              <div class="hs-eyebrow">Interactive Data Diagrams</div>
-              <h3 class="hs-h3">Explore JSON and YAML</h3>
-            </div>
+            <h3 class="hs-h3">Explore JSON and YAML</h3>
             <div class="hs-wide-head-right">
               <span class="hs-inline-hint">
-                Click <code>{{ foldFormat === 'json' ? 'runtime' : 'on' }}</code> or
+                Select <code>{{ foldFormat === 'json' ? 'runtime' : 'on' }}</code> or
                 <code>{{ foldFormat === 'json' ? 'plugins' : 'jobs' }}</code> to fold
               </span>
               <div class="hs-seg" role="group" aria-label="Data format">
@@ -892,9 +827,14 @@ onBeforeUnmount(() => {
       <div class="hs-section-header">
         <h2 class="hs-h2">Diagrams in your terminal</h2>
         <p class="hs-sub">
-          Built-in <code>mermaid render</code> CLI outputs deterministic SVG or character-cell
-          diagrams with no headless browser.
+          Render the opening flowchart as text. Try Unicode or ASCII, or pipe input directly into the CLI.
         </p>
+        <div class="hs-cli-links">
+          <a class="hs-card-link" :href="deployFile" download="deploy.mmd">
+            Download deploy.mmd ↓
+          </a>
+          <a class="hs-card-link" :href="withSiteBase('/config/mermaidCLI')">CLI guide →</a>
+        </div>
       </div>
 
       <div class="hs-terminal">
@@ -904,15 +844,14 @@ onBeforeUnmount(() => {
             <span class="hs-tdot hs-tdot-y" />
             <span class="hs-tdot hs-tdot-g" />
           </div>
-          <div class="hs-term-tabs" role="tablist">
+          <div class="hs-term-tabs" role="group" aria-label="CLI example">
             <button
               v-for="tab in CLI_TABS"
               :key="tab.id"
               type="button"
-              role="tab"
               class="hs-term-tab"
               :class="{ active: activeCliTabId === tab.id }"
-              :aria-selected="activeCliTabId === tab.id"
+              :aria-pressed="activeCliTabId === tab.id"
               @click="activeCliTabId = tab.id"
             >
               {{ tab.label }}
@@ -932,18 +871,52 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </section>
+
+    <section class="hs-eco-v2" aria-label="Platforms supporting Mermaid">
+      <div class="hs-section-header">
+        <h2 class="hs-h2">Works where you already write</h2>
+        <p class="hs-sub">Find Mermaid support in your editor, docs or wiki.</p>
+      </div>
+      <div class="hs-v2-grid">
+        <a
+          v-for="brand in BRAND_LOGOS"
+          :key="brand.id"
+          :href="withSiteBase('/ecosystem/integrations-community#platform-' + brand.id)"
+          class="hs-v2-cell"
+        >
+          <span class="hs-v2-well">
+            <span class="hs-v2-icon" v-html="renderBrandSvg(brand, 'eco')" />
+          </span>
+          <span class="hs-v2-meta">
+            <span class="hs-v2-name">{{ brand.name }}</span>
+            <span class="hs-v2-tag">{{ brand.tag }}</span>
+          </span>
+        </a>
+        <a
+          :href="withSiteBase('/ecosystem/integrations-community')"
+          class="hs-v2-cell hs-v2-cta"
+        >
+          <span class="hs-v2-well hs-v2-cta-well">+100</span>
+          <span class="hs-v2-meta">
+            <span class="hs-v2-name hs-v2-cta-title">Explore all →</span>
+            <span class="hs-v2-tag">Plugins &amp; tools</span>
+          </span>
+        </a>
+      </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
 .hs-wrap {
+  --hs-section-size: clamp(1.35rem, 4vw, 1.65rem);
   --hs-dot-grid: radial-gradient(var(--vp-c-divider) 1px, transparent 1px) 0 0 / 16px 16px;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 36px 24px 48px;
+  padding: 36px 24px 32px;
   display: flex;
   flex-direction: column;
-  gap: 72px;
+  gap: 60px;
 }
 
 /* Above-the-fold Hero + Studio Stage grouping */
@@ -1439,7 +1412,7 @@ html:not(.dark) .hs-em-rose {
   }
 
   .hs-wrap {
-    padding: 10px 16px 32px;
+    padding: 10px 16px 16px;
     gap: 44px;
   }
 
@@ -1498,12 +1471,6 @@ html:not(.dark) .hs-em-rose {
   }
 }
 
-@media (max-width: 540px) {
-  .hs-s2-ledger {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .hs-s2-col {
   padding: 22px 20px;
   display: flex;
@@ -1530,32 +1497,6 @@ html:not(.dark) .hs-em-rose {
 
 .hs-s2-col:hover {
   background: var(--vp-c-bg-soft);
-}
-
-.hs-s2-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 4px;
-}
-
-.hs-s2-idx {
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.69rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--vp-c-text-3);
-}
-
-.hs-s2-up {
-  font-size: 0.85rem;
-  color: var(--vp-c-text-3);
-  transition: color 0.16s ease, transform 0.16s ease;
-}
-
-.hs-s2-col:hover .hs-s2-up {
-  color: var(--vp-c-brand-1);
-  transform: translate(2px, -2px);
 }
 
 .hs-s2-figure {
@@ -1585,39 +1526,13 @@ html:not(.dark) .hs-em-rose {
 }
 
 @media (max-width: 540px) {
-  .hs-s2-ledger .hs-s2-col { border-right: none; padding: 16px 8px; }
-  .hs-s2-col:not(:last-child) { border-bottom: 1px solid var(--vp-c-divider); }
+  .hs-s2-col { padding: 16px 10px; gap: 4px; }
+  .hs-s2-figure { font-size: clamp(1.25rem, 6vw, 1.65rem); }
+  .hs-s2-title { font-size: 0.83rem; line-height: 1.35; }
+  .hs-s2-desc { display: none; }
 }
 
-/* 3. Ecosystem Strip — Architectural 6×2 Hairline Bento Matrix */
-.hs-eco-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--vp-c-text-2);
-}
-
-.hs-eco-v2 {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.hs-v2-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 2px;
-}
-
-.hs-v2-sub {
-  font-size: 0.8rem;
-  color: var(--vp-c-text-3);
-}
-
+/* Integrations */
 .hs-v2-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1699,18 +1614,12 @@ html:not(.dark) .hs-em-rose {
   font-weight: 650;
   line-height: 1.2;
   color: var(--vp-c-text-1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .hs-v2-tag {
-  font-size: 0.71rem;
-  line-height: 1.2;
-  color: var(--vp-c-text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--vp-c-text-2);
 }
 
 .hs-v2-cta {
@@ -1738,11 +1647,17 @@ html:not(.dark) .hs-em-rose {
   margin-bottom: 18px;
 }
 
+.hs-section-row {
+  flex-flow: row wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
 .hs-h2 {
-  margin: 0 !important;
-  padding: 0 !important;
-  border: none !important;
-  font-size: 1.65rem;
+  margin: 0;
+  font-size: var(--hs-section-size);
+  line-height: 1.2;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--vp-c-text-1);
@@ -1803,14 +1718,6 @@ html:not(.dark) .hs-em-rose {
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-}
-
-.hs-eyebrow {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--vp-c-brand-1);
 }
 
 .hs-h3 {
@@ -2000,7 +1907,42 @@ html:not(.dark) .hs-em-rose {
   color: var(--vp-c-text-2);
 }
 
-/* 5. Terminal CLI Section */
+@media (max-width: 760px), (min-width: 1081px) and (max-width: 1199px) {
+  .hs-v2-cell { padding: 12px 8px; gap: 7px; }
+  .hs-v2-well { width: 32px; height: 32px; }
+}
+
+@media (max-width: 375px) {
+  .hs-v2-name { font-size: 0.79rem; }
+  .hs-v2-tag { display: none; }
+  .hs-v2-cell { padding: 12px 6px; gap: 6px; }
+  .hs-v2-well { width: 28px; height: 28px; }
+}
+
+/* Terminal */
+.hs-cli-section {
+  display: grid;
+  align-items: center;
+  gap: 32px;
+  grid-template-columns: 1fr minmax(0, 1.35fr);
+}
+
+.hs-cli-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+
+.hs-cli-section .hs-section-header {
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .hs-cli-section { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}
+
 .hs-terminal {
   border-radius: 14px;
   border: 1px solid #2d333b;
@@ -2109,8 +2051,10 @@ html:not(.dark) .hs-em-rose {
 }
 
 .hs-term-out {
+  display: flex;
+  justify-content: safe center;
   margin: 0;
-  padding: 10px 0 2px;
+  padding: 14px 0 2px;
   border-top: 1px dashed #21262d;
   font-family: var(--vp-font-family-mono);
   font-size: 0.8rem;
@@ -2118,5 +2062,25 @@ html:not(.dark) .hs-em-rose {
   color: #e6edf3;
   overflow-x: auto;
   white-space: pre;
+}
+
+.hs-term-cmd code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 540px) {
+  .hs-terminal .hs-term-dots { display: none; }
+  .hs-term-bar { padding: 8px; gap: 4px; }
+  .hs-term-tabs { gap: 2px; }
+  .hs-term-tab, .hs-term-copy { padding: 5px 6px; }
+  .hs-term-body { padding: 14px 12px; }
+  .hs-term-cmd, .hs-term-out { font-size: 0.75rem; }
+  .hs-fold-code {
+    padding: 12px;
+    font-size: 0.72rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 }
 </style>
