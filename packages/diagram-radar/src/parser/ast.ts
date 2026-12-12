@@ -27,6 +27,8 @@ export interface RadarAxisNode extends AstNode<'Axis'> {
   nameRange: Range;
   /** The `["…"]` label after conversion; absent when there is none. */
   label?: string;
+  /** The `STRING` token of the `["…"]` label, for quoting it as typed in errors. */
+  labelRange?: Range;
   /** Set when the label is a markdown string (see `RadarAxis.markdown`). */
   markdown?: true;
 }
@@ -45,6 +47,8 @@ export interface RadarCurveNode extends AstNode<'Curve'> {
   name: string;
   nameRange: Range;
   label?: string;
+  /** As for `RadarAxisNode.labelRange`. */
+  labelRange?: Range;
   /** As for `RadarAxisNode.markdown`. */
   markdown?: true;
   children: RadarEntryNode[];

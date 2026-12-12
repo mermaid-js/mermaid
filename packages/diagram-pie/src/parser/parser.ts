@@ -228,9 +228,12 @@ class PieParser extends RuleParser<PreprocessResult> {
     const { diagnostics } = this.st;
     if (value < 0) {
       // v12's message (pieDb `addSection`); the section is left out.
+      // Quote the source slice so `#35;` / `#quot;` stay as typed and `&amp;` is left alone
+      // (`cook()` would have turned the codes into `&#35;` / `&quot;`).
+      const typed = labelValue(this.src.slice(labelRange.start, labelRange.end));
       diagnostics.error(
         'PIE_NEGATIVE_VALUE',
-        `"${label}" has invalid value: ${value}. Negative values are not allowed in pie charts. All slice values must be >= 0.`,
+        `"${typed}" has invalid value: ${value}. Negative values are not allowed in pie charts. All slice values must be >= 0.`,
         valueRange
       );
     } else if (!Number.isFinite(value)) {

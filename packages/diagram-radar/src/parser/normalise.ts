@@ -12,6 +12,7 @@ import type { AstId, Diagnostics, Range, RelatedInfo } from '@mermaid-js/core/pa
 import { largestEntry, MAX_TICKS } from '../model.ts';
 import type { RadarAxis, RadarCurve, RadarEntry, RadarModel, RadarOptions } from '../model.ts';
 import type { RadarAxisNode, RadarCurveNode, RadarEntryNode, RadarOptionNode } from './ast.ts';
+import { labelValue } from './convert.ts';
 
 /** A detailed entry names no axis: it is ignored (D356). */
 export const RADAR_UNKNOWN_AXIS = 'RADAR_UNKNOWN_AXIS';
@@ -77,7 +78,9 @@ export function normalise(
     })
   );
   const unknown: UnknownEntry[] = [];
-  const curves = parts.curves.map((c) => resolveCurve(c, axes, unknown, diagnostics));
+  const curves = parts.curves.map((c) =>
+    resolveCurve(c, axes, parts.axes, parts.src, unknown, diagnostics)
+  );
   if (axes.length > 0) unknownAxes(unknown, diagnostics);
   const options = resolveOptions(parts, diagnostics);
   drawingWarnings(parts, curves, options, diagnostics);
@@ -104,6 +107,8 @@ export function normalise(
 function resolveCurve(
   c: RadarCurveNode,
   axes: readonly RadarAxis[],
+  axisNodes: readonly RadarAxisNode[],
+  src: string,
   unknown: UnknownEntry[],
   diagnostics: Diagnostics
 ): RadarCurve {
@@ -131,14 +136,21 @@ function resolveCurve(
   const first = new Map<string, RadarEntryNode>();
   for (const e of nodes) if (e.axis !== undefined && !first.has(e.axis)) first.set(e.axis, e);
   const entries: RadarEntry[] = [];
-  let missing: RadarAxis | undefined;
-  for (const a of axes) {
+  let missingAt: number | undefined;
+  for (let i = 0; i < axes.length; i++) {
+    const a = axes[i]!;
     const e = first.get(a.name);
     if (e) entries.push(entry(e));
-    else missing ??= a;
+    else missingAt ??= i;
   }
-  if (missing) {
-    diagnostics.error(RADAR_MISSING_ENTRY, `Missing entry for axis ${missing.label}`, c.range);
+  if (missingAt !== undefined) {
+    // Quote the source slice of the `["…"]` label so `#35;` stays typed (`cook()` yields `&#35;`).
+    const node = axisNodes[missingAt]!;
+    const shown =
+      node.labelRange !== undefined
+        ? labelValue(src.slice(node.labelRange.start, node.labelRange.end))
+        : axes[missingAt]!.label;
+    diagnostics.error(RADAR_MISSING_ENTRY, `Missing entry for axis ${shown}`, c.range);
   }
   return curve(entries);
 }

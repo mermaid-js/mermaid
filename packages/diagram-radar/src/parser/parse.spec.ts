@@ -155,4 +155,16 @@ describe('radar parser', () => {
       expect.stringContaining('`trueish` starts with the keyword `true`'),
     ]);
   });
+
+  it.each([
+    ['#35;x', '#35;x'],
+    ['#quot;x', '#quot;x'],
+    ['#35;&amp;x', '#35;&amp;x'],
+    ['x', 'x'],
+    ['&amp;x', '&amp;x'],
+  ])('quotes typed entity axis %j as %j in the missing-entry error', (label, shown) => {
+    const src = `radar-beta\naxis a["${label}"], b\ncurve c{ b: 1 }\n`;
+    const message = parse(src).diagnostics.find((d) => d.code === 'RADAR_MISSING_ENTRY')?.message;
+    expect(message).toBe(`Missing entry for axis ${shown}`);
+  });
 });
