@@ -154,17 +154,15 @@ function grownFrame(view: NodeView, w: number, h: number, pads: Pads): NodeView[
 }
 
 function drawnView(view: NodeView, box: LayoutModelNode | undefined, pads: Pads): NodeView {
-  if (!box || view.group || view.vertex?.img || view.vertex?.icon) return view;
+  // Only nested loops need the frame to reach the ports on the enlarged box (#8706).
+  const fixedBlock = view.block && (view.blockLoops ?? 0) < 2;
+  if (!box || view.group || fixedBlock || view.vertex?.img || view.vertex?.icon) return view;
   // A fixed-size symbol (a junction dot, a fork bar) keeps its size, centred in the box. The
   // sizes first: most boxes are as measured, and the shape is looked up by name.
   if ((box.width <= view.w && box.height <= view.h) || isSymbol(view.shape)) return view;
   const w = Math.max(view.w, box.width);
   const h = Math.max(view.h, box.height);
-  if (view.block) {
-    // Only nested loops need the frame to reach the ports on the enlarged box (#8706).
-    if ((view.blockLoops ?? 0) < 2) return view;
-    return { ...view, w, h, dy: view.dy - (h - view.h) / 2 };
-  }
+  if (view.block) return { ...view, w, h, dy: view.dy - (h - view.h) / 2 };
   return { ...view, w, h, frame: grownFrame(view, w, h, pads) };
 }
 
