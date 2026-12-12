@@ -733,6 +733,48 @@ onBeforeUnmount(() => {
         <p class="hs-sub">Nest diagrams, change colors with CSS, and explore structured data.</p>
       </div>
 
+      <div class="hs-s2-ledger" aria-label="Mermaid v13 Engine Highlights">
+        <a :href="withSiteBase('/v13/#speed')" class="hs-s2-col">
+          <div class="hs-s2-head">
+            <span class="hs-s2-idx">01 / THROUGHPUT</span>
+            <span class="hs-s2-up">↗</span>
+          </div>
+          <div class="hs-s2-figure">Up to 100×</div>
+          <div class="hs-s2-title">Faster rendering</div>
+          <p class="hs-s2-desc">~1.8 ms median flowchart render in the new v13 layout engine.</p>
+        </a>
+
+        <a :href="withSiteBase('/config/usage')" class="hs-s2-col">
+          <div class="hs-s2-head">
+            <span class="hs-s2-idx">02 / PORTABILITY</span>
+            <span class="hs-s2-up">↗</span>
+          </div>
+          <div class="hs-s2-figure">0 deps</div>
+          <div class="hs-s2-title">DOM-free core</div>
+          <p class="hs-s2-desc">Identical deterministic output across Browser, Node, Bun, Deno &amp; Workers.</p>
+        </a>
+
+        <a :href="withSiteBase('/config/packages')" class="hs-s2-col">
+          <div class="hs-s2-head">
+            <span class="hs-s2-idx">03 / FOOTPRINT</span>
+            <span class="hs-s2-up">↗</span>
+          </div>
+          <div class="hs-s2-figure">~1 KB</div>
+          <div class="hs-s2-title">CDN entry loader</div>
+          <p class="hs-s2-desc">Grammars load lazily on demand, plus standalone <code>@mermaid-js/mermaid-base</code>.</p>
+        </a>
+
+        <a :href="withSiteBase('/syntax/all-examples')" class="hs-s2-col">
+          <div class="hs-s2-head">
+            <span class="hs-s2-idx">04 / GRAMMARS</span>
+            <span class="hs-s2-up">↗</span>
+          </div>
+          <div class="hs-s2-figure">35+ types</div>
+          <div class="hs-s2-title">SVG &amp; terminal ASCII</div>
+          <p class="hs-s2-desc">Flowcharts, sequence, architecture, interactive JSON/YAML &amp; nested blocks.</p>
+        </a>
+      </div>
+
       <div class="hs-bento-grid">
         <article class="hs-bento-card hs-card-glow">
           <div class="hs-bento-head">
@@ -841,51 +883,6 @@ onBeforeUnmount(() => {
           </div>
         </article>
       </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- Performance and portability -->
-    <!-- =================================================================== -->
-    <section class="hs-s2-ledger" aria-label="Mermaid v13 Engine Highlights">
-      <a :href="withSiteBase('/v13/#speed')" class="hs-s2-col">
-        <div class="hs-s2-head">
-          <span class="hs-s2-idx">01 / THROUGHPUT</span>
-          <span class="hs-s2-up">↗</span>
-        </div>
-        <div class="hs-s2-figure">Up to 100×</div>
-        <div class="hs-s2-title">Faster rendering</div>
-        <p class="hs-s2-desc">~1.8 ms median flowchart render in the new v13 layout engine.</p>
-      </a>
-
-      <a :href="withSiteBase('/config/usage')" class="hs-s2-col">
-        <div class="hs-s2-head">
-          <span class="hs-s2-idx">02 / PORTABILITY</span>
-          <span class="hs-s2-up">↗</span>
-        </div>
-        <div class="hs-s2-figure">0 deps</div>
-        <div class="hs-s2-title">DOM-free core</div>
-        <p class="hs-s2-desc">Identical deterministic output across Browser, Node, Bun, Deno &amp; Workers.</p>
-      </a>
-
-      <a :href="withSiteBase('/config/packages')" class="hs-s2-col">
-        <div class="hs-s2-head">
-          <span class="hs-s2-idx">03 / FOOTPRINT</span>
-          <span class="hs-s2-up">↗</span>
-        </div>
-        <div class="hs-s2-figure">~1 KB</div>
-        <div class="hs-s2-title">CDN entry loader</div>
-        <p class="hs-s2-desc">Grammars load lazily on demand, plus standalone <code>@mermaid-js/mermaid-base</code>.</p>
-      </a>
-
-      <a :href="withSiteBase('/syntax/all-examples')" class="hs-s2-col">
-        <div class="hs-s2-head">
-          <span class="hs-s2-idx">04 / GRAMMARS</span>
-          <span class="hs-s2-up">↗</span>
-        </div>
-        <div class="hs-s2-figure">35+ types</div>
-        <div class="hs-s2-title">SVG &amp; terminal ASCII</div>
-        <p class="hs-s2-desc">Flowcharts, sequence, architecture, interactive JSON/YAML &amp; nested blocks.</p>
-      </a>
     </section>
 
     <!-- =================================================================== -->
@@ -1492,6 +1489,7 @@ html:not(.dark) .hs-em-rose {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--vp-c-divider);
   border-bottom: 1px solid var(--vp-c-divider);
+  margin-bottom: 24px;
 }
 
 @media (max-width: 960px) {
