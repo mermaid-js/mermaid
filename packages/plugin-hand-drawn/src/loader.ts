@@ -7,7 +7,7 @@
 import type { LazyExtension } from '@mermaid-js/core';
 import { configFragment } from './generated/config-fragment.ts';
 
-/** Lazy descriptor for `registerExternalDiagrams([handDrawnLoader])`. */
+/** Lazy descriptor for `registerPlugins([handDrawnLoader])`. */
 export const handDrawnLoader: LazyExtension = {
   id: 'hand-drawn',
   config: configFragment,

@@ -27,7 +27,7 @@ let mermaid: Mermaid;
 
 beforeAll(async () => {
   mermaid = createMermaid();
-  await mermaid.registerExternalDiagrams([
+  await mermaid.registerPlugins([
     extensionWith({
       document: () => ({}) as Document,
       sanitizer: () => (() => undefined) as never,

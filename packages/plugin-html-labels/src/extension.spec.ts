@@ -40,7 +40,7 @@ function standIn(hasDocument = true): { env: Env; calls: Calls } {
 async function api(extension: ExtensionPlugin, config: Record<string, unknown> = {}) {
   const m = createMermaid();
   m.initialize(config);
-  await m.registerExternalDiagrams([extension]);
+  await m.registerPlugins([extension]);
   return m;
 }
 

@@ -100,6 +100,8 @@ export interface HookContext extends RenderContext {
  * result `afterMount` gets; `mermaid` exports it as `ExtensionPlugin<Element, RenderResult>`.
  */
 export interface ExtensionPlugin<El = unknown, R = unknown> {
+  /** Its plugin kind (D920): `registerPlugins` checks a tagged plugin as this kind. */
+  readonly kind?: 'extension';
   readonly id: string;
   /** Data in, data out: returns the AST the next hook sees. */
   postParse?(ast: AstNode, ctx: HookContext): AstNode;

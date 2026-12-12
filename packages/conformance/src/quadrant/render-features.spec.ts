@@ -471,7 +471,7 @@ describe('axis label wrapping (D809)', () => {
         };
       },
     };
-    await unwrapped.registerExternalDiagrams([stripWrap]);
+    await unwrapped.registerPlugins([stripWrap]);
 
     for (const src of [
       CHART,

@@ -38,21 +38,23 @@ const connections = new WeakMap<object, Connection>();
 let warnedCopies = false;
 
 /**
- * One queue entry as a discovered package. An entry is anything `registerExternalDiagrams`
- * takes (a diagram, a lazy diagram, an extension, or either by manifest) with its npm
- * `package` name, or a discovered-list entry (`{ kind: 'plugin' | 'layout', package, … }`).
- * The package name is the name in warnings; without one, the plugin id (or the manifest's)
- * stands in. Detection and hook order are the order the page queued the entries in. An entry
+ * One queue entry as a discovered package. An entry is anything `registerPlugins`
+ * takes (a diagram, a lazy diagram, an extension, a layout loader, or one by manifest) with its
+ * npm `package` name, or a discovered-list entry: one with a `plugin`, or a layout with `names`.
+ * A pushed array, such as a layout package's `LayoutLoader[]`, is one entry per item, each
+ * named by its own fields: push `{ ...loader, package }` items to name the package. The
+ * package name is the name in warnings; without one, the plugin id (or the manifest's, or a
+ * layout's name) stands in. Detection and hook order are the order the page queued the entries in. An entry
  * that cannot even be read (a throwing getter) becomes an unnamed one, which the registry
  * skips with a warning.
  */
 function toDiscovered(entry: unknown): DiscoveredPlugin {
   try {
     const e = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
-    if ((e.kind === 'plugin' || e.kind === 'layout') && 'package' in e)
-      return entry as DiscoveredPlugin;
+    if ('package' in e && ('plugin' in e || 'names' in e))
+      return { kind: 'names' in e ? 'layout' : 'plugin', ...e } as DiscoveredPlugin;
     const manifest = e.manifest as Record<string, unknown> | undefined;
-    const name = e.package ?? manifest?.id ?? e.id;
+    const name = e.package ?? manifest?.id ?? e.id ?? e.name;
     return {
       kind: 'plugin',
       package: typeof name === 'string' ? name : '',
@@ -64,7 +66,7 @@ function toDiscovered(entry: unknown): DiscoveredPlugin {
 }
 
 function register(api: Mermaid, item: unknown, options?: AddOptions): void {
-  addDiscovered(api, [toDiscovered(item)], options).catch(() => undefined);
+  addDiscovered(api, [item].flat().map(toDiscovered), options).catch(() => undefined);
 }
 
 /** Warns, once per build copy, that a second copy of mermaid is on the page. */

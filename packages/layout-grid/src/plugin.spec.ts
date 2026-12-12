@@ -53,9 +53,9 @@ describe('the layout manifest and package contract (D171, D177, #1711)', () => {
     expect(pkg.files).toEqual(['dist']);
   });
 
-  it('activates through registerExternalDiagrams identically to registerLayoutLoaders', async () => {
+  it('activates through registerPlugins identically to registerLayoutLoaders', async () => {
     const byManifest = createMermaid();
-    await byManifest.registerExternalDiagrams([
+    await byManifest.registerPlugins([
       {
         manifest: pkg.mermaid,
         load: () => import('./index.ts'),

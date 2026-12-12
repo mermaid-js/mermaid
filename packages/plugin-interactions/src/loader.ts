@@ -62,7 +62,7 @@ function needsInteractions(parse: ParseOutput<unknown>, request: ResourceRequest
   return ast !== undefined && hasAstInteraction(ast);
 }
 
-/** Lazy descriptor for `registerExternalDiagrams([interactionsLoader])`. */
+/** Lazy descriptor for `registerPlugins([interactionsLoader])`. */
 export const interactionsLoader: LazyExtension<Element, unknown> = {
   id: 'interactions',
   config: configFragment,

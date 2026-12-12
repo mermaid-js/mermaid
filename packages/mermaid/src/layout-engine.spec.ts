@@ -74,7 +74,7 @@ const desc = (svg: string) => /<desc>(.*)<\/desc>/.exec(svg.replaceAll('&quot;',
 
 async function withProbe(layoutEngine?: DiagramPlugin['layoutEngine']) {
   const m = createMermaid();
-  await m.registerExternalDiagrams([probe(layoutEngine)]);
+  await m.registerPlugins([probe(layoutEngine)]);
   return m;
 }
 
@@ -173,7 +173,7 @@ describe('a plugin’s layout engine (D284)', () => {
     expect(desc(r.svg)).toBe(BY_LAYERED);
     // Also once another plugin has loaded it.
     const both = createMermaid();
-    await both.registerExternalDiagrams([
+    await both.registerPlugins([
       probe(),
       { ...probe(MINDMAP_LIKE), id: 'other', detector: (t) => /^\s*other/.test(t) },
     ]);
@@ -225,7 +225,7 @@ describe('the swimlane engine, a peer of layered (D535)', () => {
   it('warns that lanes are not drawn for a plugin whose own lane part mermaid ignores (D862, #651)', async () => {
     const m = createMermaid();
     const lanes = new Map([['swimlane', 'probeLanes']]) as ReadonlyMap<string, string>;
-    await m.registerExternalDiagrams([{ ...probe(), layoutParts: lanes }]);
+    await m.registerPlugins([{ ...probe(), layoutParts: lanes }]);
     const r = await m.render('p', withLayout('swimlane'));
     expect(r.warnings.map((w) => w.code)).toEqual(['SWIMLANE_LANES_NOT_DRAWN']);
   });
@@ -251,7 +251,7 @@ describe('layout parts are first-party only (#651)', () => {
     const seen: unknown[] = [];
     const plugin = probe();
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         ...plugin,
         layoutParts: new Map(parts),

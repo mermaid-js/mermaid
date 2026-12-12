@@ -28,7 +28,7 @@ describe('@mermaid-js/plugin-icons/loader (D911)', () => {
   it('stays unloaded for plain flowcharts (even with registered packs) and loads on first icon', async () => {
     const plain = await createMermaid().render('x', PLAIN);
     const eager = createMermaid();
-    await eager.registerExternalDiagrams([icons]);
+    await eager.registerPlugins([icons]);
     eager.registerIconPacks([{ name: 'fa', icons: FA_PACK }]);
     const eagerLabel = await eager.render('x', LABEL_ICON);
     const eagerShape = await eager.render('x', SHAPE_ICON);
@@ -36,7 +36,7 @@ describe('@mermaid-js/plugin-icons/loader (D911)', () => {
     const { loader, spy } = spiedLoader();
     const packSpy = vi.fn(async () => FA_PACK);
     const m = createMermaid();
-    await m.registerExternalDiagrams([loader]);
+    await m.registerPlugins([loader]);
     m.registerIconPacks([{ name: 'fa', loader: packSpy }]);
     expect(spy).not.toHaveBeenCalled();
 
@@ -72,13 +72,13 @@ describe('@mermaid-js/plugin-icons/loader (D911)', () => {
 
   it('loads on shape icons alone (when no label contains fa:fa-)', async () => {
     const eager = createMermaid();
-    await eager.registerExternalDiagrams([icons]);
+    await eager.registerPlugins([icons]);
     eager.registerIconPacks([{ name: 'fa', icons: FA_PACK }]);
     const eagerShape = await eager.render('x', SHAPE_ICON);
 
     const { loader, spy } = spiedLoader();
     const m = createMermaid();
-    await m.registerExternalDiagrams([loader]);
+    await m.registerPlugins([loader]);
     m.registerIconPacks([{ name: 'fa', loader: async () => FA_PACK }]);
 
     const rShape = await m.render('x', SHAPE_ICON);
@@ -88,14 +88,14 @@ describe('@mermaid-js/plugin-icons/loader (D911)', () => {
 
   it('throws NOT_LOADED on renderSync until prepare() or preload() loads it', async () => {
     const eager = createMermaid();
-    await eager.registerExternalDiagrams([icons]);
+    await eager.registerPlugins([icons]);
     eager.registerIconPacks([{ name: 'fa', icons: FA_PACK }]);
     const eagerLabel = await eager.render('x', LABEL_ICON);
 
     const { loader, spy } = spiedLoader();
     const packSpy = vi.fn(async () => FA_PACK);
     const m = createMermaid();
-    await m.registerExternalDiagrams([loader]);
+    await m.registerPlugins([loader]);
     m.registerIconPacks([{ name: 'fa', loader: packSpy }]);
     await m.preload({ types: ['flowchart'] });
 
@@ -123,7 +123,7 @@ describe('@mermaid-js/plugin-icons/loader (D911)', () => {
     // preload({ extensions: ['icons'], iconPacks: ['fa'] }) also satisfies renderSync().
     const { loader: loader2, spy: spy2 } = spiedLoader();
     const m2 = createMermaid();
-    await m2.registerExternalDiagrams([loader2]);
+    await m2.registerPlugins([loader2]);
     m2.registerIconPacks([{ name: 'fa', loader: async () => FA_PACK }]);
     await m2.preload({ types: ['flowchart'], extensions: ['icons'], iconPacks: ['fa'] });
     expect(spy2).toHaveBeenCalledTimes(1);

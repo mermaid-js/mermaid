@@ -140,10 +140,10 @@ describe('the CDN build (D912, amending D162)', () => {
   });
 
   // A browser cannot use the Node-only autoloader (D589, D590): the unsupported-diagram hint
-  // names only registerExternalDiagrams, and the Node clause is compiled out.
-  it('names only registerExternalDiagrams in the unsupported-diagram hint', () => {
+  // names only registerPlugins, and the Node clause is compiled out.
+  it('names only registerPlugins in the unsupported-diagram hint', () => {
     const closure = [...staticClosure()].map(read).join('');
-    expect(closure).toContain('register it with registerExternalDiagrams.`');
+    expect(closure).toContain('register it with registerPlugins.`');
     expect(closure).not.toContain('plugin-autoload');
   });
 

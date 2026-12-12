@@ -45,7 +45,7 @@ describe('config fragments (D153)', () => {
     );
 
     // The same API object and text: registering resolves the config again.
-    await m.registerExternalDiagrams([fixture()]);
+    await m.registerPlugins([fixture()]);
     const r = await m.render('a', text);
     expect(codes(r.warnings)).not.toContain('CONFIG_UNKNOWN_KEY');
     expect(seen(r.warnings)).toBe('{"mode":"bold","size":3}');
@@ -53,7 +53,7 @@ describe('config fragments (D153)', () => {
 
   it('maps a legacy alias to the plugin key, in every source', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([fixture()]);
+    await m.registerPlugins([fixture()]);
     const front = await m.render('a', `---\nconfig:\n  look: sketchy\n---\n${FLOW}`);
     expect(seen(front.warnings)).toBe('{"mode":"sketch","size":3}');
     expect(codes(front.warnings)).not.toContain('LOOK_REMOVED');
@@ -85,11 +85,11 @@ describe('config fragments (D153)', () => {
     const hint = 'For handDrawn, register @mermaid-js/plugin-hand-drawn.';
     expect(removed((await createMermaid().render('a', text)).warnings)).toContain(hint);
     const other = createMermaid();
-    await other.registerExternalDiagrams([fixture()]);
+    await other.registerPlugins([fixture()]);
     expect(removed((await other.render('a', text)).warnings)).toContain(hint);
 
     const m = createMermaid();
-    await m.registerExternalDiagrams([fixture({ id: 'sketch', keys: { handDrawn: 0 } })]);
+    await m.registerPlugins([fixture({ id: 'sketch', keys: { handDrawn: 0 } })]);
     const r = removed((await m.render('a', text)).warnings);
     expect(r).toMatch(/removed/);
     expect(r).not.toContain(hint);
@@ -121,7 +121,7 @@ describe('config fragments (D153)', () => {
 
     // A fragment that declares `html` but aliases nothing: the key still warns, without the hint.
     const m = createMermaid();
-    await m.registerExternalDiagrams([fixture({ id: 'labels', keys: { html: { labels: 0 } } })]);
+    await m.registerPlugins([fixture({ id: 'labels', keys: { html: { labels: 0 } } })]);
     const mine = removed((await m.render('a', front)).warnings);
     expect(mine).toHaveLength(2);
     for (const [, message] of mine) expect(message).not.toContain(hint);
@@ -129,21 +129,21 @@ describe('config fragments (D153)', () => {
 
   it('gives the plugin its own theme variables, with defaults an author can override', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([fixture()]);
+    await m.registerPlugins([fixture()]);
     const [ink, text] = seen((await m.render('a', FLOW)).warnings, 'FIXTURE_INK')!.split(' ');
     expect(ink).toBe(text);
     const set = `---\nconfig:\n  themeVariables:\n    fixtureInk: '#ff0000'\n---\n${FLOW}`;
     expect(seen((await m.render('a', set)).warnings, 'FIXTURE_INK')).toMatch(/^#ff0000 /);
 
     const taken = { ...fragment, themeVariables: { primaryColor: 'red' } };
-    await expect(createMermaid().registerExternalDiagrams([fixture(taken)])).rejects.toThrow(
+    await expect(createMermaid().registerPlugins([fixture(taken)])).rejects.toThrow(
       /theme variable "primaryColor" is core's/
     );
   });
 
   it('refuses a malformed fragment at registration', async () => {
     const reg = (config: unknown) =>
-      createMermaid().registerExternalDiagrams([fixture(config as ConfigFragment)]);
+      createMermaid().registerPlugins([fixture(config as ConfigFragment)]);
     await expect(reg({ keys: {} })).rejects.toThrow(/needs a non-empty string id/);
     await expect(reg({ id: 'f', keys: { a: 1 } })).rejects.toThrow(/bad key tree at "a"/);
     const proto = { id: 'f', keys: {}, aliases: [{ from: 'look', to: '__proto__.x' }] };
@@ -234,7 +234,7 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
   it('registers each name lazily; the entry loads only when a diagram names one', async () => {
     const { def, log } = latticePackage(['lattice', 'lattice.wide']);
     const m = createMermaid();
-    await m.registerExternalDiagrams([def]);
+    await m.registerPlugins([def]);
     expect(log).toEqual([]);
     const plain = await m.render('a', FLOW);
     expect(log).toEqual([]);
@@ -250,14 +250,14 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
   it('reads a named export, or one engine for every name', async () => {
     const { def, log } = latticePackage(['lattice'], 'layouts');
     const m = createMermaid();
-    await m.registerExternalDiagrams([def]);
+    await m.registerPlugins([def]);
     await m.render('a', `---\nconfig:\n  layout: lattice\n---\n${FLOW}`);
     expect(log).toEqual(['load', 'lattice:undefined']);
 
     const names: string[] = [];
     const one: LayoutEngine = (graph, ctx) => (names.push('one'), layered(graph, ctx));
     const n = createMermaid();
-    await n.registerExternalDiagrams([
+    await n.registerPlugins([
       { manifest: { plugin: 'layout', names: ['a', 'b'], entry: './i.js' }, load: async () => one },
     ]);
     for (const name of ['a', 'b'])
@@ -270,7 +270,7 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
     const text = `---\nconfig:\n  layout: lattice\n  lattice:\n    gap: 2\n---\n${FLOW}`;
     const m = createMermaid();
     await m.prepare(FLOW);
-    const pending = m.registerExternalDiagrams([def]);
+    const pending = m.registerPlugins([def]);
     // Before the fragment is in, `lattice` is an unknown key.
     expect(codes(m.renderSync(text).warnings)).toContain('CONFIG_UNKNOWN_KEY');
     await pending;
@@ -280,7 +280,7 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
   it('refuses a layout manifest that claims a built-in name (D127, D171)', async () => {
     for (const name of ['layered', 'dagre']) {
       const { def } = latticePackage(['lattice', name]);
-      await expect(createMermaid().registerExternalDiagrams([def])).rejects.toThrow(
+      await expect(createMermaid().registerPlugins([def])).rejects.toThrow(
         `layout name "${name}" is built in`
       );
     }
@@ -290,9 +290,9 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
     const { def } = latticePackage(['lattice']);
     const m = createMermaid();
     const { config: _, ...bare } = def;
-    await expect(m.registerExternalDiagrams([bare])).rejects.toThrow(/needs its config fragment/);
+    await expect(m.registerPlugins([bare])).rejects.toThrow(/needs its config fragment/);
     const { def: other } = latticePackage(['lattice']);
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       { ...other, manifest: { ...other.manifest, names: ['lattice', 'gone'] } },
     ]);
     await expect(m.render('a', `---\nconfig:\n  layout: gone\n---\n${FLOW}`)).rejects.toThrow(
@@ -315,8 +315,7 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
   it('runs the extension its config module brings, only on renders laid out by its names', async () => {
     const { def } = latticePackage(['lattice']);
     for (const register of [
-      (m: ReturnType<typeof createMermaid>) =>
-        m.registerExternalDiagrams([{ ...def, extension: marker() }]),
+      (m: ReturnType<typeof createMermaid>) => m.registerPlugins([{ ...def, extension: marker() }]),
       (m: ReturnType<typeof createMermaid>) =>
         addDiscovered(m, [
           { kind: 'plugin', package: 'lattice-pkg', plugin: { ...def, extension: marker() } },
@@ -360,7 +359,7 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
     const { def } = latticePackage(['lattice']);
     const { config: _c, ...manifest } = def.manifest;
     await expect(
-      createMermaid().registerExternalDiagrams([{ manifest, load: def.load, extension: marker() }])
+      createMermaid().registerPlugins([{ manifest, load: def.load, extension: marker() }])
     ).rejects.toThrow(/extension but no "config" module/);
   });
 
@@ -379,9 +378,9 @@ describe('layout manifests (D177, DESIGN §12.1)', () => {
         createMermaid().registerLayoutLoaders([{ name: 'lattice', loader, extension: ext }])
       ).toThrow(message);
       const { def } = latticePackage(['lattice']);
-      await expect(
-        createMermaid().registerExternalDiagrams([{ ...def, extension: ext }])
-      ).rejects.toThrow(message);
+      await expect(createMermaid().registerPlugins([{ ...def, extension: ext }])).rejects.toThrow(
+        message
+      );
     }
   );
 

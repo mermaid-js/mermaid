@@ -59,7 +59,7 @@ const withoutEnds = (svg: string): string =>
 async function api(...extensions: ExtensionPlugin[]) {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams(extensions);
+  await m.registerPlugins(extensions);
   return m;
 }
 

@@ -33,7 +33,7 @@ describe('third-party detectors (DESIGN §12.1)', () => {
     const seen: { text?: string; config?: unknown } = {};
     const m = createMermaid();
     m.initialize({ theme: 'classic-dark' });
-    await m.registerExternalDiagrams([foo(seen)]);
+    await m.registerPlugins([foo(seen)]);
     expect(m.detectType('---\ntitle: x\n---\nfoo\n  a')).toBe('foo');
     expect(m.detectType('%%{init: {}}%%\n%% a comment\nfoo\n  a')).toBe('foo');
     expect(seen.text).not.toContain('%%');
@@ -43,10 +43,10 @@ describe('third-party detectors (DESIGN §12.1)', () => {
   it('rejects a diagram plugin that is missing a member, naming it', async () => {
     const m = createMermaid();
     await expect(
-      m.registerExternalDiagrams([{ id: 'bad', parse: () => ({}), render: () => '' } as never])
+      m.registerPlugins([{ id: 'bad', parse: () => ({}), render: () => '' } as never])
     ).rejects.toThrow(/Diagram "bad": detector must be a function/);
     await expect(
-      m.registerExternalDiagrams([
+      m.registerPlugins([
         { id: 'typo', detector: () => false, parse: () => ({}), rendr: 1 } as never,
       ])
     ).rejects.toThrow(/Diagram "typo": render must be a function/);

@@ -202,7 +202,7 @@ describe('@mermaid-js/mermaid-max pre-registered plugins and layouts (D910, D911
     // Matches eager @mermaid-js/plugin-html-labels registered with htmlLabels: false.
     const { htmlLabels } = await import('@mermaid-js/plugin-html-labels');
     const eager = plainExports.createMermaid();
-    await eager.registerExternalDiagrams([htmlLabels]);
+    await eager.registerPlugins([htmlLabels]);
     eager.initialize({ htmlLabels: false } as never);
     const eagerRes = await eager.render('html-only', htmlOnly);
     expect(eagerRes.warnings).toEqual([]);

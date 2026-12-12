@@ -11,6 +11,6 @@ export async function treeViewApi(
 ): Promise<Mermaid> {
   const m = createMermaid();
   m.initialize({ deterministic: true, ...config });
-  if (extensions.length > 0) await m.registerExternalDiagrams([...extensions]);
+  if (extensions.length > 0) await m.registerPlugins([...extensions]);
   return m;
 }

@@ -82,7 +82,7 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
 
     const m = createMermaid();
     const plain = await m.render('x', FLOW);
-    await m.registerExternalDiagrams([lazy]);
+    await m.registerPlugins([lazy]);
     expect(loads).toBe(0);
 
     // Plain flowchart: not needed -> body stays unloaded, output byte-identical, no bindFunctions.
@@ -100,7 +100,7 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
     expect(hookLog).toEqual(['postRender']);
 
     const eager = createMermaid();
-    await eager.registerExternalDiagrams([body]);
+    await eager.registerPlugins([body]);
     expect(rMagic.svg).toBe((await eager.render('x', FLOW_MARKED)).svg);
 
     // Plain flowchart rendered AFTER the extension loaded: hooks still do not run.
@@ -128,7 +128,7 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
     };
 
     const m = createMermaid();
-    await m.registerExternalDiagrams([lazy]);
+    await m.registerPlugins([lazy]);
     await m.preload({ types: ['flowchart'] });
 
     // Plain flowchart succeeds synchronously without loading the extension.
@@ -161,7 +161,7 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
     // preload({ extensions }) also loads a lazy extension on a fresh instance.
     let preloadLoads = 0;
     const m2 = createMermaid();
-    await m2.registerExternalDiagrams([
+    await m2.registerPlugins([
       {
         ...lazy,
         load: async () => {
@@ -195,7 +195,7 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
     };
 
     const m = createMermaid();
-    await m.registerExternalDiagrams([leanStub(), lazy]);
+    await m.registerPlugins([leanStub(), lazy]);
 
     // Before loading: plain lean diagram has no data-ast and does not load body.
     const before = await m.render('x', 'leanstub plain');
@@ -237,7 +237,7 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
     };
 
     const m = createMermaid();
-    await m.registerExternalDiagrams([lazy]);
+    await m.registerPlugins([lazy]);
     await m.prepare(FLOW);
     expect([...loadedImages]).toEqual(['https://example.test/a.png']);
     expect(() => m.renderSync(FLOW)).not.toThrow();
@@ -269,7 +269,7 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
     };
 
     const m = createMermaid();
-    await m.registerExternalDiagrams([lazy]);
+    await m.registerPlugins([lazy]);
 
     // Front matter cannot override secure key; body stays unloaded.
     const fromText = await m.render('x', '---\nconfig:\n  customCfg:\n    on: true\n---\n' + FLOW);
@@ -306,8 +306,8 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
 
     const a = createMermaid();
     const b = createMermaid();
-    await a.registerExternalDiagrams([make()]);
-    await b.registerExternalDiagrams([make()]);
+    await a.registerPlugins([make()]);
+    await b.registerPlugins([make()]);
     await b.preload({ types: ['flowchart'] });
 
     // First attempt on `a` fails with INTERNAL naming the extension.
@@ -326,7 +326,7 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
 
   it('rejects a lazy extension whose loaded body has a mismatched id', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'expected-id',
         needs: () => true,
@@ -339,12 +339,10 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
   it('rejects malformed lazy extensions before storing so the registry is not poisoned', async () => {
     const m = createMermaid();
     await expect(
-      m.registerExternalDiagrams([
-        { id: 'no-needs', load: async () => ({ id: 'no-needs' }) } as never,
-      ])
+      m.registerPlugins([{ id: 'no-needs', load: async () => ({ id: 'no-needs' }) } as never])
     ).rejects.toThrow(/needs must be a function/);
     await expect(
-      m.registerExternalDiagrams([{ id: 'no-load', needs: () => true } as never])
+      m.registerPlugins([{ id: 'no-load', needs: () => true } as never])
     ).rejects.toThrow(/load must be a function/);
     // Subsequent valid registration and render succeed cleanly.
     const res = await m.render('x', FLOW);
@@ -359,7 +357,7 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
         loader: () => Promise.reject(new Error('layout load failed')),
       },
     ]);
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'bad-needs',
         needs: () => {
@@ -424,7 +422,7 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
 
     const mathSrc = 'flowchart LR\n  A["$$x^2$$"] --> B\n';
     const m = createMermaid();
-    await m.registerExternalDiagrams([makeLazyMath()]);
+    await m.registerPlugins([makeLazyMath()]);
     await m.preload({ types: ['flowchart'], extensions: ['lazy-math'], math: true });
     expect(engineLoaded).toBe(true);
     // Plain render does not activate the lazy extension's hooks.
@@ -437,7 +435,7 @@ describe('lazy extension plugins (DESIGN §12.2, D911)', () => {
     // Subsequent preload({ math: true }) also finds an already-loaded lazy math extension.
     engineLoaded = false;
     const m2 = createMermaid();
-    await m2.registerExternalDiagrams([makeLazyMath()]);
+    await m2.registerPlugins([makeLazyMath()]);
     await m2.preload({ types: ['flowchart'], extensions: ['lazy-math'] });
     expect(engineLoaded).toBe(false);
     await m2.preload({ math: true });

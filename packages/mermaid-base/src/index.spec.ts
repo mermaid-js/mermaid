@@ -98,16 +98,16 @@ describe('@mermaid-js/mermaid-base', () => {
 
   it('refuses a diagram that is not first-party', () => {
     const other = fakeDiagram('other');
-    expect(() => createMermaid({ diagrams: [other] })).toThrow(/registerExternalDiagrams/);
+    expect(() => createMermaid({ diagrams: [other] })).toThrow(/registerPlugins/);
   });
 
-  it('renders third-party diagrams registered via registerExternalDiagrams', async () => {
+  it('renders third-party diagrams registered via registerPlugins', async () => {
     const m = createMermaid();
     const custom: DiagramPlugin<{ text: string }, undefined> = {
       ...fakeDiagram('custom-ext'),
       detector: (text) => text.trimStart().startsWith('customExt'),
     };
-    await m.registerExternalDiagrams([custom]);
+    await m.registerPlugins([custom]);
     expect(m.detectType('customExt\n  hello')).toBe('custom-ext');
     const res = await m.render('c', 'customExt\n  hello');
     expect(res.svg).toContain('class="fake-custom-ext"');

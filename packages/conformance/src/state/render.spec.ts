@@ -60,7 +60,7 @@ function recorder(into: Seen): ExtensionPlugin {
 const hooked: Seen = {};
 const recorded = createMermaid();
 recorded.initialize({ deterministic: true });
-await recorded.registerExternalDiagrams([recorder(hooked)]);
+await recorded.registerPlugins([recorder(hooked)]);
 // No hooks: the pipeline writes through the streaming writer.
 const streaming = createMermaid();
 streaming.initialize({ deterministic: true });

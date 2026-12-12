@@ -16,7 +16,7 @@ const mdi = {
 async function api(): Promise<Mermaid> {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([icons]);
+  await m.registerPlugins([icons]);
   m.registerIconPacks([{ name: 'mdi', loader: () => Promise.resolve(mdi) }]);
   await m.preload({ types: ['kanban'] });
   return m;
@@ -65,7 +65,7 @@ describe('kanban card and column icons with the icons extension (D816)', () => {
   it('leaves the icon slot empty in a placeholder render while the pack loads (D299)', async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([icons]);
+    await m.registerPlugins([icons]);
     m.registerIconPacks([{ name: 'mdi', loader: () => Promise.resolve(mdi) }]);
     await m.preload({ types: ['kanban'] });
     const r = m.renderSync('kanban\n  todo[Todo]\n    a[Card]@{ icon: "mdi:fire" }', {

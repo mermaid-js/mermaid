@@ -34,7 +34,7 @@ function fragmentFor(options?: HtmlLabelsLoaderOptions): ConfigFragment {
   };
 }
 
-/** Creates a lazy descriptor for `registerExternalDiagrams([createHtmlLabelsLoader(options)])`. */
+/** Creates a lazy descriptor for `registerPlugins([createHtmlLabelsLoader(options)])`. */
 export function createHtmlLabelsLoader(
   options?: HtmlLabelsLoaderOptions
 ): LazyExtension<Element, unknown> {
@@ -51,7 +51,7 @@ export function createHtmlLabelsLoader(
   };
 }
 
-/** Default lazy descriptor (`html.labels: true`) for `registerExternalDiagrams([htmlLabelsLoader])`. */
+/** Default lazy descriptor (`html.labels: true`) for `registerPlugins([htmlLabelsLoader])`. */
 export const htmlLabelsLoader: LazyExtension<Element, unknown> = createHtmlLabelsLoader();
 
 export default htmlLabelsLoader;

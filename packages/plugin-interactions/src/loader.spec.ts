@@ -39,13 +39,13 @@ describe('@mermaid-js/plugin-interactions/loader (D911)', () => {
     const plainLink = await createMermaid().render('x', LINK_ONLY);
     const eager = createMermaid();
     eager.initialize({ securityLevel: 'loose' });
-    await eager.registerExternalDiagrams([interactions]);
+    await eager.registerPlugins([interactions]);
     const eagerClick = await eager.render('x', CLICK);
 
     const { loader, spy } = spiedLoader();
     const m = createMermaid();
     m.initialize({ securityLevel: 'loose' });
-    await m.registerExternalDiagrams([loader]);
+    await m.registerPlugins([loader]);
     expect(spy).not.toHaveBeenCalled();
 
     // Plain flowchart, URL-only click, plain sequence, plain pie: body stays unloaded.
@@ -87,12 +87,12 @@ describe('@mermaid-js/plugin-interactions/loader (D911)', () => {
 
   it('matches eager strict-mode CALLBACK_IGNORED warning', async () => {
     const eager = createMermaid();
-    await eager.registerExternalDiagrams([interactions]);
+    await eager.registerPlugins([interactions]);
     const eagerStrict = await eager.render('x', CLICK);
 
     const { loader, spy } = spiedLoader();
     const m = createMermaid();
-    await m.registerExternalDiagrams([loader]);
+    await m.registerPlugins([loader]);
     const rStrict = await m.render('x', CLICK);
     expect(spy).toHaveBeenCalledTimes(1);
     expect(rStrict.svg).toBe(eagerStrict.svg);
@@ -111,13 +111,13 @@ describe('@mermaid-js/plugin-interactions/loader (D911)', () => {
     for (const [label, src, cfg] of cases) {
       const eager = createMermaid();
       if (cfg) eager.initialize(cfg);
-      await eager.registerExternalDiagrams([interactions]);
+      await eager.registerPlugins([interactions]);
       const eagerRes = await eager.render('x', src);
 
       const { loader, spy } = spiedLoader();
       const m = createMermaid();
       if (cfg) m.initialize(cfg);
-      await m.registerExternalDiagrams([loader]);
+      await m.registerPlugins([loader]);
 
       const r = await m.render('x', src);
       expect(spy, label).toHaveBeenCalledTimes(1);
@@ -129,7 +129,7 @@ describe('@mermaid-js/plugin-interactions/loader (D911)', () => {
     // JSON with interactions.foldToggle: false does not load interactions.
     const { loader, spy } = spiedLoader();
     const mOff = createMermaid();
-    await mOff.registerExternalDiagrams([loader]);
+    await mOff.registerPlugins([loader]);
     mOff.initialize({ interactions: { foldToggle: false } } as never);
     await mOff.render('x', JSON_DIAG);
     expect(spy).not.toHaveBeenCalled();
@@ -141,7 +141,7 @@ describe('@mermaid-js/plugin-interactions/loader (D911)', () => {
     const { loader: seqLoader, spy: seqSpy } = spiedLoader();
     const mSeq = createMermaid();
     mSeq.initialize({ securityLevel: 'loose' });
-    await mSeq.registerExternalDiagrams([seqLoader]);
+    await mSeq.registerPlugins([seqLoader]);
     const rSeq = await mSeq.render('x', ffSeq);
     expect(seqSpy).toHaveBeenCalledTimes(1);
     expect(rSeq.bindFunctions).toBeTypeOf('function');
@@ -180,7 +180,7 @@ describe('@mermaid-js/plugin-interactions/loader (D911)', () => {
     const { loader: extLoader, spy: extSpy } = spiedLoader();
     const mExt = createMermaid();
     mExt.initialize({ securityLevel: 'loose' });
-    await mExt.registerExternalDiagrams([extDiagram, extLoader]);
+    await mExt.registerPlugins([extDiagram, extLoader]);
     const rExt = await mExt.render('x', 'extcb');
     expect(extSpy).toHaveBeenCalledTimes(1);
     expect(rExt.bindFunctions).toBeTypeOf('function');
@@ -226,7 +226,7 @@ describe('@mermaid-js/plugin-interactions/loader (D911)', () => {
     const { loader, spy } = spiedLoader();
     const m = createMermaid();
     m.initialize({ securityLevel: 'loose' });
-    await m.registerExternalDiagrams([leanDiagram, loader]);
+    await m.registerPlugins([leanDiagram, loader]);
 
     // Trigger loading via interactive flowchart.
     await m.render('x', CLICK);
@@ -241,13 +241,13 @@ describe('@mermaid-js/plugin-interactions/loader (D911)', () => {
   it('throws NOT_LOADED on renderSync until prepare() or preload() loads it', async () => {
     const eager = createMermaid();
     eager.initialize({ securityLevel: 'loose' });
-    await eager.registerExternalDiagrams([interactions]);
+    await eager.registerPlugins([interactions]);
     const eagerClick = await eager.render('x', CLICK);
 
     const { loader, spy } = spiedLoader();
     const m = createMermaid();
     m.initialize({ securityLevel: 'loose' });
-    await m.registerExternalDiagrams([loader]);
+    await m.registerPlugins([loader]);
     await m.preload({ types: ['flowchart'] });
 
     // Plain flowchart succeeds synchronously without loading interactions.
@@ -276,7 +276,7 @@ describe('@mermaid-js/plugin-interactions/loader (D911)', () => {
     const { loader: loader2, spy: spy2 } = spiedLoader();
     const m2 = createMermaid();
     m2.initialize({ securityLevel: 'loose' });
-    await m2.registerExternalDiagrams([loader2]);
+    await m2.registerPlugins([loader2]);
     await m2.preload({ types: ['flowchart'], extensions: ['interactions'] });
     expect(spy2).toHaveBeenCalledTimes(1);
     expect(m2.renderSync(CLICK, { id: 'x' }).svg).toBe(eagerClick.svg);

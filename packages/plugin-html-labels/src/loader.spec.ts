@@ -35,13 +35,13 @@ describe('@mermaid-js/plugin-html-labels/loader (D911)', () => {
   it('stays unloaded when html.labels is off and loads when enabled by integrator', async () => {
     const plain = await createMermaid().render('x', PLAIN);
     const eager = createMermaid();
-    await eager.registerExternalDiagrams([htmlLabels]);
+    await eager.registerPlugins([htmlLabels]);
     const eagerHtml = await eager.render('x', PLAIN);
 
     const base = createHtmlLabelsLoader({ defaultEnabled: false, secure: true });
     const spy = vi.fn(() => base.load());
     const m = createMermaid();
-    await m.registerExternalDiagrams([{ ...base, load: spy }]);
+    await m.registerPlugins([{ ...base, load: spy }]);
     expect(spy).not.toHaveBeenCalled();
 
     // Plain flowchart with default off: body not loaded, byte-identical to plain mermaid.
@@ -72,7 +72,7 @@ describe('@mermaid-js/plugin-html-labels/loader (D911)', () => {
   it('respects htmlLabels: false, deterministic, and ascii with the default loader', async () => {
     const spy = vi.fn(() => htmlLabelsLoader.load());
     const m = createMermaid();
-    await m.registerExternalDiagrams([{ ...htmlLabelsLoader, load: spy }]);
+    await m.registerPlugins([{ ...htmlLabelsLoader, load: spy }]);
 
     m.initialize({ htmlLabels: false } as never);
     await m.render('x', PLAIN);
@@ -95,7 +95,7 @@ describe('@mermaid-js/plugin-html-labels/loader (D911)', () => {
     const base = createHtmlLabelsLoader({ defaultEnabled: false, secure: true });
     const spy = vi.fn(() => base.load());
     const m = createMermaid();
-    await m.registerExternalDiagrams([{ ...base, load: spy }]);
+    await m.registerPlugins([{ ...base, load: spy }]);
     await m.preload({ types: ['flowchart'] });
 
     // Off by default -> renderSync succeeds without loading.
@@ -123,7 +123,7 @@ describe('@mermaid-js/plugin-html-labels/loader (D911)', () => {
     // preload({ extensions: ['html-labels'] }) also satisfies renderSync().
     const spy2 = vi.fn(() => base.load());
     const m2 = createMermaid();
-    await m2.registerExternalDiagrams([{ ...base, load: spy2 }]);
+    await m2.registerPlugins([{ ...base, load: spy2 }]);
     m2.initialize({ htmlLabels: true } as never);
     await m2.preload({ types: ['flowchart'], extensions: ['html-labels'] });
     expect(spy2).toHaveBeenCalledTimes(1);
@@ -133,14 +133,14 @@ describe('@mermaid-js/plugin-html-labels/loader (D911)', () => {
   it('chains D858 image preloading inside prepare() and matches eager DOM output byte-for-byte', async () => {
     const eagerStandIn = standInEnv();
     const eager = createMermaid();
-    await eager.registerExternalDiagrams([extensionWith(eagerStandIn.env)]);
+    await eager.registerPlugins([extensionWith(eagerStandIn.env)]);
     const eagerOut = await eager.render('x', WITH_IMG);
 
     const lazyStandIn = standInEnv();
     const lazyBody = extensionWith(lazyStandIn.env);
     const spy = vi.fn(async () => lazyBody);
     const m = createMermaid();
-    await m.registerExternalDiagrams([{ ...htmlLabelsLoader, load: spy }]);
+    await m.registerPlugins([{ ...htmlLabelsLoader, load: spy }]);
 
     // One prepare() loads both the plugin body and the D858 image URL.
     await m.prepare(WITH_IMG);

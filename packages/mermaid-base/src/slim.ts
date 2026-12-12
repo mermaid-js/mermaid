@@ -30,7 +30,7 @@ export interface SlimOptions {
    * objects or loaders (`{ flowchart: () => import('@mermaid-js/diagram-flowchart'), pie }`),
    * so objects and loaders mix. A type left out rejects with `UNSUPPORTED_DIAGRAM`. Text output
    * needs the plugin's `ascii` hook: `{ ...flowchart, ascii }`, with `ascii` from
-   * `@mermaid-js/diagram-flowchart/ascii`. Third-party diagrams go to `registerExternalDiagrams`.
+   * `@mermaid-js/diagram-flowchart/ascii`. Third-party diagrams go to `registerPlugins`.
    */
   readonly diagrams?: readonly AnyPlugin[] | DiagramsById;
 }
@@ -114,7 +114,7 @@ export function createSlim(
     if (diagram === undefined) continue;
     if (!DETECTORS.some((e) => e.id === id))
       throw new TypeError(
-        `"${String(id)}" is not a first-party diagram; register it with registerExternalDiagrams()`
+        `"${String(id)}" is not a first-party diagram; register it with registerPlugins()`
       );
     if (typeof diagram === 'function') given.set(id, once(id, diagram as DiagramLoader));
     else if (typeof diagram !== 'object' || diagram === null)

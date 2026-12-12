@@ -47,7 +47,7 @@ const demo = (table: DiagramThemeTable | null): DiagramPlugin => ({
 
 async function api(table: DiagramThemeTable | null = theme, init: Record<string, unknown> = {}) {
   const m = createMermaid();
-  await m.registerExternalDiagrams([demo(table)]);
+  await m.registerPlugins([demo(table)]);
   m.initialize({ deterministic: true, ...init });
   return m;
 }
@@ -80,7 +80,7 @@ describe('DiagramPlugin.theme (D331)', () => {
       id: 'ext',
       config: { id: 'ext', keys: {}, themeVariables: { demoFill: 'red' } },
     };
-    await m.registerExternalDiagrams([ext]);
+    await m.registerPlugins([ext]);
     expect((await m.render('a', 'demo')).svg).toContain(
       '--_dmf:var(--mermaid-demoFill,var(--_mb))'
     );

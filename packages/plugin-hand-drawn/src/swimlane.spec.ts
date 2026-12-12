@@ -23,7 +23,7 @@ const FAMILIES = ['classic', 'redux', 'redux-color', 'neo', 'neo-dark', 'default
 async function render(theme: string, look?: string, direction = 'TB') {
   const m = createMermaid();
   m.initialize({ deterministic: true, output: { cssVariables: false } });
-  await m.registerExternalDiagrams([handDrawn]);
+  await m.registerPlugins([handDrawn]);
   const front = `---\nconfig:\n  theme: ${theme}\n${look ? `  look: ${look}\n` : ''}---\n`;
   return m.render('s', front + LANES.replace('DIRECTION', direction));
 }

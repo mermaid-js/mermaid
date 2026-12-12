@@ -48,6 +48,7 @@ import {
   type ExternalDiagram,
   type FirstPartyEntry,
   type LayoutLoader,
+  type MermaidPlugin,
 } from './registry.ts';
 import { DiscoveryQueue, registerSeam } from './seam.ts';
 import { hooksFor, type Session } from './session.ts';
@@ -91,9 +92,13 @@ export interface Mermaid {
   contentLoaded: () => void;
   detectType: (text: string, config?: MermaidConfig) => string;
   supportsFormat: (type: string, format: PluginFormat) => boolean;
+  registerPlugins: (
+    plugins: readonly (MermaidPlugin | readonly LayoutLoader[])[],
+    options?: RegisterOptions
+  ) => Promise<void>;
   registerExternalDiagrams: (
     diagrams: readonly ExternalDiagram[],
-    options?: { lazyLoad?: boolean; replace?: boolean }
+    options?: RegisterOptions
   ) => Promise<void>;
   registerLayoutLoaders: (loaders: readonly LayoutLoader[]) => void;
   registerIconPacks: (packs: readonly IconLoader[]) => void;
@@ -117,10 +122,35 @@ export interface Mermaid {
   parseError: ParseErrorHandler | undefined;
 }
 
+/** How `registerPlugins` and `registerExternalDiagrams` treat the diagrams they are given. */
+export interface RegisterOptions {
+  /** `false` loads each lazy diagram now instead of on first use. */
+  readonly lazyLoad?: boolean;
+  /** `true` lets a diagram take over a first-party id or v12 type. */
+  readonly replace?: boolean;
+}
+
 /** `render`'s third argument: v12's container element, or an options object (D80). */
 function renderOptions(arg: unknown): RenderOptions | undefined {
   if (!isPlain(arg) || typeof arg.nodeType === 'number') return undefined;
   return arg as RenderOptions;
+}
+
+async function register(
+  k: Session,
+  plugins: readonly (MermaidPlugin | readonly LayoutLoader[])[],
+  { lazyLoad = true, replace = false }: RegisterOptions,
+  diagramsOnly: boolean
+): Promise<void> {
+  k.analyser.invalidate();
+  try {
+    await k.registry.registerExternal(plugins, lazyLoad, replace, diagramsOnly);
+  } finally {
+    await loadLazy(k);
+    // Again after the await, as `DiscoveryQueue.add` does: a render while it was pending
+    // resolved its config without the new fragments and hooks.
+    k.analyser.invalidate();
+  }
 }
 
 /** The state of one API object, with discovery and the blocks wired to it. */
@@ -173,23 +203,6 @@ function createSession(
   // The block loader's callbacks read the session when a text with a block draws.
   k.blocks = blockLoader(k, { loadFor, loadText, drawSvg, drawAscii });
   return k;
-}
-
-/** Registers third-party diagrams and extensions on `k`, invalidating parsed analyses around awaits. */
-async function registerExternal(
-  k: Session,
-  diagrams: readonly ExternalDiagram[],
-  { lazyLoad = true, replace = false }: { lazyLoad?: boolean; replace?: boolean } = {}
-): Promise<void> {
-  k.analyser.invalidate();
-  try {
-    await k.registry.registerExternal(diagrams, lazyLoad, replace);
-  } finally {
-    await loadLazy(k);
-    // Again after the await, as `DiscoveryQueue.add` does: a render while it was pending
-    // resolved its config without the new fragments and hooks.
-    k.analyser.invalidate();
-  }
 }
 
 /** Registers layout loaders on `k`, clearing cached runners and invalidating analyses if needed. */
@@ -315,8 +328,6 @@ export function createMermaid(
     return registry.formats(type).includes(format);
   }
 
-  const registerExternalDiagrams: Mermaid['registerExternalDiagrams'] = (diagrams, options) =>
-    registerExternal(k, diagrams, options);
   const registerLayoutLoaders = (loaders: readonly LayoutLoader[]): void =>
     registerLayouts(k, loaders);
 
@@ -377,7 +388,29 @@ export function createMermaid(
     contentLoaded,
     detectType,
     supportsFormat,
-    registerExternalDiagrams,
+    /**
+     * Plugins of every kind (D920): diagrams, extensions and layouts, each given, lazily or by
+     * manifest. A layout package's `LayoutLoader[]` may be given as one item. A plugin's `kind`
+     * tag (`defineDiagram`, `defineExtension`, or `kind: 'layout'`) says what it is; an untagged
+     * one with any diagram member is checked as a diagram. Diagrams are detected after
+     * first-party types and the CDN queue's plugins, in call order (D588). A first-party id or
+     * v12 type (`flowchart`, `pie`, `classDiagram`) throws `TypeError` unless `replace: true`,
+     * which makes the diagram take over that id or type (detected in its first-party slot).
+     * `lazyLoad` and `replace` apply to diagrams only.
+     */
+    registerPlugins: (
+      plugins: readonly (MermaidPlugin | readonly LayoutLoader[])[],
+      options: RegisterOptions = {}
+    ): Promise<void> => register(k, plugins, options, false),
+    /**
+     * v12's registration, for diagrams only (D920): an extension or a layout, given or by
+     * manifest, throws `TypeError` naming `registerPlugins`, and nothing in the call is
+     * registered. Otherwise as `registerPlugins`.
+     */
+    registerExternalDiagrams: (
+      diagrams: readonly ExternalDiagram[],
+      options: RegisterOptions = {}
+    ): Promise<void> => register(k, diagrams, options, true),
     registerLayoutLoaders,
     registerIconPacks,
     setParseErrorHandler,

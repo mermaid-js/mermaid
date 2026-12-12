@@ -94,7 +94,7 @@ describe('text output context', () => {
   it('freezes the ascii section the text entry reads', async () => {
     const m = createMermaid();
     let seen: unknown;
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'probe',
         postParse(ast, ctx) {
@@ -124,7 +124,7 @@ describe('the parse cache', () => {
       render: () => undefined as never,
     };
     const m = createMermaid();
-    await m.registerExternalDiagrams([counted]);
+    await m.registerPlugins([counted]);
     await m.parse('counted\n  a');
     await m.render('c', 'counted\n  a');
     expect(parses).toBe(1);

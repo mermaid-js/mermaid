@@ -400,7 +400,7 @@ describe('through createMermaid().render() with the ELK package registered', () 
         },
       }))
     );
-    await m.registerExternalDiagrams([sided]);
+    await m.registerPlugins([sided]);
     const text = '---\nconfig:\n  layout: elk\n---\nsided\na:R -- L:b\nb:B -- T:c\nc:L -- R:a\n';
     const { svg } = await m.render('d', text);
     expect(svg).toContain('<svg');

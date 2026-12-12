@@ -23,7 +23,7 @@ const BELL = 'd="M0 0H24V24z"';
 async function api(): Promise<Mermaid> {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([icons]);
+  await m.registerPlugins([icons]);
   m.registerIconPacks([{ name: 'fa', loader: () => Promise.resolve(PACK) }]);
   return m;
 }

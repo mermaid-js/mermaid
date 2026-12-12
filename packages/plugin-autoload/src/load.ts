@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
  * Loading what the scan found (D589): each scanned package becomes the plugin
- * `registerExternalDiagrams` takes, a `ManifestPlugin` (DESIGN §12.1), with its discovery-time
+ * `registerPlugins` takes, a `ManifestPlugin` (DESIGN §12.1), with its discovery-time
  * modules imported here under a time limit: a diagram's `detector`, a layout's `config`, an
  * extension's entry. A diagram's own entry (and its `ascii` entry) loads on first detection,
  * with no limit: a slow entry delays that render, never fails it. Nothing here throws: a
@@ -13,7 +13,7 @@ import type { ConfigFragment } from '@mermaid-js/core/config';
 import { scanPlugins, type ScannedPackage, type ScanWarning } from './scan.ts';
 
 /**
- * What `registerExternalDiagrams` takes for a package described by its `mermaid` manifest: the
+ * What `registerPlugins` takes for a package described by its `mermaid` manifest: the
  * shape of `mermaid`'s `ManifestPlugin` (DESIGN §12.1), spelled out here so this package needs
  * no import from `mermaid`. `mermaid` accepts it as it is; the specs pass a real instance.
  */

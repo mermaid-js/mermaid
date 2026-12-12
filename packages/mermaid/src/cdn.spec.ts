@@ -190,6 +190,34 @@ describe('globalThis.mermaidPlugins (D167)', () => {
     expect(ran).toEqual(['zz-slow', 'aa-fast']);
   });
 
+  it('registers a tagged layout loader and a layout package array (D920)', async () => {
+    const tagged = vi.fn(async () => ({}));
+    const listed = vi.fn(async () => ({}));
+    const scope: { mermaidPlugins?: unknown[] } = {
+      mermaidPlugins: [
+        { kind: 'layout', name: 'qtag', loader: tagged, package: 'q-tag' },
+        [{ kind: 'layout', name: 'qarr', loader: listed }],
+      ],
+    };
+    const api = createMermaid();
+    connectPluginQueue(api, scope);
+    for (const layout of ['qtag', 'qarr'])
+      await api
+        .render('l', `---\nconfig:\n  layout: ${layout}\n---\n${FLOW}`)
+        .catch(() => undefined);
+    expect(tagged).toHaveBeenCalled();
+    expect(listed).toHaveBeenCalled();
+  });
+
+  it('registers a discovered-list entry that has no kind (D920)', async () => {
+    const scope: { mermaidPlugins?: unknown[] } = {
+      mermaidPlugins: [{ package: 'untagged-pkg', plugin: textDiagram('untagged', 'untagged') }],
+    };
+    const api = createMermaid();
+    connectPluginQueue(api, scope);
+    expect((await api.render('u', 'untagged one')).svg).toContain('untagged: one');
+  });
+
   it('takes a layout entry and skips a bad entry with a warning, never throwing', async () => {
     const scope: { mermaidPlugins?: unknown[] } = {
       mermaidPlugins: [

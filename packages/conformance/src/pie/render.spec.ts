@@ -287,7 +287,7 @@ describe('pie render: what is drawn', () => {
     expect(plain.warnings.filter((w) => w.code === PIE_HOVER_IGNORED)).toHaveLength(1);
 
     const withHover = deterministicApi();
-    await withHover.registerExternalDiagrams([{ id: 'test-hover', claims: ['hover'] }]);
+    await withHover.registerPlugins([{ id: 'test-hover', claims: ['hover'] }]);
     const claimed = await withHover.render('x', src);
     expect(claimed.warnings.filter((w) => w.code === PIE_HOVER_IGNORED)).toEqual([]);
     expect(claimed.svg).toBe(plain.svg);

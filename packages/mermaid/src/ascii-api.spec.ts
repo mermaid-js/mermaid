@@ -81,7 +81,7 @@ describe('formats and loading (R-ASCII-5, D80)', () => {
 
   it('throws UnsupportedFormatError from prepare and renderSync for an svg-only type', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([tiny(['svg'])]);
+    await m.registerPlugins([tiny(['svg'])]);
     expect(m.supportsFormat('tiny', 'ascii')).toBe(false);
     const e = await m.prepare('tiny', { format: 'ascii' }).then(
       () => undefined,
@@ -96,7 +96,7 @@ describe('formats and loading (R-ASCII-5, D80)', () => {
 
   it('draws a type that carries its own ascii hook', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([{ ...tiny(['svg', 'ascii']), ascii: () => '[tiny]' }]);
+    await m.registerPlugins([{ ...tiny(['svg', 'ascii']), ascii: () => '[tiny]' }]);
     const r = await m.render('t', 'tiny', { format: 'ascii' });
     expect(r).toMatchObject({ text: '[tiny]', columns: 6, rows: 1, diagramType: 'tiny' });
   });

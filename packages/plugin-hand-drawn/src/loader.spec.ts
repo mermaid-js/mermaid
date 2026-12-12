@@ -18,12 +18,12 @@ describe('@mermaid-js/plugin-hand-drawn/loader (D911)', () => {
   it('does not load the body for plain flowcharts and loads on first hand-drawn render', async () => {
     const plain = await createMermaid().render('x', PLAIN);
     const eager = createMermaid();
-    await eager.registerExternalDiagrams([handDrawn]);
+    await eager.registerPlugins([handDrawn]);
     const eagerHand = await eager.render('x', HAND_DRAWN);
 
     const { loader, spy } = spiedLoader();
     const m = createMermaid();
-    await m.registerExternalDiagrams([loader]);
+    await m.registerPlugins([loader]);
     expect(spy).not.toHaveBeenCalled();
 
     // Plain flowchart: body stays unloaded and SVG is byte-identical to plain mermaid.
@@ -47,12 +47,12 @@ describe('@mermaid-js/plugin-hand-drawn/loader (D911)', () => {
 
   it('matches eager output and warnings for ASCII with handDrawn: true', async () => {
     const eager = createMermaid();
-    await eager.registerExternalDiagrams([handDrawn]);
+    await eager.registerPlugins([handDrawn]);
     const eagerAscii = await eager.render('x', HAND_DRAWN, { format: 'ascii' });
 
     const { loader, spy } = spiedLoader();
     const m = createMermaid();
-    await m.registerExternalDiagrams([loader]);
+    await m.registerPlugins([loader]);
 
     // Plain ASCII does not load the body.
     await m.render('x', PLAIN, { format: 'ascii' });
@@ -67,12 +67,12 @@ describe('@mermaid-js/plugin-hand-drawn/loader (D911)', () => {
 
   it('throws NOT_LOADED on renderSync until prepare() or preload() loads it', async () => {
     const eager = createMermaid();
-    await eager.registerExternalDiagrams([handDrawn]);
+    await eager.registerPlugins([handDrawn]);
     const eagerHand = await eager.render('x', HAND_DRAWN);
 
     const { loader, spy } = spiedLoader();
     const m = createMermaid();
-    await m.registerExternalDiagrams([loader]);
+    await m.registerPlugins([loader]);
     await m.preload({ types: ['flowchart'] });
 
     // Plain flowchart renders synchronously without loading hand-drawn.
@@ -98,7 +98,7 @@ describe('@mermaid-js/plugin-hand-drawn/loader (D911)', () => {
     // preload({ extensions: ['hand-drawn'] }) also loads it for renderSync().
     const { loader: loader2, spy: spy2 } = spiedLoader();
     const m2 = createMermaid();
-    await m2.registerExternalDiagrams([loader2]);
+    await m2.registerPlugins([loader2]);
     await m2.preload({ types: ['flowchart'], extensions: ['hand-drawn'] });
     expect(spy2).toHaveBeenCalledTimes(1);
     expect(m2.renderSync(HAND_DRAWN, { id: 'x' }).svg).toBe(eagerHand.svg);

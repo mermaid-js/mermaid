@@ -28,7 +28,7 @@ function hasIcon(parse: ParseOutput<unknown>, request: ResourceRequest): boolean
   return found;
 }
 
-/** Lazy descriptor for `registerExternalDiagrams([iconsLoader])`. */
+/** Lazy descriptor for `registerPlugins([iconsLoader])`. */
 export const iconsLoader: LazyExtension = {
   id: 'icons',
   claims: ['icons'],

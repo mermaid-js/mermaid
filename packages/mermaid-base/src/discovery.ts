@@ -12,7 +12,7 @@ export type { DiscoveredPlugin } from './registry.ts';
 
 /**
  * Registers discovered packages on `api`. Diagrams are detected after every first-party type
- * and before explicit `registerExternalDiagrams` ones, in the order they were handed over: the
+ * and before explicit `registerPlugins` ones, in the order they were handed over: the
  * order of `list`, call after call, whichever finishes loading first. Extensions load now;
  * layouts load when a diagram names them. Never throws: a skipped package gives one
  * `PLUGIN_SKIPPED` warning, returned here and added to the next render's warnings. A draw waits

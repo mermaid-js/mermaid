@@ -276,7 +276,7 @@ describe('lanes follow the engine that laid out, not the layout name', () => {
     const DX = 37;
     const shifted = createMermaid();
     shifted.initialize({ deterministic: true });
-    await shifted.registerExternalDiagrams([
+    await shifted.registerPlugins([
       {
         id: 'shift-groups',
         postLayout(l) {

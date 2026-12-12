@@ -140,6 +140,7 @@ export const {
   mount,
   contentLoaded,
   detectType,
+  registerPlugins,
   registerExternalDiagrams,
   registerLayoutLoaders,
   registerIconPacks,

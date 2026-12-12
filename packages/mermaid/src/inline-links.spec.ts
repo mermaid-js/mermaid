@@ -244,7 +244,7 @@ requirementDiagram
 
   it('defers to a whole-label provider when it claims a label, and handles declined ones', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'test-html-link-boxer',
         label: {

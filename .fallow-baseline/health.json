@@ -1780,6 +1780,14 @@
         "count": 2
       }
     },
+    "packages/mermaid-base/src/registry.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
     "packages/mermaid/src/cli.ts": {
       "complexity_critical": {
         "count": 1

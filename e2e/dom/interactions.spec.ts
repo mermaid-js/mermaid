@@ -34,7 +34,7 @@ test('with the plugin, run() binds callbacks that fire on click', async ({ page 
   await open(page);
   await page.evaluate(async (src) => {
     window.mermaid.initialize({ securityLevel: 'loose' });
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const pre = document.createElement('pre');
     pre.className = 'mermaid';
     pre.id = 'd';
@@ -57,7 +57,7 @@ test('with the plugin, a v12 render() + bindFunctions(el) call site binds once',
   await open(page);
   const warnings = await page.evaluate(async (src) => {
     window.mermaid.initialize({ securityLevel: 'loose' });
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const { svg, bindFunctions, warnings } = await window.mermaid.render('d1', src);
     const el = document.createElement('div');
     el.id = 'd';
@@ -78,7 +78,7 @@ test('with the plugin but not securityLevel loose, nothing is bound and the warn
   await open(page);
   const warnings = await page.evaluate(async (src) => {
     window.mermaid.initialize({ securityLevel: 'strict' });
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const result = await window.mermaid.render('d1', src);
     const el = document.createElement('div');
     el.id = 'd';
@@ -119,7 +119,7 @@ async function setUp(page: Page): Promise<void> {
   await page.addStyleTag({ content: '#d { width: 300px; }' });
   await page.evaluate(async () => {
     window.mermaid.initialize({ securityLevel: 'loose' });
-    await window.mermaid.registerExternalDiagrams(
+    await window.mermaid.registerPlugins(
       [window.menuDiagram as never, window.mermaidInteractions],
       { replace: true }
     );
@@ -298,7 +298,7 @@ test('the real sequence diagram: menus bind on its participant symbols (#145)', 
   await page.addStyleTag({ content: '#d { width: 600px; }' });
   const codes = await page.evaluate(async () => {
     window.mermaid.initialize({ securityLevel: 'loose' });
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const text = [
       'sequenceDiagram',
       '  participant A as Alice',
@@ -335,7 +335,7 @@ test('the real sequence diagram: menus do not bind outside securityLevel loose (
   await open(page);
   const codes = await page.evaluate(async () => {
     window.mermaid.initialize({ securityLevel: 'strict' });
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const text = [
       'sequenceDiagram',
       '  participant A as Alice',
@@ -375,7 +375,7 @@ test('pie highlightSlice hover scales and brightens a hovered slice and restores
 }) => {
   await open(page);
   const warnings = await page.evaluate(async (src) => {
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const result = await window.mermaid.render('pie-hover', src);
     const el = document.createElement('div');
     el.id = 'd';

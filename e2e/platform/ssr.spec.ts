@@ -121,7 +121,7 @@ test('installed but not registered: the fixture type is UNSUPPORTED_DIAGRAM and 
     const error = page.locator('#fixture .error');
     await expect(error).toHaveAttribute('data-code', 'UNSUPPORTED_DIAGRAM');
     // In Node the message names both ways to register it.
-    await expect(error).toContainText('registerExternalDiagrams');
+    await expect(error).toContainText('registerPlugins');
     await expect(error).toContainText('@mermaid-js/plugin-autoload');
     await expect(page.locator('#flowchart svg [data-id="A"]')).toHaveCount(1);
     await expect(page.locator('svg.fixture-mark')).toHaveCount(0);

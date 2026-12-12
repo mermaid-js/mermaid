@@ -80,14 +80,14 @@ describe('v12 upgrade warnings (#1719)', () => {
       expect(warnSpy).not.toHaveBeenCalled();
 
       const withPlugin = createMermaid();
-      await withPlugin.registerExternalDiagrams([mockHtmlLabels]);
+      await withPlugin.registerPlugins([mockHtmlLabels]);
       const ok = await withPlugin.render('html-2', src);
       expect(byCode(ok.warnings, 'HTML_NOT_RENDERED')).toEqual([]);
 
       // Lazy HTML labels extension (even when disabled via needs() => false) matches eager
       // htmlLabels by claiming 'html-labels' and emitting zero HTML_NOT_RENDERED warnings.
       const withLazyClaim = createMermaid();
-      await withLazyClaim.registerExternalDiagrams([
+      await withLazyClaim.registerPlugins([
         {
           id: 'lazy-html-labels',
           claims: ['html-labels'],
@@ -118,7 +118,7 @@ describe('v12 upgrade warnings (#1719)', () => {
     expect(byCode((await imgOn.render('img-2', src)).warnings, 'HTML_NOT_RENDERED')).toEqual([]);
 
     const withPlugin = createMermaid();
-    await withPlugin.registerExternalDiagrams([mockHtmlLabels]);
+    await withPlugin.registerPlugins([mockHtmlLabels]);
     expect(byCode((await withPlugin.render('img-3', src)).warnings, 'HTML_NOT_RENDERED')).toEqual(
       []
     );
@@ -133,7 +133,7 @@ describe('v12 upgrade warnings (#1719)', () => {
     expect(warnings[0]?.message).toMatch(/migration guide/i);
 
     const withPlugin = createMermaid();
-    await withPlugin.registerExternalDiagrams([mockMath]);
+    await withPlugin.registerPlugins([mockMath]);
     expect(byCode((await withPlugin.render('math-2', src)).warnings, 'MATH_NOT_RENDERED')).toEqual(
       []
     );
@@ -156,7 +156,7 @@ describe('v12 upgrade warnings (#1719)', () => {
     expect(glyphWarnings[0]?.message).toMatch(/migration guide/i);
 
     const withPlugin = createMermaid();
-    await withPlugin.registerExternalDiagrams([mockIcons]);
+    await withPlugin.registerPlugins([mockIcons]);
     expect(
       byCode((await withPlugin.render('icon-3', labelSrc)).warnings, 'ICON_NOT_RENDERED')
     ).toEqual([]);
@@ -181,7 +181,7 @@ describe('v12 upgrade warnings (#1719)', () => {
       ],
     };
     const m = createMermaid();
-    await m.registerExternalDiagrams([failingIcons]);
+    await m.registerPlugins([failingIcons]);
     const r = await m.render('icon-pack', 'flowchart LR\n  A["fa:fa-car"]');
     expect(byCode(r.warnings, 'ICON_NOT_RENDERED')).toEqual([
       { code: 'ICON_NOT_RENDERED', message: 'Missing pack "fa".' },
