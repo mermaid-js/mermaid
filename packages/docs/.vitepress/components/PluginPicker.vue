@@ -18,6 +18,7 @@ import { useData } from 'vitepress';
 import { useResizeObserver } from '@vueuse/core';
 import { diagramData } from '@mermaid-js/examples';
 import DiagramThumbnail, { popularDiagrams } from '../theme/DiagramThumbnail.vue';
+import { data as measuredSizes } from '../bundleSizes.data.js';
 import { diagrams, features, layouts, type DiagramOption } from './setupOptions.js';
 import { createSnippet, installCommand } from './setupSnippet.js';
 
@@ -40,6 +41,14 @@ Object.assign(samples, {
   er: 'erDiagram\n    USER ||--o{ ORDER : places',
   json: 'json\n{ "service": "api", "version": 13 }',
 });
+const sizeHintOf = (f: (typeof features)[number]) => measuredSizes[f.id]?.sizeHint ?? f.sizeHint;
+const tooltipOf = (f: (typeof features)[number]) => {
+  const m = measuredSizes[f.id];
+  const desc = m?.lazyHint
+    ? f.description.replace(/lazy \d+(?:\.\d)? kB[^)]*/, m.lazyHint)
+    : f.description;
+  return `${desc} · ${sizeHintOf(f)}`;
+};
 const featureStyle: Record<string, [string, string]> = {
   icons: ['shape-outline', 'Icon packs for nodes and labels'],
   math: ['sigma', 'Render mathematical expressions'],
@@ -481,7 +490,7 @@ async function copy(s: string, id: number) {
                   :aria-pressed="max || enabled.includes(f.id)"
                   :disabled="max"
                   @click="toggle(f.id)"
-                  :title="f.description + ' · ' + f.sizeHint"
+                  :title="tooltipOf(f)"
                 >
                   <i
                     :class="['mdi', 'mdi-' + featureStyle[f.id][0], 'feature-icon']"
@@ -494,7 +503,7 @@ async function copy(s: string, id: number) {
                     }}</span>
                   </span>
                   <small v-if="!max"
-                    >{{ f.sizeHint.split(' gz')[0] }}{{ f.id === 'math' ? '*' : '' }}</small
+                    >{{ sizeHintOf(f).split(' gz')[0] }}{{ f.id === 'math' ? '*' : '' }}</small
                   >
                   <span v-if="!max" class="toggle-track" aria-hidden="true"></span>
                   <i v-else aria-hidden="true" class="mdi pick-icon mdi-check"></i>
