@@ -29,13 +29,15 @@ Top-level `initialize()`, `render()`, `run()`, `parse()`, and v12 diagram syntax
 
 | v12 Feature | v13 Package & Registration |
 | :--- | :--- |
-| `layout: 'elk'` *(without the package, `elk` falls back to the built-in `'layered'` layout with an `ELK_NOT_INSTALLED` warning)* | `@mermaid-js/layout-elk` → `mermaid.registerLayoutLoaders(elkLayouts)` |
-| `layout: 'tidy-tree'` | `@mermaid-js/layout-tidy-tree` → `mermaid.registerLayoutLoaders(tidyTreeLayouts)` |
-| `click A callback` / actor menus | `@mermaid-js/plugin-interactions` → `registerExternalDiagrams([interactions])` + `securityLevel: 'loose'` |
-| `fa:fa-car` & icon shapes | `@mermaid-js/plugin-icons` → `registerExternalDiagrams([icons])` + `registerIconPacks([...])` *(page Font Awesome CSS no longer applies)* |
-| `` `$$…$$` `` math | `@mermaid-js/plugin-math` → `registerExternalDiagrams([math])` *(SVG paths, no KaTeX CSS)* |
-| `handDrawn: true` / `look: 'handDrawn'` | `@mermaid-js/plugin-hand-drawn` → `registerExternalDiagrams([handDrawn])` |
-| `htmlLabels: true` | `@mermaid-js/plugin-html-labels` → `registerExternalDiagrams([htmlLabels])` |
+| `layout: 'elk'` *(without the package, `elk` falls back to the built-in `'layered'` layout with an `ELK_NOT_INSTALLED` warning)* | `@mermaid-js/layout-elk` → `mermaid.registerPlugins([elkLayouts])` *(or `registerLayoutLoaders(elkLayouts)`)* |
+| `layout: 'tidy-tree'` | `@mermaid-js/layout-tidy-tree` → `mermaid.registerPlugins([tidyTreeLayouts])` *(or `registerLayoutLoaders(tidyTreeLayouts)`)* |
+| `click A callback` / actor menus | `@mermaid-js/plugin-interactions` → `mermaid.registerPlugins([interactions])` + `securityLevel: 'loose'` |
+| `fa:fa-car` & icon shapes | `@mermaid-js/plugin-icons` → `mermaid.registerPlugins([icons])` + `registerIconPacks([...])` *(page Font Awesome CSS no longer applies)* |
+| `` `$$…$$` `` math | `@mermaid-js/plugin-math` → `mermaid.registerPlugins([math])` *(SVG paths, no KaTeX CSS)* |
+| `handDrawn: true` / `look: 'handDrawn'` | `@mermaid-js/plugin-hand-drawn` → `mermaid.registerPlugins([handDrawn])` |
+| `htmlLabels: true` | `@mermaid-js/plugin-html-labels` → `mermaid.registerPlugins([htmlLabels])` |
+
+`mermaid.registerPlugins([...])` accepts diagrams, extensions, and layout loader arrays together. `registerExternalDiagrams([...])` keeps its v12 diagrams-only contract and throws a `TypeError` if passed an extension or layout.
 
 See **[Plugins & Layouts](./plugins.md)** or generate setup code with the **[Interactive Builder](./usage.md#install)**.
 

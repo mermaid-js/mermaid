@@ -27,7 +27,7 @@ import { icons } from '@mermaid-js/plugin-icons';
 import { interactions } from '@mermaid-js/plugin-interactions';
 import { math } from '@mermaid-js/plugin-math';
 
-await mermaid.registerExternalDiagrams([icons, math, handDrawn, interactions, htmlLabels]);
+await mermaid.registerPlugins([icons, math, handDrawn, interactions, htmlLabels]);
 ```
 
 ### Icons (`@mermaid-js/plugin-icons`) {#icons}
@@ -37,7 +37,7 @@ Register `icons`, then load Iconify JSON packs lazily via `registerIconPacks`:
 ```js
 import { icons } from '@mermaid-js/plugin-icons';
 
-await mermaid.registerExternalDiagrams([icons]);
+await mermaid.registerPlugins([icons]);
 mermaid.registerIconPacks([
   { name: 'fa', loader: () => import('@iconify-json/fa6-solid').then((m) => m.icons) },
   { name: 'logos', loader: () => import('@iconify-json/logos').then((m) => m.icons) },
@@ -78,7 +78,7 @@ import mermaid from 'mermaid';
 import elkLayouts from '@mermaid-js/layout-elk';
 import tidyTreeLayouts from '@mermaid-js/layout-tidy-tree';
 
-mermaid.registerLayoutLoaders([...elkLayouts, ...tidyTreeLayouts]);
+await mermaid.registerPlugins([elkLayouts, tidyTreeLayouts]);
 ```
 
 ```mermaid-example

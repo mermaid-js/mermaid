@@ -171,8 +171,9 @@ Failed `parse()` / `render()` calls throw `MermaidError { code, message, line, c
 | `parse` | `(text: string, opts?: ParseOptions) => Promise<ParseResult \| false>` | Validate syntax and extract metadata (`diagramType`, `config`, `warnings`). |
 | `preload` / `renderSync` | `(req: PreloadRequest) => Promise<void>` / `(text, opts?) => RenderResult \| TextRenderResult` | Preload chunks once for synchronous `renderSync()`. |
 | `createMermaid` | `() => Mermaid` | Create an isolated `mermaid` instance. |
-| `registerExternalDiagrams` | `(plugins, opts?) => Promise<void>` | Register custom diagrams and `@mermaid-js/plugin-*` extensions. |
-| `registerLayoutLoaders` | `(loaders: LayoutLoader[]) => void` | Register layout engines (`elkLayouts`, `tidyTreeLayouts`). |
+| `registerPlugins` | `(plugins, opts?) => Promise<void>` | Register diagrams, `@mermaid-js/plugin-*` extensions, and layout loaders (`elkLayouts`, `tidyTreeLayouts`) in one call. |
+| `registerExternalDiagrams` | `(diagrams, opts?) => Promise<void>` | Register external diagrams only (throws `TypeError` for extensions or layouts; use `registerPlugins` instead). |
+| `registerLayoutLoaders` | `(loaders: LayoutLoader[]) => void` | Register layout engines synchronously (`elkLayouts`, `tidyTreeLayouts`). |
 | `registerIconPacks` | `(packs: IconLoader[]) => void` | Supply Iconify JSON collections (requires `@mermaid-js/plugin-icons`). |
 | `detectType` / `supportsFormat` | `(text: string, config?) => string` / `(type, format) => boolean` | Detect the diagram type id or check `'svg'` / `'ascii'` support. |
 | `renderErrorSvg` | `(error: MermaidError) => string` | Render a `MermaidError` as an inert diagnostic SVG card. |

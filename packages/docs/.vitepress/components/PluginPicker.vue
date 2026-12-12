@@ -433,8 +433,6 @@ function applyPreset(preset: 'default' | 'v12-parity' | 'docs-math' | 'slim-flow
 }
 
 const activePlugins = computed(() => PLUGINS.filter((p) => selectedPlugins.value.has(p.id)));
-const activeExtensions = computed(() => activePlugins.value.filter((p) => p.kind === 'extension'));
-const activeLayouts = computed(() => activePlugins.value.filter((p) => p.kind === 'layout'));
 const activeDiagrams = computed(() => DIAGRAMS.filter((d) => selectedDiagrams.value.has(d.id)));
 
 const hasIcons = computed(() => selectedPlugins.value.has('icons'));
@@ -546,17 +544,9 @@ const tsSnippet = computed(() => {
   if (autoloadEnabled.value) {
     lines.push('// Auto-registers all Mermaid plugins & layouts declared in package.json:');
     lines.push('await autoload(mermaid);');
-  } else {
-    if (activeExtensions.value.length > 0) {
-      const syms = activeExtensions.value.map((p) => p.symbol).join(', ');
-      lines.push(`await ${instanceName}.registerExternalDiagrams([${syms}]);`);
-    }
-    if (activeLayouts.value.length === 1) {
-      lines.push(`${instanceName}.registerLayoutLoaders(${activeLayouts.value[0]!.symbol});`);
-    } else if (activeLayouts.value.length > 1) {
-      const spread = activeLayouts.value.map((p) => `...${p.symbol}`).join(', ');
-      lines.push(`${instanceName}.registerLayoutLoaders([${spread}]);`);
-    }
+  } else if (activePlugins.value.length > 0) {
+    const syms = activePlugins.value.map((p) => p.symbol).join(', ');
+    lines.push(`await ${instanceName}.registerPlugins([${syms}]);`);
   }
 
   if (hasIcons.value) {

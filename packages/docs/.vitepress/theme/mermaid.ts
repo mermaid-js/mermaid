@@ -8,8 +8,15 @@ import { interactions } from '@mermaid-js/plugin-interactions';
 import { math } from '@mermaid-js/plugin-math';
 
 const init = (async () => {
-  await mermaid.registerExternalDiagrams([handDrawn, htmlLabels, icons, interactions, math]);
-  mermaid.registerLayoutLoaders([...elkLayouts, ...tidyTreeLayouts]);
+  await mermaid.registerPlugins([
+    handDrawn,
+    htmlLabels,
+    icons,
+    interactions,
+    math,
+    elkLayouts,
+    tidyTreeLayouts,
+  ]);
   mermaid.registerIconPacks([
     {
       name: 'fa',

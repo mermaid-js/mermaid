@@ -11,18 +11,7 @@
  * mode, where the page picks the theme and so has to pick each one's dark counterpart;
  * `exampleConfig.spec.ts` checks this against the schema so it cannot drift.
  */
-export const COLOR_THEME_DIAGRAMS = [
-  'agentflow',
-  'flowchart',
-  'swimlane',
-  'class',
-  'er',
-  'requirement',
-  'sequence',
-  'state',
-  'usecase',
-  'venn',
-] as const;
+export const COLOR_THEME_DIAGRAMS = [] as const;
 
 /**
  * The diagram type keyword a source starts with, skipping optional YAML frontmatter and

@@ -380,7 +380,7 @@ onMounted(async () => {
   });
 
   const pgMermaid = createMermaid();
-  await pgMermaid.registerExternalDiagrams([interactions]);
+  await pgMermaid.registerPlugins([interactions]);
 
   let renderSeq = 0;
   runPlayground = async () => {
@@ -447,7 +447,7 @@ onMounted(async () => {
 
   // 4A: Click-to-fold JSON / YAML
   const foldMermaid = createMermaid();
-  await foldMermaid.registerExternalDiagrams([interactions]);
+  await foldMermaid.registerPlugins([interactions]);
   foldLiveSource.value = FOLD_SOURCES[foldFormat.value];
   let foldSeq = 0;
   const drawFold = async (text: string) => {

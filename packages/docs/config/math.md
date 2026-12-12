@@ -21,7 +21,7 @@ npm install mermaid @mermaid-js/plugin-math
 import mermaid from 'mermaid';
 import { math } from '@mermaid-js/plugin-math';
 
-await mermaid.registerExternalDiagrams([math]);
+await mermaid.registerPlugins([math]);
 mermaid.initialize({ startOnLoad: false });
 ```
 

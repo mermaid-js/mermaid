@@ -111,7 +111,7 @@ const { svg } = await mermaid.render('diagram-1', 'flowchart LR\n  A --> B');
 const { svg: seqSvg } = await mermaid.render('diagram-2', 'sequenceDiagram\n  Alice->>Bob: Hi');
 ```
 
-Every first-party diagram type is still detected in v12 order; rendering a type that was not passed to `createMermaid` rejects with `MermaidError` (`code: 'UNSUPPORTED_DIAGRAM'`). You can also register optional layout engines or plugins on your instance with `mermaid.registerLayoutLoaders(...)` and `mermaid.registerExternalDiagrams(...)`.
+Every first-party diagram type is still detected in v12 order; rendering a type that was not passed to `createMermaid` rejects with `MermaidError` (`code: 'UNSUPPORTED_DIAGRAM'`). You can also register optional layout engines, diagrams, or plugins on your instance with `mermaid.registerPlugins(...)`.
 
 ```note
 If you already depend on `mermaid`, the `mermaid/slim` subpath re-exports `@mermaid-js/mermaid-base` with the same `createMermaid({ diagrams })` API.
