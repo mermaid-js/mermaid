@@ -175,6 +175,18 @@ describe('swimlane DDLT regressions', () => {
     expect(runsInside).toEqual([]);
   });
 
+  // "n7 --> n3" ran up to a rail above n7, over and down again, only to part from a line 3 px
+  // beside it. It now moves over by the shortest way: out of n7, down beside it, back into n3.
+  it('#684: n7 --> n3 of route-jog takes two bends, not a hook up and over', () => {
+    const { model, issues } = layOut('regressions/route-jog');
+    expect(issues.map((i) => i.message)).toEqual([]);
+    const points = model.edges.get('L_n7_n3_0')!.points;
+    const up = points.slice(1).some((p, i) => p.x === points[i]!.x && p.y < points[i]!.y);
+    const down = points.slice(1).some((p, i) => p.x === points[i]!.x && p.y > points[i]!.y);
+    expect(points).toHaveLength(4);
+    expect(up && down).toBe(false);
+  });
+
   // mermaid-js/mermaid#8770: ids are ordered by code unit, so the layout is the same for a reader
   // of any language. A stand-in for each locale's `localeCompare` lays the fixture out as that
   // reader would have seen it, were the engine to ask the host.
