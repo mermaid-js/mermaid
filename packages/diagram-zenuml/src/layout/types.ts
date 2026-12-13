@@ -81,6 +81,8 @@ export interface MessageLayout {
   readonly dashed: boolean;
   readonly arrowHead: 'filled' | 'open';
   readonly sequenceNumber?: number;
+  /** Position and formatted reference of the visible SVG badge. */
+  readonly sequenceBadge?: { readonly box: MeasuredLabel; readonly rect: Rect };
   /** True when emitted automatically for an assignment call with no explicit `return`. */
   readonly implicitReturn?: boolean;
 }

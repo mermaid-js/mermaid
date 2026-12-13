@@ -3,7 +3,13 @@
  * Branches only on `glyphBand > 0` (from `zenumlGlyphBand`), never on theme name or `look`.
  */
 import type { RenderContext } from '@mermaid-js/core';
-import type { Attrs, Paint, PathData, SvgWriter } from '@mermaid-js/core/svg';
+import {
+  translate,
+  type Attrs,
+  type Paint,
+  type PathData,
+  type SvgWriter,
+} from '@mermaid-js/core/svg';
 import { GLYPH_KINDS, type ParticipantLayout, type ZenumlMetrics } from '../layout/index.ts';
 import type { ZenumlParticipantKind } from '../model.ts';
 import { resolveAuthorColor, type ZenumlPaints } from './paint.ts';
@@ -17,7 +23,7 @@ export interface ParticipantSymbolScene {
   readonly warn: RenderContext['warn'];
 }
 
-const FIGURE_STROKE = 1.75;
+const FIGURE_STROKE = 1;
 const STACK_OFFSET = 5;
 
 function boxFill(s: ParticipantSymbolScene): Paint {
@@ -38,7 +44,6 @@ function figureAttrs(s: ParticipantSymbolScene): Attrs {
     fill: boxFill(s),
     stroke: s.paint.actor.stroke,
     'stroke-width': FIGURE_STROKE,
-    filter: s.paint.shadow,
   };
 }
 
@@ -50,25 +55,24 @@ function glyphBandHeight(s: ParticipantSymbolScene): number {
 }
 
 function drawParticipantBox(s: ParticipantSymbolScene): void {
-  const { w, p, y, paint } = s;
-  const r = paint.actor.radius;
+  const { w, p, y } = s;
+  const r = s.paint.actor.radius;
   w.leaf('rect', {
     ...boxAttrs(s),
-    x: p.x,
-    y,
-    width: p.width,
-    height: p.height,
+    x: p.x + 0.5,
+    y: y + 0.5,
+    width: Math.max(0, p.width - 1),
+    height: Math.max(0, p.height - 1),
     rx: r,
     ry: r,
-    filter: paint.shadow,
   });
 }
 
 function drawCollections(s: ParticipantSymbolScene): void {
-  const { w, p, y, paint } = s;
-  const r = paint.actor.radius;
+  const { w, p, y } = s;
+  const r = s.paint.actor.radius;
   const h = Math.max(12, p.height - STACK_OFFSET);
-  w.open('g', { filter: paint.shadow });
+  w.open('g');
   w.leaf('rect', {
     ...boxAttrs(s),
     x: p.x + STACK_OFFSET,
@@ -90,12 +94,8 @@ function drawCollections(s: ParticipantSymbolScene): void {
   w.close();
 }
 
-function withFigureGroup(
-  s: ParticipantSymbolScene,
-  draw: () => void,
-  filter = s.paint.shadow
-): void {
-  s.w.open('g', { ...figureAttrs(s), filter });
+function withFigureGroup(s: ParticipantSymbolScene, draw: () => void): void {
+  s.w.open('g', figureAttrs(s));
   draw();
   s.w.close();
 }
@@ -129,7 +129,7 @@ function queueCapPath(w: SvgWriter, g: QueueGeom): PathData {
 }
 
 function drawQueue(s: ParticipantSymbolScene): void {
-  const { w, p, y, paint } = s;
+  const { w, p, y } = s;
   const rx = Math.min(10, p.width / 6);
   const g: QueueGeom = {
     left: p.x + rx,
@@ -139,14 +139,14 @@ function drawQueue(s: ParticipantSymbolScene): void {
     rx,
     ry: p.height / 2,
   };
-  w.open('g', { ...boxAttrs(s), filter: paint.shadow });
+  w.open('g', boxAttrs(s));
   w.leaf('path', { d: queueShellPath(w, g) });
   w.leaf('path', { d: queueCapPath(w, g) });
   w.close();
 }
 
 function drawDatabase(s: ParticipantSymbolScene): void {
-  const { w, p, y, paint } = s;
+  const { w, p, y } = s;
   const band = glyphBandHeight(s);
   const cylW = Math.min(44, p.width * 0.5);
   const rx = cylW / 2;
@@ -165,7 +165,7 @@ function drawDatabase(s: ParticipantSymbolScene): void {
     .arcTo(rx, ry, 0, false, false, x1, botY)
     .lineTo(x1, topY)
     .done();
-  w.leaf('path', { ...boxAttrs(s), d, filter: paint.shadow });
+  w.leaf('path', { ...boxAttrs(s), d });
 }
 
 function drawActor(s: ParticipantSymbolScene): void {
@@ -180,7 +180,7 @@ function drawActor(s: ParticipantSymbolScene): void {
   const footY = y + band - 2;
   const armSpan = headR * 1.8;
   const legSpan = headR * 1.4;
-  w.open('g', { ...figureAttrs(s), filter: undefined });
+  w.open('g', figureAttrs(s));
   w.leaf('circle', { cx, cy: headCy, r: headR });
   w.leaf('line', { x1: cx, y1: neckY, x2: cx, y2: hipY });
   w.leaf('line', { x1: cx - armSpan, y1: armY, x2: cx + armSpan, y2: armY });
@@ -231,18 +231,18 @@ function drawEntity(s: ParticipantSymbolScene): void {
 }
 
 function drawStarter(s: ParticipantSymbolScene): void {
-  const { w, p, y, paint, m } = s;
-  const cx = p.centerX;
-  const cy = p.isImplicitStarter ? y + p.height / 2 : y + glyphBandHeight(s) / 2;
-  const r = m.starterRadius;
-  w.leaf('circle', {
-    class: 'zenuml-starter',
-    cx,
-    cy,
-    r,
-    fill: paint.starter,
-    stroke: paint.starter,
-  });
+  drawParticipantBox(s);
+  if (!s.p.isImplicitStarter) return;
+  const { w, p, y, paint } = s;
+  const x = p.centerX;
+  const top = y + 8;
+  w.open('g', { class: 'zenuml-starter', fill: 'none', stroke: paint.starter, 'stroke-width': 1 });
+  w.leaf('circle', { cx: x, cy: top + 4, r: 4 });
+  w.leaf('line', { x1: x - 5, y1: top + 11, x2: x + 5, y2: top + 11 });
+  w.leaf('line', { x1: x, y1: top + 8, x2: x, y2: top + 19 });
+  w.leaf('line', { x1: x, y1: top + 19, x2: x - 5, y2: top + 23 });
+  w.leaf('line', { x1: x, y1: top + 19, x2: x + 5, y2: top + 23 });
+  w.close();
 }
 
 const SHAPE_DRAWERS: Readonly<Record<ZenumlParticipantKind, (s: ParticipantSymbolScene) => void>> =
@@ -273,8 +273,7 @@ function participantLabelItems(p: ParticipantLayout): LabelItem[] {
 }
 
 function labelStackStartY(s: ParticipantSymbolScene, totalH: number): number {
-  const { p, y, m } = s;
-  if (GLYPH_KINDS.has(p.kind)) return y + glyphBandHeight(s) + m.glyphLabelGap;
+  const { p, y } = s;
   if (p.kind === 'collections') {
     const boxH = Math.max(12, p.height - STACK_OFFSET);
     return y + STACK_OFFSET + (boxH - totalH) / 2;
@@ -286,7 +285,10 @@ function drawParticipantLabels(s: ParticipantSymbolScene): void {
   const { w, p, paint, m } = s;
   if (p.isImplicitStarter) return;
 
-  const cx = p.kind === 'collections' ? p.x + (p.width - STACK_OFFSET) / 2 : p.centerX;
+  const cx =
+    p.kind === 'collections'
+      ? p.x + (p.width - STACK_OFFSET) / 2
+      : p.centerX + (GLYPH_KINDS.has(p.kind) ? (glyphBandHeight(s) + 4) / 2 : 0);
   const items = participantLabelItems(p);
   const totalH =
     items.reduce((sum, item) => sum + item.box.height, 0) +
@@ -298,7 +300,7 @@ function drawParticipantLabels(s: ParticipantSymbolScene): void {
       class: item.small ? 'zenuml-actor-meta' : 'zenuml-actor-label',
       'data-id': p.id,
       fill: paint.actor.text,
-      'font-weight': item.small ? 'normal' : 'bold',
+      'font-weight': 'normal',
     });
     cursorY += item.box.height + m.participantLineGap;
   }
@@ -314,7 +316,22 @@ export function drawParticipantSymbol(
     class: `zenuml-participant-box zenuml-participant-${position} zenuml-kind-${p.kind}`,
     'data-id': p.id,
   });
-  SHAPE_DRAWERS[p.kind](scene);
+  if (GLYPH_KINDS.has(p.kind)) {
+    drawParticipantBox(scene);
+    const band = glyphBandHeight(scene);
+    w.open('g', {
+      class: 'zenuml-participant-icon',
+      transform: translate(p.x + 4, scene.y + (p.height - band) / 2),
+    });
+    SHAPE_DRAWERS[p.kind]({
+      ...scene,
+      y: 0,
+      p: { ...p, x: 0, centerX: band / 2, width: band, height: band },
+    });
+    w.close();
+  } else {
+    SHAPE_DRAWERS[p.kind](scene);
+  }
   drawParticipantLabels(scene);
   w.close();
 }

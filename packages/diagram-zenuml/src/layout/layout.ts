@@ -6,7 +6,12 @@ import { RectUnion } from '@mermaid-js/shared/layout';
 import type { ZenumlModel } from '../model.ts';
 import { layoutColumns, type MeasuredColumn } from './columns.ts';
 import { measureText, snap, zenumlFonts, type ZenumlLayoutContext } from './measure.ts';
-import { zenumlMetrics, type ZenumlMetrics } from './metrics.ts';
+import {
+  CORE_FRAME_HEADER,
+  CORE_PARTICIPANT_INSET_TOP,
+  zenumlMetrics,
+  type ZenumlMetrics,
+} from './metrics.ts';
 import { layoutRows } from './rows.ts';
 import type {
   DividerLayout,
@@ -150,6 +155,7 @@ function addMessageExtents(
   messages: ReturnType<typeof layoutRows>['messages']
 ): void {
   for (const msg of messages) {
+    if (msg.sequenceBadge) box.add(msg.sequenceBadge.rect);
     const right = Math.max(msg.fromX, msg.toX, msg.selfLoop?.right ?? -Infinity);
     const left = Math.min(msg.fromX, msg.toX);
     const bottom = msg.selfLoop?.bottom ?? msg.y;
@@ -209,15 +215,18 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
   const titleBand = titleBox ? snap(titleBox.height + m.titleGapY, m.cells) : 0;
 
   const cols = layoutColumns(model, fonts, m, ctx);
-  const groupTopY = titleBand;
-  const headerTopY = groupTopY + cols.groupHeaderHeight;
+  const headerTopY = m.cells
+    ? titleBand + cols.groupHeaderHeight
+    : CORE_FRAME_HEADER + CORE_PARTICIPANT_INSET_TOP;
+  const groupTopY = m.cells ? titleBand : headerTopY - cols.groupHeaderHeight;
   const rowsStartY = headerTopY + cols.headerHeight + m.firstRowGap;
 
   const rows = layoutRows(model.statements, cols, fonts, m, ctx, rowsStartY);
 
   const hasContent = cols.columns.length > 0 || model.statements.length > 0;
+  const lifelineEnd = m.cells ? rows.endY : rows.endY + (model.statements.length > 0 ? 39.5 : 0);
   const lifelineBottomY = hasContent
-    ? snap(Math.max(rows.endY, headerTopY + cols.headerHeight + m.footerGapY), m.cells)
+    ? snap(Math.max(lifelineEnd, headerTopY + cols.headerHeight + m.footerGapY), m.cells)
     : m.emptyHeight;
 
   const participants = buildParticipants(cols.columns, rows.createdY, headerTopY, lifelineBottomY);
@@ -234,15 +243,18 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
 
   let title: TitleLayout | undefined;
   if (titleText && titleBox) {
-    const cx = contentRect.x + contentRect.width / 2;
-    const cy = titleBox.height / 2;
+    const cx = m.cells
+      ? contentRect.x + contentRect.width / 2
+      : contentRect.x + titleBox.width / 2 - m.diagramMarginX + 5;
+    const cy = m.cells ? titleBox.height / 2 : (CORE_FRAME_HEADER - 0.5) / 2;
     title = { text: titleText, box: titleBox, x: cx, y: cy };
-    rawExtent.add({
-      x: cx - titleBox.width / 2,
-      y: cy - titleBox.height / 2,
-      width: titleBox.width,
-      height: titleBox.height,
-    });
+    if (m.cells)
+      rawExtent.add({
+        x: cx - titleBox.width / 2,
+        y: cy - titleBox.height / 2,
+        width: titleBox.width,
+        height: titleBox.height,
+      });
   }
 
   for (const d of dividers) {
@@ -253,9 +265,17 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
 
   const bounds: Rect = {
     x: Math.floor(finalRect.x - m.diagramMarginX),
-    y: Math.floor(finalRect.y - m.diagramMarginY),
-    width: Math.max(1, Math.ceil(finalRect.width + 2 * m.diagramMarginX)),
-    height: Math.max(1, Math.ceil(finalRect.height + 2 * m.diagramMarginY)),
+    y: m.cells ? Math.floor(finalRect.y - m.diagramMarginY) : 0,
+    width: Math.max(
+      1,
+      Math.ceil(Math.max(finalRect.width, 1, (titleBox?.width ?? 0) + 10) + 2 * m.diagramMarginX)
+    ),
+    height: Math.max(
+      1,
+      Math.ceil(
+        m.cells ? finalRect.height + 2 * m.diagramMarginY : finalRect.y + finalRect.height + 1
+      )
+    ),
   };
 
   return {

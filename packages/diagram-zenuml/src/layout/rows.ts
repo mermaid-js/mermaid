@@ -87,6 +87,7 @@ class RowWalker {
 
   private y: number;
   private seqNo = 0;
+  private sequencePath = '';
   private readonly actStacks = new Map<string, OpenActivation[]>();
   private readonly openFrames: OpenFrame[] = [];
 
@@ -104,10 +105,14 @@ class RowWalker {
     return this.y;
   }
 
-  walk(statements: readonly ZenumlStatement[]): void {
-    for (const stmt of statements) {
+  walk(statements: readonly ZenumlStatement[], offset = 0): void {
+    const parent = this.sequencePath;
+    const prefix = parent ? parent + '.' : '';
+    for (const [index, stmt] of statements.entries()) {
+      this.sequencePath = prefix + (offset + index + 1);
       this.walkOne(stmt);
     }
+    this.sequencePath = parent;
   }
 
   private walkOne(stmt: ZenumlStatement): void {
@@ -177,8 +182,7 @@ class RowWalker {
     if (!col) return undefined;
     const stack = this.actStacks.get(participant) ?? [];
     const depth = stack.length;
-    const x =
-      col.centerX - half(this.m.activationWidth, this.m.cells) + depth * this.m.activationStepX;
+    const x = col.centerX - Math.floor(this.m.activationWidth / 2) + depth * this.m.activationStepX;
     const bar: OpenActivation = { participant, depth, ast, x, startY };
     stack.push(bar);
     this.actStacks.set(participant, stack);
@@ -246,20 +250,39 @@ class RowWalker {
     to: string,
     toCol: MeasuredColumn | undefined,
     ltr: boolean,
+    kind: MessageLayoutKind,
     toBoxEdge?: boolean
   ): number {
     if (toBoxEdge && toCol) return ltr ? toCol.x : toCol.x + toCol.width;
+    if (!this.m.cells && toCol && (kind === 'sync' || kind === 'async')) {
+      const side = Math.floor(this.m.activationWidth / 2);
+      const depth = this.activeDepth(to);
+      const direction = ltr ? -1 : 1;
+      return (
+        toCol.centerX +
+        (kind === 'sync' ? direction * side + depth * side : direction * depth * side)
+      );
+    }
     return this.anchorX(to, ltr ? 'left' : 'right');
   }
 
   private resolveMessageEndpoints(
-    opts: { readonly from: string; readonly to: string; readonly toBoxEdge?: boolean },
+    opts: {
+      readonly from: string;
+      readonly to: string;
+      readonly kind: MessageLayoutKind;
+      readonly toBoxEdge?: boolean;
+    },
     fromCol: MeasuredColumn | undefined,
     toCol: MeasuredColumn | undefined
   ): { readonly fromX: number; readonly toX: number } {
     const ltr = (fromCol?.centerX ?? 0) <= (toCol?.centerX ?? 0);
-    const fromX = this.anchorX(opts.from, ltr ? 'right' : 'left');
-    const toX = this.resolveTargetX(opts.to, toCol, ltr, opts.toBoxEdge);
+    const depth = this.activeDepth(opts.from);
+    const fromX =
+      !this.m.cells && fromCol && depth > 0 && opts.kind !== 'return'
+        ? fromCol.centerX + (depth - (ltr ? 0 : 2)) * this.m.activationStepX
+        : this.anchorX(opts.from, ltr ? 'right' : 'left');
+    const toX = this.resolveTargetX(opts.to, toCol, ltr, opts.kind, opts.toBoxEdge);
     return { fromX, toX };
   }
 
@@ -273,6 +296,7 @@ class RowWalker {
       readonly dashed: boolean;
       readonly arrowHead: 'filled' | 'open';
       readonly implicitReturn?: boolean;
+      readonly returnOrdinal?: number;
     },
     coords: {
       readonly fromX: number;
@@ -285,6 +309,7 @@ class RowWalker {
     labelBox: ReturnType<typeof measureText>,
     sequenceNumber: number | undefined
   ): MessageLayout {
+    const sequenceBadge = this.measureSequenceBadge(coords, opts.returnOrdinal);
     const msg: MessageLayout = {
       kind: opts.kind,
       ast: opts.ast,
@@ -301,10 +326,24 @@ class RowWalker {
       dashed: opts.dashed,
       arrowHead: opts.arrowHead,
       ...(sequenceNumber !== undefined ? { sequenceNumber } : {}),
+      ...(sequenceBadge !== undefined ? { sequenceBadge } : {}),
       ...(opts.implicitReturn ? { implicitReturn: true } : {}),
     };
     this.messages.push(msg);
     return msg;
+  }
+
+  private measureSequenceBadge(
+    coords: Pick<MessageLayout, 'fromX' | 'toX' | 'y' | 'selfLoop'>,
+    returnOrdinal?: number
+  ): MessageLayout['sequenceBadge'] {
+    if (this.m.cells || !this.m.showSequenceNumbers) return undefined;
+    const ref =
+      returnOrdinal === undefined ? this.sequencePath : this.sequencePath + '.' + returnOrdinal;
+    const box = measureText(ref, this.fonts.small, this.ctx);
+    const width = box.width + 8;
+    const right = Math.min(coords.fromX, coords.toX) - 4;
+    return { box, rect: { x: right - width, y: coords.y - 15.5, width, height: 16 } };
   }
 
   private emitMessage(opts: {
@@ -317,6 +356,7 @@ class RowWalker {
     readonly arrowHead: 'filled' | 'open';
     readonly toBoxEdge?: boolean;
     readonly implicitReturn?: boolean;
+    readonly returnOrdinal?: number;
   }): MessageLayout {
     const labelBox = measureText(opts.label, this.fonts.main, this.ctx, Infinity, 'edge');
     const sequenceNumber = this.nextSequenceNumber(opts.implicitReturn);
@@ -328,9 +368,13 @@ class RowWalker {
     const fromCol = this.cols.byId.get(opts.from);
     const toCol = this.cols.byId.get(opts.to);
     const { fromX, toX } = this.resolveMessageEndpoints(opts, fromCol, toCol);
-    const msgY = snap(this.y + labelBox.height + this.m.messageLabelGap, this.m.cells);
-    const labelX = (fromX + toX) / 2;
-    const labelY = msgY - this.m.messageLabelGap - labelBox.height / 2;
+    const labelHeight = this.m.cells ? labelBox.height : 15 * labelBox.lines.length;
+    const msgY = snap(this.y + labelHeight + this.m.messageLabelGap, this.m.cells);
+    const direction = Math.sign(toX - fromX);
+    const labelX = (fromX + toX) / 2 + (this.m.cells ? 0 : 0.5 - direction * 3.5);
+    const labelY = this.m.cells
+      ? msgY - this.m.messageLabelGap - labelBox.height / 2
+      : Math.min(msgY - 2.5 + labelBox.height / 2 - labelBox.baseline, msgY - labelBox.height / 2);
     const msg = this.recordMessage(
       opts,
       { fromX, toX, y: msgY, labelX, labelY },
@@ -356,6 +400,7 @@ class RowWalker {
       readonly dashed: boolean;
       readonly arrowHead: 'filled' | 'open';
       readonly implicitReturn?: boolean;
+      readonly returnOrdinal?: number;
     },
     labelBox: ReturnType<typeof measureText>,
     sequenceNumber: number | undefined
@@ -394,6 +439,7 @@ class RowWalker {
         dashed: true,
         arrowHead: 'open',
         implicitReturn: true,
+        returnOrdinal: stmt.statements.length + 1,
       });
       this.popActivation(bar, retMsg.selfLoop ? retMsg.selfLoop.bottom : retMsg.y);
       return;
@@ -414,7 +460,8 @@ class RowWalker {
   ): void {
     const hasNested = stmt.statements.length > 0;
     const needsBar = alwaysActivate || hasNested || stmt.assignee !== undefined;
-    const bar = needsBar ? this.pushActivation(stmt.to, stmt.ast, barStart) : undefined;
+    const top = !this.m.cells && stmt.kind === 'sync' ? barStart - 1.5 : barStart;
+    const bar = needsBar ? this.pushActivation(stmt.to, stmt.ast, top) : undefined;
     if (hasNested) {
       this.walk(stmt.statements);
     } else if (alwaysActivate || bar) {
@@ -438,7 +485,7 @@ class RowWalker {
   }
 
   private placeCreatedBox(stmt: ZenumlCreateMessage, toCol: MeasuredColumn): number {
-    const label = formatCreateLabel(stmt);
+    const label = formatCreateLabel(stmt, this.m.cells);
     const labelBox = measureText(label, this.fonts.main, this.ctx, Infinity, 'edge');
     const boxTopY = snap(this.y, this.m.cells);
     this.createdY.set(stmt.to, boxTopY);
@@ -487,7 +534,7 @@ class RowWalker {
         ast: stmt.ast,
         from: stmt.from,
         to: stmt.to,
-        label: formatCreateLabel(stmt),
+        label: formatCreateLabel(stmt, this.m.cells),
         dashed: false,
         arrowHead: 'filled',
       });
@@ -573,10 +620,12 @@ class RowWalker {
 
   private walkFragmentSections(stmt: ZenumlFragment): FragmentSectionLayout[] {
     const sections: FragmentSectionLayout[] = [];
+    let offset = 0;
     for (let i = 0; i < stmt.sections.length; i++) {
       const sec = stmt.sections[i]!;
       if (i > 0) sections.push(this.placeFragmentDivider(sec));
-      this.walk(sec.statements);
+      this.walk(sec.statements, offset);
+      offset += sec.statements.length;
     }
     return sections;
   }

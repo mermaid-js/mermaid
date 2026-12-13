@@ -31,16 +31,16 @@ const WEIGHT_BOLD = 700;
 
 /** Derives the font keys used for measuring ZenUML labels in `px` or `cell` mode. */
 export function zenumlFonts(ctx: ZenumlLayoutContext): ZenumlFonts {
-  const family = ctx.theme.value('fontFamily');
+  const family = ctx.theme.value('zenumlFontFamily');
   const baseSize = ctx.units.id === 'cell' ? 1 : ctx.theme.number('fontSize');
   const size = Number.isFinite(baseSize) && baseSize > 0 ? baseSize : 14;
   const smallSize = ctx.units.id === 'cell' ? 1 : Math.max(11, Math.round(size * 0.85));
-  const titleSize = ctx.units.id === 'cell' ? 1 : Math.round(size * 1.25);
+  const titleSize = ctx.units.id === 'cell' ? 1 : size;
   return {
-    main: { family, size, weight: WEIGHT_NORMAL },
+    main: { family, size: ctx.units.id === 'cell' ? size : size + 1, weight: WEIGHT_NORMAL },
     small: { family, size: smallSize, weight: WEIGHT_NORMAL },
-    bold: { family, size, weight: WEIGHT_BOLD },
-    title: { family, size: titleSize, weight: WEIGHT_BOLD },
+    bold: { family, size, weight: ctx.units.id === 'cell' ? WEIGHT_BOLD : WEIGHT_NORMAL },
+    title: { family, size: titleSize, weight: WEIGHT_NORMAL },
   };
 }
 
@@ -70,8 +70,9 @@ export function formatSyncLabel(stmt: ZenumlSyncMessage): string {
 }
 
 /** Formats a creation call label as `new Type(args)`; an assigned creation's target is `name:Type`. */
-export function formatCreateLabel(stmt: ZenumlCreateMessage): string {
+export function formatCreateLabel(stmt: ZenumlCreateMessage, cells = true): string {
   const args = stmt.args ?? '';
+  if (!cells) return `«${args || 'create'}»`;
   const type = stmt.assignee === undefined ? stmt.to : stmt.to.slice(stmt.assignee.length + 1);
   return `new ${type}(${args})`;
 }

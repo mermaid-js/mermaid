@@ -36,5 +36,5 @@ built into `mermaid` and loaded lazily on first use:
   participants. Mermaid draws `worker = new [rocket] Worker()` as a creation with a 🚀 lifeline
   named `worker:Worker`; ZenUML 4.17.0 draws a self call for that form.
 - **Config.** The `zenuml` config section accepts `useMaxWidth` (default `true`), `mirrorActors`
-  (default `false`), `actorMargin` (default `50`, minimum `10`), `showSequenceNumbers`
+  (default `false`), `actorMargin` (default `20`, minimum `10`), `showSequenceNumbers`
   (default `false`) and `markdownAlwaysOn`.

@@ -86,7 +86,7 @@ describe('emoji', () => {
     ]);
     expect(layout.messages.find((m) => m.kind === 'create')).toMatchObject({
       to: 'worker:Worker',
-      label: 'new Worker()',
+      label: '«create»',
     });
   });
 

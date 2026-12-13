@@ -4,7 +4,8 @@
  * comments, messages, participants (top and optional mirrored bottom), and title.
  */
 import type { RenderContext } from '@mermaid-js/core';
-import type { SvgWriter } from '@mermaid-js/core/svg';
+import { translate, type SvgWriter } from '@mermaid-js/core/svg';
+import { CORE_FRAME_HEADER } from '../layout/metrics.ts';
 import { centreX, centreY, openSvgRoot } from '@mermaid-js/shared/svg/document';
 import {
   zenumlMetrics,
@@ -33,8 +34,8 @@ interface Scene {
   readonly m: ZenumlMetrics;
 }
 
-const LIFELINE_STROKE = 1.25;
-const FRAME_STROKE = 1.5;
+const LIFELINE_STROKE = 1;
+const FRAME_STROKE = 1;
 const TAB_CUT = 7;
 
 function drawGroups(scene: Scene): void {
@@ -62,19 +63,20 @@ function drawGroup(
     y: g.rect.y,
     width: g.rect.width,
     height: g.rect.height,
-    rx: paint.actor.radius,
-    ry: paint.actor.radius,
+    rx: 3,
+    ry: 3,
     fill,
     'fill-opacity': 0.35,
     stroke: gp.stroke,
-    'stroke-width': 1.25,
+    'stroke-width': 1,
+    'stroke-dasharray': paint.dash.fragment,
   });
   if (g.labelBox) {
     w.label(g.labelBox, centreX(g.rect), g.rect.y + m.groupPadTop + g.labelBox.height / 2, {
       class: 'zenuml-group-label',
       'data-id': g.id,
       fill: gp.text,
-      'font-weight': 'bold',
+      'font-weight': 'normal',
     });
   }
   w.close();
@@ -89,13 +91,14 @@ function drawLifelines(scene: Scene): void {
     w.leaf('line', {
       class: 'zenuml-lifeline',
       'data-id': p.id,
-      x1: p.centerX,
+      x1: p.centerX + 0.5,
       y1: p.lifelineTopY,
-      x2: p.centerX,
+      x2: p.centerX + 0.5,
       y2: p.bottomY,
       stroke: paint.lifeline,
       'stroke-width': LIFELINE_STROKE,
       'stroke-dasharray': paint.dash.lifeline,
+      'stroke-dashoffset': 5,
     });
   }
   w.close();
@@ -110,12 +113,12 @@ function drawActivations(scene: Scene): void {
       class: `zenuml-activation zenuml-activation-${act.depth % 3}`,
       'data-id': act.ast,
       'data-ast': act.ast,
-      x: act.rect.x,
-      y: act.rect.y,
-      width: act.rect.width,
-      height: act.rect.height,
-      rx: 2,
-      ry: 2,
+      x: act.rect.x + 0.5,
+      y: act.rect.y + 0.5,
+      width: Math.max(0, act.rect.width - 1),
+      height: Math.max(0, act.rect.height - 1),
+      rx: 1.5,
+      ry: 1.5,
       fill: paint.activation.fill,
       stroke: paint.activation.stroke,
       'stroke-width': 1,
@@ -177,7 +180,7 @@ function drawFragment(scene: Scene, f: FragmentLayout): void {
     class: 'zenuml-fragment-tab-label',
     'data-id': f.ast,
     fill: paint.fragment.text,
-    'font-weight': 'bold',
+    'font-weight': 'normal',
   });
   if (f.guardBox && f.guardX !== undefined && f.guardY !== undefined) {
     w.label(f.guardBox, f.guardX, f.guardY, {
@@ -236,14 +239,13 @@ function drawRefs(scene: Scene): void {
       fill: paint.fragment.fill,
       stroke: paint.fragment.border,
       'stroke-width': FRAME_STROKE,
-      filter: paint.shadow,
     });
     drawTabPolygon(w, r.tabRect.x, r.tabRect.y, r.tabRect.width, r.tabRect.height, paint);
     w.label(r.tabBox, centreX(r.tabRect), centreY(r.tabRect), {
       class: 'zenuml-ref-tab-label',
       'data-id': r.ast,
       fill: paint.fragment.text,
-      'font-weight': 'bold',
+      'font-weight': 'normal',
     });
     w.label(
       r.labelBox,
@@ -273,7 +275,7 @@ function drawDividers(scene: Scene): void {
       x2: d.x2,
       y2: d.y,
       stroke: paint.divider.border,
-      'stroke-width': 1.5,
+      'stroke-width': 1,
     });
     w.leaf('rect', {
       class: 'zenuml-divider-box',
@@ -290,8 +292,8 @@ function drawDividers(scene: Scene): void {
     w.label(d.labelBox, centreX(d.labelRect), centreY(d.labelRect), {
       class: 'zenuml-divider-label',
       'data-id': d.ast,
-      fill: paint.fragment.text,
-      'font-weight': 'bold',
+      fill: paint.divider.text,
+      'font-weight': 'normal',
     });
     w.close();
   }
@@ -300,28 +302,15 @@ function drawDividers(scene: Scene): void {
 
 function drawComments(scene: Scene): void {
   const { w, layout, paint } = scene;
-  const note = paint.note;
-  if (!note || layout.comments.length === 0) return;
+  if (layout.comments.length === 0) return;
   w.open('g', { class: 'zenuml-comments' });
   for (const c of layout.comments) {
     w.open('g', { class: 'zenuml-comment', 'data-id': c.ast, 'data-ast': c.ast });
-    w.leaf('rect', {
-      class: 'zenuml-comment-box',
-      x: c.rect.x,
-      y: c.rect.y,
-      width: c.rect.width,
-      height: c.rect.height,
-      rx: 3,
-      ry: 3,
-      fill: note.fill,
-      stroke: note.stroke,
-      'stroke-width': 1,
-      filter: paint.shadow,
-    });
     w.label(c.labelBox, centreX(c.rect), centreY(c.rect), {
       class: 'zenuml-comment-text',
       'data-id': c.ast,
-      fill: note.text,
+      fill: paint.comment,
+      opacity: 0.5,
     });
     w.close();
   }
@@ -355,14 +344,56 @@ function drawParticipants(scene: Scene): void {
   w.close();
 }
 
+function drawFrame(scene: Scene): void {
+  const { w, layout, paint } = scene;
+  const { width, height } = layout.bounds;
+  w.leaf('rect', {
+    class: 'zenuml-frame-outline',
+    x: 0,
+    y: 0,
+    width,
+    height,
+    rx: 4,
+    fill: paint.frame.border,
+  });
+  w.leaf('rect', {
+    class: 'zenuml-frame-background',
+    x: 1,
+    y: 1,
+    width: Math.max(0, width - 2),
+    height: Math.max(0, height - 2),
+    rx: 3,
+    fill: paint.frame.fill,
+  });
+  const ruleY = CORE_FRAME_HEADER - 0.5;
+  w.leaf('line', {
+    class: 'zenuml-frame-header',
+    x1: 1,
+    x2: width - 1,
+    y1: ruleY,
+    y2: ruleY,
+    stroke: paint.frame.border,
+    'stroke-width': 1,
+  });
+}
+
 function drawTitle(scene: Scene): void {
   const { w, layout, paint } = scene;
   if (!layout.title || !paint.title) return;
-  w.label(layout.title.box, layout.title.x, layout.title.y, {
-    class: 'zenuml-title',
-    fill: paint.title,
-    'font-weight': 'bold',
-  });
+  const { box, text, y } = layout.title;
+  if (box.lines.length === 1 && box.lines[0]?.length === 1 && box.lines[0][0]?.text === text) {
+    w.open('text', {
+      class: 'zenuml-title',
+      x: 5,
+      y,
+      fill: paint.title,
+      'dominant-baseline': 'central',
+    });
+    w.text(text);
+    w.close();
+  } else {
+    w.label(box, 5 + box.width / 2, y, { class: 'zenuml-title', fill: paint.title });
+  }
 }
 
 /** Writes the complete `<svg>` document for a laid-out ZenUML diagram. */
@@ -378,7 +409,7 @@ export function renderZenuml(
 
   openSvgRoot(w, ctx, {
     name: 'zenuml',
-    viewBox: layout.bounds,
+    viewBox: [0, 0, layout.bounds.width, layout.bounds.height],
     maxWidth: ctx.config.zenuml?.useMaxWidth !== false,
     title: model.accTitle,
     desc: model.accDescr,
@@ -388,6 +419,9 @@ export function renderZenuml(
     },
   });
 
+  drawFrame(scene);
+  drawTitle(scene);
+  w.open('g', { class: 'zenuml-content', transform: translate(-layout.bounds.x, 0) });
   drawGroups(scene);
   drawLifelines(scene);
   drawActivations(scene);
@@ -397,7 +431,6 @@ export function renderZenuml(
   drawComments(scene);
   drawMessages(scene);
   drawParticipants(scene);
-  drawTitle(scene);
-
+  w.close();
   w.close();
 }

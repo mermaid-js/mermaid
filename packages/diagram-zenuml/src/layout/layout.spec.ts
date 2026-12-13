@@ -116,6 +116,16 @@ describe('layoutZenuml', () => {
     expect(cell.layout.participants.map((p) => p.id)).toEqual([IMPLICIT_STARTER, 'A', 'B']);
   });
 
+  it('places a sync arrow at the near edge of its target activation', async () => {
+    const { layout } = await runLayout('zenuml\nA->B.m() {\n  C.n()\n}');
+    const first = layout.messages[0]!;
+    const target = layout.participants.find((participant) => participant.id === 'B')!;
+    const activation = layout.activations.find((item) => item.participant === 'B')!;
+    expect(target.centerX - first.toX).toBe(7);
+    expect(first.toX).toBe(activation.rect.x);
+    expect(first.y - activation.rect.y).toBe(1.5);
+  });
+
   it('lays out implicit assignment returns labelled with the variable name', async () => {
     const src = `zenuml
       @Starter Client
@@ -254,7 +264,7 @@ describe('layoutZenuml', () => {
     expect(layout.bounds.height).toBeGreaterThan(0);
   });
 
-  it('applies glyphBand in redux-color and omits it in classic default theme', async () => {
+  it('uses the Core icon band across the built-in light themes', async () => {
     const src = `zenuml
       @Actor User
       @Database DB
@@ -263,7 +273,7 @@ describe('layoutZenuml', () => {
     const classic = await runLayout(src, { theme: 'default' });
     expect(redux.violations).toEqual([]);
     expect(classic.violations).toEqual([]);
-    expect(redux.layout.participants[0]!.glyphBand).toBe(44);
-    expect(classic.layout.participants[0]!.glyphBand).toBeUndefined();
+    expect(redux.layout.participants[0]!.glyphBand).toBe(24);
+    expect(classic.layout.participants[0]!.glyphBand).toBe(24);
   });
 });

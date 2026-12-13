@@ -10,7 +10,6 @@ import {
   type Attrs,
   type Length,
   type Paint,
-  type SafeFilter,
   type SafeValue,
   type ThemeRef,
 } from '@mermaid-js/core/svg';
@@ -25,11 +24,13 @@ export interface ZenumlPaints {
     readonly radius: number;
     readonly glyphBand: number;
   };
+  readonly frame: { readonly fill: Paint; readonly border: Paint };
   readonly lifeline: Paint;
   readonly starter: Paint;
   readonly message: {
     readonly line: Paint;
     readonly text: Paint;
+    readonly fontSize: number;
   };
   readonly activation: {
     readonly fill: Paint;
@@ -43,19 +44,16 @@ export interface ZenumlPaints {
   readonly divider: {
     readonly fill: Paint;
     readonly border: Paint;
-  };
-  readonly note?: {
-    readonly fill: Paint;
-    readonly stroke: Paint;
     readonly text: Paint;
   };
+  readonly comment: Paint;
+  readonly sequence: Paint;
   readonly group?: {
     readonly fill: Paint;
     readonly stroke: Paint;
     readonly text: Paint;
   };
   readonly title?: Paint;
-  readonly shadow?: SafeFilter | ThemeRef;
   readonly fontFamily: SafeValue | ThemeRef;
   readonly fontSize: Length;
   readonly dash: {
@@ -93,16 +91,16 @@ export function resolveAuthorColor(
  */
 export function paints(ctx: Pick<RenderContext, 'theme'>, layout: ZenumlLayout): ZenumlPaints {
   const { theme } = ctx;
-  const fontFamily = theme.font();
+  const fontFamily = theme.font('zenumlFontFamily');
   const fontSize = theme.length('fontSize');
-  const strokeWidth = theme.length('strokeWidth');
+  const strokeWidth = theme.length('zenumlActorStrokeWidth');
   // Read both geometry tokens explicitly so theme tracking records all 14 ZenUML variables.
   const actorRadius = theme.number('zenumlActorRadius');
   const glyphBand = theme.number('zenumlGlyphBand');
 
   const actor = {
-    fill: theme.color('actorBkg'),
-    stroke: theme.color('actorBorder'),
+    fill: theme.color('zenumlActorBkg'),
+    stroke: theme.color('zenumlActorBorder'),
     strokeWidth,
     text: theme.color('zenumlActorTextColor'),
     radius: Number.isFinite(actorRadius) && actorRadius >= 0 ? actorRadius : 3,
@@ -114,6 +112,7 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, layout: ZenumlLayout):
   const message = {
     line: theme.color('zenumlMessageColor'),
     text: theme.color('zenumlMessageTextColor'),
+    fontSize: theme.number('fontSize') + 1,
   };
   const activation = {
     fill: theme.color('zenumlActivationBkg'),
@@ -127,28 +126,25 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, layout: ZenumlLayout):
   const divider = {
     fill: theme.color('zenumlDividerBkg'),
     border: theme.color('zenumlDividerBorder'),
+    text: theme.color('zenumlDividerTextColor'),
   };
 
-  const note =
-    layout.comments.length > 0
-      ? {
-          fill: theme.color('noteBkgColor'),
-          stroke: theme.color('noteBorderColor'),
-          text: theme.color('noteTextColor'),
-        }
-      : undefined;
-
+  const frame = {
+    fill: theme.color('zenumlFrameBkg'),
+    border: theme.color('zenumlFrameBorder'),
+  };
+  const comment = theme.color('zenumlCommentColor');
+  const sequence = theme.color('zenumlSequenceColor');
   const group =
     layout.groups.length > 0
       ? {
-          fill: theme.color('clusterBkg'),
-          stroke: theme.color('clusterBorder'),
+          fill: 'none' as const,
+          stroke: frame.border,
           text: actor.text,
         }
       : undefined;
 
-  const title = layout.title ? theme.color('titleColor') : undefined;
-  const shadow = theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow');
+  const title = layout.title ? actor.text : undefined;
 
   return {
     actor,
@@ -158,15 +154,17 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, layout: ZenumlLayout):
     activation,
     fragment,
     divider,
-    ...(note ? { note } : {}),
+    frame,
+    comment,
+    sequence,
     ...(group ? { group } : {}),
     ...(title ? { title } : {}),
-    ...(shadow ? { shadow } : {}),
+
     fontFamily,
     fontSize,
     dash: {
-      message: dashPattern('4 4'),
-      lifeline: dashPattern('4 4'),
+      message: dashPattern('6 4'),
+      lifeline: dashPattern('5 5'),
       fragment: dashPattern('3 3'),
       section: dashPattern('4 3'),
     },

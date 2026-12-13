@@ -6,9 +6,9 @@ import type { Attrs, Paint, SvgWriter } from '@mermaid-js/core/svg';
 import type { MessageLayout, ZenumlMetrics } from '../layout/index.ts';
 import type { ZenumlPaints } from './paint.ts';
 
-const MESSAGE_STROKE = 1.5;
-const HEAD_LENGTH = 9;
-const HEAD_HALF_WIDTH = 4.5;
+const MESSAGE_STROKE = 1;
+const HEAD_LENGTH = 5.15;
+const HEAD_HALF_WIDTH = 3.25;
 
 function drawArrowhead(
   w: SvgWriter,
@@ -46,35 +46,23 @@ function drawArrowhead(
   }
 }
 
-function drawSequenceNumber(
-  w: SvgWriter,
-  msg: MessageLayout,
-  paint: ZenumlPaints,
-  m: ZenumlMetrics
-): void {
-  if (msg.sequenceNumber === undefined || m.numberRadius <= 0) return;
-  const dir = msg.selfLoop || msg.toX >= msg.fromX ? 1 : -1;
-  const cx = msg.fromX + dir * m.numberOffsetX;
-  const cy = msg.y;
-  const text = String(msg.sequenceNumber);
-  w.leaf('circle', {
-    class: 'zenuml-seq-num-circle',
-    cx,
-    cy,
-    r: m.numberRadius,
-    fill: paint.message.line,
+function drawSequenceNumber(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaints): void {
+  const badge = msg.sequenceBadge;
+  if (!badge) return;
+  const { rect, box } = badge;
+  const x = rect.x + rect.width / 2;
+  w.leaf('rect', {
+    ...rect,
+    class: 'zenuml-seq-num-badge',
+    rx: 2,
+    fill: paint.sequence,
+    'fill-opacity': 0.1,
   });
-  w.open('text', {
+  w.label(box, x, rect.y + 12 + box.height / 2 - box.baseline, {
     class: 'zenuml-seq-num',
-    x: cx,
-    y: cy + 3.5,
-    'font-size': text.length > 2 ? 9 : 11,
-    'font-weight': 'bold',
-    'text-anchor': 'middle',
-    fill: paint.actor.fill,
+    'font-size': 12,
+    fill: paint.sequence,
   });
-  w.text(text);
-  w.close();
 }
 
 /** Draws a single ZenUML message: label, line/self-loop, inline arrowhead, and optional sequence number. */
@@ -84,12 +72,14 @@ export function drawMessage(
   paint: ZenumlPaints,
   m: ZenumlMetrics
 ): void {
+  const dashed = msg.dashed || msg.kind === 'create';
+  const arrowHead = msg.kind === 'create' ? 'open' : msg.arrowHead;
   const lineAttrs: Attrs = {
-    class: msg.dashed ? 'zenuml-message-line zenuml-message-dashed' : 'zenuml-message-line',
+    class: dashed ? 'zenuml-message-line zenuml-message-dashed' : 'zenuml-message-line',
     fill: 'none',
     stroke: paint.message.line,
     'stroke-width': MESSAGE_STROKE,
-    'stroke-dasharray': msg.dashed ? paint.dash.message : undefined,
+    'stroke-dasharray': dashed ? paint.dash.message : undefined,
   };
 
   w.open('g', {
@@ -103,6 +93,7 @@ export function drawMessage(
       class: 'zenuml-message-label',
       'data-id': msg.ast,
       fill: paint.message.text,
+      'font-size': paint.message.fontSize,
     });
   }
 
@@ -119,21 +110,23 @@ export function drawMessage(
       .lineTo(msg.toX, bottom)
       .done();
     w.leaf('path', { ...lineAttrs, d });
-    drawArrowhead(w, msg.arrowHead, msg.toX, bottom, Math.PI, paint.message.line);
+    drawArrowhead(w, arrowHead, msg.toX, bottom, Math.PI, paint.message.line);
   } else {
     const ltr = msg.toX >= msg.fromX;
-    const trim = msg.arrowHead === 'filled' ? m.arrowGap : 0;
-    const stopX = ltr ? msg.toX - trim : msg.toX + trim;
+    const trim = arrowHead === 'filled' ? m.arrowGap : 0;
+    const startX = msg.fromX + (ltr ? 1 : 0);
+    const tipX = msg.toX + (ltr || msg.kind === 'create' ? 0 : 1);
+    const stopX = ltr ? tipX - trim : tipX + trim;
     w.leaf('line', {
       ...lineAttrs,
-      x1: msg.fromX,
+      x1: startX,
       y1: msg.y,
       x2: stopX,
       y2: msg.y,
     });
-    drawArrowhead(w, msg.arrowHead, msg.toX, msg.y, ltr ? 0 : Math.PI, paint.message.line);
+    drawArrowhead(w, arrowHead, tipX, msg.y - 0.5, ltr ? 0 : Math.PI, paint.message.line);
   }
 
-  drawSequenceNumber(w, msg, paint, m);
+  drawSequenceNumber(w, msg, paint);
   w.close();
 }

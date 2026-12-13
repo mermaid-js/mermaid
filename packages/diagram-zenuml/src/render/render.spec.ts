@@ -53,6 +53,24 @@ const RICH_DIAGRAM = `zenuml
   }`;
 
 describe('renderZenuml', () => {
+  it('paints the native frame and the first participant at the Core dimensions', async () => {
+    const res = await renderZenumlForTest('zenuml\nA->B: ok');
+    expect(res.svg).toContain('viewBox="0 0 222 179"');
+    expect(res.svg).toContain('class="zenuml-frame-header" x1="1" x2="221" y1="33.5" y2="33.5"');
+    expect(res.svg).toMatch(
+      /class="zenuml-actor-box"[^>]*x="0.5" y="62.5" width="79" height="39" rx="3.5"/
+    );
+    expect(res.svg).toMatch(/class="zenuml-lifeline"[^>]*x1="40.5" y1="102"[^>]*stroke-width="1"/);
+  });
+
+  it('keeps the frame and participant border configurable', async () => {
+    const res = await renderZenumlForTest('zenuml\nA->B: ok', {
+      config: { themeVariables: { zenumlFrameBorder: '#316593', zenumlActorStrokeWidth: 2 } },
+    });
+    expect(res.svg).toContain('#316593');
+    expect(res.svg).toContain('--mermaid-zenumlActorStrokeWidth,2px');
+  });
+
   it('renders well-formed inert SVG with valid viewBox, no NaN, and deterministic output', async () => {
     const first = await renderZenumlForTest(BASIC);
     const second = await renderZenumlForTest(BASIC);
@@ -119,7 +137,8 @@ describe('renderZenuml', () => {
     expect(res.svg).not.toContain('width="100%"');
     expect(res.svg).toMatch(/width="[1-9]\d*" height="[1-9]\d*"/);
     expect(res.svg).toContain('zenuml-participant-bottom');
-    expect(res.svg).toContain('zenuml-seq-num-circle');
+    expect(res.svg).toContain('zenuml-seq-num-badge');
+    expect(res.svg).toContain('>1.1.1<');
   });
 
   it.each(['redux-color', 'default', 'dark', 'neo'] as readonly ThemeName[])(

@@ -28,11 +28,11 @@ const LENGTH_VARS = Object.entries(VOCABULARY)
   .map(([name]) => name);
 
 const TEXT_ON_FILL: readonly [text: string, fill: string][] = [
-  ['zenumlActorTextColor', 'actorBkg'],
-  ['zenumlMessageTextColor', 'background'],
+  ['zenumlActorTextColor', 'zenumlActorBkg'],
+  ['zenumlMessageTextColor', 'zenumlFrameBkg'],
   ['zenumlFragmentTextColor', 'zenumlFragmentBkg'],
   ['zenumlFragmentTextColor', 'background'],
-  ['zenumlFragmentTextColor', 'zenumlDividerBkg'],
+  ['zenumlDividerTextColor', 'zenumlDividerBkg'],
 ];
 
 const specs = await Promise.all(THEME_NAMES.map((name) => loadTheme(name)));
@@ -137,21 +137,21 @@ describe('the zenuml theme table', () => {
     expect([
       classicLight.number('zenumlActorRadius'),
       classicLight.number('zenumlGlyphBand'),
-    ]).toEqual([3, 0]);
+    ]).toEqual([3.5, 24]);
 
     const classicDark = at(twelfth('classic', true));
     expect(classicDark.value('zenumlActivationBkg')).not.toBe(classicDark.value('mutedBkg'));
 
     const reduxDark = at(twelfth('redux', true));
     expect([reduxDark.number('zenumlActorRadius'), reduxDark.number('zenumlGlyphBand')]).toEqual([
-      6, 44,
+      3.5, 24,
     ]);
     expect(reduxDark.value('zenumlMessageColor')).toBe('#ffffff');
 
     const neoDark = at(twelfth('neo', true));
     expect([neoDark.number('zenumlActorRadius'), neoDark.number('zenumlGlyphBand')]).toEqual([
-      6, 44,
+      3.5, 24,
     ]);
-    expect(neoDark.value('zenumlMessageColor')).toBe(neoDark.value('textColor'));
+    expect(neoDark.value('zenumlMessageColor')).toBe('#ffffff');
   });
 });

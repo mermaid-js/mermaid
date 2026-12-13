@@ -186,7 +186,7 @@ function participantHeight(
   const glyphHeight = glyphBand ?? m.glyphClassicHeight;
   const height = Math.max(
     m.participantMinHeight,
-    glyphHeight + m.glyphLabelGap + textStackH + m.participantPadY
+    Math.max(glyphHeight, textStackH) + 2 * m.participantPadY
   );
   return {
     height: snap(height, m.cells),
@@ -202,7 +202,9 @@ function measureParticipant(
   ctx: ZenumlLayoutContext
 ): MeasuredColumn {
   const labels = measureParticipantLabels(p, fonts, m, ctx);
-  const width = participantWidth(p, labels.maxTextWidth, m, units);
+  const iconWidth =
+    !m.cells && GLYPH_KINDS.has(p.kind) ? (m.glyphBand || m.glyphClassicHeight) + 4 : 0;
+  const width = participantWidth(p, labels.maxTextWidth + iconWidth, m, units);
   const { height, glyphBand } = participantHeight(p, labels.textStackH, m);
   return {
     id: p.id,
@@ -262,7 +264,7 @@ function collectStatementDemands(
     return;
   }
   if (stmt.kind === 'create') {
-    pushCallDemands(stmt, formatCreateLabel(stmt), fonts, ctx, out);
+    pushCallDemands(stmt, formatCreateLabel(stmt, ctx.units.id === 'cell'), fonts, ctx, out);
     return;
   }
   if (stmt.kind === 'async' || stmt.kind === 'return') {
@@ -340,7 +342,7 @@ function expandGapsForMessages(
   demands: readonly SpanDemand[],
   m: ZenumlMetrics
 ): void {
-  const numExtra = m.showSequenceNumbers ? m.numberRadius * 2 + m.numberOffsetX : 0;
+  const numExtra = m.cells && m.showSequenceNumbers ? m.numberRadius * 2 + m.numberOffsetX : 0;
   for (const d of demands) {
     const fi = indexOf.get(d.from);
     const ti = indexOf.get(d.to);
