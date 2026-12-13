@@ -215,6 +215,9 @@ describe('prepare and renderSync (R-API-2)', () => {
     expect(empty.diagramType).toBe('flowchart-v2');
     expect(empty.warnings.map((w) => w.code)).toEqual(['PLACEHOLDER']);
     assertInert(empty.svg);
+    expect(empty.svg).not.toMatch(/^<svg[^>]* id=/);
+    const named = createMermaid().renderSync(FLOW, { id: 'host', placeholders: true });
+    expect(named.svg).toMatch(/^<svg[^>]* id="host"/);
   });
 
   it('lists a theme that is not loaded yet, and loads it in prepare', async () => {
