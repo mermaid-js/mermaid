@@ -175,6 +175,29 @@ describe('swimlane DDLT regressions', () => {
     expect(runsInside).toEqual([]);
   });
 
+  // mermaid-js/mermaid#8698: "n7 -->|yes| n3" left n7 on a 20 px stub and its label sat on the
+  // first bend. A label keeps a rounded corner's reach off every bend of its edge.
+  it('#684: no label of label-clear-of-bend sits on a bend of its edge', () => {
+    const { graph, model, issues } = layOut('regressions/label-clear-of-bend');
+    expect(issues.map((i) => i.message)).toEqual([]);
+    const labelled = graph.edges.filter((e) => e.label);
+    const tooClose: string[] = [];
+    for (const e of labelled) {
+      const modelEdge = model.edges.get(e.id)!;
+      const label = box({ ...modelEdge.label!, ...e.label! });
+      const { points } = modelEdge;
+      for (let i = 1; i < points.length - 1; i++) {
+        const turns =
+          points[i - 1]!.x !== points[i + 1]!.x && points[i - 1]!.y !== points[i + 1]!.y;
+        const near = gap(points[i]!, points[i]!, label);
+        if (turns && near < EDGE_ROUTING.CORNER_RADIUS)
+          tooClose.push(`${e.id}: label ${near.toFixed(1)} px from the bend at ${i}`);
+      }
+    }
+    expect(labelled.length).toBeGreaterThan(0);
+    expect(tooClose).toEqual([]);
+  });
+
   // mermaid-js/mermaid#8770: ids are ordered by code unit, so the layout is the same for a reader
   // of any language. A stand-in for each locale's `localeCompare` lays the fixture out as that
   // reader would have seen it, were the engine to ask the host.
