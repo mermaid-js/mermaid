@@ -80,7 +80,15 @@ function isStraightJoin(a: Point, b: Point, c: Point): boolean {
 }
 
 /** The route without the points where it runs straight on, so each segment ends at a bend. */
-function withoutStraightJoins(points: Point[]): Point[] {
+function withoutStraightJoins(route: Point[]): Point[] {
+  const first = route[0];
+  const last = route[route.length - 1];
+  const same = (a: Point, b: Point | undefined): boolean =>
+    !!b && Math.abs(a.x - b.x) <= EPS && Math.abs(a.y - b.y) <= EPS;
+  // A repeated point inside the route is no bend; the pins that repeat an end point stay.
+  const points = route.filter(
+    (point, i) => !same(point, route[i - 1]) || same(point, first) || same(point, last)
+  );
   return points.filter((point, i) => {
     const before = points[i - 1];
     const after = points[i + 1];
@@ -427,12 +435,26 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
           distanceAlongSegment(seg, anchor, bend) + EPS >= labelHalfExtent + LABEL_BEND_CLEARANCE
       );
     };
+    // Where along a leg the label clears both ends: the fixed positions can all miss a narrow range.
+    const clearRangeMiddle = (seg: SegmentCandidate): number | undefined => {
+      const labelHalfExtent = seg.orientation === 'horizontal' ? lw / 2 : lh / 2;
+      const fromStart =
+        labelHalfExtent +
+        (seg === firstVisibleSegment ? LABEL_ENDPOINT_CLEARANCE : LABEL_BEND_CLEARANCE);
+      const fromEnd =
+        labelHalfExtent +
+        (seg === lastVisibleSegment ? LABEL_ENDPOINT_CLEARANCE : LABEL_BEND_CLEARANCE);
+      return fromStart + fromEnd > seg.length + EPS
+        ? undefined
+        : (fromStart + seg.length - fromEnd) / 2 / seg.length;
+    };
     const tryPool = (
       pool: SegmentCandidate[]
     ): { laneId: string; anchor: { midX: number; midY: number } } | undefined => {
       const rankedPool = rankSegments(pool);
       for (const seg of rankedPool) {
-        for (const t of ALONG_SEGMENT_TS) {
+        const middle = clearRangeMiddle(seg);
+        for (const t of middle === undefined ? ALONG_SEGMENT_TS : [...ALONG_SEGMENT_TS, middle]) {
           const placement = placementForAnchor(anchorAtT(seg, t));
           if (!placement || !labelClearsTerminalEndpoints(seg, placement.anchor)) {
             continue;

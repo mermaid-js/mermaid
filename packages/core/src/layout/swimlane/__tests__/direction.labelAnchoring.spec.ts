@@ -10,6 +10,8 @@ import { node } from './internalData.ts';
 
 /** `LABEL_ENDPOINT_CLEARANCE` in labelAnchoring.ts: free run kept between a label and a route end. */
 const END_GAP = 12;
+/** How far a rounded corner reaches along a leg (`LABEL_BEND_CLEARANCE`), less half the label. */
+const CORNER_REACH = EDGE_ROUTING.CORNER_RADIUS * Math.SQRT2;
 /** `LABEL_PLACEMENT_BUFFER`: margin around a label inside which a foreign node or edge blocks it. */
 const BUFFER = 3;
 /** The label sizes the cases use: wide (long axis horizontal), tall, and square. */
@@ -261,9 +263,11 @@ describe('anchorLabelsToPolyline: where along the leg', () => {
       const firstLeg = (length: number) => route([20, 100], [20 + length, 100], [20 + length, 180]);
       // The midpoint of a leg of exactly `exact` is just far enough; one unit shorter is not.
       expect(anchoredOn(firstLeg(exact))).toEqual(inLane(20 + exact / 2, 100));
-      // One unit shorter, nowhere on the leg clears both the start and the bend, so the label
-      // takes the last leg.
-      expect(anchoredOn(firstLeg(exact - 2))).toEqual(inLane(20 + exact - 2, 140));
+      // Two units shorter, the midpoint no longer clears the start; the one stretch that clears
+      // both the start and the bend is sampled instead.
+      const short = anchoredOn(firstLeg(exact - 2));
+      expect(short.y).toBe(100);
+      expect(short.x).toBeCloseTo(20 + (END_GAP + exact - 2 - CORNER_REACH) / 2, 6);
     });
 
     it('measures the last leg the same way: a leg of exactly that length is just enough', () => {
@@ -272,8 +276,10 @@ describe('anchorLabelsToPolyline: where along the leg', () => {
       );
     });
 
-    it('sends the label to the leg before a last leg too short to clear its bend and its end', () => {
-      expect(anchoredOn(route([20, 20], [20, 100], [80, 100]))).toEqual(inLane(20, 60));
+    it('takes the one stretch of a short last leg that clears its bend and its end', () => {
+      const label = anchoredOn(route([20, 20], [20, 100], [80, 100]));
+      expect(label.y).toBe(100);
+      expect(label.x).toBeCloseTo(20 + (CORNER_REACH + 60 - END_GAP) / 2, 6);
     });
 
     it('measures a vertical first leg by the label height', () => {
@@ -510,7 +516,9 @@ describe('anchorLabelsToPolyline: when the usual spots are all taken', () => {
     // The long first leg is blocked along its whole length. The short last leg has no position
     // far enough from the end, except by giving that up; its midpoint is free of the edge.
     const withTail = route([50, 100], [350, 100], [350, 138]);
-    expect(anchoredOn(withTail, WIDE, { edges: [hugging] })).toEqual(inLane(350, 119));
+    const label = anchoredOn(withTail, WIDE, { edges: [hugging] });
+    expect(label.x).toBe(350);
+    expect(label.y).toBeCloseTo(100 + (CORNER_REACH + 38 - END_GAP) / 2, 6);
   });
 
   it('walks every leg when the middle legs are blocked, not only the midpoints', () => {
@@ -787,5 +795,37 @@ describe('anchorLabelsToPolyline: clear of the bends', () => {
     ]);
 
     expect(label).toEqual({ x: 0, y: 0 });
+  });
+
+  it('places a label on a straight leg whose collinear points are repeated', () => {
+    const joins = Array.from({ length: 11 }, (_, i): [number, number] => [232.8, 232.5 + 20 * i]);
+    const label = anchored([
+      [210, 212.5],
+      [232.8, 212.5],
+      ...joins.flatMap((j): [number, number][] => [j, j]),
+      [232.8, 455.5],
+      [212.8, 455.5],
+    ]);
+
+    expect(label.x).toBe(232.8);
+    expect(label.y).toBeGreaterThan(212.5 + LABEL.height / 2 + EDGE_ROUTING.CORNER_RADIUS);
+    expect(label.y).toBeLessThan(455.5 - LABEL.height / 2 - EDGE_ROUTING.CORNER_RADIUS);
+  });
+
+  it('finds the one place on a first leg that clears both its start and its bend', () => {
+    // A 40 wide label needs 32 from the start and 27.07 from the bend: only x 52 to 52.129.
+    const wide = { width: 40, height: 16 };
+    const label = anchored(
+      [
+        [20, 100],
+        [79.2, 100],
+        [79.2, 120],
+      ],
+      wide
+    );
+
+    expect(label.y).toBe(100);
+    expect(label.x).toBeGreaterThanOrEqual(52);
+    expect(label.x).toBeLessThanOrEqual(52.13);
   });
 });
