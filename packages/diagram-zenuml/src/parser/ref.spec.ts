@@ -18,6 +18,16 @@ describe('ref', () => {
     expect(model.statements[1]).toMatchObject({ kind: 'ref', label: 'x', participants: [] });
   });
 
+  it('keeps an explicitly empty label and spans every argument', () => {
+    const { model, diagnostics } = parse('A\nB\nA->B: start\nref(A, B) ""');
+    expect(diagnostics).toEqual([]);
+    expect(model.statements[1]).toMatchObject({
+      kind: 'ref',
+      label: '',
+      participants: ['A', 'B'],
+    });
+  });
+
   it('keeps the quoted label form, where every argument is a participant', () => {
     const { model } = parse('ref(A, B) "Shipping Flow"');
     expect(model.statements[0]).toMatchObject({

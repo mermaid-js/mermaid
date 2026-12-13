@@ -302,13 +302,13 @@ function readRefParticipants(
 function readRefLabel(
   host: FragmentHost,
   initialEnd: number
-): { readonly label: string; readonly end: number } {
+): { readonly label?: string; readonly end: number } {
   const { c } = host;
   if (c.at(T.String)) {
     const s = host.readStringToken();
     return { label: s.name, end: s.range.end };
   }
-  if (STMT_END[c.kind] === 1) return { label: '', end: initialEnd };
+  if (STMT_END[c.kind] === 1) return { end: initialEnd };
   const labelStart = c.start;
   let end = initialEnd;
   let labelEnd = labelStart;
@@ -334,11 +334,11 @@ export function parseRefStatement(
   const labelRead = readRefLabel(host, argsRead.end);
   // ZenUML's `ref(Title, A, B)`: without a quoted label after `)`, the first argument is the
   // title of the box and only the rest are participants.
-  const titled = labelRead.label === '' && argsRead.names.length > 0;
+  const titled = labelRead.label === undefined && argsRead.names.length > 0;
   const covered = titled ? argsRead.names.slice(1) : argsRead.names;
   for (const read of covered) host.builder.refParticipant(read.name, read.range);
   const participants = covered.map((read) => read.name);
-  const label = titled ? argsRead.names[0]!.name : labelRead.label;
+  const label = titled ? argsRead.names[0]!.name : (labelRead.label ?? '');
   const range = { start, end: labelRead.end };
   const ast = host.builder.refAstId();
   const commentProp = comment !== undefined ? { comment } : {};

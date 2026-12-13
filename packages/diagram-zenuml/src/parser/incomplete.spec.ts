@@ -77,10 +77,45 @@ describe('half-typed lines', () => {
       expect(parse(body).model.participants.map((p) => p.id)).toEqual(participants);
     });
 
+    it.each(['A ->\n', 'B.\r\n', 'ret =\n  \n'])('%j still draws the preceding message', (line) => {
+      const body = `A->B: ok\n${line}`;
+      expect(bySeverity(body, 'error')).toEqual([]);
+      expect(bySeverity(body, 'warning')).toEqual([ZENUML_INCOMPLETE]);
+      expect(parse(body).model.statements).toMatchObject([{ kind: 'async', label: 'ok' }]);
+    });
+
+    it('keeps a participant when its final alias is followed by a newline', () => {
+      const { model } = parse('A as\n');
+      expect(bySeverity('A as\n', 'error')).toEqual([]);
+      expect(bySeverity('A as\n', 'warning')).toEqual([ZENUML_INCOMPLETE]);
+      expect(model.participants.map((p) => p.id)).toEqual(['A']);
+    });
+
     it('stays an error when more text follows the broken line', () => {
       expect(bySeverity('A ->\nB->C: x', 'error')).not.toEqual([]);
       expect(bySeverity('ret =\nA.m()', 'error')).not.toEqual([]);
     });
+  });
+
+  it.each(['try', 'try {} catch', 'try {} finally'])(
+    '%s diagnoses a missing opening brace without dropping the following statements',
+    (header) => {
+      const { model, diagnostics } = parse(`${header}\nIgnored->Audit: keep\nB.go()\n}`);
+      expect(diagnostics.filter((d) => d.severity === 'error').map((d) => d.message)).toContain(
+        'Expected `{` to open a block, got `Ignored`.'
+      );
+      expect(model.statements).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ kind: 'async', from: 'Ignored', to: 'Audit', label: 'keep' }),
+          expect.objectContaining({ kind: 'sync', to: 'B', method: 'go' }),
+        ])
+      );
+    }
+  );
+
+  it('rejects an apparent block whose first bare identifier would otherwise disappear', () => {
+    const body = 'try\nIgnored\nB.go()\n}';
+    expect(bySeverity(body, 'error').length).toBeGreaterThan(0);
   });
 
   // ZenUML rejects these too, so they stay errors.

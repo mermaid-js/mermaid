@@ -29,7 +29,12 @@ built into `mermaid` and loaded lazily on first use:
   header with no body, or a statement the end of the text cuts off) draws what came before it
   with a `ZENUML_INCOMPLETE` warning, where v12 drew it silently; forms ZenUML rejects stay
   errors. Differences: `String x = A.m()` does not add a participant `String` (a ZenUML bug), and
-  `B.` at the end of the text draws `B` without ZenUML's nameless call.
+  `B.` at the end of the text draws `B` without ZenUML's nameless call. Trailing blank lines
+  still count as the end of the text. Quote multi-word aliases (`A as "Public Gateway"`), since
+  `A as Public Gateway` declares `Gateway` separately as in ZenUML. An explicit alias can still
+  follow a message in Mermaid. The form `ref(A, B) ""` keeps an empty title spanning both
+  participants. Mermaid draws `worker = new [rocket] Worker()` as a creation with a 🚀 lifeline
+  named `worker:Worker`; ZenUML 4.17.0 draws a self call for that form.
 - **Config.** The `zenuml` config section accepts `useMaxWidth` (default `true`), `mirrorActors`
   (default `false`), `actorMargin` (default `50`, minimum `10`), `showSequenceNumbers`
   (default `false`) and `markdownAlwaysOn`.

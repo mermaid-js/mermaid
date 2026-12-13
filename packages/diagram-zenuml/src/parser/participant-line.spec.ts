@@ -47,6 +47,21 @@ describe('several participants on one line', () => {
     ]);
   });
 
+  it('applies an explicit alias to a participant after its first message', () => {
+    const body = 'API->DB: lookup\nAPI as "Public Gateway"';
+    expect(errors(body)).toEqual([]);
+    expect(participants(body)).toEqual([
+      ['API', 'Public Gateway', 'participant', ''],
+      ['DB', 'DB', 'participant', ''],
+    ]);
+  });
+
+  it('keeps explicit participant styling after its first message', () => {
+    const { diagnostics, model } = parse('API->DB: lookup\nAPI #f00 180');
+    expect(diagnostics).toEqual([]);
+    expect(model.participants[0]).toMatchObject({ id: 'API', color: '#f00', width: 180 });
+  });
+
   it('declares several participants on one line of a group', () => {
     const body = 'group Backend { API DB }\ngroup { Web }\nWeb->API.call()';
     expect(errors(body)).toEqual([]);

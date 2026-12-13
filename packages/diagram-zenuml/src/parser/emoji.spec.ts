@@ -77,6 +77,19 @@ describe('emoji', () => {
     expect(layout.messages.map((m) => text(m.labelBox))).toEqual(['🔥save()', '✅ ok [nosuch] x']);
   });
 
+  it('keeps a creation target shortcode on the assigned lifeline', () => {
+    const layout = laidOut('@Starter U\nA.run() {\n  worker = new [rocket] Worker()\n}');
+    expect(layout.participants.map((p) => [p.id, text(p.labelBox)])).toEqual([
+      ['U', 'U'],
+      ['A', 'A'],
+      ['worker:Worker', '🚀 worker:Worker'],
+    ]);
+    expect(layout.messages.find((m) => m.kind === 'create')).toMatchObject({
+      to: 'worker:Worker',
+      label: 'new Worker()',
+    });
+  });
+
   it('draws the emoji of a group before its name', () => {
     const layout = laidOut('group [rocket] G {A B}\nA->B: x');
     expect(text(layout.groups[0]?.labelBox)).toBe('🚀 G');

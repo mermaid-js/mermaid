@@ -208,8 +208,21 @@ export abstract class ZenumlParserBase {
     this.st.diagnostics.error(code, message, range);
   }
 
+  /** Whether the current statement reaches the end, allowing trailing blank lines. */
+  private atEditableEnd(): boolean {
+    const { c } = this;
+    if (c.at(Kind.EOF)) return true;
+    if (!c.at(Kind.Newline)) return false;
+    for (let i = c.pos + 1; i < c.tokens.length; i++) {
+      const kind = c.tokens.kind[i] ?? Kind.EOF;
+      if (kind === Kind.EOF) return true;
+      if (kind !== Kind.Newline && ZENUML_TRIVIA[kind] !== 1) return false;
+    }
+    return true;
+  }
+
   protected fail(message: string, range: Range = this.c.range, code = ZENUML_PARSE): never {
-    if (this.c.at(Kind.EOF) && code === ZENUML_PARSE) {
+    if (code === ZENUML_PARSE && this.atEditableEnd()) {
       // The text ends inside this statement: the last line is still being typed. ZenUML draws
       // what came before it, so this is a warning, not an error.
       this.st.diagnostics.warning(ZENUML_INCOMPLETE, message, range);
@@ -602,7 +615,7 @@ export abstract class ZenumlParserBase {
 
   /** `A as` at the end of the text: the alias is still being typed, so `A` is declared as is. */
   private readAliasOrIncomplete(): { readonly text: string; readonly end: number } | undefined {
-    if (!this.c.at(Kind.EOF)) return this.readAlias();
+    if (!this.atEditableEnd()) return this.readAlias();
     this.st.diagnostics.warning(
       ZENUML_INCOMPLETE,
       `Expected a participant alias after \`as\`, got ${this.found()}.`,

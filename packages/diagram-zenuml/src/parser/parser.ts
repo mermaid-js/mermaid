@@ -216,17 +216,7 @@ class ZenumlParser extends ZenumlParserBase {
     spanStart?: number
   ): ParsedBlock {
     const { c } = this;
-    if (!c.at(T.LBrace) && !ZenumlParser.BODY_REQUIRED.has(spanKind)) {
-      // A fragment header with no body yet: ZenUML draws it empty and reads on.
-      const end = c.start;
-      this.st.diagnostics.warning(
-        ZENUML_INCOMPLETE,
-        `\`${spanKind}\` has no \`{ … }\` body yet; it is drawn empty.`,
-        { start: spanStart ?? end, end }
-      );
-      this.st.statement(spanKind, { start: spanStart ?? end, end });
-      return { statements: [], children: [], end };
-    }
+    if (!c.at(T.LBrace)) return this.missingBlock(spanKind, spanStart);
     const openRange = c.range;
     const span = this.st.beginStatement(spanKind, spanStart ?? openRange.start);
     c.next();
@@ -249,6 +239,22 @@ class ZenumlParser extends ZenumlParserBase {
     const end = c.start;
     this.st.endStatement(span, end);
     return { statements, children, end };
+  }
+
+  private missingBlock(spanKind: string, spanStart: number | undefined): ParsedBlock {
+    const end = this.c.start;
+    const range = { start: spanStart ?? end, end };
+    if (ZenumlParser.BODY_REQUIRED.has(spanKind)) {
+      this.error(`Expected \`{\` to open a block, got ${this.found()}.`);
+    } else {
+      this.st.diagnostics.warning(
+        ZENUML_INCOMPLETE,
+        `\`${spanKind}\` has no \`{ … }\` body yet; it is drawn empty.`,
+        range
+      );
+    }
+    this.st.statement(spanKind, range);
+    return { statements: [], children: [], end };
   }
 
   private parseAnnotatorStatement(
@@ -300,11 +306,21 @@ class ZenumlParser extends ZenumlParserBase {
     if (k1 === T.Dot) return this.parseSyncCall({ ...ctx, assign: {} });
     if (k1 === T.LParen) return this.parseSelfSyncCall({ ...ctx, assign: {} });
     if (this.tryParseAssignment(ctx, k1)) return;
-    // Only the head of a diagram declares participants; after it a bare name is a self call.
-    if (ctx.depth > 0 || this.topStmts.length > 0) {
-      return this.parseBareSelfCall({ ...ctx, assign: {} });
+    if (this.startsParticipantDecl(k1, ctx.depth)) {
+      this.parseParticipantDecl(undefined, ctx.outAst);
+    } else {
+      this.parseBareSelfCall({ ...ctx, assign: {} });
     }
-    this.parseParticipantDecl(undefined, ctx.outAst);
+  }
+
+  private startsParticipantDecl(next: number, depth: number): boolean {
+    // Alias and styling syntax make the declaration explicit even after a message.
+    return (
+      next === T.As ||
+      next === T.Color ||
+      next === T.Number ||
+      (depth === 0 && this.topStmts.length === 0)
+    );
   }
 
   /** `doWork` or `doWork { … }`: a self call written without parentheses. */
@@ -742,10 +758,12 @@ class ZenumlParser extends ZenumlParserBase {
     const comment = this.takeComment();
     const start = callCtx.assign.start ?? this.c.start;
     this.c.next();
-    const target = this.readName('a participant name after `new`');
+    const emoji = this.emojiBefore();
+    const target = this.readName('a participant name after `new`', false);
     // ZenUML names an assigned creation `name:Type`, so two objects of one type get two lifelines.
     const { assignee } = callCtx.assign;
     const to = assignee === undefined ? target.name : `${assignee}:${target.name}`;
+    if (emoji !== undefined) this.builder.noteEmoji(to, emoji.slice(1, -1).trim());
     this.builder.refParticipant(to, target.range);
     const { args, end } = this.readOptionalParenArgs('constructor arguments', target.range.end);
     const from = callCtx.caller ?? this.builder.topLevelCaller();
