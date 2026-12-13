@@ -35,8 +35,16 @@ const BOX_SHAPES = new Set<string>([
   'lin-proc',
   'shaded-process',
   'tag-rect',
+  'tagged-rectangle',
+  'tag-proc',
+  'tagged-process',
   'div-rect',
+  'div-proc',
+  'divided-rectangle',
+  'divided-process',
   'win-pane',
+  'window-pane',
+  'internal-storage',
 ]);
 
 /** Whether a route cut where it meets the node's box ends on what the node draws. */
