@@ -38,7 +38,6 @@ const colours = ref<Colours>({ ...PRESETS.Light });
 const v12 = ref<InstanceType<typeof V13Pane>>();
 const v13 = ref<InstanceType<typeof V13Pane>>();
 const renders = ref({ v12: 0, v13: 0 });
-const heights = ref({ v12: 0, v13: 0 });
 
 let v12Busy = false;
 let v12Stale = false;
@@ -121,9 +120,10 @@ onMounted(update);
 
 <template>
   <section id="theming" class="v13-section">
-    <h2 class="v13-h2">Re-theme without re-rendering</h2>
+    <h2 class="v13-h2">Change colors without re-rendering</h2>
     <p class="v13-lead">
-      Every theme variable is a CSS variable. Change one and the diagram follows at once.
+      Pick a color or try a preset. Watch the render counts as v13 updates the diagram with CSS
+      variables.
     </p>
 
     <div class="v13-grid v13-grid-3">
@@ -133,6 +133,7 @@ onMounted(update);
           <label v-for="picker in PICKERS" :key="picker.key" class="v13-theming-picker">
             <input v-model="colours[picker.key]" type="color" />
             <span>{{ picker.label }}</span>
+            <code>{{ colours[picker.key] }}</code>
           </label>
           <div class="v13-chips">
             <button
@@ -140,6 +141,8 @@ onMounted(update);
               :key="name"
               type="button"
               class="v13-chip"
+              :aria-pressed="colours.background === preset.background"
+              :class="{ 'v13-chip-on': colours.background === preset.background }"
               @click="colours = { ...preset }"
             >
               {{ name }}
@@ -149,30 +152,19 @@ onMounted(update);
       </div>
 
       <div class="v13-col">
-        <span class="v13-label">{{ props.data.versions.v12 }}</span>
-        <V13Pane
-          ref="v12"
-          side="v12"
-          :version="props.data.versions.v12"
-          :height="Math.max(heights.v12, heights.v13)"
-          @height="(value) => (heights.v12 = value)"
-        />
+        <span class="v13-label">Mermaid {{ props.data.versions.v12 }}</span>
+        <V13Pane ref="v12" side="v12" :version="props.data.versions.v12" fit />
         <p class="v13-note" aria-live="polite">
-          Renders again on each change. Renders: <strong>{{ renders.v12 }}</strong>
+          <strong>{{ renders.v12 }}</strong> {{ renders.v12 === 1 ? 'render' : 'renders' }} ·
+          Redraws on each change
         </p>
       </div>
 
       <div class="v13-col">
-        <span class="v13-label">{{ props.data.versions.v13 }}</span>
-        <V13Pane
-          ref="v13"
-          side="v13"
-          :version="props.data.versions.v13"
-          :height="Math.max(heights.v12, heights.v13)"
-          @height="(value) => (heights.v13 = value)"
-        />
+        <span class="v13-label">Mermaid {{ props.data.versions.v13 }}</span>
+        <V13Pane ref="v13" side="v13" :version="props.data.versions.v13" fit />
         <p class="v13-note" aria-live="polite">
-          Sets <code>--mermaid-…</code> on the diagram. Renders: <strong>{{ renders.v13 }}</strong>
+          <strong>{{ renders.v13 }}</strong> render · Updates CSS variables
         </p>
       </div>
     </div>
@@ -180,13 +172,16 @@ onMounted(update);
 </template>
 
 <style scoped>
+.v13-grid {
+  --v13-fit-height: 202px;
+}
 .v13-theming-controls {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 12px;
+  padding: 16px;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 .v13-theming-picker {
@@ -195,6 +190,17 @@ onMounted(update);
   gap: 10px;
   font-size: 0.875rem;
   color: var(--vp-c-text-1);
+}
+
+.v13-theming-picker code {
+  margin-left: auto;
+}
+.v13-note strong {
+  font-size: 1rem;
+  color: var(--v13-ink);
+}
+.v13-chips button {
+  flex: 1;
 }
 
 .v13-theming-picker input {

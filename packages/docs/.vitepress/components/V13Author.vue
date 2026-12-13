@@ -137,17 +137,9 @@ const TEXT: LiveSample[] = [
 </script>
 
 <template>
-  <section id="your-diagram" class="v13-section">
-    <h2 class="v13-h2">Your diagrams still work</h2>
-    <p class="v13-lead">Paste any diagram above. v13 reads the same text as v12.</p>
-    <p class="v13-note">Rendered in your browser. Nothing is uploaded.</p>
-  </section>
-
   <section id="better-look" class="v13-section">
-    <h2 class="v13-h2">Old diagrams, better drawn</h2>
-    <p class="v13-lead">
-      Flowcharts look the way you know them. Several other types have been redrawn.
-    </p>
+    <h2 class="v13-h2">Updated layouts</h2>
+    <p class="v13-lead">Compare how v12 and v13 arrange the same nodes and connections.</p>
     <V13Live
       id="v13-better-look"
       :data="props.data"
@@ -158,7 +150,7 @@ const TEXT: LiveSample[] = [
   </section>
 
   <section id="new-diagrams" class="v13-section">
-    <h2 class="v13-h2">New: JSON and YAML diagrams</h2>
+    <h2 class="v13-h2">Visualize JSON and YAML</h2>
     <p class="v13-lead">Paste a JSON or YAML document and get a diagram of its structure.</p>
     <V13Live id="v13-structure" :data="props.data" :samples="STRUCTURE" />
   </section>
@@ -172,13 +164,14 @@ const TEXT: LiveSample[] = [
   <section id="text" class="v13-section">
     <h2 class="v13-h2">Diagrams as plain text</h2>
     <p class="v13-lead">
-      v13 can draw a diagram with text characters, for terminals, code comments and plain-text mail.
+      v12 exports SVG. With v13, you can also copy diagrams as plain text for terminals, comments
+      and email.
     </p>
     <V13Live id="v13-text" :data="props.data" :samples="TEXT" text />
   </section>
 
   <section id="also-new" class="v13-section">
-    <h2 class="v13-h2">Also new</h2>
+    <h2 class="v13-h2">More changes for authors</h2>
     <ul class="v13-list">
       <li>
         <strong>It is faster.</strong> Up to {{ props.data.speed.headline }}× faster, median of 30

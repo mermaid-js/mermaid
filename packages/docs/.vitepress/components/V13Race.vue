@@ -43,7 +43,6 @@ const LABELS: Record<string, string> = {
 
 const root = ref<HTMLElement>();
 const panes = ref<Partial<Record<Side, InstanceType<typeof V13Pane>>>>({});
-const heights = ref<Record<Side, number>>({ v12: 0, v13: 0 });
 const selected = ref(props.data.speed.race.find((entry) => entry.id === 'class')?.id ?? '');
 const running = ref(false);
 const failure = ref('');
@@ -66,8 +65,6 @@ const entry = computed(
 const isLarge = (item: RaceEntry) => item.headline === false;
 const labelOf = (item: RaceEntry) => item.label ?? LABELS[item.id] ?? item.id;
 const repsOf = (item: RaceEntry) => (isLarge(item) ? TIMED_RENDERS_LARGE : TIMED_RENDERS);
-
-const height = computed(() => Math.max(heights.value.v12, heights.value.v13));
 
 const ratio = computed(() => {
   const { v12, v13 } = results.value;
@@ -203,93 +200,100 @@ onBeforeUnmount(() => {
 
 <template>
   <section id="speed" ref="root" class="v13-section">
-    <h2 class="v13-h2">Up to {{ props.data.speed.headline }}× faster</h2>
-    <p class="v13-lead">
-      Six diagrams, rendered by both versions on your device. Reference: median of 30 renders in
-      Chromium on a quiet machine.
-    </p>
-
-    <div class="v13-chips" role="group" aria-label="Diagram">
-      <button
-        v-for="item in props.data.speed.race"
-        :key="item.id"
-        type="button"
-        class="v13-chip"
-        :class="{ 'v13-chip-on': item.id === selected }"
-        :aria-pressed="item.id === selected"
-        :disabled="running"
-        @click="select(item)"
-      >
-        {{ labelOf(item) }}
-      </button>
-      <button type="button" class="v13-chip v13-chip-action" :disabled="running" @click="run">
-        Run again
-      </button>
-    </div>
-
-    <div class="v13-race">
-      <div class="v13-race-bars">
-        <div v-for="side in SIDES" :key="side" class="v13-race-row" :title="range(side)">
-          <span class="v13-label">{{ props.data.versions[side] }}</span>
-          <span class="v13-race-track">
-            <span
-              class="v13-race-bar"
-              :class="`v13-race-bar-${side}`"
-              :style="{ width: barWidth(side) }"
-            ></span>
-          </span>
-          <span class="v13-race-value" aria-live="polite">
-            <template v-if="results[side]">{{ formatMs(results[side]!.median) }} ms</template>
-            <template v-else>{{ progress[side] || '–' }}</template>
-          </span>
+    <div class="race-top">
+      <div class="race-intro">
+        <h2 class="v13-h2">
+          Up to <em>{{ props.data.speed.headline }}× faster</em>
+        </h2>
+        <p class="v13-lead">
+          Our benchmark compares the median of 30 renders in Chromium. Pick a diagram to measure the
+          speedup on your device.
+        </p>
+        <div class="v13-chips" role="group" aria-label="Diagram">
+          <button
+            v-for="item in props.data.speed.race"
+            :key="item.id"
+            type="button"
+            class="v13-chip"
+            :class="{ 'v13-chip-on': item.id === selected }"
+            :aria-pressed="item.id === selected"
+            :disabled="running"
+            @click="select(item)"
+          >
+            {{ labelOf(item) }}
+          </button>
         </div>
+        <p v-if="failure" class="v13-error" role="alert">{{ failure }}</p>
+        <p v-if="isLarge(entry)" class="v13-note">
+          The large flowchart has 500 nodes and takes {{ props.data.versions.v12 }} several seconds
+          for each render. It is not part of the headline figure.
+        </p>
+
+        <details class="v13-details">
+          <summary>How this is measured</summary>
+          <p>
+            Both versions load before timing starts. Each renders the diagram once as a warm-up and
+            {{ TIMED_RENDERS }} more times ({{ TIMED_RENDERS_LARGE }} for the large flowchart). Only
+            the call to <code>mermaid.render()</code> is timed. The figure is the median of
+            {{ props.data.versions.v12 }} divided by the median of {{ props.data.versions.v13 }}.
+            Hover a bar for the fastest and slowest render.
+          </p>
+          <p>
+            On {{ props.data.speed.measuredOn }}, Chromium recorded a median of
+            {{ formatMs(entry.v12Ms) }} ms for v12 and {{ formatMs(entry.v13Ms) }} ms for v13 on
+            this diagram. Your results will vary by device and browser.
+          </p>
+        </details>
       </div>
+      <div class="v13-race">
+        <div class="race-head">
+          <h3>Median render time</h3>
+          <button type="button" class="v13-chip v13-chip-action" :disabled="running" @click="run">
+            {{ running ? 'Running…' : 'Run again' }}
+          </button>
+        </div>
+        <div class="v13-race-bars">
+          <div v-for="side in SIDES" :key="side" class="v13-race-row" :title="range(side)">
+            <span class="v13-label">{{ side }}</span>
+            <span class="v13-race-track">
+              <span
+                class="v13-race-bar"
+                :class="`v13-race-bar-${side}`"
+                :style="{ width: barWidth(side) }"
+              ></span>
+            </span>
+            <span class="v13-race-value" aria-live="polite">
+              <template v-if="results[side]">{{ formatMs(results[side]!.median) }} ms</template>
+              <template v-else>{{ progress[side] || '–' }}</template>
+            </span>
+          </div>
+        </div>
 
-      <dl class="v13-race-figures">
-        <div>
-          <dt>On this device, {{ repsOf(entry) }} renders</dt>
-          <dd aria-live="polite">{{ ratio ? `${ratio}×` : '–' }}</dd>
-        </div>
-        <div>
-          <dt>Reference, 30 renders</dt>
-          <dd>{{ speedup(entry) }}×</dd>
-        </div>
-      </dl>
+        <dl class="v13-race-figures">
+          <div>
+            <dt>
+              Your device <span>{{ repsOf(entry) }} renders</span>
+            </dt>
+            <dd aria-live="polite">{{ ratio ? `${ratio}×` : '–' }}</dd>
+          </div>
+          <div>
+            <dt>Chromium <span>30 renders</span></dt>
+            <dd>{{ speedup(entry) }}×</dd>
+          </div>
+        </dl>
+      </div>
     </div>
-
-    <p v-if="failure" class="v13-error" role="alert">{{ failure }}</p>
-    <p v-if="isLarge(entry)" class="v13-note">
-      The large flowchart has 500 nodes and takes {{ props.data.versions.v12 }} several seconds for
-      each render. It is not part of the headline figure.
-    </p>
-
-    <details class="v13-details">
-      <summary>How this is measured</summary>
-      <p>
-        On this device: both versions load first, which is not timed. Each then renders the diagram
-        once as a warm-up and {{ TIMED_RENDERS }} more times ({{ TIMED_RENDERS_LARGE }} for the
-        large flowchart). Only the call to <code>mermaid.render()</code> is timed. The figure is the
-        median of {{ props.data.versions.v12 }} divided by the median of
-        {{ props.data.versions.v13 }}. Hover a bar for the fastest and slowest render.
-      </p>
-      <p>
-        Reference: {{ props.data.speed.method }}. Measured on {{ props.data.speed.measuredOn }} on
-        the machine "{{ props.data.speed.machine }}": {{ formatMs(entry.v12Ms) }} ms against
-        {{ formatMs(entry.v13Ms) }} ms for this diagram. {{ props.data.versions.v13 }} keeps getting
-        faster as it warms up, so 10 renders usually show a smaller gap than 30.
-      </p>
-    </details>
 
     <div class="v13-grid v13-grid-2">
       <div v-for="side in SIDES" :key="side" class="v13-col">
-        <span class="v13-label">{{ props.data.versions[side] }}</span>
+        <span class="v13-label"
+          >{{ labelOf(entry) }} · Mermaid {{ props.data.versions[side] }}</span
+        >
         <V13Pane
           :ref="(el) => (panes[side] = el as InstanceType<typeof V13Pane>)"
           :side="side"
           :version="props.data.versions[side]"
-          :height="height"
-          :max-height="360"
-          @height="(value) => (heights[side] = value)"
+          fit
         />
       </div>
     </div>
@@ -297,35 +301,59 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.v13-race {
+.race-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px 32px;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 6%;
   align-items: center;
 }
 
-@media (min-width: 700px) {
-  .v13-race {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
+.race-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.v13-race {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 20px 24px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 14px;
+  gap: 20px;
+}
+
+.race-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.race-head h3 {
+  font-weight: 620;
+  color: var(--v13-ink);
+}
+
+.v13-grid {
+  --v13-fit-height: clamp(200px, 24vw, 300px);
 }
 
 .v13-race-bars {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 16px;
 }
 
 .v13-race-row {
   display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr) 7.5rem;
+  grid-template-columns: 2rem minmax(0, 1fr) 7.5rem;
   gap: 12px;
   align-items: center;
 }
 
 .v13-race-track {
   display: block;
-  height: 14px;
+  height: 10px;
   border-radius: 4px;
   background: var(--vp-c-bg-soft);
   overflow: hidden;
@@ -340,7 +368,7 @@ onBeforeUnmount(() => {
 }
 
 .v13-race-bar-v12 {
-  background: var(--vp-c-text-3);
+  background: var(--vp-c-text-2);
 }
 
 .v13-race-bar-v13 {
@@ -355,14 +383,43 @@ onBeforeUnmount(() => {
 }
 
 .v13-race-figures {
-  display: flex;
-  gap: 32px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
   margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.v13-race-figures div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.v13-race-figures div + div {
+  border-left: 1px solid var(--vp-c-divider);
+  padding-left: 20px;
 }
 
 .v13-race-figures dt {
-  font-size: 0.8125rem;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.v13-race-figures dt span {
   color: var(--vp-c-text-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.v13-race-figures div:first-child dd {
+  color: var(--v13-accent);
 }
 
 .v13-race-figures dd {
@@ -372,6 +429,37 @@ onBeforeUnmount(() => {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--vp-c-text-1);
+}
+
+@media (max-width: 799px) {
+  .race-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .v13-race {
+    padding: 16px;
+  }
+
+  .v13-race-figures {
+    gap: 6px;
+    padding-top: 12px;
+  }
+}
+
+@media (max-width: 519px), (min-width: 800px) and (max-width: 1040px) {
+  .v13-race-figures div {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .v13-race-row {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+
+  .v13-race-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

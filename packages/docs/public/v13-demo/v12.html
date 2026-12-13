@@ -51,6 +51,23 @@
         max-width: 100%;
         height: auto;
       }
+      /* The hero uses #out to keep the two previews aligned as the window resizes. */
+      #out:target:not(:empty) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        place-items: center;
+        height: calc(100vh - 24px);
+      }
+      #out:target > svg {
+        max-height: calc(100vh - 24px);
+      }
+      #out:not(:empty)::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: radial-gradient(#8883 1px, transparent 1px) center / 16px 16px;
+      }
       #msg {
         margin: 0;
         font-size: 13px;

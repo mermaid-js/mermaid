@@ -12,6 +12,7 @@ const props = withDefaults(
     label?: string;
     highlightLine?: number;
     rows?: number;
+    numbered?: boolean;
   }>(),
   { label: 'Source', highlightLine: undefined, rows: 10 }
 );
@@ -34,12 +35,13 @@ const onScroll = (event: Event) => {
 
 <template>
   <div class="v13-source-field">
-    <label class="v13-label" :for="props.id">{{ props.label }}</label>
-    <div class="v13-source-box">
+    <label v-if="props.label" class="v13-label" :for="props.id">{{ props.label }}</label>
+    <div class="v13-source-box" :class="{ numbered }">
       <div ref="backdrop" class="v13-source-backdrop" aria-hidden="true">
         <div
           v-for="(line, index) in lines"
           :key="index"
+          :data-line="numbered ? index + 1 : undefined"
           class="v13-source-line"
           :class="{ 'v13-source-line-error': index + 1 === props.highlightLine }"
         >
@@ -126,5 +128,22 @@ const onScroll = (event: Event) => {
   color: var(--vp-c-text-1);
   background: transparent;
   outline: none;
+}
+
+.numbered .v13-source-backdrop,
+.numbered .v13-source-area {
+  padding: 16px 12px 16px 46px;
+  line-height: 1.7;
+}
+
+.numbered .v13-source-line::before {
+  content: attr(data-line);
+  display: inline-block;
+  width: 32px;
+  margin-left: -46px;
+  margin-right: 14px;
+  text-align: right;
+  color: #898b9e;
+  user-select: none;
 }
 </style>

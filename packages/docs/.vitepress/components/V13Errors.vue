@@ -54,10 +54,10 @@ onBeforeUnmount(() => clearTimeout(debounce));
 
 <template>
   <section id="errors" class="v13-section">
-    <h2 class="v13-h2">Same calls, errors you can act on</h2>
+    <h2 class="v13-h2">Find the exact syntax error</h2>
     <p class="v13-lead">
-      <code>initialize</code>, <code>render</code>, <code>parse</code> and <code>run</code> keep
-      their v12 signatures. Errors now carry a code, a line and a column.
+      v13 reports an error code, line and column. Try deleting the highlighted line to fix this
+      sequence diagram.
     </p>
 
     <div class="v13-grid v13-grid-3">
@@ -71,7 +71,7 @@ onBeforeUnmount(() => clearTimeout(debounce));
 
       <div class="v13-col">
         <span class="v13-label">{{ props.data.versions.v12 }} error</span>
-        <pre v-if="errors.v12" class="v13-output">{{ errors.v12.message }}</pre>
+        <pre v-if="errors.v12" class="v13-output v13-error-message">{{ errors.v12.message }}</pre>
         <p v-else class="v13-output v13-output-empty">
           {{ errors.v12 === null ? 'No error.' : 'Loading…' }}
         </p>
@@ -102,6 +102,10 @@ onBeforeUnmount(() => clearTimeout(debounce));
       </div>
     </div>
 
+    <p class="v13-note">
+      <code>initialize</code>, <code>render</code>, <code>parse</code> and <code>run</code> keep
+      their v12 signatures.
+    </p>
     <V13Pane
       v-for="side in SIDES"
       :key="side"
@@ -114,6 +118,9 @@ onBeforeUnmount(() => clearTimeout(debounce));
 </template>
 
 <style scoped>
+.v13-output {
+  flex: 1;
+}
 .v13-error-fields {
   display: flex;
   flex-wrap: wrap;
@@ -128,15 +135,16 @@ onBeforeUnmount(() => clearTimeout(debounce));
 }
 
 .v13-error-fields dd {
+  color: var(--v13-accent);
   margin: 0;
   font-weight: 600;
-  color: var(--vp-c-text-1);
 }
 
 .v13-error-message {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: inherit;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.8125rem;
 }
 </style>

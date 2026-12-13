@@ -2,6 +2,7 @@
 import { useData } from 'vitepress';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { Side, SiteData } from '../v13Demo.js';
+import V13Copy from './V13Copy.vue';
 import V13Pane from './V13Pane.vue';
 import V13Source from './V13Source.vue';
 
@@ -37,16 +38,14 @@ const panes = ref<Partial<Record<Side, InstanceType<typeof V13Pane>>>>({});
 const heights = ref<Record<Side, number>>({ v12: 0, v13: 0 });
 const textOutput = ref('');
 const textError = ref('');
-const copied = ref(false);
 
 let debounce: ReturnType<typeof setTimeout> | undefined;
 let run = 0;
 
 const height = computed(() => Math.max(...props.sides.map((side) => heights.value[side])));
 const columns = computed(
-  () => (props.editable ? 1 : 0) + props.sides.length + (props.text ? 2 : 0)
+  () => (props.editable ? 1 : 0) + props.sides.length + (props.text ? 1 : 0)
 );
-const canCopy = computed(() => typeof navigator !== 'undefined' && !!navigator.clipboard);
 
 const render = () => {
   const mine = ++run;
@@ -79,12 +78,6 @@ const select = (index: number) => {
   source.value = props.samples[index].source;
 };
 
-const copy = async () => {
-  await navigator.clipboard.writeText(textOutput.value);
-  copied.value = true;
-  setTimeout(() => (copied.value = false), 1500);
-};
-
 watch(source, () => {
   clearTimeout(debounce);
   debounce = setTimeout(render, 300);
@@ -115,10 +108,10 @@ onBeforeUnmount(() => clearTimeout(debounce));
     </div>
 
     <div class="v13-grid" :class="`v13-grid-${columns}`">
-      <V13Source v-if="props.editable" :id="`${props.id}-source`" v-model="source" />
+      <V13Source v-if="props.editable" :id="`${props.id}-source`" v-model="source" numbered />
 
       <div v-for="side in props.sides" :key="side" class="v13-col">
-        <span class="v13-label">{{ props.data.versions[side] }}</span>
+        <span class="v13-label">Mermaid {{ props.data.versions[side] }}</span>
         <V13Pane
           :ref="(el) => (panes[side] = el as InstanceType<typeof V13Pane>)"
           :side="side"
@@ -129,26 +122,9 @@ onBeforeUnmount(() => clearTimeout(debounce));
       </div>
 
       <div v-if="props.text" class="v13-col">
-        <span class="v13-label">{{ props.data.versions.v12 }}, text</span>
-        <p class="v13-unavailable">
-          <span class="v13-unavailable-mark" aria-hidden="true">✕</span>
-          <strong>Not available</strong>
-          <span>{{ props.data.versions.v12 }} draws pictures only.</span>
-        </p>
-      </div>
-
-      <div v-if="props.text" class="v13-col">
         <span class="v13-live-text-head">
-          <span class="v13-label">{{ props.data.versions.v13 }}, text</span>
-          <button
-            v-if="canCopy"
-            type="button"
-            class="v13-chip"
-            :disabled="!textOutput"
-            @click="copy"
-          >
-            {{ copied ? 'Copied' : 'Copy' }}
-          </button>
+          <span class="v13-label">ASCII output</span>
+          <V13Copy :text="textOutput" label="Copy ASCII output" />
         </span>
         <p v-if="textError" class="v13-output v13-live-text-error">{{ textError }}</p>
         <pre v-else class="v13-output v13-live-text">{{ textOutput }}</pre>
@@ -171,9 +147,14 @@ onBeforeUnmount(() => clearTimeout(debounce));
   gap: 8px;
 }
 
-.v13-live-text-head .v13-chip {
-  padding: 0 10px;
-  font-size: 0.75rem;
+.v13-live :deep(.v13-source-box) {
+  background: #1c1d26;
+  border-radius: 12px;
+  border-color: transparent;
+}
+
+.v13-live :deep(.v13-source-area) {
+  color: #f1eff9;
 }
 
 .v13-live-text {

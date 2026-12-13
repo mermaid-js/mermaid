@@ -43,6 +43,8 @@ const props = withDefaults(
     version: string;
     /** Height in px, set by a parent that lines several panes up. */
     height?: number;
+    /** Fit a diagram to the comparison panel, including when the viewport changes. */
+    fit?: boolean;
     minHeight?: number;
     maxHeight?: number;
     /** Keeps the iframe out of sight, for a pane that only parses. */
@@ -73,6 +75,7 @@ const loaded = new Promise<void>((resolve, reject) => {
 loaded.catch(() => undefined);
 
 const frameHeight = computed(() => {
+  if (props.fit) return 'var(--v13-fit-height)';
   const wanted = props.height ?? contentHeight.value;
   return `${Math.min(props.maxHeight, Math.max(props.minHeight, wanted))}px`;
 });
@@ -188,7 +191,7 @@ onBeforeUnmount(() => {
       ref="frame"
       class="v13-frame"
       :style="{ height: frameHeight }"
-      :src="withSiteBase(`/v13-demo/${side}.html`)"
+      :src="withSiteBase(`/v13-demo/${side}.html${fit ? '#out' : ''}`)"
       :title="`Diagram rendered by Mermaid ${version}`"
       :tabindex="hidden ? -1 : undefined"
       :aria-hidden="hidden ? 'true' : undefined"
