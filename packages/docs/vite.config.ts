@@ -7,6 +7,7 @@ import Icons from 'unplugin-icons/vite';
 import Unocss from 'unocss/vite';
 import { presetAttributify, presetIcons, presetUno } from 'unocss';
 import { resolve } from 'pathe';
+import fg from 'fast-glob';
 import { getPlausibleSettings } from './.vitepress/plausibleSettings.js';
 
 const virtualModuleId = 'virtual:mermaid-config';
@@ -92,7 +93,9 @@ export default defineConfig({
     }) as Plugin,
     // @ts-ignore This package has an incorrect exports.
     Unocss({
+      safelist: mdiClassesInSources(),
       shortcuts: [
+        [/^mdi-([\w-]+)$/, ([, name]) => `before:i-mdi-${name}`],
         [
           'btn',
           'px-4 py-1 rounded inline-flex justify-center gap-2 text-white leading-30px children:mya !no-underline cursor-pointer disabled:cursor-default disabled:bg-gray-600 disabled:opacity-50',
@@ -105,6 +108,14 @@ export default defineConfig({
         presetAttributify(),
         presetIcons({
           scale: 1.2,
+          customizations: {
+            iconCustomizer(collection, _icon, props) {
+              if (collection === 'mdi') {
+                props.width = '1em';
+                props.height = '1em';
+              }
+            },
+          },
         }),
       ],
     }) as unknown as Plugin,
@@ -152,4 +163,15 @@ function IncludesPlugin(): Plugin {
       }
     },
   } as Plugin;
+}
+
+function mdiClassesInSources(): string[] {
+  const files = fg.sync(['.vitepress/**/*.{ts,vue}', '**/*.md'], {
+    cwd: __dirname,
+    ignore: ['node_modules/**', '.vitepress/dist/**', '.vitepress/cache/**'],
+  });
+  const names = files.flatMap(
+    (file) => fs.readFileSync(path.join(__dirname, file), 'utf8').match(/\bmdi-[a-z0-9-]+/g) ?? []
+  );
+  return [...new Set(names)];
 }

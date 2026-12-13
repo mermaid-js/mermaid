@@ -69,7 +69,7 @@ const groups = [
               :title="link.label"
               target="_blank"
               rel="noopener noreferrer"
-              ><span class="mdi" :class="`mdi-${link.icon}`" aria-hidden="true"
+              ><span class="mdi" :class="link.icon" aria-hidden="true"
             /></a>
           </div>
         </li>

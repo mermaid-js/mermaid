@@ -50,11 +50,11 @@ const tooltipOf = (f: (typeof features)[number]) => {
   return `${desc} · ${sizeHintOf(f)}`;
 };
 const featureStyle: Record<string, [string, string]> = {
-  icons: ['shape-outline', 'Icon packs for nodes and labels'],
-  math: ['sigma', 'Render mathematical expressions'],
-  'hand-drawn': ['pencil-outline', 'Sketch-style outlines'],
-  interactions: ['cursor-default-click-outline', 'Clicks, hover effects and menus'],
-  'html-labels': ['code-tags', 'Format labels with HTML'],
+  icons: ['mdi-shape-outline', 'Icon packs for nodes and labels'],
+  math: ['mdi-sigma', 'Render mathematical expressions'],
+  'hand-drawn': ['mdi-pencil-outline', 'Sketch-style outlines'],
+  interactions: ['mdi-cursor-default-click-outline', 'Clicks, hover effects and menus'],
+  'html-labels': ['mdi-code-tags', 'Format labels with HTML'],
 };
 
 const open = ref(true);
@@ -493,7 +493,7 @@ async function copy(s: string, id: number) {
                   :title="tooltipOf(f)"
                 >
                   <i
-                    :class="['mdi', 'mdi-' + featureStyle[f.id][0], 'feature-icon']"
+                    :class="['mdi', featureStyle[f.id][0], 'feature-icon']"
                     aria-hidden="true"
                   ></i>
                   <span class="feature-name"
@@ -530,7 +530,7 @@ async function copy(s: string, id: number) {
                   :disabled="!l.id || max"
                   @click="toggleEngine(l)"
                 >
-                  <i aria-hidden="true" :class="['mdi', 'mdi-' + l.icon]"></i>
+                  <i aria-hidden="true" :class="['mdi', l.icon]"></i>
                   <span>{{ l.name }}</span>
                   <i
                     class="mdi engine-mark"

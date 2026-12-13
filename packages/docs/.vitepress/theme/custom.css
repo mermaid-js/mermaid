@@ -1,5 +1,12 @@
 @import 'font-awesome/css/font-awesome.min.css';
-@import '@mdi/font/css/materialdesignicons.min.css';
+
+.mdi::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
 
 /* Colors: Brand */
 :root {
