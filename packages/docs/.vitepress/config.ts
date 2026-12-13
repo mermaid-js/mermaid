@@ -50,8 +50,6 @@ export default defineConfig({
   ignoreDeadLinks: [
     // ignore all localhost links
     /^https?:\/\/localhost/,
-    // ignore repo-relative links to source files outside packages/docs/
-    /^\.\/\.\.\/\.\.\//,
   ],
   transformPageData: (pageData, { siteConfig }) => {
     addPageMetadata(
@@ -322,6 +320,7 @@ function sidebarConfig() {
         { text: 'Configuration', link: '/config/configuration' },
         { text: 'Configuration Reference', link: '/config/schema-docs/config' },
         { text: 'Themes & Fonts', link: '/config/theming' },
+        { text: 'Fonts', link: '/config/fonts' },
       ],
     },
   ];

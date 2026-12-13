@@ -33,9 +33,8 @@ agentflow TB
 
 ## Default theme and layout (v12.0.0+)
 
-Agentflow diagrams use the `redux-color` theme by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Not every
-diagram type does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for
-the list and for the order in which Mermaid decides.
+Agentflow diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, as every diagram type
+does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
 
 For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
 
@@ -72,8 +71,7 @@ in a diagram's front matter draws it the way Mermaid did before:
 ```mermaid-example
 ---
 config:
-  theme: default
-  layout: dagre
+  theme: classic
 ---
 agentflow TB
   brief["Release brief"]@{ shape: input }
@@ -95,9 +93,9 @@ agentflow TB
   ok --> publish
 ```
 
-Passing the same two keys to `mermaid.initialize()` does it for every diagram on the page,
-and scoping the theme to one diagram type — `mermaid.initialize({ layout: 'dagre', agentflow: { theme: 'default' } })` —
-does it for that type alone. `layout` is a top-level option, so it applies to every diagram.
+Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
+and scoping it to one diagram type — `mermaid.initialize({ agentflow: { theme: 'classic' } })` —
+does it for that type alone.
 
 ## Declaring a diagram
 

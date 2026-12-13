@@ -1,6 +1,6 @@
 # Grid Layout Config
 
-Configuration for Mermaid's built-in `grid` layout.
+Configuration for the `grid` layout, provided by `@mermaid-js/layout-grid`.
 
 ## Properties
 

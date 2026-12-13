@@ -59,6 +59,11 @@ test.each([
     'https://mermaid.js.org/misc/faq.html#frequently-asked-questions',
     'intro/syntax-reference.html#frequently-asked-questions',
   ], // with hash
+  [
+    // A target that names its own section drops the old page's anchor.
+    'https://mermaid.js.org/config/accessibility.html#accessible-title-and-description',
+    'intro/syntax-reference.html#accessibility',
+  ],
 ])('should process url %s to %s', (link: string, path: string) => {
   expect(getRedirect(new URL(link))).toBe(path);
 });

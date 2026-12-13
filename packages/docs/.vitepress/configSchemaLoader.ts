@@ -241,7 +241,7 @@ export function cleanDescription(raw: string, path: string): { summary: string; 
   if (path === 'theme') {
     return {
       summary:
-        "Color and geometry theme ('redux-color' default, 'auto' to follow prefers-color-scheme).",
+        "Color and geometry theme ('default' unless set, 'auto' to follow prefers-color-scheme).",
     };
   }
   const text = raw

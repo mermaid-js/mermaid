@@ -399,7 +399,7 @@ const { svg, diagramType } = await createMermaid().render('t1', 'tally\n  apples
 
 Add a first fixture, `e2e/diagrams/tally/pr-check/basic.mmd`, and start `pnpm dev` to see it in the diagram explorer.
 
-### 7. Editor support: the language facet
+### 7. Editor support: the language facet {#editor-support-the-language-facet}
 
 Every diagram package exports a `LanguageFacet` under the name `language` from its `./language` subpath. The language service loads it for diagnostics, highlighting, completion, hover, folding, the outline, go to definition and rename. The facet is built from what the parser returns. Code reachable from it must not import the layout, the renderer, `plugin.ts` or `index.ts`, so that an editor loads the parser without the drawing code. The lint rule `mermaid/import-boundaries` and a bundle test enforce this.
 

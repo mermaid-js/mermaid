@@ -16,9 +16,8 @@ Use swimlane diagrams when the most important question is not only "what happens
 
 ## Default theme (v12.0.0+)
 
-Swimlane diagrams use the `redux-color` theme by default. Not every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the list and
-for the order in which Mermaid decides.
+Swimlane diagrams draw in the `default` theme, as every diagram type
+does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
 
 The same diagram, drawn both ways:
 
@@ -51,7 +50,7 @@ in a diagram's front matter draws it the way Mermaid did before:
 ```mermaid-example
 ---
 config:
-  theme: default
+  theme: classic
 ---
 swimlane-beta LR
   subgraph Customer
@@ -71,8 +70,8 @@ swimlane-beta LR
   Pay --> Invoice
 ```
 
-Passing `theme: 'default'` to `mermaid.initialize()` does it for every diagram on the page,
-and scoping it to one diagram type — `mermaid.initialize({ swimlane: { theme: 'default' } })` —
+Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
+and scoping it to one diagram type — `mermaid.initialize({ swimlane: { theme: 'classic' } })` —
 does it for that type alone.
 
 ## Basic Example

@@ -19,6 +19,7 @@ const MEASURED_PACKAGES: ReadonlyArray<{ id: string; dir: string }> = [
   { id: 'interactions', dir: 'plugin-interactions' },
   { id: 'html-labels', dir: 'plugin-html-labels' },
   { id: 'layout-elk', dir: 'layout-elk' },
+  { id: 'layout-grid', dir: 'layout-grid' },
   { id: 'layout-tidy-tree', dir: 'layout-tidy-tree' },
 ];
 
