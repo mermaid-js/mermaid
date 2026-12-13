@@ -60,11 +60,12 @@ export function parseColor(value: string): Rgba | undefined {
   const f = RE_FUNC.exec(v);
   if (!f) return undefined;
   const body = f[2] as string;
-  const [main, alpha, extra] = body.includes(',') ? [body] : body.split('/');
+  const hasCommas = body.includes(',');
+  const [main, alpha, extra] = hasCommas ? [body] : body.split('/');
   if (extra !== undefined || main === undefined) return undefined;
-  const list = main.trim().split(body.includes(',') ? /\s*,\s*/ : /\s+/);
+  const list = main.trim().split(hasCommas ? /\s*,\s*/ : /\s+/);
+  if (hasCommas ? list.length < 3 || list.length > 4 : list.length !== 3) return undefined;
   if (alpha !== undefined) list.push(alpha);
-  if (list.length < 3 || list.length > 4) return undefined;
   const a = list[3] === undefined ? 1 : clamp(part(list[3], 1), 1);
   let rgb: number[];
   if ((f[1] as string).startsWith('rgb')) {
