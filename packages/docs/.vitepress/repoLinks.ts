@@ -6,19 +6,20 @@ const REPO_BRANCH = 'develop';
 /** The docs source folder, from the repository root. */
 const DOCS_DIR = 'packages/docs';
 
-const isDirectory = (repoRoot: string, repoPath: string): boolean => {
+const repoTargetKind = (repoRoot: string, repoPath: string): 'tree' | 'blob' | undefined => {
   try {
-    return statSync(resolve(repoRoot, repoPath)).isDirectory();
+    return statSync(resolve(repoRoot, repoPath)).isDirectory() ? 'tree' : 'blob';
   } catch {
-    return false;
+    return undefined;
   }
 };
 
 /**
  * The contributor guides link to source files with paths relative to the Markdown file, so the
  * links work when a guide is read on GitHub. On the built site those files do not exist. This
- * returns the GitHub URL for a link that leaves the docs folder, and `undefined` for any other
- * link (another docs page, an anchor, an absolute or external URL).
+ * returns the GitHub URL for a link to an existing file or folder outside the docs folder, and
+ * `undefined` for any other link (another docs page, an anchor, an absolute or external URL, or
+ * a missing repository target so VitePress's dead-link check catches it).
  */
 export function repoLinkToGitHub(
   href: string,
@@ -33,6 +34,7 @@ export function repoLinkToGitHub(
   if (fromRepoRoot.startsWith('..')) return undefined;
   if (fromRepoRoot === DOCS_DIR || fromRepoRoot.startsWith(`${DOCS_DIR}/`)) return undefined;
   const repoPath = fromRepoRoot === '.' ? '' : fromRepoRoot.replace(/\/$/, '');
-  const kind = isDirectory(repoRoot, repoPath) ? 'tree' : 'blob';
+  const kind = repoTargetKind(repoRoot, repoPath);
+  if (!kind) return undefined;
   return `${REPO_URL}/${kind}/${REPO_BRANCH}/${repoPath}${suffix}`;
 }

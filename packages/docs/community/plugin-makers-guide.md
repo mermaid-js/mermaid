@@ -364,7 +364,7 @@ The CDN build (`mermaid.min.js` and `mermaid.esm.min.mjs`) has one extra way in,
 </script>
 ```
 
-Each entry is anything `registerPlugins` accepts, plus a `package` field with the plugin's npm package name. The name decides the detection and hook order, so that a page orders plugins the same way an npm install does. An entry without `package` still registers, with a console warning. A layout package pushes `{ kind: 'layout', package, names, loader, config?, extension?, supports? }`. A bad entry is skipped with a `PLUGIN_SKIPPED` warning on the next render. A draw waits up to five seconds for a registration that is still in progress, then renders without it and adds a `PLUGIN_DISCOVERY_FAILED` warning. See [`packages/mermaid-base/src/plugin-queue.ts`](../../mermaid-base/src/plugin-queue.ts).
+Each entry is anything `registerPlugins` accepts, plus a `package` field with the plugin's npm package name. The name decides the detection and hook order, so that a page orders plugins the same way an npm install does. An entry without `package` still registers, with a console warning. A layout package pushes `{ kind: 'layout', package, names, loader, config?, extension?, supports? }`. A bad entry is skipped with a `PLUGIN_SKIPPED` warning on the next render. A draw waits up to five seconds for a registration that is still in progress, then renders without it and adds a `PLUGIN_SKIPPED` warning. See [`packages/mermaid-base/src/plugin-queue.ts`](../../mermaid-base/src/plugin-queue.ts).
 
 The npm build does not read the queue. There you register in code.
 

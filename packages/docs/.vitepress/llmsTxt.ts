@@ -98,7 +98,9 @@ const getFrontmatterDescription = (source: string): string | undefined => {
 export const toLlmsMarkdown = (source: string, embeds: Record<string, string> = {}): string =>
   expandVirtualIncludes(source.replace(frontmatterRe, ''))
     .replace(/^(`{3,}|~{3,})mermaid-(?:example|collapsed)\b/gm, '$1mermaid')
-    .replace(/^<([A-Z]\w*)\s*\/>$/gm, (tag, name: string) => embeds[name] ?? tag)
+    .replace(/^<([A-Z]\w*)\s*\/>$/gm, (tag, name: string) =>
+      Object.hasOwn(embeds, name) ? embeds[name] : tag
+    )
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 

@@ -319,7 +319,7 @@ function sidebarConfig() {
         { text: 'TeX Math', link: '/config/math' },
         { text: 'Configuration', link: '/config/configuration' },
         { text: 'Configuration Reference', link: '/config/schema-docs/config' },
-        { text: 'Themes & Fonts', link: '/config/theming' },
+        { text: 'Themes', link: '/config/theming' },
         { text: 'Fonts', link: '/config/fonts' },
       ],
     },

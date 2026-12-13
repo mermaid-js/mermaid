@@ -113,7 +113,7 @@ Many `*.spec.ts` files in `packages/mermaid/src/` test a diagram type or a featu
 
 ### The `diagram-*` family
 
-There is one package per diagram type, named `@mermaid-js/diagram-<type>`. All of them are published. The types are: agentflow, architecture, block, c4, class, cynefin, er, eventmodeling, flowchart, gantt, gitgraph, info, ishikawa, journey, json, kanban, mindmap, packet, pie, quadrant, radar, railroad, requirement, sankey, sequence, state, timeline, treemap, treeview, usecase, venn, wardley, xychart.
+There is one package per diagram type, named `@mermaid-js/diagram-<type>`. All of them are published. The types are: agentflow, architecture, block, c4, class, cynefin, er, eventmodeling, flowchart, gantt, gitgraph, info, ishikawa, journey, json, kanban, mindmap, packet, pie, quadrant, radar, railroad, requirement, sankey, sequence, state, timeline, treemap, treeview, usecase, venn, wardley, xychart, zenuml.
 
 A diagram package contains the parser, the model, the layout and the renderer of its type. It imports only `@mermaid-js/core` and `@mermaid-js/shared`, and never another diagram package.
 

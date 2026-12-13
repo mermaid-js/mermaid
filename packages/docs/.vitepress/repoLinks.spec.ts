@@ -32,6 +32,7 @@ describe('repoLinkToGitHub', () => {
     ['#anchor', 'community/testing.md'],
     ['/syntax/flowchart', 'community/testing.md'],
     ['https://example.com/a.ts', 'community/testing.md'],
+    ['../../mermaid/src/does-not-exist.ts', 'community/architecture.md'],
   ])('leaves %s in %s alone', (href, page) => {
     expect(repoLinkToGitHub(href, page, repoRoot)).toBeUndefined();
   });

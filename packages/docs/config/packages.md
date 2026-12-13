@@ -30,7 +30,7 @@ Use the **[Interactive Builder](./usage.md#install)** to generate your install c
 | `mermaid.min.js` / `mermaid.js` | Classic script (IIFE), single file | Sets `globalThis.mermaid`, bundles all 34 diagram types and loads nothing later, like v12. Holds no optional plugins. |
 | `mermaid.core.mjs` | ES module | Re-export of the npm entry, kept for bundler setups that import the v12 file name. |
 
-All of them render `.mermaid` elements on page load (`startOnLoad` is on in CDN builds). `@mermaid-js/mermaid-max` publishes the lazy ES module build only: `dist/mermaid-max.esm.min.mjs` and `dist/mermaid-max.esm.mjs`.
+The four CDN builds (`mermaid.esm*.mjs` and `mermaid*.js`) render `.mermaid` elements on page load (`startOnLoad` is on); `mermaid.core.mjs` keeps the npm default (`startOnLoad` is off). `@mermaid-js/mermaid-max` publishes the lazy ES module build only: `dist/mermaid-max.esm.min.mjs` and `dist/mermaid-max.esm.mjs`.
 
 ## Using `@mermaid-js/mermaid-base`
 
