@@ -54,6 +54,7 @@ const V13_ONLY: readonly string[] = [
   'regressions/terminal-lanes-keep-straight-connector',
   // mermaid-js/mermaid#8695
   'regressions/edge-end-on-box',
+  'regressions/edge-end-crop',
   // mermaid-js/mermaid#8754
   'regressions/tb-empty-lane',
   // mermaid-js/mermaid#8770
