@@ -139,7 +139,7 @@ describe('cropping an edge end to the box it reaches', () => {
     // Rounded corners curve away from the box, and a fork or join bar is drawn inside its box.
     expect(cropped(route, endingAt('rounded'))).toEqual(route);
     expect(cropped(route, endingAt('fork'))).toEqual(route);
-    for (const shape of [undefined, 'rect']) {
+    for (const shape of [undefined, 'rect', 'tag-rect', 'div-rect', 'win-pane']) {
       expect(cropped(route, endingAt(shape))).toEqual([
         { x: 80, y: 120 },
         { x: 40, y: 120 },
