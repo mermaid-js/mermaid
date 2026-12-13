@@ -63,6 +63,13 @@ describe('renderZenuml', () => {
     expect(res.svg).toMatch(/class="zenuml-lifeline"[^>]*x1="40.5" y1="102"[^>]*stroke-width="1"/);
   });
 
+  it('draws exactly one box for the implicit starter', async () => {
+    const res = await renderZenumlForTest('zenuml\nA.m()');
+    const boxes = res.svg.match(/class="zenuml-actor-box"/g);
+    expect(boxes).toHaveLength(2);
+    expect(res.svg).toContain('class="zenuml-starter"');
+  });
+
   it('keeps the frame and participant border configurable', async () => {
     const res = await renderZenumlForTest('zenuml\nA->B: ok', {
       config: { themeVariables: { zenumlFrameBorder: '#316593', zenumlActorStrokeWidth: 2 } },

@@ -27,14 +27,13 @@ import {
 import { emojiGlyph } from '../emoji.ts';
 import type { ZenumlMetrics } from './metrics.ts';
 
-/** Participant kinds drawn as an icon glyph above their text label in SVG mode. */
+/** Participant kinds drawn with an inline icon beside their text label in SVG mode. */
 export const GLYPH_KINDS: ReadonlySet<ZenumlParticipantKind> = new Set([
   'actor',
   'boundary',
   'control',
   'entity',
   'database',
-  'starter',
 ]);
 
 export interface MeasuredColumn {
