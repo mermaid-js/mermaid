@@ -31,7 +31,7 @@ import { parseGenericTypes, REFERENCES } from '@mermaid-js/shared/parser/generic
 import type { ErRenderContext } from './context.ts';
 import { END_CELLS, erMetrics } from './ends.ts';
 import { nameWrap } from './name-wrap.ts';
-import { sizeKey } from './size-keys.ts';
+import { sizeKey, V12_NODE_GAP } from './size-keys.ts';
 
 /** A band of a table: its offset from the table's top (or left) border and its size. */
 export interface Band {
@@ -179,7 +179,10 @@ export function prepareEr(model: ErModel, ctx: ErRenderContext): ErPrepared {
     'er',
     'ER_CONFIG_IGNORED',
     ctx.config.er ?? {},
-    erConfigDefaults,
+    // In px an invalid `nodeSpacing` draws v12's gap, and the warning says so (D921).
+    units.grid === undefined
+      ? { ...erConfigDefaults, nodeSpacing: V12_NODE_GAP }
+      : erConfigDefaults,
     (w) => ctx.warn(w)
   );
   const m: Measure = {

@@ -7,7 +7,7 @@ import { erConfigDefaults } from '../generated/config-defaults.ts';
  * The px between entities on one rank when `er.nodeSpacing` is not set: what mermaid 12 draws,
  * whose runtime does not read the key (D921).
  */
-const V12_NODE_GAP = 40;
+export const V12_NODE_GAP = 40;
 
 /**
  * A px size key as the builder reads it; `undefined` takes the unit profile's own value. The

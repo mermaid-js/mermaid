@@ -24,7 +24,8 @@ const theme = createTheme(await loadTheme('redux'), { diagram: diagramTheme });
 function lay(
   src: string,
   units: UnitProfile = cellProfile(),
-  init?: MermaidConfig
+  init?: MermaidConfig,
+  warnings: string[] = []
 ): { graph: LayoutGraph; layout: ErLayout } {
   const { model, diagnostics } = parseEr(src);
   expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
@@ -34,7 +35,7 @@ function lay(
     measurer: units.id === 'cell' ? cellMeasurer : tableMeasurer,
     units,
     theme,
-    warn: () => {},
+    warn: (w) => warnings.push(w.message),
     layout: (g) => {
       graph = g;
       return layered(g);
@@ -237,6 +238,18 @@ describe('entity tables in px', () => {
       er: { nodeSpacing: 160, rankSpacing: 96 },
     });
     expect(c.graph.spacing).toMatchObject({ node: 20, rank: 6 });
+  });
+
+  it('names the gap it draws when er.nodeSpacing is not a valid length', () => {
+    const warnings: string[] = [];
+    const { graph } = lay(
+      'erDiagram\n  A ||--o{ B : x\n',
+      pxProfile,
+      { er: { nodeSpacing: -1 } },
+      warnings
+    );
+    expect(graph.spacing).toMatchObject({ node: 40 });
+    expect(warnings).toEqual([expect.stringContaining('using 40')]);
   });
 
   it("keeps the cell profile's spacing and width for v12's px defaults (D118, D124)", () => {
