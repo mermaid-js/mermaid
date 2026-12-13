@@ -6,7 +6,11 @@ import {
   clipEdgeEndpointsToNodeBoundaries,
   prepareEdgeEndpointsForRenderer,
 } from './direction/endpointClip.ts';
-import { cropEdgeEndsToShapes } from './direction/edgeEndCrop.ts';
+import {
+  cropEdgeEndsToShapes,
+  revertUnsafeCrops,
+  snapshotRoutes,
+} from './direction/edgeEndCrop.ts';
 import { orthogonalizePolyline, simplifyPolyline } from './direction/geometry.ts';
 import { applyBtDirectionTransform, applyLrDirectionTransform } from './direction/lrTransform.ts';
 import { portSwapToLShape } from './direction/portSwap.ts';
@@ -176,8 +180,10 @@ export function postProcessSwimlaneLayout(layout: LayoutData, direction?: string
   liftTopLaneTitleBandsAboveRails(edges, nodeByIdMap, direction);
   shiftLeftLaneTitleBandsLeftOfRails(edges, nodeByIdMap, direction);
 
+  const routesBeforeCrop = snapshotRoutes(edges);
   if (cropEdgeEndsToShapes(edges, nodeByIdMap)) {
     prepareEdgeEndpointsForRenderer(edges, nodeByIdMap);
+    revertUnsafeCrops(edges, nodeByIdMap, routesBeforeCrop);
     anchorLabelsToPolyline(edges, nodeByIdMap);
   }
 }

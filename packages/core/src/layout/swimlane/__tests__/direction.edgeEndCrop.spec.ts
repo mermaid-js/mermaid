@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from '../../types.ts';
-import { cropEdgeEndsToShapes } from '../direction/edgeEndCrop.ts';
+import {
+  cropEdgeEndsToShapes,
+  revertUnsafeCrops,
+  snapshotRoutes,
+} from '../direction/edgeEndCrop.ts';
+import { prepareEdgeEndpointsForRenderer } from '../direction/endpointClip.ts';
 import type { Edge, Node } from '../layoutData.ts';
 import { node } from './internalData.ts';
 
@@ -207,5 +212,65 @@ describe('cropping an edge end to the box it reaches', () => {
     cropEdgeEndsToShapes(edges, nodes());
 
     expect(edges[0]?.points).toEqual(route);
+  });
+});
+
+describe('putting back a cut that preparation cannot make safe', () => {
+  /** Cuts the ends, prepares the endpoints as the layout does, and puts back unsafe cuts. */
+  const cutAndPrepared = (points: Point[], nodes: Node[]) => {
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const edges: Edge[] = [{ id: 'e', start: 'A', end: 'B', points }];
+    const before = snapshotRoutes(edges);
+    cropEdgeEndsToShapes(edges, byId);
+    prepareEdgeEndpointsForRenderer(edges, byId);
+    revertUnsafeCrops(edges, byId, before);
+    return edges[0]?.points;
+  };
+
+  it('keeps the route when the cut ends 1 px from a corner of the box and nothing can move it', () => {
+    // The cut falls at (80, 16), 1 px from the top-left corner (80, 15) of B, and A's face
+    // leaves no room to move the line down.
+    const route = [
+      { x: 20, y: 16 },
+      { x: 130, y: 16 },
+      { x: 130, y: 35 },
+      { x: 120, y: 35 },
+    ];
+    const nodes = [
+      node({ id: 'A', x: 0, y: 0, width: 40, height: 40 }),
+      node({ id: 'B', x: 100, y: 35, width: 40, height: 40 }),
+    ];
+
+    expect(cutAndPrepared(route, nodes)).toEqual(route);
+  });
+
+  it('keeps the route when moving a cut end off a corner would run it through another node', () => {
+    // Cut at (-50, 19), 1 px from B's corner; preparation moves it to y 16, into X.
+    const route = [
+      { x: -130, y: 19 },
+      { x: -50, y: 19 },
+      { x: 0, y: 19 },
+    ];
+    const nodes = [
+      node({ id: 'A', x: -150, y: 0, width: 40, height: 40 }),
+      node({ id: 'B', x: 0, y: 0, width: 100, height: 40 }),
+      node({ id: 'X', x: -70, y: 12, width: 10, height: 9 }),
+    ];
+
+    expect(cutAndPrepared(route, nodes)).toEqual(route);
+  });
+
+  it('keeps a cut that preparation makes safe', () => {
+    const route = [
+      { x: -130, y: 0 },
+      { x: -130, y: 19 },
+      { x: 0, y: 19 },
+    ];
+    const nodes = [
+      node({ id: 'A', x: -150, y: 0, width: 40, height: 40 }),
+      node({ id: 'B', x: 0, y: 0, width: 100, height: 40 }),
+    ];
+
+    expect(cutAndPrepared(route, nodes)).not.toEqual(route);
   });
 });

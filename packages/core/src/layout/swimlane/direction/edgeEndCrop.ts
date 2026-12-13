@@ -2,8 +2,9 @@
 // arrowhead. Ported from the crop of v12 pull request mermaid-js/mermaid#8695.
 import type { Point } from '../../types.ts';
 import type { Node } from '../layoutData.ts';
+import { CORNER_CLEARANCE } from './endpointClip.ts';
 import type { RectBounds } from './geometry.ts';
-import { rectOfNodeBounds, samePoint, sameX, sameY } from './geometry.ts';
+import { rectOfNodeBounds, samePoint, sameX, sameY, segmentBoundsOverlapRect } from './geometry.ts';
 
 export interface EndpointEdge {
   isLayoutOnly?: boolean;
@@ -156,4 +157,65 @@ export function cropEdgeEndsToShapes(
     }
   }
   return cropped;
+}
+
+/** The routes of `edges` as they are now, to give back to {@link revertUnsafeCrops}. */
+export function snapshotRoutes(edges: EndpointEdge[]): Map<EndpointEdge, Point[] | undefined> {
+  return new Map(edges.map((edge) => [edge, edge.points?.map((p) => ({ ...p }))]));
+}
+
+/** Whether `p` lies within the corner clearance of a corner of `r`, in both directions. */
+const againstCorner = (p: Point, r: RectBounds): boolean =>
+  Math.min(Math.abs(p.x - r.left), Math.abs(p.x - r.right)) < CORNER_CLEARANCE &&
+  Math.min(Math.abs(p.y - r.top), Math.abs(p.y - r.bottom)) < CORNER_CLEARANCE;
+
+const runsThrough = (points: Point[], rect: RectBounds): boolean =>
+  points.some((p, i) => i > 0 && segmentBoundsOverlapRect(points[i - 1]!, p, rect));
+
+/** Whether either end of `points` lies against a corner of the box of the node it is at. */
+function endsAgainstCorner(
+  edge: EndpointEdge,
+  points: Point[],
+  nodeByIdMap: Map<string, Node>
+): boolean {
+  const against = (id: string | undefined, point: Point | undefined): boolean => {
+    const node = id ? nodeByIdMap.get(id) : undefined;
+    const rect = node ? rectOfNodeBounds(node) : undefined;
+    return rect !== undefined && point !== undefined && againstCorner(point, rect);
+  };
+  return against(edge.start, points[0]) || against(edge.end, points[points.length - 1]);
+}
+
+/**
+ * Puts back the route an edge had before its ends were cut when the cut route, once its
+ * endpoints are prepared, ends against a corner of an end box or runs through a node that the
+ * earlier route kept clear of. Cutting only shortens a route to where it meets a box, so the
+ * route it came from is the safe choice when the shorter one cannot be made so.
+ *
+ * @returns whether any route was put back.
+ */
+export function revertUnsafeCrops(
+  edges: EndpointEdge[],
+  nodeByIdMap: Map<string, Node>,
+  before: Map<EndpointEdge, Point[] | undefined>
+): boolean {
+  const foreign = [...nodeByIdMap.values()].filter((n) => !n.isGroup && !n.isEdgeLabel);
+  let reverted = false;
+  for (const edge of edges) {
+    const old = before.get(edge);
+    const now = edge.points;
+    if (!old || !now || edge.isLayoutOnly || samePolyline(now, old)) {
+      continue;
+    }
+    const atCorner = endsAgainstCorner(edge, now, nodeByIdMap);
+    const newlyThrough = foreign.some((n) => {
+      const rect = n.id === edge.start || n.id === edge.end ? undefined : rectOfNodeBounds(n);
+      return rect && runsThrough(now, rect) && !runsThrough(old, rect);
+    });
+    if (atCorner || newlyThrough) {
+      edge.points = old;
+      reverted = true;
+    }
+  }
+  return reverted;
 }
