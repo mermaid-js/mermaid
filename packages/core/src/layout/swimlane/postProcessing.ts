@@ -23,6 +23,7 @@ import {
   swapDestinationTerminalTailsToReduceCrossings,
 } from './direction/materializedGeometry.ts';
 import { simplifyDetouredEdges } from './direction/detourSimplification.ts';
+import { collapseRouteSpikes } from './direction/spikeRemoval.ts';
 import { anchorLabelsToPolyline } from './direction/labelAnchoring.ts';
 import { straightenCollinearSiblingDetours } from './direction/siblingSharedFaceRouting.ts';
 import { nudgeSharedInteriorSubpaths } from './direction/sharedTrackNudging.ts';
@@ -130,6 +131,7 @@ export function postProcessSwimlaneLayout(layout: LayoutData, direction?: string
     separateSharedRenderedTerminalLanes(edges, nodeByIdMap);
     reassignCrossingExternalRailChannels(edges, nodeByIdMap);
     shortcutRedundantOrthogonalJogs(edges, nodeByIdMap);
+    collapseRouteSpikes(edges);
     anchorLabelsToPolyline(edges, nodeByIdMap);
     prepareEdgeEndpointsForRenderer(edges, nodeByIdMap);
     liftObstacleHuggingSameSideRails(edges, nodeByIdMap);

@@ -2090,6 +2090,13 @@ export function shortcutRedundantOrthogonalJogs(
     const endpointRects = endpointRectsFor(edge);
 
     const candidateSegments = segmentsFor(candidate);
+    const currentSegments = segmentsFor(pointsFor(edge));
+    // A run along a box border the route already has is not the shortcut's doing.
+    const alreadyRoutedThere = (segment: SegmentLite): boolean =>
+      currentSegments.some(
+        (current) =>
+          samePoint(current.a, segment.a, EPS_LOCAL) && samePoint(current.b, segment.b, EPS_LOCAL)
+      );
     for (const segment of candidateSegments) {
       if (nodeHits.hits(segment.a, segment.b, endpointIds)) {
         return false;
@@ -2097,7 +2104,10 @@ export function shortcutRedundantOrthogonalJogs(
       if (labelHits.hits(segment.a, segment.b, [])) {
         return false;
       }
-      if (endpointRects.some((rect) => segmentRunsAlongRectBorder(segment, rect))) {
+      if (
+        !alreadyRoutedThere(segment) &&
+        endpointRects.some((rect) => segmentRunsAlongRectBorder(segment, rect))
+      ) {
         return false;
       }
     }
