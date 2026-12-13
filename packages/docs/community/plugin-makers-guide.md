@@ -91,6 +91,7 @@ interface DiagramPlugin<M = unknown, L = unknown> {
 | `units` | The unit profile: pixels for SVG, character cells for text output |
 | `layout(graph)` | The layout engine chosen by the `layout` config key, for graph diagrams |
 | `idPrefix` | The prefix every id in the output must start with |
+| `rootId` | The root `<svg id>`: the integrator's render id, set only for the outermost drawing. `openSvgRoot` writes it |
 | `now` | The instant to treat as now, in milliseconds since the epoch |
 | `limits` | The integrator's resource limits |
 | `inline`, `icon` | What the registered extensions offer for label spans and for icons outside labels |

@@ -303,7 +303,7 @@ export function renderTally(
 }
 ```
 
-`openSvgRoot` from `@mermaid-js/shared/svg/document` writes the root element the way every diagram has it: the class `mermaid mermaid-<name>`, the view box, the size, the accessibility attributes, the title and description, and the theme's CSS variables.
+`openSvgRoot` from `@mermaid-js/shared/svg/document` writes the root element the way every diagram has it: the integrator's render id (`ctx.rootId`, when one was given), the class `mermaid mermaid-<name>`, the view box, the size, the accessibility attributes, the title and description, and the theme's CSS variables.
 
 Colours come from `ctx.theme`. `tallyBarColor` is a theme variable of this type; [Theme variables](#theme-variables) shows how to declare it.
 
