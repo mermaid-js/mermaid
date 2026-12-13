@@ -1798,6 +1798,14 @@ describe('shortcutRedundantOrthogonalJogs', () => {
     expect(shortcut(from)).toEqual(path([0, -30], [0, 10], [-10, 10], [-10, 40]));
   });
 
+  it('accepts a shortcut whose run along an end box border lies within the run the route already has', () => {
+    // The route runs down the right border of T from (-10, 10) to (-10, -40); the shortcut keeps
+    // the first part of that run, and the other corner is blocked by M.
+    const from = path([-10, 10], [-10, -40], [20, -40], [20, 0]);
+    const nodes = [box('T', -15, -45, -10, 9), box('M', 0, 7, 10, 13)];
+    expect(shortcut(from, { nodes, end: 'T' })).toEqual(path([-10, 10], [-10, 0], [20, 0]));
+  });
+
   it('takes the other corner when the first one would run through a node', () => {
     expect(shortcut(jog(), { nodes: [box('M', -3, 7, 3, 13)] })).toEqual(viaUpperCorner());
   });

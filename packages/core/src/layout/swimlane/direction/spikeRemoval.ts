@@ -8,8 +8,11 @@ const EPS = 1e-3;
 function isSpike(a: Point, b: Point, c: Point): boolean {
   const first = { x: b.x - a.x, y: b.y - a.y };
   const second = { x: c.x - b.x, y: c.y - b.y };
+  const firstLength = Math.hypot(first.x, first.y);
+  // The cross product over the first leg is how far `c` lies from the line through `a` and `b`.
   return (
-    Math.abs(first.x * second.y - first.y * second.x) < EPS &&
+    firstLength > 0 &&
+    Math.abs(first.x * second.y - first.y * second.x) / firstLength < EPS &&
     first.x * second.x + first.y * second.y < 0
   );
 }

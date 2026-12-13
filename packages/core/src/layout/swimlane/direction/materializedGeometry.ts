@@ -2090,13 +2090,13 @@ export function shortcutRedundantOrthogonalJogs(
     const endpointRects = endpointRectsFor(edge);
 
     const candidateSegments = segmentsFor(candidate);
-    const currentSegments = segmentsFor(pointsFor(edge));
-    // A run along a box border the route already has is not the shortcut's doing.
-    const alreadyRoutedThere = (segment: SegmentLite): boolean =>
-      currentSegments.some(
-        (current) =>
-          samePoint(current.a, segment.a, EPS_LOCAL) && samePoint(current.b, segment.b, EPS_LOCAL)
-      );
+    let currentSegments: SegmentLite[] | undefined;
+    // A run along a box border that lies within a run the route already has is not the
+    // shortcut's doing, whichever way it points.
+    const alreadyRoutedThere = (segment: SegmentLite): boolean => {
+      currentSegments ??= segmentsFor(pointsFor(edge));
+      return currentSegments.some((current) => segmentLiesWithin(segment, current));
+    };
     for (const segment of candidateSegments) {
       if (nodeHits.hits(segment.a, segment.b, endpointIds)) {
         return false;
@@ -2105,8 +2105,8 @@ export function shortcutRedundantOrthogonalJogs(
         return false;
       }
       if (
-        !alreadyRoutedThere(segment) &&
-        endpointRects.some((rect) => segmentRunsAlongRectBorder(segment, rect))
+        endpointRects.some((rect) => segmentRunsAlongRectBorder(segment, rect)) &&
+        !alreadyRoutedThere(segment)
       ) {
         return false;
       }
@@ -3459,4 +3459,17 @@ export function resolveRenderedOrthogonalCrossings(
   }
 
   keepSameLaneEdgesInside();
+}
+
+/** Whether `inner` runs on the same line as `outer` and between its ends, in either direction. */
+function segmentLiesWithin(inner: SegmentLite, outer: SegmentLite): boolean {
+  const within = (value: number, a: number, b: number): boolean =>
+    value >= Math.min(a, b) - EPS_LOCAL && value <= Math.max(a, b) + EPS_LOCAL;
+  if (inner.horizontal && outer.horizontal && Math.abs(inner.a.y - outer.a.y) < EPS_LOCAL) {
+    return within(inner.a.x, outer.a.x, outer.b.x) && within(inner.b.x, outer.a.x, outer.b.x);
+  }
+  if (inner.vertical && outer.vertical && Math.abs(inner.a.x - outer.a.x) < EPS_LOCAL) {
+    return within(inner.a.y, outer.a.y, outer.b.y) && within(inner.b.y, outer.a.y, outer.b.y);
+  }
+  return false;
 }

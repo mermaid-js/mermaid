@@ -18,6 +18,14 @@ describe('withoutSpikes', () => {
     );
   });
 
+  it('judges a turn by its angle, not by how long the legs are', () => {
+    expect(withoutSpikes(route([0, 0], [100, 0], [20, 0.0005]))).toEqual(
+      route([0, 0], [20, 0.0005])
+    );
+    const turning = route([0, 0], [0.02, 0], [0.01, 0.02]);
+    expect(withoutSpikes(turning)).toEqual(turning);
+  });
+
   it('keeps a route that turns, and one that runs straight on', () => {
     const turning = route([0, 0], [20, 0], [20, 40], [0, 40]);
     expect(withoutSpikes(turning)).toEqual(turning);
