@@ -67,15 +67,15 @@ export function hopWriter<W extends StreamSvgWriter | TreeSvgWriter>(w: W, style
     return out + svg.slice(at);
   };
   const writer: StreamSvgWriter & Partial<TreeSvgWriter> = {
-    open(tag, attrs) {
+    open(tag, attrs, precision) {
       frames.push(attrs?.transform === undefined ? top() : ++next);
-      w.open(tag, attrs);
+      w.open(tag, attrs, precision);
     },
     close() {
       frames.pop();
       w.close();
     },
-    leaf: (tag, attrs) => w.leaf(tag, attrs),
+    leaf: (tag, attrs, precision) => w.leaf(tag, attrs, precision),
     outline(role, tag, attrs) {
       if (role === 'edge' && tag === 'path') note(attrs);
       w.outline(role, tag, attrs);

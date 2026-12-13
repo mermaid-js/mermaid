@@ -5,13 +5,14 @@
  */
 import { BLANK_REL, GRADIENT_FIXED, PLAIN_ATTRS, TEXT_HOLDERS } from './allowlist.ts';
 import { checkName, checkTag, formatChecked, recordOf } from './encode.ts';
-import { esc, escAttr, num } from './escape.ts';
+import { esc, escAttr, num, unroundedNum } from './escape.ts';
 import { isBuilt, pathBuilder, transforms, translate, type PathBuilder } from './path.ts';
 import { checkColor, hash36, rootStyleAttr, styleScope } from './style.ts';
 import { CompactTree, type SvgTree } from './tree.ts';
 import type {
   AllowedTag,
   Attrs,
+  NumberPrecision,
   EmbeddedSvg,
   GradientRef,
   LinearGradient,
@@ -127,9 +128,10 @@ export type OutlineDraw = (
 ) => boolean;
 
 export interface SvgWriter {
-  open(tag: AllowedTag, attrs?: Attrs): void;
+  /** Optionally preserve full precision for this element's numeric attributes. */
+  open(tag: AllowedTag, attrs?: Attrs, precision?: NumberPrecision): void;
   close(): void;
-  leaf(tag: AllowedTag, attrs?: Attrs): void;
+  leaf(tag: AllowedTag, attrs?: Attrs, precision?: NumberPrecision): void;
   /**
    * A shape outline (D302): exactly `leaf(tag, attrs)` unless an extension's drawer is active,
    * which may draw it another way (hand-drawn). Arrowheads and text are not outlines; an edge
@@ -484,17 +486,18 @@ class Stream implements StreamSvgWriter {
     return (this.user ??= usersOf(this.idPrefix)).ref(g);
   }
 
-  private attrChunk(tag: string, name: string, raw: unknown): string {
+  private attrChunk(tag: string, name: string, raw: unknown, precision?: NumberPrecision): string {
     const known = PLAIN[name];
     if (known === undefined) checkName(tag, name);
     const prefix = known?.p ?? ` ${name}="`;
-    if (typeof raw === 'number') return prefix + num(raw) + '"';
-    const value = typeof raw === 'string' ? raw : formatChecked(name, raw);
+    if (typeof raw === 'number')
+      return prefix + (precision === 'full' ? unroundedNum(raw) : num(raw)) + '"';
+    const value = typeof raw === 'string' ? raw : formatChecked(name, raw, precision);
     if (value === this.ref && (name === 'stroke' || name === 'fill')) this.referred = true;
     return prefix + attrValue(name, raw, value, known?.k) + '"';
   }
 
-  private attrs(tag: string, attrs: Attrs | undefined): string {
+  private attrs(tag: string, attrs: Attrs | undefined, precision?: NumberPrecision): string {
     if (!attrs) return '';
     let s = '';
     const blank = tag === 'a' && attrs.target === '_blank';
@@ -505,7 +508,7 @@ class Stream implements StreamSvgWriter {
       if (blank && name === 'rel') {
         rel = true;
         s += ` rel="${BLANK_REL}"`;
-      } else s += this.attrChunk(tag, name, raw);
+      } else s += this.attrChunk(tag, name, raw, precision);
     }
     if (blank && !rel) s += ` rel="${BLANK_REL}"`;
     return s;
@@ -519,15 +522,15 @@ class Stream implements StreamSvgWriter {
   }
 
   /** Writes `<tag` and its attributes, after the pending start tag's `>`. */
-  private begin(tag: AllowedTag, attrs: Attrs | undefined): void {
+  private begin(tag: AllowedTag, attrs: Attrs | undefined, precision?: NumberPrecision): void {
     checkTag(tag);
-    const a = this.attrs(tag, attrs);
+    const a = this.attrs(tag, attrs, precision);
     this.flush();
     this.out += '<' + tag + a;
   }
 
-  open(tag: AllowedTag, attrs?: Attrs): void {
-    this.begin(tag, attrs);
+  open(tag: AllowedTag, attrs?: Attrs, precision?: NumberPrecision): void {
+    this.begin(tag, attrs, precision);
     this.pending = true;
     this.stack.push(tag);
   }
@@ -543,8 +546,8 @@ class Stream implements StreamSvgWriter {
     }
   }
 
-  leaf(tag: AllowedTag, attrs?: Attrs): void {
-    this.begin(tag, attrs);
+  leaf(tag: AllowedTag, attrs?: Attrs, precision?: NumberPrecision): void {
+    this.begin(tag, attrs, precision);
     this.out += '/>';
   }
 
@@ -617,9 +620,9 @@ class Tree implements TreeSvgWriter {
     return this.stack[this.stack.length - 1] as number;
   }
 
-  open(tag: AllowedTag, attrs?: Attrs): void {
+  open(tag: AllowedTag, attrs?: Attrs, precision?: NumberPrecision): void {
     const own = this.dataAst ? attrs : withoutAst(attrs);
-    this.stack.push(this.compact.appendElement(this.current, tag, own));
+    this.stack.push(this.compact.appendElement(this.current, tag, own, precision));
   }
 
   close(): void {
@@ -627,8 +630,13 @@ class Tree implements TreeSvgWriter {
     this.stack.pop();
   }
 
-  leaf(tag: AllowedTag, attrs?: Attrs): void {
-    this.compact.appendElement(this.current, tag, this.dataAst ? attrs : withoutAst(attrs));
+  leaf(tag: AllowedTag, attrs?: Attrs, precision?: NumberPrecision): void {
+    this.compact.appendElement(
+      this.current,
+      tag,
+      this.dataAst ? attrs : withoutAst(attrs),
+      precision
+    );
   }
 
   plainEdge(attrs: Attrs): void {

@@ -16,8 +16,6 @@ export type Brand<T, B extends string> = T & { readonly [brand]: B };
 export type SafeUrl = Brand<string, 'SafeUrl'>;
 /** A colour that passed the colour allow-list (`checkColor()` / `checkStyle()`). */
 export type SafeColor = Brand<string, 'SafeColor'>;
-/** A finite SVG coordinate serialized without rounding by `preciseNumber()`. */
-export type PreciseNumber = Brand<string, 'PreciseNumber'>;
 /** A checked CSS length, or one built by `px()`. */
 export type SafeLength = Brand<string, 'SafeLength'>;
 /** A reference to a theme CSS variable, `var(--name)` or `var(--name,fallback)`. */
@@ -63,7 +61,7 @@ export interface AttrTypes {
   // document and structure
   xmlns: 'http://www.w3.org/2000/svg';
   viewBox: readonly [number, number, number, number];
-  width: number | PreciseNumber | `${number}%`;
+  width: number | `${number}%`;
   height: number | `${number}%`;
   preserveAspectRatio: 'none' | 'xMidYMid meet' | 'xMinYMin meet';
   overflow: 'visible';
@@ -90,7 +88,7 @@ export interface AttrTypes {
   /** `pointer` only: the mark of a clickable node (D605). */
   cursor: 'pointer';
   // geometry
-  x: number | PreciseNumber;
+  x: number;
   y: number;
   x1: number;
   y1: number;
@@ -153,6 +151,8 @@ export interface AttrTypes {
   dur: number;
   repeatCount: 'indefinite';
 }
+
+export type NumberPrecision = 'full';
 
 export type AllowedAttr = keyof AttrTypes;
 

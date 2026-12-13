@@ -6,7 +6,7 @@
 import { BLANK_REL, TEXT_HOLDERS } from './allowlist.ts';
 import { checkTag, formatValue } from './encode.ts';
 import { esc, escAttr } from './escape.ts';
-import type { AllowedAttr, AllowedTag, Attrs, AttrTypes, Brand } from './types.ts';
+import type { AllowedAttr, AllowedTag, Attrs, AttrTypes, Brand, NumberPrecision } from './types.ts';
 
 /** A handle to one node of an `SvgTree`. */
 export type SvgNode = Brand<number, 'SvgNode'>;
@@ -87,13 +87,18 @@ export class CompactTree implements SvgTree {
   }
 
   /** Appends without the view's checks on `parent`; used by the writer. */
-  appendElement(parent: number, tag: string, attrs: Attrs | undefined): number {
+  appendElement(
+    parent: number,
+    tag: string,
+    attrs: Attrs | undefined,
+    precision?: NumberPrecision
+  ): number {
     checkTag(tag);
     const n = this.link(parent, tag, '');
     if (attrs) {
       let blank = false;
       for (const name in attrs) {
-        const value = formatValue(tag, name, (attrs as Record<string, unknown>)[name]);
+        const value = formatValue(tag, name, (attrs as Record<string, unknown>)[name], precision);
         if (value === undefined) continue;
         if (name === 'target' && value === '_blank') blank = true;
         this.attrNames.push(name);

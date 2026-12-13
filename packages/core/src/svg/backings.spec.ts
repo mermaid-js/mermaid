@@ -22,6 +22,18 @@ const label = (lines: LabelBox['lines']): LabelBox => ({
   baseline: 17,
 });
 
+it('writes opt-in precision consistently and keeps the ordinary rounding default', () => {
+  for (const writer of [streamWriter(), treeWriter()]) {
+    writer.open('svg', { viewBox: [0, 0, 80.1234567, 30] }, 'full');
+    writer.leaf('rect', { x: -0.1282196044921875, width: 17.1234567, height: 8 }, 'full');
+    writer.leaf('rect', { x: -0.1282196044921875, width: 17.1234567, height: 8 });
+    writer.close();
+    expect(writer.finish()).toBe(
+      '<svg viewBox="0 0 80.1234567 30"><rect x="-0.1282196044921875" width="17.1234567" height="8"/><rect x="-0.13" width="17.12" height="8"/></svg>'
+    );
+  }
+});
+
 const HANDWRITTEN: Program[] = [
   () => {},
   (w) => w.leaf('rect'),

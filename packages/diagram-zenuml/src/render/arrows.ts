@@ -3,7 +3,6 @@
  * number badges for the ZenUML SVG renderer.
  */
 import {
-  preciseNumber,
   scale,
   transforms,
   translate,
@@ -58,15 +57,19 @@ function drawSequenceNumber(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaint
   const badge = msg.sequenceBadge;
   if (!badge) return;
   const { rect, text } = badge;
-  w.leaf('rect', {
-    ...rect,
-    x: preciseNumber(rect.x),
-    width: preciseNumber(rect.width),
-    class: 'zenuml-seq-num-badge',
-    rx: 2,
-    fill: paint.sequence,
-    'fill-opacity': 0.1,
-  });
+  w.leaf(
+    'rect',
+    {
+      ...rect,
+      x: rect.x,
+      width: rect.width,
+      class: 'zenuml-seq-num-badge',
+      rx: 2,
+      fill: paint.sequence,
+      'fill-opacity': 0.1,
+    },
+    'full'
+  );
   w.open('text', {
     class: 'zenuml-seq-num',
     'font-size': 12,

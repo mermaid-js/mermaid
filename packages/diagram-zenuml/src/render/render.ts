@@ -3,7 +3,7 @@
  * Paints the frame first, then the diagram layers from the background to the foreground.
  */
 import type { RenderContext } from '@mermaid-js/core';
-import { preciseNumber, translate, type SvgWriter } from '@mermaid-js/core/svg';
+import { translate, type SvgWriter } from '@mermaid-js/core/svg';
 import { CORE_FRAME_HEADER } from '../layout/metrics.ts';
 import { centreX, centreY, openSvgRoot } from '@mermaid-js/shared/svg/document';
 import {
@@ -166,17 +166,21 @@ function drawFragment(scene: Scene, f: FragmentLayout): void {
     'data-id': f.ast,
     'data-ast': f.ast,
   });
-  w.leaf('rect', {
-    class: 'zenuml-fragment-frame',
-    x: preciseNumber(f.rect.x + 0.5),
-    y: f.rect.y + 0.5,
-    width: preciseNumber(f.rect.width - 1),
-    height: f.rect.height - 1,
-    rx: 3.5,
-    fill: 'none',
-    stroke: paint.fragment.border,
-    'stroke-width': FRAME_STROKE,
-  });
+  w.leaf(
+    'rect',
+    {
+      class: 'zenuml-fragment-frame',
+      x: f.rect.x + 0.5,
+      y: f.rect.y + 0.5,
+      width: f.rect.width - 1,
+      height: f.rect.height - 1,
+      rx: 3.5,
+      fill: 'none',
+      stroke: paint.fragment.border,
+      'stroke-width': FRAME_STROKE,
+    },
+    'full'
+  );
   drawFragmentHeader(w, f, paint);
   drawFragmentGuard(w, f, paint);
   for (const sec of f.sections) {

@@ -1,7 +1,7 @@
 /**
  * Path data built from numbers, so a `d` attribute never carries free text.
  */
-import { num, preciseNumber } from './escape.ts';
+import { num, unroundedNum } from './escape.ts';
 import type { PathData, Transform } from './types.ts';
 
 // cspell:disable-next-line
@@ -134,7 +134,7 @@ class Builder implements PathBuilder {
 }
 
 export function pathBuilder(precision: 'rounded' | 'full' = 'rounded'): PathBuilder {
-  return new Builder(precision === 'full' ? preciseNumber : num);
+  return new Builder(precision === 'full' ? unroundedNum : num);
 }
 
 export function translate(x: number, y: number): Transform {

@@ -6,7 +6,6 @@ import type { RenderContext } from '@mermaid-js/core';
 import {
   checkStyle,
   pathBuilder,
-  preciseNumber,
   translate,
   type Attrs,
   type Paint,
@@ -325,26 +324,34 @@ function drawPlainParticipantLabel(s: ParticipantSymbolScene, text: string): voi
   const baseline = y + p.height / 2 - 0.25;
   const emojiX = p.emoji === undefined ? undefined : p.centerX - (28 + (p.labelWidth ?? 0)) / 2;
   if (p.emoji !== undefined && emojiX !== undefined) {
-    w.open('text', {
-      class: 'zenuml-participant-emoji',
-      x: preciseNumber(emojiX),
-      y: baseline,
-      'dominant-baseline': 'central',
-      'font-family': EMOJI_FONT,
-      'font-size': 16,
-    });
+    w.open(
+      'text',
+      {
+        class: 'zenuml-participant-emoji',
+        x: emojiX,
+        y: baseline,
+        'dominant-baseline': 'central',
+        'font-family': EMOJI_FONT,
+        'font-size': 16,
+      },
+      'full'
+    );
     w.text(p.emoji);
     w.close();
   }
-  w.open('text', {
-    class: 'zenuml-actor-label',
-    'data-id': p.id,
-    fill: paint.actor.text,
-    x: preciseNumber(emojiX === undefined ? p.centerX : emojiX + 24),
-    y: baseline,
-    'text-anchor': emojiX === undefined ? 'middle' : 'start',
-    'dominant-baseline': 'central',
-  });
+  w.open(
+    'text',
+    {
+      class: 'zenuml-actor-label',
+      'data-id': p.id,
+      fill: paint.actor.text,
+      x: emojiX === undefined ? p.centerX : emojiX + 24,
+      y: baseline,
+      'text-anchor': emojiX === undefined ? 'middle' : 'start',
+      'dominant-baseline': 'central',
+    },
+    'full'
+  );
   w.text(text);
   w.close();
 }

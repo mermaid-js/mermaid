@@ -16,7 +16,7 @@ export type {
   LinkTarget,
   OutlinePaint,
   Paint,
-  PreciseNumber,
+  NumberPrecision,
   PathData,
   SafeColor,
   SafeFilter,
@@ -33,7 +33,7 @@ export type {
   Warn,
 } from './types.ts';
 export { ALLOWED_ATTRS, ALLOWED_TAGS, SVG_NS } from './allowlist.ts';
-export { esc, num, preciseNumber } from './escape.ts';
+export { esc, num } from './escape.ts';
 export {
   checkedPathData,
   pathBuilder,

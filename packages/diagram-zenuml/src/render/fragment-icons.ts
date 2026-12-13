@@ -1,10 +1,4 @@
-import {
-  checkedPathData,
-  checkStyle,
-  preciseNumber,
-  type Paint,
-  type SvgWriter,
-} from '@mermaid-js/core/svg';
+import { checkedPathData, checkStyle, type Paint, type SvgWriter } from '@mermaid-js/core/svg';
 import type { ZenumlFragmentKind } from '../model.ts';
 
 // Geometry from ZenUML Core's SVG fragment icons (MIT, see LICENSE-ZENUML-CORE).
@@ -60,15 +54,19 @@ export function drawFragmentIcon(
 ): void {
   const icon = ICONS[kind];
   const filled = kind === 'loop' || kind === 'try' || kind === 'section';
-  w.open('svg', {
-    class: 'zenuml-fragment-icon',
-    x: preciseNumber(x),
-    y,
-    width: 20,
-    height: 24,
-    viewBox: icon.viewBox,
-    fill: filled ? color : 'none',
-  });
+  w.open(
+    'svg',
+    {
+      class: 'zenuml-fragment-icon',
+      x,
+      y,
+      width: 20,
+      height: 24,
+      viewBox: icon.viewBox,
+      fill: filled ? color : 'none',
+    },
+    'full'
+  );
   for (const d of icon.paths) {
     w.leaf('path', {
       d,
