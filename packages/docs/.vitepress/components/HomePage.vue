@@ -37,19 +37,29 @@ const groups = [
             <img :src="withSiteBase(avatarPath(member.github))" alt="" loading="lazy" />
             <span class="identity">
               <strong>{{ member.name }}</strong>
-              <span class="handle">@{{ member.github }}</span>
+              <span v-if="group.id === 'emeritus-team'" class="handle">@{{ member.github }}</span>
             </span>
           </a>
-          <a
-            v-if="member.sponsor"
-            class="sponsor"
-            :href="member.sponsor"
-            :aria-label="`Sponsor ${member.name} on GitHub`"
-            :title="`Sponsor ${member.name} on GitHub`"
-            target="_blank"
-            rel="noopener noreferrer"
-            ><span class="mdi mdi-heart" aria-hidden="true"
-          /></a>
+          <div v-if="group.id === 'meet-the-team'" class="handle-row">
+            <a
+              class="handle"
+              :href="`https://github.com/${member.github}`"
+              target="_blank"
+              rel="noopener noreferrer"
+              >@{{ member.github }}</a
+            >
+            <a
+              v-if="member.sponsor"
+              class="sponsor"
+              :href="member.sponsor"
+              :aria-label="`Sponsor ${member.name} on GitHub`"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span class="mdi mdi-heart-outline" aria-hidden="true" />
+              <span class="tip" aria-hidden="true">Sponsor on GitHub</span>
+            </a>
+          </div>
           <div v-if="member.links" class="socials">
             <a
               v-for="link in member.links"
@@ -155,9 +165,7 @@ li,
 }
 
 li {
-  position: relative;
   width: 20%;
-  gap: 6px;
 }
 
 .profile {
@@ -210,8 +218,7 @@ strong {
   gap: 2px;
 }
 
-.socials a,
-.sponsor {
+.socials a {
   display: grid;
   place-items: center;
   width: 30px;
@@ -220,23 +227,72 @@ strong {
   border-radius: 50%;
 }
 
+.handle-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 28px;
+}
+
+.handle-row .handle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+}
+
+.handle-row .handle:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 .sponsor {
-  position: absolute;
-  top: calc(var(--size) - 28px);
-  left: calc(50% + var(--size) / 2 - 23px);
-  background: var(--vp-c-bg);
-  border: 1px solid var(--vp-c-divider);
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 26px;
+  width: 26px;
+  margin-right: -5px;
+  border-radius: 7px;
   font-size: 16px;
   color: var(--accent);
 }
 
-.sponsor:hover {
-  background: var(--accent);
+.sponsor:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 10px;
+  background: var(--vp-c-text-1);
   color: var(--vp-c-bg);
+  border-radius: 6px;
+  white-space: nowrap;
+  font: 500 12px/1.4 var(--vp-font-family-base);
+  z-index: 5;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.tip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--vp-c-text-1);
+}
+
+.sponsor:is(:hover, :focus-visible) .tip {
+  visibility: visible;
 }
 
 .profile:hover,
-.profile:hover .handle,
 .socials a:hover {
   color: var(--accent);
 }
@@ -265,6 +321,7 @@ strong {
 @media (min-width: 621px) {
   [aria-labelledby='emeritus-team'] li {
     width: 25%;
+    gap: 6px;
     padding: 0 8px;
     flex-direction: row;
     text-align: left;
@@ -303,6 +360,26 @@ strong {
 
   li {
     width: 50%;
+  }
+
+  .handle-row {
+    min-height: 32px;
+  }
+
+  .sponsor {
+    width: 30px;
+    height: 32px;
+  }
+
+  li:nth-child(even) .tip {
+    left: auto;
+    right: -12px;
+    transform: none;
+  }
+
+  li:nth-child(even) .tip::after {
+    left: auto;
+    right: 17px;
   }
 
   .people strong {
