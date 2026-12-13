@@ -804,6 +804,21 @@ describe('anchorLabelsToPolyline: clear of the bends', () => {
     expect(label).toEqual({ x: 0, y: 0 });
   });
 
+  it('keeps a later label off the box of one that stayed where it was', () => {
+    // No leg of the first route can hold its label clear of the bends, so it keeps its place.
+    const stuck = route([300, 150], [322.8, 150], [322.8, 180], [302.8, 180]);
+    const second = route([50, 100], [350, 100]);
+    const first = { ...labelBox(WIDE, 'L1'), x: 200, y: 100, parentId: 'lane' };
+    const byId = anchor(
+      [lane0(), first, labelBox(WIDE, 'L2')],
+      [labelled(stuck, 'e1', 'L1'), labelled(second, 'e2', 'L2')]
+    );
+
+    expect(where(byId, 'L1')).toEqual(inLane(200, 100));
+    const { x, y } = where(byId, 'L2');
+    expect(Math.abs(x! - 200) >= WIDE.width || Math.abs(y! - 100) >= WIDE.height).toBe(true);
+  });
+
   it('places a label on a straight leg whose collinear points are repeated', () => {
     const joins = Array.from({ length: 11 }, (_, i): [number, number] => [232.8, 232.5 + 20 * i]);
     const label = anchored([

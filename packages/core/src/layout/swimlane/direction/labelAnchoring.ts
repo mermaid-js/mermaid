@@ -512,13 +512,28 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
       labelNode.x = chosen.anchor.midX;
       labelNode.y = chosen.anchor.midY;
       labelNode.parentId = chosen.laneId;
-      const chosenRect = rectFromCenterSize(chosen.anchor.midX, chosen.anchor.midY, lw, lh);
-      const priorIdx = placedLabelRects.findIndex((placed) => placed.labelId === labelId);
-      if (priorIdx >= 0) {
-        placedLabelRects[priorIdx] = { labelId, rect: chosenRect };
-      } else {
-        placedLabelRects.push({ labelId, rect: chosenRect });
-      }
     }
+    // A label with no place keeps its box where it was, and later labels keep off it.
+    rememberLabelBox(placedLabelRects, labelId, labelNode, lw, lh);
+  }
+}
+
+/** Records where a label's box is now, in place of any earlier box of the same label. */
+function rememberLabelBox(
+  placed: { labelId: string; rect: RectBounds }[],
+  labelId: string,
+  labelNode: Node,
+  width: number,
+  height: number
+): void {
+  if (labelNode.x === undefined || labelNode.y === undefined) {
+    return;
+  }
+  const entry = { labelId, rect: rectFromCenterSize(labelNode.x, labelNode.y, width, height) };
+  const priorIdx = placed.findIndex((other) => other.labelId === labelId);
+  if (priorIdx >= 0) {
+    placed[priorIdx] = entry;
+  } else {
+    placed.push(entry);
   }
 }
