@@ -131,6 +131,7 @@ describe('requirement render properties over the parsed corpus', () => {
         .find((n, t) => t.getAttr(n, 'id') !== undefined)
         .map((n) => `${c.tree.tag(n)}#${c.tree.getAttr(n, 'id')}`);
       const allowed = new Set([
+        'svg#mermaid-0',
         'title#mermaid-0-title',
         'desc#mermaid-0-desc',
         'linearGradient#mermaid-0-gradient',

@@ -178,11 +178,12 @@ describe('block render properties over the parsed corpus', () => {
       const ids = c.tree
         .find((n, t) => t.getAttr(n, 'id') !== undefined)
         .map((n) => `${c.tree.tag(n)}#${c.tree.getAttr(n, 'id')}`);
-      expect(ids, c.id).toEqual(
-        c.r.gradient && c.r.svg.includes(`url(#${c.r.gradient})`)
+      expect(ids, c.id).toEqual([
+        'svg#mermaid-0',
+        ...(c.r.gradient && c.r.svg.includes(`url(#${c.r.gradient})`)
           ? [`linearGradient#${c.r.gradient}`]
-          : []
-      );
+          : []),
+      ]);
     }
   });
 

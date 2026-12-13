@@ -130,6 +130,7 @@ describe('gantt render properties over the parsed corpus', () => {
         const id = c.tree.getAttr(el, 'id')!;
         const tag = c.tree.tag(el)!;
         const ok =
+          (tag === 'svg' && id === PREFIX) ||
           (tag === 'title' && id === `${PREFIX}-title`) ||
           (tag === 'desc' && id === `${PREFIX}-desc`);
         expect(ok, `${c.id}: <${tag} id="${id}">`).toBe(true);

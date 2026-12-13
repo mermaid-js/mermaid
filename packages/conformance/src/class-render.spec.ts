@@ -103,7 +103,7 @@ describe('class render properties over the corpus', () => {
       const ids = c.result.tree
         .find((n, t) => t.getAttr(n, 'id') !== undefined)
         .map((n) => c.result.tree.getAttr(n, 'id'));
-      const allowed = ['mermaid-0-title', 'mermaid-0-desc', 'mermaid-0-gradient'];
+      const allowed = ['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc', 'mermaid-0-gradient'];
       for (const id of ids) expect(allowed, c.id).toContain(id);
     }
   });
