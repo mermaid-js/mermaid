@@ -95,7 +95,7 @@ describe('v12 upgrade warnings (#1719)', () => {
           load: async () => mockHtmlLabels,
         },
       ]);
-      const lazyRes = await withLazyClaim.render('html-3', src);
+      const lazyRes = await withLazyClaim.render('html-1', src);
       expect(byCode(lazyRes.warnings, 'HTML_NOT_RENDERED')).toEqual([]);
       expect(lazyRes.svg).toBe(r.svg);
     } finally {

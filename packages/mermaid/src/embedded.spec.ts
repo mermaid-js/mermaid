@@ -48,6 +48,13 @@ describe('a mermaid block in a flowchart', () => {
     assertInert(svg);
   });
 
+  it('writes the render id on the outer root only', async () => {
+    const { svg } = await createMermaid().render('host', LOGIN);
+    const [outer, inner] = roots(svg);
+    expect(attr(outer!, 'id')).toBe('host');
+    expect(attr(inner!, 'id')).toBeUndefined();
+  });
+
   it('renders sequence, class and mind map blocks through render and renderSync alike', async () => {
     const text = [
       'flowchart TB',
@@ -123,7 +130,7 @@ describe('block isolation', () => {
   it('gives two identical blocks different id prefixes', async () => {
     const { svg } = await createMermaid().render('host', twins);
     const ids = [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(['host-one-title', 'host-two-title']);
+    expect(ids).toEqual(['host', 'host-one-title', 'host-two-title']);
   });
 
   it('never gives two blocks the same ids, whatever their ids', async () => {
@@ -146,7 +153,7 @@ describe('block isolation', () => {
     ].join('\n');
     const { svg } = await createMermaid().render('host', text);
     const ids = [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-    expect(ids).toHaveLength(4);
+    expect(ids).toHaveLength(5);
     expect(new Set(ids).size).toBe(ids.length);
   });
 

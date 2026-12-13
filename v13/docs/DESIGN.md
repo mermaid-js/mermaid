@@ -585,13 +585,13 @@ type Attrs = Partial<Record<AllowedAttr, string | number | ThemeRef | SafeUrl>>;
 - Values are escaped in `finish`. URLs must be `SafeUrl`, a branded type produced only by `checkUrl()` (R-SEC-4). Colours from user styles must be `SafeColor`, produced only by the style allow-list (R-SEC-3).
 - Output is a string buffer. `num()` uses integer-table formatting to 2 decimals, the fast-path escape is taken from the reference implementation, and there are no `<defs>` or `<marker>`: arrowheads are inline paths, so no ids are needed.
 - Gradients are the writer's own, the one exception to "no `<defs>`, no ids": `finish()` writes one `<defs>` as the root's first child, holding the render's gradient (D182, `<scope>-gradient`, `objectBoundingBox`, written only when an outline refers to it) and then any user-space gradients a renderer asked for with `SvgWriter.linearGradient({ x1, x2, y?, from, to })` (D391). That call returns the `url(#…)` paint for `fill`/`stroke`; the element is `gradientUnits="userSpaceOnUse"`, numeric `x1`/`x2`, `y1 = y2`, two stops, with the id `<scope>-g-<FNV-1a of the written ends and stops>`, so equal gradients share one element and two renders (different id prefixes) never share an id. `assertInert` accepts exactly those two shapes, ids in the render's scope, and references only to declared ids. `mix-blend-mode` is kept with `normal` and `multiply` only (D392): `checkStyle` writes it as the shape's `style` (it is not a presentation attribute), `styleText` and `assertInert` refuse any other value.
-- Element ids: only `${idPrefix}-title` / `-desc` (R-A11Y-1). Everything else uses `data-id`, `data-ast` (§4.2) and classes (R-SVG-2, -3).
+- Element ids: only `${idPrefix}-title` / `-desc` (R-A11Y-1), and the root's `id` when the integrator passes one (`render(id)`, `options.id`; never on an embedded block's root). Everything else uses `data-id`, `data-ast` (§4.2) and classes (R-SVG-2, -3).
 - Links (R-SVG-4, D62): `<a href>` takes a `SafeUrl`. The v12 `target` (`_self`, `_blank`, `_parent`, `_top`) is kept; any other value is dropped with a warning, and `_blank` always adds `rel="noopener noreferrer"`. The URL check follows `securityLevel` (§10).
 
 ### 7.2 Document root
 
 ```
-<svg xmlns=… viewBox=… width=… role="img" aria-roledescription="flowchart" aria-labelledby="{p}-title" aria-describedby="{p}-desc"
+<svg xmlns=… id="{id}" viewBox=… width=… role="img" aria-roledescription="flowchart" aria-labelledby="{p}-title" aria-describedby="{p}-desc"
      class="mermaid mermaid-flowchart" data-mermaid-version="13.x"
      style="max-width:{w}px; --_pf:var(--mermaid-primaryColor,#ECECFF); …only aliases actually used…">
   <title id="{p}-title">…</title><desc id="{p}-desc">…</desc>

@@ -15,7 +15,8 @@ import type { InitializeConfig } from './config-snapshot.ts';
 
 export interface RenderOptions {
   /**
-   * Prefix of the ids in the output (`render(id)` passes its id). Without one, the prefix is
+   * The root `<svg id>` and the prefix of the other ids in the output (`render(id)` passes its
+   * id). Without one, the root has no `id` and the prefix is
    * `mermaid-<hash>`, a stable hash of the source text and the resolved config, so different
    * diagrams on one page get distinct ids and the same input stays byte-identical (R-SVG-3,
    * R-ARCH-6). Pass an `id` to render the same text twice on one page.

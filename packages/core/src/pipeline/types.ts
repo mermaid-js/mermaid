@@ -66,6 +66,8 @@ export interface RenderContext {
   readonly securityLevel: SecurityLevel;
   /** Prefix of every id the output writes. */
   readonly idPrefix: string;
+  /** The root `<svg id>`: the integrator's explicit id, on the outermost drawing only. */
+  readonly rootId?: string | undefined;
   /** Written as `data-mermaid-version`. */
   readonly version: string;
   /** Integrator link schemes for URLs (default http, https, mailto). */
