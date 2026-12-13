@@ -208,6 +208,16 @@ BookLibService.Borrow(id) {
     expect(byId.get('Worker')?.groupId).toBe('g:1');
   });
 
+  it('ends the declaration head at an explicit parenthesized starter', () => {
+    const { model, diagnostics } = parseZenuml('zenuml\n@Starter(User)\nGateway\nGateway.submit()');
+    expect(diagnostics).toEqual([]);
+    expect(model.participants.map((p) => p.id)).toEqual(['User', 'Gateway']);
+    expect(model.statements).toMatchObject([
+      { kind: 'sync', from: 'User', to: 'User', method: 'Gateway' },
+      { kind: 'sync', from: 'User', to: 'Gateway', method: 'submit' },
+    ]);
+  });
+
   it('supports explicit @Starter(User) and @Starter User declarations', () => {
     const res1 = parseZenuml(`zenuml
       @Starter(User)

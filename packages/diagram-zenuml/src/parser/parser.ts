@@ -132,6 +132,7 @@ class ZenumlParser extends ZenumlParserBase {
   };
 
   private readonly fragmentHost: FragmentHost;
+  private explicitStarterEndsHead = false;
 
   constructor(src: string, options: ZenumlParseOptions) {
     super(src, options);
@@ -271,6 +272,7 @@ class ZenumlParser extends ZenumlParserBase {
       return this.parseAnnotatedReturn(outStmts, outAst);
     }
     if (isStarterAnnotator(c.text) && this.peekKind(1) === T.LParen) {
+      this.explicitStarterEndsHead = true;
       return this.parseStarterCall(outAst);
     }
     this.parseParticipantDecl(undefined, outAst);
@@ -324,7 +326,7 @@ class ZenumlParser extends ZenumlParserBase {
       next === T.As ||
       next === T.Color ||
       next === T.Number ||
-      (depth === 0 && this.topStmts.length === 0)
+      (depth === 0 && !this.explicitStarterEndsHead && this.topStmts.length === 0)
     );
   }
 
