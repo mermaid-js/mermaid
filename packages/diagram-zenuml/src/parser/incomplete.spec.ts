@@ -77,11 +77,27 @@ describe('half-typed lines', () => {
       expect(parse(body).model.participants.map((p) => p.id)).toEqual(participants);
     });
 
+    it('keeps declarations in an unfinished group and recovers a partial arrow', () => {
+      expect(parse('group Services {\n  A\n  B').diagnostics).toEqual([
+        expect.objectContaining({ severity: 'warning', code: ZENUML_INCOMPLETE }),
+      ]);
+      expect(parse('group Services {\n  A\n  B').model.groups[0]?.participants).toEqual(['A', 'B']);
+      expect(parse('A -').model.participants.map((p) => p.id)).toEqual(['A']);
+      expect(bySeverity('A -', 'error')).toEqual([]);
+    });
+
+    it('keeps an unnamed synchronous call when its method is still being typed', () => {
+      const body = 'B.\n';
+      expect(bySeverity(body, 'error')).toEqual([]);
+      expect(bySeverity(body, 'warning')).toEqual([ZENUML_INCOMPLETE]);
+      expect(parse(body).model.statements).toMatchObject([{ kind: 'sync', to: 'B', method: '' }]);
+    });
+
     it.each(['A ->\n', 'B.\r\n', 'ret =\n  \n'])('%j still draws the preceding message', (line) => {
       const body = `A->B: ok\n${line}`;
       expect(bySeverity(body, 'error')).toEqual([]);
       expect(bySeverity(body, 'warning')).toEqual([ZENUML_INCOMPLETE]);
-      expect(parse(body).model.statements).toMatchObject([{ kind: 'async', label: 'ok' }]);
+      expect(parse(body).model.statements[0]).toMatchObject({ kind: 'async', label: 'ok' });
     });
 
     it('keeps a participant when its final alias is followed by a newline', () => {
@@ -91,8 +107,17 @@ describe('half-typed lines', () => {
       expect(model.participants.map((p) => p.id)).toEqual(['A']);
     });
 
-    it('stays an error when more text follows the broken line', () => {
-      expect(bySeverity('A ->\nB->C: x', 'error')).not.toEqual([]);
+    it('keeps messages after an unfinished arrow or guard', () => {
+      expect(bySeverity('A ->\nB->C: x', 'error')).toEqual([]);
+      expect(parse('A ->\nB->C: x').model.statements).toMatchObject([
+        { kind: 'async', from: 'B', to: 'C' },
+      ]);
+      expect(bySeverity('if(x ==\nB.c()\nB.d()', 'error')).toEqual([]);
+      expect(parse('if(x ==\nB.c()\nB.d()').model.statements).toMatchObject([
+        { kind: 'fragment', sections: [{ label: 'x ==' }] },
+        { kind: 'sync', method: 'c' },
+        { kind: 'sync', method: 'd' },
+      ]);
       expect(bySeverity('ret =\nA.m()', 'error')).not.toEqual([]);
     });
   });

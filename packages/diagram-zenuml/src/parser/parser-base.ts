@@ -69,6 +69,7 @@ export const STMT_START = [
   T.Try,
   T.Critical,
   T.Section,
+  T.LBrace,
   T.Ref,
   T.Return,
   T.New,
@@ -209,12 +210,10 @@ export abstract class ZenumlParserBase {
   }
 
   /** Whether the current statement reaches the end, allowing trailing blank lines. */
-  private atEditableEnd(): boolean {
-    const { c } = this;
-    if (c.at(Kind.EOF)) return true;
-    if (!c.at(Kind.Newline)) return false;
-    for (let i = c.pos + 1; i < c.tokens.length; i++) {
-      const kind = c.tokens.kind[i] ?? Kind.EOF;
+  protected atEditableEnd(pos = this.c.pos): boolean {
+    const { tokens } = this.c;
+    for (let i = pos; i < tokens.length; i++) {
+      const kind = tokens.kind[i] ?? Kind.EOF;
       if (kind === Kind.EOF) return true;
       if (kind !== Kind.Newline && ZENUML_TRIVIA[kind] !== 1) return false;
     }
@@ -341,7 +340,9 @@ export abstract class ZenumlParserBase {
     const openRange = c.range;
     c.next();
     let depth = 1;
+    let firstLineBreak: number | undefined;
     while (!c.at(Kind.EOF) && depth > 0) {
+      if (c.at(Kind.Newline) && firstLineBreak === undefined) firstLineBreak = c.pos;
       if (c.at(T.LParen)) {
         depth++;
       } else if (c.at(T.RParen)) {
@@ -358,7 +359,13 @@ export abstract class ZenumlParserBase {
       }
       c.next();
     }
-    this.error(`Unclosed \`(\` in ${what}; expected \`)\`.`, openRange);
+    // A missing closing parenthesis cannot consume all subsequent statements.
+    if (firstLineBreak !== undefined) c.pos = firstLineBreak;
+    this.st.diagnostics.warning(
+      ZENUML_INCOMPLETE,
+      `Unclosed \`(\` in ${what}; expected \`)\`.`,
+      openRange
+    );
     return { text: this.src.slice(openEnd, c.start).trim(), end: c.start };
   }
 
@@ -514,8 +521,10 @@ export abstract class ZenumlParserBase {
     const start = c.start;
     c.next(); // @Starter
     c.next(); // (
+    this.skipNewlines();
     const target = this.readName('a starter participant name');
     let end = target.range.end;
+    this.skipNewlines();
     if (c.at(T.RParen)) {
       end = c.end;
       c.next();
@@ -579,7 +588,8 @@ export abstract class ZenumlParserBase {
 
   protected parseParticipantDecl(
     groupId: string | undefined,
-    outAst: ZenumlStatementNode[]
+    outAst: ZenumlStatementNode[],
+    allowAnonymousSection = false
   ): string {
     this.clearComments();
     const start = this.c.start;
@@ -588,7 +598,13 @@ export abstract class ZenumlParserBase {
     const aliasRead = this.c.eat(T.As) ? this.readAliasOrIncomplete() : undefined;
     const { style, end } = this.readParticipantStyle(aliasRead?.end ?? nameRead.range.end);
 
-    if (PARTICIPANT_START[this.c.kind] !== 1) this.assertStmtEnd('participant declaration');
+    if (this.c.text === '-' && this.atEditableEnd(this.c.pos + 1)) {
+      this.st.diagnostics.warning(ZENUML_INCOMPLETE, 'Incomplete message arrow.', this.c.range);
+      this.c.next();
+    }
+    if (PARTICIPANT_START[this.c.kind] !== 1 && !(allowAnonymousSection && this.c.at(T.LBrace))) {
+      this.assertStmtEnd('participant declaration');
+    }
     const attrs = { ...prefixes, ...style };
     const decl = this.builder.declareParticipant({
       id: nameRead.name,
@@ -663,6 +679,7 @@ export abstract class ZenumlParserBase {
     readonly participants: string[];
     readonly children: ZenumlParticipantNode[];
     readonly end: number;
+    readonly closed: boolean;
   } {
     const { c } = this;
     const participants: string[] = [];
@@ -680,10 +697,14 @@ export abstract class ZenumlParserBase {
     if (c.at(T.RBrace)) {
       const end = c.end;
       c.next();
-      return { participants, children, end };
+      return { participants, children, end, closed: true };
     }
-    this.error('Unclosed `group` block; expected `}`.', openRange, ZENUML_UNCLOSED_BLOCK);
-    return { participants, children, end: c.start };
+    this.st.diagnostics.warning(
+      ZENUML_INCOMPLETE,
+      'Unclosed `group` block; expected `}`.',
+      openRange
+    );
+    return { participants, children, end: c.start, closed: false };
   }
 
   protected parseGroup(depth: number, outAst: ZenumlStatementNode[]): void {
@@ -705,9 +726,11 @@ export abstract class ZenumlParserBase {
       this.st.endStatement(span, this.skipBalancedBlock());
       return;
     }
-    const { participants, children, end } = this.parseGroupBody(groupId, openRange);
+    const { participants, children, end, closed } = this.parseGroupBody(groupId, openRange);
     this.st.endStatement(span, end);
-    this.builder.addGroup({ id: groupId, ...header, participants, ast: groupId });
+    if (closed || participants.length > 0) {
+      this.builder.addGroup({ id: groupId, ...header, participants, ast: groupId });
+    }
     const node: ZenumlGroupNode = {
       id: groupId,
       type: 'ZenumlGroup',

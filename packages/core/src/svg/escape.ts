@@ -84,6 +84,14 @@ export const esc = (text: string): string => escapeXml(text, false);
  */
 export const escAttr = (value: string): string => escapeXml(value, true);
 
+import type { PreciseNumber } from './types.ts';
+
+/** Retains fractional geometry where rounding changes the painted result. */
+export function preciseNumber(value: number): PreciseNumber {
+  if (!Number.isFinite(value)) throw new RangeError(`Cannot write the number ${value} into SVG`);
+  return String(value) as PreciseNumber;
+}
+
 // The two decimals of a coordinate, by hundredths. Building the string from integers is
 // much faster than converting a double.
 const FRACTION: string[] = [];

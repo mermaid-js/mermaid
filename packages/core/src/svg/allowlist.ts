@@ -23,14 +23,14 @@ export const ALLOWED_TAGS: ReadonlySet<string> = new Set(
 /** Every attribute the writer may emit. */
 export const ALLOWED_ATTRS: ReadonlySet<string> = new Set(
   words(
-    'xmlns viewBox width height preserveAspectRatio class id role ' +
+    'xmlns viewBox width height preserveAspectRatio overflow class id role ' +
       'aria-roledescription aria-labelledby aria-describedby aria-label aria-hidden ' +
       'data-id data-ast data-mermaid-version data-p data-color-id data-venn-sets ' +
       'style transform pointer-events cursor ' +
       'x y x1 y1 x2 y2 cx cy r rx ry dx dy d points ' +
-      'fill fill-opacity fill-rule clip-rule ' +
+      'shape-rendering fill fill-opacity fill-rule clip-rule ' +
       'stroke stroke-width stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity ' +
-      'opacity filter color font-family font-size font-weight font-style ' +
+      'opacity filter color font-family font-size font-weight font-style font-variant-caps ' +
       'text-anchor dominant-baseline text-decoration letter-spacing xml:space ' +
       'href target rel attributeName from to dur repeatCount offset stop-color stop-opacity gradientUnits'
   )
@@ -97,6 +97,8 @@ const RULE_KEYWORDS = ['nonzero', 'evenodd'] as const;
  */
 const KEYWORDS: { readonly [K in AllowedAttr]?: readonly Extract<AttrTypes[K], string>[] } = {
   preserveAspectRatio: ['none', 'xMidYMid meet', 'xMinYMin meet'],
+  overflow: ['visible'],
+  'shape-rendering': ['crispEdges'],
   role: ['img', 'graphics-document', 'presentation'],
   'aria-hidden': ['true', 'false'],
   'pointer-events': ['none', 'all', 'visiblePainted'],
@@ -110,6 +112,7 @@ const KEYWORDS: { readonly [K in AllowedAttr]?: readonly Extract<AttrTypes[K], s
   'stroke-linecap': ['butt', 'round', 'square'],
   'stroke-linejoin': ['miter', 'round', 'bevel'],
   'font-weight': ['normal', 'bold'],
+  'font-variant-caps': ['all-small-caps'],
   'font-style': ['normal', 'italic'],
   'text-anchor': ['start', 'middle', 'end'],
   'dominant-baseline': ['auto', 'middle', 'central', 'hanging', 'alphabetic', 'text-before-edge'],

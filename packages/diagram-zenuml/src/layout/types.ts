@@ -38,6 +38,8 @@ export interface ParticipantLayout {
   /** Theme glyph band height (`zenumlGlyphBand`) when active for figure/database symbols. */
   readonly glyphBand?: number;
   readonly labelBox: MeasuredLabel;
+  readonly emoji?: string;
+  readonly labelWidth?: number;
   readonly stereotypeBox?: MeasuredLabel;
   /** Badge line for `@Cloud` or custom `@Annotator` labels rendered above the participant name. */
   readonly badgeBox?: MeasuredLabel;
@@ -82,7 +84,7 @@ export interface MessageLayout {
   readonly arrowHead: 'filled' | 'open';
   readonly sequenceNumber?: number;
   /** Position and formatted reference of the visible SVG badge. */
-  readonly sequenceBadge?: { readonly box: MeasuredLabel; readonly rect: Rect };
+  readonly sequenceBadge?: { readonly rect: Rect; readonly text: string };
   /** True when emitted automatically for an assignment call with no explicit `return`. */
   readonly implicitReturn?: boolean;
 }
@@ -119,12 +121,16 @@ export interface FragmentSectionLayout {
 export interface FragmentLayout {
   readonly ast: AstId;
   readonly fragment: ZenumlFragmentKind;
+  readonly number?: string;
+  readonly numberWidth?: number;
   readonly depth: number;
   readonly rect: Rect;
   readonly tabRect: Rect;
   readonly tabLabel: string;
   readonly tabBox: MeasuredLabel;
   readonly guardLabel?: string;
+  readonly guardCondition?: string;
+  readonly guardKeyword?: string;
   readonly guardBox?: MeasuredLabel;
   readonly guardX?: number;
   readonly guardY?: number;

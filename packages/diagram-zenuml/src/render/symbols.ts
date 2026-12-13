@@ -4,6 +4,9 @@
  */
 import type { RenderContext } from '@mermaid-js/core';
 import {
+  checkStyle,
+  pathBuilder,
+  preciseNumber,
   translate,
   type Attrs,
   type Paint,
@@ -234,14 +237,45 @@ function drawStarter(s: ParticipantSymbolScene): void {
   drawParticipantBox(s);
   if (!s.p.isImplicitStarter) return;
   const { w, p, y, paint } = s;
-  const x = p.centerX;
-  const top = y + 8;
-  w.open('g', { class: 'zenuml-starter', fill: 'none', stroke: paint.starter, 'stroke-width': 1 });
-  w.leaf('circle', { cx: x, cy: top + 4, r: 4 });
-  w.leaf('line', { x1: x - 5, y1: top + 11, x2: x + 5, y2: top + 11 });
-  w.leaf('line', { x1: x, y1: top + 8, x2: x, y2: top + 19 });
-  w.leaf('line', { x1: x, y1: top + 19, x2: x - 5, y2: top + 23 });
-  w.leaf('line', { x1: x, y1: top + 19, x2: x + 5, y2: top + 23 });
+  // This is Core's actor icon. The typed path builder preserves the asset's coordinates.
+  w.open('g', {
+    class: 'zenuml-starter',
+    transform: translate(p.centerX - 14, y + (p.height - 24) / 2),
+    fill: 'none',
+    stroke: paint.starter,
+  });
+  w.leaf('path', {
+    d: pathBuilder('full')
+      .moveTo(15.5489, 4.19771)
+      .curveTo(15.5489, 5.18773, 15.1485, 6.13721, 14.4358, 6.83726)
+      .curveTo(13.7231, 7.53731, 12.7565, 7.93058, 11.7486, 7.93058)
+      .curveTo(10.7407, 7.93058, 9.77403, 7.53731, 9.06133, 6.83726)
+      .curveTo(8.34863, 6.13721, 7.94824, 5.18773, 7.94824, 4.19771)
+      .curveTo(7.94824, 3.20768, 8.34863, 2.25822, 9.06133, 1.55818)
+      .curveTo(9.77403, 0.858126, 10.7407, 0.464844, 11.7486, 0.464844)
+      .curveTo(12.7565, 0.464844, 13.7231, 0.858126, 14.4358, 1.55818)
+      .curveTo(15.1485, 2.25822, 15.5489, 3.20768, 15.5489, 4.19771)
+      .close()
+      .done(),
+  });
+  w.leaf('path', {
+    d: pathBuilder('full')
+      .moveTo(6.54883, 11.2152)
+      .lineTo(17.2025, 11.2073)
+      .moveTo(11.7471, 8.06641)
+      .lineTo(11.7471, 19.5806)
+      .lineTo(11.7471, 8.06641)
+      .close()
+      .moveTo(11.7471, 19.4385)
+      .lineTo(6.79789, 23.5738)
+      .lineTo(11.7471, 19.4385)
+      .close()
+      .moveTo(11.7551, 19.4385)
+      .lineTo(17.1864, 23.3055)
+      .lineTo(11.7551, 19.4385)
+      .close()
+      .done(),
+  });
   w.close();
 }
 
@@ -281,6 +315,40 @@ function labelStackStartY(s: ParticipantSymbolScene, totalH: number): number {
   return y + (p.height - totalH) / 2;
 }
 
+const EMOJI_FONT = checkStyle([
+  "font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Twemoji Mozilla',sans-serif",
+]).text['font-family'];
+
+/** The label and emoji have separate font baselines in Core's participant row. */
+function drawPlainParticipantLabel(s: ParticipantSymbolScene, text: string): void {
+  const { w, p, y, paint } = s;
+  const baseline = y + p.height / 2 - 0.25;
+  const emojiX = p.emoji === undefined ? undefined : p.centerX - (28 + (p.labelWidth ?? 0)) / 2;
+  if (p.emoji !== undefined && emojiX !== undefined) {
+    w.open('text', {
+      class: 'zenuml-participant-emoji',
+      x: preciseNumber(emojiX),
+      y: baseline,
+      'dominant-baseline': 'central',
+      'font-family': EMOJI_FONT,
+      'font-size': 16,
+    });
+    w.text(p.emoji);
+    w.close();
+  }
+  w.open('text', {
+    class: 'zenuml-actor-label',
+    'data-id': p.id,
+    fill: paint.actor.text,
+    x: preciseNumber(emojiX === undefined ? p.centerX : emojiX + 24),
+    y: baseline,
+    'text-anchor': emojiX === undefined ? 'middle' : 'start',
+    'dominant-baseline': 'central',
+  });
+  w.text(text);
+  w.close();
+}
+
 function drawParticipantLabels(s: ParticipantSymbolScene): void {
   const { w, p, paint, m } = s;
   if (p.isImplicitStarter) return;
@@ -293,6 +361,17 @@ function drawParticipantLabels(s: ParticipantSymbolScene): void {
   const totalH =
     items.reduce((sum, item) => sum + item.box.height, 0) +
     (items.length - 1) * m.participantLineGap;
+
+  const line = items.length === 1 ? p.labelBox.lines[0] : undefined;
+  if (
+    p.kind === 'participant' &&
+    line?.length === 1 &&
+    !line[0]?.style &&
+    p.labelBox.lines.length === 1
+  ) {
+    drawPlainParticipantLabel(s, line[0]?.text ?? '');
+    return;
+  }
 
   let cursorY = labelStackStartY(s, totalH);
   for (const item of items) {

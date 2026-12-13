@@ -73,16 +73,19 @@ describe('emoji', () => {
     const layout = laidOut(
       '[rocket]Prod [nosuch]C\nProd->C.[fire]save()\nC->Prod: [check] ok [nosuch] x'
     );
-    expect(layout.participants.map((p) => text(p.labelBox))).toEqual(['🚀 Prod', 'nosuch C']);
+    expect(layout.participants.map((p) => [p.emoji, text(p.labelBox)])).toEqual([
+      ['🚀', 'Prod'],
+      ['nosuch', 'C'],
+    ]);
     expect(layout.messages.map((m) => text(m.labelBox))).toEqual(['🔥save()', '✅ ok [nosuch] x']);
   });
 
   it('keeps a creation target shortcode on the assigned lifeline', () => {
     const layout = laidOut('@Starter U\nA.run() {\n  worker = new [rocket] Worker()\n}');
-    expect(layout.participants.map((p) => [p.id, text(p.labelBox)])).toEqual([
-      ['U', 'U'],
-      ['A', 'A'],
-      ['worker:Worker', '🚀 worker:Worker'],
+    expect(layout.participants.map((p) => [p.id, p.emoji, text(p.labelBox)])).toEqual([
+      ['U', undefined, 'U'],
+      ['A', undefined, 'A'],
+      ['worker:Worker', '🚀', 'worker:Worker'],
     ]);
     expect(layout.messages.find((m) => m.kind === 'create')).toMatchObject({
       to: 'worker:Worker',

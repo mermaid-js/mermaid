@@ -1,8 +1,21 @@
 /**
  * Path data built from numbers, so a `d` attribute never carries free text.
  */
-import { num } from './escape.ts';
+import { num, preciseNumber } from './escape.ts';
 import type { PathData, Transform } from './types.ts';
+
+// cspell:disable-next-line
+const PATH_CHARACTERS = /^[MLHVCSQTAZmlhvcsqtaz\d\s,.eE+-]*$/;
+
+export function isPathData(value: string): boolean {
+  return PATH_CHARACTERS.test(value);
+}
+
+/** Create a safe path value from a static SVG asset's path attribute. */
+export function checkedPathData(value: string): PathData {
+  if (!isPathData(value)) throw new TypeError('Invalid SVG path data');
+  return value as PathData;
+}
 
 export interface PathBuilder {
   moveTo(x: number, y: number): PathBuilder;
@@ -55,21 +68,34 @@ export function isBuilt(value: string): boolean {
 class Builder implements PathBuilder {
   // A private field: only this class's methods can append to it, and only from numbers.
   #d = '';
+  constructor(private readonly format: (n: number) => string) {}
   moveTo(x: number, y: number): PathBuilder {
-    this.#d += 'M' + num(x) + ',' + num(y);
+    this.#d += 'M' + this.format(x) + ',' + this.format(y);
     return this;
   }
   lineTo(x: number, y: number): PathBuilder {
-    this.#d += 'L' + num(x) + ',' + num(y);
+    this.#d += 'L' + this.format(x) + ',' + this.format(y);
     return this;
   }
   curveTo(x1: number, y1: number, x2: number, y2: number, x: number, y: number): PathBuilder {
     this.#d +=
-      'C' + num(x1) + ',' + num(y1) + ' ' + num(x2) + ',' + num(y2) + ' ' + num(x) + ',' + num(y);
+      'C' +
+      this.format(x1) +
+      ',' +
+      this.format(y1) +
+      ' ' +
+      this.format(x2) +
+      ',' +
+      this.format(y2) +
+      ' ' +
+      this.format(x) +
+      ',' +
+      this.format(y);
     return this;
   }
   quadTo(x1: number, y1: number, x: number, y: number): PathBuilder {
-    this.#d += 'Q' + num(x1) + ',' + num(y1) + ' ' + num(x) + ',' + num(y);
+    this.#d +=
+      'Q' + this.format(x1) + ',' + this.format(y1) + ' ' + this.format(x) + ',' + this.format(y);
     return this;
   }
   arcTo(
@@ -83,19 +109,19 @@ class Builder implements PathBuilder {
   ): PathBuilder {
     this.#d +=
       'A' +
-      num(rx) +
+      this.format(rx) +
       ',' +
-      num(ry) +
+      this.format(ry) +
       ' ' +
-      num(rotation) +
+      this.format(rotation) +
       ' ' +
       (large ? '1' : '0') +
       ',' +
       (sweep ? '1' : '0') +
       ' ' +
-      num(x) +
+      this.format(x) +
       ',' +
-      num(y);
+      this.format(y);
     return this;
   }
   close(): PathBuilder {
@@ -107,8 +133,8 @@ class Builder implements PathBuilder {
   }
 }
 
-export function pathBuilder(): PathBuilder {
-  return new Builder();
+export function pathBuilder(precision: 'rounded' | 'full' = 'rounded'): PathBuilder {
+  return new Builder(precision === 'full' ? preciseNumber : num);
 }
 
 export function translate(x: number, y: number): Transform {

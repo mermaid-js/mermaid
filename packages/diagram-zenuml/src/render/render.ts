@@ -1,10 +1,9 @@
 /**
  * ZenUML SVG renderer (`SvgWriter`, DESIGN §7).
- * Draws back-to-front: groups, lifelines, activations, fragments, refs, dividers,
- * comments, messages, participants (top and optional mirrored bottom), and title.
+ * Paints the frame first, then the diagram layers from the background to the foreground.
  */
 import type { RenderContext } from '@mermaid-js/core';
-import { translate, type SvgWriter } from '@mermaid-js/core/svg';
+import { preciseNumber, translate, type SvgWriter } from '@mermaid-js/core/svg';
 import { CORE_FRAME_HEADER } from '../layout/metrics.ts';
 import { centreX, centreY, openSvgRoot } from '@mermaid-js/shared/svg/document';
 import {
@@ -16,6 +15,8 @@ import {
 } from '../layout/index.ts';
 import type { ZenumlModel } from '../model.ts';
 import { drawMessage } from './arrows.ts';
+import { drawFragmentGuard, drawFragmentHeader } from './fragment-header.ts';
+import type { MessageLayout } from '../layout/types.ts';
 import { paints, resolveAuthorColor, type ZenumlPaints } from './paint.ts';
 import { drawParticipantSymbol } from './symbols.ts';
 
@@ -94,11 +95,12 @@ function drawLifelines(scene: Scene): void {
       x1: p.centerX + 0.5,
       y1: p.lifelineTopY,
       x2: p.centerX + 0.5,
-      y2: p.bottomY,
+      y2: Math.ceil(p.bottomY),
       stroke: paint.lifeline,
       'stroke-width': LIFELINE_STROKE,
       'stroke-dasharray': paint.dash.lifeline,
       'stroke-dashoffset': 5,
+      'shape-rendering': 'crispEdges',
     });
   }
   w.close();
@@ -108,7 +110,7 @@ function drawActivations(scene: Scene): void {
   const { w, layout, paint } = scene;
   if (layout.activations.length === 0) return;
   w.open('g', { class: 'zenuml-activations' });
-  for (const act of layout.activations) {
+  for (const act of [...layout.activations].sort((a, b) => a.rect.y - b.rect.y)) {
     w.leaf('rect', {
       class: `zenuml-activation zenuml-activation-${act.depth % 3}`,
       'data-id': act.ast,
@@ -122,6 +124,7 @@ function drawActivations(scene: Scene): void {
       fill: paint.activation.fill,
       stroke: paint.activation.stroke,
       'stroke-width': 1,
+      'shape-rendering': 'crispEdges',
     });
   }
   w.close();
@@ -165,30 +168,17 @@ function drawFragment(scene: Scene, f: FragmentLayout): void {
   });
   w.leaf('rect', {
     class: 'zenuml-fragment-frame',
-    x: f.rect.x,
-    y: f.rect.y,
-    width: f.rect.width,
-    height: f.rect.height,
-    rx: 3,
-    ry: 3,
+    x: preciseNumber(f.rect.x + 0.5),
+    y: f.rect.y + 0.5,
+    width: preciseNumber(f.rect.width - 1),
+    height: f.rect.height - 1,
+    rx: 3.5,
     fill: 'none',
     stroke: paint.fragment.border,
     'stroke-width': FRAME_STROKE,
   });
-  drawTabPolygon(w, f.tabRect.x, f.tabRect.y, f.tabRect.width, f.tabRect.height, paint);
-  w.label(f.tabBox, centreX(f.tabRect), centreY(f.tabRect), {
-    class: 'zenuml-fragment-tab-label',
-    'data-id': f.ast,
-    fill: paint.fragment.text,
-    'font-weight': 'normal',
-  });
-  if (f.guardBox && f.guardX !== undefined && f.guardY !== undefined) {
-    w.label(f.guardBox, f.guardX, f.guardY, {
-      class: 'zenuml-fragment-guard',
-      'data-id': f.ast,
-      fill: paint.fragment.text,
-    });
-  }
+  drawFragmentHeader(w, f, paint);
+  drawFragmentGuard(w, f, paint);
   for (const sec of f.sections) {
     const id = sec.ast ?? f.ast;
     w.open('g', { class: 'zenuml-fragment-section', 'data-id': id, 'data-ast': sec.ast });
@@ -318,18 +308,26 @@ function drawComments(scene: Scene): void {
 }
 
 function drawMessages(scene: Scene): void {
-  const { w, layout, paint, m } = scene;
+  const { w, layout, paint } = scene;
   if (layout.messages.length === 0) return;
+  const ordered: MessageLayout[][] = [[], [], [], []];
+  for (const message of layout.messages) {
+    let layer = message.selfLoop ? 1 : 0;
+    if (message.kind === 'create') layer = 2;
+    if (message.kind === 'return') layer = 3;
+    ordered[layer]!.push(message);
+  }
   w.open('g', { class: 'zenuml-messages' });
-  for (const msg of layout.messages) drawMessage(w, msg, paint, m);
+  for (const layer of ordered) for (const message of layer) drawMessage(w, message, paint);
   w.close();
 }
 
-function drawParticipants(scene: Scene): void {
+function drawParticipants(scene: Scene, created: boolean): void {
   const { w, layout, paint, m, ctx } = scene;
-  if (layout.participants.length === 0) return;
+  const participants = layout.participants.filter((p) => (p.createdY !== undefined) === created);
+  if (participants.length === 0) return;
   w.open('g', { class: 'zenuml-participants' });
-  for (const p of layout.participants) {
+  for (const p of participants) {
     w.open('g', {
       class: `zenuml-participant zenuml-participant-${p.kind}`,
       'data-id': p.id,
@@ -374,6 +372,7 @@ function drawFrame(scene: Scene): void {
     y2: ruleY,
     stroke: paint.frame.border,
     'stroke-width': 1,
+    'shape-rendering': 'crispEdges',
   });
 }
 
@@ -424,13 +423,14 @@ export function renderZenuml(
   w.open('g', { class: 'zenuml-content', transform: translate(-layout.bounds.x, 0) });
   drawGroups(scene);
   drawLifelines(scene);
+  drawParticipants(scene, false);
   drawActivations(scene);
+  drawParticipants(scene, true);
+  drawMessages(scene);
   drawFragments(scene);
   drawRefs(scene);
   drawDividers(scene);
   drawComments(scene);
-  drawMessages(scene);
-  drawParticipants(scene);
   w.close();
   w.close();
 }

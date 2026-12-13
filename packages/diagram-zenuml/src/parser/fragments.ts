@@ -208,9 +208,10 @@ export function parseSingleSectionFragment(
   const { c } = host;
   const start = c.start;
   const kind: ZenumlFragmentKind = isLoop ? 'loop' : fragmentKindOf(c.kind);
-  const kw = c.text;
-  c.next();
-  const label = readOptionalFragmentLabel(host, kw);
+  const anonymous = c.at(T.LBrace);
+  const kw = anonymous ? 'section' : c.text;
+  if (!anonymous) c.next();
+  const label = anonymous ? undefined : readOptionalFragmentLabel(host, kw);
   host.skipNewlines();
   const block = host.parseBlock(ctx.caller, ctx.parentCaller, ctx.depth, kind, start);
   const sections: ZenumlFragmentSection[] = [];
@@ -282,13 +283,16 @@ function readRefParticipants(
   const { c } = host;
   const names: NameRead[] = [];
   if (!c.eat(T.LParen)) return { names, end: initialEnd };
+  host.skipNewlines();
   while (!c.at(T.RParen) && !c.at(Kind.EOF)) {
     const emoji = host.emojiBefore();
     if (emoji !== undefined) {
       host.error(`Expected a participant name in \`ref(...)\`, got \`${emoji}\`.`);
     }
     names.push(host.readName('a participant name in `ref(...)`'));
+    host.skipNewlines();
     if (!c.eat(T.Comma)) break;
+    host.skipNewlines();
   }
   if (c.at(T.RParen)) {
     const end = c.end;

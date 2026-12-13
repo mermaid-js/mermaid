@@ -16,7 +16,9 @@ export type Brand<T, B extends string> = T & { readonly [brand]: B };
 export type SafeUrl = Brand<string, 'SafeUrl'>;
 /** A colour that passed the colour allow-list (`checkColor()` / `checkStyle()`). */
 export type SafeColor = Brand<string, 'SafeColor'>;
-/** A length that passed the length allow-list, or one built from a number by `px()`. */
+/** A finite SVG coordinate serialized without rounding by `preciseNumber()`. */
+export type PreciseNumber = Brand<string, 'PreciseNumber'>;
+/** A checked CSS length, or one built by `px()`. */
 export type SafeLength = Brand<string, 'SafeLength'>;
 /** A reference to a theme CSS variable, `var(--name)` or `var(--name,fallback)`. */
 export type ThemeRef = Brand<string, 'ThemeRef'>;
@@ -61,9 +63,10 @@ export interface AttrTypes {
   // document and structure
   xmlns: 'http://www.w3.org/2000/svg';
   viewBox: readonly [number, number, number, number];
-  width: number | `${number}%`;
+  width: number | PreciseNumber | `${number}%`;
   height: number | `${number}%`;
   preserveAspectRatio: 'none' | 'xMidYMid meet' | 'xMinYMin meet';
+  overflow: 'visible';
   class: string;
   id: string;
   role: 'img' | 'graphics-document' | 'presentation';
@@ -87,7 +90,7 @@ export interface AttrTypes {
   /** `pointer` only: the mark of a clickable node (D605). */
   cursor: 'pointer';
   // geometry
-  x: number;
+  x: number | PreciseNumber;
   y: number;
   x1: number;
   y1: number;
@@ -103,6 +106,7 @@ export interface AttrTypes {
   d: PathData;
   points: readonly number[];
   // presentation
+  'shape-rendering': 'crispEdges';
   fill: OutlinePaint;
   'fill-opacity': number | SafeValue;
   /** Icon bodies (D295). */
@@ -123,6 +127,7 @@ export interface AttrTypes {
   'font-family': SafeValue | ThemeRef;
   'font-size': Length;
   'font-weight': SafeValue | ThemeRef | 'normal' | 'bold';
+  'font-variant-caps': 'all-small-caps';
   'font-style': SafeValue | 'normal' | 'italic';
   'text-anchor': 'start' | 'middle' | 'end';
   'dominant-baseline':

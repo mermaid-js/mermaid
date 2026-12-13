@@ -16,6 +16,7 @@ export type {
   LinkTarget,
   OutlinePaint,
   Paint,
+  PreciseNumber,
   PathData,
   SafeColor,
   SafeFilter,
@@ -32,8 +33,16 @@ export type {
   Warn,
 } from './types.ts';
 export { ALLOWED_ATTRS, ALLOWED_TAGS, SVG_NS } from './allowlist.ts';
-export { esc, num } from './escape.ts';
-export { pathBuilder, rotate, scale, transforms, translate, type PathBuilder } from './path.ts';
+export { esc, num, preciseNumber } from './escape.ts';
+export {
+  checkedPathData,
+  pathBuilder,
+  rotate,
+  scale,
+  transforms,
+  translate,
+  type PathBuilder,
+} from './path.ts';
 export type { SvgMatch, SvgNode, SvgTree } from './tree.ts';
 export {
   streamWriter,

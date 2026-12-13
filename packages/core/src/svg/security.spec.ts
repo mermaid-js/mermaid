@@ -204,6 +204,24 @@ describe('assertInert', () => {
     });
   }
 
+  it('accepts precise geometry and fixed SVG paint keywords through the safety check', () => {
+    expect(
+      inertProblem(
+        '<svg overflow="visible"><rect x="-0.1282196044921875" width="17.129998445510864" shape-rendering="crispEdges"/></svg>'
+      )
+    ).toBeUndefined();
+    expect(inertProblem('<svg overflow="url(https://example.com)"/>')).toMatch(/overflow/);
+    expect(inertProblem('<svg shape-rendering="url(https://example.com)"/>')).toMatch(
+      /shape-rendering/
+    );
+  });
+
+  it('rejects embedded font styles under the SVG allow-list', () => {
+    const svg =
+      '<svg><style>@font-face {font-family: Fixture;src:url(data:font/woff2;base64,d09GMg==)}</style></svg>';
+    expect(inertProblem(svg)).toMatch(/style/);
+  });
+
   it('refuses scheme links at the stricter level', () => {
     const svg = '<a href="https://example.com"/>';
     expect(inertProblem(svg)).toBeUndefined();

@@ -63,6 +63,23 @@ describe('renderZenuml', () => {
     expect(res.svg).toMatch(/class="zenuml-lifeline"[^>]*x1="40.5" y1="102"[^>]*stroke-width="1"/);
   });
 
+  it('uses the Core shaft, head viewport, and text anchors for both message directions', async () => {
+    const res = await renderZenumlForTest('zenuml\nAlice->Bob: Hello Bob\nBob->Alice: Hi Alice');
+    expect(res.svg).toContain('viewBox="0 0 222 211"');
+    expect(res.svg).toMatch(
+      /class="zenuml-lifeline"[^>]*y2="210"[^>]*shape-rendering="crispEdges"/
+    );
+    expect(res.svg).toMatch(/class="zenuml-message-line"[^>]*shape-rendering="crispEdges"/);
+    expect(res.svg).toMatch(/<svg [^>]*viewBox="0 0 7 9"[^>]*overflow="visible"/);
+    expect(res.svg).toContain('transform="scale(-1,1) translate(-7,0)"');
+    expect(res.svg).toMatch(/class="zenuml-message-label"[^>]*x="87" y="119"/);
+    expect(res.svg).toMatch(/class="zenuml-seq-num"[^>]*x="33"[^>]*text-anchor="end"/);
+    expect(res.svg).toMatch(
+      /class="zenuml-actor-label"[^>]*y="81.75"[^>]*dominant-baseline="central"/
+    );
+    assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
+  });
+
   it('draws exactly one box for the implicit starter', async () => {
     const res = await renderZenumlForTest('zenuml\nA.m()');
     const boxes = res.svg.match(/class="zenuml-actor-box"/g);

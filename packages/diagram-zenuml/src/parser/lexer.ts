@@ -108,8 +108,6 @@ const WRAPPERS: ReadonlySet<string> = new Set([
 
 type LineMode = 'titleText' | 'asyncMsg';
 
-const isParenSpace = (c: number): boolean => c === SPACE || c === TAB || c === LF || c === CR;
-
 const isIdentStart = (c: number): boolean =>
   isLetter(c) || c === UNDERSCORE || c === DOLLAR || isUnicodeLetter(c);
 
@@ -322,9 +320,6 @@ class ZenumlLexer {
   }
 
   private stepWhitespace(pos: number, ch: number): number {
-    if (this.parenDepth > 0) {
-      return isParenSpace(ch) ? this.emit(pos, scanWhile(this.src, pos, isParenSpace)) : -1;
-    }
     if (isBlank(ch)) return this.emit(pos, scanWhile(this.src, pos, isBlank));
     const nl = newlineAt(this.src, pos);
     if (nl === 0) return -1;
@@ -404,7 +399,11 @@ class ZenumlLexer {
   private scanStereotype(pos: number): number | undefined {
     if (this.src.charCodeAt(pos + 1) !== LT) return undefined;
     const end = stereotypeEnd(this.src, pos);
-    return end > 0 ? this.emit(pos, end, T.Stereotype) : undefined;
+    if (end > 0) return this.emit(pos, end, T.Stereotype);
+    const open = pos + 2;
+    return this.src.slice(open, lineEnd(this.src, open)).trim() === ''
+      ? this.emit(pos, open, T.Stereotype)
+      : undefined;
   }
 
   private scanAnnotator(pos: number): number | undefined {

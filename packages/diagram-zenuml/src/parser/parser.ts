@@ -116,6 +116,7 @@ class ZenumlParser extends ZenumlParserBase {
     [T.Opt]: (p, ctx) => parseSingleSectionFragment(p.fragmentHost, ctx, false),
     [T.Par]: (p, ctx) => parseSingleSectionFragment(p.fragmentHost, ctx, false),
     [T.Critical]: (p, ctx) => parseSingleSectionFragment(p.fragmentHost, ctx, false),
+    [T.LBrace]: (p, ctx) => parseSingleSectionFragment(p.fragmentHost, ctx, false),
     [T.Section]: (p, ctx) => parseSingleSectionFragment(p.fragmentHost, ctx, false),
     [T.Try]: (p, ctx) => parseTryFragment(p.fragmentHost, ctx),
     [T.Ref]: (p, ctx) => parseRefStatement(p.fragmentHost, ctx.outStmts, ctx.outAst),
@@ -235,7 +236,11 @@ class ZenumlParser extends ZenumlParserBase {
       this.st.endStatement(span, end);
       return { statements, children, end };
     }
-    this.error('Unclosed `{` block; expected `}`.', openRange, ZENUML_UNCLOSED_BLOCK);
+    this.st.diagnostics.warning(
+      ZENUML_UNCLOSED_BLOCK,
+      'Unclosed `{` block; expected `}`.',
+      openRange
+    );
     const end = c.start;
     this.st.endStatement(span, end);
     return { statements, children, end };
@@ -307,7 +312,7 @@ class ZenumlParser extends ZenumlParserBase {
     if (k1 === T.LParen) return this.parseSelfSyncCall({ ...ctx, assign: {} });
     if (this.tryParseAssignment(ctx, k1)) return;
     if (this.startsParticipantDecl(k1, ctx.depth)) {
-      this.parseParticipantDecl(undefined, ctx.outAst);
+      this.parseParticipantDecl(undefined, ctx.outAst, ctx.depth === 0);
     } else {
       this.parseBareSelfCall({ ...ctx, assign: {} });
     }
@@ -377,6 +382,7 @@ class ZenumlParser extends ZenumlParserBase {
       if (k1 === T.Arrow) return this.parseArrowCallRhs(callCtx);
       if (k1 === T.Dot) return this.parseSyncCall(callCtx);
       if (k1 === T.LParen) return this.parseSelfSyncCall(callCtx);
+      if (STMT_END[k1] === 1) return this.parseBareSelfCall(callCtx);
     }
     this.fail(`Expected a method call or \`new\` expression, got ${this.found()}.`);
   }
@@ -435,6 +441,14 @@ class ZenumlParser extends ZenumlParserBase {
       outStmts,
       outAst,
     };
+    if (c.at(Kind.Newline)) {
+      this.st.diagnostics.warning(
+        ZENUML_INCOMPLETE,
+        'Expected a target participant after `->`.',
+        c.range
+      );
+      return;
+    }
     if (c.at(T.New)) return this.parseCreate(callCtx);
     if ((c.at(T.Ident) || c.at(T.String)) && this.peekKind(1) === T.Dot) {
       return this.parseSyncCall(callCtx);
@@ -715,6 +729,10 @@ class ZenumlParser extends ZenumlParserBase {
     readonly end: number;
   } {
     const { c } = this;
+    if (this.atEditableEnd()) {
+      this.st.diagnostics.warning(ZENUML_INCOMPLETE, 'Expected a method name after `.`.', c.range);
+      return { method: '', end: this.lastEnd(fallbackEnd) };
+    }
     let method = this.readMethodName();
     let call = this.readOptionalParenArgs('method arguments', this.lastEnd(fallbackEnd));
     while (c.at(T.Dot)) {

@@ -32,6 +32,7 @@ import {
   checkLength,
   styleSheetProblem,
 } from './style.ts';
+import { isPathData } from './path.ts';
 import type { EmbeddedSvg } from './types.ts';
 import {
   DEFAULT_SCHEMES,
@@ -198,11 +199,11 @@ function gradientRef(name: string, value: string, g: GradientScan): boolean {
   );
 }
 
-const RE_NUMBER = /^-?\d{1,15}(?:\.\d{1,15})?(?:e[-+]?\d{1,3})?$/;
+// String(number) uses up to 21 integer digits and up to 22 fractional
+// digits before it switches to exponent notation.
+const RE_NUMBER = /^-?\d{1,21}(?:\.\d{1,22})?(?:e[-+]?\d{1,3})?$/;
 const RE_PERCENT = /^\d{1,15}(?:\.\d{1,15})?%$/;
 const RE_NUMBER_LIST = /^[\d\s,.eE+-]*$/;
-// cspell:disable-next-line
-const RE_PATH = /^[MLHVCSQTAZmlhvcsqtaz\d\s,.eE+-]*$/;
 const RE_ALIAS_REF = /^var\(--_[A-Za-z0-9_-]{1,64}\)$/;
 // A palette slot as `AllowedAttr['data-color-id']` types it, `color-<n>`.
 const RE_COLOR_ID = /^color-\d{1,3}$/;
@@ -343,9 +344,12 @@ const ATTR_RULES: Readonly<Record<string, AttrRule>> = {
   ry: radiusRule,
   xmlns: xmlnsRule,
   href: hrefRule,
+  overflow: keywordRule('overflow'),
+  'shape-rendering': keywordRule('shape-rendering'),
+  'font-variant-caps': keywordRule('font-variant-caps'),
   target: among(LINK_TARGETS),
   rel: relRule,
-  d: matching(RE_PATH),
+  d: (_tag, name, value) => (isPathData(value) ? undefined : shown(name, value)),
   points: matching(RE_NUMBER_LIST),
   viewBox: matching(RE_NUMBER_LIST),
   transform: transformRule,

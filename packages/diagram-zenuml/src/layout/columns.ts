@@ -26,6 +26,7 @@ import {
 } from './measure.ts';
 import { emojiGlyph } from '../emoji.ts';
 import type { ZenumlMetrics } from './metrics.ts';
+import { solveSpanPositions, type SpanConstraint } from './span-positions.ts';
 
 /** Participant kinds drawn with an inline icon beside their text label in SVG mode. */
 export const GLYPH_KINDS: ReadonlySet<ZenumlParticipantKind> = new Set([
@@ -49,6 +50,8 @@ export interface MeasuredColumn {
   readonly groupId?: string;
   readonly createdBy?: string;
   readonly labelBox: MeasuredLabel;
+  readonly emoji?: string;
+  readonly labelWidth?: number;
   readonly stereotypeBox?: MeasuredLabel;
   readonly badgeBox?: MeasuredLabel;
   readonly glyphBand?: number;
@@ -141,7 +144,9 @@ function measureParticipantLabels(
   m: ZenumlMetrics,
   ctx: ZenumlLayoutContext
 ): MeasuredParticipantLabels {
-  const text = p.emoji === undefined ? p.label : `${emojiGlyph(p.emoji)} ${p.label}`;
+  const separateEmoji = !m.cells && p.kind === 'participant' && !p.stereotype && !p.annotator;
+  const text =
+    separateEmoji || p.emoji === undefined ? p.label : `${emojiGlyph(p.emoji)} ${p.label}`;
   const labelBox = measureText(text, fonts.bold, ctx, Infinity, 'node', false);
   const stereotypeBox = optionalBox(stereotypeTextOf(p, m.cells), fonts.small, ctx);
   const badgeBox = optionalBox(badgeTextOf(p), fonts.small, ctx);
@@ -203,7 +208,12 @@ function measureParticipant(
   const labels = measureParticipantLabels(p, fonts, m, ctx);
   const iconWidth =
     !m.cells && GLYPH_KINDS.has(p.kind) ? (m.glyphBand || m.glyphClassicHeight) + 4 : 0;
-  const width = participantWidth(p, labels.maxTextWidth + iconWidth, m, units);
+  const emoji =
+    !m.cells && p.kind === 'participant' && !p.stereotype && !p.annotator && p.emoji !== undefined
+      ? emojiGlyph(p.emoji)
+      : undefined;
+  const labelWidth = ctx.measurer.width(p.label.trim(), fonts.bold, 0);
+  const width = participantWidth(p, labels.maxTextWidth + iconWidth + (emoji ? 20 : 0), m, units);
   const { height, glyphBand } = participantHeight(p, labels.textStackH, m);
   return {
     id: p.id,
@@ -213,6 +223,7 @@ function measureParticipant(
     isImplicitStarter: false,
     ...participantMetadata(p),
     labelBox: labels.labelBox,
+    ...(emoji ? { emoji, labelWidth } : {}),
     ...(labels.stereotypeBox ? { stereotypeBox: labels.stereotypeBox } : {}),
     ...(labels.badgeBox ? { badgeBox: labels.badgeBox } : {}),
     ...(glyphBand !== undefined ? { glyphBand } : {}),
@@ -229,6 +240,11 @@ interface SpanDemand {
   readonly labelWidth: number;
 }
 
+function messageDemandWidth(label: string, fonts: ZenumlFonts, ctx: ZenumlLayoutContext): number {
+  const measured = measureText(label, fonts.main, ctx).width;
+  return ctx.units.id === 'cell' ? measured : Math.round(measured);
+}
+
 function pushCallDemands(
   stmt: ZenumlSyncMessage | ZenumlCreateMessage,
   label: string,
@@ -239,7 +255,7 @@ function pushCallDemands(
   out.push({
     from: stmt.from,
     to: stmt.to,
-    labelWidth: measureText(label, fonts.main, ctx).width,
+    labelWidth: messageDemandWidth(label, fonts, ctx),
   });
   collectMessageDemands(stmt.statements, fonts, ctx, out);
   const ret = assignmentReturn(stmt);
@@ -247,7 +263,7 @@ function pushCallDemands(
     out.push({
       from: stmt.to,
       to: stmt.from,
-      labelWidth: measureText(ret, fonts.main, ctx).width,
+      labelWidth: messageDemandWidth(ret, fonts, ctx),
     });
   }
 }
@@ -270,7 +286,7 @@ function collectStatementDemands(
     out.push({
       from: stmt.from,
       to: stmt.to,
-      labelWidth: measureText(stmt.label, fonts.main, ctx).width,
+      labelWidth: messageDemandWidth(stmt.label, fonts, ctx),
     });
     return;
   }
@@ -352,6 +368,38 @@ function expandGapsForMessages(
     }
     const needed = d.labelWidth + m.messageLabelPadX + numExtra;
     expandSpanGaps(columns, gaps, Math.min(fi, ti), Math.max(fi, ti), needed, m.cells);
+  }
+}
+
+function placeSpanPositions(
+  columns: readonly MeasuredColumn[],
+  indexOf: ReadonlyMap<string, number>,
+  gaps: readonly number[],
+  demands: readonly SpanDemand[],
+  m: ZenumlMetrics
+): void {
+  const constraints: SpanConstraint[] = gaps.map((gap, i) => ({
+    from: i,
+    to: i + 1,
+    length: (columns[i]!.width + columns[i + 1]!.width) / 2 + gap,
+  }));
+  for (const demand of demands) {
+    const from = indexOf.get(demand.from);
+    const to = indexOf.get(demand.to);
+    if (from === undefined || to === undefined) continue;
+    const lo = Math.min(from, to);
+    const hi = Math.max(from, to);
+    const length = demand.labelWidth + m.messageLabelPadX;
+    if (lo !== hi) constraints.push({ from: lo, to: hi, length });
+    else if (lo < gaps.length) {
+      constraints.push({ from: lo, to: lo + 1, length: Math.max(length, m.selfLoopReach) });
+    }
+  }
+  const positions = solveSpanPositions(columns.length, constraints);
+  const origin = (columns[0]?.width ?? 0) / 2;
+  for (const [i, column] of columns.entries()) {
+    column.centerX = origin + positions[i]!;
+    column.x = column.centerX - column.width / 2;
   }
 }
 
@@ -458,9 +506,14 @@ export function layoutColumns(
   const gaps = initialGaps(columns, m);
   const demands: SpanDemand[] = [];
   collectMessageDemands(model.statements, fonts, ctx, demands);
-  expandGapsForMessages(columns, indexOf, gaps, demands, m);
-  expandForGroups(columns, indexOf, gaps, groups, m);
-  placePositions(columns, gaps, m.cells);
+  if (m.cells) {
+    expandGapsForMessages(columns, indexOf, gaps, demands, m);
+    expandForGroups(columns, indexOf, gaps, groups, m);
+    placePositions(columns, gaps, true);
+  } else {
+    expandForGroups(columns, indexOf, gaps, groups, m);
+    placeSpanPositions(columns, indexOf, gaps, demands, m);
+  }
 
   const topCols = columns.filter((c) => c.createdBy === undefined);
   const heightSource = topCols.length > 0 ? topCols : columns;

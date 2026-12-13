@@ -34,6 +34,8 @@ function participantMetaFields(col: MeasuredColumn): Partial<ParticipantLayout> 
 
 function participantExtraBoxes(col: MeasuredColumn): Partial<ParticipantLayout> {
   return {
+    ...(col.emoji !== undefined ? { emoji: col.emoji } : {}),
+    ...(col.labelWidth !== undefined ? { labelWidth: col.labelWidth } : {}),
     ...(col.glyphBand !== undefined ? { glyphBand: col.glyphBand } : {}),
     ...(col.stereotypeBox !== undefined ? { stereotypeBox: col.stereotypeBox } : {}),
     ...(col.badgeBox !== undefined ? { badgeBox: col.badgeBox } : {}),

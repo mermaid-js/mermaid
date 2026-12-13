@@ -25,7 +25,13 @@ import {
   type ZenumlFonts,
   type ZenumlLayoutContext,
 } from './measure.ts';
-import { resolveEmoji } from '../emoji.ts';
+import {
+  buildFragmentGuardFields,
+  formatGuardLabel,
+  fragmentGuardText,
+  measureFragmentGuard,
+  positionFragmentSections,
+} from './fragment-labels.ts';
 import type { ZenumlMetrics } from './metrics.ts';
 import type {
   ActivationLayout,
@@ -65,16 +71,14 @@ export interface RowLayoutResult {
   readonly endY: number;
 }
 
-function formatGuardLabel(
-  kind: string,
-  written: string | undefined,
-  isFirst: boolean
-): string | undefined {
-  const label = written === undefined ? undefined : resolveEmoji(written);
-  if (isFirst) return label ? `[${label}]` : undefined;
-  if (label) return `[${kind} ${label}]`;
-  return `[${kind}]`;
-}
+// Vertical statement box model from ZenUML Core's LayoutMetrics and Fragment VMs.
+const CORE_STATEMENT_MARGIN = 16;
+const CORE_FRAGMENT_HEADER = 26;
+const CORE_FRAGMENT_GUARD = 28;
+const CORE_FRAGMENT_SECTION_SEPARATOR = 9;
+const CORE_TRY_SECTION_LABEL = 20;
+const CORE_FRAGMENT_BOTTOM = 11;
+const CORE_OCCURRENCE_BORDER_BOTTOM = 2;
 
 class RowWalker {
   readonly messages: MessageLayout[] = [];
@@ -105,11 +109,12 @@ class RowWalker {
     return this.y;
   }
 
-  walk(statements: readonly ZenumlStatement[], offset = 0): void {
+  walk(statements: readonly ZenumlStatement[], offset = 0, parallel = false): void {
     const parent = this.sequencePath;
     const prefix = parent ? parent + '.' : '';
     for (const [index, stmt] of statements.entries()) {
       this.sequencePath = prefix + (offset + index + 1);
+      if (parallel && index > 0) this.y += 1;
       this.walkOne(stmt);
     }
     this.sequencePath = parent;
@@ -309,7 +314,7 @@ class RowWalker {
     labelBox: ReturnType<typeof measureText>,
     sequenceNumber: number | undefined
   ): MessageLayout {
-    const sequenceBadge = this.measureSequenceBadge(coords, opts.returnOrdinal);
+    const sequenceBadge = this.measureSequenceBadge(coords, opts.kind, opts.returnOrdinal);
     const msg: MessageLayout = {
       kind: opts.kind,
       ast: opts.ast,
@@ -335,15 +340,18 @@ class RowWalker {
 
   private measureSequenceBadge(
     coords: Pick<MessageLayout, 'fromX' | 'toX' | 'y' | 'selfLoop'>,
+    kind: MessageLayoutKind,
     returnOrdinal?: number
   ): MessageLayout['sequenceBadge'] {
     if (this.m.cells || !this.m.showSequenceNumbers) return undefined;
     const ref =
       returnOrdinal === undefined ? this.sequencePath : this.sequencePath + '.' + returnOrdinal;
-    const box = measureText(ref, this.fonts.small, this.ctx);
-    const width = box.width + 8;
-    const right = Math.min(coords.fromX, coords.toX) - 4;
-    return { box, rect: { x: right - width, y: coords.y - 15.5, width, height: 16 } };
+    const width = this.ctx.measurer.width(ref, this.fonts.small, 0) + 8;
+    const straight = !coords.selfLoop && kind !== 'return';
+    const right = Math.min(coords.fromX, coords.toX) - 4 + (straight ? 1 : 0);
+    const baseline =
+      kind === 'return' && !coords.selfLoop ? Math.floor(coords.y) - 3 : coords.y - 3.5;
+    return { text: ref, rect: { x: right - width, y: baseline - 12, width, height: 16 } };
   }
 
   private emitMessage(opts: {
@@ -462,6 +470,19 @@ class RowWalker {
     const needsBar = alwaysActivate || hasNested || stmt.assignee !== undefined;
     const top = !this.m.cells && stmt.kind === 'sync' ? barStart - 1.5 : barStart;
     const bar = needsBar ? this.pushActivation(stmt.to, stmt.ast, top) : undefined;
+    if (!this.m.cells && stmt.kind === 'sync' && stmt.from !== stmt.to && !stmt.assignee) {
+      if (hasNested) {
+        this.walk(stmt.statements);
+        const end = this.y + CORE_OCCURRENCE_BORDER_BOTTOM;
+        this.popActivation(bar, end);
+        this.y = end + CORE_STATEMENT_MARGIN;
+      } else {
+        // Core budgets 22px after the message and paints a 24px minimum occurrence.
+        this.popActivation(bar, top + this.m.activationMinHeight);
+        this.y += this.m.activationMinHeight - CORE_OCCURRENCE_BORDER_BOTTOM;
+      }
+      return;
+    }
     if (hasNested) {
       this.walk(stmt.statements);
     } else if (alwaysActivate || bar) {
@@ -600,15 +621,22 @@ class RowWalker {
     return [x1, x2];
   }
 
-  private placeFragmentDivider(sec: ZenumlFragment['sections'][number]): FragmentSectionLayout {
+  private placeFragmentDivider(
+    sec: ZenumlFragment['sections'][number],
+    kind: ZenumlFragment['fragment']
+  ): FragmentSectionLayout {
+    if (!this.m.cells) this.y += CORE_FRAGMENT_SECTION_SEPARATOR;
     const divY = snap(this.y, this.m.cells);
     const secText = formatGuardLabel(sec.kind, sec.label, false);
     const secBox = secText
       ? measureText(secText, this.fonts.small, this.ctx, Infinity, undefined, false)
       : undefined;
-    this.y =
-      divY +
-      Math.max(this.m.fragmentSectionHeaderH, (secBox?.height ?? 0) + this.m.fragmentSectionGapY);
+    const coreHeight = kind === 'try' ? CORE_TRY_SECTION_LABEL : CORE_FRAGMENT_GUARD;
+    const cellHeight = Math.max(
+      this.m.fragmentSectionHeaderH,
+      (secBox?.height ?? 0) + this.m.fragmentSectionGapY
+    );
+    this.y = divY + (this.m.cells ? cellHeight : coreHeight);
     return {
       ...(sec.ast !== undefined ? { ast: sec.ast } : {}),
       kind: sec.kind,
@@ -623,8 +651,9 @@ class RowWalker {
     let offset = 0;
     for (let i = 0; i < stmt.sections.length; i++) {
       const sec = stmt.sections[i]!;
-      if (i > 0) sections.push(this.placeFragmentDivider(sec));
-      this.walk(sec.statements, offset);
+      if (i > 0) sections.push(this.placeFragmentDivider(sec, stmt.fragment));
+      if (!this.m.cells && sec.statements.length > 0) this.y += CORE_STATEMENT_MARGIN;
+      this.walk(sec.statements, offset, !this.m.cells && stmt.fragment === 'par');
       offset += sec.statements.length;
     }
     return sections;
@@ -642,71 +671,27 @@ class RowWalker {
     return { tabBox, tabW, tabH };
   }
 
-  private measureFragmentGuard(stmt: ZenumlFragment): {
-    readonly guardLabel?: string;
-    readonly guardBox?: ReturnType<typeof measureText>;
-    readonly guardH: number;
-  } {
-    const firstSection = stmt.sections[0];
-    const guardLabel = formatGuardLabel(
-      firstSection?.kind ?? stmt.fragment,
-      firstSection?.label ?? stmt.label,
-      true
-    );
-    if (!guardLabel) return { guardH: 0 };
-    const guardBox = measureText(
-      guardLabel,
-      this.fonts.small,
-      this.ctx,
-      Infinity,
-      undefined,
-      false
-    );
-    const guardH = guardBox.height + (this.m.cells ? 1 : 6);
-    return { guardLabel, guardBox, guardH };
-  }
-
-  private positionFragmentSections(
-    sections: readonly FragmentSectionLayout[],
-    x1: number
-  ): FragmentSectionLayout[] {
-    return sections.map((s) =>
-      s.labelBox
-        ? {
-            ...s,
-            labelX: x1 + this.m.fragmentTabPadX + s.labelBox.width / 2,
-            labelY: s.y + this.m.fragmentSectionHeaderH / 2,
-          }
-        : s
-    );
-  }
-
-  private buildFragmentGuardFields(
-    guardLabel: string | undefined,
-    guardBox: ReturnType<typeof measureText> | undefined,
-    tabRect: Rect,
-    topY: number
-  ): Partial<FragmentLayout> {
-    if (!guardLabel || !guardBox) return {};
-    return {
-      guardLabel,
-      guardBox,
-      guardX: tabRect.x + tabRect.width + this.m.fragmentGuardGapX + guardBox.width / 2,
-      guardY: topY + tabRect.height / 2,
-    };
-  }
-
   private placeFragment(stmt: ZenumlFragment): void {
     const depth = this.openFrames.length;
     const topY = snap(this.y, this.m.cells);
     const tabLabel = stmt.fragment;
     const { tabBox, tabW, tabH } = this.measureTab(tabLabel);
-    const { guardLabel, guardBox, guardH } = this.measureFragmentGuard(stmt);
+    const { guardLabel, guardBox, guardH } = measureFragmentGuard(
+      stmt,
+      this.fonts,
+      this.ctx,
+      this.m
+    );
 
     const frame: OpenFrame = { depth, minX: Infinity, maxX: -Infinity, hasContent: false };
     this.openFrames.push(frame);
     const headerH = Math.max(tabH, guardH);
-    this.y = topY + headerH + this.m.fragmentPadTop;
+    const primaryGuard = stmt.fragment === 'alt' || Boolean(guardLabel);
+    this.y =
+      topY +
+      (this.m.cells
+        ? headerH + this.m.fragmentPadTop
+        : CORE_FRAGMENT_HEADER + (primaryGuard ? CORE_FRAGMENT_GUARD : 0));
     const sections = this.walkFragmentSections(stmt);
     this.openFrames.pop();
 
@@ -718,24 +703,33 @@ class RowWalker {
       sections
     );
     const minBottomY = topY + headerH + this.m.fragmentPadTop + this.m.fragmentPadBottom;
-    const bottomY = snap(Math.max(this.y + this.m.fragmentPadBottom, minBottomY), this.m.cells);
+    const bottomY = this.m.cells
+      ? snap(Math.max(this.y + this.m.fragmentPadBottom, minBottomY), true)
+      : this.y + CORE_FRAGMENT_BOTTOM;
     const rect: Rect = { x: x1, y: topY, width: x2 - x1, height: bottomY - topY };
     const tabRect: Rect = { x: x1, y: topY, width: tabW, height: tabH };
 
+    const number = this.m.showSequenceNumbers ? this.sequencePath : undefined;
+    const numberWidth =
+      number === undefined
+        ? 0
+        : Math.ceil(this.ctx.measurer.width(number, this.fonts.small, 0) * 64) / 64;
     this.fragments.push({
       ast: stmt.ast,
+      ...(number !== undefined ? { number, numberWidth } : {}),
       fragment: stmt.fragment,
       depth,
       rect,
       tabRect,
       tabLabel,
       tabBox,
-      ...this.buildFragmentGuardFields(guardLabel, guardBox, tabRect, topY),
-      sections: this.positionFragmentSections(sections, x1),
+      ...buildFragmentGuardFields(guardLabel, guardBox, tabRect, topY, this.m),
+      ...fragmentGuardText(stmt),
+      sections: positionFragmentSections(sections, x1, this.m),
     });
 
     this.expandFrames(rect.x, rect.x + rect.width);
-    this.y = bottomY + this.m.fragmentAfterGap;
+    this.y = bottomY + (this.m.cells ? this.m.fragmentAfterGap : CORE_STATEMENT_MARGIN);
   }
 
   private placeRef(stmt: ZenumlRef): void {
