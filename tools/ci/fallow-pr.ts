@@ -153,6 +153,13 @@ function targetForPackage(
   if (pkg.startsWith('diagram-')) return targetForDiagram(pkg, conformanceDirs);
   if (pkg === 'core') return targetForCore(parts, mode);
   if (pkg === 'conformance') return targetForConformance(parts);
+  if (pkg === 'mermaid-base') {
+    return {
+      targets: ['packages/mermaid', 'packages/mermaid-base'],
+      projects: ['workspace'],
+      canWiden: false,
+    };
+  }
   const projects = pkg === 'plugin-interactions' ? ['workspace', 'gantt-utc'] : ['workspace'];
   return { targets: [`packages/${pkg}`], projects, canWiden: false };
 }
