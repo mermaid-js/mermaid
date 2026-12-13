@@ -435,26 +435,27 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
           distanceAlongSegment(seg, anchor, bend) + EPS >= labelHalfExtent + LABEL_BEND_CLEARANCE
       );
     };
-    // Where along a leg the label clears both ends: the fixed positions can all miss a narrow range.
-    const clearRangeMiddle = (seg: SegmentCandidate): number | undefined => {
+    // Where along a leg the label clears both ends: the fixed positions can all miss a narrow range,
+    // so the range itself is sampled, middle first, then towards each end.
+    const clearRangeTs = (seg: SegmentCandidate): number[] => {
       const labelHalfExtent = seg.orientation === 'horizontal' ? lw / 2 : lh / 2;
-      const fromStart =
-        labelHalfExtent +
-        (seg === firstVisibleSegment ? LABEL_ENDPOINT_CLEARANCE : LABEL_BEND_CLEARANCE);
-      const fromEnd =
-        labelHalfExtent +
-        (seg === lastVisibleSegment ? LABEL_ENDPOINT_CLEARANCE : LABEL_BEND_CLEARANCE);
-      return fromStart + fromEnd > seg.length + EPS
-        ? undefined
-        : (fromStart + seg.length - fromEnd) / 2 / seg.length;
+      const low =
+        (labelHalfExtent +
+          (seg === firstVisibleSegment ? LABEL_ENDPOINT_CLEARANCE : LABEL_BEND_CLEARANCE)) /
+        seg.length;
+      const high =
+        1 -
+        (labelHalfExtent +
+          (seg === lastVisibleSegment ? LABEL_ENDPOINT_CLEARANCE : LABEL_BEND_CLEARANCE)) /
+          seg.length;
+      return low > high + EPS ? [] : [0.5, 0.25, 0.75, 0.1, 0.9].map((f) => low + (high - low) * f);
     };
     const tryPool = (
       pool: SegmentCandidate[]
     ): { laneId: string; anchor: { midX: number; midY: number } } | undefined => {
       const rankedPool = rankSegments(pool);
       for (const seg of rankedPool) {
-        const middle = clearRangeMiddle(seg);
-        for (const t of middle === undefined ? ALONG_SEGMENT_TS : [...ALONG_SEGMENT_TS, middle]) {
+        for (const t of [...ALONG_SEGMENT_TS, ...clearRangeTs(seg)]) {
           const placement = placementForAnchor(anchorAtT(seg, t));
           if (!placement || !labelClearsTerminalEndpoints(seg, placement.anchor)) {
             continue;

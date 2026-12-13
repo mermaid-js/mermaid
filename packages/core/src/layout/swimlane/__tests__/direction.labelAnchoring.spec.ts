@@ -375,9 +375,14 @@ describe('anchorLabelsToPolyline: arrowhead room at the route ends', () => {
   describe('a slanted end leg: the box around its tip and inner point is arrowhead room', () => {
     // The only straight leg starts where the slanted one ends and doubles back along it, so
     // the one spot that clears both ends sits over the slant's bounding box.
-    it('beside the leg, where the slant tip is wider than the label', () => {
+    it('beside the leg, where the slant tip is wider than the label: the label goes below it', () => {
       const spike = route([80, 130], [50, 100], [50, 190]);
-      expect(where(anchor([lane0(), labelBox(TALL)], [labelled(spike)]))).toEqual(stays);
+      const label = where(anchor([lane0(), labelBox(TALL)], [labelled(spike)]));
+      // Clear of the box around the slant (down to y 130) and of 12 units before the end at y 190.
+      expect(label.x).toBe(50);
+      expect(label.y).toBeDefined();
+      expect(label.y! - TALL.height / 2).toBeGreaterThanOrEqual(130);
+      expect(label.y! + TALL.height / 2).toBeLessThanOrEqual(190 - END_GAP);
     });
 
     it('below the leg, where the slant tip is taller than the label', () => {
@@ -759,6 +764,8 @@ describe('anchorLabelsToPolyline: clear of the bends', () => {
     ];
     const label = anchored(legs, wide);
 
+    // The label starts at (0, 0), which clears every bend: it must have been placed.
+    expect(label).not.toEqual({ x: 0, y: 0 });
     for (const [x, y] of legs.slice(1, -1)) {
       const clearX =
         Math.abs(label.x - x) >= wide.width / 2 + EDGE_ROUTING.CORNER_RADIUS * Math.SQRT2;
@@ -827,5 +834,19 @@ describe('anchorLabelsToPolyline: clear of the bends', () => {
     expect(label.y).toBe(100);
     expect(label.x).toBeGreaterThanOrEqual(52);
     expect(label.x).toBeLessThanOrEqual(52.13);
+  });
+
+  it('tries the whole clear stretch of a leg, not only its middle, when a node blocks the middle', () => {
+    // The label fits between x 52 and 62.9 on the first leg; a node near the start blocks the
+    // middle of that stretch, and only its far end is free.
+    const label = anchoredOn(
+      route([20, 100], [90, 100], [90, 135]),
+      { width: 40, height: 40 },
+      { nodes: [block('N', 33, 85, 35, 87)] }
+    );
+
+    expect(label.y).toBe(100);
+    expect(label.x).toBeGreaterThanOrEqual(52);
+    expect(label.x).toBeLessThanOrEqual(62.94);
   });
 });
