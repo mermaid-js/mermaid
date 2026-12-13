@@ -206,7 +206,7 @@ describe('xychart through the public API (#513)', () => {
         throw e;
       }
       rendered++;
-      expect(version(svg), c.id).toBe(version(c.r.svg));
+      expect(version(svg.replace(` id="${PREFIX}"`, '')), c.id).toBe(version(c.r.svg));
     }
     expect(rendered).toBeGreaterThan(0);
     const api = apis.get('default')!;

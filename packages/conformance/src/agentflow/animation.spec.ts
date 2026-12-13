@@ -50,6 +50,6 @@ describe('agentflow edge animation (#1196, D606)', () => {
     const text = await source();
     const m = mermaid();
     await m.prepare(text);
-    expect(m.renderSync(text).svg).toBe((await draw()).svg);
+    expect(m.renderSync(text, { id: 'mermaid-0' }).svg).toBe((await draw()).svg);
   });
 });

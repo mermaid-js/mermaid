@@ -22,6 +22,7 @@ const OLD_KEYS = [
   'theme',
   'securityLevel',
   'idPrefix',
+  'rootId',
   'version',
   'linkSchemes',
   'deterministic',

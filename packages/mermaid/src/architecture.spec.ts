@@ -56,7 +56,7 @@ describe('architecture diagrams through the public API (#618)', () => {
   it('renders synchronously once prepared (compass loaded with the diagram)', async () => {
     const m = createMermaid();
     await m.prepare(TEXT);
-    const sync = m.renderSync(TEXT);
+    const sync = m.renderSync(TEXT, { id: 'mermaid' });
     expect(sync.diagramType).toBe('architecture');
     expect(sync.svg).toBe((await m.render('mermaid', TEXT)).svg);
   });

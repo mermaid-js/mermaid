@@ -72,6 +72,14 @@ describe('coveragePlan', () => {
     });
   });
 
+  it('adds packages/mermaid specs for mermaid-base sources they exercise', () => {
+    expect(coveragePlan(['packages/mermaid-base/src/draw-context.ts'], CONFORMANCE_DIRS)).toEqual({
+      targets: ['packages/mermaid', 'packages/mermaid-base'],
+      projects: ['workspace'],
+      canWiden: false,
+    });
+  });
+
   it('narrows core by subdirectory (widening on demand) and targets language-service as a whole', () => {
     const files = [
       'packages/core/src/svg/writer.ts',
