@@ -88,7 +88,7 @@ describe('class render: structure', () => {
     const ids = tree
       .find((n, t) => t.getAttr(n, 'id') !== undefined)
       .map((n) => attr(tree, n, 'id'));
-    expect(ids.sort()).toEqual(['mermaid-0-desc', 'mermaid-0-title']);
+    expect(ids.sort()).toEqual(['mermaid-0', 'mermaid-0-desc', 'mermaid-0-title']);
   });
 
   it('draws a class as a box with its header, dividers and member rows', async () => {

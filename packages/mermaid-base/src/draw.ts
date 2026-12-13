@@ -19,7 +19,7 @@ import type {
 import type { Parsed } from './analysis-cache.ts';
 import type { Bind, DrawBlocks } from './block-pass.ts';
 import type { Snapshot } from './config-snapshot.ts';
-import { contextFor } from './draw-context.ts';
+import { contextFor, type Units } from './draw-context.ts';
 import type { DrawContext } from './errors.ts';
 import { checkFormat } from './prepare.ts';
 import type { Session } from './session.ts';
@@ -86,9 +86,9 @@ export function drawSvg(
   s: Snapshot,
   options: RenderOptions | undefined,
   { analysis: a, full }: Parsed,
-  blockDraw: DrawBlocks | undefined
+  root: Pick<Units, 'blocks' | 'rootId'>
 ): SvgDraw {
-  const units = { units: pxProfile, width: options?.availableWidth, blocks: blockDraw };
+  const units = { units: pxProfile, width: options?.availableWidth, ...root };
   const { ctx, warnings, mounter, hooks: renderHooks } = contextFor(k, text, s, options, a, units);
   const run = renderHooks.size === 0 ? undefined : renderHooks.start(ctx, a.plugin.id);
   // A `postParse` hook reads the AST: this draw has the full parse (DESIGN §4.2).
@@ -117,7 +117,10 @@ function drawWith(
       k.blocks.of(analysis)?.drawText({ root: text, at: 0, a: analysis, s }, o)
     );
   const blockDraw = k.blocks.of(analysis)?.draw({ root: text, at: 0, a: analysis, s }, options);
-  const { drawn, warnings, mount } = drawSvg(k, text, s, options, parsed, blockDraw);
+  const { drawn, warnings, mount } = drawSvg(k, text, s, options, parsed, {
+    blocks: blockDraw,
+    rootId: options?.id ?? undefined,
+  });
   const result: RenderResult = { ...drawn, diagramType: analysis.prepared.diagramType, warnings };
   // The DOM adapter's afterMount entry point (DESIGN §12.2, §12.3); `run`/`mount` call it.
   const bind = mount(result, true);
