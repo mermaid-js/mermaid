@@ -27,19 +27,36 @@ import { middle, type CellDrawing } from './route.ts';
  */
 function drawRow(canvas: Canvas, view: BoxView, row: RowView, r: CellRect): void {
   const y = r.y + row.y;
-  if (canvas.ownership) {
-    const checked = row.style ?? view.style;
-    canvas.ownership.label = ownerFor('label', checked);
-    if (row.style?.shape.fill) {
-      const fill = ownerFor('fill', row.style);
-      for (let i = 0; i < row.height; i++) canvas.ownership.mark(r.x + 1, y + i, r.width - 2, fill);
-    }
-  }
+  rowOwnership(canvas, view, row, r, y);
   if (row.key) drawText(canvas, r.x + view.keyX, y + middle(row), textOf(row.key));
   if (row.row.folded) drawText(canvas, r.x + view.valueX, y + middle(row), FOLD_MARKER.trimEnd());
   row.value.lines.forEach((_, i) =>
     drawText(canvas, r.x + view.valueX + row.offset, y + i, textOf(row.value, i))
   );
+}
+
+/** A scalar row shares its frame's left and right sides. */
+function rowOwnership(
+  canvas: Canvas,
+  view: BoxView,
+  row: RowView,
+  rect: CellRect,
+  y: number
+): void {
+  const owners = canvas.ownership;
+  if (!owners) return;
+  owners.label = ownerFor('label', row.style ?? view.style);
+  const style = row.style;
+  if (!style) return;
+  const border = ownerFor('border', style);
+  const fill = ownerFor('fill', style);
+  for (let i = 0; i < row.height; i++) {
+    if (style.shape.stroke) {
+      owners.mark(rect.x, y + i, 1, border);
+      owners.mark(rect.x + rect.width - 1, y + i, 1, border);
+    }
+    if (style.shape.fill) owners.mark(rect.x + 1, y + i, rect.width - 2, fill);
+  }
 }
 
 function drawJsonBox(canvas: Canvas, glyphs: GlyphSet, view: BoxView, r: CellRect): void {

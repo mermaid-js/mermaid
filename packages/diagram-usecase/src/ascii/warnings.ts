@@ -1,4 +1,6 @@
-import { partiallyStyled } from '@mermaid-js/shared/ascii/styles';
+import { losesEmphasis } from '@mermaid-js/shared/ascii/styles';
+import { styleSources } from '@mermaid-js/shared/ascii/style-sources';
+import type { CheckedStyle } from '@mermaid-js/core/svg';
 // What usecase text output cannot show (D82, D478, R-ASCII-5): one `ASCII_DROPPED` warning per
 // feature kind. Business slashes, icons and the hollow and awesome figures are one kind (D478:
 // "one `ASCII_DROPPED`"). Each warning names the AST ids of what it dropped: the elements from
@@ -10,7 +12,7 @@ import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { UsecaseConfigKey, UsecaseLayoutConfig } from '../config.ts';
 import type { UsecaseModel } from '../model.ts';
 import type { UsecaseNodeView, UsecasePrepared } from '../layout/prepare.ts';
-import { droppedFeatures, emphasised, styled } from '@mermaid-js/shared/ascii';
+import { droppedFeatures, styled } from '@mermaid-js/shared/ascii';
 import type {
   AsciiDroppedWarning as SharedAsciiDroppedWarning,
   AsciiRouteWarning,
@@ -73,6 +75,36 @@ export function undrawnConfig(config: UsecaseLayoutConfig): UsecaseConfigKey[] {
 
 type Add = (feature: AsciiDroppedFeature, id?: string) => void;
 
+type AddStyle = (item: { id: string; style: CheckedStyle }, edge?: boolean) => void;
+
+function collectStyles(
+  model: UsecaseModel,
+  ast: AstNode | undefined,
+  styledOutput: boolean,
+  add: Add
+): AddStyle {
+  if (!styledOutput)
+    return (item) => {
+      if (styled(item.style)) add('style', item.id);
+    };
+  const sources = styleSources(ast, 'replace');
+  const elements = new Map(
+    [
+      ...model.actors,
+      ...model.useCases,
+      ...model.boundaries,
+      ...model.jsonTables,
+      ...model.relationships,
+    ].map((e) => [e.astId, e])
+  );
+  return (item, edge) => {
+    const element = elements.get(item.id);
+    const classes = ['default', ...(element?.classes ?? [])];
+    for (const id of sources(item.id, element?.id ?? item.id, classes, item.style, edge))
+      add('style', id);
+  };
+}
+
 /** The labels a node draws. */
 const labelsOf = (v: UsecaseNodeView): (MeasuredLabel | undefined)[] =>
   v.kind === 'json'
@@ -86,26 +118,41 @@ function glyphDropped(v: UsecaseNodeView): boolean {
 }
 
 /** The features the nodes use that text output drops. */
-function nodeFeatures(prepared: UsecasePrepared, add: Add, styledOutput: boolean): void {
+function nodeFeatures(
+  prepared: UsecasePrepared,
+  add: Add,
+  addStyle: AddStyle,
+  styledOutput: boolean
+): void {
   for (const v of prepared.nodes.values()) {
-    if (styledOutput ? partiallyStyled(v.style, false) : styled(v.style)) add('style', v.id);
-    if (!styledOutput && labelsOf(v).some(emphasised)) add('emphasis', v.id);
+    addStyle(v);
+    if (labelsOf(v).some((label) => losesEmphasis(label, styledOutput))) add('emphasis', v.id);
     if (glyphDropped(v)) add('glyph', v.id);
   }
 }
 
-function boundaryFeatures(prepared: UsecasePrepared, add: Add, styledOutput: boolean): void {
+function boundaryFeatures(
+  prepared: UsecasePrepared,
+  add: Add,
+  addStyle: AddStyle,
+  styledOutput: boolean
+): void {
   for (const b of prepared.boundaries) {
-    if (styledOutput ? partiallyStyled(b.style, false) : styled(b.style)) add('style', b.id);
-    if (!styledOutput && emphasised(b.label)) add('emphasis', b.id);
+    addStyle(b);
+    if (losesEmphasis(b.label, styledOutput)) add('emphasis', b.id);
   }
 }
 
-function relationshipFeatures(prepared: UsecasePrepared, add: Add, styledOutput: boolean): void {
+function relationshipFeatures(
+  prepared: UsecasePrepared,
+  add: Add,
+  addStyle: AddStyle,
+  styledOutput: boolean
+): void {
   for (const e of prepared.edges) {
     if (e.kind !== 'relation') continue;
-    if (styledOutput ? partiallyStyled(e.style, true) : styled(e.style)) add('style', e.id);
-    if (!styledOutput && emphasised(e.label)) add('emphasis', e.id);
+    addStyle(e, true);
+    if (losesEmphasis(e.label, styledOutput)) add('emphasis', e.id);
     if (e.relationship.animate || e.relationship.animation) add('animation', e.id);
   }
 }
@@ -124,13 +171,16 @@ export function asciiWarnings(
   styledOutput = false
 ): AsciiWarning[] {
   const dropped = droppedFeatures(
-    FEATURE_TEXT,
+    styledOutput
+      ? { ...FEATURE_TEXT, emphasis: 'subscript, superscript, strike or underline' }
+      : FEATURE_TEXT,
     styledOutput ? { accessibility: STATEMENTS.accessibility ?? [] } : STATEMENTS
   );
   const { add } = dropped;
-  nodeFeatures(prepared, add, styledOutput);
-  boundaryFeatures(prepared, add, styledOutput);
-  relationshipFeatures(prepared, add, styledOutput);
+  const addStyle = collectStyles(model, ast, styledOutput, add);
+  nodeFeatures(prepared, add, addStyle, styledOutput);
+  boundaryFeatures(prepared, add, addStyle, styledOutput);
+  relationshipFeatures(prepared, add, addStyle, styledOutput);
   if ((config?.usecase?.curve ?? config?.curve) !== undefined) add('curve');
   const undrawn = undrawnConfig(prepared.config);
   if (undrawn.length > 0) add('config');

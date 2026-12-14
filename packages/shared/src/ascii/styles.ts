@@ -39,19 +39,22 @@ export function ownerFor(
   };
 }
 
-export function partiallyStyled(checked: CheckedStyle, edge: boolean): boolean {
-  return (
-    Object.entries(checked.shape).some(
-      ([key, value]) => (key !== 'stroke' && (edge || key !== 'fill')) || !color(value)
-    ) ||
-    Object.entries(checked.text).some(([key, value]) => {
-      if (key === 'fill') return !color(value);
-      return !(
-        (key === 'font-weight' && ['bold', 'normal', '400', '700'].includes(String(value))) ||
-        (key === 'font-style' && ['italic', 'normal'].includes(String(value)))
-      );
-    })
+export function droppedStyleKeys(checked: CheckedStyle, edge: boolean): string[] {
+  const shape = Object.entries(checked.shape).filter(
+    ([key, value]) => (key !== 'stroke' && (edge || key !== 'fill')) || !color(value)
   );
+  const text = Object.entries(checked.text).filter(([key, value]) => {
+    if (key === 'fill') return !color(value);
+    return !(
+      (key === 'font-weight' && ['bold', 'normal', '400', '700'].includes(String(value))) ||
+      (key === 'font-style' && ['italic', 'normal'].includes(String(value)))
+    );
+  });
+  return [...shape.map(([key]) => 'shape.' + key), ...text.map(([key]) => 'text.' + key)];
+}
+
+export function partiallyStyled(checked: CheckedStyle, edge: boolean): boolean {
+  return droppedStyleKeys(checked, edge).length > 0;
 }
 
 export function boxOwnership(
