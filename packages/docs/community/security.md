@@ -27,3 +27,43 @@ Keep your application’s dependencies up to date. Make sure you upgrade your pa
 Mermaid builds every SVG through a writer that escapes each value it emits, so `mermaid.render()` returns a string that is safe to insert into a page without a sanitizer. The `dompurifyConfig` option of earlier versions has been removed, because there is no sanitizer to configure.
 
 HTML in labels is available through the optional package `@mermaid-js/plugin-html-labels`. It passes every label through [DOMPurify](https://github.com/cure53/DOMPurify) before the label enters the page. That sanitizer cannot be turned off or configured.
+
+## Threat Model
+
+### Trusted input
+
+| Input                                                       | Trusted |
+| :---------------------------------------------------------- | :------ |
+| Diagram text, including frontmatter and directives          | No      |
+| `mermaid.initialize()` config, plugins, layouts, icon packs | Yes     |
+
+### Vulnerabilities
+
+With `securityLevel: 'strict'` (the default) or `'stricter'`:
+
+- **Script execution (XSS).** Diagram text runs JavaScript in the page that renders it or shows the SVG.
+- **CSS injection.** Diagram text adds CSS that applies outside its own diagram.
+- **Config escalation.** Diagram text changes a config key that only `mermaid.initialize()` may set, such as `securityLevel`.
+- **External requests, `'stricter'` only.** Diagram text causes a request to a URL it supplies on another origin.
+
+With `securityLevel: 'loose'` and `@mermaid-js/plugin-interactions`, diagram text can call JavaScript functions in the page. This is by design. Only use `'loose'` for diagrams you trust.
+
+### Not vulnerabilities
+
+#### Denial of service (DoS)
+
+A diagram that is slow, hangs, or uses too much memory is a normal bug, not a vulnerability. Report it as a [GitHub issue](https://github.com/mermaid-js/mermaid/issues).
+
+The `limits` config is not a security boundary. If DoS is a risk for you, [render in a Web Worker with a timeout](../config/web-worker.md). In a browser, a slow diagram usually only affects the tab that renders it.
+
+#### Page CSS classes
+
+Diagram text can set CSS classes on its own elements. If the page's CSS styles those classes, the styles apply. For example, with Tailwind, `fixed inset-0 z-50 bg-white` on an HTML label can cover the page.
+
+If this is a risk for you, show the SVG in an image, which the page's CSS cannot reach: `<img src="data:image/svg+xml,...">`. Links in the diagram are then not clickable.
+
+#### Data leaks and SSRF, unless under `securityLevel: 'stricter'`
+
+A diagram can make whatever displays it request an external URL, for example an image. In a browser this leaks the viewer's IP address. In a server-side renderer it is server-side request forgery (SSRF).
+
+`'strict'` and `'loose'` do not prevent this. Only `securityLevel: 'stricter'` refuses external URLs. It still allows relative URLs, which request from the embedding page's origin.
