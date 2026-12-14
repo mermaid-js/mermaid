@@ -1,5 +1,6 @@
+import { runCellWidths } from './run-widths.ts';
 import type { StyledTextRun, TextRenderContext, TextRole } from '@mermaid-js/core';
-import { cellWidth, type Canvas, type CellRect } from '@mermaid-js/core/ascii';
+import type { Canvas, CellRect } from '@mermaid-js/core/ascii';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { Style, type MeasuredLabel } from '@mermaid-js/core/text';
 import { parseColor } from '@mermaid-js/core/theme';
@@ -85,8 +86,9 @@ export function labelOwnership(
         ? x + Math.floor((width - label.width) / 2) + (label.indents[i] ?? 0)
         : x + Math.floor((width - (label.widths[i] ?? 0)) / 2);
     if (leftAligned) col = x;
-    for (const run of runs) {
-      const cells = cellWidth(run.text);
+    const widths = runCellWidths(runs);
+    for (const [j, run] of runs.entries()) {
+      const cells = widths[j]!;
       canvas.ownership?.mark(col, y + i, cells, ownerFor('label', style, run.style));
       col += cells;
     }
@@ -109,8 +111,9 @@ export function markRuns(
   base = 0
 ): void {
   let used = 0;
-  for (const run of runs) {
-    const width = Math.min(room - used, cellWidth(run.text));
+  const widths = runCellWidths(runs);
+  for (const [i, run] of runs.entries()) {
+    const width = Math.min(room - used, widths[i]!);
     if (width > 0) mark(x + used, y, width, ownerFor('label', undefined, base | run.style));
     used += width;
     if (used >= room) break;

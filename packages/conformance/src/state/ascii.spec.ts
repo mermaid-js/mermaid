@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import type { CompleteStateLayout } from '@mermaid-js/diagram-state/testing';
+import { cellRect } from '@mermaid-js/shared/ascii';
 import { createMermaid } from 'mermaid';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 import { REPO_ROOT } from '../corpus.ts';
@@ -103,8 +105,47 @@ it('translates nested child runs into the parent frame', async () => {
     );
 });
 
-textFixtureProperties('state-diagram');
-textFixtureProperties('state-diagram-v2');
+for (const directory of ['state-diagram', 'state-diagram-v2']) {
+  textFixtureProperties(directory, (_source, result, charset, capture) => {
+    // The state-v2 corpus includes an info diagram as a front-matter smoke fixture.
+    if (result.diagramType === 'info') {
+      expect(result.text).toMatch(/\d+\.\d+\.\d+/u);
+      return;
+    }
+    const l = capture.layout as CompleteStateLayout;
+    const { state } = l;
+    const labels = [
+      ...state.groups.map((g) => g.label),
+      ...state.edges.map((e) => e.label),
+      ...state.nodes.flatMap((n) => [n.label, n.rows, n.fold?.label]),
+    ];
+    for (const label of labels) {
+      for (const runs of label?.lines ?? []) {
+        const raw = runs
+          .map((r) => r.text)
+          .join('')
+          .trimEnd();
+        const text = charset === 'ascii' && label?.left ? raw.replace(/^(\s*)[•◦]/u, '$1-') : raw;
+        expect(result.text).toContain(text);
+      }
+    }
+    for (const node of state.nodes) {
+      const box = cellRect(l.nodes.get(node.id)!);
+      expect(box.width).toBeGreaterThanOrEqual(node.label.width);
+      if (!node.parent) continue;
+      const frame = cellRect(l.groups.get(node.parent)!);
+      expect(box.x).toBeGreaterThanOrEqual(frame.x);
+      expect(box.y).toBeGreaterThanOrEqual(frame.y);
+      expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height);
+    }
+    for (const edge of state.edges) {
+      const placed = l.edges.get(edge.id)!;
+      expect(placed.ports.source).toBeDefined();
+      expect(placed.ports.target).toBeDefined();
+    }
+  });
+}
 
 it('retains a supported fill and reports just the state with an unsupported declaration', async () => {
   const src = readFileSync(new URL('./fixtures/styled-state.mmd', import.meta.url), 'utf8');
