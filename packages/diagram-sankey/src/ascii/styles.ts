@@ -1,0 +1,119 @@
+import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
+import { cellWidth } from '@mermaid-js/core/ascii';
+import { Style } from '@mermaid-js/core/text';
+import { parseColor } from '@mermaid-js/core/theme';
+import { droppedFeatures } from '@mermaid-js/shared/ascii';
+import type { SankeyLayoutConfig } from '../config.ts';
+import type { SankeyLayout, SankeyLinkLayout, SankeyNodeLayout } from '../layout/types.ts';
+import { keyName, type Network } from './network.ts';
+
+type Mark = NonNullable<TextRenderContext['styleCells']>;
+type Owner = Omit<StyledTextRun, 'text'>;
+
+function literal(value?: string): string | undefined {
+  return value && parseColor(value) ? value : undefined;
+}
+
+function ink(link: SankeyLinkLayout, mode: SankeyLayout['linkColor']): string | undefined {
+  if (mode === 'source') return literal(link.sourceFill);
+  if (mode === 'target') return literal(link.targetFill);
+  if (mode === 'gradient') return undefined;
+  return literal(mode);
+}
+
+export function warnDropped(
+  layout: SankeyLayout,
+  config: SankeyLayoutConfig,
+  ctx: TextRenderContext
+): void {
+  const dropped = droppedFeatures(
+    { style: 'node and link colors or label outlines', emphasis: 'label formatting' },
+    {}
+  );
+  const styled = ctx.styleCells !== undefined;
+  const represented = styled ? Style.Bold | Style.Italic : 0;
+  for (const n of layout.nodes) {
+    const color = config.nodeColors.get(n.id);
+    if ((color && !(styled && literal(color))) || layout.labelStyle === 'outlined')
+      dropped.add('style', n.ast);
+    if (n.label.text.lines.some((line) => line.some((run) => (run.style & ~represented) !== 0)))
+      dropped.add('emphasis', n.ast);
+  }
+  if (layout.linkColor !== 'gradient') {
+    for (const link of layout.links) {
+      if (!(styled && ink(link, layout.linkColor))) dropped.add('style', link.ast);
+    }
+  }
+  for (const warning of dropped.warnings(ctx.ast)) ctx.warn(warning);
+}
+
+function markLabel(node: SankeyNodeLayout, owner: Owner, x: number, y: number, mark: Mark): void {
+  for (const [i, runs] of node.label.text.lines.entries()) {
+    let col = x;
+    for (const run of runs) {
+      const width = cellWidth(run.text);
+      const bold = (run.style & Style.Bold) !== 0;
+      const italic = (run.style & Style.Italic) !== 0;
+      const style =
+        bold || italic
+          ? { ...owner.style, ...(bold && { bold }), ...(italic && { italic }) }
+          : owner.style;
+      mark(col, y + i, width, { ...owner, ...(style && { style }) });
+      col += width;
+    }
+  }
+}
+
+function labelOwner(node: SankeyNodeLayout, config: SankeyLayoutConfig): Owner {
+  const background = literal(config.nodeColors.get(node.id));
+  return { role: 'label', series: node.index, ...(background && { style: { background } }) };
+}
+
+function linkOwner(link: SankeyLinkLayout, mode: SankeyLayout['linkColor']): Owner {
+  const color = ink(link, mode);
+  return { role: 'label', series: link.index, ...(color && { style: { foreground: color } }) };
+}
+
+/** Mark the cells at their layout coordinates, including each line of a keyed label. */
+export function styleNetwork(
+  net: Network,
+  layout: SankeyLayout,
+  config: SankeyLayoutConfig,
+  height: number,
+  mark: Mark
+): void {
+  const keyedNodes = new Set(net.legend.filter((k) => k.kind === 'node').map((k) => k.index));
+  const links = layout.links.map((link) => linkOwner(link, layout.linkColor));
+  const owners = layout.nodes.map((n) => labelOwner(n, config));
+  for (const node of layout.nodes) {
+    const s = net.byIndex[node.index]!;
+    if (keyedNodes.has(node.index))
+      mark(s.x, height - 1, cellWidth(s.lines[0]!), owners[node.index]!);
+    else markLabel(node, owners[node.index]!, s.x, height - s.lines.length, mark);
+  }
+  for (const link of layout.links) {
+    const y = height + link.index;
+    const from = net.byIndex[link.source]!.x;
+    const to = net.byIndex[link.target]!.x;
+    const owner = links[link.index]!;
+    mark(from + 1, y, to - from - 1, { ...owner, role: 'connector' });
+    mark(from + 2, y, cellWidth(net.quantities[link.index]!), owner);
+    net.byIndex.forEach((s, i) => {
+      if (s.lastLink >= link.index && (s.x <= from || s.x >= to)) {
+        mark(s.x, y, 1, { ...owners[i]!, role: 'fill' });
+      }
+    });
+  }
+  let y = height + layout.links.length + 1;
+  for (const key of net.legend) {
+    const owner: Owner = key.kind === 'node' ? owners[key.index]! : links[key.index]!;
+    const x = keyName(key).length + 2;
+    mark(0, y, x - 2, owner);
+    if (key.kind === 'node') {
+      markLabel(layout.nodes[key.index]!, owner, x, y, mark);
+    } else {
+      key.text.split('\n').forEach((line, i) => mark(x, y + i, cellWidth(line), owner));
+    }
+    y += key.text.split('\n').length;
+  }
+}

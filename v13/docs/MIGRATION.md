@@ -2827,8 +2827,9 @@ value wins in every theme, as in v12, and `boundaryWidth: 0` stays 0. The length
   the default drawn (the gradient, or the node's next Tableau10 colour), with one
   `SANKEY_COLOR_INVALID` warning per render naming each. `useWidth` is ignored (v12's
   sankey never read it), and `look` as everywhere (D153).
-- **Text output** (`format: 'ascii'`) throws `UnsupportedFormatError` (D320), and sankey is not
-  sketched under `look: handDrawn`, as v12 never sketched it (D301).
+- **Text output** (`format: 'ascii'`) draws a left-to-right network with a separate row and
+  exact quantity for every flow (D931).
+- **Hand-drawn look.** Sankey retains its v12 shape under `look: handDrawn` (D301).
 - **Limits** (R-SEC-5): a diagram may have up to `limits.maxNodes` nodes (10,000) and
   `limits.maxEdges` links (5,000); over either, render rejects with a `LIMIT` `MermaidError`.
   v12 had no such limit. Only the integrator can raise them ([Limits](#limits)).

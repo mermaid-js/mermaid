@@ -3,7 +3,8 @@
 // node boxes through the text-form table, tees where edges leave a box, and the front-matter
 // title on the first line.
 import type { TextRenderContext } from '@mermaid-js/core';
-import { boxOwnership, labelWriter, ownerFor, writeEmbedded } from './styles.ts';
+import { boxOwnership, ownerFor } from '@mermaid-js/shared/ascii/styles';
+import { labelWriter, writeEmbedded } from './styles.ts';
 import {
   armOf,
   Canvas,
@@ -215,7 +216,7 @@ export function drawFlowchart(
   const write = owners ? labelWriter(flow, glyphs) : listWriter(glyphs);
   const gaps = flow.groups.flatMap((group) => {
     const box = layout.groups.get(group.id);
-    if (box) boxOwnership(canvas, group, cellRect(box));
+    if (box) boxOwnership(canvas, group.style, cellRect(box));
     return drawFrames(canvas, glyphs, [group], layout, write, titleGaps);
   });
 
@@ -237,7 +238,7 @@ export function drawFlowchart(
     const box = layout.nodes.get(n.id);
     if (!box) continue;
     const r = cellRect(box);
-    boxOwnership(canvas, n, r);
+    boxOwnership(canvas, n.style, r);
     drawNode(canvas, glyphs, n, r, write);
   }
   for (const end of ends) {

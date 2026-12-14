@@ -254,6 +254,11 @@
       "types": "./dist/ascii/outline.d.ts",
       "default": "./dist/ascii/outline.js"
     },
+    "./ascii/styles": {
+      "mermaid-source": "./src/ascii/styles.ts",
+      "types": "./dist/ascii/styles.d.ts",
+      "default": "./dist/ascii/styles.js"
+    },
     "./ascii/chart": {
       "mermaid-source": "./src/ascii/chart.ts",
       "types": "./dist/ascii/chart.d.ts",
@@ -399,6 +404,9 @@
       ],
       "ascii/outline": [
         "./dist/ascii/outline.d.ts"
+      ],
+      "ascii/styles": [
+        "./dist/ascii/styles.d.ts"
       ],
       "ascii/chart": [
         "./dist/ascii/chart.d.ts"
