@@ -27,7 +27,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `timeline` | `@mermaid-js/diagram-timeline` | yes | yes |
 | `gitGraph` | `@mermaid-js/diagram-gitgraph` | yes | yes |
 | `stateDiagram` | `@mermaid-js/diagram-state` | yes | yes |
-| `journey` | `@mermaid-js/diagram-journey` | yes | no |
+| `journey` | `@mermaid-js/diagram-journey` | yes | yes |
 | `quadrantChart` | `@mermaid-js/diagram-quadrant` | yes | yes |
 | `sankey` | `@mermaid-js/diagram-sankey` | yes | yes |
 | `packet` | `@mermaid-js/diagram-packet` | yes | yes |
