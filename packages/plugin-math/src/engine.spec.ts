@@ -298,6 +298,155 @@ describe('typeset', () => {
     );
   });
 
+  it('draws \\xtwoheadrightarrow with its double arrowhead, mirroring \\xtwoheadleftarrow (#9232)', () => {
+    const right = typeset('\\xtwoheadrightarrow{f}', { ex: EX });
+    const left = typeset('\\xtwoheadleftarrow{f}', { ex: EX });
+    expect(right.height).toBeCloseTo(left.height, 2);
+    const spanY = (leaf: SvgFragment) => {
+      const ys = coordinates(String(leaf.attrs?.d)).filter((_, i) => i % 2 === 1);
+      return Math.max(...ys) - Math.min(...ys);
+    };
+    const rightHead = leaves(right.node)[0]!;
+    const leftHead = leaves(left.node)[0]!;
+    expect(spanY(rightHead)).toBeCloseTo(spanY(leftHead), 1);
+    expect(spanY(rightHead)).toBeGreaterThan(EX * 0.5);
+  });
+
+  it('draws \\Overrightarrow above its base like \\overrightarrow (#9232)', () => {
+    const dbl = typeset('\\Overrightarrow{abc}', { ex: EX });
+    const sgl = typeset('\\overrightarrow{abc}', { ex: EX });
+    // Depth below baseline is only the base letters' tiny overshoot, not an under-arrow.
+    expect(dbl.height - dbl.baseline).toBeCloseTo(sgl.height - sgl.baseline, 2);
+    expect(dbl.height - dbl.baseline).toBeLessThan(1);
+    // Arrow leaves sit above the base letters (smaller y in screen coordinates).
+    const arrowYs = leaves(dbl.node)
+      .slice(3)
+      .flatMap((l) => coordinates(String(l.attrs?.d)).filter((_, i) => i % 2 === 1));
+    const baseMinY = Math.min(
+      ...leaves(dbl.node)
+        .slice(0, 3)
+        .flatMap((l) => coordinates(String(l.attrs?.d)).filter((_, i) => i % 2 === 1))
+    );
+    expect(Math.max(...arrowYs)).toBeLessThan(baseMinY);
+  });
+
+  it('stretches \\utilde under wide bases to match \\widetilde (#9232)', () => {
+    const spanX = (leaf: SvgFragment) => {
+      const xs = coordinates(String(leaf.attrs?.d)).filter((_, i) => i % 2 === 0);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    const wideUnder = typeset('\\utilde{abcdef}', { ex: EX });
+    const wideOver = typeset('\\widetilde{abcdef}', { ex: EX });
+    const narrowUnder = typeset('\\utilde{x}', { ex: EX });
+    const underTilde = leaves(wideUnder.node).at(-1)!;
+    const overTilde = leaves(wideOver.node).at(-1)!;
+    const narrowTilde = leaves(narrowUnder.node).at(-1)!;
+    expect(spanX(underTilde)).toBeCloseTo(spanX(overTilde), 1);
+    expect(spanX(underTilde)).toBeGreaterThan(spanX(narrowTilde) * 2);
+    const tildeYs = coordinates(String(underTilde.attrs?.d)).filter((_, i) => i % 2 === 1);
+    expect(Math.min(...tildeYs)).toBeGreaterThan(wideUnder.baseline);
+  });
+
+  it('stretches \\widecheck over wide bases as an inverted \\widehat (#9232)', () => {
+    const spanX = (leaf: SvgFragment) => {
+      const xs = coordinates(String(leaf.attrs?.d)).filter((_, i) => i % 2 === 0);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    const wideCheck = typeset('\\widecheck{abcdef}', { ex: EX });
+    const wideHat = typeset('\\widehat{abcdef}', { ex: EX });
+    const narrowCheck = typeset('\\widecheck{x}', { ex: EX });
+    expect(wideCheck.width).toBeCloseTo(wideHat.width, 2);
+    expect(wideCheck.height).toBeCloseTo(wideHat.height, 2);
+    const checkLeaf = leaves(wideCheck.node).at(-1)!;
+    const hatLeaf = leaves(wideHat.node).at(-1)!;
+    const narrowLeaf = leaves(narrowCheck.node).at(-1)!;
+    expect(spanX(checkLeaf)).toBeCloseTo(spanX(hatLeaf), 1);
+    expect(spanX(checkLeaf)).toBeGreaterThan(spanX(narrowLeaf) * 2);
+    // Inverted geometry: near the center x, the check dips downward (larger y) than the hat.
+    expect(String(checkLeaf.attrs?.d)).not.toBe(String(hatLeaf.attrs?.d));
+    const centerY = (leaf: SvgFragment, cx: number) => {
+      const nums = coordinates(String(leaf.attrs?.d));
+      let bestDist = Infinity;
+      let bestY = 0;
+      for (let i = 0; i + 1 < nums.length; i += 2) {
+        const dist = Math.abs(nums[i]! - cx);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestY = nums[i + 1]!;
+        }
+      }
+      return bestY;
+    };
+    expect(centerY(checkLeaf, wideCheck.width / 2)).toBeGreaterThan(
+      centerY(hatLeaf, wideHat.width / 2)
+    );
+  });
+
+  it('typesets \\enclose{longdiv} as an inert filled path inside its box (#9232)', () => {
+    for (const tex of ['\\enclose{longdiv}{x}', '\\enclose{longdiv}{1234}']) {
+      const box = typeset(tex, { ex: EX });
+      const svg = document(box);
+      expect(document(box, 'tree'), tex).toBe(svg);
+      assertInert(svg);
+      expect(svg, tex).not.toMatch(/style=|stroke/);
+      const drawn = leaves(box.node);
+      expect(drawn.length).toBeGreaterThan(1);
+      for (const leaf of drawn) {
+        expect(leaf.tag).toBe('path');
+        const values = coordinates(String(leaf.attrs?.d));
+        const xs = values.filter((_, i) => i % 2 === 0);
+        const ys = values.filter((_, i) => i % 2 === 1);
+        if (String(leaf.attrs?.d).includes('A')) continue;
+        expect(Math.min(...xs), tex).toBeGreaterThanOrEqual(-1);
+        expect(Math.max(...xs), tex).toBeLessThanOrEqual(box.width + 1);
+        expect(Math.min(...ys), tex).toBeGreaterThanOrEqual(-1);
+        expect(Math.max(...ys), tex).toBeLessThanOrEqual(box.height + 1);
+      }
+    }
+  });
+
+  it('draws \\overgroup and \\undergroup on short bases as snug TeX paths, not fallback text (#9232)', () => {
+    for (const tex of [
+      '\\overgroup{i}',
+      '\\overgroup{ab}',
+      '\\undergroup{i}',
+      '\\undergroup{ab}',
+    ]) {
+      const box = typeset(tex, { ex: EX });
+      const svg = document(box);
+      expect(document(box, 'tree'), tex).toBe(svg);
+      assertInert(svg);
+      const drawn = leaves(box.node);
+      expect(
+        drawn.every((l) => l.tag === 'path'),
+        tex
+      ).toBe(true);
+      expect(box.height, tex).toBeLessThan(3 * EX);
+      for (const leaf of drawn) {
+        const values = coordinates(String(leaf.attrs?.d));
+        const xs = values.filter((_, i) => i % 2 === 0);
+        const ys = values.filter((_, i) => i % 2 === 1);
+        expect(Math.min(...xs), tex).toBeGreaterThanOrEqual(-1);
+        expect(Math.max(...xs), tex).toBeLessThanOrEqual(box.width + 1);
+        expect(Math.min(...ys), tex).toBeGreaterThanOrEqual(-1);
+        expect(Math.max(...ys), tex).toBeLessThanOrEqual(box.height + 1);
+      }
+    }
+  });
+
+  it('draws \\KaTeX with upright roman letters rather than math italics (#9232)', () => {
+    const logo = typeset('\\KaTeX', { ex: EX });
+    const uprightK = typeset('\\mathrm{K}', { ex: EX });
+    const italicK = typeset('K', { ex: EX });
+    const spanX = (leaf: SvgFragment) => {
+      const xs = coordinates(String(leaf.attrs?.d)).filter((_, i) => i % 2 === 0);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    const logoK = leaves(logo.node)[0]!;
+    expect(spanX(logoK)).toBeCloseTo(spanX(leaves(uprightK.node)[0]!), 1);
+    expect(spanX(logoK)).not.toBeCloseTo(spanX(leaves(italicK.node)[0]!), 1);
+  });
+
   it('parses rotate transforms and rejects invalid arity or unknown functions', () => {
     const rot90 = parseTransform('rotate(90)');
     expect(rot90).toBeDefined();
