@@ -157,6 +157,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'eventmodeling',
     pattern: /^\s*eventmodeling/,
     load: () => import('@mermaid-js/diagram-eventmodeling').then((m) => m.eventmodeling),
+    loadAscii: () => import('@mermaid-js/diagram-eventmodeling/ascii').then((m) => m.ascii),
   },
   {
     type: 'treeView',

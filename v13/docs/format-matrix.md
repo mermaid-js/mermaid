@@ -33,7 +33,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `packet` | `@mermaid-js/diagram-packet` | yes | yes |
 | `xychart` | `@mermaid-js/diagram-xychart` | yes | no |
 | `block` | `@mermaid-js/diagram-block` | yes | yes |
-| `eventmodeling` | `@mermaid-js/diagram-eventmodeling` | yes | no |
+| `eventmodeling` | `@mermaid-js/diagram-eventmodeling` | yes | yes |
 | `treeView` | `@mermaid-js/diagram-treeview` | yes | yes |
 | `radar` | `@mermaid-js/diagram-radar` | yes | no |
 | `ishikawa` | `@mermaid-js/diagram-ishikawa` | yes | yes |
