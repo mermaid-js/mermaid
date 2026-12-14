@@ -3,7 +3,7 @@
  * Measures participant labels, stereotypes, badges, group labels, and message labels upfront
  * so adjacent columns expand cleanly to avoid overlapping labels (especially in `cell` mode).
  */
-import { coreParticipantWidth } from './core-participant.ts';
+import { coreParticipantSlot, coreParticipantWidth } from './core-participant.ts';
 import { fromPx, type UnitProfile } from '@mermaid-js/core/layout';
 import type { FontKey, MeasuredLabel } from '@mermaid-js/core/text';
 import {
@@ -57,6 +57,7 @@ export interface MeasuredColumn {
   readonly badgeBox?: MeasuredLabel;
   readonly glyphBand?: number;
   width: number;
+  readonly slotWidth?: number;
   height: number;
   x: number;
   centerX: number;
@@ -101,6 +102,7 @@ function measureImplicitStarter(
     isImplicitStarter: true,
     labelBox,
     width: m.starterWidth,
+    ...(!m.cells ? { slotWidth: m.starterWidth + m.actorMargin } : {}),
     height: snap(height, m.cells),
     x: 0,
     centerX: 0,
@@ -214,17 +216,18 @@ function measureParticipant(
       ? emojiGlyph(p.emoji)
       : undefined;
   const labelWidth = ctx.measurer.width(p.label.trim(), fonts.bold, 0);
-  const width =
-    m.cells || p.width !== undefined || m.glyphBand > 0 || labels.badgeBox
-      ? participantWidth(p, labels.maxTextWidth + iconWidth + (emoji ? 20 : 0), m, units)
-      : coreParticipantWidth({
-          textWidth: labelWidth,
-          icon: iconWidth > 0,
-          emoji: emoji !== undefined,
-          ...(labels.stereotypeBox
-            ? { stereotypeWidth: ctx.measurer.width(`«${p.stereotype}»`, fonts.bold, 0) }
-            : {}),
-        });
+  const coreShape = !m.cells && p.width === undefined && m.glyphBand === 0 && !labels.badgeBox;
+  const measurement = {
+    textWidth: labelWidth,
+    icon: iconWidth > 0,
+    emoji: emoji !== undefined,
+    ...(labels.stereotypeBox
+      ? { stereotypeWidth: ctx.measurer.width(`«${p.stereotype}»`, fonts.bold, 0) }
+      : {}),
+  };
+  const width = coreShape
+    ? coreParticipantWidth(measurement)
+    : participantWidth(p, labels.maxTextWidth + iconWidth + (emoji ? 20 : 0), m, units);
   const { height, glyphBand } = participantHeight(p, labels.textStackH, m);
   return {
     id: p.id,
@@ -239,6 +242,13 @@ function measureParticipant(
     ...(labels.badgeBox ? { badgeBox: labels.badgeBox } : {}),
     ...(glyphBand !== undefined ? { glyphBand } : {}),
     width,
+    ...(!m.cells
+      ? {
+          slotWidth: coreShape
+            ? coreParticipantSlot(measurement, m.actorMargin)
+            : width + m.actorMargin,
+        }
+      : {}),
     height,
     x: 0,
     centerX: 0,
@@ -249,6 +259,7 @@ interface SpanDemand {
   readonly from: string;
   readonly to: string;
   readonly labelWidth: number;
+  readonly creation?: boolean;
 }
 
 function messageDemandWidth(label: string, fonts: ZenumlFonts, ctx: ZenumlLayoutContext): number {
@@ -267,6 +278,7 @@ function pushCallDemands(
     from: stmt.from,
     to: stmt.to,
     labelWidth: messageDemandWidth(label, fonts, ctx),
+    ...(stmt.kind === 'create' ? { creation: true } : {}),
   });
   collectMessageDemands(stmt.statements, fonts, ctx, out);
   const ret = assignmentReturn(stmt);
@@ -385,26 +397,27 @@ function expandGapsForMessages(
 function placeSpanPositions(
   columns: readonly MeasuredColumn[],
   indexOf: ReadonlyMap<string, number>,
-  gaps: readonly number[],
   demands: readonly SpanDemand[],
   m: ZenumlMetrics
 ): void {
-  const constraints: SpanConstraint[] = gaps.map((gap, i) => ({
+  const slots = columns.map((column) => column.slotWidth ?? column.width + m.actorMargin);
+  const constraints: SpanConstraint[] = slots.slice(1).map((slot, i) => ({
     from: i,
     to: i + 1,
-    length: (columns[i]!.width + columns[i + 1]!.width) / 2 + gap,
+    length: (slots[i]! + slot) / 2,
   }));
   for (const demand of demands) {
     const from = indexOf.get(demand.from);
     const to = indexOf.get(demand.to);
-    if (from === undefined || to === undefined) continue;
+    if (from === undefined || to === undefined || from === to) continue;
     const lo = Math.min(from, to);
     const hi = Math.max(from, to);
-    const length = demand.labelWidth + m.messageLabelPadX;
-    if (lo !== hi) constraints.push({ from: lo, to: hi, length });
-    else if (lo < gaps.length) {
-      constraints.push({ from: lo, to: lo + 1, length: Math.max(length, m.selfLoopReach) });
-    }
+    const creationWidth = demand.creation ? slots[to]! / 2 : 0;
+    constraints.push({
+      from: lo,
+      to: hi,
+      length: demand.labelWidth + creationWidth + m.messageLabelPadX,
+    });
   }
   const positions = solveSpanPositions(columns.length, constraints);
   const origin = (columns[0]?.width ?? 0) / 2;
@@ -522,8 +535,7 @@ export function layoutColumns(
     expandForGroups(columns, indexOf, gaps, groups, m);
     placePositions(columns, gaps, true);
   } else {
-    expandForGroups(columns, indexOf, gaps, groups, m);
-    placeSpanPositions(columns, indexOf, gaps, demands, m);
+    placeSpanPositions(columns, indexOf, demands, m);
   }
 
   const topCols = columns.filter((c) => c.createdBy === undefined);

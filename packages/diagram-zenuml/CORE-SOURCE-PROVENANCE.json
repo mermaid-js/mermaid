@@ -10,6 +10,8 @@
     "src/svg/components/return.ts": "8c33687ddc7fcb30d950c434d7fa9a5c9fce55fa5acd7de775c3f279d126c94b",
     "src/positioning/Anchor2.ts": "af3c5ec8afc59f9d39c0ee185a49029798dae9c9407850a07b64b0b4d109ce6c",
     "src/svg/buildStatementGeometry.ts": "f1a4881de62bf18bc1355dab5b61a42508e86659492e3f546e2d1bfde17bc842",
-    "src/svg/walkStatements.ts": "350207bbb1695a7d009f1c149de829bb517918a48cd9bf8831681ae0f167a9c4"
+    "src/svg/walkStatements.ts": "350207bbb1695a7d009f1c149de829bb517918a48cd9bf8831681ae0f167a9c4",
+    "src/positioning/vertical/LayoutMetrics.ts": "6fa3ecfc6a80a6cafbf123443313510c0faf77db311073b49739c60f0fa5511f",
+    "src/positioning/Coordinates.ts": "ba3071f3870e31f71816053f716fa9e6fb7c730eef9be4e0119c73f63f109cfb"
   }
 }

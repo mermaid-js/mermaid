@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import oracle from './core-oracle.fixture.json';
+import oracle from './core-oracle.fixture.json' with { type: 'json' };
 import { parseZenuml } from './index.ts';
 import type { ZenumlStatement } from '../model.ts';
 import { formatCreateLabel } from '../layout/measure.ts';

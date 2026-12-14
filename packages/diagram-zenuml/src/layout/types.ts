@@ -103,6 +103,8 @@ export interface CommentLayout {
   readonly rect: Rect;
   readonly labelBox: MeasuredLabel;
   readonly text: string;
+  readonly baseline?: number;
+  readonly lineHeight?: number;
   readonly participant?: string;
 }
 

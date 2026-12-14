@@ -3,6 +3,7 @@
  * participant creation, comments, control-flow fragments, refs, dividers, and implicit
  * assignment returns.
  */
+import { coreCommentPosition } from './core-comment.ts';
 import { coreReturnEndpoints } from './core-return.ts';
 import type { AstId } from '@mermaid-js/core/parser-kit';
 import type {
@@ -230,6 +231,10 @@ class RowWalker {
 
   private placeComment(stmt: ZenumlStatement): void {
     const text = stmt.comment ?? '';
+    if (!this.m.cells && 'from' in stmt) {
+      this.placeCoreComment(stmt, text);
+      return;
+    }
     const labelBox = measureText(text, this.fonts.small, this.ctx, this.m.commentMaxWidth);
     const width = snap(labelBox.width + 2 * this.m.commentPadX, this.m.cells);
     const height = snap(labelBox.height + 2 * this.m.commentPadY, this.m.cells);
@@ -246,6 +251,36 @@ class RowWalker {
     });
     this.expandFrames(rect.x, rect.x + rect.width);
     this.y += height + this.m.commentGapY;
+  }
+
+  private placeCoreComment(
+    stmt: ZenumlStatement & { readonly from: string; readonly to: string },
+    text: string
+  ): void {
+    const from = this.cols.byId.get(stmt.from);
+    const to = this.cols.byId.get(stmt.to);
+    const anchor = stmt.kind === 'create' && from && to && from.centerX > to.centerX ? to : from;
+    const labelBox = measureText(text, this.fonts.bold, this.ctx);
+    const placement = coreCommentPosition({
+      top: this.y,
+      anchorX: anchor?.centerX ?? 10,
+      insideOccurrence: this.activeDepth(stmt.from) > 0,
+      occurrenceSide: Math.floor(this.m.activationWidth / 2),
+      startsWithCode: text.trimStart().startsWith('`'),
+      lineCount: Math.max(1, labelBox.lines.length),
+    });
+    const rect = { x: placement.x, y: this.y, width: labelBox.width, height: placement.height };
+    this.comments.push({
+      ast: stmt.ast,
+      rect,
+      labelBox,
+      text,
+      baseline: placement.baseline,
+      lineHeight: placement.lineHeight,
+      ...(anchor ? { participant: anchor.id } : {}),
+    });
+    this.expandFrames(rect.x, rect.x + rect.width);
+    this.y += rect.height;
   }
 
   private nextSequenceNumber(implicitReturn?: boolean): number | undefined {

@@ -236,12 +236,53 @@ function drawComments(scene: Scene): void {
   w.open('g', { class: 'zenuml-comments' });
   for (const c of layout.comments) {
     w.open('g', { class: 'zenuml-comment', 'data-id': c.ast, 'data-ast': c.ast });
-    w.label(c.labelBox, centreX(c.rect), centreY(c.rect), {
-      class: 'zenuml-comment-text',
-      'data-id': c.ast,
-      fill: paint.comment,
-      opacity: 0.5,
-    });
+    if (
+      c.baseline !== undefined &&
+      c.lineHeight !== undefined &&
+      !c.labelBox.lines.some((line) => line.some((span) => span.kind === 'box'))
+    ) {
+      const baseline = c.baseline;
+      const lineHeight = c.lineHeight;
+      w.open('text', {
+        class: 'zenuml-comment-text comment-text',
+        fill: paint.comment,
+        opacity: 0.5,
+      });
+      c.labelBox.lines.forEach((line, index) => {
+        w.open('tspan', { x: c.rect.x, y: baseline + index * lineHeight }, 'full');
+        if (line.length === 0) w.text(' ');
+        for (const span of line) {
+          if (span.bold || span.italic || span.underline || span.strike || span.attrs) {
+            const decoration = span.underline
+              ? span.strike
+                ? 'underline line-through'
+                : 'underline'
+              : span.strike
+                ? 'line-through'
+                : span.attrs?.['text-decoration'];
+            w.open('tspan', {
+              ...span.attrs,
+              'font-weight': span.bold ? 'bold' : span.attrs?.['font-weight'],
+              'font-style': span.italic ? 'italic' : span.attrs?.['font-style'],
+              'text-decoration': decoration,
+            });
+            w.text(span.text);
+            w.close();
+          } else {
+            w.text(span.text);
+          }
+        }
+        w.close();
+      });
+      w.close();
+    } else {
+      w.label(c.labelBox, centreX(c.rect), centreY(c.rect), {
+        class: 'zenuml-comment-text',
+        'data-id': c.ast,
+        fill: paint.comment,
+        opacity: 0.5,
+      });
+    }
     w.close();
   }
   w.close();

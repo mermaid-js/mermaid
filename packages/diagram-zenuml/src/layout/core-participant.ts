@@ -29,3 +29,15 @@ export function coreParticipantWidth(m: ParticipantMeasurement): number {
     PARTICIPANT_MAX_WIDTH
   );
 }
+
+/** Slot sizing from Core src/positioning/Coordinates.ts. Core measures slots
+ * separately from the visible participant boxes. */
+export function coreParticipantSlot(m: ParticipantMeasurement, margin: number): number {
+  const iconWidth = m.icon ? 40 : 0;
+  const emojiWidth = m.emoji ? 24 : 0;
+  const labelWidth = Math.round(m.textWidth);
+  const stereotypeWidth = Math.round(m.stereotypeWidth ?? 0);
+  return (
+    Math.max(labelWidth + iconWidth + emojiWidth, stereotypeWidth, MIN_PARTICIPANT_WIDTH) + margin
+  );
+}

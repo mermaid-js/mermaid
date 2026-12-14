@@ -25,7 +25,8 @@
   },
   "files": [
     "dist",
-    "LICENSE-ZENUML-CORE"
+    "LICENSE-ZENUML-CORE",
+    "THIRD_PARTY_NOTICES"
   ],
   "engines": {
     "node": ">=20"
