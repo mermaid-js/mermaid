@@ -21,7 +21,7 @@ Its options are v12's `wardley-beta` config section, read from `initialize()`, f
 
 ## Text output
 
-Each number marks a position on the visibility and evolution axes. The key gives the exact coordinates and names of occupants, including components that share a cell. Link rows use the source syntax for direction, and pipeline rows name each member.
+Each number marks a position on the visibility and evolution axes. The key gives the exact coordinates and names of occupants, including components that share a cell. A crossing is marked with `╪` (or `x` in ASCII). The two paths continue independently. Link rows use the source syntax for direction, and pipeline rows name each member.
 
 The [example diagram](../../e2e/diagrams/wardley/pr-check/3-should-render-pipelines.mmd) renders with Unicode drawing glyphs by default.
 

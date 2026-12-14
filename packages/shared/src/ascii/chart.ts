@@ -129,6 +129,11 @@ export class ChartEmphasis {
     if (id !== undefined) this.ids.add(id);
     this.dropped = true;
   }
+  title(label: MeasuredLabel | undefined): void {
+    const titles = this.ctx.ast?.children?.filter((n) => n.type === 'Title');
+    const ast = titles?.[titles.length - 1]?.id;
+    this.check(ast, label);
+  }
   finish(): void {
     if (this.dropped) this.ctx.warn(asciiDropped('emphasis', [...this.ids], 'label formatting'));
   }

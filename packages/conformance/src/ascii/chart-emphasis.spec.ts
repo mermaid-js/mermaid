@@ -42,3 +42,17 @@ it.each(['pie', 'xychart', 'quadrant-chart', 'radar', 'treemap', 'venn', 'wardle
     ).toBe(true);
   }
 );
+it.each([
+  'cynefin/pr-check/should-render-cynefin-with-accessibility-directives.mmd',
+  'treemap/baseline/accessibility/acc-title-and-descr.mmd',
+  'wardley/nightly-check/render-acc-title-descr.mmd',
+  'radar/nightly-check/parser-model.mmd',
+])('reports accessibility statements omitted from the drawing of %s', async (path) => {
+  const source = readFileSync(new URL(`../../../../e2e/diagrams/${path}`, import.meta.url), 'utf8');
+  const r = await createMermaid().render('a11y', source, { format: 'ascii', styled: true });
+  const warnings = r.warnings.filter(
+    (w) => w.code === 'ASCII_DROPPED' && 'feature' in w && w.feature === 'accessibility'
+  );
+  expect(warnings).toHaveLength(1);
+  expect(warnings[0]).toHaveProperty('astIds', ['accTitle', 'accDescr']);
+});

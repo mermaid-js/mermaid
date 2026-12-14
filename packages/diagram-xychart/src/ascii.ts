@@ -1,6 +1,6 @@
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
-import { asciiDropped, glyphSetOf } from '@mermaid-js/shared/ascii';
+import { asciiDropped, glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
 import { chartLabel, ChartEmphasis, ChartGrid } from '@mermaid-js/shared/ascii/chart';
 import { axesFor, drawAxes, labelOf } from './ascii/axes.ts';
 import { drawMarks, plotMarks, type Series } from './ascii/marks.ts';
@@ -78,6 +78,7 @@ function writeLegend(grid: ChartGrid, series: readonly Series[], top: number): n
 }
 
 export function ascii(model: XyChartModel, layout: XyChartLayout, ctx: TextRenderContext): string {
+  warnTextAccessibility(model, ctx);
   const grid = new ChartGrid(ctx.styleCells);
   const glyph = glyphSetOf(ctx.config);
   const unicode = glyph.name === 'unicode';

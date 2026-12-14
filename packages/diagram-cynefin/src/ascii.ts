@@ -9,7 +9,7 @@ import {
 } from '@mermaid-js/core/ascii';
 import { layoutLabel, Style, type MeasuredLabel } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
-import { glyphSetOf } from '@mermaid-js/shared/ascii';
+import { glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
 import { chartColor, ChartEmphasis } from '@mermaid-js/shared/ascii/chart';
 import { drawMeasuredLabel, drawOwnedText } from '@mermaid-js/shared/ascii/labels';
 import { domainTitle } from './domains.ts';
@@ -119,12 +119,14 @@ function transitions(d: Drawing, model: CynefinModel, layout: CynefinLayout, top
   });
 }
 export function ascii(model: CynefinModel, layout: CynefinLayout, ctx: TextRenderContext): string {
+  warnTextAccessibility(model, ctx);
   const d: Drawing = {
     canvas: new Canvas(0, 0, ctx.styleCells),
     glyph: glyphSetOf(ctx.config),
     color: (name) => chartColor(ctx, name, 'cynefin'),
   };
   const emphasis = new ChartEmphasis(ctx);
+  emphasis.title(layout.title?.text);
   const domains = domainsOf(model, layout, ctx, emphasis);
   const middle = domains.get('confusion')!;
   const width = Math.max(

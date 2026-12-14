@@ -2,7 +2,7 @@ import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
 import { layoutLabel } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
-import { asciiDropped, glyphSetOf } from '@mermaid-js/shared/ascii';
+import { asciiDropped, glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
 import {
   chartLabel,
   ChartGrid,
@@ -129,6 +129,7 @@ export function ascii(
   layout: QuadrantLayout,
   ctx: TextRenderContext
 ): string {
+  warnTextAccessibility(model, ctx);
   const grid = new ChartGrid(ctx.styleCells);
   const { maxWidth = 65 } = asciiOptions(ctx.config);
   const emphasis = new ChartEmphasis(ctx);
