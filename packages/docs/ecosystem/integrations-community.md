@@ -188,7 +188,8 @@ Communication tools and platforms
   - [=Diagram block](https://github.com/zag/podlite/tree/main/packages/podlite-diagrams)
 - [Standard Notes](https://standardnotes.com/)
   - [Mermaid Extension](https://github.com/nienow/sn-mermaid)
-- <span id="platform-vscode"></span>[VS Code](https://code.visualstudio.com/)
+- <span id="platform-vscode"></span>[VS Code](https://code.visualstudio.com/docs/languages/markdown#_mermaid-diagram-rendering) ✅
+  - Built in since VS Code 1.121: `mermaid` code blocks render in the Markdown preview, in notebook Markdown cells and in chat, with no extension.
   - [Mermaid Editor](https://marketplace.visualstudio.com/items?itemName=tomoyukim.vscode-mermaid-editor)
   - [Mermaid Export](https://marketplace.visualstudio.com/items?itemName=Gruntfuggly.mermaid-export)
   - [Markdown PDF](https://marketplace.visualstudio.com/items?itemName=yzane.markdown-pdf)

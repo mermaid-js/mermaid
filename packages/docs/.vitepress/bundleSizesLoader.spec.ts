@@ -12,6 +12,7 @@ describe('loadBundleSizes', () => {
       'interactions',
       'html-labels',
       'layout-elk',
+      'layout-grid',
       'layout-tidy-tree',
     ]) {
       expect(sizes[id], `missing size for ${id}`).toBeDefined();

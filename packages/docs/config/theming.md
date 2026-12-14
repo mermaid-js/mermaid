@@ -12,17 +12,38 @@ Set `theme` site-wide in `mermaid.initialize({ theme })` or per diagram in YAML 
 
 | Theme | Description |
 | :--- | :--- |
-| **`redux-color`** *(default)* | Modern rounded geometry with categorical palette across nodes, actors, branches, and series. |
-| **`redux-dark-color`** | Dark-mode counterpart of `redux-color`. |
-| **`auto`** | Follows `prefers-color-scheme` (`redux-color` in light mode, `dark` in dark mode) via an embedded CSS `@media` block. |
+| **`default`** *(default)* / **`dark`** | The Mermaid 13 look: `redux-color` geometry with indigo nodes and navy text, and its dark counterpart on a navy page. |
+| **`auto`** | Follows `prefers-color-scheme` (`default` in light mode, `dark` in dark mode) via an embedded CSS `@media` block. |
+| **`redux-color`** / **`redux-dark-color`** | Rounded geometry with a categorical palette across nodes, actors, branches, and series. `default` is built on it. |
 | **`redux`** / **`redux-dark`** | Monochrome light and dark themes with `redux` geometry. |
 | **`neo`** / **`neo-dark`** | Flat modern palette in light and dark variants. |
-| **`default`** / **`dark`** | Classic Mermaid v11/v12 light and dark palettes. |
+| **`classic`** / **`classic-dark`** | The themes Mermaid v12 called `default` and `dark`, unchanged. |
 | **`neutral`** | Grayscale palette suited for print and documentation. |
 | **`forest`** | Green-accented classic palette. |
 | **`base`** | Neutral starting point for custom `themeVariables` palettes. |
 
-Scope a theme to one diagram family under its config key (`mermaid.initialize({ theme: 'redux-color', er: { theme: 'neutral' } })`).
+### Per-diagram defaults
+
+Every diagram type draws in the `default` theme when none is set. The most specific setting wins, highest priority first:
+
+1. The diagram's own frontmatter (or a legacy `%%{init}%%` directive).
+2. What you passed to `mermaid.initialize()`.
+3. The default, `theme: 'default'`.
+
+`layout` is decided the same way; its default is the built-in `layered` engine (see **[Plugins & Layouts](./plugins.md#layouts)**).
+
+Within the first two you can scope a theme to one diagram type under its **config key**, which is not always the keyword the diagram starts with (`class` for `classDiagram`, `er` for `erDiagram`, `state` for `stateDiagram`). The scoped value wins over the global one:
+
+```js
+mermaid.initialize({
+  theme: 'default', // everything is default…
+  er: { theme: 'neutral' }, // …except ER diagrams
+});
+```
+
+### Going back to the v12 appearance
+
+In Mermaid v12, `default` and `dark` named other themes. To draw a diagram the way v12 did, set `theme: 'classic'` (v12's `default`) or `theme: 'classic-dark'` (v12's `dark`) in its frontmatter or in `mermaid.initialize()`.
 
 ---
 
@@ -84,3 +105,5 @@ mermaid.initialize({
 ```
 
 For any other `.ttf`, `.otf`, or `.woff2` font, generate a table once with `npx mermaid font-table ./MyFont.woff2 -o ./my-font.json` (see **[CLI](./mermaidCLI.md)**).
+
+See **[Fonts](./fonts.md)** for the full guide: how text is measured, web fonts, CJK and emoji, and what to do when labels overflow their shapes.

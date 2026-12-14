@@ -1,5 +1,6 @@
 import mermaid, { type MermaidConfig, type RenderResult } from 'mermaid';
 import elkLayouts from '@mermaid-js/layout-elk';
+import gridLayouts from '@mermaid-js/layout-grid';
 import tidyTreeLayouts from '@mermaid-js/layout-tidy-tree';
 import { handDrawn } from '@mermaid-js/plugin-hand-drawn';
 import { htmlLabels } from '@mermaid-js/plugin-html-labels';
@@ -15,6 +16,7 @@ const init = (async () => {
     interactions,
     math,
     elkLayouts,
+    gridLayouts,
     tidyTreeLayouts,
   ]);
   mermaid.registerIconPacks([
