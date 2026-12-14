@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { createDomAdapter, type DomHost } from './dom.ts';
+import { createDomAdapter } from './dom.ts';
+import type { DomHost } from './dom-shared.ts';
 
 function adapter() {
   const prepare = vi.fn<DomHost['prepare']>();

@@ -8,7 +8,13 @@ import {
 import { resolveFontFamily } from '@mermaid-js/core/text';
 import type { InitializeConfig } from './config-snapshot.ts';
 import type { RenderResult, SvgRenderOptions } from './api-types.ts';
-import { dedent, type DomHost, type Mounted, type MountOptions, type RunOptions } from './dom.ts';
+import {
+  dedent,
+  type DomHost,
+  type Mounted,
+  type MountOptions,
+  type RunOptions,
+} from './dom-shared.ts';
 import { toMermaidError } from './errors.ts';
 
 /** v12's `utils.entityDecode`: decodes entities in the element's markup, keeps tags as text. */
@@ -201,7 +207,7 @@ export function mountElement(
     observer.observe(el);
   }
   // A web font that finishes loading changes canvas widths (R-TEXT-5): measure again once
-  // `fonts.ready` settles. WebKit fires `loading` but never `loadingdone`, so a load is
+  // `fonts.ready` settles. WebKit reports the start but not the completion, so a load is
   // seen when it starts, and one already running at mount is waited for too.
   const fonts: Partial<FontFaceSet> | undefined =
     typeof document === 'undefined' ? undefined : document.fonts;
