@@ -6,6 +6,7 @@ import type { ClassDiagramConfig } from '@mermaid-js/core/config';
 export const classConfigDefaults: ClassDiagramConfig = {
   "useMaxWidth": true,
   "theme": "default",
+  "markdownAlwaysOn": true,
   "titleTopMargin": 25,
   "arrowMarkerAbsolute": false,
   "dividerMargin": 10,

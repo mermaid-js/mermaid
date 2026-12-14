@@ -5,6 +5,7 @@ import type { KanbanDiagramConfig } from '@mermaid-js/core/config';
 /** Defaults of the `kanban` config section. */
 export const kanbanConfigDefaults: KanbanDiagramConfig = {
   "useMaxWidth": true,
+  "markdownAlwaysOn": true,
   "padding": 8,
   "sectionWidth": 200,
   "ticketBaseUrl": ""

@@ -9,16 +9,17 @@
   spec strings and docs examples, and the grammar is in
   [syntax/requirement.md](./syntax/requirement.md). Every error is reported, not only the first,
   with a range at the token (R-PARSE-4).
-- **Label text** (#1368): markdown is read only in a markdown string. A name or an
-  `id:`, `text:`, `type:` or `docref:` value written `` "`**bold** _italic_`" `` is drawn
-  bold and italic, where v12 drew the backticks and the stars as written. Any other name or
-  value is plain text: v12's documented example (`requirement "__test_req__"`,
-  `text: "*italicized text* **bold text**"`, "Markdown Formatting" in v12's
-  requirementDiagram.md) now draws its underscores and stars, and the render gives one
-  `MARKDOWN_NOT_READ` warning. Write a markdown string, or set `markdownAlwaysOn: true`
-  (top level or `requirement.markdownAlwaysOn`), which draws every label as markdown: bold and
-  italic as in v12, and also a code span as inline code and a leading `- ` as a list item,
-  which v12 drew as written. Tags (`<b>`, `<br>`, `<sub>`, …) draw in every label.
+- **Label text** (#1368, D927): `requirement.markdownAlwaysOn` defaults to `true`, matching v12's
+  documented Markdown formatting (`requirement "__test_req__"`,
+  `text: "*italicized text* **bold text**"`) without needing backticks or warnings. Every name and
+  `id:`, `text:`, `type:` or `docref:` value is read as markdown: bold and italic as in v12, plus
+  inline code spans and (in names and continuation lines after `<br>` or `\n`) leading `- ` or
+  `* ` list items (which v12 drew as written; on the first line of `id:`, `text:`, `type:` or
+  `docref:`, the rendered `ID: ` / `Text: ` / `Type: ` / `Doc Ref: ` prefix keeps a leading `- `
+  literal). Quoted markdown strings (`` "`**bold** _italic_`" ``) are unwrapped. Tags (`<b>`,
+  `<br>`, `<sub>`, …) draw in every label. Set `markdownAlwaysOn: false` (top level or
+  `requirement.markdownAlwaysOn`) to read markdown only in quoted markdown strings, with one
+  `MARKDOWN_NOT_READ` warning on plain emphasis.
 - **Line breaks** (#1368): a written `\n` in a name or a value breaks the line, in both modes;
   v12 drew it as the two characters.
 - **Trailing blanks** (D431): blanks before a line end are dropped, so the five places where
