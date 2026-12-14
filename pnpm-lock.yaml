@@ -234,7 +234,7 @@ importers:
         specifier: ^9.26.0
         version: 9.35.0(jiti@2.6.1)(supports-color@7.2.0)
       eslint-config-prettier:
-        specifier: ^10.1.9
+        specifier: ^10.2.0
         version: 10.2.0(eslint@9.35.0(jiti@2.6.1)(supports-color@7.2.0))
       eslint-plugin-no-only-tests:
         specifier: ^3.3.0
