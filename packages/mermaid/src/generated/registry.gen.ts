@@ -175,6 +175,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'radar',
     pattern: /^\s*radar-beta/,
     load: () => import('@mermaid-js/diagram-radar').then((m) => m.radar),
+    loadAscii: () => import('@mermaid-js/diagram-radar/ascii').then((m) => m.ascii),
   },
   {
     type: 'ishikawa',

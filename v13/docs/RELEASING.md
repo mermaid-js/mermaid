@@ -33,7 +33,7 @@ Agents: the `release-beta` skill (`.claude/skills/release-beta/SKILL.md`) walks 
 | `@mermaid-js/diagram-packet` | The packet diagram plugin (SVG, and text output from `/ascii`; `packet`, `packet-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-pie` | The pie chart plugin (SVG, and text output from `/ascii`; `pie`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-quadrant` | The quadrant chart plugin (SVG, and text output from `/ascii`; `quadrantChart`). | with `mermaid/slim` |
-| `@mermaid-js/diagram-radar` | The radar chart plugin (SVG; `radar-beta`). | with `mermaid/slim` |
+| `@mermaid-js/diagram-radar` | The radar chart plugin (SVG, and text output from `/ascii`; `radar-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-railroad` | The railroad diagram plugin (SVG, and text output from `/ascii`; `railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-requirement` | The requirement diagram plugin (SVG; `requirement`, `requirementDiagram`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-sankey` | The sankey diagram plugin (SVG, and text output from `/ascii`; `sankey`, `sankey-beta`). | with `mermaid/slim` |

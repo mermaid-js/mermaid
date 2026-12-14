@@ -1,0 +1,78 @@
+import type { TextRenderContext } from '@mermaid-js/core';
+import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
+import { layoutLabel, type MeasuredLabel } from '@mermaid-js/core/text';
+import { readLabel } from '@mermaid-js/core/text/markdown-warning';
+import { asciiDropped } from '@mermaid-js/shared/ascii';
+import { chartColor, ChartGrid, scaledBar } from '@mermaid-js/shared/ascii/chart';
+import { relativeRadius } from './layout/curve.ts';
+import type { RadarLayout } from './layout/types.ts';
+import type { RadarModel } from './model.ts';
+
+interface Column {
+  readonly index: number;
+  readonly label: MeasuredLabel;
+  readonly digits: number;
+  readonly color: string | undefined;
+}
+
+function columnsOf(model: RadarModel, layout: RadarLayout, ctx: TextRenderContext): Column[] {
+  const legend = new Map(layout.legend.map((row) => [row.index, row.label.text]));
+  return layout.curves.map((drawn) => {
+    const curve = model.curves[drawn.index]!;
+    let label = legend.get(drawn.index);
+    if (!label) {
+      const raw = curve.markdown ? curve.label.slice(1, -1) : curve.label;
+      const source = readLabel(raw, { markdown: curve.markdown }, ctx);
+      label = layoutLabel(source.text, layout.fonts.legend, Infinity, ctx.measurer, source);
+    }
+    const digits = curve.entries.reduce((max, e) => Math.max(max, cellWidth(String(e.value))), 0);
+    return { index: drawn.index, label, digits, color: chartColor(ctx, `cScale${drawn.slot}`) };
+  });
+}
+
+export function ascii(model: RadarModel, layout: RadarLayout, ctx: TextRenderContext): string {
+  const grid = new ChartGrid(ctx.styleCells);
+  const { maxWidth, charset } = asciiOptions(ctx.config);
+  const columns = columnsOf(model, layout, ctx);
+  const axisWidth = layout.spokes.reduce((w, s) => Math.max(w, s.label.text.width), 4);
+  const reserved = columns.reduce((w, c) => w + c.digits + 3, axisWidth + 2);
+  const capacity = Math.max(
+    1,
+    Math.min(10, Math.floor(((maxWidth ?? Infinity) - reserved) / Math.max(1, columns.length)))
+  );
+  const ink = chartColor(ctx, 'textColor');
+  const top = layout.title ? grid.label(0, 0, layout.title.text, undefined, ink) : 0;
+  if (!layout.spokes.length && !columns.length) return grid.toString();
+  grid.write(0, top, 'Axis', 'axis');
+  const left: number[] = [];
+  let x = axisWidth + 2;
+  let y = top + 1;
+  for (const c of columns) {
+    left.push(x);
+    y = Math.max(y, grid.label(x, top, c.label, c.index, ink));
+    x += Math.max(c.label.width, c.digits + 1 + capacity) + 2;
+  }
+  for (const spoke of layout.spokes) {
+    const next = grid.label(0, y, spoke.label.text, undefined, ink);
+    columns.forEach((c, i) => {
+      const value = model.curves[c.index]!.entries[spoke.index]!.value;
+      const share = relativeRadius(value, layout.min, layout.max, 1);
+      const col = left[i]!;
+      grid.write(col, y, String(value), 'label', c.index, ink ? { foreground: ink } : undefined);
+      grid.write(
+        col + c.digits + 1,
+        y,
+        scaledBar(share, capacity, charset),
+        'series',
+        c.index,
+        c.color ? { foreground: c.color } : undefined
+      );
+    });
+    y = Math.max(y + 1, next);
+  }
+  if (!ctx.styleCells) {
+    const ids = columns.filter((c) => c.color).map((c) => model.curves[c.index]!.astId);
+    if (ids.length) ctx.warn(asciiDropped('style', ids, 'curve colors'));
+  }
+  return grid.toString();
+}
