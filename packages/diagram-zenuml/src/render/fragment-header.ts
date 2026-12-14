@@ -132,7 +132,8 @@ function drawGuard(
 
 export function drawFragmentGuard(w: SvgWriter, f: FragmentLayout, paint: ZenumlPaints): void {
   if (!f.guardCondition) return;
-  drawGuard(w, f.rect.x + 5, f.rect.y + HEADER_HEIGHT + 20, f.guardCondition, paint, {
+  const baseline = (f.headerY ?? f.rect.y + 1) + HEADER_HEIGHT + 19;
+  drawGuard(w, f.rect.x + 5, baseline, f.guardCondition, paint, {
     keyword: f.guardKeyword,
     width: f.guardKeywordWidth,
   });

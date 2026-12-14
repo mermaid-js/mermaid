@@ -102,6 +102,12 @@ describe('renderZenuml', () => {
     expect(res.svg).toMatch(/class="return-icon" fill="var\(--_zmt\)"/);
   });
 
+  it('draws the guard relative to the header below a fragment comment', async () => {
+    const res = await renderZenumlForTest('zenuml\n// Check it\nwhile (ready) { A.go() }');
+    expect(res.svg).toMatch(/class="zenuml-fragment-header"[^>]+y="127"/);
+    expect(res.svg).toMatch(/y="171"[^>]+class="fragment-condition">ready<\/text>/);
+  });
+
   it('draws exactly one box for the implicit starter', async () => {
     const res = await renderZenumlForTest('zenuml\nA.m()');
     const boxes = res.svg.match(/class="zenuml-actor-box"/g);
