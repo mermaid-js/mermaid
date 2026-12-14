@@ -37,7 +37,8 @@ describe('packet diagrams through the public API (#462)', () => {
   });
 
   it('renders through mermaid/slim with the plugin passed in, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [packet] });
+    const slim = createSlim();
+    await slim.registerPlugins([packet]);
     expect((await slim.render('k2', TEXT)).svg).toBe(
       (await createMermaid().render('k2', TEXT)).svg
     );

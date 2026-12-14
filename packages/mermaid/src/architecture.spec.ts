@@ -47,7 +47,8 @@ describe('architecture diagrams through the public API (#618)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [architecture] });
+    const slim = createSlim();
+    await slim.registerPlugins([architecture]);
     expect((await slim.render('a2', TEXT)).svg).toBe(
       (await createMermaid().render('a2', TEXT)).svg
     );

@@ -105,7 +105,8 @@ describe('event models through the public API (#611)', () => {
   );
 
   it('renders through mermaid/slim with the eventmodeling plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [eventmodeling] });
+    const slim = createSlim();
+    await slim.registerPlugins([eventmodeling]);
     expect((await slim.render('t', TEXT)).svg).toBe((await createMermaid().render('t', TEXT)).svg);
   });
 });

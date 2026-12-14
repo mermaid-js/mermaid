@@ -271,6 +271,7 @@ const other = createMermaid();
 | --- | --- | --- |
 | A `DiagramPlugin` object | It has `detector`, `parse`, `render` or `layoutKind` | It is already loaded |
 | A `LazyDiagram`: `{ id, detector, loader, formats? }` | It has `loader` and an `id` | `loader()` runs on the first render of that type |
+| A `FirstPartyDiagramLoader`: `{ id, loader, ascii? }` | It has `loader` and a first-party `id` (on `@mermaid-js/mermaid-base` / `mermaid/slim`, D925) | `loader()` runs on the first render of that type; `ascii()` only on `format: 'ascii'` |
 | A `LayoutLoader`: `{ name, loader, config?, extension?, supports? }` | It has `name` and `loader` and no `id` | When a diagram names the layout |
 | An `ExtensionPlugin` object | None of the above and no `manifest` | It is already loaded |
 | A `ManifestPlugin`: `{ manifest, load, detector?, loadAscii?, config?, extension? }` | It has `manifest` | A diagram loads on first use, an extension at registration, a layout when a diagram names it |
@@ -288,7 +289,7 @@ The options are `lazyLoad` (default `true`; with `false`, lazy diagrams load dur
 
 v12's `registerExternalDiagrams` still works for diagrams and throws `TypeError` naming `registerPlugins` for an extension or a layout; `registerLayoutLoaders` still takes `LayoutLoader[]`.
 
-`createMermaid()` from `mermaid` takes no arguments. `createMermaid({ diagrams })` from `mermaid/slim` takes the first-party diagrams to include, as plugin objects or loaders, so that a bundle holds only those. Third-party diagrams, extensions and layouts are registered with the two functions above in both cases. See [`packages/mermaid/src/slim.ts`](../../mermaid/src/slim.ts).
+`createMermaid()` takes no arguments in every tier (`@mermaid-js/mermaid-base`, `mermaid/slim`, `mermaid`, and `@mermaid-js/mermaid-max`, D925). On `@mermaid-js/mermaid-base` and `mermaid/slim`, first-party diagrams (eager plugin objects or lazy `{ id, loader, ascii? }` entries), third-party diagrams, extensions and layouts all register through `registerPlugins()`. See [`packages/mermaid-base/src/slim.ts`](../../mermaid-base/src/slim.ts).
 
 ### Lazy loading
 

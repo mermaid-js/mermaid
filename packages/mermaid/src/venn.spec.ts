@@ -48,7 +48,8 @@ describe('venn diagrams through the public API (#501)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [venn] });
+    const slim = createSlim();
+    await slim.registerPlugins([venn]);
     expect((await slim.render('v2', TEXT)).svg).toBe(
       (await createMermaid().render('v2', TEXT)).svg
     );
