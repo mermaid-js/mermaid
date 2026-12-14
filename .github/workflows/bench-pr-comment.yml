@@ -1,0 +1,162 @@
+name: Bench PR comment
+
+# Posts the `Bench gates` report comment on pull requests from forks.
+# `ci.yml` posts the comment directly for same-repo PRs (using its `pull-requests: write` token),
+# while fork PRs run `ci.yml` with a read-only token and upload `bench-report` as an artifact.
+# This `workflow_run` workflow runs on the default branch (`develop`) with write permission on
+# pull requests, never checks out PR code, and resolves the target PR solely from GitHub's
+# trusted `workflow_run` metadata (never from artifact contents).
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.full_name || github.event.workflow_run.id }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  comment:
+    name: Post bench report on fork PR
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled' &&
+      github.event.workflow_run.head_repository != null &&
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Resolve fork PR and bench-report artifact
+        id: resolve
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const headRepo = run.head_repository?.full_name;
+            const headOwner = run.head_repository?.owner?.login;
+            const headBranch = run.head_branch;
+            const headSha = run.head_sha;
+            if (!headRepo || !headOwner || !headBranch || !headSha) {
+              core.info('Missing fork head metadata on workflow_run; skipping.');
+              return;
+            }
+
+            const { owner, repo } = context.repo;
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              owner,
+              repo,
+              run_id: run.id,
+              per_page: 100,
+            });
+            const reportArtifact = artifacts.find(
+              (a) => a.name === 'bench-report' && !a.expired
+            );
+            if (!reportArtifact) {
+              core.info(`No active bench-report artifact for run ${run.id}; skipping.`);
+              return;
+            }
+
+            const pulls = await github.paginate(github.rest.pulls.list, {
+              owner,
+              repo,
+              state: 'open',
+              head: `${headOwner}:${headBranch}`,
+              per_page: 100,
+            });
+            const matches = pulls.filter(
+              (pr) => pr.head.repo?.full_name === headRepo && pr.head.sha === headSha
+            );
+            const pr =
+              matches.length === 1
+                ? matches[0]
+                : matches.find((p) => p.base.ref === 'develop');
+            if (!pr) {
+              core.info(
+                `No open PR matching ${headRepo}@${headBranch} (${headSha.slice(0, 7)}); skipping.`
+              );
+              return;
+            }
+
+            core.info(`Resolved PR #${pr.number} for run ${run.id}.`);
+            core.setOutput('pr_number', String(pr.number));
+
+      - name: Download bench-report artifact
+        if: steps.resolve.outputs.pr_number != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: bench-report
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: ${{ runner.temp }}/bench-report
+
+      - name: Post or update bench report comment
+        if: steps.resolve.outputs.pr_number != ''
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        env:
+          PR_NUMBER: ${{ steps.resolve.outputs.pr_number }}
+          COMMENT_PATH: ${{ runner.temp }}/bench-report/comment.md
+        with:
+          script: |
+            const fs = require('node:fs');
+            const marker = '<!-- mermaid-v13-bench -->';
+            const maxLength = 60000;
+            const commentPath = process.env.COMMENT_PATH;
+            const issue_number = Number(process.env.PR_NUMBER);
+
+            if (!commentPath || !Number.isInteger(issue_number) || issue_number <= 0) {
+              core.setFailed('Invalid PR_NUMBER or COMMENT_PATH.');
+              return;
+            }
+            if (!fs.existsSync(commentPath)) {
+              core.info('bench-report artifact does not contain comment.md; skipping.');
+              return;
+            }
+            const stat = fs.lstatSync(commentPath);
+            if (!stat.isFile()) {
+              core.setFailed('comment.md in bench-report artifact is not a regular file.');
+              return;
+            }
+
+            const body = fs.readFileSync(commentPath, 'utf8').trim();
+            if (!body.startsWith(marker)) {
+              core.setFailed('comment.md does not start with the bench comment marker.');
+              return;
+            }
+            if (body.length > maxLength) {
+              core.setFailed(`comment.md exceeds ${maxLength} characters (${body.length}).`);
+              return;
+            }
+
+            const { owner, repo } = context.repo;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+              core.info(`Updated bench comment ${existing.id} on PR #${issue_number}.`);
+            } else {
+              const created = await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+              core.info(`Created bench comment ${created.data.id} on PR #${issue_number}.`);
+            }

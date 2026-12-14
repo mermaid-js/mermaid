@@ -345,4 +345,34 @@ describe('workflow branches (R-REL-1)', () => {
       expect(runs, id).not.toContain('playwright install');
     }
   });
+
+  it('posts bench reports on fork PRs via workflow_run without checking out PR code', () => {
+    const benchComment = wf('bench-pr-comment.yml') as {
+      on: { workflow_run?: { workflows?: string[]; types?: string[] } };
+      permissions?: Record<string, string>;
+      jobs: Record<string, Job>;
+    };
+    expect(benchComment.on.workflow_run?.workflows).toEqual(['CI']);
+    expect(benchComment.on.workflow_run?.types).toEqual(['completed']);
+    expect(benchComment.permissions).toEqual({});
+
+    const job = benchComment.jobs.comment!;
+    expect(job.if).toContain("github.event.workflow_run.event == 'pull_request'");
+    expect(job.if).toContain(
+      'github.event.workflow_run.head_repository.full_name != github.repository'
+    );
+    expect(job.permissions).toEqual({ actions: 'read', 'pull-requests': 'write' });
+
+    for (const step of job.steps) {
+      expect(step.uses ?? '').not.toContain('actions/checkout');
+      expect(step.run).toBeUndefined();
+      if (step.uses) {
+        expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
+      }
+    }
+
+    const download = job.steps.find((s) => (s.uses ?? '').startsWith('actions/download-artifact@'));
+    expect(download?.with?.name).toBe('bench-report');
+    expect(download?.with?.['run-id']).toBe('${{ github.event.workflow_run.id }}');
+  });
 });
