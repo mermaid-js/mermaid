@@ -24,7 +24,6 @@ import '@mathjax/src/js/input/tex/color/ColorConfiguration.js';
 import '@mathjax/src/js/input/tex/enclose/EncloseConfiguration.js';
 import '@mathjax/src/js/input/tex/mathtools/MathtoolsConfiguration.js';
 import '@mathjax/src/js/input/tex/verb/VerbConfiguration.js';
-import { MathJaxTexFont } from '@mathjax/mathjax-tex-font/js/svg.js';
 import {
   checkColor,
   pathBuilder,
@@ -32,7 +31,9 @@ import {
   type Paint,
   type PathBuilder,
 } from '@mermaid-js/core/svg';
+import { sampleArc } from '@mermaid-js/core/svg/arc';
 import type { InlineBox, SvgFragment } from '@mermaid-js/core/text';
+import { createMermaidTexFont } from './font.ts';
 import { registerKatexPackage } from './macros.ts';
 import { apply, multiply, parseTransform, uniform, type Matrix, type Point } from './transform.ts';
 
@@ -110,7 +111,7 @@ function start(): Engine {
   });
   const output = new SVG<LiteElement, LiteText, unknown>({
     fontCache: 'none',
-    fontData: MathJaxTexFont,
+    fontData: createMermaidTexFont(),
     displayOverflow: 'overflow',
     linebreaks: { inline: false },
   });
@@ -415,16 +416,20 @@ type Clip = readonly [number, number, number, number];
 
 const STEPS = 16;
 
-/** The subpaths of `segs` through `m` as polygons, curves flattened into `STEPS` lines. */
-function flatten(segs: readonly Segment[], m: Matrix): Point[][] {
+/** The subpaths of `segs` through `m` as polygons/polylines, curves flattened into `STEPS` lines. */
+function flatten(segs: readonly Segment[], m: Matrix, closeSubpaths = false): Point[][] {
   const polys: Point[][] = [];
   let x = 0;
   let y = 0;
+  let startX = 0;
+  let startY = 0;
   for (const s of segs) {
     const poly = polys.at(-1);
     switch (s.op) {
       case 'M':
         [x, y] = s.p;
+        startX = x;
+        startY = y;
         polys.push([apply(m, x, y)]);
         break;
       case 'L':
@@ -452,10 +457,23 @@ function flatten(segs: readonly Segment[], m: Matrix): Point[][] {
         x = s.op === 'C' ? s.p[4] : s.p[2];
         y = s.op === 'C' ? s.p[5] : s.p[3];
         break;
-      case 'A':
-        throw new MathError('Refused a clipped arc');
+      case 'A': {
+        const [rx, ry, rotation, large, sweep, ex, ey] = s.p;
+        for (const p of sampleArc(
+          { x, y },
+          { rx, ry, rotation, large, sweep, x: ex, y: ey },
+          STEPS
+        )) {
+          poly?.push(apply(m, p.x, p.y));
+        }
+        x = ex;
+        y = ey;
+        break;
+      }
       case 'Z':
-        if (poly?.[0]) [x, y] = [poly[0][0], poly[0][1]];
+        x = startX;
+        y = startY;
+        if (closeSubpaths && poly?.[0]) poly.push(poly[0]);
         break;
     }
   }
@@ -739,15 +757,7 @@ function pathLeaf(leaf: Leaf): void {
   }
   if (!leaf.hollow) return leaf.emit(leaf.fill, (b) => drawSegments(b, segs, m));
   if (leaf.width === 0) return;
-  const lines: Point[][] = [];
-  for (const g of segs) {
-    if (g.op === 'M') lines.push([apply(m, g.p[0], g.p[1])]);
-    else if (g.op === 'L') lines.at(-1)?.push(apply(m, g.p[0], g.p[1]));
-    else if (g.op === 'Z') {
-      const line = lines.at(-1);
-      if (line?.[0]) line.push(line[0]);
-    } else throw new MathError('Refused a curved stroke');
-  }
+  const lines = flatten(segs, m, true);
   leaf.emit(leaf.stroke, (b) => strokeOutline(b, lines, leaf.width, leaf.cap));
 }
 

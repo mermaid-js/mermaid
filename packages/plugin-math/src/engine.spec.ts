@@ -298,6 +298,208 @@ describe('typeset', () => {
     );
   });
 
+  it('draws \\xtwoheadrightarrow with its double arrowhead, mirroring \\xtwoheadleftarrow (#9232)', () => {
+    const right = typeset('\\xtwoheadrightarrow{f}', { ex: EX });
+    const left = typeset('\\xtwoheadleftarrow{f}', { ex: EX });
+    expect(right.height).toBeCloseTo(left.height, 2);
+    const spanY = (leaf: SvgFragment) => {
+      const ys = coordinates(String(leaf.attrs?.d)).filter((_, i) => i % 2 === 1);
+      return Math.max(...ys) - Math.min(...ys);
+    };
+    const rightHead = leaves(right.node)[0]!;
+    const leftHead = leaves(left.node)[0]!;
+    expect(spanY(rightHead)).toBeCloseTo(spanY(leftHead), 1);
+    expect(spanY(rightHead)).toBeGreaterThan(EX * 0.5);
+  });
+
+  it('draws \\Overrightarrow above its base like \\overrightarrow (#9232)', () => {
+    const dbl = typeset('\\Overrightarrow{abc}', { ex: EX });
+    const sgl = typeset('\\overrightarrow{abc}', { ex: EX });
+    // Depth below baseline is only the base letters' tiny overshoot, not an under-arrow.
+    expect(dbl.height - dbl.baseline).toBeCloseTo(sgl.height - sgl.baseline, 2);
+    expect(dbl.height - dbl.baseline).toBeLessThan(1);
+    // Arrow leaves sit above the base letters (smaller y in screen coordinates).
+    const arrowYs = leaves(dbl.node)
+      .slice(3)
+      .flatMap((l) => coordinates(String(l.attrs?.d)).filter((_, i) => i % 2 === 1));
+    const baseMinY = Math.min(
+      ...leaves(dbl.node)
+        .slice(0, 3)
+        .flatMap((l) => coordinates(String(l.attrs?.d)).filter((_, i) => i % 2 === 1))
+    );
+    expect(Math.max(...arrowYs)).toBeLessThan(baseMinY);
+  });
+
+  it('stretches \\utilde with discrete TeX accent sizes matching \\widetilde (D933, #9232)', () => {
+    const spanX = (leaf: SvgFragment) => {
+      const xs = coordinates(String(leaf.attrs?.d)).filter((_, i) => i % 2 === 0);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    const narrowUnder = typeset('\\utilde{x}', { ex: EX });
+    const narrowTilde = leaves(narrowUnder.node).at(-1)!;
+    // Medium (53 px) and wide (136 px) bases: matches \widetilde and caps at 1.889em (D933).
+    for (const base of ['abcdef', 'abcdefghijklmno']) {
+      const under = typeset(`\\utilde{${base}}`, { ex: EX });
+      const over = typeset(`\\widetilde{${base}}`, { ex: EX });
+      const underTilde = leaves(under.node).at(-1)!;
+      const overTilde = leaves(over.node).at(-1)!;
+      expect(under.width, base).toBeCloseTo(over.width, 2);
+      expect(spanX(underTilde), base).toBeCloseTo(spanX(overTilde), 1);
+      expect(spanX(underTilde), base).toBeGreaterThan(spanX(narrowTilde) * 2);
+      expect(spanX(underTilde), base).toBeLessThan(under.width);
+      const tildeYs = coordinates(String(underTilde.attrs?.d)).filter((_, i) => i % 2 === 1);
+      expect(Math.min(...tildeYs), base).toBeGreaterThan(under.baseline);
+    }
+  });
+
+  it('stretches \\widecheck with discrete TeX accent sizes matching inverted \\widehat (D933, #9232)', () => {
+    const spanX = (leaf: SvgFragment) => {
+      const xs = coordinates(String(leaf.attrs?.d)).filter((_, i) => i % 2 === 0);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    const centerY = (leaf: SvgFragment, cx: number) => {
+      const nums = coordinates(String(leaf.attrs?.d));
+      let bestDist = Infinity;
+      let bestY = 0;
+      for (let i = 0; i + 1 < nums.length; i += 2) {
+        const dist = Math.abs(nums[i]! - cx);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestY = nums[i + 1]!;
+        }
+      }
+      return bestY;
+    };
+    const narrowCheck = typeset('\\widecheck{x}', { ex: EX });
+    const narrowLeaf = leaves(narrowCheck.node).at(-1)!;
+    // Medium (53 px) and wide (136 px) bases: matches \widehat and caps at 1.889em (D933).
+    for (const base of ['abcdef', 'abcdefghijklmno']) {
+      const check = typeset(`\\widecheck{${base}}`, { ex: EX });
+      const hat = typeset(`\\widehat{${base}}`, { ex: EX });
+      expect(check.width, base).toBeCloseTo(hat.width, 2);
+      expect(check.height, base).toBeCloseTo(hat.height, 2);
+      const checkLeaf = leaves(check.node).at(-1)!;
+      const hatLeaf = leaves(hat.node).at(-1)!;
+      expect(spanX(checkLeaf), base).toBeCloseTo(spanX(hatLeaf), 1);
+      expect(spanX(checkLeaf), base).toBeGreaterThan(spanX(narrowLeaf) * 2);
+      expect(spanX(checkLeaf), base).toBeLessThan(check.width);
+      // Inverted geometry: near the center x, the check dips downward (larger y) than the hat.
+      expect(String(checkLeaf.attrs?.d), base).not.toBe(String(hatLeaf.attrs?.d));
+      expect(centerY(checkLeaf, check.width / 2), base).toBeGreaterThan(
+        centerY(hatLeaf, hat.width / 2)
+      );
+    }
+  });
+
+  it('typesets \\enclose{longdiv} with an inward-bowing left arc and spanning top bar (#9232)', () => {
+    /** Extracts actual (x, y) vertices from an absolute path (for `A`, reads only the endpoint). */
+    const pathPoints = (d: string): [number, number][] => {
+      const tokens = [...d.matchAll(/[MLCQAZ]|-?\d+(?:\.\d+)?/g)].map((m) => m[0]);
+      const pts: [number, number][] = [];
+      let op = '';
+      for (let i = 0; i < tokens.length; ) {
+        const t = tokens[i]!;
+        if (/^[MLCQAZ]$/.test(t)) {
+          op = t;
+          i++;
+          continue;
+        }
+        if (op === 'A') {
+          pts.push([Number(tokens[i + 5]), Number(tokens[i + 6])]);
+          i += 7;
+        } else {
+          pts.push([Number(t), Number(tokens[i + 1])]);
+          i += 2;
+        }
+      }
+      return pts;
+    };
+
+    for (const tex of ['\\enclose{longdiv}{x}', '\\enclose{longdiv}{1234}']) {
+      const box = typeset(tex, { ex: EX });
+      const svg = document(box);
+      expect(document(box, 'tree'), tex).toBe(svg);
+      assertInert(svg);
+      expect(svg, tex).not.toMatch(/style=|stroke/);
+      const drawn = leaves(box.node);
+      expect(drawn.length).toBeGreaterThan(1);
+      // Every leaf — including the long-division outline containing round-cap arcs — stays inside the box.
+      for (const leaf of drawn) {
+        expect(leaf.tag).toBe('path');
+        const pts = pathPoints(String(leaf.attrs?.d));
+        expect(pts.length, tex).toBeGreaterThan(0);
+        for (const [x, y] of pts) {
+          expect(x, tex).toBeGreaterThanOrEqual(-1);
+          expect(x, tex).toBeLessThanOrEqual(box.width + 1);
+          expect(y, tex).toBeGreaterThanOrEqual(-1);
+          expect(y, tex).toBeLessThanOrEqual(box.height + 1);
+        }
+      }
+      // Content glyphs precede the enclosure outline.
+      const contentPts = drawn.slice(0, -1).flatMap((l) => pathPoints(String(l.attrs?.d)));
+      const contentMinX = Math.min(...contentPts.map(([x]) => x));
+      const contentMaxX = Math.max(...contentPts.map(([x]) => x));
+      const enclosurePts = pathPoints(String(drawn.at(-1)!.attrs?.d));
+      const minY = Math.min(...enclosurePts.map(([, y]) => y));
+      const maxY = Math.max(...enclosurePts.map(([, y]) => y));
+      // Top horizontal bar spans across the enclosed content.
+      const topBarXs = enclosurePts.filter(([, y]) => y <= minY + 2).map(([x]) => x);
+      expect(Math.min(...topBarXs), tex).toBeLessThan(contentMinX);
+      expect(Math.max(...topBarXs), tex).toBeGreaterThan(contentMaxX);
+      // Left curved side bows inward (rightward) rather than dropping as a straight vertical chord.
+      const leftSidePts = enclosurePts.filter(([x]) => x < contentMinX);
+      const midY = (minY + maxY) / 2;
+      const endLeftXs = leftSidePts
+        .filter(([, y]) => y <= minY + 2 || y >= maxY - 2)
+        .map(([x]) => x);
+      const midArcXs = leftSidePts.filter(([, y]) => Math.abs(y - midY) < 2).map(([x]) => x);
+      expect(midArcXs.length, tex).toBeGreaterThan(0);
+      expect(Math.max(...midArcXs), tex).toBeGreaterThan(Math.max(...endLeftXs) + 1);
+    }
+  });
+
+  it('draws \\overgroup and \\undergroup on short bases as snug TeX paths, not fallback text (#9232)', () => {
+    for (const tex of [
+      '\\overgroup{i}',
+      '\\overgroup{ab}',
+      '\\undergroup{i}',
+      '\\undergroup{ab}',
+    ]) {
+      const box = typeset(tex, { ex: EX });
+      const svg = document(box);
+      expect(document(box, 'tree'), tex).toBe(svg);
+      assertInert(svg);
+      const drawn = leaves(box.node);
+      expect(
+        drawn.every((l) => l.tag === 'path'),
+        tex
+      ).toBe(true);
+      expect(box.height, tex).toBeLessThan(3 * EX);
+      for (const leaf of drawn) {
+        const values = coordinates(String(leaf.attrs?.d));
+        const xs = values.filter((_, i) => i % 2 === 0);
+        const ys = values.filter((_, i) => i % 2 === 1);
+        expect(Math.min(...xs), tex).toBeGreaterThanOrEqual(-1);
+        expect(Math.max(...xs), tex).toBeLessThanOrEqual(box.width + 1);
+        expect(Math.min(...ys), tex).toBeGreaterThanOrEqual(-1);
+        expect(Math.max(...ys), tex).toBeLessThanOrEqual(box.height + 1);
+      }
+    }
+  });
+
+  it('draws \\KaTeX with upright roman letters rather than math italics (#9232)', () => {
+    const logo = typeset('\\KaTeX', { ex: EX });
+    const uprightK = typeset('\\mathrm{K}', { ex: EX });
+    const italicK = typeset('K', { ex: EX });
+    const spanX = (leaf: SvgFragment) => {
+      const xs = coordinates(String(leaf.attrs?.d)).filter((_, i) => i % 2 === 0);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    const logoK = leaves(logo.node)[0]!;
+    expect(spanX(logoK)).toBeCloseTo(spanX(leaves(uprightK.node)[0]!), 1);
+    expect(spanX(logoK)).not.toBeCloseTo(spanX(leaves(italicK.node)[0]!), 1);
+  });
+
   it('parses rotate transforms and rejects invalid arity or unknown functions', () => {
     const rot90 = parseTransform('rotate(90)');
     expect(rot90).toBeDefined();
