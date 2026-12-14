@@ -113,6 +113,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'gitGraph',
     pattern: /^\s*gitGraph/,
     load: () => import('@mermaid-js/diagram-gitgraph').then((m) => m.gitGraph),
+    loadAscii: () => import('@mermaid-js/diagram-gitgraph/ascii').then((m) => m.ascii),
   },
   {
     type: 'stateDiagram',
