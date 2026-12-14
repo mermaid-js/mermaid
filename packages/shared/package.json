@@ -259,6 +259,11 @@
       "types": "./dist/ascii/styles.d.ts",
       "default": "./dist/ascii/styles.js"
     },
+    "./ascii/style-sources": {
+      "mermaid-source": "./src/ascii/style-sources.ts",
+      "types": "./dist/ascii/style-sources.d.ts",
+      "default": "./dist/ascii/style-sources.js"
+    },
     "./ascii/chart": {
       "mermaid-source": "./src/ascii/chart.ts",
       "types": "./dist/ascii/chart.d.ts",
@@ -427,6 +432,9 @@
       ],
       "ascii/styles": [
         "./dist/ascii/styles.d.ts"
+      ],
+      "ascii/style-sources": [
+        "./dist/ascii/style-sources.d.ts"
       ],
       "ascii/chart": [
         "./dist/ascii/chart.d.ts"

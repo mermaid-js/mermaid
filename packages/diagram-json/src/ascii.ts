@@ -12,11 +12,11 @@ import { cellProfile } from '@mermaid-js/core/layout';
 import { asciiOptions, cellMeasurer } from '@mermaid-js/core/ascii';
 import { glyphSetOf } from '@mermaid-js/shared/ascii';
 import { cellMetrics } from './ascii/metrics.ts';
-import { partiallyStyled } from '@mermaid-js/shared/ascii/styles';
+import { styleSources } from '@mermaid-js/shared/ascii/style-sources';
 import { drawJson } from './ascii/draw.ts';
 import { cellDrawing } from './ascii/route.ts';
 import { asciiWarnings } from './ascii/warnings.ts';
-import { layoutJson, type JsonLayout } from './layout/layout.ts';
+import { layoutJson, type JsonLayout, type BoxView } from './layout/layout.ts';
 import type { JsonModel } from './model.ts';
 
 export type { AsciiDroppedFeature, AsciiDroppedWarning, AsciiWarning } from './ascii/warnings.ts';
@@ -42,16 +42,26 @@ export function ascii(
       if (r.row.aliases && r.row.aliases.length > 0) droppedAliases.push(r.row.ast);
     }
   }
-  const partial = ctx.styleCells
-    ? json.boxes.flatMap((box) =>
-        [box, ...box.rows].flatMap((item) =>
-          item.style && partiallyStyled(item.style, false)
-            ? ['id' in item ? item.id : item.row.ast]
-            : []
-        )
-      )
-    : undefined;
+  const partial = ctx.styleCells ? partialStyles(model, json.boxes, ctx.ast) : undefined;
   for (const w of asciiWarnings(model, drawing.routes.size > 0, ctx.ast, droppedAliases, partial))
     ctx.warn(w);
   return drawJson(json, drawing, glyphSetOf(ctx.config), ctx.styleCells);
+}
+
+function partialStyles(
+  model: JsonModel,
+  boxes: readonly BoxView[],
+  ast: TextRenderContext['ast']
+): string[] {
+  const sources = styleSources(ast, 'append');
+  const classes = new Map(model.styled.map((s) => [s.ast, s.classes]));
+  const ids: string[] = [];
+  for (const box of boxes) {
+    if (box.style)
+      ids.push(...sources(box.id, box.id, ['default', ...(classes.get(box.id) ?? [])], box.style));
+    for (const { row, style } of box.rows) {
+      if (style) ids.push(...sources(row.ast, row.ast, classes.get(row.ast) ?? [], style));
+    }
+  }
+  return ids;
 }
