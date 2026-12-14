@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   assertInert,
+  inertProblem,
+  ROUNDED_TOP_CLIP_STYLE,
+  SMALL_CAPS_STYLE,
   checkColor,
   checkStyle,
   checkUrl,
@@ -79,6 +82,23 @@ it('preserves an opted-in fractional transform with identical checked drawing ba
     expect(svg).toContain('shape-rendering="crispEdges"');
     expect(svg).toContain('text-anchor="middle"');
     expect(svg).toContain('中文 &lt;&amp;&gt;');
+  }
+});
+
+it('emits fixed CSS for SVG small caps and rounded clipping on both backends', () => {
+  for (const w of [streamWriter(), treeWriter()]) {
+    w.open('svg');
+    w.leaf('rect', { width: 24, height: 12, style: ROUNDED_TOP_CLIP_STYLE });
+    w.open('text', { style: SMALL_CAPS_STYLE });
+    w.text('Example');
+    w.close();
+    w.close();
+    const svg = w.finish();
+    assertInert(svg);
+    expect(svg).toContain('style="clip-path:inset(0 round 4px 4px 0 0)"');
+    expect(svg).toContain('style="font-variant-caps:all-small-caps"');
+    expect(inertProblem(svg.replace('inset(0 round 4px 4px 0 0)', 'url(#unstated)'))).toBeDefined();
+    expect(inertProblem(svg.replace('all-small-caps', 'invalid'))).toBeDefined();
   }
 });
 

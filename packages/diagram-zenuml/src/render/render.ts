@@ -86,20 +86,24 @@ function drawActivations(scene: Scene): void {
   if (layout.activations.length === 0) return;
   w.open('g', { class: 'zenuml-activations' });
   for (const act of [...layout.activations].sort((a, b) => a.rect.y - b.rect.y)) {
-    w.leaf('rect', {
-      class: `zenuml-activation zenuml-activation-${act.depth % 3}`,
-      'data-id': act.ast,
-      'data-ast': act.ast,
-      x: act.rect.x + 0.5,
-      y: act.rect.y + 0.5,
-      width: Math.max(0, act.rect.width - 1),
-      height: Math.max(0, act.rect.height - 1),
-      rx: 1.5,
-      ry: 1.5,
-      fill: paint.activation.fill,
-      stroke: paint.activation.stroke,
-      'stroke-width': 1,
-    });
+    w.leaf(
+      'rect',
+      {
+        class: `zenuml-activation zenuml-activation-${act.depth % 3}`,
+        'data-id': act.ast,
+        'data-ast': act.ast,
+        x: act.rect.x + 0.5,
+        y: act.rect.y + 0.5,
+        width: Math.max(0, act.rect.width - 1),
+        height: Math.max(0, act.rect.height - 1),
+        rx: 1.5,
+        fill: paint.activation.fill,
+        stroke: paint.activation.stroke,
+        'stroke-width': 1,
+        'shape-rendering': 'crispEdges',
+      },
+      'full'
+    );
   }
   w.close();
 }

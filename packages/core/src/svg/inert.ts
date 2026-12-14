@@ -27,6 +27,7 @@ import {
   BLEND_MODES,
   RE_UNSAFE_STYLE,
   STYLE_TEXT_PROPERTIES,
+  invalidFixedInlineStyle,
   checkColor,
   checkFilter,
   checkLength,
@@ -328,7 +329,11 @@ const styleRule: AttrRule = (_tag, name, value) => {
     if (at < 0 || (!prop.startsWith('--') && !STYLE_TEXT_PROPERTIES.has(prop)))
       return `style property ${prop}`;
     const v = decl.slice(at + 1);
-    if (RE_UNSAFE_STYLE.test(v) || (prop === BLEND && !BLEND_MODES.has(v.trim())))
+    if (
+      RE_UNSAFE_STYLE.test(v) ||
+      invalidFixedInlineStyle(prop, v.trim()) ||
+      (prop === BLEND && !BLEND_MODES.has(v.trim()))
+    )
       return shown(name, value);
   }
   return undefined;

@@ -15,6 +15,7 @@ import {
 import { GLYPH_KINDS, type ParticipantLayout, type ZenumlMetrics } from '../layout/index.ts';
 import type { ZenumlParticipantKind } from '../model.ts';
 import { resolveAuthorColor, type ZenumlPaints } from './paint.ts';
+import { drawCoreRobustnessIcon } from './core-robustness.ts';
 
 export interface ParticipantSymbolScene {
   readonly w: SvgWriter;
@@ -227,6 +228,7 @@ function drawActor(s: ParticipantSymbolScene): void {
 function drawBoundary(s: ParticipantSymbolScene): void {
   const { w, p, y } = s;
   const band = glyphBandHeight(s);
+  if (band === 24) return drawCoreRobustnessIcon(w, 'boundary', s.paint.actor.text);
   const r = Math.min(16, (band - 6) / 2);
   const cx = p.centerX + r * 0.35;
   const cy = y + band / 2;
@@ -241,6 +243,7 @@ function drawBoundary(s: ParticipantSymbolScene): void {
 function drawControl(s: ParticipantSymbolScene): void {
   const { w, p, y } = s;
   const band = glyphBandHeight(s);
+  if (band === 24) return drawCoreRobustnessIcon(w, 'control', s.paint.actor.text);
   const r = Math.min(16, (band - 8) / 2);
   const cx = p.centerX;
   const cy = y + band / 2 + 2;
@@ -257,6 +260,7 @@ function drawControl(s: ParticipantSymbolScene): void {
 function drawEntity(s: ParticipantSymbolScene): void {
   const { w, p, y } = s;
   const band = glyphBandHeight(s);
+  if (band === 24) return drawCoreRobustnessIcon(w, 'entity', s.paint.actor.text);
   const r = Math.min(16, (band - 6) / 2);
   const cy = y + band / 2;
   withFigureGroup(s, () => {

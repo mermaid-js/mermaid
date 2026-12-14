@@ -1,54 +1,36 @@
-import type { SvgWriter } from '@mermaid-js/core/svg';
-import { checkColor } from '@mermaid-js/core/svg';
+import {
+  checkColor,
+  ROUNDED_TOP_CLIP_STYLE,
+  SMALL_CAPS_STYLE,
+  type SvgWriter,
+} from '@mermaid-js/core/svg';
 import { resolveEmoji } from '../emoji.ts';
 import type { FragmentLayout, FragmentSectionLayout } from '../layout/types.ts';
 import { drawFragmentIcon } from './fragment-icons.ts';
 import type { ZenumlPaints } from './paint.ts';
 
 const HEADER_HEIGHT = 25;
-const HEADER_RADIUS = 4;
 
 /** Port of the horizontal Core fragment header. The outline is drawn by the caller. */
 export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: ZenumlPaints): void {
   const x = f.rect.x + 1;
   const y = f.headerY ?? f.rect.y + 1;
   const width = f.rect.width - 2;
-  const right = x + width;
-  const radius = Math.min(HEADER_RADIUS, width / 2);
-
-  if (f.fragment === 'opt') {
-    w.leaf(
-      'rect',
-      {
-        class: 'zenuml-fragment-header',
-        x,
-        y,
-        width,
-        height: HEADER_HEIGHT,
-        fill: paint.fragment.fill,
-        'fill-opacity': 0.498,
-        'shape-rendering': 'crispEdges',
-      },
-      'full'
-    );
-  } else {
-    const d = w
-      .path()
-      .moveTo(x, y + radius)
-      .arcTo(radius, radius, 0, false, true, x + radius, y)
-      .lineTo(right - radius, y)
-      .arcTo(radius, radius, 0, false, true, right, y + radius)
-      .lineTo(right, y + HEADER_HEIGHT)
-      .lineTo(x, y + HEADER_HEIGHT)
-      .close()
-      .done();
-    w.leaf('path', {
+  w.leaf(
+    'rect',
+    {
       class: 'zenuml-fragment-header',
-      d,
+      x,
+      y,
+      width,
+      height: HEADER_HEIGHT,
       fill: paint.fragment.fill,
       'fill-opacity': 0.498,
-    });
-  }
+      'shape-rendering': 'crispEdges',
+      style: f.fragment === 'opt' ? undefined : ROUNDED_TOP_CLIP_STYLE,
+    },
+    'full'
+  );
 
   const widthOfNumber = f.numberWidth ?? 0;
   const numberInset = f.number === undefined ? 0 : widthOfNumber + 14;
@@ -93,7 +75,7 @@ export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: Zenum
       x: x + 26 + numberInset,
       y: titleY - 1.5,
       fill: paint.fragment.text,
-      'font-variant-caps': 'all-small-caps',
+      style: SMALL_CAPS_STYLE,
       'dominant-baseline': 'central',
     },
     'full'
@@ -120,8 +102,8 @@ function drawGuard(
       {
         x,
         y: baseline,
-        fill: paint.actor.text,
-        'font-variant-caps': 'all-small-caps',
+        fill: paint.sequence,
+        style: SMALL_CAPS_STYLE,
         'font-size': 12,
         class: 'guard-keyword',
       },
@@ -198,7 +180,7 @@ export function drawCoreFragmentSection(
       x,
       y: y + 16,
       fill: paint.fragment.text,
-      'font-variant-caps': 'all-small-caps',
+      style: SMALL_CAPS_STYLE,
       class: 'fragment-section-label fragment-section-keyword',
     },
     'full'

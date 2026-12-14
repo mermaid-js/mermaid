@@ -73,7 +73,8 @@ export function drawFragmentIcon(
       stroke: filled ? 'none' : color,
       'stroke-width': filled ? undefined : 1.5,
       'stroke-linecap': filled ? undefined : 'round',
-      'stroke-linejoin': kind === 'par' || kind === 'critical' ? 'round' : undefined,
+      'stroke-linejoin':
+        kind === 'alt' || kind === 'par' || kind === 'critical' ? 'round' : undefined,
       'fill-rule': kind === 'section' ? 'evenodd' : undefined,
       'clip-rule': kind === 'section' ? 'evenodd' : undefined,
     });

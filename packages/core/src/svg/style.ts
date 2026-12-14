@@ -471,12 +471,27 @@ export function checkStyle(
   return any ? { shape: shape as Attrs, text: text as Attrs } : EMPTY;
 }
 
+/**
+ * SVG presentation attributes do not expose these two checked CSS values in Chromium.
+ * The inline style validator accepts only the fixed value for each property.
+ */
+export const SMALL_CAPS_STYLE = 'font-variant-caps:all-small-caps' as StyleText;
+export const ROUNDED_TOP_CLIP_STYLE = 'clip-path:inset(0 round 4px 4px 0 0)' as StyleText;
+
+export function invalidFixedInlineStyle(property: string, value: string): boolean {
+  if (property === 'font-variant-caps') return value !== 'all-small-caps';
+  if (property === 'clip-path') return value !== 'inset(0 round 4px 4px 0 0)';
+  return false;
+}
+
 /** Properties a `style` attribute built by `styleText` may set, besides custom properties. */
 export const STYLE_TEXT_PROPERTIES: ReadonlySet<string> = new Set([
   ...STYLE_PROPERTIES,
   'max-width',
   'width',
   'height',
+  'font-variant-caps',
+  'clip-path',
   BLEND,
 ]);
 
@@ -500,6 +515,7 @@ export function styleText(
     if (
       RE_UNSAFE_STYLE.test(text) ||
       RE_INVALID_XML.test(text) ||
+      invalidFixedInlineStyle(prop, text) ||
       (prop === BLEND && !BLEND_MODES.has(text))
     )
       throw new TypeError(`Unsafe style value for ${prop}`);

@@ -12,3 +12,15 @@ font binary or serialized SVG input is part of the diagram package.
 the independently built Core parser and walking its recovered ANTLR tree.
 Checkout uses the temporary reference with hex group colors. The remaining two
 use unmodified Core. The fixture has no code or runtime dependency.
+
+### Robustness icons
+
+The SVG geometry for Boundary, Control and Entity follows the Core adaptations
+of ScottSteiner's public-domain shape files. The first Core versions at
+`ac2799ec51133ec13211fa32093d3fba2bb4f9c6` match the Wikimedia originals
+byte for byte. The current geometry and hashes are recorded in the source
+manifest. The diagram renders the typed paths without loading external assets.
+
+- [Boundary](https://commons.wikimedia.org/wiki/File:Robustness_Diagram_Boundary.svg), SHA-1 `0f78e21884883f809cad21ac3fc7e68f84f8e050`.
+- [Control](https://commons.wikimedia.org/wiki/File:Robustness_Diagram_Control.svg), SHA-1 `f91a4f43829a25343eba48a17a194fcba53f7088`.
+- [Entity](https://commons.wikimedia.org/wiki/File:Robustness_Diagram_Entity.svg), SHA-1 `4053ab510960e31268ba9318e313aa6789020037`.
