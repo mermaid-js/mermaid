@@ -43,7 +43,7 @@ import { loadFor } from './draw-context.ts';
 import { draw, drawAscii, drawSvg } from './draw.ts';
 import { toMermaidError } from './errors.ts';
 import { iconPackRegistry, type IconLoader } from './icon-packs.ts';
-import { loadLazy, loadText, parseText, preload, prepareWith } from './prepare.ts';
+import { loadLazy, loadText, parseText, prepareWith } from './prepare.ts';
 import {
   Registry,
   type ExternalDiagram,
@@ -423,7 +423,7 @@ export function createMermaid(
     render,
     prepare,
     renderSync,
-    preload: (req: PreloadRequest) => preload(k, req),
+    preload: async (req: PreloadRequest) => (await import('./preload.ts')).preload(k, req),
     parse,
     initialize,
     run,
