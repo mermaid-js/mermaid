@@ -91,6 +91,13 @@ describe('workspace layout (DESIGN §2)', () => {
     expect(Object.keys(readPackage('packages/shared').exports ?? {}).sort()).toEqual(
       [
         './ascii',
+        './ascii/chart',
+        './ascii/embed',
+        './ascii/labels',
+        './ascii/outline',
+        './ascii/sequence',
+        './ascii/styled-graph',
+        './ascii/styles',
         './config/authored',
         './config/group-title-position',
         './config/readers',

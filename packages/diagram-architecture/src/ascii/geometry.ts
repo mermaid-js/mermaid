@@ -1,6 +1,6 @@
 import type { CellRect } from '@mermaid-js/core/ascii';
 import { cellRect } from '@mermaid-js/shared/ascii';
-import { placeOnGrid } from '@mermaid-js/core/layout/compass/grid';
+import { compass } from '@mermaid-js/core/layout/compass';
 import type { LayoutModel, LayoutModelGroup, LayoutModelNode } from '@mermaid-js/core/layout';
 import type { ArchitectureLayout } from '../layout/layout.ts';
 import type { ArchitectureModel, ArchitectureSide } from '../model.ts';
@@ -11,7 +11,7 @@ function gridOf(model: ArchitectureModel, layout: ArchitectureLayout) {
   const { graph } = layout.architecture;
   const nodes = new Map(graph.nodes.map((n, i) => [n.id, i]));
   const groups = new Map(model.groups.map((g, i) => [g.id, i]));
-  return placeOnGrid({
+  return compass.placeOnGrid({
     nodes: nodes.size,
     nodeParent: Int32Array.from(graph.nodes, (n) => groups.get(n.parent ?? '') ?? -1),
     groupParent: Int32Array.from(model.groups, (g) => groups.get(g.in ?? '') ?? -1),
