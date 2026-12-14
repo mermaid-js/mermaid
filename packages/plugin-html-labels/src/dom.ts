@@ -120,11 +120,13 @@ export function hasTextBesidesImages(node: Node): boolean {
 
 /**
  * Centres `img` in its label, as the label's text is centred (D930): `display: flex` makes it a
- * block, which `text-align` does not move. An author's horizontal margin is kept.
+ * block, which `text-align` does not move. An author's horizontal margin is kept, physical or
+ * logical: a later `margin-left` would override `margin-inline-start` in left-to-right text.
  */
 function centre(img: HTMLImageElement): void {
   const { style } = img;
-  if (style.marginLeft !== '' || style.marginRight !== '') return;
+  const { marginLeft, marginRight, marginInlineStart, marginInlineEnd } = style;
+  if (marginLeft || marginRight || marginInlineStart || marginInlineEnd) return;
   style.marginLeft = 'auto';
   style.marginRight = 'auto';
 }

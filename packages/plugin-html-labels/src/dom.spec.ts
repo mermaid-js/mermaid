@@ -246,6 +246,8 @@ function imgNode(attrs: Record<string, string> = {}, style: Record<string, strin
       maxWidth: '',
       marginLeft: '',
       marginRight: '',
+      marginInlineStart: '',
+      marginInlineEnd: '',
       ...style,
     },
     hasAttribute: (name) => name in attrs,
@@ -341,6 +343,15 @@ describe('hasTextBesidesImages and styleLabelImages (#1577)', () => {
     styleLabelImages(wrapperOf([left, textNode(' text '), right]), 16);
     expect(left.style).toMatchObject({ marginLeft: '4px', marginRight: '' });
     expect(right.style).toMatchObject({ marginLeft: '', marginRight: '0px' });
+  });
+
+  it("keeps an author's logical inline margin (mermaid-js/mermaid#9229)", () => {
+    const start = imgNode({}, { marginInlineStart: '4px' });
+    const end = imgNode({}, { marginInlineEnd: '0px' });
+    styleLabelImages(wrapperOf([start, textNode(' text '), end]), 16);
+    for (const img of [start, end]) {
+      expect(img.style).toMatchObject({ marginLeft: '', marginRight: '' });
+    }
   });
 });
 
