@@ -11,7 +11,7 @@ export interface Series {
   readonly color?: string | undefined;
 }
 
-interface Mark {
+export interface Mark {
   readonly x: number;
   readonly y: number;
   readonly glyph: string;

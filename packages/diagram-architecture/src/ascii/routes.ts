@@ -50,17 +50,23 @@ function seed(scene: Scene, a: Endpoint, b: Endpoint): RoutePoint[] {
   return [s, p, ...bends, q, t].map((point) => ({ ...point, axis: 'h' }));
 }
 
-/** Seed the snapped paths at their named ports, then repair collisions on the occupied cell grid. */
+/** Seed the snapped paths at their named ports before exposing the layout to extensions. */
+export function seedRoutes(scene: Scene, layout: ArchitectureLayout): void {
+  layout.architecture.graph.edges.forEach((e, i) => {
+    const { source, target } = scene.ends[i]!;
+    scene.placement.edges.set(e.id, {
+      points: seed(scene, source, target),
+      ports: { source: sideOf[source.side], target: sideOf[target.side] },
+    });
+  });
+}
+
 export function routesOf(
   scene: Scene,
   layout: ArchitectureLayout
 ): ReturnType<typeof repairRoutes> {
   const edges = layout.architecture.graph.edges.map((e, i) => {
     const { source, target } = scene.ends[i]!;
-    scene.placement.edges.set(e.id, {
-      points: seed(scene, source, target),
-      ports: { source: sideOf[source.side], target: sideOf[target.side] },
-    });
     return { ...e, source: source.id, target: target.id };
   });
   const graph: LayoutGraph = {
