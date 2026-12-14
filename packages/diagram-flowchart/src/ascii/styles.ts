@@ -1,5 +1,4 @@
-import type { EmbeddedText } from '@mermaid-js/core';
-import { cellWidth, type Canvas, type GlyphSet } from '@mermaid-js/core/ascii';
+import type { GlyphSet } from '@mermaid-js/core/ascii';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { FlowSimpleStmt } from '../parser/ast.ts';
 import { labelOwnership } from '@mermaid-js/shared/ascii/styles';
@@ -16,17 +15,6 @@ export function labelWriter(flow: Prepared, glyphs: GlyphSet): LabelWriter {
     const style = styles.get(label);
     labelOwnership(canvas, label, x, y, width, { style });
   };
-}
-
-export function writeEmbedded(canvas: Canvas, inner: EmbeddedText, x: number, y: number): void {
-  inner.styledRows?.forEach((row, i) => {
-    let col = x;
-    for (const { text, ...metadata } of row) {
-      const width = cellWidth(text);
-      canvas.ownership?.mark(col, y + i, width, metadata);
-      col += width;
-    }
-  });
 }
 
 /** Restrict statement IDs in a partial drop to affected vertices, classes and links. */
