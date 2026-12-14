@@ -23,7 +23,10 @@ function columnsOf(model: RadarModel, layout: RadarLayout, ctx: TextRenderContex
     if (!label) {
       const raw = curve.markdown ? curve.label.slice(1, -1) : curve.label;
       const source = readLabel(raw, { markdown: curve.markdown }, ctx);
-      label = layoutLabel(source.text, layout.fonts.legend, Infinity, ctx.measurer, source);
+      label = layoutLabel(source.text, layout.fonts.legend, Infinity, ctx.measurer, {
+        ...source,
+        ...(ctx.inline && { inline: ctx.inline }),
+      });
     }
     const digits = curve.entries.reduce((max, e) => Math.max(max, cellWidth(String(e.value))), 0);
     return { index: drawn.index, label, digits, color: chartColor(ctx, `cScale${drawn.slot}`) };

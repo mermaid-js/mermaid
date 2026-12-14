@@ -94,3 +94,28 @@ it('applies a declared slice color only to its bar and compacts to the width bud
   ).toBe(false);
   expect(result.warnings).toEqual([]);
 });
+
+it.each([
+  ['pieTitleTextColor', 'Sales', ['title']],
+  ['pieLegendTextColor', 'Tea [3]', ['slice:Tea', 'slice:Coffee']],
+  ['pieSectionTextColor', '75%', ['slice:Tea', 'slice:Coffee']],
+] as const)('reports and preserves the authored %s on its text', async (name, label, astIds) => {
+  const data = fixture('./fixtures/tea.mmd');
+  const src = data.replace('pie showData', 'pie showData\n title Sales');
+  const api = createMermaid();
+  const opts = { format: 'ascii', config: { themeVariables: { [name]: '#123456' } } } as const;
+  const plain = await api.render('plain', src, opts);
+  expect(plain.warnings).toContainEqual(
+    expect.objectContaining({ code: 'ASCII_DROPPED', feature: 'style', astIds })
+  );
+  const rich = api.renderSync(src, { ...opts, styled: true });
+  expect(rich.warnings).not.toContainEqual(expect.objectContaining({ feature: 'style' }));
+  expect(
+    rich.styledRows.flat().find((r) => r.role === 'label' && r.text === label)?.style?.foreground
+  ).toBe('#123456');
+  if (name === 'pieTitleTextColor') {
+    expect(api.renderSync(data, opts).warnings).not.toContainEqual(
+      expect.objectContaining({ feature: 'style' })
+    );
+  }
+});

@@ -120,3 +120,16 @@ it('keys both independent relationships at their crossing', async () => {
   expect(text).toContain('Owner to Dog');
   expect(text).toMatch(/× .+Animal to Cat/u);
 });
+
+it('prints stereotype names that resemble formatting tags literally', async () => {
+  const fixture = readFileSync(
+    new URL('../../ascii/class/stereotypes.mmd', import.meta.url),
+    'utf8'
+  );
+  const m = createMermaid();
+  for (const charset of ['ascii', 'unicode'] as const) {
+    const { text } = await m.render('class', fixture, { format: 'ascii', ascii: { charset } });
+    expect(text).toContain(charset === 'ascii' ? '<<b>>' : '«b»');
+    expect(text).toContain(charset === 'ascii' ? '<<br>>' : '«br»');
+  }
+});

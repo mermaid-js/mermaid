@@ -67,3 +67,40 @@ it('retains the declared link color and node fill in the narrow-width legend and
     }),
   ]);
 });
+
+it('preserves joined label clusters and reports an explicit gradient on its link', async () => {
+  const src = readFileSync(new URL('./fixtures/joined-label.mmd', import.meta.url), 'utf8');
+  const api = createMermaid();
+  const opts = {
+    format: 'ascii',
+    styled: true,
+    config: { sankey: { showValues: false, linkColor: 'gradient' } },
+  } as const;
+  const result = await api.render('joined', src, opts);
+  expect(result.styledRows.flat().find((r) => r.text === 'Z')?.style?.italic).toBe(true);
+  const warning = result.warnings.find((w) => 'feature' in w && w.feature === 'style');
+  expect(warning?.code).toBe('ASCII_DROPPED');
+  expect(warning?.astIds).toHaveLength(1);
+  expect(warning?.astIds?.[0]).toMatch(/^link:.*->target$/u);
+  for (const linkColor of ['source', 'target', '#112233']) {
+    const painted = api.renderSync(src, {
+      ...opts,
+      config: { sankey: { showValues: false, linkColor } },
+    });
+    expect(painted.warnings).not.toContainEqual(expect.objectContaining({ feature: 'style' }));
+  }
+});
+
+it('keeps an arrow cell beside a blank station in normal and compact networks', async () => {
+  const src = readFileSync(new URL('./fixtures/blank-node.mmd', import.meta.url), 'utf8');
+  const api = createMermaid();
+  for (const ascii of [{}, { maxWidth: 6 }]) {
+    const result = await api.render('blank', src, {
+      format: 'ascii',
+      ascii,
+      config: { sankey: { showValues: false } },
+    });
+    expect(result.text).toContain('to');
+    expect(result.text.split('►').length - 1).toBe(3);
+  }
+});

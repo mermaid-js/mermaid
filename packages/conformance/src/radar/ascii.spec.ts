@@ -70,3 +70,12 @@ it.each(['ascii', 'unicode'] as const)('pins the curves example in %s', async (c
     fixture(`./fixtures/curves.${charset}.txt`).trimEnd()
   );
 });
+
+it('reads links in the curve column header when the SVG legend is hidden', async () => {
+  const result = await createMermaid().render('headers', fixture('./fixtures/curve-link.mmd'), {
+    format: 'ascii',
+  });
+  expect(result.text).toContain('X');
+  expect(result.text).not.toContain('href');
+  expect(result.warnings).toContainEqual(expect.objectContaining({ code: 'ASCII_DROPPED' }));
+});

@@ -89,10 +89,6 @@ function reportStyles(
     statementIds(ast, ['ClassDef', 'Class', 'Style'], styled);
     dropped('style', styled);
   }
-  const emphasis = grid.boxes.filter((b) => b.emphasis).map((b) => b.ast);
-  for (const e of model.edges)
-    if (e.label !== '' && textLabel(e, labels).emphasis) emphasis.push(e.ast);
-  if (emphasis.length > 0) dropped('emphasis', emphasis);
 }
 
 /** The warnings for one drawing. */
@@ -107,6 +103,13 @@ export function asciiWarnings(
   const dropped = (feature: AsciiDroppedFeature, astIds: string[]): void =>
     void out.push(asciiDropped(feature, astIds, WHAT[feature]));
   reportStyles(model, grid, ast, labels, dropped);
+  const emphasis = grid.boxes.filter((b) => b.emphasis).map((b) => b.ast);
+  for (const e of model.edges)
+    if (e.label !== '' && textLabel(e, labels).emphasis) emphasis.push(e.ast);
+  if (emphasis.length > 0)
+    out.push(
+      asciiDropped('emphasis', emphasis, labels.styleOf ? 'label formatting' : WHAT.emphasis)
+    );
   const shapes: string[] = [];
   const shaped: string[] = [];
   for (const b of grid.boxes) {

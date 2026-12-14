@@ -13,7 +13,7 @@ import type { CellPadding } from '@mermaid-js/core/layout';
 import { decodeEntities, Style } from '@mermaid-js/core/text';
 import { highlighted, type TreeViewModel, type TreeViewNode } from '../model.ts';
 import type { TreeViewLayout, TreeViewText } from '../layout/types.ts';
-import { markRuns, ownerFor, type StyleCells } from '@mermaid-js/shared/ascii/styles';
+import { markRuns, type Run, ownerFor, type StyleCells } from '@mermaid-js/shared/ascii/styles';
 import { plain, written } from './names.ts';
 
 /** Cells between the longest line and the description column. */
@@ -26,21 +26,35 @@ function trimSpaces(line: string): string {
   return line.slice(0, end);
 }
 
-/** Find the measured text in a source-form name. A character inside a tag spelling
- * (for example the first b in <b>b</b>) is not the text of that tag. */
-function contentOffset(name: string, text: string, cursor: number): number {
-  let at = name.indexOf(text, cursor);
-  while (at >= 0) {
-    const open = name.lastIndexOf('<', at);
-    const close = name.indexOf('>', at);
-    if (open < cursor || open === at || close < 0 || name.lastIndexOf('>', at) > open) return at;
-    at = name.indexOf(text, close + 1);
+// Retain the source spellings in the drawing while locating runs in the text between tags.
+function nameStyles(content: string, label: TreeViewText): Uint8Array {
+  const styles = new Uint8Array(content.length);
+  let cursor = 0;
+  for (const line of label.runs!.lines) {
+    for (const run of line) {
+      const offset = content.indexOf(run.text, cursor);
+      if (offset < 0) continue;
+      cursor = offset + run.text.length;
+      styles.fill(run.style, offset, cursor);
+    }
   }
-  return at;
+  return styles;
 }
 
-/** Names are written as source to preserve treeView's round trip. Project the measured runs
- * onto that same name, leaving quoting and markup characters in their original cells. */
+function splitStyles(span: string, styles: Uint8Array, offset: number): Run[] {
+  const runs: Run[] = [];
+  let start = 0;
+  while (start < span.length) {
+    const style = styles[offset + start]!;
+    let end = start + 1;
+    while (end < span.length && styles[offset + end] === style) end++;
+    runs.push({ text: span.slice(start, end), style });
+    start = end;
+  }
+  return runs;
+}
+
+/** Adjacent tags may give one measured run several source spans. Keep tags in their base style. */
 function markName(
   mark: StyleCells,
   name: string,
@@ -51,19 +65,18 @@ function markName(
   const base = directory ? Style.Bold : 0;
   mark(at.x, at.y, cellWidth(name), ownerFor('label', undefined, base));
   if (!label?.runs) return;
-  const tags = name.includes('<');
-  let cursor = 0;
-  let x = at.x;
-  for (const line of label.runs.lines) {
-    for (const run of line) {
-      const offset = tags ? contentOffset(name, run.text, cursor) : name.indexOf(run.text, cursor);
-      if (offset < 0) continue;
-      x += cellWidth(name.slice(cursor, offset));
-      markRuns(mark, x, at.y, [run], Infinity, { base });
-      x += cellWidth(run.text);
-      cursor = offset + run.text.length;
-    }
-  }
+  const spans = name.split(
+    /(<\/?(?:a|b|br|del|em|i|img|ins|s|strike|strong|sub|sup|u)(?:\s[^<>]*)?\/?>)/giu
+  );
+  const styles = nameStyles(spans.filter((_, i) => i % 2 === 0).join(''), label);
+  let offset = 0;
+  const runs = spans.flatMap((span, i) => {
+    if (i % 2) return [{ text: span, style: 0 }];
+    const part = splitStyles(span, styles, offset);
+    offset += span.length;
+    return part;
+  });
+  markRuns(mark, at.x, at.y, runs, Infinity, { base });
 }
 
 /**

@@ -11,7 +11,8 @@ it('attaches every fixture branch to its model parent and preserves simple label
     join(REPO_ROOT, 'e2e/diagrams/mindmap'),
     'mindmap'
   )) {
-    const parsed = parseMindmap(source, { preprocessed: preprocess(source) });
+    const preprocessed = preprocess(source);
+    const parsed = parseMindmap(source, { preprocessed });
     if (parsed.diagnostics.some((d) => d.severity === 'error')) continue;
     const nodes = parsed.model.nodes;
     for (const charset of ['unicode', 'ascii'] as const) {
@@ -20,7 +21,11 @@ it('attaches every fixture branch to its model parent and preserves simple label
         charset === 'ascii'
           ? /^(?:\| {3}| {4})*([|`]--)(?: |$)/u
           : /^(?:│ {3}| {4})*([├└]──)(?: |$)/u;
-      const lines = out.text.split('\n').filter((s, i) => i === 0 || branch.test(s));
+      const body = out.text.split('\n');
+      if (preprocessed.frontMatter?.title) {
+        expect(body.shift()?.trim(), id).toBe(preprocessed.frontMatter.title);
+      }
+      const lines = body.filter((s, i) => i === 0 || branch.test(s));
       if (!nodes.length) {
         expect(out.text, id).toBe('');
         continue;

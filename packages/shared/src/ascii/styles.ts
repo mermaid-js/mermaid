@@ -18,12 +18,9 @@ export function ownerFor(
   const background = role === 'fill' || label ? color(checked?.shape.fill) : undefined;
   const weight = checked?.text['font-weight'];
   const bold =
-    label &&
-    (weight === undefined
-      ? Boolean(bits & Style.Bold)
-      : weight === 'bold' || String(weight) === '700');
-  const slant = checked?.text['font-style'];
-  const italic = label && (slant === undefined ? Boolean(bits & Style.Italic) : slant === 'italic');
+    label && (Boolean(bits & Style.Bold) || weight === 'bold' || String(weight) === '700');
+  const italic =
+    label && (Boolean(bits & Style.Italic) || checked?.text['font-style'] === 'italic');
   return {
     role,
     ...(foreground || background || bold || italic
@@ -40,9 +37,10 @@ export function ownerFor(
 }
 
 export function droppedStyleKeys(checked: CheckedStyle, edge: boolean): string[] {
-  const shape = Object.entries(checked.shape).filter(
-    ([key, value]) => (key !== 'stroke' && (edge || key !== 'fill')) || !color(value)
-  );
+  const shape = Object.entries(checked.shape).filter(([key, value]) => {
+    if (edge && key === 'fill') return value !== 'none';
+    return (key !== 'stroke' && key !== 'fill') || !color(value);
+  });
   const text = Object.entries(checked.text).filter(([key, value]) => {
     if (key === 'fill') return !color(value);
     return !(

@@ -1,7 +1,7 @@
 import { losesEmphasis, markRuns, type StyleCells } from '@mermaid-js/shared/ascii/styles';
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
-import { droppedFeatures, textOf } from '@mermaid-js/shared/ascii';
+import { droppedFeatures, textHeading, textOf } from '@mermaid-js/shared/ascii';
 import { outlineRows } from '@mermaid-js/shared/ascii/outline';
 import type { MindmapLayout } from './layout/layout.ts';
 import type { MindmapModel } from './model.ts';
@@ -70,9 +70,15 @@ export function ascii(model: MindmapModel, layout: MindmapLayout, ctx: TextRende
     return lines;
   }
   warnAboutDecorations(model, layout, ctx);
-  if (maxWidth === undefined) return draw(false, ctx.styleCells).join('\n');
-  const lines = draw(false);
-  if (lines.some((line) => cellWidth(line) > maxWidth))
-    return draw(true, ctx.styleCells).join('\n');
-  return (ctx.styleCells ? draw(false, ctx.styleCells) : lines).join('\n');
+  if (maxWidth === undefined && !ctx.title) return draw(false, ctx.styleCells).join('\n');
+  const wide = draw(false);
+  const narrow = maxWidth !== undefined && wide.some((line) => cellWidth(line) > maxWidth);
+  const lines = narrow ? draw(true) : wide;
+  const heading = textHeading(ctx.title, lines, maxWidth, ctx);
+  const mark = ctx.styleCells;
+  if (mark) {
+    heading.forEach((_, y) => mark(0, y, Infinity, { role: 'label' }));
+    draw(narrow, (x, y, width, owner) => mark(x, y + heading.length, width, owner));
+  }
+  return [...heading, ...lines].join('\n');
 }

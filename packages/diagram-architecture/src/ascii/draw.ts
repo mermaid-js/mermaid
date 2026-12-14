@@ -153,7 +153,7 @@ export function drawArchitecture(
   glyphs: GlyphSet,
   ctx: TextRenderContext
 ): string {
-  const d = { canvas: new Canvas(), ctx, glyphs };
+  const d = { canvas: new Canvas(0, 0, undefined, ctx.limits.maxLayoutWork), ctx, glyphs };
   trimMargin(scene, routes);
   boxes(d, model, scene);
   const paths: Point[][] = [];

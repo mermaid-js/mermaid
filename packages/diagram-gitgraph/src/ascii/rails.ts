@@ -1,6 +1,13 @@
 import { own, type GitOwners } from './colours.ts';
 import type { Canvas } from '@mermaid-js/core/ascii';
-import { armOf, glyphFor, opposite, type Dir, type GlyphSet } from '@mermaid-js/core/ascii';
+import {
+  armOf,
+  checkCellWork,
+  glyphFor,
+  opposite,
+  type Dir,
+  type GlyphSet,
+} from '@mermaid-js/core/ascii';
 import { dirOf } from '@mermaid-js/shared/ascii';
 import type { Point } from '@mermaid-js/core/layout';
 
@@ -14,7 +21,25 @@ interface Ink {
 export class Rails {
   private readonly rows = new Map<number, Map<number, Ink>>();
 
+  private work = 0;
+  private width = 0;
+  private height = 0;
+  private readonly paths: { points: readonly Point[]; path: number; lane: number }[] = [];
+  constructor(private readonly maxWork: number) {}
+
   path(points: readonly Point[], path: number, lane: number): void {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1]!,
+        b = points[i]!;
+      this.width = Math.max(this.width, a.x + 1, b.x + 1);
+      this.height = Math.max(this.height, a.y + 1, b.y + 1);
+      this.work += Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+    }
+    checkCellWork(Math.max(this.work, this.width * this.height), this.maxWork);
+    this.paths.push({ points, path, lane });
+  }
+
+  private trace(points: readonly Point[], path: number, lane: number): void {
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1]!,
         b = points[i]!;
@@ -38,6 +63,7 @@ export class Rails {
   }
 
   draw(canvas: Canvas, glyphs: GlyphSet, owner?: GitOwners): void {
+    for (const { points, path, lane } of this.paths) this.trace(points, path, lane);
     for (const [y, row] of this.rows)
       for (const [x, cell] of row) {
         own(canvas, owner, 'connector', cell.lane);

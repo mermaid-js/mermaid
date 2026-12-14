@@ -4,6 +4,7 @@ import {
   asciiOptions,
   Canvas,
   cellWidth,
+  checkCellWork,
   drawBox,
   drawText,
   type GlyphSet,
@@ -116,6 +117,7 @@ export function ascii(model: EventModel, layout: EventModelLayout, ctx: TextRend
   const pitch = maxWidth === undefined && padding === 'roomy' ? 3 : 2;
   const left = count ? count * pitch + 1 : 0;
   let y = 0;
+  let width = 0;
   const frames = layout.boxes.map((box) => {
     const frame = model.frames[box.frame]!;
     const labels = [
@@ -123,12 +125,14 @@ export function ascii(model: EventModel, layout: EventModelLayout, ctx: TextRend
       ...linesOf(layout.lanes[box.lane]!.label.text),
       ...(box.data ? linesOf(box.data.text) : []),
     ];
+    width = Math.max(width, ...labels.map(cellWidth));
     const height = Math.max(labels.length, 1 + incoming[box.frame]!.length) + 2;
     const item = { y, height, labels, kind: box.kind, lane: box.lane };
     y += height + 1;
     return item;
   });
-  const canvas = new Canvas(0, 0, ctx.styleCells);
+  checkCellWork((left + width + 4) * Math.max(0, y - 1), ctx.limits.maxLayoutWork);
+  const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   drawFrames(canvas, frames, left, glyphs, ctx);
   if (canvas.ownership) {
     const foreground = chartColor(ctx, 'emRelationStroke');

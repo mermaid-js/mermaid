@@ -18,6 +18,16 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 ## Text rendering
 
+For text output with `mermaid-base` or `mermaid/slim`, register the diagram with its text renderer:
+
+```js
+import mermaid from '@mermaid-js/mermaid-base'; // or 'mermaid/slim'
+import { journey } from '@mermaid-js/diagram-journey';
+import { ascii } from '@mermaid-js/diagram-journey/ascii';
+
+await mermaid.registerPlugins([{ ...journey, ascii }]);
+```
+
 Each task shows its resolved score and participating actors in the order written. [Example source](../../e2e/diagrams/journey/baseline/actors/legend.mmd).
 
 With `ascii.charset` set to `unicode`

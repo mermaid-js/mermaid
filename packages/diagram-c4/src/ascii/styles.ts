@@ -1,5 +1,7 @@
 import { checkStyle, type CheckedStyle } from '@mermaid-js/core/svg';
 import { isC4Beta, type C4BetaModel } from '../beta/model.ts';
+import { styleColour } from '../beta/colour.ts';
+import { keysOf, stylesByTarget } from '../beta/style-keys.ts';
 import type { C4Model } from '../model.ts';
 
 function declarations(fill?: string, stroke?: string, text?: string): CheckedStyle {
@@ -12,16 +14,16 @@ function declarations(fill?: string, stroke?: string, text?: string): CheckedSty
 
 function betaStyles(model: C4BetaModel): ReadonlyMap<string, CheckedStyle> {
   const styles = new Map<string, CheckedStyle>();
-  const byTarget = new Map<string, string[]>();
-  for (const style of model.styles) {
-    const list = byTarget.get(style.target) ?? [];
-    for (const { key, value } of style.entries)
-      if (key === 'fill' || key === 'stroke' || key === 'color') list.push(key + ':' + value);
-    byTarget.set(style.target, list);
-  }
+  const byTarget = stylesByTarget(model);
   for (const item of [...model.elements, ...model.relations]) {
     const targets = 'kind' in item ? [item.kind, ...item.tags] : item.tags;
-    styles.set(item.ast, checkStyle(targets.flatMap((target) => byTarget.get(target) ?? [])));
+    const keys = keysOf(byTarget, targets);
+    const color = (key: 'fill' | 'stroke' | 'color') => {
+      const said = keys[key];
+      return said && styleColour(said.value);
+    };
+    const fill = color('fill');
+    styles.set(item.ast, declarations(fill, color('stroke') ?? fill, color('color')));
   }
   return styles;
 }

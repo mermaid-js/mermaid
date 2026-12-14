@@ -7,7 +7,8 @@
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { cellMeasurer, cellWidth, type CellRect } from '@mermaid-js/core/ascii';
 import type { AstId } from '@mermaid-js/core/parser-kit';
-import { layoutLabel, Style, type InlineSpans, type MeasuredLabel } from '@mermaid-js/core/text';
+import { losesEmphasis } from '@mermaid-js/shared/ascii/styles';
+import { layoutLabel, type InlineSpans, type MeasuredLabel } from '@mermaid-js/core/text';
 import { blockLabelSource, type BlockLabelContext, type Labelled } from '../labels.ts';
 import { gridAdvance, gridPosition } from '../layout/grid.ts';
 import { isComposite, type Block, type BlockModel, type BlockType } from '../model.ts';
@@ -33,7 +34,7 @@ export interface TextBox {
   readonly rect: CellRect;
   /** The label's lines as drawn: cut to the box with the mark (a frame's: one line). */
   readonly lines: readonly string[];
-  /** Whether the label was written bold or italic (text has neither). */
+  /** Whether the requested output drops some label formatting. */
   readonly emphasis: boolean;
   /** A block arrow's sides it points to, each once (`x` and `y` expanded). */
   readonly directions?: readonly ArrowSide[];
@@ -90,7 +91,7 @@ export function textLabel(item: Labelled, options: TextLabelOptions = {}): TextL
     lines,
     ...(options.styleOf && { runs: m.lines }),
     width: Math.max(0, ...lines.map(cellWidth)),
-    emphasis: m.lines.some((l) => l.some((r) => (r.style & (Style.Bold | Style.Italic)) !== 0)),
+    emphasis: losesEmphasis(m, Boolean(options.styleOf)),
   };
 }
 

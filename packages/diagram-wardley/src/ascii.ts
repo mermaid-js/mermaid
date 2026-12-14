@@ -6,12 +6,14 @@ import { drawMeasuredLabel, drawOwnedText } from '@mermaid-js/shared/ascii/label
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { WardleyLayout, Point } from './layout/types.ts';
 import type { WardleyModel, WardleyFlow, WardleyLink } from './model.ts';
+import { LegendRows } from './ascii/legend.ts';
 import { measureLabel, marksOf, groupMarks, type Reference } from './ascii/positions.ts';
 
 type Owner = Omit<StyledTextRun, 'text'>;
 interface Drawing {
   canvas: Canvas;
   glyph: GlyphSet;
+  legend: LegendRows;
   color(name: string): string | undefined;
   refs: Map<string, Reference>;
   nodes: Map<string, Reference>;
@@ -24,10 +26,14 @@ function ink(d: Drawing, name: string): StyledTextRun['style'] {
 }
 function put(d: Drawing, x: number, y: number, text: string, role: Owner['role'], color?: string) {
   const style = color ? ink(d, color) : undefined;
-  drawOwnedText(d.canvas, x, y, text, { ...(role && { role }), ...(style && { style }) });
+  const owner = { ...(role && { role }), ...(style && { style }) };
+  if (y >= d.legend.start) drawOwnedText(d.legend.row(y), x, 0, text, owner);
+  else drawOwnedText(d.canvas, x, y, text, owner);
 }
 function label(d: Drawing, x: number, y: number, text: MeasuredLabel, color: string): number {
-  return drawMeasuredLabel(d.canvas, text, x, y, undefined, ink(d, color));
+  const style = ink(d, color);
+  if (y >= d.legend.start) return d.legend.label(x, y, text, style);
+  return drawMeasuredLabel(d.canvas, text, x, y, undefined, style);
 }
 /** A crossing is traversable along each independent route, never a four-way junction. */
 function routeCell(d: Drawing, x: number, y: number, glyph: string, across: boolean): void {
@@ -175,6 +181,7 @@ export function ascii(model: WardleyModel, layout: WardleyLayout, ctx: TextRende
   const d: Drawing = {
     canvas: new Canvas(0, 0, ctx.styleCells),
     glyph: glyphSetOf(ctx.config),
+    legend: new LegendRows(top + rows + 2, ctx.styleCells),
     color: (name) => chartColor(ctx, name, 'wardley'),
     refs,
     nodes: new Map(model.nodes.map((n) => [n.id, refs.get(n.astId)!])),
@@ -189,6 +196,7 @@ export function ascii(model: WardleyModel, layout: WardleyLayout, ctx: TextRende
     emphasis.check(ref.mark.id, ref.mark.label);
   }
 
+  for (const stage of layout.stages) emphasis.check(model.evolution?.astId, stage.label.label);
   emphasis.check(model.titleAstId, layout.title?.label);
   links(d, model, layout, ctx, emphasis);
   emphasis.finish();
@@ -208,5 +216,5 @@ export function ascii(model: WardleyModel, layout: WardleyLayout, ctx: TextRende
     .map((n) => n.astId);
   if (offsets.length) ctx.warn(asciiDropped('layout', offsets, 'pixel label offsets'));
   d.canvas.ownership?.finish(0, 0, []);
-  return d.canvas.toString();
+  return d.canvas.toString() + '\n' + d.legend.toString();
 }

@@ -113,3 +113,17 @@ it('retains the available status colour when another author colour needs a CSS c
       .some((run) => run.role === 'series' && run.style?.foreground === '#112233')
   ).toBe(true);
 });
+
+it('renders structured headings for sections containing only vertical markers', async () => {
+  const fixture = source.replace('  Gate', '  section <u>Events</u><br><b>Markers</b>\n  Gate');
+  const result = await createMermaid().render('chart', fixture, {
+    format: 'ascii',
+    now,
+    styled: true,
+  });
+  expect(result.text).toContain('Events\nMarkers\nGate');
+  expect(result.styledRows.flat().find((r) => r.text === 'Markers')?.style?.bold).toBe(true);
+  expect(result.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual([
+    expect.stringMatching(/^s:.*Events.*Markers/u),
+  ]);
+});

@@ -9,7 +9,8 @@ import { Rails } from './ascii/rails.ts';
 
 function symbol(commit: GitCommit, unicode: boolean): string {
   const marks = unicode ? ['●', '○', '◆', '◎', '★'] : ['o', 'O', '*', 'M', 'P'];
-  return marks[['NORMAL', 'REVERSE', 'HIGHLIGHT', 'MERGE', 'CHERRY_PICK'].indexOf(commit.type)]!;
+  const type = commit.customType ?? commit.type;
+  return marks[['NORMAL', 'REVERSE', 'HIGHLIGHT', 'MERGE', 'CHERRY_PICK'].indexOf(type)]!;
 }
 
 function routes(
@@ -17,11 +18,13 @@ function routes(
   layout: GitLayout,
   project: (t: number, l: number) => { x: number; y: number },
   time: (i: number) => number,
-  laneRows: readonly number[]
+  laneRows: readonly number[],
+  maxWork: number
 ): Rails {
   const indices = new Map(model.commits.map((c, i) => [c.id, i]));
-  const rails = new Rails();
-  let track = laneRows.at(-1)!;
+  const rails = new Rails(maxWork);
+  const trackEnds: number[] = [];
+  const firstTrack = laneRows.at(-1)!;
   for (const [i, commit] of model.commits.entries()) {
     const to = time(i),
       lane = layout.commits[i]!.lane;
@@ -30,19 +33,27 @@ function routes(
       if (j === undefined) continue;
       const from = time(j),
         source = layout.commits[j]!.lane;
-      const points =
-        source === lane && j + 1 === i
-          ? [project(from, laneRows[source]!), project(to, laneRows[lane]!)]
-          : [
-              project(from, laneRows[source]!),
-              project(from + 1, laneRows[source]!),
-              project(from + 1, track),
-              project(to - 1, track),
-              project(to - 1, laneRows[lane]!),
-              project(to, laneRows[lane]!),
-            ];
-      rails.path(points, j, lane);
-      if (points.length > 2) track++;
+      if (source === lane && j + 1 === i) {
+        rails.path([project(from, laneRows[source]!), project(to, laneRows[lane]!)], j, lane);
+        continue;
+      }
+      // Keep tracks separate at a shared commit so merges retain their crossing marks.
+      const free = trackEnds.findIndex((end) => end < from);
+      const slot = free < 0 ? trackEnds.length : free;
+      trackEnds[slot] = to;
+      const track = firstTrack + slot;
+      rails.path(
+        [
+          project(from, laneRows[source]!),
+          project(from + 1, laneRows[source]!),
+          project(from + 1, track),
+          project(to - 1, track),
+          project(to - 1, laneRows[lane]!),
+          project(to, laneRows[lane]!),
+        ],
+        j,
+        lane
+      );
     }
   }
   return rails;
@@ -107,9 +118,13 @@ export function ascii(model: GitModel, layout: GitLayout, ctx: TextRenderContext
     lr
       ? { x: nameWidth + 1 + t, y: 2 + l }
       : { x: digits + 2 + l, y: 2 + (model.direction === 'BT' ? timeEnd + 2 - t : t) };
-  const canvas = new Canvas(0, 0, ctx.styleCells);
+  const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   const owner = ctx.styleCells && gitOwners(ctx);
-  routes(model, layout, project, time, laneRows).draw(canvas, glyphs, owner);
+  routes(model, layout, project, time, laneRows, ctx.limits.maxLayoutWork).draw(
+    canvas,
+    glyphs,
+    owner
+  );
   for (const [i, lane] of layout.lanes.entries()) {
     const origin = project(0, laneRows[i]!);
     own(canvas, owner, 'axis', i);

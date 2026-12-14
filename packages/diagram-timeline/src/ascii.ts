@@ -94,7 +94,7 @@ function td(
     (n, p) => p.events.reduce((w, e) => Math.max(w, e.label.width), n),
     0
   );
-  const stacked = name + 3 + eventWidth > width;
+  const stacked = name + 4 + eventWidth > width;
   for (const period of periods) {
     const height = boxLabel(canvas, period, 0, y, colours);
     const end = events(

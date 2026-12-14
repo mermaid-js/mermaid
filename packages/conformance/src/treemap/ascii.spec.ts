@@ -97,3 +97,16 @@ it('groups unsupported tile declarations while preserving supported colors', asy
   });
   expect(rich.styledRows.flat().some((r) => r.style?.background === '#bbdefb')).toBe(true);
 });
+
+it('keeps a combining mark across the tile and legend label style boundary', async () => {
+  const api = createMermaid();
+  for (const maxWidth of [48, 4]) {
+    const src = fixture('./fixtures/joined-label.mmd');
+    const opts = { format: 'ascii', ascii: { maxWidth } } as const;
+    const plain = await api.render('joined', src, opts);
+    const rich = api.renderSync(src, { ...opts, styled: true });
+    expect(plain.text).toContain('e\u0301B');
+    expect(rich.styledRows.flat().find((r) => r.text === 'B')?.style?.bold).toBe(true);
+    expect(rich.text).toBe(plain.text);
+  }
+});

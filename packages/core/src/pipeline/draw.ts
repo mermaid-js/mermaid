@@ -17,7 +17,7 @@ import {
 import { stageEnd, stageStart } from '../timing/index.ts';
 import { MermaidError } from './errors.ts';
 import type { HookRun, LaidOut } from './extensions.ts';
-import type { DiagramPlugin, RenderContext, TextRenderContext } from './types.ts';
+import type { AsciiHook, DiagramPlugin, RenderContext, TextRenderContext } from './types.ts';
 
 export interface Drawn {
   readonly svg: string;
@@ -133,13 +133,6 @@ export function drawDiagram<M, L>(
   checkOutput(svg, ctx.limits);
   const box = VIEW_BOX.exec(svg);
   return { svg, width: box ? Number(box[3]) : 0, height: box ? Number(box[4]) : 0 };
-}
-
-/** A diagram's `ascii` hook: `(model, layout, ctx) → text` (D76). */
-export interface AsciiHook<M = unknown, L = unknown> {
-  (model: M, layout: L, ctx: TextRenderContext): string;
-  /** Finalize cell geometry before extensions inspect or move it (D86, D931). */
-  prepareLayout?: (model: M, layout: L, ctx: TextRenderContext) => L;
 }
 
 /**

@@ -45,8 +45,11 @@ function rowOwnership(
 ): void {
   const owners = canvas.ownership;
   if (!owners) return;
-  owners.label = ownerFor('label', row.style ?? view.style);
   const style = row.style;
+  const labelStyle = style
+    ? { text: style.text, shape: { ...view.style?.shape, ...style.shape } }
+    : view.style;
+  owners.label = ownerFor('label', labelStyle);
   if (!style) return;
   const border = ownerFor('border', style);
   const fill = ownerFor('fill', style);

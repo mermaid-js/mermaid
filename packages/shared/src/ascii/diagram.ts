@@ -245,6 +245,18 @@ export function centredTitleLines(
   return out.toString().split('\n');
 }
 
+export function textHeading(
+  title: string | undefined,
+  body: readonly string[],
+  maxWidth?: number,
+  ctx?: MarkdownWarningContext
+): string[] {
+  const text = title?.trim();
+  if (!text) return [];
+  const width = body.reduce((max, line) => Math.max(max, cellWidth(line)), 0);
+  return centredTitleLines(titleLines(text, ctx), width, maxWidth);
+}
+
 /**
  * The drawing as text: blank rows at the ends and the common left margin dropped, the title
  * centred over it on the first lines. `ctx`, the render context, gives the label rule its config
@@ -258,15 +270,9 @@ export function finish(
   ctx?: MarkdownWarningContext
 ): string {
   const { text: body, top, left } = trimmed(canvas);
-  let heading: string[] = [];
   const lines = body === '' ? [] : body.split('\n');
-  const text = title?.trim();
-  if (text) {
-    const width = Math.max(0, ...lines.map(cellWidth));
-    // Only a width budget wraps it: then to the budget, or to the drawing when that is wider.
-    heading = centredTitleLines(titleLines(text, ctx), width, maxWidth);
-    lines.unshift(...heading);
-  }
+  const heading = textHeading(title, lines, maxWidth, ctx);
+  lines.unshift(...heading);
   canvas.ownership?.finish(left, top, heading);
   return lines.join('\n');
 }

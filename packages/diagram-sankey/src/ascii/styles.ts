@@ -2,6 +2,7 @@ import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
 import { cellWidth } from '@mermaid-js/core/ascii';
 import { Style } from '@mermaid-js/core/text';
 import { parseColor } from '@mermaid-js/core/theme';
+import { runCellWidths } from '@mermaid-js/shared/ascii/labels';
 import { droppedFeatures } from '@mermaid-js/shared/ascii';
 import type { SankeyLayoutConfig } from '../config.ts';
 import type { SankeyLayout, SankeyLinkLayout, SankeyNodeLayout } from '../layout/types.ts';
@@ -46,7 +47,7 @@ export function warnDropped(
     if (n.label.text.lines.some((line) => line.some((run) => (run.style & ~represented) !== 0)))
       dropped.add('emphasis', n.ast);
   }
-  if (layout.linkColor !== 'gradient') {
+  if (styled || layout.linkColor !== 'gradient') {
     for (const link of layout.links) {
       if (!(styled && ink(link, layout.linkColor))) dropped.add('style', link.ast);
     }
@@ -57,8 +58,9 @@ export function warnDropped(
 function markLabel(node: SankeyNodeLayout, owner: Owner, x: number, y: number, mark: Mark): void {
   for (const [i, runs] of node.label.text.lines.entries()) {
     let col = x;
-    for (const run of runs) {
-      const width = cellWidth(run.text);
+    const widths = runCellWidths(runs);
+    for (const [j, run] of runs.entries()) {
+      const width = widths[j]!;
       const bold = (run.style & Style.Bold) !== 0;
       const italic = (run.style & Style.Italic) !== 0;
       const style =

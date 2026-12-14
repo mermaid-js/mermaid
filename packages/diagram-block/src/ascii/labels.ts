@@ -1,6 +1,7 @@
 import { cellWidth, type Canvas } from '@mermaid-js/core/ascii';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
+import { runCellWidths } from '@mermaid-js/shared/ascii/labels';
 import { ownerFor } from '@mermaid-js/shared/ascii/styles';
 
 export interface LabelAt {
@@ -25,8 +26,9 @@ export function ownLabel(
     const lead = cellWidth(raw) - cellWidth(raw.trimStart());
     const end = Math.min(at.x + at.width, col + cellWidth(raw.trim()));
     let start = col - lead;
-    for (const run of runs) {
-      const right = start + cellWidth(run.text);
+    const widths = runCellWidths(runs, raw);
+    for (const [i, run] of runs.entries()) {
+      const right = start + widths[i]!;
       const left = Math.max(col, start);
       const width = Math.min(end, right) - left;
       if (width > 0) sink.mark(left, at.y, width, ownerFor('label', style, run.style));

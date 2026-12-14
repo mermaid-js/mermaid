@@ -115,3 +115,15 @@ it.each(['ascii', 'unicode'] as const)(
     expect(text).toContain('1 -> 2\n3 -> 4');
   }
 );
+
+it('reports dropped emphasis on the authored evolution stages and retains it in styled output', async () => {
+  const src = fixture('./fixtures/stage-style.mmd');
+  const api = createMermaid();
+  const plain = await api.render('stage', src, { format: 'ascii' });
+  expect(plain.warnings).toContainEqual(
+    expect.objectContaining({ feature: 'emphasis', astIds: ['evolution'] })
+  );
+  const rich = api.renderSync(src, { format: 'ascii', styled: true });
+  expect(rich.warnings).not.toContainEqual(expect.objectContaining({ feature: 'emphasis' }));
+  expect(rich.styledRows.flat().find((r) => r.text === 'G')?.style?.bold).toBe(true);
+});

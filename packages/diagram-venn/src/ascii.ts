@@ -1,5 +1,5 @@
 import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
-import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
+import { asciiOptions, cellWidth, checkCellWork } from '@mermaid-js/core/ascii';
 import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { parseColor } from '@mermaid-js/core/theme';
@@ -138,7 +138,7 @@ function warnStyle(model: VennModel, ctx: TextRenderContext): void {
 }
 
 export function ascii(model: VennModel, layout: VennLayout, ctx: TextRenderContext): string {
-  const grid = new ChartGrid(ctx.styleCells);
+  const grid = new ChartGrid(ctx.styleCells, ctx.limits.maxLayoutWork);
   const titleY = layout.title
     ? grid.label(0, 0, layout.title.text, undefined, chartColor(ctx, 'vennTitleTextColor'))
     : 0;
@@ -172,6 +172,17 @@ export function ascii(model: VennModel, layout: VennLayout, ctx: TextRenderConte
   grid.write(x, titleY, 'Size', 'axis');
   const noteX = x + rows.reduce((w, r) => Math.max(w, cellWidth(r.size)), 4) + 2;
   if (rows.some((r) => r.notes.length)) grid.write(noteX, titleY, 'Text', 'axis');
+  const matrixRows = rows.reduce(
+    (height, r) =>
+      height +
+      Math.max(
+        1,
+        r.label.lines.length,
+        r.notes.reduce((n, note) => n + note.label.lines.length, 0)
+      ),
+    headerEnd
+  );
+  checkCellWork((x + 4) * matrixRows, ctx.limits.maxLayoutWork);
   writeRows(
     grid,
     rows,

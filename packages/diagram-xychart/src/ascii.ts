@@ -33,25 +33,36 @@ function plotSeries(
     chartLabel(texts.label(text, { family: 'monospace', size: 1, weight: 400 }).label, text);
   const palettes = { bar: unicode ? '█▓▒▤' : '#%&=', line: unicode ? '●◆▲■' : 'o*^@' };
   const counts = { bar: 0, line: 0 };
-  const seen = new Set<string>();
-  const repeated = new Set<string>();
-  for (const p of model.plots) {
-    if (p.name && seen.has(p.name)) repeated.add(p.name);
-    seen.add(p.name);
-  }
-  return model.plots.map((plot) => {
+  const series = model.plots.map((plot) => {
     const title = layout.legend?.rows.find((r) => r.index === plot.index)?.label;
     const marks = palettes[plot.kind];
     const n = counts[plot.kind]++;
     const label = title ? labelOf(title) : measure(plot.name || `${plot.kind} ${n + 1}`);
     return {
       plot,
-      name: repeated.has(plot.name) ? `${label.text} [${plot.index + 1}]` : label.text,
+      name: label.text,
       label,
       labels: (plot.pointLabels ?? []).map(measure),
       glyph: marks[n] ?? String.fromCharCode(65 + (plot.index % 26)),
       color: colors[plot.index % colors.length],
     };
+  });
+  return uniqueNames(series);
+}
+
+function uniqueNames(series: readonly Series[]): Series[] {
+  const names = new Set<string>();
+  const repeated = new Set<string>();
+  for (const { name } of series) {
+    if (names.has(name)) repeated.add(name);
+    names.add(name);
+  }
+  return series.map((entry) => {
+    if (!repeated.has(entry.name)) return entry;
+    const suffix = ` [${entry.plot.index + 1}]`;
+    let name = entry.name + suffix;
+    while (names.has(name)) name += suffix;
+    return { ...entry, name };
   });
 }
 

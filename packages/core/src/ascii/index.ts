@@ -2,7 +2,7 @@
  * The text-grid kit for ASCII/Unicode output (DESIGN §6.3, D76). Only ASCII code imports
  * it; SVG rendering never does.
  */
-export { Canvas } from './canvas.ts';
+export { Canvas, checkCellWork } from './canvas.ts';
 export { DOWN, DX, DY, INTO, LEFT, RIGHT, UP, opposite } from './directions.ts';
 export type { AsciiDir as Dir } from './directions.ts';
 export { drawBox, drawFrame, drawText } from './draw.ts';

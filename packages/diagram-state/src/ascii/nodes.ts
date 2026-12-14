@@ -27,9 +27,9 @@ export function labelWriter(state: StatePrepared, glyphs: GlyphSet, styled: bool
       ...('rows' in n && n.rows ? [[n.rows, n.style] as const] : []),
     ])
   );
-  return (canvas, label, x, y, width) => {
-    write(canvas, label, x, y, width);
-    labelOwnership(canvas, label, x, y, width, { style: styles.get(label) });
+  return (canvas, label, x, y, width, style = styles.get(label)) => {
+    write(canvas, label, x, y, width, style);
+    labelOwnership(canvas, label, x, y, width, { style });
   };
 }
 

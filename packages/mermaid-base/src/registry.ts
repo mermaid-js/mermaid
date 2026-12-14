@@ -602,17 +602,24 @@ export class Registry {
   /** The loaded text-output hook of plugin `id`, if any. */
   ascii(id: string): AnyAsciiHook | undefined {
     const plugin = this.plugins.get(id);
-    if (typeof plugin?.ascii === 'function')
-      return (model, layout, ctx) => plugin.ascii!(model, layout, ctx);
+    if (typeof plugin?.ascii === 'function') {
+      const hook = plugin.ascii.bind(plugin);
+      if (plugin.ascii.prepareLayout) hook.prepareLayout = plugin.ascii.prepareLayout;
+      return hook;
+    }
     return this.asciiHooks.get(id);
   }
 
   formats(typeOrId: string): readonly string[] {
     const entry = this.entryFor(typeOrId);
     if (!entry?.id) return [];
-    const all = this.plugins.get(entry.id)?.formats ?? entry.formats;
+    const plugin = this.plugins.get(entry.id);
+    const all = plugin?.formats ?? entry.formats;
     const row = entry.rowFormats;
-    return row ? all.filter((f) => row.includes(f)) : all;
+    const declared = row ? all.filter((f) => row.includes(f)) : all;
+    return plugin && typeof plugin.ascii !== 'function' && !entry.loadAscii
+      ? declared.filter((f) => f !== 'ascii')
+      : declared;
   }
 
   /** @internal Forgets what was loaded for `id`; an eager entry is ready again at once. */

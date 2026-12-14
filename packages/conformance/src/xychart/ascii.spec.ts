@@ -76,3 +76,11 @@ it('preserves the zero, absent value and shared endpoint in horizontal orientati
   expect(result.text).toContain('stock (Feb, 2) / price (Feb, 2)');
   expect(result.styledRows.flat().some((r) => r.role === 'series' && r.series === 1)).toBe(true);
 });
+
+it('keys plots whose generated and authored names coincide', async () => {
+  const result = await createMermaid().render('names', fixture('./fixtures/colliding-names.mmd'), {
+    format: 'ascii',
+  });
+  expect(result.text).toContain('bar 1 [1] (A, 5)');
+  expect(result.text).toContain('bar 1 [2] (A, 5)');
+});

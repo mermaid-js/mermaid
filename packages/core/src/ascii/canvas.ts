@@ -4,12 +4,24 @@
 // `drawingToString`; https://github.com/AlexanderGrooff/mermaid-ascii, MIT, (c) 2023
 // Alexander Grooff). Changed: row-major, grows on write, keeps wide graphemes whole when
 // overwritten, merges line glyphs through `junction`, and trims trailing spaces.
+import { LimitError } from '../limits/index.ts';
 import type { TextRenderContext } from '../pipeline/types.ts';
 import { CanvasOwnership } from './ownership.ts';
 import { junction } from './glyphs.ts';
 
 /** The content of a cell covered by the right half of a wide grapheme. */
 const CONTINUATION = '';
+
+/** One unit of layout work is one cell allocated or one step along a text route. */
+export function checkCellWork(work: number, max: number): void {
+  if (work > max || !Number.isSafeInteger(work))
+    throw new LimitError(
+      'maxLayoutWork',
+      max,
+      work,
+      `Text rendering needs ${work} cells or route steps, over the work limit of ${max}.`
+    );
+}
 
 /** Rows × columns of cells, addressed (x = column, y = row) from the top left. */
 export class Canvas {
@@ -18,7 +30,12 @@ export class Canvas {
 
   readonly ownership?: CanvasOwnership;
 
-  constructor(columns = 0, rows = 0, styleCells?: TextRenderContext['styleCells']) {
+  constructor(
+    columns = 0,
+    rows = 0,
+    styleCells?: TextRenderContext['styleCells'],
+    private readonly maxWork = Infinity
+  ) {
     if (styleCells) this.ownership = new CanvasOwnership(styleCells);
     this.grow(columns, rows);
   }
@@ -77,6 +94,8 @@ export class Canvas {
   }
 
   private grow(columns: number, rows: number): void {
+    if (columns <= this.width && rows <= this.grid.length) return;
+    checkCellWork(Math.max(columns, this.width) * Math.max(rows, this.grid.length), this.maxWork);
     if (columns > this.width) {
       for (const row of this.grid) while (row.length < columns) row.push(' ');
       this.width = columns;

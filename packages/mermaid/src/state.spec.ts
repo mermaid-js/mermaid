@@ -90,6 +90,15 @@ describe('state diagrams through the public API (#148)', () => {
     });
   });
 
+  it('reports the text capability of an eager state replacement', async () => {
+    const m = createMermaid();
+    await m.registerPlugins([state], { replace: true });
+    expect(m.supportsFormat('state', 'ascii')).toBe(false);
+    await expect(m.render('s', V2, { format: 'ascii' })).rejects.toMatchObject({
+      code: 'UNSUPPORTED_FORMAT',
+    });
+  });
+
   it('reads the state config section (useMaxWidth, nodeSpacing)', async () => {
     const m = createMermaid();
     const wide = await m.render('s', V2);

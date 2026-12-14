@@ -21,9 +21,14 @@ export function chartLabel(measured: MeasuredLabel | undefined, fallback = ''): 
 }
 /** Text in cell coordinates. The optional sink records exactly the cells that own each mark. */
 export class ChartGrid {
-  private readonly canvas = new Canvas();
+  private readonly canvas: Canvas;
 
-  constructor(private readonly mark: TextRenderContext['styleCells']) {}
+  constructor(
+    private readonly mark: TextRenderContext['styleCells'],
+    maxWork?: number
+  ) {
+    this.canvas = new Canvas(0, 0, undefined, maxWork);
+  }
 
   write(
     x: number,
@@ -47,15 +52,16 @@ export class ChartGrid {
     label: MeasuredLabel,
     owner: Omit<StyledTextRun, 'text'>
   ): void {
+    const runs = label.lines.flatMap((line, i) => [
+      ...(i ? [{ text: ' ', style: 0 }] : []),
+      ...line,
+    ]);
+    const widths = runCellWidths(runs);
     let col = x;
-    for (const line of label.lines) {
-      const widths = runCellWidths(line, line.map((run) => run.text).join(''));
-      for (const [i, run] of line.entries()) {
-        const width = widths[i]!;
-        this.markRun(col, y, width, run.style, owner);
-        col += width;
-      }
-      col++;
+    for (const [i, run] of runs.entries()) {
+      const width = widths[i]!;
+      this.markRun(col, y, width, run.style, owner);
+      col += width;
     }
   }
 

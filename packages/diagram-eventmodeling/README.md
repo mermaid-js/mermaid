@@ -18,6 +18,16 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 ## Text rendering
 
+For text output with `mermaid-base` or `mermaid/slim`, register the diagram with its text renderer:
+
+```js
+import mermaid from '@mermaid-js/mermaid-base'; // or 'mermaid/slim'
+import { eventmodeling } from '@mermaid-js/diagram-eventmodeling';
+import { ascii } from '@mermaid-js/diagram-eventmodeling/ascii';
+
+await mermaid.registerPlugins([{ ...eventmodeling, ascii }]);
+```
+
 Frames appear in timeline order. The left rails start at a source frame and point into each destination. Dotted lines show inferred sources. A crossing marked `╪` or `#` keeps the two routes separate.
 
 Unicode

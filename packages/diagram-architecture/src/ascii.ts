@@ -1,5 +1,5 @@
 import type { TextRenderContext } from '@mermaid-js/core';
-import { asciiOptions } from '@mermaid-js/core/ascii';
+import { asciiOptions, checkCellWork } from '@mermaid-js/core/ascii';
 import { asciiRoute, droppedFeatures, glyphSetOf } from '@mermaid-js/shared/ascii';
 import type { ArchitectureLayout } from './layout/layout.ts';
 import { prepareArchitecture } from './layout/prepare.ts';
@@ -41,6 +41,7 @@ function draw(
   const drawingLabels = laid.cellLabels ?? labelsOf(model, layout, ctx);
   const { labels, edgeLabels } = drawingLabels;
   const scene = sceneOf(model, layout);
+  checkCellWork(Math.round(layout.width) * Math.round(layout.height), ctx.limits.maxLayoutWork);
   const { routes, unresolved } = routesOf(scene, layout);
   const warn = asciiRoute(unresolved, 'architecture edges');
   if (warn) ctx.warn(warn);

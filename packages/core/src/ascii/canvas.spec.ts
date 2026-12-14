@@ -20,6 +20,13 @@ describe('Canvas', () => {
     expect(canvas.get(9, 9)).toBe(' ');
   });
 
+  it('checks both current dimensions before growing on a write', () => {
+    const canvas = new Canvas(3, 2, undefined, 6);
+    expect(() => canvas.set(0, 2, 'x')).toThrow();
+    expect(() => canvas.set(3, 0, 'x')).toThrow();
+    expect([canvas.columns, canvas.rows]).toEqual([3, 2]);
+  });
+
   it('gives a wide grapheme a continuation cell', () => {
     const canvas = new Canvas();
     canvas.set(0, 0, '漢', 2);

@@ -3,6 +3,7 @@ import {
   asciiOptions,
   Canvas,
   cellWidth,
+  checkCellWork,
   drawBox,
   type CellRect,
   type GlyphSet,
@@ -34,7 +35,7 @@ function domainsOf(
   emphasis: ChartEmphasis
 ): Map<CynefinDomainName, Domain> {
   const { maxWidth, charset } = asciiOptions(ctx.config);
-  const target = maxWidth ? Math.max(1, Math.floor((maxWidth - 5) / 2)) : Infinity;
+  const target = maxWidth ? Math.max(1, Math.floor((maxWidth - 7) / 2)) : Infinity;
   const groups = new Map(model.domains.map((d) => [d.name, d.items]));
   return new Map(
     layout.labels.map((heading) => {
@@ -118,10 +119,39 @@ function transitions(d: Drawing, model: CynefinModel, layout: CynefinLayout, top
     else row++;
   });
 }
+function checkDrawingSize(
+  model: CynefinModel,
+  layout: CynefinLayout,
+  domains: Map<CynefinDomainName, Domain>,
+  width: number,
+  glyph: GlyphSet,
+  maxWork: number
+): void {
+  const height = (a: CynefinDomainName, b: CynefinDomainName) =>
+    Math.max(domains.get(a)!.height, domains.get(b)!.height);
+  let rows =
+    (layout.title?.text.lines.length ?? 0) +
+    height('complex', 'complicated') +
+    domains.get('confusion')!.height +
+    height('chaotic', 'clear') -
+    2;
+  let columns = Math.max(2 * width - 1, layout.title?.text.width ?? 0);
+  model.transitions.forEach((transition, i) => {
+    const label = layout.transitions[i]?.label?.text;
+    const prefix =
+      domainTitle(transition.from).length +
+      (glyph.name === 'ascii' ? 4 : 3) +
+      domainTitle(transition.to).length;
+    columns = Math.max(columns, prefix + (label ? 2 + label.width : 0));
+    rows += label?.lines.length ?? 1;
+  });
+  checkCellWork(columns * rows, maxWork);
+}
+
 export function ascii(model: CynefinModel, layout: CynefinLayout, ctx: TextRenderContext): string {
   warnTextAccessibility(model, ctx);
   const d: Drawing = {
-    canvas: new Canvas(0, 0, ctx.styleCells),
+    canvas: new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork),
     glyph: glyphSetOf(ctx.config),
     color: (name) => chartColor(ctx, name, 'cynefin'),
   };
@@ -133,6 +163,7 @@ export function ascii(model: CynefinModel, layout: CynefinLayout, ctx: TextRende
     ...layout.quadrants.map((q) => domains.get(q.name)!.width),
     Math.ceil((middle.width + 1) / 2)
   );
+  checkDrawingSize(model, layout, domains, width, d.glyph, ctx.limits.maxLayoutWork);
   const top = layout.title ? drawMeasuredLabel(d.canvas, layout.title.text, 0, 0) : 0;
   let y = pair(d, domains.get('complex')!, domains.get('complicated')!, width, top);
   drawDomain(d, middle, {

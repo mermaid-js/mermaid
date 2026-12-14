@@ -3,6 +3,7 @@ import {
   armOf,
   asciiOptions,
   Canvas,
+  checkCellWork,
   DOWN,
   drawBox,
   glyphFor,
@@ -39,7 +40,7 @@ class Drawing {
     private readonly laid: ZenumlLayout,
     private readonly ctx: TextRenderContext
   ) {
-    this.canvas = new Canvas(0, 0, ctx.styleCells);
+    this.canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
     this.glyphs = glyphSetOf(ctx.config);
     this.participants = new Map(laid.participants.map((p) => [p.id, p]));
   }
@@ -242,5 +243,9 @@ class Drawing {
 
 /** Draw the existing ZenUML cell layout with the sequence diagram's line and endpoint conventions. */
 export function ascii(_model: ZenumlModel, layout: ZenumlLayout, ctx: TextRenderContext): string {
+  checkCellWork(
+    Math.ceil(layout.bounds.width) * Math.ceil(layout.bounds.height),
+    ctx.limits.maxLayoutWork
+  );
   return new Drawing(layout, ctx).draw();
 }

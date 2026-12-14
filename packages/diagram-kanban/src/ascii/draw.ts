@@ -6,7 +6,6 @@ import type { TextRenderContext } from '@mermaid-js/core';
 // on the card's top border (`+-[!!]---+`), since `I` and `:` alone do not tell the four apart.
 import {
   armOf,
-  cellWidth,
   Canvas,
   DOWN,
   drawBox,
@@ -17,7 +16,7 @@ import {
   type CellRect,
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
-import { ownerFor } from '@mermaid-js/shared/ascii/styles';
+import { markRuns } from '@mermaid-js/shared/ascii/styles';
 import { finish } from '@mermaid-js/shared/ascii';
 import type { KanbanLayout, PlacedLabel, Rect } from '../layout/index.ts';
 import type { KanbanPriority } from '../priority.ts';
@@ -84,13 +83,8 @@ function writeLabel(
     else if (!text.left && typeof align === 'object')
       lineX = x + Math.floor((align.centre - width) / 2);
     drawText(canvas, lineX, y + i, line);
-    if (canvas.ownership) {
-      for (const run of runs) {
-        const cells = cellWidth(run.text);
-        canvas.ownership.mark(lineX, y + i, cells, ownerFor('label', undefined, run.style));
-        lineX += cells;
-      }
-    }
+    const owners = canvas.ownership;
+    if (owners) markRuns(owners.mark.bind(owners), lineX, y + i, runs);
   });
 }
 

@@ -18,6 +18,16 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 ## Text rendering
 
+For text output with `mermaid-base` or `mermaid/slim`, register the diagram with its text renderer:
+
+```js
+import mermaid from '@mermaid-js/mermaid-base'; // or 'mermaid/slim'
+import { timeline } from '@mermaid-js/diagram-timeline';
+import { ascii } from '@mermaid-js/diagram-timeline/ascii';
+
+await mermaid.registerPlugins([{ ...timeline, ascii }]);
+```
+
 Periods progress across columns in LR timelines and down rows in TD timelines. Branches place each event next to its period. [Example source](../../e2e/diagrams/timeline/baseline/sections/leading-periods.mmd).
 
 With `ascii.charset` set to `unicode`

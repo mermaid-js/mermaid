@@ -818,6 +818,8 @@ The other text warnings (`ASCII_SHAPE` is D82's; `ASCII_ROUTE` comes from the re
 
 ## Size
 
+Dense text grids for architecture, Cynefin, event modeling, GitGraph, pie, Venn and ZenUML use one unit of `limits.maxLayoutWork` per cell. GitGraph also checks the total length of its routes against that limit before tracing them. Exceeding the work limit raises a `LIMIT` error. The final text is independently checked against `limits.maxOutputLength`.
+
 The text entry is loaded only when text is asked for: an SVG render never fetches it. `core/ascii`
 plus one diagram type's text entry (the flowchart's, the ER diagram's, the sequence diagram's, the
 packet diagram's, the kanban board's, the C4 diagram's, the Ishikawa diagram's, the usecase

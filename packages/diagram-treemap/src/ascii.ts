@@ -13,7 +13,7 @@ import {
 import { checkStyle, type CheckedStyle } from '@mermaid-js/core/svg';
 import { asciiDropped, warnTextAccessibility } from '@mermaid-js/shared/ascii';
 import { chartColor, ChartEmphasis } from '@mermaid-js/shared/ascii/chart';
-import { boxOwnership, ownerFor, partiallyStyled } from '@mermaid-js/shared/ascii/styles';
+import { boxOwnership, markRuns, ownerFor, partiallyStyled } from '@mermaid-js/shared/ascii/styles';
 import { unionRects, type Rect } from '@mermaid-js/shared/layout';
 import { treemapValueFormat } from './format/index.ts';
 import { blockOf, readTreemapLabel } from './layout/text.ts';
@@ -48,13 +48,11 @@ function place(rect: Rect, from: Rect, into: Rect): Rect {
 }
 
 function writeLabel(canvas: Canvas, x: number, y: number, label: TileLabel): void {
-  let col = x;
-  for (const run of label.runs) {
-    if (canvas.ownership) canvas.ownership.owner = ownerFor('label', label.checked, run.style);
-    col = drawText(canvas, col, y, run.text);
-  }
-  if (canvas.ownership) canvas.ownership.owner = ownerFor('label', label.checked);
-  drawText(canvas, col, y, label.value);
+  const owners = canvas.ownership;
+  if (owners) owners.owner = ownerFor('label', label.checked);
+  drawText(canvas, x, y, label.name + label.value);
+  if (owners)
+    markRuns(owners.mark.bind(owners), x, y, label.runs, Infinity, { style: label.checked });
 }
 
 function tile(d: Drawing, item: Item, rect: Rect, path: string): void {

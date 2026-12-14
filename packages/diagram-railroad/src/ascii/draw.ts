@@ -156,7 +156,7 @@ function leaf(
     const prefix = colourPrefix(e.kind);
     const fill = colours[`${prefix}Fill`];
     const stroke = colours[`${prefix}Stroke`];
-    const color = prefix === 'special' ? undefined : colours[`${prefix}TextColor`];
+    const color = colours[prefix === 'terminal' ? 'terminalTextColor' : 'nonTerminalTextColor'];
     const style = checkStyle(
       [fill && 'fill:' + fill, stroke && 'stroke:' + stroke, color && 'color:' + color].filter(
         (v): v is string => Boolean(v)

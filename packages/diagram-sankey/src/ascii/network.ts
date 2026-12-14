@@ -47,7 +47,9 @@ export function network(
     keyed({ kind: 'link', index, text }, compact, legend)
   );
   // Leave the quantity, a stroke on either side and an arrowhead before the next rail.
-  const pitches = labels.map((lines) => Math.max(...lines.map(cellWidth)) + 1);
+  const pitches = labels.map(
+    (lines) => lines.reduce((w, line) => Math.max(w, cellWidth(line)), 1) + 1
+  );
   for (const link of layout.links) {
     pitches[link.source] = Math.max(pitches[link.source]!, 5 + cellWidth(quantities[link.index]!));
   }

@@ -18,6 +18,16 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 ## Text rendering
 
+For text output with `mermaid-base` or `mermaid/slim`, register the diagram with its text renderer:
+
+```js
+import mermaid from '@mermaid-js/mermaid-base'; // or 'mermaid/slim'
+import { gitGraph } from '@mermaid-js/diagram-gitgraph';
+import { ascii } from '@mermaid-js/diagram-gitgraph/ascii';
+
+await mermaid.registerPlugins([{ ...gitGraph, ascii }]);
+```
+
 Commit numbers follow creation order. The key gives IDs, tags and merge or cherry-pick parents. A crossing marked `╪` or `#` keeps independent paths separate. TB and BT number the lanes across the page.
 
 Unicode

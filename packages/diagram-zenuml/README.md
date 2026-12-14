@@ -25,6 +25,16 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 ## Text output
 
+For text output with `mermaid-base` or `mermaid/slim`, register the diagram with its text renderer:
+
+```js
+import mermaid from '@mermaid-js/mermaid-base'; // or 'mermaid/slim'
+import { zenuml } from '@mermaid-js/diagram-zenuml';
+import { ascii } from '@mermaid-js/diagram-zenuml/ascii';
+
+await mermaid.registerPlugins([{ ...zenuml, ascii }]);
+```
+
 Pass `{ format: 'ascii' }` to draw participant lifelines and nested frames. Calls point toward their recipient. Replies use dotted lines, asynchronous messages end in parentheses and object creation starts a lifeline at its box. Each guard or exception section spans the calls inside it. Set `styled: true` to receive semantic roles, declared participant and group colors, and label emphasis.
 
 The nested-call fixture in the default Unicode charset:

@@ -16,6 +16,18 @@ const fixture = (name: string) =>
 const api = createMermaid();
 const grouped = fixture('nightly-check/layout-group-edge-beside-junction');
 
+it('uses the same cell geometry for eager and lazy architecture hooks', async () => {
+  const { createMermaid: createSlim } = await import('mermaid/slim');
+  const { architecture } = await import('@mermaid-js/diagram-architecture');
+  const { ascii } = await import('@mermaid-js/diagram-architecture/ascii');
+  const eager = createSlim();
+  await eager.registerPlugins([{ ...architecture, ascii }]);
+  const opts = { format: 'ascii' } as const;
+  const expected = await api.render('junction', grouped, opts);
+  expect(await eager.render('junction', grouped, opts)).toEqual(expected);
+  expect(eager.renderSync(grouped, opts)).toEqual(expected);
+});
+
 it.each(['ascii', 'unicode'] as const)(
   'pins the two frame endpoints and the route through j1 in %s',
   async (charset) => {

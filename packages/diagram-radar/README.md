@@ -7,8 +7,9 @@ The radar chart plugin for Mermaid v13: parser, model, layout, SVG and text rend
 ```js
 import mermaid from '@mermaid-js/mermaid-base'; // or 'mermaid/slim'
 import { radar } from '@mermaid-js/diagram-radar';
+import { ascii } from '@mermaid-js/diagram-radar/ascii';
 
-await mermaid.registerPlugins([radar]);
+await mermaid.registerPlugins([{ ...radar, ascii }]);
 ```
 
 Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/mermaid-base` and `mermaid/slim` each have their own default instance).

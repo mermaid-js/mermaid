@@ -197,7 +197,7 @@ function drawSections(
         ctx.colours.variable(bandColour(section.slot))
       );
       y += drawMeasuredLabel(canvas, section.text, 0, y, section.slot, ink.style);
-    } else if (title) put(canvas, 0, y++, title, { role: 'label' });
+    }
     for (const b of bars) y = barRow(canvas, b, scale, y, ctx, index ?? 0);
   }
   return y;

@@ -158,7 +158,8 @@ export function measureBox(
   let annotation: (typeof centred)[number] | undefined;
   if (first !== undefined) {
     const text = m.asciiQuotes ? `<<${first}>>` : `«${first}»`;
-    annotation = { text, label: measure(read(text), 0), style: 0, y };
+    const label = read(m.asciiQuotes ? `&lt;&lt;${first}&gt;&gt;` : text);
+    annotation = { text, label: measure(label, 0), style: 0, y };
     centred.push(annotation);
     y += tall(annotation.label);
   }

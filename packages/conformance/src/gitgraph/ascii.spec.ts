@@ -93,6 +93,24 @@ it('retains explicit branch and key colors in styled history', async () => {
   );
 });
 
+it('reuses a finished detour track for a later fork', async () => {
+  const fixture = readFileSync(
+    new URL(
+      '../../../../e2e/diagrams/git/nightly-check/39-should-render-gitgraph-with-branch-and-sub-branch-neither-of-which-used-immediately-vertical-branch.mmd',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const { text } = await createMermaid().render('history', fixture, { format: 'ascii' });
+  const rows = text.split('\n');
+  const outgoingTrack = (commit: number) => {
+    const row = rows.findIndex((line) => line.startsWith(commit + ' ') && line.includes('●'));
+    return rows[row + 1]!.indexOf('┐');
+  };
+  expect(outgoingTrack(1)).toBeGreaterThan(0);
+  expect(outgoingTrack(5)).toBe(outgoingTrack(1));
+});
+
 it('cycles a short author palette across distinct branch series and their labels', async () => {
   const m = createMermaid();
   m.initialize({
@@ -131,3 +149,19 @@ it('uses node and border palette colours on the branches that select them', asyn
     r.styledRows.flat().find((run) => run.role === 'axis' && run.series === 0)?.style?.background
   ).toBe('#303040');
 });
+
+it.each(['ascii', 'unicode'] as const)(
+  'uses the custom %s merge symbol and identifies both parents',
+  async (charset) => {
+    const fixture = source.replace('merge develop', 'merge develop type: REVERSE');
+    const { text } = await createMermaid().render('history', fixture, {
+      format: 'ascii',
+      ascii: { charset },
+    });
+    const rows = text.split('\n');
+    expect(rows.find((row) => row.startsWith('main'))![rows[0]!.indexOf('3')]).toBe(
+      charset === 'ascii' ? 'O' : '○'
+    );
+    expect(text).toContain('merge a + b');
+  }
+);

@@ -6,7 +6,7 @@
 // at the target, and the front-matter title on the first line.
 import type { TextRenderContext } from '@mermaid-js/core';
 import { writeCentred } from '@mermaid-js/shared/ascii/styled-graph';
-import { boxOwnership, ownerFor, labelOwnership } from '@mermaid-js/shared/ascii/styles';
+import { boxOwnership, markRuns, labelOwnership } from '@mermaid-js/shared/ascii/styles';
 import {
   Canvas,
   cellWidth,
@@ -124,16 +124,11 @@ function drawBoxView(
       const x = r.x + line.x;
       const y = r.y + line.y + i;
       drawText(canvas, x, y, shown);
-      if (canvas.ownership) {
-        let col = x;
-        const end = x + cellWidth(shown);
-        for (const run of line.label.lines[i]!) {
-          const width = Math.min(cellWidth(run.text), end - col);
-          if (width <= 0) break;
-          canvas.ownership.mark(col, y, width, ownerFor('label', view.style, run.style));
-          col += width;
-        }
-      }
+      const owners = canvas.ownership;
+      if (owners)
+        markRuns(owners.mark.bind(owners), x, y, line.label.lines[i]!, cellWidth(shown), {
+          style: view.style,
+        });
     });
   }
 }

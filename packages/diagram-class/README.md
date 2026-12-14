@@ -18,6 +18,16 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 ## Text rendering
 
+For text output with `mermaid-base` or `mermaid/slim`, register the diagram with its text renderer:
+
+```js
+import mermaid from '@mermaid-js/mermaid-base'; // or 'mermaid/slim'
+import { classDiagram } from '@mermaid-js/diagram-class';
+import { ascii } from '@mermaid-js/diagram-class/ascii';
+
+await mermaid.registerPlugins([{ ...classDiagram, ascii }]);
+```
+
 Pass `{ format: 'ascii' }` to render class compartments and relationship endpoints. The diamond marks the owner and each multiplicity sits next to its endpoint.
 
 ```mermaid

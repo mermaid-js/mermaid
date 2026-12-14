@@ -143,3 +143,15 @@ it('resolves a whole author palette at its actual length and keeps the selected 
   expect(tinted.label).toMatchObject({ background: '#123456', foreground: '#222211' });
   expect(tinted.connectors[0]?.style?.foreground).toBe('#ee11aa');
 });
+
+it('stacks TD events one cell below their exact inline width', async () => {
+  const fixture = readFileSync(new URL('./fixtures/width-boundary.mmd', import.meta.url), 'utf8');
+  const m = createMermaid();
+  for (const maxWidth of [12, 13]) {
+    const result = await m.render('timeline', fixture, { format: 'ascii', ascii: { maxWidth } });
+    expect(
+      result.text.split('\n').some((row) => row.includes('Year') && row.includes('Event'))
+    ).toBe(maxWidth === 13);
+    expect(result.columns).toBeLessThanOrEqual(maxWidth);
+  }
+});

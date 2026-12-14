@@ -123,3 +123,14 @@ it('reports dropped label styles once with precisely the affected items and tran
     )
   ).toBe(true);
 });
+
+it('wraps domain items inside the two complete padded frames', async () => {
+  const result = await createMermaid().render('width', fixture('./fixtures/width-budget.mmd'), {
+    format: 'ascii',
+    ascii: { maxWidth: 40 },
+    config: { cynefin: { showDomainDescriptions: false } },
+  });
+  expect(result.columns).toBeLessThanOrEqual(40);
+  expect(result.text).toContain('one two three');
+  expect(result.warnings).not.toContainEqual(expect.objectContaining({ code: 'ASCII_TOO_WIDE' }));
+});

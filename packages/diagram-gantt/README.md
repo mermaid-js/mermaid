@@ -21,6 +21,16 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 ## Text rendering
 
+For text output with `mermaid-base` or `mermaid/slim`, register the diagram with its text renderer:
+
+```js
+import mermaid from '@mermaid-js/mermaid-base'; // or 'mermaid/slim'
+import { gantt } from '@mermaid-js/diagram-gantt';
+import { ascii } from '@mermaid-js/diagram-gantt/ascii';
+
+await mermaid.registerPlugins([{ ...gantt, ascii }]);
+```
+
 The scheduler places each section’s tasks on a common date axis. Milestones, vertical markers and today have separate rows. This [example](../../e2e/diagrams/gantt/baseline/features/milestones-and-vert.mmd) fixes the render instant at local midnight on January 5, 2024.
 
 With `ascii.charset` set to `unicode`
