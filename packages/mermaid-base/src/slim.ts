@@ -1,11 +1,11 @@
 /**
- * Internal factory shared by `@mermaid-js/mermaid-base` and `mermaid/slim` (D925, amending D587):
+ * Internal factory shared by `@mermaid-js/mermaid-base` and `mermaid/slim` (D925, replacing D587):
  * builds a `Mermaid` instance with every v12 first-party detector present and no diagram loaders
  * wired yet. First-party diagrams register through `registerPlugins()` (or
  * `registerExternalDiagrams()`) as eager plugin objects or detector-less lazy `{ id, loader }`
  * entries, filling their built-in first-party detector slot(s) in v12 order.
  */
-import type { PluginFormat } from '@mermaid-js/core';
+import { readManifest, type PluginFormat } from '@mermaid-js/core';
 import { createMermaid as createInstance, type Mermaid, type RegisterOptions } from './api.ts';
 import { DETECTORS } from './generated/detectors.gen.ts';
 import { kindOf, refuseNonDiagrams } from './plugin-kind.ts';
@@ -17,7 +17,9 @@ import type {
   FirstPartyDiagramLoader,
   FirstPartyEntry,
   LayoutLoader,
+  ManifestPlugin,
   MermaidPlugin,
+  Registry,
 } from './registry.ts';
 import { sessionOf } from './seam.ts';
 
@@ -28,8 +30,11 @@ interface Loaded {
   ascii?: Hook;
 }
 
-/** Row indices in `DETECTORS` keyed by first-party plugin id. */
-const FIRST_PARTY_ROWS: ReadonlyMap<string, readonly number[]> = (() => {
+let cachedRows: ReadonlyMap<string, readonly number[]> | undefined;
+
+/** Row indices in `DETECTORS` keyed by first-party plugin id, built lazily on first use. */
+function firstPartyRows(): ReadonlyMap<string, readonly number[]> {
+  if (cachedRows) return cachedRows;
   const map = new Map<string, number[]>();
   for (let i = 0; i < DETECTORS.length; i++) {
     const id = DETECTORS[i]!.id;
@@ -38,8 +43,8 @@ const FIRST_PARTY_ROWS: ReadonlyMap<string, readonly number[]> = (() => {
     if (list) list.push(i);
     else map.set(id, [i]);
   }
-  return map;
-})();
+  return (cachedRows = map);
+}
 
 /** Calls `load` once; a rejection is forgotten so the next render retries. */
 function memoOnce<T>(load: () => Promise<T>): () => Promise<T> {
@@ -107,6 +112,7 @@ function lazySlotFill(id: string, p: Record<string, unknown>): SlotFill | undefi
 /** Classifies `def` as an unloaded first-party diagram slot fill, or `undefined` to delegate. */
 function asSlotFill(
   def: MermaidPlugin,
+  rows: ReadonlyMap<string, readonly number[]>,
   filled: ReadonlySet<string>,
   replace: boolean
 ): SlotFill | undefined {
@@ -114,7 +120,14 @@ function asSlotFill(
   const p = def as unknown as Record<string, unknown>;
   if (p.kind !== undefined && p.kind !== 'diagram') return undefined;
   const id = p.id;
-  if (typeof id !== 'string' || !FIRST_PARTY_ROWS.has(id) || filled.has(id)) return undefined;
+  if (typeof id !== 'string' || !rows.has(id)) return undefined;
+  if (filled.has(id)) {
+    if ('loader' in p && typeof p.loader === 'function' && !('detector' in p))
+      throw new TypeError(
+        `"${id}" is a first-party diagram id or type; pass { replace: true } to replace it`
+      );
+    return undefined;
+  }
   if ('loader' in p) return lazySlotFill(id, p);
   return typeof p.parse === 'function' && typeof p.render === 'function'
     ? { id, eager: def as AnyPlugin }
@@ -154,7 +167,11 @@ function filledEntry(
 }
 
 /** Applies a validated first-party slot fill across every `DETECTORS` row for `fill.id`. */
-function applySlot(entries: Entry[], fill: SlotFill): void {
+function applySlot(
+  entries: Entry[],
+  rows: ReadonlyMap<string, readonly number[]>,
+  fill: SlotFill
+): void {
   const loadOnce =
     'eager' in fill ? undefined : memoOnce(() => fill.loader().then((m) => pluginOf(m, fill.id)));
   const loadAscii =
@@ -168,24 +185,39 @@ function applySlot(entries: Entry[], fill: SlotFill): void {
             return hook as AnyAsciiHook;
           })
         );
-  for (const index of FIRST_PARTY_ROWS.get(fill.id)!)
+  for (const index of rows.get(fill.id)!)
     entries[index] = filledEntry(DETECTORS[index]!, entries[index]!, fill, loadOnce, loadAscii);
 }
 
-/** Links unloaded first-party rows by `id` so `{ replace: true }` replacements match their slots. */
+/** The diagram plugin id of a `{ replace: true }` registration (including manifests). */
+function replacedDiagramId(def: MermaidPlugin): string | undefined {
+  const kind = kindOf(def);
+  if (kind === 'extension' || kind === 'layout') return undefined;
+  if (kind === 'manifest') {
+    const manifest = readManifest((def as ManifestPlugin).manifest);
+    return manifest.plugin === 'diagram' ? manifest.id : undefined;
+  }
+  const id = (def as { id?: unknown }).id;
+  return typeof id === 'string' ? id : undefined;
+}
+
+/**
+ * Links unloaded first-party rows by `id` so `{ replace: true }` replacements match their slots,
+ * without resetting already-loaded plugins (`lazyLoad: false`) and marking the slot filled (D166).
+ */
 function attachReplacedSlots(
-  entries: Entry[],
-  reset: (id: string) => void,
+  registry: Registry,
+  rows: ReadonlyMap<string, readonly number[]>,
   rest: readonly MermaidPlugin[],
-  filled: ReadonlySet<string>
+  filled: Set<string>
 ): void {
   for (const def of rest) {
-    const kind = kindOf(def);
-    if (kind === 'extension' || kind === 'layout') continue;
-    const id = (def as { id?: unknown }).id;
-    if (typeof id !== 'string' || !FIRST_PARTY_ROWS.has(id) || filled.has(id)) continue;
-    for (const index of FIRST_PARTY_ROWS.get(id)!) entries[index] = { ...entries[index]!, id };
-    reset(id);
+    const id = replacedDiagramId(def);
+    if (id === undefined || !rows.has(id) || filled.has(id)) continue;
+    for (const index of rows.get(id)!)
+      registry.entries[index] = { ...registry.entries[index]!, id };
+    filled.add(id);
+    registry.order = undefined;
   }
 }
 
@@ -197,6 +229,7 @@ export function createBase(
   version?: string,
   layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>
 ): Mermaid {
+  const rows = firstPartyRows();
   const empty: FirstPartyEntry[] = DETECTORS.map((e) => ({ type: e.type, pattern: e.pattern }));
   const api = createInstance(empty, DETECTORS, layoutParts, version);
   const k = sessionOf(api);
@@ -216,7 +249,7 @@ export function createBase(
     const fills: SlotFill[] = [];
     const rest: MermaidPlugin[] = [];
     for (const def of flat) {
-      const fill = asSlotFill(def, seen, replace);
+      const fill = asSlotFill(def, rows, seen, replace);
       if (fill) {
         seen.add(fill.id);
         fills.push(fill);
@@ -232,15 +265,14 @@ export function createBase(
     k.analyser.invalidate();
     try {
       for (const fill of fills) {
-        applySlot(k.registry.entries, fill);
+        applySlot(k.registry.entries, rows, fill);
         filled.add(fill.id);
         k.registry.reset(fill.id);
         if (!('eager' in fill) && !lazyLoad) await k.registry.load(fill.id);
       }
       if (rest.length > 0) {
         await delegate();
-        if (replace)
-          attachReplacedSlots(k.registry.entries, (id) => k.registry.reset(id), rest, filled);
+        if (replace) attachReplacedSlots(k.registry, rows, rest, filled);
       }
     } finally {
       k.analyser.invalidate();

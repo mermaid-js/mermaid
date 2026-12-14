@@ -92,9 +92,11 @@ export interface ManifestPlugin {
 export type RegisteredExtension = ExtensionPlugin | LazyExtension;
 
 /**
- * A lazy first-party diagram for `@mermaid-js/mermaid-base` and `mermaid/slim` (D925):
- * reuses the built-in first-party detector(s) for `id` in v12 order and loads the diagram
- * module on first use. A bundler puts the imported module in a chunk of its own.
+ * A lazy first-party diagram for filling an unloaded first-party slot on
+ * `@mermaid-js/mermaid-base` and `mermaid/slim` (D925): reuses the built-in first-party
+ * detector(s) for `id` in v12 order and loads the diagram module on first use. A bundler puts
+ * the imported module in a chunk of its own. Replacing a first-party slot with `{ replace: true }`
+ * requires a `DiagramPlugin`, `LazyDiagram`, or `ManifestPlugin` (with a `detector`).
  */
 export interface FirstPartyDiagramLoader {
   /** Its plugin kind (D920). */
@@ -435,8 +437,8 @@ export class Registry {
   private discovered: Found<Entry>[] = [];
   /** Explicit diagrams, in call order. */
   private readonly external: Entry[] = [];
-  /** Detection order, rebuilt after each registration. */
-  private order: Entry[] | undefined;
+  /** @internal Detection order, rebuilt after each registration; `slim.ts` clears it after linking replaced slots (D925). */
+  order: Entry[] | undefined;
   /** Discovered extensions, in the order handed over. */
   private discoveredExtensions: Found<RegisteredExtension>[] = [];
   /** Every discovered (package, kind, id or name) seen so far, registered or not. */

@@ -38,8 +38,8 @@ packages/
   core/                 @mermaid-js/core      — pipeline, parser kit, measurer, layout (layered, tree, compass, swimlane), SvgWriter, theme, config
   shared/               @mermaid-js/shared    — subpath helpers shared by several diagram types (never a root barrel)
   diagram-<type>/       @mermaid-js/diagram-<type> — one package per diagram type (34 total): parser, model, layout, renderer, ./language facet
-  mermaid-base/         @mermaid-js/mermaid-base — public API (createMermaid/render/prepare/renderSync/preload/parse/run/mount), Registry,
-                                                first-party detectors, DOM adapter, CDN plugin queue; no diagram packages, no default instance (D910)
+  mermaid-base/         @mermaid-js/mermaid-base — public API (default instance, named methods, zero-arg createMermaid), Registry,
+                                                first-party detectors, DOM adapter, CDN plugin queue; no diagram packages (D910, D925)
   mermaid/              mermaid               — generated table of all 34 first-party diagram loaders, default instance, mermaid/slim,
                                                 mermaid CLI, standard CDN build (D910, D912)
   mermaid-max/          @mermaid-js/mermaid-max — independent default instance pre-registering all eight public browser-compatible first-party

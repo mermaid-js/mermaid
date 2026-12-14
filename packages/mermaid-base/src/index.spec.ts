@@ -165,7 +165,8 @@ describe('@mermaid-js/mermaid-base (D925)', () => {
     await m.registerPlugins([flowPlugin]);
     await expect(m.registerPlugins([flowPlugin])).rejects.toThrow(/replace: true/);
 
-    // { replace: true } works even when the first-party slot was never filled first.
+    // { replace: true } works even when the first-party slot was never filled first,
+    // and marks the slot filled so a later call without replace throws D166's TypeError.
     const replaced = createMermaid();
     const customFlow: DiagramPlugin<{ text: string }, undefined> = {
       ...fakeDiagram('flowchart'),
@@ -173,6 +174,42 @@ describe('@mermaid-js/mermaid-base (D925)', () => {
     };
     await replaced.registerPlugins([customFlow], { replace: true });
     expect((await replaced.render('r', FLOW)).svg).toContain('class="fake-flowchart"');
+    await expect(replaced.registerPlugins([flowPlugin])).rejects.toThrow(/replace: true/);
+
+    // { replace: true } with a ManifestPlugin on an unloaded slot attaches the slot properly.
+    const replacedManifest = createMermaid();
+    await replacedManifest.registerPlugins(
+      [
+        {
+          manifest: { plugin: 'diagram', id: 'flowchart', entry: './index.js' },
+          detector: (text) => /^\s*flowchart\b/.test(text),
+          load: () => Promise.resolve(customFlow),
+        },
+      ],
+      { replace: true }
+    );
+    expect((await replacedManifest.render('rm', FLOW)).svg).toContain('class="fake-flowchart"');
+    await expect(replacedManifest.registerPlugins([flowPlugin])).rejects.toThrow(/replace: true/);
+
+    // { replace: true, lazyLoad: false } keeps the eagerly preloaded plugin ready for renderSync.
+    let lazyLoads = 0;
+    const replacedPreloaded = createMermaid();
+    await replacedPreloaded.registerPlugins(
+      [
+        {
+          id: 'flowchart',
+          detector: (text) => /^\s*flowchart\b/.test(text),
+          loader: () => {
+            lazyLoads++;
+            return Promise.resolve(customFlow);
+          },
+        },
+      ],
+      { replace: true, lazyLoad: false }
+    );
+    expect(lazyLoads).toBe(1);
+    expect(replacedPreloaded.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+    expect(lazyLoads).toBe(1);
 
     const m2 = createMermaid();
     await expect(
@@ -307,6 +344,24 @@ describe('@mermaid-js/mermaid-base (D925)', () => {
       ]);
       const e = await rejection(wrong.render('s', FLOW));
       expect(e.message).toContain('did not resolve to the "flowchart" diagram plugin');
+    });
+
+    it('rejects a duplicate FirstPartyDiagramLoader on an already-filled slot with D166 collision error', async () => {
+      const m = createMermaid();
+      await m.registerPlugins([{ id: 'flowchart', loader: flowLoader }]);
+      await expect(m.registerPlugins([{ id: 'flowchart', loader: flowLoader }])).rejects.toThrow(
+        /first-party diagram id or type; pass \{ replace: true \}/
+      );
+
+      // Duplicate in the same call also fails with D166 collision error before mutating.
+      const m2 = createMermaid();
+      await expect(
+        m2.registerPlugins([
+          { id: 'flowchart', loader: flowLoader },
+          { id: 'flowchart', loader: flowLoader },
+        ])
+      ).rejects.toThrow(/first-party diagram id or type; pass \{ replace: true \}/);
+      expect((await rejection(m2.render('s', FLOW))).code).toBe('UNSUPPORTED_DIAGRAM');
     });
 
     it('rejects a detector-less loader for a non-first-party id, or a non-function ascii property', async () => {
