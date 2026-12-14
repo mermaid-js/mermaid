@@ -1,6 +1,7 @@
+import { losesEmphasis, markRuns, type StyleCells } from '@mermaid-js/shared/ascii/styles';
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
-import { droppedFeatures, emphasised, textOf } from '@mermaid-js/shared/ascii';
+import { droppedFeatures, textOf } from '@mermaid-js/shared/ascii';
 import { outlineRows } from '@mermaid-js/shared/ascii/outline';
 import type { MindmapLayout } from './layout/layout.ts';
 import type { MindmapModel } from './model.ts';
@@ -23,7 +24,8 @@ function warnAboutDecorations(
     }
     if (node.classes.length) dropped.add('style', node.ast);
     if (node.icon?.text.trim()) dropped.add('icon', node.ast);
-    if (emphasised(layout.mindmap.nodes[i]!.label)) dropped.add('emphasis', node.ast);
+    if (losesEmphasis(layout.mindmap.nodes[i]!.label, Boolean(ctx.styleCells)))
+      dropped.add('emphasis', node.ast);
   }
   for (const warning of dropped.warnings(ctx.ast)) ctx.warn(warning);
   if (shaped.length)
@@ -39,23 +41,38 @@ function warnAboutDecorations(
 export function ascii(model: MindmapModel, layout: MindmapLayout, ctx: TextRenderContext): string {
   const { charset, padding, maxWidth } = asciiOptions(ctx.config);
   const roots = model.nodes.length ? [0] : [];
-  function draw(narrow: boolean): string[] {
+  function appendLabel(
+    row: { node: number; prefix: string; continuation: string },
+    lines: string[],
+    mark?: StyleCells
+  ) {
+    const label = layout.mindmap.nodes[row.node]!.label;
+    for (let i = 0; i < Math.max(1, label.lines.length); i++) {
+      const prefix = i === 0 ? row.prefix : row.continuation;
+      const text = textOf(label, i);
+      const shown = charset === 'ascii' && label.left ? text.replace(/^(\s*)[•◦]/u, '$1-') : text;
+      if (mark) {
+        mark(0, lines.length, prefix.length, { role: 'connector' });
+        markRuns(mark, prefix.length + (label.indents[i] ?? 0), lines.length, label.lines[i] ?? []);
+      }
+      lines.push((prefix + ' '.repeat(label.indents[i] ?? 0) + shown).trimEnd());
+    }
+  }
+  function draw(narrow: boolean, mark?: StyleCells): string[] {
     const lines: string[] = [];
     for (const row of outlineRows(roots, (i) => model.nodes[i]!.children, charset, narrow)) {
-      if (padding === 'roomy' && lines.length) lines.push(row.above.trimEnd());
-      const label = layout.mindmap.nodes[row.node]!.label;
-      for (let i = 0; i < Math.max(1, label.lines.length); i++) {
-        const prefix = i === 0 ? row.prefix : row.continuation;
-        const text = textOf(label, i);
-        const shown = charset === 'ascii' && label.left ? text.replace(/^(\s*)[•◦]/u, '$1-') : text;
-        lines.push((prefix + ' '.repeat(label.indents[i] ?? 0) + shown).trimEnd());
+      if (padding === 'roomy' && lines.length) {
+        mark?.(0, lines.length, row.above.length, { role: 'connector' });
+        lines.push(row.above.trimEnd());
       }
+      appendLabel(row, lines, mark);
     }
     return lines;
   }
   warnAboutDecorations(model, layout, ctx);
+  if (maxWidth === undefined) return draw(false, ctx.styleCells).join('\n');
   const lines = draw(false);
-  return (
-    maxWidth !== undefined && lines.some((line) => cellWidth(line) > maxWidth) ? draw(true) : lines
-  ).join('\n');
+  if (lines.some((line) => cellWidth(line) > maxWidth))
+    return draw(true, ctx.styleCells).join('\n');
+  return (ctx.styleCells ? draw(false, ctx.styleCells) : lines).join('\n');
 }

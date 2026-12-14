@@ -39,4 +39,4 @@ The root
     `-- child3
 ```
 
-Continuation lines align with their node's label. When an outline exceeds `ascii.maxWidth`, the renderer shortens its connectors. If the drawing still exceeds the limit, the result includes the whole drawing and an `ASCII_TOO_WIDE` warning. Explicit node shapes produce an `ASCII_SHAPE` warning. Classes, icons, and label emphasis produce grouped `ASCII_DROPPED` warnings.
+Continuation lines align with their node's label. When an outline exceeds `ascii.maxWidth`, the renderer shortens its connectors. If the drawing still exceeds the limit, the result includes the whole drawing and an `ASCII_TOO_WIDE` warning. Explicit node shapes produce an `ASCII_SHAPE` warning. Plain renders group warnings for classes, icons and label emphasis. With `styled: true`, label runs carry bold and italic emphasis, and warnings identify remaining formatting losses.

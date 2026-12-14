@@ -11,12 +11,13 @@ import { asciiDropped } from '@mermaid-js/shared/ascii';
 import type { AsciiDroppedWarning as SharedAsciiDroppedWarning } from '@mermaid-js/shared/ascii';
 
 /** The feature kinds an `ASCII_DROPPED` warning names, in the order they are reported. */
-export type AsciiDroppedFeature = 'icon' | 'style' | 'accessibility';
+type Decoration = 'icon' | 'style' | 'accessibility';
+export type AsciiDroppedFeature = Decoration | 'emphasis';
 
 /** One feature kind text output dropped (D82). */
 export type AsciiDroppedWarning = SharedAsciiDroppedWarning<AsciiDroppedFeature>;
 
-const WHAT: Record<AsciiDroppedFeature, string> = {
+const WHAT: Record<Decoration, string> = {
   icon: 'icons (names kept)',
   style: 'classes other than highlight (:::name)',
   accessibility: 'accTitle and accDescr',
@@ -33,7 +34,7 @@ export function asciiWarnings(
   ast?: AstNode
 ): AsciiDroppedWarning[] {
   const options = treeViewOptions(section);
-  const found: Record<AsciiDroppedFeature, string[]> = { icon: [], style: [], accessibility: [] };
+  const found: Record<Decoration, string[]> = { icon: [], style: [], accessibility: [] };
   for (const node of model.nodes) {
     if (resolveIcon(node, options) !== undefined) found.icon.push(node.astId);
     if (node.cssClass !== undefined && !highlighted(node)) found.style.push(node.astId);
@@ -41,7 +42,7 @@ export function asciiWarnings(
   for (const s of ast?.children ?? [])
     if (s.type === 'AccTitle' || s.type === 'AccDescr') found.accessibility.push(s.id);
   const acc = model.accTitle.trim() !== '' || model.accDescr.trim() !== '';
-  return (Object.keys(WHAT) as AsciiDroppedFeature[]).flatMap((feature) => {
+  return (Object.keys(WHAT) as Decoration[]).flatMap((feature) => {
     const astIds = found[feature];
     if (astIds.length === 0 && !(feature === 'accessibility' && acc)) return [];
     return [asciiDropped(feature, astIds, WHAT[feature])];
