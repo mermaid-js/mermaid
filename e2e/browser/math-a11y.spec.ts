@@ -20,6 +20,8 @@ test('exposes math formulas in the browser accessibility tree (#9224)', async ({
 test('keeps text and math formulas reachable in a mixed label (#9224)', async ({ page }) => {
   await openHarness(page);
   await page.evaluate(() => window.v13.mount('flowchart LR\n  A["Text and $$\\sqrt{n}$$ math"]'));
+  // Known gap (mermaid-js/mermaid#9293, D932): `writeBoxed` emits all `<tspan>`s before inline
+  // `<g>` boxes, so the formula follows the text here rather than interleaving in reading order.
   await expect(page.locator('.diagram svg')).toMatchAriaSnapshot(String.raw`
     - img:
       - text: Text and math
