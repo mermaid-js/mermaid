@@ -1,13 +1,6 @@
+import { runCellWidths } from '@mermaid-js/shared/ascii/labels';
 import type { TextRenderContext } from '@mermaid-js/core';
-import {
-  Canvas,
-  cellWidth,
-  drawBox,
-  drawText,
-  opposite,
-  sideOf,
-  type GlyphSet,
-} from '@mermaid-js/core/ascii';
+import { Canvas, drawBox, drawText, opposite, sideOf, type GlyphSet } from '@mermaid-js/core/ascii';
 import { cellsOf, drawLineCells } from '@mermaid-js/shared/ascii';
 import type { Point } from '@mermaid-js/core/layout';
 import type { ArchitectureModel } from '../model.ts';
@@ -22,11 +15,14 @@ interface Drawing {
 }
 
 function text(d: Drawing, start: number, y: number, line: readonly LabelRun[]): void {
+  const value = line.map((run) => run.text).join('');
+  drawText(d.canvas, start, y, value);
+  if (!d.ctx.styleCells) return;
+  const widths = runCellWidths(line, value);
   let x = start;
-  for (const run of line) {
-    drawText(d.canvas, x, y, run.text);
-    const w = cellWidth(run.text);
-    d.ctx.styleCells?.(x, y, w, { role: 'label', ...(run.style && { style: run.style }) });
+  for (const [i, run] of line.entries()) {
+    const w = widths[i]!;
+    if (w) d.ctx.styleCells(x, y, w, { role: 'label', ...(run.style && { style: run.style }) });
     x += w;
   }
 }

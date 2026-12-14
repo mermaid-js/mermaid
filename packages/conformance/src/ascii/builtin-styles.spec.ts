@@ -52,3 +52,21 @@ it.each([
   const droppedStyle = out.warnings.some((w) => 'feature' in w && w.feature === 'style');
   expect(droppedStyle).toBe(file.startsWith('c4beta/') || file.startsWith('usecase/'));
 });
+
+it.each([
+  'git/baseline/features/title-and-accessibility.mmd',
+  'eventmodeling/nightly-check/parser-title-acc.mmd',
+])('reports accessibility declarations for %s in plain and styled output', async (file) => {
+  const src = readFileSync(new URL('../../../../e2e/diagrams/' + file, import.meta.url), 'utf8');
+  const m = createMermaid();
+  for (const styled of [false, true]) {
+    const out = await m.render('drawing', src, { format: 'ascii', styled });
+    const warning = out.warnings.find(
+      (w) => w.code === 'ASCII_DROPPED' && 'feature' in w && w.feature === 'accessibility'
+    );
+    expect(warning).toBeDefined();
+    expect(
+      warning && 'astIds' in warning && Array.isArray(warning.astIds) && warning.astIds.length > 0
+    ).toBe(true);
+  }
+});

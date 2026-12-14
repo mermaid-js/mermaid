@@ -48,10 +48,14 @@ export class Canvas {
     let head = x;
     while (head > 0 && row[head] === CONTINUATION) head--;
     row.fill(' ', head, x);
+    if (head < x) this.ownership?.mark(head, y, x - head, {});
     this.ownership?.mark(x, y, Math.max(width, 1));
     row[x] = grapheme;
     for (let k = 1; k < width; k++) row[x + k] = CONTINUATION;
-    for (let k = x + Math.max(width, 1); row[k] === CONTINUATION; k++) row[k] = ' ';
+    const end = x + Math.max(width, 1);
+    let tail = end;
+    while (row[tail] === CONTINUATION) row[tail++] = ' ';
+    if (tail > end) this.ownership?.mark(end, y, tail - end, {});
   }
 
   /** Draws a line glyph, merging it with the one already there (`junction`). */

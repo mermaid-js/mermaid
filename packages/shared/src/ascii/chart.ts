@@ -2,6 +2,7 @@ import type { StyledTextRun, TextRenderContext, TextRole } from '@mermaid-js/cor
 import { Canvas, cellWidth, drawText } from '@mermaid-js/core/ascii';
 import { Style, type MeasuredLabel } from '@mermaid-js/core/text';
 import { asciiDropped } from './diagram.ts';
+import { drawLabelLine, runCellWidths } from './labels.ts';
 import { parseColor } from '@mermaid-js/core/theme';
 
 type RunStyle = StyledTextRun['style'];
@@ -48,8 +49,9 @@ export class ChartGrid {
   ): void {
     let col = x;
     for (const line of label.lines) {
-      for (const run of line) {
-        const width = cellWidth(run.text);
+      const widths = runCellWidths(line, line.map((run) => run.text).join(''));
+      for (const [i, run] of line.entries()) {
+        const width = widths[i]!;
         this.markRun(col, y, width, run.style, owner);
         col += width;
       }
@@ -77,19 +79,11 @@ export class ChartGrid {
   }
 
   label(x: number, y: number, label: MeasuredLabel, series?: number, foreground?: string): number {
-    const owner = {
-      role: 'label' as const,
-      ...(series !== undefined && { series }),
-      ...(foreground && { style: { foreground } }),
-    };
-    label.lines.forEach((runs, i) => {
-      let col = x;
-      for (const run of runs) {
-        const end = drawText(this.canvas, col, y + i, run.text);
-        if (this.mark) this.markRun(col, y + i, end - col, run.style, owner);
-        col = end;
-      }
-    });
+    const paint = { mark: this.mark, series, style: foreground ? { foreground } : undefined };
+    label.lines.forEach((runs, i) =>
+      drawLabelLine(this.canvas, x + (label.indents[i] ?? 0), y + i, runs, paint)
+    );
+
     return y + label.lines.length;
   }
 
