@@ -87,12 +87,12 @@ function missingLayout(registry: Registry, a: Analysis, missing: Resource[]): vo
 /** The layout, themes and plugin resources `a` needs that are not loaded yet. */
 function missingFor(registry: Registry, a: Analysis, text = false): Resource[] {
   const { config } = a.prepared;
-  // Text output lays out with core's own `layered` and draws no colours (D82, D179).
+  // Text uses the cell layout. Numbered author palettes resolve against the selected theme (D931).
   const missing: Resource[] = [];
-  if (!text) {
-    missingLayout(registry, a, missing);
+  if (!text) missingLayout(registry, a, missing);
+  const vars: unknown = config.themeVariables;
+  if (!text || (vars && typeof vars === 'object' && Object.keys(vars).length))
     missingThemes(config, missing);
-  }
   for (const r of a.plugin.resources?.(a.prepared.parse, config) ?? []) missing.push(r);
   return missing;
 }
