@@ -11,7 +11,7 @@ Short source names: **AGENTS** is `AGENTS.md`. **DESIGN** is `v13/docs/DESIGN.md
 - A `// fallow-ignore-next-line` is for a false positive and has its reason on the line above. (contributing, "Structural checks")
 - Generated files changed only because their source changed. (AGENTS "Generated files"; `v13/docs/agents/port-diagram/shared-files.md` lists them)
 - The PR has one concern. A stacked PR says so at the top of its body and gives the merge order. (pitfalls #34)
-- The body is finished: no "to fill in", no claim that the diff or the fixtures contradict, every changed area mentioned. A false claim is 🟡; a placeholder or a stale link is 🟢. It says `Resolves #<n>` for an issue in `mermaid-js/mermaid`, or names the `mermaid-js/mermaid-v13#<n>` ticket to close by hand. (AGENTS "Issues, branches and pull requests")
+- The body is finished: no "to fill in", no claim that the diff or the fixtures contradict, every changed area mentioned. A false claim is 🟡; a placeholder or a stale link is 🟢. Reviewers can verify the goal and acceptance criteria from public evidence. Use `Resolves #<n>` for a public issue fixed in full, `Part of #<n>` for partial work, or the full reference for a legacy ticket. Internal work can omit the issue line. (AGENTS "Issues, branches and pull requests")
 - Every D-id, R-id, ADR number and fixture path cited in the body, the commits, the code comments and the docs exists and says what is claimed.
 - A change to a published package has a changeset: `patch`, or `minor` only to call a feature out, never `major`; it names the changed packages and not their dependents; one line, written for users. No `version` field or CHANGELOG is edited by hand. CI does not check this. (RELEASING §3; AGENTS)
 - A change users can see is documented: in `packages/docs`, or for a config key or theme variable in the generated reference (`v13/docs/config-reference.md`, `v13/docs/theme-variables.md`) and the type's migration fragment. (PR template)
@@ -117,7 +117,7 @@ For code that reads input from outside, treat the input as hostile and test with
 - A gate fails when its tool fails. A step that passes when the tool crashes, times out or prints nothing is 🔴. (AGENTS "Never loosen a gate")
 - Numbers are compared exactly, not after rounding.
 - The readability limits apply to `tools/*/src` too. (D598)
-- The change does what its ticket says and no more.
+- The change meets its stated goal and stays in scope.
 
 ## Docs and decisions (`*.md`, `v13/docs/`)
 

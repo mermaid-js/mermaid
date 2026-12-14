@@ -9,7 +9,7 @@
  */
 import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { eventPathToFile, listFiles, parentDir, readFile, saveFile } from './api.ts';
-import { waitForArimo } from '../fonts.ts';
+import { waitForFonts } from '../fonts.ts';
 import { loadMermaid, renderText, type RenderOutcome } from './render.ts';
 import {
   HTML_LABELS_OPTIONS,
@@ -133,7 +133,7 @@ export class DevDiagramViewer extends LitElement {
     this.build = 0;
     this.reveal = undefined;
     this.saveDialogOpen = false;
-    this.#ready = Promise.all([loadMermaid(0), waitForArimo().catch(() => undefined)]).then(
+    this.#ready = Promise.all([loadMermaid(0), waitForFonts().catch(() => undefined)]).then(
       ([{ module }]) => {
         this.themes = module.devThemes;
         this.layouts = module.devLayouts;

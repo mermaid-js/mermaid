@@ -100,7 +100,7 @@ export interface LabelOptions {
    */
   readonly role?: LabelRole;
   /**
-   * The width the diagram widens the label's shape to when the label is narrower, in px (D929).
+   * The width the diagram widens the label's shape to when the label is narrower, in px (D930).
    * Only a whole-label provider reads it (`LabelRequest.minWidth`): core's label is as wide as its
    * text, and the diagram widens the shape around it.
    */

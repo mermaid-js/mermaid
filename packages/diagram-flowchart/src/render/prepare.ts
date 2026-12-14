@@ -323,7 +323,7 @@ const keepsWidth = (shape: string): boolean =>
 /**
  * The width `measureNode` widens the node's shape to around its label, or `undefined` when it does
  * not. A whole-label provider is told it, so content sized against the label (an HTML image at
- * `width: 100%`) fills it, as in v12 (D929).
+ * `width: 100%`) fills it, as in v12 (D930).
  */
 function widenedTo(view: NodeView, m: Measure, v?: FlowVertex): number | undefined {
   if (m.cells || view.fold || view.block || v?.img || v?.icon || m.minWidth <= 0) return undefined;

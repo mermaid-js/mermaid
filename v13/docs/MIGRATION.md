@@ -1197,7 +1197,7 @@ await mermaid.registerPlugins([htmlLabels]);
 | `htmlLabels` true by default in flowcharts, false in class diagrams | On for every type once the plugin is registered. `htmlLabels: false` turns it off, as do `flowchart.htmlLabels` and `class.htmlLabels`, whatever type is drawn; the plugin's own key is `html.labels` | D696 |
 | The svg string held the `<foreignObject>` labels | The svg string holds a placeholder for each label and no HTML, so it is still safe to insert with no sanitizer. `run()` and `mount()` swap the labels in. A page that inserts the string itself calls `result.bindFunctions(el)`, as v12 pages did for click callbacks, or `mountHtmlLabels(el)` for a stored string | D694, D697 |
 | Any HTML that DOMPurify's defaults let through, with `dompurifyConfig` to change them | A fixed list of text, list, table, link and image elements, sanitised by DOMPurify, which cannot be turned off or configured. Link `href` passes `checkUrl` (`linkSchemes`, relative-only under `stricter`) and image `src` passes `checkImageUrl` (`http`/`https` outside `stricter`, relative, and raster `data:image/*` for png, jpeg, gif and webp; `data:image/svg+xml` is always refused with `URL_REFUSED`). A `style` attribute loses declarations that position the element or load something (`url(…)`). Other HTML tags, and text shaped like one (`List<T>`), are shown as written; `<script>` and `<style>` are dropped with what they hold | D694, D854 |
-| An `<img>` was drawn at v12's size whatever `width` it had, as attribute or `style`: as wide as the label when text was beside it, `5 × fontSize` when alone | The author's width is kept: `<img width='60'>` is 60 px wide, centred in the label. An image without a width is sized as in v12: as wide as the label, which is at least `minNodeWidth` in a flowchart node or a state, beside text, and `5 × fontSize` alone. A `max-width` in `style` still limits it | D858, D929 |
+| An `<img>` was drawn at v12's size whatever `width` it had, as attribute or `style`: as wide as the label when text was beside it, `5 × fontSize` when alone | The author's width is kept: `<img width='60'>` is 60 px wide, centred in the label. An image without a width is sized as in v12: as wide as the label, which is at least `minNodeWidth` in a flowchart node or a state, beside text, and `5 × fontSize` alone. A `max-width` in `style` still limits it | D858, D930 |
 | Text shaped like an allowed tag (`<table data>`) became that element with no warning | The same, and a label whose text becomes an element that draws nothing warns `HTML_LABEL_EMPTIED`. `#lt;` and `#gt;` show the brackets as text | #8989 |
 | `securityLevel` decided what HTML a label kept | The plugin's list decides it, at every level. `stricter` limits links and image sources to relative ones (plus raster `data:image/*` images), as it does for core's links | D694, D854 |
 | v12 always ran with a DOM | Browser only. Without a DOM, in a deterministic render and in text output the labels are SVG text, as without the plugin | D697 |
@@ -3653,7 +3653,7 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
 
 ## Default font
 
-Every built-in theme draws and measures text in one stack (D895):
+Every built-in theme except the four redux themes draws and measures text in one stack (D895):
 
 ```css
 Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
@@ -3662,7 +3662,7 @@ Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
 | Theme | v12 font | v13 font |
 | --- | --- | --- |
 | `classic`, `classic-dark` (v12's `default` and `dark`), `base`, `forest`, `neutral` | `"trebuchet ms", verdana, arial, sans-serif` | The stack above |
-| `redux`, `redux-color`, `redux-dark`, `redux-dark-color` | `"Recursive Variable", arial, sans-serif` | The stack above |
+| `redux`, `redux-color`, `redux-dark`, `redux-dark-color` | `"Recursive Variable", arial, sans-serif` | `"Recursive Variable", Recursive,` then the stack above (D929) |
 | `neo`, `neo-dark` | `arial, sans-serif` | The stack above |
 
 The `fontFamily` config default is the same stack, without v12's trailing `;`. Font size and
@@ -3672,12 +3672,19 @@ weight stay as each theme had them.
 table sizes the boxes right whichever of them draws the text: Arial on macOS and Windows,
 Liberation Sans or Arimo on Linux. Trebuchet MS and Verdana have no open font with the same
 widths, so on a Linux server or in a container their text was sized for a font that was not
-there. Nothing loaded Recursive, and the table measurer sized it as Arial. Arimo comes first so
+there. Arimo comes first so
 that a page which loads it draws the same glyphs on every platform; a page that does not load
 it loses nothing. Mermaid ships no font file and emits no `@font-face`.
 
 Text in the classic themes is a little narrower than in Trebuchet MS, and boxes shrink to fit it. The
 sans table is read from Arimo; it equals v12's Arial widths except bold `µ` (D897).
+
+**The redux themes and Recursive.** The redux themes name Recursive first, as in v12 (D929).
+Mermaid does not load it: for their real look, the page loads the font, for example
+`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Recursive:wght@300..1000&display=swap">`.
+Without it they draw in Arimo or Arial, and the boxes fit. Where text is measured with tables
+(Node, `deterministic: true`), pass `mermaid/fonts/recursive.json` in `fontTables`, or the text
+is measured as Arimo and overflows its boxes where Recursive is loaded.
 
 **Getting the v12 font back.** Set `fontFamily` to the v12 value, in `initialize()` or in the
 diagram's front matter. It also sets `themeVariables.fontFamily`, which drawing and measuring

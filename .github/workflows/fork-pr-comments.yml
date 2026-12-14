@@ -1,0 +1,245 @@
+name: Fork PR comments
+
+# Posts the `Bench gates` (`<!-- mermaid-v13-bench -->`) and `Structural audit`
+# (`<!-- fallow-pr-audit -->`) report comments on pull requests from forks.
+# `ci.yml` posts both comments directly for same-repo PRs (using its `pull-requests: write`
+# token), while fork PRs run `ci.yml` with a read-only token and upload `bench-report` and
+# `fallow-pr-summary` as artifacts.
+# This `workflow_run` workflow runs on the default branch (`develop`) with write permission on
+# pull requests, never checks out PR code, and resolves the target PR and job outcomes solely
+# from GitHub's trusted `workflow_run` and Jobs API metadata (never from artifact contents).
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.full_name || github.event.workflow_run.id }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  comment:
+    name: Post CI report comments on fork PR
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled' &&
+      github.event.workflow_run.head_repository != null &&
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Resolve fork PR, job outcomes, and report artifacts
+        id: resolve
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const headRepo = run.head_repository?.full_name;
+            const headOwner = run.head_repository?.owner?.login;
+            const headBranch = run.head_branch;
+            const headSha = run.head_sha;
+            if (!headRepo || !headOwner || !headBranch || !headSha) {
+              core.info('Missing fork head metadata on workflow_run; skipping.');
+              return;
+            }
+
+            const { owner, repo } = context.repo;
+            const pulls = await github.paginate(github.rest.pulls.list, {
+              owner,
+              repo,
+              state: 'open',
+              head: `${headOwner}:${headBranch}`,
+              per_page: 100,
+            });
+            const matches = pulls.filter(
+              (pr) => pr.head.repo?.full_name === headRepo && pr.head.sha === headSha
+            );
+            const pr =
+              matches.length === 1
+                ? matches[0]
+                : matches.find((p) => p.base.ref === 'develop');
+            if (!pr) {
+              core.info(
+                `No open PR matching ${headRepo}@${headBranch} (${headSha.slice(0, 7)}); skipping.`
+              );
+              return;
+            }
+
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              owner,
+              repo,
+              run_id: run.id,
+              per_page: 100,
+            });
+            const hasBench = artifacts.some((a) => a.name === 'bench-report' && !a.expired);
+            const hasFallow = artifacts.some((a) => a.name === 'fallow-pr-summary' && !a.expired);
+
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+              owner,
+              repo,
+              run_id: run.id,
+              filter: 'latest',
+              per_page: 100,
+            });
+            const jobByName = (name) => jobs.find((j) => j.name === name);
+            const structureJob = jobByName('Structural audit');
+            const scopeJob = jobByName('Scope');
+            const checksJob = jobByName('Check and build');
+
+            let fallowMode = '';
+            if (structureJob?.conclusion === 'failure' && hasFallow) {
+              fallowMode = 'failed';
+            } else if (structureJob?.conclusion === 'success' && hasFallow) {
+              fallowMode = 'passed';
+            } else if (
+              structureJob?.conclusion === 'skipped' &&
+              scopeJob?.conclusion === 'success' &&
+              checksJob?.conclusion === 'success'
+            ) {
+              fallowMode = 'docs-only';
+            }
+
+            if (!hasBench && !fallowMode) {
+              core.info(`No fork PR report comments to post for run ${run.id}; skipping.`);
+              return;
+            }
+
+            core.info(
+              `Resolved PR #${pr.number} for run ${run.id} (bench=${hasBench}, fallow=${fallowMode || 'none'}).`
+            );
+            core.setOutput('pr_number', String(pr.number));
+            core.setOutput('has_bench', hasBench ? 'true' : '');
+            core.setOutput(
+              'has_fallow_artifact',
+              fallowMode === 'failed' || fallowMode === 'passed' ? 'true' : ''
+            );
+            core.setOutput('fallow_mode', fallowMode);
+
+      - name: Download bench-report artifact
+        if: steps.resolve.outputs.pr_number != '' && steps.resolve.outputs.has_bench == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: bench-report
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: ${{ runner.temp }}/bench-report
+
+      - name: Download fallow-pr-summary artifact
+        if: steps.resolve.outputs.pr_number != '' && steps.resolve.outputs.has_fallow_artifact == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: fallow-pr-summary
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: ${{ runner.temp }}/fallow-pr-summary
+
+      - name: Post or update CI report comments
+        if: steps.resolve.outputs.pr_number != ''
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        env:
+          PR_NUMBER: ${{ steps.resolve.outputs.pr_number }}
+          HAS_BENCH: ${{ steps.resolve.outputs.has_bench }}
+          FALLOW_MODE: ${{ steps.resolve.outputs.fallow_mode }}
+          BENCH_COMMENT_PATH: ${{ runner.temp }}/bench-report/comment.md
+          FALLOW_SUMMARY_PATH: ${{ runner.temp }}/fallow-pr-summary/fallow-pr-summary.md
+        with:
+          script: |
+            const fs = require('node:fs');
+            const maxLength = 60000;
+            const issue_number = Number(process.env.PR_NUMBER);
+            if (!Number.isInteger(issue_number) || issue_number <= 0) {
+              core.setFailed('Invalid PR_NUMBER.');
+              return;
+            }
+
+            const readValidatedComment = (filePath, marker, label) => {
+              if (!filePath || !fs.existsSync(filePath)) {
+                core.info(`${label} file missing in artifact; skipping.`);
+                return null;
+              }
+              const stat = fs.lstatSync(filePath);
+              if (!stat.isFile()) {
+                throw new Error(`${label} in artifact is not a regular file.`);
+              }
+              const body = fs.readFileSync(filePath, 'utf8').trim();
+              if (!body.startsWith(marker)) {
+                throw new Error(`${label} does not start with expected marker ${marker}.`);
+              }
+              if (body.length > maxLength) {
+                throw new Error(`${label} exceeds ${maxLength} characters (${body.length}).`);
+              }
+              return body;
+            };
+
+            const { owner, repo } = context.repo;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+
+            const upsertStickyComment = async (marker, body, createIfMissing, label) => {
+              const existing = comments.find(
+                (c) => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker)
+              );
+              if (existing) {
+                await github.rest.issues.updateComment({
+                  owner,
+                  repo,
+                  comment_id: existing.id,
+                  body,
+                });
+                core.info(`Updated ${label} comment ${existing.id} on PR #${issue_number}.`);
+              } else if (createIfMissing) {
+                const created = await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number,
+                  body,
+                });
+                core.info(`Created ${label} comment ${created.data.id} on PR #${issue_number}.`);
+              }
+            };
+
+            if (process.env.HAS_BENCH === 'true') {
+              const benchMarker = '<!-- mermaid-v13-bench -->';
+              const body = readValidatedComment(
+                process.env.BENCH_COMMENT_PATH,
+                benchMarker,
+                'bench comment.md'
+              );
+              if (body) {
+                await upsertStickyComment(benchMarker, body, true, 'bench');
+              }
+            }
+
+            const fallowMode = process.env.FALLOW_MODE;
+            const fallowMarker = '<!-- fallow-pr-audit -->';
+            if (fallowMode === 'failed' || fallowMode === 'passed') {
+              const body = readValidatedComment(
+                process.env.FALLOW_SUMMARY_PATH,
+                fallowMarker,
+                'fallow-pr-summary.md'
+              );
+              if (body) {
+                await upsertStickyComment(
+                  fallowMarker,
+                  body,
+                  fallowMode === 'failed',
+                  'structural audit'
+                );
+              }
+            } else if (fallowMode === 'docs-only') {
+              const body = [
+                fallowMarker,
+                '✅ **Fallow PR audit skipped (docs-only)** — previously reported code findings no longer apply.',
+              ].join('\n');
+              await upsertStickyComment(fallowMarker, body, false, 'structural audit');
+            }

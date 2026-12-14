@@ -25,7 +25,7 @@ export interface LabelSource {
   /** The width the label wraps at, in px; `Infinity` for none. */
   readonly maxWidth: number;
   /**
-   * The width the diagram widens the label's shape to, in px (D929). The label is laid out at
+   * The width the diagram widens the label's shape to, in px (D930). The label is laid out at
    * least this wide, as v12's were, so an image at `width: 100%` fills it. Absent for none.
    */
   readonly minWidth?: number;
@@ -119,7 +119,7 @@ export function hasTextBesidesImages(node: Node): boolean {
 }
 
 /**
- * Centres `img` in its label, as the label's text is centred (D929): `display: flex` makes it a
+ * Centres `img` in its label, as the label's text is centred (D930): `display: flex` makes it a
  * block, which `text-align` does not move. An author's horizontal margin is kept.
  */
 function centre(img: HTMLImageElement): void {

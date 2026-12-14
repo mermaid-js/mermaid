@@ -80,7 +80,7 @@ export interface LabelRequest extends InlineRequest {
   readonly role?: LabelRole;
   /**
    * The width the diagram widens the label's shape to, in px, when the label is narrower:
-   * `LabelOptions.minWidth`, when the diagram set it (D929). A provider whose content is sized
+   * `LabelOptions.minWidth`, when the diagram set it (D930). A provider whose content is sized
    * against the label, such as an HTML image at `width: 100%`, lays the label out at least this
    * wide, as v12's HTML labels were. `undefined` asks for no minimum.
    */
