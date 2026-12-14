@@ -536,22 +536,11 @@ function attrValue(
   return (name === 'style' && rootStyleAttr(value)) || escAttr(value);
 }
 
-class Stream implements StreamSvgWriter {
-  private out = '';
-  private readonly stack: string[] = [];
-  private pending = false;
-  private readonly ref: string | undefined;
-  private referred = false;
+/** Render-local gradient registration shared by both writer backings. */
+class WriterGradients {
   private user: UserGradients | undefined;
 
-  constructor(
-    private readonly gradient: SvgGradient | undefined,
-    private readonly draw: OutlineDraw | undefined,
-    private readonly idPrefix: (() => string) | undefined,
-    private readonly dataAst: boolean
-  ) {
-    this.ref = refOf(gradient);
-  }
+  constructor(private readonly idPrefix: (() => string) | undefined) {}
 
   iconGradient(g: IconGradient): GradientRef {
     return (this.user ??= usersOf(this.idPrefix)).icon(g);
@@ -559,6 +548,28 @@ class Stream implements StreamSvgWriter {
 
   linearGradient(g: LinearGradient): GradientRef {
     return (this.user ??= usersOf(this.idPrefix)).ref(g);
+  }
+
+  protected finishWithDefs(svg: string, gradient: SvgGradient | undefined): string {
+    return withDefs(svg, gradient, this.user);
+  }
+}
+
+class Stream extends WriterGradients implements StreamSvgWriter {
+  private out = '';
+  private readonly stack: string[] = [];
+  private pending = false;
+  private readonly ref: string | undefined;
+  private referred = false;
+
+  constructor(
+    private readonly gradient: SvgGradient | undefined,
+    private readonly draw: OutlineDraw | undefined,
+    idPrefix: (() => string) | undefined,
+    private readonly dataAst: boolean
+  ) {
+    super(idPrefix);
+    this.ref = refOf(gradient);
   }
 
   private attrChunk(tag: string, name: string, raw: unknown, precision?: NumberPrecision): string {
@@ -667,28 +678,21 @@ class Stream implements StreamSvgWriter {
   finish(): string {
     if (this.stack.length > 0)
       throw new Error(`SvgWriter.finish() with <${this.stack[this.stack.length - 1]}> still open`);
-    return withDefs(this.out, this.referred ? this.gradient : undefined, this.user);
+    return this.finishWithDefs(this.out, this.referred ? this.gradient : undefined);
   }
 }
 
-class Tree implements TreeSvgWriter {
+class Tree extends WriterGradients implements TreeSvgWriter {
   private readonly compact = new CompactTree();
   private readonly stack: number[] = [0];
-  private user: UserGradients | undefined;
 
   constructor(
     private readonly gradient: SvgGradient | undefined,
     private readonly draw: OutlineDraw | undefined,
-    private readonly idPrefix: (() => string) | undefined,
+    idPrefix: (() => string) | undefined,
     private readonly dataAst: boolean
-  ) {}
-
-  iconGradient(g: IconGradient): GradientRef {
-    return (this.user ??= usersOf(this.idPrefix)).icon(g);
-  }
-
-  linearGradient(g: LinearGradient): GradientRef {
-    return (this.user ??= usersOf(this.idPrefix)).ref(g);
+  ) {
+    super(idPrefix);
   }
 
   get tree(): SvgTree {
@@ -757,7 +761,7 @@ class Tree implements TreeSvgWriter {
     const referred =
       ref !== undefined &&
       t.find((n) => t.getAttr(n, 'stroke') === ref || t.getAttr(n, 'fill') === ref).length > 0;
-    return withDefs(svg, referred ? this.gradient : undefined, this.user);
+    return this.finishWithDefs(svg, referred ? this.gradient : undefined);
   }
 }
 

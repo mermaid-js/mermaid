@@ -576,6 +576,23 @@ function attributesProblem(s: Scan, tag: string): string | undefined {
   }
 }
 
+function stopProblem(s: Scan): string | undefined {
+  if (!s.attrs.has('offset')) return '<stop> without an offset';
+  const gradient = s.f.g;
+  if (!gradient.icon) return undefined;
+  const offset = iconStopOffset(s.attrs.get('offset'));
+  if (
+    offset === undefined ||
+    offset < gradient.previousOffset ||
+    !iconStopColor(s.attrs.get('stop-color')) ||
+    s.attrs.size !== 2 ||
+    !s.selfClosing
+  )
+    return '<stop> with invalid glyph gradient attributes';
+  gradient.previousOffset = offset;
+  return undefined;
+}
+
 /**
  * `<tag ...>`: where the element may stand, its attributes, what the whole tag must satisfy,
  * then it opens (unless it ends `/>`).
@@ -591,19 +608,8 @@ function openingProblem(s: Scan, tag: string): string | undefined {
   }
   if (s.selfClosing && (tag === 'defs' || tag === 'linearGradient')) return `an empty <${tag}>`;
   if (tag === 'stop') {
-    if (!s.attrs.has('offset')) return '<stop> without an offset';
-    if (s.f.g.icon) {
-      const offset = iconStopOffset(s.attrs.get('offset'));
-      if (
-        offset === undefined ||
-        offset < s.f.g.previousOffset ||
-        !iconStopColor(s.attrs.get('stop-color')) ||
-        s.attrs.size !== 2 ||
-        !s.selfClosing
-      )
-        return '<stop> with invalid glyph gradient attributes';
-      s.f.g.previousOffset = offset;
-    }
+    const stop = stopProblem(s);
+    if (stop !== undefined) return stop;
   }
   if (!s.selfClosing) {
     // A nested root opens an embedded diagram's scope.

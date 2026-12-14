@@ -177,7 +177,7 @@ function measureStatement(
   hasBlock: boolean,
   isLast: boolean
 ): number {
-  // Reserve the parent entry before laying out a body. Return debt is evaluated in preorder.
+  // Reserve the parent entry before laying out a body. Return debt is evaluated before visiting child statements.
   layout.rows.length++;
   switch (stmt.kind) {
     case 'sync':

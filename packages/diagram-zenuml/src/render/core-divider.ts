@@ -7,12 +7,21 @@ import type { ZenumlPaints } from './paint.ts';
 const PAD_X = 8;
 const BOX_HEIGHT = 28;
 
+/** Strip delimiter runs only at the original endpoints, then trim the remaining label. */
+function dividerText(label: string): string {
+  let start = 0;
+  let end = label.length;
+  while (label[start] === '=') start++;
+  while (end > start && label[end - 1] === '=') end--;
+  return label.slice(start, end).trim();
+}
+
 export function renderCoreDivider(
   w: SvgWriter,
   d: DividerLayout,
   paint: ZenumlPaints['divider']
 ): void {
-  const label = d.label.replace(/^=+\s*|\s*=+$/g, '').trim();
+  const label = dividerText(d.label);
   const centerX = (d.x1 + d.x2) / 2;
   const borderWidth = 1;
   const totalWidth = d.labelBox.width + PAD_X * 2 + borderWidth * 2;

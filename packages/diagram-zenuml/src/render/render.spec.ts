@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { assertInert, esc } from '@mermaid-js/core/svg';
+import { assertInert, checkColor, esc, streamWriter } from '@mermaid-js/core/svg';
 import type { ThemeName } from '@mermaid-js/core/theme';
 import { createRenderHarness } from '@mermaid-js/shared/testing/render-harness';
 import { zenuml } from '../plugin.ts';
+import { renderCoreDivider } from './core-divider.ts';
 import { THEME_VARIABLES } from '../theme/vocabulary.ts';
 
 const renderZenumlForTest = createRenderHarness(zenuml, {
@@ -154,6 +155,27 @@ describe('renderZenuml', () => {
     const activation = /<rect class="zenuml-activation[^>]+>/u.exec(result.svg)?.[0];
     expect(result.svg).toContain('class="zenuml-activations" transform="translate(0,34)"');
     expect(activation).toContain(`x="${first.rect.x + 0.5}" y="${first.rect.y + 0.5 - 34}"`);
+  });
+
+  it('removes only outer divider delimiters and preserves whitespace semantics', async () => {
+    const result = await renderZenumlForTest('zenuml\n== Separator ==');
+    const divider = result.layout.dividers[0]!;
+    const color = checkColor('#666')!;
+    for (const [label, expected] of [
+      ['== Order = ready ==', 'Order = ready'],
+      ['==\u00a0= ready=', '= ready'],
+      ['  == preserved ==  ', '== preserved =='],
+      ['====', ''],
+      ['Regular label', 'Regular label'],
+    ] as const) {
+      const writer = streamWriter();
+      writer.open('svg');
+      renderCoreDivider(writer, { ...divider, label }, { border: color, fill: color, text: color });
+      writer.close();
+      const svg = writer.finish();
+      const text = /<text [^>]*>([^<]*)<\/text>/u.exec(svg)?.[1] ?? '';
+      expect(text).toBe(expected);
+    }
   });
 
   it('draws exactly one box for the implicit starter', async () => {

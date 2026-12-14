@@ -13,7 +13,12 @@ interface CommentPlacement {
   readonly lineCount: number;
 }
 
-export function coreCommentPosition(input: CommentPlacement) {
+export function coreCommentPosition(input: CommentPlacement): {
+  readonly x: number;
+  readonly baseline: number;
+  readonly height: number;
+  readonly lineHeight: number;
+} {
   const commentXOffset = input.insideOccurrence ? input.occurrenceSide + 1 : 1;
   const codeSpanPadding = input.startsWithCode ? 2 : 0;
   return {

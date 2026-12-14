@@ -17,7 +17,7 @@
  */
 import type { CoreRow } from './core-vertical.ts';
 
-// eslint-disable-next-line complexity -- Preserve the upstream preorder debt state machine.
+// eslint-disable-next-line complexity -- Preserve the upstream parent-before-child debt state machine.
 export function computeReturnDebt(
   statements: readonly CoreRow[],
   returnHeight: number

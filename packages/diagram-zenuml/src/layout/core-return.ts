@@ -21,7 +21,11 @@ function leftEdgeOfRightWall(anchor: Anchor, side: number): number {
   return anchor.layers === 0 ? anchor.position : centerOfRightWall(anchor, side) - side;
 }
 
-export function coreReturnEndpoints(from: Anchor, to: Anchor, side: number) {
+export function coreReturnEndpoints(
+  from: Anchor,
+  to: Anchor,
+  side: number
+): { readonly fromX: number; readonly toX: number } {
   const isReverse = to.position < from.position;
   return {
     fromX: isReverse
