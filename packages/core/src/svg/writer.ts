@@ -477,6 +477,8 @@ function writeInlineBox(
     class: a.class,
     fill: a.fill,
     style: a.style,
+    'data-id': a['data-id'],
+    cursor: a.cursor,
     transform: a.transform === undefined ? at : transforms(a.transform, at),
   });
   const linked = span.link !== undefined && !inAnchor;
@@ -540,7 +542,7 @@ function writeBoxedLine(
  * A label with inline boxes: every line is placed from its measured widths, with
  * `text-anchor: start`, so the text after a box starts where the box ends. The text is one
  * `<text>`; each box follows it as a `<g>` translated to its top-left corner, its baseline on
- * the line's, carrying the label's paint (`class`, `fill`, `style`) for its node to inherit.
+ * the line's, carrying the label's paint, interaction ID and cursor.
  */
 function writeBoxed(
   w: SvgWriter,

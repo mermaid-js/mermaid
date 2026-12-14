@@ -51,6 +51,32 @@ test('with the plugin, run() binds callbacks that fire on click', async ({ page 
   ]);
 });
 
+test('clicking an HTML label triggers the Gantt task callback', async ({ page }) => {
+  await open(page);
+  await page.evaluate(async () => {
+    window.mermaid.initialize({ securityLevel: 'loose' });
+    await window.mermaid.registerPlugins([
+      window.mermaidInteractions,
+      window.mermaidHtmlLabels.htmlLabels,
+    ]);
+    const pre = document.createElement('pre');
+    pre.className = 'mermaid';
+    pre.textContent = `gantt
+      dateFormat YYYY-MM-DD
+      section Work
+      Prepare release :task7, 2025-02-01, 6d
+      click task7 call app.go("release")`;
+    document.body.appendChild(pre);
+    await window.mermaid.run();
+  });
+
+  await page.locator('rect[data-id="task7"]').click({ position: { x: 6, y: 5 } });
+  expect(await page.evaluate(() => window.calls.splice(0))).toEqual([['go', 'release']]);
+  const label = page.locator('g.taskText foreignObject');
+  await label.click();
+  expect(await page.evaluate(() => window.calls)).toEqual([['go', 'release']]);
+});
+
 test('with the plugin, a v12 render() + bindFunctions(el) call site binds once', async ({
   page,
 }) => {

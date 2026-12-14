@@ -453,7 +453,7 @@ mermaid.ganttConfig = {
 
 ## Interaction
 
-It is possible to bind a click event to a task. The click can lead to either a javascript callback or to a link which will be opened in the current browser tab. **Note**: This functionality is disabled when using `securityLevel='strict'` and enabled when using `securityLevel='loose'`.
+Clicking a task bar or its label can open a link or run a JavaScript callback. Callbacks require the interactions plugin and `securityLevel: 'loose'`. They also work when the HTML labels plugin displays the task label.
 
 ```
 click taskId call callback(arguments)
