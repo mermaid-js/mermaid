@@ -18,7 +18,7 @@ export function printable(text: string): string {
   return text.replace(/[^\P{Cc}\n]/gu, '�');
 }
 
-function truecolor(value: string | undefined, plane: 38 | 48): string | undefined {
+function rgbCodes(value: string | undefined, plane: 38 | 48): string | undefined {
   const rgba = value && parseColor(value);
   if (!rgba || rgba[3] === 0) return undefined;
   return [plane, 2, ...rgba.slice(0, 3).map(Math.round)].join(';');
@@ -30,8 +30,8 @@ function sgr(run: StyledTextRun): string {
   const codes = [
     style?.bold && 1,
     style?.italic && 3,
-    truecolor(style?.foreground, 38) ?? palette,
-    truecolor(style?.background, 48),
+    rgbCodes(style?.foreground, 38) ?? palette,
+    rgbCodes(style?.background, 48),
   ].filter(Boolean);
   return codes.length ? ESC + '[' + codes.join(';') + 'm' : '';
 }

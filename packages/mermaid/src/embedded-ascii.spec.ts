@@ -62,26 +62,48 @@ describe('a mermaid block in text output', () => {
     expect(out.warnings).toEqual([]);
   });
 
+  it('draws a class compartment inside the host frame', async () => {
+    const out = await ascii(
+      'flowchart TB\n mermaid model["Domain model"] {\n classDiagram\n class User {\n +name: string\n }\n }'
+    );
+    expect(out.text).toContain('User');
+    expect(out.text).toContain('name: string');
+    expect(out.warnings).toEqual([]);
+  });
+
   it('draws a block whose type has no text output as a titled frame with its type and one warning', async () => {
     const text = [
       'flowchart TB',
       '  A --> model',
       '  mermaid model["Domain model"] {',
-      '    classDiagram',
-      '      class User {',
-      '        +name: string',
-      '      }',
+      '    tiny',
       '  }',
     ].join('\n');
-    const out = await ascii(text);
+    const m = createMermaid();
+    await m.registerPlugins([
+      {
+        id: 'tiny',
+        layoutKind: 'custom',
+        detector: (src: string) => src.trimStart().startsWith('tiny'),
+        formats: ['svg'],
+        parse: (src: string) => ({
+          model: src,
+          ast: { id: 't', type: 'Tiny', range: { start: 0, end: src.length } },
+          diagnostics: [],
+          symbols: [],
+          statements: [],
+        }),
+        render: () => undefined,
+      },
+    ]);
+    const out = await m.render('host', text, { format: 'ascii' });
     const rows = out.text.split('\n');
     const title = rows.findIndex((r) => /│ +Domain model +│/.test(r));
     expect(title, out.text).toBeGreaterThan(0);
     expect(rows[title + 1]).toMatch(/├─+┤/);
-    const at = rows.findIndex((r) => r.includes('[classDiagram]'));
+    const at = rows.findIndex((r) => r.includes('[tiny]'));
     expect(at, out.text).toBeGreaterThan(title + 1);
-    expect(rows[at]).toMatch(/│ +\[classDiagram\] +│/);
-    expect(out.text).not.toContain('User');
+    expect(rows[at]).toMatch(/│ +\[tiny\] +│/);
     expect(out.warnings).toEqual([
       expect.objectContaining({ code: 'ASCII_DROPPED', feature: 'embed' }),
     ]);
