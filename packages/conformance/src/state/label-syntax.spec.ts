@@ -1,8 +1,8 @@
 /**
- * State label handling through the public `createMermaid().render()` (#1368, T2 #1390):
- * markdown is read only in a markdown string, a written `\n` breaks every label, and a render
- * whose plain labels hold markdown says so once (`MARKDOWN_NOT_READ`). With `markdownAlwaysOn`
- * every label is markdown and nothing warns.
+ * State label handling through the public `createMermaid().render()` (#1368, T2 #1390, D925):
+ * state defaults `markdownAlwaysOn` to `true`, so every label is markdown with no warning;
+ * setting `markdownAlwaysOn: false` (globally or in `state`) draws plain markdown as written and
+ * warns once (`MARKDOWN_NOT_READ`). A written `\n` breaks every label in both modes.
  */
 import { describe, expect, it } from 'vitest';
 import { createMermaid, type MermaidConfig } from 'mermaid';
@@ -53,48 +53,51 @@ const emphasis = (svg: string) =>
     ];
   });
 
-describe('state render: labels (#1368)', () => {
-  it('warns once for a diagram with plain markdown in several label kinds', async () => {
-    expect(codes(await render(PLAIN))).toEqual(['MARKDOWN_NOT_READ']);
+describe('state render: labels (#1368, D925)', () => {
+  it('warns once for plain markdown when markdownAlwaysOn is false, globally or for state', async () => {
+    expect(codes(await render(PLAIN, { markdownAlwaysOn: false }))).toEqual(['MARKDOWN_NOT_READ']);
+    expect(codes(await render(PLAIN, { state: { markdownAlwaysOn: false } }))).toEqual([
+      'MARKDOWN_NOT_READ',
+    ]);
   });
 
-  it('does not warn with markdownAlwaysOn, set globally or for state', async () => {
+  it('does not warn by default or with markdownAlwaysOn: true, globally or for state', async () => {
+    expect(codes(await render(PLAIN))).toEqual([]);
     expect(codes(await render(PLAIN, { markdownAlwaysOn: true }))).toEqual([]);
     expect(codes(await render(PLAIN, { state: { markdownAlwaysOn: true } }))).toEqual([]);
   });
 
-  it('does not warn when the labels are markdown strings', async () => {
+  it('does not warn when the labels are markdown strings in either mode', async () => {
     expect(codes(await render(STRINGS))).toEqual([]);
+    expect(codes(await render(STRINGS, { markdownAlwaysOn: false }))).toEqual([]);
   });
 
-  it('draws plain markdown as written, and a markdown string as markdown', async () => {
-    const plain = await render(PLAIN);
+  it('draws plain markdown as written when markdownAlwaysOn is false, and markdown strings as markdown', async () => {
+    const plain = await render(PLAIN, { markdownAlwaysOn: false });
     for (const k of KINDS) expect(plain.svg).toContain(`${k} **b** _i_`);
-    const strings = await render(STRINGS);
+    const strings = await render(STRINGS, { markdownAlwaysOn: false });
     expect(strings.svg).not.toContain('**');
     expect(strings.svg).not.toContain('`');
     expect(emphasis(strings.svg)).toEqual(KINDS.map((k) => [k, true, true]));
   });
 
   it.each([
+    ['by default (D925)', {}],
     ['globally', { markdownAlwaysOn: true }],
     ['for state', { state: { markdownAlwaysOn: true } }],
-  ] as const)(
-    'draws plain markdown as markdown in every label kind with markdownAlwaysOn set %s',
-    async (_, config) => {
-      const r = await render(PLAIN, config as MermaidConfig);
-      expect(r.svg).not.toContain('**');
-      expect(emphasis(r.svg)).toEqual(KINDS.map((k) => [k, true, true]));
-      // A markdown string draws as without the key.
-      expect((await render(STRINGS, config as MermaidConfig)).svg).toBe(
-        (await render(STRINGS)).svg
-      );
-    }
-  );
+  ] as const)('draws plain markdown as markdown in every label kind %s', async (_, config) => {
+    const r = await render(PLAIN, config as MermaidConfig);
+    expect(r.svg).not.toContain('**');
+    expect(emphasis(r.svg)).toEqual(KINDS.map((k) => [k, true, true]));
+    // A markdown string draws identically in both modes.
+    expect((await render(STRINGS, config as MermaidConfig)).svg).toBe(
+      (await render(STRINGS, { markdownAlwaysOn: false })).svg
+    );
+  });
 
   it('breaks a transition label at a written \\n, with or without markdownAlwaysOn', async () => {
     const src = 'stateDiagram-v2\nS1 --> S4: long line using \\nshould work';
-    for (const config of [{}, { markdownAlwaysOn: true }]) {
+    for (const config of [{}, { markdownAlwaysOn: false }, { markdownAlwaysOn: true }]) {
       const r = await render(src, config);
       expect(r.svg).not.toContain('\\n');
       expect(r.svg).toContain('>long line using<');

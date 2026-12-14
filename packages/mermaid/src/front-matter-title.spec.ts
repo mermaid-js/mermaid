@@ -173,10 +173,17 @@ const BODIES = [
   {
     type: 'flowchart',
     section: 'flowchart',
+    defaultOn: false,
     body: 'flowchart LR\n  A --> B\n',
     cls: 'flowchartTitleText',
   },
-  { type: 'ER', section: 'er', body: 'erDiagram\n  A ||--o{ B : has\n', cls: 'erDiagramTitleText' },
+  {
+    type: 'ER',
+    section: 'er',
+    defaultOn: true,
+    body: 'erDiagram\n  A ||--o{ B : has\n',
+    cls: 'erDiagramTitleText',
+  },
 ] as const;
 
 const codes = (warnings: readonly { code: string }[]): string[] => warnings.map((w) => w.code);
@@ -195,26 +202,35 @@ function titleRuns(svg: string, cls: string): string {
   return drawnRuns(texts[0]![0]).join('');
 }
 
-describe('the front-matter title follows the label rule (#1368, #1406)', () => {
+describe('the front-matter title follows the label rule (#1368, #1406, D925)', () => {
   const cases = BODIES.flatMap((b) => WAYS.map((w) => ({ ...b, ...w })));
   it.each(cases)('$type: $way, in the default mode', async (c) => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
     const { svg, warnings } = await m.render('t', `---\ntitle: ${c.yaml}\n---\n${c.body}`);
-    expect(codes(warnings)).toEqual(c.warns ? [MARKDOWN_NOT_READ.code] : []);
-    expect(titleRuns(svg, c.cls)).toBe(c.plain);
+    expect(codes(warnings)).toEqual(!c.defaultOn && c.warns ? [MARKDOWN_NOT_READ.code] : []);
+    expect(titleRuns(svg, c.cls)).toBe(c.defaultOn ? c.on : c.plain);
   });
 
-  it.each(cases)('$type: $way, with markdownAlwaysOn globally and in its section', async (c) => {
-    const settings = [{ markdownAlwaysOn: true }, { [c.section]: { markdownAlwaysOn: true } }];
-    for (const setting of settings) {
-      const m = createMermaid();
-      m.initialize({ deterministic: true, ...setting });
-      const { svg, warnings } = await m.render('t', `---\ntitle: ${c.yaml}\n---\n${c.body}`);
-      expect(warnings, JSON.stringify(setting)).toEqual([]);
-      expect(titleRuns(svg, c.cls), JSON.stringify(setting)).toBe(c.on);
+  it.each(cases)(
+    '$type: $way, with markdownAlwaysOn toggled globally and in its section',
+    async (c) => {
+      const toggled = !c.defaultOn;
+      const settings = [
+        { markdownAlwaysOn: toggled },
+        { [c.section]: { markdownAlwaysOn: toggled } },
+      ];
+      for (const setting of settings) {
+        const m = createMermaid();
+        m.initialize({ deterministic: true, ...setting });
+        const { svg, warnings } = await m.render('t', `---\ntitle: ${c.yaml}\n---\n${c.body}`);
+        expect(codes(warnings), JSON.stringify(setting)).toEqual(
+          !toggled && c.warns ? [MARKDOWN_NOT_READ.code] : []
+        );
+        expect(titleRuns(svg, c.cls), JSON.stringify(setting)).toBe(toggled ? c.on : c.plain);
+      }
     }
-  });
+  );
 
   it('prints the drawn words in text output, a line for each drawn line', async () => {
     const plain = await textOf('conf-and-directives/nightly-check/label-syntax-title.mmd');

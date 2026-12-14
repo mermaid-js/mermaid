@@ -1,12 +1,11 @@
 ---
 description: >-
-  Label syntax with markdownAlwaysOn (#1368): label-syntax.mmd's source with
-  `markdownAlwaysOn: true`, which reads every label as markdown. So the plain
-  `**bold** _ital_` boxes draw bold and italic in every label kind (names, id,
-  text, type, docref) and the code-span boxes draw inline code; markdown
-  strings, tags and the written `\n` draw as in the default mode.
+  Label syntax with markdownAlwaysOn: false (D925): requirement defaults to
+  markdownAlwaysOn: true, so this twin turns it off. Plain `**bold** _ital_`
+  boxes and code spans stay as written with one MARKDOWN_NOT_READ warning;
+  markdown strings, tags and the written `\n` draw as in the default mode.
 config:
-  markdownAlwaysOn: true
+  markdownAlwaysOn: false
 ---
 requirementDiagram
   requirement "reqName **bold** _ital_" {

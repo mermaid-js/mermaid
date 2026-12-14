@@ -4,10 +4,10 @@ import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { createMermaid } from 'mermaid';
 
 /**
- * Requirement labels through the public API (#1368): markdown is read only in a markdown
- * string, a written `\n` breaks the line, and markdown written outside a markdown string gives
- * one `MARKDOWN_NOT_READ` warning per render. With `markdownAlwaysOn`, set globally or in the
- * `requirement` section, every label is markdown and nothing warns.
+ * Requirement labels through the public API (#1368, D925): requirement defaults `markdownAlwaysOn`
+ * to `true`, so every label is markdown with no warning; setting `markdownAlwaysOn: false`
+ * (globally or in `requirement`) restores plain mode with one `MARKDOWN_NOT_READ` warning per
+ * render. A written `\n` breaks the line in both modes.
  */
 function api(): ReturnType<typeof createMermaid> {
   const m = createMermaid();
@@ -48,18 +48,24 @@ const drawn = (svg: string): string =>
 const notRead = (warnings: readonly Warning[]) =>
   warnings.filter((w) => w.code === 'MARKDOWN_NOT_READ');
 
-describe('requirement labels (#1368)', () => {
-  it('draws plain markdown as written, with one MARKDOWN_NOT_READ warning per render', async () => {
-    const r = await api().render('r', PLAIN);
-    expect(drawn(r.svg)).toContain('**strong** name');
-    expect(drawn(r.svg)).toContain('Text: **bold** _ital_');
-    expect(notRead(r.warnings)).toHaveLength(1);
-    expect(notRead(r.warnings)[0]).toMatchObject(MARKDOWN_NOT_READ);
+describe('requirement labels (#1368, D925)', () => {
+  it('draws plain markdown as written, with one MARKDOWN_NOT_READ warning, when markdownAlwaysOn is false', async () => {
+    for (const config of [
+      { markdownAlwaysOn: false },
+      { requirement: { markdownAlwaysOn: false } },
+    ]) {
+      const r = await api().render('r', PLAIN, { config });
+      expect(drawn(r.svg)).toContain('**strong** name');
+      expect(drawn(r.svg)).toContain('Text: **bold** _ital_');
+      expect(notRead(r.warnings)).toHaveLength(1);
+      expect(notRead(r.warnings)[0]).toMatchObject(MARKDOWN_NOT_READ);
+    }
   });
 
-  it('with markdownAlwaysOn, globally or for requirement, reads every label kind as markdown', async () => {
+  it('reads every label kind as markdown by default and with markdownAlwaysOn: true', async () => {
     const markdown = await api().render('r', MARKDOWN);
     for (const config of [
+      {},
       { markdownAlwaysOn: true },
       { requirement: { markdownAlwaysOn: true } },
     ]) {
@@ -80,7 +86,7 @@ describe('requirement labels (#1368)', () => {
   });
 
   it('reads markdown strings as markdown, with no warning, in both modes', async () => {
-    for (const config of [{}, { markdownAlwaysOn: true }]) {
+    for (const config of [{}, { markdownAlwaysOn: false }, { markdownAlwaysOn: true }]) {
       const r = await api().render('r', MARKDOWN, { config });
       expect(notRead(r.warnings)).toEqual([]);
       expect(drawn(r.svg)).not.toContain('`');
@@ -92,17 +98,20 @@ describe('requirement labels (#1368)', () => {
 
   it('breaks a written \\n in a name and a text, in both modes', async () => {
     const src = 'requirementDiagram\nrequirement "one\\ntwo" {\n  text: three\\nfour\n}\n';
-    for (const config of [{}, { markdownAlwaysOn: true }]) {
+    for (const config of [{}, { markdownAlwaysOn: false }, { markdownAlwaysOn: true }]) {
       const r = await api().render('r', src, { config });
       expect(drawn(r.svg)).not.toContain('\\n');
       for (const t of ['>one<', '>two<', '>Text: three<', '>four<']) expect(r.svg).toContain(t);
     }
   });
 
-  it('text output draws what the SVG draws and gives the same warning', async () => {
+  it('text output draws what the SVG draws and warns only when markdownAlwaysOn is false', async () => {
     const dropped = (w: readonly Warning[]) =>
       w.some((x) => x.code === 'ASCII_DROPPED' && x.message.includes('bold and italic'));
-    const plain = await api().render('r', PLAIN, { format: 'ascii' });
+    const plain = await api().render('r', PLAIN, {
+      format: 'ascii',
+      config: { markdownAlwaysOn: false },
+    });
     expect(plain.text).toContain('**strong** name');
     expect(notRead(plain.warnings)).toHaveLength(1);
     expect(dropped(plain.warnings)).toBe(false);

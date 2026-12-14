@@ -39,8 +39,9 @@ const CASES: Readonly<Record<string, Case>> = {
       ['Cloud group', 'Cloud'],
       ['edge\nlabel', 'edge'],
       ['T', 'T'],
+      // architecture.markdownAlwaysOn defaults to true (D925).
+      ['literal stars', 'literal'],
     ],
-    literal: ['**literal** *stars*'],
   },
   flowchart: {
     file: 'flowchart/nightly-check/html-drawn-tags.mmd',
@@ -62,15 +63,13 @@ const CASES: Readonly<Record<string, Case>> = {
     file: 'kanban/nightly-check/plain-vs-markdown.mmd',
     br: [['First', 'second & bold it']],
     tag: [['First\nsecond & bold it', 'bold']],
-    md: [['bold card', 'bold']],
-    // Bare backticks are no markdown string (#1368, #1407).
-    literal: [
-      'Use `npm ci` first',
-      '- not a list',
-      '1. not a list either',
-      '**stars** stay',
-      '`**md**`',
+    md: [
+      ['bold card', 'bold'],
+      // kanban.markdownAlwaysOn defaults to true (D925).
+      ['stars stay', 'stars'],
     ],
+    // Ordered lists are not formatted; inline code (`npm ci`, `**md**`) and `- ` bullets are.
+    literal: ['Use npm ci first', '• not a list', '1. not a list either', '**md**'],
   },
   railroad: {
     file: 'railroad/nightly-check/label-markup.mmd',

@@ -1,13 +1,13 @@
 ---
 description: >-
-  The markdownAlwaysOn twin of label-syntax.mmd: the same architecture
-  labels with the setting on, so every label is markdown. The plain
-  **bold** _ital_ group, service and edge labels draw bold and italic, the
-  bare backticks and the code span draw inline code; tags, \n and quoted
-  markdown strings draw as in the default picture, which this one differs
-  from.
+  The markdownAlwaysOn: false twin of label-syntax.mmd (D925): architecture
+  defaults to markdownAlwaysOn: true, so this twin turns it off. The plain
+  **bold** _ital_ group, service and edge labels, bare backticks and code
+  spans stay as written with one MARKDOWN_NOT_READ warning; tags, \n and
+  quoted markdown strings draw as in the default picture, which this one
+  differs from.
 config:
-  markdownAlwaysOn: true
+  markdownAlwaysOn: false
 ---
 architecture-beta
   group g1(cloud)[group **bold** _ital_]

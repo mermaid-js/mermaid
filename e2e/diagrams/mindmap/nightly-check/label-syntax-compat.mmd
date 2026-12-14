@@ -1,11 +1,11 @@
 ---
 description: >-
-  label-syntax.mmd with markdownAlwaysOn: every label is markdown, so the
-  plain rows of every node form draw bold and italic and the code-span and
-  bare-backtick rows draw inline code; tags and \n draw as in the default mode
-  (#1368)
+  label-syntax.mmd with markdownAlwaysOn: false (D925): mindmap defaults to
+  markdownAlwaysOn: true, so this twin turns it off. Plain rows, code spans
+  and bare backticks stay as written with one MARKDOWN_NOT_READ warning;
+  tags, \n and quoted markdown strings draw as in the default mode (#1368).
 config:
-  markdownAlwaysOn: true
+  markdownAlwaysOn: false
 ---
 mindmap
   root((root **bold** _ital_))

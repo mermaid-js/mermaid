@@ -1,6 +1,6 @@
-// ER labels read Markdown emphasis in every ER label kind (#754, D565) with
-// `markdownAlwaysOn: true`, which these fixtures set and which draws every label as markdown;
-// by default only a markdown string does (#1368).
+// ER labels read Markdown emphasis in every ER label kind (#754, D565, #1368, D925):
+// `er.markdownAlwaysOn` defaults to `true`, so plain labels draw as markdown without a warning;
+// setting `markdownAlwaysOn: false` draws plain markers as written with `MARKDOWN_NOT_READ`.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { corpusLabels, drawnRuns } from './testing/labels.ts';
@@ -56,9 +56,19 @@ describe('Markdown emphasis in ER labels (#754, D565, #1368)', () => {
     );
   });
 
-  it('by default draws plain markers as written and reads only the markdown string', async () => {
-    const path = 'er-diagram/nightly-check/label-syntax.mmd';
-    const { svg, warnings } = await svgOf(path);
+  it('by default reads plain markdown in every label kind, with no warning (D925)', async () => {
+    const { svg, warnings } = await svgOf('er-diagram/nightly-check/label-syntax.mmd');
+    expect(drawnRuns(svg)).toEqual(
+      expect.arrayContaining([
+        'alias <b>bold</b> <i>ital</i>',
+        'relationship <b>bold</b> <i>ital</i>',
+      ])
+    );
+    expect(warnings).toEqual([]);
+  });
+
+  it('with markdownAlwaysOn: false draws plain markers as written and reads only the markdown string', async () => {
+    const { svg, warnings } = await svgOf('er-diagram/nightly-check/label-syntax-compat.mmd');
     expect(drawnRuns(svg)).toEqual(
       expect.arrayContaining([
         'alias **bold** _ital_',

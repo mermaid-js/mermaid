@@ -1077,8 +1077,8 @@ variables instead.
 | HTML labels in `<foreignObject>` (`htmlLabels: true`) or SVG text | SVG `<text>`/`<tspan>` only. HTML labels come back with the optional `@mermaid-js/plugin-html-labels` ([HTML labels](#html-labels)) | D5, D694 |
 | Any HTML in labels, sanitised by DOMPurify | `<b>`/`<strong>` and `<i>`/`<em>` are drawn bold and italic, `<u>`/`<ins>` underlined, `<s>`/`<strike>`/`<del>` struck through, `<sub>`/`<sup>` smaller and shifted down or up (the line keeps its height), and `<br>` breaks the line, in every diagram type. **Changed on purpose:** every other tag, with or without attributes, start or end tag, is drawn as written text, in every mode and every diagram type, where v12 rendered or sanitised it: `<img src=x>` and `<span>s</span>` show their tags, and `<script>alert(1)</script>` shows as that text, content included. A label is never emptied by a tag. The text is escaped when written, so nothing in it becomes an element. Text that only looks like a tag, such as `List<T>`, is shown as written as before. There is no `HTML_DROPPED` warning any more. For a link, use `click id "url"` | R-TEXT-3, D566, D710, #1440 |
 | Markdown strings (`` "`**bold**`" ``) | Same subset: `**`/`__` bold, `*`/`_` italic, `` `code` `` (monospace), `- ` and `* ` bullet lists (one nesting level), backslash escapes, `<br>` and newlines | R-TEXT-2 |
-| Some types read Markdown in a label written without backticks | **Changed on purpose:** Markdown is read only in a quoted markdown string (`` "`**bold**`" ``), the same in every diagram type. Any other label is plain: it draws the supported tags, `<br>` and entity codes, and shows `**`, `_`, bare backticks (`` `**bold**` ``) and a leading `- ` as written; a plain label that holds an emphasis pair gives one `MARKDOWN_NOT_READ` warning per render. `markdownAlwaysOn: true`, globally or as `<type>.markdownAlwaysOn`, reads every label as a markdown string is read. Each type's section lists what changes for it | D710, #1333, #1368 |
-| Class, state, requirement, mindmap, ER, kanban, architecture and swimlane lane labels were read as Markdown without backticks: `**bold**` and `_italic_` were formatted, while a code span and a leading `- `, `* ` or `+ ` were shown as written | **Changed on purpose:** plain, as in every type, with the `MARKDOWN_NOT_READ` warning. `markdownAlwaysOn: true` formats bold and italic again, and also reads a code span as code and a leading `- ` as a list item, which v12 drew as written. There is no setting that reads labels exactly as v12 did | D564, D610, #763, #836, #1368 |
+| Some types read Markdown in a label written without backticks | **Default depends on the diagram type (D799, D925):** top-level `markdownAlwaysOn` defaults to `false`, so types that required `` "`…`" `` in v12 (flowchart, sequence, block, C4, gantt, swimlane, usecase, …) read Markdown only in a quoted markdown string (`` "`**bold**`" ``) and emit one `MARKDOWN_NOT_READ` warning on plain emphasis pairs; set `markdownAlwaysOn: true` (globally or as `<type>.markdownAlwaysOn`) to enable it there. The seven types that read plain labels as Markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`) default their own section's `markdownAlwaysOn` to `true` (D925); set `markdownAlwaysOn: false` (globally or per section) to opt out | D710, D799, D925, #1368, #9275 |
+| Class, state, requirement, mindmap, ER, kanban and architecture read plain labels as Markdown without backticks: `**bold**` and `_italic_` were formatted, while a code span and a leading `- `, `* ` or `+ ` were shown as written | **`<type>.markdownAlwaysOn` defaults to `true` (D925):** plain `**bold**` and `_italic_` still format out of the box with no warning, and every label is read as a markdown string is — so inline code spans render as monospace code and a leading `- ` or `* ` starts a bullet list item (and composite/described state titles and class namespaces/cardinalities also read Markdown). Set `markdownAlwaysOn: false` (globally or per section) to keep plain labels literal (with `MARKDOWN_NOT_READ`). Swimlane lane titles stay plain by default (write `` "`…`" `` or set `swimlane.markdownAlwaysOn: true`) | D564, D610, D925, #1368, #9275 |
 | A written `\n` (a backslash and an `n`) broke the line in some types and was drawn in others (sequence, class, a markdown string) | **Changed on purpose:** it breaks the line in every label of every type, markdown string or not, as `<br>` does, except inside `$$…$$` math. Blank lines between written lines and breaks at the end of a label are dropped. Write `#92;` for a backslash that must stay | D564, #763, #1368 |
 | Entities: Mermaid's `#quot;`/`#35;` and HTML `&…;`, decoded by the browser, so every HTML5 name worked | Both decoded; about 70 named HTML entities plus numeric ones. The names include the ASCII punctuation used to escape syntax: `colon`, `semi`, `vert`, `verbar`, `lpar`, `rpar`, `lsqb`, `rsqb`, `lcub`, `rcub`, `num`, `excl`, `quest`, `commat`, `equals`, `plus`, `comma`, `period`, `sol`, `bsol`, `grave`, `lowbar`, `percnt`, `dollar`, `ast` | #396, D561 |
 | An entity code without its `;` (`&lt`, `&#60`), decoded by the browser | The same: a numeric code needs no `;`, and so does a name HTML reads without one, also at the start of a longer word (`&ltx` draws `<x`): `amp`, `lt`, `gt`, `quot`, `nbsp`, `shy`, `copy`, `reg`, `deg`, `plusmn`, `times`, `divide`, `middot`, `sect`, `para`, `pound`, `yen`, `cent`, `laquo`, `raquo`. Other names need their `;`; `#lt` without `;` stays as written | D709, #1313 |
@@ -1605,7 +1605,7 @@ rows below are class-specific. Group class names (`clusters`, `edgePaths`, `edge
 | Class ids, labels and member text passed through `sanitizeText` (DOMPurify), so `A : +List<T> items` lost `<T>` | Text is escaped when written, never sanitised: `+List<T> items` is shown as written, and only the tags of the label subset are read as tags ([Labels and text](#labels-and-text)). A generic written with `~` is always drawn as written, as in v12, also when its type is named like a tag: `B~U~` draws `B<U>` and `+List~Data~ items` draws `+List<Data> items` | R-SEC-1; the flowchart's rule; D619 |
 | `link` / `click … href` as `<a xlink:href>`; tooltip as an HTML hover div; `callback` / `click … call` bound with `bindFunctions` | `<a href target>` inside the node group (URLs that pass `securityLevel`); the tooltip is an SVG `<title>`; callbacks draw nothing (interactions plugin) | R-SVG-4, R-SVG-5 |
 | Front-matter `title` drawn above the diagram (`classDiagramTitleText`) | The same: centred over the drawing in the root's font and `textColor` (v12's `.classTitleText` rule never matched it), its baseline `class.titleTopMargin` (25) above it, the viewBox grown to hold it with 8 px around | One helper for every type (D652) |
-| Names, annotations, members, notes and relation labels read as Markdown without backticks: `**bold**` and `_italic_` drew as emphasis, while a code span and a leading `- ` were drawn as written | Markdown is read only in a markdown string (`` "`…`" ``): plain `**bold**` and `_italic_` are drawn as written, and the render gives one `MARKDOWN_NOT_READ` warning. `markdownAlwaysOn: true` (global, or `class.markdownAlwaysOn`) draws every label as markdown, namespace titles, multiplicities and interface names included, without the warning: a code span is drawn as inline code and a leading `- ` starts a list item | One rule for every label (#1368, #1389) |
+| Names, annotations, members, notes and relation labels read as Markdown without backticks: `**bold**` and `_italic_` drew as emphasis, while a code span and a leading `- ` were drawn as written | `class.markdownAlwaysOn` defaults to `true` (D925), so every label — namespace titles, multiplicities and interface names included — is read as markdown out of the box with no warning: `**bold**` and `_italic_` draw as emphasis, a code span draws as inline code, and a leading `- ` starts a list item. Set `markdownAlwaysOn: false` (global or `class.markdownAlwaysOn`) to read markdown only in quoted markdown strings (`` "`…`" ``) with one `MARKDOWN_NOT_READ` warning on plain emphasis | One rule for every label (#1368, #1389, D925) |
 | A markdown string (`` class A["`**b**`"] ``, `` note for A "`**b**`" ``, `` A --> B : "`**b**`" ``) was drawn as written, backticks included | It is read as markdown, in either mode: in class labels, notes, relation labels, namespace titles (`` namespace N["`**b**`"] ``) and a member written wholly as one after its visibility (`` +"`name **b**`" ``), whose emphasis covers only the marked words. A method's markdown string is only part of its text, so it is drawn as written (with `markdownAlwaysOn`, its backticks are a code span) | #1368, #1230 |
 | A written `\n` was text in class labels, members, notes and relation labels (`note for A "line\nline"` showed the backslash) | A written `\n` breaks the line in every label, as `<br>` does, in either mode; `$$…$$` math is passed over | #1368, #1330 |
 | Tags in members (`+a <b>b</b>`) were drawn as written | The common tags (`<b>`, `<i>`, `<br>`, `<sub>`, …) draw in every label, members included | #1368 |
@@ -1639,7 +1639,7 @@ where the element still exists (`node default <classDef>`, `outer-path`, `row-re
 | Subgraph `<g class="cluster" id>` with `<g class="cluster-label">` | `<g class="cluster …" data-id="<name>" data-ast="s:<name>">` with `<rect>` and `<text class="cluster-label">` | |
 | Front-matter `title` drawn as `text.erDiagramTitleText` | The same: centred over the drawing in the root's font and `textColor`, its baseline `er.titleTopMargin` (25) above it, the viewBox grown to hold it with 8 px around | One helper for every type (D652) |
 | Hand-drawn look: background copies of every entity (`<id>-background`) | None (`look` is removed, D153) | |
-| Markdown emphasis in a label without a markdown string (`"This **is** _Markdown_"`, as v12's docs taught, `*Alias*`, `__rel__`): `<strong>`/`<em>` in the `<foreignObject>`, or `<tspan font-weight="bold">`/`font-style="italic"` without HTML labels, in every ER label | Drawn as written, markers and all, in every ER label: entity names and aliases, attribute types, names, keys and comments, relationship labels and subgraph titles. The render gives one `MARKDOWN_NOT_READ` warning. Write the label as a markdown string (`` "`This **is** _Markdown_`" ``), or set `markdownAlwaysOn: true` (globally or as `er.markdownAlwaysOn`), which draws every label as markdown: bold and italic `<tspan>` runs with the markers not drawn, an underscore inside a word (`order_item`) as text, and also a code span as inline code, which v12 drew as written | Markdown is read only in a markdown string, in every type (#1368; amends D565) |
+| Markdown emphasis in a label without a markdown string (`"This **is** _Markdown_"`, as v12's docs taught, `*Alias*`, `__rel__`): `<strong>`/`<em>` in the `<foreignObject>`, or `<tspan font-weight="bold">`/`font-style="italic"` without HTML labels, in every ER label | `er.markdownAlwaysOn` defaults to `true` (D925), so every ER label — entity names and aliases, attribute types, names, keys and comments, relationship labels and subgraph titles — is read as markdown out of the box with no warning: bold and italic `<tspan>` runs with the markers not drawn, an underscore inside a word (`order_item`) as text, and also a code span as inline code and a leading `- ` as a list item, which v12 drew as written. Set `markdownAlwaysOn: false` (globally or as `er.markdownAlwaysOn`) to require quoted markdown strings (`` "`…`" ``), with one `MARKDOWN_NOT_READ` warning on plain emphasis | D925 (#1368, #9275; amends D565, D802) |
 | A markdown string (`` "`x **b**`" ``) in an entity name, an alias, a comment, a relationship label or a subgraph title: drawn as written, backticks and markers included | Read as markdown, without its backticks: `**b**` is bold | One rule for every type (#1368) |
 | A written `\n` in an attribute comment or a relationship label: drawn as written | A line break, as `<br>` is; in an entity name, an alias or a subgraph title it is a parse error, as in v12 | #1368 |
 | A `#name;` with a name the browser did not know drew `&name;` | Drawn as written (`#bogus;`), as in every type | D561, D565 |
@@ -1858,22 +1858,19 @@ Legend entries carry `data-id="a:<name>"` only.
   v12 drew it. Themes with outlined mindmap nodes (the redux and neo families) keep their own
   outline in the sketch (#1243, #1256).
 - **Labels** are SVG text, measured in the theme's font, instead of HTML in `<foreignObject>`
-  ([Mindmap SVG structure](#mindmap-svg-structure)). Markdown is read in a markdown string
-  (`` "`…`" ``) only, as in every diagram type (#1368). v12 read bold and italic in every node
-  label without backticks; v13 draws plain `**bold**` and `_italic_` as written, and the render
-  gives one `MARKDOWN_NOT_READ` warning. Write the label as a markdown string, or set
-  `markdownAlwaysOn: true` (or `mindmap.markdownAlwaysOn`), which draws every label as
-  markdown, read like a markdown string. That is not v12's reading: a code span
-  (``[`a **b**`]``, or ``a `code` b``) is then drawn as inline code, and a label that starts
-  with `- `, `* ` or `+ ` as a list item, where v12 drew both as written (D564, D610, #763,
-  #836). Without the setting, a label wholly in backticks without quotes is drawn as written,
-  as in v12. A markdown string written as a whole node line, with no shape
-  (`` "`a **b**`" ``), is read as markdown too, where v12 drew its quotes and backticks; the
-  node's id is still the line as written. Only markdown has bullet lists and inline code,
-  which v12 did not draw (D56). `<br>`, `<b>`, `<i>`, `<u>`, `<s>`, `<sub>` and `<sup>`
-  draw, and a written `\n` breaks the line in every label, markdown string or not, where v12
-  showed it as text. A word wider than `maxNodeWidth` stays whole and the node grows to hold
-  it, as v12's HTML labels did (#649).
+  ([Mindmap SVG structure](#mindmap-svg-structure)). `mindmap.markdownAlwaysOn` defaults to `true`
+  (D925), matching v12 where every node label read bold and italic without backticks. Every label
+  is read like a markdown string: a code span (``[`a **b**`]``, or ``a `code` b``) is drawn as
+  inline code, and a label that starts with `- `, `* ` or `+ ` as a list item, where v12 drew both
+  as written (D564, D610, #763, #836). Set `markdownAlwaysOn: false` (globally or as
+  `mindmap.markdownAlwaysOn`) to read markdown only in quoted markdown strings (`` "`…`" ``), with
+  one `MARKDOWN_NOT_READ` warning on plain emphasis and bare backticks drawn as written. A markdown
+  string written as a whole node line, with no shape (`` "`a **b**`" ``), is read as markdown in
+  both modes, where v12 drew its quotes and backticks; the node's id is still the line as written.
+  Only markdown has bullet lists and inline code, which v12 did not draw (D56). `<br>`, `<b>`,
+  `<i>`, `<u>`, `<s>`, `<sub>` and `<sup>` draw, and a written `\n` breaks the line in every label,
+  markdown string or not, where v12 showed it as text. A word wider than `maxNodeWidth` stays whole
+  and the node grows to hold it, as v12's HTML labels did (#649).
 - **The default shape per theme family** is a theme flag, not a theme-name check (D288): plain
   nodes are rounded in the redux family and drawn as v12's `defaultMindmapNode` elsewhere, flat
   at the bottom in `neo` and `neo-dark` ([Theme geometry](#theme-geometry)).
@@ -2491,16 +2488,14 @@ Class lists are written with single spaces and no trailing blank.
   assignee, a word wider than its wrap is split between characters, so no text crosses its
   column's or card's right edge. v12 let it overflow, and so did v13 until now; the text output
   already split it.
-- **Markdown only in markdown strings** (D712, #1368, #1407). v12 read every label as Markdown,
-  so `**bold**` and `*italic*` drew bold and italic without backticks. Now only a quoted
-  markdown string (`` ["`**bold** card`"] ``, `` assigned: '"`**md**`"' ``) is read as Markdown;
-  in any other label `**bold**` and bare backticks (`` [`**bold** card`] ``) are drawn as
-  written, and the render gives one `MARKDOWN_NOT_READ` warning. A written `\n` breaks the line
-  in every label. Wrap the label in `` "`…`" ``, or set `markdownAlwaysOn: true` (global or
-  `kanban.markdownAlwaysOn`), which draws every column, card, ticket and assignee as Markdown, to
-  keep the old look. Inline code and list syntax (``Use `npm ci` first``, `- not a list`,
-  `1. step`) are drawn as written, as v12 drew them; earlier v13 builds drew them as code and
-  list items.
+- **`kanban.markdownAlwaysOn` defaults to `true`** (D712, D925, #1368, #1407). Matching v12 where
+  every kanban label read Markdown without backticks, column titles, card titles, tickets and
+  assignees are read as Markdown by default with no warning: `**bold**` and `*italic*` format,
+  inline code renders as monospace code, and a leading `- ` starts a bullet list item. A written
+  `\n` breaks the line in every label. Set `markdownAlwaysOn: false` (global or
+  `kanban.markdownAlwaysOn`) to require quoted markdown strings (`` ["`**bold** card`"] ``,
+  `` assigned: '"`**md**`"' ``) and keep plain `**bold**`, bare backticks, inline code and list
+  markers as written (with one `MARKDOWN_NOT_READ` warning on plain emphasis).
 - **Card and column icons** (D816, amends D376): `::icon(…)` and `@{ icon }` on cards and columns
   are now drawn as a one-line-high square glyph before the title when `@mermaid-js/plugin-icons`
   and the named icon pack are registered, using mindmap's `pack:name` and `<pack> <pack>-<name>`
@@ -3254,7 +3249,7 @@ why (spec #525). The layout itself is `compass` (D326).
 | `base` drew edges and arrowheads `#777` and group borders `#000`, literals no other theme had, which no override moved | `base` takes the rule every other theme follows: edges in `lineColor`, borders in v12's group border (below). So in `base` an author's `lineColor` or `background` moves the edges, and `primaryColor` or `darkMode` the group borders | D541 |
 | Group borders (`archGroupBorderColor`) took the theme's `primaryBorderColor` as each theme's constructor first set it, before the theme recomputed it, so an author's `primaryColor` or `primaryBorderColor` never reached them | The same colour in every theme but `base` (the D332 input `calloutBorder`), and an author's `primaryBorderColor` now recolours them | D541, D332 |
 | Overriding `archEdgeColor` alone left arrowheads (`archEdgeArrowColor`) at the theme's line colour | `archEdgeArrowColor` defaults to `archEdgeColor`, so overriding `archEdgeColor` alone recolours arrowheads to match; an explicit `archEdgeArrowColor` still wins, and built-in themes without overrides keep the same colours | D813, #1206 |
-| `createText` read Markdown in every service, group and edge label: `**x**` drew bold and `*x*` italic without backticks, and a label wholly in backticks was not told apart from any other | The label rule of every type. A quoted markdown string (`` "`**bold** *italic*`" ``) is drawn as Markdown without its quotes and backticks, in a service, group or edge label and in a text icon. Any other label is plain: `<br>` and a written `\n` break the line, `<b>`/`<strong>`, `<i>`/`<em>`, `<u>`/`<ins>`, `<s>`/`<strike>`/`<del>`, `<sub>` and `<sup>` draw their formatting without the tags, and character references are decoded, but `**x**`, `*x*`, `_x_`, a code span, bare backticks (`` `**x**` ``) and a leading `- ` or `# ` stay as written, with one `MARKDOWN_NOT_READ` warning per render. v12 dropped a label holding a code span; v13 draws it. `markdownAlwaysOn: true` (global or `architecture.markdownAlwaysOn`) draws every label as markdown. To keep v12's bold or italic, write the label as `` "`…`" ``, use `<b>`/`<i>`, or set `markdownAlwaysOn` | D710, #1368, #1407 |
+| `createText` read Markdown in every service, group and edge label: `**x**` drew bold and `*x*` italic without backticks, and a label wholly in backticks was not told apart from any other | `architecture.markdownAlwaysOn` defaults to `true` (D925), so every service, group, edge and text-icon label is read as Markdown out of the box with no warning: `**x**` and `*x*` draw as emphasis, code spans draw as inline code (v12 dropped a label holding a code span), a leading `- ` starts a list item, `<br>` and a written `\n` break the line, supported HTML tags draw and character references decode. A quoted markdown string (`` "`**bold** *italic*`" ``) is still unwrapped. Set `markdownAlwaysOn: false` (global or `architecture.markdownAlwaysOn`) to read Markdown only in quoted markdown strings, with one `MARKDOWN_NOT_READ` warning on plain emphasis | D710, D925, #1368, #1407 |
 | v12 drew no line hops in architecture diagrams | `lineHops: true` (or `'arc'`, `'gap'`): where two edges cross, the straight run that gives way draws a 6px hop (`gap`: a break), through core's shared edge-path step. The edges stay plain under `look: handDrawn`. The shared key defaults to `false` (D689), so crossings hop only where a document turns hops on | D537, #655 |
 
 ## Architecture SVG structure
@@ -3960,16 +3955,15 @@ v12's, apart from the two layout fixes of D514.
   spec strings and docs examples, and the grammar is in
   [syntax/requirement.md](./syntax/requirement.md). Every error is reported, not only the first,
   with a range at the token (R-PARSE-4).
-- **Label text** (#1368): markdown is read only in a markdown string. A name or an
-  `id:`, `text:`, `type:` or `docref:` value written `` "`**bold** _italic_`" `` is drawn
-  bold and italic, where v12 drew the backticks and the stars as written. Any other name or
-  value is plain text: v12's documented example (`requirement "__test_req__"`,
-  `text: "*italicized text* **bold text**"`, "Markdown Formatting" in v12's
-  requirementDiagram.md) now draws its underscores and stars, and the render gives one
-  `MARKDOWN_NOT_READ` warning. Write a markdown string, or set `markdownAlwaysOn: true`
-  (top level or `requirement.markdownAlwaysOn`), which draws every label as markdown: bold and
-  italic as in v12, and also a code span as inline code and a leading `- ` as a list item,
-  which v12 drew as written. Tags (`<b>`, `<br>`, `<sub>`, …) draw in every label.
+- **Label text** (#1368, D925): `requirement.markdownAlwaysOn` defaults to `true`, matching v12's
+  documented Markdown formatting (`requirement "__test_req__"`,
+  `text: "*italicized text* **bold text**"`) without needing backticks or warnings. Every name and
+  `id:`, `text:`, `type:` or `docref:` value is read as markdown: bold and italic as in v12, plus
+  inline code spans and leading `- ` list items (which v12 drew as written), and quoted markdown
+  strings (`` "`**bold** _italic_`" ``) are unwrapped. Tags (`<b>`, `<br>`, `<sub>`, …) draw in
+  every label. Set `markdownAlwaysOn: false` (top level or `requirement.markdownAlwaysOn`) to
+  read markdown only in quoted markdown strings, with one `MARKDOWN_NOT_READ` warning on plain
+  emphasis.
 - **Line breaks** (#1368): a written `\n` in a name or a value breaks the line, in both modes;
   v12 drew it as the two characters.
 - **Trailing blanks** (D431): blanks before a line end are dropped, so the five places where
@@ -4076,26 +4070,21 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
   `stroke:hsl(210, 60%, 40%)` and `font-family:Georgia, "Times New Roman", serif` keep the
   whole value. v12 split the statement at every comma, so the colour was lost and the font list
   kept only its first name, without a warning.
-- **Markdown only in a markdown string** (#1368): every state label (state text,
+- **`state.markdownAlwaysOn` defaults to `true`** (#1368, D925): every state label (state text,
   descriptions, the lines of a state with several descriptions, transition text, notes and
-  composite titles) reads markdown only in a markdown string (`` "`…`" ``), as in every type.
-  v12 read `**bold**` and `_italic_` in most of them without one; v13 draws those markers as
-  written and the render gives one `MARKDOWN_NOT_READ` warning. Write the label as
-  `` "`…`" ``, or set `markdownAlwaysOn: true` (globally or as `state.markdownAlwaysOn`) to
-  draw every label as markdown. A markdown string, which v12 drew with its backticks, now
-  draws as markdown in every label, `state "`…`" as X` and composite titles included. Bare
-  backticks (`` A --> B : `code` ``) and a code span in plain text are drawn as written. Tags
-  (`<b>`, `<br>`, …) draw in every label, as before.
+  composite titles) is read as markdown out of the box with no warning: bold, italic, inline code
+  (a code span draws in monospace without its backticks) and list items (a label that starts with
+  `- `, `* ` or `+ `). v12 read `**bold**` and `_italic_` in simple states, single-line
+  descriptions, transitions and notes, drew list markers and code spans as written, and never read
+  markdown in a composite title or in the lines of a state with several descriptions. A quoted
+  markdown string (`` "`…`" ``) is unwrapped in both modes. Set `markdownAlwaysOn: false` (globally
+  or as `state.markdownAlwaysOn`) to read markdown only in quoted markdown strings, with one
+  `MARKDOWN_NOT_READ` warning on plain emphasis. Tags (`<b>`, `<br>`, …) draw in every label in
+  both modes.
 - **A written `\n` breaks the line** (#1368, #1330): in every state label, `\n` written as two
   characters breaks the line, as `<br>` does (`S1 --> S4: long line using \nshould work`). v12
   drew it as text everywhere but in a composite title and in the lines of a state with several
   descriptions.
-- **`markdownAlwaysOn: true` draws every label as markdown** (#1368): every state label, the
-  composite title included, is read as a markdown string is: bold, italic, inline code (a code
-  span draws in monospace without its backticks) and list items (a label that starts with
-  `- `, `* ` or `+ `). v12 drew list markers and code spans as written, and never read
-  markdown in a composite title or in the lines of a state with several descriptions. Tags
-  and a written `\n` draw as without the setting.
 - **A described state is not wrapped** (D731, #1214): the title and the description rows of a
   state with several description lines break only at a written `\n`, never at
   `state.wrappingWidth`, and the box grows to the longest line. This holds in cells too. v12 built

@@ -1,11 +1,12 @@
 ---
 description: >-
-  label-syntax.mmd with markdownAlwaysOn: true (#1368), which draws every label
-  as markdown: in every ER label kind the plain **bold** _ital_ rows draw bold
-  and italic and the code-span row draws inline code, so the picture differs
-  from label-syntax.mmd. Markdown strings, tags and \n draw as there.
+  label-syntax.mmd with markdownAlwaysOn: false (D925): ER defaults to
+  markdownAlwaysOn: true, so this twin turns it off. In every ER label kind
+  the plain **bold** _ital_ rows and code spans stay as written with one
+  MARKDOWN_NOT_READ warning, so the picture differs from label-syntax.mmd.
+  Markdown strings, tags and \n draw as there.
 config:
-  markdownAlwaysOn: true
+  markdownAlwaysOn: false
 ---
 erDiagram
   P1["alias **bold** _ital_"] {

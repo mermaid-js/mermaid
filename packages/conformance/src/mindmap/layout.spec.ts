@@ -42,7 +42,9 @@ beforeAll(async () => {
     const directives = pre.directives.flatMap((d) =>
       d.kind === 'init' && d.args && typeof d.args === 'object' ? [d.args as ConfigInput] : []
     );
-    const config = resolveConfig(CORE_DEFAULTS, {}, pre.frontMatter?.config, directives);
+    const config = resolveConfig(CORE_DEFAULTS, {}, pre.frontMatter?.config, directives, {
+      mindmap: mindmap.configDefaults,
+    });
     const colorBy = config.mindmap?.colorBy === 'depth' ? 'depth' : 'branch';
     const parse = parseMindmap(item.source, { preprocessed: pre, colorBy });
     if (parse.diagnostics.some((d) => d.severity === 'error')) continue;
@@ -59,10 +61,10 @@ const ENGINES: readonly [string, () => LayoutEngine][] = [
 ];
 
 /**
- * The sources with a plain label holding an emphasis pair, which give `MARKDOWN_NOT_READ`
- * (#1368): only the label fixture, whose plain rows show it.
+ * The sources with a plain label holding an emphasis pair under `markdownAlwaysOn: false`, which
+ * give `MARKDOWN_NOT_READ` (#1368, D925): only the opt-out label fixture, whose plain rows show it.
  */
-const MARKDOWN_SOURCES = ['e2e/nightly-check/label-syntax.mmd'];
+const MARKDOWN_SOURCES = ['e2e/nightly-check/label-syntax-compat.mmd'];
 
 /**
  * The sources whose labels hold HTML-only tags outside core's SVG subset, which give
