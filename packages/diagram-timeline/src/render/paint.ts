@@ -22,7 +22,7 @@ import { authoredColours } from '@mermaid-js/shared/config/authored';
 import { TIMELINE_PALETTE_IGNORED } from '../codes.ts';
 import { boxStrokes, scaleColors } from '../layout/env.ts';
 
-type Theme = RenderContext['theme'];
+export type Theme = RenderContext['theme'];
 type Length = ReturnType<Theme['length']>;
 type Shadow = ReturnType<Theme['filter']>;
 type Rgba = NonNullable<ReturnType<Theme['rgba']>>;

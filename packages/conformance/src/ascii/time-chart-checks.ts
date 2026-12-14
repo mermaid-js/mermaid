@@ -5,7 +5,7 @@ import type { GanttLayout } from '@mermaid-js/diagram-gantt/testing';
 import type { JourneyLayout } from '@mermaid-js/diagram-journey/testing';
 import type { TimelineLayout } from '@mermaid-js/diagram-timeline/testing';
 
-type Charset = 'ascii' | 'unicode';
+export type Charset = 'ascii' | 'unicode';
 
 function lines(label?: MeasuredLabel): string[] {
   return (label?.lines ?? []).map((runs) =>

@@ -3,7 +3,7 @@ import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { markRuns, type Run } from '@mermaid-js/shared/ascii/styles';
 import type { Cell } from './grid.ts';
 
-interface LabelPen {
+export interface LabelPen {
   canvas: Canvas;
   ellipsis: string;
 }
@@ -71,7 +71,13 @@ function markText(
   markRuns(owners.mark.bind(owners), x, y, fragments, Infinity, { style });
 }
 
-type WordSpan = (row: number, col: number, line: number, start: number, shown: string) => void;
+export type WordSpan = (
+  row: number,
+  col: number,
+  line: number,
+  start: number,
+  shown: string
+) => void;
 
 export function wrapped(
   lines: readonly string[],

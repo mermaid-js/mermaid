@@ -25,7 +25,7 @@ import {
 } from '@mermaid-js/core/svg';
 import { GIT_PAINT } from './variables.ts';
 
-type Theme = RenderContext['theme'];
+export type Theme = RenderContext['theme'];
 type PaletteName = Parameters<Theme['palette']>[0];
 
 /** v12 `THEME_COLOR_LIMIT` for bullets and arrows (core's `GIT_PALETTE_LIMIT`, D267). */
