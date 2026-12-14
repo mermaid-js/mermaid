@@ -1,25 +1,75 @@
-# Issue tracker: GitHub
+# Issue tracker: GitHub and local Markdown
 
-v13 uses two GitHub issue trackers. Use the `gh` CLI for all operations.
+Use `mermaid-js/mermaid` for public bugs, feature requests and discussion. Use local files for agent work ([D925](../../v13/docs/decisions/D925.md)). Never create a GitHub issue, sub-issue or label just to coordinate agents.
 
-- **`mermaid-js/mermaid`** holds bug reports from users and feature issues, including the team's own. Start v13 titles with `[v13]` (the v12 issues share the repository). This is the default: the commands below use it.
-- **`mermaid-js/mermaid-v13`** holds execution work only: the spec of a feature that is being implemented and its implementation tickets, as sub-issues with native blocking links and `model:` labels. The code and the PRs are not there; they are on the `develop` branch of `mermaid-js/mermaid` (D885). The repo is kept unarchived for this. A spec starts with `Implements mermaid-js/mermaid#<feature>`. For these issues, run the same commands with `-R mermaid-js/mermaid-v13`.
+## When a skill says "publish to the issue tracker"
 
-v13 was developed in `mermaid-js/mermaid-v13` before it moved, so a bare `#<n>` in an older commit, decision or changelog means an issue there. In new commits and PRs, cite an execution ticket in full: `mermaid-js/mermaid-v13#<n>`. PRs target `develop` of `mermaid-js/mermaid` (D885), and closing keywords do not work across repositories, so close an execution ticket by hand after its merge, with a comment.
+- **Public report or request.** Follow the [GitHub conventions](#github-conventions) below. Keep `/triage` on GitHub. A small fix can go straight from an issue to a PR.
+- **Spec or plan.** In the main checkout, use one folder per feature, `.scratch/<feature>/`. `/to-spec` writes `spec.md` with the goal, acceptance criteria and a link to the public issue if there is one. Add `plan.md` only for an integration strategy. Internal work can start here.
+- **Implementation tasks.** `/to-tickets` writes one file per approved task at `issues/<NN>-<slug>.md` inside that folder. Number from `01`, blockers first. Use stable numbers within a feature. Keep live task status only in those files.
+- **Investigation.** Use the [wayfinding operations](#wayfinding-operations) below. Keep handoffs and investigation notes in `notes/`.
 
-**Always pass `-R`** (`-R mermaid-js/mermaid`, or `-R mermaid-js/mermaid-v13` for execution tickets; with `gh api`, use `repos/<owner>/<repo>/...`). A checkout can have several GitHub remotes (`mermaid-js`, `upstream`, `origin` = `Mermaid-Chart/mermaid-v13`), so `gh`'s automatic repo detection is not safe.
+## When a skill says "fetch the relevant ticket"
 
-## Conventions
+For a local task, `/implement` reads the file, its parent spec and its blockers. Resolve relative references from the file containing them. A local number such as `03` needs a feature folder. If a file is missing, recover the original path from the coordinator before proceeding. When resuming a spec, read the files in its `issues/` folder to find eligible tasks.
+
+For `#<n>` or a GitHub URL, read the public issue and comments. Honor explicit repository names and [legacy references](#existing-execution-tickets). Never turn a local task number into a GitHub lookup.
+
+## Claims and dependencies
+
+Give each task enough context for a fresh session. Here is an example of `.scratch/swimlane-performance/issues/03-limit-work.md`.
+
+```markdown
+# Bound excessive layout work
+
+Parent: ../spec.md
+Blocked by: 01
+Status: ready
+Owner: unassigned
+Branch: unassigned
+
+Use the reproducer from 01 to check the work limit agreed in the spec.
+
+## Acceptance criteria
+
+- [ ] Excessive work stops with a diagnostic.
+- [ ] Tests cover both sides of the limit.
+- [ ] Ordinary diagrams keep their output.
+```
+
+When a skill asks for a `ready-for-agent` label on a local spec or task, skip the GitHub label. Initialize new implementation tasks with `Status: ready`.
+
+One coordinator per feature owns claims and status changes. When working alone, you are the coordinator.
+
+1. Read `Blocked by` as comma-separated numbers in the same folder, or `none`. Stop on duplicate numbers, missing blockers or cycles. A task is eligible only when it is `ready`, unassigned and every blocker is `done`.
+2. Record `Owner`, `Branch` and `Status: claimed` before dispatch. Pass the absolute task path to the worker. Ignored files do not follow a branch into another worktree. Independent tasks may run in parallel.
+3. Set `Status: in progress` when work starts and `Status: review` on handoff. Return failed reviews to `in progress`. Mark a task `done` only after checks pass, review is complete and the change is integrated. Recheck blockers after each integration.
+4. On restart, read the same files and check the worker, worktree and branch against the integration branch. Resume live work. Before releasing an abandoned claim, preserve unfinished changes and check whether the work already landed. Clear the owner and branch when returning a task to `ready`.
+
+## Wayfinding operations
+
+`/wayfinder` keeps notes, decisions and open questions in `map.md`. Give each question a file under `questions/<NN>-<slug>.md` with a `Type` of `research`, `prototype`, `grilling` or `task`. Use the same eligibility and claim rules within `questions/`, omitting the branch for work without code. Take the first eligible question in map order. To resolve it, record the answer in the file, link to it from the map and set `Status: done`. Carry the answers into `spec.md` before splitting the implementation into tasks.
+
+## Delivery
+
+Open a draft PR against `develop` in `mermaid-js/mermaid` (D885). Include the problem, acceptance criteria and evidence so anyone can review it without local files. Keep private notes and paths out of commits and PRs. Use `Resolves #<n>` for a public issue the PR fixes, or `Part of #<n>` for partial work. Omit the issue line for internal work without a public issue.
+
+Preserve lasting requirements, design decisions, tests and user documentation in the repository before retiring the local folder after merge. Git ignore rules provide no backup or access control.
+
+## Existing execution tickets
+
+Finish existing specs and tickets in `mermaid-js/mermaid-v13`. Read them with `gh issue view -R mermaid-js/mermaid-v13 <n> --comments` and cite them in full as `mermaid-js/mermaid-v13#<n>`. Close them by hand after merge with a comment linking the PR. Closing keywords do not work across repositories. A bare `#<n>` in an older commit, decision or changelog refers to that repository.
+
+## GitHub conventions
+
+Start v13 titles with `[v13]`. Assign an existing issue to yourself before any other write with `gh issue edit -R mermaid-js/mermaid <n> --add-assignee @me`. Pass `-R` to every `gh` call because a checkout can have several remotes. For `gh api` use `repos/<owner>/<repo>/...`. Substitute `-R mermaid-js/mermaid-v13` for existing execution tickets.
 
 - **Create an issue**: `gh issue create -R mermaid-js/mermaid --title "[v13] ..." --body "..."`. Use a heredoc for multi-line bodies.
 - **Read an issue**: `gh issue view -R mermaid-js/mermaid <number> --json number,title,body,labels,comments`.
 - **List issues**: `gh issue list -R mermaid-js/mermaid --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
-- **Make an issue a sub-issue of a parent**: `gh issue create -R mermaid-js/mermaid --parent <parent> ...`, or `gh issue edit -R mermaid-js/mermaid <parent> --add-sub-issue <child>` afterwards (`gh` 2.94+). Older `gh`: `gh api --method POST repos/mermaid-js/mermaid/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>` (database id, as in **Blocking** below). Without sub-issues, put `Part of #<parent>` at the top of the child body.
 - **Comment on an issue**: `gh issue comment -R mermaid-js/mermaid <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit -R mermaid-js/mermaid <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close -R mermaid-js/mermaid <number> --comment "..."`
-
-Do not rely on `gh` inferring the repo from `git remote -v` here; see the note at the top.
 
 ## Pull requests as a triage surface
 
@@ -32,22 +82,3 @@ When set to `yes`, PRs run through the same labels and states as issues, using t
 - **Comment / label / close**: `gh pr comment -R mermaid-js/mermaid`, `gh pr edit -R mermaid-js/mermaid --add-label`/`--remove-label`, `gh pr close -R mermaid-js/mermaid`.
 
 GitHub shares one number space across issues and PRs, so a bare `#42` may be either: resolve with `gh pr view -R mermaid-js/mermaid 42` and fall back to `gh issue view -R mermaid-js/mermaid 42`.
-
-## When a skill says "publish to the issue tracker"
-
-Create a GitHub issue.
-
-## When a skill says "fetch the relevant ticket"
-
-Read it as in **Read an issue** above.
-
-## Wayfinding operations
-
-Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
-
-- **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. `gh issue create -R mermaid-js/mermaid --label wayfinder:map`.
-- **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
-- **Blocking**: GitHub's **native issue dependencies**, the canonical, UI-visible representation. Add an edge with `gh api --method POST repos/mermaid-js/mermaid/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`, where `<blocker-db-id>` is the blocker's numeric **database id** (`gh api repos/mermaid-js/mermaid/issues/<n> --jq .id`, _not_ the `#number` or `node_id`). GitHub reports `issue_dependencies_summary.blocked_by` (open blockers only, the live gate). Where dependencies aren't available, fall back to a `Blocked by: #<n>, #<n>` line at the top of the child body. A ticket is unblocked when every blocker is closed.
-- **Frontier query**: list the map's open children (`gh issue list -R mermaid-js/mermaid --state open`, scoped to the map's sub-issues / task list), drop any with an open blocker (`issue_dependencies_summary.blocked_by > 0`, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
-- **Claim**: `gh issue edit -R mermaid-js/mermaid <n> --add-assignee @me`, the session's first write.
-- **Resolve**: `gh issue comment -R mermaid-js/mermaid <n> --body "<answer>"`, then `gh issue close -R mermaid-js/mermaid <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
