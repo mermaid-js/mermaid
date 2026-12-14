@@ -58,10 +58,6 @@ flowchart LR
 Use double quotes and backticks "\` text \`" to enclose the markdown text.
 
 ```mermaid-example
----
-config:
-  htmlLabels: false
----
 flowchart LR
     markdown["`This **is** _Markdown_`"]
     newLines["`Line1
@@ -1062,10 +1058,6 @@ metadata (or setting `view: expanded`) keeps the existing behavior.
 The "Markdown Strings" feature enhances flowcharts and mind maps by offering a more versatile string type, which supports text formatting options such as bold and italics, and automatically wraps text within labels.
 
 ```mermaid-example
----
-config:
-  htmlLabels: false
----
 flowchart LR
 subgraph "One"
   a("`The **cat**
