@@ -77,3 +77,30 @@ it('applies override colors to command frames and to their relations', async () 
     '#226622'
   );
 });
+
+it('applies derived frame colours to the names of the matching UI, command and event', async () => {
+  const m = createMermaid();
+  const tints = Array.from({ length: 11 }, () => '#555555');
+  tints[2] = '#bba002';
+  tints[10] = '#bb0010';
+  m.initialize({ theme: 'default', themeVariables: { mainBkg: '#135724', bkgColorArray: tints } });
+  const result = await m.render('frames', source, { format: 'ascii', styled: true });
+  for (const [name, background] of [
+    ['CartScreen', '#135724'],
+    ['AddItem', '#bb0010'],
+    ['ItemChanged', '#bba002'],
+  ] as const) {
+    const row = result.styledRows.find((r) =>
+      r
+        .map((v) => v.text)
+        .join('')
+        .includes(name)
+    )!;
+    expect(
+      row
+        .filter((r) => r.role === 'label' && r.style?.background === background)
+        .map((r) => r.text)
+        .join('')
+    ).toContain(name);
+  }
+});

@@ -91,6 +91,26 @@ export function warnLostLabelStyles(
   }
 }
 
+/** Core tracks derived author values; older structural providers expose their config directly. */
+export function authorColour(
+  ctx: TextRenderContext,
+  name: string | undefined,
+  section?: string
+): string | undefined {
+  const variables: unknown = ctx.config.themeVariables;
+  if (!name || !variables || typeof variables !== 'object') return undefined;
+  if (ctx.theme.authorColor) return ctx.theme.authorColor(name);
+  const values = variables as Readonly<Record<string, unknown>>;
+  const nested = section && values[section];
+  const key = section ? name.slice(section.length) : '';
+  const fallback =
+    nested && typeof nested === 'object'
+      ? (nested as Record<string, unknown>)[key.charAt(0).toLowerCase() + key.slice(1)]
+      : undefined;
+  const value = values[name] ?? fallback;
+  return typeof value === 'string' ? value : undefined;
+}
+
 /** One render's checked author colours and the diagnostic for colours the selected output drops. */
 export class TextColours {
   private readonly dropped = new Set<string | undefined>();
@@ -109,11 +129,7 @@ export class TextColours {
   }
 
   resolved(name: string | undefined): string | undefined {
-    if (name === undefined || !this.ctx.config.themeVariables) return undefined;
-    if (this.ctx.theme.authorColor) return this.ctx.theme.authorColor(name);
-    // A structural Theme provider written before D931 can still supply direct author overrides.
-    const vars = this.ctx.config.themeVariables as Readonly<Record<string, unknown>>;
-    return typeof vars[name] === 'string' ? this.ctx.theme.value(name) : undefined;
+    return authorColour(this.ctx, name);
   }
 
   variable(name: string | undefined, paint?: unknown): string | undefined {

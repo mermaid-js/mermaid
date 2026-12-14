@@ -24,6 +24,7 @@ import {
   FIXTURE_DIAGRAM,
   appEnv,
   assertLoadedOnly,
+  chunkParts,
   FIXTURE_EXTENSION,
   installManifest,
   packageSources,
@@ -313,6 +314,18 @@ describe('assertLoadedOnly and @mermaid-js/shared (D559)', () => {
       chunk('c.js', ['node_modules/@mermaid-js/shared/src/parser/state-lexer.ts']),
     ];
     expect(() => assertLoadedOnly(dist, paths, { diagrams: ['flowchart'] })).not.toThrow();
+  });
+
+  it('identifies an unmapped bundler runtime from the complete chunk module list', () => {
+    const file = 'runtime.js';
+    writeFileSync(join(dist, file), 'const runtime = {}; export { runtime };');
+    const parts = () => chunkParts(dist, '/' + file);
+    expect(parts).toThrow('has no source map');
+    const modules = join(dist, file + '.modules.json');
+    writeFileSync(modules, JSON.stringify(['\0rolldown/runtime.js']));
+    expect(parts()).toEqual(new Set(['app']));
+    writeFileSync(modules, JSON.stringify(['\0rolldown/runtime.js', flowchart]));
+    expect(parts).toThrow('has no source map');
   });
 
   it('refuses shared code when no diagram is allowed', () => {
