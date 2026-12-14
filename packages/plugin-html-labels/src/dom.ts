@@ -186,10 +186,11 @@ function applyIntrinsicSize(img: HTMLImageElement, info: LoadedImage): void {
 // event. Reserve the broken-image icon or a line of alt text during measurement
 // only. An explicit empty alt hides the icon (#9223).
 function measureFailedImage(img: HTMLImageElement): void {
-  if (img.hasAttribute('height') || img.style.height || img.style.minHeight) return;
+  const { style } = img;
+  if (img.hasAttribute('height') || style.height || style.minHeight) return;
   const alt = img.getAttribute('alt');
   if (alt === '') return;
-  img.style.minHeight = alt === null ? '16px' : 'max(16px, 1lh)';
+  style.minHeight = alt ? 'max(16px, 1lh)' : '16px';
 }
 
 function applyImageFromCache(

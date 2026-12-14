@@ -262,11 +262,15 @@ describe('applyCachedIntrinsicSize', () => {
     const decorative = cacheImg({ attrs: { src, alt: '' } });
     const sized = cacheImg({ attrs: { src, height: '12' } });
     const styled = cacheImg({ attrs: { src }, style: { height: '2em' } });
+    const minimum = cacheImg({ attrs: { src }, style: { minHeight: '3em' } });
     const cache = new Map([[src, { loaded: false, naturalWidth: 0, naturalHeight: 0 }]]);
     applyCachedIntrinsicSize(
-      [icon, text, decorative, sized, styled].map((img) => img as unknown as HTMLImageElement),
+      [icon, text, decorative, sized, styled, minimum].map(
+        (img) => img as unknown as HTMLImageElement
+      ),
       cache
     );
+    expect(minimum.style.minHeight).toBe('3em');
     expect(icon.style.minHeight).toBe('16px');
     expect(text.style.minHeight).toBe('max(16px, 1lh)');
     for (const img of [decorative, sized, styled]) expect(img.style.minHeight).toBeUndefined();
