@@ -1,0 +1,145 @@
+import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
+import {
+  asciiOptions,
+  Canvas,
+  cellWidth,
+  drawBox,
+  type CellRect,
+  type GlyphSet,
+} from '@mermaid-js/core/ascii';
+import { layoutLabel, Style, type MeasuredLabel } from '@mermaid-js/core/text';
+import { readLabel } from '@mermaid-js/core/text/markdown-warning';
+import { glyphSetOf } from '@mermaid-js/shared/ascii';
+import { chartColor } from '@mermaid-js/shared/ascii/chart';
+import { drawMeasuredLabel, drawOwnedText } from '@mermaid-js/shared/ascii/labels';
+import { domainTitle } from './domains.ts';
+import type { CynefinLayout } from './layout/types.ts';
+import type { CynefinDomainName, CynefinModel } from './model.ts';
+
+interface Domain {
+  name: CynefinDomainName;
+  lines: MeasuredLabel[];
+  width: number;
+  height: number;
+}
+interface Drawing {
+  canvas: Canvas;
+  glyph: GlyphSet;
+  color(name: string): string | undefined;
+}
+function domainsOf(
+  model: CynefinModel,
+  layout: CynefinLayout,
+  ctx: TextRenderContext
+): Map<CynefinDomainName, Domain> {
+  const { maxWidth, charset } = asciiOptions(ctx.config);
+  const target = maxWidth ? Math.max(1, Math.floor((maxWidth - 5) / 2)) : Infinity;
+  const groups = new Map(model.domains.map((d) => [d.name, d.items]));
+  return new Map(
+    layout.labels.map((heading) => {
+      const name = heading.domain;
+      const lines = [heading.text];
+      for (const subtitle of layout.subtitles.filter((s) => s.domain === name)) {
+        const raw = subtitle.text.lines
+          .flat()
+          .map((r) => r.text)
+          .join('');
+        const text = charset === 'ascii' ? raw.replaceAll('→', '->') : raw;
+        lines.push(
+          layoutLabel(text, layout.fonts.subtitle, target, ctx.measurer, {
+            style: Style.Italic,
+            keepWords: true,
+          })
+        );
+      }
+      for (const item of groups.get(name) ?? []) {
+        const raw = item.markdown ? item.label.slice(1, -1) : item.label;
+        const source = readLabel(raw, { markdown: item.markdown }, ctx);
+        lines.push(
+          layoutLabel(source.text, layout.fonts.item, target, ctx.measurer, {
+            ...source,
+            ...(ctx.inline && { inline: ctx.inline }),
+            keepWords: true,
+          })
+        );
+      }
+      const width = lines.reduce((w, s) => Math.max(w, s.width), 0) + 4;
+      const height = lines.reduce((h, s) => h + Math.max(1, s.lines.length), 2);
+      return [name, { name, lines, width, height }];
+    })
+  );
+}
+
+function drawDomain(d: Drawing, domain: Domain, rect: CellRect): void {
+  const { canvas } = d;
+  const background = d.color('cynefin' + domainTitle(domain.name) + 'Bg');
+  const border = d.color('cynefinBoundaryColor');
+  const base: StyledTextRun['style'] = background ? { background } : {};
+  if (canvas.ownership) {
+    for (let y = rect.y + 1; y < rect.y + rect.height - 1; y++)
+      canvas.ownership.mark(rect.x + 1, y, rect.width - 2, { role: 'fill', style: base });
+    canvas.ownership.owner = { role: 'border', ...(border && { style: { foreground: border } }) };
+  }
+  drawBox(canvas, d.glyph, rect);
+  let y = rect.y + 1;
+  for (const [i, line] of domain.lines.entries()) {
+    const x = rect.x + Math.floor((rect.width - line.width) / 2);
+    const foreground = d.color(i === 0 ? 'cynefinLabelColor' : 'cynefinTextColor');
+    y += drawMeasuredLabel(canvas, line, x, y, undefined, {
+      ...base,
+      ...(foreground && { foreground }),
+    });
+  }
+}
+
+function pair(d: Drawing, left: Domain, right: Domain, width: number, y: number): number {
+  const height = Math.max(left.height, right.height);
+  drawDomain(d, left, { x: 0, y, width, height });
+  drawDomain(d, right, { x: width - 1, y, width, height });
+  return y + height - 1;
+}
+function transitions(d: Drawing, model: CynefinModel, layout: CynefinLayout, top: number): void {
+  let row = top;
+  const arrow = d.glyph.name === 'ascii' ? ' -> ' : ' → ';
+  const foreground = d.color('cynefinArrowColor');
+  model.transitions.forEach((t, i) => {
+    const from = domainTitle(t.from),
+      to = domainTitle(t.to);
+    drawOwnedText(d.canvas, 0, row, from, { role: 'label' });
+    drawOwnedText(d.canvas, from.length, row, arrow, {
+      role: 'connector',
+      ...(foreground && { style: { foreground } }),
+    });
+    drawOwnedText(d.canvas, from.length + cellWidth(arrow), row, to, { role: 'label' });
+    const placed = layout.transitions[i]?.label;
+    if (placed)
+      row += drawMeasuredLabel(d.canvas, placed.text, cellWidth(from + arrow + to) + 2, row);
+    else row++;
+  });
+}
+export function ascii(model: CynefinModel, layout: CynefinLayout, ctx: TextRenderContext): string {
+  const d: Drawing = {
+    canvas: new Canvas(0, 0, ctx.styleCells),
+    glyph: glyphSetOf(ctx.config),
+    color: (name) => chartColor(ctx, name, 'cynefin'),
+  };
+  const domains = domainsOf(model, layout, ctx);
+  const middle = domains.get('confusion')!;
+  const width = Math.max(
+    ...layout.quadrants.map((q) => domains.get(q.name)!.width),
+    Math.ceil((middle.width + 1) / 2)
+  );
+  const top = layout.title ? drawMeasuredLabel(d.canvas, layout.title.text, 0, 0) : 0;
+  let y = pair(d, domains.get('complex')!, domains.get('complicated')!, width, top);
+  drawDomain(d, middle, {
+    x: Math.floor((2 * width - 1 - middle.width) / 2),
+    y,
+    width: middle.width,
+    height: middle.height,
+  });
+  y += middle.height - 1;
+  y = pair(d, domains.get('chaotic')!, domains.get('clear')!, width, y);
+  transitions(d, model, layout, y + 1);
+  d.canvas.ownership?.finish(0, 0, []);
+  return d.canvas.toString();
+}

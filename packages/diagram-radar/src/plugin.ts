@@ -12,7 +12,7 @@ import { theme } from './theme/table.ts';
 /**
  * The radar chart plugin (DESIGN §12.1, spec #422): `layoutKind: 'custom'` with its own
  * `RadarLayout`. `parse` takes the whole source; `layout` measures and places everything on
- * v12's canvas; `render` writes the whole `<svg>` document. SVG only (D320).
+ * v12's canvas; `render` writes the whole `<svg>` document. Text output loads separately (D931).
  *
  * `theme` is radar's own table (`theme/table.ts`, D322, D331) over the ten `radar*` variables of
  * `theme/vocabulary.ts`. The registry loads it from the package's `mermaid` manifest (#449);
