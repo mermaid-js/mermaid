@@ -235,7 +235,10 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
   const groupTopY = m.cells ? titleBand : headerTopY - cols.groupHeaderHeight;
   const rowsStartY = headerTopY + cols.headerHeight + m.firstRowGap;
 
-  const measuredRows = layoutRows(model.statements, cols, fonts, m, ctx, rowsStartY);
+  const measuredRows = layoutRows(model.statements, cols, fonts, m, ctx, {
+    startY: rowsStartY,
+    emptyAfter: compatibility?.emptyAfter,
+  });
   const coreRightEdge =
     !m.cells && cols.columns.length > 0
       ? measureCoreRightEdge(

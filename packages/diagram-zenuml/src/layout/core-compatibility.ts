@@ -3,6 +3,8 @@
  * model. The original AST and diagnostic ranges remain those of the parser.
  */
 import { LimitError } from '@mermaid-js/core/limits';
+import { lex } from '../parser/lexer.ts';
+import { T } from '../parser/tokens.ts';
 import {
   IMPLICIT_STARTER,
   type ZenumlLateAlias,
@@ -15,10 +17,30 @@ import {
 interface Projection {
   readonly model: ZenumlModel;
   readonly source: ReadonlyMap<string, string>;
+  readonly emptyAfter: ReadonlyMap<string, number>;
+}
+
+// Core's expr grammar has no postfix indexing. This projection covers its
+// recoverable numeric-index form and an optional following bare call. Richer
+// operator, call, and block tails keep Mermaid's parsed meaning.
+const NUMERIC_INDEX =
+  /^([\p{L}_][\p{L}\p{N}_]*)\s*\[\s*[0-9]+\s*\](?:\s*,\s*(\[[a-z_][a-z0-9_-]*\]\s*)?([\p{L}_][\p{L}\p{N}_]*))?$/iu;
+
+function numericIndex(stmt: ZenumlSyncMessage): RegExpExecArray | null {
+  if (stmt.assignee || stmt.hasBlock || stmt.from === stmt.to || !stmt.args || !stmt.method) {
+    return null;
+  }
+  const match = NUMERIC_INDEX.exec(stmt.args);
+  if (!match) return null;
+  for (const name of [match[1], match[3]]) {
+    if (name !== undefined && lex(name, 0, []).kind[0] !== T.Ident) return null;
+  }
+  return match;
 }
 
 export function projectCoreCompatibility(model: ZenumlModel, maxEdges: number): Projection {
   const source = new Map<string, string>();
+  const emptyAfter = new Map<string, number>();
   const removed = new Set<string>();
   const used = new Set<string>();
   const priorDeclarations = new Map<string, ZenumlParticipant | undefined>();
@@ -48,6 +70,34 @@ export function projectCoreCompatibility(model: ZenumlModel, maxEdges: number): 
     };
   }
 
+  function splitNumericIndex(
+    original: ZenumlSyncMessage,
+    match: RegExpExecArray,
+    owner?: string
+  ): ZenumlStatement[] {
+    const { args: _, ...target } = original;
+    const [, variable, shortcode, trailing] = match;
+    const method = original.ast + ':core-method';
+    const name = original.ast + ':core-index-name';
+    source.set(method, original.ast);
+    source.set(name, original.ast);
+    // The failed statement, opening bracket and numeric tail each leave an
+    // empty StatContext. Core's EmptyStatementVM still consumes one row margin.
+    emptyAfter.set(name, 3);
+    const result: ZenumlStatement[] = [
+      { ...target, method: '' },
+      selfCall(method, original.method + '(', owner),
+      selfCall(name, variable!, owner),
+    ];
+    if (trailing !== undefined) {
+      const tail = original.ast + ':core-index-tail';
+      source.set(tail, original.ast);
+      const prefix = shortcode ? shortcode.trimEnd() + ' ' : '';
+      result.push(selfCall(tail, prefix + trailing, owner));
+    }
+    return result;
+  }
+
   function projectStatement(stmt: ZenumlStatement, owner?: string): ZenumlStatement[] {
     const recoveredCreation = model.coreRecovery?.creationLabels[stmt.ast];
     if (stmt.kind === 'create' && recoveredCreation !== undefined) {
@@ -65,6 +115,8 @@ export function projectCoreCompatibility(model: ZenumlModel, maxEdges: number): 
       used.add(stmt.to);
       edges++;
     }
+    const index = stmt.kind === 'sync' ? numericIndex(stmt) : null;
+    if (stmt.kind === 'sync' && index) return splitNumericIndex(stmt, index, owner);
     if (stmt.kind === 'sync' || stmt.kind === 'create') {
       return [{ ...stmt, statements: project(stmt.statements, stmt.to) }];
     }
@@ -134,5 +186,5 @@ export function projectCoreCompatibility(model: ZenumlModel, maxEdges: number): 
     }
     return [p];
   });
-  return { model: { ...model, statements, participants, hasImplicitStarter }, source };
+  return { model: { ...model, statements, participants, hasImplicitStarter }, source, emptyAfter };
 }

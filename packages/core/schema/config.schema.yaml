@@ -6834,8 +6834,9 @@ $defs:
           since: 13.0.0
           reason: >-
             A quoted ref tail and a late alias render as separate calls. A bare constructor
-            with a leading emoji shortcode renders as a self call. The default draws all
-            of these forms according to Mermaid's ZenUML syntax.
+            with a leading emoji shortcode renders as a self call. This option also recovers
+            simple numeric indexing in call arguments as Core does. The default draws these
+            forms according to Mermaid's ZenUML syntax.
       markdownAlwaysOn:
         $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
         x-mermaid:

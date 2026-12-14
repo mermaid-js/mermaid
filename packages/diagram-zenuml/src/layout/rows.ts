@@ -95,6 +95,11 @@ const CORE_TRY_SECTION_LABEL = 20;
 const CORE_FRAGMENT_BOTTOM = 11;
 const CORE_OCCURRENCE_BORDER_BOTTOM = 2;
 
+interface RowPlacement {
+  readonly startY: number;
+  readonly emptyAfter?: ReadonlyMap<string, number>;
+}
+
 class RowWalker {
   readonly messages: MessageLayout[] = [];
   readonly activations: ActivationLayout[] = [];
@@ -120,16 +125,19 @@ class RowWalker {
     private readonly fonts: ZenumlFonts,
     private readonly m: ZenumlMetrics,
     private readonly ctx: ZenumlLayoutContext,
-    startY: number,
-    statements: readonly ZenumlStatement[]
+    statements: readonly ZenumlStatement[],
+    placement: RowPlacement
   ) {
-    this.y = startY;
+    this.y = placement.startY;
     this.core = m.cells
       ? undefined
-      : layoutCoreVertical(statements, (stmt) =>
-          stmt.comment
-            ? Math.max(1, measureCoreComment(stmt.comment, fonts.bold, ctx).lines.length) * 20
-            : 0
+      : layoutCoreVertical(
+          statements,
+          (stmt) =>
+            stmt.comment
+              ? Math.max(1, measureCoreComment(stmt.comment, fonts.bold, ctx).lines.length) * 20
+              : 0,
+          placement.emptyAfter
         );
     this.debt = this.core ? computeReturnDebt(this.core.rows, 16) : new Map();
     this.coreFrames = this.core ? measureCoreFrames(statements, cols) : undefined;
@@ -1230,9 +1238,9 @@ export function layoutRows(
   fonts: ZenumlFonts,
   m: ZenumlMetrics,
   ctx: ZenumlLayoutContext,
-  startY: number
+  placement: RowPlacement
 ): RowLayoutResult {
-  const walker = new RowWalker(cols, fonts, m, ctx, startY, statements);
+  const walker = new RowWalker(cols, fonts, m, ctx, statements, placement);
   walker.walk(statements);
   return {
     messages: walker.messages,

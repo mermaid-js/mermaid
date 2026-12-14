@@ -377,6 +377,42 @@ A->B: hi`,
     expect(layout.bounds.width).toBe(272);
   });
 
+  it.each(['[rocket] launch', 'done'])(
+    'preserves the Core recovery rows before the argument %s',
+    async (argument) => {
+      const source = `zenuml\nA.run(items[0], ${argument})`;
+      const { layout: normal } = await runLayout(source);
+      const { layout } = await runLayout(source, {
+        config: { zenuml: { coreCompatibility: true } },
+      });
+      expect(normal.messages).toHaveLength(1);
+      expect(layout.messages.map((message) => message.label)).toEqual([
+        '',
+        'run(',
+        'items',
+        argument,
+      ]);
+      expect(layout.messages.map((message) => message.sequenceBadge?.text)).toEqual([
+        '1',
+        '2',
+        '3',
+        '7',
+      ]);
+      expect(layout.bounds.height).toBe(453);
+    }
+  );
+
+  it('retains a following statement after recovering a numeric index', async () => {
+    const source = 'zenuml\nA.run(items[7])\nB.ok()';
+    const { layout } = await runLayout(source, { config: { zenuml: { coreCompatibility: true } } });
+    expect(layout.messages.map((message) => [message.label, message.sequenceBadge?.text])).toEqual([
+      ['', '1'],
+      ['run(', '2'],
+      ['items', '3'],
+      ['ok()', '7'],
+    ]);
+  });
+
   it('uses the Core icon band across the built-in light themes', async () => {
     const src = `zenuml
       @Actor User

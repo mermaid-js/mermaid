@@ -39,6 +39,7 @@ interface Placement {
   readonly byAst: Map<string, CoreRow>;
   readonly creationTops: Map<string, number>;
   readonly measureComment: (stmt: ZenumlStatement) => number;
+  readonly emptyAfter?: ReadonlyMap<string, number>;
 }
 
 export function coreMessageHeight(kind: 'sync' | 'async', isSelf: boolean): number {
@@ -54,9 +55,10 @@ function layoutBlock(
   if (!statements.length) return block.top;
   let cursor = block.top + STATEMENT_MARGIN;
   const prefix = block.prefix ? block.prefix + '.' : '';
+  let skipped = 0;
   for (const [index, stmt] of statements.entries()) {
     if (block.parallel && index !== 0) cursor += 1;
-    const number = prefix + ((block.offset ?? 0) + index + 1);
+    const number = prefix + ((block.offset ?? 0) + index + skipped + 1);
     const isSelf =
       'from' in stmt &&
       stmt.from === stmt.to &&
@@ -93,7 +95,9 @@ function layoutBlock(
     };
     layout.rows[insertion] = row;
     layout.byAst.set(stmt.ast, row);
-    cursor += height + STATEMENT_MARGIN;
+    const empty = layout.emptyAfter?.get(stmt.ast) ?? 0;
+    skipped += empty;
+    cursor += height + STATEMENT_MARGIN + empty * (STATEMENT_MARGIN + (block.parallel ? 1 : 0));
   }
   return cursor;
 }
@@ -158,6 +162,7 @@ function measureFragment(
       layout
     );
     offset += section.statements.length;
+    for (const stat of section.statements) offset += layout.emptyAfter?.get(stat.ast) ?? 0;
   }
   return cursor - block.top + FRAGMENT_BOTTOM + FRAGMENT_BORDER;
 }
@@ -194,9 +199,16 @@ function measureStatement(
 
 export function layoutCoreVertical(
   statements: readonly ZenumlStatement[],
-  measureComment: Placement['measureComment']
+  measureComment: Placement['measureComment'],
+  emptyAfter?: Placement['emptyAfter']
 ): Placement & { totalHeight: number } {
-  const layout: Placement = { rows: [], byAst: new Map(), creationTops: new Map(), measureComment };
+  const layout: Placement = {
+    rows: [],
+    byAst: new Map(),
+    creationTops: new Map(),
+    measureComment,
+    emptyAfter,
+  };
   const totalHeight = layoutBlock(
     statements,
     { top: 56, depth: 0, prefix: '', insideOccurrence: false },
