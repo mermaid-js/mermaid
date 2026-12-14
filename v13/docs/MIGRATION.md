@@ -2931,7 +2931,7 @@ wardley-node--<anchor|component|pipeline-component>` holding the strategy overla
 | Strategy overlays (`#666`, `#ccc`, `#eee` with a `#000` stroke), market circles and (de)accelerators (`white`) | Kept as v12's literals in every theme | D426 |
 | `themeVariables.wardley.*` (nested only) and the flat `wardleyEvolutionColor` | Each key is also the flat variable `wardley<Key>` (`wardleyAxisColor`, … `wardleyAnnotationFill`); the nested key still works, the flat name wins when both are set, and `wardleyEvolutionColor` still feeds `wardleyEvolutionStroke` | D335, D540 |
 | `look: neo`, hand-drawn and the redux and neo themes: the classic drawing | The same shapes: wardley differs between families by colour only, with no gradient, shadow or hand-drawn outline | D227, D301 |
-| `format: 'ascii'` | Throws `UnsupportedFormatError`: wardley has no text output | D320 |
+| `format: 'ascii'` | Draws the map in cells with keyed positions and links | D931 |
 
 ## XY chart
 

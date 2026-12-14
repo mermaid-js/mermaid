@@ -59,11 +59,22 @@ export class ChartGrid {
 }
 
 /** Only an author's explicit literal overrides the terminal/editor palette. */
-export function chartColor(ctx: TextRenderContext, name: string): string | undefined {
+export function chartColor(
+  ctx: TextRenderContext,
+  name: string,
+  section?: string
+): string | undefined {
   const variables: unknown = ctx.config.themeVariables;
   if (!variables || typeof variables !== 'object') return undefined;
-  const given = (variables as Readonly<Record<string, unknown>>)[name];
-  return typeof given === 'string' && parseColor(given) ? given : undefined;
+  const values = variables as Readonly<Record<string, unknown>>;
+  const nested = section && values[section];
+  const key = section ? name.slice(section.length) : '';
+  const fallback =
+    nested && typeof nested === 'object'
+      ? (nested as Record<string, unknown>)[key.charAt(0).toLowerCase() + key.slice(1)]
+      : undefined;
+  const value = values[name] ?? fallback;
+  return typeof value === 'string' && parseColor(value) ? value : undefined;
 }
 
 /** One common linear scale, with a dot for positive amounts smaller than a printable cell. */
