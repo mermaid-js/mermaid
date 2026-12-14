@@ -24,7 +24,8 @@ it('draws a reserved ZenUML icon only on an opted-in API with a registered host 
   });
   expect(normal.svg).not.toContain('#123456');
   expect(optedIn.svg).toContain('#123456');
-  expect(normal.svg.match(/viewBox="[^"]+"/)?.[0]).toBe(optedIn.svg.match(/viewBox="[^"]+"/)?.[0]);
+  const viewBox = /viewBox="[^"]+"/u;
+  expect(viewBox.exec(normal.svg)?.[0]).toBe(viewBox.exec(optedIn.svg)?.[0]);
   expect(optedIn.warnings).toEqual([]);
   assertInert(optedIn.svg);
 });
