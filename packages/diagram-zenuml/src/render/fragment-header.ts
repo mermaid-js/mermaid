@@ -8,7 +8,7 @@ import {
 } from '@mermaid-js/core/svg';
 import { resolveEmoji } from '../emoji.ts';
 import type { FragmentLayout, FragmentSectionLayout } from '../layout/types.ts';
-import { drawFragmentIcon } from './fragment-icons.ts';
+import { drawFragmentIcon } from '../icons/fragment.ts';
 import type { ZenumlPaints } from './paint.ts';
 
 const HEADER_HEIGHT = 25;

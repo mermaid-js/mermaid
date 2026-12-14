@@ -35,6 +35,7 @@ export { ALLOWED_ATTRS, ALLOWED_TAGS, SVG_NS } from './allowlist.ts';
 export { esc, num } from './escape.ts';
 export {
   checkedPathData,
+  iconArtworkTransform,
   pathBuilder,
   rotate,
   scale,

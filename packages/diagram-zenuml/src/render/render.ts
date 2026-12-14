@@ -30,7 +30,7 @@ import { drawParticipantSymbol } from './symbols.ts';
 /** Minimal render context slice required by `renderZenuml`. */
 export type ZenumlRenderContext = Pick<
   RenderContext,
-  'config' | 'theme' | 'warn' | 'idPrefix' | 'version' | 'units' | 'icon'
+  'config' | 'theme' | 'warn' | 'idPrefix' | 'version' | 'units' | 'icon' | 'iconPacks'
 >;
 
 interface Scene {
@@ -310,8 +310,9 @@ function drawParticipants(scene: Scene, created: boolean): void {
       'data-ast': p.isImplicitStarter ? undefined : p.ast,
     });
     const icon = ctx.config.zenuml?.hostIcons ? ctx.icon : undefined;
+    const artwork = ctx.config.zenuml?.hostIcons ? ctx.iconPacks?.get('zenuml') : undefined;
     const hostIconGradients = ctx.config.zenuml?.hostIconGradients;
-    const participant = { w, p, paint, m, warn: ctx.warn, icon, hostIconGradients };
+    const participant = { w, p, paint, m, warn: ctx.warn, icon, artwork, hostIconGradients };
     drawParticipantSymbol({ ...participant, y: p.topY }, 'top');
     if (layout.mirrorActors && !p.isImplicitStarter) {
       drawParticipantSymbol({ w, p, y: p.bottomY, paint, m, warn: ctx.warn }, 'bottom');
