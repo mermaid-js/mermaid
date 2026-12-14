@@ -8,6 +8,7 @@
  * charset (R-ASCII-6). It never crops: the API adds `ASCII_TOO_WIDE` when the drawing is wider
  * than `ascii.maxWidth` (R-ASCII-8).
  */
+import type { TextRenderContext } from '@mermaid-js/core';
 import {
   ascii as asciiGlyphs,
   asciiOptions,
@@ -37,6 +38,7 @@ export interface AgentflowAsciiContext extends AgentflowRenderContext {
   readonly title?: string;
   /** The parse's AST: its statement ids (`style:1`, `accTitle:1`, …) join the drop warnings. */
   readonly ast?: AstNode;
+  readonly styleCells?: TextRenderContext['styleCells'];
 }
 
 /**
@@ -70,7 +72,8 @@ export function ascii(
   const options = asciiOptions(ctx.config);
   const glyphs = options.charset === 'ascii' ? asciiGlyphs : unicode;
   const { routes, unresolved } = repairRoutes(prepared.graph, laid);
-  for (const w of asciiWarnings(model, prepared, ctx.config, ctx.ast)) ctx.warn(w);
+  for (const w of asciiWarnings(model, prepared, ctx.config, ctx.ast, Boolean(ctx.styleCells)))
+    ctx.warn(w);
   // D78: a stretch no lane was found for stays as snapped; say which edges cross or share.
   const ast = new Map(prepared.edges.map((e) => [e.id, e.edge.ast]));
   const routeWarning: AsciiRouteWarning | undefined = asciiRoute(

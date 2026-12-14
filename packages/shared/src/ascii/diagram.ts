@@ -85,6 +85,9 @@ export function drawLineCells(
   intoTarget: Dir,
   line: { readonly dotted?: Stroke | undefined; readonly weight?: 1 | 2 } = {}
 ): void {
+  const owners = canvas.ownership;
+  const automatic = owners && owners.owner === owners.defaultOwner;
+  if (automatic) owners.owner = { role: 'connector' };
   const { dotted, weight = 1 } = line;
   const last = cells.length - 1;
   cells.forEach((c, i) => {
@@ -99,6 +102,7 @@ export function drawLineCells(
     if (dotted && arms === (armOf(UP, weight) | armOf(DOWN, weight))) glyph = dotted.v;
     if (glyph) canvas.draw(c.x, c.y, glyph);
   });
+  if (automatic) owners.owner = owners.defaultOwner;
 }
 
 /**

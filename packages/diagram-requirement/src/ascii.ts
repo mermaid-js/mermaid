@@ -7,6 +7,7 @@
  * boxes and `stepped` routes on the grid (D77, D78); `ascii` repairs the routes and draws the
  * boxes, lines, marks and labels through core's text-grid kit.
  */
+import type { TextRenderContext } from '@mermaid-js/core';
 import {
   ascii as asciiGlyphs,
   asciiOptions,
@@ -36,6 +37,7 @@ export interface RequirementAsciiContext extends RequirementRenderContext {
   readonly title?: string;
   /** The parse's AST: its statement ids (`style:1`, `accTitle:1`, …) join the drop warnings. */
   readonly ast?: AstNode;
+  readonly styleCells?: TextRenderContext['styleCells'];
 }
 
 /** Each charset's glyphs and marks (D438), the one place that tells the two apart. */
@@ -80,7 +82,8 @@ export function ascii(
   const { routes, unresolved } = repairRoutes(prepared.graph, laid);
   // The curve config sets (D733): `requirement.curve`, else `curve`. Text lines are always square.
   const curve = ctx.config.requirement?.curve ?? ctx.config.curve;
-  for (const w of asciiWarnings(model, prepared, ctx.ast, curve)) ctx.warn(w);
+  for (const w of asciiWarnings(model, prepared, ctx.ast, curve, Boolean(ctx.styleCells)))
+    ctx.warn(w);
   // D78: a stretch no lane was found for stays as snapped; say which relations cross or share.
   const routeWarning: AsciiRouteWarning | undefined = asciiRoute(unresolved, 'relations');
   if (routeWarning) ctx.warn(routeWarning);

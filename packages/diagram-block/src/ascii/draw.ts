@@ -1,3 +1,4 @@
+import type { TextRenderContext } from '@mermaid-js/core';
 // Draws the block text grid (D449): composite frames outermost first with their label on the
 // top border (`┌─ Group ─┐`), leaf boxes in their shape's text form, block arrows as boxes with
 // an arrowhead on each pointing side, then the edges as stepped lines (`route.ts`) with tees
@@ -109,6 +110,7 @@ function titleOf(r: CellRect, title: string): { x: number; width: number } | und
 }
 
 export interface BlockDrawOptions {
+  readonly styleCells?: TextRenderContext['styleCells'];
   readonly glyphs: GlyphSet;
   readonly spacing: TextSpacing;
   readonly maxWidth?: number;
@@ -368,7 +370,7 @@ export function drawBlock(model: BlockModel, options: BlockDrawOptions): BlockDr
   const A = margin(model.edges.length);
   const sc: Scene = {
     glyphs,
-    canvas: new Canvas(),
+    canvas: new Canvas(0, 0, options.styleCells),
     board: new Board(grid.width + 2 * A, grid.height + 2 * A),
     grid,
     rects: grid.boxes.map((b) => shift(b.rect, A)),
@@ -386,6 +388,7 @@ export function drawBlock(model: BlockModel, options: BlockDrawOptions): BlockDr
   }
 
   const { text, top, left } = trimmed(sc.canvas);
+  sc.canvas.ownership?.finish(left, top, []);
   const back = (p: Point): Point => ({ x: p.x - A, y: p.y - A });
   const routes = new Map<AstId, Route>(
     routed.map(({ edge, route: r }) => [edge.ast, { ...r, cells: r.cells.map(back) }])

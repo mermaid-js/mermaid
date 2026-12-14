@@ -51,7 +51,8 @@ export function asciiWarnings(
   model: KanbanModel,
   layout: KanbanLayout,
   ctx: Omit<LinkContext, 'warn'>,
-  ast?: AstNode
+  ast?: AstNode,
+  styledOutput = false
 ): AsciiWarning[] {
   // As the SVG root: a blank value writes no `<title>` or `<desc>`, so drops nothing.
   const acc = model.accTitle.trim() !== '' || model.accDescr.trim() !== '';
@@ -71,7 +72,8 @@ export function asciiWarnings(
     const drawn = drawnAs.get(item.ast);
     if (!drawn) continue;
     if (cls(item.classes) !== '') dropped.add('style', item.ast);
-    if (drawn.labels.some((l) => emphasised(l?.text))) dropped.add('emphasis', item.ast);
+    if (!styledOutput && drawn.labels.some((l) => emphasised(l?.text)))
+      dropped.add('emphasis', item.ast);
     // As `drawCard`: a drawn ticket whose URL passes the check is a link.
     if (drawn.ticket && ticketUrl(item.ticket, linkCtx)) dropped.add('link', item.ast);
     if (item.icon !== undefined && item.icon.trim() !== '') dropped.add('icon', item.ast);

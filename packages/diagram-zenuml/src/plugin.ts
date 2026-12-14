@@ -16,7 +16,7 @@ import { theme } from './theme/table.ts';
  */
 export const zenuml = {
   id: 'zenuml',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   detector: (text: string): boolean => detectZenuml(text),
   parse: (text: string, ctx: DiagramParseContext): ZenumlParseResult => {

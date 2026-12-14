@@ -9,7 +9,7 @@ import { asciiWarnings, type AsciiWarning } from './warnings.ts';
 
 /** What the hook reads of core's `TextRenderContext`. */
 export type BlockAsciiContext = Pick<TextRenderContext, 'config' | 'warn'> &
-  Partial<Pick<TextRenderContext, 'ast' | 'inline'>>;
+  Partial<Pick<TextRenderContext, 'ast' | 'inline' | 'styleCells'>>;
 
 /** The drawing and the grid it was drawn from (the conformance specs read the grid). */
 export function drawBlockText(
@@ -22,6 +22,7 @@ export function drawBlockText(
     spacing: BLOCK_TEXT_METRICS.spacing[padding],
     ...(maxWidth !== undefined ? { maxWidth } : {}),
     ...(ctx.inline ? { inline: ctx.inline } : {}),
+    styleCells: ctx.styleCells,
     labels: ctx,
   });
   const labels = { labels: ctx, ...(ctx.inline ? { inline: ctx.inline } : {}) };

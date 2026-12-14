@@ -16,7 +16,10 @@ import {
 } from '@mermaid-js/core/ascii';
 import type { LabelWriter } from './graph.ts';
 
+import type { CheckedStyle } from '@mermaid-js/core/svg';
+
 interface BlockView {
+  readonly style?: CheckedStyle | undefined;
   readonly label: MeasuredLabel;
   readonly embedText?: EmbeddedText | undefined;
   readonly fold?: { readonly label?: MeasuredLabel | undefined } | undefined;
@@ -49,7 +52,7 @@ export function drawBlock(
   drawBox(canvas, glyphs, r);
   let top = r.y + 1;
   if (n.label.width > 0) {
-    write(canvas, n.label, r.x + 1, top, r.width - 2);
+    write(canvas, n.label, r.x + 1, top, r.width - 2, n.style);
     top += n.label.lines.length;
     const right = r.x + r.width - 1;
     for (let x = r.x + 1; x < right; x++) canvas.set(x, top, glyphs.solid.h);
@@ -81,10 +84,10 @@ export function drawFolded(
   const rows = n.label.lines.length;
   // The padding rows go above the title and below the type.
   const top = r.y + Math.floor((r.height - rows - 2) / 2);
-  write(canvas, n.label, r.x + 1, top, r.width - 2);
+  write(canvas, n.label, r.x + 1, top, r.width - 2, n.style);
   const divider = top + rows;
   for (let x = r.x + 1; x < right; x++) canvas.set(x, divider, glyphs.dotted.h);
   canvas.set(r.x, divider, glyphFor(armOf(UP, 1) | armOf(DOWN, 1) | armOf(RIGHT, 1), glyphs)!);
   canvas.set(right, divider, glyphFor(armOf(UP, 1) | armOf(DOWN, 1) | armOf(LEFT, 1), glyphs)!);
-  write(canvas, type, r.x + 1, divider + 1, r.width - 2);
+  write(canvas, type, r.x + 1, divider + 1, r.width - 2, n.style);
 }

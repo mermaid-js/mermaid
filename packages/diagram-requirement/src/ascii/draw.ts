@@ -4,6 +4,9 @@
 // the name above a divider and the body lines below it, a tee where a line leaves a box, the
 // `contains` mark at the source (`⊕`, `(+)` in ascii: {@link RequirementGlyphs}), the arrowhead
 // at the target, and the front-matter title on the first line.
+import type { TextRenderContext } from '@mermaid-js/core';
+import { writeCentred } from '@mermaid-js/shared/ascii/styled-graph';
+import { boxOwnership, ownerFor, labelOwnership } from '@mermaid-js/shared/ascii/styles';
 import {
   Canvas,
   cellWidth,
@@ -19,12 +22,12 @@ import {
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
 import type { LayoutModel, Point, Side } from '@mermaid-js/core/layout';
-import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { BoxView, RelationView, RequirementPrepared } from '../layout/prepare.ts';
 import {
   cellRect,
   cellsOf,
   cut,
+  drawEdgeLabels,
   drawLineCells,
   drawRule,
   finish,
@@ -45,20 +48,6 @@ export interface RequirementGlyphs {
   readonly contains: string;
   /** Whether a tee joins what the border already has there (the unicode box glyphs do). */
   readonly joins: boolean;
-}
-
-/** Writes a label's lines centred in a `width`-cell-wide block from (x, y). */
-function writeCentred(
-  canvas: Canvas,
-  label: MeasuredLabel,
-  x: number,
-  y: number,
-  width: number
-): void {
-  label.lines.forEach((_, i) => {
-    const w = label.widths[i] ?? 0;
-    drawText(canvas, x + Math.floor((width - w) / 2), y + i, textOf(label, i));
-  });
 }
 
 interface End {
@@ -114,6 +103,7 @@ function drawBoxView(
   r: CellRect,
   mark: string
 ): void {
+  boxOwnership(canvas, view.style, r);
   drawBox(canvas, glyphs, r);
   if (view.divider !== undefined) {
     drawRule(canvas, glyphs, r, r.y + view.divider);
@@ -121,13 +111,29 @@ function drawBoxView(
   for (const line of view.lines) {
     if (line.align === 'center') {
       writeCentred(canvas, line.label, r.x + 1, r.y + line.y, r.width - 2);
+      labelOwnership(canvas, line.label, r.x + 1, r.y + line.y, r.width - 2, {
+        style: view.style,
+        centerLines: true,
+      });
       continue;
     }
     line.label.lines.forEach((_, i) => {
       const text = textOf(line.label, i);
       const most = line.cuts?.[i];
       const shown = most === undefined ? text : cut(text, most, mark);
-      drawText(canvas, r.x + line.x, r.y + line.y + i, shown);
+      const x = r.x + line.x;
+      const y = r.y + line.y + i;
+      drawText(canvas, x, y, shown);
+      if (canvas.ownership) {
+        let col = x;
+        const end = x + cellWidth(shown);
+        for (const run of line.label.lines[i]!) {
+          const width = Math.min(cellWidth(run.text), end - col);
+          if (width <= 0) break;
+          canvas.ownership.mark(col, y, width, ownerFor('label', view.style, run.style));
+          col += width;
+        }
+      }
     });
   }
 }
@@ -138,7 +144,7 @@ export interface DrawOptions {
   /** `ascii.maxWidth`: a longer title wraps to it (or to the drawing, when that is wider). */
   readonly maxWidth?: number;
   /** The render context, for the title's label rule and warning (#1406). */
-  readonly ctx?: MarkdownWarningContext;
+  readonly ctx?: MarkdownWarningContext & Pick<TextRenderContext, 'styleCells'>;
 }
 
 /**
@@ -152,9 +158,10 @@ export function drawRequirement(
   marks: RequirementGlyphs,
   options: DrawOptions
 ): string {
-  const canvas = new Canvas();
+  const canvas = new Canvas(0, 0, options.ctx?.styleCells);
   const glyphs = marks.set;
 
+  if (canvas.ownership) canvas.ownership.owner = { role: 'connector' };
   const ends: End[] = [];
   for (const r of prepared.relations) {
     const placed = layout.edges.get(r.id);
@@ -163,21 +170,17 @@ export function drawRequirement(
     drawLine(canvas, glyphs, r, route, placed.ports, ends);
   }
 
-  for (const r of prepared.relations) {
-    const at = layout.edges.get(r.id)?.label;
-    if (!at || r.label.width === 0) continue;
-    const box = cellRect({ ...at, width: r.label.width, height: Math.max(r.label.height, 1) });
-    // The patch around the text is the relation's own (repair keeps other lines out of it).
-    for (let y = box.y; y < box.y + box.height; y++)
-      for (let x = box.x - 1; x <= box.x + box.width; x++) canvas.set(x, y, ' ');
-    writeCentred(canvas, r.label, box.x, box.y, box.width);
-  }
+  drawEdgeLabels(canvas, prepared.relations, layout, (target, label, x, y, width) => {
+    writeCentred(target, label, x, y, width);
+    labelOwnership(target, label, x, y, width, { centerLines: true });
+  });
 
   for (const view of prepared.boxes) {
     const box = layout.nodes.get(view.id);
     if (box) drawBoxView(canvas, glyphs, view, cellRect(box), marks.ellipsis);
   }
 
+  if (canvas.ownership) canvas.ownership.owner = { role: 'connector' };
   for (const end of ends) {
     if (end.source) {
       tee(canvas, marks.set.tee, marks.joins, end);
