@@ -2,27 +2,8 @@ import { useEventListener, useMutationObserver, useResizeObserver } from '@vueus
 import { getScrollOffset, onContentUpdated } from 'vitepress';
 import { nextTick, onBeforeUnmount, shallowRef } from 'vue';
 
-function placeMarker(container: HTMLElement) {
-  const marker = container.querySelector<HTMLElement>('.VPDocAsideOutline .outline-marker');
-  const active = container.querySelector<HTMLElement>('.VPDocAsideOutline .outline-link.active');
-  const parent = marker?.parentElement;
-  if (!marker || !active || !parent) return;
-  const style = getComputedStyle(active);
-  const y =
-    active.getBoundingClientRect().top -
-    parent.getBoundingClientRect().top -
-    parent.clientTop +
-    parseFloat(style.paddingTop);
-  marker.style.setProperty('--outline-marker-y', `${y}px`);
-  marker.style.setProperty('--outline-marker-height', style.lineHeight);
-  if (!marker.hasAttribute('data-placed')) {
-    requestAnimationFrame(() => marker.setAttribute('data-placed', ''));
-  }
-}
-
 export function useOutlineNavigation() {
   const outlineContainer = shallowRef<HTMLElement | null>(null);
-  const outlineList = shallowRef<HTMLElement | null>(null);
   const articleContainer = shallowRef<HTMLElement | null>(null);
   const targetHeading = shallowRef<HTMLElement | null>(null);
   let previousActive: Element | null = null;
@@ -30,7 +11,6 @@ export function useOutlineNavigation() {
   const revealOutline = () => {
     const container = outlineContainer.value;
     if (!container) return;
-    placeMarker(container);
     const active = container.querySelector('.outline-link.active');
     if (previousActive === active) return;
     previousActive = active;
@@ -48,10 +28,6 @@ export function useOutlineNavigation() {
     attributes: true,
     attributeFilter: ['class'],
     subtree: true,
-  });
-
-  useResizeObserver(outlineList, () => {
-    if (outlineContainer.value) placeMarker(outlineContainer.value);
   });
 
   const release = () => {
@@ -89,8 +65,6 @@ export function useOutlineNavigation() {
     await nextTick();
     previousActive = null;
     outlineContainer.value = document.querySelector<HTMLElement>('.VPDoc .aside-container');
-    outlineList.value =
-      outlineContainer.value?.querySelector<HTMLElement>('.VPDocAsideOutline nav') ?? null;
     if (outlineContainer.value) {
       outlineContainer.value.scrollTop = 0;
       revealOutline();
@@ -102,7 +76,6 @@ export function useOutlineNavigation() {
   useEventListener(['wheel', 'touchstart', 'pointerdown', 'keydown'], release, { passive: true });
   onBeforeUnmount(() => {
     outlineContainer.value = null;
-    outlineList.value = null;
     release();
   });
 }

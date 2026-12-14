@@ -247,25 +247,16 @@ html.dark .VPSidebarItem.is-active > .item > .link {
   padding-bottom: 0;
 }
 
-/* The stock marker assumes fixed-height rows. outlineNavigation.ts moves it to
-   the first line of the active link, even when subsections expand or titles wrap. */
+/* Match the marker to the taller outline rows below. */
 .VPDocAsideOutline .outline-marker {
-  top: 0 !important;
-  height: var(--outline-marker-height, 0);
+  font-size: 14px;
+  height: 1.45em;
   border-radius: 1px;
-  transform: translateY(var(--outline-marker-y, 0));
-  transition: none;
-}
-
-.VPDocAsideOutline .outline-marker[data-placed] {
-  transition:
-    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.25s;
+  translate: 0 -1px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .VPDocAsideOutline .outline-marker[data-placed] {
+  .VPDocAsideOutline .outline-marker {
     transition: none;
   }
 }
