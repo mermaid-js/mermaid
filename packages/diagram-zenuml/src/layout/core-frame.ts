@@ -33,7 +33,7 @@ function collectFrame(
   for (const stmt of statements) {
     if ('from' in stmt) {
       touch(stmt.from);
-      touch(stmt.to);
+      if (stmt.kind !== 'return' || stmt.explicitArrow) touch(stmt.to);
     }
     if ('statements' in stmt) {
       const child = collectFrame(stmt.statements, index, frames, stmt.to);

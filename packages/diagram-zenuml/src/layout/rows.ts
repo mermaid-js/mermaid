@@ -422,6 +422,8 @@ class RowWalker {
     sequenceNumber: number | undefined
   ): MessageLayout {
     const sequenceBadge = this.measureSequenceBadge(coords, opts.kind, opts.returnOrdinal);
+    const coreReturnBottomPad =
+      opts.kind === 'return' && !opts.implicitReturn && this.row?.height === 0 ? 45.5 : undefined;
     const msg: MessageLayout = {
       kind: opts.kind,
       ast: opts.ast,
@@ -431,6 +433,7 @@ class RowWalker {
       toX: coords.toX,
       y: coords.y,
       ...(coords.coreSelfTop === undefined ? {} : { coreSelfTop: coords.coreSelfTop }),
+      ...(coreReturnBottomPad === undefined ? {} : { coreReturnBottomPad }),
       ...(coords.selfLoop ? { selfLoop: coords.selfLoop } : {}),
       label: opts.label,
       labelBox,

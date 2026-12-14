@@ -90,6 +90,18 @@ describe('renderZenuml', () => {
     expect(res.svg).toMatch(/class="zenuml-actor-label"[^>]+>Store<\/text>/);
   });
 
+  it('preserves Core author contrast and the two stereotype baselines', async () => {
+    const res = await renderZenumlForTest('zenuml\n<<svc>> Api #112233');
+    expect(res.svg).toMatch(/class="zenuml-actor-meta"[^>]+y="73.75"[^>]+fill="#fff"/);
+    expect(res.svg).toMatch(/class="zenuml-actor-label"[^>]+fill="#fff"[^>]+y="89.75"/);
+  });
+
+  it('paints the self-return icon at full scale in the message text color', async () => {
+    const res = await renderZenumlForTest('zenuml\nreturn value');
+    expect(res.svg).toMatch(/scale\(0.0234375,0.0234375\)/);
+    expect(res.svg).toMatch(/class="return-icon" fill="var\(--_zmt\)"/);
+  });
+
   it('draws exactly one box for the implicit starter', async () => {
     const res = await renderZenumlForTest('zenuml\nA.m()');
     const boxes = res.svg.match(/class="zenuml-actor-box"/g);

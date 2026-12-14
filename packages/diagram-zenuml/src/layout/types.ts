@@ -75,6 +75,7 @@ export interface MessageLayout {
   readonly y: number;
   /** Core's self-call element starts above its visible arrow. */
   readonly coreSelfTop?: number;
+  readonly coreReturnBottomPad?: number;
   readonly selfLoop?: SelfLoopLayout;
   readonly label: string;
   readonly labelBox: MeasuredLabel;

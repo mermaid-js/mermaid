@@ -68,13 +68,20 @@ export function coreContextWidth(
   const right = last.centerX + (last.slotWidth ?? last.width) / 2;
   let extra = 0;
 
-  function visit(rows: readonly ZenumlStatement[]): void {
+  function visit(rows: readonly ZenumlStatement[], creationOwner?: string): void {
     for (const stmt of rows) {
       if (stmt.kind === 'fragment') {
-        for (const section of stmt.sections) visit(section.statements);
+        for (const section of stmt.sections) visit(section.statements, creationOwner);
       }
-      if ('statements' in stmt) visit(stmt.statements);
-      if (!('from' in stmt) || stmt.from !== stmt.to) continue;
+      if ('statements' in stmt) {
+        visit(stmt.statements, stmt.kind === 'create' ? stmt.to : undefined);
+      }
+      if (!('from' in stmt)) continue;
+      // Core's width collector uses the newly created instance as the owner
+      // of a keyword return inside its constructor, even when the SVG points elsewhere.
+      const constructorReturn =
+        stmt.kind === 'return' && !stmt.explicitArrow && stmt.from === creationOwner;
+      if (stmt.from !== stmt.to && !constructorReturn) continue;
       if (stmt.kind === 'sync' && stmt.targetsVirtualStarter) continue;
       const col = cols.byId.get(stmt.from);
       if (!col) continue;
@@ -93,9 +100,7 @@ function selfSignature(stmt: Extract<ZenumlStatement, { readonly from: string }>
   const label =
     stmt.kind === 'create' ? formatCreateLabel(stmt, false) : formatSyncLabel(stmt, false);
   // Match MessageCollector's width-only prefix. The real SVG label omits it.
-  return stmt.assignee === undefined
-    ? label
-    : `${stmt.assigneeType ?? ''}${stmt.assignee}= = ${label}`;
+  return stmt.assignee === undefined ? label : `${stmt.assignee} = ${label}`;
 }
 
 /** Applies the Core SVG post-passes in their original order. Coordinates share one origin. */

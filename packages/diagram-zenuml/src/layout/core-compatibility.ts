@@ -2,7 +2,7 @@
  * Bridges documented Mermaid syntax to the equivalent ZenUML Core drawing
  * model. The original AST and diagnostic ranges remain those of the parser.
  */
-import { LimitError } from '@mermaid-js/core/limits';
+import { LimitError, type Limits } from '@mermaid-js/core/limits';
 import { lex } from '../parser/lexer.ts';
 import { T } from '../parser/tokens.ts';
 import {
@@ -38,7 +38,35 @@ function numericIndex(stmt: ZenumlSyncMessage): RegExpExecArray | null {
   return match;
 }
 
-export function projectCoreCompatibility(model: ZenumlModel, maxEdges: number): Projection {
+function addLeadingType(model: ZenumlModel, participants: ZenumlParticipant[]): void {
+  // Core's header accepts a bare participant before the first assignment.
+  // A leading type name is consumed there only before the diagram body starts.
+  const first = model.statements[0];
+  if (!model.starter && first && 'assigneeType' in first && first.assigneeType) {
+    const type = first.assigneeType;
+    if (!participants.some((p) => p.id === type)) {
+      const target = participants.findIndex((p) => !p.explicit);
+      participants.splice(target < 0 ? participants.length : target, 0, {
+        id: type,
+        label: type,
+        kind: 'participant',
+        explicit: true,
+        ast: first.ast,
+      });
+    }
+  }
+}
+
+function checkProjectedLimit(name: 'maxEdges' | 'maxNodes', limit: number, actual: number): void {
+  if (actual <= limit) return;
+  const item = name === 'maxEdges' ? 'message' : 'participant';
+  throw new LimitError(name, limit, actual, `Core compatibility exceeds the ${item} limit.`);
+}
+
+export function projectCoreCompatibility(
+  model: ZenumlModel,
+  limits: Pick<Limits, 'maxEdges' | 'maxNodes'>
+): Projection {
   const source = new Map<string, string>();
   const emptyAfter = new Map<string, number>();
   const removed = new Set<string>();
@@ -164,14 +192,7 @@ export function projectCoreCompatibility(model: ZenumlModel, maxEdges: number): 
   }
 
   const statements = project(model.statements);
-  if (edges > maxEdges) {
-    throw new LimitError(
-      'maxEdges',
-      maxEdges,
-      edges,
-      'Core compatibility exceeds the message limit.'
-    );
-  }
+  checkProjectedLimit('maxEdges', limits.maxEdges, edges);
   const participants = model.participants.flatMap((p): ZenumlParticipant[] => {
     if (priorDeclarations.has(p.id)) {
       const prior = priorDeclarations.get(p.id);
@@ -186,5 +207,7 @@ export function projectCoreCompatibility(model: ZenumlModel, maxEdges: number): 
     }
     return [p];
   });
+  addLeadingType(model, participants);
+  checkProjectedLimit('maxNodes', limits.maxNodes, participants.length);
   return { model: { ...model, statements, participants, hasImplicitStarter }, source, emptyAfter };
 }

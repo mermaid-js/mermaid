@@ -3,12 +3,13 @@
  * Branches only on `glyphBand > 0` (from `zenumlGlyphBand`), never on theme name or `look`.
  */
 import type { RenderContext } from '@mermaid-js/core';
+import { parseColor } from '@mermaid-js/core/theme';
 import {
   checkStyle,
+  checkCssColor,
   pathBuilder,
   translate,
   type Attrs,
-  type Paint,
   type PathData,
   type SvgWriter,
 } from '@mermaid-js/core/svg';
@@ -29,14 +30,22 @@ export interface ParticipantSymbolScene {
 const FIGURE_STROKE = 1;
 const STACK_OFFSET = 5;
 
-function boxFill(s: ParticipantSymbolScene): Paint {
-  return resolveAuthorColor(s.p.color, s.p.ast, s.paint.actor.fill, s.warn);
+function participantPaint(s: ParticipantSymbolScene): ZenumlPaints {
+  if (s.p.color === undefined) return s.paint;
+  const { actor } = s.paint;
+  const fill = resolveAuthorColor(s.p.color, s.p.ast, actor.fill, s.warn);
+  const rgb = fill === actor.fill ? undefined : parseColor(s.p.color);
+  if (!rgb) return { ...s.paint, actor: { ...actor, fill } };
+  // Core Color.ts uses perceived brightness, ignoring alpha, for an authored fill.
+  const [r, g, b] = rgb;
+  const text = checkCssColor(r * 299 + g * 587 + b * 114 > 128_000 ? '#000' : '#fff');
+  return { ...s.paint, actor: { ...actor, fill, text: text ?? actor.text } };
 }
 
 function boxAttrs(s: ParticipantSymbolScene): Attrs {
   return {
     class: 'zenuml-actor-box',
-    fill: boxFill(s),
+    fill: s.paint.actor.fill,
     stroke: s.paint.actor.stroke,
     'stroke-width': s.paint.actor.strokeWidth,
   };
@@ -44,7 +53,7 @@ function boxAttrs(s: ParticipantSymbolScene): Attrs {
 
 function figureAttrs(s: ParticipantSymbolScene): Attrs {
   return {
-    fill: boxFill(s),
+    fill: s.paint.actor.fill,
     stroke: s.paint.actor.stroke,
     'stroke-width': FIGURE_STROKE,
   };
@@ -361,7 +370,11 @@ const EMOJI_FONT = checkStyle([
 ]).text['font-family'];
 
 /** The label and emoji have separate font baselines in Core's participant row. */
-function drawPlainParticipantLabel(s: ParticipantSymbolScene, text: string): void {
+function drawPlainParticipantLabel(
+  s: ParticipantSymbolScene,
+  text: string,
+  stereotype?: string
+): void {
   const { w, p, y, paint } = s;
   const baseline = y + p.height / 2 - 0.25;
   const width = p.labelWidth ?? p.labelBox.width;
@@ -386,6 +399,23 @@ function drawPlainParticipantLabel(s: ParticipantSymbolScene, text: string): voi
     w.text(p.emoji);
     w.close();
   }
+  if (stereotype) {
+    w.open(
+      'text',
+      {
+        class: 'zenuml-actor-meta',
+        'data-id': p.id,
+        x: hasIcon ? labelX + width / 2 : p.centerX,
+        y: baseline - 8,
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+        fill: paint.actor.text,
+      },
+      'full'
+    );
+    w.text(stereotype);
+    w.close();
+  }
   w.open(
     'text',
     {
@@ -393,7 +423,7 @@ function drawPlainParticipantLabel(s: ParticipantSymbolScene, text: string): voi
       'data-id': p.id,
       fill: paint.actor.text,
       x: labelX,
-      y: baseline,
+      y: baseline + (stereotype ? 8 : 0),
       ...(p.id.includes(':') && p.labelWidth !== undefined
         ? { textLength: p.labelWidth, lengthAdjust: 'spacing' as const }
         : {}),
@@ -404,6 +434,12 @@ function drawPlainParticipantLabel(s: ParticipantSymbolScene, text: string): voi
   );
   w.text(text);
   w.close();
+}
+
+function plainLabel(box: LabelItem['box'] | undefined): string | undefined {
+  const line = box?.lines[0];
+  if (box?.lines.length !== 1 || line?.length !== 1 || line[0]?.style) return undefined;
+  return line[0]?.text;
 }
 
 function drawParticipantLabels(s: ParticipantSymbolScene): void {
@@ -419,16 +455,16 @@ function drawParticipantLabels(s: ParticipantSymbolScene): void {
     items.reduce((sum, item) => sum + item.box.height, 0) +
     (items.length - 1) * m.participantLineGap;
 
-  const line = items.length === 1 ? p.labelBox.lines[0] : undefined;
+  const stereotype = plainLabel(p.stereotypeBox);
+  const plain = !p.badgeBox && (!p.stereotypeBox || (stereotype !== undefined && !p.emoji));
+  const label = plain ? plainLabel(p.labelBox) : undefined;
   if (
     (p.kind === 'starter' ||
       p.kind === 'participant' ||
       (GLYPH_KINDS.has(p.kind) && glyphBandHeight(s) === 24)) &&
-    line?.length === 1 &&
-    !line[0]?.style &&
-    p.labelBox.lines.length === 1
+    label !== undefined
   ) {
-    drawPlainParticipantLabel(s, line[0]?.text ?? '');
+    drawPlainParticipantLabel(s, label, stereotype);
     return;
   }
 
@@ -446,9 +482,10 @@ function drawParticipantLabels(s: ParticipantSymbolScene): void {
 
 /** Draws a participant shape and its stacked labels (`@Annotator`, `<<stereotype>>`, name). */
 export function drawParticipantSymbol(
-  scene: ParticipantSymbolScene,
+  input: ParticipantSymbolScene,
   position: 'top' | 'bottom'
 ): void {
+  const scene = { ...input, paint: participantPaint(input) };
   const { w, p } = scene;
   w.open('g', {
     class: `zenuml-participant-box zenuml-participant-${position} zenuml-kind-${p.kind}`,

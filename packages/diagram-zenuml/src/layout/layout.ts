@@ -218,7 +218,7 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
   const m = zenumlMetrics(ctx.units, ctx.config.zenuml, ctx.theme);
   const compatibility =
     !m.cells && ctx.config.zenuml?.coreCompatibility
-      ? projectCoreCompatibility(parsed, ctx.limits?.maxEdges ?? DEFAULT_LIMITS.maxEdges)
+      ? projectCoreCompatibility(parsed, ctx.limits ?? DEFAULT_LIMITS)
       : undefined;
   const model = compatibility?.model ?? parsed;
   const fonts = zenumlFonts(ctx);
@@ -356,7 +356,10 @@ function coreDiagramHeight(rows: ReturnType<typeof layoutRows>): number {
     occurrenceBottom = Math.max(occurrenceBottom, act.rect.y + act.rect.height - 34);
   for (const msg of rows.messages) {
     if (msg.kind === 'return')
-      returnBottom = Math.max(returnBottom, msg.y - 34 + (msg.implicitReturn ? 46 : 44.5));
+      returnBottom = Math.max(
+        returnBottom,
+        msg.y - 34 + (msg.coreReturnBottomPad ?? (msg.implicitReturn ? 46 : 44.5))
+      );
     else if (msg.kind === 'create') otherBottom = Math.max(otherBottom, msg.y + 40 - 34);
     else otherBottom = Math.max(otherBottom, (msg.selfLoop?.bottom ?? msg.y) - 34);
   }

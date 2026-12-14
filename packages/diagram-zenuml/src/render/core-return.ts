@@ -24,10 +24,12 @@ export function renderCoreSelfReturn(w: SvgWriter, r: MessageLayout, paint: Zenu
   const iconY = r.y - 12;
   const labelX = iconX + iconSize + iconMargin;
   const labelY = r.y - 1;
-  w.open('g', { transform: transforms(translate(iconX, iconY), scale(iconSize / 512)) });
+  const factor = iconSize / 512;
+  w.open('g', {
+    transform: transforms(translate(iconX, iconY, 'full'), scale(factor, factor, 'full')),
+  });
   for (const data of returnPaths) {
-    const d = checkedPathData(data);
-    if (d !== undefined) w.leaf('path', { d, class: 'return-icon', fill: paint.message.line });
+    w.leaf('path', { d: checkedPathData(data), class: 'return-icon', fill: paint.message.text });
   }
   w.close();
   w.open(

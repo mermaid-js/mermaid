@@ -369,7 +369,7 @@ A->B: hi`,
       measurer: {
         ...tableMeasurer,
         width(text, font, spacing) {
-          return text === 'result= = work' ? 100 : tableMeasurer.width(text, font, spacing);
+          return text === 'result = work' ? 100 : tableMeasurer.width(text, font, spacing);
         },
       },
     });
@@ -410,6 +410,21 @@ A->B: hi`,
       ['run(', '2'],
       ['items', '3'],
       ['ok()', '7'],
+    ]);
+  });
+
+  it('includes a leading assignment type as a participant only in Core mode', async () => {
+    const source = 'zenuml\nFirst\nReceipt result = Payment.charge()\nAfter later = Payment.more()';
+    const { layout } = await runLayout(source, { config: { zenuml: { coreCompatibility: true } } });
+    expect(layout.participants.map(({ id }) => id)).toEqual([
+      IMPLICIT_STARTER,
+      'First',
+      'Receipt',
+      'Payment',
+    ]);
+    expect(parseZenuml(source).model.participants.map(({ id }) => id)).toEqual([
+      'First',
+      'Payment',
     ]);
   });
 

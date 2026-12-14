@@ -8081,7 +8081,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "A quoted ref tail and a late alias render as separate calls. A bare constructor with a leading emoji shortcode renders as a self call. This option also recovers simple numeric indexing in call arguments as Core does. The default draws these forms according to Mermaid's ZenUML syntax."
+            "reason": "A quoted ref tail and a late alias render as separate calls. A bare constructor with a leading emoji shortcode renders as a self call. This option also recovers simple numeric indexing in call arguments and treats a leading assignment type as a participant. The default draws these forms according to Mermaid's ZenUML syntax."
           }
         },
         "markdownAlwaysOn": {
