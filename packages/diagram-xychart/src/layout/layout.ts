@@ -29,7 +29,7 @@ import type { Size } from '@mermaid-js/core/layout';
 import type { AstId } from '@mermaid-js/core/parser-kit';
 import type { FontKey } from '@mermaid-js/core/text';
 import { RectUnion } from '@mermaid-js/shared/layout';
-import { clipSegment, type Sides } from '@mermaid-js/shared/layout/segment-clip';
+import type { Sides } from '@mermaid-js/shared/layout/segment-clip';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { ignoreWarning, XYCHART_SECTION, xyChartOptions, type XyChartOptions } from '../config.ts';
 import type { XyChartModel, XyChartPlot } from '../model.ts';
@@ -379,27 +379,65 @@ interface BuiltLinePlot {
 const inSides = (p: Point, s: Sides): boolean =>
   p.x >= s.x0 && p.x <= s.x1 && p.y >= s.y0 && p.y <= s.y1;
 
+/** Whether both ends lie strictly on the same outside of `s`. */
+const triviallyOut = (a: Point, b: Point, s: Sides): boolean =>
+  (a.x < s.x0 && b.x < s.x0) ||
+  (a.x > s.x1 && b.x > s.x1) ||
+  (a.y < s.y0 && b.y < s.y0) ||
+  (a.y > s.y1 && b.y > s.y1);
+
+/**
+ * Other-axis value where segment `(p0, p1) -> (q0, q1)` crosses `edge` on the clipped axis.
+ * Interpolates from whichever end is closer to `edge` and halves deltas to avoid float64
+ * cancellation and overflow for extreme out-of-range coordinates (up to `valueLimit`).
+ */
+function crossAxis(p0: number, p1: number, q0: number, q1: number, edge: number): number {
+  if (p1 === q1 || p0 === q0) return p1;
+  const fromQ = Math.abs(edge - q0) < Math.abs(edge - p0);
+  const t = fromQ
+    ? (edge / 2 - q0 / 2) / (p0 / 2 - q0 / 2)
+    : (edge / 2 - p0 / 2) / (q0 / 2 - p0 / 2);
+  const v = fromQ ? q1 + (p1 - q1) * t : p1 + (q1 - p1) * t;
+  return clamp(v, p1, q1);
+}
+
+/** Moves `p` onto the x-boundary of `s` it violates, along `p -> q`. */
+function clipX(p: Point, q: Point, s: Sides): Point {
+  if (p.x < s.x0) return { x: s.x0, y: crossAxis(p.x, p.y, q.x, q.y, s.x0) };
+  if (p.x > s.x1) return { x: s.x1, y: crossAxis(p.x, p.y, q.x, q.y, s.x1) };
+  return p;
+}
+
+/** Moves `p` onto the y-boundary of `s` it violates, along `p -> q`. */
+function clipY(p: Point, q: Point, s: Sides): Point {
+  if (p.y < s.y0) return { x: crossAxis(p.y, p.x, q.y, q.x, s.y0), y: s.y0 };
+  if (p.y > s.y1) return { x: crossAxis(p.y, p.x, q.y, q.x, s.y1), y: s.y1 };
+  return p;
+}
+
+/** Clips `p` into `s` along `p -> q`, or returns `undefined` when the segment misses `s`. */
+function clipEnd(p: Point, q: Point, s: Sides): Point | undefined {
+  const xClipped = clipX(p, q, s);
+  if (triviallyOut(xClipped, q, s)) return undefined;
+  const yClipped = clipY(xClipped, q, s);
+  if (triviallyOut(yClipped, q, s)) return undefined;
+  return yClipped;
+}
+
 /** Clips one segment `a -> b` to `sides`, returning its endpoints and continuity flags. */
 function clipEdge(
   a: Point,
   b: Point,
   sides: Sides
 ): { start: Point; end: Point; joined: boolean; open: boolean } | undefined {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const part = clipSegment(a, { x: dx, y: dy }, sides);
-  if (!part || part[0] === part[1]) return undefined;
-  const [enter, leave] = part;
-  const at = (t: number): Point => ({
-    x: clamp(a.x + dx * t, sides.x0, sides.x1),
-    y: clamp(a.y + dy * t, sides.y0, sides.y1),
-  });
-  return {
-    start: enter === 0 ? a : at(enter),
-    end: leave === 1 ? b : at(leave),
-    joined: enter === 0,
-    open: leave === 1,
-  };
+  if (inSides(a, sides) && inSides(b, sides)) return { start: a, end: b, joined: true, open: true };
+  if (triviallyOut(a, b, sides)) return undefined;
+  const start = clipEnd(a, b, sides);
+  if (!start) return undefined;
+  const end = clipEnd(b, start, sides);
+  if (!end) return undefined;
+  if (start.x === end.x && start.y === end.y) return undefined;
+  return { start, end, joined: start === a, open: end === b };
 }
 
 /** Clips one contiguous run of defined line points to `sides`. */
@@ -441,7 +479,7 @@ function clipLine(all: readonly (Point | undefined)[], sides: Sides): Point[][] 
 
 /**
  * v12 `LinePlot` (`plot/linePlot.ts`): d3 `line()` through the points, clipped to the plot box
- * (#9283) so out-of-range values keep the canvas size and do not draw over the title or axes.
+ * (D935, #9283) so out-of-range values keep the canvas size and do not draw over the title or axes.
  */
 function linePlot(
   plot: XyChartPlot,

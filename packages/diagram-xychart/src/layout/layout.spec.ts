@@ -371,6 +371,34 @@ describe('layoutXyChart: bars and lines', () => {
     expect(line(labelled).pointLabels.map((t) => t.text)).toEqual(['ok']);
     expect([labelled.bounds.y, labelled.bounds.height]).toEqual([0, 500]);
   });
+
+  it('preserves visible clipped segments for extreme out-of-range values in both directions (D935, #9283)', () => {
+    const hidden = {
+      xAxis: { showLabel: false, showTick: false, showAxisLine: false, showTitle: false },
+      yAxis: { showLabel: false, showTick: false, showAxisLine: false, showTitle: false },
+    };
+    // 1e20 -> 50: previously collapsed because Liang-Barsky `enter` rounded to `1` === `leave`.
+    const entering = lay(
+      'xychart-beta\n  x-axis [a, b]\n  y-axis 0 --> 100\n  line [100000000000000000000, 50]\n',
+      hidden
+    ).layout;
+    const leaving = lay(
+      'xychart-beta\n  x-axis [a, b]\n  y-axis 0 --> 100\n  line [50, 100000000000000000000]\n',
+      hidden
+    ).layout;
+    expect(line(entering).runs).toHaveLength(1);
+    expect(line(leaving).runs).toHaveLength(1);
+    expect(line(entering).path).toMatch(/^M[\d.]+,0L[\d.]+,250$/);
+    expect(line(leaving).path).toMatch(/^M[\d.]+,250L[\d.]+,0$/);
+
+    // Extreme opposite-side crossing (-1e20 -> 1e20): stays visible across the full plot height.
+    const across = lay(
+      'xychart-beta\n  x-axis [a, b]\n  y-axis 0 --> 100\n  line [-100000000000000000000, 100000000000000000000]\n',
+      hidden
+    ).layout;
+    expect(line(across).runs).toHaveLength(1);
+    expect(line(across).path).toMatch(/^M[\d.]+,500L[\d.]+,0$/);
+  });
 });
 
 describe('layoutXyChart: D383, never NaN or Infinity, one warning per kind', () => {

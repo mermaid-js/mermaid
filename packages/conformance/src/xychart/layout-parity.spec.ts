@@ -51,8 +51,8 @@ import type { V12DataLabel, V12Rect } from './v12-data-labels.ts';
  * - `bar held in the plot box` (T3 invariant, a maintainer choice): v12 drew a bar past an end of
  *   the range with a negative size, or out of the plot box; v13 holds it inside. Its data labels
  *   then differ too.
- * - `line clipped to the plot box` (#9283): v12 let a line with values past an axis range leave
- *   the plot box and draw over the title or axes; v13 clips the line geometrically to `plot`.
+ * - `line clipped to the plot box` (D935, #9283): v12 let a line with values past an axis range
+ *   leave the plot box and draw over the title or axes; v13 clips the line geometrically to `plot`.
  * - `D383 label too small`: v12 wrote labels at a size of 0 or less; v13 draws none.
  * - `D383 missing value`, `D385 line break`: the source is not compared (v12 wrote NaN; v12
  *   printed `<br>` and line breaks in one line).
@@ -160,6 +160,12 @@ function spansZero(layout: XyChartLayout): boolean {
 /** Whether diff `d` is a data-label or point-label placement move from D857 collision avoidance. */
 const RE_LABEL_MOVE =
   /^plot\/(?:bar-plot-\d+\/data-labels|line-plot-\d+\/labels)\[\d+\]\.(?:x|y|anchor|baseline):/;
+
+/**
+ * Diff keys on a clipped line plot whose values change from D935 clipping (path commands, path
+ * string, or omitted off-plot point labels). `strokeWidth` stays enforced when a path is drawn.
+ */
+const RE_CLIPPED_LINE_DIFF = /^plot\/line-plot-(\d+)(?:\[\d+\]\.(?:d[.[ ]|path:)|\/labels)/;
 
 /**
  * Whether diff `d` is a bar data-label font size raised by D857 because v12 let a short stub bar
@@ -441,9 +447,16 @@ function compare(items: readonly CorpusItem[], name: string | undefined): Compar
     const zeroBased = spansZero(layout);
     for (const d of differences(v13Shape(layout), v12Shape(drawn, layout.plot))) {
       const bar = /^plot\/bar-plot-(\d+)/.exec(d);
-      const line = /^plot\/line-plot-(\d+)/.exec(d);
+      const clippedLine = RE_CLIPPED_LINE_DIFF.exec(d);
+      const anyLine = /^plot\/line-plot-(\d+)/.exec(d);
+      const fullyClipped =
+        anyLine !== null &&
+        clippedLines.has(Number(anyLine[1])) &&
+        layout.plots.some(
+          (p) => p.kind === 'line' && p.index === Number(anyLine[1]) && p.path === ''
+        );
       if (bar && held.has(Number(bar[1]))) list('bar held in the plot box', item.id);
-      else if (line && clippedLines.has(Number(line[1])))
+      else if ((clippedLine && clippedLines.has(Number(clippedLine[1]))) || fullyClipped)
         list('line clipped to the plot box', item.id);
       else if (bar && zeroBased) list('D857 bars from zero', item.id);
       else if (bar && tooSmall(d, Number(bar[1]), tiny)) list('D383 label too small', item.id);
