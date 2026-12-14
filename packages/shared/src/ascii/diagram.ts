@@ -253,14 +253,17 @@ export function finish(
   maxWidth?: number,
   ctx?: MarkdownWarningContext
 ): string {
-  const body = trimmed(canvas).text;
+  const { text: body, top, left } = trimmed(canvas);
+  let heading: string[] = [];
   const lines = body === '' ? [] : body.split('\n');
   const text = title?.trim();
   if (text) {
     const width = Math.max(0, ...lines.map(cellWidth));
     // Only a width budget wraps it: then to the budget, or to the drawing when that is wider.
-    lines.unshift(...centredTitleLines(titleLines(text, ctx), width, maxWidth));
+    heading = centredTitleLines(titleLines(text, ctx), width, maxWidth);
+    lines.unshift(...heading);
   }
+  canvas.ownership?.finish(left, top, heading);
   return lines.join('\n');
 }
 
