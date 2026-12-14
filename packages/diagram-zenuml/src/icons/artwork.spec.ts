@@ -94,3 +94,57 @@ it('formats only checked transform components', () => {
   pair.join = () => 'unexpected serialized input';
   expect(iconArtworkTransform(pair, 4)).toBe('translate(2 3) rotate(4)');
 });
+
+it('validates paint and stroke properties while preserving their serialization', () => {
+  const w = streamWriter();
+  w.open('svg');
+  const nodes = [
+    {
+      tag: 'path',
+      attrs: {
+        d: 'M0 0H8V8Z',
+        fill: '#123456',
+        stroke: '#abcdef',
+        'stroke-width': '1.25',
+        'fill-rule': 'evenodd',
+        transform: { angle: 45 },
+      },
+    },
+    {
+      tag: 'path',
+      attrs: {
+        d: 'M0 0H8V8Z',
+        fill: 'none',
+        'fill-rule': 'nonzero',
+        transform: { offset: [2, 3] },
+      },
+    },
+  ];
+  const pack = { zenumlArtwork: { sample: { viewBox: [0, 0, 8, 8], nodes } } };
+  const glyph = artworkGlyph(pack, 'sample', 8, w, false, (warning) => {
+    throw Error(warning.message);
+  });
+  expect(glyph).toBeDefined();
+  if (glyph) writeFragment(w, glyph);
+  w.close();
+  expect(w.finish()).toContain(
+    'fill="#123456" stroke="#abcdef" stroke-width="1.25" fill-rule="evenodd" transform="rotate(45)"'
+  );
+});
+
+it.each([
+  { 'stroke-width': false },
+  { 'stroke-width': 'var(--stroke-width)' },
+  { 'fill-rule': 'inherit' },
+  { transform: { offset: [0] } },
+  { transform: 'rotate(45)' },
+])('rejects invalid geometry and paint values', (attrs) => {
+  const w = streamWriter();
+  const nodes = [{ tag: 'path', attrs: { d: 'M0 0Z', ...attrs } }];
+  const pack = { zenumlArtwork: { sample: { viewBox: [0, 0, 8, 8], nodes } } };
+  const notices: string[] = [];
+  expect(
+    artworkGlyph(pack, 'sample', 8, w, false, (warning) => notices.push(warning.code))
+  ).toBeUndefined();
+  expect(notices).toEqual(['ICON_NOT_RENDERED']);
+});
