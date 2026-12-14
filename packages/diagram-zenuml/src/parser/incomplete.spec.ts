@@ -126,7 +126,7 @@ describe('half-typed lines', () => {
     '%s diagnoses a missing opening brace without dropping the following statements',
     (header) => {
       const { model, diagnostics } = parse(`${header}\nIgnored->Audit: keep\nB.go()\n}`);
-      expect(diagnostics.filter((d) => d.severity === 'error').map((d) => d.message)).toContain(
+      expect(diagnostics.filter((d) => d.severity === 'warning').map((d) => d.message)).toContain(
         'Expected `{` to open a block, got `Ignored`.'
       );
       expect(model.statements).toEqual(
@@ -140,19 +140,11 @@ describe('half-typed lines', () => {
 
   it('rejects an apparent block whose first bare identifier would otherwise disappear', () => {
     const body = 'try\nIgnored\nB.go()\n}';
-    expect(bySeverity(body, 'error').length).toBeGreaterThan(0);
+    expect(bySeverity(body, 'warning')).toContain(ZENUML_INCOMPLETE);
   });
 
   // ZenUML rejects these too, so they stay errors.
-  it.each([
-    'try',
-    'try {} catch',
-    'try {} finally',
-    'if',
-    'if\nA.c()',
-    '@Return',
-    'A->B: x\n@reply',
-  ])('%j stays an error', (body) => {
+  it.each(['if', 'if\nA.c()', '@Return', 'A->B: x\n@reply'])('%j stays an error', (body) => {
     expect(bySeverity(body, 'error')).not.toEqual([]);
   });
 });
@@ -170,4 +162,18 @@ it('recovers the exact group color span and retains the group and following mess
     const start = source.indexOf(color) + 'zenuml\n'.length;
     expect(warning?.range).toEqual({ start, end: start + color.length });
   }
+});
+
+it('recovers unsupported nested groups without consuming the following declarations or message', () => {
+  const { model, diagnostics } = parse(`group Outer #abc {
+ group Inner #def {
+ A
+ }
+ B
+}
+A->B: Hello`);
+  expect(diagnostics.map((d) => d.severity)).toEqual(['warning']);
+  expect(model.groups.map((g) => [g.label, g.participants])).toEqual([['Inner', ['A']]]);
+  expect(model.participants.map((p) => p.id)).toEqual(['A', 'B']);
+  expect(model.statements).toMatchObject([{ kind: 'async', from: 'A', to: 'B', label: 'Hello' }]);
 });

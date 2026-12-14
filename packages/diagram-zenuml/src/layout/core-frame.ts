@@ -1,0 +1,106 @@
+// From ZenUML Core src/parser/FrameBuilder.ts and src/positioning/FrameBorder.ts.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+import type { ZenumlStatement } from '../model.ts';
+import type { ColumnLayoutResult } from './columns.ts';
+
+interface Frame {
+  readonly ast: string;
+  readonly left: number;
+  readonly right: number;
+  readonly children: Frame[];
+}
+interface Scope {
+  readonly left: number;
+  readonly right: number;
+  readonly frames: Frame[];
+}
+const FRAGMENT_PADDING = 10;
+
+function collectFrame(
+  statements: readonly ZenumlStatement[],
+  index: ReadonlyMap<string, number>,
+  frames: Frame[]
+): Scope {
+  let left = Infinity;
+  let right = -Infinity;
+  const touch = (id: string) => {
+    const v = index.get(id);
+    if (v === undefined) return;
+    left = Math.min(left, v);
+    right = Math.max(right, v);
+  };
+  for (const stmt of statements) {
+    if ('from' in stmt) {
+      touch(stmt.from);
+      touch(stmt.to);
+    }
+    if ('statements' in stmt) {
+      const child = collectFrame(stmt.statements, index, frames);
+      left = Math.min(left, child.left);
+      right = Math.max(right, child.right);
+      continue;
+    }
+    if (stmt.kind !== 'fragment' && stmt.kind !== 'ref') continue;
+    const children: Frame[] = [];
+    const own =
+      stmt.kind === 'ref'
+        ? stmt.participants.reduce(
+            (r, id) => {
+              const i = index.get(id);
+              return i === undefined
+                ? r
+                : { left: Math.min(i, r.left), right: Math.max(i, r.right) };
+            },
+            { left: Infinity, right: -Infinity }
+          )
+        : collectFrame(
+            stmt.sections.flatMap((s) => s.statements),
+            index,
+            children
+          );
+    frames.push({ ast: stmt.ast, left: own.left, right: own.right, children });
+    left = Math.min(left, own.left);
+    right = Math.max(right, own.right);
+  }
+  return { left, right, frames };
+}
+
+function longestPath(frame: Frame, edge: 'left' | 'right'): number {
+  let depth = 0;
+  for (const child of frame.children) {
+    if (child[edge] === frame[edge]) depth = Math.max(depth, longestPath(child, edge));
+  }
+  return depth + 1;
+}
+
+export function measureCoreFrames(
+  statements: readonly ZenumlStatement[],
+  cols: ColumnLayoutResult
+): { frames: ReadonlyMap<string, { x1: number; x2: number }>; left: number; right: number } {
+  const roots = collectFrame(statements, cols.indexOf, []).frames;
+  const frames = new Map<string, { x1: number; x2: number }>();
+  let left = 0;
+  let right = 0;
+  const pending = [...roots];
+  while (pending.length) {
+    const frame = pending.pop()!;
+    const l = cols.columns[frame.left];
+    const r = cols.columns[frame.right];
+    if (l && r) {
+      const spanLeft = l.centerX - (l.slotWidth ?? l.width) / 2;
+      const spanRight = r.centerX + (r.slotWidth ?? r.width) / 2;
+      const borderLeft = longestPath(frame, 'left') * FRAGMENT_PADDING;
+      const borderRight = longestPath(frame, 'right') * FRAGMENT_PADDING;
+      frames.set(frame.ast, {
+        x1: spanLeft - borderLeft,
+        x2: Math.max(spanRight, spanLeft + 100) + borderRight,
+      });
+      if (roots.includes(frame)) {
+        left = Math.max(left, borderLeft);
+        right = Math.max(right, borderRight);
+      }
+    }
+    pending.push(...frame.children);
+  }
+  return { frames, left, right };
+}

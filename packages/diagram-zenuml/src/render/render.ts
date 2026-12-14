@@ -1,3 +1,4 @@
+/* eslint-disable no-nested-ternary -- Preserve the separate cell layout while porting the pixel layout. */
 /**
  * ZenUML SVG renderer (`SvgWriter`, DESIGN §7).
  * Paints the frame first, then the diagram layers from the background to the foreground.
@@ -401,7 +402,7 @@ export function renderZenuml(
 
   drawFrame(scene);
   drawTitle(scene);
-  w.open('g', { class: 'zenuml-content', transform: translate(-layout.bounds.x, 0) });
+  w.open('g', { class: 'zenuml-content', transform: translate(-layout.bounds.x, 0, 'full') });
   drawGroups(scene);
   drawLifelines(scene);
   drawParticipants(scene, false);

@@ -85,6 +85,8 @@ export interface ZenumlSyncMessage {
   readonly assignee?: string;
   readonly assigneeType?: string;
   readonly comment?: string;
+  /** True when the source contains an explicit body, including an empty block. */
+  readonly hasBlock?: boolean;
   readonly statements: readonly ZenumlStatement[];
 }
 
@@ -106,6 +108,8 @@ export interface ZenumlCreateMessage {
   readonly assignee?: string;
   readonly assigneeType?: string;
   readonly comment?: string;
+  /** True when the source contains an explicit body, including an empty block. */
+  readonly hasBlock?: boolean;
   readonly statements: readonly ZenumlStatement[];
 }
 

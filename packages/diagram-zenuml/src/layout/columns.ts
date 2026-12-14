@@ -20,12 +20,13 @@ import {
   formatCreateLabel,
   formatSyncLabel,
   half,
+  coreTextWidth,
   measureText,
   snap,
   type ZenumlFonts,
   type ZenumlLayoutContext,
 } from './measure.ts';
-import { emojiGlyph } from '../emoji.ts';
+import { emojiGlyph, resolveEmoji } from '../emoji.ts';
 import type { ZenumlMetrics } from './metrics.ts';
 import { solveSpanPositions, type SpanConstraint } from './span-positions.ts';
 
@@ -215,14 +216,14 @@ function measureParticipant(
     !m.cells && p.kind === 'participant' && !p.stereotype && !p.annotator && p.emoji !== undefined
       ? emojiGlyph(p.emoji)
       : undefined;
-  const labelWidth = ctx.measurer.width(p.label.trim(), fonts.bold, 0);
+  const labelWidth = coreTextWidth(resolveEmoji(p.label), fonts.bold, ctx, 'svg');
   const coreShape = !m.cells && p.width === undefined && m.glyphBand === 0 && !labels.badgeBox;
   const measurement = {
     textWidth: labelWidth,
     icon: iconWidth > 0,
     emoji: emoji !== undefined,
     ...(labels.stereotypeBox
-      ? { stereotypeWidth: ctx.measurer.width(`«${p.stereotype}»`, fonts.bold, 0) }
+      ? { stereotypeWidth: coreTextWidth(`«${p.stereotype}»`, fonts.bold, ctx, 'svg') }
       : {}),
   };
   const width = coreShape
@@ -263,8 +264,9 @@ interface SpanDemand {
 }
 
 function messageDemandWidth(label: string, fonts: ZenumlFonts, ctx: ZenumlLayoutContext): number {
-  const measured = measureText(label, fonts.main, ctx).width;
-  return ctx.units.id === 'cell' ? measured : Math.round(measured);
+  return ctx.units.id === 'cell'
+    ? measureText(label, fonts.main, ctx).width
+    : coreTextWidth(resolveEmoji(label), fonts.main, ctx, 'column-gap');
 }
 
 function pushCallDemands(

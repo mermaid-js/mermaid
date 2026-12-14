@@ -1,3 +1,4 @@
+/* eslint-disable complexity, no-nested-ternary -- Preserve the separate cell layout while porting the pixel layout. */
 /**
  * Custom layout engine for ZenUML sequence diagrams (`layoutKind: 'custom'`).
  * Produces a plain-data {@link ZenumlLayout} in either `px` (SVG) or `cell` (ASCII) units.
@@ -229,7 +230,14 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
   const rows = layoutRows(model.statements, cols, fonts, m, ctx, rowsStartY);
 
   const hasContent = cols.columns.length > 0 || model.statements.length > 0;
-  const lifelineEnd = m.cells ? rows.endY : rows.endY + (model.statements.length > 0 ? 39.5 : 0);
+  const coreHeight =
+    rows.coreHeight === undefined || !hasContent ? undefined : coreDiagramHeight(rows);
+  const lifelineEnd =
+    coreHeight === undefined
+      ? m.cells
+        ? rows.endY
+        : rows.endY + (model.statements.length > 0 ? 39.5 : 0)
+      : coreHeight + 46;
   const lifelineBottomY = hasContent
     ? snap(Math.max(lifelineEnd, headerTopY + cols.headerHeight + m.footerGapY), m.cells)
     : m.emptyHeight;
@@ -238,7 +246,8 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
   const maxFooterH = m.mirrorActors
     ? participants.reduce((acc, p) => (p.isImplicitStarter ? acc : Math.max(acc, p.height)), 0)
     : 0;
-  const groupBottomY = lifelineBottomY + maxFooterH + m.groupPadBottom;
+  const groupBottomY =
+    coreHeight === undefined ? lifelineBottomY + maxFooterH + m.groupPadBottom : coreHeight + 47;
   const groups = buildGroups(cols, participants, groupTopY, groupBottomY, m);
 
   const rawExtent = computeContentExtent(participants, groups, rows, m.mirrorActors);
@@ -268,7 +277,7 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
 
   const finalRect = finiteRect(rawExtent, m.emptyWidth, m.emptyHeight);
 
-  const bounds: Rect = {
+  let bounds: Rect = {
     x: Math.floor(finalRect.x - m.diagramMarginX),
     y: m.cells ? Math.floor(finalRect.y - m.diagramMarginY) : 0,
     width: Math.max(
@@ -283,6 +292,9 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
     ),
   };
 
+  if (coreHeight !== undefined && cols.columns.length && !m.mirrorActors) {
+    bounds = coreFrameBounds(cols, rows, coreHeight, bounds);
+  }
   return {
     units,
     participants,
@@ -296,5 +308,60 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
     ...(title !== undefined ? { title } : {}),
     mirrorActors: m.mirrorActors,
     bounds,
+  };
+}
+
+// ViewBox and content offsets from Core buildGeometry.ts and composeSvg().
+function coreDiagramHeight(rows: ReturnType<typeof layoutRows>): number {
+  let occurrenceBottom = 0;
+  let otherBottom = 0;
+  let returnBottom = 0;
+  for (const act of rows.activations)
+    occurrenceBottom = Math.max(occurrenceBottom, act.rect.y + act.rect.height - 34);
+  for (const msg of rows.messages) {
+    if (msg.kind === 'return')
+      returnBottom = Math.max(returnBottom, msg.y - 34 + (msg.implicitReturn ? 46 : 44.5));
+    else if (msg.kind === 'create') otherBottom = Math.max(otherBottom, msg.y + 40 - 34);
+    else otherBottom = Math.max(otherBottom, (msg.selfLoop?.bottom ?? msg.y) - 34);
+  }
+  for (const f of [...rows.fragments, ...rows.refs])
+    otherBottom = Math.max(otherBottom, f.rect.y + f.rect.height - 34);
+  for (const d of rows.dividers) otherBottom = Math.max(otherBottom, d.y - 34);
+  return Math.max(
+    (rows.coreHeight ?? 0) + 28,
+    occurrenceBottom + 13,
+    otherBottom + 13,
+    returnBottom
+  );
+}
+
+function coreFrameBounds(
+  cols: ReturnType<typeof layoutColumns>,
+  rows: ReturnType<typeof layoutRows>,
+  height: number,
+  fallback: Rect
+): Rect {
+  const first = cols.columns[0]!;
+  const last = cols.columns.at(-1)!;
+  const shift = ((first.slotWidth ?? first.width) - first.width) / 2;
+  const borders = rows.coreBorders ?? { left: 0, right: 0 };
+  let left = 11 + borders.left + shift;
+  let numberLeft = 0;
+  for (const msg of rows.messages) {
+    if (msg.sequenceBadge) numberLeft = Math.min(numberLeft, msg.sequenceBadge.rect.x);
+  }
+  left += Math.max(0, 10 - left - numberLeft);
+  let width = Math.max(200, last.centerX + (last.slotWidth ?? last.width) / 2 + shift);
+  for (const msg of rows.messages) {
+    width = Math.max(width, msg.labelX + msg.labelBox.width / 2 + 10 + shift);
+  }
+  for (const fragment of [...rows.fragments, ...rows.refs]) {
+    width = Math.max(width, fragment.rect.x + fragment.rect.width + shift - borders.right);
+  }
+  return {
+    ...fallback,
+    x: -left,
+    width: Math.ceil(width + left - shift + 11 + borders.right),
+    height: Math.ceil(height + 47),
   };
 }

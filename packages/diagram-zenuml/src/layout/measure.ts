@@ -64,6 +64,22 @@ export function measureText(
   });
 }
 
+/**
+ * Core has two width policies: unrounded for individual SVG labels, and rounded after
+ * measuring a whole call when sizing participant gaps. The injected backend owns shaping.
+ */
+export function coreTextWidth(
+  text: string,
+  font: FontKey,
+  ctx: ZenumlLayoutContext,
+  purpose: 'svg' | 'column-gap'
+): number {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) return 0;
+  const advance = ctx.measurer.width(trimmed, font, 0);
+  return purpose === 'column-gap' ? Math.round(advance) : advance;
+}
+
 /** Formats a synchronous call label as `method(args)`, or `method` when written without parentheses. */
 export function formatSyncLabel(stmt: ZenumlSyncMessage): string {
   return stmt.args === undefined ? stmt.method : `${stmt.method}(${stmt.args})`;

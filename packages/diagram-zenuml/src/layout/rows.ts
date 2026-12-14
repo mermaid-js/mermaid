@@ -1,8 +1,13 @@
+/* eslint-disable max-lines, no-nested-ternary -- Preserve the separate cell layout while porting the pixel layout. */
 /**
  * Vertical statement walker for ZenUML layout: messages, nested activations, mid-diagram
  * participant creation, comments, control-flow fragments, refs, dividers, and implicit
  * assignment returns.
  */
+import { measureCoreFrames } from './core-frame.ts';
+import { coreMessageHeight, layoutCoreVertical, type CoreRow } from './core-vertical.ts';
+import { computeReturnDebt } from './core-return-debt.ts';
+import { CORE_FRAME_HEADER } from './metrics.ts';
 import { coreCommentPosition } from './core-comment.ts';
 import { coreReturnEndpoints } from './core-return.ts';
 import type { AstId } from '@mermaid-js/core/parser-kit';
@@ -60,6 +65,7 @@ interface OpenFrame {
   minX: number;
   maxX: number;
   hasContent: boolean;
+  selfCallRight: number;
 }
 
 export interface RowLayoutResult {
@@ -71,6 +77,8 @@ export interface RowLayoutResult {
   readonly dividers: DividerLayout[];
   readonly createdY: Map<string, number>;
   readonly endY: number;
+  readonly coreHeight?: number;
+  readonly coreBorders?: { readonly left: number; readonly right: number };
 }
 
 // Vertical statement box model from ZenUML Core's LayoutMetrics and Fragment VMs.
@@ -92,6 +100,11 @@ class RowWalker {
   readonly createdY = new Map<string, number>();
 
   private y: number;
+  private row: CoreRow | undefined;
+  private readonly core: ReturnType<typeof layoutCoreVertical> | undefined;
+  private readonly debt: ReadonlyMap<string, number>;
+  readonly coreFrames: ReturnType<typeof measureCoreFrames> | undefined;
+
   private seqNo = 0;
   private sequencePath = '';
   private readonly actStacks = new Map<string, OpenActivation[]>();
@@ -102,31 +115,55 @@ class RowWalker {
     private readonly fonts: ZenumlFonts,
     private readonly m: ZenumlMetrics,
     private readonly ctx: ZenumlLayoutContext,
-    startY: number
+    startY: number,
+    statements: readonly ZenumlStatement[]
   ) {
     this.y = startY;
+    this.core = m.cells
+      ? undefined
+      : layoutCoreVertical(statements, (stmt) =>
+          stmt.comment
+            ? Math.max(1, measureText(stmt.comment, fonts.bold, ctx).lines.length) * 20
+            : 0
+        );
+    this.debt = this.core ? computeReturnDebt(this.core.rows, 16) : new Map();
+    this.coreFrames = this.core ? measureCoreFrames(statements, cols) : undefined;
   }
 
   get endY(): number {
     return this.y;
   }
 
+  get coreHeight(): number | undefined {
+    return this.core?.totalHeight;
+  }
+
+  private rowTop(row: CoreRow): number {
+    return CORE_FRAME_HEADER + row.top + (this.debt.get(row.key) ?? 0);
+  }
+
   walk(statements: readonly ZenumlStatement[], offset = 0, parallel = false): void {
     const parent = this.sequencePath;
     const prefix = parent ? parent + '.' : '';
     for (const [index, stmt] of statements.entries()) {
-      this.sequencePath = prefix + (offset + index + 1);
-      if (parallel && index > 0) this.y += 1;
+      this.sequencePath = this.core?.byAst.get(stmt.ast)?.number ?? prefix + (offset + index + 1);
+      if (!this.core && parallel && index > 0) this.y += 1;
       this.walkOne(stmt);
     }
     this.sequencePath = parent;
   }
 
   private walkOne(stmt: ZenumlStatement): void {
+    const enclosing = this.row;
+    const row = this.core?.byAst.get(stmt.ast);
+    this.row = row;
+    if (row) this.y = this.rowTop(row);
     if (stmt.comment !== undefined && stmt.comment !== '') {
       this.placeComment(stmt);
     }
     this.dispatchStatement(stmt);
+    if (row) this.y = this.rowTop(row) + row.height + CORE_STATEMENT_MARGIN;
+    this.row = enclosing;
   }
 
   private dispatchStatement(stmt: ZenumlStatement): void {
@@ -353,6 +390,7 @@ class RowWalker {
       readonly labelX: number;
       readonly labelY: number;
       readonly selfLoop?: MessageLayout['selfLoop'];
+      readonly coreSelfTop?: number;
     },
     labelBox: ReturnType<typeof measureText>,
     sequenceNumber: number | undefined
@@ -366,6 +404,7 @@ class RowWalker {
       fromX: coords.fromX,
       toX: coords.toX,
       y: coords.y,
+      ...(coords.coreSelfTop === undefined ? {} : { coreSelfTop: coords.coreSelfTop }),
       ...(coords.selfLoop ? { selfLoop: coords.selfLoop } : {}),
       label: opts.label,
       labelBox,
@@ -382,7 +421,7 @@ class RowWalker {
   }
 
   private measureSequenceBadge(
-    coords: Pick<MessageLayout, 'fromX' | 'toX' | 'y' | 'selfLoop'>,
+    coords: Pick<MessageLayout, 'fromX' | 'toX' | 'y' | 'selfLoop' | 'coreSelfTop'>,
     kind: MessageLayoutKind,
     returnOrdinal?: number
   ): MessageLayout['sequenceBadge'] {
@@ -391,9 +430,15 @@ class RowWalker {
       returnOrdinal === undefined ? this.sequencePath : this.sequencePath + '.' + returnOrdinal;
     const width = this.ctx.measurer.width(ref, this.fonts.small, 0) + 8;
     const straight = !coords.selfLoop && kind !== 'return';
-    const right = Math.min(coords.fromX, coords.toX) - 4 + (straight ? 1 : 0);
+    const right = Math.min(coords.fromX, coords.toX) - 4 + (straight || coords.selfLoop ? 1 : 0);
     const baseline =
-      kind === 'return' && !coords.selfLoop ? Math.floor(coords.y) - 3 : coords.y - 3.5;
+      coords.coreSelfTop !== undefined
+        ? coords.coreSelfTop + 12
+        : kind === 'return'
+          ? Math.floor(coords.y) - 3
+          : kind === 'create'
+            ? coords.y - 3
+            : coords.y - 3.5;
     return { text: ref, rect: { x: right - width, y: baseline - 12, width, height: 16 } };
   }
 
@@ -421,11 +466,19 @@ class RowWalker {
     const toCol = this.cols.byId.get(opts.to);
     const { fromX, toX } = this.resolveMessageEndpoints(opts, fromCol, toCol);
     const labelHeight = this.m.cells ? labelBox.height : 15 * labelBox.lines.length;
-    const msgY = snap(this.y + labelHeight + this.m.messageLabelGap, this.m.cells);
+    const row = this.row;
+    const standardCall = row && (opts.kind === 'sync' || opts.kind === 'async');
+    const keywordReturn = row && opts.kind === 'return' && !opts.implicitReturn;
+    const msgY = standardCall
+      ? this.rowTop(row) + row.commentHeight + coreMessageHeight(opts.kind, false) - 0.5
+      : keywordReturn
+        ? this.rowTop(row) + (row.height === 0 ? 16.5 : 15.5)
+        : snap(this.y + labelHeight + this.m.messageLabelGap, this.m.cells);
     const direction = Math.sign(toX - fromX);
     const labelX = selfReturn
       ? fromX + 20 + labelBox.width / 2
-      : (fromX + toX) / 2 + (this.m.cells ? 0 : 0.5 - direction * 3.5);
+      : (fromX + toX) / 2 +
+        (this.m.cells ? 0 : (opts.kind === 'return' ? 0 : 0.5) - direction * 3.5);
     const labelY = this.m.cells
       ? msgY - this.m.messageLabelGap - labelBox.height / 2
       : Math.min(msgY - 2.5 + labelBox.height / 2 - labelBox.baseline, msgY - labelBox.height / 2);
@@ -460,18 +513,53 @@ class RowWalker {
     sequenceNumber: number | undefined
   ): MessageLayout {
     const startX = this.anchorX(opts.from, 'right');
-    const msgY = snap(this.y + labelBox.height + this.m.messageLabelGap, this.m.cells);
+    const row = this.row;
+    const coreTop = row ? CORE_FRAME_HEADER + row.top + row.commentHeight : undefined;
+    const msgY =
+      coreTop === undefined
+        ? snap(this.y + labelBox.height + this.m.messageLabelGap, this.m.cells)
+        : coreTop + (opts.kind === 'async' ? 22 : 16);
     const right = snap(startX + this.m.selfLoopReach, this.m.cells);
-    const bottom = snap(msgY + this.m.selfLoopDrop, this.m.cells);
-    const labelX = startX + Math.max(this.m.selfLoopReach / 2, labelBox.width / 2);
-    const labelY = msgY - this.m.messageLabelGap - labelBox.height / 2;
+    const drop =
+      coreTop !== undefined
+        ? coreMessageHeight(opts.kind === 'async' ? 'async' : 'sync', true)
+        : this.m.selfLoopDrop;
+    const bottom = snap(
+      (coreTop ?? msgY) + (coreTop === undefined ? drop : opts.kind === 'async' ? 35 : 29),
+      this.m.cells
+    );
+    const labelX =
+      coreTop === undefined
+        ? startX + Math.max(this.m.selfLoopReach / 2, labelBox.width / 2)
+        : startX + 6 + labelBox.width / 2;
+    const labelY =
+      coreTop === undefined
+        ? msgY - this.m.messageLabelGap - labelBox.height / 2
+        : Math.min(
+            msgY - labelBox.height / 2,
+            coreTop + (opts.kind === 'async' ? 15 : 12) - labelBox.baseline + labelBox.height / 2
+          );
     const msg = this.recordMessage(
       opts,
-      { fromX: startX, toX: startX, y: msgY, labelX, labelY, selfLoop: { right, bottom } },
+      {
+        fromX: startX,
+        toX: startX,
+        y: msgY,
+        labelX,
+        labelY,
+        selfLoop: { right, bottom },
+        ...(coreTop === undefined ? {} : { coreSelfTop: coreTop }),
+      },
       labelBox,
       sequenceNumber
     );
-    this.expandFrames(startX, Math.max(right, labelX + labelBox.width / 2));
+    const labelRight = labelX + labelBox.width / 2;
+    if (coreTop !== undefined) {
+      for (const frame of this.openFrames) {
+        frame.selfCallRight = Math.max(frame.selfCallRight, right, labelRight + 10);
+      }
+    }
+    this.expandFrames(startX, Math.max(right, labelRight));
     this.y = bottom + this.m.selfLoopAfterGap;
     return msg;
   }
@@ -512,6 +600,10 @@ class RowWalker {
     barStart: number,
     alwaysActivate: boolean
   ): void {
+    if (this.row) {
+      this.runCoreCallBody(stmt, barStart, this.row);
+      return;
+    }
     const hasNested = stmt.statements.length > 0;
     const needsBar = alwaysActivate || hasNested || stmt.assignee !== undefined;
     const top = !this.m.cells && stmt.kind === 'sync' ? barStart - 1.5 : barStart;
@@ -537,6 +629,68 @@ class RowWalker {
     this.finishCallActivation(stmt, bar, barStart, alwaysActivate);
   }
 
+  private runCoreCallBody(
+    stmt: ZenumlSyncMessage | ZenumlCreateMessage,
+    barStart: number,
+    row: CoreRow
+  ): void {
+    const isSync = stmt.kind === 'sync';
+    const top = barStart - (isSync ? 1.5 : 2);
+    const bar = this.pushActivation(stmt.to, stmt.ast, top);
+    this.walk(stmt.statements);
+    const messageHeight = isSync ? coreMessageHeight('sync', row.isSelf) : 40;
+    const innerDebt = this.debt.get('inner:' + stmt.ast) ?? 0;
+    const assignment = assignmentReturn(stmt);
+    const height = isSync
+      ? row.height -
+        messageHeight -
+        row.commentHeight +
+        2 +
+        innerDebt +
+        (assignment && row.hasBlock ? 4 : 0)
+      : Math.max(this.rowTop(row) + row.height - top, 24);
+    this.popActivation(bar, top + height);
+    if (!assignment) return;
+
+    // Core places the synthetic return at the bottom of the occurrence, with
+    // the same numbering as the following item in the call body.
+    const from = this.cols.byId.get(stmt.to)?.centerX ?? 0;
+    const to = this.cols.byId.get(stmt.from)?.centerX ?? 0;
+    const side = Math.floor(this.m.activationWidth / 2);
+    const ltr = to < from;
+    const fromX = from + (ltr ? -side : side) + 1 + (bar?.depth ?? 0) * side;
+    const senderDepth = this.activeDepth(stmt.from);
+    const toX = isSync
+      ? to + (senderDepth ? (ltr ? senderDepth * side + 2 : (senderDepth - 2) * side) : ltr ? 2 : 1)
+      : to + (senderDepth ? Math.max(senderDepth - 1, 0) * side + (ltr ? side + 2 : -side) : 0);
+    const y = top + height - 2;
+    const labelBox = measureText(assignment, this.fonts.main, this.ctx, Infinity, 'edge');
+    const opts = {
+      kind: 'return' as const,
+      ast: stmt.ast,
+      from: stmt.to,
+      to: stmt.from,
+      label: assignment,
+      dashed: true,
+      arrowHead: 'open' as const,
+      implicitReturn: true,
+      returnOrdinal: stmt.statements.length + 1,
+    };
+    const labelX = (fromX + toX) / 2 + (fromX > toX ? 3.5 : -3.5);
+    this.recordMessage(
+      opts,
+      {
+        fromX,
+        toX,
+        y,
+        labelX,
+        labelY: Math.min(y - labelBox.height / 2, y - 3 + labelBox.height / 2 - labelBox.baseline),
+      },
+      labelBox,
+      undefined
+    );
+  }
+
   private placeSync(stmt: ZenumlSyncMessage): void {
     const msg = this.emitMessage({
       kind: 'sync',
@@ -552,6 +706,47 @@ class RowWalker {
   }
 
   private placeCreatedBox(stmt: ZenumlCreateMessage, toCol: MeasuredColumn): number {
+    if (this.row && this.core) {
+      const top = Math.max(
+        CORE_FRAME_HEADER + 28,
+        CORE_FRAME_HEADER + (this.core.creationTops.get(stmt.to) ?? this.row.top)
+      );
+      this.createdY.set(stmt.to, top);
+      const label = formatCreateLabel(stmt, false);
+      const labelBox = measureText(label, this.fonts.main, this.ctx, Infinity, 'edge');
+      const from = this.cols.byId.get(stmt.from)?.centerX ?? 0;
+      const ltr = from <= toCol.centerX;
+      const depth = this.activeDepth(stmt.from);
+      const fromX = from + (ltr ? 1 : -1) * depth * Math.floor(this.m.activationWidth / 2);
+      const toX = ltr ? toCol.x : toCol.x + toCol.width;
+      const y = top + toCol.height / 2;
+      const labelX = (fromX + toX) / 2 + (ltr ? -2.5 : 3.5);
+      this.recordMessage(
+        {
+          kind: 'create',
+          ast: stmt.ast,
+          from: stmt.from,
+          to: stmt.to,
+          label,
+          dashed: true,
+          arrowHead: 'open',
+        },
+        {
+          fromX,
+          toX,
+          y,
+          labelX,
+          labelY: Math.min(
+            y - labelBox.height / 2,
+            y - 3 + labelBox.height / 2 - labelBox.baseline
+          ),
+        },
+        labelBox,
+        this.nextSequenceNumber()
+      );
+      this.expandFrames(toCol.x, toCol.x + toCol.width);
+      return top + toCol.height;
+    }
     const label = formatCreateLabel(stmt, this.m.cells);
     const labelBox = measureText(label, this.fonts.main, this.ctx, Infinity, 'edge');
     const boxTopY = snap(this.y, this.m.cells);
@@ -672,7 +867,14 @@ class RowWalker {
     kind: ZenumlFragment['fragment']
   ): FragmentSectionLayout {
     if (!this.m.cells) this.y += CORE_FRAGMENT_SECTION_SEPARATOR;
-    const divY = snap(this.y, this.m.cells);
+    const first = sec.statements[0];
+    const row = first && this.core?.byAst.get(first.ast);
+    const divY = row
+      ? CORE_FRAME_HEADER +
+        row.top -
+        (kind === 'try' ? CORE_TRY_SECTION_LABEL : CORE_FRAGMENT_GUARD) -
+        17
+      : snap(this.y, this.m.cells);
     const secText = formatGuardLabel(sec.kind, sec.label, false);
     const secBox = secText
       ? measureText(secText, this.fonts.small, this.ctx, Infinity, undefined, false)
@@ -729,7 +931,13 @@ class RowWalker {
       this.m
     );
 
-    const frame: OpenFrame = { depth, minX: Infinity, maxX: -Infinity, hasContent: false };
+    const frame: OpenFrame = {
+      depth,
+      minX: Infinity,
+      maxX: -Infinity,
+      selfCallRight: -Infinity,
+      hasContent: false,
+    };
     this.openFrames.push(frame);
     const headerH = Math.max(tabH, guardH);
     const primaryGuard = stmt.fragment === 'alt' || Boolean(guardLabel);
@@ -741,17 +949,22 @@ class RowWalker {
     const sections = this.walkFragmentSections(stmt);
     this.openFrames.pop();
 
-    const [x1, x2] = this.fragmentHorizontalSpan(
+    const [fallbackX1, fallbackX2] = this.fragmentHorizontalSpan(
       frame,
       depth,
       tabW,
       guardBox?.width ?? 0,
       sections
     );
+    const coreFrame = this.coreFrames?.frames.get(stmt.ast);
+    const x1 = coreFrame?.x1 ?? fallbackX1;
+    const x2 = Math.max(coreFrame?.x2 ?? fallbackX2, frame.selfCallRight);
     const minBottomY = topY + headerH + this.m.fragmentPadTop + this.m.fragmentPadBottom;
     const bottomY = this.m.cells
       ? snap(Math.max(this.y + this.m.fragmentPadBottom, minBottomY), true)
-      : this.y + CORE_FRAGMENT_BOTTOM;
+      : this.row
+        ? this.rowTop(this.row) + this.row.height
+        : this.y + CORE_FRAGMENT_BOTTOM;
     const rect: Rect = { x: x1, y: topY, width: x2 - x1, height: bottomY - topY };
     const tabRect: Rect = { x: x1, y: topY, width: tabW, height: tabH };
 
@@ -789,6 +1002,9 @@ class RowWalker {
         ? Math.max(...spanCols.map((c) => c.x + c.width))
         : mFallbackWidth(this.m);
 
+    const coreFrame = this.coreFrames?.frames.get(stmt.ast);
+    x1 = coreFrame?.x1 ?? x1;
+    x2 = coreFrame?.x2 ?? x2;
     const { tabBox, tabW, tabH } = this.measureTab('ref');
     const labelBox = measureText(stmt.label, this.fonts.main, this.ctx);
     const minW = Math.max(tabW + this.m.refPadX, labelBox.width + 2 * this.m.refPadX);
@@ -798,10 +1014,9 @@ class RowWalker {
       x2 += extra;
     }
 
-    const height = snap(
-      Math.max(this.m.refHeight, tabH + labelBox.height + this.m.refGapY),
-      this.m.cells
-    );
+    const height =
+      this.row?.height ??
+      snap(Math.max(this.m.refHeight, tabH + labelBox.height + this.m.refGapY), this.m.cells);
     const topY = snap(this.y, this.m.cells);
     const rect: Rect = { x: x1, y: topY, width: x2 - x1, height };
     const tabRect: Rect = { x: x1, y: topY, width: tabW, height: tabH };
@@ -872,7 +1087,7 @@ export function layoutRows(
   ctx: ZenumlLayoutContext,
   startY: number
 ): RowLayoutResult {
-  const walker = new RowWalker(cols, fonts, m, ctx, startY);
+  const walker = new RowWalker(cols, fonts, m, ctx, startY, statements);
   walker.walk(statements);
   return {
     messages: walker.messages,
@@ -883,5 +1098,7 @@ export function layoutRows(
     dividers: walker.dividers,
     createdY: walker.createdY,
     endY: walker.endY,
+    ...(walker.coreFrames ? { coreBorders: walker.coreFrames } : {}),
+    ...(walker.coreHeight !== undefined ? { coreHeight: walker.coreHeight } : {}),
   };
 }

@@ -11,6 +11,7 @@ import {
   type SvgWriter,
 } from '@mermaid-js/core/svg';
 import type { MessageLayout } from '../layout/index.ts';
+import { drawCoreCreation, drawCoreSelfCall } from './core-msg.ts';
 import { renderCoreSelfReturn } from './core-return.ts';
 import type { ZenumlPaints } from './paint.ts';
 
@@ -137,7 +138,7 @@ function drawMessageLabel(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaints)
     const returned = msg.kind === 'return';
     w.open('text', {
       ...attrs,
-      x: msg.labelX - (returned ? 0.5 : 0),
+      x: msg.labelX,
       y: returned ? Math.floor(msg.y) - 3 : msg.y - 2.5,
       'text-anchor': 'middle',
     });
@@ -200,6 +201,19 @@ export function drawMessage(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaint
     'data-ast': msg.ast,
   });
 
+  if (msg.kind === 'create') {
+    drawCoreCreation(w, msg, paint);
+    w.close();
+    return;
+  }
+
+  if (msg.coreSelfTop !== undefined) {
+    drawCoreSelfCall(w, msg, paint, msg.coreSelfTop);
+    drawSequenceNumber(w, msg, paint);
+    w.close();
+    return;
+  }
+
   if (msg.kind === 'return' && msg.from === msg.to) {
     renderCoreSelfReturn(w, msg, paint);
     w.close();
@@ -225,7 +239,7 @@ export function drawMessage(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaint
   } else {
     const ltr = msg.toX >= msg.fromX;
     const startX = msg.fromX + (ltr ? 1 : 0);
-    const tipX = msg.toX + (ltr || msg.kind === 'create' ? 0 : 1);
+    const tipX = msg.toX + (ltr ? 0 : 1);
     w.leaf('line', {
       ...lineAttrs,
       x1: startX,

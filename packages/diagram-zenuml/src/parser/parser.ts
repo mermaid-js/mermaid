@@ -251,7 +251,11 @@ class ZenumlParser extends ZenumlParserBase {
     const end = this.c.start;
     const range = { start: spanStart ?? end, end };
     if (ZenumlParser.BODY_REQUIRED.has(spanKind)) {
-      this.error(`Expected \`{\` to open a block, got ${this.found()}.`);
+      this.st.diagnostics.warning(
+        ZENUML_INCOMPLETE,
+        `Expected \`{\` to open a block, got ${this.found()}.`,
+        this.c.range
+      );
     } else {
       this.st.diagnostics.warning(
         ZENUML_INCOMPLETE,
@@ -642,6 +646,7 @@ class ZenumlParser extends ZenumlParserBase {
       end: spec.initialEnd,
     });
     if (spec.markCreated) this.builder.markCreated(spec.to, ast);
+    const hasBlock = this.c.at(T.LBrace);
     const block = this.parseOptionalCallBlock(
       spec.to,
       spec.from,
@@ -663,6 +668,7 @@ class ZenumlParser extends ZenumlParserBase {
         ast,
         ...base,
         method,
+        ...(hasBlock ? { hasBlock: true } : {}),
         statements: block.statements,
       };
       outStmts.push(stmt);
@@ -681,6 +687,7 @@ class ZenumlParser extends ZenumlParserBase {
       kind: 'create',
       ast,
       ...base,
+      ...(hasBlock ? { hasBlock: true } : {}),
       statements: block.statements,
     };
     outStmts.push(stmt);

@@ -137,8 +137,13 @@ export function pathBuilder(precision: 'rounded' | 'full' = 'rounded'): PathBuil
   return new Builder(precision === 'full' ? unroundedNum : num);
 }
 
-export function translate(x: number, y: number): Transform {
-  return built(`translate(${num(x)},${num(y)})` as Transform);
+export function translate(
+  x: number,
+  y: number,
+  precision: 'rounded' | 'full' = 'rounded'
+): Transform {
+  const format = precision === 'full' ? unroundedNum : num;
+  return built(`translate(${format(x)},${format(y)})` as Transform);
 }
 
 export function rotate(angle: number, cx?: number, cy?: number): Transform {

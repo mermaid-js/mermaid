@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assertInert,
   checkColor,
+  checkStyle,
   checkUrl,
   px,
   streamWriter,
@@ -31,6 +33,52 @@ it('writes opt-in precision consistently and keeps the ordinary rounding default
     expect(writer.finish()).toBe(
       '<svg viewBox="0 0 80.1234567 30"><rect x="-0.1282196044921875" width="17.1234567" height="8"/><rect x="-0.13" width="17.12" height="8"/></svg>'
     );
+  }
+});
+
+it('preserves an opted-in fractional transform with identical checked drawing backends', () => {
+  const geometry = (w: SvgWriter & { finish(): string }, full: boolean) => {
+    const precision = full ? 'full' : undefined;
+    w.open('svg', { viewBox: [0, 0, 200, 100] }, precision);
+    const fill = w.linearGradient({
+      x1: 1.25,
+      x2: 44.75,
+      from: checkColor('#abcdef')!,
+      to: checkColor('#987654')!,
+    });
+    const dash = checkStyle(['stroke-dasharray:5,5']).shape['stroke-dasharray'];
+    w.open('g', { transform: translate(-43.123456789, 6.125, precision) });
+    w.leaf(
+      'rect',
+      {
+        x: 48.23456789,
+        y: 7.5,
+        width: 34.125,
+        height: 20,
+        fill,
+        stroke: checkColor('#666'),
+        'stroke-width': 1,
+        'stroke-dasharray': dash,
+        'shape-rendering': 'crispEdges',
+      },
+      precision
+    );
+    w.open('text', { x: 65.23456789, y: 20, 'text-anchor': 'middle' }, precision);
+    w.text('中文 <&>');
+    w.close();
+    w.close();
+    w.close();
+    return w.finish();
+  };
+  for (const full of [false, true]) {
+    const svg = geometry(streamWriter(), full);
+    expect(geometry(treeWriter(), full)).toBe(svg);
+    assertInert(svg);
+    expect(svg).toContain(full ? 'translate(-43.123456789,6.125)' : 'translate(-43.12,6.13)');
+    expect(svg).toContain(full ? 'x="48.23456789"' : 'x="48.23"');
+    expect(svg).toContain('shape-rendering="crispEdges"');
+    expect(svg).toContain('text-anchor="middle"');
+    expect(svg).toContain('中文 &lt;&amp;&gt;');
   }
 });
 

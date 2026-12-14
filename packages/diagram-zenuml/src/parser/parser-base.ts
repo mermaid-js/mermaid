@@ -689,7 +689,9 @@ export abstract class ZenumlParserBase {
 
   private parseGroupBody(
     groupId: string,
-    openRange: Range
+    openRange: Range,
+    depth: number,
+    recovered: ZenumlStatementNode[]
   ): {
     readonly participants: string[];
     readonly children: ZenumlParticipantNode[];
@@ -699,20 +701,33 @@ export abstract class ZenumlParserBase {
     const { c } = this;
     const participants: string[] = [];
     const children: ZenumlParticipantNode[] = [];
+    let nested = false;
     for (;;) {
       this.skipSeparators(false);
       if (c.at(Kind.EOF) || c.at(T.RBrace)) break;
       try {
-        participants.push(this.parseParticipantDecl(groupId, children as ZenumlStatementNode[]));
+        if (c.at(T.Group)) {
+          nested = true;
+          this.parseGroup(depth + 1, recovered);
+        } else {
+          const id = this.parseParticipantDecl(nested ? undefined : groupId, children);
+          if (!nested) participants.push(id);
+        }
       } catch (err) {
         if (err !== STOP) throw err;
         this.recoverStatement();
       }
     }
     if (c.at(T.RBrace)) {
+      if (nested)
+        this.st.diagnostics.warning(
+          ZENUML_INCOMPLETE,
+          'Participant groups cannot nest. Recovered the nested declaration as a separate group.',
+          c.range
+        );
       const end = c.end;
       c.next();
-      return { participants, children, end, closed: true };
+      return { participants, children, end, closed: !nested };
     }
     this.st.diagnostics.warning(
       ZENUML_INCOMPLETE,
@@ -741,7 +756,13 @@ export abstract class ZenumlParserBase {
       this.st.endStatement(span, this.skipBalancedBlock());
       return;
     }
-    const { participants, children, end, closed } = this.parseGroupBody(groupId, openRange);
+    const recovered: ZenumlStatementNode[] = [];
+    const { participants, children, end, closed } = this.parseGroupBody(
+      groupId,
+      openRange,
+      depth,
+      recovered
+    );
     this.st.endStatement(span, end);
     if (closed || participants.length > 0) {
       this.builder.addGroup({ id: groupId, ...header, participants, ast: groupId });
@@ -753,6 +774,7 @@ export abstract class ZenumlParserBase {
       ...header,
       children,
     };
-    outAst.push(node);
+    if (closed || participants.length > 0) outAst.push(node);
+    outAst.push(...recovered);
   }
 }
