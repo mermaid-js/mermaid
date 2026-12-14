@@ -155,6 +155,50 @@ describe('SVG <img> labels in layoutLabel', () => {
     );
   });
 
+  it('shortens the data: URI of an <img> that names another in an attribute (#9282)', () => {
+    expect(drawnText(`<img alt='<img src=data:a,BBBB>' src='data:b,${B64}'>`)).toBe(
+      "<img alt='<img src=data:a,BBBB>' src='data:b,…'>"
+    );
+  });
+
+  it('shortens a data: URI whose scheme is written with a character reference (#9282)', () => {
+    expect(drawnText(`<img src='d&#97;ta:image/png;base64,${B64}'>`)).toBe(
+      "<img src='data:image/png;base64,…'>"
+    );
+  });
+
+  it('keeps the inline boxes of an <img> whose data: URI is shortened (#9282)', () => {
+    const provider: InlineProvider = {
+      open: '$$',
+      close: '$$',
+      box: () => ({
+        width: 10,
+        height: 10,
+        baseline: 8,
+        node: { tag: 'rect', attrs: { width: 10, height: 10 } },
+      }),
+    };
+    for (const raw of [
+      `<img src='data:x,${B64}' alt='$$x$$'>`,
+      `<img alt='$$x$$' src='data:x,${B64}'>`,
+    ]) {
+      const { svg } = renderLabel(raw, { providers: [provider] });
+      expect(svg.match(/<rect\b/g)).toHaveLength(1);
+      expect(svg).toContain("data:x,…'");
+      expect(svg).not.toContain(B64);
+    }
+  });
+
+  it('draws a Markdown image that is not drawn as written, data: and all (#9282)', () => {
+    const imgs = Array.from({ length: MAX_BOXES }, () => `![](${PNG_DATA})`).join(' ');
+    const past = '![src=data:x,y](https://example.com/a.png)';
+    const capped = renderLabel(`${imgs} ${past}`, { image: 'strict', markup: 'markdown' });
+    expect(capped.svg).toContain(past);
+    const ascii = '![](https://example.com/?src=data:x,y)';
+    const text = renderLabel(ascii, { image: 'strict', markup: 'markdown', format: 'ascii' });
+    expect(text.svg).toContain(ascii);
+  });
+
   it('shortens the data: URI of an <img> past MAX_BOXES (#9282)', () => {
     const imgs = Array.from({ length: MAX_BOXES }, () => `<img src='${PNG_DATA}'/>`).join('');
     const { svg, warnings } = renderLabel(`${imgs}<img src='data:image/png;base64,${B64}'/>`, {

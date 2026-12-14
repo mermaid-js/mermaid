@@ -2,7 +2,7 @@
 // Turns images into measured `LabelBoxSpan` SVG `<image>` nodes checked with `checkImageUrl` (D854).
 import { checkImageUrl } from '../svg/url.ts';
 import type { LabelBoxSpan } from '../svg/writer.ts';
-import { decodeEntities, decodeXmlEntities } from './entities.ts';
+import { decodeEntities, decodeXmlEntities, entityAt } from './entities.ts';
 import { INLINE_LIMIT, MAX_BOXES, type ImageLabelConfig, type InlineSpans } from './inline.ts';
 import {
   RE_ATTR,
@@ -58,6 +58,8 @@ export interface ImgTagResult {
   readonly next: number;
   readonly box?: LabelBoxSpan;
   readonly text?: string;
+  /** A span of the source drawn as `…`: the tag itself is drawn as written (#9282, D934). */
+  readonly cut?: readonly [number, number];
 }
 
 function parseDim(raw = ''): number | undefined {
@@ -96,22 +98,42 @@ function makeImageBox(
   };
 }
 
+/** The index in `source` past the first `n` characters drawn from `from`, references decoded. */
+function pastDrawn(source: string, from: number, n: number): number {
+  let at = from;
+  for (let drawn = 0; drawn < n && at < source.length; ) {
+    const entity = source[at] === '&' ? entityAt(source, at) : undefined;
+    drawn += entity ? entity[0].length : 1;
+    at += entity ? entity[1] : 1;
+  }
+  return at;
+}
+
 /**
- * `raw`, an `<img>` tag, with the payload of a `data:` URI in its `src` (the first one with a
- * value, as `parseTagAttrs` reads it) drawn as `…`. The payload has no break opportunity, so a
- * label that drew it was as wide as the URI (#9282, D934).
+ * The span of `raw`, an `<img>` tag, that holds the payload of a `data:` URI in its `src` (the
+ * first one with a value, as `parseTagAttrs` reads it), read with its character references
+ * decoded. The payload has no break opportunity, so a label that drew it was as wide as the URI
+ * (#9282, D934).
  */
-function shortened(raw: string): string {
+function payloadOf(raw: string): readonly [number, number] | undefined {
   // `<img` reads as an attribute with no value, which is passed over.
   for (const m of raw.slice(0, raw.endsWith('/>') ? -2 : -1).matchAll(RE_ATTR)) {
     const value = m[2] ?? m[3] ?? m[4];
     if (value === undefined || (m[1] as string).toLowerCase() !== 'src') continue;
-    const head = RE_DATA_HEAD.exec(value)?.[0].length ?? value.length;
+    const head = RE_DATA_HEAD.exec(decodeEntities(value))?.[0].length;
+    if (head === undefined) return undefined;
     // The value ends its match, or the match but its closing quote.
     const at = m.index + m[0].lastIndexOf(value);
-    return head < value.length ? `${raw.slice(0, at + head)}…${raw.slice(at + value.length)}` : raw;
+    const from = pastDrawn(raw, at, head);
+    return from < at + value.length ? [from, at + value.length] : undefined;
   }
-  return raw;
+  return undefined;
+}
+
+/** `raw` with the payload of its `data:` URI drawn as `…`; a Markdown image is kept as written. */
+function shortened(raw: string): string {
+  const cut = raw.startsWith('<') ? payloadOf(raw) : undefined;
+  return cut ? `${raw.slice(0, cut[0])}…${raw.slice(cut[1])}` : raw;
 }
 
 function imgFromAttrs(
@@ -153,9 +175,9 @@ export function imgTagAt(
   if (next < 0) return undefined;
   const raw = source.slice(at, next);
   if (!ctx) {
-    // Drawn as written (D801), but for a `data:` URI's payload: with its references decoded.
-    const text = shortened(raw);
-    return text === raw ? undefined : { next, text: decodeEntities(text) };
+    // Drawn as written (D801), but for a `data:` URI's payload, which the scanner skips.
+    const cut = payloadOf(raw);
+    return cut && { next: 0, cut: [at + cut[0], at + cut[1]] };
   }
   const a = parseTagAttrs(raw.slice(4, raw.endsWith('/>') ? -2 : -1));
   const dec = (v: string | undefined): string | undefined => v && decodeXmlEntities(v);

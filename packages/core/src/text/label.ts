@@ -468,6 +468,7 @@ function inline(
   let text = '';
   let style = base;
   let marked = 0;
+  let cut: readonly [number, number] = [0, 0];
   const curLink = (): LabelLink | undefined => mdLink ?? link?.link;
   const boxAt = (ch: string): LabelBoxSpan | undefined => boxes?.[ch.charCodeAt(0) - PLACEHOLDER];
   const flush = (): void => {
@@ -499,6 +500,8 @@ function inline(
   };
   const emitImg = (found: ImgTagResult | undefined): number => {
     if (!found) return 0;
+    // A tag in an attribute of one being drawn keeps its payload: the outer tag's is cut.
+    if (found.cut && found.cut[0] >= cut[1]) cut = found.cut;
     if (found.box) {
       flush();
       out.push(mkPiece(found.box.text, style, curLink(), found.box));
@@ -567,6 +570,10 @@ function inline(
       : scanBracket(i, ch) || scanPlain(i, ch) || scanMd(i, ch);
   restyle();
   for (let i = 0; i < source.length; ) {
+    if (i >= cut[0] && i < cut[1]) {
+      [text, i] = [`${text}…`, cut[1]];
+      continue;
+    }
     const ch = source[i] as string;
     const box = boxAt(ch);
     if (box) {
