@@ -91,3 +91,25 @@ it('stacks TD periods and keeps spring events at their own branches', async () =
   expect(runs.some((r) => r.role === 'connector')).toBe(true);
   expect(runs.find((r) => r.text.includes('Invite'))?.role).toBe('label');
 });
+
+it('assigns the classic timeline’s numbered author colours to their respective section labels', async () => {
+  const fixture = readFileSync(
+    new URL('../../../../e2e/diagrams/timeline/baseline/config/palette.mmd', import.meta.url),
+    'utf8'
+  );
+  const m = createMermaid();
+  const options = { format: 'ascii', styled: true } as const;
+  const r = await m.render('time', fixture, options);
+  await m.render('warm', fixture);
+  expect(m.renderSync(fixture, { id: 'time', ...options })).toEqual(r);
+  const section = (name: string) =>
+    r.styledRows.find((row) => row.map((run) => run.text).join('') === name)!;
+  for (const run of section('Red'))
+    expect(run.style).toMatchObject({ foreground: '#ffffff', background: '#ff0000' });
+  for (const run of section('Blue')) expect(run.style?.background).toBe('#0000ff');
+  expect(
+    r.styledRows
+      .flat()
+      .some((run) => run.role === 'connector' && run.style?.foreground === '#00ff00')
+  ).toBe(true);
+});
