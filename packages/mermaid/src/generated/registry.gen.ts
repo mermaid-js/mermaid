@@ -21,6 +21,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'architecture',
     pattern: /^\s*architecture/,
     load: () => import('@mermaid-js/diagram-architecture').then((m) => m.architecture),
+    loadAscii: () => import('@mermaid-js/diagram-architecture/ascii').then((m) => m.ascii),
   },
   {
     type: 'agentflow',
