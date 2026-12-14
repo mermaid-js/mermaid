@@ -654,7 +654,7 @@ export class Registry {
       return { extension: loaded };
     }
     const { resolveManifest } = await import('./manifest-loaders.ts');
-    return resolveManifest(manifest, manifestDef);
+    return resolveManifest(manifest, manifestDef, diagramEntry);
   }
 
   /** Synchronously registers one eager or lazy extension (and its config fragment) in explicit order. */

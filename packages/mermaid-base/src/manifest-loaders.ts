@@ -1,13 +1,13 @@
 /** Adapt manifest-backed diagram and layout modules to the registry (D76, D177). */
 import type { LayoutManifest, PluginManifest } from '@mermaid-js/core';
 import type { LayoutEngine } from '@mermaid-js/core/layout';
-import {
+import type {
   diagramEntry,
-  type AnyAsciiHook,
-  type AnyPlugin,
-  type LayoutLoader,
-  type ManifestPlugin,
-  type Resolved,
+  AnyAsciiHook,
+  AnyPlugin,
+  LayoutLoader,
+  ManifestPlugin,
+  Resolved,
 } from './registry.ts';
 
 /** Extracts a manifest's export from a loaded module, or falls back to `fallback`. */
@@ -68,7 +68,8 @@ function layoutPackage(manifest: LayoutManifest, def: ManifestPlugin): LayoutLoa
 
 export function resolveManifest(
   manifest: Exclude<PluginManifest, { plugin: 'extension' }>,
-  manifestDef: ManifestPlugin
+  manifestDef: ManifestPlugin,
+  makeEntry: typeof diagramEntry
 ): Resolved {
   if (manifest.plugin === 'layout') return { layouts: layoutPackage(manifest, manifestDef) };
   const { detector, loadAscii } = manifestDef;
@@ -77,7 +78,7 @@ export function resolveManifest(
   if (manifest.ascii !== undefined && typeof loadAscii !== 'function')
     throw new TypeError(`Diagram "${manifest.id}" needs loadAscii for its ascii entry`);
   return {
-    diagram: diagramEntry(
+    diagram: makeEntry(
       {
         id: manifest.id,
         detector,
