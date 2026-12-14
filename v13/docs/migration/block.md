@@ -67,7 +67,7 @@
 - **Text output** (new, D449): `format: 'ascii'` draws block diagrams as text from the lazily
   loaded `@mermaid-js/diagram-block/ascii` entry: boxes on a character grid, composites as
   frames, edges as stepped lines. `block.padding` is ignored there, with no warning. See
-  [ASCII output](../ascii.md#block-diagrams).
+  [ASCII output](./ascii.md#block-diagrams).
 
 ## Block SVG structure
 
