@@ -1,9 +1,32 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
+import type { RadarLayout, RadarModel } from '@mermaid-js/diagram-radar/testing';
+import { labelLines } from '../ascii/chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 const fixture = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-textFixtureProperties('radar');
+textFixtureProperties('radar', (_source, result, charset, laid, prepared) => {
+  const layout = laid.layout as RadarLayout,
+    model = prepared.parse.model as RadarModel;
+  const rows = result.text.split('\n');
+  for (const legend of layout.legend)
+    for (const text of labelLines(legend.label.text)) expect(result.text).toContain(text);
+  let row = rows.findIndex((s) => s.startsWith('Axis')) + 1;
+  for (const spoke of layout.spokes) {
+    const name = labelLines(spoke.label.text);
+    const at = rows.findIndex((s, i) => i >= row && s.startsWith(name[0] ?? ''));
+    expect(at).toBeGreaterThanOrEqual(row);
+    let col = (name[0] ?? '').length;
+    for (const curve of layout.curves) {
+      const n = String(model.curves[curve.index]!.entries[spoke.index]!.value);
+      const found = rows[at]!.indexOf(' ' + n, col);
+      expect(found).toBeGreaterThanOrEqual(col);
+      col = found + 1 + n.length;
+    }
+    for (const [i, s] of name.entries()) expect(rows[at + i]!.startsWith(s)).toBe(true);
+    row = at + name.length;
+  }
+});
 it('compares A and B on each axis using the same scale, with B peaking on Reach', async () => {
   const { text } = await createMermaid().render('r', fixture('./fixtures/peak.mmd'), {
     format: 'ascii',

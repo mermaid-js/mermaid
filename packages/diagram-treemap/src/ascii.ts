@@ -1,3 +1,4 @@
+import { drawMeasuredLabel } from '@mermaid-js/shared/ascii/labels';
 import type { TextRenderContext } from '@mermaid-js/core';
 import {
   ascii as plain,
@@ -10,8 +11,8 @@ import {
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
 import { checkStyle, type CheckedStyle } from '@mermaid-js/core/svg';
-import { asciiDropped } from '@mermaid-js/shared/ascii';
-import { chartColor } from '@mermaid-js/shared/ascii/chart';
+import { asciiDropped, warnTextAccessibility } from '@mermaid-js/shared/ascii';
+import { chartColor, ChartEmphasis } from '@mermaid-js/shared/ascii/chart';
 import { boxOwnership, ownerFor, partiallyStyled } from '@mermaid-js/shared/ascii/styles';
 import { unionRects, type Rect } from '@mermaid-js/shared/layout';
 import { treemapValueFormat } from './format/index.ts';
@@ -88,7 +89,12 @@ function drawGroup(d: Drawing, nodes: readonly TreemapNode[], rect: Rect, path: 
   for (const item of items) tile(d, item, place(item.box, bounds, rect), path);
 }
 
-function labels(model: TreemapModel, ctx: TextRenderContext, dropped: string[]): Drawing['label'] {
+function labels(
+  model: TreemapModel,
+  ctx: TextRenderContext,
+  dropped: string[],
+  emphasis: ChartEmphasis
+): Drawing['label'] {
   const { valueFormat, showValues } = treemapValueOptions(ctx.config.treemap ?? {});
   const format = treemapValueFormat(valueFormat);
   const classes = new Map(model.classes.map((c) => [c.name, c.styles]));
@@ -101,7 +107,9 @@ function labels(model: TreemapModel, ctx: TextRenderContext, dropped: string[]):
       dropped.push(node.astId);
     }
     const source = readTreemapLabel(node.name, Boolean(node.markdown), ctx, font, ctx.measurer);
-    const lines = blockOf(source, font, ctx.measurer).lines;
+    const measured = blockOf(source, font, ctx.measurer);
+    emphasis.check(node.astId, measured);
+    const lines = measured.lines;
     const runs = lines.flatMap((line, i) =>
       i === 0 ? [...line] : [{ text: ' ', style: 0 }, ...line]
     );
@@ -133,19 +141,24 @@ function tileStyle(item: Item, raw: readonly string[], ctx: TextRenderContext): 
 }
 
 export function ascii(model: TreemapModel, layout: TreemapLayout, ctx: TextRenderContext): string {
+  warnTextAccessibility(model, ctx);
   const { charset, maxWidth = 54 } = asciiOptions(ctx.config);
   const canvas = new Canvas(0, 0, ctx.styleCells);
   const dropped: string[] = [];
+  const emphasis = new ChartEmphasis(ctx);
   const d: Drawing = {
     canvas,
     glyphs: charset === 'ascii' ? plain : unicode,
     items: new Map([...layout.sections, ...layout.leaves].map((item) => [item.node, item])),
-    label: labels(model, ctx, dropped),
+    label: labels(model, ctx, dropped, emphasis),
     keys: [],
   };
   const title = layout.title?.text ?? '';
   if (canvas.ownership) canvas.ownership.owner = { role: 'label' };
-  drawText(canvas, 0, 0, title);
+  if (layout.title?.block) {
+    emphasis.check(model.titleAstId, layout.title.block);
+    drawMeasuredLabel(canvas, layout.title.block, 0, 0);
+  } else drawText(canvas, 0, 0, title);
   const y = title ? title.split('\n').length : 0;
   const rect = { x: 0, y, width: Math.max(4, Math.min(maxWidth, 54)), height: 16 };
   drawGroup(d, model.roots, rect, '');
@@ -155,6 +168,7 @@ export function ascii(model: TreemapModel, layout: TreemapLayout, ctx: TextRende
     writeLabel(canvas, drawText(canvas, 0, row, prefix), row, label);
   });
   if (dropped.length) ctx.warn(asciiDropped('style', dropped, 'tile styling'));
+  emphasis.finish();
   canvas.ownership?.finish(0, 0, []);
   return canvas.toString();
 }

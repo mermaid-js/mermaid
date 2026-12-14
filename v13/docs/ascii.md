@@ -93,7 +93,9 @@ A run carries text and may identify a label, border, connector, axis, series or 
 
 `postParse` and `postLayout` hooks run for text as for SVG. The layout a `postLayout` hook sees
 has `units: 'cell'` (SVG: `'px'`), so a hook can tell cell coordinates from pixels. `postRender`
-and `afterMount` do not run for text, and there is no text post-processing hook (D86).
+and `afterMount` do not run for text, and there is no text post-processing hook (D86). A lazy ASCII entry can provide a
+`prepareLayout(model, layout, ctx)` property on its drawing function to finalize cell geometry
+before `postLayout`. The drawing function receives the layout returned by the extension.
 
 ## CLI
 

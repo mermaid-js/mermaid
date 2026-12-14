@@ -1,9 +1,53 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
+import { treemapValueFormat, type TreemapLayout } from '@mermaid-js/diagram-treemap/testing';
+import { sourceLabel, tileBox } from '../ascii/chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 const fixture = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-textFixtureProperties('treemap');
+textFixtureProperties('treemap', (_source, result, charset, laid, prepared) => {
+  const layout = laid.layout as TreemapLayout;
+  const format = treemapValueFormat(prepared.config.treemap?.valueFormat);
+  const rows = result.text.split('\n'),
+    wall = charset === 'ascii' ? '|' : '│';
+  const frames = new Map<string, NonNullable<ReturnType<typeof tileBox>>>();
+  for (const item of [...layout.sections, ...layout.leaves]) {
+    const n = item.node;
+    const name =
+      sourceLabel(n.markdown ? n.name.slice(1, -1) : n.name, n.markdown, prepared).join(' ') +
+      (/@\d+$/.exec(n.astId)?.[0] ?? '');
+    const value =
+      prepared.config.treemap?.showValues !== false && item.value && Number.isFinite(item.value)
+        ? '  ' + format(item.value)
+        : '';
+    const label = name + value;
+    expect(result.text).toContain(label);
+    const row = result.text.split('\n').find((s) => label && s.includes(label));
+    const frame = label && tileBox(rows, label, wall);
+    if (frame) {
+      expect(frame.right).toBeGreaterThan(frame.x);
+      frames.set(n.astId, frame);
+    }
+    if (!row || !label.trim()) continue;
+    if (/^\d+ {2}/.test(row)) expect(row).toMatch(n.depth > 0 ? /^\d+ {2}.+ \/ / : /^\d+ {2}/);
+    else expect(row).toContain(charset === 'ascii' ? '|' : '│');
+  }
+
+  for (const section of layout.sections) {
+    const parent = frames.get(section.node.astId);
+    if (!parent) continue;
+    for (const node of section.node.children) {
+      const child = frames.get(node.astId);
+      if (!child) continue;
+      // Different parents may use identical labels. Their precise path remains in the tile key.
+      if (layout.leaves.filter((l) => l.node.name === node.name).length > 1) continue;
+      expect(child.x).toBeGreaterThan(parent.x);
+      expect(child.right).toBeLessThan(parent.right);
+      expect(child.y).toBeGreaterThan(parent.y);
+      expect(child.bottom).toBeLessThanOrEqual(parent.bottom);
+    }
+  }
+});
 it('allocates more area to Build, retaining the sub-cell Tools tile and its formatted value under Budget', async () => {
   const result = await createMermaid().render('budget', fixture('./fixtures/budget.mmd'), {
     format: 'ascii',

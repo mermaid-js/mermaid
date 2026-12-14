@@ -1,8 +1,7 @@
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions } from '@mermaid-js/core/ascii';
-import { Style } from '@mermaid-js/core/text';
 import { droppedFeatures } from '@mermaid-js/shared/ascii';
-import { ChartGrid, chartColor, scaledBar } from '@mermaid-js/shared/ascii/chart';
+import { ChartEmphasis, ChartGrid, chartColor, scaledBar } from '@mermaid-js/shared/ascii/chart';
 import type { PieLayout } from './layout/types.ts';
 import type { PieModel } from './model.ts';
 import { pieSum } from './shares.ts';
@@ -42,16 +41,17 @@ export function ascii(model: PieModel, layout: PieLayout, ctx: TextRenderContext
 
 function reportDrops(model: PieModel, layout: PieLayout, ctx: TextRenderContext): void {
   const dropped = droppedFeatures(
-    { style: 'slice color', emphasis: 'label formatting', accessibility: 'accessibility metadata' },
+    { style: 'slice color', accessibility: 'accessibility metadata' },
     { accessibility: ['AccTitle', 'AccDescr'] }
   );
   if (model.accTitle || model.accDescr) dropped.add('accessibility');
-  const shownStyles = ctx.styleCells ? Style.Bold | Style.Italic : 0;
+  const emphasis = new ChartEmphasis(ctx);
+  emphasis.title(layout.title?.text);
   for (const row of layout.legend) {
     const color = chartColor(ctx, `pie${row.colour + 1}`);
     if (color && !ctx.styleCells) dropped.add('style', row.ast);
-    if (row.label.text.lines.some((line) => line.some((run) => (run.style & ~shownStyles) !== 0)))
-      dropped.add('emphasis', row.ast);
+    emphasis.check(row.ast, row.label.text);
   }
+  emphasis.finish();
   for (const w of dropped.warnings(ctx.ast)) ctx.warn(w);
 }

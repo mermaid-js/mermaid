@@ -30,6 +30,23 @@ describe('Canvas', () => {
     expect(canvas.toString()).toBe('漢|');
   });
 
+  it('clears the owner wherever overwriting part of a wide glyph blanks another cell', () => {
+    for (const x of [0, 1]) {
+      const roles = new Map<number, string | undefined>();
+      const canvas = new Canvas(0, 0, (left, _y, width, owner) => {
+        for (let i = left; i < left + width; i++) roles.set(i, owner.role);
+      });
+      const owners = canvas.ownership!;
+      owners.owner = { role: 'label' };
+      canvas.set(0, 0, '漢', 2);
+      owners.owner = { role: 'connector' };
+      canvas.set(x, 0, '│');
+      owners.finish(0, 0, []);
+      expect(roles.get(x)).toBe('connector');
+      expect(roles.get(1 - x)).toBeUndefined();
+    }
+  });
+
   it('blanks a wide grapheme partly overwritten', () => {
     const left = new Canvas();
     left.set(0, 0, '漢', 2);

@@ -63,6 +63,24 @@ function frameGroups({ canvas, glyphs, layout, write }: Drawing): Point[] {
   return gaps;
 }
 
+/** A transition leaving a composite through its title needs an uninterrupted border port.
+ * Seat that title on the first padding row and let the repair router reserve its new cells. */
+function clearTitlePorts(layout: CompleteStateLayout): CompleteStateLayout {
+  const groups = new Map(layout.groups);
+  const titles = new Map(layout.state.groups.map((g) => [g.id, g.label]));
+  for (const e of layout.state.edges) {
+    const group = groups.get(e.source);
+    const edge = layout.edges.get(e.id);
+    const port = edge?.points[0];
+    const label = titles.get(e.source);
+    if (!group || !label || !port || edge.ports.source !== 'top') continue;
+    const rect = cellRect({ ...group.title, width: label.width, height: label.height });
+    if (rect.y === Math.round(port.y) + 1 && port.x >= rect.x && port.x < rect.x + rect.width)
+      groups.set(e.source, { ...group, title: { x: group.title.x, y: group.title.y + 1 } });
+  }
+  return { ...layout, groups };
+}
+
 function repair(layout: CompleteStateLayout, ctx: TextRenderContext) {
   const { state } = layout;
   // Dividers mark concurrency. A transition can run through a region boundary.
@@ -106,7 +124,7 @@ function transitions({ canvas, glyphs, layout }: Drawing, routes: ReturnType<typ
 }
 
 export function ascii(model: StateModel, incoming: StateLayout, ctx: TextRenderContext): string {
-  const layout = completeLayout(model, incoming, ctx);
+  const layout = clearTitlePorts(completeLayout(model, incoming, ctx));
   const { state } = layout;
   const canvas = new Canvas(0, 0, ctx.styleCells);
   const owners = canvas.ownership;

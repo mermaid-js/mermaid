@@ -5,7 +5,7 @@ import { cellRect, cellsOf, drawLineCells, type LabelWriter, tee } from '@mermai
 import type { ClassEdgeView } from '../layout/index.ts';
 import type { RelationType } from '../parser/model.ts';
 
-interface End {
+export interface End {
   readonly into: Dir;
   readonly cell: Point;
   readonly marker: RelationType;
@@ -49,7 +49,7 @@ export function markerKey(edges: readonly ClassEdgeView[], glyphs: GlyphSet): st
   return [...descriptions];
 }
 
-interface Crossing extends Point {
+export interface Crossing extends Point {
   readonly edges: Set<ClassEdgeView>;
 }
 

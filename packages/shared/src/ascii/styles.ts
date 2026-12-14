@@ -1,5 +1,6 @@
+import { runCellWidths } from './run-widths.ts';
 import type { StyledTextRun, TextRenderContext, TextRole } from '@mermaid-js/core';
-import { cellWidth, type Canvas, type CellRect } from '@mermaid-js/core/ascii';
+import type { Canvas, CellRect } from '@mermaid-js/core/ascii';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { Style, type MeasuredLabel } from '@mermaid-js/core/text';
 import { parseColor } from '@mermaid-js/core/theme';
@@ -38,19 +39,22 @@ export function ownerFor(
   };
 }
 
-export function partiallyStyled(checked: CheckedStyle, edge: boolean): boolean {
-  return (
-    Object.entries(checked.shape).some(
-      ([key, value]) => (key !== 'stroke' && (edge || key !== 'fill')) || !color(value)
-    ) ||
-    Object.entries(checked.text).some(([key, value]) => {
-      if (key === 'fill') return !color(value);
-      return !(
-        (key === 'font-weight' && ['bold', 'normal', '400', '700'].includes(String(value))) ||
-        (key === 'font-style' && ['italic', 'normal'].includes(String(value)))
-      );
-    })
+export function droppedStyleKeys(checked: CheckedStyle, edge: boolean): string[] {
+  const shape = Object.entries(checked.shape).filter(
+    ([key, value]) => (key !== 'stroke' && (edge || key !== 'fill')) || !color(value)
   );
+  const text = Object.entries(checked.text).filter(([key, value]) => {
+    if (key === 'fill') return !color(value);
+    return !(
+      (key === 'font-weight' && ['bold', 'normal', '400', '700'].includes(String(value))) ||
+      (key === 'font-style' && ['italic', 'normal'].includes(String(value)))
+    );
+  });
+  return [...shape.map(([key]) => 'shape.' + key), ...text.map(([key]) => 'text.' + key)];
+}
+
+export function partiallyStyled(checked: CheckedStyle, edge: boolean): boolean {
+  return droppedStyleKeys(checked, edge).length > 0;
 }
 
 export function boxOwnership(
@@ -85,8 +89,9 @@ export function labelOwnership(
         ? x + Math.floor((width - label.width) / 2) + (label.indents[i] ?? 0)
         : x + Math.floor((width - (label.widths[i] ?? 0)) / 2);
     if (leftAligned) col = x;
-    for (const run of runs) {
-      const cells = cellWidth(run.text);
+    const widths = runCellWidths(runs);
+    for (const [j, run] of runs.entries()) {
+      const cells = widths[j]!;
       canvas.ownership?.mark(col, y + i, cells, ownerFor('label', style, run.style));
       col += cells;
     }
@@ -94,7 +99,7 @@ export function labelOwnership(
 }
 
 export type StyleCells = NonNullable<TextRenderContext['styleCells']>;
-interface Run {
+export interface Run {
   text: string;
   style: number;
 }
@@ -109,8 +114,9 @@ export function markRuns(
   base = 0
 ): void {
   let used = 0;
-  for (const run of runs) {
-    const width = Math.min(room - used, cellWidth(run.text));
+  const widths = runCellWidths(runs);
+  for (const [i, run] of runs.entries()) {
+    const width = Math.min(room - used, widths[i]!);
     if (width > 0) mark(x + used, y, width, ownerFor('label', undefined, base | run.style));
     used += width;
     if (used >= room) break;

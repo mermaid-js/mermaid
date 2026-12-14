@@ -7,7 +7,7 @@ import type { SankeyLayoutConfig } from '../config.ts';
 import type { SankeyLayout, SankeyLinkLayout, SankeyNodeLayout } from '../layout/types.ts';
 import { keyName, type Network } from './network.ts';
 
-type Mark = NonNullable<TextRenderContext['styleCells']>;
+export type Mark = NonNullable<TextRenderContext['styleCells']>;
 type Owner = Omit<StyledTextRun, 'text'>;
 
 function literal(value?: string): string | undefined {

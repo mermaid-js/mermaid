@@ -1,9 +1,43 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
+import type { WardleyLayout, WardleyModel } from '@mermaid-js/diagram-wardley/testing';
+import { labelLines } from '../ascii/chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 const fixture = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-textFixtureProperties('wardley');
+textFixtureProperties('wardley', (_source, result, charset, laid, prepared) => {
+  const layout = laid.layout as WardleyLayout,
+    model = prepared.parse.model as WardleyModel;
+  const rows = result.text.split('\n');
+  const axis = rows.findIndex((s) => s.startsWith(charset === 'ascii' ? '+-' : '└─'));
+  const top = rows.findIndex((s) => s.startsWith(charset === 'ascii' ? '|' : '│'));
+  const plot = rows.slice(top, axis);
+  const keys = new Map<string, string>();
+  for (const [i, n] of model.nodes.entries()) {
+    const name = labelLines(layout.nodes[i]!.label.label)[0] ?? '';
+    const prefix =
+      '  [' + Number(n.y.toPrecision(15)) + ', ' + Number(n.x.toPrecision(15)) + ']  ' + name;
+    const keyRow = rows.find((r) => /^\d/.test(r) && r.includes(prefix));
+    expect(keyRow).toBeDefined();
+    const id = keyRow!.split(' ')[0]!;
+    keys.set(n.id, id);
+    const plotted = id.split('.')[0]!;
+    const band = plot[Math.round((plot.length - 1) * (1 - n.y / 100))]!;
+    const marks = [...band.matchAll(/\d+/g)];
+    const at = marks.find((m) => m[0] === plotted)?.index;
+    expect(at, 'mark ' + plotted + ' in ' + band).toBeDefined();
+    expect(Math.abs(at! / rows[axis]!.length - n.x / 100)).toBeLessThan(0.11);
+  }
+  for (const l of model.links) {
+    if (!keys.has(l.source) || !keys.has(l.target)) continue;
+    const mark = l.flow
+      ? ({ forward: '+>', backward: '+<', bidirectional: '+<>' } as const)[l.flow]
+      : l.dashed
+        ? '-.->'
+        : '->';
+    expect(result.text).toContain(keys.get(l.source) + ' ' + mark + ' ' + keys.get(l.target));
+  }
+});
 it('plots visibility upward and evolution rightward and preserves coincident identities', async () => {
   const r = await createMermaid().render('map', fixture('./fixtures/positions.mmd'), {
     format: 'ascii',
@@ -59,3 +93,25 @@ it.each(['ascii', 'unicode'] as const)('pins the kettle example in %s', async (c
     fixture(`./fixtures/kettle.${charset}.txt`).trimEnd()
   );
 });
+it.each(['ascii', 'unicode'] as const)(
+  'traces the two independent paths through a %s crossing',
+  async (charset) => {
+    const { text } = await createMermaid().render('cross', fixture('./fixtures/crossing.mmd'), {
+      format: 'ascii',
+      ascii: { charset },
+    });
+    const crossing = charset === 'ascii' ? 'x' : '╪',
+      h = charset === 'ascii' ? '-' : '─',
+      v = charset === 'ascii' ? '|' : '│';
+    const lines = text.split('\n'),
+      y = lines.findIndex((s) => s.includes(h + crossing + h));
+    expect(y).toBeGreaterThan(0);
+    const x = lines[y]!.indexOf(crossing);
+    expect(lines[y - 1]![x]).toBe(v);
+    expect(lines[y + 1]![x]).toBe(v);
+    expect(lines[y]).toMatch(/1.*2/);
+    expect(lines.slice(0, y).some((s) => s[x] === '3')).toBe(true);
+    expect(lines.slice(y + 1).some((s) => s[x] === '4')).toBe(true);
+    expect(text).toContain('1 -> 2\n3 -> 4');
+  }
+);

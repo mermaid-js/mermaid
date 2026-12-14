@@ -1,0 +1,106 @@
+import type { AstNode } from '@mermaid-js/core/parser-kit';
+import { checkStyle, type CheckedStyle } from '@mermaid-js/core/svg';
+import { droppedStyleKeys } from './styles.ts';
+
+/** The parsed operands of a class definition, class assignment or inline style. */
+export interface StyleSource {
+  readonly classes?: readonly string[];
+  readonly targets?: readonly string[];
+  readonly declarations?: readonly string[];
+}
+
+interface Statement extends AstNode {
+  styleSource?: StyleSource;
+}
+
+interface Declaration {
+  id: string;
+  keys: string[];
+}
+
+function addTo<T>(table: Map<string, T[]>, key: string, value: T): void {
+  const entries = table.get(key);
+  if (entries) entries.push(value);
+  else table.set(key, [value]);
+}
+
+interface SourceIndex {
+  defs: Map<string, Declaration[]>;
+  inline: Map<string, Declaration[]>;
+  assignments: Map<string, Map<string, string>>;
+}
+
+function assignClasses(
+  index: SourceIndex,
+  target: string,
+  names: readonly string[],
+  id: string
+): void {
+  let assignments = index.assignments.get(target);
+  if (!assignments) index.assignments.set(target, (assignments = new Map<string, string>()));
+  for (const name of names) if (!assignments.has(name)) assignments.set(name, id);
+}
+
+function indexStatement(
+  index: SourceIndex,
+  node: Statement,
+  definitions: 'append' | 'replace'
+): void {
+  if (!node.styleSource) return;
+  const { targets = [], classes = [], declarations = [] } = node.styleSource;
+  if (node.type === 'Class') {
+    for (const target of targets) assignClasses(index, target, classes, node.id);
+    return;
+  }
+  const checked = checkStyle(declarations);
+  const keys = [
+    ...Object.keys(checked.shape).map((key) => 'shape.' + key),
+    ...Object.keys(checked.text).map((key) => 'text.' + key),
+  ];
+  const entry = { id: node.id, keys };
+  if (node.type === 'Style') {
+    for (const target of targets) addTo(index.inline, target, entry);
+    return;
+  }
+  for (const name of classes) {
+    if (definitions === 'replace') index.defs.set(name, [entry]);
+    else addTo(index.defs, name, entry);
+  }
+}
+
+function propertyOwners(
+  index: SourceIndex,
+  target: string,
+  classes: readonly string[]
+): Map<string, string[]> {
+  const owners = new Map<string, string[]>();
+  for (const name of classes) {
+    const assignment = index.assignments.get(target)?.get(name);
+    for (const def of index.defs.get(name) ?? []) {
+      const ids = assignment ? [def.id, assignment] : [def.id];
+      for (const key of def.keys) owners.set(key, ids);
+    }
+  }
+  for (const own of index.inline.get(target) ?? []) {
+    for (const key of own.keys) owners.set(key, [own.id]);
+  }
+  return owners;
+}
+
+/** Track checked properties through the same class and inline cascade as styleCache. */
+export function styleSources(ast: AstNode | undefined, definitions: 'append' | 'replace') {
+  const index: SourceIndex = { defs: new Map(), inline: new Map(), assignments: new Map() };
+  for (const node of ast?.children ?? []) indexStatement(index, node, definitions);
+  return (
+    id: string,
+    target: string,
+    classes: readonly string[],
+    checked: CheckedStyle,
+    edge = false
+  ): string[] => {
+    const dropped = droppedStyleKeys(checked, edge);
+    if (!dropped.length) return [];
+    const owners = propertyOwners(index, target, classes);
+    return [id, ...dropped.flatMap((key) => owners.get(key) ?? [])];
+  };
+}

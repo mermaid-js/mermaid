@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { createMermaid, MermaidError, type TextRenderResult } from 'mermaid';
+import { createMermaid, MermaidError, type Prepared, type TextRenderResult } from 'mermaid';
 import type { LaidOut } from '@mermaid-js/core';
 import { corpusFromDir, REPO_ROOT } from '../corpus.ts';
 import { sizeFaults } from './flow-checks.ts';
@@ -12,7 +12,8 @@ export function textFixtureProperties(
     source: string,
     result: TextRenderResult,
     charset: 'unicode' | 'ascii',
-    layout: LaidOut
+    layout: LaidOut,
+    prepared: Prepared
   ) => void
 ): void {
   it(`renders the ${directory} fixtures in both charsets (D931)`, async () => {
@@ -47,7 +48,7 @@ export function textFixtureProperties(
         const result = await m.render('fixture', source, options);
         if (check) {
           expect(captured?.units, id).toBe('cell');
-          check(source, result, charset, captured!);
+          check(source, result, charset, captured!, await m.prepare(source, options));
         }
         expect(sizeFaults(result), id).toEqual([]);
         expect(m.renderSync(source, { ...options, id: 'fixture' }), id).toEqual(result);

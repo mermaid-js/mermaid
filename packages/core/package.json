@@ -148,12 +148,7 @@
       "types": "./dist/timing/index.d.ts",
       "default": "./dist/timing/index.js"
     },
-    "./package.json": "./package.json",
-    "./layout/compass/grid": {
-      "mermaid-source": "./src/layout/compass/grid.ts",
-      "types": "./dist/layout/compass/grid.d.ts",
-      "default": "./dist/layout/compass/grid.js"
-    }
+    "./package.json": "./package.json"
   },
   "typesVersions": {
     "*": {
@@ -234,9 +229,6 @@
       ],
       "timing": [
         "./dist/timing/index.d.ts"
-      ],
-      "layout/compass/grid": [
-        "./dist/layout/compass/grid.d.ts"
       ]
     }
   },

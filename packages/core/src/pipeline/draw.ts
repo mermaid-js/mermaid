@@ -58,13 +58,19 @@ function laidOut<M, L>(
   plugin: DiagramPlugin<M, L>,
   model: M,
   ctx: RenderContext,
-  run?: HookRun
+  run?: HookRun,
+  prepare?: (layout: L) => L
 ): L {
   const layout = plugin.layout ? plugin.layout(model, ctx) : (undefined as L);
-  if (!run) return layout;
+  const prepared = prepare ? prepare(layout) : layout;
+  if (!run) return prepared;
   const units = ctx.units.id;
-  return run.postLayout({ kind: plugin.layoutKind, diagram: plugin.id, units, layout } as LaidOut)
-    .layout as L;
+  return run.postLayout({
+    kind: plugin.layoutKind,
+    diagram: plugin.id,
+    units,
+    layout: prepared,
+  } as LaidOut).layout as L;
 }
 
 export function drawDiagram<M, L>(
@@ -130,11 +136,11 @@ export function drawDiagram<M, L>(
 }
 
 /** A diagram's `ascii` hook: `(model, layout, ctx) → text` (D76). */
-export type AsciiHook<M = unknown, L = unknown> = (
-  model: M,
-  layout: L,
-  ctx: TextRenderContext
-) => string;
+export interface AsciiHook<M = unknown, L = unknown> {
+  (model: M, layout: L, ctx: TextRenderContext): string;
+  /** Finalize cell geometry before extensions inspect or move it (D86, D931). */
+  prepareLayout?: (model: M, layout: L, ctx: TextRenderContext) => L;
+}
 
 /**
  * The text counterpart of {@link drawDiagram} (DESIGN §6.3): layout with `ctx` (the cell
@@ -153,7 +159,8 @@ export function drawText<M, L>(
     postParse(hooks);
     const run = hooks?.run;
     let t = stageStart();
-    const layout = laidOut(plugin, model, ctx, run);
+    const prepare = ascii.prepareLayout;
+    const layout = laidOut(plugin, model, ctx, run, prepare && ((l) => prepare(model, l, ctx)));
     stageEnd('layout', t);
     t = stageStart();
     text = ascii(model, layout, ctx);

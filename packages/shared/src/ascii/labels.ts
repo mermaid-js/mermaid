@@ -1,13 +1,49 @@
 import { drawText, type Canvas } from '@mermaid-js/core/ascii';
 import { Style, type MeasuredLabel } from '@mermaid-js/core/text';
 import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
-
 import { parseColor } from '@mermaid-js/core/theme';
 import { asciiDropped } from './diagram.ts';
+import { runCellWidths } from './run-widths.ts';
 
-type Owner = Omit<StyledTextRun, 'text'>;
+export { runCellWidths };
 
-/** Write a left-aligned multiline label without splitting the measured emphasis runs. */
+export type Owner = Omit<StyledTextRun, 'text'>;
+
+export interface LabelPaint {
+  mark?: TextRenderContext['styleCells'];
+  series?: number | undefined;
+  style?: StyledTextRun['style'];
+}
+
+/** Segment the full line before mapping style changes onto printable cells. */
+export function drawLabelLine(
+  canvas: Canvas,
+  x: number,
+  y: number,
+  runs: MeasuredLabel['lines'][number],
+  paint: LabelPaint
+): void {
+  const text = runs.map((run) => run.text).join('');
+  drawText(canvas, x, y, text);
+  if (!paint.mark) return;
+  const widths = runCellWidths(runs, text);
+  let col = x;
+  for (const [i, run] of runs.entries()) {
+    const width = widths[i]!;
+    if (!width) continue;
+    const bold = Boolean(run.style & Style.Bold);
+    const italic = Boolean(run.style & Style.Italic);
+    paint.mark(col, y, width, {
+      role: 'label',
+      ...(paint.series !== undefined && { series: paint.series }),
+      ...((paint.style !== undefined || bold || italic) && {
+        style: { ...paint.style, ...(bold && { bold }), ...(italic && { italic }) },
+      }),
+    });
+    col += width;
+  }
+}
+
 export function drawMeasuredLabel(
   canvas: Canvas,
   measured: MeasuredLabel,
@@ -16,23 +52,11 @@ export function drawMeasuredLabel(
   series?: number,
   style?: StyledTextRun['style']
 ): number {
-  measured.lines.forEach((runs, i) => {
-    let col = x + (measured.indents[i] ?? 0);
-    for (const run of runs) {
-      if (canvas.ownership) {
-        const bold = Boolean(run.style & Style.Bold);
-        const italic = Boolean(run.style & Style.Italic);
-        canvas.ownership.owner = {
-          role: 'label',
-          ...(series !== undefined && { series }),
-          ...(style || bold || italic
-            ? { style: { ...style, ...(bold && { bold }), ...(italic && { italic }) } }
-            : {}),
-        };
-      }
-      col = drawText(canvas, col, y + i, run.text);
-    }
-  });
+  const owners = canvas.ownership;
+  const paint: LabelPaint = { mark: owners?.mark.bind(owners), series, style };
+  measured.lines.forEach((runs, i) =>
+    drawLabelLine(canvas, x + (measured.indents[i] ?? 0), y + i, runs, paint)
+  );
   return Math.max(1, measured.lines.length);
 }
 

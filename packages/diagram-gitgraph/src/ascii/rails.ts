@@ -1,3 +1,4 @@
+import { own, type GitOwners } from './colours.ts';
 import type { Canvas } from '@mermaid-js/core/ascii';
 import { armOf, glyphFor, opposite, type Dir, type GlyphSet } from '@mermaid-js/core/ascii';
 import { dirOf } from '@mermaid-js/shared/ascii';
@@ -36,10 +37,10 @@ export class Rails {
     cell.paths.add(path);
   }
 
-  draw(canvas: Canvas, glyphs: GlyphSet): void {
+  draw(canvas: Canvas, glyphs: GlyphSet, owner?: GitOwners): void {
     for (const [y, row] of this.rows)
       for (const [x, cell] of row) {
-        if (canvas.ownership) canvas.ownership.owner = { role: 'connector', series: cell.lane };
+        own(canvas, owner, 'connector', cell.lane);
         const cross = cell.arms === 0x55 && cell.paths.size > 1;
         const crossing = glyphs.name === 'unicode' ? '╪' : '#';
         canvas.set(x, y, cross ? crossing : (glyphFor(cell.arms, glyphs) ?? glyphs.solid.h));

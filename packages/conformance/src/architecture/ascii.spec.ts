@@ -2,9 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
-import { parseArchitecture } from '@mermaid-js/diagram-architecture/testing';
+import { graphemes } from '@mermaid-js/core/ascii';
+import {
+  parseArchitecture,
+  type ArchitectureLayout,
+} from '@mermaid-js/diagram-architecture/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import { corpusFromDir, REPO_ROOT } from '../corpus.ts';
+import { REPO_ROOT } from '../corpus.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 
 const fixture = (name: string) =>
@@ -99,19 +103,61 @@ it('styles authored emphasis on its own runs and reports unsupported underline',
   ]);
 });
 
-textFixtureProperties('architecture');
-
-it('retains the declared service, junction and group identities across the corpus', async () => {
-  for await (const { id, source } of corpusFromDir(
-    join(REPO_ROOT, 'e2e/diagrams/architecture'),
-    'architecture'
-  )) {
-    const parse = parseArchitecture(source, { preprocessed: preprocess(source) });
-    if (parse.diagnostics.some((d) => d.severity === 'error')) continue;
-    for (const charset of ['unicode', 'ascii'] as const) {
-      const { text } = await api.render('a', source, { format: 'ascii', ascii: { charset } });
-      for (const item of [...parse.model.groups, ...parse.model.services, ...parse.model.junctions])
-        expect(text, id).toContain(item.id);
-    }
+textFixtureProperties('architecture', (source, result, charset, capture) => {
+  const { model } = parseArchitecture(source, { preprocessed: preprocess(source) });
+  const { architecture } = capture.layout as ArchitectureLayout;
+  const parents = new Map([...model.services, ...model.junctions].map((n) => [n.id, n.in]));
+  for (const item of [...model.groups, ...model.services, ...model.junctions])
+    expect(result.text).toContain(item.id);
+  for (const view of [...architecture.nodes, ...architecture.groups, ...architecture.edges]) {
+    for (const runs of view.label?.lines ?? [])
+      expect(result.text).toContain(
+        runs
+          .map((r) => r.text)
+          .join('')
+          .trimEnd()
+      );
   }
+  for (const [i, e] of model.edges.entries()) {
+    const from = e.lhsGroup ? 'group ' + parents.get(e.lhsId) : e.lhsId;
+    const to = e.rhsGroup ? 'group ' + parents.get(e.rhsId) : e.rhsId;
+    const arrow = (e.lhsInto ? '<' : '') + '--' + (e.rhsInto ? '>' : '');
+    expect(result.text).toContain(`[${i + 1}] ${from}.${e.lhsDir} ${arrow} ${to}.${e.rhsDir}`);
+  }
+  const lines = result.text.split('\n');
+  const mark = charset === 'ascii' ? '*' : '●';
+  for (const j of model.junctions) {
+    const key = lines.find((line) => line.startsWith(mark + ' ' + j.id + ' ('));
+    expect(key).toBeDefined();
+    const [, xs, ys] = /\((\d+),(\d+)\)$/u.exec(key!)!;
+    const cells = graphemes(lines[Number(ys)]!).flatMap((g) => Array<string>(g.width).fill(g.text));
+    expect(cells[Number(xs)]).toBe(mark);
+  }
+});
+
+it('draws the cell positions returned by postLayout (D86, D931)', async () => {
+  const m = createMermaid();
+  const src = fixture('nightly-check/empty-text-icon');
+  const rowOf = (text: string, label: string) =>
+    text.split('\n').findIndex((line) => line.includes(label));
+  function offset(text: string) {
+    return rowOf(text, 'No icon') - rowOf(text, 'Empty');
+  }
+  const before = await m.render('a', src, { format: 'ascii' });
+  await m.registerPlugins([
+    {
+      id: 'move-service',
+      postLayout(laid) {
+        if (laid.kind !== 'graph' || laid.units !== 'cell') return laid;
+        const nodes = new Map(laid.layout.nodes);
+        const service = nodes.get('e')!;
+        nodes.set('e', { ...service, y: service.y + 7 });
+        const { width, height, groups, edges, direction } = laid.layout;
+        return { ...laid, layout: { width, height: height + 7, groups, edges, direction, nodes } };
+      },
+    },
+  ]);
+  const after = await m.render('a', src, { format: 'ascii' });
+  expect(offset(after.text)).toBe(offset(before.text) + 7);
+  expect(m.renderSync(src, { format: 'ascii', id: 'a' })).toEqual(after);
 });

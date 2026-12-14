@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
+import type { PieLayout, PieModel } from '@mermaid-js/diagram-pie/testing';
+import { labelLines } from '../ascii/chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 
 const fixture = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -15,7 +17,32 @@ it('places 75% and 25% beside 3:1 bars and preserves the raw values', async () =
   expect(/█+/u.exec(tea!)![0].length).toBe(3 * /█+/u.exec(coffee!)![0].length);
 });
 
-textFixtureProperties('pie');
+textFixtureProperties('pie', (_source, result, charset, laid, prepared) => {
+  const layout = laid.layout as PieLayout,
+    model = prepared.parse.model as PieModel;
+  const rows = result.text.split('\n');
+  let y = layout.title?.text.lines.length ?? 0;
+  let previousShare = -1,
+    previousWidth = 0;
+  const scale = Math.max(1, ...model.sections.map((s) => s.value));
+  const total = model.sections.reduce((sum, s) => sum + s.value / scale, 0);
+  for (const entry of layout.legend) {
+    const labels = labelLines(entry.label.text);
+    labels.forEach((s, i) => expect(rows[y + i]?.startsWith(s)).toBe(true));
+    const share = total ? model.sections[entry.index]!.value / scale / total : 0;
+    const tail = rows[y]!.slice(labels[0]?.length ?? 0).trim();
+    expect(tail).toMatch(new RegExp('(^| )' + (share * 100).toFixed(0) + '%$'));
+    const width = tail
+      .split(' ')[0]!
+      .split('')
+      .filter((c) => c === (charset === 'ascii' ? '#' : '█')).length;
+    if (share > previousShare) expect(width).toBeGreaterThanOrEqual(previousWidth);
+    if (share < previousShare) expect(width).toBeLessThanOrEqual(previousWidth);
+    previousShare = share;
+    previousWidth = width;
+    y += labels.length;
+  }
+});
 
 it.each(['ascii', 'unicode'] as const)(
   'keeps the zero row distinct from a positive sub-cell slice in %s',
