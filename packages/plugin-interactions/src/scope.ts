@@ -10,9 +10,9 @@ export interface Scope {
   readonly svg: Element;
   readonly doc: Document;
   /**
-   * For each id, the innermost `g[data-id=id]` groups that `accept` takes (a sequence
-   * participant's top and bottom symbol, both of which open its menu (D906); a flowchart
-   * `g.node`). With no `accept` and no such group, the outermost `[data-id=id]` elements.
+   * The innermost matching groups per id. Without a filter, prefer a sequence participant's
+   * top and bottom symbols over its labels (D906). If there are no groups and no filter,
+   * use the outermost elements with that data-id.
    */
   anchors(ids: ReadonlySet<string>, accept?: (g: Element) => boolean): Map<string, Element[]>;
   /** Adds a listener that `teardown` removes. */
@@ -40,6 +40,17 @@ function inside(n: Element, pool: ReadonlySet<Element>, top: Element): boolean {
   for (let p = n.parentElement; p !== null && p !== top; p = p.parentElement)
     if (pool.has(p)) return true;
   return false;
+}
+
+function anchorGroups(nodes: Element[], accept?: (g: Element) => boolean): Element[] {
+  const groups = nodes.filter((n) => n.tagName.toLowerCase() === 'g');
+  if (accept) return groups.filter(accept);
+
+  // HTML labels share the participant's data-id. Bind menus to both symbols (D906).
+  const symbols = groups.filter((g) =>
+    /(?:^|\s)actor-(?:top|bottom)(?:\s|$)/.test(g.getAttribute('class') ?? '')
+  );
+  return symbols.length > 0 ? symbols : groups;
 }
 
 /** The members of `nodes` that hold another member, below `top`. */
@@ -89,9 +100,7 @@ export function createScope(svg: Element): { scope: Scope; teardown: () => void 
       }
       const out = new Map<string, Element[]>();
       for (const [id, nodes] of found) {
-        const groups = nodes.filter(
-          (n) => n.tagName.toLowerCase() === 'g' && (accept?.(n) ?? true)
-        );
+        const groups = anchorGroups(nodes, accept);
         if (groups.length > 0) {
           const covered = holders(groups, svg);
           out.set(
