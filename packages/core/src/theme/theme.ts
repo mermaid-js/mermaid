@@ -163,7 +163,7 @@ export interface Theme {
   paletteRgba(name: PaletteVariable | (string & {})): readonly (Rgba | undefined)[];
 }
 
-type ResolvedTheme = Theme & Required<Pick<Theme, 'authorColor'>>;
+export type ResolvedTheme = Theme & Required<Pick<Theme, 'authorColor'>>;
 
 export interface AutoDeclarations {
   readonly light: Readonly<Record<AliasName, ThemeRef>>;
