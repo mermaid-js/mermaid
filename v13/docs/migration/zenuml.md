@@ -23,8 +23,8 @@ built into `mermaid` and loaded lazily on first use:
   `actorBkg`/`actorBorder` tokens.
 - **Hand-drawn.** ZenUML is not sketched, as in v12: with `@mermaid-js/plugin-hand-drawn`
   registered and `look: handDrawn`, output matches plain SVG without warnings (D301).
-- **Syntax.** The plugin reads what `@zenuml/core` 4.17.0 draws, checked by a parity set in
-  `packages/conformance` (`zenuml-parity.json`): several participants on one line, emoji
+- **Syntax.** The plugin reads what `@zenuml/core` 4.17.0 draws, checked by the plugin’s
+  frozen layout parity fixture (`core-parity.fixture.json`): several participants on one line, emoji
   participants (`[rocket]Prod`) and `[name]` shortcodes, bare self calls, call chains, `ref(Title,
   A, B)`, `name = new Type()` as a `name:Type` lifeline. A line still being typed (a fragment
   header with no body, or a statement the end of the text cuts off) draws what came before it

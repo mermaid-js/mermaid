@@ -2,14 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { pxProfile } from '@mermaid-js/core/layout';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme } from '@mermaid-js/core/theme';
-import { layoutZenuml, parseZenuml, zenuml, type ZenumlLayout } from '@mermaid-js/diagram-zenuml';
-import { resolveEmoji, zenumlLayoutViolations } from '@mermaid-js/diagram-zenuml/testing';
-import { corpusJson } from '../corpus.ts';
+import { resolveEmoji } from '../emoji.ts';
+import { zenuml } from '../plugin.ts';
+import { parseZenuml } from '../parser/index.ts';
+import cases from './core-parity.fixture.json' with { type: 'json' };
+import { zenumlLayoutViolations } from './invariants.ts';
+import { layoutZenuml } from './layout.ts';
+import type { ZenumlLayout } from './types.ts';
 
 /**
  * ZenUML parity set: what `@zenuml/core` 4.17.0 draws for each source, which is the renderer
  * `@mermaid-js/mermaid-zenuml` used in v12 ("v12 decides syntax"). The cases are
- * `corpus/zenuml-parity.json`: the 38 side-by-side cases of the v13 evaluation, then documents
+ * `core-parity.fixture.json`: the 38 side-by-side cases of the v13 evaluation, then documents
  * from ZenUML's own corpus, picked one or two per refusal cause (several participants on one
  * line, emoji, a line still being typed). `core` holds the participants, groups and the drawn
  * events in vertical order, read from `renderToSvg(source).geometry` of `@zenuml/core` 4.17.0.
@@ -18,21 +22,9 @@ import { corpusJson } from '../corpus.ts';
  * a fragment guard is drawn as `[x]` (UML) where ZenUML draws `x` after the keyword, and an
  * argument list keeps the spaces the author wrote where ZenUML drops the ones after commas.
  * An async message to the sender itself is a self call on both sides.
+ *
+ * For each case the fixture records whether Core accepted the source without errors.
  */
-interface Case {
-  readonly id: string;
-  readonly name: string;
-  readonly source: string;
-  readonly core: {
-    /** Whether `@zenuml/core`'s parser accepts the source without an error. */
-    readonly accepts: boolean;
-    readonly participants: readonly string[];
-    readonly groups: readonly (readonly [string, readonly string[]])[];
-    readonly events: readonly string[];
-  };
-}
-
-const CASES = corpusJson<Case>('zenuml-parity.json');
 
 /**
  * Cases where v13 still draws something else than ZenUML, by id, with the reason. A fix removes
@@ -99,12 +91,12 @@ function drawn(source: string) {
 
 describe('zenuml parity with @zenuml/core 4.17.0', () => {
   it('has the curated cases, each with a unique id', () => {
-    expect(CASES.length).toBeGreaterThanOrEqual(60);
-    expect(new Set(CASES.map((c) => c.id)).size).toBe(CASES.length);
-    for (const id of Object.keys(KNOWN)) expect(CASES.map((c) => c.id)).toContain(id);
+    expect(cases.length).toBeGreaterThanOrEqual(60);
+    expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
+    for (const id of Object.keys(KNOWN)) expect(cases.map((c) => c.id)).toContain(id);
   });
 
-  it.each(CASES)('$id', ({ id, source, core }) => {
+  it.each(cases)('$id', ({ id, source, core }) => {
     const got = drawn(source);
     const same = {
       errors: core.accepts ? [] : got.errors,

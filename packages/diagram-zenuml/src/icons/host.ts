@@ -23,23 +23,8 @@ export function drawHostIcon(s: ParticipantSymbolScene): void {
   if (!s.p.reservedIcon || !s.p.annotator) return;
   const annotation = s.p.annotator.toLowerCase();
   const band = glyphBandHeight(s);
-  const local = artworkGlyph(
-    s.artwork,
-    annotation,
-    band,
-    s.w,
-    s.hostIconGradients === true,
-    s.warn
-  );
   const glyph =
-    local ??
-    s.icon?.(
-      `zenuml:${annotation}`,
-      band,
-      s.hostIconGradients
-        ? { registerIconGradient: (gradient) => s.w.linearGradient(gradient) }
-        : undefined
-    );
+    artworkGlyph(s.artwork, annotation, band, s.warn) ?? s.icon?.(`zenuml:${annotation}`, band);
   if (!glyph) return;
   const { x, y } = participantIconOrigin(s, band);
   s.w.open('g', { class: 'zenuml-participant-icon', transform: translate(x, y) });

@@ -32,7 +32,7 @@ export const ALLOWED_ATTRS: ReadonlySet<string> = new Set(
       'stroke stroke-width stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity ' +
       'opacity filter color font-family font-size font-weight font-style ' +
       'text-anchor dominant-baseline text-decoration letter-spacing textLength lengthAdjust xml:space ' +
-      'href target rel attributeName from to dur repeatCount offset stop-color stop-opacity gradientUnits gradientTransform'
+      'href target rel attributeName from to dur repeatCount offset stop-color stop-opacity gradientUnits'
   )
 );
 /** The gradients' elements: only the writer itself emits them (D182, D391). */
@@ -44,7 +44,6 @@ export const GRADIENT_TAGS: ReadonlySet<string> = new Set<GradientTag>([
 /** The gradient's attributes, by the one element each belongs on. */
 export const GRADIENT_ATTRS: ReadonlyMap<string, GradientTag> = new Map<GradientAttr, GradientTag>([
   ['gradientUnits', 'linearGradient'],
-  ['gradientTransform', 'linearGradient'],
   ['offset', 'stop'],
   ['stop-color', 'stop'],
   ['stop-opacity', 'stop'],
@@ -64,7 +63,6 @@ export const GRADIENT_FIXED: Readonly<Record<string, string>> = {
 /** A gradient id: a style scope (`styleScope`) and `-gradient`. */
 export const RE_GRADIENT_ID = /^[A-Za-z_][\w-]{0,63}-gradient$/;
 /** A user-space gradient id (D391): a style scope, `-g-` and a base-36 hash. */
-export const RE_ICON_GRADIENT_ID = /^([A-Za-z_][\w-]{0,63})-ig-[0-9a-z]{1,7}$/;
 export const RE_USER_GRADIENT_ID = /^([A-Za-z_][\w-]{0,63})-g-[0-9a-z]{1,7}$/;
 /** Elements that may hold character data. */
 export const TEXT_HOLDERS: ReadonlySet<string> = new Set(words('text tspan title desc'));

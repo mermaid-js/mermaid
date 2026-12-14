@@ -87,4 +87,3 @@ export {
   type CheckedStyle,
 } from './style.ts';
 export { assertInert, embeddedSvg, inertProblem, type InertOptions } from './inert.ts';
-export { iconGradientGeometry, iconGradientStop, type IconGradient } from './icon-gradient.ts';

@@ -4,17 +4,7 @@
  * through core's style allow-list (`checkStyle`, `checkColor`); geometry, path data, points and
  * transforms are parsed here.
  */
-import {
-  checkColor,
-  checkStyle,
-  STYLE_PROPERTIES,
-  type Attrs,
-  type GradientRef,
-} from '@mermaid-js/core/svg';
-
-export type GradientLookup = (id: string) => GradientRef | undefined;
-
-const LOCAL_PAINT = /^url\(#([A-Za-z_][\w-]{0,63})\)$/u;
+import { checkColor, checkStyle, STYLE_PROPERTIES, type Attrs } from '@mermaid-js/core/svg';
 
 type Mutable = Record<string, unknown>;
 
@@ -208,20 +198,9 @@ function readAttr(out: Mutable, name: string, value: string, report: AttrReport)
 }
 
 /** One element's attributes: its presentation attributes, then its `style`, which wins. */
-export function readAttrs(
-  raw: ReadonlyMap<string, string>,
-  report: AttrReport,
-  gradients?: GradientLookup
-): Attrs {
+export function readAttrs(raw: ReadonlyMap<string, string>, report: AttrReport): Attrs {
   const out: Mutable = {};
-  for (const [name, value] of raw) {
-    if (name === 'style') continue;
-    const id =
-      gradients && (name === 'fill' || name === 'stroke') && LOCAL_PAINT.exec(value.trim())?.[1];
-    const ref = id && gradients(id);
-    if (ref) out[name] = ref;
-    else readAttr(out, name, value, report);
-  }
+  for (const [name, value] of raw) if (name !== 'style') readAttr(out, name, value, report);
   const style = raw.get('style');
   if (style !== undefined) {
     for (const decl of style.split(';')) {

@@ -46,10 +46,8 @@ Iconify packs or the API's icon-pack diagnostics. A matching structured glyph is
 when none is supplied, the existing Iconify provider remains available.
 
 Structured artwork accepts only groups and paths, checked paints, stroke width and fill rule, and
-numeric offset/rotation data (`transform: { offset: [x, y], angle }`). An icon can also supply a
-bounded `gradients` array with user-space endpoints, optional gradient transform and ordered
-stops. A paint of `{ gradient: index }` refers to that icon's gradient. Enable
-`zenuml.hostIconGradients` to draw it. ZenUML delegates local IDs and definitions to the checked SVG
-writer. Raw SVG, CSS, remote references, and original SVG IDs are outside the structured format.
+numeric offset/rotation data (`transform: { offset: [x, y], angle }`). Paint must be a solid
+color or a supported SVG paint keyword. Gradient references, raw SVG, CSS, and external URLs are
+rejected in structured artwork. Existing Iconify packs use the icon provider's safe simplification.
 The host supplies any artwork it is authorised to use; the package ships no brand assets for
 these slots.

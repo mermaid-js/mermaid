@@ -4,18 +4,15 @@
  * passed through: a linear scanner reads the body, and only the shapes, groups and text below
  * are kept, each with checked presentation attributes.
  *
- * By default, dropped with everything inside them: `defs`, gradients, patterns, `mask`, `clipPath`,
+ * Dropped with everything inside them: `defs`, gradients, patterns, `mask`, `clipPath`,
  * `symbol`, `use`, `style`, `image`, `a`, `foreignObject`, scripts, animation and any other
  * element. A `url(…)` paint becomes `currentColor`. Each of these changes how the icon draws,
  * so the result reports it (`simplified`) for the caller's `ICON_SIMPLIFIED` warning. Comments,
- * `title`, `desc` and `metadata` draw nothing and are dropped without a report. The optional
- * glyph paint callback admits checked user-space linear gradients as typed descriptors. The
- * scanner still drops all original definition nodes and IDs.
+ * `title`, `desc` and `metadata` draw nothing and are dropped without a report.
  */
-import type { Attrs, GradientRef, IconGradient } from '@mermaid-js/core/svg';
+import type { Attrs } from '@mermaid-js/core/svg';
 import { entityAt, type SvgFragment } from '@mermaid-js/core/text';
-import { readAttrs, type AttrReport, type GradientLookup } from './attrs.ts';
-import { addStop, GradientLibrary, startGradient, type GradientDefinition } from './gradient.ts';
+import { readAttrs, type AttrReport } from './attrs.ts';
 
 /** A converted body. */
 export interface ConvertedBody {
@@ -58,8 +55,6 @@ interface Frame {
   readonly keep: boolean;
   readonly attrs: Attrs;
   readonly children: (SvgFragment | string)[];
-  readonly defs?: true;
-  readonly gradient?: GradientDefinition;
 }
 
 /**
@@ -90,11 +85,7 @@ class Scan {
   simplified = false;
   readonly root: Frame = { tag: '', keep: true, attrs: {}, children: [] };
   readonly stack: Frame[] = [this.root];
-  constructor(
-    private readonly src: string,
-    private readonly collecting?: GradientLibrary,
-    private readonly resolved?: { library: GradientLibrary; lookup: GradientLookup }
-  ) {}
+  constructor(private readonly src: string) {}
 
   run(): SvgFragment[] {
     const src = this.src;
@@ -110,7 +101,7 @@ class Scan {
         break;
       }
     }
-    while (this.stack.length > 1) this.pop(false);
+    while (this.stack.length > 1) this.pop();
     return this.root.children as SvgFragment[];
   }
 
@@ -163,15 +154,11 @@ class Scan {
     if (!this.skipTo('>', from)) return false;
     let i = this.stack.length - 1;
     while (i > 0 && (this.stack[i] as Frame).tag !== name) i--;
-    if (i > 0) {
-      while (this.stack.length > i + 1) this.pop(false);
-      this.pop();
-    }
+    if (i > 0) while (this.stack.length > i) this.pop();
     return true;
   }
 
   private opening(tag: string, from: number): boolean {
-    const position = this.pos;
     const raw = this.attributes(from);
     if (raw === undefined) return false;
     if (this.stack.length > MAX_OPEN) {
@@ -184,59 +171,28 @@ class Scan {
       parent.keep &&
       this.stack.length <= MAX_DEPTH &&
       (TEXT_TAGS.has(parent.tag) ? tag === 'tspan' : SHAPES.has(tag));
-    const attrs = allowed ? readAttrs(raw.attrs, report, this.resolved?.lookup) : {};
+    const attrs = allowed ? readAttrs(raw.attrs, report) : {};
     const keep = allowed && !report.hidden;
     if (keep) this.simplified ||= report.simplified;
-    else if (
-      parent.keep &&
-      !report.hidden &&
-      !SILENT.has(tag) &&
-      !(tag === 'defs' && this.resolved?.library.acceptsDefs(position))
-    )
-      this.simplified = true;
-    const definition = this.collecting ? this.collect(tag, position, raw) : undefined;
-    this.stack.push({ tag, keep, attrs, children: [], ...definition });
+    else if (parent.keep && !report.hidden && !SILENT.has(tag)) this.simplified = true;
+    this.stack.push({ tag, keep, attrs, children: [] });
     if (raw.selfClosing) this.pop();
     return true;
-  }
-
-  private collect(
-    tag: string,
-    position: number,
-    raw: { attrs: Map<string, string>; selfClosing: boolean; duplicate: boolean }
-  ): Pick<Frame, 'defs' | 'gradient'> | undefined {
-    const parent = this.top;
-    const library = this.collecting!;
-    if (tag === 'defs' && parent === this.root && raw.attrs.size === 0 && !raw.duplicate) {
-      library.markDefs(position);
-      return { defs: true };
-    }
-    if (parent.defs) {
-      const gradient = tag === 'linearGradient' ? startGradient(raw.attrs) : undefined;
-      if (gradient && !raw.duplicate) return { gradient };
-      library.simplified = true;
-    }
-    if (parent.gradient) {
-      if (tag === 'stop' && !raw.duplicate) addStop(parent.gradient, raw.attrs, raw.selfClosing);
-      else parent.gradient.valid = false;
-    }
-    return undefined;
   }
 
   /** An element's attributes, first of each name; the position ends after the tag. */
   private attributes(
     from: number
-  ): { attrs: Map<string, string>; selfClosing: boolean; duplicate: boolean } | undefined {
+  ): { attrs: Map<string, string>; selfClosing: boolean } | undefined {
     const src = this.src;
     const attrs = new Map<string, string>();
     let i = from;
-    let duplicate = false;
     for (;;) {
       i += (sticky(RE_SPACE, src, i) ?? '').length;
       if (i >= src.length) return undefined;
       if (src[i] === '>' || src.startsWith('/>', i)) {
         this.pos = i + (src[i] === '>' ? 1 : 2);
-        return { attrs, selfClosing: src[i] === '/', duplicate };
+        return { attrs, selfClosing: src[i] === '/' };
       }
       const name = sticky(RE_ATTR_NAME, src, i);
       if (name === undefined) {
@@ -260,17 +216,12 @@ class Scan {
         }
       }
       if (!attrs.has(name)) attrs.set(name, decode(value));
-      else duplicate = true;
     }
   }
 
   /** Closes the top element, adding it to its parent when it is kept. */
-  private pop(closed = true): void {
+  private pop(): void {
     const frame = this.stack.pop() as Frame;
-    if (frame.gradient) {
-      frame.gradient.valid &&= closed;
-      this.collecting?.add(frame.gradient);
-    }
     if (!frame.keep) return;
     const node: SvgFragment =
       frame.children.length > 0
@@ -281,24 +232,8 @@ class Scan {
 }
 
 /** An icon body as allow-listed nodes, and whether converting it changed how it draws. */
-export function convertBody(
-  body: string,
-  register?: (gradient: IconGradient) => GradientRef
-): ConvertedBody {
-  let resolved: { library: GradientLibrary; lookup: GradientLookup } | undefined;
-  if (register) {
-    // Collect first so a shape can refer forward, and duplicate IDs are known before use.
-    const library = new GradientLibrary();
-    new Scan(body, library).run();
-    resolved = {
-      library,
-      lookup: (id) => {
-        const gradient = library.get(id);
-        return gradient && register(gradient);
-      },
-    };
-  }
-  const scan = new Scan(body, undefined, resolved);
+export function convertBody(body: string): ConvertedBody {
+  const scan = new Scan(body);
   const nodes = scan.run();
-  return { nodes, simplified: scan.simplified || (resolved?.library.simplified ?? false) };
+  return { nodes, simplified: scan.simplified };
 }

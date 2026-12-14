@@ -3301,10 +3301,6 @@ coreCompatibility?: boolean
  */
 hostIcons?: boolean
 /**
- * Preserve bounded user-space linear gradients in registered host participant icons. Only takes effect when hostIcons is also enabled.
- */
-hostIconGradients?: boolean
-/**
  * Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read,
  * whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are
  * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram

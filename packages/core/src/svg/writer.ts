@@ -5,7 +5,6 @@
  */
 import { BLANK_REL, GRADIENT_FIXED, PLAIN_ATTRS, TEXT_HOLDERS } from './allowlist.ts';
 import { checkName, checkTag, formatChecked, recordOf } from './encode.ts';
-import { iconGradientParts, type IconGradient } from './icon-gradient.ts';
 import { esc, escAttr, num } from './escape.ts';
 import { isBuilt, pathBuilder, transforms, translate, type PathBuilder } from './path.ts';
 import { checkColor, hash36, rootStyleAttr, styleScope } from './style.ts';
@@ -170,10 +169,9 @@ export interface SvgWriter {
   /**
    * A user-space linear gradient (D391), as the paint for `fill` or `stroke`. The writer owns
    * the element: `finish()` writes it into the root's `<defs>` with the id
-   * `<scope>-g-<hash>`, or `<scope>-ig-<hash>` for a checked glyph gradient. Identical
-   * gradients are written only once per render.
+   * `<scope>-g-<hash of the ends and stops>`, once however often it is asked for in a render.
    */
-  linearGradient(gradient: LinearGradient | IconGradient): GradientRef;
+  linearGradient(gradient: LinearGradient): GradientRef;
   /**
    * An embedded diagram's finished root `<svg>` (ADR-15), spliced in as one unit inside the
    * open element. It keeps its own `<style>`, `<defs>` and ids: `assertInert` checks each
@@ -259,33 +257,21 @@ class UserGradients {
 
   constructor(private readonly scope: string) {}
 
-  ref(g: LinearGradient | IconGradient): GradientRef {
-    if (!('from' in g)) {
-      const kind: unknown = g.kind;
-      if (kind !== 'icon') throw new TypeError('Unknown linear gradient kind');
-      const { ends, stops } = iconGradientParts(g);
-      return this.stash('ig', ends, stops);
-    }
+  ref(g: LinearGradient): GradientRef {
     for (const c of [g.from, g.to])
       if (checkColor(c) !== c) throw new TypeError(`${JSON.stringify(c)} is not a stop colour`);
     const y = num(g.y ?? 0);
     const ends = ` x1="${num(g.x1)}" y1="${y}" x2="${num(g.x2)}" y2="${y}"`;
-    return this.stash('g', ends, stopsAndEnd(g.from, g.to), ends + g.from + ' ' + g.to);
-  }
-
-  private stash(
-    kind: 'g' | 'ig',
-    ends: string,
-    stops: string,
-    key = kind + ends + stops
-  ): GradientRef {
+    const key = ends + g.from + ' ' + g.to;
     let id = this.ids.get(key);
     if (id === undefined) {
       let k = key;
-      while (this.taken.has((id = `${this.scope}-${kind}-${hash36(k)}`))) k += ' ';
+      while (this.taken.has((id = `${this.scope}-g-${hash36(k)}`))) k += ' ';
       this.ids.set(key, id);
       this.taken.add(id);
-      this.markup += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse"${ends}>` + stops;
+      this.markup +=
+        `<linearGradient id="${id}" gradientUnits="userSpaceOnUse"${ends}>` +
+        stopsAndEnd(g.from, g.to);
     }
     return `url(#${id})` as GradientRef;
   }
@@ -297,7 +283,7 @@ class UserGradients {
  * attribute values, so the first `>` ends the root's start tag.
  */
 function withDefs(svg: string, g: SvgGradient | undefined, user: UserGradients | undefined) {
-  if (g === undefined && !user?.markup) return svg;
+  if (g === undefined && !user) return svg;
   const end = svg.indexOf('>');
   if (end < 0 || svg[end - 1] === '/')
     throw new Error('SvgWriter: the gradient is referred to by an empty root');
@@ -673,7 +659,7 @@ class Stream implements StreamSvgWriter {
     this.ref = refOf(gradient);
   }
 
-  linearGradient(g: LinearGradient | IconGradient): GradientRef {
+  linearGradient(g: LinearGradient): GradientRef {
     return (this.user ??= usersOf(this.idPrefix)).ref(g);
   }
 
@@ -798,7 +784,7 @@ class Tree implements TreeSvgWriter {
     private readonly dataAst: boolean
   ) {}
 
-  linearGradient(g: LinearGradient | IconGradient): GradientRef {
+  linearGradient(g: LinearGradient): GradientRef {
     return (this.user ??= usersOf(this.idPrefix)).ref(g);
   }
 

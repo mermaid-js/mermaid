@@ -14,30 +14,18 @@ const asset = {
     {
       tag: 'g',
       attrs: { transform: { offset: [12.507, 16.705], angle: 134.919 } },
-      children: [{ tag: 'path', attrs: { d: 'M1 1H17V17Z', fill: { gradient: 0 } } }],
-    },
-  ],
-  gradients: [
-    {
-      x1: '0',
-      y1: '0',
-      x2: '12.01',
-      y2: '13.03',
-      stops: [
-        { offset: '0', color: '#123456' },
-        { offset: '1', color: '#456789' },
-      ],
+      children: [{ tag: 'path', attrs: { d: 'M1 1H17V17Z', fill: '#123456' } }],
     },
   ],
 };
 
-it('draws host artwork with the same checked geometry and local references on both writers', () => {
+it('draws host artwork with the same checked solid geometry on both writers', () => {
   for (const factory of [streamWriter, treeWriter]) {
     const w = factory({ idPrefix: () => 'art' });
     w.open('svg');
     const pack = { zenumlArtwork: { ec2: asset } };
     const warnings: { code: string; message: string }[] = [];
-    const glyph = artworkGlyph(pack, 'ec2', 24, w, true, (warning) => warnings.push(warning));
+    const glyph = artworkGlyph(pack, 'ec2', 24, (warning) => warnings.push(warning));
     expect(glyph).toBeDefined();
     if (glyph) writeFragment(w, glyph);
     w.close();
@@ -45,7 +33,8 @@ it('draws host artwork with the same checked geometry and local references on bo
     expect(warnings).toEqual([]);
     expect(svg).toContain('scale(1.3333333333333333)');
     expect(svg).toContain('translate(12.507 16.705) rotate(134.919)');
-    expect(svg).toContain('fill="url(#art-ig-');
+    expect(svg).toContain('fill="#123456"');
+    expect(svg).not.toContain('<linearGradient');
     assertInert(svg, { scope: 'art' });
   }
 });
@@ -55,7 +44,7 @@ it.each([
   { tag: 'path', attrs: { d: 'M0 0Z', fill: 'url(https://example.test)' } },
   { tag: 'path', attrs: { d: 'M0 0Z', href: 'https://example.test' } },
   { tag: 'path', attrs: { d: '<path/>' } },
-  { tag: 'path', attrs: { d: 'M0 0Z', fill: { gradient: 1 } } },
+  { tag: 'path', attrs: { d: 'M0 0Z', fill: { gradient: 0 } } },
   { tag: 'path', attrs: { d: 'M0 0Z', transform: { offset: [0, Infinity] } } },
 ])('rejects unsupported local artwork before registering definitions', (node) => {
   const w = streamWriter();
@@ -66,27 +55,12 @@ it.each([
       { zenumlArtwork: { ec2: { ...asset, nodes: [...asset.nodes, node] } } },
       'ec2',
       24,
-      w,
-      true,
       (warning) => notices.push(warning.code)
     )
   ).toBeUndefined();
   expect(notices).toEqual(['ICON_NOT_RENDERED']);
   w.close();
   expect(w.finish()).not.toContain('<defs>');
-});
-
-it('preserves the opt-in boundary for gradient paint', () => {
-  const w = streamWriter();
-  const notices: string[] = [];
-  w.open('svg');
-  const glyph = artworkGlyph({ zenumlArtwork: { ec2: asset } }, 'ec2', 24, w, false, (warning) =>
-    notices.push(warning.code)
-  );
-  if (glyph) writeFragment(w, glyph);
-  w.close();
-  expect(w.finish()).toContain('fill="currentColor"');
-  expect(notices).toEqual(['ICON_SIMPLIFIED']);
 });
 
 it('formats only checked transform components', () => {
@@ -121,7 +95,7 @@ it('validates paint and stroke properties while preserving their serialization',
     },
   ];
   const pack = { zenumlArtwork: { sample: { viewBox: [0, 0, 8, 8], nodes } } };
-  const glyph = artworkGlyph(pack, 'sample', 8, w, false, (warning) => {
+  const glyph = artworkGlyph(pack, 'sample', 8, (warning) => {
     throw Error(warning.message);
   });
   expect(glyph).toBeDefined();
@@ -139,12 +113,9 @@ it.each([
   { transform: { offset: [0] } },
   { transform: 'rotate(45)' },
 ])('rejects invalid geometry and paint values', (attrs) => {
-  const w = streamWriter();
   const nodes = [{ tag: 'path', attrs: { d: 'M0 0Z', ...attrs } }];
   const pack = { zenumlArtwork: { sample: { viewBox: [0, 0, 8, 8], nodes } } };
   const notices: string[] = [];
-  expect(
-    artworkGlyph(pack, 'sample', 8, w, false, (warning) => notices.push(warning.code))
-  ).toBeUndefined();
+  expect(artworkGlyph(pack, 'sample', 8, (warning) => notices.push(warning.code))).toBeUndefined();
   expect(notices).toEqual(['ICON_NOT_RENDERED']);
 });

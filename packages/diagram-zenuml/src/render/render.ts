@@ -311,8 +311,7 @@ function drawParticipants(scene: Scene, created: boolean): void {
     });
     const icon = ctx.config.zenuml?.hostIcons ? ctx.icon : undefined;
     const artwork = ctx.config.zenuml?.hostIcons ? ctx.iconPacks?.get('zenuml') : undefined;
-    const hostIconGradients = ctx.config.zenuml?.hostIconGradients;
-    const participant = { w, p, paint, m, warn: ctx.warn, icon, artwork, hostIconGradients };
+    const participant = { w, p, paint, m, warn: ctx.warn, icon, artwork };
     drawParticipantSymbol({ ...participant, y: p.topY }, 'top');
     if (layout.mirrorActors && !p.isImplicitStarter) {
       drawParticipantSymbol({ w, p, y: p.bottomY, paint, m, warn: ctx.warn }, 'bottom');

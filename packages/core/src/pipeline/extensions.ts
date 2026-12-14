@@ -292,9 +292,13 @@ export interface GlyphProvider {
 }
 
 /** What a glyph provider gets with each name. */
-export interface GlyphRequest extends GlyphOptions {
+export interface GlyphRequest {
   /** The side, in px, of the square the glyph is drawn in. */
   readonly size: number;
+  /** The pack for a name without a prefix ({@link GlyphOptions}). */
+  readonly fallbackPrefix?: string;
+  /** What the glyph's `currentColor` paints take ({@link GlyphOptions}); the provider applies it. */
+  readonly paint?: GlyphOptions['paint'];
   /** The render's warnings, as `InlineRequest.warn`: once per render. */
   readonly warn: (warning: { readonly code: string; readonly message: string }) => void;
   /** The render's icon packs (D294), read-only. */

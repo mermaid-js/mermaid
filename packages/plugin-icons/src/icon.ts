@@ -16,9 +16,9 @@ export interface BuiltIcon {
 }
 
 /** The icon's box and allow-listed nodes. */
-export function buildIcon(icon: IconData, register?: Parameters<typeof convertBody>[1]): BuiltIcon {
+export function buildIcon(icon: IconData): BuiltIcon {
   const { viewBox, transform } = iconBox(icon);
-  const { nodes, simplified } = convertBody(icon.body, register);
+  const { nodes, simplified } = convertBody(icon.body);
   return {
     viewBox,
     nodes:

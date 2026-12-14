@@ -30,7 +30,7 @@ it('draws a reserved ZenUML icon only on an opted-in API with a registered host 
   assertInert(optedIn.svg);
 });
 
-it('keeps gradient paint behind both ZenUML opt-ins and leaves other diagrams byte-identical', async () => {
+it('uses the existing safe fallback for gradients in host Iconify artwork', async () => {
   const mermaid = createMermaid();
   await mermaid.registerPlugins([icons]);
   mermaid.registerIconPacks([
@@ -53,25 +53,10 @@ it('keeps gradient paint behind both ZenUML opt-ins and leaves other diagrams by
     },
   ]);
   const source = 'zenuml\n@EC2 Host\nHost.run()';
-  const enabled = { config: { zenuml: { hostIcons: true, hostIconGradients: true } } };
-  const defaults = await mermaid.render('default', source);
-  const dormant = await mermaid.render('default', source, {
-    config: { zenuml: { hostIconGradients: true } },
-  });
-  expect(dormant.svg).toBe(defaults.svg);
   const fallback = await mermaid.render('host', source, {
     config: { zenuml: { hostIcons: true } },
   });
   expect(fallback.svg).not.toContain('<linearGradient');
   expect(fallback.warnings.map((w) => w.code)).toEqual(['ICON_SIMPLIFIED']);
-  const painted = await mermaid.render('host', source, enabled);
-  expect(painted.warnings).toEqual([]);
-  expect(painted.svg).toContain('scale(1.3333333333333333)');
-  expect(painted.svg).toContain('fill="url(#host-ig-');
-  assertInert(painted.svg, { scope: 'host' });
-  for (const existing of ['flowchart LR\nA-->B', 'sequenceDiagram\nA->>B: Hello']) {
-    const a = await mermaid.render('existing', existing);
-    const b = await mermaid.render('existing', existing, enabled);
-    expect(b.svg).toBe(a.svg);
-  }
+  assertInert(fallback.svg, { scope: 'host' });
 });

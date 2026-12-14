@@ -37,15 +37,7 @@ import {
   type ResourceRequest,
 } from '@mermaid-js/core';
 import type { ParseOutput } from '@mermaid-js/core/parser-kit';
-import type {
-  GradientRef,
-  IconGradient,
-  OutlinePaint,
-  Paint,
-  SvgNode,
-  SvgTree,
-  Transform,
-} from '@mermaid-js/core/svg';
+import type { OutlinePaint, Paint, SvgNode, SvgTree, Transform } from '@mermaid-js/core/svg';
 import type {
   InlineBox,
   InlineProvider,
@@ -143,12 +135,7 @@ const isObject = (v: unknown): v is Readonly<Record<string, unknown>> =>
   typeof v === 'object' && v !== null;
 
 /** Pack `prefix`'s icon `name`, or why it is not drawn. `get()` is unchecked: packs are data. */
-function find(
-  packs: IconPacks | undefined,
-  prefix: string,
-  name: string,
-  register?: GradientRegistration
-): Found {
+function find(packs: IconPacks | undefined, prefix: string, name: string): Found {
   if (!packs) return { why: 'no icon packs' };
   const pack = `pack "${quote(prefix)}"`;
   const state = packs.state(prefix);
@@ -159,12 +146,6 @@ function find(
     return { why: `${pack} failed to load (${quote(packs.error(prefix) ?? 'its loader failed')})` };
   const data: unknown = packs.get(prefix);
   if (!isObject(data) || !isObject(data.icons)) return { why: `${pack} is not Iconify JSON` };
-  if (register) {
-    const resolved = getIcon(data as unknown as IconifyJSON, name);
-    return resolved
-      ? { icon: buildIcon(resolved, register) }
-      : { why: `${pack} has no icon "${quote(name)}"` };
-  }
   let built = builtByPack.get(data);
   if (!built) builtByPack.set(data, (built = new Map<string, BuiltIcon | undefined>()));
   let icon = built.get(name);
@@ -183,16 +164,9 @@ function inLabelText(packs: IconPacks | undefined, source: string): Found {
 }
 
 /** A glyph name's pack and icon (`fa:car`, or `car` with a fallback). */
-type GradientRegistration = (gradient: IconGradient) => GradientRef;
-
-function asGlyph(
-  packs: IconPacks | undefined,
-  written: string,
-  fallbackPrefix?: string,
-  register?: GradientRegistration
-): Found {
+function asGlyph(packs: IconPacks | undefined, written: string, fallbackPrefix?: string): Found {
   const n = iconName(written, fallbackPrefix);
-  return n ? find(packs, n.prefix, n.name, register) : { why: NOT_A_NAME };
+  return n ? find(packs, n.prefix, n.name) : { why: NOT_A_NAME };
 }
 
 /** Notes that the icon `written` (in a label or a glyph name) is not drawn, and why. */
@@ -246,15 +220,10 @@ function placed(
   nodes: readonly (SvgFragment | string)[],
   dx: number,
   dy: number,
-  s: number,
-  exactScale = false
+  s: number
 ): SvgFragment {
   const at = dx === 0 && dy === 0 ? '' : `translate(${len(dx)},${len(dy)}) `;
-  return {
-    tag: 'g',
-    attrs: { transform: `${at}scale(${exactScale ? String(s) : len(s)})` as Transform },
-    children: nodes,
-  };
+  return { tag: 'g', attrs: { transform: `${at}scale(${len(s)})` as Transform }, children: nodes };
 }
 
 const isCurrent = (paint: unknown): boolean =>
@@ -376,7 +345,7 @@ export const icons: ExtensionPlugin = {
     glyph(written, request) {
       const { size, fallbackPrefix, iconPacks, paint } = request;
       if (!(size > 0 && Number.isFinite(size))) return undefined;
-      const f = asGlyph(iconPacks, written, fallbackPrefix, request.registerIconGradient);
+      const f = asGlyph(iconPacks, written, fallbackPrefix);
       if ('icon' in f) {
         if (f.icon.simplified) notesOf(request.scratch).simplified.add(quote(written));
         const [left, top, w, h] = f.icon.viewBox;
@@ -387,8 +356,7 @@ export const icons: ExtensionPlugin = {
           gradient ? painted(f.icon.nodes, paint!) : f.icon.nodes,
           (size - w * s) / 2 - left * s,
           (size - h * s) / 2 - top * s,
-          s,
-          request.registerIconGradient !== undefined
+          s
         );
         return paint && !gradient ? { ...g, attrs: { ...g.attrs, color: paint as Paint } } : g;
       }

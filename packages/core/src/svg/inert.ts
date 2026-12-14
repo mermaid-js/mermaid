@@ -1,4 +1,3 @@
-import { iconGradientGeometry, iconGradientStop, MAX_ICON_STOPS } from './icon-gradient.ts';
 /**
  * `assertInert`: the output allow-list check (R-SEC-2). Tests run it over every rendered
  * output, and the pipeline re-runs it after `postRender` hooks, so a hook cannot bring in
@@ -20,7 +19,6 @@ import {
   PLAIN_ATTRS,
   RE_GRADIENT_ID,
   RE_USER_GRADIENT_ID,
-  RE_ICON_GRADIENT_ID,
   SVG_NS,
 } from './allowlist.ts';
 import { RE_INVALID_XML } from './escape.ts';
@@ -63,16 +61,16 @@ export interface InertOptions {
    */
   readonly gradient?: string | false;
   /**
-   * The render's style scope. D391 gradients use `<scope>-g-<hash>`, and glyph gradients use
-   * `<scope>-ig-<hash>`. Left out, it is read from the first declared gradient, then required
-   * for all subsequent ones. The pipeline always gives it.
+   * The render's style scope: every user-space gradient (D391) must be `<scope>-g-<hash>`. Left
+   * out, it is the render's gradient's (`<scope>-gradient`, given or found first), else the
+   * first user-space gradient's, and the others must share it. The pipeline always gives it.
    */
   readonly scope?: string;
 }
 
 /**
  * Where the scan is in the `<defs>` an SVG may carry: at most one render's gradient (D182) and
- * user-space gradients: two stops for D391 or up to MAX_ICON_STOPS for checked glyph paints.
+ * any number of user-space gradients (D391), each with two stops.
  */
 interface GradientScan {
   /** The render's gradient's id, given or found. */
@@ -89,8 +87,6 @@ interface GradientScan {
   /** The current `<linearGradient>`'s attributes, kind and stops. */
   attrs: Record<string, string>;
   user: boolean;
-  icon: boolean;
-  previousOffset: number;
   stops: number;
 }
 
@@ -116,12 +112,9 @@ function gradientPlace(
       if (parent !== 'defs') return '<linearGradient> out of place';
       g.attrs = {};
       g.stops = 0;
-      g.previousOffset = 0;
       return undefined;
     case 'stop':
-      return parent === 'linearGradient' && ++g.stops <= (g.icon ? MAX_ICON_STOPS : 2)
-        ? undefined
-        : '<stop> out of place';
+      return parent === 'linearGradient' && ++g.stops <= 2 ? undefined : '<stop> out of place';
   }
   return parent !== undefined && GRADIENT_TAGS.has(parent) ? `<${tag}> in <${parent}>` : undefined;
 }
@@ -155,29 +148,6 @@ function gradientAttrProblem(
   return undefined;
 }
 
-function iconGradientShape(a: Readonly<Record<string, string>>, count: number): string | undefined {
-  const transform = a.gradientTransform;
-  if (
-    count !== (transform === undefined ? 6 : 7) ||
-    [a.x1, a.y1, a.x2, a.y2].some((v) => v === undefined || !RE_ICON_COORDINATE_NUMBER.test(v)) ||
-    !iconGradientGeometry(a)
-  )
-    return '<linearGradient> with invalid glyph gradient coordinates or transform';
-  return undefined;
-}
-
-function horizontalGradientShape(
-  a: Readonly<Record<string, string>>,
-  count: number,
-  id: string
-): string | undefined {
-  return count !== 6 ||
-    [a.x1, a.y1, a.x2, a.y2].some((value) => value === undefined || !RE_NUMBER.test(value)) ||
-    a.y1 !== a.y2
-    ? `<linearGradient id="${id}"> that is not horizontal in user space`
-    : undefined;
-}
-
 /**
  * Why the `<linearGradient>` just started is neither the render's gradient (D182) nor a
  * user-space one (D391): `userSpaceOnUse`, `<scope>-g-<hash>`, numeric x1, x2 and y1 = y2.
@@ -187,15 +157,20 @@ function gradientShape(g: GradientScan, options: InertOptions): string | undefin
   const id = a.id ?? '';
   const n = Object.keys(a).length;
   g.user = a.gradientUnits === 'userSpaceOnUse';
-  g.icon = false;
   if (g.user) {
-    const iconScope = RE_ICON_GRADIENT_ID.exec(id)?.[1];
-    g.icon = iconScope !== undefined;
-    const scope = iconScope ?? RE_USER_GRADIENT_ID.exec(id)?.[1];
+    const scope = RE_USER_GRADIENT_ID.exec(id)?.[1];
     g.scope ??= scope;
     if (scope === undefined || scope !== g.scope) return `gradient id="${id}" is not this SVG's`;
-    const problem = g.icon ? iconGradientShape(a, n) : horizontalGradientShape(a, n, id);
-    if (problem !== undefined) return problem;
+    // attrProblem has checked each coordinate is a number.
+    if (
+      n !== 6 ||
+      a.x1 === undefined ||
+      a.x2 === undefined ||
+      a.y1 === undefined ||
+      a.y2 === undefined ||
+      a.y1 !== a.y2
+    )
+      return `<linearGradient id="${id}"> that is not horizontal in user space`;
   } else {
     if (options.gradient === false) return '<defs> holds a gradient this render does not have';
     if (g.id === undefined && RE_GRADIENT_ID.test(id)) g.id = id;
@@ -226,8 +201,6 @@ function gradientRef(name: string, value: string, g: GradientScan): boolean {
 }
 
 const RE_NUMBER = /^-?\d{1,15}(?:\.\d{1,15})?(?:e[-+]?\d{1,3})?$/;
-// Match String(number) only for the checked glyph gradient's coordinates.
-const RE_ICON_COORDINATE_NUMBER = /^-?\d{1,21}(?:\.\d{1,22})?(?:e[-+]?\d{1,3})?$/;
 const RE_PERCENT = /^\d{1,15}(?:\.\d{1,15})?%$/;
 const RE_NUMBER_LIST = /^[\d\s,.eE+-]*$/;
 const RE_ALIAS_REF = /^var\(--_[A-Za-z0-9_-]{1,64}\)$/;
@@ -402,11 +375,8 @@ function attrProblem(
   options: InertOptions
 ): string | undefined {
   if (!ALLOWED_ATTRS.has(name)) return `attribute ${name} on <${tag}>`;
-  if (NUMERIC_ATTRS.has(name)) {
-    // The complete gradient uses the number grammar for its kind.
-    if (tag === 'linearGradient' && /^(?:x|y)[12]$/u.test(name)) return undefined;
+  if (NUMERIC_ATTRS.has(name))
     return RE_NUMBER.test(value) ? undefined : `${name}="${value}" is not a number`;
-  }
   const rule = ATTR_RULES[name];
   if (rule !== undefined) return rule(tag, name, value, options);
   if (PAINT_LIKE.has(name) && RE_UNSAFE_STYLE.test(value)) return shown(name, value);
@@ -437,8 +407,6 @@ function scopeOf(base: number, options: InertOptions): Scope {
     ids: new Set(),
     attrs: {},
     user: false,
-    icon: false,
-    previousOffset: 0,
     stops: 0,
   };
   return { base, options, g, sheets: 0 };
@@ -511,8 +479,7 @@ function closingProblem(s: Scan, tag: string): string | undefined {
   const { stack, frames } = s;
   const open = stack.pop();
   if (open !== tag) return `</${tag}> closes <${open ?? 'nothing'}>`;
-  if (tag === 'linearGradient' && (s.f.g.stops < 2 || (!s.f.g.icon && s.f.g.stops !== 2)))
-    return '<linearGradient> without two stops';
+  if (tag === 'linearGradient' && s.f.g.stops !== 2) return '<linearGradient> without two stops';
   if (tag === 'defs' && s.f.g.ids.size === 0) return '<defs> without a gradient';
   if (tag === 'svg' && frames.length > 1 && stack.length === s.f.base) {
     frames.pop();
@@ -568,17 +535,6 @@ function attributesProblem(s: Scan, tag: string): string | undefined {
   }
 }
 
-function stopProblem(s: Scan): string | undefined {
-  if (!s.attrs.has('offset')) return '<stop> without an offset';
-  const gradient = s.f.g;
-  if (!gradient.icon) return undefined;
-  const stop = iconGradientStop(s.attrs.get('offset'), s.attrs.get('stop-color'));
-  if (!stop || stop.offset < gradient.previousOffset || s.attrs.size !== 2 || !s.selfClosing)
-    return '<stop> with invalid glyph gradient attributes';
-  gradient.previousOffset = stop.offset;
-  return undefined;
-}
-
 /**
  * `<tag ...>`: where the element may stand, its attributes, what the whole tag must satisfy,
  * then it opens (unless it ends `/>`).
@@ -593,10 +549,7 @@ function openingProblem(s: Scan, tag: string): string | undefined {
     if (shape !== undefined) return shape;
   }
   if (s.selfClosing && (tag === 'defs' || tag === 'linearGradient')) return `an empty <${tag}>`;
-  if (tag === 'stop') {
-    const stop = stopProblem(s);
-    if (stop !== undefined) return stop;
-  }
+  if (tag === 'stop' && !s.attrs.has('offset')) return '<stop> without an offset';
   if (!s.selfClosing) {
     // A nested root opens an embedded diagram's scope.
     if (tag === 'svg' && s.stack.length > 0) {

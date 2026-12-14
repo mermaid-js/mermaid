@@ -3,11 +3,7 @@ import {
   checkedPathData,
   checkStyle,
   iconArtworkTransform,
-  iconGradientGeometry,
-  iconGradientStop,
   type Attrs,
-  type IconGradient,
-  type SvgWriter,
 } from '@mermaid-js/core/svg';
 import type { SvgFragment } from '@mermaid-js/core/text';
 
@@ -36,63 +32,22 @@ function transform(value: unknown): Attrs['transform'] {
   );
 }
 
-function gradient(value: unknown): IconGradient {
-  if (
-    !record(value) ||
-    !Array.isArray(value.stops) ||
-    value.stops.length < 2 ||
-    value.stops.length > 16
-  )
-    throw new TypeError('Invalid icon gradient');
-  const geometry = iconGradientGeometry({
-    x1: string(value.x1),
-    y1: string(value.y1),
-    x2: string(value.x2),
-    y2: string(value.y2),
-    gradientTransform: string(value.gradientTransform),
-  });
-  if (!geometry) throw new TypeError('Invalid icon gradient coordinates');
-  const stops: IconGradient['stops'][number][] = [];
-  const rawStops: readonly unknown[] = value.stops;
-  for (const stop of rawStops) {
-    if (!record(stop)) throw new TypeError('Invalid icon gradient stop');
-    const checked = iconGradientStop(string(stop.offset), string(stop.color), stops);
-    if (!checked) throw new TypeError('Invalid icon gradient stop');
-    stops.push(checked);
-  }
-  return { kind: 'icon', ...geometry, stops };
-}
-
-type PaintRef = (index: number) => Attrs['fill'];
-type PreparedNode = (paint: PaintRef) => SvgFragment;
 type MutableAttrs = { -readonly [K in keyof Attrs]: Attrs[K] };
 
-function preparePaint(
-  key: 'fill' | 'stroke',
-  value: unknown,
-  gradientCount: number
-): (out: MutableAttrs, paint: PaintRef) => void {
-  if (record(value)) {
-    const index = number(value.gradient);
-    if (!Number.isInteger(index) || index < 0 || index >= gradientCount)
-      throw new TypeError('Unknown icon gradient');
-    return (out, paint) => {
-      out[key] = paint(index);
-    };
-  }
+function preparePaint(key: 'fill' | 'stroke', value: unknown) {
   const color = string(value);
   const result = color === undefined ? undefined : checkStyle([`${key}:${color}`]).shape[key];
   if (result === undefined) throw new TypeError('Invalid icon paint');
-  return (out) => {
+  return (out: MutableAttrs) => {
     out[key] = result;
   };
 }
 
-function prepareAttr(tag: 'g' | 'path', key: string, value: unknown, gradientCount: number) {
+function prepareAttr(tag: 'g' | 'path', key: string, value: unknown) {
   switch (key) {
     case 'fill':
     case 'stroke':
-      return preparePaint(key, value, gradientCount);
+      return preparePaint(key, value);
     case 'transform': {
       const checked = transform(value);
       return (out: MutableAttrs) => {
@@ -125,31 +80,23 @@ function prepareAttr(tag: 'g' | 'path', key: string, value: unknown, gradientCou
   }
 }
 
-function prepareNodes(input: unknown, gradientCount: number): PreparedNode[] {
+function prepareNodes(input: unknown): SvgFragment[] {
   let remaining = 256;
-  function prepare(value: unknown, depth: number): PreparedNode {
+  function prepare(value: unknown, depth: number): SvgFragment {
     if (--remaining < 0 || depth > 24 || !record(value)) throw new TypeError('Invalid icon node');
     const { tag, attrs, children } = value;
     if (tag !== 'g' && tag !== 'path') throw new TypeError('Unsupported icon node');
     if (!record(attrs) || (tag === 'path' && !Object.hasOwn(attrs, 'd')))
       throw new TypeError('Invalid icon attributes');
-    const entries = Object.entries(attrs).map(([key, v]) =>
-      prepareAttr(tag, key, v, gradientCount)
-    );
+    const entries = Object.entries(attrs).map(([key, v]) => prepareAttr(tag, key, v));
     if (children !== undefined && (tag !== 'g' || !Array.isArray(children)))
       throw new TypeError('Invalid icon children');
     const nested = Array.isArray(children)
       ? children.map((child: unknown) => prepare(child, depth + 1))
       : undefined;
-    return (paint) => {
-      const converted: MutableAttrs = {};
-      for (const entry of entries) entry(converted, paint);
-      return {
-        tag,
-        attrs: converted,
-        ...(nested ? { children: nested.map((child) => child(paint)) } : {}),
-      };
-    };
+    const converted: MutableAttrs = {};
+    for (const entry of entries) entry(converted);
+    return { tag, attrs: converted, ...(nested ? { children: nested } : {}) };
   }
   if (!Array.isArray(input)) throw new TypeError('Invalid icon nodes');
   return input.map((node: unknown) => prepare(node, 0));
@@ -165,14 +112,9 @@ function prepareArtwork(asset: unknown) {
   const [left, top, width, height] = asset.viewBox.map(number);
   if (left === undefined || top === undefined || !width || !height || width < 0 || height < 0)
     throw new RangeError('Invalid icon view box');
-  if (
-    asset.gradients !== undefined &&
-    (!Array.isArray(asset.gradients) || asset.gradients.length > 16)
-  )
-    throw new TypeError('Invalid icon gradients');
-  const gradients = Array.isArray(asset.gradients) ? asset.gradients.map(gradient) : [];
-  const prepared = prepareNodes(asset.nodes, gradients.length);
-  return { left, top, width, height, gradients, prepared };
+  if (asset.gradients !== undefined) throw new TypeError('Icon gradients are unsupported');
+  const children = prepareNodes(asset.nodes);
+  return { left, top, width, height, children };
 }
 
 /** Reads one asset from the existing per-API icon pack. No source markup or IDs enter the writer. */
@@ -180,32 +122,20 @@ export function artworkGlyph(
   pack: unknown,
   name: string,
   size: number,
-  writer: SvgWriter,
-  gradientsEnabled: boolean,
   warn: (warning: { code: string; message: string }) => void
 ): SvgFragment | undefined {
   if (!record(pack) || !Object.hasOwn(pack, 'zenumlArtwork')) return undefined;
   const assets = pack.zenumlArtwork;
   if (!record(assets) || !Object.hasOwn(assets, name)) return undefined;
   try {
-    const { left, top, width, height, gradients, prepared } = prepareArtwork(assets[name]);
+    const { left, top, width, height, children } = prepareArtwork(assets[name]);
     const ratio = size / Math.max(width, height);
     const x = (size - width * ratio) / 2 - left * ratio;
     const y = (size - height * ratio) / 2 - top * ratio;
     const placement = iconArtworkTransform(
       x || y ? [roundOffset(x), roundOffset(y)] : undefined,
       undefined,
-      gradientsEnabled ? ratio : roundOffset(ratio)
-    );
-    const children = prepared.map((node) =>
-      node((index) => {
-        if (gradientsEnabled) {
-          const g = gradients[index];
-          return g && writer.linearGradient(g);
-        }
-        warn({ code: 'ICON_SIMPLIFIED', message: `ZenUML icon ${name} uses a disabled gradient.` });
-        return 'currentColor';
-      })
+      ratio
     );
     return { tag: 'g', attrs: { transform: placement }, children };
   } catch {

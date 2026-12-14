@@ -24,7 +24,6 @@ export interface ParticipantSymbolScene {
   readonly warn: RenderContext['warn'];
   readonly icon?: RenderContext['icon'];
   readonly artwork?: unknown;
-  readonly hostIconGradients?: boolean;
 }
 
 function participantPaint(s: ParticipantSymbolScene): ZenumlPaints {
