@@ -50,11 +50,14 @@ function asGlyph(
   return Array.isArray(entry) ? entry : undefined;
 }
 
-function buildChars(base: CharMapMap<SvgCharOptions>): CharMapMap<SvgCharOptions> {
-  const chars: CharMapMap<SvgCharOptions> = { ...base };
-
-  // MathJaxTexFont has 5 stretchy circumflex sizes (0x2C6) but no wide caron (0x2C7).
-  // Reflecting each 0x2C6 outline vertically around its bbox midpoint yields exact widecheck glyphs.
+/**
+ * MathJaxTexFont has 5 stretchy circumflex sizes (0x2C6) but no wide caron (0x2C7).
+ * Reflecting each 0x2C6 outline vertically around its bbox midpoint yields widecheck glyphs (D933).
+ */
+function addWidecheckGlyphs(
+  base: CharMapMap<SvgCharOptions>,
+  chars: CharMapMap<SvgCharOptions>
+): void {
   for (const variant of WIDE_ACCENT_VARIANTS) {
     const hat = asGlyph(base[variant]?.[0x2c6]);
     const opts = hat?.[3];
@@ -66,10 +69,17 @@ function buildChars(base: CharMapMap<SvgCharOptions>): CharMapMap<SvgCharOptions
       0x2c7: [h, d, w, { ...opts, p: mapFontPath(opts.p, (x, y) => [x, ySum - y]) }],
     };
   }
+}
 
-  // MathJaxTexFont lists `sizes: [1]` for 0x23DC (\overgroup) and 0x23DD (\undergroup) without
-  // providing them in `normal`, causing short bases (< 1em) to fall back to a serif `<text>` glyph.
-  // Joining the existing size4 left/right halves (width 0.45em each) gives a clean 0.9em base glyph.
+/**
+ * MathJaxTexFont lists `sizes: [1]` for `0x23DC` (`\overgroup`) and `0x23DD` (`\undergroup`) without
+ * providing them in `normal`, causing short bases (`< 1em`) to fall back to a serif `<text>` glyph.
+ * Joining the existing size4 left/right halves (width 0.45em each) gives a clean 0.9em base glyph.
+ */
+function addGroupArcGlyphs(
+  base: CharMapMap<SvgCharOptions>,
+  chars: CharMapMap<SvgCharOptions>
+): void {
   const size4 = base['-size4'];
   const joinHalves = (
     leftCode: number,
@@ -80,18 +90,21 @@ function buildChars(base: CharMapMap<SvgCharOptions>): CharMapMap<SvgCharOptions
     const left = asGlyph(size4?.[leftCode])?.[3]?.p;
     const right = asGlyph(size4?.[rightCode])?.[3]?.p;
     if (!left || !right) return undefined;
-    const shifted = mapFontPath(right, (x, y) => [x + 450, y]);
-    return [h, d, 0.9, { p: `${left}ZM${shifted}` }];
+    return [h, d, 0.9, { p: `${left}ZM${mapFontPath(right, (x, y) => [x + 450, y])}` }];
   };
   const overArc = joinHalves(0xe150, 0xe151, 0.12, 0.213);
   const underArc = joinHalves(0xe152, 0xe153, 0.333, 0);
-  if (overArc || underArc) {
-    const normal: CharMap<SvgCharOptions> = { ...base.normal };
-    if (overArc) normal[0x23dc] = overArc;
-    if (underArc) normal[0x23dd] = underArc;
-    chars.normal = normal;
-  }
+  if (!overArc && !underArc) return;
+  const normal: CharMap<SvgCharOptions> = { ...base.normal };
+  if (overArc) normal[0x23dc] = overArc;
+  if (underArc) normal[0x23dd] = underArc;
+  chars.normal = normal;
+}
 
+function buildChars(base: CharMapMap<SvgCharOptions>): CharMapMap<SvgCharOptions> {
+  const chars: CharMapMap<SvgCharOptions> = { ...base };
+  addWidecheckGlyphs(base, chars);
+  addGroupArcGlyphs(base, chars);
   return chars;
 }
 
@@ -108,7 +121,7 @@ function buildDelimiters(base: DelimiterMap<DelimiterData>): DelimiterMap<Delimi
       HDW: [0.417, -0.083, 1],
       hd: [0.27, -0.23],
     },
-    // Stretchy horizontal sizes for \widecheck (U+02C7), matching \widehat (U+02C6).
+    // Stretchy horizontal sizes for \widecheck (U+02C7), matching \widehat (U+02C6) (D933).
     0x2c7: {
       dir: H,
       sizes: [0.5, 0.556, 1, 1.444, 1.889],
@@ -125,10 +138,12 @@ function buildDelimiters(base: DelimiterMap<DelimiterData>): DelimiterMap<Delimi
 }
 
 /**
- * `MathJaxTexFont` subclass with delimiter and glyph fixes for KaTeX parity (#9232),
- * without mutating the imported `MathJaxTexFont` tables.
+ * Lazily builds a `MathJaxTexFont` subclass with delimiter and glyph fixes (#9232, D933),
+ * without mutating `MathJaxTexFont`'s tables or doing work in module scope (DESIGN §14).
  */
-export class MermaidTexFont extends MathJaxTexFont {
-  protected static override defaultDelimiters = buildDelimiters(MathJaxTexFont.defaultDelimiters);
-  protected static override defaultChars = buildChars(MathJaxTexFont.defaultChars);
+export function createMermaidTexFont(): typeof MathJaxTexFont {
+  return class MermaidTexFont extends MathJaxTexFont {
+    protected static override defaultDelimiters = buildDelimiters(MathJaxTexFont.defaultDelimiters);
+    protected static override defaultChars = buildChars(MathJaxTexFont.defaultChars);
+  };
 }

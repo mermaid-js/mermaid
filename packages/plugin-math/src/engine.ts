@@ -31,18 +31,11 @@ import {
   type Paint,
   type PathBuilder,
 } from '@mermaid-js/core/svg';
+import { sampleArc } from '@mermaid-js/core/svg/arc';
 import type { InlineBox, SvgFragment } from '@mermaid-js/core/text';
-import { MermaidTexFont } from './font.ts';
+import { createMermaidTexFont } from './font.ts';
 import { registerKatexPackage } from './macros.ts';
-import {
-  apply,
-  multiply,
-  parseTransform,
-  sampleArc,
-  uniform,
-  type Matrix,
-  type Point,
-} from './transform.ts';
+import { apply, multiply, parseTransform, uniform, type Matrix, type Point } from './transform.ts';
 
 export interface TypesetOptions {
   /** One ex of the label font, in px. The math's x-height is matched to it, as MathJax does. */
@@ -118,7 +111,7 @@ function start(): Engine {
   });
   const output = new SVG<LiteElement, LiteText, unknown>({
     fontCache: 'none',
-    fontData: MermaidTexFont,
+    fontData: createMermaidTexFont(),
     displayOverflow: 'overflow',
     linebreaks: { inline: false },
   });
@@ -465,11 +458,16 @@ function flatten(segs: readonly Segment[], m: Matrix, closeSubpaths = false): Po
         y = s.op === 'C' ? s.p[5] : s.p[3];
         break;
       case 'A': {
-        for (const [px, py] of sampleArc([x, y], s.p, STEPS)) {
-          poly?.push(apply(m, px, py));
+        const [rx, ry, rotation, large, sweep, ex, ey] = s.p;
+        for (const p of sampleArc(
+          { x, y },
+          { rx, ry, rotation, large, sweep, x: ex, y: ey },
+          STEPS
+        )) {
+          poly?.push(apply(m, p.x, p.y));
         }
-        x = s.p[5];
-        y = s.p[6];
+        x = ex;
+        y = ey;
         break;
       }
       case 'Z':

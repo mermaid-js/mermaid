@@ -198,7 +198,7 @@ export function registerKatexPackage(): void {
     xtwoheadleftarrow: [AmsMethods.xArrow, 0x219e, 17, 13],
     xlongequal: [AmsMethods.xArrow, 0x003d, 7, 7],
     xtofrom: [AmsMethods.xArrow, 0x21c4, 12, 12],
-    // Stretchy accents and over/under symbols
+    // Stretchy accents and over/under symbols (D933 for \widecheck and \utilde sizing)
     widecheck: [BaseMethods.Accent, '02C7', true],
     Overrightarrow: [overUnder, '21D2', 'over'],
     utilde: [overUnder, '02DC', 'under'],

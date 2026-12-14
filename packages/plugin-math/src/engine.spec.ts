@@ -330,40 +330,33 @@ describe('typeset', () => {
     expect(Math.max(...arrowYs)).toBeLessThan(baseMinY);
   });
 
-  it('stretches \\utilde under wide bases to match \\widetilde (#9232)', () => {
+  it('stretches \\utilde with discrete TeX accent sizes matching \\widetilde (D933, #9232)', () => {
     const spanX = (leaf: SvgFragment) => {
       const xs = coordinates(String(leaf.attrs?.d)).filter((_, i) => i % 2 === 0);
       return Math.max(...xs) - Math.min(...xs);
     };
-    const wideUnder = typeset('\\utilde{abcdef}', { ex: EX });
-    const wideOver = typeset('\\widetilde{abcdef}', { ex: EX });
     const narrowUnder = typeset('\\utilde{x}', { ex: EX });
-    const underTilde = leaves(wideUnder.node).at(-1)!;
-    const overTilde = leaves(wideOver.node).at(-1)!;
     const narrowTilde = leaves(narrowUnder.node).at(-1)!;
-    expect(spanX(underTilde)).toBeCloseTo(spanX(overTilde), 1);
-    expect(spanX(underTilde)).toBeGreaterThan(spanX(narrowTilde) * 2);
-    const tildeYs = coordinates(String(underTilde.attrs?.d)).filter((_, i) => i % 2 === 1);
-    expect(Math.min(...tildeYs)).toBeGreaterThan(wideUnder.baseline);
+    // Medium (53 px) and wide (136 px) bases: matches \widetilde and caps at 1.889em (D933).
+    for (const base of ['abcdef', 'abcdefghijklmno']) {
+      const under = typeset(`\\utilde{${base}}`, { ex: EX });
+      const over = typeset(`\\widetilde{${base}}`, { ex: EX });
+      const underTilde = leaves(under.node).at(-1)!;
+      const overTilde = leaves(over.node).at(-1)!;
+      expect(under.width, base).toBeCloseTo(over.width, 2);
+      expect(spanX(underTilde), base).toBeCloseTo(spanX(overTilde), 1);
+      expect(spanX(underTilde), base).toBeGreaterThan(spanX(narrowTilde) * 2);
+      expect(spanX(underTilde), base).toBeLessThan(under.width);
+      const tildeYs = coordinates(String(underTilde.attrs?.d)).filter((_, i) => i % 2 === 1);
+      expect(Math.min(...tildeYs), base).toBeGreaterThan(under.baseline);
+    }
   });
 
-  it('stretches \\widecheck over wide bases as an inverted \\widehat (#9232)', () => {
+  it('stretches \\widecheck with discrete TeX accent sizes matching inverted \\widehat (D933, #9232)', () => {
     const spanX = (leaf: SvgFragment) => {
       const xs = coordinates(String(leaf.attrs?.d)).filter((_, i) => i % 2 === 0);
       return Math.max(...xs) - Math.min(...xs);
     };
-    const wideCheck = typeset('\\widecheck{abcdef}', { ex: EX });
-    const wideHat = typeset('\\widehat{abcdef}', { ex: EX });
-    const narrowCheck = typeset('\\widecheck{x}', { ex: EX });
-    expect(wideCheck.width).toBeCloseTo(wideHat.width, 2);
-    expect(wideCheck.height).toBeCloseTo(wideHat.height, 2);
-    const checkLeaf = leaves(wideCheck.node).at(-1)!;
-    const hatLeaf = leaves(wideHat.node).at(-1)!;
-    const narrowLeaf = leaves(narrowCheck.node).at(-1)!;
-    expect(spanX(checkLeaf)).toBeCloseTo(spanX(hatLeaf), 1);
-    expect(spanX(checkLeaf)).toBeGreaterThan(spanX(narrowLeaf) * 2);
-    // Inverted geometry: near the center x, the check dips downward (larger y) than the hat.
-    expect(String(checkLeaf.attrs?.d)).not.toBe(String(hatLeaf.attrs?.d));
     const centerY = (leaf: SvgFragment, cx: number) => {
       const nums = coordinates(String(leaf.attrs?.d));
       let bestDist = Infinity;
@@ -377,12 +370,51 @@ describe('typeset', () => {
       }
       return bestY;
     };
-    expect(centerY(checkLeaf, wideCheck.width / 2)).toBeGreaterThan(
-      centerY(hatLeaf, wideHat.width / 2)
-    );
+    const narrowCheck = typeset('\\widecheck{x}', { ex: EX });
+    const narrowLeaf = leaves(narrowCheck.node).at(-1)!;
+    // Medium (53 px) and wide (136 px) bases: matches \widehat and caps at 1.889em (D933).
+    for (const base of ['abcdef', 'abcdefghijklmno']) {
+      const check = typeset(`\\widecheck{${base}}`, { ex: EX });
+      const hat = typeset(`\\widehat{${base}}`, { ex: EX });
+      expect(check.width, base).toBeCloseTo(hat.width, 2);
+      expect(check.height, base).toBeCloseTo(hat.height, 2);
+      const checkLeaf = leaves(check.node).at(-1)!;
+      const hatLeaf = leaves(hat.node).at(-1)!;
+      expect(spanX(checkLeaf), base).toBeCloseTo(spanX(hatLeaf), 1);
+      expect(spanX(checkLeaf), base).toBeGreaterThan(spanX(narrowLeaf) * 2);
+      expect(spanX(checkLeaf), base).toBeLessThan(check.width);
+      // Inverted geometry: near the center x, the check dips downward (larger y) than the hat.
+      expect(String(checkLeaf.attrs?.d), base).not.toBe(String(hatLeaf.attrs?.d));
+      expect(centerY(checkLeaf, check.width / 2), base).toBeGreaterThan(
+        centerY(hatLeaf, hat.width / 2)
+      );
+    }
   });
 
-  it('typesets \\enclose{longdiv} as an inert filled path inside its box (#9232)', () => {
+  it('typesets \\enclose{longdiv} with an inward-bowing left arc and spanning top bar (#9232)', () => {
+    /** Extracts actual (x, y) vertices from an absolute path (for `A`, reads only the endpoint). */
+    const pathPoints = (d: string): [number, number][] => {
+      const tokens = [...d.matchAll(/[MLCQAZ]|-?\d+(?:\.\d+)?/g)].map((m) => m[0]);
+      const pts: [number, number][] = [];
+      let op = '';
+      for (let i = 0; i < tokens.length; ) {
+        const t = tokens[i]!;
+        if (/^[MLCQAZ]$/.test(t)) {
+          op = t;
+          i++;
+          continue;
+        }
+        if (op === 'A') {
+          pts.push([Number(tokens[i + 5]), Number(tokens[i + 6])]);
+          i += 7;
+        } else {
+          pts.push([Number(t), Number(tokens[i + 1])]);
+          i += 2;
+        }
+      }
+      return pts;
+    };
+
     for (const tex of ['\\enclose{longdiv}{x}', '\\enclose{longdiv}{1234}']) {
       const box = typeset(tex, { ex: EX });
       const svg = document(box);
@@ -391,17 +423,38 @@ describe('typeset', () => {
       expect(svg, tex).not.toMatch(/style=|stroke/);
       const drawn = leaves(box.node);
       expect(drawn.length).toBeGreaterThan(1);
+      // Every leaf — including the long-division outline containing round-cap arcs — stays inside the box.
       for (const leaf of drawn) {
         expect(leaf.tag).toBe('path');
-        const values = coordinates(String(leaf.attrs?.d));
-        const xs = values.filter((_, i) => i % 2 === 0);
-        const ys = values.filter((_, i) => i % 2 === 1);
-        if (String(leaf.attrs?.d).includes('A')) continue;
-        expect(Math.min(...xs), tex).toBeGreaterThanOrEqual(-1);
-        expect(Math.max(...xs), tex).toBeLessThanOrEqual(box.width + 1);
-        expect(Math.min(...ys), tex).toBeGreaterThanOrEqual(-1);
-        expect(Math.max(...ys), tex).toBeLessThanOrEqual(box.height + 1);
+        const pts = pathPoints(String(leaf.attrs?.d));
+        expect(pts.length, tex).toBeGreaterThan(0);
+        for (const [x, y] of pts) {
+          expect(x, tex).toBeGreaterThanOrEqual(-1);
+          expect(x, tex).toBeLessThanOrEqual(box.width + 1);
+          expect(y, tex).toBeGreaterThanOrEqual(-1);
+          expect(y, tex).toBeLessThanOrEqual(box.height + 1);
+        }
       }
+      // Content glyphs precede the enclosure outline.
+      const contentPts = drawn.slice(0, -1).flatMap((l) => pathPoints(String(l.attrs?.d)));
+      const contentMinX = Math.min(...contentPts.map(([x]) => x));
+      const contentMaxX = Math.max(...contentPts.map(([x]) => x));
+      const enclosurePts = pathPoints(String(drawn.at(-1)!.attrs?.d));
+      const minY = Math.min(...enclosurePts.map(([, y]) => y));
+      const maxY = Math.max(...enclosurePts.map(([, y]) => y));
+      // Top horizontal bar spans across the enclosed content.
+      const topBarXs = enclosurePts.filter(([, y]) => y <= minY + 2).map(([x]) => x);
+      expect(Math.min(...topBarXs), tex).toBeLessThan(contentMinX);
+      expect(Math.max(...topBarXs), tex).toBeGreaterThan(contentMaxX);
+      // Left curved side bows inward (rightward) rather than dropping as a straight vertical chord.
+      const leftSidePts = enclosurePts.filter(([x]) => x < contentMinX);
+      const midY = (minY + maxY) / 2;
+      const endLeftXs = leftSidePts
+        .filter(([, y]) => y <= minY + 2 || y >= maxY - 2)
+        .map(([x]) => x);
+      const midArcXs = leftSidePts.filter(([, y]) => Math.abs(y - midY) < 2).map(([x]) => x);
+      expect(midArcXs.length, tex).toBeGreaterThan(0);
+      expect(Math.max(...midArcXs), tex).toBeGreaterThan(Math.max(...endLeftXs) + 1);
     }
   });
 
