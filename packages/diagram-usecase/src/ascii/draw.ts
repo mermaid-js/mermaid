@@ -39,6 +39,7 @@ import {
   cellRect,
   cellsOf,
   drawLineCells,
+  groupTitleRect,
   drawRule,
   finish,
   tee,
@@ -411,11 +412,7 @@ export function drawUsecase(
     canvas.box(g.style, cellRect(box));
     drawBox(canvas, glyphs, cellRect(box));
     if (g.label.width === 0) continue;
-    const at = cellRect({
-      ...box.title,
-      width: g.label.width,
-      height: Math.max(g.label.height, 1),
-    });
+    const at = groupTitleRect(box.title, g.label);
     writeLabel(canvas, g.label, at.x, at.y, at.width, USECASE_GLYPHS[glyphs.name].bullet);
     gaps.push({ x: at.x - 1, y: at.y }, { x: at.x + at.width, y: at.y });
   }
