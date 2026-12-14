@@ -239,6 +239,7 @@ exports[`layered over parser-produced flowchart graphs > lays out every corpus g
   "flowchart/nightly-check/elk-fan-in-circle-markers.mmd": 0,
   "flowchart/nightly-check/elk-fan-in-open-link.mmd": 0,
   "flowchart/nightly-check/elk-self-loops.mmd": 0,
+  "flowchart/nightly-check/elk-stress-radial/elk-radial-forest-in-subgraphs-falls-back.mmd": 0,
   "flowchart/nightly-check/elk-stress-radial/elk-radial-keeps-a-gap.mmd": 0,
   "flowchart/nightly-check/elk-stress-radial/elk-stress-keeps-a-gap.mmd": 0,
   "flowchart/nightly-check/embedded/987-unmentioned-node.mmd": 0,

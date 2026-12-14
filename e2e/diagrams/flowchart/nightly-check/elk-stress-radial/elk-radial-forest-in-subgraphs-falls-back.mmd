@@ -1,0 +1,16 @@
+---
+description: >-
+  elk.radial lays out one tree only. Two subgraphs, each holding its own
+  tree, are two trees and have subgraphs, so the diagram is drawn with
+  layered and warns ELK_RADIAL_NOT_A_TREE: each frame encloses its nodes and
+  no node is drawn on another (#9221).
+config:
+  layout: elk.radial
+---
+flowchart TD
+  subgraph S1[One]
+    A --> B
+  end
+  subgraph S2[Two]
+    C --> D
+  end
