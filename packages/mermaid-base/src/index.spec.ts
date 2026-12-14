@@ -316,6 +316,42 @@ describe('@mermaid-js/mermaid-base (D925)', () => {
       expect(m.renderSync(PIE).svg).toContain('class="fake-pie"');
     });
 
+    it('rejects concurrent ordinary registrations while a { replace: true, lazyLoad: false } loader is pending', async () => {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const customFlow: DiagramPlugin<{ text: string }, undefined> = {
+        ...fakeDiagram('flowchart'),
+        detector: (text) => /^\s*flowchart\b/.test(text),
+      };
+      const m = createMermaid();
+      const pending = m.registerPlugins(
+        [
+          {
+            id: 'flowchart',
+            detector: (text) => /^\s*flowchart\b/.test(text),
+            loader: async () => {
+              await gate;
+              return customFlow;
+            },
+          },
+        ],
+        { replace: true, lazyLoad: false }
+      );
+      // Both eager and FirstPartyDiagramLoader registrations via either API must collide immediately.
+      await expect(m.registerPlugins([flowPlugin])).rejects.toThrow(/replace: true/);
+      await expect(m.registerExternalDiagrams([flowPlugin])).rejects.toThrow(/replace: true/);
+      await expect(m.registerPlugins([{ id: 'flowchart', loader: flowLoader }])).rejects.toThrow(
+        /replace: true/
+      );
+      await expect(
+        m.registerExternalDiagrams([{ id: 'flowchart', loader: flowLoader }])
+      ).rejects.toThrow(/replace: true/);
+
+      release();
+      await pending;
+      expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+    });
+
     it('rejects a type left out with UNSUPPORTED_DIAGRAM and loads nothing for it', async () => {
       const m = createMermaid();
       await m.registerPlugins([{ id: 'pie', loader: pieLoader }]);

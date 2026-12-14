@@ -227,6 +227,28 @@ function attachReplacedSlots(
   }
 }
 
+/** Reserves in-flight `{ replace: true }` first-party ids and returns a release callback. */
+function trackReplacing(
+  replacing: Map<string, number>,
+  rows: ReadonlyMap<string, readonly number[]>,
+  rest: readonly MermaidPlugin[]
+): () => void {
+  const pending: string[] = [];
+  for (const def of rest) {
+    const id = replacedDiagramId(def);
+    if (id === undefined || !rows.has(id)) continue;
+    pending.push(id);
+    replacing.set(id, (replacing.get(id) ?? 0) + 1);
+  }
+  return () => {
+    for (const id of pending) {
+      const left = (replacing.get(id) ?? 1) - 1;
+      if (left <= 0) replacing.delete(id);
+      else replacing.set(id, left);
+    }
+  };
+}
+
 /**
  * A new `mermaid` API object with every v12 detector and no first-party diagram loaders (D925).
  * First-party diagrams register through `registerPlugins()` or `registerExternalDiagrams()`.
@@ -240,6 +262,7 @@ export function createBase(
   const api = createInstance(empty, DETECTORS, layoutParts, version);
   const k = sessionOf(api);
   const filled = new Set<string>();
+  const replacing = new Map<string, number>();
   const baseRegisterPlugins = api.registerPlugins;
   const baseRegisterExternalDiagrams = api.registerExternalDiagrams;
 
@@ -251,7 +274,7 @@ export function createBase(
     const flat: MermaidPlugin[] = defs.flat();
     if (diagramsOnly) refuseNonDiagrams(flat);
     const { lazyLoad = true, replace = false } = options;
-    const seen = new Set(filled);
+    const seen = new Set([...filled, ...replacing.keys(), ...k.registry.replaced.keys()]);
     const fills: SlotFill[] = [];
     const rest: MermaidPlugin[] = [];
     for (const def of flat) {
@@ -280,9 +303,11 @@ export function createBase(
       }
       for (const id of eagerLoads) await k.registry.load(id);
       if (rest.length > 0) {
+        const release = replace ? trackReplacing(replacing, rows, rest) : undefined;
         try {
           await delegate();
         } finally {
+          release?.();
           if (replace) attachReplacedSlots(k.registry, rows, rest, filled);
         }
       }
