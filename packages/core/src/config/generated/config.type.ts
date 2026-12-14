@@ -3386,6 +3386,10 @@ actorMargin?: number
  */
 showSequenceNumbers?: boolean
 /**
+ * Render documented Mermaid-only syntax using ZenUML Core's interpretation. This affects the SVG layout and preserves Mermaid's parser and source ranges.
+ */
+coreCompatibility?: boolean
+/**
  * Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read,
  * whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are
  * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram

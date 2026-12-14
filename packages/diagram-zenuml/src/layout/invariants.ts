@@ -75,7 +75,9 @@ function collectFragments(
 }
 
 function checkParticipants(model: ZenumlModel, layout: ZenumlLayout, out: string[]): void {
-  const expectedCount = model.participants.length + (model.hasImplicitStarter ? 1 : 0);
+  const visualStarter =
+    model.hasImplicitStarter || (layout.units === 'px' && model.participants.length === 0);
+  const expectedCount = model.participants.length + (visualStarter ? 1 : 0);
   if (layout.participants.length !== expectedCount) {
     out.push(`expected ${expectedCount} participants, laid out ${layout.participants.length}`);
   }

@@ -1,6 +1,6 @@
 // From ZenUML Core src/parser/FrameBuilder.ts and src/positioning/FrameBorder.ts.
 // Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
-import type { ZenumlStatement } from '../model.ts';
+import { IMPLICIT_STARTER, type ZenumlStatement } from '../model.ts';
 import type { ColumnLayoutResult } from './columns.ts';
 
 interface Frame {
@@ -19,7 +19,8 @@ const FRAGMENT_PADDING = 10;
 function collectFrame(
   statements: readonly ZenumlStatement[],
   index: ReadonlyMap<string, number>,
-  frames: Frame[]
+  frames: Frame[],
+  origin: string
 ): Scope {
   let left = Infinity;
   let right = -Infinity;
@@ -35,7 +36,7 @@ function collectFrame(
       touch(stmt.to);
     }
     if ('statements' in stmt) {
-      const child = collectFrame(stmt.statements, index, frames);
+      const child = collectFrame(stmt.statements, index, frames, stmt.to);
       left = Math.min(left, child.left);
       right = Math.max(right, child.right);
       continue;
@@ -56,11 +57,16 @@ function collectFrame(
         : collectFrame(
             stmt.sections.flatMap((s) => s.statements),
             index,
-            children
+            children,
+            origin
           );
-    frames.push({ ast: stmt.ast, left: own.left, right: own.right, children });
-    left = Math.min(left, own.left);
-    right = Math.max(right, own.right);
+    const originIndex =
+      stmt.kind === 'fragment' && own.left === Infinity ? index.get(origin) : undefined;
+    const frameLeft = originIndex ?? own.left;
+    const frameRight = originIndex ?? own.right;
+    frames.push({ ast: stmt.ast, left: frameLeft, right: frameRight, children });
+    left = Math.min(left, frameLeft);
+    right = Math.max(right, frameRight);
   }
   return { left, right, frames };
 }
@@ -81,7 +87,7 @@ export function measureCoreFrames(
   left: number;
   right: number;
 } {
-  const roots = collectFrame(statements, cols.indexOf, []).frames;
+  const roots = collectFrame(statements, cols.indexOf, [], IMPLICIT_STARTER).frames;
   const frames = new Map<string, { x1: number; x2: number; contentInsetLeft: number }>();
   let left = 0;
   let right = 0;

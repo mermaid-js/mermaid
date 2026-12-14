@@ -10,6 +10,7 @@ import { ZENUML_DUPLICATE_STARTER, ZENUML_PARSE } from '../codes.ts';
 import { IMPLICIT_STARTER } from '../model.ts';
 import type {
   ZenumlGroup,
+  ZenumlLateAlias,
   ZenumlModel,
   ZenumlParticipant,
   ZenumlParticipantKind,
@@ -123,6 +124,15 @@ export class ZenumlBuilder {
   accDescr: string | undefined;
   starter: string | undefined;
   hasImplicitStarter = false;
+
+  readonly lateAliases: ZenumlLateAlias[] = [];
+  readonly creationLabels = new Map<AstId, string>();
+
+  participantBeforeDeclaration(id: string): ZenumlParticipant | undefined {
+    const previous = this.byId.get(id);
+    const emoji = this.emojiById.get(id);
+    return previous && { ...previous, ...(emoji === undefined ? {} : { emoji }) };
+  }
 
   private readonly participantList: MutableParticipant[] = [];
   private readonly byId = new Map<string, MutableParticipant>();
@@ -336,6 +346,14 @@ export class ZenumlBuilder {
       ...(title !== undefined ? { title } : {}),
       ...(this.starter !== undefined ? { starter: this.starter } : {}),
       hasImplicitStarter: this.hasImplicitStarter,
+      ...(this.lateAliases.length || this.creationLabels.size
+        ? {
+            coreRecovery: {
+              lateAliases: this.lateAliases,
+              creationLabels: Object.fromEntries(this.creationLabels),
+            },
+          }
+        : {}),
       participants,
       groups: this.groupList,
       statements,

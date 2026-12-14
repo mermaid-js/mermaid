@@ -606,6 +606,12 @@ export abstract class ZenumlParserBase {
       this.assertStmtEnd('participant declaration');
     }
     const attrs = { ...prefixes, ...style };
+    const after =
+      groupId === undefined && outAst === this.topAst ? this.topStmts.at(-1) : undefined;
+    const lateAlias =
+      after && aliasRead && !attrs.isStarter && Object.keys(style).length === 0
+        ? { after: after.ast, previous: this.builder.participantBeforeDeclaration(nameRead.name) }
+        : undefined;
     const decl = this.builder.declareParticipant({
       id: nameRead.name,
       ...(aliasRead !== undefined ? { label: aliasRead.text } : {}),
@@ -625,6 +631,14 @@ export abstract class ZenumlParserBase {
       ...attrs,
     };
     outAst.push(node);
+    if (lateAlias && aliasRead) {
+      this.builder.lateAliases.push({
+        ...lateAlias,
+        ast: decl.ast,
+        name: nameRead.name,
+        label: aliasRead.text,
+      });
+    }
     this.st.statement('participant', range);
     return nameRead.name;
   }

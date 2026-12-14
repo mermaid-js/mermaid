@@ -6823,6 +6823,19 @@ $defs:
           since: 13.0.0
           reason: >-
             When `true`, draws message references such as 1 and 1.2 beside the arrows.
+      coreCompatibility:
+        description: >-
+          Render documented Mermaid-only syntax using ZenUML Core's interpretation.
+          This affects the SVG layout and preserves Mermaid's parser and source ranges.
+        type: boolean
+        default: false
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            A quoted ref tail and a late alias render as separate calls. A bare constructor
+            with a leading emoji shortcode renders as a self call. The default draws all
+            of these forms according to Mermaid's ZenUML syntax.
       markdownAlwaysOn:
         $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
         x-mermaid:

@@ -259,9 +259,78 @@ describe('layoutZenuml', () => {
   it('handles an empty diagram with positive non-NaN bounds', async () => {
     const { layout, violations } = await runLayout('zenuml\n');
     expect(violations).toEqual([]);
-    expect(layout.participants).toEqual([]);
-    expect(layout.bounds.width).toBeGreaterThan(0);
-    expect(layout.bounds.height).toBeGreaterThan(0);
+    expect(layout.participants.map(({ id }) => id)).toEqual([IMPLICIT_STARTER]);
+    expect(layout.bounds).toMatchObject({ width: 122, height: 131 });
+  });
+
+  it('draws the default Core starter when an incomplete diagram has no statements', async () => {
+    const { layout, violations } = await runLayout('zenuml\ntitle\n');
+    expect(violations).toEqual([]);
+    expect(layout.participants.map(({ id }) => id)).toEqual([IMPLICIT_STARTER]);
+    expect(layout.bounds).toMatchObject({ width: 122, height: 131 });
+  });
+
+  it('reserves both Core frame borders around an incomplete condition', async () => {
+    const { layout, violations } = await runLayout('zenuml\nif (a\n');
+    expect(violations).toEqual([]);
+    expect(layout.bounds.width).toBe(142);
+    expect(layout.fragments[0]?.rect.width).toBe(120);
+  });
+
+  it.each(['', 'Follow up'])('projects the quoted ref tail %j only for Core SVG', async (tail) => {
+    const src = `zenuml
+A
+B
+A.run() {
+  ref(A, B) "${tail}"
+}`;
+    const { layout: native } = await runLayout(src);
+    const { layout: compat } = await runLayout(src, {
+      config: { zenuml: { coreCompatibility: true } },
+    });
+    expect(native.refs[0]).toMatchObject({ label: tail, participants: ['A', 'B'] });
+    expect(native.messages).toHaveLength(1);
+    expect(compat.refs[0]).toMatchObject({ label: 'A', participants: ['B'] });
+    expect(compat.messages[1]).toMatchObject({
+      from: 'A',
+      to: 'A',
+      label: tail,
+      ast: native.refs[0]?.ast,
+    });
+    expect(parseZenuml(src).model.statements[0]).toMatchObject({
+      statements: [{ kind: 'ref', explicitLabel: true, label: tail }],
+    });
+  });
+
+  it('projects late aliases without changing prior declarations in the public model', async () => {
+    const source = 'zenuml\nAPI as "Initial"\nAPI->DB: run\n@Actor API as "Later"';
+    const { layout } = await runLayout(source, { config: { zenuml: { coreCompatibility: true } } });
+    expect(layout.participants.find(({ id }) => id === 'API')).toMatchObject({
+      label: 'Initial',
+      kind: 'participant',
+    });
+    expect(layout.messages.slice(1).map(({ from, to, label }) => [from, to, label])).toEqual([
+      [IMPLICIT_STARTER, IMPLICIT_STARTER, 'API'],
+      [IMPLICIT_STARTER, IMPLICIT_STARTER, 'Later'],
+    ]);
+    expect(parseZenuml(source).model.participants[0]).toMatchObject({
+      label: 'Later',
+      kind: 'actor',
+    });
+  });
+
+  it('recovers a shortcode-prefixed constructor as a self call only in Core mode', async () => {
+    const source = 'zenuml\nA.run() {\n  worker = new [rocket] Worker()\n}';
+    const { layout: normal } = await runLayout(source);
+    const { layout } = await runLayout(source, { config: { zenuml: { coreCompatibility: true } } });
+    expect(normal.participants.some(({ id }) => id === 'worker:Worker')).toBe(true);
+    expect(layout.participants.some(({ id }) => id === 'worker:Worker')).toBe(false);
+    expect(layout.messages[1]).toMatchObject({
+      kind: 'sync',
+      from: 'A',
+      to: 'A',
+      label: '[rocket] Worker()',
+    });
   });
 
   it('uses the Core icon band across the built-in light themes', async () => {

@@ -3,8 +3,10 @@
  * Custom layout engine for ZenUML sequence diagrams (`layoutKind: 'custom'`).
  * Produces a plain-data {@link ZenumlLayout} in either `px` (SVG) or `cell` (ASCII) units.
  */
+import { DEFAULT_LIMITS } from '@mermaid-js/core/limits';
 import { RectUnion } from '@mermaid-js/shared/layout';
 import type { ZenumlModel } from '../model.ts';
+import { projectCoreCompatibility } from './core-compatibility.ts';
 import { measureCoreRightEdge } from './core-right-edge.ts';
 import { coreGroupGeometry } from './core-group.ts';
 import { layoutColumns, type MeasuredColumn } from './columns.ts';
@@ -212,8 +214,13 @@ function finiteRect(box: RectUnion, fallbackW: number, fallbackH: number): Rect 
 }
 
 /** Lays out a parsed {@link ZenumlModel} in `px` or `cell` units. */
-export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): ZenumlLayout {
+export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): ZenumlLayout {
   const m = zenumlMetrics(ctx.units, ctx.config.zenuml, ctx.theme);
+  const compatibility =
+    !m.cells && ctx.config.zenuml?.coreCompatibility
+      ? projectCoreCompatibility(parsed, ctx.limits?.maxEdges ?? DEFAULT_LIMITS.maxEdges)
+      : undefined;
+  const model = compatibility?.model ?? parsed;
   const fonts = zenumlFonts(ctx);
   const units = ctx.units.id === 'cell' ? 'cell' : 'px';
 
@@ -236,7 +243,7 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
       ? measureCoreRightEdge(
           measuredRows,
           Math.max(
-            200 - ((first.slotWidth ?? first.width) - first.width) / 2,
+            100 - ((first.slotWidth ?? first.width) - first.width) / 2,
             last.centerX + (last.slotWidth ?? last.width) / 2
           ),
           measuredRows.coreBorders?.right ?? 0,
@@ -272,7 +279,9 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
   const rawExtent = computeContentExtent(participants, groups, rows, m.mirrorActors);
   const contentRect = finiteRect(rawExtent, m.emptyWidth, m.emptyHeight);
 
-  const dividers = stretchDividers(rows.dividers, contentRect.x, contentRect.x + contentRect.width);
+  const dividers = m.cells
+    ? stretchDividers(rows.dividers, contentRect.x, contentRect.x + contentRect.width)
+    : rows.dividers;
 
   let title: TitleLayout | undefined;
   if (titleText && titleBox) {
@@ -314,6 +323,10 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
   if (coreHeight !== undefined && cols.columns.length && !m.mirrorActors) {
     bounds = coreFrameBounds(cols, rows, coreHeight, bounds, coreRightEdge?.right);
   }
+  function restoreSource<T extends { readonly ast: string }>(record: T): T {
+    const ast = compatibility?.source.get(record.ast);
+    return ast === undefined ? record : { ...record, ast };
+  }
   const refDrawings = new Map(
     rows.fragments.filter((f) => f.fragment === 'ref').map((f) => [f.ast, f])
   );
@@ -321,8 +334,8 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
     units,
     participants,
     groups,
-    messages: rows.messages,
-    activations: rows.activations,
+    messages: rows.messages.map(restoreSource),
+    activations: rows.activations.map(restoreSource),
     comments: rows.comments,
     fragments: rows.fragments.filter((f) => f.fragment !== 'ref'),
     refs: rows.refs.map((ref) => {

@@ -65,6 +65,7 @@ interface CallFinishSpec {
   readonly initialEnd: number;
   readonly depth: number;
   readonly markCreated?: boolean;
+  readonly coreCreationLabel?: string;
 }
 
 interface ReturnEmit {
@@ -665,6 +666,9 @@ class ZenumlParser extends ZenumlParserBase {
     });
     if (spec.markCreated) this.builder.markCreated(spec.to, ast);
     const hasBlock = this.c.at(T.LBrace);
+    if (spec.coreCreationLabel !== undefined && !hasBlock) {
+      this.builder.creationLabels.set(ast, spec.coreCreationLabel);
+    }
     const block = this.parseOptionalCallBlock(
       spec.to,
       spec.from,
@@ -826,6 +830,7 @@ class ZenumlParser extends ZenumlParserBase {
         initialEnd: end,
         depth: callCtx.depth,
         markCreated: true,
+        ...(emoji !== undefined ? { coreCreationLabel: `${emoji} ${target.name}` } : {}),
       },
       callCtx.outStmts,
       callCtx.outAst

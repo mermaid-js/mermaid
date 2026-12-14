@@ -11,6 +11,7 @@ import { CORE_FRAME_HEADER, CORE_PARTICIPANT_INSET_TOP } from './metrics.ts';
 import { coreCommentPosition } from './core-comment.ts';
 import { coreReturnEndpoints } from './core-return.ts';
 import type { AstId } from '@mermaid-js/core/parser-kit';
+import { resolveEmoji } from '../emoji.ts';
 import { IMPLICIT_STARTER } from '../model.ts';
 import type {
   ZenumlAsyncMessage,
@@ -29,6 +30,7 @@ import {
   formatCreateLabel,
   formatSyncLabel,
   half,
+  measureCoreComment,
   measureText,
   snap,
   type ZenumlFonts,
@@ -126,7 +128,7 @@ class RowWalker {
       ? undefined
       : layoutCoreVertical(statements, (stmt) =>
           stmt.comment
-            ? Math.max(1, measureText(stmt.comment, fonts.bold, ctx).lines.length) * 20
+            ? Math.max(1, measureCoreComment(stmt.comment, fonts.bold, ctx).lines.length) * 20
             : 0
         );
     this.debt = this.core ? computeReturnDebt(this.core.rows, 16) : new Map();
@@ -315,7 +317,7 @@ class RowWalker {
     const from = this.cols.byId.get(stmt.from);
     const to = this.cols.byId.get(stmt.to);
     const anchor = stmt.kind === 'create' && from && to && from.centerX > to.centerX ? to : from;
-    const labelBox = measureText(text, this.fonts.bold, this.ctx);
+    const labelBox = measureCoreComment(text, this.fonts.bold, this.ctx);
     // A taller user-configured participant can extend into the default Core text band.
     const anchorBottom = CORE_FRAME_HEADER + CORE_PARTICIPANT_INSET_TOP + this.cols.headerHeight;
     const top = Math.max(this.y, anchorBottom);
@@ -987,7 +989,7 @@ class RowWalker {
     height: number
   ): void {
     if (!stmt.comment || !height) return;
-    const labelBox = measureText(stmt.comment, this.fonts.bold, this.ctx);
+    const labelBox = measureCoreComment(stmt.comment, this.fonts.bold, this.ctx);
     this.comments.push({
       ast: stmt.ast,
       text: stmt.comment,
@@ -1150,6 +1152,27 @@ class RowWalker {
 
   private placeDivider(stmt: ZenumlDivider): void {
     const labelBox = measureText(stmt.label, this.fonts.bold, this.ctx);
+    if (this.row) {
+      // Core builds dividers from the raw column span before frame expansion.
+      const first = this.cols.columns[0]!;
+      const last = this.cols.columns.at(-1)!;
+      const x1 = first.centerX - (first.slotWidth ?? first.width) / 2;
+      const right = last.centerX + (last.slotWidth ?? last.width) / 2;
+      const x2 = Math.max(x1 + 200, right);
+      const y = this.y + this.row.height / 2;
+      const label = resolveEmoji(stmt.label);
+      const width = coreTextWidth(label, this.fonts.bold, this.ctx, 'svg');
+      this.dividers.push({
+        ast: stmt.ast,
+        label,
+        x1,
+        x2,
+        y,
+        labelBox: { ...labelBox, width },
+        labelRect: { x: (x1 + x2 - width - 18) / 2, y: y - 14, width: width + 18, height: 28 },
+      });
+      return;
+    }
     const boxW = snap(labelBox.width + 2 * this.m.dividerPadX, this.m.cells);
     const boxH = snap(labelBox.height + 2 * this.m.dividerPadY, this.m.cells);
     const firstCol = this.cols.columns[0];

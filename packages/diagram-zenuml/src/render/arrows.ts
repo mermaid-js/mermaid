@@ -100,15 +100,19 @@ function drawMessageHead(
 ): void {
   const path = w.path().moveTo(1, 1.25).lineTo(6.15, 4.5).lineTo(1, 7.75);
   if (kind === 'filled') path.close();
-  w.open('svg', {
-    class: `zenuml-arrowhead zenuml-arrowhead-${kind}`,
-    x: ltr ? endX - 7 : endX,
-    y: shaftY - 5.5,
-    width: 7,
-    height: 10,
-    viewBox: [0, 0, 7, 9],
-    overflow: 'visible',
-  });
+  w.open(
+    'svg',
+    {
+      class: `zenuml-arrowhead zenuml-arrowhead-${kind}`,
+      x: ltr ? endX - 7 : endX,
+      y: shaftY - 5.5,
+      width: 7,
+      height: 10,
+      viewBox: [0, 0, 7, 9],
+      overflow: 'visible',
+    },
+    'full'
+  );
   w.open('g', { transform: ltr ? undefined : transforms(scale(-1, 1), translate(-7, 0)) });
   w.leaf('path', {
     d: path.done(),
@@ -140,12 +144,16 @@ function drawMessageLabel(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaints)
     !span.style
   ) {
     const returned = msg.kind === 'return';
-    w.open('text', {
-      ...attrs,
-      x: msg.labelX,
-      y: returned ? Math.floor(msg.y) - 3 : msg.y - 2.5,
-      'text-anchor': 'middle',
-    });
+    w.open(
+      'text',
+      {
+        ...attrs,
+        x: msg.labelX,
+        y: returned ? Math.floor(msg.y) - 3 : msg.y - 2.5,
+        'text-anchor': 'middle',
+      },
+      'full'
+    );
     w.text(span.text);
     w.close();
     return;
@@ -158,33 +166,41 @@ function drawReturnArrow(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaints):
   const direction = Math.sign(msg.toX - msg.fromX);
   const shaftY = Math.floor(msg.y) + 0.5;
   const shoulder = msg.toX - direction * HEAD_LENGTH;
-  w.leaf('line', {
-    class: 'zenuml-message-line zenuml-message-dashed',
-    x1: msg.fromX,
-    y1: shaftY,
-    x2: msg.toX,
-    y2: shaftY,
-    stroke: paint.message.line,
-    'stroke-width': MESSAGE_STROKE,
-    'stroke-dasharray': paint.dash.message,
-    'shape-rendering': 'crispEdges',
-  });
-  w.leaf('polyline', {
-    class: 'zenuml-arrowhead zenuml-arrowhead-open',
-    points: [
-      shoulder,
-      shaftY - HEAD_HALF_WIDTH,
-      msg.toX,
-      shaftY,
-      shoulder,
-      shaftY + HEAD_HALF_WIDTH,
-    ],
-    transform: translate(direction, 0),
-    fill: 'none',
-    stroke: paint.message.line,
-    'stroke-width': MESSAGE_STROKE,
-    'stroke-linecap': 'round',
-  });
+  w.leaf(
+    'line',
+    {
+      class: 'zenuml-message-line zenuml-message-dashed',
+      x1: msg.fromX,
+      y1: shaftY,
+      x2: msg.toX,
+      y2: shaftY,
+      stroke: paint.message.line,
+      'stroke-width': MESSAGE_STROKE,
+      'stroke-dasharray': paint.dash.message,
+      'shape-rendering': 'crispEdges',
+    },
+    'full'
+  );
+  w.leaf(
+    'polyline',
+    {
+      class: 'zenuml-arrowhead zenuml-arrowhead-open',
+      points: [
+        shoulder,
+        shaftY - HEAD_HALF_WIDTH,
+        msg.toX,
+        shaftY,
+        shoulder,
+        shaftY + HEAD_HALF_WIDTH,
+      ],
+      transform: translate(direction, 0),
+      fill: 'none',
+      stroke: paint.message.line,
+      'stroke-width': MESSAGE_STROKE,
+      'stroke-linecap': 'round',
+    },
+    'full'
+  );
 }
 
 /** Draws a single ZenUML message: label, line/self-loop, inline arrowhead, and optional sequence number. */
@@ -244,14 +260,18 @@ export function drawMessage(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaint
     const ltr = msg.toX >= msg.fromX;
     const startX = msg.fromX + (ltr ? 1 : 0);
     const tipX = msg.toX + (ltr ? 0 : 1);
-    w.leaf('line', {
-      ...lineAttrs,
-      x1: startX,
-      y1: msg.y,
-      x2: tipX,
-      y2: msg.y,
-      'shape-rendering': 'crispEdges',
-    });
+    w.leaf(
+      'line',
+      {
+        ...lineAttrs,
+        x1: startX,
+        y1: msg.y,
+        x2: tipX,
+        y2: msg.y,
+        'shape-rendering': 'crispEdges',
+      },
+      'full'
+    );
     drawMessageHead(w, arrowHead, tipX, msg.y, ltr, paint.message.line);
   }
 

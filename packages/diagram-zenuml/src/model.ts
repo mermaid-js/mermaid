@@ -171,7 +171,20 @@ export type ZenumlStatement =
   | ZenumlRef
   | ZenumlDivider;
 
+export interface ZenumlLateAlias {
+  readonly after: AstId;
+  readonly ast: AstId;
+  readonly name: string;
+  readonly label: string;
+  readonly previous?: ZenumlParticipant;
+}
+
 export interface ZenumlModel {
+  /** Source facts for the optional SVG projection; the public document AST stays unchanged. */
+  readonly coreRecovery?: {
+    readonly lateAliases: readonly ZenumlLateAlias[];
+    readonly creationLabels: Readonly<Record<AstId, string>>;
+  };
   readonly title?: string;
   /** Explicit `@Starter` participant id, if declared. */
   readonly starter?: string;

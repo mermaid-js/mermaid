@@ -526,7 +526,11 @@ export function layoutColumns(
   ctx: ZenumlLayoutContext
 ): ColumnLayoutResult {
   const columns: MeasuredColumn[] = [];
-  if (model.hasImplicitStarter) columns.push(measureImplicitStarter(fonts, m, ctx));
+  // Core OrderedParticipants supplies a visual starter to an empty context.
+  // Keep it out of the public semantic model and preserve the cell renderer.
+  if (model.hasImplicitStarter || (!m.cells && model.participants.length === 0)) {
+    columns.push(measureImplicitStarter(fonts, m, ctx));
+  }
   for (const p of model.participants) {
     columns.push(measureParticipant(p, fonts, m, ctx.units, ctx));
   }

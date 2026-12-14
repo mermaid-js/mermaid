@@ -17,7 +17,8 @@ import type { ZenumlCreateMessage, ZenumlSyncMessage } from '../model.ts';
 export type ZenumlLayoutContext = Pick<
   RenderContext,
   'config' | 'measurer' | 'units' | 'theme' | 'warn' | 'inline'
->;
+> &
+  Partial<Pick<RenderContext, 'limits'>>;
 
 export interface ZenumlFonts {
   readonly main: FontKey;
@@ -62,6 +63,16 @@ export function measureText(
     inline: ctx.inline,
     role,
   });
+}
+
+/** SVG comments always use the native, sanitised markdown label reader. */
+export function measureCoreComment(
+  text: string,
+  font: FontKey,
+  ctx: ZenumlLayoutContext
+): MeasuredLabel {
+  const source = readLabel(text, { markdown: true }, ctx);
+  return layoutLabel(source.text, font, Infinity, ctx.measurer, source);
 }
 
 // ZenUML Core WidthProviderFunc.ts uses SVG glyph boxes for emoji and small caps.
