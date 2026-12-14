@@ -115,8 +115,9 @@ function lineEnds(tree: SvgView): { x: number; y: number }[] {
 describe('kanban render properties over the parsed corpus', () => {
   it('renders the corpus in every theme, with cards, bars, links and 14+ columns', () => {
     // The 30 restored fixtures and the 23 baselines (#459), #837's attribute quotes,
-    // D647's ticket-row pair, D742's acc statements, D765's long words, and #1407's label-syntax pair.
-    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(61);
+    // D647's ticket-row pair, D742's acc statements, D765's long words, #1407's label-syntax pair,
+    // and D909's `themes/dark.mmd`.
+    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(62);
     expect(cases.length).toBeGreaterThan(100 * THEMES.length);
     // Every e2e fixture renders; the cases file holds the rejections.
     expect([...rejected].filter((id) => id.startsWith('e2e/'))).toEqual([]);
@@ -330,7 +331,7 @@ describe('kanban card and column icons (D816, D297, D299)', () => {
 
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([mockIcons]);
+    await m.registerPlugins([mockIcons]);
     m.registerIconPacks([
       {
         name: 'fa',

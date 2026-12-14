@@ -25,6 +25,7 @@ import { configFragment } from './generated/config-fragment.ts';
 
 /** A layout name and its engine, loaded on first use (`mermaid`'s `LayoutLoader`). */
 export interface ElkLayoutLoader {
+  readonly kind: 'layout';
   readonly name: string;
   loader(): Promise<LayoutEngine>;
   /** The `elk` config section (D153), shared by every loader. */
@@ -48,6 +49,7 @@ const NAMES: readonly (readonly [string, ElkAlgorithm])[] = [
 
 /** The nine ELK layout loaders (`elk` and `elk.<algorithm>`). */
 export const elkLayouts: readonly ElkLayoutLoader[] = NAMES.map(([name, algorithm]) => ({
+  kind: 'layout',
   name,
   config: configFragment,
   extension: elkExtension,

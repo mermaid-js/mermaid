@@ -13,7 +13,7 @@ import { theme as table } from '../theme/table.ts';
 
 const themed = async (name: string, themeVariables?: Record<string, unknown>): Promise<Theme> =>
   createTheme(await loadTheme(name as 'default'), { diagram: table, themeVariables });
-const theme = await themed('default');
+const theme = await themed('classic');
 const font: FontKey = {
   family: theme.value('fontFamily'),
   size: theme.number('fontSize'),
@@ -78,7 +78,8 @@ describe('the requirement box (requirementBox.ts)', () => {
       ['verification', 'Verification: Test', 'start'],
     ]);
     expect(box.lines[1]!.label.lines[0]![0]!.style).toBe(Style.Bold);
-    const widest = width('Text: the test text.');
+    // In Arial advances (D895) the kind line is the widest.
+    const widest = width('<<Requirement>>');
     expect(box.width).toBeCloseTo(widest + 20, 6);
     // Six lines, the gap before the body and the padding.
     expect(box.height).toBeCloseTo(6 * line + 20 + 20, 6);

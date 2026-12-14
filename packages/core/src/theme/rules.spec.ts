@@ -44,7 +44,7 @@ describe('diagram plugin rule tables (DESIGN §12.1)', () => {
   });
 
   it('composes nested contrast() rules live over their background in CSS (#1360)', async () => {
-    const dark = await loadTheme('dark');
+    const dark = await loadTheme('classic-dark');
     const rules = {
       // D713 pattern: nested in b on the same background.
       tag: 'contrast(background, textColor, contrast(background, #000000, #ffffff))',

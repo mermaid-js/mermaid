@@ -4,7 +4,7 @@ A ported diagram joins the redux family through theme variables. It never copies
 
 ## The rule
 
-**A diagram package never checks a theme name or a look** (D152). Every difference between the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) and the classic family (`default`, `dark`, `forest`, `neutral`, `base`) is a theme variable that the theme spec carries. `look` is removed (D153): the key is ignored with a `LOOK_REMOVED` warning, so no renderer reads it. `redux-color` is the default theme (D151).
+**A diagram package never checks a theme name or a look** (D152). Every difference between the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) and the classic family (`classic`, `classic-dark`, `forest`, `neutral`, `base`) is a theme variable that the theme spec carries. The `indigo` family (`default`, `dark`, D909) takes the redux entries of a diagram's table through `indigo: { fallback: 'redux' }`, plus its own. `look` is removed (D153): the key is ignored with a `LOOK_REMOVED` warning, so no renderer reads it. `default` is the default theme (D909).
 
 ## Mapping v12 patterns
 
@@ -73,7 +73,7 @@ At 13.0 the literals take v13's values where a spec lists a difference (D658).
 
 ## Decisions
 
-- **D151**: `redux-color` is the default; the redux family are real theme specs, with v12's values as the reference for every value, written as literals in the specs (D863, above).
+- **D151**, **D909**: `default` is the default (it was `redux-color` until D909); the redux family are real theme specs, with v12's values as the reference for every value, written as literals in the specs (D863, above).
 - **D152**: every family difference is a theme variable; no renderer checks a theme name or a look; geometry is a literal number at render time.
 - **D153**: `look` is removed and ignored with `LOOK_REMOVED`.
 - **D182**: the neo gradient is a theme variable with scoped defs; outlines take `theme.outline()`.

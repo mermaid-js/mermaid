@@ -45,7 +45,12 @@ export function renderTimeline(
   ctx: TimelineRenderContext,
   w: SvgWriter
 ): void {
-  const scene: Scene = { w, model, layout, ctx, paint: paints(ctx, layout.title !== undefined) };
+  const slots = [
+    ...layout.sections.map((s) => s.slot),
+    ...layout.periods.flatMap((p) => [p.slot, ...p.events.map((e) => e.slot)]),
+  ];
+  const paint = paints(ctx, layout.title !== undefined, slots);
+  const scene: Scene = { w, model, layout, ctx, paint };
   warnUnreadPalettes(ctx);
   openRoot(scene);
   if (layout.direction === 'TD') drawAxis(scene);

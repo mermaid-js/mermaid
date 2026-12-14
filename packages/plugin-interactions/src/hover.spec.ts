@@ -59,7 +59,7 @@ describe('pie hover highlight interaction (D811, #1201)', () => {
     plain.initialize({ deterministic: true });
     const withPlugin = createMermaid();
     withPlugin.initialize({ deterministic: true });
-    await withPlugin.registerExternalDiagrams([interactions]);
+    await withPlugin.registerPlugins([interactions]);
 
     const a = await plain.render('p', HOVER_PIE);
     const b = await withPlugin.render('p', HOVER_PIE);
@@ -72,7 +72,7 @@ describe('pie hover highlight interaction (D811, #1201)', () => {
 
   it('applies scale(1.05) and opacity 1 on pointerenter and restores resting style on pointerleave', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const result = await m.render('p', HOVER_PIE);
     const dom = mounted(result.svg);
     result.bindFunctions!(dom.el);
@@ -101,7 +101,7 @@ describe('pie hover highlight interaction (D811, #1201)', () => {
 
   it('preserves pre-existing inline transform and opacity across hover and leave', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const result = await m.render('p', HOVER_PIE);
     const dom = mounted(result.svg);
     const slice = pieSlices(dom.root)[0]!;
@@ -120,7 +120,7 @@ describe('pie hover highlight interaction (D811, #1201)', () => {
 
   it('binds idempotently when bindFunctions is called repeatedly or re-rendered identically', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const first = await m.render('p', HOVER_PIE);
     const second = await m.render('p', HOVER_PIE);
     const dom = mounted(first.svg);
@@ -143,7 +143,7 @@ describe('pie hover highlight interaction (D811, #1201)', () => {
 
   it('restores an actively hovered slice and removes listeners on teardown', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const hoverRender = await m.render('p', HOVER_PIE);
     const plainRender = await m.render('p', PLAIN_PIE);
     const dom = mounted(hoverRender.svg);
@@ -169,7 +169,7 @@ describe('pie hover highlight interaction (D811, #1201)', () => {
 
   it('does not bind hover listeners for plain pie or named highlightSlice', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     for (const src of [PLAIN_PIE, NAMED_PIE]) {
       const result = await m.render('p', src);
       const dom = mounted(result.svg);
@@ -183,7 +183,7 @@ describe('pie hover highlight interaction (D811, #1201)', () => {
 
   it('scopes hover binding to each pie root svg when multiple pies share a container', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const hoverRes = await m.render('p1', HOVER_PIE);
     const otherRes = await m.render('p2', 'pie\n  "Dogs": 70\n  "Cats": 30\n');
 
@@ -211,7 +211,7 @@ describe('pie hover highlight interaction (D811, #1201)', () => {
 
   it('scopes hover strictly to own root svg and excludes nested embedded svgs (ADR-15)', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const outerRes = await m.render('outer', HOVER_PIE);
     const innerRes = await m.render('inner', HOVER_PIE);
 
@@ -258,7 +258,7 @@ describe('pie hover highlight interaction (D811, #1201)', () => {
     ].join('\n');
 
     const m = createMermaid();
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const result = await m.render('flow', embedded);
     expect(result.warnings.map((w) => w.code)).not.toContain('PIE_HOVER_IGNORED');
     expect(result.bindFunctions).toBeTypeOf('function');

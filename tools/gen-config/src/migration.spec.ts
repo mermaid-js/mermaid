@@ -71,6 +71,15 @@ describe('MIGRATION.md', () => {
     ['error image', /`renderErrorSvg\(/],
     ['front matter and directive divergences', /## Front matter and directives/],
     ['DOM-free rendering', /`container`/],
+    // #1719: CDN users section and v12 upgrade warnings.
+    ['CDN users section at the top', /^[\s\S]*?## CDN users[\s\S]*?## At a glance/],
+    ['HTML_NOT_RENDERED warning and imageLabels', /`HTML_NOT_RENDERED`[\s\S]*?imageLabels: true/],
+    ['mermaid-max for v12 parity', /`@mermaid-js\/mermaid-max`/],
+    // #1717: startOnLoad off by default on npm, on in CDN (D913).
+    [
+      'startOnLoad default change on npm (D913)',
+      /`startOnLoad`[^\n]*off by default[^\n]*npm[\s\S]*?initialize\(\{ startOnLoad: true \}\)/,
+    ],
   ])('covers: %s', (_name, pattern) => {
     expect(handWritten).toMatch(pattern);
   });

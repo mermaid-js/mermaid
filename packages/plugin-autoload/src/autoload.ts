@@ -7,7 +7,7 @@
  * Which packages, how far to trust them: the scan (`scan.ts`) reads only the declared packages
  * of the app root, from its own `node_modules`, with every manifest path confined to its
  * package (D157); `load.ts` imports each package's discovery-time modules under a time limit.
- * Registration then calls `registerExternalDiagrams` once per package, in package-name order
+ * Registration then calls `registerPlugins` once per package, in package-name order
  * (D588: registered plugins are detected in registration order), so everything the registry
  * does for an explicit registration holds here: a first-party id or type is never replaced, a
  * layout manifest registers its names, an extension activates now. Nothing throws for a
@@ -20,11 +20,11 @@ import { loadPlugins, type ManifestPlugin } from './load.ts';
 import { findAppRoot, type ScanWarning } from './scan.ts';
 
 /**
- * The part of a `mermaid` instance `autoload` uses: its `registerExternalDiagrams`. Any
+ * The part of a `mermaid` instance `autoload` uses: its `registerPlugins`. Any
  * instance from `createMermaid()`, and the default export of `mermaid` and `mermaid/slim`, fits.
  */
 export interface PluginHost {
-  registerExternalDiagrams(diagrams: readonly ManifestPlugin[]): Promise<void>;
+  registerPlugins(plugins: readonly ManifestPlugin[]): Promise<void>;
 }
 
 export interface AutoloadOptions {
@@ -90,7 +90,7 @@ export async function autoload(
       const keys = claims(plugin.manifest);
       const taken = keys.find((k) => owners.has(k));
       if (taken !== undefined) throw new Error(`${taken} belongs to "${owners.get(taken)}"`);
-      await mermaid.registerExternalDiagrams([plugin]);
+      await mermaid.registerPlugins([plugin]);
       for (const k of keys) owners.set(k, pkg);
     } catch (error) {
       out.push(skipped(pkg, why(error)));

@@ -1,7 +1,10 @@
 /**
  * The theme variables the timeline renderer reads (D152, spec #291 "v12 family differences").
  * No theme name and no `look` (D153): every family difference is a variable. Boxes take the
- * `cScale` palettes or the `mainBkg` / `nodeBorder` paint by `timelineScaleColors`; the top
+ * `cScale` palettes or the `mainBkg` / `nodeBorder` paint by `timelineScaleColors`, and with
+ * `timelineTintedBoxes` (D909) the second is "tint and outline": a box fills
+ * `timelineSlotFill<n>` with a `timelineSlotBorder<n>` outline, events as periods, with text in
+ * `textColor` and lines in `lineColor`; the top
  * corner, the label offsets, the line widths and the shadow by their own variables. The neo
  * themes carry the classic values (D227) and turn the gradient on: boxes then take `mainBkg`
  * with gradient outlines, and the rule under each box, a line of zero height that a gradient
@@ -130,11 +133,29 @@ export function warnUnreadPalettes(ctx: Pick<RenderContext, 'theme' | 'config' |
     code: TIMELINE_PALETTE_IGNORED,
     message:
       `The active theme's timeline does not read ${keys.join(', ')}, so the timeline ignores ` +
-      `${them}. Set theme: default to use ${them}.`,
+      `${them}. Set theme: classic to use ${them}.`,
   });
 }
 
-export function paints(ctx: Pick<RenderContext, 'theme'>, titled: boolean): Paints {
+/**
+ * Whether boxes are "tint and outline" (`timelineTintedBoxes`, D909): only where they do not
+ * take the `cScale` palettes, the theme colours per item and no gradient outlines them.
+ */
+const tinted = (theme: Theme): boolean =>
+  theme.value('timelineTintedBoxes') === 'true' &&
+  theme.gradient() === undefined &&
+  theme.palette('borderColorArray').length > 0;
+
+/**
+ * The paints of one render. `slots` lists the palette slot of every box drawn: tinted boxes
+ * (D909) read one pair of variables per slot, and only the slots in use are read, so the root
+ * declares no alias that nothing draws with.
+ */
+export function paints(
+  ctx: Pick<RenderContext, 'theme'>,
+  titled: boolean,
+  slots: Iterable<number> = []
+): Paints {
   const { theme } = ctx;
   // Under `theme: 'auto'` a colour switches with the page, so events keep the theme's
   // variable rather than a computed light colour.
@@ -201,6 +222,31 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, titled: boolean): Pain
         },
       };
     };
+  } else if (tinted(theme)) {
+    // D909, tint and outline: an event is painted as its period, and nothing is brightened.
+    const count = theme.palette('borderColorArray').length;
+    line = named('lineColor', false);
+    shadow = theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow');
+    const strokeWidth = theme.length('strokeWidth');
+    const text = named('textColor', false);
+    const tints = new Map<number, BoxPaint>();
+    paintOf = (slot) => {
+      const n = at(slot, count);
+      let p = tints.get(n);
+      if (p === undefined) {
+        p = {
+          fill: named(`timelineSlotFill${n}`, false),
+          stroke: named(`timelineSlotBorder${n}`, false),
+          strokeWidth,
+          text,
+          colorId: `color-${n}`,
+        };
+        tints.set(n, p);
+      }
+      return p;
+    };
+    // The slots in use, read now so the root declares them.
+    for (const slot of slots) paintOf(slot, false);
   } else {
     // D257: the border palette slot fills where the theme carries a fill palette too.
     const border = theme.palette('borderColorArray');

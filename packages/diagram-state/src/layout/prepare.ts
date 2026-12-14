@@ -27,6 +27,11 @@ import { stateMetrics, type StateMetrics } from './metrics.ts';
 import type { EmbeddedDiagram } from '@mermaid-js/core';
 import { framedSize } from '@mermaid-js/core/svg/framed';
 import {
+  groupTitlePositions,
+  titleGroup,
+  type GroupTitleReader,
+} from '@mermaid-js/shared/config/group-title-position';
+import {
   FOLDED_TYPE_SIZE,
   foldedCells,
   foldedSize,
@@ -146,6 +151,8 @@ interface Measure {
   readonly units: UnitProfile;
   readonly sm: StateMetrics;
   readonly cells: boolean;
+  /** A composite's title position (D899); text output keeps the title on the border and reads none. */
+  readonly titleAt: GroupTitleReader;
   readonly font: FontKey;
   /** State label wrap width and least label width, in units. */
   readonly wrap: number;
@@ -204,6 +211,10 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
     units,
     sm: stateMetrics(units),
     cells: units.id === 'cell',
+    titleAt:
+      units.id === 'cell'
+        ? () => undefined
+        : groupTitlePositions(ctx.config, { type: 'state', bottom: false }, (w) => ctx.warn(w)),
     font: {
       family: ctx.theme.value('fontFamily'),
       size: ctx.theme.number('fontSize'),
@@ -525,11 +536,8 @@ function layoutGraph(
       return node;
     }),
     groups: groups.map((g): LayoutGroup => {
-      const group: LayoutGroup = {
-        id: g.id,
-        padding: groupPadding(g, regionsOf, mixed, b, units.grid !== undefined),
-      };
-      if (g.label.height > 0) group.title = { width: g.label.width, height: g.label.height };
+      const padding = groupPadding(g, regionsOf, mixed, b, units.grid !== undefined);
+      const group = titleGroup({ id: g.id, padding }, g.label, m.titleAt);
       if (g.parent !== undefined) group.parent = g.parent;
       const at = order.get(g.id);
       if (at !== undefined) group.order = at;

@@ -44,6 +44,9 @@ const RE_UNDRAWN = /<\/?(?!(?:br|b|strong|i|em|u|ins|s|strike|del|sub|sup)[\s/>]
 // draws it as inline code, and reads a shape-data value in backticks as a markdown string
 // without them (#1368, #1432), so such a label is not compared.
 const BACKTICK = '`';
+// v12's markdownToLines dropped markdown links and their text; v13 draws them as inline links
+// (D907), so such a label is not compared with v12.
+const MD_LINK = '](';
 
 const labels: CorpusLabel[] = [];
 
@@ -98,7 +101,7 @@ describe('label layout over the e2e flowchart labels', () => {
     const changed: string[] = [];
     for (const label of labels) {
       if (!label.markdown || RE_BULLET_LINE.test(label.text) || RE_HTML.test(label.text)) continue;
-      if (label.text.includes(BACKTICK)) continue;
+      if (label.text.includes(BACKTICK) || label.text.includes(MD_LINK)) continue;
       // v12's createText turned the first <br> into <br/> before splitting markdown (captured).
       if (!label.v12Lines) throw new Error(`${label.id}: captured without v12's lines`);
       const expected = label.v12Lines

@@ -16,12 +16,12 @@ const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlug
 
 // Inputs from the #141 review and its config fuzz, each of which broke an invariant.
 
-// `redux` carries v12 neo geometry, `default` v12 classic (#194).
+// `redux` carries v12 neo geometry, `classic` v12 classic (#194).
 let spec: ThemeSpec;
 let classicSpec: ThemeSpec;
 beforeAll(async () => {
   spec = await loadTheme('redux');
-  classicSpec = await loadTheme('default');
+  classicSpec = await loadTheme('classic');
 });
 
 function lay(
@@ -182,7 +182,7 @@ describe('sequence layout, review regressions', () => {
       for (const sequence of configs) {
         const l = lay(m, false, sequence, [], { classic });
         expect(l.messages.filter((x) => x.number && x.label)).toHaveLength(64);
-        const where = `${classic ? 'default' : 'redux'} ${JSON.stringify(sequence)}`;
+        const where = `${classic ? 'classic' : 'redux'} ${JSON.stringify(sequence)}`;
         for (const v of sequenceLayoutViolations(m, l, { sequence }))
           problems.push(`${where}: ${v}`);
       }
@@ -284,7 +284,7 @@ describe('sequence layout, review regressions', () => {
     for (const classic of [false, true])
       for (const sequence of configs)
         for (const v of violations(m, false, sequence, { classic }))
-          problems.push(`${classic ? 'default' : 'redux'} ${JSON.stringify(sequence)}: ${v}`);
+          problems.push(`${classic ? 'classic' : 'redux'} ${JSON.stringify(sequence)}: ${v}`);
     expect(problems).toEqual([]);
   });
 

@@ -40,7 +40,7 @@ describe('the sequence theme table (#414 T2)', () => {
   it('reads the participant fill and border from core, which usecase reads too (#561, D474)', async () => {
     for (const name of ['actorBkg', 'actorBorder'])
       expect(THEME_VARIABLES[name]?.usedBy, name).toEqual(['sequence', 'usecase']);
-    const t = createTheme(await loadTheme('default'), { cssVariables: false, diagram: table });
+    const t = createTheme(await loadTheme('classic'), { cssVariables: false, diagram: table });
     expect(t.value('actorBkg')).toBe(t.value('mainBkg'));
     expect(t.value('labelBoxBkgColor')).toBe(t.value('actorBkg'));
     expect(t.value('actorLineColor')).toBe(t.value('actorBorder'));
@@ -51,9 +51,9 @@ describe('the sequence theme table (#414 T2)', () => {
       const t = createTheme(await loadTheme(name as 'default'), { diagram: table });
       return GEOMETRY.map((g) => t.number(g));
     };
-    expect(await at('default')).toEqual([3, 0, 0, 0, 0]);
-    expect(await at('dark')).toEqual([3, 0, 0, 0, 0]);
-    for (const name of ['redux', 'redux-dark-color', 'neo', 'neo-dark'])
+    expect(await at('classic')).toEqual([3, 0, 0, 0, 0]);
+    expect(await at('classic-dark')).toEqual([3, 0, 0, 0, 0]);
+    for (const name of ['redux', 'redux-dark-color', 'neo', 'neo-dark', 'default', 'dark'])
       expect(await at(name), name).toEqual([6, 44, 3, 15, 30]);
   });
 
@@ -66,7 +66,15 @@ describe('the sequence theme table (#414 T2)', () => {
       return [t.value('rectBkgColor'), t.value('tertiaryColor')];
     };
     // theme-base and the classic themes, and the dark neo and redux themes: tertiaryColor.
-    for (const name of ['default', 'base', 'dark', 'forest', 'neutral', 'neo-dark', 'redux-dark']) {
+    for (const name of [
+      'classic',
+      'base',
+      'classic-dark',
+      'forest',
+      'neutral',
+      'neo-dark',
+      'redux-dark',
+    ]) {
       const [rect, tertiary] = await at(name);
       expect(rect, name).toBe(tertiary);
     }
@@ -95,8 +103,8 @@ describe('the sequence theme table (#414 T2)', () => {
       t.color(v);
       return Object.values(t.rootStyle())[0];
     };
-    // default pins v12's grey, base derives it from secondaryColor: both as v12 wrote them.
-    expect(await decl('default', 'activationBkgColor')).toBe(
+    // classic pins v12's grey, base derives it from secondaryColor: both as v12 wrote them.
+    expect(await decl('classic', 'activationBkgColor')).toBe(
       'var(--mermaid-activationBkgColor,#f4f4f4)'
     );
     expect(await decl('base', 'activationBkgColor')).toBe(
@@ -104,11 +112,11 @@ describe('the sequence theme table (#414 T2)', () => {
     );
     expect(await decl('forest', 'signalColor')).toBe('var(--mermaid-signalColor,#333333)');
     expect(await decl('neutral', 'actorTextColor')).toBe('var(--mermaid-actorTextColor,#333333)');
-    expect(await decl('dark', 'sequenceNumberColor')).toBe(
+    expect(await decl('classic-dark', 'sequenceNumberColor')).toBe(
       'var(--mermaid-sequenceNumberColor,#000000)'
     );
     // The fragment tab reads the participant border unless the theme writes a frame border.
-    expect(await decl('default', 'labelBoxBorderColor')).toBe(
+    expect(await decl('classic', 'labelBoxBorderColor')).toBe(
       'var(--mermaid-labelBoxBorderColor,var(--_ar))'
     );
     expect(await decl('forest', 'labelBoxBorderColor')).toBe(
@@ -133,5 +141,18 @@ describe('the sequence theme table (#414 T2)', () => {
       cssVariables: false,
     });
     expect(neoDark.value('signalColor')).toBe(neoDark.value('textColor'));
+  });
+
+  it('draws the lifelines in the message colour in the default themes (D909)', async () => {
+    for (const name of ['default', 'dark'] as const) {
+      const t = createTheme(await loadTheme(name), { diagram: table, cssVariables: false });
+      expect(t.value('actorLineColor'), name).toBe(t.value('signalColor'));
+    }
+    // The other themes keep v12's lifeline colour, which is not the message colour.
+    const classic = createTheme(await loadTheme('classic'), {
+      diagram: table,
+      cssVariables: false,
+    });
+    expect(classic.value('actorLineColor')).not.toBe(classic.value('signalColor'));
   });
 });

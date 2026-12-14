@@ -8,7 +8,7 @@ import { layered, type LayoutGraph, type LayoutModel } from '@mermaid-js/core/la
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { describe, expect, it } from 'vitest';
 import { createMermaid, type LayoutLoader } from './index.ts';
-import { connectPluginQueue } from './plugin-queue.ts';
+import { connectPluginQueue } from '@mermaid-js/mermaid-base/internal';
 
 /** `A>B` lines are edges, `A@x,y` pins a node's centre; `twice` lays the graph out twice. */
 const pinned: DiagramPlugin<string[], LayoutModel> = {
@@ -84,7 +84,7 @@ function recorder(name: string, supports?: LayoutLoader['supports']) {
 
 async function withPinned() {
   const m = createMermaid();
-  await m.registerExternalDiagrams([pinned]);
+  await m.registerPlugins([pinned]);
   return m;
 }
 
@@ -158,7 +158,7 @@ describe('pins (D784)', () => {
   it('takes supports from a layout manifest (D177)', async () => {
     const m = await withPinned();
     const engine = (g: LayoutGraph) => layered(g);
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         manifest: { plugin: 'layout', names: ['held'], entry: './i.js', supports: ['pin'] },
         load: () => Promise.resolve(engine),

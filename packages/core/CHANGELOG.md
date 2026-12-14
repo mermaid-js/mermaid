@@ -1,5 +1,69 @@
 # @mermaid-js/core
 
+## 13.0.0-beta.6
+
+### Minor Changes
+
+- [#9160](https://github.com/mermaid-js/mermaid/pull/9160) [`eab40fd`](https://github.com/mermaid-js/mermaid/commit/eab40fdfe10ff2ef932a52140c2b3bedb74e5a2c) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - feat: add SVG-native inline links (`<a>` and Markdown `[text](url)`) and Markdown images (`![alt](url)`, gated by `imageLabels: true`) across common labels. Plain-label `<a href="…">` previously drawn as literal text (D801) now renders as SVG links, and `treeView` now passes `ctx.inline` through label layout.
+
+### Patch Changes
+
+- [#9125](https://github.com/mermaid-js/mermaid/pull/9125) [`673f53a`](https://github.com/mermaid-js/mermaid/commit/673f53aa8bebad0d07d901aacdcc6089f34b5e2a) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - perf: speed up block diagram parsing, edge-label placement, layout, browser text measurement, and SVG serialization across the render pipeline.
+
+- [#9124](https://github.com/mermaid-js/mermaid/pull/9124) [`74f88cb`](https://github.com/mermaid-js/mermaid/commit/74f88cbee34136e39e1b00ccd945791bb7411bb2) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: `class.groupTitlePosition` and `er.groupTitlePosition`, and the top-level `groupTitlePosition`, place a namespace or group title at the top or bottom, left, centre or right, or with `auto` where no relationship runs through it.
+
+- [#9121](https://github.com/mermaid-js/mermaid/pull/9121) [`1c44b13`](https://github.com/mermaid-js/mermaid/commit/1c44b13f6cdd96f34012a13b6280fc13e9fc8dc2) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Every built-in theme and the `fontFamily` default now use `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif`, measured with one table read from Arimo (D895).
+
+- [#9093](https://github.com/mermaid-js/mermaid/pull/9093) [`c601304`](https://github.com/mermaid-js/mermaid/commit/c6013042243a144595b3cca32ee5914bf9588ada) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - fix: do not report `DIRECTIVE_UNSAFE_KEY` when a directive's JSON argument is discarded (for example due to trailing text, invalid JSON, or an unclosed directive).
+
+- [#9153](https://github.com/mermaid-js/mermaid/pull/9153) [`c3c951e`](https://github.com/mermaid-js/mermaid/commit/c3c951e81e4bc18104d9e2618d226d33b173ded2) Thanks [@knsv-bot](https://github.com/knsv-bot)! - fix: embedded diagram blocks now draw the host node's filled, rounded frame and title band around an opaque inset canvas panel filled with `embedBkg` (defaulting to `background`) instead of a transparent background (D903).
+
+- [#9077](https://github.com/mermaid-js/mermaid/pull/9077) [`d0f06ad`](https://github.com/mermaid-js/mermaid/commit/d0f06ad3dcfbc6042be507c139617dadee57be08) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Deduplicate shared JSON fold-path helpers and agentflow/flowchart layout and edge-routing helpers to clear nightly fallow duplication checks; behaviour and rendered output are unchanged.
+
+- [#9108](https://github.com/mermaid-js/mermaid/pull/9108) [`f33d08d`](https://github.com/mermaid-js/mermaid/commit/f33d08df035a0b36ea81423dbc3041efdb19d858) Thanks [@sidharthv96](https://github.com/sidharthv96)! - Add top-level `main` and `types` fields, `typesVersions` subpath mappings, and `./package.json` exports across published packages, export CDN bundle files in `mermaid`, align `@mermaid-js/language-server` Node engine to `>=20.19`, and ignore non-object inputs passed to `mermaid.initialize()`.
+
+- [#9120](https://github.com/mermaid-js/mermaid/pull/9120) [`5d5948a`](https://github.com/mermaid-js/mermaid/commit/5d5948a79a67f8d907ea879a6b415601b653dbc8) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: `mermaid font-table <font>` makes a `fontTables` entry from a TTF, OTF or WOFF2 file, and from a variable font at chosen weights; `--ranges latin-ext,greek,cyrillic` adds those blocks in a new table format 2, which `fontTables` accepts. A ready-made table for Recursive ships as `mermaid/fonts/recursive.json` (D895, mermaid-js/mermaid-v13#1693).
+
+- [#9112](https://github.com/mermaid-js/mermaid/pull/9112) [`628dda0`](https://github.com/mermaid-js/mermaid/commit/628dda03afb1c6c11336371fc370fca2fbade0eb) Thanks [@dav1tj](https://github.com/dav1tj)! - fix: front matter that starts with two `---` lines and ends at a third is read to the third, as in v12, so its `config` and `title` apply; such a diagram no longer fails with "No diagram type detected".
+
+- [#9124](https://github.com/mermaid-js/mermaid/pull/9124) [`b00d410`](https://github.com/mermaid-js/mermaid/commit/b00d410286579936a8dbeea51bb3070cbec8ac0a) Thanks [@knsv-bot](https://github.com/knsv-bot)! - fix: `groupTitlePosition: auto` works the same under every layout engine, ELK, `tree` and `compass` included, and does not lay out again when an engine returns a title's place with only a rounding difference.
+
+- [#9124](https://github.com/mermaid-js/mermaid/pull/9124) [`65d8ee4`](https://github.com/mermaid-js/mermaid/commit/65d8ee4f56afdfda76cbcace63d397ad0f90706b) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: `groupTitlePosition: auto` (also `flowchart.groupTitlePosition` and `id@{ titlePosition: auto }`) places a flowchart subgraph title where no edge runs through it: at the top left, else the top centre, the top right or the bottom centre, without changing the size of any node or subgraph.
+
+- [#9134](https://github.com/mermaid-js/mermaid/pull/9134) [`a640bcd`](https://github.com/mermaid-js/mermaid/commit/a640bcdf0673719f3e70c735c442640b304d8478) Thanks [@knsv-bot](https://github.com/knsv-bot)! - fix: cap `groupTitlePosition: auto` at four layouts with linear-ish crossing checks, inset side titles inside concurrency-region state composites, and stop warning on an overridden top-level `groupTitlePosition`.
+
+- [#9124](https://github.com/mermaid-js/mermaid/pull/9124) [`97c630f`](https://github.com/mermaid-js/mermaid/commit/97c630f66573698a204a38711abb01a2f7a8ff9b) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: `flowchart.subGraphTitlePosition` is now `flowchart.groupTitlePosition`, and the old name is reported as an unknown key. A new top-level `groupTitlePosition` places every subgraph title too; a subgraph's own `titlePosition` wins over `flowchart.groupTitlePosition`, which wins over the top-level key.
+
+- [#9124](https://github.com/mermaid-js/mermaid/pull/9124) [`fb8cfea`](https://github.com/mermaid-js/mermaid/commit/fb8cfea6eae4470e991f4ca8375314637f8b8f5e) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: `state.groupTitlePosition` and `agentflow.groupTitlePosition` (and the top-level `groupTitlePosition`) place a composite state or flow title at the `top-left`, `top-center` or `top-right`, or with `auto` at the first clear top place (or else the one with the fewest edge crossings, best effort); a `bottom-…` value is ignored with a warning.
+
+- [#9119](https://github.com/mermaid-js/mermaid/pull/9119) [`8411675`](https://github.com/mermaid-js/mermaid/commit/841167525f211594bf958d982281a3c92b85db55) Thanks [@knsv-bot](https://github.com/knsv-bot)! - fix: an emoji sequence (emoji joined with U+200D, a flag, a keycap, an emoji with a skin tone, a symbol with U+FE0F) is measured as one glyph, 1 em wide (1.2 em in monospace) when it starts with an emoji or with a symbol that has U+FE0F or a skin tone, so labels with them are no longer too wide, and a wrapped label breaks only between sequences (D901, mermaid-v13#1690).
+
+- [#9099](https://github.com/mermaid-js/mermaid/pull/9099) [`b026c93`](https://github.com/mermaid-js/mermaid/commit/b026c938949a2c60c9b5f09e1b43806e8818d3a9) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Keep a straight run before arrowheads on crowded outer tracks in layered diagrams.
+
+- [#9182](https://github.com/mermaid-js/mermaid/pull/9182) [`711e806`](https://github.com/mermaid-js/mermaid/commit/711e80695dd76113c47271eca224dc610db827bd) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - feat: first release of `@mermaid-js/layout-grid` — moves the `grid` layout engine out of `@mermaid-js/core` into an optional layout package with a `GRID_NOT_INSTALLED` fallback when unregistered.
+
+- [#9078](https://github.com/mermaid-js/mermaid/pull/9078) [`68e30ad`](https://github.com/mermaid-js/mermaid/commit/68e30adce564a202f4fce173f8906355b5f172cd) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: first release of `@mermaid-js/layout-tidy-tree` — pure TypeScript non-layered tidy-tree layout plugin with `tidyTree.orientation`, `LayoutGraph.twoSided`, mindmap `layout: tidy-tree` resolution, and `TIDY_TREE_NOT_INSTALLED` fallback (D888).
+
+- [#9182](https://github.com/mermaid-js/mermaid/pull/9182) [`b803d56`](https://github.com/mermaid-js/mermaid/commit/b803d56ceb599deef888dfb53fad34ca2960557a) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Add lazy extension loading (`LazyExtension` and `./loader` entries) for the hand-drawn, HTML labels, icons and interactions plugins so plugin bodies load only on first use.
+
+- [#9183](https://github.com/mermaid-js/mermaid/pull/9183) [`5149023`](https://github.com/mermaid-js/mermaid/commit/514902398c52b3e3c526fc0235cef8a11e052b2d) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: a new default theme. `default` and `dark` are new themes for Mermaid 13 (indigo nodes, navy text, the per-item colours of `redux-color`), and every diagram type draws in `default` when no theme is set; `theme: 'auto'` pairs the two. The themes that were called `default` and `dark` are kept as `classic` and `classic-dark`. Legacy C4 diagrams now take their colours from the theme; a colour set in `c4` config still wins. (D909, mermaid-js/mermaid#9157)
+
+- [#9182](https://github.com/mermaid-js/mermaid/pull/9182) [`c4aa7f1`](https://github.com/mermaid-js/mermaid/commit/c4aa7f1b199f23eb5b9d4c08011d0156a27afe2b) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Ship all five v12 CDN filenames (`mermaid.js`, `mermaid.min.js`, `mermaid.esm.mjs`, `mermaid.esm.min.mjs`, and `mermaid.core.mjs`), with `mermaid.js` and `mermaid.min.js` as self-contained single-file classic bundles.
+
+- [#9182](https://github.com/mermaid-js/mermaid/pull/9182) [`3d8c16d`](https://github.com/mermaid-js/mermaid/commit/3d8c16d13c4293d0b559dfefaeef61746bbe09c1) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Make `startOnLoad` default to `false` in npm imports so importing `mermaid` registers no page `load` listener, while keeping `startOnLoad: true` by default in CDN builds.
+
+- [#9103](https://github.com/mermaid-js/mermaid/pull/9103) [`10ff58e`](https://github.com/mermaid-js/mermaid/commit/10ff58e02bdcff5ba78241fe4ea8955e7e5dacd8) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Draw state transitions and note connectors with rounded corners by default. Set `state.curve: basis` to restore the previous curves.
+
+- [#9098](https://github.com/mermaid-js/mermaid/pull/9098) [`03120d2`](https://github.com/mermaid-js/mermaid/commit/03120d206493fa1ab4e12f66a55fec1944904f2e) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Start a layered subgraph’s edge to its own member on the border when its path clears the title.
+
+- [#9151](https://github.com/mermaid-js/mermaid/pull/9151) [`9f1a56d`](https://github.com/mermaid-js/mermaid/commit/9f1a56d3d865ed37140eb0327d655dc37bcc29e0) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: add opt-in `imageLabels` integrator config option to render HTML `<img>` tags inside labels as inert SVG `<image>` elements without requiring HTML labels or a DOM (D904).
+
+- [#9131](https://github.com/mermaid-js/mermaid/pull/9131) [`ca403fc`](https://github.com/mermaid-js/mermaid/commit/ca403fc3f519308495a8d0b06dee093862efcf35) Thanks [@knsv-bot](https://github.com/knsv-bot)! - The Trebuchet MS and Verdana metric tables are no longer built in: under Node or `deterministic: true`, pass `mermaid/fonts/trebuchet-ms.json` or `mermaid/fonts/verdana.json` in `fontTables` to measure those fonts, which otherwise measure as Arial.
+
+- [#9128](https://github.com/mermaid-js/mermaid/pull/9128) [`4717dd3`](https://github.com/mermaid-js/mermaid/commit/4717dd34fccd9883077a5f4baa0beea9a0fa3011) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - perf: speed up treemap parsing, label fitting, tiling, value formatting, browser canvas text measurement, and SVG serialization.
+
+- [#9182](https://github.com/mermaid-js/mermaid/pull/9182) [`162fa2c`](https://github.com/mermaid-js/mermaid/commit/162fa2c737ac66b8cb73bddf369bda314d8579fc) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Warn once per render (`HTML_NOT_RENDERED`, `MATH_NOT_RENDERED`, `ICON_NOT_RENDERED`) with upgrade guidance when a diagram uses HTML-only labels, TeX math or icons without the corresponding plugin, and surface those warnings in `mermaid.run()`.
+
 ## 13.0.0-beta.5
 
 ### Patch Changes

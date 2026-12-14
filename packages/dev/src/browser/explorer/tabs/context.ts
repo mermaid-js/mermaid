@@ -3,7 +3,7 @@
  * element in its own file in this folder (`dev-tab-<name>` in `<name>.ts`), extending
  * `ViewerTabElement`. The shell imports all four and renders each in its `sl-tab-panel`:
  *
- *     <dev-tab-code .ctx=${ctx} .active=${tab === 'code'}></dev-tab-code>
+ *     <dev-tab-editor .ctx=${ctx} .active=${tab === 'editor'}></dev-tab-editor>
  *
  * - `ctx` is a fresh immutable snapshot on every shell update, so a tab's `updated(changed)`
  *   sees `changed.has('ctx')` and compares the fields it cares about with the previous value
@@ -27,13 +27,15 @@ export type { DevMermaid, RenderOutcome } from '../render.ts';
 export type { RenderSettings, ViewerTab } from '../settings.ts';
 
 export interface ViewerContext {
-  /** The open file, relative to the explorer root (e.g. `flowchart/baseline/basic.mmd`). */
+  /** The open file, relative to the explorer root (empty in temporary diagram mode). */
   readonly file: string;
+  /** True when editing an unsaved temporary diagram (`/dev/?temp=1`). */
+  readonly temp: boolean;
   /** The file's text on disk, as last loaded or saved. */
   readonly source: string;
   /** The current text: `source` plus any unsaved edits. The shell renders this. */
   readonly text: string;
-  /** `text !== source`. */
+  /** Unsaved edits on a file-backed diagram (`!temp && text !== source`). */
   readonly dirty: boolean;
   /** The file changed on disk while `dirty`; the shell kept the edits (`revert()` drops them). */
   readonly diskChanged: boolean;
@@ -55,7 +57,7 @@ export interface ViewerContext {
     readonly time: number;
     readonly paths: readonly string[];
   };
-  /** The last `goto` position (1-based); `seq` bumps on each call. The Code tab moves there. */
+  /** The last `goto` position (1-based); `seq` bumps on each call. The Editor tab moves there. */
   readonly reveal:
     | { readonly seq: number; readonly line: number; readonly column: number }
     | undefined;
@@ -73,16 +75,58 @@ export interface ViewerContext {
   /** A file's text on disk (root-relative path). Rejects when it can't be read. */
   read(path: string): Promise<string>;
   /**
-   * Replaces `text` (unsaved edits); the shell re-renders and updates `dirty`. Resolves once
-   * that render has landed in `outcome` (or a newer one superseded it).
+   * Replaces `text` (unsaved edits); the shell re-renders and updates `dirty`. With `debounce`,
+   * the render waits briefly for typing pauses while `text` and `dirty` update immediately.
    */
-  setText(text: string): Promise<void>;
-  /** Writes `text` to disk (`PUT`). Resolves `false` and shows the banner on failure. */
+  setText(text: string, options?: { readonly debounce?: boolean }): Promise<void>;
+  /** Writes `text` to disk (`PUT`), or opens the Save location picker in temporary mode. */
   save(): Promise<boolean>;
-  /** Drops unsaved edits and reloads the file from disk. */
+  /** Resets the temporary diagram to the starter text and clears the saved draft. */
+  resetTemp(): Promise<void>;
+  /** Reloads from disk for file-backed diagrams, or reloads the stored draft in temporary mode. */
   revert(): Promise<void>;
-  /** Shows `tab`; with `at`, also sets `reveal` (e.g. a diagnostic opens Code at its line). */
+  /** Shows `tab`; with `at`, also sets `reveal` (e.g. a diagnostic opens Editor at its line). */
   goto(tab: ViewerTab, at?: { readonly line: number; readonly column?: number }): void;
+}
+
+function okOutcome(
+  ctx: ViewerContext | undefined
+): Extract<RenderOutcome, { readonly ok: true }> | undefined {
+  const outcome = ctx ? ctx.outcome : undefined;
+  return outcome?.ok ? outcome : undefined;
+}
+
+function changedOutcome(
+  ctx: ViewerContext | undefined,
+  before: ViewerContext | undefined
+): Extract<RenderOutcome, { readonly ok: true }> | undefined {
+  const outcome = okOutcome(ctx);
+  if (!outcome) return undefined;
+  return before && outcome === before.outcome ? undefined : outcome;
+}
+
+function mountCanvas(
+  canvas: Element,
+  outcome: Extract<RenderOutcome, { readonly ok: true }>,
+  ctx: ViewerContext
+): void {
+  const bind = outcome.result.bindFunctions;
+  if (bind) bind(canvas, { source: ctx.text, rerender: (text) => ctx.setText(text) });
+}
+
+/**
+ * Runs `bindFunctions` on `.canvas` when `ctx.outcome` has landed a new successful render (D833:
+ * interactive plugins such as the JSON fold toggle and HTML labels mount through this hook).
+ */
+export function bindOutcome(
+  root: ParentNode,
+  ctx: ViewerContext | undefined,
+  before: ViewerContext | undefined
+): void {
+  const outcome = changedOutcome(ctx, before);
+  if (!outcome || !ctx) return;
+  const canvas = root.querySelector('.canvas');
+  if (canvas) mountCanvas(canvas, outcome, ctx);
 }
 
 /** The base of every tab: the shell sets `ctx` and `active`. */

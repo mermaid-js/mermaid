@@ -15,7 +15,7 @@
  * different ones (a re-render whose svg did not change) replace what was bound before.
  *
  * Nothing in the diagram text can turn this on: only registering the plugin does
- * (`registerExternalDiagrams([interactions])`), and click callbacks and sequence actor menus also
+ * (`registerPlugins([interactions])`), and click callbacks and sequence actor menus also
  * need `initialize({ securityLevel: 'loose' })` (D554, amended by D854). The svg itself is
  * unchanged, so it still passes the allow-list (R-SEC-2).
  */
@@ -155,8 +155,9 @@ function walk(node: AstNode, visit: (node: AstNode) => void): void {
   for (const child of node.children ?? []) walk(child, visit);
 }
 
-/** The interactions extension. Register it with `registerExternalDiagrams([interactions])`. */
+/** The interactions extension. Register it with `registerPlugins([interactions])`. */
 export const interactions: ExtensionPlugin<Element, unknown> = {
+  kind: 'extension',
   id: 'interactions',
   config: configFragment,
   claims: FEATURES.flatMap((f) => (f.claim ? [f.claim] : [])),

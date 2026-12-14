@@ -135,7 +135,7 @@ function polygonPoints(tree: SvgView): { x: number; y: number }[] {
 
 describe('block render properties over the parsed corpus', () => {
   it('renders the corpus in every theme, with every shape, composites, edges and labels', () => {
-    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(96);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(97);
     expect([...rejected].filter((id) => id.startsWith('e2e/'))).toEqual([]);
     expect(cases.length).toBeGreaterThan(200 * THEMES.length);
     const all = cases.map((c) => c.r.svg).join('');
@@ -178,11 +178,12 @@ describe('block render properties over the parsed corpus', () => {
       const ids = c.tree
         .find((n, t) => t.getAttr(n, 'id') !== undefined)
         .map((n) => `${c.tree.tag(n)}#${c.tree.getAttr(n, 'id')}`);
-      expect(ids, c.id).toEqual(
-        c.r.gradient && c.r.svg.includes(`url(#${c.r.gradient})`)
+      expect(ids, c.id).toEqual([
+        'svg#mermaid-0',
+        ...(c.r.gradient && c.r.svg.includes(`url(#${c.r.gradient})`)
           ? [`linearGradient#${c.r.gradient}`]
-          : []
-      );
+          : []),
+      ]);
     }
   });
 

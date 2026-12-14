@@ -57,7 +57,7 @@ function reads(): string[] {
 
 describe('the root text memo', () => {
   it('gives what the joined-key memo gave, over generated name sequences', async () => {
-    const dark = await loadTheme('dark');
+    const dark = await loadTheme('classic-dark');
     const specs: [string, ThemeSpec, ThemeSpec | undefined][] = [];
     for (const name of THEME_NAMES) {
       specs.push([name, await loadTheme(name), undefined]);

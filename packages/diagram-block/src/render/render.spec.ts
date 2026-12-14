@@ -204,7 +204,7 @@ describe('block styles (classDef, class, style)', () => {
   it('sends a style and a class to the shape, and a class color to the label', async () => {
     const { svg } = await render(
       'block\n  a b\n  classDef hot fill:#f00,color:#fff,stroke-width:4px\n  class a hot\n  style b stroke:#00f\n',
-      { theme: 'default' }
+      { theme: 'classic' }
     );
     const [a, b] = tags(svg).filter((t) => t.startsWith('<rect class="label-container"'));
     expect([attr(a!, 'fill'), attr(a!, 'stroke-width')]).toEqual(['#f00', '4px']);
@@ -215,7 +215,7 @@ describe('block styles (classDef, class, style)', () => {
   });
 
   it("gives a filled shape's label the ink of its fill", async () => {
-    const { svg } = await render('block\n  a\n  style a fill:#000\n', { theme: 'default' });
+    const { svg } = await render('block\n  a\n  style a fill:#000\n', { theme: 'classic' });
     const text = tags(svg).find((t) => t.startsWith('<text'))!;
     expect(attr(text, 'fill')).not.toBe('var(--_nt)');
   });
@@ -261,7 +261,7 @@ describe('the composite palette (v12 blockColorIndex stylesheet cases)', () => {
   });
 
   it('stamps nothing for a theme that carries no palette', async () => {
-    expect((await render(src, { theme: 'default' })).svg).not.toContain('data-color-id');
+    expect((await render(src, { theme: 'classic' })).svg).not.toContain('data-color-id');
     // The redux colour themes carry one: it is on there, by the variable, not the name.
     expect((await render(src, { theme: 'redux-color' })).svg).toContain('data-color-id="color-0"');
   });
@@ -345,7 +345,7 @@ describe('a composite without a palette (#771)', () => {
 
   it('reads the cluster variables in every classic theme', async () => {
     const src = 'block\n  a\n  block:g\n    b\n  end\n';
-    for (const theme of ['default', 'dark', 'forest', 'neutral', 'base']) {
+    for (const theme of ['classic', 'classic-dark', 'forest', 'neutral', 'base']) {
       const { svg } = await render(src, { theme });
       const g = rectOf(svg, 'g');
       expect(alias(svg, attr(g, 'fill'))?.[0], theme).toBe('clusterBkg');
@@ -371,7 +371,9 @@ describe('a composite without a palette (#771)', () => {
   });
 
   it("keeps the label on nodeTextColor, as v12's g.label sibling of the rect", async () => {
-    const { svg } = await render('block\n  block:g["Group"]\n    b\n  end\n', { theme: 'dark' });
+    const { svg } = await render('block\n  block:g["Group"]\n    b\n  end\n', {
+      theme: 'classic-dark',
+    });
     const texts = tags(svg).filter((t) => t.startsWith('<text'));
     expect(texts.map((t) => alias(svg, attr(t, 'fill'))?.[0])).toEqual([
       'nodeTextColor',
@@ -391,7 +393,7 @@ describe('a composite without a palette (#771)', () => {
 
   it('keeps the gradient on the outline, unfaded, where useGradient is on (D182)', async () => {
     const r = await render('block\n  block:g\n    b\n  end\n', {
-      theme: 'default',
+      theme: 'classic',
       themeVariables: { useGradient: true },
     });
     const g = rectOf(r.svg, 'g');
@@ -402,7 +404,7 @@ describe('a composite without a palette (#771)', () => {
   });
 
   it('reads no cluster variable without a composite, nor under a composite palette', async () => {
-    const flat = await render('block\n  a b\n', { theme: 'default' });
+    const flat = await render('block\n  a b\n', { theme: 'classic' });
     expect(flat.svg).not.toContain('clusterBkg');
     expect(flat.svg).not.toContain('clusterBorder');
     for (const theme of ['redux-color', 'redux-dark-color']) {
@@ -430,7 +432,7 @@ describe('the families (D182, D227)', () => {
   });
 
   it('draws neither in the classic themes', async () => {
-    const r = await render(src, { theme: 'default' });
+    const r = await render(src, { theme: 'classic' });
     expect(r.gradient).toBe(false);
     expect(r.svg).not.toMatch(/url\(|filter=/);
   });

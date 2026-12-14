@@ -5,7 +5,7 @@ import type { AgentflowDiagramConfig } from '@mermaid-js/core/config';
 /** Defaults of the `agentflow` config section. */
 export const agentflowConfigDefaults: AgentflowDiagramConfig = {
   "useMaxWidth": true,
-  "theme": "redux-color",
+  "theme": "default",
   "titleTopMargin": 25,
   "diagramPadding": 8,
   "nodeSpacing": 50,

@@ -53,7 +53,7 @@ const SHAPES: [string, (n: number) => string, number][] = [
 
 let theme: Theme;
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'), { diagram: c4.theme });
+  theme = createTheme(await loadTheme('classic'), { diagram: c4.theme });
 });
 
 describe('stress: the C4 renderer is linear in diagram size', () => {

@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/examples",
-  "version": "13.0.0-beta.0",
+  "version": "13.0.0-beta.1",
   "description": "Mermaid examples package",
   "author": "Sidharth Vinod",
   "type": "module",
@@ -11,12 +11,15 @@
     "directory": "packages/examples"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist"

@@ -2135,7 +2135,7 @@ Bob->>Alice: Fine!`;
   });
   it('should draw two actors notes to the left with text wrapped (directive)', async () => {
     const str = `
-%%{init: { 'theme': 'dark' } }%%
+%%{init: { 'theme': 'classic-dark' } }%%
 sequenceDiagram
 %%{wrap}%%
 Alice->>Bob: Hello Bob, how are you? If you are not available right now, I can leave you a message. Please get back to me as soon as you can!
@@ -2159,7 +2159,7 @@ Bob->>Alice: Fine!`;
   });
   it('should draw two actors notes to the left with text wrapped and the init directive sets the theme to dark', async () => {
     const str = `
-%%{init:{'theme':'dark'}}%%
+%%{init:{'theme':'classic-dark'}}%%
 sequenceDiagram
 %%{wrap}%%
 Alice->>Bob: Hello Bob, how are you? If you are not available right now, I can leave you a message. Please get back to me as soon as you can!
@@ -2184,7 +2184,7 @@ Bob->>Alice: Fine!`;
   });
   it('should draw two actors, notes to the left with text wrapped and the init directive sets the theme to dark and fontFamily to Menlo, fontSize to 18, and fontWeight to 800', async () => {
     const str = `
-    %%{init: { "theme": "dark", 'config': { "fontFamily": "Menlo", "fontSize": 18, "messageFontWeight": 400, "wrap": true }}}%%
+    %%{init: { "theme": "classic-dark", 'config': { "fontFamily": "Menlo", "fontSize": 18, "messageFontWeight": 400, "wrap": true }}}%%
 sequenceDiagram
 Alice->>Bob: Hello Bob, how are you? If you are not available right now, I can leave you a message. Please get back to me as soon as you can!
 Note left of Alice: Bob thinks

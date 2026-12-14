@@ -13,6 +13,7 @@ import {
   existsSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -22,12 +23,16 @@ import {
   complexCandidatePaths,
   coveragePlan,
   filterCrapFindings,
+  findMissingHealthBaselinePaths,
   formatAnnotations,
   formatPrComment,
   isCrapCandidatePath,
+  isFastCoverageSpec,
   parseCliArgs,
+  parseDeadCodeStaleness,
   parseDupesReport,
   parseHealthFindings,
+  type BaselineStalenessReport,
   type CoveragePlan,
   type DupesReport,
   type FallowPrReport,
@@ -111,6 +116,47 @@ function runDupes(): DupesReport {
   return parseDupesReport(res.stdout, res.status);
 }
 
+function checkMissingHealthPaths(): {
+  readonly missingFiles: string[];
+  readonly parseError?: string;
+} {
+  const healthPath = join(ROOT, '.fallow-baseline', 'health.json');
+  if (!existsSync(healthPath)) return { missingFiles: [] };
+  return findMissingHealthBaselinePaths(readFileSync(healthPath, 'utf8'), (file) =>
+    existsSync(join(ROOT, file))
+  );
+}
+
+function combineParseErrors(a?: string, b?: string): string | undefined {
+  if (a && b) return `${a}\n${b}`;
+  return a ?? b;
+}
+
+function runBaselineCheck(): BaselineStalenessReport {
+  const res = runPnpm([
+    'exec',
+    'fallow',
+    'dead-code',
+    '--quiet',
+    '--baseline',
+    '.fallow-baseline/dead-code.json',
+    '--fail-on-stale-baseline',
+    '--format',
+    'json',
+  ]);
+  const deadCode = parseDeadCodeStaleness(res.stdout, res.status);
+  const health = checkMissingHealthPaths();
+  const parseError = combineParseErrors(deadCode.parseError, health.parseError);
+  const passed =
+    deadCode.staleEntries === 0 && health.missingFiles.length === 0 && parseError === undefined;
+  return {
+    passed,
+    staleDeadCodeEntries: deadCode.staleEntries,
+    missingHealthFiles: health.missingFiles,
+    ...(parseError === undefined ? {} : { parseError }),
+  };
+}
+
 function appendDetail(message: string, stderr: string): string {
   const tail = stderr.trim().slice(-1000);
   return tail ? `${message}\n\n\`\`\`\n${tail}\n\`\`\`` : message;
@@ -162,19 +208,19 @@ function formatCoverageError(res: ExecResult): string {
   return `Vitest exited with code ${res.status} without writing \`coverage-final.json\`.${block}`;
 }
 
-function readMeasuredFindings(covFile: string, candidates: readonly string[]): MeasureResult {
-  const health = runPnpm([
+function readHealthFindings(candidates: readonly string[], covFile?: string): MeasureResult {
+  const args = [
     'exec',
     'fallow',
     'health',
     '--quiet',
     '--baseline',
     '.fallow-baseline/health.json',
-    '--coverage',
-    covFile,
+    ...(covFile ? ['--coverage', covFile] : []),
     '--format',
     'json',
-  ]);
+  ];
+  const health = runPnpm(args);
   const parsed = parseHealthFindings(health.stdout, health.status);
   if (parsed.error) {
     return { findings: [], timedOut: false, error: appendDetail(parsed.error, health.stderr) };
@@ -183,6 +229,14 @@ function readMeasuredFindings(covFile: string, candidates: readonly string[]): M
     findings: filterCrapFindings(parsed.findings, new Set(candidates)),
     timedOut: false,
   };
+}
+
+function expandTarget(target: string): string[] {
+  if (target.endsWith('.spec.ts')) return [target];
+  const listed = git(['ls-files', '--', target]);
+  if (listed.status !== 0) return [target];
+  const specs = lines(listed.stdout).filter(isFastCoverageSpec);
+  return specs.length > 0 ? specs : [target];
 }
 
 function measureCrap(
@@ -200,11 +254,12 @@ function measureCrap(
       '--coverage.reporter=json',
       '--coverage.reportOnFailure=true',
       `--coverage.reportsDirectory=${covDir}`,
+      '--testTimeout=20000',
       '--passWithNoTests',
       '--reporter=dot',
       ...candidates.map((file) => `--coverage.include=${file}`),
       ...plan.projects.flatMap((p) => ['--project', p]),
-      ...plan.targets,
+      ...plan.targets.flatMap(expandTarget),
     ];
     const covRun = runPnpm(vitestArgs, timeoutMs);
     const covFile = join(covDir, 'coverage-final.json');
@@ -212,7 +267,7 @@ function measureCrap(
     if (!existsSync(covFile)) {
       return { findings: [], timedOut: false, error: formatCoverageError(covRun) };
     }
-    return readMeasuredFindings(covFile, candidates);
+    return readHealthFindings(candidates, covFile);
   } finally {
     rmSync(covDir, { recursive: true, force: true });
   }
@@ -276,16 +331,20 @@ function finishNarrowMeasurement(
   return widenCrap(first.findings, confDirs, COVERAGE_BUDGET_MS - Math.round(elapsed));
 }
 
+function evaluateUnmappedCandidates(candidates: readonly string[]): CrapCheckResult {
+  const res = readHealthFindings(candidates);
+  if (res.error) return { findings: [], skipped: false, error: res.error };
+  return {
+    findings: res.findings,
+    skipped: false,
+    note: 'No package test target mapped for changed file(s); evaluated against static 0%-coverage health baseline.',
+  };
+}
+
 function evaluateCandidates(candidates: readonly string[]): CrapCheckResult {
   const confDirs = listConformanceDirs();
   const narrow = coveragePlan(candidates, confDirs, 'narrow');
-  if (narrow.targets.length === 0) {
-    return {
-      findings: [],
-      skipped: true,
-      note: 'No package test target mapped for changed file(s); exact CRAP checked nightly.',
-    };
-  }
+  if (narrow.targets.length === 0) return evaluateUnmappedCandidates(candidates);
   return finishNarrowMeasurement(candidates, narrow, confDirs);
 }
 
@@ -310,10 +369,14 @@ function emitReport(report: FallowPrReport, summaryFile?: string): void {
 
 const okTag = (ok: boolean): string => (ok ? 'ok' : 'fail');
 
+function baselinePassed(report: FallowPrReport): boolean {
+  return report.baseline ? report.baseline.passed : true;
+}
+
 function formatConsoleLine(report: FallowPrReport): string {
   const verdict = report.passed ? 'passed' : 'failed';
   const crapTag = report.crapError ? 'error' : String(report.crapFindings.length);
-  return `fallow-pr: ${verdict} in ${report.elapsedSeconds.toFixed(1)} s (audit=${okTag(report.auditPassed)}, dupes=${okTag(report.dupes.passed)}, crap=${crapTag})\n`;
+  return `fallow-pr: ${verdict} in ${report.elapsedSeconds.toFixed(1)} s (audit=${okTag(report.auditPassed)}, dupes=${okTag(report.dupes.passed)}, baseline=${okTag(baselinePassed(report))}, crap=${crapTag})\n`;
 }
 
 function optionalCrapFields(crap: CrapCheckResult): Pick<FallowPrReport, 'crapNote' | 'crapError'> {
@@ -331,15 +394,17 @@ function assembleReport(
   base: string,
   audit: { readonly passed: boolean; readonly summary: string },
   dupes: DupesReport,
+  baseline: BaselineStalenessReport,
   crap: CrapCheckResult,
   elapsedSeconds: number
 ): FallowPrReport {
   return {
-    passed: audit.passed && dupes.passed && isCleanCrap(crap),
+    passed: audit.passed && dupes.passed && baseline.passed && isCleanCrap(crap),
     base,
     auditPassed: audit.passed,
     auditSummary: audit.summary,
     dupes,
+    baseline,
     crapFindings: crap.findings,
     crapSkipped: crap.skipped,
     ...optionalCrapFields(crap),
@@ -352,11 +417,13 @@ function main(): number {
   const started = performance.now();
   const audit = runAudit(args.base);
   const dupes = runDupes();
+  const baseline = runBaselineCheck();
   const crap = runCrapCheck(args.base, args.skipCrap);
   const report = assembleReport(
     args.base,
     audit,
     dupes,
+    baseline,
     crap,
     (performance.now() - started) / 1000
   );

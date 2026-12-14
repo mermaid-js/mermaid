@@ -24,6 +24,7 @@ import { configFragment } from './generated/config-fragment.ts';
 
 /** A layout name and its engine, loaded on first use (`mermaid`'s `LayoutLoader`). */
 export interface TalaLayoutLoader {
+  readonly kind: 'layout';
   readonly name: string;
   loader(): Promise<LayoutEngine>;
   /** The `tala` config section (D153). */
@@ -48,6 +49,7 @@ export const talaExtension: ExtensionPlugin = {
 
 const talaLayouts: readonly TalaLayoutLoader[] = [
   {
+    kind: 'layout',
     name: 'tala',
     config: configFragment,
     extension: talaExtension,

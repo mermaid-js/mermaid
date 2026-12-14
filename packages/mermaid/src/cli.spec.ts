@@ -1,9 +1,10 @@
 /**
  * Process specs for the `mermaid` bin (R-ASCII-4, D85): each test spawns the CLI with node,
- * from source through tsx, and checks stdout, stderr and the exit code.
+ * from source through tsx, and checks stdout, stderr and the exit code. `cli-run.spec.ts` covers
+ * every branch of the commands in this process.
  */
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -279,10 +280,64 @@ describe('mermaid CLI --help', () => {
     expect(r.stdout).toContain('--warnings');
   }, 30_000);
 
+  it('lists the font-table command (D895)', async () => {
+    const r = await cli(['--help']);
+    expect(r.stdout).toContain('mermaid font-table <font> [options]');
+    for (const flag of [
+      '--bold <file>',
+      '--family <name>',
+      '--alias <name>',
+      '--weight',
+      '--ranges',
+    ])
+      expect(r.stdout).toContain(flag);
+    // font-table's own help is the font-table part of it, with font-table options before --help.
+    const own = await cli(['font-table', 'missing.ttf', '--ranges', 'greek', '--help']);
+    expect(own).toMatchObject({ code: 0, stderr: '' });
+    expect(own.stdout).toMatch(/^mermaid font-table <font> \[options\]\n/);
+    expect(r.stdout).toContain(own.stdout);
+  }, 30_000);
+
   it('prints the version', async () => {
     const r = await cli(['--version']);
     expect(r).toEqual({ code: 0, stdout: `${VERSION}\n`, stderr: '' });
   }, 30_000);
+});
+
+describe('mermaid font-table (D895)', () => {
+  const FONTS = join(import.meta.dirname, 'font-table', '__fixtures__');
+  const TTF = join(FONTS, 'fixture-sans.ttf');
+
+  it('writes a fontTables entry to stdout, or to -o, with warnings on stderr', async () => {
+    const r = await cli(['font-table', TTF, '--ranges', 'latin-ext', '--alias', 'Acme']);
+    expect(r.code).toBe(0);
+    const table = JSON.parse(r.stdout) as Record<string, unknown>;
+    expect(table).toMatchObject({ format: 2, family: 'fixture sans', aliases: ['acme'] });
+    expect(r.stderr).toMatch(/^mermaid: warning: regular: no glyph for U\+0100–U\+024F;/);
+    const out = join(DIR, 'table.json');
+    const written = await cli(['font-table', TTF, '--weight', '400', '-o', out]);
+    expect(written).toEqual({
+      code: 0,
+      stdout: '',
+      stderr: 'mermaid: warning: the regular font has no wght axis; --weight 400 is ignored\n',
+    });
+    expect(JSON.parse(readFileSync(out, 'utf8'))).toMatchObject({ format: 1 });
+  }, 30_000);
+
+  it.each([
+    [['font-table', join(DIR, 'missing.ttf')], 'cannot read'],
+    [['font-table', FILE], 'flow.mmd: not a TTF, OTF or WOFF2 font'],
+  ])(
+    'exits 1 with usage help on stderr: %j',
+    async (args, message) => {
+      const r = await cli(args);
+      expect(r.code).toBe(1);
+      expect(r.stdout).toBe('');
+      expect(r.stderr).toContain(message);
+      expect(r.stderr).toContain("Run 'mermaid --help' for usage.");
+    },
+    T
+  );
 });
 
 // --plugin and --autoload (D589), run one at a time (each spawns tsx; a burst starves other

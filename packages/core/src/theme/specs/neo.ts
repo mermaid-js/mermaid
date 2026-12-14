@@ -7,6 +7,7 @@
  * `packages/conformance/src/neo-theme.spec.ts` checks every one against v12.
  */
 import type { ThemeSpec } from '../spec.ts';
+import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { BASE_PLOT, BASE_SECONDARY, LABEL_SCALE } from './palettes.ts';
 import { darkenedScale, gitLabelRules, hueSources } from './scales.ts';
 import { NEO_ARROWHEADS, REDUX_PADDING } from './geometry.ts';
@@ -26,7 +27,7 @@ const neo: ThemeSpec = {
     background: '#ffffff',
     primaryTextColor: '#333333',
     lineColor: '#000000',
-    fontFamily: 'arial, sans-serif',
+    fontFamily: DEFAULT_FONT_FAMILY,
     fontSize: '14px',
   },
   tokens: {

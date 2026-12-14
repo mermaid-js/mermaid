@@ -250,7 +250,7 @@ function bbox(text: string): Box {
   return stub.call({ textContent: text });
 }
 
-const defaultTheme = await loadTheme('default');
+const defaultTheme = await loadTheme('classic');
 
 /** The tree the last `draw` rendered, and its root. */
 let drawn: { tree: SvgTree; id: string } | undefined;

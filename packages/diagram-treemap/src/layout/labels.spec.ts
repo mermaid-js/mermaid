@@ -6,11 +6,12 @@
  * modes.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { markMonotone, type Measurer } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
 import { parseTreemap } from '../parser/index.ts';
 import type { TreemapModel, TreemapNode } from '../model.ts';
 import { treemapTestTheme } from '../test-context.ts';
-import { context, leaf, model, section } from './fixtures.ts';
+import { context, halfEm, leaf, model, section } from './fixtures.ts';
 import { layoutTreemap } from './index.ts';
 import type { TreemapLayoutContext } from './layout.ts';
 import type { TreemapText } from './types.ts';
@@ -119,6 +120,51 @@ describe.each(MODES)('treemap labels (%s)', (_name, mode) => {
     const l = lay(model([leaf(name, 1), leaf('b', 1)])).leaves.find((x) => x.node.name === name)!;
     expect(l.label!.font.size).toBeLessThan(38);
     expect(l.valueText!.box.y).toBeGreaterThanOrEqual(l.label!.box.y + l.label!.box.height);
+  });
+
+  it('finds the size of a block in a few layouts, the largest that fits', () => {
+    // Each size asked is a label layout, and a DOM layout under HTML labels.
+    const long = 'x'.repeat(40);
+    const name = `${long}\\ntwo`;
+    const sizes = new Set<number>();
+    const counting = (): Measurer => ({
+      ...halfEm,
+      width: (text, font, style) => {
+        if (text === long) sizes.add(font.size);
+        return halfEm.width(text, font, style);
+      },
+    });
+    // The search is for a measurer marked monotone; any other is stepped 1 px at a time.
+    const searched = markMonotone(counting());
+    const steps = counting();
+    const fitted = (value: number, measurer = searched) => {
+      sizes.clear();
+      const l = layoutTreemap(
+        model([leaf(name, value), leaf('b', 100)]),
+        mode(context(theme, {}, measurer))
+      ).leaves.find((x) => x.node.name === name)!;
+      return { l, asked: sizes.size };
+    };
+    // v12's steps, 1 px at a time. 40 half-em characters are 20 px wide per px of size, the
+    // block is two lines high, the value under it is 0.6 of the size, and 4 px stay free on
+    // each side.
+    const stepped = (box: { width: number; height: number }): number | undefined => {
+      const tall = (s: number) => 2 * s + 2 + Math.max(6, Math.min(28, Math.round(s * 0.6)));
+      let size = 38;
+      while (20 * size > box.width - 8 && size > 8) size--;
+      while (tall(size) > box.height - 8 && size > 8) size--;
+      // Hidden when it does not fit at the smallest size either.
+      return 20 * size <= box.width - 8 && 2 * size <= box.height - 8 ? size : undefined;
+    };
+    const found = [400, 100, 30, 10].map((value) => {
+      const { l, asked } = fitted(value);
+      expect(l.label?.font.size).toBe(stepped(l.box));
+      expect(asked).toBeLessThanOrEqual(6);
+      expect(fitted(value, steps).l.label?.font.size).toBe(l.label?.font.size);
+      return l.label?.font.size;
+    });
+    // The cases differ: from the full size down to a small one.
+    expect(new Set(found).size).toBeGreaterThan(2);
   });
 
   it('keeps a section label to its first line, with ... after it', () => {

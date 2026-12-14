@@ -147,9 +147,9 @@ describe.each([
     labels: [...Array<string>(3).fill('red text'), 'two attributes', 'click handler', 'T-1'],
   },
 ])('a double-quoted attribute in a quoted $type label (#837, D114)', ({ type, labels }) => {
-  it('parses, and draws the tag as written text with no warning (#1440)', async () => {
+  it('parses, and draws the tag as written text with one HTML_NOT_RENDERED warning (#1440, #1719)', async () => {
     const { svg, warnings } = await render(fixture(type));
-    expect(warnings).toEqual([]);
+    expect(warnings.map((w) => w.code)).toEqual(['HTML_NOT_RENDERED']);
     const drawnTexts = texts(svg);
     // With its tags taken out, the same text as the labels written without them.
     // Compared without white space: a label may wrap inside a tag, where the plain one does not.
@@ -173,8 +173,8 @@ describe.each([
     const own = await render(fixture(type));
     const flow = await render(asFlowchart(fixture(type)));
     assertNoTagReachesTheSvg(flow.svg, new Set());
-    expect(own.warnings).toEqual([]);
-    expect(flow.warnings).toEqual([]);
+    expect(own.warnings.map((w) => w.code)).toEqual(['HTML_NOT_RENDERED']);
+    expect(flow.warnings.map((w) => w.code)).toEqual(['HTML_NOT_RENDERED']);
     // Every label flowchart draws is drawn with the same text (each wraps at its own width).
     const flat = (svg: string): string[] => texts(svg).map((l) => l.replace(/\s+/g, ''));
     for (const label of flat(flow.svg)) expect(flat(own.svg)).toContain(label);

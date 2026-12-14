@@ -89,7 +89,9 @@ describe('state render: states and pseudo-states', () => {
         '  F --> J',
         '  J --> Q',
         '  Q --> [*]',
-      ].join('\n')
+      ].join('\n'),
+      // v12's shapes: the default theme rounds the choice diamond (D909, below).
+      { config: { theme: 'redux-color' } }
     );
     const a = one(tree, 'n:A');
     expect(classOf(tree, a)).toBe('node statediagram-state');
@@ -122,6 +124,47 @@ describe('state render: states and pseudo-states', () => {
       expect(classOf(tree, tree.children(bar)[0]!)).toBe('fork-join');
     }
     expect(tags(tree, one(tree, 'n:Q'))).toEqual(['polygon']);
+  });
+
+  it('rounds the tips of the choice diamond by 2 px in the default themes only (D909)', async () => {
+    const src = 'stateDiagram-v2\n  state Q <<choice>>\n  [*] --> Q\n  Q --> A';
+    for (const theme of ['default', 'dark']) {
+      const { tree } = await renderForTest(src, { config: { theme } });
+      const [shape] = tree.children(one(tree, 'n:Q'));
+      expect(tree.tag(shape!), theme).toBe('path');
+      // Each tip: from 2 px before it along one side, a curve about the tip, to 2 px after it.
+      expect(tree.getAttr(shape!, 'd'), theme).toBe(
+        'M-1.41,-12.59Q0,-14 1.41,-12.59L12.59,-1.41Q14,0 12.59,1.41' +
+          'L1.41,12.59Q0,14 -1.41,12.59L-12.59,1.41Q-14,0 -12.59,-1.41Z'
+      );
+    }
+    for (const theme of ['redux-color', 'redux-dark-color', 'classic', 'neo']) {
+      const { tree } = await renderForTest(src, { config: { theme } });
+      const [shape] = tree.children(one(tree, 'n:Q'));
+      expect(tree.tag(shape!), theme).toBe('polygon');
+      expect(tree.getAttr(shape!, 'points'), theme).toBe('0,-14 14,0 0,14 -14,0');
+    }
+    // The author's own radius, and 0 for v12's sharp diamond.
+    const sharp = await renderForTest(src, {
+      config: { theme: 'default', themeVariables: { stateChoiceRadius: 0 } },
+    });
+    expect(tags(sharp.tree, one(sharp.tree, 'n:Q'))).toEqual(['polygon']);
+  });
+
+  it('ends the edges at a rounded choice on the curve, not the sharp tip (D909)', async () => {
+    const src = 'stateDiagram-v2\n  state Q <<choice>>\n  [*] --> Q\n  Q --> A';
+    // Where the line into Q ends (its arrowhead's point) and where the line out of Q starts.
+    const ends = async (themeVariables: ConfigInput['themeVariables']) => {
+      const { svg } = await renderForTest(src, { config: { theme: 'default', themeVariables } });
+      const into = Number(/class="marker" d="M[\d.]+,([\d.]+)L/.exec(svg)![1]);
+      const lines = [...svg.matchAll(/<path d="M[\d.]+,([\d.]+)L[\d.]+,[\d.]+"\/>/g)];
+      return [into, Number(lines[1]![1])];
+    };
+    const [inSharp, outSharp] = await ends({ stateChoiceRadius: 0 });
+    const [inRound, outRound] = await ends({});
+    // The middle of a 2 px rounding stands 0.71 px back from the tip on each side.
+    expect(inRound! - inSharp!).toBeCloseTo(0.71, 2);
+    expect(outSharp! - outRound!).toBeCloseTo(0.71, 2);
   });
 
   it('titles an aliased state with its display name and puts its description below', async () => {
@@ -260,10 +303,13 @@ describe('state render: composites and concurrency regions', () => {
 
 describe('state render: palette slots (v12 stateDiagram-colorIndex)', () => {
   const slot = (tree: SvgTree, ast: string) => tree.getAttr(one(tree, ast), 'data-color-id');
+  // `redux-color` carries the palette and takes it; the default theme does not take it (D909).
+  const PALETTE = { config: { theme: 'redux-color' } } as const;
 
   it('gives each composite its own slot in order, and none to plain states', async () => {
     const { tree } = await renderForTest(
-      'stateDiagram-v2\n  [*] --> Boot\n  state Boot {\n    [*] --> Firmware\n    state Kernel {\n      [*] --> Scheduler\n      state Drivers {\n        [*] --> Probe\n      }\n    }\n  }\n  Boot --> Running\n  state Running {\n    [*] --> Serving\n  }'
+      'stateDiagram-v2\n  [*] --> Boot\n  state Boot {\n    [*] --> Firmware\n    state Kernel {\n      [*] --> Scheduler\n      state Drivers {\n        [*] --> Probe\n      }\n    }\n  }\n  Boot --> Running\n  state Running {\n    [*] --> Serving\n  }',
+      PALETTE
     );
     expect(slot(tree, 's:Boot')).toBe('color-0');
     expect(slot(tree, 's:Kernel')).toBe('color-1');
@@ -274,7 +320,8 @@ describe('state render: palette slots (v12 stateDiagram-colorIndex)', () => {
 
   it("shares a composite's slot with its regions, and leaves later composites unshifted", async () => {
     const { tree } = await renderForTest(
-      'stateDiagram-v2\n  state First {\n    [*] --> A\n    --\n    [*] --> C\n  }\n  state Second {\n    [*] --> B\n  }'
+      'stateDiagram-v2\n  state First {\n    [*] --> A\n    --\n    [*] --> C\n  }\n  state Second {\n    [*] --> B\n  }',
+      PALETTE
     );
     expect(slot(tree, 's:First')).toBe('color-0');
     expect(slot(tree, 'r:First#1')).toBe('color-0');
@@ -284,7 +331,8 @@ describe('state render: palette slots (v12 stateDiagram-colorIndex)', () => {
 
   it('leaves a styled composite and its regions unpainted, but spends its slot', async () => {
     const { tree } = await renderForTest(
-      'stateDiagram-v2\n  classDef pinned fill:#111827,stroke:#F59E0B\n  state First {\n    [*] --> A\n  }\n  state Second {\n    [*] --> B\n    --\n    [*] --> D\n  }\n  state Third {\n    [*] --> C\n  }\n  class Second pinned'
+      'stateDiagram-v2\n  classDef pinned fill:#111827,stroke:#F59E0B\n  state First {\n    [*] --> A\n  }\n  state Second {\n    [*] --> B\n    --\n    [*] --> D\n  }\n  state Third {\n    [*] --> C\n  }\n  class Second pinned',
+      PALETTE
     );
     expect(slot(tree, 's:First')).toBe('color-0');
     expect(slot(tree, 's:Second')).toBeUndefined();
@@ -299,7 +347,7 @@ describe('state render: palette slots (v12 stateDiagram-colorIndex)', () => {
       '  classDef bad fill:redd\n  class Second bad',
       '  style Second fill:redd',
     ]) {
-      const { tree } = await renderForTest(`stateDiagram-v2\n${composites}\n${styling}`);
+      const { tree } = await renderForTest(`stateDiagram-v2\n${composites}\n${styling}`, PALETTE);
       expect(slot(tree, 's:Second'), styling).toBe('color-1');
       expect(slot(tree, 'r:Second#1'), styling).toBe('color-1');
     }
@@ -311,7 +359,7 @@ describe('state render: palette slots (v12 stateDiagram-colorIndex)', () => {
     });
     expect(slot(plain.tree, 's:S')).toBeUndefined();
     const given = await renderForTest('stateDiagram-v2\n  state S {\n    [*] --> A\n  }', {
-      config: { theme: 'default', themeVariables: { borderColorArray: ['#ff0000'] } },
+      config: { theme: 'classic', themeVariables: { borderColorArray: ['#ff0000'] } },
     });
     expect(slot(given.tree, 's:S')).toBe('color-0');
     expect(tree0(given.tree, 's:S')).toBe('#ff0000');
@@ -319,6 +367,43 @@ describe('state render: palette slots (v12 stateDiagram-colorIndex)', () => {
 
   const tree0 = (tree: SvgTree, ast: string) =>
     tree.getAttr(tree.children(one(tree, ast))[0]!, 'stroke');
+
+  // D909: the default themes carry redux-color's palette but draw every composite in the box
+  // colours: the node border round it, and the box fill in its title strip in the light theme.
+  it.each([
+    ['default', '#6a6fdc', '#f0f1fe', '#ffffff'],
+    ['dark', '#8a8ff5', '#16141f', '#16141f'],
+  ] as const)(
+    '%s draws composites in the box colours, with no slot (D909)',
+    async (theme, border, strip, body) => {
+      const { tree } = await renderForTest(
+        'stateDiagram-v2\n  state First {\n    [*] --> A\n    --\n    [*] --> C\n  }\n  state Second {\n    [*] --> B\n  }',
+        { config: { theme }, cssVariables: false }
+      );
+      for (const ast of ['s:First', 's:Second']) {
+        expect(slot(tree, ast), ast).toBeUndefined();
+        const [outer, inner] = tree.children(one(tree, ast));
+        expect([tree.getAttr(outer!, 'stroke'), tree.getAttr(outer!, 'fill')], ast).toEqual([
+          border,
+          strip,
+        ]);
+        expect([tree.getAttr(inner!, 'stroke'), tree.getAttr(inner!, 'fill')], ast).toEqual([
+          border,
+          body,
+        ]);
+      }
+      expect(slot(tree, 'r:First#1')).toBeUndefined();
+    }
+  );
+
+  it('takes the palette again where an author turns it on (D909)', async () => {
+    const { tree } = await renderForTest('stateDiagram-v2\n  state S {\n    [*] --> A\n  }', {
+      config: { theme: 'default', themeVariables: { stateCompositePalette: true } },
+      cssVariables: false,
+    });
+    expect(slot(tree, 's:S')).toBe('color-0');
+    expect(tree0(tree, 's:S')).toBe('#e879f9');
+  });
 });
 
 describe('state render: composite theme variables (D120, D126, #193)', () => {
@@ -328,7 +413,7 @@ describe('state render: composite theme variables (D120, D126, #193)', () => {
   it('paints the title band and the alternate body from their own variables', async () => {
     const { tree, svg } = await renderForTest(src, {
       config: {
-        theme: 'default',
+        theme: 'classic',
         themeVariables: { compositeTitleBackground: '#123456', altBackground: '#abcdef' },
       },
     });
@@ -396,8 +481,10 @@ describe('state render: v12 state theme variables (D825, #1315)', () => {
   });
 
   it.each([
-    ['default', '#ececff', '#333333', '#333333'],
-    ['dark', '#1f2020', '#d3d3d3', '#cccccc'],
+    ['classic', '#ececff', '#333333', '#333333'],
+    ['classic-dark', '#1f2020', '#d3d3d3', '#cccccc'],
+    ['default', '#f0f1fe', '#1f2240', '#1f2240'],
+    ['dark', '#23254a', '#e8e9f7', '#e8e9f7'],
     ['redux-color', '#ffffff', '#000000', '#28253d'],
     ['neo', '#ffffff', '#000000', '#333333'],
   ] as const)(
@@ -449,7 +536,7 @@ describe('state render: lineColor overrides transitions and arrowheads together 
 
   it('still lets arrowheadColor set arrowheads alone (D680) and transitionColor set lines and label borders alone (D825)', async () => {
     const headOnly = await renderForTest(src, {
-      config: { theme: 'default', themeVariables: { arrowheadColor: '#cc0000' } },
+      config: { theme: 'classic', themeVariables: { arrowheadColor: '#cc0000' } },
       cssVariables: false,
     });
     expect(edgePaints(headOnly.tree)).toEqual({
@@ -459,7 +546,7 @@ describe('state render: lineColor overrides transitions and arrowheads together 
     });
 
     const lineOnly = await renderForTest(src, {
-      config: { theme: 'default', themeVariables: { transitionColor: '#0000cc' } },
+      config: { theme: 'classic', themeVariables: { transitionColor: '#0000cc' } },
       cssVariables: false,
     });
     expect(edgePaints(lineOnly.tree)).toEqual({
@@ -474,7 +561,7 @@ describe('state render: theme geometry (D152)', () => {
   it('writes the drop shadow only where the theme has one', async () => {
     const src = 'stateDiagram-v2\n  A --> B';
     const redux = await renderForTest(src, { config: { theme: 'redux' } });
-    const classic = await renderForTest(src, { config: { theme: 'default' } });
+    const classic = await renderForTest(src, { config: { theme: 'classic' } });
     expect(redux.svg).toMatch(/filter="var\(--_ds\)"/);
     expect(classic.svg).not.toMatch(/filter=/);
   });
@@ -486,7 +573,7 @@ describe('state render: theme geometry (D152)', () => {
       return tree.getAttr(tree.children(one(tree, 's:S'))[0]!, 'rx');
     };
     expect(await rx('redux')).toBe('12');
-    expect(await rx('default')).toBe('5');
+    expect(await rx('classic')).toBe('5');
   });
 });
 

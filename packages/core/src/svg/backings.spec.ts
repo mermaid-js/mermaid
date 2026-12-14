@@ -8,8 +8,10 @@ import {
   treeWriter,
   type Attrs,
   type LabelBox,
+  type LabelLink,
   type SvgWriter,
 } from './index.ts';
+import type { LabelBoxSpan } from './writer.ts';
 import { PAYLOADS } from './testing/index.ts';
 
 // A writer-call corpus: each program is a list of writer calls, replayed on both backings.
@@ -77,6 +79,50 @@ const HANDWRITTEN: Program[] = [
     w.close();
   },
   (w) => w.leaf('rect', { fill: checkColor('#f9f'), stroke: 'none', 'stroke-width': px(2.5) }),
+  (w) => {
+    const link: LabelLink = {
+      href: checkUrl('https://example.com/?a=1&b=2', {})!,
+      target: '_blank',
+      title: 'Docs <v13>',
+    };
+    const other: LabelLink = {
+      href: checkUrl('/local', {})!,
+      target: '_self',
+    };
+    const boxSpan: LabelBoxSpan = {
+      kind: 'box',
+      text: '![icon](x)',
+      width: 16,
+      height: 16,
+      baseline: 12,
+      node: { tag: 'rect', attrs: { width: 16, height: 16 } },
+      link,
+    };
+    w.label(label([[{ text: 'only', link }]]), 50, 20, { class: 'label' });
+    w.label(
+      label([
+        [
+          { text: 'bold', bold: true, link },
+          { text: ' plain', link },
+          { text: ' gap ' },
+          { text: 'other', link: other },
+        ],
+        [{ text: 'second', link }],
+      ]),
+      10,
+      20
+    );
+    w.label(
+      label([[{ text: 'pre ', width: 20, link }, boxSpan, { text: ' post', width: 24, link }]]),
+      40,
+      30,
+      { class: 'boxed' }
+    );
+    w.open('a', { href: other.href, target: '_self' });
+    w.label(label([[{ text: 'nested', link }]]), 0, 0);
+    w.label(label([[{ text: 't', width: 10, link }, boxSpan]]), 0, 0);
+    w.close();
+  },
 ];
 
 // Seeded LCG, as in the reference implementation's fuzz corpus.

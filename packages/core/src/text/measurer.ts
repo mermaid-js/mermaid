@@ -41,3 +41,14 @@ export interface Measurer {
 
 /** Sub- and superscript text is measured at the size divided by this (CSS `smaller`). */
 export const SMALLER = 1.2;
+
+const MONOTONE = new WeakSet<Measurer>();
+
+/** Marks a built-in measurer whose advance widths grow monotonically with length and size. */
+export const markMonotone = <T extends Measurer>(measurer: T): T => (
+  MONOTONE.add(measurer),
+  measurer
+);
+
+/** Whether `measurer` is marked as monotone (built-in table or canvas measurer). */
+export const isMonotoneMeasurer = (measurer: Measurer): boolean => MONOTONE.has(measurer);

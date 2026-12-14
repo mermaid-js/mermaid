@@ -3,16 +3,6 @@
 
 
 /**
- * This interface was referenced by `MermaidConfig`'s JSON-Schema
- * via the `definition` "GridHorizontalAlign".
- */
-export type GridHorizontalAlign = ("left" | "center" | "right")
-/**
- * This interface was referenced by `MermaidConfig`'s JSON-Schema
- * via the `definition` "GridVerticalAlign".
- */
-export type GridVerticalAlign = ("top" | "center" | "bottom")
-/**
  * JavaScript function that returns a `FontConfig`.
  * 
  * By default, these return the appropriate `*FontSize`, `*FontFamily`, `*FontWeight`
@@ -72,7 +62,7 @@ export interface MermaidConfig {
  * You may also use `themeCSS` to override this value.
  * 
  */
-theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "auto" | "null")
+theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "classic" | "classic-dark" | "auto" | "null")
 themeVariables?: any
 /**
  * @deprecated
@@ -90,8 +80,10 @@ look?: ("classic" | "handDrawn" | "neo")
  * `elk.<algorithm>` need an ELK layout plugin; without one they draw with
  * the diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`
  * needs a tidy-tree layout plugin; without one it draws with the diagram's
- * default engine and warns `TIDY_TREE_NOT_INSTALLED`. Text output
- * (`format: 'ascii'`) always uses `layered`.
+ * default engine and warns `TIDY_TREE_NOT_INSTALLED`. `grid` needs a grid
+ * layout plugin; without one it draws with the diagram's default engine and
+ * warns `GRID_NOT_INSTALLED`. Text output (`format: 'ascii'`) always uses
+ * `layered`.
  * 
  */
 layout?: string
@@ -133,6 +125,31 @@ lineHops?: (false | true | "arc" | "gap")
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
+ * Where the title of every group sits in its frame, for each diagram type
+ * that reads it (D899): at the top or the bottom, and at the left, the
+ * middle or the right. Unset by default: each title is where the layout
+ * engine puts it, at the top in the middle (at the top left with the
+ * `compass` layout).
+ * 
+ * Precedence, per type, strongest first: a group's own value where the
+ * type has one (`id@{ titlePosition: … }` on a flowchart subgraph), then
+ * the type's own key (`flowchart.groupTitlePosition`) when set, then this
+ * key when set, then unset. A subgraph's own value does not pass to the
+ * subgraphs nested in it. Flowchart, `class`, `er`, `state` and
+ * `agentflow` read it. `state` and `agentflow` take the top positions and
+ * `auto` only, and ignore a `bottom-…` value with a warning. Swimlane
+ * lanes, collapsed groups and text output keep their own placement.
+ * 
+ * `auto` lets Mermaid find the place of each title: it tries `top-left`,
+ * `top-center`, `top-right` and then `bottom-center` (`top-right` is the
+ * last for `state` and `agentflow`), and keeps the first where no edge
+ * runs through the title, with any layout engine. A title that fills its
+ * frame goes straight to the last place. See
+ * `flowchart.groupTitlePosition`.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
+/**
  * The maximum allowed size of the users text diagram
  */
 maxTextSize?: number
@@ -170,6 +187,19 @@ maxWidth?: number
 }
 darkMode?: boolean
 /**
+ * Render HTML `<img>` tags inside labels as SVG `<image>` elements without requiring HTML labels
+ * or a DOM (D904). Image sources are validated with `checkImageUrl` under the active
+ * `securityLevel` (D854). Integrator-only: diagram text cannot enable it.
+ * **Security note:** While SVG `<image>` elements are script-inert, rendering external
+ * `http:`/`https:` URLs triggers automatic GET requests on render (tracking pixels / IP leakage
+ * in browsers, SSRF to internal endpoints in headless/server-side renderers), and relative URLs
+ * issue same-origin GETs. Keep `imageLabels: false` for untrusted diagrams, or pair with
+ * `securityLevel: 'stricter'` (which refuses `http:`/`https:` and allows only relative and
+ * raster `data:image/*` sources) alongside appropriate CSP and network isolation.
+ * 
+ */
+imageLabels?: boolean
+/**
  * Specifies the font to be used in the rendered diagrams.
  * Can be any possible CSS `font-family`.
  * See https://developer.mozilla.org/en-US/docs/Web/CSS/font-family
@@ -191,7 +221,9 @@ logLevel?: ("trace" | 0 | "debug" | 1 | "info" | 2 | "warn" | 3 | "error" | 4 | 
  */
 securityLevel?: ("strict" | "loose" | "stricter" | "antiscript" | "sandbox")
 /**
- * Dictates whether mermaid starts on Page load
+ * Dictates whether mermaid starts on page load. Off by default in npm entries (`mermaid`,
+ * `@mermaid-js/mermaid-max`); on by default in the CDN builds (D913).
+ * 
  */
 startOnLoad?: boolean
 /**
@@ -199,7 +231,7 @@ startOnLoad?: boolean
  * load from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL
  * resolves against `document.baseURI`; query and hash are dropped. A base other than that
  * directory loads a second copy of the shared core chunks and warns: to move the whole
- * build, put `data-cdn-base` on the `mermaid.min.js` tag instead. Integrator-only: diagram
+ * build, load `mermaid.esm.min.mjs` itself from that mirror instead. Integrator-only: diagram
  * text cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).
  * 
  */
@@ -252,7 +284,6 @@ deterministicIds?: boolean
 deterministicIDSeed?: string
 flowchart?: FlowchartDiagramConfig
 swimlane?: SwimlaneDiagramConfig
-grid?: GridLayoutConfig
 agentflow?: AgentflowDiagramConfig
 sequence?: SequenceDiagramConfig
 gantt?: GanttDiagramConfig
@@ -342,15 +373,32 @@ top?: number
 bottom?: number
 }
 /**
- * Where the title of a subgraph sits: at the top or the bottom of the subgraph, and at
- * the left, the middle or the right. A subgraph can set its own with
- * `id@{ titlePosition: bottom-left }`.
+ * Where the title of a subgraph sits: at the top or the bottom of the
+ * subgraph, and at the left, the middle or the right (D624, D899).
  * 
- * When unset, the title is at the top in the middle (at the top left with the `compass`
- * layout). Swimlane lanes, collapsed subgraphs and text output keep their own placement.
+ * Precedence, strongest first: the subgraph's own
+ * `id@{ titlePosition: bottom-left }`, then this key when set, then the
+ * top-level `groupTitlePosition` when set, then unset: the title is at
+ * the top in the middle (at the top left with the `compass` layout). A
+ * subgraph's own value does not pass to the subgraphs nested in it.
+ * Swimlane lanes, collapsed subgraphs and text output keep their own
+ * placement. The top-level `groupTitlePosition` and every
+ * `<type>.groupTitlePosition` take these values.
+ * 
+ * `auto` lets Mermaid find the place: it tries `top-left`,
+ * `top-center`, `top-right` and then `bottom-center`, and keeps the
+ * first where no edge runs through the title. A title that no edge
+ * crosses is at the top left. A title that fills its frame has one
+ * place at the top, so it goes straight to `bottom-center`. Where no
+ * place is free, the diagram is
+ * drawn with the fewest edges through titles. No node or subgraph
+ * changes size, and the diagram is laid out at most four times.
+ * `auto` on one subgraph (`id@{ titlePosition: auto }`) places only
+ * that subgraph's title, and a subgraph's own position is kept under
+ * `auto` in the config.
  * 
  */
-subGraphTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right")
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 arrowMarkerAbsolute?: boolean
 /**
  * The amount of padding around the diagram as a whole so that embedded
@@ -544,105 +592,6 @@ optimizeRanksByCrossings?: boolean
 automaticLaneOrdering?: boolean
 }
 /**
- * Options of the `grid` layout (`layout: grid`), which puts each node and group in the row
- * and column its author gives it (D879). Any graph diagram can use it.
- * 
- * 
- * This interface was referenced by `MermaidConfig`'s JSON-Schema
- * via the `definition` "GridLayoutConfig".
- */
-export interface GridLayoutConfig {
-/**
- * Where nodes and groups go, by id: `placements: { A: { row: 1, column: 2 } }`. Each
- * entry may set `row`, `column`, `horizontalAlign` and `verticalAlign`. An id that
- * occurs more than once (a mindmap node) takes an array, one entry per occurrence in
- * source order; a single object is the same as an array of one.
- * 
- * Keys are the ids an author writes: flowchart and agentflow node and subgraph ids,
- * state ids, class and namespace names, ER entity names and subgraph ids, requirement and element
- * names, use case actor and use case ids, mindmap node ids. Keys that start with `__`
- * are dropped. A flowchart or agentflow node's own `row`, `column`,
- * `horizontalAlign` and `verticalAlign` in its shape data win over its entry here,
- * key by key.
- * 
- * A `row` or `column` that is not a safe integer (a string, a fraction, `null`)
- * rejects the render with `GRID_INVALID_COORDINATE`. An id that is no node or group
- * warns `GRID_PLACEMENT_UNKNOWN_ID`; more array entries than occurrences warn
- * `GRID_PLACEMENT_EXTRA`. Read only when `grid` lays the diagram out.
- * 
- */
-placements?: {
-[k: string]: (GridPlacement | [GridPlacement, ...(GridPlacement)[]])
-}
-/**
- * How many columns automatic placement fills before it starts a new row. `0` picks
- * `ceil(sqrt(n))` for `n` items.
- * 
- */
-columns?: number
-/**
- * Pixel gap between occupied rows.
- */
-rowGap?: number
-/**
- * Pixel gap between occupied columns.
- */
-columnGap?: number
-/**
- * Pixel gap between items stacked in one cell.
- */
-cellGap?: number
-/**
- * Least pixel padding inside a group, on every side.
- */
-containerPadding?: number
-/**
- * Room between a group's title and the grid inside the group.
- */
-titleGap?: number
-/**
- * Where an item sits across its cell, unless its placement says.
- */
-horizontalAlign?: ("left" | "center" | "right")
-/**
- * Where the stack of items in a cell sits, unless a placement says.
- */
-verticalAlign?: ("top" | "center" | "bottom")
-/**
- * How grid edges are drawn between their route points.
- */
-curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
-/**
- * Pixel radius of the corners of `rounded` grid edges.
- */
-edgeCornerRadius?: number
-/**
- * Draws grid edge crossings as arcs or gaps; `false` draws plain crossings. Applies
- * whenever the `grid` layout lays the diagram out, over the shared top-level
- * `lineHops` unless that is `false` (D537).
- * 
- */
-lineHops?: (false | "arc" | "gap")
-}
-/**
- * Where one node or group goes in the grid of its direct parent group.
- * 
- * This interface was referenced by `MermaidConfig`'s JSON-Schema
- * via the `definition` "GridPlacement".
- */
-export interface GridPlacement {
-/**
- * The row track, a safe integer; zero and negative values are allowed.
- */
-row?: number
-/**
- * The column track, a safe integer; zero and negative values are allowed.
- */
-column?: number
-horizontalAlign?: GridHorizontalAlign
-verticalAlign?: GridVerticalAlign
-}
-/**
  * The object containing configurations specific for the agentflow diagram type.
  * 
  * Agentflow renders through the shared unified renderer, so it owns the same
@@ -693,6 +642,23 @@ useMaxWidth?: boolean
  * 
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
+/**
+ * Where the title of each group sits in its frame (D899).
+ * 
+ * Precedence, strongest first: this key when set, then the top-level
+ * `groupTitlePosition` when set, then unset: the title is where the
+ * layout engine puts it.
+ * 
+ * Agentflow places a title from the top of its frame, so it takes
+ * `top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is
+ * ignored with one warning, and the title stays where it is when the key
+ * is unset. `auto` tries `top-left`, `top-center` and then `top-right`,
+ * and keeps the first where no edge runs through the title; it never
+ * goes to the bottom. Text output keeps the title on the border and
+ * reads no position.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 useWidth?: number
 /**
  * Margin top for the text over the diagram
@@ -1240,6 +1206,21 @@ useMaxWidth?: boolean
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
+ * Where the title of each namespace sits in its frame (D899).
+ * 
+ * Precedence, strongest first: this key when set, then the top-level
+ * `groupTitlePosition` when set, then unset: the title is where the
+ * layout engine puts it. A class diagram has no position of its own per group.
+ * 
+ * `auto` lets Mermaid find the place: it tries `top-left`,
+ * `top-center`, `top-right` and then `bottom-center`, and keeps the
+ * first where no relationship runs through the title. No box or group
+ * changes size, and the diagram is laid out at most four times. See
+ * `flowchart.groupTitlePosition`.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
+/**
  * Margin top for the text over the diagram
  */
 titleTopMargin?: number
@@ -1337,6 +1318,23 @@ minNodeWidth?: number
  * 
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
+/**
+ * Where the title of each composite state sits in its frame (D899).
+ * 
+ * Precedence, strongest first: this key when set, then the top-level
+ * `groupTitlePosition` when set, then unset: the title is where the
+ * layout engine puts it.
+ * 
+ * State places a title from the top of its frame, so it takes
+ * `top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is
+ * ignored with one warning, and the title stays where it is when the key
+ * is unset. `auto` tries `top-left`, `top-center` and then `top-right`,
+ * and keeps the first where no edge runs through the title; it never
+ * goes to the bottom. Text output keeps the title on the border and
+ * reads no position.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 /**
  * Margin top for the text over the diagram
  */
@@ -1446,6 +1444,21 @@ fill?: string
  * Font size (expressed as an integer representing a number of pixels)
  */
 fontSize?: number
+/**
+ * Where the title of each group sits in its frame (D899).
+ * 
+ * Precedence, strongest first: this key when set, then the top-level
+ * `groupTitlePosition` when set, then unset: the title is where the
+ * layout engine puts it. An ER diagram has no position of its own per group.
+ * 
+ * `auto` lets Mermaid find the place: it tries `top-left`,
+ * `top-center`, `top-right` and then `bottom-center`, and keeps the
+ * first where no relationship runs through the title. No box or group
+ * changes size, and the diagram is laid out at most four times. See
+ * `flowchart.groupTitlePosition`.
+ * 
+ */
+groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 }
 /**
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
@@ -1972,7 +1985,7 @@ valueFontSize?: number
 labelFontSize?: number
 /**
  * The d3-format specifier values are printed with (`,`, `$0,0`, `.1%`, `$,.2f`, …), with
- * v12's `$` cases.
+ * `$0,0` and `$<specifier>` currency prefixes.
  * 
  */
 valueFormat?: string
@@ -2956,7 +2969,7 @@ diagramPadding?: number
  * A, U, B. This buys per-instance variety at the cost of the stability `role` has:
  * inserting an element shifts the colour of every later element of its own kind, and
  * inserting an actor shifts the use cases too. Only the colour themes
- * (`redux-color`, `redux-dark-color`) carry a palette, so on every other theme the
+ * (`default`, `dark`, `redux-color`, `redux-dark-color`) carry a palette, so on every other theme the
  * two settings render identically.
  * 
  * `classDef` and `style` keep overriding both, whichever is set.

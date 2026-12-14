@@ -61,7 +61,7 @@ const SOURCE = [
 ].join('\n');
 
 const THEMED = {
-  theme: 'default',
+  theme: 'classic',
   themeVariables: { textColor: '#123456' },
 };
 

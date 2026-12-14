@@ -52,6 +52,14 @@ const CHARS = [
   '\u0001', // control: zero width
   '😀', // astral: a surrogate pair
   '👩\u200d💻',
+  '🇸🇪', // emoji sequences (D895): a flag, half of one, a keycap, a skin tone
+  '🇳',
+  '1️⃣',
+  '👋🏽',
+  '👋🏻', // D901: the first skin tone, a keycap mark alone, a symbol made an emoji, a lone tone
+  '\u20e3',
+  '❤️‍🔥',
+  '🏽',
   '𠀋', // astral CJK
   '\ufdd0', // the inline-box placeholder, plain text without boxes
   '\u00a0', // white space other than the space: no-break, ideographic, form feed
@@ -102,6 +110,9 @@ const withBreaks = (rnd: () => number): string => {
 };
 const GENERATORS = [sentence, sentence, spaced, withBreaks, withBreaks, () => '', () => ' \t '];
 
+// Trebuchet MS and Verdana have no built-in table (D895): the table measurer measures them with
+// the sans table, and `fontTables` below gives `verdana` a table of its own, as an integrator
+// passing mermaid/fonts/verdana.json would.
 const FONTS: FontKey[] = [
   { family: 'Arial', size: 10, weight: 400 },
   { family: '"trebuchet ms", verdana, arial, sans-serif', size: 14, weight: 400 },
@@ -271,7 +282,10 @@ describe('label layout against the layout before (b14915334)', () => {
 // keywords, `layoutLabel` renamed `oldLayoutLabel`, a loop variable renamed for lint, a table
 // measurer `table` made from the built-in rows, and `referenceLayoutLabel` at the end, which
 // lays out with this copy of the table measurer in place of the current one. Other table
-// measurers (font tables, D645) keep their own slice, as label layout used it then.
+// measurers (font tables, D645) keep their own slice, as label layout used it then. Since
+// emoji sequences measure as one glyph (mermaid-v13#1690, D895, D901), the copy's table measurer
+// finds them with a pattern of its own (`RE_GLYPH`), not with the current measurer's rules, and
+// `split` cuts between the glyphs that pattern finds.
 
 interface Face {
   regular: Uint16Array;
@@ -283,7 +297,9 @@ interface Face {
   vertical: readonly [number, number, number];
 }
 
-const FALLBACK = 'arial';
+const FALLBACK = 'arimo';
+/** Names with Arimo's advances, measured with its row (D895). */
+const SANS_ALIASES: ReadonlySet<string> = new Set(['arial', 'liberation sans', 'helvetica']);
 /**
  * Names measured with the Courier New row (D644): Courier, the generic monospace families, and
  * the monospace fonts whose advance is within 1% of Courier New's 600/1000 em, as read from
@@ -301,8 +317,6 @@ const ALIASES: ReadonlySet<string> = new Set([
   'monaco',
   'pt mono',
 ]);
-// Table index of a code point: printable ASCII, then Latin-1 from U+00A0.
-const LATIN1_AT = 0x7f - 0x20;
 
 function unpack(packed: string): Uint16Array {
   const out = new Uint16Array(packed.length / 2);
@@ -331,8 +345,12 @@ function toFace([ascent, descent, lineGap, regular, bold]: Row): Face {
 /** A face's row as in `FACES`: ascent, descent, line gap, regular and bold advances. */
 type Row = readonly [number, number, number, string, string];
 
-/** The built-in row for a family name, through the monospace aliases (D644). */
-const builtInRow = (name: string): Row | undefined => FACES[ALIASES.has(name) ? MONO_FACE : name];
+/** The built-in row for a family name, through the aliases (D644, D895). */
+const builtInRow = (name: string): Row | undefined =>
+  FACES[ALIASES.has(name) ? MONO_FACE : SANS_ALIASES.has(name) ? FALLBACK : name];
+
+// Table index of a code point: printable ASCII, then Latin-1 from U+00A0.
+const LATIN1_AT = 0x7f - 0x20;
 
 function isWide(c: number): boolean {
   return (
@@ -361,9 +379,64 @@ function isZeroWidth(c: number): boolean {
   );
 }
 
+// Added (mermaid-v13#1690, D895, D901): the glyphs that measure as one, written apart from the
+// current measurer. An emoji is a pictograph (U+1F000–1FFFF, not half a flag or a skin tone) or a
+// symbol (U+2100–2BFF); a skin tone right after it and a U+FE0F join it, and a ZWJ joins the next
+// emoji to it.
+const EMOJI = '[\u{1F000}-\u{1F1E5}\u{1F200}-\u{1F3FA}\u{1F400}-\u{1FFFF}\u2100-\u2BFF]';
+const WITH = '[\u{1F3FB}-\u{1F3FF}]?\uFE0F?';
+const RE_GLYPH = new RegExp(
+  `[\u{1F1E6}-\u{1F1FF}]{2}|[0-9#*]\uFE0F?\u20E3|${EMOJI}${WITH}(?:\u200D${EMOJI}${WITH})*`,
+  'uy'
+);
+// What joins any glyph: zero width characters and tags (U+E0000–E0FFF).
+const joins = (cp: number): boolean => (cp > 0xffff ? cp >> 12 === 0xe0 : isZeroWidth(cp));
+
+/** The advance units of the code unit `c` in `table` (`other` where it has none), on its own. */
+function unitAdvance(c: number, mono: boolean, table: Uint16Array, other: number): number {
+  if (isZeroWidth(c)) return 0;
+  if (isWide(c)) return mono ? 1200 : 1000;
+  if (mono) return 600;
+  if (c < ASCII_MAX) return table[c - 0x20] ?? other;
+  if (c <= LATIN1_MAX) return table[c - 0xa0 + LATIN1_AT] ?? other;
+  return other;
+}
+
+/**
+ * The advance units of a glyph `RE_GLYPH` found: one em, except a symbol nothing makes an emoji
+ * (no U+FE0F or skin tone right after it), which measures as itself.
+ */
+function glyphUnits(glyph: string, mono: boolean, table: Uint16Array, other: number): number {
+  const first = glyph.codePointAt(0) as number;
+  const next = glyph.codePointAt(1) ?? 0;
+  const asEmoji =
+    first > 0xffff || first < 0x80 || next === 0xfe0f || (next >= 0x1f3fb && next <= 0x1f3ff);
+  return asEmoji ? (mono ? 1200 : 1000) : unitAdvance(first, mono, table, other);
+}
+
+/**
+ * The glyphs of `text`, each with what joins it: a glyph `RE_GLYPH` finds, else a code point. Changed
+ * from the copy (mermaid-v13#1690): wrapping cuts between these.
+ */
+function glyphs(text: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < text.length; ) {
+    RE_GLYPH.lastIndex = i;
+    const m = RE_GLYPH.exec(text);
+    let end = m ? i + m[0].length : i + ((text.codePointAt(i) as number) > 0xffff ? 2 : 1);
+    for (let cp = 0; end < text.length && joins((cp = text.codePointAt(end) as number)); )
+      end += cp > 0xffff ? 2 : 1;
+    out.push(text.slice(i, end));
+    i = end;
+  }
+  return out;
+}
+
 /**
  * The width of `text[from, to)` in face `f`: `(units * size) / 1000`, where `units` sums integer
- * advances, so label layout can measure a slice of a label without slicing it.
+ * advances, so label layout can measure a slice of a label without slicing it. Changed from the
+ * copy (mermaid-v13#1690, D895, D901): it measures the slice cut out, an emoji sequence as one
+ * glyph, and a tag as nothing.
  */
 function tableWidth(
   f: Face,
@@ -378,19 +451,21 @@ function tableWidth(
   const bold = (style & Style.Bold) !== 0 || font.weight >= 600;
   const table = bold ? f.bold : f.regular;
   const other = bold ? f.boldDefault : f.regularDefault;
+  const part = text.slice(from, to);
   let units = 0;
-  for (let i = from; i < to; i++) {
-    const c = text.charCodeAt(i);
-    if (c >= SPACE && c < ASCII_MAX) {
-      units += mono ? 600 : (table[c - SPACE] ?? other);
+  for (let i = 0; i < part.length; ) {
+    RE_GLYPH.lastIndex = i;
+    const m = RE_GLYPH.exec(part);
+    if (m) {
+      units += glyphUnits(m[0], mono, table, other);
+      i += m[0].length;
       continue;
     }
-    if (isZeroWidth(c)) continue;
-    if (isWide(c)) units += mono ? 1200 : 1000;
-    else if (mono) units += 600;
-    else if (c < ASCII_MAX) units += table[c - 0x20] ?? other;
-    else if (c <= LATIN1_MAX) units += table[c - 0xa0 + LATIN1_AT] ?? other;
-    else units += other;
+    const c = part.charCodeAt(i);
+    const tag = (part.codePointAt(i) as number) >> 12 === 0xe0;
+    if (c >= SPACE && c < ASCII_MAX) units += mono ? 600 : (table[c - SPACE] ?? other);
+    else if (!tag) units += unitAdvance(c, mono, table, other);
+    i += tag ? 2 : 1;
   }
   return (units * size) / 1000;
 }
@@ -475,8 +550,11 @@ const CLOSE =
   '、。，．：；！？）］｝」』】〕〉》〙〗ー…‥・ゝゞぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ,.:;!?)\\]}';
 const OPEN = '（［｛「『【〔〈《〘〖([{';
 const HINT = '\\u200b\\u00ad';
+// Changed on purpose with the measurement (D901): a CJK character, and closing punctuation after
+// it, keeps the zero-width variation selectors and combining marks after it, so 〽️ is one piece.
+const MARKS = '\\ufe00-\\ufe0f\\u0300-\\u036f';
 const RE_PIECE = new RegExp(
-  `\\s*(?:[${OPEN}]*[${CJK}][${CLOSE}]*|[^\\s${CJK}${HINT}]+[${HINT}]*[${CLOSE}]*|[${HINT}]+)\\s*|\\s+`,
+  `\\s*(?:[${OPEN}]*[${CJK}][${MARKS}]*(?:[${CLOSE}][${MARKS}]*)*|[^\\s${CJK}${HINT}]+[${HINT}]*[${CLOSE}]*|[${HINT}]+)\\s*|\\s+`,
   'g'
 );
 
@@ -968,9 +1046,10 @@ function split(
   let chunk = '';
   let chunkWidth = 0;
   let prev = '';
-  for (const ch of part) {
+  // Changed from the copy (mermaid-v13#1690, D895): split between glyphs, not code points.
+  for (const ch of glyphs(part)) {
     const w = charWidth(ch, style);
-    const joined = chunk === '' || prev === ZWJ || w === 0 || ch.trim() === '';
+    const joined = chunk === '' || prev.endsWith(ZWJ) || w === 0 || ch.trim() === '';
     if (!joined && chunkWidth + w > max) {
       out.push([{ text: chunk, style }]);
       chunk = '';

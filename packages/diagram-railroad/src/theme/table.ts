@@ -54,6 +54,7 @@ export const theme: DiagramThemeTable = {
     classic: { dark: DARK },
     // v12's redux and neo light themes have no `secondBkg`: default's literal.
     redux: { rules: { railroadTerminalFill: '#ffffde' }, dark: DARK },
+    indigo: { fallback: 'redux' },
     neo: { fallback: 'redux' },
   },
 };

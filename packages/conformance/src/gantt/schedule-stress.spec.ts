@@ -10,7 +10,7 @@ import { linearRatio } from '../linear-time.ts';
 
 /**
  * R-SEC-5 stress for the schedule and layout (spec #293 T3): cost grows linearly with the
- * excluded span, the length of an `after` chain, forward references (eleven passes) and the
+ * excluded span, the length of an `after` chain, forward references and the
  * days an exclude walk draws. Shape copied from `conformance/src/gantt/stress.spec.ts`: n and
  * 8n units; linear is ~8x, quadratic ~64x, and the bar is 24x, on this thread's CPU time.
  *
@@ -20,7 +20,7 @@ import { linearRatio } from '../linear-time.ts';
  */
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 /** A chart written as gantt text, parsed by the v13 parser. */
@@ -92,7 +92,7 @@ const SHAPES: [string, (n: number) => Chart][] = [
     },
   ],
   [
-    'forward references (eleven passes)',
+    'forward references',
     (n) => {
       const f = fixture();
       for (let i = n - 1; i >= 1; i--) f.addTask(`t${i}`, `t${i},after t${i - 1},1d`);

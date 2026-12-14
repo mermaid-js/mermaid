@@ -74,7 +74,11 @@ describe('structure', () => {
 
   it('writes no element ids but the a11y title and description', async () => {
     const svg = (await api.render('m-7', 'quadrantChart\naccTitle: T\naccDescr: D\n' + CHART)).svg;
-    expect([...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1])).toEqual(['m-7-title', 'm-7-desc']);
+    expect([...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1])).toEqual([
+      'm-7',
+      'm-7-title',
+      'm-7-desc',
+    ]);
     expect(svg).toContain('aria-labelledby="m-7-title"');
     expect(svg).toContain('aria-describedby="m-7-desc"');
   });
@@ -471,7 +475,7 @@ describe('axis label wrapping (D809)', () => {
         };
       },
     };
-    await unwrapped.registerExternalDiagrams([stripWrap]);
+    await unwrapped.registerPlugins([stripWrap]);
 
     for (const src of [
       CHART,
@@ -650,7 +654,7 @@ describe('colours', () => {
 
   it('paints points with quadrantPointFill, textColor by default (D231)', async () => {
     const lit = async (vars: string): Promise<string> =>
-      render('A: [0.5, 0.5]', `  theme: default${vars}`, literal);
+      render('A: [0.5, 0.5]', `  theme: classic${vars}`, literal);
     const circle = (svg: string): string => /<circle[^>]*>/.exec(svg)?.[0] ?? '';
     const plain = await lit('');
     expect(circle(plain)).toContain('fill="#333333"');
@@ -690,7 +694,7 @@ describe('colours', () => {
   });
 
   it('draws every family plain: no gradient, shadow or palette (D227)', async () => {
-    for (const theme of ['default', 'redux', 'redux-color', 'neo', 'neo-dark']) {
+    for (const theme of ['classic', 'redux', 'redux-color', 'neo', 'neo-dark', 'default', 'dark']) {
       const svg = await render(CHART, `  theme: ${theme}`);
       expect(svg, theme).not.toMatch(/url\(#|filter=|<defs|data-color-id|<linearGradient/);
     }

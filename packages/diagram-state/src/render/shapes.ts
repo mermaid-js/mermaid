@@ -3,6 +3,7 @@
 // colour and stroke comes from the caller's paint, so the theme decides them (D152). Each goes
 // through `w.outline` (D302): states and notes as `node`, the pseudo-states as `mark`.
 import type { Attrs, SvgWriter } from '@mermaid-js/core/svg';
+import { drawPoly } from '@mermaid-js/shared/shapes/kit';
 import type { StateMetrics, StateNodeView } from '../layout/index.ts';
 
 // v12's state corner radius: `.statediagram-state rect.basic { rx: 5px }` wins over the shape's
@@ -23,6 +24,8 @@ export interface ShapePaint {
   readonly ring: Attrs['stroke'];
   /** A described state's divider line; its stroke also fills the end state's dot. */
   readonly line: Attrs;
+  /** How far the choice diamond's tips are rounded off (`stateChoiceRadius`); 0 is sharp. */
+  readonly choiceRadius: number;
 }
 
 /** Draws a node's shape (not its labels) centred on (0, 0). */
@@ -63,7 +66,7 @@ export function drawShape(w: SvgWriter, view: StateNodeView, paint: ShapePaint):
       return;
     case 'choice': {
       const s = width / 2;
-      w.outline('mark', 'polygon', { points: [0, -s, s, 0, 0, s, -s, 0], ...paint.shape });
+      drawPoly(w, 'mark', [0, -s, s, 0, 0, s, -s, 0], paint.choiceRadius, paint.shape);
       return;
     }
     case 'fork':

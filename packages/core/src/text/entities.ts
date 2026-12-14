@@ -117,13 +117,25 @@ const numeric = (code: number): string =>
     code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) ? code : 0xfffd
   );
 
+function decode(text: string, xml: boolean): string {
+  return text.replace(/&[#\w]+;?/g, (all) => {
+    const entity = entityAt(all, 0, xml);
+    return entity ? entity[0] + all.slice(entity[1]) : all;
+  });
+}
+
 /**
  * `text` with every character reference decoded, for text that is drawn without `layoutLabel`.
  * A reference `entityAt` does not know stays as written.
  */
 export function decodeEntities(text: string): string {
-  return text.replace(/&[#\w]+;?/g, (all) => {
-    const entity = entityAt(all, 0);
-    return entity ? entity[0] + all.slice(entity[1]) : all;
-  });
+  return decode(text, false);
+}
+
+/**
+ * `text` with semicolon-terminated (XML) character references decoded, preserving URL query
+ * parameters whose names start with legacy HTML entities (such as `&region=` or `&copy=`).
+ */
+export function decodeXmlEntities(text: string): string {
+  return decode(text, true);
 }

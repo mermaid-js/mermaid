@@ -50,7 +50,7 @@ function recorder(into: Seen): ExtensionPlugin {
   };
 }
 
-const FAMILIES = ['default', 'redux-color', 'neo', 'neo-dark'] as const;
+const FAMILIES = ['classic', 'redux-color', 'neo', 'neo-dark'] as const;
 const hooked: Seen = {};
 let recorded: Mermaid;
 // No hooks: the pipeline writes through the streaming writer.
@@ -84,7 +84,7 @@ const families: Case[] = [];
 
 beforeAll(async () => {
   recorded = deterministicApi();
-  await recorded.registerExternalDiagrams([recorder(hooked)]);
+  await recorded.registerPlugins([recorder(hooked)]);
   streaming = deterministicApi();
   const dir = 'e2e/diagrams/quadrant-chart';
   for await (const item of corpusFromDir(`${REPO_ROOT}/${dir}`, dir)) {
@@ -262,7 +262,7 @@ describe('quadrant render: security and ids', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await renderForTest(source, 'mermaid-1')).svg);
     const b = ids((await renderForTest(source, 'mermaid-2')).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 });

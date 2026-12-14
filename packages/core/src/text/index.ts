@@ -1,11 +1,11 @@
 /**
  * Label layout and text measurers (DESIGN §5).
  */
-export { Style, SMALLER } from './measurer.ts';
+export { Style, SMALLER, markMonotone, isMonotoneMeasurer } from './measurer.ts';
 export type { FontKey, Measurer, StyleBits, VerticalMetrics } from './measurer.ts';
 export { DEFAULT_FONT_FAMILY, familyNames, fontSizePx, resolveFontFamily } from './fonts.ts';
 export { tableMeasurer } from './table.ts';
-export type { FontTable, TableMeasurerOptions } from './font-tables.ts';
+export type { FontRange, FontTable, TableMeasurerOptions } from './font-tables.ts';
 // `emphasisAt` and `markdownLines`: how a label's emphasis marks and markdown lines are read,
 // for an extension that lays labels out itself (D695) and must read them as core does.
 export { emphasisAt, layoutLabel, markdownLines } from './label.ts';
@@ -23,6 +23,7 @@ export type { LabelConfig, LabelSource, LabelSourceOptions } from './label-sourc
 export { decodeEntities, entityAt } from './entities.ts';
 export { inlineSpans } from './inline.ts';
 export type {
+  ImageLabelConfig,
   InlinePairProvider,
   InlinePatternProvider,
   InlineProvider,
@@ -31,5 +32,13 @@ export type {
   LabelBoxer,
   LabelBoxes,
   LabelRequest,
+  LinkLabelConfig,
 } from './inline.ts';
-export type { InlineBox, LabelBox, LabelBoxSpan, LabelSpan, SvgFragment } from '../svg/writer.ts';
+export type {
+  InlineBox,
+  LabelBox,
+  LabelBoxSpan,
+  LabelLink,
+  LabelSpan,
+  SvgFragment,
+} from '../svg/writer.ts';

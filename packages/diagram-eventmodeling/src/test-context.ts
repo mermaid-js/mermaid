@@ -2,7 +2,7 @@
  * The render context the event modeling layout tests lay out with (the conformance layout specs
  * and the package's unit specs): a theme, the table measurer (or another), and an
  * `eventmodeling` config section. The theme has event modeling's own table (`theme/table.ts`,
- * #606); the layout reads only `fontFamily` and `fontSize`.
+ * #606); the layout reads `fontFamily`, `fontSize` and the table's radii and text settings.
  */
 import { tableMeasurer, type Measurer } from '@mermaid-js/core/text';
 import type { Theme, ThemeName } from '@mermaid-js/core/theme';

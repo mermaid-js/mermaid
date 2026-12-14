@@ -1,4 +1,5 @@
 import type { DiagramThemeTable } from '@mermaid-js/core/theme';
+import { slotTint } from '@mermaid-js/shared/theme/tint';
 import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
 
 /** Commit and tag label sizes: 10px in every v12 theme (D267). */
@@ -86,6 +87,19 @@ export const theme: DiagramThemeTable = {
       tokens: REDUX,
       values: { commitLineColor: '#BDBCCC', gitCherryPickInk: '#ffffff' },
       dark: DARK_INK,
+    },
+    // D909: the first branch, the tag outline and the cherry-pick body in the line ink and the
+    // texts in the text ink, where redux draws them in `nodeBorder`; the label box of a branch
+    // in a border palette slot is that slot's tint behind its outline.
+    indigo: {
+      fallback: 'redux',
+      rules: {
+        gitInk: 'lineColor',
+        gitTextInk: 'textColor',
+        ...Object.fromEntries(
+          Array.from({ length: 7 }, (_, i) => [`gitBranchLabelBkg${i + 1}`, slotTint(i + 1)])
+        ),
+      },
     },
     // v12 `theme: neo` (D266): classic geometry with the node colours on the first branch, the
     // labels and the bullet insides (v12 `NEO_COLOR_GEN_THEMES`).

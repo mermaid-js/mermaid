@@ -8,6 +8,7 @@ const PORT = 9611;
 
 interface Reply {
   status: number;
+  contentType: string | undefined;
   body: string;
 }
 
@@ -21,7 +22,9 @@ function call(
       let body = '';
       res.setEncoding('utf8');
       res.on('data', (chunk: string) => (body += chunk));
-      res.on('end', () => resolve({ status: res.statusCode ?? 0, body }));
+      res.on('end', () =>
+        resolve({ status: res.statusCode ?? 0, contentType: res.headers['content-type'], body })
+      );
     });
     req.on('error', reject);
     req.end();
@@ -83,7 +86,7 @@ describe('startServer', () => {
   });
 
   it('dispatches extra routes by prefix and method', async () => {
-    expect(await call('/extra/a/b')).toEqual({ status: 200, body: 'extra /extra/a/b' });
+    expect(await call('/extra/a/b')).toMatchObject({ status: 200, body: 'extra /extra/a/b' });
     // Another method falls through to the static server, which has no such file.
     expect((await call('/extra/a/b', { method: 'DELETE' })).status).not.toBe(200);
   });
@@ -102,6 +105,32 @@ describe('startServer', () => {
   }, 30_000);
 
   it('turns a route that throws into a 500', async () => {
-    expect(await call('/fails')).toEqual({ status: 500, body: 'boom' });
+    expect(await call('/fails')).toMatchObject({ status: 500, body: 'boom' });
+  });
+
+  it('serves /fonts/arimo.css and both Arimo and Noto Sans SC font files', async () => {
+    const css = await call('/fonts/arimo.css');
+    expect(css.status).toBe(200);
+    expect(css.contentType).toContain('text/css');
+    expect(css.body).toContain("font-family: 'Arimo'");
+    expect(css.body).toContain('font-weight: 400');
+    expect(css.body).toContain('font-weight: 700');
+    expect(css.body).not.toContain('font-weight: 500');
+    expect(css.body).not.toContain('font-weight: 600');
+    expect(css.body).toContain('font-style: normal');
+    expect(css.body).toContain('font-style: italic');
+    expect(css.body).not.toContain('url(./files/');
+    expect(css.body).toContain('url(/fonts/arimo-latin-400-normal.woff2)');
+
+    const arimo = await call('/fonts/arimo-latin-400-normal.woff2');
+    expect(arimo.status).toBe(200);
+    expect(arimo.contentType).toBe('font/woff2');
+
+    const noto = await call('/fonts/noto-sans-sc-latin-400-normal.woff2');
+    expect(noto.status).toBe(200);
+    expect(noto.contentType).toBe('font/woff2');
+
+    expect((await call('/fonts/missing.woff2')).status).toBe(404);
+    expect((await call('/fonts/..%2fpackage.json')).status).toBe(404);
   });
 });

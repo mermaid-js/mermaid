@@ -6,7 +6,7 @@ import { ishikawaLabelOverlaps, ishikawaLayoutViolations } from './invariants.ts
 import { layoutIshikawa } from './layout.ts';
 import { FIXTURES, fixture, roundMeasurer } from './mmd.fixtures.ts';
 
-const THEMES = ['default', 'neo', 'redux-dark'];
+const THEMES = ['classic', 'neo', 'redux-dark'];
 const themes = new Map<string, Theme>();
 beforeAll(async () => {
   for (const t of THEMES)
@@ -28,7 +28,7 @@ describe('ishikawa layout invariants on the e2e fixtures', () => {
 describe('ishikawa label overlaps (reported, not asserted)', () => {
   const overlapsOf = (path: string): string[] => {
     const { model, config } = fixture(path);
-    const theme = themes.get('default')!;
+    const theme = themes.get('classic')!;
     return ishikawaLabelOverlaps(
       layoutIshikawa(model, ishikawaTestContext(theme, config, [], roundMeasurer))
     );

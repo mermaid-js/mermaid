@@ -45,7 +45,7 @@ beforeAll(async () => {
     );
     const config = resolveConfig(CORE_DEFAULTS, {}, pre.frontMatter?.config, directives);
     const name =
-      typeof config.theme === 'string' && isThemeName(config.theme) ? config.theme : 'default';
+      typeof config.theme === 'string' && isThemeName(config.theme) ? config.theme : 'classic';
     let theme = themes.get(name);
     if (!theme) themes.set(name, (theme = createTheme(await loadTheme(name))));
     fixtures.push({ id: item.id, model: parse.model, config, theme });

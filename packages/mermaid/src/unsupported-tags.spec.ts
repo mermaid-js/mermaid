@@ -1,5 +1,7 @@
 // A tag labels do not draw is drawn as written text, in SVG and in text output, in every diagram
-// type and mode (R-TEXT-3, #1440, #1368). Nothing is dropped, so no render warns about tags.
+// type and mode (R-TEXT-3, #1440, #1368). SVG output without an HTML labels plugin emits one
+// HTML_NOT_RENDERED warning for known HTML-only tags and <img> (when imageLabels is false), while
+// staying silent on generic type parameters and tag-shaped non-HTML text (#1719).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Warning } from './index.ts';
@@ -41,20 +43,22 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
     );
     for (const part of ['<img', "'/> Logo 2"]) expect(out.text).toContain(part);
     noElement(out.svg, 'img');
-    expect(out.warned).toEqual([]);
+    expect(out.warned).toEqual(['HTML_NOT_RENDERED']);
   });
 
-  it('draws <a> as written, with its text (#354)', async () => {
+  it('draws <a> as SVG inline links in SVG and as plain text with ASCII_DROPPED in text output (#354, #9154)', async () => {
     const out = await draw('flowchart/nightly-check/html-dropped-links.mmd');
     const labels = out.labels.join('|').replace(/\s+/g, '');
-    expect(labels).toContain(
-      '<ahref=https://trello.com/c/m0kNPToP/173-investment-process>Source</a>'
-    );
-    expect(labels).toContain('Companies</a>(generatedorprepopulated)');
-    for (const part of ['<a href=https://trello.com', 'Source</a>', 'Companies</a>'])
-      expect(out.text).toContain(part);
-    // The one link is the one `click` makes.
-    expect(out.svg.match(/<a\b[^>]*>/g)).toEqual(['<a href="aaa.com">']);
+    expect(labels).toContain('Source');
+    expect(labels).toContain('ListsofCompanies(generatedorprepopulated)');
+    expect(labels).not.toContain('<a');
+    for (const part of ['Source', 'Companies', 'contact list']) expect(out.text).toContain(part);
+    expect(out.text).not.toContain('<a href');
+    expect(out.svg).toContain('href="https://trello.com/c/m0kNPToP/173-investment-process"');
+    expect(out.svg).toContain('href="https://drive.google.com/drive/folders/x"');
+    expect(out.svg).toContain('href="https://trello.com/b/Aw8jXEx0"');
+    expect(out.svg).toContain('href="https://docs.google.com/document/d/1UqG"');
+    expect(out.svg).toContain('<a href="aaa.com">');
     expect(out.warned).toEqual([]);
   });
 
@@ -70,7 +74,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
     for (const part of ['<script>alert(4', ')</script>', 'alert(3)', '</SCRIPT>'])
       expect(out.text).toContain(part);
     noElement(out.svg, 'script', 'style');
-    expect(out.warned).toEqual([]);
+    expect(out.warned).toEqual(['HTML_NOT_RENDERED']);
   });
 
   it('keeps what follows a <script> or <style> with no end tag, and the tag', async () => {
@@ -82,7 +86,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
     ]);
     for (const part of ['before <script>', '<script> c', ')</script> z'])
       expect(out.text).toContain(part);
-    expect(out.warned).toEqual([]);
+    expect(out.warned).toEqual(['HTML_NOT_RENDERED']);
   });
 
   it('draws <span> with attributes as written, in a plain and a markdown string', async () => {
@@ -98,7 +102,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
     for (const part of ["onclick='alert(1)", "'>click</span>", '>red</span> text'])
       expect(out.text).toContain(part);
     noElement(out.svg, 'span');
-    expect(out.warned).toEqual([]);
+    expect(out.warned).toEqual(['HTML_NOT_RENDERED']);
   });
 
   it('draws <span> in a title, a railroad special and a mindmap icon text', async () => {
@@ -110,7 +114,7 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
     const icon = await svgOf('mindmap/nightly-check/html-dropped-icon-text.mmd');
     expect(drawn(icon.svg).join('|')).toContain('<span>fa</span> fa-book');
     for (const { warnings } of [title, icon]) expect(html(warnings)).toEqual([]);
-    expect(railroad.warned).toEqual([]);
+    expect(railroad.warned).toEqual(['HTML_NOT_RENDERED']);
   });
 
   it('draws a class member whose generic type is named Style or Script as written (D619)', async () => {

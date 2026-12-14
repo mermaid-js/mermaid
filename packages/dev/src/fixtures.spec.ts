@@ -63,20 +63,23 @@ describe('visual baseline fixtures (R-TEST-5)', () => {
 
   it('have one fixture per M1 theme that sets that theme', () => {
     expect(M1_THEMES).toEqual([
+      'default',
+      'dark',
       'redux-color',
       'redux',
       'redux-dark',
       'redux-dark-color',
-      'default',
-      'dark',
+      'classic',
+      'classic-dark',
       'forest',
       'neutral',
       'base',
       'neo',
       'neo-dark',
     ]);
-    // The redux-color, redux-dark and redux-dark-color fixtures come with #89.
-    const pending = new Set(['redux-color', 'redux-dark', 'redux-dark-color']);
+    // The redux-color, redux-dark and redux-dark-color fixtures come with #89. `default` has
+    // none of its own: every fixture that sets no theme shows it (D909).
+    const pending = new Set(['default', 'redux-color', 'redux-dark', 'redux-dark-color']);
     for (const theme of M1_THEMES.filter((t) => !pending.has(t))) {
       const f = fixtures.find((x) => x.path === `themes/${theme}.mmd`);
       expect(f?.source).toMatch(new RegExp(`theme: ${theme}\\n`));

@@ -11,4 +11,4 @@ if (outDir === undefined) {
   process.stderr.write('Usage: release:preview <outDir>\n');
   process.exit(2);
 }
-for (const dir of previewDirectories(ROOT, resolve(outDir))) process.stdout.write(`${dir}\n`);
+for (const dir of await previewDirectories(ROOT, resolve(outDir))) process.stdout.write(`${dir}\n`);

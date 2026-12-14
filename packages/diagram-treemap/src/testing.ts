@@ -25,6 +25,7 @@ export type * from './parser/ast.ts';
 export type { TreemapParseOptions, TreemapParseResult } from './parser/index.ts';
 export { treemapValueFormat } from './format/index.ts';
 export { layoutTreemap } from './layout/index.ts';
+export { TREEMAP_METRICS } from './layout/metrics.ts';
 export type * from './layout/types.ts';
 export type { TreemapLayoutContext } from './layout/index.ts';
 export type { TreemapClass, TreemapModel, TreemapNode } from './model.ts';

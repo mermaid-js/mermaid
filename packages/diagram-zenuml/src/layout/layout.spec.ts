@@ -260,7 +260,7 @@ describe('layoutZenuml', () => {
       @Database DB
       User->DB: query`;
     const redux = await runLayout(src, { theme: 'redux-color' });
-    const classic = await runLayout(src, { theme: 'default' });
+    const classic = await runLayout(src, { theme: 'classic' });
     expect(redux.violations).toEqual([]);
     expect(classic.violations).toEqual([]);
     expect(redux.layout.participants[0]!.glyphBand).toBe(44);

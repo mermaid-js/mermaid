@@ -147,6 +147,15 @@ export class DevFileExplorer extends LitElement {
         </sl-button>
         <sl-button
           size="small"
+          data-action="temp-diagram"
+          @click=${() =>
+            this.dispatchEvent(new CustomEvent('open-temp', { bubbles: true, composed: true }))}
+        >
+          <sl-icon slot="prefix" name="code-square"></sl-icon>
+          Temp diagram
+        </sl-button>
+        <sl-button
+          size="small"
           variant="primary"
           @click=${() => {
             this.newName = '';

@@ -13,11 +13,11 @@
  * has to match the differences found exactly: none unlisted, none stale.
  */
 import { describe, expect, it } from 'vitest';
-import { THEME_NAMES, createTheme, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
 import { usecase } from '@mermaid-js/diagram-usecase';
 import { usecasePaletteSlots } from '@mermaid-js/diagram-usecase/testing';
 import { hex } from '../hex.ts';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * What v12 12.2.0 paints for usecase: role colours, slot rules and the variables read, from its
@@ -624,8 +624,8 @@ const DIFFERENCES: Readonly<Record<string, string>> = {
   'base/usecaseBoundaryBorder': BASE_BORDER,
   'neo-dark/usecaseBoundaryBorder': NEO_DARK_CLUSTER,
   'redux-color/usecaseBoundaryBkg': D474_GREYS,
-  'default/actorText': ACTOR_TEXT,
-  'dark/actorText': ACTOR_TEXT,
+  'classic/actorText': ACTOR_TEXT,
+  'classic-dark/actorText': ACTOR_TEXT,
   'forest/actorText': ACTOR_TEXT,
   'neutral/actorText': ACTOR_TEXT,
 };
@@ -634,7 +634,7 @@ describe('usecase role colours against v12 12.2.0 (spec #517 T4, D474)', () => {
   it('differs from what v12 computes only where DIFFERENCES says so, in all eleven themes', async () => {
     const found: string[] = [];
     const detail: string[] = [];
-    for (const name of THEME_NAMES) {
+    for (const name of V12_THEME_NAMES) {
       const old = v12Usecase(name).roles;
       const now = await v13Roles(name);
       for (const key of Object.keys(old)) {
@@ -669,7 +669,7 @@ describe('usecase role colours against v12 12.2.0 (spec #517 T4, D474)', () => {
   });
 
   it('lets an author’s role colour win, as in v12', async () => {
-    for (const name of ['default', 'redux-color', 'neo-dark']) {
+    for (const name of ['classic', 'redux-color', 'neo-dark']) {
       const author = { usecaseActorBkg: '#123456', usecaseIncludeLine: '#654321' };
       const old = v12Usecase(name, { themeVariables: author }).roles;
       const now = await v13Roles(name, author);
@@ -680,12 +680,12 @@ describe('usecase role colours against v12 12.2.0 (spec #517 T4, D474)', () => {
 
   it('follows an author’s palette in any theme, where v12 kept the theme’s (D474)', async () => {
     const author = { borderColorArray: ['#ff0000', '#00ff00'], bkgColorArray: ['#ffeeee'] };
-    const now = await v13Roles('default', author);
+    const now = await v13Roles('classic', author);
     // Slot 5 is past a two-colour palette's end: `currentColor` (the contract's rule).
     expect(now.usecaseBorder).toBe('#00ff00');
     expect(now.usecaseBkg).toBeUndefined();
-    const old = v12Usecase('default', { themeVariables: author }).roles;
-    expect(old.usecaseBorder).toBe(hex(v12Usecase('default').vars.nodeBorder));
+    const old = v12Usecase('classic', { themeVariables: author }).roles;
+    expect(old.usecaseBorder).toBe(hex(v12Usecase('classic').vars.nodeBorder));
   });
 });
 
@@ -723,7 +723,7 @@ describe('usecase palette slots against v12 12.2.0 (theming.md, v12 styles.ts:75
   );
 
   it('stamps no slot without a palette, as v12 in the nine other themes', async () => {
-    for (const name of THEME_NAMES.filter((t) => !t.endsWith('-color'))) {
+    for (const name of V12_THEME_NAMES.filter((t) => !t.endsWith('-color'))) {
       expect(usecasePaletteSlots(await v13Theme(name))(0), name).toBeUndefined();
       expect(Object.keys(v12Usecase(name).boundaries), name).toHaveLength(0);
     }

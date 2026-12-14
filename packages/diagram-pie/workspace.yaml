@@ -32,7 +32,24 @@ release:
 # dynamicReads: names the sources build at run time, which the usedBy scan for literals
 # can't see; someThemes / authorOnly: table rows that may resolve to `currentColor` (#374).
 theme:
-  # `paints` in render/paint.ts reads the slot colours `pie${slot + 1}`.
+  # D909: each slot's own outline, which only the `indigo` family sets; the renderer draws `pieStrokeColor` on a slice and the fill on a legend swatch where a theme gives none.
+  someThemes:
+    [
+      'pieEmptyStrokeColor',
+      'pieStroke1',
+      'pieStroke2',
+      'pieStroke3',
+      'pieStroke4',
+      'pieStroke5',
+      'pieStroke6',
+      'pieStroke7',
+      'pieStroke8',
+      'pieStroke9',
+      'pieStroke10',
+      'pieStroke11',
+      'pieStroke12',
+    ]
+  # `paints` in render/paint.ts reads the slot colours `pie${slot + 1}` and, where a theme sets them, the slot outlines `pieStroke${slot + 1}`.
   dynamicReads:
     [
       'pie1',
@@ -47,4 +64,16 @@ theme:
       'pie10',
       'pie11',
       'pie12',
+      'pieStroke1',
+      'pieStroke2',
+      'pieStroke3',
+      'pieStroke4',
+      'pieStroke5',
+      'pieStroke6',
+      'pieStroke7',
+      'pieStroke8',
+      'pieStroke9',
+      'pieStroke10',
+      'pieStroke11',
+      'pieStroke12',
     ]

@@ -51,6 +51,11 @@ const FIXTURES: [string, string][] = [
   ['blank lines with spaces', "  \n\n \t\n---\ntitle: it's (open\n---\nflowchart LR\n  A --> B\n"],
   ['indented fences', "  ---\n  title: it's (open\n  ---\nflowchart LR\n  A --> B\n"],
   ['indented crlf', "\r\n  ---\r\n  title: it's\r\n  ---\r\nflowchart LR\r\n  A --> B\r\n"],
+  // A fence directly after the opening one is the YAML's document marker (D894).
+  ['marker', "---\n---\ntitle: it's (open\n---\nflowchart LR\n  A --> B\n"],
+  ['marker crlf', "---\r\n---\r\ntitle: it's\r\n---\r\nflowchart LR\r\n  A --> B\r\n"],
+  ['marker indented', "  ---\n  ---\n  title: it's (open\n  ---\nflowchart LR\n  A --> B\n"],
+  ['marker after a blank line', "\n---\n---\ntitle: it's (open\n---\nflowchart LR\n  A --> B\n"],
 ];
 
 const blank = (src: string, end: number) => src.slice(0, end).replace(/[^\n]/g, ' ');
@@ -81,6 +86,18 @@ describe.each(HIGHLIGHTERS)('%s front matter', (_name, highlight) => {
     expect(cats[src.indexOf('#')]).toBe('Comment');
     expect(cats.slice(20, 23)).toEqual(['Meta', 'Meta', 'Meta']);
     expect(cats[src.indexOf('flowchart')]).toBe('Keyword');
+  });
+
+  it('reads a fence directly after the opening one as a marker, not as the closing fence (D894)', () => {
+    const src = '---\n---\ntitle: x\n---\nflowchart LR\n';
+    const cats = highlight(src);
+    expect(cats.slice(4, 7)).toEqual(['Meta', 'Meta', 'Meta']);
+    expect(cats.slice(8, 13)).toEqual(Array(5).fill('Variable'));
+    expect(cats.slice(17, 20)).toEqual(['Meta', 'Meta', 'Meta']);
+    expect(cats[src.indexOf('flowchart')]).toBe('Keyword');
+    // Only the line after the opener: a fence after a YAML line closes.
+    const later = '---\na: 1\n---\nflowchart LR\n';
+    expect(highlight(later)[later.indexOf('flowchart')]).toBe('Keyword');
   });
 
   it('reads `---` only on the first line as an opening fence', () => {

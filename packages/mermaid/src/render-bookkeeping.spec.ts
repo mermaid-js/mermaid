@@ -6,12 +6,15 @@
 import { describe, expect, it } from 'vitest';
 import { MermaidError } from '@mermaid-js/core';
 import type { SvgWriter } from '@mermaid-js/core/svg';
-import { Analyser } from './analyser.ts';
-import { SiteConfigs, snapshot } from './config-snapshot.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
-import { addDiscovered } from './discovery.ts';
+import {
+  addDiscovered,
+  Analyser,
+  DETECTORS,
+  Registry,
+  SiteConfigs,
+  snapshot,
+} from '@mermaid-js/mermaid-base/internal';
 import { createMermaid, type LazyDiagram } from './index.ts';
-import { Registry } from './registry.ts';
 
 const FLOW = 'flowchart LR\n  A --> B\n';
 
@@ -124,11 +127,11 @@ describe('render bookkeeping', () => {
     expect(m.renderSync(FLOW).svg).not.toContain('flowchartTitleText');
   });
 
-  it('draws a tag labels do not draw as text, with no warning (#1440)', async () => {
+  it('draws a tag labels do not draw as text, with one HTML_NOT_RENDERED warning (#1440, #1719)', async () => {
     const m = await ready();
     expect(m.renderSync('flowchart LR\n A["<b>x</b>"]').warnings).toEqual([]);
     const r = m.renderSync('flowchart LR\n A["<div>x</div>"]');
-    expect(r.warnings).toEqual([]);
+    expect(r.warnings.map((w) => w.code)).toEqual(['HTML_NOT_RENDERED']);
     expect(r.svg).toContain('&lt;div&gt;x&lt;/div&gt;');
   });
 

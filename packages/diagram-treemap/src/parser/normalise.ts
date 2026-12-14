@@ -37,9 +37,11 @@ export interface ClassDefRead {
 }
 
 /** `%`, `/` and `@` percent-encoded, so a name path reads back one way. */
-const escapeName = idEscaper('%/@');
+const escapeNameSlow = idEscaper('%/@');
+const escapeName = (name: string): string =>
+  name.includes('%') || name.includes('/') || name.includes('@') ? escapeNameSlow(name) : name;
 
-/** Mutable while the tree is built; frozen into a {@link TreemapNode}. */
+/** Mutable while the tree is built; frozen in place into a {@link TreemapNode} when full. */
 interface Building {
   type: TreemapNode['type'];
   name: string;
@@ -62,8 +64,10 @@ export function buildTree(rows: readonly TreemapRowNode[]): Building[] {
   for (const row of rows) {
     while (stack.length > 0 && (stack[stack.length - 1]?.indent ?? 0) >= row.indent) stack.pop();
     const parent = stack[stack.length - 1];
-    const path = parent ? `${parent.path}/${escapeName(row.name)}` : escapeName(row.name);
-    const n = (paths.get(path) ?? 0) + 1;
+    const escaped = escapeName(row.name);
+    const path = parent ? `${parent.path}/${escaped}` : escaped;
+    const prev = paths.get(path);
+    const n = prev === undefined ? 1 : prev + 1;
     paths.set(path, n);
     const astId = n === 1 ? `node:${path}` : `node:${path}@${n}`;
     row.id = astId;
@@ -84,22 +88,15 @@ export function buildTree(rows: readonly TreemapRowNode[]): Building[] {
   return roots;
 }
 
-function freeze(node: Building): TreemapNode {
-  const out: { -readonly [K in keyof TreemapNode]: TreemapNode[K] } = {
-    type: node.type,
-    name: node.name,
-    depth: node.depth,
-    children: Object.freeze(node.children.map(freeze)),
-    astId: node.astId,
-  };
-  if (node.markdown) out.markdown = true;
-  if (node.value !== undefined) out.value = node.value;
-  if (node.classSelector !== undefined) out.classSelector = node.classSelector;
-  return Object.freeze(out);
+function freezeInPlace(node: Building): TreemapNode {
+  for (const child of node.children) freezeInPlace(child);
+  Object.freeze(node.children);
+  return Object.freeze(node);
 }
 
 /** v12's class map: every `classDef` in source order, a repeat appending to the first. */
-function classes(defs: readonly ClassDefRead[]): TreemapClass[] {
+function classes(defs: readonly ClassDefRead[], freeze: boolean): TreemapClass[] {
+  if (defs.length === 0) return [];
   const byName = new Map<
     string,
     { name: string; styles: string[]; textStyles: string[]; astId: AstId }
@@ -113,22 +110,24 @@ function classes(defs: readonly ClassDefRead[]): TreemapClass[] {
     c.styles.push(...styles);
     c.textStyles.push(...textStyles);
   }
-  return [...byName.values()].map((c) =>
-    Object.freeze({
-      ...c,
-      styles: Object.freeze(c.styles),
-      textStyles: Object.freeze(c.textStyles),
-    })
-  );
+  const out = [...byName.values()];
+  if (!freeze) return out;
+  return out.map((c) => {
+    Object.freeze(c.styles);
+    Object.freeze(c.textStyles);
+    return Object.freeze(c);
+  });
 }
 
 const show = (n: number): string => (Number.isNaN(n) ? 'not a number' : String(n));
 
 /** D402: one warning per parse, at the first such value, the others related. */
 function invalidValues(rows: readonly TreemapRowNode[], diagnostics: Diagnostics): void {
-  const bad = rows.filter(
-    (r): r is TreemapLeafNode => r.type === 'Leaf' && !isPlainNumber(r.valueText)
-  );
+  let bad: TreemapLeafNode[] | undefined;
+  for (const r of rows) {
+    if (r.type === 'Leaf' && !isPlainNumber(r.valueText)) (bad ??= []).push(r);
+  }
+  if (!bad) return;
   const [first, ...rest] = bad;
   if (!first) return;
   const listed = bad.slice(0, 5).map((r) => `\`${r.valueText}\` (read as ${show(r.value)})`);
@@ -148,21 +147,22 @@ function invalidValues(rows: readonly TreemapRowNode[], diagnostics: Diagnostics
 /** The model of a parse. */
 export function normalise(
   parts: TreemapParts,
-  diagnostics: Diagnostics
+  diagnostics: Diagnostics,
+  freeze = true
 ): Omit<TreemapModel, 'warnings'> {
-  const roots = buildTree(parts.rows).map(freeze);
+  const built = buildTree(parts.rows);
+  const roots: readonly TreemapNode[] = freeze ? Object.freeze(built.map(freezeInPlace)) : built;
+  const cls = classes(parts.classDefs, freeze);
   invalidValues(parts.rows, diagnostics);
-  const model: { -readonly [K in keyof TreemapModel]?: TreemapModel[K] } = {
-    roots: Object.freeze(roots),
-    classes: Object.freeze(classes(parts.classDefs)),
+  const title = parts.title !== '' ? parts.title : parts.frontMatterTitle || undefined;
+  return {
+    roots,
+    classes: freeze ? Object.freeze(cls) : cls,
     accTitle: parts.accTitle,
     accDescr: parts.accDescr,
+    ...(title !== undefined ? { title } : {}),
+    ...(parts.title !== '' && parts.titleAstId !== undefined
+      ? { titleAstId: parts.titleAstId }
+      : {}),
   };
-  if (parts.title !== '') {
-    model.title = parts.title;
-    if (parts.titleAstId !== undefined) model.titleAstId = parts.titleAstId;
-  } else if (parts.frontMatterTitle !== undefined && parts.frontMatterTitle !== '') {
-    model.title = parts.frontMatterTitle;
-  }
-  return model as Omit<TreemapModel, 'warnings'>;
 }

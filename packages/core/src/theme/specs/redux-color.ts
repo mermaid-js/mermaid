@@ -1,8 +1,9 @@
 /**
- * `redux-color`: the default theme (D151), from v12 `theme-redux-color.js` at 12.2.0. It is
- * `redux` plus the per-subgraph palettes and the Tailwind-300 `cScale`. Every colour the
- * flowchart reads matches `redux`, because v12 12.2.0 pins them the same way in both themes
- * (`primaryBorderColor` from `#28253D`, `clusterBkg`, `clusterBorder`).
+ * `redux-color`: v12 `theme-redux-color.js` at 12.2.0, and what the default theme, `default`, is
+ * built from (D909; it was the default itself under D151). It is `redux` plus the per-subgraph
+ * palettes and the Tailwind-300 `cScale`. Every colour the flowchart reads matches `redux`,
+ * because v12 12.2.0 pins them the same way in both themes (`primaryBorderColor` from `#28253D`,
+ * `clusterBkg`, `clusterBorder`).
  */
 import type { ThemeSpec } from '../spec.ts';
 import {

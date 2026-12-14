@@ -3,13 +3,13 @@ e2e/diagrams/usecase/baseline/config/rotate.mmd 1 f6d860b8f1286f12
 e2e/diagrams/usecase/baseline/edge-labels/tags-in-container.mmd 1 73b105d607495aaf
 e2e/diagrams/usecase/baseline/edge-labels/tags-line-color.mmd 1 000dc43142e10ec1
 e2e/diagrams/usecase/baseline/edge-labels/tags.mmd 1 71f341459407b7a4
-e2e/diagrams/usecase/baseline/handdrawn/default.mmd 6 374fd861e1e3f465
+e2e/diagrams/usecase/baseline/handdrawn/default.mmd 6 1f465dcf1708010d
 e2e/diagrams/usecase/baseline/handdrawn/neo-dark.mmd 6 f85a01455351203c
 e2e/diagrams/usecase/baseline/handdrawn/neo.mmd 6 128cc96b8ca63c16
 e2e/diagrams/usecase/baseline/handdrawn/redux.mmd 6 fba4855f8b69fcbf
 e2e/diagrams/usecase/baseline/text/entity-names.mmd 1 7a201da1df752e1f
-e2e/diagrams/usecase/baseline/themes/default-primary-override.mmd 1 029f2384e7771ca5
-e2e/diagrams/usecase/baseline/themes/default.mmd 6 2305ca097d2ee31d
+e2e/diagrams/usecase/baseline/themes/classic.mmd 6 809720346aaf4229
+e2e/diagrams/usecase/baseline/themes/default-primary-override.mmd 1 43361b224524bd31
 e2e/diagrams/usecase/baseline/themes/neo-dark.mmd 6 f9cf82022e2a43bd
 e2e/diagrams/usecase/baseline/themes/neo.mmd 6 a8cceba8cd72745d
 e2e/diagrams/usecase/baseline/themes/redux-color.mmd 6 3c6238ed4f44f84b
@@ -54,7 +54,7 @@ e2e/diagrams/usecase/pr-check/palette-rotation-redux-color-theme.mmd 5 77657787d
 e2e/diagrams/usecase/pr-check/palette-rotation-redux-dark-color-theme.mmd 5 9fc2c5d60031a0c1
 e2e/diagrams/usecase/pr-check/small-representative-visual-snapshot.mmd 10 6647e85bdbb271f6
 e2e/diagrams/usecase/pr-check/themed-elements-base-theme.mmd 5 806ee406e5240346
-e2e/diagrams/usecase/pr-check/themed-elements-dark-theme.mmd 5 c986d2755082e5a2
-e2e/diagrams/usecase/pr-check/themed-elements-default-theme.mmd 5 7e1337c98f09ef4c
+e2e/diagrams/usecase/pr-check/themed-elements-dark-theme.mmd 5 b5ee49c850995649
+e2e/diagrams/usecase/pr-check/themed-elements-default-theme.mmd 5 e9da6b82db3c2bc2
 e2e/diagrams/usecase/pr-check/themed-elements-forest-theme.mmd 5 bfe3d44e8607c0ce
 e2e/diagrams/usecase/pr-check/themed-elements-neutral-theme.mmd 5 dec0cb6813467efe

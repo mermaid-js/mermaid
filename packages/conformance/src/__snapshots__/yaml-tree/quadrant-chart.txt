@@ -11,12 +11,12 @@ e2e/diagrams/quadrant-chart/baseline/points/styles.mmd 1 9cb9acd03332bf5f
 e2e/diagrams/quadrant-chart/baseline/text/entity-names.mmd 1 5f85e5ca97a9b961
 e2e/diagrams/quadrant-chart/baseline/text/front-matter-title.mmd 1 ebc256e8a3b7bd1b
 e2e/diagrams/quadrant-chart/baseline/text/labels.mmd 1 b939369c5a364423
-e2e/diagrams/quadrant-chart/baseline/themes/default.mmd 1 e717c5903a62066d
+e2e/diagrams/quadrant-chart/baseline/themes/classic.mmd 1 49ffd76eec98da36
 e2e/diagrams/quadrant-chart/baseline/themes/neo-dark.mmd 1 ace1e7eb1d88e646
 e2e/diagrams/quadrant-chart/baseline/themes/neo.mmd 1 75b275d985bb3604
 e2e/diagrams/quadrant-chart/baseline/themes/redux-color.mmd 1 9dd8b70ed74efc1b
 e2e/diagrams/quadrant-chart/baseline/themes/redux.mmd 1 0d92b8ebb92062ac
-e2e/diagrams/quadrant-chart/nightly-check/default-theme-base-colour-overrides.mmd 1 8c84547e458860a3
+e2e/diagrams/quadrant-chart/nightly-check/default-theme-base-colour-overrides.mmd 1 af5ea89852aa827c
 e2e/diagrams/quadrant-chart/nightly-check/label-syntax-compat.mmd 1 d4254118026123bb
 e2e/diagrams/quadrant-chart/nightly-check/label-syntax.mmd 1 8a015886174c3855
 e2e/diagrams/quadrant-chart/nightly-check/quadrant1-fill-only.mmd 1 c12383f8c16a95f1

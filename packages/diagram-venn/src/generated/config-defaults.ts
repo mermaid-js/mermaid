@@ -5,7 +5,7 @@ import type { VennDiagramConfig } from '@mermaid-js/core/config';
 /** Defaults of the `venn` config section. */
 export const vennConfigDefaults: VennDiagramConfig = {
   "useMaxWidth": true,
-  "theme": "redux-color",
+  "theme": "default",
   "width": 800,
   "height": 450,
   "padding": 15,

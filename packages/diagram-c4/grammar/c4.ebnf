@@ -158,12 +158,13 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 
 @grammar
 
-diagram = header nl statements EOF ;
+diagram = [ nl ] header nl statements EOF ;
 (** `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`: the header, on the
 first line. Every header takes every element.
 
 A C4 diagram is a header, a line break, then its statements: one or more, each on a line of its
-own. *)
+own. Only an empty `%%` comment leaves a line break before the header: every other comment line
+is removed before lexing. *)
 header = C4_CONTEXT | C4_CONTAINER | C4_COMPONENT | C4_DYNAMIC | C4_DEPLOYMENT ;
 (** Line breaks: a `%%` comment may come before each. *)
 nl = [ COMMENT ] NEWLINE { COMMENT NEWLINE } ;

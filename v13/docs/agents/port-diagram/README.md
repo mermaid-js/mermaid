@@ -8,7 +8,7 @@ Implementing a whole spec with one agent per ticket? Also read [orchestration.md
 
 | Need | Where |
 | --- | --- |
-| Requirements, design, decisions | `v13/docs/{REQUIREMENTS,DESIGN,DECISIONS}.md`. Cite R-ids and D-ids. |
+| Requirements, design, decisions | `v13/docs/{REQUIREMENTS,DESIGN,DECISIONS}.md`, and `v13/docs/decisions/D<n>.md` for decisions after D632. Cite R-ids and D-ids. |
 | v12 source (deleted from the branch) | `git show fa796a943:packages/mermaid/src/diagrams/<type>/…`: the jison grammar, the DB, the renderer and the specs |
 | v12's results (the **capture**, D863) | `packages/conformance/captured/v12/<type>.jsonl`: v12's answer for every item of the type's corpus, one line per item (format in `src/capture/format.ts`). Specs read it with `loadCapture(type)` and never load v12. After adding or changing a fixture or corpus string, run `pnpm capture:v12 <type>` in `packages/conformance` and commit the file; `src/capture/captured.spec.ts` fails until you do. Say in the PR why capture lines changed. |
 | v12 at runtime (the **oracle**) | the `mermaid-v12` dev dependency in `packages/conformance`, loaded only by the capture command and by the commands in `src/cli/` that a person runs by hand (QA's `oracle` run over an outside folder, `fuzz:railroad` with another seed). `src/oracle.ts` stubs DOMPurify so it parses in Node. No spec loads it (`src/capture/no-live-v12.spec.ts`): a spec reads the capture, and a kind the capture lacks is added to the command, not called from the spec. |
@@ -51,7 +51,7 @@ Each step is one ticket. Every ticket tests through the public seam, `createMerm
 
 Also read [pitfalls.md](pitfalls.md): what went wrong in the flowchart port, as rules per ticket.
 
-- **Escalate decisions.** Anything that contradicts DESIGN, REQUIREMENTS or a D-id, or changes a v12 default or v12 semantics, stops and goes to the maintainer as a question. Implement the documented behaviour meanwhile. Record each answer as a D-id row in DECISIONS.md.
+- **Escalate decisions.** Anything that contradicts DESIGN, REQUIREMENTS or a D-id, or changes a v12 default or v12 semantics, stops and goes to the maintainer as a question. Implement the documented behaviour meanwhile. Record each answer as a new decision file, `v13/docs/decisions/D<n>.md` (D636). DECISIONS.md is closed and gets no new rows.
 - **The oracle decides syntax.** Its answers reach the specs through the capture. When a v12 spec and the oracle disagree, the oracle wins and the spec gets a skip with a reason. Fix the parser, not the spec.
 - **No theme names, no look.** A diagram package never checks a theme name or `look`; every family difference is a theme variable (D152, [theming.md](theming.md)).
 - **Isolation.** A diagram package imports only from `@mermaid-js/core` subpaths. It never imports another diagram package.
