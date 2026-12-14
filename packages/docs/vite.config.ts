@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import Components from 'unplugin-vue-components/vite';
 import Icons from 'unplugin-icons/vite';
+import { FileSystemIconLoader } from 'unplugin-icons/loaders';
 import Unocss from 'unocss/vite';
 import { presetAttributify, presetIcons, presetUno } from 'unocss';
 import { resolve } from 'pathe';
@@ -90,6 +91,10 @@ export default defineConfig({
     }) as Plugin,
     Icons({
       compiler: 'vue3',
+      customCollections: {
+        brand: FileSystemIconLoader('./.vitepress/icons/brand'),
+        'logos-mono': monochromeLogo,
+      },
     }) as Plugin,
     // @ts-ignore This package has an incorrect exports.
     Unocss({
@@ -174,4 +179,14 @@ function mdiClassesInSources(): string[] {
     (file) => fs.readFileSync(path.join(__dirname, file), 'utf8').match(/\bmdi-[a-z0-9-]+/g) ?? []
   );
   return [...new Set(names)];
+}
+
+function monochromeLogo(name: string): string | undefined {
+  const set = JSON.parse(
+    fs.readFileSync(path.join(__dirname, 'node_modules/@iconify-json/logos/icons.json'), 'utf8')
+  ) as { width: number; height: number; icons: Record<string, { body: string; width?: number; height?: number }> };
+  const icon = set.icons[name];
+  if (!icon) return undefined;
+  const body = icon.body.replace(/fill="#[0-9a-f]{6}"/g, 'fill="currentColor"');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${icon.width ?? set.width} ${icon.height ?? set.height}">${body}</svg>`;
 }

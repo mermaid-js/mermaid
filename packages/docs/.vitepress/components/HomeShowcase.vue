@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useData } from 'vitepress';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { BRAND_LOGOS, renderBrandSvg } from '../brandLogos.js';
+import { BRAND_LOGOS } from '../brandLogos.js';
 import { highlightMermaidLive } from '../liveCodeHighlight.js';
 import { withSiteBase } from '../theme/siteBase.js';
 import { usePlayground } from '../playground.js';
@@ -699,7 +699,7 @@ onBeforeUnmount(() => {
           class="hs-v2-cell"
         >
           <span class="hs-v2-well">
-            <span class="hs-v2-icon" v-html="renderBrandSvg(brand, 'eco')" />
+            <span class="hs-v2-icon"><component :is="brand.icon" aria-hidden="true" /></span>
           </span>
           <span class="hs-v2-meta">
             <span class="hs-v2-name">{{ brand.name }}</span>

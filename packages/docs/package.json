@@ -37,6 +37,7 @@
   "devDependencies": {
     "@iconify-json/carbon": "^1.2.24",
     "@iconify-json/fa6-solid": "^1.2.4",
+    "@iconify-json/logos": "^1.2.21",
     "@iconify-json/material-symbols": "^1.2.87",
     "@iconify-json/mdi": "^1.2.3",
     "@unocss/reset": "^66.5.12",
