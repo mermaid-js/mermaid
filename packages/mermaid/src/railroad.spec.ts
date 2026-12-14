@@ -51,7 +51,8 @@ describe('railroad diagrams through the public API (#615)', () => {
   );
 
   it('renders through mermaid/slim, byte for byte as mermaid does, in every notation', async () => {
-    const slim = createSlim({ diagrams: [railroad] });
+    const slim = createSlim();
+    await slim.registerPlugins([railroad]);
     for (const [, text] of NOTATIONS) {
       expect((await slim.render('r2', text)).svg).toBe(
         (await createMermaid().render('r2', text)).svg

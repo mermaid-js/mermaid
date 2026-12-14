@@ -178,7 +178,8 @@ describe('class diagrams through the public API (#157)', () => {
   });
 
   it('renders through mermaid/slim with the class plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [classDiagram] });
+    const slim = createSlim();
+    await slim.registerPlugins([classDiagram]);
     expect((await slim.render('c', V1)).svg).toBe((await createMermaid().render('c', V1)).svg);
   });
 });

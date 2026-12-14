@@ -46,7 +46,8 @@ describe('cynefin diagrams through the public API (#469)', () => {
   });
 
   it('renders through mermaid/slim with the plugin passed in, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [cynefin] });
+    const slim = createSlim();
+    await slim.registerPlugins([cynefin]);
     expect((await slim.render('c6', TEXT)).svg).toBe(
       (await createMermaid().render('c6', TEXT)).svg
     );

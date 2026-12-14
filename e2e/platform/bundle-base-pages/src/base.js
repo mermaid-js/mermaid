@@ -1,15 +1,14 @@
-// The @mermaid-js/mermaid-base tier page (spec #1704, D910): one diagram passed as a lazy loader
-// to createMermaid({ diagrams }). Every diagram is drawn only when the test calls
+// The @mermaid-js/mermaid-base tier page (spec #1704, D910, D925): one diagram registered lazily
+// through `mermaid.registerPlugins()`. Every diagram is drawn only when the test calls
 // `window.renderDiagram(id, source)`, so the test sees which chunks each render loads.
-import { createMermaid } from '@mermaid-js/mermaid-base';
+import mermaid from '@mermaid-js/mermaid-base';
 
-const mermaid = createMermaid({
-  diagrams: {
-    flowchart: () => import('@mermaid-js/diagram-flowchart'),
-  },
-});
+const ready = mermaid.registerPlugins([
+  { id: 'flowchart', loader: () => import('@mermaid-js/diagram-flowchart') },
+]);
 
 window.renderDiagram = async (id, source) => {
+  await ready;
   try {
     const result = await mermaid.render(`d-${id}`, source);
     const holder = document.createElement('div');
@@ -22,4 +21,6 @@ window.renderDiagram = async (id, source) => {
   }
 };
 
-document.getElementById('status').textContent = 'ready';
+ready.then(() => {
+  document.getElementById('status').textContent = 'ready';
+});

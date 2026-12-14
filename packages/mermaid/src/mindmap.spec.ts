@@ -103,7 +103,8 @@ describe('mindmaps through the public API (#390)', () => {
   });
 
   it('renders through mermaid/slim with the mindmap plugin', async () => {
-    const slim = createSlim({ diagrams: [mindmap] });
+    const slim = createSlim();
+    await slim.registerPlugins([mindmap]);
     const r = await slim.render('m1', TEXT);
     expect(r.diagramType).toBe('mindmap');
     expect(r.svg).toBe((await createMermaid().render('m1', TEXT)).svg);
