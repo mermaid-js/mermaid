@@ -1,3 +1,5 @@
+import { boxOwnership } from '@mermaid-js/shared/ascii/styles';
+import { ownLabel } from './labels.ts';
 import type { TextRenderContext } from '@mermaid-js/core';
 // Draws the block text grid (D449): composite frames outermost first with their label on the
 // top border (`┌─ Group ─┐`), leaf boxes in their shape's text form, block arrows as boxes with
@@ -23,11 +25,18 @@ import {
 } from '@mermaid-js/core/ascii';
 import { boxForm, drawLineCells, tee, trimmed } from '@mermaid-js/shared/ascii';
 import type { AstId } from '@mermaid-js/core/parser-kit';
-import type { InlineSpans } from '@mermaid-js/core/text';
+import type { InlineSpans, MeasuredLabel } from '@mermaid-js/core/text';
 import type { BlockLabelContext } from '../labels.ts';
 import type { BlockArrowType, BlockModel, BlockType } from '../model.ts';
 import type { ArrowSide } from '../shapes/block-arrow.ts';
-import { blockTextGrid, cut, textLabel, type BlockText, type TextBox } from './grid.ts';
+import {
+  type GridOptions,
+  blockTextGrid,
+  cut,
+  textLabel,
+  type BlockText,
+  type TextBox,
+} from './grid.ts';
 import { BLOCK_TEXT_METRICS, type TextSpacing } from './metrics.ts';
 import type { Point } from '../shapes/outline.ts';
 import { Board, route, Use, type EndSpec, type Route, type UseOf } from './route.ts';
@@ -110,6 +119,7 @@ function titleOf(r: CellRect, title: string): { x: number; width: number } | und
 }
 
 export interface BlockDrawOptions {
+  readonly styleOf?: GridOptions['styleOf'];
   readonly styleCells?: TextRenderContext['styleCells'];
   readonly glyphs: GlyphSet;
   readonly spacing: TextSpacing;
@@ -166,6 +176,7 @@ interface Routed {
 /** A frame, its title on the top border with a blank either side. */
 function drawFrame(sc: Scene, box: TextBox, i: number): void {
   const r = sc.rects[i]!;
+  boxOwnership(sc.canvas, box.style, r);
   drawBox(sc.canvas, sc.glyphs, r);
   const label = box.lines[0] ?? '';
   const title = titleOf(r, label);
@@ -175,6 +186,7 @@ function drawFrame(sc: Scene, box: TextBox, i: number): void {
   for (let x = title.x - 1; x <= title.x + title.width; x++) sc.marks[i]!.add(sc.board.at(x, r.y));
   sc.canvas.set(title.x - 1, r.y, ' ');
   drawText(sc.canvas, title.x, r.y, label);
+  ownLabel(sc.canvas, { x: title.x, y: r.y, width: title.width }, box.runs, box.style);
   sc.canvas.set(title.x + title.width, r.y, ' ');
 }
 
@@ -182,6 +194,7 @@ function drawFrame(sc: Scene, box: TextBox, i: number): void {
 function drawLeaf(sc: Scene, box: TextBox, i: number) {
   const r = sc.rects[i]!;
   const form = formOf(box, sc.glyphs);
+  boxOwnership(sc.canvas, box.style, r);
   drawBox(sc.canvas, sc.glyphs, r, form);
   sc.board.wall(r);
   // A line may leave a diamond or a hexagon at a side mark, the tee replacing it (as
@@ -190,9 +203,13 @@ function drawLeaf(sc: Scene, box: TextBox, i: number) {
     for (const p of markCells(r, form)) sc.marks[i]!.add(sc.board.at(p.x, p.y));
   const inner = r.width - 2;
   const top = r.y + 1 + Math.floor((r.height - 2 - box.lines.length) / 2);
-  box.lines.forEach((line, k) =>
-    drawText(sc.canvas, r.x + 1 + Math.floor((inner - cellWidth(line)) / 2), top + k, line)
-  );
+  box.lines.forEach((line, k) => {
+    const width = cellWidth(line);
+    const x = r.x + 1 + Math.floor((inner - width) / 2);
+    drawText(sc.canvas, x, top + k, line);
+    if (sc.canvas.ownership)
+      ownLabel(sc.canvas, { x, y: top + k, width }, box.runs?.slice(k, k + 1), box.style);
+  });
 }
 
 /** Routes every edge whose ends are drawn, in model order. */
@@ -321,7 +338,7 @@ class Labels {
           offer({ x, y, d: 1000 + Math.abs(y - m.y) + Math.abs(x + width / 2 - m.x) });
   }
 
-  place({ index: k, route: r }: Routed, text: string): void {
+  place({ index: k, route: r }: Routed, text: string, runs?: MeasuredLabel['lines']): void {
     const width = cellWidth(text);
     if (width === 0) return;
     const mid = (r.cells.length - 1) / 2;
@@ -341,6 +358,7 @@ class Labels {
       if (board.inside(j, at.y)) this.labelled[board.at(j, at.y)] = 1;
     }
     drawText(canvas, at.x, at.y, text);
+    ownLabel(canvas, { ...at, width }, runs);
   }
 }
 
@@ -362,6 +380,7 @@ export function drawBlock(model: BlockModel, options: BlockDrawOptions): BlockDr
   const grid = blockTextGrid(model, {
     spacing,
     mark,
+    styleOf: options.styleOf,
     ...(options.maxWidth !== undefined ? { maxWidth: options.maxWidth } : {}),
     ...(options.inline ? { inline: options.inline } : {}),
     ...(options.labels ? { labels: options.labels } : {}),
@@ -379,12 +398,13 @@ export function drawBlock(model: BlockModel, options: BlockDrawOptions): BlockDr
   // Pre-order: each frame before what is inside it.
   grid.boxes.forEach((box, i) => (box.frame ? drawFrame(sc, box, i) : drawLeaf(sc, box, i)));
   const { routed, forced } = routeEdges(sc, model);
+  if (sc.canvas.ownership) sc.canvas.ownership.owner = { role: 'connector' };
   for (const edge of routed) drawLine(sc, edge);
   const labels = new Labels(sc);
   for (const edge of routed) {
     if (edge.edge.label === '') continue;
-    const line = textLabel(edge.edge, options).lines.join(' ');
-    labels.place(edge, cut(line, M.labelCap, mark, true));
+    const label = textLabel(edge.edge, options);
+    labels.place(edge, cut(label.lines.join(' '), M.labelCap, mark, true), label.runs);
   }
 
   const { text, top, left } = trimmed(sc.canvas);

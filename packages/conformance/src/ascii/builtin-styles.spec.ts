@@ -33,3 +33,22 @@ it.each([
     expect(styled.text).toBe(plain.text);
   }
 });
+
+it.each([
+  ['c4/pr-check/update-element-style-colors.mmd', 'label', 'foreground', 'white'],
+  ['c4/pr-check/update-element-style-colors.mmd', 'fill', 'background', 'purple'],
+  ['c4/pr-check/update-element-style-colors.mmd', 'border', 'foreground', 'black'],
+  ['c4beta/pr-check/tag-styles.mmd', 'connector', 'foreground', '#c2410c'],
+  ['json/pr-check/fruits.mmd', 'border', 'foreground', '#ca8a04'],
+  ['railroad/nightly-check/ir-railroad-config.mmd', 'fill', 'background', '#E0F0FF'],
+  ['usecase/nightly-check/07-edge-styles-and-animation.mmd', 'connector', 'foreground', '#06c'],
+] as const)('maps author color in %s onto %s cells', async (file, role, channel, color) => {
+  const src = readFileSync(new URL('../../../../e2e/diagrams/' + file, import.meta.url), 'utf8');
+  const out = await createMermaid().render('drawing', src, { format: 'ascii', styled: true });
+  const runs = out.styledRows.flat();
+  expect(
+    runs.filter((run) => run.role === role).map((run) => run.style?.[channel]?.toLowerCase())
+  ).toContain(color.toLowerCase());
+  const droppedStyle = out.warnings.some((w) => 'feature' in w && w.feature === 'style');
+  expect(droppedStyle).toBe(file.startsWith('c4beta/') || file.startsWith('usecase/'));
+});
