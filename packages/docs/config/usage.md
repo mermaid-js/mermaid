@@ -132,6 +132,11 @@ const { svg, width, height, warnings } = await m.render('arch', 'flowchart TD\n 
 Pass `output: { cssVariables: false }` to `initialize()` when rasterizing outside a browser so colors emit as static hex/RGB instead of CSS Color 5 expressions.
 :::
 
+### Running in an Web Worker
+
+See [Web Workers & Timeouts](./web-worker.md) on how to render within a web worker,
+with a timeout to limit slow diagram and potential DoS (denial-of-service) attacks.
+
 ### Synchronous Hosts (`preload`, `prepare` & `renderSync`)
 
 | Method | When to use |
