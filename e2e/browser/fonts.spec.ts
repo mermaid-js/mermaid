@@ -8,11 +8,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { mermaidUrl } from '../helpers/util.ts';
 import { openHarness } from './page.ts';
 
-const ARIMO_FACES = [
+const FONT_FACES = [
   '16px Arimo',
   '700 16px Arimo',
   'italic 400 16px Arimo',
   'italic 700 16px Arimo',
+  '16px "Recursive Variable"',
+  '600 16px "Recursive Variable"',
 ] as const;
 
 interface PlatformFont {
@@ -40,30 +42,37 @@ async function platformFontsFor(page: Page, selector: string): Promise<PlatformF
 }
 
 /**
- * `document.fonts.check('16px Arimo')` is vacuously true when no Arimo `@font-face` exists,
- * so assert both `check()` and that loaded Arimo faces for 400/700 normal/italic are present.
+ * `document.fonts.check(...)` is vacuously true when no `@font-face` exists, so assert both
+ * `check()` and that loaded Arimo (400/700 normal/italic) and Recursive Variable faces are present.
  */
-async function assertArimoLoaded(page: Page): Promise<void> {
-  const { checks, loadedKeys } = await page.evaluate(
+async function assertFontsLoaded(page: Page): Promise<void> {
+  const { checks, arimoKeys, recursiveLoaded } = await page.evaluate(
     (faces) => {
-      const loaded = [...document.fonts]
-        .filter((f) => f.family.replace(/^["']|["']$/g, '') === 'Arimo' && f.status === 'loaded')
+      const strip = (s: string) => s.replace(/^["']|["']$/g, '');
+      const loaded = [...document.fonts].filter((f) => f.status === 'loaded');
+      const arimo = loaded
+        .filter((f) => strip(f.family) === 'Arimo')
         .map((f) => `${f.style}:${f.weight}`);
+      const recursive = loaded.some((f) => strip(f.family) === 'Recursive Variable');
       return {
         checks: faces.map((f) => document.fonts.check(f)),
-        loadedKeys: [...new Set(loaded)].sort(),
+        arimoKeys: [...new Set(arimo)].sort(),
+        recursiveLoaded: recursive,
       };
     },
-    [...ARIMO_FACES]
+    [...FONT_FACES]
   );
-  expect(checks).toEqual(ARIMO_FACES.map(() => true));
-  expect(loadedKeys).toEqual(['italic:400', 'italic:700', 'normal:400', 'normal:700']);
+  expect(checks).toEqual(FONT_FACES.map(() => true));
+  expect(arimoKeys).toEqual(['italic:400', 'italic:700', 'normal:400', 'normal:700']);
+  expect(recursiveLoaded).toBe(true);
 }
 
-test('Arimo is loaded before any fixture is photographed on e2e.html', async ({ page }) => {
+test('Arimo and Recursive Variable are loaded before any fixture is photographed on e2e.html', async ({
+  page,
+}) => {
   await page.goto(mermaidUrl('flowchart LR\n  A[Alpha] --> B[Beta]', {}, false));
   await page.waitForFunction(() => window.rendered === true);
-  await assertArimoLoaded(page);
+  await assertFontsLoaded(page);
 });
 
 /**
@@ -106,9 +115,11 @@ test('a rendered label in a redux theme draws in Recursive (D929)', async ({ pag
   await assertLabelDrawsIn(page, 'redux', 'Recursive Variable', /^Recursive /);
 });
 
-test('openHarness waits for Arimo before exposing window.v13', async ({ page }) => {
+test('openHarness waits for Arimo and Recursive Variable before exposing window.v13', async ({
+  page,
+}) => {
   await openHarness(page);
-  await assertArimoLoaded(page);
+  await assertFontsLoaded(page);
 });
 
 test('a font load failure records window.renderError and signals window.rendered', async ({

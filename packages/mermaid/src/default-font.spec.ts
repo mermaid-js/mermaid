@@ -1,7 +1,7 @@
 /**
  * The font stacks of the built-in themes through `createMermaid().render()` in plain Node: every
  * theme draws with `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` (D895), except the
- * four redux themes, which put Recursive first (mermaid-js/mermaid-v13#1725) and still measure
+ * four redux themes, which put Recursive first (D929, mermaid-js/mermaid#9230) and still measure
  * with the Arimo table unless the site passes Recursive's.
  */
 import { describe, expect, it } from 'vitest';
@@ -47,7 +47,7 @@ describe('the default font stack (D895)', () => {
   });
 });
 
-describe('the redux font stack (mermaid-js/mermaid-v13#1725)', () => {
+describe('the redux font stack (D929, mermaid-js/mermaid#9230)', () => {
   it('is Recursive, then the default stack', () => {
     expect(REDUX_FONT_FAMILY).toBe(REDUX_STACK);
   });
@@ -61,7 +61,7 @@ describe('the redux font stack (mermaid-js/mermaid-v13#1725)', () => {
   });
 });
 
-describe('measuring the redux themes in Node (mermaid-js/mermaid-v13#1725)', () => {
+describe('measuring the redux themes in Node (D929, mermaid-js/mermaid#9230)', () => {
   // One word per label, so a wider font makes a wider node and never a wrapped one.
   const NODES = 'flowchart LR\n  a[Thequickbrownfoxjumps] --> b[Overthelazydog]';
   /** The width of the drawing: the viewBox's third number. */
