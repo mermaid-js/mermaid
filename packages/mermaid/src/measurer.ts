@@ -57,7 +57,35 @@ function cssFont(font: FontKey, style: StyleBits): string {
 
 interface FontEntry {
   readonly w: Map<string, number>;
+  svg?: Map<string, number>;
   m?: VerticalMetrics;
+}
+
+/** Browser-only capability. Diagram packages keep measuring through the injected port. */
+function svgTextWidth(text: string, css: string, caps?: 'all-small-caps'): number | undefined {
+  if (typeof document === 'undefined') {
+    return undefined;
+  }
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const label = document.createElementNS(ns, 'text');
+  if (typeof label.getBBox !== 'function') return undefined;
+  svg.style.cssText = 'position:absolute;left:-9999px;top:-9999px';
+  label.style.font = css;
+  label.style.fontVariantCaps = caps ?? 'normal';
+  label.textContent = text;
+  svg.appendChild(label);
+  const body = document.querySelector('body');
+  if (!body) return undefined;
+  body.appendChild(svg);
+  try {
+    const width = label.getBBox().width;
+    return Number.isFinite(width) && width > 0 ? width : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    svg.remove();
+  }
 }
 
 /**
@@ -136,6 +164,20 @@ export function canvasMeasurer(): Measurer | null {
         current = '';
       }
       return w;
+    },
+    svgWidth(text, font, caps) {
+      select(font, 0);
+      const key = (caps ?? 'normal') + '\0' + text;
+      const cached = lastEntry?.svg?.get(key);
+      if (cached !== undefined) return cached;
+      const width = svgTextWidth(text, lastCss, caps);
+      if (width !== undefined && isLoaded(text)) {
+        const entry = getEntry();
+        const map = (entry.svg ??= new Map());
+        if (map.size >= MAX_CACHED) map.clear();
+        map.set(key, width);
+      }
+      return width;
     },
     metrics(font) {
       select(font, 0);

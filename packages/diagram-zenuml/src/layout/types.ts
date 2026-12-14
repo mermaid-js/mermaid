@@ -117,6 +117,9 @@ export interface FragmentSectionLayout {
   readonly y: number;
   readonly label?: string;
   readonly labelBox?: MeasuredLabel;
+  readonly condition?: string;
+  readonly conditionWidth?: number;
+  readonly keywordWidth?: number;
   readonly labelX?: number;
   readonly labelY?: number;
 }
@@ -133,6 +136,7 @@ export interface FragmentLayout {
   readonly tabLabel: string;
   readonly tabBox: MeasuredLabel;
   readonly guardLabel?: string;
+  readonly guardKeywordWidth?: number;
   readonly guardCondition?: string;
   readonly guardKeyword?: string;
   readonly guardBox?: MeasuredLabel;

@@ -34,6 +34,8 @@ export interface VerticalMetrics {
 export interface Measurer {
   /** Advance width of `text` in px at `font.size`. */
   width(text: string, font: FontKey, style: StyleBits): number;
+  /** Optional native SVG measurement for ink-sensitive labels and synthetic small caps. */
+  svgWidth?(text: string, font: FontKey, caps?: 'all-small-caps'): number | undefined;
   metrics(font: FontKey): VerticalMetrics;
   /** Identifies the measurer in the determinism key (R-ARCH-6). */
   readonly id: string;

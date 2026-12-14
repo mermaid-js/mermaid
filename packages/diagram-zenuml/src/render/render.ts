@@ -17,7 +17,11 @@ import type { ZenumlModel } from '../model.ts';
 import { drawMessage } from './arrows.ts';
 import { renderCoreGroup } from './core-group.ts';
 import { renderCoreDivider } from './core-divider.ts';
-import { drawFragmentGuard, drawFragmentHeader } from './fragment-header.ts';
+import {
+  drawCoreFragmentSection,
+  drawFragmentGuard,
+  drawFragmentHeader,
+} from './fragment-header.ts';
 import type { MessageLayout } from '../layout/types.ts';
 import { paints, type ZenumlPaints } from './paint.ts';
 import { drawParticipantSymbol } from './symbols.ts';
@@ -153,23 +157,7 @@ function drawFragment(scene: Scene, f: FragmentLayout): void {
   for (const sec of f.sections) {
     const id = sec.ast ?? f.ast;
     w.open('g', { class: 'zenuml-fragment-section', 'data-id': id, 'data-ast': sec.ast });
-    w.leaf('line', {
-      class: 'zenuml-fragment-divider',
-      x1: f.rect.x,
-      y1: sec.y,
-      x2: f.rect.x + f.rect.width,
-      y2: sec.y,
-      stroke: paint.fragment.border,
-      'stroke-width': 1,
-      'stroke-dasharray': paint.dash.section,
-    });
-    if (sec.labelBox && sec.labelX !== undefined && sec.labelY !== undefined) {
-      w.label(sec.labelBox, sec.labelX, sec.labelY, {
-        class: 'zenuml-fragment-section-label',
-        'data-id': id,
-        fill: paint.fragment.text,
-      });
-    }
+    drawCoreFragmentSection(w, f, sec, paint);
     w.close();
   }
   w.close();

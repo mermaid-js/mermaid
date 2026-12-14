@@ -64,6 +64,11 @@ export function measureText(
   });
 }
 
+// ZenUML Core WidthProviderFunc.ts uses SVG glyph boxes for emoji and small caps.
+// A match requests the browser capability; it does not segment grapheme clusters.
+// eslint-disable-next-line no-misleading-character-class -- Individual variation selectors are intentional.
+const CORE_SVG_GLYPHS = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{200D}]/u;
+
 /**
  * Core has two width policies: unrounded for individual SVG labels, and rounded after
  * measuring a whole call when sizing participant gaps. The injected backend owns shaping.
@@ -71,13 +76,23 @@ export function measureText(
 export function coreTextWidth(
   text: string,
   font: FontKey,
-  ctx: ZenumlLayoutContext,
-  purpose: 'svg' | 'column-gap'
+  ctx: Pick<ZenumlLayoutContext, 'measurer'>,
+  purpose: 'svg' | 'column-gap' | 'small-caps'
 ): number {
   const trimmed = text.trim();
   if (trimmed.length === 0) return 0;
-  const advance = ctx.measurer.width(trimmed, font, 0);
-  return purpose === 'column-gap' ? Math.round(advance) : advance;
+  const advance = () => ctx.measurer.width(trimmed, font, 0);
+  if (purpose === 'column-gap') return Math.round(advance());
+  if (purpose === 'small-caps') {
+    return (
+      ctx.measurer.svgWidth?.(trimmed, font, 'all-small-caps') ??
+      Math.max(advance(), ctx.measurer.width(trimmed.toUpperCase(), font, 0))
+    );
+  }
+  return (
+    (CORE_SVG_GLYPHS.test(trimmed) ? ctx.measurer.svgWidth?.(trimmed, font) : undefined) ??
+    advance()
+  );
 }
 
 /** Formats a synchronous call label as `method(args)`, or `method` when written without parentheses. */

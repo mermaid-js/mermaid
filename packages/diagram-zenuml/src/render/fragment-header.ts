@@ -1,5 +1,7 @@
 import type { SvgWriter } from '@mermaid-js/core/svg';
-import type { FragmentLayout } from '../layout/types.ts';
+import { checkColor } from '@mermaid-js/core/svg';
+import { resolveEmoji } from '../emoji.ts';
+import type { FragmentLayout, FragmentSectionLayout } from '../layout/types.ts';
 import { drawFragmentIcon } from './fragment-icons.ts';
 import type { ZenumlPaints } from './paint.ts';
 
@@ -100,34 +102,122 @@ export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: Zenum
   w.close();
 }
 
-/** The same inline gap as Core, relying on the browser's small-caps advance. */
+// From ZenUML Core src/svg/components/fragment.ts.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+function drawGuard(
+  w: SvgWriter,
+  x: number,
+  baseline: number,
+  text: string,
+  paint: ZenumlPaints,
+  guard: { keyword?: string; width?: number }
+): void {
+  const { keyword, width: keywordWidth = 0 } = guard;
+  w.open('g', { class: 'guard-row' });
+  if (keyword) {
+    w.open(
+      'text',
+      {
+        x,
+        y: baseline,
+        fill: paint.actor.text,
+        'font-variant-caps': 'all-small-caps',
+        'font-size': 12,
+        class: 'guard-keyword',
+      },
+      'full'
+    );
+    w.text(keyword);
+    w.close();
+  }
+  if (text) {
+    w.open(
+      'text',
+      {
+        x: keyword ? x + keywordWidth + 4 : x,
+        y: baseline,
+        fill: paint.fragment.text,
+        opacity: 0.65,
+        class: 'fragment-condition',
+      },
+      'full'
+    );
+    w.text(resolveEmoji(text));
+    w.close();
+  }
+  w.close();
+}
+
 export function drawFragmentGuard(w: SvgWriter, f: FragmentLayout, paint: ZenumlPaints): void {
-  if (f.guardCondition === undefined) return;
-  w.open(
-    'text',
+  if (!f.guardCondition) return;
+  drawGuard(w, f.rect.x + 5, f.rect.y + HEADER_HEIGHT + 20, f.guardCondition, paint, {
+    keyword: f.guardKeyword,
+    width: f.guardKeywordWidth,
+  });
+}
+
+export function drawCoreFragmentSection(
+  w: SvgWriter,
+  f: FragmentLayout,
+  section: FragmentSectionLayout,
+  paint: ZenumlPaints
+): void {
+  const x = f.rect.x + 5;
+  const y = section.y;
+  const width = section.keywordWidth ?? 0;
+  w.leaf(
+    'line',
     {
-      class: 'zenuml-fragment-guard',
-      'data-id': f.ast,
-      x: f.rect.x + 5,
-      y: f.rect.y + 1 + HEADER_HEIGHT + 19,
+      x1: f.rect.x + 1,
+      y1: y + 0.5,
+      x2: f.rect.x + f.rect.width - 1,
+      y2: y + 0.5,
+      stroke: checkColor('#e5e7eb'),
+      'stroke-width': 1,
+      'shape-rendering': 'crispEdges',
+      class: 'zenuml-fragment-divider fragment-separator',
     },
     'full'
   );
-  if (f.guardKeyword !== undefined) {
-    w.open('tspan', {
+  if (f.fragment === 'alt') {
+    drawGuard(w, x, y + 20, section.condition ?? '', paint, { keyword: section.kind, width });
+    return;
+  }
+  if (section.kind !== 'catch' && section.kind !== 'finally') return;
+  w.open('g', { class: 'fragment-section-dim', opacity: 0.65 });
+  const condition = section.kind === 'catch' ? (section.condition ?? '') : undefined;
+  const backdropWidth = width + (condition === undefined ? 8 : (section.conditionWidth ?? 0) + 16);
+  w.leaf(
+    'rect',
+    { x: x - 4, y: y + 1, width: backdropWidth, height: 20, fill: paint.frame.fill },
+    'full'
+  );
+  w.open(
+    'text',
+    {
+      x,
+      y: y + 16,
+      fill: paint.fragment.text,
       'font-variant-caps': 'all-small-caps',
-      'font-size': 12,
-      fill: paint.actor.text,
-    });
-    w.text(f.guardKeyword);
+      class: 'fragment-section-label fragment-section-keyword',
+    },
+    'full'
+  );
+  w.text(section.kind);
+  w.close();
+  if (condition) {
+    w.open(
+      'text',
+      {
+        x: x + width + 8,
+        y: y + 16,
+        fill: paint.fragment.text,
+        class: 'fragment-section-label',
+      },
+      'full'
+    );
+    w.text(resolveEmoji(condition));
     w.close();
   }
-  w.open('tspan', {
-    dx: f.guardKeyword === undefined ? 0 : 4,
-    fill: paint.fragment.text,
-    opacity: 0.65,
-  });
-  w.text(f.guardCondition);
-  w.close();
   w.close();
 }

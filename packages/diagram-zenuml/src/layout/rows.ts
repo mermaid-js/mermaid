@@ -7,7 +7,7 @@
 import { measureCoreFrames } from './core-frame.ts';
 import { coreMessageHeight, layoutCoreVertical, type CoreRow } from './core-vertical.ts';
 import { computeReturnDebt } from './core-return-debt.ts';
-import { CORE_FRAME_HEADER } from './metrics.ts';
+import { CORE_FRAME_HEADER, CORE_PARTICIPANT_INSET_TOP } from './metrics.ts';
 import { coreCommentPosition } from './core-comment.ts';
 import { coreReturnEndpoints } from './core-return.ts';
 import type { AstId } from '@mermaid-js/core/parser-kit';
@@ -24,6 +24,7 @@ import type {
 import type { ColumnLayoutResult, MeasuredColumn } from './columns.ts';
 import {
   assignmentReturn,
+  coreTextWidth,
   formatCreateLabel,
   formatSyncLabel,
   half,
@@ -298,15 +299,18 @@ class RowWalker {
     const to = this.cols.byId.get(stmt.to);
     const anchor = stmt.kind === 'create' && from && to && from.centerX > to.centerX ? to : from;
     const labelBox = measureText(text, this.fonts.bold, this.ctx);
+    // A taller user-configured participant can extend into the default Core text band.
+    const anchorBottom = CORE_FRAME_HEADER + CORE_PARTICIPANT_INSET_TOP + this.cols.headerHeight;
+    const top = Math.max(this.y, anchorBottom);
     const placement = coreCommentPosition({
-      top: this.y,
+      top,
       anchorX: anchor?.centerX ?? 10,
       insideOccurrence: this.activeDepth(stmt.from) > 0,
       occurrenceSide: Math.floor(this.m.activationWidth / 2),
       startsWithCode: text.trimStart().startsWith('`'),
       lineCount: Math.max(1, labelBox.lines.length),
     });
-    const rect = { x: placement.x, y: this.y, width: labelBox.width, height: placement.height };
+    const rect = { x: placement.x, y: top, width: labelBox.width, height: placement.height };
     this.comments.push({
       ast: stmt.ast,
       rect,
@@ -885,10 +889,19 @@ class RowWalker {
       (secBox?.height ?? 0) + this.m.fragmentSectionGapY
     );
     this.y = divY + (this.m.cells ? cellHeight : coreHeight);
+    const sectionFont = kind === 'try' ? this.fonts.bold : this.fonts.small;
+    const condition = sec.label ?? '';
+    const keywordWidth = this.m.cells
+      ? undefined
+      : coreTextWidth(sec.kind, sectionFont, this.ctx, 'small-caps');
+    const conditionWidth = this.m.cells
+      ? undefined
+      : coreTextWidth(condition, this.fonts.bold, this.ctx, 'svg');
     return {
       ...(sec.ast !== undefined ? { ast: sec.ast } : {}),
       kind: sec.kind,
       y: divY,
+      ...(keywordWidth === undefined ? {} : { keywordWidth, condition, conditionWidth }),
       ...(secText !== undefined ? { label: secText } : {}),
       ...(secBox !== undefined ? { labelBox: secBox } : {}),
     };
@@ -973,6 +986,10 @@ class RowWalker {
       number === undefined
         ? 0
         : Math.ceil(this.ctx.measurer.width(number, this.fonts.small, 0) * 64) / 64;
+    const guard = fragmentGuardText(stmt);
+    const guardKeywordWidth = guard.guardKeyword
+      ? coreTextWidth(guard.guardKeyword, this.fonts.small, this.ctx, 'small-caps')
+      : undefined;
     this.fragments.push({
       ast: stmt.ast,
       ...(number !== undefined ? { number, numberWidth } : {}),
@@ -983,7 +1000,8 @@ class RowWalker {
       tabLabel,
       tabBox,
       ...buildFragmentGuardFields(guardLabel, guardBox, tabRect, topY, this.m),
-      ...fragmentGuardText(stmt),
+      ...guard,
+      ...(guardKeywordWidth === undefined ? {} : { guardKeywordWidth }),
       sections: positionFragmentSections(sections, x1, this.m),
     });
 
