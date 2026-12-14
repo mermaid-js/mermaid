@@ -1,7 +1,6 @@
 import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
-import { checkedPalette, parseColor, type Theme } from '@mermaid-js/core/theme';
-import { asciiDropped } from '@mermaid-js/shared/ascii';
-import { authoredColours } from '@mermaid-js/shared/config/authored';
+import type { Theme } from '@mermaid-js/core/theme';
+import { TextColours } from '@mermaid-js/shared/ascii/labels';
 import { scaleColors } from '../layout/env.ts';
 import type { TimelineBox, TimelineLayout } from '../layout/types.ts';
 import { paints, PALETTE_SLOTS, tinted, warnUnreadPalettes, type Paints } from '../render/paint.ts';
@@ -12,19 +11,6 @@ export interface TimelineColours {
   readonly labels: ReadonlyMap<TimelineBox, Ink>;
   readonly branches: ReadonlyMap<number, Ink>;
   readonly title?: Ink | undefined;
-}
-
-function authorNames(ctx: TextRenderContext): Set<string> {
-  const names = new Set(authoredColours(ctx.config));
-  const vars = ctx.config.themeVariables as Record<string, unknown> | undefined;
-  for (const key of ['cScale', 'cScaleInv', 'cScaleLabel', 'borderColorArray', 'bkgColorArray']) {
-    const palette = checkedPalette(vars?.[key]);
-    if (palette?.length) {
-      names.add(key);
-      palette.forEach((_, i) => names.add(key + i));
-    }
-  }
-  return names;
 }
 
 /** Palette slots wrap at twelve classes first, then at the active list's own length (D258). */
@@ -62,32 +48,20 @@ function fields(theme: Theme, slot: number) {
   };
 }
 
-function colour(
-  theme: Theme,
-  names: ReadonlySet<string>,
-  name: string,
-  paint: unknown
-): string | undefined {
-  if (!names.has(name)) return undefined;
-  if (typeof paint === 'string' && parseColor(paint)) return paint;
-  const literal = theme.value(name);
-  return parseColor(literal) ? literal : undefined;
-}
-
-function capture(theme: Theme, names: Set<string>, paint: Paints) {
+function capture(theme: Theme, colours: TextColours, paint: Paints) {
   const labels = new Map<TimelineBox, Ink>();
   const branches = new Map<number, Ink>();
   const entry = (box: TimelineBox, event: boolean) => {
     const source = fields(theme, box.slot);
     const c = event ? paint.event(box.slot) : paint.box(box.slot);
-    const background = colour(theme, names, source.fill, c.fill);
-    const foreground = colour(theme, names, source.text, c.text);
+    const background = colours.variable(source.fill, c.fill);
+    const foreground = colours.variable(source.text, c.text);
     if (background || foreground)
       labels.set(box, { ...(background && { background }), ...(foreground && { foreground }) });
     if (!event) {
       const line =
-        colour(theme, names, source.connector, paint.line) ??
-        colour(theme, names, source.rule, c.rule?.stroke ?? c.stroke);
+        colours.variable(source.connector, paint.line) ??
+        colours.variable(source.rule, c.rule?.stroke ?? c.stroke);
       if (line) branches.set(box.slot, { foreground: line });
     }
   };
@@ -95,22 +69,21 @@ function capture(theme: Theme, names: Set<string>, paint: Paints) {
 }
 
 export function timelineColours(ctx: TextRenderContext, layout: TimelineLayout): TimelineColours {
-  const names = authorNames(ctx);
-  if (!names.size) return { labels: new Map(), branches: new Map() };
+  if (!ctx.config.themeVariables) return { labels: new Map(), branches: new Map() };
+  const colours = new TextColours(ctx);
   warnUnreadPalettes(ctx);
   const paint = paints(
     ctx,
     Boolean(layout.title),
     layout.periods.map((p) => p.slot)
   );
-  const { labels, branches, entry } = capture(ctx.theme, names, paint);
+  const { labels, branches, entry } = capture(ctx.theme, colours, paint);
   for (const section of layout.sections) entry(section, false);
   for (const period of layout.periods) {
     entry(period, false);
     for (const event of period.events) entry(event, true);
   }
-  const title = layout.title && colour(ctx.theme, names, 'textColor', paint.title);
-  if (!ctx.styleCells && (labels.size || branches.size || title))
-    ctx.warn(asciiDropped('style', [], 'timeline colours'));
+  const title = layout.title && colours.variable('textColor', paint.title);
+  colours.finish();
   return { labels, branches, title: title ? { foreground: title } : undefined };
 }

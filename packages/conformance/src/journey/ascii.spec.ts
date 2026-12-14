@@ -61,3 +61,26 @@ it('reports each affected actor mention and includes the bold title in the plain
   const plain = await m.render('journey', markup, { format: 'ascii' });
   expect(plain.warnings.find((w) => w.feature === 'emphasis')?.astIds).toHaveLength(5);
 });
+
+it('honours actor variables ahead of actorColours and section fills behind task labels', async () => {
+  const m = createMermaid();
+  m.initialize({
+    journey: { actorColours: ['#ff0000'], sectionColours: ['#112244'] },
+    themeVariables: { actor0: '#123456', fillType0: '#432112', faceColor: '#c0ffee' },
+  });
+  const r = await m.render('journey', source, { format: 'ascii', styled: true });
+  const first = r.styledRows.find((row) =>
+    row
+      .map((run) => run.text)
+      .join('')
+      .startsWith('First run')
+  )!;
+  expect(first[0]?.style).toMatchObject({ foreground: '#112244', background: '#432112' });
+  expect(first.find((run) => run.text.includes('●'))?.style?.foreground).toBe('#c0ffee');
+  expect(
+    first
+      .filter((run) => run.style?.foreground === '#123456')
+      .map((run) => run.text)
+      .join('')
+  ).toBe('Bo');
+});

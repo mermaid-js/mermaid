@@ -136,6 +136,8 @@ export interface Theme {
   filter(name: string): SafeFilter | ThemeRef;
   /** The variable's computed value as written in literal mode. */
   value(name: string): string;
+  /** A named colour or palette slot whose resolved value uses an author override (D931). */
+  authorColor(name: string): string | undefined;
   /** The variable's colour channels, when JS can compute them. */
   rgba(name: string): Rgba | undefined;
   /**
@@ -177,11 +179,15 @@ interface Resolved {
    * them, so a hue survives lightness 0 or 100 as it does in v12 (D258).
    */
   readonly hsl?: Hsl;
+  /** Set when a scalar or palette override contributed to this result. */
+  readonly authored?: boolean | undefined;
   /** Variables `css` references. */
   readonly deps: readonly string[];
   /** Live luminance partition when `contrast()` made the colour, for outer `contrast()` (#1360). */
   readonly contrast?: ContrastPlan;
 }
+
+const authoredBy = (a: Resolved, b: Resolved): boolean | undefined => a.authored ?? b.authored;
 
 const RE_SIZE = /^(\d{1,6}(?:\.\d{1,6})?)(?:px)?$/;
 const RE_PERCENT = /^(\d{1,3}(?:\.\d{1,6})?)%$/;
@@ -296,7 +302,7 @@ class Resolver {
         ? (this.palettes.spec[p]?.[i] ?? (p === 'seriesColorArray' ? BASE_SERIES[i] : undefined))
         : undefined;
     let r: Resolved | undefined;
-    if (user !== undefined) r = this.literal('', user);
+    if (user !== undefined) r = { ...this.literal('', user), authored: true };
     else if (entry !== undefined) r = this.evaluate(rule(entry));
     this.slots.set(key, r);
     return r;
@@ -397,7 +403,7 @@ class Resolver {
     }
     const user = this.overrides.get(name);
     if (user !== undefined) {
-      const r = this.literal(name, user);
+      const r = { ...this.literal(name, user), authored: true };
       // A colour JS cannot compute (oklch, var()) keeps the theme's value for derivation.
       if (r.rgba !== undefined || this.defs[name]?.kind !== 'color') return r;
       return { ...r, rgba: this.fromSpec(name)?.rgba };
@@ -425,7 +431,7 @@ class Resolver {
     if (r && p === 'seriesColorArray') return r;
     // Any other palette entry is a literal colour, so a rule over one is too (D258).
     const lit = r?.lit ?? 'currentColor';
-    return { css: lit, lit, rgba: r?.rgba, hsl: r?.hsl, deps: [] };
+    return { css: lit, lit, rgba: r?.rgba, hsl: r?.hsl, authored: r?.authored, deps: [] };
   }
 
   private evaluate(e: Expr): Resolved {
@@ -479,7 +485,7 @@ class Resolver {
         // The computed colour, written as a literal (D332): a hue turn stays byte-identical
         // to the value a theme pinned.
         const a = this.evaluate(x);
-        return { css: a.lit, lit: a.lit, rgba: a.rgba, hsl: a.hsl, deps: [] };
+        return { css: a.lit, lit: a.lit, rgba: a.rgba, hsl: a.hsl, authored: a.authored, deps: [] };
       }
     }
   }
@@ -518,6 +524,7 @@ class Resolver {
           css: `color-mix(in srgb,${a.css} ${num(p)}%,transparent)`,
           lit: rgba ? formatColor(rgba) : a.lit,
           rgba,
+          authored: a.authored,
           deps: a.deps,
         };
       }
@@ -538,7 +545,13 @@ class Resolver {
         const ch = (c: string, d: number) =>
           `clamp(0, ${c} ${d < 0 ? '-' : '+'} ${num(Math.abs(d))}, 255)`;
         const css = `rgb(from ${a.css} ${ch('r', r)} ${ch('g', g)} ${ch('b', b)} / alpha)`;
-        return { css, lit: rgba ? formatColor(rgba) : a.lit, rgba, deps: a.deps };
+        return {
+          css,
+          lit: rgba ? formatColor(rgba) : a.lit,
+          rgba,
+          authored: a.authored,
+          deps: a.deps,
+        };
       }
       case 'contrast': {
         const on = this.evaluate(x);
@@ -558,7 +571,14 @@ class Resolver {
           a.contrast,
           b.contrast
         );
-        return { css, lit: pick.lit, rgba: pick.rgba, deps: on.deps, contrast: plan };
+        return {
+          css,
+          lit: pick.lit,
+          rgba: pick.rgba,
+          authored: authoredBy(pick, on),
+          deps: on.deps,
+          contrast: plan,
+        };
       }
     }
   }
@@ -568,10 +588,10 @@ class Resolver {
    * channels of an earlier HSL step, as khroma reads v12's hsl() strings.
    */
   private hslStep(a: Resolved, dh: number, dl: number, css: string): Resolved {
-    if (!a.rgba) return { css, lit: a.lit, rgba: undefined, deps: a.deps };
+    if (!a.rgba) return { css, lit: a.lit, rgba: undefined, authored: a.authored, deps: a.deps };
     const hsl = shiftHsl(a.hsl ?? rgbToHsl(a.rgba), dh, dl);
     const rgba = hslToRgb(hsl, a.rgba[3]);
-    return { css, lit: formatColor(rgba), rgba, hsl, deps: a.deps };
+    return { css, lit: formatColor(rgba), rgba, hsl, authored: a.authored, deps: a.deps };
   }
 
   /** khroma's `adjust(c, { h })`, v12's cScale hue steps (D258). */
@@ -604,7 +624,7 @@ class Resolver {
     const lit = rgba ? formatColor(rgba) : a.lit;
     // Relative colour syntax, so the inverse follows a host override of `a` (R-THEME-4).
     const css = `color(from ${a.css} srgb calc(1 - r) calc(1 - g) calc(1 - b) / alpha)`;
-    return { css, lit, rgba, deps: a.deps };
+    return { css, lit, rgba, authored: a.authored, deps: a.deps };
   }
 
   private mix(a: Resolved, b: Resolved, p: number): Resolved {
@@ -613,6 +633,7 @@ class Resolver {
       css: `color-mix(in srgb,${a.css} ${num(100 - p)}%,${b.css})`,
       lit: rgba ? formatColor(rgba) : a.lit,
       rgba,
+      authored: authoredBy(a, b),
       deps: [...a.deps, ...b.deps],
     };
   }
@@ -901,6 +922,10 @@ export function createTheme(spec: ThemeSpec, options: ThemeOptions = {}): Theme 
       return vars ? ref(name) : (main.get(name).lit as SafeFilter);
     },
     value: (name) => main.get(name).lit,
+    authorColor(name) {
+      const resolved = main.get(name);
+      return resolved.authored ? resolved.lit : undefined;
+    },
     rgba: (name) => main.get(name).rgba,
     ink(fill) {
       const c = parseColor(fill);

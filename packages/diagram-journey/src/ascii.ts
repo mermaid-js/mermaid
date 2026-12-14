@@ -1,33 +1,37 @@
-import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
+import type { TextRenderContext } from '@mermaid-js/core';
 import { Canvas } from '@mermaid-js/core/ascii';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
-import { parseColor } from '@mermaid-js/core/theme';
 import { droppedFeatures, glyphSetOf } from '@mermaid-js/shared/ascii';
 import {
   drawMeasuredLabel,
   drawOwnedText,
   warnLostLabelStyles,
+  TextColours,
+  textInk,
 } from '@mermaid-js/shared/ascii/labels';
 import type { ActorDot, JourneyLayout, TaskLayout } from './layout/types.ts';
 import type { JourneyModel } from './model.ts';
 
-type Ink = StyledTextRun['style'];
+type Context = TextRenderContext & { colours: TextColours };
 
-/** Only author colours which can be represented as literal terminal colours. */
-function ink(value: unknown): Ink {
-  return typeof value === 'string' && parseColor(value) ? { foreground: value } : undefined;
+function fromList(
+  source: readonly string[] | undefined,
+  index: number | undefined
+): string | undefined {
+  return source?.length && index !== undefined ? source[index % source.length] : undefined;
 }
 
-function fromList(source: readonly string[] | undefined, index: number | undefined): Ink {
-  return source?.length && index !== undefined ? ink(source[index % source.length]) : undefined;
+function sectionInk(ctx: Context, band: number | undefined, slot: number, ast: string) {
+  const configured = fromList(ctx.config.journey?.sectionColours, band);
+  const fg = ctx.colours.literal(configured, ast) ?? ctx.colours.variable('textColor');
+  return textInk(fg, ctx.colours.variable('fillType' + slot));
 }
 
-function actorInk(ctx: TextRenderContext, dot: ActorDot): Ink {
-  const name = 'actor' + dot.slot;
-  const vars = ctx.config.themeVariables as Readonly<Record<string, unknown>> | undefined;
-  return (
-    (dot.slot < 6 ? ink(vars?.[name]) : undefined) ??
-    fromList(ctx.config.journey?.actorColours, dot.slot)
+function actorInk(ctx: Context, dot: ActorDot) {
+  // v12 has six actor<n> variables, and cycles the config list over every actor.
+  const selected = dot.slot < 6 ? ctx.theme.authorColor('actor' + dot.slot) : undefined;
+  return textInk(
+    ctx.colours.literal(selected ?? fromList(ctx.config.journey?.actorColours, dot.slot), dot.ast)
   );
 }
 
@@ -43,7 +47,7 @@ function actorNames(
   canvas: Canvas,
   task: TaskLayout,
   at: { x: number; y: number },
-  ctx: TextRenderContext,
+  ctx: Context,
   actors: Actors,
   belowLabel: number
 ): number {
@@ -57,7 +61,7 @@ function actorNames(
       col = size + 2 <= width ? 2 : 0;
       row = Math.max(row + 1, belowLabel);
     }
-    row += drawMeasuredLabel(canvas, label, col, row, dot.slot, actorInk(ctx, dot)) - 1;
+    row += drawMeasuredLabel(canvas, label, col, row, dot.slot, actorInk(ctx, dot).style) - 1;
     col += label.widths.at(-1) ?? 0;
     if (i < task.dots.length - 1) {
       drawOwnedText(canvas, col, row, ',', { role: 'label' });
@@ -72,10 +76,10 @@ function taskRow(
   task: TaskLayout,
   top: number,
   column: number,
-  ctx: TextRenderContext,
+  ctx: Context,
   actors: Actors
 ): number {
-  const style = fromList(ctx.config.journey?.sectionColours, task.band);
+  const style = sectionInk(ctx, task.band, task.slot, task.ast).style;
   const height = task.label
     ? drawMeasuredLabel(canvas, task.label.text, 0, top, task.slot, style)
     : 1;
@@ -85,8 +89,16 @@ function taskRow(
   const stacked = column + score.length + 2 + symbol.length > width;
   const x = stacked ? 0 : column;
   const row = stacked ? top + height : top;
-  drawOwnedText(canvas, x, row, score, { role: 'label', series: task.slot });
-  drawOwnedText(canvas, x + score.length + 2, row, symbol, { role: 'series', series: task.slot });
+  drawOwnedText(canvas, x, row, score, {
+    role: 'label',
+    series: task.slot,
+    ...textInk(ctx.colours.variable('textColor')),
+  });
+  drawOwnedText(canvas, x + score.length + 2, row, symbol, {
+    role: 'series',
+    series: task.slot,
+    ...textInk(ctx.colours.variable('faceColor')),
+  });
   const end = actorNames(
     canvas,
     task,
@@ -98,11 +110,10 @@ function taskRow(
   return Math.max(top + height, end);
 }
 
-function warnings(layout: JourneyLayout, ctx: TextRenderContext): void {
+function warnings(layout: JourneyLayout, ctx: Context): void {
   const dropped = droppedFeatures(
     {
       accessibility: 'accessibility metadata',
-      style: 'journey colours',
     },
     { accessibility: ['AccTitle', 'AccDescr'] }
   );
@@ -111,20 +122,13 @@ function warnings(layout: JourneyLayout, ctx: TextRenderContext): void {
     ...[...layout.tasks, ...layout.bands].map((i) => ({ ast: i.ast, label: i.label?.text })),
     ...layout.tasks.flatMap((t) => t.dots.map((d) => ({ ast: d.ast, label: actors.get(d.actor) }))),
   ]);
-  if (!ctx.styleCells) {
-    const cfg = ctx.config.journey;
-    for (const item of [...layout.tasks, ...layout.bands]) {
-      if (cfg?.sectionColours?.length) dropped.add('style', item.ast);
-    }
-    if (cfg?.actorColours?.length || cfg?.titleColor) dropped.add('style');
-  }
   for (const w of dropped.warnings(ctx.ast)) ctx.warn(w);
 }
 
 function sectionHeader(
   canvas: Canvas,
   layout: JourneyLayout,
-  ctx: TextRenderContext,
+  ctx: Context,
   band: number | undefined,
   top: number
 ): number {
@@ -139,12 +143,17 @@ function sectionHeader(
       0,
       y,
       section.slot,
-      fromList(ctx.config.journey?.sectionColours, band)
+      sectionInk(ctx, band, section.slot, section.ast).style
     )
   );
 }
 
-export function ascii(_model: JourneyModel, layout: JourneyLayout, ctx: TextRenderContext): string {
+export function ascii(
+  _model: JourneyModel,
+  layout: JourneyLayout,
+  input: TextRenderContext
+): string {
+  const ctx = { ...input, colours: new TextColours(input) };
   const canvas = new Canvas(0, 0, ctx.styleCells);
   let y = layout.title
     ? drawMeasuredLabel(
@@ -153,7 +162,9 @@ export function ascii(_model: JourneyModel, layout: JourneyLayout, ctx: TextRend
         0,
         0,
         undefined,
-        ink(ctx.config.journey?.titleColor)
+        textInk(
+          ctx.colours.literal(ctx.config.journey?.titleColor) ?? ctx.colours.variable('textColor')
+        ).style
       )
     : 0;
   const actors = new Map(layout.legend.map((entry) => [entry.actor, entry.label.text]));
@@ -167,6 +178,7 @@ export function ascii(_model: JourneyModel, layout: JourneyLayout, ctx: TextRend
     y = taskRow(canvas, task, y, column, ctx, actors);
   }
   warnings(layout, ctx);
+  ctx.colours.finish();
   canvas.ownership?.finish(0, 0, []);
   return canvas.toString();
 }

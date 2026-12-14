@@ -82,3 +82,22 @@ it('reports the title and task occurrences whose markup cannot be printed', asyn
     't:s',
   ]);
 });
+
+it('assigns the resolved status colours and derived base theme to the scheduled bars', async () => {
+  const fixture = readFileSync(
+    new URL('../../../../e2e/diagrams/gantt/baseline/config/theme-variables.mmd', import.meta.url),
+    'utf8'
+  );
+  const m = createMermaid();
+  const r = await m.render('chart', fixture, { format: 'ascii', now, styled: true });
+  const bars = r.styledRows
+    .map((row) => row.filter((v) => v.role === 'series' && v.text.includes('█')))
+    .filter((marks) => marks.length);
+  expect(bars.map((bar) => [...new Set(bar.map((v) => v.style?.foreground))])).toEqual([
+    ['#1d3557'],
+    ['#e63946'],
+    ['#457b9d'],
+  ]);
+  const plain = await m.render('chart', fixture, { format: 'ascii', now });
+  expect(plain.warnings.some((w) => w.feature === 'style')).toBe(true);
+});

@@ -6,12 +6,17 @@ import {
   drawMeasuredLabel,
   drawOwnedText as put,
   warnLostLabelStyles,
+  TextColours,
+  textInk,
 } from '@mermaid-js/shared/ascii/labels';
 import { droppedFeatures, glyphSetOf } from '@mermaid-js/shared/ascii';
 import { timeFormat } from './dates/index.ts';
 import type { GanttBar, GanttLayout } from './layout/types.ts';
 import type { GanttModel } from './model.ts';
 
+import { bandColour, sectionColour, barColours, labelColour } from './render/paint.ts';
+
+type Context = TextRenderContext & { colours: TextColours };
 type Owner = Omit<StyledTextRun, 'text'>;
 
 function status(bar: GanttBar): string {
@@ -25,7 +30,7 @@ function status(bar: GanttBar): string {
   return tags.length ? ' [' + tags.join(', ') + ']' : '';
 }
 
-function todayId(ctx: TextRenderContext): string | undefined {
+function todayId(ctx: Context): string | undefined {
   let id: string | undefined;
   for (const n of ctx.ast?.children ?? []) {
     if (n.type === 'Setting' && 'setting' in n && n.setting === 'todayMarker') id = n.id;
@@ -33,12 +38,11 @@ function todayId(ctx: TextRenderContext): string | undefined {
   return id;
 }
 
-function todayStyle(model: GanttModel, laid: GanttLayout, ctx: TextRenderContext): Owner {
+function todayStyle(model: GanttModel, laid: GanttLayout, ctx: Context): Owner {
   const drops = droppedFeatures(
     {
       link: 'links and callbacks',
       accessibility: 'accessibility metadata',
-      style: 'today marker styles',
     },
     { link: ['Click'], accessibility: ['AccTitle', 'AccDescr'] }
   );
@@ -53,12 +57,15 @@ function todayStyle(model: GanttModel, laid: GanttLayout, ctx: TextRenderContext
       Object.keys(checked.shape).some((k) => k !== 'stroke') ||
       Object.keys(checked.text).length
     ) {
-      drops.add('style', todayId(ctx));
+      ctx.colours.lose(todayId(ctx));
     }
   }
   for (const click of model.clicks) drops.add('link', click.ast);
   for (const w of drops.warnings(ctx.ast)) ctx.warn(w);
-  return { role: 'axis', ...(foreground && { style: { foreground } }) };
+  return {
+    role: 'axis',
+    ...textInk(foreground ?? (laid.today && ctx.colours.variable('todayLineColor'))),
+  };
 }
 
 interface Scale {
@@ -85,15 +92,10 @@ function scaleOf(laid: GanttLayout, budget: number): Scale {
   return { left, width, stacked, column };
 }
 
-function axis(
-  canvas: Canvas,
-  laid: GanttLayout,
-  scale: Scale,
-  y: number,
-  ctx: TextRenderContext
-): void {
+function axis(canvas: Canvas, laid: GanttLayout, scale: Scale, y: number, ctx: Context): void {
   const glyphs = glyphSetOf(ctx.config);
-  const owner = { role: 'axis' } as const;
+  const owner = { role: 'axis', ...textInk(ctx.colours.variable('gridColor')) } as const;
+  const tickLabel = { role: 'axis', ...textInk(ctx.colours.variable('textColor')) } as const;
   put(canvas, scale.left, y + 1, glyphs.solid.h.repeat(scale.width), owner);
   let next = scale.left;
   const ticks = laid.bottomAxis.ticks;
@@ -105,7 +107,7 @@ function axis(
   for (const tick of ticks.length ? ticks : fallback()) {
     const x = scale.column(tick.time);
     if (x < next) continue;
-    put(canvas, x, y, tick.label, owner);
+    put(canvas, x, y, tick.label, tickLabel);
     put(canvas, x, y + 1, glyphs.tee.up, owner);
     next = x + cellWidth(tick.label) + 1;
   }
@@ -125,14 +127,21 @@ function barRow(
   bar: GanttBar,
   scale: Scale,
   y: number,
-  ctx: TextRenderContext,
+  ctx: Context,
   series: number
 ): number {
-  const count = drawMeasuredLabel(canvas, bar.label.text, 0, y);
+  const label = textInk(
+    ctx.colours.variable(labelColour(bar)),
+    ctx.colours.variable(bandColour(bar.slot))
+  );
+  const count = drawMeasuredLabel(canvas, bar.label.text, 0, y, series, label.style);
   const statusText = status(bar);
   const last = y + count - 1;
   if (statusText)
-    put(canvas, bar.label.text.widths[count - 1] ?? 0, last, statusText, { role: 'label' });
+    put(canvas, bar.label.text.widths[count - 1] ?? 0, last, statusText, {
+      role: 'label',
+      ...label,
+    });
   const row = scale.stacked ? last + 1 : y;
   const glyphs = glyphSetOf(ctx.config);
   const start = scale.column(bar.milestone ? bar.start + (bar.end - bar.start) / 2 : bar.start);
@@ -144,7 +153,12 @@ function barRow(
     milestone: diamond,
     vert: glyphs.solid.v,
   };
-  put(canvas, start, row, shapes[bar.kind], { role: 'series', series });
+  const source = barColours(bar);
+  const fill = ctx.colours.variable(source.fill);
+  const stroke = ctx.colours.variable(source.stroke);
+  const ink =
+    bar.kind === 'vert' ? textInk(stroke ?? fill) : textInk(fill ?? stroke, fill && stroke);
+  put(canvas, start, row, shapes[bar.kind], { role: 'series', series, ...ink });
   const begin = scheduledTime(bar.start);
   const dates = bar.end === bar.start ? begin : begin + ' .. ' + scheduledTime(bar.end);
   const after = start + cellWidth(shapes[bar.kind]) + 1;
@@ -161,12 +175,12 @@ function drawSections(
   canvas: Canvas,
   model: GanttModel,
   laid: GanttLayout,
-  ctx: TextRenderContext,
+  ctx: Context,
   scale: Scale,
   top: number
 ): number {
   let y = top;
-  const sections = new Map(laid.sections.map((s) => [s.section, s.text]));
+  const sections = new Map(laid.sections.map((s) => [s.section, s]));
   const groups = new Map<number | undefined, GanttBar[]>();
   for (const bar of [...laid.bars].sort((a, b) => a.task - b.task)) {
     const index = model.tasks[bar.task]?.section;
@@ -177,14 +191,25 @@ function drawSections(
   for (const [index, bars] of groups) {
     const title = index === undefined ? undefined : model.sections[index]?.text;
     const section = title === undefined ? undefined : sections.get(title);
-    if (section) y += drawMeasuredLabel(canvas, section, 0, y);
-    else if (title) put(canvas, 0, y++, title, { role: 'label' });
+    if (section) {
+      const ink = textInk(
+        ctx.colours.variable(sectionColour(section.slot)),
+        ctx.colours.variable(bandColour(section.slot))
+      );
+      y += drawMeasuredLabel(canvas, section.text, 0, y, section.slot, ink.style);
+    } else if (title) put(canvas, 0, y++, title, { role: 'label' });
     for (const b of bars) y = barRow(canvas, b, scale, y, ctx, index ?? 0);
   }
   return y;
 }
 
-function drawExclusions(canvas: Canvas, laid: GanttLayout, scale: Scale, top: number): number {
+function drawExclusions(
+  canvas: Canvas,
+  laid: GanttLayout,
+  scale: Scale,
+  top: number,
+  colours: TextColours
+): number {
   let y = top;
   if (laid.excludes.length && laid.plot.width > 0) {
     put(canvas, 0, y, 'Excluded', { role: 'label' });
@@ -194,27 +219,40 @@ function drawExclusions(canvas: Canvas, laid: GanttLayout, scale: Scale, top: nu
     for (const r of laid.excludes) {
       const a = position(r.x);
       const b = position(r.x + r.width);
-      put(canvas, scale.left + a, y, '.'.repeat(Math.max(1, b - a)), { role: 'fill' });
+      put(canvas, scale.left + a, y, '.'.repeat(Math.max(1, b - a)), {
+        role: 'fill',
+        ...textInk(colours.variable('excludeBkgColor')),
+      });
     }
     y++;
   }
   return y;
 }
 
-export function ascii(model: GanttModel, laid: GanttLayout, ctx: TextRenderContext): string {
+export function ascii(model: GanttModel, laid: GanttLayout, input: TextRenderContext): string {
+  const ctx = { ...input, colours: new TextColours(input) };
   const canvas = new Canvas(0, 0, ctx.styleCells);
   warnLostLabelStyles(ctx, laid.title?.text, [
     ...laid.sections.map((s) => ({ ast: s.ast, label: s.text })),
     ...laid.bars.map((b) => ({ ast: b.ast, label: b.label.text })),
   ]);
   const today = todayStyle(model, laid, ctx);
-  let y = laid.title ? drawMeasuredLabel(canvas, laid.title.text, 0, 0) : 0;
+  let y = laid.title
+    ? drawMeasuredLabel(
+        canvas,
+        laid.title.text,
+        0,
+        0,
+        undefined,
+        textInk(ctx.colours.variable('titleColor')).style
+      )
+    : 0;
   if (laid.domain) {
     const scale = scaleOf(laid, ctx.config.ascii?.maxWidth ?? 80);
     axis(canvas, laid, scale, y, ctx);
     y += 2;
     y = drawSections(canvas, model, laid, ctx, scale, y);
-    y = drawExclusions(canvas, laid, scale, y);
+    y = drawExclusions(canvas, laid, scale, y, ctx.colours);
     if (laid.today && ctx.now !== undefined) {
       put(canvas, 0, y, 'Today', { role: 'label' });
       put(
@@ -226,6 +264,7 @@ export function ascii(model: GanttModel, laid: GanttLayout, ctx: TextRenderConte
       );
     }
   }
+  ctx.colours.finish();
   canvas.ownership?.finish(0, 0, []);
   return canvas.toString();
 }

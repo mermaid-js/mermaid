@@ -2,6 +2,7 @@ import { drawText, type Canvas } from '@mermaid-js/core/ascii';
 import { Style, type MeasuredLabel } from '@mermaid-js/core/text';
 import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
 
+import { parseColor } from '@mermaid-js/core/theme';
 import { asciiDropped } from './diagram.ts';
 
 type Owner = Omit<StyledTextRun, 'text'>;
@@ -64,4 +65,45 @@ export function warnLostLabelStyles(
     const ids = new Set(lost.flatMap(({ ast }) => (ast ? [ast] : [])));
     ctx.warn(asciiDropped('emphasis', [...ids], 'support for some inline label styles'));
   }
+}
+
+/** One render's checked author colours and the diagnostic for colours the selected output drops. */
+export class TextColours {
+  private readonly dropped = new Set<string | undefined>();
+
+  constructor(private readonly ctx: TextRenderContext) {}
+
+  lose(ast?: string): void {
+    this.dropped.add(ast);
+  }
+
+  literal(value: unknown, ast?: string): string | undefined {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (this.ctx.styleCells && typeof value === 'string' && parseColor(value)) return value;
+    this.lose(ast);
+    return undefined;
+  }
+
+  variable(name: string | undefined, paint?: unknown): string | undefined {
+    if (name === undefined || !this.ctx.config.themeVariables) return undefined;
+    const value = this.ctx.theme.authorColor(name);
+    if (value === undefined) return undefined;
+    return this.literal(typeof paint === 'string' && parseColor(paint) ? paint : value);
+  }
+
+  finish(): void {
+    if (this.dropped.size)
+      this.ctx.warn(
+        asciiDropped(
+          'style',
+          [...this.dropped].filter((id): id is string => id !== undefined),
+          'support for some visual styling'
+        )
+      );
+  }
+}
+
+export function textInk(foreground?: string, background?: string): Pick<StyledTextRun, 'style'> {
+  if (!foreground && !background) return {};
+  return { style: { ...(foreground && { foreground }), ...(background && { background }) } };
 }
