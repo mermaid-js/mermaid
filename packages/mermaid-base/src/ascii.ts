@@ -6,6 +6,7 @@
 import { drawText, type EmbeddedText, type TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellMeasurer, cellWidth } from '@mermaid-js/core/ascii';
 import { cellProfile } from '@mermaid-js/core/layout';
+import { CellStyles } from './ascii/cell-styles.ts';
 import type { Parsed } from './analysis-cache.ts';
 import type { RenderOptions, TextRenderOptions, TextRenderResult } from './api-types.ts';
 import type { BlockText, DrawBlocks } from './block-pass.ts';
@@ -33,7 +34,8 @@ export function drawAscii(
   const hook = k.registry.ascii(plugin.id)!;
   // Text output reads the AST and the model's AST ids (D82's drop warnings).
   const parse = full ?? analysis.full();
-  const explicit = (options as TextRenderOptions | undefined)?.ascii;
+  const { ascii: explicit, styled } = (options ?? {}) as Partial<TextRenderOptions>;
+  const styles = styled === true ? new CellStyles() : undefined;
   const { charset, padding, maxWidth } = asciiOptions(prepared.config, explicit);
   const { title } = analysis;
   // The diagram's text entry reads the section from the config: hand it the resolved one.
@@ -43,7 +45,12 @@ export function drawAscii(
     ...(maxWidth === undefined ? {} : { maxWidth }),
   });
   // The blocks (ADR-15), drawn in this charset and padding at the first lookup.
-  const inner = blocksFor?.({ format: 'ascii', now: options?.now, ascii: { charset, padding } });
+  const inner = blocksFor?.({
+    format: 'ascii',
+    styled,
+    now: options?.now,
+    ascii: { charset, padding },
+  });
   const { embed: embedText } = k.blocks.lookup(
     inner,
     () => ctx.idPrefix,
@@ -61,6 +68,7 @@ export function drawAscii(
       config: Object.freeze({ ...prepared.config, ascii }),
       ...(title !== undefined ? { title } : {}),
       ast: parse.ast,
+      ...(styles && { styleCells: styles.mark }),
       ...(embedText ? { embedText } : {}),
     },
   });
@@ -79,6 +87,7 @@ export function drawAscii(
   return {
     format: 'ascii',
     text: out,
+    ...(styles && { styledRows: styles.rows(lines) }),
     columns,
     rows: lines.length,
     diagramType: prepared.diagramType,
