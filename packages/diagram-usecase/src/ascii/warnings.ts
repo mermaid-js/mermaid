@@ -94,6 +94,19 @@ function nodeFeatures(prepared: UsecasePrepared, add: Add, styledOutput: boolean
   }
 }
 
+function relationshipFeatures(prepared: UsecasePrepared, add: Add, styledOutput: boolean): void {
+  for (const b of prepared.boundaries) {
+    if (styledOutput ? partiallyStyled(b.style, false) : styled(b.style)) add('style', b.id);
+    if (!styledOutput && emphasised(b.label)) add('emphasis', b.id);
+  }
+  for (const e of prepared.edges) {
+    if (e.kind !== 'relation') continue;
+    if (styledOutput ? partiallyStyled(e.style, true) : styled(e.style)) add('style', e.id);
+    if (!styledOutput && emphasised(e.label)) add('emphasis', e.id);
+    if (e.relationship.animate || e.relationship.animation) add('animation', e.id);
+  }
+}
+
 /**
  * The warnings for one drawing: the features without a text form, one per kind (D82). `ast`
  * adds the statements' ids (`style:1`, `classDef:1`, `accTitle:1`, …); the config is the one
@@ -113,16 +126,7 @@ export function asciiWarnings(
   );
   const { add } = dropped;
   nodeFeatures(prepared, add, styledOutput);
-  for (const b of prepared.boundaries) {
-    if (styledOutput ? partiallyStyled(b.style, false) : styled(b.style)) add('style', b.id);
-    if (!styledOutput && emphasised(b.label)) add('emphasis', b.id);
-  }
-  for (const e of prepared.edges) {
-    if (e.kind !== 'relation') continue;
-    if (styledOutput ? partiallyStyled(e.style, true) : styled(e.style)) add('style', e.id);
-    if (!styledOutput && emphasised(e.label)) add('emphasis', e.id);
-    if (e.relationship.animate || e.relationship.animation) add('animation', e.id);
-  }
+  relationshipFeatures(prepared, add, styledOutput);
   if ((config?.usecase?.curve ?? config?.curve) !== undefined) add('curve');
   const undrawn = undrawnConfig(prepared.config);
   if (undrawn.length > 0) add('config');
