@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ZENUML_INCOMPLETE } from '../codes.ts';
+import { ZENUML_INCOMPLETE, ZENUML_UNEXPECTED_CLOSER } from '../codes.ts';
 import { parseZenuml } from './index.ts';
 
 const parse = (body: string) => parseZenuml(`zenuml\n${body}`);
@@ -138,10 +138,21 @@ describe('half-typed lines', () => {
     }
   );
 
-  it('rejects an apparent block whose first bare identifier would otherwise disappear', () => {
-    const body = 'try\nIgnored\nB.go()\n}';
-    expect(bySeverity(body, 'warning')).toContain(ZENUML_INCOMPLETE);
-  });
+  it.each(['try', 'try {} catch', 'try {} finally'])(
+    '%s keeps both recovered calls, and diagnostics on recoverable braces',
+    (header) => {
+      const body = `${header}\nIgnored\nB.go()\n}`;
+      expect(bySeverity(body, 'warning')).toEqual([ZENUML_INCOMPLETE, ZENUML_UNEXPECTED_CLOSER]);
+      expect(bySeverity(body, 'error')).toEqual([]);
+      expect(parse(body).model.statements).toContainEqual(
+        expect.objectContaining({ kind: 'sync', method: 'Ignored' })
+      );
+      expect(parse(body).model.statements).toContainEqual(
+        expect.objectContaining({ kind: 'sync', to: 'B', method: 'go' })
+      );
+      expect(bySeverity(body + '\n}', 'error')).toContain(ZENUML_UNEXPECTED_CLOSER);
+    }
+  );
 
   // ZenUML rejects these too, so they stay errors.
   it.each(['if', 'if\nA.c()', '@Return', 'A->B: x\n@reply'])('%j stays an error', (body) => {

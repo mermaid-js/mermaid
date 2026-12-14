@@ -168,6 +168,8 @@ class ZenumlParser extends ZenumlParserBase {
     return out;
   }
 
+  private missingRootOpeners = 0;
+
   private parseStatements(
     caller: string | undefined,
     parentCaller: string | undefined,
@@ -182,7 +184,16 @@ class ZenumlParser extends ZenumlParserBase {
       if (c.at(Kind.EOF)) break;
       if (c.at(T.RBrace)) {
         if (stopAtRBrace) break;
-        this.error('Unexpected `}` with no matching `{`.', c.range, ZENUML_UNEXPECTED_CLOSER);
+        if (this.missingRootOpeners > 0) {
+          this.missingRootOpeners--;
+          this.st.diagnostics.warning(
+            ZENUML_UNEXPECTED_CLOSER,
+            'Recovered `}` after a missing block opener.',
+            c.range
+          );
+        } else {
+          this.error('Unexpected `}` with no matching `{`.', c.range, ZENUML_UNEXPECTED_CLOSER);
+        }
         c.next();
         continue;
       }
@@ -218,7 +229,12 @@ class ZenumlParser extends ZenumlParserBase {
     spanStart?: number
   ): ParsedBlock {
     const { c } = this;
-    if (!c.at(T.LBrace)) return this.missingBlock(spanKind, spanStart);
+    if (!c.at(T.LBrace)) {
+      if (depth === 0 && ZenumlParser.BODY_REQUIRED.has(spanKind) && !c.at(Kind.EOF)) {
+        this.missingRootOpeners++;
+      }
+      return this.missingBlock(spanKind, spanStart);
+    }
     const openRange = c.range;
     const span = this.st.beginStatement(spanKind, spanStart ?? openRange.start);
     c.next();
