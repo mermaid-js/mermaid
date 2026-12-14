@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JISON_NAMES, stateTokens } from '@mermaid-js/diagram-state';
+import { JISON_NAMES, stateTokens } from '@mermaid-js/diagram-state/testing';
 import { capturedJisonLexer } from '../capture/lexers.ts';
 import type { JisonToken } from '../capture/lexers.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';

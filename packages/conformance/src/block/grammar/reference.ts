@@ -12,8 +12,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseBlock } from '@mermaid-js/diagram-block';
-import type { BlockStatementNode } from '@mermaid-js/diagram-block';
+import { parseBlock } from '@mermaid-js/diagram-block/testing';
+import type { BlockStatementNode } from '@mermaid-js/diagram-block/testing';
 import { isLimitCode } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { blockGrammar, grammarTokens } from './block-grammar.ts';

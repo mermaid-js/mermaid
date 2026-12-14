@@ -4,16 +4,16 @@ import type { Theme } from '@mermaid-js/core/theme';
 import {
   layoutXyChart,
   parseXyChart,
-  type Segment,
-  type XyChartLayout,
-  type XyChartModel,
-  type XyText,
-} from '@mermaid-js/diagram-xychart';
-import {
   configNumber,
   xyChartLayoutViolations,
   xyChartTestContext,
   xyChartTestTheme,
+} from '@mermaid-js/diagram-xychart/testing';
+import type {
+  Segment,
+  XyChartLayout,
+  XyChartModel,
+  XyText,
 } from '@mermaid-js/diagram-xychart/testing';
 import { layoutV12, type LayoutV12 } from '../layout-capture.ts';
 import { v12DecodeEntities } from '../v12-entities.ts';
@@ -433,7 +433,7 @@ function compare(items: readonly CorpusItem[], name: string | undefined): Compar
 
 describe('xychart layout parity with v12', () => {
   it('equals v12 on the e2e corpus, to 0.01 px', () => {
-    expect(corpus.length).toBe(66);
+    expect(corpus.length).toBe(67);
     const { problems, listed, compared } = compare(corpus, undefined);
     expect(problems.slice(0, 30)).toEqual([]);
     // The text baseline's `<br>` labels (D385), the label-syntax fixtures' (#1368) and #683's
@@ -460,7 +460,8 @@ describe('xychart layout parity with v12', () => {
       [
         'D857 label collision avoidance',
         [
-          'e2e/diagrams/xychart/baseline/themes/default.mmd',
+          'e2e/diagrams/xychart/baseline/themes/classic.mmd',
+          'e2e/diagrams/xychart/baseline/themes/dark.mmd',
           'e2e/diagrams/xychart/baseline/themes/neo-dark.mmd',
           'e2e/diagrams/xychart/baseline/themes/neo.mmd',
           'e2e/diagrams/xychart/baseline/themes/redux-dark.mmd',
@@ -481,7 +482,7 @@ describe('xychart layout parity with v12', () => {
       ],
       ['#683 spaced words', ['e2e/diagrams/xychart/pr-check/unquoted-text-keeps-spaces.mmd']],
     ]);
-    expect(compared).toBe(62);
+    expect(compared).toBe(63);
   });
 
   it.each(XY_VARIANTS.map((v) => [v.name, v.config] as const))(

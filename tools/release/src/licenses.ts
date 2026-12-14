@@ -152,15 +152,19 @@ export const REQUIRED_CREDITS: Readonly<Record<string, readonly string[]>> = {
  * (`legalComments: 'none'`) bundles every diagram package, so mermaid carries every diagram
  * package's upstreams. Pending for the maintainer: core's `@braintree/sanitize-url`.
  */
+const DIAGRAM_BUNDLED_CREDITS: readonly string[] = [
+  ...new Set(
+    DIAGRAMS.filter((d) => d.manifest !== undefined).flatMap((d) =>
+      (d.wiring.credits?.upstreams ?? []).map((u) => upstreamOf(d.dir, u).name)
+    )
+  ),
+];
+
 export const BUNDLED_CREDITS: Readonly<Record<string, readonly string[]>> = {
   // A pre-manifest package is not in mermaid's registry yet, so mermaid does not bundle it.
-  'packages/mermaid': [
-    ...new Set(
-      DIAGRAMS.filter((d) => d.manifest !== undefined).flatMap((d) =>
-        (d.wiring.credits?.upstreams ?? []).map((u) => upstreamOf(d.dir, u).name)
-      )
-    ),
-  ],
+  'packages/mermaid': DIAGRAM_BUNDLED_CREDITS,
+  // mermaid-max's CDN build bundles core, every registered diagram, and every first-party plugin.
+  'packages/mermaid-max': [...DIAGRAM_BUNDLED_CREDITS, '@braintree/sanitize-url', '@iconify/utils'],
 };
 
 const NOTICES = 'THIRD_PARTY_NOTICES';

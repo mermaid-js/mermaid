@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRequirement, requirementTokens } from '@mermaid-js/diagram-requirement';
+import { parseRequirement, requirementTokens } from '@mermaid-js/diagram-requirement/testing';
 
 /**
  * R-PARSE-7, pitfall 5: the requirement lexer is linear in input size, in every rule that scans

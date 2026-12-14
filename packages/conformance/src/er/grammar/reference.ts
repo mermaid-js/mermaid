@@ -12,8 +12,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseEr } from '@mermaid-js/diagram-er';
-import type { ErDocument, ErStatementNode } from '@mermaid-js/diagram-er';
+import { parseEr } from '@mermaid-js/diagram-er/testing';
+import type { ErDocument, ErStatementNode } from '@mermaid-js/diagram-er/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { erGrammar, grammarTokens } from './er-grammar.ts';
 

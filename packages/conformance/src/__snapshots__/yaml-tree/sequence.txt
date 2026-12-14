@@ -3,7 +3,7 @@ e2e/diagrams/sequence/baseline/blocks/fragments.mmd 1 3ee88197678cd925
 e2e/diagrams/sequence/baseline/blocks/nested.mmd 1 647e8c251215d987
 e2e/diagrams/sequence/baseline/blocks/rect.mmd 1 5ffe6e290b943728
 e2e/diagrams/sequence/baseline/config/root-font-size.mmd 1 13a50aff6923252a
-e2e/diagrams/sequence/baseline/icons/label-icons-default.mmd 1 30ea3ec24198f4ba
+e2e/diagrams/sequence/baseline/icons/label-icons-default.mmd 1 12dd6a0ffe857787
 e2e/diagrams/sequence/baseline/icons/label-icons-neo-dark.mmd 1 76f3a5dfd0dcaba8
 e2e/diagrams/sequence/baseline/icons/label-icons-neo.mmd 1 5a7bdabf408b0f18
 e2e/diagrams/sequence/baseline/icons/label-icons-redux.mmd 1 c54f90533dfcc9ac
@@ -22,8 +22,8 @@ e2e/diagrams/sequence/baseline/text/title-and-accessibility.mmd 1 6fe1421bad6368
 e2e/diagrams/sequence/baseline/text/wrapping.mmd 1 c14146399d96914d
 e2e/diagrams/sequence/baseline/text/written-backslash-n.mmd 1 bf929f5115b2894c
 e2e/diagrams/sequence/baseline/themes/base.mmd 2 a93df12414be09d1
-e2e/diagrams/sequence/baseline/themes/dark.mmd 2 00a34133df4fb595
-e2e/diagrams/sequence/baseline/themes/default.mmd 2 eb88d484c9a4d079
+e2e/diagrams/sequence/baseline/themes/classic-dark.mmd 2 51e8d63343ecde94
+e2e/diagrams/sequence/baseline/themes/classic.mmd 2 2e841f2b52b37fea
 e2e/diagrams/sequence/baseline/themes/forest.mmd 2 25faae1b2b9281c1
 e2e/diagrams/sequence/baseline/themes/neo-dark.mmd 2 7ca03c9fd1724359
 e2e/diagrams/sequence/baseline/themes/neo.mmd 2 85c209c09a5ac63e
@@ -33,10 +33,10 @@ e2e/diagrams/sequence/baseline/themes/redux-dark-color.mmd 2 171c8c60f2cd706b
 e2e/diagrams/sequence/baseline/themes/redux-dark.mmd 2 ff62660689b553bb
 e2e/diagrams/sequence/baseline/themes/redux.mmd 2 8c1c4ae9fc80ba7f
 e2e/diagrams/sequence/nightly-check/boxed-fragment-title-and-long-message.mmd 1 81ee99ffc717642f
-e2e/diagrams/sequence/nightly-check/critical-long-title-default-theme.mmd 1 a904d240792a3a3d
-e2e/diagrams/sequence/nightly-check/dark-theme-base-colour-overrides.mmd 2 5321daaa097c28c2
+e2e/diagrams/sequence/nightly-check/critical-long-title-default-theme.mmd 1 644183c76a7b9250
+e2e/diagrams/sequence/nightly-check/dark-theme-base-colour-overrides.mmd 2 f8802a85dc7ab58f
 e2e/diagrams/sequence/nightly-check/dark-theme.mmd 1 4cff0f136587964c
-e2e/diagrams/sequence/nightly-check/default-theme-base-colour-overrides.mmd 2 fd762fcd069aa0fe
+e2e/diagrams/sequence/nightly-check/default-theme-base-colour-overrides.mmd 2 f18809d387b4b16a
 e2e/diagrams/sequence/nightly-check/default-theme.mmd 1 7025f117935ce9cb
 e2e/diagrams/sequence/nightly-check/forest-theme.mmd 1 ef97896f6a944414
 e2e/diagrams/sequence/nightly-check/front-matter-title.mmd 1 eb39adc4bc5ce601
@@ -183,7 +183,7 @@ e2e/diagrams/sequence/nightly-check/should-render-self-reference-with-reverse-ar
 e2e/diagrams/sequence/nightly-check/should-render-self-references-reverse-arrows-dual-central-connection-autonumber.mmd 1 1c9f3663eb7826b3
 e2e/diagrams/sequence/nightly-check/should-render-self-references-with-bidirectional-central-connections-no-autonumber.mmd 1 fc26ab68ec3ab20a
 e2e/diagrams/sequence/nightly-check/should-render-sequence-rect-with-rectbkgcolor-override.mmd 1 7c6c2817d051d678
-e2e/diagrams/sequence/nightly-check/should-render-sequence-rect-with-theme-aware-default-background-default-theme.mmd 1 88e3386e93581941
+e2e/diagrams/sequence/nightly-check/should-render-sequence-rect-with-theme-aware-default-background-default-theme.mmd 1 a183fb0719cea15e
 e2e/diagrams/sequence/nightly-check/should-render-sequence-rect-with-theme-aware-default-background.mmd 1 36be515c2810be1e
 e2e/diagrams/sequence/nightly-check/should-render-solid-half-arrow-bottom-dotted.mmd 1 aeef17d8ad259831
 e2e/diagrams/sequence/nightly-check/should-render-solid-half-arrow-bottom-reverse-dotted.mmd 1 02ad02b0c1af78e4

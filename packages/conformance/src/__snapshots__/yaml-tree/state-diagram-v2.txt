@@ -13,11 +13,11 @@ e2e/diagrams/state-diagram-v2/baseline/embedded/folded-in-composite.mmd 2 ab97d4
 e2e/diagrams/state-diagram-v2/baseline/embedded/folded.mmd 2 7f14d3060416a46b
 e2e/diagrams/state-diagram-v2/baseline/embedded/in-composite.mmd 1 3001824252107373
 e2e/diagrams/state-diagram-v2/baseline/embedded/sequence-titled.mmd 1 4687f024ddca2c68
-e2e/diagrams/state-diagram-v2/baseline/handdrawn/default.mmd 1 391a9833471e3593
+e2e/diagrams/state-diagram-v2/baseline/handdrawn/default.mmd 1 d539e54bbeb225f2
 e2e/diagrams/state-diagram-v2/baseline/handdrawn/neo-dark.mmd 1 d90ce70071ed08e5
 e2e/diagrams/state-diagram-v2/baseline/handdrawn/neo.mmd 1 3de716bf828aca7e
 e2e/diagrams/state-diagram-v2/baseline/handdrawn/redux.mmd 1 224d83a86309907f
-e2e/diagrams/state-diagram-v2/baseline/icons/label-icons-default.mmd 1 c334339e41a3b9ae
+e2e/diagrams/state-diagram-v2/baseline/icons/label-icons-default.mmd 1 4432479d0ca02344
 e2e/diagrams/state-diagram-v2/baseline/icons/label-icons-neo-dark.mmd 1 ec3906280dbdf22f
 e2e/diagrams/state-diagram-v2/baseline/icons/label-icons-neo.mmd 1 af50478f2921ab73
 e2e/diagrams/state-diagram-v2/baseline/icons/label-icons-redux.mmd 1 ab5b9defe037c44f
@@ -35,8 +35,9 @@ e2e/diagrams/state-diagram-v2/baseline/text/list-markers-and-backticks.mmd 1 853
 e2e/diagrams/state-diagram-v2/baseline/text/unicode.mmd 1 82187d0483e313dd
 e2e/diagrams/state-diagram-v2/baseline/text/wrapping.mmd 1 f851e5fd416e5768
 e2e/diagrams/state-diagram-v2/baseline/themes/base.mmd 1 dc33c2f0747676f5
-e2e/diagrams/state-diagram-v2/baseline/themes/dark.mmd 1 97575a645170dd47
-e2e/diagrams/state-diagram-v2/baseline/themes/default.mmd 1 1e09ac2a50196ccf
+e2e/diagrams/state-diagram-v2/baseline/themes/classic-dark.mmd 1 74b8bfa3ea92cd18
+e2e/diagrams/state-diagram-v2/baseline/themes/classic.mmd 1 a9d05f287096b21e
+e2e/diagrams/state-diagram-v2/baseline/themes/dark.mmd 1 03003664beebe7f5
 e2e/diagrams/state-diagram-v2/baseline/themes/forest.mmd 1 3d7dba3bc782e1d1
 e2e/diagrams/state-diagram-v2/baseline/themes/neo-dark.mmd 1 85320f653cf3514e
 e2e/diagrams/state-diagram-v2/baseline/themes/neo.mmd 1 0f608cc99f068dd7
@@ -50,7 +51,7 @@ e2e/diagrams/state-diagram-v2/baseline/transitions/lr.mmd 1 6360a3d5c1055a82
 e2e/diagrams/state-diagram-v2/baseline/transitions/styles.mmd 1 8fd2f20e77b4cf69
 e2e/diagrams/state-diagram-v2/baseline/transitions/two-self-loops.mmd 1 754e5e0bd48b2b66
 e2e/diagrams/state-diagram-v2/nightly-check/1433-should-render-a-simple-state-diagram-with-a-title.mmd 1 fbf659fd3e517ec1
-e2e/diagrams/state-diagram-v2/nightly-check/a-simple-state-diagram-classic-look-default-theme.mmd 1 cd2a5cb5e21fec50
+e2e/diagrams/state-diagram-v2/nightly-check/a-simple-state-diagram-classic-look-default-theme.mmd 1 1da6cf90f0bbbeb5
 e2e/diagrams/state-diagram-v2/nightly-check/basic-states-neo-look-neo-dark-theme.mmd 1 65a3898694ec3260
 e2e/diagrams/state-diagram-v2/nightly-check/basic-states-neo-look-neo-theme.mmd 1 16b2dd50dce336fc
 e2e/diagrams/state-diagram-v2/nightly-check/basic-states-neo-look-redux-dark-theme.mmd 1 5f00424b4d75f97e
@@ -72,7 +73,7 @@ e2e/diagrams/state-diagram-v2/nightly-check/concurrent-states-neo-look-neo-theme
 e2e/diagrams/state-diagram-v2/nightly-check/concurrent-states-neo-look-redux-dark-theme.mmd 1 313aee2b92d852cf
 e2e/diagrams/state-diagram-v2/nightly-check/concurrent-states-neo-look-redux-theme.mmd 1 166610c656612e1f
 e2e/diagrams/state-diagram-v2/nightly-check/dark-theme.mmd 1 a9d637abedcc290e
-e2e/diagrams/state-diagram-v2/nightly-check/default-theme-base-colour-overrides.mmd 1 905e68bd2105bc4e
+e2e/diagrams/state-diagram-v2/nightly-check/default-theme-base-colour-overrides.mmd 1 afc5d859081a0d8f
 e2e/diagrams/state-diagram-v2/nightly-check/default-theme.mmd 1 1b8e779d56a4340b
 e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-composite-entry-default-centering.mmd 1 0c8016e866e16424
 e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-notes-keep-their-layout.mmd 1 e25f65932b4eaa42

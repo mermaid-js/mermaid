@@ -11,7 +11,7 @@
     {
       "id": 2,
       "d2id": "n:Origins",
-      "width": 90,
+      "width": 91,
       "height": 29,
       "topLeft": null,
       "shapeType": "Square"
@@ -27,7 +27,7 @@
     {
       "id": 4,
       "d2id": "n:Popularisation",
-      "width": 143,
+      "width": 142,
       "height": 29,
       "topLeft": null,
       "shapeType": "Square"
@@ -35,15 +35,15 @@
     {
       "id": 5,
       "d2id": "n:British popular psychology author Tony Buzan",
-      "width": 228,
-      "height": 48,
+      "width": 227,
+      "height": 47,
       "topLeft": null,
       "shapeType": "Square"
     },
     {
       "id": 6,
       "d2id": "n:Research",
-      "width": 105,
+      "width": 109,
       "height": 29,
       "topLeft": null,
       "shapeType": "Square"
@@ -52,14 +52,14 @@
       "id": 7,
       "d2id": "n:On effectiveness<br/%3Eand features",
       "width": 160,
-      "height": 48,
+      "height": 47,
       "topLeft": null,
       "shapeType": "Square"
     },
     {
       "id": 8,
       "d2id": "n:On Automatic creation",
-      "width": 203,
+      "width": 199,
       "height": 29,
       "topLeft": null,
       "shapeType": "Square"
@@ -67,7 +67,7 @@
     {
       "id": 9,
       "d2id": "n:Uses",
-      "width": 73,
+      "width": 77,
       "height": 29,
       "topLeft": null,
       "shapeType": "Square"
@@ -75,7 +75,7 @@
     {
       "id": 10,
       "d2id": "n:Creative techniques",
-      "width": 184,
+      "width": 182,
       "height": 29,
       "topLeft": null,
       "shapeType": "Square"
@@ -83,7 +83,7 @@
     {
       "id": 11,
       "d2id": "n:Strategic planning",
-      "width": 170,
+      "width": 169,
       "height": 29,
       "topLeft": null,
       "shapeType": "Square"
@@ -99,7 +99,7 @@
     {
       "id": 13,
       "d2id": "n:Tools",
-      "width": 78,
+      "width": 80,
       "height": 29,
       "topLeft": null,
       "shapeType": "Square"
@@ -107,7 +107,7 @@
     {
       "id": 14,
       "d2id": "n:Pen and paper",
-      "width": 144,
+      "width": 145,
       "height": 39,
       "topLeft": null,
       "shapeType": "Square"
@@ -115,7 +115,7 @@
     {
       "id": 15,
       "d2id": "n:Mermaid",
-      "width": 92,
+      "width": 93,
       "height": 49,
       "topLeft": null,
       "shapeType": "Square"
@@ -123,8 +123,8 @@
     {
       "id": 16,
       "d2id": "n:Bang",
-      "width": 106,
-      "height": 74,
+      "width": 110,
+      "height": 73,
       "topLeft": null,
       "shapeType": "Square"
     },
@@ -132,14 +132,14 @@
       "id": 17,
       "d2id": "n:Cloud",
       "width": 73,
-      "height": 53,
+      "height": 54,
       "topLeft": null,
       "shapeType": "Cloud"
     },
     {
       "id": 18,
       "d2id": "n:Hexagon",
-      "width": 101,
+      "width": 104,
       "height": 39,
       "topLeft": null,
       "shapeType": "Hexagon"

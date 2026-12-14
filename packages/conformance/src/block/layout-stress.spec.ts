@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutBlock, parseBlock, type BlockModel } from '@mermaid-js/diagram-block';
 import {
+  layoutBlock,
+  parseBlock,
   blockLayoutViolations,
   blockTestContext,
   blockTestTheme,
 } from '@mermaid-js/diagram-block/testing';
+import type { BlockModel } from '@mermaid-js/diagram-block/testing';
 
 /**
  * The block layout is linear in blocks and depth (spec #521 T3, pitfall 5): v12's sizing

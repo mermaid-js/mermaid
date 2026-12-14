@@ -21,7 +21,7 @@ import { patchXyChartOracle } from './xychart/oracle-env.ts';
  * The `mermaid@12` the capture is taken from, which `mermaid-v12` is pinned to. The capture
  * command (`capture/cli.ts`) refuses any other.
  */
-export const V12_VERSION = '12.4.0';
+export const V12_VERSION = '12.4.1';
 
 export type OracleResult =
   | { accepted: true; diagramType: string; db: unknown }

@@ -12,8 +12,8 @@ import { renderForTest } from './testing.fixtures.ts';
  * SVG. Expected colours are v12 12.2.0's (`01-v12-timeline.md` §6): default `cScale0`
  * hsl(240 100% 76.27%) is #8686ff, `cScaleInv0` hsl(60 100% 86.27%) is #ffffb9.
  */
-async function draw(model: TimelineModel, config: Record<string, unknown>) {
-  const r = await renderForTest(model, { config });
+async function draw(model: TimelineModel, config: Record<string, unknown>, cssVariables?: boolean) {
+  const r = await renderForTest(model, { config, cssVariables });
   const els = elementsOf(r.svg).elements;
   // The group of the box `ast` (sections carry their id on the node group itself).
   const node = (ast: string): Element[] => {
@@ -33,7 +33,7 @@ async function draw(model: TimelineModel, config: Record<string, unknown>) {
 
 describe('classic themes (v12 genSections, svgDraw.js)', () => {
   it('fills boxes from cScale, text from cScaleLabel, a 3 px cScaleInv rule, no outline', async () => {
-    const d = await draw(fx.sections, { theme: 'default' });
+    const d = await draw(fx.sections, { theme: 'classic' });
     expect(d.node('sec:1')[0]!.attrs.class).toBe('timeline-node section--1');
     const path = d.part('sec:1', 'path')!;
     expect(path.attrs).toMatchObject({ class: 'node-bkg', fill: '#8686ff' });
@@ -61,7 +61,7 @@ describe('classic themes (v12 genSections, svgDraw.js)', () => {
 
   it('draws the axis at 4 px and the connectors at 2 px, dashed, in cScaleLabel11', async () => {
     const d = await draw(fx.simple, {
-      theme: 'default',
+      theme: 'classic',
       themeVariables: { cScaleLabel11: '#123456' },
     });
     const lines = d.els.filter((e) => e.tag === 'line' && !e.attrs.class);
@@ -77,7 +77,7 @@ describe('classic themes (v12 genSections, svgDraw.js)', () => {
   });
 
   it('places a label half its padding below the top, its first line centred 1em lower', async () => {
-    const d = await draw(fx.simple, { theme: 'default' });
+    const d = await draw(fx.simple, { theme: 'classic' });
     const b = d.r.layout.periods[0]!;
     const text = d.part('per:1', 'text')!;
     // One line at 16 px: the line box centre is 20 / 2 + 16 below the top.
@@ -147,6 +147,84 @@ describe('redux themes (v12 genReduxSections)', () => {
   });
 });
 
+describe('indigo themes (D909: redux geometry, tint and outline)', () => {
+  // Tailwind 400 and 50 of slots 0 and 1; in dark the 400 mixed 16% into the page (#13141f).
+  it('default: a box fills its slot’s pale tint with the slot’s outline, text and lines in the ink', async () => {
+    const d = await draw(fx.sections, { theme: 'default' }, false);
+    const [g, path] = d.node('sec:2');
+    expect(g!.attrs['data-color-id']).toBe('color-1');
+    expect(path!.attrs).toMatchObject({ fill: '#f0fdfa', stroke: '#2dd4bf', 'stroke-width': '2' });
+    expect(path!.attrs.d).not.toContain('Q');
+    expect(d.part('sec:1', 'path')!.attrs).toMatchObject({ fill: '#fdf4ff', stroke: '#e879f9' });
+    expect(d.part('sec:2', 'text')!.attrs).toMatchObject({ fill: '#1f2240', 'font-weight': '600' });
+    for (const l of d.els.filter((e) => e.tag === 'line'))
+      expect(l.attrs).toMatchObject({ stroke: '#1f2240', 'stroke-width': '2' });
+    for (const a of d.els.filter((e) => e.attrs.class === 'arrowhead'))
+      expect(a.attrs.fill).toBe('#1f2240');
+  });
+
+  it('dark: the outline colour mixed into the page as the fill, the light ink', async () => {
+    const d = await draw(fx.sections, { theme: 'dark' }, false);
+    expect(d.part('sec:2', 'path')!.attrs).toMatchObject({ fill: '#173339', stroke: '#2dd4bf' });
+    expect(d.part('sec:2', 'text')!.attrs.fill).toBe('#e8e9f7');
+    for (const l of d.els.filter((e) => e.tag === 'line')) expect(l.attrs.stroke).toBe('#e8e9f7');
+    for (const a of d.els.filter((e) => e.attrs.class === 'arrowhead'))
+      expect(a.attrs.fill).toBe('#e8e9f7');
+  });
+
+  it.each(['default', 'dark'])(
+    '%s: paints an event as its period, not brightened',
+    async (theme) => {
+      const d = await draw(fx.simple, { theme }, false);
+      const period = d.part('per:1', 'path')!.attrs;
+      const event = d.part('ev:1.1', 'path')!.attrs;
+      expect([event.fill, event.stroke]).toEqual([period.fill, period.stroke]);
+      expect(d.part('ev:1.1', 'text')!.attrs.fill).toBe(d.part('per:1', 'text')!.attrs.fill);
+    }
+  );
+
+  it('follows textColor, lineColor and the border palette, wrapping a short list', async () => {
+    const many = fx.timeline(Array.from({ length: 4 }, (_, i) => [`${2000 + i}`] as const));
+    const themeVariables = {
+      textColor: '#010101',
+      lineColor: '#020202',
+      borderColorArray: ['#ff0000', '#00ff00', '#0000ff'],
+    };
+    const d = await draw(many, { themeVariables }, false);
+    expect(d.part('per:2', 'path')!.attrs.stroke).toBe('#00ff00');
+    expect(d.part('per:4', 'path')!.attrs.stroke).toBe('#ff0000');
+    expect(d.part('per:4', 'path')!.attrs.fill).toBe(d.part('per:1', 'path')!.attrs.fill);
+    expect(d.part('per:1', 'text')!.attrs.fill).toBe('#010101');
+    expect(d.els.find((e) => e.tag === 'line')!.attrs.stroke).toBe('#020202');
+  });
+
+  it('declares its colours as variables, so theme auto switches them with the page', async () => {
+    const d = await draw(fx.simple, { theme: 'auto' });
+    const path = d.part('per:1', 'path')!.attrs;
+    expect(path.fill).toBe('var(--_tlf0)');
+    expect(path.stroke).toBe('var(--_tlb0)');
+    expect(d.part('ev:1.1', 'path')!.attrs.fill).toBe('var(--_tlf0)');
+  });
+
+  it('keeps the redux paint where the theme is given no border palette', async () => {
+    const d = await draw(fx.simple, { themeVariables: { borderColorArray: [] } });
+    expect(d.part('per:1', 'path')!.attrs).toMatchObject({
+      fill: 'var(--_mb)',
+      stroke: 'var(--_nb)',
+    });
+    expect(d.part('per:1', 'text')!.attrs.fill).toBe('var(--_nb)');
+  });
+
+  it('is a flag, not a theme name: timelineTintedBoxes turns it on and off (D152)', async () => {
+    const off = await draw(fx.sections, { themeVariables: { timelineTintedBoxes: false } });
+    const redux = await draw(fx.sections, { theme: 'redux-color' });
+    const path = off.part('sec:2', 'path')!.attrs;
+    expect(path.fill).toBe(path.stroke);
+    expect(path.fill).toBe(redux.part('sec:2', 'path')!.attrs.fill);
+    expect(off.part('sec:2', 'text')!.attrs.fill).toBe('var(--_nb)');
+  });
+});
+
 describe('neo themes (D227: classic geometry, gradient outlines, mainBkg fill)', () => {
   it('keeps the rounded corners and the rule, fills mainBkg and outlines with the gradient', async () => {
     const d = await draw(fx.simple, { theme: 'neo' });
@@ -177,7 +255,7 @@ describe('neo themes (D227: classic geometry, gradient outlines, mainBkg fill)',
 
 describe('events (v12 .eventWrapper { filter: brightness(120%) })', () => {
   it('computes 120% brightness into the event colours', async () => {
-    const d = await draw(fx.simple, { theme: 'default' });
+    const d = await draw(fx.simple, { theme: 'classic' });
     // #8686ff × 1.2 = #a1a1ff; #ffffb9 × 1.2 stays #ffffde.
     expect(d.part('ev:1.1', 'path')!.attrs.fill).toBe('#a1a1ff');
     expect(d.part('ev:1.1', 'line')!.attrs.stroke).toBe('#ffffde');
@@ -209,7 +287,7 @@ describe('events (v12 .eventWrapper { filter: brightness(120%) })', () => {
 describe('slots and classes', () => {
   it('numbers classes section-<slot mod 12 − 1>, as v12 does', async () => {
     const many = fx.timeline(Array.from({ length: 14 }, (_, i) => [`${2000 + i}`] as const));
-    const d = await draw(many, { theme: 'default' });
+    const d = await draw(many, { theme: 'classic' });
     const classes = d.els
       .filter((e) => e.attrs.class?.startsWith('timeline-node'))
       .map((e) => e.attrs.class);
@@ -221,7 +299,7 @@ describe('slots and classes', () => {
   it('gives boxes that share a section-<n> class one colour, past slot 11', async () => {
     const many = fx.timeline(Array.from({ length: 14 }, (_, i) => [`${2000 + i}`] as const));
     const five = ['#110000', '#220000', '#330000', '#440000', '#550000'];
-    const classic = await draw(many, { theme: 'default', themeVariables: { cScale: five } });
+    const classic = await draw(many, { theme: 'classic', themeVariables: { cScale: five } });
     // Slot 12 is class section--1 like slot 0: (12 mod 12) mod 5 = 0, not 12 mod 5 = 2.
     expect(classic.part('per:13', 'path')!.attrs.fill).toBe(
       classic.part('per:1', 'path')!.attrs.fill
@@ -237,14 +315,14 @@ describe('slots and classes', () => {
   });
 
   it('paints every period in slot 0 under disableMulticolor', async () => {
-    const d = await draw(fx.seven, { theme: 'default', timeline: { disableMulticolor: true } });
+    const d = await draw(fx.seven, { theme: 'classic', timeline: { disableMulticolor: true } });
     const fills = new Set(fx.seven.periods.map((p) => d.part(p.ast, 'path')!.attrs.fill));
     expect(fills).toEqual(new Set(['#8686ff']));
   });
 
   it('follows cScale<n> and cScaleLabel<n> overrides (D258)', async () => {
     const d = await draw(fx.sections, {
-      theme: 'default',
+      theme: 'classic',
       themeVariables: { cScale1: '#ff0000', cScaleLabel1: '#00ff00', cScaleInv1: '#0000ff' },
     });
     expect(d.part('sec:2', 'path')!.attrs.fill).toBe('#ff0000');
@@ -263,7 +341,7 @@ describe('label markup (D710, D711)', () => {
     const m = fx.timeline(['a <b>bold</b> c', ['a <i>it</i> c<br>next', 'a <u>u</u> &amp; c']], {
       title: 'T <b>x</b>',
     });
-    const d = await draw(m, { theme: 'default' });
+    const d = await draw(m, { theme: 'classic' });
     expect(runs(d.r.svg, 'sec:1')).toBe(
       '<tspan>a </tspan><tspan font-weight="bold">bold</tspan><tspan> c</tspan>'
     );
@@ -278,13 +356,13 @@ describe('label markup (D710, D711)', () => {
   });
 
   it('draws two code spans with their backticks: the label is not one markdown string', async () => {
-    const d = await draw(fx.timeline(['s', ['`npm` or `pnpm`']]), { theme: 'default' });
+    const d = await draw(fx.timeline(['s', ['`npm` or `pnpm`']]), { theme: 'classic' });
     expect(runs(d.r.svg, 'per:1')).toBe('`npm` or `pnpm`');
   });
 
   it('draws other tags, List<T> and escaped tags as written text (#1440)', async () => {
     const d = await draw(fx.timeline(['s', ['a <span>in</span> c', 'List<T> and &lt;b&gt;']]), {
-      theme: 'default',
+      theme: 'classic',
     });
     expect(textOf(d.r.svg, 'per:1')).toBe('a &lt;span&gt;in&lt;/span&gt; c');
     expect(textOf(d.r.svg, 'ev:1.1')).toBe('List&lt;T&gt; and &lt;b&gt;');
@@ -292,7 +370,7 @@ describe('label markup (D710, D711)', () => {
 
   it('lays out markdown strings as markdown; markdown elsewhere stays as written (#1368)', async () => {
     const d = await draw(fx.timeline(['"`**md** sec`"', ['"`*em*`"', '**not** md', '`*bare*`']]), {
-      theme: 'default',
+      theme: 'classic',
     });
     expect(runs(d.r.svg, 'sec:1')).toBe('<tspan font-weight="bold">md</tspan><tspan> sec</tspan>');
     expect(runs(d.r.svg, 'per:1')).toBe('<tspan font-style="italic">em</tspan>');
@@ -304,7 +382,7 @@ describe('label markup (D710, D711)', () => {
 
 describe('structure', () => {
   it('wraps periods, events and lines in v12 classes, with labels and connectors data-id only', async () => {
-    const d = await draw(fx.simple, { theme: 'default' });
+    const d = await draw(fx.simple, { theme: 'classic' });
     const wrapper = d.els.find((e) => e.attrs['data-ast'] === 'per:1')!;
     expect(wrapper.attrs.class).toBe('taskWrapper');
     expect(d.els.find((e) => e.attrs['data-ast'] === 'ev:1.1')!.attrs.class).toBe('eventWrapper');
@@ -318,7 +396,7 @@ describe('structure', () => {
 
   it('draws arrowheads as filled paths in TD as in LR (D253)', async () => {
     for (const m of [fx.verticalSimple, fx.simple]) {
-      const d = await draw(m, { theme: 'default' });
+      const d = await draw(m, { theme: 'classic' });
       const heads = d.els.filter((e) => e.attrs.class === 'arrowhead');
       expect(heads.length).toBe(d.r.layout.connectors.length + 1);
       const { left, tip } = d.r.layout.axis.arrow;
@@ -328,14 +406,14 @@ describe('structure', () => {
   });
 
   it('draws the TD axis first and the LR axis last', async () => {
-    const td = await draw(fx.verticalSimple, { theme: 'default' });
+    const td = await draw(fx.verticalSimple, { theme: 'classic' });
     expect(td.els[1]!.attrs.class).toBe('lineWrapper');
-    const lr = await draw(fx.simple, { theme: 'default' });
+    const lr = await draw(fx.simple, { theme: 'classic' });
     expect(lr.els.at(-3)!.attrs).toEqual({ class: 'lineWrapper' });
   });
 
   it('draws the title bold at 4ex in textColor, left-aligned where the layout put it (D218, D254)', async () => {
-    const d = await draw(fx.simple, { theme: 'default' });
+    const d = await draw(fx.simple, { theme: 'classic' });
     const t = d.els.find((e) => e.attrs.class === 'timeline-title')!;
     expect(t.attrs).toMatchObject({
       fill: 'var(--_tx)',

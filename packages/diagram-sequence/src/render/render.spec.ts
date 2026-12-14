@@ -19,7 +19,7 @@ import { sequence as diagramPlugin } from '../plugin.ts';
 const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlugin;
 
 async function svgWith(units: UnitProfile): Promise<string> {
-  const theme = createTheme(await loadTheme('default'), { diagram: diagramTheme });
+  const theme = createTheme(await loadTheme('classic'), { diagram: diagramTheme });
   const config = { sequence: { showSequenceNumbers: true } } as unknown as ResolvedConfig;
   const { model } = parseSequence('sequenceDiagram\nA->>B: hi');
   const ctx = { config, theme, units, warn: () => {}, idPrefix: 's', version: '13' };
@@ -47,7 +47,7 @@ async function alignedSvg(
   align?: 'left' | 'center' | 'right',
   edit: (l: SequenceLayout) => SequenceLayout = (l) => l
 ) {
-  const theme = createTheme(await loadTheme('default'), { diagram: diagramTheme });
+  const theme = createTheme(await loadTheme('classic'), { diagram: diagramTheme });
   const sequence = align === undefined ? {} : { messageAlign: align, noteAlign: align };
   const config = { sequence } as unknown as ResolvedConfig;
   const { model } = parseSequence(ALIGN_SOURCE);
@@ -137,5 +137,74 @@ describe('messageAlign and noteAlign (#1241)', () => {
     for (const align of ['left', 'right'] as const) {
       expect(texts((await alignedSvg(align)).svg, 'messageText')[1]!.anchor).toBe('middle');
     }
+  });
+});
+
+describe('arrowheads and autonumber alignment (mermaid-js/mermaid-v13#1728, D924)', () => {
+  async function renderClassic(source: string): Promise<string> {
+    const theme = createTheme(await loadTheme('classic'), { diagram: diagramTheme });
+    const config = {} as unknown as ResolvedConfig;
+    const { model } = parseSequence(source);
+    const ctx = {
+      config,
+      theme,
+      units: pxProfile,
+      warn: () => {},
+      idPrefix: 's',
+      version: '13',
+    };
+    const layout = layoutSequence(model, { ...ctx, measurer: tableMeasurer });
+    const w = streamWriter();
+    renderSequence(model, layout, ctx, w);
+    return w.finish();
+  }
+
+  it('draws symmetric standard arrowheads for both LTR and RTL messages', async () => {
+    const svg = await renderClassic('sequenceDiagram\n  A->>B: ltr\n  B-->>A: rtl');
+    const heads = [...svg.matchAll(/<polygon class="arrowhead" points="([^"]+)"/g)].map((m) =>
+      m[1]!.split(' ').map((pair) => pair.split(',').map(Number) as [number, number])
+    );
+    expect(heads).toHaveLength(2);
+    for (const [top, tip, bottom] of heads) {
+      // Base edge is vertical (not slanted by -1,0 vs 0,10) and symmetric around the tip's y.
+      expect(top![0]).toBeCloseTo(bottom![0], 6);
+      expect(Math.abs(top![1] - tip![1])).toBeCloseTo(Math.abs(bottom![1] - tip![1]), 6);
+    }
+  });
+
+  it('centres sequence number badges on lifelines and connects lines with no gap across activations', async () => {
+    const svg = await renderClassic(
+      [
+        'sequenceDiagram',
+        '  autonumber',
+        '  participant U',
+        '  participant W',
+        '  participant A',
+        '  U->>+W: open',
+        '  W->>A: request',
+        '  activate W',
+        '  W->>A: nested',
+        '  deactivate W',
+        '  W-->>-U: page',
+      ].join('\n')
+    );
+    const lifelines = new Map(
+      [...svg.matchAll(/<line class="actor-line" data-id="(\w+)"[^>]* x1="([^"]+)"/g)].map((m) => [
+        m[1]!,
+        Number(m[2]),
+      ])
+    );
+    const messages = svg.split('<g class="message"').slice(1);
+    expect(messages).toHaveLength(4);
+    const expectedSenders = ['U', 'W', 'W', 'W'];
+    messages.forEach((group, i) => {
+      const cx = Number(/<circle class="sequenceNumberCircle"[^>]* cx="([^"]+)"/.exec(group)![1]);
+      const r = Number(/<circle class="sequenceNumberCircle"[^>]* r="([^"]+)"/.exec(group)![1]);
+      const x1 = Number(/<line class="messageLine\d"[^>]* x1="([^"]+)"/.exec(group)![1]);
+      expect(cx, `message ${i + 1} badge cx`).toBe(lifelines.get(expectedSenders[i]!));
+      // Line starts inside the opaque badge circle so it always meets the circle edge cleanly.
+      expect(x1, `message ${i + 1} line x1`).toBeGreaterThanOrEqual(cx - r);
+      expect(x1, `message ${i + 1} line x1`).toBeLessThanOrEqual(cx + r);
+    });
   });
 });

@@ -22,6 +22,7 @@ import type { GanttLayout } from './types.ts';
 
 export const GANTT_UNKNOWN_TASK = 'GANTT_UNKNOWN_TASK';
 export const GANTT_BAD_DURATION = 'GANTT_BAD_DURATION';
+export const GANTT_UNRESOLVED_TASK = 'GANTT_UNRESOLVED_TASK';
 
 /** The diagnostic code of each schedule error. */
 export const GANTT_ERROR_CODES: Readonly<Record<ScheduleErrorKind, string>> = {
@@ -180,7 +181,7 @@ function unknownTaskMessage(model: GanttModel, plan: Schedule): string | undefin
   return clauses.join(' ');
 }
 
-/** D276, D727, D826: one warning for unknown ids (`after`, `until`, `click`), one for bad durations. */
+/** D276, D727, D826: warnings for unknown ids and bad durations; also warns on unresolved dependency cycles (#4424). */
 function warnings(model: GanttModel, plan: Schedule, ctx: GanttLayoutContext): void {
   const message = unknownTaskMessage(model, plan);
   if (message !== undefined) ctx.warn({ code: GANTT_UNKNOWN_TASK, message });
@@ -189,6 +190,12 @@ function warnings(model: GanttModel, plan: Schedule, ctx: GanttLayoutContext): v
     ctx.warn({
       code: GANTT_BAD_DURATION,
       message: `${quoted(plan.badDurations)}: neither a date in the dateFormat nor a duration such as "3d", so the task gets no duration.${hint}`,
+    });
+  }
+  if (plan.unresolvedIds.length > 0) {
+    ctx.warn({
+      code: GANTT_UNRESOLVED_TASK,
+      message: `No dates could be worked out for task(s) ${quoted(plan.unresolvedIds)}: check their "after" and "until" ids for tasks that wait for each other.`,
     });
   }
 }

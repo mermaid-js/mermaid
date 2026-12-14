@@ -32,5 +32,7 @@ export const theme: DiagramThemeTable = {
       dark: { values: { demoFill: '#222222' } },
     },
     neo: { fallback: 'redux', tokens: { demoGap: 6 } },
+    // D909: the default theme's family takes the redux entries.
+    indigo: { fallback: 'redux' },
   },
 };

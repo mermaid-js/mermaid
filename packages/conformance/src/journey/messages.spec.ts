@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JISON_NAMES, JourneyTokenKind, parseJourney } from '@mermaid-js/diagram-journey';
+import { JISON_NAMES, JourneyTokenKind, parseJourney } from '@mermaid-js/diagram-journey/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { journeyGrammarCorpus } from './corpus.ts';
 

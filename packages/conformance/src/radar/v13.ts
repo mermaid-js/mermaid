@@ -2,8 +2,8 @@
  * The v13 side of radar parity: the radar parser and the normaliser from its `RadarModel` to
  * the {@link RadarSnapshot} that `v12.ts` takes from mermaid\@12's radar DB.
  */
-import { detectRadar, parseRadar } from '@mermaid-js/diagram-radar';
-import type { RadarModel } from '@mermaid-js/diagram-radar';
+import { detectRadar, parseRadar } from '@mermaid-js/diagram-radar/testing';
+import type { RadarModel } from '@mermaid-js/diagram-radar/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { RADAR_V12_TYPES, radarV12Snapshot } from './v12.ts';

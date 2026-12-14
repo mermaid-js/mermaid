@@ -1,7 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutTreeView, parseTreeView, type TreeViewModel } from '@mermaid-js/diagram-treeview';
-import { treeViewTestContext, treeViewTestTheme } from '@mermaid-js/diagram-treeview/testing';
+import {
+  layoutTreeView,
+  parseTreeView,
+  treeViewTestContext,
+  treeViewTestTheme,
+} from '@mermaid-js/diagram-treeview/testing';
+import type { TreeViewModel } from '@mermaid-js/diagram-treeview/testing';
 
 /**
  * #573: the treeView layout is linear in its input: each label and description is measured

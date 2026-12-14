@@ -48,8 +48,16 @@
       ],
       "project": ["src/**/*.ts"]
     },
+    "packages/mermaid-base": {
+      "entry": ["src/index.ts", "src/internal.ts"],
+      "project": ["src/**/*.ts"]
+    },
     "packages/mermaid": {
-      "entry": ["src/index.ts", "src/slim.ts", "src/cli.ts", "src/cdn.ts", "src/cdn-loader.ts"],
+      "entry": ["src/index.ts", "src/slim.ts", "src/cli.ts", "src/cdn.ts", "src/cdn-iife.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts"]
+    },
+    "packages/mermaid-max": {
+      "entry": ["src/index.ts", "src/cdn.ts"],
       "project": ["src/**/*.ts", "scripts/**/*.ts"]
     },
     "packages/bench": {
@@ -82,6 +90,11 @@
     "packages/language-server/examples/*": {
       "entry": ["src/extension.ts"],
       "project": ["src/**/*.ts"]
+    },
+    "tools/gen-metrics": {
+      "entry": ["src/index.ts", "src/cli.ts"],
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["@expo-google-fonts/arimo"]
     },
     "tools/*": {
       "entry": ["src/index.ts", "src/cli.ts", "src/*-cli.ts", "src/gen-unicode.ts"],

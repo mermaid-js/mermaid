@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CR, isSpace, LF, localOffset, SourceOffsets } from '@mermaid-js/core/parser-kit';
 import type { Range } from '@mermaid-js/core/parser-kit';
-import { parseTreeView } from '@mermaid-js/diagram-treeview';
-import { treeViewLex, treeViewView } from '@mermaid-js/diagram-treeview/testing';
+import { parseTreeView, treeViewLex, treeViewView } from '@mermaid-js/diagram-treeview/testing';
 import { inputHash } from '../divergences.ts';
 import { V12_BOX_RESULTS } from './box-errors-v12.ts';
 import { treeViewGateCorpus } from './corpus.ts';

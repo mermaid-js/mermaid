@@ -16,9 +16,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseTreeView } from '@mermaid-js/diagram-treeview';
-import type { TreeViewStatementNode } from '@mermaid-js/diagram-treeview';
-import { treeViewLex } from '@mermaid-js/diagram-treeview/testing';
+import { parseTreeView, treeViewLex } from '@mermaid-js/diagram-treeview/testing';
+import type { TreeViewStatementNode } from '@mermaid-js/diagram-treeview/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, parserTokens, treeViewGrammar } from './treeview-grammar.ts';
 

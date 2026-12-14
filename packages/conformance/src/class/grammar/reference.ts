@@ -5,8 +5,8 @@
  */
 import { astOf, buildParser, sourceRange } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser } from '@mermaid-js/gen-grammar';
-import { parseClass } from '@mermaid-js/diagram-class';
-import type { ClassDocument, ClassStatementNode } from '@mermaid-js/diagram-class';
+import { parseClass } from '@mermaid-js/diagram-class/testing';
+import type { ClassDocument, ClassStatementNode } from '@mermaid-js/diagram-class/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { classGrammar, grammarTokens } from './class-grammar.ts';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mindmapIconName, mindmapIcons, parseMindmap } from './index.ts';
+import { mindmapIconName, mindmapIcons, parseMindmap } from './testing.ts';
 
 /** `DiagramPlugin.icons` (D293) in the icon forms D297 accepts. */
 describe('mindmap icons', () => {

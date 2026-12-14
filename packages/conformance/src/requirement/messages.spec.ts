@@ -4,7 +4,7 @@ import {
   JISON_NAMES,
   parseRequirement,
   RequirementTokenKind,
-} from '@mermaid-js/diagram-requirement';
+} from '@mermaid-js/diagram-requirement/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { requirementCases, requirementCorpus } from './corpus.ts';
 

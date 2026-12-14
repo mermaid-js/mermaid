@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { MODEL_CODES, parseUsecase } from '@mermaid-js/diagram-usecase';
+import { MODEL_CODES, parseUsecase } from '@mermaid-js/diagram-usecase/testing';
 import { usecaseCases } from './corpus.ts';
 import { INTERNAL_NAMES, withoutQuotes } from './internal-names.ts';
 

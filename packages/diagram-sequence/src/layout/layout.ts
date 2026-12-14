@@ -7,9 +7,10 @@
  *
  * v12 bugs fixed on the way, each small: a participant box grows with a multi-line label; an
  * empty frame spans the columns; a frame reaches down past its last section title and holds its
- * tab, which is as wide as its keyword; the row after a created stick figure starts below the
- * figure; a `deactivate` with nothing open is ignored; a lifeline without a bottom box ends
- * where the bottom boxes would start.
+ * tab, which is as wide as its keyword; the first row holds a stick figure's or symbol's name,
+ * and the row after a created stick figure starts below the figure; a `deactivate` with
+ * nothing open is ignored; a lifeline without a bottom box ends where the bottom boxes would
+ * start.
  *
  * In cells (text output, #150) more differs from px than the metrics: a self message's label
  * starts right of its lifeline instead of centred across it (the column gap holds all of it);
@@ -186,7 +187,12 @@ function layoutOnce(
   }
   const boxes = placeColumns(model, env, sizes, b, grow);
   const rowHeight = [...env.columns.values()][0]?.height ?? m.height;
-  b.bump(rowHeight);
+  // The first row holds the label of every participant drawn in it. Under v12's classic geometry
+  // a symbol's name hangs below its box, and v12 started the content at the box's height, over
+  // the name (mermaid-js/mermaid-v13#1680). Under the band model every label is inside the row
+  // already. A hidden participant, or one a message creates further down, is not in the row.
+  const inRow = [...env.columns.values()].filter((c) => c.visible && c.p.createdBy === undefined);
+  b.bump(Math.max(rowHeight, ...inRow.map((c) => labels(env, c).labelY + m.half(c.label.height))));
 
   // The columns of the box borders, which labels keep clear of in cells.
   const pad = 2 * m.boxMargin.x;

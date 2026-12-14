@@ -4,13 +4,14 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkGenerated, report } from './check-generated.ts';
+import { checkGeneratedParallel, report } from './check-generated.ts';
 import { ROOT } from './diagrams.ts';
+import { printResult } from './parallel.ts';
 
 const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
-  scripts: { regen: string };
+  scripts: Record<string, string>;
 };
-const failures = checkGenerated(scripts.regen);
+const failures = await checkGeneratedParallel(scripts.regen!, scripts, { onDone: printResult });
 if (failures.length > 0) {
   process.stderr.write(`\n${report(failures)}`);
   process.exitCode = 1;

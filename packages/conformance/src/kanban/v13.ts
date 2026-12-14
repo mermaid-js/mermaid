@@ -4,9 +4,8 @@
  * repeated column ids merged in place, D855), then its cards, and a priority that is not a string
  * by its value.
  */
-import { detectKanban, parseKanban } from '@mermaid-js/diagram-kanban';
-import { kanbanBoardOrder } from '@mermaid-js/diagram-kanban/testing';
-import type { KanbanItem, KanbanModel } from '@mermaid-js/diagram-kanban';
+import { detectKanban, parseKanban, kanbanBoardOrder } from '@mermaid-js/diagram-kanban/testing';
+import type { KanbanItem, KanbanModel } from '@mermaid-js/diagram-kanban/testing';
 import { parseYaml } from '@mermaid-js/core/preprocess';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';

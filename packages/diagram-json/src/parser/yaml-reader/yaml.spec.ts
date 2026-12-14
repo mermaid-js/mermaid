@@ -18,10 +18,10 @@ const AGREES_WITH_JS_YAML: [string, unknown][] = [
   ['{\n a: [1, 2, three], b: {c: d, e: [f]}\n}', { a: [1, 2, 'three'], b: { c: 'd', e: ['f'] } }],
   ['\n        shape: circle\n        other: "clock"\n     \n', { shape: 'circle', other: 'clock' }],
   [
-    'title: Hello world\nconfig:\n  theme: dark\n  flowchart:\n    curve: linear\n    htmlLabels: false\n',
+    'title: Hello world\nconfig:\n  theme: classic-dark\n  flowchart:\n    curve: linear\n    htmlLabels: false\n',
     {
       title: 'Hello world',
-      config: { theme: 'dark', flowchart: { curve: 'linear', htmlLabels: false } },
+      config: { theme: 'classic-dark', flowchart: { curve: 'linear', htmlLabels: false } },
     },
   ],
   [
@@ -97,13 +97,13 @@ describe('parseYamlDocument', () => {
       'title: ok',
       'bad: *alias',
       'config:',
-      '  theme: dark',
+      '  theme: classic-dark',
       '  nope',
       '  look: handDrawn',
       '',
     ].join('\n');
     const r = parseYamlDocument(src, { tree: true });
-    expect(r.value).toEqual({ title: 'ok', config: { theme: 'dark', look: 'handDrawn' } });
+    expect(r.value).toEqual({ title: 'ok', config: { theme: 'classic-dark', look: 'handDrawn' } });
     expect(
       r.diagnostics.map((d) => {
         const p = new LineIndex(src).position(d.range.start);
@@ -113,7 +113,7 @@ describe('parseYamlDocument', () => {
     expect(spans(src, r.root ?? undefined)).toMatchObject({
       '$.title': 'ok',
       '$.bad#key': 'bad',
-      '$.config.theme': 'dark',
+      '$.config.theme': 'classic-dark',
       '$.config.look': 'handDrawn',
     });
   });

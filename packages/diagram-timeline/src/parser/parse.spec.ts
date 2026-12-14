@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTimeline, TimelineTokenKind } from '../index.ts';
+import { parseTimeline, TimelineTokenKind } from '../testing.ts';
 
 const errors = (src: string) =>
   parseTimeline(src)

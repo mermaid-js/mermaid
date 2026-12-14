@@ -3,12 +3,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { cellWidth, graphemes } from '@mermaid-js/core/ascii';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { decodeEntities } from '@mermaid-js/core/text';
-import {
-  detectTreeView,
-  parseTreeView,
-  type TreeViewModel,
-  type TreeViewNode,
-} from '@mermaid-js/diagram-treeview';
+import { detectTreeView, parseTreeView } from '@mermaid-js/diagram-treeview/testing';
+import type { TreeViewModel, TreeViewNode } from '@mermaid-js/diagram-treeview/testing';
 import { MermaidError, type TextRenderResult } from 'mermaid';
 import { treeViewGateCorpus } from './corpus.ts';
 import { treeViewApi } from './render-api.ts';

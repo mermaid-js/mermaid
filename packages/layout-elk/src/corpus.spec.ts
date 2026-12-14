@@ -28,14 +28,8 @@ const entries = (corpus as unknown as { source: string; input: ElkNode }[]).filt
 );
 const sources = entries.map((e) => e.source);
 
-/**
- * The source as written. The two class sources hold `&lt;&lt;interface&gt;&gt;`, which v12's
- * Cypress decoded as HTML before rendering; the v12 capture did the same.
- */
-const text = (source: string): string =>
-  readFileSync(REPO + source, 'utf8')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>');
+/** The source as written. */
+const text = (source: string): string => readFileSync(REPO + source, 'utf8');
 
 interface Laid {
   graph: LayoutGraph;

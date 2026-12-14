@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectArchitecture, parseArchitecture } from '@mermaid-js/diagram-architecture';
-import type { ArchitectureParseResult } from '@mermaid-js/diagram-architecture';
+import { detectArchitecture, parseArchitecture } from '@mermaid-js/diagram-architecture/testing';
+import type { ArchitectureParseResult } from '@mermaid-js/diagram-architecture/testing';
 import { architectureGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

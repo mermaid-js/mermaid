@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ISHIKAWA_EMPTY, ISHIKAWA_INDENT_CLAMPED, parseIshikawa } from '../index.ts';
-import type { IshikawaCause, IshikawaModel } from '../index.ts';
+import { ISHIKAWA_EMPTY, ISHIKAWA_INDENT_CLAMPED, parseIshikawa } from '../testing.ts';
+import type { IshikawaCause, IshikawaModel } from '../testing.ts';
 
 /**
  * The ishikawa parser through `parseIshikawa` (spec #519). Expected trees are mermaid\@12's,

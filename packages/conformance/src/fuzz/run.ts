@@ -10,7 +10,7 @@ import { SaxesParser } from 'saxes';
 import { buildGenerator } from '@mermaid-js/gen-grammar';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { inertProblem } from '@mermaid-js/core/svg';
-import { flowchartTokens, parseFlowchart } from '@mermaid-js/diagram-flowchart';
+import { flowchartTokens, parseFlowchart } from '@mermaid-js/diagram-flowchart/testing';
 import { createMermaid, MermaidError } from 'mermaid';
 import { clusterDivergences, type DivergenceCluster } from '../cluster.ts';
 import { flowchartCorpus } from '../flowchart/grammar/corpus.ts';

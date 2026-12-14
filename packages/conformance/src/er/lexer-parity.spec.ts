@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { erTokens, jisonName } from '@mermaid-js/diagram-er';
+import { erTokens, jisonName } from '@mermaid-js/diagram-er/testing';
 import { capturedJisonLexer } from '../capture/lexers.ts';
 import type { JisonToken } from '../capture/lexers.ts';
 import { cut, erLexerCorpus, erV12Form } from './lexer-capture.ts';

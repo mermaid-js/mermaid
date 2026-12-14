@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kanbanTokens, parseKanban } from '@mermaid-js/diagram-kanban';
+import { kanbanTokens, parseKanban } from '@mermaid-js/diagram-kanban/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

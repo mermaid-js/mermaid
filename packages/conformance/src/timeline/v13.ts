@@ -4,8 +4,8 @@
  * The model's title is compared as it is: v13 draws a front-matter title (D218), v12's DB had
  * no `setDiagramTitle` and dropped it, a listed divergence.
  */
-import { detectTimeline, parseTimeline } from '@mermaid-js/diagram-timeline';
-import type { TimelineModel } from '@mermaid-js/diagram-timeline';
+import { detectTimeline, parseTimeline } from '@mermaid-js/diagram-timeline/testing';
+import type { TimelineModel } from '@mermaid-js/diagram-timeline/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { TIMELINE_V12_TYPES, timelineV12Snapshot } from './v12.ts';

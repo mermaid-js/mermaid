@@ -162,7 +162,7 @@ describe('state in the neo themes (D182, #234)', () => {
       },
     };
     const m = createMermaid();
-    await m.registerExternalDiagrams([hook]);
+    await m.registerPlugins([hook]);
     m.initialize({ deterministic: true, theme });
     const { svg } = await m.render('s', NEO_STATE);
     return { svg, tree: tree! };

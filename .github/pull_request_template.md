@@ -21,5 +21,5 @@ Which diagrams look different after this change, and why. Write "None" if the ou
 - [ ] The change has tests that fail without it.
 - [ ] The checks for the packages I changed pass locally (tests, typecheck, ESLint).
 - [ ] If the change alters rendered output, a diagram under `e2e/diagrams/` shows it, and I have looked at every changed image in the visual report.
-- [ ] If the change affects a published package, I have added a changeset with `pnpm changeset`: `patch` for a fix, `minor` for a feature.
+- [ ] If the change affects a published package, I have added a changeset with `pnpm changeset`: `patch`, or `minor` only for a new feature I want called out.
 - [ ] If the change affects users, I have updated the documentation in `packages/docs`.

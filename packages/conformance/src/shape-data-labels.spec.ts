@@ -5,7 +5,7 @@
  * still a difference.
  */
 import { describe, expect, it } from 'vitest';
-import { parseFlowchart } from '@mermaid-js/diagram-flowchart';
+import { parseFlowchart } from '@mermaid-js/diagram-flowchart/testing';
 import type { AgentflowSnapshot } from './agentflow/v12.ts';
 import {
   agentflowV13Snapshot,

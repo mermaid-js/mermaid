@@ -11,6 +11,8 @@ const TREEVIEW: readonly string[] = ['treeview'];
  * - `treeViewLabelFontSize`: the label and description size, which the layout measures in.
  * - `treeViewLabelColor`, `treeViewLineColor`, `treeViewIconColor`, `treeViewDescriptionColor`:
  *   the label ink, the connectors, the icons' `currentColor` and the descriptions.
+ * - `treeViewDirLabelColor` (new in v13, D909): a directory's name. It is the label ink in every
+ *   family but indigo.
  * - `treeViewHighlightBg`, `treeViewHighlightStroke`: a `:::highlight` row's box.
  *
  * `pnpm gen:theme` writes `generated/variables.ts` from them.
@@ -23,6 +25,7 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
     nested: 'labelFontSize',
   },
   treeViewLabelColor: { alias: 'tvl', kind: 'color', usedBy: TREEVIEW, nested: 'labelColor' },
+  treeViewDirLabelColor: { alias: 'tvr', kind: 'color', usedBy: TREEVIEW, nested: 'dirLabelColor' },
   treeViewLineColor: { alias: 'tvn', kind: 'color', usedBy: TREEVIEW, nested: 'lineColor' },
   treeViewIconColor: { alias: 'tvi', kind: 'color', usedBy: TREEVIEW, nested: 'iconColor' },
   treeViewDescriptionColor: {

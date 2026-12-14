@@ -2,8 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { parseRailroad } from '@mermaid-js/diagram-railroad';
-import { LANGIUM_NAMES } from '@mermaid-js/diagram-railroad/testing';
+import { parseRailroad, LANGIUM_NAMES } from '@mermaid-js/diagram-railroad/testing';
 import { REPO_ROOT } from '../corpus.ts';
 
 /**

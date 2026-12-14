@@ -10,13 +10,13 @@
  * matter or directive config when it parses (its `getDiagramFromText`), so v12's `autoWrap()`
  * gave `false` for every corpus source.
  */
-import { detectSequence, parseSequence } from '@mermaid-js/diagram-sequence';
+import { detectSequence, parseSequence } from '@mermaid-js/diagram-sequence/testing';
 import type {
   SequenceMessage,
   SequenceModel,
   SequenceParseResult,
   SequenceStatement,
-} from '@mermaid-js/diagram-sequence';
+} from '@mermaid-js/diagram-sequence/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { DiagramAdapter } from '../types.ts';
 import { LINETYPE, SEQUENCE_V12_TYPES, sequenceV12Snapshot } from './v12.ts';

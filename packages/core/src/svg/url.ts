@@ -115,11 +115,15 @@ function unwrap(url: string, deep: boolean): string | undefined {
 
 // Never part of a real URL; refusing them keeps markup-looking text out of links.
 const RE_MARKUP = /[<>]/;
+// Schemes that can execute script or access local files; refused even if listed in `linkSchemes`.
+const RE_FORBIDDEN_SCHEME = /^(?:javascript|vbscript|data|file)$/i;
 
 function allowed(url: string, schemes: readonly string[]): boolean {
   if (RE_NETWORK_PATH.test(url) || RE_MARKUP.test(url)) return false;
   const scheme = RE_SCHEME.exec(url);
-  return scheme === null || schemes.includes((scheme[1] as string).toLowerCase());
+  if (scheme === null) return true;
+  const s = (scheme[1] as string).toLowerCase();
+  return !RE_FORBIDDEN_SCHEME.test(s) && schemes.includes(s);
 }
 
 /**
@@ -128,7 +132,9 @@ function allowed(url: string, schemes: readonly string[]): boolean {
  */
 export function checkUrl(url: string, options: UrlOptions): SafeUrl | undefined {
   const stricter = options.securityLevel === 'stricter';
-  const schemes = stricter ? [] : (options.linkSchemes ?? DEFAULT_SCHEMES);
+  const schemes = stricter
+    ? []
+    : (options.linkSchemes ?? DEFAULT_SCHEMES).filter((s) => !RE_FORBIDDEN_SCHEME.test(s));
   const kept = typeof url === 'string' ? unwrap(url, false) : undefined;
   const decoded = typeof url === 'string' ? unwrap(url, true) : undefined;
   if (kept && decoded !== undefined && allowed(kept, schemes) && allowed(decoded, schemes)) {
@@ -137,7 +143,7 @@ export function checkUrl(url: string, options: UrlOptions): SafeUrl | undefined 
   options.warn?.({
     code: 'URL_REFUSED',
     message: `The link ${JSON.stringify(String(url).slice(0, 200))} was removed: ${
-      stricter
+      stricter || schemes.length === 0
         ? 'only relative links are allowed'
         : `only ${schemes.join(', ')} and relative links are allowed`
     }.`,

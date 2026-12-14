@@ -91,6 +91,9 @@ export abstract class StateLexer {
   private readonly dropSpace: boolean;
   /** Whether a text offset is its source offset: nothing removed, folded or added. */
   private readonly plain: boolean;
+  /** Offset shift (`src.length - len`) and start of the tail fast path (else `n + 1`). */
+  private readonly tailDelta: number;
+  private readonly tailFrom: number;
 
   constructor(
     protected readonly src: string,
@@ -116,12 +119,9 @@ export abstract class StateLexer {
     this.n = this.text.length;
     this.p = start;
     this.w = new TokenWriter((((this.len - this.p) / options.charsPerToken) | 0) + 8);
-    this.plain =
-      !this.offsets &&
-      !this.at &&
-      !this.crStart &&
-      this.holes.length === 0 &&
-      this.len === src.length;
+    this.plain = this.isPlain(src.length);
+    this.tailDelta = src.length - this.len;
+    this.tailFrom = this.initTail(view);
   }
 
   /** The text to lex, before line breaks are folded: the view's, unless a lexer rewrites it. */
@@ -234,10 +234,14 @@ export abstract class StateLexer {
    * an opener may end before the blanks it consumed).
    */
   protected emit(kind: number, s: number, end: number, next: number = end): void {
-    if (this.plain) {
-      this.emitPlain(kind, s, end, next);
-      return;
-    }
+    if (this.plain) this.emitPlain(kind, s, end, next);
+    else if (this.hole >= this.holes.length && s >= this.tailFrom)
+      this.emitTail(kind, s, end, next);
+    else this.emitMapped(kind, s, end, next);
+  }
+
+  /** `emit` through the offset maps, CRLF start adjustment and hole trivia. */
+  private emitMapped(kind: number, s: number, end: number, next: number): void {
     let a = this.source(s);
     const last = Math.min(end, this.len);
     let b = last > s ? this.sourceEnd(last - 1) : a;
@@ -246,7 +250,7 @@ export abstract class StateLexer {
       const { src } = this;
       if (src.charCodeAt(a) === LF && src.charCodeAt(a - 1) === CR) a--;
     }
-    if (this.holes.length > 0) {
+    if (this.hole < this.holes.length) {
       this.trivia(a);
       if (b > a) b = this.dropAt(b);
     }
@@ -265,6 +269,34 @@ export abstract class StateLexer {
     this.w.push(kind, a, b);
     if (b > this.covered) this.covered = b;
     this.p = next;
+  }
+
+  /** `emit` past every hole and in the last uncut run: source offsets shift by `tailDelta`. */
+  private emitTail(kind: number, s: number, end: number, next: number): void {
+    const len = this.len;
+    const d = this.tailDelta;
+    const a = s < len ? s + d : this.src.length;
+    const last = end < len ? end : len;
+    const b = last > s ? last + d : a;
+    this.w.push(kind, a, b);
+    if (b > this.covered) this.covered = b;
+    this.p = next;
+  }
+
+  private isPlain(srcLen: number): boolean {
+    return (
+      !this.offsets && !this.at && !this.crStart && this.holes.length === 0 && this.len === srcLen
+    );
+  }
+
+  /** First `text` offset where `source(i) === i + tailDelta` once all holes are emitted. */
+  private initTail(view: SourceView): number {
+    if (this.at || this.crStart || this.len !== this.raw.length) return this.n + 1;
+    if (!view.runs) return this.holes.length === 0 && this.tailDelta === 0 ? 0 : this.len + 1;
+    const last = view.runs.length - 2;
+    const t0 = view.runs[last] ?? 0;
+    const s0 = view.runs[last + 1] ?? 0;
+    return s0 - t0 === this.tailDelta ? t0 : this.len;
   }
 
   /** The end of the `;` v12 dropped at `b`, which belongs to the token before it; else `b`. */

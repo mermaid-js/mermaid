@@ -11,7 +11,7 @@ import { XYCHART_METRICS } from './metrics.ts';
 import { place, type Measured, type TextMeasure } from './text.ts';
 import type { XyLegendLayout, XyLegendRow } from './types.ts';
 
-const { legendMarker, legendItemSpacing, legendMarkerSpacing, lineStrokeWidth } = XYCHART_METRICS;
+const { legendMarker, legendItemSpacing, legendMarkerSpacing } = XYCHART_METRICS;
 
 /** A named plot and its measured legend name: one legend row. */
 interface LegendEntry {
@@ -37,7 +37,9 @@ export class Legend {
     model: XyChartModel,
     private readonly options: XyChartOptions,
     private readonly font: FontKey,
-    private readonly texts: TextMeasure
+    private readonly texts: TextMeasure,
+    /** A line marker's stroke width: the theme's `xyChartLineWidth`, as the line's own. */
+    private readonly lineWidth: number
   ) {
     const size = options.legendFontSize;
     this.marker = size * legendMarker;
@@ -89,7 +91,7 @@ export class Legend {
           ? { swatch: { x, y, width: this.marker, height: this.marker } }
           : {
               stroke: { x1: x, y1: mid, x2: x + this.marker, y2: mid },
-              strokeWidth: lineStrokeWidth,
+              strokeWidth: this.lineWidth,
             };
       const row: XyLegendRow = {
         index: plot.index,

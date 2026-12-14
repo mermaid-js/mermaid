@@ -86,7 +86,7 @@ function drawRow(
   text(w, row.label, {
     class: `treeView-node-label${row.directory ? ' treeView-node-dir' : ''}${cls ? ` ${cls}` : ''}`,
     'data-id': id,
-    fill: paint.label,
+    fill: row.directory ? paint.dirLabel : paint.label,
   });
   if (row.description) {
     text(w, row.description, {

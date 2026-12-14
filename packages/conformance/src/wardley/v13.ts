@@ -2,8 +2,8 @@
  * The v13 side of wardley parity: the wardley parser and the normaliser from its `WardleyModel`
  * to the {@link WardleySnapshot} that `v12.ts` takes from mermaid\@12's wardley DB.
  */
-import { detectWardley, parseWardley } from '@mermaid-js/diagram-wardley';
-import type { WardleyModel } from '@mermaid-js/diagram-wardley';
+import { detectWardley, parseWardley } from '@mermaid-js/diagram-wardley/testing';
+import type { WardleyModel } from '@mermaid-js/diagram-wardley/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { WARDLEY_V12_TYPES, wardleyV12Snapshot } from './v12.ts';

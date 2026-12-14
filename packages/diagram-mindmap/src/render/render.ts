@@ -36,7 +36,16 @@ export function renderMindmap(
   w: SvgWriter
 ): void {
   // Every theme variable is read before the root, so its style declares them.
-  const scene: Scene = { w, model, layout, ctx, paint: paints(ctx.theme) };
+  const scene: Scene = {
+    w,
+    model,
+    layout,
+    ctx,
+    paint: paints(
+      ctx.theme,
+      model.nodes.map((n) => n.section)
+    ),
+  };
   openRoot(scene);
   drawEdges(scene);
   drawNodes(scene);
@@ -190,7 +199,11 @@ function drawNode(scene: Scene, v: MindmapNodeView, x: number, y: number): strin
     const at = { x: x + v.icon.at.x, y: y + v.icon.at.y };
     if (drawIcon(w, ctx, node.icon.text, v.icon, at, p.text)) asWritten = node.icon.text;
   }
-  w.label(v.label, x + v.labelAt.x, y + v.labelAt.y, { class: 'mindmap-node-label', fill: p.text });
+  w.label(v.label, x + v.labelAt.x, y + v.labelAt.y, {
+    class: 'mindmap-node-label',
+    fill: p.text,
+    'font-weight': p.fontWeight,
+  });
   w.close();
   return asWritten;
 }

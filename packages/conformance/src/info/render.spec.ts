@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { detectInfo, INFO_METRICS, layoutInfo } from '@mermaid-js/diagram-info';
+import { detectInfo, INFO_METRICS, layoutInfo } from '@mermaid-js/diagram-info/testing';
 import {
   createMermaid,
   MermaidError,
@@ -27,7 +27,7 @@ import { infoGateCorpus } from './corpus.ts';
  * `configureSvgSize(svg, 100, 400, true)` made it.
  */
 const THEMES = [
-  'default',
+  'classic',
   'redux-color',
   'auto',
 ] as const satisfies readonly MermaidConfig['theme'][];
@@ -113,7 +113,8 @@ describe('info render properties over the corpus', () => {
   it('writes no element ids but the title and description', () => {
     for (const c of cases) {
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
     }
   });
 

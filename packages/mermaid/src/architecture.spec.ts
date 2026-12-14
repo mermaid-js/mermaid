@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { architecture, ARCHITECTURE_SETTINGS_IGNORED } from '@mermaid-js/diagram-architecture';
+import { architecture } from '@mermaid-js/diagram-architecture';
+import { ARCHITECTURE_SETTINGS_IGNORED } from '@mermaid-js/diagram-architecture/testing';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // cspell:words betax
 // The architecture diagram is a first-party type (#618): `architecture-beta` goes to
@@ -55,7 +56,7 @@ describe('architecture diagrams through the public API (#618)', () => {
   it('renders synchronously once prepared (compass loaded with the diagram)', async () => {
     const m = createMermaid();
     await m.prepare(TEXT);
-    const sync = m.renderSync(TEXT);
+    const sync = m.renderSync(TEXT, { id: 'mermaid' });
     expect(sync.diagramType).toBe('architecture');
     expect(sync.svg).toBe((await m.render('mermaid', TEXT)).svg);
   });
@@ -94,11 +95,11 @@ describe('architecture diagrams through the public API (#618)', () => {
     expect(scopedLayout.svg).toBe(swimlane.svg);
     const beatsTop = withInit({ layout: 'compass', architecture: { layout: 'swimlane' } });
     expect((await m.render('a9', beatsTop)).svg).toBe(swimlane.svg);
-    const dark = await m.render('a9', withInit({ theme: 'dark' }));
+    const dark = await m.render('a9', withInit({ theme: 'classic-dark' }));
     expect(dark.svg).not.toBe(plain.svg);
-    const scopedTheme = await m.render('a9', withInit({ architecture: { theme: 'dark' } }));
+    const scopedTheme = await m.render('a9', withInit({ architecture: { theme: 'classic-dark' } }));
     expect(scopedTheme.svg).toBe(dark.svg);
-    const themeBeatsTop = withInit({ theme: 'forest', architecture: { theme: 'dark' } });
+    const themeBeatsTop = withInit({ theme: 'forest', architecture: { theme: 'classic-dark' } });
     expect((await m.render('a9', themeBeatsTop)).svg).toBe(dark.svg);
   });
 

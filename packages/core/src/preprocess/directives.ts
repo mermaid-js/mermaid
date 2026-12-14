@@ -135,11 +135,8 @@ function read(
     directive.args = src.slice(a, b);
     return directive;
   }
-  const reader = new JsonReader(src, b, name, diagnostics);
   try {
-    const [value, next] = reader.value(a, 1);
-    if (next < b) reader.fail('unexpected text after the value', reader.skip(next));
-    directive.args = value;
+    directive.args = new JsonReader(src, b, name, diagnostics).parse(a);
   } catch (err) {
     if (!(err instanceof JsonError)) throw err;
     // An unclosed directive has its warning already, and what it took is rarely JSON.
@@ -175,6 +172,8 @@ const ESCAPES: Record<string, string> = {
  * may open and close with either. Duplicate keys keep the last value, as `JSON.parse` does.
  */
 class JsonReader {
+  private readonly unsafe: [string, number][] = [];
+
   constructor(
     private readonly src: string,
     private readonly end: number,
@@ -182,7 +181,20 @@ class JsonReader {
     private readonly diagnostics: Diagnostics
   ) {}
 
-  fail(detail: string, at: number, code = 'INVALID_DIRECTIVE'): never {
+  parse(a: number): unknown {
+    const [value, next] = this.value(a, 1);
+    if (next < this.end) this.fail('unexpected text after the value', this.skip(next));
+    for (const [key, at] of this.unsafe) {
+      this.diagnostics.warning(
+        'DIRECTIVE_UNSAFE_KEY',
+        `The key \`${key}\` is not allowed and was ignored.`,
+        { start: at, end: at + key.length + 2 }
+      );
+    }
+    return value;
+  }
+
+  private fail(detail: string, at: number, code = 'INVALID_DIRECTIVE'): never {
     throw new JsonError(code, `The \`${this.name}\` directive is not valid JSON: ${detail}.`, at);
   }
 
@@ -190,7 +202,7 @@ class JsonReader {
     return at >= this.end ? 'the end of the directive' : `\`${this.src[at] ?? ''}\``;
   }
 
-  skip(at: number): number {
+  private skip(at: number): number {
     while (at < this.end && isJsonSpace(this.src.charCodeAt(at))) at++;
     return at;
   }
@@ -200,7 +212,7 @@ class JsonReader {
     return at < this.end && (c === DQUOTE || c === APOSTROPHE);
   }
 
-  value(at: number, depth: number): [unknown, number] {
+  private value(at: number, depth: number): [unknown, number] {
     at = this.skip(at);
     const s = this.src;
     const c = s[at];
@@ -238,11 +250,7 @@ class JsonReader {
       let value: unknown;
       [value, at] = this.value(at + 1, depth + 1);
       if (UNSAFE_KEYS.has(key)) {
-        this.diagnostics.warning(
-          'DIRECTIVE_UNSAFE_KEY',
-          `The key \`${key}\` is not allowed and was ignored.`,
-          { start: keyAt, end: keyAt + key.length + 2 }
-        );
+        this.unsafe.push([key, keyAt]);
       } else {
         out[key] = value;
       }

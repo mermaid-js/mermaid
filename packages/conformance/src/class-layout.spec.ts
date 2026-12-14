@@ -7,14 +7,15 @@ import { preprocess } from '@mermaid-js/core/preprocess';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { THEME_NAMES, createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from './diagram-themes.ts';
-import { layoutClass, parseClass, type ClassLayout } from '@mermaid-js/diagram-class';
 import {
+  layoutClass,
+  parseClass,
   MARKER_ACROSS,
   MARKER_ROOM,
   markerReach,
   markers,
-  type Markers,
 } from '@mermaid-js/diagram-class/testing';
+import type { ClassLayout, Markers } from '@mermaid-js/diagram-class/testing';
 import { REPO_ROOT, corpusFromDir } from './index.ts';
 import type { CorpusItem } from './types.ts';
 
@@ -184,7 +185,7 @@ describe('layered over parser-produced class graphs', () => {
   });
 
   it('lays out every corpus graph validly, nested and flat, and records crossings', async () => {
-    const theme = createTheme(await loadTheme('default'), { diagram: DIAGRAM_TABLES.class });
+    const theme = createTheme(await loadTheme('classic'), { diagram: DIAGRAM_TABLES.class });
     const geometries = await allMarkers();
     const crossings: Record<string, number> = {};
     let laid = 0;
@@ -223,7 +224,7 @@ describe('layered over parser-produced class graphs', () => {
   });
 
   it('lays out generated graphs with fans of multiplicities, lollipops, notes and namespaces', async () => {
-    const theme = createTheme(await loadTheme('default'), { diagram: DIAGRAM_TABLES.class });
+    const theme = createTheme(await loadTheme('classic'), { diagram: DIAGRAM_TABLES.class });
     const geometries = await allMarkers();
     // Deterministic generator (mulberry32).
     let seed = 155;

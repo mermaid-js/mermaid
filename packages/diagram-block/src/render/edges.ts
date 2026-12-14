@@ -5,18 +5,19 @@
  * leaves: v12 never sketched them (D447).
  */
 import { pxProfile } from '@mermaid-js/core/layout';
-import {
-  marker,
-  markerTrim,
-  type LineEnd,
-  type MarkerPaint,
-} from '@mermaid-js/shared/svg/arrowheads';
+import { marker, markerTrim, type LineEnd } from '@mermaid-js/shared/svg/arrowheads';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import type { PathData, SvgWriter } from '@mermaid-js/core/svg';
 import type { BlockEdgeLayout, PlacedLabel } from '../layout/types.ts';
+import type { BlockArrowType } from '../model.ts';
 import type { Point } from '../shapes/outline.ts';
 import { BLOCK_RENDER } from './metrics.ts';
-import type { Scene } from './render.ts';
+import type { EdgePaint } from './paint.ts';
+
+const DEFAULT_EDGE_CLASS = 'edge-thickness-normal edge-pattern-solid flowchart-link';
+
+const hasMarker = (type: BlockArrowType): boolean =>
+  type === 'arrow_point' || type === 'arrow_circle' || type === 'arrow_cross';
 
 /** The unit vector from `a` to `b`; straight down where they coincide. */
 function unit(a: Point, b: Point): Point {
@@ -26,13 +27,11 @@ function unit(a: Point, b: Point): Point {
   return len > 0 ? { x: dx / len, y: dy / len } : { x: 0, y: 1 };
 }
 
-const along = (p: Point, u: Point, k: number): Point => ({ x: p.x + u.x * k, y: p.y + u.y * k });
-
-/** The path, trimmed for its heads, and where each head goes. */
+/** The path, trimmed for its heads, and where each drawn head goes. */
 interface Drawn {
   readonly d: PathData;
-  readonly start: LineEnd;
-  readonly end: LineEnd;
+  readonly start: LineEnd | undefined;
+  readonly end: LineEnd | undefined;
 }
 
 /**
@@ -41,49 +40,77 @@ interface Drawn {
  * trim, a loop's control points with it, so the curve keeps its shape; a segment too short for
  * both trims shares what it has.
  */
-function edgePath(w: SvgWriter, e: BlockEdgeLayout, trimStart: number, trimEnd: number): Drawn {
+function edgePath(
+  w: SvgWriter,
+  e: BlockEdgeLayout,
+  trimStart: number,
+  trimEnd: number,
+  needStart: boolean,
+  needEnd: boolean
+): Drawn {
   const p = e.points;
   const s = p[0]!;
   const t = p[p.length - 1]!;
   if (e.kind === 'loop' && p.length === 4) {
-    const u1 = unit(s, p[1]!);
-    const u2 = unit(p[2]!, t);
-    const from = along(s, u1, trimStart);
-    const c1 = along(p[1]!, u1, trimStart);
-    const c2 = along(p[2]!, u2, -trimEnd);
-    const to = along(t, u2, -trimEnd);
-    const d = w.path().moveTo(from.x, from.y).curveTo(c1.x, c1.y, c2.x, c2.y, to.x, to.y).done();
+    const p1 = p[1]!;
+    const p2 = p[2]!;
+    const u1 = unit(s, p1);
+    const u2 = unit(p2, t);
+    const d = w
+      .path()
+      .moveTo(s.x + u1.x * trimStart, s.y + u1.y * trimStart)
+      .curveTo(
+        p1.x + u1.x * trimStart,
+        p1.y + u1.y * trimStart,
+        p2.x + u2.x * -trimEnd,
+        p2.y + u2.y * -trimEnd,
+        t.x + u2.x * -trimEnd,
+        t.y + u2.y * -trimEnd
+      )
+      .done();
     return {
       d,
-      start: { x: s.x, y: s.y, dx: -u1.x, dy: -u1.y },
-      end: { x: t.x, y: t.y, dx: u2.x, dy: u2.y },
+      start: needStart ? { x: s.x, y: s.y, dx: -u1.x, dy: -u1.y } : undefined,
+      end: needEnd ? { x: t.x, y: t.y, dx: u2.x, dy: u2.y } : undefined,
     };
   }
-  const u = unit(s, t);
-  const len = Math.hypot(t.x - s.x, t.y - s.y);
-  const k = trimStart + trimEnd > len ? len / (trimStart + trimEnd) : 1;
-  const a = along(s, u, trimStart * k);
-  const b = along(t, u, -trimEnd * k);
+  const dx = t.x - s.x;
+  const dy = t.y - s.y;
+  const len = Math.hypot(dx, dy);
+  const ux = len > 0 ? dx / len : 0;
+  const uy = len > 0 ? dy / len : 1;
+  const trimTotal = trimStart + trimEnd;
+  const k = trimTotal > len ? len / trimTotal : 1;
+  const d = w
+    .path()
+    .moveTo(s.x + ux * (trimStart * k), s.y + uy * (trimStart * k))
+    .lineTo(t.x + ux * (-trimEnd * k), t.y + uy * (-trimEnd * k))
+    .done();
   return {
-    d: w.path().moveTo(a.x, a.y).lineTo(b.x, b.y).done(),
-    start: { x: s.x, y: s.y, dx: -u.x, dy: -u.y },
-    end: { x: t.x, y: t.y, dx: u.x, dy: u.y },
+    d,
+    start: needStart ? { x: s.x, y: s.y, dx: -ux, dy: -uy } : undefined,
+    end: needEnd ? { x: t.x, y: t.y, dx: ux, dy: uy } : undefined,
   };
 }
 
 /** v12's classes: thickness, pattern, then `flowchart-link`. */
 const edgeClass = (e: BlockEdgeLayout): string =>
-  `edge-thickness-${e.thickness} edge-pattern-${e.pattern} flowchart-link`;
+  e.thickness === 'normal' && e.pattern === 'solid'
+    ? DEFAULT_EDGE_CLASS
+    : `edge-thickness-${e.thickness} edge-pattern-${e.pattern} flowchart-link`;
 
 /** One edge: its path (`data-id`, `data-ast`), then its arrowheads. */
-export function drawEdge({ w, paint }: Scene, e: BlockEdgeLayout): void {
-  const { edge } = paint;
+export function drawEdge(w: SvgWriter, edge: EdgePaint, e: BlockEdgeLayout): void {
   const { heads } = edge;
+  const needStart = hasMarker(e.arrowTypeStart);
+  const needEnd = hasMarker(e.arrowTypeEnd);
   const path = edgePath(
     w,
     e,
-    markerTrim(e.arrowTypeStart, heads),
-    markerTrim(e.arrowTypeEnd, heads)
+    needStart ? markerTrim(e.arrowTypeStart, heads) : 0,
+    needEnd ? markerTrim(e.arrowTypeEnd, heads) : 0,
+    needStart,
+    needEnd
   );
   const dotted = e.pattern === 'dotted';
   // Plain in every look (D447), and where line hops find it (D537, #655).
@@ -100,9 +127,8 @@ export function drawEdge({ w, paint }: Scene, e: BlockEdgeLayout): void {
     // round caps would close.
     'stroke-linecap': dotted ? 'butt' : 'round',
   });
-  const head: MarkerPaint = { fill: edge.arrow };
-  marker(w, e.arrowTypeStart, path.start, head, heads);
-  marker(w, e.arrowTypeEnd, path.end, head, heads);
+  if (path.start) marker(w, e.arrowTypeStart, path.start, edge.head, heads);
+  if (path.end) marker(w, e.arrowTypeEnd, path.end, edge.head, heads);
 }
 
 /**
@@ -110,13 +136,17 @@ export function drawEdge({ w, paint }: Scene, e: BlockEdgeLayout): void {
  * text plus the px profile's `labelPatch` (D629). Block has no edge style, so the border takes
  * the line colour every edge is drawn in.
  */
-export function drawEdgeLabel({ w, paint }: Scene, e: BlockEdgeLayout, label: PlacedLabel): void {
-  const { edge } = paint;
+export function drawEdgeLabel(
+  w: SvgWriter,
+  edge: EdgePaint,
+  e: BlockEdgeLayout,
+  label: PlacedLabel
+): void {
   const at = { x: label.x + label.width / 2, y: label.y + label.height / 2 };
   edgeLabel(w, label.text, at, e.id, {
-    fill: edge.labelFill,
+    fill: edge.labelFill!,
     stroke: edge.line,
-    text: { fill: edge.labelText },
+    text: edge.labelText!,
     patch: pxProfile.builder.labelPatch,
   });
 }

@@ -36,7 +36,11 @@ export type Bin = 'source' | { readonly path: string };
 /** The executable and its arguments for `bin`. */
 function command(bin: Bin, args: readonly string[]): [string, string[]] {
   if (typeof bin === 'object') return [bin.path, [...args]];
-  return [process.execPath, ['--import', TSX, '--conditions=mermaid-source', CLI, ...args]];
+  // `--no-deprecation` silences Node 26's DEP0205 from tsx's `module.register()` loader.
+  return [
+    process.execPath,
+    ['--no-deprecation', '--import', TSX, '--conditions=mermaid-source', CLI, ...args],
+  ];
 }
 
 export interface Client {

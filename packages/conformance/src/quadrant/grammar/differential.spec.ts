@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectQuadrant } from '@mermaid-js/diagram-quadrant';
+import { detectQuadrant } from '@mermaid-js/diagram-quadrant/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { quadrantGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

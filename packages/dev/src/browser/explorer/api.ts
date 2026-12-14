@@ -14,7 +14,7 @@ export interface Listing {
   readonly entries: readonly Entry[];
 }
 
-const endpoint = (name: 'files' | 'file', path: string): URL => {
+const endpoint = (name: 'files' | 'folders' | 'file', path = ''): URL => {
   const url = new URL(`/dev/api/${name}`, window.location.origin);
   if (path) url.searchParams.set('path', path);
   return url;
@@ -41,6 +41,12 @@ export async function listFiles(dir: string): Promise<Listing> {
   const res = await fetch(endpoint('files', dir));
   if (!res.ok) throw await failure(res);
   return (await res.json()) as Listing;
+}
+
+export async function listFolders(): Promise<readonly string[]> {
+  const res = await fetch(endpoint('folders'));
+  if (!res.ok) throw await failure(res);
+  return ((await res.json()) as { folders: readonly string[] }).folders;
 }
 
 export async function readFile(path: string): Promise<string> {

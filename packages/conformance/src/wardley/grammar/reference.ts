@@ -17,8 +17,8 @@ import {
   parseWardley,
   WARDLEY_OUT_OF_RANGE,
   WARDLEY_UNKNOWN_PARENT,
-} from '@mermaid-js/diagram-wardley';
-import type { WardleyStatementNode } from '@mermaid-js/diagram-wardley';
+} from '@mermaid-js/diagram-wardley/testing';
+import type { WardleyStatementNode } from '@mermaid-js/diagram-wardley/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, parserTokens, wardleyGrammar } from './wardley-grammar.ts';
 

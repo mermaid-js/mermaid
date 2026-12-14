@@ -17,20 +17,20 @@ import {
   THEME_NAMES,
   type Theme,
 } from '@mermaid-js/core/theme';
+import { requirement } from '@mermaid-js/diagram-requirement';
 import {
   parseRequirement,
-  requirement,
-  type RequirementLayout,
-  type RequirementModel,
-} from '@mermaid-js/diagram-requirement';
-import {
   CLASSIC_MARKERS,
   layoutRequirement,
   markerGeometry,
   markerRoom,
   REQUIREMENT_METRICS,
-  type MarkerExtent,
-  type MarkerGeometry,
+} from '@mermaid-js/diagram-requirement/testing';
+import type {
+  RequirementLayout,
+  RequirementModel,
+  MarkerExtent,
+  MarkerGeometry,
 } from '@mermaid-js/diagram-requirement/testing';
 import elkLayouts from '@mermaid-js/layout-elk';
 import { requirementCases, requirementCorpus } from './corpus.ts';
@@ -63,7 +63,7 @@ beforeAll(async () => {
     );
     const config = resolveConfig(CORE_DEFAULTS, {}, pre.frontMatter?.config, directives);
     const name =
-      typeof config.theme === 'string' && isThemeName(config.theme) ? config.theme : 'default';
+      typeof config.theme === 'string' && isThemeName(config.theme) ? config.theme : 'classic';
     let theme = themes.get(name);
     if (!theme)
       themes.set(
@@ -284,7 +284,7 @@ describe('requirement layout over parser-produced fixtures', () => {
         check(markerGeometry(wide), `${name} strokeWidth ${strokeWidth}`);
       }
     }
-    expect(rooms.get('default')).toEqual({ length: 21, width: 21 });
+    expect(rooms.get('classic')).toEqual({ length: 21, width: 21 });
     expect(rooms.get('neo')).toEqual({ length: 20, width: 20 });
     // The chevron's caps reach past its 20 × 20: 20.22 out, 20.89 across.
     const arrow = drawnMarker('arrow');

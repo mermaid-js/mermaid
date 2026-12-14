@@ -214,6 +214,8 @@ await mermaid.registerExternalDiagrams([interactions, icons]);
 mermaid.registerLayoutLoaders(elkLayouts);
 ```
 
+The builds after `13.0.0-beta.5` register extensions with `mermaid.registerPlugins([interactions, icons])` instead: there `registerExternalDiagrams` takes diagrams only.
+
 ```note
 `@mermaid-js/layout-elk` also has v12 releases. `npm install @mermaid-js/layout-elk` (`latest`) still installs the v12 package (1.0.x). For v13, install `@mermaid-js/layout-elk@v13-alpha`.
 ```

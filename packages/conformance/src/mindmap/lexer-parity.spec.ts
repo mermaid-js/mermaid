@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JISON_NAMES, mindmapTokens } from '@mermaid-js/diagram-mindmap';
+import { JISON_NAMES, mindmapTokens } from '@mermaid-js/diagram-mindmap/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
@@ -87,7 +87,7 @@ describe('mindmap lexer parity with mermaid@12 (jison)', () => {
     // 85, #328's 4 icon baselines, 14 from the corpus cleanup, #649's long word, #781's 2,
     // #783's icon text, #836's emphasis beside a code span, #837's attribute quotes and #1391's
     // label syntax pair.
-    expect(e2e).toBe(112);
+    expect(e2e).toBe(113);
     expect(specs).toBe(46);
     const show = (t: JisonToken[]) => t.map(([n, i]) => `${n}:${JSON.stringify(i)}`).join(' ');
     expect(

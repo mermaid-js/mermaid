@@ -78,5 +78,29 @@ export const theme: DiagramThemeTable = {
         },
       },
     },
+    // The redux and neo themes' `tertiaryColor` is the page colour (white) and their dark ones'
+    // is 1.06:1 from it as drawn, so the first band could not be seen (mermaid-js/mermaid-v13#1664).
+    // The band is the theme's first palette colour: v12's own band in `redux-color` and
+    // `redux-dark-color`, a grey in `redux`. Light `neo` lightens it a little, since its violet
+    // as drawn sits 1.19:1 from the `lightgrey` grid and done bars. The third band repeats the
+    // first, as in the classic family (D730), and the same spec holds all of them to its bars
+    // (D889). A gantt rule reading the palette names no gantt variable in a theme spec (D331).
+    redux: { rules: { sectionBkgColor: 'cScale0', sectionBkgColor2: 'sectionBkgColor' } },
+    // D909: the tinted bands are the box border colour, 10% of it over the page in the light
+    // theme and 16% in the dark one. A band is drawn at `bandOpacity` (0.2), so the fill is the
+    // page with 50% (80%) of the border mixed in. The third band repeats the first, as redux's.
+    indigo: {
+      fallback: 'redux',
+      rules: {
+        sectionBkgColor: 'mix(background, primaryBorderColor, 50%)',
+        sectionBkgColor2: 'sectionBkgColor',
+      },
+      dark: { rules: { sectionBkgColor: 'mix(background, primaryBorderColor, 80%)' } },
+    },
+    neo: {
+      fallback: 'redux',
+      rules: { sectionBkgColor: 'lightenHsl(cScale0, 5%)' },
+      dark: { rules: { sectionBkgColor: 'cScale0' } },
+    },
   },
 };

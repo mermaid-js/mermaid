@@ -22,7 +22,7 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from 'li
 import type { Stage, StageClock } from '../../mermaid.ts';
 import { asHostText } from '../../../host-text.ts';
 import { readStorage, renderConfig, writeStorage } from '../settings.ts';
-import { ViewerTabElement, type DevMermaid } from './context.ts';
+import { ViewerTabElement, type DevMermaid, type ViewerContext } from './context.ts';
 
 type Scope = 'diagram' | 'folder';
 
@@ -281,12 +281,14 @@ export class ProfileTab extends ViewerTabElement {
     if (changed.has('active') && this.active && this.available.length === 0) {
       void this.#loadLayouts();
     }
-    const before = changed.get('ctx');
-    // A rebuild (or a file change) makes a running profile's numbers stale.
-    if (this.running && before && this.ctx && before.event.seq !== this.ctx.event.seq) {
+    this.#cancelIfStale(changed.get('ctx'));
+  }
+
+  #cancelIfStale(before: ViewerContext | undefined): void {
+    if (!this.running) return;
+    if (!this.active || (before && this.ctx && before.event.seq !== this.ctx.event.seq)) {
       this.#cancel = true;
     }
-    if (!this.active && this.running) this.#cancel = true;
   }
 
   async #loadLayouts(): Promise<void> {
@@ -319,11 +321,17 @@ export class ProfileTab extends ViewerTabElement {
     writeStorage(KEY.layouts, this.layouts.join(','));
   }
 
+  get #effectiveScope(): Scope {
+    return this.ctx?.temp ? 'diagram' : this.scope;
+  }
+
   /** The diagrams to time, read before any timing starts. */
   async #diagrams(): Promise<{ path: string; text: string }[]> {
     const ctx = this.ctx;
-    if (!ctx?.file) return [];
-    if (this.scope === 'diagram') return [{ path: ctx.file, text: asHostText(ctx.text) }];
+    if (!ctx || (!ctx.file && !ctx.temp)) return [];
+    if (this.#effectiveScope === 'diagram') {
+      return [{ path: ctx.file || '(temporary)', text: asHostText(ctx.text) }];
+    }
     const diagrams: { path: string; text: string }[] = [];
     for (const path of await ctx.siblings()) {
       if (path === ctx.file) diagrams.push({ path, text: asHostText(ctx.text) });
@@ -385,7 +393,7 @@ export class ProfileTab extends ViewerTabElement {
     this.error = '';
     this.copyMessage = '';
     const iterations = this.iterations;
-    const scope = this.scope;
+    const scope = this.#effectiveScope;
     const settings = ctx.settings;
     const layouts = this.layouts.length ? this.layouts : [settings.layout ?? 'layered'];
     let dev: DevMermaid;
@@ -466,60 +474,74 @@ export class ProfileTab extends ViewerTabElement {
     this.#copyTimer = setTimeout(() => (this.copyMessage = ''), 2500);
   }
 
+  #canRun(ctx: ViewerContext | undefined): boolean {
+    if (this.running || this.layouts.length === 0) return false;
+    return Boolean(ctx?.file || ctx?.temp);
+  }
+
+  #renderControls(ctx: ViewerContext | undefined) {
+    const temp = Boolean(ctx?.temp);
+    return html`<div class="controls">
+      <sl-select
+        size="small"
+        label="Scope"
+        data-profile="scope"
+        .value=${this.#effectiveScope}
+        ?disabled=${this.running || temp}
+        @sl-change=${(e: Event) => this.#setScope((e.target as HTMLInputElement).value)}
+      >
+        <sl-option value="diagram">This diagram</sl-option>
+        <sl-option value="folder" ?disabled=${temp}>Whole folder</sl-option>
+      </sl-select>
+      <sl-input
+        size="small"
+        type="number"
+        min="1"
+        max=${MAX_ITERATIONS}
+        label="Runs"
+        data-profile="iterations"
+        .value=${String(this.iterations)}
+        ?disabled=${this.running}
+        @sl-change=${(e: Event) => this.#setIterations((e.target as HTMLInputElement).value)}
+      ></sl-input>
+      <div class="layouts">${this.#renderLayoutChecks()}</div>
+      <sl-button
+        size="small"
+        variant="primary"
+        data-profile="run"
+        ?loading=${this.running}
+        ?disabled=${!this.#canRun(ctx)}
+        @click=${() => void this.#run()}
+        >Run profile</sl-button
+      >
+      ${this.#renderRunningStatus()}
+    </div>`;
+  }
+
+  #renderLayoutChecks() {
+    return this.available.map(
+      (layout) =>
+        html`<sl-checkbox
+          size="small"
+          data-layout=${layout}
+          ?checked=${this.layouts.includes(layout)}
+          ?disabled=${this.running}
+          @sl-change=${(e: Event) =>
+            this.#toggleLayout(layout, (e.target as HTMLInputElement).checked)}
+          >${layout}</sl-checkbox
+        >`
+    );
+  }
+
+  #renderRunningStatus() {
+    if (!this.running) return nothing;
+    return html`<sl-button size="small" @click=${() => (this.#cancel = true)}>Cancel</sl-button>
+      <span class="subtle">${this.progress}</span>`;
+  }
+
   override render(): TemplateResult {
-    const ctx = this.ctx;
     return html`
-      <div class="controls">
-        <sl-select
-          size="small"
-          label="Scope"
-          data-profile="scope"
-          .value=${this.scope}
-          ?disabled=${this.running}
-          @sl-change=${(e: Event) => this.#setScope((e.target as HTMLInputElement).value)}
-        >
-          <sl-option value="diagram">This diagram</sl-option>
-          <sl-option value="folder">Whole folder</sl-option>
-        </sl-select>
-        <sl-input
-          size="small"
-          type="number"
-          min="1"
-          max=${MAX_ITERATIONS}
-          label="Runs"
-          data-profile="iterations"
-          .value=${String(this.iterations)}
-          ?disabled=${this.running}
-          @sl-change=${(e: Event) => this.#setIterations((e.target as HTMLInputElement).value)}
-        ></sl-input>
-        <div class="layouts">
-          ${this.available.map(
-            (layout) =>
-              html`<sl-checkbox
-                size="small"
-                data-layout=${layout}
-                ?checked=${this.layouts.includes(layout)}
-                ?disabled=${this.running}
-                @sl-change=${(e: Event) =>
-                  this.#toggleLayout(layout, (e.target as HTMLInputElement).checked)}
-                >${layout}</sl-checkbox
-              >`
-          )}
-        </div>
-        <sl-button
-          size="small"
-          variant="primary"
-          data-profile="run"
-          ?loading=${this.running}
-          ?disabled=${this.running || !ctx?.file || this.layouts.length === 0}
-          @click=${() => void this.#run()}
-          >Run profile</sl-button
-        >
-        ${this.running
-          ? html`<sl-button size="small" @click=${() => (this.#cancel = true)}>Cancel</sl-button>
-              <span class="subtle">${this.progress}</span>`
-          : nothing}
-      </div>
+      ${this.#renderControls(this.ctx)}
       ${this.error ? html`<div class="error">Error: ${this.error}</div>` : nothing}
       ${this.result ? this.#renderResult(this.result) : this.#renderIdle()}
     `;
@@ -528,8 +550,9 @@ export class ProfileTab extends ViewerTabElement {
   #renderIdle() {
     if (this.running || this.error) return nothing;
     return html`<p class="subtle">
-      Each ${this.scope === 'folder' ? 'diagram in the folder' : 'run'} renders ${this.iterations}×
-      per layout after one warmup; the fastest and slowest runs are dropped and the rest averaged.
+      Each ${this.#effectiveScope === 'folder' ? 'diagram in the folder' : 'run'} renders
+      ${this.iterations}× per layout after one warmup; the fastest and slowest runs are dropped and
+      the rest averaged.
     </p>`;
   }
 

@@ -16,7 +16,7 @@ const mdi = {
 async function api(): Promise<Mermaid> {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([icons]);
+  await m.registerPlugins([icons]);
   m.registerIconPacks([{ name: 'mdi', loader: () => Promise.resolve(mdi) }]);
   await m.preload({ types: ['mindmap'] });
   return m;
@@ -24,7 +24,7 @@ async function api(): Promise<Mermaid> {
 
 const codes = (r: { warnings: readonly { code: string }[] }) => r.warnings.map((w) => w.code);
 const THEMED =
-  '---\nconfig:\n  theme: default\n  themeVariables:\n    cScaleLabel1: "#123456"\n---\n';
+  '---\nconfig:\n  theme: classic\n  themeVariables:\n    cScaleLabel1: "#123456"\n---\n';
 
 describe('mindmap ::icon() with the icons extension', () => {
   it('draws the glyph, 40 px in its slot, in the label colour, with no warning', async () => {
@@ -55,7 +55,7 @@ describe('mindmap ::icon() with the icons extension', () => {
   it('leaves the slot empty in a placeholder render while the pack loads (D299)', async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([icons]);
+    await m.registerPlugins([icons]);
     m.registerIconPacks([{ name: 'mdi', loader: () => Promise.resolve(mdi) }]);
     await m.preload({ types: ['mindmap'] });
     const r = m.renderSync('mindmap\nroot\n  a\n  ::icon(mdi:fire)', { placeholders: true });

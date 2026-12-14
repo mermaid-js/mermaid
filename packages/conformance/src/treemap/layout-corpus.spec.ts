@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutTreemap, parseTreemap, type TreemapModel } from '@mermaid-js/diagram-treemap';
 import {
+  layoutTreemap,
+  parseTreemap,
   treemapLayoutViolations,
   treemapTestContext,
   treemapTestTheme,
 } from '@mermaid-js/diagram-treemap/testing';
+import type { TreemapModel } from '@mermaid-js/diagram-treemap/testing';
 import type { CorpusItem } from '../types.ts';
 import { treemapGateCorpus } from './corpus.ts';
 import { generatedTreemap, GENERATED_SEEDS, GENERATED_SIZES } from './generated.ts';
@@ -53,7 +55,7 @@ describe('treemap layout invariants on parser-produced fixtures', () => {
             failures.push(`${item.id} ${JSON.stringify(config)}: ${v.slice(0, 3).join('; ')}`);
         }
     }
-    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(56);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(57);
     // Both fitting outcomes are exercised.
     expect(labels).toBeGreaterThan(10_000);
     expect(hidden).toBeGreaterThan(2000);

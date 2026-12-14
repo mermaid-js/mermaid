@@ -63,9 +63,9 @@ if ((target as Target) === 'public' && skipGate !== undefined) {
 }
 
 const outDir = args.get('out') ?? join(ROOT, 'dist', 'release', target);
-const tarballs = packAll(ROOT, { target, outDir });
+const tarballs = await packAll(ROOT, { target, outDir });
 for (const t of tarballs) process.stdout.write(`packed ${t.name}@${t.version} → ${t.tarball}\n`);
-const { published, skipped } = publishAll(tarballs, {
+const { published, skipped } = await publishAll(tarballs, {
   registry: REGISTRIES[target],
   dryRun: args.flag('dry-run'),
   provenance: !args.flag('no-provenance'),

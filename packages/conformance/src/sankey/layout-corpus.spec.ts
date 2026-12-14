@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutSankey, parseSankey, SANKEY_CYCLE } from '@mermaid-js/diagram-sankey';
 import {
+  layoutSankey,
+  parseSankey,
+  SANKEY_CYCLE,
   sankeyLayoutViolations,
   sankeyTestContext,
   sankeyTestTheme,

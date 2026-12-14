@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseBlock } from '@mermaid-js/diagram-block';
+import { parseBlock } from '@mermaid-js/diagram-block/testing';
 
 /**
  * R-PARSE-7, pitfall 5 and 11: the block parser, model, AST and warnings included, is linear in

@@ -325,6 +325,13 @@ export const firstPartyFacets: readonly FacetEntry[] = [
     detector: (text) => /^\s*yaml(?:-beta)?(?![\w-])/.test(text),
     load: () => import('@mermaid-js/diagram-json/language').then((m) => m.language),
   },
+  {
+    type: 'zenuml',
+    id: 'zenuml',
+    section: 'zenuml',
+    pattern: /^\s*zenuml(?![\w-])/,
+    detector: (text) => /^\s*zenuml(?![\w-])/.test(text),
+  },
 ];
 
 /**

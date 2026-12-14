@@ -2,6 +2,7 @@
  * `forest`: v12 `theme-forest.js`.
  */
 import type { ThemeSpec } from '../spec.ts';
+import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { paletteSlots, series, SERIES_TINTS } from './palettes.ts';
 import {
   classicGitLabels,
@@ -30,7 +31,7 @@ const theme: ThemeSpec = {
     background: '#ffffff',
     primaryTextColor: '#321b67',
     lineColor: '#000000',
-    fontFamily: '"trebuchet ms", verdana, arial, sans-serif',
+    fontFamily: DEFAULT_FONT_FAMILY,
     fontSize: '16px',
   },
   tokens: {

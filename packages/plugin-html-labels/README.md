@@ -6,7 +6,7 @@ HTML labels for Mermaid v13, as v12 drew them with `htmlLabels: true`: raw HTML 
 import mermaid from 'mermaid';
 import { htmlLabels } from '@mermaid-js/plugin-html-labels';
 
-await mermaid.registerExternalDiagrams([htmlLabels]);
+await mermaid.registerPlugins([htmlLabels]);
 await mermaid.run(); // labels are HTML from here on
 ```
 

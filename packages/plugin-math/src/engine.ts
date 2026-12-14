@@ -1,4 +1,4 @@
-// cspell:words mathjax newcm texvc boldsymbol newcommand mathrm mathbb mathcal mathfrak infty natnums cnums segs Hodgman MLHVCSQTA Zmlhvcsqtaz widehat
+// cspell:words mathjax newcm texvc boldsymbol newcommand mathrm mathbb mathcal mathfrak infty natnums cnums segs Hodgman MLHVCSQTA Zmlhvcsqtaz widehat mathtools amscd mathtoolsset legacycolonsymbols accentunder coloneqq fcolorbox
 /**
  * TeX → SVG paths with MathJax (spike M1 #244, D175). MathJax's TeX input and SVG output run
  * on its lite adaptor (no DOM) with no font cache, and the tree it builds is flattened here
@@ -15,15 +15,15 @@ import { RegisterHTMLHandler } from '@mathjax/src/js/handlers/html.js';
 import { mathjax } from '@mathjax/src/js/mathjax.js';
 import { TeX } from '@mathjax/src/js/input/tex.js';
 import { SVG } from '@mathjax/src/js/output/svg.js';
-import { Configuration } from '@mathjax/src/js/input/tex/Configuration.js';
-import { CommandMap } from '@mathjax/src/js/input/tex/TokenMap.js';
-import BaseMethods from '@mathjax/src/js/input/tex/base/BaseMethods.js';
 import '@mathjax/src/js/input/tex/base/BaseConfiguration.js';
 import '@mathjax/src/js/input/tex/ams/AmsConfiguration.js';
+import '@mathjax/src/js/input/tex/amscd/AmsCdConfiguration.js';
 import '@mathjax/src/js/input/tex/boldsymbol/BoldsymbolConfiguration.js';
 import '@mathjax/src/js/input/tex/cancel/CancelConfiguration.js';
 import '@mathjax/src/js/input/tex/color/ColorConfiguration.js';
 import '@mathjax/src/js/input/tex/enclose/EncloseConfiguration.js';
+import '@mathjax/src/js/input/tex/mathtools/MathtoolsConfiguration.js';
+import '@mathjax/src/js/input/tex/verb/VerbConfiguration.js';
 import { MathJaxTexFont } from '@mathjax/mathjax-tex-font/js/svg.js';
 import {
   checkColor,
@@ -33,7 +33,8 @@ import {
   type PathBuilder,
 } from '@mermaid-js/core/svg';
 import type { InlineBox, SvgFragment } from '@mermaid-js/core/text';
-import { KATEX_MACROS } from './macros.ts';
+import { registerKatexPackage } from './macros.ts';
+import { apply, multiply, parseTransform, uniform, type Matrix, type Point } from './transform.ts';
 
 export interface TypesetOptions {
   /** One ex of the label font, in px. The math's x-height is matched to it, as MathJax does. */
@@ -58,7 +59,18 @@ export class MathError extends Error {
  * MathJax keeps `\def`/`\newcommand` definitions across formulas, which would make one
  * label's output depend on another's (R-ARCH-6).
  */
-const PACKAGES = ['base', 'ams', 'boldsymbol', 'cancel', 'color', 'enclose', 'mermaid-katex'];
+const PACKAGES = [
+  'base',
+  'ams',
+  'amscd',
+  'boldsymbol',
+  'cancel',
+  'color',
+  'enclose',
+  'mathtools',
+  'verb',
+  'mermaid-katex',
+];
 
 interface Engine {
   readonly adaptor: LiteAdaptor;
@@ -81,16 +93,16 @@ let measuring:
 
 function start(): Engine {
   if (engine) return engine;
-  const macros: Record<string, unknown> = {};
-  for (const [name, def] of Object.entries(KATEX_MACROS)) {
-    macros[name] = typeof def === 'string' ? [BaseMethods.Macro, def] : [BaseMethods.Macro, ...def];
-  }
-  new CommandMap('mermaid-katex-macros', macros as ConstructorParameters<typeof CommandMap>[1]);
-  Configuration.create('mermaid-katex', { handler: { macro: ['mermaid-katex-macros'] } });
+  registerKatexPackage();
   const adaptor = liteAdaptor();
   RegisterHTMLHandler(adaptor);
   const input = new TeX<LiteElement, LiteText, unknown>({
     packages: PACKAGES,
+    mathtools: {
+      'allow-mathtoolsset': false,
+      // Match v12 KaTeX: \coloneq is `:-`, while \coloneqq is `:=`.
+      legacycolonsymbols: true,
+    },
     // v12 renders with KaTeX's throwOnError: bad TeX is an error, never a red merror box.
     formatError: (_jax: unknown, error: { message: string }) => {
       throw new MathError(error.message);
@@ -124,58 +136,6 @@ function start(): Engine {
     forget: () => unknown.clear(),
   };
   return engine;
-}
-
-/** Affine map `[a, b, c, d, e, f]`: (x, y) → (a·x + c·y + e, b·x + d·y + f). */
-type Matrix = readonly [number, number, number, number, number, number];
-type Point = readonly [number, number];
-
-const multiply = (m: Matrix, n: Matrix): Matrix => [
-  m[0] * n[0] + m[2] * n[1],
-  m[1] * n[0] + m[3] * n[1],
-  m[0] * n[2] + m[2] * n[3],
-  m[1] * n[2] + m[3] * n[3],
-  m[0] * n[4] + m[2] * n[5] + m[4],
-  m[1] * n[4] + m[3] * n[5] + m[5],
-];
-
-const apply = (m: Matrix, x: number, y: number): [number, number] => [
-  m[0] * x + m[2] * y + m[4],
-  m[1] * x + m[3] * y + m[5],
-];
-
-/** The scale of `m` when it scales both axes alike (flips allowed), else `undefined`. */
-function uniform(m: Matrix): number | undefined {
-  if (m[1] !== 0 || m[2] !== 0 || Math.abs(Math.abs(m[0]) - Math.abs(m[3])) > 1e-9) {
-    return undefined;
-  }
-  return Math.abs(m[0]);
-}
-
-const RE_TRANSFORM = /\s*(translate|scale|matrix)\(([^)]*)\)\s*/y;
-
-function parseTransform(value: string): Matrix {
-  let m: Matrix = [1, 0, 0, 1, 0, 0];
-  RE_TRANSFORM.lastIndex = 0;
-  while (RE_TRANSFORM.lastIndex < value.length) {
-    const match = RE_TRANSFORM.exec(value);
-    if (!match) throw new MathError(`Refused transform: ${value}`);
-    const args = (match[2] ?? '')
-      .split(/[\s,]+/)
-      .filter((s) => s !== '')
-      .map(Number);
-    if (args.length === 0 || args.some((n) => !Number.isFinite(n))) {
-      throw new MathError(`Refused transform: ${value}`);
-    }
-    m = multiply(m, step(match[1] ?? '', args));
-  }
-  return m;
-}
-
-function step(name: string, [p = 0, q, r = 0, s = 0, t = 0, u = 0]: readonly number[]): Matrix {
-  if (name === 'translate') return [1, 0, 0, 1, p, q ?? 0];
-  if (name === 'scale') return [p, 0, 0, q ?? p, 0, 0];
-  return [p, q ?? 0, r, s, t, u];
 }
 
 /** Absolute segments of path data, in the source coordinates. */
@@ -554,6 +514,35 @@ function ink(value: string | undefined, parent: Ink): Ink {
 }
 
 const RE_STYLE = /^\s*(?:stroke-width:\s*([\d.]+)\s*;?\s*)?$/;
+/**
+ * MathJax copies MathML CSS `border` / `border-{top,right,bottom,left}` onto `<g>` for
+ * `\fcolorbox` and `\overbracket`/`\underbracket`, while drawing the actual border as child
+ * `<polygon>` elements. Validate any colour named in it and drop the attribute.
+ */
+const RE_BORDER_DECL =
+  /^border(?:-(?:top|right|bottom|left))?:\s*(?:none|[\d.]+(?:px|em|ex)\s+solid(?:\s+(.+))?)$/;
+
+function checkStyle(tag: string, style: string | undefined): void {
+  if (style === undefined || RE_STYLE.test(style)) return;
+  if (tag !== 'g') throw new MathError(`Refused style: ${style}`);
+  const decls = style
+    .split(';')
+    .map((s) => s.trim())
+    .filter((s) => s !== '');
+  if (decls.length === 0) throw new MathError(`Refused style: ${style}`);
+  for (const decl of decls) {
+    const match = RE_BORDER_DECL.exec(decl);
+    if (!match) throw new MathError(`Refused style: ${style}`);
+    if (match[1] !== undefined) ink(match[1], undefined);
+  }
+}
+
+function applyTransform(parent: Matrix, value: string | undefined): Matrix {
+  if (!value) return parent;
+  const parsed = parseTransform(value);
+  if (!parsed) throw new MathError(`Refused transform: ${value}`);
+  return multiply(parent, parsed);
+}
 
 function strokeWidth(attrs: Readonly<Record<string, string>>): number {
   const fromStyle = attrs.style === undefined ? undefined : RE_STYLE.exec(attrs.style)?.[1];
@@ -580,6 +569,7 @@ const KNOWN_ATTRS: ReadonlySet<string> = new Set([
   'stroke-linejoin',
   'style',
   'd',
+  'points',
   'x',
   'y',
   'width',
@@ -600,6 +590,8 @@ const KNOWN_ATTRS: ReadonlySet<string> = new Set([
   'class',
   'role',
   'focusable',
+  'accent',
+  'accentunder',
   'viewBox',
   'preserveAspectRatio',
   'xmlns',
@@ -629,11 +621,9 @@ function walkNode(walk: Walk, node: LiteElement, parent: State): void {
     if (!KNOWN_ATTRS.has(name)) throw new MathError(`Refused attribute ${name} on <${tag}>`);
     attrs[name] = String(value);
   }
-  if (attrs.style !== undefined && !RE_STYLE.test(attrs.style)) {
-    throw new MathError(`Refused style: ${attrs.style}`);
-  }
+  checkStyle(tag, attrs.style);
   let state: State = {
-    m: attrs.transform ? multiply(parent.m, parseTransform(attrs.transform)) : parent.m,
+    m: applyTransform(parent.m, attrs.transform),
     fill: ink(attrs.fill, parent.fill),
     stroke: ink(attrs.stroke, parent.stroke),
     clip: parent.clip,
@@ -727,6 +717,7 @@ function drawLeaf(walk: Walk, node: LiteElement, tag: string, attrs: Attributes,
 const LEAVES: Readonly<Record<string, (leaf: Leaf) => void>> = {
   path: pathLeaf,
   rect: rectLeaf,
+  polygon: polygonLeaf,
   line: lineLeaf,
   ellipse: ellipseLeaf,
   circle: ellipseLeaf,
@@ -776,6 +767,25 @@ function rectLeaf(leaf: Leaf): void {
   if (leaf.width === 0) return;
   const ring = [...corners, corners[0] as Point];
   leaf.emit(leaf.stroke, (b) => strokeOutline(b, [ring], leaf.width, 'square'));
+}
+
+function polygonLeaf(leaf: Leaf): void {
+  const values = (leaf.attrs.points ?? '')
+    .trim()
+    .split(/[\s,]+/)
+    .filter((s) => s !== '')
+    .map(Number);
+  if (values.length < 6 || values.length % 2 !== 0 || values.some((n) => !Number.isFinite(n))) {
+    throw new MathError('Refused points');
+  }
+  const pts: Point[] = [];
+  for (let i = 0; i < values.length; i += 2) {
+    pts.push(apply(leaf.m, values[i] as number, values[i + 1] as number));
+  }
+  if (!leaf.hollow) return leaf.emit(leaf.fill, (b) => polygon(b, pts));
+  if (leaf.width === 0) return;
+  const ring = [...pts, pts[0] as Point];
+  leaf.emit(leaf.stroke, (b) => strokeOutline(b, [ring], leaf.width, leaf.cap));
 }
 
 function lineLeaf(leaf: Leaf): void {

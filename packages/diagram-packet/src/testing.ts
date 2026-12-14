@@ -9,3 +9,34 @@ export { PACKET_TRIVIA, PacketTokenKind, packetTokens } from './parser/index.ts'
 export type { PacketToken } from './parser/index.ts';
 export { PACKET_METRICS } from './layout/index.ts';
 export { packetLayoutViolations } from './layout/invariants.ts';
+export {
+  detectPacket,
+  isWholeField,
+  MAX_PACKET_ROWS,
+  PACKET_SEMANTIC_ERRORS,
+  parsePacket,
+} from './parser/index.ts';
+export type {
+  PacketDocument,
+  PacketFieldDrop,
+  PacketFieldNode,
+  PacketHeaderNode,
+  PacketParseOptions,
+  PacketParseResult,
+  PacketStatementNode,
+  PacketTextNode,
+} from './parser/index.ts';
+export type { PacketField, PacketModel, PacketPiece } from './model.ts';
+export { PACKET_CONFIG_DEFAULTS, packetConfig, packetSectionOf } from './config.ts';
+export type { PacketConfig, PacketConfigProblem } from './config.ts';
+export { layoutPacket } from './layout/index.ts';
+export type {
+  BitNumber,
+  PacketLayout,
+  PacketLayoutContext,
+  PacketPieceLayout,
+  PacketRowLayout,
+  PlacedLabel,
+} from './layout/index.ts';
+export { renderPacket } from './render/index.ts';
+export type { PacketRenderContext } from './render/index.ts';

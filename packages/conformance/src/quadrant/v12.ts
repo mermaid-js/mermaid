@@ -19,12 +19,12 @@
  * `getQuadrantData()` call, and `v13QuadrantConfig` resolves the same options for v13.
  */
 import { preprocess } from '@mermaid-js/core/preprocess';
-import {
-  quadrantChartConfigDefaults,
-  type QuadrantLayoutConfig,
-  type QuadrantStyles,
-  type QuadrantText,
-} from '@mermaid-js/diagram-quadrant';
+import { quadrantChartConfigDefaults } from '@mermaid-js/diagram-quadrant/testing';
+import type {
+  QuadrantLayoutConfig,
+  QuadrantStyles,
+  QuadrantText,
+} from '@mermaid-js/diagram-quadrant/testing';
 import { v12DecodeEntities } from '../v12-entities.ts';
 import type { Oracle } from '../oracle.ts';
 import { quadrantCalls } from './oracle-env.ts';

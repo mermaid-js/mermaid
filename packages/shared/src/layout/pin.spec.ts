@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { LayoutGraph } from '@mermaid-js/core/layout';
-import { PIN_IS_CORNER, pinFor, readPin, withConfigPins } from './pin.ts';
+import type { LayoutGraph, LayoutPlacement } from '@mermaid-js/core/layout';
+import { PIN_IS_CORNER, layoutNode, pinFor, readPin, withConfigPins } from './pin.ts';
+import { copyPlacement } from './placement.ts';
 
 const size = { width: 80, height: 40 };
 
@@ -123,5 +124,62 @@ describe('withConfigPins with idsOf', () => {
     );
     expect(out.nodes[0]!.pin).toEqual({ x: 40, y: 20 });
     expect(warnings).toEqual([]);
+  });
+});
+
+describe('copyPlacement (D879)', () => {
+  it('copies only the grid placement keys when present', () => {
+    const item: { placement?: LayoutPlacement } = {};
+    copyPlacement(item, {
+      row: 2,
+      column: 3,
+      horizontalAlign: 'left',
+      verticalAlign: 'top',
+      other: 'ignored',
+    });
+    expect(item.placement).toEqual({
+      row: 2,
+      column: 3,
+      horizontalAlign: 'left',
+      verticalAlign: 'top',
+    });
+  });
+
+  it('leaves placement undefined when data is absent or has no placement keys', () => {
+    const empty: { placement?: LayoutPlacement } = {};
+    copyPlacement(empty, undefined);
+    copyPlacement(empty, { shape: 'rect', label: 'A' });
+    expect(empty.placement).toBeUndefined();
+  });
+});
+
+describe('layoutNode', () => {
+  it('builds a layout node with optional parent, span, pin, and grid placement metadata', () => {
+    expect(
+      layoutNode(
+        { id: 'A', w: 80, h: 40, shape: 'rect', parent: 'G' },
+        12,
+        { x: 10, y: 20 },
+        { row: 1, column: 2, shape: 'rect' }
+      )
+    ).toEqual({
+      id: 'A',
+      width: 80,
+      height: 40,
+      shape: 'rect',
+      parent: 'G',
+      pin: { x: 50, y: 40 },
+      span: 12,
+      placement: { row: 1, column: 2 },
+    });
+  });
+
+  it('omits optional fields when absent', () => {
+    expect(layoutNode({ id: 'B', w: 60, h: 30, shape: 'rounded' })).toEqual({
+      id: 'B',
+      width: 60,
+      height: 30,
+      shape: 'rounded',
+    });
   });
 });

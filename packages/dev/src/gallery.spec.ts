@@ -9,7 +9,7 @@ const fixtures = [
 describe('buildGallery (R-TEST-6)', () => {
   it('shows a fixture without its own theme once per M1 theme', async () => {
     const { html, count } = await buildGallery(fixtures.slice(0, 1), { version: '13.0.0-test' });
-    expect(count).toBe(11);
+    expect(count).toBe(13);
     for (const theme of [
       'redux-color',
       'redux',
@@ -17,6 +17,8 @@ describe('buildGallery (R-TEST-6)', () => {
       'redux-dark-color',
       'default',
       'dark',
+      'classic',
+      'classic-dark',
       'forest',
       'neutral',
       'base',
@@ -24,16 +26,16 @@ describe('buildGallery (R-TEST-6)', () => {
       'neo-dark',
     ])
       expect(html).toContain(`data-theme="${theme}"`);
-    expect(html.match(/<svg /g)).toHaveLength(11);
+    expect(html.match(/<svg /g)).toHaveLength(13);
   });
 
   it("puts every dark theme on a dark ground, in the theme's own background (#236)", async () => {
     const { html } = await buildGallery(fixtures.slice(0, 1), { version: '1' });
     const figure = (theme: string): string =>
       new RegExp(`<figure data-theme="${theme}"[^>]*>`).exec(html)?.[0] ?? '';
-    for (const theme of ['dark', 'redux-dark', 'redux-dark-color', 'neo-dark'])
+    for (const theme of ['dark', 'classic-dark', 'redux-dark', 'redux-dark-color', 'neo-dark'])
       expect(figure(theme)).toContain('class="dark"');
-    for (const theme of ['redux-color', 'default', 'neo'])
+    for (const theme of ['redux-color', 'default', 'classic', 'neo'])
       expect(figure(theme)).not.toContain('dark');
     expect(figure('neo-dark')).toContain('style="background:#333333"');
     expect(figure('neo')).toContain('style="background:#ffffff"');

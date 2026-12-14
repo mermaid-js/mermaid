@@ -27,26 +27,27 @@ strings; grammar in [syntax/pie.md](./syntax/pie.md)). The differences:
   `pieStrokeColor`, `pieStrokeWidth`, `pieOuterStrokeColor`, `pieOuterStrokeWidth` and
   `pieOpacity` keep v12's names and each theme's v12 12.2.0 values
   ([theme-variables.md](./theme-variables.md)). The classic themes respond to an override of
-  a base colour as v12's do (D656): `default` keeps all twelve slots, as v12 computed them before
-  the override; `forest` and `base` recompute all twelve, hue turns included; `dark` and
+  a base colour as v12's do (D656): `classic` keeps all twelve slots, as v12 computed them before
+  the override; `forest` and `base` recompute all twelve, hue turns included; `classic-dark` and
   `neutral` keep their `cScale` values. In the redux and neo themes, slots v12 derives by
   lightness alone follow the theme's base colours and hue-turned slots are fixed values; a
   `cScale<n>` override recolours the slot that reads it, as in v12 (D334).
   `pieOpacity` is a number from 0 to 1 (D221) or a percentage from `0%` to `100%`, read as
   N/100 as CSS reads it (D707); any other value is dropped with `THEME_VARIABLE_DROPPED`.
-- **`dark` slot 12 (D228):** `dark` and `neutral` keep v12's `cScale` offset (slice *n* takes
-  `cScale`*n*, so the first slice is `cScale1`). v12 `dark` left `pie12` unset, so a twelfth
-  slice drew black; it is now `cScale0`, as in `neutral`, so under `dark` a `primaryColor`
+- **`classic-dark` slot 12 (D228):** `classic-dark` and `neutral` keep v12's `cScale` offset
+  (slice *n* takes `cScale`*n*, so the first slice is `cScale1`). v12 `dark` left `pie12` unset,
+  so a twelfth slice drew black; it is now `cScale0`, as in `neutral`, so under `classic-dark` a
+  `primaryColor`
   override (which sets `cScale0`) also recolours the twelfth slice.
 - **Rounding artefacts (D333(a)).** Where v12 stepped a slot from its unrounded HSL base colour,
   which lands a few steps off the hex one, v13 derives the slot from the theme's hex base colour
-  by v12's own formula (`default` writes the result as a fixed value, which v12 keeps under an
+  by v12's own formula (`classic` writes the result as a fixed value, which v12 keeps under an
   override):
 
   | Theme | Variable | v12 12.2.0 | v13 | Why |
   | --- | --- | --- | --- | --- |
-  | `default` | `pie3` | `#b5ff20` | `#b9ff20` (`tertiaryColor` darkened 40) | D333(a) |
-  | `default` | `pie6` | `#d7ff86` | `#d9ff86` (`tertiaryColor` darkened 20) | D333(a) |
+  | `classic` | `pie3` | `#b5ff20` | `#b9ff20` (`tertiaryColor` darkened 40) | D333(a) |
+  | `classic` | `pie6` | `#d7ff86` | `#d9ff86` (`tertiaryColor` darkened 20) | D333(a) |
   | `forest` | `pie6` | `#33b42f` | `#33b52e` (`tertiaryColor` turned 40°, darkened 40) | D333(a) |
   | `redux-dark` | `pie5` | `#2e3030` | `#2e2f2f` (`secondaryColor` darkened 10) | D333(a) |
   | `neo-dark` | `pie5` | `#2e3030` | `#2e2f2f` (`secondaryColor` darkened 10) | D333(a) |

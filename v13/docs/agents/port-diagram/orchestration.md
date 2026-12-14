@@ -4,9 +4,9 @@ This file is for runs where one orchestrating session implements a whole v13 spe
 
 ## Where things live
 
-- **Code:** the `mermaid-v13` branch of `mermaid-js/mermaid`. Branches and PRs go there.
+- **Code:** the `develop` branch of `mermaid-js/mermaid` (D885). Branches and PRs go there.
 - **Tickets:** the spec and its tickets are issues in `mermaid-js/mermaid-v13`, which holds execution tickets only ([issue-tracker.md](../../../../docs/agents/issue-tracker.md)). Pass `-R` to every `gh` call: `-R mermaid-js/mermaid` for PRs, `-R mermaid-js/mermaid-v13` for tickets. Commits and PRs cite tickets in full, as `mermaid-js/mermaid-v13#<n>`.
-- **Integration branch:** `feature/<spec#>_<short>`, cut from `mermaid-v13`. After the first merge, push it and open a **draft PR into `mermaid-v13`**. Every later merge updates that PR.
+- **Integration branch:** `feature/<spec#>_<short>`, cut from `develop`. After the first merge, push it and open a **draft PR into `develop`**. Every later merge updates that PR.
 - **Run notes:** `v13/docs/agents/runs/<spec#>/`. Exploration notes, `IMPLEMENTER.md`, `GAPS.md` and `tickets/<n>.md` handoffs all live here, in the repo, so the next session can read them. Commit them with the integration branch.
 
 ## Setup

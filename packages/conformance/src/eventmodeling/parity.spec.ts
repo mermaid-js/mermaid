@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadCapture } from '../capture/reader.ts';
 import { fileURLToPath } from 'node:url';
-import { parseEventModel } from '@mermaid-js/diagram-eventmodeling';
+import { parseEventModel } from '@mermaid-js/diagram-eventmodeling/testing';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { loadDivergences } from '../divergences.ts';

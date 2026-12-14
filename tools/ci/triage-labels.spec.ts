@@ -35,7 +35,7 @@ describe('triage labels (D886)', () => {
 
   it('skips front matter, directives and comments', () => {
     const code =
-      '---\ntitle: x\n---\n%%{init: {"theme": "dark"}}%%\n%% note\nsequenceDiagram\n  A->>B: hi';
+      '---\ntitle: x\n---\n%%{init: {"theme": "classic-dark"}}%%\n%% note\nsequenceDiagram\n  A->>B: hi';
     expect(detectLabels(config, fence(code))).toEqual(['Graph: Sequence']);
   });
 

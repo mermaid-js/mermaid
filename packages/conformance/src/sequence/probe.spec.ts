@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseSequence } from '@mermaid-js/diagram-sequence';
-import type { SequenceParseResult } from '@mermaid-js/diagram-sequence';
+import { parseSequence } from '@mermaid-js/diagram-sequence/testing';
+import type { SequenceParseResult } from '@mermaid-js/diagram-sequence/testing';
 import { sequenceGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

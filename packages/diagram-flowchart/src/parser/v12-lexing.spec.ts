@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import { flowchartTokens, FlowTokenKind as T, parseFlowchart } from '../index.ts';
+import { flowchartTokens, FlowTokenKind as T, parseFlowchart } from '../testing.ts';
 import { flowSourceView } from './lexer.ts';
 
 const errors = (src: string) =>

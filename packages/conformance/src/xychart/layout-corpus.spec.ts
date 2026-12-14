@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutXyChart, parseXyChart } from '@mermaid-js/diagram-xychart';
 import {
+  layoutXyChart,
+  parseXyChart,
   xyChartLayoutViolations,
   xyChartTestContext,
   xyChartTestTheme,
@@ -55,7 +56,7 @@ describe('xychart layout invariants on parser-produced fixtures', () => {
         if (v.length > 0) failures.push(`${item.id} ${JSON.stringify(section)}: ${v.join('; ')}`);
       }
     }
-    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(66);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(67);
     expect(plots).toBeGreaterThan(2000);
     expect(failures.slice(0, 10)).toEqual([]);
   }, 120_000);

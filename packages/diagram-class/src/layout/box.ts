@@ -64,7 +64,7 @@ export interface ClassBoxGeometry {
   readonly annotation?: ClassRow;
   /** The class name, bold, with its generic type: `Name&lt;T&gt;`, drawn `Name<T>`. */
   readonly name: ClassRow;
-  /** None (`hideEmptyMembersBox` with no members), or attributes then methods. */
+  /** Attributes and/or methods; empty compartments are omitted when `hideEmptyMembersBox` is set. */
   readonly compartments: readonly ClassCompartment[];
   /** y of each divider line from the box's top edge: one above each compartment. */
   readonly dividers: readonly number[];
@@ -76,7 +76,7 @@ export interface BoxMetrics {
   readonly pad: { readonly x: number; readonly y: number };
   /** Room between two member rows (v12's 3 px for SVG labels). */
   readonly rowGap: number;
-  /** Drop both compartments of a class with no members (`class.hideEmptyMembersBox`). */
+  /** Drop empty compartments (`class.hideEmptyMembersBox`). */
   readonly hideEmpty: boolean;
 }
 
@@ -127,7 +127,7 @@ function readMember(text: string, read: ReadLabel): LabelSource {
  * - a compartment with rows: P, rows (3 px apart), P (D822: symmetric P top and bottom,
  *   including methods under an empty attributes compartment);
  * - an empty compartment: 2 P, or 1.5 P each when the class has no members at all;
- * - `hideEmptyMembersBox` and no members: the header alone.
+ * - `hideEmptyMembersBox`: every empty compartment (attributes, methods, or both) is omitted.
  */
 export function measureBox(
   node: ClassNode,
@@ -172,38 +172,37 @@ export function measureBox(
   const none = node.attributes.length + node.methods.length === 0;
   const compartments: ClassCompartment[] = [];
   const dividers: number[] = [];
-  if (!none || !m.hideEmpty) {
-    for (const [kind, list] of [
-      ['attributes', node.attributes],
-      ['methods', node.methods],
-    ] as const) {
-      dividers.push(y);
-      const top = y;
-      const rows: ClassRow[] = [];
-      let at = top + P;
-      for (const member of list) {
-        const text = memberLabel(member);
-        const style = CLASSIFIER_STYLE[member.classifier] ?? 0;
-        const label = measure(readMember(text, read), style);
-        if (rows.length > 0) at += m.rowGap;
-        rows.push({
-          text,
-          label,
-          x: m.pad.x,
-          y: at,
-          anchor: 'start',
-          style,
-          member,
-          ast: member.ast,
-        });
-        at += tall(label);
-        widest = Math.max(widest, label.width);
-      }
-      const empty = none ? 1.5 * P : 2 * P;
-      const height = rows.length > 0 ? at + P - top : empty;
-      compartments.push({ kind, top, height, rows });
-      y = top + height;
+  for (const [kind, list] of [
+    ['attributes', node.attributes],
+    ['methods', node.methods],
+  ] as const) {
+    if (m.hideEmpty && list.length === 0) continue;
+    dividers.push(y);
+    const top = y;
+    const rows: ClassRow[] = [];
+    let at = top + P;
+    for (const member of list) {
+      const text = memberLabel(member);
+      const style = CLASSIFIER_STYLE[member.classifier] ?? 0;
+      const label = measure(readMember(text, read), style);
+      if (rows.length > 0) at += m.rowGap;
+      rows.push({
+        text,
+        label,
+        x: m.pad.x,
+        y: at,
+        anchor: 'start',
+        style,
+        member,
+        ast: member.ast,
+      });
+      at += tall(label);
+      widest = Math.max(widest, label.width);
     }
+    const empty = none ? 1.5 * P : 2 * P;
+    const height = rows.length > 0 ? at + P - top : empty;
+    compartments.push({ kind, top, height, rows });
+    y = top + height;
   }
   const width = widest + 2 * m.pad.x;
   const row = (r: (typeof centred)[number]): ClassRow => ({

@@ -29,7 +29,7 @@ export const shout: ExtensionPlugin = {
 ```
 
 ```ts
-await mermaid.registerExternalDiagrams([shout]);
+await mermaid.registerPlugins([shout]);
 ```
 
 An extension is a plain object with an `id` and any of the parts below. It is registered in code, on one API object (`mermaid` or the result of `createMermaid()`). Installing a package that holds one does not turn it on. Registering an id again replaces the earlier extension and keeps its place in the order.
@@ -131,7 +131,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid } from 'mermaid';
 
 const m = createMermaid();
-await m.registerExternalDiagrams([shout]);
+await m.registerPlugins([shout]);
 const r = await m.render('x', 'flowchart LR\n  A --> B');
 assertInert(r.svg);
 ```

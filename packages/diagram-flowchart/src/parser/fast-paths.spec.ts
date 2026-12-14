@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FlowBuilderBase, FlowLexer, FlowParser } from '@mermaid-js/shared/parser/flow';
 import { StateLexer } from '@mermaid-js/shared/parser/state';
 import { referencePaths } from '@mermaid-js/shared/testing/parser-reference';
-import { parseFlowchart } from '../index.ts';
+import { parseFlowchart } from '../testing.ts';
 import { flowchartLanguage } from '../language.ts';
 import { FlowBuilder } from './model.ts';
 

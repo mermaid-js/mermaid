@@ -6,4 +6,4 @@
  * the layouts. The extension is the entry's own object, so it sees the engine the entry loads.
  */
 export { configFragment as config } from './generated/config-fragment.ts';
-export { elkExtension as extension } from './index.ts';
+export { elkExtension as extension } from './extension.ts';

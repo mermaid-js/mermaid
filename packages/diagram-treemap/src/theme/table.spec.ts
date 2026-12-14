@@ -32,7 +32,7 @@ describe('treemap theme table', () => {
   });
 
   it('lightens them under a dark theme or darkMode (v12 dark, base with darkMode)', async () => {
-    const dark = await resolve('dark');
+    const dark = await resolve('classic-dark');
     near(dark.rgba('cScalePeer0'), [56, 58, 58]); // hsl(180, 1.59%, 22.35%)
     near(dark.rgba('cScalePeer3'), [84, 110, 118]); // hsl(194.4, 16.56%, 39.61%)
     const baseDark = await resolve('base', { darkMode: true });
@@ -66,12 +66,138 @@ describe('treemap theme table', () => {
   it('keeps the title rules under a dark theme and darkMode, where rules.dark sits over light', async () => {
     // v12 12.2.0's titleColor in dark: #F9FFFE. Under base + darkMode the title follows core's
     // titleColor, whatever core derives there (T5's oracle compares it with v12's).
-    const dark = await resolve('dark');
+    const dark = await resolve('classic-dark');
     near(dark.rgba('treemapTitleColor'), [249, 255, 254]);
     expect(dark.value('treemapTitleColor')).toBe(dark.value('titleColor'));
     expect(dark.number('treemapTitleFontSize')).toBe(14);
     const baseDark = await resolve('base', { darkMode: true });
     expect(baseDark.value('treemapTitleColor')).toBe(baseDark.value('titleColor'));
     expect(baseDark.number('treemapTitleFontSize')).toBe(14);
+  });
+
+  it('gives leaf labels on the page scaleLabelColor in every theme (D898)', async () => {
+    for (const name of [
+      'default',
+      'classic',
+      'neutral',
+      'dark',
+      'classic-dark',
+      'redux',
+      'redux-dark-color',
+      'neo-dark',
+    ] as const) {
+      const t = await resolve(name);
+      expect(t.value('treemapLeafLabelColor'), name).toBe(t.value('scaleLabelColor'));
+    }
+  });
+
+  it('gives a leaf inside a section scaleLabelColor, or black or white where that misses AA on its fill (D898)', async () => {
+    const inks = async (
+      name: Parameters<typeof resolve>[0],
+      vars?: Parameters<typeof resolve>[1]
+    ) => {
+      const t = await resolve(name, vars);
+      return Array.from({ length: 12 }, (_, i) => t.value(`cScaleLeafLabel${i}`));
+    };
+    // Every fill of these themes takes the theme's own ink.
+    expect(new Set(await inks('base'))).toEqual(new Set(['#333333']));
+    expect(new Set(await inks('classic-dark'))).toEqual(new Set(['#d3d3d3']));
+    // neutral's darker greys and redux-dark's light slots need black.
+    expect(new Set(await inks('neutral'))).toEqual(new Set(['#333333', '#000000']));
+    expect(new Set(await inks('redux-dark'))).toEqual(new Set(['#e0dfdf', '#000000']));
+    // redux-dark-color's fills are all bright: its light ink gives way on each.
+    expect(new Set(await inks('redux-dark-color'))).toEqual(new Set(['#000000']));
+    // An author's ink is taken as written, on every fill.
+    expect(new Set(await inks('redux-dark-color', { treemapLeafLabelColor: '#fefefe' }))).toEqual(
+      new Set(['#fefefe'])
+    );
+  });
+
+  it("follows an author's scaleLabelColor, and is set flat or under treemap (D898, D540)", async () => {
+    const follows = await resolve('default', { scaleLabelColor: '#123456' });
+    expect(follows.value('treemapLeafLabelColor')).toBe('#123456');
+    for (const name of ['default', 'redux-dark'] as const) {
+      const nested = await resolve(name, { treemap: { leafLabelColor: '#ff0000' } });
+      expect(nested.value('treemapLeafLabelColor'), name).toBe('#ff0000');
+      expect(nested.value('cScaleLeafLabel0'), name).toBe('#ff0000');
+      const flat = await resolve(name, {
+        treemapLeafLabelColor: '#00ff00',
+        treemap: { leafLabelColor: '#ff0000' },
+      });
+      expect(flat.value('treemapLeafLabelColor'), name).toBe('#00ff00');
+    }
+  });
+});
+
+describe('treemap theme table: the indigo family (D909)', () => {
+  const SLOTS = Array.from({ length: 12 }, (_, i) => i);
+  const slots = (t: Awaited<ReturnType<typeof resolve>>, name: string) =>
+    SLOTS.map((i) => t.value(`${name}${i}`));
+  const TOKENS = [
+    'treemapSectionStrokeWidth',
+    'treemapLeafStrokeWidth',
+    'treemapSectionFillOpacity',
+    'treemapSectionStrokeOpacity',
+    'treemapLeafFillOpacity',
+  ];
+
+  it('default: pale sections and 26% leaves, outlined in the slot colour, opaque, 1.5 px', async () => {
+    const t = await resolve('default');
+    expect(t.value('treemapTinted')).toBe('true');
+    expect(slots(t, 'treemapSectionFill')).toEqual(t.palette('bkgColorArray'));
+    expect(slots(t, 'cScalePeer')).toEqual(t.palette('borderColorArray'));
+    // mix(#ffffff, #e879f9, 26%) and mix(#ffffff, #2dd4bf, 26%).
+    expect(slots(t, 'treemapLeafFill').slice(0, 2)).toEqual(['#f9dcfd', '#c8f4ee']);
+    expect(TOKENS.map((n) => t.number(n))).toEqual([1.5, 1.5, 1, 1, 1]);
+  });
+
+  it('dark: sections 12% and leaves 34% of the slot colour in the page, the same outlines', async () => {
+    const t = await resolve('dark');
+    expect(t.palette('bkgColorArray')).toEqual([]);
+    // mix(#13141f, #e879f9, 12%) and mix(#13141f, #e879f9, 34%).
+    expect(t.value('treemapSectionFill0')).toBe('#2d2039');
+    expect(t.value('treemapLeafFill0')).toBe('#5b3669');
+    expect(slots(t, 'cScalePeer')).toEqual(t.palette('borderColorArray'));
+    expect(TOKENS.map((n) => t.number(n))).toEqual([1.5, 1.5, 1, 1, 1]);
+  });
+
+  it('draws every label in textColor, or an author’s scaleLabelColor or leaf ink', async () => {
+    for (const name of ['default', 'dark'] as const) {
+      const t = await resolve(name);
+      const ink = t.value('textColor');
+      expect(t.value('treemapSectionLabelColor'), name).toBe(ink);
+      expect(t.value('treemapLeafLabelColor'), name).toBe(ink);
+      expect(new Set(slots(t, 'cScaleLeafLabel')), name).toEqual(new Set([ink]));
+      expect(t.value('treemapTitleColor'), name).toBe(ink);
+      const author = await resolve(name, { scaleLabelColor: '#123456' });
+      expect(author.value('treemapSectionLabelColor'), name).toBe('#123456');
+      expect(author.value('cScaleLeafLabel4'), name).toBe('#123456');
+      const leaf = await resolve(name, { treemap: { leafLabelColor: '#ff0000' } });
+      expect(leaf.value('cScaleLeafLabel4'), name).toBe('#ff0000');
+      expect(leaf.value('treemapSectionLabelColor'), name).toBe(ink);
+    }
+  });
+
+  it('an author’s cScale<n> or cScalePeer<n> still paints its slot', async () => {
+    const t = await resolve('default', { cScale3: '#ff0000', cScalePeer5: '#00ff00' });
+    expect(t.value('treemapSectionFill3')).toBe('#ff0000');
+    expect(t.value('cScalePeer3')).toBe('#ff0000');
+    // mix(#ffffff, #ff0000, 26%).
+    expect(t.value('treemapLeafFill3')).toBe('#ffbdbd');
+    expect(t.value('cScalePeer5')).toBe('#00ff00');
+  });
+
+  it('is off in every other family, whose tokens are v12’s widths and opacities', async () => {
+    for (const name of ['redux-color', 'redux-dark', 'classic', 'classic-dark', 'neo'] as const) {
+      const t = await resolve(name);
+      expect(t.value('treemapTinted'), name).toBe('false');
+      expect(
+        TOKENS.map((n) => t.number(n)),
+        name
+      ).toEqual([2, 3, 0.6, 0.4, 0.3]);
+    }
+    // redux-color's peers are still its darkened cScale, not the outline palette.
+    const redux = await resolve('redux-color');
+    expect(redux.value('cScalePeer0')).not.toBe(redux.palette('borderColorArray')[0]);
   });
 });

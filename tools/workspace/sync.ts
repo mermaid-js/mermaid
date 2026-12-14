@@ -204,18 +204,22 @@ export function syncedFiles(root = ROOT): Map<string, string> {
   if (existsSync(releasing))
     files.set(RELEASING, spliceReleasing(readFileSync(releasing, 'utf8'), releaseRows(diagrams)));
 
-  const own = join(root, MERMAID_NOTICES_OWN);
-  if (existsSync(own)) {
+  for (const [target, ownRel] of [
+    [MERMAID_NOTICES, MERMAID_NOTICES_OWN],
+    [MERMAID_MAX_NOTICES, MERMAID_MAX_NOTICES_OWN],
+  ] as const) {
+    const own = join(root, ownRel);
+    if (!existsSync(own)) continue;
     const parts = [
       own,
-      // mermaid bundles a package once it is registered, so only then do its notices join.
+      // Both tiers bundle a diagram package once it is registered, so only then do its notices join.
       ...diagrams
         .filter(plugin)
         .map((d) => join(root, d.dir, BUNDLED_NOTICES))
         .filter((p) => existsSync(p)),
     ];
     files.set(
-      MERMAID_NOTICES,
+      target,
       `${parts.map((p) => readFileSync(p, 'utf8').replace(/\n+$/, '')).join('\n\n')}\n`
     );
   }
@@ -229,6 +233,9 @@ export function syncedFiles(root = ROOT): Map<string, string> {
  */
 export const MERMAID_NOTICES = 'packages/mermaid/THIRD_PARTY_NOTICES';
 const MERMAID_NOTICES_OWN = 'packages/mermaid/notices/own.txt';
+/** mermaid-max's THIRD_PARTY_NOTICES: its own + core + plugin/layout sections, plus diagram notices. */
+export const MERMAID_MAX_NOTICES = 'packages/mermaid-max/THIRD_PARTY_NOTICES';
+const MERMAID_MAX_NOTICES_OWN = 'packages/mermaid-max/notices/own.txt';
 export const BUNDLED_NOTICES = 'notices/mermaid.txt';
 
 /** The workspace-relative paths whose content differs from {@link syncedFiles}. */

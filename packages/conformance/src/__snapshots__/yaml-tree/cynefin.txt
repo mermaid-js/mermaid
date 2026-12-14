@@ -6,11 +6,11 @@ e2e/diagrams/cynefin/baseline/layout/long-lists-every-quadrant.mmd 1 8e9a9137dc2
 e2e/diagrams/cynefin/baseline/layout/repeated-transitions.mmd 1 3e1222217473523e
 e2e/diagrams/cynefin/baseline/text/front-matter-title.mmd 1 92e16f2f810bfd16
 e2e/diagrams/cynefin/baseline/text/line-breaks-and-markdown.mmd 1 4367069f942a5d47
-e2e/diagrams/cynefin/baseline/theme-variables/nested-dark.mmd 1 49af9668eb5857cc
+e2e/diagrams/cynefin/baseline/theme-variables/nested-dark.mmd 1 6a26aa8b72f6608a
 e2e/diagrams/cynefin/baseline/theme-variables/nested-redux.mmd 1 19e91d7160e52659
 e2e/diagrams/cynefin/baseline/themes/base.mmd 1 82b27a3cdb5e1134
-e2e/diagrams/cynefin/baseline/themes/dark.mmd 1 49cd31dafbca850c
-e2e/diagrams/cynefin/baseline/themes/default.mmd 1 86b60371e0d950e0
+e2e/diagrams/cynefin/baseline/themes/classic-dark.mmd 1 4ce19032a52d8bfb
+e2e/diagrams/cynefin/baseline/themes/classic.mmd 1 b22f5782d1e587cf
 e2e/diagrams/cynefin/baseline/themes/forest.mmd 1 dd593d96f660e7a5
 e2e/diagrams/cynefin/baseline/themes/neo-dark.mmd 1 43d4039f9ddd3cd9
 e2e/diagrams/cynefin/baseline/themes/neo.mmd 1 dd0cfc03ef1194e6
@@ -19,7 +19,7 @@ e2e/diagrams/cynefin/baseline/themes/redux-color.mmd 1 75f16f791983f79e
 e2e/diagrams/cynefin/baseline/themes/redux-dark-color.mmd 1 ad78ce1577ef54ba
 e2e/diagrams/cynefin/baseline/themes/redux-dark.mmd 1 f277d27e885291b0
 e2e/diagrams/cynefin/baseline/themes/redux.mmd 1 725e1c54958e7cc3
-e2e/diagrams/cynefin/nightly-check/default-theme-base-colour-overrides.mmd 1 ce5093caeb00f41d
+e2e/diagrams/cynefin/nightly-check/default-theme-base-colour-overrides.mmd 1 880477a577dcf50a
 e2e/diagrams/cynefin/nightly-check/label-syntax-compat.mmd 1 7e614f30c46ac9e6
 e2e/diagrams/cynefin/nightly-check/label-syntax.mmd 1 3a9d68bf85b96eea
 e2e/diagrams/cynefin/nightly-check/should-render-cynefin-with-straight-boundaries-when-amplitude-is-zero.mmd 1 09a14ccc5d6775ab

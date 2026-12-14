@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LIMITS } from '@mermaid-js/core/limits';
-import { parseFlowchart } from './index.ts';
+import { parseFlowchart } from './testing.ts';
 
 const repeat = (count: number, line: (i: number) => string): string =>
   Array.from({ length: count }, (_, i) => line(i)).join('');

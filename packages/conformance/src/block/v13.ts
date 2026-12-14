@@ -3,8 +3,8 @@
  * the {@link BlockSnapshot} that `v12.ts` takes from mermaid\@12's DB. A space's `cells` are
  * expanded into v12's one block per cell (`<id>-<j>`, labelled with the space's id).
  */
-import { detectBlock, parseBlock } from '@mermaid-js/diagram-block';
-import type { Block, BlockModel } from '@mermaid-js/diagram-block';
+import { detectBlock, parseBlock } from '@mermaid-js/diagram-block/testing';
+import type { Block, BlockModel } from '@mermaid-js/diagram-block/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { BLOCK_V12_TYPES, blockV12Snapshot, IdNumbering, renumber } from './v12.ts';

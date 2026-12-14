@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAgentflow, semanticModel } from '@mermaid-js/diagram-agentflow';
+import { parseAgentflow, semanticModel } from '@mermaid-js/diagram-agentflow/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

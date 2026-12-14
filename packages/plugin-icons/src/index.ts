@@ -49,8 +49,6 @@ import { buildIcon, type BuiltIcon } from './icon.ts';
 import { iconName } from './name.ts';
 import { getIcon, type IconifyJSON } from './resolve.ts';
 
-export type { IconifyAlias, IconifyIcon, IconifyJSON } from './resolve.ts';
-
 /**
  * D296: v12's label prefixes plus `fad`, with no left boundary; the pack, then the icon. Core's
  * `ICON_NOT_RENDERED` feature has the same regex (`core/src/text/inline.ts` `FEATURES`): keep
@@ -337,8 +335,9 @@ const label: InlineProvider = {
   },
 };
 
-/** The icons extension: register it with `registerExternalDiagrams([icons])`. */
+/** The icons extension: register it with `registerPlugins([icons])`. */
 export const icons: ExtensionPlugin = {
+  kind: 'extension',
   id: 'icons',
   claims: ['icons'],
   inline: [label],

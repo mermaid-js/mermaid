@@ -1,5 +1,20 @@
 /** Escaping and number formatting. */
-import { AMP, DQUOTE, GT, LT } from '../parser-kit/char-codes.ts';
+import {
+  AMP,
+  ASCII_MAX,
+  CR,
+  DQUOTE,
+  GT,
+  HIGH_SURROGATE_FIRST,
+  HIGH_SURROGATE_LAST,
+  LF,
+  LOW_SURROGATE_FIRST,
+  LOW_SURROGATE_LAST,
+  LT,
+  REVERSED_BOM,
+  SPACE,
+  TAB,
+} from '../parser-kit/char-codes.ts';
 
 // Characters XML 1.0 does not allow (C0 controls except tab/LF/CR, DEL, lone surrogates,
 // U+FFFE/U+FFFF), as the body of a character class. In `u` mode a surrogate range only
@@ -8,70 +23,66 @@ const INVALID_XML = '\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f\\ud800-\\udfff\\ufffe
 
 /** Characters that `esc()` drops. A validator must reject them, so what was checked is what is written. */
 export const RE_INVALID_XML = new RegExp(`[${INVALID_XML}]`, 'u');
-const RE_NEEDS_ESC = new RegExp(`[&<>"${INVALID_XML}]`, 'u');
-const RE_ESC = new RegExp(`[&<>"]|[${INVALID_XML}]+`, 'gu');
-const ESC: Readonly<Record<string, string>> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
+
+const ENTITIES: Readonly<Record<number, string>> = {
+  [AMP]: '&amp;',
+  [LT]: '&lt;',
+  [GT]: '&gt;',
+  [DQUOTE]: '&quot;',
 };
 
-// The fast paths below pay off on short values, nearly every value a diagram writes (ids such
-// as `e:A>B`, class lists, colours). On a longer value the regex engine's own scan beats a loop
-// over the code units, and a pre-test that finds something costs more than it saves, so a value
-// longer than this takes exactly the steps it took before.
-const SHORT = 64;
-
-// Every code unit `RE_INVALID_XML` could match, with paired surrogate halves too (no `u`
-// flag). A text without any holds nothing `esc()` drops, so only `&<>"` change in it.
-const RE_MAYBE_INVALID = new RegExp(`[${INVALID_XML}]`);
+/**
+ * Replacement for a code unit outside printable ASCII (`c < 0x20` or `c >= 0x7f`): `undefined`
+ * keeps it, `null` keeps a valid surrogate pair (caller skips the low half), and a string
+ * replaces it (`''` drops invalid XML 1.0 characters).
+ */
+function nonPrintable(
+  text: string,
+  i: number,
+  c: number,
+  attr: boolean
+): string | null | undefined {
+  if (c < SPACE) {
+    if (c === TAB || c === LF || c === CR) return attr ? `&#${c};` : undefined;
+    return '';
+  }
+  if (c === ASCII_MAX || c >= REVERSED_BOM) return '';
+  if (c < HIGH_SURROGATE_FIRST || c > LOW_SURROGATE_LAST) return undefined;
+  const lo = c <= HIGH_SURROGATE_LAST ? text.charCodeAt(i + 1) : 0;
+  return lo >= LOW_SURROGATE_FIRST && lo <= LOW_SURROGATE_LAST ? null : '';
+}
 
 /**
- * `&<>"` as entities, for text holding no code unit `RE_MAYBE_INVALID` matches: there,
- * `RE_ESC` matches exactly these four characters, one at a time, so this is what the
- * `replace` would give, without a callback per character.
+ * Single-pass XML 1.0 escaping for text (`attr: false`) and double-quoted attributes
+ * (`attr: true`). Drops invalid XML characters (C0 except tab/LF/CR, DEL, lone surrogates,
+ * U+FFFE/U+FFFF), escapes `&<>"`, and in attributes encodes tab/LF/CR as character references.
  */
-function escapeMarkup(text: string): string {
+function escapeXml(text: string, attr: boolean): string {
   let out = '';
   let from = 0;
   for (let i = 0; i < text.length; i++) {
     const c = text.charCodeAt(i);
-    let e: string;
-    if (c === AMP) e = '&amp;';
-    else if (c === LT) e = '&lt;';
-    else if (c === GT) e = '&gt;';
-    else if (c === DQUOTE) e = '&quot;';
-    else continue;
-    out += text.slice(from, i) + e;
+    if (c > GT && c < ASCII_MAX) continue;
+    const rep = c >= SPACE && c < ASCII_MAX ? ENTITIES[c] : nonPrintable(text, i, c, attr);
+    if (rep === undefined) continue;
+    if (rep === null) {
+      i++;
+      continue;
+    }
+    out += text.slice(from, i) + rep;
     from = i + 1;
   }
-  return out + text.slice(from);
+  return from === 0 ? text : out + text.slice(from);
 }
 
 /** Escapes text for XML text and double-quoted attribute values, dropping invalid characters. */
-export function esc(text: string): string {
-  if (!RE_NEEDS_ESC.test(text)) return text;
-  return text.length <= SHORT && !RE_MAYBE_INVALID.test(text)
-    ? escapeMarkup(text)
-    : text.replace(RE_ESC, (c) => ESC[c] ?? '');
-}
-
-const RE_ATTR_WS = /[\t\n\r]/;
-const RE_ATTR_WS_G = /[\t\n\r]/g;
-// What either `esc()` or the tab/LF/CR step would change: a value with none is written as it is.
-const RE_NEEDS_ESC_ATTR = new RegExp(`[&<>"\\t\\n\\r${INVALID_XML}]`, 'u');
-const ATTR_WS: Readonly<Record<string, string>> = { '\t': '&#9;', '\n': '&#10;', '\r': '&#13;' };
+export const esc = (text: string): string => escapeXml(text, false);
 
 /**
  * `esc()` for a double-quoted attribute value. Tab, LF and CR are written as character
  * references too, since an XML reader turns them into spaces (attribute-value normalisation).
  */
-export function escAttr(value: string): string {
-  if (value.length <= SHORT && !RE_NEEDS_ESC_ATTR.test(value)) return value;
-  const e = esc(value);
-  return RE_ATTR_WS.test(e) ? e.replace(RE_ATTR_WS_G, (c) => ATTR_WS[c] as string) : e;
-}
+export const escAttr = (value: string): string => escapeXml(value, true);
 
 // The two decimals of a coordinate, by hundredths. Building the string from integers is
 // much faster than converting a double.
@@ -82,18 +93,14 @@ for (let i = 0; i < 100; i++) {
 
 /** Formats a finite number to at most two decimals, without trailing zeros. */
 export function num(value: number): string {
+  if ((value | 0) === value) return String(value);
   if (!Number.isFinite(value)) throw new RangeError(`Cannot write the number ${value} into SVG`);
   const n = Math.round(value * 100);
   if (n === 0) return '0';
-  if (n > 0) {
-    if (n < 1e11) {
-      const q = Math.floor(n / 100);
-      return q + (FRACTION[n - q * 100] as string);
-    }
-  } else if (n > -1e11) {
-    const m = -n;
+  const m = n < 0 ? -n : n;
+  if (m < 1e11) {
     const q = Math.floor(m / 100);
-    return '-' + q + (FRACTION[m - q * 100] as string);
+    return (n < 0 ? '-' : '') + q + (FRACTION[m - q * 100] as string);
   }
   return String(n / 100);
 }

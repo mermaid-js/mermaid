@@ -1,8 +1,7 @@
 // cspell:words xychart barchart
 import { describe, expect, it } from 'vitest';
 import { Kind } from '@mermaid-js/core/parser-kit';
-import { JISON_NAMES, lexXyChart } from '@mermaid-js/diagram-xychart';
-import { tokenValue } from '@mermaid-js/diagram-xychart/testing';
+import { JISON_NAMES, lexXyChart, tokenValue } from '@mermaid-js/diagram-xychart/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
@@ -100,7 +99,7 @@ describe('xychart lexer parity with mermaid@12 (jison)', () => {
     }
     process.stdout.write(`xychart lexer parity: ${compared} of ${items.length} sources lexed\n`);
     // Every e2e fixture, harvested string and case reaches the lexer, but the listed cases.
-    expect(e2e).toBe(66);
+    expect(e2e).toBe(67);
     expect(specs).toBe(70);
     expect(cases).toBe(141);
     expect(undetected.sort()).toEqual([...NOT_DETECTED.keys()].sort());

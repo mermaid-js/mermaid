@@ -1,11 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { cellWidth } from '@mermaid-js/core/ascii';
-import {
-  detectIshikawa,
-  type IshikawaCause,
-  type IshikawaModel,
-} from '@mermaid-js/diagram-ishikawa';
-import { parsedIshikawa } from '@mermaid-js/diagram-ishikawa/testing';
+import { detectIshikawa, parsedIshikawa } from '@mermaid-js/diagram-ishikawa/testing';
+import type { IshikawaCause, IshikawaModel } from '@mermaid-js/diagram-ishikawa/testing';
 import { createMermaid, MermaidError, type Mermaid, type TextRenderResult } from 'mermaid';
 import { ishikawaGateCorpus } from '../ishikawa/corpus.ts';
 import type { Charset } from './structure.ts';

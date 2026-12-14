@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectEventModeling, parseEventModel } from '@mermaid-js/diagram-eventmodeling';
-import type { EventModelParseResult } from '@mermaid-js/diagram-eventmodeling';
+import { detectEventModeling, parseEventModel } from '@mermaid-js/diagram-eventmodeling/testing';
+import type { EventModelParseResult } from '@mermaid-js/diagram-eventmodeling/testing';
 import { eventModelingGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

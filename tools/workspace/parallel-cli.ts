@@ -5,12 +5,13 @@
  * line names the ones that did.
  */
 import { ROOT } from './diagrams.ts';
-import { printResult, runAll, stepLanes } from './parallel.ts';
+import { childEnv, printResult, runAll, stepLanes } from './parallel.ts';
 
 const commands = process.argv.slice(2);
+const lanes = stepLanes(commands.length, process.env);
 const results = await runAll(
   commands.map((command) => ({ label: command, command: 'sh', args: ['-c', command] })),
-  { cwd: ROOT, lanes: stepLanes(commands.length, process.env), onDone: printResult }
+  { cwd: ROOT, lanes, env: childEnv(lanes, process.env), onDone: printResult }
 );
 const failed = results.filter((r) => !r.ok).map((r) => r.task.label);
 process.stdout.write(

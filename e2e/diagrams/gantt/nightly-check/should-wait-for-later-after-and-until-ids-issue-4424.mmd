@@ -1,0 +1,18 @@
+---
+description: >-
+  Regression for #4424: multi-id "after" and "until" statements wait for tasks
+  defined later in the chart even when an earlier id is already resolved.
+---
+gantt
+  dateFormat YYYY-MM-DD
+  todayMarker off
+
+  section after with later id
+  node1 : node1, 2000-01-01, 1d
+  node2 : node2, after node1 node3, 1d
+  node3 : node3, after node1, 1d
+
+  section until with later id
+  task1 : id1, 2000-01-10, 1d
+  task2 : id2, 2000-01-01, until id1 id3
+  task3 : id3, 2000-01-06, 1d

@@ -3,7 +3,7 @@ import { CORE_DEFAULTS, resolveConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
 import { flowchartConfigDefaults } from '../generated/config-defaults.ts';
-import { parseFlowchart } from '../index.ts';
+import { parseFlowchart } from '../testing.ts';
 import type { FlowModel } from '../parser/index.ts';
 import { flowchart } from '../plugin.ts';
 import type { FlowRenderContext } from './context.ts';
@@ -18,7 +18,7 @@ async function prepareModel(model: FlowModel): Promise<Prepared> {
   const config = resolveConfig(CORE_DEFAULTS, {}, undefined, [], {
     flowchart: flowchartConfigDefaults,
   } as never);
-  cachedTheme ??= createTheme(await loadTheme('default'), { diagram: flowchart.theme });
+  cachedTheme ??= createTheme(await loadTheme('classic'), { diagram: flowchart.theme });
   const ctx: FlowRenderContext = {
     config,
     measurer: tableMeasurer,

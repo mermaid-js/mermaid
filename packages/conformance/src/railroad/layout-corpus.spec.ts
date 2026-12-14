@@ -3,8 +3,12 @@ import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
-import { layoutRailroad, parseRailroad } from '@mermaid-js/diagram-railroad';
-import { railroadLayoutViolations, railroadSectionOf } from '@mermaid-js/diagram-railroad/testing';
+import {
+  layoutRailroad,
+  parseRailroad,
+  railroadLayoutViolations,
+  railroadSectionOf,
+} from '@mermaid-js/diagram-railroad/testing';
 import { railroadGateCorpus, type GateItem } from './corpus.ts';
 
 /**
@@ -25,7 +29,7 @@ const OVERRIDES: readonly Readonly<Record<string, unknown>>[] = [
 let theme: Theme;
 let corpus: GateItem[];
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'), {});
+  theme = createTheme(await loadTheme('classic'), {});
   corpus = await railroadGateCorpus();
 });
 

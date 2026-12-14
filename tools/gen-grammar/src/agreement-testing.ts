@@ -4,7 +4,7 @@
  * `e2e/diagrams` file its detector accepts) and fixtures. Test-only; nothing ships.
  */
 import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Kind, sourceView } from '@mermaid-js/core/parser-kit';
 import type { Hole, Range } from '@mermaid-js/core/parser-kit';
@@ -63,10 +63,13 @@ function mmdFiles(dir: string): string[] {
 export function corpus(detect: (text: string) => unknown): [string, string][] {
   return (
     mmdFiles(join(ROOT, 'e2e/diagrams'))
+      // The repo path with `/`, as the filter below and the paths the specs pin hold it: Windows
+      // joins with `\`. The file is read by its native path.
+      .map((f) => [f.slice(ROOT.length).split(sep).join('/'), f] as const)
       // Embedded diagram blocks (ADR-15) are highlighted by the language service's regions, not
       // by the generated grammars, which never enter the block mode (#671).
-      .filter((f) => !f.includes('/embedded/'))
-      .map((f) => [f.slice(ROOT.length), readFileSync(f, 'utf8')] as [string, string])
+      .filter(([path]) => !path.includes('/embedded/'))
+      .map(([path, f]) => [path, readFileSync(f, 'utf8')] as [string, string])
       .filter(([, src]) => Boolean(detect(src)))
   );
 }
