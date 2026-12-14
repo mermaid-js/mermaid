@@ -5,14 +5,7 @@
 import type { TextRenderContext } from '@mermaid-js/core';
 import { styledFrames, styledWriter } from '@mermaid-js/shared/ascii/styled-graph';
 import { boxOwnership, ownerFor } from '@mermaid-js/shared/ascii/styles';
-import {
-  Canvas,
-  drawBox,
-  INTO,
-  sideOf,
-  type Dir,
-  type GlyphSet,
-} from '@mermaid-js/core/ascii';
+import { Canvas, drawBox, INTO, sideOf, type Dir, type GlyphSet } from '@mermaid-js/core/ascii';
 import type { LayoutModel, Point, Side } from '@mermaid-js/core/layout';
 import type { AgentflowEdgeView, AgentflowPrepared, Arrowhead } from '../layout/index.ts';
 import { textForm } from './shapes.ts';
@@ -20,13 +13,11 @@ import {
   type LabelWriter,
   cellRect,
   cellsOf,
-  clearGaps,
   drawEdgeLabels,
   drawLineCells,
   drawMarkers,
   finish,
   listWriter,
-  onFrame,
   tee,
   writeBoxLabel,
 } from '@mermaid-js/shared/ascii';
@@ -96,8 +87,6 @@ function drawNodes(
   }
 }
 
-
-
 export interface DrawOptions {
   /** The front-matter title, printed centred on the first lines. */
   readonly title?: string;
@@ -130,10 +119,7 @@ export function drawAgentflow(
     if (!placed || !route) continue;
     drawEdge(canvas, glyphs, e, route, placed.ports, ends);
   }
-  clearGaps(canvas, glyphs, gaps);
-  // An edge between a flow and its own member ends on the flow's frame (flowchart's #42).
-  const framed = (end: End): boolean => onFrame(layout, end);
-  drawMarkers(canvas, glyphs, ends, framed, markerGlyph);
+  const framed = drawMarkers(canvas, glyphs, ends, layout, gaps, markerGlyph);
   drawEdgeLabels(canvas, prepared.edges, layout, write);
 
   drawNodes(canvas, glyphs, prepared, layout, write);

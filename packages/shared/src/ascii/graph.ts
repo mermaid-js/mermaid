@@ -3,7 +3,14 @@
  * D76): group frames with their titles, edge labels, a label centred in its box, and whether a
  * line ends on a group's frame. How a label is written is the diagram's (a parameter).
  */
-import { type Canvas, type CellRect, type Dir, opposite, drawBox, type GlyphSet } from '@mermaid-js/core/ascii';
+import {
+  type Canvas,
+  type CellRect,
+  type Dir,
+  opposite,
+  drawBox,
+  type GlyphSet,
+} from '@mermaid-js/core/ascii';
 import type { LayoutModel, Point } from '@mermaid-js/core/layout';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
@@ -33,19 +40,34 @@ export interface Labelled {
 }
 
 export function groupTitleRect(title: Point, label: MeasuredLabel): CellRect {
-  return cellRect({...title, width: label.width, height: Math.max(label.height, 1)});
+  return cellRect({ ...title, width: label.width, height: Math.max(label.height, 1) });
 }
 
 /** A marker reached from inside a frame points back into that frame. */
-export function drawMarkers<E extends {cell: Point; into: Dir; owner?: NonNullable<Canvas['ownership']>['owner']}>(
-  canvas: Canvas, glyphs: GlyphSet, ends: readonly E[], framed: (end: E) => boolean, glyph: (set: GlyphSet, end: E) => string | undefined
-): void {
+export function drawMarkers<
+  E extends {
+    at: string;
+    cell: Point;
+    into: Dir;
+    owner?: NonNullable<Canvas['ownership']>['owner'];
+  },
+>(
+  canvas: Canvas,
+  glyphs: GlyphSet,
+  ends: readonly E[],
+  layout: LayoutModel,
+  gaps: readonly Point[],
+  glyph: (set: GlyphSet, end: E) => string | undefined
+): (end: E) => boolean {
+  clearGaps(canvas, glyphs, gaps);
+  const framed = (end: E) => onFrame(layout, end);
   for (const end of ends) {
-    const head = glyph(glyphs, framed(end) ? {...end, into: opposite(end.into)} : end);
+    const head = glyph(glyphs, framed(end) ? { ...end, into: opposite(end.into) } : end);
     if (!head) continue;
     if (canvas.ownership && end.owner) canvas.ownership.owner = end.owner;
     canvas.set(end.cell.x, end.cell.y, head);
   }
+  return framed;
 }
 
 /**

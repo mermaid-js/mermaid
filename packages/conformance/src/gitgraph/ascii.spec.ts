@@ -1,3 +1,5 @@
+import { decodeEntities } from '@mermaid-js/core/text';
+import type { GitLayout } from '@mermaid-js/diagram-gitgraph/testing';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
@@ -7,7 +9,27 @@ const source = readFileSync(
   new URL('../../../../e2e/diagrams/git/baseline/config/geometry-override.mmd', import.meta.url),
   'utf8'
 );
-textFixtureProperties('git');
+textFixtureProperties('git', (_source, result, _charset, capture) => {
+  const layout = capture.layout as GitLayout;
+  const rows = result.text.split('\n');
+  for (const [i, commit] of layout.commits.entries()) {
+    const key = String(i + 1) + '  ' + decodeEntities(commit.id);
+    expect(rows.some((line) => line.startsWith(key))).toBe(true);
+    for (const tag of commit.tags)
+      expect(result.text).toContain('[' + tag.text.lines.join(' ') + ']');
+  }
+  for (const lane of layout.lanes) {
+    const name = decodeEntities(lane.branch).split('\n');
+    const start = rows.findIndex((line) =>
+      layout.direction === 'LR'
+        ? line.startsWith(name[0]!)
+        : line.startsWith('Lane ') && line.endsWith('  ' + name[0]!)
+    );
+    expect(start, _source).toBeGreaterThanOrEqual(0);
+    for (const [i, line] of name.slice(1).entries())
+      expect(rows[start + i + 1]!.startsWith(line)).toBe(true);
+  }
+});
 
 it.each(['ascii', 'unicode'] as const)(
   'traces both parents of a tagged merge in %s',

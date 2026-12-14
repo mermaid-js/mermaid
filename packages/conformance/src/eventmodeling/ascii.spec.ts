@@ -1,3 +1,4 @@
+import type { EventModelLayout } from '@mermaid-js/diagram-eventmodeling/testing';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
@@ -10,7 +11,23 @@ const source = readFileSync(
   ),
   'utf8'
 );
-textFixtureProperties('eventmodeling');
+textFixtureProperties('eventmodeling', (_source, result, charset, capture) => {
+  const layout = capture.layout as EventModelLayout;
+  const rows = result.text.split('\n');
+  let previous = -1;
+  for (const box of layout.boxes) {
+    const id = box.ast.slice('frame:'.length);
+    const header = rows.findIndex((line, y) => y > previous && line.includes(' ' + id + ' '));
+    expect(header).toBeGreaterThan(previous);
+    const lane = layout.lanes[box.lane]!.label.text.lines.flatMap((line) =>
+      line.map((run) => run.text)
+    ).join('');
+    expect(rows[header + 1]).toContain(lane);
+    previous = header;
+  }
+  const head = charset === 'ascii' ? '>+' : '►┤';
+  expect(rows.filter((line) => line.includes(head))).toHaveLength(layout.relations.length);
+});
 
 it.each(['ascii', 'unicode'] as const)(
   'connects both commands to frame 04 (%s)',

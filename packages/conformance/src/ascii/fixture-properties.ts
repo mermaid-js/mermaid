@@ -32,13 +32,13 @@ export function textFixtureProperties(
       try {
         await m.render('fixture', source, { now });
       } catch (error) {
-        if (!(error instanceof MermaidError)) throw error;
-        if (error.code === 'SYNTAX') {
-          await expect(
-            m.render('fixture', source, { format: 'ascii', now }),
-            id
-          ).rejects.toMatchObject({ code: error.code });
-        }
+        if (!(error instanceof MermaidError) || error.code !== 'SYNTAX') throw error;
+        await expect(
+          m.render('fixture', source, { format: 'ascii', now }),
+          id
+        ).rejects.toMatchObject({
+          code: error.code,
+        });
         continue;
       }
       valid++;
