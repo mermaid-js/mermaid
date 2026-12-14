@@ -255,7 +255,24 @@ describe('applyCachedIntrinsicSize', () => {
     expect(withHeight.style).toMatchObject({ aspectRatio: '200 / 100', width: 'auto' });
   });
 
-  it('skips decoded, uncached, failed, or non-positive images, and leaves both-authored sizes', () => {
+  it('reserves space for a failed image without changing authored sizes (#9223)', () => {
+    const src = 'bad.png';
+    const icon = cacheImg({ attrs: { src } });
+    const text = cacheImg({ attrs: { src, alt: 'Logo' } });
+    const decorative = cacheImg({ attrs: { src, alt: '' } });
+    const sized = cacheImg({ attrs: { src, height: '12' } });
+    const styled = cacheImg({ attrs: { src }, style: { height: '2em' } });
+    const cache = new Map([[src, { loaded: false, naturalWidth: 0, naturalHeight: 0 }]]);
+    applyCachedIntrinsicSize(
+      [icon, text, decorative, sized, styled].map((img) => img as unknown as HTMLImageElement),
+      cache
+    );
+    expect(icon.style.minHeight).toBe('16px');
+    expect(text.style.minHeight).toBe('max(16px, 1lh)');
+    for (const img of [decorative, sized, styled]) expect(img.style.minHeight).toBeUndefined();
+  });
+
+  it('leaves authored dimensions and skips images without usable intrinsic sizes', () => {
     const decoded = cacheImg({ attrs: { src: 'a.png' }, complete: true, naturalWidth: 200 });
     const failed = cacheImg({ attrs: { src: 'bad.png' } });
     const noSrc = cacheImg({});

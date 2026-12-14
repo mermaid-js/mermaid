@@ -182,19 +182,14 @@ function applyIntrinsicSize(img: HTMLImageElement, info: LoadedImage): void {
   stampMissingSide(img, nw, nh);
 }
 
-function isUsableLoadedImage(info: LoadedImage | undefined): info is LoadedImage {
-  if (!info) return false;
-  return info.loaded && info.naturalWidth > 0 && info.naturalHeight > 0;
-}
-
-function lookupLoadedImage(
-  img: HTMLImageElement,
-  loadedImages: ReadonlyMap<string, LoadedImage>
-): LoadedImage | undefined {
-  const src = img.getAttribute('src');
-  if (src === null) return undefined;
-  const info = loadedImages.get(src);
-  return isUsableLoadedImage(info) ? info : undefined;
+// A fresh element can still have zero height while the browser schedules its error
+// event. Reserve the broken-image icon or a line of alt text during measurement
+// only. An explicit empty alt hides the icon (#9223).
+function measureFailedImage(img: HTMLImageElement): void {
+  if (img.hasAttribute('height') || img.style.height || img.style.minHeight) return;
+  const alt = img.getAttribute('alt');
+  if (alt === '') return;
+  img.style.minHeight = alt === null ? '16px' : 'max(16px, 1lh)';
 }
 
 function applyImageFromCache(
@@ -202,8 +197,15 @@ function applyImageFromCache(
   loadedImages: ReadonlyMap<string, LoadedImage>
 ): void {
   if (img.complete && img.naturalWidth > 0) return;
-  const info = lookupLoadedImage(img, loadedImages);
-  if (info) applyIntrinsicSize(img, info);
+  const src = img.getAttribute('src');
+  if (src === null) return;
+  const info = loadedImages.get(src);
+  if (!info) return;
+  if (!info.loaded) {
+    measureFailedImage(img);
+  } else if (info.naturalWidth > 0 && info.naturalHeight > 0) {
+    applyIntrinsicSize(img, info);
+  }
 }
 
 /**
