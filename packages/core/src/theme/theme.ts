@@ -137,7 +137,7 @@ export interface Theme {
   /** The variable's computed value as written in literal mode. */
   value(name: string): string;
   /** A named colour or palette slot whose resolved value uses an author override (D931). */
-  authorColor(name: string): string | undefined;
+  authorColor?(name: string): string | undefined;
   /** The variable's colour channels, when JS can compute them. */
   rgba(name: string): Rgba | undefined;
   /**
@@ -162,6 +162,8 @@ export interface Theme {
   /** {@link palette}'s entries as colour channels, where JS can compute them. */
   paletteRgba(name: PaletteVariable | (string & {})): readonly (Rgba | undefined)[];
 }
+
+type ResolvedTheme = Theme & Required<Pick<Theme, 'authorColor'>>;
 
 export interface AutoDeclarations {
   readonly light: Readonly<Record<AliasName, ThemeRef>>;
@@ -826,7 +828,7 @@ function deriveParts(
   return parts;
 }
 
-export function createTheme(spec: ThemeSpec, options: ThemeOptions = {}): Theme {
+export function createTheme(spec: ThemeSpec, options: ThemeOptions = {}): ResolvedTheme {
   const { byName, darkMode, main, night, palettes, rootTexts, paddings } = themeParts(
     spec,
     options
@@ -880,7 +882,7 @@ export function createTheme(spec: ThemeSpec, options: ThemeOptions = {}): Theme 
     return out;
   };
 
-  const theme: Theme = {
+  const theme: ResolvedTheme = {
     name: spec.name,
     dark: darkMode,
     cssVariables: vars,

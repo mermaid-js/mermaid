@@ -29,9 +29,10 @@ function sectionInk(ctx: Context, band: number | undefined, slot: number, ast: s
 
 function actorInk(ctx: Context, dot: ActorDot) {
   // v12 has six actor<n> variables, and cycles the config list over every actor.
-  const selected = dot.slot < 6 ? ctx.theme.authorColor('actor' + dot.slot) : undefined;
+  const selected = dot.slot < 6 ? ctx.colours.resolved('actor' + dot.slot) : undefined;
+  const author = selected === 'currentColor' ? undefined : selected;
   return textInk(
-    ctx.colours.literal(selected ?? fromList(ctx.config.journey?.actorColours, dot.slot), dot.ast)
+    ctx.colours.literal(author ?? fromList(ctx.config.journey?.actorColours, dot.slot), dot.ast)
   );
 }
 

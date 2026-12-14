@@ -84,9 +84,16 @@ export class TextColours {
     return undefined;
   }
 
-  variable(name: string | undefined, paint?: unknown): string | undefined {
+  resolved(name: string | undefined): string | undefined {
     if (name === undefined || !this.ctx.config.themeVariables) return undefined;
-    const value = this.ctx.theme.authorColor(name);
+    if (this.ctx.theme.authorColor) return this.ctx.theme.authorColor(name);
+    // A structural Theme provider written before D931 can still supply direct author overrides.
+    const vars = this.ctx.config.themeVariables as Readonly<Record<string, unknown>>;
+    return typeof vars[name] === 'string' ? this.ctx.theme.value(name) : undefined;
+  }
+
+  variable(name: string | undefined, paint?: unknown): string | undefined {
+    const value = this.resolved(name);
     if (value === undefined) return undefined;
     return this.literal(typeof paint === 'string' && parseColor(paint) ? paint : value);
   }

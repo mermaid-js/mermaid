@@ -101,3 +101,15 @@ it('assigns the resolved status colours and derived base theme to the scheduled 
   const plain = await m.render('chart', fixture, { format: 'ascii', now });
   expect(plain.warnings.some((w) => w.feature === 'style')).toBe(true);
 });
+
+it('retains the available status colour when another author colour needs a CSS context', async () => {
+  const m = createMermaid();
+  m.initialize({ themeVariables: { doneTaskBkgColor: '#112233', critBkgColor: 'currentColor' } });
+  const result = await m.render('chart', source, { format: 'ascii', now, styled: true });
+  expect(result.warnings.filter((w) => w.feature === 'style')).toHaveLength(1);
+  expect(
+    result.styledRows
+      .flat()
+      .some((run) => run.role === 'series' && run.style?.foreground === '#112233')
+  ).toBe(true);
+});
