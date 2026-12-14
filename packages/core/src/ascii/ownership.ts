@@ -5,7 +5,9 @@ type Mark = NonNullable<TextRenderContext['styleCells']>;
 
 /** Holds draw-order spans until title placement and margin trimming fix the final origin. */
 export class CanvasOwnership {
-  owner: CellOwner = { role: 'border' };
+  readonly defaultOwner: CellOwner = { role: 'border' };
+  owner = this.defaultOwner;
+  label: CellOwner | undefined;
   private readonly spans: Parameters<Mark>[] = [];
 
   constructor(private readonly emit: Mark) {}

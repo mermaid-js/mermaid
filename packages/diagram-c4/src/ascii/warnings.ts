@@ -3,6 +3,7 @@
 // and fonts are ignored without one (D459); the diagram's own are not: `UpdateElementStyle`'s and
 // `UpdateRelStyle`'s colours, `UpdateRelStyle`'s label offsets (the label stays at the middle of
 // its line), a relation's description (the SVG's tooltip), and `accTitle` / `accDescr`.
+import { parseColor } from '@mermaid-js/core/theme';
 import type { C4Layout } from '../layout/index.ts';
 import type { C4Model } from '../model.ts';
 import type { C4BetaModel } from '../beta/model.ts';
@@ -31,24 +32,30 @@ const given = (...values: (string | undefined)[]): boolean =>
   values.some((v) => v !== undefined && v.trim() !== '');
 
 /** The warnings for one drawing of `model`: only items the layout drew count. */
-export function asciiWarnings(model: C4Model, layout: C4Layout): AsciiWarning[] {
+export function asciiWarnings(
+  model: C4Model,
+  layout: C4Layout,
+  styledOutput = false
+): AsciiWarning[] {
   const found: Record<Exclude<AsciiDroppedFeature, 'legend'>, string[]> = {
     style: [],
     offset: [],
     tooltip: [],
     accessibility: [],
   };
+  const dropsColor = (...values: (string | undefined)[]) =>
+    values.some((value) => value?.trim() && (!styledOutput || !parseColor(value)));
   for (const b of layout.boundaries) {
     const { bgColor, fontColor, borderColor, ast } = model.boundaries[b.index]!;
-    if (given(bgColor, fontColor, borderColor)) found.style.push(ast);
+    if (dropsColor(bgColor, fontColor, borderColor)) found.style.push(ast);
   }
   for (const e of layout.elements) {
     const { bgColor, fontColor, borderColor, ast } = model.elements[e.index]!;
-    if (given(bgColor, fontColor, borderColor)) found.style.push(ast);
+    if (dropsColor(bgColor, fontColor, borderColor)) found.style.push(ast);
   }
   for (const r of layout.relations) {
     const rel = model.relations[r.index]!;
-    if (given(rel.textColor, rel.lineColor)) found.style.push(rel.ast);
+    if (dropsColor(rel.textColor, rel.lineColor)) found.style.push(rel.ast);
     if ((rel.offsetX ?? 0) !== 0 || (rel.offsetY ?? 0) !== 0) found.offset.push(rel.ast);
     if (given(rel.descr)) found.tooltip.push(rel.ast);
   }
@@ -66,7 +73,11 @@ export function asciiWarnings(model: C4Model, layout: C4Layout): AsciiWarning[] 
  * `shape:cylinder` entry is drawn, as caps), `accTitle` and `accDescr`, and the legend the layout
  * left out (`C4Layout.legendDropped`). A relation's description is its label, so no tooltip.
  */
-export function asciiWarningsBeta(model: C4BetaModel, layout: C4Layout): AsciiWarning[] {
+export function asciiWarningsBeta(
+  model: C4BetaModel,
+  layout: C4Layout,
+  styledOutput = false
+): AsciiWarning[] {
   const drawn = [
     ...layout.elements.map((e) => model.elements[e.index]!),
     ...layout.boundaries.map((b) => model.elements.filter((e) => e.boundary)[b.index]!),
@@ -74,8 +85,15 @@ export function asciiWarningsBeta(model: C4BetaModel, layout: C4Layout): AsciiWa
   ];
   const styled = model.styles.filter(
     (st) =>
-      st.entries.some((e) => COLOUR_KEYS.has(e.key)) &&
-      drawn.some((d) => ('kind' in d && d.kind === st.target) || d.tags.includes(st.target))
+      st.entries.some(
+        (e) =>
+          COLOUR_KEYS.has(e.key) &&
+          (!styledOutput ||
+            e.key === 'line' ||
+            !parseColor(e.value) ||
+            (e.key === 'fill' &&
+              layout.relations.some((r) => model.relations[r.index]?.tags.includes(st.target))))
+      ) && drawn.some((d) => ('kind' in d && d.kind === st.target) || d.tags.includes(st.target))
   );
   const out: AsciiWarning[] = [];
   const add = (feature: AsciiDroppedFeature, astIds: readonly string[]): void =>
