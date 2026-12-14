@@ -1,6 +1,6 @@
 // Adapted from ZenUML Core src/positioning/VerticalCoordinates.ts and src/positioning/vertical/vm.
 // Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
-import type { ZenumlFragment, ZenumlStatement } from '../model.ts';
+import type { ZenumlFragment, ZenumlRef, ZenumlStatement } from '../model.ts';
 
 const STATEMENT_MARGIN = 16;
 const FRAGMENT_HEADER = 25;
@@ -40,6 +40,7 @@ export interface CoreVerticalLayout {
   readonly byAst: Map<string, CoreRow>;
   readonly creationTops: Map<string, number>;
   readonly measureComment: (stmt: ZenumlStatement) => number;
+  readonly measureRef: (stmt: ZenumlRef) => number;
   readonly emptyAfter?: ReadonlyMap<string, number>;
 }
 
@@ -215,7 +216,10 @@ function measureStatement(
     case 'divider':
       return 40;
     case 'ref':
-      return commentHeight + FRAGMENT_HEADER + FRAGMENT_BOTTOM;
+      return (
+        commentHeight +
+        (stmt.explicitLabel ? FRAGMENT_HEADER + FRAGMENT_BOTTOM : layout.measureRef(stmt))
+      );
     case 'fragment':
       return measureFragment(stmt, block, layout, commentHeight);
   }
@@ -224,6 +228,7 @@ function measureStatement(
 export function layoutCoreVertical(
   statements: readonly ZenumlStatement[],
   measureComment: CoreVerticalLayout['measureComment'],
+  measureRef: CoreVerticalLayout['measureRef'],
   emptyAfter?: CoreVerticalLayout['emptyAfter']
 ): CoreVerticalLayout {
   const layout: Placement = {
@@ -231,6 +236,7 @@ export function layoutCoreVertical(
     byAst: new Map(),
     creationTops: new Map(),
     measureComment,
+    measureRef,
     emptyAfter,
   };
   const totalHeight = layoutBlock(

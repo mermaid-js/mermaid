@@ -27,7 +27,7 @@ import {
   measureFragmentGuard,
   positionFragmentSections,
 } from './fragment-labels.ts';
-import { CORE_FRAME_HEADER, type ZenumlMetrics } from './metrics.ts';
+import { CORE_FRAME_HEADER, CORE_REF_TAB_HEIGHT, type ZenumlMetrics } from './metrics.ts';
 import type {
   ActivationLayout,
   CommentLayout,
@@ -463,39 +463,65 @@ class RowWalker extends MessageRows {
     });
   }
 
-  protected placeRef(stmt: ZenumlRef): void {
+  private refSpan(stmt: ZenumlRef): { x1: number; x2: number } {
+    const coreFrame = this.coreFrames?.frames.get(stmt.ast);
+    if (coreFrame) return { x1: coreFrame.x1, x2: coreFrame.x2 };
+
     const targets = stmt.participants
       .map((id) => this.cols.byId.get(id))
       .filter((c): c is MeasuredColumn => c !== undefined);
-    const spanCols = targets.length > 0 ? targets : this.cols.columns;
-    let x1 = spanCols.length > 0 ? Math.min(...spanCols.map((c) => c.x)) : 0;
-    let x2 =
-      spanCols.length > 0
-        ? Math.max(...spanCols.map((c) => c.x + c.width))
-        : mFallbackWidth(this.m);
+    const columns = targets.length > 0 ? targets : this.cols.columns;
+    if (columns.length === 0) return { x1: 0, x2: mFallbackWidth(this.m) };
+    return {
+      x1: Math.min(...columns.map((c) => c.x)),
+      x2: Math.max(...columns.map((c) => c.x + c.width)),
+    };
+  }
 
-    const coreFrame = this.coreFrames?.frames.get(stmt.ast);
-    x1 = coreFrame?.x1 ?? x1;
-    x2 = coreFrame?.x2 ?? x2;
+  private fitRefSpan(
+    stmt: ZenumlRef,
+    minWidth: number,
+    drawCoreRef: boolean
+  ): { x1: number; x2: number } {
+    const { x1, x2 } = this.refSpan(stmt);
+    const width = x2 - x1;
+    if (width >= minWidth) return { x1, x2 };
+    if (drawCoreRef) return { x1, x2: x1 + minWidth };
+    const extra = snap((minWidth - width) / 2, this.m.cells);
+    return { x1: x1 - extra, x2: x2 + extra };
+  }
+
+  protected placeRef(stmt: ZenumlRef): void {
     const { tabBox, tabW, tabH } = this.measureTab('ref');
     const labelBox = measureText(stmt.label, this.fonts.main, this.ctx);
-    const minW = Math.max(tabW + this.m.refPadX, labelBox.width + 2 * this.m.refPadX);
-    if (x2 - x1 < minW) {
-      const extra = snap((minW - (x2 - x1)) / 2, this.m.cells);
-      x1 -= extra;
-      x2 += extra;
-    }
+    const drawCoreRef = !this.m.cells && !stmt.explicitLabel;
+    const number = drawCoreRef && this.m.showSequenceNumbers ? this.sequencePath : undefined;
+    const numberWidth =
+      number === undefined
+        ? 0
+        : Math.ceil(coreTextWidth(number, this.fonts.small, this.ctx, 'svg') * 64) / 64;
+    const refTabWidth = drawCoreRef
+      ? Math.max(36, tabW + (number === undefined ? 0 : numberWidth + 12))
+      : tabW;
+    const minW = Math.max(
+      drawCoreRef ? 140 : 0,
+      refTabWidth + this.m.refPadX,
+      labelBox.width + 2 * this.m.refPadX
+    );
+    const { x1, x2 } = this.fitRefSpan(stmt, minW, drawCoreRef);
 
     const height =
       this.row?.height ??
       snap(Math.max(this.m.refHeight, tabH + labelBox.height + this.m.refGapY), this.m.cells);
     const topY = snap(this.y, this.m.cells);
     const rect: Rect = { x: x1, y: topY, width: x2 - x1, height };
-    const tabRect: Rect = { x: x1, y: topY, width: tabW, height: tabH };
-    const drawCoreRef = !this.m.cells && !stmt.explicitLabel;
+    const tabRect: Rect = {
+      x: x1,
+      y: topY,
+      width: refTabWidth,
+      height: drawCoreRef ? CORE_REF_TAB_HEIGHT : tabH,
+    };
     if (drawCoreRef) {
-      const reference = `ref(${[stmt.label, ...stmt.participants].join(',')})`;
-      const number = this.m.showSequenceNumbers ? this.sequencePath : undefined;
       this.fragments.push({
         ast: stmt.ast,
         fragment: 'ref',
@@ -505,15 +531,9 @@ class RowWalker extends MessageRows {
         tabRect,
         tabBox,
         tabLabel: 'ref',
-        guardCondition: reference,
+        refTitle: labelBox,
         sections: [],
-        ...(number !== undefined
-          ? {
-              number,
-              numberWidth:
-                Math.ceil(coreTextWidth(number, this.fonts.small, this.ctx, 'svg') * 64) / 64,
-            }
-          : {}),
+        ...(number !== undefined ? { number, numberWidth } : {}),
       });
     }
     this.refs.push({

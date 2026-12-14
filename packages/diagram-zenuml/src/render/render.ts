@@ -3,7 +3,7 @@
  * Paints the frame first, then the diagram layers from the background to the foreground.
  */
 import type { RenderContext } from '@mermaid-js/core';
-import { translate, type LabelSpan, type SvgWriter } from '@mermaid-js/core/svg';
+import { SMALL_CAPS_STYLE, translate, type LabelSpan, type SvgWriter } from '@mermaid-js/core/svg';
 import { CORE_FRAME_HEADER } from '../layout/metrics.ts';
 import { centreX, centreY, openSvgRoot } from '@mermaid-js/shared/svg/document';
 import {
@@ -22,7 +22,7 @@ import {
   drawFragmentGuard,
   drawFragmentHeader,
 } from './fragment-header.ts';
-import type { MessageLayout } from '../layout/types.ts';
+import type { MessageLayout, Rect } from '../layout/types.ts';
 import { paints, type ZenumlPaints } from './paint.ts';
 import { drawParticipantSymbol } from './symbols.ts';
 
@@ -104,11 +104,9 @@ function drawActivations(scene: Scene): void {
 
 function drawTabPolygon(
   w: SvgWriter,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  paint: ZenumlPaints
+  { x, y, width, height }: Rect,
+  paint: ZenumlPaints,
+  onFrame = false
 ): void {
   const cut = Math.min(TAB_CUT, height, width / 2);
   w.leaf('polygon', {
@@ -125,10 +123,56 @@ function drawTabPolygon(
       x,
       y + height,
     ],
-    fill: paint.fragment.fill,
+    fill: onFrame ? paint.frame.fill : paint.fragment.fill,
     stroke: paint.fragment.border,
     'stroke-width': 1,
   });
+}
+
+function drawRefContent(w: SvgWriter, f: FragmentLayout, paint: ZenumlPaints): void {
+  const tab = f.tabRect;
+  drawTabPolygon(
+    w,
+    { x: tab.x + 0.5, y: tab.y + 0.5, width: tab.width - 1, height: tab.height - 1 },
+    paint,
+    true
+  );
+  const numberInset = f.number === undefined ? 0 : (f.numberWidth ?? 0) + 8;
+  w.open('text', {
+    x: centreX(tab),
+    y: centreY(tab) - 1.5,
+    'text-anchor': 'middle',
+    'dominant-baseline': 'central',
+  });
+  if (f.number !== undefined) {
+    w.open('tspan', {
+      class: 'zenuml-fragment-number',
+      x: centreX(tab) - f.tabBox.width / 2 - 4,
+      'font-size': 12,
+      fill: paint.sequence,
+    });
+    w.text(f.number);
+    w.close();
+  }
+  w.open('tspan', {
+    class: 'zenuml-fragment-tab-label',
+    'data-id': f.ast,
+    x: centreX(tab) + numberInset / 2,
+    fill: paint.fragment.text,
+    style: SMALL_CAPS_STYLE,
+  });
+  w.text('Ref');
+  w.close();
+  w.close();
+  if (f.refTitle) {
+    // Core's tab is absolutely positioned. Its title is centered in the frame,
+    // with a 2px offset from the 12px top and 8px bottom title margins.
+    w.label(f.refTitle, centreX(f.rect), centreY(f.rect) + 2, {
+      class: 'zenuml-ref-label',
+      'data-id': f.ast,
+      fill: paint.actor.text,
+    });
+  }
 }
 
 function drawFragment(scene: Scene, f: FragmentLayout): void {
@@ -145,10 +189,15 @@ function drawFragment(scene: Scene, f: FragmentLayout): void {
     width: f.rect.width - 1,
     height: f.rect.height - 1,
     rx: 3.5,
-    fill: 'none',
+    fill: f.refTitle ? paint.frame.fill : 'none',
     stroke: paint.fragment.border,
     'stroke-width': FRAME_STROKE,
   });
+  if (f.refTitle) {
+    drawRefContent(w, f, paint);
+    w.close();
+    return;
+  }
   drawFragmentHeader(w, f, paint);
   drawFragmentGuard(w, f, paint);
   for (const sec of f.sections) {
@@ -192,7 +241,7 @@ function drawRefs(scene: Scene): void {
       stroke: paint.fragment.border,
       'stroke-width': FRAME_STROKE,
     });
-    drawTabPolygon(w, r.tabRect.x, r.tabRect.y, r.tabRect.width, r.tabRect.height, paint);
+    drawTabPolygon(w, r.tabRect, paint);
     w.label(r.tabBox, centreX(r.tabRect), centreY(r.tabRect), {
       class: 'zenuml-ref-tab-label',
       'data-id': r.ast,

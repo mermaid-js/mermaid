@@ -32,7 +32,13 @@ import {
   type ZenumlFonts,
   type ZenumlLayoutContext,
 } from './measure.ts';
-import { CORE_FRAME_HEADER, CORE_PARTICIPANT_INSET_TOP, type ZenumlMetrics } from './metrics.ts';
+import {
+  CORE_REF_BODY_PADDING,
+  CORE_REF_TAB_HEIGHT,
+  CORE_FRAME_HEADER,
+  CORE_PARTICIPANT_INSET_TOP,
+  type ZenumlMetrics,
+} from './metrics.ts';
 import type {
   ActivationLayout,
   CommentLayout,
@@ -101,6 +107,10 @@ export abstract class MessageRows {
             stmt.comment
               ? Math.max(1, measureCoreComment(stmt.comment, fonts.bold, ctx).lines.length) * 20
               : 0,
+          (stmt) =>
+            CORE_REF_TAB_HEIGHT +
+            measureText(stmt.label, fonts.main, ctx).height +
+            CORE_REF_BODY_PADDING,
           placement.emptyAfter
         );
     this.debt = this.core ? computeReturnDebt(this.core.rows, 16) : new Map();

@@ -538,7 +538,7 @@ it('draws the Core ref as a numbered frame while keeping the explicit native tit
   expect(core?.coreFragment).toMatchObject({
     fragment: 'ref',
     number: '1',
-    guardCondition: 'ref(Payment,API,DB)',
+    refTitle: core?.labelBox,
   });
   expect(extension?.coreFragment).toBeUndefined();
   expect(extension?.label).toBe('');

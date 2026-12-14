@@ -123,6 +123,30 @@ describe('renderZenuml', () => {
     assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
   });
 
+  it('puts only the ref title in the frame spanning the indicated lifelines', async () => {
+    const { svg, layout } = await renderZenumlForTest(
+      'zenuml\nCaller Left Between Right After\nCaller.run() {\n  ref("Shipping Flow", Left, Right)\n}'
+    );
+    const col = (id: string): number => layout.participants.find((p) => p.id === id)!.centerX;
+    const [ref] = layout.refs;
+    expect(ref?.participants).toEqual(['Left', 'Right']);
+    expect(ref?.rect.x).toBeGreaterThan(col('Caller'));
+    expect(ref?.rect.x).toBeLessThan(col('Left'));
+    expect(ref!.rect.x + ref!.rect.width).toBeGreaterThan(col('Right'));
+    expect(ref!.rect.x + ref!.rect.width).toBeLessThan(col('After'));
+    const frame = svg.split('class="zenuml-fragment zenuml-fragment-ref"')[1]?.split('</g>')[0];
+    expect(frame).toContain('class="zenuml-fragment-tab"');
+    expect(frame).not.toContain('class="zenuml-fragment-header"');
+    const label = frame?.split('class="zenuml-ref-label"')[1]?.split('</text>')[0];
+    expect(label?.slice(label.indexOf('>') + 1).replace(/<[^>]*>/gu, '')).toBe('Shipping Flow');
+    const y = Number(label?.split(' y="')[1]?.split('"')[0]);
+    const { rect, labelBox } = ref!;
+    const titleCenterY = y - labelBox.baseline + labelBox.height / 2;
+    // SVG coordinates serialize to two decimal places.
+    expect(Math.abs(titleCenterY - (rect.y + rect.height / 2 + 2))).toBeLessThanOrEqual(0.01);
+    expect(svg).not.toContain('ref(Shipping Flow');
+  });
+
   it('uses Core SVG by default and keeps the Mermaid-specific layout behind an explicit setting', async () => {
     const source = 'zenuml\nA->B: go\nA as "Gateway"\nref(A, B) ""';
     const core = await renderZenumlForTest(source);

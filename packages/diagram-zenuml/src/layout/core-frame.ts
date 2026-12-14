@@ -71,8 +71,9 @@ function childFrame(
           children,
           origin
         );
-  // The explicit Mermaid ref syntax has a separate native span policy.
-  const originIndex = stmt.kind === 'ref' && stmt.explicitLabel ? undefined : index.get(origin);
+  // An explicit ref span runs between its named lifelines, even when the caller is outside it.
+  const hasRefSpan = stmt.kind === 'ref' && (stmt.explicitLabel === true || own.left !== Infinity);
+  const originIndex = hasRefSpan ? undefined : index.get(origin);
   const frameLeft = Math.min(originIndex ?? Infinity, own.left);
   const frameRight = Math.max(originIndex ?? -Infinity, own.right);
   return { ast: stmt.ast, left: frameLeft, right: frameRight, children };
