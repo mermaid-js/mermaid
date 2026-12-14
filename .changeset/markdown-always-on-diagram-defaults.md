@@ -10,4 +10,4 @@
 '@mermaid-js/language-service': patch
 ---
 
-Default `markdownAlwaysOn` to `true` for ER, requirement, kanban, architecture, mindmap, class, and state diagrams to match Mermaid v12 plain-label Markdown behavior (D925).
+Default `markdownAlwaysOn` to `true` for ER, requirement, kanban, architecture, mindmap, class, and state diagrams to match Mermaid v12 plain-label Markdown behavior (D927).

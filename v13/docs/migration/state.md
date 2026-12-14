@@ -4,15 +4,16 @@
   `stroke:hsl(210, 60%, 40%)` and `font-family:Georgia, "Times New Roman", serif` keep the
   whole value. v12 split the statement at every comma, so the colour was lost and the font list
   kept only its first name, without a warning.
-- **`state.markdownAlwaysOn` defaults to `true`** (#1368, D925): every state label (state text,
+- **`state.markdownAlwaysOn` defaults to `true`** (#1368, D927): every state label (state text,
   descriptions, the lines of a state with several descriptions, transition text, notes and
   composite titles) is read as markdown out of the box with no warning: bold, italic, inline code
   (a code span draws in monospace without its backticks) and list items (a label that starts with
-  `- `, `* ` or `+ `). v12 read `**bold**` and `_italic_` in simple states, single-line
-  descriptions, transitions and notes, drew list markers and code spans as written, and never read
-  markdown in a composite title or in the lines of a state with several descriptions. A quoted
-  markdown string (`` "`…`" ``) is unwrapped in both modes. Set `markdownAlwaysOn: false` (globally
-  or as `state.markdownAlwaysOn`) to read markdown only in quoted markdown strings, with one
+  `- ` or `* `). v12 read `**bold**` and `_italic_` in simple states, single-line descriptions,
+  transitions and notes, drew list markers and code spans as written, and never read markdown in a
+  composite title or in the lines of a state with several descriptions. A quoted markdown string
+  (`` "`…`" ``) is unwrapped in both modes (except on row 2+ of a state with three or more
+  descriptions, where rows are joined before reading). Set `markdownAlwaysOn: false` (globally or
+  as `state.markdownAlwaysOn`) to read markdown only in quoted markdown strings, with one
   `MARKDOWN_NOT_READ` warning on plain emphasis. Tags (`<b>`, `<br>`, …) draw in every label in
   both modes.
 - **A written `\n` breaks the line** (#1368, #1330): in every state label, `\n` written as two

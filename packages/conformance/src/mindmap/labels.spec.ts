@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createMermaid, type RenderResult } from 'mermaid';
 
 /**
- * Mindmap label syntax through the public `render()` (#1368, ticket #1391, D925): mindmap
+ * Mindmap label syntax through the public `render()` (#1368, ticket #1391, D927): mindmap
  * defaults `markdownAlwaysOn` to `true`, so every label of every node form is markdown with no
  * warning; setting `markdownAlwaysOn: false` (globally or in `mindmap`) draws plain `**x**` as
  * written with one `MARKDOWN_NOT_READ` warning per render. Mindmap has no text output (D216).
@@ -49,7 +49,7 @@ const texts = (svg: string): string[] =>
 const ALWAYS_ON = [{}, { markdownAlwaysOn: true }, { mindmap: { markdownAlwaysOn: true } }];
 const ALWAYS_OFF = [{ markdownAlwaysOn: false }, { mindmap: { markdownAlwaysOn: false } }];
 
-describe('mindmap label syntax (#1368, D925)', () => {
+describe('mindmap label syntax (#1368, D927)', () => {
   it('draws plain markdown as written and warns once when markdownAlwaysOn is false', async () => {
     for (const config of ALWAYS_OFF) {
       const r = await render(PLAIN, config);

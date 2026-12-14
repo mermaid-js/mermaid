@@ -62,7 +62,7 @@ const ENGINES: readonly [string, () => LayoutEngine][] = [
 
 /**
  * The sources with a plain label holding an emphasis pair under `markdownAlwaysOn: false`, which
- * give `MARKDOWN_NOT_READ` (#1368, D925): only the opt-out label fixture, whose plain rows show it.
+ * give `MARKDOWN_NOT_READ` (#1368, D927): only the opt-out label fixture, whose plain rows show it.
  */
 const MARKDOWN_SOURCES = ['e2e/nightly-check/label-syntax-compat.mmd'];
 

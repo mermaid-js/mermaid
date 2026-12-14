@@ -39,7 +39,7 @@ const CASES: Readonly<Record<string, Case>> = {
       ['Cloud group', 'Cloud'],
       ['edge\nlabel', 'edge'],
       ['T', 'T'],
-      // architecture.markdownAlwaysOn defaults to true (D925).
+      // architecture.markdownAlwaysOn defaults to true (D927).
       ['literal stars', 'literal'],
     ],
   },
@@ -65,7 +65,7 @@ const CASES: Readonly<Record<string, Case>> = {
     tag: [['First\nsecond & bold it', 'bold']],
     md: [
       ['bold card', 'bold'],
-      // kanban.markdownAlwaysOn defaults to true (D925).
+      // kanban.markdownAlwaysOn defaults to true (D927).
       ['stars stay', 'stars'],
     ],
     // Ordered lists are not formatted; inline code (`npm ci`, `**md**`) and `- ` bullets are.

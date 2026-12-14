@@ -1,5 +1,5 @@
 /**
- * D925 (#9275): per-diagram `markdownAlwaysOn` defaults across all 7 default-on types
+ * D927 (#9275): per-diagram `markdownAlwaysOn` defaults across all 7 default-on types
  * (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`), opt-out
  * precedence (`initialize`, front matter, section-scoped), realistic edge cases, and
  * confirmation that non-default types stay `markdownAlwaysOn: false`.
@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMermaid, type InitializeConfig } from 'mermaid';
 import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
+import { parseSvg, type SvgElement } from './svg-tree.ts';
 
 interface DefaultOnCase {
   readonly type: string;
@@ -126,13 +127,13 @@ const notReadCodes = (warnings: readonly { readonly code: string }[]): string[] 
 const withFrontMatter = (yamlConfig: string, source: string): string =>
   `---\nconfig:\n${yamlConfig}\n---\n${source}`;
 
-/** Visible text inside `<text>` elements, ignoring SVG `data-id` / `id` attributes. */
-const visibleTexts = (svg: string): string =>
-  [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)]
-    .map((m) => (m[1] ?? '').replace(/<[^>]+>/g, ''))
-    .join('\n');
+/** Visible text inside `<text>` elements via XML parsing, ignoring SVG attributes. */
+const textContent = (el: SvgElement): string => el.text ?? el.children.map(textContent).join('');
 
-describe('per-diagram markdownAlwaysOn defaults (D925)', () => {
+const visibleTexts = (svg: string): string =>
+  parseSvg(svg).find({ tag: 'text' }).map(textContent).join('\n');
+
+describe('per-diagram markdownAlwaysOn defaults (D927)', () => {
   describe.each(DEFAULT_ON_CASES)('$type defaults markdownAlwaysOn to true', (c) => {
     it('resolves markdownAlwaysOn: true via prepare() and formats plain markdown without warning', async () => {
       const m = createMermaid();

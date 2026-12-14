@@ -33,7 +33,7 @@ const ROOT = join(REPO_ROOT, 'e2e/diagrams');
 const TWIN = '-compat.mmd';
 
 /**
- * Pairs whose diagram type defaults `markdownAlwaysOn` to `true` (D925): `label-syntax.mmd`
+ * Pairs whose diagram type defaults `markdownAlwaysOn` to `true` (D927): `label-syntax.mmd`
  * draws markdown by default (no warning) and its `-compat.mmd` twin sets `markdownAlwaysOn: false`
  * to draw plain labels (one `MARKDOWN_NOT_READ` warning).
  */

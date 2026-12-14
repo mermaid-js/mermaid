@@ -49,7 +49,7 @@
   assignee, a word wider than its wrap is split between characters, so no text crosses its
   column's or card's right edge. v12 let it overflow, and so did v13 until now; the text output
   already split it.
-- **`kanban.markdownAlwaysOn` defaults to `true`** (D712, D925, #1368, #1407). Matching v12 where
+- **`kanban.markdownAlwaysOn` defaults to `true`** (D712, D927, #1368, #1407). Matching v12 where
   every kanban label read Markdown without backticks, column titles, card titles, tickets and
   assignees are read as Markdown by default with no warning: `**bold**` and `*italic*` format,
   inline code renders as monospace code, and a leading `- ` starts a bullet list item. A written

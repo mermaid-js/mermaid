@@ -235,7 +235,7 @@ e2e/diagrams/class-diagram/nightly-check/handdrawn/should-render-a-simple-class-
 e2e/diagrams/class-diagram/nightly-check/handdrawn/should-render-a-simple-class-diagram-with-styles-and-the-handdrawn-look.mmd 1 b2a077d39b3a7af7
 e2e/diagrams/class-diagram/nightly-check/handdrawn/should-render-a-simple-class-diagram-with-the-handdrawn-look.mmd 1 2a7e6f138a0799e3
 e2e/diagrams/class-diagram/nightly-check/has-a-label-with-char-sequence-graph.mmd 1 f43e904d23b3dd06
-e2e/diagrams/class-diagram/nightly-check/label-syntax-compat.mmd 1 c0024a12afe75dec
+e2e/diagrams/class-diagram/nightly-check/label-syntax-compat.mmd 1 ebb7edc7b914703a
 e2e/diagrams/class-diagram/nightly-check/label-syntax.mmd 1 7d58518fed42ae29
 e2e/diagrams/class-diagram/nightly-check/layout-tala.mmd 1 92b46956eff17733
 e2e/diagrams/class-diagram/nightly-check/line-hops-close-crossings.mmd 1 d4dc40a9a71adf16

@@ -67,9 +67,9 @@
   outline in the sketch (#1243, #1256).
 - **Labels** are SVG text, measured in the theme's font, instead of HTML in `<foreignObject>`
   ([Mindmap SVG structure](#mindmap-svg-structure)). `mindmap.markdownAlwaysOn` defaults to `true`
-  (D925), matching v12 where every node label read bold and italic without backticks. Every label
+  (D927), matching v12 where every node label read bold and italic without backticks. Every label
   is read like a markdown string: a code span (``[`a **b**`]``, or ``a `code` b``) is drawn as
-  inline code, and a label that starts with `- `, `* ` or `+ ` as a list item, where v12 drew both
+  inline code, and a label that starts with `- ` or `* ` as a list item, where v12 drew both
   as written (D564, D610, #763, #836). Set `markdownAlwaysOn: false` (globally or as
   `mindmap.markdownAlwaysOn`) to read markdown only in quoted markdown strings (`` "`…`" ``), with
   one `MARKDOWN_NOT_READ` warning on plain emphasis and bare backticks drawn as written. A markdown

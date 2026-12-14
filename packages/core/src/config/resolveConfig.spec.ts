@@ -696,7 +696,7 @@ describe('null in grid.placements (D879)', () => {
   });
 });
 
-describe('per-diagram markdownAlwaysOn plugin defaults (D925)', () => {
+describe('per-diagram markdownAlwaysOn plugin defaults (D927)', () => {
   const erPluginDefaults = { er: { markdownAlwaysOn: true } } as MermaidConfig;
   const flowPluginDefaults = { flowchart: { useMaxWidth: true } } as MermaidConfig;
 

@@ -103,13 +103,13 @@ export interface LabelSyntaxSuite {
   readonly wrap?: (label: string) => string;
   /** A diagram whose labels of every kind are quoted markdown strings: it gives no warning. */
   readonly quoted: string;
-  /** True for diagram types whose schema defaults `markdownAlwaysOn` to `true` (D925). */
+  /** True for diagram types whose schema defaults `markdownAlwaysOn` to `true` (D927). */
   readonly defaultOn?: boolean;
 }
 
 /**
  * The label rule over a type's `nightly-check/label-syntax.mmd` and its `markdownAlwaysOn` twin
- * (#1368, D925): every label kind, each written the six ways, drawn as the rule says in both
+ * (#1368, D927): every label kind, each written the six ways, drawn as the rule says in both
  * modes; the setting from the front matter, from the top level and from the type's section; one
  * `MARKDOWN_NOT_READ` per render in plain mode, none in markdown mode or for markdown strings
  * alone.
@@ -129,7 +129,7 @@ export function labelSyntaxSuite(suite: LabelSyntaxSuite): void {
   describe(`${suite.folder} labels (#1368)`, () => {
     it(
       defaultOn
-        ? 'reads every label as markdown by default (D925), with no warning'
+        ? 'reads every label as markdown by default (D927), with no warning'
         : 'reads markdown only in a quoted markdown string, and warns once',
       async () => {
         const { flat, codes } = await renderLabels(source);

@@ -4,7 +4,7 @@ import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { createMermaid } from 'mermaid';
 
 /**
- * Requirement labels through the public API (#1368, D925): requirement defaults `markdownAlwaysOn`
+ * Requirement labels through the public API (#1368, D927): requirement defaults `markdownAlwaysOn`
  * to `true`, so every label is markdown with no warning; setting `markdownAlwaysOn: false`
  * (globally or in `requirement`) restores plain mode with one `MARKDOWN_NOT_READ` warning per
  * render. A written `\n` breaks the line in both modes.
@@ -48,7 +48,7 @@ const drawn = (svg: string): string =>
 const notRead = (warnings: readonly Warning[]) =>
   warnings.filter((w) => w.code === 'MARKDOWN_NOT_READ');
 
-describe('requirement labels (#1368, D925)', () => {
+describe('requirement labels (#1368, D927)', () => {
   it('draws plain markdown as written, with one MARKDOWN_NOT_READ warning, when markdownAlwaysOn is false', async () => {
     for (const config of [
       { markdownAlwaysOn: false },

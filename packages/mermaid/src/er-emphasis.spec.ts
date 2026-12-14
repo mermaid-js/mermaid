@@ -1,4 +1,4 @@
-// ER labels read Markdown emphasis in every ER label kind (#754, D565, #1368, D925):
+// ER labels read Markdown emphasis in every ER label kind (#754, D565, #1368, D927):
 // `er.markdownAlwaysOn` defaults to `true`, so plain labels draw as markdown without a warning;
 // setting `markdownAlwaysOn: false` draws plain markers as written with `MARKDOWN_NOT_READ`.
 import { readFileSync } from 'node:fs';
@@ -56,7 +56,7 @@ describe('Markdown emphasis in ER labels (#754, D565, #1368)', () => {
     );
   });
 
-  it('by default reads plain markdown in every label kind, with no warning (D925)', async () => {
+  it('by default reads plain markdown in every label kind, with no warning (D927)', async () => {
     const { svg, warnings } = await svgOf('er-diagram/nightly-check/label-syntax.mmd');
     expect(drawnRuns(svg)).toEqual(
       expect.arrayContaining([

@@ -33,7 +33,7 @@ e2e/diagrams/kanban/nightly-check/html-attribute-in-quoted-label.mmd 2 954546201
 e2e/diagrams/kanban/nightly-check/knsv2-31-kanban-tickets.mmd 6 bca511a382fa086e
 e2e/diagrams/kanban/nightly-check/knsv2-45-kanban-tickets.mmd 2 3d5930ccaa227636
 e2e/diagrams/kanban/nightly-check/knsv2-46-kanban-tickets.mmd 6 160f3c62fc55a9cf
-e2e/diagrams/kanban/nightly-check/label-syntax-compat.mmd 1 85786c3b6bdf7848
+e2e/diagrams/kanban/nightly-check/label-syntax-compat.mmd 1 e7e242ef35229005
 e2e/diagrams/kanban/nightly-check/label-syntax.mmd 1 ab998c7b0f222b1e
 e2e/diagrams/kanban/nightly-check/long-ticket-and-assignee.mmd 2 e6b769e3d63d4c44
 e2e/diagrams/kanban/nightly-check/long-words.mmd 2 981b44eb4d0faa5e

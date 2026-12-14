@@ -1,4 +1,4 @@
-// ER labels through the public render (#1368, D925): ER defaults `markdownAlwaysOn` to `true`,
+// ER labels through the public render (#1368, D927): ER defaults `markdownAlwaysOn` to `true`,
 // so every label is read as markdown with no warning; setting `markdownAlwaysOn: false`
 // (globally or in `er`) restores plain mode with one MARKDOWN_NOT_READ warning per render.
 import { describe, expect, it } from 'vitest';
@@ -26,7 +26,7 @@ const PLAIN = diagram((k) => `"${k} **bold** _ital_"`);
 const MARKDOWN = diagram((k) => `"\`${k} **bold** _ital_\`"`);
 const CELLS = 'erDiagram\n  E {\n    **cellType** _cellName_\n  }\n';
 
-/** The setting on (including ER's default, D925) and off, globally and through the ER section. */
+/** The setting on (including ER's default, D927) and off, globally and through the ER section. */
 const ALWAYS: Record<string, MermaidConfig> = {
   default: {},
   global: { markdownAlwaysOn: true },

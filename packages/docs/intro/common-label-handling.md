@@ -151,7 +151,7 @@ flowchart LR
 
 ### The `MARKDOWN_NOT_READ` Warning
 
-In the default mode (`markdownAlwaysOn: false`), Markdown syntax written in a plain label is drawn literally. When a plain label contains a Markdown emphasis pair (`**bold**`, `__bold__`, `*italic*`, `_italic_`), a Markdown link (`[text](url)` with a URL, path, or anchor destination), or (when `imageLabels: true`) a Markdown image (`![alt](url)`), Mermaid emits a single `MARKDOWN_NOT_READ` warning per render suggesting either a quoted Markdown string (`` "`…`" ``) or `markdownAlwaysOn: true`.
+In plain mode (`markdownAlwaysOn: false`), Markdown syntax written in a plain label is drawn literally. When a plain label contains a Markdown emphasis pair (`**bold**`, `__bold__`, `*italic*`, `_italic_`), a Markdown link (`[text](url)` with a URL, path, or anchor destination), or (when `imageLabels: true`) a Markdown image (`![alt](url)`), Mermaid emits a single `MARKDOWN_NOT_READ` warning per render suggesting either a quoted Markdown string (`` "`…`" ``) or `markdownAlwaysOn: true`.
 
 Ordinary text does not trigger this warning: `snake_case`, `__init__.py`, `2*3*4`, a lone `*`, `[x]`, `arr[0](x)`, `see [1](2)`, `[TODO](later)`, code spans, list markers, and TeX inside `$$…$$` stay quiet.
 

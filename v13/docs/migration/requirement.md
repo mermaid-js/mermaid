@@ -9,15 +9,17 @@
   spec strings and docs examples, and the grammar is in
   [syntax/requirement.md](./syntax/requirement.md). Every error is reported, not only the first,
   with a range at the token (R-PARSE-4).
-- **Label text** (#1368, D925): `requirement.markdownAlwaysOn` defaults to `true`, matching v12's
+- **Label text** (#1368, D927): `requirement.markdownAlwaysOn` defaults to `true`, matching v12's
   documented Markdown formatting (`requirement "__test_req__"`,
   `text: "*italicized text* **bold text**"`) without needing backticks or warnings. Every name and
   `id:`, `text:`, `type:` or `docref:` value is read as markdown: bold and italic as in v12, plus
-  inline code spans and leading `- ` list items (which v12 drew as written), and quoted markdown
-  strings (`` "`**bold** _italic_`" ``) are unwrapped. Tags (`<b>`, `<br>`, `<sub>`, …) draw in
-  every label. Set `markdownAlwaysOn: false` (top level or `requirement.markdownAlwaysOn`) to
-  read markdown only in quoted markdown strings, with one `MARKDOWN_NOT_READ` warning on plain
-  emphasis.
+  inline code spans and (in names and continuation lines after `<br>` or `\n`) leading `- ` or
+  `* ` list items (which v12 drew as written; on the first line of `id:`, `text:`, `type:` or
+  `docref:`, the rendered `ID: ` / `Text: ` / `Type: ` / `Doc Ref: ` prefix keeps a leading `- `
+  literal). Quoted markdown strings (`` "`**bold** _italic_`" ``) are unwrapped. Tags (`<b>`,
+  `<br>`, `<sub>`, …) draw in every label. Set `markdownAlwaysOn: false` (top level or
+  `requirement.markdownAlwaysOn`) to read markdown only in quoted markdown strings, with one
+  `MARKDOWN_NOT_READ` warning on plain emphasis.
 - **Line breaks** (#1368): a written `\n` in a name or a value breaks the line, in both modes;
   v12 drew it as the two characters.
 - **Trailing blanks** (D431): blanks before a line end are dropped, so the five places where

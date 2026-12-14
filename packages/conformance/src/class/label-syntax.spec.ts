@@ -1,5 +1,5 @@
 /**
- * #1389 (spec #1368, D925): class labels through the public `render()`. Class defaults
+ * #1389 (spec #1368, D927): class labels through the public `render()`. Class defaults
  * `markdownAlwaysOn` to `true`, so every label is read as markdown with no warning; setting
  * `markdownAlwaysOn: false` (globally, in `class`, or in front matter) draws plain markdown as
  * written and warns once (`MARKDOWN_NOT_READ`). A markdown string, tags and a written `\n` read
@@ -75,7 +75,7 @@ async function render(source: string, config: Record<string, unknown> = {}) {
 
 const notRead = (codes: readonly string[]) => codes.filter((c) => c === 'MARKDOWN_NOT_READ');
 
-describe('class labels through render() (#1389, D925)', () => {
+describe('class labels through render() (#1389, D927)', () => {
   it.each([
     ['globally', { markdownAlwaysOn: false }],
     ['through the class section', { class: { markdownAlwaysOn: false } }],
@@ -102,7 +102,7 @@ describe('class labels through render() (#1389, D925)', () => {
   });
 
   it.each([
-    ['by default (D925)', {}],
+    ['by default (D927)', {}],
     ['globally', { markdownAlwaysOn: true }],
     ['through the class section', { class: { markdownAlwaysOn: true } }],
   ])('reads every label kind as markdown %s', async (_, config) => {

@@ -1,5 +1,5 @@
 /**
- * State label handling through the public `createMermaid().render()` (#1368, T2 #1390, D925):
+ * State label handling through the public `createMermaid().render()` (#1368, T2 #1390, D927):
  * state defaults `markdownAlwaysOn` to `true`, so every label is markdown with no warning;
  * setting `markdownAlwaysOn: false` (globally or in `state`) draws plain markdown as written and
  * warns once (`MARKDOWN_NOT_READ`). A written `\n` breaks every label in both modes.
@@ -53,7 +53,7 @@ const emphasis = (svg: string) =>
     ];
   });
 
-describe('state render: labels (#1368, D925)', () => {
+describe('state render: labels (#1368, D927)', () => {
   it('warns once for plain markdown when markdownAlwaysOn is false, globally or for state', async () => {
     expect(codes(await render(PLAIN, { markdownAlwaysOn: false }))).toEqual(['MARKDOWN_NOT_READ']);
     expect(codes(await render(PLAIN, { state: { markdownAlwaysOn: false } }))).toEqual([
@@ -82,7 +82,7 @@ describe('state render: labels (#1368, D925)', () => {
   });
 
   it.each([
-    ['by default (D925)', {}],
+    ['by default (D927)', {}],
     ['globally', { markdownAlwaysOn: true }],
     ['for state', { state: { markdownAlwaysOn: true } }],
   ] as const)('draws plain markdown as markdown in every label kind %s', async (_, config) => {

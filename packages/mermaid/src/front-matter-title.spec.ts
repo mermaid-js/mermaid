@@ -202,7 +202,7 @@ function titleRuns(svg: string, cls: string): string {
   return drawnRuns(texts[0]![0]).join('');
 }
 
-describe('the front-matter title follows the label rule (#1368, #1406, D925)', () => {
+describe('the front-matter title follows the label rule (#1368, #1406, D927)', () => {
   const cases = BODIES.flatMap((b) => WAYS.map((w) => ({ ...b, ...w })));
   it.each(cases)('$type: $way, in the default mode', async (c) => {
     const m = createMermaid();

@@ -1443,7 +1443,7 @@ export const configSchema: ConfigSchema = {
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "v13 reads markdown only in a markdown string by default for most diagram types (D799), while seven types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`) default their own section's `markdownAlwaysOn` to `true` (D925). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\\n` are read as without it. A diagram section's `markdownAlwaysOn` wins over this one within a config layer; setting this key in `initialize()` or diagram text overrides a diagram's default."
+        "reason": "v13 reads markdown only in a markdown string by default for most diagram types (D799), while seven types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`) default their own section's `markdownAlwaysOn` to `true` (D927). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\\n` are read as without it. A diagram section's `markdownAlwaysOn` wins over this one within a config layer; setting this key in `initialize()` or diagram text overrides a diagram's default."
       }
     },
     "suppressErrorRendering": {
@@ -1529,7 +1529,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D799, amended by D925). Off by default except in the seven diagram types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`), where the section default is `true`. Set in a diagram section, it wins over the top-level key within a config layer, as `theme` does."
+            "reason": "New in v13 (D799, amended by D927). Off by default except in the seven diagram types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`), where the section default is `true`. Set in a diagram section, it wins over the top-level key within a config layer, as `theme` does."
           }
         }
       }
@@ -3163,7 +3163,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Defaults to `true` (D925), matching v12 where requirement labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+            "reason": "Defaults to `true` (D927), matching v12 where requirement labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
           }
         },
         "theme": {
@@ -3316,7 +3316,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Defaults to `true` (D925), matching v12 where architecture labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+            "reason": "Defaults to `true` (D927), matching v12 where architecture labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
           }
         },
         "useWidth": {
@@ -3459,7 +3459,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Defaults to `true` (D925), matching v12 where mindmap labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+            "reason": "Defaults to `true` (D927), matching v12 where mindmap labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
           }
         },
         "theme": {
@@ -3733,7 +3733,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Defaults to `true` (D925), matching v12 where kanban labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+            "reason": "Defaults to `true` (D927), matching v12 where kanban labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
           }
         },
         "theme": {
@@ -4413,7 +4413,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Defaults to `true` (D925), matching v12 where ER labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+            "reason": "Defaults to `true` (D927), matching v12 where ER labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
           }
         },
         "theme": {
@@ -4612,7 +4612,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Defaults to `true` (D925), matching v12 where state labels, transitions and notes were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+            "reason": "Defaults to `true` (D927), matching v12 where state labels, transitions and notes were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
           }
         },
         "theme": {
@@ -4878,7 +4878,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Defaults to `true` (D925), matching v12 where class labels, members, methods, notes and relation labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+            "reason": "Defaults to `true` (D927), matching v12 where class labels, members, methods, notes and relation labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
           }
         },
         "theme": {
