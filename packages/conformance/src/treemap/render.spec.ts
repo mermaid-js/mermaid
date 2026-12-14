@@ -572,7 +572,7 @@ describe('treemap render: paints (D215, D227, D404, D406, D407)', () => {
     }
   });
 
-  it('falls back to the theme slot past a short or empty cScale / cScaleLabel list (#9156)', async () => {
+  it('falls back to the theme slot past a short or empty cScale list (#9156)', async () => {
     const slotPaints = (tree: SvgView) => {
       const secRects = byClass(tree, 'treemapSection').filter((n) => tree.tag(n) === 'rect');
       const secLabels = byClass(tree, 'treemapSectionLabel');
@@ -623,7 +623,7 @@ describe('treemap render: paints (D215, D227, D404, D406, D407)', () => {
         );
       }
     }
-    // Empty cScale and short cScaleLabel fall back to the theme rather than currentColor.
+    // Empty cScale falls back to the theme's own slots rather than currentColor.
     const plainDark = slotPaints(
       (await render(probe('thirteen-sections'), literal('classic-dark'))).tree
     );
@@ -631,20 +631,16 @@ describe('treemap render: paints (D215, D227, D404, D406, D407)', () => {
       (await render(probe('thirteen-sections'), literal('classic-dark', { cScale: [] }))).tree
     );
     expect([emptyScale(0), emptyScale(2)]).toEqual([plainDark(0), plainDark(2)]);
-    const shortLabels = slotPaints(
+    // A tinted-only treemapSectionFill<n> override does not leak into non-indigo fallback slots.
+    const noLeak = slotPaints(
       (
         await render(
           probe('thirteen-sections'),
-          literal('classic-dark', { cScaleLabel: '#ff0000,#00ff00' })
+          literal('classic-dark', { cScale: '#ff0000,#00ff00', treemapSectionFill2: '#ffffff' })
         )
       ).tree
     );
-    expect([0, 1, 2, 3].map((i) => shortLabels(i).sectionLabel)).toEqual([
-      '#ff0000',
-      '#00ff00',
-      '#d3d3d3',
-      '#d3d3d3',
-    ]);
+    expect(noLeak(2)).toEqual(plainDark(2));
   });
 
   it('draws the title at treemapTitleColor and treemapTitleFontSize, flat or nested (D407, D540)', async () => {

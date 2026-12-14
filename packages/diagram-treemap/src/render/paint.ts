@@ -47,13 +47,7 @@ const TRANSPARENT: Paint = checkColor('transparent')!;
 /** `currentColor`, as core's DSL: fallback when a colour cannot be resolved or nothing draws it. */
 const CURRENT_COLOR: Paint = 'currentColor';
 
-const literal = (theme: Theme, name: string): Paint =>
-  checkColor(theme.value(name)) ?? CURRENT_COLOR;
-
-const opacity = (theme: Theme, name: string): Opacity => {
-  const o = theme.number(name);
-  return o === 1 ? undefined : o;
-};
+const opacity = (o: number): Opacity => (o === 1 ? undefined : o);
 
 /** `<name><slot - 1>` for each coloured fill slot of `items`, read once. */
 function perSlot(
@@ -74,8 +68,7 @@ const slotOf =
 
 /**
  * `cScale` fills for non-tinted themes: past the end of a short author list, falls back to the
- * theme's own slot (`treemapSectionFill<i>` = `cScale<i>`) so fill, section stroke and leaf ink
- * agree (#9156).
+ * theme's own `cScale<i>` slot so fill, section stroke and leaf ink agree (#9156).
  */
 function plainFill(theme: Theme): (slot: number) => Paint {
   const scale = theme.palette('cScale');
@@ -83,7 +76,7 @@ function plainFill(theme: Theme): (slot: number) => Paint {
     scale.length < PEER_SLOTS
       ? Array.from(
           { length: PEER_SLOTS },
-          (_, i) => scale[i] ?? literal(theme, `treemapSectionFill${i}`)
+          (_, i) => scale[i] ?? checkColor(theme.value(`cScale${i}`)) ?? CURRENT_COLOR
         )
       : scale;
   return (slot) => (slot === 0 ? TRANSPARENT : (fills[slot - 1] ?? CURRENT_COLOR));
@@ -120,10 +113,6 @@ export function paints(theme: Theme, layout: TreemapLayout): Paints {
         leafStroke: slotOf(perSlot(theme, layout.leaves, 'cScalePeer', peers)),
       };
   const labels = tinted ? undefined : theme.palette('cScaleLabel');
-  const fallbackLabel =
-    labels && labels.length < PEER_SLOTS
-      ? literal(theme, 'treemapSectionLabelColor')
-      : CURRENT_COLOR;
   const ink =
     tinted && layout.sections.some((s) => s.label !== undefined || s.valueText !== undefined)
       ? theme.color('treemapSectionLabelColor')
@@ -133,10 +122,10 @@ export function paints(theme: Theme, layout: TreemapLayout): Paints {
     ...rects,
     peer: slotOf(peers),
     strokes: layout.strokes,
-    sectionFillOpacity: opacity(theme, 'treemapSectionFillOpacity'),
-    sectionStrokeOpacity: opacity(theme, 'treemapSectionStrokeOpacity'),
-    leafFillOpacity: opacity(theme, 'treemapLeafFillOpacity'),
-    label: (slot) => ink ?? labels?.[slot] ?? fallbackLabel,
+    sectionFillOpacity: opacity(theme.number('treemapSectionFillOpacity')),
+    sectionStrokeOpacity: opacity(theme.number('treemapSectionStrokeOpacity')),
+    leafFillOpacity: opacity(theme.number('treemapLeafFillOpacity')),
+    label: (slot) => ink ?? labels?.[slot] ?? CURRENT_COLOR,
     leafLabel: (slot) => inks.get(slot) ?? CURRENT_COLOR,
     title: layout.title ? theme.color('treemapTitleColor') : CURRENT_COLOR,
   };

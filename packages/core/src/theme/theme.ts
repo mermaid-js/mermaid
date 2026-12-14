@@ -402,6 +402,8 @@ class Resolver {
       if (r.rgba !== undefined || this.defs[name]?.kind !== 'color') return r;
       return { ...r, rgba: this.fromSpec(name)?.rgba };
     }
+    const slot = own(this.defs, name) ? undefined : PALETTE_SLOT.exec(name);
+    if (slot) return this.entry(slot[1]!, Number(slot[2]));
     return this.fromSpec(name) ?? this.unset(name);
   }
 
