@@ -1,3 +1,4 @@
+import { drawCoreText } from './core-text.ts';
 // Derived from ZenUML Core src/svg/components/return.ts.
 // Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
 import {
@@ -32,8 +33,8 @@ export function renderCoreSelfReturn(w: SvgWriter, r: MessageLayout, paint: Zenu
     w.leaf('path', { d: checkedPathData(data), class: 'return-icon', fill: paint.message.text });
   }
   w.close();
-  w.open(
-    'text',
+  drawCoreText(
+    w,
     {
       x: labelX,
       y: labelY,
@@ -42,8 +43,6 @@ export function renderCoreSelfReturn(w: SvgWriter, r: MessageLayout, paint: Zenu
       fill: paint.message.text,
       'font-size': paint.message.fontSize,
     },
-    'full'
+    resolveEmoji(r.label)
   );
-  w.text(resolveEmoji(r.label));
-  w.close();
 }

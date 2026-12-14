@@ -8084,6 +8084,16 @@ export const configSchema: ConfigSchema = {
             "reason": "A quoted ref tail and a late alias render as separate calls. A bare constructor with a leading emoji shortcode renders as a self call. This option also recovers simple numeric indexing in call arguments and treats a leading assignment type as a participant. Set this to false to draw these forms with the Mermaid-specific layout."
           }
         },
+        "hostIcons": {
+          "description": "Enable the experimental ZenUML host icon lookup for reserved participant symbols. The integrator supplies a synchronously registered `zenuml` icon pack.",
+          "type": "boolean",
+          "default": false,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Draws a glyph only through the existing icon extension. ZenUML ships no external artwork and the default reserved slots are empty."
+          }
+        },
         "markdownAlwaysOn": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
           "x-mermaid": {

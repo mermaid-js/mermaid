@@ -1,3 +1,4 @@
+import { drawCoreText } from './core-text.ts';
 // From ZenUML Core src/svg/components/{message,creation,numbering}.ts.
 // Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
 import { scale, transforms, translate, checkStyle, type SvgWriter } from '@mermaid-js/core/svg';
@@ -54,8 +55,8 @@ export function drawCoreSelfCall(
   w.close();
   w.close();
   w.close();
-  w.open(
-    'text',
+  drawCoreText(
+    w,
     {
       x: x + 6,
       y: top + (isAsync ? 15 : 12),
@@ -64,10 +65,8 @@ export function drawCoreSelfCall(
       'font-size': paint.message.fontSize,
       class: 'zenuml-message-label message-label',
     },
-    'full'
+    resolveEmoji(msg.label.trim())
   );
-  w.text(resolveEmoji(msg.label.trim()));
-  w.close();
 }
 
 export function drawCoreCreation(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaints): void {

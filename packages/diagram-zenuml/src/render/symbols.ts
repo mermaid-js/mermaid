@@ -9,6 +9,7 @@ import {
   checkCssColor,
   pathBuilder,
   translate,
+  writeFragment,
   type Attrs,
   type PathData,
   type SvgWriter,
@@ -25,6 +26,7 @@ export interface ParticipantSymbolScene {
   readonly paint: ZenumlPaints;
   readonly m: ZenumlMetrics;
   readonly warn: RenderContext['warn'];
+  readonly icon?: RenderContext['icon'];
 }
 
 const FIGURE_STROKE = 1;
@@ -480,6 +482,31 @@ function drawParticipantLabels(s: ParticipantSymbolScene): void {
   }
 }
 
+function participantIconOrigin(s: ParticipantSymbolScene, band: number) {
+  const { p, y } = s;
+  return {
+    x:
+      band === 24
+        ? p.centerX -
+          (44 + (p.emoji === undefined ? 0 : 20) + (p.labelWidth ?? p.labelBox.width)) / 2 +
+          4
+        : p.x + 4,
+    y: y + (p.height - band) / 2 + (p.kind === 'boundary' && band === 24 ? 2.75 : 0),
+  };
+}
+
+function drawHostIcon(s: ParticipantSymbolScene): void {
+  if (!s.p.reservedIcon || !s.p.annotator || !s.icon) return;
+  const annotation = s.p.annotator.toLowerCase();
+  const band = glyphBandHeight(s);
+  const glyph = s.icon(`zenuml:${annotation}`, band);
+  if (!glyph) return;
+  const { x, y } = participantIconOrigin(s, band);
+  s.w.open('g', { class: 'zenuml-participant-icon', transform: translate(x, y, 'full') });
+  writeFragment(s.w, glyph);
+  s.w.close();
+}
+
 /** Draws a participant shape and its stacked labels (`@Annotator`, `<<stereotype>>`, name). */
 export function drawParticipantSymbol(
   input: ParticipantSymbolScene,
@@ -494,17 +521,10 @@ export function drawParticipantSymbol(
   if (GLYPH_KINDS.has(p.kind)) {
     drawParticipantBox(scene);
     const band = glyphBandHeight(scene);
+    const { x, y } = participantIconOrigin(scene, band);
     w.open('g', {
       class: 'zenuml-participant-icon',
-      transform: translate(
-        band === 24
-          ? p.centerX -
-              (44 + (p.emoji === undefined ? 0 : 20) + (p.labelWidth ?? p.labelBox.width)) / 2 +
-              4
-          : p.x + 4,
-        scene.y + (p.height - band) / 2 + (p.kind === 'boundary' && band === 24 ? 2.75 : 0),
-        'full'
-      ),
+      transform: translate(x, y, 'full'),
     });
     SHAPE_DRAWERS[p.kind]({
       ...scene,
@@ -514,6 +534,7 @@ export function drawParticipantSymbol(
     w.close();
   } else {
     SHAPE_DRAWERS[p.kind](scene);
+    drawHostIcon(scene);
   }
   drawParticipantLabels(scene);
   w.close();

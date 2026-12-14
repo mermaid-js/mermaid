@@ -3390,6 +3390,10 @@ showSequenceNumbers?: boolean
  */
 coreCompatibility?: boolean
 /**
+ * Enable the experimental ZenUML host icon lookup for reserved participant symbols. The integrator supplies a synchronously registered `zenuml` icon pack.
+ */
+hostIcons?: boolean
+/**
  * Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read,
  * whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are
  * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram

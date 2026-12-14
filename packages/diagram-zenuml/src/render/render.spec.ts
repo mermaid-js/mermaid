@@ -136,6 +136,18 @@ describe('renderZenuml', () => {
     );
   });
 
+  it('keeps empty message and section labels in the Core content coordinate system', async () => {
+    const result = await renderZenumlForTest(
+      'zenuml\nA->B: go\nref(A, B) ""\nA.run(items[0], next)\ntry {} catch'
+    );
+    const emptyLabels = result.svg.match(
+      /<text [^>]*transform="translate\(0,34\)"[^>]*(?:\/>|><\/text>)/g
+    );
+    expect(emptyLabels).toHaveLength(3);
+    expect(emptyLabels?.some((el) => el.includes('text-anchor="middle"'))).toBe(true);
+    expect(emptyLabels?.some((el) => el.includes('fragment-section-label'))).toBe(true);
+  });
+
   it('draws exactly one box for the implicit starter', async () => {
     const res = await renderZenumlForTest('zenuml\nA.m()');
     const boxes = res.svg.match(/class="zenuml-actor-box"/g);

@@ -11,6 +11,7 @@ import {
   type SvgWriter,
 } from '@mermaid-js/core/svg';
 import type { MessageLayout } from '../layout/index.ts';
+import { drawCoreText } from './core-text.ts';
 import { drawCoreCreation, drawCoreSelfCall } from './core-msg.ts';
 import { renderCoreSelfReturn } from './core-return.ts';
 import type { ZenumlPaints } from './paint.ts';
@@ -127,7 +128,6 @@ function drawMessageHead(
 }
 
 function drawMessageLabel(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaints): void {
-  if (msg.label === '') return;
   const attrs: Attrs = {
     class: 'zenuml-message-label',
     'data-id': msg.ast,
@@ -138,24 +138,20 @@ function drawMessageLabel(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaints)
   const span = line?.[0];
   if (
     !msg.selfLoop &&
-    msg.labelBox.lines.length === 1 &&
-    line?.length === 1 &&
-    span &&
-    !span.style
+    (msg.label === '' ||
+      (msg.labelBox.lines.length === 1 && line?.length === 1 && span && !span.style))
   ) {
     const returned = msg.kind === 'return';
-    w.open(
-      'text',
+    drawCoreText(
+      w,
       {
         ...attrs,
         x: msg.labelX,
         y: returned ? Math.floor(msg.y) - 3 : msg.y - 2.5,
         'text-anchor': 'middle',
       },
-      'full'
+      span?.text ?? ''
     );
-    w.text(span.text);
-    w.close();
     return;
   }
   w.label(msg.labelBox, msg.labelX, msg.labelY, attrs);

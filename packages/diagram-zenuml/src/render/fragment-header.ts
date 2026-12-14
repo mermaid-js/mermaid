@@ -1,3 +1,4 @@
+import { drawCoreText } from './core-text.ts';
 import {
   checkColor,
   ROUNDED_TOP_CLIP_STYLE,
@@ -189,18 +190,16 @@ export function drawCoreFragmentSection(
   w.text(section.kind);
   w.close();
   if (condition !== undefined) {
-    w.open(
-      'text',
+    drawCoreText(
+      w,
       {
         x: x + width + 8,
         y: y + 16,
         fill: paint.fragment.text,
         class: 'fragment-section-label',
       },
-      'full'
+      resolveEmoji(condition)
     );
-    w.text(resolveEmoji(condition));
-    w.close();
   }
   w.close();
 }
