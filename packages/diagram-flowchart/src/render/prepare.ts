@@ -125,8 +125,8 @@ export interface Prepared {
   pads: Pads;
   /**
    * How far down the renderer moves a title at the top of its frame, in px: half of
-   * `flowchart.subGraphTitleMargin.top`, as the layout centres the title in its frame's grown top
-   * padding (mermaid-js/mermaid#9222).
+   * `flowchart.subGraphTitleMargin.top`. The title box is taller by `top` (`titleRoom`), and the
+   * text goes to its foot, `top` below where it is drawn without the key (D936).
    */
   titleTop: number;
 }
@@ -135,12 +135,14 @@ export interface Prepared {
  * `flowchart.subGraphTitleMargin.top` in px (D936, mermaid-js/mermaid#9222): a title at the top of
  * its frame is drawn this much lower, and the frame grows by as much above its contents. `bottom`
  * changed nothing in v12.4.1, so it is not read. Text output keeps the title on the top border
- * (D82).
+ * (D82), and the `swimlane` layout places its titles its own way.
  */
 function titleMarginTop(ctx: FlowRenderContext, cells: boolean): number {
   // The resolver checks no value types: a directive can set it to anything.
   const margin: unknown = ctx.config.flowchart?.subGraphTitleMargin;
-  if (cells || typeof margin !== 'object' || margin === null) return 0;
+  // The `swimlane` layout (a render with `ctx.layoutPart`) places its titles its own way.
+  const swimlane = typeof ctx.layoutPart === 'function';
+  if (cells || swimlane || typeof margin !== 'object' || margin === null) return 0;
   // Read as the key `subGraphTitleMargin.top`, so a warning names its whole path.
   const key = 'subGraphTitleMargin.top';
   const top = (margin as Readonly<Record<string, unknown>>).top;
@@ -463,8 +465,9 @@ function edgeViews(
 
 /** The graph the layout engine gets, every length from the unit profile. */
 /**
- * The room `flowchart.subGraphTitleMargin.top` adds above a titled group's title (D936), in layout
- * units: none for a title at the bottom, which v12 did not have.
+ * The room `flowchart.subGraphTitleMargin.top` adds above a group's title (D936), in layout units:
+ * its title box is this much taller, and the renderer draws the text at the box's foot. None for
+ * a title at the bottom, which v12 did not have.
  */
 function titleRoom(at: GroupTitle | undefined, m: Measure, units: UnitProfile): number {
   return at?.titlePosition?.startsWith('bottom') === true ? 0 : fromPx(units, m.titleMargin, 'y');
@@ -528,14 +531,15 @@ function layoutGraph(
               ast: g.ast,
             })
           : undefined;
-      const padding = groupPadding(b, titled, titled ? titleRoom(at, m, units) : 0);
+      const padding = groupPadding(b, titled);
       const group: LayoutGroup = {
         id: g.id,
         padding,
       };
       // A position, or for `auto` the ladder mark that `ctx.layout` reads (D899).
       Object.assign(group, at);
-      if (titled) group.title = { width: g.label.width, height: g.label.height };
+      if (titled)
+        group.title = { width: g.label.width, height: g.label.height + titleRoom(at, m, units) };
       if (g.parent !== undefined) group.parent = g.parent;
       copyPlacement(group, nest.subgraphs.get(g.id)?.metadata);
       const d = dirOf(nest.subgraphs.get(g.id)?.dir);

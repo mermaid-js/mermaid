@@ -271,6 +271,24 @@ describe('flowchart.subGraphTitleMargin', () => {
     }
   });
 
+  it('moves a title the same 20 px with the compass layout, which insets titles', async () => {
+    const site = (m?: unknown) => ({ site: { layout: 'compass', ...margin(m).site } });
+    const plain = await render(FIXTURE, site());
+    const moved = await render(FIXTURE, site({ top: 20 }));
+    expect(moved.warnings).toEqual(plain.warnings);
+    for (const id of ['tl', 'tc', 'tr', 'plain', 'inner']) {
+      const [was, now] = [plain.clusters.get(id)!, moved.clusters.get(id)!];
+      expect(titleY(now) - now.top - (titleY(was) - was.top)).toBeCloseTo(20, 6);
+    }
+  });
+
+  it('leaves a swimlane render as it is, as that layout places its titles itself', async () => {
+    const site = (m?: unknown) => ({ site: { layout: 'swimlane', ...margin(m).site } });
+    const plain = await render(FIXTURE, site());
+    const moved = await render(FIXTURE, site({ top: 20 }));
+    expect(moved.svg).toBe(plain.svg);
+  });
+
   it('draws as without the key when only bottom is set', async () => {
     const plain = await render(FIXTURE);
     const bottom = await render(FIXTURE, margin({ bottom: 40 }));

@@ -445,7 +445,7 @@ function drawClusters(scene: Scene): void {
       filter: paint.node.shadow,
       ...g.style.shape,
     });
-    // `subGraphTitleMargin.top` (D936): a title at the top moves into the room the frame grew by.
+    // `subGraphTitleMargin.top` (D936): a title at the top goes to the foot of its taller box.
     const below = box.title.y < box.y ? flow.titleTop : 0;
     w.label(g.label, box.title.x, box.title.y + below, {
       class: 'cluster-label',
