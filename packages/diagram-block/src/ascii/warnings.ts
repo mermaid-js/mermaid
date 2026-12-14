@@ -3,6 +3,8 @@
 // for the edges no free route was found for, each naming AST ids. The composites' palette and
 // every other theme colour are dropped silently (text has no colour, as kanban's columns);
 // `block.padding` is px geometry, ignored with no warning (D449).
+import { partiallyStyled } from '@mermaid-js/shared/ascii/styles';
+import { styleStatementIds } from '@mermaid-js/shared/ascii/styled-graph';
 import type { Warning } from '@mermaid-js/core';
 import type { AstId, AstNode } from '@mermaid-js/core/parser-kit';
 import type { Block, BlockModel } from '../model.ts';
@@ -58,6 +60,41 @@ function blocks(model: BlockModel): Block[] {
   return out;
 }
 
+function reportStyles(
+  model: BlockModel,
+  grid: BlockText,
+  ast: AstNode | undefined,
+  labels: TextLabelOptions,
+  dropped: (feature: AsciiDroppedFeature, astIds: string[]) => void
+): void {
+  if (labels.styleOf) {
+    const affected = new Set(
+      grid.boxes
+        .filter((box) => box.style && partiallyStyled(box.style, false))
+        .map((box) => box.ast)
+    );
+    if (affected.size) {
+      const ids = styleStatementIds(
+        blocks(model).filter((b) => affected.has(b.ast)),
+        false,
+        ast
+      );
+      dropped('style', [...affected, ...ids]);
+    }
+    return;
+  }
+  const all = blocks(model);
+  const styled = all.filter((b) => b.classes.length > 0 || b.styles.length > 0).map((b) => b.ast);
+  if (styled.length > 0) {
+    statementIds(ast, ['ClassDef', 'Class', 'Style'], styled);
+    dropped('style', styled);
+  }
+  const emphasis = grid.boxes.filter((b) => b.emphasis).map((b) => b.ast);
+  for (const e of model.edges)
+    if (e.label !== '' && textLabel(e, labels).emphasis) emphasis.push(e.ast);
+  if (emphasis.length > 0) dropped('emphasis', emphasis);
+}
+
 /** The warnings for one drawing. */
 export function asciiWarnings(
   model: BlockModel,
@@ -69,16 +106,7 @@ export function asciiWarnings(
   const out: AsciiWarning[] = [];
   const dropped = (feature: AsciiDroppedFeature, astIds: string[]): void =>
     void out.push(asciiDropped(feature, astIds, WHAT[feature]));
-  const all = blocks(model);
-  const styled = all.filter((b) => b.classes.length > 0 || b.styles.length > 0).map((b) => b.ast);
-  if (styled.length > 0) {
-    statementIds(ast, ['ClassDef', 'Class', 'Style'], styled);
-    dropped('style', styled);
-  }
-  const emphasis = grid.boxes.filter((b) => b.emphasis).map((b) => b.ast);
-  for (const e of model.edges)
-    if (e.label !== '' && textLabel(e, labels).emphasis) emphasis.push(e.ast);
-  if (emphasis.length > 0) dropped('emphasis', emphasis);
+  reportStyles(model, grid, ast, labels, dropped);
   const shapes: string[] = [];
   const shaped: string[] = [];
   for (const b of grid.boxes) {

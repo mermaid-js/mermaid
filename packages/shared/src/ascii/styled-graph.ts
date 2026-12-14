@@ -53,15 +53,18 @@ export function styleStatementIds(
   function visit(node: AstNode): void {
     const statement = node as AstNode & {
       refs?: string[];
-      targets?: { text: string }[];
+      targets?: ({ text: string } | { name: string })[];
+      name?: string;
       classNames?: { text: string }[];
     };
-    const refs = statement.refs ?? [];
+    const refs = statement.refs ?? (statement.name ? [statement.name] : []);
     if (
       (node.type === 'ClassDef' &&
         (statement.classNames?.map((n) => n.text) ?? refs).some((n) => classes.has(n))) ||
       (['Class', 'Style'].includes(node.type) &&
-        (statement.targets?.map((n) => n.text) ?? refs).some((n) => names.has(n))) ||
+        (statement.targets?.map((n) => ('text' in n ? n.text : n.name)) ?? refs).some((n) =>
+          names.has(n)
+        )) ||
       (node.type === 'LinkStyle' && edge)
     )
       ids.push(node.id);
