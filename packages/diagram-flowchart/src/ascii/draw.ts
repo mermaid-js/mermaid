@@ -22,14 +22,12 @@ import { textForm } from './shapes.ts';
 import {
   cellRect,
   cellsOf,
-  clearGaps,
   drawEdgeLabels,
   drawFrames,
   drawLineCells,
   drawMarkers,
   finish,
   listWriter,
-  onFrame,
   tee,
   writeBoxLabel,
   type LabelWriter,
@@ -80,8 +78,6 @@ function markerGlyph(glyphs: GlyphSet, end: End): string | undefined {
       return undefined;
   }
 }
-
-
 
 /**
  * The two border cells beside a group title's first line as written (on the border), not the
@@ -164,10 +160,7 @@ export function drawFlowchart(
   });
 
   const ends = drawRoutes(canvas, glyphs, flow, routes, layout);
-  clearGaps(canvas, glyphs, gaps);
-  // An edge between a group and its own member ends on the group's frame (#42).
-  const framed = (end: End): boolean => onFrame(layout, end);
-  drawMarkers(canvas, glyphs, ends, framed, markerGlyph);
+  const framed = drawMarkers(canvas, glyphs, ends, layout, gaps, markerGlyph);
   drawEdgeLabels(canvas, flow.edges, layout, write);
 
   for (const n of flow.nodes) {
