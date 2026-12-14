@@ -12,7 +12,7 @@ export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'kanban', pattern: /^\s*kanban/, id: 'kanban', formats: ['svg', 'ascii'] },
   { type: 'classDiagram', pattern: /^\s*classDiagram/, id: 'class', formats: ['svg'] },
   { type: 'er', pattern: /^\s*erDiagram/, id: 'er', formats: ['svg', 'ascii'] },
-  { type: 'gantt', pattern: /^\s*gantt/, id: 'gantt', formats: ['svg'] },
+  { type: 'gantt', pattern: /^\s*gantt/, id: 'gantt', formats: ['svg', 'ascii'] },
   { type: 'info', pattern: /^\s*info/, id: 'info', formats: ['svg', 'ascii'] },
   { type: 'pie', pattern: /^\s*pie/, id: 'pie', formats: ['svg'] },
   { type: 'requirement', pattern: /^\s*requirement(Diagram)?/, id: 'requirement', formats: ['svg', 'ascii'] },

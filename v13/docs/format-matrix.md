@@ -17,7 +17,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `kanban` | `@mermaid-js/diagram-kanban` | yes | yes |
 | `classDiagram` | `@mermaid-js/diagram-class` | yes | no |
 | `er` | `@mermaid-js/diagram-er` | yes | yes |
-| `gantt` | `@mermaid-js/diagram-gantt` | yes | no |
+| `gantt` | `@mermaid-js/diagram-gantt` | yes | yes |
 | `info` | `@mermaid-js/diagram-info` | yes | yes |
 | `pie` | `@mermaid-js/diagram-pie` | yes | no |
 | `requirement` | `@mermaid-js/diagram-requirement` | yes | yes |
