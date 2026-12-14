@@ -1,0 +1,6 @@
+Innovation
+Region      Desirable  Feasible  Viable  Size
+Desirable   x                            10 (default)
+Feasible               x                 10 (default)
+Viable                           x       10 (default)
+Innovation  x          x         x       1.1111111111111112 (default)

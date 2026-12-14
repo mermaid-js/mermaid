@@ -224,6 +224,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'venn',
     pattern: /^\s*venn-beta/,
     load: () => import('@mermaid-js/diagram-venn').then((m) => m.venn),
+    loadAscii: () => import('@mermaid-js/diagram-venn/ascii').then((m) => m.ascii),
   },
   {
     type: 'wardley',

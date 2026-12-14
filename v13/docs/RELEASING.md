@@ -42,7 +42,7 @@ Agents: the `release-beta` skill (`.claude/skills/release-beta/SKILL.md`) walks 
 | `@mermaid-js/diagram-treemap` | The treemap plugin (SVG, and text output from `/ascii`; `treemap`, `treemap-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-treeview` | The tree view plugin (SVG, and text output from `/ascii`; `treeView-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-usecase` | The usecase diagram plugin (SVG; `usecase-beta`). | with `mermaid/slim` |
-| `@mermaid-js/diagram-venn` | The Venn diagram plugin (SVG; `venn-beta`). | with `mermaid/slim` |
+| `@mermaid-js/diagram-venn` | The Venn diagram plugin (SVG, and text output from `/ascii`; `venn-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-wardley` | The Wardley map plugin (SVG; `wardley-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-xychart` | The XY chart plugin (SVG, and text output from `/ascii`; `xychart`, `xychart-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-zenuml` | The ZenUML sequence diagram plugin (SVG and text; `zenuml`). | with `mermaid/slim` |

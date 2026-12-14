@@ -42,7 +42,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `railroadEbnf` | `@mermaid-js/diagram-railroad` | yes | yes |
 | `railroadAbnf` | `@mermaid-js/diagram-railroad` | yes | yes |
 | `railroadPeg` | `@mermaid-js/diagram-railroad` | yes | yes |
-| `venn` | `@mermaid-js/diagram-venn` | yes | no |
+| `venn` | `@mermaid-js/diagram-venn` | yes | yes |
 | `wardley` | `@mermaid-js/diagram-wardley` | yes | no |
 | `cynefin` | `@mermaid-js/diagram-cynefin` | yes | no |
 | `usecase` | `@mermaid-js/diagram-usecase` | yes | yes |
