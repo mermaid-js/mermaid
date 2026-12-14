@@ -64,7 +64,7 @@
     "dotenv": "^17.4.2",
     "esbuild": "^0.25.12",
     "eslint": "^9.26.0",
-    "eslint-config-prettier": "^10.1.9",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-no-only-tests": "^3.3.0",
     "eslint-plugin-sonarjs": "^4.2.3",
     "eslint-plugin-tsdoc": "^0.5.4",
