@@ -2,6 +2,9 @@
 // frames outermost first with the title on the top border, relationship lines (solid when
 // identifying, dotted otherwise), their labels, entity tables, tees where lines leave a box,
 // the crow's-foot marks at each end and the front-matter title on the first line.
+import type { TextRenderContext } from '@mermaid-js/core';
+import { styledFrames, styledWriter, writeCentred } from '@mermaid-js/shared/ascii/styled-graph';
+import { boxOwnership, labelOwnership } from '@mermaid-js/shared/ascii/styles';
 import {
   armOf,
   Canvas,
@@ -28,7 +31,6 @@ import {
   clearGaps,
   drawRule,
   drawEdgeLabels,
-  drawFrames,
   drawLineCells,
   finish,
   onFrame,
@@ -38,14 +40,6 @@ import {
   textOf,
 } from '@mermaid-js/shared/ascii';
 import type { MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
-
-/** Writes a label's lines centred in a `width`-cell-wide block from (x, y). */
-const writeCentred: LabelWriter = (canvas, label, x, y, width) => {
-  label.lines.forEach((_, i) => {
-    const w = label.widths[i] ?? 0;
-    drawText(canvas, x + Math.floor((width - w) / 2), y + i, textOf(label, i));
-  });
-};
 
 interface End {
   /** The entity or subgraph the line ends at. */
@@ -117,16 +111,18 @@ function drawEntity(
   glyphs: GlyphSet,
   view: EntityView,
   r: CellRect,
-  pad: number
+  pad: number,
+  write: LabelWriter
 ): void {
+  boxOwnership(canvas, view.style, r);
   drawBox(canvas, glyphs, r);
   const bottom = r.y + r.height - 1;
   const inner = r.width - 2;
   if (view.columns.length === 0) {
-    writeBoxLabel(canvas, view.label, r, writeCentred);
+    writeBoxLabel(canvas, view.label, r, write, view.style);
     return;
   }
-  writeCentred(canvas, view.label, r.x + 1, r.y + view.header.at, inner);
+  write(canvas, view.label, r.x + 1, r.y + view.header.at, inner, view.style);
   const rule = r.y + view.header.at + view.header.size;
   // Stubs merged into what is drawn: the sides become tees, the dividers cross the rules.
   drawRule(canvas, glyphs, r, rule);
@@ -145,7 +141,29 @@ function drawEntity(
       cell.lines.forEach((_, i) =>
         drawText(canvas, r.x + col.at + pad, r.y + row.band.at + i, textOf(cell, i))
       );
+      labelOwnership(canvas, cell, r.x + col.at + pad, r.y + row.band.at, col.size, {
+        style: view.style,
+        leftAligned: true,
+      });
     });
+  }
+}
+
+function drawEnds(
+  canvas: Canvas,
+  glyphs: GlyphSet,
+  layout: LayoutModel,
+  ends: readonly End[]
+): void {
+  // An end on a group's frame (a group's relationship to its own member) is reached from
+  // inside the group: the line already joins the frame, and its marks face the other way.
+  if (canvas.ownership) canvas.ownership.owner = { role: 'connector' };
+  for (const end of ends) {
+    const framed = onFrame(layout, end);
+    if (!framed) tee(canvas, glyphs.tee, glyphs.name === 'unicode', end);
+    const [near, far] = marks(glyphs, framed ? { ...end, into: opposite(end.into) } : end);
+    canvas.set(end.cell.x, end.cell.y, near);
+    if (far && end.before) canvas.set(end.before.x, end.before.y, far);
   }
 }
 
@@ -155,7 +173,7 @@ export interface DrawOptions {
   /** `ascii.maxWidth`: a longer title wraps to it (or to the drawing, when that is wider). */
   readonly maxWidth?: number;
   /** The render context, for the title's label rule and warning (#1406). */
-  readonly ctx?: MarkdownWarningContext;
+  readonly ctx?: MarkdownWarningContext & Pick<TextRenderContext, 'styleCells'>;
   /** Cells between a table cell's divider and its text (the profile's `nodePad.x`). */
   readonly pad: number;
 }
@@ -171,8 +189,10 @@ export function drawEr(
   glyphs: GlyphSet,
   options: DrawOptions
 ): string {
-  const canvas = new Canvas();
-  const gaps = drawFrames(canvas, glyphs, er.groups, layout, writeCentred);
+  const canvas = new Canvas(0, 0, options.ctx?.styleCells);
+  const write = canvas.ownership ? styledWriter(writeCentred, true) : writeCentred;
+  const gaps = styledFrames(canvas, glyphs, er.groups, layout, write);
+  if (canvas.ownership) canvas.ownership.owner = { role: 'connector' };
 
   const ends: End[] = [];
   for (const e of er.edges) {
@@ -182,22 +202,14 @@ export function drawEr(
     drawLine(canvas, glyphs, e, route, placed.ports, ends);
   }
   clearGaps(canvas, glyphs, gaps);
-  drawEdgeLabels(canvas, er.edges, layout, writeCentred);
+  drawEdgeLabels(canvas, er.edges, layout, write);
 
   for (const view of er.entities) {
     const box = layout.nodes.get(view.id);
-    if (box) drawEntity(canvas, glyphs, view, cellRect(box), options.pad);
+    if (box) drawEntity(canvas, glyphs, view, cellRect(box), options.pad, write);
   }
 
-  // An end on a group's frame (a group's relationship to its own member) is reached from
-  // inside the group: the line already joins the frame, and its marks face the other way.
-  for (const end of ends) {
-    const framed = onFrame(layout, end);
-    if (!framed) tee(canvas, glyphs.tee, glyphs.name === 'unicode', end);
-    const [near, far] = marks(glyphs, framed ? { ...end, into: opposite(end.into) } : end);
-    canvas.set(end.cell.x, end.cell.y, near);
-    if (far && end.before) canvas.set(end.before.x, end.before.y, far);
-  }
+  drawEnds(canvas, glyphs, layout, ends);
 
   return finish(canvas, options.title, options.maxWidth, options.ctx);
 }

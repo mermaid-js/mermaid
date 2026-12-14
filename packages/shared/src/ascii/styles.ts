@@ -72,13 +72,18 @@ export function labelOwnership(
   x: number,
   y: number,
   width: number,
-  { style, leftAligned }: { style?: CheckedStyle | undefined; leftAligned?: boolean } = {}
+  {
+    style,
+    leftAligned,
+    centerLines,
+  }: { style?: CheckedStyle | undefined; leftAligned?: boolean; centerLines?: boolean } = {}
 ): void {
   if (!canvas.ownership) return;
   label.lines.forEach((runs, i) => {
-    let col = label.left
-      ? x + Math.floor((width - label.width) / 2) + (label.indents[i] ?? 0)
-      : x + Math.floor((width - (label.widths[i] ?? 0)) / 2);
+    let col =
+      label.left && !centerLines
+        ? x + Math.floor((width - label.width) / 2) + (label.indents[i] ?? 0)
+        : x + Math.floor((width - (label.widths[i] ?? 0)) / 2);
     if (leftAligned) col = x;
     for (const run of runs) {
       const cells = cellWidth(run.text);

@@ -5,6 +5,7 @@
  */
 import { type Canvas, type CellRect, drawBox, type GlyphSet } from '@mermaid-js/core/ascii';
 import type { LayoutModel, Point } from '@mermaid-js/core/layout';
+import type { CheckedStyle } from '@mermaid-js/core/svg';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { cellRect, writeLabel } from './diagram.ts';
 
@@ -14,7 +15,8 @@ export type LabelWriter = (
   label: MeasuredLabel,
   x: number,
   y: number,
-  width: number
+  width: number,
+  style?: CheckedStyle
 ) => void;
 
 /** {@link writeLabel} with a list item's marker as the glyph set has it (ASCII has no `•`). */
@@ -27,6 +29,7 @@ export const listWriter =
 export interface Labelled {
   readonly id: string;
   readonly label: MeasuredLabel;
+  readonly style?: CheckedStyle | undefined;
 }
 
 /**
@@ -54,7 +57,7 @@ export function drawFrames(
       width: g.label.width,
       height: Math.max(g.label.height, 1),
     });
-    write(canvas, g.label, at.x, at.y, at.width);
+    write(canvas, g.label, at.x, at.y, at.width, g.style);
     gaps.push(...gapsOf(g.label, at));
   }
   return gaps;
@@ -87,7 +90,7 @@ export function drawEdgeLabels(
     // The patch around the text is the edge's own (repair keeps other lines out of it).
     for (let y = r.y; y < r.y + r.height; y++)
       for (let x = r.x - 1; x <= r.x + r.width; x++) canvas.set(x, y, ' ');
-    write(canvas, e.label, r.x, r.y, r.width);
+    write(canvas, e.label, r.x, r.y, r.width, e.style);
   }
 }
 
@@ -96,10 +99,11 @@ export function writeBoxLabel(
   canvas: Canvas,
   label: MeasuredLabel,
   r: CellRect,
-  write: LabelWriter
+  write: LabelWriter,
+  style?: CheckedStyle
 ): void {
   const top = r.y + Math.floor((r.height - label.lines.length) / 2);
-  write(canvas, label, r.x + 1, top, r.width - 2);
+  write(canvas, label, r.x + 1, top, r.width - 2, style);
 }
 
 /**

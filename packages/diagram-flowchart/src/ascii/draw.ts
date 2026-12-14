@@ -125,7 +125,7 @@ function drawNode(
   if (n.embedText) return drawBlock(canvas, glyphs, n, r, write);
   drawBox(canvas, glyphs, r, textForm(n.shape, glyphs) ?? {});
   // D140: a grown box keeps its label centred.
-  writeBoxLabel(canvas, n.label, r, write);
+  writeBoxLabel(canvas, n.label, r, write, n.style);
 }
 
 function drawRoutes(
@@ -170,7 +170,7 @@ export function drawFlowchart(
 ): string {
   const canvas = new Canvas(0, 0, options.ctx?.styleCells);
   const owners = canvas.ownership;
-  const write = owners ? labelWriter(flow, glyphs) : listWriter(glyphs);
+  const write = owners ? labelWriter(glyphs) : listWriter(glyphs);
   const gaps = flow.groups.flatMap((group) => {
     const box = layout.groups.get(group.id);
     if (box) boxOwnership(canvas, group.style, cellRect(box));
