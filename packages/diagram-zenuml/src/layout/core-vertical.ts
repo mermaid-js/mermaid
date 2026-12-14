@@ -102,10 +102,7 @@ function measureRow(
       prefix: number,
     },
     layout,
-    commentHeight,
-    isSelf,
-    hasBlock,
-    last
+    { commentHeight, isSelf, hasBlock, isLast: last }
   );
   return {
     key: stmt.ast,
@@ -188,15 +185,21 @@ function measureFragment(
   return cursor - block.top + FRAGMENT_BOTTOM + FRAGMENT_BORDER;
 }
 
-// eslint-disable-next-line max-params -- The arguments are the inputs shared by the statement VMs.
 function measureStatement(
   stmt: ZenumlStatement,
   block: Block,
   layout: Placement,
-  commentHeight: number,
-  isSelf: boolean,
-  hasBlock: boolean,
-  isLast: boolean
+  {
+    commentHeight,
+    isSelf,
+    hasBlock,
+    isLast,
+  }: {
+    commentHeight: number;
+    isSelf: boolean;
+    hasBlock: boolean;
+    isLast: boolean;
+  }
 ): number {
   // Reserve the parent entry before laying out a body. Return debt is evaluated before visiting child statements.
   layout.rows.length++;

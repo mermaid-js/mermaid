@@ -1,4 +1,3 @@
-/* eslint-disable no-nested-ternary -- Preserve the separate cell layout while porting the pixel layout. */
 /**
  * Custom layout engine for ZenUML sequence diagrams (`layoutKind: 'custom'`).
  * Produces a plain-data {@link ZenumlLayout} in either `px` (SVG) or `cell` (ASCII) units.
@@ -327,12 +326,9 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
     const hasContent = cols.columns.length > 0 || model.statements.length > 0;
     const measuredHeight =
       rows.coreHeight === undefined || !hasContent ? undefined : coreDiagramHeight(rows);
-    const lifelineEnd =
-      measuredHeight === undefined
-        ? m.cells
-          ? rows.endY
-          : rows.endY + (model.statements.length > 0 ? 39.5 : 0)
-        : measuredHeight + 46;
+    let lifelineEnd = rows.endY;
+    if (measuredHeight !== undefined) lifelineEnd = measuredHeight + 46;
+    else if (!m.cells && model.statements.length > 0) lifelineEnd += 39.5;
     const lifelineBottomY = hasContent
       ? snap(Math.max(lifelineEnd, headerTopY + cols.headerHeight + m.footerGapY), m.cells)
       : m.emptyHeight;

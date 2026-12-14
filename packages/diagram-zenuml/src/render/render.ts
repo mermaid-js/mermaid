@@ -1,4 +1,3 @@
-/* eslint-disable no-nested-ternary -- Preserve the separate cell layout while porting the pixel layout. */
 /**
  * ZenUML SVG renderer (`SvgWriter`, DESIGN §7).
  * Paints the frame first, then the diagram layers from the background to the foreground.
@@ -225,13 +224,9 @@ function drawDividers(scene: Scene): void {
 
 function drawCommentSpan(w: SvgWriter, span: LabelSpan): void {
   if (span.bold || span.italic || span.underline || span.strike || span.attrs) {
-    const decoration = span.underline
-      ? span.strike
-        ? 'underline line-through'
-        : 'underline'
-      : span.strike
-        ? 'line-through'
-        : span.attrs?.['text-decoration'];
+    let decoration = span.attrs?.['text-decoration'];
+    if (span.underline) decoration = span.strike ? 'underline line-through' : 'underline';
+    else if (span.strike) decoration = 'line-through';
     w.open('tspan', {
       ...span.attrs,
       'font-weight': span.bold ? 'bold' : span.attrs?.['font-weight'],

@@ -127,7 +127,7 @@ export const CATEGORIES: readonly Category[] = [
     short: 'Render',
     match: [
       re(C, '(svg|text)/'),
-      re(D, '(layout|render|shapes|svg|text|solver|schedule|dates|format|beta)/'),
+      re(D, '(layout|render|shapes|icons|svg|text|solver|schedule|dates|format|beta)/'),
       re(D, '(layout|render)\\.ts$'),
     ],
   },

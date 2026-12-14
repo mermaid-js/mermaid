@@ -99,8 +99,7 @@ export function measureCoreComment(
 
 // ZenUML Core WidthProviderFunc.ts uses SVG glyph boxes for emoji and small caps.
 // A match requests the browser capability; it does not segment grapheme clusters.
-// eslint-disable-next-line no-misleading-character-class -- Individual variation selectors are intentional.
-const CORE_SVG_GLYPHS = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{200D}]/u;
+const CORE_SVG_GLYPHS = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]|[\u{FE00}-\u{FE0F}]|\u{200D}/u;
 
 /**
  * Core has two width policies: unrounded for individual SVG labels, and rounded after
