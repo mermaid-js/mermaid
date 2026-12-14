@@ -1,6 +1,7 @@
 import { drawCoreText } from './core-text.ts';
 import {
   checkColor,
+  checkStyle,
   ROUNDED_TOP_CLIP_STYLE,
   SMALL_CAPS_STYLE,
   type SvgWriter,
@@ -11,6 +12,7 @@ import { drawFragmentIcon } from './fragment-icons.ts';
 import type { ZenumlPaints } from './paint.ts';
 
 const HEADER_HEIGHT = 25;
+const HEADER_FILL_OPACITY = checkStyle(['fill-opacity:0.498']).shape['fill-opacity'];
 
 /** Port of the horizontal Core fragment header. The outline is drawn by the caller. */
 export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: ZenumlPaints): void {
@@ -24,7 +26,7 @@ export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: Zenum
     width,
     height: HEADER_HEIGHT,
     fill: paint.fragment.fill,
-    'fill-opacity': 0.498,
+    'fill-opacity': HEADER_FILL_OPACITY,
     'shape-rendering': 'crispEdges',
     style: f.fragment === 'opt' ? undefined : ROUNDED_TOP_CLIP_STYLE,
   });

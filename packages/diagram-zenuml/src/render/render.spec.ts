@@ -109,6 +109,13 @@ describe('renderZenuml', () => {
     expect(res.svg).toMatch(/y="171"[^>]+class="fragment-condition">ready<\/text>/);
   });
 
+  it('serializes fragment header opacity at the authored value', async () => {
+    const res = await renderZenumlForTest(BASIC);
+    const header = /<rect class="zenuml-fragment-header"[^>]*\/>/u.exec(res.svg)?.[0];
+    expect(header).toContain('fill-opacity="0.498"');
+    assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
+  });
+
   it('uses Core SVG by default and keeps the Mermaid-specific layout behind an explicit setting', async () => {
     const source = 'zenuml\nA->B: go\nA as "Gateway"\nref(A, B) ""';
     const core = await renderZenumlForTest(source);
