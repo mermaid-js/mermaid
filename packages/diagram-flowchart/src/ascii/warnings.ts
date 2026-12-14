@@ -151,7 +151,7 @@ export function asciiWarnings(
   const found = features(model, flow, curve, styledOutput);
   const stmts = new Map<string, string[]>();
   statements(ast, stmts);
-  const out: AsciiWarning[] = (Object.keys(WHAT) as AsciiDroppedFeature[]).flatMap(feature => {
+  const out: AsciiWarning[] = (Object.keys(WHAT) as AsciiDroppedFeature[]).flatMap((feature) => {
     const ids = found[feature];
     if (!ids) return [];
     const statementIds =

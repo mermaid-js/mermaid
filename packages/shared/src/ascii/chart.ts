@@ -4,7 +4,7 @@ import { drawLabelLine } from './labels.ts';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { parseColor } from '@mermaid-js/core/theme';
 
-type RunStyle = StyledTextRun['style'];
+export type RunStyle = StyledTextRun['style'];
 
 /** Text in cell coordinates. The optional sink records exactly the cells that own each mark. */
 export class ChartGrid {

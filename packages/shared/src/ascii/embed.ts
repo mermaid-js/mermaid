@@ -18,7 +18,7 @@ import type { LabelWriter } from './graph.ts';
 
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 
-interface BlockView {
+export interface BlockView {
   readonly style?: CheckedStyle | undefined;
   readonly label: MeasuredLabel;
   readonly embedText?: EmbeddedText | undefined;

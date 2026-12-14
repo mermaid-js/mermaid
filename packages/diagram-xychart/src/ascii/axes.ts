@@ -8,7 +8,7 @@ export const labelOf = (text: XyText | undefined, fallback = ''): string =>
   text?.text ??
   fallback;
 
-interface Axis {
+export interface Axis {
   cells: number;
   at(value: string | number): number;
   ticks: { at: number; label: string }[];

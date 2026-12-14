@@ -36,7 +36,7 @@ export function styledFrames(
   });
 }
 
-interface Target {
+export interface Target {
   readonly id: string;
   readonly classes: readonly string[];
 }

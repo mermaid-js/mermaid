@@ -17,7 +17,7 @@ interface Mark {
   readonly descriptions: Set<string>;
 }
 
-type Marks = Map<string, Mark>;
+export type Marks = Map<string, Mark>;
 interface Point {
   x: number;
   y: number;

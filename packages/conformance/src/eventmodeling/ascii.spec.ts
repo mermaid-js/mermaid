@@ -62,3 +62,18 @@ it('keeps a wide label and returns the complete drawing at a narrow width', asyn
   expect(result.text).toContain('漢字');
   expect(result.warnings.map((w) => w.code)).toContain('ASCII_TOO_WIDE');
 });
+
+it('applies override colors to command frames and to their relations', async () => {
+  const out = await createMermaid().render('events', source, {
+    format: 'ascii',
+    styled: true,
+    config: { themeVariables: { emCommandFill: '#ffeecc', emRelationStroke: '#226622' } },
+  });
+  const runs = out.styledRows.flat();
+  expect(runs.filter((r) => r.role === 'fill').map((r) => r.style?.background)).toContain(
+    '#ffeecc'
+  );
+  expect(runs.filter((r) => r.role === 'connector').map((r) => r.style?.foreground)).toContain(
+    '#226622'
+  );
+});
