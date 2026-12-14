@@ -8,7 +8,10 @@ import { highlightTree, tagHighlighter, tags } from '@lezer/highlight';
 import type { LRParser } from '@lezer/lr';
 import * as oniguruma from 'vscode-oniguruma';
 import * as vsctm from 'vscode-textmate';
+import { parseGrammar } from './ebnf.ts';
 import { generate, generatedDir, grammarPath } from './generate.ts';
+import { lezerGrammar, lezerTokens } from './highlight.ts';
+import { lezerCategorise } from './highlight-testing.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -153,5 +156,81 @@ describe('generated highlighters', () => {
         `${t} as ${k}`
       ).toBe(true);
     }
+  });
+});
+
+const LINE_START_CASES: readonly [
+  grammar: string,
+  source: string,
+  needle: string,
+  category: string,
+][] = [
+  ['kanban', 'kanban\n  accTitle: y\n', 'accTitle: y', 'Keyword'],
+  ['kanban', 'kanban\naccTitle: y\n', 'accTitle: y', 'Keyword'],
+  ['kanban', 'kanban\n  todo[x] accTitle: y\n', 'accTitle: y', 'Variable'],
+  ['kanban', 'kanban\n  todo[x]accTitle: y\n', 'accTitle: y', 'Variable'],
+  ['usecase', 'usecase-beta\n  %% a comment\n', '%% a comment', 'Comment'],
+  ['usecase', 'usecase-beta\n  actor A %% not a comment\n', '%%', 'Punctuation'],
+  ['usecase', 'usecase-beta\n  accTitle: y\n', 'accTitle: y', 'Keyword'],
+  ['usecase', 'usecase-beta\n  actor A accTitle: y\n', 'accTitle', 'Variable'],
+  ['requirement', 'requirementDiagram\n  direction TB\n', 'direction TB', 'Keyword'],
+  ['requirement', 'requirementDiagram\n  a - traces -> direction TB\n', 'direction TB', 'Variable'],
+  ['c4beta', 'c4-beta dynamic\n  1: a --> b\n', '1', 'Constant'],
+  ['c4beta', 'c4-beta dynamic\n  a --> b, 1: label\n', '1', 'Variable'],
+  ['agentflow', '  %% direction TB\nagentflow LR\n  A --> B\n', '%% direction TB', 'Comment'],
+  ['agentflow', 'global %% direction TB\nagentflow LR\n  A --> B\n', '%% direction TB', 'Keyword'],
+];
+
+describe('Lezer line-start lookbehind rules (mermaid-js/mermaid#9241)', () => {
+  const cacheDir = join(root, 'tools/gen-grammar/node_modules/.cache/lezer-bol');
+  const loaded = new Map<string, Promise<(text: string) => string[]>>();
+  const categorise = (grammar: string) => {
+    let run = loaded.get(grammar);
+    if (!run) {
+      const dir = generatedDir(grammar === 'c4beta' ? 'c4' : grammar);
+      run = lezerCategorise(
+        files.get(`${dir}/${grammar}.grammar`) ?? '',
+        files.get(`${dir}/${grammar}.tokens.js`) ?? '',
+        grammar,
+        cacheDir
+      );
+      loaded.set(grammar, run);
+    }
+    return run;
+  };
+
+  it.each(LINE_START_CASES)('%s: %j highlights %j as %s', async (grammar, source, needle, want) => {
+    const cats = (await categorise(grammar))(source);
+    const start = source.indexOf(needle);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(cats.slice(start, start + needle.length)).toEqual(
+      Array.from({ length: needle.length }, () => want)
+    );
+  });
+
+  it('rewrites (?<=(?:^|\\n)[\\t ]*) to ^ so bol guards mid-line matches', async () => {
+    const g = parseGrammar(
+      [
+        '@lexer',
+        'KW /(?<=(?:^|\\n)[\\t ]*)foo\\b/ :keyword ;',
+        'ID /[a-z]+/ :variable ;',
+        '- /[\\t ]+/ ;',
+        'NL /\\n/ ;',
+        '@grammar',
+        'doc = { KW | ID | NL } ;',
+      ].join('\n')
+    );
+    const names = { id: 'mermaid-bol-test', extensions: ['mmd'] };
+    const tokens = lezerTokens(g, names, './bol-test.parser.terms.js');
+    expect(tokens).toContain('"^foo\\\\b"');
+    const run = await lezerCategorise(
+      lezerGrammar(g, names, './bol-test.tokens.js'),
+      tokens,
+      'bol-test',
+      cacheDir
+    );
+    const cats = run('  foo\nbar foo\n');
+    expect(cats.slice(2, 5)).toEqual(['Keyword', 'Keyword', 'Keyword']);
+    expect(cats.slice(10, 13)).toEqual(['Variable', 'Variable', 'Variable']);
   });
 });

@@ -704,6 +704,25 @@ function farOpeners(g: Grammar): string {
 }
 
 /**
+ * Leading line-start lookbehinds that grammars use for rules valid only at the start of a line
+ * (optionally after leading blanks). Because Lezer matches each rule on a slice starting at the
+ * cursor, a lookbehind sees index 0 as a line start and matches mid-line; rewriting it to `^`
+ * engages the tokenizer's `bol` (`atLineStart`) check instead (mermaid-js/mermaid#9241).
+ */
+const LINE_START_LOOKBEHINDS = [
+  '(?<=^|\\n)',
+  '(?<=(?:^|\\n)[\\t ]*)',
+  '(?<=(?:^|[\\n\\r])[\\t ]*)',
+  '(?<=(?:^|\\n)[^\\S\\n]*)',
+  '(?<![^\\n])',
+];
+
+function lezerPattern(pattern: string): string {
+  const prefix = LINE_START_LOOKBEHINDS.find((p) => pattern.startsWith(p));
+  return prefix === undefined ? pattern : `^${pattern.slice(prefix.length)}`;
+}
+
+/**
  * The rows of rule `r`. A directive trivia rule gets three: the closed form, which a later
  * directive's `}%%` may close; the unclosed form with a word, one token; and the unclosed form
  * without, which opens {@link DIRECTIVE_REST}.
@@ -712,7 +731,7 @@ function lezerRows(g: Grammar, r: LexRule, push: string | null, pop: boolean): L
   const token = categoryOf(scopeOf(r));
   // Trivia rules only, as `FAR`, `TRIVIA` and `NEEDS_CLOSER` are built from those.
   const open = g.triviaRules.includes(r) ? unclosedDirective(r) : undefined;
-  if (open === undefined) return [[r.pattern, token, push, pop]];
+  if (open === undefined) return [[lezerPattern(r.pattern), token, push, pop]];
   return [
     [r.pattern, token, push, pop, CLOSED],
     [`${open}\\w+\\s*`, token, null, false, UNCLOSED],
