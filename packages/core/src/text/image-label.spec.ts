@@ -76,18 +76,94 @@ describe('SVG <img> labels in layoutLabel', () => {
     expect(label.width).toBeLessThan(600);
   });
 
-  it('shortens only the data: payload, and only of src (#9282)', () => {
-    const { svg } = renderLabel(
-      `<img src="data:image/gif;base64,R0lGOD" title='data:x,keep'> <a href='data:text/plain,abc'>x</a>`
+  // The text a label draws, its runs joined.
+  const drawnText = (raw: string): string =>
+    renderLabel(raw)
+      .label.lines.flat()
+      .map((r) => r.text)
+      .join('');
+  const B64 = 'iVBORw0KGgo'.repeat(40);
+
+  it.each([
+    [
+      'a double-quoted src',
+      `<img src="data:image/gif;base64,${B64}">`,
+      '<img src="data:image/gif;base64,…">',
+    ],
+    [
+      'an unquoted src',
+      `<img src=data:image/png;base64,${B64} width=4>`,
+      '<img src=data:image/png;base64,… width=4>',
+    ],
+    [
+      'an unquoted self-closing src',
+      `<img src=data:image/png;base64,${B64}/>`,
+      '<img src=data:image/png;base64,…/>',
+    ],
+    [
+      'a src after a slash',
+      `<img/src='data:image/png;base64,${B64}'>`,
+      "<img/src='data:image/png;base64,…'>",
+    ],
+    [
+      'white space before the URI',
+      `<img src=" data:image/png;base64,${B64}" width="40"/>`,
+      '<img src=" data:image/png;base64,…" width="40"/>',
+    ],
+    [
+      'an upper-case SRC and DATA:',
+      `<IMG SRC='DATA:image/png;base64,${B64}'>`,
+      "<IMG SRC='DATA:image/png;base64,…'>",
+    ],
+    ['a URI without a comma', `<img src='data:${'a'.repeat(300)}'>`, "<img src='data:…'>"],
+    [
+      'a header longer than 64 characters',
+      `<img src='data:${'x'.repeat(70)},AAAA'>`,
+      "<img src='data:…'>",
+    ],
+    [
+      'the first src with a value',
+      `<img src src='data:a,${B64}' src='data:b,${B64}'>`,
+      `<img src src='data:a,…' src='data:b,${B64}'>`,
+    ],
+  ])('shortens the data: payload of %s (#9282)', (_, raw, drawn) => {
+    expect(drawnText(raw)).toBe(drawn);
+  });
+
+  it.each([
+    [
+      'src=data: in another attribute',
+      `<img title="use src='data:image/png;base64,AAAA" src="https://example.com/a.png"/>`,
+    ],
+    [
+      'an unquoted src=data: in a title',
+      "<img title='use src=data:x,y' src='https://example.com/a.png'/>",
+    ],
+    [
+      'a data: URI in another attribute',
+      "<img src='https://example.com/a.png' title='data:x,keep'>",
+    ],
+    ['an empty payload', "<img src='data:image/png;base64,'>"],
+    ['a data: URI outside <img>', "<a href='data:text/plain,abc'>x</a> <image src='data:a,b'>"],
+  ])('draws %s as written (#9282)', (_, raw) => {
+    expect(drawnText(raw)).toBe(raw.replace(/<a href='[^']*'>(x)<\/a>/, '$1'));
+  });
+
+  it('shortens the data: URI of src, not of an alt that names one (#9282)', () => {
+    expect(drawnText(`<img alt="use src='data:x,y'" src='data:image/png;base64,${B64}'/>`)).toBe(
+      `<img alt="use src='data:x,y'" src='data:image/png;base64,…'/>`
     );
-    expect(svg).toContain('src=&quot;data:image/gif;base64,…&quot;');
-    expect(svg).toContain("title='data:x,keep'");
-    // An unquoted value and a header without a comma end where the value ends.
-    const bare = renderLabel(
-      `<img src=data:image/png;base64,AAAA width=4> <img src=data:${'a'.repeat(300)}>`
-    );
-    expect(bare.svg).toContain('src=data:image/png;base64,… width=4');
-    expect(bare.svg).not.toContain('a'.repeat(60));
+  });
+
+  it('shortens the data: URI of an <img> past MAX_BOXES (#9282)', () => {
+    const imgs = Array.from({ length: MAX_BOXES }, () => `<img src='${PNG_DATA}'/>`).join('');
+    const { svg, warnings } = renderLabel(`${imgs}<img src='data:image/png;base64,${B64}'/>`, {
+      image: 'strict',
+    });
+    expect(svg.match(/<image\b/g)).toHaveLength(MAX_BOXES);
+    expect(svg).toContain("&lt;img src='data:image/png;base64,…'/&gt;");
+    expect(svg).not.toContain(B64);
+    expect(warnings.map((w) => w.code)).toContain('INLINE_LIMIT');
   });
 
   it('shortens the data: URI of a raw <img> drawn in ascii mode (#9282)', () => {

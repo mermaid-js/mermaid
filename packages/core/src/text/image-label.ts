@@ -4,14 +4,21 @@ import { checkImageUrl } from '../svg/url.ts';
 import type { LabelBoxSpan } from '../svg/writer.ts';
 import { decodeEntities, decodeXmlEntities } from './entities.ts';
 import { INLINE_LIMIT, MAX_BOXES, type ImageLabelConfig, type InlineSpans } from './inline.ts';
-import { RE_ESCAPABLE, mdLinkAt, parseTagAttrs, tagEnd, type LineMarks } from './link-label.ts';
+import {
+  RE_ATTR,
+  RE_ESCAPABLE,
+  mdLinkAt,
+  parseTagAttrs,
+  tagEnd,
+  type LineMarks,
+} from './link-label.ts';
 import type { FontKey, VerticalMetrics } from './measurer.ts';
 
 const MAX_DIM = 4000;
 const RE_IMG_START = /<img(?=[\s/>])/iy;
 const RE_DIM = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/i;
-// The payload of a `data:` URI in an `<img>`'s `src`, after its header (#9282, D934).
-const RE_DATA_PAYLOAD = /(\ssrc\s*=\s*["']?data:(?:[^,"'\s>]{0,64},)?)[^"'\s>]+/i;
+// A `data:` URI's header, which is kept when the URI is drawn as written (#9282, D934).
+const RE_DATA_HEAD = /^\s*data:(?:[^,]{0,64},)?/i;
 
 const ASCII_IMAGE = {
   code: 'ASCII_DROPPED',
@@ -90,10 +97,22 @@ function makeImageBox(
 }
 
 /**
- * `raw` with the payload of a `data:` URI in its `src` drawn as `…`: it has no break opportunity,
- * so a label that drew it was as wide as the URI (#9282, D934).
+ * `raw`, an `<img>` tag, with the payload of a `data:` URI in its `src` (the first one with a
+ * value, as `parseTagAttrs` reads it) drawn as `…`. The payload has no break opportunity, so a
+ * label that drew it was as wide as the URI (#9282, D934).
  */
-const shortened = (raw: string): string => raw.replace(RE_DATA_PAYLOAD, '$1…');
+function shortened(raw: string): string {
+  // `<img` reads as an attribute with no value, which is passed over.
+  for (const m of raw.slice(0, raw.endsWith('/>') ? -2 : -1).matchAll(RE_ATTR)) {
+    const value = m[2] ?? m[3] ?? m[4];
+    if (value === undefined || (m[1] as string).toLowerCase() !== 'src') continue;
+    const head = RE_DATA_HEAD.exec(value)?.[0].length ?? value.length;
+    // The value ends its match, or the match but its closing quote.
+    const at = m.index + m[0].lastIndexOf(value);
+    return head < value.length ? `${raw.slice(0, at + head)}…${raw.slice(at + value.length)}` : raw;
+  }
+  return raw;
+}
 
 function imgFromAttrs(
   raw: string,
