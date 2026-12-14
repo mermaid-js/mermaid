@@ -277,7 +277,8 @@
           post({ ...(await handlers[msg.type](mermaid, msg)), requestId });
         } catch (e) {
           const details = errorDetails(e);
-          if (msg.type !== 'parse') {
+          const textOnly = msg.format && msg.format !== 'svg';
+          if (msg.type !== 'parse' && !textOnly) {
             outEl.innerHTML = '';
             showMessage(details.message, true);
           }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useEventListener, useIntersectionObserver } from '@vueuse/core';
+import { useEventListener, useIntersectionObserver, useTimeoutFn } from '@vueuse/core';
 import { useData } from 'vitepress';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { withSiteBase } from '../theme/siteBase.js';
 import type { Side } from '../v13Demo.js';
 
@@ -62,6 +62,7 @@ const root = ref<HTMLElement>();
 const frame = ref<HTMLIFrameElement>();
 const active = ref(false);
 const contentHeight = ref(0);
+const loadFailed = ref(false);
 
 const pending = new Map<number, Pending>();
 let nextRequestId = 0;
@@ -69,10 +70,18 @@ let markLoaded: () => void;
 let failLoad: (error: PaneError) => void;
 const loaded = new Promise<void>((resolve, reject) => {
   markLoaded = resolve;
-  failLoad = reject;
+  failLoad = (error) => {
+    loadFailed.value = true;
+    reject(error);
+  };
 });
 // A request that is never sent leaves `loaded` without a handler.
 loaded.catch(() => undefined);
+const { start: startLoadTimer, stop: stopLoadTimer } = useTimeoutFn(
+  () => failLoad({ message: 'The demo did not load.' }),
+  30_000,
+  { immediate: false }
+);
 
 const frameHeight = computed(() => {
   if (props.fit) return 'var(--v13-fit-height)';
@@ -101,6 +110,7 @@ const onMessage = (event: MessageEvent) => {
     return;
   }
   if (msg.type === 'loaded') {
+    stopLoadTimer();
     markLoaded();
     return;
   }
@@ -157,7 +167,7 @@ const request = async (
   });
 };
 
-defineExpose({ request });
+defineExpose({ request, loadFailed });
 
 useEventListener('message', onMessage);
 
@@ -175,6 +185,8 @@ const { stop: stopObserver, isSupported: hasObserver } = useIntersectionObserver
 if (!hasObserver.value) {
   active.value = true;
 }
+
+watch(active, (on) => on && startLoadTimer(), { immediate: true });
 
 onBeforeUnmount(() => {
   pending.clear();

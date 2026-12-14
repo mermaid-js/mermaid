@@ -58,7 +58,7 @@ flowchart LR
 
 ## Accessibility (`accTitle` & `accDescr`) {#accessibility}
 
-Mermaid sets `aria-roledescription` on every `<svg>` automatically. Add `accTitle` and `accDescr` inside any diagram to emit `<title>` and `<desc>` wired via `aria-labelledby` and `aria-describedby`:
+Mermaid sets `aria-roledescription` on every `<svg>` automatically. Add `accTitle` and `accDescr` inside a diagram to emit `<title>` and `<desc>` wired via `aria-labelledby` and `aria-describedby`:
 
 ```mermaid-example
 flowchart LR
@@ -70,3 +70,5 @@ flowchart LR
 ```
 
 Single-line descriptions use a colon: `accDescr: Builds, tests, and deploys.`
+
+`mindmap` and `ishikawa-beta` diagrams have no `accTitle` or `accDescr`: those lines are read as diagram text.

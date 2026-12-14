@@ -42,5 +42,6 @@ Diagram text (frontmatter and `%%{init}%%` directives) **cannot** modify securit
 - `limits` (`maxSourceLength`, `maxEdges`, `maxNodes`, `maxDepth`, `maxOutputLength`, `maxLayoutWork`)
 - `cdnBase`, `startOnLoad`, `suppressErrorRendering`
 - `deterministic`, `measurer`, `idPrefix`, `output`
+- v12's top-level `maxTextSize` and `maxEdges`
 
 See **[Configuration Reference](./schema-docs/config.md)** for every option and default.

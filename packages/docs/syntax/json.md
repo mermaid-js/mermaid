@@ -47,7 +47,7 @@ class retry accent
 
 ## YAML Diagram (`yaml`)
 
-Start with `yaml` on its own line, place any optional Mermaid statements (`direction`, `classDef`, `class`, `style`, folds) **before** the YAML body, and write standard YAML (`#` comments are supported inside the YAML body):
+Start with `yaml` on its own line, place any optional Mermaid statements (`direction`, `classDef`, `class`, `style`, folds) **before** the YAML body, and write standard YAML (`#` comments are supported inside the YAML body). Tags (`!!str`, `!custom`) and complex `?` mapping keys are not supported and report a syntax error:
 
 ```mermaid-example
 yaml

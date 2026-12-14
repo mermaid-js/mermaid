@@ -111,7 +111,7 @@ const render = () => {
         failed.value[side] = false;
       },
       () => {
-        failed.value[side] = true;
+        failed.value[side] = !panes.value[side]?.loadFailed;
       }
     );
   }

@@ -37,6 +37,7 @@ mermaid <id>["Optional Title"] {
 - **`["Optional Title"]`**: Displayed in a header strip at the top of the frame.
 - **Inner diagram body**: Any valid Mermaid diagram (including its own YAML frontmatter or `config:`), indented however you prefer. Shared leading indentation is stripped automatically before parsing.
 - **Nesting**: Flowcharts and state diagrams can nest blocks up to **4 levels deep**.
+- **Braces in the body**: a line that starts with `}` closes the block unless an earlier line of the body ended in `{`. In an embedded `json` body, end the line after each `{`, so its `}` is matched.
 
 ---
 

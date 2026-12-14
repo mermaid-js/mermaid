@@ -41,7 +41,7 @@ const renders = ref({ v12: 0, v13: 0 });
 
 let v12Busy = false;
 let v12Stale = false;
-let v13Rendered = false;
+let v13First: ReturnType<InstanceType<typeof V13Pane>['request']> | undefined;
 
 const isDarkColour = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -93,15 +93,22 @@ const renderV12 = async () => {
 const updateV13 = async () => {
   const { background } = colours.value;
   try {
-    const reply = v13Rendered
-      ? await v13.value!.request('vars', { vars: cssVariables(), background })
-      : await v13.value!.request('render', {
-          source: SOURCE,
-          background,
-          vars: cssVariables(),
-          config: { theme: 'base' },
-        });
-    v13Rendered = true;
+    if (!v13First) {
+      v13First = v13.value!.request('render', {
+        source: SOURCE,
+        background,
+        vars: cssVariables(),
+        config: { theme: 'base' },
+      });
+      const reply = await v13First.catch((error: unknown) => {
+        v13First = undefined;
+        throw error;
+      });
+      renders.value.v13 = reply.renders ?? renders.value.v13;
+      return;
+    }
+    await v13First;
+    const reply = await v13.value!.request('vars', { vars: cssVariables(), background });
     renders.value.v13 = reply.renders ?? renders.value.v13;
   } catch {
     // The pane shows the error.

@@ -19,6 +19,11 @@ describe('loadConfigReferenceData', () => {
     expect(globalThemeVars).toHaveLength(0);
   });
 
+  it('samples a short enum with one of its members', () => {
+    const charset = data.items.find((i) => i.path === 'ascii.charset');
+    expect(charset?.type).toContain(charset?.sampleValue);
+  });
+
   it('excludes private unpublished plugin fragments such as layout-tala', () => {
     expect(data.items.some((i) => i.path.startsWith('tala.'))).toBe(false);
     expect(data.items.some((i) => i.pluginPackage === '@mermaid-js/layout-tala')).toBe(false);

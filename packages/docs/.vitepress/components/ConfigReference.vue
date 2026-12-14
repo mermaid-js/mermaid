@@ -9,6 +9,11 @@ type CopyFormat = 'yaml' | 'js';
 
 const query = ref('');
 const selectedScope = ref<string>('global');
+const scopePicked = ref(false);
+function pickScope(scope: string) {
+  selectedScope.value = scope;
+  scopePicked.value = true;
+}
 const showDeprecated = ref(false);
 const showAllDiagrams = ref(false);
 const copyFormat = ref<CopyFormat>('yaml');
@@ -84,7 +89,9 @@ const totalCount = computed(() =>
 // When the user types in the search box, search across ALL scopes if they haven't picked a specific one,
 // or filter within the active scope with a 1-click "Search all scopes" prompt.
 const effectiveScope = computed(() =>
-  query.value.trim().length > 0 && selectedScope.value === 'global' ? 'all' : selectedScope.value
+  query.value.trim().length > 0 && !scopePicked.value && selectedScope.value === 'global'
+    ? 'all'
+    : selectedScope.value
 );
 
 const filteredItems = computed(() => {
@@ -133,25 +140,17 @@ function buildSnippet(item: ConfigItem): string {
   const val = item.sampleValue;
   const useJs = copyFormat.value === 'js' || item.integratorOnly;
 
+  const pad = (depth: number) => '  '.repeat(depth + 1);
+
   if (useJs) {
-    if (parts.length === 1) {
-      return `mermaid.initialize({\n  ${parts[0]}: ${val},\n});`;
-    }
-    if (parts.length === 2) {
-      const k0 = parts[0]!.includes('-') ? `'${parts[0]}'` : parts[0];
-      return `mermaid.initialize({\n  ${k0}: {\n    ${parts[1]}: ${val},\n  },\n});`;
-    }
-    return `mermaid.initialize({ /* ${item.path}: ${val} */ });`;
+    const keys = parts.map((p) => (p.includes('-') ? `'${p}'` : p));
+    const open = keys.map((k, i) => `${pad(i)}${k}: ${i === keys.length - 1 ? `${val},` : '{'}`);
+    const close = keys.slice(0, -1).map((_, i) => `${pad(keys.length - 2 - i)}},`);
+    return ['mermaid.initialize({', ...open, ...close, '});'].join('\n');
   }
 
-  // YAML frontmatter
-  if (parts.length === 1) {
-    return `---\nconfig:\n  ${parts[0]}: ${val}\n---`;
-  }
-  if (parts.length === 2) {
-    return `---\nconfig:\n  ${parts[0]}:\n    ${parts[1]}: ${val}\n---`;
-  }
-  return `---\nconfig:\n  # ${item.path}: ${val}\n---`;
+  const lines = parts.map((p, i) => `${pad(i)}${p}:${i === parts.length - 1 ? ` ${val}` : ''}`);
+  return ['---', 'config:', ...lines, '---'].join('\n');
 }
 
 function copyLabelFor(item: ConfigItem): string {
@@ -224,7 +223,7 @@ async function copyItem(item: ConfigItem) {
             type="button"
             class="cr-pill"
             :class="{ active: effectiveScope === 'all' }"
-            @click="selectedScope = 'all'"
+            @click="pickScope('all')"
           >
             All <span class="cr-count">{{ totalCount }}</span>
           </button>
@@ -234,7 +233,7 @@ async function copyItem(item: ConfigItem) {
             type="button"
             class="cr-pill"
             :class="{ active: effectiveScope === s.id }"
-            @click="selectedScope = s.id"
+            @click="pickScope(s.id)"
           >
             {{ s.label }} <span class="cr-count">{{ countForScope(s) }}</span>
           </button>
@@ -249,7 +248,7 @@ async function copyItem(item: ConfigItem) {
             type="button"
             class="cr-pill cr-pill-sm"
             :class="{ active: effectiveScope === s.id }"
-            @click="selectedScope = s.id"
+            @click="pickScope(s.id)"
           >
             {{ s.label }} <span class="cr-count">{{ countForScope(s) }}</span>
           </button>
@@ -278,7 +277,7 @@ async function copyItem(item: ConfigItem) {
           v-if="query.trim() && effectiveScope !== 'all'"
           type="button"
           class="cr-more-btn"
-          @click="selectedScope = 'all'"
+          @click="pickScope('all')"
         >
           Search across all scopes →
         </button>
@@ -292,7 +291,7 @@ async function copyItem(item: ConfigItem) {
         <template v-if="query.trim()">for <code>{{ query.trim() }}</code></template>.
       </p>
       <div class="cr-empty-actions">
-        <button v-if="effectiveScope !== 'all'" type="button" class="cr-pill" @click="selectedScope = 'all'">
+        <button v-if="effectiveScope !== 'all'" type="button" class="cr-pill" @click="pickScope('all')">
           Search all scopes
         </button>
         <button v-if="!showDeprecated" type="button" class="cr-pill" @click="showDeprecated = true">

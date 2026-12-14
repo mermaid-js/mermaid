@@ -188,7 +188,10 @@ const GLOBAL_PRIORITY = [
   'ascii.padding',
 ];
 
-function extractType(root: RootSchema, node: SchemaNode): { type: string; enumValues?: string[] } {
+function extractType(
+  root: RootSchema,
+  node: SchemaNode
+): { type: string; enumValues?: string[]; choices?: string[] } {
   const target =
     node.$ref && !defName(node.$ref) ? { ...resolveRef(root, node.$ref), ...node } : node;
   if (target.enum && target.enum.length > 0) {
@@ -196,6 +199,7 @@ function extractType(root: RootSchema, node: SchemaNode): { type: string; enumVa
     return {
       type: enumValues.length <= 3 ? enumValues.join(' | ') : 'enum',
       enumValues: enumValues.length > 3 ? enumValues : undefined,
+      choices: enumValues,
     };
   }
   const oneOf = getOneOf(target);
@@ -456,7 +460,7 @@ export function loadConfigReferenceData(): ConfigReferenceData {
           scope = 'global';
         }
 
-        const { type, enumValues } = extractType(schemaRoot, child as SchemaNode);
+        const { type, enumValues, choices } = extractType(schemaRoot, child as SchemaNode);
         const rawDesc = target.description ?? fallback?.description ?? '';
         const { summary, details } = cleanDescription(rawDesc, path);
         const active = ann.status === 'honoured';
@@ -471,7 +475,7 @@ export function loadConfigReferenceData(): ConfigReferenceData {
           type,
           ...(enumValues ? { enumValues } : {}),
           ...(target.default !== undefined ? { defaultValue: JSON.stringify(target.default) } : {}),
-          sampleValue: sampleFor(type, target.default, enumValues),
+          sampleValue: sampleFor(type, target.default, choices ?? enumValues),
           active,
           status: ann.status,
           summary,
