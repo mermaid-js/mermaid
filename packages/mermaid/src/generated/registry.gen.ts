@@ -21,6 +21,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'architecture',
     pattern: /^\s*architecture/,
     load: () => import('@mermaid-js/diagram-architecture').then((m) => m.architecture),
+    loadAscii: () => import('@mermaid-js/diagram-architecture/ascii').then((m) => m.ascii),
   },
   {
     type: 'agentflow',
@@ -65,6 +66,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'gantt',
     pattern: /^\s*gantt/,
     load: () => import('@mermaid-js/diagram-gantt').then((m) => m.gantt),
+    loadAscii: () => import('@mermaid-js/diagram-gantt/ascii').then((m) => m.ascii),
   },
   {
     type: 'info',
@@ -149,6 +151,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'xychart',
     pattern: /^\s*xychart(-beta)?/,
     load: () => import('@mermaid-js/diagram-xychart').then((m) => m.xychart),
+    loadAscii: () => import('@mermaid-js/diagram-xychart/ascii').then((m) => m.ascii),
   },
   {
     type: 'block',

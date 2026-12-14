@@ -10,14 +10,14 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | --- | --- | --- | --- |
 | `flowchart-elk` | `@mermaid-js/diagram-flowchart` | yes | yes |
 | `mindmap` | `@mermaid-js/diagram-mindmap` | yes | yes |
-| `architecture` | `@mermaid-js/diagram-architecture` | yes | no |
+| `architecture` | `@mermaid-js/diagram-architecture` | yes | yes |
 | `agentflow` | `@mermaid-js/diagram-agentflow` | yes | yes |
 | `c4beta` | `@mermaid-js/diagram-c4` | yes | yes |
 | `c4` | `@mermaid-js/diagram-c4` | yes | yes |
 | `kanban` | `@mermaid-js/diagram-kanban` | yes | yes |
 | `classDiagram` | `@mermaid-js/diagram-class` | yes | yes |
 | `er` | `@mermaid-js/diagram-er` | yes | yes |
-| `gantt` | `@mermaid-js/diagram-gantt` | yes | no |
+| `gantt` | `@mermaid-js/diagram-gantt` | yes | yes |
 | `info` | `@mermaid-js/diagram-info` | yes | yes |
 | `pie` | `@mermaid-js/diagram-pie` | yes | yes |
 | `requirement` | `@mermaid-js/diagram-requirement` | yes | yes |
@@ -31,7 +31,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `quadrantChart` | `@mermaid-js/diagram-quadrant` | yes | no |
 | `sankey` | `@mermaid-js/diagram-sankey` | yes | yes |
 | `packet` | `@mermaid-js/diagram-packet` | yes | yes |
-| `xychart` | `@mermaid-js/diagram-xychart` | yes | no |
+| `xychart` | `@mermaid-js/diagram-xychart` | yes | yes |
 | `block` | `@mermaid-js/diagram-block` | yes | yes |
 | `eventmodeling` | `@mermaid-js/diagram-eventmodeling` | yes | no |
 | `treeView` | `@mermaid-js/diagram-treeview` | yes | yes |

@@ -34,6 +34,7 @@ grammars:
 # languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
 languageBundle:
   renderer:
+    - ascii.ts
     - render/
     - layout/
     - theme/
@@ -49,5 +50,5 @@ languageBundle:
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The XY chart plugin (SVG; `xychart`, `xychart-beta`).'
+  summary: 'The XY chart plugin (SVG, and text output from `/ascii`; `xychart`, `xychart-beta`).'
   install: 'with `mermaid/slim`'
