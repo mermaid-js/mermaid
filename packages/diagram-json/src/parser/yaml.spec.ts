@@ -812,5 +812,14 @@ describe('YAML anchors and aliases in parseYamlDiagram (#1632, D870)', () => {
         { key: '\u00a0c', value: { type: 'string', value: '\u00a0' } },
       ],
     });
+
+    const scalarAnchor = parseYamlDiagram('yaml\n&x \u00a0\n');
+    expect(scalarAnchor.diagnostics).toEqual([]);
+    expect(scalarAnchor.model.root).toMatchObject({ type: 'string', value: '\u00a0' });
+
+    const invalidBlockAnchor = parseYamlDiagram('yaml\n&x \u00a0\na: 1\n');
+    expect(invalidBlockAnchor.diagnostics.map((d) => d.message)).toContain(
+      'Invalid YAML: bad indentation of a mapping entry.'
+    );
   });
 });
