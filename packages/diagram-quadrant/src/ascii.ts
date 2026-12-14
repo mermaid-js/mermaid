@@ -57,6 +57,29 @@ function droppedStyle(item: Occupant, model: QuadrantModel, ctx: TextRenderConte
   );
 }
 
+function drawKey(
+  grid: ChartGrid,
+  group: Cell,
+  at: { start: number; y: number },
+  model: QuadrantModel,
+  ctx: TextRenderContext,
+  dropped: string[]
+): void {
+  const { start, y } = at;
+  let col = start;
+  for (const item of group.occupants) {
+    if (item !== group.occupants[0]) {
+      grid.write(col, y, ' / ', 'label');
+      col += 3;
+    }
+    const name = `${label(item.point.text, ctx)} (${item.source.x}, ${item.source.y})`;
+    const color = item.point.fill ?? chartColor(ctx, 'quadrantPointFill');
+    grid.write(col, y, name, 'label', item.index, color ? { foreground: color } : undefined);
+    col += cellWidth(name);
+    if (droppedStyle(item, model, ctx)) dropped.push(item.point.ast);
+  }
+}
+
 function pointGroups(
   grid: ChartGrid,
   model: QuadrantModel,
@@ -66,7 +89,7 @@ function pointGroups(
   ctx: TextRenderContext
 ): void {
   let y = firstRow;
-  const dropped = [];
+  const dropped: string[] = [];
   let key = 0;
   for (const group of groups(model, layout, f)) {
     const marker = String(++key);
@@ -81,18 +104,7 @@ function pointGroups(
       ink ? { foreground: ink } : undefined
     );
     grid.write(0, y, marker, 'series', first.index);
-    let col = marker.length + 2;
-    for (const item of group.occupants) {
-      if (item !== first) {
-        grid.write(col, y, ' / ', 'label');
-        col += 3;
-      }
-      const name = `${label(item.point.text, ctx)} (${item.source.x}, ${item.source.y})`;
-      const color = item.point.fill ?? chartColor(ctx, 'quadrantPointFill');
-      grid.write(col, y, name, 'label', item.index, color ? { foreground: color } : undefined);
-      col += cellWidth(name);
-      if (droppedStyle(item, model, ctx)) dropped.push(item.point.ast);
-    }
+    drawKey(grid, group, { start: marker.length + 2, y }, model, ctx, dropped);
     y++;
   }
   if (dropped.length) ctx.warn(asciiDropped('style', dropped, 'point radius, stroke or color'));
@@ -159,12 +171,22 @@ function drawNames(
     }
     const background = chartColor(ctx, `quadrant${q.quadrant}Fill`);
     const foreground = chartColor(ctx, `quadrant${q.quadrant}TextFill`);
-    if (ctx.styleCells && background)
-      for (let r = top; r < top + 5; r++)
-        ctx.styleCells(x, r, f.halfWidth, { role: 'fill', style: { background } });
+    fillQuadrant(ctx, x, top, f.halfWidth, background);
     grid.write(x, top, name, 'label', undefined, {
       ...(foreground && { foreground }),
       ...(background && { background }),
     });
   }
+}
+
+function fillQuadrant(
+  ctx: TextRenderContext,
+  x: number,
+  top: number,
+  width: number,
+  background: string | undefined
+): void {
+  if (!background || !ctx.styleCells) return;
+  for (let y = top; y < top + 5; y++)
+    ctx.styleCells(x, y, width, { role: 'fill', style: { background } });
 }
