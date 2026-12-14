@@ -9,7 +9,7 @@ export interface TickKey {
   prefix: string;
   value: ChartLabel;
 }
-interface Axis {
+export interface Axis {
   cells: number;
   at(value: string | number): number;
   ticks: { at: number; label: ChartLabel }[];

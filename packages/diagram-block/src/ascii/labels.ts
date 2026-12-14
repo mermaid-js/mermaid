@@ -3,7 +3,7 @@ import type { CheckedStyle } from '@mermaid-js/core/svg';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { ownerFor } from '@mermaid-js/shared/ascii/styles';
 
-interface LabelAt {
+export interface LabelAt {
   readonly x: number;
   readonly y: number;
   readonly width: number;

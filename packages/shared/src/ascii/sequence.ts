@@ -11,7 +11,7 @@ import {
 import type { Point } from '@mermaid-js/core/layout';
 import { dirOf, drawLineCells } from './diagram.ts';
 
-type Cell = Readonly<Point>;
+export type Cell = Readonly<Point>;
 
 export const openHead = (d: Dir): string => (d === LEFT ? '(' : ')');
 

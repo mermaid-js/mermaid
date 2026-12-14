@@ -74,3 +74,21 @@ it.each(['TB', 'BT'] as const)(
     expect(r.styledRows.flat().some((run) => run.role === 'series' && run.series === 1)).toBe(true);
   }
 );
+
+it('retains explicit branch and key colors in styled history', async () => {
+  const src = readFileSync(
+    new URL('../../../../e2e/diagrams/git/baseline/config/palette-override.mmd', import.meta.url),
+    'utf8'
+  );
+  const out = await createMermaid().render('history', src, { format: 'ascii', styled: true });
+  const runs = out.styledRows.flat();
+  expect(
+    runs.filter((r) => r.role === 'series' && r.series === 1).map((r) => r.style?.foreground)
+  ).toContain('#00aa00');
+  expect(runs.filter((r) => r.text.includes('develop')).map((r) => r.style?.foreground)).toContain(
+    '#ffffff'
+  );
+  expect(runs.filter((r) => r.role === 'label').map((r) => r.style?.foreground)).toContain(
+    '#0000ff'
+  );
+});

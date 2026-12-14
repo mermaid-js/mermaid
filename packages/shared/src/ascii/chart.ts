@@ -5,7 +5,7 @@ import { asciiDropped } from './diagram.ts';
 import { drawLabelLine, runCellWidths } from './labels.ts';
 import { parseColor } from '@mermaid-js/core/theme';
 
-type RunStyle = StyledTextRun['style'];
+export type RunStyle = StyledTextRun['style'];
 
 /** A chart label flattened into one row, with the original runs for cell ownership. */
 export interface ChartLabel {

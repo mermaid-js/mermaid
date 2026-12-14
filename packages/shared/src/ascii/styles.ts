@@ -96,7 +96,7 @@ export function labelOwnership(
 }
 
 export type StyleCells = NonNullable<TextRenderContext['styleCells']>;
-interface Run {
+export interface Run {
   text: string;
   style: number;
 }

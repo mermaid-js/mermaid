@@ -1,3 +1,4 @@
+import { gitOwners, own, type GitOwners } from './ascii/colours.ts';
 import { decodeEntities } from '@mermaid-js/core/text';
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, Canvas, cellWidth, drawText } from '@mermaid-js/core/ascii';
@@ -59,18 +60,17 @@ function relationLabel(commit: GitCommit): string {
   return '';
 }
 
-function legend(canvas: Canvas, model: GitModel, layout: GitLayout): void {
+function legend(canvas: Canvas, model: GitModel, layout: GitLayout, owner?: GitOwners): void {
   let y = canvas.rows + 1;
   if (model.direction !== 'LR')
     for (const [i, lane] of layout.lanes.entries()) {
-      if (canvas.ownership) canvas.ownership.owner = { role: 'axis', series: i };
+      own(canvas, owner, 'axis', i);
       const name = decodeEntities(lane.branch);
       drawText(canvas, 0, y, 'Lane ' + String(i + 1) + '  ' + name);
       y += name.split('\n').length;
     }
   for (const [i, commit] of model.commits.entries()) {
-    if (canvas.ownership)
-      canvas.ownership.owner = { role: 'label', series: layout.commits[i]!.lane };
+    own(canvas, owner, 'label', layout.commits[i]!.lane);
     const detail = relationLabel(commit);
     const label =
       String(i + 1) +
@@ -108,10 +108,11 @@ export function ascii(model: GitModel, layout: GitLayout, ctx: TextRenderContext
       ? { x: nameWidth + 1 + t, y: 2 + l }
       : { x: digits + 2 + l, y: 2 + (model.direction === 'BT' ? timeEnd + 2 - t : t) };
   const canvas = new Canvas(0, 0, ctx.styleCells);
-  routes(model, layout, project, time, laneRows).draw(canvas, glyphs);
+  const owner = ctx.styleCells && gitOwners(ctx);
+  routes(model, layout, project, time, laneRows).draw(canvas, glyphs, owner);
   for (const [i, lane] of layout.lanes.entries()) {
     const origin = project(0, laneRows[i]!);
-    if (canvas.ownership) canvas.ownership.owner = { role: 'axis', series: i };
+    own(canvas, owner, 'axis', i);
     if (lr) drawText(canvas, 0, origin.y, decodeEntities(lane.branch));
     else drawText(canvas, origin.x, 0, String(i + 1));
   }
@@ -120,9 +121,9 @@ export function ascii(model: GitModel, layout: GitLayout, ctx: TextRenderContext
     const at = project(time(i), laneRows[lane]!);
     if (canvas.ownership) canvas.ownership.owner = { role: 'label' };
     drawText(canvas, lr ? at.x : 0, lr ? 0 : at.y, String(i + 1));
-    if (canvas.ownership) canvas.ownership.owner = { role: 'series', series: lane };
+    own(canvas, owner, 'series', lane);
     canvas.set(at.x, at.y, symbol(commit, glyphs.name === 'unicode'));
   }
-  legend(canvas, model, layout);
+  legend(canvas, model, layout, owner);
   return finish(canvas, model.title, asciiOptions(ctx.config).maxWidth, ctx);
 }

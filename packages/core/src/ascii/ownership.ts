@@ -1,7 +1,7 @@
 import type { StyledTextRun, TextRenderContext } from '../pipeline/types.ts';
 
 export type CellOwner = Omit<StyledTextRun, 'text'>;
-type Mark = NonNullable<TextRenderContext['styleCells']>;
+export type Mark = NonNullable<TextRenderContext['styleCells']>;
 
 /** Holds draw-order spans until title placement and margin trimming fix the final origin. */
 export class CanvasOwnership {

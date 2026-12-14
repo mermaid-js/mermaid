@@ -5,9 +5,9 @@ import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
 
 export { runCellWidths };
 
-type Owner = Omit<StyledTextRun, 'text'>;
+export type Owner = Omit<StyledTextRun, 'text'>;
 
-interface LabelPaint {
+export interface LabelPaint {
   mark?: TextRenderContext['styleCells'];
   series?: number | undefined;
   style?: StyledTextRun['style'];
