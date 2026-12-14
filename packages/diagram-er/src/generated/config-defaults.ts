@@ -5,7 +5,7 @@ import type { ErDiagramConfig } from '@mermaid-js/core/config';
 /** Defaults of the `er` config section. */
 export const erConfigDefaults: ErDiagramConfig = {
   "useMaxWidth": true,
-  "theme": "redux-color",
+  "theme": "default",
   "titleTopMargin": 25,
   "diagramPadding": 20,
   "layoutDirection": "TB",

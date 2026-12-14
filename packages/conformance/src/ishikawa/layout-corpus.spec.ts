@@ -21,7 +21,7 @@ import { ishikawaGateCorpus } from './corpus.ts';
  * on a second run (R-ARCH-6). Label overlaps are reported, not asserted: v12's geometry allows
  * them (spec #519 §Testing).
  */
-const THEMES = ['default', 'neo', 'redux-dark'];
+const THEMES = ['classic', 'neo', 'redux-dark'];
 const CONFIGS: readonly Record<string, unknown>[] = [
   {},
   { diagramPadding: 0 },

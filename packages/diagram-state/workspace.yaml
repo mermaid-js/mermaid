@@ -50,3 +50,8 @@ languageBundle:
 release:
   summary: 'The state diagram plugin (SVG; `stateDiagram` and `stateDiagram-v2`).'
   install: 'with `mermaid/slim`'
+
+# theme: what the theme specs need from this package (tools/gen-config/src/theme-packages.ts).
+theme:
+  # D909: only the `indigo` family sets an embedded diagram's frame fill; the renderer draws the state's fill where a theme gives none.
+  someThemes: ['stateEmbedFrameBkg']

@@ -185,7 +185,7 @@ describe('layered over parser-produced class graphs', () => {
   });
 
   it('lays out every corpus graph validly, nested and flat, and records crossings', async () => {
-    const theme = createTheme(await loadTheme('default'), { diagram: DIAGRAM_TABLES.class });
+    const theme = createTheme(await loadTheme('classic'), { diagram: DIAGRAM_TABLES.class });
     const geometries = await allMarkers();
     const crossings: Record<string, number> = {};
     let laid = 0;
@@ -224,7 +224,7 @@ describe('layered over parser-produced class graphs', () => {
   });
 
   it('lays out generated graphs with fans of multiplicities, lollipops, notes and namespaces', async () => {
-    const theme = createTheme(await loadTheme('default'), { diagram: DIAGRAM_TABLES.class });
+    const theme = createTheme(await loadTheme('classic'), { diagram: DIAGRAM_TABLES.class });
     const geometries = await allMarkers();
     // Deterministic generator (mulberry32).
     let seed = 155;

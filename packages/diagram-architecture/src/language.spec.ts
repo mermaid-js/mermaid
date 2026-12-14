@@ -16,6 +16,8 @@ describe('architecture language facet', () => {
     'services',
     'architectures',
     'architecture-betax',
+    // The header only as the first word of the text: an id after it, as in v12 (D902).
+    'architecture',
     'rows',
     'inx',
     'l',
@@ -36,7 +38,6 @@ describe('architecture language facet', () => {
     ['L', 'side'],
     ['T1', 'side'],
     ['service', 'keyword'],
-    ['architecture', 'keyword'],
     ['architecture-beta', 'keyword'],
     ['in', 'keyword'],
     ['web-', 'not an id'],

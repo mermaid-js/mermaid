@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/plugin-hand-drawn",
-  "version": "13.0.0-beta.5",
+  "version": "13.0.0-beta.6",
   "description": "The hand-drawn look for Mermaid v13: node, group and edge outlines sketched by roughjs's DOM-free generator, with a fixed seed (D300, D304).",
   "type": "module",
   "license": "MIT",
@@ -21,7 +21,19 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./loader": {
+      "mermaid-source": "./src/loader.ts",
+      "types": "./dist/loader.d.ts",
+      "default": "./dist/loader.js"
+    },
     "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "loader": [
+        "./dist/loader.d.ts"
+      ]
+    }
   },
   "files": [
     "dist",

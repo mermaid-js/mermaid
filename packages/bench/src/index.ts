@@ -22,12 +22,26 @@ export type { Bundle, BundleOptions } from './build.ts';
 export { detectPipeline } from './pipeline.ts';
 export {
   FLOWCHART_ENTRY,
+  MAX_SIZE_BUDGET_FILE,
   SIZE_BUDGET_FILE,
   checkBudget,
   chunkOf,
   closureSize,
   flowchartClosureSize,
+  measureMaxSize,
   measureStaticClosure,
+  readMaxSizeBudget,
   readSizeBudget,
 } from './size-budget.ts';
-export type { Budget, BudgetCheck, ClosureSize, SizeBudget } from './size-budget.ts';
+export type { Budget, BudgetCheck, ClosureSize, MaxSizeBudget, SizeBudget } from './size-budget.ts';
+export {
+  LAYOUT_GRID_ENTRY,
+  MAX_PLUGIN_AND_LAYOUT_ENGINES,
+  MERMAID_BASE_ENTRY,
+  measureLayoutGridSize,
+  measureMermaidBaseSize,
+  measureStandaloneLayout,
+  measureTierSizes,
+  staticClosureInputs,
+} from './tier-sizes.ts';
+export type { LayoutPackageSize, StandalonePackageSize, TierSizes } from './tier-sizes.ts';

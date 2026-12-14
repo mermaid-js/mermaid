@@ -44,6 +44,7 @@ export { C4_ELEMENT_KINDS, parentAlias } from './model.ts';
 export { layoutC4, type C4LayoutContext } from './layout/index.ts';
 export type * from './layout/types.ts';
 export { C4_CONFIG_DEFAULTS } from './config.ts';
+export { paletteVariable } from './render/paint.ts';
 export {
   C4_BOUNDARY_CYCLE,
   C4_COLOR_INVALID,

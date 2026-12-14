@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { checkUrl, streamWriter } from './index.ts';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  checkUrl,
+  streamWriter,
+  translate,
+  treeWriter,
+  type LabelLink,
+  type SvgWriter,
+} from './index.ts';
+import type { LabelBoxSpan } from './writer.ts';
 
 describe('SvgWriter (streaming)', () => {
   it('writes nested elements, leaves and text in call order', () => {
@@ -170,4 +178,468 @@ describe('SvgWriter label', () => {
       '<a href="https://example.com" target="_blank" rel="noopener noreferrer"/>'
     );
   });
+});
+
+describe('SvgWriter inline label links', () => {
+  const url = (href: string) => checkUrl(href, { securityLevel: 'strict' })!;
+
+  it('bails out of the single-span fast path for a linked span', () => {
+    const w = streamWriter();
+    w.label(
+      {
+        lines: [[{ text: 'docs', link: { href: url('https://example.com'), target: '_blank' } }]],
+        lineHeight: 10,
+        height: 10,
+        baseline: 8,
+      },
+      50,
+      20
+    );
+    expect(w.finish()).toBe(
+      '<text text-anchor="middle" xml:space="preserve">' +
+        '<a href="https://example.com" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
+        '<tspan x="50" y="23">docs</tspan>' +
+        '</a></text>'
+    );
+  });
+
+  it('emits <title> first when link.title is non-empty and omits it when empty', () => {
+    const w = streamWriter();
+    w.label(
+      {
+        lines: [
+          [
+            {
+              text: 'tip',
+              link: { href: url('https://example.com'), target: '_self', title: 'Go <now> & see' },
+            },
+            { text: ' ' },
+            {
+              text: 'empty',
+              link: { href: url('https://example.org'), title: '' },
+            },
+          ],
+        ],
+        lineHeight: 10,
+        height: 10,
+        baseline: 8,
+      },
+      50,
+      20
+    );
+    expect(w.finish()).toBe(
+      '<text text-anchor="middle" xml:space="preserve">' +
+        '<a href="https://example.com" target="_self" text-decoration="underline" cursor="pointer">' +
+        '<title>Go &lt;now&gt; &amp; see</title>' +
+        '<tspan x="50" y="23">tip</tspan>' +
+        '</a>' +
+        '<tspan> </tspan>' +
+        '<a href="https://example.org" text-decoration="underline" cursor="pointer">' +
+        '<tspan>empty</tspan>' +
+        '</a></text>'
+    );
+  });
+
+  it('groups consecutive spans with the same link inside one <a> and splits different links', () => {
+    const shared: LabelLink = { href: url('https://example.com'), target: '_blank', title: 'Docs' };
+    const equalCopy: LabelLink = {
+      href: url('https://example.com'),
+      target: '_blank',
+      title: 'Docs',
+    };
+    const other: LabelLink = { href: url('https://other.example'), target: '_self' };
+    const w = streamWriter();
+    w.label(
+      {
+        lines: [
+          [
+            { text: 'See ' },
+            { text: 'bold', bold: true, link: shared },
+            { text: ' and ', link: shared },
+            { text: 'it', italic: true, link: equalCopy },
+            { text: ' or ', link: other },
+            { text: 'end' },
+          ],
+          [{ text: 'next', link: shared }],
+        ],
+        lineHeight: 10,
+        height: 20,
+        baseline: 8,
+      },
+      50,
+      20
+    );
+    expect(w.finish()).toBe(
+      '<text text-anchor="middle" xml:space="preserve">' +
+        '<tspan x="50" y="18">See </tspan>' +
+        '<a href="https://example.com" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
+        '<title>Docs</title>' +
+        '<tspan font-weight="bold">bold</tspan><tspan> and </tspan><tspan font-style="italic">it</tspan>' +
+        '</a>' +
+        '<a href="https://other.example" target="_self" text-decoration="underline" cursor="pointer">' +
+        '<tspan> or </tspan>' +
+        '</a>' +
+        '<tspan>end</tspan>' +
+        '<a href="https://example.com" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
+        '<title>Docs</title>' +
+        '<tspan x="50" y="28">next</tspan>' +
+        '</a></text>'
+    );
+  });
+
+  it('wraps linked inline boxes in <a> inside <g> and repositions text after a box', () => {
+    const link: LabelLink = { href: url('https://example.com'), target: '_blank', title: 'Logo' };
+    const boxSpan: LabelBoxSpan = {
+      kind: 'box',
+      text: '![logo](x)',
+      width: 20,
+      height: 16,
+      baseline: 12,
+      node: { tag: 'rect', attrs: { width: 20, height: 16 } },
+      link,
+    };
+    const w = streamWriter();
+    w.label(
+      {
+        lines: [
+          [
+            { text: 'pre ', width: 20, link },
+            boxSpan,
+            { text: ' post', width: 20, link },
+            { text: '!', width: 10, link },
+          ],
+        ],
+        lineHeight: 20,
+        height: 20,
+        baseline: 14,
+      },
+      50,
+      20
+    );
+    expect(w.finish()).toBe(
+      '<text text-anchor="start" xml:space="preserve">' +
+        '<a href="https://example.com" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
+        '<title>Logo</title>' +
+        '<tspan x="15" y="24">pre </tspan>' +
+        '</a>' +
+        '<a href="https://example.com" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
+        '<title>Logo</title>' +
+        '<tspan x="55" y="24"> post</tspan><tspan>!</tspan>' +
+        '</a></text>' +
+        '<g transform="translate(35,12)">' +
+        '<a href="https://example.com" target="_blank" cursor="pointer" rel="noopener noreferrer">' +
+        '<title>Logo</title>' +
+        '<rect width="20" height="16"/>' +
+        '</a></g>'
+    );
+  });
+
+  it.each([
+    ['stream', () => streamWriter()],
+    ['tree', () => treeWriter()],
+  ] as const)(
+    'flattens inline links inside an enclosing <a> and restores depth on close (%s)',
+    (_name, makeWriter) => {
+      const outer = url('https://outer.example');
+      const inner: LabelLink = { href: url('https://inner.example'), target: '_blank' };
+      const boxSpan: LabelBoxSpan = {
+        kind: 'box',
+        text: '![x](y)',
+        width: 10,
+        height: 10,
+        baseline: 8,
+        node: { tag: 'rect', attrs: { width: 10, height: 10 } },
+        link: inner,
+      };
+      const onSingle = vi.fn();
+      const onMulti = vi.fn();
+      const onBoxed = vi.fn();
+      const onPlain = vi.fn();
+      const onAfter = vi.fn();
+
+      const w: SvgWriter & { finish(): string } = makeWriter();
+      w.open('a', { href: outer, target: '_self' });
+      w.open('g');
+      // Single-span fast path flattened to plain <text>
+      w.label(
+        {
+          lines: [[{ text: 'one', link: inner }]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onSingle,
+        },
+        0,
+        0
+      );
+      // Multi-span with multiple links calls onNestedLink only once
+      w.label(
+        {
+          lines: [
+            [
+              { text: 'a', bold: true, link: inner },
+              { text: 'b', link: inner },
+            ],
+            [{ text: 'c', link: inner }],
+          ],
+          lineHeight: 10,
+          height: 20,
+          baseline: 8,
+          onNestedLink: onMulti,
+        },
+        0,
+        0
+      );
+      // Boxed label with linked text and linked box calls onNestedLink only once
+      w.label(
+        {
+          lines: [[{ text: 't', width: 10, link: inner }, boxSpan]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onBoxed,
+        },
+        0,
+        0
+      );
+      // Plain label inside <a> does not call onNestedLink
+      w.label(
+        {
+          lines: [[{ text: 'plain' }]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onPlain,
+        },
+        0,
+        0
+      );
+      // Nested <a> depth 2 -> closing inner leaves depth 1 (still flattened)
+      w.open('a', { href: outer });
+      w.close();
+      w.label(
+        {
+          lines: [[{ text: 'still', link: inner }]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onSingle,
+        },
+        0,
+        0
+      );
+      w.close(); // </g>
+      w.close(); // </a>
+
+      // Outside <a> again: link renders normally and onNestedLink is not called
+      w.label(
+        {
+          lines: [[{ text: 'outside', link: inner }]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onAfter,
+        },
+        0,
+        0
+      );
+
+      const out = w.finish();
+      expect(onSingle).toHaveBeenCalledTimes(2);
+      expect(onMulti).toHaveBeenCalledTimes(1);
+      expect(onBoxed).toHaveBeenCalledTimes(1);
+      expect(onPlain).not.toHaveBeenCalled();
+      expect(onAfter).not.toHaveBeenCalled();
+      // Only the trailing outside <a> carries href="https://inner.example"
+      expect((out.match(/href="https:\/\/inner\.example"/g) ?? []).length).toBe(1);
+      expect(out).toContain('<text x="0" y="3" text-anchor="middle">one</text>');
+      expect(out).toContain(
+        '<tspan x="0" y="-2" font-weight="bold">a</tspan><tspan>b</tspan><tspan x="0" y="8">c</tspan>'
+      );
+      expect(out).toContain('<g transform="translate(0,-5)"><rect width="10" height="10"/></g>');
+      expect(out).toContain(
+        '<text text-anchor="middle" xml:space="preserve">' +
+          '<a href="https://inner.example" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
+          '<tspan x="0" y="3">outside</tspan></a></text>'
+      );
+    }
+  );
+
+  it.each([
+    ['stream', () => streamWriter()],
+    ['tree', () => treeWriter()],
+  ] as const)(
+    'flattens <a> inside inline box fragments when linked or inside an enclosing <a>, but keeps standalone (%s)',
+    (_name, makeWriter) => {
+      const outer = url('/outer');
+      const inner = url('/inner');
+      const fragmentWithA = {
+        tag: 'g' as const,
+        children: [
+          {
+            tag: 'a' as const,
+            attrs: { href: inner },
+            children: [{ tag: 'rect' as const, attrs: { width: 10, height: 10 } }],
+          },
+          { tag: 'a' as const, attrs: { href: inner } },
+        ],
+      };
+      const linkedBox: LabelBoxSpan = {
+        kind: 'box',
+        text: '$$x$$',
+        width: 10,
+        height: 10,
+        baseline: 8,
+        node: fragmentWithA,
+        link: { href: outer, target: '_self' },
+      };
+      const plainBox: LabelBoxSpan = {
+        kind: 'box',
+        text: '$$x$$',
+        width: 10,
+        height: 10,
+        baseline: 8,
+        node: fragmentWithA,
+      };
+      const onLinked = vi.fn();
+      const onEnclosing = vi.fn();
+      const onStandalone = vi.fn();
+
+      // 1) <a href="/outer">$$x$$</a> where $$x$$ fragment contains <a href="/inner">
+      const w1: SvgWriter & { finish(): string } = makeWriter();
+      w1.label(
+        {
+          lines: [[linkedBox]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onLinked,
+        },
+        0,
+        0
+      );
+      const out1 = w1.finish();
+      expect(onLinked).toHaveBeenCalledTimes(1);
+      expect(out1).toBe(
+        '<g transform="translate(-5,-5)">' +
+          '<a href="/outer" target="_self" cursor="pointer">' +
+          '<g><rect width="10" height="10"/></g>' +
+          '</a></g>'
+      );
+
+      // 2) Enclosing node <a> with a provider fragment containing <a>
+      const w2: SvgWriter & { finish(): string } = makeWriter();
+      w2.open('a', { href: outer });
+      w2.label(
+        {
+          lines: [[plainBox]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onEnclosing,
+        },
+        0,
+        0
+      );
+      w2.close();
+      const out2 = w2.finish();
+      expect(onEnclosing).toHaveBeenCalledTimes(1);
+      expect(out2).toBe(
+        '<a href="/outer"><g transform="translate(-5,-5)"><g><rect width="10" height="10"/></g></g></a>'
+      );
+
+      // 3) Standalone provider fragment keeps its <a> unchanged
+      const w3: SvgWriter & { finish(): string } = makeWriter();
+      w3.label(
+        {
+          lines: [[plainBox]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onStandalone,
+        },
+        0,
+        0
+      );
+      const out3 = w3.finish();
+      expect(onStandalone).not.toHaveBeenCalled();
+      expect(out3).toBe(
+        '<g transform="translate(-5,-5)">' +
+          '<g><a href="/inner"><rect width="10" height="10"/></a><a href="/inner"/></g>' +
+          '</g>'
+      );
+
+      // 4) Flattening <a> with non-link attrs preserves them on a <g> wrapper with zero nested <a>
+      const transformedBox: LabelBoxSpan = {
+        ...linkedBox,
+        node: {
+          tag: 'g',
+          children: [
+            {
+              tag: 'a',
+              attrs: { href: inner, target: '_blank', transform: translate(10, 0) },
+              children: [{ tag: 'rect', attrs: { width: 10, height: 10 } }],
+            },
+          ],
+        },
+      };
+      const onTransformed = vi.fn();
+      const w4: SvgWriter & { finish(): string } = makeWriter();
+      w4.label(
+        {
+          lines: [[transformedBox]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onTransformed,
+        },
+        0,
+        0
+      );
+      const out4 = w4.finish();
+      expect(onTransformed).toHaveBeenCalledTimes(1);
+      expect(out4).toBe(
+        '<g transform="translate(-5,-5)">' +
+          '<a href="/outer" target="_self" cursor="pointer">' +
+          '<g><g transform="translate(10,0)"><rect width="10" height="10"/></g></g>' +
+          '</a></g>'
+      );
+
+      // 5) Flattening <a> with non-link attrs inside <text> uses <tspan> so SVG still renders text
+      const textBox: LabelBoxSpan = {
+        ...linkedBox,
+        node: {
+          tag: 'text',
+          children: [
+            {
+              tag: 'a',
+              attrs: { href: inner, class: 'tok' },
+              children: [{ tag: 'tspan', children: ['hi'] }],
+            },
+          ],
+        },
+      };
+      const onTextNested = vi.fn();
+      const w5: SvgWriter & { finish(): string } = makeWriter();
+      w5.label(
+        {
+          lines: [[textBox]],
+          lineHeight: 10,
+          height: 10,
+          baseline: 8,
+          onNestedLink: onTextNested,
+        },
+        0,
+        0
+      );
+      const out5 = w5.finish();
+      expect(onTextNested).toHaveBeenCalledTimes(1);
+      expect(out5).toBe(
+        '<g transform="translate(-5,-5)">' +
+          '<a href="/outer" target="_self" cursor="pointer">' +
+          '<text><tspan class="tok"><tspan>hi</tspan></tspan></text>' +
+          '</a></g>'
+      );
+    }
+  );
 });

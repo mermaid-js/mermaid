@@ -94,7 +94,7 @@ test.describe('Per-diagram appearance defaults', () => {
     await renderGraph(
       page,
       testInfo,
-      [`---\nconfig:\n  theme: default\n---\n${listed}`, unlisted],
+      [`---\nconfig:\n  theme: classic\n---\n${listed}`, unlisted],
       { screenshot: false, logLevel: 0, name: 'per-diagram-appearance-frontmatter' }
     );
 

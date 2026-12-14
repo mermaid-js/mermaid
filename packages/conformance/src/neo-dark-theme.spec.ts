@@ -296,6 +296,25 @@ const DARK_WHY = 'D183: derived with the dark rules; v12 never set darkMode';
 
 /** Each difference from v12 neo-dark, with the decision that makes it. */
 const DIFFERENCES: Readonly<Record<string, string>> = {
+  // D909: variables only the default theme's family (`indigo`) sets; neo draws as before.
+  ...Object.fromEntries(
+    Array.from({ length: 12 }, (_, i) => [
+      `pieStroke${i + 1}`,
+      'D909: v12 has no variable; unset here, so each slice keeps pieStrokeColor',
+    ])
+  ),
+  flowchartEmbedFrameBkg:
+    'D909: v12 has no variable; unset here, so an embedded diagram’s frame keeps the node fill',
+  flowchartSymbolColor:
+    'D909: v12 has no variable; unset here, so the solid symbols keep the node border',
+  stateEmbedFrameBkg:
+    'D909: v12 has no variable; unset here, so an embedded diagram’s frame keeps the state fill',
+  pieEmptyStrokeColor:
+    'D909: v12 has no variable; unset here, so an empty pie keeps its outer circle’s colour',
+  stateCompositePalette:
+    'D909: v12 has no variable; on here, as v12 takes each composite’s colour from the palette',
+  xyChartBarStrokeColor:
+    'D909: v12 has no variable; read only at a bar stroke width above 0, which is 0 here',
   xyChartDataLabelColor:
     'D333(b), D749: v12 neo-dark sets no xyChart.dataLabelColor (its DB drew theme-default’s #131300); v13 sets #131300, unless primaryTextColor reads on the first bar colour',
   xyChartDataLabelOutsideColor:
@@ -311,6 +330,8 @@ const DIFFERENCES: Readonly<Record<string, string>> = {
   altBackground: 'D189: #404040; v12 #f0f0f0 hid the #cccccc lines on a nested composite',
   pie5: "D333(a): darkenHsl(secondaryColor, 10%) of the hex colour; v12's #2e3030 is a rounding artefact",
   dropShadow: 'D181: the same blurred shadow, written in the syntax `checkFilter` accepts',
+  embedBkg:
+    'D903: v13 embedded-diagram panel fill, defaulting to background (v12 has no embedded diagrams)',
   // Journey (#327): v12 sets neither; `.face` falls back to #FFF8DC and dots to actorColours.
   faceColor: 'D245: v12 sets no faceColor; v13 gives its `.face` fallback #FFF8DC as the value',
   ...Object.fromEntries(

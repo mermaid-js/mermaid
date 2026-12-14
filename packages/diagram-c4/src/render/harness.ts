@@ -27,7 +27,7 @@ import { C4_BETA_SECTION, C4_PLUGIN_DEFAULTS } from '../test-context.ts';
 
 export type RenderC4Options = Pick<
   TestRenderOptions,
-  'config' | 'idPrefix' | 'outline' | 'measurer'
+  'config' | 'idPrefix' | 'outline' | 'measurer' | 'cssVariables'
 >;
 
 export type RenderedC4 = SourceRender<C4Model, C4Layout, C4Document>;

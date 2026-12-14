@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { FontTable } from '@mermaid-js/core/text';
 import { createMermaid, MermaidError } from './index.ts';
-import type { InitializeConfig } from './api.ts';
+import type { InitializeConfig } from '@mermaid-js/mermaid-base';
 
 const FLOW = 'flowchart LR\n  accTitle: T\n  A[Measurements] --> B[x]\n';
 // The family the diagrams are drawn in: Arial's table without font tables.

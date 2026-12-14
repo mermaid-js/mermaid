@@ -4,7 +4,7 @@ import { radar } from '@mermaid-js/diagram-radar';
 import { wardley } from '@mermaid-js/diagram-wardley';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // Wardley maps are a first-party type (#497): `wardley-beta` goes to
 // `@mermaid-js/diagram-wardley` through the generated registry, after venn and before cynefin as
@@ -223,7 +223,7 @@ describe('a plugin without configSection resolves its config by id, unchanged (#
       },
     };
     const m = createMermaid();
-    await m.registerExternalDiagrams([spy], { lazyLoad: false, replace: true });
+    await m.registerPlugins([spy], { lazyLoad: false, replace: true });
     await m.render('r', '%%{init: {"config": {"width": 800}}}%%\nradar-beta\n  axis A, B, C\n');
     expect(seen?.radar).toMatchObject({ ...radar.configDefaults, width: 800 });
     expect(seen?.['wardley-beta']).toBeUndefined();

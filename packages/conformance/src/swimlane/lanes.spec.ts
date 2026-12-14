@@ -137,8 +137,8 @@ describe('lane body fill (#1217, #1245, #1316, D768)', () => {
   const rectFill = (tree: SvgView, lane: Lane, part: string) =>
     tree.getAttr(tree.children(lane.el).find((k) => classesOf(tree, k).includes(part))!, 'fill');
   const THEMES = [
-    'default',
-    'dark',
+    'classic',
+    'classic-dark',
     'forest',
     'neutral',
     'base',
@@ -276,7 +276,7 @@ describe('lanes follow the engine that laid out, not the layout name', () => {
     const DX = 37;
     const shifted = createMermaid();
     shifted.initialize({ deterministic: true });
-    await shifted.registerExternalDiagrams([
+    await shifted.registerPlugins([
       {
         id: 'shift-groups',
         postLayout(l) {
@@ -317,7 +317,7 @@ describe('lanes follow the engine that laid out, not the layout name', () => {
     expect(r.warnings).toEqual([]);
     expect(lanesOf(parseSvg(r.svg))).toEqual([]);
     // Nothing missing once the engine is in: the part is not asked for.
-    expect(m.renderSync(text).svg).toBe(r.svg);
+    expect(m.renderSync(text, { id: 's' }).svg).toBe(r.svg);
   });
 
   // The part loads under a layout name but is no engine (as `lineHops`): never a `layout`, and

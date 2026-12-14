@@ -21,11 +21,11 @@
   read it either. Box fills come from the `cScale<n>` theme variables in the classic themes,
   otherwise from `mainBkg` or the `borderColorArray` palette (D227, D257).
 - **`cScale<n>`, `cScaleLabel<n>` and `cScaleInv<n>` overrides** recolour a timeline only in the
-  classic themes (`default`, `base`, `dark`, `forest`, `neutral`). They change nothing in the
-  redux themes, the default `redux-color` included, or under `theme: 'auto'` (which is
-  `redux-color` and `dark`); in `neo` and `neo-dark` only `cScaleLabel` counts (box text, and
+  classic themes (`classic`, `classic-dark`, `base`, `forest`, `neutral`). They change nothing
+  in `default` and `dark` (D909), in the redux themes, or under `theme: 'auto'` (which is
+  `default` and `dark`); in `neo` and `neo-dark` only `cScaleLabel` counts (box text, and
   slot 11 for the axis and connectors). This follows v12's redux and neo timeline paint (D227,
-  D257), but v12's default theme was `default`, so a v12 diagram that set them without a `theme`
-  needs `theme: 'default'` to keep its colours. An override the active theme does not read raises
-  one `TIMELINE_PALETTE_IGNORED` warning per render, naming every such key and suggesting
-  `theme: 'default'`; the drawing does not change (D766).
+  D257), but v12's default theme was the one v13 names `classic`, so a v12 diagram that set them
+  without a `theme` needs `theme: 'classic'` to keep its colours. An override the active theme
+  does not read raises one `TIMELINE_PALETTE_IGNORED` warning per render, naming every such key
+  and suggesting `theme: 'classic'`; the drawing does not change (D766).

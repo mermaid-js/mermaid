@@ -27,7 +27,7 @@ const OWN = [
   'erRowOddTextColor',
   'erRowEvenTextColor',
 ];
-const CLASSIC = ['default', 'dark', 'forest', 'neutral', 'base'];
+const CLASSIC = ['classic', 'classic-dark', 'forest', 'neutral', 'base'];
 
 const themed = async (name: string, themeVariables?: Record<string, unknown>) =>
   createTheme(await loadTheme(name as 'default'), {
@@ -43,14 +43,14 @@ describe('the ER theme table (#414 T3)', () => {
   });
 
   it('places the zero-or-more circle as v12 neo in redux and neo, classic elsewhere', async () => {
-    for (const name of ['default', 'dark', 'base'])
+    for (const name of ['classic', 'classic-dark', 'base'])
       expect((await themed(name)).number('erZeroOrMoreCircleOffset'), name).toBe(30);
-    for (const name of ['redux', 'redux-dark-color', 'neo', 'neo-dark'])
+    for (const name of ['redux', 'redux-dark-color', 'neo', 'neo-dark', 'default', 'dark'])
       expect((await themed(name)).number('erZeroOrMoreCircleOffset'), name).toBe(28);
   });
 
   it('fills rows and the zero circle with the entity fill in redux and neo, as v12 neo', async () => {
-    for (const name of ['redux', 'redux-dark', 'neo', 'neo-dark']) {
+    for (const name of ['redux', 'redux-dark', 'neo', 'neo-dark', 'default', 'dark']) {
       const t = await themed(name, { mainBkg: '#123456' });
       expect([t.value('rowOdd'), t.value('rowEven'), t.value('erMarkerFill')], name).toEqual([
         '#123456',
@@ -58,7 +58,7 @@ describe('the ER theme table (#414 T3)', () => {
         '#123456',
       ]);
     }
-    for (const name of ['default', 'dark', 'neutral'])
+    for (const name of ['classic', 'classic-dark', 'neutral'])
       expect((await themed(name)).value('erMarkerFill'), name).toBe('#ffffff');
   });
 
@@ -82,11 +82,11 @@ describe('the ER theme table (#414 T3)', () => {
     // neutral and dark set the rows once from their own colours, so they never follow mainBkg.
     const neutral = await themed('neutral', { mainBkg: '#000000' });
     expect([neutral.value('rowOdd'), neutral.value('rowEven')]).toEqual(['#ffffff', '#f4f4f4']);
-    const dark = await themed('dark', { mainBkg: '#ffffff' });
+    const dark = await themed('classic-dark', { mainBkg: '#ffffff' });
     expect([dark.value('rowOdd'), dark.value('rowEven')]).toEqual(['#2c2d2d', '#060606']);
     // default derives them from primaryColor, base and forest from mainBkg.
-    const own = (await themed('default')).value('rowEven');
-    expect((await themed('default', { mainBkg: '#000000' })).value('rowEven')).toBe(own);
+    const own = (await themed('classic')).value('rowEven');
+    expect((await themed('classic', { mainBkg: '#000000' })).value('rowEven')).toBe(own);
     expect((await themed('base', { mainBkg: '#000000' })).value('rowEven')).toBe('#0d0d0d');
     expect((await themed('forest', { mainBkg: '#000000' })).value('rowEven')).toBe('#333333');
   });
@@ -117,7 +117,9 @@ describe('the ER theme table (#414 T3)', () => {
 
   it("keeps an author's nodeTextColor on the rows where it reads", async () => {
     for (const name of CLASSIC) {
-      const t = await themed(name, { nodeTextColor: name === 'dark' ? '#ffcc00' : '#002200' });
+      const t = await themed(name, {
+        nodeTextColor: name === 'classic-dark' ? '#ffcc00' : '#002200',
+      });
       expect([t.value('erRowOddTextColor'), t.value('erRowEvenTextColor')], name).toEqual([
         t.value('nodeTextColor'),
         t.value('nodeTextColor'),
@@ -128,8 +130,8 @@ describe('the ER theme table (#414 T3)', () => {
   it('fills the ER tag with edgeLabelBackground and inks it with textColor (#1347, D713, D715)', async () => {
     // [ink, fill] with no override.
     const TAG: Record<string, [string, string]> = {
-      default: ['#333333', '#ffffff'],
-      dark: ['#cccccc', '#333333'],
+      classic: ['#333333', '#ffffff'],
+      'classic-dark': ['#cccccc', '#333333'],
       forest: ['#000000', '#ffffff'],
       neutral: ['#000000', '#ffffff'],
       base: ['#333333', '#f4f4f4'],
@@ -139,8 +141,11 @@ describe('the ER theme table (#414 T3)', () => {
       'redux-dark-color': ['#cccccc', '#333333'],
       neo: ['#333333', '#ffffff'],
       'neo-dark': ['#cccccc', '#333333'],
+      // D909: the new default and dark themes.
+      default: ['#1f2240', '#ffffff'],
+      dark: ['#e8e9f7', '#13141f'],
     };
-    expect(THEME_NAMES).toHaveLength(11);
+    expect(THEME_NAMES).toHaveLength(13);
     for (const name of THEME_NAMES) {
       const t = await themed(name);
       expect([t.value('erEdgeLabelColor'), t.value('erEdgeLabelBackground')], name).toEqual(
@@ -151,9 +156,9 @@ describe('the ER theme table (#414 T3)', () => {
   });
 
   it('follows edgeLabelBackground, and erEdgeLabelBackground for ER alone (D715)', async () => {
-    const shared = await themed('default', { edgeLabelBackground: '#ffe0a0' });
+    const shared = await themed('classic', { edgeLabelBackground: '#ffe0a0' });
     expect(shared.value('erEdgeLabelBackground')).toBe('#ffe0a0');
-    const own = await themed('default', { erEdgeLabelBackground: '#a0e0ff' });
+    const own = await themed('classic', { erEdgeLabelBackground: '#a0e0ff' });
     expect([own.value('erEdgeLabelBackground'), own.value('edgeLabelBackground')]).toEqual([
       '#a0e0ff',
       '#ffffff',
@@ -162,13 +167,13 @@ describe('the ER theme table (#414 T3)', () => {
 
   it('keeps the tag ink readable on a light tag under a dark theme (D713)', async () => {
     for (const vars of [{ background: '#fafafa' }, { edgeLabelBackground: '#fafafa' }]) {
-      const t = await themed('dark', vars);
+      const t = await themed('classic-dark', vars);
       const ink = parseColor(t.value('erEdgeLabelColor'))!;
       const fill = parseColor(t.value('erEdgeLabelBackground'))!;
       expect(contrastRatio(ink, fill), JSON.stringify(vars)).toBeGreaterThanOrEqual(4.5);
     }
     // An author's own ink wins as written.
-    const own = await themed('dark', { erEdgeLabelColor: '#123456' });
+    const own = await themed('classic-dark', { erEdgeLabelColor: '#123456' });
     expect(own.value('erEdgeLabelColor')).toBe('#123456');
   });
 });

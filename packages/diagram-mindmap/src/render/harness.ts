@@ -20,7 +20,7 @@ export { TEST_VERSION } from '@mermaid-js/shared/testing/test-context';
 
 export type RenderMindmapOptions = Pick<
   TestRenderOptions,
-  'config' | 'idPrefix' | 'engine' | 'outline' | 'measurer' | 'icon' | 'iconPacks'
+  'config' | 'idPrefix' | 'engine' | 'outline' | 'measurer' | 'icon' | 'iconPacks' | 'cssVariables'
 >;
 
 export type RenderedMindmap = TestRender<MindmapModel, MindmapLayout, MindmapDocument>;

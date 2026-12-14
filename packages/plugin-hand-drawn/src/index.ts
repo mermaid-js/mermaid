@@ -4,7 +4,7 @@
  *
  * ```ts
  * import { handDrawn } from '@mermaid-js/plugin-hand-drawn';
- * await mermaid.registerExternalDiagrams([handDrawn]);
+ * await mermaid.registerPlugins([handDrawn]);
  * ```
  *
  * Its outline drawer (D302) sketches every outline a diagram draws with `w.outline` (flowchart,
@@ -19,8 +19,9 @@ import { declareNodeBorder, withNodeBorder } from './border.ts';
 import { activate, draw } from './drawer.ts';
 import { configFragment } from './generated/config-fragment.ts';
 
-/** The hand-drawn extension: register it with `registerExternalDiagrams([handDrawn])`. */
+/** The hand-drawn extension: register it with `registerPlugins([handDrawn])`. */
 export const handDrawn: ExtensionPlugin = {
+  kind: 'extension',
   id: 'hand-drawn',
   config: configFragment,
   outline: {

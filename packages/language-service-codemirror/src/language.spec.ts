@@ -52,7 +52,8 @@ describe('the Lezer language (#21 grammar)', () => {
   it('reads front matter as front matter, not as flowchart text (GAPS #28)', () => {
     // A `'` or `(` in the YAML would otherwise leave a label mode open into the diagram. YAML
     // keys are variables, as in the Monarch and TextMate grammars.
-    const text = "---\ntitle: it's (open\nconfig:\n  theme: dark\n---\nflowchart LR\n  A --> B\n";
+    const text =
+      "---\ntitle: it's (open\nconfig:\n  theme: classic-dark\n---\nflowchart LR\n  A --> B\n";
     expect(spans(text)).toEqual([
       'title:variable',
       'config:variable',

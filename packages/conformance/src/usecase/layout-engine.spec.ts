@@ -55,7 +55,7 @@ async function render(layout: string | undefined, elk = false) {
   const seen: UsecaseLayout[] = [];
   const m = createMermaid();
   m.initialize({ deterministic: true, ...(layout !== undefined ? { layout } : {}) });
-  await m.registerExternalDiagrams([plugin(seen)], { replace: true });
+  await m.registerPlugins([plugin(seen)], { replace: true });
   if (elk) m.registerLayoutLoaders(elkLayouts);
   const r = await m.render('u', SOURCE);
   expect(seen).toHaveLength(1);

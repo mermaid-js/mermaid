@@ -4,7 +4,7 @@ import { mindmap } from '@mermaid-js/diagram-mindmap';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, MermaidError, NotLoadedError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The mindmap is a first-party type (#390): `mindmap` goes to `@mermaid-js/diagram-mindmap`
 // through the generated registry, second after `flowchart-elk` as in v12, and lays out with
@@ -135,6 +135,18 @@ describe('mindmap layout engines (D282, D284, D888)', () => {
     expect(missing?.message).toContain('tree');
   });
 
+  it('draws grid with tree and one GRID_NOT_INSTALLED warning without the plugin (#1711)', async () => {
+    const tree = await withInit({});
+    const init = await withInit({ layout: 'grid' });
+    expect(init.svg).toBe(tree.svg);
+    expect(init.warnings).toEqual(['GRID_NOT_INSTALLED', ...tree.warnings]);
+    const fm = await createMermaid().render('mm', `---\nconfig:\n  layout: grid\n---\n${TEXT}`);
+    expect(fm.svg).toBe(tree.svg);
+    const missing = fm.warnings.find((w) => w.code === 'GRID_NOT_INSTALLED');
+    expect(missing?.message).toContain('@mermaid-js/layout-grid');
+    expect(missing?.message).toContain('tree');
+  });
+
   it('uses a registered tidy-tree loader for layout: tidy-tree without changing default or cose-bilkent (D888)', async () => {
     const plain = await withInit({});
     const m = createMermaid();
@@ -186,10 +198,12 @@ describe('mindmap config (#390, spec #294 "Config")', () => {
   });
 
   it('honours mindmap.theme, over the top-level theme', async () => {
-    const plain = await withInit({ theme: 'default' });
+    const plain = await withInit({ theme: 'classic' });
     expect(plain.svg).not.toBe((await withInit({})).svg);
-    expect((await withInit({ mindmap: { theme: 'default' } })).svg).toBe(plain.svg);
-    expect((await withInit({ theme: 'dark', mindmap: { theme: 'default' } })).svg).toBe(plain.svg);
+    expect((await withInit({ mindmap: { theme: 'classic' } })).svg).toBe(plain.svg);
+    expect((await withInit({ theme: 'classic-dark', mindmap: { theme: 'classic' } })).svg).toBe(
+      plain.svg
+    );
   });
 
   it('ignores useWidth and layoutAlgorithm without a warning', async () => {
@@ -314,7 +328,7 @@ describe('mindmap ::icon() with another glyph extension', () => {
   it('shows a name it has no glyph for as written, with one ICON_NOT_RENDERED', async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([emoji]);
+    await m.registerPlugins([emoji]);
     const r = await m.render(
       'mm',
       'mindmap\nroot\n  a\n  ::icon(mdi:fire)\n  b\n  ::icon(fa fa-book)\n  c\n  ::icon(emoji:ok)'

@@ -4,9 +4,12 @@
 // by hand from v12's shape files, not from the code under test.
 import { describe, expect, it } from 'vitest';
 import { tree } from '@mermaid-js/core/layout/tree';
+import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import type { MindmapShape } from '../model.ts';
 import { contextFor, fixtureModel, themeNamed, type FixtureNode } from './fixtures.ts';
 import { layoutMindmap } from './layout.ts';
+import { rootFontWeight } from './prepare.ts';
+import { theme } from '../theme/table.ts';
 
 /** The one node of a root-only mindmap, laid out with `config` over the defaults. */
 async function only(label: string, shape: MindmapShape, config = {}, icon?: string) {
@@ -142,6 +145,46 @@ describe('labels', () => {
     );
     layoutMindmap(fixtureModel([{ label: 'a', depth: 0 }]), ctx);
     expect(seen[0]).toBe(`${t.value('fontFamily')}/${t.number('fontSize')}/400`);
+  });
+
+  it('measures the root at the theme’s mindmapRootFontWeight, the other nodes at 400 (D909)', async () => {
+    const weights = async (name: 'default' | 'dark' | 'redux-color') => {
+      const seen = new Set<number>();
+      const ctx = contextFor(
+        tree,
+        await themeNamed(name),
+        {},
+        {
+          id: 'spy',
+          width: (text, font) => (seen.add(text === 'root' ? font.weight : -font.weight), 1),
+          metrics: () => ({ ascent: 1, descent: 0, lineHeight: 1 }),
+        }
+      );
+      layoutMindmap(
+        fixtureModel([
+          { label: 'root', depth: 0 },
+          { label: 'child', depth: 1 },
+        ]),
+        ctx
+      );
+      return [...seen].sort((a, b) => a - b);
+    };
+    expect(await weights('default')).toEqual([-400, 600]);
+    expect(await weights('dark')).toEqual([-400, 600]);
+    expect(await weights('redux-color')).toEqual([-400, 400]);
+  });
+
+  it('reads the keywords of a weight variable: bold is 700, normal the font’s weight', async () => {
+    const at = async (weight: string) =>
+      rootFontWeight(
+        createTheme(await loadTheme('default'), {
+          diagram: theme,
+          themeVariables: { mindmapRootFontWeight: weight },
+        })
+      );
+    expect(await at('bold')).toBe(700);
+    expect(await at('normal')).toBe(400);
+    expect(await at('300')).toBe(300);
   });
 });
 
@@ -317,7 +360,7 @@ describe('config', () => {
 });
 
 describe('family geometry from the theme (D152, D288)', () => {
-  async function inTheme(name: 'redux-color' | 'neo' | 'default', shape: MindmapShape) {
+  async function inTheme(name: 'redux-color' | 'neo' | 'classic', shape: MindmapShape) {
     const ctx = contextFor(tree, await themeNamed(name));
     return layoutMindmap(fixtureModel([{ label: 'abcd', shape, depth: 0 }]), ctx).mindmap.nodes[0]!;
   }
@@ -330,7 +373,7 @@ describe('family geometry from the theme (D152, D288)', () => {
     expect(size(await inTheme('neo', 'default'))).toEqual([80, 30]);
   });
 
-  it('pads rect, circle and hexagon with the theme: v12 neo in redux and neo, classic in default', async () => {
+  it('pads rect, circle and hexagon with the theme: v12 neo in redux and neo, classic in classic', async () => {
     for (const name of ['redux-color', 'neo'] as const) {
       expect(size(await inTheme(name, 'rect')), name).toEqual([40 + 32, 20 + 24]);
       const c = await inTheme(name, 'circle');
@@ -341,8 +384,8 @@ describe('family geometry from the theme (D152, D288)', () => {
       expect(h.width, name).toBeCloseTo(40 + 70 + (2 * 52) / 3.5, 9);
       expect(h.point, name).toBeCloseTo(52 / 3.5, 9);
     }
-    expect(size(await inTheme('default', 'rect'))).toEqual([80, 40]);
-    expect((await inTheme('default', 'hexagon')).point).toBe(40 / 4);
+    expect(size(await inTheme('classic', 'rect'))).toEqual([80, 40]);
+    expect((await inTheme('classic', 'hexagon')).point).toBe(40 / 4);
   });
 });
 

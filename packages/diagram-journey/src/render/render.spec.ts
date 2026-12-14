@@ -28,7 +28,14 @@ import { journey as diagramPlugin } from '../plugin.ts';
 /** The diagram's own theme table (D331), passed to `createTheme` as the pipeline does. */
 const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlugin;
 
-const THEMES = ['default', 'dark', 'neutral', 'redux', 'redux-color', 'redux-dark-color'] as const;
+const THEMES = [
+  'classic',
+  'classic-dark',
+  'neutral',
+  'redux',
+  'redux-color',
+  'redux-dark-color',
+] as const;
 type ThemeName = (typeof THEMES)[number];
 const specs = new Map<ThemeName, ThemeSpec>();
 beforeAll(async () => {
@@ -39,7 +46,7 @@ interface Options {
   readonly config?: Readonly<Record<string, unknown>>;
   readonly theme?: ThemeName;
   readonly themeVariables?: Readonly<Record<string, unknown>>;
-  /** `theme: 'auto'`: `dark` under `prefers-color-scheme: dark`. */
+  /** As `theme: 'auto'` does: a dark theme (`classic-dark`) under `prefers-color-scheme: dark`. */
   readonly auto?: boolean;
   readonly cssVariables?: boolean;
   readonly stream?: boolean;
@@ -54,11 +61,11 @@ interface Rendered {
 
 function render(model: JourneyModel, o: Options = {}): Rendered {
   const warnings: Warning[] = [];
-  const theme = createTheme(specs.get(o.theme ?? 'default')!, {
+  const theme = createTheme(specs.get(o.theme ?? 'classic')!, {
     diagram: diagramTheme,
     themeVariables: o.themeVariables,
     cssVariables: o.cssVariables,
-    dark: o.auto ? specs.get('dark') : undefined,
+    dark: o.auto ? specs.get('classic-dark') : undefined,
   });
   const ctx = {
     config: { journey: o.config ?? {} } as unknown as ResolvedConfig,

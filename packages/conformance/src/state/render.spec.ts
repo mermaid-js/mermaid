@@ -60,7 +60,7 @@ function recorder(into: Seen): ExtensionPlugin {
 const hooked: Seen = {};
 const recorded = createMermaid();
 recorded.initialize({ deterministic: true });
-await recorded.registerExternalDiagrams([recorder(hooked)]);
+await recorded.registerPlugins([recorder(hooked)]);
 // No hooks: the pipeline writes through the streaming writer.
 const streaming = createMermaid();
 streaming.initialize({ deterministic: true });
@@ -333,7 +333,7 @@ describe('state render: security and ids', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await renderForTest(source, { idPrefix: 'mermaid-1' })).svg);
     const b = ids((await renderForTest(source, { idPrefix: 'mermaid-2' })).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 });

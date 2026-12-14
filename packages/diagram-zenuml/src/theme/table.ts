@@ -61,5 +61,5 @@ const family = {
 export const theme: DiagramThemeTable = {
   vars: THEME_VARIABLE_TABLE,
   rules: { light: {} },
-  families: { classic: family, redux: family, neo: family },
+  families: { classic: family, redux: family, indigo: { fallback: 'redux' }, neo: family },
 };

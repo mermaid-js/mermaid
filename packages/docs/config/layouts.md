@@ -1,62 +1,47 @@
 ---
-description: 'Layout algorithms available in Mermaid, including dagre and ELK, and how to select and configure them per diagram or site-wide.'
+description: 'Layout algorithms available in Mermaid v13, including built-in layered layout and optional ELK, grid, and tidy-tree layout packages.'
 ---
 
 # Layouts
 
-This page lists the available layout algorithms supported in Mermaid diagrams.
+This page lists the layout algorithms available in Mermaid v13 and how to enable optional layout engines.
 
-## ELK is bundled and default from v12.0.0
+## Built-in vs optional layouts
 
-Before v12.0.0, ELK shipped as a separate `@mermaid-js/layout-elk` package that
-each site had to install and register. It is now part of `mermaid` itself and
-registered automatically, so `layout: elk` works with no setup — and it is the
-**default**, replacing Dagre.
+`mermaid` ships with four built-in layout engines inside `@mermaid-js/core` (`layered`, `tree`, `compass`, and `swimlane`) and uses **`layered`** as the default layout for graph diagrams (`dagre` is accepted as an alias for `layered`).
 
-`elk` is the new default layout for these diagrams:
+Optional layout engines live in separate packages so plain `mermaid` stays small and dependency-free:
 
-- Flowchart
-- State
-- Class
-- Entity relationship
-- Requirement
-- Use case
-- Agentflow
+- **`@mermaid-js/layout-elk`** (`layout: elk` and `elk.*`)
+- **`@mermaid-js/layout-grid`** (`layout: grid`)
+- **`@mermaid-js/layout-tidy-tree`** (`layout: tidy-tree`)
 
-To go back to the previous layout, use `layout: dagre`.
+To use an optional layout, either register its package with `mermaid.registerLayoutLoaders(...)` or install [`@mermaid-js/mermaid-max`](../intro/installation.md), which pre-registers all three lazily on first use. Without the package registered, requesting `elk`, `grid`, or `tidy-tree` falls back to the diagram type's default layout engine with a warning diagnostic.
 
-The main `mermaid` package always includes ELK. If you want Mermaid without it,
-use the [tiny build](./usage.md#elk-and-the-tiny-build), which omits ELK along
-with some diagram types. `@mermaid-js/layout-elk` is still published so the tiny
-build can opt back in.
+```js
+import mermaid from 'mermaid';
+import elkLayouts from '@mermaid-js/layout-elk';
+import gridLayouts from '@mermaid-js/layout-grid';
+import tidyTreeLayouts from '@mermaid-js/layout-tidy-tree';
+
+mermaid.registerLayoutLoaders([...elkLayouts, ...gridLayouts, ...tidyTreeLayouts]);
+```
 
 ## Supported Layouts
 
-- **elk** (default): [ELK (Eclipse Layout Kernel)](https://www.eclipse.org/elk/). Bundled with Mermaid; no setup required. Specific ELK algorithms can be selected as `elk.stress`, `elk.force`, `elk.mrtree`, `elk.sporeOverlap`, `elk.box`, and `elk.rectpacking`.
-- **dagre**: Dagre layout for layered graphs
-- **grid**: Built-in deterministic row/column layout for unified renderers. See [Grid Layout](/syntax/grid-layout.html).
-- **cose-bilkent**: Cose Bilkent layout for force-directed graphs
-- **layered** (beta, v12.3.0+): Built-in layered layout for flowcharts and other graph diagrams, with curved, stepped or straight edge routing. [Layered Layout](/config/layered)
-- **tidy-tree**: Tidy tree layout for hierarchical diagrams, from the [`@mermaid-js/layout-tidy-tree`](https://www.npmjs.com/package/@mermaid-js/layout-tidy-tree) package [Tidy Tree Configuration](/config/tidy-tree)
-
-Mindmaps are the one diagram type not laid out with ELK by default; they use
-cose-bilkent unless you ask for something else.
-
-The **tiny** build omits ELK to stay small, and falls back to Dagre for
-diagrams that request it. See
-[ELK and the tiny build](./usage.md#elk-and-the-tiny-build) for how to register
-`@mermaid-js/layout-elk` there if you want ELK anyway.
+- **layered** *(default)*: Built-in layered layout for flowcharts and other graph diagrams, with curved, stepped, or straight edge routing. `dagre` maps to `layered`. See [Layered Layout](/config/layered).
+- **elk** *(optional — `@mermaid-js/layout-elk` or `@mermaid-js/mermaid-max`)*: [ELK (Eclipse Layout Kernel)](https://www.eclipse.org/elk/). Supports `elk`, `elk.layered`, `elk.stress`, `elk.force`, `elk.mrtree`, `elk.sporeOverlap`, `elk.box`, `elk.rectpacking`, and `elk.radial`.
+- **grid** *(optional — `@mermaid-js/layout-grid` or `@mermaid-js/mermaid-max`)*: Deterministic row/column layout for graph diagrams. See [Grid Layout](/syntax/grid-layout.html).
+- **tidy-tree** *(optional — `@mermaid-js/layout-tidy-tree` or `@mermaid-js/mermaid-max`)*: Non-layered tidy tree layout for hierarchical diagrams such as mindmaps. See [Tidy Tree Configuration](/config/tidy-tree).
 
 ## How to Use
 
-Since `elk` is the default, a diagram needs no configuration to use it. To pick
-a different layout, set it in your diagram's YAML config or initialization
-options. For example:
+To pick a layout for a diagram, set `layout` in the diagram's YAML front matter or in `mermaid.initialize()`:
 
 ```mermaid
 ---
 config:
-  layout: dagre
+  layout: layered
 ---
 graph TD;
   A-->B;

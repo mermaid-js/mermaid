@@ -28,5 +28,10 @@ export const theme: DiagramThemeTable = {
   section: 'radar',
   vars: THEME_VARIABLE_TABLE,
   rules: { light: { radarAxisColor: 'lineColor' } },
-  families: { classic: V12_RADAR, redux: V12_RADAR, neo: V12_RADAR },
+  families: {
+    classic: V12_RADAR,
+    redux: V12_RADAR,
+    neo: V12_RADAR,
+    indigo: { fallback: 'redux' },
+  },
 };

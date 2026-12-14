@@ -11,8 +11,8 @@ export interface Scope {
   readonly doc: Document;
   /**
    * For each id, the innermost `g[data-id=id]` groups that `accept` takes (a sequence
-   * participant's top and bottom symbol, a flowchart `g.node`). With no `accept` and no such
-   * group, the outermost `[data-id=id]` elements.
+   * participant's top and bottom symbol, both of which open its menu (D906); a flowchart
+   * `g.node`). With no `accept` and no such group, the outermost `[data-id=id]` elements.
    */
   anchors(ids: ReadonlySet<string>, accept?: (g: Element) => boolean): Map<string, Element[]>;
   /** Adds a listener that `teardown` removes. */

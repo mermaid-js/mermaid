@@ -43,6 +43,7 @@ theme:
       'leanPaddingY',
       'radius',
       'hexagonSlant',
+      'diamondRadius',
     ]
 
 # languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).

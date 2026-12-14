@@ -24,6 +24,7 @@ import type {
 } from '@mermaid-js/core/svg';
 import { layoutLabel, type MeasuredLabel, type Measurer } from '@mermaid-js/core/text';
 import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
+import { tagsOnly } from '@mermaid-js/core/text/tags-only';
 
 /** The part of a render context the root reads. `idPrefix` is read only when an id is written. */
 export interface RootContext {
@@ -37,6 +38,7 @@ export interface RootContext {
       | undefined;
   };
   readonly idPrefix?: string | undefined;
+  readonly rootId?: string | undefined;
   readonly version?: string | undefined;
 }
 
@@ -100,6 +102,7 @@ export function openSvgRoot(w: SvgWriter, ctx: RootContext, o: RootOptions): voi
     'svg',
     {
       xmlns: 'http://www.w3.org/2000/svg',
+      id: ctx.rootId,
       class: `mermaid mermaid-${o.name}`,
       viewBox,
       width: maxWidth ? '100%' : width,
@@ -277,7 +280,7 @@ export function placeTitle(
   const source = readLabel(t, undefined, ctx);
   const label = layoutLabel(source.text, font, Infinity, ctx.measurer, {
     ...source,
-    inline: ctx.inline && { ...ctx.inline, extract: () => undefined },
+    inline: tagsOnly(ctx.inline),
   });
   return titleAt(label, width, topMargin);
 }

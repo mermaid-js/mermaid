@@ -3,7 +3,7 @@ e2e/diagrams/json/baseline/dark-theme.mmd 1 22cf801128ba6a7f
 e2e/diagrams/json/baseline/direction-bt.mmd 1 8f8cb850588b6544
 e2e/diagrams/json/baseline/direction-rl.mmd 1 8f8cb850588b6544
 e2e/diagrams/json/baseline/direction-tb.mmd 1 8f8cb850588b6544
-e2e/diagrams/json/baseline/handdrawn/default.mmd 1 fbf9a715a4002a97
+e2e/diagrams/json/baseline/handdrawn/default.mmd 1 ef44396a1d04f963
 e2e/diagrams/json/baseline/handdrawn/neo-dark.mmd 1 45772d9b5b8e36b6
 e2e/diagrams/json/baseline/handdrawn/neo.mmd 1 582ec8cfcacb0bb2
 e2e/diagrams/json/baseline/handdrawn/redux.mmd 1 bae640269e3794aa

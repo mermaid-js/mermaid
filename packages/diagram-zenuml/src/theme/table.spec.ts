@@ -1,5 +1,5 @@
 /**
- * ZenUML's theme table (D331, D152): every variable resolves to a valid literal across all eleven
+ * ZenUML's theme table (D331, D152): every variable resolves to a valid literal across the
  * built-in themes and synthetic light/dark themes, and text/fill pairs meet WCAG AA contrast.
  */
 import {
@@ -56,7 +56,7 @@ const twelfth = (family: ThemeFamily, dark: boolean): ThemeSpec => ({
   tokens: base.tokens,
 });
 
-const SYNTHETIC = (['classic', 'redux', 'neo'] as const).flatMap((family) =>
+const SYNTHETIC = (['classic', 'redux', 'indigo', 'neo'] as const).flatMap((family) =>
   [false, true].map((dark) => twelfth(family, dark))
 );
 
@@ -69,6 +69,10 @@ describe('the zenuml theme table', () => {
     for (const name of Object.keys(VOCABULARY)) {
       expect(THEME_VARIABLES[name], name).toBeUndefined();
     }
+  });
+
+  it('inherits the Core palette and geometry from redux in the indigo family', () => {
+    expect(table.families?.indigo?.fallback).toBe('redux');
   });
 
   it.each(specs.map((spec) => [spec.name, spec] as const))(

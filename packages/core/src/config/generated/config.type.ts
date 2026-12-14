@@ -3,16 +3,6 @@
 
 
 /**
- * This interface was referenced by `MermaidConfig`'s JSON-Schema
- * via the `definition` "GridHorizontalAlign".
- */
-export type GridHorizontalAlign = ("left" | "center" | "right")
-/**
- * This interface was referenced by `MermaidConfig`'s JSON-Schema
- * via the `definition` "GridVerticalAlign".
- */
-export type GridVerticalAlign = ("top" | "center" | "bottom")
-/**
  * JavaScript function that returns a `FontConfig`.
  * 
  * By default, these return the appropriate `*FontSize`, `*FontFamily`, `*FontWeight`
@@ -72,7 +62,7 @@ export interface MermaidConfig {
  * You may also use `themeCSS` to override this value.
  * 
  */
-theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "auto" | "null")
+theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "classic" | "classic-dark" | "auto" | "null")
 themeVariables?: any
 /**
  * @deprecated
@@ -90,8 +80,10 @@ look?: ("classic" | "handDrawn" | "neo")
  * `elk.<algorithm>` need an ELK layout plugin; without one they draw with
  * the diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`
  * needs a tidy-tree layout plugin; without one it draws with the diagram's
- * default engine and warns `TIDY_TREE_NOT_INSTALLED`. Text output
- * (`format: 'ascii'`) always uses `layered`.
+ * default engine and warns `TIDY_TREE_NOT_INSTALLED`. `grid` needs a grid
+ * layout plugin; without one it draws with the diagram's default engine and
+ * warns `GRID_NOT_INSTALLED`. Text output (`format: 'ascii'`) always uses
+ * `layered`.
  * 
  */
 layout?: string
@@ -195,6 +187,19 @@ maxWidth?: number
 }
 darkMode?: boolean
 /**
+ * Render HTML `<img>` tags inside labels as SVG `<image>` elements without requiring HTML labels
+ * or a DOM (D904). Image sources are validated with `checkImageUrl` under the active
+ * `securityLevel` (D854). Integrator-only: diagram text cannot enable it.
+ * **Security note:** While SVG `<image>` elements are script-inert, rendering external
+ * `http:`/`https:` URLs triggers automatic GET requests on render (tracking pixels / IP leakage
+ * in browsers, SSRF to internal endpoints in headless/server-side renderers), and relative URLs
+ * issue same-origin GETs. Keep `imageLabels: false` for untrusted diagrams, or pair with
+ * `securityLevel: 'stricter'` (which refuses `http:`/`https:` and allows only relative and
+ * raster `data:image/*` sources) alongside appropriate CSP and network isolation.
+ * 
+ */
+imageLabels?: boolean
+/**
  * Specifies the font to be used in the rendered diagrams.
  * Can be any possible CSS `font-family`.
  * See https://developer.mozilla.org/en-US/docs/Web/CSS/font-family
@@ -216,7 +221,9 @@ logLevel?: ("trace" | 0 | "debug" | 1 | "info" | 2 | "warn" | 3 | "error" | 4 | 
  */
 securityLevel?: ("strict" | "loose" | "stricter" | "antiscript" | "sandbox")
 /**
- * Dictates whether mermaid starts on Page load
+ * Dictates whether mermaid starts on page load. Off by default in npm entries (`mermaid`,
+ * `@mermaid-js/mermaid-max`); on by default in the CDN builds (D913).
+ * 
  */
 startOnLoad?: boolean
 /**
@@ -224,7 +231,7 @@ startOnLoad?: boolean
  * load from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL
  * resolves against `document.baseURI`; query and hash are dropped. A base other than that
  * directory loads a second copy of the shared core chunks and warns: to move the whole
- * build, put `data-cdn-base` on the `mermaid.min.js` tag instead. Integrator-only: diagram
+ * build, load `mermaid.esm.min.mjs` itself from that mirror instead. Integrator-only: diagram
  * text cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).
  * 
  */
@@ -277,7 +284,6 @@ deterministicIds?: boolean
 deterministicIDSeed?: string
 flowchart?: FlowchartDiagramConfig
 swimlane?: SwimlaneDiagramConfig
-grid?: GridLayoutConfig
 agentflow?: AgentflowDiagramConfig
 sequence?: SequenceDiagramConfig
 gantt?: GanttDiagramConfig
@@ -584,105 +590,6 @@ optimizeRanksByCrossings?: boolean
  * 
  */
 automaticLaneOrdering?: boolean
-}
-/**
- * Options of the `grid` layout (`layout: grid`), which puts each node and group in the row
- * and column its author gives it (D879). Any graph diagram can use it.
- * 
- * 
- * This interface was referenced by `MermaidConfig`'s JSON-Schema
- * via the `definition` "GridLayoutConfig".
- */
-export interface GridLayoutConfig {
-/**
- * Where nodes and groups go, by id: `placements: { A: { row: 1, column: 2 } }`. Each
- * entry may set `row`, `column`, `horizontalAlign` and `verticalAlign`. An id that
- * occurs more than once (a mindmap node) takes an array, one entry per occurrence in
- * source order; a single object is the same as an array of one.
- * 
- * Keys are the ids an author writes: flowchart and agentflow node and subgraph ids,
- * state ids, class and namespace names, ER entity names and subgraph ids, requirement and element
- * names, use case actor and use case ids, mindmap node ids. Keys that start with `__`
- * are dropped. A flowchart or agentflow node's own `row`, `column`,
- * `horizontalAlign` and `verticalAlign` in its shape data win over its entry here,
- * key by key.
- * 
- * A `row` or `column` that is not a safe integer (a string, a fraction, `null`)
- * rejects the render with `GRID_INVALID_COORDINATE`. An id that is no node or group
- * warns `GRID_PLACEMENT_UNKNOWN_ID`; more array entries than occurrences warn
- * `GRID_PLACEMENT_EXTRA`. Read only when `grid` lays the diagram out.
- * 
- */
-placements?: {
-[k: string]: (GridPlacement | [GridPlacement, ...(GridPlacement)[]])
-}
-/**
- * How many columns automatic placement fills before it starts a new row. `0` picks
- * `ceil(sqrt(n))` for `n` items.
- * 
- */
-columns?: number
-/**
- * Pixel gap between occupied rows.
- */
-rowGap?: number
-/**
- * Pixel gap between occupied columns.
- */
-columnGap?: number
-/**
- * Pixel gap between items stacked in one cell.
- */
-cellGap?: number
-/**
- * Least pixel padding inside a group, on every side.
- */
-containerPadding?: number
-/**
- * Room between a group's title and the grid inside the group.
- */
-titleGap?: number
-/**
- * Where an item sits across its cell, unless its placement says.
- */
-horizontalAlign?: ("left" | "center" | "right")
-/**
- * Where the stack of items in a cell sits, unless a placement says.
- */
-verticalAlign?: ("top" | "center" | "bottom")
-/**
- * How grid edges are drawn between their route points.
- */
-curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
-/**
- * Pixel radius of the corners of `rounded` grid edges.
- */
-edgeCornerRadius?: number
-/**
- * Draws grid edge crossings as arcs or gaps; `false` draws plain crossings. Applies
- * whenever the `grid` layout lays the diagram out, over the shared top-level
- * `lineHops` unless that is `false` (D537).
- * 
- */
-lineHops?: (false | "arc" | "gap")
-}
-/**
- * Where one node or group goes in the grid of its direct parent group.
- * 
- * This interface was referenced by `MermaidConfig`'s JSON-Schema
- * via the `definition` "GridPlacement".
- */
-export interface GridPlacement {
-/**
- * The row track, a safe integer; zero and negative values are allowed.
- */
-row?: number
-/**
- * The column track, a safe integer; zero and negative values are allowed.
- */
-column?: number
-horizontalAlign?: GridHorizontalAlign
-verticalAlign?: GridVerticalAlign
 }
 /**
  * The object containing configurations specific for the agentflow diagram type.
@@ -3062,7 +2969,7 @@ diagramPadding?: number
  * A, U, B. This buys per-instance variety at the cost of the stability `role` has:
  * inserting an element shifts the colour of every later element of its own kind, and
  * inserting an actor shifts the use cases too. Only the colour themes
- * (`redux-color`, `redux-dark-color`) carry a palette, so on every other theme the
+ * (`default`, `dark`, `redux-color`, `redux-dark-color`) carry a palette, so on every other theme the
  * two settings render identically.
  * 
  * `classDef` and `style` keep overriding both, whichever is set.

@@ -13,7 +13,7 @@ import { theme as table } from '../theme/table.ts';
 
 const themed = async (name: string, themeVariables?: Record<string, unknown>): Promise<Theme> =>
   createTheme(await loadTheme(name as 'default'), { diagram: table, themeVariables });
-const theme = await themed('default');
+const theme = await themed('classic');
 const font: FontKey = {
   family: theme.value('fontFamily'),
   size: theme.number('fontSize'),

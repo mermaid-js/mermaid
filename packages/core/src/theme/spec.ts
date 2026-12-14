@@ -114,6 +114,8 @@ export const LIGHT_RULES: ThemeRuleTable = {
   rowAltBkg: 'lightenHsl(mainBkg, 5%)',
   linkLabelBkg: 'edgeLabelBackground',
   nestedBkg: 'tertiaryColor',
+  // The opaque panel behind an embedded diagram block (ADR-15): the theme's canvas colour.
+  embedBkg: 'background',
   // Shared inputs (D656): the base colours as a diagram on its own canvas keeps them. A theme
   // whose v12 constructor value no override moves pins it in `values`.
   canvasBkg: 'background',

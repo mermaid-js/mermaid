@@ -5,7 +5,7 @@ import { icons } from './index.ts';
 
 it('draws a reserved ZenUML icon only on an opted-in API with a registered host pack', async () => {
   const mermaid = createMermaid();
-  await mermaid.registerExternalDiagrams([icons]);
+  await mermaid.registerPlugins([icons]);
   mermaid.registerIconPacks([
     {
       name: 'zenuml',
@@ -32,7 +32,7 @@ it('draws a reserved ZenUML icon only on an opted-in API with a registered host 
 
 it('keeps gradient paint behind both ZenUML opt-ins and leaves other diagrams byte-identical', async () => {
   const mermaid = createMermaid();
-  await mermaid.registerExternalDiagrams([icons]);
+  await mermaid.registerPlugins([icons]);
   mermaid.registerIconPacks([
     {
       name: 'zenuml',

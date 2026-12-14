@@ -53,14 +53,6 @@ PREVIEW_DIR="$PREVIEW_DIR" node -e '
   }
   const editorPkgPath = "package.json";
   const editorPkg = JSON.parse(fs.readFileSync(editorPkgPath, "utf8"));
-  delete editorPkg.packageManager;
-  editorPkg.pnpm = {
-    ...editorPkg.pnpm,
-    overrides: {
-      ...(editorPkg.pnpm?.overrides ?? {}),
-      ...overrides,
-    },
-  };
   for (const field of ["dependencies", "devDependencies"]) {
     if (!editorPkg[field]) continue;
     for (const [name, target] of Object.entries(overrides)) {
@@ -77,6 +69,11 @@ PREVIEW_DIR="$PREVIEW_DIR" node -e '
     }
   }
   fs.writeFileSync(editorPkgPath, JSON.stringify(editorPkg, null, 2) + "\n");
+  // pnpm >= 11 only reads overrides from pnpm-workspace.yaml.
+  const overrideLines = Object.entries(overrides).map(
+    ([name, target]) => `  ${JSON.stringify(name)}: ${JSON.stringify(target)}`
+  );
+  fs.appendFileSync("pnpm-workspace.yaml", `\noverrides:\n${overrideLines.join("\n")}\n`);
 
   // Guard v12-only assumptions in mermaid-live-editor until updated upstream:
   // 1) mermaid.mermaidAPI was removed in v13 (R-API-5); use CORE_DEFAULTS from

@@ -28,3 +28,38 @@ languageBundle:
 release:
   summary: 'The packet diagram plugin (SVG, and text output from `/ascii`; `packet`, `packet-beta`).'
   install: 'with `mermaid/slim`'
+
+# theme: what the theme specs need from this package (tools/gen-config/src/theme-packages.ts):
+# dynamicReads: names the sources build at run time, which the usedBy scan for literals
+# can't see; someThemes / authorOnly: table rows that may resolve to `currentColor` (#374).
+theme:
+  # `paints` in render/paint.ts reads, where the theme sets `packetSlotColors` (D909), the
+  # fields' fills `blockFillVar(n)`, `packetBlockFill${n}`, and strokes `blockStrokeVar(n)`,
+  # `packetBlockStroke${n}`.
+  dynamicReads:
+    [
+      'packetBlockFill0',
+      'packetBlockFill1',
+      'packetBlockFill2',
+      'packetBlockFill3',
+      'packetBlockFill4',
+      'packetBlockFill5',
+      'packetBlockFill6',
+      'packetBlockFill7',
+      'packetBlockFill8',
+      'packetBlockFill9',
+      'packetBlockFill10',
+      'packetBlockFill11',
+      'packetBlockStroke0',
+      'packetBlockStroke1',
+      'packetBlockStroke2',
+      'packetBlockStroke3',
+      'packetBlockStroke4',
+      'packetBlockStroke5',
+      'packetBlockStroke6',
+      'packetBlockStroke7',
+      'packetBlockStroke8',
+      'packetBlockStroke9',
+      'packetBlockStroke10',
+      'packetBlockStroke11',
+    ]

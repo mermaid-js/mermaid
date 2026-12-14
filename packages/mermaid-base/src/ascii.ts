@@ -1,0 +1,107 @@
+/**
+ * The text backend's share of `core/ascii` (DESIGN §6.3): the `ascii` section resolver, the cell
+ * measurer the layout runs with and the cell width that sizes `TextRenderResult.columns`. `api.ts` imports this module
+ * lazily, only for `format: 'ascii'`, so an SVG render never loads the kit (R-ASCII-9, D87).
+ */
+import { drawText, type EmbeddedText, type TextRenderContext } from '@mermaid-js/core';
+import { asciiOptions, cellMeasurer, cellWidth } from '@mermaid-js/core/ascii';
+import { cellProfile } from '@mermaid-js/core/layout';
+import type { Parsed } from './analysis-cache.ts';
+import type { RenderOptions, TextRenderOptions, TextRenderResult } from './api-types.ts';
+import type { BlockText, DrawBlocks } from './block-pass.ts';
+import type { Snapshot } from './config-snapshot.ts';
+import type { contextFor } from './draw-context.ts';
+import type { Session } from './session.ts';
+
+/**
+ * Text output (DESIGN §6.3): cell layout, the ascii hook, columns and rows (D80, D84).
+ * Lives in this lazily loaded module so SVG-only renders never carry `drawText` or `cellProfile`
+ * (R-ASCII-9, R-PERF-8).
+ */
+export function drawAscii(
+  k: Session,
+  text: string,
+  s: Snapshot,
+  options: RenderOptions | undefined,
+  { analysis, full }: Parsed,
+  [makeContext, blocksFor]: readonly [
+    typeof contextFor,
+    ((options: TextRenderOptions) => DrawBlocks<EmbeddedText> | undefined)?,
+  ]
+): TextRenderResult {
+  const { prepared, plugin } = analysis;
+  const hook = k.registry.ascii(plugin.id)!;
+  // Text output reads the AST and the model's AST ids (D82's drop warnings).
+  const parse = full ?? analysis.full();
+  const explicit = (options as TextRenderOptions | undefined)?.ascii;
+  const { charset, padding, maxWidth } = asciiOptions(prepared.config, explicit);
+  const { title } = analysis;
+  // The diagram's text entry reads the section from the config: hand it the resolved one.
+  const ascii = Object.freeze({
+    charset,
+    padding,
+    ...(maxWidth === undefined ? {} : { maxWidth }),
+  });
+  // The blocks (ADR-15), drawn in this charset and padding at the first lookup.
+  const inner = blocksFor?.({ format: 'ascii', now: options?.now, ascii: { charset, padding } });
+  const { embed: embedText } = k.blocks.lookup(
+    inner,
+    () => ctx.idPrefix,
+    (w) => ctx.warn(w)
+  );
+  const {
+    ctx,
+    warnings,
+    hooks: textHooks,
+  } = makeContext(k, text, s, options, analysis, {
+    units: cellProfile(padding),
+    measurer: cellMeasurer,
+    width: maxWidth,
+    text: {
+      config: Object.freeze({ ...prepared.config, ascii }),
+      ...(title !== undefined ? { title } : {}),
+      ast: parse.ast,
+      ...(embedText ? { embedText } : {}),
+    },
+  });
+  const textCtx = ctx as TextRenderContext;
+  // D86: postParse and postLayout run (LaidOut.units 'cell'); postRender, afterMount never.
+  const run = textHooks.size === 0 ? undefined : textHooks.start(textCtx, plugin.id);
+  const out = drawText(plugin, hook, parse.model, textCtx, run && { run, ast: parse.ast });
+  const lines = out === '' ? [] : out.split('\n');
+  const columns = lines.reduce((m, l) => Math.max(m, cellWidth(l)), 0);
+  // D84: never cropped; say so when it still does not fit.
+  if (maxWidth !== undefined && columns > maxWidth)
+    ctx.warn({
+      code: 'ASCII_TOO_WIDE',
+      message: `The drawing is ${columns} columns wide; ascii.maxWidth is ${maxWidth}.`,
+    });
+  return {
+    format: 'ascii',
+    text: out,
+    columns,
+    rows: lines.length,
+    diagramType: prepared.diagramType,
+    warnings,
+  };
+}
+
+/**
+ * Text output of block `id` whose type has none (ADR-15): its type in brackets, which the
+ * host frames with the block's title, and one warning; the host's text output still succeeds.
+ */
+export function blockStandIn(type: string, id: string): BlockText {
+  const text = `[${type}]`;
+  return {
+    text,
+    columns: cellWidth(text),
+    rows: 1,
+    warnings: [
+      {
+        code: 'ASCII_DROPPED',
+        feature: 'embed',
+        message: `Block "${id}" is a ${type}, which has no text output; it is drawn as a frame with its type.`,
+      },
+    ],
+  };
+}

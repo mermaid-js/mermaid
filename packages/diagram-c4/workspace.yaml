@@ -89,6 +89,31 @@ grammars:
       module: beta/tokens.ts
       object: BETA
 
+theme:
+  # `kindPalette` in render/paint.ts reads an element kind's colours by a name it builds
+  # (`paletteVariable(kind, part)`), and `Colours.themeValue` reads the text inks by name (D909).
+  dynamicReads:
+    [
+      'c4PersonBgColor',
+      'c4PersonBorderColor',
+      'c4ExternalPersonBgColor',
+      'c4ExternalPersonBorderColor',
+      'c4SystemBgColor',
+      'c4SystemBorderColor',
+      'c4ExternalSystemBgColor',
+      'c4ExternalSystemBorderColor',
+      'c4ContainerBgColor',
+      'c4ContainerBorderColor',
+      'c4ExternalContainerBgColor',
+      'c4ExternalContainerBorderColor',
+      'c4ComponentBgColor',
+      'c4ComponentBorderColor',
+      'c4ExternalComponentBgColor',
+      'c4ExternalComponentBorderColor',
+      'c4ElementTextColor',
+      'c4ElementAltTextColor',
+    ]
+
 # languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
 languageBundle:
   renderer:

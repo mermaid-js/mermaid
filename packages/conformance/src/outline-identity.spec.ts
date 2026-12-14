@@ -65,7 +65,7 @@ async function api(make: () => ReturnType<typeof createMermaid>, ...extensions: 
   const m = make();
   // Hops off unless a fixture turns them on (the default since D689, kept explicit): see below.
   m.initialize({ deterministic: true, lineHops: false });
-  await m.registerExternalDiagrams(extensions);
+  await m.registerPlugins(extensions);
   return m;
 }
 

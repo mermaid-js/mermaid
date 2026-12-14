@@ -77,7 +77,7 @@ const api = (): Mermaid => {
 };
 
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'), {});
+  theme = createTheme(await loadTheme('classic'), {});
   const first = api();
   const fresh = api();
   for (const item of await railroadGateCorpus()) {

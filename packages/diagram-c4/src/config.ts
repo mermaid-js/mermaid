@@ -54,6 +54,23 @@ export function c4Default<K extends keyof C4DiagramConfig>(
   return value as NonNullable<C4DiagramConfig[K]>;
 }
 
+/**
+ * A key of the element palette: `<kind>_bg_color` or `<kind>_border_color`. Their schema defaults
+ * are v12's colours, which the theme table holds as `c4<Group>BgColor` and `c4<Group>BorderColor`
+ * (D909).
+ */
+const PALETTE_KEY = /_(?:bg|border)_color$/;
+
+/**
+ * The plugin's `configDefaults`: the `c4` section's generated defaults without the element
+ * palette (D909). A palette key is in the resolved config only when an author set it, and then it
+ * wins over the theme's colour for that kind; left unset, the theme decides
+ * (`render/paint.ts`).
+ */
+export const C4_PLUGIN_CONFIG_DEFAULTS: Readonly<Record<string, unknown>> = Object.fromEntries(
+  Object.entries(c4ConfigDefaults).filter(([key]) => !PALETTE_KEY.test(key))
+);
+
 /** The `C4DiagramConfig` defaults the layout falls back to. */
 export const C4_CONFIG_DEFAULTS: Omit<C4LayoutConfig, 'wrapAll'> = {
   diagramMarginX: c4Default('diagramMarginX'),

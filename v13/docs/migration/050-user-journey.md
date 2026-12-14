@@ -74,7 +74,7 @@
 
 - `fillType0`–`fillType7` are each theme's v12 values. v12 derived them from `primaryColor`
   and `secondaryColor` with hue turns of ±64° and 128°, so a custom `primaryColor` recoloured
-  every section. The classic themes (`default`, `dark`, `forest`, `neutral`, `base`) keep
+  every section. The classic themes (`classic`, `classic-dark`, `forest`, `neutral`, `base`) keep
   those rules, so an override recolours the sections as in v12 (D656). The redux and neo
   themes write their values as fixed colours, which an override of a base colour does not
   move. Set `fillType<n>` to recolour a section.

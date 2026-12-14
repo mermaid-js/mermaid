@@ -43,7 +43,7 @@ export async function draw(src: string, options: DrawOptions = {}): Promise<Draw
   const config = { ...resolved, ascii: section } as unknown as ResolvedConfig;
   const parse = parseFlowchart(src, { preprocessed: pre });
   const warnings: FlowWarning[] = [];
-  theme ??= createTheme(await loadTheme('default'), { diagram: diagramTheme });
+  theme ??= createTheme(await loadTheme('classic'), { diagram: diagramTheme });
   const ctx: FlowAsciiContext = {
     config,
     measurer: tableMeasurer,

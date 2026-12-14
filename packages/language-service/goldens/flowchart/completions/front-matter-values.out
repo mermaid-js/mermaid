@@ -1,7 +1,7 @@
 @ 2:14  displayMode: |
   none
 @ 4:12  theme: re|dux
-  default value 4:10-4:15 "redux" -> "default"
+  default value (default) 4:10-4:15 "redux" -> "default"
   base value 4:10-4:15 "redux" -> "base"
   dark value 4:10-4:15 "redux" -> "dark"
   forest value 4:10-4:15 "redux" -> "forest"
@@ -10,8 +10,10 @@
   neo-dark value 4:10-4:15 "redux" -> "neo-dark"
   redux value 4:10-4:15 "redux" -> "redux"
   redux-dark value 4:10-4:15 "redux" -> "redux-dark"
-  redux-color value (default) 4:10-4:15 "redux" -> "redux-color"
+  redux-color value 4:10-4:15 "redux" -> "redux-color"
   redux-dark-color value 4:10-4:15 "redux" -> "redux-dark-color"
+  classic value 4:10-4:15 "redux" -> "classic"
+  classic-dark value 4:10-4:15 "redux" -> "classic-dark"
   auto value 4:10-4:15 "redux" -> "auto"
   'null' value 4:10-4:15 "redux" -> "'null'"
 @ 5:13  darkMode: |

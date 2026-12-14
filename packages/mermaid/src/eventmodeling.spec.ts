@@ -4,7 +4,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { eventmodeling } from '@mermaid-js/diagram-eventmodeling';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // Event models are a first-party type (#611): `eventmodeling` goes to
 // `@mermaid-js/diagram-eventmodeling` through the generated registry, after block and before
@@ -148,5 +148,26 @@ describe('the eventmodeling config section through render() (#611)', () => {
     const r = await m.render('t', withConfig('    rowHeight: 200\n    useWidth: 50\n'));
     expect(r.warnings).toEqual([]);
     expect(r.svg).toBe(plain.svg);
+  });
+});
+
+describe('font weights the theme sets (D909)', () => {
+  const SRC =
+    'eventmodeling\n\ntf 01 ui CartScreen\ntf 02 cmd Inventory.AddItem\ntf 03 evt Inventory.ItemAdded\n';
+
+  it('draws the lane labels’ weight as a reference a host’s CSS can override (R-THEME-3)', async () => {
+    const m = createMermaid();
+    m.initialize({ theme: 'default' });
+    const { svg } = await m.render('emw', SRC);
+    expect(svg).toContain('font-weight="var(--_elw)"');
+    expect(svg).toContain('--_elw:var(--mermaid-emSwimlaneLabelFontWeight,600)');
+  });
+
+  it('writes no font-weight where the theme draws v12’s bold runs', async () => {
+    const m = createMermaid();
+    m.initialize({ theme: 'classic' });
+    const { svg } = await m.render('emw', SRC);
+    expect(svg).not.toContain('font-weight="var(');
+    expect(svg).not.toContain('--mermaid-emSwimlaneLabelFontWeight');
   });
 });

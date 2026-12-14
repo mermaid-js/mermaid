@@ -48,6 +48,7 @@ export {
   streamWriter,
   treeWriter,
   type LabelBox,
+  type LabelLink,
   type LabelSpan,
   type OutlineDraw,
   type OutlineRole,

@@ -1,11 +1,11 @@
 ---
 name: release-beta
-description: Release Mermaid v13 beta packages (mermaid, @mermaid-js/*) to npm by hand, or check what a release would ship. Use when asked to release, publish or cut a beta, to see what is pending, or to finish a release that failed half way. Runs the preflight and checks, versions with Changesets, rehearses on a local registry, publishes and tags, and asks before each step that leaves the machine.
+description: Release Mermaid v13 beta packages (mermaid, @mermaid-js/mermaid-base, @mermaid-js/mermaid-max, @mermaid-js/*) to npm by hand, or check what a release would ship. Use when asked to release, publish or cut a beta, to see what is pending, or to finish a release that failed half way. Runs the preflight and checks, versions with Changesets, rehearses on a local registry, publishes and tags, and asks before each step that leaves the machine.
 ---
 
 # Release the v13 beta
 
-Follow `v13/docs/RELEASING.md` §5. Read it first if you haven't in this session: it explains the versioning (independent `13.0.0-beta.N` per package, dependents re-released, exact pins) that you will report to the user.
+Follow `v13/docs/RELEASING.md` §5. Read it first if you haven't in this session: it explains the versioning (independent `13.0.0-beta.N` per package, dependents re-released, exact pins) and the published packages — the three distribution tiers (`@mermaid-js/mermaid-base`, `mermaid`, `@mermaid-js/mermaid-max`) plus the building blocks (`@mermaid-js/core`, `@mermaid-js/shared`, `@mermaid-js/diagram-*`, `@mermaid-js/layout-*` including `@mermaid-js/layout-grid`, `@mermaid-js/plugin-*`, `@mermaid-js/language-*`) — that you will report to the user.
 
 Arguments: `dry run` (or `plan`) stops after step 4 and publishes nothing. `in CI` (or `on GitHub`) runs the release with the *Release beta (manual)* workflow instead of on this machine: see *In CI* below.
 
@@ -21,7 +21,7 @@ gh run watch <id> --exit-status
 
 Report the run's summary (`gh run view <id>`): its published lines. A real run (`dry_run=false`) is an outward step: it needs a yes, like step 5. If the run waits for approval in the `npm-alpha` environment, tell the user. On failure, show the failing step (`gh run view <id> --log-failed`). Re-running is safe.
 
-`@mermaid-js/layout-elk` refuses the CI token (`E403 … Two-factor authentication is required … automation token`), and it is re-released with every core change. A CI release then stops there: the version commit is pushed and the packages before it are out, but the rest are not, and nothing is tagged. Finish on this machine from step 5 (*Partial publish*). Warn the user about this before a real CI run, unless the npm setting has been changed (`v13/docs/RELEASING.md`, *npm release token*).
+`@mermaid-js/layout-elk` refuses the CI token (`E403 … Two-factor authentication is required … automation token`), and it is re-released with every core change. A CI release then stops there: the version commit is pushed and the packages before it are out, but the rest (including `mermaid` and `@mermaid-js/mermaid-max`, which sorts last) are not, and nothing is tagged. Finish on this machine from step 5 (*Partial publish*). Warn the user about this before a real CI run, unless the npm setting has been changed (`v13/docs/RELEASING.md`, *npm release token*).
 
 ## Rules
 
@@ -58,7 +58,7 @@ Report the run's summary (`gh run view <id>`): its published lines. A real run (
    pnpm build
    pnpm release:rehearse
    ```
-   Every check must be ✔. Report the bundle sizes it prints. If *guide snippets* fails on `Missing expected rejection`, ZenUML was ported: `tools/release/fixtures/rehearsal/full.mjs` and the specs use it as their `UNSUPPORTED_DIAGRAM` example, because every other v12 type has a package. Switch them to text no detector knows, ask the user before committing and pushing that change, then re-run the rehearsal. For `dry run`, stop here: say what would publish and that nothing left the machine. Also say that the version commit from step 3 is local, if it wasn't pushed. Ask whether to keep it or drop it (`git reset --hard HEAD~1`, only with a yes).
+   Every check must be ✔ (the rehearsal covers all three tiers — `mermaid`, `@mermaid-js/mermaid-base`, `@mermaid-js/mermaid-max` — plus `mermaid/slim`, `@mermaid-js/layout-grid` and the editor adapters). Report the bundle sizes it prints. If *guide snippets* fails on `Missing expected rejection`, ZenUML was ported: `tools/release/fixtures/rehearsal/full.mjs` and the specs use it as their `UNSUPPORTED_DIAGRAM` example, because every other v12 type has a package. Switch them to text no detector knows, ask the user before committing and pushing that change, then re-run the rehearsal. For `dry run`, stop here: say what would publish and that nothing left the machine. Also say that the version commit from step 3 is local, if it wasn't pushed. Ask whether to keep it or drop it (`git reset --hard HEAD~1`, only with a yes).
 
 5. **Publish.** List each `name@version` that `release:preflight` reports as *not on the registry yet*, and ask for a yes. Then:
    ```bash
@@ -66,8 +66,8 @@ Report the run's summary (`gh run view <id>`): its published lines. A real run (
    ```
    It first prints the last known bench (R-PERF-1…4, not enforced). It reads `packages/bench`'s local `latest.json` first, which may be an old partial run, so say where the numbers came from. Show those lines to the user, and say plainly when a check fails (for example R-PERF-3 below 50×). Save the output to a file (`> publish.log 2>&1`): npm's error is at the end of a long tarball listing, and npm may not keep a log of it. Report every `published:` and `already published:` line. On an error, show it.
 
-   **Partial publish.** The script stops at the first failed package, usually layout-elk. To finish:
-   - Check what is out with the tarball URL (`curl -o /dev/null -w '%{http_code}' https://registry.npmjs.org/@mermaid-js/<pkg>/-/<pkg>-<version>.tgz`), not `npm view`. For a brand-new package, `npm view` and the package page answer a cached 404 for about 5 minutes after the publish.
+   **Partial publish.** The script stops at the first failed package, usually layout-elk (which sits before `mermaid`, `@mermaid-js/mermaid-base`, `@mermaid-js/layout-grid` or `@mermaid-js/mermaid-max` depending on topological order; `@mermaid-js/mermaid-max` always publishes last). To finish:
+   - Check what is out with the tarball URL (`curl -o /dev/null -w '%{http_code}' https://registry.npmjs.org/@mermaid-js/<pkg>/-/<pkg>-<version>.tgz`), not `npm view`. For a brand-new scoped package (such as the first publish of `@mermaid-js/mermaid-base`, `@mermaid-js/mermaid-max` or `@mermaid-js/layout-grid`), `npm view` and the package page answer a cached 404 for about 5 minutes after the publish (and npm tags the very first version `latest`, which is harmless for scoped packages with no stable release).
    - So a re-run of `release:publish` within those minutes tries to publish the new packages again and fails on them. Publish the remaining tarballs from `dist/release/public/` directly instead. This is the same command the script runs, with the user's login: `npm publish <tarball> --tag v13-beta --registry https://registry.npmjs.org/ --access public --otp <code>`.
    - Don't rebuild or repack between attempts. Use the tarballs from the version commit's build.
 
@@ -80,6 +80,6 @@ Report the run's summary (`gh run view <id>`): its published lines. A real run (
    ```
    Ask, then push only those tags: `git push origin $(git tag --points-at <version commit> | sed 's#^#refs/tags/#')`.
 
-7. **Confirm.** Run `pnpm release:preflight` again: it should report *Nothing to release*. Run `npm view mermaid dist-tags`: `v13-beta` should be the new version and `latest` still 12.x. Finish with the released `name@version` list and the install line: `npm install mermaid@v13-beta --save-exact`. New packages can take a few minutes to appear (npm caches the 404). Check the tarball URL before reporting a failure, and `git ls-remote --tags origin` for the tags.
+7. **Confirm.** Run `pnpm release:preflight` again: it should report *Nothing to release*. Run `npm view mermaid dist-tags`: `v13-beta` should be the new version and `latest` still 12.x. Check `v13-beta` on the new tier packages too (`@mermaid-js/mermaid-base`, `@mermaid-js/mermaid-max`, `@mermaid-js/layout-grid`). Finish with the released `name@version` list and the install lines (`npm install mermaid@v13-beta --save-exact`, `npm install @mermaid-js/mermaid-max@v13-beta --save-exact`, `npm install @mermaid-js/mermaid-base@v13-beta --save-exact`). New packages can take a few minutes to appear (npm caches the 404). Check the tarball URL before reporting a failure, and `git ls-remote --tags origin` for the tags.
 
 8. **Docs.** Offer to update the public v13 page: in the OSS repo mermaid-js/mermaid, edit `packages/mermaid/src/docs/intro/v13-alpha.md` (the page kept that name when #9054 rewrote it for the beta) and regenerate `docs/intro/v13-alpha.md` from it. Update the diagram list and table, text output, the builds table, and the example versions. Open the PR against `master` so the live site updates (#8704, #8734 and #9054 are earlier ones), and only after the publish is complete. Check facts against the published build (`detectType`, `supportsFormat`), not the changelog alone.

@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { treemap } from '@mermaid-js/diagram-treemap';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // Treemaps are a first-party type (#514): `treemap` and `treemap-beta` go to
 // `@mermaid-js/diagram-treemap` through the generated registry, after ishikawa and before the
@@ -211,7 +211,7 @@ describe('the treemap config section through render() (#514)', () => {
 
   it('takes a nested themeVariables.treemap title colour, and the flat name over it (D407, D540)', async () => {
     const t = createMermaid();
-    t.initialize({ theme: 'dark', themeVariables: { treemap: { titleColor: '#123456' } } });
+    t.initialize({ theme: 'classic-dark', themeVariables: { treemap: { titleColor: '#123456' } } });
     expect((await t.render('t', TEXT)).svg).toContain('#123456');
     t.initialize({
       theme: 'redux',

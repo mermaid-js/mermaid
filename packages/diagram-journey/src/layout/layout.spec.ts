@@ -13,7 +13,7 @@ import { journey as diagramPlugin } from '../plugin.ts';
 /** The diagram's own theme table (D331), passed to `createTheme` as the pipeline does. */
 const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlugin;
 
-const THEMES = ['default', 'redux'] as const;
+const THEMES = ['classic', 'redux'] as const;
 type ThemeName = (typeof THEMES)[number];
 const specs = new Map<ThemeName, ThemeSpec>();
 beforeAll(async () => {
@@ -24,7 +24,7 @@ function lay(
   model: JourneyModel,
   journeyConfig: Record<string, unknown> = {},
   warnings: Warning[] = [],
-  theme: ThemeName = 'default'
+  theme: ThemeName = 'classic'
 ): JourneyLayout {
   return layoutJourney(model, {
     config: { journey: journeyConfig } as ResolvedConfig,

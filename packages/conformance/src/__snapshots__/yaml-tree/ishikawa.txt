@@ -1,12 +1,12 @@
 e2e/diagrams/ishikawa/baseline/causes/deep-and-long.mmd 1 f504ae1ba33b504e
 e2e/diagrams/ishikawa/baseline/config/padding-and-fixed-width.mmd 1 479856003459b5fb
-e2e/diagrams/ishikawa/baseline/handdrawn/default.mmd 1 71399f1588841791
+e2e/diagrams/ishikawa/baseline/handdrawn/default.mmd 1 473482fd32f83d95
 e2e/diagrams/ishikawa/baseline/handdrawn/neo-dark.mmd 1 e5d22817082eaf62
 e2e/diagrams/ishikawa/baseline/handdrawn/neo.mmd 1 b3648ce715637357
 e2e/diagrams/ishikawa/baseline/handdrawn/redux.mmd 1 e07260190150d709
 e2e/diagrams/ishikawa/baseline/themes/base.mmd 1 c99de16aaf01b784
-e2e/diagrams/ishikawa/baseline/themes/dark.mmd 1 d9f85cc1d4346580
-e2e/diagrams/ishikawa/baseline/themes/default.mmd 1 4d44b64ec8804af2
+e2e/diagrams/ishikawa/baseline/themes/classic-dark.mmd 1 f762f87f11600284
+e2e/diagrams/ishikawa/baseline/themes/classic.mmd 1 afe65caf628782f2
 e2e/diagrams/ishikawa/baseline/themes/forest.mmd 1 2e912a46c219be61
 e2e/diagrams/ishikawa/baseline/themes/neo-dark.mmd 1 e5f3d6b540c2fddf
 e2e/diagrams/ishikawa/baseline/themes/neo.mmd 1 ddbb7588acf10818
@@ -52,5 +52,5 @@ e2e/diagrams/ishikawa/pr-check/4-should-render-with-a-single-cause.mmd 1 d0ec978
 e2e/diagrams/ishikawa/pr-check/5-should-render-with-no-children-root-only.mmd 1 f54ea66081f4b880
 e2e/diagrams/ishikawa/pr-check/6-should-render-with-handdrawn-look.mmd 1 d130ab70383537cc
 e2e/diagrams/ishikawa/pr-check/7-should-render-with-forest-theme.mmd 1 daf808f517a14889
-e2e/diagrams/ishikawa/pr-check/8-should-render-with-dark-theme.mmd 1 91cc779992ab9c8a
+e2e/diagrams/ishikawa/pr-check/8-should-render-with-dark-theme.mmd 1 11a677374659c1b0
 e2e/diagrams/ishikawa/pr-check/9-should-render-with-custom-diagrampadding.mmd 1 3b33a7814765ba13

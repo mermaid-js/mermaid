@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { DiagramPlugin } from '@mermaid-js/core';
-import { dedent } from './dom.ts';
+import { dedent } from '@mermaid-js/mermaid-base/internal';
 import { createMermaid } from './index.ts';
 import { VERSION } from './version.ts';
 
@@ -32,21 +32,21 @@ describe('third-party detectors (DESIGN §12.1)', () => {
   it('see the text without front matter, directives and comments, and the config', async () => {
     const seen: { text?: string; config?: unknown } = {};
     const m = createMermaid();
-    m.initialize({ theme: 'dark' });
-    await m.registerExternalDiagrams([foo(seen)]);
+    m.initialize({ theme: 'classic-dark' });
+    await m.registerPlugins([foo(seen)]);
     expect(m.detectType('---\ntitle: x\n---\nfoo\n  a')).toBe('foo');
     expect(m.detectType('%%{init: {}}%%\n%% a comment\nfoo\n  a')).toBe('foo');
     expect(seen.text).not.toContain('%%');
-    expect(seen.config).toMatchObject({ theme: 'dark' });
+    expect(seen.config).toMatchObject({ theme: 'classic-dark' });
   });
 
   it('rejects a diagram plugin that is missing a member, naming it', async () => {
     const m = createMermaid();
     await expect(
-      m.registerExternalDiagrams([{ id: 'bad', parse: () => ({}), render: () => '' } as never])
+      m.registerPlugins([{ id: 'bad', parse: () => ({}), render: () => '' } as never])
     ).rejects.toThrow(/Diagram "bad": detector must be a function/);
     await expect(
-      m.registerExternalDiagrams([
+      m.registerPlugins([
         { id: 'typo', detector: () => false, parse: () => ({}), rendr: 1 } as never,
       ])
     ).rejects.toThrow(/Diagram "typo": render must be a function/);
