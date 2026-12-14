@@ -3,7 +3,14 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, type ExtensionPlugin } from 'mermaid';
-import { measure as domMeasure, type LabelSource, type LoadedImage, type Measured } from './dom.ts';
+import {
+  CLIP_CLASS,
+  measure as domMeasure,
+  mountLabels,
+  type LabelSource,
+  type LoadedImage,
+  type Measured,
+} from './dom.ts';
 import { extensionWith, type Env } from './extension.ts';
 import { tidyAttributes, type LinkRules } from './sanitize.ts';
 
@@ -663,5 +670,101 @@ describe('treemap performance, sanitizer caching and host reuse (#8990)', () => 
     expect(tracked.stats().bodyAppends).toBe(1);
     expect(tracked.stats().bodyRemoves).toBe(1);
     expect(tracked.stats().leakedBodyNodes).toBe(0);
+  });
+
+  it('deduplicates HTML_LABEL_EMPTIED across multiple font sizes for the same treemap label (#9268)', async () => {
+    const tracked = trackedDomEnv();
+    let tableMeasures = 0;
+    const env: Env = {
+      ...tracked.env,
+      measure(document, sanitize, label, images, host): Measured {
+        const res = tracked.env.measure(document, sanitize, label, images, host);
+        if (label.html.includes('<table')) {
+          tableMeasures++;
+          return { ...res, width: Math.ceil(24 * label.font.size * 0.55), emptied: ['table'] };
+        }
+        return res;
+      },
+    };
+    const m = await api(extensionWith(env));
+    const src = 'treemap-beta\n"Root"\n  "<table data>": 10\n  "Big": 200';
+    const r = await m.render('x', src);
+    expect(tableMeasures).toBeGreaterThan(1);
+    expect(r.warnings.filter((w) => w.code === 'HTML_LABEL_EMPTIED')).toHaveLength(1);
+  });
+
+  it('clamps an overflowing treemap section placeholder end-to-end and mounts it with ellipsis clipping (#9268)', async () => {
+    const tracked = trackedDomEnv();
+    const m = await api(extensionWith(tracked.env));
+    const longSec = 'VeryLongSectionHeader '.repeat(10).trim();
+    const res = await m.render('x', `treemap-beta\n"${longSec}"\n  "Leaf": 100`);
+    assertInert(res.svg);
+
+    // Extract the clipped placeholder emitted by treemap layout.
+    const match =
+      /<g class="([^"]*mermaid-html-label[^"]*)"><rect width="([^"]+)" height="([^"]+)" fill="none"\/><desc>([^<]*)<\/desc><\/g>/.exec(
+        res.svg
+      );
+    expect(match).not.toBeNull();
+    const [, cls, widthAttr, heightAttr, descEncoded] = match!;
+    expect(cls!.split(' ')).toContain(CLIP_CLASS);
+    expect(Number(widthAttr)).toBeGreaterThan(0);
+    expect(Number(widthAttr)).toBeLessThan(960);
+
+    // Feed that emitted placeholder into the real mountLabels() with a minimal DOM stub.
+    const descTextDecoded = descEncoded!
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, '&');
+    const classSet = new Set(cls!.split(' '));
+    const rect = { getAttribute: (n: string) => (n === 'width' ? widthAttr! : heightAttr!) };
+    const desc = { textContent: descTextDecoded };
+    const mountedChildren: unknown[] = [];
+    const g = {
+      classList: { contains: (c: string) => classSet.has(c) },
+      querySelector: (s: string) => (s === ':scope > rect' ? rect : desc),
+      replaceChildren: (...nodes: unknown[]) => {
+        mountedChildren.length = 0;
+        mountedChildren.push(...nodes);
+      },
+    };
+    const root = {
+      ownerDocument: {
+        defaultView: { getComputedStyle: () => ({ fill: 'rgb(10, 20, 30)' }) },
+        createElementNS: (_ns: string, tag: string) => {
+          const attrs: Record<string, string> = {};
+          const children: unknown[] = [];
+          return {
+            tag,
+            attrs,
+            children,
+            setAttribute: (k: string, v: string) => void (attrs[k] = v),
+            append: (c: unknown) => void children.push(c),
+          };
+        },
+      },
+      querySelectorAll: (s: string) => (s === 'g.mermaid-html-label' ? [g] : []),
+    } as unknown as Element;
+
+    const swapped = mountLabels(root, (html) => {
+      const wrapper = { html, style: {} as Record<string, string> };
+      return { firstElementChild: wrapper } as unknown as DocumentFragment;
+    });
+    expect(swapped).toBe(1);
+    const holder = mountedChildren[0] as {
+      tag: string;
+      attrs: Record<string, string>;
+      children: [{ firstElementChild: { html: string; style: Record<string, string> } }];
+    };
+    expect(holder.tag).toBe('foreignObject');
+    expect(holder.attrs).toEqual({ width: widthAttr, height: heightAttr });
+    expect(holder.children[0].firstElementChild.style).toEqual({
+      color: 'rgb(10, 20, 30)',
+      maxWidth: '100%',
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+    });
   });
 });

@@ -308,8 +308,8 @@ const boxSpan = (
   text: string,
   { width, height, baseline, node, monotone }: InlineBox
 ): LabelBoxSpan =>
-  monotone
-    ? { kind: 'box', text, width, height, baseline, node, monotone }
+  monotone === true
+    ? { kind: 'box', text, width, height, baseline, node, monotone: true }
     : { kind: 'box', text, width, height, baseline, node };
 
 /**

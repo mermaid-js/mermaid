@@ -269,9 +269,8 @@ const isHtmlPlaceholder = (run: BoxRun): boolean =>
 
 /**
  * Clamps a whole-label HTML placeholder box to `space`, shrinking its `<rect width>` so the
- * mounted `<foreignObject>` never overflows its tile (R-LAYOUT-3) and marking it for single-line
- * ellipsis clipping on mount. Returns `undefined` when `space` is below 1 px or the placeholder
- * lacks a `<rect>`.
+ * mounted `<foreignObject>` stays inside its tile and marking it for single-line ellipsis clipping
+ * on mount. Returns `undefined` when `space` is below 1 px or the placeholder lacks a `<rect>`.
  */
 function clampHtmlBox(run: BoxRun, space: number): BoxRun | undefined {
   const { node } = run;
@@ -381,13 +380,38 @@ function cutRuns(
   return lo > 0 || lineRunsWidth(line) <= space ? line : undefined;
 }
 
-function truncatedHeight(label: MeasuredLabel, lines: readonly (readonly Run[])[]): number {
-  if (lines.length === label.lines.length) return label.height;
-  let height = lines.length * label.lineHeight;
-  for (const line of lines) {
-    for (const r of line) if (isBoxRun(r) && r.height > height) height = r.height;
+function lineMetrics(
+  line: readonly Run[],
+  ascent: number,
+  descent: number
+): { readonly above: number; readonly below: number } {
+  let above = ascent;
+  let below = descent;
+  for (const run of line) {
+    if (!isBoxRun(run)) continue;
+    above = Math.max(above, run.baseline);
+    below = Math.max(below, run.height - run.baseline);
   }
-  return height;
+  return { above, below };
+}
+
+/** Recomputes `height` and optional `baselines` from the surviving `lines`, matching core's label layout. */
+function truncatedMetrics(
+  lines: readonly (readonly Run[])[],
+  ascent: number,
+  lineHeight: number
+): { readonly height: number; readonly baselines?: number[] } {
+  const descent = lineHeight - ascent;
+  const baselines: number[] = [];
+  let y = 0;
+  let grown = false;
+  for (const line of lines) {
+    const { above, below } = lineMetrics(line, ascent, descent);
+    if (above > ascent || below > descent) grown = true;
+    baselines.push(y + above);
+    y += above + below;
+  }
+  return grown ? { height: y, baselines } : { height: lines.length * lineHeight };
 }
 
 /**
@@ -416,16 +440,14 @@ export function truncateBlock(
     lines.push(line);
     widths.push(fits ? label.widths[i]! : lineRunsWidth(line));
   }
-  const baselines = label.baselines?.slice(0, lines.length);
   return {
     lines,
     widths,
     indents: lines.map(() => 0),
     width: Math.max(0, ...widths),
-    height: truncatedHeight(label, lines),
     lineHeight: label.lineHeight,
     baseline: label.baseline,
-    ...(baselines ? { baselines } : {}),
+    ...truncatedMetrics(lines, label.baseline, label.lineHeight),
   };
 }
 

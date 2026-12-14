@@ -10,6 +10,7 @@ import {
   inlineSpans,
   markMonotone,
   type BoxRun,
+  type MeasuredLabel,
   type Measurer,
   type SvgFragment,
 } from '@mermaid-js/core/text';
@@ -20,6 +21,7 @@ import { treemapTestTheme } from '../test-context.ts';
 import { context, halfEm, leaf, model, section } from './fixtures.ts';
 import { layoutTreemap } from './index.ts';
 import type { TreemapLayoutContext } from './layout.ts';
+import { truncateBlock } from './text.ts';
 import type { TreemapText } from './types.ts';
 
 let theme: Theme;
@@ -299,6 +301,103 @@ describe.each(MODES)('treemap labels (%s)', (_name, mode) => {
     const lone = layoutTreemap(model([section('$$huge$$', leaf('x', 1))]), ctx).sections[0]!.label!;
     expect(lone.block!.lines[0]![0]!.kind).toBeUndefined();
     expect(lone.block!.lines[0]![0]!.text).toBe('...');
+  });
+
+  it('recomputes height and drops stale baselines when a tall box falls back to ellipsis, and matches grownBaselines when a box survives (#9268)', () => {
+    const tallSpans = inlineSpans(
+      [
+        {
+          open: '$$',
+          close: '$$',
+          box: (src) =>
+            src === 'huge'
+              ? {
+                  width: 2000,
+                  height: 40,
+                  baseline: 35,
+                  node: { tag: 'g', attrs: { class: 'math' } },
+                }
+              : {
+                  width: 30,
+                  height: 20,
+                  baseline: 17,
+                  node: { tag: 'g', attrs: { class: 'math' } },
+                },
+        },
+      ],
+      () => undefined
+    );
+    const ctx = { ...mode(context(theme, {}, markMonotone({ ...halfEm }))), inline: tallSpans };
+
+    // Section header taller than M.sectionHeader (25): after falling back to plain '...', height
+    // shrinks to lineHeight (no stale baselines) so the section label renders instead of dropping.
+    const sec = layoutTreemap(model([section('$$huge$$', leaf('x', 1))]), ctx).sections[0]!;
+    expect(sec.label).toBeDefined();
+    expect(sec.label!.text).toBe('...');
+    expect(sec.label!.block!.height).toBe(sec.label!.block!.lineHeight);
+    expect(sec.label!.block!.baselines).toBeUndefined();
+
+    // Complex treemap (>20 leaves) leaf with the same tall overflowing box: renders '...' at lineHeight.
+    const leaves = Array.from({ length: 21 }, (_, i) => leaf(`l${i}`, 1));
+    leaves[0] = leaf('$$huge$$', 1);
+    const complexLeaf = layoutTreemap(model(leaves), ctx).leaves.find(
+      (x) => x.node.name === '$$huge$$'
+    )!;
+    expect(complexLeaf.label).toBeDefined();
+    expect(complexLeaf.label!.text).toBe('...');
+    expect(complexLeaf.label!.block!.height).toBe(complexLeaf.label!.block!.lineHeight);
+    expect(complexLeaf.label!.block!.baselines).toBeUndefined();
+
+    // Multi-line section header whose surviving line 0 keeps a tall box (height 20, baseline 17):
+    // height = max(ascent, 17) + max(descent, 20 - 17), matching core's grownBaselines().
+    const kept = layoutTreemap(model([section('$$ok$$\\nsecond', leaf('x', 1))]), ctx).sections[0]!
+      .label!.block!;
+    const ascent = kept.baseline;
+    const descent = kept.lineHeight - ascent;
+    const expectedAbove = Math.max(ascent, 17);
+    const expectedBelow = Math.max(descent, 20 - 17);
+    expect(kept.height).toBe(expectedAbove + expectedBelow);
+    expect(kept.baselines).toEqual([expectedAbove]);
+  });
+
+  it('returns undefined in truncateBlock when space <= 0, space < 1 for HTML boxes, or HTML placeholder lacks a rect (#9268)', () => {
+    const font = { family: 'arial', size: 12, weight: 400 };
+    const htmlBoxLabel = (children?: readonly SvgFragment[]): MeasuredLabel => ({
+      lines: [
+        [
+          {
+            kind: 'box',
+            text: 'Long label',
+            style: 0,
+            width: 200,
+            height: 18,
+            baseline: 14,
+            node: {
+              tag: 'g',
+              attrs: { class: 'mermaid-html-label' },
+              ...(children ? { children } : {}),
+            },
+          } as BoxRun,
+        ],
+      ],
+      widths: [200],
+      indents: [0],
+      width: 200,
+      height: 18,
+      lineHeight: 14,
+      baseline: 11,
+      baselines: [14],
+    });
+    const withRect = htmlBoxLabel([
+      { tag: 'rect', attrs: { width: 200, height: 18, fill: 'none' } },
+      { tag: 'desc', children: ['<div>Long label</div>'] },
+    ]);
+    const withoutRect = htmlBoxLabel([{ tag: 'desc', children: ['<div>Long label</div>'] }]);
+
+    expect(truncateBlock(withRect, font, halfEm, 0, true)).toBeUndefined();
+    expect(truncateBlock(withRect, font, halfEm, -5, true)).toBeUndefined();
+    expect(truncateBlock(withRect, font, halfEm, 0.5, true)).toBeUndefined();
+    expect(truncateBlock(withoutRect, font, halfEm, 50, true)).toBeUndefined();
   });
 
   it('keeps a section label to its first line, with ... after it', () => {

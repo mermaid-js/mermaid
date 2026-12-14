@@ -148,10 +148,10 @@ function releaseHost(state: State): void {
 }
 
 /**
- * Shared off-screen host reused across labels during `layout()`. Detached synchronously in
- * `postLayout`, with a microtask fallback so an error during layout never leaks a DOM node.
- * Labels measured after `postLayout` fall back to `measure()`'s local host so `renderSync()`
- * always leaves `document.body` clean.
+ * Shared off-screen host reused across labels during `layout()`. Normal completion detaches it
+ * synchronously in `postLayout`, while a mid-layout throw (including inside `renderSync()`)
+ * detaches it in a queued microtask so no DOM node leaks. Labels measured after `postLayout` fall
+ * back to `measure()`'s local host so normal `renderSync()` calls leave `document.body` clean.
  */
 function hostFor(state: State, document: Document): HTMLElement | undefined {
   const body = document.body as HTMLElement | null | undefined;
