@@ -1,5 +1,5 @@
 // Derived from ZenUML Core src/svg/buildParticipantGeometry.ts and src/svg/svgConstants.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 const PARTICIPANT_BOX_PADDING = 16;
 const PARTICIPANT_ICON_ROW_WIDTH = 28;
 const PARTICIPANT_EMOJI_WIDTH = 20;

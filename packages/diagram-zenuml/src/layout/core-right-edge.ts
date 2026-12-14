@@ -1,5 +1,5 @@
 // Adapted from ZenUML Core src/svg/buildGeometry.ts and src/positioning/FragmentHeaderWidth.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import { resolveEmoji } from '../emoji.ts';
 import type { ZenumlStatement } from '../model.ts';
 import type { ColumnLayoutResult } from './columns.ts';

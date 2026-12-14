@@ -1,5 +1,5 @@
 // Derived from ZenUML Core src/svg/buildParticipantGeometry.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import type { ParticipantLayout, Rect } from './types.ts';
 
 /**

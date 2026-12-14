@@ -33,8 +33,12 @@ export interface FragmentHost {
   skipNewlines(): void;
   readName(what: string): NameRead;
   emojiBefore(): string | undefined;
+  leadingLabelEmoji(): string;
   readStringToken(): NameRead;
-  readParenText(what: string): { readonly text: string; readonly end: number };
+  readParenText(
+    what: string,
+    rejectOpenAtEof?: boolean
+  ): { readonly text: string; readonly end: number };
   parseBlock(
     blockCaller: string | undefined,
     blockParent: string | undefined,
@@ -79,6 +83,7 @@ function readOptionalFragmentLabel(host: FragmentHost, kw: string): string | und
   if (c.at(T.LParen)) return host.readParenText(`\`${kw}\` label`).text;
   if (c.at(T.String)) return host.readStringToken().name;
   if (c.at(T.Ident)) {
+    const prefix = host.leadingLabelEmoji();
     const start = c.start;
     let end = c.end;
     c.next();
@@ -86,7 +91,8 @@ function readOptionalFragmentLabel(host: FragmentHost, kw: string): string | und
       end = c.end;
       c.next();
     }
-    return host.src.slice(start, end).trim();
+    const label = host.src.slice(start, end).trim();
+    return prefix ? `${prefix} ${label}` : label;
   }
   return undefined;
 }
@@ -165,7 +171,9 @@ export function parseIfFragment(host: FragmentHost, ctx: FragmentContext): void 
   const { c } = host;
   const start = c.start;
   c.next();
-  const cond = c.at(T.LParen) ? host.readParenText('`if` condition').text : undefined;
+  const cond = c.at(T.LParen)
+    ? host.readParenText('`if` condition', ctx.depth > 0).text
+    : undefined;
   // ZenUML needs `(` after `if`; only `if()` and `if(x)` may have their body still to come.
   if (cond === undefined && !c.at(T.LBrace)) {
     host.error(`Expected \`(\` after \`if\`, got ${host.found()}.`);

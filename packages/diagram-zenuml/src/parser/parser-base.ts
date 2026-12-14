@@ -303,6 +303,18 @@ export abstract class ZenumlParserBase {
     return tokens.source.slice(tokens.start[idx] ?? 0, tokens.end[idx] ?? 0);
   }
 
+  /** Preserves source shortcodes skipped as trivia without adding skipped comments to a label. */
+  protected leadingLabelEmoji(): string {
+    const { tokens, pos } = this.c;
+    const glyphs: string[] = [];
+    for (let i = pos - 1; i >= 0 && ZENUML_TRIVIA[tokens.kind[i]!] === 1; i--) {
+      if (tokens.kind[i] === T.Emoji) {
+        glyphs.push(this.src.slice(tokens.start[i], tokens.end[i]));
+      }
+    }
+    return glyphs.reverse().join(' ');
+  }
+
   /** Reads a name; a `[emoji]` before it is recorded for a participant unless `participant` is false. */
   protected readName(what: string, participant = true): NameRead {
     const { c } = this;
@@ -333,7 +345,10 @@ export abstract class ZenumlParserBase {
     return emoji + name;
   }
 
-  protected readParenText(what: string): { readonly text: string; readonly end: number } {
+  protected readParenText(
+    what: string,
+    rejectOpenAtEof = false
+  ): { readonly text: string; readonly end: number } {
     const { c } = this;
     if (!c.at(T.LParen)) this.fail(`Expected \`(\` for ${what}, got ${this.found()}.`);
     const openEnd = c.end;
@@ -354,11 +369,12 @@ export abstract class ZenumlParserBase {
     }
     // A missing closing parenthesis cannot consume all subsequent statements.
     if (firstLineBreak !== undefined) c.pos = firstLineBreak;
-    this.st.diagnostics.warning(
-      ZENUML_INCOMPLETE,
-      `Unclosed \`(\` in ${what}; expected \`)\`.`,
-      openRange
-    );
+    const message = `Unclosed \`(\` in ${what}; expected \`)\`.`;
+    if (rejectOpenAtEof && firstLineBreak === undefined) {
+      this.error(message, openRange);
+    } else {
+      this.st.diagnostics.warning(ZENUML_INCOMPLETE, message, openRange);
+    }
     return { text: this.src.slice(openEnd, c.start).trim(), end: c.start };
   }
 

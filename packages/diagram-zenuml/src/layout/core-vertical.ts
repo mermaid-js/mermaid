@@ -1,5 +1,5 @@
 // Adapted from ZenUML Core src/positioning/VerticalCoordinates.ts and src/positioning/vertical/vm.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import type { ZenumlFragment, ZenumlStatement } from '../model.ts';
 
 const STATEMENT_MARGIN = 16;

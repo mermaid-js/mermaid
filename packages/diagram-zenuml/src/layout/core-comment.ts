@@ -1,6 +1,6 @@
 // Derived from ZenUML Core src/svg/buildStatementGeometry.ts and
 // src/positioning/vertical/LayoutMetrics.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 const COMMENT_FONT_ASCENT = 15;
 const COMMENT_LINE_HEIGHT = 20;
 

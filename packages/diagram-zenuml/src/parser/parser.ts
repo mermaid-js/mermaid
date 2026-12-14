@@ -150,7 +150,8 @@ class ZenumlParser extends ZenumlParserBase {
       readName: (what) => this.readName(what),
       emojiBefore: () => this.emojiBefore(),
       readStringToken: () => this.readStringToken(),
-      readParenText: (what) => this.readParenText(what),
+      leadingLabelEmoji: () => this.leadingLabelEmoji(),
+      readParenText: (what, rejectOpenAtEof) => this.readParenText(what, rejectOpenAtEof),
       parseBlock: (bc, bp, d, sk, ss) => this.parseBlock(bc, bp, d, sk, ss),
     };
   }
@@ -550,7 +551,8 @@ class ZenumlParser extends ZenumlParserBase {
     const sender = this.readName('a sender participant after `@return`');
     this.builder.refParticipant(sender.name, sender.range);
     if (!c.eat(T.Arrow) && !c.eat(T.ReturnArrow)) {
-      this.fail(`Expected \`->\` or \`-->\` in \`@return\` message, got ${this.found()}.`);
+      this.error(`Expected \`->\` or \`-->\` in \`@return\` message, got ${this.found()}.`);
+      throw STOP;
     }
     this.finishExplicitReturn(
       sender.name,
@@ -573,8 +575,8 @@ class ZenumlParser extends ZenumlParserBase {
     const start = c.start;
     let end = c.end;
     c.next();
-    // From the keyword's end, so a leading `[check]` (trivia to the cursor) stays in the label.
-    const exprStart = end;
+    const prefix = this.leadingLabelEmoji();
+    const exprStart = c.start;
     let exprEnd = exprStart;
     while (STMT_END[c.kind] !== 1) {
       if (c.at(T.String)) {
@@ -585,7 +587,8 @@ class ZenumlParser extends ZenumlParserBase {
       end = c.end;
       c.next();
     }
-    const label = this.returnLabel(exprStart, exprEnd);
+    const value = this.returnLabel(exprStart, exprEnd);
+    const label = prefix && value ? `${prefix} ${value}` : prefix || value;
     const from = caller ?? this.builder.topLevelCaller();
     const to = parentCaller ?? from;
     const range = { start, end };

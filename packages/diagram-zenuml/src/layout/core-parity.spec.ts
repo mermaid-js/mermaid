@@ -26,14 +26,8 @@ import type { ZenumlLayout } from './types.ts';
  * For each case the fixture records whether Core accepted the source without errors.
  */
 
-/**
- * Cases where v13 still draws something else than ZenUML, by id, with the reason. A fix removes
- * its entries: the spec fails while an entry is listed for a case that now matches.
- */
-const KNOWN: Readonly<Record<string, string>> = {
-  'zenuml-parity/cases/20-chained-and-args':
-    'Kept on purpose: ZenUML 4.17.0 also draws the type of a typed assignment (`ReturnType ret = A.m()`) as a participant `ReturnType` with no messages. That is a ZenUML bug; v13 does not copy it.',
-};
+/** The sole drawing difference: Core creates a phantom lifeline for a typed assignment. */
+const KNOWN = 'zenuml-parity/cases/20-chained-and-args';
 
 function normaliseEvent(event: string): string {
   // Both sides draw known `[name]` shortcodes as emoji; compare what is drawn.
@@ -93,22 +87,20 @@ describe('zenuml parity with @zenuml/core 4.17.0', () => {
   it('has the curated cases, each with a unique id', () => {
     expect(cases.length).toBeGreaterThanOrEqual(60);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
-    for (const id of Object.keys(KNOWN)) expect(cases.map((c) => c.id)).toContain(id);
+    expect(cases.map((c) => c.id)).toContain(KNOWN);
   });
 
   it.each(cases)('$id', ({ id, source, core }) => {
     const got = drawn(source);
-    const same = {
-      errors: core.accepts ? [] : got.errors,
-      violations: [],
-      participants: core.participants,
-      groups: core.groups,
-      events: core.events.map(normaliseEvent),
-    };
-    if (KNOWN[id] === undefined) {
-      expect(got).toEqual(same);
+    expect(got.errors.length === 0, got.errors.join('\n')).toBe(core.accepts);
+    expect(got.violations).toEqual([]);
+    expect(got.groups).toEqual(core.groups);
+    expect(got.events).toEqual(core.events.map(normaliseEvent));
+    if (id === KNOWN) {
+      expect(core.participants).toEqual(['ReturnType', 'A', 'B']);
+      expect(got.participants).toEqual(['A', 'B']);
     } else {
-      expect(got, `${id} matches ZenUML now: remove it from KNOWN`).not.toEqual(same);
+      expect(got.participants).toEqual(core.participants);
     }
   });
 });

@@ -1,5 +1,5 @@
 // Derived from ZenUML Core src/svg/components/group.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import type { RenderContext } from '@mermaid-js/core';
 import { checkStyle, type SvgWriter } from '@mermaid-js/core/svg';
 import type { GroupLayout } from '../layout/types.ts';

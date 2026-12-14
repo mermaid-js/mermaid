@@ -1,5 +1,5 @@
 /**
- * ZenUML Core's participant gap solver (MIT, see LICENSE-ZENUML-CORE).
+ * ZenUML Core's participant gap solver (MIT, see THIRD_PARTY_NOTICES).
  * Minimize the total width, then spread remaining room evenly between gaps
  * that can grow without lengthening a critical span.
  */

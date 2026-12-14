@@ -72,7 +72,7 @@ export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: Zenum
 }
 
 // From ZenUML Core src/svg/components/fragment.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 function drawGuard(
   w: SvgWriter,
   x: number,

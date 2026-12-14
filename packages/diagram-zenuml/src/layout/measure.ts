@@ -130,11 +130,12 @@ export function coreTextWidth(
 
 // From ZenUML Core src/utils/StringUtil.ts, formatText. Keep the original
 // spelling in the AST and use formatted signatures for pixel layout only.
+// Later passes match at most one space because the first pass collapses whitespace.
 function formatCoreText(text: string): string {
   return text
     .replace(/\s+/g, ' ')
-    .replace(/\s*([,;.])\s*/g, '$1')
-    .replace(/\s*(\()\s*|\s*(\))/g, '$1$2')
+    .replace(/ ?([,;.]) ?/g, '$1')
+    .replace(/ ?(\() ?| ?(\))/g, '$1$2')
     .trimEnd();
 }
 

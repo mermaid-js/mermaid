@@ -1,4 +1,5 @@
-import { checkedPathData, scale, type Paint, type SvgWriter } from '@mermaid-js/core/svg';
+import { checkedPathData } from '@mermaid-js/core/svg/glyph';
+import { scale, type Paint, type SvgWriter } from '@mermaid-js/core/svg';
 
 // Adapted Core vectors. The source glyphs are ScottSteiner's public-domain diagrams.
 // See CORE-PORT.md for the original files and the byte-for-byte provenance checks.

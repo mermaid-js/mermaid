@@ -6,10 +6,23 @@ describe('resolveEmoji', () => {
     expect(resolveEmoji('[rocket] go [nosuch] [a, check]')).toBe('🚀 go [nosuch] ✅');
   });
 
-  it('stays linear on a long run of `[` with no `]`', () => {
-    const text = '['.repeat(200_000) + 'x';
-    const start = Date.now();
-    expect(resolveEmoji(text)).toBe(text);
-    expect(Date.now() - start).toBeLessThan(500);
+  it('gives styling names priority unless colons explicitly request an emoji', () => {
+    expect(resolveEmoji('[red] status [red, check] [:red:]')).toBe('[red] status ✅ 🔴');
+  });
+
+  it('scales linearly on unmatched bracket text', () => {
+    const small = '['.repeat(100_000) + 'x';
+    const large = small.repeat(8);
+    expect(resolveEmoji(small)).toBe(small);
+    expect(resolveEmoji(large)).toBe(large);
+    const measure = (source: string) => {
+      const start = Date.now();
+      for (let i = 0; i < 16; i++) resolveEmoji(source);
+      return Date.now() - start;
+    };
+    const samples = Array.from({ length: 5 }, () => [measure(small), measure(large)]);
+    expect(Math.min(...samples.map(([sm]) => sm!)) * 16).toBeGreaterThan(
+      Math.min(...samples.map(([, lg]) => lg!))
+    );
   });
 });

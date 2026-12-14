@@ -1,5 +1,5 @@
 // Derived from ZenUML Core src/svg/components/divider.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import type { DividerLayout } from '../layout/types.ts';
 import type { ZenumlPaints } from './paint.ts';

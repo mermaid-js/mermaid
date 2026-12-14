@@ -3,6 +3,7 @@ import { pxProfile } from '@mermaid-js/core/layout';
 import { tableMeasurer, type MeasuredLabel } from '@mermaid-js/core/text';
 import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { layoutZenuml } from '../layout/index.ts';
+import { nightlyFixture } from '../mmd.fixtures.ts';
 import { zenuml } from '../plugin.ts';
 import { parseZenuml } from './index.ts';
 
@@ -16,7 +17,8 @@ const text = (box: MeasuredLabel | undefined) =>
   (box?.lines ?? []).map((line) => line.map((run) => run.text).join('')).join('\n');
 
 function laidOut(body: string) {
-  return layoutZenuml(parse(body).model, {
+  const source = body.startsWith('---') ? body : `zenuml\n${body}`;
+  return layoutZenuml(parseZenuml(source).model, {
     config: { ...zenuml.configDefaults },
     measurer: tableMeasurer,
     theme,
@@ -62,6 +64,13 @@ describe('emoji', () => {
     expect(model.participants.map((p) => p.emoji)).toEqual([undefined, undefined, undefined]);
   });
 
+  it('keeps leading return emoji while omitting preceding comments', () => {
+    const { model } = parse('A.m() { return /* note */ [check] done }');
+    expect(model.statements[0]).toMatchObject({
+      statements: [{ kind: 'return', label: '[check] done' }],
+    });
+  });
+
   it('keeps the shortcode in method names and return values', () => {
     const { model } = parse('A.m() {\n  B.[fire]save()\n  return [check] done\n}');
     expect(model.statements[0]).toMatchObject({
@@ -94,12 +103,26 @@ describe('emoji', () => {
   });
 
   it('draws the emoji of a group before its name', () => {
-    const layout = laidOut('group [rocket] G {A B}\nA->B: x');
-    expect(text(layout.groups[0]?.labelBox)).toBe('🚀 G');
+    const layout = laidOut(nightlyFixture('core-syntax'));
+    expect(text(layout.groups[0]?.labelBox)).toBe('🚀 Backend');
+  });
+
+  it('preserves leading shortcodes in unquoted fragment labels', () => {
+    expect(parse('section [rocket] Deploy { A.m() }').model.statements[0]).toMatchObject({
+      kind: 'fragment',
+      label: '[rocket] Deploy',
+    });
   });
 
   it('does not read the guard brackets of a fragment as a shortcode', () => {
     const layout = laidOut('if(x) {\n  A.m()\n}');
     expect(text(layout.fragments[0]?.guardBox)).toBe('[x]');
   });
+});
+
+it('requires an arrow after an annotated return sender at EOF', () => {
+  expect(errors('A.m()\n@return A')).toEqual([
+    'Expected `->` or `-->` in `@return` message, got the end of the text.',
+  ]);
+  expect(errors('A.m()\n@return A->B: ok')).toEqual([]);
 });

@@ -1,10 +1,5 @@
-import {
-  assertInert,
-  iconArtworkTransform,
-  streamWriter,
-  treeWriter,
-  writeFragment,
-} from '@mermaid-js/core/svg';
+import { iconArtworkTransform } from '@mermaid-js/core/svg/glyph';
+import { assertInert, streamWriter, treeWriter, writeFragment } from '@mermaid-js/core/svg';
 import { expect, it } from 'vitest';
 import { artworkGlyph } from './artwork.ts';
 

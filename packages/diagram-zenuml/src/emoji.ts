@@ -116,7 +116,8 @@ export function resolveEmoji(text: string): string {
     for (const value of inner.split(',').map((name) => name.trim())) {
       const colon = /^:(.+):$/.exec(value);
       if (colon) glyphs.push(emojiGlyph(colon[1]!));
-      else if (!value.includes('-') && Object.hasOwn(EMOJI, value)) glyphs.push(EMOJI[value]!);
+      // Red is the only built-in emoji whose bare name is a Core text style.
+      else if (value !== 'red' && Object.hasOwn(EMOJI, value)) glyphs.push(EMOJI[value]!);
     }
     return glyphs.length > 0 ? glyphs.join('') : whole;
   });

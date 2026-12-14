@@ -81,7 +81,7 @@ function drawSequenceNumber(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaint
   w.close();
 }
 
-// Ported from ZenUML Core's SVG message renderer (MIT, see LICENSE-ZENUML-CORE).
+// Ported from ZenUML Core's SVG message renderer (MIT, see THIRD_PARTY_NOTICES).
 // Keeping the original viewport matters: the path is inset from the end of the shaft.
 function drawMessageHead(
   w: SvgWriter,

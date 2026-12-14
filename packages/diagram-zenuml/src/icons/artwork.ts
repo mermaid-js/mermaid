@@ -1,10 +1,6 @@
+import { checkedPathData, iconArtworkTransform } from '@mermaid-js/core/svg/glyph';
 /** A local pack can provide this drawing data under `zenumlArtwork`, beside Iconify's `icons`. */
-import {
-  checkedPathData,
-  checkStyle,
-  iconArtworkTransform,
-  type Attrs,
-} from '@mermaid-js/core/svg';
+import { checkStyle, type Attrs } from '@mermaid-js/core/svg';
 import type { SvgFragment } from '@mermaid-js/core/text';
 
 function record(value: unknown): value is Readonly<Record<string, unknown>> {

@@ -1,5 +1,5 @@
 // From ZenUML Core src/svg/computeReturnDebt.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 /**
  * Compute per-statement Y adjustment to compensate for ReturnStatementVM.height=0.
  *
