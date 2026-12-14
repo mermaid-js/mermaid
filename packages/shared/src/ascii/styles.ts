@@ -1,4 +1,4 @@
-import type { StyledTextRun, TextRole } from '@mermaid-js/core';
+import type { StyledTextRun, TextRenderContext, TextRole } from '@mermaid-js/core';
 import { cellWidth, type Canvas, type CellRect } from '@mermaid-js/core/ascii';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { Style, type MeasuredLabel } from '@mermaid-js/core/text';
@@ -91,4 +91,59 @@ export function labelOwnership(
       col += cells;
     }
   });
+}
+
+export type StyleCells = NonNullable<TextRenderContext['styleCells']>;
+interface Run {
+  text: string;
+  style: number;
+}
+
+/** Mark measured runs on an already placed line, clipping the last run at a truncation. */
+export function markRuns(
+  mark: StyleCells,
+  x: number,
+  y: number,
+  runs: readonly Run[],
+  room = Infinity,
+  base = 0
+): void {
+  let used = 0;
+  for (const run of runs) {
+    const width = Math.min(room - used, cellWidth(run.text));
+    if (width > 0) mark(x + used, y, width, ownerFor('label', undefined, base | run.style));
+    used += width;
+    if (used >= room) break;
+  }
+}
+
+/** Plain callers keep their historical emphasis warning. Styled callers retain bold and italic. */
+export function losesEmphasis(label: MeasuredLabel | undefined, styled: boolean): boolean {
+  const dropped = styled
+    ? Style.Sub | Style.Sup | Style.Strike | Style.Underline
+    : Style.Bold | Style.Italic;
+  return label?.lines.some((line) => line.some((run) => (run.style & dropped) !== 0)) ?? false;
+}
+
+/** Join the label's lines as one trimmed row, preserving style through whitespace handling. */
+export function flatRuns(lines: MeasuredLabel['lines'], collapse: boolean): Run[] {
+  const tokens = lines.flatMap((line, index) => {
+    const parts = line.flatMap((run) =>
+      (run.text.match(/\s+|\S+/gu) ?? []).map((text) => ({ text, style: run.style }))
+    );
+    if (index) parts.unshift({ text: ' ', style: 0 });
+    return parts;
+  });
+  const first = tokens.findIndex((run) => run.text.trim() !== '');
+  if (first < 0) return [];
+  let end = tokens.length;
+  while (tokens[end - 1]!.text.trim() === '') end--;
+  const trimmed = tokens.slice(first, end);
+  if (!collapse) return trimmed;
+  const out: Run[] = [];
+  for (const run of trimmed) {
+    if (run.text.trim() !== '') out.push(run);
+    else if (out.at(-1)?.text !== ' ') out.push({ text: ' ', style: run.style });
+  }
+  return out;
 }

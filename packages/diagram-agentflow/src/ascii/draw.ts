@@ -9,7 +9,6 @@ import {
   Canvas,
   drawBox,
   INTO,
-  opposite,
   sideOf,
   type Dir,
   type GlyphSet,
@@ -24,6 +23,7 @@ import {
   clearGaps,
   drawEdgeLabels,
   drawLineCells,
+  drawMarkers,
   finish,
   listWriter,
   onFrame,
@@ -96,18 +96,7 @@ function drawNodes(
   }
 }
 
-function drawHeads(
-  canvas: Canvas,
-  glyphs: GlyphSet,
-  ends: readonly End[],
-  framed: (end: End) => boolean
-): void {
-  for (const end of ends) {
-    const head = markerGlyph(glyphs, framed(end) ? { ...end, into: opposite(end.into) } : end);
-    if (canvas.ownership && end.owner) canvas.ownership.owner = end.owner;
-    if (head) canvas.set(end.cell.x, end.cell.y, head);
-  }
-}
+
 
 export interface DrawOptions {
   /** The front-matter title, printed centred on the first lines. */
@@ -144,7 +133,7 @@ export function drawAgentflow(
   clearGaps(canvas, glyphs, gaps);
   // An edge between a flow and its own member ends on the flow's frame (flowchart's #42).
   const framed = (end: End): boolean => onFrame(layout, end);
-  drawHeads(canvas, glyphs, ends, framed);
+  drawMarkers(canvas, glyphs, ends, framed, markerGlyph);
   drawEdgeLabels(canvas, prepared.edges, layout, write);
 
   drawNodes(canvas, glyphs, prepared, layout, write);

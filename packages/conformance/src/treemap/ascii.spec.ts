@@ -40,3 +40,16 @@ it.each(['ascii', 'unicode'] as const)('pins the market example in %s', async (c
     fixture(`./fixtures/market.${charset}.txt`).trimEnd()
   );
 });
+it('groups unsupported tile declarations while preserving supported colors', async () => {
+  const source = fixture('../../../../e2e/diagrams/treemap/baseline/styles/classdef.mmd');
+  const api = createMermaid();
+  const plain = await api.render('plain', source, { format: 'ascii' });
+  const rich = await api.render('rich', source, { format: 'ascii', styled: true });
+  const dropped = (ws: typeof plain.warnings) => ws.filter((w) => w.code === 'ASCII_DROPPED');
+  expect(dropped(plain.warnings)).toHaveLength(1);
+  expect(dropped(rich.warnings)).toHaveLength(1);
+  expect(dropped(rich.warnings)[0]).toMatchObject({
+    astIds: ['node:Hot section', 'node:Normal section/Dashed leaf'],
+  });
+  expect(rich.styledRows.flat().some((r) => r.style?.background === '#bbdefb')).toBe(true);
+});

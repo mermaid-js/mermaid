@@ -27,32 +27,32 @@ import { drawNodes, labelWriter } from './ascii/nodes.ts';
 import { warningsOf } from './ascii/warnings.ts';
 import type { StateModel } from './parser/index.ts';
 
-function dividers(canvas: Canvas, glyphs: GlyphSet, layout: CompleteStateLayout): void {
+interface Drawing {
+  canvas: Canvas;
+  glyphs: GlyphSet;
+  layout: CompleteStateLayout;
+  write: ReturnType<typeof labelWriter>;
+}
+
+function dividers({ canvas, glyphs, layout }: Drawing): void {
   for (const d of layout.dividers) {
     const group = layout.groups.get(d.composite);
     if (!group) continue;
     const box = cellRect(group);
-    const vertical = d.x1 === d.x2;
-    const min = vertical ? box.y : box.x;
-    const span = vertical ? box.height : box.width;
-    const a = Math.max(min + 1, Math.round(vertical ? d.y1 : d.x1));
-    const b = Math.min(min + span - 2, Math.round(vertical ? d.y2 : d.x2));
-    for (let p = a; p <= b; p++)
-      canvas.draw(
-        vertical ? Math.round(d.x1) : p,
-        vertical ? p : Math.round(d.y1),
-        vertical ? glyphs.dotted.v : glyphs.dotted.h
-      );
+    if (d.x1 === d.x2) {
+      const first = Math.max(box.y + 1, Math.round(d.y1));
+      const last = Math.min(box.y + box.height - 2, Math.round(d.y2));
+      for (let y = first; y <= last; y++) canvas.draw(Math.round(d.x1), y, glyphs.dotted.v);
+    } else {
+      const first = Math.max(box.x + 1, Math.round(d.x1));
+      const last = Math.min(box.x + box.width - 2, Math.round(d.x2));
+      for (let x = first; x <= last; x++) canvas.draw(x, Math.round(d.y1), glyphs.dotted.h);
+    }
   }
 }
 
-export function ascii(model: StateModel, incoming: StateLayout, ctx: TextRenderContext): string {
-  const layout = completeLayout(model, incoming, ctx);
+function frameGroups({ canvas, glyphs, layout, write }: Drawing): Point[] {
   const { state } = layout;
-  const canvas = new Canvas(0, 0, ctx.styleCells);
-  const owners = canvas.ownership;
-  const glyphs = glyphSetOf(ctx.config);
-  const write = labelWriter(state, glyphs, !!owners);
   const gaps: Point[] = [];
   for (const group of state.groups) {
     if (group.region) continue;
@@ -60,14 +60,23 @@ export function ascii(model: StateModel, incoming: StateLayout, ctx: TextRenderC
     if (box) boxOwnership(canvas, group.style, cellRect(box));
     gaps.push(...drawFrames(canvas, glyphs, [group], layout, write));
   }
-  if (owners) owners.owner = { role: 'border' };
-  dividers(canvas, glyphs, layout);
+  return gaps;
+}
+
+function repair(layout: CompleteStateLayout, ctx: TextRenderContext) {
+  const { state } = layout;
   // Dividers mark concurrency. A transition can run through a region boundary.
   const frames = new Map(layout.groups);
   for (const ids of state.regions.values()) for (const id of ids) frames.delete(id);
   const { routes, unresolved } = repairRoutes(state.graph, { ...layout, groups: frames });
   const warning = asciiRoute(unresolved, 'state transitions');
   if (warning) ctx.warn(warning);
+  return routes;
+}
+
+function transitions({ canvas, glyphs, layout }: Drawing, routes: ReturnType<typeof repair>) {
+  const { state } = layout;
+  const owners = canvas.ownership;
   const ends = [];
   if (owners) owners.owner = { role: 'connector' };
   for (const e of state.edges) {
@@ -93,6 +102,21 @@ export function ascii(model: StateModel, incoming: StateLayout, ctx: TextRenderC
         sideOf(glyphs.head, onFrame(layout, end) ? opposite(end.into) : end.into)
       );
   }
+  return ends;
+}
+
+export function ascii(model: StateModel, incoming: StateLayout, ctx: TextRenderContext): string {
+  const layout = completeLayout(model, incoming, ctx);
+  const { state } = layout;
+  const canvas = new Canvas(0, 0, ctx.styleCells);
+  const owners = canvas.ownership;
+  const glyphs = glyphSetOf(ctx.config);
+  const write = labelWriter(state, glyphs, !!owners);
+  const drawing = { canvas, glyphs, layout, write };
+  const gaps = frameGroups(drawing);
+  if (owners) owners.owner = { role: 'border' };
+  dividers(drawing);
+  const ends = transitions(drawing, repair(layout, ctx));
   clearGaps(canvas, glyphs, gaps);
   drawEdgeLabels(canvas, state.edges, layout, write);
   drawNodes(canvas, glyphs, state, layout, write);

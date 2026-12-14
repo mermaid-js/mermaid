@@ -230,11 +230,13 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'wardley',
     pattern: /^\s*wardley-beta/i,
     load: () => import('@mermaid-js/diagram-wardley').then((m) => m.wardley),
+    loadAscii: () => import('@mermaid-js/diagram-wardley/ascii').then((m) => m.ascii),
   },
   {
     type: 'cynefin',
     pattern: /^\s*cynefin-beta(?:[\s:]|$)/,
     load: () => import('@mermaid-js/diagram-cynefin').then((m) => m.cynefin),
+    loadAscii: () => import('@mermaid-js/diagram-cynefin/ascii').then((m) => m.ascii),
   },
   {
     type: 'usecase',

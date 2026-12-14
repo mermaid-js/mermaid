@@ -5,7 +5,6 @@ import { detectCynefin } from '@mermaid-js/diagram-cynefin/testing';
 import type { CynefinModel } from '@mermaid-js/diagram-cynefin/testing';
 import {
   MermaidError,
-  UnsupportedFormatError,
   type Mermaid,
   type MermaidConfig,
   type Prepared,
@@ -668,11 +667,5 @@ describe('cynefin render: accessibility, ids, security and formats', () => {
       expect(wellFormed(svg), source).toBeUndefined();
       expect(svg, source).not.toMatch(/<script|<img|<svg [^>]*onload|="[^"]*(javascript:|url\()/);
     }
-  });
-
-  it('draws SVG only: ascii throws UnsupportedFormatError (D320)', async () => {
-    await expect(
-      api.render('x', 'cynefin-beta\ncomplex', { format: 'ascii' })
-    ).rejects.toBeInstanceOf(UnsupportedFormatError);
   });
 });

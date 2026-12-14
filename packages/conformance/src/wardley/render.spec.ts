@@ -12,7 +12,6 @@ import {
 import type { WardleyLayout, WardleyModel } from '@mermaid-js/diagram-wardley/testing';
 import {
   MermaidError,
-  UnsupportedFormatError,
   type Mermaid,
   type MermaidConfig,
   type Prepared,
@@ -838,11 +837,5 @@ describe('wardley render: accessibility, ids, security and formats', () => {
         /<script|<img|<style|<a |<svg [^>]*onload|="[^"]*(javascript:|url\()/
       );
     }
-  });
-
-  it('draws SVG only: ascii throws UnsupportedFormatError (D320)', async () => {
-    await expect(
-      api.render('x', 'wardley-beta\ncomponent A [0.5, 0.5]', { format: 'ascii' })
-    ).rejects.toBeInstanceOf(UnsupportedFormatError);
   });
 });

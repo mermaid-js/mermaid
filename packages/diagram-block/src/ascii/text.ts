@@ -2,6 +2,7 @@
 // writes out, and what the conformance specs read (`./testing`: the grid, the routes).
 import type { TextRenderContext } from '@mermaid-js/core';
 import { ascii as asciiGlyphs, asciiOptions, unicode } from '@mermaid-js/core/ascii';
+import { blockStyles } from '../styles.ts';
 import type { BlockModel } from '../model.ts';
 import { drawBlock, type BlockDrawing } from './draw.ts';
 import { BLOCK_TEXT_METRICS } from './metrics.ts';
@@ -17,7 +18,9 @@ export function drawBlockText(
   ctx: BlockAsciiContext
 ): BlockDrawing & { readonly warnings: readonly AsciiWarning[] } {
   const { charset, padding, maxWidth } = asciiOptions(ctx.config);
+  const styleOf = ctx.styleCells ? blockStyles(model, ctx.warn) : undefined;
   const drawn = drawBlock(model, {
+    styleOf,
     glyphs: charset === 'ascii' ? asciiGlyphs : unicode,
     spacing: BLOCK_TEXT_METRICS.spacing[padding],
     ...(maxWidth !== undefined ? { maxWidth } : {}),
@@ -25,7 +28,7 @@ export function drawBlockText(
     styleCells: ctx.styleCells,
     labels: ctx,
   });
-  const labels = { labels: ctx, ...(ctx.inline ? { inline: ctx.inline } : {}) };
+  const labels = { styleOf, labels: ctx, ...(ctx.inline ? { inline: ctx.inline } : {}) };
   const warnings = asciiWarnings(model, drawn.grid, drawn.forced, ctx.ast, labels);
   return { ...drawn, warnings };
 }
