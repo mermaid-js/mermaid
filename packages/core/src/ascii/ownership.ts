@@ -1,0 +1,23 @@
+import type { StyledTextRun, TextRenderContext } from '../pipeline/types.ts';
+
+export type CellOwner = Omit<StyledTextRun, 'text'>;
+type Mark = NonNullable<TextRenderContext['styleCells']>;
+
+/** Holds draw-order spans until title placement and margin trimming fix the final origin. */
+export class CanvasOwnership {
+  owner: CellOwner = { role: 'border' };
+  private readonly spans: Parameters<Mark>[] = [];
+
+  constructor(private readonly emit: Mark) {}
+
+  mark(x: number, y: number, width: number, owner = this.owner): void {
+    this.spans.push([x, y, width, owner]);
+  }
+
+  finish(left: number, top: number, title: readonly string[]): void {
+    for (const [x, y, width, owner] of this.spans) {
+      if (y >= top && x + width > left) this.emit(x - left, y - top + title.length, width, owner);
+    }
+    for (let y = 0; y < title.length; y++) this.emit(0, y, Infinity, { role: 'label' });
+  }
+}

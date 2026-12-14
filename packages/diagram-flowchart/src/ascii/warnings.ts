@@ -6,6 +6,7 @@ import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { FlowModel } from '../parser/index.ts';
 import type { FlowWarning } from '../render/context.ts';
 import type { NodeView, Prepared } from '../render/prepare.ts';
+import { droppedStatements, partiallyStyled } from './styles.ts';
 import { textForm } from './shapes.ts';
 import { FLOWCHART_CURVE } from '../render/curve.ts';
 import { asciiDropped, statements, styled } from '@mermaid-js/shared/ascii';
@@ -60,7 +61,12 @@ const STATEMENTS: Record<AsciiDroppedFeature, readonly string[]> = {
 type Found = Record<AsciiDroppedFeature, Set<string> | undefined>;
 
 // Which features the drawing uses, with the AST ids of the elements that use them.
-function features(model: FlowModel, flow: Prepared, curve: string | undefined): Found {
+function features(
+  model: FlowModel,
+  flow: Prepared,
+  curve: string | undefined,
+  styledOutput: boolean
+): Found {
   const found: Found = {
     style: undefined,
     curve: undefined,
@@ -73,16 +79,17 @@ function features(model: FlowModel, flow: Prepared, curve: string | undefined): 
     const ids = (found[feature] ??= new Set());
     if (id) ids.add(id);
   };
+  const drops = styledOutput ? partiallyStyled : styled;
   const views: NodeView[] = [...flow.groups, ...flow.nodes];
   const astOf = new Map(views.map((v) => [v.id, v.ast]));
   for (const v of views) {
-    if (styled(v.style)) add('style', v.ast);
-    if (addsEmphasis(v.label, v.style)) add('emphasis', v.ast);
+    if (drops(v.style, false)) add('style', v.ast);
+    if (!styledOutput && addsEmphasis(v.label, v.style)) add('emphasis', v.ast);
     if (v.vertex?.img || v.vertex?.icon) add('image', v.ast);
   }
   for (const e of flow.edges) {
-    if (styled(e.style)) add('style', e.edge.ast);
-    if (addsEmphasis(e.label, e.style)) add('emphasis', e.edge.ast);
+    if (drops(e.style, true)) add('style', e.edge.ast);
+    if (!styledOutput && addsEmphasis(e.label, e.style)) add('emphasis', e.edge.ast);
     if ((e.edge.interpolate ?? model.defaultInterpolate) !== undefined) add('curve', e.edge.ast);
   }
   // A curve set in config (site, front matter or directive) draws every edge with it in SVG.
@@ -121,16 +128,21 @@ export function asciiWarnings(
   flow: Prepared,
   glyphs: GlyphSet,
   ast?: AstNode,
-  curve?: string
+  curve?: string,
+  styledOutput = false
 ): AsciiWarning[] {
-  const found = features(model, flow, curve);
+  const found = features(model, flow, curve, styledOutput);
   const stmts = new Map<string, string[]>();
   statements(ast, stmts);
   const out: AsciiWarning[] = [];
   for (const feature of Object.keys(WHAT) as AsciiDroppedFeature[]) {
     const ids = found[feature];
     if (!ids) continue;
-    for (const kind of STATEMENTS[feature]) for (const id of stmts.get(kind) ?? []) ids.add(id);
+    if (styledOutput && feature === 'style') {
+      for (const id of droppedStatements(flow, ids, ast)) ids.add(id);
+    } else {
+      for (const kind of STATEMENTS[feature]) for (const id of stmts.get(kind) ?? []) ids.add(id);
+    }
     out.push(asciiDropped(feature, [...ids], WHAT[feature]));
   }
   const shapes = shapeWarning(flow, glyphs);

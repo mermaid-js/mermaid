@@ -71,5 +71,7 @@ export type {
   EmbeddedText,
   RenderContext,
   TextRenderContext,
+  StyledTextRun,
+  TextRole,
   Warning,
 } from './pipeline/types.ts';

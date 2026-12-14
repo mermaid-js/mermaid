@@ -20,6 +20,7 @@ import type {
   SvgRenderOptions,
   TextRenderOptions,
   TextRenderResult,
+  StyledTextRenderResult,
 } from './api-types.ts';
 import { Analyser } from './analyser.ts';
 import {
@@ -63,7 +64,21 @@ export interface Mermaid {
    */
   startOnLoad: boolean;
   render: {
-    (id: string, text: string, options: TextRenderOptions): Promise<TextRenderResult>;
+    (
+      id: string,
+      text: string,
+      options: TextRenderOptions & { styled: true }
+    ): Promise<StyledTextRenderResult>;
+    (
+      id: string,
+      text: string,
+      options: TextRenderOptions & { styled?: false }
+    ): Promise<TextRenderResult>;
+    (
+      id: string,
+      text: string,
+      options: TextRenderOptions
+    ): Promise<TextRenderResult | StyledTextRenderResult>;
     (
       id: string,
       text: string,
@@ -72,7 +87,9 @@ export interface Mermaid {
   };
   prepare: (text: string, options?: RenderOptions) => Promise<Prepared>;
   renderSync: {
-    (text: string, options: TextRenderOptions): TextRenderResult;
+    (text: string, options: TextRenderOptions & { styled: true }): StyledTextRenderResult;
+    (text: string, options: TextRenderOptions & { styled?: false }): TextRenderResult;
+    (text: string, options: TextRenderOptions): TextRenderResult | StyledTextRenderResult;
     (text: string, options?: SvgRenderOptions): RenderResult;
   };
   preload: (req: PreloadRequest) => Promise<void>;
@@ -215,21 +232,7 @@ function registerLayouts(k: Session, loaders: readonly LayoutLoader[]): void {
   if (k.registry.fragments() !== before || hooked) k.analyser.invalidate();
 }
 
-/**
- * One `mermaid` API object with its own registry and defaults, detecting the types of
- * `firstParty` in its order. `mermaid` passes the generated table with loaders, `mermaid/slim`
- * the detectors with only the integrator's diagrams loadable.
- */
-export function createMermaid(
-  firstParty: readonly FirstPartyEntry[],
-  firstPartyNames?: readonly { readonly type: string; readonly id?: string }[],
-  layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>,
-  version?: string
-): Mermaid {
-  const [iconPacks, registerPacks] = iconPackRegistry();
-  const k = createSession(firstParty, firstPartyNames, iconPacks, layoutParts, version);
-  const { registry, analyser } = k;
-
+function renderMethods(k: Session): Pick<Mermaid, 'prepare' | 'render' | 'renderSync'> {
   function snapshotFor(options?: RenderOptions): Snapshot {
     const extra = options?.config;
     return isPlain(extra) ? k.overlays.get(k.site, extra) : k.site;
@@ -249,7 +252,18 @@ export function createMermaid(
    * Draws synchronously what `prepare`/`preload` loaded. It does not wait for a plugin the CDN
    * queue is still registering: `await preload()` or `prepare()` first.
    */
-  function renderSync(text: string, options: TextRenderOptions): TextRenderResult;
+  function renderSync(
+    text: string,
+    options: TextRenderOptions & { styled: true }
+  ): StyledTextRenderResult;
+  function renderSync(
+    text: string,
+    options: TextRenderOptions & { styled?: false }
+  ): TextRenderResult;
+  function renderSync(
+    text: string,
+    options: TextRenderOptions
+  ): TextRenderResult | StyledTextRenderResult;
   function renderSync(text: string, options?: SvgRenderOptions): RenderResult;
   function renderSync(text: string, options?: RenderOptions): RenderResult | TextRenderResult {
     try {
@@ -264,8 +278,18 @@ export function createMermaid(
   async function render(
     id: string,
     text: string,
-    options: TextRenderOptions
+    options: TextRenderOptions & { styled: true }
+  ): Promise<StyledTextRenderResult>;
+  async function render(
+    id: string,
+    text: string,
+    options: TextRenderOptions & { styled?: false }
   ): Promise<TextRenderResult>;
+  async function render(
+    id: string,
+    text: string,
+    options: TextRenderOptions
+  ): Promise<TextRenderResult | StyledTextRenderResult>;
   async function render(
     id: string,
     text: string,
@@ -288,6 +312,25 @@ export function createMermaid(
       throw error;
     }
   }
+  return { prepare, render, renderSync };
+}
+
+/**
+ * One `mermaid` API object with its own registry and defaults, detecting the types of
+ * `firstParty` in its order. `mermaid` passes the generated table with loaders, `mermaid/slim`
+ * the detectors with only the integrator's diagrams loadable.
+ */
+export function createMermaid(
+  firstParty: readonly FirstPartyEntry[],
+  firstPartyNames?: readonly { readonly type: string; readonly id?: string }[],
+  layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>,
+  version?: string
+): Mermaid {
+  const [iconPacks, registerPacks] = iconPackRegistry();
+  const k = createSession(firstParty, firstPartyNames, iconPacks, layoutParts, version);
+  const { registry, analyser } = k;
+
+  const { prepare, render, renderSync } = renderMethods(k);
 
   async function parse(
     text: string,

@@ -4,7 +4,7 @@ import type { FirstPartyEntry } from '../registry.ts';
 /** First-party detectors in v12 detection order, without loaders (`@mermaid-js/mermaid-base`, `mermaid/slim`). */
 export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'flowchart-elk', pattern: /^\s*flowchart-elk/, id: 'flowchart', formats: ['svg', 'ascii'], layout: 'elk' },
-  { type: 'mindmap', pattern: /^\s*mindmap/, id: 'mindmap', formats: ['svg'] },
+  { type: 'mindmap', pattern: /^\s*mindmap/, id: 'mindmap', formats: ['svg', 'ascii'] },
   { type: 'architecture', pattern: /^\s*architecture/, id: 'architecture', formats: ['svg'] },
   { type: 'agentflow', pattern: /^\s*agentflow(?:-beta)?(?=\s|;|$)/, id: 'agentflow', formats: ['svg', 'ascii'] },
   { type: 'c4beta', pattern: /^\s*c4-beta(?![\w-])/, id: 'c4', formats: ['svg', 'ascii'], section: 'c4beta' },

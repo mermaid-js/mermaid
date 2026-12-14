@@ -1,0 +1,85 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, it } from 'vitest';
+import { createMermaid } from 'mermaid';
+import { textFixtureProperties } from '../ascii/fixture-properties.ts';
+import { REPO_ROOT } from '../index.ts';
+
+const fixture = (name: string) =>
+  readFileSync(join(REPO_ROOT, 'e2e/diagrams/mindmap', name + '.mmd'), 'utf8');
+const api = createMermaid();
+
+it('keeps the two Cost nodes attached to different parents (D931)', async () => {
+  const source = readFileSync(new URL('./fixtures/repeated-cost.mmd', import.meta.url), 'utf8');
+  const result = await api.render('m', source, { format: 'ascii' });
+  expect(result.text.split('\n')).toEqual([
+    'Plan',
+    '├── Build',
+    '│   └── Cost',
+    '└── Run',
+    '    └── Cost',
+  ]);
+});
+
+it.each([
+  ['unicode', 'The root\n└── child1\n    ├── child2\n    └── child3'],
+  ['ascii', 'The root\n`-- child1\n    |-- child2\n    `-- child3'],
+] as const)('draws the grandchildren fixture in %s', async (charset, golden) => {
+  const out = await api.render('m', fixture('nightly-check/adding-grand-children'), {
+    format: 'ascii',
+    config: { ascii: { charset } },
+  });
+  expect(out.text).toBe(golden);
+});
+
+textFixtureProperties('mindmap');
+
+it('reports decoration and shape losses with their node identities', async () => {
+  const { warnings } = await api.render('m', fixture('baseline/shapes/classes'), {
+    format: 'ascii',
+  });
+  expect(warnings).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ code: 'ASCII_DROPPED', feature: 'style', astIds: ['n:a', 'n:b'] }),
+      expect.objectContaining({
+        code: 'ASCII_SHAPE',
+        shapes: ['circle', 'rect', 'rounded', 'hexagon'],
+        astIds: ['n:root', 'n:a', 'n:b', 'n:c'],
+      }),
+    ])
+  );
+  const icon = await api.render('m', fixture('baseline/syntax/icon-replaced'), { format: 'ascii' });
+  expect(icon.warnings).toContainEqual(
+    expect.objectContaining({ code: 'ASCII_DROPPED', feature: 'icon', astIds: ['n:Reading'] })
+  );
+});
+
+it('keeps multiline labels attached and measures whole graphemes', async () => {
+  const source = readFileSync(
+    new URL('./fixtures/label-continuation.mmd', import.meta.url),
+    'utf8'
+  );
+  for (const charset of ['unicode', 'ascii'] as const) {
+    const call = { format: 'ascii', ascii: { charset } } as const;
+    await api.prepare(source, call);
+    const out = api.renderSync(source, call);
+    const bar = charset === 'ascii' ? '|' : '│';
+    expect(out.text.split('\n')[2]).toBe(bar + '   👩‍🔬界');
+    expect(out.columns).toBe(13);
+  }
+});
+
+it('fits a deep branch by shortening connectors, then warns for a narrower limit', async () => {
+  const source = fixture('baseline/sections/deep-edges');
+  const draw = (maxWidth: number) =>
+    api.render('m', source, { format: 'ascii', ascii: { maxWidth } });
+  const fit = await draw(14);
+  expect(fit.text.split('\n').at(-1)).toBe('          └ L6');
+  expect(fit.warnings.map((w) => w.code)).not.toContain('ASCII_TOO_WIDE');
+  const narrow = await draw(13);
+  expect(narrow.text).toBe(fit.text);
+  expect(narrow.warnings.map((w) => w.code)).toContain('ASCII_TOO_WIDE');
+  expect(
+    (await api.render('m', fixture('nightly-check/only-a-root'), { format: 'ascii' })).text
+  ).toBe('root');
+});

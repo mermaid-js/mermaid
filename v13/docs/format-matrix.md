@@ -9,7 +9,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | Diagram type | Package | SVG | ASCII |
 | --- | --- | --- | --- |
 | `flowchart-elk` | `@mermaid-js/diagram-flowchart` | yes | yes |
-| `mindmap` | `@mermaid-js/diagram-mindmap` | yes | no |
+| `mindmap` | `@mermaid-js/diagram-mindmap` | yes | yes |
 | `architecture` | `@mermaid-js/diagram-architecture` | yes | no |
 | `agentflow` | `@mermaid-js/diagram-agentflow` | yes | yes |
 | `c4beta` | `@mermaid-js/diagram-c4` | yes | yes |
