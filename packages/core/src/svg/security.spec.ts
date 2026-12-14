@@ -236,6 +236,7 @@ describe('assertInert', () => {
       const ref = `&#${c.charCodeAt(0)};`;
       expect(inertProblem(`<path d="M0${ref}10"/>`)).toBeUndefined();
       expect(inertProblem(`<polygon points="0,0${ref}1,1"/>`)).toBeUndefined();
+      expect(inertProblem(`<svg viewBox="0 0${ref}10 10"/>`)).toBeUndefined();
       expect(inertProblem(`<g transform="translate(1${ref}2)"/>`)).toBeUndefined();
     }
   });
