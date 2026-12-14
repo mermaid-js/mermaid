@@ -339,6 +339,28 @@ function nodeViews(
 /** A size's label shift sideways, none when it has no `dx`. */
 const labelDx = (s: { dx?: number }): number => s.dx ?? 0;
 
+/** A text-form box: the label, its padding and a border cell on each side. */
+function measureCells(view: NodeView, m: Measure, f: FontKey): void {
+  const { fold } = view;
+  const lw = view.label.width;
+  const pad = (m.ctx.units ?? pxProfile).builder.nodePad;
+  view.dy = 0;
+  if (fold) {
+    // The title rows, a divider and the type, centred: as wide as the wider of the two.
+    fold.label = m.label(fold.type, false, f, Infinity);
+    const rows = view.label.lines.length;
+    ({ width: view.w, height: view.h } = foldedCells({ width: lw, rows }, fold.label, pad));
+    return;
+  }
+  if (view.embedText) {
+    const rows = lw > 0 ? view.label.lines.length : 0;
+    ({ w: view.w, h: view.h } = embedTextSize(view.embedText, { width: lw, rows }, pad));
+    return;
+  }
+  view.w = lw + 2 * (pad.x + 1);
+  view.h = view.label.lines.length + 2 * (pad.y + 1);
+}
+
 function measureNode(
   view: NodeView,
   text: string,
@@ -354,28 +376,12 @@ function measureNode(
   // A block's title stays on one line: the strip is as wide as the inner diagram allows.
   const wrap = block ? Infinity : m.wrap;
   view.label = m.label(has || v?.img || v?.icon ? title : '', markdown, f, wrap, bits);
-  const lw = view.label.width;
-  const lh = view.label.height;
   if (m.cells) {
-    // A text-form box: the label, its padding and a border cell on each side.
-    const pad = (m.ctx.units ?? pxProfile).builder.nodePad;
-    view.dy = 0;
-    if (fold) {
-      // The title rows, a divider and the type, centred: as wide as the wider of the two.
-      fold.label = m.label(fold.type, false, f, Infinity);
-      const rows = view.label.lines.length;
-      ({ width: view.w, height: view.h } = foldedCells({ width: lw, rows }, fold.label, pad));
-      return;
-    }
-    if (view.embedText) {
-      const rows = lw > 0 ? view.label.lines.length : 0;
-      ({ w: view.w, h: view.h } = embedTextSize(view.embedText, { width: lw, rows }, pad));
-      return;
-    }
-    view.w = lw + 2 * (pad.x + 1);
-    view.h = view.label.lines.length + 2 * (pad.y + 1);
+    measureCells(view, m, f);
     return;
   }
+  const lw = view.label.width;
+  const lh = view.label.height;
   // v12 widens vertex labels to minNodeWidth; round shapes and collapsed subgraphs keep theirs.
   const keepWidth =
     view.shape === 'circle' || view.shape === 'dbl-circ' || view.shape === 'collapsedGroup';
