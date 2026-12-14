@@ -82,15 +82,19 @@ for (let idx = 0; idx < specs.length; idx++) {
 }
 `;
 
-/** Per-diagram (warm, measured) batch sizes tuned for ~1-2 min total wall time on 4 vCPUs (D856). */
+/**
+ * Per-diagram (warm, measured) batch sizes tuned for ~45-60 s total wall time on 4 vCPUs (D856).
+ * Under `--predictable`, A/A variation is ≤ 0.002%, and all five diagrams share one warmed Node
+ * process per renderer, so fewer warm/measured passes keep the same 3-repeat precision.
+ */
 const DR_SIZES: Readonly<Record<string, { warm: number; measured: number }>> = {
-  'compare/flowchart-7': { warm: 15, measured: 20 },
-  'compare/flowchart-50': { warm: 10, measured: 12 },
-  'compare/flowchart-500': { warm: 4, measured: 3 },
-  'perf/medium3': { warm: 3, measured: 2 },
+  'compare/flowchart-7': { warm: 5, measured: 5 },
+  'compare/flowchart-50': { warm: 3, measured: 4 },
+  'compare/flowchart-500': { warm: 2, measured: 1 },
+  'perf/medium3': { warm: 2, measured: 1 },
   'pr-check/12-should-render-a-flowchart-with-long-names-and-class-definitions': {
-    warm: 10,
-    measured: 12,
+    warm: 3,
+    measured: 4,
   },
 };
 const DEFAULT_DR_SIZE = { warm: 10, measured: 12 };

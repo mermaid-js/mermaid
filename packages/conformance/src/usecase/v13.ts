@@ -2,8 +2,8 @@
  * The v13 side of usecase parity: the usecase parser and the normaliser from its `UsecaseModel`
  * to the {@link UsecaseSnapshot} that `v12.ts` takes from mermaid\@12's usecase DB.
  */
-import { detectUsecase, parseUsecase } from '@mermaid-js/diagram-usecase';
-import type { UsecaseModel } from '@mermaid-js/diagram-usecase';
+import { detectUsecase, parseUsecase } from '@mermaid-js/diagram-usecase/testing';
+import type { UsecaseModel } from '@mermaid-js/diagram-usecase/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { USECASE_V12_TYPES, usecaseV12Snapshot } from './v12.ts';

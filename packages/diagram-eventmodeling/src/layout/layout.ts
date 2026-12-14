@@ -61,6 +61,7 @@ import type {
   EventModelLayout,
   EventModelRelationLayout,
   EventModelRoute,
+  EventModelTextLook,
   PlacedLabel,
   Point,
   Rect,
@@ -78,14 +79,65 @@ export type EventModelLayoutContext = Pick<RenderContext, 'config' | 'measurer' 
 interface Env {
   /** `text` through core's label layout in the layout's font, wrapped at `wrap`. */
   label(text: string, wrap: number, style: number, role?: LabelRole): MeasuredLabel;
+  /** A box name: `text` in the name's weight, wrapped at `wrap`. */
+  name(text: string, wrap: number): MeasuredLabel;
+  /** A lane label: `text` in the lane label font, not wrapped, its letter spacing in its width. */
+  laneLabel(text: string): MeasuredLabel;
   /** The width of `text` in mono. */
   monoWidth(text: string): number;
+  readonly look: EventModelTextLook;
 }
 
-/** The label and width measurements of one layout, in its font. */
-function environment(font: FontKey, { measurer, inline }: EventModelLayoutContext): Env {
+/** How a weight is measured and drawn: a run style on the layout's font, or a font weight. */
+interface Weighted {
+  readonly style: number;
+  readonly weight: number;
+}
+
+/**
+ * A `weight` variable's value: `bold` is v12's bold run style in the normal font, so a theme
+ * that keeps it measures and draws as before; `normal` is plain; a number is the font's weight.
+ */
+function weighted(value: string): Weighted {
+  if (value === 'bold') return { style: Style.Bold, weight: FONT_WEIGHT };
+  const n = Number(value);
+  return { style: 0, weight: Number.isFinite(n) ? n : FONT_WEIGHT };
+}
+
+/**
+ * `label` with `spacing` after each of its characters in its widths, as `letter-spacing` draws
+ * it. The label itself when there is no spacing.
+ */
+function spaced(label: MeasuredLabel, spacing: number): MeasuredLabel {
+  if (spacing === 0) return label;
+  const widths = label.widths.map((w, k) => {
+    let chars = 0;
+    for (const run of label.lines[k] ?? []) chars += [...run.text].length;
+    return w + spacing * chars;
+  });
+  return { ...label, widths, width: Math.max(0, ...widths) };
+}
+
+/** The label and width measurements of one layout, in its font and the theme's text settings. */
+function environment(font: FontKey, { measurer, inline, theme }: EventModelLayoutContext): Env {
   // No inline boxes here.
   const options = { inline: tagsOnly(inline) };
+  const label = (
+    text: string,
+    wrap: number,
+    key: FontKey,
+    style: number,
+    role: LabelRole
+  ): MeasuredLabel => layoutLabel(text, key, wrap, measurer, { ...options, style, role });
+  const name = weighted(theme.value('emNameFontWeight'));
+  const nameFont: FontKey = { ...font, weight: name.weight };
+  const lane = weighted(theme.value('emSwimlaneLabelFontWeight'));
+  const laneFont: FontKey = {
+    family: font.family,
+    size: theme.number('emSwimlaneLabelFontSize'),
+    weight: lane.weight,
+  };
+  const laneSpacing = theme.number('emSwimlaneLabelLetterSpacing');
   return {
     label: (text, wrap, style, role) =>
       layoutLabel(text, font, wrap, measurer, {
@@ -93,7 +145,16 @@ function environment(font: FontKey, { measurer, inline }: EventModelLayoutContex
         style,
         ...(role ? { role } : {}),
       }),
+    name: (text, wrap) => label(text, wrap, nameFont, name.style, 'node'),
+    laneLabel: (text) => spaced(label(text, Infinity, laneFont, lane.style, 'group'), laneSpacing),
     monoWidth: (text) => measurer.width(text, font, Style.Mono),
+    look: {
+      radius: theme.number('emBoxRadius'),
+      laneRadius: theme.number('emSwimlaneRadius'),
+      ...(name.weight === FONT_WEIGHT ? {} : { nameWeight: name.weight }),
+      laneFont,
+      laneSpacing,
+    },
   };
 }
 
@@ -162,10 +223,11 @@ export function layoutEventModel(
     return swimlaneEventModel({
       structure,
       sized,
-      laneLabel: (label) => env.label(label, Infinity, Style.Bold, 'group'),
+      laneLabel: (label) => env.laneLabel(label),
       placeText: (k, rect) => placeText(texts[k] as BoxText, rect),
       config: ctx.config,
       font,
+      look: env.look,
       padding,
     });
   let maxR = 0;
@@ -181,7 +243,7 @@ export function layoutEventModel(
     // A lane holding a route under its row or a self loop reaches `lanePadding` below it (D659).
     const fit = Math.max(M.laneMinHeight, laneTallest[k] ?? 0) + 2 * M.lanePadding;
     const height = Math.max(fit, (under.depth[k] as number) + M.lanePadding);
-    const text = env.label(lane.label, Infinity, Style.Bold, 'group');
+    const text = env.laneLabel(lane.label);
     const labelAt = { x: M.laneLabelX, y: y + M.laneLabelY };
     lanes.push({
       index: lane.index,
@@ -220,7 +282,7 @@ export function layoutEventModel(
   });
   return {
     font,
-    radius: M.radius,
+    ...env.look,
     lanes,
     boxes,
     relations,
@@ -268,12 +330,12 @@ interface BoxText {
 }
 
 /**
- * The name (bold) and data (mono, D523), each wrapped at 430, and lines past what the greatest
+ * The name (in its weight) and data (mono, D523), each wrapped at 430, and lines past what the greatest
  * box holds left out: the data's from the end first, then the name's.
  */
 function boxText(env: Env, name: string, data: string | undefined): BoxText {
   const room = M.boxMaxHeight - 2 * M.boxTextPadding;
-  const fullName = env.label(name, M.textWrap, Style.Bold, 'node');
+  const fullName = env.name(name, M.textWrap);
   const nameLabel = upTo(fullName, room);
   const gap = nameLabel.lineHeight;
   // Empty data (`""`, `{}`, a `[[ref]]` to an empty block) is no data: no gap, no line.

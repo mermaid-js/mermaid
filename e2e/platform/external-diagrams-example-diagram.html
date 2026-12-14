@@ -14,7 +14,7 @@ example-diagram
       import exampleDiagram from './mermaid-example-diagram.esm.mjs';
       import mermaid from './mermaid.esm.mjs';
 
-      await mermaid.registerExternalDiagrams([exampleDiagram]);
+      await mermaid.registerPlugins([exampleDiagram]);
       await mermaid.initialize({ logLevel: 0 });
       await mermaid.run();
       window.rendered = true;

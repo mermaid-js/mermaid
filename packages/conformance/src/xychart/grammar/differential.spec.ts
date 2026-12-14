@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectXyChart } from '@mermaid-js/diagram-xychart';
+import { detectXyChart } from '@mermaid-js/diagram-xychart/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { xyChartGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

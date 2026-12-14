@@ -71,9 +71,9 @@ describe('sequence through the public API (#145)', () => {
 
   it('renders from mermaid/slim with the plugin passed, as mermaid does', async () => {
     const full = createMermaid();
-    expect((await createSlim({ diagrams: [sequence] }).render('s', SEQ)).svg).toBe(
-      (await full.render('s', SEQ)).svg
-    );
+    const slim = createSlim();
+    await slim.registerPlugins([sequence]);
+    expect((await slim.render('s', SEQ)).svg).toBe((await full.render('s', SEQ)).svg);
   });
 });
 

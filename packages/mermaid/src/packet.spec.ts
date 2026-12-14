@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { packet } from '@mermaid-js/diagram-packet';
 import { createMermaid } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The packet diagram is a first-party type (#462): `packet` and `packet-beta` go to
 // `@mermaid-js/diagram-packet` through the generated registry, after `sankey` as in v12's
@@ -37,7 +37,8 @@ describe('packet diagrams through the public API (#462)', () => {
   });
 
   it('renders through mermaid/slim with the plugin passed in, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [packet] });
+    const slim = createSlim();
+    await slim.registerPlugins([packet]);
     expect((await slim.render('k2', TEXT)).svg).toBe(
       (await createMermaid().render('k2', TEXT)).svg
     );
@@ -47,6 +48,19 @@ describe('packet diagrams through the public API (#462)', () => {
     const m = createMermaid();
     await m.prepare(TEXT);
     expect(m.renderSync(TEXT).diagramType).toBe('packet');
+  });
+
+  it('renders a packet after two front-matter blocks, using only the first (#8985)', async () => {
+    const body = 'packet\n0-7: "a"\n';
+    const first = `---\ntitle: A\n---\n${body}`;
+    const two = `---\ntitle: A\n---\n---\nconfig:\n  theme: forest\n---\n${body}`;
+    const m = createMermaid();
+    const plain = await m.render('k8985', first);
+    const doubled = await m.render('k8985', two);
+    expect(doubled.diagramType).toBe('packet');
+    expect(doubled.svg).toBe(plain.svg);
+    expect(doubled.svg).toContain('>a<');
+    expect(doubled.svg).toContain('>A<');
   });
 
   it('keeps v12’s detector pattern and place, after sankey', () => {
@@ -74,7 +88,10 @@ describe('packet diagrams through the public API (#462)', () => {
 
   it('takes a nested themeVariables.packet colour, and the flat name over it (D335, D540)', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'dark', themeVariables: { packet: { blockFillColor: '#123456' } } });
+    m.initialize({
+      theme: 'classic-dark',
+      themeVariables: { packet: { blockFillColor: '#123456' } },
+    });
     expect((await m.render('k4', TEXT)).svg).toContain('#123456');
     m.initialize({
       theme: 'redux',

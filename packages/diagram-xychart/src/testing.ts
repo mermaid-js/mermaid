@@ -18,3 +18,13 @@ export {
   type RenderXyChartOptions,
 } from './render/harness.ts';
 export { xyChartTestContext, xyChartTestTheme } from './test-context.ts';
+export { renderXyChart, type XyChartRenderContext } from './render/index.ts';
+export type * from './model.ts';
+export * from './parser/index.ts';
+export * from './layout/index.ts';
+export {
+  XYCHART_CONFIG_INVALID,
+  xyChartOptions,
+  type XyChartAxisOptions,
+  type XyChartOptions,
+} from './config.ts';

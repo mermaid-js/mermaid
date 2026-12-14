@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSankey } from '@mermaid-js/diagram-sankey';
-import { JISON_NAMES, SankeyTokenKind } from '@mermaid-js/diagram-sankey/testing';
+import { parseSankey, JISON_NAMES, SankeyTokenKind } from '@mermaid-js/diagram-sankey/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { sankeyCases, sankeyCorpus } from './corpus.ts';
 

@@ -13,31 +13,40 @@ tools/tala-oracle/inputs/mermaid/
 .fallow-baseline/
 # Local Claude Code files (untracked skill copies, worktrees); tracked skills are Markdown
 .claude/
+# The documentation site is parked here as files and is not built from this workspace.
+packages/docs/
+# Large fixture/golden/snapshot directories and extensions Prettier never formats.
+packages/language-service/goldens/
+packages/conformance/src/__snapshots__/
+*.mmd
+*.out
+*.txt
+*.ebnf
+*.jsonl
+*.snap
+*.png
 # v12 Playwright harness and corpus stay verbatim; the files the v13 visual baseline runs are formatted.
-e2e/**/*
-!e2e/browser/
-!e2e/browser/**
-!e2e/smoke/
-!e2e/smoke/**
-!e2e/dom/
-!e2e/dom/**
-!e2e/helpers/
-!e2e/helpers/util.ts
-!e2e/helpers/mmd-snapshots.ts
-!e2e/helpers/mmd-snapshots.spec.ts
-!e2e/helpers/argos-metadata.ts
-!e2e/helpers/argos-metadata.spec.ts
-!e2e/rendering/
-!e2e/rendering/mmd-snapshots.spec.ts
-!e2e/helpers/platform-harness.spec.ts
-!e2e/platform/
-!e2e/platform/*.spec.ts
-!e2e/platform/harness/
-!e2e/platform/harness/**
-!e2e/platform/fixtures/
-!e2e/platform/fixtures/**
-!e2e/platform/smoke/
-!e2e/platform/smoke/**
+e2e/diagrams/
+e2e/dev/
+e2e/language/
+e2e/other/
+e2e/global-teardown.ts
+e2e/sheet-order.json
+e2e/tsconfig.json
+e2e/helpers/applitools.ts
+e2e/helpers/applitools.spec.ts
+e2e/helpers/coverage.ts
+e2e/helpers/iconShapeTests.ts
+e2e/helpers/stepAnimation.ts
+e2e/rendering/*/
+e2e/platform/*.html
+e2e/platform/*.js
+e2e/platform/*.png
+e2e/platform/bundle-*/
+e2e/platform/cdn/
+e2e/platform/language-server/
+e2e/platform/regression/
+e2e/platform/ssr/
 # Domain docs are maintained by hand outside the code formatting rules
 v13/
 docs/

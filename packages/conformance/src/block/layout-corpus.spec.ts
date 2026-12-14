@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutBlock } from '@mermaid-js/diagram-block';
 import {
+  layoutBlock,
   blockLayoutViolations,
   blockTestContext,
   blockTestTheme,
@@ -52,7 +52,7 @@ describe('block layout invariants on parser-produced fixtures', () => {
         }
       }
     }
-    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(96);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(97);
     expect(blocks).toBeGreaterThan(10_000);
     expect(edges).toBeGreaterThan(300);
     expect(loops).toBeGreaterThan(0);

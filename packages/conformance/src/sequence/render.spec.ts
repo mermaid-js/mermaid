@@ -2,7 +2,8 @@ import { SaxesParser } from 'saxes';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
-import { detectSequence, type SequenceModel } from '@mermaid-js/diagram-sequence';
+import { detectSequence } from '@mermaid-js/diagram-sequence/testing';
+import type { SequenceModel } from '@mermaid-js/diagram-sequence/testing';
 import { MermaidError, type Mermaid, type Prepared, type RenderResult } from 'mermaid';
 import { parseSvg, type SvgElement as SvgNode, type SvgView as SvgTree } from '../svg-tree.ts';
 import { sequenceCorpus } from './corpus.ts';
@@ -19,8 +20,8 @@ import { sequenceApi } from './render-api.ts';
  * a redux theme (v12 neo geometry) and a classic one (v12 classic geometry), #194.
  */
 
-/** One theme of each geometry set (D152): redux-color draws v12 neo, default v12 classic. */
-const THEMES = ['redux-color', 'default'] as const;
+/** One theme of each geometry set (D152): redux-color draws v12 neo, classic v12 classic. */
+const THEMES = ['redux-color', 'classic'] as const;
 
 interface Case {
   id: string;
@@ -165,7 +166,8 @@ describe('sequence render properties over the corpus', () => {
   it('writes no element ids but the title and description', () => {
     for (const c of cases) {
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
     }
   });
 
@@ -272,7 +274,7 @@ describe('sequence render: security and ids', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await api.render('mermaid-1', source)).svg);
     const b = ids((await api.render('mermaid-2', source)).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 });

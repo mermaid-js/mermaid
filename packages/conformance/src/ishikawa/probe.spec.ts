@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectIshikawa, parseIshikawa } from '@mermaid-js/diagram-ishikawa';
-import type { IshikawaParseResult } from '@mermaid-js/diagram-ishikawa';
+import { detectIshikawa, parseIshikawa } from '@mermaid-js/diagram-ishikawa/testing';
+import type { IshikawaParseResult } from '@mermaid-js/diagram-ishikawa/testing';
 import { ishikawaGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

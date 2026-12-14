@@ -3,11 +3,11 @@ import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
 import {
+  detectXyChart,
   renderXyChartForTest,
   XYCHART_PARSE_ERROR,
-  type RenderedXyChart,
 } from '@mermaid-js/diagram-xychart/testing';
-import { detectXyChart } from '@mermaid-js/diagram-xychart';
+import type { RenderedXyChart } from '@mermaid-js/diagram-xychart/testing';
 import { MermaidError } from 'mermaid';
 import { astIndex, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgView } from '../svg-tree.ts';
@@ -99,7 +99,7 @@ function points(tree: SvgView): { x: number; y: number }[] {
 
 describe('xychart render properties over the parsed corpus', () => {
   it('renders the corpus in every theme, with bars, lines, legends and data labels', () => {
-    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(66);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(68);
     // Every e2e fixture renders; the cases file holds the rejections.
     expect([...rejected].filter((id) => id.startsWith('e2e/'))).toEqual([]);
     expect(rejected.size).toBeLessThan(corpus.length / 2);
@@ -206,7 +206,7 @@ describe('xychart through the public API (#513)', () => {
         throw e;
       }
       rendered++;
-      expect(version(svg), c.id).toBe(version(c.r.svg));
+      expect(version(svg.replace(` id="${PREFIX}"`, '')), c.id).toBe(version(c.r.svg));
     }
     expect(rendered).toBeGreaterThan(0);
     const api = apis.get('default')!;

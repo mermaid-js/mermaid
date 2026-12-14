@@ -12,8 +12,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseState } from '@mermaid-js/diagram-state';
-import type { StateDocument, StateStatementNode } from '@mermaid-js/diagram-state';
+import { parseState } from '@mermaid-js/diagram-state/testing';
+import type { StateDocument, StateStatementNode } from '@mermaid-js/diagram-state/testing';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, stateGrammar } from './state-grammar.ts';

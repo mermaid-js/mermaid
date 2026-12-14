@@ -16,8 +16,8 @@ const NESTED = [
   '}',
 ].join('\n');
 
-/** The literal colours of redux-color, the default theme (D795). */
-const LITERAL = { cssVariables: false };
+/** The literal colours of redux-color, the theme the type was drawn for (D795). */
+const LITERAL = { cssVariables: false, config: { theme: 'redux-color' } } as const;
 
 const all = (svg: string, re: RegExp): RegExpMatchArray[] => [...svg.matchAll(re)];
 const first = (svg: string, re: RegExp): string[] => all(svg, re).map((m) => m[1]!);
@@ -115,7 +115,7 @@ describe('a nested object is a summary row and a box of its own (#1522)', () => 
     expect(svg).not.toContain('<marker');
     const custom = await renderJsonForTest(NESTED, {
       ...LITERAL,
-      config: { themeVariables: { jsonEdgeColor: '#123456' } },
+      config: { ...LITERAL.config, themeVariables: { jsonEdgeColor: '#123456' } },
     });
     expect(custom.svg).toMatch(/<path class="json-edge"[^>]*stroke="#123456"/);
   });
@@ -211,6 +211,7 @@ describe('a box’s border and header go by its depth (#1522, D795)', () => {
     const { svg } = await renderJsonForTest(chain(3), {
       ...LITERAL,
       config: {
+        ...LITERAL.config,
         themeVariables: {
           borderColorArray: ['#111111', '#222222'],
           bkgColorArray: ['#eeeeee', '#dddddd', '#cccccc'],
@@ -239,7 +240,10 @@ describe('a box’s border and header go by its depth (#1522, D795)', () => {
   it('follows an author’s jsonBorder<n> and jsonHeaderBkg<n>', async () => {
     const { svg } = await renderJsonForTest(chain(1), {
       ...LITERAL,
-      config: { themeVariables: { jsonBorder1: '#123456', jsonHeaderBkg1: '#abcdef' } },
+      config: {
+        ...LITERAL.config,
+        themeVariables: { jsonBorder1: '#123456', jsonHeaderBkg1: '#abcdef' },
+      },
     });
     expect(boxColors(svg)).toEqual([
       ['#e879f9', undefined],

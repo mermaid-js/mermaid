@@ -10,12 +10,12 @@ import { compass } from '@mermaid-js/core/layout/compass';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { MARKDOWN_NOT_READ, markdownOutside } from '@mermaid-js/core/text/markdown-warning';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutAgentflow, type AgentflowModel } from '@mermaid-js/diagram-agentflow';
 import {
+  layoutAgentflow,
   agentflowLayoutProblems,
   parseAgentflowForTest,
-  type ParsedAgentflow,
 } from '@mermaid-js/diagram-agentflow/testing';
+import type { AgentflowModel, ParsedAgentflow } from '@mermaid-js/diagram-agentflow/testing';
 import elkLayouts from '@mermaid-js/layout-elk';
 import { v12DecodeEntities } from '../v12-entities.ts';
 import { layoutV12 } from '../layout-capture.ts';

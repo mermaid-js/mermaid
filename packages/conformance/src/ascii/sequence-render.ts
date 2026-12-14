@@ -2,7 +2,7 @@
 // `createMermaid()`, whose generated registry lists sequence with its `./ascii` entry (#145),
 // and the cell layout that render drew, captured by a `postLayout` hook (D86: `units: 'cell'`).
 import type { LaidOut } from '@mermaid-js/core';
-import type { SequenceLayout } from '@mermaid-js/diagram-sequence';
+import type { SequenceLayout } from '@mermaid-js/diagram-sequence/testing';
 import { createMermaid, type Mermaid, type TextRenderResult } from 'mermaid';
 import type { AsciiOptions } from './render.ts';
 
@@ -15,7 +15,7 @@ async function instance(): Promise<Mermaid> {
   if (!mermaid) {
     mermaid = createMermaid();
     mermaid.initialize({ deterministic: true });
-    await mermaid.registerExternalDiagrams([
+    await mermaid.registerPlugins([
       { id: 'conformance-capture', postLayout: (laidOut) => (captured = laidOut) },
     ]);
   }

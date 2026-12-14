@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { block, parseBlock } from '@mermaid-js/diagram-block';
+import { block } from '@mermaid-js/diagram-block';
+import { parseBlock } from '@mermaid-js/diagram-block/testing';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The block diagram is a first-party type (#558): `block` and `block-beta` go to
 // `@mermaid-js/diagram-block` through the generated registry, after xychart and before
@@ -53,7 +54,8 @@ describe('block diagrams through the public API (#558)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [block] });
+    const slim = createSlim();
+    await slim.registerPlugins([block]);
     expect((await slim.render('b2', TEXT)).svg).toBe(
       (await createMermaid().render('b2', TEXT)).svg
     );
@@ -155,9 +157,12 @@ describe('block diagrams through the public API (#558)', () => {
 
   it('honours a block-scoped theme over the top level, as 12.2.0', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'default' });
-    const dark = await m.render('b6', '---\nconfig:\n  theme: dark\n---\n' + TEXT);
-    const scoped = await m.render('b6', '%%{init: {"block": {"theme": "dark"}}}%%\n' + TEXT);
+    m.initialize({ theme: 'classic' });
+    const dark = await m.render('b6', '---\nconfig:\n  theme: classic-dark\n---\n' + TEXT);
+    const scoped = await m.render(
+      'b6',
+      '%%{init: {"block": {"theme": "classic-dark"}}}%%\n' + TEXT
+    );
     expect(scoped.svg).toBe(dark.svg);
     expect(scoped.svg).not.toBe((await m.render('b6', TEXT)).svg);
   });

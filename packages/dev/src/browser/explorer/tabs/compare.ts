@@ -1,16 +1,16 @@
 // cspell:words nums
 /**
  * The Compare tab (`dev-tab-compare`, #61; v12 `compare-panel.ts`): the current text, unsaved
- * edits included, rendered with the same settings by the v13 dev build (left) and a published
- * mermaid from the CDN (right), each in its own iframe (`www/dev/compare-pane.html`, protocol
+ * edits included, rendered with the same settings by a published mermaid from the CDN (left)
+ * and the v13 dev build (right), each in its own iframe (`www/dev/compare-pane.html`, protocol
  * in `../../compare-pane.ts`), so the two never share globals.
  *
- * - The right version is `12` (the newest stable `mermaid@12`, the default), `latest` or an
+ * - The left version is `12` (the newest stable `mermaid@12`, the default), `latest` or an
  *   exact version; the list comes from `GET /dev/api/versions`. An exact version works offline.
- * - D (or the Diff button) toggles a pixelmatch overlay on the right pane (`../compare-diff.ts`).
+ * - D (or the Diff button) toggles a pixelmatch overlay on the right (new) pane (`../compare-diff.ts`).
  * - URL state: `version` (left out for the default) and `diff=1`.
- * - A dev rebuild (`ctx.build`) gives the left side a fresh iframe; a different version, the
- *   right. The iframes exist only while the tab is showing.
+ * - A dev rebuild (`ctx.build`) gives the right side a fresh iframe; a different version, the
+ *   left. The iframes exist only while the tab is showing.
  * - Each pane's header shows its render time, the median of `TIMED_RENDERS` timed renders
  *   (min and max on hover, #358), and, once both sides rendered the same text, how many times
  *   faster (green) or slower (red) it was than the other side, from the two medians.
@@ -230,14 +230,14 @@ export class CompareTab extends ViewerTabElement {
     document.removeEventListener('keydown', this.#onKey);
   }
 
-  /** The right pane's exact version; `undefined` while an alias can't be resolved yet. */
+  /** The left pane's exact version; `undefined` while an alias can't be resolved yet. */
   get #resolved(): string | undefined {
     return resolveVersion(this.choice, this.versions);
   }
 
   #bundle(side: Side): PaneBundle | undefined {
     if (!this.active || !this.ctx) return undefined;
-    if (side === 'left') {
+    if (side === 'right') {
       return { kind: 'dev', url: `/mermaid.esm.mjs?build=${this.ctx.build}`, label: 'v13 dev' };
     }
     const version = this.#resolved;
@@ -252,7 +252,7 @@ export class CompareTab extends ViewerTabElement {
 
   #config(side: Side): Record<string, unknown> {
     const settings = this.ctx?.settings ?? {};
-    return side === 'left'
+    return side === 'right'
       ? { ...renderConfig(settings) }
       : npmRenderConfig(settings, this.#prefersDark);
   }
@@ -510,10 +510,10 @@ export class CompareTab extends ViewerTabElement {
 
   #renderPane(side: Side) {
     const pane = this.panes[side];
-    const title = side === 'left' ? 'v13 dev' : (pane.bundle?.label ?? '…');
+    const title = side === 'right' ? 'v13 dev' : (pane.bundle?.label ?? '…');
     const size = pane.result ? ` · ${pane.result.width}×${pane.result.height}` : '';
     const offline =
-      side === 'right' && !pane.bundle && this.versionsError
+      side === 'left' && !pane.bundle && this.versionsError
         ? `Version list unavailable (offline?): ${this.versionsError}. Pick an exact version (?version=12.2.0).`
         : 'Resolving the version…';
     return html`<div class="pane" data-side=${side} data-status=${pane.status}>
@@ -543,8 +543,9 @@ export class CompareTab extends ViewerTabElement {
     if (!this.active) return nothing;
     return html`
       <div class="toolbar">
-        <span class="subtle">v13 dev against</span>
+        <span class="subtle">Compare</span>
         ${this.#renderSelect()}
+        <span class="subtle">vs v13 dev</span>
         <sl-button
           size="small"
           data-action="diff"

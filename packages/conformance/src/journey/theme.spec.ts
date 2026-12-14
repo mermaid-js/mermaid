@@ -5,11 +5,11 @@
  * which no v12 theme overrides; `actor0`–`actor5` have no value in any theme (D249), so the
  * renderer uses `journey.actorColours`.
  */
-import { THEME_NAMES, createTheme, loadTheme } from '@mermaid-js/core/theme';
+import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from '../diagram-themes.ts';
 import { describe, expect, it } from 'vitest';
 import { hex } from '../hex.ts';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
@@ -221,7 +221,7 @@ const FILLS = Array.from({ length: 8 }, (_, i) => `fillType${i}`);
 const ACTORS = Array.from({ length: 6 }, (_, i) => `actor${i}`);
 
 describe('journey theme variables against v12 12.2.0 (#327, D249)', () => {
-  it.each(THEME_NAMES.map((n) => [n]))('%s: fillType0–7 are v12’s', async (name) => {
+  it.each(V12_THEME_NAMES.map((n) => [n]))('%s: fillType0–7 are v12’s', async (name) => {
     const old = v12Vars(name);
     const theme = createTheme(await loadTheme(name), {
       diagram: DIAGRAM_TABLES.journey,
@@ -230,7 +230,7 @@ describe('journey theme variables against v12 12.2.0 (#327, D249)', () => {
     expect(FILLS.map((f) => hex(theme.value(f)))).toEqual(FILLS.map((f) => hex(old[f])));
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: faceColor is v12’s fallback, actors unset',
     async (name) => {
       const old = v12Vars(name);

@@ -37,6 +37,22 @@ export const GIT_PAINT = {
    * `isDark ? '#000000' : '#fff'`). A colour variable, so `theme: 'auto'` switches it.
    */
   cherryPickInk: 'gitCherryPickInk',
+  /**
+   * A colour (D909): what the first branch (bullets, arrows, label outline), the tag outline and
+   * the cherry-pick body take under the node colours; `nodeBorder` where a theme sets none.
+   */
+  ink: 'gitInk',
+  /**
+   * A colour (D909): the branch names and, under the node colours, the commit labels;
+   * `nodeBorder` where a theme sets none.
+   */
+  textInk: 'gitTextInk',
+  /**
+   * The stem of seven colours, `gitBranchLabelBkg1`…`gitBranchLabelBkg7` (D909): the label box
+   * fill of a branch that takes slot 1–7 of the border palette under the node colours. Where a
+   * theme sets none, the box takes the slot's colour, or `mainBkg` in a dark theme.
+   */
+  branchLabelBkg: 'gitBranchLabelBkg',
 } as const;
 
 /** The renderer's own theme variable names, by what they do. */

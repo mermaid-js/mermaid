@@ -16,12 +16,12 @@ const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlug
 
 // Inputs from the #141 review and its config fuzz, each of which broke an invariant.
 
-// `redux` carries v12 neo geometry, `default` v12 classic (#194).
+// `redux` carries v12 neo geometry, `classic` v12 classic (#194).
 let spec: ThemeSpec;
 let classicSpec: ThemeSpec;
 beforeAll(async () => {
   spec = await loadTheme('redux');
-  classicSpec = await loadTheme('default');
+  classicSpec = await loadTheme('classic');
 });
 
 function lay(
@@ -182,7 +182,7 @@ describe('sequence layout, review regressions', () => {
       for (const sequence of configs) {
         const l = lay(m, false, sequence, [], { classic });
         expect(l.messages.filter((x) => x.number && x.label)).toHaveLength(64);
-        const where = `${classic ? 'default' : 'redux'} ${JSON.stringify(sequence)}`;
+        const where = `${classic ? 'classic' : 'redux'} ${JSON.stringify(sequence)}`;
         for (const v of sequenceLayoutViolations(m, l, { sequence }))
           problems.push(`${where}: ${v}`);
       }
@@ -284,7 +284,7 @@ describe('sequence layout, review regressions', () => {
     for (const classic of [false, true])
       for (const sequence of configs)
         for (const v of violations(m, false, sequence, { classic }))
-          problems.push(`${classic ? 'default' : 'redux'} ${JSON.stringify(sequence)}: ${v}`);
+          problems.push(`${classic ? 'classic' : 'redux'} ${JSON.stringify(sequence)}: ${v}`);
     expect(problems).toEqual([]);
   });
 
@@ -435,6 +435,97 @@ describe('sequence layout, review regressions', () => {
         }
       }
     }
+  });
+
+  it('starts the first frame, note or message below every name in the top row (mermaid-js/mermaid-v13#1680)', () => {
+    // Under v12 classic geometry a symbol's name hangs below its box, which `sequence.height`
+    // sizes: below 77 px the first row's content covered a stick figure's name.
+    const firsts: [string, SequenceStatement][] = [
+      ['frame', frag('alt', ['first case', [msg('S', 'B', 'place an order')]])],
+      ['note', note('over', ['S'], 'a note')],
+      ['message', msg('S', 'B', 'place an order')],
+    ];
+    for (const kind of ['actor', 'boundary', 'control', 'entity', 'database'] as const)
+      for (const height of [30, 50, 65])
+        for (const [what, first] of firsts) {
+          const tag = `${kind}, height ${height}, ${what}`;
+          const l = lay(
+            model([p('S', kind, { label: 'Alice (customer account)' }), p('B')], [first]),
+            false,
+            { height },
+            [],
+            { classic: true }
+          );
+          const names = Math.max(
+            ...l.participants.map((q) => q.top + q.labelY + q.label.height / 2)
+          );
+          const top = Math.min(
+            ...l.fragments.map((f) => f.y),
+            ...l.notes.map((n) => n.y),
+            ...l.messages.flatMap((s) => (s.label ? [s.label.y] : []))
+          );
+          expect(top, tag).toBeGreaterThanOrEqual(names);
+        }
+  });
+
+  it('makes no room for the name of a hidden or created participant in the top row (mermaid-js/mermaid#9102 review)', () => {
+    const first = () => frag('alt', ['first case', [msg('B', 'C', 'go')]]);
+    const top = (m: SequenceModel, sequence: Record<string, unknown> = {}): number =>
+      lay(m, false, { height: 50, ...sequence }, [], { classic: true }).fragments[0]!.y;
+    const alice = { label: 'Alice (customer account)' };
+    const without = top(model([p('B'), p('C')], [first()]));
+    const hidden = top(model([p('S', 'actor', alice), p('B'), p('C')], [first()]), {
+      hideUnusedParticipants: true,
+    });
+    const created = top(
+      model(
+        [p('B'), p('C'), p('K', 'actor', { ...alice, createdBy: 'm:B>K#create' })],
+        [first(), msg('B', 'K', 'make', 'solid', { ast: 'm:B>K#create' })]
+      )
+    );
+    expect({ hidden, created }).toEqual({ hidden: without, created: without });
+  });
+
+  it('centres sequence numbers on the lifeline even with open activation bars (mermaid-js/mermaid-v13#1728, D924)', () => {
+    const m = model(
+      [p('U'), p('W'), p('A')],
+      [
+        { kind: 'autonumber', ast: 'st:n', visible: true },
+        msg('U', 'W', 'open', 'solid', { activation: 'activate' }),
+        msg('W', 'A', 'request'),
+        act('W', true),
+        msg('W', 'A', 'nested ltr'),
+        msg('W', 'U', 'nested rtl'),
+        msg('A', 'W', 'reverse to active', 'solid_arrow_top_reverse'),
+        msg('W', 'W', 'self on active'),
+        act('W', false),
+        msg('W', 'U', 'page', 'dotted', { activation: 'deactivate' }),
+      ]
+    );
+    const l = lay(m, false, {}, [], { classic: true });
+    const lifeline = new Map(l.participants.map((part) => [part.id, part.lifeline.x]));
+    expect(l.messages[0]!.number?.x).toBe(lifeline.get('U'));
+    expect(l.messages[1]!.number?.x).toBe(lifeline.get('W'));
+    expect(l.messages[2]!.number?.x).toBe(lifeline.get('W'));
+    expect(l.messages[3]!.number?.x).toBe(lifeline.get('W'));
+    expect(l.messages[4]!.number?.x).toBe(lifeline.get('W'));
+    expect(l.messages[5]!.number?.x).toBe(lifeline.get('W'));
+    expect(l.messages[6]!.number?.x).toBe(lifeline.get('W'));
+  });
+
+  it('aligns an activation bar top and bottom with its activating and deactivating messages (mermaid-js/mermaid-v13#1728, D924)', () => {
+    const m = model(
+      [p('U'), p('W')],
+      [
+        msg('U', 'W', 'open', 'solid', { activation: 'activate' }),
+        msg('W', 'U', 'page', 'dotted', { activation: 'deactivate' }),
+      ]
+    );
+    const l = lay(m, false, {}, [], { classic: true });
+    const [open, close] = l.messages;
+    const [bar] = l.activations;
+    expect(bar!.y).toBe(open!.y);
+    expect(bar!.y + bar!.height).toBe(close!.y);
   });
 });
 

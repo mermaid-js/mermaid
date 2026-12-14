@@ -32,6 +32,8 @@ const PACKAGE_DIRS = 'packages/*/';
 
 const SOURCE = /\.(?:[cm]?[jt]s)$/;
 const SKIP = new Set(['node_modules', 'dist', 'generated', 'coverage', '.git']);
+/** Directories under `packages/` that `eslint.config.js` ignores globally. */
+const SKIP_PACKAGES = new Set(['docs']);
 
 function countFiles(dir: string): number {
   let n = 0;
@@ -50,7 +52,9 @@ function countFiles(dir: string): number {
  */
 export function lintShards(root: string, count: number): LintShard[] {
   const packages = readdirSync(join(root, 'packages'))
-    .filter((name) => statSync(join(root, 'packages', name)).isDirectory())
+    .filter(
+      (name) => !SKIP_PACKAGES.has(name) && statSync(join(root, 'packages', name)).isDirectory()
+    )
     .map((name) => ({ path: `packages/${name}`, weight: countFiles(join(root, 'packages', name)) }))
     .sort((a, b) => b.weight - a.weight || (a.path < b.path ? -1 : 1));
   const bins = Array.from({ length: Math.max(1, count - 1) }, () => ({
@@ -95,10 +99,13 @@ export function shardArgs(
 }
 
 /**
- * How many shards `pnpm lint` uses on `cores` cores: about a third of them (at least 2). With
- * Prettier, cspell and, in `pnpm check`, the other steps beside them, more shards only parse
- * the shared packages more often.
+ * How many shards `pnpm lint` uses on `cores` cores: 2 on 1–2 cores, `cores` on 3–4 cores
+ * (so a 4-vCPU CI runner runs 3 package shards plus `rest` instead of 1 package shard), and
+ * `Math.min(6, Math.max(4, Math.round(cores / 3)))` on wider machines so Prettier, cspell and
+ * the other static steps still have headroom without reparsing shared packages too often.
  */
 export function shardCount(cores: number): number {
-  return Math.max(2, Math.round(cores / 3));
+  if (cores <= 2) return 2;
+  if (cores <= 4) return cores;
+  return Math.min(6, Math.max(4, Math.round(cores / 3)));
 }

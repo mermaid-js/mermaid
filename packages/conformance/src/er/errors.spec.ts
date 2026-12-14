@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseEr } from '@mermaid-js/diagram-er';
+import { parseEr } from '@mermaid-js/diagram-er/testing';
 import { errorCorpusDocument, readV12Messages, v12Digest } from '../error-snapshot.ts';
 import { ER_ERRORS } from './error-corpus.ts';
 

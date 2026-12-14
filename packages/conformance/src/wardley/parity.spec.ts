@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadCapture } from '../capture/reader.ts';
 import { fileURLToPath } from 'node:url';
-import { parseWardley } from '@mermaid-js/diagram-wardley';
+import { parseWardley } from '@mermaid-js/diagram-wardley/testing';
 import { loadDivergences } from '../divergences.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
 import { runParity } from '../runner.ts';

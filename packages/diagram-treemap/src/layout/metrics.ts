@@ -56,10 +56,17 @@ export interface TreemapMetrics {
   readonly complexLeaves: number;
   readonly simple: LeafFit;
   readonly complex: LeafFit;
-  /** Stroke widths the bounds allow for: section rect (`:208`), leaf rect (`:355`). */
+  /**
+   * v12's stroke widths: section rect (`:208`), leaf rect (`:355`). The theme table's base
+   * values of `treemapSectionStrokeWidth` and `treemapLeafStrokeWidth`, which the layout reads.
+   */
   readonly sectionStroke: number;
   readonly leafStroke: number;
-  /** The renderer's paint constants: the section rect's fill and stroke opacity (`:205-209`). */
+  /**
+   * v12's paint constants, the theme table's base values of `treemapSectionFillOpacity`,
+   * `treemapSectionStrokeOpacity` and `treemapLeafFillOpacity`: the section rect's fill and
+   * stroke opacity (`:205-209`).
+   */
   readonly sectionFillOpacity: number;
   readonly sectionStrokeOpacity: number;
   /** The leaf rect's fill opacity (`:351`). */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectRadar } from '@mermaid-js/diagram-radar';
+import { detectRadar } from '@mermaid-js/diagram-radar/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { radarGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

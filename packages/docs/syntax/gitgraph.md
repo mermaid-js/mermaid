@@ -692,13 +692,15 @@ Mermaid supports a bunch of pre-defined themes which you can use to find the rig
 
 The following are the different pre-defined theme options:
 
-- `redux-color` (the default)
+- `default` (the default)
+- `dark`
+- `redux-color`
 - `redux-dark-color`
 - `redux`
 - `redux-dark`
-- `default`
+- `classic`
+- `classic-dark`
 - `neutral`
-- `dark`
 - `forest`
 - `neo`
 - `neo-dark`
@@ -971,15 +973,15 @@ config:
 
 Mermaid allows you to customize your diagram using theme variables which govern the look and feel of various elements of the diagram.
 
-For understanding let us take a sample diagram with theme `default`, the default values of the theme variables is picked automatically from the theme. Later on we will see how to override the default values of the theme variables.
+For understanding let us take a sample diagram with theme `classic`, the default values of the theme variables is picked automatically from the theme. Later on we will see how to override the default values of the theme variables.
 
-See how the `default` theme is used to set the colors for the branches:
+See how the `classic` theme is used to set the colors for the branches:
 
 ```mermaid-example
 ---
 config:
   logLevel: 'debug'
-  theme: 'default'
+  theme: 'classic'
 ---
        gitGraph
        commit
@@ -1014,7 +1016,7 @@ Now let's override the default values for the `git0` to `git3` variables:
 ---
 config:
   logLevel: 'debug'
-  theme: 'default'
+  theme: 'classic'
   themeVariables:
       'git0': '#ff0000'
       'git1': '#00ff00'
@@ -1046,7 +1048,7 @@ See how the branch colors are changed to the values specified in the theme varia
 
 You can customize the branch label colors using the `gitBranchLabel0` to `gitBranchLabel7` theme variables. Mermaid allows you to set the colors for up-to 8 branches, where `gitBranchLabel0` variable will drive the value of the first branch label, `gitBranchLabel1` will drive the value of the second branch label and so on.
 
-Lets see how the `default` theme is used to set the colors for the branch labels:
+Lets see how the `classic` theme is used to set the colors for the branch labels:
 
 Now let's override the default values for the `gitBranchLabel0` to `gitBranchLabel2` variables:
 
@@ -1054,7 +1056,7 @@ Now let's override the default values for the `gitBranchLabel0` to `gitBranchLab
 ---
 config:
   logLevel: 'debug'
-  theme: 'default'
+  theme: 'classic'
   themeVariables:
     'gitBranchLabel0': '#ffffff'
     'gitBranchLabel1': '#ffffff'
@@ -1095,7 +1097,7 @@ Now let's override the default values for the `commitLabelColor` to `commitLabel
 ---
 config:
   logLevel: 'debug'
-  theme: 'default'
+  theme: 'classic'
   themeVariables:
     commitLabelColor: '#ff0000'
     commitLabelBackground: '#00ff00'
@@ -1128,7 +1130,7 @@ Now let's override the default values for the `commitLabelFontSize` variable:
 ---
 config:
   logLevel: 'debug'
-  theme: 'default'
+  theme: 'classic'
   themeVariables:
     commitLabelColor: '#ff0000'
     commitLabelBackground: '#00ff00'
@@ -1162,7 +1164,7 @@ Now let's override the default values for the `tagLabelFontSize` variable:
 ---
 config:
   logLevel: 'debug'
-  theme: 'default'
+  theme: 'classic'
   themeVariables:
     commitLabelColor: '#ff0000'
     commitLabelBackground: '#00ff00'
@@ -1195,7 +1197,7 @@ Now let's override the default values for the `tagLabelColor`, `tagLabelBackgrou
 ---
 config:
   logLevel: 'debug'
-  theme: 'default'
+  theme: 'classic'
   themeVariables:
     tagLabelColor: '#ff0000'
     tagLabelBackground: '#00ff00'
@@ -1230,7 +1232,7 @@ Now let's override the default values for the `git0` to `git3` variables:
 ---
 config:
   logLevel: 'debug'
-  theme: 'default'
+  theme: 'classic'
   themeVariables:
     'gitInv0': '#ff0000'
 ---

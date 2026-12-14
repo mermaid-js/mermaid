@@ -3,9 +3,12 @@ import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from '../diagram-themes.ts';
-import { layoutTimeline, parseTimeline } from '@mermaid-js/diagram-timeline';
-import { timelineLayoutViolations } from '@mermaid-js/diagram-timeline/testing';
-import type { TimelineModel } from '@mermaid-js/diagram-timeline';
+import {
+  layoutTimeline,
+  parseTimeline,
+  timelineLayoutViolations,
+} from '@mermaid-js/diagram-timeline/testing';
+import type { TimelineModel } from '@mermaid-js/diagram-timeline/testing';
 import type { CorpusItem } from '../types.ts';
 import { timelineGateCorpus } from './corpus.ts';
 
@@ -16,7 +19,7 @@ import { timelineGateCorpus } from './corpus.ts';
  * parsed), laid out in both directions, classic and redux, with the default config and with
  * every option the layout reads changed, gives no `timelineLayoutViolations`.
  */
-const THEMES = ['default', 'redux'] as const;
+const THEMES = ['classic', 'redux'] as const;
 const CONFIGS = [{}, { leftMargin: 10, padding: 0, disableMulticolor: true }] as const;
 
 const specs = new Map<string, ThemeSpec>();
@@ -53,7 +56,7 @@ describe('timeline layout invariants on parser-produced fixtures', () => {
               );
           }
     }
-    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(63);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(64);
     expect(periods).toBeGreaterThan(1000);
     expect(failures.slice(0, 10)).toEqual([]);
   }, 300_000);

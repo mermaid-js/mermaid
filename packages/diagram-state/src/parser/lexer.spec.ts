@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Kind } from '@mermaid-js/core/parser-kit';
-import { JISON_NAMES, stateTokens, StateTokenKind as T } from '../index.ts';
+import { JISON_NAMES, stateTokens, StateTokenKind as T } from '../testing.ts';
 
 const shown = (src: string) =>
   stateTokens(src).map((t) => [

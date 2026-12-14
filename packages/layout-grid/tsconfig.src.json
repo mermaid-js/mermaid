@@ -1,0 +1,11 @@
+{
+  // The package's code without its specs, and without DOM types: a browser global in the
+  // engine or the plugin does not compile (R-ARCH-1).
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.fixtures.ts"]
+}

@@ -9,6 +9,37 @@ grammars:
       module: parser/tokens.ts
       object: T
 
+# dynamicReads: names the sources build at run time, which the usedBy scan for literals can't see.
+theme:
+  # render/paint.ts reads a box's tint and outline by its palette slot (D909).
+  dynamicReads:
+    [
+      'timelineSlotFill0',
+      'timelineSlotFill1',
+      'timelineSlotFill2',
+      'timelineSlotFill3',
+      'timelineSlotFill4',
+      'timelineSlotFill5',
+      'timelineSlotFill6',
+      'timelineSlotFill7',
+      'timelineSlotFill8',
+      'timelineSlotFill9',
+      'timelineSlotFill10',
+      'timelineSlotFill11',
+      'timelineSlotBorder0',
+      'timelineSlotBorder1',
+      'timelineSlotBorder2',
+      'timelineSlotBorder3',
+      'timelineSlotBorder4',
+      'timelineSlotBorder5',
+      'timelineSlotBorder6',
+      'timelineSlotBorder7',
+      'timelineSlotBorder8',
+      'timelineSlotBorder9',
+      'timelineSlotBorder10',
+      'timelineSlotBorder11',
+    ]
+
 # languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
 languageBundle:
   renderer:

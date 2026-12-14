@@ -12,8 +12,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { C4_NAME_RESERVED, C4_UNKNOWN_END, parseC4 } from '@mermaid-js/diagram-c4';
-import type { C4StatementNode } from '@mermaid-js/diagram-c4';
+import { C4_NAME_RESERVED, C4_UNKNOWN_END, parseC4 } from '@mermaid-js/diagram-c4/testing';
+import type { C4StatementNode } from '@mermaid-js/diagram-c4/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { c4Grammar, grammarTokens } from './c4-grammar.ts';
 import type { GrammarTokens } from '../../grammar-file.ts';

@@ -48,12 +48,20 @@ export interface StraightenEdge {
   height?: number;
 }
 
+/** The local portion of a route that one terminal straightening step changed. */
+interface TerminalEdit {
+  before: P[];
+  after: P[];
+}
+
 /**
  * Straightens the step at the front of `pts`, or returns null when it does not apply. The step
  * goes by pulling the channel onto the port's row, never the port onto the channel's: every
  * port stays where ELK put it. The run is only moved when its far end is not the other port.
  */
-function straightenFront(pts: P[]): { points: P[]; run: StraightenedRun } | null {
+function straightenFront(
+  pts: P[]
+): { points: P[]; run: StraightenedRun; edit: TerminalEdit } | null {
   if (pts.length < 5) return null;
   const [p0, p1, p2, p3] = pts as [P, P, P, P];
   const axis = axisOf(p0, p1);
@@ -83,24 +91,33 @@ function straightenFront(pts: P[]): { points: P[]; run: StraightenedRun } | null
   };
   // p1 and p2 are now collinear with p0 and the rest of the run.
   moved.splice(1, 2);
-  return { points: moved, run };
+  // Include the segment connecting the moved run to the first unchanged point.
+  const edit: TerminalEdit = { before: pts.slice(0, last + 2), after: moved.slice(0, last) };
+  return { points: moved, run, edit };
 }
 
 /** Both ends' steps straightened, with the runs that moved. The same array when nothing does. */
-function straightenTerminalJogsWithRuns(points: P[]): { points: P[]; runs: StraightenedRun[] } {
+function straightenTerminalJogsWithRuns(points: P[]): {
+  points: P[];
+  runs: StraightenedRun[];
+  edits: TerminalEdit[];
+} {
   const runs: StraightenedRun[] = [];
+  const edits: TerminalEdit[] = [];
   let pts = points;
   const front = straightenFront(pts);
   if (front) {
     pts = front.points;
     runs.push(front.run);
+    edits.push(front.edit);
   }
   const back = straightenFront([...pts].reverse());
   if (back) {
     pts = back.points.reverse();
     runs.push(back.run);
+    edits.push(back.edit);
   }
-  return { points: pts, runs };
+  return { points: pts, runs, edits };
 }
 
 /** The route with the step at either end straightened; `points` itself when nothing applies. */
@@ -163,6 +180,24 @@ export interface Box {
   y2: number;
 }
 
+function routeBounds(points: P[]): Box {
+  let x1 = Infinity;
+  let y1 = Infinity;
+  let x2 = -Infinity;
+  let y2 = -Infinity;
+  for (const point of points) {
+    if (point.x < x1) x1 = point.x;
+    if (point.y < y1) y1 = point.y;
+    if (point.x > x2) x2 = point.x;
+    if (point.y > y2) y2 = point.y;
+  }
+  return { x1, y1, x2, y2 };
+}
+
+/** Touching boxes can still contain a segment along a label boundary. */
+const boundsIntersect = (a: Box, b: Box): boolean =>
+  a.x1 <= b.x2 && b.x1 <= a.x2 && a.y1 <= b.y2 && b.y1 <= a.y2;
+
 /** Whether segment a–b passes through the box (Liang-Barsky). */
 export function segmentHitsBox(a: P, b: P, box: Box): boolean {
   let t0 = 0;
@@ -194,6 +229,96 @@ export const labelBox = (c: P, size: { width: number; height: number }): Box => 
 const tooClose = (a: Box, b: Box, gap: number): boolean =>
   a.x1 < b.x2 + gap && b.x1 < a.x2 + gap && a.y1 < b.y2 + gap && b.y1 < a.y2 + gap;
 
+interface EditBounds {
+  before: P[];
+  after: P[];
+  bounds: Box;
+}
+
+interface EdgeLabel {
+  centre: P;
+  size: { width: number; height: number };
+  box: Box;
+}
+
+interface CandidateCheck {
+  index: number;
+  original: P[];
+  originalBounds: Box;
+  candidate: P[];
+  candidateBounds: Box;
+  changes: EditBounds[];
+  labelBox: Box | undefined;
+  candidateLabelBox: Box | undefined;
+}
+
+const editBounds = ({ before, after }: TerminalEdit): EditBounds => {
+  const a = routeBounds(before);
+  const b = routeBounds(after);
+  return {
+    before,
+    after,
+    bounds: {
+      x1: Math.min(a.x1, b.x1),
+      y1: Math.min(a.y1, b.y1),
+      x2: Math.max(a.x2, b.x2),
+      y2: Math.max(a.y2, b.y2),
+    },
+  };
+};
+
+const covers = (route: P[], bounds: Box, box: Box | undefined): boolean =>
+  !!box &&
+  boundsIntersect(bounds, box) &&
+  route.some((p, i) => i < route.length - 1 && segmentHitsBox(p, route[i + 1]!, box));
+
+/** Net change in crossings against `route`; unchanged segments cancel and both end deltas add. */
+function crossingDelta(changes: readonly EditBounds[], route: P[], routeBox: Box): number {
+  let delta = 0;
+  for (const edit of changes) {
+    if (!boundsIntersect(edit.bounds, routeBox)) continue;
+    delta += crossingCount(edit.after, route) - crossingCount(edit.before, route);
+  }
+  return delta;
+}
+
+const addsCrowding = (
+  before: Box | undefined,
+  after: Box | undefined,
+  other: Box | undefined,
+  gap: number
+): boolean =>
+  !!after && !!other && tooClose(after, other, gap) && !(before && tooClose(before, other, gap));
+
+function canStraighten(
+  c: CandidateCheck,
+  routes: readonly P[][],
+  bounds: readonly Box[],
+  labels: readonly (EdgeLabel | undefined)[],
+  labelGap: number
+): boolean {
+  let netCrossings = 0;
+  let netCovers = 0;
+  const labelMoved = c.candidateLabelBox !== c.labelBox;
+  for (const [other, route] of routes.entries()) {
+    if (other === c.index || route.length < 2) continue;
+    const otherBounds = bounds[other]!;
+    const otherBox = labels[other]?.box;
+    netCrossings += crossingDelta(c.changes, route, otherBounds);
+    if (labelMoved) {
+      if (addsCrowding(c.labelBox, c.candidateLabelBox, otherBox, labelGap)) return false;
+      netCovers +=
+        Number(covers(route, otherBounds, c.candidateLabelBox)) -
+        Number(covers(route, otherBounds, c.labelBox));
+    }
+    if (otherBox)
+      netCovers +=
+        Number(covers(c.candidate, c.candidateBounds, otherBox)) -
+        Number(covers(c.original, c.originalBounds, otherBox));
+  }
+  return netCrossings <= 0 && netCovers <= 0;
+}
+
 /**
  * Straightens the step on every edge that has one, unless that adds a crossing with another
  * edge or puts a label over an edge (net counts, both directions), or brings two labels closer
@@ -209,47 +334,48 @@ export function straightenEdgeTerminals<E extends StraightenEdge>(
   labelGap = 0
 ): { edge: E; runs: StraightenedRun[] }[] {
   const routes = edges.map((edge) => edge.points);
-  const labels = edges.map((edge) =>
-    edge.x === undefined || edge.y === undefined || !edge.label || !edge.width || !edge.height
-      ? undefined
-      : { centre: { x: edge.x, y: edge.y }, size: { width: edge.width, height: edge.height } }
-  );
-  const covers = (route: P[], label: (typeof labels)[number]) => {
-    const box = label && labelBox(label.centre, label.size);
-    return (
-      !!box && route.some((p, i) => i < route.length - 1 && segmentHitsBox(p, route[i + 1]!, box))
-    );
-  };
-  const crowds = (a: (typeof labels)[number], b: (typeof labels)[number]) =>
-    !!a && !!b && tooClose(labelBox(a.centre, a.size), labelBox(b.centre, b.size), labelGap);
+  const bounds = routes.map(routeBounds);
+  const labels: (EdgeLabel | undefined)[] = edges.map((edge) => {
+    if (edge.x === undefined || edge.y === undefined || !edge.label || !edge.width || !edge.height)
+      return undefined;
+    const centre = { x: edge.x, y: edge.y };
+    const size = { width: edge.width, height: edge.height };
+    return { centre, size, box: labelBox(centre, size) };
+  });
   const changed: { edge: E; runs: StraightenedRun[] }[] = [];
   for (const [index, edge] of edges.entries()) {
     const original = routes[index]!;
     if (original.length < 5) continue;
-    const { points: candidate, runs } = straightenTerminalJogsWithRuns(original);
+    const { points: candidate, runs, edits } = straightenTerminalJogsWithRuns(original);
     if (candidate === original) continue;
     // Where the label lands if this goes ahead: the caller carries it along.
     const label = labels[index];
     const moved = label && projectLabelOntoStraightenedRun(label.centre, runs);
-    const candidateLabel = label && moved ? { centre: moved, size: label.size } : label;
-    let before = 0;
-    let after = 0;
-    let coveredBefore = 0;
-    let coveredAfter = 0;
-    // A new label-on-label crowding is never worth it, whatever it clears.
-    let addsCrowding = false;
-    for (const [other, route] of routes.entries()) {
-      if (other === index || route.length < 2) continue;
-      before += crossingCount(original, route);
-      after += crossingCount(candidate, route);
-      coveredBefore += Number(covers(route, label)) + Number(covers(original, labels[other]));
-      coveredAfter +=
-        Number(covers(route, candidateLabel)) + Number(covers(candidate, labels[other]));
-      addsCrowding ||= crowds(candidateLabel, labels[other]) && !crowds(label, labels[other]);
-    }
-    if (after > before || coveredAfter > coveredBefore || addsCrowding) continue;
+    const candidateLabel =
+      label && moved
+        ? { centre: moved, size: label.size, box: labelBox(moved, label.size) }
+        : label;
+    const candidateBounds = routeBounds(candidate);
+    const ok = canStraighten(
+      {
+        index,
+        original,
+        originalBounds: bounds[index]!,
+        candidate,
+        candidateBounds,
+        changes: edits.map(editBounds),
+        labelBox: label?.box,
+        candidateLabelBox: candidateLabel?.box,
+      },
+      routes,
+      bounds,
+      labels,
+      labelGap
+    );
+    if (!ok) continue;
     edge.points = candidate;
     routes[index] = candidate;
+    bounds[index] = candidateBounds;
     labels[index] = candidateLabel;
     changed.push({ edge, runs });
   }

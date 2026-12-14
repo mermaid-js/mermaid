@@ -13,8 +13,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseTreemap } from '@mermaid-js/diagram-treemap';
-import type { TreemapStatementNode } from '@mermaid-js/diagram-treemap';
+import { parseTreemap } from '@mermaid-js/diagram-treemap/testing';
+import type { TreemapStatementNode } from '@mermaid-js/diagram-treemap/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, parserTokens, treemapGrammar } from './treemap-grammar.ts';
 

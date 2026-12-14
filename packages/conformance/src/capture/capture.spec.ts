@@ -123,7 +123,7 @@ describe('captureItems', () => {
       parseApi: (text) =>
         Promise.resolve(
           text.includes('dark')
-            ? { accepted: true, config: { theme: 'dark', fontSize: 16 } }
+            ? { accepted: true, config: { theme: 'classic-dark', fontSize: 16 } }
             : { accepted: false }
         ),
       markdownToLines: (markdown) =>
@@ -133,7 +133,7 @@ describe('captureItems', () => {
       [
         { id: 'detection/1', source: 'pie\n  x\n' },
         { id: 'detection/2', source: 'nope' },
-        { id: 'preprocess/1', source: '%%{init: {"theme": "dark"}}%%\npie\n' },
+        { id: 'preprocess/1', source: '%%{init: {"theme": "classic-dark"}}%%\npie\n' },
         { id: 'preprocess/2', source: 'nope' },
         { id: 'e2e/diagrams/pie/a.mmd', source: 'pie\n"a" : 1' },
       ],
@@ -146,7 +146,7 @@ describe('captureItems', () => {
       { id: 'detection/1', detect: 'pie' },
       { id: 'detection/2', detect: null },
       { id: 'e2e/diagrams/pie/a.mmd' },
-      { id: 'preprocess/1', preprocess: { accepted: true, theme: 'dark' } },
+      { id: 'preprocess/1', preprocess: { accepted: true, theme: 'classic-dark' } },
       { id: 'preprocess/2', preprocess: { accepted: false } },
     ]);
     for (const line of lines)

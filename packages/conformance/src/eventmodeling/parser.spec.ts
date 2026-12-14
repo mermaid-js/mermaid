@@ -9,8 +9,8 @@ import {
   EVENTMODELING_UNKNOWN_SOURCE,
   eventModelStructure,
   parseEventModel,
-} from '@mermaid-js/diagram-eventmodeling';
-import type { EventModelFrameNode } from '@mermaid-js/diagram-eventmodeling';
+} from '@mermaid-js/diagram-eventmodeling/testing';
+import type { EventModelFrameNode } from '@mermaid-js/diagram-eventmodeling/testing';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { REPO_ROOT } from '../corpus.ts';

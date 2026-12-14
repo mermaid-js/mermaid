@@ -1,7 +1,6 @@
-import type { DiagramParseContext, RenderContext } from '@mermaid-js/core';
+import type { DiagramParseContext, DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import { resolveLimits } from '@mermaid-js/core/limits';
 import type { SvgWriter } from '@mermaid-js/core/svg';
-import type { GanttPlugin } from './index.ts';
 import { layoutGantt, type GanttLayout } from './layout/index.ts';
 import type { GanttModel } from './model.ts';
 import { withCallbackClaims } from './parser/callbacks.ts';
@@ -9,6 +8,9 @@ import { detectGantt, parseGantt } from './parser/index.ts';
 import { renderGantt } from './render/index.ts';
 import { ganttLabels } from './labels.ts';
 import { theme } from './theme/table.ts';
+
+/** The plugin's contract. */
+export type GanttPlugin = DiagramPlugin<GanttModel, GanttLayout>;
 
 /**
  * The gantt plugin (DESIGN §12.1, spec #293): `layoutKind: 'custom'` with its own

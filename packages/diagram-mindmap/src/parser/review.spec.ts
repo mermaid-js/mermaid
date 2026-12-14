@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseMindmap } from '../index.ts';
+import { parseMindmap } from '../testing.ts';
 
 /** Review of #386: one mistake gives one diagnostic, and messages say what the author wrote. */
 const errors = (src: string) => parseMindmap(src).diagnostics.filter((d) => d.severity === 'error');

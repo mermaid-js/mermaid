@@ -31,8 +31,10 @@
  * characters (keywords, shape delimiters).
  */
 import {
+  ASCII_MAX,
   BACKSLASH,
   BACKTICK,
+  charTable,
   codePointEnd,
   COLON,
   COMMA,
@@ -86,8 +88,14 @@ const S = {
 /** Start condition names by number, as `block.jison` names them, for the probe's mode (R-LANG-7). */
 const S_NAMES = /* @__PURE__ */ Object.keys(S);
 
+const LOWER_B = 0x62;
+const LOWER_D = 0x64;
+const LOWER_L = 0x6c;
 const LOWER_O = 0x6f;
+const LOWER_R = 0x72;
+const LOWER_U = 0x75;
 const LOWER_X = 0x78;
+const LOWER_Y = 0x79;
 const APOS = "'";
 
 const BLOCK = 'block';
@@ -98,8 +106,25 @@ const ACC_TITLE = 'accTitle';
 const ACC_DESCR = 'accDescr';
 const END = 'end';
 
-/** The arrow directions, in rule order. */
-const DIRECTIONS = ['right', 'left', 'x', 'y', 'up', 'down'] as const;
+const C_SPACE = 1;
+const C_ID_STOP = 2;
+const C_OPENER = 4;
+const C_STMT = 8;
+
+const STMT_STARTS = ['c', 's', 'd', 'l', 'i', 'a', 'e'].join('');
+
+const CHARS = /* @__PURE__ */ charTable(
+  [C_SPACE, ' \t\n\v\f\r'],
+  [C_ID_STOP, ' \t\n\v\f\r([-){}<>:='],
+  [C_OPENER, '-()>{[<'],
+  [C_STMT, STMT_STARTS]
+);
+
+const isSpaceFast = (c: number): boolean =>
+  c <= ASCII_MAX ? (CHARS[c]! & C_SPACE) !== 0 : isSpace(c);
+
+const isIdStopFast = (c: number): boolean =>
+  c <= ASCII_MAX ? (CHARS[c]! & C_ID_STOP) !== 0 : isSpace(c);
 
 /**
  * The token each `[^\n]*` (or `[^}]*`) state ends in, and whether it stops at a `}` instead
@@ -129,18 +154,24 @@ export interface Lexed {
 }
 
 /** The text of a token of `kind` whose cooked source text is `text`, as jison's action left it. */
-function rewrite(kind: number, text: string): string {
+export function rewrite(kind: number, text: string): string {
   switch (kind) {
     case T.Columns: {
-      const value = text.replace(/^columns\s+/, '');
+      let i = 7; // 'columns'.length
+      while (i < text.length && isSpace(text.charCodeAt(i))) i++;
+      const value = text.slice(i);
       return value === 'auto' ? '-1' : value;
     }
     case T.SpaceBlock:
       return text === SPACE ? '1' : text.slice(SPACE_COLON.length);
     case T.Size:
       return text.slice(1);
-    case T.Dir:
-      return text.replace(/^,\s*/, '');
+    case T.Dir: {
+      if (text.charCodeAt(0) !== COMMA) return text;
+      let i = 1;
+      while (i < text.length && isSpace(text.charCodeAt(i))) i++;
+      return text.slice(i);
+    }
     case T.BlockArrowEnd:
       return ']>';
     default:
@@ -149,18 +180,29 @@ function rewrite(kind: number, text: string): string {
 }
 
 /** How v12's lexer read its text (see `StateLexerOptions`). */
-const OPTIONS: StateLexerOptions = { charsPerToken: 4, crlf: 'fold', dropSpace: true };
+const OPTIONS: StateLexerOptions = { charsPerToken: 3, crlf: 'fold', dropSpace: true };
 
 /**
  * Lex the block body `src[from…]`. `from` and `view` are shared `bodyView`'s `bodyStart` and `view`. With
- * a `probe`, the start condition at the probe's offset is recorded as its mode.
+ * a `probe`, the start condition at the probe's offset is recorded as its mode. When
+ * `skipDelimiters` is set (lean parse without `probe` or `keepTokens`), the quote and arrow
+ * delimiter tokens that the parser skips are not emitted.
  */
-export function lex(src: string, from: number, view: SourceView, probe?: Probe): Lexed {
-  const tokens = new BlockLexer(src, from, view, OPTIONS).run(probe);
+export function lex(
+  src: string,
+  from: number,
+  view: SourceView,
+  probe?: Probe,
+  skipDelimiters = false
+): Lexed {
+  const tokens = new BlockLexer(src, from, view, OPTIONS, skipDelimiters).run(probe);
   return {
     tokens,
-    text: (j) =>
-      rewrite(tokens.kind[j] ?? 0, cook(src, tokens.start[j] ?? 0, tokens.end[j] ?? 0, view)),
+    text: (j) => {
+      const k = tokens.kind[j] ?? 0;
+      if (k === T.BlockArrowEnd) return ']>';
+      return rewrite(k, cook(src, tokens.start[j] ?? 0, tokens.end[j] ?? 0, view));
+    },
   };
 }
 
@@ -177,6 +219,16 @@ class BlockLexer extends StateLexer {
   /** The same for the last run of `\w`. */
   private wordFrom = -1;
   private wordTo = -1;
+
+  constructor(
+    src: string,
+    from: number,
+    view: SourceView,
+    options: StateLexerOptions,
+    private readonly skipDelimiters: boolean
+  ) {
+    super(src, from, view, options);
+  }
 
   /**
    * `text` with each `"` that v12's `cleanupText` turned into `'` (an attribute quote in a
@@ -199,7 +251,7 @@ class BlockLexer extends StateLexer {
   run(probe?: Probe): TokenStream {
     this.loop(probe, S_NAMES);
     this.atEnd();
-    this.trivia(this.src.length + 1);
+    if (!this.skipDelimiters) this.trivia(this.src.length + 1);
     return this.w.finish(this.src);
   }
 
@@ -215,6 +267,27 @@ class BlockLexer extends StateLexer {
   }
 
   // --- Offsets and output -------------------------------------------------------------------
+
+  /** Enter `state`, omitting the delimiter token in lean mode. */
+  private beginSkipped(kind: number, end: number, state: number): void {
+    if (this.skipDelimiters) {
+      this.p = end;
+      this.stack.push(this.state);
+      this.state = state;
+    } else {
+      this.begin(kind, end, state);
+    }
+  }
+
+  /** Leave the current state, omitting the delimiter token in lean mode. */
+  private popSkipped(kind: number, end: number): void {
+    if (this.skipDelimiters) {
+      this.p = end;
+      this.state = this.stack.pop() ?? 0;
+    } else {
+      this.pop(kind, end);
+    }
+  }
 
   /** Write the token `text[p, end)` and swap the current state for `state` (pop, then push). */
   private swap(kind: number, end: number, state: number): void {
@@ -232,8 +305,9 @@ class BlockLexer extends StateLexer {
   /** The end of the run of `\s` from `q` (cached: every offset in a run shares its end). */
   protected override spaces(q: number): number {
     if (q >= this.spaceFrom && q <= this.spaceTo) return this.spaceTo;
+    const { text, n } = this;
     let j = q;
-    while (j < this.n && isSpace(this.text.charCodeAt(j))) j++;
+    while (j < n && isSpaceFast(text.charCodeAt(j))) j++;
     this.spaceFrom = q;
     this.spaceTo = j;
     return j;
@@ -336,44 +410,67 @@ class BlockLexer extends StateLexer {
   }
 
   private initial(c: number): void {
-    if (this.keywords(c)) return;
-    const { text, p } = this;
-    // `[\s]+`: skipped.
-    if (isSpace(c)) {
-      this.p = this.spaces(p);
-      return;
-    }
-    if (this.quote(c) || this.statements(c)) return;
-    const open = opener(c, text.charCodeAt(p + 1), text.charCodeAt(p + 2));
-    if (open > 0) {
-      this.begin(T.NodeDStart, p + open, S.NODE);
-      return;
-    }
-    if (c === LT && text.charCodeAt(p + 1) === LBRACKET) {
+    if (c === LOWER_B && this.keywords()) return;
+    const { p } = this;
+    if (isSpaceFast(c)) return this.skipSpaces(p + 1);
+    if (c === DQUOTE) return void this.quote(c);
+    const flags = c <= ASCII_MAX ? CHARS[c]! : 0;
+    if ((flags & C_STMT) !== 0 && this.statements(c)) return;
+    if ((flags & C_OPENER) !== 0 && this.startOpener(c, p)) return;
+    if ((flags & C_ID_STOP) === 0) return this.nodeId(p);
+    this.initialPunctuation(c, p);
+  }
+
+  /** Consume the rest of an `[\s]+` run in INITIAL. */
+  private skipSpaces(from: number): void {
+    const { text, n } = this;
+    let j = from;
+    while (j < n && isSpaceFast(text.charCodeAt(j))) j++;
+    this.p = j;
+  }
+
+  /** Match a shape opener (`NODE_DSTART`) or `<[` (`BLOCK_ARROW_START`). */
+  private startOpener(c: number, p: number): boolean {
+    const { text } = this;
+    const d = text.charCodeAt(p + 1);
+    if (c === LT) {
+      if (d !== LBRACKET) return false;
       this.begin(T.BlockArrowStart, p + 2, S.BLOCK_ARROW);
-      return;
+      return true;
     }
-    // `[^\(\[\n\-\)\{\}\s\<\>:=]+`.
-    let e = p;
-    while (e < this.n && !isIdStop(text.charCodeAt(e))) e++;
-    if (e > p) {
-      this.emit(T.NodeId, p, e);
-      return;
-    }
+    const open = opener(c, d, text.charCodeAt(p + 2));
+    if (open === 0) return false;
+    this.begin(T.NodeDStart, p + open, S.NODE);
+    return true;
+  }
+
+  /** Scan and emit `[^\(\[\n\-\)\{\}\s\<\>:=]+` starting at `p`. */
+  private nodeId(p: number): void {
+    const { text, n } = this;
+    let e = p + 1;
+    while (e < n && !isIdStopFast(text.charCodeAt(e))) e++;
+    this.emit(T.NodeId, p, e);
+  }
+
+  /** Punctuation in INITIAL after openers and ids: links, `:size`, or error. */
+  private initialPunctuation(c: number, p: number): void {
     if (this.link(true)) return;
-    // `':'\d+`.
-    const d = c === COLON ? this.digits(p + 1) : p;
-    if (d > p + 1) {
-      this.emit(T.Size, p, d);
-      return;
-    }
+    if (c === COLON && this.sizeToken(p)) return;
     this.error();
   }
 
+  /** `':'\d+` at `p`. */
+  private sizeToken(p: number): boolean {
+    const d = this.digits(p + 1);
+    if (d <= p + 1) return false;
+    this.emit(T.Size, p, d);
+    return true;
+  }
+
   /** The rules before `[\s]+`: `block-beta`, `block:` and `block`. */
-  private keywords(c: number): boolean {
-    if (c !== 0x62 || !this.exact(BLOCK, this.p)) return false;
+  private keywords(): boolean {
     const { p } = this;
+    if (!this.exact(BLOCK, p)) return false;
     const after = p + BLOCK.length;
     if (this.keyword(BLOCK_BETA, p)) this.emit(T.Block, p, p + BLOCK_BETA.length);
     else if (this.text.charCodeAt(after) === COLON) this.emit(T.IdBlock, p, after + 1);
@@ -469,7 +566,7 @@ class BlockLexer extends StateLexer {
       return true;
     }
     if (title || c !== LBRACE) return false;
-    this.begin(T.AccDescrMultiline, this.spaces(s + 1), S.acc_descr_multiline);
+    this.beginSkipped(T.AccDescrMultiline, this.spaces(s + 1), S.acc_descr_multiline);
     return true;
   }
 
@@ -480,37 +577,73 @@ class BlockLexer extends StateLexer {
     return true;
   }
 
+  /** `this.spaces(at)` when `text[at]` is whitespace, else `at`. */
+  private spacesAfter(at: number): number {
+    return isSpaceFast(this.text.charCodeAt(at)) ? this.spaces(at) : at;
+  }
+
+  /** Match `START_LINK` (`--`, `-.`, `==`) at `q`, entering LLABEL. */
+  private startLink(q: number): boolean {
+    const { text } = this;
+    const d = text.charCodeAt(q);
+    const d2 = text.charCodeAt(q + 1);
+    const match = (d === DASH && (d2 === DASH || d2 === DOT)) || (d === EQUALS && d2 === EQUALS);
+    if (!match) return false;
+    this.begin(T.StartLink, this.spacesAfter(q + 2), S.LLABEL);
+    return true;
+  }
+
   /**
    * The edge rules at `p`, each with its leading `\s*` and trailing `\s*`: the three `LINK`
    * forms, then (with `labelled`, in INITIAL) the three `START_LINK` forms, which enter
    * LLABEL. In LLABEL a `LINK` leaves it. False when none matches.
    */
   private link(labelled: boolean): boolean {
-    const { text } = this;
-    const s = this.spaces(this.p);
+    const { text, p } = this;
+    const s = labelled ? p : this.spacesAfter(p);
     const c = text.charCodeAt(s);
     // `[xo<]?`: only `-`, `=` or `.` can follow, so a failed match without it fails too.
     const q = c === LOWER_X || c === LOWER_O || c === LT ? s + 1 : s;
-    const end = linkEnd(text, q, this.dots(q + (text.charCodeAt(q) === DASH ? 1 : 0)));
+    const end = this.linkEnd(q);
     if (end > 0) {
-      const e = this.spaces(end);
-      if (labelled) this.emit(T.Link, this.p, e);
+      const e = this.spacesAfter(end);
+      if (labelled) this.emit(T.Link, p, e);
       else this.pop(T.Link, e);
       return true;
     }
-    if (!labelled) return false;
-    const d = text.charCodeAt(q);
-    const d2 = text.charCodeAt(q + 1);
-    if ((d === DASH && (d2 === DASH || d2 === DOT)) || (d === EQUALS && d2 === EQUALS)) {
-      this.begin(T.StartLink, this.spaces(q + 2), S.LLABEL);
-      return true;
+    return labelled && this.startLink(q);
+  }
+
+  /** The end of `\-\-+[-xo>]` or `\=\=+[=xo>]` at `q`, or -1. */
+  private dashOrEqualsEnd(q: number, c: number): number {
+    const { text } = this;
+    let e = q + 1;
+    while (text.charCodeAt(e) === c) e++;
+    if (e - q < 2) return -1;
+    if (isLinkTip(text.charCodeAt(e), c)) return e + 1;
+    return e - q >= 3 ? e : -1;
+  }
+
+  /** The end of `\-\-+[-xo>]`, `\=\=+[=xo>]` or `\-?\.+\-[xo>]?` at `q` (after `[xo<]?`), or -1. */
+  private linkEnd(q: number): number {
+    const { text } = this;
+    const c = text.charCodeAt(q);
+    if (c === DASH || c === EQUALS) {
+      const end = this.dashOrEqualsEnd(q, c);
+      if (end > 0) return end;
+      if (c === EQUALS) return -1;
     }
-    return false;
+    const dots = c === DASH ? q + 1 : q;
+    if (text.charCodeAt(dots) !== DOT) return -1;
+    const dotsEnd = this.dots(dots);
+    if (text.charCodeAt(dotsEnd) !== DASH) return -1;
+    // `[xo>]?`.
+    return isLinkTip(text.charCodeAt(dotsEnd + 1), GT) ? dotsEnd + 2 : dotsEnd + 1;
   }
 
   /** `"` closes; `[^"]*` is the text, line breaks included. */
   private string(c: number): void {
-    if (c === DQUOTE) this.pop(T.StringEnd, this.p + 1);
+    if (c === DQUOTE) this.popSkipped(T.StringEnd, this.p + 1);
     else this.emit(T.Str, this.p, this.find('"', this.p));
   }
 
@@ -521,7 +654,8 @@ class BlockLexer extends StateLexer {
       let e = p + 1;
       while (e < this.n && text.charCodeAt(e) !== BACKTICK && text.charCodeAt(e) !== DQUOTE) e++;
       this.emit(T.MdStr, p, e);
-    } else if (c === BACKTICK && text.charCodeAt(p + 1) === DQUOTE) this.pop(T.MdStringEnd, p + 2);
+    } else if (c === BACKTICK && text.charCodeAt(p + 1) === DQUOTE)
+      this.popSkipped(T.MdStringEnd, p + 2);
     else this.error();
   }
 
@@ -541,7 +675,9 @@ class BlockLexer extends StateLexer {
   private quote(c: number, kind: number = T.StringStart): boolean {
     if (c !== DQUOTE) return false;
     const { p } = this;
-    if (this.text.charCodeAt(p + 1) === BACKTICK) this.begin(T.MdStringStart, p + 2, S.md_string);
+    if (this.text.charCodeAt(p + 1) === BACKTICK)
+      this.beginSkipped(T.MdStringStart, p + 2, S.md_string);
+    else if (kind === T.StringStart) this.beginSkipped(T.StringStart, p + 1, S.string);
     else this.begin(kind, p + 1, S.string);
     return true;
   }
@@ -553,20 +689,39 @@ class BlockLexer extends StateLexer {
     if (c === RBRACKET && text.charCodeAt(p + 1) === GT) {
       const s = this.spaces(p + 2);
       if (text.charCodeAt(s) === LPAREN) {
-        this.begin(T.ArrowDirStart, s + 1, S.ARROW_DIR);
+        this.beginSkipped(T.ArrowDirStart, s + 1, S.ARROW_DIR);
         return;
       }
     }
     this.error();
   }
 
+  /** Length of the direction word at `s`, or 0. */
+  private dirLen(s: number): number {
+    switch (this.text.charCodeAt(s)) {
+      case LOWER_R:
+        return this.exact('right', s) ? 5 : 0;
+      case LOWER_L:
+        return this.exact('left', s) ? 4 : 0;
+      case LOWER_X:
+      case LOWER_Y:
+        return 1;
+      case LOWER_U:
+        return this.exact('up', s) ? 2 : 0;
+      case LOWER_D:
+        return this.exact('down', s) ? 4 : 0;
+      default:
+        return 0;
+    }
+  }
+
   /** `","?\s*<direction>\s*` for each direction in order, then `")"\s*`, leaving the arrow. */
   private arrowDir(c: number): void {
     const { p } = this;
     const s = this.spaces(c === COMMA ? p + 1 : p);
-    for (const dir of DIRECTIONS) {
-      if (!this.exact(dir, s)) continue;
-      this.emit(T.Dir, p, this.spaces(s + dir.length));
+    const len = this.dirLen(s);
+    if (len > 0) {
+      this.emit(T.Dir, p, this.spaces(s + len));
       return;
     }
     if (c !== RPAREN) {
@@ -623,49 +778,22 @@ class BlockLexer extends StateLexer {
     if (!rest) throw new Error(`block lexer: no rule for start condition ${this.state}`);
     const [kind, toBrace] = rest;
     if (!toBrace) this.pop(kind, this.find('\n', this.p));
-    else if (c === RBRACE) this.pop(T.AccDescrMultilineEnd, this.p + 1);
+    else if (c === RBRACE) this.popSkipped(T.AccDescrMultilineEnd, this.p + 1);
     else this.emit(kind, this.p, this.find('}', this.p));
   }
 }
-
-/** The characters `[^\(\[\n\-\)\{\}\s\<\>:=]` (an id) stops at. */
-const isIdStop = (c: number) =>
-  c === LPAREN ||
-  c === LBRACKET ||
-  c === DASH ||
-  c === RPAREN ||
-  c === LBRACE ||
-  c === RBRACE ||
-  c === LT ||
-  c === GT ||
-  c === COLON ||
-  c === EQUALS ||
-  isSpace(c);
 
 /** In `[-xo>]` with `-` replaced by `mark` (the `LINK` rules' last character). */
 const isLinkTip = (c: number, mark: number) =>
   c === mark || c === LOWER_X || c === LOWER_O || c === GT;
 
-/**
- * The end of `\-\-+[-xo>]`, `\=\=+[=xo>]` or `\-?\.+\-[xo>]?` at `q` (after `[xo<]?`), or -1.
- * `dotsEnd` is the end of the run of `.` after `q`'s optional `-`.
- */
-function linkEnd(text: string, q: number, dotsEnd: number): number {
-  const c = text.charCodeAt(q);
-  if (c === DASH || c === EQUALS) {
-    // `\-\-+` takes the whole run, then gives one back to `[-xo>]` when no tip follows.
-    let e = q;
-    while (text.charCodeAt(e) === c) e++;
-    if (e - q >= 2) {
-      if (isLinkTip(text.charCodeAt(e), c)) return e + 1;
-      if (e - q >= 3) return e;
-    }
-    if (c === EQUALS) return -1;
-  }
-  const dots = c === DASH ? q + 1 : q;
-  if (dotsEnd === dots || text.charCodeAt(dotsEnd) !== DASH) return -1;
-  // `[xo>]?`.
-  return isLinkTip(text.charCodeAt(dotsEnd + 1), GT) ? dotsEnd + 2 : dotsEnd + 1;
+function parenOpener(d: number, e: number): number {
+  if (d === LPAREN) return e === LPAREN ? 3 : 2;
+  return d === DASH || d === LBRACKET ? 2 : 1;
+}
+
+function bracketOpener(d: number): number {
+  return d === LBRACKET || d === PIPE || d === LPAREN || d === BACKSLASH || d === SLASH ? 2 : 1;
 }
 
 /**
@@ -678,20 +806,22 @@ function opener(c: number, d: number, e: number): number {
     case DASH:
       return d === RPAREN ? 2 : 0;
     case LPAREN:
-      if (d === DASH) return 2;
-      if (d === LPAREN) return e === LPAREN ? 3 : 2;
-      return d === LBRACKET ? 2 : 1;
+      return parenOpener(d, e);
     case RPAREN:
-      return d === RPAREN ? 2 : 1;
     case LBRACE:
-      return d === LBRACE ? 2 : 1;
+      return d === c ? 2 : 1;
     case GT:
       return 1;
     case LBRACKET:
-      return d === LBRACKET || d === PIPE || d === LPAREN || d === BACKSLASH || d === SLASH ? 2 : 1;
+      return bracketOpener(d);
     default:
       return 0;
   }
+}
+
+function parenCloser(c: number, d: number, e: number): number {
+  if (d === c) return e === c ? 3 : 2;
+  return (c === LPAREN ? d === DASH : d === RBRACKET) ? 2 : 1;
 }
 
 /**
@@ -701,11 +831,8 @@ function opener(c: number, d: number, e: number): number {
 function closer(c: number, d: number, e: number): number {
   switch (c) {
     case LPAREN:
-      if (d === LPAREN) return e === LPAREN ? 3 : 2;
-      return d === DASH ? 2 : 1;
     case RPAREN:
-      if (d === RPAREN) return e === RPAREN ? 3 : 2;
-      return d === RBRACKET ? 2 : 1;
+      return parenCloser(c, d, e);
     case RBRACE:
       return d === RBRACE ? 2 : 1;
     case DASH:

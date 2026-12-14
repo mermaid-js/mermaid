@@ -12,7 +12,7 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseIshikawa } from '@mermaid-js/diagram-ishikawa';
+import { parseIshikawa } from '@mermaid-js/diagram-ishikawa/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, ishikawaGrammar } from './ishikawa-grammar.ts';
 

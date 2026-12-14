@@ -11,8 +11,12 @@ import { XYCHART_SECTION } from './config.ts';
 import type { XyChartLayoutContext } from './layout/index.ts';
 import { theme as table } from './theme/table.ts';
 
-/** The `default` theme resolved with the XY chart's theme table (D331). */
-export const xyChartTestTheme = (): Promise<Theme> => namedTestTheme('default', table);
+/**
+ * The `classic` theme (v12's `default`) resolved with the XY chart's theme table (D331): the
+ * layout specs compare with v12, whose line plots are 2 px wide. The new `default` draws them
+ * 2.5 px wide (`xyChartLineWidth`, D909), which the layout reads.
+ */
+export const xyChartTestTheme = (): Promise<Theme> => namedTestTheme('classic', table);
 
 /** A layout context over `theme` with the `xyChart` section `section`; warnings go to `warnings`. */
 export const xyChartTestContext = (

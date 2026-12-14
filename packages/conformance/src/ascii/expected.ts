@@ -1,7 +1,7 @@
 // What a flowchart's text drawing should show, from its cell layout's views: the labels the
 // builder measured (a shape that has no label in SVG has none here either, and members of a
 // collapsed subgraph are gone), group titles and the front-matter title.
-import type { FlowLayout } from '@mermaid-js/diagram-flowchart';
+import type { FlowLayout } from '@mermaid-js/diagram-flowchart/testing';
 import type { Expected } from './structure.ts';
 
 type Label = NonNullable<FlowLayout['flow']>['nodes'][number]['label'];

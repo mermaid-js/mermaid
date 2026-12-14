@@ -8,7 +8,7 @@ import { MermaidError } from '@mermaid-js/core';
 import { detectText, diagramStart, preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { FIRST_PARTY } from './generated/registry.gen.ts';
-import { Registry } from './registry.ts';
+import { Registry } from '@mermaid-js/mermaid-base/internal';
 
 /** `Registry.detect` as it was, over the first-party rows. */
 function detectByOldRule(src: string, pre: PreprocessResult): string {
@@ -47,7 +47,7 @@ const PIECES = [
   '---',
   '-- -',
   '---\ntitle: t\n---\n',
-  '---\nconfig:\n  theme: dark\n---\n',
+  '---\nconfig:\n  theme: classic-dark\n---\n',
   ' ',
   '\t',
   '\n',
@@ -66,7 +66,7 @@ const PIECES = [
   '%% c\n',
   '%%comment',
   '%%{init: {}}%%',
-  '%%{init: {"theme": "dark"}}%%\n',
+  '%%{init: {"theme": "classic-dark"}}%%\n',
   '%%{',
   '}%%',
   'A --> B',

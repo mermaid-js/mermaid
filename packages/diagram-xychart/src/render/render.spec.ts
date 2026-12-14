@@ -78,7 +78,11 @@ describe('structure (spec #426 Renderer)', () => {
   });
 
   it("draws bars as filled rects with v12's zero stroke, and lines as unfilled paths of width 2", async () => {
-    const { svg, layout } = await renderXyChartForTest(CHART, LITERAL);
+    // Pinned to `redux-color`: the default theme outlines its bars (D909, below).
+    const { svg, layout } = await renderXyChartForTest(CHART, {
+      ...LITERAL,
+      config: { theme: 'redux-color' },
+    });
     const bars = elements(group(svg, 'bar-plot-1'), 'rect');
     const plot = layout.plots[1]!;
     expect(plot.kind === 'bar' && plot.bars.length).toBe(3);
@@ -88,6 +92,28 @@ describe('structure (spec #426 Renderer)', () => {
     expect([line!.fill, line!['stroke-width']]).toEqual(['none', '2']);
     expect(line!.d).toMatch(/^M[\d.]+,[\d.]+L[\d.]+,[\d.]+L[\d.]+,[\d.]+$/);
   });
+
+  it.each([
+    ['default', '#6a6fdc', ['#fb923c', '#22d3ee']],
+    ['dark', '#8a8ff5', ['#fb923c', '#22d3ee']],
+  ] as const)(
+    '%s outlines bars and legend swatches in the box border, 1 px, and draws lines 2.5 px wide (D909)',
+    async (theme, border, fills) => {
+      const { svg, layout } = await renderXyChartForTest(CHART, { ...LITERAL, config: { theme } });
+      const bars = [1, 2].flatMap((i) => elements(group(svg, `bar-plot-${i}`), 'rect'));
+      expect(bars).toHaveLength(6);
+      for (const b of bars) expect([b['stroke-width'], b.stroke]).toEqual(['1', border]);
+      expect([...new Set(bars.map((b) => b.fill))]).toEqual(fills);
+      const [line] = elements(group(svg, 'line-plot-0'), 'path');
+      expect(line!['stroke-width']).toBe('2.5');
+      const plot = layout.plots[0]!;
+      expect(plot.kind === 'line' && plot.strokeWidth).toBe(2.5);
+      const markers = group(svg, 'markers');
+      for (const m of elements(markers, 'rect'))
+        expect([m['stroke-width'], m.stroke]).toEqual(['1', border]);
+      for (const m of elements(markers, 'path')) expect(m['stroke-width']).toBe('2.5');
+    }
+  );
 });
 
 describe('AST ids (R-PARSE-8, pitfall 12)', () => {

@@ -33,8 +33,8 @@ describe('architecture through createMermaid().render()', () => {
     expect(r.svg).toContain('aria-roledescription="architecture"');
     expect(r.svg).toContain('<title id="arch-title">Shop</title>');
     const own = await renderArchitectureForTest(SOURCE, { idPrefix: 'arch' });
-    // The same drawing: the API only differs in its version stamp.
-    expect(r.svg.replace(/data-mermaid-version="[^"]*"/, '')).toBe(
+    // The same drawing: the API only differs in its root id and version stamp.
+    expect(r.svg.replace(' id="arch"', '').replace(/data-mermaid-version="[^"]*"/, '')).toBe(
       own.svg.replace(/data-mermaid-version="[^"]*"/, '')
     );
   });
@@ -71,14 +71,14 @@ describe('architecture through createMermaid().render()', () => {
     }
 
     // CSS-variable mode chains `--_aea` to `--_aec` so `--mermaid-archEdgeColor` flows to heads too.
-    const css = await deterministicApi({ theme: 'default' }).render('arch', SOURCE);
+    const css = await deterministicApi({ theme: 'classic' }).render('arch', SOURCE);
     expect(css.svg).toContain('--_aea:var(--mermaid-archEdgeArrowColor,var(--_aec))');
   });
 
   it('keeps default built-in arrowhead colours identical without overrides (D813)', async () => {
     const expected: readonly (readonly [ThemeName, string])[] = [
-      ['default', '#333333'],
-      ['dark', '#d3d3d3'],
+      ['classic', '#333333'],
+      ['classic-dark', '#d3d3d3'],
       ['forest', '#000000'],
       ['neutral', '#666666'],
       ['base', '#0b0b0b'],
@@ -88,6 +88,9 @@ describe('architecture through createMermaid().render()', () => {
       ['redux-dark-color', '#cccccc'],
       ['neo', '#000000'],
       ['neo-dark', '#cccccc'],
+      // D909: the new default and dark themes.
+      ['default', '#1f2240'],
+      ['dark', '#e8e9f7'],
     ];
     expect(expected.map(([t]) => t).sort()).toEqual([...THEME_NAMES].sort());
     for (const [theme, colour] of expected) {

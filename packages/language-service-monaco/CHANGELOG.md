@@ -1,5 +1,14 @@
 # @mermaid-js/language-service-monaco
 
+## 13.0.0-beta.6
+
+### Patch Changes
+
+- [#9108](https://github.com/mermaid-js/mermaid/pull/9108) [`f33d08d`](https://github.com/mermaid-js/mermaid/commit/f33d08df035a0b36ea81423dbc3041efdb19d858) Thanks [@sidharthv96](https://github.com/sidharthv96)! - Add top-level `main` and `types` fields, `typesVersions` subpath mappings, and `./package.json` exports across published packages, export CDN bundle files in `mermaid`, align `@mermaid-js/language-server` Node engine to `>=20.19`, and ignore non-object inputs passed to `mermaid.initialize()`.
+
+- Updated dependencies [[`74f88cb`](https://github.com/mermaid-js/mermaid/commit/74f88cbee34136e39e1b00ccd945791bb7411bb2), [`f33d08d`](https://github.com/mermaid-js/mermaid/commit/f33d08df035a0b36ea81423dbc3041efdb19d858), [`65d8ee4`](https://github.com/mermaid-js/mermaid/commit/65d8ee4f56afdfda76cbcace63d397ad0f90706b), [`97c630f`](https://github.com/mermaid-js/mermaid/commit/97c630f66573698a204a38711abb01a2f7a8ff9b), [`fb8cfea`](https://github.com/mermaid-js/mermaid/commit/fb8cfea6eae4470e991f4ca8375314637f8b8f5e), [`711e806`](https://github.com/mermaid-js/mermaid/commit/711e80695dd76113c47271eca224dc610db827bd), [`68e30ad`](https://github.com/mermaid-js/mermaid/commit/68e30adce564a202f4fce173f8906355b5f172cd), [`5149023`](https://github.com/mermaid-js/mermaid/commit/514902398c52b3e3c526fc0235cef8a11e052b2d), [`c4aa7f1`](https://github.com/mermaid-js/mermaid/commit/c4aa7f1b199f23eb5b9d4c08011d0156a27afe2b), [`3d8c16d`](https://github.com/mermaid-js/mermaid/commit/3d8c16d13c4293d0b559dfefaeef61746bbe09c1), [`10ff58e`](https://github.com/mermaid-js/mermaid/commit/10ff58e02bdcff5ba78241fe4ea8955e7e5dacd8), [`9f1a56d`](https://github.com/mermaid-js/mermaid/commit/9f1a56d3d865ed37140eb0327d655dc37bcc29e0)]:
+  - @mermaid-js/language-service@13.0.0-beta.6
+
 ## 13.0.0-beta.5
 
 ### Patch Changes

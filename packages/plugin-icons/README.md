@@ -11,7 +11,7 @@ the same.
 import mermaid from 'mermaid';
 import { icons } from '@mermaid-js/plugin-icons';
 
-await mermaid.registerExternalDiagrams([icons]); // installing the package alone does not enable it
+await mermaid.registerPlugins([icons]); // installing the package alone does not enable it
 mermaid.registerIconPacks([
   { name: 'fa', loader: () => import('@iconify-json/fa6-solid').then((m) => m.icons) },
   { name: 'logos', loader: () => import('@iconify-json/logos').then((m) => m.icons) },
@@ -19,8 +19,8 @@ mermaid.registerIconPacks([
 ```
 
 A pack's loader runs only for a diagram that names it. Setup, loading for `renderSync`, warnings
-and what an icon may contain: [docs/icons.md](https://github.com/mermaid-js/mermaid/blob/mermaid-v13/v13/docs/icons.md).
-Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid/blob/mermaid-v13/v13/docs/MIGRATION.md#icons).
+and what an icon may contain: [docs/icons.md](https://github.com/mermaid-js/mermaid/blob/develop/v13/docs/icons.md).
+Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid/blob/develop/v13/docs/MIGRATION.md#icons).
 
 Install `@mermaid-js/plugin-icons@v13-beta` together with the newest `mermaid@v13-beta`.
 

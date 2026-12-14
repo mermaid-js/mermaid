@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
 import type { Theme } from '@mermaid-js/core/theme';
-import { layoutC4 } from '@mermaid-js/diagram-c4';
 import {
+  layoutC4,
   c4LayoutViolations,
   c4TestContext,
   c4TestTheme,
@@ -42,14 +42,14 @@ const CONFIGS: readonly Record<string, unknown>[] = [
 
 /**
  * The themes the corpus is laid out in (#679): the product default, which a document with no
- * `theme` draws in, and the classic `default`.
+ * `theme` draws in, and `classic` (v12's `default`).
  */
 let themes: [string, Theme][];
 let corpus: CorpusItem[];
 beforeAll(async () => {
   themes = [
     ['the product default theme', await c4TestTheme()],
-    ['theme default', await c4TestTheme('default')],
+    ['theme classic', await c4TestTheme('classic')],
   ];
   corpus = await c4GateCorpus();
 });

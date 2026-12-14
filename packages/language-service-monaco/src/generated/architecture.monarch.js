@@ -225,7 +225,7 @@ export default {
         "^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)",
         {
           "token": "annotation",
-          "switchTo": "@frontMatter"
+          "switchTo": "@frontMatterFirst"
         }
       ],
       [
@@ -239,6 +239,22 @@ export default {
         {
           "token": "",
           "switchTo": "@root"
+        }
+      ]
+    ],
+    "frontMatterFirst": [
+      [
+        "^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)",
+        {
+          "token": "annotation",
+          "switchTo": "@frontMatter"
+        }
+      ],
+      [
+        "",
+        {
+          "token": "",
+          "switchTo": "@frontMatter"
         }
       ]
     ],

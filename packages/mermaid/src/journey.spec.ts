@@ -190,7 +190,8 @@ describe('user journeys through the public API (#327)', () => {
   });
 
   it('renders through mermaid/slim with the journey plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [journey] });
+    const slim = createSlim();
+    await slim.registerPlugins([journey]);
     expect((await slim.render('j', TEXT)).svg).toBe((await createMermaid().render('j', TEXT)).svg);
   });
 });

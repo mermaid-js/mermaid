@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { AgentflowTokenKind, parseAgentflow } from '@mermaid-js/diagram-agentflow';
-import { JISON_NAMES } from '@mermaid-js/diagram-agentflow/testing';
+import {
+  AgentflowTokenKind,
+  parseAgentflow,
+  JISON_NAMES,
+} from '@mermaid-js/diagram-agentflow/testing';
 import { loadCapture } from '../capture/reader.ts';
 import type { CorpusItem } from '../types.ts';
 import { agentflowCases } from './corpus.ts';

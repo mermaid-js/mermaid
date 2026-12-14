@@ -1,26 +1,204 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { generateMetrics } from './generate.ts';
-import { FONT_FILES, METRICS_PATH, SYSTEM_FONT_DIR } from './sources.ts';
+import { readFace } from '../../../packages/mermaid/src/font-table/face.ts';
+import { generateMetrics, TABLE_CODES } from './generate.ts';
+import {
+  FONT_FILES,
+  fontPaths,
+  METRICS_PATH,
+  OPT_IN_FONT_FILES,
+  OPT_IN_METRICS_PATH,
+  SYSTEM_FONT_DIR,
+  type FontFiles,
+} from './sources.ts';
+import { buildFont } from '../../../packages/mermaid/src/testing/build-font.ts';
 
-// The font files are not shipped. Where they are installed (macOS), the committed table must be
+const SOFT_HYPHEN = 0xad;
+
+// Builds a synthetic TrueType font covering all TABLE_CODES (1:1 em units -> thousandths),
+// with optional per-code advance overrides and an optional omitted code point.
+function buildTableFont(opts: {
+  ascender?: number;
+  descender?: number;
+  lineGap?: number;
+  defaultAdvance: number;
+  overrides?: ReadonlyMap<number, number>;
+  omit?: number;
+}): Uint8Array {
+  const advances = [
+    0,
+    ...TABLE_CODES.map((code) => opts.overrides?.get(code) ?? opts.defaultAdvance),
+  ];
+  const ranges: [number, number][] = [
+    [0x20, 0x7e],
+    [0xa0, 0xff],
+  ];
+  const segments: { start: number; end: number; delta: number }[] = [];
+  let glyphOffset = 1;
+  for (const [lo, hi] of ranges) {
+    const delta = glyphOffset - lo;
+    if (opts.omit !== undefined && opts.omit >= lo && opts.omit <= hi) {
+      if (opts.omit > lo) segments.push({ start: lo, end: opts.omit - 1, delta });
+      if (opts.omit < hi) segments.push({ start: opts.omit + 1, end: hi, delta });
+    } else {
+      segments.push({ start: lo, end: hi, delta });
+    }
+    glyphOffset += hi - lo + 1;
+  }
+  return buildFont({
+    unitsPerEm: 1000,
+    ascender: opts.ascender ?? 900,
+    descender: opts.descender ?? -200,
+    lineGap: opts.lineGap ?? 30,
+    advances,
+    segments,
+  });
+}
+
+function packExpected(defaultAdvance: number, overrides?: ReadonlyMap<number, number>): string {
+  return TABLE_CODES.map((code) => {
+    const w = code === SOFT_HYPHEN ? 0 : (overrides?.get(code) ?? defaultAdvance);
+    return w.toString(36).padStart(2, '0');
+  }).join('');
+}
+
+// The font files are not shipped. Where they are installed (macOS), the committed tables must be
 // exactly what the generator writes from them; elsewhere this check is skipped.
-const fontsPresent = FONT_FILES.every(
-  (f) => existsSync(join(SYSTEM_FONT_DIR, f.regular)) && existsSync(join(SYSTEM_FONT_DIR, f.bold))
-);
+const fontsPresent = [...FONT_FILES, ...OPT_IN_FONT_FILES].every((f) => {
+  const { regular, bold } = fontPaths(f, SYSTEM_FONT_DIR);
+  return existsSync(regular) && existsSync(bold);
+});
+
+/** The committed row of `family`, as the generator writes it. */
+function committedRow(family: string): string {
+  const source = readFileSync(METRICS_PATH, 'utf8');
+  const start = source.indexOf(`  ${family}: [\n`);
+  return source.slice(start, source.indexOf('  ],\n', start));
+}
 
 describe('gen-metrics', () => {
-  it.skipIf(!fontsPresent)('committed metrics.ts matches the installed font files', () => {
-    const generated = generateMetrics(
-      FONT_FILES.map(({ family, regular, bold }) => ({
-        family,
-        regular: readFileSync(join(SYSTEM_FONT_DIR, regular)),
-        bold: readFileSync(join(SYSTEM_FONT_DIR, bold)),
-      }))
+  it('generates tables for simple and quoted family names and zeroes soft hyphen', () => {
+    const regularOverrides = new Map<number, number>([
+      [0x20, 250], // '6y'
+      [0x41, 10], // '0a' (single base-36 digit padded to two chars)
+      [SOFT_HYPHEN, 450], // non-zero in the font, must still pack as '00'
+      [0xff, 1295], // 'zz' (maximum two-digit base-36 value)
+    ]);
+    const arialRegular = buildTableFont({
+      ascender: 905,
+      descender: -212,
+      lineGap: 33,
+      defaultAdvance: 500,
+      overrides: regularOverrides,
+    });
+    const arialBold = buildTableFont({
+      ascender: 950,
+      descender: -250,
+      lineGap: 40,
+      defaultAdvance: 600,
+    });
+    const trebuchetRegular = buildTableFont({
+      ascender: 800,
+      descender: -180,
+      lineGap: 0,
+      defaultAdvance: 420,
+    });
+    const trebuchetBold = buildTableFont({
+      defaultAdvance: 480,
+    });
+
+    // Confirm the synthetic font genuinely reports a non-zero advance for SOFT_HYPHEN.
+    expect(readFace(arialRegular).advance(SOFT_HYPHEN)).toBe(450);
+
+    const output = generateMetrics([
+      { family: 'arial', regular: arialRegular, bold: arialBold },
+      { family: 'trebuchet ms', regular: trebuchetRegular, bold: trebuchetBold },
+    ]);
+
+    const expectedArialRegular = packExpected(500, regularOverrides);
+    const softHyphenOffset = TABLE_CODES.indexOf(SOFT_HYPHEN) * 2;
+    expect(expectedArialRegular.slice(softHyphenOffset, softHyphenOffset + 2)).toBe('00');
+
+    expect(output).toBe(
+      '// cspell:disable\n' +
+        '// Generated by tools/gen-metrics from font files. Do not edit; run\n' +
+        '// `pnpm --filter @mermaid-js/gen-metrics generate`.\n' +
+        '// Per family: ascent, descent, line gap (thousandths of an em, from hhea), then regular\n' +
+        '// and bold advance widths for U+0020–U+007E and U+00A0–U+00FF, two base-36 digits each.\n' +
+        '// A null prototype, so a family named `constructor` or `__proto__` has no row.\n' +
+        'export const FACES: Record<string, readonly [number, number, number, string, string]> = {\n' +
+        '  __proto__: null as never,\n' +
+        '  arial: [\n' +
+        '    905,\n' +
+        '    212,\n' +
+        '    33,\n' +
+        `    '${expectedArialRegular}',\n` +
+        `    '${packExpected(600)}',\n` +
+        '  ],\n' +
+        "  'trebuchet ms': [\n" +
+        '    800,\n' +
+        '    180,\n' +
+        '    0,\n' +
+        `    '${packExpected(420)}',\n` +
+        `    '${packExpected(480)}',\n` +
+        '  ],\n' +
+        '};\n'
     );
-    expect(readFileSync(METRICS_PATH, 'utf8')).toBe(generated);
+  });
+
+  it('throws when a required code point has no glyph', () => {
+    const missingA = buildTableFont({ defaultAdvance: 500, omit: 0x41 });
+    const complete = buildTableFont({ defaultAdvance: 500 });
+    expect(() => generateMetrics([{ family: 'arial', regular: missingA, bold: complete }])).toThrow(
+      'arial regular has no glyph for U+41'
+    );
+  });
+
+  it('throws when an advance width exceeds two base-36 digits', () => {
+    const complete = buildTableFont({ defaultAdvance: 500 });
+    const tooWide = buildTableFont({
+      defaultAdvance: 500,
+      overrides: new Map([[0x57, 1296]]),
+    });
+    expect(() => generateMetrics([{ family: 'arial', regular: complete, bold: tooWide }])).toThrow(
+      'arial bold: advance 1296 does not fit two base-36 digits'
+    );
+  });
+
+  const read = (list: readonly FontFiles[]) =>
+    list.map((files) => {
+      const { regular, bold } = fontPaths(files, SYSTEM_FONT_DIR);
+      return { family: files.family, regular: readFileSync(regular), bold: readFileSync(bold) };
+    });
+
+  it.skipIf(!fontsPresent)('committed metrics.ts matches the installed font files', () => {
+    expect(readFileSync(METRICS_PATH, 'utf8')).toBe(generateMetrics(read(FONT_FILES)));
+  });
+
+  // D895: Trebuchet MS and Verdana are opt-in tables, out of core.
+  it.skipIf(!fontsPresent)('committed opt-in-metrics.ts matches the installed font files', () => {
+    expect(readFileSync(OPT_IN_METRICS_PATH, 'utf8')).toBe(
+      generateMetrics(read(OPT_IN_FONT_FILES), 'OPT_IN_FACES')
+    );
+  });
+
+  it('keeps core to the sans table and Courier New (D895)', () => {
+    expect(FONT_FILES.map((f) => f.family)).toEqual(['arimo', 'courier new']);
+    expect(OPT_IN_FONT_FILES.map((f) => f.family)).toEqual(['trebuchet ms', 'verdana']);
+  });
+
+  // Arimo is a pinned dev dependency, so this runs on every platform (D895).
+  it('committed sans table is what the generator writes from Arimo', () => {
+    const arimo = FONT_FILES.find((f) => f.family === 'arimo');
+    expect(arimo).toBeDefined();
+    const { regular, bold } = fontPaths(arimo!, SYSTEM_FONT_DIR);
+    const generated = generateMetrics([
+      { family: 'arimo', regular: readFileSync(regular), bold: readFileSync(bold) },
+    ]);
+    const row = committedRow('arimo');
+    expect(row).not.toBe('');
+    expect(generated).toContain(row);
   });
 
   // DESIGN §14: label layout + measurer + tables share 6 KB gz. The tables get at most 1.5 KB,

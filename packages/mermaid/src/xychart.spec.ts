@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { xychart } from '@mermaid-js/diagram-xychart';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // XY charts are a first-party type (#513): `xychart` and `xychart-beta` go to
 // `@mermaid-js/diagram-xychart` through the generated registry, after packet and before block as
@@ -98,7 +98,8 @@ describe('XY charts through the public API (#513)', () => {
   });
 
   it('renders through mermaid/slim with the xychart plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [xychart] });
+    const slim = createSlim();
+    await slim.registerPlugins([xychart]);
     expect((await slim.render('x', TEXT)).svg).toBe((await createMermaid().render('x', TEXT)).svg);
   });
 
@@ -280,7 +281,7 @@ describe('the xyChart config section through render() (#513, D387)', () => {
       },
     };
     const s = createMermaid();
-    await s.registerExternalDiagrams([spy], { lazyLoad: false, replace: true });
+    await s.registerPlugins([spy], { lazyLoad: false, replace: true });
     await s.render('x', `%%{init: {"config": {"width": 800}}}%%\n${TEXT}`);
     expect(seen?.xyChart).toMatchObject({ ...xychart.configDefaults, width: 800 });
     expect(seen?.xychart).toBeUndefined();

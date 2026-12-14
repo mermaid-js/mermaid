@@ -57,7 +57,7 @@ describe('railroad theme table', () => {
     // #cdffb2, neutral #fcfcfc; base, neo, redux and redux-color have no secondBkg and drew
     // theme-default's #ffffde; the dark themes lighten(mainBkg, 16).
     const fill = (n: (typeof THEME_NAMES)[number]) => lit(specs[n]).value('railroadTerminalFill');
-    expect(['default', 'forest', 'neutral', 'base'].map((n) => fill(n as never))).toEqual([
+    expect(['classic', 'forest', 'neutral', 'base'].map((n) => fill(n as never))).toEqual([
       '#ffffde',
       '#cdffb2',
       '#fcfcfc',
@@ -69,25 +69,25 @@ describe('railroad theme table', () => {
       const want = lit(specs[n], { railroadTerminalFill: 'lightenHsl(mainBkg, 16%)' });
       expect(t.value('railroadTerminalFill'), n).toBe(want.value('railroadTerminalFill'));
     }
-    expect(fill('dark')).toBe('#474949');
+    expect(fill('classic-dark')).toBe('#474949');
   });
 
   it('keeps the light terminal fill under an author’s darkMode on a light theme', () => {
-    expect(lit(specs.default, { darkMode: true }).value('railroadTerminalFill')).toBe('#ffffde');
+    expect(lit(specs.classic, { darkMode: true }).value('railroadTerminalFill')).toBe('#ffffde');
   });
 
   it('follows an author’s shared override, as v12’s derivation did', () => {
-    const t = lit(specs.default, { lineColor: '#123456', secondaryColor: '#abcdef' });
+    const t = lit(specs.classic, { lineColor: '#123456', secondaryColor: '#abcdef' });
     expect(t.value('railroadLineColor')).toBe('#123456');
     expect(t.value('railroadMarkerFill')).toBe('#123456');
     // v12 default's secondBkg is a literal: an author's secondaryColor does not reach it.
     expect(t.value('railroadTerminalFill')).toBe('#ffffde');
-    const dark = lit(specs.dark, { mainBkg: '#000000' });
+    const dark = lit(specs['classic-dark'], { mainBkg: '#000000' });
     expect(dark.value('railroadTerminalFill')).toBe('#292929');
   });
 
   it('maps themeVariables.railroad.* key by key, the flat name winning (D335, D540)', () => {
-    const t = lit(specs.dark, {
+    const t = lit(specs['classic-dark'], {
       railroad: { terminalFill: '#111111', ruleNameColor: '#222222' },
       railroadRuleNameColor: '#333333',
     });

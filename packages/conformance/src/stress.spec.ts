@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LIMIT_CODES, LimitError, type Limits } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { assertInert } from '@mermaid-js/core/svg';
-import { flowchartTokens, parseFlowchart } from '@mermaid-js/diagram-flowchart';
+import { flowchartTokens, parseFlowchart } from '@mermaid-js/diagram-flowchart/testing';
 import { createMermaid, MermaidError, type InitializeConfig } from 'mermaid';
 import { linearRatio } from './linear-time.ts';
 

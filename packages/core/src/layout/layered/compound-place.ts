@@ -14,6 +14,7 @@ import {
   ownBandHeight,
   rightmostOwnLine,
   topBorderCrossings,
+  underTopTitle,
   type BandLevel,
 } from './compound-own.ts';
 import {
@@ -162,13 +163,16 @@ function fitLevel(c: Compound, level: Level): Fit {
 }
 
 // The route of a port that has a dummy node: the route `layered` found, to the box's border.
-function dummyPortRoute(f: Fit, port: PortEdge, points: number[]): void {
+function dummyPortRoute(c: Compound, f: Fit, port: PortEdge, points: number[]): void {
   const route = convert(f, points);
   const at = port.out ? route.length - 3 : 0;
   let bx = route[at]!;
   let by = route[at + 1]!;
-  if (port.side === Side.Top) by = port.below * f.padTop;
-  else if (port.side === Side.Bottom) by = f.boxH;
+  if (port.side === Side.Top) {
+    const blocked =
+      port.below && f.group && underTopTitle(f.group, f.boxW, bx - f.boxW / 2, c.M.endLabelAcross);
+    by = blocked ? f.padTop : 0;
+  } else if (port.side === Side.Bottom) by = f.boxH;
   else if (port.side === Side.Left) bx = 0;
   else bx = f.boxW;
   if (port.out) route.push(bx, by, f.vertical ? 0 : 1);
@@ -250,7 +254,7 @@ function placeInBox(c: Compound, f: Fit): void {
   });
   let k = level.edges.length;
   level.ports.forEach((port, i) => {
-    if (f.dummies[i]! >= 0) dummyPortRoute(f, port, ledges[k++]!.points);
+    if (f.dummies[i]! >= 0) dummyPortRoute(c, f, port, ledges[k++]!.points);
     else straightPortRoute(c, f, port);
   });
 }

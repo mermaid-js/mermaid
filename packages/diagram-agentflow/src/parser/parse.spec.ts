@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import { semanticModel } from '../semantic.ts';
+import { semanticModel } from './semantic.ts';
 import type { AgentflowFlow, AgentflowStatementNode } from './ast.ts';
 import { parseAgentflow } from './parser.ts';
 import type { AgentflowParseOptions } from './parser.ts';

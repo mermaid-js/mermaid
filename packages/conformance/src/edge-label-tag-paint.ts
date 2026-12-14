@@ -89,7 +89,7 @@ export function describeTagVariables(
     `inks the tags of ${fixtures[0]} readably on a light %s under the dark theme`,
     async (variable) => {
       const svg = await renderTags(tagFixture(folder, fixtures[0]!), {
-        theme: 'dark',
+        theme: 'classic-dark',
         themeVariables: { [variable]: '#fafafa' },
       });
       const found = tagPaints(svg);

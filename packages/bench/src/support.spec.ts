@@ -10,8 +10,8 @@ describe('fixture support', () => {
     expect(isSupported('classDiagram')).toBe(true);
     expect(isSupported('journey')).toBe(true);
     expect(isSupported('gantt')).toBe(true);
-    // ZenUML: a v12 diagram (external there) with no v13 package.
-    expect(isSupported('zenuml')).toBe(false);
+    expect(isSupported('zenuml')).toBe(true);
+    expect(isSupported('notADiagram')).toBe(false);
   });
 
   it('runs every corpus diagram and the compare flowcharts, sequence and class, and sets the rest aside by type', () => {
@@ -33,7 +33,7 @@ describe('fixture support', () => {
     const { supported, unsupported } = classifyFixtures(
       [
         fixture('x/front', `---\ntitle: t\n---\nsequenceDiagram\n  A->>B: hi\n`),
-        fixture('x/init', '%%{init: {"theme": "dark"}}%%\ngraph TD\n  A --> B\n'),
+        fixture('x/init', '%%{init: {"theme": "classic-dark"}}%%\ngraph TD\n  A --> B\n'),
         fixture('x/junk', 'not a diagram\n'),
       ],
       (type) => type !== 'sequence'

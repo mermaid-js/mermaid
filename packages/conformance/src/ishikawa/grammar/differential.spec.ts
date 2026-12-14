@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectIshikawa } from '@mermaid-js/diagram-ishikawa';
+import { detectIshikawa } from '@mermaid-js/diagram-ishikawa/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { ishikawaGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict } from './reference.ts';

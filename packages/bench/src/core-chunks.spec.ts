@@ -12,15 +12,18 @@
  * chunk, so a themed stub grows core by its row only too. Its control imports the same table
  * statically, as core held each type's variables before, and grows core by the table.
  */
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import type { Plugin } from 'esbuild';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Bundle } from './build.ts';
 import { bundle } from './build.ts';
-import { closureSize, flowchartClosureSize } from './size-budget.ts';
+import type { SizedFile } from './report.ts';
+import { chunkOf, closureSize, flowchartClosureSize } from './size-budget.ts';
 
 /**
  * Core growth for one more lazy diagram, gzip bytes: its registry row (measured at 22–35 B) plus
@@ -77,6 +80,43 @@ function registerStub(stub: URL, inCore = false): Plugin {
   };
 }
 
+const CHUNK_FILE = /^([\w.-]+-)([A-Z0-9]{8})(\.js)$/;
+const CHUNK_REF = /(?<=\/)[\w.-]+-[A-Z0-9]{8}\.js/g;
+
+/**
+ * Returns a gzip-9 closure sizer for `b` that replaces each emitted content-hashed chunk basename
+ * with a deterministic hash of its identity (`entryPoint` or sorted `inputs`), caching per-file
+ * sizes across closures so unrelated lazy-diagram edits and cascading shared-chunk re-hashes
+ * cannot move the row-growth gate (#9155).
+ */
+function normalizedGzipper(b: Bundle): (files: readonly SizedFile[]) => number {
+  const names = new Map<string, string>();
+  for (const [relPath, node] of Object.entries(b.graph)) {
+    const file = basename(relPath);
+    const match = CHUNK_FILE.exec(file);
+    if (!match) continue;
+    const identity = node.entryPoint
+      ? `entry:${node.entryPoint}`
+      : `inputs:${[...node.inputs].sort().join('\0')}`;
+    const hash = createHash('sha256').update(identity).digest('hex').slice(0, 8).toUpperCase();
+    names.set(file, `${match[1]}${hash}${match[3]}`);
+  }
+  const cache = new Map<string, number>();
+  const sizeOfFile = (path: string): number => {
+    let gz = cache.get(path);
+    if (gz === undefined) {
+      const code = readFileSync(join(b.outdir, path), 'utf8').replace(
+        CHUNK_REF,
+        (match) => names.get(match) ?? match
+      );
+      gz = gzipSync(Buffer.from(code, 'utf8'), { level: 9 }).length;
+      cache.set(path, gz);
+    }
+    return gz;
+  };
+  return (files) => files.reduce((sum, f) => sum + sizeOfFile(f.path), 0);
+}
+
 interface Measured {
   bundle: Bundle;
   core: number;
@@ -84,20 +124,26 @@ interface Measured {
   loaded: number;
 }
 
-async function measure(stableCore: boolean, stub?: URL, inCore = false): Promise<Measured> {
+async function measure(
+  stableCore: boolean,
+  stub?: URL,
+  inCore = false,
+  extraPlugins: readonly Plugin[] = []
+): Promise<Measured> {
   const b = await bundle({
     entry: ENTRY,
     outdir: mkdtempSync(join(tmpdir(), 'mermaid-chunks-')),
     bench: false,
-    plugins: stub ? [registerStub(stub, inCore)] : [],
+    plugins: [...extraPlugins, ...(stub ? [registerStub(stub, inCore)] : [])],
     stableCore,
   });
   const core = closureSize(b);
+  const gzipOf = normalizedGzipper(b);
   return {
     bundle: b,
-    core: core.gzip,
+    core: gzipOf(core.files),
     files: core.files.length,
-    loaded: flowchartClosureSize(b).gzip,
+    loaded: gzipOf(flowchartClosureSize(b).files),
   };
 }
 
@@ -156,9 +202,10 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
     expect(coreModules(stable)).toEqual(coreModules(plain));
   });
 
-  // D280, D533, R-LAYOUT-8, D879: `mermaid` loads the `tree`, `swimlane` and `grid` engines
-  // lazily; none of them may reach core. `grid` holds its reading of placements too.
-  it.each(['tree', 'swimlane', 'grid'])(
+  // D280, D533, R-LAYOUT-8: `mermaid` loads the `tree` and `swimlane` engines lazily; none of them
+  // may reach core. (`grid` moved out of core to `@mermaid-js/layout-grid` in D914; checked in
+  // `max-size.spec.ts`.)
+  it.each(['tree', 'swimlane'])(
     'keeps the %s engine out of core, in a lazy chunk of its own',
     (e) => {
       const isEngine = (input: string) => input.includes(`core/src/layout/${e}/`);
@@ -231,6 +278,8 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
         // Venn reads `isMarkdownString` from it (#1368).
         'venn',
         'wardley',
+        // ZenUML reads `accTitle` and `accDescr` from it.
+        'zenuml',
       ].sort()
     );
   });
@@ -261,4 +310,38 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
     });
     expect(grown.length).toBeGreaterThan(0);
   });
+
+  // #9155: an unrelated change to a lazy diagram changes its chunk hash in `index.js`, which
+  // previously moved core and loaded growth by a few gzip bytes.
+  it('keeps row growth identical when an unrelated lazy diagram changes its chunk hash (#9155)', async () => {
+    const perturb: Plugin = {
+      name: 'perturb-treemap-chunk',
+      setup(b) {
+        b.onLoad({ filter: /diagram-treemap[\\/]src[\\/]plugin\.ts$/ }, (args) => {
+          const source = readFileSync(args.path, 'utf8');
+          if (!source.includes("id: 'treemap'")) {
+            throw new Error('expected treemap plugin id literal to perturb');
+          }
+          return {
+            contents: source.replace("id: 'treemap'", "id: 'treemap-hash-drift'"),
+            loader: 'ts',
+          };
+        });
+      },
+    };
+    const stubKey: Stub = 'svg and text, no layout';
+    const [perturbedBase, perturbedStub] = await Promise.all([
+      measure(true, undefined, false, [perturb]),
+      measure(true, STUBS[stubKey], false, [perturb]),
+    ]);
+    const treemapEntry = 'packages/diagram-treemap/src/index.ts';
+    expect(chunkOf(perturbedBase.bundle, treemapEntry)).not.toBe(
+      chunkOf(stable.bundle, treemapEntry)
+    );
+    expect(perturbedBase.core).toBe(stable.core);
+    expect(perturbedBase.loaded).toBe(stable.loaded);
+    const baselineStub = withStub[stubKey].stable;
+    expect(perturbedStub.core - perturbedBase.core).toBe(baselineStub.core - stable.core);
+    expect(perturbedStub.loaded - perturbedBase.loaded).toBe(baselineStub.loaded - stable.loaded);
+  }, 60_000);
 });

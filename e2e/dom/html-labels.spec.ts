@@ -27,7 +27,7 @@ async function run(page: Page, source: string, config: Record<string, unknown> =
   await page.evaluate(
     async ([src, cfg]) => {
       window.mermaid.initialize(cfg);
-      await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+      await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
       const pre = document.createElement('pre');
       pre.className = 'mermaid';
       pre.id = 'd';
@@ -125,7 +125,7 @@ test('a node is laid out around its HTML label', async ({ page }) => {
 test('render() returns an inert string, and bindFunctions(el) mounts it once', async ({ page }) => {
   await open(page);
   const svg = await page.evaluate(async (src) => {
-    await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+    await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
     const result = await window.mermaid.render('d1', src);
     const el = document.createElement('div');
     el.id = 'd';
@@ -146,7 +146,7 @@ test('render() returns an inert string, and bindFunctions(el) mounts it once', a
 test('mountHtmlLabels(el) mounts a stored svg string', async ({ page }) => {
   await open(page);
   const count = await page.evaluate(async (src) => {
-    await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+    await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
     const { svg } = await window.mermaid.render('d1', src);
     const el = document.createElement('div');
     el.id = 'd';
@@ -210,7 +210,7 @@ test('hostile labels run nothing once mounted', async ({ page }) => {
   const seen = await page.evaluate(async (all) => {
     const trap = (): void => void (window.pwned = 1);
     Object.assign(window, { alert: trap, xssAttack: trap, msgbox: trap });
-    await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+    await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
     const root = document.createElement('div');
     root.id = 'd';
     document.body.appendChild(root);
@@ -273,7 +273,7 @@ test('stricter keeps raster data: images, drops external img src, and refuses sv
   const out = await page.evaluate(
     async ([src]) => {
       window.mermaid.initialize({ securityLevel: 'stricter' });
-      await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+      await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
       const result = await window.mermaid.render('d-img', src);
       const el = document.createElement('div');
       el.id = 'd';
@@ -439,7 +439,7 @@ test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIE
   ].join('\n');
   const out = await page.evaluate(
     async ([src]) => {
-      await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+      await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
       const result = await window.mermaid.render('d-empty', src);
       return result.warnings.filter((w) => w.code === 'HTML_LABEL_EMPTIED').map((w) => w.message);
     },

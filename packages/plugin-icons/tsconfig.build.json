@@ -8,5 +8,5 @@
     "customConditions": []
   },
   "include": ["src"],
-  "exclude": ["src/**/*.spec.ts", "src/**/*.fixtures.ts"]
+  "exclude": ["src/**/*.spec.ts", "src/**/*.fixtures.ts", "src/testing.ts"]
 }

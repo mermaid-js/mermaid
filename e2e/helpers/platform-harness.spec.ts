@@ -5,6 +5,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import {
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readlinkSync,
@@ -31,7 +32,8 @@ import {
   pnpmWorkspaceConfig,
 } from '../platform/harness/index.ts';
 import type { PackedPackage } from '../platform/harness/index.ts';
-import { REPO_ROOT } from '../platform/harness/pack.ts';
+import { buildWorkspace, packageBuildStamps, REPO_ROOT } from '../platform/harness/pack.ts';
+import type { PackageSource } from '../platform/harness/pack.ts';
 
 const names = (list: readonly { name: string }[]): string[] => list.map((p) => p.name);
 
@@ -95,10 +97,44 @@ describe('packClosure', () => {
       .map((p) => p.name);
     expect(diagrams.length).toBeGreaterThan(20);
     expect([...list].sort()).toEqual(
-      ['@mermaid-js/core', '@mermaid-js/shared', ...diagrams, 'mermaid'].sort()
+      [
+        '@mermaid-js/core',
+        '@mermaid-js/mermaid-base',
+        '@mermaid-js/shared',
+        ...diagrams,
+        'mermaid',
+      ].sort()
     );
     expect(list[0]).toBe('@mermaid-js/core');
     expect(list.at(-1)).toBe('mermaid');
+  });
+
+  it('packs only core and mermaid-base for @mermaid-js/mermaid-base', () => {
+    expect(names(packClosure(['@mermaid-js/mermaid-base']))).toEqual([
+      '@mermaid-js/core',
+      '@mermaid-js/mermaid-base',
+    ]);
+  });
+
+  it('packs mermaid, all five plugins and all three layout engines for @mermaid-js/mermaid-max', () => {
+    const list = names(packClosure(['@mermaid-js/mermaid-max']));
+    expect(list).toEqual(
+      expect.arrayContaining([
+        '@mermaid-js/core',
+        '@mermaid-js/mermaid-base',
+        'mermaid',
+        '@mermaid-js/plugin-hand-drawn',
+        '@mermaid-js/plugin-html-labels',
+        '@mermaid-js/plugin-icons',
+        '@mermaid-js/plugin-interactions',
+        '@mermaid-js/plugin-math',
+        '@mermaid-js/layout-elk',
+        '@mermaid-js/layout-grid',
+        '@mermaid-js/layout-tidy-tree',
+        '@mermaid-js/mermaid-max',
+      ])
+    );
+    expect(list.at(-1)).toBe('@mermaid-js/mermaid-max');
   });
 
   it('follows peer dependencies and leaves out devDependencies', () => {
@@ -223,6 +259,10 @@ describe('chunk parts (bundle spec)', () => {
         '../node_modules/@mermaid-js/language-service/dist/index.js',
         '../node_modules/@mermaid-js/diagram-flowchart/dist/testing.js',
         '../node_modules/@mermaid-js/core/dist/layout/index.js',
+        '../node_modules/@mermaid-js/mermaid-base/dist/index.js',
+        '../node_modules/@mermaid-js/mermaid-max/dist/index.js',
+        '../node_modules/@mermaid-js/plugin-hand-drawn/dist/index.js',
+        '../node_modules/@mermaid-js/layout-grid/dist/engine.js',
         '../node_modules/d3/src/index.js',
         'webpack://app/webpack/runtime/load script',
         '\0vite/preload-helper.js',
@@ -238,6 +278,10 @@ describe('chunk parts (bundle spec)', () => {
       'language',
       'testing',
       'core',
+      'core',
+      'core',
+      'package:@mermaid-js/plugin-hand-drawn',
+      'package:@mermaid-js/layout-grid',
       'package:d3',
       'app',
       'app',
@@ -292,5 +336,125 @@ describe('assertLoadedOnly and @mermaid-js/shared (D559)', () => {
     expect(() => assertLoadedOnly(dist, paths, { diagrams: ['flowchart'] })).toThrow(
       'Loaded parts that should not load: ascii'
     );
+  });
+});
+
+describe('buildWorkspace per-package caching', () => {
+  const saved = process.env.MERMAID_PLATFORM_CACHE;
+  let root: string;
+  let cache: string;
+
+  const makePkg = (
+    name: string,
+    code: string,
+    deps: Record<string, string> = {}
+  ): PackageSource => {
+    const dir = join(root, name.replace(/^@[^/]+\//, ''));
+    mkdirSync(join(dir, 'src'), { recursive: true });
+    const manifest = { name, version: '1.0.0', dependencies: deps };
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest));
+    writeFileSync(join(dir, 'src', 'index.ts'), code);
+    return { name, dir, manifest, workspace: true };
+  };
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'pack-build-src-'));
+    cache = mkdtempSync(join(tmpdir(), 'pack-build-cache-'));
+    process.env.MERMAID_PLATFORM_CACHE = cache;
+  });
+
+  afterEach(() => {
+    if (saved === undefined) delete process.env.MERMAID_PLATFORM_CACHE;
+    else process.env.MERMAID_PLATFORM_CACHE = saved;
+    rmSync(root, { recursive: true, force: true });
+    rmSync(cache, { recursive: true, force: true });
+  });
+
+  const createBuildRecorder = (): {
+    built: string[][];
+    fakeBuild: (pkgs: readonly PackageSource[]) => void;
+  } => {
+    const built: string[][] = [];
+    const fakeBuild = (pkgs: readonly PackageSource[]): void => {
+      built.push(pkgs.map((p) => p.name));
+      for (const pkg of pkgs) {
+        mkdirSync(join(pkg.dir, 'dist'), { recursive: true });
+        writeFileSync(join(pkg.dir, 'dist', 'index.js'), 'export {};\n');
+      }
+    };
+    return { built, fakeBuild };
+  };
+
+  it('skips already-built packages when a superset closure is requested', () => {
+    const core = makePkg('@mermaid-js/core', 'export const a = 1;\n');
+    const pie = makePkg('@mermaid-js/diagram-pie', 'export const b = 2;\n', {
+      '@mermaid-js/core': 'workspace:*',
+    });
+    const plugin = makePkg('@mermaid-js/plugin-extra', 'export const c = 3;\n', {
+      '@mermaid-js/core': 'workspace:*',
+    });
+    const { built, fakeBuild } = createBuildRecorder();
+
+    buildWorkspace([core, pie], fakeBuild);
+    buildWorkspace([core, pie, plugin], fakeBuild);
+    buildWorkspace([core, pie, plugin], fakeBuild);
+
+    expect(built).toEqual([
+      ['@mermaid-js/core', '@mermaid-js/diagram-pie'],
+      ['@mermaid-js/plugin-extra'],
+    ]);
+  });
+
+  it('rebuilds a package and its dependents when upstream sources change or dist is missing', () => {
+    const core = makePkg('@mermaid-js/core', 'export const a = 1;\n');
+    const pie = makePkg('@mermaid-js/diagram-pie', 'export const b = 2;\n', {
+      '@mermaid-js/core': 'workspace:*',
+    });
+    const { built, fakeBuild } = createBuildRecorder();
+
+    const stampsBefore = packageBuildStamps([core, pie], root);
+    buildWorkspace([core, pie], fakeBuild);
+
+    // Deleting `dist` rebuilds only the missing package.
+    rmSync(join(pie.dir, 'dist'), { recursive: true, force: true });
+    buildWorkspace([core, pie], fakeBuild);
+
+    // Editing upstream `core` invalidates both `core` and dependent `pie`.
+    writeFileSync(join(core.dir, 'src', 'index.ts'), 'export const a = 2;\n');
+    const stampsAfter = packageBuildStamps([core, pie], root);
+    expect(stampsAfter.get('@mermaid-js/core')).not.toBe(stampsBefore.get('@mermaid-js/core'));
+    expect(stampsAfter.get('@mermaid-js/diagram-pie')).not.toBe(
+      stampsBefore.get('@mermaid-js/diagram-pie')
+    );
+    buildWorkspace([core, pie], fakeBuild);
+
+    expect(built).toEqual([
+      ['@mermaid-js/core', '@mermaid-js/diagram-pie'],
+      ['@mermaid-js/diagram-pie'],
+      ['@mermaid-js/core', '@mermaid-js/diagram-pie'],
+    ]);
+  });
+
+  it('rebuilds when sources are edited and reverted back to a previously built version', () => {
+    const srcA = 'export const a = 1;\n';
+    const srcB = 'export const a = 2;\n';
+    const core = makePkg('@mermaid-js/core', srcA);
+    const pie = makePkg('@mermaid-js/diagram-pie', 'export const b = 1;\n', {
+      '@mermaid-js/core': 'workspace:*',
+    });
+    const { built, fakeBuild } = createBuildRecorder();
+
+    // Build core at A, edit to B and build, then revert to A and request [core, pie].
+    buildWorkspace([core], fakeBuild);
+    writeFileSync(join(core.dir, 'src', 'index.ts'), srcB);
+    buildWorkspace([core], fakeBuild);
+    writeFileSync(join(core.dir, 'src', 'index.ts'), srcA);
+    buildWorkspace([core, pie], fakeBuild);
+
+    expect(built).toEqual([
+      ['@mermaid-js/core'],
+      ['@mermaid-js/core'],
+      ['@mermaid-js/core', '@mermaid-js/diagram-pie'],
+    ]);
   });
 });

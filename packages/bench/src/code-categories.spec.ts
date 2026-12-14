@@ -54,9 +54,14 @@ describe('code categories', () => {
     ['packages/diagram-pie/src/config.ts', 'theme-config'],
     ['packages/plugin-math/src/engine.ts', 'plugins'],
     ['packages/layout-elk/src/adapter.ts', 'plugins'],
+    ['packages/layout-grid/src/engine.ts', 'plugins'],
     ['packages/layout-tala/src/go-rand/rand.ts', 'plugins'],
+    ['packages/layout-tidy-tree/src/engine.ts', 'plugins'],
     ['packages/mermaid/src/dom.ts', 'plugins'],
+    ['packages/mermaid-base/src/dom.ts', 'plugins'],
     ['packages/mermaid/src/api.ts', 'api'],
+    ['packages/mermaid-base/src/api.ts', 'api'],
+    ['packages/mermaid-max/src/index.ts', 'api'],
     ['packages/core/src/pipeline/draw.ts', 'api'],
     ['packages/diagram-pie/src/plugin.ts', 'api'],
     ['packages/diagram-pie/src/index.ts', 'api'],
@@ -69,6 +74,7 @@ describe('code categories', () => {
     ['packages/shared/src/config/readers.ts', 'theme-config'],
     ['packages/bench/src/build.ts', 'tooling'],
     ['packages/conformance/src/pie/oracle.ts', 'tooling'],
+    ['packages/examples/src/examples/flowchart.ts', 'examples'],
   ])('puts %s in %s', (path, category) => {
     expect(categoryOf(path)).toBe(category);
   });

@@ -1,9 +1,15 @@
 import type { DiagramParseContext, DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import { resolveLimits } from '@mermaid-js/core/limits';
+import type { LeanParseResult } from '@mermaid-js/core/parser-kit';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { layoutTreemap, type TreemapLayout } from './layout/index.ts';
 import type { TreemapModel } from './model.ts';
-import { detectTreemap, parseTreemap, type TreemapParseResult } from './parser/index.ts';
+import {
+  detectTreemap,
+  parseTreemap,
+  parseTreemapLean,
+  type TreemapParseResult,
+} from './parser/index.ts';
 import { renderTreemap } from './render/index.ts';
 import { theme } from './theme/table.ts';
 import { treemapConfigDefaults } from './generated/config-defaults.ts';
@@ -13,9 +19,9 @@ import { treemapConfigDefaults } from './generated/config-defaults.ts';
  * `TreemapLayout`. `parse` takes the whole source; `layout` tiles, fits and measures everything
  * on v12's canvas; `render` writes the whole `<svg>` document. SVG only (D320).
  *
- * `theme` is treemap's own table (`theme/table.ts`, D322, D331, D406, D407). No `labels`: treemap
- * labels follow the label rule (#1368) but are laid out without inline boxes, so no extension
- * needs to see them. The registry loads it from
+ * `theme` is treemap's own table (`theme/table.ts`, D322, D331, D406, D407). Treemap labels follow
+ * the common label handler (#1368) and lay out through core's `layoutLabel`, so whole-label and
+ * inline providers (HTML labels, math, icons) apply when registered. The registry loads it from
  * the package's `mermaid` manifest (#514); `configDefaults` are the `treemap` section's generated
  * defaults.
  */
@@ -25,9 +31,13 @@ export const treemap = {
   layoutKind: 'custom' as const,
   configDefaults: treemapConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectTreemap(text),
-  parse: (text: string, ctx: DiagramParseContext): TreemapParseResult => {
+  parse: (
+    text: string,
+    ctx: DiagramParseContext
+  ): TreemapParseResult | LeanParseResult<TreemapModel> => {
     const { maxNodes, maxDepth } = ctx.limits ?? resolveLimits(ctx.config);
-    return parseTreemap(text, { preprocessed: ctx.preprocessed, maxNodes, maxDepth });
+    const opts = { preprocessed: ctx.preprocessed, maxNodes, maxDepth };
+    return ctx.lean ? parseTreemapLean(text, opts) : parseTreemap(text, opts);
   },
   layout: (model: TreemapModel, ctx: RenderContext): TreemapLayout => layoutTreemap(model, ctx),
   render: (model: TreemapModel, layout: TreemapLayout, ctx: RenderContext, w: SvgWriter): void =>

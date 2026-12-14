@@ -462,7 +462,7 @@ describe('theme table (D331, D541, D813)', () => {
   it('colours edges, heads and borders from the five arch* variables', async () => {
     const r = await render(
       'architecture-beta\n  group g[G]\n  service a(server)[A] in g\n  service b[B] in g\n  a:R --> L:b\n',
-      { ...grid, config: { theme: 'default' } }
+      { ...grid, config: { theme: 'classic' } }
     );
     const edge = attrs(r.svg, /<path class="edge"([^>]*)\/>/);
     expect(edge.stroke).toBe('var(--_aec)');
@@ -517,8 +517,8 @@ describe('theme table (D331, D541, D813)', () => {
   it('keeps default built-in arrowhead colours unchanged without overrides (D813)', async () => {
     const src = `${PAIR}  a:R --> L:b\n`;
     const expected: readonly (readonly [ThemeName, string])[] = [
-      ['default', '#333333'],
-      ['dark', '#d3d3d3'],
+      ['classic', '#333333'],
+      ['classic-dark', '#d3d3d3'],
       ['forest', '#000000'],
       ['neutral', '#666666'],
       ['base', '#0b0b0b'],
@@ -528,6 +528,9 @@ describe('theme table (D331, D541, D813)', () => {
       ['redux-dark-color', '#cccccc'],
       ['neo', '#000000'],
       ['neo-dark', '#cccccc'],
+      // D909: the new default and dark themes.
+      ['default', '#1f2240'],
+      ['dark', '#e8e9f7'],
     ];
     expect(expected.map(([t]) => t).sort()).toEqual([...THEME_NAMES].sort());
     for (const [theme, colour] of expected) {

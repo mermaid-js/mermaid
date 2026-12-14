@@ -3,6 +3,7 @@
  * knows what the syntax's `x` and `y` mean; every diagram that reads pins calls it.
  */
 import type { LayoutGraph, LayoutNode, Size } from '@mermaid-js/core/layout';
+import { copyPlacement } from './placement.ts';
 
 /**
  * A pin as an author writes it (`A@{ x: 40, y: 120 }`), in diagram pixels: absolute for a node
@@ -33,7 +34,7 @@ export function pinFor(
     : { x: values.x, y: values.y };
 }
 
-/** A node of the graph, with optional `parent`, edge `span`, and author `pin`. */
+/** A node of the graph, with optional `parent`, edge `span`, author `pin`, and grid placement `metadata`. */
 export function layoutNode(
   n: {
     readonly id: string;
@@ -43,12 +44,14 @@ export function layoutNode(
     readonly parent?: string;
   },
   span?: number,
-  pin?: PinValues
+  pin?: PinValues,
+  metadata?: Readonly<Record<string, unknown>>
 ): LayoutNode {
   const node: LayoutNode = { id: n.id, width: n.w, height: n.h, shape: n.shape };
   if (n.parent !== undefined) node.parent = n.parent;
   if (pin !== undefined) node.pin = pinFor(pin, node);
   if (span !== undefined) node.span = span;
+  copyPlacement(node, metadata);
   return node;
 }
 

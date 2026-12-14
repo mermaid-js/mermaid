@@ -102,7 +102,8 @@ describe('quadrant charts through the public API (#317)', () => {
   });
 
   it('renders through mermaid/slim with the quadrant plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [quadrant] });
+    const slim = createSlim();
+    await slim.registerPlugins([quadrant]);
     expect((await slim.render('q', TEXT)).svg).toBe((await createMermaid().render('q', TEXT)).svg);
   });
 });

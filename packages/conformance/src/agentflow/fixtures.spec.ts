@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseAgentflow, semanticModel } from '@mermaid-js/diagram-agentflow';
-import type { AgentflowSemanticModel } from '@mermaid-js/diagram-agentflow';
+import { parseAgentflow, semanticModel } from '@mermaid-js/diagram-agentflow/testing';
+import type { AgentflowSemanticModel } from '@mermaid-js/diagram-agentflow/testing';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { REPO_ROOT } from '../corpus.ts';
 import { agentflowCases } from './corpus.ts';

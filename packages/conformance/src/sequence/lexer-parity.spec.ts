@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JISON_NAMES, sequenceTokens } from '@mermaid-js/diagram-sequence';
+import { JISON_NAMES, sequenceTokens } from '@mermaid-js/diagram-sequence/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
 import type { JisonToken } from '../capture/lexers.ts';
@@ -30,7 +30,7 @@ import { D875_ACCEPTS, d875Id, isD875 } from './d875.ts';
  * and accessibility values), so they compare as they are.
  *
  * The decided change (D875, ahead of the oracle bump): right after an arrow, v13 lexes a `-` or
- * `+` as the activation shortcut, where 12.4.0 tries an arrow first. The sources whose streams
+ * `+` as the activation shortcut, where 12.4.1 tries an arrow first. The sources whose streams
  * differ by it (`D875_ACCEPTS` and their commented copies) are not compared, and each must
  * still differ.
  */

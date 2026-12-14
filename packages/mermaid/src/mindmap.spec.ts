@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { layered as layeredEngine } from '@mermaid-js/core/layout';
 import { mindmap } from '@mermaid-js/diagram-mindmap';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, MermaidError, NotLoadedError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The mindmap is a first-party type (#390): `mindmap` goes to `@mermaid-js/diagram-mindmap`
 // through the generated registry, second after `flowchart-elk` as in v12, and lays out with
@@ -102,33 +103,72 @@ describe('mindmaps through the public API (#390)', () => {
   });
 
   it('renders through mermaid/slim with the mindmap plugin', async () => {
-    const slim = createSlim({ diagrams: [mindmap] });
+    const slim = createSlim();
+    await slim.registerPlugins([mindmap]);
     const r = await slim.render('m1', TEXT);
     expect(r.diagramType).toBe('mindmap');
     expect(r.svg).toBe((await createMermaid().render('m1', TEXT)).svg);
   });
 });
 
-describe('mindmap layout engines (D282, D284)', () => {
-  it('maps v12’s cose-bilkent and tidy-tree to tree, silently', async () => {
+describe('mindmap layout engines (D282, D284, D888)', () => {
+  it('maps v12’s cose-bilkent to tree silently', async () => {
     const tree = await withInit({});
-    for (const layout of ['tree', 'cose-bilkent', 'tidy-tree']) {
+    for (const layout of ['tree', 'cose-bilkent']) {
       const r = await withInit({ layout });
       expect(r.svg, layout).toBe(tree.svg);
       expect(r.warnings, layout).toEqual(tree.warnings);
     }
+  });
+
+  it('draws tidy-tree with tree and one TIDY_TREE_NOT_INSTALLED warning without the plugin (D888)', async () => {
+    const tree = await withInit({});
+    const init = await withInit({ layout: 'tidy-tree' });
+    expect(init.svg).toBe(tree.svg);
+    expect(init.warnings).toEqual(['TIDY_TREE_NOT_INSTALLED', ...tree.warnings]);
     const fm = await createMermaid().render(
       'mm',
       `---\nconfig:\n  layout: tidy-tree\n---\n${TEXT}`
     );
     expect(fm.svg).toBe(tree.svg);
+    const missing = fm.warnings.find((w) => w.code === 'TIDY_TREE_NOT_INSTALLED');
+    expect(missing?.message).toContain('@mermaid-js/layout-tidy-tree');
+    expect(missing?.message).toContain('tree');
+  });
+
+  it('draws grid with tree and one GRID_NOT_INSTALLED warning without the plugin (#1711)', async () => {
+    const tree = await withInit({});
+    const init = await withInit({ layout: 'grid' });
+    expect(init.svg).toBe(tree.svg);
+    expect(init.warnings).toEqual(['GRID_NOT_INSTALLED', ...tree.warnings]);
+    const fm = await createMermaid().render('mm', `---\nconfig:\n  layout: grid\n---\n${TEXT}`);
+    expect(fm.svg).toBe(tree.svg);
+    const missing = fm.warnings.find((w) => w.code === 'GRID_NOT_INSTALLED');
+    expect(missing?.message).toContain('@mermaid-js/layout-grid');
+    expect(missing?.message).toContain('tree');
+  });
+
+  it('uses a registered tidy-tree loader for layout: tidy-tree without changing default or cose-bilkent (D888)', async () => {
+    const plain = await withInit({});
+    const m = createMermaid();
+    m.registerLayoutLoaders([{ name: 'tidy-tree', loader: () => Promise.resolve(layeredEngine) }]);
+    const tidy = await m.render('mm', `---\nconfig:\n  layout: tidy-tree\n---\n${TEXT}`);
+    expect(tidy.warnings.map((w) => w.code)).toEqual(plain.warnings);
+    expect(tidy.svg).not.toBe(plain.svg);
+    // Default mindmap and cose-bilkent still use core's tree engine silently.
+    const def = await m.render('mm', TEXT);
+    expect(def.svg).toBe(plain.svg);
+    expect(def.warnings.map((w) => w.code)).toEqual(plain.warnings);
+    const cose = await m.render('mm', `---\nconfig:\n  layout: cose-bilkent\n---\n${TEXT}`);
+    expect(cose.svg).toBe(plain.svg);
+    expect(cose.warnings.map((w) => w.code)).toEqual(plain.warnings);
   });
 
   it('honours layered and dagre, and draws an unknown name with tree and LAYOUT_UNKNOWN', async () => {
     const tree = await withInit({});
-    const layered = await withInit({ layout: 'layered' });
-    expect(layered.svg).not.toBe(tree.svg);
-    expect((await withInit({ layout: 'dagre' })).svg).toBe(layered.svg);
+    const layeredRes = await withInit({ layout: 'layered' });
+    expect(layeredRes.svg).not.toBe(tree.svg);
+    expect((await withInit({ layout: 'dagre' })).svg).toBe(layeredRes.svg);
     const unknown = await withInit({ layout: 'spring' });
     expect(unknown.svg).toBe(tree.svg);
     expect(unknown.warnings).toContain('LAYOUT_UNKNOWN');
@@ -159,10 +199,12 @@ describe('mindmap config (#390, spec #294 "Config")', () => {
   });
 
   it('honours mindmap.theme, over the top-level theme', async () => {
-    const plain = await withInit({ theme: 'default' });
+    const plain = await withInit({ theme: 'classic' });
     expect(plain.svg).not.toBe((await withInit({})).svg);
-    expect((await withInit({ mindmap: { theme: 'default' } })).svg).toBe(plain.svg);
-    expect((await withInit({ theme: 'dark', mindmap: { theme: 'default' } })).svg).toBe(plain.svg);
+    expect((await withInit({ mindmap: { theme: 'classic' } })).svg).toBe(plain.svg);
+    expect((await withInit({ theme: 'classic-dark', mindmap: { theme: 'classic' } })).svg).toBe(
+      plain.svg
+    );
   });
 
   it('ignores useWidth and layoutAlgorithm without a warning', async () => {
@@ -287,7 +329,7 @@ describe('mindmap ::icon() with another glyph extension', () => {
   it('shows a name it has no glyph for as written, with one ICON_NOT_RENDERED', async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([emoji]);
+    await m.registerPlugins([emoji]);
     const r = await m.render(
       'mm',
       'mindmap\nroot\n  a\n  ::icon(mdi:fire)\n  b\n  ::icon(fa fa-book)\n  c\n  ::icon(emoji:ok)'

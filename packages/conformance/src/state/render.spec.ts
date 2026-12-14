@@ -5,12 +5,8 @@ import { createMermaid, type ExtensionPlugin, type MermaidConfig } from 'mermaid
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert, type SvgNode, type SvgTree } from '@mermaid-js/core/svg';
 import { V12_XSS_CASES } from '@mermaid-js/core/svg/testing';
-import {
-  detectState,
-  parseState,
-  type CompleteStateLayout,
-  type StateModel,
-} from '@mermaid-js/diagram-state';
+import { detectState, parseState } from '@mermaid-js/diagram-state/testing';
+import type { CompleteStateLayout, StateModel } from '@mermaid-js/diagram-state/testing';
 import { REPO_ROOT, corpusFromDir } from '../index.ts';
 
 /**
@@ -64,7 +60,7 @@ function recorder(into: Seen): ExtensionPlugin {
 const hooked: Seen = {};
 const recorded = createMermaid();
 recorded.initialize({ deterministic: true });
-await recorded.registerExternalDiagrams([recorder(hooked)]);
+await recorded.registerPlugins([recorder(hooked)]);
 // No hooks: the pipeline writes through the streaming writer.
 const streaming = createMermaid();
 streaming.initialize({ deterministic: true });
@@ -337,7 +333,7 @@ describe('state render: security and ids', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await renderForTest(source, { idPrefix: 'mermaid-1' })).svg);
     const b = ids((await renderForTest(source, { idPrefix: 'mermaid-2' })).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 });

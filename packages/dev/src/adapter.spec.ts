@@ -32,8 +32,8 @@ describe('renderDiagram (the page adapter)', () => {
 
   it('lets the integrator theme apply when the fixture sets none', async () => {
     const text = 'flowchart LR\n  A --> B';
-    const light = await renderDiagram(text, { config: { theme: 'default' } });
-    const dark = await renderDiagram(text, { config: { theme: 'dark' } });
+    const light = await renderDiagram(text, { config: { theme: 'classic' } });
+    const dark = await renderDiagram(text, { config: { theme: 'classic-dark' } });
     expect(light.svg).not.toEqual(dark.svg);
   });
 
@@ -49,11 +49,69 @@ describe('renderDiagram (the page adapter)', () => {
     expect(elk.svg).not.toEqual((await renderDiagram(text)).svg);
   });
 
+  it('lays out layout: grid with @mermaid-js/layout-grid (#1711)', async () => {
+    const text = 'flowchart LR\n  A@{ row: 2, column: 1 } --> B@{ row: 1, column: 1 }';
+    const grid = await renderDiagram(`---\nconfig:\n  layout: grid\n---\n${text}`);
+    expect(grid.warnings).toEqual([]);
+    expect(grid.svg).not.toEqual((await renderDiagram(text)).svg);
+  });
+
   it('lays out layout: tala with @mermaid-js/layout-tala (D783)', async () => {
     const text = 'flowchart LR\n  A --> B\n  A --> C\n  B --> D\n  C --> D';
     const tala = await renderDiagram(`---\nconfig:\n  layout: tala\n---\n${text}`);
     expect(tala.warnings).toEqual([]);
     expect(tala.svg).not.toEqual((await renderDiagram(text)).svg);
+  });
+
+  it('lays out layout: tidy-tree with @mermaid-js/layout-tidy-tree on flowchart and mindmap (D888)', async () => {
+    const flow = 'flowchart TB\n  A --> B\n  A --> C\n  B --> D\n  B --> E\n  C --> F';
+    const tidyFlow = await renderDiagram(`---\nconfig:\n  layout: tidy-tree\n---\n${flow}`);
+    expect(tidyFlow.warnings).toEqual([]);
+    expect(tidyFlow.svg).not.toEqual((await renderDiagram(flow)).svg);
+
+    const mind = [
+      'mindmap',
+      '  root((Root))',
+      '    A',
+      '      A1',
+      '        A1a',
+      '        A1b',
+      '        A1c',
+      '    B',
+      '      B1',
+      '    C',
+      '      C1',
+      '        C1a',
+      '        C1b',
+      '        C1c',
+      '    D',
+      '      D1',
+    ].join('\n');
+    const tidyMind = await renderDiagram(`---\nconfig:\n  layout: tidy-tree\n---\n${mind}`);
+    const defaultMind = await renderDiagram(mind);
+    const coseMind = await renderDiagram(`---\nconfig:\n  layout: cose-bilkent\n---\n${mind}`);
+    expect(tidyMind.warnings).toEqual([]);
+    expect(defaultMind.warnings).toEqual([]);
+    expect(coseMind.warnings).toEqual([]);
+    expect(tidyMind.svg).not.toEqual(defaultMind.svg);
+    expect(coseMind.svg).toEqual(defaultMind.svg);
+  });
+
+  it.each([
+    'baseline/layout/tidy-tree-alias.mmd',
+    'pr-check/1-tidy-tree-should-render-a-simple-mindmap-without-children.mmd',
+    'pr-check/2-tidy-tree-should-render-a-simple-mindmap.mmd',
+    'pr-check/3-tidy-tree-should-render-a-mindmap-with-different-shapes.mmd',
+    'pr-check/4-tidy-tree-should-render-a-mindmap-with-children.mmd',
+    'pr-check/5-tidy-tree-should-keep-root-edges-connected-to-a-rectangular-root-issue-7572.mmd',
+  ])('renders existing tidy-tree mindmap fixture %s with zero warnings (D888)', async (path) => {
+    const source = readFileSync(
+      new URL(`../../../e2e/diagrams/mindmap/${path}`, import.meta.url),
+      'utf8'
+    );
+    const { svg, warnings } = await renderDiagram(source);
+    expect(warnings).toEqual([]);
+    expect(svg).toContain('aria-roledescription="mindmap"');
   });
 
   // The corpus's icon shapes (I4 #326), with the pages' static packs (`icon-packs.ts`).
@@ -120,9 +178,15 @@ describe('renderDiagram (the page adapter)', () => {
         /^ {2}theme: (\S+)$/m.exec(f.source)?.[1],
         f.source.includes('look: handDrawn'),
       ]);
-    const families = ['default', 'neo-dark', 'neo', 'redux'];
+    // The classic family's fixture keeps its file name, `default.mmd`; its theme is `classic`.
+    const families = [
+      ['default', 'classic'],
+      ['neo-dark', 'neo-dark'],
+      ['neo', 'neo'],
+      ['redux', 'redux'],
+    ];
     const each = (prefix: string) =>
-      families.map((theme) => [`${prefix}/${theme}.mmd`, theme, true]);
+      families.map(([file, theme]) => [`${prefix}/${file}.mmd`, theme, true]);
     // Mindmap has one per node shape, plus its edges (H4, #344).
     const mindmap = ['bang', 'circle', 'cloud', 'default', 'edges', 'hexagon', 'rounded', 'square'];
     // The gallery folders of the types the plugin sketches: their `hand-drawn.txt` says so.
@@ -136,6 +200,31 @@ describe('renderDiagram (the page adapter)', () => {
           ? mindmap.flatMap((shape) => each(`mindmap/handdrawn/${shape}`))
           : each(`${folder}/handdrawn`)
       )
+    );
+  });
+
+  it('measures redux themes with the Recursive table so deterministic e2e matches Recursive Variable (D929)', async () => {
+    const reduxFixture = readFileSync(
+      new URL(
+        '../../../e2e/diagrams/class-diagram/baseline/icons/label-icons-redux.mmd',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const noteWidth = (svg: string): number => {
+      const m = /<g class="node note"[^>]*><rect[^>]* width="([\d.]+)"/.exec(svg);
+      if (!m) throw new Error('no class note rect');
+      return Number(m[1]);
+    };
+    const withRecursive = await renderDiagram(reduxFixture);
+    const withArimoOnly = await renderDiagram(reduxFixture, { config: { fontTables: [] } });
+    expect(withRecursive.warnings).toEqual([]);
+    expect(noteWidth(withRecursive.svg)).toBeGreaterThan(noteWidth(withArimoOnly.svg) + 8);
+
+    // Non-redux themes keep the Arimo stack and are unaffected by the Recursive table.
+    const defaultDiagram = '---\nconfig:\n  theme: default\n---\nflowchart LR\n  A[tested] --> B';
+    expect((await renderDiagram(defaultDiagram)).svg).toEqual(
+      (await renderDiagram(defaultDiagram, { config: { fontTables: [] } })).svg
     );
   });
 });

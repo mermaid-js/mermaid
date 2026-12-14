@@ -6,7 +6,7 @@
  * matters to the lexer or the parser (rejections, comment forms, CRs) goes in
  * `corpus/venn-cases.json`.
  */
-import { JISON_NAMES, VennTokenKind } from '@mermaid-js/diagram-venn';
+import { JISON_NAMES, VennTokenKind } from '@mermaid-js/diagram-venn/testing';
 import { corpusJson, fixturesAndSpecs } from '../corpus.ts';
 import {
   body,

@@ -13,7 +13,7 @@
  * rendered once by `v13` and by `v13-base`, with the same id and source, and the run fails when
  * any SVG string differs. A fixture that fails in both is identical only with the same error.
  *
- * `v13-base` is v13 built from `--base` (else BENCH_BASE_REF, else origin/mermaid-v13). In the
+ * `v13-base` is v13 built from `--base` (else BENCH_BASE_REF, else origin/develop). In the
  * default "every renderer" set it runs only when that ref exists here.
  *
  * BENCH_COMMIT names the commit the report is for; BENCH_RUNNER names the machine for baselines
@@ -30,7 +30,7 @@ import { identityReport } from '../identity.ts';
 import { detectPipeline } from '../pipeline.ts';
 import type { BenchReport, RendererId } from '../report.ts';
 import { REPO_ROOT, measureCodeSize } from '../code-size.ts';
-import { measureStaticClosure, readSizeBudget } from '../size-budget.ts';
+import { measureMaxSize, measureStaticClosure, readSizeBudget } from '../size-budget.ts';
 import { classifyFixtures } from '../support.ts';
 import { parseArgs } from './args.ts';
 import { commitInfo, gate, modeSetting, publish, reportOnlyGates } from './output.ts';
@@ -119,6 +119,8 @@ try {
       asciiSizeByType: asciiSizeByType(site.v13),
       // R-PERF-8: core, the entry's static closure (D161).
       coreSize: core.size,
+      // D911 / #1720: mermaid-max entry's static closure (no diagram or plugin/layout engine body).
+      maxSize: await measureMaxSize(),
       // #814: lines by category and gzip bytes per diagram chunk, from the same build.
       codeSize: await measureCodeSize(REPO_ROOT, core.bundle),
       renderers: await driveBrowser({

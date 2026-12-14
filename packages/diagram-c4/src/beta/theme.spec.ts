@@ -225,7 +225,7 @@ describe('the legend swatch of a kind', () => {
 describe('the text on a fill a style gave', () => {
   const PAGE = 'var(--_bg)';
   const INK = 'var(--_tx)';
-  const text = async (lines: string[], theme = 'default') =>
+  const text = async (lines: string[], theme = 'classic') =>
     (
       await renderC4BetaForTest(['c4-beta', 'legend off', ...lines].join('\n'), {
         config: { theme },

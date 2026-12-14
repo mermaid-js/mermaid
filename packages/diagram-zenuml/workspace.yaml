@@ -1,0 +1,8 @@
+# How this package plugs into the shared workspace tools (tools/workspace/diagrams.ts). Not published.
+# configDefaults: tools/gen-config writes src/generated/config-defaults.ts for the config section.
+configDefaults: true
+
+# release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
+release:
+  summary: 'The ZenUML sequence diagram plugin (SVG; `zenuml`).'
+  install: 'with `mermaid/slim`'

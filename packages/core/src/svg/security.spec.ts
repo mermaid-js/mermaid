@@ -10,9 +10,11 @@ import {
   streamWriter,
   translate,
   treeWriter,
+  type LabelLink,
   type SecurityLevel,
   type SvgWriter,
 } from './index.ts';
+import type { LabelBoxSpan } from './writer.ts';
 import { PAYLOADS, V12_XSS_CASES } from './testing/index.ts';
 
 // Writes hostile input through every writer entry point a renderer uses, the way a renderer
@@ -370,4 +372,56 @@ describe('animate element (D606)', () => {
       expect(() => streamWriter().leaf(tag, {})).toThrow(TypeError);
     });
   }
+});
+
+describe('inline label links', () => {
+  it('stay inert for linked text spans, linked inline boxes, and hostile titles across levels', () => {
+    for (const securityLevel of LEVELS) {
+      const href = checkUrl(
+        securityLevel === 'stricter' ? '/docs' : 'https://example.com/?a=1&b=2',
+        {
+          securityLevel,
+        }
+      )!;
+      const run = (w: SvgWriter & { finish(): string }) => {
+        w.open('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: [0, 0, 100, 100] });
+        for (const p of PAYLOADS) {
+          const link: LabelLink = {
+            href,
+            target: checkLinkTarget(p) ?? '_blank',
+            title: p,
+          };
+          const boxSpan: LabelBoxSpan = {
+            kind: 'box',
+            text: p,
+            width: 16,
+            height: 16,
+            baseline: 12,
+            node: { tag: 'rect', attrs: { width: 16, height: 16 } },
+            link,
+          };
+          w.label(
+            { lines: [[{ text: p, link }]], lineHeight: 16, height: 16, baseline: 12 },
+            50,
+            20
+          );
+          w.label(
+            {
+              lines: [[{ text: p, width: 20, link }, boxSpan]],
+              lineHeight: 16,
+              height: 16,
+              baseline: 12,
+            },
+            50,
+            50
+          );
+        }
+        w.close();
+        return w.finish();
+      };
+      const out = run(streamWriter());
+      expect(run(treeWriter())).toBe(out);
+      assertInert(out, { securityLevel });
+    }
+  });
 });

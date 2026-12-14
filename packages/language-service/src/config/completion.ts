@@ -410,7 +410,9 @@ function flowPlace(
         next = r;
       }
     }
-    if (line.trim() !== '' && !line.trimStart().startsWith('#')) first = false;
+    // A document-start marker (`---` at the fence's indent) is not the first content (D894).
+    const marker = first && line.slice(fm.indent).trimEnd() === '---';
+    if (line.trim() !== '' && !line.trimStart().startsWith('#') && !marker) first = false;
     const e = runEnd(text, next, yaml.end, /[^\r\n]/);
     if (e >= yaml.end) break;
     lineStart = e + (text.startsWith('\r\n', e) ? 2 : 1);

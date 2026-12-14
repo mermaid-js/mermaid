@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { FlowTokenKind as T } from '@mermaid-js/diagram-flowchart';
+import { FlowTokenKind as T } from '@mermaid-js/diagram-flowchart/testing';
 // The checked-in table, read from source: the package exports it from `./language` only.
 import { flowchartDocs } from '../../../packages/diagram-flowchart/src/generated/docs.ts';
 import { docsModule, docTable } from './docs.ts';

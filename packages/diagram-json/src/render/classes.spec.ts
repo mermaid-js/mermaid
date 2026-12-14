@@ -17,7 +17,8 @@ const BODY = [
   '}',
 ].join('\n');
 
-const LITERAL = { cssVariables: false };
+/** The literal colours of redux-color, the theme the type was drawn for (D795). */
+const LITERAL = { cssVariables: false, config: { theme: 'redux-color' } } as const;
 const HOT = 'classDef hot fill:#fff5ad,stroke:#ca8a04';
 
 const render = (statements: string, after = '') =>

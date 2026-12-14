@@ -16,6 +16,45 @@ variable is in [theme-variables.md](./theme-variables.md).
 > until its package is ported. Some replacements named here are not released yet; they are
 > marked _(later in M1)_ or with their milestone.
 
+## CDN users
+
+If your page loads Mermaid from a CDN without pinning a version (such as
+`https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js`), upgrading to v13 changes which
+optional features are bundled: plain `mermaid` includes all 34 first-party diagram types, but no
+extension plugins (no HTML labels, math, icons, hand-drawn look, click callbacks or extra layout
+engines; D910).
+
+- **Pin v12 if you need time to migrate.** Point your `<script>` tag at `mermaid@12` (for example
+  `https://cdn.jsdelivr.net/npm/mermaid@12/dist/mermaid.min.js`) to keep v12 behaviour unchanged.
+- **Recommended CDN entry (lazy ES module):** load `mermaid@13/dist/mermaid.esm.min.mjs`
+  (`startOnLoad` is on by default in the CDN builds, D913). It loads only core up front and fetches
+  each diagram chunk from `chunks/` on first use (D912).
+- **Classic `<script>` compatibility (`mermaid.min.js` / `mermaid.js`):** v13 keeps single-file
+  classic IIFE bundles with every first-party diagram type and no lazy chunks so existing script
+  tags, `file://` pages and non-ESM hosts keep working (D912, amends D162). They hold no extension
+  plugins; new pages should use the lazy ES module entry above.
+- **Need v12's built-in plugins? Switch to `@mermaid-js/mermaid-max`.** Load the lazy ES module
+  build from `@mermaid-js/mermaid-max` (for example
+  `https://cdn.jsdelivr.net/npm/@mermaid-js/mermaid-max/dist/mermaid-max.esm.min.mjs`). It starts
+  as light as `mermaid` and loads HTML labels, math, icons, hand-drawn look, click callbacks and
+  optional layouts (`elk`, `tidy-tree`, `grid`) on first use (D910, D911). HTML labels are installed
+  and off by default in `mermaid-max`; call `mermaid.initialize({ htmlLabels: true })` to enable
+  them (diagram text cannot enable them, D911).
+- **Why a diagram warned in the console.** Plain `mermaid` logs a console warning in `run()` (and
+  returns a warning diagnostic in `RenderResult.warnings`) once per render when a diagram uses a
+  v12 feature that needs a plugin or opt-in:
+  - **`HTML_NOT_RENDERED`:** SVG labels natively draw `<br>`, `<b>`/`<strong>`, `<i>`/`<em>`,
+    `<u>`/`<ins>`, `<s>`/`<strike>`/`<del>`, `<sub>`, `<sup>`, and `<a>` links (D801, D907). Other
+    HTML tags (`<span>`, `<div>`, `<table>`, …) are shown as written text; switch to
+    `@mermaid-js/mermaid-max` (with `htmlLabels: true`) or register `@mermaid-js/plugin-html-labels`.
+    For `<img>` tags in SVG labels without the HTML labels plugin, call
+    `mermaid.initialize({ imageLabels: true })` (D904).
+  - **`MATH_NOT_RENDERED`:** `$$…$$` TeX math is shown as written without a math plugin. Switch to
+    `@mermaid-js/mermaid-max` or register `@mermaid-js/plugin-math` ([Math](#math)).
+  - **`ICON_NOT_RENDERED`:** `fa:fa-…` and icon shapes are not drawn by Font Awesome CSS. Switch to
+    `@mermaid-js/mermaid-max` (or register `@mermaid-js/plugin-icons`) and register an Iconify pack
+    such as `@iconify-json/fa6-solid` via `mermaid.registerIconPacks(...)` ([Icons](#icons)).
+
 ## At a glance
 
 What most integrators have to change:
@@ -30,9 +69,10 @@ What most integrators have to change:
 4. `securityLevel` has three levels — `loose`, `strict` (default, matching v12 links), and
    `stricter` (relative links only); `antiscript` and `sandbox` map to `strict` with a warning
    ([securityLevel](#securitylevel)).
-5. CSS that targets element ids, `<marker>`, `.label-container` or the `<style>` element inside
-   the SVG must move to the kept class names and `--mermaid-*` CSS variables
-   ([Flowchart SVG structure](#flowchart-svg-structure), [Themes](#themes)).
+5. CSS that targets inner element ids, `<marker>`, `.label-container` or the `<style>` element
+   inside the SVG must move to the kept class names, `data-id` attributes and `--mermaid-*` CSS
+   variables ([Styling and post-processing recipes](#styling-and-post-processing-recipes),
+   [Flowchart SVG structure](#flowchart-svg-structure), [Themes](#themes)).
 6. The default theme is `redux-color`, the theme v12's flowchart renders by default, and the
    default layout is `layered`; set `theme: 'default'` to keep v12's `default` colours and
    classic geometry ([Changed defaults](#changed-defaults), [Themes](#themes)).
@@ -41,10 +81,14 @@ What most integrators have to change:
    ([Hand-drawn look](#hand-drawn-look)).
 8. Render errors are thrown as `MermaidError`; nothing is drawn into the page for you
    ([Errors](#errors-and-the-error-image)).
-9. `mermaid.min.js` is now a small loader that imports the ES module build: the browser needs
-   ES2022 module support, and the `chunks/` folder must be served next to it. Plugins are
-   registered in code (in Node, `@mermaid-js/plugin-autoload` can do it) and found through
-   `globalThis.mermaidPlugins` on a CDN ([Loading and plugins](#loading-and-plugins)).
+9. `mermaid.esm.min.mjs` is the recommended lazy ES module CDN build (requires ES2022 module
+   support; serve `chunks/` next to it). `mermaid.min.js` and `mermaid.js` remain single-file
+   classic IIFE bundles with every first-party diagram for backwards compatibility (D912, amending
+   D162). On npm, `startOnLoad` is now off by default (D913). For v12's built-in plugins
+   (`hand-drawn`, `html-labels`, `icons`, `interactions`, `math`, `elk`, `tidy-tree`, `grid`),
+   switch to `@mermaid-js/mermaid-max` or register plugins in code (in Node,
+   `@mermaid-js/plugin-autoload` can do it; on a CDN, `globalThis.mermaidPlugins` still works)
+   ([Loading and plugins](#loading-and-plugins)).
 10. Font Awesome's CSS no longer draws `fa:fa-car` in labels: register an icon pack (for example
     `@iconify-json/fa6-solid` as `fa`) and `@mermaid-js/plugin-icons` ([Icons](#icons)).
 
@@ -52,63 +96,85 @@ What most integrators have to change:
 
 | v12 | v13 | Why |
 | --- | --- | --- |
-| One `mermaid` package with every diagram type and its dependencies (d3, dagre, DOMPurify, khroma, KaTeX, …) | `mermaid` depends on `@mermaid-js/core` (pipeline, parser kit, layout, SVG writer, text, themes, config) and one `@mermaid-js/diagram-<type>` package per diagram type. `mermaid` has no other runtime dependencies | Small, DOM-free bundles (R-PERF-1, R-PERF-2) |
-| ESM, IIFE (`mermaid.min.js`) and "tiny" builds | Each package ships its compiled ES modules (`dist/`), Node 20 or newer. `mermaid` also ships a CDN build: `dist/mermaid.esm.min.mjs` with a chunk per diagram type, and `dist/mermaid.min.js`, a classic-script loader for it ([Loading and plugins](#loading-and-plugins)). There is no full non-lazy IIFE and no tiny build | D162, R-ARCH-8 |
+| One `mermaid` package with every diagram type and its dependencies (d3, dagre, DOMPurify, khroma, KaTeX, …) | Three distribution tiers sharing one identical public API (D910, D911, D925): `@mermaid-js/mermaid-base` (public API, registry, detectors, DOM adapter; no bundled diagram types — register diagrams via `registerPlugins()`), `mermaid` (all 34 first-party `@mermaid-js/diagram-*` packages, zero third-party runtime dependencies — recommended default), and `@mermaid-js/mermaid-max` (all 34 diagrams plus all 8 browser plugins and layouts pre-registered lazily, for v12 parity) | Small, DOM-free bundles and one-import v12 parity (R-PERF-1, R-PERF-2, D910, D911, D925) |
+| ESM, IIFE (`mermaid.min.js`) and "tiny" builds | Each package ships its compiled ES modules (`dist/`), Node 20 or newer, with no source maps (D915). `mermaid` ships five CDN files (D912, amending D162): `dist/mermaid.esm.min.mjs` and `dist/mermaid.esm.mjs` (recommended lazy ESM with `chunks/`), `dist/mermaid.min.js` and `dist/mermaid.js` (self-contained single-file classic IIFE bundles with all 34 first-party diagrams for backwards compatibility), and `dist/mermaid.core.mjs` (bundler ESM entry). `@mermaid-js/mermaid-max` ships a self-contained lazy ESM CDN build (`dist/mermaid-max.esm.min.mjs`). There is no `@mermaid-js/tiny` build: install `@mermaid-js/mermaid-base` with only the diagram packages you use ([Loading and plugins](#loading-and-plugins)) | D910, D912, D915, R-ARCH-8 |
 | `mermaid@latest`, released from `develop` | Betas are released with dist-tag `v13-beta` only, so `mermaid@latest` stays v12: install `mermaid@v13-beta`. The alphas (`13.0.0-alpha.N`, dist-tag `v13-alpha`, D159) were followed by the betas, `13.0.0-beta.N` (D886) | R-REL-2, R-REL-3, D28, D159, D886, D887 |
 | No language-service or editor packages | Editor support is published as packages: `@mermaid-js/language-service` (editor-agnostic), `@mermaid-js/language-server` (LSP over stdio), and the adapters `@mermaid-js/language-service-codemirror` (CodeMirror 6) and `@mermaid-js/language-service-monaco` (Monaco). The adapters ship the generated first-paint grammars, one lazily loaded file per diagram type; the diagram packages ship none | R-LANG-2, D135, D158 |
-| `@mermaid-js/layout-elk` | Same name, a 13.x line. Register it as in v12 (`mermaid.registerLayoutLoaders(elkLayouts)`); without it `layout: elk` draws with the built-in engine and warns `ELK_NOT_INSTALLED` ([ELK](#elk)) | R-PLUG-8, D171 |
-| `look: handDrawn`, drawn by roughjs inside `mermaid` | `@mermaid-js/plugin-hand-drawn`, an optional extension with roughjs 4.6.6 as its one dependency. Register it to enable it; without it `look: handDrawn` draws the plain diagram and warns `LOOK_REMOVED` ([Hand-drawn look](#hand-drawn-look)) | R-PLUG-8, D300 |
-| HTML labels (`htmlLabels: true`, the flowchart default), drawn by `mermaid` and sanitised by DOMPurify | `@mermaid-js/plugin-html-labels`, an optional extension with DOMPurify as its one dependency. Without it labels are SVG text ([HTML labels](#html-labels)) | D694 |
-| ZenUML, tidy-tree and the example diagram package | Not ported in M1 | |
+| `@mermaid-js/layout-elk` | Same name, a 13.x line (also pre-registered lazily in `@mermaid-js/mermaid-max`). Register it with `mermaid.registerLayoutLoaders(elkLayouts)` or use `@mermaid-js/mermaid-max`; without it `layout: elk` draws with the built-in engine and warns `ELK_NOT_INSTALLED` ([ELK](#elk)) | R-PLUG-8, D171, D910 |
+| `@mermaid-js/layout-tidy-tree` | Same name, a pure TypeScript 13.x port of van der Ploeg's non-layered tidy tree (also pre-registered lazily in `@mermaid-js/mermaid-max`). Register it with `mermaid.registerLayoutLoaders(tidyTreeLayouts)` or use `@mermaid-js/mermaid-max`; without it `layout: tidy-tree` draws with the diagram's default engine and warns `TIDY_TREE_NOT_INSTALLED` ([Mindmap](#mindmap)) | R-PLUG-8, D888, D910 |
+| `layout: grid`, built into v12 `mermaid` (and early 13.0 betas) | `@mermaid-js/layout-grid`, an optional layout package with zero runtime dependencies (also pre-registered lazily in `@mermaid-js/mermaid-max`). Register it with `mermaid.registerLayoutLoaders(gridLayouts)` or use `@mermaid-js/mermaid-max`; without it `layout: grid` draws with the diagram's default engine and warns `GRID_NOT_INSTALLED` ([The grid layout](#the-grid-layout)) | R-PLUG-8, D914, #1704 |
+| `look: handDrawn`, drawn by roughjs inside `mermaid` | `@mermaid-js/plugin-hand-drawn`, an optional extension with roughjs 4.6.6 as its one dependency (also pre-registered lazily in `@mermaid-js/mermaid-max`). Register it or use `@mermaid-js/mermaid-max`; without it `look: handDrawn` draws the plain diagram and warns `LOOK_REMOVED` ([Hand-drawn look](#hand-drawn-look)) | R-PLUG-8, D300, D910 |
+| HTML labels (`htmlLabels: true`, the flowchart default), drawn by `mermaid` and sanitised by DOMPurify | `@mermaid-js/plugin-html-labels`, an optional extension with DOMPurify as its one dependency (also pre-registered in `@mermaid-js/mermaid-max`, off by default — enable with `initialize({ htmlLabels: true })`, D911). Without it labels are SVG text ([HTML labels](#html-labels)) | D694, D911 |
+| `@mermaid-js/mermaid-zenuml` (external package wrapping `@zenuml/core`) | `@mermaid-js/diagram-zenuml`, a first-party zero-dependency plugin built into `mermaid` lazily ([ZenUML](#zenuml)) | R-ARCH-1, R-PERF-1 |
+| The example diagram package | Not ported in M1 | |
 
 ## Loading and plugins
 
-### The CDN script (`mermaid.min.js`)
+### The CDN builds (`mermaid.esm.min.mjs`, `mermaid.min.js`, and `@mermaid-js/mermaid-max`)
 
-v12's `mermaid.min.js` was one IIFE with every diagram type in it. In v13 it is a loader of
-under 1 KB gz (D162): it sets `globalThis.mermaid` at once, then `import()`s
-`mermaid.esm.min.mjs` from its own directory, and each diagram type, theme and text-output entry
-loads from `chunks/` on first use. Both v12 tags keep working:
+`mermaid` ships five CDN files in `dist/` (D912, amending D162), and `@mermaid-js/mermaid-max`
+ships its own self-contained lazy ES module folder (D910, D911). All CDN builds keep
+`startOnLoad: true` by default (D913) and emit no source maps (D915):
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/mermaid@v13-beta/dist/mermaid.min.js"></script>
-<script>mermaid.initialize({ startOnLoad: true });</script>
-
+<!-- Recommended: lazy ES module build (loads diagram chunks on first use) -->
 <script type="module">
-  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@v13-beta/dist/mermaid.esm.min.mjs';
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs';
 </script>
+
+<!-- Full v12 plugin parity on CDN (lazy ES module build with plugins and layouts) -->
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/@mermaid-js/mermaid-max@13/dist/mermaid-max.esm.min.mjs';
+</script>
+
+<!-- Legacy classic script tag (self-contained single-file IIFE, all 34 diagrams, no plugins) -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.min.js"></script>
 ```
 
-- **The browser needs ES2022 module support** (R-ARCH-8): the loader is a classic script, but
-  everything it loads is an ES module. There are no polyfills and no fallback build.
-- **Serve `chunks/` next to the file.** If you self-host, copy the whole `dist/` folder
-  (`mermaid.min.js`, `mermaid.esm.min.mjs` and `chunks/`), not just one file. A bare package URL
-  (`https://unpkg.com/mermaid@13`) works: the loader then looks in `dist/`.
-- **Chunks from somewhere else (D163).** Put `data-cdn-base="https://mirror.example/mermaid/"`
-  on the `mermaid.min.js` tag to load the whole build (ESM file and every chunk) from that base.
-  With the ES module build, `initialize({ cdnBase })` moves the lazy chunks; a base other than
-  the ESM file's own directory works but warns, because the shared core chunks then load twice.
-  `cdnBase` is integrator-only: front matter and `%%{init}%%` cannot set it, and no URL in
-  diagram text ever leads to a load (R-PLUG-7).
-- Calls made before the build has loaded (`initialize`, `run`, `render`, …) are queued and
-  replayed in order; the async ones return the real result. `renderSync`, `detectType`,
-  `supportsFormat` and `mount` throw until it has loaded: call them after `await
-  mermaid.preload()`.
+- **Recommended: lazy ES module (`mermaid.esm.min.mjs` / `mermaid.esm.mjs`).** Loads only core
+  up front and fetches each diagram type, theme and text-output entry from `chunks/` (or
+  `chunks/esm/` for the non-minified file) on first use. Requires ES2022 module support (R-ARCH-8).
+  When self-hosting, copy the whole `dist/` folder (`mermaid.esm.min.mjs` and `chunks/`).
+- **Chunks from somewhere else (D163).** With the ES module build, `initialize({ cdnBase })`
+  sets the base URL for lazy chunks; a base other than the ESM file's own directory works but
+  warns, because shared core chunks then load twice. `cdnBase` is integrator-only: front matter
+  and `%%{init}%%` cannot set it, and no URL in diagram text ever leads to a load (R-PLUG-7).
+- **Max CDN build (`@mermaid-js/mermaid-max`).** `dist/mermaid-max.esm.min.mjs` (and non-minified
+  `dist/mermaid-max.esm.mjs`) with its own self-contained `chunks/` folder holding all 34
+  diagrams plus lazy chunks for all eight browser plugins and layout engines (D910, D911, D912).
+  Starts as light as `mermaid` on plain diagrams and works when copied to another host.
+- **Classic single-file IIFE (`mermaid.min.js` / `mermaid.js`).** Self-contained classic IIFE
+  bundles containing all 34 first-party diagrams and third-party licence notices with no lazy
+  chunks (D912, amending D162). Kept for backwards compatibility with existing v10–v12 `<script>`
+  tags, `file://` pages and non-ESM hosts; they include no extension plugins, and new pages
+  should use `mermaid.esm.min.mjs` instead. `globalThis.mermaidPlugins` (D167) works in both
+  the ESM and classic IIFE builds.
+- **Bundler compatibility (`mermaid.core.mjs`).** Kept as a thin ESM re-export of `dist/index.js`
+  for tools that import the v12 filename directly (D912).
+- **Coming from an earlier v13 beta:** the 1 KB classic loader (`cdn-loader.ts`) and its
+  `data-cdn-base` script attribute are removed (D912). Use `mermaid.esm.min.mjs` with
+  `initialize({ cdnBase })` for lazy loading, or `mermaid.min.js` for standalone classic scripts.
 
 ### Plugins (R-PLUG-5)
 
-As in v12, a plugin is registered in code with `registerExternalDiagrams` (R-PLUG-6, D585).
-That covers third-party diagrams, extensions and the optional first-party packages
-(`@mermaid-js/plugin-interactions`, `plugin-math`, `plugin-icons`, `plugin-hand-drawn`);
-layout packages such as `@mermaid-js/layout-elk` use `registerLayoutLoaders`.
+A plugin is registered in code with `registerPlugins` (R-PLUG-6, D585, D920). One call takes
+every kind: third-party diagrams, extensions, the optional first-party packages
+(`@mermaid-js/plugin-interactions`, `plugin-math`, `plugin-icons`, `plugin-hand-drawn`) and
+layout packages such as `@mermaid-js/layout-elk`, `@mermaid-js/layout-tidy-tree` and
+`@mermaid-js/layout-grid`, whose `LayoutLoader[]` export is one item.
 
 ```js
 import mermaid from 'mermaid';
 import box from 'mermaid-box';
 import interactions from '@mermaid-js/plugin-interactions';
+import elkLayouts from '@mermaid-js/layout-elk';
 
-await mermaid.registerExternalDiagrams([box, interactions]);
+await mermaid.registerPlugins([box, interactions, elkLayouts]);
 ```
+
+v12's `registerExternalDiagrams` and `registerLayoutLoaders` still work as they did in v12:
+`registerExternalDiagrams` takes diagrams only and throws `TypeError` naming `registerPlugins`
+for an extension or a layout (D920).
 
 Installing a package does not enable it (D590): until it is registered, its diagrams give
 `UNSUPPORTED_DIAGRAM`, whose message names the ways to register it, and its extension does not
@@ -117,10 +183,13 @@ loads only the detector up front and the diagram itself on first use.
 
 | Where | What to do | D-id |
 | --- | --- | --- |
-| In code, everywhere | `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`. A diagram package's main export is a lazy descriptor, so Vite, webpack, Rollup and esbuild put its detector in your scripts and the diagram in its own chunk, loaded on first use. No build plugin is needed | D585, D586 |
+| In code, everywhere | `import box from 'mermaid-box'; await mermaid.registerPlugins([box])`. A diagram package's main export is a lazy descriptor, so Vite, webpack, Rollup and esbuild put its detector in your scripts and the diagram in its own chunk, loaded on first use. No build plugin is needed | D585, D586 |
 | Node, on request | Add `@mermaid-js/plugin-autoload` and call `await autoload(mermaid)` before the first render. It looks in the `node_modules` of the nearest `package.json` at or above `process.cwd()` (never parent folders) for the packages that `package.json` lists in `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies`, and registers them. A plugin must be listed there to be found: one installed only as a dependency of another package is not. A package with a bad manifest, a path outside the package or a detector that takes over 5 s to import is skipped with a `PLUGIN_SKIPPED` warning, which `autoload` returns. It registers in package-name order | D589 |
 | CDN | Add the plugin's script tag, before or after `mermaid.min.js`. The script pushes itself onto `globalThis.mermaidPlugins` with its npm package name (`(globalThis.mermaidPlugins ??= []).push({ ...plugin, package: 'my-plugin' })`), which names it in warnings; without `package` its id does. Load `mermaid` once: a second copy on the page warns and leaves the plugins and the startOnLoad render to the first | D167 |
 
+- **Coming from an earlier v13 beta.**
+  - Up to `13.0.0-beta.5`, `registerExternalDiagrams` also took extensions and layout manifests. It now takes diagrams only (D920): rename those calls to `registerPlugins`, which takes the same arguments and options.
+  - `@mermaid-js/mermaid-base` and `mermaid/slim` now expose the same default `mermaid` instance, named methods, and zero-arg `createMermaid()` as `mermaid` and `@mermaid-js/mermaid-max` (D925). Replace `createMermaid({ diagrams: [flowchart] })` with `await mermaid.registerPlugins([flowchart])`, and replace `createMermaid({ diagrams: { flowchart: () => import('@mermaid-js/diagram-flowchart') } })` with `await mermaid.registerPlugins([{ id: 'flowchart', loader: () => import('@mermaid-js/diagram-flowchart') }])`.
 - **Coming from a v13 alpha.** The alphas up to `13.0.0-alpha.4` found plugins by themselves:
   in Node by scanning `node_modules`, in bundled apps through `@mermaid-js/bundler-plugin`.
   Both are gone. Add the register line for each plugin, or call `autoload` in Node, and remove
@@ -133,7 +202,7 @@ loads only the detector up front and the diagram itself on first use.
   package; the plugin works on later renders once it has loaded.
 - **Order (D166, D588).** First-party types always win: a CDN-queue package that claims a
   first-party id or type (`flowchart`, `pie`, …) is skipped with a warning. Replacing one takes
-  `registerExternalDiagrams([plugin], { replace: true })`. Third-party detectors run after the
+  `registerPlugins([plugin], { replace: true })`. Third-party detectors run after the
   first-party ones: the CDN queue's in the order the page queued them, then the registered
   ones in the order you registered them (autoload's in package-name order). A registered id
   wins over a queued one, with no warning.
@@ -161,7 +230,7 @@ test checks them against the mermaid@12 declarations.
 | --- | --- | --- |
 | `mermaidAPI` object (`getConfig`, `setConfig`, `reset`, …) | Removed | No global render state (R-API-5); config goes through `initialize()` |
 | `render(id, text, container?)` → `{ svg, diagramType, bindFunctions? }` | Same call; the result adds `width`, `height` and `warnings`. `container` is accepted and ignored (v13 measures without the DOM) | R-API-1, R-ERR-4 |
-| `render(id)` sets the root `<svg id>` | `id` prefixes the ids the output writes (`<id>-title`, `<id>-desc`); the root has no `id`. Without an `id` (`renderSync`, SSR) the prefix is `mermaid-<hash>` of the text and resolved config | Ids stay unique per diagram and output stays deterministic; pass an `id` to show the same text twice on a page |
+| `render(id)` sets the root `<svg id>` | Same: `render(id)` and `renderSync(text, { id })` write it on the root, and `id` prefixes the other ids the output writes (`<id>-title`, `<id>-desc`). Without an `id` (`renderSync`, SSR) the root has no `id` and the prefix is `mermaid-<hash>` of the text and resolved config | Ids stay unique per diagram and output stays deterministic; pass an `id` to show the same text twice on a page (D922) |
 | `render()` needs a browser DOM (or jsdom) to measure text | Renders in Node, Deno, workers and browsers without a DOM. Text is measured with canvas when it exists, otherwise with built-in font tables; `initialize({ deterministic: true })` always uses the tables (even over a `measurer`), `initialize({ measurer })` plugs in your own | R-TEXT-4, R-ARCH-1 |
 | Errors are `Error`s with jison text (`Parse error on line 3 … Expecting 'SQE'`) and `hash.loc` | `MermaidError { code, message, line, column, offset, length, expected?, diagnostics }`; `code` is `SYNTAX`, `SEMANTIC`, `UNSUPPORTED_DIAGRAM`, `UNSUPPORTED_FORMAT`, `NOT_LOADED`, `LIMIT` or `INTERNAL`; lines count from the top of the source, front matter included | R-ERR-1, R-ERR-2, D68 |
 | A diagram type without a renderer, or unknown text, throws `UnknownDiagramError` | `MermaidError` with `code: 'UNSUPPORTED_DIAGRAM'` (every v12 type is still detected, in v12 order) | R-COMPAT-7 |
@@ -169,14 +238,14 @@ test checks them against the mermaid@12 declarations.
 | `parse()` → `{ diagramType, config }` | Adds `warnings`; `config` (front matter and directives) leaves out the integrator-only keys. `parse(text, { suppressErrors: true })` still resolves to `false` | R-SEC-5 |
 | Logging to the console | Nothing is written to the console; warnings are in `RenderResult.warnings` | R-ERR-4 |
 | — | New: `prepare(text)` + `renderSync(text, options)`, `preload({ types, layouts, themes })`, `supportsFormat(type, format)`, `createMermaid()` (an API object with its own registry and defaults) | R-API-2, R-ASCII-5 |
-| `run()`, `startOnLoad`, `contentLoaded()` | Same: `run()` renders every unprocessed `.mermaid` element (marking it `data-processed`), puts the error image in place of a failing one, carries on, and rejects with the first `MermaidError` at the end unless `suppressErrors`. `startOnLoad` runs it on `window` load; `mermaid.startOnLoad = false` still stops that, as does `initialize({ startOnLoad: false })`. Diagram ids are `mermaid-<n>` from a counter (v12 used `Date.now()` unless `deterministicIds`). Elements inside a drawn `<svg>` are skipped, because v13's svg root has class `mermaid` | R-API-6, R-ERR-3 |
+| `run()`, `startOnLoad`, `contentLoaded()` | `run()` renders every unprocessed `.mermaid` element (marking it `data-processed`), puts the error image in place of a failing one, carries on, and rejects with the first `MermaidError` at the end unless `suppressErrors`. **`startOnLoad` is now off by default from npm** (D913): importing `mermaid` registers no `load` listener and renders nothing until you call `run()`, `render()` or `initialize({ startOnLoad: true })`. CDN builds keep `startOnLoad: true` by default on the global `mermaid` object (`mermaid.startOnLoad = false` and `initialize({ startOnLoad: false })` still stop the page-load run there); factory `createMermaid()` instances from CDN builds default to `startOnLoad: false` (call `initialize({ startOnLoad: true })` or `run()`). Diagram ids are `mermaid-<n>` from a counter (v12 used `Date.now()` unless `deterministicIds`). Elements inside a drawn `<svg>` are skipped, because v13's svg root has class `mermaid` | R-API-6, R-ERR-3, D913 |
 | `init(config?, nodes?, callback?)`, deprecated since v10 | Still there and still deprecated: `initialize(config)`, then `run({ querySelector \| nodes, postRenderCallback: callback })`. Use those two instead | D643 |
 | `getRegisteredDiagramsMetadata()` → `[{ id }]` | Still there, deprecated: the same ids in the same order (`error`, `---`, then every detectable type). Use `detectType(text)` to name a text's type and `supportsFormat(type, format)` to ask whether it draws | D643 |
 | — | New: `mount(el, text, { availableWidth?, config?, id? })` → `{ ready, result, error, update(text), destroy() }`. It re-renders when the element is resized only with `availableWidth: true`, re-measures after a web font loads, and needs no re-render on theme change (set `--mermaid-*` on a parent) | R-API-7, D33 |
 | — | New: `renderSync(text, { availableWidth })` fits graph layouts to a width (R-LAYOUT-5) | R-LAYOUT-5 |
 | `registerExternalDiagrams([{ id, detector, loader }])` where the loader returns a v12 `DiagramDefinition` (parser, db, D3 renderer) | Same call shape, but the loader returns a v13 diagram plugin `{ id, detector, parse, layout?, render }`. v12 diagram definitions do not run in v13 | D35, R-PLUG-2 |
 | `registerLayoutLoaders([{ name, loader, algorithm? }])` where the loader returns a DOM renderer | `registerLayoutLoaders([{ name, loader }])` where the loader returns a layout engine `(graph, ctx?) → LayoutModel`; selected with `layout:` | R-LAYOUT-2 |
-| `layout: elk` / `elk.<algorithm>` uses the ELK package | Laid out by `@mermaid-js/layout-elk` once registered (`mermaid.registerLayoutLoaders(elkLayouts)`, as in v12; it registers v12's seven names plus `elk.layered` and `elk.radial`); without it, drawn with the built-in `layered` engine and one `ELK_NOT_INSTALLED` warning naming the package | DESIGN §6.1, D171, D173 |
+| `layout: elk` / `elk.<algorithm>` uses the ELK package | Laid out by `@mermaid-js/layout-elk` once registered (`mermaid.registerLayoutLoaders(elkLayouts)`, as in v12; it registers v12's seven names plus `elk.layered` and `elk.radial`), or out of the box with `@mermaid-js/mermaid-max`; without it, drawn with the built-in `layered` engine and one `ELK_NOT_INSTALLED` warning naming the package | DESIGN §6.1, D171, D173, D910 |
 | `registerIconPacks([{ name, icons } \| { name, loader }])` | Same call shape and quirks (`name` overrides the pack's `prefix`; a loader may return the pack itself). Packs belong to one `mermaid` object (`createMermaid()`), not the page, and are drawn by `@mermaid-js/plugin-icons`. Loaders run in `prepare()`/`render()` only for a diagram that names their pack, or in the new `preload({ iconPacks })`; a rejecting loader no longer fails the render. See [Icons](#icons) | R-API-2, R-API-3, D290, D294, D299 |
 | `setParseErrorHandler(fn)` or `mermaid.parseError = fn` gets the raw error | Both deprecated and still the same hook; `fn` gets the `MermaidError` of a failed `parse()` or `render()`, and of each element `run()` fails to draw | R-API-4 |
 | `initialize()` replaces the site config | Same: it swaps in a new frozen defaults object; renders already started keep the old one | R-ARCH-4, D72 |
@@ -271,7 +340,7 @@ import mermaid from 'mermaid';
 import interactions from '@mermaid-js/plugin-interactions';
 
 mermaid.initialize({ securityLevel: 'loose' });
-await mermaid.registerExternalDiagrams([interactions]);
+await mermaid.registerPlugins([interactions]);
 await mermaid.run(); // binds the callbacks of every diagram it draws
 
 // or, at a v12 render() call site:
@@ -422,7 +491,7 @@ Generated from the `x-mermaid` annotations in `packages/core/schema/config.schem
 | `architecture.seed` | ignored | An fcose setting (D328): v13 lays architecture out with the `compass` grid engine (D326), which is deterministic and has no solver to tune. It has no default, so a set key is one the author set: it warns `ARCHITECTURE_SETTINGS_IGNORED` (D763). | none |
 | `mindmap.useWidth` | ignored | Only v12's gantt renderer read `useWidth`; the mindmap renderer never did. |  |
 | `mindmap.look` | ignored | `look` is removed (D153): ignored, with one `LOOK_REMOVED` warning per render, whatever the diagram section. | `theme`, or the geometry and `dropShadow` theme variables |
-| `mindmap.layoutAlgorithm` | ignored | v12 never read it. Mindmap lays out with core's `tree` engine (D284); `mindmap.layout` or the top-level `layout` chooses another engine, and `cose-bilkent` and `tidy-tree` there map to `tree`. | `mindmap.layout` or `layout` |
+| `mindmap.layoutAlgorithm` | ignored | v12 never read it. Mindmap lays out with core's `tree` engine (D284); `mindmap.layout` or the top-level `layout` chooses another engine (`cose-bilkent` maps to `tree`, and `tidy-tree` uses `@mermaid-js/layout-tidy-tree` once registered, D888). | `mindmap.layout` or `layout` |
 | `ishikawa.useWidth` | ignored | Only v12's gantt renderer read `useWidth`; the ishikawa renderer never did. |  |
 | `ishikawa.look` | ignored | `look` is removed (D153): ignored, with one `LOOK_REMOVED` warning per render, whatever the diagram section. | `theme`, or the geometry and `dropShadow` theme variables |
 | `treemap.useWidth` | ignored | Only v12's gantt renderer read `useWidth`; the treemap renderer never did. |  |
@@ -484,9 +553,10 @@ Generated from the `x-mermaid` annotations in `packages/core/schema/config.schem
 
 | Key | v13 default | Reason |
 | --- | --- | --- |
-| `theme` | `"redux-color"` | The default changes from `default` to `redux-color`, the theme v12's flowchart renders by default (D151, amending D55). 13.0 ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes, plus `default`, `dark`, `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a `THEME_UNAVAILABLE` warning. |
-| `layout` | `"layered"` | The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` and `tidy-tree` to it silently (D282), honours `layered`, `dagre` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179). |
+| `theme` | `"default"` | The default changes from v12's `default` theme, which v13 names `classic`, to a new theme that takes the name `default`. `default` and `dark` are new themes in v13 (D909): `default` is `redux-color` with an indigo box and navy text and lines, and `dark` is its dark counterpart on a navy canvas. The themes v12 called `default` and `dark` are `classic` and `classic-dark`. 13.0 also ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes, plus `forest`, `neutral`, `base`, `neo` (v12 `theme-neo.js`, D180, D181) and `neo-dark` (v12 `theme-neo-dark.js`, cleaned up into a dark theme, D183). `null` renders `base`, with a `THEME_UNAVAILABLE` warning. |
+| `layout` | `"layered"` | The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). `tidy-tree` is laid out by `@mermaid-js/layout-tidy-tree` once registered, on mindmap and any other graph diagram; without it, it draws with the diagram's default engine and adds one `TIDY_TREE_NOT_INSTALLED` warning (D888). `grid` is laid out by `@mermaid-js/layout-grid` once registered, on any graph diagram; without it, it draws with the diagram's default engine and adds one `GRID_NOT_INSTALLED` warning (spec #1704). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` to it silently (D282, D888), honours `layered`, `dagre`, an installed `tidy-tree`, an installed `grid` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179). |
 | `maxEdges` | `5000` | The default changes from 500 to 5,000 (D31): one `A & … --> B & …` line multiplies edges, and v13 draws 5,000 quickly. Integrator-only; it sets the `maxEdges` render limit (R-SEC-5); an explicit `limits.maxEdges` wins. Over the limit, render() rejects with a `LIMIT` error. |
+| `startOnLoad` | `false` | The default changes from `true` to `false` in npm entries so importing `mermaid` registers no `load` listener; CDN builds keep `startOnLoad: true` by default (D913). Call `initialize({ startOnLoad: true })` or `run()` to opt in from npm. |
 | `flowchart.curve` |  | The default changes from `basis` to `rounded`, the look of v12's default ELK layout: stepped routes whose corners are arcs of radius 5 (less on a short leg). Set `basis` to keep S-curves. `linear` draws straight segments; `step`, `stepBefore` and `stepAfter` draw stepped routes with right-angle corners (the step in the middle, near the start and near the end of the leg); `rounded` draws straight segments with rounded corners; every other value draws S-curves (the layout engine routes edges, not a d3 curve factory). A name outside this list is drawn with the default, `rounded`, and warns `CURVE_UNKNOWN` once per render (D602, D681); v12 drew it as `basis`. The default lives in code, not in the schema (D733), so the resolved config shows no `flowchart.curve` unless it is set, and the top-level `curve` applies where it is not. |
 | `sequence.actorFontSize` |  | The default changes: unset, it is the top-level `fontSize` when that is set (D620), else the theme's `fontSize` (16 by default), the size v12 drew, since v12 replaced every per-key size with the global `fontSize`. A set value now takes effect. |
 | `sequence.actorFontFamily` |  | The default changes: unset, it is the theme's `fontFamily`, as for every diagram type, not a per-key font. A set value takes effect. |
@@ -620,6 +690,7 @@ Sequence diagrams (`sequence` section, #145):
 | --- | --- | --- |
 | Default theme `default` (the flowchart section defaults to `redux-color` with `look: neo`) | Default theme `redux-color` for every diagram type, with v12's `look: neo` geometry. Set `theme: 'default'` for v12's default colours and classic geometry | D151 |
 | Themes `default`, `base`, `dark`, `forest`, `neutral`, `neo`, `neo-dark`, `redux`, `redux-dark`, `redux-color`, `redux-dark-color`, `null` | 13.0 ships the redux family (`redux`, `redux-color`, `redux-dark`, `redux-dark-color`) as real themes ported from v12, plus `default`, `dark`, `forest`, `neutral`, `base`, `neo` and `neo-dark`. `neo` is v12's `theme-neo.js` with v12's `look: neo` geometry (the redux family's), corner radius 3, its blurred shadow and no per-subgraph palette. `neo-dark` is v12's `theme-neo-dark.js` with the same geometry and tokens, cleaned up into a dark theme ([neo-dark](#neo-dark)). `null` renders `base`, with a `THEME_UNAVAILABLE` warning. An unknown name renders the default theme with the same warning | D151, D180, D181, D183, R-THEME-6, R-THEME-7 |
+| Font `"trebuchet ms", verdana, arial, sans-serif` in the classic themes, `"Recursive Variable", arial, sans-serif` in the redux themes, `arial, sans-serif` in `neo` and `neo-dark` | `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` in every theme and as the `fontFamily` default. Set `fontFamily` to get the v12 font back ([Default font](#default-font), [Fonts guide](../../packages/docs/config/fonts.md)) | D895 |
 | — | `theme: 'auto'`: the default theme, switching to `dark` under `prefers-color-scheme: dark` through a small custom-property `<style>` | R-THEME-8 |
 | Colours computed once in JS (khroma) and written into a `<style>` element | Colours are presentation attributes reading CSS variables: every theme variable is `--mermaid-<name>` on the host page, with the theme value as fallback; derived colours use `color-mix()`, and contrast text and `invert()` use relative colour syntax (`color(from …)`), so they follow a host override of the colour they derive from. A page can re-theme rendered SVGs with CSS. Limit: contrast text picks between the theme's two ink values; overriding the ink variables themselves (`--mermaid-textColor`) does not change contrast-derived text such as `nodeTextColor` (set `--mermaid-nodeTextColor` directly) `initialize({ output: { cssVariables: false } })` writes literal colours instead | R-THEME-2, R-THEME-3, R-THEME-4 |
 | `themeVariables` from diagram text checked against a character set only | Values are checked by kind (colour, length, font, weight) and a bad one, a misspelt colour included (`mainBkg: redd`), is dropped with `THEME_VARIABLE_DROPPED` and the theme's value kept. Names v13 does not use are ignored | R-SEC-3, D690 |
@@ -822,7 +893,7 @@ npm install @mermaid-js/plugin-hand-drawn
 
 - **Activation.** Register it once ([Plugins](#plugins-r-plug-5), D590):
   `import { handDrawn } from '@mermaid-js/plugin-hand-drawn'; await
-  mermaid.registerExternalDiagrams([handDrawn]);`. In Node, `@mermaid-js/plugin-autoload` can
+  mermaid.registerPlugins([handDrawn]);`. In Node, `@mermaid-js/plugin-autoload` can
   register it. Diagram text cannot install it.
 - **Keys.** The plugin owns `handDrawn` (boolean, default `false`) and `handDrawnSeed` (number,
   default 0), which left core's schema; see the plugin's sections of
@@ -916,7 +987,7 @@ classes works the same with the look on.
 | `layout: dagre`, `layout: elk`, `elk.<algorithm>`, `flowchart-elk` header | `dagre` is drawn with `layered`, silently. The ELK names and the `flowchart-elk` header are drawn with `layered` and one `ELK_NOT_INSTALLED` warning until `@mermaid-js/layout-elk` is registered | R-PLUG-8, D173 |
 | Crossing edges hopped only under ELK, the default layout of 12.2.0, and swimlane (`elk.lineHops`, `swimlane.lineHops`); `dagre` and the diagrams with a layout of their own drew them plainly | Line hops are available in every diagram that draws edges, under every layout, and off by default: crossings draw plainly, as under v12's `dagre`, unless a config layer sets the top-level `lineHops` (`true`, `'arc'`, `'gap'`). With it on, where two straight runs cross, the one that gives way draws a 6px arc. The engines that hopped in v12 still do by default: swimlane (`swimlane.lineHops: arc`) and ELK (`elk.lineHops: true`), unless the author sets `lineHops: false`. The hop code is part of core, so `renderSync` needs nothing loaded for it | D537, D672, D689 |
 | An unknown layout name falls back to `dagre` with a console warning | Falls back to `layered` with a `LAYOUT_UNKNOWN` warning | R-ERR-4 |
-| Mindmap lays out with `cose-bilkent` (not deterministic), or `tidy-tree` with its plugin; `mindmap.layoutAlgorithm` is never read | Mindmap lays out with `tree`, core's two-sided tidy tree (loaded lazily), when no config sets `layout`. `cose-bilkent` and `tidy-tree` map to `tree` silently; `layered`, `dagre` and an installed `elk.*` are honoured; an unknown or uninstalled name draws with `tree` and warns. The mindmap key `layoutAlgorithm` is ignored | D280–D285 |
+| Mindmap lays out with `cose-bilkent` (not deterministic), or `tidy-tree` with its plugin; `mindmap.layoutAlgorithm` is never read | Mindmap lays out with `tree`, core's two-sided tidy tree (loaded lazily), when no config sets `layout`. `cose-bilkent` maps to `tree` silently; `layout: tidy-tree` uses `@mermaid-js/layout-tidy-tree` once registered (on mindmap and any other graph diagram, with `tidyTree.orientation`) and otherwise falls back to the diagram's default engine with `TIDY_TREE_NOT_INSTALLED`; `layered`, `dagre` and an installed `elk.*` are honoured; an unknown or uninstalled name draws with `tree` and warns. The mindmap key `layoutAlgorithm` is ignored | D280–D285, D888 |
 | `nodeSpacing`, `rankSpacing`, `diagramPadding` | Honoured with v12's defaults (50, 50, 8) | |
 | `curve` picks a d3 curve factory | The engine routes edges: `linear` draws straight segments, `step`/`stepBefore`/`stepAfter` stepped ones, `rounded` (the default) straight segments joined by arcs of radius 5, every other value S-curves. `step`, `stepBefore` and `stepAfter` have right-angle corners and put the step in the middle, near the start and near the end of the leg | |
 | A `curve` name that is none of the `flowchart.curve` values (`curve: bogus`, `linkStyle 0 interpolate bogus`) is drawn like `basis`, silently | Drawn with the default curve, `rounded`, with one `CURVE_UNKNOWN` warning per name and render; every diagram type that draws edges with `flowchart.curve` (flowchart, class, requirement, agentflow) reports it. Set `curve: basis` to keep S-curves | D602, D681, #356, #1158 |
@@ -930,9 +1001,10 @@ input.
 
 ### ELK
 
-`@mermaid-js/layout-elk` keeps its v12 name and registration snippet (D171). It ports v12
-develop's ELK adapter on the same elkjs version (0.12.0), with every `elk.*` key, the presets and
-the passes (D174). Parity is with v12's ELK options, not its pixels.
+`@mermaid-js/layout-elk` keeps its v12 name and registration snippet (D171), and is also
+pre-registered lazily in `@mermaid-js/mermaid-max` (D910). It ports v12 develop's ELK adapter on
+the same elkjs version (0.12.0), with every `elk.*` key, the presets and the passes (D174).
+Parity is with v12's ELK options, not its pixels.
 
 | v12 | v13 | Why |
 | --- | --- | --- |
@@ -942,7 +1014,7 @@ the passes (D174). Parity is with v12's ELK options, not its pixels.
 | `elk` config keys (`mergeEdges`, `preset`, `lineHops`, …) were core config | The same keys and v12 develop's defaults, but they belong to the package's config fragment: known only while it is registered ([config reference](./config-reference.md)). Without it, an `elk` section gets one `CONFIG_UNKNOWN_KEY` warning and is ignored | D153, D174 |
 | ELK laid out asynchronously (`render()` only) | Synchronous: `renderSync` works once `prepare()` has loaded the engine (else `NotLoadedError` naming `layout "elk"`). elkjs loads only for a diagram that names an ELK layout. Web Worker hosts are not supported, as in v12 | D172 |
 | Per-container `id@{ algorithm: elk.box }` laid that container out with its own algorithm | Parsed but not applied yet: the container is laid out with the diagram's ELK algorithm, with one `ELK_ALGORITHM_IGNORED` warning per render listing the algorithms asked for | D174 |
-| `elk.radial` did not exist as a layout name (only as a container id); a container that was not a tree failed the render | `layout: elk.radial` lays out a tree radially. A graph that is not a tree (a cycle, or a node with two parents) is drawn with `layered`, plus one `ELK_RADIAL_NOT_A_TREE` warning | D171 |
+| `elk.radial` did not exist as a layout name (only as a container id), so `layout: elk.radial` was drawn with dagre; a container that was not a tree failed the render | `layout: elk.radial` lays out a tree radially. A graph that is not one tree (a cycle, a node with two parents, more than one tree, or a subgraph) is drawn with `layered`, plus one `ELK_RADIAL_NOT_A_TREE` warning | D171 |
 | `cycleBreakingStrategy: MODEL_ORDER` was set on every container, and elkjs 0.12 threw for a container laid out with its parent, so that render failed | `MODEL_ORDER` is set on the root and on containers ELK lays out on their own (one with its own `direction` that no edge crosses); a container laid out with its parent follows the root's value | D174 |
 | `lineHops` drew hops and dropped the rounding of corners | Same hops (arc or gap, v12's radius and rule), drawn on straight runs only; corners keep their rounding. Core draws them (D537): a top-level `lineHops: false` turns ELK's hops off too | D174, D537 |
 | v12's frame-evening and label post-passes (`evenGroupFrames`, `separateOppositeEdgeLabels`, `slideTerminalLabelsOffFrames`, `putTerminalLabelsOnTheirSide`, marker segment lengths) | Not ported: no `elk.*` key controls them, and v13's diagrams clip edges at their own outlines. Two edges into one side can share an end point | D174 |
@@ -1005,16 +1077,17 @@ variables instead.
 | HTML labels in `<foreignObject>` (`htmlLabels: true`) or SVG text | SVG `<text>`/`<tspan>` only. HTML labels come back with the optional `@mermaid-js/plugin-html-labels` ([HTML labels](#html-labels)) | D5, D694 |
 | Any HTML in labels, sanitised by DOMPurify | `<b>`/`<strong>` and `<i>`/`<em>` are drawn bold and italic, `<u>`/`<ins>` underlined, `<s>`/`<strike>`/`<del>` struck through, `<sub>`/`<sup>` smaller and shifted down or up (the line keeps its height), and `<br>` breaks the line, in every diagram type. **Changed on purpose:** every other tag, with or without attributes, start or end tag, is drawn as written text, in every mode and every diagram type, where v12 rendered or sanitised it: `<img src=x>` and `<span>s</span>` show their tags, and `<script>alert(1)</script>` shows as that text, content included. A label is never emptied by a tag. The text is escaped when written, so nothing in it becomes an element. Text that only looks like a tag, such as `List<T>`, is shown as written as before. There is no `HTML_DROPPED` warning any more. For a link, use `click id "url"` | R-TEXT-3, D566, D710, #1440 |
 | Markdown strings (`` "`**bold**`" ``) | Same subset: `**`/`__` bold, `*`/`_` italic, `` `code` `` (monospace), `- ` and `* ` bullet lists (one nesting level), backslash escapes, `<br>` and newlines | R-TEXT-2 |
-| Some types read Markdown in a label written without backticks | **Changed on purpose:** Markdown is read only in a quoted markdown string (`` "`**bold**`" ``), the same in every diagram type. Any other label is plain: it draws the supported tags, `<br>` and entity codes, and shows `**`, `_`, bare backticks (`` `**bold**` ``) and a leading `- ` as written; a plain label that holds an emphasis pair gives one `MARKDOWN_NOT_READ` warning per render. `markdownAlwaysOn: true`, globally or as `<type>.markdownAlwaysOn`, reads every label as a markdown string is read. Each type's section lists what changes for it | D710, #1333, #1368 |
-| Class, state, requirement, mindmap, ER, kanban, architecture and swimlane lane labels were read as Markdown without backticks: `**bold**` and `_italic_` were formatted, while a code span and a leading `- `, `* ` or `+ ` were shown as written | **Changed on purpose:** plain, as in every type, with the `MARKDOWN_NOT_READ` warning. `markdownAlwaysOn: true` formats bold and italic again, and also reads a code span as code and a leading `- ` as a list item, which v12 drew as written. There is no setting that reads labels exactly as v12 did | D564, D610, #763, #836, #1368 |
+| Some types read Markdown in a label written without backticks | **Default depends on the diagram type (D799, D927):** top-level `markdownAlwaysOn` defaults to `false`, so types that required `` "`…`" `` in v12 (flowchart, sequence, block, C4, gantt, swimlane, usecase, …) read Markdown only in a quoted markdown string (`` "`**bold**`" ``) and emit one `MARKDOWN_NOT_READ` warning on plain emphasis pairs; set `markdownAlwaysOn: true` (globally or as `<type>.markdownAlwaysOn`) to enable it there. The seven types that read plain labels as Markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`) default their own section's `markdownAlwaysOn` to `true` (D927); set `markdownAlwaysOn: false` (globally or per section) to opt out | D710, D799, D927, #1368, #9275 |
+| Class, state, requirement, mindmap, ER, kanban and architecture read plain labels as Markdown without backticks: `**bold**` and `_italic_` were formatted, while a code span and a leading `- `, `* ` or `+ ` were shown as written | **`<type>.markdownAlwaysOn` defaults to `true` (D927):** plain `**bold**` and `_italic_` still format out of the box with no warning, and every label is read as a markdown string is — so inline code spans render as monospace code and a leading `- ` or `* ` starts a bullet list item (and composite/described state titles and class namespaces/cardinalities also read Markdown). Set `markdownAlwaysOn: false` (globally or per section) to keep plain labels literal (with `MARKDOWN_NOT_READ`). Swimlane lane titles stay plain by default (write `` "`…`" `` or set `swimlane.markdownAlwaysOn: true`) | D564, D610, D927, #1368, #9275 |
 | A written `\n` (a backslash and an `n`) broke the line in some types and was drawn in others (sequence, class, a markdown string) | **Changed on purpose:** it breaks the line in every label of every type, markdown string or not, as `<br>` does, except inside `$$…$$` math. Blank lines between written lines and breaks at the end of a label are dropped. Write `#92;` for a backslash that must stay | D564, #763, #1368 |
 | Entities: Mermaid's `#quot;`/`#35;` and HTML `&…;`, decoded by the browser, so every HTML5 name worked | Both decoded; about 70 named HTML entities plus numeric ones. The names include the ASCII punctuation used to escape syntax: `colon`, `semi`, `vert`, `verbar`, `lpar`, `rpar`, `lsqb`, `rsqb`, `lcub`, `rcub`, `num`, `excl`, `quest`, `commat`, `equals`, `plus`, `comma`, `period`, `sol`, `bsol`, `grave`, `lowbar`, `percnt`, `dollar`, `ast` | #396, D561 |
 | An entity code without its `;` (`&lt`, `&#60`), decoded by the browser | The same: a numeric code needs no `;`, and so does a name HTML reads without one, also at the start of a longer word (`&ltx` draws `<x`): `amp`, `lt`, `gt`, `quot`, `nbsp`, `shy`, `copy`, `reg`, `deg`, `plusmn`, `times`, `divide`, `middot`, `sect`, `para`, `pound`, `yen`, `cent`, `laquo`, `raquo`. Other names need their `;`; `#lt` without `;` stays as written | D709, #1313 |
 | A `#name;` with a name the browser did not know was drawn `&name;` (`#bogus;` drew `&bogus;`) | Drawn as written, `#bogus;`. A literal `&bogus;` also stays as written | D561, D564, D565 |
 | Gantt, gitGraph, treeView and railroad set their text with `.text()`: a `#35;` code drew `#`, a typed `&amp;` drew `&amp;` | Both are decoded, in the SVG and in text output; markup, `$$` and `fa:` still print as written in these types | D563 |
-| KaTeX math (`$$…$$`) | Rendered by the optional `@mermaid-js/plugin-math` (`registerExternalDiagrams([math])`): MathJax typesets the TeX into SVG paths, so glyph shapes differ from KaTeX's. MathJax loads only for a diagram with math; `renderSync` needs `prepare()` or `preload({ math: true })` first. TeX that does not parse is shown as written with a `MATH_ERROR` warning. Every label core lays out takes math: flowchart nodes, edges and subgraph titles; class, state and ER labels; sequence messages, notes, participants, fragment and box labels. Without the plugin the TeX is shown as written, with one `MATH_NOT_RENDERED` warning per render. Text output always shows the TeX as written, with one `ASCII_DROPPED` warning (`feature: 'math'`). `legacyMathML` and `forceLegacyMathML` are ignored. See [Math](#math) | D5, D175, D176, D178, D179 |
+| KaTeX math (`$$…$$`) | Rendered by the optional `@mermaid-js/plugin-math` (`registerPlugins([math])`): MathJax typesets the TeX into SVG paths, so glyph shapes differ from KaTeX's. MathJax loads only for a diagram with math; `renderSync` needs `prepare()` or `preload({ math: true })` first. TeX that does not parse is shown as written with a `MATH_ERROR` warning. Every label core lays out takes math: flowchart nodes, edges and subgraph titles; class, state and ER labels; sequence messages, notes, participants, fragment and box labels. Without the plugin the TeX is shown as written, with one `MATH_NOT_RENDERED` warning per render. Text output always shows the TeX as written, with one `ASCII_DROPPED` warning (`feature: 'math'`). `legacyMathML` and `forceLegacyMathML` are ignored. See [Math](#math) | D5, D175, D176, D178, D179 |
 | `fa:fa-car` in HTML labels: an icon from a registered pack, else `<i class="fa fa-car">` for Font Awesome's CSS to draw | An icon from a registered Iconify pack, drawn as SVG paths by the optional `@mermaid-js/plugin-icons`, in every label core lays out (sequence too); page CSS draws nothing. An icon that does not resolve is shown as written, with one `ICON_NOT_RENDERED` warning per render. See [Icons](#icons) | D290, D291, D292, D296 |
-| Text measured by the browser | Measured by canvas when present, else by built-in tables for Trebuchet MS, Verdana, Arial and Courier New (the monospace names use Courier New's, D644) and any `fontTables` the integrator adds (D645); line height comes from the font, so labels are not pixel-equal with v12 | R-TEXT-4 |
+| Text measured by the browser | Measured by canvas when present, else by the built-in sans table, read from Arimo (also used for Arial, Liberation Sans and Helvetica, D895), and Courier New's (the monospace names use it, D644), and by any `fontTables` the integrator adds (D645), such as `mermaid/fonts/trebuchet-ms.json`, `mermaid/fonts/verdana.json` and `mermaid/fonts/recursive.json` (see [Fonts guide](../../packages/docs/config/fonts.md)); line height comes from the font, so labels are not pixel-equal with v12 | R-TEXT-4 |
+| Emoji measured by the browser, which draws a joined sequence as one glyph | The built-in tables measure an emoji sequence as one glyph, 1 em wide (1.2 em, one wide cell, in monospace): emoji joined with U+200D (👨‍👩‍👧), a flag (🇸🇪), a keycap (1️⃣), an emoji with a skin tone (👋🏽) and a symbol with U+FE0F (❤️). A ZWJ joins only after an emoji, and a skin tone only right after one. A wrapped label breaks only between sequences. CJK stays 1 em per character. Earlier v13 alphas and betas counted each emoji in a sequence as 1 em, so labels with joined emoji are narrower than there | D895, D901, mermaid-v13#1690 |
 | Labels wrap at `flowchart.wrappingWidth` (HTML labels) | Node labels, plain and markdown alike, wrap at `wrappingWidth` (120) and are widened to `minNodeWidth` (120), except circles; edge labels wrap at 200. CJK text breaks between characters, a line breaks after a hyphen between letters as HTML labels did (`subcontainer-` / `sibling`), and a word wider than the wrap width stays whole and widens its box (the text output still splits it) | #394, #1547, D852 |
 
 ### Math
@@ -1024,12 +1097,14 @@ v12 rendered `$$…$$` with KaTeX into MathML or HTML; v13 typesets it with Math
 - **Glyphs.** Both use Computer Modern designs, but MathJax's TeX font is not KaTeX's: outlines, kerning and spacing differ slightly, and stretched delimiters, braces and arrows (`\left(`, `\overbrace`, `\xrightarrow`) are built from different pieces. Math is a little smaller next to the label text: its em is 1.13 times the label's font size, where KaTeX's was 1.21.
 - **Colour.** Glyphs take the label's text colour. `\color{red}` is a switch, as in LaTeX and KaTeX: write `{\color{red}x}` to colour one part.
 - **Characters the TeX font lacks** (CJK or emoji in `\text{…}`) are drawn as text in the label's font, measured like the rest of the label.
-- **KaTeX-only names** v12 accepted are mapped: KaTeX's texvc names (`\Alpha`, `\Reals`, `\empty`, `\isin`, `\N`, `\cnums`, …), `\notni`, `\relax`, and `\phase` (drawn with round joins).
-- **Not supported**: the span is shown as written, with `MATH_ERROR`. `\def`, `\newcommand` and `\renewcommand` (MathJax would keep a definition from one formula to the next, so one label could change another), `\href`, `\style`, `\class`, `\unicode` and `\htmlClass` are undefined control sequences; `\tag` (an equation number) is refused. Only the TeX packages `base`, `ams`, `boldsymbol`, `cancel`, `color` and `enclose` are loaded.
+- **Line breaks (`\\`).** **Changed on purpose (D890):** v13 passes `\\` inside `$$…$$` to MathJax verbatim in every diagram type, as standard LaTeX and v12's sequence diagrams do. v12's `createText` collapsed `\\` to `\` in flowchart, class and state labels, so a `matrix`, `cases` or `aligned` environment written with `\\` drew on one row and authors wrote `\\\\` as a workaround; in v13, `\\` breaks the row and `\\\\` inserts an extra empty row. Replace v12's `\\\\` workaround with `\\`.
+- **KaTeX-only names** v12 accepted are mapped: KaTeX's texvc names (`\Alpha`, `\Reals`, `\empty`, `\isin`, `\N`, `\cnums`, …), `\notni`, `\relax`, `\notag`/`\nonumber`, KaTeX aliases (`\bm`, `\bold`, `\emph`, `\textmd`, `\argmax`, `\argmin`, `\plim`, `\tg`, `\degree`, `\dag`, `\ddag`, `\pounds`, `\medspace`, `\thickspace`, `\raisebox`, `\llbracket`, `\rrbracket`, `\vcentcolon`, `\ratio`, `\widecheck`, `\Overrightarrow`, `\overgroup`, `\undergroup`, `\utilde`, `\overlinesegment`, `\underlinesegment`, `\xtwoheadrightarrow`, `\xlongequal`, `\xtofrom`, …), and enclosures (`\phase` drawn with round joins, `\angl`, `\sout`).
+- **Wide accents (`\widecheck`, `\utilde`) (D933).** Both use MathJax's five discrete Computer Modern accent sizes (`0.5`, `0.556`, `1`, `1.444`, `1.889` em) and cap at `1.889` em on wider bases, matching `\widehat` and `\widetilde`. v12's default MathML left both narrow (`0.5` em) in Chromium, while KaTeX HTML (`forceLegacyMathML: true`) stretched them across the full base width.
+- **Not supported**: the span is shown as written, with `MATH_ERROR`. `\def`, `\gdef`, `\let`, `\newcommand`, `\renewcommand`, `\providecommand`, `\DeclarePairedDelimiter*`, `\MakeAboxedCommand`, `\mathtoolsset`, `\newtagform`, `\renewtagform` and `\usetagform` (MathJax would keep a definition or setting from one formula to the next, so one label could change another), `\href`, `\style`, `\class`, `\unicode` and `\htmlClass` are undefined control sequences; `\tag` and `\tag*` (equation numbers) are refused. Only the TeX packages `base`, `ams`, `amscd`, `boldsymbol`, `cancel`, `color`, `enclose`, `mathtools` and `verb` are loaded.
 - **Class members** read as in v12: a member ending in `$` is static, so `+x $$a$$` is drawn underlined as `+x $$a$`. Put the TeX before the end (`+$$a$$ x`).
-- **Errors.** v12 drew KaTeX's error for TeX that does not parse; v13 shows the span as written, with one `MATH_ERROR` warning naming MathJax's message.
+- **Errors.** v12 failed the whole diagram with KaTeX's parse error (`\href` and the other untrusted commands drew in red); v13 shows the span as written, with one `MATH_ERROR` warning naming MathJax's message.
 - **Limits.** A label draws at most 32 formulas; the rest are shown as written. A label that contains a character in U+FDD0–U+FDEF (Unicode non-characters, which v13 uses to mark formulas inside a label) draws none. Either gives one `INLINE_LIMIT` warning per render (core's, for any inline span, not only math).
-- **No MathML.** Nothing in v13 output is MathML or HTML, so `legacyMathML` and `forceLegacyMathML` have no effect, and no KaTeX stylesheet is needed.
+- **No MathML.** Nothing in v13 output is MathML or HTML, so `legacyMathML` and `forceLegacyMathML` have no effect, and no KaTeX stylesheet is needed. Screen readers get each formula's TeX source (`role="math"`, `aria-label`), not MathML speech (D932).
 - **Loading.** MathJax loads only for a diagram with a `$$…$$` pair in a label. `render()` loads it; `renderSync` needs `prepare()` or `preload({ math: true })` first, or throws `NotLoadedError` naming `math "tex"`.
 
 ### Icons
@@ -1045,7 +1120,7 @@ and a Font Awesome pack, and register the pack under the prefix your diagrams us
 import mermaid from 'mermaid';
 import { icons } from '@mermaid-js/plugin-icons';
 
-await mermaid.registerExternalDiagrams([icons]); // installing the package alone does not enable it
+await mermaid.registerPlugins([icons]); // installing the package alone does not enable it
 mermaid.registerIconPacks([
   { name: 'fa', loader: () => import('@iconify-json/fa6-solid').then((m) => m.icons) },
   { name: 'fab', loader: () => import('@iconify-json/fa6-brands').then((m) => m.icons) },
@@ -1115,7 +1190,7 @@ v12 drew flowchart labels as HTML in a `<foreignObject>` unless `htmlLabels` was
 import mermaid from 'mermaid';
 import { htmlLabels } from '@mermaid-js/plugin-html-labels';
 
-await mermaid.registerExternalDiagrams([htmlLabels]);
+await mermaid.registerPlugins([htmlLabels]);
 ```
 
 | v12 | v13 with the plugin | Why |
@@ -1369,6 +1444,12 @@ rewriting the source: every position in an error refers to the text you wrote. T
 differences, all checked against v12 over the e2e corpus:
 
 - The first closing `---` line ends the front matter (v12's regex could close at a later one).
+  One case follows v12: a `---` directly after the opening one, with another `---` after it, is
+  the YAML's document marker, and the later `---` ends the front matter (D894). With no later
+  `---` it ends an empty front matter and the diagram is drawn; v12 rejected that text. For
+  editor integrators: in that last form the first-paint highlighters (Monarch, Lezer, TextMate)
+  cannot look ahead for a later `---`, so they colour the diagram as front matter that is not
+  closed. The semantic tokens are right.
 - A closing `---` at the end of the text without a final newline is accepted.
 - Blank lines before the opening `---` are accepted (v12 `render()` rejected them; `run()`
   trimmed them).
@@ -1397,6 +1478,24 @@ differences, all checked against v12 over the e2e corpus:
 
 The legacy top-level `displayMode` in front matter still moves to `gantt.displayMode`.
 
+## Styling and post-processing recipes
+
+Quick reference for common v12 CSS, DOM scripting, export and pan-and-zoom recipes tried on a v13
+flowchart. See [Flowchart SVG structure](#flowchart-svg-structure), [Themes](#themes) and the
+per-diagram SVG structure sections below for full element and class details.
+
+| v12 recipe | v13 |
+| --- | --- |
+| CSS on `.node rect`, `.edgePaths path`, `.flowchart-link`, `.cluster rect` | Works. `.edgePaths path` also matches arrowheads in v13, because they are `<path class="marker">` inside each edge's group (v12 used `<marker>` elements); use `.edgePaths path:not(.marker)` for edge lines alone |
+| CSS on `.label`, `.nodeLabel` with `color` | Matches nothing in default SVG text mode: labels are `<text>`/`<tspan>`. Use `.node text`, `.cluster-label` or `.edgeLabel text` with `fill` ([Labels and text](#labels-and-text); HTML labels use `@mermaid-js/plugin-html-labels`, [HTML labels](#html-labels)) |
+| CSS on `.edgePath path` (singular) | Matches nothing in v13 (nor in v12.4.1, where the group class is `.edgePaths`) |
+| `#<render id>` and `#flowchart-A-0` style id selectors | Root `#<render id>` works with an explicit caller `id` (`render(id, text)`, `renderSync(text, { id })`, `mount(el, text, { id })`) and with the generated `mermaid-<n>` id written by `run()` and `mount()` (D922); only `renderSync(text)` without `{ id }` and nested embedded `<svg>` elements emit no root `id`. Inner element ids (`#flowchart-A-0`, `#L_A_B_0`, subgraph ids) are gone: use `[data-id="A"]` for a node or subgraph, exact `.edgePaths [data-id="L_A_B_0"]` for an edge (`_0` is the edge index for parallel edges; edge labels share the edge's `data-id`), or `[data-ast="…"]` (omitted when `output.dataAst: false`, in which case use `data-id`) |
+| `themeCSS`, and CSS that relied on v12's `<style>` element | `themeCSS` is ignored with `CONFIG_REMOVED_KEY`, and the SVG has no `<style>` sheet (except `theme: 'auto'`'s custom-property block). Use `themeVariables`, `--mermaid-*` variables or host page CSS ([Themes](#themes), [Config behaviour](#config-behaviour)) |
+| `classDef`, `style` and `linkStyle` in the diagram | Work; written as allow-listed presentation attributes (`fill`, `stroke`, …) instead of inline `style` attributes ([Flowchart SVG structure](#flowchart-svg-structure)) |
+| Finding a node or edge from script to add a listener or highlight it | Works through `[data-id="A"]` / `[data-ast="n:A"]` for nodes and `.edgePaths [data-id="L_A_B_0"]` / `[data-ast="e:A>B"]` for edges (use `data-id` when `output.dataAst: false`); diagram `click` callbacks need `@mermaid-js/plugin-interactions` with `securityLevel: 'loose'` ([Click callbacks and bindFunctions](#click-callbacks-and-bindfunctions)) |
+| Exporting the SVG string to PNG through `<img>` and `<canvas>` | Works without tainting the canvas in default SVG text mode: v13 draws labels as SVG `<text>` with presentation attributes rather than `<foreignObject>` HTML and a `<style>` sheet (v12's `<foreignObject>` labels taint `<canvas>`, so `toDataURL()` throws). When `@mermaid-js/plugin-html-labels` is active, `render()` returns label placeholders until mounted, so exporting the raw SVG string omits label text — set `htmlLabels: false` when exporting the render string. Host page CSS is not included when the SVG string loads in `<img>`, so use `themeVariables` or diagram styles (`classDef`, `style`, `linkStyle`) for colours that must survive export |
+| Pan-and-zoom libraries that look for `<g class="root">` (`g.root`) | No `g.root` wrapper: a flowchart's `<svg>` holds three top-level `<g>` groups (`edgePaths`, `edgeLabels`, `nodes`), plus `<g class="clusters">` when subgraphs or swimlanes are present. Wrap the top-level `<g>` groups in a container `<g>` (leaving direct `<defs>`, `<style>`, `<title>` and `<desc>` elements at the root) or transform the `<svg>` `viewBox` instead |
+
 ## Flowchart SVG structure
 
 What changed in the flowchart's SVG compared with v12, and why (DESIGN §7.2). Group class names
@@ -1406,7 +1505,7 @@ them keep working.
 
 | v12 | v13 | Why |
 | --- | --- | --- |
-| Root `id="<render id>"`, `class="flowchart"`, `role="graphics-document document"`, `aria-roledescription="flowchart-v2"` | No root `id`; `class="mermaid mermaid-flowchart"`, `role="img"`, `aria-roledescription="flowchart"`, `data-mermaid-version` | The only ids are `<id>-title` and `<id>-desc` (R-A11Y-1), so two diagrams in one page never collide |
+| Root `id="<render id>"`, `class="flowchart"`, `role="graphics-document document"`, `aria-roledescription="flowchart-v2"` | Root `id="<render id>"` with an explicit caller `id` (`render(id, text)`, `renderSync(text, { id })`, `mount(el, text, { id })`) or the generated `mermaid-<n>` id from `run()` / `mount()`; no root `id` for `renderSync(text)` without `{ id }` or nested embedded `<svg>` elements; `class="mermaid mermaid-flowchart"`, `role="img"`, `aria-roledescription="flowchart"`, `data-mermaid-version` | Root `id` kept for caller lookup (D922); the only other ids are `<id>-title` and `<id>-desc` (R-A11Y-1), so two diagrams in one page never collide |
 | `<style>` element with the theme's CSS, scoped by the root id | No `<style>` (except the custom-property sheet of `theme: 'auto'`); colours are presentation attributes reading `var(--_x)` aliases declared on the root `style` | Output is inert by construction (R-SEC-2); hosts re-theme with `--mermaid-*` (R-THEME-3) |
 | `<g class="root">` wrapper, `<defs>` and `<marker>` elements, `marker-end="url(#…)"` | Root children are the four groups; arrowheads are `<path class="marker">`/`<circle class="marker">` inside each edge's group | No `<defs>` or ids needed (D35); markers take the edge's colour |
 | Element ids: nodes `flowchart-A-0`, edges `L_A_B_0`, clusters by subgraph id | `data-id` (the v12 node, edge or subgraph id) and `data-ast` (the AST id, e.g. `n:A`, `e:A>B`, `s:one`) | Ids are global in a page; `data-ast` maps an element back to its source (R-PARSE-8) |
@@ -1454,8 +1553,9 @@ v12 element classes (`actor`, `actor-top`, `actor-bottom`, `actor-man`, `actor-b
 | The `redux-color` / `redux-dark-color` names switched per-participant colour; `look: neo` switched the corner radius (6 / 3), the actor, note and label tab shadow | The palette (`borderColorArray`, `bkgColorArray`, `data-color-id="color-<n>"` on the participant and its activations), `actorRadius` and `dropShadow` theme variables. Boxes take the shadow only where the theme has one (see above); `rect` blocks take none | D152 |
 | Bottom symbols of the figure kinds sat a few px off the top ones (`isFooter` offsets) | The bottom symbol is drawn like the top one | One drawing per kind |
 | v12's `look: neo` geometry: the band model of `actorBands.ts` (rows as tall as glyph band 44 + 6 + label + 6, one lifeline start per row, the symbols on the band, the stick figure scaled to it, the database cylinder as tall as it, a `collections` stack 6 shorter), messages 3 px shorter, label tabs 15 px taller, 30 px more below the drawing | The same geometry in the redux themes and v12 classic geometry in the classic themes, from the `actorGlyphBand`, `messageEndGap`, `labelBoxExtraHeight` and `actorFooterPadding` theme variables (see "Theme geometry"), so any theme can take either. Text output draws every symbol as a box and ignores them (#194) | D152 |
+| v12 classic geometry started the content `sequence.height` below the top of the participant row, and a stick figure's or symbol's name hangs below that: a first frame, note or message could cover it (with the default height of 65 by a few px; with `height: 50` the frame's tab sat on the name). 12.4.x drew sequence diagrams with `look: neo` by default, whose rows hold the name | The first row is as tall as its tallest participant, name included, so the content starts below every name. In the classic themes a diagram with a stick figure or symbol starts about 12 px lower at the default height | mermaid-js/mermaid-v13#1680 |
 | A front-matter `title` was drawn above the diagram like a `title` statement | The same: drawn as a `title` statement when the text has none; a `title` statement wins. It does not feed the accessible name: only `accTitle` does (D133) | D218, D652 |
-| `actor`/`link` popup menus (`actorPopupMenu`, `onclick`) | Not drawn by the renderer; `@mermaid-js/plugin-interactions` adds them when `securityLevel: 'loose'` is set (outside `loose`, it warns `MENU_IGNORED` and binds nothing, D854 amending D554) | No script in output (R-SVG-4), interactive widgets gated on `loose` (D854) |
+| `actor`/`link` popup menus (`actorPopupMenu`, `onclick`) | Not drawn by the renderer; `@mermaid-js/plugin-interactions` adds them when `securityLevel: 'loose'` is set (outside `loose`, it warns `MENU_IGNORED` and binds nothing, D854 amending D554). A participant has a menu only when it has at least one link (`link`, `links` or `details`), as in v12. With `mirrorActors` on, a click on the participant's bottom box opens the menu too, where v12 bound only the top box (D906) | No script in output (R-SVG-4), interactive widgets gated on `loose` (D854) |
 | Labels broke at `<br>` only; a `\n` written as two characters was drawn, `C:\new\path` included | A written `\n` breaks the line in every label: title, box, participant, message, note and block titles, in a markdown string too, but not inside `$$…$$` math. `C:\new\path` draws as `C:` and `ew\path`. Write `#92;` for a backslash that must stay text (`C:#92;new`). A deliberate divergence from v12, with every diagram type (earlier v13 alphas kept it as text) | #1368, #1330 (amends D564) |
 | A markdown string (`` "`**x**`" ``) was drawn as written, with its quotes and backticks | Drawn as markdown, without its wrapper, in every label kind. Plain `**x**`, a bare `` `**x**` `` and a code span are still drawn as written, and the render warns `MARKDOWN_NOT_READ` once. `markdownAlwaysOn: true` (or `sequence.markdownAlwaysOn`) draws every label as markdown, plain ones included | #1368, #1400 |
 | `<br>` broke a label and `<b>`, `<i>`, `<sub>` and the other tags were drawn as text; in the title `<br>` was text too | The tags draw in every label kind, the title included | D709, D710 |
@@ -1464,6 +1564,7 @@ v12 element classes (`actor`, `actor-top`, `actor-bottom`, `actor-man`, `actor-b
 | A frame's title and section labels (`else`, `and`, `option`) with their first baseline `boxMargin + boxTextMargin + boxTextMargin / 2` below the frame's top line or the section's dashed line (18 px at the defaults) | The same, 17.5 px at the defaults. Frames, tabs, section lines and the diagram height are unchanged. Earlier v13 alphas drew the text about 12 px lower | D723, #1238 |
 | A wrapped message wrapped at `max(span + 2·wrapPadding, width)`, so its longest lines ran past both lifelines (by up to 47 px in Chromium, more than v12 measured, because v12 measured the text in Times) | A wrapped message between neighbouring participants wraps at `span − 2·wrapPadding` and stays between their lifelines with every `messageAlign`; a long label gets more lines and its row grows. A word wider than that room is not broken: it keeps a line of its own and may reach past it. A self message and a message across several columns keep v12's rule. A deliberate divergence from v12 | D724, #1239 |
 | A frame's label tab fixed at `labelBoxWidth` (50 px); a keyword wider than that (`critical` at 16 px in the classic themes) ran out of the tab | The tab grows to hold its keyword, and the frame and its title follow it: the frame is at least the title's width plus the tab's, and the title is centred right of the tab, so it never overlaps the tab. A frame is wider than v12's only by what its tab is wider than 50 px (at most about 10.6 px, for `critical` at 16 px, whose tab is 60.6 px wide; none at the redux themes' 14 px). Earlier v13 alphas sized the frame for a 50 px tab, so a long `critical` title overlapped the tab by about 10 px. Text output is unchanged | D734, #1361 |
+| `autonumber` badges on an active participant were placed at `fromBounds + 1` / `toBounds - 1` (shifted 4 px left for LTR and 4 px right for RTL, leaving a gap to the line on LTR), and activation bars started 2 px below their activating message | Badges centre on the participant's lifeline regardless of open activation bars, normal numbered lines start inside the badge so they meet its edge cleanly in both directions, and activation bars start on their activating message's `y` (`activationLead: 0`). Standard arrowheads use a symmetric base (`0,0 10,5 0,10`) rather than v12's `-1,0` path that relied on `<marker>` clipping | D924, mermaid-js/mermaid-v13#1728 |
 
 The `data-ast` ids are built from the names as written (R-PARSE-8): `p:<id>` for a participant
 (its later mentions `p:<id>@2`, `@3`, …), `m:<from>><to>` for the first message between two
@@ -1492,7 +1593,7 @@ rows below are class-specific. Group class names (`clusters`, `edgePaths`, `edge
 | Each relationship part had its own id scheme (the path `id_A_B_1`, the labels none) | The line, its label and its multiplicities all carry `data-id="id_A_B_1"` (v12's edge id); only the line's group carries `data-ast` | One id per relationship for hosts and `plugin-interactions` |
 | `<marker>` elements `…-aggregationEnd`, `-extensionEnd`, `-compositionEnd`, `-dependencyEnd`, `-lollipopEnd`, and their `-margin` variants under `look: neo` | Inline `<path class="marker aggregation">` (and `extension`, `composition`, `dependency`) and `<circle class="marker lollipop">`. The classic themes draw v12's classic markers, the redux themes its neo `-margin` ones (a shorter inheritance triangle, the tip gaps, 2px outlines on hollow markers and none on filled ones), through the class marker variables in [Theme geometry](#theme-geometry). Each marker is narrowed by its outline so that it stays 12px across outline included, and multiplicities stay clear of it | D35, D152 |
 | Note edge `edgeNote<k>`, dotted | `<g class="edge relation edge-thickness-normal edge-pattern-dotted" data-id="edgeNote<k>">`, no `data-ast`: the note's AST id is on its box | One `data-ast` element per AST node (R-PARSE-8) |
-| Relationship label `<g class="edgeLabel">` with HTML on `mainBkg` (`.labelBkg`; the `.edgeLabel[data-look="neo"]` rule never matched, as v12 sets `data-look` on the path only) | `<g class="edgeLabel" data-id>` with a tag: a `<rect rx="6">` with 8 px of room each side of the text and 4 px above and below, filled opaque with `classEdgeLabelBackground` (`edgeLabelBackground` unless set, itself the theme `background` unless set; either recolours the tags and not the canvas, `edgeLabelBackground` in every diagram type, `classEdgeLabelBackground` in class only), bordered 1 px solid in `lineColor` (still 1 px and solid on dashed relations), then a `<text>` in `classEdgeLabelColor`: `textColor` where it reads on the tag (4.5:1), else black or white, whichever reads better. v12 drew relation labels in `classText`, so in the classic themes, where `classText` is `primaryTextColor`, the label ink changes: default #131300 → #333333, dark #e0dfdf → #cccccc, forest #321b67 → #000000, neutral #111111 → #000000. One box around a label of several lines, none for an empty one. The multiplicities at the ends stay plain text | Text labels; edge labels are tags (D626–D629); readable ink on the tag (D713, D715, #1327) |
+| Relationship label `<g class="edgeLabel">` with HTML on `mainBkg` (`.labelBkg`; the `.edgeLabel[data-look="neo"]` rule never matched, as v12 sets `data-look` on the path only) | `<g class="edgeLabel" data-id>` with a tag: a `<rect rx="6">` with 8 px of room each side of the text and 4 px above and below, filled opaque with `classEdgeLabelBackground` (`edgeLabelBackground` unless set, itself the theme `background` unless set; either recolours the tags and not the canvas, `edgeLabelBackground` in every diagram type, `classEdgeLabelBackground` in class only), bordered 1 px solid in `lineColor` (still 1 px and solid on dashed relations), then a `<text>` in `classEdgeLabelColor`: `textColor` where it reads on the tag (4.5:1), else black or white, whichever reads better. v12 drew relation labels in `classText`, so in the classic themes, where `classText` is `primaryTextColor`, the label ink changes: default #131300 → #333333, dark #e0dfdf → #cccccc, forest #321b67 → #000000, neutral #111111 → #000000. One box around a label of several lines, none for an empty one. The multiplicities at the ends stay unboxed text (no tag `<rect>`) | Text labels; edge labels are tags (D626–D629); readable ink on the tag (D713, D715, #1327) |
 | Multiplicities: one `<g class="edgeTerminals">` per end, HTML at 11px | One `<g class="edgeTerminals" data-id>` per relationship holding a `<text>` per end, at `classTerminalFontSize` (11px in every theme), measured at that size by the layout | Text labels |
 | Class text coloured by `classText` through the `<style>` (`.nodeLabel`, `.edgeLabel`, `.label text`) | `classText` is a theme variable and colours names, annotations, members, multiplicities and interface names; relationship labels sit on a tag and take `classEdgeLabelColor` (above); notes keep `noteTextColor` and namespace titles `titleColor`. On a box an author `style` fills, the text switches to black or white as in flowcharts | R-THEME-12 |
 | Note: `<g class="node …">` with the rough.js note shape | `<g class="node note" data-id="note0" data-ast="note:k">` with `<rect class="outer-path">` (`noteBkgColor`, `noteBorderColor`) and the text, left-aligned | Text labels |
@@ -1506,13 +1607,14 @@ rows below are class-specific. Group class names (`clusters`, `edgePaths`, `edge
 | A comma inside a generic that also held a nested generic split it: `Either~List~Foo~,Pojo~` drew `Either<List~Foo>,Pojo~` and `List~List~(int x, int y)~~` drew `List<List>(int x, int y)<>` | A comma inside a generic stays in that generic: `Either<List<Foo>,Pojo>`, `List<List<(int x, int y)>>`, `Map<A, B, C>`. Text whose `~`s do not nest is read as v12 read it | mermaid-js/mermaid#4937, mermaid-js/mermaid#6388 |
 | `link` / `click … href` as `<a xlink:href>`; tooltip as an HTML hover div; `callback` / `click … call` bound with `bindFunctions` | `<a href target>` inside the node group (URLs that pass `securityLevel`); the tooltip is an SVG `<title>`; callbacks draw nothing (interactions plugin) | R-SVG-4, R-SVG-5 |
 | Front-matter `title` drawn above the diagram (`classDiagramTitleText`) | The same: centred over the drawing in the root's font and `textColor` (v12's `.classTitleText` rule never matched it), its baseline `class.titleTopMargin` (25) above it, the viewBox grown to hold it with 8 px around | One helper for every type (D652) |
-| Names, annotations, members, notes and relation labels read as Markdown without backticks: `**bold**` and `_italic_` drew as emphasis, while a code span and a leading `- ` were drawn as written | Markdown is read only in a markdown string (`` "`…`" ``): plain `**bold**` and `_italic_` are drawn as written, and the render gives one `MARKDOWN_NOT_READ` warning. `markdownAlwaysOn: true` (global, or `class.markdownAlwaysOn`) draws every label as markdown, namespace titles, multiplicities and interface names included, without the warning: a code span is drawn as inline code and a leading `- ` starts a list item | One rule for every label (#1368, #1389) |
+| Names, annotations, members, notes and relation labels read as Markdown without backticks: `**bold**` and `_italic_` drew as emphasis, while a code span and a leading `- ` were drawn as written | `class.markdownAlwaysOn` defaults to `true` (D927), so every label — namespace titles, multiplicities and interface names included — is read as markdown out of the box with no warning: `**bold**` and `_italic_` draw as emphasis, a code span draws as inline code, and a leading `- ` starts a list item. Set `markdownAlwaysOn: false` (global or `class.markdownAlwaysOn`) to read markdown only in quoted markdown strings (`` "`…`" ``) with one `MARKDOWN_NOT_READ` warning on plain emphasis | One rule for every label (#1368, #1389, D927) |
 | A markdown string (`` class A["`**b**`"] ``, `` note for A "`**b**`" ``, `` A --> B : "`**b**`" ``) was drawn as written, backticks included | It is read as markdown, in either mode: in class labels, notes, relation labels, namespace titles (`` namespace N["`**b**`"] ``) and a member written wholly as one after its visibility (`` +"`name **b**`" ``), whose emphasis covers only the marked words. A method's markdown string is only part of its text, so it is drawn as written (with `markdownAlwaysOn`, its backticks are a code span) | #1368, #1230 |
 | A written `\n` was text in class labels, members, notes and relation labels (`note for A "line\nline"` showed the backslash) | A written `\n` breaks the line in every label, as `<br>` does, in either mode; `$$…$$` math is passed over | #1368, #1330 |
 | Tags in members (`+a <b>b</b>`) were drawn as written | The common tags (`<b>`, `<i>`, `<br>`, `<sub>`, …) draw in every label, members included | #1368 |
-| Multiplicities, namespace titles and lollipop interface names drawn as plain text | The same, and a namespace title takes a markdown string; with `markdownAlwaysOn` they are markdown too. An unknown `#name;` is drawn as written, where v12 drew `&name;` | D561, #763, #836 |
+| Multiplicities, namespace titles and lollipop interface names drawn as plain text | Read as markdown by default under `class.markdownAlwaysOn: true` (D927); with `markdownAlwaysOn: false` they are plain text (a namespace title still takes a markdown string). An unknown `#name;` is drawn as written, where v12 drew `&name;` | D561, D927, #763, #836 |
 | Relationships drawn with `flowchart.curve` (`rounded` by default here) | The same curves, through the new `class.curve`, then the new top-level `curve`, then `rounded`. `flowchart.curve` is not read: a class diagram that set it sets `class.curve` instead. Nothing set draws as before; a self-loop is always `rounded`. Text output stays stepped | One key per type (D733, #1378) |
 | Methods compartment under an empty attributes compartment started `1.5 × class.padding` below its divider (v12's empty attributes group added an extra half-pad) | Equal top and bottom padding (`class.padding`) in every compartment with rows, making methods-only class boxes half a `class.padding` shorter | D822, #1321 |
+| `class.hideEmptyMembersBox: true` omitted compartments only when a class had neither attributes nor methods; attributes-only and methods-only classes still drew the empty compartment (`2 × class.padding` tall) and a second `<g class="divider"><path>` | `class.hideEmptyMembersBox: true` omits every empty compartment (`attributes`, `methods`, or both) and its `<path class="divider">`; default `hideEmptyMembersBox: false` is unchanged | #6192 |
 
 ## ER SVG structure
 
@@ -1539,7 +1641,7 @@ where the element still exists (`node default <classDef>`, `outer-path`, `row-re
 | Subgraph `<g class="cluster" id>` with `<g class="cluster-label">` | `<g class="cluster …" data-id="<name>" data-ast="s:<name>">` with `<rect>` and `<text class="cluster-label">` | |
 | Front-matter `title` drawn as `text.erDiagramTitleText` | The same: centred over the drawing in the root's font and `textColor`, its baseline `er.titleTopMargin` (25) above it, the viewBox grown to hold it with 8 px around | One helper for every type (D652) |
 | Hand-drawn look: background copies of every entity (`<id>-background`) | None (`look` is removed, D153) | |
-| Markdown emphasis in a label without a markdown string (`"This **is** _Markdown_"`, as v12's docs taught, `*Alias*`, `__rel__`): `<strong>`/`<em>` in the `<foreignObject>`, or `<tspan font-weight="bold">`/`font-style="italic"` without HTML labels, in every ER label | Drawn as written, markers and all, in every ER label: entity names and aliases, attribute types, names, keys and comments, relationship labels and subgraph titles. The render gives one `MARKDOWN_NOT_READ` warning. Write the label as a markdown string (`` "`This **is** _Markdown_`" ``), or set `markdownAlwaysOn: true` (globally or as `er.markdownAlwaysOn`), which draws every label as markdown: bold and italic `<tspan>` runs with the markers not drawn, an underscore inside a word (`order_item`) as text, and also a code span as inline code, which v12 drew as written | Markdown is read only in a markdown string, in every type (#1368; amends D565) |
+| Markdown emphasis in a label without a markdown string (`"This **is** _Markdown_"`, as v12's docs taught, `*Alias*`, `__rel__`): `<strong>`/`<em>` in the `<foreignObject>`, or `<tspan font-weight="bold">`/`font-style="italic"` without HTML labels, in every ER label | `er.markdownAlwaysOn` defaults to `true` (D927), so every ER label — entity names and aliases, attribute types, names, keys and comments, relationship labels and subgraph titles — is read as markdown out of the box with no warning: bold and italic `<tspan>` runs with the markers not drawn, an underscore inside a word (`order_item`) as text, and also a code span as inline code and a leading `- ` as a list item, which v12 drew as written. Set `markdownAlwaysOn: false` (globally or as `er.markdownAlwaysOn`) to require quoted markdown strings (`` "`…`" ``), with one `MARKDOWN_NOT_READ` warning on plain emphasis | D927 (#1368, #9275; amends D565, D802) |
 | A markdown string (`` "`x **b**`" ``) in an entity name, an alias, a comment, a relationship label or a subgraph title: drawn as written, backticks and markers included | Read as markdown, without its backticks: `**b**` is bold | One rule for every type (#1368) |
 | A written `\n` in an attribute comment or a relationship label: drawn as written | A line break, as `<br>` is; in an entity name, an alias or a subgraph title it is a parse error, as in v12 | #1368 |
 | A `#name;` with a name the browser did not know drew `&name;` | Drawn as written (`#bogus;`), as in every type | D561, D565 |
@@ -1620,7 +1722,7 @@ where the element still exists (`node default <classDef>`, `outer-path`, `row-re
 
 - `fillType0`–`fillType7` are each theme's v12 values. v12 derived them from `primaryColor`
   and `secondaryColor` with hue turns of ±64° and 128°, so a custom `primaryColor` recoloured
-  every section. The classic themes (`default`, `dark`, `forest`, `neutral`, `base`) keep
+  every section. The classic themes (`classic`, `classic-dark`, `forest`, `neutral`, `base`) keep
   those rules, so an override recolours the sections as in v12 (D656). The redux and neo
   themes write their values as fixed colours, which an override of a base colour does not
   move. Set `fillType<n>` to recolour a section.
@@ -1681,14 +1783,14 @@ Legend entries carry `data-id="a:<name>"` only.
   read it either. Box fills come from the `cScale<n>` theme variables in the classic themes,
   otherwise from `mainBkg` or the `borderColorArray` palette (D227, D257).
 - **`cScale<n>`, `cScaleLabel<n>` and `cScaleInv<n>` overrides** recolour a timeline only in the
-  classic themes (`default`, `base`, `dark`, `forest`, `neutral`). They change nothing in the
-  redux themes, the default `redux-color` included, or under `theme: 'auto'` (which is
-  `redux-color` and `dark`); in `neo` and `neo-dark` only `cScaleLabel` counts (box text, and
+  classic themes (`classic`, `classic-dark`, `base`, `forest`, `neutral`). They change nothing
+  in `default` and `dark` (D909), in the redux themes, or under `theme: 'auto'` (which is
+  `default` and `dark`); in `neo` and `neo-dark` only `cScaleLabel` counts (box text, and
   slot 11 for the axis and connectors). This follows v12's redux and neo timeline paint (D227,
-  D257), but v12's default theme was `default`, so a v12 diagram that set them without a `theme`
-  needs `theme: 'default'` to keep its colours. An override the active theme does not read raises
-  one `TIMELINE_PALETTE_IGNORED` warning per render, naming every such key and suggesting
-  `theme: 'default'`; the drawing does not change (D766).
+  D257), but v12's default theme was the one v13 names `classic`, so a v12 diagram that set them
+  without a `theme` needs `theme: 'classic'` to keep its colours. An override the active theme
+  does not read raises one `TIMELINE_PALETTE_IGNORED` warning per render, naming every such key
+  and suggesting `theme: 'classic'`; the drawing does not change (D766).
 
 ## Mindmap
 
@@ -1696,7 +1798,7 @@ Legend entries carry `data-id="a:<name>"` only.
   `flowchart-elk` as in v12, where it shipped only in the large-feature build. `format: 'ascii'`
   throws `UnsupportedFormatError` (D216). The language service, CodeMirror and Monaco know it.
   For `renderSync`, `preload({ types: ['mindmap'] })` (or `prepare()`) also loads the `tree`
-  engine; `layouts` is needed only for another engine, such as an `elk.*` one.
+  engine; `layouts` is needed only for another engine, such as `tidy-tree` or an `elk.*` one.
 - **Syntax** is v12's: a differential test runs v12 and v13 over every e2e fixture and the v12
   spec and docs examples, and the grammar is in [syntax/mindmap.md](./syntax/mindmap.md). Every
   error is reported, not only the first, with messages in words (R-PARSE-4). A second root
@@ -1707,13 +1809,24 @@ Legend entries carry `data-id="a:<name>"` only.
   node); v13 rejects exactly the same texts, and the message says to remove a blank line. Other
   blank and comment lines, two or more in a row included, are accepted as in v12.
 - **Layout.** v12 laid mindmaps out with `cose-bilkent`, force-directed and different on every
-  render, or with `tidy-tree` when that plugin was registered. v13 uses `tree`, core's two-sided
-  tidy tree, so positions differ from both and are the same on every render ([Layout](#layout)):
-  the root sits in the middle, the first branches go right and the rest left, split where the
-  two sides' heights are closest (D283), and each side keeps source order. Siblings are 20 px
-  apart and each level 40 px further out, tidy-tree's gaps; the root's own extra clearance in
-  tidy-tree is not reproduced. Cloud and bang nodes are laid out at the box their outline covers.
-  With `layout: layered` (or `dagre`) or an installed `elk.*` the same tree is drawn top-down.
+  render, or with `tidy-tree` when that plugin was registered. v13 defaults mindmaps to `tree`,
+  core's built-in two-sided tidy tree, and maps `layout: cose-bilkent` to `tree` silently, so
+  positions are deterministic and unchanged even when `@mermaid-js/layout-tidy-tree` is installed
+  (D127, D280–D284, [Layout](#layout)): the root sits in the middle, the first branches go right
+  and the rest left, split where the two sides' heights are closest (D283), and each side keeps
+  source order. Siblings are 20 px apart and each level 40 px further out, tidy-tree's gaps; the
+  root's own extra clearance in tidy-tree is not reproduced. Cloud and bang nodes are laid out at
+  the box their outline covers. Requesting `layout: tidy-tree` resolves to the optional
+  `@mermaid-js/layout-tidy-tree` plugin once registered with
+  `mermaid.registerLayoutLoaders(tidyTreeLayouts)` (D888), packing deep subtrees tightly into
+  gaps left by shallower siblings while keeping D283's root split. Without that plugin registered,
+  `layout: tidy-tree` falls back to `tree` on mindmap (and the diagram's default engine on other
+  graph diagrams) with one `TIDY_TREE_NOT_INSTALLED` warning naming `@mermaid-js/layout-tidy-tree`. Its
+  `tidyTree.orientation` option (`'auto'`, `'two-sided'`, `'TB'`, `'BT'`, `'LR'`, `'RL'`; default
+  `'auto'`) lays out mindmaps two-sided horizontally and other graph diagrams along their declared
+  flow direction under `'auto'`, or overrides the orientation on any graph diagram when set
+  explicitly. With `layout: layered` (or `dagre`) or an installed `elk.*` the same tree is drawn
+  top-down.
 - **Config.** Honoured in the `mindmap` section, with v12's defaults: `colorBy` (`branch`; eleven
   sections, as v12), `padding` (10), `maxNodeWidth` (200) and `useMaxWidth` (true). `padding`
   reaches what v12's renderer let it reach (D287): the margin round the drawing and default,
@@ -1747,22 +1860,19 @@ Legend entries carry `data-id="a:<name>"` only.
   v12 drew it. Themes with outlined mindmap nodes (the redux and neo families) keep their own
   outline in the sketch (#1243, #1256).
 - **Labels** are SVG text, measured in the theme's font, instead of HTML in `<foreignObject>`
-  ([Mindmap SVG structure](#mindmap-svg-structure)). Markdown is read in a markdown string
-  (`` "`…`" ``) only, as in every diagram type (#1368). v12 read bold and italic in every node
-  label without backticks; v13 draws plain `**bold**` and `_italic_` as written, and the render
-  gives one `MARKDOWN_NOT_READ` warning. Write the label as a markdown string, or set
-  `markdownAlwaysOn: true` (or `mindmap.markdownAlwaysOn`), which draws every label as
-  markdown, read like a markdown string. That is not v12's reading: a code span
-  (``[`a **b**`]``, or ``a `code` b``) is then drawn as inline code, and a label that starts
-  with `- `, `* ` or `+ ` as a list item, where v12 drew both as written (D564, D610, #763,
-  #836). Without the setting, a label wholly in backticks without quotes is drawn as written,
-  as in v12. A markdown string written as a whole node line, with no shape
-  (`` "`a **b**`" ``), is read as markdown too, where v12 drew its quotes and backticks; the
-  node's id is still the line as written. Only markdown has bullet lists and inline code,
-  which v12 did not draw (D56). `<br>`, `<b>`, `<i>`, `<u>`, `<s>`, `<sub>` and `<sup>`
-  draw, and a written `\n` breaks the line in every label, markdown string or not, where v12
-  showed it as text. A word wider than `maxNodeWidth` stays whole and the node grows to hold
-  it, as v12's HTML labels did (#649).
+  ([Mindmap SVG structure](#mindmap-svg-structure)). `mindmap.markdownAlwaysOn` defaults to `true`
+  (D927), matching v12 where every node label read bold and italic without backticks. Every label
+  is read like a markdown string: a code span (``[`a **b**`]``, or ``a `code` b``) is drawn as
+  inline code, and a label that starts with `- ` or `* ` as a list item, where v12 drew both
+  as written (D564, D610, #763, #836). Set `markdownAlwaysOn: false` (globally or as
+  `mindmap.markdownAlwaysOn`) to read markdown only in quoted markdown strings (`` "`…`" ``), with
+  one `MARKDOWN_NOT_READ` warning on plain emphasis and bare backticks drawn as written. A markdown
+  string written as a whole node line, with no shape (`` "`a **b**`" ``), is read as markdown in
+  both modes, where v12 drew its quotes and backticks; the node's id is still the line as written.
+  Only markdown has bullet lists and inline code, which v12 did not draw (D56). `<br>`, `<b>`,
+  `<i>`, `<u>`, `<s>`, `<sub>` and `<sup>` draw, and a written `\n` breaks the line in every label,
+  markdown string or not, where v12 showed it as text. A word wider than `maxNodeWidth` stays whole
+  and the node grows to hold it, as v12's HTML labels did (#649).
 - **The default shape per theme family** is a theme flag, not a theme-name check (D288): plain
   nodes are rounded in the redux family and drawn as v12's `defaultMindmapNode` elsewhere, flat
   at the bottom in `neo` and `neo-dark` ([Theme geometry](#theme-geometry)).
@@ -1785,9 +1895,9 @@ class names are kept where the element still exists: `mindmap-node`, `section-<n
 | --- | --- | --- |
 | Root `id="<render id>"`, `class="mindmapDiagram"`, a `<style>` scoped by the id; colours from CSS rules per section | No root `id`; `class="mermaid mermaid-mindmap"`, `role="img"`, `aria-roledescription="mindmap"`, `data-mermaid-version`; colours are presentation attributes, theme variables as `var(--_x)` aliases and palette slots as literal colours | Inert output (R-SEC-2), D152 |
 | Node `<g id="node_<n>" class="mindmap-node section-<n>" data-look>` placed by `transform`, the shape inside with `id`; edges in `g.edgePaths`, nodes in `g.nodes` | `<g class="mindmap-node section-<n> <author classes>" data-id="n:<id>" data-ast="n:<id>">` (the root `section-root section--1`), coordinates absolute, no `transform`, no ids, no `data-look`; edges in `g.mindmap-edges` under nodes in `g.mindmap-nodes`. An edge is `<path class="edge section-edge-<n> edge-depth-<d>" data-id="edge:n:<child>">` | One element per node maps it to its source (R-PARSE-8, D289); D308 |
-| Labels in `<foreignObject>` HTML (`htmlLabels`), every label markdown | `<text class="mindmap-node-label">` with a `<tspan>` per line from core's label layout; markdown in a markdown string, or in every label with `markdownAlwaysOn` (D225, #1368) | No `foreignObject` (R-SEC-2) |
+| Labels in `<foreignObject>` HTML (`htmlLabels`), every label markdown | `<text class="mindmap-node-label">` with a `<tspan>` per line from core's label layout; every label is markdown by default (`mindmap.markdownAlwaysOn: true`, D927), or only quoted markdown strings with `markdownAlwaysOn: false` (D225, #1368) | No `foreignObject` (R-SEC-2) |
 | `edge-depth-<d>` from the parent's raw indent plus 1 (two-space indents give 1, 3, 5 …); widths from CSS: classic `17 − 3i`, so 11, 8, 5, 2 and 3 px from class 5 on (the browser drops the negative ones), neo `max(10 − 2d, 2)` | The same class numbering and widths, written as `stroke-width` on each edge; with two-space indents classic edges are 11, 5 and 3 px wide, not 11, 8, 5 | P2: author CSS for `edge-depth-<d>` keeps matching (GAPS #388) |
-| Edges `curve: 'basis'` through cose-bilkent's three points, or tidy-tree's elbows | `tree`'s port-to-port routes as one cubic leaving and entering along the ports; `layered` and ELK routes as the basis spline through their points | D280–D282 |
+| Edges `curve: 'basis'` through cose-bilkent's three points, or tidy-tree's elbows | `tree`'s and `tidy-tree`'s port-to-port routes as one cubic leaving and entering along the ports; `layered` and ELK routes as the basis spline through their points | D280–D282, D888 |
 | A plain node: `defaultMindmapNode` (four rounded corners, flat bottom under `look: neo`) with a `line.node-line-` rule, except `rounded` when the theme name had `redux` | The `mindmapRoundedNodes` and `mindmapOutlinedNodes` theme flags ([Theme geometry](#theme-geometry)); the rule is `line.node-line-<n>` in `cScaleInv<n>`, not drawn under the gradient | D288, D152 |
 | The `line.node-line-<n>` rule under a plain node 3 px wide in `default` only: `base`, `dark`, `forest` and `neutral` set `useGradient`, and `genGradient` writes `stroke-width: 0` for the rule in every look | The rule in all five classic themes, with or without an override: their `useGradient` is off, since in v13 it draws gradient outlines, which v12 drew only under neo. A host stylesheet can set `stroke-width: 0` on `line[class^="node-line-"]` to drop it | D663, D182 |
 | Neo nodes in `[data-look="neo"]` rules by theme name (`redux`, `redux-dark`, `neutral`, `neo-dark`, `includes('redux')`); `filter: url(#<id>-drop-shadow)` on the node's group | The flags and `borderColorArray` decide (`redux` and `redux-dark` carry none); the shadow is the `dropShadow` CSS filter on the shape, so labels are not shadowed. `neutral` is a classic theme, so v12's neo-only `neutral` label rule has nothing to apply to | D152, D153, D227 |
@@ -1835,7 +1945,8 @@ the version. The differences:
 
 - **The version** is `v` and the version of the `mermaid` package that renders it
   (`v13.0.0-alpha.1`), the same value as the root's `data-mermaid-version`. v12's `-tiny`
-  suffix is gone: v13 has no tiny build.
+  suffix is gone: v13 has no tiny build — use `@mermaid-js/mermaid-base` with only the diagram
+  packages you need (D910).
 - **`showInfo`** is accepted and draws nothing extra, as in v12, with no warning.
 - **`title`**, in the text or the front matter, is drawn nowhere, as in v12 (D218).
   **`accTitle` and `accDescr`**, which v12 parsed and then ignored, now give the SVG its
@@ -1887,26 +1998,27 @@ strings; grammar in [syntax/pie.md](./syntax/pie.md)). The differences:
   `pieStrokeColor`, `pieStrokeWidth`, `pieOuterStrokeColor`, `pieOuterStrokeWidth` and
   `pieOpacity` keep v12's names and each theme's v12 12.2.0 values
   ([theme-variables.md](./theme-variables.md)). The classic themes respond to an override of
-  a base colour as v12's do (D656): `default` keeps all twelve slots, as v12 computed them before
-  the override; `forest` and `base` recompute all twelve, hue turns included; `dark` and
+  a base colour as v12's do (D656): `classic` keeps all twelve slots, as v12 computed them before
+  the override; `forest` and `base` recompute all twelve, hue turns included; `classic-dark` and
   `neutral` keep their `cScale` values. In the redux and neo themes, slots v12 derives by
   lightness alone follow the theme's base colours and hue-turned slots are fixed values; a
   `cScale<n>` override recolours the slot that reads it, as in v12 (D334).
   `pieOpacity` is a number from 0 to 1 (D221) or a percentage from `0%` to `100%`, read as
   N/100 as CSS reads it (D707); any other value is dropped with `THEME_VARIABLE_DROPPED`.
-- **`dark` slot 12 (D228):** `dark` and `neutral` keep v12's `cScale` offset (slice *n* takes
-  `cScale`*n*, so the first slice is `cScale1`). v12 `dark` left `pie12` unset, so a twelfth
-  slice drew black; it is now `cScale0`, as in `neutral`, so under `dark` a `primaryColor`
+- **`classic-dark` slot 12 (D228):** `classic-dark` and `neutral` keep v12's `cScale` offset
+  (slice *n* takes `cScale`*n*, so the first slice is `cScale1`). v12 `dark` left `pie12` unset,
+  so a twelfth slice drew black; it is now `cScale0`, as in `neutral`, so under `classic-dark` a
+  `primaryColor`
   override (which sets `cScale0`) also recolours the twelfth slice.
 - **Rounding artefacts (D333(a)).** Where v12 stepped a slot from its unrounded HSL base colour,
   which lands a few steps off the hex one, v13 derives the slot from the theme's hex base colour
-  by v12's own formula (`default` writes the result as a fixed value, which v12 keeps under an
+  by v12's own formula (`classic` writes the result as a fixed value, which v12 keeps under an
   override):
 
   | Theme | Variable | v12 12.2.0 | v13 | Why |
   | --- | --- | --- | --- | --- |
-  | `default` | `pie3` | `#b5ff20` | `#b9ff20` (`tertiaryColor` darkened 40) | D333(a) |
-  | `default` | `pie6` | `#d7ff86` | `#d9ff86` (`tertiaryColor` darkened 20) | D333(a) |
+  | `classic` | `pie3` | `#b5ff20` | `#b9ff20` (`tertiaryColor` darkened 40) | D333(a) |
+  | `classic` | `pie6` | `#d7ff86` | `#d9ff86` (`tertiaryColor` darkened 20) | D333(a) |
   | `forest` | `pie6` | `#33b42f` | `#33b52e` (`tertiaryColor` turned 40°, darkened 40) | D333(a) |
   | `redux-dark` | `pie5` | `#2e3030` | `#2e2f2f` (`secondaryColor` darkened 10) | D333(a) |
   | `neo-dark` | `pie5` | `#2e3030` | `#2e2f2f` (`secondaryColor` darkened 10) | D333(a) |
@@ -1993,16 +2105,16 @@ nested object and adds a flat name for each key (`packetStartByteColor` …
 `packetBlockStrokeWidth`, CSS `--mermaid-packetStartByteColor`, …); the flat name wins when both
 are set (D335, D540). An author's value wins in every theme for all ten keys, also in front
 matter and directives, and a nested key leaves the others on the theme's values. The lengths
-(10, 12 and 14 px, stroke 1) and the colours in `default`, `neutral`, `base`, `dark`, `neo`,
+(10, 12 and 14 px, stroke 1) and the colours in `classic`, `neutral`, `base`, `classic-dark`, `neo`,
 `redux` and `redux-color` are v12's. What changed
 (`packages/conformance/src/packet/theme.spec.ts` lists each one):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
-| `neo-dark` | No packet block: `styles.ts`'s literals, black bit numbers, labels, title and outlines on `#efefef` blocks, on a dark page | The dark entry, as `dark` draws: neo-dark's own `primaryTextColor` (`#e0dfdf`) for the five inks and its `background` (`#333333`) for the blocks; an override of either moves them | D333(b), R-THEME-11 |
-| `redux-dark` | No packet block: `styles.ts`'s literals, black bit numbers, labels, title and outlines on `#efefef` blocks, on a dark page | The dark entry, as `dark` draws: redux-dark's own `primaryTextColor` (`#e0dfdf`) for the five inks and its `background` (`#333333`) for the blocks; an override of either moves them | D333(b), R-THEME-11 |
-| `redux-dark-color` | No packet block: `styles.ts`'s literals, black bit numbers, labels, title and outlines on `#efefef` blocks, on a dark page | The dark entry, as `dark` draws: redux-dark-color's own `primaryTextColor` (`#e0dfdf`) for the five inks and its `background` (`#333333`) for the blocks; an override of either moves them | D333(b), R-THEME-11 |
-| `forest` | Its own block: the five inks in `primaryTextColor` (`#321b67`), the blocks in `mainBkg` (`#cde498`), following an override of either | `default`'s black on `#efefef`, whatever forest's `primaryTextColor` and `mainBkg`. Set `themeVariables.packet` to draw v12 forest's | D541 |
+| `neo-dark` | No packet block: `styles.ts`'s literals, black bit numbers, labels, title and outlines on `#efefef` blocks, on a dark page | The dark entry, as `classic-dark` draws: neo-dark's own `primaryTextColor` (`#e0dfdf`) for the five inks and its `background` (`#333333`) for the blocks; an override of either moves them | D333(b), R-THEME-11 |
+| `redux-dark` | No packet block: `styles.ts`'s literals, black bit numbers, labels, title and outlines on `#efefef` blocks, on a dark page | The dark entry, as `classic-dark` draws: redux-dark's own `primaryTextColor` (`#e0dfdf`) for the five inks and its `background` (`#333333`) for the blocks; an override of either moves them | D333(b), R-THEME-11 |
+| `redux-dark-color` | No packet block: `styles.ts`'s literals, black bit numbers, labels, title and outlines on `#efefef` blocks, on a dark page | The dark entry, as `classic-dark` draws: redux-dark-color's own `primaryTextColor` (`#e0dfdf`) for the five inks and its `background` (`#333333`) for the blocks; an override of either moves them | D333(b), R-THEME-11 |
+| `forest` | Its own block: the five inks in `primaryTextColor` (`#321b67`), the blocks in `mainBkg` (`#cde498`), following an override of either | `classic`'s black on `#efefef`, whatever forest's `primaryTextColor` and `mainBkg`. Set `themeVariables.packet` to draw v12 forest's | D541 |
 
 ## Packet SVG structure
 
@@ -2046,7 +2158,7 @@ and `transform="translate(x,y) rotate(r)"` placement.
 | A markdown string (`` "`**Low** reach`" ``) in an axis, quadrant or point label lost its backticks and kept its `**`; in the title it showed with its quotes and backticks. A written `\n` showed as written | A quoted markdown string renders as markdown in every label kind, the title included. Any other label is plain: `**x**`, `_x_` and bare backticks are drawn as written, and tags draw. A written `\n` breaks the line in every label. A plain label with an emphasis pair (`**x**`, `_x_`) gives the render one `MARKDOWN_NOT_READ` warning. `markdownAlwaysOn: true` (or `quadrantChart.markdownAlwaysOn`) draws every label as markdown, plain ones included, with no warning | #1368, #1397 |
 | Points: `fill="hsl(…, NaN%)"` and the same `stroke` (v12's `quadrantPointFill` rule had a precedence bug and a khroma call with no amount), so points showed the root `fill: textColor` and no stroke, even with a `stroke-width`; a user `quadrantPointFill` was ignored | `fill` from `quadrantPointFill`, which defaults to `textColor`: the same look in every theme, and a user value is honoured. A `stroke` is written only when an inline or class `stroke-color` sets one, so `stroke-width` alone still draws no ring; a drawn stroke counts toward the bounding box | D231, D224 |
 | A style colour without `#` (`color: ff0000`) was written as `fill="ff0000"`, which browsers ignore | Written as `fill="#ff0000"` | D235 |
-| Quadrant fills 2–4 derived from `primaryColor` (or `#ECECFE` in `redux`, `redux-color` and `neo`) | Derived from the colour `quadrant1Fill`'s default derives from (`canvasItemBkg`, `#ececfe` in those three, `primaryColor` in their dark variants), not from `quadrant1Fill`: the same colours, and an author who sets `quadrant1Fill` alone moves only quadrant 1, as in v12. `default` keeps its fills and text fills under an author `primaryColor` or `primaryTextColor`, as v12's `theme-default.js` did (it derived them once, in its constructor, before the overrides), but its borders follow an author `primaryBorderColor`, which v12 ignored | D232, D738, D656 |
+| Quadrant fills 2–4 derived from `primaryColor` (or `#ECECFE` in `redux`, `redux-color` and `neo`) | Derived from the colour `quadrant1Fill`'s default derives from (`canvasItemBkg`, `#ececfe` in those three and in v13's `default`, `primaryColor` in their dark variants), not from `quadrant1Fill`: the same colours, and an author who sets `quadrant1Fill` alone moves only quadrant 1, as in v12. `classic` keeps its fills and text fills under an author `primaryColor` or `primaryTextColor`, as v12's `theme-default.js` did (it derived them once, in its constructor, before the overrides), but its borders follow an author `primaryBorderColor`, which v12 ignored | D232, D738, D656 |
 | A point whose coordinate lexed but was not a number in [0, 1] (`0x5`, `0a5`) was drawn off the chart or at `NaN` | Left out, with one `QUADRANT_POINT_INVALID` warning per point | D226 |
 | `look: neo` changed nothing in a quadrant chart | Every theme family draws it plain, without gradient, shadow or palette; families differ by colour only | D227 |
 | Border lines in v12's khroma `primaryBorderColor` | Core's `primaryBorderColor`, the border colour of every other type, so some themes change (table below) | R-THEME-11 |
@@ -2094,8 +2206,8 @@ where v12 and v13 differ; the other themes keep v12's colour.
   than v12's.
 - **Arrows are drawn in commit order**; v12 used its commit map's insertion order, which differs
   only for repeated ids.
-- **The default theme is `redux-color`** (D151): a v12 diagram without a `theme` drew in
-  `default`. Add `theme: 'default'` for v12's look. `look` is ignored, with one `LOOK_REMOVED`
+- **The default theme is new** (D909): a v12 diagram without a `theme` drew in v12's `default`,
+  which v13 names `classic`. Add `theme: 'classic'` for v12's look. `look` is ignored, with one `LOOK_REMOVED`
   warning (D153): the redux themes carry v12's `look: neo` gitGraph geometry and colours, the
   classic themes v12 classic, and `neo` / `neo-dark` classic geometry with the neo colours, as
   v12 drew them (D266). Each difference is a theme variable ([Theme geometry](#theme-geometry)).
@@ -2132,7 +2244,7 @@ What changed in the gitGraph's SVG compared with v12's `gitGraphRenderer.ts` and
 | Colours from a `<style>` chosen by theme name (`REDUX_GEOMETRY_THEMES`, `COLOR_THEMES`, `NEO_THEMES`, `DARK_THEMES`, `NEO_COLOR_GEN_THEMES`) | The same colours from theme variables, read in every theme: the `git`, `gitInv` and `gitBranchLabel` palettes, `borderColorArray` when non-empty, the node colours (`nodeBorder`, `mainBkg`) where v12's neo and redux themes used them, the label variables, `primaryColor`, `textColor` and `commitLineColor`. The redux and neo differences are the flags `gitNodeColors` and `gitPaletteColors` and the bullet sizes `gitHighlightInnerSize`, `gitMergeRadius`, `gitReverseCrossSize` and `gitCherryPickDotRadius`, next to the layout's geometry variables ([Theme geometry](#theme-geometry)). A classic cherry-pick body takes `textColor`, as in v12, where the circle inherited the root `fill: textColor` rule (a classic theme's body was never unpainted); the node-colour families keep `nodeBorder` | D152, D153 |
 | `look: neo` gave branch label boxes `style="filter: …"` (a `<filter id="<id>-drop-shadow">` in the redux themes) and `data-look="neo"`; `useGradient` wrote `<linearGradient id="<id>-gradient">` whatever the look | The box takes the theme's `dropShadow` as a `filter` attribute wherever it is not `none`, whatever the look, and no `data-look`; the neo outline is core's gradient (`<prefix>-gradient`, written only when referred to). Tags take the shadow in the neo and redux themes, as v12's `.tag-label-bkg` did | D153, D182 |
 | Branch names and ids at `noteFontWeight` in the redux themes (CSS) | `font-weight` from the theme's `fontWeight`, which the layout measures with: the same weight in every v12 theme. An author's `noteFontWeight` is not read; set `fontWeight` | Measure in the font drawn (pitfall 16) |
-| The cherry-pick mark white, black in `dark`, `redux-dark`, `redux-dark-color` and `neo-dark` | The colour variable `gitCherryPickInk`: `#000000` set by those four themes, white where a theme sets none (so `darkMode: true` on a light theme stays white, as in v12); under `theme: 'auto'` it switches with the colour scheme | D152 |
+| The cherry-pick mark white, black in `dark` (v13's `classic-dark`), `redux-dark`, `redux-dark-color` and `neo-dark` | The colour variable `gitCherryPickInk`: `#000000` set by those four themes, white where a theme sets none (so `darkMode: true` on a light theme stays white, as in v12); under `theme: 'auto'` it switches with the colour scheme | D152 |
 | `utils.insertTitle`: `text.gitTitleText` centred by the svg's `getBBox`, 18px and `textColor` from CSS | `text.gitTitleText` where the layout centred it over the drawing, with `fill` and `font-size="18"` attributes. The in-text `title` and a front-matter `title` are both drawn | D265 |
 
 ## Gantt chart
@@ -2165,9 +2277,14 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   is neither a date nor a duration (`GANTT_BAD_DURATION`), one each per render, where v12 only
   logged. The unknown-id text has one clause for each statement involved and says only what
   that statement did (`after` starts and `until` ends at midnight today, a click does nothing);
-  `__proto__` is reported as a reserved id; the milestone hint appears for a milestone's own `after`/`until`, and when an unknown id is the one a milestone wrote where its duration goes. Also new: `GANTT_TICK_INTERVAL_IGNORED` (a `tickInterval` that would draw more than
+  `__proto__` is reported as a reserved id; the milestone hint appears for a milestone's own `after`/`until`, and when an unknown id is the one a milestone wrote where its duration goes. Also new: `GANTT_UNRESOLVED_TASK` (tasks whose dates could not be worked out, such as a cycle of `after`/`until` references), `GANTT_TICK_INTERVAL_IGNORED` (a `tickInterval` that would draw more than
   10,000 ticks: automatic ticks instead), `GANTT_EXCLUDES_NOT_DRAWN` (a chart over five years
   draws no excluded days, as v12) and `GANTT_CONFIG_IGNORED`.
+- **Forward `after`/`until` dependencies (#4424):** a task listing several ids in `after` or
+  `until` waits for every referenced task that is defined later in the chart instead of ignoring
+  later ids once an earlier id resolves, and forward-reference chains resolve past v12's 11-pass
+  limit. A circular reference such as `a : a, after x b, 1d` with `b : b, after a, 1d` stays
+  unresolved and emits `GANTT_UNRESOLVED_TASK` instead of silently ignoring `b`.
 - **Nothing at NaN (D277, R-LAYOUT-3):** a chart with nothing to schedule draws its title and
   an empty plot with no ticks; a task in a cycle of `after`/`until` keeps its row but draws no
   bar; an `x`/`X` timestamp past the `Date` range is an invalid date; a bar whose `until` is
@@ -2232,25 +2349,26 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
 - **Derived in every theme (D331):** each is derived from the shared variables as v12's
   `theme-base.js` derives it (`vertLineColor` from `primaryBorderColor`, as v12's redux and neo
   themes do; dark themes fill done tasks with `mainBkg` lightened, v12's `secondBkg`). v12's
-  classic themes set their own gantt colours, and `redux-color` and `redux-dark-color` took
-  the bands from `cScale0`/`cScale1`; those are not carried, so gantt colours differ from v12
-  most in `default`, `dark`, `forest` and `neutral` (bars are the theme's `primaryColor`, text
-  `textColor`). Set the variables in `themeVariables` for v12's look.
+  classic themes set their own gantt colours; those are not carried, so gantt colours differ
+  from v12 most in `classic`, `classic-dark`, `forest` and `neutral` (bars are the theme's
+  `primaryColor`, text `textColor`). `redux-color` and `redux-dark-color` took the bands from
+  `cScale0`/`cScale1` in v12; v13 takes the first from `cScale0` too (D889, below). Set the
+  variables in `themeVariables` for v12's look.
 - **Under a `themeVariables` override (D656, D657):** in the classic family the task bars,
   the active bar and the section bands (`taskBkgColor`, `activeTaskBkgColor`, and through
   `sectionBkgColor`, `sectionBkgColor2`) read `mainBkg`, and the active bar's outline and the `vert` marker read
-  `guideLineColor`. `default`, `dark`, `forest` and `neutral` pin both to their own primary and
+  `guideLineColor`. `classic`, `classic-dark`, `forest` and `neutral` pin both to their own primary and
   line colours, so an author's `primaryColor` or `lineColor` leaves the bars and the outline
   alone there, as in v12. In `base` they derive from `primaryColor` and `lineColor`, so they
   follow them, as in v12, except that the active outline and the `vert` marker follow
   `lineColor` where v12's followed `primaryColor` and stayed navy (D574). Set
   `guideLineColor` in `themeVariables` to move the outline and the marker.
 - **The first section band is visible in every classic theme (D726, #1249):** `sectionBkgColor`
-  is the theme's `mainBkg` darkened (to black under `dark`). Bands are drawn at opacity 0.2,
+  is the theme's `mainBkg` darkened (to black under `classic-dark`). Bands are drawn at opacity 0.2,
   as in v12, and the band as drawn reads at least 1.1:1 against the page, the grid lines and
-  the done bars at least 1.2:1 against it, and the text written on it at AA. v12's `default` drew a lavender `rgba(102, 102, 255, 0.49)`; v13's is
+  the done bars at least 1.2:1 against it, and the text written on it at AA. v12's `default` drew a lavender `rgba(102, 102, 255, 0.49)`; `classic` draws
   `#9898d1` (v13 used the near-white `#f9ffec` before). `neutral` is `#aeaeae` (v12 `#bdbdbd`),
-  `forest` `#98b25c` (v12 `#6eaa49`), `base` `#d1bb8b` (v12 `#f6f9ff`) and `dark` `#000000`
+  `forest` `#98b25c` (v12 `#6eaa49`), `base` `#d1bb8b` (v12 `#f6f9ff`) and `classic-dark` `#000000`
   (v12 `#b4ac76`). An author's `sectionBkgColor` wins in
   every theme; an author's `mainBkg` also moves the band, and `base`'s band no longer follows
   `tertiaryColor`. The v13-only `bandBkg` variable is removed (it never existed in v12): a
@@ -2262,22 +2380,33 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   band's, `dark` `#eae8d9`, `base` `#fff4dd`); in v13 it was `mainBkg`, which at opacity 0.2 was
   barely apart from the page. An author's `sectionBkgColor` moves both tinted bands; set
   `sectionBkgColor2` as well to colour the third band on its own.
+- **Section bands show in the redux and neo themes (D889, mermaid-js/mermaid-v13#1664):** in
+  `redux-color`, `redux`, `redux-dark`, `redux-dark-color`, `neo` and `neo-dark`
+  the tinted bands are the theme's first palette colour, `cScale0` (lightened by 5% in `neo`),
+  and the third band repeats the first. `redux-color` and `redux-dark-color` draw v12's first
+  band, `#f4a8ff`; their third band is no longer v12's `#46ecd5`. In the other four, v12's
+  bands were the page colour or within 1.06:1 of it and could not be seen: v13 draws
+  `#bfbfbf` in `redux`, `#8b8bf9` in `neo` and `#000000` in `redux-dark` and `neo-dark`. Every
+  theme's bands now meet the contrast listed above for the classic themes. An author's
+  `sectionBkgColor` wins; an author's `cScale0` also moves the bands in these six themes, and
+  in `redux`, whose palette is built from `mainBkg`, an author's `mainBkg` does as well. Set
+  `sectionBkgColor` and `sectionBkgColor2` for v12's colours.
 - **A `mainBkg` override moves the bars (D657):** an author's `mainBkg` recolours the task
   bars, the active bar and the third band in every classic theme, where v12's `default`,
-  `forest` and `neutral` kept their own; under `dark` the text on the active bar follows that
+  `forest` and `neutral` kept their own; under `classic-dark` the text on the active bar follows that
   fill. To darken the bars in the named themes, set `mainBkg`: a dark `primaryColor` with
   light `textColor` leaves their pale bars alone, so the light text sits on pale bars (v12
   kept its bars there too, with fixed white text).
 - **Three responses stay v13's (D667):** under `neutral` the done bar's outline stays grey
-  where v12's followed `lineColor`; under `dark` the alternate band stays white where v12's
+  where v12's followed `lineColor`; under `classic-dark` the alternate band stays white where v12's
   followed `background`, and done bars follow `mainBkg` where v12's stayed light grey. Set
   `doneTaskBorderColor`, `altSectionBkgColor` or `doneTaskBkgColor` for v12's colours.
 - **Contrast in the classic themes (D574):** with bars in the pale `primaryColor`, the classic
-  family (`default`, `dark`, `forest`, `neutral`, `base`) draws the `vert` marker and its label
+  family (`classic`, `classic-dark`, `forest`, `neutral`, `base`) draws the `vert` marker and its label
   and the active bar's outline in `lineColor`. Text on a critical bar has its own variable,
   `critTextColor` (new in v13; `taskTextColor` in every theme), which the classic family turns
   black where `taskTextColor` misses WCAG AA on red; text on the other bars stays
-  `taskTextColor`. Under `dark`, the critical fill is `#990000`, so the light text reads on it,
+  `taskTextColor`. Under `classic-dark`, the critical fill is `#990000`, so the light text reads on it,
   and text on active and done bars is white where `textColor` misses AA (R-THEME-9).
 - **`taskTextClickableColor` is gone:** a clickable label is v12's `#003163` in every theme, a
   constant. The variable is ignored (R-CONF-5).
@@ -2361,16 +2490,14 @@ Class lists are written with single spaces and no trailing blank.
   assignee, a word wider than its wrap is split between characters, so no text crosses its
   column's or card's right edge. v12 let it overflow, and so did v13 until now; the text output
   already split it.
-- **Markdown only in markdown strings** (D712, #1368, #1407). v12 read every label as Markdown,
-  so `**bold**` and `*italic*` drew bold and italic without backticks. Now only a quoted
-  markdown string (`` ["`**bold** card`"] ``, `` assigned: '"`**md**`"' ``) is read as Markdown;
-  in any other label `**bold**` and bare backticks (`` [`**bold** card`] ``) are drawn as
-  written, and the render gives one `MARKDOWN_NOT_READ` warning. A written `\n` breaks the line
-  in every label. Wrap the label in `` "`…`" ``, or set `markdownAlwaysOn: true` (global or
-  `kanban.markdownAlwaysOn`), which draws every column, card, ticket and assignee as Markdown, to
-  keep the old look. Inline code and list syntax (``Use `npm ci` first``, `- not a list`,
-  `1. step`) are drawn as written, as v12 drew them; earlier v13 builds drew them as code and
-  list items.
+- **`kanban.markdownAlwaysOn` defaults to `true`** (D712, D927, #1368, #1407). Matching v12 where
+  every kanban label read Markdown without backticks, column titles, card titles, tickets and
+  assignees are read as Markdown by default with no warning: `**bold**` and `*italic*` format,
+  inline code renders as monospace code, and a leading `- ` starts a bullet list item. A written
+  `\n` breaks the line in every label. Set `markdownAlwaysOn: false` (global or
+  `kanban.markdownAlwaysOn`) to require quoted markdown strings (`` ["`**bold** card`"] ``,
+  `` assigned: '"`**md**`"' ``) and keep plain `**bold**`, bare backticks, inline code and list
+  markers as written (with one `MARKDOWN_NOT_READ` warning on plain emphasis).
 - **Card and column icons** (D816, amends D376): `::icon(…)` and `@{ icon }` on cards and columns
   are now drawn as a one-line-high square glyph before the title when `@mermaid-js/plugin-icons`
   and the named icon pack are registered, using mindmap's `pack:name` and `<pack> <pack>-<name>`
@@ -2400,8 +2527,19 @@ Class lists are written with single spaces and no trailing blank.
   `redux-dark-color`. They cycle through the twelve slots, so v12's black columns past the tenth
   are gone, and those three dark themes darken where v12 left them light
   ([Kanban SVG structure](#kanban-svg-structure)).
-- **`theme: dark` with `themeVariables.darkMode: true`** (D741): the columns lighten, as under
-  `theme: dark` alone, where v12 darkened them. The dark theme's columns follow v12's `dark`,
+- **Column titles** (D893) are drawn in `textColor` where it reaches
+  4.5:1 on the column's fill, and in black or white, whichever reads better, where it does not.
+  v12 drew every title in `textColor`. Darkening by 10 leaves the bright columns of
+  `redux-dark-color` bright, so all its titles are black, where v12 drew `#cccccc` on its
+  lightened columns at 1.13 to 1.34:1. The other titles that change: the light grey column of `redux-dark` and
+  `neo-dark` (black), four columns of `classic-dark` (two black, two white) and the two mid-grey columns
+  of `neutral` (white). `themeVariables.kanbanColumnLabel<n>` sets the ink of one `cScale` slot. A host page's
+  `--mermaid-textColor` recolours card text but no longer the column titles: the inks a title
+  chooses between are fixed when the diagram is rendered. The choice still follows the fill, so a
+  host that sets `--mermaid-kanbanColumn<n>` can move that title to another of them. Set
+  `--mermaid-kanbanColumnLabel<n>` for a title.
+- **`theme: classic-dark` with `themeVariables.darkMode: true`** (D741): the columns lighten, as
+  under `theme: classic-dark` alone, where v12 darkened them. That theme's columns follow v12's `dark`,
   which never set `darkMode`; an author's `darkMode` darkens only a light theme.
 - **Config** (D378). The `kanban` section is honoured with v12's defaults: `sectionWidth` (200),
   `padding` (8), `ticketBaseUrl` (empty, so no links) and `useMaxWidth` (true); `kanban.theme`
@@ -2436,12 +2574,12 @@ order. Every column and card carries `data-id` and `data-ast`, its item's AST id
 | Each column and card had `id="<render id>-<item id>"`, which a repeated id duplicated | No element id at all: kanban has no title or description statement, so not even `<render id>-title`/`-desc` | No colliding ids (R-A11Y-1) |
 | Column: `<g class="cluster <classes> section-<k>" id data-look>` with a `<rect>` (a rough `<path>` under `look: handDrawn`) and a `g.cluster-label` around a `<foreignObject>`; an unclassed column wrote the class `undefined` | `<g class="cluster section-<k>[ <classes>]" data-id data-ast>` with the `<rect>`, optional `<g class="kanban-icon">` before the title when the column has an icon (D816), and `<g class="cluster-label">` holding a `<text>` centred on the column (together with its icon when side by side); no `undefined` class, no `data-look` | One element per item maps it to its source (R-PARSE-8), D816 |
 | Card: `<g class="node undefined" id>` (or `node <classes>`) with `<rect class="basic label-container __APA__">`, an unclassed priority `<line>` and three labels in `<foreignObject>`s, the ticket's inside `<a class="kanban-ticket-link">` | `<g class="node[ <classes>]" data-id data-ast>` with `<rect class="basic label-container">`, `<line class="kanban-priority">` when there is a bar, optional `<g class="kanban-icon">` before the title when the card has an icon (D816), then `<g class="label">` for the title, the ticket (inside the link, when there is one) and the assignee, each holding a `<text>`: the title (shifted past the icon slot when present) and ticket left-aligned 10 px in from the card's left edge, the assignee right-aligned (`text-anchor="end"`) 10 px in from its right edge; no `undefined`, no `__APA__` | Same |
-| Item icons (`::icon(…)` and `@{ icon }`): parsed into the model and never drawn | `<g class="kanban-icon" transform="translate(x,y)">` holding the glyph from `RenderContext.icon` (one title line high, painted in `textColor`, D297), or v12's `?` square scaled to the slot with one `ICON_NOT_RENDERED` when unresolved, or omitted quietly during a `'pending'` placeholder render (D299) | D292, D293, D297, D299, D816 |
+| Item icons (`::icon(…)` and `@{ icon }`): parsed into the model and never drawn | `<g class="kanban-icon" transform="translate(x,y)">` holding the glyph from `RenderContext.icon` (one title line high, painted in `textColor`, or in the column's title ink on a column, D297), or v12's `?` square scaled to the slot with one `ICON_NOT_RENDERED` when unresolved, or omitted quietly during a `'pending'` placeholder render (D299) | D292, D293, D297, D299, D816 |
 | Labels: markdown HTML in `<foreignObject>`, wrapped by the browser; a raw line break in a quoted label became a `<br>` and broke the line | `<text>`/`<tspan>` from core's label layout, for all four kinds: `<br>`, the drawn tags, entities, math and `fa:` icons work, and Markdown only in a label wholly in backticks (D712); titles wrap at `W − 20`, centred (columns), and `W − 35` (cards, tickets and assignees), 10 px inside each side, and a word wider than that breaks (D764, D765); a raw line break in a quoted label breaks the line, as in v12 | R-TEXT-1, D372, D641, D712, D764, D765 |
 | Ticket link: `xlink:href` set to `ticketBaseUrl.replace('#TICKET#', ticket)` (so `$&` in a ticket expanded to the match), `target="_blank"`, no check (only DOMPurify removed a `javascript:` URL); underlined by `.kanban-ticket-link` in the `<style>` | `<a class="kanban-ticket-link" href target="_blank" rel="noopener noreferrer" text-decoration="underline">`. The first `#TICKET#` is replaced with the ticket taken literally (`$&` stays `$&`), not percent-encoded, and the URL passes the link check (`securityLevel`, `linkSchemes`). A refused URL draws the ticket as plain text with one `URL_REFUSED` warning. No link without a ticket or a `ticketBaseUrl` | R-SEC-4, R-SEC-6, R-SVG-4, D377 |
 | Priority: a 4 px line in `red`, `orange`, `blue` or `lightblue` for `Very High`, `High`, `Low`, `Very Low` (exact case); `Medium`, any other value and a non-string drew the line with no stroke (invisible) | The same four colours, in every theme; anything else draws no line. One `KANBAN_PRIORITY` warning per render names each card value that is none of the four nor `Medium` (a non-string is never one of them), with the cards' AST ids. A column's priority is not drawn or checked | D375, D376 |
 | A card's ticket (left) and assignee (right) on one row under the title, whatever their widths: long ones were drawn over each other and ran past the card's bottom | The same row when they fit side by side. When their widths fill the row (the card's width less 10 px at each side), the assignee goes on a row of its own under the ticket, still right-aligned, and the card grows by both rows, the title 10 px below its top and the assignee 10 px above its bottom, as the text output does | D647 |
-| Colours from the `<style>`: `.section-<k> rect { fill, stroke: lighten(cScale<k+1>, 10) }` (`darken` under `darkMode`), no rule past column 10, so those columns drew black; `.node rect { fill: background; stroke: nodeBorder; stroke-width: 1px }`; HTML labels in `textColor` | Presentation attributes reading `var(--_x)` aliases on the root `style`. Column k fills and strokes `kanbanColumn<(k + 1) mod 12>`, kanban's own theme variable: `cScale<n>` lightened by 10, darkened under a dark theme or `darkMode` (the `dark` trait, so `neo-dark`, which v12 left light, darkens). Columns cycle through the twelve slots and are never black; `cScale<n>` overrides recolour them, and `--mermaid-kanbanColumn<n>` sets one directly. Card rects take `background` and `nodeBorder`, 1 px, `rx`/`ry` 5; column titles and every card label `textColor` | D152, D331, D374 |
+| Colours from the `<style>`: `.section-<k> rect { fill, stroke: lighten(cScale<k+1>, 10) }` (`darken` under `darkMode`), no rule past column 10, so those columns drew black; `.node rect { fill: background; stroke: nodeBorder; stroke-width: 1px }`; HTML labels in `textColor` | Presentation attributes reading `var(--_x)` aliases on the root `style`. Column k fills and strokes `kanbanColumn<(k + 1) mod 12>`, kanban's own theme variable: `cScale<n>` lightened by 10, darkened under a dark theme or `darkMode` (the `dark` trait, so `neo-dark`, which v12 left light, darkens). Columns cycle through the twelve slots and are never black; `cScale<n>` overrides recolour them, and `--mermaid-kanbanColumn<n>` sets one directly. Card rects take `background` and `nodeBorder`, 1 px, `rx`/`ry` 5; every card label `textColor`. Column k's title and icon take `kanbanColumnLabel<(k + 1) mod 12>`: `textColor` where it reaches 4.5:1 on the column's fill, else black or white, whichever reads better (mermaid-js/mermaid-v13#1663) | D152, D331, D374 |
 | `look: neo` put the global `[data-look="neo"].cluster rect` gradient stroke and shadow on column rects | `look` is ignored; kanban differs between the four families by colour only, with no gradient and no shadow | D153, D227 |
 | `look: handDrawn` sketched columns only (cards never got the look), and the card code that would have sketched them dropped the priority bar | With `@mermaid-js/plugin-hand-drawn`, columns (`group`) and cards (`node`) are sketched through `w.outline`; the priority bar, the link and the text are not, and the bar is kept | D379 |
 | The mindmap rules v12's kanban style sheet carried (`.edge`, `.section-edge-*`, `.edge-depth-*`, `.node-icon-*`, `.section-root`, `.disabled`, `.kanban-label`, `.icon-container`, `.section-<k> line`, `.section-<k> text`) | Not ported: they matched nothing in a kanban board | — |
@@ -2508,7 +2646,7 @@ every e2e fixture, the v12 spec strings and the syntax page; grammar in
 | Section colours wrapped round all 13 slots of the fill scale, so the 13th distinct section name (and the 26th, …) took the root's `transparent`: no fill, no outline, and its leaves floated on the canvas | Sections cycle through `cScale0`–`cScale11` and skip the root's slot: the 13th name takes `cScale0`, the 14th `cScale1`, and so on. Every section from the 13th distinct name on is one colour away from v12; diagrams with 12 or fewer section names are unchanged | D612 |
 | Labels and values fitted with `getComputedTextLength()` in the browser and clipped to their box | The same fitting rules (shrink 1 px at a time, section headers truncated with `...`), measured by the injected measurer; text is kept inside its box instead of clipped: a section label or value that does not fit is left out, and the label of a treemap of more than 20 leaves that is still too wide at the smallest size is truncated with `...`. Entities decode | D405 |
 | Every label (title, section, leaf) printed as written: tags such as `<b>` and `<br>`, a written `\n` and a markdown string `"`…`"` appeared as text | Labels follow the common label rule. The common tags draw (`<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<br>`), a written `\n` breaks the line, and a markdown string `"`…`"` is markdown without its backticks. Plain `**bold**`, `_ital_` and a code span are still drawn as written, and a render with such a label gives one `MARKDOWN_NOT_READ` warning; `markdownAlwaysOn: true` (global or `treemap.markdownAlwaysOn`) draws every label as markdown. A leaf label of several lines is fitted as one block; a section header is one line high, so it keeps a label's first line with `...` after it; a title of several lines widens the title band. A styled label that does not fit is truncated run by run, the `...` in the style of the character before it | #1368 |
-| `valueFormat` passed to d3-format, with v12's own `$0,0`, `$…,…` and `$x` cases; a specifier d3 rejects fell back to `,`, and `$` with such a rest (`$abc`) threw | d3-format's specifier grammar re-implemented in the package, with v12's `$` cases: every specifier formats as in v12. `$abc` falls back to `,` too | D409 |
+| `valueFormat` passed to d3-format, with v12's own `$0,0`, `$…,…` and `$x` cases; `$…,…` kept only `/\.\d+/` and dropped the format type (so `$,.2f` and `$,.0f` printed scientific notation); a specifier d3 rejects fell back to `,`, and `$` with such a rest (`$abc`) threw | d3-format's specifier grammar re-implemented in the package, keeping `$0,0` and passing the full specifier after `$` to d3-format: `$,.2f`, `$,.0f`, `$,d`, etc. honour their format type, sign, alignment and width. Any `$` specifier whose rest d3 rejects (`$abc`, `$0,0.00`, `$#,##0`) falls back to `,` | D409, D900 |
 | A `treemap` config value of the wrong type or a negative length (`padding: -5`, `nodeWidth: "wide"`) was used as it was | A number, or a numeric string as its number, of 0 or more; anything else draws with the default and one `TREEMAP_CONFIG_INVALID` warning per key. `nodeWidth`/`nodeHeight` of 0 still draws v12's 960 × 500 canvas, and an empty `valueFormat` is `,` | D226 |
 | The `treemap` section's `borderWidth`, `valueFontSize` and `labelFontSize` had defaults and were never read | Accepted and ignored, with no warning ([Config](#config)) | |
 | `themeVariables.treemap.*`: of the twelve keys v12's styles read, only `titleColor` and `titleFontSize` took effect (the section and leaf rules never matched, the label and value rules lost to inline attributes) | `titleColor` and `titleFontSize` set `treemapTitleColor` and `treemapTitleFontSize` (also flat; the flat name wins when both are set). `sectionStrokeColor`, `sectionStrokeWidth`, `sectionFillColor`, `leafStrokeColor`, `leafStrokeWidth`, `leafFillColor`, `labelColor`, `labelFontSize`, `valueColor` and `valueFontSize` are accepted and change nothing, as in v12 | D407, D335, D540 |
@@ -2523,23 +2661,59 @@ author's `cScalePeer<n>` is drawn as given, as in v12). v13 derives each peer fr
 slot by one rule, the theme's `dark` trait: `lighten(cScale<i>, 10)` in a dark theme or under
 `darkMode`, `darken(cScale<i>, 10)` otherwise, and the same rule over an author's `cScale<n>`.
 With each theme's own slots, that is what v12 drew in `base`, `neutral`, `neo`, `redux`,
-`redux-color` and `dark`; v12 used another step in `default` (15 points) and `forest` (25), the
+`redux-color` and `classic-dark`; v12 used another step in `classic` (15 points) and `forest` (25), the
 light branch in the three dark redux and neo themes, and another rule for an author's `cScale<n>`
 in `redux`, `base` and `neo`. `treemapTitleFontSize` is 14 px, as v12's `.treemapTitle`, and
 `treemapTitleColor` follows core's `titleColor`, which differs from v12's in `base`, `redux` and
 `redux-color`. What changed (`packages/conformance/src/treemap/theme.spec.ts` lists each one);
-only section outlines and the title change:
+in this table only section outlines and the title change (leaf labels are below):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
-| `default` | Peers from `darken(cScale<i>, 25)` (15 HSL points under the drawn slot, as `updateColors()` darkens the slot again), slots 1 and 2 from `darken(secondaryColor, 45)` and `darken(tertiaryColor, 40)` | The light rule: 10 points under every slot, so the outlines are a little lighter | D406, D541 |
+| `classic` | Peers from `darken(cScale<i>, 25)` (15 HSL points under the drawn slot, as `updateColors()` darkens the slot again), slots 1 and 2 from `darken(secondaryColor, 45)` and `darken(tertiaryColor, 40)` | The light rule: 10 points under every slot, so the outlines are a little lighter | D406, D541 |
 | `forest` | Peers from `darken(cScale<i>, 25)`, slots 1 and 2 from the secondary and tertiary colours | The light rule: 10 points under every slot | D406, D541 |
-| `default`, `forest` with `darkMode` | The same peers: v12 derived them in the theme's constructor, before `darkMode` was applied | The dark rule: 10 points over every slot, as in `base` and `neutral`, where v12 switched too | D406, D571 |
+| `classic`, `forest` with `darkMode` | The same peers: v12 derived them in the theme's constructor, before `darkMode` was applied | The dark rule: 10 points over every slot, as in `base` and `neutral`, where v12 switched too | D406, D571 |
 | `redux-dark` | The light branch (the theme sets no `darkMode`): peers 10 points under the slot, so on its black slots the same black | The dark rule: 10 points over every slot, so the outlines show on the dark fills | D406 |
 | `redux-dark-color` | The light branch: peers 10 points under the slot | The dark rule: 10 points over every slot | D406 |
 | `neo-dark` | The light branch: peers 10 points under the slot, so on its black slots the same black | The dark rule: 10 points over every slot | D406 |
 | `redux`, `base`, `neo` | An author's `cScale<n>` moved its peer by another rule: `redux` kept the theme's own peer, `base` and `neo` darkened the author's slot by 35 points | The theme's rule over the author's slot (10 points), as without the override | D406 |
 | `base` (with or without `darkMode`), `redux`, `redux-color` | The title in v12's `titleColor` (`rgb(8.5, 5.75, 0)` in `base`, `#000000` in the redux themes) | Core's `titleColor` (`#333333`, `#28253d`), which every type's titles take | D407, R-THEME-9 |
+
+### Treemap leaf labels
+
+A leaf's label and value take their ink from what the leaf is drawn on (D898). v12 drew them at
+`cScaleLabel` of the leaf's own name, while the leaf's fill is `cScale` of its parent's name, so
+the ink was chosen for another colour than the one it was drawn on.
+
+- A leaf directly under the root has no fill. Its ink is `treemapLeafLabelColor` (also
+  `themeVariables.treemap.leafLabelColor`; CSS `--mermaid-treemapLeafLabelColor`), which follows
+  `scaleLabelColor`.
+- A leaf inside a section is drawn on that section's colour: the section at 60% over the page,
+  then the leaf at 30%. Its ink is `cScaleLeafLabel<n>`, `n` being the section's `cScale` slot:
+  `scaleLabelColor` where that reaches 4.5:1 on the fill, else black or white.
+
+Both reach 4.5:1 in every theme, with and without `darkMode`
+(`packages/conformance/src/treemap/leaf-ink.spec.ts`). Sections do not change.
+
+| Themes | v12 | v13 |
+| --- | --- | --- |
+| `classic` | Leaves whose name took slot 0 or 3: white, 1.05:1 on the palest leaf and invisible on a leaf directly under the root | `#000000` |
+| `neutral` | Leaves whose name took slot 0 or 2: `#f4f4f4`, 1.03:1 on the palest leaf | `#333333`, and `#000000` on the darker greys |
+| `redux-dark`, `neo-dark` | `#e0dfdf`, or black from slot 8, 1.09:1 at worst | `#e0dfdf`, and `#000000` on the light fills |
+| `redux-dark-color` | Each slot's near-black ink, 1.51:1 on a leaf directly under the root | `#000000` inside a section, `#e0dfdf` under the root |
+| `base`, `classic-dark`, `forest`, `neo`, `redux`, `redux-color` | `scaleLabelColor` in every slot | The same colour. With `darkMode`, `base`, `neo` and `redux` take black or white on some fills |
+
+What to change:
+
+- **`themeVariables.cScaleLabel<n>` no longer colours a leaf's text.** It still colours a
+  section's. Set `treemapLeafLabelColor` for all leaves, `cScaleLeafLabel<n>` for the leaves on
+  one fill, or a `classDef` with `color` for some.
+- Your `treemapLeafLabelColor` is drawn as written on every leaf. Your `scaleLabelColor` reaches
+  a leaf where it has 4.5:1 on that leaf's fill.
+- The contrast holds for each theme's own colours, one section deep. In a section inside another
+  section the outer colour shows through, and the text can fall below 4.5:1. With your own
+  `background` or `cScale<n>`, check the leaf text too. Set `treemapLeafLabelColor` or a
+  `classDef` if it needs another ink.
 
 ## Treemap SVG structure
 
@@ -2598,14 +2772,14 @@ v12 read `themeVariables.cynefin` (`complexBg` … `arrowWidth`). v13 keeps that
 adds a flat name for each key (`cynefinComplexBg` … `cynefinArrowWidth`, CSS
 `--mermaid-cynefinComplexBg`, …); the flat name wins when both are set (D335, D540). An author's
 value wins in every theme, as in v12, and `boundaryWidth: 0` stays 0. The lengths (16, 12, 2, 4,
-2) and the colours in `default`, `neutral`, `base` and `dark` are v12's. What changed
+2) and the colours in `classic`, `neutral`, `base` and `classic-dark` are v12's. What changed
 (`packages/conformance/src/cynefin/theme.spec.ts` lists each one):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
 | `neo`, `redux`, `redux-color` | No cynefin block: `default`'s literals, so boundaries and arrows `#333333`, text `#333`, labels `#131300`, whatever the theme's own colours, and a `lineColor` override changed nothing | Boundaries and arrows in the theme's `lineColor`, text in its `textColor`, labels in its `primaryTextColor` (`#000000`, `#333333`/`#28253d`, `#333333`/`#28253d`); a `lineColor` override moves them | D333(b), R-THEME-11 |
-| `neo-dark`, `redux-dark`, `redux-dark-color` | `default`'s light literals: pale backgrounds (`#E8F5E9` …), cliff `#8B0000`, dark inks on a dark page | `dark`'s entry: backgrounds `#1B5E20` `#0D47A1` `#BF360C` `#F57F17` `#4A148C`, cliff `#FF6B6B`, and the theme's own line, text and label colours (`#cccccc`, `#cccccc`, `#e0dfdf`) | D333(b), R-THEME-11 |
-| `forest` | Its own backgrounds `#C8E6C9` `#DCEDC8` `#FFE0B2` `#FFF9C4` `#D7CCC8` and cliff `#8B4513` | `default`'s backgrounds and cliff `#8B0000` (forest's own lines and inks are kept). Set `themeVariables.cynefin` to draw v12 forest's | D541 |
+| `neo-dark`, `redux-dark`, `redux-dark-color` | `default`'s light literals: pale backgrounds (`#E8F5E9` …), cliff `#8B0000`, dark inks on a dark page | `classic-dark`'s entry: backgrounds `#1B5E20` `#0D47A1` `#BF360C` `#F57F17` `#4A148C`, cliff `#FF6B6B`, and the theme's own line, text and label colours (`#cccccc`, `#cccccc`, `#e0dfdf`) | D333(b), R-THEME-11 |
+| `forest` | Its own backgrounds `#C8E6C9` `#DCEDC8` `#FFE0B2` `#FFF9C4` `#D7CCC8` and cliff `#8B4513` | `classic`'s backgrounds and cliff `#8B0000` (forest's own lines and inks are kept). Set `themeVariables.cynefin` to draw v12 forest's | D541 |
 
 ## Sankey
 
@@ -2707,7 +2881,7 @@ v12 read `themeVariables.wardley` (`backgroundColor` … `annotationFill`) and t
 `wardleyEvolutionColor`, and only the five classic themes set them. v13 keeps the nested object
 and adds a flat name for each key (`wardleyBackgroundColor` … `wardleyAnnotationFill`, CSS
 `--mermaid-wardleyAxisColor`, …); the flat name wins when both are set (D335, D540). The colours
-in `default`, `forest`, `base` and `dark`, and in `neutral` but its grid, are v12's. What changed
+in `classic`, `forest`, `base` and `classic-dark`, and in `neutral` but its grid, are v12's. What changed
 (`packages/conformance/src/wardley/theme.spec.ts` lists each one):
 
 | Themes | v12 | v13 | Why |
@@ -2720,9 +2894,9 @@ in `default`, `forest`, `base` and `dark`, and in `neutral` but its grid, are v1
 | `neo-dark` | No `wardley` block: as `redux-dark` | As `redux-dark`, with fills `#2a2020` | D333(b), D426 |
 | `neutral` | The grid in the theme's `gridColor`, `hsl(0, 0%, 90%)` | The grid in `lightgrey`, as in the other themes (`wardleyGridColor` is a literal, gantt's) | #430 |
 | `base` | Anchor labels and stage dividers `#000`, annotation markers and box white | Anchor labels `#333333`, dividers `#0b0b0b` (the axis colours), markers and box `#f4f4f4` (`wardleyAnnotationFill`, the background) | D426 |
-| `dark` | Anchor labels and stage dividers `#000` on the `#333` page, annotation markers and box white | Anchor labels `#e0dfdf`, dividers `lightgrey`, markers and box `#1f2020` (`mainBkg`) | D426 |
+| `classic-dark` | Anchor labels and stage dividers `#000` on the `#333` page, annotation markers and box white | Anchor labels `#e0dfdf`, dividers `lightgrey`, markers and box `#1f2020` (`mainBkg`) | D426 |
 | `base` with `darkMode: true` | Labels and annotation text `#eeeeee` | The theme's `primaryTextColor`, `#333333` (core keeps text colours under `darkMode`) | D571 |
-| `default` with an author `wardleyEvolutionColor` | Ignored: `default` built its `wardley` block before the author's values were applied | The trends follow it, as in the other themes. An author `background`, `lineColor` or `primaryTextColor` is still ignored in `default`, as in v12 (D656) | R-THEME-4, D656 |
+| `classic` with an author `wardleyEvolutionColor` | Ignored: v12's `default` built its `wardley` block before the author's values were applied | The trends follow it, as in the other themes. An author `background`, `lineColor` or `primaryTextColor` is still ignored in `classic`, as in v12 (D656) | R-THEME-4, D656 |
 
 ## Wardley SVG structure
 
@@ -2753,8 +2927,8 @@ wardley-node--<anchor|component|pipeline-component>` holding the strategy overla
 | Every label (title, stage names, component, anchor and pipeline names, link labels, notes, annotations, (de)accelerator names) drawn as written: `<b>`, `<br>` and the other tags as text, a written `\n` as text, a `\n` inside a quoted name or note as a space, ``"`**x**`"`` with its backticks and asterisks | The label rule of every diagram type: the tags (`<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<br>` and their aliases) draw; a written `\n` breaks the line, in a quoted string too; a double-quoted markdown string (``"`**x**`"``) is markdown. Plain `**x**`, a single-quoted ``'`x`'``, bare backticks (in a title or link label) and a code span are drawn as written. The labels move and the annotations box grows to fit the lines. `markdownAlwaysOn: true` (global or in `wardley-beta`) draws every label as markdown, quoted or not; tags and `\n` read the same. In the default mode a plain label with an emphasis pair (`**b**`, `_i_`) gives one `MARKDOWN_NOT_READ` warning per render. A name stays its own identifier as written; only the drawn label is read by the rule | One label rule for every type (D710, #1368, #1404) |
 | A literal `&amp;` in a label as written | Entities decode in every label (`&amp;` draws `&`); a `#name;` code still draws its character and is never read as markup (`#lt;b#gt;` draws `<b>`, `#92;n` draws `\n`) | The label rule (#1368) |
 | `#name;` codes: v12 wrote `&name;` into its SVG, which a browser draws from the full HTML table (`#alpha;` as α) | `#name;` codes outside core's entity table draw as written (`#alpha;`, D561); core's names (`#amp;`, `#nbsp;`, `#hellip;`, `#hearts;`, … about 50) and every numeric code (`#945;`) still draw their character. Write a numeric code for any other | Core's table (R-PERF-8); parity lists it (`entities-outside-core`) |
-| Anchor labels and stage dividers `#000` in every theme, black on `dark`'s `#333` | Anchor labels in `wardleyAxisTextColor`, stage dividers in `wardleyAxisColor`, as the other labels and the axes: near v12's black in the light themes (labels / dividers `#131300` / `#333333` in `default`, `#333` / `#0b0b0b` in `base`, `#321b67` / `#000000` in `forest`, `#111111` / `#666` in `neutral`), readable in `dark` (`#e0dfdf` / `lightgrey`) | D426 |
-| Annotation markers and box filled `white`, stroked `axisColor`, their text `axisTextColor`; `annotationStroke`, `annotationTextColor` and `annotationFill` read and never used | The three annotation variables colour them: the same in `default`, `forest` and `neutral`; `#f4f4f4` in `base`; in `dark` filled `mainBkg` (`#1f2020`) | D426 |
+| Anchor labels and stage dividers `#000` in every theme, black on `dark`'s `#333` | Anchor labels in `wardleyAxisTextColor`, stage dividers in `wardleyAxisColor`, as the other labels and the axes: near v12's black in the light themes (labels / dividers `#131300` / `#333333` in `classic`, `#333` / `#0b0b0b` in `base`, `#321b67` / `#000000` in `forest`, `#111111` / `#666` in `neutral`), readable in `classic-dark` (`#e0dfdf` / `lightgrey`) | D426 |
+| Annotation markers and box filled `white`, stroked `axisColor`, their text `axisTextColor`; `annotationStroke`, `annotationTextColor` and `annotationFill` read and never used | The three annotation variables colour them: the same in `classic`, `forest` and `neutral`; `#f4f4f4` in `base`; in `classic-dark` filled `mainBkg` (`#1f2020`) | D426 |
 | Strategy overlays (`#666`, `#ccc`, `#eee` with a `#000` stroke), market circles and (de)accelerators (`white`) | Kept as v12's literals in every theme | D426 |
 | `themeVariables.wardley.*` (nested only) and the flat `wardleyEvolutionColor` | Each key is also the flat variable `wardley<Key>` (`wardleyAxisColor`, … `wardleyAnnotationFill`); the nested key still works, the flat name wins when both are set, and `wardleyEvolutionColor` still feeds `wardleyEvolutionStroke` | D335, D540 |
 | `look: neo`, hand-drawn and the redux and neo themes: the classic drawing | The same shapes: wardley differs between families by colour only, with no gradient, shadow or hand-drawn outline | D227, D301 |
@@ -2790,6 +2964,7 @@ v12's chart builder to 0.01 px. What changes in config and drawing (spec #426):
 | An unclosed `accDescr {` ended in an empty description, silently | The same, with one `XYCHART_UNCLOSED_DESCRIPTION` warning | #508 |
 | `mermaid.parse()` accepted a chart with no plot (`xychart` alone); the render then failed with `No Plot to render, please provide a plot with some data` | Rejected at parse, with v12's message (`XYCHART_NO_PLOT`) | Choice, for the maintainer (#508) |
 | A bar whose value is below the range minimum drew with a negative height, one above the maximum past the plot | The bar is held inside the plot box, its end at the box edge | Choice, for the maintainer (#509) |
+| A line whose value is past either end of an axis range drew outside the plot (over the title or axes) | The line is clipped geometrically to the plot box (preserving slope at the boundary), off-plot point labels are omitted, and the canvas keeps its configured size | D935, #9283 |
 | The title, axis titles, categories, legend names and line point labels were set with d3 `.text()`: `<br>` and tags printed as written | Core's label layout: `<br>` breaks the line (a legend name of several lines takes as many rows), math and icons work, entities decode; tick numbers and data labels stay plain text. Point labels are author text like the others (a choice, #509; D385 names the rest) | D385 |
 | A quoted markdown string (`` "`**bold** text`" ``) in the title, an axis title, a category, a plot name or a point label was drawn as written, backticks and `**` included; a written `\n` was shown as written | Markdown, without its backticks, in every one of those label kinds: the parser marks the text (`XyChartModel.markdownStrings`; the text keeps its backticks, as v12's DB did). Any other text is plain: `**x**`, `_x_` and a code span are drawn as written, and a written `\n` breaks the line like `<br>`. A bare backtick outside quotes stays a lexical error, as in v12. A plain label with an emphasis pair gives one `MARKDOWN_NOT_READ` warning per render. `markdownAlwaysOn: true` (global or `xyChart.markdownAlwaysOn`) draws every one of those labels as markdown; a number (a numeric category) stays a value | #1368 |
 | Line point labels in the line's colour | The same (near-white on the redux and base palettes, as in v12) | D384 |
@@ -2861,7 +3036,7 @@ v12 drew with (D411): two- and three-set circles equal v12's. What changes (spec
 | A `text` or `style` naming an undeclared set or overlap was stored and silently not drawn | The same, with one `VENN_UNKNOWN_TARGET` warning | D417 |
 | A repeated `set` or `union` was kept as a second subset | The same drawing (the last size wins, each copy takes a slot), with one `VENN_DUPLICATE` warning | D417 |
 | A `venn` config value of the wrong type (`width: "wide"`, `padding: -4`) reached venn.js as it was | A number, or a numeric string, in the key's schema range; anything else lays out with the default, with no warning. A padding that leaves no room lays out at 0 | D417 |
-| `venn.theme` (default `redux-color`) chose venn's theme when no other layer set one | The same: honoured with v12's default, and a `theme` from `initialize()` or the diagram text wins over it, as in v12 | P2 |
+| `venn.theme` (default `redux-color`) chose venn's theme when no other layer set one | Honoured, with the default `default`, as every diagram's (D909); a `theme` from `initialize()` or the diagram text wins over it, as in v12 | P2, D909 |
 | `format: 'ascii'`: no text output | Throws `UnsupportedFormatError` | D320 |
 
 ## Venn SVG structure
@@ -2889,18 +3064,18 @@ order are kept: `text.venn-title`, then a group translated by the title height h
 
 Each set `i` takes the `i mod n`th of the `venn1`…`venn8` slots that are set, else
 `primaryColor`, as in v12, and an author's `venn<k>` wins in every theme. With a palette
-(`borderColorArray`, which `redux-color` and `redux-dark-color` carry, or an author's in any
-theme), an unset slot `k` takes the palette's entry `k − 1`, as those two themes filled theirs in
-v12. `redux`, `redux-dark`, `neo` and `neo-dark` set no slot, so every circle is `primaryColor`,
+(`borderColorArray`, which `default`, `dark`, `redux-color` and `redux-dark-color` carry, or an
+author's in any theme), an unset slot `k` takes the palette's entry `k − 1`, as the two redux
+colour themes filled theirs in v12. `redux`, `redux-dark`, `neo` and `neo-dark` set no slot, so every circle is `primaryColor`,
 as in v12. The title is `vennTitleTextColor` (v12's `titleColor || tertiaryTextColor`), overlap
 labels and text nodes `vennSetTextColor`. What changed
 (`packages/conformance/src/venn/theme.spec.ts` lists each one):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
-| `base`, `forest` | `venn3` darkened `tertiaryColor` by 30 | By 40, as `default`: one classic light formula, so the third set is 10 % darker than in v12. Set `venn3` to draw v12's | D415 |
-| `neutral` | The eight slots were its `cScale` greys (`#555`, `#F4F4F4`, …), which no override of a base colour moved | `default`'s formula on neutral's colours, so the slots follow an author's `primaryColor`, `secondaryColor` or `tertiaryColor`. Set `venn1`…`venn8` to draw v12's | D415 |
-| `default` | `venn3` `#b5ff20`, from the unrounded `tertiaryColor` | `#b9ff20`, from the hex | D333(a) |
+| `base`, `forest` | `venn3` darkened `tertiaryColor` by 30 | By 40, as `classic`: one classic light formula, so the third set is 10 % darker than in v12. Set `venn3` to draw v12's | D415 |
+| `neutral` | The eight slots were its `cScale` greys (`#555`, `#F4F4F4`, …), which no override of a base colour moved | `classic`'s formula on neutral's colours, so the slots follow an author's `primaryColor`, `secondaryColor` or `tertiaryColor`. Set `venn1`…`venn8` to draw v12's | D415 |
+| `classic` | `venn3` `#b5ff20`, from the unrounded `tertiaryColor` | `#b9ff20`, from the hex | D333(a) |
 | Every theme | A set label was the circle colour lightened or darkened by 30 in the browser | The same colour, computed when the diagram is drawn: a host's `--mermaid-venn<k>` override, or the dark half of `theme: 'auto'`, does not move it | Labels are a literal colour |
 
 Hand-drawn (`@mermaid-js/plugin-hand-drawn`): v12 sketched each circle at roughness 0.7 with a
@@ -2934,11 +3109,12 @@ no per-call options (D319, D302).
   `@{ algorithm: … }` is read but not applied, with one `ELK_ALGORITHM_IGNORED` warning (D174).
 - **Geometry and the neo default** (D152, D153): v12 defaulted `agentflow.look` to `neo`, so
   every theme drew neo's gradient and shadow on agentflow. `look` is removed (ignored, one
-  `LOOK_REMOVED` warning), and the geometry comes with the theme's family: under the default
-  `redux-color` (agentflow's default theme in v12 too) nothing changes, and the classic themes
-  (`default`, `dark`, `forest`, `neutral`, `base`) now draw classic geometry: no shadow, and no
-  gradient in the four that drew one (`dark`, `forest`, `neutral`, `base`). Use a redux or `neo`
-  theme to keep the neo look.
+  `LOOK_REMOVED` warning), and the geometry comes with the theme's family: under `redux-color`
+  (agentflow's default theme in v12) nothing changes, the default theme, `default`, carries the
+  same geometry (D909), and the classic themes (`classic`, `classic-dark`, `forest`, `neutral`,
+  `base`) now draw classic geometry: no shadow, and no gradient in the four that drew one
+  (`classic-dark`, `forest`, `neutral`, `base`). Use `default`, a redux or a `neo` theme to keep
+  the neo look.
 - **Diagnostics** (D461): v12's three diagnostics are reported at parse, with ranges and v12's
   messages: `SHAPE_REMOVED` and `SHAPE_UNSUPPORTED` at the bracket or `@{ … }` block, and
   `CONTAINMENT_VIOLATION` at the inner `flow` opener. `SHAPE_REMOVED` is a warning (v12 called
@@ -3042,7 +3218,7 @@ so selectors that use them keep working: `clusters`, `cluster`, `flow-cluster`, 
 | Flow: `<g class="cluster flow-cluster" id data-look data-color-id>` with `<rect rx="10" stroke="<flowContainerStroke>">` (the stylesheet overrode the stroke) and a `g.cluster-label` around a `<foreignObject>` | `<g class="cluster flow-cluster[ classes]" data-id data-ast[ data-color-id]>` with `<rect rx="10" fill="none" stroke-width="0.75">` and `<text class="cluster-label">` (`titleColor`), `flowchart.subGraphTitleMargin.top` below the frame's top | Text labels; the stroke is what v12 drew (below) |
 | Collapsed flow: `<g class="node" id data-color-id>` with `<rect class="basic label-container flow-collapsed">`, a `line.collapsed-separator` and three `circle.collapsed-indicator` | `<g class="node[ classes]" data-id data-ast="s:<id>"[ data-color-id]>` with `<rect class="flow-collapsed" rx="10">`, `<line class="collapsed-separator">` (0.75 px, dashed `3, 3`, `flowContainerStroke`), three `<circle class="collapsed-indicator">` (r 2.5, `nodeBorder`, opacity 0.5) and the title's `<text>` | It is drawn as a node with its flow's AST id; the paints are v12.2.0's computed ones |
 | Paints from the `<style>`: neo's `[data-look="neo"]` rules stroke vertices, cards and frames with `nodeBorder` (the gradient in themes that have one) and add the shadow; `.flow-cluster rect` leaves frames unfilled at 0.75 px | The same, as attributes: vertices and cards `mainBkg` / `nodeBorder` (`theme.outline`, the gradient where `useGradient` is on, D182) at `strokeWidth`, frames `nodeBorder` unfilled at 0.75 px, all with `dropShadow` where the theme has one; the refdoc's rule is plain `nodeBorder` under the gradient (D185) | D152, D182, D227 |
-| `agentflow.look` defaulted to `neo`, so every theme drew neo's gradient and shadow on agentflow, the classic five included | `look` is ignored (`LOOK_REMOVED`, D153); each theme draws as its family does: the classic themes (`default`, `dark`, `forest`, `neutral`, `base`) without the shadow, and `dark`, `forest`, `neutral` and `base` without the gradient | D152, D153, D227 |
+| `agentflow.look` defaulted to `neo`, so every theme drew neo's gradient and shadow on agentflow, the classic five included | `look` is ignored (`LOOK_REMOVED`, D153); each theme draws as its family does: the classic themes (`classic`, `classic-dark`, `forest`, `neutral`, `base`) without the shadow, and `classic-dark`, `forest`, `neutral` and `base` without the gradient | D152, D153, D227 |
 | Per-item colour: stylesheet rules under the theme names `redux-color` / `redux-dark-color` only, keyed on `[data-look].node.af-kind-<kind>` and `[data-color-id].cluster` | Attributes, on whenever the theme (or the author) carries a non-empty `borderColorArray`, never by theme name: each kind its fixed slot (tool 0, task 1, decision 2, input 3, refdoc 4, connector 5, action 6), each flow `7 + n mod (length − 7)` in declaration order, a collapsed flow its flow's; fill from `bkgColorArray` only when it is not empty; `data-color-id="color-<slot>"` on frames and cards. An author `style`/`classDef` still wins | D152, R-THEME-11 |
 | `themeVariables.flowContainerStroke` (every theme: `… \|\| secondaryBorderColor`), drawn only on the card's separator | `flowContainerStroke`, agentflow's own theme variable (`--mermaid-flowContainerStroke`), rule `secondaryBorderColor`; v13 derives `secondaryBorderColor` with core's rule, so the separator's grey differs slightly from v12's in the themes that derive it | D331 |
 | Title: `insertTitle` appended `<text class="agentflowTitleText">` (18 px, `textColor`) at `y = -titleTopMargin`, centred on the drawing; `setupViewPortForSVG` fitted the `viewBox` around everything | `<text class="agentflowTitleText" font-size="18">` (`textColor`), its baseline `agentflow.titleTopMargin` above the layout's box, centred on it; the `viewBox` starts at a negative `y` (and `x`, for a title wider than the drawing) to hold it with `diagramPadding`. Without a title the `viewBox` is `0 0 w h` | D218, D224 |
@@ -3057,7 +3233,7 @@ why (spec #525). The layout itself is `compass` (D326).
 
 | v12 | v13 | Why |
 | --- | --- | --- |
-| Only `architecture-beta` started an architecture diagram; bare `architecture` was detected as architecture and then failed to parse | Both `architecture` and `architecture-beta` start an architecture diagram, producing the same model and byte-identical SVG; `architecture` is now a reserved keyword (longer names such as `architectures` remain valid ids, and invalid headers such as `architecture-beta2` remain rejected) | D812, #1213 |
+| Only `architecture-beta` started an architecture diagram; bare `architecture` was detected as architecture and then failed to parse | Both `architecture` and `architecture-beta` start an architecture diagram, producing the same model and byte-identical SVG; `architecture` is the header only as the first word of the diagram: after it, it is still an id, as in v12 (`group architecture(cloud)[Architecture]`), and invalid headers such as `architecture-beta2` remain rejected | D812, D902, #1213, #1696 |
 | `layout` never reached architecture: whatever it said (`dagre` by default, or set site-wide with `initialize`), the diagram was laid out by its own cytoscape + fcose layout from the sides each edge names | `compass` by default (D326). `layout` names the engine, from any config layer (`initialize`, front matter, directives, `architecture.layout`), so a site-wide `layout: 'dagre'` now reaches architecture: `layered` and `dagre` rank services down the flow, and an edge's sides only set where its line attaches, so `a:R --> L:b` puts `b` under `a`. Each line is drawn at right angles, apart from the lines drawn before it, and the lines on one side of a node attach apart (D718). They also ignore `{group}` edge ends and `align`. One `ARCHITECTURE_PLACEMENT_IGNORED` warning names what the diagram uses that they ignore. Set `architecture.layout: compass` to keep v12's placement from the sides under a site-wide `dagre`. `compass` and an installed `elk.*` (its ports on the named sides) warn nothing | D560, D327, D718 |
 | The seven built-in icons (`database`, `server`, `disk`, `internet`, `cloud`, `blank`, `unknown`) were an icon pack, `mermaid-architecture`, registered globally when the diagram loaded | The package draws them itself, in v12's look (80 × 80 `#087ebf` squares with white strokes, scaled to `architecture.iconSize`), the same in every theme, with no extension | D505, D152 |
 | An icon name that resolved nowhere drew a blue square with a white `?` and logged an error | The same `?` square, and one `ICON_NOT_RENDERED` warning per render naming each such icon once | D505, D291 |
@@ -3076,7 +3252,7 @@ why (spec #525). The layout itself is `compass` (D326).
 | `base` drew edges and arrowheads `#777` and group borders `#000`, literals no other theme had, which no override moved | `base` takes the rule every other theme follows: edges in `lineColor`, borders in v12's group border (below). So in `base` an author's `lineColor` or `background` moves the edges, and `primaryColor` or `darkMode` the group borders | D541 |
 | Group borders (`archGroupBorderColor`) took the theme's `primaryBorderColor` as each theme's constructor first set it, before the theme recomputed it, so an author's `primaryColor` or `primaryBorderColor` never reached them | The same colour in every theme but `base` (the D332 input `calloutBorder`), and an author's `primaryBorderColor` now recolours them | D541, D332 |
 | Overriding `archEdgeColor` alone left arrowheads (`archEdgeArrowColor`) at the theme's line colour | `archEdgeArrowColor` defaults to `archEdgeColor`, so overriding `archEdgeColor` alone recolours arrowheads to match; an explicit `archEdgeArrowColor` still wins, and built-in themes without overrides keep the same colours | D813, #1206 |
-| `createText` read Markdown in every service, group and edge label: `**x**` drew bold and `*x*` italic without backticks, and a label wholly in backticks was not told apart from any other | The label rule of every type. A quoted markdown string (`` "`**bold** *italic*`" ``) is drawn as Markdown without its quotes and backticks, in a service, group or edge label and in a text icon. Any other label is plain: `<br>` and a written `\n` break the line, `<b>`/`<strong>`, `<i>`/`<em>`, `<u>`/`<ins>`, `<s>`/`<strike>`/`<del>`, `<sub>` and `<sup>` draw their formatting without the tags, and character references are decoded, but `**x**`, `*x*`, `_x_`, a code span, bare backticks (`` `**x**` ``) and a leading `- ` or `# ` stay as written, with one `MARKDOWN_NOT_READ` warning per render. v12 dropped a label holding a code span; v13 draws it. `markdownAlwaysOn: true` (global or `architecture.markdownAlwaysOn`) draws every label as markdown. To keep v12's bold or italic, write the label as `` "`…`" ``, use `<b>`/`<i>`, or set `markdownAlwaysOn` | D710, #1368, #1407 |
+| `createText` read Markdown in every service, group and edge label: `**x**` drew bold and `*x*` italic without backticks, and a label wholly in backticks was not told apart from any other | `architecture.markdownAlwaysOn` defaults to `true` (D927), so every service, group, edge and text-icon label is read as Markdown out of the box with no warning: `**x**` and `*x*` draw as emphasis, code spans draw as inline code (v12 dropped a label holding a code span), a leading `- ` starts a list item, `<br>` and a written `\n` break the line, supported HTML tags draw and character references decode. A quoted markdown string (`` "`**bold** *italic*`" ``) is still unwrapped. Set `markdownAlwaysOn: false` (global or `architecture.markdownAlwaysOn`) to read Markdown only in quoted markdown strings, with one `MARKDOWN_NOT_READ` warning on plain emphasis | D710, D927, #1368, #1407 |
 | v12 drew no line hops in architecture diagrams | `lineHops: true` (or `'arc'`, `'gap'`): where two edges cross, the straight run that gives way draws a 6px hop (`gap`: a break), through core's shared edge-path step. The edges stay plain under `look: handDrawn`. The shared key defaults to `false` (D689), so crossings hop only where a document turns hops on | D537, #655 |
 
 ## Architecture SVG structure
@@ -3219,6 +3395,7 @@ D455). What changes (spec #522):
 | --- | --- | --- |
 | The detector matched `C4Context` where the diagram starts but `C4Container`, `C4Component`, `C4Dynamic` and `C4Deployment` anywhere in the text, so a flowchart or sequence diagram that named one was taken for C4 and failed | All five headers only where the diagram starts, as a whole word (`/^\s*C4(Context\|Container\|Component\|Dynamic\|Deployment)\b/`), still fifth in v12's detector order | D451 |
 | An unquoted argument ran on past `)` and across the line end; a trailing `%%` comment took its line break, joining the next statement to it; a lone `title` took the next line as the title | An unquoted argument stops at `)` and at the line end; a comment keeps its line break; a lone `title` is an empty title | D452 |
+| An empty `%%` comment line before the header was skipped with the line breaks after it, but a line of only blanks after it was a syntax error (`%%`, a blank line of spaces, then `C4Context`) | Every line break an empty `%%` comment leaves before the header is skipped, so that source draws too | mermaid-js/mermaid-v13#1697, from D452 |
 | A person was a 13 px head in a 26 px row over a box as tall as its text, so a one-line person was a small head on a flat box | A head over a body in c4model.com's proportions: head radius 0.23 × the width (16 to 80), the body at least 0.6 × the width tall, the text centred below the head. The text output (`format: 'ascii'`) still draws a person as a box with a head row | #683, as v12's fix mermaid-js/mermaid#8322 |
 | The top-level `wrap: false` did not stop element text from wrapping (only `c4.wrap: false` did), so an element stayed 216 px wide | The top-level `wrap`, when set, wins over `c4.wrap` for every text: `false` keeps element text on one line, `true` wraps it and relation labels and boundary headers too | #683, as v12's fix mermaid-js/mermaid#8342 |
 | A `#` in a `title` or `accDescription` (`title Order #42`) was a syntax error: the text stopped at the `#` | A `#` is text; `;` and the line end still end the line's text | #683, as v12's fix mermaid-js/mermaid#8039 |
@@ -3265,7 +3442,7 @@ new, as v12 wrote no classes there: the title `text.c4-title`; `g.c4-boundaries`
 | Arrowheads in the page's text colour (the marker took the root's `fill`), whatever `$lineColor` said, the tip 1 px past the outline (`refX 9` of a 10 px head) | The same colour (`textColor`), the tip on the outline | v12; the line stops at the outline |
 | Element ids `<render id>-<alias>` | No ids: `data-id` (the alias) and `data-ast` on each element's `g.node` and each boundary's `g`; a relation's `path` carries `data-ast` and `data-id` (`<from>-><to>`); text carries `data-id` only | R-ARCH-6, R-PARSE-8, D458, pitfall 12 |
 | Boundaries drawn after their contents, so a boundary's `$bgColor` painted over its shapes | Boundaries first (parents before children), then elements, then relations | Spec #522 |
-| The first relation a `<line>`, the others a quadratic curve through a fixed control point; labels to the right of the midpoint by half their width, no background | Each relation one `path` along the routed line (straight, bent round shapes, or a self-loop), its label and italic `[techn]` placed along the line where they cover least; where the line has no room (a label wider than the gap between neighbours), beside it, a label's depth further out at each step, never over its own arrowheads, an element or a boundary header | D455 |
+| The first relation a `<line>`, the others a quadratic curve through a fixed control point; labels to the right of the midpoint by half their width, no background | Each relation one `path` along the routed line (straight, bent round shapes, a self-loop, and moved or bent past a boundary's header text where there is room), its label and italic `[techn]` placed along the line where they cover least; where the line has no room (a label wider than the gap between neighbours), beside it, a label's depth further out at each step, never over its own arrowheads, an element or a boundary header | D455, D918 |
 | Relation labels had no background: they sat beside the curve | The label and `[techn]` are one tag, as every edge label: a `g.edgeLabel` with a rounded box (`rx` 6) bordered 1 px solid in the relation's line colour (`$lineColor` or a c4-beta `stroke` when set, never its dashes), filled with `c4EdgeLabelBackground` (the shared `edgeLabelBackground`, the page's `background` unless set) and inked with `c4EdgeLabelColor` (`textColor` where it reads on the tag, else black or white; a `$textColor` or c4-beta `color` as written; `c4RelationColor` no longer colours the label text, only the lines), with 8 px of room each side and 4 px above and below, which the layout reserves, so labels sit a little further out. The classes `rect.c4-rel-label-box`, `text.c4-rel-label` and `text.c4-rel-techn` are gone: select `g.c4-relation g.edgeLabel` and its `text` instead | D455, D626–D629, D713–D715 |
 | A relation's `descr` was never drawn | The relation group's SVG `<title>` | D455 |
 | The title a `<text>` at `x = boxWidth/2 − 4·diagramMarginX`, in a row above the diagram reached by a negative-y viewBox | `text.c4-title` centred over the diagram in a 60 px row at the top of a `0 0 width height` viewBox | D224 |
@@ -3274,6 +3451,7 @@ new, as v12 wrote no classes there: the title `text.c4-title`; `g.c4-boundaries`
 | A boundary's `$fontColor` was set and never drawn (its text was always `#444444`) | `$fontColor` is still ignored, and its text is `c4BoundaryColor` (`#444444` in light themes, `nodeBorder` under a dark theme or `darkMode`) unless an explicit `$bgColor` fill makes `c4BoundaryColor` fall below 4.5:1 contrast, in which case the header picks whichever of the theme's `background` and `textColor` reads better on that fill (compositing translucent fills over the page) | v12, D456, D853 |
 | Relations and boundaries `#444444` literals, the title the page's text colour, in every theme: dark on dark in the dark themes | Theme variables `c4RelationColor`, `c4BoundaryColor`, `c4TitleColor`. Relations take the page's `textColor` in every theme, so they are no longer `#444444` (`#333333` in default, base and neo, `#000000` in forest and neutral, `#28253d` in redux and redux-color, `#cccccc` in the dark themes). The dark rule `c4RelationColor: lineColor` (under a dark theme or `darkMode`) is gone, so a dark theme's relations follow `textColor`, not `lineColor`. `c4RelationColor` colours the relation lines only: the label text is `c4EdgeLabelColor`. Boundaries keep v12's `#444444` in light themes and take `nodeBorder` under a dark theme or `darkMode`, switching their header to `background` or `textColor` when an explicit `$bgColor` fill falls below 4.5:1 contrast | D456, D333(b), D714, D853 |
 | `look: neo`: the cylinder, the queue and `fr-rect` padded with v12 neo's 24, 12 and 28 × 12 | Read from the theme's `cylinderPadding*` (the queue half of it) and `subroutinePadding*`: neo's values in the redux and neo themes, `2 · c4ShapePadding` in the classic ones. No gradient or shadow in any family, as v12 | D152, D227 |
+| The element colours (`c4.person_bg_color`, `c4.container_border_color` and the other 38 colour keys) were config defaults, the same blues in every theme, so a C4 diagram ignored the theme | Theme variables, `c4<Kind>BgColor` and `c4<Kind>BorderColor` for the nine element groups, with `c4ElementTextColor` and `c4ElementAltTextColor`. Every v12 theme draws v12's blues and greys. The new `default` and `dark` draw the theme's node colours, and grey for an external element, each of the four groups in its own nuance of that fill, the person the darkest. A colour set in `c4` config still wins; the resolved `c4` section holds a colour key only when an author set it | D909 |
 | Text by `<text>` per line with `dominant-baseline: middle` and CSS font sizes (`0.75em` type line, `0.82em` description) | Core's label layout: `text`/`tspan` placed by their measured boxes, each in the font it was measured in (`font-size` in px, `font-family` where a `c4.<kind>FontFamily` sets one) | Pitfall 16 |
 | The `viewBox` from the packer's bounds, which depended on `screen.availWidth` | The layout's canvas: everything drawn, the config margins round it and the title row | D224, D454 |
 | Hand-drawn: elements sketched by roughjs | Elements through the outline hook (`node`, and `divider` for the cylinder's and the queue's rim and `fr-rect`'s frame lines); boundaries and relation lines plain, as v12; a relation label's border sketched (`label`), as every edge label's | D301, D302, D630 |
@@ -3314,7 +3492,7 @@ Event modeling reads its own 14 flat theme variables, v12's names (`emUiFill`, `
 `emSwimlaneBackgroundStroke`, `emRelationStroke`, `emArrowhead`), and one new one, `emTextColor`
 (core's `textColor`), for box and lane text, which v12 left to the page's colour. Every light
 theme of every family draws v12 `default`'s values, relations in the theme's line colour
-(`canvasLineColor`: `lineColor`, which `default` and `dark` keep under an override, as v12 does,
+(`canvasLineColor`: `lineColor`, which `classic` and `classic-dark` keep under an override, as v12 does,
 D656), and arrowheads inheriting `emRelationStroke` (D814); the dark themes draw v12 `dark`'s.
 An author's value is drawn as given in every theme, as in v12; overriding `emRelationStroke`
 alone also recolours arrowheads unless `emArrowhead` is set explicitly (D814); the author's
@@ -3323,9 +3501,9 @@ alone also recolours arrowheads unless `emArrowhead` is set explicitly (D814); t
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
-| `neo-dark` | No `em*` variables: the renderer's light fallbacks (`default`'s pastels, `rgb(250,250,250)` lanes) and `#000` relations and arrowheads | `dark`'s values (`#2d2d2d` UI boxes, the darker kind colours, lanes 5% and 12% lighter than the background) and `lineColor` relations | D527, D333 |
-| `redux-dark` | The same light fallbacks and `#000` relations | `dark`'s values and `lineColor` | D527, D333 |
-| `redux-dark-color` | The same light fallbacks and `#000` relations | `dark`'s values and `lineColor` | D527, D333 |
+| `neo-dark` | No `em*` variables: the renderer's light fallbacks (`default`'s pastels, `rgb(250,250,250)` lanes) and `#000` relations and arrowheads | `classic-dark`'s values (`#2d2d2d` UI boxes, the darker kind colours, lanes 5% and 12% lighter than the background) and `lineColor` relations | D527, D333 |
+| `redux-dark` | The same light fallbacks and `#000` relations | `classic-dark`'s values and `lineColor` | D527, D333 |
+| `redux-dark-color` | The same light fallbacks and `#000` relations | `classic-dark`'s values and `lineColor` | D527, D333 |
 | Every theme | Box and lane text in the page's colour (black on a dark lane in `dark`) | `emTextColor`, core's `textColor` | D527 |
 | Every theme | Overriding `emRelationStroke` alone left arrowheads at the theme's `lineColor` | `emArrowhead` defaults to `emRelationStroke`; an explicit `emArrowhead` still wins | D814 |
 
@@ -3341,6 +3519,7 @@ relations) are kept.
 | `<defs>` with `<marker id="em-arrowhead-<id>">` and `marker-end` on every relation | No `<defs>`, `<marker>` or `marker-end`: each `path.em-relation` is followed by its own `<polygon>` head (v12's `0 0, 10 3.5, 0 7`, filled `emArrowhead`). The only ids are `<id>-title` and `<id>-desc`, from `accTitle` and `accDescr` | R-SEC-2, D133 |
 | Box text in a `foreignObject` holding XHTML `div`s and `span`s | SVG `<text>` and `<tspan>` through core label layout: the bold name centred, the data in mono, left-aligned, its indentation kept; data is text, never HTML | R-SEC-2, D523 |
 | Lane labels as HTML-less `<text>` at (30, `y + 30`) in the page's colour | `<text>` start-anchored at the same point, bold, filled `emTextColor` | D527 |
+| One look in every theme: a bold name, 3 px box corners | The same in every v12 theme. The new `default` and `dark` draw a box as a tint with an outline in its kind's colour, 8 px box corners, a name that is not bold and a small, quiet lane label. A name is measured in the weight it is drawn in, so a box can be narrower there | D909 |
 | Text at v12's 16 px | Text in `emTextColor` at the theme's `fontSize` | D527 |
 | A self relation drew a straight line through its box | A 4-point path under the box's bottom right corner, as is a relation under its row (one that skips boxes of its lane); every other relation is `M…L…`, as v12, ending at its head's tip | D521, D659 |
 | Relations were always straight lines, or right-angled routes under a row; no curve key | Unset, the same lines and heads, byte for byte. The new `eventmodeling.curve`, then the new top-level `curve`, draw every relation between frames with `flowchart.curve`'s names (`linear`, `step`, `rounded`, `basis`, …): the line stops at the head's base and the head follows the end of the drawn line. A relation from a frame to itself keeps its loop whatever the curve. An unknown name draws `rounded` with one `CURVE_UNKNOWN` warning. Event modeling has no text output | D733, D760 |
@@ -3393,7 +3572,7 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   outside every subgraph) has no label, `data-id="__swimlane_default__"` and the palette slot
   after every subgraph's, as in v12. A subgraph inside a lane is a plain subgraph box. The
   same lanes draw for any flowchart with `layout: swimlane` (D535).
-- **Lane colours.** In the colour themes (`redux-color`, `redux-dark-color`) each lane takes
+- **Lane colours.** In the colour themes (`default`, `dark`, `redux-color`, `redux-dark-color`) each lane takes
   flowchart's per-subgraph palette slot (`data-color-id`) on both halves, stroke and, where the
   theme has a background palette, fill: what v12's `[data-color-id]` lane rules drew, now as
   attributes. An author's `style` or `classDef` still wins. Lanes have no drop shadow (v12
@@ -3474,6 +3653,83 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
   `ASCII_DROPPED` warning (`feature: 'layout'`) and no `SWIMLANE_*` warning, as for any engine
   text output does not use (D179, D534); a flowchart with `layout: swimlane` draws the same.
 
+## Default font
+
+Every built-in theme except the four redux themes draws and measures text in one stack (D895):
+
+```css
+Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
+```
+
+| Theme | v12 font | v13 font |
+| --- | --- | --- |
+| `classic`, `classic-dark` (v12's `default` and `dark`), `base`, `forest`, `neutral` | `"trebuchet ms", verdana, arial, sans-serif` | The stack above |
+| `redux`, `redux-color`, `redux-dark`, `redux-dark-color` | `"Recursive Variable", arial, sans-serif` | `"Recursive Variable", Recursive,` then the stack above (D929) |
+| `neo`, `neo-dark` | `arial, sans-serif` | The stack above |
+
+The `fontFamily` config default is the same stack, without v12's trailing `;`. Font size and
+weight stay as each theme had them.
+
+**Why.** Arimo, Arial, Liberation Sans and Helvetica have the same advance widths, so one metric
+table sizes the boxes right whichever of them draws the text: Arial on macOS and Windows,
+Liberation Sans or Arimo on Linux. Trebuchet MS and Verdana have no open font with the same
+widths, so on a Linux server or in a container their text was sized for a font that was not
+there. Arimo comes first so
+that a page which loads it draws the same glyphs on every platform; a page that does not load
+it loses nothing. Mermaid ships no font file and emits no `@font-face`.
+
+Text in the classic themes is a little narrower than in Trebuchet MS, and boxes shrink to fit it. The
+sans table is read from Arimo; it equals v12's Arial widths except bold `µ` (D897).
+
+**The redux themes and Recursive.** The redux themes name Recursive first, as in v12 (D929).
+Mermaid does not load it: for their real look, the page loads the font, for example
+`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Recursive:wght@300..1000&display=swap">`.
+Without it they draw in Arimo or Arial, and the boxes fit. Where text is measured with tables
+(Node, `deterministic: true`), pass `mermaid/fonts/recursive.json` in `fontTables`, or the text
+is measured as Arimo and overflows its boxes where Recursive is loaded.
+
+**Getting the v12 font back.** Set `fontFamily` to the v12 value, in `initialize()` or in the
+diagram's front matter. It also sets `themeVariables.fontFamily`, which drawing and measuring
+use:
+
+```js
+mermaid.initialize({ fontFamily: '"trebuchet ms", verdana, arial, sans-serif' });
+```
+
+```yaml
+---
+config:
+  fontFamily: '"Recursive Variable", arial, sans-serif'
+---
+```
+
+A page can also set `--mermaid-fontFamily` on a parent element. With `run()` and `mount()` the
+SVG draws with it and is measured with it, because they read it from the element. `render()`
+does not read it: SVG from `render()` placed under such a parent draws in that font but was
+measured in the config's `fontFamily`, so set the same `fontFamily` in the config as above.
+
+Where a canvas is available (a browser, or a worker with `OffscreenCanvas`), text is measured in
+the font the browser draws, and nothing more is needed. Where none is (Node, a worker without
+one) and under `deterministic: true`, which also overrides a custom measurer, text is measured
+with metric tables. Core's built-in tables are the sans table (Arimo, Arial, Liberation Sans,
+Helvetica) and Courier New. Trebuchet MS and Verdana are no longer built in: pass their table in
+`fontTables` (D645), or they are measured as Arimo.
+
+```js
+import trebuchet from 'mermaid/fonts/trebuchet-ms.json' with { type: 'json' };
+import verdana from 'mermaid/fonts/verdana.json' with { type: 'json' };
+
+mermaid.initialize({
+  fontFamily: '"trebuchet ms", verdana, arial, sans-serif',
+  fontTables: [trebuchet, verdana],
+});
+```
+
+Recursive is measured as Arimo unless its ready-made table (`mermaid/fonts/recursive.json`) is passed
+in `fontTables` the same way. For loading Arimo, server-side rasterization packages, emoji and CJK
+rules, and generating custom tables with `mermaid font-table`, see the
+[Fonts guide](../../packages/docs/config/fonts.md).
+
 ## Ishikawa diagram
 
 The ishikawa parser accepts the v12 language (`ishikawa` and `ishikawa-beta`, any case; oracle
@@ -3550,10 +3806,21 @@ What it draws (spec #1519):
 
 ## The grid layout
 
-`layout: grid` works as in v12: placements, the `grid` config section and its defaults are
-v12's, the engine is built in, and nothing has to be installed or registered (D879). See
-[layout-grid.md](./layout-grid.md). The same nodes share a row and a column, in the same order,
-and groups hold the same members. Pixel positions and route shapes are v13's own.
+`layout: grid` moves out of `@mermaid-js/core` into its own optional layout package,
+`@mermaid-js/layout-grid` (spec mermaid-js/mermaid-v13#1704). Register it with
+`mermaid.registerLayoutLoaders(gridLayouts)`, or use `@mermaid-js/mermaid-max`, which registers it
+for you. Without it, `layout: grid` falls back to the diagram's default engine with one
+`GRID_NOT_INSTALLED` warning naming `@mermaid-js/layout-grid`, and `grid` config keys warn
+`CONFIG_UNKNOWN_KEY`.
+
+**For 13.0 beta users:** earlier 13.0 betas bundled `grid` inside `@mermaid-js/core` (subpath
+`@mermaid-js/core/layout/grid`, D879) and loaded it automatically from `mermaid`. That subpath is
+removed; install and register `@mermaid-js/layout-grid` (or switch to `@mermaid-js/mermaid-max`) to
+keep using `layout: grid`.
+
+Once `@mermaid-js/layout-grid` is registered, placements, the `grid` config section and its defaults
+are v12's. See [layout-grid.md](./layout-grid.md). The same nodes share a row and a column, in the
+same order, and groups hold the same members. Pixel positions and route shapes are v13's own.
 
 Each difference below is marked for review at the merge of the grid port into `mermaid-v13`.
 
@@ -3698,16 +3965,17 @@ v12's, apart from the two layout fixes of D514.
   spec strings and docs examples, and the grammar is in
   [syntax/requirement.md](./syntax/requirement.md). Every error is reported, not only the first,
   with a range at the token (R-PARSE-4).
-- **Label text** (#1368): markdown is read only in a markdown string. A name or an
-  `id:`, `text:`, `type:` or `docref:` value written `` "`**bold** _italic_`" `` is drawn
-  bold and italic, where v12 drew the backticks and the stars as written. Any other name or
-  value is plain text: v12's documented example (`requirement "__test_req__"`,
-  `text: "*italicized text* **bold text**"`, "Markdown Formatting" in v12's
-  requirementDiagram.md) now draws its underscores and stars, and the render gives one
-  `MARKDOWN_NOT_READ` warning. Write a markdown string, or set `markdownAlwaysOn: true`
-  (top level or `requirement.markdownAlwaysOn`), which draws every label as markdown: bold and
-  italic as in v12, and also a code span as inline code and a leading `- ` as a list item,
-  which v12 drew as written. Tags (`<b>`, `<br>`, `<sub>`, …) draw in every label.
+- **Label text** (#1368, D927): `requirement.markdownAlwaysOn` defaults to `true`, matching v12's
+  documented Markdown formatting (`requirement "__test_req__"`,
+  `text: "*italicized text* **bold text**"`) without needing backticks or warnings. Every name and
+  `id:`, `text:`, `type:` or `docref:` value is read as markdown: bold and italic as in v12, plus
+  inline code spans and (in names and continuation lines after `<br>` or `\n`) leading `- ` or
+  `* ` list items (which v12 drew as written; on the first line of `id:`, `text:`, `type:` or
+  `docref:`, the rendered `ID: ` / `Text: ` / `Type: ` / `Doc Ref: ` prefix keeps a leading `- `
+  literal). Quoted markdown strings (`` "`**bold** _italic_`" ``) are unwrapped. Tags (`<b>`,
+  `<br>`, `<sub>`, …) draw in every label. Set `markdownAlwaysOn: false` (top level or
+  `requirement.markdownAlwaysOn`) to read markdown only in quoted markdown strings, with one
+  `MARKDOWN_NOT_READ` warning on plain emphasis.
 - **Line breaks** (#1368): a written `\n` in a name or a value breaks the line, in both modes;
   v12 drew it as the two characters.
 - **Trailing blanks** (D431): blanks before a line end are dropped, so the five places where
@@ -3755,7 +4023,7 @@ v12's, apart from the two layout fixes of D514.
   line above, and a font whose half line passes the 20px padding no longer draws text above
   the box (its top is clamped). Body lines are left-aligned 10px in under every engine, where
   v12 with dagre centred them.
-- **Config.** The `requirement` section is honoured: `theme` (default `redux-color`, as v12),
+- **Config.** The `requirement` section is honoured: `theme` (default `default`, D909; v12's was `redux-color`),
   `layout` (no requirement default: the top-level `layout`, `layered`) and `useMaxWidth`. v12's
   renderer read `state.useMaxWidth`, `state.nodeSpacing`, `state.rankSpacing` and
   `state.titleTopMargin` instead (a v12 bug): v13 reads `requirement.useMaxWidth`, and the
@@ -3814,26 +4082,22 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
   `stroke:hsl(210, 60%, 40%)` and `font-family:Georgia, "Times New Roman", serif` keep the
   whole value. v12 split the statement at every comma, so the colour was lost and the font list
   kept only its first name, without a warning.
-- **Markdown only in a markdown string** (#1368): every state label (state text,
+- **`state.markdownAlwaysOn` defaults to `true`** (#1368, D927): every state label (state text,
   descriptions, the lines of a state with several descriptions, transition text, notes and
-  composite titles) reads markdown only in a markdown string (`` "`…`" ``), as in every type.
-  v12 read `**bold**` and `_italic_` in most of them without one; v13 draws those markers as
-  written and the render gives one `MARKDOWN_NOT_READ` warning. Write the label as
-  `` "`…`" ``, or set `markdownAlwaysOn: true` (globally or as `state.markdownAlwaysOn`) to
-  draw every label as markdown. A markdown string, which v12 drew with its backticks, now
-  draws as markdown in every label, `state "`…`" as X` and composite titles included. Bare
-  backticks (`` A --> B : `code` ``) and a code span in plain text are drawn as written. Tags
-  (`<b>`, `<br>`, …) draw in every label, as before.
+  composite titles) is read as markdown out of the box with no warning: bold, italic, inline code
+  (a code span draws in monospace without its backticks) and list items (a label that starts with
+  `- ` or `* `). v12 read `**bold**` and `_italic_` in simple states, single-line descriptions,
+  transitions and notes, drew list markers and code spans as written, and never read markdown in a
+  composite title or in the lines of a state with several descriptions. A quoted markdown string
+  (`` "`…`" ``) is unwrapped in both modes (except on row 2+ of a state with three or more
+  descriptions, where rows are joined before reading). Set `markdownAlwaysOn: false` (globally or
+  as `state.markdownAlwaysOn`) to read markdown only in quoted markdown strings, with one
+  `MARKDOWN_NOT_READ` warning on plain emphasis. Tags (`<b>`, `<br>`, …) draw in every label in
+  both modes.
 - **A written `\n` breaks the line** (#1368, #1330): in every state label, `\n` written as two
   characters breaks the line, as `<br>` does (`S1 --> S4: long line using \nshould work`). v12
   drew it as text everywhere but in a composite title and in the lines of a state with several
   descriptions.
-- **`markdownAlwaysOn: true` draws every label as markdown** (#1368): every state label, the
-  composite title included, is read as a markdown string is: bold, italic, inline code (a code
-  span draws in monospace without its backticks) and list items (a label that starts with
-  `- `, `* ` or `+ `). v12 drew list markers and code spans as written, and never read
-  markdown in a composite title or in the lines of a state with several descriptions. Tags
-  and a written `\n` draw as without the setting.
 - **A described state is not wrapped** (D731, #1214): the title and the description rows of a
   state with several description lines break only at a written `\n`, never at
   `state.wrappingWidth`, and the box grows to the longest line. This holds in cells too. v12 built
@@ -3843,18 +4107,18 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
   three sides, at every nesting level. v12 left about 8 to 12 px there. The concurrency regions
   of a composite start at that line, so their dividers run from it to the bottom border. Titled
   composites are 16 px taller than before; the title keeps its place in the strip.
-- **Transition curves** (D733, #1324, #1325): `state.curve` sets how transitions and note
-  connectors are drawn, then the top-level `curve`, then `curved`, today's look, so a diagram
-  that sets neither draws as before. `flowchart.curve` no longer changes state diagrams: v12's
+- **Transition curves** (D733, D892): `state.curve` sets how transitions and note
+  connectors are drawn, then the top-level `curve`, then `rounded`. Set `state.curve: basis` for the previous S-curves. `flowchart.curve` no longer changes state diagrams: v12's
   shared edge renderer fell back to it, v13 does not, so a v12 author who set it for state
   edges sets `state.curve` or `curve` instead. A self-transition stays `rounded`, and text
   output stays stepped. A name outside the list is drawn `rounded` and warns `CURVE_UNKNOWN`
   once per render.
 - **A transition written inside a composite that names the composite** (D555):
   `state Boot { Running; Boot --> Running }`, the reverse, and `Outer --> Inner` written inside
-  `Inner`. v12 filed the composite under itself (or under a state inside it) and then never
-  returned under the ELK layouts, or threw. v13 keeps the composite where it was declared and
-  draws the transition, with every layout.
+  `Inner`. Up to 12.4.0, v12 filed the composite under itself (or under a state inside it) and
+  then never returned under the ELK layouts, or threw. v13 keeps the composite where it was
+  declared and draws the transition, with every layout, as v12 does from 12.4.1 on
+  (mermaid-js/mermaid#8947).
 - **Limits** (R-SEC-5, D608): a state diagram may have up to `limits.maxNodes` states (10,000)
   and `limits.maxEdges` transitions (5,000). Start and end dots, forks, joins, choices and
   composite states count as states; concurrency regions and notes do not. Over either, render
@@ -3869,8 +4133,8 @@ label-container outer-path`, `divider`, `relationshipLine`, `edge-thickness-norm
   v12's `stateBkg` (defaulting to `mainBkg`), `transitionColor` (defaulting to `lineColor`) and
   `transitionLabelColor` (defaulting to `stateEdgeLabelColor`, keeping D713 contrast rules).
   Setting `themeVariables.lineColor` now recolours transition lines, their label tag borders and
-  arrowheads together in every theme including `default` and `dark` (v12 kept `#333333` /
-  `#d3d3d3` on transition lines under `lineColor` overrides in those two themes). Setting
+  arrowheads together in every theme including `classic` and `classic-dark` (v12 kept `#333333` /
+  `#d3d3d3` on transition lines under `lineColor` overrides in those two, its `default` and `dark`). Setting
   `transitionColor` overrides lines and label borders alone, and `arrowheadColor` still overrides
   arrowheads alone (D680).
 
@@ -3910,7 +4174,7 @@ of `#546e7a`; the description green and the highlight read on both and stay
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
-| `dark` | Black labels and connectors and `#546e7a` icons on the dark background | Labels in the theme's `textColor`, connectors in its `lineColor`, icons `#90a4ae` | D483 |
+| `classic-dark` | Black labels and connectors and `#546e7a` icons on the dark background | Labels in the theme's `textColor`, connectors in its `lineColor`, icons `#90a4ae` | D483 |
 | `redux-dark` | Black labels and connectors and `#546e7a` icons on the dark background | Labels in the theme's `textColor`, connectors in its `lineColor`, icons `#90a4ae` | D483 |
 | `redux-dark-color` | Black labels and connectors and `#546e7a` icons on the dark background | Labels in the theme's `textColor`, connectors in its `lineColor`, icons `#90a4ae` | D483 |
 | `neo-dark` | Black labels and connectors and `#546e7a` icons on the dark background | Labels in the theme's `textColor`, connectors in its `lineColor`, icons `#90a4ae` | D483 |
@@ -3955,11 +4219,11 @@ changes (spec #517):
 | A written `\n` in a markdown string stayed as written | It breaks the line, as in a plain label (where it already broke in v12) | #1368 |
 | Stereotypes, JSON cells, include and extend labels and the title were escaped (`&`, `<`, `>`) before drawing | The same: their markup is text | D225, R-SEC-2 |
 | A word wider than `wrappingWidth` stayed whole in its HTML label, and the shape grew to hold it | The same: it stays whole on a line of its own and the shape grows (earlier v13 builds split it between characters; the text output still does, to keep it in its box) | #649 |
-| Actor names in `actorTextColor` (the sequence diagram's variable) | `primaryTextColor`, as use case labels; differs in `default`, `dark`, `forest` and `neutral` ([Usecase theme colours](#usecase-theme-colours)) | D474 |
+| Actor names in `actorTextColor` (the sequence diagram's variable) | `primaryTextColor`, as use case labels; differs in `classic`, `classic-dark`, `forest` and `neutral` ([Usecase theme colours](#usecase-theme-colours)) | D474 |
 | The boundary greys `usecaseBoundaryBkg` / `usecaseBoundaryBorder` of `redux-color` (`#FAFAFC` / `#BDBCCC`) | `clusterBkg` / `clusterBorder`, never painted in the colour themes: each boundary takes its palette slot there, in v12 too ([Usecase theme colours](#usecase-theme-colours)) | D474, D541 |
 | A `usecase` length, font or `colorScheme` of the wrong type reached the renderer as it was (`wrappingWidth: "wide"`, `actorFontSize: -1`) | A length is a number or a numeric string, from the schema's minimum up to 10000; a weight one of the schema's; a family one the style check allows; `colorScheme` `role` or `rotate`. Anything else draws with the default and one `USECASE_CONFIG_IGNORED` warning per key | Pitfall 22 |
 | A styled `font-size` (`classDef`, `style`) in `vw`, `vh`, `0` or 10000px and up was drawn as given | Measured and drawn at the element's default size, with one `USECASE_STYLE_IGNORED` warning per value: the layout measures every label before drawing it | Pitfalls 16, 22 |
-| `usecase.theme` (default `redux-color`) chose the theme when no other layer set one | The same: honoured with v12's default; a `theme` from `initialize()` or the text wins over it, and `usecase.theme` over the top-level `theme` within a layer | P2 |
+| `usecase.theme` (default `redux-color`) chose the theme when no other layer set one | Honoured, with the default `default`, as every diagram's (D909); a `theme` from `initialize()` or the text wins over it, and `usecase.theme` over the top-level `theme` within a layer | P2 |
 | Relationship and note lines were always drawn as one fixed curve; no curve key | Unset, the same S-curves. The new `usecase.curve`, then the new top-level `curve`, set them with `flowchart.curve`'s names (`linear`, `step`, `rounded`, …), and the layout routes the lines to match; a line from a node to itself stays rounded, and text output keeps its right angles and warns `ASCII_DROPPED` (curve) once when a curve is set (D760). An unknown name draws `rounded` with one `CURVE_UNKNOWN` warning | D733, D760 |
 | No text output | `format: 'ascii'` draws the diagram as text ([ASCII output](ascii.md#usecase-diagrams)): actors as a figure, use cases as `( label )`, boundaries as frames | D320, D478 |
 
@@ -3987,7 +4251,7 @@ order are kept: `g.clusters` (each `g.usecase-system-boundary.system-boundary-<t
 | An icon actor drew Font Awesome's fallback glyph (`usecase-actor-icon-fallback`) for an unknown icon | The icons extension's glyph (D293) in the frame, else the frame alone with one `ICON_NOT_RENDERED` | D293, D299 |
 | `look: neo` (the `usecase.look` default) was never read by the renderer, which took the global `look` (`classic`): no shadow, no gradient | The same in every theme: usecase differs between families by colour only | D227, D153 |
 | Hand-drawn: roughjs sketched each shape, cell and frame (roughness 0.7, hachure, fill weight 1.5) and each line (roughness 0.3) | `@mermaid-js/plugin-hand-drawn` sketches each node shape (`node`), JSON cell (`part`), boundary frame and tab (`group`, fill weight 3), line (`edge`) and edge-label border (`label`, solid fill); markers, business marks and text stay plain | D301, D302, D630 |
-| Relationship label on a `.labelBkg` background (`edgeLabelBackground`, 2 px each side, square, no border) | A tag, the shared edge label: `g.edgeLabel` > a rounded `rect` (`rx` 6, no `labelBkg` class) with 8 px of room each side and 4 px above and below, filled opaque with `edgeLabelBackground` (the theme background unless set) and bordered 1 px solid in the line's colour (an author's `style` stroke, else include's or extend's colour, else `lineColor`), solid on dashed lines; then `text.relationship-label`. The layout reserves the same box (`labelPatch`). The fill is `usecaseEdgeLabelBackground` (default `edgeLabelBackground`) and the ink `usecaseEdgeLabelColor` (default `textColor` where it reads on the fill, else black or white), not `primaryTextColor`: the ink differs in `default` (`#333333`, was `#131300`), `dark`, `redux-dark`, `redux-dark-color` and `neo-dark` (`#cccccc`, was `#e0dfdf`), `forest` (`#000000`, was `#321b67`) and `neutral` (`#000000`, was `#111111`). An author's `primaryTextColor` no longer colours relationship labels (set `usecaseEdgeLabelColor`); an author's `style` colour on the edge still wins | D626, D627, D628, D629, D713, D715 |
+| Relationship label on a `.labelBkg` background (`edgeLabelBackground`, 2 px each side, square, no border) | A tag, the shared edge label: `g.edgeLabel` > a rounded `rect` (`rx` 6, no `labelBkg` class) with 8 px of room each side and 4 px above and below, filled opaque with `edgeLabelBackground` (the theme background unless set) and bordered 1 px solid in the line's colour (an author's `style` stroke, else include's or extend's colour, else `lineColor`), solid on dashed lines; then `text.relationship-label`. The layout reserves the same box (`labelPatch`). The fill is `usecaseEdgeLabelBackground` (default `edgeLabelBackground`) and the ink `usecaseEdgeLabelColor` (default `textColor` where it reads on the fill, else black or white), not `primaryTextColor`: the ink differs in `classic` (`#333333`, was `#131300`), `classic-dark`, `redux-dark`, `redux-dark-color` and `neo-dark` (`#cccccc`, was `#e0dfdf`), `forest` (`#000000`, was `#321b67`) and `neutral` (`#000000`, was `#111111`). An author's `primaryTextColor` no longer colours relationship labels (set `usecaseEdgeLabelColor`); an author's `style` colour on the edge still wins | D626, D627, D628, D629, D713, D715 |
 
 ### Usecase theme colours
 
@@ -4005,6 +4269,35 @@ JSON tables never do, and every counted element carries `data-color-id`. What ch
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
 | `redux-color` | `usecaseBoundaryBkg` `#FAFAFC` | `clusterBkg` (`#F9F9FB`). Never painted: each boundary takes its palette slot, in v12 too | D474, D541 |
-| `default`, `dark`, `forest`, `neutral` | Actor names in `actorTextColor` (`black`, `lightgrey`, `black`, `#333`) | `primaryTextColor`, as use case labels: `actorTextColor` is the sequence diagram's own variable | No shared input (D474) |
+| `classic`, `classic-dark`, `forest`, `neutral` | Actor names in `actorTextColor` (`black`, `lightgrey`, `black`, `#333`) | `primaryTextColor`, as use case labels: `actorTextColor` is the sequence diagram's own variable | No shared input (D474) |
 | `base` | Actor, use case and boundary borders from v12 base's border step | v13 base's border step (`actorBorder`, `nodeBorder`, `clusterBorder`), as every diagram in that theme | Core theme |
 | `neo-dark` | Boundary border `clusterBorder` derived with the light rules | Derived with the dark rules | D183 |
+
+## ZenUML
+
+In v12, ZenUML lived in a separate external package (`@mermaid-js/mermaid-zenuml`) that wrapped
+`@zenuml/core` and rendered Vue/HTML into the browser DOM; earlier v13 builds had no ZenUML
+package and rejected `zenuml` diagrams with `UNSUPPORTED_DIAGRAM`.
+
+In v13, ZenUML is a first-party, zero-dependency diagram package (`@mermaid-js/diagram-zenuml`),
+built into `mermaid` and loaded lazily on first use:
+
+- **Registration.** No `mermaid.registerExternalDiagrams([zenuml])` call is needed. `zenuml`
+  diagrams are detected by `/^\s*zenuml(?![\w-])/` and rendered out of the box.
+- **DOM-free SVG.** Output is pure, inert SVG written through `SvgWriter` (R-ARCH-1, R-SEC-2) — no
+  `@zenuml/core`, no Vue runtime, no `<foreignObject>` HTML and no browser DOM dependency. It runs
+  in Node, workers and browsers without a DOM; set `deterministic: true` to use font tables across
+  all environments for byte-identical output (by default browsers measure text with canvas while
+  Node uses font tables).
+- **Themes.** ZenUML follows all thirteen v13 themes (`default`, `dark`, `redux-color`, `redux`,
+  `redux-dark`, `redux-dark-color`, `classic`, `classic-dark`, `forest`, `neutral`, `base`, `neo`,
+  `neo-dark`) and
+  `theme: 'auto'` through its own `zenuml*` theme variables (colour variables accept
+  `--mermaid-zenuml*` CSS overrides; layout lengths `zenumlActorRadius` and `zenumlGlyphBand` are
+  read as numbers at render time and must be configured via `themeVariables`, D331) and shared
+  `actorBkg`/`actorBorder` tokens.
+- **Hand-drawn.** ZenUML is not sketched, as in v12: with `@mermaid-js/plugin-hand-drawn`
+  registered and `look: handDrawn`, output matches plain SVG without warnings (D301).
+- **Config.** The `zenuml` config section accepts `useMaxWidth` (default `true`), `mirrorActors`
+  (default `false`), `actorMargin` (default `50`, minimum `10`), `showSequenceNumbers`
+  (default `false`) and `markdownAlwaysOn`.

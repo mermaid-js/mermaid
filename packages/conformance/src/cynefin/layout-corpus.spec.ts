@@ -3,9 +3,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
-import * as cynefin from '@mermaid-js/diagram-cynefin';
-import type { CynefinModel } from '@mermaid-js/diagram-cynefin';
-import { cynefinLayoutViolations } from '@mermaid-js/diagram-cynefin/testing';
+import { cynefin as cynefinPlugin } from '@mermaid-js/diagram-cynefin';
+import * as cynefin from '@mermaid-js/diagram-cynefin/testing';
+import type { CynefinModel } from '@mermaid-js/diagram-cynefin/testing';
 import { corpusFromDir, REPO_ROOT } from '../corpus.ts';
 import type { CorpusItem } from '../types.ts';
 
@@ -36,14 +36,14 @@ const OPTION_SETS: readonly unknown[] = [
 let spec: ThemeSpec;
 const corpus: CorpusItem[] = [];
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
   for await (const item of corpusFromDir(join(REPO_ROOT, 'e2e/diagrams/cynefin'), 'e2e'))
     corpus.push(item);
 });
 
 describe.skipIf(parseCynefin === undefined)('cynefin layout invariants on parsed fixtures', () => {
   it('hold over the corpus and every option set', () => {
-    const theme = createTheme(spec, { diagram: cynefin.cynefin.theme });
+    const theme = createTheme(spec, { diagram: cynefinPlugin.theme });
     const failures: string[] = [];
     let items = 0;
     for (const item of corpus) {
@@ -57,7 +57,7 @@ describe.skipIf(parseCynefin === undefined)('cynefin layout invariants on parsed
           idPrefix: item.id,
           warn: () => undefined,
         });
-        const v = cynefinLayoutViolations(model, layout);
+        const v = cynefin.cynefinLayoutViolations(model, layout);
         if (v.length > 0) failures.push(`${item.id} ${JSON.stringify(options)}: ${v.join('; ')}`);
       }
     }

@@ -8,8 +8,8 @@ import {
   TREEVIEW_NAME_READ_AS_TITLE,
   TREEVIEW_NODES_ON_ONE_LINE,
   TREEVIEW_TRAILING_BLANK,
-} from '@mermaid-js/diagram-treeview';
-import type { TreeViewParseResult } from '@mermaid-js/diagram-treeview';
+} from '@mermaid-js/diagram-treeview/testing';
+import type { TreeViewParseResult } from '@mermaid-js/diagram-treeview/testing';
 import { REPO_ROOT } from '../corpus.ts';
 import { loadCapture } from '../capture/reader.ts';
 

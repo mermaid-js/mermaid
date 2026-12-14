@@ -7,7 +7,7 @@
  * cap every ported type has (D515, changeset `config-lengths-checked`): 10000 or more is not
  * drawn (v12 wrote `1e308` into the SVG and lost the drawing).
  */
-import { railroadConfig, railroadConfigWarning } from '@mermaid-js/diagram-railroad';
+import { railroadConfig, railroadConfigWarning } from '@mermaid-js/diagram-railroad/testing';
 import { describe, expect, it } from 'vitest';
 
 /** A `railroad` section as v12's `getStyles` was given it. */

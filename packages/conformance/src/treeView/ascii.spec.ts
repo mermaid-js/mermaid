@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { parseTreeView } from '@mermaid-js/diagram-treeview';
+import { parseTreeView } from '@mermaid-js/diagram-treeview/testing';
 import type { Mermaid, TextRenderResult } from 'mermaid';
 import { treeViewApi } from './render-api.ts';
 

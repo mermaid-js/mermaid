@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { detectPie, PIE_HOVER_IGNORED, type PieModel } from '@mermaid-js/diagram-pie';
+import { detectPie, PIE_HOVER_IGNORED } from '@mermaid-js/diagram-pie/testing';
+import type { PieModel } from '@mermaid-js/diagram-pie/testing';
 import {
   MermaidError,
   UnsupportedFormatError,
@@ -155,7 +156,8 @@ describe('pie render properties over the corpus', () => {
   it('writes no element ids but the title and description', () => {
     for (const c of cases) {
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
     }
   });
 
@@ -254,7 +256,8 @@ describe('pie render: what is drawn', () => {
 
   it('draws a named highlightSlice at scale 1.05, opaque (D222)', async () => {
     const src = '---\nconfig:\n  pie:\n    highlightSlice: B\n---\npie\n"A": 1\n"B": 2';
-    const { svg, warnings } = await api.render('x', src);
+    // redux-color: its slices are translucent (`pieOpacity` 0.7), so the opaque one shows.
+    const { svg, warnings } = await deterministicApi({ theme: 'redux-color' }).render('x', src);
     const tree = parseSvg(svg);
     const [a, b] = slices(tree);
     expect(tree.getAttr(b!, 'class')).toBe('pieCircle highlighted');
@@ -268,7 +271,8 @@ describe('pie render: what is drawn', () => {
 
   it('accepts highlightSlice hover, draws nothing extra and warns once (D222)', async () => {
     const src = '%%{init: {"pie": {"highlightSlice": "hover"}}}%%\npie\n"A": 1\n"hover": 2';
-    const { svg, warnings } = await api.render('x', src);
+    // redux-color: its slices are translucent (`pieOpacity` 0.7), which hover leaves alone.
+    const { svg, warnings } = await deterministicApi({ theme: 'redux-color' }).render('x', src);
     const tree = parseSvg(svg);
     for (const s of slices(tree)) {
       expect(tree.getAttr(s, 'class')).toBe('pieCircle highlightedOnHover');
@@ -284,7 +288,7 @@ describe('pie render: what is drawn', () => {
     expect(plain.warnings.filter((w) => w.code === PIE_HOVER_IGNORED)).toHaveLength(1);
 
     const withHover = deterministicApi();
-    await withHover.registerExternalDiagrams([{ id: 'test-hover', claims: ['hover'] }]);
+    await withHover.registerPlugins([{ id: 'test-hover', claims: ['hover'] }]);
     const claimed = await withHover.render('x', src);
     expect(claimed.warnings.filter((w) => w.code === PIE_HOVER_IGNORED)).toEqual([]);
     expect(claimed.svg).toBe(plain.svg);
@@ -332,7 +336,8 @@ describe('pie render: what is drawn', () => {
   });
 
   it('paints from the pie theme variables (#325): strokes, opacity, texts', async () => {
-    const tree = parseSvg((await api.render('x', 'pie title T\n"a": 1')).svg);
+    const redux = deterministicApi({ theme: 'redux-color' });
+    const tree = parseSvg((await redux.render('x', 'pie title T\n"a": 1')).svg);
     const [s] = slices(tree);
     expect(tree.getAttr(s!, 'fill')).toBe('var(--_pi1)');
     expect(tree.getAttr(s!, 'stroke')).toBe('var(--_pkc)');
@@ -349,11 +354,90 @@ describe('pie render: what is drawn', () => {
     expect(tree.getAttr(tree.find({ tag: 'text', class: 'slice' })[0]!, 'fill')).toBe(
       'var(--_psc)'
     );
+    // A legend swatch is outlined in its fill, at the SVG default width (v12).
+    const swatch = legendRows(tree)[0]!.children.find((c) => c.tag === 'rect')!;
+    expect(['fill', 'stroke', 'stroke-width'].map((n) => tree.getAttr(swatch, n))).toEqual([
+      'var(--_pi1)',
+      'var(--_pi1)',
+      undefined,
+    ]);
+    // No slot outline is read, so the root declares none.
+    expect(tree.getAttr(tree.find({ tag: 'svg' })[0]!, 'style')).not.toMatch(/--_pk1|--_plw/);
+  });
+
+  // D909: the default theme and its dark counterpart.
+  it('outlines each slice and its legend swatch in the slot’s own colour in the default theme (D909)', async () => {
+    const tree = parseSvg((await api.render('x', 'pie title T\n"a": 1\n"b": 1')).svg);
+    const [, b] = slices(tree);
+    expect(['fill', 'stroke', 'stroke-width', 'opacity'].map((n) => tree.getAttr(b!, n))).toEqual([
+      'var(--_pi2)',
+      'var(--_pk2)',
+      '2',
+      '1',
+    ]);
+    const swatch = legendRows(tree)[1]!.children.find((c) => c.tag === 'rect')!;
+    expect(['fill', 'stroke', 'stroke-width'].map((n) => tree.getAttr(swatch, n))).toEqual([
+      'var(--_pi2)',
+      'var(--_pk2)',
+      'var(--_plw)',
+    ]);
+    // An author's `pieStrokeColor` or `pie2` still reaches the outline through the root style.
+    const style = tree.getAttr(tree.find({ tag: 'svg' })[0]!, 'style')!;
+    expect(style).toContain(
+      '--_pk2:var(--mermaid-pieStroke2,var(--mermaid-pieStrokeColor,var(--mermaid-pie2,#2dd4bf)))'
+    );
+    expect(style).toContain('--_pi2:var(--mermaid-pie2,color-mix(in srgb,var(--_bg) 50%,#2dd4bf))');
+  });
+
+  it.each([
+    ['default', '#f4bcfc', '#e879f9', '#1f2240'],
+    ['dark', '#6c3e7b', '#e879f9', '#e8e9f7'],
+  ] as const)(
+    '%s: a slice is its strong colour mixed into the page, opaque, with no outer circle (D909)',
+    async (theme, fill, stroke, ink) => {
+      const m = deterministicApi({ theme, output: { cssVariables: false } });
+      const tree = parseSvg((await m.render('x', 'pie title T\n"a": 1')).svg);
+      const [s] = slices(tree);
+      expect(['fill', 'stroke', 'stroke-width', 'opacity'].map((n) => tree.getAttr(s!, n))).toEqual(
+        [fill, stroke, '2', '1']
+      );
+      const swatch = legendRows(tree)[0]!.children.find((c) => c.tag === 'rect')!;
+      expect(['fill', 'stroke', 'stroke-width'].map((n) => tree.getAttr(swatch, n))).toEqual([
+        fill,
+        stroke,
+        '1.5',
+      ]);
+      const outer = tree.find({ tag: 'circle', class: 'pieOuterCircle' })[0]!;
+      expect(tree.getAttr(outer, 'stroke')).toBe('transparent');
+      expect(tree.getAttr(tree.find({ tag: 'text', class: 'slice' })[0]!, 'fill')).toBe(ink);
+    }
+  );
+
+  it('lets an author’s pie variables win in the default theme (D909)', async () => {
+    const themeVariables = { pie1: '#123456', pieOpacity: 0.4, pieOuterStrokeColor: '#00ff00' };
+    const m = deterministicApi({ output: { cssVariables: false }, themeVariables });
+    const tree = parseSvg((await m.render('x', 'pie\n"a": 1\n"b": 1')).svg);
+    const [a, b] = slices(tree);
+    // The author's slot colour is the slice and its outline; the other slot keeps the theme's.
+    expect(['fill', 'stroke', 'opacity'].map((n) => tree.getAttr(a!, n))).toEqual([
+      '#123456',
+      '#123456',
+      '0.4',
+    ]);
+    expect(['fill', 'stroke'].map((n) => tree.getAttr(b!, n))).toEqual(['#96eadf', '#2dd4bf']);
+    const outer = tree.find({ tag: 'circle', class: 'pieOuterCircle' })[0]!;
+    expect(tree.getAttr(outer, 'stroke')).toBe('#00ff00');
+    const black = deterministicApi({
+      output: { cssVariables: false },
+      themeVariables: { pieStrokeColor: 'black' },
+    });
+    const outlined = parseSvg((await black.render('x', 'pie\n"a": 1')).svg);
+    expect(outlined.getAttr(slices(outlined)[0]!, 'stroke')).toBe('black');
   });
 
   it('takes the theme’s values and an author’s pie variables (#325)', async () => {
     const config = {
-      theme: 'dark',
+      theme: 'classic-dark',
       output: { cssVariables: false },
       themeVariables: { pie2: '#123456', pieOpacity: 0.4, pieStrokeWidth: 5, pieTitleTextSize: 30 },
     } as const;
@@ -393,7 +477,7 @@ describe('pie render: accessibility, ids, security and formats', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await api.render('mermaid-1', source)).svg);
     const b = ids((await api.render('mermaid-2', source)).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 

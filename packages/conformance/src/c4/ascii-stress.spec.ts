@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { unicode } from '@mermaid-js/core/ascii';
-import type { C4Layout } from '@mermaid-js/diagram-c4';
 import { c4AsciiDrawing } from '@mermaid-js/diagram-c4/testing';
+import type { C4Layout } from '@mermaid-js/diagram-c4/testing';
 import { renderC4Ascii } from './ascii-render.ts';
 import { cost, MIN_MS, repeatsFor } from './timing.ts';
 

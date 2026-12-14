@@ -6,8 +6,8 @@ import {
   packetConfig,
   packetSectionOf,
   parsePacket,
-  type PacketModel,
-} from '@mermaid-js/diagram-packet';
+} from '@mermaid-js/diagram-packet/testing';
+import type { PacketModel } from '@mermaid-js/diagram-packet/testing';
 import { MermaidError, type TextRenderResult } from 'mermaid';
 import { packetGateCorpus } from '../packet/corpus.ts';
 import { deterministicApi } from '../render-api.ts';

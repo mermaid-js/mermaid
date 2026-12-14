@@ -232,15 +232,25 @@ function signOf(sign: string, negative: boolean): string {
 /** One value's parts before padding: what goes before, the digits that group, what goes after. */
 type Parts = [prefix: string, digits: string, suffix: string];
 
+/** Precomputed invariant properties of a parsed specifier, reused on every formatted value. */
+interface CompiledSpec {
+  readonly spec: Spec;
+  readonly p: number;
+  readonly prefix: string;
+  readonly suffix: string;
+  readonly formatType: FormatType;
+  readonly hasDecimal: boolean;
+}
+
 /** A number's parts (`locale.js`'s `format` up to the grouping). */
-function numberParts(spec: Spec, p: number, input: number): Parts {
-  const [prefix, suffix] = affixes(spec);
+function numberParts(c: CompiledSpec, input: number): Parts {
+  const { spec, p, prefix, suffix, formatType, hasDecimal } = c;
   const x = +input;
   // -0 is not less than 0, but 1 / -0 is.
   let negative = x < 0 || 1 / x < 0;
   let value = NAN;
   let prefixExponent: number | undefined;
-  if (!Number.isNaN(x)) ({ text: value, prefixExponent } = TYPES[spec.type]!(Math.abs(x), p));
+  if (!Number.isNaN(x)) ({ text: value, prefixExponent } = formatType(Math.abs(x), p));
   if (spec.trim) value = formatTrim(value);
   // A negative value that rounds to zero loses its sign, unless `+` asks for one.
   if (negative && +value === 0 && spec.sign !== '+') negative = false;
@@ -250,12 +260,12 @@ function numberParts(spec: Spec, p: number, input: number): Parts {
       : '';
   let valueSuffix = si + suffix + (negative && spec.sign === '(' ? ')' : '');
   // Split the integer part, which groups, from the fraction or exponent, which does not.
-  if (/[defgprs%]/.test(spec.type)) {
+  if (hasDecimal) {
     for (let i = 0; i < value.length; i++) {
-      const c = value.charCodeAt(i);
-      if (c < CHAR_0 || c > CHAR_9) {
+      const ch = value.charCodeAt(i);
+      if (ch < CHAR_0 || ch > CHAR_9) {
         valueSuffix =
-          (c === CHAR_DOT ? DECIMAL + value.slice(i + 1) : value.slice(i)) + valueSuffix;
+          (ch === CHAR_DOT ? DECIMAL + value.slice(i + 1) : value.slice(i)) + valueSuffix;
         value = value.slice(0, i);
         break;
       }
@@ -297,9 +307,17 @@ export function d3Format(specifier: string): ((value: number) => string) | undef
   const spec = parse(specifier);
   if (!spec) return undefined;
   const p = precisionOf(spec);
+  const [prefix, suffix] = affixes(spec);
   if (spec.type === 'c') {
-    const [prefix, suffix] = affixes(spec);
     return (input) => padded(spec, [prefix, '', String(input) + suffix]);
   }
-  return (input) => padded(spec, numberParts(spec, p, input));
+  const compiled: CompiledSpec = {
+    spec,
+    p,
+    prefix,
+    suffix,
+    formatType: TYPES[spec.type]!,
+    hasDecimal: /[defgprs%]/.test(spec.type),
+  };
+  return (input) => padded(spec, numberParts(compiled, input));
 }

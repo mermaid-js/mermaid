@@ -1,0 +1,29 @@
+---
+description: >-
+  Directional flowchart TB Work Breakdown Structure (WBS) laid out with
+  @mermaid-js/layout-tidy-tree (D888). Under tidyTree.orientation: auto,
+  flowchart follows its declared TB direction and packs deep branches tightly
+  beside shallower siblings without overlaps.
+config:
+  layout: tidy-tree
+---
+flowchart TB
+  WBS[Website Redesign]
+  WBS --> P1[1. Discovery]
+  WBS --> P2[2. Build]
+  WBS --> P3[3. Launch]
+
+  P1 --> P1A[User Interviews]
+  P1 --> P1B[Content Audit]
+
+  P2 --> P2A[Design]
+  P2 --> P2B[Engineering]
+  P2A --> P2A1[Tokens]
+  P2A --> P2A2[Components]
+  P2B --> P2B1[Routing]
+  P2B --> P2B2[Templates]
+  P2B2 --> P2B2A[Home Page]
+  P2B2 --> P2B2B[Docs Layout]
+
+  P3 --> P3A[QA Sign-off]
+  P3 --> P3B[Go Live]

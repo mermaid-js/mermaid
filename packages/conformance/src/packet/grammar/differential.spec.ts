@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectPacket } from '@mermaid-js/diagram-packet';
+import { detectPacket } from '@mermaid-js/diagram-packet/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { packetGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

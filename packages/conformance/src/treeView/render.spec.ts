@@ -1,13 +1,9 @@
 // cspell:words preorder
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import {
-  detectTreeView,
-  resolveIcon,
-  treeView,
-  type TreeViewIconOptions,
-  type TreeViewModel,
-} from '@mermaid-js/diagram-treeview';
+import { treeView } from '@mermaid-js/diagram-treeview';
+import { detectTreeView, resolveIcon } from '@mermaid-js/diagram-treeview/testing';
+import type { TreeViewIconOptions, TreeViewModel } from '@mermaid-js/diagram-treeview/testing';
 import {
   MermaidError,
   type Mermaid,
@@ -36,10 +32,10 @@ import { treeViewApi } from './render-api.ts';
  * no element; nor has v12's root row `/` (D482), which is not an AST node.
  */
 const VARIANTS: readonly { name: string; config: MermaidConfig }[] = [
-  { name: 'default', config: { theme: 'default' } },
+  { name: 'default', config: { theme: 'classic' } },
   { name: 'redux-color', config: { theme: 'redux-color' } },
   { name: 'auto', config: { theme: 'auto' } },
-  { name: 'icons', config: { theme: 'dark', treeView: { showIcons: true } } },
+  { name: 'icons', config: { theme: 'classic-dark', treeView: { showIcons: true } } },
 ];
 
 /** The glyphs treeView draws itself (D485); `mermaid-treeview:react` is not one. */
@@ -176,7 +172,8 @@ describe('treeView render properties over the corpus', () => {
       expect(c.result.svg, c.id).not.toMatch(/<g\b[^>]*\/>|<g\b[^>]*><\/g>/);
       expect(c.result.svg, c.id).not.toMatch(/<text[^>]*class="[^"]*[Tt]itle/);
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
     }
   });
 

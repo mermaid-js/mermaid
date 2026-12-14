@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectGantt } from '@mermaid-js/diagram-gantt';
+import { detectGantt } from '@mermaid-js/diagram-gantt/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { ganttGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

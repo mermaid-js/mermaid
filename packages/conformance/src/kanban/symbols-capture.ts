@@ -24,9 +24,8 @@
  * all of them under each, while v13 merges redefined column ids in place (D855, a listed
  * divergence), so its items do not line up with the board.
  */
-import { parseKanban } from '@mermaid-js/diagram-kanban';
-import type { KanbanItemNode } from '@mermaid-js/diagram-kanban';
-import { kanbanBoardOrder } from '@mermaid-js/diagram-kanban/testing';
+import { parseKanban, kanbanBoardOrder } from '@mermaid-js/diagram-kanban/testing';
+import type { KanbanItemNode } from '@mermaid-js/diagram-kanban/testing';
 import type { Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';

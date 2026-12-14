@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectWardley, parseWardley } from '@mermaid-js/diagram-wardley';
-import type { WardleyParseResult } from '@mermaid-js/diagram-wardley';
+import { detectWardley, parseWardley } from '@mermaid-js/diagram-wardley/testing';
+import type { WardleyParseResult } from '@mermaid-js/diagram-wardley/testing';
 import { wardleyGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

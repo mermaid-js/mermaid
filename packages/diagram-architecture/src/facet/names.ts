@@ -23,7 +23,10 @@ const CONTEXTS: readonly (readonly [before: string, after: string])[] = [
   ['architecture-beta\nalign row ', ' b\n'],
 ];
 
-const KEYWORD_WORDS: ReadonlySet<string> = new Set(KEYWORDS.map(([w]) => w));
+/** The words that are keywords wherever an id goes: not `architecture`, the header only (D902). */
+const KEYWORD_WORDS: ReadonlySet<string> = new Set(
+  KEYWORDS.filter(([, kind]) => kind !== T.Architecture).map(([w]) => w)
+);
 
 const LETTERS = 'an id is ASCII letters, digits, `_` and `-`, and cannot start or end with `-`';
 

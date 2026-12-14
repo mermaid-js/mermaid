@@ -8,9 +8,9 @@ import {
   WARDLEY_LINK_DROPPED,
   WARDLEY_PIPELINE_REPLACED,
   WARDLEY_UNKNOWN_TARGET,
-} from '@mermaid-js/diagram-wardley';
-import type { WardleyPipelineNode } from '@mermaid-js/diagram-wardley';
-import { WardleyTokenKind } from '@mermaid-js/diagram-wardley/testing';
+  WardleyTokenKind,
+} from '@mermaid-js/diagram-wardley/testing';
+import type { WardleyPipelineNode } from '@mermaid-js/diagram-wardley/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { REPO_ROOT } from '../corpus.ts';
 

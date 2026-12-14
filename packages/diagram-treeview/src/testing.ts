@@ -23,3 +23,22 @@ export type {
 } from './parser/index.ts';
 export { treeViewLayoutViolations } from './layout/invariants.ts';
 export { treeViewTestContext, treeViewTestTheme } from './test-context.ts';
+export { TREEVIEW_CONFIG_INVALID } from './config.ts';
+export { ICON_NOT_RENDERED, renderTreeView } from './render/index.ts';
+export type { TreeViewRenderContext } from './render/index.ts';
+export {
+  detectTreeView,
+  parseTreeView,
+  TREEVIEW_ANNOTATION_NEXT_LINE,
+  TREEVIEW_NAME_READ_AS_TITLE,
+  TREEVIEW_NODES_ON_ONE_LINE,
+  TREEVIEW_TRAILING_BLANK,
+} from './parser/index.ts';
+export type * from './parser/ast.ts';
+export type { TreeViewParseOptions, TreeViewParseResult } from './parser/index.ts';
+export type { TreeViewModel, TreeViewNode } from './model.ts';
+export { resolveIcon } from './icons.ts';
+export type { TreeViewIconOptions } from './icons.ts';
+export { layoutTreeView, TREEVIEW_METRICS } from './layout/index.ts';
+export type { TreeViewLayoutContext, TreeViewMetrics } from './layout/index.ts';
+export type * from './layout/types.ts';

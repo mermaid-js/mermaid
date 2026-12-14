@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { agentflowTokens, AgentflowTokenKind } from '@mermaid-js/diagram-agentflow';
-import { JISON_NAMES } from '@mermaid-js/diagram-agentflow/testing';
+import {
+  agentflowTokens,
+  AgentflowTokenKind,
+  JISON_NAMES,
+} from '@mermaid-js/diagram-agentflow/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { LEXICAL_ERROR } from '../jison/oracle.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
@@ -192,7 +195,7 @@ describe('agentflow lexer parity with mermaid@12 (jison)', () => {
     ).toEqual([]);
     // Every e2e fixture, every harvested spec and syntax-page string and every case but one
     // reaches the lexer.
-    expect({ e2e, specs, cases }).toEqual({ e2e: 75, specs: 179, cases: 284 });
+    expect({ e2e, specs, cases }).toEqual({ e2e: 76, specs: 179, cases: 284 });
     // D463: the cases with a lone `%` in a text or trapezoid label, in each variant that keeps
     // it; a lone `%` elsewhere (ellipse and edge text, ids, strings, shape data) and `%%` in a
     // label lex as in v12.

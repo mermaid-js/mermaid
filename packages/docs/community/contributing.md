@@ -125,7 +125,7 @@ pnpm changeset
 ```
 
 - **Packages:** choose the packages whose code you changed. Do not add the packages that depend on them; that happens automatically.
-- **Bump type:** `patch` for a fix, `minor` for a new feature. Never `major`.
+- **Bump type:** `patch`. Use `minor` only for a new feature you want called out. Never `major`.
 - **Summary:** one line written for users, for example "Fix arrowheads on dotted edges".
 
 A change to tests, documentation, tools or a private package needs no changeset. Never edit a `version` field or a `CHANGELOG.md` by hand.
@@ -135,7 +135,7 @@ A change to tests, documentation, tools or a private package needs no changeset.
 Mermaid is loaded on a very large number of pages, so the size of the bundle and the time to render are treated as features. Both have limits, and CI measures every pull request against them.
 
 - **Size.** The code that loads before any diagram is drawn has a size limit, and so does that code together with one diagram type. The limits are in `packages/mermaid/size-budget.json`. This is why `core` contains only what every diagram needs, and why diagram types, layout engines and plugins load when they are first used.
-- **Speed.** The test diagrams are rendered and the work is compared with the base branch. For a branch of this repository the result is posted as a comment on the pull request. For a fork it is in the job's report.
+- **Speed.** The test diagrams are rendered and the work is compared with the base branch. The result is posted as a comment on the pull request and updated on each run (for fork pull requests, once the `CI` workflow finishes).
 
 If your change goes over a limit, the `Bench gates` job fails and its report shows by how much. Reduce the cost of the change. Do not raise a limit in your pull request. If you think the limit is wrong for your case, say so in the pull request and a maintainer will decide.
 

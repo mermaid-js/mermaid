@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseQuadrant } from '@mermaid-js/diagram-quadrant';
-import type { QuadrantParseResult } from '@mermaid-js/diagram-quadrant';
+import { parseQuadrant } from '@mermaid-js/diagram-quadrant/testing';
+import type { QuadrantParseResult } from '@mermaid-js/diagram-quadrant/testing';
 import { quadrantGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

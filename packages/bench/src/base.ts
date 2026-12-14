@@ -1,6 +1,6 @@
 /**
  * The `v13-base` renderer: the production v13 bundle built from another commit (by default the
- * tip of `origin/mermaid-v13`; on CI the PR's base). The bench compares it with the working tree,
+ * tip of `origin/develop`; on CI the PR's base). The bench compares it with the working tree,
  * so a PR's timings are shown next to the branch it merges into.
  *
  * The commit's `packages/` tree is written out with `git archive` (no checkout, no install) and
@@ -25,7 +25,7 @@ const PKG = fileURLToPath(new URL('../', import.meta.url));
 /** Extracted commits, one directory per sha (kept between runs: a commit never changes). */
 const CACHE_DIR = join(PKG, 'node_modules', '.cache', 'bench-v13-base');
 
-export const DEFAULT_BASE_REF = 'origin/mermaid-v13';
+export const DEFAULT_BASE_REF = 'origin/develop';
 
 export interface BaseTree {
   ref: string;

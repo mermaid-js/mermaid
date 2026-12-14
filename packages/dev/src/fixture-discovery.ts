@@ -73,7 +73,6 @@ export const FIXTURE_FOLDER_TYPES: Readonly<Record<string, readonly string[]>> =
   wardley: ['wardley'],
   xychart: ['xychart'],
   yaml: ['yaml'],
-  // An external plugin in v12; not in the first-party registry.
   zenuml: ['zenuml'],
 };
 

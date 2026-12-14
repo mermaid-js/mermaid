@@ -1,0 +1,20 @@
+{
+  "name": "platform-bundle-base-rollup",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Distribution-tier bundle test app (spec #1704, #1721): @mermaid-js/mermaid-base with one diagram built with Rollup.",
+  "type": "module",
+  "scripts": {
+    "build": "rollup -c --silent && node -e \"require('fs').copyFileSync('base.html', 'dist/base.html')\""
+  },
+  "dependencies": {
+    "@mermaid-js/core": "13.0.0-beta.0",
+    "@mermaid-js/diagram-flowchart": "13.0.0-beta.0",
+    "@mermaid-js/mermaid-base": "13.0.0-beta.0",
+    "@mermaid-js/shared": "13.0.0-beta.0"
+  },
+  "devDependencies": {
+    "@rollup/plugin-node-resolve": "16.0.3",
+    "rollup": "4.64.10"
+  }
+}

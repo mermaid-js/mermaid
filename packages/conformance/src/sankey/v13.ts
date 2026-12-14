@@ -2,8 +2,8 @@
  * The v13 side of sankey parity: the sankey parser and the normaliser from its `SankeyModel` to
  * the {@link SankeySnapshot} that `v12.ts` takes from mermaid\@12's `getGraph()`.
  */
-import { detectSankey, parseSankey } from '@mermaid-js/diagram-sankey';
-import type { SankeyModel } from '@mermaid-js/diagram-sankey';
+import { detectSankey, parseSankey } from '@mermaid-js/diagram-sankey/testing';
+import type { SankeyModel } from '@mermaid-js/diagram-sankey/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { SANKEY_V12_TYPES, sankeyV12Snapshot } from './v12.ts';

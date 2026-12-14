@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MermaidConfig } from '@mermaid-js/core/config';
 import { layered, type LayoutEngine, type LayoutModel } from '@mermaid-js/core/layout';
 import { compass } from '@mermaid-js/core/layout/compass';
-import { ARCHITECTURE_PLACEMENT_IGNORED } from '@mermaid-js/diagram-architecture';
+import { ARCHITECTURE_PLACEMENT_IGNORED } from '@mermaid-js/diagram-architecture/testing';
 import elkLayouts from '@mermaid-js/layout-elk';
 import { createMermaid } from 'mermaid';
 
@@ -244,7 +244,11 @@ describe('architecture is laid out by the engine `layout` names (#673, D560)', (
     m.registerLayoutLoaders([{ name: 'slow', loader: () => new Promise(() => undefined) }]);
     // A first render loads the diagram and `compass`; only the layout is still missing.
     await m.render('arch', GROUPED);
-    const r = m.renderSync(GROUPED, { config: { layout: 'slow' }, placeholders: true });
+    const r = m.renderSync(GROUPED, {
+      id: 'arch',
+      config: { layout: 'slow' },
+      placeholders: true,
+    });
     expect(codes(r.warnings)).toEqual(['PLACEHOLDER', ARCHITECTURE_PLACEMENT_IGNORED]);
     const layeredOwn = await render(withFrontMatter('layered', GROUPED));
     expect(r.svg).toBe(layeredOwn.svg);

@@ -25,6 +25,11 @@ export interface Paints {
   readonly arrowhead: Paint;
   /** Box and lane text (v12 left it to the page's colour). */
   readonly text: Paint;
+  /** A lane label: `text`, unless the theme gives lane labels their own ink. */
+  readonly laneText: Paint;
+  /** A box outline's width; undefined for SVG's own 1, which v12 left unwritten. */
+  readonly boxStrokeWidth: number | undefined;
+  readonly relationStrokeWidth: number;
   /**
    * The `order`-th lane's palette slot, as flowchart's swimlane colours its lanes; only with
    * `layout: swimlane` (#1426 prototype), and undefined when the theme has no palette.
@@ -37,7 +42,8 @@ export interface Paints {
  * palette is read only for `layout: swimlane` (`slots`), so no other drawing changes.
  */
 export function paints(theme: Theme, slots = false): Paints {
-  return {
+  const boxStroke = theme.number('emBoxStrokeWidth');
+  const v12 = {
     ...(slots ? { laneSlot: paletteSlots(theme) } : {}),
     kind: {
       ui: { fill: theme.color('emUiFill'), stroke: theme.color('emUiStroke') },
@@ -51,5 +57,16 @@ export function paints(theme: Theme, slots = false): Paints {
     relation: theme.color('emRelationStroke'),
     arrowhead: theme.color('emArrowhead'),
     text: theme.color('emTextColor'),
+  };
+  return {
+    ...v12,
+    // The text's paint where the lane label resolves to the same ink, so a theme with no lane
+    // label ink of its own declares and reads one variable, as before the label had its own.
+    laneText:
+      theme.value('emSwimlaneLabelColor') === theme.value('emTextColor')
+        ? v12.text
+        : theme.color('emSwimlaneLabelColor'),
+    boxStrokeWidth: boxStroke === 1 ? undefined : boxStroke,
+    relationStrokeWidth: theme.number('emRelationStrokeWidth'),
   };
 }

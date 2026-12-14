@@ -11,16 +11,10 @@
  * separates from `default`, so it takes the family rule (MIGRATION.md, "Architecture diagram").
  */
 import { architecture } from '@mermaid-js/diagram-architecture';
-import {
-  THEME_NAMES,
-  createTheme,
-  loadTheme,
-  type Theme,
-  type ThemeName,
-} from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, type Theme, type ThemeName } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { hex } from '../hex.ts';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
@@ -391,7 +385,7 @@ describe('architecture theme variables against v12 12.2.0 (#618, D541)', () => {
     expect(architecture.theme.section).toBeUndefined();
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: every architecture variable is v12’s, apart from the listed differences',
     async (name) => {
       expect(await differing(name)).toEqual(Object.keys(DIFFERENCES[name] ?? {}).sort());
@@ -409,7 +403,7 @@ describe('architecture theme variables against v12 12.2.0 (#618, D541)', () => {
     expect(hex(theme.value('archGroupBorderColor'))).toBe(hex(theme.value('calloutBorder')));
   });
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: an author’s arch* variables win, as in v12',
     async (name) => {
       const own = {
@@ -427,7 +421,7 @@ describe('architecture theme variables against v12 12.2.0 (#618, D541)', () => {
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: author lineColor and primaryBorderColor, against v12',
     async (name) => {
       const author = { lineColor: '#ff00ff', primaryBorderColor: '#00ff00' };
@@ -436,8 +430,8 @@ describe('architecture theme variables against v12 12.2.0 (#618, D541)', () => {
       // The edges follow an author lineColor where v12's did, and in base. v12's did in nine:
       // dark's updateColors() resets lineColor to lightgrey first, and v13's dark keeps it too
       // (defaultLinkColor, D656); base pinned #777 (D541), and v13's base takes the rule.
-      expect(hex(old.archEdgeColor) === '#ff00ff').toBe(!['dark', 'base'].includes(name));
-      const edge = name === 'dark' ? '#d3d3d3' : '#ff00ff';
+      expect(hex(old.archEdgeColor) === '#ff00ff').toBe(!['classic-dark', 'base'].includes(name));
+      const edge = name === 'classic-dark' ? '#d3d3d3' : '#ff00ff';
       expect(hex(theme.value('archEdgeColor'))).toBe(edge);
       expect(hex(theme.value('archEdgeArrowColor'))).toBe(edge);
       // The borders follow an author primaryBorderColor (calloutBorder, D332), where v12's kept
@@ -447,7 +441,7 @@ describe('architecture theme variables against v12 12.2.0 (#618, D541)', () => {
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: overriding archEdgeColor alone recolours archEdgeArrowColor; explicit archEdgeArrowColor wins (D813)',
     async (name) => {
       const inherited = await v13Theme(name, { archEdgeColor: '#ff0000' });

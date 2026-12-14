@@ -3,7 +3,7 @@
 // `format: 'ascii'` API (`prepare` + `renderSync`) of `createMermaid()` and hands back the cell
 // layout that render drew, captured by a `postLayout` hook (D86: `units: 'cell'`).
 import type { LaidOut } from '@mermaid-js/core';
-import type { RequirementLayout } from '@mermaid-js/diagram-requirement';
+import type { RequirementLayout } from '@mermaid-js/diagram-requirement/testing';
 import { createMermaid, type TextRenderResult } from 'mermaid';
 import type { AsciiOptions } from './render.ts';
 
@@ -21,7 +21,7 @@ async function instance(): Promise<ReturnType<typeof createMermaid>> {
   if (!mermaid) {
     mermaid = createMermaid();
     mermaid.initialize({ deterministic: true });
-    await mermaid.registerExternalDiagrams([
+    await mermaid.registerPlugins([
       { id: 'conformance-capture', postLayout: (laidOut) => (captured = laidOut) },
     ]);
   }

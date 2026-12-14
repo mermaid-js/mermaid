@@ -4,7 +4,8 @@ import { CORE_DEFAULTS, resolveConfig, type ConfigInput } from '@mermaid-js/core
 import { pxProfile } from '@mermaid-js/core/layout';
 import { Style, tableMeasurer, type MeasuredLabel } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
-import { layoutState, parseState, type StateRenderContext, type StateWarning } from '../index.ts';
+import { layoutState, parseState } from '../testing.ts';
+import type { StateRenderContext, StateWarning } from '../testing.ts';
 import { state as diagramPlugin } from '../plugin.ts';
 
 // Label handling (#1368, T2 #1390): every label goes through core's label handler. Markdown is

@@ -162,7 +162,7 @@ describe('gitGraph render: structure and ids', () => {
 
 describe('gitGraph render: classic themes (v12 normalTheme)', () => {
   it('paints each branch from git, gitInv and gitBranchLabel, one slot for all its parts (D267)', async () => {
-    const tree = await draw(EVERY, literal('default'));
+    const tree = await draw(EVERY, literal('classic'));
     const [circle] = bullet(tree, 'd');
     expect(attrs(tree, circle!, 'class', 'fill', 'stroke')).toEqual({
       class: 'commit commit1',
@@ -213,7 +213,7 @@ describe('gitGraph render: classic themes (v12 normalTheme)', () => {
   });
 
   it('draws v12 classic geometry and label paints', async () => {
-    const tree = await draw(EVERY, literal('default'));
+    const tree = await draw(EVERY, literal('classic'));
     expect(tree.getAttr(bullet(tree, 'n')[0]!, 'r')).toBe('10');
     expect(attrs(tree, bullet(tree, 'm')[1]!, 'r', 'fill')).toEqual({
       r: '6',
@@ -247,7 +247,7 @@ describe('gitGraph render: classic themes (v12 normalTheme)', () => {
   });
 
   it('fills a classic cherry-pick body with textColor (v12 root rule) with white marks, black on a dark theme', async () => {
-    const light = await draw(EVERY, literal('default'));
+    const light = await draw(EVERY, literal('classic'));
     const cp = (tree: SvgView) =>
       tree.children(byClass(tree, 'commit-cherry-pick').find((n) => tree.tag(n) === 'g')!);
     const [body, dot, , stem] = cp(light);
@@ -257,14 +257,17 @@ describe('gitGraph render: classic themes (v12 normalTheme)', () => {
       '#ffffff',
     ]);
     expect(attr(light, dot!, 'r')).toBe('2.75');
-    const dark = await draw(EVERY, literal('dark'));
+    const dark = await draw(EVERY, literal('classic-dark'));
     expect(attr(dark, cp(dark)[1]!, 'fill')).toBe('#000000');
     expect(attr(dark, cp(dark)[0]!, 'fill')).toBe(NODE.textColor);
   });
 
   it.each([
-    ['dark', '#cccccc', '#000000'],
-    ['default', '#333333', '#ffffff'],
+    ['classic-dark', '#cccccc', '#000000'],
+    ['classic', '#333333', '#ffffff'],
+    // D909: the body takes the line ink in the default theme and its dark counterpart.
+    ['default', '#1f2240', '#ffffff'],
+    ['dark', '#e8e9f7', '#000000'],
     ['base', '#333333', '#ffffff'],
   ])('%s: the cherry-pick body is %s under the %s ink (#1287)', async (theme, body, ink) => {
     const t = await draw(
@@ -281,7 +284,7 @@ describe('gitGraph render: classic themes (v12 normalTheme)', () => {
       'commit',
       ...Array.from({ length: 8 }, (_, i) => `branch b${i}\ncommit`),
     ];
-    const tree = await draw(src.join('\n'), literal('default'));
+    const tree = await draw(src.join('\n'), literal('classic'));
     const slots = byClass(tree, 'branchLabelBkg').map((n) => cls(tree, n)[1]);
     expect(slots).toEqual([...Array.from({ length: 8 }, (_, i) => `label${i}`), 'label0']);
     const last = byClass(tree, 'commit-bullet').at(-1)!;
@@ -425,6 +428,78 @@ describe('gitGraph render: redux themes (v12 REDUX_GEOMETRY_THEMES)', () => {
       stroke: border[2],
     });
   });
+
+  // D909: the default theme. The first branch, the tag outline and the cherry-pick body take
+  // `lineColor` and the texts `textColor`, where the redux themes draw `nodeBorder`; a branch
+  // in a border slot keeps its colour, and its label box is that slot's tint and outline.
+  it('draws the first branch in the ink and tints the other label boxes (default, D909)', async () => {
+    const t = await draw(EVERY, literal('default'));
+    for (const id of ['n', 'r', 'm'])
+      expect(attrs(t, bullet(t, id)[0]!, 'fill', 'stroke'), id).toEqual({
+        fill: NODE.lineColor,
+        stroke: NODE.lineColor,
+      });
+    const [outer] = bullet(t, 'h');
+    expect(attrs(t, outer!, 'fill', 'stroke')).toEqual({
+      fill: NODE.mainBkg,
+      stroke: NODE.lineColor,
+    });
+    const cherry = byClass(t, 'commit-cherry-pick').find((n) => t.tag(n) === 'g')!;
+    expect(attr(t, t.children(cherry)[0]!, 'fill')).toBe(NODE.lineColor);
+    expect(byClass(t, 'arrow0').map((n) => attr(t, n, 'stroke'))).toContain(NODE.lineColor);
+    const [main, other] = byClass(t, 'branchLabelBkg');
+    expect(attrs(t, main!, 'fill', 'stroke', 'stroke-width')).toEqual({
+      fill: NODE.mainBkg,
+      stroke: NODE.lineColor,
+      'stroke-width': '2',
+    });
+    // Slot 1: Tailwind teal, 50 behind 400.
+    expect(attrs(t, other!, 'class', 'fill', 'stroke', 'stroke-width')).toEqual({
+      class: 'branchLabelBkg label1',
+      fill: '#f0fdfa',
+      stroke: '#2dd4bf',
+      'stroke-width': '2',
+    });
+    expect(attrs(t, bullet(t, 'd')[0]!, 'fill', 'stroke')).toEqual({
+      fill: '#2dd4bf',
+      stroke: '#2dd4bf',
+    });
+    for (const c of ['branch-label0', 'branch-label1', 'commit-label'])
+      expect(new Set(byClass(t, c).map((n) => attr(t, n, 'fill'))), c).toEqual(
+        new Set([NODE.textColor])
+      );
+    expect(attrs(t, byClass(t, 'tag-label-bkg')[0]!, 'fill', 'stroke')).toEqual({
+      fill: NODE.mainBkg,
+      stroke: NODE.lineColor,
+    });
+    // `nodeBorder` paints nothing here.
+    expect((await literal('default').render('g', EVERY)).svg).not.toContain(NODE.nodeBorder);
+  });
+
+  it('tints a label box with its outline colour mixed into the page in the dark theme (D909)', async () => {
+    const dark = deterministicApi({ theme: 'dark', output: { cssVariables: false } });
+    const t = await draw(EVERY, dark);
+    const [main, other] = byClass(t, 'branchLabelBkg');
+    expect(attrs(t, main!, 'fill', 'stroke')).toEqual({ fill: '#23254a', stroke: '#e8e9f7' });
+    // 16% of #2dd4bf in #13141f.
+    expect(attrs(t, other!, 'fill', 'stroke', 'stroke-width')).toEqual({
+      fill: '#173339',
+      stroke: '#2dd4bf',
+      'stroke-width': '2',
+    });
+    expect(attr(t, byClass(t, 'branch-label1')[0]!, 'fill')).toBe('#e8e9f7');
+  });
+
+  it('declares the label box fills it draws on the root, both schemes under theme auto (D909)', async () => {
+    const { svg } = await deterministicApi({ theme: 'auto' }).render('g', EVERY);
+    expect(svg).toContain('fill="var(--_gbk1)"');
+    expect(svg).toMatch(/--_gbk1:var\(--mermaid-gitBranchLabelBkg1,#f0fdfa\)/);
+    expect(svg).toMatch(
+      /prefers-color-scheme: ?dark[^}]*--_gbk1:var\(--mermaid-gitBranchLabelBkg1,color-mix\(/
+    );
+    // Only the slots drawn.
+    expect(svg).not.toContain('--_gbk7');
+  });
 });
 
 describe('gitGraph render: text', () => {
@@ -453,7 +528,7 @@ describe('gitGraph render: text', () => {
       'gitGraph\ntitle In text\ncommit',
       '---\ntitle: Front\n---\ngitGraph\ncommit',
     ]) {
-      const t = await draw(src, literal('default'));
+      const t = await draw(src, literal('classic'));
       const title = one(t, 'gitTitleText');
       expect(textOf(t, title)).toMatch(/In text|Front/);
       expect(attrs(t, title, 'fill', 'font-size')).toEqual({

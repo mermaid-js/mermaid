@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Kind } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import { flowchartTokens, parseFlowchart } from '../index.ts';
+import { flowchartTokens, parseFlowchart } from '../testing.ts';
 import { flowSourceView, lex } from './lexer.ts';
 import { T } from './tokens.ts';
 

@@ -13,7 +13,7 @@ export type StageTimes = Record<Stage, number | null>;
  * - `v13`: the production bundle (timing compiled out); its warm time is what R-PERF-3 compares.
  * - `v13-stages`: the same code built with the bench flag, for per-stage columns (R-PERF-5).
  * - `v13-base`: the production bundle of the base commit (`--base`, default
- *   `origin/mermaid-v13`), so a PR is compared with the branch it merges into. Informational.
+ *   `origin/develop`), so a PR is compared with the branch it merges into. Informational.
  * - `v12-frozen`: `mermaid@12.2.0` with `layout: 'dagre'`, the R-PERF-3 baseline.
  * - `v12-current`: the newest `mermaid@12` with its own default layout, reported for information.
  * - `compare`: the newest `pele@1` (Obsidian's Mermaid renderer), reported for information.
@@ -113,6 +113,12 @@ export interface BenchReport {
    * the production build (`source: 'static'`). Absent in reports older than M3.5.
    */
   coreSize?: SizeSummary | null;
+  /**
+   * D911 / #1720: the `@mermaid-js/mermaid-max` entry's static import closure (core + lazy loader
+   * wrappers, no diagram chunk or plugin/layout engine body), from the production build
+   * (`source: 'static'`).
+   */
+  maxSize?: SizeSummary | null;
   /** #814: lines by package and category, gzip bytes per diagram chunk, v13 and compare. */
   codeSize?: CodeSizeReport;
   /** Browser runs (Chromium through Playwright); every gate reads these. */

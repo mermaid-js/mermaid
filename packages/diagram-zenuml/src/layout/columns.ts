@@ -1,0 +1,469 @@
+/**
+ * Participant column sizing and horizontal placement for ZenUML layout.
+ * Measures participant labels, stereotypes, badges, group labels, and message labels upfront
+ * so adjacent columns expand cleanly to avoid overlapping labels (especially in `cell` mode).
+ */
+import { fromPx, type UnitProfile } from '@mermaid-js/core/layout';
+import type { FontKey, MeasuredLabel } from '@mermaid-js/core/text';
+import {
+  IMPLICIT_STARTER,
+  type ZenumlCreateMessage,
+  type ZenumlModel,
+  type ZenumlParticipant,
+  type ZenumlParticipantKind,
+  type ZenumlStatement,
+  type ZenumlSyncMessage,
+} from '../model.ts';
+import {
+  formatAssigneeLabel,
+  formatCreateLabel,
+  formatSyncLabel,
+  half,
+  measureText,
+  snap,
+  type ZenumlFonts,
+  type ZenumlLayoutContext,
+} from './measure.ts';
+import type { ZenumlMetrics } from './metrics.ts';
+
+/** Participant kinds drawn as an icon glyph above their text label in SVG mode. */
+export const GLYPH_KINDS: ReadonlySet<ZenumlParticipantKind> = new Set([
+  'actor',
+  'boundary',
+  'control',
+  'entity',
+  'database',
+  'starter',
+]);
+
+export interface MeasuredColumn {
+  readonly id: string;
+  readonly ast: string;
+  readonly label: string;
+  readonly kind: ZenumlParticipantKind;
+  readonly isImplicitStarter: boolean;
+  readonly isStarter?: boolean;
+  readonly annotator?: string;
+  readonly stereotype?: string;
+  readonly color?: string;
+  readonly groupId?: string;
+  readonly createdBy?: string;
+  readonly labelBox: MeasuredLabel;
+  readonly stereotypeBox?: MeasuredLabel;
+  readonly badgeBox?: MeasuredLabel;
+  readonly glyphBand?: number;
+  width: number;
+  height: number;
+  x: number;
+  centerX: number;
+}
+
+export interface MeasuredGroup {
+  readonly id: string;
+  readonly ast: string;
+  readonly label?: string;
+  readonly labelBox?: MeasuredLabel;
+  readonly color?: string;
+  readonly participants: readonly string[];
+}
+
+export interface ColumnLayoutResult {
+  readonly columns: MeasuredColumn[];
+  readonly byId: Map<string, MeasuredColumn>;
+  readonly indexOf: Map<string, number>;
+  readonly groups: MeasuredGroup[];
+  readonly headerHeight: number;
+  readonly groupHeaderHeight: number;
+}
+
+function badgeTextOf(p: ZenumlParticipant): string | undefined {
+  if (p.kind === 'cloud') return `@${p.annotator ?? 'Cloud'}`;
+  if (p.annotator !== undefined && p.kind === 'participant') return `@${p.annotator}`;
+  return undefined;
+}
+
+function measureImplicitStarter(
+  fonts: ZenumlFonts,
+  m: ZenumlMetrics,
+  ctx: ZenumlLayoutContext
+): MeasuredColumn {
+  const labelBox = measureText('', fonts.main, ctx);
+  const height = Math.max(m.participantMinHeight, m.starterRadius * 2 + m.participantPadY * 2);
+  return {
+    id: IMPLICIT_STARTER,
+    ast: 'starter',
+    label: '',
+    kind: 'starter',
+    isImplicitStarter: true,
+    labelBox,
+    width: m.starterWidth,
+    height: snap(height, m.cells),
+    x: 0,
+    centerX: 0,
+  };
+}
+
+function stereotypeTextOf(p: ZenumlParticipant, cells: boolean): string | undefined {
+  if (!p.stereotype) return undefined;
+  return cells ? `<<${p.stereotype}>>` : `\u00AB${p.stereotype}\u00BB`;
+}
+
+function participantMetadata(p: ZenumlParticipant): Partial<MeasuredColumn> {
+  return {
+    ...(p.isStarter !== undefined ? { isStarter: p.isStarter } : {}),
+    ...(p.annotator !== undefined ? { annotator: p.annotator } : {}),
+    ...(p.stereotype !== undefined ? { stereotype: p.stereotype } : {}),
+    ...(p.color !== undefined ? { color: p.color } : {}),
+    ...(p.groupId !== undefined ? { groupId: p.groupId } : {}),
+    ...(p.createdBy !== undefined ? { createdBy: p.createdBy } : {}),
+  };
+}
+
+function optionalBox(
+  text: string | undefined,
+  font: FontKey,
+  ctx: ZenumlLayoutContext
+): MeasuredLabel | undefined {
+  return text ? measureText(text, font, ctx) : undefined;
+}
+
+interface MeasuredParticipantLabels {
+  readonly labelBox: MeasuredLabel;
+  readonly stereotypeBox?: MeasuredLabel;
+  readonly badgeBox?: MeasuredLabel;
+  readonly maxTextWidth: number;
+  readonly textStackH: number;
+}
+
+function measureParticipantLabels(
+  p: ZenumlParticipant,
+  fonts: ZenumlFonts,
+  m: ZenumlMetrics,
+  ctx: ZenumlLayoutContext
+): MeasuredParticipantLabels {
+  const labelBox = measureText(p.label, fonts.bold, ctx, Infinity, 'node');
+  const stereotypeBox = optionalBox(stereotypeTextOf(p, m.cells), fonts.small, ctx);
+  const badgeBox = optionalBox(badgeTextOf(p), fonts.small, ctx);
+  const boxes = [labelBox, stereotypeBox, badgeBox].filter(
+    (b): b is MeasuredLabel => b !== undefined
+  );
+  const maxTextWidth = Math.max(...boxes.map((b) => b.width));
+  const textStackH =
+    boxes.reduce((sum, b) => sum + b.height, 0) + (boxes.length - 1) * m.participantLineGap;
+  return {
+    labelBox,
+    ...(stereotypeBox ? { stereotypeBox } : {}),
+    ...(badgeBox ? { badgeBox } : {}),
+    maxTextWidth,
+    textStackH,
+  };
+}
+
+function participantWidth(
+  p: ZenumlParticipant,
+  textWidth: number,
+  m: ZenumlMetrics,
+  units: UnitProfile
+): number {
+  const explicitW = p.width !== undefined ? fromPx(units, p.width, 'x', m.participantMinWidth) : 0;
+  let width = Math.max(m.participantMinWidth, textWidth + 2 * m.participantPadX, explicitW);
+  if (m.cells && width % 2 === 0) width += 1;
+  return snap(width, m.cells);
+}
+
+function participantHeight(
+  p: ZenumlParticipant,
+  textStackH: number,
+  m: ZenumlMetrics
+): { readonly height: number; readonly glyphBand?: number } {
+  if (m.cells || !GLYPH_KINDS.has(p.kind)) {
+    const height = Math.max(m.participantMinHeight, textStackH + 2 * m.participantPadY);
+    return { height: snap(height, m.cells) };
+  }
+  const glyphBand = m.glyphBand > 0 ? m.glyphBand : undefined;
+  const glyphHeight = glyphBand ?? m.glyphClassicHeight;
+  const height = Math.max(
+    m.participantMinHeight,
+    glyphHeight + m.glyphLabelGap + textStackH + m.participantPadY
+  );
+  return {
+    height: snap(height, m.cells),
+    ...(glyphBand !== undefined ? { glyphBand } : {}),
+  };
+}
+
+function measureParticipant(
+  p: ZenumlParticipant,
+  fonts: ZenumlFonts,
+  m: ZenumlMetrics,
+  units: UnitProfile,
+  ctx: ZenumlLayoutContext
+): MeasuredColumn {
+  const labels = measureParticipantLabels(p, fonts, m, ctx);
+  const width = participantWidth(p, labels.maxTextWidth, m, units);
+  const { height, glyphBand } = participantHeight(p, labels.textStackH, m);
+  return {
+    id: p.id,
+    ast: p.ast,
+    label: p.label,
+    kind: p.kind,
+    isImplicitStarter: false,
+    ...participantMetadata(p),
+    labelBox: labels.labelBox,
+    ...(labels.stereotypeBox ? { stereotypeBox: labels.stereotypeBox } : {}),
+    ...(labels.badgeBox ? { badgeBox: labels.badgeBox } : {}),
+    ...(glyphBand !== undefined ? { glyphBand } : {}),
+    width,
+    height,
+    x: 0,
+    centerX: 0,
+  };
+}
+
+interface SpanDemand {
+  readonly from: string;
+  readonly to: string;
+  readonly labelWidth: number;
+}
+
+function pushCallDemands(
+  stmt: ZenumlSyncMessage | ZenumlCreateMessage,
+  label: string,
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext,
+  out: SpanDemand[]
+): void {
+  out.push({
+    from: stmt.from,
+    to: stmt.to,
+    labelWidth: measureText(label, fonts.main, ctx).width,
+  });
+  collectMessageDemands(stmt.statements, fonts, ctx, out);
+  if (stmt.assignee && !stmt.statements.some((s) => s.kind === 'return')) {
+    const ret = formatAssigneeLabel(stmt.assignee, stmt.assigneeType);
+    out.push({
+      from: stmt.to,
+      to: stmt.from,
+      labelWidth: measureText(ret, fonts.main, ctx).width,
+    });
+  }
+}
+
+function collectStatementDemands(
+  stmt: ZenumlStatement,
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext,
+  out: SpanDemand[]
+): void {
+  if (stmt.kind === 'sync') {
+    pushCallDemands(stmt, formatSyncLabel(stmt), fonts, ctx, out);
+    return;
+  }
+  if (stmt.kind === 'create') {
+    pushCallDemands(stmt, formatCreateLabel(stmt), fonts, ctx, out);
+    return;
+  }
+  if (stmt.kind === 'async' || stmt.kind === 'return') {
+    out.push({
+      from: stmt.from,
+      to: stmt.to,
+      labelWidth: measureText(stmt.label, fonts.main, ctx).width,
+    });
+    return;
+  }
+  if (stmt.kind === 'fragment') {
+    for (const sec of stmt.sections) collectMessageDemands(sec.statements, fonts, ctx, out);
+  }
+}
+
+function collectMessageDemands(
+  statements: readonly ZenumlStatement[],
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext,
+  out: SpanDemand[]
+): void {
+  for (const stmt of statements) {
+    collectStatementDemands(stmt, fonts, ctx, out);
+  }
+}
+
+function placePositions(
+  columns: readonly MeasuredColumn[],
+  gaps: readonly number[],
+  cells: boolean
+): void {
+  let cursor = 0;
+  for (let i = 0; i < columns.length; i++) {
+    const col = columns[i]!;
+    col.x = cursor;
+    col.centerX = cursor + half(col.width, cells);
+    cursor += col.width + (gaps[i] ?? 0);
+  }
+}
+
+function expandSelfGap(
+  columns: readonly MeasuredColumn[],
+  gaps: number[],
+  idx: number,
+  labelWidth: number,
+  m: ZenumlMetrics
+): void {
+  if (idx >= gaps.length) return;
+  const selfNeed = Math.max(m.selfLoopReach, labelWidth) + m.messageLabelPadX;
+  const current =
+    half(columns[idx]!.width, m.cells) + gaps[idx]! + half(columns[idx + 1]!.width, m.cells);
+  if (current < selfNeed) gaps[idx] = gaps[idx]! + snap(selfNeed - current, m.cells);
+}
+
+function expandSpanGaps(
+  columns: readonly MeasuredColumn[],
+  gaps: number[],
+  lo: number,
+  hi: number,
+  needed: number,
+  cells: boolean
+): void {
+  let span = half(columns[lo]!.width, cells) + half(columns[hi]!.width, cells);
+  for (let i = lo; i < hi; i++) span += gaps[i]!;
+  for (let i = lo + 1; i < hi; i++) span += columns[i]!.width;
+  if (span >= needed) return;
+  const share = snap((needed - span) / (hi - lo), cells);
+  for (let i = lo; i < hi; i++) gaps[i] = gaps[i]! + share;
+}
+
+function expandGapsForMessages(
+  columns: readonly MeasuredColumn[],
+  indexOf: ReadonlyMap<string, number>,
+  gaps: number[],
+  demands: readonly SpanDemand[],
+  m: ZenumlMetrics
+): void {
+  const numExtra = m.showSequenceNumbers ? m.numberRadius * 2 + m.numberOffsetX : 0;
+  for (const d of demands) {
+    const fi = indexOf.get(d.from);
+    const ti = indexOf.get(d.to);
+    if (fi === undefined || ti === undefined) continue;
+    if (fi === ti) {
+      expandSelfGap(columns, gaps, fi, d.labelWidth, m);
+      continue;
+    }
+    const needed = d.labelWidth + m.messageLabelPadX + numExtra;
+    expandSpanGaps(columns, gaps, Math.min(fi, ti), Math.max(fi, ti), needed, m.cells);
+  }
+}
+
+function expandSingleGroup(
+  columns: readonly MeasuredColumn[],
+  indexOf: ReadonlyMap<string, number>,
+  gaps: number[],
+  g: MeasuredGroup,
+  m: ZenumlMetrics
+): void {
+  if (!g.labelBox || g.participants.length === 0) return;
+  const indices = g.participants
+    .map((id) => indexOf.get(id))
+    .filter((idx): idx is number => idx !== undefined);
+  if (indices.length === 0) return;
+  const lo = Math.min(...indices);
+  const hi = Math.max(...indices);
+  let span = columns[lo]!.width;
+  for (let i = lo; i < hi; i++) span += gaps[i]! + columns[i + 1]!.width;
+  const needed = g.labelBox.width + 2 * m.groupPadX;
+  if (span >= needed) return;
+  const deficit = snap(needed - span, m.cells);
+  if (lo === hi) {
+    columns[lo]!.width += deficit;
+    return;
+  }
+  const share = snap(deficit / (hi - lo), m.cells);
+  for (let i = lo; i < hi; i++) gaps[i] = gaps[i]! + share;
+}
+
+function expandForGroups(
+  columns: readonly MeasuredColumn[],
+  indexOf: ReadonlyMap<string, number>,
+  gaps: number[],
+  groups: readonly MeasuredGroup[],
+  m: ZenumlMetrics
+): void {
+  for (const g of groups) {
+    expandSingleGroup(columns, indexOf, gaps, g, m);
+  }
+}
+
+function measureGroups(
+  model: ZenumlModel,
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext
+): MeasuredGroup[] {
+  return model.groups.map((g) => ({
+    id: g.id,
+    ast: g.ast,
+    ...(g.label !== undefined ? { label: g.label } : {}),
+    ...(g.label !== undefined
+      ? { labelBox: measureText(g.label, fonts.bold, ctx, Infinity, 'group') }
+      : {}),
+    ...(g.color !== undefined ? { color: g.color } : {}),
+    participants: g.participants,
+  }));
+}
+
+function initialGaps(columns: readonly MeasuredColumn[], m: ZenumlMetrics): number[] {
+  const gaps: number[] = [];
+  for (let i = 0; i + 1 < columns.length; i++) {
+    const left = columns[i]!;
+    const right = columns[i + 1]!;
+    let gap = m.actorMargin;
+    if (left.groupId !== right.groupId) {
+      gap +=
+        (left.groupId !== undefined ? m.groupPadX : 0) +
+        (right.groupId !== undefined ? m.groupPadX : 0);
+    }
+    gaps.push(gap);
+  }
+  return gaps;
+}
+
+function computeGroupHeaderHeight(groups: readonly MeasuredGroup[], m: ZenumlMetrics): number {
+  if (groups.length === 0) return 0;
+  const maxLabelH = groups.reduce((acc, g) => Math.max(acc, g.labelBox?.height ?? 0), 0);
+  return snap(m.groupPadTop + (maxLabelH > 0 ? maxLabelH + m.groupLabelGap : 0), m.cells);
+}
+
+/** Measures all participant columns and groups, and assigns horizontal column coordinates. */
+export function layoutColumns(
+  model: ZenumlModel,
+  fonts: ZenumlFonts,
+  m: ZenumlMetrics,
+  ctx: ZenumlLayoutContext
+): ColumnLayoutResult {
+  const columns: MeasuredColumn[] = [];
+  if (model.hasImplicitStarter) columns.push(measureImplicitStarter(fonts, m, ctx));
+  for (const p of model.participants) {
+    columns.push(measureParticipant(p, fonts, m, ctx.units, ctx));
+  }
+
+  const byId = new Map<string, MeasuredColumn>();
+  const indexOf = new Map<string, number>();
+  for (let i = 0; i < columns.length; i++) {
+    const col = columns[i]!;
+    byId.set(col.id, col);
+    indexOf.set(col.id, i);
+  }
+
+  const groups = measureGroups(model, fonts, ctx);
+  const gaps = initialGaps(columns, m);
+  const demands: SpanDemand[] = [];
+  collectMessageDemands(model.statements, fonts, ctx, demands);
+  expandGapsForMessages(columns, indexOf, gaps, demands, m);
+  expandForGroups(columns, indexOf, gaps, groups, m);
+  placePositions(columns, gaps, m.cells);
+
+  const topCols = columns.filter((c) => c.createdBy === undefined);
+  const heightSource = topCols.length > 0 ? topCols : columns;
+  const headerHeight = heightSource.length > 0 ? Math.max(...heightSource.map((c) => c.height)) : 0;
+  for (const col of topCols) col.height = headerHeight;
+
+  const groupHeaderHeight = computeGroupHeaderHeight(groups, m);
+  return { columns, byId, indexOf, groups, headerHeight, groupHeaderHeight };
+}

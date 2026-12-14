@@ -1,6 +1,7 @@
 /**
  * `pnpm exec tsx tools/ci/replay-cli.ts [count]`: what the Scope job's rules (`scope.ts`) would
- * have decided for the last `count` (default 200) PRs merged into mermaid-v13: a docs run, the
+ * have decided for the last `count` (default 200) PRs merged into develop since v13 became
+ * develop (D885; the PRs before were v12's): a docs run, the
  * related unit tests only, or every test. The retro on running too much (D637): a large share
  * of `all` with one cause is a rule worth widening. Needs `gh`, logged in.
  *
@@ -15,6 +16,8 @@ import { corpusReaders, dataReaders } from './scope-git.ts';
 
 /** GitHub lists at most this many files of a PR; a longer list is cut and may hide a file. */
 const FILE_LIST_LIMIT = 100;
+/** v13 became develop on this day (#9051, D885); PRs merged into develop before it are v12's. */
+const V13_MERGED = 'merged:>=2026-12-04';
 
 interface PrFile {
   readonly path: string;
@@ -34,7 +37,9 @@ const prs = JSON.parse(
       '--state',
       'merged',
       '--base',
-      'mermaid-v13',
+      'develop',
+      '--search',
+      V13_MERGED,
       '--limit',
       process.argv[2] ?? '200',
       '--json',
@@ -65,7 +70,7 @@ const cut = prs.filter((files) => files.length >= FILE_LIST_LIMIT).length;
 
 process.stdout.write(
   [
-    `The last ${result.total} PRs merged into mermaid-v13, by the Scope job's rules:`,
+    `The last ${result.total} PRs merged into develop since v13, by the Scope job's rules:`,
     `  docs     ${share(result.docs)}   lint and the tests of code that reads the docs`,
     `  related  ${share(result.related)}   every job, with only the unit tests the change can reach`,
     `  all      ${share(result.all)}   everything`,

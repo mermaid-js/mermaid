@@ -1,8 +1,7 @@
 /**
  * The text a fixture stands for on v12's e2e page: v12's viewer put it in a `.mermaid` element
- * as HTML and `run()` read it back entity-decoded, so fixtures written for that page carry
- * `&lt;&lt;interface&gt;&gt;` for `<<interface>>` (the class corpus does, 58 files). v13's
- * `run()` reads `textContent`, which decodes the same way. Callers that pass a fixture straight
+ * as HTML and `run()` read it back entity-decoded, so a fixture written for that page could
+ * carry `&lt;b&gt;` for `<b>`. v13's `run()` reads `textContent`, which decodes the same way. Callers that pass a fixture straight
  * to `render()` (the e2e snapshot runner, the dev explorer, the gallery) decode it here first.
  * Unknown names are left as written. Browser-safe: no Node imports.
  */

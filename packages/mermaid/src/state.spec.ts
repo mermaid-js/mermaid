@@ -108,7 +108,8 @@ describe('state diagrams through the public API (#148)', () => {
   });
 
   it('renders through mermaid/slim with the state plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [state] });
+    const slim = createSlim();
+    await slim.registerPlugins([state]);
     expect((await slim.render('s', V2)).svg).toBe((await createMermaid().render('s', V2)).svg);
   });
 });
@@ -162,7 +163,7 @@ describe('state in the neo themes (D182, #234)', () => {
       },
     };
     const m = createMermaid();
-    await m.registerExternalDiagrams([hook]);
+    await m.registerPlugins([hook]);
     m.initialize({ deterministic: true, theme });
     const { svg } = await m.render('s', NEO_STATE);
     return { svg, tree: tree! };

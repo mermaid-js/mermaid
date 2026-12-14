@@ -4,11 +4,13 @@ import type { Warning } from '@mermaid-js/core';
 import {
   layoutQuadrant,
   parseQuadrant,
-  type QuadrantLayout,
-  type QuadrantModel,
-  type QuadrantTextAnchor,
-} from '@mermaid-js/diagram-quadrant';
-import { quadrantLayoutViolations } from '@mermaid-js/diagram-quadrant/testing';
+  quadrantLayoutViolations,
+} from '@mermaid-js/diagram-quadrant/testing';
+import type {
+  QuadrantLayout,
+  QuadrantModel,
+  QuadrantTextAnchor,
+} from '@mermaid-js/diagram-quadrant/testing';
 import { modelDivergenceIds } from '../divergences.ts';
 import { layoutV12 } from '../layout-capture.ts';
 import { DIVERGENCES_DIR } from '../registry.ts';
