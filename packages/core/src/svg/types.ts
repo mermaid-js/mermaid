@@ -16,7 +16,7 @@ export type Brand<T, B extends string> = T & { readonly [brand]: B };
 export type SafeUrl = Brand<string, 'SafeUrl'>;
 /** A colour that passed the colour allow-list (`checkColor()` / `checkStyle()`). */
 export type SafeColor = Brand<string, 'SafeColor'>;
-/** A checked CSS length, or one built by `px()`. */
+/** A length that passed the length allow-list, or one built from a number by `px()`. */
 export type SafeLength = Brand<string, 'SafeLength'>;
 /** A reference to a theme CSS variable, `var(--name)` or `var(--name,fallback)`. */
 export type ThemeRef = Brand<string, 'ThemeRef'>;
@@ -125,7 +125,6 @@ export interface AttrTypes {
   'font-family': SafeValue | ThemeRef;
   'font-size': Length;
   'font-weight': SafeValue | ThemeRef | 'normal' | 'bold';
-  'font-variant-caps': 'all-small-caps';
   'font-style': SafeValue | 'normal' | 'italic';
   'text-anchor': 'start' | 'middle' | 'end';
   'dominant-baseline':

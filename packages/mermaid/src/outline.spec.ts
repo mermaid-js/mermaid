@@ -223,9 +223,9 @@ describe('an outline drawer that breaks the sink rules', () => {
     // only the re-check rejects: the writer passes it, as for every type without a drawer.
     const style = 'fill:url(javascript:alert(1))' as StyleText;
     const plainLeaves = (w: SvgWriter): SvgWriter => ({
-      open: (tag, attrs, precision) => w.open(tag, attrs, precision),
+      open: (tag, attrs) => w.open(tag, attrs),
       close: () => w.close(),
-      leaf: (tag, attrs, precision) => w.leaf(tag, attrs, precision),
+      leaf: (tag, attrs) => w.leaf(tag, attrs),
       outline: (_r, tag, attrs) => w.leaf(tag, { ...attrs, style }),
       plainEdge: (attrs) => w.plainEdge(attrs),
       text: (content) => w.text(content),

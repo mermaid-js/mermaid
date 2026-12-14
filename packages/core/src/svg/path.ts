@@ -133,15 +133,11 @@ class Builder implements PathBuilder {
   }
 }
 
-export function pathBuilder(precision: 'rounded' | 'full' = 'rounded'): PathBuilder {
+export function pathBuilder(precision?: NumberPrecision): PathBuilder {
   return new Builder(precision === 'full' ? unroundedNum : num);
 }
 
-export function translate(
-  x: number,
-  y: number,
-  precision: 'rounded' | 'full' = 'rounded'
-): Transform {
+export function translate(x: number, y: number, precision?: NumberPrecision): Transform {
   const format = precision === 'full' ? unroundedNum : num;
   return built(`translate(${format(x)},${format(y)})` as Transform);
 }

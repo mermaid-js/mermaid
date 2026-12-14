@@ -414,7 +414,7 @@ export function renderZenuml(
   openSvgRoot(w, ctx, {
     name: 'zenuml',
     viewBox: [0, 0, layout.bounds.width, layout.bounds.height],
-    fullPrecision: true,
+    precision: 'full',
     maxWidth: ctx.config.zenuml?.useMaxWidth !== false,
     title: model.accTitle,
     desc: model.accDescr,

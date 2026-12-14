@@ -63,7 +63,7 @@ export interface RootOptions {
   /** `useMaxWidth`: full width up to the drawing's, else the drawing's own size. */
   readonly maxWidth: boolean;
   /** Preserves fractional viewBox and dimensions for a diagram with subpixel bounds. */
-  readonly fullPrecision?: boolean;
+  readonly precision?: 'full';
   /** The accessible title and description, written trimmed; a blank one is not written. */
   readonly title?: string | undefined;
   readonly desc?: string | undefined;
@@ -78,11 +78,6 @@ export function textElement(w: SvgWriter, tag: 'title' | 'desc', text: string, i
   w.close();
 }
 
-function rootViewBox(b: RootOptions['viewBox']): readonly [number, number, number, number] {
-  const up = (n: number): number => Math.max(1, Math.ceil(n));
-  return 'width' in b ? [b.x ?? 0, b.y ?? 0, up(b.width), up(b.height)] : b;
-}
-
 /**
  * Opens the `<svg>` root: its size, its accessible name, the theme's aliases and, for
  * `theme: 'auto'`, their style sheet. The theme values the drawing inherits must be read before
@@ -91,33 +86,32 @@ function rootViewBox(b: RootOptions['viewBox']): readonly [number, number, numbe
 export function openSvgRoot(w: SvgWriter, ctx: RootContext, o: RootOptions): void {
   const { theme } = ctx;
   const prefix = (): string => ctx.idPrefix ?? 'mermaid';
-  const viewBox = rootViewBox(o.viewBox);
+  const b = o.viewBox;
+  const up = (n: number): number => Math.max(1, Math.ceil(n));
+  const viewBox = 'width' in b ? ([b.x ?? 0, b.y ?? 0, up(b.width), up(b.height)] as const) : b;
   const width = viewBox[2];
   const auto = theme.autoDeclarations();
   const { maxWidth } = o;
   const title = o.title?.trim();
   const desc = o.desc?.trim();
   const space = o.name.indexOf(' ');
-  w.open(
-    'svg',
-    {
-      xmlns: 'http://www.w3.org/2000/svg',
-      id: ctx.rootId,
-      class: `mermaid mermaid-${o.name}`,
-      viewBox,
-      width: maxWidth ? '100%' : width,
-      height: maxWidth ? undefined : viewBox[3],
-      role: 'img',
-      'aria-roledescription': o.roleDescription ?? (space < 0 ? o.name : o.name.slice(0, space)),
-      'aria-labelledby': title ? `${prefix()}-title` : undefined,
-      'aria-describedby': desc ? `${prefix()}-desc` : undefined,
-      'data-mermaid-version': ctx.version ?? '13',
-      'data-p': auto ? styleScope(prefix()) : undefined,
-      style: styleText(maxWidth ? { 'max-width': px(width) } : {}, theme.rootStyleText()),
-      ...o.attrs,
-    },
-    o.fullPrecision ? 'full' : undefined
-  );
+  const attrs: Attrs = {
+    xmlns: 'http://www.w3.org/2000/svg',
+    id: ctx.rootId,
+    class: `mermaid mermaid-${o.name}`,
+    viewBox,
+    width: maxWidth ? '100%' : width,
+    height: maxWidth ? undefined : viewBox[3],
+    role: 'img',
+    'aria-roledescription': o.roleDescription ?? (space < 0 ? o.name : o.name.slice(0, space)),
+    'aria-labelledby': title ? `${prefix()}-title` : undefined,
+    'aria-describedby': desc ? `${prefix()}-desc` : undefined,
+    'data-mermaid-version': ctx.version ?? '13',
+    'data-p': auto ? styleScope(prefix()) : undefined,
+    style: styleText(maxWidth ? { 'max-width': px(width) } : {}, theme.rootStyleText()),
+    ...o.attrs,
+  };
+  w.open('svg', attrs, o.precision);
   if (auto) w.styleSheet(themeStyleSheet(styleScope(prefix()), auto.light, auto.dark));
   if (title) textElement(w, 'title', title, `${prefix()}-title`);
   if (desc) textElement(w, 'desc', desc, `${prefix()}-desc`);

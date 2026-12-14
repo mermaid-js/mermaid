@@ -25,9 +25,9 @@ const PLUGINS: AnyPlugin[] = CASES.map((c) => c.plugin);
 
 /** `w`, writing each outline as the plain leaf, without the hook. */
 const plainLeaves = (w: SvgWriter): SvgWriter => ({
-  open: (tag, attrs, precision) => w.open(tag, attrs, precision),
+  open: (tag, attrs) => w.open(tag, attrs),
   close: () => w.close(),
-  leaf: (tag, attrs, precision) => w.leaf(tag, attrs, precision),
+  leaf: (tag, attrs) => w.leaf(tag, attrs),
   outline: (_role, tag, attrs) => w.leaf(tag, attrs),
   plainEdge: (attrs) => w.leaf('path', attrs),
   text: (content) => w.text(content),

@@ -63,7 +63,7 @@ describe('openSvgRoot', () => {
         name: 'zenuml',
         viewBox: [0, 0, 10.125, 20.0625],
         maxWidth: false,
-        fullPrecision: true,
+        precision: 'full',
       }
     );
     w.close();

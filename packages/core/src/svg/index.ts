@@ -16,7 +16,6 @@ export type {
   LinkTarget,
   OutlinePaint,
   Paint,
-  NumberPrecision,
   PathData,
   SafeColor,
   SafeFilter,

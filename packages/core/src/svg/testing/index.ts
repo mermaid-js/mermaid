@@ -344,12 +344,10 @@ const OUTLINE_TAGS: ReadonlySet<string> = new Set([
  */
 export function outliningEveryLeaf(w: SvgWriter, role: OutlineRole = 'node'): SvgWriter {
   return {
-    open: (tag, attrs, precision) => w.open(tag, attrs, precision),
+    open: (tag, attrs) => w.open(tag, attrs),
     close: () => w.close(),
-    leaf: (tag, attrs, precision) =>
-      !precision && OUTLINE_TAGS.has(tag)
-        ? w.outline(role, tag as OutlineTag, attrs)
-        : w.leaf(tag, attrs, precision),
+    leaf: (tag, attrs) =>
+      OUTLINE_TAGS.has(tag) ? w.outline(role, tag as OutlineTag, attrs) : w.leaf(tag, attrs),
     outline: (r, tag, attrs) => w.outline(r, tag, attrs),
     plainEdge: (attrs) => w.plainEdge(attrs),
     text: (content) => w.text(content),
@@ -357,7 +355,6 @@ export function outliningEveryLeaf(w: SvgWriter, role: OutlineRole = 'node'): Sv
     path: () => w.path(),
     styleSheet: (css) => w.styleSheet(css),
     linearGradient: (g) => w.linearGradient(g),
-    iconGradient: w.iconGradient?.bind(w),
     embed: (svg) => w.embed(svg),
   };
 }

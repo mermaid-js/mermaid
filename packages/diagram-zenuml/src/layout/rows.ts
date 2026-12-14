@@ -4,17 +4,6 @@
  * participant creation, comments, control-flow fragments, refs, dividers, and implicit
  * assignment returns.
  */
-import { measureCoreFrames } from './core-frame.ts';
-import {
-  coreMessageHeight,
-  layoutCoreVertical,
-  type CoreRow,
-  type CoreVerticalLayout,
-} from './core-vertical.ts';
-import { computeReturnDebt } from './core-return-debt.ts';
-import { CORE_FRAME_HEADER, CORE_PARTICIPANT_INSET_TOP } from './metrics.ts';
-import { coreCommentPosition } from './core-comment.ts';
-import { coreReturnEndpoints } from './core-return.ts';
 import type { AstId } from '@mermaid-js/core/parser-kit';
 import { resolveEmoji } from '../emoji.ts';
 import { IMPLICIT_STARTER } from '../model.ts';
@@ -28,6 +17,16 @@ import type {
   ZenumlStatement,
   ZenumlSyncMessage,
 } from '../model.ts';
+import { measureCoreFrames } from './core-frame.ts';
+import {
+  coreMessageHeight,
+  layoutCoreVertical,
+  type CoreRow,
+  type CoreVerticalLayout,
+} from './core-vertical.ts';
+import { computeReturnDebt } from './core-return-debt.ts';
+import { coreCommentPosition } from './core-comment.ts';
+import { coreReturnEndpoints } from './core-return.ts';
 import type { ColumnLayoutResult, MeasuredColumn } from './columns.ts';
 import {
   assignmentReturn,
@@ -48,7 +47,7 @@ import {
   measureFragmentGuard,
   positionFragmentSections,
 } from './fragment-labels.ts';
-import type { ZenumlMetrics } from './metrics.ts';
+import { CORE_FRAME_HEADER, CORE_PARTICIPANT_INSET_TOP, type ZenumlMetrics } from './metrics.ts';
 import type {
   ActivationLayout,
   CommentLayout,
@@ -1085,12 +1084,7 @@ class RowWalker {
     const { title, tabBox, tabW, tabH, guardLabel, guardBox, guardH, guard } =
       this.fragmentHeading(stmt);
 
-    const frame: OpenFrame = {
-      depth,
-      minX: Infinity,
-      maxX: -Infinity,
-      hasContent: false,
-    };
+    const frame: OpenFrame = { depth, minX: Infinity, maxX: -Infinity, hasContent: false };
     this.openFrames.push(frame);
     const headerH = Math.max(tabH, guardH);
     const primaryGuard = stmt.fragment === 'alt' || Boolean(guardLabel);
