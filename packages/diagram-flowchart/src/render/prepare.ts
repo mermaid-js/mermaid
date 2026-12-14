@@ -330,6 +330,28 @@ function widenedTo(view: NodeView, m: Measure, v?: FlowVertex): number | undefin
   return shapeHasLabel(view.shape) && !keepsWidth(view.shape) ? m.minWidth : undefined;
 }
 
+/** A text-form box: the label, its padding and a border cell on each side. */
+function measureCells(view: NodeView, m: Measure, f: FontKey): void {
+  const { fold } = view;
+  const lw = view.label.width;
+  const pad = (m.ctx.units ?? pxProfile).builder.nodePad;
+  view.dy = 0;
+  if (fold) {
+    // The title rows, a divider and the type, centred: as wide as the wider of the two.
+    fold.label = m.label(fold.type, false, f, Infinity);
+    const rows = view.label.lines.length;
+    ({ width: view.w, height: view.h } = foldedCells({ width: lw, rows }, fold.label, pad));
+    return;
+  }
+  if (view.embedText) {
+    const rows = lw > 0 ? view.label.lines.length : 0;
+    ({ w: view.w, h: view.h } = embedTextSize(view.embedText, { width: lw, rows }, pad));
+    return;
+  }
+  view.w = lw + 2 * (pad.x + 1);
+  view.h = view.label.lines.length + 2 * (pad.y + 1);
+}
+
 function measureNode(
   view: NodeView,
   text: string,
@@ -347,28 +369,12 @@ function measureNode(
   view.label = m.label(has || v?.img || v?.icon ? title : '', markdown, f, wrap, bits, {
     minWidth: widenedTo(view, m, v),
   });
-  const lw = view.label.width;
-  const lh = view.label.height;
   if (m.cells) {
-    // A text-form box: the label, its padding and a border cell on each side.
-    const pad = (m.ctx.units ?? pxProfile).builder.nodePad;
-    view.dy = 0;
-    if (fold) {
-      // The title rows, a divider and the type, centred: as wide as the wider of the two.
-      fold.label = m.label(fold.type, false, f, Infinity);
-      const rows = view.label.lines.length;
-      ({ width: view.w, height: view.h } = foldedCells({ width: lw, rows }, fold.label, pad));
-      return;
-    }
-    if (view.embedText) {
-      const rows = lw > 0 ? view.label.lines.length : 0;
-      ({ w: view.w, h: view.h } = embedTextSize(view.embedText, { width: lw, rows }, pad));
-      return;
-    }
-    view.w = lw + 2 * (pad.x + 1);
-    view.h = view.label.lines.length + 2 * (pad.y + 1);
+    measureCells(view, m, f);
     return;
   }
+  const lw = view.label.width;
+  const lh = view.label.height;
   let s: ShapeSize;
   if (fold) {
     fold.label = m.label(
