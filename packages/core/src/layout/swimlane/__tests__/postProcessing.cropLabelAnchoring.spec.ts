@@ -34,6 +34,8 @@ function labelledEdgeLayout(route: Point[]): LayoutData {
 /** Whether the labels are anchored to the routes again after the edge ends are cropped. */
 function anchorsLabelsAfterTheCrop(layout: LayoutData): boolean {
   postProcessSwimlaneLayout(layout, 'TB');
+  // Without a crop there is nothing to be anchored after.
+  expect(cropEdgeEndsToShapes).toHaveBeenCalled();
   const lastAnchoring = Math.max(...vi.mocked(anchorLabelsToPolyline).mock.invocationCallOrder);
   const crop = Math.max(...vi.mocked(cropEdgeEndsToShapes).mock.invocationCallOrder);
   return lastAnchoring > crop;

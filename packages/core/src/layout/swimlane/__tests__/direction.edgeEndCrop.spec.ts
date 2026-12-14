@@ -158,6 +158,10 @@ describe('cropping an edge end to the box it reaches', () => {
       'win-pane',
       'window-pane',
       'internal-storage',
+      'note',
+      'square',
+      'datastore',
+      'data-store',
     ]) {
       expect(cropped(route, endingAt(shape))).toEqual([
         { x: 80, y: 120 },
@@ -255,6 +259,36 @@ describe('putting back a cut that preparation cannot make safe', () => {
       node({ id: 'A', x: -150, y: 0, width: 40, height: 40 }),
       node({ id: 'B', x: 0, y: 0, width: 100, height: 40 }),
       node({ id: 'X', x: -70, y: 12, width: 10, height: 9 }),
+    ];
+
+    expect(cutAndPrepared(route, nodes)).toEqual(route);
+  });
+
+  it('keeps a cut moved to the corner clearance exactly, on a box of a fractional height', () => {
+    // B's bottom is -30.000000000000004, so a point moved 4 px in from it is a hair closer.
+    const route = [
+      { x: -130, y: -80 },
+      { x: -90, y: -80 },
+      { x: -90, y: -31 },
+      { x: 0, y: -31 },
+    ];
+    const nodes = [
+      node({ id: 'A', x: -150, y: -80, width: 40, height: 40 }),
+      node({ id: 'B', x: 0, y: -50.2, width: 100, height: 40.4 }),
+    ];
+
+    expect(cutAndPrepared(route, nodes)).not.toEqual(route);
+  });
+
+  it('keeps the route when moving a cut end off a corner would run it through its own box', () => {
+    const route = [
+      { x: -90, y: 17 },
+      { x: -90, y: 19 },
+      { x: 0, y: 19 },
+    ];
+    const nodes = [
+      node({ id: 'A', x: -90, y: 3.5, width: 40, height: 27 }),
+      node({ id: 'B', x: 0, y: 0, width: 100, height: 40 }),
     ];
 
     expect(cutAndPrepared(route, nodes)).toEqual(route);

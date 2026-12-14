@@ -46,6 +46,10 @@ const BOX_SHAPES = new Set<string>([
   'win-pane',
   'window-pane',
   'internal-storage',
+  'note',
+  'square',
+  'datastore',
+  'data-store',
 ]);
 
 /** Whether a route cut where it meets the node's box ends on what the node draws. */
@@ -165,9 +169,14 @@ export function snapshotRoutes(edges: EndpointEdge[]): Map<EndpointEdge, Point[]
 }
 
 /** Whether `p` lies within the corner clearance of a corner of `r`, in both directions. */
-const againstCorner = (p: Point, r: RectBounds): boolean =>
-  Math.min(Math.abs(p.x - r.left), Math.abs(p.x - r.right)) < CORNER_CLEARANCE &&
-  Math.min(Math.abs(p.y - r.top), Math.abs(p.y - r.bottom)) < CORNER_CLEARANCE;
+const againstCorner = (p: Point, r: RectBounds): boolean => {
+  // A point preparation moved exactly to the clearance can compute a hair closer than it.
+  const clear = CORNER_CLEARANCE - SQUARE_EPS;
+  return (
+    Math.min(Math.abs(p.x - r.left), Math.abs(p.x - r.right)) < clear &&
+    Math.min(Math.abs(p.y - r.top), Math.abs(p.y - r.bottom)) < clear
+  );
+};
 
 const runsThrough = (points: Point[], rect: RectBounds): boolean =>
   points.some((p, i) => i > 0 && segmentBoundsOverlapRect(points[i - 1]!, p, rect));
@@ -209,7 +218,7 @@ export function revertUnsafeCrops(
     }
     const atCorner = endsAgainstCorner(edge, now, nodeByIdMap);
     const newlyThrough = foreign.some((n) => {
-      const rect = n.id === edge.start || n.id === edge.end ? undefined : rectOfNodeBounds(n);
+      const rect = rectOfNodeBounds(n);
       return rect && runsThrough(now, rect) && !runsThrough(old, rect);
     });
     if (atCorner || newlyThrough) {
