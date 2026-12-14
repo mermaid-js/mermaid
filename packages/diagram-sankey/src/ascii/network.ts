@@ -7,18 +7,29 @@ interface Station {
   lastLink: number;
 }
 
+interface Key {
+  readonly kind: 'node' | 'link';
+  readonly index: number;
+  readonly text: string;
+}
+
+export const keyName = (key: Key): string =>
+  (key.kind === 'node' ? 'N' : 'L') + String(key.index + 1);
+
 export interface Network {
   readonly stations: readonly Station[];
   readonly byIndex: readonly Station[];
   readonly quantities: readonly string[];
-  readonly legend: readonly string[];
+  readonly legend: readonly Key[];
   readonly width: number;
 }
 
-function keyed(text: string, key: string, compact: boolean, legend: string[]): string {
-  if (!compact || cellWidth(key) >= cellWidth(text)) return text;
-  legend.push(`${key}  ${text}`);
-  return key;
+function keyed(key: Key, compact: boolean, legend: Key[]): string {
+  const name = keyName(key);
+  const multilineQuantity = key.kind === 'link' && key.text.includes('\n');
+  if (!multilineQuantity && (!compact || name.length >= cellWidth(key.text))) return key.text;
+  legend.push(key);
+  return name;
 }
 
 /** Lay out one rail per node, in the existing layout's layer order. Model indices own keys. */
@@ -27,17 +38,14 @@ export function network(
   values: readonly string[],
   compact: boolean
 ): Network {
-  const legend: string[] = [];
+  const legend: Key[] = [];
   const labels = layout.nodes.map((n) => {
     const text = n.label.text.lines.map((line) => line.map((run) => run.text).join('')).join('\n');
-    return keyed(text, `N${n.index + 1}`, compact, legend).split('\n');
+    return keyed({ kind: 'node', index: n.index, text }, compact, legend).split('\n');
   });
-  const quantities = values.map((value, i) => {
-    const key = `L${i + 1}`;
-    if (!value.includes('\n')) return keyed(value, key, compact, legend);
-    legend.push(`${key}  ${value}`);
-    return key;
-  });
+  const quantities = values.map((text, index) =>
+    keyed({ kind: 'link', index, text }, compact, legend)
+  );
   // Leave the quantity, a stroke on either side and an arrowhead before the next rail.
   const pitches = labels.map((lines) => Math.max(...lines.map(cellWidth)) + 1);
   for (const link of layout.links) {

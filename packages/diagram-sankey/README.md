@@ -44,3 +44,5 @@ a 8   x 4   b 8   c 12  d 8   e 8 y 4
       +-4-------->+               |
                   +-4------------>+
 ```
+
+Pass `styled: true` to read the node rails, labels and link strokes as styled runs. Node fills color the heading background, while a literal link color sets the foreground of both its stroke and quantity. Node and link series use their respective zero-based model indices.
