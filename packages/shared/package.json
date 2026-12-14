@@ -273,6 +273,11 @@
       "mermaid-source": "./src/ascii/embed.ts",
       "types": "./dist/ascii/embed.d.ts",
       "default": "./dist/ascii/embed.js"
+    },
+    "./ascii/sequence": {
+      "mermaid-source": "./src/ascii/sequence.ts",
+      "types": "./dist/ascii/sequence.d.ts",
+      "default": "./dist/ascii/sequence.js"
     }
   },
   "typesVersions": {
@@ -426,6 +431,9 @@
       ],
       "ascii/embed": [
         "./dist/ascii/embed.d.ts"
+      ],
+      "ascii/sequence": [
+        "./dist/ascii/sequence.d.ts"
       ]
     }
   },
