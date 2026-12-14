@@ -253,6 +253,11 @@
       "mermaid-source": "./src/ascii/outline.ts",
       "types": "./dist/ascii/outline.d.ts",
       "default": "./dist/ascii/outline.js"
+    },
+    "./ascii/styles": {
+      "mermaid-source": "./src/ascii/styles.ts",
+      "types": "./dist/ascii/styles.d.ts",
+      "default": "./dist/ascii/styles.js"
     }
   },
   "typesVersions": {
@@ -394,6 +399,9 @@
       ],
       "ascii/outline": [
         "./dist/ascii/outline.d.ts"
+      ],
+      "ascii/styles": [
+        "./dist/ascii/styles.d.ts"
       ]
     }
   },

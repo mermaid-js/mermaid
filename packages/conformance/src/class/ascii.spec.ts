@@ -82,3 +82,41 @@ it('renders a legal statement with no classes as zero rows', async () => {
     rows: 0,
   });
 });
+
+it('colors the styled class interior, outline and member runs, warning for the partial style only', async () => {
+  const source = readFileSync(new URL('../../ascii/class/styled.mmd', import.meta.url), 'utf8');
+  const m = createMermaid();
+  const result = await m.render('class', source, { format: 'ascii', styled: true });
+  const runs = result.styledRows.flat();
+  expect(
+    runs
+      .filter((r) => r.role === 'label' && r.style?.foreground === '#456')
+      .map((r) => r.text)
+      .join('')
+  ).toContain('座👨‍🔬');
+  expect(runs.some((r) => r.role === 'fill' && r.style?.background === '#abc')).toBe(true);
+  expect(runs.some((r) => r.role === 'border' && r.style?.foreground === '#123')).toBe(true);
+  expect(runs.some((r) => r.role === 'connector')).toBe(true);
+  const field = runs.find((r) => r.text.includes('field'));
+  expect(field?.style).toMatchObject({ bold: true, foreground: '#456', background: '#abc' });
+  expect(runs.find((r) => r.text.includes('run()'))?.style?.italic).toBe(true);
+  const lost = result.warnings.find((w) => w.feature === 'style');
+  expect(lost?.astIds).toContain('n:B');
+  expect(lost?.astIds).not.toContain('n:A');
+  expect(result.styledRows.map((row) => row.map((r) => r.text).join('')).join('\n')).toBe(
+    (await m.render('class', source, { format: 'ascii' })).text
+  );
+});
+
+it('keys both independent relationships at their crossing', async () => {
+  const fixture = new URL(
+    '../../../../e2e/diagrams/class-diagram/baseline/handdrawn/default.mmd',
+    import.meta.url
+  );
+  const { text } = await createMermaid().render('class', readFileSync(fixture, 'utf8'), {
+    format: 'ascii',
+  });
+  expect(text).toContain('Animal to Cat');
+  expect(text).toContain('Owner to Dog');
+  expect(text).toMatch(/× .+Animal to Cat/u);
+});

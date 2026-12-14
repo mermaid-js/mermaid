@@ -1,7 +1,7 @@
 import { INTO, sideOf, type Canvas, type Dir, type GlyphSet } from '@mermaid-js/core/ascii';
 import type { LayoutModel, Point } from '@mermaid-js/core/layout';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
-import { cellRect, cellsOf, drawLineCells, listWriter, tee } from '@mermaid-js/shared/ascii';
+import { cellRect, cellsOf, drawLineCells, type LabelWriter, tee } from '@mermaid-js/shared/ascii';
 import type { ClassEdgeView } from '../layout/index.ts';
 import type { RelationType } from '../parser/model.ts';
 
@@ -49,18 +49,34 @@ export function markerKey(edges: readonly ClassEdgeView[], glyphs: GlyphSet): st
   return [...descriptions];
 }
 
+interface Crossing extends Point {
+  readonly edges: Set<ClassEdgeView>;
+}
+
 export function drawEdges(
   canvas: Canvas,
   glyphs: GlyphSet,
   edges: readonly ClassEdgeView[],
   layout: LayoutModel,
   routes: ReadonlyMap<string, readonly Point[]>
-): End[] {
+): { ends: End[]; crossings: Crossing[] } {
+  const width = Math.ceil(layout.width) + 1;
+  const occupied = new Map<number, ClassEdgeView>();
+  const crossings = new Map<number, Crossing>();
   const ends: End[] = [];
   for (const edge of edges) {
     const placed = layout.edges.get(edge.layoutId);
     const cells = cellsOf(routes.get(edge.layoutId) ?? []);
     if (!placed || cells.length === 0) continue;
+    for (const cell of cells) {
+      const index = cell.y * width + cell.x;
+      const previous = occupied.get(index);
+      if (previous && previous !== edge) {
+        const crossing = crossings.get(index) ?? { ...cell, edges: new Set([previous]) };
+        crossing.edges.add(edge);
+        crossings.set(index, crossing);
+      } else occupied.set(index, edge);
+    }
     const source = INTO[placed.ports.source];
     const target = INTO[placed.ports.target];
     drawLineCells(canvas, glyphs, cells, source, target, {
@@ -71,7 +87,9 @@ export function drawEdges(
       { cell: cells.at(-1)!, into: target, marker: edge.endMarker }
     );
   }
-  return ends;
+  const symbol = glyphs.name === 'unicode' ? '×' : 'x';
+  for (const { x, y } of crossings.values()) canvas.set(x, y, symbol);
+  return { ends, crossings: [...crossings.values()] };
 }
 
 export function endpoints(canvas: Canvas, glyphs: GlyphSet, ends: readonly End[]): void {
@@ -84,11 +102,28 @@ export function endpoints(canvas: Canvas, glyphs: GlyphSet, ends: readonly End[]
 
 export function endLabel(
   canvas: Canvas,
-  glyphs: GlyphSet,
+  write: LabelWriter,
   label?: MeasuredLabel,
   at?: Point
 ): void {
   if (!label || !at) return;
   const r = cellRect({ ...at, width: label.width, height: label.height });
-  listWriter(glyphs)(canvas, label, r.x, r.y, r.width);
+  write(canvas, label, r.x, r.y, r.width);
+}
+
+/** Label independent paths sharing a cell by their final row and column (both one-based). */
+export function crossingKey(
+  crossings: readonly Crossing[],
+  glyphs: GlyphSet,
+  left: number,
+  top: number
+): string[] {
+  const symbol = glyphs.name === 'unicode' ? '×' : 'x';
+  return crossings.flatMap(({ x, y, edges }) =>
+    [...edges].map((e) => {
+      const label = e.relation?.label;
+      const names = e.source.slice(2) + ' to ' + e.target.slice(2);
+      return `${symbol} (${y - top + 1},${x - left + 1}) ${names}${label ? ' (' + label + ')' : ''}`;
+    })
+  );
 }
