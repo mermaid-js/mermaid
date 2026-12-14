@@ -190,8 +190,7 @@ const available = computed(() =>
   )
 );
 const addons = computed(() => available.value.filter((f) => enabled.value.includes(f.id)));
-const included = (l: { id: string }) =>
-  !l.id || max.value || enabled.value.includes('layout-' + l.id);
+const included = (l: { id: string }) => max.value || enabled.value.includes('layout-' + l.id);
 const engines = computed(() => layouts.filter(included));
 const selected = computed(() =>
   cdn.value
@@ -204,13 +203,13 @@ const selected = computed(() =>
       ]
 );
 function toggleEngine(l: { id: string }) {
-  if (max.value || !l.id) return;
-  const first = engines.value.length === 1;
+  if (max.value) return;
+  const first = engines.value.length === 0;
   toggle('layout-' + l.id);
   if (first) layout.value = l.id;
 }
 watch(engines, (list) => {
-  if (!cdn.value && !list.some((l) => l.id === layout.value)) layout.value = list[1]?.id || '';
+  if (!cdn.value && !list.some((l) => l.id === layout.value)) layout.value = list[0]?.id || '';
 });
 const has = (id: string) => selected.value.some((f) => f.id === id);
 const withIcons = computed(() => has('icons'));
@@ -517,10 +516,10 @@ async function copy(s: string, id: number) {
             </div>
             <div class="field">
               <div class="row">
-                <strong>Layouts</strong
+                <strong>Additional Layouts</strong
                 ><span class="meta">{{ max ? 'All layouts included' : 'Select one or more' }}</span>
               </div>
-              <div class="layout-options" role="group" aria-label="Layouts to install">
+              <div class="layout-options" role="group" aria-label="Additional layouts to install">
                 <button
                   v-for="l in layouts"
                   :key="l.id"
@@ -529,16 +528,14 @@ async function copy(s: string, id: number) {
                   :class="{ picked: included(l) }"
                   :aria-label="l.name"
                   :aria-pressed="included(l)"
-                  :disabled="!l.id || max"
+                  :disabled="max"
                   @click="toggleEngine(l)"
                 >
                   <i aria-hidden="true" :class="['mdi', l.icon]"></i>
                   <span>{{ l.name }}</span>
                   <i
                     class="mdi engine-mark"
-                    :class="
-                      !l.id ? 'mdi-lock-outline' : included(l) ? 'mdi-check-circle' : 'mdi-plus'
-                    "
+                    :class="included(l) ? 'mdi-check-circle' : 'mdi-plus'"
                     aria-hidden="true"
                   ></i>
                 </button>

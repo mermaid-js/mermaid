@@ -10,11 +10,11 @@ Mermaid v13 ships three distribution tiers with the same public API — pick the
 
 | Package | Diagrams Included | Plugins & Layouts Pre-Registered | Best For |
 | :--- | :--- | :--- | :--- |
-| **`mermaid`** *(default)* | All 34 first-party diagrams (lazy-loaded chunks) | Built-in layouts (`layered`, `grid`, `tree`, `compass`, `swimlane`) only | Most web apps & docs sites — zero runtime dependencies |
+| **`mermaid`** *(default)* | All 34 first-party diagrams (lazy-loaded chunks) | Built-in layouts (`layered`, `tree`, `compass`, `swimlane`) only | Most web apps & docs sites — no third-party runtime dependencies |
 | **`@mermaid-js/mermaid-max`** | All 34 first-party diagrams (lazy-loaded chunks) | All browser-compatible plugins (`math`, `htmlLabels`, `handDrawn`, `icons`, `interactions`) & layouts (`elk`, `grid`, `tidy-tree`) | Batteries-included apps & drop-in v12 feature parity |
 | **`@mermaid-js/mermaid-base`** | None (install only the `@mermaid-js/diagram-*` packages you need) | Built-in layouts only | Minimal `node_modules`, serverless/edge, CLI, or container builds |
 
-- **Excluded from all default tiers:** Tala (`@mermaid-js/layout-tala`) and ZenUML (`@mermaid-js/diagram-zenuml`) are large external packages and must be installed and registered separately.
+- **Not in any tier:** `@mermaid-js/plugin-autoload` (Node only) and the editor tooling packages (`@mermaid-js/language-*`) are installed separately. ZenUML is built in: `@mermaid-js/diagram-zenuml` is one of the 34 diagram packages.
 - **Plugins activate on registration, not install:** Installing a `@mermaid-js/plugin-*` or `@mermaid-js/layout-*` package does nothing until you pass it to `mermaid.registerPlugins([...])` (or use `@mermaid-js/plugin-autoload` in Node).
 - **Source maps:** Published packages omit source maps to keep install and CDN payloads small.
 
@@ -24,10 +24,13 @@ Use the **[Interactive Builder](./usage.md#install)** to generate your install c
 
 `mermaid` keeps v12's CDN entry point file names so existing `<script>` embeds continue to work:
 
-- **ESM (lazy-loaded chunks):** `dist/mermaid.esm.min.mjs` — loads each diagram type on demand.
-- **IIFE (all-in-one, no lazy loading):** `dist/mermaid.min.js` — single script tag with `startOnLoad` enabled.
+| File in `dist/` | Format | Notes |
+| :--- | :--- | :--- |
+| `mermaid.esm.min.mjs` / `mermaid.esm.mjs` | ES module, lazy | **Recommended.** Loads each diagram type on demand from `dist/chunks/`. Minified and readable variants. |
+| `mermaid.min.js` / `mermaid.js` | Classic script (IIFE), single file | Sets `globalThis.mermaid`, bundles all 34 diagram types and loads nothing later, like v12. Holds no optional plugins. |
+| `mermaid.core.mjs` | ES module | Re-export of the npm entry, kept for bundler setups that import the v12 file name. |
 
-`@mermaid-js/mermaid-max` also publishes `dist/mermaid-max.esm.min.mjs`.
+The four CDN builds (`mermaid.esm*.mjs` and `mermaid*.js`) render `.mermaid` elements on page load (`startOnLoad` is on); `mermaid.core.mjs` keeps the npm default (`startOnLoad` is off). `@mermaid-js/mermaid-max` publishes the lazy ES module build only: `dist/mermaid-max.esm.min.mjs` and `dist/mermaid-max.esm.mjs`.
 
 ## Using `@mermaid-js/mermaid-base`
 
@@ -60,6 +63,12 @@ import mermaid from '@mermaid-js/mermaid-max';
 mermaid.initialize({ startOnLoad: false });
 const { svg } = await mermaid.render('graph', 'flowchart LR\n  A["$$E = mc^2$$"] --> B[Max]');
 ```
+
+Importing `@mermaid-js/mermaid-max` creates its own instance and never modifies `mermaid`'s.
+
+::: warning HTML labels are installed but off in `mermaid-max`
+The HTML labels plugin is pre-registered, but only the integrator can turn it on: call `mermaid.initialize({ htmlLabels: true })`. Diagram text cannot enable it (frontmatter is refused with a `CONFIG_SECURE_KEY` warning).
+:::
 
 *(For icons, still supply your Iconify JSON collections via `mermaid.registerIconPacks([...])`.)*
 

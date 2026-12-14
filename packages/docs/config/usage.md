@@ -12,24 +12,38 @@ outline: 'deep'
 
 ### CDN (No Build Step)
 
+The ES module build loads each diagram type on demand and renders `.mermaid` elements on page load:
+
 ```html
 <pre class="mermaid">
   flowchart LR
     A[Text] --> B[SVG]
 </pre>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.min.js"></script>
-```
-
-Or via ESM `<script type="module">`:
-
-```html
 <script type="module">
   import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs';
-  mermaid.initialize({ startOnLoad: true });
 </script>
 ```
 
-`mermaid` keeps v12's CDN entry points: `dist/mermaid.min.js` is an all-in-one IIFE bundle (no lazy loading, `startOnLoad` enabled), while `dist/mermaid.esm.min.mjs` loads diagram chunks lazily on demand. When self-hosting `dist/`, keep `mermaid.esm.min.mjs` and `chunks/` together (or set `data-cdn-base="https://cdn.example.com/mermaid/dist/"` on the `<script>` tag). For batteries-included plugins and layouts, use `@mermaid-js/mermaid-max` (`dist/mermaid-max.esm.min.mjs`); for minimal installs, use `@mermaid-js/mermaid-base` (see **[Packages & Bundles](./packages.md)**).
+Or the classic single-file script, for pages that cannot load ES modules:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.min.js"></script>
+```
+
+`mermaid` keeps v12's CDN file names: `dist/mermaid.esm.min.mjs` loads diagram chunks lazily, while `dist/mermaid.min.js` is an all-in-one classic (IIFE) bundle with no lazy loading. Both render on page load; call `mermaid.initialize({ startOnLoad: false })` to turn that off.
+
+When self-hosting, copy the whole `dist/` folder and load `mermaid.esm.min.mjs` from it, so the entry and `chunks/` stay together. If the chunks must come from another location, name it in `initialize()`:
+
+```html
+<script type="module">
+  import mermaid from '/vendor/mermaid/mermaid.esm.min.mjs';
+  mermaid.initialize({ cdnBase: 'https://cdn.example.com/mermaid/dist/' });
+</script>
+```
+
+`cdnBase` is read by the ES module builds only, and only `initialize()` can set it: diagram text cannot. A base other than the folder the entry was loaded from makes the browser fetch the shared core chunks a second time, so prefer loading the entry itself from the mirror.
+
+For batteries-included plugins and layouts, use `@mermaid-js/mermaid-max` (`dist/mermaid-max.esm.min.mjs`); for minimal installs, use `@mermaid-js/mermaid-base` (see **[Packages & Bundles](./packages.md)**).
 
 ---
 
@@ -37,14 +51,20 @@ Or via ESM `<script type="module">`:
 
 ### 1. Page Sweep (`mermaid.run`)
 
-Renders `.mermaid` elements automatically on load unless `startOnLoad: false`:
+`mermaid.run()` renders every unprocessed `.mermaid` element. The CDN builds call it on page load unless `startOnLoad: false`. Imported from npm, nothing renders until you call `run()` (or `initialize({ startOnLoad: true })`):
 
 ```js
 import mermaid from 'mermaid';
 
-mermaid.initialize({ startOnLoad: false });
 await mermaid.run({ querySelector: '.mermaid' });
 ```
+
+| `run()` option | Purpose |
+| :--- | :--- |
+| `querySelector` | Elements to render. Default `'.mermaid'`. |
+| `nodes` | The elements to render; `querySelector` is ignored when set. |
+| `postRenderCallback` | Called after each diagram is rendered, with its id. |
+| `suppressErrors` | Resolve instead of rejecting when a diagram fails. Default `false`. |
 
 ### 2. Reactive Components (`mermaid.mount`)
 
@@ -117,23 +137,44 @@ Pass `output: { cssVariables: false }` to `initialize()` when rasterizing outsid
 | Method | When to use |
 | :--- | :--- |
 | **`await mermaid.render(id, text)`** | Default choice for browsers, Node, and async pipelines — loads any needed diagram/layout chunk automatically. |
-| **`await mermaid.preload({ types })` + `mermaid.renderSync(text)`** | Synchronous hosts (`markdown-it`, React `renderToString`) where you preload the diagram types you support once at startup. |
-| **`await mermaid.prepare(text)` + `mermaid.renderSync(text)`** | Loads only the chunks required for one specific `text` (diagram, layout, plugins) so a subsequent `renderSync(text)` never throws `NotLoadedError`. |
+| **`await mermaid.prepare(text)` + `mermaid.renderSync(text)`** | Loads everything one specific `text` needs (diagram, layout, theme, plugins), so the `renderSync(text)` that follows never throws `NotLoadedError`. Use it whenever you can run an async step per diagram. |
+| **`await mermaid.preload(request)` + `mermaid.renderSync(text)`** | Fully synchronous hosts (`markdown-it`, React `renderToString`) that load a fixed set of resources once at startup. `renderSync` throws `NotLoadedError` for anything outside that set. |
+
+`preload()` loads only what you name. Diagram text can ask for more than a diagram type: a theme in its frontmatter, a layout, a math label or text output each need their own chunk.
+
+| `preload()` key | Loads |
+| :--- | :--- |
+| `types` | Diagram types or plugin ids (`'flowchart'`, `'sequence'`, …). |
+| `themes` | Themes a diagram may name (`'forest'`, `'classic'`, `'dark'`, …). The default theme needs no entry. |
+| `layouts` | Layout engines a diagram may name (`'elk'`, `'tidy-tree'`, `'swimlane'`, …). |
+| `formats` | `['ascii']` also loads each listed type's text renderer. |
+| `iconPacks` | Runs the loaders of these registered icon packs. |
+| `math` | `true` loads what a registered math plugin provides, for `$$…$$` labels. |
+| `extensions` | Lazily registered extension plugins, by id. |
 
 ```js
-import { createMermaid } from 'mermaid';
+import { createMermaid, NotLoadedError } from 'mermaid';
 
 const m = createMermaid();
 m.initialize({ deterministic: true });
-await m.preload({ types: ['flowchart', 'sequence', 'er'] });
+await m.preload({
+  types: ['flowchart', 'sequence', 'er'],
+  themes: ['dark', 'forest', 'neutral'],
+});
 
 md.renderer.rules.fence = (tokens, idx) => {
-  if (tokens[idx].info.trim() === 'mermaid') {
+  if (tokens[idx].info.trim() !== 'mermaid') return defaultFence(tokens, idx);
+  try {
     return m.renderSync(tokens[idx].content).svg;
+  } catch (err) {
+    // A diagram type, theme or layout that was not preloaded.
+    if (err instanceof NotLoadedError) return defaultFence(tokens, idx);
+    throw err;
   }
-  return defaultFence(tokens, idx);
 };
 ```
+
+Pass `{ placeholders: true }` to `renderSync()` to draw a stand-in for a missing resource, with a `PLACEHOLDER` warning, instead of throwing.
 
 ---
 
@@ -154,7 +195,7 @@ const { text, columns, rows } = await mermaid.render('txt', 'flowchart LR\n  A -
 const result = await mermaid.parse(code, { suppressErrors: true }); // ParseResult | false
 ```
 
-Failed `parse()` / `render()` calls throw `MermaidError { code, message, line, column }` (`'SYNTAX'`, `'SEMANTIC'`, `'LIMIT'`, `'UNSUPPORTED_DIAGRAM'`, `'UNSUPPORTED_FORMAT'`, `'NOT_LOADED'`, `'INTERNAL'`). Non-fatal diagnostics return in `result.warnings`.
+Failed `parse()` / `render()` calls throw `MermaidError { code, message, line, column }` (`'SYNTAX'`, `'SEMANTIC'`, `'LIMIT'`, `'UNSUPPORTED_DIAGRAM'`, `'UNSUPPORTED_FORMAT'`, `'NOT_LOADED'`, `'INTERNAL'`). `NotLoadedError` and `UnsupportedFormatError` are exported subclasses for the last two cases. Non-fatal diagnostics return in `result.warnings`, each a `{ code, message }` object.
 
 | `securityLevel` | Behavior |
 | :--- | :--- |
@@ -173,11 +214,13 @@ Failed `parse()` / `render()` calls throw `MermaidError { code, message, line, c
 | `mount` | `(el: HTMLElement, text: string, opts?) => Mounted` | Mount & manage a live browser container (`update`, `destroy`, `ready`). |
 | `run` | `(opts?: RunOptions) => Promise<void>` | Render matching DOM elements (`.mermaid` by default). |
 | `parse` | `(text: string, opts?: ParseOptions) => Promise<ParseResult \| false>` | Validate syntax and extract metadata (`diagramType`, `config`, `warnings`). |
-| `preload` / `prepare` / `renderSync` | `(req) => Promise<void>` / `(text, opts?) => Promise<void>` / `(text, opts?) => RenderResult \| TextRenderResult` | Preload chunks by type (`preload`) or for a single diagram (`prepare`) so `renderSync()` runs synchronously. |
+| `preload` | `(req: PreloadRequest) => Promise<void>` | Load the named diagram types, themes, layouts and formats so `renderSync()` can use them. |
+| `prepare` | `(text: string, opts?) => Promise<Prepared>` | Load everything one diagram needs. Resolves to `{ diagramType, config, parse, warnings }`: the resolved config and parse result, without drawing. |
+| `renderSync` | `(text: string, opts?) => RenderResult \| TextRenderResult` | Render synchronously from what is already loaded; throws `NotLoadedError` otherwise. |
 | `createMermaid` | `() => Mermaid` | Create an isolated `mermaid` instance. |
-| `registerPlugins` | `(plugins, opts?) => Promise<void>` | Register diagrams, `@mermaid-js/plugin-*` extensions, and layout loaders (`elkLayouts`, `tidyTreeLayouts`) in one call. |
+| `registerPlugins` | `(plugins, opts?) => Promise<void>` | Register diagrams, `@mermaid-js/plugin-*` extensions, and layout loaders (`elkLayouts`, `gridLayouts`, `tidyTreeLayouts`) in one call. |
 | `registerExternalDiagrams` | `(diagrams, opts?) => Promise<void>` | Register external diagrams only (throws `TypeError` for extensions or layouts; use `registerPlugins` instead). |
-| `registerLayoutLoaders` | `(loaders: LayoutLoader[]) => void` | Register layout engines synchronously (`elkLayouts`, `tidyTreeLayouts`). |
+| `registerLayoutLoaders` | `(loaders: LayoutLoader[]) => void` | Register layout engines synchronously (`elkLayouts`, `gridLayouts`, `tidyTreeLayouts`). |
 | `registerIconPacks` | `(packs: IconLoader[]) => void` | Supply Iconify JSON collections (requires `@mermaid-js/plugin-icons`). |
-| `detectType` / `supportsFormat` | `(text: string, config?) => string` / `(type, format) => boolean` | Detect the diagram type id or check `'svg'` / `'ascii'` support. |
+| `detectType` / `supportsFormat` | `(text: string, config?) => string` / `(type, format) => boolean` | Detect the diagram type, as its v12 name (`'flowchart-v2'`, `'classDiagram'`), or check `'svg'` / `'ascii'` support. |
 | `renderErrorSvg` | `(error: MermaidError) => string` | Render a `MermaidError` as an inert diagnostic SVG card. |

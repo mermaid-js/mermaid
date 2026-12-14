@@ -47,10 +47,10 @@ describe('Mermaid installation examples', () => {
       plugins: features.filter((f) => f.kind === 'layout'),
     };
     expect(installCommand('bun', options)).toBe(
-      'bun add mermaid @mermaid-js/layout-elk @mermaid-js/layout-tidy-tree'
+      'bun add mermaid @mermaid-js/layout-elk @mermaid-js/layout-grid @mermaid-js/layout-tidy-tree'
     );
     const code = createSnippet(options, source);
-    expect(code).toContain('registerPlugins([elkLayouts, tidyTreeLayouts])');
+    expect(code).toContain('registerPlugins([elkLayouts, gridLayouts, tidyTreeLayouts])');
     expect(code).toContain("layout: 'elk'");
   });
 

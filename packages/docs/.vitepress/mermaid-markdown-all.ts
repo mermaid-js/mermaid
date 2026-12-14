@@ -1,9 +1,27 @@
 import type { MarkdownRenderer } from 'vitepress';
+import { fileURLToPath } from 'node:url';
+import { repoLinkToGitHub } from './repoLinks.js';
 import { expandVirtualIncludes } from './virtualIncludes.js';
+
+const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 
 const MermaidExample = (md: MarkdownRenderer) => {
   md.core.ruler.before('normalize', 'mermaid-virtual-includes', (state) => {
     state.src = expandVirtualIncludes(state.src);
+  });
+
+  // Links from a page to a source file of the repository go to GitHub on the built site.
+  md.core.ruler.push('mermaid-repo-links', (state) => {
+    const relativePath = (state.env as { relativePath?: string }).relativePath;
+    if (!relativePath) return;
+    for (const block of state.tokens) {
+      for (const token of block.children ?? []) {
+        if (token.type !== 'link_open') continue;
+        const href = token.attrGet('href');
+        const url = href ? repoLinkToGitHub(href, relativePath, REPO_ROOT) : undefined;
+        if (url) token.attrSet('href', url);
+      }
+    }
   });
 
   const defaultRenderer = md.renderer.rules.fence;

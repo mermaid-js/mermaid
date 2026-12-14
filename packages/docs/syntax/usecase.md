@@ -26,9 +26,8 @@ Use `direction` with `TD`, `TB`, `BT`, `LR`, or `RL` to choose the layout direct
 
 ## Default theme and layout (v12.0.0+)
 
-Use case diagrams use the `redux-color` theme by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Not every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the list and
-for the order in which Mermaid decides.
+Use case diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, as every diagram type
+does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
 
 For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
 
@@ -63,8 +62,7 @@ in a diagram's front matter draws it the way Mermaid did before:
 ```mermaid-example
 ---
 config:
-  theme: default
-  layout: dagre
+  theme: classic
 ---
 usecase-beta
 direction LR
@@ -84,9 +82,9 @@ Support --> Track
 Checkout ..> : include Browse
 ```
 
-Passing the same two keys to `mermaid.initialize()` does it for every diagram on the page,
-and scoping the theme to one diagram type — `mermaid.initialize({ layout: 'dagre', usecase: { theme: 'default' } })` —
-does it for that type alone. `layout` is a top-level option, so it applies to every diagram.
+Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
+and scoping it to one diagram type — `mermaid.initialize({ usecase: { theme: 'classic' } })` —
+does it for that type alone.
 
 ## Actors and use cases
 
@@ -444,7 +442,7 @@ order. An `actor A`, `usecase U`, `actor B` written in that order is therefore n
 B, U rather than A, U, B. This buys per-element variety at the cost of the stability
 described above: inserting an element shifts the colour of every later element of its own
 kind, and inserting an actor shifts the use cases too. Boundaries keep their own numbering
-either way. Only the colour themes (`redux-color` and `redux-dark-color`) carry a palette,
+either way. Only the colour themes (`default`, `dark`, `redux-color` and `redux-dark-color`) carry a palette,
 so on any other theme the two settings render identically.
 
 ```mermaid-example

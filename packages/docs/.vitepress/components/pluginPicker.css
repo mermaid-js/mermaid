@@ -805,12 +805,6 @@
 #setup .layout-options .engine:disabled {
   cursor: default;
 }
-#setup .layout-options .engine:disabled:first-child {
-  background: var(--light);
-  border: 1px solid var(--line);
-  color: var(--sub);
-  box-shadow: none;
-}
 #setup .layout-options .engine:focus-visible {
   outline-offset: 2px;
 }

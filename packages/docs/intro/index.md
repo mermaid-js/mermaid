@@ -30,7 +30,7 @@ To sketch and share in the browser with no setup, open **[Mermaid Live Editor](h
 
 ## 2. HTML (CDN)
 
-Drop `<pre class="mermaid">` elements into a page and include the ~1 KB loader script (diagram chunks load on demand):
+Drop `<pre class="mermaid">` elements into a page and import the ES module build. It renders them on page load and fetches each diagram type on demand:
 
 ```html
 <pre class="mermaid">
@@ -38,8 +38,12 @@ Drop `<pre class="mermaid">` elements into a page and include the ~1 KB loader s
     Alice->>Server: POST /orders
     Server-->>Alice: 201 Created
 </pre>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.min.js"></script>
+<script type="module">
+  import 'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs';
+</script>
 ```
+
+Pages that cannot load ES modules can use the classic single-file script instead, `dist/mermaid.min.js`, which bundles every diagram type (see **[Packages & Bundles](../config/packages.md#cdn-entry-points)**).
 
 ## 3. npm & CLI
 

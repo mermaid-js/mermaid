@@ -5,10 +5,20 @@ import { handDrawn } from '@mermaid-js/plugin-hand-drawn';
 import { interactions } from '@mermaid-js/plugin-interactions';
 import { htmlLabels } from '@mermaid-js/plugin-html-labels';
 import elkLayouts from '@mermaid-js/layout-elk';
+import gridLayouts from '@mermaid-js/layout-grid';
 import tidyTreeLayouts from '@mermaid-js/layout-tidy-tree';
 import { configuration, withIcons, type Setup } from './setupSnippet.js';
 
-const plugins = { icons, math, handDrawn, interactions, htmlLabels, elkLayouts, tidyTreeLayouts };
+const plugins = {
+  icons,
+  math,
+  handDrawn,
+  interactions,
+  htmlLabels,
+  elkLayouts,
+  gridLayouts,
+  tidyTreeLayouts,
+};
 
 export async function renderSetup(source: string, options: Setup, dark: boolean) {
   // Keep the example isolated from diagrams rendered by the documentation theme.

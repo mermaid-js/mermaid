@@ -226,8 +226,10 @@ export const getRedirect = (url: URL, base = '/'): string | undefined => {
     : url.pathname;
 
   // Redirects for deprecated vitepress URLs
-  if (pathname in urlRedirectMap) {
-    return `${urlRedirectMap[pathname]}${url.hash}`;
+  if (Object.hasOwn(urlRedirectMap, pathname)) {
+    const target = urlRedirectMap[pathname];
+    // A target that names its own section keeps it: the old page's anchors do not exist there.
+    return target.includes('#') ? target : `${target}${url.hash}`;
   }
 
   const generatedPageRedirect = getGeneratedPageRedirect(pathname);

@@ -26,11 +26,11 @@ withDefaults(defineProps<{ id: string; strokeWidth?: number }>(), { strokeWidth:
     stroke-linecap="round"
   >
     <g v-if="id === 'flowchart'">
-      <path d="M42 40h20m36 0h9V18h11m-11 22v22h11" />
-      <rect x="8" y="30" width="34" height="20" rx="10" />
-      <path class="accent" d="M62 40l18-18 18 18-18 18z" />
-      <rect x="118" y="8" width="34" height="20" rx="3" />
-      <rect x="118" y="52" width="34" height="20" rx="3" />
+      <path d="M40 40h23M97 40h8V16h14m-14 24v24h14M114 12l4 4-4 4m0 40 4 4-4 4" />
+      <rect class="plain" x="5" y="30" width="35" height="20" rx="10" />
+      <path class="accent" d="M63 40l17-17 17 17-17 17z" />
+      <rect class="plain" x="119" y="6" width="36" height="20" rx="3" />
+      <rect class="plain" x="119" y="54" width="36" height="20" rx="3" />
     </g>
     <g v-else-if="id === 'sequenceDiagram'">
       <path d="M32 22v53m96-53v53" stroke-dasharray="3 4" />
@@ -39,10 +39,11 @@ withDefaults(defineProps<{ id: string; strokeWidth?: number }>(), { strokeWidth:
       <path d="M32 37h94l-6-5m6 5-6 5m8 17H34l6-5m-6 5 6 5" />
     </g>
     <g v-else-if="id === 'classDiagram'">
-      <rect class="accent" x="56" y="4" width="48" height="24" rx="3" />
-      <rect x="11" y="50" width="48" height="26" rx="3" />
-      <rect x="101" y="50" width="48" height="26" rx="3" />
-      <path d="M56 15h48M11 61h48m42 0h48M35 50V40h90v10m-45-10v-4m-6 0h12l-6-8z" />
+      <path d="M35 49v-9h90v9M80 40v-5m-6 0h12l-6-8z" />
+      <rect class="accent" x="55" y="3" width="50" height="24" rx="4" />
+      <rect class="plain" x="10" y="49" width="50" height="27" rx="3" />
+      <rect class="plain" x="100" y="49" width="50" height="27" rx="3" />
+      <path d="M55 15h50M10 61h50m40 0h50" />
     </g>
     <g v-else-if="id === 'stateDiagram'">
       <circle cx="17" cy="40" r="6" fill="currentColor" />
@@ -59,24 +60,50 @@ withDefaults(defineProps<{ id: string; strokeWidth?: number }>(), { strokeWidth:
       />
     </g>
     <g v-else-if="id === 'gantt'">
-      <path d="M11 6v66h140m-106-63v62m35-62v62m35-62v62" opacity=".4" />
-      <rect class="accent" x="17" y="12" width="57" height="12" rx="3" />
-      <rect x="45" y="34" width="61" height="12" rx="3" />
-      <rect class="accent" x="90" y="56" width="50" height="12" rx="3" />
+      <path d="M9 6v67h143M44 7v66M80 7v66M116 7v66" opacity=".38" />
+      <rect class="accent" x="15" y="10" width="54" height="13" rx="4" />
+      <rect class="plain" x="44" y="31" width="66" height="13" rx="3" />
+      <rect class="accent" x="92" y="52" width="51" height="13" rx="4" />
     </g>
     <g v-else-if="id === 'mindmap'">
-      <path d="M28 15Q49 15 62 40Q49 65 28 65M98 40Q111 15 132 15M98 40Q111 65 132 65" />
-      <circle class="accent" cx="80" cy="40" r="18" />
-      <path d="M8 15h20M8 65h20m104-50h20m-20 50h20" stroke-width="5" />
+      <path
+        stroke="var(--strong)"
+        d="M80 40Q44 40 30 13M80 40Q44 40 30 67M80 40Q116 40 130 13M80 40Q116 40 130 67M21 40H139"
+      />
+      <g fill="var(--medium)" stroke="var(--strong)">
+        <circle cx="26" cy="13" r="9" />
+        <circle cx="26" cy="67" r="9" />
+        <circle cx="134" cy="13" r="9" />
+        <circle cx="134" cy="67" r="9" />
+      </g>
+      <circle class="accent" cx="15" cy="40" r="9" />
+      <circle class="accent" cx="145" cy="40" r="9" />
+      <rect x="55" y="25" width="50" height="30" rx="15" fill="var(--strong)" stroke="none" />
     </g>
     <g v-else>
-      <circle class="accent" cx="80" cy="40" r="33" />
-      <path d="M80 7v33l29 16M80 40 55 62" />
-      <path d="M80 7a33 33 0 0 1 29 49L80 40z" fill="currentColor" />
+      <circle class="accent" cx="56" cy="40" r="33" />
+      <path d="M56 7a33 33 0 0 1 33 33H56z" fill="var(--strong)" stroke="var(--strong)" />
+      <path d="M56 40H89A33 33 0 0 1 33 64Z" fill="var(--medium)" stroke="var(--strong)" />
+      <g stroke="none">
+        <rect x="106" y="16" width="10" height="10" rx="2" fill="var(--strong)" />
+        <rect x="106" y="35" width="10" height="10" rx="2" fill="var(--medium)" />
+        <rect x="106" y="54" width="10" height="10" rx="2" fill="var(--light)" />
+      </g>
+      <path d="M123 21h21m-21 19h15m-15 19h25" />
     </g>
   </svg>
 </template>
 <style scoped>
+svg {
+  --light: color-mix(in srgb, var(--accent) 20%, var(--vp-c-bg));
+  --medium: color-mix(in srgb, var(--accent) 48%, var(--vp-c-bg));
+  --strong: color-mix(in srgb, var(--accent) 82%, var(--vp-c-text-1));
+}
+
+.plain {
+  fill: var(--vp-c-bg);
+}
+
 .accent {
   fill: color-mix(in srgb, var(--accent) 18%, var(--vp-c-bg));
   stroke: color-mix(in srgb, var(--accent) 80%, var(--vp-c-text-1));

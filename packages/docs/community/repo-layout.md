@@ -91,21 +91,29 @@ The package has no root entry. A diagram package imports one subpath, for exampl
 
 [`packages/mermaid`](../../mermaid) is the `mermaid` package that users install. It is published. It holds:
 
-- the public API (`render`, `parse`, `initialize`, `run` and the others), in `src/api.ts` and `src/index.ts`;
-- the registry (`src/registry.ts`), which knows every diagram type, detects the type of a text and loads the diagram package on first use;
-- the DOM adapter (`src/dom.ts`), which finds diagram elements in a page and inserts the SVG;
-- the browser text measurer (`src/measurer.ts`);
+- the public entry (`src/index.ts`), which exports the API (`render`, `parse`, `initialize`, `run` and the others) with every first-party diagram type registered;
 - the command line tool (`src/cli.ts`, the `mermaid` bin);
 - the script that builds the bundle for CDN use (`scripts/cdn-build.ts`);
 - `size-budget.json`, the bundle size limits that CI enforces.
 
-*(For applications that want to avoid installing all built-in diagram packages, `@mermaid-js/mermaid-base` ships the same core API without first-party diagram dependencies so callers install only the `@mermaid-js/diagram-*` packages they need.)*
-
 Many `*.spec.ts` files in `packages/mermaid/src/` test a diagram type or a feature through the public API.
+
+### mermaid-base
+
+[`packages/mermaid-base`](../../mermaid-base) is `@mermaid-js/mermaid-base`, published. It is the same API without any diagram package as a dependency, so an application installs only the `@mermaid-js/diagram-*` packages it needs. The code behind the public API lives here:
+
+- the API itself, in `src/api.ts`, with `src/prepare.ts` and `src/draw.ts`;
+- the registry (`src/registry.ts`), which detects the type of a text and loads the diagram package on first use;
+- the DOM adapter (`src/dom.ts`), which finds diagram elements in a page and inserts the SVG;
+- the browser text measurer (`src/measurer.ts`).
+
+### mermaid-max
+
+[`packages/mermaid-max`](../../mermaid-max) is `@mermaid-js/mermaid-max`, published: `mermaid` with every browser-compatible first-party plugin and layout pre-registered as lazy loaders.
 
 ### The `diagram-*` family
 
-There is one package per diagram type, named `@mermaid-js/diagram-<type>`. All of them are published. The types are: agentflow, architecture, block, c4, class, cynefin, er, eventmodeling, flowchart, gantt, gitgraph, info, ishikawa, journey, json, kanban, mindmap, packet, pie, quadrant, radar, railroad, requirement, sankey, sequence, state, timeline, treemap, treeview, usecase, venn, wardley, xychart.
+There is one package per diagram type, named `@mermaid-js/diagram-<type>`. All of them are published. The types are: agentflow, architecture, block, c4, class, cynefin, er, eventmodeling, flowchart, gantt, gitgraph, info, ishikawa, journey, json, kanban, mindmap, packet, pie, quadrant, radar, railroad, requirement, sankey, sequence, state, timeline, treemap, treeview, usecase, venn, wardley, xychart, zenuml.
 
 A diagram package contains the parser, the model, the layout and the renderer of its type. It imports only `@mermaid-js/core` and `@mermaid-js/shared`, and never another diagram package.
 

@@ -50,9 +50,8 @@ When including attributes on ER diagrams, you must decide whether to include for
 
 ## Default theme and layout (v12.0.0+)
 
-Entity relationship diagrams use the `redux-color` theme by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Not every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the list and
-for the order in which Mermaid decides.
+Entity relationship diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, as every diagram type
+does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
 
 For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
 
@@ -91,8 +90,7 @@ in a diagram's front matter draws it the way Mermaid did before:
 ```mermaid-example
 ---
 config:
-  theme: default
-  layout: dagre
+  theme: classic
 ---
 erDiagram
   CUSTOMER ||--o{ ORDER : places
@@ -116,9 +114,9 @@ erDiagram
   }
 ```
 
-Passing the same two keys to `mermaid.initialize()` does it for every diagram on the page,
-and scoping the theme to one diagram type — `mermaid.initialize({ layout: 'dagre', er: { theme: 'default' } })` —
-does it for that type alone. `layout` is a top-level option, so it applies to every diagram.
+Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
+and scoping it to one diagram type — `mermaid.initialize({ er: { theme: 'classic' } })` —
+does it for that type alone.
 
 ## Syntax
 
@@ -621,14 +619,14 @@ erDiagram
 
 ### Layout
 
-The layout of the diagram is handled by [`render()`](../config/usage.md#api-reference). The default layout is the ELK (Eclipse Layout Kernel) layout, which suits larger and more-complex diagrams. For more information, see [Customizing ELK Layout](../intro/syntax-reference.md#customizing-elk-layout).
+The layout of the diagram is handled by [`render()`](../config/usage.md#api-reference). The default is Mermaid's built-in `layered` engine.
 
-To use the classic Dagre layout instead, set it in your YAML frontmatter's `config`:
+For larger or more complex diagrams you can use the ELK (Eclipse Layout Kernel) layout instead. It is an optional package: install and register `@mermaid-js/layout-elk` (see [Plugins & Layouts](../config/plugins.md#layouts)), then name the layout in the diagram's YAML frontmatter:
 
 ```yaml
 ---
 config:
-  layout: dagre
+  layout: elk
 ---
 ```
 
@@ -638,7 +636,7 @@ Your Mermaid code should be similar to the following:
 ---
 title: Order example
 config:
-    layout: dagre
+    layout: elk
 ---
 erDiagram
     CUSTOMER ||--o{ ORDER : places

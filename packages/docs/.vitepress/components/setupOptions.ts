@@ -113,8 +113,18 @@ export const features = [
     importStmt: "import elkLayouts from '@mermaid-js/layout-elk';",
     symbol: 'elkLayouts',
     description:
-      'elk, elk.layered, elk.stress, elk.mrtree, elk.force, elk.radial (lazy 441 kB chunk)',
+      'elk, elk.layered, elk.stress, elk.mrtree, elk.force, elk.radial, elk.box, elk.rectpacking, elk.sporeOverlap (lazy 441 kB chunk)',
     sizeHint: '+0.8 kB gz (lazy)',
+  },
+  {
+    id: 'layout-grid',
+    pkg: '@mermaid-js/layout-grid',
+    label: 'Grid Layout',
+    kind: 'layout',
+    importStmt: "import gridLayouts from '@mermaid-js/layout-grid';",
+    symbol: 'gridLayouts',
+    description: "Row and column placement with orthogonal edges (layout: 'grid')",
+    sizeHint: '+0.5 kB gz (lazy)',
   },
   {
     id: 'layout-tidy-tree',
@@ -131,7 +141,7 @@ export const features = [
 export type Feature = (typeof features)[number];
 
 export const layouts = [
-  { id: '', name: 'Default', icon: 'mdi-vector-polyline' },
   { id: 'elk', name: 'ELK', icon: 'mdi-vector-arrange-above' },
+  { id: 'grid', name: 'Grid', icon: 'mdi-view-grid-outline' },
   { id: 'tidy-tree', name: 'Tidy tree', icon: 'mdi-file-tree-outline' },
 ];
