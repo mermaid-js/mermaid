@@ -14,7 +14,11 @@
  * And `@mermaid-js/plugin-hand-drawn`: `look: handDrawn` (or `handDrawn: true`) sketches the
  * outlines of flowchart, class, state and ER (D300); without it the look would only warn.
  */
+import type { FontTable } from '@mermaid-js/core/text';
 import { createMermaid, type RenderResult } from 'mermaid';
+// `e2e.html` loads `@fontsource-variable/recursive` so redux themes draw in Recursive (D914);
+// pass its table so deterministic renders size boxes for the same font Chromium draws.
+import recursiveFont from 'mermaid/fonts/recursive.json' with { type: 'json' };
 import { registerDevPlugins } from './plugins.ts';
 
 export interface RenderOptions {
@@ -48,6 +52,7 @@ export async function renderDiagram(
   const call = {
     id: options.idPrefix ?? 'mermaid-0',
     config: {
+      fontTables: [recursiveFont as FontTable],
       ...options.config,
       deterministic: m === 'table',
       ...(options.cssVariables === undefined
