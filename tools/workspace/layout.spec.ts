@@ -96,6 +96,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './ascii/labels',
         './ascii/outline',
         './ascii/sequence',
+        './ascii/style-sources',
         './ascii/styled-graph',
         './ascii/styles',
         './config/authored',
