@@ -34,6 +34,15 @@ export function normalizeFilename(raw: string): PathResult {
   };
 }
 
+/** Validates subfolder and filename and joins them onto `folder`. */
+export function resolveSavePath(folder: string, subfolder: string, fileName: string): PathResult {
+  const sub = normalizeSubfolder(subfolder);
+  if (!sub.ok) return sub;
+  const name = normalizeFilename(fileName);
+  if (!name.ok) return name;
+  return { ok: true, value: [folder, sub.value, name.value].filter(Boolean).join('/') };
+}
+
 /** Picks the initial folder for the Save dialog: origin folder, else `dev-diagrams`, else first. */
 export function defaultFolder(originDir: string, folders: readonly string[]): string {
   if (originDir && folders.includes(originDir)) return originDir;

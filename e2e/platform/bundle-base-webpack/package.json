@@ -1,0 +1,20 @@
+{
+  "name": "platform-bundle-base-webpack",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Distribution-tier bundle test app (spec #1704, #1721): @mermaid-js/mermaid-base with one diagram built with webpack.",
+  "type": "module",
+  "scripts": {
+    "build": "webpack --no-stats && node -e \"require('fs').copyFileSync('base.html', 'dist/base.html')\""
+  },
+  "dependencies": {
+    "@mermaid-js/core": "13.0.0-beta.0",
+    "@mermaid-js/diagram-flowchart": "13.0.0-beta.0",
+    "@mermaid-js/mermaid-base": "13.0.0-beta.0",
+    "@mermaid-js/shared": "13.0.0-beta.0"
+  },
+  "devDependencies": {
+    "webpack": "5.112.0",
+    "webpack-cli": "7.2.3"
+  }
+}

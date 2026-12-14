@@ -95,7 +95,7 @@ describe('services and junctions', () => {
   });
 
   it("hangs the label from the theme's fontSize and grows the box by as much (D762)", async () => {
-    const theme = createTheme(await loadTheme('default'), { themeVariables: { fontSize: '30px' } });
+    const theme = createTheme(await loadTheme('classic'), { themeVariables: { fontSize: '30px' } });
     const ctx = contextFor(compass, theme);
     const p = prepareArchitecture(modelOf('architecture-beta\nservice a[A]\nservice b'), ctx);
     // 30 − 20 / 2 = 20 under the icon; an unlabelled service stays its icon.

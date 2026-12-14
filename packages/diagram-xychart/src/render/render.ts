@@ -154,7 +154,7 @@ function drawPlots(layout: XyChartLayout, paint: Paints, w: SvgWriter): void {
 
 /**
  * v12 `BarPlot` and the renderer's data labels: each bar filled and stroked in the plot's
- * colour, stroke width 0; then the plot's own values (D382) in `xyChartDataLabelColor`, or in
+ * colour, stroke width 0, or outlined where the theme gives bars an outline (`Paints.barStroke`); then the plot's own values (D382) in `xyChartDataLabelColor`, or in
  * `xyChartDataLabelOutsideColor` when they sit outside the bars (D749).
  */
 function drawBars(plot: XyBarPlotLayout, paint: Paints, w: SvgWriter): void {
@@ -170,6 +170,7 @@ function drawBars(plot: XyBarPlotLayout, paint: Paints, w: SvgWriter): void {
       fill,
       stroke: fill,
       'stroke-width': 0,
+      ...paint.barStroke,
       'data-id': id,
     });
   // The layout chooses each data label's baseline (`hanging` inside a vertical bar,
@@ -210,7 +211,14 @@ function drawLegend(legend: XyLegendLayout, paint: Paints, w: SvgWriter): void {
   for (const row of legend.rows) {
     if (!row.swatch) continue;
     const fill = paint.plot(row.index);
-    w.leaf('rect', { ...row.swatch, fill, stroke: fill, 'stroke-width': 0, 'data-id': row.ast });
+    w.leaf('rect', {
+      ...row.swatch,
+      fill,
+      stroke: fill,
+      'stroke-width': 0,
+      ...paint.barStroke,
+      'data-id': row.ast,
+    });
   }
   for (const row of legend.rows) {
     if (!row.stroke) continue;

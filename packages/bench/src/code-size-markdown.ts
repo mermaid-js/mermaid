@@ -4,6 +4,7 @@ import { CATEGORIES } from './code-categories.ts';
 import type { ChunkSizes, CodeSizeReport, LineCounts, CompareChunks } from './code-size.ts';
 import { UNCLASSIFIED } from './code-size.ts';
 import { dash, row, rule } from './md.ts';
+import type { TierSizes } from './tier-sizes.ts';
 
 /**
  * Spec #813's table order, then unmatched files (counted in the published total) and `tooling`
@@ -125,6 +126,20 @@ const BYTES_NOTE = [
   'compare is the published `dist/esm` build of the `pele` package: each `diagrams/<name>.js` entry and its static imports beyond `core.js`, layouts included.',
 ].join(' ');
 
+function tierLines(tiers: TierSizes): string[] {
+  return [
+    row(['Package', 'Entry closure (gzip B)', 'Lazy engine (gzip B)']),
+    rule(3),
+    row(['`@mermaid-js/mermaid-base`', n(tiers.mermaidBase), dash]),
+    row(['`mermaid` (core)', n(tiers.mermaidCore), dash]),
+    row(['`@mermaid-js/mermaid-max` (entry)', n(tiers.mermaidMaxEntry), dash]),
+    ...tiers.layouts.map((l) => row([`\`@mermaid-js/${l.pkg}\``, n(l.entry), n(l.engine)])),
+  ];
+}
+
+const TIERS_NOTE =
+  'Gzip-9 bytes of each tier entry static closure (what loads before any diagram; max CDN folder is not measured) and each standalone layout package with `@mermaid-js/core` external.';
+
 /** The size report as markdown lines, under a `##` heading. */
 export function codeSizeLines(report: CodeSizeReport): string[] {
   const { lines } = report;
@@ -142,6 +157,16 @@ export function codeSizeLines(report: CodeSizeReport): string[] {
       ''
     );
   out.push('### Lines by package', '', ...packageLines(lines), '');
+  if (report.tiers) {
+    out.push(
+      '### Distribution tiers and layout packages',
+      '',
+      TIERS_NOTE,
+      '',
+      ...tierLines(report.tiers),
+      ''
+    );
+  }
   if (report.chunks && report.compare) {
     out.push(
       '### Gzip bytes per diagram',

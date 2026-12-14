@@ -9,7 +9,7 @@ import { layoutWardley, type PlacedText, type WardleyLayout } from './index.ts';
 
 let theme: Theme;
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'));
+  theme = createTheme(await loadTheme('classic'));
 });
 
 // A measurer with round numbers, so expected positions are worked by hand from v12's

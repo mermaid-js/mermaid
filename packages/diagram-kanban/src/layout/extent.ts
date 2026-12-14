@@ -7,11 +7,13 @@ import { unionRects } from '@mermaid-js/shared/layout';
 import { growRect } from '@mermaid-js/core/layout';
 
 /** Every drawn part's box, outlines included. */
-export function drawnRects(layout: Pick<KanbanLayout, 'columns' | 'cards' | 'stroke'>): Rect[] {
+export function drawnRects(
+  layout: Pick<KanbanLayout, 'columns' | 'cards' | 'stroke' | 'columnStroke'>
+): Rect[] {
   const halfStroke = layout.stroke / 2;
   const out: Rect[] = [];
   for (const column of layout.columns) {
-    out.push(growRect(column, halfStroke));
+    out.push(growRect(column, layout.columnStroke / 2));
     if (column.icon) out.push(column.icon);
     if (column.title) out.push(column.title);
   }

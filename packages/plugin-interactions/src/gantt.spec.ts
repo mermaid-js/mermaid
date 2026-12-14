@@ -29,7 +29,7 @@ const HEAD =
 async function mermaid(bare = false) {
   const m = createMermaid();
   m.initialize({ securityLevel: 'loose' });
-  if (!bare) await m.registerExternalDiagrams([interactions]);
+  if (!bare) await m.registerPlugins([interactions]);
   return m;
 }
 

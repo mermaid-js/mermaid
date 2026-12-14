@@ -215,3 +215,47 @@ test('the YAML fold toggle opens and folds a row before `---` and re-renders (D8
   const code = await cm.innerText();
   expect(code.indexOf('fruits@{ view: collapsed }')).toBeLessThan(code.indexOf('---'));
 });
+
+test('the explorer loads Arimo and draws diagram labels in Arimo (D895, mermaid-js/mermaid-v13#1692)', async ({
+  page,
+}) => {
+  await page.goto(explorer.url('a/ok.mmd'));
+  await expect(diagramSvg(page)).toContainText('Alpha');
+  const { checks, loadedKeys } = await page.evaluate(() => ({
+    checks: [
+      document.fonts.check('16px Arimo'),
+      document.fonts.check('700 16px Arimo'),
+      document.fonts.check('italic 400 16px Arimo'),
+      document.fonts.check('italic 700 16px Arimo'),
+    ],
+    loadedKeys: [
+      ...new Set(
+        [...document.fonts]
+          .filter((f) => f.family.replace(/^["']|["']$/g, '') === 'Arimo' && f.status === 'loaded')
+          .map((f) => `${f.style}:${f.weight}`)
+      ),
+    ].sort(),
+  }));
+  expect(checks).toEqual([true, true, true, true]);
+  expect(loadedKeys).toEqual(['italic:400', 'italic:700', 'normal:400', 'normal:700']);
+
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+    const { result } = await cdp.send('Runtime.evaluate', {
+      expression:
+        "document.querySelector('dev-tab-diagram')?.shadowRoot?.querySelector('.canvas > svg .node foreignObject div, .canvas > svg .node text')",
+    });
+    expect(result.objectId).toBeTruthy();
+    const { nodeId } = await cdp.send('DOM.requestNode', { objectId: result.objectId! });
+    const { fonts } = (await cdp.send('CSS.getPlatformFontsForNode', { nodeId })) as {
+      fonts: { familyName: string; isCustomFont: boolean }[];
+    };
+    expect(fonts[0]?.familyName).toBe('Arimo');
+    expect(fonts[0]?.isCustomFont).toBe(true);
+  } finally {
+    await cdp.detach();
+  }
+});

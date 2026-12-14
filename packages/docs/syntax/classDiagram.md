@@ -43,9 +43,9 @@ classDiagram
 
 ## Default theme, look and layout (v12.0.0+)
 
-Class diagrams use the `redux-color` theme and the `neo` look by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Not every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the list and
-for the order in which Mermaid decides.
+Class diagrams use the `default` theme and the `neo` look by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Every diagram type
+draws in the `default` theme — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for
+the order in which Mermaid decides.
 
 For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
 
@@ -84,7 +84,7 @@ in a diagram's front matter draws it the way Mermaid did before:
 ```mermaid-example
 ---
 config:
-  theme: default
+  theme: classic
   look: classic
   layout: dagre
 ---
@@ -110,9 +110,9 @@ classDiagram
   Order --> Payment : settled by
 ```
 
-Passing the same three keys to `mermaid.initialize()` does it for every diagram on the page,
-and scoping the theme and look to one diagram type — `mermaid.initialize({ layout: 'dagre', class: { theme: 'default', look: 'classic' } })` —
-does it for that type alone. `layout` is a top-level option, so it applies to every diagram.
+Passing the same three keys to `mermaid.initialize()` —
+`mermaid.initialize({ layout: 'dagre', theme: 'classic', look: 'classic' })` — does it for
+every diagram on the page.
 
 ## Syntax
 

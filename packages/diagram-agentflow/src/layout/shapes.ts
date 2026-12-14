@@ -86,11 +86,14 @@ function roundedBox(W: number, H: number, r: number, steps: number): Point[] {
   return out;
 }
 
-/** A straight-sided shape: its outline is the shared shape's polygon. */
+/**
+ * A straight-sided shape: its outline is the shared shape's polygon, or the outline it draws
+ * where a theme rounds its corners (the decision diamond, D909).
+ */
 const polygon = (shape: PolygonShape): ShapeDef => ({
   shape,
   outline: (W, H, { pads }) => {
-    const flat = shape.points(W, H, pads);
+    const flat = shape.outline?.(W, H, pads)[0] ?? shape.points(W, H, pads);
     const out: Point[] = [];
     for (let i = 0; i + 1 < flat.length; i += 2) out.push({ x: flat[i]!, y: flat[i + 1]! });
     return out;

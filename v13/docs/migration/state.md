@@ -59,7 +59,7 @@
   v12's `stateBkg` (defaulting to `mainBkg`), `transitionColor` (defaulting to `lineColor`) and
   `transitionLabelColor` (defaulting to `stateEdgeLabelColor`, keeping D713 contrast rules).
   Setting `themeVariables.lineColor` now recolours transition lines, their label tag borders and
-  arrowheads together in every theme including `default` and `dark` (v12 kept `#333333` /
-  `#d3d3d3` on transition lines under `lineColor` overrides in those two themes). Setting
+  arrowheads together in every theme including `classic` and `classic-dark` (v12 kept `#333333` /
+  `#d3d3d3` on transition lines under `lineColor` overrides in those two, its `default` and `dark`). Setting
   `transitionColor` overrides lines and label borders alone, and `arrowheadColor` still overrides
   arrowheads alone (D680).

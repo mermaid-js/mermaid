@@ -9,8 +9,12 @@
  *   of `background` and `textColor` reads better on that fill (D456, D853; v12 drew `#444444`
  *   whatever `$fontColor` said);
  * - an element: fill and stroke `UpdateElementStyle`'s `$bgColor`/`$borderColor`, else the
- *   config's `<kind>_bg_color`/`_border_color`, else the section's generated default (the
- *   schema's); text `$fontColor`, else `#FFFFFF` (v12 `c4ShapeAdapter.ts`);
+ *   config's `<kind>_bg_color`/`_border_color` when an author set it, else the theme's
+ *   `c4<Group>BgColor`/`c4<Group>BorderColor` (v12's config defaults in every theme but the
+ *   `indigo` family's, D909); text `$fontColor`, else `c4ElementTextColor` (v12's `#FFFFFF`,
+ *   `c4ShapeAdapter.ts`), or on a fill an author chose whichever of it and
+ *   `c4ElementAltTextColor` reads better there. These are written as the theme's values, not as
+ *   references to its aliases, as v12's config colours were;
  * - a relation: line `$lineColor`, else `c4RelationColor`; text `$textColor` as written, else
  *   `c4EdgeLabelColor`, on a tag of `c4EdgeLabelBackground` (D713, D714, D715); arrowheads the
  *   page's `textColor` (v12's markers took the root's `fill`, whatever `$lineColor` said);
@@ -20,26 +24,33 @@
  * render naming each.
  */
 import type { Warning } from '@mermaid-js/core';
-import { checkColor, checkCssColor, type Paint, type SafeValue } from '@mermaid-js/core/svg';
+import { checkCssColor, type Paint, type SafeValue } from '@mermaid-js/core/svg';
 import { composite, contrastRatio, parseColor, type Rgba } from '@mermaid-js/core/theme';
 import { C4_COLOR_INVALID } from '../codes.ts';
-import { c4Default, c4Section } from '../config.ts';
+import { c4Section } from '../config.ts';
 import type { C4Layout } from '../layout/types.ts';
 import type { C4ElementKind, C4Model } from '../model.ts';
 import type { C4RenderContext } from './context.ts';
 
 /** The two palette keys of an element kind: `<kind>_bg_color` and `<kind>_border_color`. */
-type Part = 'bg' | 'border';
+export type Part = 'bg' | 'border';
 
-/** A palette key's default as a paint; one the colour check refuses throws (never: it is checked). */
-function defaultPaint(key: `${C4ElementKind}_${Part}_color`): Paint {
-  const paint = checkColor(c4Default(key));
-  if (paint === undefined) throw new Error(`The c4 default ${key} is not a colour`);
-  return paint;
+/** The theme variable's suffix for each part: `c4<Group>BgColor`, `c4<Group>BorderColor`. */
+const PART_VARIABLE: Readonly<Record<Part, string>> = { bg: 'BgColor', border: 'BorderColor' };
+
+/**
+ * The theme variable a kind's `part` is drawn with when the config sets no colour for it (D909):
+ * `external_system_db` and `bg` give `c4ExternalSystemBgColor`. A `_db` and a `_queue` kind take
+ * their group's variable, as v12's defaults gave the three one colour.
+ */
+export function paletteVariable(kind: C4ElementKind, part: Part): string {
+  const group = kind
+    .replace(/_(?:db|queue)$/, '')
+    .split('_')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join('');
+  return `c4${group}${PART_VARIABLE[part]}`;
 }
-
-/** v12's element text (`c4ShapeAdapter.ts`). */
-export const ELEMENT_TEXT = checkColor('#FFFFFF') as Paint;
 
 /** An element's outline and text. */
 export interface ElementPaint {
@@ -134,16 +145,41 @@ export const TEXT_CONTRAST = 4.5;
  * a colour that can be measured) the theme's `name` stands.
  */
 export function textOn(colours: Colours, fill: Paint | undefined, name: string): Paint {
+  const ink = inkOn(colours, fill);
+  if (ink === undefined || ink(name) >= TEXT_CONTRAST) return colours.theme(name);
+  return colours.theme(ink('background') >= ink('textColor') ? 'background' : 'textColor');
+}
+
+/**
+ * The contrast of a theme variable on `fill` (composited over the page's `background` when
+ * translucent); undefined with no fill, or one that is not a colour that can be measured.
+ */
+function inkOn(colours: Colours, fill: Paint | undefined): ((name: string) => number) | undefined {
   const given = fill === undefined ? undefined : parseColor(String(fill));
   // A translucent fill (`#ff000080`) shows the page through it: the text sits on the two together.
   const page = given && given[3] < 1 ? colours.themeRgba('background') : undefined;
   const on = given && page ? composite(given, page) : given;
-  const ink = (n: string): number => {
-    const c = colours.themeRgba(n);
-    return c && on ? contrastRatio(c, on) : Infinity;
+  if (on === undefined) return undefined;
+  return (name) => {
+    const c = colours.themeRgba(name);
+    return c ? contrastRatio(c, on) : Infinity;
   };
-  if (on === undefined || ink(name) >= TEXT_CONTRAST) return colours.theme(name);
-  return colours.theme(ink('background') >= ink('textColor') ? 'background' : 'textColor');
+}
+
+/**
+ * A legacy C4 element's text with no `$fontColor` (D909): the theme's `c4ElementTextColor`; on a
+ * fill an author chose (`chosen`: a `$bgColor` or a config colour) where that does not reach
+ * `TEXT_CONTRAST`, whichever of it and `c4ElementAltTextColor` reads better. Both are v12's
+ * `#FFFFFF` in every theme but the `indigo` family's, so there the text is white on any fill, as
+ * v12 drew it.
+ */
+function elementText(colours: Colours, chosen: Paint | undefined): Paint {
+  const ink = inkOn(colours, chosen);
+  const own = 'c4ElementTextColor';
+  const alt = 'c4ElementAltTextColor';
+  if (ink === undefined || ink(own) >= TEXT_CONTRAST || ink(own) >= ink(alt))
+    return colours.theme(own);
+  return colours.theme(alt);
 }
 
 /** Where an `Update…Style` argument was given: `$<name> of <owner>`. */
@@ -183,23 +219,36 @@ function boundaryPaints(
   return out;
 }
 
+/** An element kind's fill and outline, and the fill when the config set it. */
+export interface KindPaint {
+  readonly bg: Paint;
+  readonly border: Paint;
+  /** The config's `<kind>_bg_color`, when an author set one the colour check allows. */
+  readonly chosenBg?: Paint;
+}
+
 /**
- * The config palette of an element kind, `[bg, border]`: each key checked once, for the kinds
- * drawn. A key the config leaves unset is the default already; a refused one draws the default.
+ * The palette of an element kind: each key checked once, for the kinds drawn. A config key is
+ * set only when an author set it (the plugin's defaults leave the palette out, D909) and then it
+ * wins; an unset or a refused one draws the theme's colour for the kind.
  */
 export function kindPalette(
   ctx: C4RenderContext,
   colours: Colours
-): (kind: C4ElementKind) => readonly [Paint, Paint] {
+): (kind: C4ElementKind) => KindPaint {
   const section = c4Section(ctx.config);
-  const palette = new Map<C4ElementKind, readonly [Paint, Paint]>();
+  const palette = new Map<C4ElementKind, KindPaint>();
   return (kind) => {
     let got = palette.get(kind);
     if (!got) {
-      const key = (part: Part): `${C4ElementKind}_${Part}_color` => `${kind}_${part}_color`;
-      const paint = (part: Part): Paint =>
-        colours.checked(section[key(part)], `c4.${key(part)}`) ?? defaultPaint(key(part));
-      got = [paint('bg'), paint('border')];
+      const set = (part: Part): Paint | undefined =>
+        colours.checked(section[`${kind}_${part}_color`], `c4.${kind}_${part}_color`);
+      const chosenBg = set('bg');
+      got = {
+        bg: chosenBg ?? colours.theme(paletteVariable(kind, 'bg')),
+        border: set('border') ?? colours.theme(paletteVariable(kind, 'border')),
+        ...(chosenBg ? { chosenBg } : {}),
+      };
       palette.set(kind, got);
     }
     return got;
@@ -216,11 +265,14 @@ function elementPaints(
   const out = new Map<number, ElementPaint>();
   for (const e of layout.elements) {
     const { alias, ast, bgColor, borderColor, fontColor } = model.elements[e.index]!;
-    const [bg, border] = kindPaint(e.kind);
+    const { bg, border, chosenBg } = kindPaint(e.kind);
+    const styled = colours.checked(bgColor, named('bgColor', alias), ast);
     out.set(e.index, {
-      fill: colours.checked(bgColor, named('bgColor', alias), ast) ?? bg,
+      fill: styled ?? bg,
       stroke: colours.checked(borderColor, named('borderColor', alias), ast) ?? border,
-      text: colours.checked(fontColor, named('fontColor', alias), ast) ?? ELEMENT_TEXT,
+      text:
+        colours.checked(fontColor, named('fontColor', alias), ast) ??
+        elementText(colours, styled ?? chosenBg),
     });
   }
   return out;

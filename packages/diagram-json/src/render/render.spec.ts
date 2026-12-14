@@ -17,8 +17,8 @@ const FLAT = [
   '}',
 ].join('\n');
 
-/** The literal colours of redux-color, the default theme (D795). */
-const LITERAL = { cssVariables: false };
+/** The literal colours of redux-color, the theme the type was drawn for (D795). */
+const LITERAL = { cssVariables: false, config: { theme: 'redux-color' } } as const;
 
 const all = (svg: string, re: RegExp): RegExpMatchArray[] => [...svg.matchAll(re)];
 /** `[class, text]` of every `<text>` drawn, in order. */

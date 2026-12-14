@@ -393,11 +393,6 @@
       "count": 3
     }
   },
-  "packages/diagram-c4/src/render/paint.ts": {
-    "mermaid/no-brand-cast": {
-      "count": 1
-    }
-  },
   "packages/diagram-c4/src/render/text.ts": {
     "mermaid/no-brand-cast": {
       "count": 2
@@ -572,30 +567,6 @@
   "packages/layout-elk/src/sync.ts": {
     "mermaid/no-module-state": {
       "count": 3
-    }
-  },
-  "packages/mermaid/src/api.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    }
-  },
-  "packages/mermaid/src/dom.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
-    },
-    "@typescript-eslint/only-throw-error": {
-      "count": 1
-    },
-    "unicorn/prefer-spread": {
-      "count": 1
-    }
-  },
-  "packages/mermaid/src/registry.ts": {
-    "@typescript-eslint/unbound-method": {
-      "count": 1
     }
   },
   "packages/plugin-icons/src/icon.ts": {

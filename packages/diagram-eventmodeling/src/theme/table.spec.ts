@@ -62,18 +62,18 @@ const DARK: Readonly<Record<string, readonly number[]>> = {
 
 describe('event modeling theme table', () => {
   it("gives every classic light theme v12's literals and lineColor (D527)", async () => {
-    for (const name of ['default', 'forest', 'neutral', 'base'] as const) {
+    for (const name of ['classic', 'forest', 'neutral', 'base'] as const) {
       const t = await resolve(name);
       for (const [v, want] of Object.entries(LIGHT)) near(t.rgba(v), want);
       expect(t.value('emRelationStroke'), name).toBe(t.value('lineColor'));
       expect(t.value('emArrowhead'), name).toBe(t.value('lineColor'));
     }
-    near((await resolve('default')).rgba('emRelationStroke'), [51, 51, 51]);
+    near((await resolve('classic')).rgba('emRelationStroke'), [51, 51, 51]);
     near((await resolve('neutral')).rgba('emArrowhead'), [102, 102, 102]);
   });
 
   it("gives dark v12 dark's values", async () => {
-    const t = await resolve('dark');
+    const t = await resolve('classic-dark');
     for (const [v, want] of Object.entries(DARK)) near(t.rgba(v), want);
   });
 
@@ -97,7 +97,14 @@ describe('event modeling theme table', () => {
   });
 
   it('colours text with textColor, a new variable (D527)', async () => {
-    for (const name of ['default', 'dark', 'redux-dark', 'neo'] as const) {
+    for (const name of [
+      'default',
+      'dark',
+      'classic',
+      'classic-dark',
+      'redux-dark',
+      'neo',
+    ] as const) {
       const t = await resolve(name);
       expect(t.value('emTextColor'), name).toBe(t.value('textColor'));
     }
@@ -114,8 +121,8 @@ describe('event modeling theme table', () => {
     expect(t.value('emTextColor')).toBe('#ff0000');
     const author = await resolve('forest', { lineColor: '#00ff00' });
     near(author.rgba('emRelationStroke'), [0, 255, 0]);
-    // `default` keeps v12's `#333333` under a `lineColor` override (`canvasLineColor`, D656).
-    const kept = await resolve('default', { lineColor: '#00ff00' });
+    // `classic` keeps v12's `#333333` under a `lineColor` override (`canvasLineColor`, D656).
+    const kept = await resolve('classic', { lineColor: '#00ff00' });
     near(kept.rgba('emRelationStroke'), [0x33, 0x33, 0x33]);
   });
 
@@ -136,6 +143,106 @@ describe('event modeling theme table', () => {
       });
       expect(explicit.value('emRelationStroke'), `${name} explicit relation`).toBe('#ff0000');
       expect(explicit.value('emArrowhead'), `${name} explicit head`).toBe('#00aa00');
+    }
+  });
+
+  /** The sizes, radii and weights v12 wrote as literals, by variable. */
+  const tokens = (t: Awaited<ReturnType<typeof resolve>>) => ({
+    boxRadius: t.number('emBoxRadius'),
+    laneRadius: t.number('emSwimlaneRadius'),
+    boxStroke: t.number('emBoxStrokeWidth'),
+    relationStroke: t.number('emRelationStrokeWidth'),
+    nameWeight: t.value('emNameFontWeight'),
+    laneLabelWeight: t.value('emSwimlaneLabelFontWeight'),
+    laneLabelSpacing: t.number('emSwimlaneLabelLetterSpacing'),
+  });
+
+  it("keeps v12's sizes, radii and weights in every family but indigo (D909)", async () => {
+    for (const name of THEME_NAMES) {
+      if (name === 'default' || name === 'dark') continue;
+      const t = await resolve(name);
+      expect(tokens(t), name).toEqual({
+        boxRadius: 3,
+        laneRadius: 3,
+        boxStroke: 1,
+        relationStroke: 1,
+        nameWeight: 'bold',
+        laneLabelWeight: 'bold',
+        laneLabelSpacing: 0,
+      });
+      // A lane label is the text, at the theme's font size.
+      expect(t.value('emSwimlaneLabelColor'), name).toBe(t.value('emTextColor'));
+      expect(t.number('emSwimlaneLabelFontSize'), name).toBe(t.number('fontSize'));
+    }
+    const author = await resolve('redux-color', { emTextColor: '#123456', fontSize: '20px' });
+    expect(author.value('emSwimlaneLabelColor')).toBe('#123456');
+    expect(author.number('emSwimlaneLabelFontSize')).toBe(20);
+  });
+
+  it('gives the indigo family its boxes, lanes and lines (D909)', async () => {
+    for (const name of ['default', 'dark'] as const) {
+      const t = await resolve(name);
+      expect(tokens(t), name).toEqual({
+        boxRadius: 8,
+        laneRadius: 3,
+        boxStroke: 1.5,
+        relationStroke: 1.5,
+        nameWeight: 'normal',
+        laneLabelWeight: '600',
+        laneLabelSpacing: 0.4,
+      });
+      expect(t.number('emSwimlaneLabelFontSize'), name).toBe(12);
+      // A screen and a processor are the theme's box.
+      for (const kind of ['Ui', 'Processor']) {
+        expect(t.value(`em${kind}Fill`), name).toBe(t.value('mainBkg'));
+        expect(t.value(`em${kind}Stroke`), name).toBe(t.value('nodeBorder'));
+      }
+      // A command, an event and a read model take the outline of their palette slot.
+      expect(t.value('emCommandStroke'), name).toBe('#38bdf8');
+      expect(t.value('emEventStroke'), name).toBe('#fb923c');
+      expect(t.value('emReadModelStroke'), name).toBe('#4ade80');
+      expect(t.value('emRelationStroke'), name).toBe(t.value('lineColor'));
+    }
+    const light = await resolve('default');
+    expect(light.value('emUiFill')).toBe('#f0f1fe');
+    expect(light.value('emUiStroke')).toBe('#6a6fdc');
+    expect(light.value('emCommandFill')).toBe('#f0f9ff');
+    expect(light.value('emEventFill')).toBe('#fff7ed');
+    expect(light.value('emReadModelFill')).toBe('#f0fdf4');
+    expect(light.value('emSwimlaneBackgroundOdd')).toBe('#fafafc');
+    expect(light.value('emSwimlaneBackgroundStroke')).toBe('#e9eaf4');
+    expect(light.value('emSwimlaneLabelColor')).toBe('#5b5e78');
+    const dark = await resolve('dark');
+    expect(dark.value('emUiFill')).toBe('#23254a');
+    expect(dark.value('emUiStroke')).toBe('#8a8ff5');
+    // No pale fills in the dark theme: the outline mixed into the page at 16%.
+    expect(dark.value('emCommandFill')).toBe('#192f42');
+    expect(dark.value('emEventFill')).toBe('#382824');
+    expect(dark.value('emReadModelFill')).toBe('#1c342f');
+    expect(dark.value('emSwimlaneBackgroundOdd')).toBe('#191a28');
+    expect(dark.value('emSwimlaneBackgroundStroke')).toBe('#2a2c45');
+    expect(dark.value('emSwimlaneLabelColor')).toBe('#a9acd0');
+  });
+
+  it('keeps an author value of each indigo variable, and follows the base colours (D909)', async () => {
+    for (const name of ['default', 'dark'] as const) {
+      const t = await resolve(name, {
+        emUiFill: '#010203',
+        emCommandStroke: '#040506',
+        emSwimlaneLabelColor: '#070809',
+        emBoxRadius: 2,
+        emNameFontWeight: 'bold',
+        emSwimlaneLabelFontSize: '18px',
+      });
+      expect(t.value('emUiFill'), name).toBe('#010203');
+      expect(t.value('emCommandStroke'), name).toBe('#040506');
+      expect(t.value('emSwimlaneLabelColor'), name).toBe('#070809');
+      expect(t.number('emBoxRadius'), name).toBe(2);
+      expect(t.value('emNameFontWeight'), name).toBe('bold');
+      expect(t.number('emSwimlaneLabelFontSize'), name).toBe(18);
+      const base = await resolve(name, { mainBkg: '#111111', nodeBorder: '#222222' });
+      expect(base.value('emProcessorFill'), name).toBe('#111111');
+      expect(base.value('emUiStroke'), name).toBe('#222222');
     }
   });
 });

@@ -40,7 +40,7 @@ const codes = (warnings: ConfigWarning[]) => warnings.map((w) => `${w.code} ${w.
 describe('resolveConfig precedence (mirrors v12 config.spec.ts)', () => {
   it('returns the defaults when nothing else is given', () => {
     const { config, warnings } = resolve();
-    expect(config.theme).toBe('redux-color');
+    expect(config.theme).toBe('default');
     // No default since D620, so a diagram can tell "not set" from 16.
     expect(config.fontSize).toBeUndefined();
     expect('fontSize' in config).toBe(false);
@@ -127,15 +127,15 @@ describe('diagram-scoped theme and layout', () => {
   it('a user setting at any layer beats the diagram default', () => {
     const { config } = resolve({
       pluginDefaults: flowchartDefaults,
-      initialize: { theme: 'dark' },
+      initialize: { theme: 'classic-dark' },
     });
-    expect(config.theme).toBe('dark');
+    expect(config.theme).toBe('classic-dark');
   });
 
   it('a diagram-scoped value beats the global one within a layer', () => {
     const { config } = resolve({
       pluginDefaults: flowchartDefaults,
-      frontMatter: { theme: 'dark', flowchart: { theme: 'forest' } },
+      frontMatter: { theme: 'classic-dark', flowchart: { theme: 'forest' } },
     });
     expect(config.theme).toBe('forest');
   });
@@ -144,7 +144,7 @@ describe('diagram-scoped theme and layout', () => {
 describe('text over a host config (ADR-15)', () => {
   const sequence = { sequence: { mirrorActors: true, wrap: false } } satisfies MermaidConfig;
   const host = resolveConfig(CORE_DEFAULTS, undefined, {
-    theme: 'dark',
+    theme: 'classic-dark',
     layout: 'elk',
     sequence: { mirrorActors: false },
   });
@@ -520,7 +520,7 @@ describe('the resolved config is frozen (R-ARCH-5)', () => {
       secure: string[];
     };
     expect(() => {
-      loose.theme = 'dark';
+      loose.theme = 'classic-dark';
     }).toThrow(TypeError);
     expect(() => {
       loose.flowchart.nodeSpacing = 1;
@@ -548,7 +548,7 @@ describe('the resolved config is frozen (R-ARCH-5)', () => {
 });
 
 describe('CORE_DEFAULTS', () => {
-  it('are the v12.2.0 top-level defaults, with redux-color, layered, 5,000 edges (D31) and the Arimo font stack (D895) as the new defaults (securityLevel stays strict per D854)', () => {
+  it('are the v12.2.0 top-level defaults, with the default theme of D909, layered, 5,000 edges (D31) and the Arimo font stack (D895) as the new defaults (securityLevel stays strict per D854)', () => {
     // Read from mermaid@12.2.0's `mermaidAPI.defaultConfig` (objects and functions left out).
     const v12 = {
       theme: 'default',
@@ -580,7 +580,7 @@ describe('CORE_DEFAULTS', () => {
     };
     expect(CORE_DEFAULTS).toEqual({
       ...v12,
-      theme: 'redux-color',
+      theme: 'default', // v13's own default theme (D909); v12's is now named classic
       layout: 'layered',
       lineHops: false, // new in v13, shared by every edge-drawing diagram (D537), off by default (D689)
       imageLabels: false, // new in v13 (D904): SVG <img> labels, integrator-only, off by default
@@ -588,7 +588,7 @@ describe('CORE_DEFAULTS', () => {
       // Core's own swimlane engine: its section's defaults resolve in core (D533, D537).
       swimlane: {
         useMaxWidth: true,
-        theme: 'redux-color',
+        theme: 'default',
         layout: 'swimlane',
         lineHops: 'arc',
         ignoreCrossLaneEdges: true,
@@ -596,6 +596,7 @@ describe('CORE_DEFAULTS', () => {
         automaticLaneOrdering: false,
       },
       maxEdges: 5000,
+      startOnLoad: false, // off by default on npm, on in CDN builds (D913)
       fontFamily: DEFAULT_FONT_FAMILY, // the one stack of every theme, no trailing `;` (D895)
       fontSize: undefined, // no default, so "not set" can be told from 16 (D620)
       look: undefined, // removed, no default (D153)
@@ -619,23 +620,43 @@ describe('chained sections (D534) leave curve to each section (D761)', () => {
   });
 
   it('still chains the keys both sections have', () => {
-    const config = chained({ swimlane: { useMaxWidth: false } }, { flowchart: { theme: 'dark' } });
+    const config = chained(
+      { swimlane: { useMaxWidth: false } },
+      { flowchart: { theme: 'classic-dark' } }
+    );
     expect(config.flowchart?.useMaxWidth).toBe(false);
-    expect(config.swimlane?.theme).toBe('dark');
+    expect(config.swimlane?.theme).toBe('classic-dark');
   });
 });
 
 describe('null in grid.placements (D879)', () => {
   const placements = (c: unknown) => (c as { grid?: { placements?: unknown } }).grid?.placements;
+  const gridFragment = {
+    fragments: [{ id: 'layout-grid', keys: { grid: { placements: 'open' as const } } }],
+  };
 
   it('turns a null coordinate of an entry into NaN, from text and from initialize()', () => {
-    const fromText = resolveConfig(CORE_DEFAULTS, undefined, {
-      grid: { placements: { A: { row: null, column: 1 }, B: [{ row: null }] } },
-    } as ConfigInput);
+    const fromText = resolveConfig(
+      CORE_DEFAULTS,
+      undefined,
+      {
+        grid: { placements: { A: { row: null, column: 1 }, B: [{ row: null }] } },
+      } as ConfigInput,
+      [],
+      undefined,
+      gridFragment
+    );
     expect(placements(fromText)).toEqual({ A: { row: NaN, column: 1 }, B: [{ row: NaN }] });
-    const fromSite = resolveConfig(CORE_DEFAULTS, {
-      grid: { placements: { A: { row: null } } },
-    } as unknown as MermaidConfig);
+    const fromSite = resolveConfig(
+      CORE_DEFAULTS,
+      {
+        grid: { placements: { A: { row: null } } },
+      } as unknown as MermaidConfig,
+      undefined,
+      [],
+      undefined,
+      gridFragment
+    );
     expect(placements(fromSite)).toEqual({ A: { row: NaN } });
   });
 
@@ -643,7 +664,10 @@ describe('null in grid.placements (D879)', () => {
     const config = resolveConfig(
       CORE_DEFAULTS,
       { grid: { placements: { A: { row: 1 } } } } as MermaidConfig,
-      { grid: { placements: { A: { row: null } } } } as ConfigInput
+      { grid: { placements: { A: { row: null } } } } as ConfigInput,
+      [],
+      undefined,
+      gridFragment
     );
     expect(placements(config)).toEqual({ A: { row: NaN } });
   });
@@ -656,10 +680,17 @@ describe('null in grid.placements (D879)', () => {
   });
 
   it('drops a null under a key whose name only looks like the path', () => {
-    const config = resolveConfig(CORE_DEFAULTS, undefined, {
-      'grid.placements.x': null,
-      grid: { 'placements.x': null, placements: { A: null } },
-    } as unknown as ConfigInput);
+    const config = resolveConfig(
+      CORE_DEFAULTS,
+      undefined,
+      {
+        'grid.placements.x': null,
+        grid: { 'placements.x': null, placements: { A: null } },
+      } as unknown as ConfigInput,
+      [],
+      undefined,
+      gridFragment
+    );
     expect(Object.keys(config)).not.toContain('grid.placements.x');
     expect((config as { grid?: unknown }).grid).toEqual({ placements: {} });
   });

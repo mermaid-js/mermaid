@@ -82,8 +82,10 @@ export interface KanbanLayout {
   readonly titleRow: number;
   /** Corner radius of columns and cards (v12 `rx = ry = 5`). */
   readonly radius: number;
-  /** Outline width of columns and cards. */
+  /** Outline width of cards. */
   readonly stroke: number;
+  /** Outline width of columns: the theme's `kanbanColumnStrokeWidth` (D909); 0 in cells. */
+  readonly columnStroke: number;
   /** In source order. */
   readonly columns: readonly ColumnLayout[];
   /** Every card, column by column, top to bottom. */

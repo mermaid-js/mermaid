@@ -124,6 +124,8 @@ export const TOKEN_VARIABLES = /* @__PURE__ */ joined(
     'leanPaddingY',
     'oddPaddingX',
     'oddPaddingY',
+    // How far each tip of a diamond is rounded off, along its sides; 0 draws sharp tips (D909).
+    'diamondRadius',
     // The neo gradient (D182): outlines that `Theme.outline()` paints take the gradient.
     'useGradient',
   ] as const
@@ -366,6 +368,8 @@ export const THEME_VARIABLES: Readonly<Record<string, ThemeVarDef>> = /* @__PURE
   leanPaddingY: def('lny', 'padding', ['flowchart']),
   oddPaddingX: def('odx', 'padding', ['flowchart']),
   oddPaddingY: def('ody', 'padding', ['flowchart']),
+  // A diamond's rounded tips (D909), read as a number at render time like the padding above.
+  diamondRadius: def('dmr', 'length', ['flowchart']),
   // effects: a CSS `filter` (`none` or `drop-shadow(…)`, checked by `checkFilter`). A theme
   // that sets no value has no shadow.
   dropShadow: def('ds', 'filter', [
@@ -432,13 +436,13 @@ export const THEME_VARIABLES: Readonly<Record<string, ThemeVarDef>> = /* @__PURE
   canvasTextColor: def('cvt', 'color', ['quadrant', 'cynefin', 'wardley', 'xychart']),
   canvasItemBkg: def('cvi', 'color', ['quadrant']),
   // The third item fill (the tertiary colour) and a node's fill (`mainBkg`), which only
-  // `default` pins (D656, #1035). The second item fill is `badgeBkg`, which has that shape.
+  // `classic` pins (D656, #1035). The second item fill is `badgeBkg`, which has that shape.
   canvasItemBkg3: def('cv3', 'color', ['sequence']),
   canvasNodeBkg: def('cvn', 'color', ['state']),
   // The lines that guide the eye over a chart's rows (a marker, an outline): gantt's active
   // outline and its `vert` marker. v12's named classic themes keep them at their constructor
-  // line colour under every override, so `default`, `dark`, `forest` and `neutral` pin them in
-  // `values` (D656, #1041); `base` derives them. v13 names; v12 has none.
+  // line colour under every override, so `classic`, `classic-dark`, `forest` and `neutral` pin
+  // them in `values` (D656, #1041); `base` derives them. v13 names; v12 has none.
   guideLineColor: def('gdl', 'color', ['gantt']),
   // The neo gradient (D182). `useGradient` is read literally, so its alias is never written;
   // the stops are written on the gradient as `var(--mermaid-<name>,<computed value>)`.

@@ -13,11 +13,13 @@ import type { ThemeRuleTable } from './spec.ts';
 import type { ThemeVarEntry } from './vocabulary.ts';
 
 /**
- * The theme families (D331): `classic` (default, dark, forest, neutral, base), `redux` (the four
- * redux themes) and `neo` (neo, neo-dark). The one list `ThemeFamily` and the direction check
- * (which lets a table's `fallback` name one) both take.
+ * The theme families (D331, D909): `classic` (classic, classic-dark, forest, neutral, base),
+ * `redux` (the four redux themes), `neo` (neo, neo-dark) and `indigo` (default, dark). An
+ * `indigo` entry of a table states `fallback: 'redux'` and holds only what differs from redux.
+ * The one list `ThemeFamily` and the direction check (which lets a table's `fallback` name one)
+ * both take.
  */
-export const THEME_FAMILIES = ['classic', 'redux', 'neo'] as const;
+export const THEME_FAMILIES = ['classic', 'redux', 'neo', 'indigo'] as const;
 
 /** A theme's family (D331, `THEME_FAMILIES`): which of a table's family entries apply. */
 export type ThemeFamily = (typeof THEME_FAMILIES)[number];

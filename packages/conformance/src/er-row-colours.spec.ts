@@ -94,7 +94,7 @@ const V12_VARS: V12Table = {
 
 const v12Vars = v12Table('v12Vars', V12_VARS);
 
-const THEMES = ['default', 'base', 'dark', 'forest', 'neutral'] as const;
+const THEMES = ['classic', 'base', 'classic-dark', 'forest', 'neutral'] as const;
 const FILLS = [undefined, '#3366cc', '#552222', '#c0ffee', '#000000', '#ffffff'];
 
 const notAColour = (value: string): never => {

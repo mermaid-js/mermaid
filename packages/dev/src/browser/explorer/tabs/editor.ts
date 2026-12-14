@@ -33,7 +33,12 @@ import { createLanguageService, type LanguageService } from '@mermaid-js/languag
 import { mermaid } from '@mermaid-js/language-service-codemirror';
 import { css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { effectiveTheme, isDarkTheme, isSaveKey, readSplit, saveSplit } from '../settings.ts';
-import { bindOutcome, ViewerTabElement, type ViewerContext } from './context.ts';
+import {
+  bindOutcome,
+  ViewerTabElement,
+  type RenderOutcome,
+  type ViewerContext,
+} from './context.ts';
 
 const SPLIT_KEY = 'devExplorer.editor.splitPosition';
 const DEFAULT_SPLIT = 50;
@@ -111,6 +116,26 @@ const STATUS_LABELS: Readonly<Record<EditorStatus, string>> = {
   conflict: 'Changed on disk',
   temp: 'Temporary diagram',
 };
+
+function contextStatus(ctx: ViewerContext): EditorStatus {
+  if (ctx.temp) return 'temp';
+  if (ctx.diskChanged) return 'conflict';
+  return ctx.dirty ? 'dirty' : 'saved';
+}
+
+function previewSvg(
+  outcome: RenderOutcome | undefined,
+  lastValidSvg: string
+): { svg: string; stale: boolean } {
+  if (!outcome) return { svg: '', stale: false };
+  if (outcome.ok) return { svg: outcome.result.svg, stale: false };
+  return { svg: lastValidSvg, stale: Boolean(lastValidSvg) };
+}
+
+function isPreviewDark(ctx: ViewerContext | undefined): boolean {
+  if (!ctx) return isDarkTheme(effectiveTheme(undefined, ''));
+  return isDarkTheme(effectiveTheme(ctx.settings.theme, ctx.text));
+}
 
 export class EditorTab extends ViewerTabElement {
   static override properties = {
@@ -250,9 +275,7 @@ export class EditorTab extends ViewerTabElement {
 
   get #status(): EditorStatus {
     if (this.saving) return 'saving';
-    if (this.ctx?.temp) return 'temp';
-    if (this.ctx?.diskChanged) return 'conflict';
-    return this.ctx?.dirty ? 'dirty' : 'saved';
+    return this.ctx ? contextStatus(this.ctx) : 'saved';
   }
 
   override connectedCallback(): void {
@@ -289,8 +312,12 @@ export class EditorTab extends ViewerTabElement {
     if (changed.has('ctx') && this.ctx) this.#syncOutcome(this.ctx);
   }
 
+  #isSameDocument(ctx: ViewerContext): boolean {
+    return ctx.file === this.#lastFile && ctx.temp === this.#lastTemp;
+  }
+
   #syncOutcome(ctx: ViewerContext): void {
-    if (ctx.file !== this.#lastFile || ctx.temp !== this.#lastTemp) {
+    if (!this.#isSameDocument(ctx)) {
       this.#lastFile = ctx.file;
       this.#lastTemp = ctx.temp;
       this.#lastValidSvg = '';
@@ -376,23 +403,29 @@ export class EditorTab extends ViewerTabElement {
   }
 
   #onContext(ctx: ViewerContext): void {
+    this.#syncDoc(ctx.text);
+    this.#queueReveal(ctx.reveal);
+  }
+
+  #syncDoc(text: string): void {
     const view = this.#view;
-    if (view && view.state.doc.toString() !== ctx.text) {
-      const anchor = Math.min(view.state.selection.main.head, ctx.text.length);
-      this.#syncing = true;
-      try {
-        view.dispatch({
-          changes: { from: 0, to: view.state.doc.length, insert: ctx.text },
-          selection: { anchor },
-        });
-      } finally {
-        this.#syncing = false;
-      }
+    if (!view || view.state.doc.toString() === text) return;
+    const anchor = Math.min(view.state.selection.main.head, text.length);
+    this.#syncing = true;
+    try {
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: text },
+        selection: { anchor },
+      });
+    } finally {
+      this.#syncing = false;
     }
-    if (ctx.reveal && ctx.reveal.seq !== this.#revealSeq) {
-      this.#revealSeq = ctx.reveal.seq;
-      this.#pendingReveal = { line: ctx.reveal.line, column: ctx.reveal.column };
-    }
+  }
+
+  #queueReveal(reveal: ViewerContext['reveal']): void {
+    if (!reveal || reveal.seq === this.#revealSeq) return;
+    this.#revealSeq = reveal.seq;
+    this.#pendingReveal = { line: reveal.line, column: reveal.column };
   }
 
   #reveal({ line, column }: { line: number; column: number }): void {
@@ -463,13 +496,9 @@ export class EditorTab extends ViewerTabElement {
   }
 
   #previewState(ctx: ViewerContext | undefined): { svg: string; stale: boolean; dark: boolean } {
-    const outcome = ctx?.outcome;
-    const stale = Boolean(outcome && !outcome.ok && this.#lastValidSvg);
-    let svg = '';
-    if (outcome?.ok) svg = outcome.result.svg;
-    else if (stale) svg = this.#lastValidSvg;
-    const dark = isDarkTheme(effectiveTheme(ctx?.settings.theme, ctx?.text ?? ''));
-    return { svg, stale, dark };
+    const outcome = ctx ? ctx.outcome : undefined;
+    const { svg, stale } = previewSvg(outcome, this.#lastValidSvg);
+    return { svg, stale, dark: isPreviewDark(ctx) };
   }
 
   #renderPreview(ctx: ViewerContext | undefined) {

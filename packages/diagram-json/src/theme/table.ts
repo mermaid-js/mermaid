@@ -74,4 +74,9 @@ export const theme: DiagramThemeTable = {
       jsonSummaryColor: 'contrast(jsonBoxBkg, #b4b2c6, textColor)',
     },
   },
+  families: {
+    // D909: the rows sit on the page's colour, so only a header is filled. The other themes
+    // draw them on the node fill, which there is the page's colour or close to it.
+    indigo: { rules: { jsonBoxBkg: 'background' } },
+  },
 };

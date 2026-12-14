@@ -17,4 +17,4 @@ function table(text: string): Record<string, DiagramThemeVar> {
 
 /** The diagram's theme variables, for `DiagramThemeTable.vars`: `THEME_VARIABLES` without `usedBy`. */
 export const THEME_VARIABLE_TABLE: Readonly<Record<string, DiagramThemeVar>> =
-  /* @__PURE__ */ table('treeViewLabelFontSize tvf length labelFontSize treeViewLabelColor tvl color labelColor treeViewLineColor tvn color lineColor treeViewIconColor tvi color iconColor treeViewDescriptionColor tvd color descriptionColor treeViewHighlightBg tvh color highlightBg treeViewHighlightStroke tvk color highlightStroke');
+  /* @__PURE__ */ table('treeViewLabelFontSize tvf length labelFontSize treeViewLabelColor tvl color labelColor treeViewDirLabelColor tvr color dirLabelColor treeViewLineColor tvn color lineColor treeViewIconColor tvi color iconColor treeViewDescriptionColor tvd color descriptionColor treeViewHighlightBg tvh color highlightBg treeViewHighlightStroke tvk color highlightStroke');

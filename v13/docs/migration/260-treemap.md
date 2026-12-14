@@ -29,7 +29,7 @@ author's `cScalePeer<n>` is drawn as given, as in v12). v13 derives each peer fr
 slot by one rule, the theme's `dark` trait: `lighten(cScale<i>, 10)` in a dark theme or under
 `darkMode`, `darken(cScale<i>, 10)` otherwise, and the same rule over an author's `cScale<n>`.
 With each theme's own slots, that is what v12 drew in `base`, `neutral`, `neo`, `redux`,
-`redux-color` and `dark`; v12 used another step in `default` (15 points) and `forest` (25), the
+`redux-color` and `classic-dark`; v12 used another step in `classic` (15 points) and `forest` (25), the
 light branch in the three dark redux and neo themes, and another rule for an author's `cScale<n>`
 in `redux`, `base` and `neo`. `treemapTitleFontSize` is 14 px, as v12's `.treemapTitle`, and
 `treemapTitleColor` follows core's `titleColor`, which differs from v12's in `base`, `redux` and
@@ -38,9 +38,9 @@ in this table only section outlines and the title change (leaf labels are below)
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
-| `default` | Peers from `darken(cScale<i>, 25)` (15 HSL points under the drawn slot, as `updateColors()` darkens the slot again), slots 1 and 2 from `darken(secondaryColor, 45)` and `darken(tertiaryColor, 40)` | The light rule: 10 points under every slot, so the outlines are a little lighter | D406, D541 |
+| `classic` | Peers from `darken(cScale<i>, 25)` (15 HSL points under the drawn slot, as `updateColors()` darkens the slot again), slots 1 and 2 from `darken(secondaryColor, 45)` and `darken(tertiaryColor, 40)` | The light rule: 10 points under every slot, so the outlines are a little lighter | D406, D541 |
 | `forest` | Peers from `darken(cScale<i>, 25)`, slots 1 and 2 from the secondary and tertiary colours | The light rule: 10 points under every slot | D406, D541 |
-| `default`, `forest` with `darkMode` | The same peers: v12 derived them in the theme's constructor, before `darkMode` was applied | The dark rule: 10 points over every slot, as in `base` and `neutral`, where v12 switched too | D406, D571 |
+| `classic`, `forest` with `darkMode` | The same peers: v12 derived them in the theme's constructor, before `darkMode` was applied | The dark rule: 10 points over every slot, as in `base` and `neutral`, where v12 switched too | D406, D571 |
 | `redux-dark` | The light branch (the theme sets no `darkMode`): peers 10 points under the slot, so on its black slots the same black | The dark rule: 10 points over every slot, so the outlines show on the dark fills | D406 |
 | `redux-dark-color` | The light branch: peers 10 points under the slot | The dark rule: 10 points over every slot | D406 |
 | `neo-dark` | The light branch: peers 10 points under the slot, so on its black slots the same black | The dark rule: 10 points over every slot | D406 |
@@ -65,11 +65,11 @@ Both reach 4.5:1 in every theme, with and without `darkMode`
 
 | Themes | v12 | v13 |
 | --- | --- | --- |
-| `default` | Leaves whose name took slot 0 or 3: white, 1.05:1 on the palest leaf and invisible on a leaf directly under the root | `#000000` |
+| `classic` | Leaves whose name took slot 0 or 3: white, 1.05:1 on the palest leaf and invisible on a leaf directly under the root | `#000000` |
 | `neutral` | Leaves whose name took slot 0 or 2: `#f4f4f4`, 1.03:1 on the palest leaf | `#333333`, and `#000000` on the darker greys |
 | `redux-dark`, `neo-dark` | `#e0dfdf`, or black from slot 8, 1.09:1 at worst | `#e0dfdf`, and `#000000` on the light fills |
 | `redux-dark-color` | Each slot's near-black ink, 1.51:1 on a leaf directly under the root | `#000000` inside a section, `#e0dfdf` under the root |
-| `base`, `dark`, `forest`, `neo`, `redux`, `redux-color` | `scaleLabelColor` in every slot | The same colour. With `darkMode`, `base`, `neo` and `redux` take black or white on some fills |
+| `base`, `classic-dark`, `forest`, `neo`, `redux`, `redux-color` | `scaleLabelColor` in every slot | The same colour. With `darkMode`, `base`, `neo` and `redux` take black or white on some fills |
 
 What to change:
 

@@ -65,7 +65,7 @@ export interface Drawable {
   data: Record<string, unknown>[];
 }
 
-const SPEC = await loadTheme('default');
+const SPEC = await loadTheme('classic');
 const BASE = createTheme(SPEC, { diagram: table, cssVariables: false });
 
 /** v12's key for each `xyChart*` variable: the table's nested keys (D335). */
@@ -285,7 +285,8 @@ export class ChartLegend {
       this.model,
       options,
       font,
-      textMeasure(measurer(calc), undefined, (text, o) => labelSource(text, o))
+      textMeasure(measurer(calc), undefined, (text, o) => labelSource(text, o)),
+      this.theme.number('xyChartLineWidth')
     );
   }
 

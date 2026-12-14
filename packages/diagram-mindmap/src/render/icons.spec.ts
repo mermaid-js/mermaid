@@ -54,7 +54,7 @@ function packs(states: Record<string, IconPackState>): IconPacks {
 
 const SOURCE = 'mindmap\nroot((Root))\n::icon(mdi:fire)\n  a\n  ::icon(fa fa-book)\n  b\n';
 const THEMED = {
-  theme: 'default',
+  theme: 'classic',
   themeVariables: { cScaleLabel1: '#123456' },
 };
 const RE_GLYPH =

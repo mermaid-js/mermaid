@@ -18,7 +18,7 @@ v12 read `themeVariables.wardley` (`backgroundColor` … `annotationFill`) and t
 `wardleyEvolutionColor`, and only the five classic themes set them. v13 keeps the nested object
 and adds a flat name for each key (`wardleyBackgroundColor` … `wardleyAnnotationFill`, CSS
 `--mermaid-wardleyAxisColor`, …); the flat name wins when both are set (D335, D540). The colours
-in `default`, `forest`, `base` and `dark`, and in `neutral` but its grid, are v12's. What changed
+in `classic`, `forest`, `base` and `classic-dark`, and in `neutral` but its grid, are v12's. What changed
 (`packages/conformance/src/wardley/theme.spec.ts` lists each one):
 
 | Themes | v12 | v13 | Why |
@@ -31,6 +31,6 @@ in `default`, `forest`, `base` and `dark`, and in `neutral` but its grid, are v1
 | `neo-dark` | No `wardley` block: as `redux-dark` | As `redux-dark`, with fills `#2a2020` | D333(b), D426 |
 | `neutral` | The grid in the theme's `gridColor`, `hsl(0, 0%, 90%)` | The grid in `lightgrey`, as in the other themes (`wardleyGridColor` is a literal, gantt's) | #430 |
 | `base` | Anchor labels and stage dividers `#000`, annotation markers and box white | Anchor labels `#333333`, dividers `#0b0b0b` (the axis colours), markers and box `#f4f4f4` (`wardleyAnnotationFill`, the background) | D426 |
-| `dark` | Anchor labels and stage dividers `#000` on the `#333` page, annotation markers and box white | Anchor labels `#e0dfdf`, dividers `lightgrey`, markers and box `#1f2020` (`mainBkg`) | D426 |
+| `classic-dark` | Anchor labels and stage dividers `#000` on the `#333` page, annotation markers and box white | Anchor labels `#e0dfdf`, dividers `lightgrey`, markers and box `#1f2020` (`mainBkg`) | D426 |
 | `base` with `darkMode: true` | Labels and annotation text `#eeeeee` | The theme's `primaryTextColor`, `#333333` (core keeps text colours under `darkMode`) | D571 |
-| `default` with an author `wardleyEvolutionColor` | Ignored: `default` built its `wardley` block before the author's values were applied | The trends follow it, as in the other themes. An author `background`, `lineColor` or `primaryTextColor` is still ignored in `default`, as in v12 (D656) | R-THEME-4, D656 |
+| `classic` with an author `wardleyEvolutionColor` | Ignored: v12's `default` built its `wardley` block before the author's values were applied | The trends follow it, as in the other themes. An author `background`, `lineColor` or `primaryTextColor` is still ignored in `classic`, as in v12 (D656) | R-THEME-4, D656 |

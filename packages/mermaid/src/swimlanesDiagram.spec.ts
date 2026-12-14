@@ -12,9 +12,13 @@ import { CORE_DEFAULTS, KEY_TREE } from '@mermaid-js/core/config';
 import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
 import { flowchart } from '@mermaid-js/diagram-flowchart';
 import { describe, expect, it } from 'vitest';
-import { SiteConfigs, snapshot } from './config-snapshot.ts';
+import {
+  SiteConfigs,
+  snapshot,
+  type AnyPlugin,
+  type Detected,
+} from '@mermaid-js/mermaid-base/internal';
 import { createMermaid, detectType, type MermaidConfig } from './index.ts';
-import type { AnyPlugin, Detected } from './registry.ts';
 
 const SWIMLANE = 'swimlane-beta TD\n  A --> B';
 const FLOWCHART = 'flowchart TD\n  A --> B';
@@ -174,17 +178,17 @@ describe('swimlane-beta registration (D534, D535)', () => {
       );
       expect(both.config.layout).toBe('dagre');
       expect(both.config.flowchart?.layout).toBe('dagre');
-      const dark = await m.prepare(front('  flowchart:\n    theme: dark'));
-      expect(dark.config.theme).toBe('dark');
+      const dark = await m.prepare(front('  flowchart:\n    theme: classic-dark'));
+      expect(dark.config.theme).toBe('classic-dark');
       const themes = await m.prepare(
-        front('  flowchart:\n    theme: dark\n  swimlane:\n    theme: forest')
+        front('  flowchart:\n    theme: classic-dark\n  swimlane:\n    theme: forest')
       );
       expect(themes.config.theme).toBe('forest');
       // A plain flowchart reads no swimlane.* at all.
       const flow = await m.prepare(
         `---\nconfig:\n  swimlane:\n    theme: forest\n---\n${FLOWCHART}`
       );
-      expect(flow.config.theme).toBe('redux-color');
+      expect(flow.config.theme).toBe('default');
     });
 
     it('resolves a key both sections have (useMaxWidth) the same way, into both', async () => {

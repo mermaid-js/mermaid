@@ -6,7 +6,8 @@ import { usecase } from './plugin.ts';
 describe('usecase config defaults (#567)', () => {
   it('are the generated section defaults, which the layout falls back to', () => {
     expect(usecase.configDefaults).toBe(usecaseConfigDefaults);
-    expect(usecaseConfigDefaults.theme).toBe('redux-color');
+    // D909: the section default is v13's new default theme, where v12's was redux-color.
+    expect(usecaseConfigDefaults.theme).toBe('default');
     const filled = usecaseLayoutConfig(usecase.configDefaults);
     expect(usecaseLayoutConfig(undefined)).toEqual(filled);
     expect(filled).toEqual({

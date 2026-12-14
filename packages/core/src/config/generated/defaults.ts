@@ -4,7 +4,7 @@ import type { MermaidConfig } from './config.type.ts';
 
 /** Top-level defaults, and core's own engine sections. Diagram sections live in their own packages. */
 export const CORE_DEFAULTS: MermaidConfig = {
-  "theme": "redux-color",
+  "theme": "default",
   "layout": "layered",
   "lineHops": false,
   "maxTextSize": 50000,
@@ -14,7 +14,7 @@ export const CORE_DEFAULTS: MermaidConfig = {
   "fontFamily": "Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif",
   "logLevel": 5,
   "securityLevel": "strict",
-  "startOnLoad": true,
+  "startOnLoad": false,
   "arrowMarkerAbsolute": false,
   "secure": [
     "secure",
@@ -29,7 +29,7 @@ export const CORE_DEFAULTS: MermaidConfig = {
   "deterministicIds": false,
   "swimlane": {
     "useMaxWidth": true,
-    "theme": "redux-color",
+    "theme": "default",
     "layout": "swimlane",
     "lineHops": "arc",
     "ignoreCrossLaneEdges": true,

@@ -48,10 +48,21 @@ describe('treemap leaf label ink (D898)', () => {
         expect(contrastRatio(onPage, page), 'on the page').toBeGreaterThanOrEqual(AA);
         const fills = theme.palette('cScale').slice(0, SLOTS);
         expect(fills).toHaveLength(SLOTS);
+        // Where the theme tints (D909), the rects take their own fill variables, opaque.
+        const tinted = theme.value('treemapTinted') === 'true';
+        const sectionOpacity = theme.number('treemapSectionFillOpacity');
+        const leafOpacity = theme.number('treemapLeafFillOpacity');
+        if (!tinted)
+          expect([sectionOpacity, leafOpacity]).toEqual([
+            TREEMAP_METRICS.sectionFillOpacity,
+            TREEMAP_METRICS.leafFillOpacity,
+          ]);
         for (const [slot, css] of fills.entries()) {
-          const [r, g, b] = rgba(css);
-          const section = composite([r, g, b, TREEMAP_METRICS.sectionFillOpacity], page);
-          const drawn = composite([r, g, b, TREEMAP_METRICS.leafFillOpacity], section);
+          const fill = (own: string): Rgba => rgba(tinted ? theme.color(`${own}${slot}`) : css);
+          const [sr, sg, sb] = fill('treemapSectionFill');
+          const [r, g, b] = fill('treemapLeafFill');
+          const section = composite([sr, sg, sb, sectionOpacity], page);
+          const drawn = composite([r, g, b, leafOpacity], section);
           const ink = rgba(theme.color(`cScaleLeafLabel${slot}`));
           expect(contrastRatio(ink, drawn), `on cScale${slot} ${css}`).toBeGreaterThanOrEqual(AA);
         }

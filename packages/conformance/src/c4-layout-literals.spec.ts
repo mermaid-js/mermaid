@@ -3,7 +3,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkColor } from '@mermaid-js/core/svg';
 import { c4 } from '@mermaid-js/diagram-c4';
-import { C4_CONFIG_DEFAULTS, C4_ELEMENT_KINDS } from '@mermaid-js/diagram-c4/testing';
+import { createTheme, loadTheme } from '@mermaid-js/core/theme';
+import {
+  C4_CONFIG_DEFAULTS,
+  C4_ELEMENT_KINDS,
+  paletteVariable,
+} from '@mermaid-js/diagram-c4/testing';
 import { REPO_ROOT } from './index.ts';
 import { numericLiterals } from './literals.ts';
 
@@ -108,15 +113,23 @@ describe('c4 layout', () => {
     expect(schemaMinimum(schema, 'nextLinePaddingX')).toBeUndefined();
   });
 
-  it('the element palette’s defaults are the schema’s colours, from the plugin’s configDefaults (#542)', () => {
+  it('the element palette’s schema defaults are the theme table’s colours in `classic`, and no plugin default (#542, D909)', async () => {
     const schema = readFileSync(SCHEMA, 'utf8');
-    const defaults = c4.configDefaults;
+    const classic = createTheme(await loadTheme('classic'), {
+      diagram: c4.theme,
+      cssVariables: false,
+    });
     for (const kind of C4_ELEMENT_KINDS) {
-      for (const part of ['bg', 'border']) {
+      for (const part of ['bg', 'border'] as const) {
         const key = `${kind}_${part}_color`;
-        expect(`'${String(defaults[key])}'`, key).toBe(schemaDefault(schema, key));
-        // paint.ts draws it when a configured colour is refused: it must pass the check.
-        expect(checkColor(String(defaults[key])), key).toBeDefined();
+        // The schema documents v12's colour; the theme's variable for the kind draws it, in every
+        // theme that sets no other (`diagram-c4/src/theme/table.spec.ts`).
+        const drawn = classic.value(paletteVariable(kind, part));
+        expect(`'${drawn}'`, key).toBe(schemaDefault(schema, key));
+        expect(checkColor(drawn), key).toBeDefined();
+        // The key is in the resolved config only when an author set it, so that it can win over
+        // the theme's colour.
+        expect(c4.configDefaults, key).not.toHaveProperty(key);
       }
     }
   });

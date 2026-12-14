@@ -87,11 +87,14 @@ const AFTER_LHS_SIDE = [T.ArrowInto, T.DashDash, T.Dash];
 const AFTER_ARROW = [T.ArrowInto, T.Direction];
 const AFTER_RHS_ID = [T.ArrowGroup, ...LINE_END];
 const AFTER_MEMBER = [T.Id, ...LINE_END];
+const ONE_HEADER = 'a diagram has one `architecture` (or `architecture-beta`), at its start';
 const SIDES: ReadonlySet<string> = new Set(['L', 'R', 'T', 'B']);
 
-/** Word keywords: none of them can be an id (a longer word can). */
+/**
+ * Word keywords: none of them can be an id (a longer word can). `architecture` is one only as
+ * the first word of the text, so it is never met where an id is meant (D902).
+ */
 const KEYWORD_KINDS = kindSet(
-  T.Architecture,
   T.ArchitectureBeta,
   T.Junction,
   T.Service,
@@ -345,9 +348,7 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
   /** Why the current token does not fit, when there is something to say. */
   private explain(want: readonly number[]): string | undefined {
     const k = this.kind();
-    if (k === T.Architecture || k === T.ArchitectureBeta) {
-      return 'a diagram has one `architecture` (or `architecture-beta`), at its start';
-    }
+    if (k === T.ArchitectureBeta) return ONE_HEADER;
     if (want === DOC) return k === T.Direction ? this.notAnId() : undefined;
     return (
       (want.includes(T.Id) ? this.notAnId() : undefined) ??
@@ -431,6 +432,12 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
     return 'a side is one capital letter, `L`, `R`, `T` or `B`, followed by `:` and the id';
   }
 
+  /** Whether the token at `j` is a line break or the end of the text. */
+  private endsLine(j: number): boolean {
+    const k = this.kind(j);
+    return k === Kind.Newline || k === Kind.EOF;
+  }
+
   /** Whether the token at `j` ends where the next one starts. */
   private glued(j: number): boolean {
     return (this.t.end[j] ?? 0) === (this.t.start[j + 1] ?? -1);
@@ -493,6 +500,10 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
           this.alignment();
           break;
         case T.Id:
+          // `architecture` alone on its line is an id (D902), but reads as a second header.
+          if (this.raw() === 'architecture' && this.endsLine(this.i + 1)) {
+            this.fail(DOC, ONE_HEADER);
+          }
           this.edge();
           break;
         default:

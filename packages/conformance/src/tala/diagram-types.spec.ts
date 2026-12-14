@@ -95,7 +95,7 @@ const PINNED = [
   ['requirement', 'baseline/relations/all-kinds-lr.mmd', 'requirement-all-kinds'],
   ['usecase', 'pr-check/small-representative-visual-snapshot.mmd', 'usecase-representative'],
   ['agentflow', 'baseline/layout/nested-collapsed-flows.mmd', 'agentflow-nested-flows'],
-  ['mindmap', 'baseline/themes/default.mmd', 'mindmap-themes'],
+  ['mindmap', 'baseline/themes/classic.mmd', 'mindmap-themes'],
   [
     'architecture',
     'pr-check/should-render-an-architecture-diagram-with-group-edges.mmd',

@@ -18,8 +18,28 @@ const TREEMAP: readonly string[] = ['treemap'];
  * - `cScaleLeafLabel0`–`cScaleLeafLabel11` (D898): the ink of a leaf drawn on `cScale<n>`,
  *   inside a section. The table derives each; an author's `treemapLeafLabelColor` sets them all.
  *
+ * - D909: `treemapTinted` turns on "tint and outline": a section fills
+ *   `treemapSectionFill<n>` and a leaf `treemapLeafFill<n>`, both outlined in `cScalePeer<n>`,
+ *   with section labels in `treemapSectionLabelColor`. The rects' stroke widths and opacities are tokens whose
+ *   base values are v12's (`layout/metrics.ts`). v12 has none of these.
+ *
  * `pnpm gen:theme` writes `generated/variables.ts` from them.
  */
+
+const token = (alias: string, kind: 'length' | 'opacity' | 'flag'): DiagramThemeVarDef => ({
+  alias,
+  kind,
+  usedBy: TREEMAP,
+});
+
+const perSlot = (name: string, alias: string): Record<string, DiagramThemeVarDef> =>
+  Object.fromEntries(
+    Array.from({ length: PEER_SLOTS }, (_, i) => [
+      `${name}${i}`,
+      { alias: `${alias}${i}`, kind: 'color', usedBy: TREEMAP } satisfies DiagramThemeVarDef,
+    ])
+  );
+
 export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   ...Object.fromEntries(
     Array.from({ length: PEER_SLOTS }, (_, i) => [
@@ -46,4 +66,13 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
     usedBy: TREEMAP,
     nested: 'leafLabelColor',
   },
+  treemapTinted: token('tmt', 'flag'),
+  treemapSectionLabelColor: { alias: 'tmsl', kind: 'color', usedBy: TREEMAP },
+  treemapSectionStrokeWidth: token('tmsw', 'length'),
+  treemapLeafStrokeWidth: token('tmlw', 'length'),
+  treemapSectionFillOpacity: token('tmso', 'opacity'),
+  treemapSectionStrokeOpacity: token('tmsp', 'opacity'),
+  treemapLeafFillOpacity: token('tmlo', 'opacity'),
+  ...perSlot('treemapSectionFill', 'tmf'),
+  ...perSlot('treemapLeafFill', 'tme'),
 };

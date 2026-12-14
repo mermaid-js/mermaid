@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { defaultFolder, normalizeFilename, normalizeSubfolder } from './save-path.ts';
+import {
+  defaultFolder,
+  normalizeFilename,
+  normalizeSubfolder,
+  resolveSavePath,
+} from './save-path.ts';
 
 describe('normalizeSubfolder', () => {
   it('returns empty string for blank or slash-only inputs', () => {
@@ -42,5 +47,23 @@ describe('defaultFolder', () => {
     expect(defaultFolder('missing', ['e2e', 'dev-diagrams'])).toBe('dev-diagrams');
     expect(defaultFolder('', ['custom', 'e2e'])).toBe('custom');
     expect(defaultFolder('', [])).toBe('');
+  });
+});
+
+describe('resolveSavePath', () => {
+  it('joins folder, normalized subfolder, and normalized filename', () => {
+    expect(resolveSavePath('dev-diagrams', '/scratch//sub/', 'demo')).toEqual({
+      ok: true,
+      value: 'dev-diagrams/scratch/sub/demo.mmd',
+    });
+    expect(resolveSavePath('', '', 'root-file.mmd')).toEqual({
+      ok: true,
+      value: 'root-file.mmd',
+    });
+  });
+
+  it('surfaces subfolder or filename validation errors', () => {
+    expect(resolveSavePath('dev-diagrams', '../bad', 'demo').ok).toBe(false);
+    expect(resolveSavePath('dev-diagrams', '', '   ').ok).toBe(false);
   });
 });

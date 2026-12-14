@@ -18,7 +18,6 @@
  */
 import { treeView } from '@mermaid-js/diagram-treeview';
 import {
-  THEME_NAMES,
   createTheme,
   loadTheme,
   parseColor,
@@ -27,7 +26,7 @@ import {
   type ThemeName,
 } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
-import { v12Table, varies, type V12Table } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
  * What v12 12.2.0's treeView `styles()` writes for each variable, per theme, each value with no
@@ -458,7 +457,7 @@ interface Case {
   readonly vars?: Readonly<Record<string, unknown>>;
 }
 const CASES: readonly Case[] = [
-  ...THEME_NAMES.map((theme) => ({ label: theme, theme })),
+  ...V12_THEME_NAMES.map((theme) => ({ label: theme, theme })),
   { label: 'base+darkMode', theme: 'base', vars: { darkMode: true } },
 ];
 
@@ -507,7 +506,7 @@ async function differing(c: Case, author?: Readonly<Record<string, unknown>>): P
 }
 
 /** The four dark themes: of the eleven, those with the `dark` trait (D483's dark entry). */
-const DARK_THEMES = ['dark', 'redux-dark', 'redux-dark-color', 'neo-dark'];
+const DARK_THEMES = ['classic-dark', 'redux-dark', 'redux-dark-color', 'neo-dark'];
 /** What D483's dark entry writes: the label ink and connectors, and the icons. */
 const DARK_ENTRY = ['treeViewLabelColor', 'treeViewLineColor', 'treeViewIconColor'];
 const D483 =
@@ -530,16 +529,22 @@ const NESTED = {
 } as const;
 const flatOf = (key: string): string => `treeView${key[0]!.toUpperCase()}${key.slice(1)}`;
 
+/**
+ * New in v13 (D909): a directory's label ink. v12 drew directories with `.treeView-node-label`'s
+ * fill, so in each v12 theme it is the label colour.
+ */
+const DIR_LABEL = 'treeViewDirLabelColor';
+
 describe('treeView theme variables against v12 12.2.0 (#577, D483)', () => {
   it('compares each of the seven, in section treeView', () => {
-    expect(Object.keys(treeView.theme.vars).sort()).toEqual([...NAMES].sort());
+    expect(Object.keys(treeView.theme.vars).sort()).toEqual([...NAMES, DIR_LABEL].sort());
     expect(Object.keys(NESTED).map(flatOf).sort()).toEqual([...NAMES].sort());
     expect(treeView.theme.section).toBe('treeView');
   });
 
   it('lists the dark themes as the themes with the dark trait', async () => {
     const dark: string[] = [];
-    for (const name of THEME_NAMES) if ((await loadTheme(name)).dark) dark.push(name);
+    for (const name of V12_THEME_NAMES) if ((await loadTheme(name)).dark) dark.push(name);
     expect(dark.sort()).toEqual([...DARK_THEMES].sort());
   });
 
@@ -559,8 +564,18 @@ describe('treeView theme variables against v12 12.2.0 (#577, D483)', () => {
     }
   );
 
+  it.each(CASES.map((c) => [c.label, c]))(
+    '%s: a directory is drawn in the label colour, as in v12 (D909)',
+    async (_label, c) => {
+      const theme = await v13Theme(c.theme, c.vars);
+      expect(theme.value(DIR_LABEL)).toBe(theme.value('treeViewLabelColor'));
+      const author = await v13Theme(c.theme, { ...c.vars, treeView: NESTED });
+      expect(author.value(DIR_LABEL)).toBe(NESTED.labelColor);
+    }
+  );
+
   // v12's styles merge `themeVariables.treeView` over its defaults, key by key, in every theme.
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: nested themeVariables.treeView keys win, as in v12 (D335, D540)',
     async (name) => {
       const author = { treeView: NESTED };
@@ -574,7 +589,7 @@ describe('treeView theme variables against v12 12.2.0 (#577, D483)', () => {
     }
   );
 
-  it.each(THEME_NAMES.map((n) => [n]))(
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
     '%s: the flat name wins over the nested key when both are set (D540)',
     async (name) => {
       const flat = Object.fromEntries(COLOURS.map((n) => [n, '#654321']));

@@ -29,7 +29,7 @@ const CONFIGS = [
 const themes: { name: string; theme: () => Theme }[] = [];
 let corpus: CorpusItem[];
 beforeAll(async () => {
-  const classic: ThemeSpec = await loadTheme('default');
+  const classic: ThemeSpec = await loadTheme('classic');
   const redux: ThemeSpec = await loadTheme('redux');
   themes.push(
     { name: 'classic', theme: () => createTheme(classic, { diagram: plugin.theme }) },
@@ -64,7 +64,7 @@ describe('gitGraph layout invariants on parser-produced fixtures', () => {
             }
       }
     }
-    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(198);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(199);
     expect(commits).toBeGreaterThan(4000);
     expect(failures.slice(0, 10)).toEqual([]);
   }, 300_000);

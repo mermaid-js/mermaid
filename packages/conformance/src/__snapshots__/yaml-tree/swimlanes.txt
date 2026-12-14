@@ -1,10 +1,10 @@
 e2e/diagrams/swimlanes/baseline/edge-labels/tags-in-container.mmd 1 81ebe24a50e9186a
 e2e/diagrams/swimlanes/baseline/edge-labels/tags.mmd 1 60b4b487317476c2
-e2e/diagrams/swimlanes/baseline/handdrawn/default.mmd 1 9b155a9a62fe1c28
+e2e/diagrams/swimlanes/baseline/handdrawn/default.mmd 1 79af8dad650c8a20
 e2e/diagrams/swimlanes/baseline/handdrawn/neo-dark.mmd 1 ab9ec3b1cb816e69
 e2e/diagrams/swimlanes/baseline/handdrawn/neo.mmd 1 461ce639e3fdb0c9
 e2e/diagrams/swimlanes/baseline/handdrawn/redux.mmd 1 9ccc52cc2ba6519b
-e2e/diagrams/swimlanes/baseline/themes/default.mmd 1 d0487fd6b8922420
+e2e/diagrams/swimlanes/baseline/themes/classic.mmd 1 b3c150457e0eb6a8
 e2e/diagrams/swimlanes/baseline/themes/neo-dark.mmd 1 721b56625cb97461
 e2e/diagrams/swimlanes/baseline/themes/neo.mmd 1 f4099a6c039a239e
 e2e/diagrams/swimlanes/baseline/themes/redux.mmd 1 c94b8dda37a9d5c1

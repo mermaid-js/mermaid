@@ -44,7 +44,7 @@ function boxer(
 function api(...extensions: ExtensionPlugin[]) {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  return { m, ready: m.registerExternalDiagrams(extensions) };
+  return { m, ready: m.registerPlugins(extensions) };
 }
 
 const FLOW = 'flowchart LR\n  A["Alpha <b>one</b>"] -->|goes| B("`**Beta**`")';
@@ -186,7 +186,7 @@ describe('a whole-label provider (D695)', () => {
   it('says whether the render is deterministic', async () => {
     const asked: Asked[] = [];
     const m = createMermaid();
-    await m.registerExternalDiagrams([boxer('whole', asked, () => false)]);
+    await m.registerPlugins([boxer('whole', asked, () => false)]);
     await m.render('x', FLOW);
     expect(asked[0]!.deterministic).toBeUndefined();
   });

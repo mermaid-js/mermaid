@@ -125,7 +125,7 @@ describe('imageLabels (SVG <img> in labels, D904)', () => {
 
   it('defers to a whole-label provider (like plugin-html-labels) when it claims a label, and handles declined ones', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'test-html-boxer',
         label: {

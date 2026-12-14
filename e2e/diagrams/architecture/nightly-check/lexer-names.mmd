@@ -7,7 +7,9 @@ architecture-beta
     service 1node(server)[1node]
     service a-b_c(server)[a-b_c]
     service aligned(server)[aligned]
+    service architecture(server)[architecture]
     rows:R -- L:columnar
     services:R -- L:inx
     1node:R -- L:a-b_c
-    align row services inx aligned
+    inx:R -- L:architecture
+    align row services inx architecture aligned

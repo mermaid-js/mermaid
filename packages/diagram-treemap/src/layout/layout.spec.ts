@@ -196,10 +196,16 @@ describe('layoutTreemap', () => {
     expect(plain.leaves[0]!.label!.block).toBeUndefined();
   });
 
-  it('bounds what is drawn, padded by diagramPadding; with no rows, the canvas', () => {
+  it('bounds what is drawn, padded by diagramPadding; with no rows, the canvas', async () => {
+    const v12 = await treemapTestTheme('redux-color');
+    const old = layoutTreemap(model([leaf('a', 1)]), context(v12));
+    // The leaf and half its 3 px stroke (v12's, `treemapLeafStrokeWidth`), then 8 px.
+    expect(old.strokes).toEqual({ section: 2, leaf: 3 });
+    expect(old.bounds).toEqual({ x: 0.5, y: 25.5, width: 999, height: 374 });
+    // The default theme outlines at 1.5 px (D909).
     const l = layoutTreemap(model([leaf('a', 1)]), context(theme));
-    // The leaf and half its 3 px stroke, then 8 px.
-    expect(l.bounds).toEqual({ x: 0.5, y: 25.5, width: 999, height: 374 });
+    expect(l.strokes).toEqual({ section: 1.5, leaf: 1.5 });
+    expect(l.bounds).toEqual({ x: 1.25, y: 26.25, width: 997.5, height: 372.5 });
     const empty = layoutTreemap(model([], { title: 'T' }), context(theme, { diagramPadding: 0 }));
     expect(empty.bounds).toEqual({ x: 0, y: 0, width: 1000, height: 430 });
   });
