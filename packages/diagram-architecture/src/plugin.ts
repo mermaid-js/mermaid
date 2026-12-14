@@ -19,7 +19,7 @@ import { theme } from './theme/table.ts';
  * engine `layout` names, `compass` unless a config layer sets another (D284, D326, D560;
  * `layered` and `dagre` warn what they leave out, `layout/engine.ts`). `parse` takes
  * the whole source; `layout` measures and calls `ctx.layout()` only, so no engine is bundled
- * here; `render` writes the whole `<svg>` document. SVG only (D320). `icons` lists the pack icons
+ * here; `render` writes the whole `<svg>` document. Its text entry loads separately (D931). `icons` lists the pack icons
  * an icons extension should load (D505); `labels` every text label layout sees. `theme` is the
  * package's table over v12's five `arch*` variables (D331). The registry loads it from the
  * package's `mermaid` manifest (#618); `configDefaults` are the `architecture` section's generated
@@ -27,7 +27,7 @@ import { theme } from './theme/table.ts';
  */
 export const architecture = {
   id: 'architecture',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'graph' as const,
   layoutEngine: architectureLayoutEngine,
   configDefaults: architectureConfigDefaults as Readonly<Record<string, unknown>>,

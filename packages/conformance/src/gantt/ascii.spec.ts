@@ -1,0 +1,65 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { createMermaid } from 'mermaid';
+import { textFixtureProperties } from '../ascii/fixture-properties.ts';
+
+const now = new Date(2025, 5, 2).getTime();
+const source = readFileSync(new URL('./fixtures/text-overlap.mmd', import.meta.url), 'utf8');
+
+it('places overlapping tasks and coincident milestone, vertical marker and today on one dated axis', async () => {
+  const { text } = await createMermaid().render('chart', source, { format: 'ascii', now });
+  const rows = text.split('\n');
+  const at = (name: string) => rows.find((r) => r.startsWith(name))!;
+  const june2 = rows.find((r) => r.includes('01') && r.includes('02'))!.indexOf('02');
+  expect(at('Build')[june2]).toBe('█');
+  expect(at('Test')[june2]).toBe('█');
+  expect(at('Today')[june2]).toBe('│');
+  expect(at('Ship').indexOf('◆')).toBe(at('Gate').indexOf('│'));
+  expect(at('Ship').indexOf('◆')).toBeGreaterThan(june2);
+});
+
+textFixtureProperties('gantt');
+
+it.each(['ascii', 'unicode'] as const)(
+  'pins sectioned milestones and vertical markers in %s',
+  async (charset) => {
+    const fixture = readFileSync(
+      new URL(
+        '../../../../e2e/diagrams/gantt/baseline/features/milestones-and-vert.mmd',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const result = await createMermaid().render('chart', fixture, {
+      format: 'ascii',
+      now: new Date(2024, 0, 5).getTime(),
+      ascii: { charset },
+    });
+    expect(result.text + '\n').toBe(
+      readFileSync(
+        new URL(`./fixtures/milestones-and-vert.${charset}.txt`, import.meta.url),
+        'utf8'
+      )
+    );
+  }
+);
+
+it('preserves narrow-width labels, reports a dropped click, and reconstructs styled bars', async () => {
+  const m = createMermaid();
+  const narrow = readFileSync(new URL('./fixtures/text-narrow.mmd', import.meta.url), 'utf8');
+  const result = await m.render('chart', narrow, {
+    format: 'ascii',
+    styled: true,
+    now,
+    ascii: { maxWidth: 4 },
+  });
+  expect(result.text).toContain('部品👩‍🔬');
+  expect(result.warnings.map((w) => w.code)).toContain('ASCII_TOO_WIDE');
+  expect(result.warnings.map((w) => w.feature)).toContain('link');
+  expect(result.styledRows.flat().some((run) => run.role === 'series' && run.series === 0)).toBe(
+    true
+  );
+  expect(result.styledRows.map((row) => row.map((run) => run.text).join('')).join('\n')).toEqual(
+    result.text
+  );
+});

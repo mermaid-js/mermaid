@@ -18,7 +18,7 @@ import { GANTT_METRICS, type GanttMetrics } from './metrics.ts';
 
 /** What the layout reads from the render context. */
 export type GanttLayoutContext = Pick<RenderContext, 'config' | 'measurer' | 'theme' | 'warn'> &
-  Partial<Pick<RenderContext, 'inline' | 'now' | 'availableWidth' | 'limits'>>;
+  Partial<Pick<RenderContext, 'inline' | 'now' | 'availableWidth' | 'limits' | 'units'>>;
 
 /** A `gantt.*` value the layout cannot honour (pitfall 22): it uses the default instead. */
 export const GANTT_CONFIG_IGNORED = 'GANTT_CONFIG_IGNORED';
@@ -128,7 +128,8 @@ export function envOf(ctx: GanttLayoutContext): Env {
   const font = (size: number): FontKey => ({ family, size, weight: m.weightNormal });
   const useWidth = conf.useWidth;
   // A non-finite or non-positive `availableWidth` is no width (R-LAYOUT-3): fall back.
-  const available = ctx.availableWidth;
+  // The text adapter fits its own cell axis; this chart's margins and plot stay in px.
+  const available = ctx.units?.id === 'cell' ? undefined : ctx.availableWidth;
   let width =
     available !== undefined && Number.isFinite(available) && available > 0 ? available : m.width;
   if (useWidth !== undefined) width = lengthOf(useWidth, width, 'gantt.useWidth');

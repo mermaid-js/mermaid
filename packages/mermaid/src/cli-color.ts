@@ -1,0 +1,54 @@
+import { parseColor } from '@mermaid-js/core/theme';
+import type { StyledTextRun, TextRole } from './index.ts';
+
+const ESC = String.fromCharCode(27);
+const RESET = ESC + '[0m';
+const PALETTE = [36, 33, 35, 32, 34, 31];
+const ROLES: Record<TextRole, number> = {
+  label: 39,
+  border: 90,
+  connector: 36,
+  axis: 90,
+  series: 35,
+  fill: 39,
+};
+
+/** Only LF separates rows. Replace data-derived control characters before writing to a terminal. */
+export function printable(text: string): string {
+  return text.replace(/[^\P{Cc}\n]/gu, '�');
+}
+
+function truecolor(value: string | undefined, plane: 38 | 48): string | undefined {
+  const rgba = value && parseColor(value);
+  if (!rgba || rgba[3] === 0) return undefined;
+  return [plane, 2, ...rgba.slice(0, 3).map(Math.round)].join(';');
+}
+
+function sgr(run: StyledTextRun): string {
+  const { style, role, series } = run;
+  const palette = series !== undefined ? PALETTE[series % PALETTE.length] : role && ROLES[role];
+  const codes = [
+    style?.bold && 1,
+    style?.italic && 3,
+    truecolor(style?.foreground, 38) ?? palette,
+    truecolor(style?.background, 48),
+  ].filter(Boolean);
+  return codes.length ? ESC + '[' + codes.join(';') + 'm' : '';
+}
+
+/** Every row starts and ends in the host terminal's default style. */
+export function ansiRows(rows: readonly (readonly StyledTextRun[])[]): string {
+  return rows
+    .map((row) => {
+      let line = '',
+        active = '';
+      for (const run of row) {
+        const next = sgr(run);
+        if (next !== active) line += (active ? RESET : '') + next;
+        line += printable(run.text);
+        active = next;
+      }
+      return line + (active ? RESET : '');
+    })
+    .join('\n');
+}

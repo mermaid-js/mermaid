@@ -1,6 +1,6 @@
 # @mermaid-js/diagram-gantt
 
-The gantt plugin for Mermaid v13: parser, model, schedule, layout and SVG renderer for `gantt`, plus the language facet at `@mermaid-js/diagram-gantt/language`. There is no text output (`format: 'ascii'`) for gantt charts.
+The gantt plugin for Mermaid v13: parser, model, schedule, layout, SVG and text renderers for `gantt`, plus the language facet at `@mermaid-js/diagram-gantt/language`.
 
 Dates, `today` and the time axis use the host time zone, as in v12. The instant a chart treats as now is the `now` render option (a number or `Date`; `mermaid` defaults it to `Date.now()` at each call), so a test or a server render can pin it.
 
@@ -18,3 +18,43 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 > [!WARNING]
 > APIs can change between builds. Pin an exact version.
+
+## Text rendering
+
+The scheduler places each section’s tasks on a common date axis. Milestones, vertical markers and today have separate rows. This [example](../../e2e/diagrams/gantt/baseline/features/milestones-and-vert.mmd) fixes the render instant at local midnight on January 5, 2024.
+
+With `ascii.charset` set to `unicode`
+
+```text
+                      2024-01-02 2024-01-04      2024-01-07      2024-01-10
+                      ┴──────────┴───────────────┴───────────────┴─────
+Plan
+Kick-off [milestone]  ◆ 2024-01-02
+Work                  ███████████████████████████ 2024-01-02 .. 2024-01-07
+Gate [vertical]                       │ 2024-01-05
+Done [milestone]                                 ◆ 2024-01-07
+Later
+Polish                                           ████████████████
+2024-01-07 .. 2024-01-10
+Freeze [vertical]                                                     │
+2024-01-11
+Today                                 │
+```
+
+With `ascii.charset` set to `ascii`
+
+```text
+                      2024-01-02 2024-01-04      2024-01-07      2024-01-10
+                      +----------+---------------+---------------+-----
+Plan
+Kick-off [milestone]  * 2024-01-02
+Work                  ########################### 2024-01-02 .. 2024-01-07
+Gate [vertical]                       | 2024-01-05
+Done [milestone]                                 * 2024-01-07
+Later
+Polish                                           ################
+2024-01-07 .. 2024-01-10
+Freeze [vertical]                                                     |
+2024-01-11
+Today                                 |
+```
