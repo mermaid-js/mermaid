@@ -50,3 +50,14 @@ it('preserves actor colours, wide graphemes and score marks at narrow widths', a
   expect(plain.warnings.some((w) => w.code === 'ASCII_DROPPED')).toBe(true);
   expect(styled.warnings.some((w) => w.code === 'ASCII_DROPPED')).toBe(false);
 });
+
+it('reports each affected actor mention and includes the bold title in the plain diagnostic', async () => {
+  const markup = source
+    .replace('journey', 'journey\n  title <b>Journey</b>')
+    .replaceAll('Lia', '<u>Lia</u>');
+  const m = createMermaid();
+  const styled = await m.render('journey', markup, { format: 'ascii', styled: true });
+  expect(styled.warnings.find((w) => w.feature === 'emphasis')?.astIds).toHaveLength(4);
+  const plain = await m.render('journey', markup, { format: 'ascii' });
+  expect(plain.warnings.find((w) => w.feature === 'emphasis')?.astIds).toHaveLength(5);
+});

@@ -1,6 +1,8 @@
 import { drawText, type Canvas } from '@mermaid-js/core/ascii';
 import { Style, type MeasuredLabel } from '@mermaid-js/core/text';
-import type { StyledTextRun } from '@mermaid-js/core';
+import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
+
+import { asciiDropped } from './diagram.ts';
 
 type Owner = Omit<StyledTextRun, 'text'>;
 
@@ -43,4 +45,23 @@ export function drawOwnedText(
 ): void {
   if (canvas.ownership) canvas.ownership.owner = owner;
   drawText(canvas, x, y, text);
+}
+
+/** Report the source occurrences whose inline label decorations cannot survive the selected output. */
+export function warnLostLabelStyles(
+  ctx: TextRenderContext,
+  title: MeasuredLabel | undefined,
+  fields: readonly { label: MeasuredLabel | undefined; ast: string | undefined }[]
+): void {
+  // A terminal already draws monospace. Styled runs additionally represent bold and italic.
+  const retained = Style.Mono | (ctx.styleCells ? Style.Bold | Style.Italic : 0);
+  let titleAst: string | undefined;
+  for (const n of ctx.ast?.children ?? []) if (n.type === 'Title') titleAst = n.id;
+  const lost = [{ label: title, ast: titleAst }, ...fields].filter(({ label }) =>
+    label?.lines.some((line) => line.some((run) => (run.style & ~retained) !== 0))
+  );
+  if (lost.length) {
+    const ids = new Set(lost.flatMap(({ ast }) => (ast ? [ast] : [])));
+    ctx.warn(asciiDropped('emphasis', [...ids], 'support for some inline label styles'));
+  }
 }

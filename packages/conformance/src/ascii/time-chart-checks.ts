@@ -41,37 +41,12 @@ export function checkSchedule(text: string, layout: GanttLayout, charset: Charse
       : { bar: '█', vert: '│', milestone: '◆' };
   const columns = [];
   for (const bar of [...layout.bars].sort((a, b) => a.task - b.task)) {
-    const dates =
-      bar.end === bar.start
-        ? localTime(bar.start)
-        : localTime(bar.start) + ' .. ' + localTime(bar.end);
-    const dateRow = rows.findIndex((row, i) => i >= next && row.endsWith(dates));
-    expect(dateRow, bar.id + ' ' + dates).toBeGreaterThanOrEqual(next);
-    const label = lines(bar.label.text);
-    const first = rows.findIndex((row, i) => i >= next && row.startsWith(label[0] ?? ''));
-    expect(first, bar.id).toBeGreaterThanOrEqual(next);
-    expect(first, bar.id).toBeLessThanOrEqual(dateRow);
-    for (const [i, line] of label.entries()) expect(rows[first + i], bar.id).toContain(line);
-    const flags = [
-      [bar.done, 'done'],
-      [bar.active, 'active'],
-      [bar.crit, 'critical'],
-      [bar.milestone, 'milestone'],
-      [bar.kind === 'vert', 'vertical'],
-    ] as const;
-    for (const [active, flag] of flags)
-      if (active) expect(rows[first + label.length - 1]).toContain(flag);
-    const candidates = rows.slice(first, dateRow + 1).map((row) => row.split(dates)[0]!.trimEnd());
-    const mark = marks[bar.kind];
-    const shape = candidates.find((r) => r.endsWith(mark));
-    expect(shape, bar.id + ' ' + mark).toBeDefined();
-    let column = shape!.length;
-    while (column && shape![column - 1] === mark) column--;
+    const { column, following } = scheduledRow(rows, next, bar, marks[bar.kind]);
     columns.push({
       time: bar.milestone ? (bar.start + bar.end) / 2 : bar.start,
-      column: cellWidth(shape!.slice(0, column)),
+      column,
     });
-    next = Math.max(first + label.length, dateRow + 1);
+    next = following;
   }
   columns.sort((a, b) => a.time - b.time);
   for (let i = 1; i < columns.length; i++) {
@@ -80,6 +55,46 @@ export function checkSchedule(text: string, layout: GanttLayout, charset: Charse
     if (previous.time === current.time) expect(current.column).toBe(previous.column);
     else expect(current.column).toBeGreaterThanOrEqual(previous.column);
   }
+}
+
+function scheduledRow(
+  rows: readonly string[],
+  next: number,
+  bar: GanttLayout['bars'][number],
+  mark: string
+) {
+  const dates =
+    bar.end === bar.start
+      ? localTime(bar.start)
+      : localTime(bar.start) + ' .. ' + localTime(bar.end);
+  const dateRow = rows.findIndex((row, i) => i >= next && row.endsWith(dates));
+  expect(dateRow, bar.id + ' ' + dates).toBeGreaterThanOrEqual(next);
+  const label = lines(bar.label.text);
+  const first = rows.findIndex((row, i) => i >= next && row.startsWith(label[0] ?? ''));
+  expect(first, bar.id).toBeGreaterThanOrEqual(next);
+  expect(first, bar.id).toBeLessThanOrEqual(dateRow);
+  for (const [i, line] of label.entries()) expect(rows[first + i], bar.id).toContain(line);
+  checkStatus(rows[first + label.length - 1]!, bar);
+  const candidates = rows.slice(first, dateRow + 1).map((row) => row.split(dates)[0]!.trimEnd());
+  const shape = candidates.find((r) => r.endsWith(mark));
+  expect(shape, bar.id + ' ' + mark).toBeDefined();
+  let column = shape!.length;
+  while (column && shape![column - 1] === mark) column--;
+  return {
+    column: cellWidth(shape!.slice(0, column)),
+    following: Math.max(first + label.length, dateRow + 1),
+  };
+}
+
+function checkStatus(row: string, bar: GanttLayout['bars'][number]) {
+  const flags = [
+    [bar.done, 'done'],
+    [bar.active, 'active'],
+    [bar.crit, 'critical'],
+    [bar.milestone, 'milestone'],
+    [bar.kind === 'vert', 'vertical'],
+  ] as const;
+  for (const [active, flag] of flags) if (active) expect(row).toContain(flag);
 }
 
 export function checkJourney(text: string, layout: JourneyLayout, charset: Charset): void {
@@ -158,22 +173,16 @@ function matchesEvents(
     const mark = charset === 'ascii' ? '+-' : unicode;
     const label = lines(event.label)[0]?.trimStart() ?? '';
     const row = rows[y] ?? '';
-    let found = false;
-    for (let x = row.indexOf(mark); x >= 0; x = row.indexOf(mark, x + mark.length)) {
-      const col = cellWidth(row.slice(0, x));
-      if (
+    const found = positions([row], mark).find(
+      ({ x, col }) =>
         (aligned === undefined || aligned === col) &&
         row
           .slice(x + mark.length)
           .trimStart()
           .startsWith(label)
-      ) {
-        found = true;
-        aligned = col;
-        break;
-      }
-    }
+    );
     if (!found) return false;
+    aligned = found.col;
     y += Math.max(1, event.label.lines.length);
   }
   return true;

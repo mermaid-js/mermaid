@@ -2,8 +2,12 @@ import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
 import { Canvas } from '@mermaid-js/core/ascii';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { parseColor } from '@mermaid-js/core/theme';
-import { droppedFeatures, emphasised, glyphSetOf } from '@mermaid-js/shared/ascii';
-import { drawMeasuredLabel, drawOwnedText } from '@mermaid-js/shared/ascii/labels';
+import { droppedFeatures, glyphSetOf } from '@mermaid-js/shared/ascii';
+import {
+  drawMeasuredLabel,
+  drawOwnedText,
+  warnLostLabelStyles,
+} from '@mermaid-js/shared/ascii/labels';
 import type { ActorDot, JourneyLayout, TaskLayout } from './layout/types.ts';
 import type { JourneyModel } from './model.ts';
 
@@ -98,15 +102,18 @@ function warnings(layout: JourneyLayout, ctx: TextRenderContext): void {
   const dropped = droppedFeatures(
     {
       accessibility: 'accessibility metadata',
-      emphasis: 'bold and italic label text',
       style: 'journey colours',
     },
     { accessibility: ['AccTitle', 'AccDescr'] }
   );
+  const actors = new Map(layout.legend.map((e) => [e.actor, e.label.text]));
+  warnLostLabelStyles(ctx, layout.title?.text, [
+    ...[...layout.tasks, ...layout.bands].map((i) => ({ ast: i.ast, label: i.label?.text })),
+    ...layout.tasks.flatMap((t) => t.dots.map((d) => ({ ast: d.ast, label: actors.get(d.actor) }))),
+  ]);
   if (!ctx.styleCells) {
     const cfg = ctx.config.journey;
     for (const item of [...layout.tasks, ...layout.bands]) {
-      if (item.label && emphasised(item.label.text)) dropped.add('emphasis', item.ast);
       if (cfg?.sectionColours?.length) dropped.add('style', item.ast);
     }
     if (cfg?.actorColours?.length || cfg?.titleColor) dropped.add('style');

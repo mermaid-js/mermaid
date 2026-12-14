@@ -67,3 +67,18 @@ it('preserves narrow-width labels, reports a dropped click, and reconstructs sty
     result.text
   );
 });
+
+it('reports the title and task occurrences whose markup cannot be printed', async () => {
+  const markup = source
+    .replace('gantt', 'gantt\n  title <b>Schedule</b>')
+    .replace('Build', '<u>Build</u>');
+  const m = createMermaid();
+  const styled = await m.render('chart', markup, { format: 'ascii', now, styled: true });
+  expect(styled.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual(['t:b']);
+  const plain = await m.render('chart', markup, { format: 'ascii', now });
+  expect(plain.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual([
+    'st:2',
+    't:b',
+    't:s',
+  ]);
+});

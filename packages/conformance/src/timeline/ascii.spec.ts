@@ -104,3 +104,18 @@ it('assigns the classic timeline’s numbered author colours to their respective
       .some((run) => run.role === 'connector' && run.style?.foreground === '#00ff00')
   ).toBe(true);
 });
+
+it('reports unsupported markup at each event and retains bold and italic in styled rows', async () => {
+  const fixture = readFileSync(
+    new URL('../../../../e2e/diagrams/timeline/nightly-check/label-markup.mmd', import.meta.url),
+    'utf8'
+  );
+  const m = createMermaid();
+  const styled = await m.render('time', fixture, { format: 'ascii', styled: true });
+  const loss = styled.warnings.find((w) => w.feature === 'emphasis');
+  expect(loss?.astIds).toEqual(['ev:1.2', 'ev:1.3']);
+  const plain = await m.render('time', fixture, { format: 'ascii' });
+  expect(plain.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual(
+    expect.arrayContaining(['st:2', 'ev:1.1', 'ev:1.2', 'ev:1.3'])
+  );
+});

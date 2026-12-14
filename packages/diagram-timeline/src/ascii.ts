@@ -1,7 +1,11 @@
 import type { TextRenderContext } from '@mermaid-js/core';
 import { Canvas, type GlyphSet } from '@mermaid-js/core/ascii';
-import { droppedFeatures, glyphSetOf, emphasised } from '@mermaid-js/shared/ascii';
-import { drawMeasuredLabel, drawOwnedText } from '@mermaid-js/shared/ascii/labels';
+import { droppedFeatures, glyphSetOf } from '@mermaid-js/shared/ascii';
+import {
+  drawMeasuredLabel,
+  drawOwnedText,
+  warnLostLabelStyles,
+} from '@mermaid-js/shared/ascii/labels';
 import { groupsOf } from './layout/env.ts';
 import type { TimelineBox, TimelineLayout, TimelinePeriodLayout } from './layout/types.ts';
 import type { TimelineModel } from './model.ts';
@@ -108,13 +112,13 @@ function td(
 
 function warnings(layout: TimelineLayout, ctx: TextRenderContext): void {
   const dropped = droppedFeatures(
-    { accessibility: 'accessibility metadata', emphasis: 'bold and italic label text' },
+    { accessibility: 'accessibility metadata' },
     { accessibility: ['AccTitle', 'AccDescr'] }
   );
-  if (!ctx.styleCells)
-    for (const box of [...layout.sections, ...layout.periods.flatMap((p) => [p, ...p.events])]) {
-      if (emphasised(box.label)) dropped.add('emphasis', box.ast);
-    }
+  warnLostLabelStyles(ctx, layout.title?.text, [
+    ...layout.sections,
+    ...layout.periods.flatMap((p) => [p, ...p.events]),
+  ]);
   for (const w of dropped.warnings(ctx.ast)) ctx.warn(w);
 }
 

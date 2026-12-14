@@ -2,7 +2,11 @@ import type { TextRenderContext, StyledTextRun } from '@mermaid-js/core';
 import { Canvas, cellWidth } from '@mermaid-js/core/ascii';
 import { checkStyle } from '@mermaid-js/core/svg';
 import { parseColor } from '@mermaid-js/core/theme';
-import { drawMeasuredLabel, drawOwnedText as put } from '@mermaid-js/shared/ascii/labels';
+import {
+  drawMeasuredLabel,
+  drawOwnedText as put,
+  warnLostLabelStyles,
+} from '@mermaid-js/shared/ascii/labels';
 import { droppedFeatures, glyphSetOf } from '@mermaid-js/shared/ascii';
 import { timeFormat } from './dates/index.ts';
 import type { GanttBar, GanttLayout } from './layout/types.ts';
@@ -199,6 +203,10 @@ function drawExclusions(canvas: Canvas, laid: GanttLayout, scale: Scale, top: nu
 
 export function ascii(model: GanttModel, laid: GanttLayout, ctx: TextRenderContext): string {
   const canvas = new Canvas(0, 0, ctx.styleCells);
+  warnLostLabelStyles(ctx, laid.title?.text, [
+    ...laid.sections.map((s) => ({ ast: s.ast, label: s.text })),
+    ...laid.bars.map((b) => ({ ast: b.ast, label: b.label.text })),
+  ]);
   const today = todayStyle(model, laid, ctx);
   let y = laid.title ? drawMeasuredLabel(canvas, laid.title.text, 0, 0) : 0;
   if (laid.domain) {
