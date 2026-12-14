@@ -26,6 +26,11 @@ function document(box: InlineBox, backing: 'stream' | 'tree' = 'stream'): string
   return w.finish();
 }
 
+function glyphs(tex: string): string {
+  const box = typeset(tex, { ex: EX });
+  return document({ ...box, node: { tag: 'g', children: box.node.children } });
+}
+
 function leaves(node: SvgFragment): SvgFragment[] {
   const kids = (node.children ?? []).filter((c): c is SvgFragment => typeof c !== 'string');
   return kids.length ? kids.flatMap(leaves) : [node];
@@ -134,10 +139,6 @@ describe('typeset', () => {
   });
 
   it("knows v12 KaTeX's texvc names", () => {
-    const glyphs = (tex: string) => {
-      const box = typeset(tex, { ex: EX });
-      return document({ ...box, node: { tag: 'g', children: box.node.children } });
-    };
     const same = (a: string, b: string) => expect(glyphs(a)).toBe(glyphs(b));
     same('\\Alpha\\Reals\\empty', '\\mathrm{A}\\mathbb{R}\\emptyset');
     same('\\phase{x}', '\\enclose{phasorangle}{x}');
@@ -296,9 +297,7 @@ describe('typeset', () => {
       expect(box.height, tex).toBeGreaterThan(0);
     }
     // Legacy KaTeX colon semantics: \coloneq is `:-`, different from \coloneqq (`:=`).
-    expect(document(typeset('\\coloneq', { ex: EX }))).not.toBe(
-      document(typeset('\\coloneqq', { ex: EX }))
-    );
+    expect(glyphs('\\coloneq')).not.toBe(glyphs('\\coloneqq'));
   });
 
   it('parses rotate transforms and rejects invalid arity or unknown functions', () => {
