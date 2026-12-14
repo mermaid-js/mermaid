@@ -6456,14 +6456,18 @@ export const configSchema: ConfigSchema = {
               "type": "integer",
               "minimum": 0,
               "x-mermaid": {
-                "status": "pending"
+                "status": "honoured",
+                "since": "13.0.0",
+                "reason": "Draws each subgraph title at the top of its frame this many pixels lower, and grows the frame by as much above its contents (D936, mermaid-js/mermaid#9222). v12.4.1 moved only the title, which in v13's tighter frames would put it behind the first node. A title at the bottom (`groupTitlePosition: bottom-…`), a swimlane lane's title and text output do not move. A value that is not a number from 0 up to 10000 draws with 0, with one `FLOWCHART_CONFIG_IGNORED` warning."
               }
             },
             "bottom": {
               "type": "integer",
               "minimum": 0,
               "x-mermaid": {
-                "status": "pending"
+                "status": "ignored",
+                "since": "13.0.0",
+                "reason": "v12.4.1 accepted it and drew nothing differently, so v13 does the same (D936, mermaid-js/mermaid#9222)."
               }
             }
           },
@@ -6472,7 +6476,9 @@ export const configSchema: ConfigSchema = {
             "bottom": 0
           },
           "x-mermaid": {
-            "status": "pending"
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Flowchart reads `top` (D936); `bottom` has no effect, as in v12.4.1."
           }
         },
         "groupTitlePosition": {

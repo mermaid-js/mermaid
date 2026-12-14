@@ -3,7 +3,7 @@
 // src/diagrams/flowchart/graph.ts
 // @ 3a2f075), and measures every label
 // before layout (DESIGN §6.1).
-import type { Dir, LayoutGraph, LayoutGroup } from '@mermaid-js/core/layout';
+import type { Dir, LayoutGraph, LayoutGroup, UnitProfile } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
 import { layoutNode, withConfigPins } from '@mermaid-js/shared/layout/pin';
 import {
@@ -50,6 +50,7 @@ import { themePads, type Frame } from '@mermaid-js/shared/shapes/kit';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import {
   groupTitlePositions,
+  type GroupTitle,
   type GroupTitleOptions,
 } from '@mermaid-js/shared/config/group-title-position';
 
@@ -122,6 +123,28 @@ export interface Prepared {
   /** Every subgraph and vertex view by id, clusters included. */
   views: ReadonlyMap<string, NodeView>;
   pads: Pads;
+  /**
+   * How far down the renderer moves a title at the top of its frame, in px: half of
+   * `flowchart.subGraphTitleMargin.top`, as the layout centres the title in its frame's grown top
+   * padding (mermaid-js/mermaid#9222).
+   */
+  titleTop: number;
+}
+
+/**
+ * `flowchart.subGraphTitleMargin.top` in px (D936, mermaid-js/mermaid#9222): a title at the top of
+ * its frame is drawn this much lower, and the frame grows by as much above its contents. `bottom`
+ * changed nothing in v12.4.1, so it is not read. Text output keeps the title on the top border
+ * (D82).
+ */
+function titleMarginTop(ctx: FlowRenderContext, cells: boolean): number {
+  // The resolver checks no value types: a directive can set it to anything.
+  const margin: unknown = ctx.config.flowchart?.subGraphTitleMargin;
+  if (cells || typeof margin !== 'object' || margin === null) return 0;
+  // Read as the key `subGraphTitleMargin.top`, so a warning names its whole path.
+  const key = 'subGraphTitleMargin.top';
+  const top = (margin as Readonly<Record<string, unknown>>).top;
+  return configLengths({ [key]: top }, { [key]: 0 }, (w) => ctx.warn(w))(key) ?? 0;
 }
 
 function vertexShape(v: FlowVertex): string {
@@ -145,6 +168,8 @@ interface Measure {
   readonly pads: Pads;
   readonly wrap: number;
   readonly minWidth: number;
+  /** `flowchart.subGraphTitleMargin.top` in px: the room a title at the top gets above it. */
+  readonly titleMargin: number;
   /** Character cells: every node is a text-form box (DESIGN §6.3). */
   readonly cells: boolean;
   readonly label: (
@@ -188,6 +213,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     pads: themePads(ctx.theme, pad),
     wrap: fromPx(units, length('wrappingWidth') ?? 0, 'x') || units.builder.wrapWidth,
     minWidth: length('minNodeWidth') ?? 0,
+    titleMargin: titleMarginTop(ctx, cells),
     cells,
     // Read by core's label handler (#1368), which also warns of markdown outside a markdown
     // string. `markdownAutoWrap: false` breaks a markdown label only where its source does (v12).
@@ -215,7 +241,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     ctx.config,
     (w) => ctx.warn(w)
   );
-  return { graph, groups, nodes, edges, views, pads: m.pads };
+  return { graph, groups, nodes, edges, views, pads: m.pads, titleTop: m.titleMargin / 2 };
 }
 
 /** The classes every vertex's style starts from. */
@@ -430,6 +456,14 @@ function edgeViews(
 }
 
 /** The graph the layout engine gets, every length from the unit profile. */
+/**
+ * The room `flowchart.subGraphTitleMargin.top` adds above a titled group's title (D936), in layout
+ * units: none for a title at the bottom, which v12 did not have.
+ */
+function titleRoom(at: GroupTitle | undefined, m: Measure, units: UnitProfile): number {
+  return at?.titlePosition?.startsWith('bottom') === true ? 0 : fromPx(units, m.titleMargin, 'y');
+}
+
 function layoutGraph(
   model: FlowModel,
   rootDir: Dir,
@@ -479,7 +513,6 @@ function layoutGraph(
     ),
     groups: groups.map((g): LayoutGroup => {
       const titled = g.label.height > 0;
-      const padding = groupPadding(b, titled);
       // Text output keeps the title on the top border (D82).
       const at =
         titled && !m.cells
@@ -489,6 +522,7 @@ function layoutGraph(
               ast: g.ast,
             })
           : undefined;
+      const padding = groupPadding(b, titled, titled ? titleRoom(at, m, units) : 0);
       const group: LayoutGroup = {
         id: g.id,
         padding,

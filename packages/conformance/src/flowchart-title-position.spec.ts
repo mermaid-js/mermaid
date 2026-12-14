@@ -245,3 +245,45 @@ describe('flowchart subgraph title position', () => {
     expect(moved.warnings).toEqual(kept.warnings);
   });
 });
+
+// `flowchart.subGraphTitleMargin` (D936, mermaid-js/mermaid#9222): a title at the top is drawn
+// `top` lower in a frame grown by as much; `bottom` changes nothing, as in v12.4.1.
+describe('flowchart.subGraphTitleMargin', () => {
+  const FIXTURE = 'baseline/subgraphs/title-position-per-subgraph.mmd';
+  const margin = (m: unknown) => ({ site: { flowchart: { subGraphTitleMargin: m } } });
+  const titleY = (c: Cluster) => c.top + c.down * (c.bottom - c.top);
+
+  it('draws each title at the top lower by top, in a frame grown to fit it', async () => {
+    const plain = await render(FIXTURE);
+    const moved = await render(FIXTURE, margin({ top: 20 }));
+    expect(moved.warnings).toEqual([]);
+    expect([...moved.clusters.keys()]).toEqual([...plain.clusters.keys()]);
+    for (const [id, was] of plain.clusters) {
+      const now = moved.clusters.get(id)!;
+      if (['tl', 'tc', 'tr', 'plain', 'inner'].includes(id)) {
+        // 20 px further from the frame's top edge, and the frame 20 px taller for it.
+        expect(titleY(now) - now.top - (titleY(was) - was.top)).toBeCloseTo(20, 6);
+        expect(now.bottom - now.top - (was.bottom - was.top)).toBeGreaterThanOrEqual(20 - 1e-6);
+      } else {
+        // A title at the bottom keeps its place in its frame.
+        expect(now.bottom - titleY(now)).toBeCloseTo(was.bottom - titleY(was), 6);
+      }
+    }
+  });
+
+  it('draws as without the key when only bottom is set', async () => {
+    const plain = await render(FIXTURE);
+    const bottom = await render(FIXTURE, margin({ bottom: 40 }));
+    expect(bottom.warnings).toEqual([]);
+    expect(bottom.svg).toBe(plain.svg);
+  });
+
+  it('ignores a top that is not a length, with one warning', async () => {
+    const plain = await render(FIXTURE);
+    const bad = await render(FIXTURE, margin({ top: '20px' }));
+    expect(bad.warnings.map((w) => [w.code, w.path])).toEqual([
+      ['FLOWCHART_CONFIG_IGNORED', 'flowchart.subGraphTitleMargin.top'],
+    ]);
+    expect(bad.svg).toBe(plain.svg);
+  });
+});

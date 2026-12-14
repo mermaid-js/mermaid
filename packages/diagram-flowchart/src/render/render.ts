@@ -445,7 +445,9 @@ function drawClusters(scene: Scene): void {
       filter: paint.node.shadow,
       ...g.style.shape,
     });
-    w.label(g.label, box.title.x, box.title.y, {
+    // `subGraphTitleMargin.top` (D936): a title at the top moves into the room the frame grew by.
+    const below = box.title.y < box.y ? flow.titleTop : 0;
+    w.label(g.label, box.title.x, box.title.y + below, {
       class: 'cluster-label',
       fill: (fill && ctx.theme.ink(fill)) || cluster.text,
       ...g.style.text,
