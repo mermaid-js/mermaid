@@ -485,6 +485,48 @@ describe('sequence layout, review regressions', () => {
     );
     expect({ hidden, created }).toEqual({ hidden: without, created: without });
   });
+
+  it('centres sequence numbers on the lifeline even with open activation bars (mermaid-js/mermaid-v13#1728, D924)', () => {
+    const m = model(
+      [p('U'), p('W'), p('A')],
+      [
+        { kind: 'autonumber', ast: 'st:n', visible: true },
+        msg('U', 'W', 'open', 'solid', { activation: 'activate' }),
+        msg('W', 'A', 'request'),
+        act('W', true),
+        msg('W', 'A', 'nested ltr'),
+        msg('W', 'U', 'nested rtl'),
+        msg('A', 'W', 'reverse to active', 'solid_arrow_top_reverse'),
+        msg('W', 'W', 'self on active'),
+        act('W', false),
+        msg('W', 'U', 'page', 'dotted', { activation: 'deactivate' }),
+      ]
+    );
+    const l = lay(m, false, {}, [], { classic: true });
+    const lifeline = new Map(l.participants.map((part) => [part.id, part.lifeline.x]));
+    expect(l.messages[0]!.number?.x).toBe(lifeline.get('U'));
+    expect(l.messages[1]!.number?.x).toBe(lifeline.get('W'));
+    expect(l.messages[2]!.number?.x).toBe(lifeline.get('W'));
+    expect(l.messages[3]!.number?.x).toBe(lifeline.get('W'));
+    expect(l.messages[4]!.number?.x).toBe(lifeline.get('W'));
+    expect(l.messages[5]!.number?.x).toBe(lifeline.get('W'));
+    expect(l.messages[6]!.number?.x).toBe(lifeline.get('W'));
+  });
+
+  it('aligns an activation bar top and bottom with its activating and deactivating messages (mermaid-js/mermaid-v13#1728, D924)', () => {
+    const m = model(
+      [p('U'), p('W')],
+      [
+        msg('U', 'W', 'open', 'solid', { activation: 'activate' }),
+        msg('W', 'U', 'page', 'dotted', { activation: 'deactivate' }),
+      ]
+    );
+    const l = lay(m, false, {}, [], { classic: true });
+    const [open, close] = l.messages;
+    const [bar] = l.activations;
+    expect(bar!.y).toBe(open!.y);
+    expect(bar!.y + bar!.height).toBe(close!.y);
+  });
 });
 
 describe('sequence layout, config fuzz', () => {
