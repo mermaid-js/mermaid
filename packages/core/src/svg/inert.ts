@@ -69,16 +69,16 @@ export interface InertOptions {
    */
   readonly gradient?: string | false;
   /**
-   * The render's style scope: every user-space gradient (D391) must be `<scope>-g-<hash>`. Left
-   * out, it is the render's gradient's (`<scope>-gradient`, given or found first), else the
-   * first user-space gradient's, and the others must share it. The pipeline always gives it.
+   * The render's style scope. D391 gradients use `<scope>-g-<hash>`, and glyph gradients use
+   * `<scope>-ig-<hash>`. Left out, it is read from the first declared gradient, then required
+   * for all subsequent ones. The pipeline always gives it.
    */
   readonly scope?: string;
 }
 
 /**
  * Where the scan is in the `<defs>` an SVG may carry: at most one render's gradient (D182) and
- * any number of user-space gradients (D391), each with two stops.
+ * user-space gradients: two stops for D391 or up to MAX_ICON_STOPS for checked glyph paints.
  */
 interface GradientScan {
   /** The render's gradient's id, given or found. */

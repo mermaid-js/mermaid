@@ -247,7 +247,7 @@ function validPair(pair: unknown, allowZero: boolean): pair is readonly [number,
   return (
     Array.isArray(pair) &&
     pair.length === 2 &&
-    [...pair].every(
+    [...(pair as readonly unknown[])].every(
       (n) =>
         typeof n === 'number' && iconCoordinate(String(n)) !== undefined && (allowZero || n !== 0)
     )

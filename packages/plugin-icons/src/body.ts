@@ -4,11 +4,13 @@
  * passed through: a linear scanner reads the body, and only the shapes, groups and text below
  * are kept, each with checked presentation attributes.
  *
- * Dropped with everything inside them: `defs`, gradients, patterns, `mask`, `clipPath`,
+ * By default, dropped with everything inside them: `defs`, gradients, patterns, `mask`, `clipPath`,
  * `symbol`, `use`, `style`, `image`, `a`, `foreignObject`, scripts, animation and any other
  * element. A `url(…)` paint becomes `currentColor`. Each of these changes how the icon draws,
  * so the result reports it (`simplified`) for the caller's `ICON_SIMPLIFIED` warning. Comments,
- * `title`, `desc` and `metadata` draw nothing and are dropped without a report.
+ * `title`, `desc` and `metadata` draw nothing and are dropped without a report. The optional
+ * glyph paint callback admits checked user-space linear gradients as typed descriptors. The
+ * scanner still drops all original definition nodes and IDs.
  */
 import type { Attrs, GradientRef, IconGradient } from '@mermaid-js/core/svg';
 import { entityAt, type SvgFragment } from '@mermaid-js/core/text';
@@ -285,6 +287,7 @@ export function convertBody(
 ): ConvertedBody {
   let resolved: { library: GradientLibrary; lookup: GradientLookup } | undefined;
   if (register) {
+    // Collect first so a shape can refer forward, and duplicate IDs are known before use.
     const library = new GradientLibrary();
     new Scan(body, library).run();
     resolved = {
