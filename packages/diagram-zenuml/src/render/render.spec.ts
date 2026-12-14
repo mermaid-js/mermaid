@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assertInert, checkColor, esc, streamWriter } from '@mermaid-js/core/svg';
 import type { ThemeName } from '@mermaid-js/core/theme';
 import { createRenderHarness } from '@mermaid-js/shared/testing/render-harness';
+import { nightlyFixture } from '../mmd.fixtures.ts';
 import { zenuml } from '../plugin.ts';
 import { renderCoreDivider } from './core-divider.ts';
 import { THEME_VARIABLES } from '../theme/vocabulary.ts';
@@ -89,6 +90,12 @@ describe('renderZenuml', () => {
     expect(res.svg.match(/class="zenuml-participant-emoji"/g)).toHaveLength(2);
     expect(res.svg).toMatch(/class="zenuml-participant-emoji"[^>]+>🔥<\/text>/u);
     expect(res.svg).toMatch(/class="zenuml-actor-label"[^>]+>Store<\/text>/);
+  });
+
+  it('draws the resolved emoji in group and section headings from the nightly fixture', async () => {
+    const { svg } = await renderZenumlForTest(nightlyFixture('core-syntax'));
+    expect(svg).toMatch(/class="zenuml-group-label group-title-text"[^>]*>🚀 Backend</u);
+    expect(svg).toMatch(/class="zenuml-fragment-tab-label"[^>]*>🚀 Deploy</u);
   });
 
   it('preserves Core author contrast and the two stereotype baselines', async () => {

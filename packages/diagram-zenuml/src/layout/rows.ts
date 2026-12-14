@@ -326,7 +326,10 @@ class RowWalker extends MessageRows {
   }
 
   private fragmentHeading(stmt: ZenumlFragment) {
-    const customTitle = !this.m.cells && stmt.fragment === 'section' ? stmt.label : undefined;
+    const customTitle =
+      !this.m.cells && stmt.fragment === 'section' && stmt.label
+        ? resolveEmoji(stmt.label)
+        : undefined;
     if (customTitle) {
       const guard: ReturnType<typeof fragmentGuardText> = {};
       return {

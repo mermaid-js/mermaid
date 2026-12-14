@@ -77,6 +77,7 @@ function assertCdnScriptsOnly(
 ): void {
   const required = [
     '/mermaid/dist/mermaid.esm.min.mjs',
+    '/mermaid/dist/chunks/mermaid-base-dom-runtime.mjs',
     ...expected.diagrams.map((d) => `/mermaid/dist/chunks/diagram-${d}.mjs`),
   ];
   const allowed = new Set(required);
@@ -111,7 +112,7 @@ test.afterEach(async () => {
   await s.close();
 });
 
-test('mermaid.esm.min.mjs renders a flowchart with startOnLoad, loading only core and flowchart from the CDN', async ({
+test('mermaid.esm.min.mjs renders a flowchart with startOnLoad, loading core, DOM runtime, and flowchart from the CDN', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -370,9 +371,11 @@ test('CDN keeps startOnLoad on across initialize({ theme }) and disables it on i
     await page.goto(htmlServer.url('/theme.html'));
     await expect(page.locator('pre.mermaid svg [data-id="A"]')).toHaveCount(1);
 
+    const offScripts = recordScripts(page, s.cdn.origin);
     await page.goto(htmlServer.url('/off.html'));
     await page.waitForLoadState('networkidle');
     await expect(page.locator('pre.mermaid svg')).toHaveCount(0);
+    expect(offScripts.all).not.toContain('/mermaid/dist/chunks/mermaid-base-dom-runtime.mjs');
   } finally {
     await htmlServer?.close();
     rmSync(htmlDir, { recursive: true, force: true });

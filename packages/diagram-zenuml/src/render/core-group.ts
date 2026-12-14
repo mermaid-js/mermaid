@@ -2,6 +2,7 @@
 // Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import type { RenderContext } from '@mermaid-js/core';
 import { checkStyle, type SvgWriter } from '@mermaid-js/core/svg';
+import { resolveEmoji } from '../emoji.ts';
 import type { GroupLayout } from '../layout/types.ts';
 import { resolveAuthorColor, type ZenumlPaints } from './paint.ts';
 
@@ -55,7 +56,7 @@ export function renderCoreGroup(
       'font-size': 13,
       'font-weight': 'normal',
     });
-    w.text(g.label);
+    w.text(resolveEmoji(g.label));
     w.close();
   }
   w.close();
