@@ -17,13 +17,13 @@ import { theme } from './theme/table.ts';
  * maps to it silently (D282, amended by D888 so `tidy-tree` resolves to
  * `@mermaid-js/layout-tidy-tree`). `parse` takes the whole source and the integrator's node and
  * depth limits (R-SEC-5); `layout` measures and calls `ctx.layout()` only, so no engine is
- * bundled here; `render` writes the whole `<svg>` document. SVG only (D216). The registry loads
+ * bundled here; `render` writes the whole `<svg>` document. Text output is a separate lazy entry (D931). The registry loads
  * it from the package's `mermaid` manifest (#390); `configDefaults` are the `mindmap` section's
  * v12 defaults.
  */
 export const mindmap = {
   id: 'mindmap',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'graph' as const,
   layoutEngine: { default: 'tree', aliases: { 'cose-bilkent': 'tree' } },
   configDefaults: mindmapConfigDefaults as Readonly<Record<string, unknown>>,
