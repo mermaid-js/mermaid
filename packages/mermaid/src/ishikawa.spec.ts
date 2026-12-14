@@ -49,7 +49,8 @@ describe('ishikawa diagrams through the public API (#585)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [ishikawa] });
+    const slim = createSlim();
+    await slim.registerPlugins([ishikawa]);
     expect((await slim.render('i2', TEXT)).svg).toBe(
       (await createMermaid().render('i2', TEXT)).svg
     );

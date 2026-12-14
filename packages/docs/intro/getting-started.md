@@ -364,7 +364,7 @@ To learn more about downloading and installing `Node.js` and `npm`, visit the [n
 
    | Package | What it includes | When to use it |
    | --- | --- | --- |
-   | `@mermaid-js/mermaid-base` | Public API (`createMermaid`, `render`, `prepare`, `renderSync`, `preload`, `run`, `mount`), registry, detectors, and DOM adapter — no diagram packages bundled | Minimal install and bundle with only the diagram packages you pass to `createMermaid({ diagrams })` |
+   | `@mermaid-js/mermaid-base` | Public API (`mermaid`, `createMermaid`, `render`, `prepare`, `renderSync`, `preload`, `run`, `mount`, `registerPlugins`), registry, detectors, and DOM adapter — no diagram packages bundled | Minimal install and bundle with only the diagram packages you register via `registerPlugins()` |
    | `mermaid` *(recommended)* | `@mermaid-js/mermaid-base` plus all 34 first-party diagram types and built-in layouts (`layered`, `tree`, `compass`, `swimlane`), with zero third-party runtime dependencies | Default choice for most websites, apps, and servers |
    | `@mermaid-js/mermaid-max` | Everything in `mermaid` plus all 8 first-party browser plugins and optional layouts (`hand-drawn`, `html-labels`, `icons`, `interactions`, `math`, `elk`, `tidy-tree`, `grid`), loaded lazily on first use | Full v12 feature parity from a single import |
 

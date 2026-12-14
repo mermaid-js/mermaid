@@ -52,8 +52,8 @@ bundler puts the entry in its own chunk without any build plugin.
 
 | Path | Mechanism | D-id |
 | --- | --- | --- |
-| First-party | `mermaid` depends on every `@mermaid-js/diagram-*`; a generated table holds each detector and a lazy `import()`. Bundlers split per type. `mermaid/slim` holds the detectors and takes loaders by id for the types the app wants. | D40, D587, R-PLUG-4 |
-| In code | `registerExternalDiagrams()` and `registerLayoutLoaders()`, in every environment. `import box from 'mermaid-box'; await mermaid.registerExternalDiagrams([box])`. | D585, D586, R-PLUG-6 |
+| First-party | `mermaid` depends on every `@mermaid-js/diagram-*`; a generated table holds each detector and a lazy `import()`. Bundlers split per type. `@mermaid-js/mermaid-base` and `mermaid/slim` hold the detectors with no bundled diagram loaders and register first-party diagrams (eager objects or lazy `{ id, loader }` entries) through `registerPlugins()`. | D40, D910, D925, R-PLUG-4 |
+| In code | `registerPlugins()` (every kind, D920), `registerExternalDiagrams()` (diagrams only) and `registerLayoutLoaders()`, in every environment. `import box from 'mermaid-box'; await mermaid.registerPlugins([box])`. | D585, D586, D920, R-PLUG-6 |
 | Node, on request | `await autoload(mermaid)` from `@mermaid-js/plugin-autoload`. Root: the nearest `package.json` at or above `process.cwd()`, or `{ root }`. It reads only the packages that file declares (`dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`), each in the root's own `node_modules`, never an ancestor's. It registers them in package-name order, with a 5 s limit per import, and returns its warnings. The `mermaid` CLI has `--plugin <package>` and `--autoload`. | D589 |
 | CDN | ESM build with per-type chunks plus a classic loader `mermaid.min.js` (D162); chunks load only from `cdnBase` or the loader's `data-cdn-base` (D163, D41). A third-party script pushes itself onto `globalThis.mermaidPlugins`, before or after `mermaid`, with its npm `package` name, which names it in warnings. | D162, D163, D167 |
 

@@ -1,6 +1,6 @@
 # Issue tracker: GitHub and local Markdown
 
-Use `mermaid-js/mermaid` for public bugs, feature requests and discussion. Use local files for agent work ([D925](../../v13/docs/decisions/D925.md)). Never create a GitHub issue, sub-issue or label just to coordinate agents.
+Use `mermaid-js/mermaid` for public bugs, feature requests and discussion. Use local files for agent work ([D928](../../v13/docs/decisions/D928.md)). Never create a GitHub issue, sub-issue or label just to coordinate agents.
 
 ## When a skill says "publish to the issue tracker"
 

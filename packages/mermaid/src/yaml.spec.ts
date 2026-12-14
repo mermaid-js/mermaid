@@ -49,7 +49,8 @@ describe('YAML diagrams through the public API (#1627)', () => {
   });
 
   it('renders through mermaid/slim with the json plugin, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [json] });
+    const slim = createSlim();
+    await slim.registerPlugins([json]);
     expect((await slim.render('y2', YAML_TEXT)).svg).toBe(
       (await createMermaid().render('y2', YAML_TEXT)).svg
     );

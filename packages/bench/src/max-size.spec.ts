@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import gridLayouts from '@mermaid-js/layout-grid';
-import { createMermaid as createBaseMermaid } from '@mermaid-js/mermaid-base';
+import mermaidBase, { createMermaid as createBaseMermaid } from '@mermaid-js/mermaid-base';
 import mermaidMax from '@mermaid-js/mermaid-max';
 import type { ClosureSize } from './size-budget.ts';
 import {
@@ -117,6 +117,8 @@ describe('layout-grid size (D914, mermaid-js/mermaid-v13#1720)', () => {
 
 describe('bench workspace entries for the new packages', () => {
   it('exposes mermaid-base, mermaid-max and layout-grid through their public seams', () => {
+    expect(typeof mermaidBase.render).toBe('function');
+    expect(typeof mermaidBase.registerPlugins).toBe('function');
     expect(typeof createBaseMermaid).toBe('function');
     expect(typeof mermaidMax.render).toBe('function');
     expect(gridLayouts.map((l) => l.name)).toEqual(['grid']);

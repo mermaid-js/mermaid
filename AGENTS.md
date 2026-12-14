@@ -147,7 +147,7 @@ Every fixture costs time on every later run. Each push to `develop` photographs 
 ## Issues, branches and pull requests
 
 - Public bugs and feature requests, including the team's own, belong in `mermaid-js/mermaid` with titles starting `[v13]`. Claim an existing issue by assigning it to yourself before any other write. Pass `-R` to every `gh` call because a checkout can have several remotes.
-- Never open an issue just to coordinate agents. Write new specs, plans and tasks in `.scratch/<feature>/` in the main checkout (D925). Follow [the tracker guide](docs/agents/issue-tracker.md) for claims, dependencies and worktrees. Keep private notes and machine-specific paths out of commits and PRs.
+- Never open an issue just to coordinate agents. Write new specs, plans and tasks in `.scratch/<feature>/` in the main checkout (D928). Follow [the tracker guide](docs/agents/issue-tracker.md) for claims, dependencies and worktrees. Keep private notes and machine-specific paths out of commits and PRs.
 - Finish existing `mermaid-js/mermaid-v13#<n>` tickets where they started. Use the full reference. A bare `#<n>` in an older commit or decision refers to `mermaid-js/mermaid-v13`.
 - Branch from `develop` and target `develop`. Describe the goal, acceptance criteria and verification in the PR. Use `Resolves #<issue>` for a public issue the PR fixes or `Part of #<issue>` for partial work. Internal work needs no placeholder issue.
 - Open the PR as a draft while the work is in progress. Mark it ready when it is finished and CI is green. Do not merge it; the maintainer merges.

@@ -4,7 +4,9 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import baseMermaid, * as baseExports from '@mermaid-js/mermaid-base';
 import plainMermaid, * as plainExports from 'mermaid';
+import slimMermaid, * as slimExports from 'mermaid/slim';
 import maxMermaid, * as maxExports from './index.ts';
 
 const PLAIN = 'flowchart LR\n  A[Start] --> B(End)\n';
@@ -55,10 +57,18 @@ function fakeNodeMount(nodeId: string): { el: Element; click: () => void } {
 }
 
 describe('@mermaid-js/mermaid-max API and isolation (D910, D911)', () => {
-  it('exports the same public API surface as mermaid', () => {
-    expect(Object.keys(maxExports).sort()).toEqual(Object.keys(plainExports).sort());
-    expect(Object.keys(maxMermaid).sort()).toEqual(Object.keys(plainMermaid).sort());
+  it('exports the same public API surface as mermaid, mermaid-base and mermaid/slim (D925)', () => {
+    const plainKeys = Object.keys(plainExports).sort();
+    const plainInstanceKeys = Object.keys(plainMermaid).sort();
+    expect(Object.keys(maxExports).sort()).toEqual(plainKeys);
+    expect(Object.keys(baseExports).sort()).toEqual(plainKeys);
+    expect(Object.keys(slimExports).sort()).toEqual(plainKeys);
+    expect(Object.keys(maxMermaid).sort()).toEqual(plainInstanceKeys);
+    expect(Object.keys(baseMermaid).sort()).toEqual(plainInstanceKeys);
+    expect(Object.keys(slimMermaid).sort()).toEqual(plainInstanceKeys);
     expect(maxMermaid).not.toBe(plainMermaid);
+    expect(baseMermaid).not.toBe(plainMermaid);
+    expect(slimMermaid).not.toBe(baseMermaid);
     expect(maxMermaid.startOnLoad).toBe(false);
   });
 
