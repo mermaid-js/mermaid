@@ -1,3 +1,4 @@
+import { drawMeasuredLabel } from '@mermaid-js/shared/ascii/labels';
 import type { TextRenderContext } from '@mermaid-js/core';
 import {
   ascii as plain,
@@ -10,7 +11,7 @@ import {
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
 import { checkStyle, type CheckedStyle } from '@mermaid-js/core/svg';
-import { asciiDropped } from '@mermaid-js/shared/ascii';
+import { asciiDropped, warnTextAccessibility } from '@mermaid-js/shared/ascii';
 import { chartColor, ChartEmphasis } from '@mermaid-js/shared/ascii/chart';
 import { boxOwnership, ownerFor, partiallyStyled } from '@mermaid-js/shared/ascii/styles';
 import { unionRects, type Rect } from '@mermaid-js/shared/layout';
@@ -140,6 +141,7 @@ function tileStyle(item: Item, raw: readonly string[], ctx: TextRenderContext): 
 }
 
 export function ascii(model: TreemapModel, layout: TreemapLayout, ctx: TextRenderContext): string {
+  warnTextAccessibility(model, ctx);
   const { charset, maxWidth = 54 } = asciiOptions(ctx.config);
   const canvas = new Canvas(0, 0, ctx.styleCells);
   const dropped: string[] = [];
@@ -153,7 +155,10 @@ export function ascii(model: TreemapModel, layout: TreemapLayout, ctx: TextRende
   };
   const title = layout.title?.text ?? '';
   if (canvas.ownership) canvas.ownership.owner = { role: 'label' };
-  drawText(canvas, 0, 0, title);
+  if (layout.title?.block) {
+    emphasis.check(model.titleAstId, layout.title.block);
+    drawMeasuredLabel(canvas, layout.title.block, 0, 0);
+  } else drawText(canvas, 0, 0, title);
   const y = title ? title.split('\n').length : 0;
   const rect = { x: 0, y, width: Math.max(4, Math.min(maxWidth, 54)), height: 16 };
   drawGroup(d, model.roots, rect, '');

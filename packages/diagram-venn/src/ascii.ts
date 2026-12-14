@@ -144,6 +144,7 @@ export function ascii(model: VennModel, layout: VennLayout, ctx: TextRenderConte
     : 0;
   const styles = vennStyles(model);
   const emphasis = new ChartEmphasis(ctx);
+  emphasis.title(layout.title?.text);
   const rows = tableRows(model, layout, styles, ctx, emphasis);
   emphasis.finish();
   if (!rows.length) return grid.toString();

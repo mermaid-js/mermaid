@@ -2,7 +2,7 @@ import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
 import { layoutLabel, type MeasuredLabel } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
-import { asciiDropped } from '@mermaid-js/shared/ascii';
+import { asciiDropped, warnTextAccessibility } from '@mermaid-js/shared/ascii';
 import { chartColor, ChartEmphasis, ChartGrid, scaledBar } from '@mermaid-js/shared/ascii/chart';
 import { relativeRadius } from './layout/curve.ts';
 import type { RadarLayout } from './layout/types.ts';
@@ -31,6 +31,7 @@ function columnsOf(model: RadarModel, layout: RadarLayout, ctx: TextRenderContex
 }
 
 export function ascii(model: RadarModel, layout: RadarLayout, ctx: TextRenderContext): string {
+  warnTextAccessibility(model, ctx);
   const grid = new ChartGrid(ctx.styleCells);
   const { maxWidth, charset } = asciiOptions(ctx.config);
   const columns = columnsOf(model, layout, ctx);

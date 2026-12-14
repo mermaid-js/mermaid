@@ -1,12 +1,12 @@
 import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, Canvas, cellWidth, type GlyphSet } from '@mermaid-js/core/ascii';
-import { asciiDropped, glyphSetOf } from '@mermaid-js/shared/ascii';
+import { asciiDropped, glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
 import { chartColor, ChartEmphasis } from '@mermaid-js/shared/ascii/chart';
 import { drawMeasuredLabel, drawOwnedText } from '@mermaid-js/shared/ascii/labels';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { WardleyLayout, Point } from './layout/types.ts';
 import type { WardleyModel, WardleyFlow, WardleyLink } from './model.ts';
-import { marksOf, groupMarks, type Reference } from './ascii/positions.ts';
+import { measureLabel, marksOf, groupMarks, type Reference } from './ascii/positions.ts';
 
 type Owner = Omit<StyledTextRun, 'text'>;
 interface Drawing {
@@ -74,8 +74,14 @@ function linkMark(link: WardleyLink): string {
     return ({ forward: '+>', backward: '+<', bidirectional: '+<>' } as const)[link.flow];
   return link.dashed ? '-.->' : '->';
 }
-function links(d: Drawing, model: WardleyModel, layout: WardleyLayout): void {
-  const drawn = new Map(layout.links.map((l) => [l.ast, l.label]));
+function links(
+  d: Drawing,
+  model: WardleyModel,
+  layout: WardleyLayout,
+  ctx: TextRenderContext,
+  emphasis: ChartEmphasis
+): void {
+  const drawn = new Map(layout.links.map((l) => [l.ast, l.label?.label]));
   for (const l of model.links) {
     const a = d.nodes.get(l.source);
     const b = d.nodes.get(l.target);
@@ -84,13 +90,11 @@ function links(d: Drawing, model: WardleyModel, layout: WardleyLayout): void {
     heads(d, a.group, b.group, l.flow);
     const text = a.key + ' ' + linkMark(l) + ' ' + b.key;
     put(d, 0, d.row, text, 'connector', 'wardleyLinkStroke');
-    const measured = drawn.get(l.astId);
-    if (measured)
-      d.row += label(d, cellWidth(text) + 2, d.row, measured.label, 'wardleyComponentLabelColor');
-    else {
-      if (l.drawn) put(d, cellWidth(text) + 2, d.row, l.drawn.text, 'label');
-      d.row++;
-    }
+    const measured = drawn.get(l.astId) ?? (l.drawn && measureLabel(l.drawn, layout, ctx));
+    emphasis.check(l.astId, measured);
+    d.row += measured
+      ? label(d, cellWidth(text) + 2, d.row, measured, 'wardleyComponentLabelColor')
+      : 1;
   }
 }
 function evolutions(d: Drawing, model: WardleyModel): void {
@@ -162,6 +166,7 @@ function pipelineRows(d: Drawing, model: WardleyModel): void {
   }
 }
 export function ascii(model: WardleyModel, layout: WardleyLayout, ctx: TextRenderContext): string {
+  warnTextAccessibility(model, ctx);
   const { maxWidth = 52 } = asciiOptions(ctx.config);
   const width = Math.max(8, Math.min(52, maxWidth));
   const top = (layout.title?.label.lines.length ?? 0) + 1;
@@ -183,10 +188,10 @@ export function ascii(model: WardleyModel, layout: WardleyLayout, ctx: TextRende
     key(d, ref);
     emphasis.check(ref.mark.id, ref.mark.label);
   }
-  for (const l of layout.links) emphasis.check(l.ast, l.label?.label);
+
   emphasis.check(model.titleAstId, layout.title?.label);
+  links(d, model, layout, ctx, emphasis);
   emphasis.finish();
-  links(d, model, layout);
   evolutions(d, model);
   pipelineRows(d, model);
   if (d.crossed)

@@ -10,18 +10,24 @@ export interface Mark extends Point {
   kind: string;
   style: string;
 }
+export function measureLabel(
+  label: WardleyLabel,
+  layout: WardleyLayout,
+  ctx: TextRenderContext
+): MeasuredLabel {
+  const source = readLabel(label.text, { markdown: label.markdown }, ctx);
+  return layoutLabel(source.text, layout.fonts.note, Infinity, ctx.measurer, {
+    ...source,
+    ...(ctx.inline && { inline: ctx.inline }),
+  });
+}
+
 export function marksOf(
   model: WardleyModel,
   layout: WardleyLayout,
   ctx: TextRenderContext
 ): Mark[] {
-  function measure(label: WardleyLabel): MeasuredLabel {
-    const source = readLabel(label.text, { markdown: label.markdown }, ctx);
-    return layoutLabel(source.text, layout.fonts.note, Infinity, ctx.measurer, {
-      ...source,
-      ...(ctx.inline && { inline: ctx.inline }),
-    });
-  }
+  const measure = (s: WardleyLabel) => measureLabel(s, layout, ctx);
   const points: Mark[] = model.nodes.map((n, i) => ({
     x: n.x,
     y: n.y,
