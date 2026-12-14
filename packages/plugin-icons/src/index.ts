@@ -247,13 +247,12 @@ function placed(
   dx: number,
   dy: number,
   s: number,
-  fullPrecision = false
+  exactScale = false
 ): SvgFragment {
-  const format = fullPrecision ? String : len;
-  const at = dx === 0 && dy === 0 ? '' : `translate(${format(dx)},${format(dy)}) `;
+  const at = dx === 0 && dy === 0 ? '' : `translate(${len(dx)},${len(dy)}) `;
   return {
     tag: 'g',
-    attrs: { transform: `${at}scale(${format(s)})` as Transform },
+    attrs: { transform: `${at}scale(${exactScale ? String(s) : len(s)})` as Transform },
     children: nodes,
   };
 }

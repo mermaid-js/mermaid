@@ -40,7 +40,6 @@ export function drawCoreRobustnessIcon(w: SvgWriter, kind: keyof typeof icons, c
   const { viewBox, paths, strokeWidth } = icons[kind];
   const factor = 24 / Math.max(viewBox[2], viewBox[3]);
   w.open('g', { transform: scale(factor, factor, 'full'), fill: 'none', color });
-  for (const d of paths)
-    w.leaf('path', { d, stroke: 'currentColor', 'stroke-width': strokeWidth }, 'full');
+  for (const d of paths) w.leaf('path', { d, stroke: 'currentColor', 'stroke-width': strokeWidth });
   w.close();
 }

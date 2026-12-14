@@ -72,19 +72,15 @@ function glyphBandHeight(s: ParticipantSymbolScene): number {
 function drawParticipantBox(s: ParticipantSymbolScene): void {
   const { w, p, y } = s;
   const r = s.paint.actor.radius;
-  w.leaf(
-    'rect',
-    {
-      ...boxAttrs(s),
-      x: p.x + 0.5,
-      y: y + 0.5,
-      width: Math.max(0, p.width - 1),
-      height: Math.max(0, p.height - 1),
-      rx: r,
-      ry: r,
-    },
-    'full'
-  );
+  w.leaf('rect', {
+    ...boxAttrs(s),
+    x: p.x + 0.5,
+    y: y + 0.5,
+    width: Math.max(0, p.width - 1),
+    height: Math.max(0, p.height - 1),
+    rx: r,
+    ry: r,
+  });
 }
 
 function drawCollections(s: ParticipantSymbolScene): void {
@@ -284,7 +280,7 @@ function drawEntity(s: ParticipantSymbolScene): void {
 // Source: ZenUML Core src/assets/actor.svg (MIT).
 function drawCoreActorPath(w: SvgWriter): void {
   w.leaf('path', {
-    d: pathBuilder('full')
+    d: pathBuilder()
       .moveTo(15.5489, 4.19771)
       .curveTo(15.5489, 5.18773, 15.1485, 6.13721, 14.4358, 6.83726)
       .curveTo(13.7231, 7.53731, 12.7565, 7.93058, 11.7486, 7.93058)
@@ -298,7 +294,7 @@ function drawCoreActorPath(w: SvgWriter): void {
       .done(),
   });
   w.leaf('path', {
-    d: pathBuilder('full')
+    d: pathBuilder()
       .moveTo(6.54883, 11.2152)
       .lineTo(17.2025, 11.2073)
       .moveTo(11.7471, 8.06641)
@@ -388,22 +384,18 @@ function drawPlainParticipantLabel(
   if (emojiX !== undefined) labelX = emojiX + 24;
   drawParticipantEmoji(w, p.emoji, emojiX, baseline);
   drawParticipantStereotype(s, stereotype, hasIcon ? labelX + width / 2 : p.centerX, baseline);
-  w.open(
-    'text',
-    {
-      class: 'zenuml-actor-label',
-      'data-id': p.id,
-      fill: paint.actor.text,
-      x: labelX,
-      y: baseline + (stereotype ? 8 : 0),
-      ...(p.id.includes(':') && p.labelWidth !== undefined
-        ? { textLength: p.labelWidth, lengthAdjust: 'spacing' as const }
-        : {}),
-      'text-anchor': emojiX === undefined && !hasIcon ? 'middle' : 'start',
-      'dominant-baseline': 'central',
-    },
-    'full'
-  );
+  w.open('text', {
+    class: 'zenuml-actor-label',
+    'data-id': p.id,
+    fill: paint.actor.text,
+    x: labelX,
+    y: baseline + (stereotype ? 8 : 0),
+    ...(p.id.includes(':') && p.labelWidth !== undefined
+      ? { textLength: p.labelWidth, lengthAdjust: 'spacing' as const }
+      : {}),
+    'text-anchor': emojiX === undefined && !hasIcon ? 'middle' : 'start',
+    'dominant-baseline': 'central',
+  });
   w.text(text);
   w.close();
 }
@@ -415,18 +407,14 @@ function drawParticipantEmoji(
   baseline: number
 ): void {
   if (emoji !== undefined && x !== undefined) {
-    w.open(
-      'text',
-      {
-        class: 'zenuml-participant-emoji',
-        x,
-        y: baseline,
-        'dominant-baseline': 'central',
-        'font-family': EMOJI_FONT,
-        'font-size': 16,
-      },
-      'full'
-    );
+    w.open('text', {
+      class: 'zenuml-participant-emoji',
+      x,
+      y: baseline,
+      'dominant-baseline': 'central',
+      'font-family': EMOJI_FONT,
+      'font-size': 16,
+    });
     w.text(emoji);
     w.close();
   }
@@ -440,19 +428,15 @@ function drawParticipantStereotype(
 ): void {
   const { w, p, paint } = s;
   if (stereotype) {
-    w.open(
-      'text',
-      {
-        class: 'zenuml-actor-meta',
-        'data-id': p.id,
-        x,
-        y: baseline - 8,
-        'text-anchor': 'middle',
-        'dominant-baseline': 'central',
-        fill: paint.actor.text,
-      },
-      'full'
-    );
+    w.open('text', {
+      class: 'zenuml-actor-meta',
+      'data-id': p.id,
+      x,
+      y: baseline - 8,
+      'text-anchor': 'middle',
+      'dominant-baseline': 'central',
+      fill: paint.actor.text,
+    });
     w.text(stereotype);
     w.close();
   }
@@ -527,7 +511,7 @@ function drawHostIcon(s: ParticipantSymbolScene): void {
   );
   if (!glyph) return;
   const { x, y } = participantIconOrigin(s, band);
-  s.w.open('g', { class: 'zenuml-participant-icon', transform: translate(x, y, 'full') });
+  s.w.open('g', { class: 'zenuml-participant-icon', transform: translate(x, y) });
   writeFragment(s.w, glyph);
   s.w.close();
 }
@@ -549,7 +533,7 @@ export function drawParticipantSymbol(
     const { x, y } = participantIconOrigin(scene, band);
     w.open('g', {
       class: 'zenuml-participant-icon',
-      transform: translate(x, y, 'full'),
+      transform: translate(x, y),
     });
     SHAPE_DRAWERS[p.kind]({
       ...scene,

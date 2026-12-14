@@ -74,45 +74,33 @@ export function drawCoreCreation(w: SvgWriter, msg: MessageLayout, paint: Zenuml
   const fromX = msg.fromX + (rtl ? 0 : 1);
   const points = rtl ? 1 : -1;
   const { toX, y } = msg;
-  w.leaf(
-    'line',
-    {
-      x1: fromX,
-      y1: y,
-      x2: toX,
-      y2: y,
-      stroke: paint.message.line,
-      'stroke-width': 1,
-      'stroke-dasharray': dashed,
-      'shape-rendering': 'crispEdges',
-      class: 'message-line',
-    },
-    'full'
-  );
-  w.leaf(
-    'polyline',
-    {
-      points: [toX + points * 5.15, y - 3.25, toX, y, toX + points * 5.15, y + 3.25],
-      transform: translate(rtl ? -1 : 1, 0),
-      fill: 'none',
-      stroke: paint.message.line,
-      'stroke-linecap': 'round',
-    },
-    'full'
-  );
+  w.leaf('line', {
+    x1: fromX,
+    y1: y,
+    x2: toX,
+    y2: y,
+    stroke: paint.message.line,
+    'stroke-width': 1,
+    'stroke-dasharray': dashed,
+    'shape-rendering': 'crispEdges',
+    class: 'message-line',
+  });
+  w.leaf('polyline', {
+    points: [toX + points * 5.15, y - 3.25, toX, y, toX + points * 5.15, y + 3.25],
+    transform: translate(rtl ? -1 : 1, 0),
+    fill: 'none',
+    stroke: paint.message.line,
+    'stroke-linecap': 'round',
+  });
   const labelX = fromX + (toX - fromX) / 2 + (rtl ? 3.5 : -3);
-  w.open(
-    'text',
-    {
-      x: labelX,
-      y: y - 3,
-      fill: paint.message.text,
-      'font-size': paint.message.fontSize,
-      'text-anchor': 'middle',
-      class: 'zenuml-message-label message-label',
-    },
-    'full'
-  );
+  w.open('text', {
+    x: labelX,
+    y: y - 3,
+    fill: paint.message.text,
+    'font-size': paint.message.fontSize,
+    'text-anchor': 'middle',
+    class: 'zenuml-message-label message-label',
+  });
   const payload = /^«(.+)»$/.exec(msg.label)?.[1];
   if (payload && payload !== 'create') {
     w.open('tspan');
@@ -131,18 +119,14 @@ export function drawCoreCreation(w: SvgWriter, msg: MessageLayout, paint: Zenuml
   }
   w.close();
   if (msg.sequenceBadge) {
-    w.open(
-      'text',
-      {
-        x: Math.min(fromX, toX) - 4,
-        y: y - 3,
-        'text-anchor': 'end',
-        'font-size': 12,
-        fill: paint.sequence,
-        class: 'zenuml-seq-num seq-number',
-      },
-      'full'
-    );
+    w.open('text', {
+      x: Math.min(fromX, toX) - 4,
+      y: y - 3,
+      'text-anchor': 'end',
+      'font-size': 12,
+      fill: paint.sequence,
+      class: 'zenuml-seq-num seq-number',
+    });
     w.text(msg.sequenceBadge.text);
     w.close();
   }

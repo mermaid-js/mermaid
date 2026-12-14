@@ -61,23 +61,19 @@ function drawLifelines(scene: Scene): void {
   w.open('g', { class: 'zenuml-lifelines' });
   for (const p of layout.participants) {
     if (p.bottomY <= p.lifelineTopY) continue;
-    w.leaf(
-      'line',
-      {
-        class: 'zenuml-lifeline',
-        'data-id': p.id,
-        x1: p.centerX + 0.5,
-        y1: p.lifelineTopY,
-        x2: p.centerX + 0.5,
-        y2: Math.ceil(p.bottomY),
-        stroke: paint.lifeline,
-        'stroke-width': LIFELINE_STROKE,
-        'stroke-dasharray': paint.dash.lifeline,
-        'stroke-dashoffset': 5,
-        'shape-rendering': 'crispEdges',
-      },
-      'full'
-    );
+    w.leaf('line', {
+      class: 'zenuml-lifeline',
+      'data-id': p.id,
+      x1: p.centerX + 0.5,
+      y1: p.lifelineTopY,
+      x2: p.centerX + 0.5,
+      y2: Math.ceil(p.bottomY),
+      stroke: paint.lifeline,
+      'stroke-width': LIFELINE_STROKE,
+      'stroke-dasharray': paint.dash.lifeline,
+      'stroke-dashoffset': 5,
+      'shape-rendering': 'crispEdges',
+    });
   }
   w.close();
 }
@@ -89,24 +85,20 @@ function drawActivations(scene: Scene): void {
   // content origin to preserve the same coverage where Chromium rounds those corners.
   w.open('g', { class: 'zenuml-activations', transform: translate(0, CORE_FRAME_HEADER) });
   for (const act of [...layout.activations].sort((a, b) => a.rect.y - b.rect.y)) {
-    w.leaf(
-      'rect',
-      {
-        class: `zenuml-activation zenuml-activation-${act.depth % 3}`,
-        'data-id': act.ast,
-        'data-ast': act.ast,
-        x: act.rect.x + 0.5,
-        y: act.rect.y + 0.5 - CORE_FRAME_HEADER,
-        width: Math.max(0, act.rect.width - 1),
-        height: Math.max(0, act.rect.height - 1),
-        rx: 1.5,
-        fill: paint.activation.fill,
-        stroke: paint.activation.stroke,
-        'stroke-width': 1,
-        'shape-rendering': 'crispEdges',
-      },
-      'full'
-    );
+    w.leaf('rect', {
+      class: `zenuml-activation zenuml-activation-${act.depth % 3}`,
+      'data-id': act.ast,
+      'data-ast': act.ast,
+      x: act.rect.x + 0.5,
+      y: act.rect.y + 0.5 - CORE_FRAME_HEADER,
+      width: Math.max(0, act.rect.width - 1),
+      height: Math.max(0, act.rect.height - 1),
+      rx: 1.5,
+      fill: paint.activation.fill,
+      stroke: paint.activation.stroke,
+      'stroke-width': 1,
+      'shape-rendering': 'crispEdges',
+    });
   }
   w.close();
 }
@@ -147,21 +139,17 @@ function drawFragment(scene: Scene, f: FragmentLayout): void {
     'data-id': f.ast,
     'data-ast': f.ast,
   });
-  w.leaf(
-    'rect',
-    {
-      class: 'zenuml-fragment-frame',
-      x: f.rect.x + 0.5,
-      y: f.rect.y + 0.5,
-      width: f.rect.width - 1,
-      height: f.rect.height - 1,
-      rx: 3.5,
-      fill: 'none',
-      stroke: paint.fragment.border,
-      'stroke-width': FRAME_STROKE,
-    },
-    'full'
-  );
+  w.leaf('rect', {
+    class: 'zenuml-fragment-frame',
+    x: f.rect.x + 0.5,
+    y: f.rect.y + 0.5,
+    width: f.rect.width - 1,
+    height: f.rect.height - 1,
+    rx: 3.5,
+    fill: 'none',
+    stroke: paint.fragment.border,
+    'stroke-width': FRAME_STROKE,
+  });
   drawFragmentHeader(w, f, paint);
   drawFragmentGuard(w, f, paint);
   for (const sec of f.sections) {
@@ -276,7 +264,7 @@ function drawComments(scene: Scene): void {
         opacity: 0.5,
       });
       c.labelBox.lines.forEach((line, index) => {
-        w.open('tspan', { x: c.rect.x, y: baseline + index * lineHeight }, 'full');
+        w.open('tspan', { x: c.rect.x, y: baseline + index * lineHeight });
         if (line.length === 0) w.text(' ');
         for (const span of line) drawCommentSpan(w, span);
         w.close();
@@ -336,47 +324,35 @@ function drawParticipants(scene: Scene, created: boolean): void {
 function drawFrame(scene: Scene): void {
   const { w, layout, paint } = scene;
   const { width, height } = layout.bounds;
-  w.leaf(
-    'rect',
-    {
-      class: 'zenuml-frame-outline',
-      x: 0,
-      y: 0,
-      width,
-      height,
-      rx: 4,
-      fill: paint.frame.border,
-    },
-    'full'
-  );
-  w.leaf(
-    'rect',
-    {
-      class: 'zenuml-frame-background',
-      x: 1,
-      y: 1,
-      width: Math.max(0, width - 2),
-      height: Math.max(0, height - 2),
-      rx: 3,
-      fill: paint.frame.fill,
-    },
-    'full'
-  );
+  w.leaf('rect', {
+    class: 'zenuml-frame-outline',
+    x: 0,
+    y: 0,
+    width,
+    height,
+    rx: 4,
+    fill: paint.frame.border,
+  });
+  w.leaf('rect', {
+    class: 'zenuml-frame-background',
+    x: 1,
+    y: 1,
+    width: Math.max(0, width - 2),
+    height: Math.max(0, height - 2),
+    rx: 3,
+    fill: paint.frame.fill,
+  });
   const ruleY = CORE_FRAME_HEADER - 0.5;
-  w.leaf(
-    'line',
-    {
-      class: 'zenuml-frame-header',
-      x1: 1,
-      x2: width - 1,
-      y1: ruleY,
-      y2: ruleY,
-      stroke: paint.frame.border,
-      'stroke-width': 1,
-      'shape-rendering': 'crispEdges',
-    },
-    'full'
-  );
+  w.leaf('line', {
+    class: 'zenuml-frame-header',
+    x1: 1,
+    x2: width - 1,
+    y1: ruleY,
+    y2: ruleY,
+    stroke: paint.frame.border,
+    'stroke-width': 1,
+    'shape-rendering': 'crispEdges',
+  });
 }
 
 function drawTitle(scene: Scene): void {
@@ -414,7 +390,6 @@ export function renderZenuml(
   openSvgRoot(w, ctx, {
     name: 'zenuml',
     viewBox: [0, 0, layout.bounds.width, layout.bounds.height],
-    precision: 'full',
     maxWidth: ctx.config.zenuml?.useMaxWidth !== false,
     title: model.accTitle,
     desc: model.accDescr,
@@ -426,7 +401,7 @@ export function renderZenuml(
 
   drawFrame(scene);
   drawTitle(scene);
-  w.open('g', { class: 'zenuml-content', transform: translate(-layout.bounds.x, 0, 'full') });
+  w.open('g', { class: 'zenuml-content', transform: translate(-layout.bounds.x, 0) });
   drawGroups(scene);
   drawLifelines(scene);
   drawParticipants(scene, false);

@@ -54,23 +54,6 @@ describe('openSvgRoot', () => {
     );
   });
 
-  it('combines an explicit root id with full-precision dimensions', () => {
-    const w = streamWriter();
-    openSvgRoot(
-      w,
-      { ...ctx(), rootId: 'named-diagram' },
-      {
-        name: 'zenuml',
-        viewBox: [0, 0, 10.125, 20.0625],
-        maxWidth: false,
-        precision: 'full',
-      }
-    );
-    w.close();
-    expect(w.finish()).toContain('id="named-diagram"');
-    expect(w.finish()).toContain('viewBox="0 0 10.125 20.0625" width="10.125" height="20.0625"');
-  });
-
   it('sizes the root from bounds, rounded up to whole pixels and at least 1', () => {
     const w = streamWriter();
     openSvgRoot(w, ctx(), {

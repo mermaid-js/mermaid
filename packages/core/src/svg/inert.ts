@@ -165,7 +165,10 @@ function iconGradientShape(a: Readonly<Record<string, string>>, count: number): 
   const transform = a.gradientTransform;
   if (
     count !== (transform === undefined ? 6 : 7) ||
-    [a.x1, a.y1, a.x2, a.y2].some((v) => iconCoordinate(v) === undefined) ||
+    [a.x1, a.y1, a.x2, a.y2].some(
+      (v) =>
+        v === undefined || !RE_ICON_COORDINATE_NUMBER.test(v) || iconCoordinate(v) === undefined
+    ) ||
     (transform !== undefined && !iconGradientTransform(transform))
   )
     return '<linearGradient> with invalid glyph gradient coordinates or transform';
@@ -178,10 +181,7 @@ function horizontalGradientShape(
   id: string
 ): string | undefined {
   return count !== 6 ||
-    a.x1 === undefined ||
-    a.x2 === undefined ||
-    a.y1 === undefined ||
-    a.y2 === undefined ||
+    [a.x1, a.y1, a.x2, a.y2].some((value) => value === undefined || !RE_NUMBER.test(value)) ||
     a.y1 !== a.y2
     ? `<linearGradient id="${id}"> that is not horizontal in user space`
     : undefined;
@@ -203,7 +203,6 @@ function gradientShape(g: GradientScan, options: InertOptions): string | undefin
     const scope = iconScope ?? RE_USER_GRADIENT_ID.exec(id)?.[1];
     g.scope ??= scope;
     if (scope === undefined || scope !== g.scope) return `gradient id="${id}" is not this SVG's`;
-    // attrProblem has checked each coordinate follows the number grammar.
     const problem = g.icon ? iconGradientShape(a, n) : horizontalGradientShape(a, n, id);
     if (problem !== undefined) return problem;
   } else {
@@ -235,9 +234,9 @@ function gradientRef(name: string, value: string, g: GradientScan): boolean {
   );
 }
 
-// String(number) uses up to 21 integer digits and up to 22 fractional
-// digits before it switches to exponent notation.
-const RE_NUMBER = /^-?\d{1,21}(?:\.\d{1,22})?(?:e[-+]?\d{1,3})?$/;
+const RE_NUMBER = /^-?\d{1,15}(?:\.\d{1,15})?(?:e[-+]?\d{1,3})?$/;
+// Match String(number) only for the checked glyph gradient's coordinates.
+const RE_ICON_COORDINATE_NUMBER = /^-?\d{1,21}(?:\.\d{1,22})?(?:e[-+]?\d{1,3})?$/;
 const RE_PERCENT = /^\d{1,15}(?:\.\d{1,15})?%$/;
 const RE_NUMBER_LIST = /^[\d\s,.eE+-]*$/;
 const RE_ALIAS_REF = /^var\(--_[A-Za-z0-9_-]{1,64}\)$/;
@@ -388,7 +387,6 @@ const ATTR_RULES: Readonly<Record<string, AttrRule>> = {
   href: hrefRule,
   overflow: keywordRule('overflow'),
   'shape-rendering': keywordRule('shape-rendering'),
-  'font-variant-caps': keywordRule('font-variant-caps'),
   target: among(LINK_TARGETS),
   rel: relRule,
   d: (_tag, name, value) => (isPathData(value) ? undefined : shown(name, value)),
@@ -413,8 +411,11 @@ function attrProblem(
   options: InertOptions
 ): string | undefined {
   if (!ALLOWED_ATTRS.has(name)) return `attribute ${name} on <${tag}>`;
-  if (NUMERIC_ATTRS.has(name))
+  if (NUMERIC_ATTRS.has(name)) {
+    // The complete gradient uses the number grammar for its kind.
+    if (tag === 'linearGradient' && /^(?:x|y)[12]$/u.test(name)) return undefined;
     return RE_NUMBER.test(value) ? undefined : `${name}="${value}" is not a number`;
+  }
   const rule = ATTR_RULES[name];
   if (rule !== undefined) return rule(tag, name, value, options);
   if (PAINT_LIKE.has(name) && RE_UNSAFE_STYLE.test(value)) return shown(name, value);

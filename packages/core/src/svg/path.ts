@@ -1,8 +1,8 @@
 /**
  * Path data built from numbers, so a `d` attribute never carries free text.
  */
-import { num, unroundedNum } from './escape.ts';
-import type { NumberPrecision, PathData, Transform } from './types.ts';
+import { num } from './escape.ts';
+import type { PathData, Transform } from './types.ts';
 
 // cspell:disable-next-line
 const PATH_CHARACTERS = /^[MLHVCSQTAZmlhvcsqtaz\d\s,.eE+-]*$/;
@@ -68,34 +68,21 @@ export function isBuilt(value: string): boolean {
 class Builder implements PathBuilder {
   // A private field: only this class's methods can append to it, and only from numbers.
   #d = '';
-  constructor(private readonly format: (n: number) => string) {}
   moveTo(x: number, y: number): PathBuilder {
-    this.#d += 'M' + this.format(x) + ',' + this.format(y);
+    this.#d += 'M' + num(x) + ',' + num(y);
     return this;
   }
   lineTo(x: number, y: number): PathBuilder {
-    this.#d += 'L' + this.format(x) + ',' + this.format(y);
+    this.#d += 'L' + num(x) + ',' + num(y);
     return this;
   }
   curveTo(x1: number, y1: number, x2: number, y2: number, x: number, y: number): PathBuilder {
     this.#d +=
-      'C' +
-      this.format(x1) +
-      ',' +
-      this.format(y1) +
-      ' ' +
-      this.format(x2) +
-      ',' +
-      this.format(y2) +
-      ' ' +
-      this.format(x) +
-      ',' +
-      this.format(y);
+      'C' + num(x1) + ',' + num(y1) + ' ' + num(x2) + ',' + num(y2) + ' ' + num(x) + ',' + num(y);
     return this;
   }
   quadTo(x1: number, y1: number, x: number, y: number): PathBuilder {
-    this.#d +=
-      'Q' + this.format(x1) + ',' + this.format(y1) + ' ' + this.format(x) + ',' + this.format(y);
+    this.#d += 'Q' + num(x1) + ',' + num(y1) + ' ' + num(x) + ',' + num(y);
     return this;
   }
   arcTo(
@@ -109,19 +96,19 @@ class Builder implements PathBuilder {
   ): PathBuilder {
     this.#d +=
       'A' +
-      this.format(rx) +
+      num(rx) +
       ',' +
-      this.format(ry) +
+      num(ry) +
       ' ' +
-      this.format(rotation) +
+      num(rotation) +
       ' ' +
       (large ? '1' : '0') +
       ',' +
       (sweep ? '1' : '0') +
       ' ' +
-      this.format(x) +
+      num(x) +
       ',' +
-      this.format(y);
+      num(y);
     return this;
   }
   close(): PathBuilder {
@@ -133,13 +120,12 @@ class Builder implements PathBuilder {
   }
 }
 
-export function pathBuilder(precision?: NumberPrecision): PathBuilder {
-  return new Builder(precision === 'full' ? unroundedNum : num);
+export function pathBuilder(): PathBuilder {
+  return new Builder();
 }
 
-export function translate(x: number, y: number, precision?: NumberPrecision): Transform {
-  const format = precision === 'full' ? unroundedNum : num;
-  return built(`translate(${format(x)},${format(y)})` as Transform);
+export function translate(x: number, y: number): Transform {
+  return built(`translate(${num(x)},${num(y)})` as Transform);
 }
 
 export function rotate(angle: number, cx?: number, cy?: number): Transform {
@@ -150,8 +136,11 @@ export function rotate(angle: number, cx?: number, cy?: number): Transform {
   );
 }
 
-export function scale(sx: number, sy: number = sx, precision?: NumberPrecision): Transform {
-  const format = precision === 'full' ? unroundedNum : num;
+export function scale(sx: number, sy: number = sx, precision?: 'full'): Transform {
+  if (precision === 'full' && (!Number.isFinite(sx) || !Number.isFinite(sy))) {
+    throw new RangeError('Cannot write a non-finite scale into SVG');
+  }
+  const format = precision === 'full' ? String : num;
   return built(`scale(${format(sx)},${format(sy)})` as Transform);
 }
 

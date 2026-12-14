@@ -19,8 +19,7 @@ export function drawCoreText(
           y: attrs.y - CORE_FRAME_HEADER,
           transform: translate(0, CORE_FRAME_HEADER),
         }
-      : attrs,
-    'full'
+      : attrs
   );
   w.text(text);
   w.close();

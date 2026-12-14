@@ -153,8 +153,6 @@ export interface AttrTypes {
   repeatCount: 'indefinite';
 }
 
-export type NumberPrecision = 'full';
-
 export type AllowedAttr = keyof AttrTypes;
 
 /** Attributes for one element. `undefined` values are skipped. */

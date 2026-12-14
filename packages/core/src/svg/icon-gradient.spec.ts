@@ -9,7 +9,7 @@ import {
 } from './index.ts';
 
 const blend: IconGradient = {
-  x1: -1.125,
+  x1: -0.1282196044921875,
   y1: 10,
   x2: 2.375,
   y2: -20,
@@ -64,7 +64,7 @@ it.each([
 it.each([
   (s: string) => s.replace('scale(1.2 0.75)', 'skewX(10)'),
   (s: string) => s.replace('scale(1.2 0.75)', 'scale(1 0)'),
-  (s: string) => s.replace('x1="-1.125"', 'x1="1e999"'),
+  (s: string) => s.replace('x1="-0.1282196044921875"', 'x1="1e999"'),
   (s: string) => s.replace('offset="0.25"', 'offset="1.1"'),
   (s: string) => s.replace('offset="1"', 'offset="0"'),
   (s: string) => s.replace('stop-color="#123456"', 'stop-color="url(https://example.test/a)"'),

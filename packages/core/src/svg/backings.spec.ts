@@ -5,10 +5,12 @@ import {
   ROUNDED_TOP_CLIP_STYLE,
   SMALL_CAPS_STYLE,
   checkColor,
-  checkStyle,
   checkUrl,
+  pathBuilder,
   px,
   streamWriter,
+  scale,
+  transforms,
   translate,
   treeWriter,
   type Attrs,
@@ -29,62 +31,25 @@ const label = (lines: LabelBox['lines']): LabelBox => ({
   baseline: 17,
 });
 
-it('writes opt-in precision consistently and keeps the ordinary rounding default', () => {
+it('preserves opt-in scale precision and rounds ordinary geometry on both backings', () => {
   for (const writer of [streamWriter(), treeWriter()]) {
-    writer.open('svg', { viewBox: [0, 0, 80.1234567, 30] }, 'full');
-    writer.leaf('rect', { x: -0.1282196044921875, width: 17.1234567, height: 8 }, 'full');
+    writer.open('svg', { viewBox: [0, 0, 80.1234567, 30] });
+    writer.open('g', {
+      transform: transforms(translate(-0.1282196044921875, 6.125), scale(7 / 9, 1 / 3, 'full')),
+    });
     writer.leaf('rect', { x: -0.1282196044921875, width: 17.1234567, height: 8 });
+    writer.leaf('polyline', { points: [1.1234567, 2.9876543, 3.1234567, 4.9876543] });
+    writer.leaf('path', {
+      d: pathBuilder().moveTo(1.1234567, 2.9876543).lineTo(3.1234567, 4.9876543).done(),
+    });
+    writer.close();
     writer.close();
     expect(writer.finish()).toBe(
-      '<svg viewBox="0 0 80.1234567 30"><rect x="-0.1282196044921875" width="17.1234567" height="8"/><rect x="-0.13" width="17.12" height="8"/></svg>'
+      '<svg viewBox="0 0 80.12 30"><g transform="translate(-0.13,6.13) scale(0.7777777777777778,0.3333333333333333)"><rect x="-0.13" width="17.12" height="8"/><polyline points="1.12,2.99 3.12,4.99"/><path d="M1.12,2.99L3.12,4.99"/></g></svg>'
     );
   }
-});
-
-it('preserves an opted-in fractional transform with identical checked drawing backends', () => {
-  const geometry = (w: SvgWriter & { finish(): string }, full: boolean) => {
-    const precision = full ? 'full' : undefined;
-    w.open('svg', { viewBox: [0, 0, 200, 100] }, precision);
-    const fill = w.linearGradient({
-      x1: 1.25,
-      x2: 44.75,
-      from: checkColor('#abcdef')!,
-      to: checkColor('#987654')!,
-    });
-    const dash = checkStyle(['stroke-dasharray:5,5']).shape['stroke-dasharray'];
-    w.open('g', { transform: translate(-43.123456789, 6.125, precision) });
-    w.leaf(
-      'rect',
-      {
-        x: 48.23456789,
-        y: 7.5,
-        width: 34.125,
-        height: 20,
-        fill,
-        stroke: checkColor('#666'),
-        'stroke-width': 1,
-        'stroke-dasharray': dash,
-        'shape-rendering': 'crispEdges',
-      },
-      precision
-    );
-    w.open('text', { x: 65.23456789, y: 20, 'text-anchor': 'middle' }, precision);
-    w.text('中文 <&>');
-    w.close();
-    w.close();
-    w.close();
-    return w.finish();
-  };
-  for (const full of [false, true]) {
-    const svg = geometry(streamWriter(), full);
-    expect(geometry(treeWriter(), full)).toBe(svg);
-    assertInert(svg);
-    expect(svg).toContain(full ? 'translate(-43.123456789,6.125)' : 'translate(-43.12,6.13)');
-    expect(svg).toContain(full ? 'x="48.23456789"' : 'x="48.23"');
-    expect(svg).toContain('shape-rendering="crispEdges"');
-    expect(svg).toContain('text-anchor="middle"');
-    expect(svg).toContain('中文 &lt;&amp;&gt;');
-  }
+  expect(scale(7 / 9, 1 / 3)).toBe('scale(0.78,0.33)');
+  expect(() => scale(Infinity, 1, 'full')).toThrow(RangeError);
 });
 
 it('emits fixed CSS for SVG small caps and rounded clipping on both backends', () => {

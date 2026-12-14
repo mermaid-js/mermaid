@@ -27,7 +27,7 @@ export function renderCoreSelfReturn(w: SvgWriter, r: MessageLayout, paint: Zenu
   const labelY = r.y - 1;
   const factor = iconSize / 512;
   w.open('g', {
-    transform: transforms(translate(iconX, iconY, 'full'), scale(factor, factor, 'full')),
+    transform: transforms(translate(iconX, iconY), scale(factor, factor, 'full')),
   });
   for (const data of returnPaths) {
     w.leaf('path', { d: checkedPathData(data), class: 'return-icon', fill: paint.message.text });

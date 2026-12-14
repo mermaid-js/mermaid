@@ -84,12 +84,6 @@ export const esc = (text: string): string => escapeXml(text, false);
  */
 export const escAttr = (value: string): string => escapeXml(value, true);
 
-/** Retains fractional geometry where rounding changes the painted result. */
-export function unroundedNum(value: number): string {
-  if (!Number.isFinite(value)) throw new RangeError(`Cannot write the number ${value} into SVG`);
-  return String(value);
-}
-
 // The two decimals of a coordinate, by hundredths. Building the string from integers is
 // much faster than converting a double.
 const FRACTION: string[] = [];

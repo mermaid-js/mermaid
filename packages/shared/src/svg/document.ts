@@ -62,8 +62,6 @@ export interface RootOptions {
   readonly viewBox: readonly [number, number, number, number] | Bounds;
   /** `useMaxWidth`: full width up to the drawing's, else the drawing's own size. */
   readonly maxWidth: boolean;
-  /** Preserves fractional viewBox and dimensions for a diagram with subpixel bounds. */
-  readonly precision?: 'full';
   /** The accessible title and description, written trimmed; a blank one is not written. */
   readonly title?: string | undefined;
   readonly desc?: string | undefined;
@@ -95,7 +93,7 @@ export function openSvgRoot(w: SvgWriter, ctx: RootContext, o: RootOptions): voi
   const title = o.title?.trim();
   const desc = o.desc?.trim();
   const space = o.name.indexOf(' ');
-  const attrs: Attrs = {
+  w.open('svg', {
     xmlns: 'http://www.w3.org/2000/svg',
     id: ctx.rootId,
     class: `mermaid mermaid-${o.name}`,
@@ -110,8 +108,7 @@ export function openSvgRoot(w: SvgWriter, ctx: RootContext, o: RootOptions): voi
     'data-p': auto ? styleScope(prefix()) : undefined,
     style: styleText(maxWidth ? { 'max-width': px(width) } : {}, theme.rootStyleText()),
     ...o.attrs,
-  };
-  w.open('svg', attrs, o.precision);
+  });
   if (auto) w.styleSheet(themeStyleSheet(styleScope(prefix()), auto.light, auto.dark));
   if (title) textElement(w, 'title', title, `${prefix()}-title`);
   if (desc) textElement(w, 'desc', desc, `${prefix()}-desc`);

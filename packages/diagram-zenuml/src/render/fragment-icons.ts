@@ -61,19 +61,15 @@ export function drawFragmentIcon(
 ): void {
   const icon = ICONS[kind];
   const filled = kind === 'loop' || kind === 'try' || kind === 'section';
-  w.open(
-    'svg',
-    {
-      class: 'zenuml-fragment-icon',
-      x,
-      y,
-      width: 20,
-      height: 24,
-      viewBox: icon.viewBox,
-      fill: filled ? color : 'none',
-    },
-    'full'
-  );
+  w.open('svg', {
+    class: 'zenuml-fragment-icon',
+    x,
+    y,
+    width: 20,
+    height: 24,
+    viewBox: icon.viewBox,
+    fill: filled ? color : 'none',
+  });
   drawIconPaths(w, kind, icon.paths, color, filled);
   if (kind === 'opt') {
     w.leaf('circle', {

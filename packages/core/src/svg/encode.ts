@@ -9,9 +9,7 @@ import {
   PLAIN_ATTRS,
   WRITABLE_TAGS,
 } from './allowlist.ts';
-import { num, unroundedNum } from './escape.ts';
-
-import type { NumberPrecision } from './types.ts';
+import { num } from './escape.ts';
 
 /**
  * `names` as a record without a prototype: exactly those strings read as `true`, and no name a
@@ -46,35 +44,26 @@ export function checkName(tag: string, name: string): void {
 }
 
 /** The attribute's value as written (before escaping), or undefined to skip it. */
-export function formatValue(
-  tag: string,
-  name: string,
-  value: unknown,
-  precision?: NumberPrecision
-): string | undefined {
+export function formatValue(tag: string, name: string, value: unknown): string | undefined {
   if (value === undefined) return undefined;
   if (!PLAIN_ATTRS.has(name)) checkName(tag, name);
-  return formatChecked(name, value, precision);
+  return formatChecked(name, value);
 }
 
 /** `formatValue` for a defined value whose name has passed the name checks. */
-export function formatChecked(name: string, value: unknown, precision?: NumberPrecision): string {
-  const format = precision === 'full' ? unroundedNum : num;
-  if (typeof value === 'number') return format(value);
+export function formatChecked(name: string, value: unknown): string {
+  if (typeof value === 'number') return num(value);
   if (typeof value === 'string') return value;
   if (Array.isArray(value)) {
     const list = value as readonly unknown[];
     for (const v of list) if (typeof v !== 'number') throw new TypeError(`${name} takes numbers`);
     const numbers = list as readonly number[];
-    if (name === 'viewBox') return numbers.map(format).join(' ');
+    if (name === 'viewBox') return numbers.map(num).join(' ');
     if (name === 'points') {
       let out = '';
       for (let i = 0; i + 1 < numbers.length; i += 2) {
         out +=
-          (i === 0 ? '' : ' ') +
-          format(numbers[i] as number) +
-          ',' +
-          format(numbers[i + 1] as number);
+          (i === 0 ? '' : ' ') + num(numbers[i] as number) + ',' + num(numbers[i + 1] as number);
       }
       return out;
     }

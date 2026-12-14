@@ -39,34 +39,26 @@ export function renderCoreDivider(
     y2: d.y,
     stroke: paint.border,
   };
-  w.leaf('line', { ...line, x1: d.x1, x2: outerLeft }, 'full');
-  w.leaf('line', { ...line, x1: outerRight, x2: d.x2 }, 'full');
-  w.leaf(
-    'rect',
-    {
-      x: boxX,
-      y: boxY,
-      width: innerWidth,
-      height: innerHeight,
-      rx: 2,
-      class: 'zenuml-divider-box divider-bg',
-      fill: paint.fill,
-      stroke: paint.border,
-    },
-    'full'
-  );
-  w.open(
-    'text',
-    {
-      x: centerX,
-      y: d.y,
-      'text-anchor': 'middle',
-      'dominant-baseline': 'central',
-      class: 'zenuml-divider-label divider-label',
-      fill: paint.text,
-    },
-    'full'
-  );
+  w.leaf('line', { ...line, x1: d.x1, x2: outerLeft });
+  w.leaf('line', { ...line, x1: outerRight, x2: d.x2 });
+  w.leaf('rect', {
+    x: boxX,
+    y: boxY,
+    width: innerWidth,
+    height: innerHeight,
+    rx: 2,
+    class: 'zenuml-divider-box divider-bg',
+    fill: paint.fill,
+    stroke: paint.border,
+  });
+  w.open('text', {
+    x: centerX,
+    y: d.y,
+    'text-anchor': 'middle',
+    'dominant-baseline': 'central',
+    class: 'zenuml-divider-label divider-label',
+    fill: paint.text,
+  });
   w.text(label);
   w.close();
   w.close();
