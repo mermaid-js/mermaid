@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import type { TimelineLayout } from '@mermaid-js/diagram-timeline/testing';
 import { createMermaid } from 'mermaid';
+import { checkTimeline } from '../ascii/time-chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 
 const source = readFileSync(new URL('./fixtures/period-events.mmd', import.meta.url), 'utf8');
@@ -28,18 +29,8 @@ it('places both spring events below their period in LR order and keeps each Pilo
   expect(text.match(/Pilot/g)).toHaveLength(2);
 });
 
-textFixtureProperties('timeline', (_source, result, _charset, captured) => {
-  const layout = captured.layout as TimelineLayout;
-  for (const box of [...layout.sections, ...layout.periods.flatMap((p) => [p, ...p.events])]) {
-    for (const runs of box.label.lines) {
-      expect(result.text).toContain(
-        runs
-          .map((r) => r.text)
-          .join('')
-          .trimEnd()
-      );
-    }
-  }
+textFixtureProperties('timeline', (_source, result, charset, captured) => {
+  checkTimeline(result.text, captured.layout as TimelineLayout, charset);
 });
 
 it('stacks columns under a narrow budget and retains the complete family emoji', async () => {
@@ -112,4 +103,43 @@ it('assigns the classic timeline’s numbered author colours to their respective
       .flat()
       .some((run) => run.role === 'connector' && run.style?.foreground === '#00ff00')
   ).toBe(true);
+});
+
+it('reports unsupported markup at each event and retains bold and italic in styled rows', async () => {
+  const fixture = readFileSync(
+    new URL('../../../../e2e/diagrams/timeline/nightly-check/label-markup.mmd', import.meta.url),
+    'utf8'
+  );
+  const m = createMermaid();
+  const styled = await m.render('time', fixture, { format: 'ascii', styled: true });
+  const loss = styled.warnings.find((w) => w.feature === 'emphasis');
+  expect(loss?.astIds).toEqual(['ev:1.2', 'ev:1.3']);
+  const plain = await m.render('time', fixture, { format: 'ascii' });
+  expect(plain.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual(
+    expect.arrayContaining(['st:2', 'ev:1.1', 'ev:1.2', 'ev:1.3'])
+  );
+});
+
+it('resolves a whole author palette at its actual length and keeps the selected theme’s tinted boxes', async () => {
+  const section = async (config: Parameters<ReturnType<typeof createMermaid>['initialize']>[0]) => {
+    const m = createMermaid();
+    m.initialize(config);
+    const r = await m.render('time', source, { format: 'ascii', styled: true });
+    const row = r.styledRows.find((runs) => runs.map((v) => v.text).join('') === 'Pilot')!;
+    return {
+      label: row[0]!.style,
+      connectors: r.styledRows.flat().filter((v) => v.role === 'connector'),
+    };
+  };
+  const classic = await section({
+    theme: 'classic',
+    themeVariables: { cScale: ['#018203'], cScaleLabel: ['#0405aa'] },
+  });
+  expect(classic.label).toMatchObject({ background: '#018203', foreground: '#0405aa' });
+  const tinted = await section({
+    theme: 'default',
+    themeVariables: { timelineSlotFill0: '#123456', textColor: '#222211', lineColor: '#ee11aa' },
+  });
+  expect(tinted.label).toMatchObject({ background: '#123456', foreground: '#222211' });
+  expect(tinted.connectors[0]?.style?.foreground).toBe('#ee11aa');
 });

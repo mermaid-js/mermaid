@@ -141,7 +141,7 @@ export function warnUnreadPalettes(ctx: Pick<RenderContext, 'theme' | 'config' |
  * Whether boxes are "tint and outline" (`timelineTintedBoxes`, D909): only where they do not
  * take the `cScale` palettes, the theme colours per item and no gradient outlines them.
  */
-const tinted = (theme: Theme): boolean =>
+export const tinted = (theme: Theme): boolean =>
   theme.value('timelineTintedBoxes') === 'true' &&
   theme.gradient() === undefined &&
   theme.palette('borderColorArray').length > 0;

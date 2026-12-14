@@ -1,6 +1,8 @@
+import type { GanttLayout } from '@mermaid-js/diagram-gantt/testing';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
+import { checkSchedule } from '../ascii/time-chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 
 const now = new Date(2025, 5, 2).getTime();
@@ -18,7 +20,9 @@ it('places overlapping tasks and coincident milestone, vertical marker and today
   expect(at('Ship').indexOf('◆')).toBeGreaterThan(june2);
 });
 
-textFixtureProperties('gantt');
+textFixtureProperties('gantt', (_source, result, charset, captured) => {
+  checkSchedule(result.text, captured.layout as GanttLayout, charset);
+});
 
 it.each(['ascii', 'unicode'] as const)(
   'pins sectioned milestones and vertical markers in %s',
@@ -62,4 +66,50 @@ it('preserves narrow-width labels, reports a dropped click, and reconstructs sty
   expect(result.styledRows.map((row) => row.map((run) => run.text).join('')).join('\n')).toEqual(
     result.text
   );
+});
+
+it('reports the title and task occurrences whose markup cannot be printed', async () => {
+  const markup = source
+    .replace('gantt', 'gantt\n  title <b>Schedule</b>')
+    .replace('Build', '<u>Build</u>');
+  const m = createMermaid();
+  const styled = await m.render('chart', markup, { format: 'ascii', now, styled: true });
+  expect(styled.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual(['t:b']);
+  const plain = await m.render('chart', markup, { format: 'ascii', now });
+  expect(plain.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual([
+    'st:2',
+    't:b',
+    't:s',
+  ]);
+});
+
+it('assigns the resolved status colours and derived base theme to the scheduled bars', async () => {
+  const fixture = readFileSync(
+    new URL('../../../../e2e/diagrams/gantt/baseline/config/theme-variables.mmd', import.meta.url),
+    'utf8'
+  );
+  const m = createMermaid();
+  const r = await m.render('chart', fixture, { format: 'ascii', now, styled: true });
+  const bars = r.styledRows
+    .map((row) => row.filter((v) => v.role === 'series' && v.text.includes('█')))
+    .filter((marks) => marks.length);
+  expect(bars.map((bar) => [...new Set(bar.map((v) => v.style?.foreground))])).toEqual([
+    ['#1d3557'],
+    ['#e63946'],
+    ['#457b9d'],
+  ]);
+  const plain = await m.render('chart', fixture, { format: 'ascii', now });
+  expect(plain.warnings.some((w) => w.feature === 'style')).toBe(true);
+});
+
+it('retains the available status colour when another author colour needs a CSS context', async () => {
+  const m = createMermaid();
+  m.initialize({ themeVariables: { doneTaskBkgColor: '#112233', critBkgColor: 'currentColor' } });
+  const result = await m.render('chart', source, { format: 'ascii', now, styled: true });
+  expect(result.warnings.filter((w) => w.feature === 'style')).toHaveLength(1);
+  expect(
+    result.styledRows
+      .flat()
+      .some((run) => run.role === 'series' && run.style?.foreground === '#112233')
+  ).toBe(true);
 });

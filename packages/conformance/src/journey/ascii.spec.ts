@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import type { JourneyLayout } from '@mermaid-js/diagram-journey/testing';
 import { createMermaid } from 'mermaid';
+import { checkJourney } from '../ascii/time-chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 
 const source = readFileSync(new URL('./fixtures/scored-actors.mmd', import.meta.url), 'utf8');
@@ -17,23 +18,8 @@ it('shows resolved scores and participating actors for each occurrence of a task
   expect(rows[2]).toMatch(/First run\s+5\s+●●●●●\s+Bo, Lia, Lia$/u);
   expect(rows[3]).toMatch(/Wait\s+0\s+○$/u);
 });
-textFixtureProperties('journey', (_source, result, _charset, captured) => {
-  const layout = captured.layout as JourneyLayout;
-  const labels = [
-    layout.title,
-    ...layout.tasks.map((t) => t.label),
-    ...layout.bands.map((b) => b.label),
-    ...layout.legend.map((e) => e.label),
-  ];
-  for (const label of labels)
-    for (const line of label?.text.lines ?? [])
-      expect(result.text).toContain(
-        line
-          .map((r) => r.text)
-          .join('')
-          .trimEnd()
-      );
-  for (const task of layout.tasks) expect(result.text).toContain(String(task.drawnScore));
+textFixtureProperties('journey', (_source, result, charset, captured) => {
+  checkJourney(result.text, captured.layout as JourneyLayout, charset);
 });
 
 it.each(['ascii', 'unicode'] as const)('pins the actor fixture in %s', async (charset) => {
@@ -63,4 +49,38 @@ it('preserves actor colours, wide graphemes and score marks at narrow widths', a
   expect(runs.find((r) => r.text.includes('●●'))?.role).toBe('series');
   expect(plain.warnings.some((w) => w.code === 'ASCII_DROPPED')).toBe(true);
   expect(styled.warnings.some((w) => w.code === 'ASCII_DROPPED')).toBe(false);
+});
+
+it('reports each affected actor mention and includes the bold title in the plain diagnostic', async () => {
+  const markup = source
+    .replace('journey', 'journey\n  title <b>Journey</b>')
+    .replaceAll('Lia', '<u>Lia</u>');
+  const m = createMermaid();
+  const styled = await m.render('journey', markup, { format: 'ascii', styled: true });
+  expect(styled.warnings.find((w) => w.feature === 'emphasis')?.astIds).toHaveLength(4);
+  const plain = await m.render('journey', markup, { format: 'ascii' });
+  expect(plain.warnings.find((w) => w.feature === 'emphasis')?.astIds).toHaveLength(5);
+});
+
+it('honours actor variables ahead of actorColours and section fills behind task labels', async () => {
+  const m = createMermaid();
+  m.initialize({
+    journey: { actorColours: ['#ff0000'], sectionColours: ['#112244'] },
+    themeVariables: { actor0: '#123456', fillType0: '#432112', faceColor: '#c0ffee' },
+  });
+  const r = await m.render('journey', source, { format: 'ascii', styled: true });
+  const first = r.styledRows.find((row) =>
+    row
+      .map((run) => run.text)
+      .join('')
+      .startsWith('First run')
+  )!;
+  expect(first[0]?.style).toMatchObject({ foreground: '#112244', background: '#432112' });
+  expect(first.find((run) => run.text.includes('●'))?.style?.foreground).toBe('#c0ffee');
+  expect(
+    first
+      .filter((run) => run.style?.foreground === '#123456')
+      .map((run) => run.text)
+      .join('')
+  ).toBe('Bo');
 });
