@@ -1,4 +1,4 @@
-/** Explicit resource preloading (R-API-2). Loaded when a caller requests it. */
+/** Explicit resource preloading (R-API-2). Start requested loads before yielding to the caller. */
 import { MermaidError, UnsupportedFormatError } from '@mermaid-js/core';
 import { loadTheme, resolveThemeName } from '@mermaid-js/core/theme';
 import type { PreloadRequest } from './api-types.ts';
