@@ -69,9 +69,10 @@ What most integrators have to change:
 4. `securityLevel` has three levels — `loose`, `strict` (default, matching v12 links), and
    `stricter` (relative links only); `antiscript` and `sandbox` map to `strict` with a warning
    ([securityLevel](#securitylevel)).
-5. CSS that targets element ids, `<marker>`, `.label-container` or the `<style>` element inside
-   the SVG must move to the kept class names and `--mermaid-*` CSS variables
-   ([Flowchart SVG structure](#flowchart-svg-structure), [Themes](#themes)).
+5. CSS that targets inner element ids, `<marker>`, `.label-container` or the `<style>` element
+   inside the SVG must move to the kept class names, `data-id` attributes and `--mermaid-*` CSS
+   variables ([Styling and post-processing recipes](#styling-and-post-processing-recipes),
+   [Flowchart SVG structure](#flowchart-svg-structure), [Themes](#themes)).
 6. The default theme is `redux-color`, the theme v12's flowchart renders by default, and the
    default layout is `layered`; set `theme: 'default'` to keep v12's `default` colours and
    classic geometry ([Changed defaults](#changed-defaults), [Themes](#themes)).
@@ -1476,6 +1477,24 @@ differences, all checked against v12 over the e2e corpus:
 
 The legacy top-level `displayMode` in front matter still moves to `gantt.displayMode`.
 
+## Styling and post-processing recipes
+
+Quick reference for common v12 CSS, DOM scripting, export and pan-and-zoom recipes tried on a v13
+flowchart. See [Flowchart SVG structure](#flowchart-svg-structure), [Themes](#themes) and the
+per-diagram SVG structure sections below for full element and class details.
+
+| v12 recipe | v13 |
+| --- | --- |
+| CSS on `.node rect`, `.edgePaths path`, `.flowchart-link`, `.cluster rect` | Works. `.edgePaths path` also matches arrowheads in v13, because they are `<path class="marker">` inside each edge's group (v12 used `<marker>` elements); use `.edgePaths path:not(.marker)` for edge lines alone |
+| CSS on `.label`, `.nodeLabel` with `color` | Matches nothing in default SVG text mode: labels are `<text>`/`<tspan>`. Use `.node text`, `.cluster-label` or `.edgeLabel text` with `fill` ([Labels and text](#labels-and-text); HTML labels use `@mermaid-js/plugin-html-labels`, [HTML labels](#html-labels)) |
+| CSS on `.edgePath path` (singular) | Matches nothing in v13 (nor in v12.4.1, where the group class is `.edgePaths`) |
+| `#<render id>` and `#flowchart-A-0` style id selectors | Root `#<render id>` works with an explicit caller `id` (`render(id, text)`, `renderSync(text, { id })`, `mount(el, text, { id })`) and with the generated `mermaid-<n>` id written by `run()` and `mount()` (D922); only `renderSync(text)` without `{ id }` and nested embedded `<svg>` elements emit no root `id`. Inner element ids (`#flowchart-A-0`, `#L_A_B_0`, subgraph ids) are gone: use `[data-id="A"]` for a node or subgraph, exact `.edgePaths [data-id="L_A_B_0"]` for an edge (`_0` is the edge index for parallel edges; edge labels share the edge's `data-id`), or `[data-ast="…"]` (omitted when `output.dataAst: false`, in which case use `data-id`) |
+| `themeCSS`, and CSS that relied on v12's `<style>` element | `themeCSS` is ignored with `CONFIG_REMOVED_KEY`, and the SVG has no `<style>` sheet (except `theme: 'auto'`'s custom-property block). Use `themeVariables`, `--mermaid-*` variables or host page CSS ([Themes](#themes), [Config behaviour](#config-behaviour)) |
+| `classDef`, `style` and `linkStyle` in the diagram | Work; written as allow-listed presentation attributes (`fill`, `stroke`, …) instead of inline `style` attributes ([Flowchart SVG structure](#flowchart-svg-structure)) |
+| Finding a node or edge from script to add a listener or highlight it | Works through `[data-id="A"]` / `[data-ast="n:A"]` for nodes and `.edgePaths [data-id="L_A_B_0"]` / `[data-ast="e:A>B"]` for edges (use `data-id` when `output.dataAst: false`); diagram `click` callbacks need `@mermaid-js/plugin-interactions` with `securityLevel: 'loose'` ([Click callbacks and bindFunctions](#click-callbacks-and-bindfunctions)) |
+| Exporting the SVG string to PNG through `<img>` and `<canvas>` | Works without tainting the canvas in default SVG text mode: v13 draws labels as SVG `<text>` with presentation attributes rather than `<foreignObject>` HTML and a `<style>` sheet (v12's `<foreignObject>` labels taint `<canvas>`, so `toDataURL()` throws). When `@mermaid-js/plugin-html-labels` is active, `render()` returns label placeholders until mounted, so exporting the raw SVG string omits label text — set `htmlLabels: false` when exporting the render string. Host page CSS is not included when the SVG string loads in `<img>`, so use `themeVariables` or diagram styles (`classDef`, `style`, `linkStyle`) for colours that must survive export |
+| Pan-and-zoom libraries that look for `<g class="root">` (`g.root`) | No `g.root` wrapper: a flowchart's `<svg>` holds three top-level `<g>` groups (`edgePaths`, `edgeLabels`, `nodes`), plus `<g class="clusters">` when subgraphs or swimlanes are present. Wrap the top-level `<g>` groups in a container `<g>` (leaving direct `<defs>`, `<style>`, `<title>` and `<desc>` elements at the root) or transform the `<svg>` `viewBox` instead |
+
 ## Flowchart SVG structure
 
 What changed in the flowchart's SVG compared with v12, and why (DESIGN §7.2). Group class names
@@ -1485,7 +1504,7 @@ them keep working.
 
 | v12 | v13 | Why |
 | --- | --- | --- |
-| Root `id="<render id>"`, `class="flowchart"`, `role="graphics-document document"`, `aria-roledescription="flowchart-v2"` | No root `id`; `class="mermaid mermaid-flowchart"`, `role="img"`, `aria-roledescription="flowchart"`, `data-mermaid-version` | The only ids are `<id>-title` and `<id>-desc` (R-A11Y-1), so two diagrams in one page never collide |
+| Root `id="<render id>"`, `class="flowchart"`, `role="graphics-document document"`, `aria-roledescription="flowchart-v2"` | Root `id="<render id>"` with an explicit caller `id` (`render(id, text)`, `renderSync(text, { id })`, `mount(el, text, { id })`) or the generated `mermaid-<n>` id from `run()` / `mount()`; no root `id` for `renderSync(text)` without `{ id }` or nested embedded `<svg>` elements; `class="mermaid mermaid-flowchart"`, `role="img"`, `aria-roledescription="flowchart"`, `data-mermaid-version` | Root `id` kept for caller lookup (D922); the only other ids are `<id>-title` and `<id>-desc` (R-A11Y-1), so two diagrams in one page never collide |
 | `<style>` element with the theme's CSS, scoped by the root id | No `<style>` (except the custom-property sheet of `theme: 'auto'`); colours are presentation attributes reading `var(--_x)` aliases declared on the root `style` | Output is inert by construction (R-SEC-2); hosts re-theme with `--mermaid-*` (R-THEME-3) |
 | `<g class="root">` wrapper, `<defs>` and `<marker>` elements, `marker-end="url(#…)"` | Root children are the four groups; arrowheads are `<path class="marker">`/`<circle class="marker">` inside each edge's group | No `<defs>` or ids needed (D35); markers take the edge's colour |
 | Element ids: nodes `flowchart-A-0`, edges `L_A_B_0`, clusters by subgraph id | `data-id` (the v12 node, edge or subgraph id) and `data-ast` (the AST id, e.g. `n:A`, `e:A>B`, `s:one`) | Ids are global in a page; `data-ast` maps an element back to its source (R-PARSE-8) |
