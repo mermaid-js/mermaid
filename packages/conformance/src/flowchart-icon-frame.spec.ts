@@ -46,7 +46,7 @@ interface IconNode {
 async function draw(config: InitializeConfig = {}): Promise<string> {
   const m = createMermaid();
   m.initialize({ deterministic: true, ...config });
-  await m.registerExternalDiagrams([glyphs]);
+  await m.registerPlugins([glyphs]);
   return (await m.render('m', readFileSync(FIXTURE, 'utf8'))).svg;
 }
 

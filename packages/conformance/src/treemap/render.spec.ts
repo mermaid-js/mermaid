@@ -149,7 +149,8 @@ describe('treemap render properties over the corpus', () => {
     for (const c of cases) {
       expect(c.result.svg, c.id).not.toMatch(/<g\b[^>]*\/>|<g\b[^>]*><\/g>/);
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
     }
   });
 
@@ -487,7 +488,7 @@ describe('treemap render: paints (D215, D227, D404, D406, D407)', () => {
   });
 
   it('fills and strokes the 13th section and later ones, cycling cScale0 to 11 (D612, #844)', async () => {
-    const { tree } = await render(probe('thirteen-sections'), literal('default'));
+    const { tree } = await render(probe('thirteen-sections'), literal('classic'));
     const rects = byClass(tree, 'treemapSection').filter((n) => tree.tag(n) === 'rect');
     expect(rects).toHaveLength(14);
     const paints = rects.map((r) => [attr(tree, r, 'fill'), attr(tree, r, 'stroke')]);
@@ -522,9 +523,124 @@ describe('treemap render: paints (D215, D227, D404, D406, D407)', () => {
   it('reads cScalePeer from the theme, so an author cScalePeer<n> recolours the strokes (D406)', async () => {
     const { tree } = await render(probe('simple'), literal('neutral', { cScalePeer0: '#123456' }));
     expect(attr(tree, rectOf(tree, groupOf(tree, 'Section 2')), 'stroke')).toBe('#123456');
-    const dark = (await render(probe('simple'), literal('dark'))).tree;
+    const dark = (await render(probe('simple'), literal('classic-dark'))).tree;
     // v12 dark: cScale0 #1f2020, cScalePeer0 = lighten(cScale0, 10) = hsl(180, 1.59%, 22.35%).
     near(attr(dark, rectOf(dark, groupOf(dark, 'Section 2')), 'stroke'), [56, 58, 58]);
+  });
+
+  it('draws tint and outline in the default and dark themes only (D909)', async () => {
+    const paint = async (theme: MermaidConfig['theme']) => {
+      // `thirteen-sections` has no classDef, so every paint is the theme's.
+      const { tree } = await render(probe('thirteen-sections'), literal(theme));
+      const of = (n: SvgElement) =>
+        ['fill', 'stroke', 'stroke-width', 'fill-opacity', 'stroke-opacity'].map((a) =>
+          attr(tree, n, a)
+        );
+      const g = byClass(tree, 'treemapSection').find((n) => tree.tag(n) === 'g')!;
+      const leaf = byClass(tree, 'treemapLeaf').find(
+        (n) => attr(tree, n, 'fill') !== 'transparent'
+      );
+      const texts = new Set(
+        tree
+          .find((n, t) => t.tag(n) === 'text')
+          .map((n) => attr(tree, n, 'fill'))
+          .filter((f) => f !== undefined)
+      );
+      return { section: of(rectOf(tree, g)), leaf: of(leaf!), texts: [...texts] };
+    };
+    const light = await paint('default');
+    // Opaque rects, 1.5 px, in the slot's outline colour; every text in the theme's ink.
+    expect(light.section.slice(2)).toEqual(['1.5', undefined, undefined]);
+    expect(light.leaf.slice(2)).toEqual(['1.5', undefined, undefined]);
+    expect(light.texts).toEqual(['#1f2240']);
+    const dark = await paint('dark');
+    expect(dark.section.slice(2)).toEqual(['1.5', undefined, undefined]);
+    expect(dark.leaf.slice(2)).toEqual(['1.5', undefined, undefined]);
+    expect(dark.texts).toEqual(['#e8e9f7']);
+    const OUTLINES = ['#e879f9', '#2dd4bf', '#fb923c', '#22d3ee', '#4ade80', '#a78bfa'];
+    for (const p of [light, dark]) {
+      expect(OUTLINES).toContain(p.section[1]);
+      expect(OUTLINES).toContain(p.leaf[1]);
+      expect(p.leaf[0]).not.toBe(p.leaf[1]);
+    }
+    // Every other theme keeps v12's translucent rects, a leaf stroked in its fill.
+    for (const theme of ['redux-color', 'classic', 'neo-dark'] as const) {
+      const p = await paint(theme);
+      expect(p.section.slice(2), theme).toEqual(['2', '0.6', '0.4']);
+      expect(p.leaf.slice(2), theme).toEqual(['3', '0.3', undefined]);
+      expect(p.leaf[1], theme).toBe(p.leaf[0]);
+    }
+  });
+
+  it('falls back to the theme slot past a short or empty cScale list (#9156)', async () => {
+    const slotPaints = (tree: SvgView) => {
+      const secRects = byClass(tree, 'treemapSection').filter((n) => tree.tag(n) === 'rect');
+      const secLabels = byClass(tree, 'treemapSectionLabel');
+      const leafRects = byClass(tree, 'treemapLeaf');
+      const leafLabels = byClass(tree, 'treemapLabel');
+      return (i: number) => ({
+        sectionFill: attr(tree, secRects[i], 'fill'),
+        sectionStroke: attr(tree, secRects[i], 'stroke'),
+        sectionLabel: attr(tree, secLabels[i], 'fill'),
+        leafFill: attr(tree, leafRects[i], 'fill'),
+        leafStroke: attr(tree, leafRects[i], 'stroke'),
+        leafLabel: attr(tree, leafLabels[i], 'fill'),
+      });
+    };
+    const vars = { cScale: '#ffffff,#ffff00' };
+    for (const theme of ['classic-dark', 'redux-color', 'dark', 'default'] as const) {
+      const plain = slotPaints((await render(probe('thirteen-sections'), literal(theme))).tree);
+      const short = slotPaints(
+        (await render(probe('thirteen-sections'), literal(theme, vars))).tree
+      );
+      expect(short(0).sectionFill, `${theme} 0`).toBe('#ffffff');
+      expect(short(1).sectionFill, `${theme} 1`).toBe('#ffff00');
+      for (const i of [2, 3]) {
+        expect(short(i), `${theme} slot ${i}`).toEqual(plain(i));
+        expect(Object.values(short(i)), `${theme} no currentColor`).not.toContain('currentColor');
+      }
+      if (theme === 'dark' || theme === 'default') continue;
+      // Under cssVariables, non-indigo themes keep fill, stroke (--_tmp*) and leaf ink (--_tmi*)
+      // aligned on the theme's own slot without declaring unused --_tmf* aliases.
+      const css = await render(
+        probe('thirteen-sections'),
+        deterministicApi({ theme, themeVariables: vars } as MermaidConfig)
+      );
+      const rootStyle = attr(css.tree, css.tree.find({ tag: 'svg' })[0], 'style') ?? '';
+      expect(rootStyle, `${theme} no unused --_tmf`).not.toContain('--_tmf');
+      const got = slotPaints(css.tree);
+      for (const i of [2, 3]) {
+        expect(got(i).sectionFill, `${theme} css fill ${i}`).toBe(plain(i).sectionFill);
+        expect(got(i).leafFill, `${theme} css leafFill ${i}`).toBe(plain(i).leafFill);
+        expect(got(i).leafStroke, `${theme} css leafStroke ${i}`).toBe(plain(i).leafStroke);
+        expect(got(i).sectionStroke, `${theme} css stroke ${i}`).toBe(`var(--_tmp${i})`);
+        expect(got(i).leafLabel, `${theme} css ink ${i}`).toBe(`var(--_tmi${i})`);
+        expect(rootStyle, `${theme} peer ${i} matches fill`).toContain(
+          `--_tmp${i}:var(--mermaid-cScalePeer${i},hsl(from ${plain(i).sectionFill} `
+        );
+        expect(rootStyle, `${theme} ink ${i} matches fill`).toContain(
+          `--_tmi${i}:var(--mermaid-cScaleLeafLabel${i},var(--mermaid-treemapLeafLabelColor,color(from color(from color-mix(in srgb,var(--_bg) 28%,${plain(i).sectionFill})`
+        );
+      }
+    }
+    // Empty cScale falls back to the theme's own slots rather than currentColor.
+    const plainDark = slotPaints(
+      (await render(probe('thirteen-sections'), literal('classic-dark'))).tree
+    );
+    const emptyScale = slotPaints(
+      (await render(probe('thirteen-sections'), literal('classic-dark', { cScale: [] }))).tree
+    );
+    expect([emptyScale(0), emptyScale(2)]).toEqual([plainDark(0), plainDark(2)]);
+    // A tinted-only treemapSectionFill<n> override does not leak into non-indigo fallback slots.
+    const noLeak = slotPaints(
+      (
+        await render(
+          probe('thirteen-sections'),
+          literal('classic-dark', { cScale: '#ff0000,#00ff00', treemapSectionFill2: '#ffffff' })
+        )
+      ).tree
+    );
+    expect(noLeak(2)).toEqual(plainDark(2));
   });
 
   it('draws the title at treemapTitleColor and treemapTitleFontSize, flat or nested (D407, D540)', async () => {
@@ -575,7 +691,7 @@ describe('treemap render: accessibility, ids, security and formats', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await api.render('mermaid-1', source)).svg);
     const b = ids((await api.render('mermaid-2', source)).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 

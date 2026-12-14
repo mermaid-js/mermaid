@@ -109,7 +109,7 @@ describe('structure (spec #427 Renderer)', () => {
 
 describe('labels (D395, both label styles)', () => {
   it('legacy: one text per node in textColor at 14 px, v12 anchors, the value on the same line', async () => {
-    const { svg } = await chain({}, 'default');
+    const { svg } = await chain({}, 'classic');
     const group = byClass(svg, 'g', 'node-labels')[0]!;
     expect(group['font-size']).toBe('14');
     expect(group.fill).toMatch(/^var\(--_[\w-]+\)$/);
@@ -333,7 +333,7 @@ describe('ids, title and determinism', () => {
 
   it('has no theme-name or look branch: neo and default differ only in theme values', async () => {
     const neo = await renderSankeyForTest(CHAIN, { config: { theme: 'neo', look: 'neo' } });
-    const def = await renderSankeyForTest(CHAIN, { config: { theme: 'default' } });
+    const def = await renderSankeyForTest(CHAIN, { config: { theme: 'classic' } });
     const shape = (s: string) => s.replace(/ (style|font-family)="[^"]*"/g, '');
     expect(shape(neo.svg)).toBe(shape(def.svg));
   });

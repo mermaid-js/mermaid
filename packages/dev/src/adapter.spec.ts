@@ -32,8 +32,8 @@ describe('renderDiagram (the page adapter)', () => {
 
   it('lets the integrator theme apply when the fixture sets none', async () => {
     const text = 'flowchart LR\n  A --> B';
-    const light = await renderDiagram(text, { config: { theme: 'default' } });
-    const dark = await renderDiagram(text, { config: { theme: 'dark' } });
+    const light = await renderDiagram(text, { config: { theme: 'classic' } });
+    const dark = await renderDiagram(text, { config: { theme: 'classic-dark' } });
     expect(light.svg).not.toEqual(dark.svg);
   });
 
@@ -47,6 +47,13 @@ describe('renderDiagram (the page adapter)', () => {
     const elk = await renderDiagram(`---\nconfig:\n  layout: elk\n---\n${text}`);
     expect(elk.warnings).toEqual([]);
     expect(elk.svg).not.toEqual((await renderDiagram(text)).svg);
+  });
+
+  it('lays out layout: grid with @mermaid-js/layout-grid (#1711)', async () => {
+    const text = 'flowchart LR\n  A@{ row: 2, column: 1 } --> B@{ row: 1, column: 1 }';
+    const grid = await renderDiagram(`---\nconfig:\n  layout: grid\n---\n${text}`);
+    expect(grid.warnings).toEqual([]);
+    expect(grid.svg).not.toEqual((await renderDiagram(text)).svg);
   });
 
   it('lays out layout: tala with @mermaid-js/layout-tala (D783)', async () => {
@@ -171,9 +178,15 @@ describe('renderDiagram (the page adapter)', () => {
         /^ {2}theme: (\S+)$/m.exec(f.source)?.[1],
         f.source.includes('look: handDrawn'),
       ]);
-    const families = ['default', 'neo-dark', 'neo', 'redux'];
+    // The classic family's fixture keeps its file name, `default.mmd`; its theme is `classic`.
+    const families = [
+      ['default', 'classic'],
+      ['neo-dark', 'neo-dark'],
+      ['neo', 'neo'],
+      ['redux', 'redux'],
+    ];
     const each = (prefix: string) =>
-      families.map((theme) => [`${prefix}/${theme}.mmd`, theme, true]);
+      families.map(([file, theme]) => [`${prefix}/${file}.mmd`, theme, true]);
     // Mindmap has one per node shape, plus its edges (H4, #344).
     const mindmap = ['bang', 'circle', 'cloud', 'default', 'edges', 'hexagon', 'rounded', 'square'];
     // The gallery folders of the types the plugin sketches: their `hand-drawn.txt` says so.

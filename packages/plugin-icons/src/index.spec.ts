@@ -43,7 +43,7 @@ function pack(prefix: string, names: readonly string[]) {
 async function api(...packs: IconLoader[]): Promise<Mermaid> {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([icons]);
+  await m.registerPlugins([icons]);
   if (packs.length > 0) m.registerIconPacks(packs);
   await m.preload({ types: ['flowchart'] });
   return m;
@@ -325,7 +325,7 @@ describe('packs (D290, D294, D299)', () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
     m.registerIconPacks([{ name: 'fa', icons: staticBellIconPack }]);
-    await m.registerExternalDiagrams([icons]);
+    await m.registerPlugins([icons]);
     expect((await m.render('i', flow('fa:fa-bell'))).svg).toContain(BELL_D);
   });
 });
@@ -416,7 +416,7 @@ describe('glyphs (D292, D293)', () => {
   it('loads a pack named only through a fallbackPrefix in icons()', async () => {
     const loader = vi.fn(() => Promise.resolve(pack('arch', ['database'])));
     const m = await api({ name: 'arch', loader });
-    await m.registerExternalDiagrams([icons, fallbackDiagram]);
+    await m.registerPlugins([icons, fallbackDiagram]);
     const thrownBefore = thrown(() => m.renderSync('glyphs database'));
     expect((thrownBefore as NotLoadedError).missing).toEqual([{ kind: 'iconPack', name: 'arch' }]);
     const r = await m.render('i', 'glyphs database');

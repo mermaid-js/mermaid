@@ -12,9 +12,10 @@ describe('stripMermaidOnlyConfig', () => {
   });
 
   it('drops them from %%{init}%% JSON with their comma', () => {
-    const src = '%%{init: {"layout": "elk.stress", "theme": "dark"}}%%\nflowchart LR\n  A --> B';
+    const src =
+      '%%{init: {"layout": "elk.stress", "theme": "classic-dark"}}%%\nflowchart LR\n  A --> B';
     expect(stripMermaidOnlyConfig(src).source).toBe(
-      '%%{init: {"theme": "dark"}}%%\nflowchart LR\n  A --> B'
+      '%%{init: {"theme": "classic-dark"}}%%\nflowchart LR\n  A --> B'
     );
   });
 

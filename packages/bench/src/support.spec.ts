@@ -33,7 +33,7 @@ describe('fixture support', () => {
     const { supported, unsupported } = classifyFixtures(
       [
         fixture('x/front', `---\ntitle: t\n---\nsequenceDiagram\n  A->>B: hi\n`),
-        fixture('x/init', '%%{init: {"theme": "dark"}}%%\ngraph TD\n  A --> B\n'),
+        fixture('x/init', '%%{init: {"theme": "classic-dark"}}%%\ngraph TD\n  A --> B\n'),
         fixture('x/junk', 'not a diagram\n'),
       ],
       (type) => type !== 'sequence'

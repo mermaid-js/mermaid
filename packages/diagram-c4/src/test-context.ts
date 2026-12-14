@@ -1,7 +1,7 @@
 /**
  * The C4 tests' context builder, which the layout specs (the package's and the conformance
  * layout corpus) share: the shared test context (`@mermaid-js/shared/testing/test-context`)
- * with the `c4` section and its generated defaults, and c4's theme table. The layout context
+ * with the `c4` section and the plugin's defaults for it, and c4's theme table. The layout context
  * stays here: it is c4's own narrow `C4LayoutContext`, not a render context.
  */
 import type { Warning } from '@mermaid-js/core';
@@ -11,14 +11,14 @@ import { preprocess, type PreprocessResult } from '@mermaid-js/core/preprocess';
 import { tableMeasurer, type Measurer } from '@mermaid-js/core/text';
 import { resolveThemeName, type Theme } from '@mermaid-js/core/theme';
 import { namedTestTheme, testConfig } from '@mermaid-js/shared/testing/test-context';
-import { c4ConfigDefaults } from './generated/config-defaults.ts';
+import { C4_PLUGIN_CONFIG_DEFAULTS } from './config.ts';
 import type { C4LayoutContext } from './layout/layout.ts';
 import type { C4Model } from './model.ts';
 import { parseC4 } from './parser/index.ts';
 import { theme as c4ThemeTable } from './theme/table.ts';
 
 /** The plugin's `configDefaults` as the config layer under the integrator's. */
-export const C4_PLUGIN_DEFAULTS = { c4: c4ConfigDefaults };
+export const C4_PLUGIN_DEFAULTS = { c4: C4_PLUGIN_CONFIG_DEFAULTS };
 
 /** The config section of a c4-beta source: `c4beta` over `c4`, as the registry chains them (D534). */
 export const C4_BETA_SECTION: readonly string[] = ['c4beta', 'c4'];

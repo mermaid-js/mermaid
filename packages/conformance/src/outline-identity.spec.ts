@@ -61,19 +61,27 @@ const declining: ExtensionPlugin = {
 /** A no-op `postRender`, so the render writes into the tree backing. */
 const tree: ExtensionPlugin = { id: 'tree', postRender: () => {} };
 
-async function api(make: () => ReturnType<typeof createMermaid>, ...extensions: ExtensionPlugin[]) {
-  const m = make();
+async function api(
+  make: () => Promise<ReturnType<typeof createMermaid>> | ReturnType<typeof createMermaid>,
+  ...extensions: ExtensionPlugin[]
+) {
+  const m = await make();
   // Hops off unless a fixture turns them on (the default since D689, kept explicit): see below.
   m.initialize({ deterministic: true, lineHops: false });
-  await m.registerExternalDiagrams(extensions);
+  await m.registerPlugins(extensions);
   return m;
 }
 
 describe('the outline hook leaves the corpus byte-identical (D302)', () => {
   it('with no drawer drawing, in both writer backings', async () => {
     const full = () => createMermaid();
-    const slim = () => createSlim({ diagrams: PLUGINS.map(adopted) });
-    const plain = await api(() => createSlim({ diagrams: PLUGINS.map(unadopted) }));
+    const slimWith = (diagrams: readonly AnyPlugin[]) => async () => {
+      const m = createSlim();
+      await m.registerPlugins(diagrams);
+      return m;
+    };
+    const slim = slimWith(PLUGINS.map(adopted));
+    const plain = await api(slimWith(PLUGINS.map(unadopted)));
     const variants = {
       'adopted, no drawer': await api(full),
       'adopted, inactive fixture drawer, stream': await api(full, inactive),

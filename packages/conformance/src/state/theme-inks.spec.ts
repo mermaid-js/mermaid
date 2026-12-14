@@ -72,7 +72,13 @@ const V12_VARS: V12Table = {
 
 const v12Vars = v12Table('v12Vars', V12_VARS);
 
-const THEMES = ['default', 'dark', 'forest', 'neutral', 'base'] as const satisfies ThemeName[];
+const THEMES = [
+  'classic',
+  'classic-dark',
+  'forest',
+  'neutral',
+  'base',
+] as const satisfies ThemeName[];
 
 const CASES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   none: {},
@@ -82,8 +88,8 @@ const CASES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 };
 
 const DIFFERENCES: ReadonlySet<string> = new Set([
-  'default / primaryTextColor:light',
-  'default / primaryTextColor:dark',
+  'classic / primaryTextColor:light',
+  'classic / primaryTextColor:dark',
 ]);
 
 function v12Label(theme: string, themeVariables: object): string | undefined {

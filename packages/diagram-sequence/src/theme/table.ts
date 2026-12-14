@@ -74,6 +74,8 @@ export const theme: DiagramThemeTable = {
       rules: { rectBkgColor: REDUX_RECT },
       dark: { rules: { rectBkgColor: 'tertiaryColor' }, values: { signalColor: '#ffffff' } },
     },
+    // D909: a lifeline is drawn in the colour of the messages, not of the participant's border.
+    indigo: { fallback: 'redux', rules: { actorLineColor: 'signalColor' } },
     // The redux geometry, without redux's dark message colour.
     neo: {
       tokens: NEO,

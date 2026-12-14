@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, UnsupportedFormatError } from './index.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The gantt chart is a first-party type (#385): `gantt` goes to `@mermaid-js/diagram-gantt`
 // through the generated registry, after `er` and before `info` as in v12. Every render passes a
@@ -45,7 +45,7 @@ describe('gantt charts through the public API (#385)', () => {
   it('renders synchronously once prepared, the same as render', async () => {
     const m = createMermaid();
     await m.prepare(TEXT);
-    const sync = m.renderSync(TEXT, { now: NOW });
+    const sync = m.renderSync(TEXT, { id: 'mermaid-0', now: NOW });
     expect(sync.diagramType).toBe('gantt');
     expect(sync.svg).toBe((await m.render('mermaid-0', TEXT, { now: NOW })).svg);
   });

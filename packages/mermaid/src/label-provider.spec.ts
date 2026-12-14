@@ -44,7 +44,7 @@ function boxer(
 function api(...extensions: ExtensionPlugin[]) {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  return { m, ready: m.registerExternalDiagrams(extensions) };
+  return { m, ready: m.registerPlugins(extensions) };
 }
 
 const FLOW = 'flowchart LR\n  A["Alpha <b>one</b>"] -->|goes| B("`**Beta**`")';
@@ -186,7 +186,7 @@ describe('a whole-label provider (D695)', () => {
   it('says whether the render is deterministic', async () => {
     const asked: Asked[] = [];
     const m = createMermaid();
-    await m.registerExternalDiagrams([boxer('whole', asked, () => false)]);
+    await m.registerPlugins([boxer('whole', asked, () => false)]);
     await m.render('x', FLOW);
     expect(asked[0]!.deterministic).toBeUndefined();
   });
@@ -205,7 +205,7 @@ describe('a whole-label provider (D695)', () => {
     expect(roleOf('Group')).toBe('group');
   });
 
-  it("asks for a flowchart node's label to be at least minNodeWidth wide, as v12 did (#1726)", async () => {
+  it("asks for a flowchart node's label to be at least minNodeWidth wide, as v12 did (mermaid-js/mermaid#9229)", async () => {
     const asked: Asked[] = [];
     const { m, ready } = api(boxer('whole', asked, () => false));
     await ready;
@@ -232,7 +232,7 @@ describe('a whole-label provider (D695)', () => {
     expect(minOf('Alpha')).toBe(200);
   });
 
-  it("asks for a state's label to be at least minNodeWidth wide, as v12 did (#1726)", async () => {
+  it("asks for a state's label to be at least minNodeWidth wide, as v12 did (mermaid-js/mermaid#9229)", async () => {
     const asked: Asked[] = [];
     const { m, ready } = api(boxer('whole', asked, () => false));
     await ready;

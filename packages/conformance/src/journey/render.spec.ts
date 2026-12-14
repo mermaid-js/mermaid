@@ -23,7 +23,7 @@ import { journeyCorpus } from './corpus.ts';
  * whose id resolves to an AST range (R-PARSE-8). Colours differ by theme only (D227); the corpus
  * renders in a redux and a classic theme, and in `neo-dark`.
  */
-const THEMES = ['redux-color', 'default', 'neo-dark'] as const;
+const THEMES = ['redux-color', 'classic', 'neo-dark'] as const;
 
 interface Case {
   id: string;
@@ -101,7 +101,8 @@ describe('journey render properties over the corpus', () => {
   it('writes no element ids but the title and description', () => {
     for (const c of cases) {
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
     }
   });
 

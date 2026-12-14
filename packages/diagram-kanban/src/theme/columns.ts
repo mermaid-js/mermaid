@@ -19,6 +19,12 @@ export const columnSlot = (k: number): number => (k + 1) % PALETTE_LIMIT;
  */
 export const columnLabelVar = (n: number): string => `kanbanColumnLabel${n}`;
 
+/**
+ * The outline variable of `cScale` slot `n` (D909): the column's stroke where the theme outlines
+ * its columns (`kanbanColumnOutlined`).
+ */
+export const columnStrokeVar = (n: number): string => `kanbanColumnStroke${n}`;
+
 /** `f(n)` for each slot, as an object keyed by `key(n)` (`columnVar(n)` unless given). */
 export function perSlot<T>(
   f: (n: number) => T,

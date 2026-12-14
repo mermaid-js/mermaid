@@ -80,7 +80,7 @@ export interface LabelRequest extends InlineRequest {
   readonly role?: LabelRole;
   /**
    * The width the diagram widens the label's shape to, in px, when the label is narrower:
-   * `LabelOptions.minWidth`, when the diagram set it (D914). A provider whose content is sized
+   * `LabelOptions.minWidth`, when the diagram set it (D929). A provider whose content is sized
    * against the label, such as an HTML image at `width: 100%`, lays the label out at least this
    * wide, as v12's HTML labels were. `undefined` asks for no minimum.
    */
@@ -307,6 +307,14 @@ function warnUncovered(
         spans.warn(ascii ? s.by.ascii : s.by.warning);
 }
 
+const boxSpan = (
+  text: string,
+  { width, height, baseline, node, monotone }: InlineBox
+): LabelBoxSpan =>
+  monotone === true
+    ? { kind: 'box', text, width, height, baseline, node, monotone: true }
+    : { kind: 'box', text, width, height, baseline, node };
+
 /**
  * The inline spans of one render: `providers` in registration order (the span that starts first
  * wins; on a tie, the first registered), `warn` for the feature warnings, given once per render,
@@ -369,11 +377,7 @@ export function inlineSpans(
         ...(minWidth !== undefined && { minWidth }),
       });
       if (!box) return undefined;
-      const { width, height, baseline, node } = box;
-      return {
-        source: String.fromCharCode(PLACEHOLDER),
-        boxes: [{ kind: 'box', text: raw, width, height, baseline, node }],
-      };
+      return { source: String.fromCharCode(PLACEHOLDER), boxes: [boxSpan(raw, box)] };
     },
     extract(raw, font, measurer) {
       // Without a provider, only a feature's span can be found, and each holds `$$` or `:fa-`.
@@ -392,8 +396,7 @@ export function inlineSpans(
         else box = by.box(found.source, (request ??= requestFor(font, measurer)));
         if (box) {
           source += raw.slice(at, start) + String.fromCharCode(PLACEHOLDER + boxes.length);
-          const { width, height, baseline, node } = box;
-          boxes.push({ kind: 'box', text: raw.slice(start, next), width, height, baseline, node });
+          boxes.push(boxSpan(raw.slice(start, next), box));
         } else source += raw.slice(at, next);
         at = next;
       }

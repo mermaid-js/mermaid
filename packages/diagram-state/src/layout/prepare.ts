@@ -453,7 +453,7 @@ function folded(
 /**
  * The width a plain state's box is widened to around its label, `undefined` for none (in cells,
  * or with no minimum). A whole-label provider is told it, so content sized against the label (an
- * HTML image at `width: 100%`) fills it, as in v12 (D914).
+ * HTML image at `width: 100%`) fills it, as in v12 (D929).
  */
 const widenedTo = (m: Measure): number | undefined =>
   m.cells || m.minWidth <= 0 ? undefined : m.minWidth;

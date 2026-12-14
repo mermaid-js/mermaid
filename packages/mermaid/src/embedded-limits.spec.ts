@@ -146,14 +146,20 @@ describe('block types that cannot be drawn', () => {
     '  }',
   ].join('\n');
 
+  const slimFlowchart = async () => {
+    const m = createSlim();
+    await m.registerPlugins([flowchart]);
+    return m;
+  };
+
   it('names an unregistered block type under mermaid/slim, at the type line', async () => {
-    const e = await rejection(createSlim({ diagrams: [flowchart] }).render('host', text));
+    const e = await rejection((await slimFlowchart()).render('host', text));
     expect(e.code).toBe('UNSUPPORTED_DIAGRAM');
     expect(e.message).toContain('"sequence"');
     expect(e.message).toContain('mermaid talk');
     expect(e.line).toBe(5);
     expect(e.column).toBe(5);
-    const viaParse = await rejection(createSlim({ diagrams: [flowchart] }).parse(text));
+    const viaParse = await rejection((await slimFlowchart()).parse(text));
     expect(viaParse.line).toBe(5);
   });
 
@@ -169,10 +175,9 @@ describe('block types that cannot be drawn', () => {
       '      B->>A: bye',
       '  }',
     ].join('\n');
-    const slim = () => createSlim({ diagrams: [flowchart] });
     for (const e of [
-      await rejection(slim().render('host', more)),
-      await rejection(slim().parse(more)),
+      await rejection((await slimFlowchart()).render('host', more)),
+      await rejection((await slimFlowchart()).parse(more)),
     ]) {
       expect(e.code).toBe('UNSUPPORTED_DIAGRAM');
       expect(e.line).toBe(5);
@@ -198,10 +203,9 @@ describe('block types that cannot be drawn', () => {
       '      B.m()',
       '  }',
     ].join('\n');
-    const slim = () => createSlim({ diagrams: [flowchart] });
     for (const e of [
-      await rejection(slim().render('host', zen)),
-      await rejection(slim().parse(zen)),
+      await rejection((await slimFlowchart()).render('host', zen)),
+      await rejection((await slimFlowchart()).parse(zen)),
     ]) {
       expect(e.code).toBe('UNSUPPORTED_DIAGRAM');
       expect(e.message).not.toContain('is not a diagram type');
@@ -220,14 +224,16 @@ describe('block types that cannot be drawn', () => {
   });
 
   it('needs the block pass loaded for renderSync (D553)', async () => {
-    const m = createSlim({ diagrams: [flowchart] });
+    const m = createSlim();
+    await m.registerPlugins([flowchart]);
     await m.prepare('flowchart LR\n  A');
     // No text with a block was prepared: the block pass is not loaded yet.
     expect(() => m.renderSync(text)).toThrow(/Not loaded: diagram "mermaid blocks"/);
   });
 
   it('names the type in renderSync too', async () => {
-    const m = createSlim({ diagrams: [flowchart] });
+    const m = createSlim();
+    await m.registerPlugins([flowchart]);
     // A text with a block that can be drawn loads the block pass.
     await m.prepare('flowchart LR\n  mermaid f {\n    flowchart LR\n      A\n  }');
     let e: unknown;
@@ -366,7 +372,7 @@ describe('block config', () => {
     const text = withHead(
       '---',
       'config:',
-      '  theme: dark',
+      '  theme: classic-dark',
       '  look: handDrawn',
       '  securityLevel: loose',
       '  themeVariables:',

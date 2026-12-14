@@ -26,7 +26,7 @@ import { railroadGateCorpus } from './corpus.ts';
  * kind the node's); every `data-ast` names a node; the header, title and accessibility
  * statements have no element of their own; every text's `data-id` names a drawn node.
  */
-const THEMES = ['default', 'redux-dark', 'auto'] as const;
+const THEMES = ['classic', 'redux-dark', 'auto'] as const;
 
 interface Case {
   id: string;
@@ -120,7 +120,8 @@ describe('railroad render properties over the corpus', { timeout: 120_000 }, () 
   it('writes no element ids but the title and description', () => {
     for (const c of cases) {
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
     }
   });
 

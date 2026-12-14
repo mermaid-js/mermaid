@@ -18,8 +18,8 @@ describe('the gitGraph theme table (#414 T1b)', () => {
   });
 
   it('writes each theme’s label shape through the badge and callout inputs (D332)', async () => {
-    // default pins v12's constructor literals; base derives from its base colours.
-    const def = await themed('default');
+    // classic pins v12's constructor literals; base derives from its base colours.
+    const def = await themed('classic');
     expect(def.value('commitLabelColor')).toBe('#000021');
     expect(def.value('tagLabelBackground')).toBe('#ececff');
     const decl = async (name: ThemeName, v: string) => {
@@ -27,7 +27,7 @@ describe('the gitGraph theme table (#414 T1b)', () => {
       t.color(v);
       return t.rootStyle()['--_gtk' as keyof ReturnType<typeof t.rootStyle>];
     };
-    expect(await decl('default', 'tagLabelBackground')).toBe(
+    expect(await decl('classic', 'tagLabelBackground')).toBe(
       'var(--mermaid-tagLabelBackground,#ececff)'
     );
     expect(await decl('base', 'tagLabelBackground')).toBe(
@@ -47,11 +47,53 @@ describe('the gitGraph theme table (#414 T1b)', () => {
     const ink = async (n: ThemeName) => (await themed(n)).value('gitCherryPickInk');
     expect(await ink('redux')).toBe('#ffffff');
     expect(await ink('redux-dark')).toBe('#000000');
-    expect(await ink('dark')).toBe('#000000');
+    expect(await ink('classic-dark')).toBe('#000000');
     expect(await ink('neo-dark')).toBe('#000000');
-    expect(await ink('default')).toBe('currentColor');
+    expect(await ink('classic')).toBe('currentColor');
+    // The default theme and its dark counterpart take redux's (D909).
+    expect(await ink('default')).toBe('#ffffff');
+    expect(await ink('dark')).toBe('#000000');
+    expect((await themed('default')).number('gitCommitRadius')).toBe(7);
     expect((await themed('neo')).value('gitNodeColors')).toBe('true');
     expect((await themed('neo')).number('gitCommitRadius')).toBe(10);
     expect((await themed('redux-color')).number('gitCommitRadius')).toBe(7);
   });
+
+  // D909: only the `indigo` family sets these; the renderer draws `nodeBorder` and the slot's
+  // colour where a theme sets none.
+  const D909 = ['gitInk', 'gitTextInk', 'gitBranchLabelBkg1', 'gitBranchLabelBkg7'] as const;
+  const values = async (name: ThemeName, themeVariables?: Record<string, unknown>) => {
+    const t = createTheme(await loadTheme(name), {
+      diagram: table,
+      themeVariables,
+      cssVariables: false,
+    });
+    return D909.map((n) => t.value(n));
+  };
+
+  it('draws the first branch and the texts in the ink, and tints the label boxes, in default and dark (D909)', async () => {
+    // Light: the text and line inks, and the slot's own pale fill (`bkgColorArray`).
+    expect(await values('default')).toEqual(['#1f2240', '#1f2240', '#f0fdfa', '#fefce8']);
+    // Dark: no pale fills, so the slot's outline colour mixed 16% into the page.
+    const dark = await values('dark');
+    expect(dark.slice(0, 2)).toEqual(['#e8e9f7', '#e8e9f7']);
+    expect(dark.slice(2)).toEqual(['#173339', '#38311d']);
+  });
+
+  it('follows an author’s lineColor, textColor and palettes, and lets the variables be set (D909)', async () => {
+    expect(
+      await values('default', {
+        lineColor: '#111111',
+        textColor: '#222222',
+        gitBranchLabelBkg7: '#777777',
+      })
+    ).toEqual(['#111111', '#222222', '#f0fdfa', '#777777']);
+  });
+
+  it.each(['redux-color', 'redux-dark-color', 'redux', 'classic', 'classic-dark', 'neo'] as const)(
+    '%s sets none of the D909 colours',
+    async (name) => {
+      expect(await values(name)).toEqual(D909.map(() => 'currentColor'));
+    }
+  );
 });

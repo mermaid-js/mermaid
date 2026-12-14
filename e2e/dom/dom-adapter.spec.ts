@@ -12,8 +12,8 @@ const WIDE =
   'flowchart LR\n  A[Alpha node] --> B[Bravo node] --> C[Charlie node] --> D[Delta node] --> E[Echo node] --> F[Foxtrot node]';
 const BROKEN = 'flowchart LR\n  A[unclosed --> B';
 
-async function open(page: Page): Promise<void> {
-  await page.goto('/index.html');
+async function open(page: Page, path = '/index.html'): Promise<void> {
+  await page.goto(path);
   await page.waitForFunction(() => typeof window.mermaid?.run === 'function');
 }
 
@@ -31,6 +31,19 @@ async function addPres(page: Page, sources: string[]): Promise<void> {
 }
 
 test.describe('run()', () => {
+  test('from npm, importing mermaid renders nothing on load until initialize({ startOnLoad: true }) (D913)', async ({
+    page,
+  }) => {
+    await open(page, '/run.html?noStart=1');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('.mermaid > svg')).toHaveCount(0);
+    // Opting in even after the page has loaded renders the unprocessed .mermaid elements.
+    await page.evaluate(() => window.mermaid.initialize({ startOnLoad: true }));
+    await expect(page.locator('#first > svg.mermaid-flowchart')).toHaveCount(1);
+    await expect(page.locator('#broken > svg.mermaid-error')).toHaveCount(1);
+    await expect(page.locator('#last > svg.mermaid-flowchart')).toHaveCount(1);
+  });
+
   test('on load, a broken diagram between two valid ones shows the error image and both valid ones render', async ({
     page,
   }) => {
@@ -134,7 +147,7 @@ test.describe('run()', () => {
       const seen: string[] = [];
       const el = document.getElementById('d1');
       if (!el) throw new Error('no #d1');
-      await window.mermaid.init({ theme: 'dark' }, el, (id) => seen.push(id));
+      await window.mermaid.init({ theme: 'classic-dark' }, el, (id) => seen.push(id));
       return seen;
     });
     expect(calls).toHaveLength(1);
@@ -164,7 +177,7 @@ test.describe('run()', () => {
     await addPres(page, [VALID]);
     const seen = await page.evaluate(async () => {
       const calls: string[] = [];
-      await window.mermaid.registerExternalDiagrams([
+      await window.mermaid.registerPlugins([
         {
           id: 'probe',
           afterMount(el: Element, result: { diagramType: string }) {
@@ -228,7 +241,7 @@ test.describe('mount()', () => {
     const out = await page.evaluate(async (code) => {
       const el = document.createElement('div');
       document.body.appendChild(el);
-      const m = window.mermaid.mount(el, code, { config: { theme: 'default' } });
+      const m = window.mermaid.mount(el, code, { config: { theme: 'classic' } });
       await m.ready;
       const svg = el.firstElementChild;
       const markup = el.innerHTML;

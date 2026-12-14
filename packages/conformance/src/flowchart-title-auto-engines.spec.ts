@@ -9,10 +9,10 @@ import {
   type LayoutModel,
 } from '@mermaid-js/core/layout';
 import { compass } from '@mermaid-js/core/layout/compass';
-import { grid } from '@mermaid-js/core/layout/grid';
 import { swimlane } from '@mermaid-js/core/layout/swimlane';
 import { tree } from '@mermaid-js/core/layout/tree';
 import elkLayouts from '@mermaid-js/layout-elk';
+import gridLayouts from '@mermaid-js/layout-grid';
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from './index.ts';
 
@@ -158,10 +158,10 @@ describe('flowchart groupTitlePosition: auto under an engine that ignores the po
   });
 
   it.each([
-    ['grid', grid],
-    ['swimlane', swimlane],
-  ])('lays out at most twice under %s', async (name, engine) => {
-    const { layouts } = await render(await fixture(AUTO), name, {}, engine);
+    ['grid', async () => gridLayouts[0]!.loader()],
+    ['swimlane', async () => swimlane],
+  ])('lays out at most twice under %s', async (name, loadEngine) => {
+    const { layouts } = await render(await fixture(AUTO), name, {}, await loadEngine());
     expect(layouts.length).toBeGreaterThan(0);
     expect(layouts.length).toBeLessThanOrEqual(2);
     for (const { graph } of layouts)

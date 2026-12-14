@@ -20,7 +20,7 @@ import { linearRatio } from '../linear-time.ts';
  */
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 /** A chart written as gantt text, parsed by the v13 parser. */

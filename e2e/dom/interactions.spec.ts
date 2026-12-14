@@ -34,7 +34,7 @@ test('with the plugin, run() binds callbacks that fire on click', async ({ page 
   await open(page);
   await page.evaluate(async (src) => {
     window.mermaid.initialize({ securityLevel: 'loose' });
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const pre = document.createElement('pre');
     pre.className = 'mermaid';
     pre.id = 'd';
@@ -51,13 +51,47 @@ test('with the plugin, run() binds callbacks that fire on click', async ({ page 
   ]);
 });
 
+async function renderHtmlLabels(page: Page, source: string): Promise<void> {
+  await open(page);
+  await page.evaluate(async (text) => {
+    window.mermaid.initialize({ securityLevel: 'loose' });
+    await window.mermaid.registerPlugins([
+      window.mermaidInteractions,
+      window.mermaidHtmlLabels.htmlLabels,
+    ]);
+    const pre = document.createElement('pre');
+    pre.id = 'd';
+    pre.className = 'mermaid';
+    pre.textContent = text;
+    document.body.appendChild(pre);
+    await window.mermaid.run();
+  }, source);
+}
+
+test('clicking an HTML label triggers the Gantt task callback', async ({ page }) => {
+  await renderHtmlLabels(
+    page,
+    `gantt
+      dateFormat YYYY-MM-DD
+      section Work
+      Prepare release :task7, 2025-02-01, 6d
+      click task7 call app.go("release")`
+  );
+
+  await page.locator('rect[data-id="task7"]').click({ position: { x: 6, y: 5 } });
+  expect(await page.evaluate(() => window.calls.splice(0))).toEqual([['go', 'release']]);
+  const label = page.locator('g.taskText foreignObject');
+  await label.click();
+  expect(await page.evaluate(() => window.calls)).toEqual([['go', 'release']]);
+});
+
 test('with the plugin, a v12 render() + bindFunctions(el) call site binds once', async ({
   page,
 }) => {
   await open(page);
   const warnings = await page.evaluate(async (src) => {
     window.mermaid.initialize({ securityLevel: 'loose' });
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const { svg, bindFunctions, warnings } = await window.mermaid.render('d1', src);
     const el = document.createElement('div');
     el.id = 'd';
@@ -78,7 +112,7 @@ test('with the plugin but not securityLevel loose, nothing is bound and the warn
   await open(page);
   const warnings = await page.evaluate(async (src) => {
     window.mermaid.initialize({ securityLevel: 'strict' });
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const result = await window.mermaid.render('d1', src);
     const el = document.createElement('div');
     el.id = 'd';
@@ -119,7 +153,7 @@ async function setUp(page: Page): Promise<void> {
   await page.addStyleTag({ content: '#d { width: 300px; }' });
   await page.evaluate(async () => {
     window.mermaid.initialize({ securityLevel: 'loose' });
-    await window.mermaid.registerExternalDiagrams(
+    await window.mermaid.registerPlugins(
       [window.menuDiagram as never, window.mermaidInteractions],
       { replace: true }
     );
@@ -136,6 +170,28 @@ async function expectBelow(menu: Locator, anchor: Locator): Promise<void> {
   expect(Math.abs(m.x - a.x)).toBeLessThan(1.5);
   expect(Math.abs(m.y - (a.y + a.height))).toBeLessThan(1.5);
 }
+
+test('HTML labels keep the whole sequence symbol clickable (D906)', async ({ page }) => {
+  await renderHtmlLabels(
+    page,
+    `sequenceDiagram
+      participant A as Alice
+      links A: {"Docs": "/docs"}
+      A->>B: Hi`
+  );
+
+  const menu = page.locator('#d div.actorPopupMenu');
+  const top = symbol(page, '#d', 'A', 'top');
+  const bottom = symbol(page, '#d', 'A', 'bottom');
+  await expect(top.locator('foreignObject')).toBeVisible();
+  await bottom.click({ position: { x: 10, y: 10 } });
+  await expect(menu).toBeVisible();
+  await expectBelow(menu, top);
+  await top.click({ position: { x: 10, y: 10 } });
+  await expect(menu).toBeHidden();
+  await top.locator('foreignObject').click();
+  await expect(menu).toBeVisible();
+});
 
 test('a menu on nested participant groups: either symbol toggles it, under the top one', async ({
   page,
@@ -298,7 +354,7 @@ test('the real sequence diagram: menus bind on its participant symbols (#145)', 
   await page.addStyleTag({ content: '#d { width: 600px; }' });
   const codes = await page.evaluate(async () => {
     window.mermaid.initialize({ securityLevel: 'loose' });
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const text = [
       'sequenceDiagram',
       '  participant A as Alice',
@@ -335,7 +391,7 @@ test('the real sequence diagram: menus do not bind outside securityLevel loose (
   await open(page);
   const codes = await page.evaluate(async () => {
     window.mermaid.initialize({ securityLevel: 'strict' });
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const text = [
       'sequenceDiagram',
       '  participant A as Alice',
@@ -355,9 +411,12 @@ test('the real sequence diagram: menus do not bind outside securityLevel loose (
   await expect(page.locator('#d div.actorPopupMenu')).toHaveCount(0);
 });
 
+// `redux-color`: its slices are 0.7 opaque, as v12's, so the hover's brightening to 1 shows. The
+// default theme draws a slice fully opaque (D909), and there only the scaling is seen.
 const PIE_HOVER_SOURCE = [
   '---',
   'config:',
+  '  theme: redux-color',
   '  pie:',
   '    highlightSlice: hover',
   '---',
@@ -372,7 +431,7 @@ test('pie highlightSlice hover scales and brightens a hovered slice and restores
 }) => {
   await open(page);
   const warnings = await page.evaluate(async (src) => {
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const result = await window.mermaid.render('pie-hover', src);
     const el = document.createElement('div');
     el.id = 'd';

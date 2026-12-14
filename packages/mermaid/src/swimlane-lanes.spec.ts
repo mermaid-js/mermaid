@@ -13,7 +13,7 @@ import { layered } from '@mermaid-js/core/layout';
 import { describe, expect, it } from 'vitest';
 import { FIRST_PARTY } from './generated/registry.gen.ts';
 import { createMermaid } from './index.ts';
-import type { AnyPlugin } from './registry.ts';
+import type { AnyPlugin } from '@mermaid-js/mermaid-base/internal';
 
 const CORPUS = fileURLToPath(new URL('../../../e2e/diagrams', import.meta.url));
 const CODE = 'SWIMLANE_LANES_NOT_DRAWN';

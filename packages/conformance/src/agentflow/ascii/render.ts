@@ -22,7 +22,7 @@ async function instance(): Promise<Mermaid> {
   if (!mermaid) {
     mermaid = createMermaid();
     mermaid.initialize({ deterministic: true });
-    await mermaid.registerExternalDiagrams([
+    await mermaid.registerPlugins([
       { id: 'conformance-capture', postLayout: (laidOut) => (captured = laidOut) },
     ]);
   }

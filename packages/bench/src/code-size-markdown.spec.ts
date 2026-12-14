@@ -93,4 +93,21 @@ describe('codeSizeLines', () => {
   it('adds the default layout chunk the registry loads to the render figure', () => {
     expect(md).toContain('| mindmap | 8,000 | 8,500 | tree 3,407 | 11,907 | 12,000 |');
   });
+
+  it('prints distribution-tier and layout package sizes when measured (#1720)', () => {
+    const withTiers = codeSizeLines({
+      ...report,
+      tiers: {
+        mermaidBase: 103_667,
+        mermaidCore: 114_812,
+        mermaidMaxEntry: 118_784,
+        layouts: [{ pkg: 'layout-grid', entry: 312, engine: 14_819 }],
+      },
+    }).join('\n');
+    expect(withTiers).toContain('### Distribution tiers and layout packages');
+    expect(withTiers).toContain('| `@mermaid-js/mermaid-base` | 103,667 | – |');
+    expect(withTiers).toContain('| `mermaid` (core) | 114,812 | – |');
+    expect(withTiers).toContain('| `@mermaid-js/mermaid-max` (entry) | 118,784 | – |');
+    expect(withTiers).toContain('| `@mermaid-js/layout-grid` | 312 | 14,819 |');
+  });
 });

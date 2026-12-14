@@ -34,7 +34,7 @@ const PIECES = [
   '%%',
   '%% c\n',
   '%%{init: {}}%%',
-  '%%{init: {"theme": "dark"}}%%\n',
+  '%%{init: {"theme": "classic-dark"}}%%\n',
   '%%{',
   '}%%',
   'A --> B',

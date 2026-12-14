@@ -13,6 +13,13 @@ const edgeFiles = readdirSync(EDGES)
   .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
 
 const diagram = (page: Page) => page.locator('dev-tab-diagram .canvas > svg');
+/** The rendered svg without its root id, which counts the explorer's renders. */
+const markup = (page: Page) =>
+  diagram(page).evaluate((svg) => {
+    const copy = svg.cloneNode(true) as Element;
+    copy.removeAttribute('id');
+    return copy.outerHTML;
+  });
 const open = (page: Page, file: string) =>
   page.goto(`/dev/?path=${EDGES}&file=${EDGES}/${file}`);
 
@@ -77,12 +84,14 @@ test('the selectors offer only what v13 supports', async ({ page }) => {
     .poll(() => values('theme'))
     .toEqual([
       'unset',
+      'default',
+      'dark',
       'redux-color',
       'redux',
       'redux-dark',
       'redux-dark-color',
-      'default',
-      'dark',
+      'classic',
+      'classic-dark',
       'forest',
       'neutral',
       'base',
@@ -114,23 +123,23 @@ test('the selectors offer only what v13 supports', async ({ page }) => {
 test('a selector changes the render and survives a reload', async ({ page }) => {
   await open(page, edgeFiles[0]);
   await expect(diagram(page)).toBeVisible();
-  const before = await diagram(page).evaluate((svg) => svg.outerHTML);
+  const before = await markup(page);
 
   await page.locator('sl-select[data-setting="theme"]').click();
   await page.locator('sl-select[data-setting="theme"] sl-option[value="dark"]').click();
-  await expect.poll(() => diagram(page).evaluate((svg) => svg.outerHTML)).not.toBe(before);
-  const dark = await diagram(page).evaluate((svg) => svg.outerHTML);
+  await expect.poll(() => markup(page)).not.toBe(before);
+  const dark = await markup(page);
   expect(new URL(page.url()).searchParams.get('theme')).toBe('dark');
 
   // The URL carries it…
   await page.reload();
   await expect(page.locator('sl-select[data-setting="theme"]')).toHaveJSProperty('value', 'dark');
-  await expect.poll(() => diagram(page).evaluate((svg) => svg.outerHTML)).toBe(dark);
+  await expect.poll(() => markup(page)).toBe(dark);
 
   // …and so does localStorage, for a URL without it.
   await open(page, edgeFiles[0]);
   await expect(page.locator('sl-select[data-setting="theme"]')).toHaveJSProperty('value', 'dark');
-  await expect.poll(() => diagram(page).evaluate((svg) => svg.outerHTML)).toBe(dark);
+  await expect.poll(() => markup(page)).toBe(dark);
 });
 
 test.describe('on a writable root', () => {

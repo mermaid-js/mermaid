@@ -70,7 +70,6 @@ export const XYCHART_LABEL_TOO_SMALL = 'XYCHART_LABEL_TOO_SMALL';
 const {
   barPadding,
   pointLabelFontSize,
-  lineStrokeWidth,
   dataLabelCharWidth,
   dataLabelMargin,
   dataLabelStart,
@@ -145,7 +144,9 @@ export function layoutXyChart(model: XyChartModel, ctx: XyChartLayoutContext): X
     });
   const xAxis = axisOf(xData, x.title, x.ast, 'xAxis');
   const yAxis = axisOf(yData, model.yAxis.title, model.yAxis.ast, 'yAxis');
-  const legend = new Legend(model, options, font(options.legendFontSize), texts);
+  // A line's stroke width is the theme's (`xyChartLineWidth`: v12's 2 unless a theme sets it).
+  const lineWidth = ctx.theme.number('xyChartLineWidth');
+  const legend = new Legend(model, options, font(options.legendFontSize), texts, lineWidth);
   const titleText = model.title ? texts.label(model.title, font(options.titleFontSize)) : undefined;
   const title = new Title(titleText, options);
 
@@ -163,6 +164,7 @@ export function layoutXyChart(model: XyChartModel, ctx: XyChartLayoutContext): X
     family,
     texts,
     missing,
+    lineWidth,
   });
   if (missing.size > 0)
     warn(
@@ -376,7 +378,7 @@ function linePlot(
   plot: XyChartPlot,
   { xAxis, yAxis }: Axes,
   horizontal: boolean,
-  labels: { readonly font: FontKey; readonly texts: TextMeasure },
+  labels: { readonly font: FontKey; readonly texts: TextMeasure; readonly lineWidth: number },
   missing: Set<AstId>
 ): BuiltLinePlot {
   const all: (XyLinePoint | undefined)[] = plot.data.map((d, datum) => {
@@ -402,10 +404,10 @@ function linePlot(
       ast: plot.ast,
       points,
       path: linePath(all),
-      strokeWidth: lineStrokeWidth,
+      strokeWidth: labels.lineWidth,
       pointLabels: [],
     },
-    obstacles: lineObstacles(all, lineStrokeWidth),
+    obstacles: lineObstacles(all, labels.lineWidth),
     pendingLabels,
   };
 }
@@ -420,12 +422,18 @@ interface BuildPlotsContext {
   readonly family: string;
   readonly texts: TextMeasure;
   readonly missing: Set<AstId>;
+  /** A line's stroke width: the theme's `xyChartLineWidth`. */
+  readonly lineWidth: number;
 }
 
 /** Builds bar and line plots, then attaches bar data labels and line point labels (D748, D857). */
 function buildPlots(plots: readonly XyChartPlot[], ctx: BuildPlotsContext): XyPlotLayout[] {
   const { plot, axes, options, horizontal, fromZero, yInverted, family, texts, missing } = ctx;
-  const pointLabels = { font: { family, size: pointLabelFontSize, weight: NORMAL_WEIGHT }, texts };
+  const pointLabels = {
+    font: { family, size: pointLabelFontSize, weight: NORMAL_WEIGHT },
+    texts,
+    lineWidth: ctx.lineWidth,
+  };
   const lines: LineObstacle[] = [];
   const pendingPoints = new Map<number, readonly PendingPointLabel[]>();
   const initialPointBoxes: Rect[] = [];

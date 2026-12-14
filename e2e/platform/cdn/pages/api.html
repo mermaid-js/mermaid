@@ -6,8 +6,8 @@
   </head>
   <body>
     <div id="out"></div>
-    <script src="%CDN%/mermaid/dist/mermaid.min.js"></script>
-    <script>
+    <script type="module">
+      import mermaid from '%CDN%/mermaid/dist/mermaid.esm.min.mjs';
       mermaid.initialize({ startOnLoad: false });
     </script>
   </body>

@@ -1,19 +1,17 @@
-// A slim app with eight lazy first-party diagrams (D587): each diagram is drawn only when the
-// test calls `window.renderType(id)`, so the test sees which chunks each render loads.
-import { createMermaid } from 'mermaid/slim';
+// A slim app with eight lazy first-party diagrams (D587, D925): each diagram is drawn only when
+// the test calls `window.renderType(id)`, so the test sees which chunks each render loads.
+import mermaid from 'mermaid/slim';
 
-const mermaid = createMermaid({
-  diagrams: {
-    flowchart: () => import('@mermaid-js/diagram-flowchart'),
-    class: () => import('@mermaid-js/diagram-class'),
-    er: () => import('@mermaid-js/diagram-er'),
-    sequence: () => import('@mermaid-js/diagram-sequence'),
-    state: () => import('@mermaid-js/diagram-state'),
-    pie: () => import('@mermaid-js/diagram-pie'),
-    journey: () => import('@mermaid-js/diagram-journey'),
-    timeline: () => import('@mermaid-js/diagram-timeline'),
-  },
-});
+const ready = mermaid.registerPlugins([
+  { id: 'flowchart', loader: () => import('@mermaid-js/diagram-flowchart') },
+  { id: 'class', loader: () => import('@mermaid-js/diagram-class') },
+  { id: 'er', loader: () => import('@mermaid-js/diagram-er') },
+  { id: 'sequence', loader: () => import('@mermaid-js/diagram-sequence') },
+  { id: 'state', loader: () => import('@mermaid-js/diagram-state') },
+  { id: 'pie', loader: () => import('@mermaid-js/diagram-pie') },
+  { id: 'journey', loader: () => import('@mermaid-js/diagram-journey') },
+  { id: 'timeline', loader: () => import('@mermaid-js/diagram-timeline') },
+]);
 
 const DIAGRAMS = {
   flowchart: 'flowchart LR\n  A --> B\n',
@@ -27,6 +25,7 @@ const DIAGRAMS = {
 };
 
 window.renderType = async (id) => {
+  await ready;
   const result = await mermaid.render(`d-${id}`, DIAGRAMS[id]);
   const holder = document.createElement('div');
   holder.id = id;
@@ -34,4 +33,7 @@ window.renderType = async (id) => {
   document.getElementById('diagrams').append(holder);
   return result.diagramType;
 };
-document.getElementById('status').textContent = 'ready';
+
+ready.then(() => {
+  document.getElementById('status').textContent = 'ready';
+});

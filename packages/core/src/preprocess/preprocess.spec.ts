@@ -17,14 +17,14 @@ const at = (src: string, offset: number) => new LineIndex(src).position(offset);
 
 describe('preprocess: front matter', () => {
   it('reads title and config and starts the body after the closing fence', () => {
-    const src = '---\ntitle: Hello\nconfig:\n  theme: dark\n---\nflowchart TD\n  A-->B\n';
+    const src = '---\ntitle: Hello\nconfig:\n  theme: classic-dark\n---\nflowchart TD\n  A-->B\n';
     const r = preprocess(src);
     expect(src.slice(r.bodyStart)).toBe('flowchart TD\n  A-->B\n');
     expect(r.frontMatter?.title).toBe('Hello');
-    expect(r.frontMatter?.config).toEqual({ theme: 'dark' });
+    expect(r.frontMatter?.config).toEqual({ theme: 'classic-dark' });
     expect(r.frontMatter?.range).toEqual({ start: 0, end: src.indexOf('flowchart') });
     expect(src.slice(r.frontMatter?.yamlRange.start, r.frontMatter?.yamlRange.end)).toBe(
-      'title: Hello\nconfig:\n  theme: dark'
+      'title: Hello\nconfig:\n  theme: classic-dark'
     );
     expect(r.diagnostics).toEqual([]);
   });
@@ -103,6 +103,19 @@ describe('preprocess: front matter', () => {
     expect(r.diagnostics.map((d) => d.code)).toEqual(['FRONT_MATTER_CONFIG']);
   });
 
+  it('reads a key indented with a non-breaking space as a top-level key, as v12 does (#8986)', () => {
+    const src = '---\nconfig:\n\u00a0 theme: forest\n---\nflowchart TD\n a-->b\n';
+    const r = preprocess(src);
+    expect(r.diagnostics).toEqual([]);
+    expect(r.frontMatter?.config).toBeUndefined();
+    expect(r.frontMatter?.data).toEqual({ config: null, '\u00a0 theme': 'forest' });
+    expect(src.slice(r.bodyStart)).toBe('flowchart TD\n a-->b\n');
+
+    const rb = preprocess(`\uFEFF${src}`);
+    expect(rb.diagnostics).toEqual([]);
+    expect(rb.frontMatter?.data).toEqual({ config: null, '\u00a0 theme': 'forest' });
+  });
+
   it.each([
     ['spaces', '   ---\n   title: foo\n   ---\n   diagram', '   diagram'],
     ['a tab', '\t---\n\ttitle: foo\n\t---\n\tdiagram', '\tdiagram'],
@@ -140,9 +153,9 @@ describe('preprocess: front matter', () => {
   });
 
   it('skips a byte order mark before the opening fence (D642)', () => {
-    const src = '\uFEFF---\ntitle: Hello\nconfig:\n  theme: dark\n---\npie\n  "a" : 1\n';
+    const src = '\uFEFF---\ntitle: Hello\nconfig:\n  theme: classic-dark\n---\npie\n  "a" : 1\n';
     const r = preprocess(src);
-    expect(meta(src)).toEqual({ title: 'Hello', config: { theme: 'dark' } });
+    expect(meta(src)).toEqual({ title: 'Hello', config: { theme: 'classic-dark' } });
     expect(src.slice(r.bodyStart)).toBe('pie\n  "a" : 1\n');
     expect(r.frontMatter?.range).toEqual({ start: 1, end: src.indexOf('pie') });
     expect(r.diagnostics).toEqual([]);
@@ -215,7 +228,7 @@ describe('preprocess: front matter after leading `%%` lines (D704, D705)', () =>
 
   it('does not read a `%%{` inside a comment line above the fence as a directive', () => {
     const src =
-      '%% use %%{init: {"theme":"dark"} to theme\n%% or %%{wrap}%% here\n---\ntitle: T\n---\n%%{wrap}%%\npie\n';
+      '%% use %%{init: {"theme":"classic-dark"} to theme\n%% or %%{wrap}%% here\n---\ntitle: T\n---\n%%{wrap}%%\npie\n';
     const r = preprocess(src);
     expect(r.frontMatter?.title).toBe('T');
     expect(r.diagnostics).toEqual([]);

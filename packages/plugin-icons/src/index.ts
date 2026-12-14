@@ -335,8 +335,9 @@ const label: InlineProvider = {
   },
 };
 
-/** The icons extension: register it with `registerExternalDiagrams([icons])`. */
+/** The icons extension: register it with `registerPlugins([icons])`. */
 export const icons: ExtensionPlugin = {
+  kind: 'extension',
   id: 'icons',
   claims: ['icons'],
   inline: [label],

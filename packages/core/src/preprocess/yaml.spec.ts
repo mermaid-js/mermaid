@@ -32,10 +32,10 @@ const AGREES_WITH_JS_YAML: [string, unknown][] = [
     { label: 'folded text\nsecond paragraph\n', other: 1 },
   ],
   [
-    'title: Hello world\nconfig:\n  theme: dark\n  flowchart:\n    curve: linear\n    htmlLabels: false\n',
+    'title: Hello world\nconfig:\n  theme: classic-dark\n  flowchart:\n    curve: linear\n    htmlLabels: false\n',
     {
       title: 'Hello world',
-      config: { theme: 'dark', flowchart: { curve: 'linear', htmlLabels: false } },
+      config: { theme: 'classic-dark', flowchart: { curve: 'linear', htmlLabels: false } },
     },
   ],
   [
@@ -121,11 +121,11 @@ describe('parseYaml', () => {
   });
 
   it('reads a range of a larger text in place, with an indent removed', () => {
-    const src = 'xx\n\t\ttitle: a\n\t\tconfig:\n\t\t  theme: dark\nyy';
+    const src = 'xx\n\t\ttitle: a\n\t\tconfig:\n\t\t  theme: classic-dark\nyy';
     const start = 3;
     const end = src.indexOf('\nyy');
     expect(parseYaml(src, { start, end, indent: '\t\t' })).toEqual({
-      value: { title: 'a', config: { theme: 'dark' } },
+      value: { title: 'a', config: { theme: 'classic-dark' } },
       diagnostics: [],
     });
   });
@@ -242,6 +242,23 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
     ['{-: 1}', { '-': 1 }],
     ['[-x, ?x]', ['-x', '?x']],
     ['{a: -x}', { a: '-x' }],
+    // Only ASCII space and tab are YAML blanks: U+00A0, U+3000, U+2028/U+2029 are text (#8986).
+    ['config:\n\u00a0 theme: forest\n', { config: null, '\u00a0 theme': 'forest' }],
+    ['\u00a0a: 1\n', { '\u00a0a': 1 }],
+    ['\u3000a: 1\n', { '\u3000a': 1 }],
+    ['a: \u00a0b\u00a0\n', { a: '\u00a0b\u00a0' }],
+    ['a\u00a0: b\n', { 'a\u00a0': 'b' }],
+    ['a: \u00a01\n', { a: '\u00a01' }],
+    ['{a: b\u00a0#c}', { a: 'b\u00a0#c' }],
+    ['{a:\u00a01}', { 'a:\u00a01': null }],
+    ['{ a: 1,\u00a0b: 2 }', { a: 1, '\u00a0b': 2 }],
+    ['[a,\u00a0b]', ['a', '\u00a0b']],
+    ['shape: rect\n\u00a0label: hi\n', { shape: 'rect', '\u00a0label': 'hi' }],
+    ['a: |\n  x\n  \u00a0\n  y\n', { a: 'x\n\u00a0\ny\n' }],
+    ['k: |\n  a\n  \u00a0b\n', { k: 'a\n\u00a0b\n' }],
+    ['k: >\n  a\n  \u00a0b\n', { k: 'a \u00a0b\n' }],
+    ['a: | #x\u2028y\n  b\n', { a: 'b\n' }],
+    ['a: \u2028b\u2029\n', { a: '\u2028b\u2029' }],
   ])('reads %j as js-yaml does', (src, expected) => {
     const r = parseYaml(src);
     expect(r.diagnostics).toEqual([]);
@@ -310,13 +327,19 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
     ['config:\n  a:\n    b: 1\n ---\n', 'bad indentation of a mapping entry', '4:2'],
     // An anchor over a nested block mapping gets the same message as an inline one (#774).
     ['base: &b dark\n', NO_ANCHORS, '1:7'],
-    ['base: &b\n  theme: dark\n', NO_ANCHORS, '1:7'],
-    ['base: &b # c\n\n  theme: dark\n', NO_ANCHORS, '1:7'],
-    ['a: 1\nbase: &b\n  theme: dark\n  look: neo\n', NO_ANCHORS, '2:7'],
-    ['- &b\n  theme: dark\n', NO_ANCHORS, '1:3'],
+    ['base: &b\n  theme: classic-dark\n', NO_ANCHORS, '1:7'],
+    ['base: &b # c\n\n  theme: classic-dark\n', NO_ANCHORS, '1:7'],
+    ['a: 1\nbase: &b\n  theme: classic-dark\n  look: neo\n', NO_ANCHORS, '2:7'],
+    ['- &b\n  theme: classic-dark\n', NO_ANCHORS, '1:3'],
     // Only there: an alias or a tag over a block keeps the continuation line's error.
-    ['base: *b\n  theme: dark\n', 'bad indentation of a mapping entry', '2:3'],
-    ['base: !t\n  theme: dark\n', 'bad indentation of a mapping entry', '2:3'],
+    ['base: *b\n  theme: classic-dark\n', 'bad indentation of a mapping entry', '2:3'],
+    ['base: !t\n  theme: classic-dark\n', 'bad indentation of a mapping entry', '2:3'],
+    // Non-YAML whitespace is text, not indentation, a blank line or trailing blanks on `---` (#8986).
+    ['config:\n  a: 1\n\u00a0 bad\n', 'can not read a block mapping entry', '3:1'],
+    ['a: |\u00a0#x\n  b\n', 'a line break is expected', '1:4'],
+    ['a: |\n  x\n\u00a0\n  y\n', 'can not read a block mapping entry', '3:1'],
+    ['---\u00a0\na: 1\n', 'bad indentation of a mapping entry', '2:1'],
+    ['---\u00a0\n{ a: 1 }\n', 'bad indentation of a mapping entry', '2:4'],
   ])('rejects %j: %s', (src, reason, at) => {
     const r = parseYaml(src);
     expect(r.value).toBeNull();

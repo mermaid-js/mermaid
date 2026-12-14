@@ -145,3 +145,16 @@ describe('jsonHeaderTextColor (D837)', () => {
     expect(header(own.svg)).toBe('#202020');
   });
 });
+
+describe('the default themes (D909)', () => {
+  it('puts the rows on the page colour; only a header is filled', async () => {
+    for (const theme of ['default', 'dark']) {
+      const { svg } = await renderJsonForTest('json\n{ "a": 1, "b": { "c": 2 } }', {
+        cssVariables: false,
+        config: { theme } as never,
+      });
+      const box = attr(/<rect class="json-box-outline"[^>]*>/.exec(svg)![0], 'fill');
+      expect(box, theme).toBe(theme === 'default' ? '#ffffff' : '#13141f');
+    }
+  });
+});

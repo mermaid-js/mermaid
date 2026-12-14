@@ -25,7 +25,7 @@ afterEach(() => FakeResizeObserver.live.clear());
 async function mermaid(plugin = true) {
   const m = createMermaid();
   if (plugin) m.initialize({ securityLevel: 'loose' });
-  await m.registerExternalDiagrams(plugin ? [menuDiagram, interactions] : [menuDiagram], {
+  await m.registerPlugins(plugin ? [menuDiagram, interactions] : [menuDiagram], {
     replace: true,
   });
   return m;
@@ -192,7 +192,7 @@ describe('element menus (R-PLUG-9, D105)', () => {
     for (const level of ['strict', 'stricter'] as const) {
       const gated = createMermaid();
       gated.initialize({ securityLevel: level });
-      await gated.registerExternalDiagrams([menuDiagram, interactions], { replace: true });
+      await gated.registerPlugins([menuDiagram, interactions], { replace: true });
       const s = await gated.render('d', menuText([{ target: 'P', links }]));
       const sd = mounted(s.svg);
       s.bindFunctions?.(sd.el);
@@ -204,7 +204,7 @@ describe('element menus (R-PLUG-9, D105)', () => {
     }
     const tel = createMermaid();
     tel.initialize({ securityLevel: 'loose', linkSchemes: ['tel'] });
-    await tel.registerExternalDiagrams([menuDiagram, interactions], { replace: true });
+    await tel.registerPlugins([menuDiagram, interactions], { replace: true });
     const t = await tel.render('d', menuText([{ target: 'P', links }]));
     const td = mounted(t.svg);
     t.bindFunctions!(td.el);

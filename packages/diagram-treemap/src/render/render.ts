@@ -246,10 +246,10 @@ function drawSection(
     width: box.width,
     height: box.height,
     fill: paint.fill(s.fill),
-    'fill-opacity': M.sectionFillOpacity,
+    'fill-opacity': paint.sectionFillOpacity,
     stroke: paint.peer(s.fill),
-    'stroke-width': M.sectionStroke,
-    'stroke-opacity': M.sectionStrokeOpacity,
+    'stroke-width': paint.strokes.section,
+    'stroke-opacity': paint.sectionStrokeOpacity,
   };
   w.leaf('rect', style.hasShape ? { ...sectionRect, ...style.shape } : sectionRect);
   if (s.label || s.valueText) drawSectionTexts(s, id, paint.label(s.labelColor), style, w);
@@ -284,7 +284,6 @@ function drawLeaf(l: TreemapLeafLayout, paint: Paints, style: CompiledClassStyle
     'data-id': id,
     'data-ast': id,
   });
-  const colour = paint.fill(l.fill);
   const leafRect: Attrs = {
     class: 'treemapLeaf',
     'data-id': id,
@@ -292,10 +291,10 @@ function drawLeaf(l: TreemapLeafLayout, paint: Paints, style: CompiledClassStyle
     y: box.y,
     width: box.width,
     height: box.height,
-    fill: colour,
-    'fill-opacity': M.leafFillOpacity,
-    stroke: colour,
-    'stroke-width': M.leafStroke,
+    fill: paint.leafFill(l.fill),
+    'fill-opacity': paint.leafFillOpacity,
+    stroke: paint.leafStroke(l.fill),
+    'stroke-width': paint.strokes.leaf,
   };
   w.leaf('rect', style.hasShape ? { ...leafRect, ...style.shape } : leafRect);
   if (l.label || l.valueText) {

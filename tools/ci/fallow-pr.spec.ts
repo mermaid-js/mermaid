@@ -5,9 +5,11 @@ import {
   filterCrapFindings,
   findMissingHealthBaselinePaths,
   formatAnnotations,
+  formatConsoleLine,
   formatPrComment,
   isCrapCandidatePath,
   isFastCoverageSpec,
+  mergeHealthFindings,
   parseCliArgs,
   parseDeadCodeStaleness,
   parseDupesReport,
@@ -20,17 +22,23 @@ import {
 const CONFORMANCE_DIRS = ['flowchart', 'gantt', 'pie', 'tala', 'treeView', 'zenuml'];
 
 describe('isCrapCandidatePath', () => {
-  it('accepts production source files and excludes specs, fixtures, generated and docs', () => {
+  it('accepts production source files and mirrors .fallowrc.json exclusions', () => {
     expect(isCrapCandidatePath('packages/diagram-zenuml/src/parser/builder.ts')).toBe(true);
     expect(isCrapCandidatePath('tools/eslint-plugin/index.ts')).toBe(true);
     expect(isCrapCandidatePath('e2e/platform/harness/pack.ts')).toBe(true);
+    // `.fallowrc.json` scores `__tests__/` helpers, `packages/examples/`, and non-`tools/` fixtures.
+    expect(isCrapCandidatePath('packages/core/src/layout/__tests__/foo.ts')).toBe(true);
+    expect(isCrapCandidatePath('packages/examples/src/demo.ts')).toBe(true);
+    expect(isCrapCandidatePath('packages/conformance/src/fixtures/sankey-stub.ts')).toBe(true);
 
     expect(isCrapCandidatePath('packages/diagram-zenuml/src/parser/parse.spec.ts')).toBe(false);
-    expect(isCrapCandidatePath('packages/core/src/layout/__tests__/foo.ts')).toBe(false);
     expect(isCrapCandidatePath('packages/diagram-pie/src/generated/table.ts')).toBe(false);
     expect(isCrapCandidatePath('tools/eslint-plugin/fixtures/foo.ts')).toBe(false);
     expect(isCrapCandidatePath('packages/docs/guide/intro.ts')).toBe(false);
-    expect(isCrapCandidatePath('packages/examples/src/demo.ts')).toBe(false);
+    expect(isCrapCandidatePath('packages/dev/www/index.js')).toBe(false);
+    expect(isCrapCandidatePath('e2e/global-teardown.ts')).toBe(false);
+    expect(isCrapCandidatePath('e2e/helpers/coverage.ts')).toBe(false);
+    expect(isCrapCandidatePath('e2e/platform/check.mjs')).toBe(false);
     expect(isCrapCandidatePath('v13/docs/decisions/D896.md')).toBe(false);
   });
 });
@@ -72,6 +80,14 @@ describe('coveragePlan', () => {
     });
   });
 
+  it('adds packages/mermaid specs for mermaid-base sources they exercise', () => {
+    expect(coveragePlan(['packages/mermaid-base/src/draw-context.ts'], CONFORMANCE_DIRS)).toEqual({
+      targets: ['packages/mermaid', 'packages/mermaid-base'],
+      projects: ['workspace'],
+      canWiden: false,
+    });
+  });
+
   it('narrows core by subdirectory (widening on demand) and targets language-service as a whole', () => {
     const files = [
       'packages/core/src/svg/writer.ts',
@@ -97,8 +113,27 @@ describe('coveragePlan', () => {
   it('filters out slow fuzzing/DDLT specs from PR CRAP coverage targets', () => {
     expect(isFastCoverageSpec('packages/language-service/src/front-matter.spec.ts')).toBe(true);
     expect(isFastCoverageSpec('packages/language-service/src/property.spec.ts')).toBe(false);
-    expect(isFastCoverageSpec('packages/core/src/layout/grid/grid.ddlt.spec.ts')).toBe(false);
+    expect(isFastCoverageSpec('packages/layout-grid/src/grid.ddlt.spec.ts')).toBe(false);
+    expect(isFastCoverageSpec('packages/core/src/layout/tree/tree.ddlt.spec.ts')).toBe(false);
     expect(isFastCoverageSpec('packages/core/src/svg/writer.ts')).toBe(false);
+  });
+
+  it('prunes nested redundant targets and ignores top-level conformance files', () => {
+    expect(
+      coveragePlan(
+        [
+          'packages/core/src/index.ts',
+          'packages/core/src/text/markdown-warning.ts',
+          'packages/conformance/src/mermaid-max-contract.ts',
+        ],
+        CONFORMANCE_DIRS,
+        'narrow'
+      )
+    ).toEqual({
+      targets: ['packages/core'],
+      projects: ['workspace'],
+      canWiden: true,
+    });
   });
 
   it('maps tools, e2e helpers, and skips slow conformance/tala and unmapped root files', () => {
@@ -218,22 +253,68 @@ describe('parsing and filtering', () => {
         new Set(['a.ts', 'b.ts'])
       )
     ).toEqual(['b.ts']);
+    expect(
+      mergeHealthFindings(
+        [
+          {
+            path: 'packages/mermaid-base/src/config-snapshot.ts',
+            name: 'get',
+            line: 296,
+            cyclomatic: 12,
+            cognitive: 16,
+            line_count: 43,
+            exceeded: 'cognitive',
+          },
+          {
+            path: 'packages/diagram-zenuml/src/parser/builder.ts',
+            name: 'combinedCognitiveCrap',
+            line: 75,
+            cyclomatic: 5,
+            cognitive: 16,
+            line_count: 18,
+            exceeded: 'cognitive',
+          },
+        ],
+        [findings[1]!]
+      )
+    ).toEqual([
+      findings[1],
+      {
+        path: 'packages/mermaid-base/src/config-snapshot.ts',
+        name: 'get',
+        line: 296,
+        cyclomatic: 12,
+        cognitive: 16,
+        line_count: 43,
+        exceeded: 'cognitive',
+      },
+    ]);
   });
 
-  it('parses dead-code baseline staleness and missing health baseline paths', () => {
+  it('parses dead-code baseline staleness, new issues, and missing health baseline paths', () => {
     expect(
-      parseDeadCodeStaleness(JSON.stringify({ baseline_staleness: { stale_entries: 0 } }), 0)
+      parseDeadCodeStaleness(
+        JSON.stringify({ total_issues: 0, baseline_staleness: { stale_entries: 0 } }),
+        0
+      )
     ).toEqual({
       staleEntries: 0,
+      deadCodeIssues: 0,
     });
     expect(
-      parseDeadCodeStaleness(JSON.stringify({ baseline_staleness: { stale_entries: 3 } }), 1)
+      parseDeadCodeStaleness(
+        JSON.stringify({ total_issues: 2, baseline_staleness: { stale_entries: 3 } }),
+        1
+      )
     ).toEqual({
       staleEntries: 3,
+      deadCodeIssues: 2,
     });
     expect(
-      parseDeadCodeStaleness(JSON.stringify({ baseline_staleness: { stale_entries: 0 } }), 2)
-        .parseError
+      parseDeadCodeStaleness(
+        JSON.stringify({ total_issues: 0, baseline_staleness: { stale_entries: 0 } }),
+        2
+      ).parseError
     ).toContain('code 2');
     expect(parseDeadCodeStaleness('not json', 1).parseError).toBeDefined();
 
@@ -246,12 +327,17 @@ describe('parsing and filtering', () => {
         'packages/core/src/deleted.ts:foo',
         'packages/dev/src/browser/explorer/viewer.ts:bar',
       ],
+      target_keys: [
+        'packages/mermaid/src/registry.ts:high impact',
+        'packages/dev/src/browser/explorer/viewer.ts:complexity',
+      ],
     });
     const existing = new Set(['packages/dev/src/browser/explorer/viewer.ts']);
     expect(findMissingHealthBaselinePaths(healthJson, (p) => existing.has(p))).toEqual({
       missingFiles: [
         'packages/core/src/deleted.ts',
         'packages/dev/src/browser/explorer/tabs/code.ts',
+        'packages/mermaid/src/registry.ts',
       ],
     });
     expect(findMissingHealthBaselinePaths('not json', () => true).parseError).toBeDefined();
@@ -347,6 +433,7 @@ describe('formatAnnotations and formatPrComment', () => {
       baseline: {
         passed: false,
         staleDeadCodeEntries: 2,
+        deadCodeIssues: 1,
         missingHealthFiles: ['packages/dev/src/browser/explorer/tabs/code.ts'],
       },
       crapFindings: [
@@ -391,6 +478,7 @@ describe('formatAnnotations and formatPrComment', () => {
     expect(failMd).toContain('Unused export `foo`');
     expect(failMd).toContain('`a.ts:1-10`<br>`b.ts:5-14`');
     expect(failMd).toContain('Stale dupes baseline');
+    expect(failMd).toContain('Dead-code / architecture issues not in baseline');
     expect(failMd).toContain('Stale dead-code baseline');
     expect(failMd).toContain('packages/dev/src/browser/explorer/tabs/code.ts');
     expect(failMd).toContain('`unescapeStringBody`');
@@ -402,6 +490,7 @@ describe('formatAnnotations and formatPrComment', () => {
 
     expect(formatAnnotations(failReport)).toEqual([
       '::error file=a.ts,line=1::Fallow duplication (10 lines, 75 tokens): a.ts:1-10, b.ts:5-14',
+      '::error file=.fallow-baseline/dead-code.json,line=1::Fallow dead-code/architecture gate failed (1 issue(s) not in baseline)',
       '::error file=.fallow-baseline/dead-code.json,line=1::Fallow stale dead-code baseline (2 entry/entries no longer match)',
       '::error file=.fallow-baseline/health.json,line=1::Fallow stale health baseline: "packages/dev/src/browser/explorer/tabs/code.ts" no longer exists on disk',
       '::error file=packages/diagram-zenuml/src/parser/builder.ts,line=61::Fallow CRAP 56 >= 30 on unescapeStringBody (cyclomatic 7, coverage 0%)',
@@ -418,5 +507,21 @@ describe('formatAnnotations and formatPrComment', () => {
     expect(errorMd).toContain('CRAP coverage error');
     expect(formatPrComment(errorReport, 120)).toContain('_Truncated;');
     expect(formatPrComment(errorReport, Number.POSITIVE_INFINITY)).not.toContain('_Truncated;');
+
+    expect(formatConsoleLine(passReport)).toBe(
+      'fallow-pr: passed in 4.2 s (audit=ok, dupes=ok, baseline=ok, crap=0)\n'
+    );
+    expect(
+      formatConsoleLine({
+        ...passReport,
+        crapNote: 'Scoped coverage exceeded 150 s PR budget; exact CRAP will be checked nightly.',
+      })
+    ).toBe(
+      'fallow-pr: passed in 4.2 s (audit=ok, dupes=ok, baseline=ok, crap=skipped)\nfallow-pr: note: Scoped coverage exceeded 150 s PR budget; exact CRAP will be checked nightly.\n'
+    );
+    expect(formatConsoleLine(failReport)).toBe(
+      'fallow-pr: failed in 12.3 s (audit=fail, dupes=fail, baseline=fail, crap=3)\n'
+    );
+    expect(formatConsoleLine(errorReport)).toContain('crap=error');
   });
 });

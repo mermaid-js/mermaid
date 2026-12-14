@@ -5,6 +5,7 @@ import type { Warning } from '../pipeline/types.ts';
 import { inlineSpans, labelSource } from './index.ts';
 import type { LabelConfig } from './label-source.ts';
 import {
+  HTML_NOT_RENDERED,
   MARKDOWN_NOT_READ,
   markdownOutside,
   readLabel,
@@ -266,6 +267,125 @@ describe('readLabel and warnMarkdownOutside (D800)', () => {
     const { ctx, warnings } = render({}, false);
     warnMarkdownOutside('**b**', {}, ctx);
     expect(warnings).toEqual([MARKDOWN_NOT_READ]);
+  });
+});
+
+describe('readLabel HTML_NOT_RENDERED warning (#1719)', () => {
+  const makeCtx = (
+    config: LabelConfig = {},
+    opts: { boxer?: boolean; format?: 'svg' | 'ascii' } = {}
+  ) => {
+    const warnings: Warning[] = [];
+    const warn = (w: Warning): void => void warnings.push(w);
+    const inline = inlineSpans([], warn, opts.format ?? 'svg', undefined, [], {
+      image: config.imageLabels ? 'strict' : undefined,
+    });
+    if (opts.boxer) inline.boxer = () => undefined;
+    const ctx: MarkdownWarningContext = {
+      config: { ...resolveConfig(CORE_DEFAULTS), ...config },
+      warn,
+      inline,
+    };
+    return { ctx, warnings };
+  };
+
+  it.each([
+    '<span style="color:red">hi</span>',
+    '<div>block</div>',
+    '<p>para</p>',
+    '<h1>Title</h1>',
+    '<hr/>',
+    '<table><tr><td>cell</td></tr></table>',
+    '<ul><li>item</li></ul>',
+    '<font color="red">red</font>',
+    '<script>alert(1)</script>',
+    '<style>.a{}</style>',
+    "<SCRIPT type='text/javascript'>x</SCRIPT>",
+    '<DIV>upper</DIV>',
+    '<img src="https://example.com/a.png" />',
+    '<IMG src="a.png">',
+    '"`<span>in markdown</span>`"',
+    '"`<img src="a.png" />`"',
+  ])('warns HTML_NOT_RENDERED once per render for %s', (label) => {
+    const { ctx, warnings } = makeCtx();
+    readLabel(label, {}, ctx);
+    readLabel(label, {}, ctx);
+    expect(warnings).toEqual([HTML_NOT_RENDERED]);
+    expect(HTML_NOT_RENDERED.code).toBe('HTML_NOT_RENDERED');
+    expect(HTML_NOT_RENDERED.message).toContain('imageLabels: true');
+    expect(HTML_NOT_RENDERED.message).not.toMatch(/@mermaid-js|plugin/);
+  });
+
+  it('silences <img> when imageLabels: true, while still warning on other HTML tags', () => {
+    const imgOnly = makeCtx(IMG_ON);
+    readLabel('<img src="https://example.com/a.png" width="20" />', {}, imgOnly.ctx);
+    expect(imgOnly.warnings).toEqual([]);
+
+    const mixed = makeCtx(IMG_ON);
+    readLabel('<img src="a.png" /><span>caption</span>', {}, mixed.ctx);
+    expect(mixed.warnings).toEqual([HTML_NOT_RENDERED]);
+  });
+
+  it('gives no warning when a whole-label HTML provider is registered or in ASCII mode', () => {
+    const withBoxer = makeCtx({}, { boxer: true });
+    readLabel('<div>hi</div><img src="a.png"/>', {}, withBoxer.ctx);
+    expect(withBoxer.warnings).toEqual([]);
+
+    const ascii = makeCtx({}, { format: 'ascii' });
+    readLabel('<div>hi</div><img src="a.png"/>', {}, ascii.ctx);
+    expect(ascii.warnings).toEqual([]);
+  });
+
+  it.each([
+    '<b>bold</b> <i>italic</i> <u>u</u> <s>s</s> <sub>2</sub> <sup>3</sup>',
+    '<strong>s</strong> <em>e</em> <ins>i</ins> <del>d</del> <strike>k</strike>',
+    'line 1<br>line 2<br/>line 3<br />',
+    '<a href="https://mermaid.js.org">docs</a>',
+    'List<String>',
+    'Map<K, V>',
+    '+List<Style> items',
+    '+run(Map<Script> m) : void',
+    'Set<Object> and Array<Table> and Option<Main>',
+    'List<T> and <foo> stay',
+    'a < b > c',
+    'x < div > y',
+    '<<Main>>',
+    '<<interface>>',
+    'edit <style.css> then reload',
+    'open <script-x> now',
+    'a <scripty> tag </scripty> stays',
+    'Use `<div>` and `<img src="a.png">` here',
+    '$$a<div>b$$',
+  ])('does not false-positive on %s', (label) => {
+    const { ctx, warnings } = makeCtx();
+    readLabel(label, {}, ctx);
+    expect(warnings).toEqual([]);
+  });
+
+  it('does not false-positive on backtick code spans in markdown mode', () => {
+    const { ctx, warnings } = makeCtx();
+    readLabel('Use `<div>` and `<img src="a.png">` here', { markdown: true }, ctx);
+    expect(warnings).toEqual([]);
+  });
+
+  it('ignores HTML tags inside Markdown link titles/destinations while scanning displayed link text', () => {
+    const titleOnly = makeCtx(ON);
+    readLabel("[docs](https://example.com 'the <div> docs')", {}, titleOnly.ctx);
+    expect(titleOnly.warnings).toEqual([]);
+
+    const displayed = makeCtx(ON);
+    readLabel('[<div>docs</div>](https://example.com)', {}, displayed.ctx);
+    expect(displayed.warnings).toEqual([HTML_NOT_RENDERED]);
+  });
+
+  it('warns through ctx.warn when the context has no inline spans', () => {
+    const warnings: Warning[] = [];
+    const ctx: MarkdownWarningContext = {
+      config: resolveConfig(CORE_DEFAULTS),
+      warn: (w) => void warnings.push(w),
+    };
+    readLabel('<span>one</span>', {}, ctx);
+    expect(warnings).toEqual([HTML_NOT_RENDERED]);
   });
 });
 

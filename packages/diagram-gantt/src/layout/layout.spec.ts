@@ -15,7 +15,7 @@ import { ganttLayoutViolations } from './invariants.ts';
 // and DST-free, so each case holds in both gantt zones.
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 const NOW = new Date(2031, 4, 6, 9, 30).getTime();

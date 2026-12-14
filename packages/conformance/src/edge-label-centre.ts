@@ -19,7 +19,7 @@ export function fixture(path: string, config = ''): string {
 
 /** How far the default theme's point head shortens the line (gap and head). */
 export async function pointTrim(): Promise<number> {
-  return markerTrim('arrow_point', arrowheads(createTheme(await loadTheme('default'))));
+  return markerTrim('arrow_point', arrowheads(createTheme(await loadTheme('classic'))));
 }
 
 /**

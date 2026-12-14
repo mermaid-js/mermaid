@@ -14,6 +14,16 @@ export const MARKDOWN_NOT_READ = {
   message: 'Markdown is read only in "`…`" or with markdownAlwaysOn: true.',
 } as const;
 
+/**
+ * The warning a render gives, once, when a label holds an HTML tag core's SVG text does not
+ * render (or `<img>` while `imageLabels` is off) and no whole-label HTML provider is registered.
+ */
+export const HTML_NOT_RENDERED = {
+  code: 'HTML_NOT_RENDERED',
+  message:
+    'HTML in labels is not rendered without an HTML labels extension (for <img>, set imageLabels: true): tags are shown as written.',
+} as const;
+
 // Read on the handler's text, where a written `\n` is already `<br>`. Math and code spans, over
 // any line breaks, are passed over; or a pair of `**`, `__`, `*` or `_` around text in one line
 // (group 1): the opening mark not after a letter, digit or `_`, the closing one not before them
@@ -139,6 +149,78 @@ const hasLink = (raw: string, images: boolean): boolean =>
 const hasMarkdown = (text: string, images: boolean): boolean =>
   hasPair(text) || hasLink(text, images);
 
+// Known HTML elements outside core's SVG subset (`br`, `b`/`strong`, `i`/`em`, `u`/`ins`,
+// `s`/`strike`/`del`, `sub`, `sup`, `a`); `img` is checked separately against `imageLabels`.
+// cspell:disable-next-line
+const HTML_ONLY_TAGS = new Set(
+  'blockquote button code dd div dl dt font form h1 h2 h3 h4 h5 h6 header hr iframe input kbd label li main mark nav ol p pre script section small span style svg table tbody td th thead tr ul'.split(
+    ' '
+  )
+);
+const RE_HTML = /\$\$[\s\S]*?\$\$|`[^`\r\n]*`|(?<!<)<(\/?)([a-z][a-z0-9]*)(?=[\s/>])([^<>]*)>/gi;
+const RE_HTML_MD =
+  /\\[!-/:-@[-`{-~]|\$\$[\s\S]*?\$\$|`[^`\r\n]*`|(?<!<)<(\/?)([a-z][a-z0-9]*)(?=[\s/>])([^<>]*)>/gi;
+
+function linkMetaToken(
+  line: string,
+  i: number,
+  marks: LineMarks
+): readonly [chunk: string, next: number] | undefined {
+  const ch = line[i] as string;
+  if (ch === '\\' && RE_ESCAPABLE.test(line[i + 1] ?? '')) return [line.slice(i, i + 2), i + 2];
+  if (ch === '`') {
+    const end = skipCodeSpan(line, i);
+    return [line.slice(i, end + 1), end + 1];
+  }
+  if (ch === '$') {
+    const end = mathEnd(line, i, ch);
+    return end > 0 ? [line.slice(i, end), end] : undefined;
+  }
+  if (ch === '[') {
+    const found = mdLinkAt(line, i, marks);
+    return found ? [found[0], found[3]] : undefined;
+  }
+  return undefined;
+}
+
+function stripMdLinkMetaLine(line: string): string {
+  if (!line.includes('](')) return line;
+  const marks: LineMarks = {};
+  let out = '';
+  for (let i = 0; i < line.length; ) {
+    const tok = linkMetaToken(line, i, marks);
+    if (tok) {
+      out += tok[0];
+      i = tok[1];
+    } else {
+      out += line[i++];
+    }
+  }
+  return out;
+}
+
+/** Drops Markdown link destinations and titles while keeping displayed link text for HTML checks. */
+const stripMdLinkMeta = (text: string): string =>
+  text.split('\n').map(stripMdLinkMetaLine).join('\n');
+
+/** Whether `text` contains an HTML tag outside core's SVG subset (or `<img>` while `!images`). */
+function hasHtmlOnlyTag(text: string, markdown: boolean, images: boolean): boolean {
+  if (!text.includes('<') || !text.includes('>')) return false;
+  const scan = markdown && text.includes('](') ? stripMdLinkMeta(text) : text;
+  const re = markdown ? RE_HTML_MD : RE_HTML;
+  re.lastIndex = 0;
+  for (let m = re.exec(scan); m; m = re.exec(scan)) {
+    const name = m[2];
+    if (name === undefined) continue;
+    const tag = name.toLowerCase();
+    if (tag === 'img' ? images : !HTML_ONLY_TAGS.has(tag)) continue;
+    // Bare mixed-case `<Style>` / `<Script>` / `<Table>` is a generic type, not HTML (D619, D801).
+    if (!m[1] && m[3] === '' && name !== tag && name !== name.toUpperCase()) continue;
+    return true;
+  }
+  return false;
+}
+
 /**
  * Whether `label`, read by {@link labelSource} with `options` and `config`, is plain and holds
  * emphasis marks, a Markdown link, or (when `config?.imageLabels` is true) a Markdown image:
@@ -160,11 +242,11 @@ export type MarkdownWarningContext = Pick<RenderContext, 'config' | 'warn' | 'in
 /**
  * {@link labelSource} of `label` with `options` and `ctx.config`, giving the render its
  * {@link MARKDOWN_NOT_READ} warning when the label is plain and holds emphasis marks, a Markdown
- * link, or (when `ctx.config.imageLabels` is true) a Markdown image. Call it for every label, in
- * place of `labelSource`. The render gets the warning once however many labels hold markdown: it
- * goes through `ctx.inline.warn`, which the API always sets and which gives a code and message
- * once per render. A context without `inline` (a diagram called without `mermaid`) gets it from
- * every such label.
+ * link, or (when `ctx.config.imageLabels` is true) a Markdown image, and its
+ * {@link HTML_NOT_RENDERED} warning when the label holds an HTML-only tag (or `<img>` while
+ * `imageLabels` is off) in SVG output without a whole-label HTML provider. Call it for every
+ * label, in place of `labelSource`. Both warnings deduplicate once per render through
+ * `ctx.inline.warn`, which the API always sets.
  */
 export function readLabel(
   label: string,
@@ -172,8 +254,16 @@ export function readLabel(
   ctx: MarkdownWarningContext
 ): LabelSource {
   const source = labelSource(label, options, ctx.config);
-  if (source.markup === 'plain' && hasMarkdown(source.text, ctx.config.imageLabels === true))
-    (ctx.inline?.warn ?? ctx.warn)(MARKDOWN_NOT_READ);
+  const images = ctx.config.imageLabels === true;
+  const warn = ctx.inline?.warn ?? ctx.warn;
+  if (source.markup === 'plain' && hasMarkdown(source.text, images)) warn(MARKDOWN_NOT_READ);
+  if (
+    !ctx.inline?.boxer &&
+    !ctx.inline?.link?.ascii &&
+    hasHtmlOnlyTag(source.text, source.markup === 'markdown', images)
+  ) {
+    warn(HTML_NOT_RENDERED);
+  }
   return source;
 }
 

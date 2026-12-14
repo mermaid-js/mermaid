@@ -49,16 +49,14 @@
   assignee, a word wider than its wrap is split between characters, so no text crosses its
   column's or card's right edge. v12 let it overflow, and so did v13 until now; the text output
   already split it.
-- **Markdown only in markdown strings** (D712, #1368, #1407). v12 read every label as Markdown,
-  so `**bold**` and `*italic*` drew bold and italic without backticks. Now only a quoted
-  markdown string (`` ["`**bold** card`"] ``, `` assigned: '"`**md**`"' ``) is read as Markdown;
-  in any other label `**bold**` and bare backticks (`` [`**bold** card`] ``) are drawn as
-  written, and the render gives one `MARKDOWN_NOT_READ` warning. A written `\n` breaks the line
-  in every label. Wrap the label in `` "`…`" ``, or set `markdownAlwaysOn: true` (global or
-  `kanban.markdownAlwaysOn`), which draws every column, card, ticket and assignee as Markdown, to
-  keep the old look. Inline code and list syntax (``Use `npm ci` first``, `- not a list`,
-  `1. step`) are drawn as written, as v12 drew them; earlier v13 builds drew them as code and
-  list items.
+- **`kanban.markdownAlwaysOn` defaults to `true`** (D712, D927, #1368, #1407). Matching v12 where
+  every kanban label read Markdown without backticks, column titles, card titles, tickets and
+  assignees are read as Markdown by default with no warning: `**bold**` and `*italic*` format,
+  inline code renders as monospace code, and a leading `- ` starts a bullet list item. A written
+  `\n` breaks the line in every label. Set `markdownAlwaysOn: false` (global or
+  `kanban.markdownAlwaysOn`) to require quoted markdown strings (`` ["`**bold** card`"] ``,
+  `` assigned: '"`**md**`"' ``) and keep plain `**bold**`, bare backticks, inline code and list
+  markers as written (with one `MARKDOWN_NOT_READ` warning on plain emphasis).
 - **Card and column icons** (D816, amends D376): `::icon(…)` and `@{ icon }` on cards and columns
   are now drawn as a one-line-high square glyph before the title when `@mermaid-js/plugin-icons`
   and the named icon pack are registered, using mindmap's `pack:name` and `<pack> <pack>-<name>`
@@ -93,14 +91,14 @@
   v12 drew every title in `textColor`. Darkening by 10 leaves the bright columns of
   `redux-dark-color` bright, so all its titles are black, where v12 drew `#cccccc` on its
   lightened columns at 1.13 to 1.34:1. The other titles that change: the light grey column of `redux-dark` and
-  `neo-dark` (black), four columns of `dark` (two black, two white) and the two mid-grey columns
+  `neo-dark` (black), four columns of `classic-dark` (two black, two white) and the two mid-grey columns
   of `neutral` (white). `themeVariables.kanbanColumnLabel<n>` sets the ink of one `cScale` slot. A host page's
   `--mermaid-textColor` recolours card text but no longer the column titles: the inks a title
   chooses between are fixed when the diagram is rendered. The choice still follows the fill, so a
   host that sets `--mermaid-kanbanColumn<n>` can move that title to another of them. Set
   `--mermaid-kanbanColumnLabel<n>` for a title.
-- **`theme: dark` with `themeVariables.darkMode: true`** (D741): the columns lighten, as under
-  `theme: dark` alone, where v12 darkened them. The dark theme's columns follow v12's `dark`,
+- **`theme: classic-dark` with `themeVariables.darkMode: true`** (D741): the columns lighten, as
+  under `theme: classic-dark` alone, where v12 darkened them. That theme's columns follow v12's `dark`,
   which never set `darkMode`; an author's `darkMode` darkens only a light theme.
 - **Config** (D378). The `kanban` section is honoured with v12's defaults: `sectionWidth` (200),
   `padding` (8), `ticketBaseUrl` (empty, so no links) and `useMaxWidth` (true); `kanban.theme`

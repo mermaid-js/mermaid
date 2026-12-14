@@ -149,6 +149,7 @@ function sidebarAll() {
       items: [
         { text: 'About Mermaid', link: '/intro/' },
         { text: 'Getting Started', link: '/intro/getting-started' },
+        { text: 'Installation & Packages', link: '/intro/installation' },
         { text: 'Try the v13 Alpha', link: '/intro/v13-alpha' },
         { text: 'Syntax and Configuration', link: '/intro/syntax-reference' },
         { text: 'Common Label Handling', link: '/intro/common-label-handling' },

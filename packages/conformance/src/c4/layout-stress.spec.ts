@@ -117,7 +117,7 @@ const SHAPES: [string, (n: number) => string, number, boolean][] = [
 
 let theme: Theme;
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'));
+  theme = createTheme(await loadTheme('classic'));
 });
 
 describe('stress: the C4 layout is linear in diagram size past the router budget', () => {

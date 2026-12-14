@@ -26,17 +26,17 @@ function spans(src: string, node: YamlNode | undefined, path = '$'): Record<stri
 
 describe('parseYaml tree mode: ranges', () => {
   it('gives every key and value of nested block maps a range', () => {
-    const src = 'title: Hello\nconfig:\n  theme: dark\n  flowchart:\n    curve: linear\n';
+    const src = 'title: Hello\nconfig:\n  theme: classic-dark\n  flowchart:\n    curve: linear\n';
     const r = parseYaml(src, { tree: true });
     expect(r.diagnostics).toEqual([]);
     expect(spans(src, r.root ?? undefined)).toEqual({
-      $: 'title: Hello\nconfig:\n  theme: dark\n  flowchart:\n    curve: linear',
+      $: 'title: Hello\nconfig:\n  theme: classic-dark\n  flowchart:\n    curve: linear',
       '$.title#key': 'title',
       '$.title': 'Hello',
       '$.config#key': 'config',
-      '$.config': 'theme: dark\n  flowchart:\n    curve: linear',
+      '$.config': 'theme: classic-dark\n  flowchart:\n    curve: linear',
       '$.config.theme#key': 'theme',
-      '$.config.theme': 'dark',
+      '$.config.theme': 'classic-dark',
       '$.config.flowchart#key': 'flowchart',
       '$.config.flowchart': 'curve: linear',
       '$.config.flowchart.curve#key': 'curve',
@@ -112,7 +112,7 @@ describe('parseYaml tree mode: ranges', () => {
   });
 
   it('reads the same value as the default mode', () => {
-    const src = 'title: T\nconfig:\n  theme: dark\n  list: [1, {a: b}]\n';
+    const src = 'title: T\nconfig:\n  theme: classic-dark\n  list: [1, {a: b}]\n';
     const r = parseYaml(src, { tree: true });
     expect(r.value).toEqual(parseYaml(src).value);
   });
@@ -133,7 +133,7 @@ describe('parseYaml tree mode: recovery', () => {
       'title: ok',
       'bad: *alias',
       'config:',
-      '  theme: dark',
+      '  theme: classic-dark',
       '  nope',
       '  look: handDrawn',
       '  flowchart: { curve: [linear }',
@@ -152,14 +152,14 @@ describe('parseYaml tree mode: recovery', () => {
     expect(r.diagnostics.every((d) => d.severity === 'error')).toBe(true);
     expect(r.value).toEqual({
       title: 'ok',
-      config: { theme: 'dark', look: 'handDrawn', layout: 'elk' },
+      config: { theme: 'classic-dark', look: 'handDrawn', layout: 'elk' },
       displayMode: 'compact',
     });
     const s = spans(src, r.root ?? undefined);
     expect(s).toMatchObject({
       '$.title': 'ok',
       '$.bad#key': 'bad',
-      '$.config.theme': 'dark',
+      '$.config.theme': 'classic-dark',
       '$.config.look': 'handDrawn',
       '$.config.flowchart#key': 'flowchart',
       '$.config.layout': 'elk',
@@ -320,23 +320,23 @@ describe('parseYaml tree mode: root flow documents (#169)', () => {
       '{',
       '  title: T,',
       '  bad: *x,',
-      '  config: { theme: dark, look: @y, layout: elk },',
+      '  config: { theme: classic-dark, look: @y, layout: elk },',
       '  list: [1, &a, 3],',
       '  displayMode: compact',
       '}',
     ].join('\n');
     const r = parseYaml(src, { tree: true });
-    expect(where(src, r)).toEqual(['3:8 YAML_SYNTAX', '4:32 YAML_SYNTAX', '5:13 YAML_SYNTAX']);
+    expect(where(src, r)).toEqual(['3:8 YAML_SYNTAX', '4:40 YAML_SYNTAX', '5:13 YAML_SYNTAX']);
     expect(r.value).toEqual({
       title: 'T',
-      config: { theme: 'dark', layout: 'elk' },
+      config: { theme: 'classic-dark', layout: 'elk' },
       list: [1, 3],
       displayMode: 'compact',
     });
     expect(spans(src, r.root ?? undefined)).toMatchObject({
       $: src,
       '$.bad#key': 'bad',
-      '$.config': '{ theme: dark, look: @y, layout: elk }',
+      '$.config': '{ theme: classic-dark, look: @y, layout: elk }',
       '$.config.look#key': 'look',
       '$.config.layout': 'elk',
       '$.list': '[1, &a, 3]',
@@ -353,23 +353,23 @@ describe('parseYaml tree mode: root flow documents (#169)', () => {
   });
 
   it('recovers in a root flow mapping after a document-start marker (D894)', () => {
-    const src = '--- \n{ title: T,\n  config: { theme: dark }\n';
+    const src = '--- \n{ title: T,\n  config: { theme: classic-dark }\n';
     const r = parseYaml(src, { tree: true });
     expect(where(src, r)).toEqual(['2:1 YAML_SYNTAX']);
-    expect(r.value).toEqual({ title: 'T', config: { theme: 'dark' } });
+    expect(r.value).toEqual({ title: 'T', config: { theme: 'classic-dark' } });
     // An indented `---` is text, not a marker.
     expect(parseYaml(' ---\n{a: 1}', { tree: true }).value).not.toEqual({ a: 1 });
   });
 
   it('ends an unclosed root flow collection at the end of the text, with one error', () => {
-    const src = '{ title: T,\n  config: { theme: dark }\n';
+    const src = '{ title: T,\n  config: { theme: classic-dark }\n';
     const r = parseYaml(src, { tree: true });
     expect(where(src, r)).toEqual(['1:1 YAML_SYNTAX']);
-    expect(r.value).toEqual({ title: 'T', config: { theme: 'dark' } });
+    expect(r.value).toEqual({ title: 'T', config: { theme: 'classic-dark' } });
     expect(spans(src, r.root ?? undefined)).toMatchObject({
-      $: '{ title: T,\n  config: { theme: dark }',
+      $: '{ title: T,\n  config: { theme: classic-dark }',
       '$.title': 'T',
-      '$.config.theme': 'dark',
+      '$.config.theme': 'classic-dark',
     });
     const typing = '{ title: T, config: { th';
     const t = parseYaml(typing, { tree: true });

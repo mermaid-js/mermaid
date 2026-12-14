@@ -22,7 +22,7 @@ async function lay(
   config: Record<string, unknown> = {},
   warn?: ClassLayoutContext['warn']
 ): Promise<ClassLayout> {
-  theme ??= createTheme(await loadTheme('default'), { diagram: diagramTheme });
+  theme ??= createTheme(await loadTheme('classic'), { diagram: diagramTheme });
   const parse = parseClass(src);
   expect(parse.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   const ctx: ClassLayoutContext = {

@@ -34,6 +34,7 @@ import {
 import {
   applyClassFont,
   blockOf,
+  isBoxRun,
   parseClassFont,
   placed,
   placedBlock,
@@ -50,6 +51,7 @@ import { tileTreemap, type Tile } from './tiles.ts';
 import type {
   Rect,
   TreemapLayout,
+  TreemapStrokes,
   TreemapLeafLayout,
   TreemapSectionLayout,
   TreemapText,
@@ -117,17 +119,18 @@ function computeBounds(
     readonly height: number;
     readonly band: number;
     readonly pad: number;
+    readonly strokes: TreemapStrokes;
   }
 ): Rect {
   const box = new Box();
   for (const s of sections) {
-    box.add(growRect(s.box, M.sectionStroke / 2));
+    box.add(growRect(s.box, canvas.strokes.section / 2));
     box.add(s.header);
     if (s.label) box.add(s.label.box);
     if (s.valueText) box.add(s.valueText.box);
   }
   for (const l of leaves) {
-    box.add(growRect(l.box, M.leafStroke / 2));
+    box.add(growRect(l.box, canvas.strokes.leaf / 2));
     if (l.label) box.add(l.label.box);
     if (l.valueText) box.add(l.valueText.box);
   }
@@ -190,11 +193,16 @@ export function layoutTreemap(model: TreemapModel, ctx: TreemapLayoutContext): T
     if (t.node) leaves.push(leafOf(t, index, frame, fit, fills, labels));
   });
   const title = head.text && titleOf(head.text, head.block, width, frame);
+  const strokes = {
+    section: ctx.theme.number('treemapSectionStrokeWidth'),
+    leaf: ctx.theme.number('treemapLeafStrokeWidth'),
+  };
   const bounds = computeBounds(sections, leaves, title, {
     width,
     height,
     band,
     pad: config.diagramPadding,
+    strokes,
   });
 
   return {
@@ -206,6 +214,7 @@ export function layoutTreemap(model: TreemapModel, ctx: TreemapLayoutContext): T
     sections,
     leaves,
     ...(title ? { title } : {}),
+    strokes,
     bounds,
   };
 }
@@ -620,9 +629,9 @@ function largestFit(
   return lo;
 }
 
-/** Whether a laid-out label holds an inline box. */
-const hasBox = (label: MeasuredLabel): boolean =>
-  label.lines.some((line) => line.some((run) => run.kind === 'box'));
+/** Whether a laid-out label holds an inline box whose provider does not guarantee monotone sizing. */
+const hasNonMonotoneBox = (label: MeasuredLabel): boolean =>
+  label.lines.some((line) => line.some((run) => isBoxRun(run) && !run.monotone));
 
 /** Multi-line or styled leaf label fitting (markdown, HTML tags, inline boxes). */
 function fitBlockLeaf(
@@ -631,13 +640,13 @@ function fitBlockLeaf(
 ): Pick<TreemapLeafLayout, 'label' | 'valueText'> {
   const { box, frame, fit, fontAt, availableWidth, availableHeight } = ctx;
   const blocks = new Map<number, MeasuredLabel>();
-  // Set once a block laid out here holds an inline box (an icon, math, an HTML label).
-  const seen = { box: false };
+  // Set once a block laid out here holds a box whose provider did not declare `monotone: true`.
+  const seen = { nonMonotone: false };
   const block = (s: number): MeasuredLabel => {
     let b = blocks.get(s);
     if (b === undefined) {
       blocks.set(s, (b = blockOf(read, fontAt(s), frame.measurer)));
-      seen.box ||= hasBox(b);
+      seen.nonMonotone ||= hasNonMonotoneBox(b);
     }
     return b;
   };
@@ -664,12 +673,12 @@ function fitBlockLeaf(
       monotone
     );
   };
-  // Under a monotone measurer a block of text is no wider and no taller at a smaller size, so a
-  // search finds the size the steps find. A box's size is its provider's, which promises
-  // nothing: a block that holds one, at any size the search asked, is stepped.
-  const search = isMonotoneMeasurer(frame.measurer) && !hasBox(block(ctx.startSize));
+  // Under a monotone measurer a block of text (or monotone boxes such as unwrapped HTML labels)
+  // is no wider and no taller at a smaller size, so a search finds the size the steps find. Any
+  // box that does not declare `monotone: true` falls back to stepping 1 px at a time.
+  const search = isMonotoneMeasurer(frame.measurer) && !hasNonMonotoneBox(block(ctx.startSize));
   let size = sizeBy(search);
-  if (search && seen.box) size = sizeBy(false);
+  if (search && seen.nonMonotone) size = sizeBy(false);
   if (size < min) return {};
   const centre = leafCentre(box);
   const b = block(size);

@@ -38,6 +38,7 @@ export interface RootContext {
       | undefined;
   };
   readonly idPrefix?: string | undefined;
+  readonly rootId?: string | undefined;
   readonly version?: string | undefined;
 }
 
@@ -94,6 +95,7 @@ export function openSvgRoot(w: SvgWriter, ctx: RootContext, o: RootOptions): voi
   const space = o.name.indexOf(' ');
   w.open('svg', {
     xmlns: 'http://www.w3.org/2000/svg',
+    id: ctx.rootId,
     class: `mermaid mermaid-${o.name}`,
     viewBox,
     width: maxWidth ? '100%' : width,

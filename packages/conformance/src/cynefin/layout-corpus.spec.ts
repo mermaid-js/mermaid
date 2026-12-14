@@ -36,7 +36,7 @@ const OPTION_SETS: readonly unknown[] = [
 let spec: ThemeSpec;
 const corpus: CorpusItem[] = [];
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
   for await (const item of corpusFromDir(join(REPO_ROOT, 'e2e/diagrams/cynefin'), 'e2e'))
     corpus.push(item);
 });

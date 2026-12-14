@@ -83,6 +83,8 @@ interface Paints {
   readonly arrow: Color;
   /** The theme's drop shadow on outlines; none for a theme whose value is `none`. */
   readonly shadow: ReturnType<ThemeOf['filter']> | undefined;
+  /** How far the choice diamond's tips are rounded off (`stateChoiceRadius`, D909). */
+  readonly choiceRadius: number;
   readonly composite?: {
     readonly title: Color;
     readonly body: Color;
@@ -94,7 +96,12 @@ interface Paints {
   /** Folded blocks (#670): the icon's filled nodes and the type's muted grey. */
   readonly folded?: { readonly ink: Color; readonly muted: Color };
   /** Open embedded blocks (ADR-15): the opaque canvas panel fill (`embedBkg`) and host radius. */
-  readonly embed?: { readonly panel: Color; readonly radius: number };
+  readonly embed?: {
+    readonly panel: Color;
+    readonly radius: number;
+    /** The frame's fill where the theme sets one (`stateEmbedFrameBkg`, D909); else the state's. */
+    readonly frame?: Color;
+  };
   readonly edgeLabel?: { fill: Color; text: Color };
   /** The palette slot of each composite and region; empty when the theme has no palette. */
   readonly slots: ReadonlyMap<string, PaletteTint>;
@@ -114,7 +121,8 @@ function isStyled(st: StateNode, declares: ReadonlySet<string>, s: StatePrepared
 
 /**
  * Per-composite palette colour (v12 `colorSlotFor`, `state/styles.js` `genColor`). On only when
- * the theme carries a non-empty `borderColorArray`, never by theme name (D152). Each composite
+ * the theme carries a non-empty `borderColorArray`, never by theme name (D152), and not where
+ * the theme turns it off (`stateCompositePalette`, D909): composites then take the box colours. Each composite
  * takes the next slot in declaration order; a styled one (`class`, `:::`, `style`) spends its
  * slot but is not painted; its regions share its slot. The fill comes from `bkgColorArray`
  * only when that is not empty, so `redux-dark-color` colours borders only.
@@ -125,6 +133,7 @@ function compositeSlots(
   s: StatePrepared
 ): Map<string, PaletteTint> {
   const slots = new Map<string, PaletteTint>();
+  if (theme.value('stateCompositePalette') === 'false') return slots;
   const slotOf = paletteSlots(theme);
   const declares = new Set(model.classes.filter((c) => c.styles.length > 0).map((c) => c.id));
   let next = 0;
@@ -156,6 +165,7 @@ function paints(theme: ThemeOf, model: StateModel, s: StatePrepared): Paints {
     lineOutline: theme.outline('lineColor'),
     arrow: theme.color('arrowheadColor'),
     shadow: theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow'),
+    choiceRadius: theme.number('stateChoiceRadius'),
   };
   // v12's composite variables (D120, D126, #193, #197): the title band, a top-level
   // composite's body and a nested composite's body.
@@ -184,7 +194,14 @@ function paints(theme: ThemeOf, model: StateModel, s: StatePrepared): Paints {
     ? { ink: theme.color('nodeBorder'), muted: theme.color('mutedBorder') }
     : undefined;
   const embed = s.nodes.some((v) => v.block === 'embed')
-    ? { panel: theme.color('embedBkg'), radius: theme.number('radius') }
+    ? {
+        panel: theme.color('embedBkg'),
+        radius: theme.number('radius'),
+        frame:
+          theme.value('stateEmbedFrameBkg') === 'currentColor'
+            ? undefined
+            : theme.color('stateEmbedFrameBkg'),
+      }
     : undefined;
   return {
     ...node,
@@ -519,10 +536,10 @@ function drawNode(scene: Scene, view: StateNodeView, link: StateLink | undefined
         title: view.style.text,
       });
     } else {
-      const { panel, radius } = paint.embed!;
+      const { panel, radius, frame: frameFill } = paint.embed!;
       const frame: Attrs = {
         rx: radius > 0 ? radius : undefined,
-        fill: paint.fill,
+        fill: frameFill ?? paint.fill,
         stroke: paint.border,
         'stroke-width': paint.strokeWidth,
         filter: paint.shadow,
@@ -561,6 +578,7 @@ function drawState({ w, sm, ctx, paint }: Scene, view: StateNodeView): void {
       stroke: shape.stroke === paint.border ? paint.plainBorder : shape.stroke,
       'stroke-width': shape['stroke-width'],
     },
+    choiceRadius: paint.choiceRadius,
   };
   drawShape(w, view, shapePaint);
   const fill = view.style.shape.fill;
