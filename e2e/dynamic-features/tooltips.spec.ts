@@ -202,6 +202,13 @@ async function observeOn(browser: Browser, path: string, c: TooltipCase) {
 /** The fields compared between v12 and v13: everything but v13's warnings. */
 const compared = ({ warnings: _warnings, ...rest }: TooltipObservation) => rest;
 
+/**
+ * Each slice's scale at rest, under the mouse and after. An intended difference in opacity
+ * (D909) leaves this to compare, so a case marked intended still fails when the hover breaks.
+ */
+const scales = (o: TooltipObservation) =>
+  o.slices.map((s) => [s.rest[0], s.hovered[0], s.after[0]]);
+
 test.describe('Tooltips and hover in v12 and v13 (mermaid-v13#1636, section 3)', () => {
   test.beforeAll(writeMeta);
 
@@ -210,7 +217,8 @@ test.describe('Tooltips and hover in v12 and v13 (mermaid-v13#1636, section 3)',
       const v12 = await observeOn(browser, '/v12.html', c);
       const v13 = await observeOn(browser, '/v13.html', c);
       const same = isDeepStrictEqual(compared(v12.seen), compared(v13.seen));
-      const verdict = same ? 'same' : c.intended ? 'intended' : 'differs';
+      const sameScale = isDeepStrictEqual(scales(v12.seen), scales(v13.seen));
+      const verdict = same ? 'same' : c.intended && sameScale ? 'intended' : 'differs';
       const dir = join(REPORT, 'data', info.project.name);
       mkdirSync(dir, { recursive: true });
       writeFileSync(
@@ -234,6 +242,14 @@ test.describe('Tooltips and hover in v12 and v13 (mermaid-v13#1636, section 3)',
           .toBeGreaterThan(0);
       if (!c.intended)
         expect.soft(compared(v13.seen), 'v13 shows what v12 shows').toEqual(compared(v12.seen));
+      if (c.kind === 'slices') {
+        expect
+          .soft(v12.seen.slices.length, 'v12 drew slices: otherwise the case tests none')
+          .toBeGreaterThan(0);
+        expect
+          .soft(scales(v13.seen), 'v13 scales each slice as v12 does')
+          .toEqual(scales(v12.seen));
+      }
     });
   }
 });

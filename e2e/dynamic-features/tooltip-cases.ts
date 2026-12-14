@@ -206,5 +206,12 @@ export const TOOLTIP_CASES: readonly TooltipCase[] = [
       '  "Cats": 40',
     ].join('\n'),
     kind: 'slices',
+    intended: {
+      reason:
+        "v13's default theme draws pie slices with no opacity (`pieOpacity: 1`), so hovering, " +
+        "which makes a slice opaque, changes only its scale. v12's look, slices at 0.7, is the " +
+        '`classic` theme. The scale must still match v12: the spec checks it on its own.',
+      ref: 'D909',
+    },
   },
 ];
