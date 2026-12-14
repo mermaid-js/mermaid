@@ -241,7 +241,8 @@ jobs:
     #    D664's introduced-clone gap).
     # 3. Bounded, package-scoped Vitest coverage + `fallow health --baseline .fallow-baseline/health.json`
     #    for exact CRAP on changed files that have functions with cyclomatic >= 5.
-    # On same-repo PRs, failures also post/update a single sticky PR comment (`<!-- fallow-pr-audit -->`).
+    # On same-repo PRs, failures also post/update a single sticky PR comment (`<!-- fallow-pr-audit -->`);
+    # fork PRs upload `fallow-pr-summary` so `fork-pr-comments.yml` (`workflow_run`) posts/updates it.
     name: Structural audit
     needs: changes
     if: ${{ needs.changes.outputs.scope == 'code' }}
@@ -297,6 +298,16 @@ jobs:
             } else if (existing) {
               await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
             }
+      - name: Upload fallow summary for fork PR comment
+        if: >-
+          ${{ !cancelled() && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name != github.repository }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fallow-pr-summary
+          path: fallow-pr-summary.md
+          retention-days: 3
+          if-no-files-found: ignore
 
   checks:
     # The one check to require on the branch: green only when the scope was decided and lint,
@@ -417,7 +428,7 @@ jobs:
     # Speed over the corpus (R-PERF-3) and stage timings run in the nightly bench
     # (bench-nightly.yml). On a PR from this repository the result is posted as a
     # PR comment, updated in place on every run; fork PRs run with a read-only token, so
-    # `bench-pr-comment.yml` (`workflow_run`) posts the uploaded `bench-report` artifact.
+    # `fork-pr-comments.yml` (`workflow_run`) posts the uploaded `bench-report` artifact.
     name: Bench gates
     needs: changes
     if: ${{ needs.changes.outputs.scope == 'code' }}

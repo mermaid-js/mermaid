@@ -346,17 +346,17 @@ describe('workflow branches (R-REL-1)', () => {
     }
   });
 
-  it('posts bench reports on fork PRs via workflow_run without checking out PR code', () => {
-    const benchComment = wf('bench-pr-comment.yml') as {
+  it('posts bench and structural audit comments on fork PRs via workflow_run without checking out PR code', () => {
+    const forkComments = wf('fork-pr-comments.yml') as {
       on: { workflow_run?: { workflows?: string[]; types?: string[] } };
       permissions?: Record<string, string>;
       jobs: Record<string, Job>;
     };
-    expect(benchComment.on.workflow_run?.workflows).toEqual(['CI']);
-    expect(benchComment.on.workflow_run?.types).toEqual(['completed']);
-    expect(benchComment.permissions).toEqual({});
+    expect(forkComments.on.workflow_run?.workflows).toEqual(['CI']);
+    expect(forkComments.on.workflow_run?.types).toEqual(['completed']);
+    expect(forkComments.permissions).toEqual({});
 
-    const job = benchComment.jobs.comment!;
+    const job = forkComments.jobs.comment!;
     expect(job.if).toContain("github.event.workflow_run.event == 'pull_request'");
     expect(job.if).toContain(
       'github.event.workflow_run.head_repository.full_name != github.repository'
@@ -371,8 +371,22 @@ describe('workflow branches (R-REL-1)', () => {
       }
     }
 
-    const download = job.steps.find((s) => (s.uses ?? '').startsWith('actions/download-artifact@'));
-    expect(download?.with?.name).toBe('bench-report');
-    expect(download?.with?.['run-id']).toBe('${{ github.event.workflow_run.id }}');
+    const downloads = job.steps.filter((s) =>
+      (s.uses ?? '').startsWith('actions/download-artifact@')
+    );
+    expect(downloads.map((s) => s.with?.name)).toEqual(['bench-report', 'fallow-pr-summary']);
+    for (const step of downloads) {
+      expect(step.with?.['run-id']).toBe('${{ github.event.workflow_run.id }}');
+    }
+
+    const structureUpload = wf('ci.yml').jobs.structure!.steps.find(
+      (s) =>
+        (s.uses ?? '').startsWith('actions/upload-artifact@') &&
+        s.with?.name === 'fallow-pr-summary'
+    );
+    expect(structureUpload?.if).toContain(
+      'github.event.pull_request.head.repo.full_name != github.repository'
+    );
+    expect(structureUpload?.with?.path).toBe('fallow-pr-summary.md');
   });
 });

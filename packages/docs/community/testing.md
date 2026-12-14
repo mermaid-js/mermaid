@@ -188,7 +188,7 @@ Mermaid has limits on how much code a page loads and on how long a render takes.
 
 **Speed.** On a pull request, the bench job counts the CPU instructions that a set of renders takes in Node, with your change and without it. Instruction counts vary far less between runs than times do on a shared CI machine. The job also loads the current code and Mermaid 12 in a browser and renders a few diagrams with each. The full timing comparison against Mermaid 12 over the whole bench corpus runs every night. The job also renders every diagram of the bench corpus once and fails if one of them no longer renders.
 
-The result is posted as a comment on the pull request and updated on each run. On a pull request from a fork, a follow-up `workflow_run` workflow (`Bench PR comment`) posts the comment from the uploaded `bench-report` artifact once `CI` finishes.
+The result is posted as a comment on the pull request and updated on each run. On a pull request from a fork, a follow-up `workflow_run` workflow (`Fork PR comments`) posts the bench and structural-audit comments from the uploaded artifacts once `CI` finishes.
 
 To check the size locally:
 
