@@ -29,7 +29,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `stateDiagram` | `@mermaid-js/diagram-state` | yes | no |
 | `journey` | `@mermaid-js/diagram-journey` | yes | no |
 | `quadrantChart` | `@mermaid-js/diagram-quadrant` | yes | no |
-| `sankey` | `@mermaid-js/diagram-sankey` | yes | no |
+| `sankey` | `@mermaid-js/diagram-sankey` | yes | yes |
 | `packet` | `@mermaid-js/diagram-packet` | yes | yes |
 | `xychart` | `@mermaid-js/diagram-xychart` | yes | no |
 | `block` | `@mermaid-js/diagram-block` | yes | yes |
