@@ -131,7 +131,6 @@ export function postProcessSwimlaneLayout(layout: LayoutData, direction?: string
     separateSharedRenderedTerminalLanes(edges, nodeByIdMap);
     reassignCrossingExternalRailChannels(edges, nodeByIdMap);
     shortcutRedundantOrthogonalJogs(edges, nodeByIdMap);
-    collapseRouteSpikes(edges);
     anchorLabelsToPolyline(edges, nodeByIdMap);
     prepareEdgeEndpointsForRenderer(edges, nodeByIdMap);
     liftObstacleHuggingSameSideRails(edges, nodeByIdMap);
@@ -164,6 +163,11 @@ export function postProcessSwimlaneLayout(layout: LayoutData, direction?: string
   // corner, or leave a terminal leg off its node's port: beside a diamond's vertex, or against a
   // rectangle's corner. Straighten the edge, or move the leg onto the port, where that is clear.
   alignTerminalLegsAndRefresh(edges, nodeByIdMap);
+
+  // Only now: a spike left between the cleanup rounds shows the next round a crossing to move the
+  // edge away from, and cutting it early leaves that edge running through a node.
+  collapseRouteSpikes(edges);
+  anchorLabelsToPolyline(edges, nodeByIdMap);
 
   // Swimlane title bands are visual headers, not routing obstacles. After all
   // edge geometry is final, move the aligned title bands out of any clear rail
