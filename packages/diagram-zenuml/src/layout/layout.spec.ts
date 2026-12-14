@@ -428,6 +428,17 @@ A->B: hi`,
     ]);
   });
 
+  it('puts an empty catch separator at the fragment start and keeps later calls', async () => {
+    const source = 'zenuml\ntry {} catch\nB.go()\n}';
+    const { layout, violations } = await runLayout(source);
+    expect(violations).toEqual([]);
+    expect(layout.fragments[0]?.sections[0]).toMatchObject({
+      kind: 'catch',
+      y: layout.fragments[0]?.rect.y,
+    });
+    expect(layout.messages.map(({ label }) => label)).toEqual(['go()']);
+  });
+
   it('uses the Core icon band across the built-in light themes', async () => {
     const src = `zenuml
       @Actor User

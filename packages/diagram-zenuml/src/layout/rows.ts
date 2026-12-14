@@ -70,7 +70,6 @@ interface OpenFrame {
   minX: number;
   maxX: number;
   hasContent: boolean;
-  selfCallRight: number;
 }
 
 export interface RowLayoutResult {
@@ -590,11 +589,6 @@ class RowWalker {
       sequenceNumber
     );
     const labelRight = labelX + labelBox.width / 2;
-    if (coreTop !== undefined) {
-      for (const frame of this.openFrames) {
-        frame.selfCallRight = Math.max(frame.selfCallRight, right, labelRight + 10);
-      }
-    }
     this.expandFrames(startX, Math.max(right, labelRight));
     this.y = bottom + this.m.selfLoopAfterGap;
     return msg;
@@ -910,7 +904,8 @@ class RowWalker {
 
   private placeFragmentDivider(
     sec: ZenumlFragment['sections'][number],
-    kind: ZenumlFragment['fragment']
+    kind: ZenumlFragment['fragment'],
+    previousY: number
   ): FragmentSectionLayout {
     if (!this.m.cells) this.y += CORE_FRAGMENT_SECTION_SEPARATOR;
     const first = sec.statements[0];
@@ -920,7 +915,9 @@ class RowWalker {
         row.top -
         (kind === 'try' ? CORE_TRY_SECTION_LABEL : CORE_FRAGMENT_GUARD) -
         17
-      : snap(this.y, this.m.cells);
+      : this.m.cells
+        ? snap(this.y, true)
+        : previousY;
     const secText = formatGuardLabel(sec.kind, sec.label, false);
     const secBox = secText
       ? measureText(secText, this.fonts.small, this.ctx, Infinity, undefined, false)
@@ -949,12 +946,14 @@ class RowWalker {
     };
   }
 
-  private walkFragmentSections(stmt: ZenumlFragment): FragmentSectionLayout[] {
+  private walkFragmentSections(stmt: ZenumlFragment, topY: number): FragmentSectionLayout[] {
     const sections: FragmentSectionLayout[] = [];
     let offset = 0;
     for (let i = 0; i < stmt.sections.length; i++) {
       const sec = stmt.sections[i]!;
-      if (i > 0) sections.push(this.placeFragmentDivider(sec, stmt.fragment));
+      if (i > 0) {
+        sections.push(this.placeFragmentDivider(sec, stmt.fragment, sections.at(-1)?.y ?? topY));
+      }
       if (!this.m.cells && sec.statements.length > 0) this.y += CORE_STATEMENT_MARGIN;
       this.walk(sec.statements, offset, !this.m.cells && stmt.fragment === 'par');
       offset += sec.statements.length;
@@ -1036,7 +1035,6 @@ class RowWalker {
       depth,
       minX: Infinity,
       maxX: -Infinity,
-      selfCallRight: -Infinity,
       hasContent: false,
     };
     this.openFrames.push(frame);
@@ -1047,7 +1045,7 @@ class RowWalker {
       (this.m.cells
         ? headerH + this.m.fragmentPadTop
         : CORE_FRAGMENT_HEADER + commentHeight + (primaryGuard ? CORE_FRAGMENT_GUARD : 0));
-    const sections = this.walkFragmentSections(stmt);
+    const sections = this.walkFragmentSections(stmt, topY);
     this.openFrames.pop();
 
     const [fallbackX1, fallbackX2] = this.fragmentHorizontalSpan(
@@ -1062,7 +1060,7 @@ class RowWalker {
       this.addCoreParallelSeparators(stmt, sections, coreFrame.contentInsetLeft);
     }
     const x1 = coreFrame?.x1 ?? fallbackX1;
-    const x2 = Math.max(coreFrame?.x2 ?? fallbackX2, frame.selfCallRight);
+    const x2 = coreFrame?.x2 ?? fallbackX2;
     const minBottomY = topY + headerH + this.m.fragmentPadTop + this.m.fragmentPadBottom;
     const bottomY = this.m.cells
       ? snap(Math.max(this.y + this.m.fragmentPadBottom, minBottomY), true)

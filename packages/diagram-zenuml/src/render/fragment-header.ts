@@ -187,7 +187,7 @@ export function drawCoreFragmentSection(
   );
   w.text(section.kind);
   w.close();
-  if (condition) {
+  if (condition !== undefined) {
     w.open(
       'text',
       {

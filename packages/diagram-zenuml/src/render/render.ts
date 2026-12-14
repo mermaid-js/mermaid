@@ -173,21 +173,23 @@ function drawFragment(scene: Scene, f: FragmentLayout): void {
 
 function drawFragments(scene: Scene): void {
   const { w, layout } = scene;
-  if (layout.fragments.length === 0) return;
+  const fragments = [...layout.fragments];
+  for (const ref of layout.refs) {
+    if (ref.coreFragment) fragments.push(ref.coreFragment);
+  }
+  if (fragments.length === 0) return;
+  fragments.sort((a, b) => a.rect.y - b.rect.y || a.depth - b.depth);
   w.open('g', { class: 'zenuml-fragments' });
-  for (const f of layout.fragments) drawFragment(scene, f);
+  for (const f of fragments) drawFragment(scene, f);
   w.close();
 }
 
 function drawRefs(scene: Scene): void {
   const { w, layout, paint } = scene;
-  if (layout.refs.length === 0) return;
+  const refs = layout.refs.filter((r) => !r.coreFragment);
+  if (refs.length === 0) return;
   w.open('g', { class: 'zenuml-refs' });
-  for (const r of layout.refs) {
-    if (r.coreFragment) {
-      drawFragment(scene, r.coreFragment);
-      continue;
-    }
+  for (const r of refs) {
     w.open('g', { class: 'zenuml-ref', 'data-id': r.ast, 'data-ast': r.ast });
     w.leaf('rect', {
       class: 'zenuml-ref-frame',
