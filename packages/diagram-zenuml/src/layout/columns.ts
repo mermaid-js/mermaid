@@ -3,6 +3,7 @@
  * Measures participant labels, stereotypes, badges, group labels, and message labels upfront
  * so adjacent columns expand cleanly to avoid overlapping labels (especially in `cell` mode).
  */
+import { coreParticipantWidth } from './core-participant.ts';
 import { fromPx, type UnitProfile } from '@mermaid-js/core/layout';
 import type { FontKey, MeasuredLabel } from '@mermaid-js/core/text';
 import {
@@ -213,7 +214,17 @@ function measureParticipant(
       ? emojiGlyph(p.emoji)
       : undefined;
   const labelWidth = ctx.measurer.width(p.label.trim(), fonts.bold, 0);
-  const width = participantWidth(p, labels.maxTextWidth + iconWidth + (emoji ? 20 : 0), m, units);
+  const width =
+    m.cells || p.width !== undefined || m.glyphBand > 0 || labels.badgeBox
+      ? participantWidth(p, labels.maxTextWidth + iconWidth + (emoji ? 20 : 0), m, units)
+      : coreParticipantWidth({
+          textWidth: labelWidth,
+          icon: iconWidth > 0,
+          emoji: emoji !== undefined,
+          ...(labels.stereotypeBox
+            ? { stereotypeWidth: ctx.measurer.width(`«${p.stereotype}»`, fonts.bold, 0) }
+            : {}),
+        });
   const { height, glyphBand } = participantHeight(p, labels.textStackH, m);
   return {
     id: p.id,

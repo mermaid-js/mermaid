@@ -156,3 +156,18 @@ describe('half-typed lines', () => {
     expect(bySeverity(body, 'error')).not.toEqual([]);
   });
 });
+
+it('recovers the exact group color span and retains the group and following message', () => {
+  for (const color of ['#12', '#F5F5o', '#abcde']) {
+    const source = `group Backend ${color} {\n @Database DB as "Orders DB"\n A\n}\nA->DB: keep`;
+    const { model, diagnostics } = parse(source);
+    expect(model.groups[0]).toMatchObject({ label: 'Backend', participants: ['DB', 'A'] });
+    expect(model.groups[0]?.color).toBeUndefined();
+    expect(model.participants[0]).toMatchObject({ id: 'DB', label: 'Orders DB', kind: 'database' });
+    expect(model.statements).toMatchObject([{ kind: 'async', from: 'A', to: 'DB', label: 'keep' }]);
+    const warning = diagnostics.find((d) => d.code === 'ZENUML_INVALID_GROUP_COLOR');
+    expect(warning).toBeDefined();
+    const start = source.indexOf(color) + 'zenuml\n'.length;
+    expect(warning?.range).toEqual({ start, end: start + color.length });
+  }
+});

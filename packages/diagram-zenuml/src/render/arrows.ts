@@ -11,6 +11,7 @@ import {
   type SvgWriter,
 } from '@mermaid-js/core/svg';
 import type { MessageLayout } from '../layout/index.ts';
+import { renderCoreSelfReturn } from './core-return.ts';
 import type { ZenumlPaints } from './paint.ts';
 
 const MESSAGE_STROKE = 1;
@@ -198,6 +199,12 @@ export function drawMessage(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaint
     'data-id': msg.ast,
     'data-ast': msg.ast,
   });
+
+  if (msg.kind === 'return' && msg.from === msg.to) {
+    renderCoreSelfReturn(w, msg, paint);
+    w.close();
+    return;
+  }
 
   if (msg.selfLoop) {
     const { right, bottom } = msg.selfLoop;

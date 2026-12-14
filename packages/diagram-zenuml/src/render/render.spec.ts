@@ -222,3 +222,25 @@ describe('renderZenuml', () => {
     }
   });
 });
+
+it('paints a Core group color directly and keeps its database alias', async () => {
+  const res = await renderZenumlForTest(
+    'zenuml\ngroup Backend #F5F5F5 {\n @Database D as "Orders DB"\n A\n}\nA->D: <request>'
+  );
+  const outline = res.svg.match(/<rect[^>]*class="zenuml-group-rect group-outline"[^>]*\/>/)?.[0];
+  expect(outline).toContain('fill="#F5F5F5"');
+  expect(outline).not.toContain('fill-opacity');
+  expect(res.svg).toContain('Orders DB');
+  expect(res.svg).toContain('&lt;request');
+  assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
+});
+
+it('draws a Core self return with the return icon and no call arrow', async () => {
+  const res = await renderZenumlForTest('zenuml\nA.run() {\n selfCall() { return result }\n}');
+  const fragment = res.svg.match(
+    /class="zenuml-message zenuml-message-return"[\s\S]*?return-label/
+  )?.[0];
+  expect(fragment).toContain('return-icon');
+  expect(fragment).not.toContain('zenuml-message-line');
+  assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
+});

@@ -4,6 +4,7 @@
  */
 import { RectUnion } from '@mermaid-js/shared/layout';
 import type { ZenumlModel } from '../model.ts';
+import { coreGroupGeometry } from './core-group.ts';
 import { layoutColumns, type MeasuredColumn } from './columns.ts';
 import { measureText, snap, zenumlFonts, type ZenumlLayoutContext } from './measure.ts';
 import {
@@ -95,12 +96,14 @@ function buildGroups(
     if (members.length === 0) continue;
     const minX = Math.min(...members.map((p) => p.x)) - m.groupPadX;
     const maxX = Math.max(...members.map((p) => p.x + p.width)) + m.groupPadX;
-    const rect: Rect = {
-      x: minX,
-      y: groupTopY,
-      width: maxX - minX,
-      height: groupBottomY - groupTopY,
-    };
+    const rect: Rect = !m.cells
+      ? coreGroupGeometry(members, groupBottomY)
+      : {
+          x: minX,
+          y: groupTopY,
+          width: maxX - minX,
+          height: groupBottomY - groupTopY,
+        };
     out.push({
       id: g.id,
       ast: g.ast,

@@ -3,6 +3,7 @@
  * participant creation, comments, control-flow fragments, refs, dividers, and implicit
  * assignment returns.
  */
+import { coreReturnEndpoints } from './core-return.ts';
 import type { AstId } from '@mermaid-js/core/parser-kit';
 import type {
   ZenumlAsyncMessage,
@@ -281,6 +282,13 @@ class RowWalker {
     fromCol: MeasuredColumn | undefined,
     toCol: MeasuredColumn | undefined
   ): { readonly fromX: number; readonly toX: number } {
+    if (!this.m.cells && opts.kind === 'return' && fromCol && toCol) {
+      return coreReturnEndpoints(
+        { position: fromCol.centerX, layers: this.activeDepth(opts.from) },
+        { position: toCol.centerX, layers: this.activeDepth(opts.to) },
+        Math.floor(this.m.activationWidth / 2)
+      );
+    }
     const ltr = (fromCol?.centerX ?? 0) <= (toCol?.centerX ?? 0);
     const depth = this.activeDepth(opts.from);
     const fromX =
@@ -369,7 +377,8 @@ class RowWalker {
     const labelBox = measureText(opts.label, this.fonts.main, this.ctx, Infinity, 'edge');
     const sequenceNumber = this.nextSequenceNumber(opts.implicitReturn);
 
-    if (opts.from === opts.to) {
+    const selfReturn = !this.m.cells && opts.kind === 'return' && opts.from === opts.to;
+    if (opts.from === opts.to && !selfReturn) {
       return this.emitSelfMessage(opts, labelBox, sequenceNumber);
     }
 
@@ -379,7 +388,9 @@ class RowWalker {
     const labelHeight = this.m.cells ? labelBox.height : 15 * labelBox.lines.length;
     const msgY = snap(this.y + labelHeight + this.m.messageLabelGap, this.m.cells);
     const direction = Math.sign(toX - fromX);
-    const labelX = (fromX + toX) / 2 + (this.m.cells ? 0 : 0.5 - direction * 3.5);
+    const labelX = selfReturn
+      ? fromX + 20 + labelBox.width / 2
+      : (fromX + toX) / 2 + (this.m.cells ? 0 : 0.5 - direction * 3.5);
     const labelY = this.m.cells
       ? msgY - this.m.messageLabelGap - labelBox.height / 2
       : Math.min(msgY - 2.5 + labelBox.height / 2 - labelBox.baseline, msgY - labelBox.height / 2);

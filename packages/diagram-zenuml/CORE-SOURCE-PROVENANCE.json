@@ -1,0 +1,15 @@
+{
+  "upstream": "https://github.com/mermaid-js/zenuml-core",
+  "revision": "260ab6e6a36d353ed6571a38333e0057f04b90c8",
+  "layoutWorkingTreePatchSha256": "03e5e4ed743e1e8107329c3cfb32a566121e169a91517f0804a23a57bb64a521",
+  "files": {
+    "src/svg/buildParticipantGeometry.ts": "e794fb72697e7b0d238bed125f11fc74a247a6b50e822d21f5f775fda4dd63be",
+    "src/svg/svgConstants.ts": "767d950dec6d24c88c9585d0a753a9ee7b73e388b58f5fed0eb393f99e4e111e",
+    "src/svg/components/group.ts": "61cbdf369008427067d744e021b9b0fb6039ef9ef1c1003fc2d92d6678a1874f",
+    "src/svg/components/divider.ts": "3e9f86d1d0807237a32f2b447013cdaa0fe7c1dddc8869b0d2ac2d57a7b5f830",
+    "src/svg/components/return.ts": "8c33687ddc7fcb30d950c434d7fa9a5c9fce55fa5acd7de775c3f279d126c94b",
+    "src/positioning/Anchor2.ts": "af3c5ec8afc59f9d39c0ee185a49029798dae9c9407850a07b64b0b4d109ce6c",
+    "src/svg/buildStatementGeometry.ts": "f1a4881de62bf18bc1355dab5b61a42508e86659492e3f546e2d1bfde17bc842",
+    "src/svg/walkStatements.ts": "350207bbb1695a7d009f1c149de829bb517918a48cd9bf8831681ae0f167a9c4"
+  }
+}

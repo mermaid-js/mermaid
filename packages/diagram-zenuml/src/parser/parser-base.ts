@@ -658,10 +658,25 @@ export abstract class ZenumlParserBase {
   private readGroupHeader(): { readonly label?: string; readonly color?: string } {
     const { c } = this;
     const header: { label?: string; color?: string } = {};
-    while (c.at(T.Ident) || c.at(T.String) || c.at(T.Color)) {
-      if (c.at(T.Color)) {
-        header.color = c.text;
+    while (c.at(T.Ident) || c.at(T.String) || c.at(T.Color) || c.text === '#') {
+      if (c.at(T.Color) || c.text === '#') {
+        const start = c.start;
+        let end = c.end;
         c.next();
+        while (c.start === end && (c.at(T.Ident) || c.at(T.Number))) {
+          end = c.end;
+          c.next();
+        }
+        const color = this.src.slice(start, end);
+        if (/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(color)) {
+          header.color = color;
+        } else {
+          this.st.diagnostics.warning(
+            'ZENUML_INVALID_GROUP_COLOR',
+            'invalid group color: expected a CSS hex color',
+            { start, end }
+          );
+        }
       } else {
         const emoji = this.emojiBefore();
         const read = this.readName('a group name', false);

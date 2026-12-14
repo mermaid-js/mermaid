@@ -9,15 +9,16 @@ import { centreX, centreY, openSvgRoot } from '@mermaid-js/shared/svg/document';
 import {
   zenumlMetrics,
   type FragmentLayout,
-  type GroupLayout,
   type ZenumlLayout,
   type ZenumlMetrics,
 } from '../layout/index.ts';
 import type { ZenumlModel } from '../model.ts';
 import { drawMessage } from './arrows.ts';
+import { renderCoreGroup } from './core-group.ts';
+import { renderCoreDivider } from './core-divider.ts';
 import { drawFragmentGuard, drawFragmentHeader } from './fragment-header.ts';
 import type { MessageLayout } from '../layout/types.ts';
-import { paints, resolveAuthorColor, type ZenumlPaints } from './paint.ts';
+import { paints, type ZenumlPaints } from './paint.ts';
 import { drawParticipantSymbol } from './symbols.ts';
 
 /** Minimal render context slice required by `renderZenuml`. */
@@ -40,46 +41,11 @@ const FRAME_STROKE = 1;
 const TAB_CUT = 7;
 
 function drawGroups(scene: Scene): void {
-  const { w, layout, paint, m, ctx } = scene;
+  const { w, layout, paint, ctx } = scene;
   const gp = paint.group;
   if (!gp || layout.groups.length === 0) return;
   w.open('g', { class: 'zenuml-groups' });
-  for (const g of layout.groups) drawGroup(scene, g, gp, m, ctx.warn);
-  w.close();
-}
-
-function drawGroup(
-  scene: Scene,
-  g: GroupLayout,
-  gp: NonNullable<ZenumlPaints['group']>,
-  m: ZenumlMetrics,
-  warn: RenderContext['warn']
-): void {
-  const { w, paint } = scene;
-  const fill = resolveAuthorColor(g.color, g.ast, gp.fill, warn);
-  w.open('g', { class: 'zenuml-group', 'data-id': g.id, 'data-ast': g.ast });
-  w.leaf('rect', {
-    class: 'zenuml-group-rect',
-    x: g.rect.x,
-    y: g.rect.y,
-    width: g.rect.width,
-    height: g.rect.height,
-    rx: 3,
-    ry: 3,
-    fill,
-    'fill-opacity': 0.35,
-    stroke: gp.stroke,
-    'stroke-width': 1,
-    'stroke-dasharray': paint.dash.fragment,
-  });
-  if (g.labelBox) {
-    w.label(g.labelBox, centreX(g.rect), g.rect.y + m.groupPadTop + g.labelBox.height / 2, {
-      class: 'zenuml-group-label',
-      'data-id': g.id,
-      fill: gp.text,
-      'font-weight': 'normal',
-    });
-  }
+  for (const g of layout.groups) renderCoreGroup(w, g, gp, ctx.warn);
   w.close();
 }
 
@@ -260,37 +226,7 @@ function drawDividers(scene: Scene): void {
   const { w, layout, paint } = scene;
   if (layout.dividers.length === 0) return;
   w.open('g', { class: 'zenuml-dividers' });
-  for (const d of layout.dividers) {
-    w.open('g', { class: 'zenuml-divider', 'data-id': d.ast, 'data-ast': d.ast });
-    w.leaf('line', {
-      class: 'zenuml-divider-line',
-      x1: d.x1,
-      y1: d.y,
-      x2: d.x2,
-      y2: d.y,
-      stroke: paint.divider.border,
-      'stroke-width': 1,
-    });
-    w.leaf('rect', {
-      class: 'zenuml-divider-box',
-      x: d.labelRect.x,
-      y: d.labelRect.y,
-      width: d.labelRect.width,
-      height: d.labelRect.height,
-      rx: 4,
-      ry: 4,
-      fill: paint.divider.fill,
-      stroke: paint.divider.border,
-      'stroke-width': 1,
-    });
-    w.label(d.labelBox, centreX(d.labelRect), centreY(d.labelRect), {
-      class: 'zenuml-divider-label',
-      'data-id': d.ast,
-      fill: paint.divider.text,
-      'font-weight': 'normal',
-    });
-    w.close();
-  }
+  for (const d of layout.dividers) renderCoreDivider(w, d, paint.divider);
   w.close();
 }
 

@@ -1,0 +1,27 @@
+// Derived from ZenUML Core src/svg/buildParticipantGeometry.ts.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+import type { ParticipantLayout, Rect } from './types.ts';
+
+/**
+ * Core's group reaches two pixels outside the members and starts above their
+ * headers. Native participant rectangles already carry the frame offset.
+ */
+export function coreGroupGeometry(
+  members: readonly ParticipantLayout[],
+  diagramBottom: number
+): Rect {
+  let minLeft = Infinity;
+  let maxRight = -Infinity;
+  let minY = Infinity;
+  for (const member of members) {
+    minLeft = Math.min(minLeft, member.x);
+    maxRight = Math.max(maxRight, member.x + member.width);
+    minY = Math.min(minY, member.topY);
+  }
+  const outlineMargin = -2;
+  const x = minLeft + outlineMargin;
+  const y = minY - 20 + 1.5;
+  const width = maxRight - minLeft - 2 * outlineMargin;
+  const height = Math.max(0, diagramBottom - y);
+  return { x, y, width, height };
+}
