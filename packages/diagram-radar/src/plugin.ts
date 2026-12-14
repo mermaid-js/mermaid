@@ -20,7 +20,7 @@ import { theme } from './theme/table.ts';
  */
 export const radar = {
   id: 'radar',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   configDefaults: radarConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectRadar(text),

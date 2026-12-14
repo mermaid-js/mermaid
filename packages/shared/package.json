@@ -264,6 +264,16 @@
       "types": "./dist/ascii/chart.d.ts",
       "default": "./dist/ascii/chart.js"
     },
+    "./ascii/labels": {
+      "mermaid-source": "./src/ascii/labels.ts",
+      "types": "./dist/ascii/labels.d.ts",
+      "default": "./dist/ascii/labels.js"
+    },
+    "./ascii/embed": {
+      "mermaid-source": "./src/ascii/embed.ts",
+      "types": "./dist/ascii/embed.d.ts",
+      "default": "./dist/ascii/embed.js"
+    },
     "./ascii/sequence": {
       "mermaid-source": "./src/ascii/sequence.ts",
       "types": "./dist/ascii/sequence.d.ts",
@@ -415,6 +425,12 @@
       ],
       "ascii/chart": [
         "./dist/ascii/chart.d.ts"
+      ],
+      "ascii/labels": [
+        "./dist/ascii/labels.d.ts"
+      ],
+      "ascii/embed": [
+        "./dist/ascii/embed.d.ts"
       ],
       "ascii/sequence": [
         "./dist/ascii/sequence.d.ts"

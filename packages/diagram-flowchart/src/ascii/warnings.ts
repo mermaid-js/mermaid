@@ -61,6 +61,26 @@ const STATEMENTS: Record<AsciiDroppedFeature, readonly string[]> = {
 
 type Found = Record<AsciiDroppedFeature, Set<string> | undefined>;
 
+function drawingFeatures(
+  model: FlowModel,
+  views: readonly NodeView[],
+  edges: Prepared['edges'],
+  styledOutput: boolean,
+  add: (feature: AsciiDroppedFeature, id?: string) => void
+): void {
+  const drops = styledOutput ? partiallyStyled : styled;
+  for (const v of views) {
+    if (drops(v.style, false)) add('style', v.ast);
+    if (!styledOutput && addsEmphasis(v.label, v.style)) add('emphasis', v.ast);
+    if (v.vertex?.img || v.vertex?.icon) add('image', v.ast);
+  }
+  for (const e of edges) {
+    if (drops(e.style, true)) add('style', e.edge.ast);
+    if (!styledOutput && addsEmphasis(e.label, e.style)) add('emphasis', e.edge.ast);
+    if ((e.edge.interpolate ?? model.defaultInterpolate) !== undefined) add('curve', e.edge.ast);
+  }
+}
+
 // Which features the drawing uses, with the AST ids of the elements that use them.
 function features(
   model: FlowModel,
@@ -80,19 +100,9 @@ function features(
     const ids = (found[feature] ??= new Set());
     if (id) ids.add(id);
   };
-  const drops = styledOutput ? partiallyStyled : styled;
-  const views: NodeView[] = [...flow.groups, ...flow.nodes];
+  const views = [...flow.groups, ...flow.nodes];
   const astOf = new Map(views.map((v) => [v.id, v.ast]));
-  for (const v of views) {
-    if (drops(v.style, false)) add('style', v.ast);
-    if (!styledOutput && addsEmphasis(v.label, v.style)) add('emphasis', v.ast);
-    if (v.vertex?.img || v.vertex?.icon) add('image', v.ast);
-  }
-  for (const e of flow.edges) {
-    if (drops(e.style, true)) add('style', e.edge.ast);
-    if (!styledOutput && addsEmphasis(e.label, e.style)) add('emphasis', e.edge.ast);
-    if ((e.edge.interpolate ?? model.defaultInterpolate) !== undefined) add('curve', e.edge.ast);
-  }
+  drawingFeatures(model, views, flow.edges, styledOutput, add);
   // A curve set in config (site, front matter or directive) draws every edge with it in SVG.
   if (curve !== undefined && curve !== FLOWCHART_CURVE) add('curve');
   for (const v of model.vertices) if (v.link) add('link', astOf.get(v.id) ?? v.ast);

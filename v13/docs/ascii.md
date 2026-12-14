@@ -4,17 +4,7 @@ Mermaid v13 can render a diagram as plain text instead of SVG: Unicode box drawi
 pure ASCII. Text output runs the same parser and the same layout as SVG, laid out in character
 cells instead of pixels, and is drawn by the diagram's own `ascii` entry (DESIGN §6.3, ADR-14).
 
-Only diagram types that declare `ascii` in their manifest support it. In 13.0 those are the
-flowchart (`graph` / `flowchart`), the ER diagram (`erDiagram`): entities are boxed tables,
-relationships carry their cardinality marks at both ends (`||`, `|o`, `}|`, `}o`), the
-sequence diagram (`sequenceDiagram`, [below](#sequence-diagrams)), the packet diagram (`packet`,
-[below](#packet-diagrams)), the kanban board (`kanban`, [below](#kanban-boards)), the C4
-diagram (`C4Context` and the other four headers, [below](#c4-diagrams)), the Ishikawa
-diagram (`ishikawa`, [below](#ishikawa-diagrams)), the usecase
-diagram (`usecase-beta`, [below](#usecase-diagrams)), the block diagram (`block`,
-[below](#block-diagrams)), the agentflow (`agentflow-beta`,
-[below](#agentflow-diagrams)) and `info`. See
-[the format matrix](format-matrix.md) for every type.
+All 41 built-in diagram IDs support text output, including header aliases. Each diagram uses a representation suited to its data. For example, Git graphs draw commit ancestry, pie diagrams compare slice lengths, and Venn diagrams show membership by column. Per-type package READMEs include examples in both charsets. [Format matrix](format-matrix.md)
 
 ```
                ┌───◇────┐            ╭─────────╮
@@ -82,6 +72,23 @@ the `flowchart-elk` header, a registered engine) is drawn as with `layered`, wit
 `ASCII_DROPPED` warning (`feature: 'layout'`). That engine is never loaded for text, and there is
 no `ELK_NOT_INSTALLED`, whether `@mermaid-js/layout-elk` is registered or not.
 
+### Styled rows
+
+Pass `styled: true` to an ASCII render to receive semantic runs alongside the canonical text. The same option works with `renderSync` after preparation. Both charsets support it.
+
+```js
+import { createMermaid } from 'mermaid';
+
+const m = createMermaid();
+const source = 'flowchart LR\n  A[Start] --> B[Done]\n  style A fill:#cdf,color:#123';
+const plain = await m.render('plain', source, { format: 'ascii' });
+const styled = m.renderSync(source, { format: 'ascii', styled: true });
+console.log(plain.text);
+console.log(styled.styledRows);
+```
+
+A run carries text and may identify a label, border, connector, axis, series or fill. Series indices start at zero. Author foreground, background, bold and italic values take precedence over a viewer's palette. Concatenate each row's run text and join the rows with LF to recover the plain drawing. An empty drawing has zero rows. External text plugins may return literal runs without metadata. Unrepresented style declarations continue to produce grouped diagnostics.
+
 ### Extensions
 
 `postParse` and `postLayout` hooks run for text as for SVG. The layout a `postLayout` hook sees
@@ -94,7 +101,7 @@ The `mermaid` package ships a zero-dependency `mermaid` command (D85):
 
 ```sh
 mermaid render [file|-] --format ascii|svg [--charset unicode|ascii] [--width N|auto]
-               [--plugin <package>]... [--autoload] [--warnings]
+               [--color never|auto|always] [--plugin <package>]... [--autoload] [--warnings]
 ```
 
 | Option                      | Meaning                                                                    |
@@ -103,6 +110,7 @@ mermaid render [file|-] --format ascii|svg [--charset unicode|ascii] [--width N|
 | `--format ascii\|svg`       | Required. `ascii` for text, `svg` for SVG. Output goes to stdout. Any other value is a usage error. |
 | `--charset unicode\|ascii`  | Glyph set: Unicode box drawing (`unicode`, the default) or pure ASCII.     |
 | `--width N`, `--width auto` | Fit the drawing to `N` columns (`ascii.maxWidth`); `auto` uses the terminal's width (`COLUMNS` off a terminal; no limit when neither is known). |
+| `--color never\|auto\|always` | Select terminal styling for text. The default is `never`. With `auto`, stdout must be a TTY and `NO_COLOR` must be empty or absent. Explicit `always` emits ANSI through a pipe and takes precedence over `NO_COLOR`. |
 | `--plugin <package>`        | Register a plugin package (repeatable), resolved from the current directory: its default export (or its only plugin export) is a lazy diagram, a diagram plugin or an extension. A package that is not installed, or whose export is not a plugin, exits 1 with a message naming it. |
 | `--autoload`                | Register every plugin the current project's `package.json` lists, through `@mermaid-js/plugin-autoload`. The CLI imports that package from your project at run time only when you pass the flag; when it is not installed the command exits 1 and names it. `--plugin` packages register after the autoloaded ones. |
 | `--warnings`                | Print warnings to stderr, the packages `--autoload` skipped included. Without it they are not printed. |

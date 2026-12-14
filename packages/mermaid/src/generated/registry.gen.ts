@@ -112,22 +112,26 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'timeline',
     pattern: /^\s*timeline/,
     load: () => import('@mermaid-js/diagram-timeline').then((m) => m.timeline),
+    loadAscii: () => import('@mermaid-js/diagram-timeline/ascii').then((m) => m.ascii),
   },
   {
     type: 'gitGraph',
     pattern: /^\s*gitGraph/,
     load: () => import('@mermaid-js/diagram-gitgraph').then((m) => m.gitGraph),
+    loadAscii: () => import('@mermaid-js/diagram-gitgraph/ascii').then((m) => m.ascii),
   },
   {
     type: 'stateDiagram',
     pattern: /^\s*stateDiagram/,
     id: 'state',
     load: () => import('@mermaid-js/diagram-state').then((m) => m.state),
+    loadAscii: () => import('@mermaid-js/diagram-state/ascii').then((m) => m.ascii),
   },
   {
     type: 'journey',
     pattern: /^\s*journey/,
     load: () => import('@mermaid-js/diagram-journey').then((m) => m.journey),
+    loadAscii: () => import('@mermaid-js/diagram-journey/ascii').then((m) => m.ascii),
   },
   {
     type: 'quadrantChart',
@@ -175,6 +179,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'radar',
     pattern: /^\s*radar-beta/,
     load: () => import('@mermaid-js/diagram-radar').then((m) => m.radar),
+    loadAscii: () => import('@mermaid-js/diagram-radar/ascii').then((m) => m.ascii),
   },
   {
     type: 'ishikawa',

@@ -65,3 +65,10 @@ export function chartColor(ctx: TextRenderContext, name: string): string | undef
   const given = (variables as Readonly<Record<string, unknown>>)[name];
   return typeof given === 'string' && parseColor(given) ? given : undefined;
 }
+
+/** One common linear scale, with a dot for positive amounts smaller than a printable cell. */
+export function scaledBar(share: number, capacity: number, charset: 'ascii' | 'unicode'): string {
+  const count = Math.round(Math.max(0, Math.min(1, share)) * capacity);
+  if (count === 0 && share > 0) return '.';
+  return (charset === 'ascii' ? '#' : '█').repeat(count);
+}

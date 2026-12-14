@@ -24,10 +24,10 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `sequence` | `@mermaid-js/diagram-sequence` | yes | yes |
 | `swimlane` | `@mermaid-js/diagram-flowchart` | yes | yes |
 | `flowchart-v2` | `@mermaid-js/diagram-flowchart` | yes | yes |
-| `timeline` | `@mermaid-js/diagram-timeline` | yes | no |
-| `gitGraph` | `@mermaid-js/diagram-gitgraph` | yes | no |
-| `stateDiagram` | `@mermaid-js/diagram-state` | yes | no |
-| `journey` | `@mermaid-js/diagram-journey` | yes | no |
+| `timeline` | `@mermaid-js/diagram-timeline` | yes | yes |
+| `gitGraph` | `@mermaid-js/diagram-gitgraph` | yes | yes |
+| `stateDiagram` | `@mermaid-js/diagram-state` | yes | yes |
+| `journey` | `@mermaid-js/diagram-journey` | yes | yes |
 | `quadrantChart` | `@mermaid-js/diagram-quadrant` | yes | yes |
 | `sankey` | `@mermaid-js/diagram-sankey` | yes | yes |
 | `packet` | `@mermaid-js/diagram-packet` | yes | yes |
@@ -35,7 +35,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `block` | `@mermaid-js/diagram-block` | yes | yes |
 | `eventmodeling` | `@mermaid-js/diagram-eventmodeling` | yes | yes |
 | `treeView` | `@mermaid-js/diagram-treeview` | yes | yes |
-| `radar` | `@mermaid-js/diagram-radar` | yes | no |
+| `radar` | `@mermaid-js/diagram-radar` | yes | yes |
 | `ishikawa` | `@mermaid-js/diagram-ishikawa` | yes | yes |
 | `treemap` | `@mermaid-js/diagram-treemap` | yes | no |
 | `railroad` | `@mermaid-js/diagram-railroad` | yes | yes |

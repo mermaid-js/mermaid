@@ -1,0 +1,54 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { createMermaid } from 'mermaid';
+import { textFixtureProperties } from '../ascii/fixture-properties.ts';
+
+const source = readFileSync(
+  new URL('../../../../e2e/diagrams/git/baseline/config/geometry-override.mmd', import.meta.url),
+  'utf8'
+);
+textFixtureProperties('git');
+
+it.each(['ascii', 'unicode'] as const)(
+  'traces both parents of a tagged merge in %s',
+  async (charset) => {
+    const r = await createMermaid().render('history', source, {
+      format: 'ascii',
+      ascii: { charset },
+    });
+    expect(r.text).toContain('[v1]');
+    const rows = r.text.split('\n');
+    const main = rows.find((row) => row.startsWith('main'))!;
+    const feature = rows.find((row) => row.startsWith('develop'))!;
+    const [a, b, c] = ['1', '2', '3'].map((n) => rows[0]!.indexOf(n));
+    expect(main[a!]).toBe(charset === 'ascii' ? 'o' : '●');
+    expect(feature[b!]).toBe(charset === 'ascii' ? '*' : '◆');
+    expect(main[c!]).toBe(charset === 'ascii' ? 'M' : '◎');
+    const last = rows.indexOf('') + 1;
+    expect(rows[last + 5]!.slice(a! + 1, c)).toBe(charset === 'ascii' ? '+---#-+' : '└───╪─┤');
+    expect(rows[last + 6]!.slice(b! + 1, c)).toBe(charset === 'ascii' ? '+-+' : '└─┘');
+    await expect(r.text).toMatchFileSnapshot('./goldens/merge.' + charset + '.txt');
+  }
+);
+
+it.each(['TB', 'BT'] as const)(
+  'identifies the cherry-pick source and destination on %s branch lanes',
+  async (direction) => {
+    const m = createMermaid();
+    const history = `gitGraph ${direction}:\n commit id: "a"\n branch feature\n commit id: "b"\n checkout main\n commit id: "c"\n cherry-pick id: "b"`;
+    const r = await m.render('git', history, {
+      format: 'ascii',
+      styled: true,
+      ascii: { maxWidth: 6 },
+    });
+    expect(r.text).toContain('pick b onto c');
+    expect(r.warnings.map((w) => w.code)).toContain('ASCII_TOO_WIDE');
+    const rows = r.text.split('\n');
+    const first = rows.findIndex((row) => row.startsWith('1 ') && row.includes('●'));
+    const picked = rows.findIndex((row) => row.startsWith('4 ') && row.includes('★'));
+    expect(first).toBeGreaterThan(-1);
+    expect(picked).toBeGreaterThan(-1);
+    expect(first < picked).toBe(direction === 'TB');
+    expect(r.styledRows.flat().some((run) => run.role === 'series' && run.series === 1)).toBe(true);
+  }
+);

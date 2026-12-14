@@ -2,12 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
 import { assertInert, type SvgNode, type SvgTree } from '@mermaid-js/core/svg';
 import { state } from '@mermaid-js/diagram-state';
-import {
-  createMermaid,
-  MermaidError,
-  UnsupportedFormatError,
-  type ExtensionPlugin,
-} from './index.ts';
+import { createMermaid, MermaidError, type ExtensionPlugin } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 
 // State is a first-party type (#148): both v12 keywords go to `@mermaid-js/diagram-state`
@@ -84,17 +79,15 @@ describe('state diagrams through the public API (#148)', () => {
     expect((e as MermaidError).line).toBeGreaterThan(1);
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D100)', async () => {
+  it('supports both state source forms through the text entry (D931)', async () => {
     const m = createMermaid();
-    expect(m.supportsFormat('stateDiagram', 'svg')).toBe(true);
-    expect(m.supportsFormat('state', 'svg')).toBe(true);
-    expect(m.supportsFormat('state', 'ascii')).toBe(false);
-    expect(m.supportsFormat('stateDiagram', 'ascii')).toBe(false);
-    const e = await rejection(m.render('s', V2, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('stateDiagram');
-    await m.prepare(V2);
-    expect(() => m.renderSync(V2, { format: 'ascii' })).toThrow(UnsupportedFormatError);
+    for (const id of ['state', 'stateDiagram']) expect(m.supportsFormat(id, 'ascii')).toBe(true);
+    const options = { format: 'ascii' } as const;
+    await m.prepare(V2, options);
+    expect(m.renderSync(V2, options)).toMatchObject({
+      format: 'ascii',
+      diagramType: 'stateDiagram',
+    });
   });
 
   it('reads the state config section (useMaxWidth, nodeSpacing)', async () => {
