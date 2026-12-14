@@ -23,7 +23,7 @@ export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'gitGraph', pattern: /^\s*gitGraph/, id: 'gitGraph', formats: ['svg'] },
   { type: 'stateDiagram', pattern: /^\s*stateDiagram/, id: 'state', formats: ['svg'] },
   { type: 'journey', pattern: /^\s*journey/, id: 'journey', formats: ['svg'] },
-  { type: 'quadrantChart', pattern: /^\s*quadrantChart/, id: 'quadrantChart', formats: ['svg'] },
+  { type: 'quadrantChart', pattern: /^\s*quadrantChart/, id: 'quadrantChart', formats: ['svg', 'ascii'] },
   { type: 'sankey', pattern: /^\s*sankey(-beta)?/, id: 'sankey', formats: ['svg', 'ascii'] },
   { type: 'packet', pattern: /^\s*packet(-beta)?/, id: 'packet', formats: ['svg', 'ascii'] },
   { type: 'xychart', pattern: /^\s*xychart(-beta)?/, id: 'xychart', formats: ['svg', 'ascii'] },

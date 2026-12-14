@@ -1,0 +1,170 @@
+import type { TextRenderContext } from '@mermaid-js/core';
+import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
+import { layoutLabel } from '@mermaid-js/core/text';
+import { readLabel } from '@mermaid-js/core/text/markdown-warning';
+import { asciiDropped, glyphSetOf } from '@mermaid-js/shared/ascii';
+import { ChartGrid, chartColor } from '@mermaid-js/shared/ascii/chart';
+import type { QuadrantLayout, QuadrantLayoutPoint, QuadrantTextAnchor } from './layout/types.ts';
+import type { QuadrantModel, QuadrantPoint } from './model.ts';
+import { drawFrame, position, type Frame } from './ascii/geometry.ts';
+
+function label(anchor: QuadrantTextAnchor, ctx: TextRenderContext): string {
+  const source = readLabel(anchor.label.text, { markdown: anchor.label.markdown }, ctx);
+  const font = { family: 'monospace', size: 1, weight: 400 };
+  return layoutLabel(source.text, font, Infinity, ctx.measurer, {
+    ...source,
+    ...(ctx.inline && { inline: ctx.inline }),
+  })
+    .lines.map((line) => line.map((r) => r.text).join(''))
+    .join(' ');
+}
+
+interface Occupant {
+  readonly point: QuadrantLayoutPoint;
+  readonly source: QuadrantPoint;
+  readonly index: number;
+}
+
+interface Cell {
+  x: number;
+  y: number;
+  occupants: Occupant[];
+}
+
+function groups(model: QuadrantModel, layout: QuadrantLayout, f: Frame): Iterable<Cell> {
+  const source = new Map(model.points.map((p, index) => [p.ast, { source: p, index }]));
+  const cells = new Map<string, Cell>();
+  for (const point of layout.points) {
+    const data = source.get(point.ast)!;
+    const pos = position(f, Number(data.source.x), Number(data.source.y));
+    const key = `${pos.x},${pos.y}`;
+    const group = cells.get(key) ?? { ...pos, occupants: [] };
+    group.occupants.push({ point, ...data });
+    cells.set(key, group);
+  }
+  return cells.values();
+}
+
+function droppedStyle(item: Occupant, model: QuadrantModel, ctx: TextRenderContext): boolean {
+  const shape = item.source.styles;
+  const cls = model.classes.get(item.source.className ?? '')?.styles;
+  const fill = item.point.fill ?? chartColor(ctx, 'quadrantPointFill');
+  return (
+    shape.radius !== undefined ||
+    cls?.radius !== undefined ||
+    item.point.strokeWidth > 0 ||
+    (!ctx.styleCells && fill !== undefined)
+  );
+}
+
+function pointGroups(
+  grid: ChartGrid,
+  model: QuadrantModel,
+  layout: QuadrantLayout,
+  f: Frame,
+  firstRow: number,
+  ctx: TextRenderContext
+): void {
+  let y = firstRow;
+  const dropped = [];
+  let key = 0;
+  for (const group of groups(model, layout, f)) {
+    const marker = String(++key);
+    const first = group.occupants[0]!;
+    const ink = first.point.fill ?? chartColor(ctx, 'quadrantPointFill');
+    grid.write(
+      group.x,
+      group.y,
+      marker,
+      'series',
+      first.index,
+      ink ? { foreground: ink } : undefined
+    );
+    grid.write(0, y, marker, 'series', first.index);
+    let col = marker.length + 2;
+    for (const item of group.occupants) {
+      if (item !== first) {
+        grid.write(col, y, ' / ', 'label');
+        col += 3;
+      }
+      const name = `${label(item.point.text, ctx)} (${item.source.x}, ${item.source.y})`;
+      const color = item.point.fill ?? chartColor(ctx, 'quadrantPointFill');
+      grid.write(col, y, name, 'label', item.index, color ? { foreground: color } : undefined);
+      col += cellWidth(name);
+      if (droppedStyle(item, model, ctx)) dropped.push(item.point.ast);
+    }
+    y++;
+  }
+  if (dropped.length) ctx.warn(asciiDropped('style', dropped, 'point radius, stroke or color'));
+}
+
+export function ascii(
+  model: QuadrantModel,
+  layout: QuadrantLayout,
+  ctx: TextRenderContext
+): string {
+  const grid = new ChartGrid(ctx.styleCells);
+  const { maxWidth = 65 } = asciiOptions(ctx.config);
+  const names = layout.quadrants.map((q) => label(q.text, ctx) || `Q${q.quadrant}`);
+  const endpoints = new Map(layout.axisLabels.map((a) => [a.axis + a.end, label(a.text, ctx)]));
+  const digits = String(Math.max(1, layout.points.length)).length;
+  const halfWidth = Math.max(
+    digits * 3,
+    Math.min(Math.max(14, ...names.map(cellWidth)), Math.floor((maxWidth - 3) / 2))
+  );
+  let y = 0;
+  if (layout.title) grid.write(0, y++, label(layout.title, ctx), 'label');
+  const upper = endpoints.get('yend');
+  if (upper) grid.write(0, y++, upper, 'axis');
+  const f: Frame = { top: y, mid: y + 6, bottom: y + 12, halfWidth, digits };
+  const notes: string[] = [];
+  drawFrame(grid, f, glyphSetOf(ctx.config));
+  drawNames(grid, layout, names, f, notes, ctx);
+  y = f.bottom + 1;
+  const lower = endpoints.get('ystart');
+  if (lower) grid.write(0, y++, lower, 'axis');
+  const start = endpoints.get('xstart') ?? '';
+  const end = endpoints.get('xend') ?? '';
+  if (start || end) {
+    grid.write(0, y, start, 'axis');
+    grid.write(
+      Math.max(cellWidth(start) + 1, halfWidth * 2 + 3 - cellWidth(end)),
+      y++,
+      end,
+      'axis'
+    );
+  }
+  for (const note of notes) grid.write(0, y++, note, 'label');
+  pointGroups(grid, model, layout, f, y + 1, ctx);
+  return grid.toString();
+}
+
+function drawNames(
+  grid: ChartGrid,
+  layout: QuadrantLayout,
+  names: string[],
+  f: Frame,
+  notes: string[],
+  ctx: TextRenderContext
+): void {
+  for (const q of layout.quadrants) {
+    const right = q.quadrant === 1 || q.quadrant === 4;
+    const lower = q.quadrant >= 3;
+    const x = right ? f.halfWidth + 2 : 1;
+    const top = lower ? f.mid + 1 : f.top + 1;
+    let name = names[q.quadrant - 1]!;
+    if (cellWidth(name) > f.halfWidth) {
+      notes.push(`Q${q.quadrant}  ${name}`);
+      name = `Q${q.quadrant}`;
+    }
+    const background = chartColor(ctx, `quadrant${q.quadrant}Fill`);
+    const foreground = chartColor(ctx, `quadrant${q.quadrant}TextFill`);
+    if (ctx.styleCells && background)
+      for (let r = top; r < top + 5; r++)
+        ctx.styleCells(x, r, f.halfWidth, { role: 'fill', style: { background } });
+    grid.write(x, top, name, 'label', undefined, {
+      ...(foreground && { foreground }),
+      ...(background && { background }),
+    });
+  }
+}
