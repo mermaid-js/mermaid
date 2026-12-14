@@ -15,6 +15,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'mindmap',
     pattern: /^\s*mindmap/,
     load: () => import('@mermaid-js/diagram-mindmap').then((m) => m.mindmap),
+    loadAscii: () => import('@mermaid-js/diagram-mindmap/ascii').then((m) => m.ascii),
   },
   {
     type: 'architecture',

@@ -4,6 +4,8 @@
 // `drawingToString`; https://github.com/AlexanderGrooff/mermaid-ascii, MIT, (c) 2023
 // Alexander Grooff). Changed: row-major, grows on write, keeps wide graphemes whole when
 // overwritten, merges line glyphs through `junction`, and trims trailing spaces.
+import type { TextRenderContext } from '../pipeline/types.ts';
+import { CanvasOwnership } from './ownership.ts';
 import { junction } from './glyphs.ts';
 
 /** The content of a cell covered by the right half of a wide grapheme. */
@@ -14,7 +16,10 @@ export class Canvas {
   private readonly grid: string[][] = [];
   private width = 0;
 
-  constructor(columns = 0, rows = 0) {
+  readonly ownership?: CanvasOwnership;
+
+  constructor(columns = 0, rows = 0, styleCells?: TextRenderContext['styleCells']) {
+    if (styleCells) this.ownership = new CanvasOwnership(styleCells);
     this.grow(columns, rows);
   }
 
@@ -43,6 +48,7 @@ export class Canvas {
     let head = x;
     while (head > 0 && row[head] === CONTINUATION) head--;
     row.fill(' ', head, x);
+    this.ownership?.mark(x, y, Math.max(width, 1));
     row[x] = grapheme;
     for (let k = 1; k < width; k++) row[x + k] = CONTINUATION;
     for (let k = x + Math.max(width, 1); row[k] === CONTINUATION; k++) row[k] = ' ';
