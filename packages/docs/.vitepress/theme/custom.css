@@ -247,20 +247,27 @@ html.dark .VPSidebarItem.is-active > .item > .link {
   padding-bottom: 0;
 }
 
-/* The stock marker assumes fixed-height rows. Anchor it to the first line
-   of the active link, even when subsections expand or titles wrap. */
+/* The stock marker assumes fixed-height rows. outlineNavigation.ts moves it to
+   the first line of the active link, even when subsections expand or titles wrap. */
 .VPDocAsideOutline .outline-marker {
-  display: none;
+  top: 0 !important;
+  height: var(--outline-marker-height, 0);
+  border-radius: 1px;
+  transform: translateY(var(--outline-marker-y, 0));
+  transition: none;
 }
 
-.VPDocAsideOutline .outline-link.active::before {
-  content: '';
-  position: absolute;
-  left: -17px;
-  width: 2px;
-  height: 1.45em;
-  border-radius: 1px;
-  background: currentColor;
+.VPDocAsideOutline .outline-marker[data-placed] {
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .VPDocAsideOutline .outline-marker[data-placed] {
+    transition: none;
+  }
 }
 
 /* Keep the full list of sections visible. Follow the reader into one subsection at a time. */
