@@ -42,33 +42,40 @@ function collectFrame(
       continue;
     }
     if (stmt.kind !== 'fragment' && stmt.kind !== 'ref') continue;
-    const children: Frame[] = [];
-    const own =
-      stmt.kind === 'ref'
-        ? stmt.participants.reduce(
-            (r, id) => {
-              const i = index.get(id);
-              return i === undefined
-                ? r
-                : { left: Math.min(i, r.left), right: Math.max(i, r.right) };
-            },
-            { left: Infinity, right: -Infinity }
-          )
-        : collectFrame(
-            stmt.sections.flatMap((s) => s.statements),
-            index,
-            children,
-            origin
-          );
-    // The explicit Mermaid ref syntax has a separate native span policy.
-    const originIndex = stmt.kind === 'ref' && stmt.explicitLabel ? undefined : index.get(origin);
-    const frameLeft = Math.min(originIndex ?? Infinity, own.left);
-    const frameRight = Math.max(originIndex ?? -Infinity, own.right);
-    frames.push({ ast: stmt.ast, left: frameLeft, right: frameRight, children });
-    left = Math.min(left, frameLeft);
-    right = Math.max(right, frameRight);
+    const frame = childFrame(stmt, index, origin);
+    frames.push(frame);
+    left = Math.min(left, frame.left);
+    right = Math.max(right, frame.right);
   }
   return { left, right, frames };
+}
+
+function childFrame(
+  stmt: Extract<ZenumlStatement, { kind: 'ref' | 'fragment' }>,
+  index: ReadonlyMap<string, number>,
+  origin: string
+): Frame {
+  const children: Frame[] = [];
+  const own =
+    stmt.kind === 'ref'
+      ? stmt.participants.reduce(
+          (r, id) => {
+            const i = index.get(id);
+            return i === undefined ? r : { left: Math.min(i, r.left), right: Math.max(i, r.right) };
+          },
+          { left: Infinity, right: -Infinity }
+        )
+      : collectFrame(
+          stmt.sections.flatMap((s) => s.statements),
+          index,
+          children,
+          origin
+        );
+  // The explicit Mermaid ref syntax has a separate native span policy.
+  const originIndex = stmt.kind === 'ref' && stmt.explicitLabel ? undefined : index.get(origin);
+  const frameLeft = Math.min(originIndex ?? Infinity, own.left);
+  const frameRight = Math.max(originIndex ?? -Infinity, own.right);
+  return { ast: stmt.ast, left: frameLeft, right: frameRight, children };
 }
 
 function longestPath(frame: Frame, edge: 'left' | 'right'): number {

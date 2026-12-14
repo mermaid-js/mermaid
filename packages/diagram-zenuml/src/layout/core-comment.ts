@@ -4,16 +4,14 @@
 const COMMENT_FONT_ASCENT = 15;
 const COMMENT_LINE_HEIGHT = 20;
 
-interface CommentPlacement {
+export function coreCommentPosition(input: {
   readonly anchorX: number;
   readonly top: number;
   readonly insideOccurrence: boolean;
   readonly occurrenceSide: number;
   readonly startsWithCode: boolean;
   readonly lineCount: number;
-}
-
-export function coreCommentPosition(input: CommentPlacement): {
+}): {
   readonly x: number;
   readonly baseline: number;
   readonly height: number;

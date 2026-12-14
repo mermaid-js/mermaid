@@ -34,13 +34,16 @@ interface Block {
   readonly offset?: number;
 }
 
-interface Placement {
+export interface CoreVerticalLayout {
+  readonly totalHeight: number;
   readonly rows: CoreRow[];
   readonly byAst: Map<string, CoreRow>;
   readonly creationTops: Map<string, number>;
   readonly measureComment: (stmt: ZenumlStatement) => number;
   readonly emptyAfter?: ReadonlyMap<string, number>;
 }
+
+type Placement = Omit<CoreVerticalLayout, 'totalHeight'>;
 
 export function coreMessageHeight(kind: 'sync' | 'async', isSelf: boolean): number {
   if (!isSelf) return 16;
@@ -59,47 +62,65 @@ function layoutBlock(
   for (const [index, stmt] of statements.entries()) {
     if (block.parallel && index !== 0) cursor += 1;
     const number = prefix + ((block.offset ?? 0) + index + skipped + 1);
-    const isSelf =
-      'from' in stmt &&
-      stmt.from === stmt.to &&
-      !(stmt.kind === 'sync' && stmt.targetsVirtualStarter);
-    const hasBlock = 'statements' in stmt && (stmt.hasBlock === true || stmt.statements.length > 0);
-    const commentHeight = layout.measureComment(stmt);
     const insertion = layout.rows.length;
-    const height = measureStatement(
+    const row = measureRow(
       stmt,
-      {
-        ...block,
-        top: cursor,
-        prefix: number,
-      },
+      { ...block, top: cursor },
       layout,
-      commentHeight,
-      isSelf,
-      hasBlock,
+      number,
+      index === 0,
       index === statements.length - 1
     );
-    const row: CoreRow = {
-      key: stmt.ast,
-      kind: stmt.kind,
-      depth: block.depth,
-      top: cursor,
-      height,
-      commentHeight,
-      number,
-      isSelf,
-      hasBlock,
-      assignment: 'assignee' in stmt && !!stmt.assignee,
-      ...(block.parentBlockKind ? { parentBlockKind: block.parentBlockKind } : {}),
-      ...(block.sectionReset && index === 0 ? { sectionReset: true } : {}),
-    };
     layout.rows[insertion] = row;
     layout.byAst.set(stmt.ast, row);
     const empty = layout.emptyAfter?.get(stmt.ast) ?? 0;
     skipped += empty;
-    cursor += height + STATEMENT_MARGIN + empty * (STATEMENT_MARGIN + (block.parallel ? 1 : 0));
+    cursor += row.height + STATEMENT_MARGIN + empty * (STATEMENT_MARGIN + (block.parallel ? 1 : 0));
   }
   return cursor;
+}
+
+function measureRow(
+  stmt: ZenumlStatement,
+  block: Block,
+  layout: Placement,
+  number: string,
+  first: boolean,
+  last: boolean
+): CoreRow {
+  const isSelf =
+    'from' in stmt &&
+    stmt.from === stmt.to &&
+    !(stmt.kind === 'sync' && stmt.targetsVirtualStarter);
+  const hasBlock = 'statements' in stmt && (stmt.hasBlock === true || stmt.statements.length > 0);
+  const commentHeight = layout.measureComment(stmt);
+  const height = measureStatement(
+    stmt,
+    {
+      ...block,
+      top: block.top,
+      prefix: number,
+    },
+    layout,
+    commentHeight,
+    isSelf,
+    hasBlock,
+    last
+  );
+  return {
+    key: stmt.ast,
+    kind: stmt.kind,
+    depth: block.depth,
+    top: block.top,
+    height,
+    commentHeight,
+    number,
+    isSelf,
+    hasBlock,
+    assignment: 'assignee' in stmt && !!stmt.assignee,
+    ...(block.parentBlockKind ? { parentBlockKind: block.parentBlockKind } : {}),
+    ...(block.sectionReset && first ? { sectionReset: true } : {}),
+  };
 }
 
 function measureCall(
@@ -199,9 +220,9 @@ function measureStatement(
 
 export function layoutCoreVertical(
   statements: readonly ZenumlStatement[],
-  measureComment: Placement['measureComment'],
-  emptyAfter?: Placement['emptyAfter']
-): Placement & { totalHeight: number } {
+  measureComment: CoreVerticalLayout['measureComment'],
+  emptyAfter?: CoreVerticalLayout['emptyAfter']
+): CoreVerticalLayout {
   const layout: Placement = {
     rows: [],
     byAst: new Map(),

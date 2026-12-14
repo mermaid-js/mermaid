@@ -14,12 +14,6 @@ import {
   type ZenumlSyncMessage,
 } from '../model.ts';
 
-interface Projection {
-  readonly model: ZenumlModel;
-  readonly source: ReadonlyMap<string, string>;
-  readonly emptyAfter: ReadonlyMap<string, number>;
-}
-
 // Core's expr grammar has no postfix indexing. This projection covers its
 // recoverable numeric-index form and an optional following bare call. Richer
 // operator, call, and block tails keep Mermaid's parsed meaning.
@@ -66,7 +60,11 @@ function checkProjectedLimit(name: 'maxEdges' | 'maxNodes', limit: number, actua
 export function projectCoreCompatibility(
   model: ZenumlModel,
   limits: Pick<Limits, 'maxEdges' | 'maxNodes'>
-): Projection {
+): {
+  readonly model: ZenumlModel;
+  readonly source: ReadonlyMap<string, string>;
+  readonly emptyAfter: ReadonlyMap<string, number>;
+} {
   const source = new Map<string, string>();
   const emptyAfter = new Map<string, number>();
   const removed = new Set<string>();
@@ -160,6 +158,13 @@ export function projectCoreCompatibility(
       ];
     }
     if (stmt.kind !== 'ref') return [stmt];
+    return projectRef(stmt, owner);
+  }
+
+  function projectRef(
+    stmt: Extract<ZenumlStatement, { kind: 'ref' }>,
+    owner: string | undefined
+  ): ZenumlStatement[] {
     if (!stmt.explicitLabel) {
       stmt.participants.forEach((id) => used.add(id));
       return [stmt];

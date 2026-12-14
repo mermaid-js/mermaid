@@ -76,6 +76,11 @@ export function textElement(w: SvgWriter, tag: 'title' | 'desc', text: string, i
   w.close();
 }
 
+function rootViewBox(b: RootOptions['viewBox']): readonly [number, number, number, number] {
+  const up = (n: number): number => Math.max(1, Math.ceil(n));
+  return 'width' in b ? [b.x ?? 0, b.y ?? 0, up(b.width), up(b.height)] : b;
+}
+
 /**
  * Opens the `<svg>` root: its size, its accessible name, the theme's aliases and, for
  * `theme: 'auto'`, their style sheet. The theme values the drawing inherits must be read before
@@ -84,9 +89,7 @@ export function textElement(w: SvgWriter, tag: 'title' | 'desc', text: string, i
 export function openSvgRoot(w: SvgWriter, ctx: RootContext, o: RootOptions): void {
   const { theme } = ctx;
   const prefix = (): string => ctx.idPrefix ?? 'mermaid';
-  const b = o.viewBox;
-  const up = (n: number): number => Math.max(1, Math.ceil(n));
-  const viewBox = 'width' in b ? ([b.x ?? 0, b.y ?? 0, up(b.width), up(b.height)] as const) : b;
+  const viewBox = rootViewBox(o.viewBox);
   const width = viewBox[2];
   const auto = theme.autoDeclarations();
   const { maxWidth } = o;

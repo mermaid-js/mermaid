@@ -1,4 +1,4 @@
-/* eslint-disable complexity, no-nested-ternary -- Preserve the separate cell layout while porting the pixel layout. */
+/* eslint-disable no-nested-ternary -- Preserve the separate cell layout while porting the pixel layout. */
 /**
  * Custom layout engine for ZenUML sequence diagrams (`layoutKind: 'custom'`).
  * Produces a plain-data {@link ZenumlLayout} in either `px` (SVG) or `cell` (ASCII) units.
@@ -9,8 +9,14 @@ import type { ZenumlModel } from '../model.ts';
 import { projectCoreCompatibility } from './core-compatibility.ts';
 import { coreContextWidth, measureCoreRightEdge } from './core-right-edge.ts';
 import { coreGroupGeometry } from './core-group.ts';
-import { layoutColumns, type MeasuredColumn } from './columns.ts';
-import { measureText, snap, zenumlFonts, type ZenumlLayoutContext } from './measure.ts';
+import { layoutColumns, type ColumnLayoutResult, type MeasuredColumn } from './columns.ts';
+import {
+  measureText,
+  snap,
+  zenumlFonts,
+  type ZenumlFonts,
+  type ZenumlLayoutContext,
+} from './measure.ts';
 import {
   CORE_FRAME_HEADER,
   CORE_PARTICIPANT_INSET_TOP,
@@ -23,6 +29,7 @@ import type {
   GroupLayout,
   ParticipantLayout,
   Rect,
+  RowPlacement,
   TitleLayout,
   ZenumlLayout,
 } from './types.ts';
@@ -214,6 +221,35 @@ function finiteRect(box: RectUnion, fallbackW: number, fallbackH: number): Rect 
   return r;
 }
 
+function placeRows(
+  model: ZenumlModel,
+  cols: ColumnLayoutResult,
+  fonts: ZenumlFonts,
+  m: ZenumlMetrics,
+  ctx: ZenumlLayoutContext,
+  placement: RowPlacement
+): {
+  rows: ReturnType<typeof layoutRows>;
+  coreRightEdge: ReturnType<typeof measureCoreRightEdge> | undefined;
+} {
+  const measuredRows = layoutRows(model.statements, cols, fonts, m, ctx, placement);
+  const coreRightEdge =
+    !m.cells && cols.columns.length > 0
+      ? measureCoreRightEdge(
+          measuredRows,
+          coreContextWidth(model.statements, cols, fonts, ctx),
+          measuredRows.coreBorders?.right ?? 0,
+          fonts,
+          ctx
+        )
+      : undefined;
+  const rows = coreRightEdge
+    ? { ...measuredRows, fragments: coreRightEdge.fragments }
+    : measuredRows;
+
+  return { rows, coreRightEdge };
+}
+
 /** Lays out a parsed {@link ZenumlModel} in `px` or `cell` units. */
 export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): ZenumlLayout {
   const m = zenumlMetrics(ctx.units, ctx.config.zenuml, ctx.theme);
@@ -236,45 +272,11 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
   const groupTopY = m.cells ? titleBand : headerTopY - cols.groupHeaderHeight;
   const rowsStartY = headerTopY + cols.headerHeight + m.firstRowGap;
 
-  const measuredRows = layoutRows(model.statements, cols, fonts, m, ctx, {
+  const { rows, coreRightEdge } = placeRows(model, cols, fonts, m, ctx, {
     startY: rowsStartY,
     emptyAfter: compatibility?.emptyAfter,
   });
-  const coreRightEdge =
-    !m.cells && cols.columns.length > 0
-      ? measureCoreRightEdge(
-          measuredRows,
-          coreContextWidth(model.statements, cols, fonts, ctx),
-          measuredRows.coreBorders?.right ?? 0,
-          fonts,
-          ctx
-        )
-      : undefined;
-  const rows = coreRightEdge
-    ? { ...measuredRows, fragments: coreRightEdge.fragments }
-    : measuredRows;
-
-  const hasContent = cols.columns.length > 0 || model.statements.length > 0;
-  const coreHeight =
-    rows.coreHeight === undefined || !hasContent ? undefined : coreDiagramHeight(rows);
-  const lifelineEnd =
-    coreHeight === undefined
-      ? m.cells
-        ? rows.endY
-        : rows.endY + (model.statements.length > 0 ? 39.5 : 0)
-      : coreHeight + 46;
-  const lifelineBottomY = hasContent
-    ? snap(Math.max(lifelineEnd, headerTopY + cols.headerHeight + m.footerGapY), m.cells)
-    : m.emptyHeight;
-
-  const participants = buildParticipants(cols.columns, rows.createdY, headerTopY, lifelineBottomY);
-  const maxFooterH = m.mirrorActors
-    ? participants.reduce((acc, p) => (p.isImplicitStarter ? acc : Math.max(acc, p.height)), 0)
-    : 0;
-  const groupBottomY =
-    coreHeight === undefined ? lifelineBottomY + maxFooterH + m.groupPadBottom : coreHeight + 47;
-  const groups = buildGroups(cols, participants, groupTopY, groupBottomY, m);
-
+  const { coreHeight, participants, groups } = placeLifelines();
   const rawExtent = computeContentExtent(participants, groups, rows, m.mirrorActors);
   const contentRect = finiteRect(rawExtent, m.emptyWidth, m.emptyHeight);
 
@@ -282,21 +284,7 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
     ? stretchDividers(rows.dividers, contentRect.x, contentRect.x + contentRect.width)
     : rows.dividers;
 
-  let title: TitleLayout | undefined;
-  if (titleText && titleBox) {
-    const cx = m.cells
-      ? contentRect.x + contentRect.width / 2
-      : contentRect.x + titleBox.width / 2 - m.diagramMarginX + 5;
-    const cy = m.cells ? titleBox.height / 2 : (CORE_FRAME_HEADER - 0.5) / 2;
-    title = { text: titleText, box: titleBox, x: cx, y: cy };
-    if (m.cells)
-      rawExtent.add({
-        x: cx - titleBox.width / 2,
-        y: cy - titleBox.height / 2,
-        width: titleBox.width,
-        height: titleBox.height,
-      });
-  }
+  const title = placeTitle();
 
   for (const d of dividers) {
     rawExtent.add(rectFromBounds(d.x1, d.labelRect.y, d.x2, d.labelRect.y + d.labelRect.height));
@@ -304,24 +292,7 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
 
   const finalRect = finiteRect(rawExtent, m.emptyWidth, m.emptyHeight);
 
-  let bounds: Rect = {
-    x: Math.floor(finalRect.x - m.diagramMarginX),
-    y: m.cells ? Math.floor(finalRect.y - m.diagramMarginY) : 0,
-    width: Math.max(
-      1,
-      Math.ceil(Math.max(finalRect.width, 1, (titleBox?.width ?? 0) + 10) + 2 * m.diagramMarginX)
-    ),
-    height: Math.max(
-      1,
-      Math.ceil(
-        m.cells ? finalRect.height + 2 * m.diagramMarginY : finalRect.y + finalRect.height + 1
-      )
-    ),
-  };
-
-  if (coreHeight !== undefined && cols.columns.length && !m.mirrorActors) {
-    bounds = coreFrameBounds(cols, rows, coreHeight, bounds, coreRightEdge?.right);
-  }
+  const bounds = placeBounds();
   function restoreSource<T extends { readonly ast: string }>(record: T): T {
     const ast = compatibility?.source.get(record.ast);
     return ast === undefined ? record : { ...record, ast };
@@ -347,6 +318,91 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
     mirrorActors: m.mirrorActors,
     bounds,
   };
+
+  function placeLifelines(): {
+    coreHeight: number | undefined;
+    participants: ReturnType<typeof buildParticipants>;
+    groups: ReturnType<typeof buildGroups>;
+  } {
+    const hasContent = cols.columns.length > 0 || model.statements.length > 0;
+    const measuredHeight =
+      rows.coreHeight === undefined || !hasContent ? undefined : coreDiagramHeight(rows);
+    const lifelineEnd =
+      measuredHeight === undefined
+        ? m.cells
+          ? rows.endY
+          : rows.endY + (model.statements.length > 0 ? 39.5 : 0)
+        : measuredHeight + 46;
+    const lifelineBottomY = hasContent
+      ? snap(Math.max(lifelineEnd, headerTopY + cols.headerHeight + m.footerGapY), m.cells)
+      : m.emptyHeight;
+
+    const positionedParticipants = buildParticipants(
+      cols.columns,
+      rows.createdY,
+      headerTopY,
+      lifelineBottomY
+    );
+    const maxFooterH = m.mirrorActors
+      ? positionedParticipants.reduce(
+          (acc, p) => (p.isImplicitStarter ? acc : Math.max(acc, p.height)),
+          0
+        )
+      : 0;
+    const groupBottomY =
+      measuredHeight === undefined
+        ? lifelineBottomY + maxFooterH + m.groupPadBottom
+        : measuredHeight + 47;
+    const positionedGroups = buildGroups(cols, positionedParticipants, groupTopY, groupBottomY, m);
+
+    return {
+      coreHeight: measuredHeight,
+      participants: positionedParticipants,
+      groups: positionedGroups,
+    };
+  }
+
+  function placeTitle(): TitleLayout | undefined {
+    let placedTitle: TitleLayout | undefined;
+    if (titleText && titleBox) {
+      const cx = m.cells
+        ? contentRect.x + contentRect.width / 2
+        : contentRect.x + titleBox.width / 2 - m.diagramMarginX + 5;
+      const cy = m.cells ? titleBox.height / 2 : (CORE_FRAME_HEADER - 0.5) / 2;
+      placedTitle = { text: titleText, box: titleBox, x: cx, y: cy };
+      if (m.cells)
+        rawExtent.add({
+          x: cx - titleBox.width / 2,
+          y: cy - titleBox.height / 2,
+          width: titleBox.width,
+          height: titleBox.height,
+        });
+    }
+
+    return placedTitle;
+  }
+
+  function placeBounds(): Rect {
+    let frameBounds: Rect = {
+      x: Math.floor(finalRect.x - m.diagramMarginX),
+      y: m.cells ? Math.floor(finalRect.y - m.diagramMarginY) : 0,
+      width: Math.max(
+        1,
+        Math.ceil(Math.max(finalRect.width, 1, (titleBox?.width ?? 0) + 10) + 2 * m.diagramMarginX)
+      ),
+      height: Math.max(
+        1,
+        Math.ceil(
+          m.cells ? finalRect.height + 2 * m.diagramMarginY : finalRect.y + finalRect.height + 1
+        )
+      ),
+    };
+
+    if (coreHeight !== undefined && cols.columns.length && !m.mirrorActors) {
+      frameBounds = coreFrameBounds(cols, rows, coreHeight, frameBounds, coreRightEdge?.right);
+    }
+    return frameBounds;
+  }
 }
 
 // ViewBox and content offsets from Core buildGeometry.ts and composeSvg().

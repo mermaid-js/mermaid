@@ -5,7 +5,12 @@
  * assignment returns.
  */
 import { measureCoreFrames } from './core-frame.ts';
-import { coreMessageHeight, layoutCoreVertical, type CoreRow } from './core-vertical.ts';
+import {
+  coreMessageHeight,
+  layoutCoreVertical,
+  type CoreRow,
+  type CoreVerticalLayout,
+} from './core-vertical.ts';
 import { computeReturnDebt } from './core-return-debt.ts';
 import { CORE_FRAME_HEADER, CORE_PARTICIPANT_INSET_TOP } from './metrics.ts';
 import { coreCommentPosition } from './core-comment.ts';
@@ -54,6 +59,7 @@ import type {
   MessageLayoutKind,
   Rect,
   RefLayout,
+  RowPlacement,
 } from './types.ts';
 
 interface OpenActivation {
@@ -94,11 +100,6 @@ const CORE_TRY_SECTION_LABEL = 20;
 const CORE_FRAGMENT_BOTTOM = 11;
 const CORE_OCCURRENCE_BORDER_BOTTOM = 2;
 
-interface RowPlacement {
-  readonly startY: number;
-  readonly emptyAfter?: ReadonlyMap<string, number>;
-}
-
 class RowWalker {
   readonly messages: MessageLayout[] = [];
   readonly activations: ActivationLayout[] = [];
@@ -110,7 +111,7 @@ class RowWalker {
 
   private y: number;
   private row: CoreRow | undefined;
-  private readonly core: ReturnType<typeof layoutCoreVertical> | undefined;
+  private readonly core: CoreVerticalLayout | undefined;
   private readonly debt: ReadonlyMap<string, number>;
   readonly coreFrames: ReturnType<typeof measureCoreFrames> | undefined;
 
@@ -496,15 +497,7 @@ class RowWalker {
     const endpoint = this.resolveMessageEndpoints(opts, fromCol, toCol);
     const fromX = opts.virtualStarter ? this.anchorX(opts.from, 'left') : endpoint.fromX;
     const toX = opts.virtualStarter ? Math.floor(this.m.activationWidth / 2) : endpoint.toX;
-    const labelHeight = this.m.cells ? labelBox.height : 15 * labelBox.lines.length;
-    const row = this.row;
-    const standardCall = row && (opts.kind === 'sync' || opts.kind === 'async');
-    const keywordReturn = row && opts.kind === 'return' && !opts.implicitReturn;
-    const msgY = standardCall
-      ? this.rowTop(row) + row.commentHeight + coreMessageHeight(opts.kind, false) - 0.5
-      : keywordReturn
-        ? this.rowTop(row) + (row.height === 0 ? 16.5 : 15.5)
-        : snap(this.y + labelHeight + this.m.messageLabelGap, this.m.cells);
+    const msgY = this.messageY(opts.kind, opts.implicitReturn, labelBox);
     const direction = Math.sign(toX - fromX);
     const labelX = selfReturn
       ? fromX + 20 + labelBox.width / 2
@@ -526,6 +519,22 @@ class RowWalker {
     );
     this.y = msgY + this.m.messageRowGap;
     return msg;
+  }
+
+  private messageY(
+    kind: MessageLayoutKind,
+    implicitReturn: boolean | undefined,
+    labelBox: ReturnType<typeof measureText>
+  ): number {
+    const labelHeight = this.m.cells ? labelBox.height : 15 * labelBox.lines.length;
+    const row = this.row;
+    const standardCall = row && (kind === 'sync' || kind === 'async');
+    const keywordReturn = row && kind === 'return' && !implicitReturn;
+    return standardCall
+      ? this.rowTop(row) + row.commentHeight + coreMessageHeight(kind, false) - 0.5
+      : keywordReturn
+        ? this.rowTop(row) + (row.height === 0 ? 16.5 : 15.5)
+        : snap(this.y + labelHeight + this.m.messageLabelGap, this.m.cells);
   }
 
   private emitSelfMessage(
@@ -550,19 +559,7 @@ class RowWalker {
         ? column.centerX + this.activeDepth(opts.from) * Math.floor(this.m.activationWidth / 2)
         : this.anchorX(opts.from, 'right');
     const coreTop = row ? CORE_FRAME_HEADER + row.top + row.commentHeight : undefined;
-    const msgY =
-      coreTop === undefined
-        ? snap(this.y + labelBox.height + this.m.messageLabelGap, this.m.cells)
-        : coreTop + (opts.kind === 'async' ? 22 : 16);
-    const right = snap(startX + this.m.selfLoopReach, this.m.cells);
-    const drop =
-      coreTop !== undefined
-        ? coreMessageHeight(opts.kind === 'async' ? 'async' : 'sync', true)
-        : this.m.selfLoopDrop;
-    const bottom = snap(
-      (coreTop ?? msgY) + (coreTop === undefined ? drop : opts.kind === 'async' ? 35 : 29),
-      this.m.cells
-    );
+    const { msgY, right, bottom } = this.selfLoopGeometry(startX, coreTop, opts.kind, labelBox);
     const labelX =
       coreTop === undefined
         ? startX + Math.max(this.m.selfLoopReach / 2, labelBox.width / 2)
@@ -592,6 +589,28 @@ class RowWalker {
     this.expandFrames(startX, Math.max(right, labelRight));
     this.y = bottom + this.m.selfLoopAfterGap;
     return msg;
+  }
+
+  private selfLoopGeometry(
+    startX: number,
+    coreTop: number | undefined,
+    kind: MessageLayoutKind,
+    labelBox: ReturnType<typeof measureText>
+  ): { msgY: number; right: number; bottom: number } {
+    const msgY =
+      coreTop === undefined
+        ? snap(this.y + labelBox.height + this.m.messageLabelGap, this.m.cells)
+        : coreTop + (kind === 'async' ? 22 : 16);
+    const right = snap(startX + this.m.selfLoopReach, this.m.cells);
+    const drop =
+      coreTop !== undefined
+        ? coreMessageHeight(kind === 'async' ? 'async' : 'sync', true)
+        : this.m.selfLoopDrop;
+    const bottom = snap(
+      (coreTop ?? msgY) + (coreTop === undefined ? drop : kind === 'async' ? 35 : 29),
+      this.m.cells
+    );
+    return { msgY, right, bottom };
   }
 
   private finishCallActivation(
@@ -688,18 +707,43 @@ class RowWalker {
     this.popActivation(bar, top + height);
     if (!assignment) return;
 
-    // Core places the synthetic return at the bottom of the occurrence, with
-    // the same numbering as the following item in the call body.
+    this.emitCoreAssignmentReturn(stmt, assignment, top + height - 2, bar?.depth ?? 0);
+  }
+
+  // Core places the synthetic return at the bottom of the occurrence.
+  private assignmentReturnEndpoints(
+    stmt: ZenumlSyncMessage | ZenumlCreateMessage,
+    barDepth: number
+  ): { fromX: number; toX: number } {
     const from = this.cols.byId.get(stmt.to)?.centerX ?? 0;
     const to = this.cols.byId.get(stmt.from)?.centerX ?? 0;
     const side = Math.floor(this.m.activationWidth / 2);
     const ltr = to < from;
-    const fromX = from + (ltr ? -side : side) + 1 + (bar?.depth ?? 0) * side;
+    const fromX = from + (ltr ? -side : side) + 1 + barDepth * side;
     const senderDepth = this.activeDepth(stmt.from);
-    const toX = isSync
-      ? to + (senderDepth ? (ltr ? senderDepth * side + 2 : (senderDepth - 2) * side) : ltr ? 2 : 1)
-      : to + (senderDepth ? Math.max(senderDepth - 1, 0) * side + (ltr ? side + 2 : -side) : 0);
-    const y = top + height - 2;
+    const toX = to + this.assignmentReturnTargetShift(stmt.kind === 'sync', senderDepth, ltr, side);
+    return { fromX, toX };
+  }
+
+  private assignmentReturnTargetShift(
+    sync: boolean,
+    senderDepth: number,
+    ltr: boolean,
+    side: number
+  ): number {
+    if (!sync)
+      return senderDepth ? Math.max(senderDepth - 1, 0) * side + (ltr ? side + 2 : -side) : 0;
+    if (senderDepth === 0) return ltr ? 2 : 1;
+    return ltr ? senderDepth * side + 2 : (senderDepth - 2) * side;
+  }
+
+  private emitCoreAssignmentReturn(
+    stmt: ZenumlSyncMessage | ZenumlCreateMessage,
+    assignment: string,
+    y: number,
+    barDepth: number
+  ): void {
+    const { fromX, toX } = this.assignmentReturnEndpoints(stmt, barDepth);
     const labelBox = measureText(assignment, this.fonts.main, this.ctx, Infinity, 'edge');
     const opts = {
       kind: 'return' as const,
@@ -928,6 +972,16 @@ class RowWalker {
       (secBox?.height ?? 0) + this.m.fragmentSectionGapY
     );
     this.y = divY + (this.m.cells ? cellHeight : coreHeight);
+    return this.fragmentDividerLabel(sec, kind, divY, secText, secBox);
+  }
+
+  private fragmentDividerLabel(
+    sec: ZenumlFragment['sections'][number],
+    kind: ZenumlFragment['fragment'],
+    divY: number,
+    secText: string | undefined,
+    secBox: ReturnType<typeof measureText> | undefined
+  ): FragmentSectionLayout {
     const sectionFont = kind === 'try' ? this.fonts.bold : this.fonts.small;
     const condition = sec.label ?? '';
     const keywordWidth = this.m.cells
@@ -1072,6 +1126,51 @@ class RowWalker {
 
     this.placeCoreFragmentComment(stmt, x1, topY, commentHeight);
 
+    this.recordFragment(stmt, {
+      depth,
+      rect,
+      tabRect,
+      topY,
+      commentHeight,
+      title,
+      tabBox,
+      guardLabel,
+      guardBox,
+      guard,
+      sections,
+    });
+
+    this.expandFrames(rect.x, rect.x + rect.width);
+    this.y = bottomY + (this.m.cells ? this.m.fragmentAfterGap : CORE_STATEMENT_MARGIN);
+  }
+
+  private recordFragment(
+    stmt: ZenumlFragment,
+    placement: Pick<
+      ReturnType<RowWalker['fragmentHeading']>,
+      'title' | 'tabBox' | 'guardLabel' | 'guardBox' | 'guard'
+    > & {
+      depth: number;
+      rect: Rect;
+      tabRect: Rect;
+      topY: number;
+      commentHeight: number;
+      sections: FragmentSectionLayout[];
+    }
+  ): void {
+    const {
+      depth,
+      rect,
+      tabRect,
+      topY,
+      commentHeight,
+      title,
+      tabBox,
+      guardLabel,
+      guardBox,
+      guard,
+      sections,
+    } = placement;
     const number = this.m.showSequenceNumbers ? this.sequencePath : undefined;
     const numberWidth =
       number === undefined
@@ -1093,11 +1192,8 @@ class RowWalker {
       ...buildFragmentGuardFields(guardLabel, guardBox, tabRect, topY, this.m),
       ...guard,
       ...(guardKeywordWidth === undefined ? {} : { guardKeywordWidth }),
-      sections: positionFragmentSections(sections, x1, this.m),
+      sections: positionFragmentSections(sections, rect.x, this.m),
     });
-
-    this.expandFrames(rect.x, rect.x + rect.width);
-    this.y = bottomY + (this.m.cells ? this.m.fragmentAfterGap : CORE_STATEMENT_MARGIN);
   }
 
   private placeRef(stmt: ZenumlRef): void {

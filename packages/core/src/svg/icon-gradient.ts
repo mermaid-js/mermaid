@@ -1,16 +1,14 @@
 import { checkColor } from './style.ts';
 import type { SafeColor } from './types.ts';
 
-type Pair = readonly [number, number];
-
 /** A glyph's own user-space paint. The writer supplies its scope and local reference. */
 export interface IconGradient {
   readonly x1: number;
   readonly y1: number;
   readonly x2: number;
   readonly y2: number;
-  readonly translate?: Pair;
-  readonly scale?: Pair;
+  readonly translate?: readonly [number, number];
+  readonly scale?: readonly [number, number];
   readonly stops: readonly { readonly offset: number; readonly color: SafeColor }[];
 }
 
@@ -26,7 +24,7 @@ export function iconCoordinate(value: string | undefined): number | undefined {
   return Math.abs(n) <= LIMIT ? n : undefined;
 }
 
-function pair(value: string | undefined): Pair | undefined {
+function pair(value: string | undefined): IconGradient['translate'] {
   if (value === undefined) return undefined;
   const values = value.trim().split(/\s*,\s*|\s+/u);
   if (values.length !== 2) return undefined;

@@ -4,7 +4,7 @@
  * Paints the frame first, then the diagram layers from the background to the foreground.
  */
 import type { RenderContext } from '@mermaid-js/core';
-import { translate, type SvgWriter } from '@mermaid-js/core/svg';
+import { translate, type LabelSpan, type SvgWriter } from '@mermaid-js/core/svg';
 import { CORE_FRAME_HEADER } from '../layout/metrics.ts';
 import { centreX, centreY, openSvgRoot } from '@mermaid-js/shared/svg/document';
 import {
@@ -235,6 +235,28 @@ function drawDividers(scene: Scene): void {
   w.close();
 }
 
+function drawCommentSpan(w: SvgWriter, span: LabelSpan): void {
+  if (span.bold || span.italic || span.underline || span.strike || span.attrs) {
+    const decoration = span.underline
+      ? span.strike
+        ? 'underline line-through'
+        : 'underline'
+      : span.strike
+        ? 'line-through'
+        : span.attrs?.['text-decoration'];
+    w.open('tspan', {
+      ...span.attrs,
+      'font-weight': span.bold ? 'bold' : span.attrs?.['font-weight'],
+      'font-style': span.italic ? 'italic' : span.attrs?.['font-style'],
+      'text-decoration': decoration,
+    });
+    w.text(span.text);
+    w.close();
+  } else {
+    w.text(span.text);
+  }
+}
+
 function drawComments(scene: Scene): void {
   const { w, layout, paint } = scene;
   if (layout.comments.length === 0) return;
@@ -256,27 +278,7 @@ function drawComments(scene: Scene): void {
       c.labelBox.lines.forEach((line, index) => {
         w.open('tspan', { x: c.rect.x, y: baseline + index * lineHeight }, 'full');
         if (line.length === 0) w.text(' ');
-        for (const span of line) {
-          if (span.bold || span.italic || span.underline || span.strike || span.attrs) {
-            const decoration = span.underline
-              ? span.strike
-                ? 'underline line-through'
-                : 'underline'
-              : span.strike
-                ? 'line-through'
-                : span.attrs?.['text-decoration'];
-            w.open('tspan', {
-              ...span.attrs,
-              'font-weight': span.bold ? 'bold' : span.attrs?.['font-weight'],
-              'font-style': span.italic ? 'italic' : span.attrs?.['font-style'],
-              'text-decoration': decoration,
-            });
-            w.text(span.text);
-            w.close();
-          } else {
-            w.text(span.text);
-          }
-        }
+        for (const span of line) drawCommentSpan(w, span);
         w.close();
       });
       w.close();

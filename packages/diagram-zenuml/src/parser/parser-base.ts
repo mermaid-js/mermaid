@@ -343,20 +343,13 @@ export abstract class ZenumlParserBase {
     let firstLineBreak: number | undefined;
     while (!c.at(Kind.EOF) && depth > 0) {
       if (c.at(Kind.Newline) && firstLineBreak === undefined) firstLineBreak = c.pos;
-      if (c.at(T.LParen)) {
-        depth++;
-      } else if (c.at(T.RParen)) {
-        depth--;
-        if (depth === 0) {
-          const closeStart = c.start;
-          const closeEnd = c.end;
-          c.next();
-          return { text: this.src.slice(openEnd, closeStart).trim(), end: closeEnd };
-        }
-      } else if (c.at(T.String)) {
-        const decoded = decodeString(c.text);
-        if (decoded.unclosed) this.builder.reportUnclosedString(c.range);
+      if (c.at(T.RParen) && depth === 1) {
+        const closeStart = c.start;
+        const closeEnd = c.end;
+        c.next();
+        return { text: this.src.slice(openEnd, closeStart).trim(), end: closeEnd };
       }
+      depth += this.argumentParenDelta();
       c.next();
     }
     // A missing closing parenthesis cannot consume all subsequent statements.
@@ -367,6 +360,14 @@ export abstract class ZenumlParserBase {
       openRange
     );
     return { text: this.src.slice(openEnd, c.start).trim(), end: c.start };
+  }
+
+  private argumentParenDelta(): number {
+    const { c } = this;
+    if (c.at(T.LParen)) return 1;
+    if (c.at(T.RParen)) return -1;
+    if (c.at(T.String) && decodeString(c.text).unclosed) this.builder.reportUnclosedString(c.range);
+    return 0;
   }
 
   protected readAsyncLabel(): { readonly label: string; readonly end: number } {
@@ -674,23 +675,8 @@ export abstract class ZenumlParserBase {
     const header: { label?: string; color?: string } = {};
     while (c.at(T.Ident) || c.at(T.String) || c.at(T.Color) || c.text === '#') {
       if (c.at(T.Color) || c.text === '#') {
-        const start = c.start;
-        let end = c.end;
-        c.next();
-        while (c.start === end && (c.at(T.Ident) || c.at(T.Number))) {
-          end = c.end;
-          c.next();
-        }
-        const color = this.src.slice(start, end);
-        if (/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(color)) {
-          header.color = color;
-        } else {
-          this.st.diagnostics.warning(
-            'ZENUML_INVALID_GROUP_COLOR',
-            'invalid group color: expected a CSS hex color',
-            { start, end }
-          );
-        }
+        const color = this.readGroupColor();
+        if (color !== undefined) header.color = color;
       } else {
         const emoji = this.emojiBefore();
         const read = this.readName('a group name', false);
@@ -699,6 +685,27 @@ export abstract class ZenumlParserBase {
       }
     }
     return header;
+  }
+
+  private readGroupColor(): string | undefined {
+    const { c } = this;
+    const start = c.start;
+    let end = c.end;
+    c.next();
+    while (c.start === end && (c.at(T.Ident) || c.at(T.Number))) {
+      end = c.end;
+      c.next();
+    }
+    const color = this.src.slice(start, end);
+    if (/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(color)) {
+      return color;
+    }
+    this.st.diagnostics.warning(
+      'ZENUML_INVALID_GROUP_COLOR',
+      'invalid group color: expected a CSS hex color',
+      { start, end }
+    );
+    return undefined;
   }
 
   private parseGroupBody(
@@ -715,23 +722,7 @@ export abstract class ZenumlParserBase {
     const { c } = this;
     const participants: string[] = [];
     const children: ZenumlParticipantNode[] = [];
-    let nested = false;
-    for (;;) {
-      this.skipSeparators(false);
-      if (c.at(Kind.EOF) || c.at(T.RBrace)) break;
-      try {
-        if (c.at(T.Group)) {
-          nested = true;
-          this.parseGroup(depth + 1, recovered);
-        } else {
-          const id = this.parseParticipantDecl(nested ? undefined : groupId, children);
-          if (!nested) participants.push(id);
-        }
-      } catch (err) {
-        if (err !== STOP) throw err;
-        this.recoverStatement();
-      }
-    }
+    const nested = this.parseGroupMembers(groupId, depth, recovered, participants, children);
     if (c.at(T.RBrace)) {
       if (nested)
         this.st.diagnostics.warning(
@@ -749,6 +740,40 @@ export abstract class ZenumlParserBase {
       openRange
     );
     return { participants, children, end: c.start, closed: false };
+  }
+
+  private parseGroupMembers(
+    groupId: string,
+    depth: number,
+    recovered: ZenumlStatementNode[],
+    participants: string[],
+    children: ZenumlParticipantNode[]
+  ): boolean {
+    const { c } = this;
+    let nested = false;
+    for (;;) {
+      this.skipSeparators(false);
+      if (c.at(Kind.EOF) || c.at(T.RBrace)) break;
+      const group = c.at(T.Group);
+      nested ||= group;
+      try {
+        if (group) this.parseGroup(depth + 1, recovered);
+        else this.addGroupParticipant(nested ? undefined : groupId, children, participants);
+      } catch (err) {
+        if (err !== STOP) throw err;
+        this.recoverStatement();
+      }
+    }
+    return nested;
+  }
+
+  private addGroupParticipant(
+    groupId: string | undefined,
+    children: ZenumlParticipantNode[],
+    participants: string[]
+  ): void {
+    const id = this.parseParticipantDecl(groupId, children);
+    if (groupId !== undefined) participants.push(id);
   }
 
   protected parseGroup(depth: number, outAst: ZenumlStatementNode[]): void {

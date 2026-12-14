@@ -68,6 +68,22 @@ export function coreContextWidth(
   const right = last.centerX + (last.slotWidth ?? last.width) / 2;
   let extra = 0;
 
+  function measureSelf(stmt: ZenumlStatement, creationOwner?: string): void {
+    if (!('from' in stmt)) return;
+    // Core's width collector uses the newly created instance as the owner
+    // of a keyword return inside its constructor, even when the SVG points elsewhere.
+    const constructorReturn =
+      stmt.kind === 'return' && !stmt.explicitArrow && stmt.from === creationOwner;
+    if (stmt.from !== stmt.to && !constructorReturn) return;
+    if (stmt.kind === 'sync' && stmt.targetsVirtualStarter) return;
+    const col = cols.byId.get(stmt.from);
+    if (!col) return;
+    const label = selfSignature(stmt);
+    const creationPadding = stmt.kind === 'create' ? (col.slotWidth ?? col.width) / 2 : 0;
+    const width = coreTextWidth(label, fonts.main, ctx, 'column-gap') + creationPadding;
+    extra = Math.max(extra, width - (right - col.centerX));
+  }
+
   function visit(rows: readonly ZenumlStatement[], creationOwner?: string): void {
     for (const stmt of rows) {
       if (stmt.kind === 'fragment') {
@@ -76,19 +92,7 @@ export function coreContextWidth(
       if ('statements' in stmt) {
         visit(stmt.statements, stmt.kind === 'create' ? stmt.to : undefined);
       }
-      if (!('from' in stmt)) continue;
-      // Core's width collector uses the newly created instance as the owner
-      // of a keyword return inside its constructor, even when the SVG points elsewhere.
-      const constructorReturn =
-        stmt.kind === 'return' && !stmt.explicitArrow && stmt.from === creationOwner;
-      if (stmt.from !== stmt.to && !constructorReturn) continue;
-      if (stmt.kind === 'sync' && stmt.targetsVirtualStarter) continue;
-      const col = cols.byId.get(stmt.from);
-      if (!col) continue;
-      const label = selfSignature(stmt);
-      const creationPadding = stmt.kind === 'create' ? (col.slotWidth ?? col.width) / 2 : 0;
-      const width = coreTextWidth(label, fonts.main, ctx, 'column-gap') + creationPadding;
-      extra = Math.max(extra, width - (right - col.centerX));
+      measureSelf(stmt, creationOwner);
     }
   }
   visit(statements);
@@ -101,6 +105,55 @@ function selfSignature(stmt: Extract<ZenumlStatement, { readonly from: string }>
     stmt.kind === 'create' ? formatCreateLabel(stmt, false) : formatSyncLabel(stmt, false);
   // Match MessageCollector's width-only prefix. The real SVG label omits it.
   return stmt.assignee === undefined ? label : `${stmt.assignee} = ${label}`;
+}
+
+interface FragmentSpan {
+  readonly fragment: FragmentLayout;
+  right: number;
+  depth: number;
+}
+
+function fitMessageLabels(
+  messages: RowLayoutResult['messages'],
+  spans: FragmentSpan[],
+  initialRight: number,
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext
+): number {
+  let right = initialRight;
+  for (const m of messages) {
+    const width = coreTextWidth(m.label, fonts.main, ctx, 'column-gap');
+    if (!m.selfLoop) {
+      right = Math.max(right, (m.fromX + m.toX) / 2 + width / 2 + LABEL_PADDING);
+      continue;
+    }
+    const loopWidth = m.kind === 'async' ? 28 : 30;
+    const contentRight = Math.max(m.fromX + 1 + loopWidth, m.fromX + 6 + width) + LABEL_PADDING;
+    right = Math.max(right, contentRight);
+    for (const entry of spans) {
+      const top = m.coreSelfTop ?? m.y;
+      if (top >= entry.fragment.rect.y && m.selfLoop.bottom <= bottom(entry.fragment)) {
+        entry.right = Math.max(entry.right, contentRight);
+      }
+    }
+  }
+
+  return right;
+}
+
+function countContainingSpans(spans: FragmentSpan[]): void {
+  for (const inner of spans) {
+    for (const outer of spans) {
+      if (
+        outer !== inner &&
+        containY(outer.fragment, inner.fragment) &&
+        outer.fragment.rect.x <= inner.fragment.rect.x &&
+        outer.right >= inner.right
+      ) {
+        inner.depth++;
+      }
+    }
+  }
 }
 
 /** Applies the Core SVG post-passes in their original order. Coordinates share one origin. */
@@ -118,35 +171,9 @@ export function measureCoreRightEdge(
     depth: 0,
   }));
 
-  for (const m of rows.messages) {
-    const width = coreTextWidth(m.label, fonts.main, ctx, 'column-gap');
-    if (!m.selfLoop) {
-      right = Math.max(right, (m.fromX + m.toX) / 2 + width / 2 + LABEL_PADDING);
-      continue;
-    }
-    const loopWidth = m.kind === 'async' ? 28 : 30;
-    const contentRight = Math.max(m.fromX + 1 + loopWidth, m.fromX + 6 + width) + LABEL_PADDING;
-    right = Math.max(right, contentRight);
-    for (const entry of spans) {
-      const top = m.coreSelfTop ?? m.y;
-      if (top >= entry.fragment.rect.y && m.selfLoop.bottom <= bottom(entry.fragment)) {
-        entry.right = Math.max(entry.right, contentRight);
-      }
-    }
-  }
+  right = fitMessageLabels(rows.messages, spans, right, fonts, ctx);
 
-  for (const inner of spans) {
-    for (const outer of spans) {
-      if (
-        outer !== inner &&
-        containY(outer.fragment, inner.fragment) &&
-        outer.fragment.rect.x <= inner.fragment.rect.x &&
-        outer.right >= inner.right
-      ) {
-        inner.depth++;
-      }
-    }
-  }
+  countContainingSpans(spans);
 
   for (const entry of spans) {
     const target = right + frameBorderRight - entry.depth * FRAGMENT_PADDING;

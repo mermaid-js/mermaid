@@ -4,7 +4,11 @@
  * so adjacent columns expand cleanly to avoid overlapping labels (especially in `cell` mode).
  */
 import { reservesCoreIconSlot } from './core-icon-slots.ts';
-import { coreParticipantSlot, coreParticipantWidth } from './core-participant.ts';
+import {
+  coreParticipantSlot,
+  coreParticipantWidth,
+  type ParticipantMeasurement,
+} from './core-participant.ts';
 import { fromPx, type UnitProfile } from '@mermaid-js/core/layout';
 import type { FontKey, MeasuredLabel } from '@mermaid-js/core/text';
 import {
@@ -226,6 +230,49 @@ function visualParticipant(p: ZenumlParticipant, cells: boolean): ZenumlParticip
   return kind === undefined ? p : { ...p, kind };
 }
 
+function measuredParticipantFields(
+  p: ZenumlParticipant,
+  labels: MeasuredParticipantLabels,
+  m: ZenumlMetrics,
+  labelWidth: number,
+  optional: { readonly emoji?: string; readonly reservedIcon: boolean; readonly glyphBand?: number }
+): Omit<MeasuredColumn, 'width' | 'height' | 'x' | 'centerX' | 'slotWidth'> {
+  const { emoji, reservedIcon, glyphBand } = optional;
+  return {
+    id: p.id,
+    ast: p.ast,
+    label: p.label,
+    kind: p.kind,
+    isImplicitStarter: false,
+    ...participantMetadata(p),
+    labelBox: labels.labelBox,
+    ...(!m.cells ? { labelWidth } : {}),
+    ...(emoji ? { emoji } : {}),
+    ...(reservedIcon ? { reservedIcon: true } : {}),
+    ...(labels.stereotypeBox ? { stereotypeBox: labels.stereotypeBox } : {}),
+    ...(labels.badgeBox ? { badgeBox: labels.badgeBox } : {}),
+    ...(glyphBand !== undefined ? { glyphBand } : {}),
+  };
+}
+
+function participantSlotWidth(
+  participant: ZenumlParticipant,
+  fonts: ZenumlFonts,
+  m: ZenumlMetrics,
+  ctx: ZenumlLayoutContext,
+  measured: {
+    readonly measurement: ParticipantMeasurement;
+    readonly width: number;
+    readonly coreShape: boolean;
+  }
+): Pick<MeasuredColumn, 'slotWidth'> {
+  if (m.cells) return {};
+  const { measurement, width, coreShape } = measured;
+  if (!coreShape) return { slotWidth: width + m.actorMargin };
+  const textWidth = coreTextWidth(resolveEmoji(participant.label), fonts.bold, ctx, 'column-gap');
+  return { slotWidth: coreParticipantSlot({ ...measurement, textWidth }, m.actorMargin) };
+}
+
 function measureParticipant(
   source: ZenumlParticipant,
   fonts: ZenumlFonts,
@@ -248,7 +295,7 @@ function measureParticipant(
   // already has the correct width. Retain the native sizing for custom bands and badges.
   const defaultGlyphBand = m.glyphBand === 0 || m.glyphBand === m.glyphClassicHeight;
   const coreShape = !m.cells && p.width === undefined && defaultGlyphBand && !labels.badgeBox;
-  const measurement = {
+  const measurement: ParticipantMeasurement = {
     textWidth: labelWidth,
     icon: iconWidth > 0,
     emoji: emoji !== undefined,
@@ -262,33 +309,9 @@ function measureParticipant(
     : participantWidth(p, labels.maxTextWidth + iconWidth + (emoji ? 20 : 0), m, units);
   const { height, glyphBand } = participantHeight(p, labels, m, coreShape);
   return {
-    id: p.id,
-    ast: p.ast,
-    label: p.label,
-    kind: p.kind,
-    isImplicitStarter: false,
-    ...participantMetadata(p),
-    labelBox: labels.labelBox,
-    ...(!m.cells ? { labelWidth } : {}),
-    ...(emoji ? { emoji } : {}),
-    ...(reservedIcon ? { reservedIcon: true } : {}),
-    ...(labels.stereotypeBox ? { stereotypeBox: labels.stereotypeBox } : {}),
-    ...(labels.badgeBox ? { badgeBox: labels.badgeBox } : {}),
-    ...(glyphBand !== undefined ? { glyphBand } : {}),
+    ...measuredParticipantFields(p, labels, m, labelWidth, { emoji, reservedIcon, glyphBand }),
     width,
-    ...(!m.cells
-      ? {
-          slotWidth: coreShape
-            ? coreParticipantSlot(
-                {
-                  ...measurement,
-                  textWidth: coreTextWidth(resolveEmoji(p.label), fonts.bold, ctx, 'column-gap'),
-                },
-                m.actorMargin
-              )
-            : width + m.actorMargin,
-        }
-      : {}),
+    ...participantSlotWidth(p, fonts, m, ctx, { measurement, width, coreShape }),
     height,
     x: 0,
     centerX: 0,

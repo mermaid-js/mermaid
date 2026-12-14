@@ -10,10 +10,8 @@ import {
 
 const LOCAL_ID = /^[A-Za-z_][\w-]{0,63}$/u;
 const MAX_GRADIENTS = 16;
-type Raw = ReadonlyMap<string, string>;
-type Stop = IconGradient['stops'][number];
 
-function gradientEnds(raw: Raw): Omit<IconGradient, 'stops'> | undefined {
+function gradientEnds(raw: ReadonlyMap<string, string>): Omit<IconGradient, 'stops'> | undefined {
   if (
     raw.get('gradientUnits') !== 'userSpaceOnUse' ||
     raw.size !== (raw.has('gradientTransform') ? 7 : 6)
@@ -33,17 +31,21 @@ function gradientEnds(raw: Raw): Omit<IconGradient, 'stops'> | undefined {
 export interface GradientDefinition {
   readonly id: string;
   readonly ends: Omit<IconGradient, 'stops'> | undefined;
-  readonly stops: Stop[];
+  readonly stops: IconGradient['stops'][number][];
   valid: boolean;
 }
 
-export function startGradient(raw: Raw): GradientDefinition | undefined {
+export function startGradient(raw: ReadonlyMap<string, string>): GradientDefinition | undefined {
   const id = raw.get('id');
   if (!id || !LOCAL_ID.test(id)) return undefined;
   return { id, ends: gradientEnds(raw), stops: [], valid: true };
 }
 
-export function addStop(definition: GradientDefinition, raw: Raw, selfClosing: boolean): void {
+export function addStop(
+  definition: GradientDefinition,
+  raw: ReadonlyMap<string, string>,
+  selfClosing: boolean
+): void {
   if (!definition.valid) return;
   const offset = iconStopOffset(raw.get('offset'));
   const color = iconStopColor(raw.get('stop-color'));

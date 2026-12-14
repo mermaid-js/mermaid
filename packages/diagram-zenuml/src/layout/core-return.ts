@@ -1,29 +1,26 @@
 // Derived from ZenUML Core src/positioning/Anchor2.ts and src/svg/buildStatementGeometry.ts.
 // Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+import type { CoreReturnAnchor } from './types.ts';
+
 const LIFELINE_WIDTH = 1;
 const RETURN_STROKE_OFFSET = 1;
 
-interface Anchor {
-  readonly position: number;
-  readonly layers: number;
-}
-
 /** Core offsets each successive right-wall center by an occurrence side width. */
-function centerOfRightWall(anchor: Anchor, side: number): number {
+function centerOfRightWall(anchor: CoreReturnAnchor, side: number): number {
   return anchor.layers <= 1 ? anchor.position : anchor.position + side * (anchor.layers - 1);
 }
 
-function rightEdgeOfRightWall(anchor: Anchor, side: number): number {
+function rightEdgeOfRightWall(anchor: CoreReturnAnchor, side: number): number {
   return anchor.position + side * anchor.layers;
 }
 
-function leftEdgeOfRightWall(anchor: Anchor, side: number): number {
+function leftEdgeOfRightWall(anchor: CoreReturnAnchor, side: number): number {
   return anchor.layers === 0 ? anchor.position : centerOfRightWall(anchor, side) - side;
 }
 
 export function coreReturnEndpoints(
-  from: Anchor,
-  to: Anchor,
+  from: CoreReturnAnchor,
+  to: CoreReturnAnchor,
   side: number
 ): { readonly fromX: number; readonly toX: number } {
   const isReverse = to.position < from.position;

@@ -7,7 +7,7 @@ const STEREOTYPE_BOX_OVERHEAD = 8;
 const MIN_PARTICIPANT_WIDTH = 80;
 const PARTICIPANT_MAX_WIDTH = 250;
 
-interface ParticipantMeasurement {
+export interface ParticipantMeasurement {
   readonly textWidth: number;
   readonly icon: boolean;
   readonly emoji: boolean;

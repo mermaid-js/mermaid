@@ -386,39 +386,8 @@ function drawPlainParticipantLabel(
   const emojiX = p.emoji === undefined ? undefined : groupX + (hasIcon ? 32 : 0);
   let labelX = hasIcon ? groupX + 36 : p.centerX;
   if (emojiX !== undefined) labelX = emojiX + 24;
-  if (p.emoji !== undefined && emojiX !== undefined) {
-    w.open(
-      'text',
-      {
-        class: 'zenuml-participant-emoji',
-        x: emojiX,
-        y: baseline,
-        'dominant-baseline': 'central',
-        'font-family': EMOJI_FONT,
-        'font-size': 16,
-      },
-      'full'
-    );
-    w.text(p.emoji);
-    w.close();
-  }
-  if (stereotype) {
-    w.open(
-      'text',
-      {
-        class: 'zenuml-actor-meta',
-        'data-id': p.id,
-        x: hasIcon ? labelX + width / 2 : p.centerX,
-        y: baseline - 8,
-        'text-anchor': 'middle',
-        'dominant-baseline': 'central',
-        fill: paint.actor.text,
-      },
-      'full'
-    );
-    w.text(stereotype);
-    w.close();
-  }
+  drawParticipantEmoji(w, p.emoji, emojiX, baseline);
+  drawParticipantStereotype(s, stereotype, hasIcon ? labelX + width / 2 : p.centerX, baseline);
   w.open(
     'text',
     {
@@ -437,6 +406,56 @@ function drawPlainParticipantLabel(
   );
   w.text(text);
   w.close();
+}
+
+function drawParticipantEmoji(
+  w: SvgWriter,
+  emoji: string | undefined,
+  x: number | undefined,
+  baseline: number
+): void {
+  if (emoji !== undefined && x !== undefined) {
+    w.open(
+      'text',
+      {
+        class: 'zenuml-participant-emoji',
+        x,
+        y: baseline,
+        'dominant-baseline': 'central',
+        'font-family': EMOJI_FONT,
+        'font-size': 16,
+      },
+      'full'
+    );
+    w.text(emoji);
+    w.close();
+  }
+}
+
+function drawParticipantStereotype(
+  s: ParticipantSymbolScene,
+  stereotype: string | undefined,
+  x: number,
+  baseline: number
+): void {
+  const { w, p, paint } = s;
+  if (stereotype) {
+    w.open(
+      'text',
+      {
+        class: 'zenuml-actor-meta',
+        'data-id': p.id,
+        x,
+        y: baseline - 8,
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+        fill: paint.actor.text,
+      },
+      'full'
+    );
+    w.text(stereotype);
+    w.close();
+  }
 }
 
 function plainLabel(box: LabelItem['box'] | undefined): string | undefined {

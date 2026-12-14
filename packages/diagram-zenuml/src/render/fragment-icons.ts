@@ -74,7 +74,29 @@ export function drawFragmentIcon(
     },
     'full'
   );
-  for (const d of icon.paths) {
+  drawIconPaths(w, kind, icon.paths, color, filled);
+  if (kind === 'opt') {
+    w.leaf('circle', {
+      cx: 12,
+      cy: 12,
+      r: 7,
+      stroke: color,
+      'stroke-width': 1.5,
+      'stroke-dasharray': OPT_DASH,
+      'stroke-linecap': 'round',
+    });
+  }
+  w.close();
+}
+
+function drawIconPaths(
+  w: SvgWriter,
+  kind: ZenumlFragmentKind | 'ref',
+  paths: readonly (typeof ICONS)[ZenumlFragmentKind | 'ref']['paths'][number][],
+  color: Paint,
+  filled: boolean
+): void {
+  for (const d of paths) {
     w.leaf('path', {
       d,
       stroke: filled ? 'none' : color,
@@ -88,16 +110,4 @@ export function drawFragmentIcon(
       'clip-rule': kind === 'section' ? 'evenodd' : undefined,
     });
   }
-  if (kind === 'opt') {
-    w.leaf('circle', {
-      cx: 12,
-      cy: 12,
-      r: 7,
-      stroke: color,
-      'stroke-width': 1.5,
-      'stroke-dasharray': OPT_DASH,
-      'stroke-linecap': 'round',
-    });
-  }
-  w.close();
 }

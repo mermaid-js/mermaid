@@ -9,6 +9,16 @@ import type { ZenumlFragmentKind, ZenumlParticipantKind } from '../model.ts';
 
 export type { Rect };
 
+export interface CoreReturnAnchor {
+  readonly position: number;
+  readonly layers: number;
+}
+
+export interface RowPlacement {
+  readonly startY: number;
+  readonly emptyAfter?: ReadonlyMap<string, number>;
+}
+
 /** Laid-out participant column (including the optional implicit `_STARTER_` on the far left). */
 export interface ParticipantLayout {
   readonly id: string;
