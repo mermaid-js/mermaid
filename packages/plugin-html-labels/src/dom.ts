@@ -38,6 +38,8 @@ export interface Measured {
    * like an allowed tag, such as `<table data>`, is read as that element and its words are lost.
    */
   readonly emptied?: readonly string[];
+  /** True when the sanitized label holds an author-supplied inline `style` attribute. */
+  readonly hasStyle?: boolean;
 }
 
 // Elements that draw without text, and table parts, whose empty cells are normal.
@@ -256,6 +258,8 @@ export function measure(
   style.fontWeight = String(font.weight);
   if (Number.isFinite(maxWidth)) style.maxWidth = `${maxWidth}px`;
   wrapper.append(sanitize(label.html));
+  // Check before `styleLabelImages`, which writes inline styles onto `<img>` elements.
+  const hasStyle = wrapper.querySelectorAll('[style]').length > 0;
   const images = styleLabelImages(wrapper, font.size);
   const emptied = emptiedElements(wrapper);
   const html = wrapper.outerHTML;
@@ -270,6 +274,7 @@ export function measure(
       height: Math.ceil(box.height),
       html,
       ...(emptied.length > 0 && { emptied }),
+      ...(hasStyle && { hasStyle: true }),
     };
   } finally {
     if (sharedHost) wrapper.remove();
@@ -281,6 +286,25 @@ export function measure(
 function textColor(view: Window, g: Element): string | undefined {
   const fill = view.getComputedStyle(g).fill;
   return fill && fill !== 'none' && !fill.startsWith('url(') ? fill : undefined;
+}
+
+/** Allowed block-level text containers that need ellipsis styles alongside the wrapper when clipped. */
+const CLIP_BLOCKS =
+  'blockquote, caption, center, dd, div, dt, figcaption, figure, h1, h2, h3, h4, h5, h6, li, p, pre';
+
+function applyEllipsis(el: HTMLElement): void {
+  el.style.maxWidth = '100%';
+  el.style.whiteSpace = 'nowrap';
+  el.style.overflow = 'hidden';
+  el.style.textOverflow = 'ellipsis';
+}
+
+function clipWrapper(wrapper: HTMLElement): void {
+  applyEllipsis(wrapper);
+  if (typeof wrapper.querySelectorAll !== 'function') return;
+  for (const block of wrapper.querySelectorAll<HTMLElement>(CLIP_BLOCKS)) {
+    applyEllipsis(block);
+  }
 }
 
 /**
@@ -302,12 +326,7 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
     const color = textColor(view, g);
     if (wrapper) {
       if (color !== undefined) wrapper.style.color = color;
-      if (g.classList.contains(CLIP_CLASS)) {
-        wrapper.style.maxWidth = '100%';
-        wrapper.style.whiteSpace = 'nowrap';
-        wrapper.style.overflow = 'hidden';
-        wrapper.style.textOverflow = 'ellipsis';
-      }
+      if (g.classList.contains(CLIP_CLASS)) clipWrapper(wrapper);
     }
     const holder = document.createElementNS(SVG_NS, 'foreignObject');
     holder.setAttribute('width', rect.getAttribute('width') ?? '0');

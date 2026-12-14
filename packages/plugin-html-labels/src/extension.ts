@@ -266,7 +266,7 @@ export function extensionWith(env: Env): ExtensionPlugin<Element, unknown> {
         if (!active(ctx.config, ctx.deterministic) || declines(raw)) return undefined;
         const document = env.document();
         if (!document) return undefined;
-        const { width, height, html } = measured(
+        const { width, height, html, hasStyle } = measured(
           env,
           document,
           raw,
@@ -280,8 +280,10 @@ export function extensionWith(env: Env): ExtensionPlugin<Element, unknown> {
           height,
           // Centred on the line: a label taller than a line of text grows it evenly.
           baseline: ascent + Math.max(0, height - lineHeight) / 2,
-          // Unwrapped labels shrink monotonically with `font.size`, letting callers search sizes.
-          ...(!Number.isFinite(request.maxWidth) && { monotone: true }),
+          // Unwrapped labels without inline styles shrink monotonically with `font.size`; an
+          // inline `style` can hold expressions like `width: calc(600px - 20em)` that grow as the
+          // font shrinks, so those keep 1 px stepping.
+          ...(!Number.isFinite(request.maxWidth) && !hasStyle && { monotone: true }),
           node: {
             tag: 'g',
             attrs: { class: PLACEHOLDER_CLASS },

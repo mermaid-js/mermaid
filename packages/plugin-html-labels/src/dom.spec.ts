@@ -115,24 +115,34 @@ describe('mountLabels', () => {
     expect(mountLabels(rootOf([g], false), sanitize)).toBe(0);
   });
 
-  it('applies single-line ellipsis clipping styles when a placeholder carries CLIP_CLASS (#8990)', () => {
+  it('applies single-line ellipsis clipping styles to wrapper and block descendants when a placeholder carries CLIP_CLASS (#8990)', () => {
     const g = placeholder({
       rect: { width: '120', height: '18' },
-      desc: '<div>Long label</div>',
+      desc: '<div class="html-label"><div>VeryLongUnbrokenSectionName</div></div>',
       classes: [CLIP_CLASS],
     });
-    expect(mountLabels(rootOf([g]), sanitize)).toBe(1);
+    const nestedDiv = { tagName: 'DIV', style: {} as Record<string, string> };
+    const blockSanitize: Sanitize = (html) => {
+      const wrapper = {
+        html,
+        style: {} as Record<string, string>,
+        querySelectorAll: (sel: string) => (sel.includes('div') ? [nestedDiv] : []),
+      };
+      return { firstElementChild: wrapper } as unknown as DocumentFragment;
+    };
+    expect(mountLabels(rootOf([g]), blockSanitize)).toBe(1);
     expect(mounted(g).attrs).toEqual({ width: '120', height: '18' });
-    expect(mounted(g).children[0].firstElementChild).toEqual({
-      html: '<div>Long label</div>',
-      style: {
-        color: 'rgb(1, 2, 3)',
-        maxWidth: '100%',
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-      },
-    });
+    const expectedEllipsis = {
+      maxWidth: '100%',
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+    };
+    const mountedWrapper = mounted(g).children[0].firstElementChild as {
+      style: Record<string, string>;
+    };
+    expect(mountedWrapper.style).toEqual({ color: 'rgb(1, 2, 3)', ...expectedEllipsis });
+    expect(nestedDiv.style).toEqual(expectedEllipsis);
   });
 });
 

@@ -559,7 +559,9 @@ describe('treemap performance, sanitizer caching and host reuse (#8990)', () => 
           if (p === body) bodyRemoves++;
           this.parent = null;
         },
-        querySelectorAll: () => [],
+        querySelectorAll(sel: string) {
+          return sel === '[style]' && /style\s*=/i.test(String(this.textContent)) ? [{}] : [];
+        },
         getBoundingClientRect() {
           const size =
             Number.parseFloat((this.style as Record<string, string>).fontSize ?? '') || 12;
@@ -766,5 +768,63 @@ describe('treemap performance, sanitizer caching and host reuse (#8990)', () => 
       overflow: 'hidden',
       textOverflow: 'ellipsis',
     });
+  });
+
+  it('omits monotone for labels with inline style attributes while keeping it for plain and tag-only labels (#9268)', async () => {
+    const tracked = trackedDomEnv();
+    const ext = extensionWith(tracked.env);
+    const req = (maxWidth: number) => ({
+      font: { family: 'arial', size: 16, weight: 400 },
+      measurer: {} as never,
+      metrics: { ascent: 12, descent: 4, lineHeight: 16 },
+      ex: 8,
+      warn: () => undefined,
+      scratch: {},
+      standIns: [],
+      maxWidth,
+      markup: 'plain' as const,
+    });
+    const ctx = {
+      config: {},
+      deterministic: false,
+      securityLevel: 'strict' as const,
+      state: {},
+      warn: () => undefined,
+    } as never;
+
+    const styled = ext.label!.box(
+      '<span style="width:calc(600px - 20em)">X</span>',
+      req(Infinity),
+      ctx
+    );
+    const tagged = ext.label!.box('<b>Budget</b>', req(Infinity), ctx);
+    const wrapped = ext.label!.box('<b>Budget</b>', req(200), ctx);
+    expect(styled?.monotone).toBeUndefined();
+    expect(tagged?.monotone).toBe(true);
+    expect(wrapped?.monotone).toBeUndefined();
+
+    // End-to-end treemap check: a styled leaf whose width grows as font shrinks (`600 - 20*size`)
+    // steps 1 px at a time (instead of binary searching) and finds the largest fitting size.
+    const sizesAsked: number[] = [];
+    const nonMonoEnv: Env = {
+      ...tracked.env,
+      measure(document, sanitize, label, images, host): Measured {
+        const res = tracked.env.measure(document, sanitize, label, images, host);
+        if (label.html.includes('600px - 20em')) {
+          sizesAsked.push(label.font.size);
+          // Width is 500 at 38px (overflows small leaf), 100 at 25px (fits), 400 at 10px (grows again).
+          const w = label.font.size === 38 ? 500 : label.font.size >= 25 ? 100 : 400;
+          return { ...res, width: w, height: Math.ceil(label.font.size * 1.5) };
+        }
+        return res;
+      },
+    };
+    const m = await api(extensionWith(nonMonoEnv));
+    const src =
+      'treemap-beta\n"Root"\n  "<span style=\'width:calc(600px - 20em)\'>X</span>": 20\n  "Other": 100';
+    const r = await m.render('x', src);
+    assertInert(r.svg);
+    // Stepped down from 38 to 37 immediately (not jumping via proportional guess).
+    expect(sizesAsked.slice(0, 2)).toEqual([38, 37]);
   });
 });
