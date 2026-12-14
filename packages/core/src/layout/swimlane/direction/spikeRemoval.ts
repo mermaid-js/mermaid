@@ -1,6 +1,6 @@
 import type { Point } from '../../types.ts';
 import type { Edge } from '../layoutData.ts';
-import { dedupeConsecutivePoints } from './geometry.ts';
+import { dedupeConsecutivePoints, simplifyPolyline } from './geometry.ts';
 
 const EPS = 1e-3;
 
@@ -8,24 +8,27 @@ const EPS = 1e-3;
 function isSpike(a: Point, b: Point, c: Point): boolean {
   const first = { x: b.x - a.x, y: b.y - a.y };
   const second = { x: c.x - b.x, y: c.y - b.y };
-  const firstLength = Math.hypot(first.x, first.y);
-  // The cross product over the first leg is how far `c` lies from the line through `a` and `b`.
+  const shorter = Math.min(Math.hypot(first.x, first.y), Math.hypot(second.x, second.y));
+  // The cross product over the shorter leg is how far the end of the longer one lies off its line,
+  // the same whichever way the route is read.
   return (
-    firstLength > 0 &&
-    Math.abs(first.x * second.y - first.y * second.x) / firstLength < EPS &&
+    shorter > 0 &&
+    Math.abs(first.x * second.y - first.y * second.x) / shorter < EPS &&
     first.x * second.x + first.y * second.y < 0
   );
 }
 
 /** The route without the points where it runs out along a line and straight back on it. */
 export function withoutSpikes(route: Point[]): Point[] {
-  let points = dedupeConsecutivePoints(route);
+  const given = dedupeConsecutivePoints(route);
+  let points = given;
   let at = spikeAt(points);
   while (at >= 0) {
     points = dedupeConsecutivePoints(points.filter((_, i) => i !== at));
     at = spikeAt(points);
   }
-  return points;
+  // A cut can leave a point in the middle of a straight leg; later passes expect none.
+  return points === given ? points : simplifyPolyline(points);
 }
 
 /** The index of the first point where the route doubles back on itself, or -1. */
@@ -43,7 +46,8 @@ export function collapseRouteSpikes(edges: Edge[]): void {
       continue;
     }
     const collapsed = withoutSpikes(points);
-    if (collapsed.length !== dedupeConsecutivePoints(points).length) {
+    // A route that only goes out and back would be left with one point, which is no route.
+    if (collapsed.length >= 2 && collapsed.length !== dedupeConsecutivePoints(points).length) {
       edge.points = collapsed;
     }
   }

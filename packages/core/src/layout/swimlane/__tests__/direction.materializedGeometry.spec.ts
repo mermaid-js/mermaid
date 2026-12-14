@@ -1806,6 +1806,18 @@ describe('shortcutRedundantOrthogonalJogs', () => {
     expect(shortcut(from, { nodes, end: 'T' })).toEqual(path([-10, 10], [-10, 0], [20, 0]));
   });
 
+  it('accepts the same along a top border, read in either direction', () => {
+    const from = path([10, -10], [-40, -10], [-40, 20], [0, 20]);
+    const nodes = [box('T', -45, -15, 9, -10), box('M', 7, 0, 13, 10)];
+    expect(shortcut(from, { nodes, end: 'T' })).toEqual(path([10, -10], [0, -10], [0, 20]));
+  });
+
+  it('refuses a shortcut that runs further along an end box border than the route does', () => {
+    const from = path([-10, -20], [-10, -40], [20, -40], [20, 0]);
+    const nodes = [box('T', -15, -45, -10, 9), box('M', 0, -43, 10, -37)];
+    expect(shortcut(from, { nodes: [nodes[0]!], end: 'T' })).not.toContainEqual({ x: -10, y: 0 });
+  });
+
   it('takes the other corner when the first one would run through a node', () => {
     expect(shortcut(jog(), { nodes: [box('M', -3, 7, 3, 13)] })).toEqual(viaUpperCorner());
   });

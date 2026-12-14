@@ -177,7 +177,7 @@ describe('swimlane DDLT regressions', () => {
 
   // "n7 --> n3" ran up to a rail above n7, over and down again, only to part from a line 3 px
   // beside it. It now moves over by the shortest way: out of n7, down beside it, back into n3.
-  it('#684: n7 --> n3 of route-jog takes two bends, not a hook up and over', () => {
+  it('mermaid-js/mermaid#9208: n7 --> n3 of route-jog takes two bends, not a hook up and over', () => {
     const { model, issues } = layOut('regressions/route-jog');
     expect(issues.map((i) => i.message)).toEqual([]);
     const points = model.edges.get('L_n7_n3_0')!.points;
