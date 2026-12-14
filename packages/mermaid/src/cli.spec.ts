@@ -149,19 +149,6 @@ describe('mermaid render: input and output (R-ASCII-4, D85)', () => {
 
 describe('mermaid render: sequence diagrams (#145)', () => {
   it.concurrent(
-    'exits 2 for a built-in type with no text form (the state diagram)',
-    async () => {
-      const r = await cli(['render', '--format', 'ascii'], 'stateDiagram-v2\n  [*] --> A\n');
-      expect(r).toEqual({
-        code: 2,
-        stdout: '',
-        stderr: '<stdin>: Diagram type "stateDiagram" cannot be rendered as ascii.\n',
-      });
-    },
-    T
-  );
-
-  it.concurrent(
     'renders a sequence diagram from stdin as text',
     async () => {
       const r = await cli(['render', '--format', 'ascii'], 'sequenceDiagram\n  A->>B: hi\n');
@@ -392,6 +379,25 @@ const inProject = (dir: string, text: string, ...args: string[]) =>
 const FLOW_TEXT = 'flowchart LR\n  A --> B\n';
 
 describe('mermaid render --plugin (D589)', () => {
+  it(
+    'exits 2 when a registered plugin only supports SVG',
+    async () => {
+      const dir = project({ 'mermaid-box': lazyBox });
+      const result = await cli(
+        ['render', '--format', 'ascii', '--plugin', 'mermaid-box'],
+        'box hello',
+        {},
+        dir
+      );
+      expect(result).toEqual({
+        code: 2,
+        stdout: '',
+        stderr: '<stdin>: Diagram type "box" cannot be rendered as ascii.\n',
+      });
+    },
+    T
+  );
+
   it(
     'registers the lazy diagram a package exports by default, resolved from the project',
     async () => {

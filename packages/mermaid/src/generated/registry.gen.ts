@@ -21,6 +21,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'architecture',
     pattern: /^\s*architecture/,
     load: () => import('@mermaid-js/diagram-architecture').then((m) => m.architecture),
+    loadAscii: () => import('@mermaid-js/diagram-architecture/ascii').then((m) => m.ascii),
   },
   {
     type: 'agentflow',
@@ -53,6 +54,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     pattern: /^\s*classDiagram/,
     id: 'class',
     load: () => import('@mermaid-js/diagram-class').then((m) => m.classDiagram),
+    loadAscii: () => import('@mermaid-js/diagram-class/ascii').then((m) => m.ascii),
   },
   {
     type: 'er',
@@ -76,6 +78,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'pie',
     pattern: /^\s*pie/,
     load: () => import('@mermaid-js/diagram-pie').then((m) => m.pie),
+    loadAscii: () => import('@mermaid-js/diagram-pie/ascii').then((m) => m.ascii),
   },
   {
     type: 'requirement',

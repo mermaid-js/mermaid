@@ -4,7 +4,6 @@ import { detectPie, PIE_HOVER_IGNORED } from '@mermaid-js/diagram-pie/testing';
 import type { PieModel } from '@mermaid-js/diagram-pie/testing';
 import {
   MermaidError,
-  UnsupportedFormatError,
   type Mermaid,
   type MermaidConfig,
   type Prepared,
@@ -494,11 +493,5 @@ describe('pie render: accessibility, ids, security and formats', () => {
       expect(wellFormed(svg), source).toBeUndefined();
       expect(svg, source).not.toMatch(/<script|<img|<svg [^>]*onload|="[^"]*(javascript:|url\()/);
     }
-  });
-
-  it('draws SVG only: ascii throws UnsupportedFormatError (D216)', async () => {
-    await expect(api.render('x', 'pie\n"a": 1', { format: 'ascii' })).rejects.toBeInstanceOf(
-      UnsupportedFormatError
-    );
   });
 });
