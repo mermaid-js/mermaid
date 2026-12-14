@@ -127,3 +127,11 @@ it('renders structured headings for sections containing only vertical markers', 
     expect.stringMatching(/^s:.*Events.*Markers/u),
   ]);
 });
+
+it('applies the text cell budget after scheduling a small chart', async () => {
+  const m = createMermaid();
+  m.initialize({ limits: { maxLayoutWork: 400 } });
+  const render = m.render('chart', source, { format: 'ascii', now });
+  await expect(render).rejects.toMatchObject({ code: 'LIMIT', limit: 'maxLayoutWork' });
+  await expect(render).rejects.toThrow('Text rendering');
+});

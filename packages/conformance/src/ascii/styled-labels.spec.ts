@@ -104,6 +104,13 @@ it('maps a merged treeView run across literal markup boundaries', async () => {
   expect(text).toContain('<b>a</b><b>b</b>');
   expect(
     styledRows
+      .at(-1)
+      ?.filter((r) => r.style?.italic)
+      .map((r) => r.text)
+      .join('')
+  ).toBe('literal <img> spelling');
+  expect(
+    styledRows
       .flat()
       .filter((r) => r.style?.bold)
       .map((r) => r.text)

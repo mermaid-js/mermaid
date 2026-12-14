@@ -107,11 +107,13 @@ it('compacts the participant columns before reporting a narrow width, preserving
 });
 
 it('keeps an empty ZenUML diagram empty in prepared sync renders', async () => {
+  const limited = createMermaid();
+  limited.initialize({ limits: { maxLayoutWork: 1 } });
   const source = 'zenuml\n';
   const options = { format: 'ascii', styled: true } as const;
-  expect(api.supportsFormat('zenuml', 'ascii')).toBe(true);
-  await api.prepare(source, options);
-  expect(api.renderSync(source, options)).toMatchObject({
+  expect(limited.supportsFormat('zenuml', 'ascii')).toBe(true);
+  await limited.prepare(source, options);
+  expect(limited.renderSync(source, options)).toMatchObject({
     text: '',
     styledRows: [],
     columns: 0,

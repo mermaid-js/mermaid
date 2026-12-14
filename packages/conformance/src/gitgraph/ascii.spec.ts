@@ -165,3 +165,32 @@ it.each(['ascii', 'unicode'] as const)(
     expect(text).toContain('merge a + b');
   }
 );
+
+it('draws the surviving commit without a self-parent route', async () => {
+  const fixture = readFileSync(
+    new URL(
+      '../../../../e2e/diagrams/git/nightly-check/104-should-render-two-commits-with-the-same-id.mmd',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const result = await createMermaid().render('history', fixture, {
+    format: 'ascii',
+    styled: true,
+  });
+  expect(result.text).toContain('1  A');
+  expect(result.styledRows.flat().filter((r) => r.role === 'connector')).toHaveLength(0);
+});
+
+it('keeps an overlapping backward parent edge and a forward branch edge on separate tracks', async () => {
+  const fixture = readFileSync(new URL('./fixtures/backward-parent.mmd', import.meta.url), 'utf8');
+  const { text } = await createMermaid().render('history', fixture, { format: 'ascii' });
+  const rows = text.split('\n');
+  const index = rows[0]!;
+  // A -> B travels backward and C -> X forward. Each track turns toward its own commit.
+  const backwards = rows.findIndex((r) => r[index.indexOf('3') + 1] === '┘');
+  const forwards = rows.findIndex((r) => r[index.indexOf('4') - 1] === '┘');
+  expect(backwards).toBeGreaterThan(rows.findIndex((r) => r.startsWith('temp')));
+  expect(forwards).toBeGreaterThan(backwards);
+  expect(rows[backwards]![index.indexOf('2') + 1]).toBe('╪');
+});

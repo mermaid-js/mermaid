@@ -25,7 +25,7 @@ export class ChartGrid {
 
   constructor(
     private readonly mark: TextRenderContext['styleCells'],
-    maxWork?: number
+    maxWork: number
   ) {
     this.canvas = new Canvas(0, 0, undefined, maxWork);
   }

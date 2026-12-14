@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Canvas, drawText } from '@mermaid-js/core/ascii';
 import type { Warning } from '@mermaid-js/core';
-import { asciiDropped, asciiRoute, droppedFeatures, trimmed } from './diagram.ts';
+import {
+  asciiDropped,
+  asciiRoute,
+  centredTitleLines,
+  droppedFeatures,
+  trimmed,
+} from './diagram.ts';
 import type { AsciiDroppedWarning, AsciiRouteWarning } from './diagram.ts';
 
 const WHAT = { style: 'colours and styles', curve: 'edge curves', accessibility: 'accTitle' };
@@ -106,4 +112,13 @@ describe('trimmed', () => {
   it('gives the empty string for an empty drawing', () => {
     expect(trimmed(new Canvas()).text).toBe('');
   });
+});
+
+it('centers each multiline title row independently in display cells', () => {
+  expect(centredTitleLines(['Planning notes', '界', '', 'A'], 6)).toEqual([
+    'Planning notes',
+    '  界',
+    '',
+    '  A',
+  ]);
 });

@@ -35,7 +35,7 @@ function columnsOf(model: RadarModel, layout: RadarLayout, ctx: TextRenderContex
 
 export function ascii(model: RadarModel, layout: RadarLayout, ctx: TextRenderContext): string {
   warnTextAccessibility(model, ctx);
-  const grid = new ChartGrid(ctx.styleCells);
+  const grid = new ChartGrid(ctx.styleCells, ctx.limits.maxLayoutWork);
   const { maxWidth, charset } = asciiOptions(ctx.config);
   const columns = columnsOf(model, layout, ctx);
   const emphasis = new ChartEmphasis(ctx);

@@ -83,3 +83,22 @@ it('fits a deep branch by shortening connectors, then warns for a narrower limit
     (await api.render('m', fixture('nightly-check/only-a-root'), { format: 'ascii' })).text
   ).toBe('root');
 });
+
+it('retains the measured emphasis of each wrapped front-matter title line', async () => {
+  const source = readFileSync(new URL('./fixtures/styled-title.mmd', import.meta.url), 'utf8');
+  const options = { format: 'ascii', ascii: { maxWidth: 4 } } as const;
+  const plain = await api.render('m', source, options);
+  const styled = api.renderSync(source, { ...options, styled: true });
+  expect(styled.text).toBe('Road\nmap\nNext\nroot');
+  expect(styled.text).toBe(plain.text);
+  expect(styled.styledRows[0]?.find((r) => r.text === 'Road')?.style?.bold).toBe(true);
+  expect(styled.styledRows[1]?.find((r) => r.text === 'map')?.style?.bold).toBe(true);
+  expect(styled.styledRows[2]?.find((r) => r.text === 'Next')?.style?.italic).toBe(true);
+  expect(plain.warnings.filter((w) => w.feature === 'emphasis')).toHaveLength(1);
+  expect(styled.warnings.filter((w) => w.feature === 'emphasis')).toHaveLength(0);
+  const underlined = api.renderSync(source.replace('<i>Next</i>', '<u>Next</u>'), {
+    ...options,
+    styled: true,
+  });
+  expect(underlined.warnings.filter((w) => w.feature === 'emphasis')).toHaveLength(1);
+});

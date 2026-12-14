@@ -65,13 +65,16 @@ function markName(
   const base = directory ? Style.Bold : 0;
   mark(at.x, at.y, cellWidth(name), ownerFor('label', undefined, base));
   if (!label?.runs) return;
-  const spans = name.split(
-    /(<\/?(?:a|b|br|del|em|i|img|ins|s|strike|strong|sub|sup|u)(?:\s[^<>]*)?\/?>)/giu
-  );
-  const styles = nameStyles(spans.filter((_, i) => i % 2 === 0).join(''), label);
+  // The label handler may retain a tag as text, e.g. an image when imageLabels is off.
+  // Such a span remains searchable just like the other characters in that run.
+  const tag = /(<\/?(?:a|b|br|del|em|i|img|ins|s|strike|strong|sub|sup|u)(?:\s[^<>]*)?\/?>)/giu;
+  const literal = new Set(label.text.match(tag));
+  const spans = name.split(tag);
+  const consumed = (span: string, index: number) => index % 2 !== 0 && !literal.has(span);
+  const styles = nameStyles(spans.filter((span, i) => !consumed(span, i)).join(''), label);
   let offset = 0;
   const runs = spans.flatMap((span, i) => {
-    if (i % 2) return [{ text: span, style: 0 }];
+    if (consumed(span, i)) return [{ text: span, style: 0 }];
     const part = splitStyles(span, styles, offset);
     offset += span.length;
     return part;

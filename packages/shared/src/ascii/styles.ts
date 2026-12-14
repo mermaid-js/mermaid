@@ -151,3 +151,31 @@ export function flatRuns(lines: MeasuredLabel['lines'], collapse: boolean): Run[
   }
   return out;
 }
+
+/** Match visible words to their measured runs, including words split by emphasis.
+ * Centering and wrapping may replace authored whitespace with padding or a line break. */
+export function markTitle(
+  mark: StyleCells,
+  label: MeasuredLabel,
+  lines: readonly string[],
+  top: number
+): void {
+  const tokens = flatRuns(label.lines, false);
+  let next = 0;
+  function take(piece: string): Run[] {
+    if (piece.trim()) while (next < tokens.length && !tokens[next]!.text.trim()) next++;
+    const out: Run[] = [];
+    let length = 0;
+    while (length < piece.length && tokens[next] && piece.startsWith(tokens[next]!.text, length)) {
+      const token = tokens[next++]!;
+      out.push(token);
+      length += token.text.length;
+    }
+    if (length < piece.length) out.push({ text: piece.slice(length), style: 0 });
+    return out;
+  }
+  for (const [i, line] of lines.entries()) {
+    const pieces = line.match(/\s+|\S+/gu) ?? [];
+    markRuns(mark, 0, top + i, pieces.flatMap(take));
+  }
+}

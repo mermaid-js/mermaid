@@ -14,47 +14,46 @@ function symbol(commit: GitCommit, unicode: boolean): string {
 }
 
 function routes(
-  model: GitModel,
   layout: GitLayout,
   project: (t: number, l: number) => { x: number; y: number },
   time: (i: number) => number,
   laneRows: readonly number[],
   maxWork: number
 ): Rails {
-  const indices = new Map(model.commits.map((c, i) => [c.id, i]));
+  const indices = new Map(layout.commits.map((c, i) => [c.id, i]));
   const rails = new Rails(maxWork);
   const trackEnds: number[] = [];
   const firstTrack = laneRows.at(-1)!;
-  for (const [i, commit] of model.commits.entries()) {
-    const to = time(i),
-      lane = layout.commits[i]!.lane;
-    for (const parent of commit.parents) {
-      const j = indices.get(parent);
-      if (j === undefined) continue;
-      const from = time(j),
-        source = layout.commits[j]!.lane;
-      if (source === lane && j + 1 === i) {
-        rails.path([project(from, laneRows[source]!), project(to, laneRows[lane]!)], j, lane);
-        continue;
-      }
-      // Keep tracks separate at a shared commit so merges retain their crossing marks.
-      const free = trackEnds.findIndex((end) => end < from);
-      const slot = free < 0 ? trackEnds.length : free;
-      trackEnds[slot] = to;
-      const track = firstTrack + slot;
-      rails.path(
-        [
-          project(from, laneRows[source]!),
-          project(from + 1, laneRows[source]!),
-          project(from + 1, track),
-          project(to - 1, track),
-          project(to - 1, laneRows[lane]!),
-          project(to, laneRows[lane]!),
-        ],
-        j,
-        lane
-      );
+  // Layout has already removed self-parents and repeated parents (D264).
+  for (const arrow of layout.arrows) {
+    const parent = indices.get(arrow.from)!;
+    const child = indices.get(arrow.to)!;
+    const from = time(parent);
+    const to = time(child);
+    const source = layout.commits[parent]!.lane;
+    const lane = layout.commits[child]!.lane;
+    if (source === lane && parent + 1 === child) {
+      rails.path([project(from, laneRows[source]!), project(to, laneRows[lane]!)], parent, lane);
+      continue;
     }
+    // A replaced commit ID can place the parent after the child. Keep shared endpoints separate.
+    const start = Math.min(from, to);
+    const free = trackEnds.findIndex((end) => end < start);
+    const slot = free < 0 ? trackEnds.length : free;
+    trackEnds[slot] = Math.max(from, to);
+    const track = firstTrack + slot;
+    rails.path(
+      [
+        project(from, laneRows[source]!),
+        project(from + 1, laneRows[source]!),
+        project(from + 1, track),
+        project(to - 1, track),
+        project(to - 1, laneRows[lane]!),
+        project(to, laneRows[lane]!),
+      ],
+      parent,
+      lane
+    );
   }
   return rails;
 }
@@ -120,11 +119,7 @@ export function ascii(model: GitModel, layout: GitLayout, ctx: TextRenderContext
       : { x: digits + 2 + l, y: 2 + (model.direction === 'BT' ? timeEnd + 2 - t : t) };
   const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   const owner = ctx.styleCells && gitOwners(ctx);
-  routes(model, layout, project, time, laneRows, ctx.limits.maxLayoutWork).draw(
-    canvas,
-    glyphs,
-    owner
-  );
+  routes(layout, project, time, laneRows, ctx.limits.maxLayoutWork).draw(canvas, glyphs, owner);
   for (const [i, lane] of layout.lanes.entries()) {
     const origin = project(0, laneRows[i]!);
     own(canvas, owner, 'axis', i);

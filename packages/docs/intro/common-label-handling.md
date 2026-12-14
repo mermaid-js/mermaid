@@ -355,7 +355,7 @@ flowchart TB
 
 ### Text / ASCII Output (`format: 'ascii'`)
 
-When rendering diagrams to text output (`format: 'ascii'`):
+All 41 built-in diagram IDs support `format: 'ascii'`. Pass `styled: true` to receive `styledRows` alongside the text. Each row contains runs with visible text, a semantic role, and any supported author styling, such as bold or italic label text. Joining the runs in each row and separating the rows with newlines reconstructs `text`.
 
 - **Inline links** draw their visible link text and emit one `ASCII_DROPPED` warning (`feature: 'link'`).
 - **Inline images** (when `imageLabels: true`) fall back to their `alt` text (or the raw tag/Markdown source if `alt` is empty) and emit one `ASCII_DROPPED` warning (`feature: 'image'`).

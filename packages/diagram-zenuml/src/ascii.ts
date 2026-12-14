@@ -242,10 +242,12 @@ class Drawing {
 }
 
 /** Draw the existing ZenUML cell layout with the sequence diagram's line and endpoint conventions. */
-export function ascii(_model: ZenumlModel, layout: ZenumlLayout, ctx: TextRenderContext): string {
-  checkCellWork(
-    Math.ceil(layout.bounds.width) * Math.ceil(layout.bounds.height),
-    ctx.limits.maxLayoutWork
-  );
+export function ascii(model: ZenumlModel, layout: ZenumlLayout, ctx: TextRenderContext): string {
+  // An empty layout has fallback bounds for SVG, but draws no cells.
+  if (layout.title || layout.participants.length || layout.groups.length || model.statements.length)
+    checkCellWork(
+      Math.ceil(layout.bounds.width) * Math.ceil(layout.bounds.height),
+      ctx.limits.maxLayoutWork
+    );
   return new Drawing(layout, ctx).draw();
 }

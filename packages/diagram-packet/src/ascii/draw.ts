@@ -15,6 +15,7 @@ import {
   flatRuns,
   losesEmphasis,
   markRuns,
+  markTitle,
   type StyleCells,
 } from '@mermaid-js/shared/ascii/styles';
 import type { CellPadding } from '@mermaid-js/core/layout';
@@ -197,23 +198,4 @@ function finish(canvas: Canvas, title: MeasuredLabel | undefined, options: DrawO
   );
   if (options.styleCells) markTitle(options.styleCells, title, titleLines, lines.length);
   return [...lines, ...titleLines].join('\n');
-}
-
-/** The title can wrap between words. Match each visible grapheme with its measured style in
- * source order while omitting the whitespace consumed by centering or wrapping. */
-function markTitle(mark: StyleCells, title: MeasuredLabel, lines: string[], top: number): void {
-  const tokens = flatRuns(title.lines, false).flatMap((r) => (r.text.trim() ? [r] : []));
-  let token = 0;
-  for (const [i, line] of lines.entries()) {
-    mark(0, top + i, cellWidth(line), { role: 'label' });
-    let from = 0;
-    while (token < tokens.length) {
-      const current = tokens[token]!;
-      const at = line.indexOf(current.text, from);
-      if (at < 0) break;
-      markRuns(mark, cellWidth(line.slice(0, at)), top + i, [current]);
-      from = at + current.text.length;
-      token++;
-    }
-  }
 }

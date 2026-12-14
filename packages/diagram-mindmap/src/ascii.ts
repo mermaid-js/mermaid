@@ -1,7 +1,13 @@
-import { losesEmphasis, markRuns, type StyleCells } from '@mermaid-js/shared/ascii/styles';
+import {
+  losesEmphasis,
+  markRuns,
+  markTitle,
+  type StyleCells,
+} from '@mermaid-js/shared/ascii/styles';
 import type { TextRenderContext } from '@mermaid-js/core';
+import { Style, type MeasuredLabel } from '@mermaid-js/core/text';
 import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
-import { droppedFeatures, textHeading, textOf } from '@mermaid-js/shared/ascii';
+import { droppedFeatures, measureTextTitle, textHeading, textOf } from '@mermaid-js/shared/ascii';
 import { outlineRows } from '@mermaid-js/shared/ascii/outline';
 import type { MindmapLayout } from './layout/layout.ts';
 import type { MindmapModel } from './model.ts';
@@ -9,12 +15,16 @@ import type { MindmapModel } from './model.ts';
 function warnAboutDecorations(
   model: MindmapModel,
   layout: MindmapLayout,
-  ctx: TextRenderContext
+  ctx: TextRenderContext,
+  title?: MeasuredLabel
 ): void {
   const dropped = droppedFeatures(
-    { style: 'node classes', icon: 'node icons', emphasis: 'bold and italic label text' },
+    { style: 'node classes', icon: 'node icons', emphasis: 'label formatting' },
     {}
   );
+  const retained = Style.Mono | (ctx.styleCells ? Style.Bold | Style.Italic : 0);
+  if (title?.lines.some((line) => line.some((run) => (run.style & ~retained) !== 0)))
+    dropped.add('emphasis');
   const shapes = new Set<string>();
   const shaped: string[] = [];
   for (const [i, node] of model.nodes.entries()) {
@@ -69,15 +79,16 @@ export function ascii(model: MindmapModel, layout: MindmapLayout, ctx: TextRende
     }
     return lines;
   }
-  warnAboutDecorations(model, layout, ctx);
+  const title = measureTextTitle(ctx.title, ctx);
+  warnAboutDecorations(model, layout, ctx, title);
   if (maxWidth === undefined && !ctx.title) return draw(false, ctx.styleCells).join('\n');
   const wide = draw(false);
   const narrow = maxWidth !== undefined && wide.some((line) => cellWidth(line) > maxWidth);
   const lines = narrow ? draw(true) : wide;
-  const heading = textHeading(ctx.title, lines, maxWidth, ctx);
+  const heading = textHeading(title, lines, maxWidth);
   const mark = ctx.styleCells;
   if (mark) {
-    heading.forEach((_, y) => mark(0, y, Infinity, { role: 'label' }));
+    if (title) markTitle(mark, title, heading, 0);
     draw(narrow, (x, y, width, owner) => mark(x, y + heading.length, width, owner));
   }
   return [...heading, ...lines].join('\n');

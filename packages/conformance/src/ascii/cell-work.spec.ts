@@ -10,7 +10,10 @@ const fixtures = [
   'eventmodeling/pr-check/with-multiple-source-relations',
   'git/baseline/config/geometry-override',
   'pie/baseline/data/show-data-and-tiny-slices',
+  'quadrant-chart/pr-check/should-render-without-points',
+  'radar/pr-check/should-render-a-simple-radar-diagram',
   'venn/pr-check/16-should-render-a-venn-diagram-with-a-3-set-union-without-explicit-pairwise-subsets',
+  'xychart/nightly-check/should-render-the-simplest-possible-xy-chart',
   'zenuml/pr-check/basic-zen-uml-diagram',
 ];
 

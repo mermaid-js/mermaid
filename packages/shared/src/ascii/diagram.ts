@@ -220,10 +220,14 @@ const TITLE_FONT = { family: 'monospace', size: 1, weight: 400 } as const;
  * #1406) with the render's config, so a markdown string's markers (every title's, under
  * `markdownAlwaysOn`) and the tags are gone and a written `\n` breaks the line.
  */
-function titleLines(title: string, ctx: MarkdownWarningContext | undefined): string[] {
-  const source = ctx ? readLabel(title, undefined, ctx) : labelSource(title);
-  const label = layoutLabel(source.text, TITLE_FONT, Infinity, cellMeasurer, source);
-  return label.lines.map((line) => line.map((run) => run.text).join('')).filter((l) => l !== '');
+export function measureTextTitle(
+  title: string | undefined,
+  ctx?: MarkdownWarningContext
+): MeasuredLabel | undefined {
+  const text = title?.trim();
+  if (!text) return undefined;
+  const source = ctx ? readLabel(text, undefined, ctx) : labelSource(text);
+  return layoutLabel(source.text, TITLE_FONT, Infinity, cellMeasurer, source);
 }
 
 /**
@@ -238,23 +242,29 @@ export function centredTitleLines(
   const wrapped = rawLines.flatMap((line) =>
     maxWidth === undefined ? [line] : wrapTitle(line, Math.max(width, maxWidth))
   );
-  const out = new Canvas();
-  wrapped.forEach((line, i) =>
-    drawText(out, Math.max(0, Math.floor((width - cellWidth(line)) / 2)), i, line)
-  );
-  return out.toString().split('\n');
+  // The widest title line must not set the storage width of the other rows.
+  const rows: string[] = [];
+  wrapped.forEach((line, i) => {
+    const row = new Canvas();
+    drawText(row, 0, 0, line);
+    if (!row.rows) return;
+    const start = Math.max(0, Math.floor((width - cellWidth(line)) / 2));
+    const visible = row.toString();
+    while (rows.length < i) rows.push('');
+    rows.push(visible ? ' '.repeat(start) + visible : '');
+  });
+  return rows.length ? rows : [''];
 }
 
 export function textHeading(
-  title: string | undefined,
+  title: MeasuredLabel | undefined,
   body: readonly string[],
-  maxWidth?: number,
-  ctx?: MarkdownWarningContext
+  maxWidth?: number
 ): string[] {
-  const text = title?.trim();
-  if (!text) return [];
+  if (!title) return [];
   const width = body.reduce((max, line) => Math.max(max, cellWidth(line)), 0);
-  return centredTitleLines(titleLines(text, ctx), width, maxWidth);
+  const lines = title.lines.map((line) => line.map((run) => run.text).join('')).filter(Boolean);
+  return centredTitleLines(lines, width, maxWidth);
 }
 
 /**
@@ -271,7 +281,7 @@ export function finish(
 ): string {
   const { text: body, top, left } = trimmed(canvas);
   const lines = body === '' ? [] : body.split('\n');
-  const heading = textHeading(title, lines, maxWidth, ctx);
+  const heading = textHeading(measureTextTitle(title, ctx), lines, maxWidth);
   lines.unshift(...heading);
   canvas.ownership?.finish(left, top, heading);
   return lines.join('\n');

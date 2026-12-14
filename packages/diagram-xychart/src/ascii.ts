@@ -90,7 +90,7 @@ function writeLegend(grid: ChartGrid, series: readonly Series[], top: number): n
 
 export function ascii(model: XyChartModel, layout: XyChartLayout, ctx: TextRenderContext): string {
   warnTextAccessibility(model, ctx);
-  const grid = new ChartGrid(ctx.styleCells);
+  const grid = new ChartGrid(ctx.styleCells, ctx.limits.maxLayoutWork);
   const glyph = glyphSetOf(ctx.config);
   const unicode = glyph.name === 'unicode';
   const axes = axesFor(layout, asciiOptions(ctx.config).maxWidth);

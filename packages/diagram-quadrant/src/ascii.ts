@@ -130,7 +130,7 @@ export function ascii(
   ctx: TextRenderContext
 ): string {
   warnTextAccessibility(model, ctx);
-  const grid = new ChartGrid(ctx.styleCells);
+  const grid = new ChartGrid(ctx.styleCells, ctx.limits.maxLayoutWork);
   const { maxWidth = 65 } = asciiOptions(ctx.config);
   const emphasis = new ChartEmphasis(ctx);
   const read = (anchor: QuadrantTextAnchor, id?: string) => {

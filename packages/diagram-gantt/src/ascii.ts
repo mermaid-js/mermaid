@@ -231,7 +231,7 @@ function drawExclusions(
 
 export function ascii(model: GanttModel, laid: GanttLayout, input: TextRenderContext): string {
   const ctx = { ...input, colours: new TextColours(input) };
-  const canvas = new Canvas(0, 0, ctx.styleCells);
+  const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   warnLostLabelStyles(ctx, laid.title?.text, [
     ...laid.sections.map((s) => ({ ast: s.ast, label: s.text })),
     ...laid.bars.map((b) => ({ ast: b.ast, label: b.label.text })),
