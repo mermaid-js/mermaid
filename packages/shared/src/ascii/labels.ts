@@ -10,7 +10,8 @@ export function drawMeasuredLabel(
   measured: MeasuredLabel,
   x: number,
   y: number,
-  series?: number
+  series?: number,
+  style?: StyledTextRun['style']
 ): number {
   measured.lines.forEach((runs, i) => {
     let col = x + (measured.indents[i] ?? 0);
@@ -21,7 +22,9 @@ export function drawMeasuredLabel(
         canvas.ownership.owner = {
           role: 'label',
           ...(series !== undefined && { series }),
-          ...(bold || italic ? { style: { bold, italic } } : {}),
+          ...(style || bold || italic
+            ? { style: { ...style, ...(bold && { bold }), ...(italic && { italic }) } }
+            : {}),
         };
       }
       col = drawText(canvas, col, y + i, run.text);

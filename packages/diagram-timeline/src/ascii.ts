@@ -80,6 +80,18 @@ function td(
   return y;
 }
 
+function warnings(layout: TimelineLayout, ctx: TextRenderContext): void {
+  const dropped = droppedFeatures(
+    { accessibility: 'accessibility metadata', emphasis: 'bold and italic label text' },
+    { accessibility: ['AccTitle', 'AccDescr'] }
+  );
+  if (!ctx.styleCells)
+    for (const box of [...layout.sections, ...layout.periods.flatMap((p) => [p, ...p.events])]) {
+      if (emphasised(box.label)) dropped.add('emphasis', box.ast);
+    }
+  for (const w of dropped.warnings(ctx.ast)) ctx.warn(w);
+}
+
 /** Lay out each section occurrence, keeping the leading periods in their own band. */
 export function ascii(
   model: TimelineModel,
@@ -105,15 +117,7 @@ export function ascii(
       width
     );
   }
-  const dropped = droppedFeatures(
-    { accessibility: 'accessibility metadata', emphasis: 'bold and italic label text' },
-    { accessibility: ['AccTitle', 'AccDescr'] }
-  );
-  if (!ctx.styleCells)
-    for (const box of [...layout.sections, ...layout.periods.flatMap((p) => [p, ...p.events])]) {
-      if (emphasised(box.label)) dropped.add('emphasis', box.ast);
-    }
-  for (const w of dropped.warnings(ctx.ast)) ctx.warn(w);
+  warnings(layout, ctx);
   canvas.ownership?.finish(0, 0, []);
   return canvas.toString();
 }

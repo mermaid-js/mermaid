@@ -16,6 +16,19 @@ function nodeDrops(
       dropped.add('emphasis', member.ast);
 }
 
+function addPartialStatements(
+  ctx: TextRenderContext,
+  partial: ReadonlySet<string>,
+  dropped: DroppedFeatures<'link' | 'emphasis' | 'style' | 'accessibility'>
+): void {
+  if (!partial.size) return;
+  for (const statement of ctx.ast?.children ?? []) {
+    if (!['Style', 'ClassDef', 'CssClass'].includes(statement.type)) continue;
+    if ((statement as ClassSimpleStmt).refs.some((ref) => partial.has(ref)))
+      dropped.add('style', statement.id);
+  }
+}
+
 export function reportDrops(
   model: ClassModel,
   ctx: TextRenderContext,
@@ -47,12 +60,6 @@ export function reportDrops(
     }
     nodeDrops(node, dropped, Boolean(styleOf));
   }
-  if (styleOf && partial.size) {
-    for (const statement of ctx.ast?.children ?? []) {
-      if (!['Style', 'ClassDef', 'CssClass'].includes(statement.type)) continue;
-      if ((statement as ClassSimpleStmt).refs.some((ref) => partial.has(ref)))
-        dropped.add('style', statement.id);
-    }
-  }
+  if (styleOf) addPartialStatements(ctx, partial, dropped);
   for (const warning of dropped.warnings(ctx.ast)) ctx.warn(warning);
 }
