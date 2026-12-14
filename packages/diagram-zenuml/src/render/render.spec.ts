@@ -148,6 +148,14 @@ describe('renderZenuml', () => {
     expect(emptyLabels?.some((el) => el.includes('fragment-section-label'))).toBe(true);
   });
 
+  it('draws activation corners relative to the Core content origin', async () => {
+    const result = await renderZenumlForTest('zenuml\nA.run() { B.check() }');
+    const first = [...result.layout.activations].sort((a, b) => a.rect.y - b.rect.y)[0]!;
+    const activation = /<rect class="zenuml-activation[^>]+>/u.exec(result.svg)?.[0];
+    expect(result.svg).toContain('class="zenuml-activations" transform="translate(0,34)"');
+    expect(activation).toContain(`x="${first.rect.x + 0.5}" y="${first.rect.y + 0.5 - 34}"`);
+  });
+
   it('draws exactly one box for the implicit starter', async () => {
     const res = await renderZenumlForTest('zenuml\nA.m()');
     const boxes = res.svg.match(/class="zenuml-actor-box"/g);

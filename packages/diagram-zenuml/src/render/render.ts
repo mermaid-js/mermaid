@@ -85,7 +85,9 @@ function drawLifelines(scene: Scene): void {
 function drawActivations(scene: Scene): void {
   const { w, layout, paint } = scene;
   if (layout.activations.length === 0) return;
-  w.open('g', { class: 'zenuml-activations' });
+  // Rounded crisp-edge corners rasterise in the local coordinate system. Use Core's
+  // content origin to preserve the same coverage where Chromium rounds those corners.
+  w.open('g', { class: 'zenuml-activations', transform: translate(0, CORE_FRAME_HEADER) });
   for (const act of [...layout.activations].sort((a, b) => a.rect.y - b.rect.y)) {
     w.leaf(
       'rect',
@@ -94,7 +96,7 @@ function drawActivations(scene: Scene): void {
         'data-id': act.ast,
         'data-ast': act.ast,
         x: act.rect.x + 0.5,
-        y: act.rect.y + 0.5,
+        y: act.rect.y + 0.5 - CORE_FRAME_HEADER,
         width: Math.max(0, act.rect.width - 1),
         height: Math.max(0, act.rect.height - 1),
         rx: 1.5,
