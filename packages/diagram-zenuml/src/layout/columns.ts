@@ -197,14 +197,16 @@ function participantHeight(
   m: ZenumlMetrics,
   coreShape: boolean
 ): { readonly height: number; readonly glyphBand?: number } {
+  const glyphBand = GLYPH_KINDS.has(p.kind) && m.glyphBand > 0 ? m.glyphBand : undefined;
   // Core's normal SVG header is 40px regardless of intrinsic line metrics.
-  if (coreShape && labels.labelBox.lines.length === 1) return { height: m.participantMinHeight };
+  if (coreShape && labels.labelBox.lines.length === 1) {
+    return { height: m.participantMinHeight, glyphBand };
+  }
   const { textStackH } = labels;
   if (m.cells || !GLYPH_KINDS.has(p.kind)) {
     const height = Math.max(m.participantMinHeight, textStackH + 2 * m.participantPadY);
     return { height: snap(height, m.cells) };
   }
-  const glyphBand = m.glyphBand > 0 ? m.glyphBand : undefined;
   const glyphHeight = glyphBand ?? m.glyphClassicHeight;
   const height = Math.max(
     m.participantMinHeight,
