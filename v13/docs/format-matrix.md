@@ -19,7 +19,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `er` | `@mermaid-js/diagram-er` | yes | yes |
 | `gantt` | `@mermaid-js/diagram-gantt` | yes | no |
 | `info` | `@mermaid-js/diagram-info` | yes | yes |
-| `pie` | `@mermaid-js/diagram-pie` | yes | no |
+| `pie` | `@mermaid-js/diagram-pie` | yes | yes |
 | `requirement` | `@mermaid-js/diagram-requirement` | yes | yes |
 | `sequence` | `@mermaid-js/diagram-sequence` | yes | yes |
 | `swimlane` | `@mermaid-js/diagram-flowchart` | yes | yes |

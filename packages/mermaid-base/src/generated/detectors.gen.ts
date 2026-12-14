@@ -14,7 +14,7 @@ export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'er', pattern: /^\s*erDiagram/, id: 'er', formats: ['svg', 'ascii'] },
   { type: 'gantt', pattern: /^\s*gantt/, id: 'gantt', formats: ['svg'] },
   { type: 'info', pattern: /^\s*info/, id: 'info', formats: ['svg', 'ascii'] },
-  { type: 'pie', pattern: /^\s*pie/, id: 'pie', formats: ['svg'] },
+  { type: 'pie', pattern: /^\s*pie/, id: 'pie', formats: ['svg', 'ascii'] },
   { type: 'requirement', pattern: /^\s*requirement(Diagram)?/, id: 'requirement', formats: ['svg', 'ascii'] },
   { type: 'sequence', pattern: /^\s*sequenceDiagram/, id: 'sequence', formats: ['svg', 'ascii'] },
   { type: 'swimlane', pattern: /^\s*swimlane-beta\b/, id: 'flowchart', formats: ['svg', 'ascii'], section: 'swimlane', layout: 'swimlane' },

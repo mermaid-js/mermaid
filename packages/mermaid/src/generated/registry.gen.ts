@@ -75,6 +75,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'pie',
     pattern: /^\s*pie/,
     load: () => import('@mermaid-js/diagram-pie').then((m) => m.pie),
+    loadAscii: () => import('@mermaid-js/diagram-pie/ascii').then((m) => m.ascii),
   },
   {
     type: 'requirement',
