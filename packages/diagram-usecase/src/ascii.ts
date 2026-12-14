@@ -20,7 +20,7 @@ import {
 import { cellProfile, layered, type UnitProfile } from '@mermaid-js/core/layout';
 import type { UsecaseModel } from './model.ts';
 import { layoutUsecase, type UsecaseLayout } from './layout/layout.ts';
-import { edgeAstId } from './layout/prepare.ts';
+import { edgeAstId, prepareUsecase } from './layout/prepare.ts';
 import { setTextSizing, type SizingFor } from './layout/sizing.ts';
 import { drawUsecase } from './ascii/draw.ts';
 import { cellSizing } from './ascii/sizing.ts';
@@ -72,16 +72,24 @@ export function layoutAscii(model: UsecaseModel, ctx: TextRenderContext): Usecas
 }
 
 /**
- * The usecase `ascii` hook (DESIGN §12.1): the drawing as text, `\n` line ends, no trailing
- * spaces. Warns once per feature kind it drops (D82, D478). A layout not in cells (no grid, or a
- * `postLayout` model without the views) is redone in cells.
+ * The usecase text hook draws the public cell placement, remeasuring views if a postLayout
+ * extension returned only graph fields. Direct callers passing a pixel layout get a cell layout.
  */
 export function ascii(model: UsecaseModel, layout: UsecaseLayout, ctx: TextRenderContext): string {
   const options = asciiOptions(ctx.config);
   const fresh = layout.usecase?.graph.grid !== undefined;
-  const units = fresh && ctx.units.id === 'cell' ? ctx.units : cellProfile(options.padding);
-  const laid = fresh ? layout : layoutIn(model, ctx, units, options.charset);
-  const prepared = laid.usecase!;
+  const units = ctx.units.id === 'cell' ? ctx.units : cellProfile(options.padding);
+  const laid =
+    fresh || (!layout.usecase && ctx.units.id === 'cell')
+      ? layout
+      : layoutIn(model, ctx, units, options.charset);
+  const prepared =
+    laid.usecase ??
+    prepareUsecase(model, {
+      ...ctx,
+      warn: () => undefined,
+      sizing: sizingIn(ctx.units, options.charset),
+    });
   const glyphs = options.charset === 'ascii' ? asciiGlyphs : unicode;
   const { routes, unresolved } = repairRoutes(prepared.graph, laid);
   for (const w of asciiWarnings(model, prepared, ctx.ast, ctx.config, Boolean(ctx.styleCells)))

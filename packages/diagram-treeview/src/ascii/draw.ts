@@ -59,7 +59,7 @@ function markName(
       const offset = tags ? contentOffset(name, run.text, cursor) : name.indexOf(run.text, cursor);
       if (offset < 0) continue;
       x += cellWidth(name.slice(cursor, offset));
-      markRuns(mark, x, at.y, [run], Infinity, base);
+      markRuns(mark, x, at.y, [run], Infinity, { base });
       x += cellWidth(run.text);
       cursor = offset + run.text.length;
     }

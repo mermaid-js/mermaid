@@ -94,14 +94,9 @@ function labelLine(
 ): void {
   drawText(canvas, x, y, textOf(label, i));
   if (canvas.ownership)
-    markRuns(
-      canvas.ownership.mark.bind(canvas.ownership),
-      x,
-      y,
-      label.lines[i] ?? [],
-      Infinity,
-      bold ? Style.Bold : 0
-    );
+    markRuns(canvas.ownership.mark.bind(canvas.ownership), x, y, label.lines[i] ?? [], Infinity, {
+      base: bold ? Style.Bold : 0,
+    });
 }
 
 /** Writes each line of a placed label in the label's width, aligned as `align` says. */

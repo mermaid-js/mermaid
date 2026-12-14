@@ -7,11 +7,19 @@ import { parseColor } from '@mermaid-js/core/theme';
 import type { C4Layout } from '../layout/index.ts';
 import type { C4Model } from '../model.ts';
 import type { C4BetaModel } from '../beta/model.ts';
-import { asciiDropped } from '@mermaid-js/shared/ascii';
+import { asciiDropped, statements } from '@mermaid-js/shared/ascii';
+import { losesEmphasis } from '@mermaid-js/shared/ascii/styles';
+import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { AsciiDroppedWarning as SharedAsciiDroppedWarning } from '@mermaid-js/shared/ascii';
 
 /** The feature kinds an `ASCII_DROPPED` warning names, in the order they are reported. */
-export type AsciiDroppedFeature = 'style' | 'offset' | 'tooltip' | 'accessibility' | 'legend';
+export type AsciiDroppedFeature =
+  | 'emphasis'
+  | 'style'
+  | 'offset'
+  | 'tooltip'
+  | 'accessibility'
+  | 'legend';
 
 /** One feature kind text output dropped (D82). */
 export type AsciiDroppedWarning = SharedAsciiDroppedWarning<AsciiDroppedFeature>;
@@ -19,6 +27,7 @@ export type AsciiDroppedWarning = SharedAsciiDroppedWarning<AsciiDroppedFeature>
 export type AsciiWarning = AsciiDroppedWarning;
 
 const WHAT: Record<AsciiDroppedFeature, string> = {
+  emphasis: 'label formatting',
   style: 'colours ($bgColor, $fontColor, $borderColor, $textColor, $lineColor)',
   offset: 'label offsets ($offsetX, $offsetY)',
   tooltip: 'relation descriptions (the SVG tooltip)',
@@ -37,11 +46,10 @@ export function asciiWarnings(
   layout: C4Layout,
   styledOutput = false
 ): AsciiWarning[] {
-  const found: Record<Exclude<AsciiDroppedFeature, 'legend'>, string[]> = {
+  const found: Record<'style' | 'offset' | 'tooltip', string[]> = {
     style: [],
     offset: [],
     tooltip: [],
-    accessibility: [],
   };
   const dropsColor = (...values: (string | undefined)[]) =>
     values.some((value) => value?.trim() && (!styledOutput || !parseColor(value)));
@@ -106,4 +114,25 @@ export function asciiWarningsBeta(
   if (layout.legendDropped) add('legend', []);
   if (given(model.accTitle, model.accDescr)) add('accessibility', []);
   return out;
+}
+
+/** Unsupported measured decorations remain attributable after drawing bold and italic. */
+export function droppedDecoration(layout: C4Layout, ast?: AstNode): AsciiWarning | undefined {
+  const ids: string[] = [];
+  for (const item of layout.boundaries)
+    if ([item.label, item.type, item.descr].some((l) => losesEmphasis(l?.text, true)))
+      ids.push(item.ast);
+  for (const item of layout.elements)
+    if ([item.name, item.type, item.descr].some((l) => losesEmphasis(l?.text, true)))
+      ids.push(item.ast);
+  for (const item of layout.relations)
+    if ([item.label, item.techn].some((l) => losesEmphasis(l?.text, true))) ids.push(item.ast);
+  const title = losesEmphasis(layout.title?.text, true);
+  if (title) {
+    const byType = new Map<string, string[]>();
+    statements(ast, byType);
+    const id = byType.get('Title')?.at(-1);
+    if (id) ids.push(id);
+  }
+  return ids.length || title ? asciiDropped('emphasis', ids, WHAT.emphasis) : undefined;
 }
