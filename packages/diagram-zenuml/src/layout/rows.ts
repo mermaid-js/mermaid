@@ -538,8 +538,12 @@ class RowWalker {
     labelBox: ReturnType<typeof measureText>,
     sequenceNumber: number | undefined
   ): MessageLayout {
-    const startX = this.anchorX(opts.from, 'right');
     const row = this.row;
+    const column = this.cols.byId.get(opts.from);
+    const startX =
+      row && column
+        ? column.centerX + this.activeDepth(opts.from) * Math.floor(this.m.activationWidth / 2)
+        : this.anchorX(opts.from, 'right');
     const coreTop = row ? CORE_FRAME_HEADER + row.top + row.commentHeight : undefined;
     const msgY =
       coreTop === undefined
@@ -1104,6 +1108,30 @@ class RowWalker {
     const topY = snap(this.y, this.m.cells);
     const rect: Rect = { x: x1, y: topY, width: x2 - x1, height };
     const tabRect: Rect = { x: x1, y: topY, width: tabW, height: tabH };
+    const drawCoreRef = !this.m.cells && !stmt.explicitLabel;
+    if (drawCoreRef) {
+      const reference = `ref(${[stmt.label, ...stmt.participants].join(',')})`;
+      const number = this.m.showSequenceNumbers ? this.sequencePath : undefined;
+      this.fragments.push({
+        ast: stmt.ast,
+        fragment: 'ref',
+        depth: this.openFrames.length,
+        rect,
+        headerY: topY + 1,
+        tabRect,
+        tabBox,
+        tabLabel: 'ref',
+        guardCondition: reference,
+        sections: [],
+        ...(number !== undefined
+          ? {
+              number,
+              numberWidth:
+                Math.ceil(coreTextWidth(number, this.fonts.small, this.ctx, 'svg') * 64) / 64,
+            }
+          : {}),
+      });
+    }
     this.refs.push({
       ast: stmt.ast,
       participants: stmt.participants,

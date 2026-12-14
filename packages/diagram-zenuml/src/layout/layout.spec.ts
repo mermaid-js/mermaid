@@ -330,3 +330,19 @@ it('places one inset separator between adjacent parallel messages', async () => 
   expect(parallel?.sections.every(({ contentInsetLeft = 0 }) => contentInsetLeft > 0)).toBe(true);
   expect(violations).toEqual([]);
 });
+
+it('draws the Core ref as a numbered frame while keeping the explicit native title form', async () => {
+  const { layout } = await runLayout(`zenuml
+    API DB
+    ref(Payment,API,DB)
+    ref(API, DB) ""`);
+  const [core, extension] = layout.refs;
+  expect(core?.coreFragment).toMatchObject({
+    fragment: 'ref',
+    number: '1',
+    guardCondition: 'ref(Payment,API,DB)',
+  });
+  expect(extension?.coreFragment).toBeUndefined();
+  expect(extension?.label).toBe('');
+  expect(extension?.participants).toEqual(['API', 'DB']);
+});

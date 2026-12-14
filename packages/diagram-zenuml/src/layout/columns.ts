@@ -277,7 +277,7 @@ interface SpanDemand {
 function messageDemandWidth(label: string, fonts: ZenumlFonts, ctx: ZenumlLayoutContext): number {
   return ctx.units.id === 'cell'
     ? measureText(label, fonts.main, ctx).width
-    : coreTextWidth(resolveEmoji(label), fonts.main, ctx, 'column-gap');
+    : coreTextWidth(label, fonts.main, ctx, 'column-gap');
 }
 
 function pushCallDemands(

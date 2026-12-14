@@ -314,6 +314,9 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
   if (coreHeight !== undefined && cols.columns.length && !m.mirrorActors) {
     bounds = coreFrameBounds(cols, rows, coreHeight, bounds, coreRightEdge?.right);
   }
+  const refDrawings = new Map(
+    rows.fragments.filter((f) => f.fragment === 'ref').map((f) => [f.ast, f])
+  );
   return {
     units,
     participants,
@@ -321,8 +324,11 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
     messages: rows.messages,
     activations: rows.activations,
     comments: rows.comments,
-    fragments: rows.fragments,
-    refs: rows.refs,
+    fragments: rows.fragments.filter((f) => f.fragment !== 'ref'),
+    refs: rows.refs.map((ref) => {
+      const coreFragment = refDrawings.get(ref.ast);
+      return coreFragment ? { ...ref, rect: coreFragment.rect, coreFragment } : ref;
+    }),
     dividers,
     ...(title !== undefined ? { title } : {}),
     mirrorActors: m.mirrorActors,

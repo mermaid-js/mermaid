@@ -129,7 +129,7 @@ export interface FragmentSectionLayout {
 /** Laid-out control-flow fragment frame (`alt`, `loop`, `opt`, `par`, `try`, `critical`, `section`). */
 export interface FragmentLayout {
   readonly ast: AstId;
-  readonly fragment: ZenumlFragmentKind;
+  readonly fragment: ZenumlFragmentKind | 'ref';
   readonly number?: string;
   readonly numberWidth?: number;
   readonly depth: number;
@@ -150,6 +150,7 @@ export interface FragmentLayout {
 
 /** Laid-out `ref` interaction frame spanning its participants. */
 export interface RefLayout {
+  readonly coreFragment?: FragmentLayout;
   readonly ast: AstId;
   readonly participants: readonly string[];
   readonly rect: Rect;

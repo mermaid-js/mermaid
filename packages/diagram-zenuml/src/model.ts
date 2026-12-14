@@ -149,6 +149,8 @@ export interface ZenumlRef {
   readonly kind: 'ref';
   readonly ast: AstId;
   readonly participants: readonly string[];
+  /** Mermaid's explicit trailing title form retains the original native reference box. */
+  readonly explicitLabel?: true;
   readonly label: string;
   readonly comment?: string;
 }

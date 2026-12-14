@@ -3,6 +3,13 @@ import type { ZenumlFragmentKind } from '../model.ts';
 
 // Geometry from ZenUML Core's SVG fragment icons (MIT, see LICENSE-ZENUML-CORE).
 const ICONS = {
+  ref: {
+    viewBox: [0, 0, 24, 24],
+    paths: [
+      checkedPathData('M10 6H18C19.1046 6 20 6.89543 20 8V16C20 17.1046 19.1046 18 18 18H10'),
+      checkedPathData('M10 6L6 12L10 18'),
+    ],
+  },
   alt: { viewBox: [0, 0, 24, 24], paths: [checkedPathData('M12 8L20 12L12 16L4 12L12 8Z')] },
   loop: {
     viewBox: [0, 0, 1024, 1024],
@@ -47,7 +54,7 @@ const OPT_DASH = checkStyle(['stroke-dasharray:3 2']).shape['stroke-dasharray'];
 
 export function drawFragmentIcon(
   w: SvgWriter,
-  kind: ZenumlFragmentKind,
+  kind: ZenumlFragmentKind | 'ref',
   x: number,
   y: number,
   color: Paint
@@ -74,7 +81,9 @@ export function drawFragmentIcon(
       'stroke-width': filled ? undefined : 1.5,
       'stroke-linecap': filled ? undefined : 'round',
       'stroke-linejoin':
-        kind === 'alt' || kind === 'par' || kind === 'critical' ? 'round' : undefined,
+        kind === 'alt' || kind === 'par' || kind === 'critical' || kind === 'ref'
+          ? 'round'
+          : undefined,
       'fill-rule': kind === 'section' ? 'evenodd' : undefined,
       'clip-rule': kind === 'section' ? 'evenodd' : undefined,
     });

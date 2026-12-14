@@ -14,6 +14,7 @@ import {
   type ZenumlMetrics,
 } from '../layout/index.ts';
 import type { ZenumlModel } from '../model.ts';
+import { resolveEmoji } from '../emoji.ts';
 import { drawMessage } from './arrows.ts';
 import { renderCoreGroup } from './core-group.ts';
 import { renderCoreDivider } from './core-divider.ts';
@@ -183,6 +184,10 @@ function drawRefs(scene: Scene): void {
   if (layout.refs.length === 0) return;
   w.open('g', { class: 'zenuml-refs' });
   for (const r of layout.refs) {
+    if (r.coreFragment) {
+      drawFragment(scene, r.coreFragment);
+      continue;
+    }
     w.open('g', { class: 'zenuml-ref', 'data-id': r.ast, 'data-ast': r.ast });
     w.leaf('rect', {
       class: 'zenuml-ref-frame',
@@ -365,7 +370,7 @@ function drawTitle(scene: Scene): void {
       fill: paint.title,
       'dominant-baseline': 'central',
     });
-    w.text(text);
+    w.text(resolveEmoji(text));
     w.close();
   } else {
     w.label(box, 5 + box.width / 2, y, { class: 'zenuml-title', fill: paint.title });

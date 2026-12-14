@@ -72,14 +72,18 @@ function drawSequenceNumber(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaint
     },
     'full'
   );
-  w.open('text', {
-    class: 'zenuml-seq-num',
-    'font-size': 12,
-    fill: paint.sequence,
-    x: rect.x + rect.width - 4,
-    y: rect.y + 12,
-    'text-anchor': 'end',
-  });
+  w.open(
+    'text',
+    {
+      class: 'zenuml-seq-num',
+      'font-size': 12,
+      fill: paint.sequence,
+      x: rect.x + rect.width - 4,
+      y: rect.y + 12,
+      'text-anchor': 'end',
+    },
+    'full'
+  );
   w.text(text);
   w.close();
 }

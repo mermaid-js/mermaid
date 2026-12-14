@@ -351,6 +351,7 @@ export function parseRefStatement(
     ast,
     participants,
     label,
+    ...(labelRead.label === undefined ? {} : { explicitLabel: true }),
     ...commentProp,
   };
   outStmts.push(stmt);
