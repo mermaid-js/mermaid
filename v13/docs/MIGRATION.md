@@ -267,7 +267,7 @@ default), and `stricter`.
 - **`stricter`** keeps relative link URLs only and drops absolute external links and external
   image URLs with a `URL_REFUSED` warning. Inline raster `data:image/*` sources (`png`, `jpeg`,
   `gif`, `webp`) remain allowed under `stricter`; `data:image/svg+xml` is always refused at every
-  level.
+  level. Not every plugin supports `stricter`: [HTML labels](#html-labels) do not.
 
 Legacy `antiscript` and `sandbox`, the retired alpha value `default`, and any unknown value
 resolve to `strict` with a `SECURITY_LEVEL` warning; there is no sandbox iframe mode and no HTML
@@ -1195,9 +1195,9 @@ await mermaid.registerPlugins([htmlLabels]);
 | --- | --- | --- |
 | `htmlLabels` true by default in flowcharts, false in class diagrams | On for every type once the plugin is registered. `htmlLabels: false` turns it off, as do `flowchart.htmlLabels` and `class.htmlLabels`, whatever type is drawn; the plugin's own key is `html.labels` | D696 |
 | The svg string held the `<foreignObject>` labels | The svg string holds a placeholder for each label and no HTML, so it is still safe to insert with no sanitizer. `run()` and `mount()` swap the labels in. A page that inserts the string itself calls `result.bindFunctions(el)`, as v12 pages did for click callbacks, or `mountHtmlLabels(el)` for a stored string | D694, D697 |
-| Any HTML that DOMPurify's defaults let through, with `dompurifyConfig` to change them | A fixed list of text, list, table, link and image elements, sanitised by DOMPurify, which cannot be turned off or configured. Link `href` passes `checkUrl` (`linkSchemes`, relative-only under `stricter`) and image `src` passes `checkImageUrl` (`http`/`https` outside `stricter`, relative, and raster `data:image/*` for png, jpeg, gif and webp; `data:image/svg+xml` is always refused with `URL_REFUSED`). A `style` attribute loses declarations that position the element or load something (`url(…)`). Other HTML tags, and text shaped like one (`List<T>`), are shown as written; `<script>` and `<style>` are dropped with what they hold | D694, D854 |
+| Any HTML that DOMPurify's defaults let through, with `dompurifyConfig` to change them | A fixed list of text, list, table, link and image elements, sanitised by DOMPurify, which cannot be turned off or configured. Link `href` passes `checkUrl` (`linkSchemes`) and image `src` passes `checkImageUrl` (`http`/`https`, relative, and raster `data:image/*` for png, jpeg, gif and webp; `data:image/svg+xml` is always refused with `URL_REFUSED`). A `style` attribute loses declarations that position the element or name something to load (`url(…)`), which does not catch everything CSS can load (D936). Other HTML tags, and text shaped like one (`List<T>`), are shown as written; `<script>` and `<style>` are dropped with what they hold | D694, D854, D936 |
 | Text shaped like an allowed tag (`<table data>`) became that element with no warning | The same, and a label whose text becomes an element that draws nothing warns `HTML_LABEL_EMPTIED`. `#lt;` and `#gt;` show the brackets as text | #8989 |
-| `securityLevel` decided what HTML a label kept | The plugin's list decides it, at every level. `stricter` limits links and image sources to relative ones (plus raster `data:image/*` images), as it does for core's links | D694, D854 |
+| `securityLevel` decided what HTML a label kept | The plugin's list decides it. The plugin does not support `stricter`: labels are SVG text, with an `HTML_LABELS_STRICTER` warning | D694, D936 |
 | v12 always ran with a DOM | Browser only. Without a DOM, in a deterministic render and in text output the labels are SVG text, as without the plugin | D697 |
 | Math and `fa:` icons inside HTML labels | A label with `$$…$$` or `fa:…` stays an SVG label, drawn by the math and icons plugins; its other tags are drawn as written text, as without the plugin | D697, #1440 |
 | Every label of the unified renderer | Every label core lays out. Text a diagram draws itself stays SVG: all of it in gitgraph, info, railroad, sankey, treemap, treeView and wardley, and much of it in cynefin, gantt, packet and xychart | D697 |

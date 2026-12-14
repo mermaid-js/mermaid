@@ -258,7 +258,7 @@ test('linkSchemes decide which links a label keeps', async ({ page }) => {
   expect(hrefs).toEqual(['tel:123', null]);
 });
 
-test('stricter keeps raster data: images, drops external img src, and refuses svg data: images at every level (D849)', async ({
+test('keeps raster data: and external images, and refuses svg data: images (D854)', async ({
   page,
 }) => {
   await open(page);
@@ -266,13 +266,19 @@ test('stricter keeps raster data: images, drops external img src, and refuses sv
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
   const svgData =
     'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=';
+  // The label's external image is preloaded before `render()` settles: keep it off the network.
+  await page.route('https://example.test/pic.png', (route) =>
+    route.fulfill({
+      contentType: 'image/png',
+      body: Buffer.from(png.slice(png.indexOf(',') + 1), 'base64'),
+    })
+  );
   const source = [
     'flowchart LR',
-    `  A["<img src='${png}'> <img src='https://example.com/pic.png'> <img src='${svgData}'>"]`,
+    `  A["<img src='${png}'> <img src='https://example.test/pic.png'> <img src='${svgData}'>"]`,
   ].join('\n');
   const out = await page.evaluate(
     async ([src]) => {
-      window.mermaid.initialize({ securityLevel: 'stricter' });
       await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
       const result = await window.mermaid.render('d-img', src);
       const el = document.createElement('div');
@@ -287,8 +293,46 @@ test('stricter keeps raster data: images, drops external img src, and refuses sv
     },
     [source] as const
   );
-  expect(out.srcs).toEqual([png, null, null]);
-  expect(out.warnings).toEqual(['URL_REFUSED', 'URL_REFUSED']);
+  expect(out.srcs).toEqual([png, 'https://example.test/pic.png', null]);
+  expect(out.warnings).toEqual(['URL_REFUSED']);
+});
+
+test('stricter draws SVG labels and fetches nothing a label names', async ({ page }) => {
+  await open(page);
+  const requested: string[] = [];
+  await page.route('http://probe.test/**', (route) => {
+    requested.push(route.request().url());
+    return route.fulfill({ status: 404 });
+  });
+  const source = [
+    'flowchart LR',
+    `  A["<img src='http://probe.test/img.png'> <b>bold</b>"]`,
+    `  B["<span style='background:var(--x, url(http://probe.test/css.png))'>styled</span>"]`,
+  ].join('\n');
+  const out = await page.evaluate(
+    async ([src]) => {
+      window.mermaid.initialize({ securityLevel: 'stricter' });
+      await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
+      const result = await window.mermaid.render('d-stricter', src);
+      const el = document.createElement('div');
+      el.id = 'd';
+      el.innerHTML = result.svg;
+      document.body.appendChild(el);
+      result.bindFunctions?.(el);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return {
+        foreignObjects: el.querySelectorAll('foreignObject').length,
+        texts: el.querySelectorAll('g.node text').length,
+        warnings: result.warnings.map((w) => w.code),
+      };
+    },
+    [source] as const
+  );
+  expect(out.foreignObjects).toBe(0);
+  expect(out.texts).toBe(2);
+  // Core warns too, for the tags an SVG label cannot draw.
+  expect(out.warnings.filter((w) => w === 'HTML_LABELS_STRICTER')).toHaveLength(1);
+  expect(requested).toEqual([]);
 });
 
 test('htmlLabels: false draws SVG labels, as without the plugin', async ({ page }) => {
