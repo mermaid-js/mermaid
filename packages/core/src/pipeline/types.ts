@@ -162,6 +162,7 @@ export interface EmbeddedDiagram {
  * (`[classDiagram]`), and `mermaid` warns for it.
  */
 export interface EmbeddedText {
+  readonly styledRows?: readonly (readonly StyledTextRun[])[];
   readonly text: string;
   readonly columns: number;
   readonly rows: number;
@@ -199,11 +200,33 @@ export interface GlyphOptions extends IconOptions {
  */
 export type DiagramIcon = string | ({ readonly name: string } & IconOptions);
 
+/** Semantic ownership of a terminal cell (D931). */
+export type TextRole = 'label' | 'border' | 'connector' | 'axis' | 'series' | 'fill';
+
+export interface StyledTextRun {
+  readonly text: string;
+  readonly role?: TextRole;
+  readonly series?: number;
+  readonly style?: {
+    readonly foreground?: string;
+    readonly background?: string;
+    readonly bold?: boolean;
+    readonly italic?: boolean;
+  };
+}
+
 /**
  * What a diagram's `ascii` hook gets (DESIGN §6.3, D82): the render context, laid out in
  * cells (`units.id === 'cell'`, the cell measurer), plus the front-matter title and the AST.
  */
 export interface TextRenderContext extends RenderContext {
+  /** Marks a horizontal span in the final drawing. Later marks replace earlier ownership. */
+  readonly styleCells?: (
+    x: number,
+    y: number,
+    width: number,
+    owner: Omit<StyledTextRun, 'text'>
+  ) => void;
   /** The front-matter `title`; a hook prints it centred on the first line (D82). */
   readonly title?: string;
   /** The parse's AST, for the AST ids of drop warnings. */

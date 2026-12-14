@@ -591,8 +591,8 @@ export function blockPass(k: Session, rt: BlockRuntime): BlockPass {
     },
     drawText: (b, s, options, a, id, inner) => {
       if (!analyser.textOf(a)) return k.textBackend!.blockStandIn(a.detected.type, b.id);
-      const { now, ascii } = (options ?? {}) as Partial<TextRenderOptions>;
-      const call = { format: 'ascii', id, now, ascii } as const;
+      const { now, ascii, styled } = (options ?? {}) as Partial<TextRenderOptions>;
+      const call = { format: 'ascii', id, now, ascii, styled } as const;
       const { warnings, ...drawn } = rt.drawAscii(k, b.text, s, call, { analysis: a }, () => inner);
       return { ...drawn, warnings: warnings.slice(k.skipped.length) };
     },
