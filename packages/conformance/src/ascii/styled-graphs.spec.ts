@@ -28,3 +28,13 @@ it.each([
     expect(fully.warnings.find(styleWarning)).toBeUndefined();
   }
 );
+
+it('keeps independently styled repeated labels on their own boxes', async () => {
+  const text = fixture('agentflow/baseline/palette/style-beats-the-palette.mmd')
+    .replace('think["think"]', 'think["Repeated"]')
+    .replace('run["run"]', 'run["Repeated"]');
+  const r = await createMermaid().render('repeat', text, { format: 'ascii', styled: true });
+  const repeats = r.styledRows.flat().filter((run) => run.text.includes('Repeated'));
+  expect(repeats).toHaveLength(2);
+  expect(repeats.map((run) => run.style?.background).sort()).toEqual(['#bbf7d0', '#fde68a']);
+});
