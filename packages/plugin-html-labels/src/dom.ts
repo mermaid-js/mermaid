@@ -182,12 +182,21 @@ function applyIntrinsicSize(img: HTMLImageElement, info: LoadedImage): void {
   stampMissingSide(img, nw, nh);
 }
 
+function hasExplicitSize(value: string): boolean {
+  return value !== '' && value !== 'auto';
+}
+
 // A fresh element can still have zero height while the browser schedules its error
 // event. Reserve the broken-image icon or a line of alt text during measurement
 // only. An explicit empty alt hides the icon (#9223).
 function measureFailedImage(img: HTMLImageElement): void {
   const { style } = img;
-  if (img.hasAttribute('height') || style.height || style.minHeight) return;
+  if (
+    img.hasAttribute('height') ||
+    hasExplicitSize(style.height) ||
+    hasExplicitSize(style.minHeight)
+  )
+    return;
   const alt = img.getAttribute('alt');
   if (alt === '') return;
   style.minHeight = alt ? 'max(16px, 1lh)' : '16px';

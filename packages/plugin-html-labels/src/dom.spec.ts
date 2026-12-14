@@ -219,6 +219,7 @@ function cacheImg(opts: {
     aspectRatio: '',
     width: '',
     height: '',
+    minHeight: '',
     ...(opts.style ?? {}),
   };
   return {
@@ -273,8 +274,19 @@ describe('applyCachedIntrinsicSize', () => {
     expect(minimum.style.minHeight).toBe('3em');
     expect(icon.style.minHeight).toBe('16px');
     expect(text.style.minHeight).toBe('max(16px, 1lh)');
-    for (const img of [decorative, sized, styled]) expect(img.style.minHeight).toBeUndefined();
+    for (const img of [decorative, sized, styled]) expect(img.style.minHeight).toBe('');
   });
+
+  it.each(['height', 'minHeight'])(
+    'reserves space for a failed image with %s: auto (#9223)',
+    (property) => {
+      const src = 'missing.png';
+      const img = cacheImg({ attrs: { src }, style: { [property]: 'auto' } });
+      const cache = new Map([[src, { loaded: false, naturalWidth: 0, naturalHeight: 0 }]]);
+      applyCachedIntrinsicSize([img as unknown as HTMLImageElement], cache);
+      expect(img.style.minHeight).toBe('16px');
+    }
+  );
 
   it('leaves authored dimensions and skips images without usable intrinsic sizes', () => {
     const decoded = cacheImg({ attrs: { src: 'a.png' }, complete: true, naturalWidth: 200 });

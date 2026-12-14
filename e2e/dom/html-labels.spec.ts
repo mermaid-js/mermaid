@@ -426,6 +426,38 @@ test('labels with no-store intrinsic <img>, explicit width, and broken <img> siz
   expect(maxWidthOnly.contentHeight!).toBeLessThanOrEqual(maxWidthOnly.height);
 });
 
+test('text before and after a failed image fits its HTML label (#9223)', async ({ page }) => {
+  await page.route('**/test-img/missing.png', (route) => route.fulfill({ status: 404, body: '' }));
+  await open(page);
+  await run(
+    page,
+    [
+      'flowchart TD',
+      "  A[\"<img src='/test-img/missing.png' style='height: auto'> Text after image\"]",
+      '  B["Text before image <img src=\'/test-img/missing.png\'>"]',
+      "  C[\"<img src='/test-img/missing.png' alt='Logo'> With alt text\"]",
+    ].join('\n')
+  );
+
+  // Wait for the mounted images to fail too, so the browser has laid out the icon or alt text.
+  const images = page.locator('#d foreignObject img');
+  await expect(images).toHaveCount(3);
+  await expect
+    .poll(() =>
+      images.evaluateAll((imgs) =>
+        imgs.every(
+          (img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth === 0
+        )
+      )
+    )
+    .toBe(true);
+  const mounted = await labels(page);
+  expect(mounted).toHaveLength(3);
+  for (const label of mounted) {
+    expect(label.contentHeight!).toBeLessThanOrEqual(label.height);
+  }
+});
+
 test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIED (#8989)', async ({
   page,
 }) => {
