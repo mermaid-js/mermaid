@@ -468,18 +468,17 @@ function writeInlineBox(
   x: number,
   y: number,
   span: LabelBoxSpan,
-  attrs: Attrs | undefined,
+  { class: cls, fill, style, 'data-id': id, cursor, transform }: Attrs = NO_ATTRS,
   inAnchor: boolean
 ): boolean {
-  const a = attrs ?? NO_ATTRS;
   const at = translate(x, y);
   w.open('g', {
-    class: a.class,
-    fill: a.fill,
-    style: a.style,
-    'data-id': a['data-id'],
-    cursor: a.cursor,
-    transform: a.transform === undefined ? at : transforms(a.transform, at),
+    class: cls,
+    fill,
+    style,
+    'data-id': id,
+    cursor,
+    transform: transform ? transforms(transform, at) : at,
   });
   const linked = span.link !== undefined && !inAnchor;
   if (linked) openLink(w, span.link, false);
