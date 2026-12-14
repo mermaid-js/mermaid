@@ -80,7 +80,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'update:modelValue': [value: string];
-  run: [];
   ready: [];
 }>();
 
@@ -183,7 +182,7 @@ onMounted(async () => {
           ? props.lineNumbers
             ? '14px 12px'
             : '12px'
-          : '20px 24px 32px',
+          : '20px 24px',
       caretColor: 'var(--vp-c-brand-1)',
     },
     '.cm-line': {
@@ -229,18 +228,7 @@ onMounted(async () => {
 
   const extensions: Extension[] = [
     history(),
-    keymap.of([
-      {
-        key: 'Mod-Enter',
-        run: () => {
-          emit('run');
-          return true;
-        },
-      },
-      indentWithTab,
-      ...defaultKeymap,
-      ...historyKeymap,
-    ]),
+    keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
     ...(props.id ? [CMView.contentAttributes.of({ id: props.id })] : []),
     ...(props.lineNumbers ? [cmLineNumbers()] : []),
     highlightCompartment.of(buildHighlightExt(props.highlightLine)),

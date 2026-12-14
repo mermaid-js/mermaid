@@ -21,7 +21,6 @@
           variant="inline"
           :initial-click-coords="clickCoords"
           @ready="editorReady = true"
-          @run="renderChart"
         />
         <pre
           v-if="!editorReady"
@@ -32,11 +31,10 @@
           @click="handleStaticClick"
           @keydown.enter.prevent="activateEditor"
         ><code class="editable-code" v-html="highlightedHtml"></code></pre>
-        <div class="buttons-container">
-          <span>{{ ctrlSymbol }} + Enter</span><span>|</span>
-          <button @click="renderChart">Run ▶</button>
-        </div>
       </div>
+      <p v-if="renderFailed" class="mmd-example-error" role="status">
+        Check the diagram syntax. {{ svg ? 'Showing the last valid preview.' : '' }}
+      </p>
     </component>
   </div>
 </template>
@@ -44,7 +42,7 @@
 <script setup>
 import { useIntersectionObserver } from '@vueuse/core';
 import { useData } from 'vitepress';
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import MermaidCodeEditor, { preloadCodeMirror } from '../components/MermaidCodeEditor.vue';
 import { render } from './mermaid';
 import { buildExampleConfig } from './exampleConfig';
@@ -80,7 +78,7 @@ const highlightedHtml = ref(highlightMermaidSync(initialCode));
 const isEditing = ref(false);
 const editorReady = ref(false);
 const clickCoords = ref(null);
-const ctrlSymbol = ref('Ctrl');
+const renderFailed = ref(false);
 const diagram = ref(null);
 
 const warmEditor = () => {
@@ -122,10 +120,9 @@ const { stop: stopObserver } = useIntersectionObserver(
   { rootMargin: '1000px 0px' }
 );
 
-onMounted(() => {
-  if (navigator.platform.includes('Mac')) {
-    ctrlSymbol.value = '⌘';
-  }
+watch(code, (_, __, onCleanup) => {
+  const frame = requestAnimationFrame(() => void renderChart());
+  onCleanup(() => cancelAnimationFrame(frame));
 });
 
 const renderFirstTime = async () => {
@@ -154,9 +151,25 @@ const renderFirstTime = async () => {
     }, 100);
 };
 
+let latestRender = 0;
 const renderChart = async () => {
-  const mermaidConfig = buildExampleConfig(code.value, isDark.value);
-  const result = await render(props.id, code.value, mermaidConfig);
+  const request = ++latestRender;
+  const source = code.value;
+  const config = buildExampleConfig(source, isDark.value);
+  if (source !== initialCode) {
+    // Treat edits like the gallery's live preview, including pasted diagram source.
+    config.securityLevel = 'strict';
+    config.htmlLabels = false;
+  }
+  let result;
+  try {
+    result = await render(props.id, source, config);
+  } catch {
+    if (request === latestRender && source === code.value) renderFailed.value = true;
+    return;
+  }
+  if (request !== latestRender || source !== code.value) return;
+  renderFailed.value = false;
   const salt = Math.random().toString(36).substring(7);
   svg.value = `${result.svg} <span style="display: none">${salt}</span>`;
   await nextTick();
@@ -175,29 +188,10 @@ const renderChart = async () => {
   outline: none; /* Removes the default focus indicator */
 }
 
-.buttons-container {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  z-index: 1;
-  padding: 0.5rem;
-  display: flex;
-  gap: 0.5rem;
-}
-
-.buttons-container > span {
-  cursor: default;
-  opacity: 0.5;
-  font-size: 0.8rem;
-}
-
-.buttons-container > button {
-  color: #007bffbf;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.buttons-container > button:hover {
-  color: #007bff;
+.mmd-example .mmd-example-error {
+  margin: 0;
+  padding: 8px 24px;
+  color: var(--vp-c-danger-1);
+  font-size: 0.875rem;
 }
 </style>

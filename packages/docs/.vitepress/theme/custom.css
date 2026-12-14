@@ -469,20 +469,6 @@ html.dark .mmd-example {
   color: var(--vp-c-text-1);
 }
 
-.mmd-example .buttons-container > button {
-  background: var(--vp-c-brand-1);
-  color: #fff;
-  border-radius: 999px;
-  padding: 3px 12px;
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-
-.mmd-example .buttons-container > button:hover {
-  background: var(--vp-c-brand-2);
-  color: #fff;
-}
-
 /* Editorial Search Popup */
 .VPLocalSearchBox .backdrop {
   background: rgba(15, 15, 20, 0.42);
@@ -640,7 +626,7 @@ html.dark,
 .vp-doc .mmd-example-code pre.mmd-static-code {
   cursor: text;
   margin: 0;
-  padding: 20px 24px 32px;
+  padding: 20px 24px;
   font-family: var(--vp-font-family-mono);
   font-size: 14px;
   line-height: 24px;
