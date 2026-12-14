@@ -87,15 +87,19 @@ it('uses the nonterminal text color on railroad special expressions', async () =
 });
 
 it.each(['mindmap-title', 'packet-title'])(
-  'keeps emphasis after title display normalization and word wrapping in %s',
+  'keeps title zero-width spaces and emphasis across line breaks in %s',
   async (fixture) => {
     for (const width of [6, 40]) {
       const result = await draw(fixture, width);
       const rows = result.styledRows;
-      expect(result.text).not.toContain('\u200b');
+      expect(result.text).toContain('\u200bRoad');
+      expect(result.text.split('\u200b')).toHaveLength(4);
+      expect(rows.some((row) => row.map((run) => run.text).join('') === '\u200b')).toBe(true);
+      expect(result.text).toContain(width === 6 ? 'Next\u200b\n' : 'Next\u200bStep');
       const runs = rows.flat();
-      expect(runs.find((r) => r.text.includes('Road'))?.style?.bold).toBe(true);
+      expect(runs.find((r) => r.text.includes('\u200bRoad'))?.style?.bold).toBe(true);
       expect(runs.find((r) => r.text.includes('Next'))?.style?.italic).toBe(true);
+      expect(runs.find((r) => r.text.includes('Step'))?.style?.italic).toBe(true);
       expect(runs.find((r) => r.text.includes('👩‍💻'))?.style?.bold).toBe(true);
       expect(runs.find((r) => r.text.includes('Z'))?.style?.italic).toBe(true);
       if (width === 6) {
@@ -141,9 +145,23 @@ it('maps a merged treeView run across literal markup boundaries', async () => {
 
 it('assigns bold to the exact treeView cells for formatting and literal occurrences of the same tag', async () => {
   const { text, styledRows } = await draw('treeview-occurrences');
-  expect(text.split('\n')).toEqual(['<b>b</b> <b>', '<b> <b>b</b>', '<b><b></b>', '<b>`<b>`</b>']);
+  expect(text.split('\n')).toEqual([
+    '<b>b</b> <b>',
+    '<b> <b>b</b>',
+    '<b><b></b>',
+    '<b>`<b>`</b>',
+    "<b title='`A'>A</b>`",
+    '<b>\\`B</b>`',
+  ]);
   const boldCells = styledRows.map((row) =>
     row.map((run) => (run.style?.bold ? '^' : '.').repeat(run.text.length)).join('')
   );
-  expect(boldCells).toEqual(['...^........', '.......^....', '...^^^....', '....^^^.....']);
+  expect(boldCells).toEqual([
+    '...^........',
+    '.......^....',
+    '...^^^....',
+    '....^^^.....',
+    '..............^.....',
+    '....^^.....',
+  ]);
 });

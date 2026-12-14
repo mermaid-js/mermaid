@@ -153,14 +153,16 @@ export function flatRuns(lines: MeasuredLabel['lines'], collapse: boolean): Run[
   return out;
 }
 
-/** Match wrapped source words to their measured runs before the canvas normalizes them. */
+/** Match wrapped source words to their measured runs before applying display widths. */
 export function titleMarker(
   mark: StyleCells | undefined,
   label: MeasuredLabel | undefined,
   top: number
 ): TitleMarker | undefined {
   if (!mark || !label) return undefined;
-  const tokens = flatRuns(label.lines, false);
+  const tokens = flatRuns(label.lines, false).flatMap((run) =>
+    run.text.split(/(?<=\u200b)/u).map((text) => ({ ...run, text }))
+  );
   let next = 0;
   function take(piece: string): Run[] {
     if (piece.trim()) while (next < tokens.length && !tokens[next]!.text.trim()) next++;

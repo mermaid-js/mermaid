@@ -11,7 +11,7 @@ import {
   armOf,
   ascii as asciiSet,
   asciiOptions,
-  Canvas,
+  type Canvas,
   type CellRect,
   cellMeasurer,
   cellWidth,
@@ -179,19 +179,30 @@ export function cut(text: string, width: number, mark: string, emptyAtZero = fal
   return out + mark;
 }
 
-/** `text` wrapped at blanks to lines of at most `width` cells (a longer word stays whole). */
+/** Wrap at whitespace or after a zero-width space, which stays in the drawn line (D646). */
 function wrapTitle(text: string, width: number): string[] {
   if (cellWidth(text) <= width) return [text];
   const lines: string[] = [];
   let line = '';
-  for (const word of text.split(/\s+/)) {
-    const next = line === '' ? word : `${line} ${word}`;
-    if (line !== '' && cellWidth(next) > width) {
+  let used = 0;
+  let space = '';
+  for (const word of text.match(/\s+|[^\s\u200b]+\u200b?|\u200b/gu) ?? []) {
+    if (!word.trim()) {
+      if (line) space = ' ';
+      continue;
+    }
+    const cells = cellWidth(word);
+    if (used > 0 && used + space.length + cells > width) {
       lines.push(line);
-      line = word;
-    } else line = next;
+      line = '';
+      used = 0;
+      space = '';
+    }
+    line += space + word;
+    used += space.length + cells;
+    space = '';
   }
-  if (line !== '') lines.push(line);
+  if (line) lines.push(line);
   return lines;
 }
 
@@ -232,6 +243,21 @@ export function measureTextTitle(
 
 export type TitleMarker = (source: string, left: number, row: number) => void;
 
+// Leading combining marks and controls have no cell to join. U+200B survives even on a
+// line of its own (D646). Trim only trailing ASCII spaces, as Canvas.toString does.
+function titleRow(line: string): { text: string; cells: number } {
+  let text = '';
+  let cells = 0;
+  let end = 0;
+  for (const cluster of graphemes(line)) {
+    if (!cells && !cluster.width && cluster.text !== '\u200b') continue;
+    text += cluster.text;
+    cells += cluster.width;
+    if (cluster.text !== ' ') end = text.length;
+  }
+  return { text: text.slice(0, end), cells };
+}
+
 /**
  * Title lines wrapped to `Math.max(width, maxWidth)` when `maxWidth` is given, each centred
  * over `width` cells on its own line.
@@ -248,14 +274,12 @@ export function centredTitleLines(
   // The widest title line must not set the storage width of the other rows.
   const rows: string[] = [];
   wrapped.forEach((line, i) => {
-    const row = new Canvas();
-    drawText(row, 0, 0, line);
-    const visible = row.toString();
-    const start = visible ? Math.max(0, Math.floor((width - cellWidth(line)) / 2)) : 0;
+    const row = titleRow(line);
+    const start = row.text && row.cells ? Math.max(0, Math.floor((width - row.cells) / 2)) : 0;
     mark?.(line, start, i);
-    if (!row.rows) return;
+    if (!row.text && !row.cells) return;
     while (rows.length < i) rows.push('');
-    rows.push(visible ? ' '.repeat(start) + visible : '');
+    rows.push(' '.repeat(start) + row.text);
   });
   return rows.length ? rows : [''];
 }

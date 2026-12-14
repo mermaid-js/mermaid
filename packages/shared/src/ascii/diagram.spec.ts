@@ -122,3 +122,13 @@ it('centers each multiline title row independently in display cells', () => {
     '  A',
   ]);
 });
+
+it('keeps zero-width spaces at title boundaries without allocating cells (D646)', () => {
+  expect(centredTitleLines(['\u200b界', '\u200b', 'abc\u200bdef'], 4, 4)).toEqual([
+    ' \u200b界',
+    '\u200b',
+    'abc\u200b',
+    'def',
+  ]);
+  expect(centredTitleLines(['\u0301A  ', '\u200d', 'B'], 3)).toEqual(['A', '', ' B']);
+});

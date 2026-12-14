@@ -421,6 +421,12 @@ const RE_TAG = new RegExp(
   `<(\\/?)(br|${Object.keys(TAG_STYLE).join('|')})(?:\\s[^<>]*)?\\/?>`,
   'iy'
 );
+
+export function formattingTagAt(source: string, at: number): RegExpExecArray | null {
+  RE_TAG.lastIndex = at;
+  return RE_TAG.exec(source);
+}
+
 type Tags = Record<StyleBits, number>;
 const RE_WORD = /\w/;
 
@@ -506,8 +512,7 @@ function inline(
     return found.next;
   };
   const scanTag = (i: number): number => {
-    RE_TAG.lastIndex = i;
-    const m = RE_TAG.exec(source);
+    const m = formattingTagAt(source, i);
     if (!m) return 0;
     const bit = TAG_STYLE[(m[2] as string).toLowerCase()];
     if (bit !== undefined) tags[bit] = Math.max(0, (tags[bit] ?? 0) + (m[1] === '/' ? -1 : 1));

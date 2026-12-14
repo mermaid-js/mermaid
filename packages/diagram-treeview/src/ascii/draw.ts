@@ -11,7 +11,13 @@ import type { TextRenderContext } from '@mermaid-js/core';
 import { outlineRows } from '@mermaid-js/shared/ascii/outline';
 import { cellWidth } from '@mermaid-js/core/ascii';
 import type { CellPadding } from '@mermaid-js/core/layout';
-import { decodeEntities, labelSource, Style, type LabelConfig } from '@mermaid-js/core/text';
+import {
+  decodeEntities,
+  labelSource,
+  labelTagRanges,
+  Style,
+  type LabelConfig,
+} from '@mermaid-js/core/text';
 import { highlighted, type TreeViewModel, type TreeViewNode } from '../model.ts';
 import type { TreeViewLayout, TreeViewText } from '../layout/types.ts';
 import { markRuns, type Run, ownerFor, type StyleCells } from '@mermaid-js/shared/ascii/styles';
@@ -55,22 +61,21 @@ function splitStyles(span: string, styles: Uint8Array, offset: number): Run[] {
   return runs;
 }
 
-const SOURCE_TAG =
-  /(<\/?(?:a|b|br|del|em|i|img|ins|s|strike|strong|sub|sup|u)(?:\s[^<>]*)?\/?>)/giu;
-
 interface NameSpan {
   text: string;
   markup: boolean;
 }
 
 function nameTokens(raw: string, markdown: boolean): NameSpan[] {
-  // Code and escaped punctuation reach the label as literal text in Markdown mode.
-  const parts = markdown ? raw.split(/(`[^`\n]+`|\\[!-/:-@[-`{-~])/gu) : [raw];
-  return parts.flatMap((part, i) =>
-    i % 2 !== 0
-      ? [{ text: part, markup: false }]
-      : part.split(SOURCE_TAG).map((text, j) => ({ text, markup: j % 2 !== 0 }))
-  );
+  const spans: NameSpan[] = [];
+  let cursor = 0;
+  for (const { start, end } of labelTagRanges(raw, markdown)) {
+    if (start > cursor) spans.push({ text: raw.slice(cursor, start), markup: false });
+    spans.push({ text: raw.slice(start, end), markup: true });
+    cursor = end;
+  }
+  if (cursor < raw.length) spans.push({ text: raw.slice(cursor), markup: false });
+  return spans;
 }
 
 /** Classify tags before decoding entities: an authored &lt;b&gt; is content even when
