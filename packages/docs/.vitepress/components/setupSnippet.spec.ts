@@ -61,10 +61,15 @@ describe('Mermaid installation examples', () => {
     };
     const ascii = { ...options, ascii: true };
     expect(installCommand('npm', ascii)).toBe(installCommand('npm', options));
-    expect(createSnippet(options, source)).toContain(
-      "flowchart: () => import('@mermaid-js/diagram-flowchart')"
+    const svg = createSnippet(options, source);
+    expect(svg).toContain("import mermaid from '@mermaid-js/mermaid-base'");
+    expect(svg).toContain(
+      "{ id: 'flowchart', loader: () => import('@mermaid-js/diagram-flowchart') }"
     );
+    expect(svg).toContain('await mermaid.registerPlugins([');
+    expect(svg).not.toContain('createMermaid');
     const code = createSnippet(ascii, source);
+    expect(code).toContain('{ ...flowchart, ascii: flowchartAscii }');
     expect(code).toContain('@mermaid-js/diagram-flowchart/ascii');
     expect(code).not.toContain('@mermaid-js/diagram-class/ascii');
     expect(code).toContain("format: 'ascii'");

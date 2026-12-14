@@ -37,7 +37,7 @@ export function configuration({ max, plugins, layout, node, diagrams }: Setup) {
 }
 
 function customDiagram(d: DiagramOption, ascii: boolean) {
-  if (!ascii) return "() => import('" + d.pkg + "')";
+  if (!ascii) return "{ id: '" + d.id + "', loader: () => import('" + d.pkg + "') }";
   return d.supportsAscii
     ? '{ ...' + d.exportName + ', ascii: ' + d.exportName + 'Ascii }'
     : d.exportName;
@@ -45,7 +45,7 @@ function customDiagram(d: DiagramOption, ascii: boolean) {
 
 function imports(options: Setup) {
   const { diagrams, node, max, plugins, ascii } = options;
-  const binding = diagrams.length || node ? '{ createMermaid }' : 'mermaid';
+  const binding = node ? '{ createMermaid }' : 'mermaid';
   const lines = ['import ' + binding + " from '" + packageName(options) + "';"];
   if (!max) lines.push(...plugins.map((plugin) => plugin.importStmt));
   if (ascii) {
@@ -61,17 +61,16 @@ function imports(options: Setup) {
 export function createSnippet(options: Setup, source: string) {
   const { diagrams, node, max, plugins, ascii } = options;
   const lines = [...imports(options), ''];
+  if (node) lines.push('const mermaid = createMermaid();', '');
   if (diagrams.length) {
     lines.push(
-      'const mermaid = createMermaid({',
-      '  diagrams: {',
-      ...diagrams.map((d) => '    ' + d.id + ': ' + customDiagram(d, ascii) + ','),
-      '  },',
-      '});',
+      'await mermaid.registerPlugins([',
+      ...diagrams.map((d) => '  ' + customDiagram(d, ascii) + ','),
+      ...(max ? [] : plugins.map((p) => '  ' + p.symbol + ',')),
+      ']);',
       ''
     );
-  } else if (node) lines.push('const mermaid = createMermaid();', '');
-  if (!max && plugins.length) {
+  } else if (!max && plugins.length) {
     lines.push('await mermaid.registerPlugins([' + plugins.map((p) => p.symbol).join(', ') + ']);');
   }
   if (withIcons(options)) {

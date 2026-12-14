@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createMermaid, type RenderResult } from 'mermaid';
 
 /**
- * Mindmap label syntax through the public `render()` (#1368, ticket #1391): markdown is read in
- * a markdown string only, and plain `**x**` gives one `MARKDOWN_NOT_READ` warning per render.
- * With `markdownAlwaysOn: true`, globally or in the `mindmap` section, every label of every node
- * form is markdown, with no warning. Mindmap has no text output (D216).
+ * Mindmap label syntax through the public `render()` (#1368, ticket #1391, D927): mindmap
+ * defaults `markdownAlwaysOn` to `true`, so every label of every node form is markdown with no
+ * warning; setting `markdownAlwaysOn: false` (globally or in `mindmap`) draws plain `**x**` as
+ * written with one `MARKDOWN_NOT_READ` warning per render. Mindmap has no text output (D216).
  */
 const render = async (source: string, config = {}): Promise<RenderResult> => {
   const m = createMermaid();
@@ -46,16 +46,19 @@ const texts = (svg: string): string[] =>
       .replace(/<[^>]+>/g, '')
   );
 
-const ALWAYS_ON = [{ markdownAlwaysOn: true }, { mindmap: { markdownAlwaysOn: true } }];
+const ALWAYS_ON = [{}, { markdownAlwaysOn: true }, { mindmap: { markdownAlwaysOn: true } }];
+const ALWAYS_OFF = [{ markdownAlwaysOn: false }, { mindmap: { markdownAlwaysOn: false } }];
 
-describe('mindmap label syntax (#1368)', () => {
-  it('draws plain markdown as written and warns once for several such labels', async () => {
-    const r = await render(PLAIN);
-    expect(notRead(r)).toHaveLength(1);
-    expect(texts(r.svg)).toEqual(FORMS.map((f) => `${f} **bold** _ital_`));
+describe('mindmap label syntax (#1368, D927)', () => {
+  it('draws plain markdown as written and warns once when markdownAlwaysOn is false', async () => {
+    for (const config of ALWAYS_OFF) {
+      const r = await render(PLAIN, config);
+      expect(notRead(r)).toHaveLength(1);
+      expect(texts(r.svg)).toEqual(FORMS.map((f) => `${f} **bold** _ital_`));
+    }
   });
 
-  it('draws plain markdown in every node form as markdown with markdownAlwaysOn, without the warning', async () => {
+  it('draws plain markdown in every node form as markdown by default and with markdownAlwaysOn: true', async () => {
     for (const config of ALWAYS_ON) {
       const r = await render(PLAIN, config);
       expect(notRead(r)).toEqual([]);
@@ -64,7 +67,7 @@ describe('mindmap label syntax (#1368)', () => {
   });
 
   it('reads markdown strings as markdown in both modes, without the warning', async () => {
-    for (const config of [{}, ...ALWAYS_ON]) {
+    for (const config of [...ALWAYS_ON, ...ALWAYS_OFF]) {
       const r = await render(STRINGS, config);
       expect(notRead(r)).toEqual([]);
       expect(texts(r.svg)).toEqual(
@@ -76,7 +79,7 @@ describe('mindmap label syntax (#1368)', () => {
   it('draws tags and breaks at a written \\n in both modes', async () => {
     const src =
       'mindmap\n  root[one\\ntwo]\n    a["`three\\nfour`"]\n    b[<b>bold</b> <i>ital</i>]\n';
-    const results = await Promise.all([{}, ...ALWAYS_ON].map((c) => render(src, c)));
+    const results = await Promise.all([...ALWAYS_ON, ...ALWAYS_OFF].map((c) => render(src, c)));
     for (const r of results) {
       expect(r.svg).not.toContain('\\n');
       expect(r.svg).toBe(results[0]!.svg);

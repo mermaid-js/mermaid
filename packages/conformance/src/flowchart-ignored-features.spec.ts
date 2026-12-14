@@ -20,7 +20,7 @@ const draw = (text: string) => mermaid().render('mermaid-0', text);
 async function drawPrepared(text: string) {
   const m = mermaid();
   await m.prepare(text);
-  return m.renderSync(text);
+  return m.renderSync(text, { id: 'mermaid-0' });
 }
 
 /** Each drawn `<text>` as its words and its number of lines (a wrapped line has its own `y`). */

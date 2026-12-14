@@ -98,7 +98,8 @@ describe('XY charts through the public API (#513)', () => {
   });
 
   it('renders through mermaid/slim with the xychart plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [xychart] });
+    const slim = createSlim();
+    await slim.registerPlugins([xychart]);
     expect((await slim.render('x', TEXT)).svg).toBe((await createMermaid().render('x', TEXT)).svg);
   });
 

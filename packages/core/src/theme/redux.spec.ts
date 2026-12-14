@@ -181,7 +181,12 @@ describe('palette overrides through themeVariables (D152)', () => {
   it('derives cScaleInv and cScaleLabel from the cScale the author gives (D258)', async () => {
     const t = await literal('neutral', { cScale: ['#000000', '#ffffff'] });
     expect(t.palette('cScale')).toEqual(['#000000', '#ffffff']);
-    // Past the author's list, an entry derives from the theme's own slot (#555555).
+    // Past the author's list, value('cScale<n>') and derived entries read the theme's own slot (#555555).
+    expect([t.value('cScale0'), t.value('cScale1'), t.value('cScale2')]).toEqual([
+      '#000000',
+      '#ffffff',
+      '#555555',
+    ]);
     expect(t.palette('cScaleInv').slice(0, 3)).toEqual(['#ffffff', '#000000', '#aaaaaa']);
     // v12 theme-neutral: labels 0 and 2 are cScale1.
     expect(t.palette('cScaleLabel')[0]).toBe('#ffffff');

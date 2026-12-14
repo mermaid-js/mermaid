@@ -20,7 +20,7 @@ For how a render moves through the code, read [architecture.md](./architecture.m
 
 The types are exported from two packages:
 
-- `mermaid` exports `DiagramPlugin`, `ExtensionPlugin`, `LayoutLoader`, `LazyDiagram`, `ManifestPlugin`, `ExternalDiagram`, `HookContext`, `LaidOut`, `PluginManifest`, `Resource`, `Warning`, `RenderResult` and the error classes. See [`packages/mermaid-base/src/exports.ts`](../../mermaid-base/src/exports.ts).
+- `mermaid` exports `DiagramPlugin`, `ExtensionPlugin`, `LayoutLoader`, `LazyDiagram`, `ManifestPlugin`, `ExternalDiagram`, `HookContext`, `LaidOut`, `PluginManifest`, `Resource`, `Warning`, `RenderResult` and the error classes. See [`packages/mermaid/src/exports.ts`](../../mermaid/src/exports.ts).
 - `@mermaid-js/core` and its subpaths export everything a plugin calls or builds: the layout types (`@mermaid-js/core/layout`), the SVG writer and its checked value constructors (`@mermaid-js/core/svg`), label layout and the measurer types (`@mermaid-js/core/text`), the parser kit (`@mermaid-js/core/parser-kit`) and the config fragment type (`@mermaid-js/core/config`).
 
 The existing extension packages show which parts of the extension contract a real plugin uses:
@@ -91,7 +91,6 @@ interface DiagramPlugin<M = unknown, L = unknown> {
 | `units` | The unit profile: pixels for SVG, character cells for text output |
 | `layout(graph)` | The layout engine chosen by the `layout` config key, for graph diagrams |
 | `idPrefix` | The prefix every id in the output must start with |
-| `rootId` | The root `<svg id>`: the integrator's render id, set only for the outermost drawing. `openSvgRoot` writes it |
 | `now` | The instant to treat as now, in milliseconds since the epoch |
 | `limits` | The integrator's resource limits |
 | `inline`, `icon` | What the registered extensions offer for label spans and for icons outside labels |
@@ -109,7 +108,7 @@ type LayoutEngine = (graph: LayoutGraph, ctx?: LayoutContext) => LayoutModel;
 
 It receives a graph whose nodes, edge labels and group titles are already measured, and it returns a position for every node and group and a route for every edge. It never measures text and never touches the DOM.
 
-You register it under one or more layout names with a `LayoutLoader`, defined in [`packages/mermaid-base/src/registry.ts`](../../mermaid-base/src/registry.ts):
+You register it under one or more layout names with a `LayoutLoader`, defined in [`packages/mermaid/src/registry.ts`](../../mermaid/src/registry.ts):
 
 | Member | Required | What it is for |
 | --- | --- | --- |
@@ -272,6 +271,7 @@ const other = createMermaid();
 | --- | --- | --- |
 | A `DiagramPlugin` object | It has `detector`, `parse`, `render` or `layoutKind` | It is already loaded |
 | A `LazyDiagram`: `{ id, detector, loader, formats? }` | It has `loader` and an `id` | `loader()` runs on the first render of that type |
+| A `FirstPartyDiagramLoader`: `{ id, loader, ascii? }` | It has `loader` and a first-party `id` (on `@mermaid-js/mermaid-base` / `mermaid/slim`, D925) | `loader()` runs on the first render of that type; `ascii()` only on `format: 'ascii'` |
 | A `LayoutLoader`: `{ name, loader, config?, extension?, supports? }` | It has `name` and `loader` and no `id` | When a diagram names the layout |
 | An `ExtensionPlugin` object | None of the above and no `manifest` | It is already loaded |
 | A `ManifestPlugin`: `{ manifest, load, detector?, loadAscii?, config?, extension? }` | It has `manifest` | A diagram loads on first use, an extension at registration, a layout when a diagram names it |
@@ -289,7 +289,7 @@ The options are `lazyLoad` (default `true`; with `false`, lazy diagrams load dur
 
 v12's `registerExternalDiagrams` still works for diagrams and throws `TypeError` naming `registerPlugins` for an extension or a layout; `registerLayoutLoaders` still takes `LayoutLoader[]`.
 
-`createMermaid()` from `mermaid` takes no arguments. `createMermaid({ diagrams })` from `@mermaid-js/mermaid-base` takes the first-party diagrams to include, as plugin objects or loaders, so that an application only installs the diagram packages it needs. Third-party diagrams, extensions and layouts are registered with the two functions above in both cases.
+`createMermaid()` takes no arguments in every tier (`@mermaid-js/mermaid-base`, `mermaid/slim`, `mermaid`, and `@mermaid-js/mermaid-max`, D925). On `@mermaid-js/mermaid-base` and `mermaid/slim`, first-party diagrams (eager plugin objects or lazy `{ id, loader, ascii? }` entries), third-party diagrams, extensions and layouts all register through `registerPlugins()`. See [`packages/mermaid-base/src/slim.ts`](../../mermaid-base/src/slim.ts).
 
 ### Lazy loading
 
@@ -365,7 +365,7 @@ The CDN build (`mermaid.min.js` and `mermaid.esm.min.mjs`) has one extra way in,
 </script>
 ```
 
-Each entry is anything `registerPlugins` accepts, plus a `package` field with the plugin's npm package name. The name decides the detection and hook order, so that a page orders plugins the same way an npm install does. An entry without `package` still registers, with a console warning. A layout package pushes `{ kind: 'layout', package, names, loader, config?, extension?, supports? }`. A bad entry is skipped with a `PLUGIN_SKIPPED` warning on the next render. A draw waits up to five seconds for a registration that is still in progress, then renders without it and adds a `PLUGIN_SKIPPED` warning. See [`packages/mermaid-base/src/plugin-queue.ts`](../../mermaid-base/src/plugin-queue.ts).
+Each entry is anything `registerPlugins` accepts, plus a `package` field with the plugin's npm package name. The name decides the detection and hook order, so that a page orders plugins the same way an npm install does. An entry without `package` still registers, with a console warning. A layout package pushes `{ kind: 'layout', package, names, loader, config?, extension?, supports? }`. A bad entry is skipped with a `PLUGIN_SKIPPED` warning on the next render. A draw waits up to five seconds for a registration that is still in progress, then renders without it and adds a `PLUGIN_DISCOVERY_FAILED` warning. See [`packages/mermaid/src/plugin-queue.ts`](../../mermaid/src/plugin-queue.ts).
 
 The npm build does not read the queue. There you register in code.
 

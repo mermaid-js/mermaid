@@ -45,7 +45,7 @@ describe('gantt charts through the public API (#385)', () => {
   it('renders synchronously once prepared, the same as render', async () => {
     const m = createMermaid();
     await m.prepare(TEXT);
-    const sync = m.renderSync(TEXT, { now: NOW });
+    const sync = m.renderSync(TEXT, { id: 'mermaid-0', now: NOW });
     expect(sync.diagramType).toBe('gantt');
     expect(sync.svg).toBe((await m.render('mermaid-0', TEXT, { now: NOW })).svg);
   });

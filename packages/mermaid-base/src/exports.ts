@@ -39,8 +39,10 @@ export type {
 } from './api-types.ts';
 export type { Mounted, MountOptions, RunOptions } from './dom.ts';
 export type { AsyncIconLoader, IconLoader, SyncIconLoader } from './icon-packs.ts';
+export type { FirstPartyDiagramId } from './generated/detectors.gen.ts';
 export type {
   ExternalDiagram,
+  FirstPartyDiagramLoader,
   LayoutLoader,
   LazyDiagram,
   ManifestPlugin,

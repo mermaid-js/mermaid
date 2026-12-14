@@ -281,6 +281,53 @@ export interface SiteConfig {
   readonly warnings: readonly Warning[];
 }
 
+function getOrSet<K extends object, V>(map: WeakMap<K, V>, key: K, create: () => V): V;
+function getOrSet<K, V>(map: Map<K, V>, key: K, create: () => V): V;
+function getOrSet<K, V>(
+  map: { get(k: K): V | undefined; set(k: K, v: V): unknown },
+  key: K,
+  create: () => V
+): V {
+  let value = map.get(key);
+  if (value === undefined) map.set(key, (value = create()));
+  return value;
+}
+
+function buildPluginDefaults(plugin: AnyPlugin, detected: Detected): Plain {
+  const defaults: Plain = {};
+  // The plugin's defaults go to its own section; a type's own section (D534) sits over
+  // them, so on a key both sections have (`theme`, `useMaxWidth`) its defaults outrank the
+  // plugin's.
+  if (plugin.configDefaults) defaults[plugin.configSection ?? plugin.id] = plugin.configDefaults;
+  if (detected.section) defaults[detected.section] = (CORE_DEFAULTS as Plain)[detected.section];
+  // The plugin's engine (D284), and the type's default layout (v12's flowchart-elk detector's
+  // `elk`, swimlane's `swimlane`), sit below the user's config.
+  if (plugin.layoutEngine) defaults.layout = plugin.layoutEngine.default;
+  if (detected.layout) defaults.layout = detected.layout;
+  return defaults;
+}
+
+function resolveSiteConfig(
+  snap: Snapshot,
+  plugin: AnyPlugin,
+  detected: Detected,
+  section: Sections,
+  fragments: readonly ConfigFragment[]
+): SiteConfig {
+  const recorded: Warning[] = [];
+  const site = resolveSite(
+    CORE_DEFAULTS,
+    snap.config,
+    buildPluginDefaults(plugin, detected) as MermaidConfig,
+    {
+      warn: (w) => void recorded.push(w),
+      section,
+      ...(fragments.length > 0 ? { fragments } : {}),
+    }
+  );
+  return { site, warnings: recorded };
+}
+
 /**
  * Everything in a resolved config but the diagram text's own part depends only on the
  * snapshot, the plugin, the detected type and the registered config fragments: it is resolved
@@ -304,37 +351,12 @@ export class SiteConfigs {
       this.fragments = fragments;
       this.bySnapshot = new WeakMap();
     }
-    let byPlugin = this.bySnapshot.get(snap);
-    if (!byPlugin) this.bySnapshot.set(snap, (byPlugin = new WeakMap()));
-    let byType = byPlugin.get(plugin);
-    if (!byType) byPlugin.set(plugin, (byType = new Map<string, Map<string, SiteConfig>>()));
-    let bySection = byType.get(detected.type);
-    if (!bySection) byType.set(detected.type, (bySection = new Map<string, SiteConfig>()));
-    const key = String(section);
-    let hit = bySection.get(key);
-    if (!hit) {
-      const pluginDefaults: Plain = {};
-      // The plugin's defaults go to its own section; a type's own section (D534) sits over
-      // them, so on a key both sections have (`theme`, `useMaxWidth`) its defaults outrank the
-      // plugin's.
-      if (plugin.configDefaults)
-        pluginDefaults[plugin.configSection ?? plugin.id] = plugin.configDefaults;
-      if (detected.section)
-        pluginDefaults[detected.section] = (CORE_DEFAULTS as Plain)[detected.section];
-      // The plugin's engine (D284), and the type's default layout (v12's flowchart-elk detector's
-      // `elk`, swimlane's `swimlane`), sit below the user's config.
-      if (plugin.layoutEngine) pluginDefaults.layout = plugin.layoutEngine.default;
-      if (detected.layout) pluginDefaults.layout = detected.layout;
-      const recorded: Warning[] = [];
-      const site = resolveSite(CORE_DEFAULTS, snap.config, pluginDefaults as MermaidConfig, {
-        warn: (w) => void recorded.push(w),
-        section,
-        ...(fragments.length > 0 ? { fragments } : {}),
-      });
-      hit = { site, warnings: recorded };
-      bySection.set(key, hit);
-    }
-    return hit;
+    const byPlugin = getOrSet(this.bySnapshot, snap, () => new WeakMap());
+    const byType = getOrSet(byPlugin, plugin, () => new Map<string, Map<string, SiteConfig>>());
+    const bySection = getOrSet(byType, detected.type, () => new Map<string, SiteConfig>());
+    return getOrSet(bySection, String(section), () =>
+      resolveSiteConfig(snap, plugin, detected, section, fragments)
+    );
   }
 }
 

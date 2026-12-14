@@ -62,7 +62,8 @@ describe('C4 diagrams through the public API (#542)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [c4] });
+    const slim = createSlim();
+    await slim.registerPlugins([c4]);
     expect((await slim.render('c2', TEXT)).svg).toBe(
       (await createMermaid().render('c2', TEXT)).svg
     );

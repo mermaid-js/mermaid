@@ -54,7 +54,8 @@ describe('requirement diagrams through the public API (#587)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [requirement] });
+    const slim = createSlim();
+    await slim.registerPlugins([requirement]);
     expect((await slim.render('r2', TEXT)).svg).toBe(
       (await createMermaid().render('r2', TEXT)).svg
     );

@@ -446,6 +446,44 @@ describe('straightenEdgeTerminals label projection (#8292)', () => {
     ]);
   });
 
+  it('keeps the jog when extending the segment after the moved run would add a crossing (#8805)', () => {
+    const edge = { id: 'e1', points: pts };
+    const obstacle = {
+      id: 'e2',
+      points: [
+        { x: 399, y: 118 },
+        { x: 401, y: 118 },
+      ],
+    };
+
+    expect(straightenEdgeTerminals([edge, obstacle])).toEqual([]);
+    expect(edge.points).toEqual(pts);
+  });
+
+  it('keeps both jogs when straightening both ends would net a crossing (#8805)', () => {
+    const bothEnds: P[] = [
+      { x: 0, y: 10 },
+      { x: 20, y: 10 },
+      { x: 20, y: 14 },
+      { x: 100, y: 14 },
+      { x: 100, y: 60 },
+      { x: 180, y: 60 },
+      { x: 180, y: 64 },
+      { x: 200, y: 64 },
+    ];
+    const edge = { id: 'e1', points: bothEnds };
+    const obstacle = {
+      id: 'e2',
+      points: [
+        { x: 140, y: 61 },
+        { x: 140, y: 66 },
+      ],
+    };
+
+    expect(straightenEdgeTerminals([edge, obstacle])).toEqual([]);
+    expect(edge.points).toEqual(bothEnds);
+  });
+
   it('projects a label sitting on the moved run onto the new route', () => {
     const { runs } = straightenEdgeTerminals([{ id: 'e1', points: pts, x: 300, y: 119.5 }])[0]!;
     expect(projectLabelOntoStraightenedRun({ x: 300, y: 119.5 }, runs)).toEqual({
