@@ -139,9 +139,7 @@ Errors are printed to stderr with the source line and a caret under the problem 
 | 1         | Any error: a usage error (unknown option or command, a `--format` other than `ascii` or `svg`, a bad `--width` or `--charset`), a plugin that cannot be loaded (`--plugin`, `--autoload`), syntax, unknown diagram, unreadable file. |
 | 2         | The API's `UNSUPPORTED_FORMAT`: the diagram type has no form in the asked-for format.  |
 
-Of the diagram types built into 13.0, the flowchart, the ER diagram, the sequence diagram,
-the packet diagram, the kanban board, the C4 diagram, the Ishikawa diagram, the usecase diagram, the block diagram and the agentflow render as SVG and as text; the state diagram has no text form yet, so `--format ascii` on a
-`stateDiagram` exits 2 (D58, D100).
+All built-in types render as text. Exit code 2 applies when a registered external diagram lacks the requested format.
 
 No browser is involved: text is measured in cells, and SVG output measures with the built-in
 font tables. It is not v12's `mmdc` (which renders through a headless browser) nor the
@@ -794,7 +792,7 @@ ishikawa-beta
 
 ## What gets dropped
 
-Text output is plain: no colour. Features with no text form are left out, with **one**
+Plain output drops color and emphasis. Styled output retains supported declarations. Features a renderer cannot represent produce **one**
 `ASCII_DROPPED` warning per kind. Each warning has `feature` and `astIds`, the AST ids of the
 elements and statements involved, so an editor can point at them (D82, R-ASCII-5).
 
