@@ -263,6 +263,11 @@
       "mermaid-source": "./src/ascii/chart.ts",
       "types": "./dist/ascii/chart.d.ts",
       "default": "./dist/ascii/chart.js"
+    },
+    "./ascii/labels": {
+      "mermaid-source": "./src/ascii/labels.ts",
+      "types": "./dist/ascii/labels.d.ts",
+      "default": "./dist/ascii/labels.js"
     }
   },
   "typesVersions": {
@@ -410,6 +415,9 @@
       ],
       "ascii/chart": [
         "./dist/ascii/chart.d.ts"
+      ],
+      "ascii/labels": [
+        "./dist/ascii/labels.d.ts"
       ]
     }
   },

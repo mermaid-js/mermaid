@@ -53,6 +53,24 @@ interface Crossing extends Point {
   readonly edges: Set<ClassEdgeView>;
 }
 
+function trackCrossings(
+  cells: readonly Point[],
+  edge: ClassEdgeView,
+  width: number,
+  occupied: Map<number, ClassEdgeView>,
+  crossings: Map<number, Crossing>
+): void {
+  for (const cell of cells) {
+    const index = cell.y * width + cell.x;
+    const previous = occupied.get(index);
+    if (previous && previous !== edge) {
+      const crossing = crossings.get(index) ?? { ...cell, edges: new Set([previous]) };
+      crossing.edges.add(edge);
+      crossings.set(index, crossing);
+    } else occupied.set(index, edge);
+  }
+}
+
 export function drawEdges(
   canvas: Canvas,
   glyphs: GlyphSet,
@@ -68,15 +86,7 @@ export function drawEdges(
     const placed = layout.edges.get(edge.layoutId);
     const cells = cellsOf(routes.get(edge.layoutId) ?? []);
     if (!placed || cells.length === 0) continue;
-    for (const cell of cells) {
-      const index = cell.y * width + cell.x;
-      const previous = occupied.get(index);
-      if (previous && previous !== edge) {
-        const crossing = crossings.get(index) ?? { ...cell, edges: new Set([previous]) };
-        crossing.edges.add(edge);
-        crossings.set(index, crossing);
-      } else occupied.set(index, edge);
-    }
+    trackCrossings(cells, edge, width, occupied, crossings);
     const source = INTO[placed.ports.source];
     const target = INTO[placed.ports.target];
     drawLineCells(canvas, glyphs, cells, source, target, {
