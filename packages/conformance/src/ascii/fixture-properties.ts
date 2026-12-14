@@ -1,14 +1,28 @@
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { createMermaid, MermaidError } from 'mermaid';
+import { createMermaid, MermaidError, type TextRenderResult } from 'mermaid';
+import type { LaidOut } from '@mermaid-js/core';
 import { corpusFromDir, REPO_ROOT } from '../corpus.ts';
 import { sizeFaults } from './flow-checks.ts';
 
 /** Common D931 invariants. Each port asserts its reading task separately on the public result. */
-export function textFixtureProperties(directory: string): void {
+export function textFixtureProperties(
+  directory: string,
+  check?: (
+    source: string,
+    result: TextRenderResult,
+    charset: 'unicode' | 'ascii',
+    layout: LaidOut
+  ) => void
+): void {
   it(`renders the ${directory} fixtures in both charsets (D931)`, async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
+    let captured: LaidOut | undefined;
+    if (check)
+      await m.registerPlugins([
+        { id: 'check-text-fixture', postLayout: (laid) => (captured = laid) },
+      ]);
     const now = Date.UTC(2025, 5, 2);
     let valid = 0;
     for await (const { id, source } of corpusFromDir(
@@ -31,6 +45,10 @@ export function textFixtureProperties(directory: string): void {
       for (const charset of ['unicode', 'ascii'] as const) {
         const options = { format: 'ascii', now, ascii: { charset } } as const;
         const result = await m.render('fixture', source, options);
+        if (check) {
+          expect(captured?.units, id).toBe('cell');
+          check(source, result, charset, captured!);
+        }
         expect(sizeFaults(result), id).toEqual([]);
         expect(m.renderSync(source, { ...options, id: 'fixture' }), id).toEqual(result);
       }

@@ -5,6 +5,7 @@
  * The pipeline lays out with the cell measurer and the cell profile (`ctx.units`), which gives
  * `stepped` routes on the grid (D77, D78); `ascii` snaps and repairs the routes and draws them.
  */
+import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellMeasurer, repairRoutes, type GlyphSet } from '@mermaid-js/core/ascii';
 import { cellProfile } from '@mermaid-js/core/layout';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
@@ -25,7 +26,7 @@ export type {
 } from './ascii/warnings.ts';
 
 /** What the `ascii` hook reads besides the render context. */
-export interface FlowAsciiContext extends FlowRenderContext {
+export interface FlowAsciiContext extends FlowRenderContext, Pick<TextRenderContext, 'styleCells'> {
   /** The front-matter `title`, printed centred on the first line (D82). */
   readonly title?: string;
   /** The parse's AST: its statement ids (`style:1`, `accTitle:1`, …) join the drop warnings. */
@@ -57,7 +58,8 @@ export function ascii(model: FlowModel, layout: FlowLayout, ctx: FlowAsciiContex
   // The curve config sets (D733, D761): a swimlane-beta's `swimlane.curve`, then
   // `flowchart.curve`, else `curve`.
   const curve = configCurve(model, ctx.config) ?? ctx.config.curve;
-  for (const w of asciiWarnings(model, flow, glyphs, ctx.ast, curve)) ctx.warn(w);
+  for (const w of asciiWarnings(model, flow, glyphs, ctx.ast, curve, Boolean(ctx.styleCells)))
+    ctx.warn(w);
   // D78: a stretch no lane was found for stays as snapped; say which edges cross or share.
   const ast = new Map(flow.edges.map((e) => [e.id, e.edge.ast]));
   const routeWarning: AsciiRouteWarning | undefined = asciiRoute(

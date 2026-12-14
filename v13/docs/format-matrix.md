@@ -15,11 +15,11 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `c4beta` | `@mermaid-js/diagram-c4` | yes | yes |
 | `c4` | `@mermaid-js/diagram-c4` | yes | yes |
 | `kanban` | `@mermaid-js/diagram-kanban` | yes | yes |
-| `classDiagram` | `@mermaid-js/diagram-class` | yes | no |
+| `classDiagram` | `@mermaid-js/diagram-class` | yes | yes |
 | `er` | `@mermaid-js/diagram-er` | yes | yes |
 | `gantt` | `@mermaid-js/diagram-gantt` | yes | no |
 | `info` | `@mermaid-js/diagram-info` | yes | yes |
-| `pie` | `@mermaid-js/diagram-pie` | yes | no |
+| `pie` | `@mermaid-js/diagram-pie` | yes | yes |
 | `requirement` | `@mermaid-js/diagram-requirement` | yes | yes |
 | `sequence` | `@mermaid-js/diagram-sequence` | yes | yes |
 | `swimlane` | `@mermaid-js/diagram-flowchart` | yes | yes |
@@ -29,7 +29,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `stateDiagram` | `@mermaid-js/diagram-state` | yes | no |
 | `journey` | `@mermaid-js/diagram-journey` | yes | no |
 | `quadrantChart` | `@mermaid-js/diagram-quadrant` | yes | no |
-| `sankey` | `@mermaid-js/diagram-sankey` | yes | no |
+| `sankey` | `@mermaid-js/diagram-sankey` | yes | yes |
 | `packet` | `@mermaid-js/diagram-packet` | yes | yes |
 | `xychart` | `@mermaid-js/diagram-xychart` | yes | no |
 | `block` | `@mermaid-js/diagram-block` | yes | yes |

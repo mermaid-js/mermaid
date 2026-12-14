@@ -2,6 +2,9 @@
 // outermost first with the title on the top border, then edges and their heads, edge labels,
 // node boxes through the text-form table, tees where edges leave a box, and the front-matter
 // title on the first line.
+import type { TextRenderContext } from '@mermaid-js/core';
+import { boxOwnership, ownerFor } from '@mermaid-js/shared/ascii/styles';
+import { labelWriter, writeEmbedded } from './styles.ts';
 import {
   armOf,
   Canvas,
@@ -47,6 +50,7 @@ interface End {
   into: Dir;
   marker: string;
   stroke: string;
+  owner?: NonNullable<Canvas['ownership']>['owner'];
 }
 
 function drawEdge(
@@ -66,7 +70,7 @@ function drawEdge(
   const target = { at: e.target, cell: cells[last]!, into: INTO[ports.target], marker: e.end };
   drawLineCells(canvas, glyphs, cells, source.into, target.into, { dotted, weight });
   for (const end of [source, target])
-    ends.push({ ...end, stroke: weight === 2 ? 'thick' : 'light' });
+    ends.push({ ...end, owner: canvas.ownership?.owner, stroke: weight === 2 ? 'thick' : 'light' });
 }
 
 /** The glyph an end's marker puts in its cell, if any. */
@@ -92,7 +96,10 @@ function drawMarkers(
 ): void {
   for (const end of ends) {
     const head = markerGlyph(glyphs, framed(end) ? { ...end, into: opposite(end.into) } : end);
-    if (head) canvas.set(end.cell.x, end.cell.y, head);
+    if (head) {
+      if (canvas.ownership && end.owner) canvas.ownership.owner = end.owner;
+      canvas.set(end.cell.x, end.cell.y, head);
+    }
   }
 }
 
@@ -137,12 +144,10 @@ function drawBlock(
     top += 1;
   }
   const rows = r.y + r.height - 1 - top;
-  drawText(
-    canvas,
-    r.x + Math.floor((r.width - inner.columns) / 2),
-    top + Math.floor((rows - inner.rows) / 2),
-    inner.text
-  );
+  const x = r.x + Math.floor((r.width - inner.columns) / 2);
+  const y = top + Math.floor((rows - inner.rows) / 2);
+  drawText(canvas, x, y, inner.text);
+  writeEmbedded(canvas, inner, x, y);
 }
 
 /**
@@ -191,7 +196,7 @@ export interface DrawOptions {
   /** `ascii.maxWidth`: a longer title wraps to it (or to the drawing, when that is wider). */
   readonly maxWidth?: number;
   /** The render context, for the title's label rule and warning (#1406). */
-  readonly ctx?: MarkdownWarningContext;
+  readonly ctx?: MarkdownWarningContext & Pick<TextRenderContext, 'styleCells'>;
 }
 
 /**
@@ -206,15 +211,21 @@ export function drawFlowchart(
   glyphs: GlyphSet,
   options: DrawOptions = {}
 ): string {
-  const canvas = new Canvas();
-  const write = listWriter(glyphs);
-  const gaps = drawFrames(canvas, glyphs, flow.groups, layout, write, titleGaps);
+  const canvas = new Canvas(0, 0, options.ctx?.styleCells);
+  const owners = canvas.ownership;
+  const write = owners ? labelWriter(flow, glyphs) : listWriter(glyphs);
+  const gaps = flow.groups.flatMap((group) => {
+    const box = layout.groups.get(group.id);
+    if (box) boxOwnership(canvas, group.style, cellRect(box));
+    return drawFrames(canvas, glyphs, [group], layout, write, titleGaps);
+  });
 
   const ends: End[] = [];
   for (const e of flow.edges) {
     const placed = layout.edges.get(e.id);
     const route = routes.get(e.id);
     if (!placed || !route || e.edge.stroke === 'invisible') continue;
+    if (owners) owners.owner = ownerFor('connector', e.style);
     drawEdge(canvas, glyphs, e, route, placed.ports, ends);
   }
   clearGaps(canvas, glyphs, gaps);
@@ -227,11 +238,14 @@ export function drawFlowchart(
     const box = layout.nodes.get(n.id);
     if (!box) continue;
     const r = cellRect(box);
+    boxOwnership(canvas, n.style, r);
     drawNode(canvas, glyphs, n, r, write);
   }
-  for (const end of ends)
+  for (const end of ends) {
+    if (owners && end.owner) owners.owner = end.owner;
     if (!markerGlyph(glyphs, end) && !framed(end))
       tee(canvas, glyphs.tee, glyphs.name === 'unicode', end, end.stroke === 'thick' ? 2 : 1);
+  }
 
   return finish(canvas, options.title, options.maxWidth, options.ctx);
 }
