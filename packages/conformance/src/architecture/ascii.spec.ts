@@ -1,0 +1,117 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, it } from 'vitest';
+import { createMermaid } from 'mermaid';
+import { parseArchitecture } from '@mermaid-js/diagram-architecture/testing';
+import { preprocess } from '@mermaid-js/core/preprocess';
+import { corpusFromDir, REPO_ROOT } from '../corpus.ts';
+import { textFixtureProperties } from '../ascii/fixture-properties.ts';
+
+const fixture = (name: string) =>
+  readFileSync(join(REPO_ROOT, 'e2e/diagrams/architecture', name + '.mmd'), 'utf8');
+const api = createMermaid();
+const grouped = fixture('nightly-check/layout-group-edge-beside-junction');
+
+it.each(['ascii', 'unicode'] as const)(
+  'pins the two frame endpoints and the route through j1 in %s',
+  async (charset) => {
+    const { text } = await api.render('a', grouped, { format: 'ascii', ascii: { charset } });
+    await expect(text + '\n').toMatchFileSnapshot(
+      './__snapshots__/ascii/group-junction.' + charset + '.txt'
+    );
+    const rows = text.split('\n'),
+      service = rows.findIndex((row) => row.includes('S1'));
+    const glyph =
+      charset === 'ascii'
+        ? { tee: '+', bar: '-', cross: '+', join: '*' }
+        : { tee: '├', bar: '─', cross: '┼', join: '●' };
+    const lane = rows[service]!;
+    expect(lane.slice(lane.indexOf('S1') + 2, lane.indexOf('S4'))).toBe(
+      glyph.tee +
+        glyph.bar.repeat(5) +
+        glyph.cross +
+        glyph.bar.repeat(2) +
+        '1' +
+        glyph.bar.repeat(8) +
+        glyph.join +
+        glyph.bar.repeat(8) +
+        '2' +
+        glyph.bar.repeat(2) +
+        glyph.cross +
+        glyph.bar.repeat(4) +
+        (charset === 'ascii' ? '+' : '┤')
+    );
+    const left = lane.indexOf(glyph.cross, lane.indexOf('S1') + 3);
+    const end = lane.lastIndexOf(glyph.cross, lane.indexOf('S4') - 2);
+    expect(rows[service + 1]!.slice(left, end + 1)).toBe(
+      glyph.tee +
+        glyph.bar.repeat(11) +
+        '3' +
+        glyph.bar.repeat(11) +
+        (charset === 'ascii' ? '+' : '┤')
+    );
+  }
+);
+
+it('keeps declared rows and columns and their arrow directions', async () => {
+  const { text } = await api.render(
+    'a',
+    fixture('nightly-check/should-render-a-grid-via-combined-row-column-alignments'),
+    { format: 'ascii' }
+  );
+  const top = text.split('\n').find((row) => row.includes('A1'))!,
+    bottom = text.split('\n').find((row) => row.includes('B1'))!;
+  for (const n of [1, 2, 3]) {
+    const x = top.indexOf('A' + n);
+    expect(x).toBeGreaterThan(0);
+    expect(bottom.indexOf('B' + n)).toBe(x);
+  }
+  expect(text.match(/▼/gu)).toHaveLength(3);
+  expect(text).toContain('Tier 2');
+});
+
+it('keeps Unicode labels at narrow widths and preserves text icons', async () => {
+  const { text, warnings } = await api.render('a', fixture('baseline/text/unicode-labels'), {
+    format: 'ascii',
+    ascii: { charset: 'ascii', maxWidth: 6 },
+  });
+  for (const title of ['数据库服务器', '中文分组', 'خادم البيانات', '🚀 Launch 🎉', '🔗'])
+    expect(text).toContain(title);
+  expect(warnings).toContainEqual(expect.objectContaining({ code: 'ASCII_TOO_WIDE' }));
+  const icons = await api.render('a', fixture('nightly-check/lexer-text-icons'), {
+    format: 'ascii',
+  });
+  for (const label of ['API', 'Gateway', 'Queue', 'Q', 'Database'])
+    expect(icons.text).toContain(label);
+});
+
+it('styles authored emphasis on its own runs and reports unsupported underline', async () => {
+  const source = fixture('nightly-check/label-markup');
+  const plain = await api.render('a', source, { format: 'ascii' });
+  const styled = await api.render('a', source, { format: 'ascii', styled: true });
+  expect(styled.styledRows.map((r) => r.map((s) => s.text).join('')).join('\n')).toBe(plain.text);
+  const runs = styled.styledRows.flat();
+  expect(runs.some((r) => r.text === 'bold' && r.role === 'label' && r.style?.bold)).toBe(true);
+  expect(runs.some((r) => r.role === 'connector')).toBe(true);
+  expect(runs.some((r) => r.role === 'border')).toBe(true);
+  expect(styled.warnings.filter((w) => w.feature === 'emphasis').map((w) => w.astIds)).toEqual([
+    ['service:c'],
+  ]);
+});
+
+textFixtureProperties('architecture');
+
+it('retains the declared service, junction and group identities across the corpus', async () => {
+  for await (const { id, source } of corpusFromDir(
+    join(REPO_ROOT, 'e2e/diagrams/architecture'),
+    'architecture'
+  )) {
+    const parse = parseArchitecture(source, { preprocessed: preprocess(source) });
+    if (parse.diagnostics.some((d) => d.severity === 'error')) continue;
+    for (const charset of ['unicode', 'ascii'] as const) {
+      const { text } = await api.render('a', source, { format: 'ascii', ascii: { charset } });
+      for (const item of [...parse.model.groups, ...parse.model.services, ...parse.model.junctions])
+        expect(text, id).toContain(item.id);
+    }
+  }
+});

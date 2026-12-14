@@ -16,7 +16,7 @@ Agents: the `release-beta` skill (`.claude/skills/release-beta/SKILL.md`) walks 
 | `mermaid/slim` | A subpath of `mermaid`, not a package: exposes the same unified API as `@mermaid-js/mermaid-base` (D925), bundling only the diagrams registered with `registerPlugins()`. | to pick diagrams when `mermaid` is already installed |
 | `@mermaid-js/core` | The DOM-free engine: plugin contract, parser kit, layout, SVG writer, theme, config. | never directly; `@mermaid-js/mermaid-base` brings it |
 | `@mermaid-js/diagram-agentflow` | The agentflow diagram plugin (SVG, and text output from `/ascii`; `agentflow`, alias `agentflow-beta`). | with `mermaid/slim` |
-| `@mermaid-js/diagram-architecture` | The architecture diagram plugin (SVG; `architecture-beta`), laid out by `compass`. | with `mermaid/slim` |
+| `@mermaid-js/diagram-architecture` | The architecture diagram plugin (SVG and text; `architecture-beta`), laid out by `compass`. | with `mermaid/slim` |
 | `@mermaid-js/diagram-block` | The block diagram plugin (SVG, and text output from `/ascii`; `block`, `block-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-c4` | The C4 diagram plugin (SVG; `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-class` | The class diagram plugin (SVG and text; `classDiagram` and `classDiagram-v2`). | with `mermaid/slim` |
