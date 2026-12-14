@@ -92,3 +92,42 @@ it('retains explicit branch and key colors in styled history', async () => {
     '#0000ff'
   );
 });
+
+it('cycles a short author palette across distinct branch series and their labels', async () => {
+  const m = createMermaid();
+  m.initialize({
+    theme: 'classic',
+    themeVariables: { git: ['#513abc'], gitBranchLabel: ['#024511'] },
+  });
+  const data = source.slice(source.indexOf('gitGraph\n'));
+  const r = await m.render('git', data, { format: 'ascii', styled: true });
+  for (const series of [0, 1]) {
+    const cells = r.styledRows.flat().filter((run) => run.series === series);
+    expect(cells.some((run) => run.role === 'series' && run.style?.foreground === '#513abc')).toBe(
+      true
+    );
+    expect(cells.some((run) => run.role === 'axis' && run.style?.foreground === '#024511')).toBe(
+      true
+    );
+  }
+});
+
+it('uses node and border palette colours on the branches that select them', async () => {
+  const m = createMermaid();
+  m.initialize({
+    theme: 'default',
+    themeVariables: {
+      gitInk: '#192a3b',
+      mainBkg: '#303040',
+      borderColorArray: ['#ffcc01', '#ffcc02'],
+    },
+  });
+  const data = source.slice(source.indexOf('gitGraph\n'));
+  const r = await m.render('git', data, { format: 'ascii', styled: true });
+  const marks = r.styledRows.flat().filter((run) => run.role === 'series');
+  expect(marks.find((run) => run.series === 0)?.style?.foreground).toBe('#192a3b');
+  expect(marks.find((run) => run.series === 1)?.style?.foreground).toBe('#ffcc02');
+  expect(
+    r.styledRows.flat().find((run) => run.role === 'axis' && run.series === 0)?.style?.background
+  ).toBe('#303040');
+});

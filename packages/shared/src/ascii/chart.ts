@@ -2,7 +2,7 @@ import type { StyledTextRun, TextRenderContext, TextRole } from '@mermaid-js/cor
 import { Canvas, cellWidth, drawText } from '@mermaid-js/core/ascii';
 import { Style, type MeasuredLabel } from '@mermaid-js/core/text';
 import { asciiDropped } from './diagram.ts';
-import { drawLabelLine, runCellWidths } from './labels.ts';
+import { authorColour, drawLabelLine, runCellWidths } from './labels.ts';
 import { parseColor } from '@mermaid-js/core/theme';
 
 export type RunStyle = StyledTextRun['style'];
@@ -92,23 +92,14 @@ export class ChartGrid {
   }
 }
 
-/** Only an author's explicit literal overrides the terminal/editor palette. */
+/** Only resolved author colours that the terminal can represent override its role palette. */
 export function chartColor(
   ctx: TextRenderContext,
   name: string,
   section?: string
 ): string | undefined {
-  const variables: unknown = ctx.config.themeVariables;
-  if (!variables || typeof variables !== 'object') return undefined;
-  const values = variables as Readonly<Record<string, unknown>>;
-  const nested = section && values[section];
-  const key = section ? name.slice(section.length) : '';
-  const fallback =
-    nested && typeof nested === 'object'
-      ? (nested as Record<string, unknown>)[key.charAt(0).toLowerCase() + key.slice(1)]
-      : undefined;
-  const value = values[name] ?? fallback;
-  return typeof value === 'string' && parseColor(value) ? value : undefined;
+  const value = authorColour(ctx, name, section);
+  return value && parseColor(value) ? value : undefined;
 }
 
 /** One common linear scale, with a dot for positive amounts smaller than a printable cell. */
