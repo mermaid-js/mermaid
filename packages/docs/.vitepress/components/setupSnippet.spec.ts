@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { diagrams, features } from './setupOptions.js';
+import { loadDiagramOptions } from '../diagramOptionsLoader.js';
+import { features } from './setupOptions.js';
 import { createSnippet, installCommand, type Setup } from './setupSnippet.js';
+
+const diagrams = loadDiagramOptions();
 
 const standard: Setup = {
   max: false,

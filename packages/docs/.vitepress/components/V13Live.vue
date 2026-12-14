@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { watchDebounced } from '@vueuse/core';
 import { useData } from 'vitepress';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import type { Side, SiteData } from '../v13Demo.js';
 import V13Copy from './V13Copy.vue';
 import V13Pane from './V13Pane.vue';
@@ -39,7 +40,6 @@ const heights = ref<Record<Side, number>>({ v12: 0, v13: 0 });
 const textOutput = ref('');
 const textError = ref('');
 
-let debounce: ReturnType<typeof setTimeout> | undefined;
 let run = 0;
 
 const height = computed(() => Math.max(...props.sides.map((side) => heights.value[side])));
@@ -78,17 +78,12 @@ const select = (index: number) => {
   source.value = props.samples[index].source;
 };
 
-watch(source, () => {
-  clearTimeout(debounce);
-  debounce = setTimeout(render, 300);
-});
+watchDebounced(source, render, { debounce: 300 });
 
 // The docs theme flips its CSS variables on the same tick; read them after it has.
 watch(isDark, () => requestAnimationFrame(render));
 
 onMounted(render);
-
-onBeforeUnmount(() => clearTimeout(debounce));
 </script>
 
 <template>
@@ -149,12 +144,9 @@ onBeforeUnmount(() => clearTimeout(debounce));
 
 .v13-live :deep(.v13-source-box) {
   background: #1c1d26;
+  color: #f1eff9;
   border-radius: 12px;
   border-color: transparent;
-}
-
-.v13-live :deep(.v13-source-area) {
-  color: #f1eff9;
 }
 
 .v13-live-text {

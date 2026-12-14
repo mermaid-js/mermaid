@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { withSiteBase } from '../theme/siteBase.js';
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onKeyStroke, useEventListener } from '@vueuse/core';
+import { useFocusTrap } from '@vueuse/integrations/useFocusTrap';
+import { nextTick, ref, watch } from 'vue';
+import IconMdiArrowRight from '~icons/mdi/arrow-right';
 import { trackPlausibleEvent } from '../theme/plausible.js';
+import { withSiteBase } from '../theme/siteBase.js';
 
 interface Feature {
   iconUrl: string;
@@ -24,6 +27,17 @@ const openSourceFeatures: Feature[] = [
 ];
 
 const isVisible = ref(false);
+const modalEl = ref<HTMLElement | null>(null);
+const { activate, deactivate } = useFocusTrap(modalEl);
+
+watch(isVisible, async (visible) => {
+  if (visible) {
+    await nextTick();
+    activate();
+  } else {
+    deactivate();
+  }
+});
 
 const close = () => {
   isVisible.value = false;
@@ -56,12 +70,14 @@ const handleMouseDown = (e: MouseEvent) => {
   }
 };
 
-onMounted(() => {
-  document.addEventListener('click', handleMouseDown);
-});
+useEventListener(
+  () => (typeof document !== 'undefined' ? document : null),
+  'click',
+  handleMouseDown
+);
 
-onUnmounted(() => {
-  document.removeEventListener('click', handleMouseDown);
+onKeyStroke('Escape', () => {
+  if (isVisible.value) close();
 });
 </script>
 
@@ -72,6 +88,10 @@ onUnmounted(() => {
     @click.self="close"
   >
     <div
+      ref="modalEl"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Choose your editor"
       class="flex max-w-2xl flex-col gap-6 bg-[#FFF1F2] p-6 rounded-3xl shadow overflow-y-auto max-h-full"
     >
       <!-- Header -->
@@ -141,9 +161,7 @@ onUnmounted(() => {
               @click="handleStartFree"
             >
               Continue to mermaid.live
-              <svg class="size-4" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z" />
-              </svg>
+              <IconMdiArrowRight class="size-4" aria-hidden="true" />
             </button>
           </div>
 

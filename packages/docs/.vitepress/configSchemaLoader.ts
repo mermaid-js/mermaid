@@ -1,9 +1,24 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load as loadYaml, JSON_SCHEMA } from 'js-yaml';
+import MarkdownIt from 'markdown-it';
+import { findFragments } from '../../../tools/gen-config/src/fragments.ts';
+import {
+  collectProperties,
+  defName,
+  loadFragmentSchema,
+  loadSchema,
+  resolveRef,
+  type Annotation,
+  type RootSchema as BaseRootSchema,
+  type SchemaNode as BaseSchemaNode,
+  type Status as ConfigStatus,
+} from '../../../tools/gen-config/src/schema.ts';
 
-export type ConfigStatus = 'honoured' | 'ignored' | 'pending' | 'removed' | 'moved';
+export type { ConfigStatus };
+
+const inlineMd = new MarkdownIt({ html: false });
+const renderInline = (text: string): string => inlineMd.renderInline(text);
 
 export interface ConfigItem {
   path: string;
@@ -15,9 +30,12 @@ export interface ConfigItem {
   active: boolean;
   status: ConfigStatus;
   summary: string;
+  summaryHtml: string;
   details?: string;
+  detailsHtml?: string;
   description: string;
   replacement?: string;
+  replacementHtml?: string;
   integratorOnly: boolean;
   pluginPackage?: string;
   legacyAliases?: string[];
@@ -37,33 +55,21 @@ export interface ConfigReferenceData {
   items: ConfigItem[];
 }
 
-interface SchemaNode {
-  $ref?: string;
-  allOf?: SchemaNode[];
-  oneOf?: SchemaNode[];
-  type?: string | string[];
-  properties?: Record<string, SchemaNode>;
-  default?: unknown;
-  description?: string;
-  enum?: unknown[];
-  tsType?: string;
-  'x-mermaid'?: {
-    status: ConfigStatus;
-    since?: string;
-    movedTo?: string;
-    replacement?: string;
-    reason?: string;
-  };
-}
+type SchemaNode = BaseSchemaNode;
 
-interface RootSchema extends SchemaNode {
-  $defs: Record<string, SchemaNode>;
+interface RootSchema extends BaseRootSchema {
   'x-mermaid-fragment'?: {
     id: string;
     aliases?: { from: string; when?: unknown; to: string }[];
     secure?: string[];
   };
 }
+
+const getAnnotation = (node?: SchemaNode): Annotation | undefined =>
+  node?.['x-mermaid'] as Annotation | undefined;
+
+const getOneOf = (node: SchemaNode): SchemaNode[] | undefined =>
+  Array.isArray(node.oneOf) ? (node.oneOf as SchemaNode[]) : undefined;
 
 const INTEGRATOR_ONLY = new Set([
   'secure',
@@ -182,30 +188,6 @@ const GLOBAL_PRIORITY = [
   'ascii.padding',
 ];
 
-function resolveRef(root: RootSchema, ref: string): SchemaNode {
-  let node: unknown = root;
-  for (const part of ref.slice(2).split('/')) {
-    node = (node as Record<string, unknown> | undefined)?.[part];
-  }
-  return (node as SchemaNode) ?? {};
-}
-
-function defName(ref?: string): string | undefined {
-  return ref ? /^#\/\$defs\/([^/]+)$/.exec(ref)?.[1] : undefined;
-}
-
-function collectProperties(root: RootSchema, node: SchemaNode): Map<string, SchemaNode> {
-  const out = new Map<string, SchemaNode>();
-  if (node.$ref) {
-    for (const [k, v] of collectProperties(root, resolveRef(root, node.$ref))) out.set(k, v);
-  }
-  for (const part of node.allOf ?? []) {
-    for (const [k, v] of collectProperties(root, part)) out.set(k, v);
-  }
-  for (const [k, v] of Object.entries(node.properties ?? {})) out.set(k, v);
-  return out;
-}
-
 function extractType(root: RootSchema, node: SchemaNode): { type: string; enumValues?: string[] } {
   const target =
     node.$ref && !defName(node.$ref) ? { ...resolveRef(root, node.$ref), ...node } : node;
@@ -216,8 +198,9 @@ function extractType(root: RootSchema, node: SchemaNode): { type: string; enumVa
       enumValues: enumValues.length > 3 ? enumValues : undefined,
     };
   }
-  if (target.oneOf && target.oneOf.length > 0) {
-    const parts = target.oneOf.flatMap((o) =>
+  const oneOf = getOneOf(target);
+  if (oneOf && oneOf.length > 0) {
+    const parts = oneOf.flatMap((o) =>
       o.enum ? o.enum.map((v) => JSON.stringify(v)) : o.type ? [String(o.type)] : []
     );
     return { type: parts.join(' | ') || 'any' };
@@ -298,7 +281,17 @@ function findPackagesDir(): string {
   return found;
 }
 
-const RUNTIME_INTEGRATOR_ITEMS: ConfigItem[] = [
+const withRenderedHtml = (
+  items: Omit<ConfigItem, 'summaryHtml' | 'detailsHtml' | 'replacementHtml'>[]
+): ConfigItem[] =>
+  items.map((item) => ({
+    ...item,
+    summaryHtml: renderInline(item.summary),
+    ...(item.details ? { detailsHtml: renderInline(item.details) } : {}),
+    ...(item.replacement ? { replacementHtml: renderInline(item.replacement) } : {}),
+  }));
+
+const RUNTIME_INTEGRATOR_ITEMS: ConfigItem[] = withRenderedHtml([
   {
     path: 'deterministic',
     scope: 'global',
@@ -413,12 +406,13 @@ const RUNTIME_INTEGRATOR_ITEMS: ConfigItem[] = [
     description: 'Maximum serialized SVG character length.',
     integratorOnly: true,
   },
-];
+]);
 
 export function loadConfigReferenceData(): ConfigReferenceData {
   const packagesDir = findPackagesDir();
+  const repoRoot = resolve(packagesDir, '..');
   const coreSource = readFileSync(join(packagesDir, 'core/schema/config.schema.yaml'), 'utf8');
-  const root = loadYaml(coreSource, { schema: JSON_SCHEMA }) as RootSchema;
+  const root = loadSchema(coreSource) as RootSchema;
 
   const sectionSet = new Set(
     Object.entries(root.properties ?? {})
@@ -436,15 +430,15 @@ export function loadConfigReferenceData(): ConfigReferenceData {
       const props = collectProperties(schemaRoot, node);
       for (const [key, child] of props) {
         const path = prefix === '' ? key : `${prefix}.${key}`;
-        const target =
+        const target: SchemaNode =
           child.$ref && !defName(child.$ref)
-            ? { ...resolveRef(schemaRoot, child.$ref), ...child }
-            : child;
+            ? { ...(resolveRef(schemaRoot, child.$ref) as SchemaNode), ...(child as SchemaNode) }
+            : (child as SchemaNode);
         const fallback = defName(child.$ref) ? schemaRoot.$defs?.[defName(child.$ref)!] : undefined;
-        const ann =
-          child['x-mermaid'] ??
-          target['x-mermaid'] ??
-          fallback?.['x-mermaid'] ?? { status: 'honoured' as ConfigStatus };
+        const ann: Annotation =
+          getAnnotation(child) ??
+          getAnnotation(target) ??
+          getAnnotation(fallback) ?? { status: 'honoured' };
         const childProps =
           ann.status !== 'removed' && depth < 6 ? collectProperties(schemaRoot, target) : new Map();
 
@@ -462,7 +456,7 @@ export function loadConfigReferenceData(): ConfigReferenceData {
           scope = 'global';
         }
 
-        const { type, enumValues } = extractType(schemaRoot, child);
+        const { type, enumValues } = extractType(schemaRoot, child as SchemaNode);
         const rawDesc = target.description ?? fallback?.description ?? '';
         const { summary, details } = cleanDescription(rawDesc, path);
         const active = ann.status === 'honoured';
@@ -481,9 +475,15 @@ export function loadConfigReferenceData(): ConfigReferenceData {
           active,
           status: ann.status,
           summary,
-          ...(details ? { details } : {}),
+          summaryHtml: renderInline(summary),
+          ...(details ? { details, detailsHtml: renderInline(details) } : {}),
           description: details ? `${summary}\n\n${details}` : summary,
-          ...(replacementParts.length > 0 ? { replacement: replacementParts.join(' — ') } : {}),
+          ...(replacementParts.length > 0
+            ? {
+                replacement: replacementParts.join(' — '),
+                replacementHtml: renderInline(replacementParts.join(' — ')),
+              }
+            : {}),
           integratorOnly:
             INTEGRATOR_ONLY.has(head) || Boolean(opts.secureRoots && opts.secureRoots.has(head)),
           ...(opts.pluginPkg ? { pluginPackage: opts.pluginPkg } : {}),
@@ -509,21 +509,17 @@ export function loadConfigReferenceData(): ConfigReferenceData {
 
   collectFromRoot(root, {});
 
-  // Load public plugin config fragments
-  for (const dirName of readdirSync(packagesDir).sort()) {
-    const fragmentPath = join(packagesDir, dirName, 'schema/config.fragment.yaml');
-    const pkgJsonPath = join(packagesDir, dirName, 'package.json');
-    if (!existsSync(fragmentPath) || !existsSync(pkgJsonPath)) continue;
+  // Load public plugin config fragments via tools/gen-config
+  for (const { pkg, source: fragmentSource } of findFragments(repoRoot)) {
+    const pkgJsonPath = join(repoRoot, pkg, 'package.json');
+    if (!existsSync(pkgJsonPath)) continue;
     const pkgJson = JSON.parse(readFileSync(pkgJsonPath, 'utf8')) as {
       name: string;
       private?: boolean;
     };
     if (pkgJson.private === true) continue;
 
-    const fragRoot = loadYaml(readFileSync(fragmentPath, 'utf8'), {
-      schema: JSON_SCHEMA,
-    }) as RootSchema;
-    fragRoot.$defs ??= {};
+    const fragRoot = loadFragmentSchema(fragmentSource) as RootSchema;
     const meta = fragRoot['x-mermaid-fragment'];
     const aliasesByTarget = new Map<string, string[]>();
     for (const a of meta?.aliases ?? []) {

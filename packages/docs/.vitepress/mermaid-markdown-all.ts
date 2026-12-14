@@ -30,14 +30,15 @@ const MermaidExample = (md: MarkdownRenderer) => {
         </template>
       </Suspense>
 `;
-    } else if (language === 'warning') {
-      return `<div class="warning custom-block"><p class="custom-block-title">WARNING</p><p>${token.content}</p></div>`;
-    } else if (language === 'note' || language === 'info') {
-      return `<div class="info custom-block"><p class="custom-block-title">${language.toUpperCase()}</p><p>${token.content}</p></div>`;
-    } else if (language === 'tip') {
-      return `<div class="tip custom-block"><p class="custom-block-title">TIP</p><p>${token.content}</p></div>`;
-    } else if (language === 'danger') {
-      return `<div class="danger custom-block"><p class="custom-block-title">DANGER</p><p>${token.content}</p></div>`;
+    } else if (
+      language === 'warning' ||
+      language === 'note' ||
+      language === 'info' ||
+      language === 'tip' ||
+      language === 'danger'
+    ) {
+      const cls = language === 'note' ? 'info' : language;
+      return `<div class="${cls} custom-block"><p class="custom-block-title">${language.toUpperCase()}</p>${md.render(token.content, env)}</div>`;
     } else if (language === 'regexp') {
       // shiki doesn't yet support regexp code blocks, but the javascript
       // one still makes RegExes look good

@@ -1,33 +1,30 @@
 <script setup lang="ts">
+import { useClipboard, useUrlSearchParams } from '@vueuse/core';
+import MiniSearch from 'minisearch';
 import { computed, onMounted, ref } from 'vue';
 import { data as schemaData } from '../configSchema.data.js';
 import type { ConfigItem, ConfigScopeMeta } from '../configSchemaLoader.js';
 
 type CopyFormat = 'yaml' | 'js';
 
-interface TextSegment {
-  code: boolean;
-  text: string;
-}
-
 const query = ref('');
 const selectedScope = ref<string>('global');
 const showDeprecated = ref(false);
 const showAllDiagrams = ref(false);
 const copyFormat = ref<CopyFormat>('yaml');
-const copiedPath = ref<string | null>(null);
+const lastCopiedPath = ref<string | null>(null);
+const { copy: copyText, copied: isClipboardCopied } = useClipboard({ legacy: true });
+const copiedPath = computed(() => (isClipboardCopied.value ? lastCopiedPath.value : null));
 const expandedDetails = ref<Set<string>>(new Set());
 const expandedEnums = ref<Set<string>>(new Set());
 
 onMounted(() => {
-  const params = new URLSearchParams(window.location.search);
-  const q = params.get('q');
-  const sc = params.get('scope');
-  if (q) {
-    query.value = q;
+  const params = useUrlSearchParams<{ q?: string; scope?: string }>('history');
+  if (params.q) {
+    query.value = params.q;
     selectedScope.value = 'all';
-  } else if (sc) {
-    selectedScope.value = sc;
+  } else if (params.scope) {
+    selectedScope.value = params.scope;
   } else if (window.location.hash) {
     const targetId = window.location.hash.slice(1);
     const match = schemaData.items.find((i) => anchorId(i.path) === targetId);
@@ -42,20 +39,21 @@ function anchorId(path: string): string {
   return path.replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase();
 }
 
-function splitInlineCode(text: string): TextSegment[] {
-  if (!text) return [];
-  const parts = text.split(/(`[^`]+`)/g);
-  const out: TextSegment[] = [];
-  for (const part of parts) {
-    if (!part) continue;
-    if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
-      out.push({ code: true, text: part.slice(1, -1) });
-    } else {
-      out.push({ code: false, text: part });
-    }
-  }
-  return out;
-}
+const configSearch = new MiniSearch({
+  fields: ['path', 'summary', 'pluginPackage', 'enumText', 'aliasText'],
+  searchOptions: { prefix: true, fuzzy: 0.15, combineWith: 'AND' },
+  tokenize: (text) => text.toLowerCase().split(/[\s.|"'`[\],:/-]+/).filter(Boolean),
+});
+configSearch.addAll(
+  schemaData.items.map((item, idx) => ({
+    id: idx,
+    path: item.path,
+    summary: item.summary,
+    pluginPackage: item.pluginPackage ?? '',
+    enumText: item.enumValues?.join(' ') ?? '',
+    aliasText: item.legacyAliases?.join(' ') ?? '',
+  }))
+);
 
 function toggleSet(target: Set<string>, key: string): Set<string> {
   const next = new Set(target);
@@ -90,22 +88,17 @@ const effectiveScope = computed(() =>
 );
 
 const filteredItems = computed(() => {
-  const q = query.value.trim().toLowerCase();
+  const q = query.value.trim();
   const scope = effectiveScope.value;
+  const matchedIndices = q ? new Set(configSearch.search(q).map((r) => Number(r.id))) : null;
 
-  return schemaData.items.filter((item) => {
+  return schemaData.items.filter((item, idx) => {
     if (!showDeprecated.value && !item.active) return false;
     if (scope !== 'all' && item.scope !== scope) return false;
     // In 'all' view without search, avoid repeating sharedBase diagram keys 30+ times
     if (scope === 'all' && !q && item.sharedBase && item.scope !== 'flowchart') return false;
-    if (!q) return true;
-    return (
-      item.path.toLowerCase().includes(q) ||
-      item.summary.toLowerCase().includes(q) ||
-      (item.pluginPackage?.toLowerCase().includes(q) ?? false) ||
-      (item.enumValues?.some((v) => v.toLowerCase().includes(q)) ?? false) ||
-      (item.legacyAliases?.some((a) => a.toLowerCase().includes(q)) ?? false)
-    );
+    if (!matchedIndices) return true;
+    return matchedIndices.has(idx);
   });
 });
 
@@ -167,15 +160,8 @@ function copyLabelFor(item: ConfigItem): string {
 }
 
 async function copyItem(item: ConfigItem) {
-  try {
-    await navigator.clipboard.writeText(buildSnippet(item));
-    copiedPath.value = item.path;
-    setTimeout(() => {
-      if (copiedPath.value === item.path) copiedPath.value = null;
-    }, 1500);
-  } catch {
-    // Clipboard unavailable
-  }
+  lastCopiedPath.value = item.path;
+  await copyText(buildSnippet(item));
 }
 </script>
 
@@ -392,10 +378,7 @@ async function copyItem(item: ConfigItem) {
 
           <!-- Concise 1-2 sentence summary -->
           <p v-if="item.summary" class="cr-desc">
-            <template v-for="(seg, idx) in splitInlineCode(item.summary)" :key="idx">
-              <code v-if="seg.code">{{ seg.text }}</code>
-              <template v-else>{{ seg.text }}</template>
-            </template>
+            <span v-html="item.summaryHtml" />
             <button
               v-if="item.details && item.active"
               type="button"
@@ -407,24 +390,20 @@ async function copyItem(item: ConfigItem) {
           </p>
 
           <!-- Optional extra details -->
-          <p v-if="item.details && expandedDetails.has(item.path)" class="cr-details">
-            <template v-for="(seg, idx) in splitInlineCode(item.details)" :key="idx">
-              <code v-if="seg.code">{{ seg.text }}</code>
-              <template v-else>{{ seg.text }}</template>
-            </template>
-          </p>
+          <p
+            v-if="item.detailsHtml && expandedDetails.has(item.path)"
+            class="cr-details"
+            v-html="item.detailsHtml"
+          />
 
           <!-- Legacy aliases or v13 replacement note -->
           <p v-if="item.legacyAliases?.length" class="cr-subnote">
             Legacy alias:
             <code v-for="al in item.legacyAliases" :key="al" class="cr-alias">{{ al }}</code>
           </p>
-          <p v-if="!item.active && item.replacement" class="cr-subnote cr-replacement">
+          <p v-if="!item.active && item.replacementHtml" class="cr-subnote cr-replacement">
             <strong>v13 replacement:</strong>
-            <template v-for="(seg, idx) in splitInlineCode(item.replacement)" :key="idx">
-              <code v-if="seg.code">{{ seg.text }}</code>
-              <template v-else>{{ seg.text }}</template>
-            </template>
+            <span v-html="item.replacementHtml" />
           </p>
         </article>
       </div>

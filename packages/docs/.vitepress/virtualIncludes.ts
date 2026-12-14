@@ -1,3 +1,4 @@
+import { markdownTable } from 'markdown-table';
 import { diagramData } from '../../examples/src/index.ts';
 
 interface ShapeDocRow {
@@ -83,15 +84,25 @@ export function buildDiagramExamplesDoc(): string {
 }
 
 export function buildShapesTableDoc(): string {
-  const lines = [
-    '| **Semantic Name** | **Shape Name** | **Short Name** | **Description** | **Alias Supported** |',
-    '| :--- | :--- | :--- | :--- | :--- |',
-  ];
-  for (const s of FLOWCHART_SHAPES) {
-    const aliases = s.aliases.map((a) => `\`${a}\``).join(', ');
-    lines.push(`| ${s.semanticName} | ${s.name} | \`${s.shortName}\` | ${s.description} | ${aliases} |`);
-  }
-  return lines.join('\n');
+  return markdownTable(
+    [
+      [
+        '**Semantic Name**',
+        '**Shape Name**',
+        '**Short Name**',
+        '**Description**',
+        '**Alias Supported**',
+      ],
+      ...FLOWCHART_SHAPES.map((s) => [
+        s.semanticName,
+        s.name,
+        `\`${s.shortName}\``,
+        s.description,
+        s.aliases.map((a) => `\`${a}\``).join(', '),
+      ]),
+    ],
+    { align: ['l', 'l', 'l', 'l', 'l'], alignDelimiters: false }
+  );
 }
 
 const VIRTUAL_INCLUDES_RE = /<!--\s*@include:\s*virtual:([A-Za-z0-9_-]+)\s*-->/g;

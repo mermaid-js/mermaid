@@ -3,7 +3,8 @@
   "extends": ["../../tsconfig.json"],
   "compilerOptions": {
     "target": "ES2022",
-    "noEmit": true
+    "noEmit": true,
+    "types": ["unplugin-icons/types/vue"]
   },
   "include": ["./**/*.ts", "./.vitepress/**/*.ts"]
 }

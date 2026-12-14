@@ -1,15 +1,19 @@
-import { useEventListener } from '@vueuse/core';
+import { useEventListener, useMutationObserver, useResizeObserver } from '@vueuse/core';
 import { getScrollOffset, onContentUpdated } from 'vitepress';
-import { nextTick, onBeforeUnmount } from 'vue';
+import { nextTick, onBeforeUnmount, shallowRef } from 'vue';
 
-// VitePress owns the active section. Reveal it within the outline without
-// scrolling the article or repeatedly overriding manual sidebar scrolling.
-function followOutline(container: HTMLElement) {
-  let previous: Element | null = null;
-  const reveal = () => {
+export function useOutlineNavigation() {
+  const outlineContainer = shallowRef<HTMLElement | null>(null);
+  const articleContainer = shallowRef<HTMLElement | null>(null);
+  const targetHeading = shallowRef<HTMLElement | null>(null);
+  let previousActive: Element | null = null;
+
+  const revealOutline = () => {
+    const container = outlineContainer.value;
+    if (!container) return;
     const active = container.querySelector('.outline-link.active');
-    if (previous === active) return;
-    previous = active;
+    if (previousActive === active) return;
+    previousActive = active;
     if (!active) {
       container.scrollTop = 0;
       return;
@@ -19,17 +23,25 @@ function followOutline(container: HTMLElement) {
     if (link.top < bounds.top) container.scrollTop += link.top - bounds.top;
     else if (link.bottom > bounds.bottom) container.scrollTop += link.bottom - bounds.bottom;
   };
-  const observer = new MutationObserver(reveal);
-  observer.observe(container, { attributes: true, attributeFilter: ['class'], subtree: true });
-  container.scrollTop = 0;
-  reveal();
-  return () => observer.disconnect();
-}
 
-export function useOutlineNavigation() {
-  let stopFollowing: (() => void) | undefined;
-  let resize: ResizeObserver | undefined;
-  const release = () => resize?.disconnect();
+  useMutationObserver(outlineContainer, revealOutline, {
+    attributes: true,
+    attributeFilter: ['class'],
+    subtree: true,
+  });
+
+  const release = () => {
+    articleContainer.value = null;
+    targetHeading.value = null;
+  };
+
+  useResizeObserver(articleContainer, () => {
+    const heading = targetHeading.value;
+    if (!heading) return;
+    const inset = parseFloat(getComputedStyle(heading).paddingTop);
+    const delta = heading.getBoundingClientRect().top + inset - getScrollOffset();
+    if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+  });
 
   // The initial hash jump can precede the banner, fonts and lazy diagram renders.
   // Correct only the linked heading, and give control back on the first user input.
@@ -43,28 +55,27 @@ export function useOutlineNavigation() {
       return;
     }
     const heading = document.getElementById(id);
-    const article = heading?.closest('.VPDoc .content-container');
+    const article = heading?.closest<HTMLElement>('.VPDoc .content-container');
     if (!heading?.matches('h1,h2,h3,h4,h5,h6') || !article) return;
-
-    resize = new ResizeObserver(() => {
-      const inset = parseFloat(getComputedStyle(heading).paddingTop);
-      const delta = heading.getBoundingClientRect().top + inset - getScrollOffset();
-      if (Math.abs(delta) > 1) window.scrollBy(0, delta);
-    });
-    resize.observe(article);
+    targetHeading.value = heading;
+    articleContainer.value = article;
   }
 
   onContentUpdated(async () => {
-    stopFollowing?.();
     await nextTick();
-    const container = document.querySelector<HTMLElement>('.VPDoc .aside-container');
-    if (container) stopFollowing = followOutline(container);
+    previousActive = null;
+    outlineContainer.value = document.querySelector<HTMLElement>('.VPDoc .aside-container');
+    if (outlineContainer.value) {
+      outlineContainer.value.scrollTop = 0;
+      revealOutline();
+    }
     followHeading();
   });
+
   useEventListener('hashchange', followHeading);
   useEventListener(['wheel', 'touchstart', 'pointerdown', 'keydown'], release, { passive: true });
   onBeforeUnmount(() => {
-    stopFollowing?.();
+    outlineContainer.value = null;
     release();
   });
 }

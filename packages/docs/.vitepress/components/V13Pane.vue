@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useEventListener, useIntersectionObserver } from '@vueuse/core';
 import { useData } from 'vitepress';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { withSiteBase } from '../theme/siteBase.js';
 import type { Side } from '../v13Demo.js';
 
@@ -64,7 +65,6 @@ const contentHeight = ref(0);
 
 const pending = new Map<number, Pending>();
 let nextRequestId = 0;
-let observer: IntersectionObserver | undefined;
 let markLoaded: () => void;
 let failLoad: (error: PaneError) => void;
 const loaded = new Promise<void>((resolve, reject) => {
@@ -159,27 +159,24 @@ const request = async (
 
 defineExpose({ request });
 
-onMounted(() => {
-  window.addEventListener('message', onMessage);
-  if (!root.value || typeof IntersectionObserver === 'undefined') {
-    active.value = true;
-    return;
-  }
-  observer = new IntersectionObserver(
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        active.value = true;
-        observer?.disconnect();
-      }
-    },
-    { rootMargin: '600px' }
-  );
-  observer.observe(root.value);
-});
+useEventListener('message', onMessage);
+
+const { stop: stopObserver, isSupported: hasObserver } = useIntersectionObserver(
+  root,
+  (entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) {
+      active.value = true;
+      stopObserver();
+    }
+  },
+  { rootMargin: '600px' }
+);
+
+if (!hasObserver.value) {
+  active.value = true;
+}
 
 onBeforeUnmount(() => {
-  window.removeEventListener('message', onMessage);
-  observer?.disconnect();
   pending.clear();
 });
 </script>

@@ -1,7 +1,10 @@
 <script lang="ts">
 let cmBundlePromise: Promise<{
+  Compartment: typeof import('@codemirror/state').Compartment;
   EditorState: typeof import('@codemirror/state').EditorState;
+  RangeSetBuilder: typeof import('@codemirror/state').RangeSetBuilder;
   CMView: typeof import('@codemirror/view').EditorView;
+  Decoration: typeof import('@codemirror/view').Decoration;
   keymap: typeof import('@codemirror/view').keymap;
   cmLineNumbers: typeof import('@codemirror/view').lineNumbers;
   highlightActiveLine: typeof import('@codemirror/view').highlightActiveLine;
@@ -27,8 +30,11 @@ export function preloadCodeMirror() {
       import('@mermaid-js/language-service-codemirror'),
       import('../theme/mermaidHighlight.js').then((m) => m.getLanguageService()),
     ]).then(([stateMod, viewMod, cmdMod, langMod, lezerMod, mmdMod, service]) => ({
+      Compartment: stateMod.Compartment,
       EditorState: stateMod.EditorState,
+      RangeSetBuilder: stateMod.RangeSetBuilder,
       CMView: viewMod.EditorView,
+      Decoration: viewMod.Decoration,
       keymap: viewMod.keymap,
       cmLineNumbers: viewMod.lineNumbers,
       highlightActiveLine: viewMod.highlightActiveLine,
@@ -49,20 +55,25 @@ export function preloadCodeMirror() {
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue';
+import type { Compartment, Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 
 const props = withDefaults(
   defineProps<{
+    id?: string;
     modelValue: string;
     autoFocus?: boolean;
-    variant?: 'inline' | 'stage';
+    variant?: 'inline' | 'stage' | 'v13';
     lineNumbers?: boolean;
+    highlightLine?: number;
     initialClickCoords?: { x: number; y: number } | null;
   }>(),
   {
+    id: undefined,
     autoFocus: false,
     variant: 'inline',
     lineNumbers: false,
+    highlightLine: undefined,
     initialClickCoords: null,
   }
 );
@@ -75,14 +86,19 @@ const emit = defineEmits<{
 
 const host = ref<HTMLElement | null>(null);
 let view: EditorView | null = null;
+let highlightCompartment: Compartment | null = null;
+let buildHighlightExt: ((lineNo?: number) => Extension) | null = null;
 let updatingFromProp = false;
 
 onMounted(async () => {
   if (!host.value) return;
 
   const {
+    Compartment: CMCompartment,
     EditorState,
+    RangeSetBuilder,
     CMView,
+    Decoration,
     keymap,
     cmLineNumbers,
     highlightActiveLine,
@@ -100,55 +116,95 @@ onMounted(async () => {
   if (!host.value) return;
 
   const mermaidExt = await mermaid({ service });
+  highlightCompartment = new CMCompartment();
+  const errorLineDeco = Decoration.line({ class: 'cm-error-line' });
+
+  buildHighlightExt = (lineNo?: number): Extension => {
+    if (!lineNo || lineNo < 1) return [];
+    return CMView.decorations.compute(['doc'], (state) => {
+      const builder = new RangeSetBuilder<ReturnType<typeof Decoration.line>>();
+      if (lineNo <= state.doc.lines) {
+        const line = state.doc.line(lineNo);
+        builder.add(line.from, line.from, errorLineDeco);
+      }
+      return builder.finish();
+    });
+  };
 
   // Match the exact CSS-variable token colors used by static `.cm-mermaid-*` spans
   // so there is zero color shift between static <pre> and live CodeMirror 6.
   const mermaidHighlightStyle = HighlightStyle.define([
-    { tag: [tags.keyword, tags.controlKeyword, tags.definitionKeyword], color: 'var(--mmd-tok-keyword)', fontWeight: '500' },
+    {
+      tag: [tags.keyword, tags.controlKeyword, tags.definitionKeyword],
+      color: 'var(--mmd-tok-keyword)',
+      fontWeight: '500',
+    },
     { tag: [tags.string, tags.special(tags.string)], color: 'var(--mmd-tok-string)' },
     { tag: [tags.operator, tags.punctuation, tags.bracket], color: 'var(--mmd-tok-operator)' },
     { tag: [tags.number, tags.bool], color: 'var(--mmd-tok-number)' },
-    { tag: [tags.comment, tags.lineComment, tags.blockComment], color: 'var(--mmd-tok-comment)', fontStyle: 'italic' },
-    { tag: [tags.variableName, tags.propertyName, tags.attributeName], color: 'var(--mmd-tok-variable)' },
-    { tag: [tags.typeName, tags.className, tags.namespace], color: 'var(--mmd-tok-class)', fontWeight: '500' },
+    {
+      tag: [tags.comment, tags.lineComment, tags.blockComment],
+      color: 'var(--mmd-tok-comment)',
+      fontStyle: 'italic',
+    },
+    {
+      tag: [tags.variableName, tags.propertyName, tags.attributeName],
+      color: 'var(--mmd-tok-variable)',
+    },
+    {
+      tag: [tags.typeName, tags.className, tags.namespace],
+      color: 'var(--mmd-tok-class)',
+      fontWeight: '500',
+    },
     { tag: [tags.function(tags.variableName), tags.labelName], color: 'var(--mmd-tok-function)' },
     { tag: [tags.atom, tags.constant(tags.variableName)], color: 'var(--mmd-tok-enum)' },
     { tag: [tags.meta, tags.processingInstruction], color: 'var(--mmd-tok-macro)' },
   ]);
 
+  const isStage = props.variant === 'stage';
+  const isV13 = props.variant === 'v13';
+
   const baseTheme = CMView.theme({
     '&': {
       backgroundColor: 'transparent',
       color: 'inherit',
-      fontSize: props.variant === 'stage' ? 'clamp(13px, 1.2vw, 15px)' : '14px',
+      fontSize: isStage ? 'clamp(13px, 1.2vw, 15px)' : isV13 ? '0.8125rem' : '14px',
       fontFamily: 'var(--vp-font-family-mono)',
     },
     '.cm-scroller': {
       fontFamily: 'var(--vp-font-family-mono)',
-      lineHeight: props.variant === 'stage' ? '1.65' : '24px',
+      lineHeight: isStage ? '1.65' : isV13 ? (props.lineNumbers ? '1.7' : '1.5') : '24px',
       overflow: 'auto',
     },
     '.cm-content': {
-      padding: props.variant === 'stage' ? '10px clamp(6px, 1.2vw, 16px)' : '20px 24px 32px',
+      padding: isStage
+        ? '10px clamp(6px, 1.2vw, 16px)'
+        : isV13
+          ? props.lineNumbers
+            ? '14px 12px'
+            : '12px'
+          : '20px 24px 32px',
       caretColor: 'var(--vp-c-brand-1)',
     },
     '.cm-line': {
       padding: '0',
+    },
+    '.cm-error-line': {
+      backgroundColor: 'var(--vp-c-danger-soft)',
     },
     '&.cm-focused': {
       outline: 'none',
     },
     '.cm-gutters': {
       backgroundColor: 'transparent',
-      borderRight: '1px solid rgba(255, 255, 255, 0.08)',
-      color: '#6e7681',
+      borderRight: isV13 ? 'none' : '1px solid rgba(255, 255, 255, 0.08)',
+      color: isV13 ? '#898b9e' : '#6e7681',
       paddingRight: '6px',
     },
     '.cm-activeLine': {
-      backgroundColor:
-        props.variant === 'stage'
-          ? 'rgba(255, 255, 255, 0.04)'
-          : 'color-mix(in srgb, var(--vp-c-text-1) 4%, transparent)',
+      backgroundColor: isStage
+        ? 'rgba(255, 255, 255, 0.04)'
+        : 'color-mix(in srgb, var(--vp-c-text-1) 4%, transparent)',
     },
     '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {
       backgroundColor: 'rgba(224, 9, 95, 0.22) !important',
@@ -171,7 +227,7 @@ onMounted(async () => {
     },
   });
 
-  const extensions = [
+  const extensions: Extension[] = [
     history(),
     keymap.of([
       {
@@ -185,7 +241,9 @@ onMounted(async () => {
       ...defaultKeymap,
       ...historyKeymap,
     ]),
+    ...(props.id ? [CMView.contentAttributes.of({ id: props.id })] : []),
     ...(props.lineNumbers ? [cmLineNumbers()] : []),
+    highlightCompartment.of(buildHighlightExt(props.highlightLine)),
     highlightActiveLine(),
     syntaxHighlighting(mermaidHighlightStyle),
     mermaidExt,
@@ -236,6 +294,16 @@ watch(
   }
 );
 
+watch(
+  () => props.highlightLine,
+  (lineNo) => {
+    if (!view || !highlightCompartment || !buildHighlightExt) return;
+    view.dispatch({
+      effects: highlightCompartment.reconfigure(buildHighlightExt(lineNo)),
+    });
+  }
+);
+
 onUnmounted(() => {
   view?.destroy();
   view = null;
@@ -251,13 +319,18 @@ onUnmounted(() => {
   width: 100%;
 }
 
-.mmd-cm-stage {
+.mmd-cm-stage,
+.mmd-cm-v13 {
   height: 100%;
   min-height: 0;
+}
+
+.mmd-cm-stage {
   color: #e6edf3;
 }
 
-.mmd-cm-stage :deep(.cm-editor) {
+.mmd-cm-stage :deep(.cm-editor),
+.mmd-cm-v13 :deep(.cm-editor) {
   height: 100%;
 }
 </style>

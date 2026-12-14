@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { watchDebounced } from '@vueuse/core';
+import { onMounted, ref } from 'vue';
 import type { Side, SiteData } from '../v13Demo.js';
 import V13Pane, { type PaneError } from './V13Pane.vue';
 import V13Source from './V13Source.vue';
@@ -21,7 +22,6 @@ const panes = ref<Partial<Record<Side, InstanceType<typeof V13Pane>>>>({});
 // `undefined`: not parsed yet. `null`: parsed without an error.
 const errors = ref<Record<Side, PaneError | null | undefined>>({ v12: undefined, v13: undefined });
 
-let debounce: ReturnType<typeof setTimeout> | undefined;
 let run = 0;
 
 const parse = () => {
@@ -42,14 +42,9 @@ const parse = () => {
   }
 };
 
-watch(source, () => {
-  clearTimeout(debounce);
-  debounce = setTimeout(parse, 300);
-});
+watchDebounced(source, parse, { debounce: 300 });
 
 onMounted(parse);
-
-onBeforeUnmount(() => clearTimeout(debounce));
 </script>
 
 <template>

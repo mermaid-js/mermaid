@@ -29,23 +29,31 @@
     "@lezer/lr": "1.4.2",
     "@plausible-analytics/tracker": "^0.4.5",
     "@vueuse/core": "^13.9.0",
-    "font-awesome": "^4.7.0",
     "jiti": "^2.4.2",
     "mermaid": "workspace:^",
     "vue": "^3.5.40"
   },
   "devDependencies": {
+    "@floating-ui/vue": "^1.1.6",
     "@iconify-json/carbon": "^1.2.24",
     "@iconify-json/fa6-solid": "^1.2.4",
     "@iconify-json/logos": "^1.2.21",
     "@iconify-json/material-symbols": "^1.2.87",
     "@iconify-json/mdi": "^1.2.3",
+    "@iconify-json/simple-icons": "^1.2.21",
+    "@types/markdown-it": "^14.1.2",
     "@unocss/reset": "^66.5.12",
     "@vite-pwa/vitepress": "^1.0.1",
     "@vitejs/plugin-vue": "^6.0.8",
+    "@vueuse/integrations": "^13.9.0",
     "fast-glob": "^3.3.3",
+    "focus-trap": "^7.6.4",
+    "gray-matter": "^4.0.3",
     "https-localhost": "^4.7.1",
-    "pathe": "^2.0.3",
+    "markdown-it": "^14.1.0",
+    "markdown-table": "^3.0.4",
+    "minisearch": "^7.1.1",
+    "remove-markdown": "^0.6.2",
     "shiki": "^2.5.0",
     "unocss": "^66.5.12",
     "unplugin-icons": "^23.0.1",
@@ -53,6 +61,7 @@
     "vite": "^7.3.7",
     "vite-plugin-pwa": "^1.0.3",
     "vitepress": "1.6.4",
-    "workbox-window": "^7.3.0"
+    "workbox-window": "^7.3.0",
+    "yaml": "^2.7.0"
   }
 }

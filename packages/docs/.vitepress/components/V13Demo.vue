@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import IconMdiCodeTags from '~icons/mdi/code-tags';
+import IconMdiPencilOutline from '~icons/mdi/pencil-outline';
 import rawSiteData from '../../public/v13-demo/site-data.json' with { type: 'json' };
 import { withSiteBase } from '../theme/siteBase.js';
 import type { SiteData } from '../v13Demo.js';
@@ -57,10 +59,8 @@ const data = rawSiteData as unknown as SiteData;
           :href="withSiteBase(item.link)"
           :aria-current="item.id === tab ? 'page' : undefined"
         >
-          <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
-            <path v-if="item.id === 'integrator'" d="m5 6-4 4 4 4m10-8 4 4-4 4M12 3 8 17" />
-            <path v-else d="m3 13 10-10a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L7 17l-5 1 1-5Zm8-8 4 4" />
-          </svg>
+          <IconMdiCodeTags v-if="item.id === 'integrator'" width="17" height="17" aria-hidden="true" />
+          <IconMdiPencilOutline v-else width="17" height="17" aria-hidden="true" />
           {{ item.label }}
         </a>
       </nav>
@@ -135,14 +135,6 @@ const data = rawSiteData as unknown as SiteData;
   padding: 6px 13px;
   border-radius: 7px;
   white-space: nowrap;
-}
-
-.v13-tab svg {
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  fill: none;
 }
 
 .v13-tab[aria-current] {

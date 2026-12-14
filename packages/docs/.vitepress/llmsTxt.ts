@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import matter from 'gray-matter';
 import { getPageDescription } from './pageMetadata.js';
 import { expandVirtualIncludes } from './virtualIncludes.js';
 
@@ -83,16 +84,14 @@ export const getLlmsSections = (sidebar: SidebarItem[]): LlmsSection[] => {
     .filter((section) => section.links.length > 0);
 };
 
-const frontmatterRe = /^---\n([\S\s]*?)\n---\n/;
-
 const getFrontmatterDescription = (source: string): string | undefined => {
-  const match = frontmatterRe.exec(source)?.[1]?.match(/^description:\s*(.+)$/m);
-  return match?.[1].trim().replace(/^(["'])(.*)\1$/, '$2') || undefined;
+  const { data } = matter(source);
+  return typeof data.description === 'string' ? data.description.trim() || undefined : undefined;
 };
 
 /** Turns a docs page source into markdown an LLM can read without the docs site's build. */
 export const toLlmsMarkdown = (source: string): string =>
-  expandVirtualIncludes(source.replace(frontmatterRe, ''))
+  expandVirtualIncludes(matter(source).content)
     .replace(/^(`{3,}|~{3,})mermaid-(?:example|collapsed)\b/gm, '$1mermaid')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
