@@ -21,7 +21,7 @@ export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'flowchart-v2', pattern: /^\s*(graph|flowchart)/, id: 'flowchart', formats: ['svg', 'ascii'] },
   { type: 'timeline', pattern: /^\s*timeline/, id: 'timeline', formats: ['svg'] },
   { type: 'gitGraph', pattern: /^\s*gitGraph/, id: 'gitGraph', formats: ['svg'] },
-  { type: 'stateDiagram', pattern: /^\s*stateDiagram/, id: 'state', formats: ['svg'] },
+  { type: 'stateDiagram', pattern: /^\s*stateDiagram/, id: 'state', formats: ['svg', 'ascii'] },
   { type: 'journey', pattern: /^\s*journey/, id: 'journey', formats: ['svg'] },
   { type: 'quadrantChart', pattern: /^\s*quadrantChart/, id: 'quadrantChart', formats: ['svg'] },
   { type: 'sankey', pattern: /^\s*sankey(-beta)?/, id: 'sankey', formats: ['svg', 'ascii'] },

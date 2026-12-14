@@ -121,6 +121,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     pattern: /^\s*stateDiagram/,
     id: 'state',
     load: () => import('@mermaid-js/diagram-state').then((m) => m.state),
+    loadAscii: () => import('@mermaid-js/diagram-state/ascii').then((m) => m.ascii),
   },
   {
     type: 'journey',

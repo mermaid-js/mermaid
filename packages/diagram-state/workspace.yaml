@@ -45,10 +45,12 @@ languageBundle:
     - render/
     - layout/
     - plugin.ts
+    - ascii/
+    - ascii.ts
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The state diagram plugin (SVG; `stateDiagram` and `stateDiagram-v2`).'
+  summary: 'The state diagram plugin (SVG and text; `stateDiagram` and `stateDiagram-v2`).'
   install: 'with `mermaid/slim`'
 
 # theme: what the theme specs need from this package (tools/gen-config/src/theme-packages.ts).
