@@ -104,7 +104,8 @@ describe('render (R-API-1, R-COMPAT-5)', () => {
   });
 
   it('reports a known diagram omitted from a slim build as UNSUPPORTED_DIAGRAM (R-COMPAT-7)', async () => {
-    const slim = createSlim({ diagrams: [flowchart] });
+    const slim = createSlim();
+    await slim.registerPlugins([flowchart]);
     const e = await rejection(slim.render('x', ZENUML));
     expect(e.code).toBe('UNSUPPORTED_DIAGRAM');
     expect(e.message).toContain('"zenuml"');

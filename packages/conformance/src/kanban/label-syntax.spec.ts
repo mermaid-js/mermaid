@@ -7,6 +7,7 @@ import { labelSyntaxSuite } from '../label-syntax.ts';
 labelSyntaxSuite({
   folder: 'kanban',
   section: 'kanban',
+  defaultOn: true,
   kinds: ['column', 'card', 'quoted card'],
   // A card in a markdown string or in bare backticks is the card's own way of writing.
   without: { 'quoted card': ['quoted', 'bare'] },

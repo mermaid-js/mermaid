@@ -4,7 +4,7 @@ import { styleTags, tags as t } from '@lezer/highlight';
 import * as TERMS from './c4beta.parser.terms.js';
 
 /** mode -> [pattern, token, push target, pop] in priority order. */
-const TABLE = {"@frontMatterStart":[["(?=(?:[^\\S\\n]*\\n)*[^\\S\\n]*---[^\\S\\n]*(?:\\n|$))","Other","@frontMatterOpen",true],["","Other",null,true]],"@frontMatterOpen":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatterFirst",true],["[^\\S\\n]*\\n","Other",null,false]],"@frontMatterFirst":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatter",true],["","Other","@frontMatter",true]],"@frontMatter":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta",null,true],["[^\\S\\n]*#[^\\n]*","Comment",null,false],["^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))","Variable",null,false],["[^#\\n]+|\\n","Other",null,false]],"@directiveRest":[["[\\u2028\\u2029]\\s*","Meta","@directiveTail",true],["[^\\u2028\\u2029]+","Meta",null,false]],"@directiveTail":[["\\s+","Meta",null,false],["","Other",null,true]],"INITIAL":[["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["c4-beta(?!\\w|-\\w)","Keyword",null,false],["context(?!\\w|-\\w)","Keyword",null,false],["container(?!\\w|-\\w)","Keyword",null,false],["component(?!\\w|-\\w)","Keyword",null,false],["dynamic(?!\\w|-\\w)","Keyword",null,false],["deployment(?!\\w|-\\w)","Keyword",null,false],["person(?!\\w|-\\w)","Keyword",null,false],["softwareSystem(?!\\w|-\\w)","Keyword",null,false],["group(?!\\w|-\\w)","Keyword",null,false],["deploymentNode(?!\\w|-\\w)","Keyword",null,false],["infrastructureNode(?!\\w|-\\w)","Keyword",null,false],["instances(?!\\w|-\\w)","Keyword",null,false],["on(?!\\w|-\\w)","Keyword",null,false],["off(?!\\w|-\\w)","Keyword",null,false],["TB(?!\\w|-\\w)","Keyword",null,false],["BT(?!\\w|-\\w)","Keyword",null,false],["LR(?!\\w|-\\w)","Keyword",null,false],["RL(?!\\w|-\\w)","Keyword",null,false],["direction(?!\\w|-\\w)","Keyword",null,false],["legend(?!\\w|-\\w)","Keyword",null,false],["style(?!\\w|-\\w)","Keyword",null,false],["title(?!\\w|-\\w)[^\\n\\r]*?(?=%%|[\\r\\n]|$)","Keyword",null,false],["accTitle(?!\\w|-\\w)[\\t ]*:[^\\n\\r]*?(?=%%|[\\r\\n]|$)","Keyword",null,false],["accDescr(?!\\w|-\\w)[\\t ]*:[^\\n\\r]*?(?=%%|[\\r\\n]|$)","Keyword",null,false],["accDescr(?!\\w|-\\w)\\s*\\{[\\s\\S]*?\\}","Keyword",null,false],["-->","Operator",null,false],["<--(?!>)","Operator",null,false],["<-->","Operator",null,false],["---(?![->])","Operator",null,false],[":::[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*","Variable",null,false],[":","Punctuation",null,false],[",","Punctuation",null,false],["\\{","Punctuation",null,false],["\\}","Punctuation",null,false],["(?<=(?:^|[\\n\\r])[\\t ]*)[0-9]+(?=[\\t ]*:)","Constant",null,false],["#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})(?!\\w)","Constant",null,false],["(?:rgba?|hsla?)\\((?:[^()\\n\\r%]|%(?!%))*\\)","Constant",null,false],["\"(?:[^\"\\\\\\r\\n]|\\\\.)*\"|'(?:[^'\\\\\\r\\n]|\\\\.)*'","String",null,false],["(?!(?:accTitle|accDescr)(?!\\w|-\\w))[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*","Variable",null,false],["\\r\\n|\\n|\\r","Other",null,false],["[\\t ]+","Other",null,false],["%%[^\\n\\r]*","Comment",null,false],["$","Other",null,false]]};
+const TABLE = {"@frontMatterStart":[["(?=(?:[^\\S\\n]*\\n)*[^\\S\\n]*---[^\\S\\n]*(?:\\n|$))","Other","@frontMatterOpen",true],["","Other",null,true]],"@frontMatterOpen":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatterFirst",true],["[^\\S\\n]*\\n","Other",null,false]],"@frontMatterFirst":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta","@frontMatter",true],["","Other","@frontMatter",true]],"@frontMatter":[["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","Meta",null,true],["[^\\S\\n]*#[^\\n]*","Comment",null,false],["^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))","Variable",null,false],["[^#\\n]+|\\n","Other",null,false]],"@directiveRest":[["[\\u2028\\u2029]\\s*","Meta","@directiveTail",true],["[^\\u2028\\u2029]+","Meta",null,false]],"@directiveTail":[["\\s+","Meta",null,false],["","Other",null,true]],"INITIAL":[["[^\\S\\n]*%%\\{[\\s\\S]*?\\}%%","Meta",null,false,1],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?\\w+\\s*","Meta",null,false,2],["[^\\S\\n]*%%\\{\\s*\\w+(?!\\w)\\s*(?::\\s*)?","Meta","@directiveRest",false,2],["c4-beta(?!\\w|-\\w)","Keyword",null,false],["context(?!\\w|-\\w)","Keyword",null,false],["container(?!\\w|-\\w)","Keyword",null,false],["component(?!\\w|-\\w)","Keyword",null,false],["dynamic(?!\\w|-\\w)","Keyword",null,false],["deployment(?!\\w|-\\w)","Keyword",null,false],["person(?!\\w|-\\w)","Keyword",null,false],["softwareSystem(?!\\w|-\\w)","Keyword",null,false],["group(?!\\w|-\\w)","Keyword",null,false],["deploymentNode(?!\\w|-\\w)","Keyword",null,false],["infrastructureNode(?!\\w|-\\w)","Keyword",null,false],["instances(?!\\w|-\\w)","Keyword",null,false],["on(?!\\w|-\\w)","Keyword",null,false],["off(?!\\w|-\\w)","Keyword",null,false],["TB(?!\\w|-\\w)","Keyword",null,false],["BT(?!\\w|-\\w)","Keyword",null,false],["LR(?!\\w|-\\w)","Keyword",null,false],["RL(?!\\w|-\\w)","Keyword",null,false],["direction(?!\\w|-\\w)","Keyword",null,false],["legend(?!\\w|-\\w)","Keyword",null,false],["style(?!\\w|-\\w)","Keyword",null,false],["title(?!\\w|-\\w)[^\\n\\r]*?(?=%%|[\\r\\n]|$)","Keyword",null,false],["accTitle(?!\\w|-\\w)[\\t ]*:[^\\n\\r]*?(?=%%|[\\r\\n]|$)","Keyword",null,false],["accDescr(?!\\w|-\\w)[\\t ]*:[^\\n\\r]*?(?=%%|[\\r\\n]|$)","Keyword",null,false],["accDescr(?!\\w|-\\w)\\s*\\{[\\s\\S]*?\\}","Keyword",null,false],["-->","Operator",null,false],["<--(?!>)","Operator",null,false],["<-->","Operator",null,false],["---(?![->])","Operator",null,false],[":::[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*","Variable",null,false],[":","Punctuation",null,false],[",","Punctuation",null,false],["\\{","Punctuation",null,false],["\\}","Punctuation",null,false],["^[0-9]+(?=[\\t ]*:)","Constant",null,false],["#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})(?!\\w)","Constant",null,false],["(?:rgba?|hsla?)\\((?:[^()\\n\\r%]|%(?!%))*\\)","Constant",null,false],["\"(?:[^\"\\\\\\r\\n]|\\\\.)*\"|'(?:[^'\\\\\\r\\n]|\\\\.)*'","String",null,false],["(?!(?:accTitle|accDescr)(?!\\w|-\\w))[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*","Variable",null,false],["\\r\\n|\\n|\\r","Other",null,false],["[\\t ]+","Other",null,false],["%%[^\\n\\r]*","Comment",null,false],["$","Other",null,false]]};
 /**
  * Trivia (comments, directives): no other token runs into one (the lexer never sees them).
  * Without the blanks a pattern starts with: see `triviaFrom`.
@@ -21,13 +21,13 @@ const FAR = new RegExp("(?:[^\\S\\n]*%%\\{)", 'y');
 const MODES = Object.fromEntries(
   Object.entries(TABLE).map(([mode, rules]) => [
     mode,
-    rules.map(([p, token, push, pop, far]) => ({
+    rules.map(([p, token, push, pop, far, wideBol]) => ({
       re: new RegExp(p, 'y'),
       term: TERMS[token],
       push,
       pop,
       far,
-      bol: p.startsWith('^'),
+      bol: wideBol ? 1 : p.startsWith('^') ? 2 : 0,
     })),
   ])
 );
@@ -204,12 +204,17 @@ function farMatch(rule, input, text) {
   return m;
 }
 
-/** Whether only blanks stand between the line start and the input position. */
+const isWideBlank = (c) =>
+  c === 32 || c === 9 || c === 11 || c === 12 || (c > 126 && BLANK.test(String.fromCharCode(c)));
+
+/** 2: only space/tab since line start; 1: other horizontal blanks too; 0: mid-line. */
 function atLineStart(input) {
   let k = -1;
-  while (input.peek(k) === 32 || input.peek(k) === 9) k--;
-  const c = input.peek(k);
-  return c < 0 || c === 10 || c === 13;
+  let c = input.peek(k);
+  while (c === 32 || c === 9) c = input.peek(--k);
+  if (c < 0 || c === 10 || c === 13) return 2;
+  while (isWideBlank(c)) c = input.peek(--k);
+  return c < 0 || c === 10 || c === 13 ? 1 : 0;
 }
 
 /** The next token: [term, length, modes after it]; empty matches only change the mode. */
@@ -250,7 +255,7 @@ function match(modes, input, text) {
     }
     let changed = false;
     for (const rule of MODES[modes.top] ?? []) {
-      if ((rule.bol && !bol) || (rule.far && !far)) continue;
+      if ((rule.bol && bol < rule.bol) || (rule.far && !far)) continue;
       rule.re.lastIndex = 0;
       const m = rule.far ? farMatch(rule, input, text) : rule.re.exec(text);
       if (!m) continue;

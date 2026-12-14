@@ -56,7 +56,8 @@ describe('usecase diagrams through the public API (#567)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [usecase] });
+    const slim = createSlim();
+    await slim.registerPlugins([usecase]);
     expect((await slim.render('u2', TEXT)).svg).toBe(
       (await createMermaid().render('u2', TEXT)).svg
     );

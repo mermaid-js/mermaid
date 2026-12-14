@@ -20,10 +20,12 @@
  * hops for every diagram (D537), and `elk.lineHops` is ELK's override of the shared key. A
  * group's `algorithm` is not applied (D174): `mermaid` warns.
  *
- * `elk.radial` needs a tree. ELK throws when no node is a root, and recurses without end (a stack
- * overflow) on a cycle under one, so the engine checks the edges first (`isEdgeTree`: no cycle, no
- * node with two parents). On a graph that is not a tree it lays the graph out with core's
- * `layered` and notes it (`takeNotes`), and the package's hook warns.
+ * `elk.radial` needs one tree. ELK throws when no node is a root, and recurses without end (a stack
+ * overflow) on a cycle under one. It lays out the tree of a single root only, so a second tree's
+ * nodes stay on top of each other, and it does not size a group around its children (#9221). So
+ * the engine checks the graph first (`isOneTree`: no subgraph, no cycle, no node with two parents,
+ * one root). On any other graph it lays the graph out with core's `layered` and notes it
+ * (`takeNotes`), and the package's hook warns.
  *
  * Sides (D503): under ELK layered, each edge end that names a side (`LayoutEdge.sides`) gets its
  * own port on that side of its node or group, and the node `FIXED_SIDE`, so ELK places, orders
@@ -1018,11 +1020,14 @@ function note(config: object | undefined, n: EngineNote): void {
 }
 
 /**
- * Whether the edges form a forest: every node and group has at most one parent and following
- * parents never comes back (no cycle, self loops included). ELK's radial recurses through
- * children, so it must never see a cycle.
+ * Whether the graph is one tree that `elk.radial` can lay out (#9221). ELK lays out the tree of one
+ * root only and does not size a group, so there is no subgraph. Every node has at most one parent,
+ * and following parents never comes back (no cycle, self loops included): ELK's radial recurses
+ * through children, so it must never see a cycle. The edges then form a forest, and with no
+ * subgraph every edge joins two nodes, so n nodes and e edges make n - e trees: one at most.
  */
-function isEdgeTree(graph: LayoutGraph): boolean {
+function isOneTree(graph: LayoutGraph): boolean {
+  if (graph.groups.length > 0) return false;
   const parent = new Map<string, string>();
   for (const e of graph.edges) {
     if (e.source === e.target || parent.has(e.target)) return false;
@@ -1035,7 +1040,7 @@ function isEdgeTree(graph: LayoutGraph): boolean {
       seen.add(at);
     }
   }
-  return true;
+  return graph.nodes.length - graph.edges.length <= 1;
 }
 
 const notATree = (e: unknown): boolean =>
@@ -1055,11 +1060,11 @@ export function elkEngine(algorithm: ElkAlgorithm): LayoutEngine {
       note(ctx?.config, {
         code: 'ELK_RADIAL_NOT_A_TREE',
         message:
-          'elk.radial needs a tree (no cycle, one parent per node), and this graph is not one, so it is drawn with layered.',
+          'elk.radial needs one tree (connected, no cycle, one parent per node, no subgraph), and this graph is not one, so it is drawn with layered.',
       });
       return layeredEngine(graph);
     };
-    if (algorithm === 'radial' && !isEdgeTree(graph)) return notTree();
+    if (algorithm === 'radial' && !isOneTree(graph)) return notTree();
     let built = toElkGraph(graph, algorithm, elk);
     try {
       layoutSync(built.root);

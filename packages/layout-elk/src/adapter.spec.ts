@@ -160,6 +160,52 @@ describe('elkEngine (LayoutGraph → ELK → LayoutModel)', () => {
     expect(takeNotes(config)).toEqual([]);
   });
 
+  it('elk.radial takes one tree only: a forest or a subgraph falls back to layered, noted (#9221)', () => {
+    // ELK lays out the tree of one root and leaves a second tree's nodes on top of each other;
+    // it does not size a group around its children.
+    const edge = (source: string, target: string, i: number) => ({
+      id: `e${i}`,
+      source,
+      target,
+      minLen: 1,
+    });
+    const node = (id: string, parent?: string) => ({
+      id,
+      width: 40,
+      height: 20,
+      ...(parent && { parent }),
+    });
+    const forest: LayoutGraph = {
+      direction: 'TB',
+      spacing,
+      nodes: ['A', 'B', 'C', 'D'].map((id) => node(id)),
+      edges: [edge('A', 'B', 0), edge('C', 'D', 1)],
+      groups: [],
+    };
+    const loose: LayoutGraph = { ...forest, edges: [edge('A', 'B', 0), edge('A', 'C', 1)] };
+    const inGroup: LayoutGraph = {
+      direction: 'TB',
+      spacing,
+      nodes: [node('A', 'S1'), node('B', 'S1')],
+      edges: [edge('A', 'B', 0)],
+      groups: [
+        {
+          id: 'S1',
+          padding: { top: 8, right: 8, bottom: 8, left: 8 },
+          title: { width: 40, height: 20 },
+        },
+      ],
+    };
+    for (const [name, graph] of Object.entries({ forest, loose, inGroup })) {
+      const config = {} as ResolvedConfig;
+      expect(elkEngine('radial')(graph, { config }), name).toEqual(layered(graph));
+      expect(
+        takeNotes(config).map((n) => n.code),
+        name
+      ).toEqual(['ELK_RADIAL_NOT_A_TREE']);
+    }
+  });
+
   describe('groups (v12 `buildSubgraphLayoutOptions`, `configureCrossHierarchyEdges`)', () => {
     const pad = { top: 8, right: 8, bottom: 8, left: 8 };
     /** TB outside, a group of two running LR inside, and `X`, joined to the group or into it. */
