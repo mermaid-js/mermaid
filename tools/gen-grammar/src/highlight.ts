@@ -669,7 +669,14 @@ token { ${tokens.join(' | ')} }
  * none does. The tokenizer finds that out from where the last `}%%` is, not in the pattern: a
  * lookahead for `}%%` at every opener is quadratic in a text with many openers.
  */
-type LezerRow = [pattern: string, token: string, push: string | null, pop: boolean, far?: 1 | 2];
+type LezerRow = [
+  pattern: string,
+  token: string,
+  push: string | null,
+  pop: boolean,
+  far?: 0 | 1 | 2,
+  wideBol?: 1,
+];
 const CLOSED = 1;
 const UNCLOSED = 2;
 
@@ -704,6 +711,29 @@ function farOpeners(g: Grammar): string {
 }
 
 /**
+ * Leading line-start lookbehinds that grammars use for rules valid only at the start of a line
+ * (optionally after leading blanks). Because Lezer matches each rule on a slice starting at the
+ * cursor, a lookbehind sees index 0 as a line start and matches mid-line; rewriting it to `^`
+ * engages the tokenizer's `bol` (`atLineStart`) check instead (mermaid-js/mermaid#9241).
+ * `wide` is set when the lookbehind permits any `[^\S\n]` blank (e.g. NBSP or form feed), not
+ * only ASCII spaces and tabs.
+ */
+const LINE_START_LOOKBEHINDS: readonly [prefix: string, wide: boolean][] = [
+  ['(?<=^|\\n)', false],
+  ['(?<=(?:^|\\n)[\\t ]*)', false],
+  ['(?<=(?:^|[\\n\\r])[\\t ]*)', false],
+  ['(?<=(?:^|\\n)[^\\S\\n]*)', true],
+  ['(?<![^\\n])', false],
+];
+
+function lezerPattern(pattern: string): { pattern: string; wide: boolean } {
+  const hit = LINE_START_LOOKBEHINDS.find(([p]) => pattern.startsWith(p));
+  return hit === undefined
+    ? { pattern, wide: false }
+    : { pattern: `^${pattern.slice(hit[0].length)}`, wide: hit[1] };
+}
+
+/**
  * The rows of rule `r`. A directive trivia rule gets three: the closed form, which a later
  * directive's `}%%` may close; the unclosed form with a word, one token; and the unclosed form
  * without, which opens {@link DIRECTIVE_REST}.
@@ -712,7 +742,10 @@ function lezerRows(g: Grammar, r: LexRule, push: string | null, pop: boolean): L
   const token = categoryOf(scopeOf(r));
   // Trivia rules only, as `FAR`, `TRIVIA` and `NEEDS_CLOSER` are built from those.
   const open = g.triviaRules.includes(r) ? unclosedDirective(r) : undefined;
-  if (open === undefined) return [[r.pattern, token, push, pop]];
+  if (open === undefined) {
+    const { pattern, wide } = lezerPattern(r.pattern);
+    return [wide ? [pattern, token, push, pop, 0, 1] : [pattern, token, push, pop]];
+  }
   return [
     [r.pattern, token, push, pop, CLOSED],
     [`${open}\\w+\\s*`, token, null, false, UNCLOSED],
@@ -810,13 +843,13 @@ const FAR = new RegExp(${JSON.stringify(farOpeners(g))}, 'y');
 const MODES = Object.fromEntries(
   Object.entries(TABLE).map(([mode, rules]) => [
     mode,
-    rules.map(([p, token, push, pop, far]) => ({
+    rules.map(([p, token, push, pop, far, wideBol]) => ({
       re: new RegExp(p, '${g.ignoreCase ? 'iy' : 'y'}'),
       term: TERMS[token],
       push,
       pop,
       far,
-      bol: p.startsWith('^'),
+      bol: wideBol ? 1 : p.startsWith('^') ? 2 : 0,
     })),
   ])
 );`;

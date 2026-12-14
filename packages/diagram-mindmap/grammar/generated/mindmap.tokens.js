@@ -21,13 +21,13 @@ const FAR = new RegExp("(?:[^\\S\\n]*%%\\{)", 'y');
 const MODES = Object.fromEntries(
   Object.entries(TABLE).map(([mode, rules]) => [
     mode,
-    rules.map(([p, token, push, pop, far]) => ({
+    rules.map(([p, token, push, pop, far, wideBol]) => ({
       re: new RegExp(p, 'iy'),
       term: TERMS[token],
       push,
       pop,
       far,
-      bol: p.startsWith('^'),
+      bol: wideBol ? 1 : p.startsWith('^') ? 2 : 0,
     })),
   ])
 );
@@ -204,12 +204,17 @@ function farMatch(rule, input, text) {
   return m;
 }
 
-/** Whether only blanks stand between the line start and the input position. */
+const isWideBlank = (c) =>
+  c === 32 || c === 9 || c === 11 || c === 12 || (c > 126 && BLANK.test(String.fromCharCode(c)));
+
+/** 2: only space/tab since line start; 1: other horizontal blanks too; 0: mid-line. */
 function atLineStart(input) {
   let k = -1;
-  while (input.peek(k) === 32 || input.peek(k) === 9) k--;
-  const c = input.peek(k);
-  return c < 0 || c === 10 || c === 13;
+  let c = input.peek(k);
+  while (c === 32 || c === 9) c = input.peek(--k);
+  if (c < 0 || c === 10 || c === 13) return 2;
+  while (isWideBlank(c)) c = input.peek(--k);
+  return c < 0 || c === 10 || c === 13 ? 1 : 0;
 }
 
 /** The next token: [term, length, modes after it]; empty matches only change the mode. */
@@ -250,7 +255,7 @@ function match(modes, input, text) {
     }
     let changed = false;
     for (const rule of MODES[modes.top] ?? []) {
-      if ((rule.bol && !bol) || (rule.far && !far)) continue;
+      if ((rule.bol && bol < rule.bol) || (rule.far && !far)) continue;
       rule.re.lastIndex = 0;
       const m = rule.far ? farMatch(rule, input, text) : rule.re.exec(text);
       if (!m) continue;
