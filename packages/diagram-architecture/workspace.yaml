@@ -18,6 +18,8 @@ languageBundle:
     - render/
     - layout/
     - plugin.ts
+    - ascii/
+    - ascii.ts
     - icons.ts
     - theme/
     - index.ts
@@ -26,7 +28,7 @@ languageBundle:
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The architecture diagram plugin (SVG; `architecture-beta`), laid out by `compass`.'
+  summary: 'The architecture diagram plugin (SVG and text; `architecture-beta`), laid out by `compass`.'
   install: 'with `mermaid/slim`'
 # credits: none. This package ports only v12's own code; its grid placement is core's `compass`
 # engine (D326).

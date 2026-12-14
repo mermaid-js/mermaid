@@ -58,4 +58,4 @@ strings; grammar in [syntax/pie.md](./syntax/pie.md)). The differences:
   `pointerenter` / `pointerleave` on each `.pieCircle.highlightedOnHover` slice (scoped to its
   root `<svg>` per ADR-15) to apply `scale(1.05)` and `opacity: 1` on hover and restore resting
   styles on leave or teardown.
-- **`format: 'ascii'`** throws `UnsupportedFormatError`: pie has no text output (D216).
+- **Text output** draws a labeled bar for each section, including a zero or sub-cell slice (D931).
