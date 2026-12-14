@@ -151,17 +151,16 @@ export function asciiWarnings(
   const found = features(model, flow, curve, styledOutput);
   const stmts = new Map<string, string[]>();
   statements(ast, stmts);
-  const out: AsciiWarning[] = [];
-  for (const feature of Object.keys(WHAT) as AsciiDroppedFeature[]) {
+  const out: AsciiWarning[] = (Object.keys(WHAT) as AsciiDroppedFeature[]).flatMap(feature => {
     const ids = found[feature];
-    if (!ids) continue;
+    if (!ids) return [];
     const statementIds =
       styledOutput && feature === 'style'
         ? droppedStatements(flow, ids, ast)
         : STATEMENTS[feature].flatMap((kind) => stmts.get(kind) ?? []);
     for (const id of statementIds) ids.add(id);
-    out.push(asciiDropped(feature, [...ids], WHAT[feature]));
-  }
+    return [asciiDropped(feature, [...ids], WHAT[feature])];
+  });
   const shapes = shapeWarning(flow, glyphs);
   if (shapes) out.push(shapes);
   return out;

@@ -10,6 +10,13 @@ import {
   drawText,
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
+import {
+  boxOwnership,
+  flatRuns,
+  losesEmphasis,
+  markRuns,
+  type StyleCells,
+} from '@mermaid-js/shared/ascii/styles';
 import type { CellPadding } from '@mermaid-js/core/layout';
 import {
   layoutLabel,
@@ -20,13 +27,14 @@ import {
 import type { MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 import { packetLabelSource } from '../label-source.ts';
 import type { PacketField, PacketModel, PacketPiece } from '../model.ts';
-import { centredTitleLines, cut, emphasised } from '@mermaid-js/shared/ascii';
+import { centredTitleLines, cut } from '@mermaid-js/shared/ascii';
 
 /** Columns a bit takes; a piece of `n` bits is `COLUMNS * n + 1` wide, borders included. */
 const COLUMNS = 2;
 
 export interface DrawOptions {
   readonly glyphs: GlyphSet;
+  readonly styleCells?: StyleCells;
   readonly showBits: boolean;
   readonly descending: boolean;
   /** `ascii.padding` (D77): `roomy` puts a blank line above and below each label. */
@@ -85,6 +93,27 @@ function bitNumbers(p: PacketPiece, x: number, descending: boolean): Placed[] {
   ];
 }
 
+function markField(
+  canvas: Canvas,
+  x: number,
+  y: number,
+  measured: MeasuredLabel,
+  shown: string,
+  truncated: boolean
+) {
+  const owners = canvas.ownership;
+  if (!owners) return;
+  const length = cellWidth(shown);
+  owners.mark(x, y, length, { role: 'label' });
+  markRuns(
+    owners.mark.bind(owners),
+    x,
+    y,
+    flatRuns(measured.lines, false),
+    length - Number(truncated)
+  );
+}
+
 /** Draws `model`; returns the text and what it could not show. */
 export function drawPacket(model: PacketModel, options: DrawOptions): Drawn {
   const { glyphs, showBits, descending } = options;
@@ -104,8 +133,8 @@ export function drawPacket(model: PacketModel, options: DrawOptions): Drawn {
   const labels = model.fields.map(measure);
   const title = model.title ? measure(model.title) : undefined;
   const emphasis: Emphasis = {
-    fields: labels.flatMap((l, i) => (emphasised(l) ? [i] : [])),
-    title: title !== undefined && emphasised(title),
+    fields: labels.flatMap((l, i) => (losesEmphasis(l, !!options.styleCells) ? [i] : [])),
+    title: title !== undefined && losesEmphasis(title, !!options.styleCells),
   };
   // A label is one line in text: its lines join with a space.
   const labelText = labels.map((l) => plainLines(l).join(' ').trim());
@@ -116,7 +145,7 @@ export function drawPacket(model: PacketModel, options: DrawOptions): Drawn {
   // sits above each row's boxes.
   const rowStride = showBits ? boxHeight + 1 : boxHeight - 1;
   const firstBoxLine = showBits ? 1 : 0;
-  const canvas = new Canvas();
+  const canvas = new Canvas(0, 0, options.styleCells);
   model.rows.forEach((pieces, r) => {
     const y = r * rowStride + firstBoxLine;
     const numbers: Placed[] = [];
@@ -126,17 +155,22 @@ export function drawPacket(model: PacketModel, options: DrawOptions): Drawn {
       const column = descending ? bitsPerRow - first - bits : first;
       const x = column * COLUMNS;
       const width = COLUMNS * bits + 1;
-      drawBox(canvas, glyphs, { x, y, width, height: boxHeight });
+      const rect = { x, y, width, height: boxHeight };
+      boxOwnership(canvas, undefined, rect);
+      drawBox(canvas, glyphs, rect);
       const inner = width - 2;
       const label = cut(labelText[p.field]!, inner, mark);
       if (label !== '') {
         const left = x + 1 + Math.floor((inner - cellWidth(label)) / 2);
-        drawText(canvas, left, y + 1 + labelPad, label);
+        const atY = y + 1 + labelPad;
+        drawText(canvas, left, atY, label);
+        markField(canvas, left, atY, labels[p.field]!, label, label !== labelText[p.field]);
       }
       if (showBits) numbers.push(...bitNumbers(p, x, descending));
     }
     // Left to right, a number that would touch or overlap the one drawn before it is left out,
     // so two never read as one: the next may start only after a blank column.
+    if (canvas.ownership) canvas.ownership.owner = { role: 'axis' };
     numbers.sort((a, b) => a.x - b.x);
     let nextFree = 0;
     for (const n of numbers) {
@@ -146,11 +180,12 @@ export function drawPacket(model: PacketModel, options: DrawOptions): Drawn {
     }
   });
 
-  return { text: finish(canvas, title, options.maxWidth), emphasis };
+  canvas.ownership?.finish(0, 0, []);
+  return { text: finish(canvas, title, options), emphasis };
 }
 
 /** The rows' text with the title's lines centred under them. */
-function finish(canvas: Canvas, title: MeasuredLabel | undefined, maxWidth?: number): string {
+function finish(canvas: Canvas, title: MeasuredLabel | undefined, options: DrawOptions): string {
   const body = canvas.toString();
   const lines = body === '' ? [] : body.split('\n');
   if (!title) return lines.join('\n');
@@ -158,7 +193,27 @@ function finish(canvas: Canvas, title: MeasuredLabel | undefined, maxWidth?: num
   const titleLines = centredTitleLines(
     plainLines(title).map((line) => line.trim()),
     width,
-    maxWidth
+    options.maxWidth
   );
+  if (options.styleCells) markTitle(options.styleCells, title, titleLines, lines.length);
   return [...lines, ...titleLines].join('\n');
+}
+
+/** The title can wrap between words. Match each visible grapheme with its measured style in
+ * source order while omitting the whitespace consumed by centering or wrapping. */
+function markTitle(mark: StyleCells, title: MeasuredLabel, lines: string[], top: number): void {
+  const tokens = flatRuns(title.lines, false).flatMap((r) => (r.text.trim() ? [r] : []));
+  let token = 0;
+  for (const [i, line] of lines.entries()) {
+    mark(0, top + i, cellWidth(line), { role: 'label' });
+    let from = 0;
+    while (token < tokens.length) {
+      const current = tokens[token]!;
+      const at = line.indexOf(current.text, from);
+      if (at < 0) break;
+      markRuns(mark, cellWidth(line.slice(0, at)), top + i, [current]);
+      from = at + current.text.length;
+      token++;
+    }
+  }
 }

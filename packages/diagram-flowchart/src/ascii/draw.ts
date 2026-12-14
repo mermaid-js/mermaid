@@ -10,7 +10,6 @@ import {
   Canvas,
   drawBox,
   INTO,
-  opposite,
   sideOf,
   type CellRect,
   type Dir,
@@ -27,6 +26,7 @@ import {
   drawEdgeLabels,
   drawFrames,
   drawLineCells,
+  drawMarkers,
   finish,
   listWriter,
   onFrame,
@@ -81,21 +81,7 @@ function markerGlyph(glyphs: GlyphSet, end: End): string | undefined {
   }
 }
 
-// A marker on a group's frame is reached from inside the group, so it points the other way.
-function drawMarkers(
-  canvas: Canvas,
-  glyphs: GlyphSet,
-  ends: readonly End[],
-  framed: (end: End) => boolean
-): void {
-  for (const end of ends) {
-    const head = markerGlyph(glyphs, framed(end) ? { ...end, into: opposite(end.into) } : end);
-    if (head) {
-      if (canvas.ownership && end.owner) canvas.ownership.owner = end.owner;
-      canvas.set(end.cell.x, end.cell.y, head);
-    }
-  }
-}
+
 
 /**
  * The two border cells beside a group title's first line as written (on the border), not the
@@ -181,7 +167,7 @@ export function drawFlowchart(
   clearGaps(canvas, glyphs, gaps);
   // An edge between a group and its own member ends on the group's frame (#42).
   const framed = (end: End): boolean => onFrame(layout, end);
-  drawMarkers(canvas, glyphs, ends, framed);
+  drawMarkers(canvas, glyphs, ends, framed, markerGlyph);
   drawEdgeLabels(canvas, flow.edges, layout, write);
 
   for (const n of flow.nodes) {
