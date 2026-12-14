@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import {
+  useIntersectionObserver,
+  usePreferredReducedMotion,
+  useRafFn,
+} from '@vueuse/core';
+import { computed, ref } from 'vue';
 import { withSiteBase } from '../theme/siteBase.js';
 import {
   formatMs,
@@ -55,8 +60,13 @@ const spent = ref<Partial<Record<Side, number>>>({});
 const now = ref(0);
 
 const sources = new Map<string, string>();
-let observer: IntersectionObserver | undefined;
-let frame = 0;
+const reducedMotion = usePreferredReducedMotion();
+const { pause: pauseTicker, resume: resumeTicker } = useRafFn(
+  () => {
+    now.value = performance.now();
+  },
+  { immediate: false }
+);
 
 const entry = computed(
   () => props.data.speed.race.find((item) => item.id === selected.value) ?? props.data.speed.race[0]
@@ -97,11 +107,6 @@ const barWidth = (side: Side) => {
   return percent((side === 'v13' ? fast : slow) / scale);
 };
 
-const tick = () => {
-  now.value = performance.now();
-  frame = requestAnimationFrame(tick);
-};
-
 const range = (side: Side) => {
   const result = results.value[side];
   return result
@@ -134,8 +139,8 @@ const run = async () => {
   started.value = {};
   spent.value = {};
   now.value = performance.now();
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    frame = requestAnimationFrame(tick);
+  if (reducedMotion.value !== 'reduce') {
+    resumeTicker();
   }
   try {
     const source = await loadSource(item);
@@ -162,7 +167,7 @@ const run = async () => {
     failure.value = (e as { message?: string }).message ?? String(e);
     progress.value = { v12: '', v13: '' };
   } finally {
-    cancelAnimationFrame(frame);
+    pauseTicker();
     running.value = false;
   }
 };
@@ -175,27 +180,17 @@ const select = (item: RaceEntry) => {
   void run();
 };
 
-onMounted(() => {
-  // The first race starts when the visitor gets here, not on page load.
-  if (!root.value || typeof IntersectionObserver === 'undefined') {
-    return;
-  }
-  observer = new IntersectionObserver(
-    (entries) => {
-      if (entries.some((item) => item.isIntersecting)) {
-        observer?.disconnect();
-        void run();
-      }
-    },
-    { threshold: 0.25 }
-  );
-  observer.observe(root.value);
-});
-
-onBeforeUnmount(() => {
-  observer?.disconnect();
-  cancelAnimationFrame(frame);
-});
+// The first race starts when the visitor gets here, not on page load.
+const { stop: stopObserver } = useIntersectionObserver(
+  root,
+  (entries) => {
+    if (entries.some((item) => item.isIntersecting)) {
+      stopObserver();
+      void run();
+    }
+  },
+  { threshold: 0.25 }
+);
 </script>
 
 <template>

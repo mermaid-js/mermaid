@@ -1,5 +1,3 @@
-@import 'font-awesome/css/font-awesome.min.css';
-
 .mdi::before {
   content: '';
   display: inline-block;

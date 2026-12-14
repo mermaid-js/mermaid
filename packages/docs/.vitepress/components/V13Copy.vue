@@ -1,38 +1,24 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
+import { useClipboard } from '@vueuse/core';
+import { computed } from 'vue';
+import IconMdiCheck from '~icons/mdi/check';
+import IconMdiContentCopy from '~icons/mdi/content-copy';
 
 const props = defineProps<{ text: string; label: string }>();
-const status = ref('');
-let timer: ReturnType<typeof setTimeout> | undefined;
-
-const copy = async () => {
-  try {
-    await navigator.clipboard.writeText(props.text);
-    status.value = 'Copied';
-  } catch {
-    status.value = 'Copy failed';
-  }
-  clearTimeout(timer);
-  timer = setTimeout(() => (status.value = ''), 1800);
-};
-
-onBeforeUnmount(() => clearTimeout(timer));
+const { copy: copyText, copied, isSupported } = useClipboard({ copiedDuring: 1800, legacy: true });
+const status = computed(() => (copied.value ? 'Copied' : !isSupported.value ? 'Copy unavailable' : ''));
 </script>
 
 <template>
-  <button type="button" class="copy" :disabled="!text" :aria-label="status || label" @click="copy">
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 18 18"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      aria-hidden="true"
-    >
-      <rect x="6" y="6" width="10" height="10" rx="2" />
-      <path d="M12 4V3a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v7a1 1 0 0 0 1 1h1" />
-    </svg>
+  <button
+    type="button"
+    class="copy"
+    :disabled="!text || !isSupported"
+    :aria-label="status || label"
+    @click="copyText(props.text)"
+  >
+    <IconMdiCheck v-if="copied" width="15" height="15" aria-hidden="true" />
+    <IconMdiContentCopy v-else width="15" height="15" aria-hidden="true" />
     <span aria-live="polite">{{ status || 'Copy' }}</span>
   </button>
 </template>

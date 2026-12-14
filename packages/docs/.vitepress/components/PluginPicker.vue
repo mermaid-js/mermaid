@@ -13,13 +13,15 @@ const highlighter = createHighlighterCoreSync({
 </script>
 
 <script setup lang="ts">
-import { computed, ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue';
+import { computed, ref, nextTick, onMounted, watch } from 'vue';
 import { useData } from 'vitepress';
-import { useResizeObserver } from '@vueuse/core';
+import { useClipboard, useScroll } from '@vueuse/core';
+import MiniSearch from 'minisearch';
 import { diagramData } from '@mermaid-js/examples';
 import DiagramThumbnail, { popularDiagrams } from '../theme/DiagramThumbnail.vue';
 import { data as measuredSizes } from '../bundleSizes.data.js';
-import { diagrams, features, layouts, type DiagramOption } from './setupOptions.js';
+import { data as diagrams } from '../diagramOptions.data.js';
+import { features, layouts, type DiagramOption } from './setupOptions.js';
 import { createSnippet, installCommand } from './setupSnippet.js';
 
 const props = withDefaults(defineProps<{ initialMode?: 'full' | 'base' | 'max' }>(), {
@@ -123,22 +125,26 @@ const extras: Record<string, string> = {
   packet: 'network',
   requirement: 'requirements',
 };
-const normalize = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '');
 const alphabetic = [...diagrams].sort((a, b) => titleOf(a).localeCompare(titleOf(b), 'en'));
 const favorites = Object.keys(popular).map((id) => diagrams.find((d) => d.id === id)!);
 const ordered = [...favorites, ...alphabetic.filter((d) => !popular[d.id])];
+const diagramSearch = new MiniSearch({
+  fields: ['title', 'label', 'id', 'pkg', 'exportName', 'keywords'],
+  searchOptions: { prefix: true, fuzzy: 0.15, combineWith: 'AND' },
+  tokenize: (text) => text.toLowerCase().split(/[\s/@&-]+/).filter(Boolean),
+});
+diagramSearch.addAll(
+  ordered.map((d) => ({
+    ...d,
+    title: titleOf(d),
+    keywords: extras[d.id] || '',
+  }))
+);
 const matches = computed(() => {
   const term = search.value.trim();
-  if (term)
-    return ordered.filter((d) => {
-      const haystack = normalize(
-        [d.label, d.id, d.pkg, d.exportName, titleOf(d), extras[d.id] || ''].join(' ')
-      );
-      return term
-        .split(/\s+/)
-        .every((t) => (normalize(t) ? haystack.includes(normalize(t)) : d.label.includes(t)));
-    });
-  return ordered;
+  if (!term) return ordered;
+  const matchedIds = new Set(diagramSearch.search(term).map((r) => String(r.id)));
+  return ordered.filter((d) => matchedIds.has(d.id));
 });
 const allPicked = computed(
   () => matches.value.length > 0 && matches.value.every((d) => chosen.value.includes(d.id))
@@ -247,22 +253,15 @@ const command = computed(() =>
       '</pre><script src="https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.min.js"><\/script>'
     : installCommand(pm.value, options.value)
 );
-const commandBox = ref<HTMLElement | null>(null),
-  moreLeft = ref(false),
-  moreRight = ref(false);
-function updateEdges() {
-  const el = commandBox.value;
-  if (!el) return;
-  moreLeft.value = el.scrollLeft > 1;
-  moreRight.value = el.scrollWidth - el.clientWidth - el.scrollLeft > 1;
-}
-
-useResizeObserver(commandBox, updateEdges);
+const commandBox = ref<HTMLElement | null>(null);
+const { arrivedState, measure: measureCommandScroll } = useScroll(commandBox);
+const moreLeft = computed(() => !arrivedState.left);
+const moreRight = computed(() => !arrivedState.right);
 watch(
   command,
   () => {
     if (commandBox.value) commandBox.value.scrollLeft = 0;
-    updateEdges();
+    measureCommandScroll();
   },
   { flush: 'post' }
 );
@@ -277,21 +276,27 @@ const source = computed(() => {
 });
 
 const code = computed(() => createSnippet(options.value, source.value));
-const tokens = computed(
-  () =>
-    highlighter.codeToTokens(code.value, {
+const highlightedCode = computed(() =>
+  highlighter
+    .codeToHtml(code.value, {
       lang: 'typescript',
       theme: isDark.value ? 'github-dark' : 'github-light',
-    }).tokens
+      structure: 'inline',
+    })
+    .replaceAll('<br>', '\n')
 );
 const diagram = ref<HTMLElement | null>(null);
 const drawing = ref(''),
   error = ref(''),
   plain = ref('');
-const copied = ref(0),
-  failure = ref(false);
-let timer: ReturnType<typeof setTimeout>;
-onBeforeUnmount(() => clearTimeout(timer));
+const copiedSlot = ref(0);
+const {
+  copy: copyToClipboard,
+  copied: isClipboardCopied,
+  isSupported: clipboardSupported,
+} = useClipboard({ legacy: true });
+const copied = computed(() => (isClipboardCopied.value ? copiedSlot.value : 0));
+const failure = ref(false);
 
 onMounted(() => {
   watch(
@@ -323,15 +328,13 @@ onMounted(() => {
   );
 });
 async function copy(s: string, id: number) {
-  try {
-    await navigator.clipboard.writeText(s);
-    copied.value = id;
-    failure.value = false;
-    clearTimeout(timer);
-    timer = setTimeout(() => (copied.value = 0), 1500);
-  } catch {
+  if (!clipboardSupported.value) {
     failure.value = true;
+    return;
   }
+  copiedSlot.value = id;
+  failure.value = false;
+  await copyToClipboard(s);
 }
 </script>
 <template>
@@ -359,7 +362,6 @@ async function copy(s: string, id: number) {
             ref="commandBox"
             class="command"
             :class="{ moreLeft, moreRight }"
-            @scroll="updateEdges"
             aria-live="polite"
             tabindex="0"
             role="region"
@@ -601,10 +603,7 @@ async function copy(s: string, id: number) {
                 >{{ copied === 2 ? 'Copied' : 'Copy code' }}
               </button>
             </div>
-            <pre
-              v-if="!cdn"
-              class="source"
-            ><template v-for="(line,i) in tokens" :key="i"><span v-for="(token,j) in line" :key="j" :style="{color:token.color}">{{token.content}}</span>{{ i < tokens.length-1 ? '\n':''}}</template></pre>
+            <pre v-if="!cdn" class="source" v-html="highlightedCode"></pre>
           </div>
         </section>
       </div>

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import matter from 'gray-matter';
 import { getPageDescription } from './pageMetadata.js';
 import { expandVirtualIncludes } from './virtualIncludes.js';
 
@@ -83,11 +84,9 @@ export const getLlmsSections = (sidebar: SidebarItem[]): LlmsSection[] => {
     .filter((section) => section.links.length > 0);
 };
 
-const frontmatterRe = /^---\n([\S\s]*?)\n---\n/;
-
 const getFrontmatterDescription = (source: string): string | undefined => {
-  const match = frontmatterRe.exec(source)?.[1]?.match(/^description:\s*(.+)$/m);
-  return match?.[1].trim().replace(/^(["'])(.*)\1$/, '$2') || undefined;
+  const { data } = matter(source);
+  return typeof data.description === 'string' ? data.description.trim() || undefined : undefined;
 };
 
 /**
@@ -96,7 +95,7 @@ const getFrontmatterDescription = (source: string): string | undefined => {
  * a line holding only `<ConfigReference />` becomes `embeds.ConfigReference`.
  */
 export const toLlmsMarkdown = (source: string, embeds: Record<string, string> = {}): string =>
-  expandVirtualIncludes(source.replace(frontmatterRe, ''))
+  expandVirtualIncludes(matter(source).content)
     .replace(/^(`{3,}|~{3,})mermaid-(?:example|collapsed)\b/gm, '$1mermaid')
     .replace(/^<([A-Z]\w*)\s*\/>$/gm, (tag, name: string) =>
       Object.hasOwn(embeds, name) ? embeds[name] : tag

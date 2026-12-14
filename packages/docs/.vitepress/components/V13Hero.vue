@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { watchDebounced } from '@vueuse/core';
 import { useData } from 'vitepress';
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
+import IconMdiCodeTags from '~icons/mdi/code-tags';
+import IconMdiLockOutline from '~icons/mdi/lock-outline';
+import IconMdiRestore from '~icons/mdi/restore';
 import type { Side, SiteData } from '../v13Demo.js';
 import V13Pane from './V13Pane.vue';
 import V13Source from './V13Source.vue';
@@ -99,8 +103,6 @@ const failed = ref<Record<Side, boolean>>({ v12: false, v13: false });
 const panes = ref<Partial<Record<Side, InstanceType<typeof V13Pane>>>>({});
 const stacked = ref(false);
 
-let debounce: ReturnType<typeof setTimeout> | undefined;
-
 const render = () => {
   for (const side of SIDES) {
     // A failed render shows its error, unedited, inside the pane.
@@ -115,17 +117,12 @@ const render = () => {
   }
 };
 
-watch(source, () => {
-  clearTimeout(debounce);
-  debounce = setTimeout(render, 300);
-});
+watchDebounced(source, render, { debounce: 300 });
 
 // The docs theme flips its CSS variables on the same tick; read them after it has.
 watch(isDark, () => requestAnimationFrame(render));
 
 onMounted(render);
-
-onBeforeUnmount(() => clearTimeout(debounce));
 </script>
 
 <template>
@@ -154,9 +151,7 @@ onBeforeUnmount(() => clearTimeout(debounce));
       <div class="editor">
         <div class="compare-label">
           <label for="v13-hero-source">
-            <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="m6 6-4 4 4 4m8-8 4 4-4 4M12 3 8 17" />
-            </svg>
+            <IconMdiCodeTags width="16" height="16" aria-hidden="true" />
             Source
           </label>
           <button
@@ -164,9 +159,7 @@ onBeforeUnmount(() => clearTimeout(debounce));
             :disabled="source === selected.source"
             @click="source = selected.source"
           >
-            <svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M3 3v5h5M3 8a7 7 0 1 1 .5 5" />
-            </svg>
+            <IconMdiRestore width="14" height="14" aria-hidden="true" />
             Reset
           </button>
         </div>
@@ -189,10 +182,7 @@ onBeforeUnmount(() => clearTimeout(debounce));
 
     <div class="v13-hero-foot">
       <p class="v13-note">
-        <svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
-          <rect x="4" y="8" width="12" height="10" rx="2" />
-          <path d="M6 8V6a4 4 0 0 1 8 0v2M10 12v2" />
-        </svg>
+        <IconMdiLockOutline width="14" height="14" aria-hidden="true" />
         Your code stays in your browser.
       </p>
       <button type="button" class="v13-stack" :aria-pressed="stacked" @click="stacked = !stacked">
@@ -291,14 +281,6 @@ onBeforeUnmount(() => clearTimeout(debounce));
   color: #ff83af;
 }
 
-.v13-hero svg {
-  stroke: currentColor;
-  stroke-width: 1.65;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  fill: none;
-}
-
 .editor :deep(.v13-source-field) {
   flex: 1;
 }
@@ -307,14 +289,11 @@ onBeforeUnmount(() => clearTimeout(debounce));
   border-radius: 0;
   border: 0;
   background-color: transparent;
+  color: #f1eff9;
 }
 
 .editor :deep(.v13-source-box:focus-within) {
   outline-offset: -2px;
-}
-.editor :deep(.v13-source-area) {
-  color: #f1eff9;
-  resize: none;
 }
 
 .v13-hero-foot {

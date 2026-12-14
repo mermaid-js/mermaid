@@ -42,11 +42,12 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { useIntersectionObserver } from '@vueuse/core';
+import { useData } from 'vitepress';
+import { nextTick, onMounted, ref, watch } from 'vue';
 import MermaidCodeEditor, { preloadCodeMirror } from '../components/MermaidCodeEditor.vue';
 import { render } from './mermaid';
 import { buildExampleConfig } from './exampleConfig';
-import { watchColorScheme } from './colorScheme';
 import { highlightMermaidHtml, highlightMermaidSync } from './mermaidHighlight';
 import '@fontsource/open-sans/400.css';
 import '@fontsource/open-sans/400-italic.css';
@@ -71,6 +72,7 @@ const props = defineProps({
   },
 });
 
+const { isDark } = useData();
 const svg = ref('');
 const initialCode = decodeURIComponent(props.graph).replace(/\n$/, '');
 const code = ref(initialCode);
@@ -80,9 +82,6 @@ const editorReady = ref(false);
 const clickCoords = ref(null);
 const ctrlSymbol = ref('Ctrl');
 const diagram = ref(null);
-
-let stopWatching = null;
-let observer = null;
 
 const warmEditor = () => {
   void preloadCodeMirror();
@@ -101,37 +100,32 @@ const handleStaticClick = (event) => {
   isEditing.value = true;
 };
 
-onMounted(async () => {
+watch(isDark, () => {
+  if (svg.value) {
+    void renderChart();
+  }
+});
+
+const { stop: stopObserver } = useIntersectionObserver(
+  diagram,
+  (entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) {
+      stopObserver();
+      void renderFirstTime();
+      if (props.showCode) {
+        void highlightMermaidHtml(code.value).then((html) => {
+          highlightedHtml.value = html;
+        });
+      }
+    }
+  },
+  { rootMargin: '1000px 0px' }
+);
+
+onMounted(() => {
   if (navigator.platform.includes('Mac')) {
     ctrlSymbol.value = '⌘';
   }
-  stopWatching = watchColorScheme(() => {
-    if (svg.value) {
-      void renderChart();
-    }
-  });
-
-  observer = new IntersectionObserver(
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        observer?.disconnect();
-        observer = null;
-        void renderFirstTime();
-        if (props.showCode) {
-          void highlightMermaidHtml(code.value).then((html) => {
-            highlightedHtml.value = html;
-          });
-        }
-      }
-    },
-    { rootMargin: '1000px 0px' }
-  );
-  observer.observe(diagram.value);
-});
-
-onUnmounted(() => {
-  stopWatching?.();
-  observer?.disconnect();
 });
 
 const renderFirstTime = async () => {
@@ -161,8 +155,7 @@ const renderFirstTime = async () => {
 };
 
 const renderChart = async () => {
-  const hasDarkClass = document.documentElement.classList.contains('dark');
-  const mermaidConfig = buildExampleConfig(code.value, hasDarkClass);
+  const mermaidConfig = buildExampleConfig(code.value, isDark.value);
   const result = await render(props.id, code.value, mermaidConfig);
   const salt = Math.random().toString(36).substring(7);
   svg.value = `${result.svg} <span style="display: none">${salt}</span>`;

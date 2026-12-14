@@ -52,12 +52,10 @@ export default defineConfig({
     /^https?:\/\/localhost/,
   ],
   transformPageData: (pageData, { siteConfig }) => {
-    addPageMetadata(
-      pageData,
-      readFileSync(join(siteConfig.srcDir, pageData.relativePath), 'utf8'),
-      siteConfig.site.description,
-      siteUrl
-    );
+    const rawMarkdown = pageData.description
+      ? ''
+      : readFileSync(join(siteConfig.srcDir, pageData.relativePath), 'utf8');
+    addPageMetadata(pageData, rawMarkdown, siteConfig.site.description, siteUrl);
     applyHomePageHeroCopy(pageData, getDocsHostname());
     addNoindex(pageData);
   },

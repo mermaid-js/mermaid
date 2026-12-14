@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useClipboard, watchDebounced } from '@vueuse/core';
 import { useData } from 'vitepress';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import IconMdiCheck from '~icons/mdi/check';
+import IconMdiContentCopy from '~icons/mdi/content-copy';
 import { BRAND_LOGOS } from '../brandLogos.js';
 import { highlightMermaidLive } from '../liveCodeHighlight.js';
 import { withSiteBase } from '../theme/siteBase.js';
@@ -15,16 +18,7 @@ const { isDark, frontmatter } = useData();
 // ---------------------------------------------------------------------------
 const isMermaidAiHero = computed(() => frontmatter.value?.hero?.text === 'Starts Here');
 
-const copiedNpm = ref(false);
-async function copyNpm(cmd = 'npm install mermaid') {
-  try {
-    await navigator.clipboard.writeText(cmd);
-    copiedNpm.value = true;
-    setTimeout(() => (copiedNpm.value = false), 1500);
-  } catch {
-    // Clipboard unavailable
-  }
-}
+const { copy: copyNpm, copied: copiedNpm } = useClipboard({ legacy: true });
 
 // ---------------------------------------------------------------------------
 // 1. Live Split Playground
@@ -336,21 +330,11 @@ const CLI_TABS: CliTab[] = [
 
 const activeCliTabId = ref<CliTab['id']>('unicode');
 const cliOutput = ref('');
-const copiedCli = ref(false);
-
 const activeCliTab = computed(
   () => CLI_TABS.find((t) => t.id === activeCliTabId.value) ?? CLI_TABS[0]!
 );
-
-async function copyCli() {
-  try {
-    await navigator.clipboard.writeText(activeCliTab.value.command);
-    copiedCli.value = true;
-    setTimeout(() => (copiedCli.value = false), 1500);
-  } catch {
-    // Clipboard unavailable
-  }
-}
+const { copy: copyCliText, copied: copiedCli } = useClipboard({ legacy: true });
+const copyCli = () => copyCliText(activeCliTab.value.command);
 
 // ---------------------------------------------------------------------------
 // Runtime Wiring (Client-side only, SSR-safe)
@@ -359,7 +343,6 @@ let runPlayground: (() => Promise<void>) | undefined;
 let runTerminal: (() => Promise<void>) | undefined;
 let updateFoldMount: ((code: string) => Promise<void>) | undefined;
 let renderNestedCard: (() => Promise<void>) | undefined;
-let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
 onMounted(async () => {
   const [{ createMermaid }, { interactions }, { createLanguageService, LineIndex }] =
@@ -493,12 +476,13 @@ onMounted(async () => {
   await runTerminal();
 });
 
-watch([playgroundSource, outputFormat], () => {
-  clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => {
+watchDebounced(
+  [playgroundSource, outputFormat],
+  () => {
     void runPlayground?.();
-  }, 110);
-});
+  },
+  { debounce: 110 }
+);
 
 watch(foldFormat, (fmt) => {
   void updateFoldMount?.(FOLD_SOURCES[fmt]);
@@ -511,10 +495,6 @@ watch(activeCliTabId, () => {
 watch(isDark, () => {
   void updateFoldMount?.(foldLiveSource.value || FOLD_SOURCES[foldFormat.value]);
   void renderNestedCard?.();
-});
-
-onBeforeUnmount(() => {
-  clearTimeout(debounceTimer);
 });
 </script>
 
@@ -557,29 +537,8 @@ onBeforeUnmount(() => {
             >
               <span class="hs-h-cmd-ps1">$</span>
               <code>npm install mermaid</code>
-              <svg
-                v-if="!copiedNpm"
-                class="hs-h-cmd-ico"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                aria-hidden="true"
-              >
-                <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-                <path d="M3.5 10.5H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5" />
-              </svg>
-              <svg
-                v-else
-                class="hs-h-cmd-ico is-copied"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                aria-hidden="true"
-              >
-                <path d="M3 8.5l3.2 3.2L13 4.8" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+              <IconMdiContentCopy v-if="!copiedNpm" class="hs-h-cmd-ico" aria-hidden="true" />
+              <IconMdiCheck v-else class="hs-h-cmd-ico is-copied" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -699,7 +658,9 @@ onBeforeUnmount(() => {
           class="hs-v2-cell"
         >
           <span class="hs-v2-well">
-            <span class="hs-v2-icon"><component :is="brand.icon" aria-hidden="true" /></span>
+            <span class="hs-v2-icon" :style="brand.color ? { color: brand.color } : undefined"
+              ><component :is="brand.icon" aria-hidden="true"
+            /></span>
           </span>
           <span class="hs-v2-meta">
             <span class="hs-v2-name">{{ brand.name }}</span>
