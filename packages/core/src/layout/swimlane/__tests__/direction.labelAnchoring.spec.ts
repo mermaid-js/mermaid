@@ -329,7 +329,7 @@ describe('anchorLabelsToPolyline: arrowhead room at the route ends', () => {
       steps: route([150, 130], [45, 130], [45, 100], [20, 100]),
       expected: inLane(97.5, 130),
     },
-  ])('moves a label off the horizontal arrowhead room at the $name', (c) => {
+  ])('takes the far leg when the leg beside a horizontal end is too short, at the $name', (c) => {
     // The middle leg is too short to hold the label clear of its bends, and its midpoint and quarter
     // point both touch the arrowhead box: the label takes the far leg.
     expect(anchoredOn(c.steps, BOX)).toEqual(c.expected);
@@ -351,7 +351,7 @@ describe('anchorLabelsToPolyline: arrowhead room at the route ends', () => {
       steps: route([130, 150], [130, 45], [100, 45], [100, 20]),
       expected: inLane(130, 97.5),
     },
-  ])('moves a label off the vertical arrowhead room at the $name', (c) => {
+  ])('takes the far leg when the leg beside a vertical end is too short, at the $name', (c) => {
     expect(anchoredOn(c.steps, BOX_TALL)).toEqual(c.expected);
   });
 
@@ -368,8 +368,21 @@ describe('anchorLabelsToPolyline: arrowhead room at the route ends', () => {
       size: BOX_TALL,
       expected: inLane(120, 97.5),
     },
-  ])('keeps clear of the whole arrowhead box, not a line through it: $name', (c) => {
+  ])('keeps off the bends beside an end leg: $name', (c) => {
     expect(anchoredOn(c.steps, c.size)).toEqual(c.expected);
+  });
+
+  // A leg beside an end already keeps its label further from the tip than the arrowhead reaches,
+  // so these routes come back past their start.
+  it('moves a label off the arrowhead room where a later horizontal leg passes it', () => {
+    const back = route([200, 100], [260, 100], [260, 115], [150, 115]);
+    expect(anchoredOn(back, BOX)).toEqual(inLane(232.5, 115));
+  });
+
+  it('moves a label off the arrowhead room where a later vertical leg passes it', () => {
+    const back = route([200, 40], [200, 100], [215, 100], [215, -10]);
+    expect(anchoredOn(back, BOX_TALL).x).toBe(215);
+    expect(anchoredOn(back, BOX_TALL).y).not.toBeCloseTo(45, 6);
   });
 
   describe('a slanted end leg: the box around its tip and inner point is arrowhead room', () => {
@@ -863,5 +876,19 @@ describe('anchorLabelsToPolyline: clear of the bends', () => {
     expect(label.y).toBe(100);
     expect(label.x).toBeGreaterThanOrEqual(52);
     expect(label.x).toBeLessThanOrEqual(62.94);
+  });
+});
+
+describe('anchorLabelsToPolyline: the last fallbacks and nearly straight runs', () => {
+  it('finds a place off the middle of a leg when only that place clears the bend and the marker', () => {
+    const label = anchoredOn(route([20, 100], [78, 100], [78, 120]));
+    expect(label.y).toBe(100);
+    expect(label.x).toBeGreaterThanOrEqual(50);
+    expect(label.x).toBeLessThanOrEqual(78 - CORNER_REACH - WIDE.width / 2 + 0.001);
+  });
+
+  it('reads a leg with a hair of jitter as one straight leg', () => {
+    const jittered = route([10, 50], [30, 50], [30, 100], [80, 100.0002], [130, 100], [130, 120]);
+    expect(anchoredOn(jittered).y).toBeCloseTo(100, 2);
   });
 });
