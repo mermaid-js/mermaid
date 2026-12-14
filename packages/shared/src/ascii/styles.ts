@@ -108,13 +108,13 @@ export function markRuns(
   y: number,
   runs: readonly Run[],
   room = Infinity,
-  base = 0
+  { base = 0, style }: { base?: number; style?: CheckedStyle | undefined } = {}
 ): void {
   let used = 0;
   const widths = runCellWidths(runs);
   for (const [i, run] of runs.entries()) {
     const width = Math.min(room - used, widths[i]!);
-    if (width > 0) mark(x + used, y, width, ownerFor('label', undefined, base | run.style));
+    if (width > 0) mark(x + used, y, width, ownerFor('label', style, base | run.style));
     used += width;
     if (used >= room) break;
   }

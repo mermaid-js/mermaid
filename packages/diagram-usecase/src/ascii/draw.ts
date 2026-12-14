@@ -204,7 +204,16 @@ function drawActor(canvas: Canvas, glyphs: GlyphSet, v: ActorView, r: CellRect):
   const at = offsetIn(r, v);
   // Rounded as the engine rounds a lone end on the box's middle.
   const figure = r.x + Math.round((r.width - FIGURE[0].length) / 2);
-  FIGURE.forEach((row, i) => drawText(canvas, figure, at.y + v.glyphTop + i, row));
+  const owners = canvas.ownership;
+  const stroke = owners?.owner;
+  const interior = owners && ownerFor('fill', v.style);
+  FIGURE.forEach((row, i) => {
+    for (let col = 0; col < row.length; col++) {
+      const glyph = row[col]!;
+      if (owners && stroke && interior) owners.owner = glyph === ' ' ? interior : stroke;
+      canvas.set(figure + col, at.y + v.glyphTop + i, glyph);
+    }
+  });
   if (v.stereotype)
     writeLabel(
       canvas,

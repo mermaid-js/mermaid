@@ -22,14 +22,14 @@ import type { C4Model } from './model.ts';
 import { isC4Beta, type C4BetaModel } from './beta/model.ts';
 import { textStyles } from './ascii/styles.ts';
 import { drawC4, ROUTE_BUDGET } from './ascii/draw.ts';
-import { asciiWarnings, asciiWarningsBeta } from './ascii/warnings.ts';
+import { asciiWarnings, asciiWarningsBeta, droppedDecoration } from './ascii/warnings.ts';
 import { glyphSetOf } from '@mermaid-js/shared/ascii';
 
 export type { AsciiDroppedFeature, AsciiDroppedWarning, AsciiWarning } from './ascii/warnings.ts';
 
 /** What the hook reads of core's `TextRenderContext`. */
 export type C4AsciiContext = Pick<TextRenderContext, 'config' | 'warn'> &
-  Partial<Pick<TextRenderContext, 'limits' | 'styleCells'>>;
+  Partial<Pick<TextRenderContext, 'limits' | 'styleCells' | 'ast'>>;
 
 /**
  * The C4 `ascii` hook (DESIGN §12.1): the diagram as text, `\n` line ends, no trailing spaces,
@@ -44,6 +44,8 @@ export function ascii(model: C4Model | C4BetaModel, layout: C4Layout, ctx: C4Asc
     ? asciiWarningsBeta(model, layout, Boolean(ctx.styleCells))
     : asciiWarnings(model, layout, Boolean(ctx.styleCells));
   for (const w of warnings) ctx.warn(w);
+  const decoration = ctx.styleCells && droppedDecoration(layout, ctx.ast);
+  if (decoration) ctx.warn(decoration);
   // R-SEC-5, D542: capped by the integrator's limit, as the SVG layout's budget is.
   const budget = Math.min(ROUTE_BUDGET, ctx.limits?.maxLayoutWork ?? Infinity);
   return drawC4(layout, glyphs, budget, ctx.styleCells, ctx.styleCells && textStyles(model)).text;

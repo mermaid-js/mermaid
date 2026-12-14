@@ -1,4 +1,5 @@
-import { boxOwnership, ownerFor } from '@mermaid-js/shared/ascii/styles';
+import { cut, fit, wrapped, markRelation, writePlaced, type Written } from './text.ts';
+import { boxOwnership, flatRuns, ownerFor, type Run } from '@mermaid-js/shared/ascii/styles';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import type { TextRenderContext } from '@mermaid-js/core';
 // Draws a C4 layout laid out on the cell profile (`C4Layout.cell`, #545, D459) onto the text
@@ -30,7 +31,6 @@ import {
   drawFrame,
   drawText,
   glyphFor,
-  graphemes,
   opposite,
   sideOf,
   type BoxOptions,
@@ -85,40 +85,6 @@ const FORMS: Readonly<Record<C4ShapeId, BoxOptions>> = {
 const linesOf = (label: PlacedLabel | undefined): string[] =>
   label ? label.text.lines.map((runs) => runs.map((r) => r.text).join('')) : [];
 
-/**
- * `text` in at most `width` cells: cut with `ellipsis` when it is wider, or when `force` (the
- * last of the lines that fit, more following).
- */
-function cut(text: string, width: number, ellipsis: string, force = false): string {
-  if (width <= 0) return '';
-  if (!force && cellWidth(text) <= width) return text;
-  const ellipsisWidth = cellWidth(ellipsis);
-  const room = ellipsisWidth <= width ? width - ellipsisWidth : width;
-  let out = '';
-  let w = 0;
-  for (const g of graphemes(text)) {
-    if (w + g.width > room) break;
-    out += g.text;
-    w += g.width;
-  }
-  return ellipsisWidth <= width ? out.trimEnd() + ellipsis : out;
-}
-
-/** `lines` cut to `rows`, the last one shown with `ellipsis` when some are left out. */
-function fit(lines: readonly string[], rows: number, width: number, ellipsis: string): string[] {
-  if (lines.length <= rows) return [...lines];
-  const kept = lines.slice(0, Math.max(0, rows));
-  if (kept.length > 0) kept[kept.length - 1] = cut(kept[kept.length - 1]!, width, ellipsis, true);
-  return kept;
-}
-
-/** A text written from a cell, one row. */
-interface Written {
-  readonly x: number;
-  readonly y: number;
-  readonly text: string;
-}
-
 /** A relation on the grid: its cells from start to end, and the way each end goes into its shape. */
 interface Line {
   readonly rel: C4RelationLayout;
@@ -144,10 +110,21 @@ interface Pen {
 }
 
 /** `lines` centred across `r` from row `top`, each cut to the room inside its border. */
-function centred(pen: Pen, r: CellRect, lines: readonly string[], top: number): Written[] {
+function centred(
+  pen: Pen,
+  r: CellRect,
+  lines: readonly string[],
+  top: number,
+  runs: readonly (readonly Run[])[]
+): Written[] {
   return lines.map((line, k) => {
     const text = cut(line, r.width - 4, pen.ellipsis);
-    return { x: r.x + Math.floor((r.width - cellWidth(text)) / 2), y: top + k, text };
+    return {
+      x: r.x + Math.floor((r.width - cellWidth(text)) / 2),
+      y: top + k,
+      text,
+      runs: runs[k],
+    };
   });
 }
 
@@ -162,11 +139,25 @@ function headerText(pen: Pen, b: C4BoundaryLayout): Written[] {
   if (label !== '' && r.width >= 5) {
     const text = cut(label, r.width - 4, pen.ellipsis);
     const w = cellWidth(text) + 2;
-    out.push({ x: r.x + 1 + Math.floor((r.width - 2 - w) / 2), y: r.y, text: ` ${text} ` });
+    out.push({
+      x: r.x + 1 + Math.floor((r.width - 2 - w) / 2),
+      y: r.y,
+      text: ` ${text} `,
+      inset: 1,
+      runs: pen.canvas.ownership && b.label && flatRuns(b.label.text.lines, false),
+    });
   }
   const last = Math.min(pen.grid.row(b.box.y + b.head), r.y + r.height - 2);
   const rest = [...linesOf(b.type), ...linesOf(b.descr)];
-  out.push(...centred(pen, r, fit(rest, last - r.y, r.width - 4, pen.ellipsis), r.y + 1));
+  out.push(
+    ...centred(
+      pen,
+      r,
+      fit(rest, last - r.y, r.width - 4, pen.ellipsis),
+      r.y + 1,
+      [b.type, b.descr].flatMap((p) => p?.text.lines ?? [])
+    )
+  );
   return out;
 }
 
@@ -183,7 +174,13 @@ function elementText(pen: Pen, e: C4ElementLayout): Written[] {
     r.y + 1,
     r.y + r.height - 1 - lines.length
   );
-  return centred(pen, r, lines, top);
+  return centred(
+    pen,
+    r,
+    lines,
+    top,
+    parts.flatMap((p) => p.text.lines)
+  );
 }
 
 /** The title's lines, centred where the layout centres it. */
@@ -195,6 +192,7 @@ function titleText(pen: Pen, title: PlacedLabel | undefined): Written[] {
     x: Math.max(0, centre - Math.floor(cellWidth(text) / 2)),
     y: row + k,
     text,
+    runs: title.text.lines[k],
   }));
 }
 
@@ -337,23 +335,6 @@ function blocksAt(c: Cell, w: number, h: number, gap: number): Cell[] {
 }
 
 /** `lines` wrapped at `width` cells at word breaks; a word wider is cut with `ellipsis`. */
-function wrapped(lines: readonly string[], width: number, ellipsis: string): string[] {
-  const out: string[] = [];
-  for (const line of lines) {
-    let row = '';
-    for (const word of line.split(/\s+/).filter((w) => w !== '')) {
-      const next = row === '' ? word : `${row} ${word}`;
-      if (cellWidth(next) <= width) row = next;
-      else {
-        if (row !== '') out.push(row);
-        row = cut(word, width, ellipsis);
-      }
-    }
-    out.push(row);
-  }
-  return out;
-}
-
 /** A label's widths to try: its own, then narrower, each about a sixth less, down to `least`. */
 function labelWidths(natural: number, least: number): number[] {
   const out = [natural];
@@ -435,7 +416,7 @@ function placeLabel(
   line: Line,
   others: CellSet,
   text: readonly string[]
-): { at: Cell; lines: string[]; crowded: boolean } {
+): { at: Cell; lines: string[]; crowded: boolean; wrappedAt?: number | undefined } {
   const { cells } = line;
   const own = straightCells(cells);
   const mid = Math.floor((cells.length - 1) / 2);
@@ -482,7 +463,13 @@ function placeLabel(
           pen.budget.charge(w * h);
           return clear(p, tier);
         });
-        if (at) return { at, lines, crowded: tier === 2 };
+        if (at)
+          return {
+            at,
+            lines,
+            crowded: tier === 2,
+            wrappedAt: pen.wrap && width !== natural ? width : undefined,
+          };
       }
     }
   const m = cells[mid]!;
@@ -494,10 +481,15 @@ function placeLabel(
 }
 
 /** A relation's label and `[techn]`, a space either side, where `placeLabel` puts it. */
-function relationLabel(pen: Pen, line: Line, lineCells: CellSet): PlacedText | undefined {
+function relationLabel(
+  pen: Pen,
+  line: Line,
+  lineCells: CellSet,
+  style?: CheckedStyle
+): PlacedText | undefined {
   const text = [...linesOf(line.rel.label), ...linesOf(line.rel.techn)];
   if (text.length === 0) return undefined;
-  const { at, lines, crowded } = placeLabel(pen, line, lineCells, text);
+  const { at, lines, crowded, wrappedAt } = placeLabel(pen, line, lineCells, text);
   const width = Math.max(...lines.map(cellWidth)) + 2;
   const height = lines.length;
   const { canvas, labelBlocks } = pen;
@@ -509,6 +501,10 @@ function relationLabel(pen: Pen, line: Line, lineCells: CellSet): PlacedText | u
   lines.forEach((t, k) =>
     drawText(canvas, at.x + 1 + Math.floor((width - 2 - cellWidth(t)) / 2), at.y + k, t)
   );
+  if (canvas.ownership) {
+    const source = [line.rel.label, line.rel.techn].flatMap((p) => p?.text.lines ?? []);
+    markRelation(pen, source, text, { lines, at, width, wrappedAt }, style);
+  }
   return { ast: line.rel.ast, x: at.x, y: at.y, width, height, ...(crowded ? { crowded } : {}) };
 }
 
@@ -680,7 +676,7 @@ export function drawC4(
   }
   const write = (labels: readonly Written[], ast: string) => {
     setOwner('label', ast);
-    for (const t of labels) drawText(canvas, t.x, t.y, t.text);
+    writePlaced(pen, labels, styles?.get(ast));
   };
   for (const b of layout.boundaries) write(headerText(pen, b), b.ast);
   write(titleText(pen, layout.title), '');
@@ -688,7 +684,7 @@ export function drawC4(
 
   const labels = lines.flatMap((line) => {
     setOwner('label', line.rel.ast);
-    return relationLabel(pen, line, lineCells) ?? [];
+    return relationLabel(pen, line, lineCells, styles?.get(line.rel.ast)) ?? [];
   });
   const { text, left, top } = trimmed(canvas);
   canvas.ownership?.finish(left, top, []);
