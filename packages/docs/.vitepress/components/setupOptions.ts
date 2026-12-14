@@ -346,7 +346,7 @@ export const diagrams: DiagramOption[] = [
 export type Feature = (typeof features)[number];
 
 export const layouts = [
-  { id: 'elk', name: 'ELK', icon: 'vector-arrange-above' },
-  { id: 'grid', name: 'Grid', icon: 'view-grid-outline' },
-  { id: 'tidy-tree', name: 'Tidy tree', icon: 'file-tree-outline' },
+  { id: 'elk', name: 'ELK', icon: 'mdi-vector-arrange-above' },
+  { id: 'grid', name: 'Grid', icon: 'mdi-view-grid-outline' },
+  { id: 'tidy-tree', name: 'Tidy tree', icon: 'mdi-file-tree-outline' },
 ];

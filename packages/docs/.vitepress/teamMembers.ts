@@ -14,7 +14,7 @@ export const teamMembers: TeamMember[] = [
     lastActive: '2026-12-11',
     name: 'Knut Sveidqvist',
     sponsor: 'https://github.com/sponsors/knsv',
-    links: [{ label: 'Twitter', icon: 'twitter', url: 'https://twitter.com/knutsveidqvist' }],
+    links: [{ label: 'Twitter', icon: 'mdi-twitter', url: 'https://twitter.com/knutsveidqvist' }],
   },
   {
     github: 'sidharthv96',
@@ -22,10 +22,10 @@ export const teamMembers: TeamMember[] = [
     name: 'Sidharth Vinod',
     sponsor: 'https://github.com/sponsors/sidharthv96',
     links: [
-      { label: 'Mastodon', icon: 'mastodon', url: 'https://techhub.social/@sidv' },
-      { label: 'Twitter', icon: 'twitter', url: 'https://twitter.com/sidv42' },
-      { label: 'Website', icon: 'web', url: 'https://sidharth.dev' },
-      { label: 'LinkedIn', icon: 'linkedin', url: 'https://www.linkedin.com/in/sidharth-vinod' },
+      { label: 'Mastodon', icon: 'mdi-mastodon', url: 'https://techhub.social/@sidv' },
+      { label: 'Twitter', icon: 'mdi-twitter', url: 'https://twitter.com/sidv42' },
+      { label: 'Website', icon: 'mdi-web', url: 'https://sidharth.dev' },
+      { label: 'LinkedIn', icon: 'mdi-linkedin', url: 'https://www.linkedin.com/in/sidharth-vinod' },
     ],
   },
   {
@@ -33,8 +33,8 @@ export const teamMembers: TeamMember[] = [
     lastActive: '2026-11-16',
     name: 'Alois Klink',
     links: [
-      { label: 'Website', icon: 'web', url: 'https://aloisklink.com' },
-      { label: 'LinkedIn', icon: 'linkedin', url: 'https://www.linkedin.com/in/aloisklink' },
+      { label: 'Website', icon: 'mdi-web', url: 'https://aloisklink.com' },
+      { label: 'LinkedIn', icon: 'mdi-linkedin', url: 'https://www.linkedin.com/in/aloisklink' },
     ],
   },
   { github: 'ashishjain0512', lastActive: '2026-12-11', name: 'Ashish Jain' },
@@ -51,7 +51,7 @@ export const teamMembers: TeamMember[] = [
     lastActive: '2024-08-25',
     name: 'Matthieu Morel',
     links: [
-      { label: 'LinkedIn', icon: 'linkedin', url: 'https://www.linkedin.com/in/matthieumorel35' },
+      { label: 'LinkedIn', icon: 'mdi-linkedin', url: 'https://www.linkedin.com/in/matthieumorel35' },
     ],
   },
   { github: 'Yash-Singh1', lastActive: '2024-07-17', name: 'Yash Singh' },
@@ -59,7 +59,7 @@ export const teamMembers: TeamMember[] = [
     github: 'GDFaber',
     lastActive: '2021-03-26',
     name: 'Marc Faber',
-    links: [{ label: 'LinkedIn', icon: 'linkedin', url: 'https://www.linkedin.com/in/marc-faber' }],
+    links: [{ label: 'LinkedIn', icon: 'mdi-linkedin', url: 'https://www.linkedin.com/in/marc-faber' }],
   },
   { github: 'MindaugasLaganeckas', lastActive: '2022-05-17', name: 'Mindaugas Laganeckas' },
   { github: 'Yokozuna59', lastActive: '2024-02-29', name: 'Reda Al Sulais' },

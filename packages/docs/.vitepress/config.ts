@@ -168,13 +168,13 @@ function nav() {
 }
 
 function section(icon: string, title: string) {
-  return `<span aria-hidden="true" class="mdi mdi-${icon}"></span>${title}`;
+  return `<span aria-hidden="true" class="mdi ${icon}"></span>${title}`;
 }
 
 function sidebarAll() {
   return [
     {
-      text: section('book-open-page-variant-outline', 'Getting started'),
+      text: section('mdi-book-open-page-variant-outline', 'Getting started'),
       collapsed: true,
       items: [
         { text: 'Quickstart', link: '/intro/' },
@@ -251,7 +251,7 @@ function sidebarSyntax() {
 function sidebarAgentflow() {
   return [
     {
-      text: section('robot-outline', 'Agentflow'),
+      text: section('mdi-robot-outline', 'Agentflow'),
       collapsed: true,
       items: [
         { text: 'Overview', link: '/agentflow/' },
@@ -302,7 +302,7 @@ function syntaxItem(text: string, page: string) {
 function sidebarConfig() {
   return [
     {
-      text: section('code-tags', 'Install & API'),
+      text: section('mdi-code-tags', 'Install & API'),
       collapsed: true,
       items: [
         { text: 'Install & API', link: '/config/usage' },
@@ -311,7 +311,7 @@ function sidebarConfig() {
       ],
     },
     {
-      text: section('tune-variant', 'Customization'),
+      text: section('mdi-tune-variant', 'Customization'),
       collapsed: true,
       items: [
         { text: 'Plugins & Layouts', link: '/config/plugins' },
@@ -329,7 +329,7 @@ function sidebarConfig() {
 function sidebarEcosystem() {
   return [
     {
-      text: section('puzzle-outline', 'Integrations'),
+      text: section('mdi-puzzle-outline', 'Integrations'),
       collapsed: true,
       items: [
         { text: 'Editor Tooling', link: '/config/editors' },
@@ -343,7 +343,7 @@ function sidebarEcosystem() {
 function sidebarContributing() {
   return [
     {
-      text: section('account-group-outline', 'Contributing'),
+      text: section('mdi-account-group-outline', 'Contributing'),
       collapsed: true,
       items: [
         { text: 'Contributing Guide', link: '/community/contributing' },
@@ -364,7 +364,7 @@ function sidebarContributing() {
 function sidebarNews() {
   return [
     {
-      text: section('tag-outline', 'Releases'),
+      text: section('mdi-tag-outline', 'Releases'),
       collapsed: true,
       items: [
         { text: 'v12 vs v13', link: '/v13/' },
