@@ -1,4 +1,5 @@
 import type { CellRect } from '@mermaid-js/core/ascii';
+import { cellRect } from '@mermaid-js/shared/ascii';
 import { placeOnGrid } from '@mermaid-js/core/layout/compass/grid';
 import type { LayoutModel, LayoutModelGroup, LayoutModelNode } from '@mermaid-js/core/layout';
 import type { ArchitectureLayout } from '../layout/layout.ts';
@@ -75,6 +76,14 @@ export interface Scene {
   readonly boxes: Map<string, CellRect>;
   readonly ends: Ends[];
   readonly counts: Map<string, number>;
+}
+
+/** Draw from the actual cell layout, including changes made by postLayout extensions. */
+export function sceneOf(model: ArchitectureModel, layout: ArchitectureLayout): Scene {
+  const boxes = new Map<string, CellRect>();
+  for (const [id, box] of layout.nodes) boxes.set(id, cellRect(box));
+  for (const [id, box] of layout.groups) boxes.set(id, cellRect(box));
+  return { placement: layout, boxes, ...endsOf(model, layout) };
 }
 
 /** Reserve band space around each cell for its enclosing frames and their titles. */
