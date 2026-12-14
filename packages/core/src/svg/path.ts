@@ -2,7 +2,7 @@
  * Path data built from numbers, so a `d` attribute never carries free text.
  */
 import { num, unroundedNum } from './escape.ts';
-import type { PathData, Transform } from './types.ts';
+import type { NumberPrecision, PathData, Transform } from './types.ts';
 
 // cspell:disable-next-line
 const PATH_CHARACTERS = /^[MLHVCSQTAZmlhvcsqtaz\d\s,.eE+-]*$/;
@@ -154,8 +154,9 @@ export function rotate(angle: number, cx?: number, cy?: number): Transform {
   );
 }
 
-export function scale(sx: number, sy: number = sx): Transform {
-  return built(`scale(${num(sx)},${num(sy)})` as Transform);
+export function scale(sx: number, sy: number = sx, precision?: NumberPrecision): Transform {
+  const format = precision === 'full' ? unroundedNum : num;
+  return built(`scale(${format(sx)},${format(sy)})` as Transform);
 }
 
 /** Several transforms applied in order, as one attribute value. */

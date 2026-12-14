@@ -738,7 +738,10 @@ class RowWalker {
       dashed: false,
       arrowHead: 'filled',
     });
-    const barStart = msg.selfLoop ? msg.selfLoop.bottom : msg.y;
+    const barStart =
+      msg.coreSelfTop !== undefined && this.row
+        ? this.rowTop(this.row) + this.row.commentHeight + coreMessageHeight('sync', true) - 0.5
+        : (msg.selfLoop?.bottom ?? msg.y);
     this.runCallBody(stmt, barStart, true);
   }
 

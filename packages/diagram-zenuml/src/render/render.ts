@@ -362,7 +362,9 @@ function drawTitle(scene: Scene): void {
   const { w, layout, paint } = scene;
   if (!layout.title || !paint.title) return;
   const { box, text, y } = layout.title;
-  if (box.lines.length === 1 && box.lines[0]?.length === 1 && box.lines[0][0]?.text === text) {
+  const resolved = resolveEmoji(text);
+  const [line] = box.lines;
+  if (box.lines.length === 1 && line && line.length === 1 && line[0]?.text === resolved) {
     w.open('text', {
       class: 'zenuml-title',
       x: 5,
@@ -370,7 +372,7 @@ function drawTitle(scene: Scene): void {
       fill: paint.title,
       'dominant-baseline': 'central',
     });
-    w.text(resolveEmoji(text));
+    w.text(resolved);
     w.close();
   } else {
     w.label(box, 5 + box.width / 2, y, { class: 'zenuml-title', fill: paint.title });

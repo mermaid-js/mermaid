@@ -421,7 +421,9 @@ function drawParticipantLabels(s: ParticipantSymbolScene): void {
 
   const line = items.length === 1 ? p.labelBox.lines[0] : undefined;
   if (
-    (p.kind === 'participant' || (GLYPH_KINDS.has(p.kind) && glyphBandHeight(s) === 24)) &&
+    (p.kind === 'starter' ||
+      p.kind === 'participant' ||
+      (GLYPH_KINDS.has(p.kind) && glyphBandHeight(s) === 24)) &&
     line?.length === 1 &&
     !line[0]?.style &&
     p.labelBox.lines.length === 1

@@ -49,7 +49,7 @@ export function renderCoreGroup(
         width: Math.max(0, width - sw),
         height: titleBarHeight + 1 + sw2,
         class: 'group-title-bg',
-        fill,
+        fill: fill === gp.fill ? gp.titleFill : fill,
       },
       'full'
     );

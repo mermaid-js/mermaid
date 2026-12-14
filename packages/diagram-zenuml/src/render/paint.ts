@@ -49,6 +49,7 @@ export interface ZenumlPaints {
   readonly comment: Paint;
   readonly sequence: Paint;
   readonly group?: {
+    readonly titleFill: Paint;
     readonly fill: Paint;
     readonly stroke: Paint;
     readonly text: Paint;
@@ -139,6 +140,7 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, layout: ZenumlLayout):
     layout.groups.length > 0
       ? {
           fill: 'none' as const,
+          titleFill: frame.fill,
           stroke: frame.border,
           text: actor.text,
         }
