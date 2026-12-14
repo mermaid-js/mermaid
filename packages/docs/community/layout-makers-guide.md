@@ -330,7 +330,7 @@ Four things in it are worth copying.
 
 **Every loader carries an extension.** The `extension` member is an extension plugin with a `postLayout` hook. Mermaid runs it only on renders that one of the package's names lays out. ELK uses it to report warnings: the engine records what it could not do, keyed by the render's config object in a `WeakMap`, and the hook passes those notes to `ctx.warn`. An engine can also call `ctx.warn` directly, as the `grid` engine in core does.
 
-**It falls back instead of failing.** ELK's radial algorithm needs a tree. When a diagram that is not a tree selects `elk.radial`, the adapter calls core's `layered` and the result carries the warning `ELK_RADIAL_NOT_A_TREE`.
+**It falls back instead of failing.** ELK's radial algorithm needs one tree: it lays out the tree of one root only and does not size a subgraph around its children. When a diagram that is not one tree selects `elk.radial`, the adapter calls core's `layered` and the result carries the warning `ELK_RADIAL_NOT_A_TREE`.
 
 ### What `packages/layout-tala` adds
 
