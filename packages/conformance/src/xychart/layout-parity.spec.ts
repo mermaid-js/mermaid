@@ -3,6 +3,7 @@ import type { Measurer } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
 import {
   layoutXyChart,
+  linePath,
   parseXyChart,
   configNumber,
   xyChartLayoutViolations,
@@ -397,6 +398,32 @@ function clippedLinePlots(drawn: V12Drawn, plot: XyChartLayout['plot']): Set<num
   return out;
 }
 
+/**
+ * Verifies every clipped line plot's pre-clip vertices (`p.points`) still match v12's unclipped
+ * path to 0.01 px, so the clipping exemption cannot mask shifted in-range vertices.
+ */
+function unclippedLineDiffs(
+  layout: XyChartLayout,
+  drawn: V12Drawn,
+  clipped: ReadonlySet<number>
+): string[] {
+  const out: string[] = [];
+  for (const index of clipped) {
+    const plot = layout.plots.find((p) => p.kind === 'line' && p.index === index);
+    const v12 = drawn.elems.find(
+      (e) => e.type === 'path' && e.groupTexts.join('/') === `plot/line-plot-${index}`
+    );
+    if (!plot || plot.kind !== 'line' || !v12 || v12.type !== 'path' || !v12.data[0]) continue;
+    const v13Unclipped = flatten(
+      { d: commands(linePath(plot.points)) },
+      `plot/line-plot-${index}[0]`
+    );
+    const v12Unclipped = flatten({ d: commands(v12.data[0].path) }, `plot/line-plot-${index}[0]`);
+    out.push(...differences(v13Unclipped, v12Unclipped));
+  }
+  return out;
+}
+
 let theme: Theme;
 let corpus: CorpusItem[];
 let captured: LayoutV12;
@@ -464,6 +491,7 @@ function compare(items: readonly CorpusItem[], name: string | undefined): Compar
       else if (RE_LABEL_MOVE.test(d)) list('D857 label collision avoidance', item.id);
       else problems.push(`${tag}: ${d}`);
     }
+    for (const d of unclippedLineDiffs(layout, drawn, clippedLines)) problems.push(`${tag}: ${d}`);
     // v12 itself puts the title over the plot when `titlePadding` is negative.
     const overlap = configNumber(xyChart.titlePadding) ?? 0;
     for (const v of xyChartLayoutViolations(m, layout)) {

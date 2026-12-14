@@ -398,6 +398,28 @@ describe('layoutXyChart: bars and lines', () => {
     ).layout;
     expect(line(across).runs).toHaveLength(1);
     expect(line(across).path).toMatch(/^M[\d.]+,500L[\d.]+,0$/);
+
+    // Extreme diagonal whose first clipped end lands on a corner (later linear x-axis puts one
+    // endpoint past x = 700): clipping both ends against the original segment keeps it in both orders,
+    // while the perpendicular diagonal that only grazes corner (700, 0) is cleanly dropped.
+    const diagUp = lay(
+      'xychart-beta\n  y-axis 0 --> 100\n  line [-100000000000000000000, 100000000000000000000]\n  x-axis 1 --> 1.5\n',
+      hidden
+    ).layout;
+    const diagRev = lay(
+      'xychart-beta\n  y-axis 0 --> 100\n  line [100000000000000000000, -100000000000000000000]\n  x-axis 2 --> 1.5\n',
+      hidden
+    ).layout;
+    const cornerGraze = lay(
+      'xychart-beta\n  y-axis 0 --> 100\n  line [100000000000000000000, -100000000000000000000]\n  x-axis 1 --> 1.5\n',
+      hidden
+    ).layout;
+    expect(line(diagUp).runs).toHaveLength(1);
+    expect(line(diagRev).runs).toHaveLength(1);
+    expect(line(diagUp).path).toBe('M700,500L700,0');
+    expect(line(diagRev).path).toBe('M700,0L700,500');
+    expect(line(cornerGraze).runs).toEqual([]);
+    expect(line(cornerGraze).path).toBe('');
   });
 });
 

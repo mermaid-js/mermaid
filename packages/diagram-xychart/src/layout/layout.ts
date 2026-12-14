@@ -434,7 +434,7 @@ function clipEdge(
   if (triviallyOut(a, b, sides)) return undefined;
   const start = clipEnd(a, b, sides);
   if (!start) return undefined;
-  const end = clipEnd(b, start, sides);
+  const end = clipEnd(b, a, sides);
   if (!end) return undefined;
   if (start.x === end.x && start.y === end.y) return undefined;
   return { start, end, joined: start === a, open: end === b };
