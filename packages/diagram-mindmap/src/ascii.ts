@@ -1,7 +1,7 @@
 import {
   losesEmphasis,
   markRuns,
-  markTitle,
+  titleMarker,
   type StyleCells,
 } from '@mermaid-js/shared/ascii/styles';
 import type { TextRenderContext } from '@mermaid-js/core';
@@ -85,11 +85,8 @@ export function ascii(model: MindmapModel, layout: MindmapLayout, ctx: TextRende
   const wide = draw(false);
   const narrow = maxWidth !== undefined && wide.some((line) => cellWidth(line) > maxWidth);
   const lines = narrow ? draw(true) : wide;
-  const heading = textHeading(title, lines, maxWidth);
   const mark = ctx.styleCells;
-  if (mark) {
-    if (title) markTitle(mark, title, heading, 0);
-    draw(narrow, (x, y, width, owner) => mark(x, y + heading.length, width, owner));
-  }
+  const heading = textHeading(title, lines, maxWidth, titleMarker(mark, title, 0));
+  if (mark) draw(narrow, (x, y, width, owner) => mark(x, y + heading.length, width, owner));
   return [...heading, ...lines].join('\n');
 }

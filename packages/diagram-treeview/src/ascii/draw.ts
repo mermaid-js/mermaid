@@ -7,10 +7,11 @@
 // in a one-cell gutter, there only when a row is highlighted. `ascii.padding: roomy` (D77) puts
 // a line between rows that carries on the connectors (`│`), which the box pass drops as
 // decoration, so the drawing reads back the same.
+import type { TextRenderContext } from '@mermaid-js/core';
 import { outlineRows } from '@mermaid-js/shared/ascii/outline';
 import { cellWidth } from '@mermaid-js/core/ascii';
 import type { CellPadding } from '@mermaid-js/core/layout';
-import { decodeEntities, Style } from '@mermaid-js/core/text';
+import { decodeEntities, labelSource, Style, type LabelConfig } from '@mermaid-js/core/text';
 import { highlighted, type TreeViewModel, type TreeViewNode } from '../model.ts';
 import type { TreeViewLayout, TreeViewText } from '../layout/types.ts';
 import { markRuns, type Run, ownerFor, type StyleCells } from '@mermaid-js/shared/ascii/styles';
@@ -54,32 +55,74 @@ function splitStyles(span: string, styles: Uint8Array, offset: number): Run[] {
   return runs;
 }
 
-/** Adjacent tags may give one measured run several source spans. Keep tags in their base style. */
+const SOURCE_TAG =
+  /(<\/?(?:a|b|br|del|em|i|img|ins|s|strike|strong|sub|sup|u)(?:\s[^<>]*)?\/?>)/giu;
+
+interface NameSpan {
+  text: string;
+  markup: boolean;
+}
+
+function nameTokens(raw: string, markdown: boolean): NameSpan[] {
+  // Code and escaped punctuation reach the label as literal text in Markdown mode.
+  const parts = markdown ? raw.split(/(`[^`\n]+`|\\[!-/:-@[-`{-~])/gu) : [raw];
+  return parts.flatMap((part, i) =>
+    i % 2 !== 0
+      ? [{ text: part, markup: false }]
+      : part.split(SOURCE_TAG).map((text, j) => ({ text, markup: j % 2 !== 0 }))
+  );
+}
+
+/** Classify tags before decoding entities: an authored &lt;b&gt; is content even when
+ * a different occurrence of <b> in the same name changes the style. */
+function sourceSpans(raw: string, label: TreeViewText, markdown: boolean): NameSpan[] {
+  let cursor = 0;
+  return nameTokens(raw, markdown).map((span) => {
+    const text = plain(decodeEntities(span.text));
+    if (span.markup) {
+      // The label handler can retain an optional link or image as literal text.
+      const optional = /^<\/?(?:a|img)\b/iu.test(span.text);
+      if (!optional || !label.text.startsWith(text, cursor)) return { text, markup: true };
+    }
+    // Markdown delimiters and the writer's quotes can be present in the source spelling only.
+    for (const ch of text) if (label.text.startsWith(ch, cursor)) cursor += ch.length;
+    return { text, markup: false };
+  });
+}
+
+/** Adjacent tags may give one measured run several source spans. Preserve the chosen name
+ * form's outer quotes and directory slash in the base style. */
 function markName(
   mark: StyleCells,
-  name: string,
+  writtenName: string,
   label: TreeViewText | undefined,
-  at: { x: number; y: number },
-  directory: boolean
+  at: { x: number; y: number; node: TreeViewNode; config: LabelConfig | undefined }
 ): void {
-  const base = directory ? Style.Bold : 0;
-  mark(at.x, at.y, cellWidth(name), ownerFor('label', undefined, base));
+  const { node, config } = at;
+  const base = node.directory ? Style.Bold : 0;
+  mark(at.x, at.y, cellWidth(writtenName), ownerFor('label', undefined, base));
   if (!label?.runs) return;
-  // The label handler may retain a tag as text, e.g. an image when imageLabels is off.
-  // Such a span remains searchable just like the other characters in that run.
-  const tag = /(<\/?(?:a|b|br|del|em|i|img|ins|s|strike|strong|sub|sup|u)(?:\s[^<>]*)?\/?>)/giu;
-  const literal = new Set(label.text.match(tag));
-  const spans = name.split(tag);
-  const consumed = (span: string, index: number) => index % 2 !== 0 && !literal.has(span);
-  const styles = nameStyles(spans.filter((span, i) => !consumed(span, i)).join(''), label);
+  const raw = node.markdown ? node.name.slice(1, -1) : node.name;
+  const mode = labelSource(raw, { markdown: node.markdown === true }, config).markup;
+  const spans = sourceSpans(raw, label, mode === 'markdown');
+  const name = spans.map((span) => span.text).join('');
+  const left = writtenName.indexOf(name);
+  if (left < 0) return;
+  const styles = nameStyles(
+    spans
+      .filter((span) => !span.markup)
+      .map((span) => span.text)
+      .join(''),
+    label
+  );
   let offset = 0;
-  const runs = spans.flatMap((span, i) => {
-    if (consumed(span, i)) return [{ text: span, style: 0 }];
-    const part = splitStyles(span, styles, offset);
-    offset += span.length;
+  const runs = spans.flatMap(({ text, markup }) => {
+    if (markup) return [{ text, style: 0 }];
+    const part = splitStyles(text, styles, offset);
+    offset += text.length;
     return part;
   });
-  markRuns(mark, at.x, at.y, runs, Infinity, { base });
+  markRuns(mark, at.x + cellWidth(writtenName.slice(0, left)), at.y, runs, Infinity, { base });
 }
 
 /**
@@ -91,9 +134,10 @@ export function drawTreeView(
   model: TreeViewModel,
   charset: 'unicode' | 'ascii',
   padding: CellPadding = 'compact',
-  mark?: StyleCells,
+  ctx?: Pick<TextRenderContext, 'config' | 'styleCells'>,
   layout?: TreeViewLayout
 ): string {
+  const mark = ctx?.styleCells;
   const seen = new Map<string, string>();
   const rows = Array.from(
     outlineRows(model.roots, (node) => node.children, charset),
@@ -127,13 +171,12 @@ export function drawTreeView(
         if (left && highlighted(r.node)) mark(0, y, left, { role: 'series', series: 0 });
         mark(left, y, r.prefix.length, { role: 'connector' });
         if (above) mark(left, y - 1, r.above.length, { role: 'connector' });
-        markName(
-          mark,
-          r.text.slice(r.prefix.length),
-          layout?.rows[i + 1]?.label,
-          { x: left + r.prefix.length, y },
-          r.node.directory
-        );
+        markName(mark, r.text.slice(r.prefix.length), layout?.rows[i + 1]?.label, {
+          x: left + r.prefix.length,
+          y,
+          node: r.node,
+          config: ctx.config,
+        });
         if (tail)
           mark(
             left + column,

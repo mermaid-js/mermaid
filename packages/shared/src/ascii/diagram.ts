@@ -230,6 +230,8 @@ export function measureTextTitle(
   return layoutLabel(source.text, TITLE_FONT, Infinity, cellMeasurer, source);
 }
 
+export type TitleMarker = (source: string, left: number, row: number) => void;
+
 /**
  * Title lines wrapped to `Math.max(width, maxWidth)` when `maxWidth` is given, each centred
  * over `width` cells on its own line.
@@ -237,7 +239,8 @@ export function measureTextTitle(
 export function centredTitleLines(
   rawLines: readonly string[],
   width: number,
-  maxWidth?: number
+  maxWidth?: number,
+  mark?: TitleMarker
 ): string[] {
   const wrapped = rawLines.flatMap((line) =>
     maxWidth === undefined ? [line] : wrapTitle(line, Math.max(width, maxWidth))
@@ -247,9 +250,10 @@ export function centredTitleLines(
   wrapped.forEach((line, i) => {
     const row = new Canvas();
     drawText(row, 0, 0, line);
-    if (!row.rows) return;
-    const start = Math.max(0, Math.floor((width - cellWidth(line)) / 2));
     const visible = row.toString();
+    const start = visible ? Math.max(0, Math.floor((width - cellWidth(line)) / 2)) : 0;
+    mark?.(line, start, i);
+    if (!row.rows) return;
     while (rows.length < i) rows.push('');
     rows.push(visible ? ' '.repeat(start) + visible : '');
   });
@@ -259,12 +263,13 @@ export function centredTitleLines(
 export function textHeading(
   title: MeasuredLabel | undefined,
   body: readonly string[],
-  maxWidth?: number
+  maxWidth?: number,
+  mark?: TitleMarker
 ): string[] {
   if (!title) return [];
   const width = body.reduce((max, line) => Math.max(max, cellWidth(line)), 0);
   const lines = title.lines.map((line) => line.map((run) => run.text).join('')).filter(Boolean);
-  return centredTitleLines(lines, width, maxWidth);
+  return centredTitleLines(lines, width, maxWidth, mark);
 }
 
 /**

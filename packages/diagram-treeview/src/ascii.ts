@@ -36,7 +36,7 @@ function hasRows(layout: unknown): layout is TreeViewLayout {
 export function ascii(model: TreeViewModel, incoming: unknown, ctx: TreeViewAsciiContext): string {
   const { charset, padding } = asciiOptions(ctx.config);
   const layout = ctx.styleCells && hasRows(incoming) ? incoming : undefined;
-  const text = drawTreeView(model, charset, padding, ctx.styleCells, layout);
+  const text = drawTreeView(model, charset, padding, ctx, layout);
   for (const w of asciiWarnings(model, ctx.config.treeView, ctx.ast)) ctx.warn(w);
   if (ctx.styleCells && layout) {
     const ids = layout.rows.flatMap((row) =>

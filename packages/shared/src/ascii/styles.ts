@@ -1,3 +1,4 @@
+import type { TitleMarker } from './diagram.ts';
 import { runCellWidths } from './run-widths.ts';
 import type { StyledTextRun, TextRenderContext, TextRole } from '@mermaid-js/core';
 import type { Canvas, CellRect } from '@mermaid-js/core/ascii';
@@ -152,14 +153,13 @@ export function flatRuns(lines: MeasuredLabel['lines'], collapse: boolean): Run[
   return out;
 }
 
-/** Match visible words to their measured runs, including words split by emphasis.
- * Centering and wrapping may replace authored whitespace with padding or a line break. */
-export function markTitle(
-  mark: StyleCells,
-  label: MeasuredLabel,
-  lines: readonly string[],
+/** Match wrapped source words to their measured runs before the canvas normalizes them. */
+export function titleMarker(
+  mark: StyleCells | undefined,
+  label: MeasuredLabel | undefined,
   top: number
-): void {
+): TitleMarker | undefined {
+  if (!mark || !label) return undefined;
   const tokens = flatRuns(label.lines, false);
   let next = 0;
   function take(piece: string): Run[] {
@@ -174,8 +174,9 @@ export function markTitle(
     if (length < piece.length) out.push({ text: piece.slice(length), style: 0 });
     return out;
   }
-  for (const [i, line] of lines.entries()) {
+  return (line: string, left: number, row: number): void => {
+    if (left) mark(0, top + row, left, { role: 'label' });
     const pieces = line.match(/\s+|\S+/gu) ?? [];
-    markRuns(mark, 0, top + i, pieces.flatMap(take));
-  }
+    markRuns(mark, left, top + row, pieces.flatMap(take));
+  };
 }

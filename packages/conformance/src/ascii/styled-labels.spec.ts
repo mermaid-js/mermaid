@@ -86,6 +86,28 @@ it('uses the nonterminal text color on railroad special expressions', async () =
   );
 });
 
+it.each(['mindmap-title', 'packet-title'])(
+  'keeps emphasis after title display normalization and word wrapping in %s',
+  async (fixture) => {
+    for (const width of [6, 40]) {
+      const result = await draw(fixture, width);
+      const rows = result.styledRows;
+      expect(result.text).not.toContain('\u200b');
+      const runs = rows.flat();
+      expect(runs.find((r) => r.text.includes('Road'))?.style?.bold).toBe(true);
+      expect(runs.find((r) => r.text.includes('Next'))?.style?.italic).toBe(true);
+      expect(runs.find((r) => r.text.includes('👩‍💻'))?.style?.bold).toBe(true);
+      expect(runs.find((r) => r.text.includes('Z'))?.style?.italic).toBe(true);
+      if (width === 6) {
+        expect(rows.findIndex((row) => row.some((r) => r.text.includes('Next')))).toBeGreaterThan(
+          rows.findIndex((row) => row.some((r) => r.text.includes('Road')))
+        );
+      }
+      expect(rows.map((row) => row.map((run) => run.text).join('')).join('\n')).toBe(result.text);
+    }
+  }
+);
+
 it.each([undefined, 11, 80])(
   'centers a mindmap title above its styled outline at width %s',
   async (maxWidth) => {
@@ -115,4 +137,13 @@ it('maps a merged treeView run across literal markup boundaries', async () => {
       .filter((r) => r.style?.bold)
       .map((r) => r.text)
   ).toEqual(['a', 'b']);
+});
+
+it('assigns bold to the exact treeView cells for formatting and literal occurrences of the same tag', async () => {
+  const { text, styledRows } = await draw('treeview-occurrences');
+  expect(text.split('\n')).toEqual(['<b>b</b> <b>', '<b> <b>b</b>', '<b><b></b>', '<b>`<b>`</b>']);
+  const boldCells = styledRows.map((row) =>
+    row.map((run) => (run.style?.bold ? '^' : '.').repeat(run.text.length)).join('')
+  );
+  expect(boldCells).toEqual(['...^........', '.......^....', '...^^^....', '....^^^.....']);
 });

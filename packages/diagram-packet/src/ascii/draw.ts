@@ -15,7 +15,7 @@ import {
   flatRuns,
   losesEmphasis,
   markRuns,
-  markTitle,
+  titleMarker,
   type StyleCells,
 } from '@mermaid-js/shared/ascii/styles';
 import type { CellPadding } from '@mermaid-js/core/layout';
@@ -194,8 +194,8 @@ function finish(canvas: Canvas, title: MeasuredLabel | undefined, options: DrawO
   const titleLines = centredTitleLines(
     plainLines(title).map((line) => line.trim()),
     width,
-    options.maxWidth
+    options.maxWidth,
+    titleMarker(options.styleCells, title, lines.length)
   );
-  if (options.styleCells) markTitle(options.styleCells, title, titleLines, lines.length);
   return [...lines, ...titleLines].join('\n');
 }
