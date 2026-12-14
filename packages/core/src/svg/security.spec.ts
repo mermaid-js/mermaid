@@ -210,6 +210,36 @@ describe('assertInert', () => {
     });
   }
 
+  // A numeric character reference is decoded after the whole markup has passed the XML
+  // character check, so these reach the attribute rules. `\x0b` and `\x0c` are not XML
+  // whitespace and `esc()` drops them, so a validator that took `\s` in its character class
+  // accepted a value the writer would mangle (#9258). `\s` also took non-ASCII whitespace.
+  const NON_XML_SPACE = ['\x0b', '\x0c', '\u00a0', '\u2028'];
+  for (const [name, tag, before, after] of [
+    ['d', 'path', 'M0', '10'],
+    ['points', 'polygon', '0,0', '1,1'],
+    ['viewBox', 'svg', '0 0', '10 10'],
+    ['transform', 'g', 'translate(1', '2)'],
+  ] as const) {
+    for (const c of NON_XML_SPACE) {
+      const ref = `&#${c.charCodeAt(0)};`;
+      it(`refuses U+${c.charCodeAt(0).toString(16)} decoded into ${name}`, () => {
+        expect(inertProblem(`<${tag} ${name}="${before}${ref}${after}"/>`)).toBe(
+          `${name}="${before}${c}${after}"`
+        );
+      });
+    }
+  }
+
+  it('still takes tab, LF and CR as whitespace, which escAttr writes as references', () => {
+    for (const c of ['\t', '\n', '\r']) {
+      const ref = `&#${c.charCodeAt(0)};`;
+      expect(inertProblem(`<path d="M0${ref}10"/>`)).toBeUndefined();
+      expect(inertProblem(`<polygon points="0,0${ref}1,1"/>`)).toBeUndefined();
+      expect(inertProblem(`<g transform="translate(1${ref}2)"/>`)).toBeUndefined();
+    }
+  });
+
   it('refuses scheme links at the stricter level', () => {
     const svg = '<a href="https://example.com"/>';
     expect(inertProblem(svg)).toBeUndefined();
