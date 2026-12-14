@@ -37,7 +37,7 @@ export interface Endpoint {
   readonly slot: number;
   readonly border: boolean;
 }
-interface Ends {
+export interface Ends {
   source: Endpoint;
   target: Endpoint;
 }

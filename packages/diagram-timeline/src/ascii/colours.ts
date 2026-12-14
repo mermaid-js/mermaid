@@ -6,7 +6,7 @@ import { scaleColors } from '../layout/env.ts';
 import type { TimelineBox, TimelineLayout } from '../layout/types.ts';
 import { paints, PALETTE_SLOTS, warnUnreadPalettes } from '../render/paint.ts';
 
-type Ink = NonNullable<StyledTextRun['style']>;
+export type Ink = NonNullable<StyledTextRun['style']>;
 
 export interface TimelineColours {
   readonly labels: ReadonlyMap<TimelineBox, Ink>;

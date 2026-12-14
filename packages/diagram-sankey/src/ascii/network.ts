@@ -1,13 +1,13 @@
 import { cellWidth, type GlyphSet } from '@mermaid-js/core/ascii';
 import type { SankeyLayout, SankeyLinkLayout } from '../layout/types.ts';
 
-interface Station {
+export interface Station {
   readonly lines: readonly string[];
   readonly x: number;
   lastLink: number;
 }
 
-interface Key {
+export interface Key {
   readonly kind: 'node' | 'link';
   readonly index: number;
   readonly text: string;

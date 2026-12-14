@@ -1,4 +1,5 @@
-import type { TextRenderContext } from '@mermaid-js/core';
+import { chartColor } from '@mermaid-js/shared/ascii/chart';
+import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
 import {
   asciiOptions,
   Canvas,
@@ -10,12 +11,13 @@ import {
 import { finish, glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { EventModelLayout } from './layout/types.ts';
-import type { EventModel } from './model.ts';
+import type { EventModel, EventModelKind } from './model.ts';
 
 interface Frame {
   y: number;
   height: number;
   labels: string[];
+  kind: EventModelKind;
   lane: number;
 }
 
@@ -37,12 +39,48 @@ function railsFor(ends: number[]): { rails: number[]; count: number } {
   return { rails, count: active.length };
 }
 
-function drawFrames(canvas: Canvas, frames: Frame[], x: number, glyphs: GlyphSet): void {
-  for (const { y, height, labels, lane } of frames) {
+const variables = {
+  ui: 'emUi',
+  cmd: 'emCommand',
+  evt: 'emEvent',
+  pcr: 'emProcessor',
+  rmo: 'emReadModel',
+};
+
+function ink(
+  role: StyledTextRun['role'] & string,
+  series: number,
+  foreground?: string,
+  background?: string
+) {
+  return {
+    role,
+    series,
+    ...(foreground || background
+      ? { style: { ...(foreground && { foreground }), ...(background && { background }) } }
+      : {}),
+  };
+}
+
+function drawFrames(
+  canvas: Canvas,
+  frames: Frame[],
+  x: number,
+  glyphs: GlyphSet,
+  ctx: TextRenderContext
+): void {
+  for (const { y, height, labels, lane, kind } of frames) {
     const width = Math.max(...labels.map(cellWidth)) + 4;
-    if (canvas.ownership) canvas.ownership.owner = { role: 'border', series: lane };
+    const fill = canvas.ownership && chartColor(ctx, variables[kind] + 'Fill');
+    if (canvas.ownership) {
+      const interior = ink('fill', lane, undefined, fill);
+      for (let row = y + 1; row < y + height - 1; row++)
+        canvas.ownership.mark(x + 1, row, width - 2, interior);
+      canvas.ownership.owner = ink('border', lane, chartColor(ctx, variables[kind] + 'Stroke'));
+    }
     drawBox(canvas, glyphs, { x, y, width, height });
-    if (canvas.ownership) canvas.ownership.owner = { role: 'label', series: lane };
+    if (canvas.ownership)
+      canvas.ownership.owner = ink('label', lane, chartColor(ctx, 'emTextColor'), fill);
     labels.forEach((text, i) => drawText(canvas, x + 2, y + 1 + i, text));
   }
 }
@@ -86,13 +124,16 @@ export function ascii(model: EventModel, layout: EventModelLayout, ctx: TextRend
       ...(box.data ? linesOf(box.data.text) : []),
     ];
     const height = Math.max(labels.length, 1 + incoming[box.frame]!.length) + 2;
-    const item = { y, height, labels, lane: box.lane };
+    const item = { y, height, labels, kind: box.kind, lane: box.lane };
     y += height + 1;
     return item;
   });
   const canvas = new Canvas(0, 0, ctx.styleCells);
-  drawFrames(canvas, frames, left, glyphs);
-  if (canvas.ownership) canvas.ownership.owner = { role: 'connector' };
+  drawFrames(canvas, frames, left, glyphs, ctx);
+  if (canvas.ownership) {
+    const foreground = chartColor(ctx, 'emRelationStroke');
+    canvas.ownership.owner = { role: 'connector', ...(foreground && { style: { foreground } }) };
+  }
   const endpoints = new Map<number, number>();
   incoming.forEach((edges, i) =>
     edges.forEach((edge, j) => endpoints.set(edge, frames[i]!.y + 2 + j))

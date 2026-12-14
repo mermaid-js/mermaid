@@ -118,7 +118,9 @@ export function ascii(
   const grid = new ChartGrid(ctx.styleCells);
   const { maxWidth = 65 } = asciiOptions(ctx.config);
   const names = layout.quadrants.map((q) => label(q.text, ctx) || `Q${q.quadrant}`);
-  const endpoints = new Map(layout.axisLabels.map((a) => [a.axis + "-" + a.end, label(a.text, ctx)]));
+  const endpoints = new Map(
+    layout.axisLabels.map((a) => [a.axis + '-' + a.end, label(a.text, ctx)])
+  );
   const digits = String(Math.max(1, layout.points.length)).length;
   const halfWidth = Math.max(
     digits * 3,

@@ -1,5 +1,5 @@
 /** A node's connectors in a text outline, including those continued on extra label lines. */
-interface OutlineRow<T> {
+export interface OutlineRow<T> {
   node: T;
   prefix: string;
   continuation: string;

@@ -28,9 +28,21 @@ function validated(owner: Owner): Owner {
 export class CellStyles {
   private readonly spans = new Map<number, Span[]>();
 
+  private readonly checked = new WeakMap<Owner, Owner>();
+
+  private validate(owner: Owner): Owner {
+    if (!owner.style) return owner;
+    let result = this.checked.get(owner);
+    if (!result) {
+      result = validated(owner);
+      this.checked.set(owner, result);
+    }
+    return result;
+  }
+
   readonly mark = (x: number, y: number, width: number, owner: Owner): void => {
     const row = this.spans.get(y) ?? [];
-    row.push({ start: x, end: x + width, owner: validated(owner) });
+    row.push({ start: x, end: x + width, owner: this.validate(owner) });
     this.spans.set(y, row);
   };
 

@@ -11,7 +11,7 @@ import { asciiDropped } from '@mermaid-js/shared/ascii';
 import type { AsciiDroppedWarning as SharedAsciiDroppedWarning } from '@mermaid-js/shared/ascii';
 
 /** The feature kinds an `ASCII_DROPPED` warning names, in the order they are reported. */
-type Decoration = 'icon' | 'style' | 'accessibility';
+export type Decoration = 'icon' | 'style' | 'accessibility';
 export type AsciiDroppedFeature = Decoration | 'emphasis';
 
 /** One feature kind text output dropped (D82). */
