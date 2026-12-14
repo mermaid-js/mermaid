@@ -43,11 +43,12 @@ grammars:
 # languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
 languageBundle:
   renderer:
+    - ascii.ts
     - render/
     - layout/
     - index.ts
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The quadrant chart plugin (SVG; `quadrantChart`).'
+  summary: 'The quadrant chart plugin (SVG, and text output from `/ascii`; `quadrantChart`).'
   install: 'with `mermaid/slim`'
