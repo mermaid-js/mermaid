@@ -352,6 +352,72 @@ describe('@mermaid-js/mermaid-base (D925)', () => {
       expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
     });
 
+    it('rejects ordinary plugin registration when replaced by a v12 diagram type name, preserving per-type replacement semantics', async () => {
+      const CLASS_TEXT = 'classDiagram\n  class A\n';
+      const classPlugin = fakeDiagram('class');
+      const classLoader = () => Promise.resolve({ class: classPlugin });
+      const customClass: DiagramPlugin<{ text: string }, undefined> = {
+        ...fakeDiagram('classDiagram'),
+        detector: (text) => /^\s*classDiagram\b/.test(text),
+      };
+
+      // Eager type-name replacement blocks subsequent ordinary registration of the owning plugin id.
+      const eager = createMermaid();
+      await eager.registerPlugins([customClass], { replace: true });
+      await expect(eager.registerPlugins([classPlugin])).rejects.toThrow(/replace: true/);
+      await expect(eager.registerExternalDiagrams([classPlugin])).rejects.toThrow(/replace: true/);
+      await expect(eager.registerPlugins([{ id: 'class', loader: classLoader }])).rejects.toThrow(
+        /replace: true/
+      );
+      await expect(
+        eager.registerExternalDiagrams([{ id: 'class', loader: classLoader }])
+      ).rejects.toThrow(/replace: true/);
+      expect((await eager.render('c', CLASS_TEXT)).svg).toContain('class="fake-classDiagram"');
+
+      // Pending lazy type-name replacement blocks concurrent ordinary registrations while pending and after settling.
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const lazy = createMermaid();
+      const pending = lazy.registerPlugins(
+        [
+          {
+            id: 'classDiagram',
+            detector: (text) => /^\s*classDiagram\b/.test(text),
+            loader: async () => {
+              await gate;
+              return customClass;
+            },
+          },
+        ],
+        { replace: true, lazyLoad: false }
+      );
+      await expect(lazy.registerPlugins([classPlugin])).rejects.toThrow(/replace: true/);
+      await expect(lazy.registerExternalDiagrams([classPlugin])).rejects.toThrow(/replace: true/);
+      await expect(lazy.registerPlugins([{ id: 'class', loader: classLoader }])).rejects.toThrow(
+        /replace: true/
+      );
+      await expect(
+        lazy.registerExternalDiagrams([{ id: 'class', loader: classLoader }])
+      ).rejects.toThrow(/replace: true/);
+      release();
+      await pending;
+      expect(lazy.renderSync(CLASS_TEXT).svg).toContain('class="fake-classDiagram"');
+      await expect(lazy.registerPlugins([classPlugin])).rejects.toThrow(/replace: true/);
+
+      // Replacing only `flowchart-v2` preserves per-type semantics: sibling `swimlane` stays unsupported.
+      const perType = createMermaid();
+      const customFlowV2: DiagramPlugin<{ text: string }, undefined> = {
+        ...fakeDiagram('flowchart-v2'),
+        detector: (text) => /^\s*(graph|flowchart)\b/.test(text),
+      };
+      await perType.registerPlugins([customFlowV2], { replace: true });
+      expect((await perType.render('f', FLOW)).svg).toContain('class="fake-flowchart-v2"');
+      expect((await rejection(perType.render('sw', 'swimlane-beta\n  lane A\n'))).code).toBe(
+        'UNSUPPORTED_DIAGRAM'
+      );
+      await expect(perType.registerPlugins([flowPlugin])).rejects.toThrow(/replace: true/);
+    });
+
     it('rejects a type left out with UNSUPPORTED_DIAGRAM and loads nothing for it', async () => {
       const m = createMermaid();
       await m.registerPlugins([{ id: 'pie', loader: pieLoader }]);
