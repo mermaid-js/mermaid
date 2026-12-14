@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DiagramPlugin } from '@mermaid-js/core';
 import type { SvgWriter } from '@mermaid-js/core/svg';
-import { createMermaid, MermaidError } from './index.ts';
+import mermaid, { createMermaid, MermaidError } from './index.ts';
 import * as baseExports from './index.ts';
 import { VERSION } from './version.ts';
 
@@ -61,22 +61,61 @@ async function rejection(p: Promise<unknown>): Promise<MermaidError> {
   throw new Error('expected a rejection');
 }
 
-describe('@mermaid-js/mermaid-base', () => {
+describe('@mermaid-js/mermaid-base (D925)', () => {
   const flowPlugin = fakeDiagram('flowchart', { formats: ['svg', 'ascii'] });
   const piePlugin = fakeDiagram('pie');
 
-  it('renders a diagram passed as a plugin object', async () => {
-    const m = createMermaid({ diagrams: [flowPlugin] });
+  it('exports the same unified API surface as mermaid and mermaid-max (default + named + createMermaid)', () => {
+    expect(Object.keys(baseExports).sort()).toEqual([
+      'MermaidError',
+      'NotLoadedError',
+      'UnsupportedFormatError',
+      'contentLoaded',
+      'createMermaid',
+      'default',
+      'detectType',
+      'getRegisteredDiagramsMetadata',
+      'init',
+      'initialize',
+      'mount',
+      'parse',
+      'preload',
+      'prepare',
+      'readManifest',
+      'registerExternalDiagrams',
+      'registerIconPacks',
+      'registerLayoutLoaders',
+      'registerPlugins',
+      'render',
+      'renderErrorSvg',
+      'renderSync',
+      'run',
+      'setParseErrorHandler',
+      'supportsFormat',
+    ]);
+    expect(typeof mermaid.render).toBe('function');
+    expect(typeof mermaid.registerPlugins).toBe('function');
+    expect(mermaid.detectType(FLOW)).toBe('flowchart-v2');
+  });
+
+  it('renders a first-party diagram registered eagerly via registerPlugins', async () => {
+    const m = createMermaid();
+    await m.registerPlugins([flowPlugin]);
     const res = await m.render('s', FLOW);
     expect(res.svg).toContain('<svg');
     expect(res.svg).toContain('class="fake-flowchart"');
     expect(res.svg).toContain(`data-mermaid-version="${VERSION}"`);
+    // Eager registration is immediately ready for renderSync without prepare().
+    expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
   });
 
-  it('rejects a first-party type that was not passed with UNSUPPORTED_DIAGRAM', async () => {
-    const e = await rejection(createMermaid().render('s', FLOW));
+  it('rejects a first-party type that was not registered with UNSUPPORTED_DIAGRAM', async () => {
+    const m = createMermaid();
+    const e = await rejection(m.render('s', FLOW));
     expect(e.code).toBe('UNSUPPORTED_DIAGRAM');
     expect(e.message).toContain('"flowchart-v2"');
+    expect(() => m.renderSync(FLOW)).toThrowError(MermaidError);
+    expect(m.supportsFormat('flowchart-v2', 'svg')).toBe(false);
   });
 
   it('still detects every v12 type, in v12 order', () => {
@@ -88,32 +127,62 @@ describe('@mermaid-js/mermaid-base', () => {
   });
 
   it('draws text only when the ascii hook is passed with the plugin', async () => {
-    const svgOnly = createMermaid({ diagrams: [flowPlugin] });
+    const svgOnly = createMermaid();
+    await svgOnly.registerPlugins([flowPlugin]);
     expect(svgOnly.supportsFormat('flowchart-v2', 'ascii')).toBe(false);
-    const withText = createMermaid({ diagrams: [fakeDiagram('flowchart', { ascii: true })] });
+
+    const withText = createMermaid();
+    await withText.registerPlugins([fakeDiagram('flowchart', { ascii: true })]);
     expect(withText.supportsFormat('flowchart-v2', 'ascii')).toBe(true);
     const r = await withText.render('t', FLOW, { format: 'ascii' });
     expect(r.text).toBe('ascii:flowchart:flowchart LR');
   });
 
-  it('refuses a diagram that is not first-party', () => {
-    const other = fakeDiagram('other');
-    expect(() => createMermaid({ diagrams: [other] })).toThrow(/registerPlugins/);
-  });
-
-  it('renders third-party diagrams registered via registerPlugins', async () => {
+  it('renders third-party diagrams, extensions and first-party diagrams in one registerPlugins call', async () => {
     const m = createMermaid();
     const custom: DiagramPlugin<{ text: string }, undefined> = {
       ...fakeDiagram('custom-ext'),
       detector: (text) => text.trimStart().startsWith('customExt'),
     };
-    await m.registerPlugins([custom]);
+    const warner = {
+      id: 'warn-ext',
+      postRender(_tree: unknown, ctx: { warn(w: { code: string; message: string }): void }) {
+        ctx.warn({ code: 'MIXED', message: 'mixed hook ran' });
+      },
+    };
+    await m.registerPlugins([flowPlugin, custom, warner]);
     expect(m.detectType('customExt\n  hello')).toBe('custom-ext');
-    const res = await m.render('c', 'customExt\n  hello');
-    expect(res.svg).toContain('class="fake-custom-ext"');
+    const customRes = await m.render('c', 'customExt\n  hello');
+    expect(customRes.svg).toContain('class="fake-custom-ext"');
+    expect(customRes.warnings.map((w) => w.code)).toContain('MIXED');
+    const flowRes = await m.render('f', FLOW);
+    expect(flowRes.svg).toContain('class="fake-flowchart"');
+    expect(flowRes.warnings.map((w) => w.code)).toContain('MIXED');
   });
 
-  describe('lazy loaders (D587)', () => {
+  it('enforces D166 once a first-party slot is filled, supports { replace: true } on unloaded slots, and refuses non-diagrams in registerExternalDiagrams', async () => {
+    const m = createMermaid();
+    await m.registerPlugins([flowPlugin]);
+    await expect(m.registerPlugins([flowPlugin])).rejects.toThrow(/replace: true/);
+
+    // { replace: true } works even when the first-party slot was never filled first.
+    const replaced = createMermaid();
+    const customFlow: DiagramPlugin<{ text: string }, undefined> = {
+      ...fakeDiagram('flowchart'),
+      detector: (text) => /^\s*flowchart\b/.test(text),
+    };
+    await replaced.registerPlugins([customFlow], { replace: true });
+    expect((await replaced.render('r', FLOW)).svg).toContain('class="fake-flowchart"');
+
+    const m2 = createMermaid();
+    await expect(
+      m2.registerExternalDiagrams([flowPlugin, { id: 'ext', postRender: () => undefined } as never])
+    ).rejects.toThrow(/registerPlugins/);
+    // Atomicity (D920): nothing from the rejected call was registered.
+    expect((await rejection(m2.render('s', FLOW))).code).toBe('UNSUPPORTED_DIAGRAM');
+  });
+
+  describe('lazy first-party loaders (D925)', () => {
     const calls: string[] = [];
     const recorded = (id: string, load: () => Promise<unknown>) => () => {
       calls.push(id);
@@ -123,49 +192,91 @@ describe('@mermaid-js/mermaid-base', () => {
     const pieLoader = recorded('pie', () => Promise.resolve({ pie: piePlugin }));
     beforeEach(() => void (calls.length = 0));
 
-    it('loads nothing at createMermaid, nor for a type that is detected but not rendered', () => {
-      const m = createMermaid({ diagrams: { flowchart: flowLoader, pie: pieLoader } });
+    it('loads nothing at registerPlugins, nor for a type that is detected but not rendered', async () => {
+      const m = createMermaid();
+      await m.registerPlugins([
+        { id: 'flowchart', loader: flowLoader },
+        { id: 'pie', loader: pieLoader },
+      ]);
       expect(calls).toEqual([]);
       expect(m.detectType(PIE)).toBe('pie');
       expect(m.detectType(FLOW)).toBe('flowchart-v2');
       expect(calls).toEqual([]);
     });
 
-    it('loads only the module of the type rendered, once', async () => {
-      const m = createMermaid({ diagrams: { flowchart: flowLoader, pie: pieLoader } });
+    it('loads only the module of the type rendered, once across its aliases', async () => {
+      const m = createMermaid();
+      await m.registerPlugins([
+        { id: 'flowchart', loader: flowLoader },
+        { id: 'pie', loader: pieLoader },
+      ]);
       expect((await m.render('s', FLOW)).svg).toContain('class="fake-flowchart"');
-      expect((await m.render('s2', FLOW)).svg).toContain('class="fake-flowchart"');
+      expect((await m.render('s2', 'graph TD\n  A --> B\n')).svg).toContain(
+        'class="fake-flowchart"'
+      );
       expect(calls).toEqual(['flowchart']);
       expect((await m.render('p', PIE)).svg).toContain('class="fake-pie"');
       expect(calls).toEqual(['flowchart', 'pie']);
     });
 
+    it('supports lazyLoad: false to load first-party loaders during registerPlugins', async () => {
+      const m = createMermaid();
+      await m.registerPlugins([{ id: 'flowchart', loader: flowLoader }], { lazyLoad: false });
+      expect(calls).toEqual(['flowchart']);
+      expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+    });
+
     it('rejects a type left out with UNSUPPORTED_DIAGRAM and loads nothing for it', async () => {
-      const m = createMermaid({ diagrams: { pie: pieLoader } });
+      const m = createMermaid();
+      await m.registerPlugins([{ id: 'pie', loader: pieLoader }]);
       const e = await rejection(m.render('s', FLOW));
       expect(e.code).toBe('UNSUPPORTED_DIAGRAM');
       expect(calls).toEqual([]);
     });
 
-    it('mixes plugin objects and loaders', async () => {
-      const m = createMermaid({ diagrams: { flowchart: flowPlugin, pie: pieLoader } });
+    it('mixes eager plugin objects and lazy loaders in one call', async () => {
+      const m = createMermaid();
+      await m.registerPlugins([flowPlugin, { id: 'pie', loader: pieLoader }]);
       expect((await m.render('a', FLOW)).svg).toContain('class="fake-flowchart"');
       expect((await m.render('b', PIE)).svg).toContain('class="fake-pie"');
       expect(calls).toEqual(['pie']);
     });
 
-    it('draws text when the loaded module has an ascii hook, and rejects without one', async () => {
+    it('loads a separate lazy ascii loader only on text renders', async () => {
+      const flowWithAscii = fakeDiagram('flowchart', { ascii: true });
+      const asciiLoader = recorded('flowchart/ascii', () =>
+        Promise.resolve({ ascii: flowWithAscii.ascii })
+      );
+      const m = createMermaid();
+      await m.registerPlugins([{ id: 'flowchart', loader: flowLoader, ascii: asciiLoader }]);
+      expect(m.supportsFormat('flowchart-v2', 'ascii')).toBe(true);
+      expect(calls).toEqual([]);
+
+      // SVG render loads only the diagram module, never the ascii module.
+      expect((await m.render('s', FLOW)).svg).toContain('class="fake-flowchart"');
+      expect(calls).toEqual(['flowchart']);
+      expect(m.supportsFormat('flowchart-v2', 'ascii')).toBe(true);
+
+      // ASCII render loads the ascii module once.
+      const r = await m.render('t', FLOW, { format: 'ascii' });
+      expect(r.text).toBe('ascii:flowchart:flowchart LR');
+      expect(calls).toEqual(['flowchart', 'flowchart/ascii']);
+    });
+
+    it('draws text when the loaded module carries an ascii hook, and rejects without one', async () => {
       const flowWithAscii = fakeDiagram('flowchart', { ascii: true });
       const withHook = recorded('flowchart', () =>
         Promise.resolve({ flowchart: flowPlugin, ascii: flowWithAscii.ascii })
       );
-      const m = createMermaid({ diagrams: { flowchart: withHook } });
+      const m = createMermaid();
+      await m.registerPlugins([{ id: 'flowchart', loader: withHook }]);
       expect(m.supportsFormat('flowchart-v2', 'ascii')).toBe(true);
       expect(calls).toEqual([]);
       const r = await m.render('t', FLOW, { format: 'ascii' });
       expect(r.text).toBe('ascii:flowchart:flowchart LR');
 
-      const noHook = createMermaid({ diagrams: { flowchart: flowLoader } });
+      const noHook = createMermaid();
+      await noHook.registerPlugins([{ id: 'flowchart', loader: flowLoader }]);
       const e = await rejection(noHook.render('t', FLOW, { format: 'ascii' }));
       expect(e.code).toBe('UNSUPPORTED_FORMAT');
       expect(noHook.supportsFormat('flowchart-v2', 'ascii')).toBe(false);
@@ -173,14 +284,16 @@ describe('@mermaid-js/mermaid-base', () => {
 
     it('reports a rejecting loader on render and retries it', async () => {
       let fail = true;
-      const m = createMermaid({
-        diagrams: {
-          flowchart: () =>
+      const m = createMermaid();
+      await m.registerPlugins([
+        {
+          id: 'flowchart',
+          loader: () =>
             fail
               ? Promise.reject(new Error('chunk 404'))
               : Promise.resolve({ flowchart: flowPlugin }),
         },
-      });
+      ]);
       const e = await rejection(m.render('s', FLOW));
       expect(e.message).toContain('chunk 404');
       fail = false;
@@ -188,22 +301,34 @@ describe('@mermaid-js/mermaid-base', () => {
     });
 
     it('reports a module that is not the plugin for its id on render', async () => {
-      const wrong = createMermaid({
-        diagrams: { flowchart: () => Promise.resolve({ pie: piePlugin }) },
-      });
+      const wrong = createMermaid();
+      await wrong.registerPlugins([
+        { id: 'flowchart', loader: () => Promise.resolve({ pie: piePlugin }) },
+      ]);
       const e = await rejection(wrong.render('s', FLOW));
       expect(e.message).toContain('did not resolve to the "flowchart" diagram plugin');
     });
 
+    it('rejects a detector-less loader for a non-first-party id, or a non-function ascii property', async () => {
+      const m = createMermaid();
+      await expect(
+        m.registerPlugins([{ id: 'other', loader: flowLoader } as never])
+      ).rejects.toThrow(/detector must be a function/);
+      await expect(
+        m.registerPlugins([{ id: 'flowchart', loader: flowLoader, ascii: 'nope' } as never])
+      ).rejects.toThrow(/ascii must be a function/);
+    });
+
     it('supports prepare() + renderSync()', async () => {
-      const m = createMermaid({ diagrams: { flowchart: flowLoader } });
+      const m = createMermaid();
+      await m.registerPlugins([{ id: 'flowchart', loader: flowLoader }]);
       await m.prepare(FLOW);
       expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
       expect(calls).toEqual(['flowchart']);
     });
   });
 
-  it('defaults startOnLoad to false and registers no load listener until initialize({ startOnLoad: true }) (D913)', () => {
+  it('defaults startOnLoad to false and registers no load listener until initialize({ startOnLoad: true }) (D913)', async () => {
     const g = globalThis as { window?: unknown; document?: unknown };
     const added: unknown[] = [];
     g.document = { readyState: 'loading', querySelectorAll: () => [] };
@@ -212,7 +337,8 @@ describe('@mermaid-js/mermaid-base', () => {
       removeEventListener: () => undefined,
     };
     try {
-      const m = createMermaid({ diagrams: [flowPlugin] });
+      const m = createMermaid();
+      await m.registerPlugins([flowPlugin]);
       expect(m.startOnLoad).toBe(false);
       expect(added).toEqual([]);
       m.initialize({ startOnLoad: true });
@@ -222,17 +348,6 @@ describe('@mermaid-js/mermaid-base', () => {
       delete g.window;
       delete g.document;
     }
-  });
-
-  it('exports only the public D587 API without internal helpers such as createSlim', () => {
-    expect(Object.keys(baseExports).sort()).toEqual([
-      'MermaidError',
-      'NotLoadedError',
-      'UnsupportedFormatError',
-      'createMermaid',
-      'readManifest',
-      'renderErrorSvg',
-    ]);
   });
 
   it('keeps VERSION in step with package.json', () => {

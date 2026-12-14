@@ -1,44 +1,58 @@
 /**
- * Internal factory shared by `@mermaid-js/mermaid-base` and `mermaid/slim` (D587): builds a
- * `Mermaid` instance wired to only the first-party diagrams passed in `options.diagrams`, with an
- * optional package version string.
+ * Internal factory shared by `@mermaid-js/mermaid-base` and `mermaid/slim` (D925, amending D587):
+ * builds a `Mermaid` instance with every v12 first-party detector present and no diagram loaders
+ * wired yet. First-party diagrams register through `registerPlugins()` (or
+ * `registerExternalDiagrams()`) as eager plugin objects or detector-less lazy `{ id, loader }`
+ * entries, filling their built-in first-party detector slot(s) in v12 order.
  */
 import type { PluginFormat } from '@mermaid-js/core';
-import { createMermaid as createInstance, type Mermaid } from './api.ts';
-import { DETECTORS, type FirstPartyDiagramId } from './generated/detectors.gen.ts';
-import type { AnyPlugin, FirstPartyEntry, LayoutLoader } from './registry.ts';
-
-/**
- * A first-party diagram as a loader: `() => import('@mermaid-js/diagram-flowchart')`. It is
- * called on the first render of a type with that id, never at `createMermaid`, and a bundler
- * puts the module in a chunk of its own. It resolves to the module that exports the plugin.
- * Text output needs an ascii hook, which the main module does not hold: resolve to
- * `{ ...module, ascii }` with `ascii` from `@mermaid-js/diagram-<id>/ascii` (a plugin's own
- * `ascii` method works too).
- */
-export type DiagramLoader = () => Promise<unknown>;
-
-/** First-party diagrams by plugin id, each a plugin object or a {@link DiagramLoader}. */
-export type DiagramsById = Readonly<
-  Partial<Record<FirstPartyDiagramId, AnyPlugin | DiagramLoader>>
->;
-
-export interface SlimOptions {
-  /**
-   * First-party diagrams. Either an array of plugin objects, e.g. `flowchart` from
-   * `@mermaid-js/diagram-flowchart`, or an object keyed by plugin id whose values are plugin
-   * objects or loaders (`{ flowchart: () => import('@mermaid-js/diagram-flowchart'), pie }`),
-   * so objects and loaders mix. A type left out rejects with `UNSUPPORTED_DIAGRAM`. Text output
-   * needs the plugin's `ascii` hook: `{ ...flowchart, ascii }`, with `ascii` from
-   * `@mermaid-js/diagram-flowchart/ascii`. Third-party diagrams go to `registerPlugins`.
-   */
-  readonly diagrams?: readonly AnyPlugin[] | DiagramsById;
-}
+import { createMermaid as createInstance, type Mermaid, type RegisterOptions } from './api.ts';
+import { DETECTORS } from './generated/detectors.gen.ts';
+import { kindOf, refuseNonDiagrams } from './plugin-kind.ts';
+import type {
+  AnyAsciiHook,
+  AnyPlugin,
+  Entry,
+  ExternalDiagram,
+  FirstPartyDiagramLoader,
+  FirstPartyEntry,
+  LayoutLoader,
+  MermaidPlugin,
+} from './registry.ts';
+import { sessionOf } from './seam.ts';
 
 type Hook = AnyPlugin['ascii'];
 
+interface Loaded {
+  plugin: AnyPlugin;
+  ascii?: Hook;
+}
+
+/** Row indices in `DETECTORS` keyed by first-party plugin id. */
+const FIRST_PARTY_ROWS: ReadonlyMap<string, readonly number[]> = (() => {
+  const map = new Map<string, number[]>();
+  for (let i = 0; i < DETECTORS.length; i++) {
+    const id = DETECTORS[i]!.id;
+    if (id === undefined) continue;
+    const list = map.get(id);
+    if (list) list.push(i);
+    else map.set(id, [i]);
+  }
+  return map;
+})();
+
+/** Calls `load` once; a rejection is forgotten so the next render retries. */
+function memoOnce<T>(load: () => Promise<T>): () => Promise<T> {
+  let pending: Promise<T> | undefined;
+  return () => {
+    pending ??= load();
+    pending.catch(() => (pending = undefined));
+    return pending;
+  };
+}
+
 /** The plugin `id` that a loader's module holds: the module itself, a named export or `default`. */
-function pluginOf(module: unknown, id: string): { plugin: AnyPlugin; ascii?: Hook } {
+function pluginOf(module: unknown, id: string): Loaded {
   const m = module as Record<string, unknown> | null;
   const candidates = typeof m === 'object' && m !== null ? [m, m.default, ...Object.values(m)] : [];
   const plugin = candidates.find(
@@ -56,9 +70,13 @@ function pluginOf(module: unknown, id: string): { plugin: AnyPlugin; ascii?: Hoo
 }
 
 /** `plugin` as the registry loads it: formats cut to what it can draw (a text hook is needed). */
-function ready(entry: FirstPartyEntry, plugin: AnyPlugin, ascii?: Hook): AnyPlugin {
-  const hasHook = ascii !== undefined || typeof plugin.ascii === 'function';
-  // Without its hook a plugin cannot draw text, whatever its manifest lists.
+function ready(
+  entry: FirstPartyEntry,
+  plugin: AnyPlugin,
+  ascii?: Hook,
+  hasAsciiLoader = false
+): AnyPlugin {
+  const hasHook = hasAsciiLoader || ascii !== undefined || typeof plugin.ascii === 'function';
   const declared: readonly string[] = plugin.formats ?? entry.formats ?? ['svg'];
   const formats = declared.filter(
     (f): f is PluginFormat => f === 'svg' || (f === 'ascii' && hasHook)
@@ -66,70 +84,170 @@ function ready(entry: FirstPartyEntry, plugin: AnyPlugin, ascii?: Hook): AnyPlug
   return { ...plugin, ...(ascii ? { ascii } : {}), formats };
 }
 
-/** A loader's plugin and text hook, shared by every row of its id. */
-interface Loaded {
-  plugin: AnyPlugin;
-  ascii?: Hook;
-}
+type SlotFill =
+  | { readonly id: string; readonly eager: AnyPlugin }
+  | {
+      readonly id: string;
+      readonly loader: () => Promise<unknown>;
+      readonly ascii?: () => Promise<unknown>;
+    };
 
-/** The detector row, loading what was passed for its id. */
-function row(
-  entry: FirstPartyEntry,
-  given: AnyPlugin | (() => Promise<Loaded>) | undefined
-): FirstPartyEntry {
-  if (given === undefined) return { type: entry.type, pattern: entry.pattern };
-  if (typeof given === 'function') {
-    // Before the load only the manifest's formats are known: the row keeps them.
-    return { ...entry, load: () => given().then((l) => ready(entry, l.plugin, l.ascii)) };
-  }
-  const loaded = ready(entry, given);
-  // The row keeps its own bound: a type may draw fewer than its plugin (c4beta, spec #730).
-  const formats = loaded.formats?.filter((f) => entry.formats?.includes(f) ?? true);
-  return { ...entry, formats, load: () => Promise.resolve(loaded) };
-}
-
-/** `loader` called once for all rows of `id`; a failure is forgotten, so the next render retries. */
-function once(id: string, loader: DiagramLoader): () => Promise<Loaded> {
-  let pending: Promise<Loaded> | undefined;
-  return () => {
-    pending ??= loader().then((m) => pluginOf(m, id));
-    pending.catch(() => (pending = undefined));
-    return pending;
+/** Extracts a lazy first-party slot fill when `p` has a valid `loader` (and optional `ascii`). */
+function lazySlotFill(id: string, p: Record<string, unknown>): SlotFill | undefined {
+  if (typeof p.loader !== 'function') return undefined;
+  if (p.ascii !== undefined && typeof p.ascii !== 'function')
+    throw new TypeError(`Diagram "${id}": ascii must be a function`);
+  return {
+    id,
+    loader: p.loader as FirstPartyDiagramLoader['loader'],
+    ascii: p.ascii as FirstPartyDiagramLoader['ascii'],
   };
 }
 
-/** A new `mermaid` API object that renders only `options.diagrams`, with an optional package version. */
-export function createSlim(
-  options: SlimOptions = {},
+/** Classifies `def` as an unloaded first-party diagram slot fill, or `undefined` to delegate. */
+function asSlotFill(
+  def: MermaidPlugin,
+  filled: ReadonlySet<string>,
+  replace: boolean
+): SlotFill | undefined {
+  if (replace || 'manifest' in def) return undefined;
+  const p = def as unknown as Record<string, unknown>;
+  if (p.kind !== undefined && p.kind !== 'diagram') return undefined;
+  const id = p.id;
+  if (typeof id !== 'string' || !FIRST_PARTY_ROWS.has(id) || filled.has(id)) return undefined;
+  if ('loader' in p) return lazySlotFill(id, p);
+  return typeof p.parse === 'function' && typeof p.render === 'function'
+    ? { id, eager: def as AnyPlugin }
+    : undefined;
+}
+
+/** Builds the filled registry entry for one `DETECTORS` row of a first-party diagram. */
+function filledEntry(
+  row: FirstPartyEntry,
+  existing: Entry,
+  fill: SlotFill,
+  loadOnce?: () => Promise<Loaded>,
+  loadAscii?: () => Promise<AnyAsciiHook>
+): Entry {
+  if ('eager' in fill) {
+    const loaded = ready(row, fill.eager);
+    const formats = loaded.formats?.filter((f) => row.formats?.includes(f) ?? true) ?? [];
+    return {
+      ...row,
+      id: row.id,
+      formats,
+      rowFormats: row.formats,
+      detect: existing.detect,
+      load: () => Promise.resolve(loaded),
+      eager: loaded,
+    };
+  }
+  return {
+    ...row,
+    id: row.id,
+    formats: row.formats ?? [],
+    rowFormats: row.formats,
+    detect: existing.detect,
+    load: () => loadOnce!().then((l) => ready(row, l.plugin, l.ascii, loadAscii !== undefined)),
+    ...(loadAscii ? { loadAscii } : {}),
+  };
+}
+
+/** Applies a validated first-party slot fill across every `DETECTORS` row for `fill.id`. */
+function applySlot(entries: Entry[], fill: SlotFill): void {
+  const loadOnce =
+    'eager' in fill ? undefined : memoOnce(() => fill.loader().then((m) => pluginOf(m, fill.id)));
+  const loadAscii =
+    'eager' in fill || fill.ascii === undefined
+      ? undefined
+      : memoOnce(() =>
+          fill.ascii!().then((m) => {
+            const hook = typeof m === 'function' ? m : (m as { ascii?: unknown } | null)?.ascii;
+            if (typeof hook !== 'function')
+              throw new TypeError(`The ascii entry of "${fill.id}" has no ascii function`);
+            return hook as AnyAsciiHook;
+          })
+        );
+  for (const index of FIRST_PARTY_ROWS.get(fill.id)!)
+    entries[index] = filledEntry(DETECTORS[index]!, entries[index]!, fill, loadOnce, loadAscii);
+}
+
+/** Links unloaded first-party rows by `id` so `{ replace: true }` replacements match their slots. */
+function attachReplacedSlots(
+  entries: Entry[],
+  reset: (id: string) => void,
+  rest: readonly MermaidPlugin[],
+  filled: ReadonlySet<string>
+): void {
+  for (const def of rest) {
+    const kind = kindOf(def);
+    if (kind === 'extension' || kind === 'layout') continue;
+    const id = (def as { id?: unknown }).id;
+    if (typeof id !== 'string' || !FIRST_PARTY_ROWS.has(id) || filled.has(id)) continue;
+    for (const index of FIRST_PARTY_ROWS.get(id)!) entries[index] = { ...entries[index]!, id };
+    reset(id);
+  }
+}
+
+/**
+ * A new `mermaid` API object with every v12 detector and no first-party diagram loaders (D925).
+ * First-party diagrams register through `registerPlugins()` or `registerExternalDiagrams()`.
+ */
+export function createBase(
   version?: string,
   layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>
 ): Mermaid {
-  const list = options.diagrams ?? [];
-  const pairs: [string, unknown][] = Array.isArray(list)
-    ? (list as readonly AnyPlugin[]).map((p) => [p.id, p])
-    : Object.entries(list as DiagramsById);
-  const given = new Map<string, AnyPlugin | (() => Promise<Loaded>)>();
-  for (const [id, diagram] of pairs) {
-    // An explicit undefined is a diagram left out.
-    if (diagram === undefined) continue;
-    if (!DETECTORS.some((e) => e.id === id))
-      throw new TypeError(
-        `"${String(id)}" is not a first-party diagram; register it with registerPlugins()`
-      );
-    if (typeof diagram === 'function') given.set(id, once(id, diagram as DiagramLoader));
-    else if (typeof diagram !== 'object' || diagram === null)
-      throw new TypeError(`The diagram under "${id}" must be a plugin object or a loader`);
-    else if ((diagram as AnyPlugin).id !== id)
-      throw new TypeError(
-        `The plugin under "${id}" has the id "${String((diagram as AnyPlugin).id)}"`
-      );
-    else given.set(id, diagram as AnyPlugin);
+  const empty: FirstPartyEntry[] = DETECTORS.map((e) => ({ type: e.type, pattern: e.pattern }));
+  const api = createInstance(empty, DETECTORS, layoutParts, version);
+  const k = sessionOf(api);
+  const filled = new Set<string>();
+  const baseRegisterPlugins = api.registerPlugins;
+  const baseRegisterExternalDiagrams = api.registerExternalDiagrams;
+
+  async function register(
+    defs: readonly (MermaidPlugin | readonly LayoutLoader[])[],
+    options: RegisterOptions = {},
+    diagramsOnly: boolean
+  ): Promise<void> {
+    const flat: MermaidPlugin[] = defs.flat();
+    if (diagramsOnly) refuseNonDiagrams(flat);
+    const { lazyLoad = true, replace = false } = options;
+    const seen = new Set(filled);
+    const fills: SlotFill[] = [];
+    const rest: MermaidPlugin[] = [];
+    for (const def of flat) {
+      const fill = asSlotFill(def, seen, replace);
+      if (fill) {
+        seen.add(fill.id);
+        fills.push(fill);
+      } else {
+        rest.push(def);
+      }
+    }
+    const delegate = () =>
+      diagramsOnly
+        ? baseRegisterExternalDiagrams(rest as readonly ExternalDiagram[], options)
+        : baseRegisterPlugins(rest, options);
+
+    k.analyser.invalidate();
+    try {
+      for (const fill of fills) {
+        applySlot(k.registry.entries, fill);
+        filled.add(fill.id);
+        k.registry.reset(fill.id);
+        if (!('eager' in fill) && !lazyLoad) await k.registry.load(fill.id);
+      }
+      if (rest.length > 0) {
+        await delegate();
+        if (replace)
+          attachReplacedSlots(k.registry.entries, (id) => k.registry.reset(id), rest, filled);
+      }
+    } finally {
+      k.analyser.invalidate();
+    }
   }
-  // The collision rules (D166) see every first-party id and type, loadable or not.
-  return createInstance(
-    DETECTORS.map((e) => row(e, e.id === undefined ? undefined : given.get(e.id))),
-    DETECTORS,
-    layoutParts,
-    version
-  );
+
+  api.registerPlugins = (plugins, options) => register(plugins, options, false);
+  api.registerExternalDiagrams = (diagrams, options) => register(diagrams, options, true);
+  return api;
 }

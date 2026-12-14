@@ -24,7 +24,8 @@ describe('distribution tier documentation pages (#1723)', () => {
     expect(installDoc).toContain('mermaid.prepare(');
     expect(installDoc).toContain('mermaid.renderSync(');
     expect(installDoc).toContain('mermaid.preload(');
-    expect(installDoc).toContain("import { createMermaid } from '@mermaid-js/mermaid-base'");
+    expect(installDoc).toContain("import mermaid from '@mermaid-js/mermaid-base'");
+    expect(installDoc).toContain('mermaid.registerPlugins(');
     expect(installDoc).toContain('mermaid.esm.min.mjs');
     expect(installDoc).toContain('mermaid-max.esm.min.mjs');
     expect(installDoc).toContain('mermaid.min.js');
@@ -111,13 +112,12 @@ describe('documented code samples: mermaid and @mermaid-js/mermaid-base (#1723)'
     expect(seq.warnings).toEqual([]);
   });
 
-  it('runs the compose-from-base recipe with plugin object and lazy loader', async () => {
-    const mermaid = createBaseMermaid({
-      diagrams: {
-        flowchart,
-        sequence: () => import('@mermaid-js/diagram-sequence'),
-      },
-    });
+  it('runs the compose-from-base recipe with plugin object and lazy loader (D925)', async () => {
+    const mermaid = createBaseMermaid();
+    await mermaid.registerPlugins([
+      flowchart,
+      { id: 'sequence', loader: () => import('@mermaid-js/diagram-sequence') },
+    ]);
     expect(mermaid.startOnLoad).toBe(false);
 
     const flowRes = await mermaid.render('diagram-1', 'flowchart LR\n  A --> B');

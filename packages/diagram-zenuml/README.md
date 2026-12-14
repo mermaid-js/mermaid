@@ -9,13 +9,13 @@ zenuml
   John->Alice: Great!
 ```
 
-`mermaid` already includes it. Install it yourself only when you use `mermaid/slim`. `@mermaid-js/diagram-zenuml@v13-beta` is the version the newest `mermaid@v13-beta` depends on:
+`mermaid` already includes it. Install it yourself only when you use `@mermaid-js/mermaid-base` (or `mermaid/slim`). `@mermaid-js/diagram-zenuml@v13-beta` is the version the newest `mermaid@v13-beta` depends on:
 
 ```js
-import { createMermaid } from 'mermaid/slim';
+import mermaid from '@mermaid-js/mermaid-base';
 import { zenuml } from '@mermaid-js/diagram-zenuml';
 
-const mermaid = createMermaid({ diagrams: [zenuml] });
+await mermaid.registerPlugins([zenuml]);
 ```
 
 > [!WARNING]

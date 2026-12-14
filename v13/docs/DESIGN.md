@@ -66,7 +66,7 @@ tools/
 
 | Package | Holds | Depends on |
 | --- | --- | --- |
-| `@mermaid-js/mermaid-base` | Public API (`createMermaid`, `render`, `prepare`, `renderSync`, `preload`, `parse`, `run`, `mount`), registry, first-party detectors, DOM adapter; no diagram types and no default instance | `@mermaid-js/core` (may also import `@mermaid-js/shared` subpaths) |
+| `@mermaid-js/mermaid-base` | Public API (default instance, named methods, zero-arg `createMermaid`), registry, first-party detectors, DOM adapter; no bundled diagram types (D910, D925) | `@mermaid-js/core` (may also import `@mermaid-js/shared` subpaths) |
 | `mermaid` | Generated table of all 34 first-party diagram loaders, default instance, `mermaid/slim`, `mermaid` CLI, standard CDN build | `@mermaid-js/mermaid-base`, `@mermaid-js/core`, the 34 `@mermaid-js/diagram-*` packages |
 | `@mermaid-js/mermaid-max` | Lazy registration of all eight public browser-compatible first-party plugins and layouts, max defaults (HTML labels off, `html` in `secure`), own default instance, max CDN build | `mermaid`, `@mermaid-js/mermaid-base`, `@mermaid-js/plugin-hand-drawn`, `@mermaid-js/plugin-html-labels`, `@mermaid-js/plugin-icons`, `@mermaid-js/plugin-interactions`, `@mermaid-js/plugin-math`, `@mermaid-js/layout-elk`, `@mermaid-js/layout-tidy-tree`, `@mermaid-js/layout-grid` |
 
@@ -86,10 +86,10 @@ tools/
 
 Tier entry exports (M3.5, §12.4, D910–D915):
 
-- `@mermaid-js/mermaid-base`: `.` exports `createMermaid({ diagrams })` and the public API types (D587, D910); `./internal` is the workspace-internal factory and extension registration seam used by `mermaid` and `@mermaid-js/mermaid-max`. No CDN build.
+- `@mermaid-js/mermaid-base`: `.` exports the same unified public API as `mermaid` and `@mermaid-js/mermaid-max` (default instance, named methods, zero-arg `createMermaid()`, and public API types; D910, D925), with no bundled diagrams — first-party diagrams register via `registerPlugins()` as eager objects or lazy `{ id, loader, ascii? }` entries; `./internal` is the workspace-internal factory and extension registration seam used by `mermaid` and `@mermaid-js/mermaid-max`. No CDN build.
 - `mermaid`:
   - `.`: the public API and default instance (`dist/index.js`), identical in Node and browsers. It reads no `node_modules` (D585, D589), defaults `startOnLoad` to `false` on npm (D913), and ships no source maps (D915).
-  - `./slim`: re-exports `@mermaid-js/mermaid-base` (D587, D910).
+  - `./slim`: same unified public API as `@mermaid-js/mermaid-base` with no bundled diagram loaders (D910, D925).
   - `./dist/mermaid.esm.min.mjs` and `./dist/mermaid.esm.mjs`: the recommended code-split lazy ESM CDN build (D912).
   - `./dist/mermaid.min.js` and `./dist/mermaid.js`: self-contained single-file classic IIFE CDN builds with all 34 first-party diagrams and third-party licence notices inline, no lazy chunks (D912, amending D162); `unpkg`/`jsdelivr` point to `./dist/mermaid.min.js`.
   - `./dist/mermaid.core.mjs`: thin ESM re-export of `./index.js` kept for bundler consumers (D912).

@@ -1,7 +1,7 @@
 /**
- * The slim bundle test (spec #867, D587): a `mermaid/slim` app whose `createMermaid` takes eight
- * first-party loaders, `{ flowchart: () => import('@mermaid-js/diagram-flowchart'), … }`, is
- * packed, installed and built with esbuild. Each diagram gets a chunk of its own, and a
+ * The slim bundle test (spec #867, D587, D925): a `mermaid/slim` app that registers eight
+ * first-party loaders via `mermaid.registerPlugins([{ id: 'flowchart', loader: () => import(...) }])`,
+ * is packed, installed and built with esbuild. Each diagram gets a chunk of its own, and a
  * chunk loads only when its diagram renders.
  */
 import { cpSync } from 'node:fs';

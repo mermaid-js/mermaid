@@ -128,7 +128,8 @@ describe('radar charts through the public API (#449)', () => {
   });
 
   it('renders through mermaid/slim with the radar plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [radar] });
+    const slim = createSlim();
+    await slim.registerPlugins([radar]);
     expect((await slim.render('r', TEXT)).svg).toBe((await createMermaid().render('r', TEXT)).svg);
   });
 });

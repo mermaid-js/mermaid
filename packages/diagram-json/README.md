@@ -11,13 +11,13 @@ json
 }
 ```
 
-`mermaid` already includes it. Install it yourself only when you use `mermaid/slim`. `@mermaid-js/diagram-json@v13-beta` is the version the newest `mermaid@v13-beta` depends on:
+`mermaid` already includes it. Install it yourself only when you use `@mermaid-js/mermaid-base` (or `mermaid/slim`). `@mermaid-js/diagram-json@v13-beta` is the version the newest `mermaid@v13-beta` depends on:
 
 ```js
-import { createMermaid } from 'mermaid/slim';
+import mermaid from '@mermaid-js/mermaid-base';
 import { json } from '@mermaid-js/diagram-json';
 
-const mermaid = createMermaid({ diagrams: [json] });
+await mermaid.registerPlugins([json]);
 ```
 
 > [!WARNING]

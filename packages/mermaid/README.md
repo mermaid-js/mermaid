@@ -24,40 +24,42 @@ The size budget is in [`size-budget.json`](./size-budget.json). It has two limit
 
 ## Pick your diagrams
 
-`mermaid/slim` is the same API without the first-party diagrams. Only the diagrams you pass in are bundled. Each package has its own version. The newest `mermaid@v13-beta` depends on the newest `@v13-beta` of each diagram package, so install them together:
+`mermaid/slim` (and the standalone `@mermaid-js/mermaid-base` package) exposes the exact same public API without bundling the first-party diagrams. Only the diagrams you register with `registerPlugins()` are bundled. Each package has its own version. The newest `mermaid@v13-beta` depends on the newest `@v13-beta` of each diagram package, so install them together:
 
 ```bash
-npm install mermaid@v13-beta @mermaid-js/diagram-flowchart@v13-beta --save-exact
+npm install @mermaid-js/mermaid-base@v13-beta @mermaid-js/diagram-flowchart@v13-beta --save-exact
 ```
 
 ```js
-import { createMermaid } from 'mermaid/slim';
+import mermaid from '@mermaid-js/mermaid-base';
 import { flowchart } from '@mermaid-js/diagram-flowchart';
 // Only if you need text output:
 import { ascii } from '@mermaid-js/diagram-flowchart/ascii';
 
-const mermaid = createMermaid({ diagrams: [{ ...flowchart, ascii }] });
+await mermaid.registerPlugins([{ ...flowchart, ascii }]);
 const { svg } = await mermaid.render('id', 'flowchart LR\n  A --> B');
 ```
 
-To load each diagram on first use, pass loaders keyed by diagram id instead. A loader runs when a diagram of that type is first rendered, never at `createMermaid`, and a bundler puts each in a chunk of its own. Objects and loaders mix, and a key that is not a first-party id is an error:
+To load each diagram on first use, pass lazy `{ id, loader }` entries (with an optional lazy `ascii` loader for text output). A loader runs when a diagram of that type is first rendered, never during `registerPlugins()`, and a bundler puts each in a chunk of its own. Eager plugin objects and lazy loaders mix in one call:
 
 ```js
-import { createMermaid } from 'mermaid/slim';
+import mermaid from '@mermaid-js/mermaid-base';
 import { pie } from '@mermaid-js/diagram-pie';
 
-const mermaid = createMermaid({
-  diagrams: {
-    flowchart: () => import('@mermaid-js/diagram-flowchart'),
-    sequence: () => import('@mermaid-js/diagram-sequence'),
-    pie,
+await mermaid.registerPlugins([
+  { id: 'flowchart', loader: () => import('@mermaid-js/diagram-flowchart') },
+  {
+    id: 'sequence',
+    loader: () => import('@mermaid-js/diagram-sequence'),
+    ascii: () => import('@mermaid-js/diagram-sequence/ascii'),
   },
-});
+  pie,
+]);
 ```
 
-A loader that fails, or that resolves to a module without that diagram's plugin, rejects the render with an error naming the id (a failed load is tried again on the next render). For text output, resolve to the module with its hook added: `() => import('@mermaid-js/diagram-flowchart').then(async (m) => ({ ...m, ascii: (await import('@mermaid-js/diagram-flowchart/ascii')).ascii }))`. Before the first load, `supportsFormat` answers from the diagram's manifest.
+A loader that fails, or that resolves to a module without that diagram's plugin, rejects the render with an error naming the id (a failed load is tried again on the next render). Before the first load, `supportsFormat` answers from the diagram's manifest.
 
-A diagram type that you did not pass in is still detected, and rendering it rejects with an `UNSUPPORTED_DIAGRAM` error. `mermaid/slim` has no default instance and does not render `.mermaid` elements on page load: call `mermaid.run()` yourself.
+A diagram type that you did not register is still detected, and rendering it rejects with an `UNSUPPORTED_DIAGRAM` error. `startOnLoad` defaults to `false` on npm: call `mermaid.render()`, `mermaid.run()`, or `mermaid.initialize({ startOnLoad: true })`. If you already depend on `mermaid`, `mermaid/slim` exposes the exact same API as `@mermaid-js/mermaid-base`.
 
 ## Command line
 

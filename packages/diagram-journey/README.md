@@ -2,13 +2,13 @@
 
 The user journey diagram plugin for Mermaid v13: parser, model, layout and SVG renderer for `journey`, plus the language facet at `@mermaid-js/diagram-journey/language`. There is no text output (`format: 'ascii'`) for user journeys.
 
-`mermaid` already includes it. Install it yourself only when you use `mermaid/slim`. `@mermaid-js/diagram-journey@v13-beta` is the version the newest `mermaid@v13-beta` depends on:
+`mermaid` already includes it. Install it yourself only when you use `@mermaid-js/mermaid-base` (or `mermaid/slim`). `@mermaid-js/diagram-journey@v13-beta` is the version the newest `mermaid@v13-beta` depends on:
 
 ```js
-import { createMermaid } from 'mermaid/slim';
+import mermaid from '@mermaid-js/mermaid-base';
 import { journey } from '@mermaid-js/diagram-journey';
 
-const mermaid = createMermaid({ diagrams: [journey] });
+await mermaid.registerPlugins([journey]);
 ```
 
 > [!WARNING]

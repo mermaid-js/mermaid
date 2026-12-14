@@ -2,13 +2,13 @@
 
 The timeline plugin for Mermaid v13: parser, model, layout and SVG renderer for `timeline` (`LR` and `TD`), plus the language facet at `@mermaid-js/diagram-timeline/language`. There is no text output (`format: 'ascii'`) for timelines.
 
-`mermaid` already includes it. Install it yourself only when you use `mermaid/slim`. `@mermaid-js/diagram-timeline@v13-beta` is the version the newest `mermaid@v13-beta` depends on:
+`mermaid` already includes it. Install it yourself only when you use `@mermaid-js/mermaid-base` (or `mermaid/slim`). `@mermaid-js/diagram-timeline@v13-beta` is the version the newest `mermaid@v13-beta` depends on:
 
 ```js
-import { createMermaid } from 'mermaid/slim';
+import mermaid from '@mermaid-js/mermaid-base';
 import { timeline } from '@mermaid-js/diagram-timeline';
 
-const mermaid = createMermaid({ diagrams: [timeline] });
+await mermaid.registerPlugins([timeline]);
 ```
 
 > [!WARNING]
