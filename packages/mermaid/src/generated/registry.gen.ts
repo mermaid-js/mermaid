@@ -190,6 +190,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'treemap',
     pattern: /^\s*treemap/,
     load: () => import('@mermaid-js/diagram-treemap').then((m) => m.treemap),
+    loadAscii: () => import('@mermaid-js/diagram-treemap/ascii').then((m) => m.ascii),
   },
   {
     type: 'railroad',

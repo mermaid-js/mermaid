@@ -37,7 +37,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `treeView` | `@mermaid-js/diagram-treeview` | yes | yes |
 | `radar` | `@mermaid-js/diagram-radar` | yes | yes |
 | `ishikawa` | `@mermaid-js/diagram-ishikawa` | yes | yes |
-| `treemap` | `@mermaid-js/diagram-treemap` | yes | no |
+| `treemap` | `@mermaid-js/diagram-treemap` | yes | yes |
 | `railroad` | `@mermaid-js/diagram-railroad` | yes | yes |
 | `railroadEbnf` | `@mermaid-js/diagram-railroad` | yes | yes |
 | `railroadAbnf` | `@mermaid-js/diagram-railroad` | yes | yes |

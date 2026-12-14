@@ -1,0 +1,158 @@
+import type { TextRenderContext } from '@mermaid-js/core';
+import {
+  ascii as plain,
+  asciiOptions,
+  Canvas,
+  cellWidth,
+  drawBox,
+  drawText,
+  unicode,
+  type GlyphSet,
+} from '@mermaid-js/core/ascii';
+import { checkStyle, type CheckedStyle } from '@mermaid-js/core/svg';
+import { asciiDropped } from '@mermaid-js/shared/ascii';
+import { chartColor } from '@mermaid-js/shared/ascii/chart';
+import { boxOwnership, ownerFor, partiallyStyled } from '@mermaid-js/shared/ascii/styles';
+import { unionRects, type Rect } from '@mermaid-js/shared/layout';
+import { treemapValueFormat } from './format/index.ts';
+import { blockOf, readTreemapLabel } from './layout/text.ts';
+import type { TreemapLayout, TreemapLeafLayout, TreemapSectionLayout } from './layout/types.ts';
+import type { TreemapModel, TreemapNode } from './model.ts';
+import { treemapValueOptions } from './options.ts';
+
+type Item = TreemapSectionLayout | TreemapLeafLayout;
+interface TileLabel {
+  name: string;
+  runs: { text: string; style: number }[];
+  value: string;
+  checked: CheckedStyle;
+}
+interface Drawing {
+  canvas: Canvas;
+  glyphs: GlyphSet;
+  items: Map<TreemapNode, Item>;
+  label(item: Item): TileLabel;
+  keys: { prefix: string; label: TileLabel }[];
+}
+
+function place(rect: Rect, from: Rect, into: Rect): Rect {
+  const x = (n: number) => into.x + Math.round(((n - from.x) / (from.width || 1)) * into.width);
+  const y = (n: number) => into.y + Math.round(((n - from.y) / (from.height || 1)) * into.height);
+  return {
+    x: x(rect.x),
+    y: y(rect.y),
+    width: x(rect.x + rect.width) - x(rect.x),
+    height: y(rect.y + rect.height) - y(rect.y),
+  };
+}
+
+function writeLabel(canvas: Canvas, x: number, y: number, label: TileLabel): void {
+  let col = x;
+  for (const run of label.runs) {
+    if (canvas.ownership) canvas.ownership.owner = ownerFor('label', label.checked, run.style);
+    col = drawText(canvas, col, y, run.text);
+  }
+  if (canvas.ownership) canvas.ownership.owner = ownerFor('label', label.checked);
+  drawText(canvas, col, y, label.value);
+}
+
+function tile(d: Drawing, item: Item, rect: Rect, path: string): void {
+  const label = d.label(item);
+  const { width, height, x, y } = rect;
+  const fits = width >= 2 && height >= 3 && cellWidth(label.name + label.value) <= width - 2;
+  if (width >= 2 && height >= 2) {
+    boxOwnership(d.canvas, label.checked, rect);
+    drawBox(d.canvas, d.glyphs, rect);
+  }
+  if (fits) writeLabel(d.canvas, x + 1, y + 1, label);
+  else {
+    const key = String(d.keys.length + 1);
+    d.keys.push({ prefix: key + '  ' + path, label });
+    if (width >= key.length + 2 && height >= 3) {
+      if (d.canvas.ownership) d.canvas.ownership.owner = ownerFor('label', label.checked);
+      drawText(d.canvas, x + 1, y + 1, key);
+    }
+  }
+  const inside = {
+    x: x + 1,
+    y: y + 2,
+    width: Math.max(0, width - 2),
+    height: Math.max(0, height - 3),
+  };
+  drawGroup(d, item.node.children, inside, path + label.name + ' / ');
+}
+
+function drawGroup(d: Drawing, nodes: readonly TreemapNode[], rect: Rect, path: string): void {
+  const items = nodes.map((n) => d.items.get(n)!);
+  const bounds = unionRects(items.map((i) => i.box));
+  for (const item of items) tile(d, item, place(item.box, bounds, rect), path);
+}
+
+function labels(model: TreemapModel, ctx: TextRenderContext): Drawing['label'] {
+  const { valueFormat, showValues } = treemapValueOptions(ctx.config.treemap ?? {});
+  const format = treemapValueFormat(valueFormat);
+  const classes = new Map(model.classes.map((c) => [c.name, c.styles]));
+  const font = { family: 'monospace', size: 1, weight: 400 };
+  return (item) => {
+    const node = item.node;
+    const raw = classes.get(node.classSelector ?? '') ?? [];
+    const checked = tileStyle(item, raw, ctx);
+    if (raw.length && (!ctx.styleCells || partiallyStyled(checked, false))) {
+      ctx.warn(asciiDropped('style', [node.astId], 'tile styling'));
+    }
+    const source = readTreemapLabel(node.name, Boolean(node.markdown), ctx, font, ctx.measurer);
+    const lines = blockOf(source, font, ctx.measurer).lines;
+    const runs = lines.flatMap((line, i) =>
+      i === 0 ? [...line] : [{ text: ' ', style: 0 }, ...line]
+    );
+    const suffix = /@\d+$/.exec(node.astId)?.[0];
+    if (suffix) runs.push({ text: suffix, style: 0 });
+    const name = runs.map((r) => r.text).join('');
+    const value =
+      showValues && item.value && Number.isFinite(item.value) ? '  ' + format(item.value) : '';
+    return { runs, name, value, checked };
+  };
+}
+
+function tileStyle(item: Item, raw: readonly string[], ctx: TextRenderContext): CheckedStyle {
+  const slot = item.fill - 1;
+  const section = item.node.children.length > 0;
+  const prefix = section ? 'treemapSectionFill' : 'treemapLeafFill';
+  const fill = chartColor(ctx, prefix + slot) ?? chartColor(ctx, 'cScale' + slot);
+  const stroke = chartColor(ctx, 'cScalePeer' + slot);
+  const ink = section
+    ? (chartColor(ctx, 'treemapSectionLabelColor') ??
+      chartColor(ctx, 'cScaleLabel' + item.labelColor))
+    : chartColor(ctx, slot < 0 ? 'treemapLeafLabelColor' : 'cScaleLeafLabel' + slot);
+  const colors = [
+    fill && 'fill:' + fill,
+    stroke && 'stroke:' + stroke,
+    ink && 'color:' + ink,
+  ].filter((c): c is string => Boolean(c));
+  return checkStyle([...colors, ...raw], (w) => ctx.warn(w));
+}
+
+export function ascii(model: TreemapModel, layout: TreemapLayout, ctx: TextRenderContext): string {
+  const { charset, maxWidth = 54 } = asciiOptions(ctx.config);
+  const canvas = new Canvas(0, 0, ctx.styleCells);
+  const d: Drawing = {
+    canvas,
+    glyphs: charset === 'ascii' ? plain : unicode,
+    items: new Map([...layout.sections, ...layout.leaves].map((item) => [item.node, item])),
+    label: labels(model, ctx),
+    keys: [],
+  };
+  const title = layout.title?.text ?? '';
+  if (canvas.ownership) canvas.ownership.owner = { role: 'label' };
+  drawText(canvas, 0, 0, title);
+  const y = title ? title.split('\n').length : 0;
+  const rect = { x: 0, y, width: Math.max(4, Math.min(maxWidth, 54)), height: 16 };
+  drawGroup(d, model.roots, rect, '');
+  d.keys.forEach(({ prefix, label }, i) => {
+    if (canvas.ownership) canvas.ownership.owner = { role: 'label' };
+    const row = y + rect.height + i;
+    writeLabel(canvas, drawText(canvas, 0, row, prefix), row, label);
+  });
+  canvas.ownership?.finish(0, 0, []);
+  return canvas.toString();
+}

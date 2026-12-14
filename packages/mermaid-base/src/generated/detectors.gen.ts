@@ -32,7 +32,7 @@ export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'treeView', pattern: /^\s*treeView-beta/, id: 'treeView', formats: ['svg', 'ascii'] },
   { type: 'radar', pattern: /^\s*radar-beta/, id: 'radar', formats: ['svg', 'ascii'] },
   { type: 'ishikawa', pattern: /^\s*ishikawa(-beta)?\b/i, id: 'ishikawa', formats: ['svg', 'ascii'] },
-  { type: 'treemap', pattern: /^\s*treemap/, id: 'treemap', formats: ['svg'] },
+  { type: 'treemap', pattern: /^\s*treemap/, id: 'treemap', formats: ['svg', 'ascii'] },
   { type: 'railroad', pattern: /^\s*railroad-beta/i, id: 'railroad', formats: ['svg', 'ascii'] },
   { type: 'railroadEbnf', pattern: /^\s*railroad-ebnf-beta/i, id: 'railroad', formats: ['svg', 'ascii'] },
   { type: 'railroadAbnf', pattern: /^\s*railroad-abnf-beta/i, id: 'railroad', formats: ['svg', 'ascii'] },
