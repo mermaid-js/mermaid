@@ -10,12 +10,8 @@ import type { FontKey, VerticalMetrics } from './measurer.ts';
 const MAX_DIM = 4000;
 const RE_IMG_START = /<img(?=[\s/>])/iy;
 const RE_DIM = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/i;
-// The start of a `data:` URI in an `<img>`'s `src` (#9282).
-const RE_DATA_SRC = /\ssrc\s*=\s*(["']?)data:/i;
-const RE_UNQUOTED_END = /[\s>]/g;
-// A `data:` URI's header (`data:image/png;base64,`) is kept when its comma is this close.
-const MAX_DATA_HEADER = 64;
-const DATA_KEEP = 'data:'.length + 8;
+// The payload of a `data:` URI in an `<img>`'s `src`, after its header (#9282, D934).
+const RE_DATA_PAYLOAD = /(\ssrc\s*=\s*["']?data:(?:[^,"'\s>]{0,64},)?)[^"'\s>]+/i;
 
 const ASCII_IMAGE = {
   code: 'ASCII_DROPPED',
@@ -94,46 +90,10 @@ function makeImageBox(
 }
 
 /**
- * Where the part of `raw`'s `src` to leave out when the tag is drawn as written starts and ends:
- * the payload of a `data:` URI, after its header. It has no break opportunity, so a label that
- * drew it was as wide as the URI (#9282).
+ * `raw` with the payload of a `data:` URI in its `src` drawn as `…`: it has no break opportunity,
+ * so a label that drew it was as wide as the URI (#9282, D934).
  */
-function dataPayload(raw: string): [from: number, to: number] | undefined {
-  const m = RE_DATA_SRC.exec(raw);
-  if (!m) return undefined;
-  const value = m.index + m[0].length - 'data:'.length;
-  const quote = m[1] as string;
-  let end: number;
-  if (quote) end = raw.indexOf(quote, value);
-  else {
-    RE_UNQUOTED_END.lastIndex = value;
-    end = RE_UNQUOTED_END.exec(raw)?.index ?? raw.length;
-    if (raw[end - 1] === '/' && end === raw.length - 1) end--;
-  }
-  if (end < 0) end = raw.length;
-  const comma = raw.indexOf(',', value);
-  const from =
-    comma >= 0 && comma < end && comma - value < MAX_DATA_HEADER ? comma + 1 : value + DATA_KEEP;
-  return from < end ? [from, end] : undefined;
-}
-
-/** `raw` with the payload of a `data:` URI in its `src` shortened to `…` (#9282). */
-function shortened(raw: string): string {
-  const cut = dataPayload(raw);
-  return cut ? `${raw.slice(0, cut[0])}…${raw.slice(cut[1])}` : raw;
-}
-
-/**
- * An `<img>` drawn as written while `imageLabels` is off, when its `src` is a `data:` URI: `raw`
- * with the URI's payload shortened to `…` and its character references decoded, as the text
- * around it is. Any other `<img>` is left to be read as text (D801).
- */
-function writtenImg(raw: string, next: number): ImgTagResult | undefined {
-  const cut = dataPayload(raw);
-  if (!cut) return undefined;
-  const text = `${decodeEntities(raw.slice(0, cut[0]))}…${decodeEntities(raw.slice(cut[1]))}`;
-  return { next, text };
-}
+const shortened = (raw: string): string => raw.replace(RE_DATA_PAYLOAD, '$1…');
 
 function imgFromAttrs(
   raw: string,
@@ -173,7 +133,11 @@ export function imgTagAt(
   const next = RE_IMG_START.test(source) ? tagEnd(source, at, at + 4, marks) : -1;
   if (next < 0) return undefined;
   const raw = source.slice(at, next);
-  if (!ctx) return writtenImg(raw, next);
+  if (!ctx) {
+    // Drawn as written (D801), but for a `data:` URI's payload: with its references decoded.
+    const text = shortened(raw);
+    return text === raw ? undefined : { next, text: decodeEntities(text) };
+  }
   const a = parseTagAttrs(raw.slice(4, raw.endsWith('/>') ? -2 : -1));
   const dec = (v: string | undefined): string | undefined => v && decodeXmlEntities(v);
   return imgFromAttrs(
