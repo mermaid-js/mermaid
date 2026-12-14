@@ -394,6 +394,9 @@ function drawPlainParticipantLabel(s: ParticipantSymbolScene, text: string): voi
       fill: paint.actor.text,
       x: labelX,
       y: baseline,
+      ...(p.id.includes(':') && p.labelWidth !== undefined
+        ? { textLength: p.labelWidth, lengthAdjust: 'spacing' as const }
+        : {}),
       'text-anchor': emojiX === undefined && !hasIcon ? 'middle' : 'start',
       'dominant-baseline': 'central',
     },

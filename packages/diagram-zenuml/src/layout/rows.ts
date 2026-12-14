@@ -961,6 +961,36 @@ class RowWalker {
     return { tabBox, tabW, tabH };
   }
 
+  private addCoreParallelSeparators(
+    stmt: ZenumlFragment,
+    sections: FragmentSectionLayout[],
+    contentInsetLeft: number
+  ): void {
+    if (stmt.fragment !== 'par' || !this.core) return;
+    for (const statement of stmt.sections[0]?.statements.slice(1) ?? []) {
+      const row = this.core.byAst.get(statement.ast);
+      if (row) sections.push({ kind: 'par', y: CORE_FRAME_HEADER + row.top - 1, contentInsetLeft });
+    }
+  }
+
+  private placeCoreFragmentComment(
+    stmt: ZenumlFragment,
+    left: number,
+    top: number,
+    height: number
+  ): void {
+    if (!stmt.comment || !height) return;
+    const labelBox = measureText(stmt.comment, this.fonts.bold, this.ctx);
+    this.comments.push({
+      ast: stmt.ast,
+      text: stmt.comment,
+      rect: { x: left + 1, y: top + 1, width: labelBox.width, height },
+      labelBox,
+      baseline: top + 16,
+      lineHeight: 20,
+    });
+  }
+
   private placeFragment(stmt: ZenumlFragment): void {
     const depth = this.openFrames.length;
     const topY = snap(this.y, this.m.cells);
@@ -1000,6 +1030,9 @@ class RowWalker {
       sections
     );
     const coreFrame = this.coreFrames?.frames.get(stmt.ast);
+    if (sections.length === 0 && coreFrame) {
+      this.addCoreParallelSeparators(stmt, sections, coreFrame.contentInsetLeft);
+    }
     const x1 = coreFrame?.x1 ?? fallbackX1;
     const x2 = Math.max(coreFrame?.x2 ?? fallbackX2, frame.selfCallRight);
     const minBottomY = topY + headerH + this.m.fragmentPadTop + this.m.fragmentPadBottom;
@@ -1011,17 +1044,7 @@ class RowWalker {
     const rect: Rect = { x: x1, y: topY, width: x2 - x1, height: bottomY - topY };
     const tabRect: Rect = { x: x1, y: topY, width: tabW, height: tabH };
 
-    if (stmt.comment && commentHeight) {
-      const labelBox = measureText(stmt.comment, this.fonts.bold, this.ctx);
-      this.comments.push({
-        ast: stmt.ast,
-        text: stmt.comment,
-        rect: { x: x1 + 1, y: topY + 1, width: labelBox.width, height: commentHeight },
-        labelBox,
-        baseline: topY + 16,
-        lineHeight: 20,
-      });
-    }
+    this.placeCoreFragmentComment(stmt, x1, topY, commentHeight);
 
     const number = this.m.showSequenceNumbers ? this.sequencePath : undefined;
     const numberWidth =

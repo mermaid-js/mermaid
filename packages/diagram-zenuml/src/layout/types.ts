@@ -118,6 +118,7 @@ export interface FragmentSectionLayout {
   readonly y: number;
   readonly label?: string;
   readonly labelBox?: MeasuredLabel;
+  readonly contentInsetLeft?: number;
   readonly condition?: string;
   readonly conditionWidth?: number;
   readonly keywordWidth?: number;

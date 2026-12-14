@@ -150,7 +150,7 @@ export function drawCoreFragmentSection(
   w.leaf(
     'line',
     {
-      x1: f.rect.x + 1,
+      x1: f.rect.x + 1 + (section.contentInsetLeft ?? 0),
       y1: y + 0.5,
       x2: f.rect.x + f.rect.width - 1,
       y2: y + 0.5,

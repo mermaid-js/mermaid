@@ -137,6 +137,8 @@ export interface AttrTypes {
     | 'text-before-edge';
   'text-decoration': SafeValue | 'underline' | 'line-through' | 'underline line-through' | 'none';
   'letter-spacing': Length;
+  textLength: number;
+  lengthAdjust: 'spacing';
   'xml:space': 'preserve';
   // links and images
   href: SafeUrl;

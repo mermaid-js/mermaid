@@ -76,9 +76,13 @@ function longestPath(frame: Frame, edge: 'left' | 'right'): number {
 export function measureCoreFrames(
   statements: readonly ZenumlStatement[],
   cols: ColumnLayoutResult
-): { frames: ReadonlyMap<string, { x1: number; x2: number }>; left: number; right: number } {
+): {
+  frames: ReadonlyMap<string, { x1: number; x2: number; contentInsetLeft: number }>;
+  left: number;
+  right: number;
+} {
   const roots = collectFrame(statements, cols.indexOf, []).frames;
-  const frames = new Map<string, { x1: number; x2: number }>();
+  const frames = new Map<string, { x1: number; x2: number; contentInsetLeft: number }>();
   let left = 0;
   let right = 0;
   const pending = [...roots];
@@ -93,6 +97,7 @@ export function measureCoreFrames(
       const borderRight = longestPath(frame, 'right') * FRAGMENT_PADDING;
       frames.set(frame.ast, {
         x1: spanLeft - borderLeft,
+        contentInsetLeft: borderLeft + (l.slotWidth ?? l.width) / 2,
         x2: Math.max(spanRight, spanLeft + 100) + borderRight,
       });
       if (roots.includes(frame)) {

@@ -313,3 +313,20 @@ it('uses the virtual default target only for unqualified top-level explicit-star
   expect(layout.activations.filter((a) => a.virtualStarter)).toHaveLength(2);
   expect(violations).toEqual([]);
 });
+
+it('places one inset separator between adjacent parallel messages', async () => {
+  const { layout, violations } = await runLayout(`zenuml
+    A B
+    par {
+      A->B: one
+      A->B: two
+      A->B: three
+    }`);
+  const [parallel] = layout.fragments;
+  expect(parallel?.sections).toHaveLength(2);
+  expect(parallel?.sections.map(({ y }) => y)).toEqual(
+    layout.messages.slice(1).map(({ y }) => y - 16.5)
+  );
+  expect(parallel?.sections.every(({ contentInsetLeft = 0 }) => contentInsetLeft > 0)).toBe(true);
+  expect(violations).toEqual([]);
+});

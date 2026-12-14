@@ -347,6 +347,8 @@ const ATTR_RULES: Readonly<Record<string, AttrRule>> = {
   height: sizeRule,
   rx: radiusRule,
   ry: radiusRule,
+  textLength: matching(RE_NUMBER),
+  lengthAdjust: keywordRule('lengthAdjust'),
   xmlns: xmlnsRule,
   href: hrefRule,
   overflow: keywordRule('overflow'),
