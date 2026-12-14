@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { createMermaid, UnsupportedFormatError } from './index.ts';
+import { createMermaid } from './index.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The timeline is a first-party type (#315): `timeline` goes to `@mermaid-js/diagram-timeline`
@@ -16,12 +16,6 @@ const TEXT = [
   '    2006 : Twitter',
   '',
 ].join('\n');
-
-const rejection = (p: Promise<unknown>): Promise<unknown> =>
-  p.then(
-    () => undefined,
-    (x: unknown) => x
-  );
 
 const count = (svg: string, re: RegExp): number => svg.match(re)?.length ?? 0;
 
@@ -58,13 +52,10 @@ describe('timelines through the public API (#315)', () => {
     expect(() => m.detectType('Timeline\n  2002 : a')).toThrow();
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D216)', async () => {
+  it('supports text and SVG (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('timeline', 'svg')).toBe(true);
-    expect(m.supportsFormat('timeline', 'ascii')).toBe(false);
-    const e = await rejection(m.render('t5', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('timeline');
+    expect(m.supportsFormat('timeline', 'ascii')).toBe(true);
   });
 });
 

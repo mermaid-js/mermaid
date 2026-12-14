@@ -26,6 +26,7 @@ import {
   prepareClass,
   type ClassBoxView,
   type ClassLayout,
+  type ClassPrepared,
   type ClassRow,
 } from './layout/index.ts';
 import type { ClassModel } from './parser/model.ts';
@@ -65,6 +66,29 @@ function drawClass(
   }
 }
 
+function drawNodes(
+  canvas: Canvas,
+  glyphs: GlyphSet,
+  view: ClassPrepared,
+  layout: ClassLayout,
+  write: LabelWriter,
+  styleOf?: ReturnType<typeof styleCache>
+): void {
+  for (const node of [...view.boxes, ...view.notes, ...view.interfaces]) {
+    const box = layout.nodes.get(node.layoutId);
+    if (!box) continue;
+    const r = cellRect(box);
+    if (node.kind === 'class') drawClass(canvas, glyphs, node, r, styleOf?.(node.node));
+    else {
+      if (node.kind === 'note') {
+        boxOwnership(canvas, undefined, r);
+        drawBox(canvas, glyphs, r, { form: 'rounded' });
+      }
+      writeBoxLabel(canvas, node.label, r, write);
+    }
+  }
+}
+
 /** Draw the routed cell graph and its measured class compartments (D931). */
 export function ascii(model: ClassModel, layout: ClassLayout, ctx: TextRenderContext): string {
   const view = layout.class ?? prepareClass(model, ctx);
@@ -87,19 +111,7 @@ export function ascii(model: ClassModel, layout: ClassLayout, ctx: TextRenderCon
   clearGaps(canvas, glyphs, gaps);
   const labels = view.edges.flatMap((e) => (e.label ? [{ id: e.layoutId, label: e.label }] : []));
   drawEdgeLabels(canvas, labels, layout, write);
-  for (const node of [...view.boxes, ...view.notes, ...view.interfaces]) {
-    const box = layout.nodes.get(node.layoutId);
-    if (!box) continue;
-    const r = cellRect(box);
-    if (node.kind === 'class') drawClass(canvas, glyphs, node, r, styleOf?.(node.node));
-    else {
-      if (node.kind === 'note') {
-        boxOwnership(canvas, undefined, r);
-        drawBox(canvas, glyphs, r, { form: 'rounded' });
-      }
-      writeBoxLabel(canvas, node.label, r, write);
-    }
-  }
+  drawNodes(canvas, glyphs, view, layout, write, styleOf);
   if (owners) owners.owner = { role: 'connector' };
   endpoints(canvas, glyphs, ends);
   for (const e of view.edges) {

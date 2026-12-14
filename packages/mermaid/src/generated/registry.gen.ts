@@ -110,6 +110,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'timeline',
     pattern: /^\s*timeline/,
     load: () => import('@mermaid-js/diagram-timeline').then((m) => m.timeline),
+    loadAscii: () => import('@mermaid-js/diagram-timeline/ascii').then((m) => m.ascii),
   },
   {
     type: 'gitGraph',
