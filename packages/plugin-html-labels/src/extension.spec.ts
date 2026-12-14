@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, type ExtensionPlugin } from 'mermaid';
-import type { LabelSource, LoadedImage, Measured } from './dom.ts';
+import { measure as domMeasure, type LabelSource, type LoadedImage, type Measured } from './dom.ts';
 import { extensionWith, type Env } from './extension.ts';
 import { tidyAttributes, type LinkRules } from './sanitize.ts';
 
@@ -489,5 +489,179 @@ describe('HTML_LABEL_EMPTIED (#8989)', () => {
     const { env } = standIn();
     const r = await (await api(extensionWith(env))).render('x', SEQ);
     expect(r.warnings.map((w) => w.code)).not.toContain('HTML_LABEL_EMPTIED');
+  });
+});
+
+describe('treemap performance, sanitizer caching and host reuse (#8990)', () => {
+  const BUDGET = [
+    'treemap-beta',
+    '"Budget"',
+    '    "Home"',
+    '        "Rent": 1400',
+    '        "Power": 220',
+    '        "Internet": 60',
+    '    "Food"',
+    '        "Groceries": 480',
+    '        "Eating out": 180',
+    '    "Travel"',
+    '        "Train": 320',
+    '        "Fuel": 140',
+  ].join('\n');
+
+  function makeSynth100(): string {
+    const lines = ['treemap-beta', '"Root"'];
+    for (let s = 0; s < 10; s++) {
+      lines.push(`    "Section ${s}"`);
+      for (let l = 0; l < 10; l++) {
+        lines.push(`        "Leaf item name ${s}-${l}": ${(s + 1) * 10 + l}`);
+      }
+    }
+    return lines.join('\n');
+  }
+
+  function trackedDomEnv() {
+    let measureCalls = 0;
+    let sanitizeCalls = 0;
+    let bodyAppends = 0;
+    let bodyRemoves = 0;
+    const bodyChildren = new Set<object>();
+    const makeEl = () => {
+      const node: Record<string, unknown> = {
+        className: '',
+        style: { cssText: '', fontSize: '12px' } as Record<string, string>,
+        children: new Set<object>(),
+        textContent: '',
+        parent: null as unknown,
+        get outerHTML() {
+          return `<div class="${String(this.className)}">${String(this.textContent)}</div>`;
+        },
+        append(child: unknown) {
+          if (child && typeof child === 'object' && 'html' in child) {
+            this.textContent = String((child as { html: unknown }).html);
+            return;
+          }
+          if (child && typeof child === 'object') {
+            (this.children as Set<object>).add(child);
+            (child as { parent: unknown }).parent = this;
+          }
+        },
+        remove() {
+          const p = this.parent as { children: Set<object> } | null;
+          if (!p) return;
+          p.children.delete(this);
+          if (p === body) bodyRemoves++;
+          this.parent = null;
+        },
+        querySelectorAll: () => [],
+        getBoundingClientRect() {
+          const size =
+            Number.parseFloat((this.style as Record<string, string>).fontSize ?? '') || 12;
+          return { width: String(this.textContent).length * size * 0.55, height: size * 1.5 };
+        },
+        get scrollWidth() {
+          return (this.getBoundingClientRect as () => { width: number })().width;
+        },
+      };
+      return node;
+    };
+    const body = {
+      children: bodyChildren,
+      append(child: Record<string, unknown>) {
+        bodyAppends++;
+        bodyChildren.add(child);
+        child.parent = body;
+      },
+    };
+    const doc = { body, createElement: () => makeEl() } as unknown as Document;
+    const env: Env = {
+      document: () => doc,
+      sanitizer: () => (html: string) => {
+        sanitizeCalls++;
+        return { html, cloneNode: () => ({ html }) } as unknown as DocumentFragment;
+      },
+      measure: (...args) => {
+        measureCalls++;
+        return domMeasure(...args);
+      },
+      mount: (_el, sanitize) => {
+        sanitize('<div class="html-label">mounted</div>');
+        return 1;
+      },
+    };
+    return {
+      env,
+      reset() {
+        measureCalls = 0;
+        sanitizeCalls = 0;
+        bodyAppends = 0;
+        bodyRemoves = 0;
+      },
+      stats: () => ({
+        measureCalls,
+        sanitizeCalls,
+        bodyAppends,
+        bodyRemoves,
+        leakedBodyNodes: bodyChildren.size,
+      }),
+    };
+  }
+
+  it('reduces measure() via monotone search, caches sanitize() per label, and reuses one host on Budget and 100-leaf treemaps', async () => {
+    const tracked = trackedDomEnv();
+    const m = await api(extensionWith(tracked.env));
+
+    // Budget (10 leaves + 4 sections = 11 visible HTML-boxed labels)
+    const budgetRes = await m.render('x', BUDGET);
+    assertInert(budgetRes.svg);
+    const budget = tracked.stats();
+    expect(budget.measureCalls).toBeLessThanOrEqual(25);
+    expect(budget.sanitizeCalls).toBe(11);
+    expect(budget.bodyAppends).toBe(1);
+    expect(budget.bodyRemoves).toBe(1);
+    expect(budget.leakedBodyNodes).toBe(0);
+    // Mounting still re-sanitizes through the uncached sanitizer (D694).
+    budgetRes.bindFunctions!({} as Element);
+    expect(tracked.stats().sanitizeCalls).toBe(12);
+
+    // 100-leaf treemap: drops from ~951 measurements / 951 body appends to <= 300 / 1.
+    tracked.reset();
+    const synthRes = await m.render('y', makeSynth100());
+    assertInert(synthRes.svg);
+    const synth = tracked.stats();
+    expect(synth.measureCalls).toBeLessThanOrEqual(300);
+    expect(synth.sanitizeCalls).toBeLessThan(synth.measureCalls / 2);
+    expect(synth.bodyAppends).toBe(1);
+    expect(synth.bodyRemoves).toBe(1);
+    expect(synth.leakedBodyNodes).toBe(0);
+  });
+
+  it('leaves document.body clean synchronously after renderSync() and on layout errors', async () => {
+    const tracked = trackedDomEnv();
+    const m = await api(extensionWith(tracked.env));
+    await m.preload({ types: ['treemap'] });
+
+    tracked.reset();
+    const res = m.renderSync(BUDGET);
+    assertInert(res.svg);
+    expect(tracked.stats().bodyAppends).toBe(1);
+    expect(tracked.stats().bodyRemoves).toBe(1);
+    expect(tracked.stats().leakedBodyNodes).toBe(0);
+
+    // Simulate a throw mid-layout after the shared host has been attached: microtask guard cleans up.
+    tracked.reset();
+    let calls = 0;
+    const throwingEnv: Env = {
+      ...tracked.env,
+      measure(...args) {
+        if (++calls === 2) throw new Error('boom mid-layout');
+        return tracked.env.measure(...args);
+      },
+    };
+    const mThrow = await api(extensionWith(throwingEnv));
+    await expect(mThrow.render('z', BUDGET)).rejects.toThrow(/boom mid-layout/);
+    await Promise.resolve();
+    expect(tracked.stats().bodyAppends).toBe(1);
+    expect(tracked.stats().bodyRemoves).toBe(1);
+    expect(tracked.stats().leakedBodyNodes).toBe(0);
   });
 });

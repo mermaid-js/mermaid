@@ -6,7 +6,13 @@
  * modes.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { markMonotone, type Measurer } from '@mermaid-js/core/text';
+import {
+  inlineSpans,
+  markMonotone,
+  type BoxRun,
+  type Measurer,
+  type SvgFragment,
+} from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
 import { parseTreemap } from '../parser/index.ts';
 import type { TreemapModel, TreemapNode } from '../model.ts';
@@ -165,6 +171,134 @@ describe.each(MODES)('treemap labels (%s)', (_name, mode) => {
     });
     // The cases differ: from the full size down to a small one.
     expect(new Set(found).size).toBeGreaterThan(2);
+  });
+
+  it('binary-searches monotone boxes in fitBlockLeaf and falls back to stepping for non-monotone boxes (#8990)', () => {
+    const long = 'x'.repeat(24);
+    const runFit = (modeKind: 'monotone' | 'nonMonotone' | 'flipMidSearch') => {
+      const asked = new Set<number>();
+      const spans = inlineSpans([], () => undefined);
+      spans.boxer = (raw, req) => {
+        if (raw === long) asked.add(req.font.size);
+        const isMono =
+          modeKind === 'monotone' || (modeKind === 'flipMidSearch' && req.font.size >= 38);
+        const width = Math.ceil(raw.length * req.font.size * 0.55);
+        const height = Math.ceil(req.font.size * 1.5);
+        return {
+          width,
+          height,
+          baseline: Math.ceil(height * 0.8),
+          ...(isMono && { monotone: true }),
+          node: {
+            tag: 'g',
+            attrs: { class: 'mermaid-html-label' },
+            children: [
+              { tag: 'rect', attrs: { width, height, fill: 'none' } },
+              { tag: 'desc', children: [raw] },
+            ],
+          },
+        };
+      };
+      const l = layoutTreemap(model([leaf(long, 30), leaf('b', 100)]), {
+        ...mode(context(theme, {}, markMonotone({ ...halfEm }))),
+        inline: spans,
+      }).leaves.find((x) => x.node.name === long)!;
+      return { size: l.label?.font.size, asked: asked.size };
+    };
+
+    const monotone = runFit('monotone');
+    const stepped = runFit('nonMonotone');
+    const flipped = runFit('flipMidSearch');
+    expect(monotone.size).toBe(stepped.size);
+    expect(monotone.size).toBeLessThan(38);
+    expect(monotone.asked).toBeLessThanOrEqual(6);
+    expect(stepped.asked).toBeGreaterThan(monotone.asked * 2);
+    expect(flipped.size).toBe(stepped.size);
+    expect(flipped.asked).toBeGreaterThan(monotone.asked);
+  });
+
+  it('clamps an overflowing HTML placeholder box in section headers and complex leaves without mutating the cached node (#8990)', () => {
+    const htmlNode = (raw: string, width: number, height: number): SvgFragment => ({
+      tag: 'g',
+      attrs: { class: 'mermaid-html-label' },
+      children: [
+        { tag: 'rect', attrs: { width, height, fill: 'none' } },
+        { tag: 'desc', children: [`<div>${raw}</div>`] },
+      ],
+    });
+    const originalNodes = new Map<string, SvgFragment>();
+    const spans = inlineSpans([], () => undefined);
+    spans.boxer = (raw, req) => {
+      const width = Math.ceil(raw.length * req.font.size * 0.6);
+      const height = Math.ceil(req.font.size * 1.5);
+      const node = htmlNode(raw, width, height);
+      originalNodes.set(`${raw}@${req.font.size}`, node);
+      return { width, height, baseline: Math.ceil(height * 0.8), monotone: true, node };
+    };
+    const ctx = { ...mode(context(theme, {}, markMonotone({ ...halfEm }))), inline: spans };
+
+    // Section header overflow: rect width is clamped to the section's available header space.
+    const longSec = 'LongSectionName '.repeat(12).trim();
+    const secLayout = layoutTreemap(model([section(longSec, leaf('a', 1))]), ctx);
+    const secLabel = secLayout.sections[0]!.label!;
+    const secRun = secLabel.block!.lines[0]![0]! as BoxRun;
+    const secRect = secRun.node.children!.find(
+      (c): c is SvgFragment => typeof c !== 'string' && c.tag === 'rect'
+    )!;
+    expect(secLabel.box.width).toBeLessThan(secLayout.sections[0]!.box.width);
+    expect(secRect.attrs?.width).toBe(secRun.width);
+    expect(secRun.node.attrs?.class).toBe('mermaid-html-label mermaid-html-label-clip');
+    // Cached original node was not mutated in place.
+    const origRect = originalNodes.get(`${longSec}@12`)!.children![0] as SvgFragment;
+    expect(Number(origRect.attrs?.width)).toBeGreaterThan(secLayout.sections[0]!.box.width);
+
+    // Complex treemap (>20 leaves) leaf overflow at minLabelSize: clamped cleanly inside the leaf.
+    const leaves = Array.from({ length: 21 }, (_, i) => leaf(`l${i}`, 1));
+    leaves[0] = leaf('WideComplexLeafLabel '.repeat(10).trim(), 1);
+    const leafLayout = layoutTreemap(model(leaves), ctx);
+    const wideLeaf = leafLayout.leaves.find((x) => x.node.name.startsWith('WideComplex'))!;
+    expect(wideLeaf.label).toBeDefined();
+    const leafRun = wideLeaf.label!.block!.lines[0]![0]! as BoxRun;
+    const leafRect = leafRun.node.children!.find(
+      (c): c is SvgFragment => typeof c !== 'string' && c.tag === 'rect'
+    )!;
+    expect(wideLeaf.label!.box.width).toBeLessThanOrEqual(wideLeaf.box.width);
+    expect(leafRect.attrs?.width).toBe(leafRun.width);
+    expect(leafRun.node.attrs?.class).toBe('mermaid-html-label mermaid-html-label-clip');
+  });
+
+  it('keeps non-HTML inline boxes atomic during section truncation instead of slicing their text (#8990)', () => {
+    const spans = inlineSpans(
+      [
+        {
+          open: '$$',
+          close: '$$',
+          box: (src) => ({
+            width: src === 'huge' ? 2000 : 30,
+            height: 14,
+            baseline: 11,
+            node: { tag: 'g', attrs: { class: 'math' } },
+          }),
+        },
+      ],
+      () => undefined
+    );
+    const ctx = { ...mode(context(theme, {}, markMonotone({ ...halfEm }))), inline: spans };
+
+    // A small atomic box followed by long text preserves the box intact and truncates the text.
+    const mixed = layoutTreemap(model([section(`$$ok$$ ${'w'.repeat(200)}`, leaf('x', 1))]), ctx)
+      .sections[0]!.label!;
+    const [boxRun, textRun] = mixed.block!.lines[0]!;
+    expect(boxRun!.kind).toBe('box');
+    expect(boxRun!.width).toBe(30);
+    expect(textRun!.kind).toBeUndefined();
+    expect(textRun!.text).toMatch(/\.\.\.$/);
+    expect(mixed.box.width).toBeLessThanOrEqual(960);
+
+    // A lone overflowing non-HTML box falls back to plain ellipsis text, never a corrupted box.
+    const lone = layoutTreemap(model([section('$$huge$$', leaf('x', 1))]), ctx).sections[0]!.label!;
+    expect(lone.block!.lines[0]![0]!.kind).toBeUndefined();
+    expect(lone.block!.lines[0]![0]!.text).toBe('...');
   });
 
   it('keeps a section label to its first line, with ... after it', () => {

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyCachedIntrinsicSize,
+  CLIP_CLASS,
+  createMeasureHost,
   emptiedElements,
   hasTextBesidesImages,
+  measure,
   mountLabels,
   styleLabelImages,
 } from './dom.ts';
@@ -33,12 +36,15 @@ function placeholder(opts: {
   rect?: Record<string, string> | null;
   desc?: string | null;
   fill?: string;
+  classes?: readonly string[];
 }) {
   const rect = opts.rect === null ? null : part(opts.rect ?? { width: '40', height: '20' });
   const desc = opts.desc === null ? null : part({}, opts.desc ?? '<b>x</b>');
+  const classSet = new Set(opts.classes ?? []);
   const g = {
     fill: opts.fill ?? 'rgb(1, 2, 3)',
     children: [rect, desc] as unknown[],
+    classList: { contains: (cls: string) => classSet.has(cls) },
     querySelector: (sel: string) => (sel === ':scope > rect' ? rect : desc),
     replaceChildren: (...nodes: unknown[]) => void (g.children = nodes),
   };
@@ -107,6 +113,100 @@ describe('mountLabels', () => {
   it('mounts nothing in a document without a window', () => {
     const g = placeholder({});
     expect(mountLabels(rootOf([g], false), sanitize)).toBe(0);
+  });
+
+  it('applies single-line ellipsis clipping styles when a placeholder carries CLIP_CLASS (#8990)', () => {
+    const g = placeholder({
+      rect: { width: '120', height: '18' },
+      desc: '<div>Long label</div>',
+      classes: [CLIP_CLASS],
+    });
+    expect(mountLabels(rootOf([g]), sanitize)).toBe(1);
+    expect(mounted(g).attrs).toEqual({ width: '120', height: '18' });
+    expect(mounted(g).children[0].firstElementChild).toEqual({
+      html: '<div>Long label</div>',
+      style: {
+        color: 'rgb(1, 2, 3)',
+        maxWidth: '100%',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+      },
+    });
+  });
+});
+
+describe('measure host reuse (#8990)', () => {
+  function fakeMeasureDocument() {
+    let bodyAppends = 0;
+    const bodyChildren = new Set<object>();
+    const makeEl = () => {
+      const node: Record<string, unknown> = {
+        className: '',
+        style: { cssText: '' } as Record<string, string>,
+        children: new Set<object>(),
+        textContent: '',
+        outerHTML: '<div class="html-label">ok</div>',
+        append(child: unknown) {
+          if (child && typeof child === 'object' && 'parent' in child) {
+            (this.children as Set<object>).add(child);
+            (child as { parent: unknown }).parent = this;
+          }
+        },
+        remove() {
+          const p = this.parent as { children: Set<object> } | null;
+          if (p) {
+            p.children.delete(this);
+            this.parent = null;
+          }
+        },
+        parent: null as unknown,
+        querySelectorAll: () => [],
+        getBoundingClientRect: () => ({ width: 50, height: 18 }),
+        scrollWidth: 50,
+      };
+      return node;
+    };
+    const body = {
+      children: bodyChildren,
+      append(child: Record<string, unknown>) {
+        bodyAppends++;
+        bodyChildren.add(child);
+        child.parent = body;
+      },
+    };
+    return {
+      document: { body, createElement: () => makeEl() } as unknown as Document,
+      bodyChildren,
+      getBodyAppends: () => bodyAppends,
+    };
+  }
+
+  it('reuses a provided sharedHost without appending to document.body again, and cleans up wrappers', () => {
+    const { document, bodyChildren, getBodyAppends } = fakeMeasureDocument();
+    const host = createMeasureHost(document);
+    const label = {
+      html: 'ok',
+      font: { family: 'arial', size: 12, weight: 400 },
+      maxWidth: Infinity,
+      className: 'html-label',
+    };
+    expect(getBodyAppends()).toBe(1);
+    expect(bodyChildren.size).toBe(1);
+
+    measure(document, sanitize, label, undefined, host);
+    measure(document, sanitize, label, undefined, host);
+    expect(getBodyAppends()).toBe(1);
+    expect(bodyChildren.size).toBe(1);
+    expect((host as unknown as { children: Set<object> }).children.size).toBe(0);
+
+    host.remove();
+    expect(bodyChildren.size).toBe(0);
+
+    // Without sharedHost, measure() creates and immediately removes its own temporary host.
+    measure(document, sanitize, label);
+    expect(getBodyAppends()).toBe(2);
+    expect(bodyChildren.size).toBe(0);
   });
 });
 

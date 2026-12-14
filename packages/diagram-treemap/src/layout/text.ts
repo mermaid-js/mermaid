@@ -14,12 +14,14 @@ import {
   isMonotoneMeasurer,
   layoutLabel,
   Style,
+  type BoxRun,
   type FontKey,
   type InlineSpans,
   type LabelSource,
   type MeasuredLabel,
   type Measurer,
   type Run,
+  type SvgFragment,
 } from '@mermaid-js/core/text';
 import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 import { BOLD_WEIGHT, MAX_WEIGHT, NORMAL_WEIGHT } from './metrics.ts';
@@ -255,11 +257,104 @@ export function blockOf(label: TreemapLabelText, font: FontKey, measurer: Measur
   });
 }
 
+const HTML_PLACEHOLDER_CLASS = 'mermaid-html-label';
+const HTML_CLIP_CLASS = 'mermaid-html-label-clip';
+
+export const isBoxRun = (run: Run): run is BoxRun => run.kind === 'box';
+
+const isHtmlPlaceholder = (run: BoxRun): boolean =>
+  run.node.tag === 'g' &&
+  typeof run.node.attrs?.class === 'string' &&
+  run.node.attrs.class.split(' ').includes(HTML_PLACEHOLDER_CLASS);
+
 /**
- * `runs` cut as {@link truncate} cuts a string: the longest start (in code points, across runs)
- * that fits `space` with `...` after it, the dots in the style of the character before them;
- * else `...` alone; else undefined. `more` says lines follow that are cut off, so the dots are
- * added even when the whole line fits.
+ * Clamps a whole-label HTML placeholder box to `space`, shrinking its `<rect width>` so the
+ * mounted `<foreignObject>` never overflows its tile (R-LAYOUT-3) and marking it for single-line
+ * ellipsis clipping on mount. Returns `undefined` when `space` is below 1 px or the placeholder
+ * lacks a `<rect>`.
+ */
+function clampHtmlBox(run: BoxRun, space: number): BoxRun | undefined {
+  const { node } = run;
+  const cls = node.attrs?.class;
+  if (typeof cls !== 'string' || !node.children) return undefined;
+  const rectIndex = node.children.findIndex(
+    (child) => typeof child !== 'string' && child.tag === 'rect'
+  );
+  if (rectIndex < 0) return undefined;
+  const clamped = Math.min(run.width, Math.floor(space));
+  if (clamped < 1) return undefined;
+  const rect = node.children[rectIndex] as SvgFragment;
+  const nextClass = cls.split(' ').includes(HTML_CLIP_CLASS) ? cls : `${cls} ${HTML_CLIP_CLASS}`;
+  const children = node.children.map((child, i) =>
+    i === rectIndex ? { ...rect, attrs: { ...rect.attrs, width: clamped } } : child
+  );
+  return {
+    ...run,
+    width: clamped,
+    node: { ...node, attrs: { ...node.attrs, class: nextClass }, children },
+  };
+}
+
+type SliceUnit =
+  | { readonly kind: 'char'; readonly c: string; readonly r: number }
+  | { readonly kind: 'box'; readonly r: number };
+
+function sliceUnitsOf(runs: readonly Run[]): SliceUnit[] {
+  const units: SliceUnit[] = [];
+  for (let r = 0; r < runs.length; r++) {
+    const run = runs[r]!;
+    if (isBoxRun(run)) units.push({ kind: 'box', r });
+    else for (const c of run.text) units.push({ kind: 'char', c, r });
+  }
+  return units;
+}
+
+function appendUnit(
+  out: Run[],
+  runs: readonly Run[],
+  units: readonly SliceUnit[],
+  index: number
+): void {
+  const unit = units[index]!;
+  if (unit.kind === 'box') {
+    out.push(runs[unit.r]!);
+    return;
+  }
+  const last = out[out.length - 1];
+  const prev = units[index - 1];
+  if (last && !isBoxRun(last) && prev?.kind === 'char' && prev.r === unit.r) {
+    out[out.length - 1] = { ...last, text: last.text + unit.c };
+  } else {
+    out.push({ ...runs[unit.r]!, text: unit.c });
+  }
+}
+
+function buildCutLine(
+  runs: readonly Run[],
+  units: readonly SliceUnit[],
+  count: number,
+  font: FontKey,
+  measurer: Measurer
+): Run[] {
+  const out: Run[] = [];
+  for (let i = 0; i < count; i++) appendUnit(out, runs, units, i);
+  const end = out[out.length - 1];
+  if (end && !isBoxRun(end)) out[out.length - 1] = { ...end, text: end.text + ELLIPSIS };
+  else out.push({ text: ELLIPSIS, style: baseStyle(font), width: 0 });
+  return out.map((run) =>
+    isBoxRun(run) ? run : { ...run, width: measurer.width(run.text, font, run.style) }
+  );
+}
+
+const lineRunsWidth = (line: readonly Run[]): number =>
+  line.reduce((sum, run) => sum + run.width, 0);
+
+/**
+ * `runs` cut as {@link truncate} cuts a string: the longest start (in code points for text runs,
+ * and atomic boxes for inline boxes) that fits `space` with `...` after it, the dots in the style
+ * of the text character before them; else `...` alone; else undefined. A lone HTML-label
+ * placeholder box is clamped to `space` instead of character-sliced. `more` says lines follow that
+ * are cut off, so the dots are added even when the whole line fits.
  */
 function cutRuns(
   runs: readonly Run[],
@@ -268,30 +363,31 @@ function cutRuns(
   space: number,
   more: boolean
 ): Run[] | undefined {
-  const chars = runs.flatMap((run, r) => [...run.text].map((c) => ({ c, r })));
-  const cut = (n: number): Run[] => {
-    const out: Run[] = [];
-    for (let i = 0; i < n; i++) {
-      const { c, r } = chars[i]!;
-      const last = out[out.length - 1];
-      if (last && chars[i - 1]!.r === r) out[out.length - 1] = { ...last, text: last.text + c };
-      else out.push({ ...runs[r]!, text: c });
-    }
-    const end = out[out.length - 1];
-    if (end) out[out.length - 1] = { ...end, text: end.text + ELLIPSIS };
-    else out.push({ ...runs[0]!, text: ELLIPSIS });
-    return out.map((run) => ({ ...run, width: measurer.width(run.text, font, run.style) }));
-  };
-  const width = (line: readonly Run[]): number => line.reduce((sum, run) => sum + run.width, 0);
+  if (space <= 0) return undefined;
+  const only = runs.length === 1 ? runs[0] : undefined;
+  if (only && isBoxRun(only) && isHtmlPlaceholder(only)) {
+    const clamped = clampHtmlBox(only, space);
+    return clamped ? [clamped] : undefined;
+  }
+  const units = sliceUnitsOf(runs);
   let lo = 0;
-  let hi = more ? chars.length : chars.length - 1;
+  let hi = more ? units.length : units.length - 1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (width(cut(mid)) <= space) lo = mid;
+    if (lineRunsWidth(buildCutLine(runs, units, mid, font, measurer)) <= space) lo = mid;
     else hi = mid - 1;
   }
-  const line = cut(lo);
-  return lo > 0 || width(line) <= space ? line : undefined;
+  const line = buildCutLine(runs, units, lo, font, measurer);
+  return lo > 0 || lineRunsWidth(line) <= space ? line : undefined;
+}
+
+function truncatedHeight(label: MeasuredLabel, lines: readonly (readonly Run[])[]): number {
+  if (lines.length === label.lines.length) return label.height;
+  let height = lines.length * label.lineHeight;
+  for (const line of lines) {
+    for (const r of line) if (isBoxRun(r) && r.height > height) height = r.height;
+  }
+  return height;
 }
 
 /**
@@ -318,16 +414,18 @@ export function truncateBlock(
     const line = fits ? runs : cutRuns(runs, font, measurer, space, last);
     if (line === undefined) return undefined;
     lines.push(line);
-    widths.push(fits ? label.widths[i]! : line.reduce((sum, run) => sum + run.width, 0));
+    widths.push(fits ? label.widths[i]! : lineRunsWidth(line));
   }
+  const baselines = label.baselines?.slice(0, lines.length);
   return {
     lines,
     widths,
     indents: lines.map(() => 0),
     width: Math.max(0, ...widths),
-    height: lines.length * label.lineHeight,
+    height: truncatedHeight(label, lines),
     lineHeight: label.lineHeight,
     baseline: label.baseline,
+    ...(baselines ? { baselines } : {}),
   };
 }
 

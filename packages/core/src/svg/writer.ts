@@ -69,6 +69,11 @@ export interface InlineBox {
   /** Distance from the top of the box to its baseline, which sits on the line's baseline. */
   readonly baseline: number;
   readonly node: SvgFragment;
+  /**
+   * True when boxing the same label at a smaller `font.size` is guaranteed to be no wider and no
+   * taller (e.g. unwrapped HTML labels), allowing layouts to search font sizes instead of stepping.
+   */
+  readonly monotone?: boolean;
 }
 
 /** An inline box in a label line. `text` is its source as written (`$$x^2$$`). */

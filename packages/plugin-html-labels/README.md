@@ -56,7 +56,7 @@ Mermaid draws no style sheet. A label takes the font and text colour of the diag
 
 - Outside a browser (Node, a worker), in a deterministic render (`deterministic: true`) and in text output. The output is then the same as without the plugin.
 - A label with math (`$$…$$`) or an icon (`fa:…`), so `@mermaid-js/plugin-math` and `@mermaid-js/plugin-icons` still draw it.
-- Text a diagram draws without Mermaid's label layout: all of it in gitgraph, info, railroad, sankey, treemap, treeView and wardley diagrams, and much of it in cynefin, gantt, packet and xychart.
+- Text a diagram draws without Mermaid's label layout: all of it in gitgraph, info, railroad, sankey, treeView and wardley diagrams, and much of it in cynefin, gantt, packet and xychart. (Treemap labels go through Mermaid's shared label layout and become HTML when the plugin is registered.)
 
 > [!WARNING]
 > APIs can change between builds. Pin an exact version.
