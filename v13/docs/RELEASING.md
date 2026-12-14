@@ -21,9 +21,9 @@ Agents: the `release-beta` skill (`.claude/skills/release-beta/SKILL.md`) walks 
 | `@mermaid-js/diagram-c4` | The C4 diagram plugin (SVG; `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-class` | The class diagram plugin (SVG and text; `classDiagram` and `classDiagram-v2`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-cynefin` | The Cynefin framework plugin (SVG; `cynefin-beta`). | with `mermaid/slim` |
-| `@mermaid-js/diagram-eventmodeling` | The event modeling plugin (SVG; `eventmodeling`). | with `mermaid/slim` |
+| `@mermaid-js/diagram-eventmodeling` | The event modeling plugin (SVG and text; `eventmodeling`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-flowchart` | The flowchart plugin (SVG, and text output from `/ascii`). | with `mermaid/slim` |
-| `@mermaid-js/diagram-gantt` | The gantt chart plugin (SVG; `gantt`). | with `mermaid/slim` |
+| `@mermaid-js/diagram-gantt` | The gantt chart plugin (SVG and text; `gantt`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-gitgraph` | The git graph plugin (SVG; `gitGraph`, `LR`, `TB` and `BT`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-info` | The info diagram plugin (SVG and text; `info`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-ishikawa` | The Ishikawa (fishbone) diagram plugin (SVG and text; `ishikawa`, `ishikawa-beta`). | with `mermaid/slim` |

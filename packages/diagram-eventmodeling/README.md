@@ -15,3 +15,57 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 > [!WARNING]
 > APIs can change between builds. Pin an exact version.
+
+## Text rendering
+
+Frames appear in timeline order. The left rails start at a source frame and point into each destination. Dotted lines show inferred sources. A crossing marked `╪` or `#` keeps the two routes separate.
+
+Unicode
+
+```text
+       ┌──────────────────┐
+┌──────┤ 01 ui CartScreen │
+│      │ UI/Automation    │
+│      └──────────────────┘
+│
+│      ┌────────────────────┐
+│ ┌────┤ 02 cmd AddItem     │
+├┄╪┄┄┄►┤ Command/Read Model │
+│ │    └────────────────────┘
+│ │
+│ │    ┌────────────────────┐
+│ │ ┌──┤ 03 cmd RemoveItem  │
+└┄╪┄╪┄►┤ Command/Read Model │
+  │ │  └────────────────────┘
+  │ │
+  │ │  ┌────────────────────┐
+  │ │  │ 04 evt ItemChanged │
+  └─╪─►┤ Events             │
+    └─►┤                    │
+       └────────────────────┘
+```
+
+Ascii
+
+```text
+       +------------------+
++------+ 01 ui CartScreen |
+|      | UI/Automation    |
+|      +------------------+
+|
+|      +--------------------+
+| +----+ 02 cmd AddItem     |
++.#...>+ Command/Read Model |
+| |    +--------------------+
+| |
+| |    +--------------------+
+| | +--+ 03 cmd RemoveItem  |
++.#.#.>+ Command/Read Model |
+  | |  +--------------------+
+  | |
+  | |  +--------------------+
+  | |  | 04 evt ItemChanged |
+  +-#->+ Events             |
+    +->+                    |
+       +--------------------+
+```

@@ -17,7 +17,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `kanban` | `@mermaid-js/diagram-kanban` | yes | yes |
 | `classDiagram` | `@mermaid-js/diagram-class` | yes | yes |
 | `er` | `@mermaid-js/diagram-er` | yes | yes |
-| `gantt` | `@mermaid-js/diagram-gantt` | yes | no |
+| `gantt` | `@mermaid-js/diagram-gantt` | yes | yes |
 | `info` | `@mermaid-js/diagram-info` | yes | yes |
 | `pie` | `@mermaid-js/diagram-pie` | yes | yes |
 | `requirement` | `@mermaid-js/diagram-requirement` | yes | yes |
@@ -33,7 +33,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `packet` | `@mermaid-js/diagram-packet` | yes | yes |
 | `xychart` | `@mermaid-js/diagram-xychart` | yes | yes |
 | `block` | `@mermaid-js/diagram-block` | yes | yes |
-| `eventmodeling` | `@mermaid-js/diagram-eventmodeling` | yes | no |
+| `eventmodeling` | `@mermaid-js/diagram-eventmodeling` | yes | yes |
 | `treeView` | `@mermaid-js/diagram-treeview` | yes | yes |
 | `radar` | `@mermaid-js/diagram-radar` | yes | no |
 | `ishikawa` | `@mermaid-js/diagram-ishikawa` | yes | yes |
