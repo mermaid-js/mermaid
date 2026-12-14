@@ -6,7 +6,7 @@ export default defineConfig({
     {
       name: 'record-unmapped-modules',
       generateBundle(_options, bundle) {
-        // Rolldown's generated runtime may occupy its own chunk with no source map.
+        // Generated Vite or Rolldown helpers can occupy a chunk with no source map.
         // Keep the bundler's complete module list so the harness can identify it.
         for (const chunk of Object.values(bundle)) {
           if (chunk.type !== 'chunk' || chunk.map) continue;

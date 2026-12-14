@@ -17,7 +17,7 @@ import { REPO_ROOT } from './pack.ts';
  */
 export type ChunkPart = string;
 
-const ROLLDOWN_RUNTIME = '\0rolldown/runtime.js';
+const BUNDLER_HELPERS = new Set(['\0rolldown/runtime.js', '\0vite/preload-helper.js']);
 
 const NODE_MODULES = /(?:^|[/\\])node_modules[/\\]/g;
 
@@ -79,8 +79,12 @@ export function chunkSources(dist: string, path: string): string[] {
     const inventory = file + '.modules.json';
     if (existsSync(inventory)) {
       const ids: unknown = JSON.parse(readFileSync(inventory, 'utf8'));
-      if (Array.isArray(ids) && ids.length === 1 && ids[0] === ROLLDOWN_RUNTIME)
-        return [ROLLDOWN_RUNTIME];
+      if (
+        Array.isArray(ids) &&
+        ids.length > 0 &&
+        ids.every((id): id is string => typeof id === 'string' && BUNDLER_HELPERS.has(id))
+      )
+        return ids;
     }
     throw new Error(`${path} has no source map: build the app with source maps on`);
   }
