@@ -21,6 +21,15 @@ function ink(link: SankeyLinkLayout, mode: SankeyLayout['linkColor']): string | 
   return literal(mode);
 }
 
+function droppedNodeStyle(
+  node: SankeyNodeLayout,
+  config: SankeyLayoutConfig,
+  styled: boolean
+): boolean {
+  const color = config.nodeColors.get(node.id);
+  return config.labelStyle === 'outlined' || (color !== undefined && (!styled || !literal(color)));
+}
+
 export function warnDropped(
   layout: SankeyLayout,
   config: SankeyLayoutConfig,
@@ -33,9 +42,7 @@ export function warnDropped(
   const styled = ctx.styleCells !== undefined;
   const represented = styled ? Style.Bold | Style.Italic : 0;
   for (const n of layout.nodes) {
-    const color = config.nodeColors.get(n.id);
-    if ((color && !(styled && literal(color))) || layout.labelStyle === 'outlined')
-      dropped.add('style', n.ast);
+    if (droppedNodeStyle(n, config, styled)) dropped.add('style', n.ast);
     if (n.label.text.lines.some((line) => line.some((run) => (run.style & ~represented) !== 0)))
       dropped.add('emphasis', n.ast);
   }

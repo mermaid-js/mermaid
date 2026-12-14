@@ -93,24 +93,25 @@ export function flowRow(net: Network, link: SankeyLinkLayout, glyph: GlyphSet): 
   const from = net.byIndex[link.source]!;
   const to = net.byIndex[link.target]!;
   const quantity = net.quantities[link.index]!;
+  const target = to.lastLink === link.index ? br : glyph.tee.left;
+  const source = (from.lastLink === link.index ? bl : glyph.tee.right) + h + quantity;
   let end = 0;
   let row = '';
   for (const s of net.stations) {
     if (s.lastLink < link.index) continue;
-    const onLink = from.x < s.x && s.x <= to.x;
     const gap = s.x - end;
-    if (s === to) {
-      row +=
-        h.repeat(gap - 1) + glyph.head.right + (s.lastLink === link.index ? br : glyph.tee.left);
-    } else {
-      row += (onLink ? h : ' ').repeat(gap);
-      if (s === from) {
-        row += (s.lastLink === link.index ? bl : glyph.tee.right) + h + quantity;
-      } else {
-        row += onLink ? crossing : v;
-      }
+    end = s.x + 1;
+    if (s === from) {
+      row += ' '.repeat(gap) + source;
+      end += 1 + cellWidth(quantity);
+      continue;
     }
-    end = s.x + 1 + (s === from ? 1 + cellWidth(quantity) : 0);
+    if (s === to) {
+      row += h.repeat(gap - 1) + glyph.head.right + target;
+      continue;
+    }
+    const onLink = from.x < s.x && s.x < to.x;
+    row += onLink ? h.repeat(gap) + crossing : ' '.repeat(gap) + v;
   }
   return row;
 }

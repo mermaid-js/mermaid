@@ -66,6 +66,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'gantt',
     pattern: /^\s*gantt/,
     load: () => import('@mermaid-js/diagram-gantt').then((m) => m.gantt),
+    loadAscii: () => import('@mermaid-js/diagram-gantt/ascii').then((m) => m.ascii),
   },
   {
     type: 'info',
@@ -111,11 +112,13 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'timeline',
     pattern: /^\s*timeline/,
     load: () => import('@mermaid-js/diagram-timeline').then((m) => m.timeline),
+    loadAscii: () => import('@mermaid-js/diagram-timeline/ascii').then((m) => m.ascii),
   },
   {
     type: 'gitGraph',
     pattern: /^\s*gitGraph/,
     load: () => import('@mermaid-js/diagram-gitgraph').then((m) => m.gitGraph),
+    loadAscii: () => import('@mermaid-js/diagram-gitgraph/ascii').then((m) => m.ascii),
   },
   {
     type: 'stateDiagram',
@@ -133,6 +136,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'quadrantChart',
     pattern: /^\s*quadrantChart/,
     load: () => import('@mermaid-js/diagram-quadrant').then((m) => m.quadrant),
+    loadAscii: () => import('@mermaid-js/diagram-quadrant/ascii').then((m) => m.ascii),
   },
   {
     type: 'sankey',
@@ -150,6 +154,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'xychart',
     pattern: /^\s*xychart(-beta)?/,
     load: () => import('@mermaid-js/diagram-xychart').then((m) => m.xychart),
+    loadAscii: () => import('@mermaid-js/diagram-xychart/ascii').then((m) => m.ascii),
   },
   {
     type: 'block',
@@ -161,6 +166,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'eventmodeling',
     pattern: /^\s*eventmodeling/,
     load: () => import('@mermaid-js/diagram-eventmodeling').then((m) => m.eventmodeling),
+    loadAscii: () => import('@mermaid-js/diagram-eventmodeling/ascii').then((m) => m.ascii),
   },
   {
     type: 'treeView',

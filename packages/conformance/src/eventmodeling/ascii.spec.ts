@@ -1,0 +1,47 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { createMermaid } from 'mermaid';
+import { textFixtureProperties } from '../ascii/fixture-properties.ts';
+
+const source = readFileSync(
+  new URL(
+    '../../../../e2e/diagrams/eventmodeling/pr-check/with-multiple-source-relations.mmd',
+    import.meta.url
+  ),
+  'utf8'
+);
+textFixtureProperties('eventmodeling');
+
+it.each(['ascii', 'unicode'] as const)(
+  'connects both commands to frame 04 (%s)',
+  async (charset) => {
+    const result = await createMermaid().render('events', source, {
+      format: 'ascii',
+      ascii: { charset },
+      styled: true,
+    });
+    expect(result.text).toContain('04 evt ItemChanged');
+    const lines = result.text.split('\n');
+    const target = lines.findIndex((row) => row.includes('04 evt'));
+    const horizontal = charset === 'ascii' ? '-' : '─';
+    const ends = lines.slice(target + 1, target + 3);
+    for (const [i, id] of ['02 cmd', '03 cmd'].entries()) {
+      const sourceRow = lines.find((row) => row.includes(id))!;
+      const start = sourceRow.indexOf(horizontal) - 1;
+      expect(ends[i]![start]).toBe(charset === 'ascii' ? '+' : '└');
+      expect(ends[i]!.slice(start + 1)).toContain(charset === 'ascii' ? '>+' : '►┤');
+    }
+    expect(result.styledRows.flat().some((run) => run.role === 'connector')).toBe(true);
+    await expect(result.text).toMatchFileSnapshot('./goldens/multiple-sources.' + charset + '.txt');
+  }
+);
+
+it('keeps a wide label and returns the complete drawing at a narrow width', async () => {
+  const m = createMermaid();
+  const result = await m.render('e', 'eventmodeling\ntf 01 cmd Name "漢字"', {
+    format: 'ascii',
+    ascii: { maxWidth: 4 },
+  });
+  expect(result.text).toContain('漢字');
+  expect(result.warnings.map((w) => w.code)).toContain('ASCII_TOO_WIDE');
+});
