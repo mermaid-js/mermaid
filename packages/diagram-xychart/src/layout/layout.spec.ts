@@ -292,6 +292,85 @@ describe('layoutXyChart: bars and lines', () => {
       ['two', h.points[1]!.x + 10, h.points[1]!.y, 'start'],
     ]);
   });
+
+  it('clips a line past the y-axis range to the plot box and keeps the canvas height (#9283)', () => {
+    const repro = [
+      'xychart-beta',
+      '  title "Requests per day"',
+      '  x-axis [Mon, Tue, Wed, Thu, Fri, Sat]',
+      '  y-axis "Requests" 0 --> 100',
+      '  line [20, 40, 30, 320, 50, 25]',
+      '  line [10, 15, 12, 18, 14, 11]',
+      '',
+    ].join('\n');
+    const { layout } = lay(repro);
+    const { plot, bounds } = layout;
+    expect(bounds.y).toBe(0);
+    expect(bounds.height).toBe(500);
+    const p = line(layout, 0);
+    // Leaves through the top edge on Wed -> Thu and re-enters on Thu -> Fri (two subpaths).
+    const moves = p.path.match(/M/g) ?? [];
+    expect(moves).toHaveLength(2);
+    const nums = (p.path.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    expect(nums.length).toBeGreaterThanOrEqual(12);
+    for (let i = 0; i < nums.length; i += 2) {
+      expect(nums[i]!).toBeGreaterThanOrEqual(plot.x - 0.01);
+      expect(nums[i]!).toBeLessThanOrEqual(plot.x + plot.width + 0.01);
+      expect(nums[i + 1]!).toBeGreaterThanOrEqual(plot.y - 0.01);
+      expect(nums[i + 1]!).toBeLessThanOrEqual(plot.y + plot.height + 0.01);
+    }
+    // The clipped exit point lies on the true slope from Wed (index 2) toward Thu (index 3).
+    const wed = p.points[2]!;
+    const thu = p.points[3]!;
+    const tExit = (plot.y - wed.y) / (thu.y - wed.y);
+    const expectedExitX = wed.x + (thu.x - wed.x) * tExit;
+    expect(nums[6]!).toBeCloseTo(expectedExitX, 2);
+    expect(nums[7]!).toBeCloseTo(plot.y, 2);
+  });
+
+  it('clips below-min, horizontal, crossing, all-outside lines and omits off-plot point labels (#9283)', () => {
+    // Vertical below minimum.
+    const low = lay(
+      'xychart\n  title "Low"\n  x-axis [a, b, c]\n  y-axis 0 --> 100\n  line [20, -150, 50]\n'
+    ).layout;
+    expect([low.bounds.y, low.bounds.height]).toEqual([0, 500]);
+    expect(line(low).path.match(/M/g)).toHaveLength(2);
+
+    // Horizontal above max and below min.
+    const horiz = lay(
+      'xychart horizontal\n  title "H"\n  x-axis [a, b, c, d]\n  y-axis 0 --> 100\n  line [20, 320, -150, 50]\n'
+    ).layout;
+    expect(horiz.bounds.x).toBe(0);
+    expect(horiz.bounds.width).toBeLessThanOrEqual(702);
+
+    // Segment crossing straight across the plot box from below min to above max.
+    const cross = lay(
+      'xychart\n  title "Cross"\n  x-axis [a, b]\n  y-axis 0 --> 100\n  line [-50, 250]\n'
+    ).layout;
+    expect([cross.bounds.y, cross.bounds.height]).toEqual([0, 500]);
+    expect(line(cross).path).toMatch(/^M[\d.]+,[\d.]+L[\d.]+,[\d.]+$/);
+
+    // All points outside the plot box: nothing drawn, canvas keeps configured size.
+    const allOut = lay(
+      'xychart\n  title "Out"\n  x-axis [a, b]\n  y-axis 0 --> 100\n  line [200, 300]\n'
+    ).layout;
+    expect(line(allOut).path).toBe('');
+    expect([allOut.bounds.y, allOut.bounds.height]).toEqual([0, 500]);
+
+    // Single isolated point outside the plot box.
+    const oneOut = lay(
+      'xychart\n  title "One"\n  x-axis [a]\n  y-axis 0 --> 100\n  line [200]\n'
+    ).layout;
+    expect(line(oneOut).path).toBe('');
+    expect([oneOut.bounds.y, oneOut.bounds.height]).toEqual([0, 500]);
+
+    // Point label on an off-plot point is omitted; in-plot point labels stay.
+    const labelled = lay(
+      'xychart\n  title "Labels"\n  x-axis [a, b, c]\n  y-axis 0 --> 100\n  line [20 "ok", 320 "spike", 50]\n'
+    ).layout;
+    expect(line(labelled).pointLabels.map((t) => t.text)).toEqual(['ok']);
+    expect([labelled.bounds.y, labelled.bounds.height]).toEqual([0, 500]);
+  });
 });
 
 describe('layoutXyChart: D383, never NaN or Infinity, one warning per kind', () => {
