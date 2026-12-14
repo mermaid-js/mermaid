@@ -3,12 +3,13 @@
  * first line that is not blank, a `%%` comment or a whole directive (D704), and the closing `---`
  * at the same indent; the YAML between them is read in place. An indented opener with no such
  * closer, but a `---` at column 0 after it, starts a block that is skipped unread (D864). A `---`
- * directly after the opening one closes the block only when no other fence follows it (D894).
+ * after the opening one with only blank lines before it closes the block only when no other fence
+ * follows it (D894, #9231).
  * Nothing is rewritten and every range is an offset into the original source. A byte order mark as the first character is
  * skipped, not read as the fence's indent (D642).
  */
 import { BOM, CR, LF, LBRACE } from '../parser-kit/char-codes.ts';
-import { isSpace } from '../parser-kit/chars.ts';
+import { isBlank, isSpace } from '../parser-kit/chars.ts';
 import type { Diagnostics } from '../parser-kit/diagnostics.ts';
 import type { Range } from '../parser-kit/positions.ts';
 import { lineEnd, newlineAt } from '../parser-kit/scanner.ts';
@@ -58,6 +59,14 @@ function hspace(src: string, at: number): number {
   return i;
 }
 
+/** True when `[start, end)` holds only ASCII space or tab (YAML blank). */
+function isBlankLine(src: string, start: number, end: number): boolean {
+  for (let i = start; i < end; i++) {
+    if (!isBlank(src.charCodeAt(i))) return false;
+  }
+  return true;
+}
+
 /** Offset after the line break at `at` (or `at` itself at the end of the source). */
 function nextLine(src: string, at: number): number {
   return at + newlineAt(src, at);
@@ -90,6 +99,35 @@ function skippableLine(src: string, start: number): number {
   return nextLine(src, end);
 }
 
+/**
+ * Find the closing fence for a block whose YAML starts at `yamlStart`. A fence after the opener
+ * with only blank lines before it closes an empty block only when no fence follows it; when one
+ * does, that one closes, and the earlier fence is the YAML's document-start marker (D894, #9231).
+ * For an indented opener, also remember the first column-0 fence in case no indented one matches
+ * (D864).
+ */
+function findCloser(
+  src: string,
+  yamlStart: number,
+  indent: string
+): { closer: number; unindented: number } {
+  let closer = -1;
+  let blankOnly = true;
+  let unindented = -1;
+  for (let at = yamlStart, end; at < src.length; at = nextLine(src, end)) {
+    end = lineEnd(src, at);
+    if (isFence(src, at, end, indent)) {
+      closer = at;
+      if (!blankOnly) break;
+      blankOnly = false;
+    } else {
+      if (blankOnly && !isBlankLine(src, at, end)) blankOnly = false;
+      if (unindented === -1 && indent && isFence(src, at, end, '')) unindented = at;
+    }
+  }
+  return { closer, unindented };
+}
+
 /** Find, read and interpret the front matter at the start of `src`. */
 export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMatterScan {
   // The opening fence is on the first line that is not blank, a `%%` comment or a whole
@@ -110,20 +148,7 @@ export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMat
 
   const opener: Range = { start: dash, end: dash + 3 };
   const yamlStart = nextLine(src, openEnd);
-  // The closing fence. One directly after the opener closes an empty block only when no fence
-  // follows it; when one does, that one closes, and the line after the opener is the YAML's
-  // document-start marker (D894).
-  let closer = -1;
-  // An indented opener may only have a closing `---` at column 0. v12 drew such a diagram
-  // without reading the block; remember the first such line in case no fence has the indent.
-  let unindented = -1;
-  for (let at = yamlStart, end; at < src.length; at = nextLine(src, end)) {
-    end = lineEnd(src, at);
-    if (isFence(src, at, end, indent)) {
-      closer = at;
-      if (at !== yamlStart) break;
-    } else if (unindented === -1 && indent && isFence(src, at, end, '')) unindented = at;
-  }
+  const { closer, unindented } = findCloser(src, yamlStart, indent);
   if (closer !== -1) {
     const bodyStart = nextLine(src, lineEnd(src, closer));
     const range = { start: lineStart, end: bodyStart };

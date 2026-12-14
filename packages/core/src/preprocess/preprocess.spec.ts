@@ -423,12 +423,82 @@ describe('preprocess: a `---` directly after the opening fence, with a later fen
     expect(preprocess(indented).diagnostics).toEqual([]);
   });
 
-  it('still closes at the next fence when a blank line follows the opener', () => {
-    const src = '---\n\n---\nconfig:\n  theme: forest\n---\ndiagram';
-    expect(body(src)).toBe('config:\n  theme: forest\n---\ndiagram');
+  it('reads to the next fence when only blank lines precede the marker (#9231)', () => {
+    const src = '---\n\n---\nconfig:\n  theme: forest\n---\nflowchart LR\n  A --> B\n';
+    const r = preprocess(src);
+    expect(src.slice(r.bodyStart)).toBe('flowchart LR\n  A --> B\n');
+    expect(r.frontMatter?.config).toEqual({ theme: 'forest' });
+    expect(r.frontMatter?.range).toEqual({ start: 0, end: src.indexOf('flowchart') });
+    expect(src.slice(r.frontMatter?.yamlRange.start, r.frontMatter?.yamlRange.end)).toBe(
+      '\n---\nconfig:\n  theme: forest'
+    );
+    expect(r.diagnostics).toEqual([]);
   });
 
-  // Text that was diagram text before D894 is now config, so the key filter must still see it.
+  it.each([
+    [
+      'a line of spaces',
+      '---\n  \n---\nconfig:\n  theme: forest\n---\nflowchart LR\n',
+      'flowchart LR\n',
+    ],
+    [
+      'multiple blank lines with spaces and tabs',
+      '---\n\n  \n\t\n---\nconfig:\n  theme: forest\n---\nflowchart LR\n',
+      'flowchart LR\n',
+    ],
+    [
+      'CRLF blank line',
+      '---\r\n\r\n---\r\nconfig:\r\n  theme: forest\r\n---\r\nflowchart LR\r\n',
+      'flowchart LR\r\n',
+    ],
+    [
+      'indented fences with a blank line',
+      '  ---\n  \n  ---\n  config:\n    theme: forest\n  ---\n  flowchart LR\n',
+      '  flowchart LR\n',
+    ],
+    [
+      'root flow mapping after a blank line and marker',
+      '---\n\n---\n{config: {theme: forest}}\n---\nflowchart LR\n',
+      'flowchart LR\n',
+    ],
+  ])('reads the config block after %s (#9231)', (_name, src, rest) => {
+    const r = preprocess(src);
+    expect(r.frontMatter?.config).toEqual({ theme: 'forest' });
+    expect(src.slice(r.bodyStart)).toBe(rest);
+    expect(r.diagnostics).toEqual([]);
+  });
+
+  it('reads an unknown-key block after a blank line and marker (#9231)', () => {
+    const src = '---\n\n---\nfoo: bar\n---\nflowchart LR\n';
+    const r = preprocess(src);
+    expect(r.frontMatter?.data).toEqual({ foo: 'bar' });
+    expect(src.slice(r.bodyStart)).toBe('flowchart LR\n');
+    expect(r.diagnostics).toEqual([]);
+  });
+
+  it('stays an empty block when blank lines precede the fence and no fence follows (#9231)', () => {
+    const src = '---\n\n---\nflowchart LR\n  A --> B\n';
+    const r = preprocess(src);
+    expect(src.slice(r.bodyStart)).toBe('flowchart LR\n  A --> B\n');
+    expect(r.frontMatter?.data).toBeNull();
+    expect(r.diagnostics).toEqual([]);
+  });
+
+  it('closes at the second fence when a YAML comment is inside the first block (#9231)', () => {
+    const src = '---\n# a comment\n---\nconfig:\n  theme: forest\n---\nflowchart LR\n';
+    const r = preprocess(src);
+    expect(src.slice(r.bodyStart)).toBe('config:\n  theme: forest\n---\nflowchart LR\n');
+    expect(r.frontMatter?.data).toBeNull();
+    expect(r.diagnostics).toEqual([]);
+  });
+
+  it('closes at the first fence after a blank-line marker, not the last (#9231)', () => {
+    const src = '---\n\n---\ntitle: a\n---\ndiagram\n---\nmore';
+    expect(meta(src)).toEqual({ title: 'a' });
+    expect(body(src)).toBe('diagram\n---\nmore');
+  });
+
+  // Text that was diagram text before D894/#9231 is now config, so the key filter must still see it.
   it('drops a prototype key after the marker', () => {
     const src =
       '---\n---\nconfig:\n  theme: forest\n  __proto__:\n    polluted: true\n---\ngraph TD\n';
@@ -437,6 +507,17 @@ describe('preprocess: a `---` directly after the opening fence, with a later fen
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(r.diagnostics.map((d) => [d.code, at(src, d.range.start)])).toEqual([
       ['YAML_UNSAFE_KEY', { line: 4, column: 2 }],
+    ]);
+  });
+
+  it('drops a prototype key after blank lines and a marker (#9231)', () => {
+    const src =
+      '---\n\n---\nconfig:\n  theme: forest\n  __proto__:\n    polluted: true\n---\ngraph TD\n';
+    const r = preprocess(src);
+    expect(r.frontMatter?.config).toEqual({ theme: 'forest' });
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(r.diagnostics.map((d) => [d.code, at(src, d.range.start)])).toEqual([
+      ['YAML_UNSAFE_KEY', { line: 5, column: 2 }],
     ]);
   });
 });
