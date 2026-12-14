@@ -135,6 +135,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'sankey',
     pattern: /^\s*sankey(-beta)?/,
     load: () => import('@mermaid-js/diagram-sankey').then((m) => m.sankey),
+    loadAscii: () => import('@mermaid-js/diagram-sankey/ascii').then((m) => m.ascii),
   },
   {
     type: 'packet',
