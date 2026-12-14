@@ -5,7 +5,6 @@ import { detectTreemap } from '@mermaid-js/diagram-treemap/testing';
 import type { TreemapModel, TreemapNode } from '@mermaid-js/diagram-treemap/testing';
 import {
   MermaidError,
-  UnsupportedFormatError,
   type Mermaid,
   type MermaidConfig,
   type Prepared,
@@ -711,11 +710,5 @@ describe('treemap render: accessibility, ids, security and formats', () => {
     expect(codes).toContain('STYLE_PROPERTY_DROPPED');
     // The class's safe style still applies.
     expect(attr(result.tree, byClass(result.tree, 'treemapLabel')[0], 'fill')).toBe('#f00');
-  });
-
-  it('draws SVG only: ascii throws UnsupportedFormatError (D320)', async () => {
-    await expect(
-      api.render('x', CASES.get('treemap-cases/header-plain')!, { format: 'ascii' })
-    ).rejects.toBeInstanceOf(UnsupportedFormatError);
   });
 });

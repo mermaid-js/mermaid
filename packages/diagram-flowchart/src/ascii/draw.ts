@@ -4,20 +4,14 @@
 // title on the first line.
 import type { TextRenderContext } from '@mermaid-js/core';
 import { boxOwnership, ownerFor } from '@mermaid-js/shared/ascii/styles';
-import { labelWriter, writeEmbedded } from './styles.ts';
+import { drawBlock, drawFolded } from '@mermaid-js/shared/ascii/embed';
+import { labelWriter } from './styles.ts';
 import {
-  armOf,
   Canvas,
-  DOWN,
   drawBox,
-  drawText,
-  glyphFor,
   INTO,
-  LEFT,
   opposite,
-  RIGHT,
   sideOf,
-  UP,
   type CellRect,
   type Dir,
   type GlyphSet,
@@ -119,62 +113,6 @@ function titleGaps(label: MeasuredLabel, at: { x: number; y: number; width: numb
   ];
 }
 
-/**
- * An embedded diagram block (ADR-15) drawn as text: its frame, the title rows and a divider
- * under them when it has a title, and the inner diagram's text centred in the rest (a grown
- * box keeps it centred, D140). The inner text is copied as it is, not merged with the frame.
- */
-function drawBlock(
-  canvas: Canvas,
-  glyphs: GlyphSet,
-  n: NodeView,
-  r: CellRect,
-  write: LabelWriter
-): void {
-  const inner = n.embedText!;
-  drawBox(canvas, glyphs, r);
-  let top = r.y + 1;
-  if (n.label.width > 0) {
-    write(canvas, n.label, r.x + 1, top, r.width - 2, n.style);
-    top += n.label.lines.length;
-    const right = r.x + r.width - 1;
-    for (let x = r.x + 1; x < right; x++) canvas.set(x, top, glyphs.solid.h);
-    canvas.set(r.x, top, glyphFor(armOf(UP, 1) | armOf(DOWN, 1) | armOf(RIGHT, 1), glyphs)!);
-    canvas.set(right, top, glyphFor(armOf(UP, 1) | armOf(DOWN, 1) | armOf(LEFT, 1), glyphs)!);
-    top += 1;
-  }
-  const rows = r.y + r.height - 1 - top;
-  const x = r.x + Math.floor((r.width - inner.columns) / 2);
-  const y = top + Math.floor((rows - inner.rows) / 2);
-  drawText(canvas, x, y, inner.text);
-  writeEmbedded(canvas, inner, x, y);
-}
-
-/**
- * A folded block (#670) drawn as text: a box like a folded subgraph's (`+` in its top-left
- * corner) with the title, a dotted divider, and the inner type centred under it.
- */
-function drawFolded(
-  canvas: Canvas,
-  glyphs: GlyphSet,
-  n: NodeView,
-  r: CellRect,
-  write: LabelWriter
-): void {
-  const type = n.fold!.label!;
-  drawBox(canvas, glyphs, r, textForm('collapsedGroup', glyphs) ?? {});
-  const right = r.x + r.width - 1;
-  const rows = n.label.lines.length;
-  // The padding rows go above the title and below the type.
-  const top = r.y + Math.floor((r.height - rows - 2) / 2);
-  write(canvas, n.label, r.x + 1, top, r.width - 2, n.style);
-  const divider = top + rows;
-  for (let x = r.x + 1; x < right; x++) canvas.set(x, divider, glyphs.dotted.h);
-  canvas.set(r.x, divider, glyphFor(armOf(UP, 1) | armOf(DOWN, 1) | armOf(RIGHT, 1), glyphs)!);
-  canvas.set(right, divider, glyphFor(armOf(UP, 1) | armOf(DOWN, 1) | armOf(LEFT, 1), glyphs)!);
-  write(canvas, type, r.x + 1, divider + 1, r.width - 2, n.style);
-}
-
 /** A node's box and label: a block (ADR-15), a folded one (#670), or a text-form shape. */
 function drawNode(
   canvas: Canvas,
@@ -188,6 +126,25 @@ function drawNode(
   drawBox(canvas, glyphs, r, textForm(n.shape, glyphs) ?? {});
   // D140: a grown box keeps its label centred.
   writeBoxLabel(canvas, n.label, r, write, n.style);
+}
+
+function drawRoutes(
+  canvas: Canvas,
+  glyphs: GlyphSet,
+  flow: Prepared,
+  routes: ReadonlyMap<string, readonly Point[]>,
+  layout: LayoutModel
+): End[] {
+  const owners = canvas.ownership;
+  const ends: End[] = [];
+  for (const e of flow.edges) {
+    const placed = layout.edges.get(e.id);
+    const route = routes.get(e.id);
+    if (!placed || !route || e.edge.stroke === 'invisible') continue;
+    if (owners) owners.owner = ownerFor('connector', e.style);
+    drawEdge(canvas, glyphs, e, route, placed.ports, ends);
+  }
+  return ends;
 }
 
 export interface DrawOptions {
@@ -220,14 +177,7 @@ export function drawFlowchart(
     return drawFrames(canvas, glyphs, [group], layout, write, titleGaps);
   });
 
-  const ends: End[] = [];
-  for (const e of flow.edges) {
-    const placed = layout.edges.get(e.id);
-    const route = routes.get(e.id);
-    if (!placed || !route || e.edge.stroke === 'invisible') continue;
-    if (owners) owners.owner = ownerFor('connector', e.style);
-    drawEdge(canvas, glyphs, e, route, placed.ports, ends);
-  }
+  const ends = drawRoutes(canvas, glyphs, flow, routes, layout);
   clearGaps(canvas, glyphs, gaps);
   // An edge between a group and its own member ends on the group's frame (#42).
   const framed = (end: End): boolean => onFrame(layout, end);

@@ -1,0 +1,7 @@
+stateDiagram-v2
+  state Active {
+    [*] --> Watch
+    --
+    [*] --> Listen
+  }
+  Active --> Idle : stop
