@@ -657,13 +657,11 @@ class VennParser {
     const unknown = members.filter((m) => !this.knownSets.has(m.name));
     const first = unknown[0];
     if (first) {
-      // Quote the source slice so `#35;` / `#quot;` stay as typed (and the `set "…"` hint
-      // still parses); `cook()` would have turned them into `&#35;` / `&quot;`.
-      const typed = (m: VennName) => normalizeText(this.src.slice(m.range.start, m.range.end));
-      const names = unknown.map(typed).join(', ');
+      // Source slice keeps typed `#35;` / `#quot;` so the `set "…"` hint still parses.
+      const typed = unknown.map((m) => normalizeText(this.src.slice(m.range.start, m.range.end)));
       d.error(
         VENN_UNKNOWN_SET,
-        `unknown set identifier: ${names}. A \`union\` names sets declared before it, as in \`set ${idText(typed(first))}\`.`,
+        `unknown set identifier: ${typed.join(', ')}. A \`union\` names sets declared before it, as in \`set ${idText(typed[0]!)}\`.`,
         first.range
       );
       return node;

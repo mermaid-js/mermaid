@@ -228,8 +228,7 @@ class PieParser extends RuleParser<PreprocessResult> {
     const { diagnostics } = this.st;
     if (value < 0) {
       // v12's message (pieDb `addSection`); the section is left out.
-      // Quote the source slice so `#35;` / `#quot;` stay as typed and `&amp;` is left alone
-      // (`cook()` would have turned the codes into `&#35;` / `&quot;`).
+      // Source slice keeps typed `#35;` / `#quot;` (`cook()` would make `&#35;` / `&quot;`).
       const typed = labelValue(this.src.slice(labelRange.start, labelRange.end));
       diagnostics.error(
         'PIE_NEGATIVE_VALUE',
