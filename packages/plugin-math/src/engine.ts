@@ -830,6 +830,7 @@ function textLeaf(leaf: Leaf, text: string): SvgFragment {
     x,
     y,
     'font-size': Number.parseFloat(attrs['font-size'] ?? '0') * k,
+    'aria-hidden': 'true',
     ...(attrs['font-style'] === 'italic' && { 'font-style': 'italic' as const }),
     ...(attrs['font-weight'] === 'bold' && { 'font-weight': 'bold' as const }),
     ...(fill !== undefined && fill !== 'none' && { fill }),
@@ -878,10 +879,15 @@ export function typeset(tex: string, options: TypesetOptions): InlineBox {
   for (const child of adaptor.childNodes(svg)) {
     if (adaptor.kind(child) !== '#text') walkNode(walk, child as LiteElement, state);
   }
+  const label = tex.replace(/\s+/g, ' ').trim();
   return {
     width: width * k,
     height: height * k,
     baseline: -minY * k,
-    node: { tag: 'g', children: walk.out },
+    node: {
+      tag: 'g',
+      ...(label && { attrs: { role: 'math', 'aria-label': label } }),
+      children: walk.out,
+    },
   };
 }

@@ -26,6 +26,11 @@ function document(box: InlineBox, backing: 'stream' | 'tree' = 'stream'): string
   return w.finish();
 }
 
+function glyphs(tex: string): string {
+  const box = typeset(tex, { ex: EX });
+  return document({ ...box, node: { tag: 'g', children: box.node.children } });
+}
+
 function leaves(node: SvgFragment): SvgFragment[] {
   const kids = (node.children ?? []).filter((c): c is SvgFragment => typeof c !== 'string');
   return kids.length ? kids.flatMap(leaves) : [node];
@@ -134,8 +139,7 @@ describe('typeset', () => {
   });
 
   it("knows v12 KaTeX's texvc names", () => {
-    const same = (a: string, b: string) =>
-      expect(document(typeset(a, { ex: EX }))).toBe(document(typeset(b, { ex: EX })));
+    const same = (a: string, b: string) => expect(glyphs(a)).toBe(glyphs(b));
     same('\\Alpha\\Reals\\empty', '\\mathrm{A}\\mathbb{R}\\emptyset');
     same('\\phase{x}', '\\enclose{phasorangle}{x}');
   });
@@ -293,9 +297,7 @@ describe('typeset', () => {
       expect(box.height, tex).toBeGreaterThan(0);
     }
     // Legacy KaTeX colon semantics: \coloneq is `:-`, different from \coloneqq (`:=`).
-    expect(document(typeset('\\coloneq', { ex: EX }))).not.toBe(
-      document(typeset('\\coloneqq', { ex: EX }))
-    );
+    expect(glyphs('\\coloneq')).not.toBe(glyphs('\\coloneqq'));
   });
 
   it('draws \\xtwoheadrightarrow with its double arrowhead, mirroring \\xtwoheadleftarrow (#9232)', () => {
@@ -557,5 +559,43 @@ describe('typeset', () => {
   it('needs a positive ex', () => {
     expect(() => typeset('x', { ex: 0 })).toThrow(RangeError);
     expect(() => typeset('x', { ex: Number.NaN })).toThrow(RangeError);
+  });
+
+  it('wraps each formula in role="math" with the TeX source as aria-label (R-A11Y-2, D932)', () => {
+    const box = typeset('x^2 + y^2 = z^2', { ex: EX });
+    expect(box.node.attrs).toEqual({ role: 'math', 'aria-label': 'x^2 + y^2 = z^2' });
+    const svg = document(box);
+    expect(svg).toContain('<g role="math" aria-label="x^2 + y^2 = z^2">');
+    expect(document(box, 'tree')).toBe(svg);
+    assertInert(svg);
+  });
+
+  it('normalizes whitespace in aria-label and omits ARIA attributes for blank TeX', () => {
+    const multi = typeset('  x^2 +\n\ty^2  ', { ex: EX });
+    expect(multi.node.attrs).toEqual({ role: 'math', 'aria-label': 'x^2 + y^2' });
+    const svg = document(multi);
+    expect(svg).not.toContain('&#10;');
+    expect(svg).not.toContain('&#9;');
+    assertInert(svg);
+
+    const blank = typeset('   \n\t  ', { ex: EX });
+    expect(blank.node.attrs).toBeUndefined();
+  });
+
+  it('escapes XML special characters in aria-label (R-SEC-2)', () => {
+    const tex = 'a < b \\& "c" > d';
+    const box = typeset(tex, { ex: EX });
+    expect(box.node.attrs).toEqual({ role: 'math', 'aria-label': tex });
+    const svg = document(box);
+    expect(svg).toContain('aria-label="a &lt; b \\&amp; &quot;c&quot; &gt; d"');
+    assertInert(svg);
+  });
+
+  it('marks fallback <text> leaves aria-hidden="true" so assistive tech does not read text twice', () => {
+    const box = typeset('\\text{日本} + x', { ex: EX, em: 16 });
+    expect(box.node.attrs).toEqual({ role: 'math', 'aria-label': '\\text{日本} + x' });
+    const text = leaves(box.node).find((l) => l.tag === 'text');
+    expect(text?.attrs?.['aria-hidden']).toBe('true');
+    assertInert(document(box));
   });
 });
