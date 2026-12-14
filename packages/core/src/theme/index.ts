@@ -15,6 +15,7 @@ export {
   type Hsl,
   type Rgba,
 } from './color.ts';
+export { checkedPalette } from './palette-source.ts';
 export { DARK_RULES, LIGHT_RULES, type ThemeRuleTable, type ThemeSpec } from './spec.ts';
 export type {
   DiagramThemeEntries,

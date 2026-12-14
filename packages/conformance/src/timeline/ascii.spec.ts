@@ -119,3 +119,27 @@ it('reports unsupported markup at each event and retains bold and italic in styl
     expect.arrayContaining(['st:2', 'ev:1.1', 'ev:1.2', 'ev:1.3'])
   );
 });
+
+it('resolves a whole author palette at its actual length and keeps the selected theme’s tinted boxes', async () => {
+  const section = async (config: Parameters<ReturnType<typeof createMermaid>['initialize']>[0]) => {
+    const m = createMermaid();
+    m.initialize(config);
+    const r = await m.render('time', source, { format: 'ascii', styled: true });
+    const row = r.styledRows.find((runs) => runs.map((v) => v.text).join('') === 'Pilot')!;
+    return {
+      label: row[0]!.style,
+      connectors: r.styledRows.flat().filter((v) => v.role === 'connector'),
+    };
+  };
+  const classic = await section({
+    theme: 'classic',
+    themeVariables: { cScale: ['#018203'], cScaleLabel: ['#0405aa'] },
+  });
+  expect(classic.label).toMatchObject({ background: '#018203', foreground: '#0405aa' });
+  const tinted = await section({
+    theme: 'default',
+    themeVariables: { timelineSlotFill0: '#123456', textColor: '#222211', lineColor: '#ee11aa' },
+  });
+  expect(tinted.label).toMatchObject({ background: '#123456', foreground: '#222211' });
+  expect(tinted.connectors[0]?.style?.foreground).toBe('#ee11aa');
+});
