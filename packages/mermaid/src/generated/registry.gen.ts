@@ -148,6 +148,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'xychart',
     pattern: /^\s*xychart(-beta)?/,
     load: () => import('@mermaid-js/diagram-xychart').then((m) => m.xychart),
+    loadAscii: () => import('@mermaid-js/diagram-xychart/ascii').then((m) => m.ascii),
   },
   {
     type: 'block',

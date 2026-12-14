@@ -26,7 +26,7 @@ export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'quadrantChart', pattern: /^\s*quadrantChart/, id: 'quadrantChart', formats: ['svg'] },
   { type: 'sankey', pattern: /^\s*sankey(-beta)?/, id: 'sankey', formats: ['svg', 'ascii'] },
   { type: 'packet', pattern: /^\s*packet(-beta)?/, id: 'packet', formats: ['svg', 'ascii'] },
-  { type: 'xychart', pattern: /^\s*xychart(-beta)?/, id: 'xychart', formats: ['svg'] },
+  { type: 'xychart', pattern: /^\s*xychart(-beta)?/, id: 'xychart', formats: ['svg', 'ascii'] },
   { type: 'block', pattern: /^\s*block(-beta)?/, id: 'block', formats: ['svg', 'ascii'] },
   { type: 'eventmodeling', pattern: /^\s*eventmodeling/, id: 'eventmodeling', formats: ['svg'] },
   { type: 'treeView', pattern: /^\s*treeView-beta/, id: 'treeView', formats: ['svg', 'ascii'] },

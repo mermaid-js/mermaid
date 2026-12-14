@@ -44,7 +44,7 @@ Agents: the `release-beta` skill (`.claude/skills/release-beta/SKILL.md`) walks 
 | `@mermaid-js/diagram-usecase` | The usecase diagram plugin (SVG; `usecase-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-venn` | The Venn diagram plugin (SVG; `venn-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-wardley` | The Wardley map plugin (SVG; `wardley-beta`). | with `mermaid/slim` |
-| `@mermaid-js/diagram-xychart` | The XY chart plugin (SVG; `xychart`, `xychart-beta`). | with `mermaid/slim` |
+| `@mermaid-js/diagram-xychart` | The XY chart plugin (SVG, and text output from `/ascii`; `xychart`, `xychart-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-zenuml` | The ZenUML sequence diagram plugin (SVG; `zenuml`). | with `mermaid/slim` |
 | `@mermaid-js/layout-grid` | Grid layout engine (`layout: grid`) as an optional layout plugin, with zero runtime dependencies. | when they use `layout: grid` without `@mermaid-js/mermaid-max` |
 | `@mermaid-js/plugin-interactions` | v12 click callbacks as an extension plugin. | when they use `click A callback` without `@mermaid-js/mermaid-max` |
