@@ -94,11 +94,14 @@ function nodeFeatures(prepared: UsecasePrepared, add: Add, styledOutput: boolean
   }
 }
 
-function relationshipFeatures(prepared: UsecasePrepared, add: Add, styledOutput: boolean): void {
+function boundaryFeatures(prepared: UsecasePrepared, add: Add, styledOutput: boolean): void {
   for (const b of prepared.boundaries) {
     if (styledOutput ? partiallyStyled(b.style, false) : styled(b.style)) add('style', b.id);
     if (!styledOutput && emphasised(b.label)) add('emphasis', b.id);
   }
+}
+
+function relationshipFeatures(prepared: UsecasePrepared, add: Add, styledOutput: boolean): void {
   for (const e of prepared.edges) {
     if (e.kind !== 'relation') continue;
     if (styledOutput ? partiallyStyled(e.style, true) : styled(e.style)) add('style', e.id);
@@ -126,6 +129,7 @@ export function asciiWarnings(
   );
   const { add } = dropped;
   nodeFeatures(prepared, add, styledOutput);
+  boundaryFeatures(prepared, add, styledOutput);
   relationshipFeatures(prepared, add, styledOutput);
   if ((config?.usecase?.curve ?? config?.curve) !== undefined) add('curve');
   const undrawn = undrawnConfig(prepared.config);
