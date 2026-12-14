@@ -53,6 +53,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     pattern: /^\s*classDiagram/,
     id: 'class',
     load: () => import('@mermaid-js/diagram-class').then((m) => m.classDiagram),
+    loadAscii: () => import('@mermaid-js/diagram-class/ascii').then((m) => m.ascii),
   },
   {
     type: 'er',
@@ -134,6 +135,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'sankey',
     pattern: /^\s*sankey(-beta)?/,
     load: () => import('@mermaid-js/diagram-sankey').then((m) => m.sankey),
+    loadAscii: () => import('@mermaid-js/diagram-sankey/ascii').then((m) => m.ascii),
   },
   {
     type: 'packet',
