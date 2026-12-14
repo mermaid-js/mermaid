@@ -455,6 +455,8 @@ mermaid.ganttConfig = {
 
 Clicking a task bar or its label can open a link or run a JavaScript callback. Callbacks require the interactions plugin and `securityLevel: 'loose'`. They also work when the HTML labels plugin displays the task label.
 
+With `securityLevel: 'strict'`, `click … href` links work without the interactions plugin. In v13, `'sandbox'` is no longer supported and falls back to `'strict'` with a warning.
+
 ```
 click taskId call callback(arguments)
 click taskId href URL

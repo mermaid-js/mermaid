@@ -3,4 +3,4 @@
 "@mermaid-js/plugin-interactions": patch
 ---
 
-Keep Gantt task labels and both sequence participant boxes clickable with HTML labels.
+Preserve element IDs on HTML labels in Gantt, class and sequence diagrams. Gantt labels trigger the same callback as their bars, and sequence menus open from the whole participant box.

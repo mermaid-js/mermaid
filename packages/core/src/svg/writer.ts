@@ -478,11 +478,11 @@ function writeInlineBox(
     style,
     'data-id': id,
     cursor,
-    transform: transform ? transforms(transform, at) : at,
+    transform: transform === undefined ? at : transforms(transform, at),
   });
   const linked = span.link !== undefined && !inAnchor;
   if (linked) openLink(w, span.link, false);
-  const inner = writeFragmentInner(w, span.node, inAnchor || linked);
+  const inner = writeFragmentInner(w, span.node, linked || inAnchor);
   if (linked) w.close();
   w.close();
   return inner || (span.link !== undefined && inAnchor);
