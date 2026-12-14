@@ -145,8 +145,12 @@ export function createDomAdapter(host: DomHost): DomAdapter {
   };
   async function run(options: RunOptions = { querySelector: '.mermaid' }): Promise<void> {
     try {
+      // Snapshot live collections before loading the renderer, so mutations cannot change the hosts.
+      const nodes = Array.prototype.slice.call(
+        options.nodes ?? document.querySelectorAll<HTMLElement>(options.querySelector ?? '.mermaid')
+      ) as HTMLElement[];
       const { runElements } = await runtime();
-      await runElements(host, draw, ids, options);
+      await runElements(host, draw, ids, options, nodes);
     } catch (e) {
       if (!options.suppressErrors) throw e;
     }

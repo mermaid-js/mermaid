@@ -211,6 +211,9 @@
       "svg/framed": [
         "./dist/svg/framed.d.ts"
       ],
+      "svg/glyph": [
+        "./dist/svg/glyph.d.ts"
+      ],
       "svg/testing": [
         "./dist/svg/testing/index.d.ts"
       ],

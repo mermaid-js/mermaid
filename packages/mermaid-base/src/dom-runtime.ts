@@ -62,13 +62,10 @@ export async function runElements(
   host: DomHost,
   draw: (text: string, options: SvgRenderOptions) => Promise<RenderResult>,
   ids: { next(): string; reset(seed: number): void },
-  options: RunOptions
+  options: RunOptions,
+  nodes: readonly HTMLElement[]
 ): Promise<void> {
   const conf = host.siteConfig();
-  // Snapshot `nodes` so mutations to a live HTMLCollection/NodeList cannot skip hosts.
-  const nodes = Array.prototype.slice.call(
-    options.nodes ?? document.querySelectorAll<HTMLElement>(options.querySelector ?? '.mermaid')
-  ) as HTMLElement[];
   // v12's InitIDGenerator counts from the seed's length when ids are deterministic; v13
   // always counts (v12's Date.now() ids could collide on one page).
   if (conf.deterministicIds) ids.reset(conf.deterministicIDSeed?.length ?? 0);
