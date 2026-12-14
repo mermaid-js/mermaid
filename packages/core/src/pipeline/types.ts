@@ -8,7 +8,8 @@ import type { Limits } from '../limits/index.ts';
 import type { AstNode } from '../parser-kit/ast.ts';
 import type { LeanParseResult, ParseOutput, ParseResult } from '../parser-kit/result.ts';
 import type { PreprocessResult } from '../preprocess/preprocess.ts';
-import type { EmbeddedSvg, OutlinePaint } from '../svg/types.ts';
+import type { IconGradient } from '../svg/icon-gradient.ts';
+import type { GradientRef, EmbeddedSvg, OutlinePaint } from '../svg/types.ts';
 import type { SvgFragment, SvgWriter } from '../svg/writer.ts';
 import type { SecurityLevel } from '../svg/url.ts';
 import type { InlineSpans } from '../text/inline.ts';
@@ -189,6 +190,8 @@ export interface GlyphOptions extends IconOptions {
    * `currentColor` fill and stroke. Absent, they stay `currentColor`.
    */
   readonly paint?: OutlinePaint;
+  /** When present, validates and registers a glyph's own user-space paint in this render. */
+  readonly registerIconGradient?: (gradient: IconGradient) => GradientRef;
 }
 
 /**

@@ -318,7 +318,9 @@ function drawParticipants(scene: Scene, created: boolean): void {
       'data-ast': p.isImplicitStarter ? undefined : p.ast,
     });
     const icon = ctx.config.zenuml?.hostIcons ? ctx.icon : undefined;
-    drawParticipantSymbol({ w, p, y: p.topY, paint, m, warn: ctx.warn, icon }, 'top');
+    const hostIconGradients = ctx.config.zenuml?.hostIconGradients;
+    const participant = { w, p, paint, m, warn: ctx.warn, icon, hostIconGradients };
+    drawParticipantSymbol({ ...participant, y: p.topY }, 'top');
     if (layout.mirrorActors && !p.isImplicitStarter) {
       drawParticipantSymbol({ w, p, y: p.bottomY, paint, m, warn: ctx.warn }, 'bottom');
     }

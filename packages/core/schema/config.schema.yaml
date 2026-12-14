@@ -6849,6 +6849,17 @@ $defs:
           reason: >-
             Draws a glyph only through the existing icon extension. ZenUML ships no external
             artwork and the default reserved slots are empty.
+      hostIconGradients:
+        description: >-
+          Preserve bounded user-space linear gradients in registered host participant icons.
+          Only takes effect when hostIcons is also enabled.
+        type: boolean
+        default: false
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            Experimental typed icon paint; unsupported or unresolved paints fall back to currentColor.
       markdownAlwaysOn:
         $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
         x-mermaid:

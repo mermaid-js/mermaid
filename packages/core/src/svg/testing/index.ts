@@ -357,6 +357,7 @@ export function outliningEveryLeaf(w: SvgWriter, role: OutlineRole = 'node'): Sv
     path: () => w.path(),
     styleSheet: (css) => w.styleSheet(css),
     linearGradient: (g) => w.linearGradient(g),
+    iconGradient: w.iconGradient?.bind(w),
     embed: (svg) => w.embed(svg),
   };
 }

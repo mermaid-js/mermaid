@@ -256,6 +256,7 @@ export interface GlyphRequest {
   readonly fallbackPrefix?: string;
   /** What the glyph's `currentColor` paints take ({@link GlyphOptions}); the provider applies it. */
   readonly paint?: GlyphOptions['paint'];
+  readonly registerIconGradient?: GlyphOptions['registerIconGradient'];
   /** The render's warnings, as `InlineRequest.warn`: once per render. */
   readonly warn: (warning: { readonly code: string; readonly message: string }) => void;
   /** The render's icon packs (D294), read-only. */

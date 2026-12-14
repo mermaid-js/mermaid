@@ -9,5 +9,6 @@ export const zenumlConfigDefaults: ZenUMLDiagramConfig = {
   "actorMargin": 20,
   "showSequenceNumbers": true,
   "coreCompatibility": true,
-  "hostIcons": false
+  "hostIcons": false,
+  "hostIconGradients": false
 };

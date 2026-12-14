@@ -27,6 +27,7 @@ export interface ParticipantSymbolScene {
   readonly m: ZenumlMetrics;
   readonly warn: RenderContext['warn'];
   readonly icon?: RenderContext['icon'];
+  readonly hostIconGradients?: boolean;
 }
 
 const FIGURE_STROKE = 1;
@@ -499,7 +500,12 @@ function drawHostIcon(s: ParticipantSymbolScene): void {
   if (!s.p.reservedIcon || !s.p.annotator || !s.icon) return;
   const annotation = s.p.annotator.toLowerCase();
   const band = glyphBandHeight(s);
-  const glyph = s.icon(`zenuml:${annotation}`, band);
+  const registerIconGradient = s.hostIconGradients ? s.w.iconGradient?.bind(s.w) : undefined;
+  const glyph = s.icon(
+    `zenuml:${annotation}`,
+    band,
+    registerIconGradient ? { registerIconGradient } : undefined
+  );
   if (!glyph) return;
   const { x, y } = participantIconOrigin(s, band);
   s.w.open('g', { class: 'zenuml-participant-icon', transform: translate(x, y, 'full') });

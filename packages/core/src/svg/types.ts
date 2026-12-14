@@ -185,7 +185,12 @@ export type AllowedTag =
  */
 export type GradientTag = 'defs' | 'linearGradient' | 'stop';
 /** The gradient's attributes, written by the writer on `linearGradient` and `stop` only. */
-export type GradientAttr = 'offset' | 'stop-color' | 'stop-opacity' | 'gradientUnits';
+export type GradientAttr =
+  | 'offset'
+  | 'stop-color'
+  | 'stop-opacity'
+  | 'gradientUnits'
+  | 'gradientTransform';
 
 /** The render's gradient (D182), as the theme gives it to the writer. */
 export interface SvgGradient {

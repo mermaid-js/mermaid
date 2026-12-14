@@ -5,6 +5,13 @@
  */
 import { BLANK_REL, GRADIENT_FIXED, PLAIN_ATTRS, TEXT_HOLDERS } from './allowlist.ts';
 import { checkName, checkTag, formatChecked, recordOf } from './encode.ts';
+import {
+  iconCoordinate,
+  iconStopColor,
+  iconStopOffset,
+  MAX_ICON_STOPS,
+  type IconGradient,
+} from './icon-gradient.ts';
 import { esc, escAttr, num, unroundedNum } from './escape.ts';
 import { isBuilt, pathBuilder, transforms, translate, type PathBuilder } from './path.ts';
 import { checkColor, hash36, rootStyleAttr, styleScope } from './style.ts';
@@ -161,6 +168,8 @@ export interface SvgWriter {
    * `<scope>-g-<hash of the ends and stops>`, once however often it is asked for in a render.
    */
   linearGradient(gradient: LinearGradient): GradientRef;
+  /** A checked user-space gradient from an explicitly enabled glyph provider. */
+  iconGradient?(gradient: IconGradient): GradientRef;
   /**
    * An embedded diagram's finished root `<svg>` (ADR-15), spliced in as one unit inside the
    * open element. It keeps its own `<style>`, `<defs>` and ids: `assertInert` checks each
@@ -234,6 +243,51 @@ const FIXED = Object.entries(GRADIENT_FIXED)
 const stopsAndEnd = (from: string, to: string) =>
   `<stop offset="0" stop-color="${escAttr(from)}"/><stop offset="1" stop-color="${escAttr(to)}"/></linearGradient>`;
 
+function validPair(pair: unknown, allowZero: boolean): pair is readonly [number, number] {
+  return (
+    Array.isArray(pair) &&
+    pair.length === 2 &&
+    [...pair].every(
+      (n) =>
+        typeof n === 'number' && iconCoordinate(String(n)) !== undefined && (allowZero || n !== 0)
+    )
+  );
+}
+
+function glyphTransform(g: IconGradient): string {
+  const parts: string[] = [];
+  for (const [kind, pair] of [
+    ['translate', g.translate],
+    ['scale', g.scale],
+  ] as const) {
+    if (pair === undefined) continue;
+    if (!validPair(pair, kind === 'translate'))
+      throw new RangeError('Invalid glyph gradient transform');
+    parts.push(`${kind}(${pair.join(' ')})`);
+  }
+  return parts.join(' ');
+}
+
+function glyphStops(g: IconGradient): string {
+  if (!Array.isArray(g.stops) || g.stops.length < 2 || g.stops.length > MAX_ICON_STOPS)
+    throw new RangeError('Invalid glyph gradient stop count');
+  let previous = 0;
+  let result = '';
+  for (const { offset, color } of g.stops) {
+    if (
+      typeof offset !== 'number' ||
+      iconStopOffset(String(offset)) === undefined ||
+      offset < previous ||
+      typeof color !== 'string' ||
+      iconStopColor(color) !== color
+    )
+      throw new TypeError('Invalid glyph gradient stop');
+    previous = offset;
+    result += `<stop offset="${offset}" stop-color="${escAttr(color)}"/>`;
+  }
+  return result + '</linearGradient>';
+}
+
 /**
  * The render's user-space gradients (D391), keyed by their written ends and stops, so equal
  * ones share an id. A hash that two different gradients share is hashed again, so ids stay
@@ -251,16 +305,33 @@ class UserGradients {
       if (checkColor(c) !== c) throw new TypeError(`${JSON.stringify(c)} is not a stop colour`);
     const y = num(g.y ?? 0);
     const ends = ` x1="${num(g.x1)}" y1="${y}" x2="${num(g.x2)}" y2="${y}"`;
-    const key = ends + g.from + ' ' + g.to;
+    return this.stash('g', ends, stopsAndEnd(g.from, g.to), ends + g.from + ' ' + g.to);
+  }
+
+  icon(g: IconGradient): GradientRef {
+    const coordinates = [g.x1, g.y1, g.x2, g.y2];
+    if (coordinates.some((n) => typeof n !== 'number' || iconCoordinate(String(n)) === undefined))
+      throw new RangeError('Invalid glyph gradient coordinate');
+    const transform = glyphTransform(g);
+    const ends =
+      ` x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}"` +
+      (transform ? ` gradientTransform="${transform}"` : '');
+    return this.stash('ig', ends, glyphStops(g));
+  }
+
+  private stash(
+    kind: 'g' | 'ig',
+    ends: string,
+    stops: string,
+    key = kind + ends + stops
+  ): GradientRef {
     let id = this.ids.get(key);
     if (id === undefined) {
       let k = key;
-      while (this.taken.has((id = `${this.scope}-g-${hash36(k)}`))) k += ' ';
+      while (this.taken.has((id = `${this.scope}-${kind}-${hash36(k)}`))) k += ' ';
       this.ids.set(key, id);
       this.taken.add(id);
-      this.markup +=
-        `<linearGradient id="${id}" gradientUnits="userSpaceOnUse"${ends}>` +
-        stopsAndEnd(g.from, g.to);
+      this.markup += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse"${ends}>` + stops;
     }
     return `url(#${id})` as GradientRef;
   }
@@ -272,7 +343,7 @@ class UserGradients {
  * attribute values, so the first `>` ends the root's start tag.
  */
 function withDefs(svg: string, g: SvgGradient | undefined, user: UserGradients | undefined) {
-  if (g === undefined && !user) return svg;
+  if (g === undefined && !user?.markup) return svg;
   const end = svg.indexOf('>');
   if (end < 0 || svg[end - 1] === '/')
     throw new Error('SvgWriter: the gradient is referred to by an empty root');
@@ -482,6 +553,10 @@ class Stream implements StreamSvgWriter {
     this.ref = refOf(gradient);
   }
 
+  iconGradient(g: IconGradient): GradientRef {
+    return (this.user ??= usersOf(this.idPrefix)).icon(g);
+  }
+
   linearGradient(g: LinearGradient): GradientRef {
     return (this.user ??= usersOf(this.idPrefix)).ref(g);
   }
@@ -607,6 +682,10 @@ class Tree implements TreeSvgWriter {
     private readonly idPrefix: (() => string) | undefined,
     private readonly dataAst: boolean
   ) {}
+
+  iconGradient(g: IconGradient): GradientRef {
+    return (this.user ??= usersOf(this.idPrefix)).icon(g);
+  }
 
   linearGradient(g: LinearGradient): GradientRef {
     return (this.user ??= usersOf(this.idPrefix)).ref(g);
