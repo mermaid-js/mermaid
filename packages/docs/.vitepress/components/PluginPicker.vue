@@ -272,7 +272,12 @@ const source = computed(() => {
   const a = withIcons.value ? 'fa:fa-rocket Build' : 'Build',
     b = has('math') ? '"$$x^2$$"' : 'Test',
     c = withIcons.value ? 'fa:fa-check Ship' : 'Ship';
-  return 'flowchart LR\n  A[' + a + '] --> B[' + b + '] --> C[' + c + ']';
+  return [
+    'flowchart LR',
+    '  A[' + a + '] --> B[' + b + '] --> C[' + c + ']',
+    '  A --> D[Lint] --> C',
+    '  A --> E[Docs]',
+  ].join('\n');
 });
 
 const code = computed(() => createSnippet(options.value, source.value));
