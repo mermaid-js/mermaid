@@ -26,7 +26,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `flowchart-v2` | `@mermaid-js/diagram-flowchart` | yes | yes |
 | `timeline` | `@mermaid-js/diagram-timeline` | yes | yes |
 | `gitGraph` | `@mermaid-js/diagram-gitgraph` | yes | yes |
-| `stateDiagram` | `@mermaid-js/diagram-state` | yes | no |
+| `stateDiagram` | `@mermaid-js/diagram-state` | yes | yes |
 | `journey` | `@mermaid-js/diagram-journey` | yes | no |
 | `quadrantChart` | `@mermaid-js/diagram-quadrant` | yes | yes |
 | `sankey` | `@mermaid-js/diagram-sankey` | yes | yes |
