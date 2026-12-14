@@ -514,6 +514,34 @@ function writeTextLine(
   return state.nested;
 }
 
+function openBoxedText(w: SvgWriter, state: BoxedRunState): void {
+  if (state.open) return;
+  const attrs =
+    state.seenText && state.attrs?.id !== undefined
+      ? { ...state.attrs, id: undefined }
+      : state.attrs;
+  w.open('text', { ...attrs, 'text-anchor': 'start', 'xml:space': 'preserve' });
+  state.open = true;
+  state.seenText = true;
+}
+
+function writeBoxedBox(
+  w: SvgWriter,
+  x: number,
+  y: number,
+  span: LabelBoxSpan,
+  state: BoxedRunState
+): void {
+  state.anchor = switchLink(w, state.anchor, undefined);
+  if (state.open) {
+    w.close();
+    state.open = false;
+  }
+  if (writeInlineBox(w, x, y - span.baseline, span, state.attrs, state.inAnchor)) {
+    state.nested = true;
+  }
+}
+
 function writeBoxedLine(
   w: SvgWriter,
   line: readonly LabelSpan[],
@@ -523,34 +551,18 @@ function writeBoxedLine(
 ): void {
   let x = x0;
   let placed = false;
-  state.anchor = undefined;
   for (const span of line) {
     if (isBox(span)) {
-      state.anchor = switchLink(w, state.anchor, undefined);
-      if (state.open) {
-        w.close();
-        state.open = false;
-      }
-      if (writeInlineBox(w, x, y - span.baseline, span, state.attrs, state.inAnchor)) {
-        state.nested = true;
-      }
+      writeBoxedBox(w, x, y, span, state);
       placed = false;
     } else {
-      if (!state.open) {
-        const attrs =
-          state.seenText && state.attrs?.id !== undefined
-            ? { ...state.attrs, id: undefined }
-            : state.attrs;
-        w.open('text', { ...attrs, 'text-anchor': 'start', 'xml:space': 'preserve' });
-        state.open = true;
-        state.seenText = true;
-      }
+      openBoxedText(w, state);
       writeLinkedTspan(w, span, placed ? undefined : { x, y }, state.inAnchor, state);
       placed = true;
     }
     x += span.width ?? 0;
   }
-  if (state.anchor) w.close();
+  state.anchor = switchLink(w, state.anchor, undefined);
 }
 
 /**
