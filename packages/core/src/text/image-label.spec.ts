@@ -61,6 +61,44 @@ describe('SVG <img> labels in layoutLabel', () => {
     expect(warnings).toEqual([]);
   });
 
+  it('draws a data: URI in an <img> written as text shortened to its media type (#9282)', () => {
+    const payload = 'iVBORw0KGgo'.repeat(200);
+    const { label, svg } = renderLabel(
+      `<img alt='a &amp; b' src='data:image/png;base64,${payload}' width='40' height='40'/>`
+    );
+    expect(svg).not.toContain('<image');
+    expect(svg).not.toContain('iVBORw0KGgo');
+    expect(svg).toContain("data:image/png;base64,…'");
+    // The rest of the tag is drawn as before: its entities decode.
+    expect(svg).toContain("alt='a &amp; b'");
+    expect(svg).not.toContain('&amp;amp;');
+    expect(label.lines).toHaveLength(1);
+    expect(label.width).toBeLessThan(600);
+  });
+
+  it('shortens only the data: payload, and only of src (#9282)', () => {
+    const { svg } = renderLabel(
+      `<img src="data:image/gif;base64,R0lGOD" title='data:x,keep'> <a href='data:text/plain,abc'>x</a>`
+    );
+    expect(svg).toContain('src=&quot;data:image/gif;base64,…&quot;');
+    expect(svg).toContain("title='data:x,keep'");
+    // An unquoted value and a header without a comma end where the value ends.
+    const bare = renderLabel(
+      `<img src=data:image/png;base64,AAAA width=4> <img src=data:${'a'.repeat(300)}>`
+    );
+    expect(bare.svg).toContain('src=data:image/png;base64,… width=4');
+    expect(bare.svg).not.toContain('a'.repeat(60));
+  });
+
+  it('shortens the data: URI of a raw <img> drawn in ascii mode (#9282)', () => {
+    const { svg } = renderLabel(`<img src='data:image/png;base64,${'A'.repeat(500)}'/>`, {
+      image: 'strict',
+      format: 'ascii',
+    });
+    expect(svg).toContain("data:image/png;base64,…'");
+    expect(svg).not.toContain('A'.repeat(20));
+  });
+
   it('converts <img src width height /> into an inert SVG <image> box', () => {
     const { label, svg, warnings } = renderLabel(
       "<img src='https://iconscout.com/ms-icon-310x310.png' width='40' height='40' />",
