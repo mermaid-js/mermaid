@@ -128,6 +128,25 @@ function drawNode(
   writeBoxLabel(canvas, n.label, r, write);
 }
 
+function drawRoutes(
+  canvas: Canvas,
+  glyphs: GlyphSet,
+  flow: Prepared,
+  routes: ReadonlyMap<string, readonly Point[]>,
+  layout: LayoutModel
+): End[] {
+  const owners = canvas.ownership;
+  const ends: End[] = [];
+  for (const e of flow.edges) {
+    const placed = layout.edges.get(e.id);
+    const route = routes.get(e.id);
+    if (!placed || !route || e.edge.stroke === 'invisible') continue;
+    if (owners) owners.owner = ownerFor('connector', e.style);
+    drawEdge(canvas, glyphs, e, route, placed.ports, ends);
+  }
+  return ends;
+}
+
 export interface DrawOptions {
   /** The front-matter title, printed centred on the first lines. */
   readonly title?: string;
@@ -158,14 +177,7 @@ export function drawFlowchart(
     return drawFrames(canvas, glyphs, [group], layout, write, titleGaps);
   });
 
-  const ends: End[] = [];
-  for (const e of flow.edges) {
-    const placed = layout.edges.get(e.id);
-    const route = routes.get(e.id);
-    if (!placed || !route || e.edge.stroke === 'invisible') continue;
-    if (owners) owners.owner = ownerFor('connector', e.style);
-    drawEdge(canvas, glyphs, e, route, placed.ports, ends);
-  }
+  const ends = drawRoutes(canvas, glyphs, flow, routes, layout);
   clearGaps(canvas, glyphs, gaps);
   // An edge between a group and its own member ends on the group's frame (#42).
   const framed = (end: End): boolean => onFrame(layout, end);
