@@ -191,19 +191,25 @@ function applySlot(
 
 /** The diagram plugin id of a `{ replace: true }` registration (including manifests). */
 function replacedDiagramId(def: MermaidPlugin): string | undefined {
-  const kind = kindOf(def);
-  if (kind === 'extension' || kind === 'layout') return undefined;
-  if (kind === 'manifest') {
-    const manifest = readManifest((def as ManifestPlugin).manifest);
-    return manifest.plugin === 'diagram' ? manifest.id : undefined;
+  try {
+    const kind = kindOf(def);
+    if (kind === 'extension' || kind === 'layout') return undefined;
+    if (kind === 'manifest') {
+      const manifest = readManifest((def as ManifestPlugin).manifest);
+      return manifest.plugin === 'diagram' ? manifest.id : undefined;
+    }
+    const id = (def as { id?: unknown }).id;
+    return typeof id === 'string' ? id : undefined;
+  } catch {
+    // An invalid definition that threw before committing is skipped so we never mask its error.
+    return undefined;
   }
-  const id = (def as { id?: unknown }).id;
-  return typeof id === 'string' ? id : undefined;
 }
 
 /**
- * Links unloaded first-party rows by `id` so `{ replace: true }` replacements match their slots,
- * without resetting already-loaded plugins (`lazyLoad: false`) and marking the slot filled (D166).
+ * Links unloaded first-party rows by `id` for replacements actually committed in
+ * `registry.replaced`, without resetting already-loaded plugins (`lazyLoad: false`) and marking
+ * each replaced slot filled (D166).
  */
 function attachReplacedSlots(
   registry: Registry,
@@ -213,7 +219,7 @@ function attachReplacedSlots(
 ): void {
   for (const def of rest) {
     const id = replacedDiagramId(def);
-    if (id === undefined || !rows.has(id) || filled.has(id)) continue;
+    if (id === undefined || !rows.has(id) || filled.has(id) || !registry.replaced.has(id)) continue;
     for (const index of rows.get(id)!)
       registry.entries[index] = { ...registry.entries[index]!, id };
     filled.add(id);
@@ -264,15 +270,21 @@ export function createBase(
 
     k.analyser.invalidate();
     try {
+      // Commit all synchronous slot fills before any `await` so concurrent registrations see them.
+      const eagerLoads: string[] = [];
       for (const fill of fills) {
         applySlot(k.registry.entries, rows, fill);
         filled.add(fill.id);
         k.registry.reset(fill.id);
-        if (!('eager' in fill) && !lazyLoad) await k.registry.load(fill.id);
+        if (!('eager' in fill) && !lazyLoad) eagerLoads.push(fill.id);
       }
+      for (const id of eagerLoads) await k.registry.load(id);
       if (rest.length > 0) {
-        await delegate();
-        if (replace) attachReplacedSlots(k.registry, rows, rest, filled);
+        try {
+          await delegate();
+        } finally {
+          if (replace) attachReplacedSlots(k.registry, rows, rest, filled);
+        }
       }
     } finally {
       k.analyser.invalidate();

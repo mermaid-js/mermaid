@@ -40,7 +40,7 @@ await mermaid.registerPlugins([{ ...flowchart, ascii }]);
 const { svg } = await mermaid.render('id', 'flowchart LR\n  A --> B');
 ```
 
-To load each diagram on first use, pass lazy `{ id, loader }` entries (with an optional lazy `ascii` loader for text output). A loader runs when a diagram of that type is first rendered, never during `registerPlugins()`, and a bundler puts each in a chunk of its own. Eager plugin objects and lazy loaders mix in one call:
+To load each diagram on first use, pass lazy `{ id, loader }` entries (with an optional lazy `ascii` loader for text output). By default (`lazyLoad: true`), a loader runs when a diagram of that type is first rendered rather than during `registerPlugins()`, and a bundler puts each in a chunk of its own (pass `{ lazyLoad: false }` to load immediately during registration). Eager plugin objects and lazy loaders mix in one call:
 
 ```js
 import mermaid from '@mermaid-js/mermaid-base';

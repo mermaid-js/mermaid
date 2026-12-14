@@ -431,8 +431,8 @@ export class Registry {
   readonly entries: Entry[] = [];
   /** Every first-party id and v12 type, for the collision rules (D166). */
   private readonly firstPartyNames = new Set<string>();
-  /** Explicit `{ replace: true }` registrations, by the first-party id they take over. */
-  private readonly replaced = new Map<string, Entry>();
+  /** @internal Explicit `{ replace: true }` registrations, by the first-party id they take over; `slim.ts` checks it (D925). */
+  readonly replaced = new Map<string, Entry>();
   /** Discovered diagrams, in the order handed over; the first one with an id wins it. */
   private discovered: Found<Entry>[] = [];
   /** Explicit diagrams, in call order. */

@@ -211,6 +211,34 @@ describe('@mermaid-js/mermaid-base (D925)', () => {
     expect(replacedPreloaded.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
     expect(lazyLoads).toBe(1);
 
+    // If { replace: true, lazyLoad: false } fails while loading after committing the replacement,
+    // bookkeeping stays consistent so a later non-replace registration throws D166's TypeError.
+    const replacedFailLoad = createMermaid();
+    await expect(
+      replacedFailLoad.registerPlugins(
+        [
+          {
+            id: 'flowchart',
+            detector: (text) => /^\s*flowchart\b/.test(text),
+            loader: () => Promise.reject(new Error('load boom')),
+          },
+        ],
+        { replace: true, lazyLoad: false }
+      )
+    ).rejects.toThrow(/load boom/);
+    await expect(replacedFailLoad.registerPlugins([flowPlugin])).rejects.toThrow(/replace: true/);
+
+    // If { replace: true } fails validation before committing, the unloaded slot stays available
+    // and the original validation error is never masked.
+    const replacedBad = createMermaid();
+    await expect(
+      replacedBad.registerPlugins([{ kind: 'diagram', id: 'flowchart' } as never], {
+        replace: true,
+      })
+    ).rejects.toThrow(/Diagram "flowchart"/);
+    await replacedBad.registerPlugins([flowPlugin]);
+    expect((await replacedBad.render('ok', FLOW)).svg).toContain('class="fake-flowchart"');
+
     const m2 = createMermaid();
     await expect(
       m2.registerExternalDiagrams([flowPlugin, { id: 'ext', postRender: () => undefined } as never])
@@ -261,6 +289,31 @@ describe('@mermaid-js/mermaid-base (D925)', () => {
       await m.registerPlugins([{ id: 'flowchart', loader: flowLoader }], { lazyLoad: false });
       expect(calls).toEqual(['flowchart']);
       expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+    });
+
+    it('commits all batch slots before awaiting lazyLoad: false loaders to prevent concurrent overwrites', async () => {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const m = createMermaid();
+      const first = m.registerPlugins(
+        [
+          {
+            id: 'flowchart',
+            loader: async () => {
+              await gate;
+              return { flowchart: flowPlugin };
+            },
+          },
+          { id: 'pie', loader: pieLoader },
+        ],
+        { lazyLoad: false }
+      );
+      // While the first loader is suspended, the second slot in the batch is already claimed.
+      await expect(m.registerPlugins([piePlugin])).rejects.toThrow(/replace: true/);
+      release();
+      await first;
+      expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+      expect(m.renderSync(PIE).svg).toContain('class="fake-pie"');
     });
 
     it('rejects a type left out with UNSUPPORTED_DIAGRAM and loads nothing for it', async () => {

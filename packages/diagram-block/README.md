@@ -5,11 +5,15 @@ The block diagram plugin for Mermaid v13: lexer, parser, model, the column-grid 
 `mermaid` already includes it. Install it yourself only when you use `@mermaid-js/mermaid-base` (or `mermaid/slim`). `@mermaid-js/diagram-block@v13-beta` is the version the newest `mermaid@v13-beta` depends on:
 
 ```js
-import mermaid from '@mermaid-js/mermaid-base';
+import mermaid from '@mermaid-js/mermaid-base'; // or 'mermaid/slim'
 import { block } from '@mermaid-js/diagram-block';
+// Optional: include for text output (`format: 'ascii'`):
+import { ascii } from '@mermaid-js/diagram-block/ascii';
 
-await mermaid.registerPlugins([block]);
+await mermaid.registerPlugins([{ ...block, ascii }]);
 ```
+
+Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/mermaid-base` and `mermaid/slim` each have their own default instance).
 
 > [!WARNING]
 > APIs can change between builds. Pin an exact version.
