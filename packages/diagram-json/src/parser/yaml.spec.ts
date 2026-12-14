@@ -799,4 +799,18 @@ describe('YAML anchors and aliases in parseYamlDiagram (#1632, D870)', () => {
       ],
     });
   });
+
+  it('keeps non-breaking spaces as text after anchors and in keys (#8986)', () => {
+    const src = ['yaml', 'a: &x \u00a01', 'b: *x', '\u00a0c: \u00a0', ''].join('\n');
+    const { model, diagnostics } = parseYamlDiagram(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.root).toMatchObject({
+      type: 'object',
+      members: [
+        { key: 'a', value: { type: 'string', value: '\u00a01' } },
+        { key: 'b', value: { type: 'alias', name: 'x', target: 'a' } },
+        { key: '\u00a0c', value: { type: 'string', value: '\u00a0' } },
+      ],
+    });
+  });
 });
