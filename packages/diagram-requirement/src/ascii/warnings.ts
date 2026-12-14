@@ -1,6 +1,8 @@
 // What requirement text output cannot show (D82, R-ASCII-5): one `ASCII_DROPPED` warning per
 // feature kind, as ER's. Each names the AST ids of what it dropped: the boxes from the views,
 // and the statements when the AST is given.
+import { partiallyStyled } from '@mermaid-js/shared/ascii/styles';
+import { styleStatementIds } from '@mermaid-js/shared/ascii/styled-graph';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { requirementCurve, type RequirementPrepared } from '../layout/prepare.ts';
 import type { RequirementModel } from '../model.ts';
@@ -36,6 +38,28 @@ const STATEMENTS: Partial<Record<AsciiDroppedFeature, readonly string[]>> = {
 /** The curves SVG draws with square corners, as text does. */
 const SQUARE = new Set(['step', 'stepBefore', 'stepAfter']);
 
+function collectStyles(
+  prepared: RequirementPrepared,
+  styledOutput: boolean,
+  ast: AstNode | undefined,
+  add: (feature: AsciiDroppedFeature, id?: string) => void
+): void {
+  const targets = [];
+  const drops = styledOutput ? partiallyStyled : styled;
+  for (const v of prepared.boxes) {
+    if (drops(v.style, false)) {
+      add('style', v.id);
+      targets.push({ id: v.box.name, classes: v.classes });
+    }
+    if (!styledOutput && v.lines.some((l) => emphasised(l.label))) add('emphasis', v.id);
+  }
+  if (styledOutput) {
+    styleStatementIds(targets, false, ast).forEach((id) => add('style', id));
+    return;
+  }
+  for (const r of prepared.relations) if (emphasised(r.label)) add('emphasis', r.id);
+}
+
 /**
  * The warnings for one drawing: the features without a text form, one per kind (D82). `ast`
  * adds the statements' ids (`style:1`, `classDef:1`, `accTitle:1`, …). `curve` is the
@@ -45,15 +69,12 @@ export function asciiWarnings(
   model: RequirementModel,
   prepared: RequirementPrepared,
   ast?: AstNode,
-  curve?: string
+  curve?: string,
+  styledOutput = false
 ): AsciiWarning[] {
-  const dropped = droppedFeatures(WHAT, STATEMENTS);
+  const dropped = droppedFeatures(WHAT, styledOutput ? { ...STATEMENTS, style: [] } : STATEMENTS);
   const { add } = dropped;
-  for (const v of prepared.boxes) {
-    if (styled(v.style)) add('style', v.id);
-    if (v.lines.some((l) => emphasised(l.label))) add('emphasis', v.id);
-  }
-  for (const r of prepared.relations) if (emphasised(r.label)) add('emphasis', r.id);
+  collectStyles(prepared, styledOutput, ast, add);
   if (curve !== undefined && !SQUARE.has(requirementCurve(curve))) add('curve');
   if (model.accTitle || model.accDescr) add('accessibility');
   return dropped.warnings(ast);

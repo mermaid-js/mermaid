@@ -4,6 +4,7 @@
 // cells, composites are frames around their own grid, and spaces take their cells and draw
 // nothing. Positions follow v12's grid (`columns`, spans, a block wider than the rest of its row
 // keeping its width), but a frame grows to hold its widest row, so no box crosses a frame.
+import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { cellMeasurer, cellWidth, type CellRect } from '@mermaid-js/core/ascii';
 import type { AstId } from '@mermaid-js/core/parser-kit';
 import { layoutLabel, Style, type InlineSpans, type MeasuredLabel } from '@mermaid-js/core/text';
@@ -21,6 +22,8 @@ export { cut } from '@mermaid-js/shared/ascii';
  * frame (`parent` is that frame).
  */
 export interface TextBox {
+  readonly style?: CheckedStyle | undefined;
+  readonly runs?: MeasuredLabel['lines'] | undefined;
   readonly id: string;
   readonly ast: AstId;
   readonly type: BlockType;
@@ -44,6 +47,7 @@ export interface BlockText {
 }
 
 export interface GridOptions {
+  readonly styleOf?: ((block: Block) => CheckedStyle | undefined) | undefined;
   readonly spacing: TextSpacing;
   /** `ascii.maxWidth`: labels are cut shorter until the drawing fits, down to `minLabel`. */
   readonly maxWidth?: number;
@@ -55,13 +59,14 @@ export interface GridOptions {
 }
 
 /** What {@link textLabel} reads besides the label. */
-export type TextLabelOptions = Pick<GridOptions, 'inline' | 'labels'>;
+export type TextLabelOptions = Pick<GridOptions, 'inline' | 'labels' | 'styleOf'>;
 
 /** The cell measurer ignores the font; one key serves every label. */
 const FONT = { family: '', size: 1, weight: 400 } as const;
 
 /** A label as one cell text per line, and whether it is bold or italic. */
 export interface TextLabel {
+  readonly runs?: MeasuredLabel['lines'];
   readonly lines: readonly string[];
   readonly width: number;
   readonly emphasis: boolean;
@@ -83,6 +88,7 @@ export function textLabel(item: Labelled, options: TextLabelOptions = {}): TextL
   );
   return {
     lines,
+    ...(options.styleOf && { runs: m.lines }),
     width: Math.max(0, ...lines.map(cellWidth)),
     emphasis: m.lines.some((l) => l.some((r) => (r.style & (Style.Bold | Style.Italic)) !== 0)),
   };
@@ -315,6 +321,7 @@ function layout(model: BlockModel, t: ReturnType<typeof tree>, o: GridOptions, c
     boxes.push({
       id: block.id,
       ast: block.ast,
+      ...(o.styleOf && { style: o.styleOf(block), runs: node.label.runs }),
       type: block.type,
       frame: node.frame,
       ...(parent !== undefined ? { parent } : {}),

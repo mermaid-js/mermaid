@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { venn } from '@mermaid-js/diagram-venn';
-import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
@@ -171,12 +171,9 @@ describe('venn diagrams through the public API (#501)', () => {
     ]);
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D320)', async () => {
+  it('supports SVG and text (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('venn', 'svg')).toBe(true);
-    expect(m.supportsFormat('venn', 'ascii')).toBe(false);
-    const e = await rejection(m.render('v10', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('venn');
+    expect(m.supportsFormat('venn', 'ascii')).toBe(true);
   });
 });

@@ -61,19 +61,24 @@ const STATEMENTS: Record<AsciiDroppedFeature, readonly string[]> = {
 
 type Found = Record<AsciiDroppedFeature, Set<string> | undefined>;
 
-function drawingFeatures(
-  model: FlowModel,
-  views: readonly NodeView[],
-  edges: Prepared['edges'],
-  styledOutput: boolean,
-  add: (feature: AsciiDroppedFeature, id?: string) => void
-): void {
+type AddFeature = (feature: AsciiDroppedFeature, id?: string) => void;
+
+function nodeFeatures(views: readonly NodeView[], styledOutput: boolean, add: AddFeature): void {
   const drops = styledOutput ? partiallyStyled : styled;
   for (const v of views) {
     if (drops(v.style, false)) add('style', v.ast);
     if (!styledOutput && addsEmphasis(v.label, v.style)) add('emphasis', v.ast);
     if (v.vertex?.img || v.vertex?.icon) add('image', v.ast);
   }
+}
+
+function edgeFeatures(
+  model: FlowModel,
+  edges: Prepared['edges'],
+  styledOutput: boolean,
+  add: AddFeature
+): void {
+  const drops = styledOutput ? partiallyStyled : styled;
   for (const e of edges) {
     if (drops(e.style, true)) add('style', e.edge.ast);
     if (!styledOutput && addsEmphasis(e.label, e.style)) add('emphasis', e.edge.ast);
@@ -102,7 +107,8 @@ function features(
   };
   const views = [...flow.groups, ...flow.nodes];
   const astOf = new Map(views.map((v) => [v.id, v.ast]));
-  drawingFeatures(model, views, flow.edges, styledOutput, add);
+  nodeFeatures(views, styledOutput, add);
+  edgeFeatures(model, flow.edges, styledOutput, add);
   // A curve set in config (site, front matter or directive) draws every edge with it in SVG.
   if (curve !== undefined && curve !== FLOWCHART_CURVE) add('curve');
   for (const v of model.vertices) if (v.link) add('link', astOf.get(v.id) ?? v.ast);
@@ -149,11 +155,11 @@ export function asciiWarnings(
   for (const feature of Object.keys(WHAT) as AsciiDroppedFeature[]) {
     const ids = found[feature];
     if (!ids) continue;
-    if (styledOutput && feature === 'style') {
-      for (const id of droppedStatements(flow, ids, ast)) ids.add(id);
-    } else {
-      for (const kind of STATEMENTS[feature]) for (const id of stmts.get(kind) ?? []) ids.add(id);
-    }
+    const statementIds =
+      styledOutput && feature === 'style'
+        ? droppedStatements(flow, ids, ast)
+        : STATEMENTS[feature].flatMap((kind) => stmts.get(kind) ?? []);
+    for (const id of statementIds) ids.add(id);
     out.push(asciiDropped(feature, [...ids], WHAT[feature]));
   }
   const shapes = shapeWarning(flow, glyphs);

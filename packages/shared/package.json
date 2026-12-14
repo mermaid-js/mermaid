@@ -278,6 +278,11 @@
       "mermaid-source": "./src/ascii/sequence.ts",
       "types": "./dist/ascii/sequence.d.ts",
       "default": "./dist/ascii/sequence.js"
+    },
+    "./ascii/styled-graph": {
+      "mermaid-source": "./src/ascii/styled-graph.ts",
+      "types": "./dist/ascii/styled-graph.d.ts",
+      "default": "./dist/ascii/styled-graph.js"
     }
   },
   "typesVersions": {
@@ -434,6 +439,9 @@
       ],
       "ascii/sequence": [
         "./dist/ascii/sequence.d.ts"
+      ],
+      "ascii/styled-graph": [
+        "./dist/ascii/styled-graph.d.ts"
       ]
     }
   },

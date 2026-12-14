@@ -374,8 +374,8 @@ describe('hand-drawn (D319)', () => {
 });
 
 describe('the plugin (DESIGN §12.1)', () => {
-  it('is SVG only, lays itself out and carries its theme table (D320, D331)', () => {
-    expect(venn).toMatchObject({ id: 'venn', formats: ['svg'], layoutKind: 'custom' });
+  it('keeps its text hook lazy, lays itself out and carries its theme table (D931, D331)', () => {
+    expect(venn).toMatchObject({ id: 'venn', formats: ['svg', 'ascii'], layoutKind: 'custom' });
     expect('ascii' in venn).toBe(false);
     expect(Object.keys(venn.theme.vars)).toEqual([
       ...Array.from({ length: 8 }, (_, i) => `venn${i + 1}`),

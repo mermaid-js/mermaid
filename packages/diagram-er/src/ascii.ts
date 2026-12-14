@@ -6,6 +6,7 @@
  * tables, ports and `stepped` routes on the grid (D77, D78); `ascii` repairs the routes and
  * draws tables, lines, crow's-foot ends and labels through core's text-grid kit.
  */
+import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellMeasurer, repairRoutes, type GlyphSet } from '@mermaid-js/core/ascii';
 import { cellProfile } from '@mermaid-js/core/layout';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
@@ -28,6 +29,7 @@ export interface ErAsciiContext extends ErRenderContext {
   readonly title?: string;
   /** The parse's AST: its statement ids (`style:1`, `accTitle:1`, …) join the drop warnings. */
   readonly ast?: AstNode;
+  readonly styleCells?: TextRenderContext['styleCells'];
 }
 
 const glyphsFor = (ctx: ErRenderContext): GlyphSet => glyphSetOf(ctx.config);
@@ -52,7 +54,7 @@ export function ascii(model: ErModel, layout: ErLayout, ctx: ErAsciiContext): st
     !fresh && ctx.units?.id === 'cell' ? ctx.units : cellProfile(asciiOptions(ctx.config).padding);
   const glyphs = glyphsFor(ctx);
   const { routes, unresolved } = repairRoutes(er.graph, laid);
-  for (const w of asciiWarnings(model, er, ctx.ast)) ctx.warn(w);
+  for (const w of asciiWarnings(model, er, ctx.ast, Boolean(ctx.styleCells))) ctx.warn(w);
   // D78: a stretch no lane was found for stays as snapped; say which edges cross or share.
   const routeWarning: AsciiRouteWarning | undefined = asciiRoute(unresolved, 'relationships');
   if (routeWarning) ctx.warn(routeWarning);

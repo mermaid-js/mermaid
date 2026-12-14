@@ -1,0 +1,175 @@
+import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
+import { asciiOptions, Canvas, cellWidth, type GlyphSet } from '@mermaid-js/core/ascii';
+import { asciiDropped, glyphSetOf } from '@mermaid-js/shared/ascii';
+import { chartColor } from '@mermaid-js/shared/ascii/chart';
+import { drawMeasuredLabel, drawOwnedText } from '@mermaid-js/shared/ascii/labels';
+import type { MeasuredLabel } from '@mermaid-js/core/text';
+import type { WardleyLayout, Point } from './layout/types.ts';
+import type { WardleyModel, WardleyFlow, WardleyLink } from './model.ts';
+import { marksOf, groupMarks, type Reference } from './ascii/positions.ts';
+
+type Owner = Omit<StyledTextRun, 'text'>;
+interface Drawing {
+  canvas: Canvas;
+  glyph: GlyphSet;
+  color(name: string): string | undefined;
+  refs: Map<string, Reference>;
+  nodes: Map<string, Reference>;
+  row: number;
+}
+function ink(d: Drawing, name: string): StyledTextRun['style'] {
+  const c = d.color(name);
+  return c ? { foreground: c } : undefined;
+}
+function put(d: Drawing, x: number, y: number, text: string, role: Owner['role'], color?: string) {
+  const style = color ? ink(d, color) : undefined;
+  drawOwnedText(d.canvas, x, y, text, { ...(role && { role }), ...(style && { style }) });
+}
+function label(d: Drawing, x: number, y: number, text: MeasuredLabel, color: string): number {
+  return drawMeasuredLabel(d.canvas, text, x, y, undefined, ink(d, color));
+}
+function path(d: Drawing, a: Point, b: Point, dashed: boolean, color: string): void {
+  const g = dashed ? d.glyph.dotted : d.glyph.solid;
+  const style = ink(d, color);
+  if (d.canvas.ownership) d.canvas.ownership.owner = { role: 'connector', ...(style && { style }) };
+  for (let x = Math.min(a.x, b.x) + 1; x < Math.max(a.x, b.x); x++) d.canvas.draw(x, a.y, g.h);
+  for (let y = Math.min(a.y, b.y) + 1; y < Math.max(a.y, b.y); y++) d.canvas.draw(b.x, y, g.v);
+  if (a.x !== b.x && a.y !== b.y) {
+    const sides = a.y < b.y ? { left: g.tl, right: g.tr } : { left: g.bl, right: g.br };
+    const turn = a.x < b.x ? sides.right : sides.left;
+    d.canvas.draw(b.x, a.y, turn);
+  }
+}
+/** Put a head in the cell touching an endpoint. Its last segment determines its direction. */
+function arrow(d: Drawing, from: Point, to: Point, horizontal: boolean, color: string): void {
+  const dx = Math.sign(to.x - from.x),
+    dy = Math.sign(to.y - from.y);
+  if (horizontal && dx)
+    put(d, to.x - dx, to.y, dx > 0 ? d.glyph.head.right : d.glyph.head.left, 'connector', color);
+  else if (dy)
+    put(d, to.x, to.y - dy, dy > 0 ? d.glyph.head.down : d.glyph.head.up, 'connector', color);
+}
+function heads(d: Drawing, a: Point, b: Point, flow: WardleyFlow | undefined): void {
+  if (flow !== 'backward') arrow(d, a, b, a.y === b.y, 'wardleyLinkStroke');
+  if (flow && flow !== 'forward') arrow(d, b, a, a.x !== b.x, 'wardleyLinkStroke');
+}
+function linkMark(link: WardleyLink): string {
+  if (link.flow)
+    return ({ forward: '+>', backward: '+<', bidirectional: '+<>' } as const)[link.flow];
+  return link.dashed ? '-.->' : '->';
+}
+function links(d: Drawing, model: WardleyModel, layout: WardleyLayout): void {
+  const drawn = new Map(layout.links.map((l) => [l.ast, l.label]));
+  for (const l of model.links) {
+    const a = d.nodes.get(l.source);
+    const b = d.nodes.get(l.target);
+    if (!a || !b) continue;
+    path(d, a.group, b.group, l.dashed, 'wardleyLinkStroke');
+    heads(d, a.group, b.group, l.flow);
+    const text = a.key + ' ' + linkMark(l) + ' ' + b.key;
+    put(d, 0, d.row, text, 'connector', 'wardleyLinkStroke');
+    const measured = drawn.get(l.astId);
+    if (measured)
+      d.row += label(d, cellWidth(text) + 2, d.row, measured.label, 'wardleyComponentLabelColor');
+    else {
+      if (l.drawn) put(d, cellWidth(text) + 2, d.row, l.drawn.text, 'label');
+      d.row++;
+    }
+  }
+}
+function evolutions(d: Drawing, model: WardleyModel): void {
+  for (const trend of model.trends) {
+    const source = d.nodes.get(trend.nodeId);
+    const dest = d.refs.get(trend.astId);
+    if (!source || !dest) continue;
+    path(d, source.group, dest.group, true, 'wardleyEvolutionStroke');
+    arrow(d, source.group, dest.group, true, 'wardleyEvolutionStroke');
+    put(
+      d,
+      0,
+      d.row++,
+      'Evolve ' + source.key + ' -> ' + dest.key,
+      'connector',
+      'wardleyEvolutionStroke'
+    );
+  }
+}
+function axes(d: Drawing, layout: WardleyLayout, width: number, top: number, bottom: number): void {
+  const g = d.glyph;
+  label(d, 0, top - 1, layout.axes.yLabel.label, 'wardleyAxisTextColor');
+  for (let y = top; y <= bottom; y++) put(d, 0, y, g.solid.v, 'axis', 'wardleyAxisColor');
+  put(
+    d,
+    0,
+    bottom + 1,
+    g.solid.bl + g.solid.h.repeat(width - 2) + g.head.right,
+    'axis',
+    'wardleyAxisColor'
+  );
+  d.row = bottom + 2;
+  d.row += label(d, 0, d.row, layout.axes.xLabel.label, 'wardleyAxisTextColor');
+  for (const stage of layout.stages) {
+    const pct = (n: number) =>
+      Math.round(((n - layout.chart.x) / layout.chart.width) * 10000) / 100;
+    const span = pct(stage.start) + '%-' + pct(stage.end) + '%  ';
+    put(d, 0, d.row, span, 'axis', 'wardleyAxisColor');
+    d.row += label(d, span.length, d.row, stage.label.label, 'wardleyAxisTextColor');
+  }
+}
+function key(d: Drawing, ref: Reference): void {
+  const m = ref.mark;
+  const pct = (n: number) => String(Number(n.toPrecision(15)));
+  const at = ref.key + '  [' + pct(m.y) + ', ' + pct(m.x) + ']  ';
+  put(d, 0, d.row, at, 'label', m.style);
+  const h = label(d, at.length, d.row, m.label, 'wardleyComponentLabelColor');
+  put(d, at.length + m.label.width + 2, d.row, '(' + m.kind + ')', 'label');
+  d.row += h;
+}
+function pipelineRows(d: Drawing, model: WardleyModel): void {
+  for (const p of model.pipelines) {
+    const parent = d.nodes.get(p.nodeId);
+    if (!parent) continue;
+    const names = p.componentIds.flatMap((id) => {
+      const n = d.nodes.get(id);
+      return n
+        ? [
+            n.key +
+              ' ' +
+              n.mark.label.lines
+                .flat()
+                .map((r) => r.text)
+                .join(''),
+          ]
+        : [];
+    });
+    put(d, 0, d.row++, 'Pipeline ' + parent.key + '  ' + names.join(', '), 'connector');
+  }
+}
+export function ascii(model: WardleyModel, layout: WardleyLayout, ctx: TextRenderContext): string {
+  const { maxWidth = 52 } = asciiOptions(ctx.config);
+  const width = Math.max(8, Math.min(52, maxWidth));
+  const top = (layout.title?.label.lines.length ?? 0) + 1;
+  const rows = 12;
+  const { groups, refs } = groupMarks(marksOf(model, layout, ctx), width, top, rows);
+  const d: Drawing = {
+    canvas: new Canvas(0, 0, ctx.styleCells),
+    glyph: glyphSetOf(ctx.config),
+    color: (name) => chartColor(ctx, name, 'wardley'),
+    refs,
+    nodes: new Map(model.nodes.map((n) => [n.id, refs.get(n.astId)!])),
+    row: 0,
+  };
+  if (layout.title) label(d, 0, 0, layout.title.label, 'wardleyComponentLabelColor');
+  axes(d, layout, width, top, top + rows);
+  for (const ref of refs.values()) key(d, ref);
+  links(d, model, layout);
+  evolutions(d, model);
+  pipelineRows(d, model);
+  for (const g of groups.values()) put(d, g.x, g.y, g.key, 'series', g.marks[0]!.style);
+  const offsets = model.nodes
+    .filter((n) => n.labelOffsetX !== undefined || n.labelOffsetY !== undefined)
+    .map((n) => n.astId);
+  if (offsets.length) ctx.warn(asciiDropped('layout', offsets, 'pixel label offsets'));
+  d.canvas.ownership?.finish(0, 0, []);
+  return d.canvas.toString();
+}

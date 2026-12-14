@@ -14,24 +14,21 @@ function paletteOf(ctx: TextRenderContext): readonly string[] {
   return ctx.theme.palette('xyChartPlotColorPalette');
 }
 
-export function ascii(model: XyChartModel, layout: XyChartLayout, ctx: TextRenderContext): string {
-  const grid = new ChartGrid(ctx.styleCells);
-  const glyph = glyphSetOf(ctx.config);
-  const unicode = glyph.name === 'unicode';
-  const axes = axesFor(layout, asciiOptions(ctx.config).maxWidth);
-  const top = layout.title ? 1 : 0;
-  if (layout.title) grid.write(0, 0, labelOf(layout.title), 'label');
-  const keys = drawAxes(grid, axes, top, glyph);
+function plotSeries(
+  model: XyChartModel,
+  layout: XyChartLayout,
+  unicode: boolean,
+  colors: readonly string[]
+): Series[] {
   const palettes = { bar: unicode ? '█▓▒▤' : '#%&=', line: unicode ? '●◆▲■' : 'o*^@' };
   const counts = { bar: 0, line: 0 };
-  const colors = paletteOf(ctx);
   const seen = new Set<string>();
   const repeated = new Set<string>();
   for (const p of model.plots) {
     if (p.name && seen.has(p.name)) repeated.add(p.name);
     seen.add(p.name);
   }
-  const series: Series[] = model.plots.map((plot) => {
+  return model.plots.map((plot) => {
     const title = layout.legend?.rows.find((r) => r.index === plot.index)?.label;
     const marks = palettes[plot.kind];
     const n = counts[plot.kind]++;
@@ -43,10 +40,10 @@ export function ascii(model: XyChartModel, layout: XyChartLayout, ctx: TextRende
       color: colors[plot.index % colors.length],
     };
   });
-  const marks = plotMarks(axes, series, unicode ? '·' : '.');
-  const y = top + (axes.v.title ? 1 : 0);
-  keys.push(...drawMarks(grid, marks, axes.margin, y, unicode ? '×' : 'X'));
-  let row = y + axes.v.cells + 3 + (axes.h.title ? 1 : 0);
+}
+
+function writeLegend(grid: ChartGrid, series: readonly Series[], top: number): number {
+  let row = top;
   for (const s of series) {
     grid.write(
       0,
@@ -61,6 +58,24 @@ export function ascii(model: XyChartModel, layout: XyChartLayout, ctx: TextRende
       if (label) grid.write(2, row++, `${s.plot.data[i]?.x ?? i}: ${label}`, 'label', s.plot.index);
     }
   }
+  return row;
+}
+
+export function ascii(model: XyChartModel, layout: XyChartLayout, ctx: TextRenderContext): string {
+  const grid = new ChartGrid(ctx.styleCells);
+  const glyph = glyphSetOf(ctx.config);
+  const unicode = glyph.name === 'unicode';
+  const axes = axesFor(layout, asciiOptions(ctx.config).maxWidth);
+  const top = layout.title ? 1 : 0;
+  if (layout.title) grid.write(0, 0, labelOf(layout.title), 'label');
+  const keys = drawAxes(grid, axes, top, glyph);
+  const colors = paletteOf(ctx);
+  const series = plotSeries(model, layout, unicode, colors);
+  const marks = plotMarks(axes, series, unicode ? '·' : '.');
+  const y = top + (axes.v.title ? 1 : 0);
+  keys.push(...drawMarks(grid, marks, axes.margin, y, unicode ? '×' : 'X'));
+  let row = y + axes.v.cells + 3 + (axes.h.title ? 1 : 0);
+  row = writeLegend(grid, series, row);
   for (const key of keys) grid.write(0, row++, key, 'label');
   if (colors.length && !ctx.styleCells)
     ctx.warn(

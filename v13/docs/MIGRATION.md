@@ -2931,7 +2931,7 @@ wardley-node--<anchor|component|pipeline-component>` holding the strategy overla
 | Strategy overlays (`#666`, `#ccc`, `#eee` with a `#000` stroke), market circles and (de)accelerators (`white`) | Kept as v12's literals in every theme | D426 |
 | `themeVariables.wardley.*` (nested only) and the flat `wardleyEvolutionColor` | Each key is also the flat variable `wardley<Key>` (`wardleyAxisColor`, … `wardleyAnnotationFill`); the nested key still works, the flat name wins when both are set, and `wardleyEvolutionColor` still feeds `wardleyEvolutionStroke` | D335, D540 |
 | `look: neo`, hand-drawn and the redux and neo themes: the classic drawing | The same shapes: wardley differs between families by colour only, with no gradient, shadow or hand-drawn outline | D227, D301 |
-| `format: 'ascii'` | Throws `UnsupportedFormatError`: wardley has no text output | D320 |
+| `format: 'ascii'` | Draws the map in cells with keyed positions and links | D931 |
 
 ## XY chart
 
@@ -3035,7 +3035,7 @@ v12 drew with (D411): two- and three-set circles equal v12's. What changes (spec
 | A repeated `set` or `union` was kept as a second subset | The same drawing (the last size wins, each copy takes a slot), with one `VENN_DUPLICATE` warning | D417 |
 | A `venn` config value of the wrong type (`width: "wide"`, `padding: -4`) reached venn.js as it was | A number, or a numeric string, in the key's schema range; anything else lays out with the default, with no warning. A padding that leaves no room lays out at 0 | D417 |
 | `venn.theme` (default `redux-color`) chose venn's theme when no other layer set one | Honoured, with the default `default`, as every diagram's (D909); a `theme` from `initialize()` or the diagram text wins over it, as in v12 | P2, D909 |
-| `format: 'ascii'`: no text output | Throws `UnsupportedFormatError` | D320 |
+| `format: 'ascii'` | Draws a matrix of declared sets and overlaps | D931 |
 
 ## Venn SVG structure
 

@@ -1,3 +1,4 @@
+import { partiallyStyled } from '@mermaid-js/shared/ascii/styles';
 // What usecase text output cannot show (D82, D478, R-ASCII-5): one `ASCII_DROPPED` warning per
 // feature kind. Business slashes, icons and the hollow and awesome figures are one kind (D478:
 // "one `ASCII_DROPPED`"). Each warning names the AST ids of what it dropped: the elements from
@@ -85,11 +86,24 @@ function glyphDropped(v: UsecaseNodeView): boolean {
 }
 
 /** The features the nodes use that text output drops. */
-function nodeFeatures(prepared: UsecasePrepared, add: Add): void {
+function nodeFeatures(prepared: UsecasePrepared, add: Add, styledOutput: boolean): void {
   for (const v of prepared.nodes.values()) {
-    if (styled(v.style)) add('style', v.id);
-    if (labelsOf(v).some(emphasised)) add('emphasis', v.id);
+    if (styledOutput ? partiallyStyled(v.style, false) : styled(v.style)) add('style', v.id);
+    if (!styledOutput && labelsOf(v).some(emphasised)) add('emphasis', v.id);
     if (glyphDropped(v)) add('glyph', v.id);
+  }
+}
+
+function relationshipFeatures(prepared: UsecasePrepared, add: Add, styledOutput: boolean): void {
+  for (const b of prepared.boundaries) {
+    if (styledOutput ? partiallyStyled(b.style, false) : styled(b.style)) add('style', b.id);
+    if (!styledOutput && emphasised(b.label)) add('emphasis', b.id);
+  }
+  for (const e of prepared.edges) {
+    if (e.kind !== 'relation') continue;
+    if (styledOutput ? partiallyStyled(e.style, true) : styled(e.style)) add('style', e.id);
+    if (!styledOutput && emphasised(e.label)) add('emphasis', e.id);
+    if (e.relationship.animate || e.relationship.animation) add('animation', e.id);
   }
 }
 
@@ -103,21 +117,16 @@ export function asciiWarnings(
   model: UsecaseModel,
   prepared: UsecasePrepared,
   ast?: AstNode,
-  config?: ResolvedConfig
+  config?: ResolvedConfig,
+  styledOutput = false
 ): AsciiWarning[] {
-  const dropped = droppedFeatures(FEATURE_TEXT, STATEMENTS);
+  const dropped = droppedFeatures(
+    FEATURE_TEXT,
+    styledOutput ? { accessibility: STATEMENTS.accessibility ?? [] } : STATEMENTS
+  );
   const { add } = dropped;
-  nodeFeatures(prepared, add);
-  for (const b of prepared.boundaries) {
-    if (styled(b.style)) add('style', b.id);
-    if (emphasised(b.label)) add('emphasis', b.id);
-  }
-  for (const e of prepared.edges) {
-    if (e.kind !== 'relation') continue;
-    if (styled(e.style)) add('style', e.id);
-    if (emphasised(e.label)) add('emphasis', e.id);
-    if (e.relationship.animate || e.relationship.animation) add('animation', e.id);
-  }
+  nodeFeatures(prepared, add, styledOutput);
+  relationshipFeatures(prepared, add, styledOutput);
   if ((config?.usecase?.curve ?? config?.curve) !== undefined) add('curve');
   const undrawn = undrawnConfig(prepared.config);
   if (undrawn.length > 0) add('config');

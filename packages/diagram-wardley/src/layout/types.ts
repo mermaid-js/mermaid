@@ -1,6 +1,6 @@
 /**
  * WardleyLayout: the plain-data result of the wardley custom layout (`layoutKind: 'custom'`,
- * spec #430 "Layout (T3)"). Every length is in px (wardley draws SVG only, D320), in the
+ * spec #430 "Layout (T3)"). Every length is in layout units, in the
  * diagram's coordinates, as v12 wrote them: the canvas runs from (0, 0) to (`width`,
  * `height`), with no group transform. Rectangles have their top-left corner at `x`, `y`. The
  * strokes, dashes and opacities the renderer draws with are in `WARDLEY_METRICS`.
