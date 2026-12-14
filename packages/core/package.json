@@ -118,6 +118,11 @@
       "types": "./dist/text/index.d.ts",
       "default": "./dist/text/index.js"
     },
+    "./text/label-tags": {
+      "mermaid-source": "./src/text/label-tags.ts",
+      "types": "./dist/text/label-tags.d.ts",
+      "default": "./dist/text/label-tags.js"
+    },
     "./text/markdown-warning": {
       "mermaid-source": "./src/text/markdown-warning.ts",
       "types": "./dist/text/markdown-warning.d.ts",
@@ -211,6 +216,9 @@
       ],
       "text": [
         "./dist/text/index.d.ts"
+      ],
+      "text/label-tags": [
+        "./dist/text/label-tags.d.ts"
       ],
       "text/markdown-warning": [
         "./dist/text/markdown-warning.d.ts"

@@ -11,13 +11,8 @@ import type { TextRenderContext } from '@mermaid-js/core';
 import { outlineRows } from '@mermaid-js/shared/ascii/outline';
 import { cellWidth } from '@mermaid-js/core/ascii';
 import type { CellPadding } from '@mermaid-js/core/layout';
-import {
-  decodeEntities,
-  labelSource,
-  labelTagRanges,
-  Style,
-  type LabelConfig,
-} from '@mermaid-js/core/text';
+import { decodeEntities, labelSource, Style, type LabelConfig } from '@mermaid-js/core/text';
+import { labelTagRanges } from '@mermaid-js/core/text/label-tags';
 import { highlighted, type TreeViewModel, type TreeViewNode } from '../model.ts';
 import type { TreeViewLayout, TreeViewText } from '../layout/types.ts';
 import { markRuns, type Run, ownerFor, type StyleCells } from '@mermaid-js/shared/ascii/styles';
