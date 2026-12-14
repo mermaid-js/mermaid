@@ -113,7 +113,8 @@ describe('info render properties over the corpus', () => {
   it('writes no element ids but the title and description', () => {
     for (const c of cases) {
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
     }
   });
 

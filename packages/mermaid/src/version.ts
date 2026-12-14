@@ -1,2 +1,2 @@
 /** The package version, written as `data-mermaid-version`. Keep in step with package.json. */
-export const VERSION = '13.0.0-beta.5';
+export const VERSION = '13.0.0-beta.6';

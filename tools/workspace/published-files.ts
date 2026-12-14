@@ -71,12 +71,23 @@ function closure(dir: string, entries: readonly string[]): Set<string> {
   return new Set([...seen].map((f) => relative(dir, f)));
 }
 
-/** The sources `tsc -p tsconfig.build.json` compiles into `dist`. */
-export function builtSources(dir: string): Set<string> {
+function parseBuildConfig(dir: string): ts.ParsedCommandLine {
   const path = join(dir, 'tsconfig.build.json');
   const config = ts.readConfigFile(path, (p) => readFileSync(p, 'utf8'));
-  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, dir, undefined, path);
-  return closure(dir, parsed.fileNames);
+  return ts.parseJsonConfigFileContent(config.config, ts.sys, dir, undefined, path);
+}
+
+/** The sources `tsc -p tsconfig.build.json` compiles into `dist`. */
+export function builtSources(dir: string): Set<string> {
+  return closure(dir, parseBuildConfig(dir).fileNames);
+}
+
+const SOURCE_MAP_OPTIONS = ['sourceMap', 'inlineSourceMap', 'declarationMap'] as const;
+
+/** Source-map compiler options enabled by `dir/tsconfig.build.json` (including inherited ones). */
+export function sourceMapOptions(dir: string): string[] {
+  const { options } = parseBuildConfig(dir);
+  return SOURCE_MAP_OPTIONS.filter((opt) => Boolean(options[opt]));
 }
 
 /** `file: specifier` for each test-only import ({@link TEST_IMPORT}) in `files` (relative to `dir`). */

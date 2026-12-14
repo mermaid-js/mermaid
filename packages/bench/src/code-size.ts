@@ -14,6 +14,8 @@ import { sizeOf } from './build.ts';
 import { categoryOf } from './code-categories.ts';
 import { countFileLines, listSourceFiles } from './code-lines.ts';
 import { chunkOf, closureSize, flowchartClosureSize } from './size-budget.ts';
+import type { TierSizes } from './tier-sizes.ts';
+import { measureTierSizes } from './tier-sizes.ts';
 
 /** The root of this checkout. */
 export const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -74,9 +76,11 @@ export function measureLines(root: string): LineCounts {
 /** The size report: the `codeSize` field of a bench report, and `size-report`'s output. */
 export interface CodeSizeReport {
   lines: LineCounts;
-  /** Absent, with `compare`, when only lines were measured (`size-report --root`). */
+  /** Absent, with `compare` and `tiers`, when only lines were measured (`size-report --root`). */
   chunks?: ChunkSizes;
   compare?: CompareChunks;
+  /** Distribution tiers and optional layout packages (gzip-9 bytes, #1720). */
+  tiers?: TierSizes;
 }
 
 /**
@@ -87,10 +91,12 @@ export async function measureCodeSize(root: string, bundle: Bundle): Promise<Cod
   const pkgs = Object.values(bundle.graph)
     .map((n) => DIAGRAM_ENTRY.exec(n.entryPoint ?? '')?.[1])
     .filter((p): p is string => p !== undefined);
+  const chunks = diagramChunks(bundle, await defaultLayouts(pkgs));
   return {
     lines: measureLines(root),
-    chunks: diagramChunks(bundle, await defaultLayouts(pkgs)),
+    chunks,
     compare: compareChunks(),
+    tiers: await measureTierSizes(chunks.core),
   };
 }
 

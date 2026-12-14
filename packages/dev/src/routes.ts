@@ -7,7 +7,7 @@
  *   the Node-vs-browser equality spec (bodies over `MAX_BODY_BYTES` are a 413);
  * - `GET /fonts/<file>` → `/fonts/arimo.css`, `/fonts/recursive.css` and the font files of
  *   `@fontsource/arimo`, `@fontsource-variable/recursive` and `@fontsource/noto-sans-sc`, for
- *   the default font stack (D895), the redux themes' Recursive (D914) and the late-font spec;
+ *   the default font stack (D895), the redux themes' Recursive (D929) and the late-font spec;
  * - `GET /gallery[?themes=neo,neo-dark]` → the theme gallery (R-TEST-6) of every baseline, built
  *   on request, in all themes or the listed ones (an unknown theme is a 400);
  * - `GET /smoke.mjs` → the smoke bundle (`smoke:build`), for the browser and worker smoke renders.
@@ -38,7 +38,7 @@ const ARIMO_CSS = ['400.css', '400-italic.css', '700.css', '700-italic.css']
     readFileSync(join(ARIMO_ROOT, file), 'utf8').replaceAll('url(./files/', 'url(/fonts/')
   )
   .join('\n');
-// The redux themes' first font (D914): Recursive Variable, its weight axis only (300 to 1000).
+// The redux themes' first font (D929): Recursive Variable, its weight axis only (300 to 1000).
 const RECURSIVE_CSS = readFileSync(join(RECURSIVE_ROOT, 'wght.css'), 'utf8').replaceAll(
   'url(./files/',
   'url(/fonts/'

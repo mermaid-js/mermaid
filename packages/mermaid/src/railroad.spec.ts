@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { railroad } from '@mermaid-js/diagram-railroad';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // Railroad diagrams are a first-party type (#615): v12's four types, one per notation, go to
 // `@mermaid-js/diagram-railroad` through the generated registry (one plugin, D511), after
@@ -51,7 +51,8 @@ describe('railroad diagrams through the public API (#615)', () => {
   );
 
   it('renders through mermaid/slim, byte for byte as mermaid does, in every notation', async () => {
-    const slim = createSlim({ diagrams: [railroad] });
+    const slim = createSlim();
+    await slim.registerPlugins([railroad]);
     for (const [, text] of NOTATIONS) {
       expect((await slim.render('r2', text)).svg).toBe(
         (await createMermaid().render('r2', text)).svg

@@ -134,7 +134,7 @@ describe('startServer', () => {
     expect((await call('/fonts/..%2fpackage.json')).status).toBe(404);
   });
 
-  it('serves /fonts/recursive.css and the Recursive Variable font files (D914)', async () => {
+  it('serves /fonts/recursive.css and the Recursive Variable font files (D929)', async () => {
     const css = await call('/fonts/recursive.css');
     expect(css.status).toBe(200);
     expect(css.contentType).toContain('text/css');

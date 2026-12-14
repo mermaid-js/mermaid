@@ -49,9 +49,9 @@ describe('ER through the public API (#134)', () => {
 
   it('renders from mermaid/slim with the plugin passed, as mermaid does', async () => {
     const full = createMermaid();
-    expect((await createSlim({ diagrams: [er] }).render('s', ER)).svg).toBe(
-      (await full.render('s', ER)).svg
-    );
+    const slim = createSlim();
+    await slim.registerPlugins([er]);
+    expect((await slim.render('s', ER)).svg).toBe((await full.render('s', ER)).svg);
   });
 });
 

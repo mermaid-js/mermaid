@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-agentflow",
-  "version": "13.0.0-beta.3",
+  "version": "13.0.0-beta.4",
   "description": "Agentflow diagram plugin for Mermaid: lexer, parser, model, semantic model, layout, SVG renderer, text output and language facet.",
   "type": "module",
   "license": "MIT",

@@ -1,6 +1,6 @@
 /**
  * Loads the first font of the v13 default stack (Arimo 400 & 700, normal & italic; D895) and of
- * the redux themes' stack (Recursive Variable 400 & 600; D914) before the first render on dev/e2e
+ * the redux themes' stack (Recursive Variable 400 & 600; D929) before the first render on dev/e2e
  * pages. Safe in Node unit tests where `document` is absent.
  */
 const FONT_FACES = [

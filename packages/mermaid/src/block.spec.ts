@@ -4,7 +4,7 @@ import { block } from '@mermaid-js/diagram-block';
 import { parseBlock } from '@mermaid-js/diagram-block/testing';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The block diagram is a first-party type (#558): `block` and `block-beta` go to
 // `@mermaid-js/diagram-block` through the generated registry, after xychart and before
@@ -54,7 +54,8 @@ describe('block diagrams through the public API (#558)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [block] });
+    const slim = createSlim();
+    await slim.registerPlugins([block]);
     expect((await slim.render('b2', TEXT)).svg).toBe(
       (await createMermaid().render('b2', TEXT)).svg
     );

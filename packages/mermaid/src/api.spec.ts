@@ -20,7 +20,7 @@ import mermaid, {
   type ExtensionPlugin,
 } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { defaultIdPrefix } from './config-snapshot.ts';
+import { defaultIdPrefix } from '@mermaid-js/mermaid-base/internal';
 import { VERSION } from './version.ts';
 
 const FLOW = 'flowchart LR\n  A[Start] --> B(End)\n';
@@ -60,9 +60,17 @@ describe('render (R-API-1, R-COMPAT-5)', () => {
     assertInert(result.svg);
   });
 
-  it('uses the render id as the prefix of every id in the output', async () => {
+  it('writes the render id on the root and prefixes every other id with it', async () => {
     const { svg } = await render('d1', 'flowchart LR\n  accTitle: T\n  A --> B');
-    expect([...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1])).toEqual(['d1-title']);
+    expect(/^<svg\b[^>]* id="d1"/.test(svg)).toBe(true);
+    expect([...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1])).toEqual(['d1', 'd1-title']);
+  });
+
+  it('writes an explicit options.id on the root, and no root id without one', async () => {
+    const m = createMermaid();
+    await m.prepare(FLOW);
+    expect(/^<svg\b[^>]* id="s1"/.test(m.renderSync(FLOW, { id: 's1' }).svg)).toBe(true);
+    expect(/^<svg\b[^>]* id=/.test(m.renderSync(FLOW).svg)).toBe(false);
   });
 
   it('is also the default export, with no mermaidAPI object (R-API-5)', () => {
@@ -96,7 +104,8 @@ describe('render (R-API-1, R-COMPAT-5)', () => {
   });
 
   it('reports a known diagram omitted from a slim build as UNSUPPORTED_DIAGRAM (R-COMPAT-7)', async () => {
-    const slim = createSlim({ diagrams: [flowchart] });
+    const slim = createSlim();
+    await slim.registerPlugins([flowchart]);
     const e = await rejection(slim.render('x', ZENUML));
     expect(e.code).toBe('UNSUPPORTED_DIAGRAM');
     expect(e.message).toContain('"zenuml"');
@@ -207,6 +216,9 @@ describe('prepare and renderSync (R-API-2)', () => {
     expect(empty.diagramType).toBe('flowchart-v2');
     expect(empty.warnings.map((w) => w.code)).toEqual(['PLACEHOLDER']);
     assertInert(empty.svg);
+    expect(empty.svg).not.toMatch(/^<svg[^>]* id=/);
+    const named = createMermaid().renderSync(FLOW, { id: 'host', placeholders: true });
+    expect(named.svg).toMatch(/^<svg[^>]* id="host"/);
   });
 
   it('lists a theme that is not loaded yet, and loads it in prepare', async () => {
@@ -539,6 +551,19 @@ describe('layout engines (R-LAYOUT-2)', () => {
     expect(renderSync(text).warnings.map((w) => w.code)).toEqual(['TIDY_TREE_NOT_INSTALLED']);
   });
 
+  it('draws grid with layered and one GRID_NOT_INSTALLED warning without the plugin (#1711)', async () => {
+    const plain = await render('l', FLOW);
+    const text = `---\nconfig:\n  layout: grid\n---\n${FLOW}`;
+    const r = await render('l', text);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]!.code).toBe('GRID_NOT_INSTALLED');
+    expect(r.warnings[0]!.message).toContain('@mermaid-js/layout-grid');
+    expect(r.warnings[0]!.message).toContain('"grid"');
+    expect(r.warnings[0]!.message).toContain('layered');
+    expect(r.width).toBe(plain.width);
+    expect(renderSync(text).warnings.map((w) => w.code)).toEqual(['GRID_NOT_INSTALLED']);
+  });
+
   // D174: `@{ algorithm }` reaches the engine (LayoutGroup.algorithm) but is not applied yet.
   const GROUPS =
     'flowchart TD\n  subgraph g1\n    a --> b\n  end\n  subgraph g2\n    c --> d\n  end\n  g1@{ algorithm: elk.box }\n  g2@{ algorithm: elk.rectpacking }\n';
@@ -592,7 +617,7 @@ describe('layout engines (R-LAYOUT-2)', () => {
     seen.length = 0;
     const plain = await createMermaid().render('l', FLOW);
     expect((await m.render('l', FLOW)).svg).toBe(plain.svg);
-    expect(m.renderSync(FLOW).svg).toBe(plain.svg);
+    expect(m.renderSync(FLOW, { id: 'l' }).svg).toBe(plain.svg);
     expect(seen).toEqual([]);
     // Nor a diagram that lays out no graph, whatever `layout` says.
     await m.render('l', `---\nconfig:\n  layout: two\n---\nsequenceDiagram\n  A->>B: hi\n`);
@@ -690,7 +715,7 @@ describe('measurer selection (R-TEXT-5, R-TEXT-7)', () => {
 describe('plugins and v12 leftovers (R-API-3, R-API-4, R-PLUG-6)', () => {
   it('registers a third-party diagram, detected after the first-party types', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'hello',
         detector: (text: string) => text.trimStart().startsWith('hello'),
@@ -724,7 +749,7 @@ describe('plugins and v12 leftovers (R-API-3, R-API-4, R-PLUG-6)', () => {
 
   it('detects a lazy third-party diagram without calling its loader', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'custom-plugin',
         detector: (text: string) => /^\s*customDiagram/.test(text),
@@ -788,7 +813,7 @@ describe('plugins and v12 leftovers (R-API-3, R-API-4, R-PLUG-6)', () => {
     const ids = () => m.getRegisteredDiagramsMetadata().map((d) => d.id);
     expect(ids().slice(0, 4)).toEqual(['error', '---', 'flowchart-elk', 'mindmap']);
     expect(ids()).toContain('flowchart-v2');
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       { id: 'hello', detector: () => false, loader: () => Promise.reject(new Error('unused')) },
     ]);
     expect(ids().at(-1)).toBe('hello');
@@ -841,19 +866,178 @@ describe('v12 init() and startOnLoad (#764, D643)', () => {
     expect(seen).toEqual(['data-processed', 'data-processed', 'data-processed']);
   });
 
-  it('contentLoaded() runs only while the startOnLoad property and config are on', async () => {
+  it('defaults startOnLoad to false on npm and runs contentLoaded() only when opted in (D913, D643)', async () => {
     const queries = fakeDocument();
     const m = createMermaid();
+    expect(m.startOnLoad).toBe(false);
+    m.contentLoaded();
+    m.initialize({ theme: 'dark' });
+    m.contentLoaded();
+    expect(queries).toEqual([]);
+
+    m.initialize({ startOnLoad: true });
     expect(m.startOnLoad).toBe(true);
     m.startOnLoad = false;
     m.contentLoaded();
-    m.startOnLoad = true;
-    m.initialize({ startOnLoad: false });
-    m.contentLoaded();
     expect(queries).toEqual([]);
-    m.initialize({});
+    m.startOnLoad = true;
     m.contentLoaded();
     expect(queries).toEqual(['.mermaid']);
+
+    m.initialize({ startOnLoad: false });
+    expect(m.startOnLoad).toBe(false);
+    m.contentLoaded();
+    expect(queries).toEqual(['.mermaid']);
+
+    // Assigning mermaid.startOnLoad = true re-enables it even after initialize({ startOnLoad: false }).
+    m.startOnLoad = true;
+    expect(m.startOnLoad).toBe(true);
+    m.contentLoaded();
+    expect(queries).toEqual(['.mermaid', '.mermaid']);
+  });
+
+  it('snapshots live node collections in run() so DOM mutations do not skip later hosts', async () => {
+    const g = globalThis as { document?: unknown };
+    const prevDoc = g.document;
+    g.document = {
+      createElement: () => {
+        let html = '';
+        return {
+          set innerHTML(v: string) {
+            html = v;
+          },
+          get textContent() {
+            return html;
+          },
+        };
+      },
+    };
+    try {
+      const live: HTMLElement[] = [];
+      const makeHost = (src: string): HTMLElement => {
+        const attrs = new Map<string, string>();
+        let html = src;
+        return {
+          get innerHTML() {
+            return html;
+          },
+          set innerHTML(v: string) {
+            html = v;
+            // Simulate a live HTMLCollection gaining the inserted `<svg class="mermaid">`.
+            const svgEl = {
+              getAttribute: () => null,
+              setAttribute: () => undefined,
+              closest: () => ({}),
+            } as unknown as HTMLElement;
+            live.splice(1, 0, svgEl);
+          },
+          getAttribute: (k: string) => attrs.get(k) ?? null,
+          setAttribute: (k: string, v: string) => void attrs.set(k, v),
+          closest: () => null,
+        } as unknown as HTMLElement;
+      };
+      const hostA = makeHost(FLOW);
+      const hostB = makeHost(FLOW);
+      live.push(hostA, hostB);
+      const m = createMermaid();
+      await m.run({ nodes: live });
+      expect(hostA.innerHTML).toContain('<svg');
+      expect(hostB.innerHTML).toContain('<svg');
+    } finally {
+      g.document = prevDoc;
+    }
+  });
+
+  it('registers no load listener on import from npm, and attaches one on initialize({ startOnLoad: true }) (D913)', async () => {
+    const g = globalThis as { window?: unknown; document?: unknown };
+    const added: { type: string; fn: () => void }[] = [];
+    const removed: { type: string; fn: () => void }[] = [];
+    const queries = fakeDocument();
+    g.document = { ...(g.document as object), readyState: 'loading' };
+    g.window = {
+      addEventListener: (type: string, fn: () => void) => void added.push({ type, fn }),
+      removeEventListener: (type: string, fn: () => void) => void removed.push({ type, fn }),
+    };
+    try {
+      vi.resetModules();
+      const entry = await import('./index.ts');
+      expect(entry.default.startOnLoad).toBe(false);
+      expect(added).toEqual([]);
+
+      entry.initialize({ theme: 'dark' });
+      expect(added).toEqual([]);
+
+      entry.initialize({ startOnLoad: true });
+      entry.initialize({ startOnLoad: true, theme: 'dark' });
+      expect(added).toHaveLength(1);
+      expect(added[0]!.type).toBe('load');
+
+      added[0]!.fn();
+      expect(queries).toEqual(['.mermaid']);
+
+      entry.initialize({ startOnLoad: false });
+      expect(removed).toEqual(added);
+    } finally {
+      delete g.window;
+    }
+  });
+
+  it('schedules contentLoaded() on initialize({ startOnLoad: true }) when the page is already complete (D913)', async () => {
+    const g = globalThis as { window?: unknown; document?: unknown };
+    const added: unknown[] = [];
+    const queries = fakeDocument();
+    g.document = { ...(g.document as object), readyState: 'complete' };
+    g.window = {
+      addEventListener: (_type: string, fn: unknown) => void added.push(fn),
+      removeEventListener: () => undefined,
+    };
+    try {
+      const m = createMermaid();
+      m.initialize({ startOnLoad: true });
+      m.initialize({ startOnLoad: true });
+      expect(added).toEqual([]);
+      await Promise.resolve();
+      expect(queries).toEqual(['.mermaid']);
+
+      // Turning it off before the microtask runs cancels the run.
+      const m2 = createMermaid();
+      m2.initialize({ startOnLoad: true });
+      m2.initialize({ startOnLoad: false });
+      await Promise.resolve();
+      expect(queries).toEqual(['.mermaid']);
+    } finally {
+      delete g.window;
+    }
+  });
+
+  it('attaches and detaches the load listener when startOnLoad property is assigned (D913, D643)', () => {
+    const g = globalThis as { window?: unknown; document?: unknown };
+    const added: { type: string; fn: () => void }[] = [];
+    const removed: { type: string; fn: () => void }[] = [];
+    const queries = fakeDocument();
+    g.document = { ...(g.document as object), readyState: 'loading' };
+    g.window = {
+      addEventListener: (type: string, fn: () => void) => void added.push({ type, fn }),
+      removeEventListener: (type: string, fn: () => void) => void removed.push({ type, fn }),
+    };
+    try {
+      const m = createMermaid();
+      expect(added).toEqual([]);
+
+      m.startOnLoad = true;
+      expect(m.startOnLoad).toBe(true);
+      expect(added).toHaveLength(1);
+      expect(added[0]!.type).toBe('load');
+
+      added[0]!.fn();
+      expect(queries).toEqual(['.mermaid']);
+
+      m.startOnLoad = false;
+      expect(m.startOnLoad).toBe(false);
+      expect(removed).toEqual(added);
+    } finally {
+      delete g.window;
+    }
   });
 });
 

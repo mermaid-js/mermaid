@@ -66,7 +66,7 @@ const themeOf = (theme: unknown, first?: { code: string }): unknown =>
 
 async function loadFonts(): Promise<string | undefined> {
   // Wait for Arimo and Recursive before exposing `window.v13` or rendering any fixture (D895,
-  // D914, mermaid-js/mermaid-v13#1692).
+  // D929, mermaid-js/mermaid-v13#1692).
   try {
     await waitForFonts();
     return undefined;

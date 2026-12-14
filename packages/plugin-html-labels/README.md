@@ -6,7 +6,7 @@ HTML labels for Mermaid v13, as v12 drew them with `htmlLabels: true`: raw HTML 
 import mermaid from 'mermaid';
 import { htmlLabels } from '@mermaid-js/plugin-html-labels';
 
-await mermaid.registerExternalDiagrams([htmlLabels]);
+await mermaid.registerPlugins([htmlLabels]);
 await mermaid.run(); // labels are HTML from here on
 ```
 
@@ -56,7 +56,7 @@ Mermaid draws no style sheet. A label takes the font and text colour of the diag
 
 - Outside a browser (Node, a worker), in a deterministic render (`deterministic: true`) and in text output. The output is then the same as without the plugin.
 - A label with math (`$$…$$`) or an icon (`fa:…`), so `@mermaid-js/plugin-math` and `@mermaid-js/plugin-icons` still draw it.
-- Text a diagram draws without Mermaid's label layout: all of it in gitgraph, info, railroad, sankey, treemap, treeView and wardley diagrams, and much of it in cynefin, gantt, packet and xychart.
+- Text a diagram draws without Mermaid's label layout: all of it in gitgraph, info, railroad, sankey, treeView and wardley diagrams, and part of it in cynefin, gantt, packet, treemap (section and leaf values stay SVG while titles, section names and leaf names become HTML) and xychart.
 
 > [!WARNING]
 > APIs can change between builds. Pin an exact version.

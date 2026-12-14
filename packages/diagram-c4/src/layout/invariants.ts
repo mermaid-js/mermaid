@@ -379,3 +379,47 @@ export function c4RelationCrossings(layout: C4Layout): string[] {
   }
   return out;
 }
+
+/** The upright and level stretches of relations within `near` of an element that is not an end. */
+export function c4NearElements(layout: C4Layout, near: number): string[] {
+  return layout.relations.flatMap((r) =>
+    r.points.slice(1).flatMap((q, i) => {
+      const p = r.points[i]!;
+      if (r.route !== 'bent' || (p.x !== q.x && p.y !== q.y)) return [];
+      return layout.elements
+        .filter(({ alias, box }) => {
+          if (alias === r.from || alias === r.to) return false;
+          const dx = Math.max(
+            box.x - Math.max(p.x, q.x),
+            0,
+            Math.min(p.x, q.x) - box.x - box.width
+          );
+          const dy = Math.max(
+            box.y - Math.max(p.y, q.y),
+            0,
+            Math.min(p.y, q.y) - box.y - box.height
+          );
+          return Math.hypot(dx, dy) < near;
+        })
+        .map(({ alias }) => `${r.from} -> ${r.to} along ${alias}`);
+    })
+  );
+}
+
+/**
+ * The relations that run through a boundary's header text, as `from -> to through alias`; a
+ * self-loop by the box its curve stays in.
+ */
+export function c4HeaderCrossings(layout: C4Layout): string[] {
+  return layout.relations.flatMap((r) => {
+    const pts = r.route === 'loop' ? [] : flat(r.points);
+    const loop = r.route === 'loop' ? hull([...r.points, ...(r.controls ?? [])]) : undefined;
+    const hits = (s: Rect): boolean =>
+      loop
+        ? overlap(loop, s)
+        : crosses(pts, { x0: s.x, y0: s.y, x1: s.x + s.width, y1: s.y + s.height });
+    return layout.boundaries
+      .filter((b) => [b.label, b.type, b.descr].some((s) => s && hits(s)))
+      .map((b) => `${r.from} -> ${r.to} through ${b.alias}`);
+  });
+}

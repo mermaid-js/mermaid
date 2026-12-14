@@ -4,7 +4,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { eventmodeling } from '@mermaid-js/diagram-eventmodeling';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // Event models are a first-party type (#611): `eventmodeling` goes to
 // `@mermaid-js/diagram-eventmodeling` through the generated registry, after block and before
@@ -105,7 +105,8 @@ describe('event models through the public API (#611)', () => {
   );
 
   it('renders through mermaid/slim with the eventmodeling plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [eventmodeling] });
+    const slim = createSlim();
+    await slim.registerPlugins([eventmodeling]);
     expect((await slim.render('t', TEXT)).svg).toBe((await createMermaid().render('t', TEXT)).svg);
   });
 });

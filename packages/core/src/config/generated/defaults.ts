@@ -14,7 +14,7 @@ export const CORE_DEFAULTS: MermaidConfig = {
   "fontFamily": "Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif",
   "logLevel": 5,
   "securityLevel": "strict",
-  "startOnLoad": true,
+  "startOnLoad": false,
   "arrowMarkerAbsolute": false,
   "secure": [
     "secure",

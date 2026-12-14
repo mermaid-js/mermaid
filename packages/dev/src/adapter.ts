@@ -16,7 +16,7 @@
  */
 import type { FontTable } from '@mermaid-js/core/text';
 import { createMermaid, type RenderResult } from 'mermaid';
-// `e2e.html` loads `@fontsource-variable/recursive` so redux themes draw in Recursive (D914);
+// `e2e.html` loads `@fontsource-variable/recursive` so redux themes draw in Recursive (D929);
 // pass its table so deterministic renders size boxes for the same font Chromium draws.
 import recursiveFont from 'mermaid/fonts/recursive.json' with { type: 'json' };
 import { registerDevPlugins } from './plugins.ts';

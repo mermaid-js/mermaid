@@ -27,7 +27,7 @@ const FILES = {
     '',
   ].join('\n'),
   'a/ok.mmd': 'flowchart LR\n  A[Alpha] --> B[Beta]\n',
-  // A theme with the default stack (D895): the redux themes put Recursive first (D914).
+  // A theme with the default stack (D895): the redux themes put Recursive first (D929).
   'a/arimo.mmd': '---\nconfig:\n  theme: default\n---\nflowchart LR\n  A[Alpha] --> B[Beta]\n',
   // The e2e page's plugins (#391): `fa:fa-bell` is in the static packs, `look: handDrawn` sketches.
   'a/icon.mmd': 'flowchart LR\n  A["fa:fa-bell Alert"] --> B[Beta]\n',

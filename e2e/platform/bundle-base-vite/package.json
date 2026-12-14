@@ -1,0 +1,19 @@
+{
+  "name": "platform-bundle-base-vite",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Distribution-tier bundle test app (spec #1704, #1721): @mermaid-js/mermaid-base with one diagram built with Vite.",
+  "type": "module",
+  "scripts": {
+    "build": "vite build --logLevel warn"
+  },
+  "dependencies": {
+    "@mermaid-js/core": "13.0.0-beta.0",
+    "@mermaid-js/diagram-flowchart": "13.0.0-beta.0",
+    "@mermaid-js/mermaid-base": "13.0.0-beta.0",
+    "@mermaid-js/shared": "13.0.0-beta.0"
+  },
+  "devDependencies": {
+    "vite": "8.3.4"
+  }
+}

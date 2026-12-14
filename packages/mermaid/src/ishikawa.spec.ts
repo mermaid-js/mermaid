@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { ishikawa } from '@mermaid-js/diagram-ishikawa';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The ishikawa diagram is a first-party type (#585): `ishikawa` and `ishikawa-beta` go to
 // `@mermaid-js/diagram-ishikawa` through the generated registry, after `radar` and before
@@ -49,7 +49,8 @@ describe('ishikawa diagrams through the public API (#585)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [ishikawa] });
+    const slim = createSlim();
+    await slim.registerPlugins([ishikawa]);
     expect((await slim.render('i2', TEXT)).svg).toBe(
       (await createMermaid().render('i2', TEXT)).svg
     );

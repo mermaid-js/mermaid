@@ -27,9 +27,9 @@ const adopted: DiagramPlugin<unknown, unknown> = {
 const FLOW = 'flowchart LR\n  A[Start] --> B((Mid)) --> C{End}\n';
 
 async function api(...extensions: ExtensionPlugin[]) {
-  const m = createMermaid({ diagrams: [adopted] });
+  const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams(extensions);
+  await m.registerPlugins([adopted, ...extensions]);
   await m.prepare(FLOW);
   return m;
 }
@@ -115,7 +115,7 @@ describe('the outline hook through render (D302)', () => {
     expect(asked).toHaveLength(2);
 
     const full = createFull();
-    await full.registerExternalDiagrams([counting]);
+    await full.registerPlugins([counting]);
     await full.render('t', FLOW, { format: 'ascii' });
     expect(asked).toHaveLength(2);
   });
@@ -241,9 +241,9 @@ describe('an outline drawer that breaks the sink rules', () => {
         flowchart.render(model as never, layout as never, ctx, plainLeaves(w)),
     };
     const svg = async (...extensions: ExtensionPlugin[]): Promise<string> => {
-      const m = createMermaid({ diagrams: [unoutlined] });
+      const m = createMermaid();
       m.initialize({ deterministic: true });
-      await m.registerExternalDiagrams(extensions);
+      await m.registerPlugins([unoutlined, ...extensions]);
       await m.prepare(FLOW);
       return m.renderSync(FLOW, { id: 's' }).svg;
     };
@@ -252,9 +252,10 @@ describe('an outline drawer that breaks the sink rules', () => {
   });
 
   it('a malformed drawer is refused at registration', async () => {
-    const m = createMermaid({ diagrams: [adopted] });
+    const m = createMermaid();
+    await m.registerPlugins([adopted]);
     const bad = { id: 'bad', outline: { draw: () => true } } as unknown as ExtensionPlugin;
-    await expect(m.registerExternalDiagrams([bad])).rejects.toThrow(
+    await expect(m.registerPlugins([bad])).rejects.toThrow(
       'Extension "bad": outline needs active() and draw()'
     );
   });

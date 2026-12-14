@@ -49,6 +49,13 @@ describe('renderDiagram (the page adapter)', () => {
     expect(elk.svg).not.toEqual((await renderDiagram(text)).svg);
   });
 
+  it('lays out layout: grid with @mermaid-js/layout-grid (#1711)', async () => {
+    const text = 'flowchart LR\n  A@{ row: 2, column: 1 } --> B@{ row: 1, column: 1 }';
+    const grid = await renderDiagram(`---\nconfig:\n  layout: grid\n---\n${text}`);
+    expect(grid.warnings).toEqual([]);
+    expect(grid.svg).not.toEqual((await renderDiagram(text)).svg);
+  });
+
   it('lays out layout: tala with @mermaid-js/layout-tala (D783)', async () => {
     const text = 'flowchart LR\n  A --> B\n  A --> C\n  B --> D\n  C --> D';
     const tala = await renderDiagram(`---\nconfig:\n  layout: tala\n---\n${text}`);
@@ -196,7 +203,7 @@ describe('renderDiagram (the page adapter)', () => {
     );
   });
 
-  it('measures redux themes with the Recursive table so deterministic e2e matches Recursive Variable (D914)', async () => {
+  it('measures redux themes with the Recursive table so deterministic e2e matches Recursive Variable (D929)', async () => {
     const reduxFixture = readFileSync(
       new URL(
         '../../../e2e/diagrams/class-diagram/baseline/icons/label-icons-redux.mmd',

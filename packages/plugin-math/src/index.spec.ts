@@ -27,7 +27,7 @@ async function freshMath(): Promise<ExtensionPlugin> {
 async function api(plugin: ExtensionPlugin) {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([plugin]);
+  await m.registerPlugins([plugin]);
   await m.preload({ types: ['flowchart'] });
   return m;
 }
@@ -224,7 +224,7 @@ describe('with the plugin enabled (R-SEC-2, R-ARCH-6)', () => {
     const again = await api(plugin);
     // A postRender hook switches the writer to its tree backing, which must agree byte for byte.
     const tree = await api(plugin);
-    await tree.registerExternalDiagrams([plugin, { id: 'tree', postRender: () => {} }]);
+    await tree.registerPlugins([plugin, { id: 'tree', postRender: () => {} }]);
     let drawn = 0;
     for (const [id, source] of [...corpus('katex'), ...corpus('flowchart'), ...math]) {
       let first: RenderResult;
@@ -286,7 +286,7 @@ describe('math in every diagram type (D176, D178)', () => {
     async (_, __, source) => {
       const m = createMermaid();
       m.initialize({ deterministic: true });
-      await m.registerExternalDiagrams([await freshMath()]);
+      await m.registerPlugins([await freshMath()]);
       await m.prepare(source);
       const r = m.renderSync(source);
       expect(codes(r)).toEqual([]);

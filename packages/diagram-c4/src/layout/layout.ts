@@ -597,6 +597,9 @@ function routeAll(input: RouteInput): RoutedAll {
   // a spot clears them.
   const blocked = new Taken(work);
   keepOffShapes(shapes, input.tags, taken, blocked);
+  // A line keeps off the boundary headers where it can (#997), in the SVG alone (`tags`): the
+  // text output routes round header text on its own grid.
+  const headers = input.tags ? headerOutlines(order) : [];
   const borders = new Taken(work);
   for (const f of frames) borders.border(f, input.tags ? M.tagClear : M.besideGap);
   // Every line is routed before any label is placed, so that labels can keep off the arrowheads.
@@ -605,7 +608,11 @@ function routeAll(input: RouteInput): RoutedAll {
   const routes = drawn.map((d, k): Arrowed => {
     if (work.done) careful = false;
     const place = places[k] ?? { shift: 0 };
-    const routed = route(d.a, d.b, { ...place, ...(work.done ? {} : { others: shapes }), lanes });
+    const routed = route(d.a, d.b, {
+      ...place,
+      ...(work.done ? {} : { others: shapes, headers }),
+      lanes,
+    });
     // A straight line spaced a tag from the next keeps its label on it (#955 review).
     const r = place.spaced && routed.kind === 'line' ? { ...routed, nx: 0, ny: 0 } : routed;
     return arrowsOf(d.rel, r, taken);
@@ -665,6 +672,14 @@ function keepOffHeaders(order: readonly Group[], taken: Taken, blocked: Taken): 
     taken.add(box.x, box.y, box.x + box.width, box.y + box.height);
     blocked.add(box.x, box.y, box.x + box.width, box.y + box.height);
   }
+}
+
+/** Every boundary header as a plain box, for the lines to steer clear of. */
+function headerOutlines(order: readonly Group[]): Outline[] {
+  return order.flatMap((g): Outline[] => {
+    const box = headerBox(g);
+    return box ? [{ ...box, form: 'header' }] : [];
+  });
 }
 
 /** A boundary's header box, centred under the frame's top edge; none at the top level. */

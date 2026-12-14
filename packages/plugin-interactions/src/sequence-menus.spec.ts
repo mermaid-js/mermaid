@@ -31,7 +31,7 @@ async function render(
   const m = createMermaid();
   if (plugin) {
     m.initialize({ securityLevel });
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
   }
   return m.render('d', text);
 }

@@ -5,7 +5,7 @@ import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { usecase } from '@mermaid-js/diagram-usecase';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The usecase diagram is a first-party type (#567): `usecase-beta` goes to
 // `@mermaid-js/diagram-usecase` through the generated registry, last, after `cynefin`, as in
@@ -56,7 +56,8 @@ describe('usecase diagrams through the public API (#567)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [usecase] });
+    const slim = createSlim();
+    await slim.registerPlugins([usecase]);
     expect((await slim.render('u2', TEXT)).svg).toBe(
       (await createMermaid().render('u2', TEXT)).svg
     );

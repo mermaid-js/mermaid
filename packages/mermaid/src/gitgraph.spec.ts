@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, UnsupportedFormatError } from './index.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // gitGraph is a first-party type (#374): `gitGraph` goes to `@mermaid-js/diagram-gitgraph`
 // through the generated registry, after `timeline` and before `stateDiagram` as in v12.

@@ -5,7 +5,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { requirement } from '@mermaid-js/diagram-requirement';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The requirement diagram is a first-party type (#587): `requirementDiagram` (and v12's bare
 // `requirement`) goes to `@mermaid-js/diagram-requirement` through the generated registry,
@@ -54,7 +54,8 @@ describe('requirement diagrams through the public API (#587)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [requirement] });
+    const slim = createSlim();
+    await slim.registerPlugins([requirement]);
     expect((await slim.render('r2', TEXT)).svg).toBe(
       (await createMermaid().render('r2', TEXT)).svg
     );

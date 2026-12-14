@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { packet } from '@mermaid-js/diagram-packet';
 import { createMermaid } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The packet diagram is a first-party type (#462): `packet` and `packet-beta` go to
 // `@mermaid-js/diagram-packet` through the generated registry, after `sankey` as in v12's
@@ -37,7 +37,8 @@ describe('packet diagrams through the public API (#462)', () => {
   });
 
   it('renders through mermaid/slim with the plugin passed in, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [packet] });
+    const slim = createSlim();
+    await slim.registerPlugins([packet]);
     expect((await slim.render('k2', TEXT)).svg).toBe(
       (await createMermaid().render('k2', TEXT)).svg
     );

@@ -74,7 +74,11 @@ describe('structure', () => {
 
   it('writes no element ids but the a11y title and description', async () => {
     const svg = (await api.render('m-7', 'quadrantChart\naccTitle: T\naccDescr: D\n' + CHART)).svg;
-    expect([...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1])).toEqual(['m-7-title', 'm-7-desc']);
+    expect([...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1])).toEqual([
+      'm-7',
+      'm-7-title',
+      'm-7-desc',
+    ]);
     expect(svg).toContain('aria-labelledby="m-7-title"');
     expect(svg).toContain('aria-describedby="m-7-desc"');
   });
@@ -471,7 +475,7 @@ describe('axis label wrapping (D809)', () => {
         };
       },
     };
-    await unwrapped.registerExternalDiagrams([stripWrap]);
+    await unwrapped.registerPlugins([stripWrap]);
 
     for (const src of [
       CHART,

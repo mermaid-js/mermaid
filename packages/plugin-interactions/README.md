@@ -7,7 +7,7 @@ import mermaid from 'mermaid';
 import { interactions } from '@mermaid-js/plugin-interactions';
 
 mermaid.initialize({ securityLevel: 'loose' }); // required for callbacks and actor menus; see below
-await mermaid.registerExternalDiagrams([interactions]);
+await mermaid.registerPlugins([interactions]);
 ```
 
 > [!WARNING]

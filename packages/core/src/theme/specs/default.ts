@@ -15,7 +15,7 @@ const theme: ThemeSpec = {
   ...reduxColor,
   name: 'default',
   family: 'indigo',
-  // The redux font is not inherited: this theme draws in the default stack (D914).
+  // The redux font is not inherited: this theme draws in the default stack (D929).
   base: {
     ...reduxColor.base,
     fontFamily: DEFAULT_FONT_FAMILY,

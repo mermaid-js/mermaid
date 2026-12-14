@@ -1,2 +1,2 @@
-import { createMermaid } from 'mermaid/slim';
-globalThis.m = createMermaid();
+import mermaid from 'mermaid/slim';
+globalThis.m = mermaid;

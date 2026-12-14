@@ -9,7 +9,7 @@ const status = document.getElementById('status');
 
 async function main() {
   const mermaid = createMermaid();
-  await mermaid.registerExternalDiagrams([
+  await mermaid.registerPlugins([
     {
       manifest: diagramPackage.mermaid,
       detector,

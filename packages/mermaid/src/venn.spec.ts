@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { venn } from '@mermaid-js/diagram-venn';
 import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The venn diagram is a first-party type (#501): `venn-beta` goes to `@mermaid-js/diagram-venn`
 // through the generated registry, after the railroad rows and before `wardley`, as in v12's
@@ -48,7 +48,8 @@ describe('venn diagrams through the public API (#501)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [venn] });
+    const slim = createSlim();
+    await slim.registerPlugins([venn]);
     expect((await slim.render('v2', TEXT)).svg).toBe(
       (await createMermaid().render('v2', TEXT)).svg
     );

@@ -52,7 +52,7 @@ function probe() {
 async function setup() {
   const p = probe();
   const m = createMermaid();
-  await m.registerExternalDiagrams([p.plugin]);
+  await m.registerPlugins([p.plugin]);
   await m.prepare(TEXT);
   return { m, ...p };
 }

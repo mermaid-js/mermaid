@@ -1,0 +1,19 @@
+{
+  "name": "platform-bundle-base-esbuild",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Distribution-tier bundle test app (spec #1704, #1721): @mermaid-js/mermaid-base with one diagram built with esbuild.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@mermaid-js/core": "13.0.0-beta.0",
+    "@mermaid-js/diagram-flowchart": "13.0.0-beta.0",
+    "@mermaid-js/mermaid-base": "13.0.0-beta.0",
+    "@mermaid-js/shared": "13.0.0-beta.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

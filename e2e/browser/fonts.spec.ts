@@ -1,5 +1,5 @@
 /**
- * Font loading on the e2e page (mermaid-js/mermaid-v13#1692, D895, D914): Arimo (400 and 700,
+ * Font loading on the e2e page (mermaid-js/mermaid-v13#1692, D895, D929): Arimo (400 and 700,
  * normal and italic) and Recursive Variable are loaded before any fixture is rendered or
  * photographed, and rendered labels actually draw in the theme's first font rather than falling
  * through to Liberation Sans or Arial.
@@ -102,7 +102,7 @@ test('a rendered label draws in Arimo (not Liberation Sans or Arial)', async ({ 
   await assertLabelDrawsIn(page, 'default', 'Arimo', /^Arimo$/);
 });
 
-test('a rendered label in a redux theme draws in Recursive (D914)', async ({ page }) => {
+test('a rendered label in a redux theme draws in Recursive (D929)', async ({ page }) => {
   await assertLabelDrawsIn(page, 'redux', 'Recursive Variable', /^Recursive /);
 });
 

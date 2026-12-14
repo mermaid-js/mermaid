@@ -16,7 +16,7 @@ const mdi = {
 async function api(): Promise<Mermaid> {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([icons]);
+  await m.registerPlugins([icons]);
   m.registerIconPacks([{ name: 'mdi', loader: () => Promise.resolve(mdi) }]);
   await m.preload({ types: ['mindmap'] });
   return m;
@@ -55,7 +55,7 @@ describe('mindmap ::icon() with the icons extension', () => {
   it('leaves the slot empty in a placeholder render while the pack loads (D299)', async () => {
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    await m.registerExternalDiagrams([icons]);
+    await m.registerPlugins([icons]);
     m.registerIconPacks([{ name: 'mdi', loader: () => Promise.resolve(mdi) }]);
     await m.preload({ types: ['mindmap'] });
     const r = m.renderSync('mindmap\nroot\n  a\n  ::icon(mdi:fire)', { placeholders: true });
