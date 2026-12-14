@@ -29,7 +29,7 @@ One of three, as the first line:
 Reviewed <short sha> of #<n>, <files> files, +<added> −<deleted>. <One sentence: what the PR does.>
 
 ### For the maintainer
-- <Each thing only the maintainer can do: a question to answer, another member's answer to confirm, a budget to approve, an Argos build to review, nightly-tier changes to look at, a `mermaid-js/mermaid-v13` ticket to close by hand after the merge.>
+- <Each thing only the maintainer can do: a question to answer, another member's answer to confirm, a budget to approve, an Argos build to review, nightly-tier changes to look at, a legacy `mermaid-js/mermaid-v13` ticket to close by hand after the merge.>
 
 ### Findings
 <A question for the maintainer that is open is a 🔴 here and is also named above. Count it once.>
@@ -37,7 +37,7 @@ Reviewed <short sha> of #<n>, <files> files, +<added> −<deleted>. <One sentenc
 🟡 …
 
 ### Spec
-<Issue or ticket, and for each acceptance criterion: met, not met, or not checkable. Then anything the PR does beyond it.>
+<Stated goal, any linked issue and the result for each acceptance criterion: met, not met, or not checkable. Then anything the PR does beyond it.>
 
 ### CodeRabbit
 - Valid, open: <thread, one line each>
