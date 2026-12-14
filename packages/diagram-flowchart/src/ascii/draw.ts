@@ -135,7 +135,7 @@ function drawBlock(
   drawBox(canvas, glyphs, r);
   let top = r.y + 1;
   if (n.label.width > 0) {
-    write(canvas, n.label, r.x + 1, top, r.width - 2);
+    write(canvas, n.label, r.x + 1, top, r.width - 2, n.style);
     top += n.label.lines.length;
     const right = r.x + r.width - 1;
     for (let x = r.x + 1; x < right; x++) canvas.set(x, top, glyphs.solid.h);
@@ -167,12 +167,12 @@ function drawFolded(
   const rows = n.label.lines.length;
   // The padding rows go above the title and below the type.
   const top = r.y + Math.floor((r.height - rows - 2) / 2);
-  write(canvas, n.label, r.x + 1, top, r.width - 2);
+  write(canvas, n.label, r.x + 1, top, r.width - 2, n.style);
   const divider = top + rows;
   for (let x = r.x + 1; x < right; x++) canvas.set(x, divider, glyphs.dotted.h);
   canvas.set(r.x, divider, glyphFor(armOf(UP, 1) | armOf(DOWN, 1) | armOf(RIGHT, 1), glyphs)!);
   canvas.set(right, divider, glyphFor(armOf(UP, 1) | armOf(DOWN, 1) | armOf(LEFT, 1), glyphs)!);
-  write(canvas, type, r.x + 1, divider + 1, r.width - 2);
+  write(canvas, type, r.x + 1, divider + 1, r.width - 2, n.style);
 }
 
 /** A node's box and label: a block (ADR-15), a folded one (#670), or a text-form shape. */
@@ -187,7 +187,7 @@ function drawNode(
   if (n.embedText) return drawBlock(canvas, glyphs, n, r, write);
   drawBox(canvas, glyphs, r, textForm(n.shape, glyphs) ?? {});
   // D140: a grown box keeps its label centred.
-  writeBoxLabel(canvas, n.label, r, write);
+  writeBoxLabel(canvas, n.label, r, write, n.style);
 }
 
 export interface DrawOptions {
@@ -213,7 +213,7 @@ export function drawFlowchart(
 ): string {
   const canvas = new Canvas(0, 0, options.ctx?.styleCells);
   const owners = canvas.ownership;
-  const write = owners ? labelWriter(flow, glyphs) : listWriter(glyphs);
+  const write = owners ? labelWriter(glyphs) : listWriter(glyphs);
   const gaps = flow.groups.flatMap((group) => {
     const box = layout.groups.get(group.id);
     if (box) boxOwnership(canvas, group.style, cellRect(box));

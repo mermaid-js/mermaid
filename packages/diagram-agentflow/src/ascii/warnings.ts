@@ -4,6 +4,8 @@
 // (pitfall 22), set in the diagram or in config: the `agentflow` lengths and `useMaxWidth`
 // that only shape the SVG, and the `flowchart` keys agentflow reads (D466) for its SVG. Every
 // agentflow shape has a text form (`shapes.ts`), so there is no `ASCII_SHAPE`.
+import { partiallyStyled } from '@mermaid-js/shared/ascii/styles';
+import { styleStatementIds } from '@mermaid-js/shared/ascii/styled-graph';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { agentflowConfigDefaults } from '../generated/config-defaults.ts';
@@ -87,23 +89,47 @@ export function undrawnConfig(config: ResolvedConfig): string[] {
 
 type Found = Partial<Record<AsciiDroppedFeature, Set<string>>>;
 
+function collectStyles(
+  prepared: AgentflowPrepared,
+  add: (feature: AsciiDroppedFeature, id?: string) => void,
+  styledOutput: boolean
+): void {
+  const drops = styledOutput ? partiallyStyled : styled;
+  for (const v of [...prepared.groups, ...prepared.nodes]) {
+    if (drops(v.style, false)) add('style', v.ast);
+    if (!styledOutput && addsEmphasis(v.label, v.style)) add('emphasis', v.ast);
+  }
+}
+
+function collectEdgeStyles(
+  prepared: AgentflowPrepared,
+  model: AgentflowModel,
+  add: (feature: AsciiDroppedFeature, id?: string) => void,
+  styledOutput: boolean
+): void {
+  const drops = styledOutput ? partiallyStyled : styled;
+  for (const e of prepared.edges) {
+    if (drops(e.style, true)) add('style', e.edge.ast);
+    if (!styledOutput && addsEmphasis(e.label, e.style)) add('emphasis', e.edge.ast);
+    if ((e.edge.interpolate ?? model.defaultInterpolate) !== undefined) add('curve', e.edge.ast);
+    if (e.edge.animate === true || e.edge.animation !== undefined) add('animation', e.edge.ast);
+  }
+}
+
 // Which features the drawing uses, with the AST ids of the elements that use them.
-function features(model: AgentflowModel, prepared: AgentflowPrepared, config: ResolvedConfig) {
+function features(
+  model: AgentflowModel,
+  prepared: AgentflowPrepared,
+  config: ResolvedConfig,
+  styledOutput: boolean
+) {
   const found: Found = {};
   const add = (feature: AsciiDroppedFeature, id?: string): void => {
     const ids = (found[feature] ??= new Set());
     if (id) ids.add(id);
   };
-  for (const v of [...prepared.groups, ...prepared.nodes]) {
-    if (styled(v.style)) add('style', v.ast);
-    if (addsEmphasis(v.label, v.style)) add('emphasis', v.ast);
-  }
-  for (const e of prepared.edges) {
-    if (styled(e.style)) add('style', e.edge.ast);
-    if (addsEmphasis(e.label, e.style)) add('emphasis', e.edge.ast);
-    if ((e.edge.interpolate ?? model.defaultInterpolate) !== undefined) add('curve', e.edge.ast);
-    if (e.edge.animate === true || e.edge.animation !== undefined) add('animation', e.edge.ast);
-  }
+  collectStyles(prepared, add, styledOutput);
+  collectEdgeStyles(prepared, model, add, styledOutput);
   // A curve set in config (site, front matter or directive) draws every edge with it in SVG.
   if ((config.agentflow?.curve ?? config.curve) !== undefined) add('curve');
   const astOf = new Map(prepared.nodes.map((v) => [v.id, v.ast]));
@@ -115,6 +141,29 @@ function features(model: AgentflowModel, prepared: AgentflowPrepared, config: Re
   return found;
 }
 
+function addStatements({
+  prepared,
+  feature,
+  ids,
+  stmts,
+  ast,
+  styledOutput,
+}: {
+  prepared: AgentflowPrepared;
+  feature: AsciiDroppedFeature;
+  ids: Set<string>;
+  stmts: Map<string, string[]>;
+  ast?: AstNode;
+  styledOutput: boolean;
+}): void {
+  if (styledOutput && feature === 'style') {
+    const targets = [...prepared.groups, ...prepared.nodes].filter((v) => ids.has(v.ast));
+    const edge = prepared.edges.some((e) => ids.has(e.edge.ast));
+    for (const id of styleStatementIds(targets, edge, ast)) ids.add(id);
+  } else
+    for (const kind of STATEMENTS[feature]) for (const id of stmts.get(kind) ?? []) ids.add(id);
+}
+
 /**
  * The warnings for one drawing: one `ASCII_DROPPED` per feature kind without a text form (D82).
  * `ast` adds the statements' ids (`style:1`, `accTitle:1`, …).
@@ -123,16 +172,17 @@ export function asciiWarnings(
   model: AgentflowModel,
   prepared: AgentflowPrepared,
   config: ResolvedConfig,
-  ast?: AstNode
+  ast?: AstNode,
+  styledOutput = false
 ): AsciiDroppedWarning[] {
-  const found = features(model, prepared, config);
+  const found = features(model, prepared, config, styledOutput);
   const stmts = new Map<string, string[]>();
   statements(ast, stmts);
   const out: AsciiDroppedWarning[] = [];
   for (const feature of Object.keys(WHAT) as AsciiDroppedFeature[]) {
     const ids = found[feature];
     if (!ids) continue;
-    for (const kind of STATEMENTS[feature]) for (const id of stmts.get(kind) ?? []) ids.add(id);
+    addStatements({ prepared, feature, ids, stmts, ast, styledOutput });
     const keys = feature === 'config' ? ` (${undrawnConfig(config).join(', ')})` : '';
     out.push(asciiDropped(feature, [...ids], WHAT[feature], keys));
   }
