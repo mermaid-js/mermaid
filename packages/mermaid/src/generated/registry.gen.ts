@@ -66,6 +66,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'gantt',
     pattern: /^\s*gantt/,
     load: () => import('@mermaid-js/diagram-gantt').then((m) => m.gantt),
+    loadAscii: () => import('@mermaid-js/diagram-gantt/ascii').then((m) => m.ascii),
   },
   {
     type: 'info',
