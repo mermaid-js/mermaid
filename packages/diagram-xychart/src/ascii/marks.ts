@@ -1,10 +1,12 @@
-import type { ChartGrid } from '@mermaid-js/shared/ascii/chart';
+import type { ChartGrid, ChartLabel } from '@mermaid-js/shared/ascii/chart';
 import type { XyChartDatum, XyChartPlot } from '../model.ts';
 import type { Axes } from './axes.ts';
 
 export interface Series {
   readonly plot: XyChartPlot;
   readonly name: string;
+  readonly label: ChartLabel;
+  readonly labels: readonly ChartLabel[];
   readonly glyph: string;
   readonly color?: string | undefined;
 }

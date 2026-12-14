@@ -1,7 +1,7 @@
 import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, Canvas, cellWidth, type GlyphSet } from '@mermaid-js/core/ascii';
 import { asciiDropped, glyphSetOf } from '@mermaid-js/shared/ascii';
-import { chartColor } from '@mermaid-js/shared/ascii/chart';
+import { chartColor, ChartEmphasis } from '@mermaid-js/shared/ascii/chart';
 import { drawMeasuredLabel, drawOwnedText } from '@mermaid-js/shared/ascii/labels';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { WardleyLayout, Point } from './layout/types.ts';
@@ -16,6 +16,7 @@ interface Drawing {
   refs: Map<string, Reference>;
   nodes: Map<string, Reference>;
   row: number;
+  crossed: boolean;
 }
 function ink(d: Drawing, name: string): StyledTextRun['style'] {
   const c = d.color(name);
@@ -28,12 +29,27 @@ function put(d: Drawing, x: number, y: number, text: string, role: Owner['role']
 function label(d: Drawing, x: number, y: number, text: MeasuredLabel, color: string): number {
   return drawMeasuredLabel(d.canvas, text, x, y, undefined, ink(d, color));
 }
+/** A crossing is traversable along each independent route, never a four-way junction. */
+function routeCell(d: Drawing, x: number, y: number, glyph: string, across: boolean): void {
+  const cross = d.glyph.name === 'ascii' ? 'x' : '╪';
+  const previous = d.canvas.get(x, y);
+  const direction = across ? 'v' : 'h';
+  if (
+    previous === cross ||
+    previous === d.glyph.solid[direction] ||
+    previous === d.glyph.dotted[direction]
+  ) {
+    d.canvas.set(x, y, cross);
+    d.crossed = true;
+  } else d.canvas.draw(x, y, glyph);
+}
 function path(d: Drawing, a: Point, b: Point, dashed: boolean, color: string): void {
   const g = dashed ? d.glyph.dotted : d.glyph.solid;
   const style = ink(d, color);
   if (d.canvas.ownership) d.canvas.ownership.owner = { role: 'connector', ...(style && { style }) };
-  for (let x = Math.min(a.x, b.x) + 1; x < Math.max(a.x, b.x); x++) d.canvas.draw(x, a.y, g.h);
-  for (let y = Math.min(a.y, b.y) + 1; y < Math.max(a.y, b.y); y++) d.canvas.draw(b.x, y, g.v);
+  for (let x = Math.min(a.x, b.x) + 1; x < Math.max(a.x, b.x); x++) routeCell(d, x, a.y, g.h, true);
+  for (let y = Math.min(a.y, b.y) + 1; y < Math.max(a.y, b.y); y++)
+    routeCell(d, b.x, y, g.v, false);
   if (a.x !== b.x && a.y !== b.y) {
     const sides = a.y < b.y ? { left: g.tl, right: g.tr } : { left: g.bl, right: g.br };
     const turn = a.x < b.x ? sides.right : sides.left;
@@ -158,13 +174,29 @@ export function ascii(model: WardleyModel, layout: WardleyLayout, ctx: TextRende
     refs,
     nodes: new Map(model.nodes.map((n) => [n.id, refs.get(n.astId)!])),
     row: 0,
+    crossed: false,
   };
   if (layout.title) label(d, 0, 0, layout.title.label, 'wardleyComponentLabelColor');
   axes(d, layout, width, top, top + rows);
-  for (const ref of refs.values()) key(d, ref);
+  const emphasis = new ChartEmphasis(ctx);
+  for (const ref of refs.values()) {
+    key(d, ref);
+    emphasis.check(ref.mark.id, ref.mark.label);
+  }
+  for (const l of layout.links) emphasis.check(l.ast, l.label?.label);
+  emphasis.check(model.titleAstId, layout.title?.label);
+  emphasis.finish();
   links(d, model, layout);
   evolutions(d, model);
   pipelineRows(d, model);
+  if (d.crossed)
+    put(
+      d,
+      0,
+      d.row++,
+      (d.glyph.name === 'ascii' ? 'x' : '╪') + '  Crossing (separate links)',
+      'connector'
+    );
   for (const g of groups.values()) put(d, g.x, g.y, g.key, 'series', g.marks[0]!.style);
   const offsets = model.nodes
     .filter((n) => n.labelOffsetX !== undefined || n.labelOffsetY !== undefined)

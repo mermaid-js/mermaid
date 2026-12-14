@@ -4,7 +4,7 @@ import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { parseColor } from '@mermaid-js/core/theme';
 import { asciiDropped } from '@mermaid-js/shared/ascii';
-import { chartColor, ChartGrid } from '@mermaid-js/shared/ascii/chart';
+import { chartColor, ChartEmphasis, ChartGrid } from '@mermaid-js/shared/ascii/chart';
 import { vennStyles } from './layout/styles.ts';
 import type { VennLayout } from './layout/types.ts';
 import { idsKey, setIdOf, type VennModel } from './model.ts';
@@ -46,7 +46,8 @@ function tableRows(
   model: VennModel,
   layout: VennLayout,
   styles: Styles,
-  ctx: TextRenderContext
+  ctx: TextRenderContext,
+  emphasis: ChartEmphasis
 ): Row[] {
   const ink = chartColor(ctx, 'vennSetTextColor');
   const rows: Row[] = [];
@@ -62,6 +63,7 @@ function tableRows(
       size: String(laidOutSize(s.size)) + (s.defaultSize ? ' (default)' : ''),
       notes: [],
     };
+    emphasis.check(s.ast, row.label);
     rows.push(row);
     if (!regions.has(key)) regions.set(key, row);
   }
@@ -81,10 +83,12 @@ function tableRows(
       rows.push(r);
       regions.set(key, r);
     }
-    r.notes.push({
+    const note: Text = {
       label: measured(n.label ?? n.id, n.markdown, layout.fonts.text, ctx),
       ink: color(styles.get(idsKey([n.id])), 'color') ?? ink,
-    });
+    };
+    emphasis.check(n.ast, note.label);
+    r.notes.push(note);
   }
   return rows;
 }
@@ -139,7 +143,9 @@ export function ascii(model: VennModel, layout: VennLayout, ctx: TextRenderConte
     ? grid.label(0, 0, layout.title.text, undefined, chartColor(ctx, 'vennTitleTextColor'))
     : 0;
   const styles = vennStyles(model);
-  const rows = tableRows(model, layout, styles, ctx);
+  const emphasis = new ChartEmphasis(ctx);
+  const rows = tableRows(model, layout, styles, ctx, emphasis);
+  emphasis.finish();
   if (!rows.length) return grid.toString();
   const columns = new Map<string, Column>();
   grid.write(0, titleY, 'Region', 'axis');

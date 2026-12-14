@@ -3,7 +3,7 @@ import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
 import { layoutLabel, type MeasuredLabel } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { asciiDropped } from '@mermaid-js/shared/ascii';
-import { chartColor, ChartGrid, scaledBar } from '@mermaid-js/shared/ascii/chart';
+import { chartColor, ChartEmphasis, ChartGrid, scaledBar } from '@mermaid-js/shared/ascii/chart';
 import { relativeRadius } from './layout/curve.ts';
 import type { RadarLayout } from './layout/types.ts';
 import type { RadarModel } from './model.ts';
@@ -34,6 +34,11 @@ export function ascii(model: RadarModel, layout: RadarLayout, ctx: TextRenderCon
   const grid = new ChartGrid(ctx.styleCells);
   const { maxWidth, charset } = asciiOptions(ctx.config);
   const columns = columnsOf(model, layout, ctx);
+  const emphasis = new ChartEmphasis(ctx);
+  emphasis.check(model.titleAstId, layout.title?.text);
+  for (const c of columns) emphasis.check(model.curves[c.index]!.astId, c.label);
+  for (const spoke of layout.spokes) emphasis.check(spoke.ast, spoke.label.text);
+  emphasis.finish();
   const axisWidth = layout.spokes.reduce((w, s) => Math.max(w, s.label.text.width), 4);
   const reserved = columns.reduce((w, c) => w + c.digits + 3, axisWidth + 2);
   const capacity = Math.max(

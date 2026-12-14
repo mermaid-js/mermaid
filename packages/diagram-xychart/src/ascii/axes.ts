@@ -1,18 +1,19 @@
 import { cellWidth, type GlyphSet } from '@mermaid-js/core/ascii';
-import type { ChartGrid } from '@mermaid-js/shared/ascii/chart';
+import { chartLabel, type ChartLabel, type ChartGrid } from '@mermaid-js/shared/ascii/chart';
 import type { XyAxisLayout, XyChartLayout, XyText } from '../layout/types.ts';
 import { bandScale, linearScale } from '../layout/scale.ts';
 
-export const labelOf = (text: XyText | undefined, fallback = ''): string =>
-  text?.label?.lines.map((line) => line.map((run) => run.text).join('')).join(' ') ??
-  text?.text ??
-  fallback;
-
+export const labelOf = (text: XyText | undefined, fallback = ''): ChartLabel =>
+  chartLabel(text?.label, text?.text ?? fallback);
+export interface TickKey {
+  prefix: string;
+  value: ChartLabel;
+}
 interface Axis {
   cells: number;
   at(value: string | number): number;
-  ticks: { at: number; label: string }[];
-  title: string;
+  ticks: { at: number; label: ChartLabel }[];
+  title: ChartLabel;
 }
 
 function axis(input: XyAxisLayout, cells: number): Axis {
@@ -46,7 +47,8 @@ export function axesFor(layout: XyChartLayout, width?: number): Axes {
   const horizontal = layout.orientation === 'horizontal';
   const down = horizontal ? layout.xAxis : layout.yAxis;
   const across = horizontal ? layout.yAxis : layout.xAxis;
-  const margin = down.ticks.reduce((max, t) => Math.max(max, cellWidth(labelOf(t.label))), 0) + 2;
+  const margin =
+    down.ticks.reduce((max, t) => Math.max(max, cellWidth(labelOf(t.label).text)), 0) + 2;
   const columns = Math.max(3, Math.min(60, width === undefined ? 32 : width - margin - 2));
   const rows = Math.max(3, Math.min(20, down.ticks.length || 9));
   const v = axis(down, rows);
@@ -54,28 +56,28 @@ export function axesFor(layout: XyChartLayout, width?: number): Axes {
   return { h, v, horizontal, x: horizontal ? v : h, y: horizontal ? h : v, margin };
 }
 
-export function drawAxes(grid: ChartGrid, axes: Axes, top: number, glyph: GlyphSet): string[] {
+export function drawAxes(grid: ChartGrid, axes: Axes, top: number, glyph: GlyphSet): TickKey[] {
   const { h, v, margin } = axes;
-  const detail: string[] = [];
-  if (v.title) grid.write(0, top, v.title, 'axis');
-  const y = top + (v.title ? 1 : 0);
+  const detail: TickKey[] = [];
+  if (v.title.text) grid.write(0, top, v.title, 'axis');
+  const y = top + (v.title.text ? 1 : 0);
   for (let r = 0; r < v.cells; r++) grid.write(margin - 1, y + r, glyph.solid.v, 'axis');
   const bottom = y + v.cells;
   grid.write(margin - 1, bottom, glyph.solid.bl + glyph.solid.h.repeat(h.cells), 'axis');
   const vRows = new Set<number>();
   for (const tick of v.ticks) {
-    if (vRows.has(tick.at)) detail.push(`row ${tick.at + 1}  ${tick.label}`);
+    if (vRows.has(tick.at)) detail.push({ prefix: `row ${tick.at + 1}  `, value: tick.label });
     else grid.write(0, y + tick.at, tick.label, 'axis');
     vRows.add(tick.at);
   }
   let end = -1;
   for (const tick of [...h.ticks].sort((a, b) => a.at - b.at)) {
-    if (tick.at < end) detail.push(`column ${tick.at + 1}  ${tick.label}`);
+    if (tick.at < end) detail.push({ prefix: `column ${tick.at + 1}  `, value: tick.label });
     else {
       grid.write(margin + tick.at, bottom + 1, tick.label, 'axis');
-      end = tick.at + cellWidth(tick.label) + 1;
+      end = tick.at + cellWidth(tick.label.text) + 1;
     }
   }
-  if (h.title) grid.write(margin, bottom + 2, h.title, 'axis');
+  if (h.title.text) grid.write(margin, bottom + 2, h.title, 'axis');
   return detail;
 }

@@ -1,9 +1,53 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
+import type { SankeyLayout } from '@mermaid-js/diagram-sankey/testing';
+import { cells, labelLines } from '../ascii/chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 
-textFixtureProperties('sankey');
+textFixtureProperties('sankey', (_source, result, charset, laid, prepared) => {
+  const layout = laid.layout as SankeyLayout;
+  const lines = result.text.split('\n'),
+    cfg = prepared.config.sankey;
+  for (const node of layout.nodes)
+    for (const text of labelLines(node.label.text)) expect(result.text).toContain(text);
+  const head = charset === 'ascii' ? '>' : '►';
+  if (!layout.links.length) return;
+  const flowStart = lines.findIndex(
+    (s) => s.includes(head) && (s.includes(charset === 'ascii' ? '+' : '└') || s.includes('├'))
+  );
+  expect(flowStart, 'first flow').toBeGreaterThan(0);
+  const headings = cells(lines[flowStart - 1]!);
+  const stations = new Map<number, number>();
+  let col = 0;
+  for (const n of [...layout.nodes].sort((a, b) => a.layer - b.layer || a.index - b.index)) {
+    const key = 'N' + (n.index + 1);
+    const compact = lines
+      .slice(flowStart + layout.links.length)
+      .some((r) => r.startsWith(key + '  '));
+    const last = compact ? key : (labelLines(n.label.text).at(-1) ?? '');
+    const glyphs = cells(last);
+    const x = headings.findIndex(
+      (_, i) => i >= col && glyphs.every((g, j) => headings[i + j] === g)
+    );
+    expect(x, 'heading ' + last).toBeGreaterThanOrEqual(col);
+    stations.set(n.index, x);
+    col = x + Math.max(1, glyphs.length);
+  }
+  for (const l of layout.links) {
+    const amount = (cfg?.prefix ?? '') + l.flow + (cfg?.suffix ?? '');
+    const r = cells(lines[flowStart + l.index]!);
+    const left = stations.get(l.source)!,
+      right = stations.get(l.target)!;
+    expect(right).toBeGreaterThan(left);
+    expect(r[right - 1]).toBe(head);
+    const value = r.slice(left + 2).join('');
+    const linkKey = 'L' + (l.index + 1);
+    if (value.startsWith(linkKey) && !value.startsWith(amount))
+      expect(result.text).toContain(linkKey + '  ' + amount);
+    else expect(value.startsWith(amount)).toBe(true);
+  }
+});
 
 const merge = readFileSync(new URL('./fixtures/merge.mmd', import.meta.url), 'utf8');
 

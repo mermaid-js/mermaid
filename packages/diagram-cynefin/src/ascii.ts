@@ -10,7 +10,7 @@ import {
 import { layoutLabel, Style, type MeasuredLabel } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { glyphSetOf } from '@mermaid-js/shared/ascii';
-import { chartColor } from '@mermaid-js/shared/ascii/chart';
+import { chartColor, ChartEmphasis } from '@mermaid-js/shared/ascii/chart';
 import { drawMeasuredLabel, drawOwnedText } from '@mermaid-js/shared/ascii/labels';
 import { domainTitle } from './domains.ts';
 import type { CynefinLayout } from './layout/types.ts';
@@ -30,7 +30,8 @@ interface Drawing {
 function domainsOf(
   model: CynefinModel,
   layout: CynefinLayout,
-  ctx: TextRenderContext
+  ctx: TextRenderContext,
+  emphasis: ChartEmphasis
 ): Map<CynefinDomainName, Domain> {
   const { maxWidth, charset } = asciiOptions(ctx.config);
   const target = maxWidth ? Math.max(1, Math.floor((maxWidth - 5) / 2)) : Infinity;
@@ -55,13 +56,13 @@ function domainsOf(
       for (const item of groups.get(name) ?? []) {
         const raw = item.markdown ? item.label.slice(1, -1) : item.label;
         const source = readLabel(raw, { markdown: item.markdown }, ctx);
-        lines.push(
-          layoutLabel(source.text, layout.fonts.item, target, ctx.measurer, {
-            ...source,
-            ...(ctx.inline && { inline: ctx.inline }),
-            keepWords: true,
-          })
-        );
+        const measured = layoutLabel(source.text, layout.fonts.item, target, ctx.measurer, {
+          ...source,
+          ...(ctx.inline && { inline: ctx.inline }),
+          keepWords: true,
+        });
+        emphasis.check(item.ast, measured);
+        lines.push(measured);
       }
       const width = lines.reduce((w, s) => Math.max(w, s.width), 0) + 4;
       const height = lines.reduce((h, s) => h + Math.max(1, s.lines.length), 2);
@@ -123,7 +124,8 @@ export function ascii(model: CynefinModel, layout: CynefinLayout, ctx: TextRende
     glyph: glyphSetOf(ctx.config),
     color: (name) => chartColor(ctx, name, 'cynefin'),
   };
-  const domains = domainsOf(model, layout, ctx);
+  const emphasis = new ChartEmphasis(ctx);
+  const domains = domainsOf(model, layout, ctx, emphasis);
   const middle = domains.get('confusion')!;
   const width = Math.max(
     ...layout.quadrants.map((q) => domains.get(q.name)!.width),
@@ -140,6 +142,8 @@ export function ascii(model: CynefinModel, layout: CynefinLayout, ctx: TextRende
   y += middle.height - 1;
   y = pair(d, domains.get('chaotic')!, domains.get('clear')!, width, y);
   transitions(d, model, layout, y + 1);
+  for (const t of layout.transitions) emphasis.check(t.ast, t.label?.text);
+  emphasis.finish();
   d.canvas.ownership?.finish(0, 0, []);
   return d.canvas.toString();
 }

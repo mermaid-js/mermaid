@@ -1,6 +1,9 @@
+import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
+import type { XyChartLayout, XyChartModel } from '@mermaid-js/diagram-xychart/testing';
+import { labelLines, sourceLabel } from '../ascii/chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 
 const fixture = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -13,7 +16,40 @@ it('places the negative bar below zero and keys the shared endpoint at February'
   expect(text).toMatch(/-2 +│.*█/u);
   expect(text).toContain('Apr');
 });
-textFixtureProperties('xychart');
+textFixtureProperties('xychart', (_source, result, charset, laid, prepared) => {
+  const layout = laid.layout as XyChartLayout,
+    model = prepared.parse.model as XyChartModel;
+  const view = (t: { text: string; label?: MeasuredLabel }) =>
+    t.label ? labelLines(t.label).join(' ') : t.text;
+  for (const axis of [layout.xAxis, layout.yAxis]) {
+    if (axis.title) expect(result.text).toContain(view(axis.title));
+    for (const tick of axis.ticks) if (tick.label) expect(result.text).toContain(view(tick.label));
+  }
+  const rows = result.text.split('\n');
+  const bottom = rows.findIndex((s) =>
+    charset === 'ascii' ? /^[ ]*\+-+/.test(s) : /^[ ]*└─+/.test(s)
+  );
+  expect(bottom).toBeGreaterThan(0);
+  for (const p of model.plots) {
+    const drawn = layout.legend?.rows.find((r) => r.index === p.index);
+    const read = (raw: string) => {
+      const markdown = model.markdownStrings?.includes(raw);
+      return sourceLabel(markdown ? raw.slice(1, -1) : raw, markdown, prepared).join(' ');
+    };
+    const name = drawn ? view(drawn.label) : read(p.name);
+    const key = rows
+      .slice(bottom + 1)
+      .find((r) => r[1] === ' ' && r.slice(2).startsWith(name || p.kind));
+    expect(key).toBeDefined();
+    if (p.data.some((v) => v.y !== undefined))
+      expect(
+        rows
+          .slice(0, bottom)
+          .some((r) => r.includes(key![0]!) || r.includes(charset === 'ascii' ? 'X' : '×'))
+      ).toBe(true);
+    for (const text of p.pointLabels ?? []) if (text) expect(result.text).toContain(read(text));
+  }
+});
 
 it.each(['ascii', 'unicode'] as const)('pins the distances example in %s', async (charset) => {
   const input = fixture(

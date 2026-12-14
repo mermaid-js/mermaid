@@ -1,9 +1,39 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
+import type { QuadrantLayout, QuadrantModel } from '@mermaid-js/diagram-quadrant/testing';
+import { cells, sourceLabel } from '../ascii/chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 const fixture = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-textFixtureProperties('quadrant-chart');
+textFixtureProperties('quadrant-chart', (_source, result, charset, laid, prepared) => {
+  const layout = laid.layout as QuadrantLayout,
+    model = prepared.parse.model as QuadrantModel;
+  const rows = result.text.split('\n');
+  const frame = rows.findIndex((s) => s.startsWith(charset === 'ascii' ? '+' : '┌'));
+  expect(frame).toBeGreaterThanOrEqual(0);
+  const middle = Math.floor(cells(rows[frame]!).length / 2);
+  for (const q of layout.quadrants) {
+    const name =
+      sourceLabel(q.text.label.text, q.text.label.markdown, prepared).join(' ') || 'Q' + q.quadrant;
+    expect(result.text).toContain(name);
+  }
+  for (const p of model.points) {
+    const name = sourceLabel(p.label.text, p.label.markdown, prepared).join(' ');
+    const keyRow = rows
+      .slice(frame + 13)
+      .find((s) => s.includes(name + ' (' + p.x + ', ' + p.y + ')'));
+    expect(keyRow).toBeDefined();
+    const key = keyRow!.split(' ')[0]!;
+    const band =
+      Number(p.y) < 0.5 ? rows.slice(frame + 6, frame + 12) : rows.slice(frame + 1, frame + 7);
+    const half = band.map((r) =>
+      Number(p.x) < 0.5
+        ? cells(r).slice(0, middle + key.length)
+        : cells(r).slice(middle - key.length + 1)
+    );
+    expect(half.some((row) => row.join('').includes(key))).toBe(true);
+  }
+});
 it('uses one plotted key for three occupants and preserves each side of the dividing lines', async () => {
   const { text } = await createMermaid().render('q', fixture('./fixtures/coincident.mmd'), {
     format: 'ascii',

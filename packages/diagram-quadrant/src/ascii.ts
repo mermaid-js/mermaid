@@ -3,20 +3,26 @@ import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
 import { layoutLabel } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { asciiDropped, glyphSetOf } from '@mermaid-js/shared/ascii';
-import { ChartGrid, chartColor } from '@mermaid-js/shared/ascii/chart';
+import {
+  chartLabel,
+  ChartGrid,
+  ChartEmphasis,
+  chartColor,
+  type ChartLabel,
+} from '@mermaid-js/shared/ascii/chart';
 import type { QuadrantLayout, QuadrantLayoutPoint, QuadrantTextAnchor } from './layout/types.ts';
 import type { QuadrantModel, QuadrantPoint } from './model.ts';
 import { drawFrame, position, type Frame } from './ascii/geometry.ts';
 
-function label(anchor: QuadrantTextAnchor, ctx: TextRenderContext): string {
+function label(anchor: QuadrantTextAnchor, ctx: TextRenderContext): ChartLabel {
   const source = readLabel(anchor.label.text, { markdown: anchor.label.markdown }, ctx);
   const font = { family: 'monospace', size: 1, weight: 400 };
-  return layoutLabel(source.text, font, Infinity, ctx.measurer, {
-    ...source,
-    ...(ctx.inline && { inline: ctx.inline }),
-  })
-    .lines.map((line) => line.map((r) => r.text).join(''))
-    .join(' ');
+  return chartLabel(
+    layoutLabel(source.text, font, Infinity, ctx.measurer, {
+      ...source,
+      ...(ctx.inline && { inline: ctx.inline }),
+    })
+  );
 }
 
 interface Occupant {
@@ -72,9 +78,17 @@ function drawKey(
       grid.write(col, y, ' / ', 'label');
       col += 3;
     }
-    const name = `${label(item.point.text, ctx)} (${item.source.x}, ${item.source.y})`;
+    const pointLabel = label(item.point.text, ctx);
+    const name = `${pointLabel.text} (${item.source.x}, ${item.source.y})`;
     const color = item.point.fill ?? chartColor(ctx, 'quadrantPointFill');
-    grid.write(col, y, name, 'label', item.index, color ? { foreground: color } : undefined);
+    grid.write(
+      col,
+      y,
+      { ...pointLabel, text: name },
+      'label',
+      item.index,
+      color ? { foreground: color } : undefined
+    );
     col += cellWidth(name);
     if (droppedStyle(item, model, ctx)) dropped.push(item.point.ast);
   }
@@ -117,46 +131,63 @@ export function ascii(
 ): string {
   const grid = new ChartGrid(ctx.styleCells);
   const { maxWidth = 65 } = asciiOptions(ctx.config);
-  const names = layout.quadrants.map((q) => label(q.text, ctx) || `Q${q.quadrant}`);
-  const endpoints = new Map(layout.axisLabels.map((a) => [a.axis + "-" + a.end, label(a.text, ctx)]));
+  const emphasis = new ChartEmphasis(ctx);
+  const read = (anchor: QuadrantTextAnchor, id?: string) => {
+    const value = label(anchor, ctx);
+    emphasis.check(id, value.measured);
+    return value;
+  };
+  const names = layout.quadrants.map((q) => {
+    const value = read(q.text, q.ast);
+    return value.text ? value : { text: 'Q' + q.quadrant };
+  });
+  for (const p of layout.points) read(p.text, p.ast);
+
+  const endpoints = new Map(
+    layout.axisLabels.map((a) => [a.axis + '-' + a.end, read(a.text, a.ast)])
+  );
   const digits = String(Math.max(1, layout.points.length)).length;
   const halfWidth = Math.max(
     digits * 3,
-    Math.min(Math.max(14, ...names.map(cellWidth)), Math.floor((maxWidth - 3) / 2))
+    Math.min(Math.max(14, ...names.map((n) => cellWidth(n.text))), Math.floor((maxWidth - 3) / 2))
   );
   let y = 0;
-  if (layout.title) grid.write(0, y++, label(layout.title, ctx), 'label');
+  if (layout.title) grid.write(0, y++, read(layout.title, layout.title.ast), 'label');
   const upper = endpoints.get('y-end');
-  if (upper) grid.write(0, y++, upper, 'axis');
+  if (upper?.text) grid.write(0, y++, upper, 'axis');
   const f: Frame = { top: y, mid: y + 6, bottom: y + 12, halfWidth, digits };
-  const notes: string[] = [];
+  const notes: { prefix: string; value: ChartLabel }[] = [];
   drawFrame(grid, f, glyphSetOf(ctx.config));
   drawNames(grid, layout, names, f, notes, ctx);
   y = f.bottom + 1;
   const lower = endpoints.get('y-start');
-  if (lower) grid.write(0, y++, lower, 'axis');
-  const start = endpoints.get('x-start') ?? '';
-  const end = endpoints.get('x-end') ?? '';
-  if (start || end) {
+  if (lower?.text) grid.write(0, y++, lower, 'axis');
+  const start = endpoints.get('x-start') ?? { text: '' };
+  const end = endpoints.get('x-end') ?? { text: '' };
+  if (start.text || end.text) {
     grid.write(0, y, start, 'axis');
     grid.write(
-      Math.max(cellWidth(start) + 1, halfWidth * 2 + 3 - cellWidth(end)),
+      Math.max(cellWidth(start.text) + 1, halfWidth * 2 + 3 - cellWidth(end.text)),
       y++,
       end,
       'axis'
     );
   }
-  for (const note of notes) grid.write(0, y++, note, 'label');
+  for (const note of notes) {
+    grid.write(0, y, note.prefix, 'label');
+    grid.write(note.prefix.length, y++, note.value, 'label');
+  }
   pointGroups(grid, model, layout, f, y + 1, ctx);
+  emphasis.finish();
   return grid.toString();
 }
 
 function drawNames(
   grid: ChartGrid,
   layout: QuadrantLayout,
-  names: string[],
+  names: ChartLabel[],
   f: Frame,
-  notes: string[],
+  notes: { prefix: string; value: ChartLabel }[],
   ctx: TextRenderContext
 ): void {
   for (const q of layout.quadrants) {
@@ -165,9 +196,9 @@ function drawNames(
     const x = right ? f.halfWidth + 2 : 1;
     const top = lower ? f.mid + 1 : f.top + 1;
     let name = names[q.quadrant - 1]!;
-    if (cellWidth(name) > f.halfWidth) {
-      notes.push(`Q${q.quadrant}  ${name}`);
-      name = `Q${q.quadrant}`;
+    if (cellWidth(name.text) > f.halfWidth) {
+      notes.push({ prefix: `Q${q.quadrant}  `, value: name });
+      name = { text: `Q${q.quadrant}` };
     }
     const background = chartColor(ctx, `quadrant${q.quadrant}Fill`);
     const foreground = chartColor(ctx, `quadrant${q.quadrant}TextFill`);

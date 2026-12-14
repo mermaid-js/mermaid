@@ -1,9 +1,57 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
+import type { VennModel, VennLayout } from '@mermaid-js/diagram-venn/testing';
+import { cells, sourceLabel } from '../ascii/chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 const fixture = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-textFixtureProperties('venn');
+textFixtureProperties('venn', (_source, result, charset, laid, prepared) => {
+  const model = prepared.parse.model as VennModel,
+    layout = laid.layout as VennLayout;
+  const lines = result.text.split('\n');
+  const header = lines.findIndex((s) => s.startsWith('Region'));
+  if (!model.subsets.length && !model.textNodes.length) return;
+  expect(header).toBeGreaterThanOrEqual(0);
+  const declared = [
+    ...new Set(model.subsets.filter((s) => s.sets.length === 1).map((s) => s.sets[0]!)),
+  ];
+  const withSize = lines
+    .slice(header + 1)
+    .filter((s) => / {2}[-+\d.]+(?:e[+-]?\d+)?(?: \(default\))?(?: {2}|$)/i.test(s));
+  const observed: { members: readonly string[]; row: string; label: string }[] = [];
+  let next = header + 1;
+  for (const entry of model.subsets) {
+    const raw = entry.label ?? entry.sets.join(' + ');
+    const label =
+      sourceLabel(entry.markdown ? raw.slice(1, -1) : raw, entry.markdown, prepared)[0] ?? '';
+    const row = lines.findIndex((s, i) => i >= next && s.startsWith(label) && withSize.includes(s));
+    expect(row).toBeGreaterThanOrEqual(next);
+    const area = layout.areas.find((a) => a.ast === entry.ast);
+    const amount =
+      area?.size ?? (Number.isFinite(entry.size * entry.size) ? Math.max(0, entry.size) : 0);
+    expect(lines[row]).toContain(String(amount) + (entry.defaultSize ? ' (default)' : ''));
+    observed.push({ members: entry.sets, row: lines[row]!, label });
+    next = row + 1;
+  }
+  const mark = charset === 'ascii' ? 'x' : '●';
+  const columns = new Map<string, number>();
+  for (const id of declared) {
+    const only = observed.find((o) => o.members.length === 1 && o.members[0] === id)!;
+    const cell = cells(only.row).findIndex((c, i) => i >= cells(only.label).length && c === mark);
+    expect(cell, id).toBeGreaterThanOrEqual(0);
+    columns.set(id, cell);
+  }
+  expect(new Set(columns.values()).size).toBe(declared.length);
+  for (const o of observed) {
+    const content = cells(o.row);
+    for (const [id, col] of columns) expect(content[col] === mark, id).toBe(o.members.includes(id));
+  }
+  for (const n of model.textNodes) {
+    const raw = n.label ?? n.id;
+    for (const text of sourceLabel(n.markdown ? raw.slice(1, -1) : raw, n.markdown, prepared))
+      expect(result.text).toContain(text);
+  }
+});
 it('marks a triple overlap exactly once, attaching region text and distinguishing the default size', async () => {
   const r = await createMermaid().render('sets', fixture('./fixtures/three.mmd'), {
     format: 'ascii',

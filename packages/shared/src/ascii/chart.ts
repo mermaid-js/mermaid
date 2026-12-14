@@ -1,10 +1,23 @@
 import type { StyledTextRun, TextRenderContext, TextRole } from '@mermaid-js/core';
 import { Canvas, cellWidth, drawText } from '@mermaid-js/core/ascii';
 import { Style, type MeasuredLabel } from '@mermaid-js/core/text';
+import { asciiDropped } from './diagram.ts';
 import { parseColor } from '@mermaid-js/core/theme';
 
 type RunStyle = StyledTextRun['style'];
 
+/** A chart label flattened into one row, with the original runs for cell ownership. */
+export interface ChartLabel {
+  text: string;
+  measured?: MeasuredLabel;
+}
+export function chartLabel(measured: MeasuredLabel | undefined, fallback = ''): ChartLabel {
+  if (!measured) return { text: fallback };
+  return {
+    text: measured.lines.map((line) => line.map((r) => r.text).join('')).join(' '),
+    measured,
+  };
+}
 /** Text in cell coordinates. The optional sink records exactly the cells that own each mark. */
 export class ChartGrid {
   private readonly canvas = new Canvas();
@@ -14,39 +27,66 @@ export class ChartGrid {
   write(
     x: number,
     y: number,
-    text: string,
+    label: string | ChartLabel,
     role: TextRole,
     series?: number,
     style?: RunStyle
   ): void {
+    const text = typeof label === 'string' ? label : label.text;
     drawText(this.canvas, x, y, text);
-    this.mark?.(x, y, cellWidth(text), {
-      role,
-      ...(series !== undefined && { series }),
-      ...(style && { style }),
-    });
+    if (!this.mark) return;
+    const owner = { role, ...(series !== undefined && { series }), ...(style && { style }) };
+    this.mark(x, y, cellWidth(text), owner);
+    if (typeof label !== 'string' && label.measured) this.markInline(x, y, label.measured, owner);
+  }
+
+  private markInline(
+    x: number,
+    y: number,
+    label: MeasuredLabel,
+    owner: Omit<StyledTextRun, 'text'>
+  ): void {
+    let col = x;
+    for (const line of label.lines) {
+      for (const run of line) {
+        const width = cellWidth(run.text);
+        this.markRun(col, y, width, run.style, owner);
+        col += width;
+      }
+      col++;
+    }
+  }
+
+  private markRun(
+    x: number,
+    y: number,
+    width: number,
+    bits: number,
+    owner: Omit<StyledTextRun, 'text'>
+  ): void {
+    const bold = (bits & Style.Bold) !== 0,
+      italic = (bits & Style.Italic) !== 0;
+    this.mark?.(
+      x,
+      y,
+      width,
+      bold || italic
+        ? { ...owner, style: { ...owner.style, ...(bold && { bold }), ...(italic && { italic }) } }
+        : owner
+    );
   }
 
   label(x: number, y: number, label: MeasuredLabel, series?: number, foreground?: string): number {
+    const owner = {
+      role: 'label' as const,
+      ...(series !== undefined && { series }),
+      ...(foreground && { style: { foreground } }),
+    };
     label.lines.forEach((runs, i) => {
       let col = x;
       for (const run of runs) {
         const end = drawText(this.canvas, col, y + i, run.text);
-        if (this.mark) {
-          const bold = (run.style & Style.Bold) !== 0;
-          const italic = (run.style & Style.Italic) !== 0;
-          this.mark(col, y + i, end - col, {
-            role: 'label',
-            ...(series !== undefined && { series }),
-            ...((foreground || bold || italic) && {
-              style: {
-                ...(foreground && { foreground }),
-                ...(bold && { bold }),
-                ...(italic && { italic }),
-              },
-            }),
-          });
-        }
+        if (this.mark) this.markRun(col, y + i, end - col, run.style, owner);
         col = end;
       }
     });
@@ -82,4 +122,20 @@ export function scaledBar(share: number, capacity: number, charset: 'ascii' | 'u
   const count = Math.round(Math.max(0, Math.min(1, share)) * capacity);
   if (count === 0 && share > 0) return '.';
   return (charset === 'ascii' ? '#' : '█').repeat(count);
+}
+
+/** Record unsupported emphasis against each authored label and emit one diagnostic per diagram. */
+export class ChartEmphasis {
+  private readonly ids = new Set<string>();
+  private dropped = false;
+  constructor(private readonly ctx: TextRenderContext) {}
+  check(id: string | undefined, label: MeasuredLabel | undefined): void {
+    const supported = Style.Mono | (this.ctx.styleCells ? Style.Bold | Style.Italic : 0);
+    if (!label?.lines.some((line) => line.some((run) => (run.style & ~supported) !== 0))) return;
+    if (id !== undefined) this.ids.add(id);
+    this.dropped = true;
+  }
+  finish(): void {
+    if (this.dropped) this.ctx.warn(asciiDropped('emphasis', [...this.ids], 'label formatting'));
+  }
 }
