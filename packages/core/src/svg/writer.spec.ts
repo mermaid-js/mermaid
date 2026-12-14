@@ -322,16 +322,17 @@ describe('SvgWriter inline label links', () => {
         '<a href="https://example.com" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
         '<title>Logo</title>' +
         '<tspan x="15" y="24">pre </tspan>' +
-        '</a>' +
-        '<a href="https://example.com" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
-        '<title>Logo</title>' +
-        '<tspan x="55" y="24"> post</tspan><tspan>!</tspan>' +
         '</a></text>' +
         '<g data-id="task7" cursor="pointer" transform="translate(35,12)">' +
         '<a href="https://example.com" target="_blank" cursor="pointer" rel="noopener noreferrer">' +
         '<title>Logo</title>' +
         '<rect width="20" height="16"/>' +
-        '</a></g>'
+        '</a></g>' +
+        '<text data-id="task7" cursor="pointer" text-anchor="start" xml:space="preserve">' +
+        '<a href="https://example.com" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
+        '<title>Logo</title>' +
+        '<tspan x="55" y="24"> post</tspan><tspan>!</tspan>' +
+        '</a></text>'
     );
   });
 
@@ -640,6 +641,105 @@ describe('SvgWriter inline label links', () => {
           '<a href="/outer" target="_self" cursor="pointer">' +
           '<text><tspan class="tok"><tspan>hi</tspan></tspan></text>' +
           '</a></g>'
+      );
+    }
+  );
+});
+
+describe('SvgWriter boxed label reading order (#9293)', () => {
+  it.each([
+    ['stream', () => streamWriter()],
+    ['tree', () => treeWriter()],
+  ] as const)(
+    'interleaves text runs and inline boxes in DOM reading order (%s)',
+    (_name, makeWriter) => {
+      const formula: LabelBoxSpan = {
+        kind: 'box',
+        text: '$$\\sqrt{n}$$',
+        width: 24,
+        height: 16,
+        baseline: 12,
+        node: {
+          tag: 'g',
+          attrs: { role: 'math', 'aria-label': '\\sqrt{n}' },
+          children: [{ tag: 'rect', attrs: { width: 24, height: 16 } }],
+        },
+      };
+      const w: SvgWriter & { finish(): string } = makeWriter();
+      w.label(
+        {
+          lines: [[{ text: 'Text and ', width: 40 }, formula, { text: ' math', width: 26 }]],
+          lineHeight: 20,
+          height: 20,
+          baseline: 14,
+        },
+        50,
+        20,
+        { class: 'label' }
+      );
+      expect(w.finish()).toBe(
+        '<text class="label" text-anchor="start" xml:space="preserve">' +
+          '<tspan x="5" y="24">Text and </tspan>' +
+          '</text>' +
+          '<g class="label" transform="translate(45,12)">' +
+          '<g role="math" aria-label="\\sqrt{n}"><rect width="24" height="16"/></g>' +
+          '</g>' +
+          '<text class="label" text-anchor="start" xml:space="preserve">' +
+          '<tspan x="69" y="24"> math</tspan>' +
+          '</text>'
+      );
+    }
+  );
+
+  it.each([
+    ['stream', () => streamWriter()],
+    ['tree', () => treeWriter()],
+  ] as const)(
+    'keeps consecutive text lines in one <text>, handles leading/adjacent boxes, and avoids duplicate id (%s)',
+    (_name, makeWriter) => {
+      const iconA: LabelBoxSpan = {
+        kind: 'box',
+        text: 'a',
+        width: 10,
+        height: 10,
+        baseline: 8,
+        node: { tag: 'rect', attrs: { width: 10, height: 10 } },
+      };
+      const iconB: LabelBoxSpan = {
+        kind: 'box',
+        text: 'b',
+        width: 12,
+        height: 10,
+        baseline: 8,
+        node: { tag: 'rect', attrs: { width: 12, height: 10 } },
+      };
+      const w: SvgWriter & { finish(): string } = makeWriter();
+      w.label(
+        {
+          lines: [
+            [iconA, { text: ' one', width: 20 }],
+            [{ text: 'two', width: 20 }],
+            [iconA, iconB, { text: ' three', width: 30 }],
+          ],
+          lineHeight: 20,
+          height: 60,
+          baseline: 14,
+        },
+        50,
+        30,
+        { id: 'lbl', class: 'label' }
+      );
+      expect(w.finish()).toBe(
+        '<g class="label" transform="translate(35,6)"><rect width="10" height="10"/></g>' +
+          '<text id="lbl" class="label" text-anchor="start" xml:space="preserve">' +
+          '<tspan x="45" y="14"> one</tspan>' +
+          '<tspan x="40" y="34">two</tspan>' +
+          '</text>' +
+          '<g class="label" transform="translate(24,46)"><rect width="10" height="10"/></g>' +
+          '<g class="label" transform="translate(34,46)"><rect width="12" height="10"/></g>' +
+          '<text class="label" text-anchor="start" xml:space="preserve">' +
+          '<tspan x="46" y="54"> three</tspan>' +
+          '</text>'
       );
     }
   );
