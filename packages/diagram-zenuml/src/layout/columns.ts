@@ -193,9 +193,13 @@ function participantWidth(
 
 function participantHeight(
   p: ZenumlParticipant,
-  textStackH: number,
-  m: ZenumlMetrics
+  labels: MeasuredParticipantLabels,
+  m: ZenumlMetrics,
+  coreShape: boolean
 ): { readonly height: number; readonly glyphBand?: number } {
+  // Core's normal SVG header is 40px regardless of intrinsic line metrics.
+  if (coreShape && labels.labelBox.lines.length === 1) return { height: m.participantMinHeight };
+  const { textStackH } = labels;
   if (m.cells || !GLYPH_KINDS.has(p.kind)) {
     const height = Math.max(m.participantMinHeight, textStackH + 2 * m.participantPadY);
     return { height: snap(height, m.cells) };
@@ -254,7 +258,7 @@ function measureParticipant(
   const width = coreShape
     ? coreParticipantWidth(measurement)
     : participantWidth(p, labels.maxTextWidth + iconWidth + (emoji ? 20 : 0), m, units);
-  const { height, glyphBand } = participantHeight(p, labels.textStackH, m);
+  const { height, glyphBand } = participantHeight(p, labels, m, coreShape);
   return {
     id: p.id,
     ast: p.ast,

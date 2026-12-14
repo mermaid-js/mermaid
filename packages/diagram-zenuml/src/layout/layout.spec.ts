@@ -446,6 +446,19 @@ A->B: hi`,
     expect(layout.messages.map(({ label }) => label)).toEqual(['go()']);
   });
 
+  it('keeps normal Core boxes at 40 pixels with tall stereotype font metrics', async () => {
+    const { layout } = await runLayout('zenuml\n<<svc>> API\n@Actor User\nUser->API: hello', {
+      measurer: {
+        ...tableMeasurer,
+        metrics: () => ({ ascent: 16, descent: 6, lineHeight: 22 }),
+      },
+    });
+    expect(layout.participants.map(({ height, lifelineTopY }) => [height, lifelineTopY])).toEqual([
+      [40, 102],
+      [40, 102],
+    ]);
+  });
+
   it('uses the Core icon band across the built-in light themes', async () => {
     const src = `zenuml
       @Actor User
