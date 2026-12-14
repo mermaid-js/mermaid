@@ -384,7 +384,7 @@ function coreFrameBounds(
   return {
     ...fallback,
     x: -left,
-    width: Math.ceil(width + left - shift + 11 + borders.right),
-    height: Math.ceil(height + 47),
+    width: width + left - shift + 11 + borders.right,
+    height: height + 47,
   };
 }

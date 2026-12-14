@@ -327,35 +327,47 @@ function drawParticipants(scene: Scene, created: boolean): void {
 function drawFrame(scene: Scene): void {
   const { w, layout, paint } = scene;
   const { width, height } = layout.bounds;
-  w.leaf('rect', {
-    class: 'zenuml-frame-outline',
-    x: 0,
-    y: 0,
-    width,
-    height,
-    rx: 4,
-    fill: paint.frame.border,
-  });
-  w.leaf('rect', {
-    class: 'zenuml-frame-background',
-    x: 1,
-    y: 1,
-    width: Math.max(0, width - 2),
-    height: Math.max(0, height - 2),
-    rx: 3,
-    fill: paint.frame.fill,
-  });
+  w.leaf(
+    'rect',
+    {
+      class: 'zenuml-frame-outline',
+      x: 0,
+      y: 0,
+      width,
+      height,
+      rx: 4,
+      fill: paint.frame.border,
+    },
+    'full'
+  );
+  w.leaf(
+    'rect',
+    {
+      class: 'zenuml-frame-background',
+      x: 1,
+      y: 1,
+      width: Math.max(0, width - 2),
+      height: Math.max(0, height - 2),
+      rx: 3,
+      fill: paint.frame.fill,
+    },
+    'full'
+  );
   const ruleY = CORE_FRAME_HEADER - 0.5;
-  w.leaf('line', {
-    class: 'zenuml-frame-header',
-    x1: 1,
-    x2: width - 1,
-    y1: ruleY,
-    y2: ruleY,
-    stroke: paint.frame.border,
-    'stroke-width': 1,
-    'shape-rendering': 'crispEdges',
-  });
+  w.leaf(
+    'line',
+    {
+      class: 'zenuml-frame-header',
+      x1: 1,
+      x2: width - 1,
+      y1: ruleY,
+      y2: ruleY,
+      stroke: paint.frame.border,
+      'stroke-width': 1,
+      'shape-rendering': 'crispEdges',
+    },
+    'full'
+  );
 }
 
 function drawTitle(scene: Scene): void {
@@ -393,6 +405,7 @@ export function renderZenuml(
   openSvgRoot(w, ctx, {
     name: 'zenuml',
     viewBox: [0, 0, layout.bounds.width, layout.bounds.height],
+    fullPrecision: true,
     maxWidth: ctx.config.zenuml?.useMaxWidth !== false,
     title: model.accTitle,
     desc: model.accDescr,
