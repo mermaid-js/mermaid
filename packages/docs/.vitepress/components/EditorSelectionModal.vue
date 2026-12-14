@@ -1,29 +1,38 @@
 <script setup lang="ts">
+import type { Component } from 'vue';
 import { onKeyStroke, useEventListener } from '@vueuse/core';
 import { useFocusTrap } from '@vueuse/integrations/useFocusTrap';
 import { nextTick, ref, watch } from 'vue';
+import IconMaterialChatOutline from '~icons/material-symbols/chat-outline';
+import IconMaterialFolderOutline from '~icons/material-symbols/folder-outline';
+import IconMaterialHistory from '~icons/material-symbols/history';
+import IconMaterialInkHighlighterOutline from '~icons/material-symbols/ink-highlighter-outline';
+import IconMaterialPsychologyOutline from '~icons/material-symbols/psychology-outline';
+import IconMaterialPublic from '~icons/material-symbols/public';
+import IconMaterialSmartDisplayOutline from '~icons/material-symbols/smart-display-outline';
+import IconMaterialTerminal from '~icons/material-symbols/terminal';
 import IconMdiArrowRight from '~icons/mdi/arrow-right';
+import IconMdiOpenSourceInitiative from '~icons/mdi/open-source-initiative';
 import { trackPlausibleEvent } from '../theme/plausible.js';
-import { withSiteBase } from '../theme/siteBase.js';
 
 interface Feature {
-  iconUrl: string;
+  icon: Component;
   featureName: string;
 }
 
 const mermaidPlusFeatures: Feature[] = [
-  { iconUrl: '/icons/whiteboard.svg', featureName: 'Visual editor' },
-  { iconUrl: '/icons/ai-diagram.svg', featureName: '300 AI credits' },
-  { iconUrl: '/icons/folder.svg', featureName: 'Unlimited diagram storage' },
-  { iconUrl: '/icons/presentation.svg', featureName: 'Limitless diagram size' },
-  { iconUrl: '/icons/comment.svg', featureName: 'View & comment collaboration' },
+  { icon: IconMaterialInkHighlighterOutline, featureName: 'Visual editor' },
+  { icon: IconMaterialPsychologyOutline, featureName: '300 AI credits' },
+  { icon: IconMaterialFolderOutline, featureName: 'Unlimited diagram storage' },
+  { icon: IconMaterialSmartDisplayOutline, featureName: 'Limitless diagram size' },
+  { icon: IconMaterialChatOutline, featureName: 'View & comment collaboration' },
 ];
 
 const openSourceFeatures: Feature[] = [
-  { iconUrl: '/icons/public.svg', featureName: 'Diagram stored in URL' },
-  { iconUrl: '/icons/terminal.svg', featureName: 'Code editor' },
-  { iconUrl: '/icons/open-source.svg', featureName: 'Open source' },
-  { iconUrl: '/icons/version-history.svg', featureName: 'Version history' },
+  { icon: IconMaterialPublic, featureName: 'Diagram stored in URL' },
+  { icon: IconMaterialTerminal, featureName: 'Code editor' },
+  { icon: IconMdiOpenSourceInitiative, featureName: 'Open source' },
+  { icon: IconMaterialHistory, featureName: 'Version history' },
 ];
 
 const isVisible = ref(false);
@@ -133,15 +142,11 @@ onKeyStroke('Escape', () => {
 
             <ul class="space-y-3 text-sm text-[#1E1A2E]">
               <li
-                v-for="{ iconUrl, featureName } in mermaidPlusFeatures"
+                v-for="{ icon, featureName } in mermaidPlusFeatures"
                 :key="featureName"
                 class="flex items-center gap-2"
               >
-                <img
-                  :src="withSiteBase(iconUrl)"
-                  :alt="featureName"
-                  class="size-4 shrink-0 opacity-60"
-                />
+                <component :is="icon" class="size-4 shrink-0 opacity-60" aria-hidden="true" />
                 {{ featureName }}
               </li>
             </ul>
@@ -167,15 +172,11 @@ onKeyStroke('Escape', () => {
 
           <ul class="space-y-3 text-sm text-[#1E1A2E]">
             <li
-              v-for="{ iconUrl, featureName } in openSourceFeatures"
+              v-for="{ icon, featureName } in openSourceFeatures"
               :key="featureName"
               class="flex items-center gap-2"
             >
-              <img
-                :src="withSiteBase(iconUrl)"
-                :alt="featureName"
-                class="size-4 shrink-0 opacity-60"
-              />
+              <component :is="icon" class="size-4 shrink-0 opacity-60" aria-hidden="true" />
               {{ featureName }}
             </li>
           </ul>

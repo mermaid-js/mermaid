@@ -4,7 +4,6 @@ import path from 'path';
 import fs from 'fs';
 import Components from 'unplugin-vue-components/vite';
 import Icons from 'unplugin-icons/vite';
-import { FileSystemIconLoader } from 'unplugin-icons/loaders';
 import Unocss from 'unocss/vite';
 import { presetAttributify, presetIcons, presetUno } from 'unocss';
 import fg from 'fast-glob';
@@ -90,9 +89,6 @@ export default defineConfig({
     }) as Plugin,
     Icons({
       compiler: 'vue3',
-      customCollections: {
-        brand: FileSystemIconLoader('./.vitepress/icons/brand'),
-      },
     }) as Plugin,
     // @ts-ignore This package has an incorrect exports.
     Unocss({

@@ -658,7 +658,9 @@ watch(isDark, () => {
           class="hs-v2-cell"
         >
           <span class="hs-v2-well">
-            <span class="hs-v2-icon"><component :is="brand.icon" aria-hidden="true" /></span>
+            <span class="hs-v2-icon" :style="brand.color ? { color: brand.color } : undefined"
+              ><component :is="brand.icon" aria-hidden="true"
+            /></span>
           </span>
           <span class="hs-v2-meta">
             <span class="hs-v2-name">{{ brand.name }}</span>
