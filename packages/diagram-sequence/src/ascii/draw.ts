@@ -35,7 +35,8 @@ import type {
   SequenceLayout,
 } from '../layout/index.ts';
 import { symbolForm } from './symbols.ts';
-import { dirOf, drawLineCells, textOf } from '@mermaid-js/shared/ascii';
+import { drawRun, row, column, stub, clear, openHead } from '@mermaid-js/shared/ascii/sequence';
+import { textOf } from '@mermaid-js/shared/ascii';
 
 /** A head drawn in one cell: v12's marker families, in text. */
 type Head = 'arrow' | 'open' | 'cross' | 'top' | 'bottom';
@@ -54,7 +55,7 @@ const headOf = (h: ArrowHead | undefined): Head | undefined => (h ? CELL[h] : un
 
 // Heads the glyph sets have no entry for: the async head (as mermaid-ascii draws it) and the
 // half heads as harpoons, barb up (`top`) or down (`bottom`); ASCII has only `<` and `>`.
-const OPEN = { left: '(', right: ')' } as const;
+
 const HARPOON = {
   top: { left: '↼', right: '⇀' },
   bottom: { left: '↽', right: '⇁' },
@@ -68,7 +69,7 @@ function headGlyph(glyphs: GlyphSet, head: Head, d: Dir): string {
     case 'cross':
       return glyphs.cross;
     case 'open':
-      return OPEN[side];
+      return openHead(d);
     case 'top':
     case 'bottom':
       return glyphs.name === 'unicode' ? HARPOON[head][side] : sideOf(glyphs.head, d);
@@ -76,35 +77,6 @@ function headGlyph(glyphs: GlyphSet, head: Head, d: Dir): string {
 }
 
 type Cell = Readonly<Point>;
-
-/** Draws a run of cells as one line; a one-cell run is a horizontal stroke. */
-function drawRun(canvas: Canvas, glyphs: GlyphSet, cells: readonly Cell[], dotted: boolean): void {
-  const last = cells.length - 1;
-  const [intoSource, intoTarget] =
-    last > 0 ? [dirOf(cells[1]!, cells[0]!), dirOf(cells[last - 1]!, cells[last]!)] : [LEFT, RIGHT];
-  drawLineCells(canvas, glyphs, cells, intoSource, intoTarget, {
-    dotted: dotted ? glyphs.dotted : undefined,
-  });
-}
-
-/** A one-armed stub merged into the line glyph at a cell: a lifeline becomes a tee. */
-function stub(canvas: Canvas, glyphs: GlyphSet, x: number, y: number, d: Dir): void {
-  if (canvas.get(x, y) === ' ') return;
-  canvas.draw(x, y, glyphFor(armOf(d, 1), glyphs)!);
-}
-
-const row = (x1: number, x2: number, y: number): Cell[] => {
-  const out: Cell[] = [];
-  const step = x2 >= x1 ? 1 : -1;
-  for (let x = x1; x !== x2 + step; x += step) out.push({ x, y });
-  return out;
-};
-
-const column = (x: number, y1: number, y2: number): Cell[] => {
-  const out: Cell[] = [];
-  for (let y = y1; y <= y2; y++) out.push({ x, y });
-  return out;
-};
 
 /** How the lines of a label sit in its box: `messageAlign` / `noteAlign`, else centred. */
 export type Align = 'left' | 'center' | 'right';
@@ -145,12 +117,6 @@ function plainRun(
     if (run === length) return x - length + 1;
   }
   return undefined;
-}
-
-/** Clears a rectangle's cells to spaces (what a filled SVG shape hides). */
-function clear(canvas: Canvas, r: CellRect): void {
-  for (let y = r.y; y < r.y + r.height; y++)
-    for (let x = r.x; x < r.x + r.width; x++) canvas.set(x, y, ' ');
 }
 
 /**
