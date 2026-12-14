@@ -484,6 +484,21 @@ describe('straightenEdgeTerminals label projection (#8292)', () => {
     expect(edge.points).toEqual(bothEnds);
   });
 
+  it('keeps the jog when moving the label makes its boundary touch a horizontal route (#8805)', () => {
+    const edge = { id: 'e1', points: pts, x: 300, y: 119.5, label: 'L', width: 40, height: 20 };
+    // After straightening, the label moves to y = 116.25 so its top edge sits at y = 106.25.
+    const obstacle = {
+      id: 'e2',
+      points: [
+        { x: 250, y: 106.25 },
+        { x: 350, y: 106.25 },
+      ],
+    };
+
+    expect(straightenEdgeTerminals([edge, obstacle])).toEqual([]);
+    expect(edge.points).toEqual(pts);
+  });
+
   it('projects a label sitting on the moved run onto the new route', () => {
     const { runs } = straightenEdgeTerminals([{ id: 'e1', points: pts, x: 300, y: 119.5 }])[0]!;
     expect(projectLabelOntoStraightenedRun({ x: 300, y: 119.5 }, runs)).toEqual({

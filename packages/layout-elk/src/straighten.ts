@@ -290,6 +290,14 @@ const addsCrowding = (
 ): boolean =>
   !!after && !!other && tooClose(after, other, gap) && !(before && tooClose(before, other, gap));
 
+const otherCoverDelta = (c: CandidateCheck, otherBox: Box | undefined): number => {
+  if (!otherBox || !c.changes.some((edit) => boundsIntersect(edit.bounds, otherBox))) return 0;
+  return (
+    Number(covers(c.candidate, c.candidateBounds, otherBox)) -
+    Number(covers(c.original, c.originalBounds, otherBox))
+  );
+};
+
 function canStraighten(
   c: CandidateCheck,
   routes: readonly P[][],
@@ -311,10 +319,7 @@ function canStraighten(
         Number(covers(route, otherBounds, c.candidateLabelBox)) -
         Number(covers(route, otherBounds, c.labelBox));
     }
-    if (otherBox)
-      netCovers +=
-        Number(covers(c.candidate, c.candidateBounds, otherBox)) -
-        Number(covers(c.original, c.originalBounds, otherBox));
+    netCovers += otherCoverDelta(c, otherBox);
   }
   return netCrossings <= 0 && netCovers <= 0;
 }
