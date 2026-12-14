@@ -127,6 +127,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'journey',
     pattern: /^\s*journey/,
     load: () => import('@mermaid-js/diagram-journey').then((m) => m.journey),
+    loadAscii: () => import('@mermaid-js/diagram-journey/ascii').then((m) => m.ascii),
   },
   {
     type: 'quadrantChart',

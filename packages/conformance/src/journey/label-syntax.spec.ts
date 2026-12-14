@@ -9,8 +9,7 @@ import { deterministicApi } from '../render-api.ts';
  * `render()` from `e2e/diagrams/journey/nightly-check/label-syntax.mmd` and its `markdownAlwaysOn`
  * twin: in the default mode markdown only in a markdown string (`"`…`"`), bare backticks as
  * written, tags and a written `\n` everywhere; with `markdownAlwaysOn`, every label is markdown.
- * The title, sections, tasks and the actors in the legend are labels. Journey has no text output
- * (`format: 'ascii'` throws), so the SVG is all there is.
+ * The title, sections, tasks and the actors in the legend are labels.
  */
 const SOURCE = fixture('journey/nightly-check/label-syntax.mmd');
 const ALWAYS = fixture('journey/nightly-check/label-syntax-compat.mmd');
