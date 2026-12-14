@@ -42,6 +42,7 @@ function participantExtraBoxes(col: MeasuredColumn): Partial<ParticipantLayout> 
     ...(col.emoji !== undefined ? { emoji: col.emoji } : {}),
     ...(col.labelWidth !== undefined ? { labelWidth: col.labelWidth } : {}),
     ...(col.glyphBand !== undefined ? { glyphBand: col.glyphBand } : {}),
+    ...(col.reservedIcon ? { reservedIcon: true } : {}),
     ...(col.stereotypeBox !== undefined ? { stereotypeBox: col.stereotypeBox } : {}),
     ...(col.badgeBox !== undefined ? { badgeBox: col.badgeBox } : {}),
   };
@@ -330,6 +331,7 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
   );
   return {
     units,
+    ...(compatibility ? { coreCompatibility: true } : {}),
     participants,
     groups,
     messages: rows.messages.map(restoreSource),

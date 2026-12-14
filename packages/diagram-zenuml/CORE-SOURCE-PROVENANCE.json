@@ -51,6 +51,12 @@
     "src/components/DiagramFrame/SeqDiagram/WidthOfContext.ts": "be9710fc65a73757c820bfccdfb01e7dda73405b2c7ade1da99ddba5b0cb89c6",
     "src/assets/Robustness_Diagram_Boundary.svg": "3d1d87f8405bf0d900e403db22c4e758b1afab101e0913f85b2dfa503b41bbde",
     "src/assets/Robustness_Diagram_Control.svg": "041d545ea67e9e984c81f17c49056d9077e438068be5753df08f1d43dc6a2575",
-    "src/assets/Robustness_Diagram_Entity.svg": "6af5f820111ac44638876061c5196c3a948110635a8aef4b093a8971db111482"
+    "src/assets/Robustness_Diagram_Entity.svg": "6af5f820111ac44638876061c5196c3a948110635a8aef4b093a8971db111482",
+    "src/components/DiagramFrame/Tutorial/IconKeys.ts": "6ba95e3d7179d05bc10477fde5b9b304414207a61ec8c478672914c87d5189b6",
+    "src/parser/OrderedParticipants.ts": "95b510d7f675408fbfcaf7e2531a376387e3f62c4aa9648129d1ff958238f40d",
+    "src/positioning/LocalParticipants.ts": "394d6453611594e468f2af2b8c861013ef9fbc282cdd68f2e9c659d670ac842d",
+    "src/utils/StringUtil.ts": "c1143f4a04b9552096ddf00da44cc3633c1986d5f765e20264a77634b19b9da4",
+    "src/utils/Color.ts": "95d8d65934fc78df562645916a89c53c4f69493b8c73ad7bf806a3a162103814",
+    "src/svg/components/comment.ts": "e4aee465028f2bed030db7ea095834f7e2ae7c2dcfe0fa8f94bdbad8b8382d07"
   }
 }

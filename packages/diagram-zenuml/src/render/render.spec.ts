@@ -108,6 +108,26 @@ describe('renderZenuml', () => {
     expect(res.svg).toMatch(/y="171"[^>]+class="fragment-condition">ready<\/text>/);
   });
 
+  it('uses Core SVG by default and keeps the Mermaid-specific layout behind an explicit setting', async () => {
+    const source = 'zenuml\nA->B: go\nA as "Gateway"\nref(A, B) ""';
+    const core = await renderZenumlForTest(source);
+    const legacy = await renderZenumlForTest(source, {
+      config: { zenuml: { coreCompatibility: false } },
+    });
+    expect(core.svg).toContain('zenuml-fragment-ref');
+    expect(legacy.svg).toContain('zenuml-ref-frame');
+    expect(core.model).toEqual(legacy.model);
+  });
+
+  it('preserves a typed starter and reserves external icon geometry without artwork', async () => {
+    const source = 'zenuml\n@Actor Client\n@EC2 <<svc>> Backend\n@Starter(Client)\nBackend.run()';
+    const output = await renderZenumlForTest(source);
+    expect(output.svg).toContain('zenuml-kind-actor');
+    expect(output.svg).not.toContain('>@EC2<');
+    const diagram = output.layout;
+    expect(diagram.participants[1]).toMatchObject({ id: 'Backend', reservedIcon: true });
+  });
+
   it('draws exactly one box for the implicit starter', async () => {
     const res = await renderZenumlForTest('zenuml\nA.m()');
     const boxes = res.svg.match(/class="zenuml-actor-box"/g);
@@ -149,7 +169,7 @@ describe('renderZenuml', () => {
     expect(res.svg).toContain('Payment Flow');
     expect(res.svg).toContain('zenuml-group');
     expect(res.svg).toContain('zenuml-fragment-alt');
-    expect(res.svg).toContain('zenuml-ref');
+    expect(res.svg).toContain('zenuml-fragment-ref');
     expect(res.svg).toContain('zenuml-divider');
     expect(res.svg).toContain('zenuml-comment');
     expect(res.svg).toContain('zenuml-activation');

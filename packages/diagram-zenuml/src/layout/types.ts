@@ -37,6 +37,7 @@ export interface ParticipantLayout {
   readonly createdY?: number;
   /** Theme glyph band height (`zenumlGlyphBand`) when active for figure/database symbols. */
   readonly glyphBand?: number;
+  readonly reservedIcon?: true;
   readonly labelBox: MeasuredLabel;
   readonly emoji?: string;
   readonly labelWidth?: number;
@@ -184,6 +185,7 @@ export interface TitleLayout {
 /** Complete laid-out ZenUML diagram consumed by the SVG and ASCII renderers. */
 export interface ZenumlLayout {
   readonly units: 'px' | 'cell';
+  readonly coreCompatibility?: true;
   readonly participants: readonly ParticipantLayout[];
   readonly groups: readonly GroupLayout[];
   readonly messages: readonly MessageLayout[];

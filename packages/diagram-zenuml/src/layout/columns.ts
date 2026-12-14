@@ -3,6 +3,7 @@
  * Measures participant labels, stereotypes, badges, group labels, and message labels upfront
  * so adjacent columns expand cleanly to avoid overlapping labels (especially in `cell` mode).
  */
+import { reservesCoreIconSlot } from './core-icon-slots.ts';
 import { coreParticipantSlot, coreParticipantWidth } from './core-participant.ts';
 import { fromPx, type UnitProfile } from '@mermaid-js/core/layout';
 import type { FontKey, MeasuredLabel } from '@mermaid-js/core/text';
@@ -57,6 +58,7 @@ export interface MeasuredColumn {
   readonly stereotypeBox?: MeasuredLabel;
   readonly badgeBox?: MeasuredLabel;
   readonly glyphBand?: number;
+  readonly reservedIcon?: true;
   width: number;
   readonly slotWidth?: number;
   height: number;
@@ -82,7 +84,8 @@ export interface ColumnLayoutResult {
   readonly groupHeaderHeight: number;
 }
 
-function badgeTextOf(p: ZenumlParticipant): string | undefined {
+function badgeTextOf(p: ZenumlParticipant, reservedIcon = false): string | undefined {
+  if (reservedIcon) return undefined;
   if (p.kind === 'cloud') return `@${p.annotator ?? 'Cloud'}`;
   if (p.annotator !== undefined && p.kind === 'participant') return `@${p.annotator}`;
   return undefined;
@@ -134,8 +137,8 @@ function optionalBox(
   return text ? measureText(text, font, ctx) : undefined;
 }
 
-function separateEmojiRow(p: ZenumlParticipant, m: ZenumlMetrics): boolean {
-  if (m.cells || p.stereotype || badgeTextOf(p)) return false;
+function separateEmojiRow(p: ZenumlParticipant, m: ZenumlMetrics, reservedIcon: boolean): boolean {
+  if (m.cells || p.stereotype || badgeTextOf(p, reservedIcon)) return false;
   if (p.kind === 'participant' || p.kind === 'starter') return true;
   return GLYPH_KINDS.has(p.kind) && (m.glyphBand || m.glyphClassicHeight) === 24;
 }
@@ -152,14 +155,15 @@ function measureParticipantLabels(
   p: ZenumlParticipant,
   fonts: ZenumlFonts,
   m: ZenumlMetrics,
-  ctx: ZenumlLayoutContext
+  ctx: ZenumlLayoutContext,
+  reservedIcon: boolean
 ): MeasuredParticipantLabels {
-  const separateEmoji = separateEmojiRow(p, m);
+  const separateEmoji = separateEmojiRow(p, m, reservedIcon);
   const text =
     separateEmoji || p.emoji === undefined ? p.label : `${emojiGlyph(p.emoji)} ${p.label}`;
   const labelBox = measureText(text, fonts.bold, ctx, Infinity, 'node', false);
   const stereotypeBox = optionalBox(stereotypeTextOf(p, m.cells), fonts.small, ctx);
-  const badgeBox = optionalBox(badgeTextOf(p), fonts.small, ctx);
+  const badgeBox = optionalBox(badgeTextOf(p, reservedIcon), fonts.small, ctx);
   const boxes = [labelBox, stereotypeBox, badgeBox].filter(
     (b): b is MeasuredLabel => b !== undefined
   );
@@ -208,17 +212,31 @@ function participantHeight(
   };
 }
 
+function visualParticipant(p: ZenumlParticipant, cells: boolean): ZenumlParticipant {
+  // Selecting an already typed participant as starter does not remove its icon.
+  if (cells || p.kind !== 'starter' || p.annotator === undefined) return p;
+  const type = p.annotator.toLowerCase();
+  const kind = [...GLYPH_KINDS].find((key) => key === type);
+  return kind === undefined ? p : { ...p, kind };
+}
+
 function measureParticipant(
-  p: ZenumlParticipant,
+  source: ZenumlParticipant,
   fonts: ZenumlFonts,
   m: ZenumlMetrics,
   units: UnitProfile,
   ctx: ZenumlLayoutContext
 ): MeasuredColumn {
-  const labels = measureParticipantLabels(p, fonts, m, ctx);
+  const p = visualParticipant(source, m.cells);
+  const reservedIcon =
+    !m.cells && ctx.config.zenuml?.coreCompatibility === true && reservesCoreIconSlot(p.annotator);
+  const labels = measureParticipantLabels(p, fonts, m, ctx, reservedIcon);
   const iconWidth =
-    !m.cells && GLYPH_KINDS.has(p.kind) ? (m.glyphBand || m.glyphClassicHeight) + 4 : 0;
-  const emoji = separateEmojiRow(p, m) && p.emoji !== undefined ? emojiGlyph(p.emoji) : undefined;
+    !m.cells && (GLYPH_KINDS.has(p.kind) || reservedIcon)
+      ? (m.glyphBand || m.glyphClassicHeight) + 4
+      : 0;
+  const emoji =
+    separateEmojiRow(p, m, reservedIcon) && p.emoji !== undefined ? emojiGlyph(p.emoji) : undefined;
   const labelWidth = coreTextWidth(resolveEmoji(p.label), fonts.bold, ctx, 'svg');
   // The classic 24px icon uses a separate slot width in Core, even when the visible box
   // already has the correct width. Retain the native sizing for custom bands and badges.
@@ -247,6 +265,7 @@ function measureParticipant(
     labelBox: labels.labelBox,
     ...(!m.cells ? { labelWidth } : {}),
     ...(emoji ? { emoji } : {}),
+    ...(reservedIcon ? { reservedIcon: true } : {}),
     ...(labels.stereotypeBox ? { stereotypeBox: labels.stereotypeBox } : {}),
     ...(labels.badgeBox ? { badgeBox: labels.badgeBox } : {}),
     ...(glyphBand !== undefined ? { glyphBand } : {}),

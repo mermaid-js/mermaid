@@ -8,5 +8,5 @@ export const zenumlConfigDefaults: ZenUMLDiagramConfig = {
   "mirrorActors": false,
   "actorMargin": 20,
   "showSequenceNumbers": true,
-  "coreCompatibility": false
+  "coreCompatibility": true
 };

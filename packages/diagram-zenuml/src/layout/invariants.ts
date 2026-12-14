@@ -6,6 +6,7 @@
  * and valid positive bounds.
  */
 import { EPS, nonFinite, rectsOverlap, within } from '@mermaid-js/shared/testing/layout-invariants';
+import { projectCoreCompatibility } from './core-compatibility.ts';
 import { IMPLICIT_STARTER } from '../model.ts';
 import type { ZenumlModel, ZenumlStatement } from '../model.ts';
 import type {
@@ -253,7 +254,10 @@ export function zenumlLayoutViolations(
     layout.messages.filter((msg) => keywordReturnIds.has(msg.ast)).map((msg) => [msg.ast, msg])
   );
 
-  checkParticipants(model, layout, out);
+  const expectedParticipants = layout.coreCompatibility
+    ? projectCoreCompatibility(model, { maxEdges: Infinity, maxNodes: Infinity }).model
+    : model;
+  checkParticipants(expectedParticipants, layout, out);
   checkMessages(layout, parts, out);
   checkActivations(layout, parts, out);
   checkFragments(model, layout, rectsOf, keywordReturns, out);

@@ -378,7 +378,7 @@ function drawPlainParticipantLabel(
   const { w, p, y, paint } = s;
   const baseline = y + p.height / 2 - 0.25;
   const width = p.labelWidth ?? p.labelBox.width;
-  const hasIcon = GLYPH_KINDS.has(p.kind);
+  const hasIcon = GLYPH_KINDS.has(p.kind) || p.reservedIcon === true;
   const groupX = p.centerX - ((hasIcon ? 44 : 8) + (p.emoji === undefined ? 0 : 20) + width) / 2;
   const emojiX = p.emoji === undefined ? undefined : groupX + (hasIcon ? 32 : 0);
   let labelX = hasIcon ? groupX + 36 : p.centerX;

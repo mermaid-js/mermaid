@@ -198,7 +198,8 @@ describe('layoutZenuml', () => {
     expect(layout.dividers).toHaveLength(1);
     expect(layout.dividers[0]!.label).toBe('Summary');
     expect(layout.refs).toHaveLength(1);
-    expect(layout.refs[0]!.label).toBe('Receipt generation');
+    expect(layout.refs[0]!.label).toBe('BookLibService');
+    expect(layout.messages.some((message) => message.label === 'Receipt generation')).toBe(true);
     expect(layout.fragments.length).toBeGreaterThanOrEqual(2);
 
     const cell = await runLayout(FULL_DEMO, {
@@ -284,7 +285,9 @@ B
 A.run() {
   ref(A, B) "${tail}"
 }`;
-    const { layout: native } = await runLayout(src);
+    const { layout: native } = await runLayout(src, {
+      config: { zenuml: { coreCompatibility: false } },
+    });
     const { layout: compat } = await runLayout(src, {
       config: { zenuml: { coreCompatibility: true } },
     });
@@ -321,7 +324,9 @@ A.run() {
 
   it('recovers a shortcode-prefixed constructor as a self call only in Core mode', async () => {
     const source = 'zenuml\nA.run() {\n  worker = new [rocket] Worker()\n}';
-    const { layout: normal } = await runLayout(source);
+    const { layout: normal } = await runLayout(source, {
+      config: { zenuml: { coreCompatibility: false } },
+    });
     const { layout } = await runLayout(source, { config: { zenuml: { coreCompatibility: true } } });
     expect(normal.participants.some(({ id }) => id === 'worker:Worker')).toBe(true);
     expect(layout.participants.some(({ id }) => id === 'worker:Worker')).toBe(false);
@@ -381,7 +386,9 @@ A->B: hi`,
     'preserves the Core recovery rows before the argument %s',
     async (argument) => {
       const source = `zenuml\nA.run(items[0], ${argument})`;
-      const { layout: normal } = await runLayout(source);
+      const { layout: normal } = await runLayout(source, {
+        config: { zenuml: { coreCompatibility: false } },
+      });
       const { layout } = await runLayout(source, {
         config: { zenuml: { coreCompatibility: true } },
       });
@@ -507,10 +514,13 @@ it('places one inset separator between adjacent parallel messages', async () => 
 });
 
 it('draws the Core ref as a numbered frame while keeping the explicit native title form', async () => {
-  const { layout } = await runLayout(`zenuml
+  const { layout } = await runLayout(
+    `zenuml
     API DB
     ref(Payment,API,DB)
-    ref(API, DB) ""`);
+    ref(API, DB) ""`,
+    { config: { zenuml: { coreCompatibility: false } } }
+  );
   const [core, extension] = layout.refs;
   expect(core?.coreFragment).toMatchObject({
     fragment: 'ref',

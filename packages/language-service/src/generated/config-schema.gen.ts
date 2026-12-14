@@ -8077,11 +8077,11 @@ export const configSchema: ConfigSchema = {
         "coreCompatibility": {
           "description": "Render documented Mermaid-only syntax using ZenUML Core's interpretation. This affects the SVG layout and preserves Mermaid's parser and source ranges.",
           "type": "boolean",
-          "default": false,
+          "default": true,
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "A quoted ref tail and a late alias render as separate calls. A bare constructor with a leading emoji shortcode renders as a self call. This option also recovers simple numeric indexing in call arguments and treats a leading assignment type as a participant. The default draws these forms according to Mermaid's ZenUML syntax."
+            "reason": "A quoted ref tail and a late alias render as separate calls. A bare constructor with a leading emoji shortcode renders as a self call. This option also recovers simple numeric indexing in call arguments and treats a leading assignment type as a participant. Set this to false to draw these forms with the Mermaid-specific layout."
           }
         },
         "markdownAlwaysOn": {
