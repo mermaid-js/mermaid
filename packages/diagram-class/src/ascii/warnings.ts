@@ -2,8 +2,32 @@ import type { TextRenderContext } from '@mermaid-js/core';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import type { ClassModel, ClassNode } from '../parser/model.ts';
 import type { ClassSimpleStmt } from '../parser/ast.ts';
-import { droppedFeatures } from '@mermaid-js/shared/ascii';
+import { droppedFeatures, type DroppedFeatures } from '@mermaid-js/shared/ascii';
 import { partiallyStyled } from '@mermaid-js/shared/ascii/styles';
+
+function nodeDrops(
+  node: ClassNode,
+  dropped: DroppedFeatures<'link' | 'emphasis' | 'style' | 'accessibility'>,
+  styled: boolean
+): void {
+  if (node.link || node.tooltip || node.haveCallback) dropped.add('link', node.ast);
+  for (const member of [...node.attributes, ...node.methods])
+    if (member.classifier === '$' || (!styled && member.classifier === '*'))
+      dropped.add('emphasis', member.ast);
+}
+
+function addPartialStatements(
+  ctx: TextRenderContext,
+  partial: ReadonlySet<string>,
+  dropped: DroppedFeatures<'link' | 'emphasis' | 'style' | 'accessibility'>
+): void {
+  if (!partial.size) return;
+  for (const statement of ctx.ast?.children ?? []) {
+    if (!['Style', 'ClassDef', 'CssClass'].includes(statement.type)) continue;
+    if ((statement as ClassSimpleStmt).refs.some((ref) => partial.has(ref)))
+      dropped.add('style', statement.id);
+  }
+}
 
 export function reportDrops(
   model: ClassModel,
@@ -34,17 +58,8 @@ export function reportDrops(
       partial.add(node.id);
       for (const name of node.classes) partial.add(name);
     }
-    if (node.link || node.tooltip || node.haveCallback) dropped.add('link', node.ast);
-    for (const member of [...node.attributes, ...node.methods])
-      if (member.classifier === '$' || (!styleOf && member.classifier === '*'))
-        dropped.add('emphasis', member.ast);
+    nodeDrops(node, dropped, Boolean(styleOf));
   }
-  if (styleOf && partial.size) {
-    for (const statement of ctx.ast?.children ?? []) {
-      if (!['Style', 'ClassDef', 'CssClass'].includes(statement.type)) continue;
-      if ((statement as ClassSimpleStmt).refs.some((ref) => partial.has(ref)))
-        dropped.add('style', statement.id);
-    }
-  }
+  if (styleOf) addPartialStatements(ctx, partial, dropped);
   for (const warning of dropped.warnings(ctx.ast)) ctx.warn(warning);
 }

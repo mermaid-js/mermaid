@@ -24,7 +24,7 @@ Agents: the `release-beta` skill (`.claude/skills/release-beta/SKILL.md`) walks 
 | `@mermaid-js/diagram-eventmodeling` | The event modeling plugin (SVG and text; `eventmodeling`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-flowchart` | The flowchart plugin (SVG, and text output from `/ascii`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-gantt` | The gantt chart plugin (SVG and text; `gantt`). | with `mermaid/slim` |
-| `@mermaid-js/diagram-gitgraph` | The git graph plugin (SVG; `gitGraph`, `LR`, `TB` and `BT`). | with `mermaid/slim` |
+| `@mermaid-js/diagram-gitgraph` | The git graph plugin (SVG and text; `gitGraph`, `LR`, `TB` and `BT`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-info` | The info diagram plugin (SVG and text; `info`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-ishikawa` | The Ishikawa (fishbone) diagram plugin (SVG and text; `ishikawa`, `ishikawa-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-json` | The JSON diagram plugin (SVG; `json`, `json-beta`, `yaml`, `yaml-beta`). | with `mermaid/slim` |
@@ -38,7 +38,7 @@ Agents: the `release-beta` skill (`.claude/skills/release-beta/SKILL.md`) walks 
 | `@mermaid-js/diagram-requirement` | The requirement diagram plugin (SVG; `requirement`, `requirementDiagram`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-sankey` | The sankey diagram plugin (SVG, and text output from `/ascii`; `sankey`, `sankey-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-state` | The state diagram plugin (SVG; `stateDiagram` and `stateDiagram-v2`). | with `mermaid/slim` |
-| `@mermaid-js/diagram-timeline` | The timeline plugin (SVG; `timeline`, `LR` and `TD`). | with `mermaid/slim` |
+| `@mermaid-js/diagram-timeline` | The timeline plugin (SVG and text; `timeline`, `LR` and `TD`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-treemap` | The treemap plugin (SVG; `treemap`, `treemap-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-treeview` | The tree view plugin (SVG, and text output from `/ascii`; `treeView-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-usecase` | The usecase diagram plugin (SVG; `usecase-beta`). | with `mermaid/slim` |

@@ -24,8 +24,8 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `sequence` | `@mermaid-js/diagram-sequence` | yes | yes |
 | `swimlane` | `@mermaid-js/diagram-flowchart` | yes | yes |
 | `flowchart-v2` | `@mermaid-js/diagram-flowchart` | yes | yes |
-| `timeline` | `@mermaid-js/diagram-timeline` | yes | no |
-| `gitGraph` | `@mermaid-js/diagram-gitgraph` | yes | no |
+| `timeline` | `@mermaid-js/diagram-timeline` | yes | yes |
+| `gitGraph` | `@mermaid-js/diagram-gitgraph` | yes | yes |
 | `stateDiagram` | `@mermaid-js/diagram-state` | yes | no |
 | `journey` | `@mermaid-js/diagram-journey` | yes | no |
 | `quadrantChart` | `@mermaid-js/diagram-quadrant` | yes | yes |
