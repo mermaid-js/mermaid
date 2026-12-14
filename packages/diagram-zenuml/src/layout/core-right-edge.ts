@@ -21,7 +21,9 @@ function fragmentMinimumWidth(
   fonts: ZenumlFonts,
   ctx: ZenumlLayoutContext
 ): number {
-  const title = f.tabLabel.charAt(0).toUpperCase() + f.tabLabel.slice(1);
+  const title = f.customTitle
+    ? f.tabLabel
+    : f.tabLabel.charAt(0).toUpperCase() + f.tabLabel.slice(1);
   const titleWidth = coreTextWidth(title, fonts.bold, ctx, 'small-caps');
   const numberWidth = f.number ? coreTextWidth(f.number, fonts.small, ctx, 'svg') + 15 : 0;
   let width = Math.ceil(32 + titleWidth * 1.1 + numberWidth);

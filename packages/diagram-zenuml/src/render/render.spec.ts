@@ -57,10 +57,11 @@ describe('renderZenuml', () => {
     const res = await renderZenumlForTest('zenuml\nA->B: ok');
     expect(res.svg).toContain('viewBox="0 0 222 179"');
     expect(res.svg).toContain('class="zenuml-frame-header" x1="1" x2="221" y1="33.5" y2="33.5"');
+    expect(res.svg).toContain('class="zenuml-content" transform="translate(11,0)"');
     expect(res.svg).toMatch(
-      /class="zenuml-actor-box"[^>]*x="0.5" y="62.5" width="79" height="39" rx="3.5"/
+      /class="zenuml-actor-box"[^>]*x="10.5" y="62.5" width="79" height="39" rx="3.5"/
     );
-    expect(res.svg).toMatch(/class="zenuml-lifeline"[^>]*x1="40.5" y1="102"[^>]*stroke-width="1"/);
+    expect(res.svg).toMatch(/class="zenuml-lifeline"[^>]*x1="50.5" y1="102"[^>]*stroke-width="1"/);
   });
 
   it('uses the Core shaft, head viewport, and text anchors for both message directions', async () => {
@@ -72,12 +73,21 @@ describe('renderZenuml', () => {
     expect(res.svg).toMatch(/class="zenuml-message-line"[^>]*shape-rendering="crispEdges"/);
     expect(res.svg).toMatch(/<svg [^>]*viewBox="0 0 7 9"[^>]*overflow="visible"/);
     expect(res.svg).toContain('transform="scale(-1,1) translate(-7,0)"');
-    expect(res.svg).toMatch(/class="zenuml-message-label"[^>]*x="87" y="119"/);
-    expect(res.svg).toMatch(/class="zenuml-seq-num"[^>]*x="33"[^>]*text-anchor="end"/);
+    expect(res.svg).toMatch(/class="zenuml-message-label"[^>]*x="97" y="119"/);
+    expect(res.svg).toMatch(/class="zenuml-seq-num"[^>]*x="43"[^>]*text-anchor="end"/);
     expect(res.svg).toMatch(
       /class="zenuml-actor-label"[^>]*y="81.75"[^>]*dominant-baseline="central"/
     );
     assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
+  });
+
+  it('draws type icons, emoji, and plain names in separate SVG elements', async () => {
+    const res = await renderZenumlForTest(
+      'zenuml\n@Database [fire] Store\n@Actor [eyes] Reviewer\nReviewer->Store: read'
+    );
+    expect(res.svg.match(/class="zenuml-participant-emoji"/g)).toHaveLength(2);
+    expect(res.svg).toMatch(/class="zenuml-participant-emoji"[^>]+>🔥<\/text>/u);
+    expect(res.svg).toMatch(/class="zenuml-actor-label"[^>]+>Store<\/text>/);
   });
 
   it('draws exactly one box for the implicit starter', async () => {
@@ -227,7 +237,7 @@ it('paints a Core group color directly and keeps its database alias', async () =
   const res = await renderZenumlForTest(
     'zenuml\ngroup Backend #F5F5F5 {\n @Database D as "Orders DB"\n A\n}\nA->D: <request>'
   );
-  const outline = res.svg.match(/<rect[^>]*class="zenuml-group-rect group-outline"[^>]*\/>/)?.[0];
+  const outline = /<rect[^>]*class="zenuml-group-rect group-outline"[^>]*\/>/.exec(res.svg)?.[0];
   expect(outline).toContain('fill="#F5F5F5"');
   expect(outline).not.toContain('fill-opacity');
   expect(res.svg).toContain('Orders DB');
@@ -237,8 +247,8 @@ it('paints a Core group color directly and keeps its database alias', async () =
 
 it('draws a Core self return with the return icon and no call arrow', async () => {
   const res = await renderZenumlForTest('zenuml\nA.run() {\n selfCall() { return result }\n}');
-  const fragment = res.svg.match(
-    /class="zenuml-message zenuml-message-return"[\s\S]*?return-label/
+  const fragment = /class="zenuml-message zenuml-message-return"[\s\S]*?return-label/.exec(
+    res.svg
   )?.[0];
   expect(fragment).toContain('return-icon');
   expect(fragment).not.toContain('zenuml-message-line');

@@ -242,10 +242,7 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
     !m.cells && first && last
       ? measureCoreRightEdge(
           measuredRows,
-          Math.max(
-            100 - ((first.slotWidth ?? first.width) - first.width) / 2,
-            last.centerX + (last.slotWidth ?? last.width) / 2
-          ),
+          Math.max(100, last.centerX + (last.slotWidth ?? last.width) / 2),
           measuredRows.coreBorders?.right ?? 0,
           fonts,
           ctx
@@ -380,24 +377,22 @@ function coreFrameBounds(
   fallback: Rect,
   coreRight: number | undefined
 ): Rect {
-  const first = cols.columns[0]!;
   const last = cols.columns.at(-1)!;
-  const shift = ((first.slotWidth ?? first.width) - first.width) / 2;
   const borders = rows.coreBorders ?? { left: 0, right: 0 };
-  let left = 11 + borders.left + shift;
+  let left = 11 + borders.left;
   let numberLeft = 0;
   for (const msg of rows.messages) {
     if (msg.sequenceBadge) numberLeft = Math.min(numberLeft, msg.sequenceBadge.rect.x);
   }
   left += Math.max(0, 10 - left - numberLeft);
-  let width = (coreRight ?? last.centerX + (last.slotWidth ?? last.width) / 2) + shift;
+  let width = coreRight ?? last.centerX + (last.slotWidth ?? last.width) / 2;
   for (const ref of rows.refs) {
-    width = Math.max(width, ref.rect.x + ref.rect.width + shift - borders.right);
+    width = Math.max(width, ref.rect.x + ref.rect.width - borders.right);
   }
   return {
     ...fallback,
     x: -left,
-    width: width + left - shift + 11 + borders.right,
+    width: width + left + 11 + borders.right,
     height: height + 47,
   };
 }

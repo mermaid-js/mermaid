@@ -106,15 +106,30 @@ export function coreTextWidth(
   );
 }
 
-/** Formats a synchronous call label as `method(args)`, or `method` when written without parentheses. */
-export function formatSyncLabel(stmt: ZenumlSyncMessage): string {
-  return stmt.args === undefined ? stmt.method : `${stmt.method}(${stmt.args})`;
+// From ZenUML Core src/utils/StringUtil.ts, formatText. Keep the original
+// spelling in the AST and use formatted signatures for pixel layout only.
+function formatCoreText(text: string): string {
+  return text
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([,;.])\s*/g, '$1')
+    .replace(/\s*(\()\s*|\s*(\))/g, '$1$2')
+    .trimEnd();
 }
 
-/** Formats a creation call label as `new Type(args)`; an assigned creation's target is `name:Type`. */
+/** Formats a synchronous call label as `method(args)`, or `method`. */
+export function formatSyncLabel(stmt: ZenumlSyncMessage, cells = true): string {
+  if (stmt.args === undefined) return stmt.method;
+  const label = `${stmt.method}(${stmt.args})`;
+  return cells ? label : formatCoreText(label);
+}
+
+/** Formats a creation label with the display parameters used by the target renderer. */
 export function formatCreateLabel(stmt: ZenumlCreateMessage, cells = true): string {
   const args = stmt.args ?? '';
-  if (!cells) return `«${args || 'create'}»`;
+  if (!cells) {
+    const label = formatCoreText(`(${args})`).slice(1, -1);
+    return `«${label || 'create'}»`;
+  }
   const type = stmt.assignee === undefined ? stmt.to : stmt.to.slice(stmt.assignee.length + 1);
   return `new ${type}(${args})`;
 }

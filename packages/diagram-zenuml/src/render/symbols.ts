@@ -460,7 +460,11 @@ export function drawParticipantSymbol(
     w.open('g', {
       class: 'zenuml-participant-icon',
       transform: translate(
-        band === 24 ? p.centerX - (44 + (p.labelWidth ?? p.labelBox.width)) / 2 + 4 : p.x + 4,
+        band === 24
+          ? p.centerX -
+              (44 + (p.emoji === undefined ? 0 : 20) + (p.labelWidth ?? p.labelBox.width)) / 2 +
+              4
+          : p.x + 4,
         scene.y + (p.height - band) / 2 + (p.kind === 'boundary' && band === 24 ? 2.75 : 0),
         'full'
       ),

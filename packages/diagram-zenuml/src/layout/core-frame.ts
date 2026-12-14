@@ -60,10 +60,10 @@ function collectFrame(
             children,
             origin
           );
-    const originIndex =
-      stmt.kind === 'fragment' && own.left === Infinity ? index.get(origin) : undefined;
-    const frameLeft = originIndex ?? own.left;
-    const frameRight = originIndex ?? own.right;
+    // The explicit Mermaid ref syntax has a separate native span policy.
+    const originIndex = stmt.kind === 'ref' && stmt.explicitLabel ? undefined : index.get(origin);
+    const frameLeft = Math.min(originIndex ?? Infinity, own.left);
+    const frameRight = Math.max(originIndex ?? -Infinity, own.right);
     frames.push({ ast: stmt.ast, left: frameLeft, right: frameRight, children });
     left = Math.min(left, frameLeft);
     right = Math.max(right, frameRight);
@@ -96,20 +96,28 @@ export function measureCoreFrames(
     const frame = pending.pop()!;
     const l = cols.columns[frame.left];
     const r = cols.columns[frame.right];
+    const borderLeft = longestPath(frame, 'left') * FRAGMENT_PADDING;
+    const borderRight = longestPath(frame, 'right') * FRAGMENT_PADDING;
     if (l && r) {
       const spanLeft = l.centerX - (l.slotWidth ?? l.width) / 2;
       const spanRight = r.centerX + (r.slotWidth ?? r.width) / 2;
-      const borderLeft = longestPath(frame, 'left') * FRAGMENT_PADDING;
-      const borderRight = longestPath(frame, 'right') * FRAGMENT_PADDING;
       frames.set(frame.ast, {
         x1: spanLeft - borderLeft,
         contentInsetLeft: borderLeft + (l.slotWidth ?? l.width) / 2,
         x2: Math.max(spanRight, spanLeft + 100) + borderRight,
       });
-      if (roots.includes(frame)) {
-        left = Math.max(left, borderLeft);
-        right = Math.max(right, borderRight);
-      }
+    } else {
+      const last = cols.columns.at(-1);
+      const width = last ? last.centerX + (last.slotWidth ?? last.width) / 2 : 0;
+      frames.set(frame.ast, {
+        x1: -borderLeft,
+        x2: Math.max(200, width) - borderLeft,
+        contentInsetLeft: borderLeft,
+      });
+    }
+    if (roots.includes(frame)) {
+      left = Math.max(left, borderLeft);
+      right = Math.max(right, borderRight);
     }
     pending.push(...frame.children);
   }

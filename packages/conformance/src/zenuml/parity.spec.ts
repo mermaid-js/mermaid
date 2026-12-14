@@ -67,8 +67,8 @@ function events(layout: ZenumlLayout): string[] {
     else rows.push([m.y, `${m.kind === 'async' ? 'async' : 'call'} ${from}->${to} ${m.label}`]);
   }
   for (const f of layout.fragments) {
-    const guard = f.guardLabel?.replace(/^\[(.*)\]$/s, '$1');
-    rows.push([f.rect.y, `fragment ${f.fragment}${guard ? ` ${guard}` : ''}`]);
+    const title = f.customTitle ? f.tabLabel : f.guardLabel?.replace(/^\[(.*)\]$/s, '$1');
+    rows.push([f.rect.y, `fragment ${f.fragment}${title ? ` ${title}` : ''}`]);
   }
   for (const r of layout.refs) rows.push([r.rect.y, `ref ${r.label}`]);
   for (const d of layout.dividers) rows.push([d.y, `divider ${d.label}`]);

@@ -137,6 +137,7 @@ export interface FragmentLayout {
   readonly headerY?: number;
   readonly tabRect: Rect;
   readonly tabLabel: string;
+  readonly customTitle?: true;
   readonly tabBox: MeasuredLabel;
   readonly guardLabel?: string;
   readonly guardKeywordWidth?: number;

@@ -80,7 +80,7 @@ export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: Zenum
     },
     'full'
   );
-  w.text(f.tabLabel.charAt(0).toUpperCase() + f.tabLabel.slice(1));
+  w.text(f.customTitle ? f.tabLabel : f.tabLabel.charAt(0).toUpperCase() + f.tabLabel.slice(1));
   w.close();
 }
 

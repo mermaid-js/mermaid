@@ -134,6 +134,12 @@ function optionalBox(
   return text ? measureText(text, font, ctx) : undefined;
 }
 
+function separateEmojiRow(p: ZenumlParticipant, m: ZenumlMetrics): boolean {
+  if (m.cells || p.stereotype || badgeTextOf(p)) return false;
+  if (p.kind === 'participant' || p.kind === 'starter') return true;
+  return GLYPH_KINDS.has(p.kind) && (m.glyphBand || m.glyphClassicHeight) === 24;
+}
+
 interface MeasuredParticipantLabels {
   readonly labelBox: MeasuredLabel;
   readonly stereotypeBox?: MeasuredLabel;
@@ -148,7 +154,7 @@ function measureParticipantLabels(
   m: ZenumlMetrics,
   ctx: ZenumlLayoutContext
 ): MeasuredParticipantLabels {
-  const separateEmoji = !m.cells && p.kind === 'participant' && !p.stereotype && !p.annotator;
+  const separateEmoji = separateEmojiRow(p, m);
   const text =
     separateEmoji || p.emoji === undefined ? p.label : `${emojiGlyph(p.emoji)} ${p.label}`;
   const labelBox = measureText(text, fonts.bold, ctx, Infinity, 'node', false);
@@ -212,10 +218,7 @@ function measureParticipant(
   const labels = measureParticipantLabels(p, fonts, m, ctx);
   const iconWidth =
     !m.cells && GLYPH_KINDS.has(p.kind) ? (m.glyphBand || m.glyphClassicHeight) + 4 : 0;
-  const emoji =
-    !m.cells && p.kind === 'participant' && !p.stereotype && !p.annotator && p.emoji !== undefined
-      ? emojiGlyph(p.emoji)
-      : undefined;
+  const emoji = separateEmojiRow(p, m) && p.emoji !== undefined ? emojiGlyph(p.emoji) : undefined;
   const labelWidth = coreTextWidth(resolveEmoji(p.label), fonts.bold, ctx, 'svg');
   // The classic 24px icon uses a separate slot width in Core, even when the visible box
   // already has the correct width. Retain the native sizing for custom bands and badges.
@@ -311,7 +314,7 @@ function collectStatementDemands(
   out: SpanDemand[]
 ): void {
   if (stmt.kind === 'sync') {
-    pushCallDemands(stmt, formatSyncLabel(stmt), fonts, ctx, out);
+    pushCallDemands(stmt, formatSyncLabel(stmt, ctx.units.id === 'cell'), fonts, ctx, out);
     return;
   }
   if (stmt.kind === 'create') {
@@ -433,7 +436,9 @@ function placeSpanPositions(
     });
   }
   const positions = solveSpanPositions(columns.length, constraints);
-  const origin = (columns[0]?.width ?? 0) / 2;
+  // Core starts at the slot's left edge, independently of the visible box width.
+  // Keeping that origin also avoids a fractional frame transform on SVG text.
+  const origin = (slots[0] ?? 0) / 2;
   for (const [i, column] of columns.entries()) {
     column.centerX = origin + positions[i]!;
     column.x = column.centerX - column.width / 2;

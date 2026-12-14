@@ -333,6 +333,36 @@ A.run() {
     });
   });
 
+  it('keeps fractional actor text at its Core slot coordinate before the frame transform', async () => {
+    const label = 'Long Participant';
+    const { layout } = await runLayout(
+      `zenuml
+A as "${label}"
+B
+A->B: hi`,
+      {
+        measurer: {
+          ...tableMeasurer,
+          width: (text, font, spacing) =>
+            text === label ? 104.25 : tableMeasurer.width(text, font, spacing),
+        },
+      }
+    );
+    expect(layout.participants[0]).toMatchObject({ centerX: 62, width: 120.25 });
+    expect(layout.bounds.x).toBe(-11);
+  });
+
+  it('draws section titles in the header and formats call arguments only for SVG', async () => {
+    const source = 'zenuml\nsection(setup) { A.run( x, y = "two words" ) }';
+    const { layout } = await runLayout(source);
+    expect(layout.fragments[0]).toMatchObject({ tabLabel: 'setup', customTitle: true });
+    expect(layout.fragments[0]?.guardCondition).toBeUndefined();
+    expect(layout.messages[0]?.label).toBe('run(x,y = "two words")');
+    expect(parseZenuml(source).model.statements[0]).toMatchObject({
+      sections: [{ statements: [{ args: 'x, y = "two words"' }] }],
+    });
+  });
+
   it('uses the Core icon band across the built-in light themes', async () => {
     const src = `zenuml
       @Actor User

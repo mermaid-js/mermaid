@@ -140,7 +140,9 @@ function measureFragment(
   for (const [index, section] of stmt.sections.entries()) {
     if (stmt.fragment === 'alt') cursor += FRAGMENT_GUARD;
     else if (stmt.fragment === 'try' && index > 0) cursor += 20;
-    else if (stmt.fragment !== 'try' && section.label) cursor += FRAGMENT_GUARD;
+    else if (stmt.fragment !== 'try' && stmt.fragment !== 'section' && section.label) {
+      cursor += FRAGMENT_GUARD;
+    }
     if (index > 0) cursor += 8 + 1;
     cursor = layoutBlock(
       section.statements,

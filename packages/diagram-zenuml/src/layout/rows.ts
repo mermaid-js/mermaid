@@ -222,11 +222,6 @@ class RowWalker {
     return top.x + half(this.m.activationWidth, this.m.cells);
   }
 
-  private virtualStarterX(): number {
-    const first = this.cols.columns[0];
-    return first ? (first.width - (first.slotWidth ?? first.width)) / 2 : 0;
-  }
-
   private pushActivation(
     participant: string,
     ast: AstId,
@@ -237,7 +232,7 @@ class RowWalker {
     if (!col && !virtualStarter) return undefined;
     const stack = this.actStacks.get(participant) ?? [];
     const depth = stack.length;
-    const center = virtualStarter ? this.virtualStarterX() : col!.centerX;
+    const center = virtualStarter ? 0 : col!.centerX;
     const x = center - Math.floor(this.m.activationWidth / 2) + depth * this.m.activationStepX;
     const bar: OpenActivation = {
       participant,
@@ -490,9 +485,7 @@ class RowWalker {
     const toCol = this.cols.byId.get(opts.to);
     const endpoint = this.resolveMessageEndpoints(opts, fromCol, toCol);
     const fromX = opts.virtualStarter ? this.anchorX(opts.from, 'left') : endpoint.fromX;
-    const toX = opts.virtualStarter
-      ? this.virtualStarterX() + Math.floor(this.m.activationWidth / 2)
-      : endpoint.toX;
+    const toX = opts.virtualStarter ? Math.floor(this.m.activationWidth / 2) : endpoint.toX;
     const labelHeight = this.m.cells ? labelBox.height : 15 * labelBox.lines.length;
     const row = this.row;
     const standardCall = row && (opts.kind === 'sync' || opts.kind === 'async');
@@ -736,7 +729,7 @@ class RowWalker {
       ast: stmt.ast,
       from: stmt.from,
       to: stmt.to,
-      label: formatSyncLabel(stmt),
+      label: formatSyncLabel(stmt, this.m.cells),
       dashed: false,
       arrowHead: 'filled',
     });
@@ -1000,18 +993,33 @@ class RowWalker {
     });
   }
 
+  private fragmentHeading(stmt: ZenumlFragment) {
+    const customTitle = !this.m.cells && stmt.fragment === 'section' ? stmt.label : undefined;
+    if (customTitle) {
+      const guard: ReturnType<typeof fragmentGuardText> = {};
+      return {
+        title: { tabLabel: customTitle, customTitle: true as const },
+        ...this.measureTab(customTitle),
+        guardH: 0,
+        guardLabel: undefined,
+        guardBox: undefined,
+        guard,
+      };
+    }
+    return {
+      title: { tabLabel: stmt.fragment },
+      ...this.measureTab(stmt.fragment),
+      ...measureFragmentGuard(stmt, this.fonts, this.ctx, this.m),
+      guard: fragmentGuardText(stmt),
+    };
+  }
+
   private placeFragment(stmt: ZenumlFragment): void {
     const depth = this.openFrames.length;
     const topY = snap(this.y, this.m.cells);
     const commentHeight = this.row?.commentHeight ?? 0;
-    const tabLabel = stmt.fragment;
-    const { tabBox, tabW, tabH } = this.measureTab(tabLabel);
-    const { guardLabel, guardBox, guardH } = measureFragmentGuard(
-      stmt,
-      this.fonts,
-      this.ctx,
-      this.m
-    );
+    const { title, tabBox, tabW, tabH, guardLabel, guardBox, guardH, guard } =
+      this.fragmentHeading(stmt);
 
     const frame: OpenFrame = {
       depth,
@@ -1060,7 +1068,6 @@ class RowWalker {
       number === undefined
         ? 0
         : Math.ceil(this.ctx.measurer.width(number, this.fonts.small, 0) * 64) / 64;
-    const guard = fragmentGuardText(stmt);
     const guardKeywordWidth = guard.guardKeyword
       ? coreTextWidth(guard.guardKeyword, this.fonts.small, this.ctx, 'small-caps')
       : undefined;
@@ -1072,7 +1079,7 @@ class RowWalker {
       rect,
       tabRect,
       ...(!this.m.cells ? { headerY: topY + 1 + commentHeight } : {}),
-      tabLabel,
+      ...title,
       tabBox,
       ...buildFragmentGuardFields(guardLabel, guardBox, tabRect, topY, this.m),
       ...guard,
