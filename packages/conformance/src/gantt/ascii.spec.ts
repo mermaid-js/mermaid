@@ -1,6 +1,8 @@
+import type { GanttLayout } from '@mermaid-js/diagram-gantt/testing';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
+import { checkSchedule } from '../ascii/time-chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 
 const now = new Date(2025, 5, 2).getTime();
@@ -18,7 +20,9 @@ it('places overlapping tasks and coincident milestone, vertical marker and today
   expect(at('Ship').indexOf('◆')).toBeGreaterThan(june2);
 });
 
-textFixtureProperties('gantt');
+textFixtureProperties('gantt', (_source, result, charset, captured) => {
+  checkSchedule(result.text, captured.layout as GanttLayout, charset);
+});
 
 it.each(['ascii', 'unicode'] as const)(
   'pins sectioned milestones and vertical markers in %s',

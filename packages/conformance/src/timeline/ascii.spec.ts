@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import type { TimelineLayout } from '@mermaid-js/diagram-timeline/testing';
 import { createMermaid } from 'mermaid';
+import { checkTimeline } from '../ascii/time-chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 
 const source = readFileSync(new URL('./fixtures/period-events.mmd', import.meta.url), 'utf8');
@@ -28,18 +29,8 @@ it('places both spring events below their period in LR order and keeps each Pilo
   expect(text.match(/Pilot/g)).toHaveLength(2);
 });
 
-textFixtureProperties('timeline', (_source, result, _charset, captured) => {
-  const layout = captured.layout as TimelineLayout;
-  for (const box of [...layout.sections, ...layout.periods.flatMap((p) => [p, ...p.events])]) {
-    for (const runs of box.label.lines) {
-      expect(result.text).toContain(
-        runs
-          .map((r) => r.text)
-          .join('')
-          .trimEnd()
-      );
-    }
-  }
+textFixtureProperties('timeline', (_source, result, charset, captured) => {
+  checkTimeline(result.text, captured.layout as TimelineLayout, charset);
 });
 
 it('stacks columns under a narrow budget and retains the complete family emoji', async () => {
