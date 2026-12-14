@@ -165,3 +165,26 @@ it('assigns bold to the exact treeView cells for formatting and literal occurren
     '....^^.....',
   ]);
 });
+
+it.each([false, true])(
+  'styles treeView tag contents according to imageLabels=%s',
+  async (imageLabels) => {
+    const api = createMermaid();
+    api.initialize({ imageLabels });
+    const source = readFileSync(
+      new URL('./fixtures/styled-labels/treeview-image-alt.mmd', import.meta.url),
+      'utf8'
+    );
+    const { text, styledRows } = await api.render('tree', source, {
+      format: 'ascii',
+      styled: true,
+    });
+    expect(text).toContain("<img alt='<b>X</b>'>");
+    const bold = styledRows
+      .flat()
+      .filter((run) => run.style?.bold)
+      .map((run) => run.text)
+      .join('');
+    expect(bold).toBe(imageLabels ? '' : 'X');
+  }
+);

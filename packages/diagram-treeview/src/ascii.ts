@@ -20,7 +20,10 @@ import { asciiWarnings } from './ascii/warnings.ts';
 export type { AsciiDroppedFeature, AsciiDroppedWarning } from './ascii/warnings.ts';
 
 /** What the hook reads of core's `TextRenderContext`. */
-export type TreeViewAsciiContext = Pick<TextRenderContext, 'config' | 'warn' | 'styleCells'> &
+export type TreeViewAsciiContext = Pick<
+  TextRenderContext,
+  'config' | 'warn' | 'styleCells' | 'inline'
+> &
   Partial<Pick<TextRenderContext, 'ast'>>;
 
 function hasRows(layout: unknown): layout is TreeViewLayout {

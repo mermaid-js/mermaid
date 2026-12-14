@@ -11,7 +11,7 @@ import type { TextRenderContext } from '@mermaid-js/core';
 import { outlineRows } from '@mermaid-js/shared/ascii/outline';
 import { cellWidth } from '@mermaid-js/core/ascii';
 import type { CellPadding } from '@mermaid-js/core/layout';
-import { decodeEntities, labelSource, Style, type LabelConfig } from '@mermaid-js/core/text';
+import { decodeEntities, labelSource, Style } from '@mermaid-js/core/text';
 import { labelTagRanges } from '@mermaid-js/core/text/label-tags';
 import { highlighted, type TreeViewModel, type TreeViewNode } from '../model.ts';
 import type { TreeViewLayout, TreeViewText } from '../layout/types.ts';
@@ -61,10 +61,14 @@ interface NameSpan {
   markup: boolean;
 }
 
-function nameTokens(raw: string, markdown: boolean): NameSpan[] {
+function nameTokens(
+  raw: string,
+  markdown: boolean,
+  inline: TextRenderContext['inline']
+): NameSpan[] {
   const spans: NameSpan[] = [];
   let cursor = 0;
-  for (const { start, end } of labelTagRanges(raw, markdown)) {
+  for (const { start, end } of labelTagRanges(raw, markdown, inline)) {
     if (start > cursor) spans.push({ text: raw.slice(cursor, start), markup: false });
     spans.push({ text: raw.slice(start, end), markup: true });
     cursor = end;
@@ -75,9 +79,14 @@ function nameTokens(raw: string, markdown: boolean): NameSpan[] {
 
 /** Classify tags before decoding entities: an authored &lt;b&gt; is content even when
  * a different occurrence of <b> in the same name changes the style. */
-function sourceSpans(raw: string, label: TreeViewText, markdown: boolean): NameSpan[] {
+function sourceSpans(
+  raw: string,
+  label: TreeViewText,
+  markdown: boolean,
+  inline: TextRenderContext['inline']
+): NameSpan[] {
   let cursor = 0;
-  return nameTokens(raw, markdown).map((span) => {
+  return nameTokens(raw, markdown, inline).map((span) => {
     const text = plain(decodeEntities(span.text));
     if (span.markup) {
       // The label handler can retain an optional link or image as literal text.
@@ -96,15 +105,20 @@ function markName(
   mark: StyleCells,
   writtenName: string,
   label: TreeViewText | undefined,
-  at: { x: number; y: number; node: TreeViewNode; config: LabelConfig | undefined }
+  at: {
+    x: number;
+    y: number;
+    node: TreeViewNode;
+    ctx: Pick<TextRenderContext, 'config' | 'inline'>;
+  }
 ): void {
-  const { node, config } = at;
+  const { node, ctx } = at;
   const base = node.directory ? Style.Bold : 0;
   mark(at.x, at.y, cellWidth(writtenName), ownerFor('label', undefined, base));
   if (!label?.runs) return;
   const raw = node.markdown ? node.name.slice(1, -1) : node.name;
-  const mode = labelSource(raw, { markdown: node.markdown === true }, config).markup;
-  const spans = sourceSpans(raw, label, mode === 'markdown');
+  const mode = labelSource(raw, { markdown: node.markdown === true }, ctx.config).markup;
+  const spans = sourceSpans(raw, label, mode === 'markdown', ctx.inline);
   const name = spans.map((span) => span.text).join('');
   const left = writtenName.indexOf(name);
   if (left < 0) return;
@@ -134,7 +148,7 @@ export function drawTreeView(
   model: TreeViewModel,
   charset: 'unicode' | 'ascii',
   padding: CellPadding = 'compact',
-  ctx?: Pick<TextRenderContext, 'config' | 'styleCells'>,
+  ctx?: Pick<TextRenderContext, 'config' | 'styleCells' | 'inline'>,
   layout?: TreeViewLayout
 ): string {
   const mark = ctx?.styleCells;
@@ -175,7 +189,7 @@ export function drawTreeView(
           x: left + r.prefix.length,
           y,
           node: r.node,
-          config: ctx.config,
+          ctx,
         });
         if (tail)
           mark(
