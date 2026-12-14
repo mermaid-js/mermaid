@@ -1,3 +1,4 @@
+import type { TextRenderContext } from '@mermaid-js/core';
 // Draws a usecase diagram laid out in cells onto the text grid (D478, DESIGN §6.3): boundary
 // frames with the title on the top border, relationship and note lines (include, extend and note
 // lines dotted), their labels, then the nodes: actors as a three-line figure with the labels
@@ -41,9 +42,26 @@ import {
   drawRule,
   finish,
   tee,
-  writeLabel,
+  writeLabel as plainLabel,
 } from '@mermaid-js/shared/ascii';
 import type { MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
+
+import type { CheckedStyle } from '@mermaid-js/core/svg';
+import type { MeasuredLabel } from '@mermaid-js/core/text';
+import { boxOwnership, labelOwnership, ownerFor } from '@mermaid-js/shared/ascii/styles';
+
+function writeLabel(
+  canvas: Canvas,
+  label: MeasuredLabel,
+  x: number,
+  y: number,
+  width: number,
+  bullet?: string
+): void {
+  plainLabel(canvas, label, x, y, width, bullet);
+  if (canvas instanceof Shifted && canvas.ownership)
+    labelOwnership(canvas, label, x + canvas.dx, y + canvas.dy, width, { style: canvas.checked });
+}
 
 /** The actor's figure (D478), the same in both charsets. */
 const FIGURE = [' O ', '/|\\', '/ \\'] as const;
@@ -74,6 +92,7 @@ interface End {
   /** Direction from the end cell into its node. */
   into: Dir;
   marker: MarkerType;
+  owner?: NonNullable<Canvas['ownership']>['owner'];
   dotted: boolean;
 }
 
@@ -95,7 +114,15 @@ function drawLine(
   const end = (i: number, step: number, d: Dir, node: string, marker: MarkerType): End => {
     const b = cells[i + 2 * step] ? cells[i + step] : undefined;
     const cell = cells[i]!;
-    return { node, cell, into: d, marker, dotted: e.dotted, ...(b ? { before: b } : {}) };
+    return {
+      node,
+      cell,
+      into: d,
+      marker,
+      ...(canvas.ownership && { owner: canvas.ownership.owner }),
+      dotted: e.dotted,
+      ...(b ? { before: b } : {}),
+    };
   };
   ends.push(end(0, 1, into.source, e.source, e.markers.start));
   ends.push(end(last, -1, into.target, e.target, e.markers.end));
@@ -281,10 +308,20 @@ function drawNode(
  */
 class Shifted extends Canvas {
   constructor(
-    private readonly dx: number,
-    private readonly dy: number
+    readonly dx: number,
+    readonly dy: number,
+    styleCells?: TextRenderContext['styleCells']
   ) {
-    super();
+    super(0, 0, styleCells);
+  }
+
+  checked: CheckedStyle | undefined;
+
+  box(style: CheckedStyle, rect: CellRect): void {
+    if (!this.ownership) return;
+    this.checked = style;
+    boxOwnership(this, style, { ...rect, x: rect.x + this.dx, y: rect.y + this.dy });
+    this.ownership.label = ownerFor('label', style);
   }
 
   override get(x: number, y: number): string {
@@ -319,13 +356,35 @@ function overhang(
   return { x: -x, y: -y };
 }
 
+function drawRelationLabels(
+  canvas: Shifted,
+  prepared: UsecasePrepared,
+  layout: LayoutModel,
+  glyphs: GlyphSet
+): void {
+  for (const e of prepared.edges) {
+    const at = layout.edges.get(e.id)?.label;
+    const label = e.kind === 'relation' ? e.label : undefined;
+    if (!at || !label || label.width === 0) continue;
+    const r = cellRect({ ...at, width: label.width, height: Math.max(label.height, 1) });
+    if (canvas.ownership && e.kind === 'relation') {
+      canvas.checked = e.style;
+      canvas.ownership.label = ownerFor('label', e.style);
+    }
+    // The patch around the text is the edge's own (repair keeps other lines out of it).
+    for (let y = r.y; y < r.y + r.height; y++)
+      for (let x = r.x - 1; x <= r.x + r.width; x++) canvas.set(x, y, ' ');
+    writeLabel(canvas, label, r.x, r.y, r.width, USECASE_GLYPHS[glyphs.name].bullet);
+  }
+}
+
 export interface DrawOptions {
   /** The front-matter title, printed centred on the first lines. */
   readonly title?: string;
   /** `ascii.maxWidth`: a longer title wraps to it (or to the drawing, when that is wider). */
   readonly maxWidth?: number;
   /** The render context, for the title's label rule and warning (#1406). */
-  readonly ctx?: MarkdownWarningContext;
+  readonly ctx?: MarkdownWarningContext & Pick<TextRenderContext, 'styleCells'>;
   /** Cells between a table cell's divider and its text (the profile's `nodePad.x`). */
   readonly pad: number;
 }
@@ -342,13 +401,14 @@ export function drawUsecase(
   options: DrawOptions
 ): string {
   const shift = overhang(prepared, layout, routes);
-  const canvas = new Shifted(shift.x, shift.y);
+  const canvas = new Shifted(shift.x, shift.y, options.ctx?.styleCells);
 
   // A space either side of a title, where the border is still plain (`┌─ one ───┐`).
   const gaps: Point[] = [];
   for (const g of prepared.boundaries) {
     const box = layout.groups.get(g.id);
     if (!box) continue;
+    canvas.box(g.style, cellRect(box));
     drawBox(canvas, glyphs, cellRect(box));
     if (g.label.width === 0) continue;
     const at = cellRect({
@@ -365,28 +425,24 @@ export function drawUsecase(
     const placed = layout.edges.get(e.id);
     const route = routes.get(e.id);
     if (!placed || !route) continue;
+    if (canvas.ownership)
+      canvas.ownership.owner = ownerFor('connector', e.kind === 'relation' ? e.style : undefined);
     drawLine(canvas, glyphs, e, route, placed.ports, ends);
   }
   for (const { x, y } of gaps) if (canvas.get(x, y) === glyphs.solid.h) canvas.set(x, y, ' ');
 
-  for (const e of prepared.edges) {
-    const at = layout.edges.get(e.id)?.label;
-    const label = e.kind === 'relation' ? e.label : undefined;
-    if (!at || !label || label.width === 0) continue;
-    const r = cellRect({ ...at, width: label.width, height: Math.max(label.height, 1) });
-    // The patch around the text is the edge's own (repair keeps other lines out of it).
-    for (let y = r.y; y < r.y + r.height; y++)
-      for (let x = r.x - 1; x <= r.x + r.width; x++) canvas.set(x, y, ' ');
-    writeLabel(canvas, label, r.x, r.y, r.width, USECASE_GLYPHS[glyphs.name].bullet);
-  }
-
+  drawRelationLabels(canvas, prepared, layout, glyphs);
   for (const v of prepared.nodes.values()) {
     const box = layout.nodes.get(v.id);
-    if (box) drawNode(canvas, glyphs, v, cellRect(box), options.pad);
+    if (!box) continue;
+    const rect = cellRect(box);
+    canvas.box(v.style, rect);
+    drawNode(canvas, glyphs, v, rect, options.pad);
   }
 
   // An actor has no border for a line to leave through; the other nodes have one.
   for (const placed of ends) {
+    if (canvas.ownership && placed.owner) canvas.ownership.owner = placed.owner;
     const box = layout.nodes.get(placed.node);
     const actor = prepared.nodes.get(placed.node)?.kind === 'actor';
     const end = actor && box ? runOnToActor(canvas, glyphs, placed, cellRect(box)) : placed;

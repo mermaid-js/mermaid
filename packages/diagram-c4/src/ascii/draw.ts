@@ -1,3 +1,6 @@
+import { boxOwnership, ownerFor } from '@mermaid-js/shared/ascii/styles';
+import type { CheckedStyle } from '@mermaid-js/core/svg';
+import type { TextRenderContext } from '@mermaid-js/core';
 // Draws a C4 layout laid out on the cell profile (`C4Layout.cell`, #545, D459) onto the text
 // grid: the px layout divided by the cell size, every edge rounded to the nearest cell. In order:
 //
@@ -551,12 +554,18 @@ function routeBounds(rects: readonly CellRect[], cells: readonly Cell[]): CellRe
  * Draws a layout laid out on the cell profile: `\n` line ends, no trailing spaces, the empty
  * margin round the drawing trimmed. An empty diagram is the empty string.
  */
-export function drawC4(layout: C4Layout, glyphs: GlyphSet, budget = ROUTE_BUDGET): C4Drawing {
+export function drawC4(
+  layout: C4Layout,
+  glyphs: GlyphSet,
+  budget = ROUTE_BUDGET,
+  styleCells?: TextRenderContext['styleCells'],
+  styles?: ReadonlyMap<string, CheckedStyle>
+): C4Drawing {
   const grid = new Grid(layout);
   const pen: Pen = {
     budget: new RouteBudget(budget),
     wrap: layout.labelsWrap === true,
-    canvas: new Canvas(),
+    canvas: new Canvas(0, 0, styleCells),
     glyphs,
     grid,
     ellipsis: glyphs.name === 'ascii' ? '...' : '…',
@@ -577,6 +586,7 @@ export function drawC4(layout: C4Layout, glyphs: GlyphSet, budget = ROUTE_BUDGET
   const frames = layout.boundaries.map((b) => grid.rect(b.box));
   layout.boundaries.forEach((b, k) => {
     const r = frames[k]!;
+    boxOwnership(canvas, styles?.get(b.ast), r);
     drawFrame(pen.canvas, b.nodeKind === undefined ? pen.glyphs.dotted : pen.glyphs.solid, r);
     pen.frameCells.border(r);
     const right = r.x + r.width - 1;
@@ -647,20 +657,41 @@ export function drawC4(layout: C4Layout, glyphs: GlyphSet, budget = ROUTE_BUDGET
     });
     return { rel, cells, startInto: req.startInto, endInto: req.endInto };
   });
-  for (const line of lines) drawLine(pen, line);
+  const setOwner = (role: 'connector' | 'label', ast: string) => {
+    if (canvas.ownership) canvas.ownership.owner = ownerFor(role, styles?.get(ast));
+  };
+  for (const line of lines) {
+    setOwner('connector', line.rel.ast);
+    drawLine(pen, line);
+  }
 
   for (const r of shapes) {
     for (let j = r.y; j < r.y + r.height; j++)
       for (let i = r.x; i < r.x + r.width; i++) canvas.set(i, j, ' ');
     labelBlocks.rect(r);
   }
-  layout.elements.forEach((e, k) => drawBox(canvas, glyphs, shapes[k]!, FORMS[e.shape]));
-  for (const line of lines) drawEnds(pen, line);
-  for (const t of [...headers, ...layout.elements.flatMap((e) => elementText(pen, e))])
-    drawText(canvas, t.x, t.y, t.text);
+  layout.elements.forEach((e, k) => {
+    boxOwnership(canvas, styles?.get(e.ast), shapes[k]!);
+    drawBox(canvas, glyphs, shapes[k]!, FORMS[e.shape]);
+  });
+  for (const line of lines) {
+    setOwner('connector', line.rel.ast);
+    drawEnds(pen, line);
+  }
+  const write = (labels: readonly Written[], ast: string) => {
+    setOwner('label', ast);
+    for (const t of labels) drawText(canvas, t.x, t.y, t.text);
+  };
+  for (const b of layout.boundaries) write(headerText(pen, b), b.ast);
+  write(titleText(pen, layout.title), '');
+  for (const e of layout.elements) write(elementText(pen, e), e.ast);
 
-  const labels = lines.flatMap((line) => relationLabel(pen, line, lineCells) ?? []);
+  const labels = lines.flatMap((line) => {
+    setOwner('label', line.rel.ast);
+    return relationLabel(pen, line, lineCells) ?? [];
+  });
   const { text, left, top } = trimmed(canvas);
+  canvas.ownership?.finish(left, top, []);
   const shift = <T extends Cell>(c: T): T => ({ ...c, x: c.x - left, y: c.y - top });
   return {
     text,
