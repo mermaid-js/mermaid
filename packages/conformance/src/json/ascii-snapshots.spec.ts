@@ -31,3 +31,55 @@ describe('json text output snapshots (#1532)', () => {
     );
   });
 });
+
+it.each([
+  ['ascii', 'TB'],
+  ['unicode', 'LR'],
+] as const)(
+  'uses the postLayout graph fields for %s JSON boxes and %s routes',
+  async (charset, testDirection) => {
+    const src = readFileSync(
+      join(REPO_ROOT, 'e2e/diagrams/json/pr-check/person-tb.mmd'),
+      'utf8'
+    ).replace('direction TB', 'direction ' + testDirection);
+    const m = createMermaid();
+    const options = { format: 'ascii', styled: true, ascii: { charset } } as const;
+    const before = await m.render('d', src, options);
+    expect(
+      before.styledRows
+        .flat()
+        .some(
+          (r) => r.role === 'connector' && (charset === 'unicode' ? /[─│]/u : /[-|]/u).test(r.text)
+        )
+    ).toBe(true);
+    const position = (text: string) => {
+      const rows = text.split('\n');
+      return (
+        rows.find((row) => row.includes('21 2nd Street'))!.indexOf('21 2nd Street') -
+        rows.find((row) => row.includes('firstName'))!.indexOf('firstName')
+      );
+    };
+    await m.registerPlugins([
+      {
+        id: 'shift-address',
+        postLayout(laid) {
+          if (laid.kind !== 'graph' || laid.units !== 'cell') return laid;
+          const { nodes: previous, width, height, groups, direction } = laid.layout;
+          const nodes = new Map(previous);
+          const address = nodes.get('address')!;
+          nodes.set('address', { ...address, x: address.x + 4 });
+          // A replacement graph can omit diagram-private measured views.
+          return {
+            ...laid,
+            layout: { nodes, width: width + 4, height, groups, direction, edges: new Map() },
+          };
+        },
+      },
+    ]);
+    const after = await m.render('d', src, options);
+    expect(position(after.text)).toBe(position(before.text) + 4);
+    expect(after.styledRows.flat().some((r) => r.role === 'connector')).toBe(false);
+    expect(after.warnings.some((w) => w.feature === 'ports')).toBe(false);
+    expect(m.renderSync(src, { id: 'd', ...options })).toEqual(after);
+  }
+);

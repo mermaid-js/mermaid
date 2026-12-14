@@ -1,6 +1,5 @@
 // Test helper: renders a JSON diagram to text through the `./ascii` entry, as the pipeline does
-// (parse with the front matter → the `ascii` hook, which lays the model out in cells with core's
-// `layered`), with the generated `json` defaults and the classic theme.
+// (front matter, parser, cell layout and drawing), with the generated defaults and classic theme.
 import type { TextRenderContext, Warning } from '@mermaid-js/core';
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { CORE_DEFAULTS, resolveConfig, type ResolvedConfig } from '@mermaid-js/core/config';
@@ -9,7 +8,7 @@ import { preprocess } from '@mermaid-js/core/preprocess';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
 import { ascii } from '../ascii.ts';
 import { layoutJson, type JsonPrepared } from '../layout/layout.ts';
-import { cellMetrics } from './metrics.ts';
+import { cellMetrics } from '../layout/metrics.ts';
 import { cellDrawing, type CellDrawing } from './route.ts';
 import { jsonConfigDefaults } from '../generated/config-defaults.ts';
 import type { JsonModel } from '../model.ts';
@@ -32,7 +31,10 @@ const classic: Promise<Theme> = loadTheme('classic').then((t) =>
   createTheme(t, { diagram: diagramTheme })
 );
 
-async function context(src: string, options: DrawOptions) {
+export async function context(
+  src: string,
+  options: DrawOptions
+): Promise<{ ctx: TextRenderContext; warnings: Warning[]; model: JsonModel }> {
   const pre = preprocess(src);
   const resolved = resolveConfig(CORE_DEFAULTS, {}, pre.frontMatter?.config, [], {
     json: jsonConfigDefaults,

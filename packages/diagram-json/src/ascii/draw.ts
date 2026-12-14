@@ -17,7 +17,7 @@ import {
 import { boxOwnership, ownerFor } from '@mermaid-js/shared/ascii/styles';
 import { cellsOf, drawLineCells, drawRule, finish, tee, textOf } from '@mermaid-js/shared/ascii';
 import type { BoxView, JsonPrepared, RowView } from '../layout/layout.ts';
-import { FOLD_MARKER } from './metrics.ts';
+import { FOLD_MARKER } from '../layout/metrics.ts';
 import { middle, type CellDrawing } from './route.ts';
 
 /**
@@ -87,6 +87,7 @@ export function drawJson(
 ): string {
   const canvas = new Canvas(0, 0, styleCells);
   const ends: { cell: { x: number; y: number }; into: (typeof INTO)[keyof typeof INTO] }[] = [];
+  if (canvas.ownership) canvas.ownership.owner = { role: 'connector' };
   for (const route of routes.values()) {
     const cells = cellsOf(route.points);
     if (cells.length === 0) continue;

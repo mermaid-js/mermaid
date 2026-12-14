@@ -18,7 +18,13 @@
 import { snapRoute, type CellRect } from '@mermaid-js/core/ascii';
 import type { Dir, LayoutModel, Point, Side } from '@mermaid-js/core/layout';
 import { cellRect } from '@mermaid-js/shared/ascii';
-import { edgeId, type BoxView, type JsonPrepared, type RowView } from '../layout/layout.ts';
+import {
+  edgeId,
+  type BoxView,
+  type JsonPrepared,
+  type JsonLayout,
+  type RowView,
+} from '../layout/layout.ts';
 
 /** A route in cells, corners only, and the side each end meets its box by. */
 export interface CellRoute {
@@ -218,5 +224,51 @@ export function cellDrawing(json: JsonPrepared, layout: LayoutModel, direction: 
   const routes = new Map<string, CellRoute>();
   for (const [id, placed] of layout.edges)
     routes.set(id, { points: snapRoute(placed.points), ...placed.ports });
+  return { rects, routes };
+}
+
+/** A cell graph after its row ports and any widened rank gaps have been fixed. */
+export interface CellLayout extends JsonLayout {
+  readonly rowPortsPlaced?: true;
+}
+
+/** Post-layout extensions see the actual box frames and routes used in text output. */
+export function placeRowPorts(model: { direction: Dir }, layout: JsonLayout): CellLayout {
+  const { rects, routes } = cellDrawing(layout.json!, layout, model.direction);
+  const nodes = new Map(layout.nodes),
+    edges = new Map(layout.edges);
+  let width = layout.width;
+  let height = layout.height;
+  for (const [id, r] of rects) {
+    nodes.set(id, {
+      x: r.x + (r.width - 1) / 2,
+      y: r.y + (r.height - 1) / 2,
+      width: r.width,
+      height: r.height,
+    });
+    width = Math.max(width, r.x + r.width);
+    height = Math.max(height, r.y + r.height);
+  }
+  for (const [id, route] of routes) {
+    const points = route.points.map((p, i) => ({
+      ...p,
+      axis: i && route.points[i - 1]!.x === p.x ? ('v' as const) : ('h' as const),
+    }));
+    edges.set(id, {
+      ...edges.get(id),
+      points,
+      ports: { source: route.source, target: route.target },
+    });
+  }
+  return { ...layout, nodes, edges, width, height, rowPortsPlaced: true };
+}
+
+/** The extension's final cell geometry. Each edge already has its row or column port. */
+export function placedDrawing(layout: JsonLayout): CellDrawing {
+  const rects = new Map<string, CellRect>(),
+    routes = new Map<string, CellRoute>();
+  for (const [id, node] of layout.nodes) rects.set(id, cellRect(node));
+  for (const [id, edge] of layout.edges)
+    routes.set(id, { points: snapRoute(edge.points), ...edge.ports });
   return { rects, routes };
 }
