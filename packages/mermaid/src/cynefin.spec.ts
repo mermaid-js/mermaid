@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { cynefin } from '@mermaid-js/diagram-cynefin';
-import { createMermaid, UnsupportedFormatError } from './index.ts';
+import { createMermaid } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
@@ -18,12 +18,6 @@ const TEXT = [
   '  complex --> clear : "stabilise"',
   '',
 ].join('\n');
-
-const rejection = (p: Promise<unknown>): Promise<unknown> =>
-  p.then(
-    () => undefined,
-    (x: unknown) => x
-  );
 
 /** The text of the one `text.cynefinTitle`, or undefined when none is drawn. */
 const title = (svg: string): string | undefined => {
@@ -110,12 +104,9 @@ describe('cynefin diagrams through the public API (#469)', () => {
     expect(svg).not.toContain('#123456');
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D320)', async () => {
+  it('supports SVG and text (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('cynefin', 'svg')).toBe(true);
-    expect(m.supportsFormat('cynefin', 'ascii')).toBe(false);
-    const e = await rejection(m.render('c5', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('cynefin');
+    expect(m.supportsFormat('cynefin', 'ascii')).toBe(true);
   });
 });

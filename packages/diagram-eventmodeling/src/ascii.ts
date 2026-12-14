@@ -7,7 +7,7 @@ import {
   drawText,
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
-import { finish, glyphSetOf } from '@mermaid-js/shared/ascii';
+import { finish, glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { EventModelLayout } from './layout/types.ts';
 import type { EventModel } from './model.ts';
@@ -65,6 +65,7 @@ function tap(
 }
 
 export function ascii(model: EventModel, layout: EventModelLayout, ctx: TextRenderContext): string {
+  warnTextAccessibility(model, ctx);
   const glyphs = glyphSetOf(ctx.config);
   const { maxWidth, padding } = asciiOptions(ctx.config);
   const incoming = model.frames.map(() => [] as number[]);

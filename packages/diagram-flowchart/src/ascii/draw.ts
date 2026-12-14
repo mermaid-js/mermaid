@@ -10,7 +10,6 @@ import {
   Canvas,
   drawBox,
   INTO,
-  opposite,
   sideOf,
   type CellRect,
   type Dir,
@@ -23,13 +22,12 @@ import { textForm } from './shapes.ts';
 import {
   cellRect,
   cellsOf,
-  clearGaps,
   drawEdgeLabels,
   drawFrames,
   drawLineCells,
+  drawMarkers,
   finish,
   listWriter,
-  onFrame,
   tee,
   writeBoxLabel,
   type LabelWriter,
@@ -78,22 +76,6 @@ function markerGlyph(glyphs: GlyphSet, end: End): string | undefined {
       return glyphs.cross;
     default:
       return undefined;
-  }
-}
-
-// A marker on a group's frame is reached from inside the group, so it points the other way.
-function drawMarkers(
-  canvas: Canvas,
-  glyphs: GlyphSet,
-  ends: readonly End[],
-  framed: (end: End) => boolean
-): void {
-  for (const end of ends) {
-    const head = markerGlyph(glyphs, framed(end) ? { ...end, into: opposite(end.into) } : end);
-    if (head) {
-      if (canvas.ownership && end.owner) canvas.ownership.owner = end.owner;
-      canvas.set(end.cell.x, end.cell.y, head);
-    }
   }
 }
 
@@ -178,10 +160,7 @@ export function drawFlowchart(
   });
 
   const ends = drawRoutes(canvas, glyphs, flow, routes, layout);
-  clearGaps(canvas, glyphs, gaps);
-  // An edge between a group and its own member ends on the group's frame (#42).
-  const framed = (end: End): boolean => onFrame(layout, end);
-  drawMarkers(canvas, glyphs, ends, framed);
+  const framed = drawMarkers(canvas, glyphs, ends, layout, gaps, markerGlyph);
   drawEdgeLabels(canvas, flow.edges, layout, write);
 
   for (const n of flow.nodes) {

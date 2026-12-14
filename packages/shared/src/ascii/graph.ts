@@ -3,7 +3,14 @@
  * D76): group frames with their titles, edge labels, a label centred in its box, and whether a
  * line ends on a group's frame. How a label is written is the diagram's (a parameter).
  */
-import { type Canvas, type CellRect, drawBox, type GlyphSet } from '@mermaid-js/core/ascii';
+import {
+  type Canvas,
+  type CellRect,
+  type Dir,
+  opposite,
+  drawBox,
+  type GlyphSet,
+} from '@mermaid-js/core/ascii';
 import type { LayoutModel, Point } from '@mermaid-js/core/layout';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
@@ -32,6 +39,37 @@ export interface Labelled {
   readonly style?: CheckedStyle | undefined;
 }
 
+export function groupTitleRect(title: Point, label: MeasuredLabel): CellRect {
+  return cellRect({ ...title, width: label.width, height: Math.max(label.height, 1) });
+}
+
+/** A marker reached from inside a frame points back into that frame. */
+export function drawMarkers<
+  E extends {
+    at: string;
+    cell: Point;
+    into: Dir;
+    owner?: NonNullable<Canvas['ownership']>['owner'];
+  },
+>(
+  canvas: Canvas,
+  glyphs: GlyphSet,
+  ends: readonly E[],
+  layout: LayoutModel,
+  gaps: readonly Point[],
+  glyph: (set: GlyphSet, end: E) => string | undefined
+): (end: E) => boolean {
+  clearGaps(canvas, glyphs, gaps);
+  const framed = (end: E) => onFrame(layout, end);
+  for (const end of ends) {
+    const head = glyph(glyphs, framed(end) ? { ...end, into: opposite(end.into) } : end);
+    if (!head) continue;
+    if (canvas.ownership && end.owner) canvas.ownership.owner = end.owner;
+    canvas.set(end.cell.x, end.cell.y, head);
+  }
+  return framed;
+}
+
 /**
  * Draws each group's frame, in the order given (outermost first), its title on the top border.
  * Returns the cell either side of each title, for {@link clearGaps}: `gapsOf` says which cells
@@ -52,11 +90,7 @@ export function drawFrames(
     drawBox(canvas, glyphs, cellRect(box));
     if (g.label.width === 0) continue;
     // The repair router walled these cells off: round(x − w/2 + ½) from the title's centre.
-    const at = cellRect({
-      ...box.title,
-      width: g.label.width,
-      height: Math.max(g.label.height, 1),
-    });
+    const at = groupTitleRect(box.title, g.label);
     write(canvas, g.label, at.x, at.y, at.width, g.style);
     gaps.push(...gapsOf(g.label, at));
   }

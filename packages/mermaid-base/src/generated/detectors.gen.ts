@@ -39,7 +39,7 @@ export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'railroadPeg', pattern: /^\s*railroad-peg-beta/i, id: 'railroad', formats: ['svg', 'ascii'] },
   { type: 'venn', pattern: /^\s*venn-beta/, id: 'venn', formats: ['svg', 'ascii'] },
   { type: 'wardley', pattern: /^\s*wardley-beta/i, id: 'wardley', formats: ['svg', 'ascii'] },
-  { type: 'cynefin', pattern: /^\s*cynefin-beta(?:[\s:]|$)/, id: 'cynefin', formats: ['svg'] },
+  { type: 'cynefin', pattern: /^\s*cynefin-beta(?:[\s:]|$)/, id: 'cynefin', formats: ['svg', 'ascii'] },
   { type: 'usecase', pattern: /^\s*usecase-beta(?:\s|$)/, id: 'usecase', formats: ['svg', 'ascii'] },
   { type: 'json', pattern: /^\s*json(?:-beta)?(?![\w-])/, id: 'json', formats: ['svg', 'ascii'] },
   { type: 'yaml', pattern: /^\s*yaml(?:-beta)?(?![\w-])/, id: 'json', formats: ['svg', 'ascii'] },

@@ -88,7 +88,7 @@ function drawGroup(d: Drawing, nodes: readonly TreemapNode[], rect: Rect, path: 
   for (const item of items) tile(d, item, place(item.box, bounds, rect), path);
 }
 
-function labels(model: TreemapModel, ctx: TextRenderContext): Drawing['label'] {
+function labels(model: TreemapModel, ctx: TextRenderContext, dropped: string[]): Drawing['label'] {
   const { valueFormat, showValues } = treemapValueOptions(ctx.config.treemap ?? {});
   const format = treemapValueFormat(valueFormat);
   const classes = new Map(model.classes.map((c) => [c.name, c.styles]));
@@ -98,7 +98,7 @@ function labels(model: TreemapModel, ctx: TextRenderContext): Drawing['label'] {
     const raw = classes.get(node.classSelector ?? '') ?? [];
     const checked = tileStyle(item, raw, ctx);
     if (raw.length && (!ctx.styleCells || partiallyStyled(checked, false))) {
-      ctx.warn(asciiDropped('style', [node.astId], 'tile styling'));
+      dropped.push(node.astId);
     }
     const source = readTreemapLabel(node.name, Boolean(node.markdown), ctx, font, ctx.measurer);
     const lines = blockOf(source, font, ctx.measurer).lines;
@@ -135,11 +135,12 @@ function tileStyle(item: Item, raw: readonly string[], ctx: TextRenderContext): 
 export function ascii(model: TreemapModel, layout: TreemapLayout, ctx: TextRenderContext): string {
   const { charset, maxWidth = 54 } = asciiOptions(ctx.config);
   const canvas = new Canvas(0, 0, ctx.styleCells);
+  const dropped: string[] = [];
   const d: Drawing = {
     canvas,
     glyphs: charset === 'ascii' ? plain : unicode,
     items: new Map([...layout.sections, ...layout.leaves].map((item) => [item.node, item])),
-    label: labels(model, ctx),
+    label: labels(model, ctx, dropped),
     keys: [],
   };
   const title = layout.title?.text ?? '';
@@ -153,6 +154,7 @@ export function ascii(model: TreemapModel, layout: TreemapLayout, ctx: TextRende
     const row = y + rect.height + i;
     writeLabel(canvas, drawText(canvas, 0, row, prefix), row, label);
   });
+  if (dropped.length) ctx.warn(asciiDropped('style', dropped, 'tile styling'));
   canvas.ownership?.finish(0, 0, []);
   return canvas.toString();
 }

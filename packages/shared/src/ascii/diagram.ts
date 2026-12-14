@@ -3,7 +3,7 @@
  * the line and its tees, labels, the title, and the `ASCII_DROPPED` warning. Every `diagram-*`
  * ASCII path used to carry a copy; where the copies differed, the difference is a parameter.
  */
-import type { Warning } from '@mermaid-js/core';
+import type { TextRenderContext, Warning } from '@mermaid-js/core';
 import type { Point } from '@mermaid-js/core/layout';
 import { labelSource, layoutLabel, type MeasuredLabel, Style } from '@mermaid-js/core/text';
 import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
@@ -269,6 +269,20 @@ export function finish(
   }
   canvas.ownership?.finish(left, top, heading);
   return lines.join('\n');
+}
+
+/** Accessibility metadata is available to SVG consumers and has no visible text cells. */
+export function warnTextAccessibility(
+  model: { accTitle: string; accDescr: string },
+  ctx: Pick<TextRenderContext, 'ast' | 'warn'>
+): void {
+  if (!model.accTitle && !model.accDescr) return;
+  const dropped = droppedFeatures(
+    { accessibility: 'accTitle and accDescr' },
+    { accessibility: ['AccTitle', 'AccDescr'] }
+  );
+  dropped.add('accessibility');
+  for (const warning of dropped.warnings(ctx.ast)) ctx.warn(warning);
 }
 
 /** Whether a label has bold or italic runs, which text output cannot show. */

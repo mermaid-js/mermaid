@@ -118,7 +118,7 @@ export function ascii(
   const grid = new ChartGrid(ctx.styleCells);
   const { maxWidth = 65 } = asciiOptions(ctx.config);
   const names = layout.quadrants.map((q) => label(q.text, ctx) || `Q${q.quadrant}`);
-  const endpoints = new Map(layout.axisLabels.map((a) => [a.axis + a.end, label(a.text, ctx)]));
+  const endpoints = new Map(layout.axisLabels.map((a) => [a.axis + "-" + a.end, label(a.text, ctx)]));
   const digits = String(Math.max(1, layout.points.length)).length;
   const halfWidth = Math.max(
     digits * 3,
@@ -126,17 +126,17 @@ export function ascii(
   );
   let y = 0;
   if (layout.title) grid.write(0, y++, label(layout.title, ctx), 'label');
-  const upper = endpoints.get('yend');
+  const upper = endpoints.get('y-end');
   if (upper) grid.write(0, y++, upper, 'axis');
   const f: Frame = { top: y, mid: y + 6, bottom: y + 12, halfWidth, digits };
   const notes: string[] = [];
   drawFrame(grid, f, glyphSetOf(ctx.config));
   drawNames(grid, layout, names, f, notes, ctx);
   y = f.bottom + 1;
-  const lower = endpoints.get('ystart');
+  const lower = endpoints.get('y-start');
   if (lower) grid.write(0, y++, lower, 'axis');
-  const start = endpoints.get('xstart') ?? '';
-  const end = endpoints.get('xend') ?? '';
+  const start = endpoints.get('x-start') ?? '';
+  const end = endpoints.get('x-end') ?? '';
   if (start || end) {
     grid.write(0, y, start, 'axis');
     grid.write(
