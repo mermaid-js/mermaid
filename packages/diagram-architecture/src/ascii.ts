@@ -2,23 +2,45 @@ import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions } from '@mermaid-js/core/ascii';
 import { asciiRoute, droppedFeatures, glyphSetOf } from '@mermaid-js/shared/ascii';
 import type { ArchitectureLayout } from './layout/layout.ts';
+import { prepareArchitecture } from './layout/prepare.ts';
 import type { ArchitectureModel } from './model.ts';
 import { drawArchitecture } from './ascii/draw.ts';
-import { geometry } from './ascii/geometry.ts';
-import { labelsOf, type Lines } from './ascii/labels.ts';
-import { routesOf } from './ascii/routes.ts';
+import { geometry, sceneOf } from './ascii/geometry.ts';
+import { labelsOf, type Labels, type Lines } from './ascii/labels.ts';
+import { routesOf, seedRoutes } from './ascii/routes.ts';
 
-export function ascii(
+interface CellLayout extends ArchitectureLayout {
+  readonly cellLabels?: Labels;
+}
+
+function prepareLayout(
   model: ArchitectureModel,
   layout: ArchitectureLayout,
   ctx: TextRenderContext
-): string {
+): CellLayout {
   const drawingLabels = labelsOf(model, layout, ctx);
-  const { labels, edgeLabels } = drawingLabels;
   const { maxWidth, padding } = asciiOptions(ctx.config);
   const normalGap = padding === 'roomy' ? 9 : 5;
   const gap = maxWidth === undefined ? normalGap : 3;
-  const scene = geometry(model, layout, labels, gap);
+  const scene = geometry(model, layout, drawingLabels.labels, gap);
+  seedRoutes(scene, layout);
+  return { ...layout, ...scene.placement, cellLabels: drawingLabels };
+}
+
+function draw(
+  model: ArchitectureModel,
+  laid: Omit<CellLayout, 'architecture'> & Partial<Pick<CellLayout, 'architecture'>>,
+  ctx: TextRenderContext
+): string {
+  // A graph extension can return a fresh LayoutModel containing only the public fields.
+  const layout = {
+    ...laid,
+    architecture:
+      laid.architecture ?? prepareArchitecture(model, { ...ctx, warn: () => undefined }),
+  };
+  const drawingLabels = laid.cellLabels ?? labelsOf(model, layout, ctx);
+  const { labels, edgeLabels } = drawingLabels;
+  const scene = sceneOf(model, layout);
   const { routes, unresolved } = routesOf(scene, layout);
   const warn = asciiRoute(unresolved, 'architecture edges');
   if (warn) ctx.warn(warn);
@@ -44,3 +66,5 @@ export function ascii(
   for (const w of dropped.warnings(ctx.ast)) ctx.warn(w);
   return drawArchitecture(model, scene, drawingLabels, routes, glyphSetOf(ctx.config), ctx);
 }
+
+export const ascii = Object.assign(draw, { prepareLayout });

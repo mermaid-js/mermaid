@@ -134,3 +134,30 @@ textFixtureProperties('architecture', (source, result, charset, capture) => {
     expect(cells[Number(xs)]).toBe(mark);
   }
 });
+
+it('draws the cell positions returned by postLayout (D86, D931)', async () => {
+  const m = createMermaid();
+  const src = fixture('nightly-check/empty-text-icon');
+  const rowOf = (text: string, label: string) =>
+    text.split('\n').findIndex((line) => line.includes(label));
+  function offset(text: string) {
+    return rowOf(text, 'No icon') - rowOf(text, 'Empty');
+  }
+  const before = await m.render('a', src, { format: 'ascii' });
+  await m.registerPlugins([
+    {
+      id: 'move-service',
+      postLayout(laid) {
+        if (laid.kind !== 'graph' || laid.units !== 'cell') return laid;
+        const nodes = new Map(laid.layout.nodes);
+        const service = nodes.get('e')!;
+        nodes.set('e', { ...service, y: service.y + 7 });
+        const { width, height, groups, edges, direction } = laid.layout;
+        return { ...laid, layout: { width, height: height + 7, groups, edges, direction, nodes } };
+      },
+    },
+  ]);
+  const after = await m.render('a', src, { format: 'ascii' });
+  expect(offset(after.text)).toBe(offset(before.text) + 7);
+  expect(m.renderSync(src, { format: 'ascii', id: 'a' })).toEqual(after);
+});
