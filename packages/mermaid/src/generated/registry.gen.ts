@@ -52,6 +52,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     pattern: /^\s*classDiagram/,
     id: 'class',
     load: () => import('@mermaid-js/diagram-class').then((m) => m.classDiagram),
+    loadAscii: () => import('@mermaid-js/diagram-class/ascii').then((m) => m.ascii),
   },
   {
     type: 'er',

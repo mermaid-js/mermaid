@@ -15,7 +15,7 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `c4beta` | `@mermaid-js/diagram-c4` | yes | yes |
 | `c4` | `@mermaid-js/diagram-c4` | yes | yes |
 | `kanban` | `@mermaid-js/diagram-kanban` | yes | yes |
-| `classDiagram` | `@mermaid-js/diagram-class` | yes | no |
+| `classDiagram` | `@mermaid-js/diagram-class` | yes | yes |
 | `er` | `@mermaid-js/diagram-er` | yes | yes |
 | `gantt` | `@mermaid-js/diagram-gantt` | yes | no |
 | `info` | `@mermaid-js/diagram-info` | yes | yes |

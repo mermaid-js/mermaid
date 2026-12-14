@@ -10,7 +10,7 @@ export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'c4beta', pattern: /^\s*c4-beta(?![\w-])/, id: 'c4', formats: ['svg', 'ascii'], section: 'c4beta' },
   { type: 'c4', pattern: /^\s*C4(Context|Container|Component|Dynamic|Deployment)\b/, id: 'c4', formats: ['svg', 'ascii'] },
   { type: 'kanban', pattern: /^\s*kanban/, id: 'kanban', formats: ['svg', 'ascii'] },
-  { type: 'classDiagram', pattern: /^\s*classDiagram/, id: 'class', formats: ['svg'] },
+  { type: 'classDiagram', pattern: /^\s*classDiagram/, id: 'class', formats: ['svg', 'ascii'] },
   { type: 'er', pattern: /^\s*erDiagram/, id: 'er', formats: ['svg', 'ascii'] },
   { type: 'gantt', pattern: /^\s*gantt/, id: 'gantt', formats: ['svg'] },
   { type: 'info', pattern: /^\s*info/, id: 'info', formats: ['svg', 'ascii'] },
