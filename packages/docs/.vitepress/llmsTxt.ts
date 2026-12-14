@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import matter from 'gray-matter';
 import { getPageDescription } from './pageMetadata.js';
-import { expandVirtualIncludes } from './virtualIncludes.js';
+import { buildDiagramExamplesDoc, expandVirtualIncludes } from './virtualIncludes.js';
 
 export interface SidebarItem {
   text?: string;
@@ -96,10 +96,10 @@ const getFrontmatterDescription = (source: string): string | undefined => {
  */
 export const toLlmsMarkdown = (source: string, embeds: Record<string, string> = {}): string =>
   expandVirtualIncludes(matter(source).content)
-    .replace(/^(`{3,}|~{3,})mermaid-(?:example|collapsed)\b/gm, '$1mermaid')
     .replace(/^<([A-Z]\w*)\s*\/>$/gm, (tag, name: string) =>
       Object.hasOwn(embeds, name) ? embeds[name] : tag
     )
+    .replace(/^(`{3,}|~{3,})mermaid-(?:example|collapsed)\b/gm, '$1mermaid')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
@@ -164,6 +164,7 @@ export const writeLlmsFiles = (
 ): void => {
   const sections = getLlmsSections(sidebar);
   const embeds = {
+    ExamplesGallery: buildDiagramExamplesDoc(),
     ConfigReference: configReferenceMarkdown(readFileSync(join(srcDir, CONFIG_REFERENCE), 'utf8')),
   };
   const pages = new Map<string, LlmsPage>();
