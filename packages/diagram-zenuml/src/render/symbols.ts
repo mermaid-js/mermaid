@@ -59,15 +59,19 @@ function glyphBandHeight(s: ParticipantSymbolScene): number {
 function drawParticipantBox(s: ParticipantSymbolScene): void {
   const { w, p, y } = s;
   const r = s.paint.actor.radius;
-  w.leaf('rect', {
-    ...boxAttrs(s),
-    x: p.x + 0.5,
-    y: y + 0.5,
-    width: Math.max(0, p.width - 1),
-    height: Math.max(0, p.height - 1),
-    rx: r,
-    ry: r,
-  });
+  w.leaf(
+    'rect',
+    {
+      ...boxAttrs(s),
+      x: p.x + 0.5,
+      y: y + 0.5,
+      width: Math.max(0, p.width - 1),
+      height: Math.max(0, p.height - 1),
+      rx: r,
+      ry: r,
+    },
+    'full'
+  );
 }
 
 function drawCollections(s: ParticipantSymbolScene): void {
@@ -147,9 +151,32 @@ function drawQueue(s: ParticipantSymbolScene): void {
   w.close();
 }
 
+// Source: first-party redraw in ZenUML Core src/assets/database.svg, 57c989e2e (MIT).
+function drawCoreDatabase({ w, paint }: ParticipantSymbolScene): void {
+  w.open('g', { fill: 'none', stroke: paint.actor.text, 'stroke-width': 1 });
+  w.leaf('ellipse', { cx: 12, cy: 4.5, rx: 9.75, ry: 2.75 });
+  const shell = w
+    .path()
+    .moveTo(2.25, 4.5)
+    .lineTo(2.25, 19.5)
+    .arcTo(9.75, 2.75, 0, false, false, 21.75, 19.5)
+    .lineTo(21.75, 4.5);
+  w.leaf('path', { d: shell.done() });
+  for (const y of [9.5, 14.5]) {
+    w.leaf('path', {
+      d: w.path().moveTo(2.25, y).arcTo(9.75, 2.75, 0, false, false, 21.75, y).done(),
+    });
+  }
+  w.close();
+}
+
 function drawDatabase(s: ParticipantSymbolScene): void {
   const { w, p, y } = s;
   const band = glyphBandHeight(s);
+  if (band === 24) {
+    drawCoreDatabase(s);
+    return;
+  }
   const cylW = Math.min(44, p.width * 0.5);
   const rx = cylW / 2;
   const ry = Math.min(7, band / 5);
@@ -173,6 +200,12 @@ function drawDatabase(s: ParticipantSymbolScene): void {
 function drawActor(s: ParticipantSymbolScene): void {
   const { w, p, y } = s;
   const band = glyphBandHeight(s);
+  if (band === 24) {
+    w.open('g', { fill: 'none', stroke: s.paint.actor.text, 'stroke-width': 1 });
+    drawCoreActorPath(w);
+    w.close();
+    return;
+  }
   const cx = p.centerX;
   const headR = Math.min(8, band * 0.2);
   const headCy = y + headR + 2;
@@ -232,17 +265,8 @@ function drawEntity(s: ParticipantSymbolScene): void {
   });
 }
 
-function drawStarter(s: ParticipantSymbolScene): void {
-  drawParticipantBox(s);
-  if (!s.p.isImplicitStarter) return;
-  const { w, p, y, paint } = s;
-  // This is Core's actor icon. The typed path builder preserves the asset's coordinates.
-  w.open('g', {
-    class: 'zenuml-starter',
-    transform: translate(p.centerX - 14, y + (p.height - 24) / 2),
-    fill: 'none',
-    stroke: paint.starter,
-  });
+// Source: ZenUML Core src/assets/actor.svg (MIT).
+function drawCoreActorPath(w: SvgWriter): void {
   w.leaf('path', {
     d: pathBuilder('full')
       .moveTo(15.5489, 4.19771)
@@ -275,6 +299,20 @@ function drawStarter(s: ParticipantSymbolScene): void {
       .close()
       .done(),
   });
+}
+
+function drawStarter(s: ParticipantSymbolScene): void {
+  drawParticipantBox(s);
+  if (!s.p.isImplicitStarter) return;
+  const { w, p, y, paint } = s;
+  // This is Core's actor icon. The typed path builder preserves the asset's coordinates.
+  w.open('g', {
+    class: 'zenuml-starter',
+    transform: translate(p.centerX - 14, y + (p.height - 24) / 2),
+    fill: 'none',
+    stroke: paint.starter,
+  });
+  drawCoreActorPath(w);
   w.close();
 }
 
@@ -322,7 +360,12 @@ const EMOJI_FONT = checkStyle([
 function drawPlainParticipantLabel(s: ParticipantSymbolScene, text: string): void {
   const { w, p, y, paint } = s;
   const baseline = y + p.height / 2 - 0.25;
-  const emojiX = p.emoji === undefined ? undefined : p.centerX - (28 + (p.labelWidth ?? 0)) / 2;
+  const width = p.labelWidth ?? p.labelBox.width;
+  const hasIcon = GLYPH_KINDS.has(p.kind);
+  const groupX = p.centerX - ((hasIcon ? 44 : 8) + (p.emoji === undefined ? 0 : 20) + width) / 2;
+  const emojiX = p.emoji === undefined ? undefined : groupX + (hasIcon ? 32 : 0);
+  let labelX = hasIcon ? groupX + 36 : p.centerX;
+  if (emojiX !== undefined) labelX = emojiX + 24;
   if (p.emoji !== undefined && emojiX !== undefined) {
     w.open(
       'text',
@@ -345,9 +388,9 @@ function drawPlainParticipantLabel(s: ParticipantSymbolScene, text: string): voi
       class: 'zenuml-actor-label',
       'data-id': p.id,
       fill: paint.actor.text,
-      x: emojiX === undefined ? p.centerX : emojiX + 24,
+      x: labelX,
       y: baseline,
-      'text-anchor': emojiX === undefined ? 'middle' : 'start',
+      'text-anchor': emojiX === undefined && !hasIcon ? 'middle' : 'start',
       'dominant-baseline': 'central',
     },
     'full'
@@ -371,7 +414,7 @@ function drawParticipantLabels(s: ParticipantSymbolScene): void {
 
   const line = items.length === 1 ? p.labelBox.lines[0] : undefined;
   if (
-    p.kind === 'participant' &&
+    (p.kind === 'participant' || (GLYPH_KINDS.has(p.kind) && glyphBandHeight(s) === 24)) &&
     line?.length === 1 &&
     !line[0]?.style &&
     p.labelBox.lines.length === 1
@@ -407,7 +450,11 @@ export function drawParticipantSymbol(
     const band = glyphBandHeight(scene);
     w.open('g', {
       class: 'zenuml-participant-icon',
-      transform: translate(p.x + 4, scene.y + (p.height - band) / 2),
+      transform: translate(
+        band === 24 ? p.centerX - (44 + (p.labelWidth ?? p.labelBox.width)) / 2 + 4 : p.x + 4,
+        scene.y + (p.height - band) / 2 + (p.kind === 'boundary' && band === 24 ? 2.75 : 0),
+        'full'
+      ),
     });
     SHAPE_DRAWERS[p.kind]({
       ...scene,

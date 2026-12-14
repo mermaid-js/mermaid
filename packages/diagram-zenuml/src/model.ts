@@ -80,6 +80,8 @@ export interface ZenumlSyncMessage {
   readonly ast: AstId;
   readonly from: string;
   readonly to: string;
+  /** A top-level unqualified call after `@Starter(name)` has a virtual default target in Core. */
+  readonly targetsVirtualStarter?: true;
   readonly method: string;
   readonly args?: string;
   readonly assignee?: string;

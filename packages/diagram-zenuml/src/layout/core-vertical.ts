@@ -57,7 +57,10 @@ function layoutBlock(
   for (const [index, stmt] of statements.entries()) {
     if (block.parallel && index !== 0) cursor += 1;
     const number = prefix + ((block.offset ?? 0) + index + 1);
-    const isSelf = 'from' in stmt && stmt.from === stmt.to;
+    const isSelf =
+      'from' in stmt &&
+      stmt.from === stmt.to &&
+      !(stmt.kind === 'sync' && stmt.targetsVirtualStarter);
     const hasBlock = 'statements' in stmt && (stmt.hasBlock === true || stmt.statements.length > 0);
     const commentHeight = layout.measureComment(stmt);
     const insertion = layout.rows.length;

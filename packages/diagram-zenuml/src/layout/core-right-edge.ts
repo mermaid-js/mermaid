@@ -1,0 +1,119 @@
+// Adapted from ZenUML Core src/svg/buildGeometry.ts and src/positioning/FragmentHeaderWidth.ts.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
+import { resolveEmoji } from '../emoji.ts';
+import { coreTextWidth, type ZenumlFonts, type ZenumlLayoutContext } from './measure.ts';
+import type { RowLayoutResult } from './rows.ts';
+import type { FragmentLayout } from './types.ts';
+
+const FRAGMENT_PADDING = 10;
+const LABEL_PADDING = 10;
+
+function bottom(fragment: FragmentLayout): number {
+  return fragment.rect.y + fragment.rect.height;
+}
+
+function containY(outer: FragmentLayout, inner: FragmentLayout): boolean {
+  return outer.rect.y <= inner.rect.y && bottom(outer) >= bottom(inner);
+}
+
+function fragmentMinimumWidth(
+  f: FragmentLayout,
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext
+): number {
+  const title = f.tabLabel.charAt(0).toUpperCase() + f.tabLabel.slice(1);
+  const titleWidth = coreTextWidth(title, fonts.bold, ctx, 'small-caps');
+  const numberWidth = f.number ? coreTextWidth(f.number, fonts.small, ctx, 'svg') + 15 : 0;
+  let width = Math.ceil(32 + titleWidth * 1.1 + numberWidth);
+  const guardWidth = (condition: string, keywordWidth: number) =>
+    Math.ceil(
+      10 +
+        coreTextWidth(resolveEmoji(condition), fonts.bold, ctx, 'svg') +
+        keywordWidth +
+        (keywordWidth && condition ? 4 : 0)
+    );
+  if (f.guardCondition) {
+    width = Math.max(width, guardWidth(f.guardCondition, f.guardKeywordWidth ?? 0));
+  }
+  if (f.fragment === 'alt') {
+    for (const sec of f.sections) {
+      width = Math.max(width, guardWidth(sec.condition ?? '', sec.keywordWidth ?? 0));
+    }
+  }
+  return width;
+}
+
+/** Applies the Core SVG post-passes in their original order. Coordinates share one origin. */
+export function measureCoreRightEdge(
+  rows: RowLayoutResult,
+  initialRight: number,
+  frameBorderRight: number,
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext
+): { right: number; fragments: FragmentLayout[] } {
+  let right = initialRight;
+  const spans = rows.fragments.map((fragment) => ({
+    fragment,
+    right: fragment.rect.x + fragment.rect.width,
+    depth: 0,
+  }));
+
+  for (const m of rows.messages) {
+    const width = coreTextWidth(m.label, fonts.main, ctx, 'column-gap');
+    if (!m.selfLoop) {
+      right = Math.max(right, (m.fromX + m.toX) / 2 + width / 2 + LABEL_PADDING);
+      continue;
+    }
+    const loopWidth = m.kind === 'async' ? 28 : 30;
+    const contentRight = Math.max(m.fromX + 1 + loopWidth, m.fromX + 6 + width) + LABEL_PADDING;
+    right = Math.max(right, contentRight);
+    for (const entry of spans) {
+      const top = m.coreSelfTop ?? m.y;
+      if (top >= entry.fragment.rect.y && m.selfLoop.bottom <= bottom(entry.fragment)) {
+        entry.right = Math.max(entry.right, contentRight);
+      }
+    }
+  }
+
+  for (const inner of spans) {
+    for (const outer of spans) {
+      if (
+        outer !== inner &&
+        containY(outer.fragment, inner.fragment) &&
+        outer.fragment.rect.x <= inner.fragment.rect.x &&
+        outer.right >= inner.right
+      ) {
+        inner.depth++;
+      }
+    }
+  }
+
+  for (const entry of spans) {
+    const target = right + frameBorderRight - entry.depth * FRAGMENT_PADDING;
+    if (entry.right >= target - 20 && entry.right < target) entry.right = target;
+  }
+
+  for (const inner of [...spans].sort((a, b) => a.fragment.rect.height - b.fragment.rect.height)) {
+    const { fragment: f } = inner;
+    inner.right = Math.max(
+      inner.right,
+      f.rect.x + fragmentMinimumWidth(f, fonts, ctx),
+      f.tabRect.x + f.tabRect.width
+    );
+    for (const outer of spans) {
+      const { fragment: parent } = outer;
+      if (parent.rect.y < f.rect.y && parent.rect.x <= f.rect.x && containY(parent, f)) {
+        outer.right = Math.max(outer.right, inner.right + FRAGMENT_PADDING);
+      }
+    }
+    right = Math.max(right, inner.right - frameBorderRight);
+  }
+
+  return {
+    right,
+    fragments: spans.map(({ fragment, right: fragmentRight }) => ({
+      ...fragment,
+      rect: { ...fragment.rect, width: fragmentRight - fragment.rect.x },
+    })),
+  };
+}

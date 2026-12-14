@@ -39,6 +39,15 @@
     "src/positioning/vertical/vm/StatementVM.ts": "ef9cb0b22b8cdcc8a0d849b6ec67d99e2795fd3885bb43df2a95b8bf23ebe3db",
     "src/positioning/vertical/vm/SyncMessageStatementVM.ts": "88c64115eaa8b26623a3eb94075cd3aff2cddf9302ea77f34f4d8ddd87543d40",
     "src/positioning/vertical/vm/createStatementVM.ts": "e2b5d72db7f5c137e7a02d383d4630b5a7581a808bc965f4ce3de07a67571958",
-    "src/positioning/vertical/vm/types.ts": "f2724bbc9b9e835057da6fcd199263c70467a3ad5c25778673937eb1c0d4b4de"
+    "src/positioning/vertical/vm/types.ts": "f2724bbc9b9e835057da6fcd199263c70467a3ad5c25778673937eb1c0d4b4de",
+    "src/positioning/FragmentHeaderWidth.ts": "dd0702d9b7f387ec47e7c68e61f17f2693cd97fba3567db1a9cddef910a1ea45",
+    "src/positioning/FragmentGuardWidth.ts": "6a834c45c0fc7b78a417212c1acf1ae805c6371bff7c763a13afd5f10c844820",
+    "src/svg/components/participant.ts": "a540e236667d79981d1a5d0e3c7da15fb496695af3e91ccdcbf2dbb37ba71b32",
+    "src/svg/components/fragment.ts": "3855003c00de88567f5f9930f217ca44c1ebd655a675e8f0b5297627c7479fa1",
+    "src/svg/components/occurrence.ts": "1ad8a7e829d1ece88b8844cf9b1e05503d702778bc3cd64caf0b65527602338e",
+    "src/assets/actor.svg": "502a5b8566f9d7f3621c9459c3d35cd25a8628fbca4c123d0b023f88a2a333cd",
+    "src/assets/database.svg": "6432e5c7735de847f27eef7ffce9e5f00f670d54ab1c523b9f3576a0e8f28579",
+    "src/parser/MessageCollector.ts": "c8338d428c17ee8c1063ba92704fc4f3157f4dcf8c7cdd90b7e25a8ba94c466f",
+    "src/components/DiagramFrame/SeqDiagram/WidthOfContext.ts": "be9710fc65a73757c820bfccdfb01e7dda73405b2c7ade1da99ddba5b0cb89c6"
   }
 }

@@ -11,7 +11,7 @@ const HEADER_RADIUS = 4;
 /** Port of the horizontal Core fragment header. The outline is drawn by the caller. */
 export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: ZenumlPaints): void {
   const x = f.rect.x + 1;
-  const y = f.rect.y + 1;
+  const y = f.headerY ?? f.rect.y + 1;
   const width = f.rect.width - 2;
   const right = x + width;
   const radius = Math.min(HEADER_RADIUS, width / 2);

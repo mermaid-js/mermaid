@@ -53,6 +53,7 @@ interface CallContext {
 }
 
 interface CallFinishSpec {
+  readonly targetsVirtualStarter?: boolean;
   readonly kind: 'sync' | 'create';
   readonly from: string;
   readonly to: string;
@@ -361,6 +362,7 @@ class ZenumlParser extends ZenumlParserBase {
         kind: 'sync',
         from: active,
         to: active,
+        targetsVirtualStarter: callCtx.depth === 0 && this.explicitStarterEndsHead,
         method: emoji + name.name,
         assign: callCtx.assign,
         comment,
@@ -684,6 +686,7 @@ class ZenumlParser extends ZenumlParserBase {
         ast,
         ...base,
         method,
+        ...(spec.targetsVirtualStarter ? { targetsVirtualStarter: true } : {}),
         ...(hasBlock ? { hasBlock: true } : {}),
         statements: block.statements,
       };
@@ -784,6 +787,7 @@ class ZenumlParser extends ZenumlParserBase {
         kind: 'sync',
         from: active,
         to: active,
+        targetsVirtualStarter: callCtx.depth === 0 && this.explicitStarterEndsHead,
         method,
         args: paren.text,
         assign: callCtx.assign,

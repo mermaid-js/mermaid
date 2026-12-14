@@ -93,6 +93,7 @@ export interface MessageLayout {
 
 /** Laid-out activation bar stacked on a participant lifeline. */
 export interface ActivationLayout {
+  readonly virtualStarter?: true;
   readonly participant: string;
   readonly depth: number;
   readonly rect: Rect;
@@ -132,6 +133,7 @@ export interface FragmentLayout {
   readonly numberWidth?: number;
   readonly depth: number;
   readonly rect: Rect;
+  readonly headerY?: number;
   readonly tabRect: Rect;
   readonly tabLabel: string;
   readonly tabBox: MeasuredLabel;

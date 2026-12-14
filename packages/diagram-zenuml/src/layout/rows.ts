@@ -11,6 +11,7 @@ import { CORE_FRAME_HEADER, CORE_PARTICIPANT_INSET_TOP } from './metrics.ts';
 import { coreCommentPosition } from './core-comment.ts';
 import { coreReturnEndpoints } from './core-return.ts';
 import type { AstId } from '@mermaid-js/core/parser-kit';
+import { IMPLICIT_STARTER } from '../model.ts';
 import type {
   ZenumlAsyncMessage,
   ZenumlCreateMessage,
@@ -54,6 +55,7 @@ import type {
 } from './types.ts';
 
 interface OpenActivation {
+  readonly virtualStarter?: true;
   readonly participant: string;
   readonly depth: number;
   readonly ast: AstId;
@@ -159,7 +161,7 @@ class RowWalker {
     const row = this.core?.byAst.get(stmt.ast);
     this.row = row;
     if (row) this.y = this.rowTop(row);
-    if (stmt.comment !== undefined && stmt.comment !== '') {
+    if (stmt.comment && !(row && stmt.kind === 'fragment')) {
       this.placeComment(stmt);
     }
     this.dispatchStatement(stmt);
@@ -218,17 +220,31 @@ class RowWalker {
     return top.x + half(this.m.activationWidth, this.m.cells);
   }
 
+  private virtualStarterX(): number {
+    const first = this.cols.columns[0];
+    return first ? (first.width - (first.slotWidth ?? first.width)) / 2 : 0;
+  }
+
   private pushActivation(
     participant: string,
     ast: AstId,
-    startY: number
+    startY: number,
+    virtualStarter = false
   ): OpenActivation | undefined {
     const col = this.cols.byId.get(participant);
-    if (!col) return undefined;
+    if (!col && !virtualStarter) return undefined;
     const stack = this.actStacks.get(participant) ?? [];
     const depth = stack.length;
-    const x = col.centerX - Math.floor(this.m.activationWidth / 2) + depth * this.m.activationStepX;
-    const bar: OpenActivation = { participant, depth, ast, x, startY };
+    const center = virtualStarter ? this.virtualStarterX() : col!.centerX;
+    const x = center - Math.floor(this.m.activationWidth / 2) + depth * this.m.activationStepX;
+    const bar: OpenActivation = {
+      participant,
+      depth,
+      ast,
+      x,
+      startY,
+      ...(virtualStarter ? { virtualStarter: true } : {}),
+    };
     stack.push(bar);
     this.actStacks.set(participant, stack);
     this.expandFrames(x, x + this.m.activationWidth);
@@ -251,6 +267,7 @@ class RowWalker {
       depth: bar.depth,
       rect,
       ast: bar.ast,
+      ...(bar.virtualStarter ? { virtualStarter: true } : {}),
     });
     this.expandFrames(rect.x, rect.x + rect.width);
   }
@@ -447,6 +464,7 @@ class RowWalker {
   }
 
   private emitMessage(opts: {
+    readonly virtualStarter?: boolean;
     readonly kind: MessageLayoutKind;
     readonly ast: AstId;
     readonly from: string;
@@ -462,13 +480,17 @@ class RowWalker {
     const sequenceNumber = this.nextSequenceNumber(opts.implicitReturn);
 
     const selfReturn = !this.m.cells && opts.kind === 'return' && opts.from === opts.to;
-    if (opts.from === opts.to && !selfReturn) {
+    if (opts.from === opts.to && !selfReturn && !opts.virtualStarter) {
       return this.emitSelfMessage(opts, labelBox, sequenceNumber);
     }
 
     const fromCol = this.cols.byId.get(opts.from);
     const toCol = this.cols.byId.get(opts.to);
-    const { fromX, toX } = this.resolveMessageEndpoints(opts, fromCol, toCol);
+    const endpoint = this.resolveMessageEndpoints(opts, fromCol, toCol);
+    const fromX = opts.virtualStarter ? this.anchorX(opts.from, 'left') : endpoint.fromX;
+    const toX = opts.virtualStarter
+      ? this.virtualStarterX() + Math.floor(this.m.activationWidth / 2)
+      : endpoint.toX;
     const labelHeight = this.m.cells ? labelBox.height : 15 * labelBox.lines.length;
     const row = this.row;
     const standardCall = row && (opts.kind === 'sync' || opts.kind === 'async');
@@ -640,7 +662,13 @@ class RowWalker {
   ): void {
     const isSync = stmt.kind === 'sync';
     const top = barStart - (isSync ? 1.5 : 2);
-    const bar = this.pushActivation(stmt.to, stmt.ast, top);
+    const virtualStarter = stmt.kind === 'sync' && stmt.targetsVirtualStarter === true;
+    const bar = this.pushActivation(
+      virtualStarter ? IMPLICIT_STARTER : stmt.to,
+      stmt.ast,
+      top,
+      virtualStarter
+    );
     this.walk(stmt.statements);
     const messageHeight = isSync ? coreMessageHeight('sync', row.isSelf) : 40;
     const innerDebt = this.debt.get('inner:' + stmt.ast) ?? 0;
@@ -698,6 +726,7 @@ class RowWalker {
   private placeSync(stmt: ZenumlSyncMessage): void {
     const msg = this.emitMessage({
       kind: 'sync',
+      virtualStarter: !this.m.cells && stmt.targetsVirtualStarter,
       ast: stmt.ast,
       from: stmt.from,
       to: stmt.to,
@@ -935,6 +964,7 @@ class RowWalker {
   private placeFragment(stmt: ZenumlFragment): void {
     const depth = this.openFrames.length;
     const topY = snap(this.y, this.m.cells);
+    const commentHeight = this.row?.commentHeight ?? 0;
     const tabLabel = stmt.fragment;
     const { tabBox, tabW, tabH } = this.measureTab(tabLabel);
     const { guardLabel, guardBox, guardH } = measureFragmentGuard(
@@ -958,7 +988,7 @@ class RowWalker {
       topY +
       (this.m.cells
         ? headerH + this.m.fragmentPadTop
-        : CORE_FRAGMENT_HEADER + (primaryGuard ? CORE_FRAGMENT_GUARD : 0));
+        : CORE_FRAGMENT_HEADER + commentHeight + (primaryGuard ? CORE_FRAGMENT_GUARD : 0));
     const sections = this.walkFragmentSections(stmt);
     this.openFrames.pop();
 
@@ -981,6 +1011,18 @@ class RowWalker {
     const rect: Rect = { x: x1, y: topY, width: x2 - x1, height: bottomY - topY };
     const tabRect: Rect = { x: x1, y: topY, width: tabW, height: tabH };
 
+    if (stmt.comment && commentHeight) {
+      const labelBox = measureText(stmt.comment, this.fonts.bold, this.ctx);
+      this.comments.push({
+        ast: stmt.ast,
+        text: stmt.comment,
+        rect: { x: x1 + 1, y: topY + 1, width: labelBox.width, height: commentHeight },
+        labelBox,
+        baseline: topY + 16,
+        lineHeight: 20,
+      });
+    }
+
     const number = this.m.showSequenceNumbers ? this.sequencePath : undefined;
     const numberWidth =
       number === undefined
@@ -997,6 +1039,7 @@ class RowWalker {
       depth,
       rect,
       tabRect,
+      ...(!this.m.cells ? { headerY: topY + 1 + commentHeight } : {}),
       tabLabel,
       tabBox,
       ...buildFragmentGuardFields(guardLabel, guardBox, tabRect, topY, this.m),

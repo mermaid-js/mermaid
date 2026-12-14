@@ -5,6 +5,7 @@
  */
 import { RectUnion } from '@mermaid-js/shared/layout';
 import type { ZenumlModel } from '../model.ts';
+import { measureCoreRightEdge } from './core-right-edge.ts';
 import { coreGroupGeometry } from './core-group.ts';
 import { layoutColumns, type MeasuredColumn } from './columns.ts';
 import { measureText, snap, zenumlFonts, type ZenumlLayoutContext } from './measure.ts';
@@ -227,7 +228,25 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
   const groupTopY = m.cells ? titleBand : headerTopY - cols.groupHeaderHeight;
   const rowsStartY = headerTopY + cols.headerHeight + m.firstRowGap;
 
-  const rows = layoutRows(model.statements, cols, fonts, m, ctx, rowsStartY);
+  const measuredRows = layoutRows(model.statements, cols, fonts, m, ctx, rowsStartY);
+  const first = cols.columns[0];
+  const last = cols.columns.at(-1);
+  const coreRightEdge =
+    !m.cells && first && last
+      ? measureCoreRightEdge(
+          measuredRows,
+          Math.max(
+            200 - ((first.slotWidth ?? first.width) - first.width) / 2,
+            last.centerX + (last.slotWidth ?? last.width) / 2
+          ),
+          measuredRows.coreBorders?.right ?? 0,
+          fonts,
+          ctx
+        )
+      : undefined;
+  const rows = coreRightEdge
+    ? { ...measuredRows, fragments: coreRightEdge.fragments }
+    : measuredRows;
 
   const hasContent = cols.columns.length > 0 || model.statements.length > 0;
   const coreHeight =
@@ -293,7 +312,7 @@ export function layoutZenuml(model: ZenumlModel, ctx: ZenumlLayoutContext): Zenu
   };
 
   if (coreHeight !== undefined && cols.columns.length && !m.mirrorActors) {
-    bounds = coreFrameBounds(cols, rows, coreHeight, bounds);
+    bounds = coreFrameBounds(cols, rows, coreHeight, bounds, coreRightEdge?.right);
   }
   return {
     units,
@@ -339,7 +358,8 @@ function coreFrameBounds(
   cols: ReturnType<typeof layoutColumns>,
   rows: ReturnType<typeof layoutRows>,
   height: number,
-  fallback: Rect
+  fallback: Rect,
+  coreRight: number | undefined
 ): Rect {
   const first = cols.columns[0]!;
   const last = cols.columns.at(-1)!;
@@ -351,12 +371,9 @@ function coreFrameBounds(
     if (msg.sequenceBadge) numberLeft = Math.min(numberLeft, msg.sequenceBadge.rect.x);
   }
   left += Math.max(0, 10 - left - numberLeft);
-  let width = Math.max(200, last.centerX + (last.slotWidth ?? last.width) / 2 + shift);
-  for (const msg of rows.messages) {
-    width = Math.max(width, msg.labelX + msg.labelBox.width / 2 + 10 + shift);
-  }
-  for (const fragment of [...rows.fragments, ...rows.refs]) {
-    width = Math.max(width, fragment.rect.x + fragment.rect.width + shift - borders.right);
+  let width = (coreRight ?? last.centerX + (last.slotWidth ?? last.width) / 2) + shift;
+  for (const ref of rows.refs) {
+    width = Math.max(width, ref.rect.x + ref.rect.width + shift - borders.right);
   }
   return {
     ...fallback,

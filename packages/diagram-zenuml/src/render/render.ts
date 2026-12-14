@@ -60,19 +60,23 @@ function drawLifelines(scene: Scene): void {
   w.open('g', { class: 'zenuml-lifelines' });
   for (const p of layout.participants) {
     if (p.bottomY <= p.lifelineTopY) continue;
-    w.leaf('line', {
-      class: 'zenuml-lifeline',
-      'data-id': p.id,
-      x1: p.centerX + 0.5,
-      y1: p.lifelineTopY,
-      x2: p.centerX + 0.5,
-      y2: Math.ceil(p.bottomY),
-      stroke: paint.lifeline,
-      'stroke-width': LIFELINE_STROKE,
-      'stroke-dasharray': paint.dash.lifeline,
-      'stroke-dashoffset': 5,
-      'shape-rendering': 'crispEdges',
-    });
+    w.leaf(
+      'line',
+      {
+        class: 'zenuml-lifeline',
+        'data-id': p.id,
+        x1: p.centerX + 0.5,
+        y1: p.lifelineTopY,
+        x2: p.centerX + 0.5,
+        y2: Math.ceil(p.bottomY),
+        stroke: paint.lifeline,
+        'stroke-width': LIFELINE_STROKE,
+        'stroke-dasharray': paint.dash.lifeline,
+        'stroke-dashoffset': 5,
+        'shape-rendering': 'crispEdges',
+      },
+      'full'
+    );
   }
   w.close();
 }
@@ -95,7 +99,6 @@ function drawActivations(scene: Scene): void {
       fill: paint.activation.fill,
       stroke: paint.activation.stroke,
       'stroke-width': 1,
-      'shape-rendering': 'crispEdges',
     });
   }
   w.close();

@@ -217,7 +217,10 @@ function measureParticipant(
       ? emojiGlyph(p.emoji)
       : undefined;
   const labelWidth = coreTextWidth(resolveEmoji(p.label), fonts.bold, ctx, 'svg');
-  const coreShape = !m.cells && p.width === undefined && m.glyphBand === 0 && !labels.badgeBox;
+  // The classic 24px icon uses a separate slot width in Core, even when the visible box
+  // already has the correct width. Retain the native sizing for custom bands and badges.
+  const defaultGlyphBand = m.glyphBand === 0 || m.glyphBand === m.glyphClassicHeight;
+  const coreShape = !m.cells && p.width === undefined && defaultGlyphBand && !labels.badgeBox;
   const measurement = {
     textWidth: labelWidth,
     icon: iconWidth > 0,
@@ -226,6 +229,7 @@ function measureParticipant(
       ? { stereotypeWidth: coreTextWidth(`«${p.stereotype}»`, fonts.bold, ctx, 'svg') }
       : {}),
   };
+
   const width = coreShape
     ? coreParticipantWidth(measurement)
     : participantWidth(p, labels.maxTextWidth + iconWidth + (emoji ? 20 : 0), m, units);
@@ -238,7 +242,8 @@ function measureParticipant(
     isImplicitStarter: false,
     ...participantMetadata(p),
     labelBox: labels.labelBox,
-    ...(emoji ? { emoji, labelWidth } : {}),
+    ...(!m.cells ? { labelWidth } : {}),
+    ...(emoji ? { emoji } : {}),
     ...(labels.stereotypeBox ? { stereotypeBox: labels.stereotypeBox } : {}),
     ...(labels.badgeBox ? { badgeBox: labels.badgeBox } : {}),
     ...(glyphBand !== undefined ? { glyphBand } : {}),
@@ -246,7 +251,13 @@ function measureParticipant(
     ...(!m.cells
       ? {
           slotWidth: coreShape
-            ? coreParticipantSlot(measurement, m.actorMargin)
+            ? coreParticipantSlot(
+                {
+                  ...measurement,
+                  textWidth: coreTextWidth(resolveEmoji(p.label), fonts.bold, ctx, 'column-gap'),
+                },
+                m.actorMargin
+              )
             : width + m.actorMargin,
         }
       : {}),

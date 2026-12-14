@@ -277,3 +277,39 @@ describe('layoutZenuml', () => {
     expect(classic.layout.participants[0]!.glyphBand).toBe(24);
   });
 });
+
+it('uses the Core slot width independently from the default icon box', async () => {
+  const widths = new Map([
+    ['Web User', 60],
+    ['Orders DB', 65],
+  ]);
+  const measurer: Measurer = {
+    id: 'zenuml-slot-fixture',
+    width: (text, font, style) => widths.get(text) ?? tableMeasurer.width(text, font, style),
+    metrics: (font) => tableMeasurer.metrics(font),
+  };
+  const { layout } = await runLayout(
+    `zenuml
+    @Actor A as "Web User"
+    @Database B as "Orders DB"
+    A->B: x`,
+    { measurer }
+  );
+  const [a, b] = layout.participants;
+  // Core allocates 40px for the icon and its slot padding, plus a 20px slot margin.
+  expect(b!.centerX - a!.centerX).toBe((60 + 65) / 2 + 60);
+});
+
+it('uses the virtual default target only for unqualified top-level explicit-starter calls', async () => {
+  const { layout, violations } = await runLayout(`zenuml
+    @Starter(User)
+    First
+    second()
+    User.explicit() { inside() }`);
+  const [first, second, explicit, inside] = layout.messages;
+  expect(layout.participants.map((p) => p.id)).toEqual(['User']);
+  expect([first, second].every((msg) => msg && msg.fromX > msg.toX && !msg.selfLoop)).toBe(true);
+  expect([explicit, inside].every((msg) => !!msg?.selfLoop)).toBe(true);
+  expect(layout.activations.filter((a) => a.virtualStarter)).toHaveLength(2);
+  expect(violations).toEqual([]);
+});

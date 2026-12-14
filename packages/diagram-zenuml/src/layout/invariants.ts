@@ -6,6 +6,7 @@
  * and valid positive bounds.
  */
 import { EPS, nonFinite, rectsOverlap, within } from '@mermaid-js/shared/testing/layout-invariants';
+import { IMPLICIT_STARTER } from '../model.ts';
 import type { ZenumlModel, ZenumlStatement } from '../model.ts';
 import type {
   FragmentLayout,
@@ -122,12 +123,12 @@ function checkActivations(
 ): void {
   for (const a of layout.activations) {
     const p = parts.get(a.participant);
-    if (!p) {
+    if (!p && !(a.virtualStarter && a.participant === IMPLICIT_STARTER)) {
       out.push(`activation ${a.ast} references missing participant ${a.participant}`);
       continue;
     }
     if (a.rect.height <= 0) out.push(`activation ${a.ast} has non-positive height`);
-    if (a.depth === 0 && !within(p.centerX, a.rect.x, a.rect.x + a.rect.width)) {
+    if (p && a.depth === 0 && !within(p.centerX, a.rect.x, a.rect.x + a.rect.width)) {
       out.push(`activation ${a.ast} at depth 0 is off lifeline of ${p.id}`);
     }
   }
