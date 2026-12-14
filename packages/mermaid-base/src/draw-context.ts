@@ -55,6 +55,8 @@ export interface Units {
   readonly text?: Pick<TextRenderContext, 'config' | 'title' | 'ast' | 'embedText'>;
   /** The blocks (ADR-15) of an SVG draw, drawn at the first lookup. */
   readonly blocks?: DrawBlocks;
+  /** The root `<svg id>` (`RenderContext.rootId`). */
+  readonly rootId?: string | undefined;
 }
 
 /** What `contextFor` makes of a draw: its context, warnings, binder maker and active hooks. */
@@ -367,7 +369,7 @@ export function contextFor(
   s: Snapshot,
   options: RenderOptions | undefined,
   analysis: Analysis,
-  { units, measurer, width, text: textOnly, blocks: drawBlocks }: Units
+  { units, measurer, width, text: textOnly, blocks: drawBlocks, rootId }: Units
 ): DrawSetup {
   const { registry, blocks, packs } = k;
   const { prepared, plugin } = analysis;
@@ -422,6 +424,7 @@ export function contextFor(
     // A given id is the prefix itself. A getter in this literal would leave V8 holding the
     // context in dictionary mode, and every read of it during the draw would pay for that.
     idPrefix: id as string,
+    rootId,
     version: k.version,
     linkSchemes: s.options.linkSchemes,
     deterministic: s.options.deterministic,

@@ -578,7 +578,7 @@ export function blockPass(k: Session, rt: BlockRuntime): BlockPass {
         s,
         { id, now, placeholders },
         { analysis: a },
-        inner
+        { blocks: inner }
       );
       const own = warnings.slice(k.skipped.length);
       return {

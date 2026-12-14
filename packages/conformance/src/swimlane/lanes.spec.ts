@@ -317,7 +317,7 @@ describe('lanes follow the engine that laid out, not the layout name', () => {
     expect(r.warnings).toEqual([]);
     expect(lanesOf(parseSvg(r.svg))).toEqual([]);
     // Nothing missing once the engine is in: the part is not asked for.
-    expect(m.renderSync(text).svg).toBe(r.svg);
+    expect(m.renderSync(text, { id: 's' }).svg).toBe(r.svg);
   });
 
   // The part loads under a layout name but is no engine (as `lineHops`): never a `layout`, and

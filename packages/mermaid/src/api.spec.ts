@@ -60,9 +60,17 @@ describe('render (R-API-1, R-COMPAT-5)', () => {
     assertInert(result.svg);
   });
 
-  it('uses the render id as the prefix of every id in the output', async () => {
+  it('writes the render id on the root and prefixes every other id with it', async () => {
     const { svg } = await render('d1', 'flowchart LR\n  accTitle: T\n  A --> B');
-    expect([...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1])).toEqual(['d1-title']);
+    expect(/^<svg\b[^>]* id="d1"/.test(svg)).toBe(true);
+    expect([...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1])).toEqual(['d1', 'd1-title']);
+  });
+
+  it('writes an explicit options.id on the root, and no root id without one', async () => {
+    const m = createMermaid();
+    await m.prepare(FLOW);
+    expect(/^<svg\b[^>]* id="s1"/.test(m.renderSync(FLOW, { id: 's1' }).svg)).toBe(true);
+    expect(/^<svg\b[^>]* id=/.test(m.renderSync(FLOW).svg)).toBe(false);
   });
 
   it('is also the default export, with no mermaidAPI object (R-API-5)', () => {
@@ -207,6 +215,9 @@ describe('prepare and renderSync (R-API-2)', () => {
     expect(empty.diagramType).toBe('flowchart-v2');
     expect(empty.warnings.map((w) => w.code)).toEqual(['PLACEHOLDER']);
     assertInert(empty.svg);
+    expect(empty.svg).not.toMatch(/^<svg[^>]* id=/);
+    const named = createMermaid().renderSync(FLOW, { id: 'host', placeholders: true });
+    expect(named.svg).toMatch(/^<svg[^>]* id="host"/);
   });
 
   it('lists a theme that is not loaded yet, and loads it in prepare', async () => {
@@ -605,7 +616,7 @@ describe('layout engines (R-LAYOUT-2)', () => {
     seen.length = 0;
     const plain = await createMermaid().render('l', FLOW);
     expect((await m.render('l', FLOW)).svg).toBe(plain.svg);
-    expect(m.renderSync(FLOW).svg).toBe(plain.svg);
+    expect(m.renderSync(FLOW, { id: 'l' }).svg).toBe(plain.svg);
     expect(seen).toEqual([]);
     // Nor a diagram that lays out no graph, whatever `layout` says.
     await m.render('l', `---\nconfig:\n  layout: two\n---\nsequenceDiagram\n  A->>B: hi\n`);

@@ -33,8 +33,8 @@ describe('architecture through createMermaid().render()', () => {
     expect(r.svg).toContain('aria-roledescription="architecture"');
     expect(r.svg).toContain('<title id="arch-title">Shop</title>');
     const own = await renderArchitectureForTest(SOURCE, { idPrefix: 'arch' });
-    // The same drawing: the API only differs in its version stamp.
-    expect(r.svg.replace(/data-mermaid-version="[^"]*"/, '')).toBe(
+    // The same drawing: the API only differs in its root id and version stamp.
+    expect(r.svg.replace(' id="arch"', '').replace(/data-mermaid-version="[^"]*"/, '')).toBe(
       own.svg.replace(/data-mermaid-version="[^"]*"/, '')
     );
   });

@@ -69,9 +69,10 @@ What most integrators have to change:
 4. `securityLevel` has three levels — `loose`, `strict` (default, matching v12 links), and
    `stricter` (relative links only); `antiscript` and `sandbox` map to `strict` with a warning
    ([securityLevel](#securitylevel)).
-5. CSS that targets element ids, `<marker>`, `.label-container` or the `<style>` element inside
-   the SVG must move to the kept class names and `--mermaid-*` CSS variables
-   ([Flowchart SVG structure](#flowchart-svg-structure), [Themes](#themes)).
+5. CSS that targets inner element ids, `<marker>`, `.label-container` or the `<style>` element
+   inside the SVG must move to the kept class names, `data-id` attributes and `--mermaid-*` CSS
+   variables ([Styling and post-processing recipes](#styling-and-post-processing-recipes),
+   [Flowchart SVG structure](#flowchart-svg-structure), [Themes](#themes)).
 6. The default theme is `redux-color`, the theme v12's flowchart renders by default, and the
    default layout is `layered`; set `theme: 'default'` to keep v12's `default` colours and
    classic geometry ([Changed defaults](#changed-defaults), [Themes](#themes)).
@@ -229,7 +230,7 @@ test checks them against the mermaid@12 declarations.
 | --- | --- | --- |
 | `mermaidAPI` object (`getConfig`, `setConfig`, `reset`, …) | Removed | No global render state (R-API-5); config goes through `initialize()` |
 | `render(id, text, container?)` → `{ svg, diagramType, bindFunctions? }` | Same call; the result adds `width`, `height` and `warnings`. `container` is accepted and ignored (v13 measures without the DOM) | R-API-1, R-ERR-4 |
-| `render(id)` sets the root `<svg id>` | `id` prefixes the ids the output writes (`<id>-title`, `<id>-desc`); the root has no `id`. Without an `id` (`renderSync`, SSR) the prefix is `mermaid-<hash>` of the text and resolved config | Ids stay unique per diagram and output stays deterministic; pass an `id` to show the same text twice on a page |
+| `render(id)` sets the root `<svg id>` | Same: `render(id)` and `renderSync(text, { id })` write it on the root, and `id` prefixes the other ids the output writes (`<id>-title`, `<id>-desc`). Without an `id` (`renderSync`, SSR) the root has no `id` and the prefix is `mermaid-<hash>` of the text and resolved config | Ids stay unique per diagram and output stays deterministic; pass an `id` to show the same text twice on a page (D922) |
 | `render()` needs a browser DOM (or jsdom) to measure text | Renders in Node, Deno, workers and browsers without a DOM. Text is measured with canvas when it exists, otherwise with built-in font tables; `initialize({ deterministic: true })` always uses the tables (even over a `measurer`), `initialize({ measurer })` plugs in your own | R-TEXT-4, R-ARCH-1 |
 | Errors are `Error`s with jison text (`Parse error on line 3 … Expecting 'SQE'`) and `hash.loc` | `MermaidError { code, message, line, column, offset, length, expected?, diagnostics }`; `code` is `SYNTAX`, `SEMANTIC`, `UNSUPPORTED_DIAGRAM`, `UNSUPPORTED_FORMAT`, `NOT_LOADED`, `LIMIT` or `INTERNAL`; lines count from the top of the source, front matter included | R-ERR-1, R-ERR-2, D68 |
 | A diagram type without a renderer, or unknown text, throws `UnknownDiagramError` | `MermaidError` with `code: 'UNSUPPORTED_DIAGRAM'` (every v12 type is still detected, in v12 order) | R-COMPAT-7 |
@@ -1476,6 +1477,24 @@ differences, all checked against v12 over the e2e corpus:
 
 The legacy top-level `displayMode` in front matter still moves to `gantt.displayMode`.
 
+## Styling and post-processing recipes
+
+Quick reference for common v12 CSS, DOM scripting, export and pan-and-zoom recipes tried on a v13
+flowchart. See [Flowchart SVG structure](#flowchart-svg-structure), [Themes](#themes) and the
+per-diagram SVG structure sections below for full element and class details.
+
+| v12 recipe | v13 |
+| --- | --- |
+| CSS on `.node rect`, `.edgePaths path`, `.flowchart-link`, `.cluster rect` | Works. `.edgePaths path` also matches arrowheads in v13, because they are `<path class="marker">` inside each edge's group (v12 used `<marker>` elements); use `.edgePaths path:not(.marker)` for edge lines alone |
+| CSS on `.label`, `.nodeLabel` with `color` | Matches nothing in default SVG text mode: labels are `<text>`/`<tspan>`. Use `.node text`, `.cluster-label` or `.edgeLabel text` with `fill` ([Labels and text](#labels-and-text); HTML labels use `@mermaid-js/plugin-html-labels`, [HTML labels](#html-labels)) |
+| CSS on `.edgePath path` (singular) | Matches nothing in v13 (nor in v12.4.1, where the group class is `.edgePaths`) |
+| `#<render id>` and `#flowchart-A-0` style id selectors | Root `#<render id>` works with an explicit caller `id` (`render(id, text)`, `renderSync(text, { id })`, `mount(el, text, { id })`) and with the generated `mermaid-<n>` id written by `run()` and `mount()` (D922); only `renderSync(text)` without `{ id }` and nested embedded `<svg>` elements emit no root `id`. Inner element ids (`#flowchart-A-0`, `#L_A_B_0`, subgraph ids) are gone: use `[data-id="A"]` for a node or subgraph, exact `.edgePaths [data-id="L_A_B_0"]` for an edge (`_0` is the edge index for parallel edges; edge labels share the edge's `data-id`), or `[data-ast="…"]` (omitted when `output.dataAst: false`, in which case use `data-id`) |
+| `themeCSS`, and CSS that relied on v12's `<style>` element | `themeCSS` is ignored with `CONFIG_REMOVED_KEY`, and the SVG has no `<style>` sheet (except `theme: 'auto'`'s custom-property block). Use `themeVariables`, `--mermaid-*` variables or host page CSS ([Themes](#themes), [Config behaviour](#config-behaviour)) |
+| `classDef`, `style` and `linkStyle` in the diagram | Work; written as allow-listed presentation attributes (`fill`, `stroke`, …) instead of inline `style` attributes ([Flowchart SVG structure](#flowchart-svg-structure)) |
+| Finding a node or edge from script to add a listener or highlight it | Works through `[data-id="A"]` / `[data-ast="n:A"]` for nodes and `.edgePaths [data-id="L_A_B_0"]` / `[data-ast="e:A>B"]` for edges (use `data-id` when `output.dataAst: false`); diagram `click` callbacks need `@mermaid-js/plugin-interactions` with `securityLevel: 'loose'` ([Click callbacks and bindFunctions](#click-callbacks-and-bindfunctions)) |
+| Exporting the SVG string to PNG through `<img>` and `<canvas>` | Works without tainting the canvas in default SVG text mode: v13 draws labels as SVG `<text>` with presentation attributes rather than `<foreignObject>` HTML and a `<style>` sheet (v12's `<foreignObject>` labels taint `<canvas>`, so `toDataURL()` throws). When `@mermaid-js/plugin-html-labels` is active, `render()` returns label placeholders until mounted, so exporting the raw SVG string omits label text — set `htmlLabels: false` when exporting the render string. Host page CSS is not included when the SVG string loads in `<img>`, so use `themeVariables` or diagram styles (`classDef`, `style`, `linkStyle`) for colours that must survive export |
+| Pan-and-zoom libraries that look for `<g class="root">` (`g.root`) | No `g.root` wrapper: a flowchart's `<svg>` holds three top-level `<g>` groups (`edgePaths`, `edgeLabels`, `nodes`), plus `<g class="clusters">` when subgraphs or swimlanes are present. Wrap the top-level `<g>` groups in a container `<g>` (leaving direct `<defs>`, `<style>`, `<title>` and `<desc>` elements at the root) or transform the `<svg>` `viewBox` instead |
+
 ## Flowchart SVG structure
 
 What changed in the flowchart's SVG compared with v12, and why (DESIGN §7.2). Group class names
@@ -1485,7 +1504,7 @@ them keep working.
 
 | v12 | v13 | Why |
 | --- | --- | --- |
-| Root `id="<render id>"`, `class="flowchart"`, `role="graphics-document document"`, `aria-roledescription="flowchart-v2"` | No root `id`; `class="mermaid mermaid-flowchart"`, `role="img"`, `aria-roledescription="flowchart"`, `data-mermaid-version` | The only ids are `<id>-title` and `<id>-desc` (R-A11Y-1), so two diagrams in one page never collide |
+| Root `id="<render id>"`, `class="flowchart"`, `role="graphics-document document"`, `aria-roledescription="flowchart-v2"` | Root `id="<render id>"` with an explicit caller `id` (`render(id, text)`, `renderSync(text, { id })`, `mount(el, text, { id })`) or the generated `mermaid-<n>` id from `run()` / `mount()`; no root `id` for `renderSync(text)` without `{ id }` or nested embedded `<svg>` elements; `class="mermaid mermaid-flowchart"`, `role="img"`, `aria-roledescription="flowchart"`, `data-mermaid-version` | Root `id` kept for caller lookup (D922); the only other ids are `<id>-title` and `<id>-desc` (R-A11Y-1), so two diagrams in one page never collide |
 | `<style>` element with the theme's CSS, scoped by the root id | No `<style>` (except the custom-property sheet of `theme: 'auto'`); colours are presentation attributes reading `var(--_x)` aliases declared on the root `style` | Output is inert by construction (R-SEC-2); hosts re-theme with `--mermaid-*` (R-THEME-3) |
 | `<g class="root">` wrapper, `<defs>` and `<marker>` elements, `marker-end="url(#…)"` | Root children are the four groups; arrowheads are `<path class="marker">`/`<circle class="marker">` inside each edge's group | No `<defs>` or ids needed (D35); markers take the edge's colour |
 | Element ids: nodes `flowchart-A-0`, edges `L_A_B_0`, clusters by subgraph id | `data-id` (the v12 node, edge or subgraph id) and `data-ast` (the AST id, e.g. `n:A`, `e:A>B`, `s:one`) | Ids are global in a page; `data-ast` maps an element back to its source (R-PARSE-8) |
@@ -1544,6 +1563,7 @@ v12 element classes (`actor`, `actor-top`, `actor-bottom`, `actor-man`, `actor-b
 | A frame's title and section labels (`else`, `and`, `option`) with their first baseline `boxMargin + boxTextMargin + boxTextMargin / 2` below the frame's top line or the section's dashed line (18 px at the defaults) | The same, 17.5 px at the defaults. Frames, tabs, section lines and the diagram height are unchanged. Earlier v13 alphas drew the text about 12 px lower | D723, #1238 |
 | A wrapped message wrapped at `max(span + 2·wrapPadding, width)`, so its longest lines ran past both lifelines (by up to 47 px in Chromium, more than v12 measured, because v12 measured the text in Times) | A wrapped message between neighbouring participants wraps at `span − 2·wrapPadding` and stays between their lifelines with every `messageAlign`; a long label gets more lines and its row grows. A word wider than that room is not broken: it keeps a line of its own and may reach past it. A self message and a message across several columns keep v12's rule. A deliberate divergence from v12 | D724, #1239 |
 | A frame's label tab fixed at `labelBoxWidth` (50 px); a keyword wider than that (`critical` at 16 px in the classic themes) ran out of the tab | The tab grows to hold its keyword, and the frame and its title follow it: the frame is at least the title's width plus the tab's, and the title is centred right of the tab, so it never overlaps the tab. A frame is wider than v12's only by what its tab is wider than 50 px (at most about 10.6 px, for `critical` at 16 px, whose tab is 60.6 px wide; none at the redux themes' 14 px). Earlier v13 alphas sized the frame for a 50 px tab, so a long `critical` title overlapped the tab by about 10 px. Text output is unchanged | D734, #1361 |
+| `autonumber` badges on an active participant were placed at `fromBounds + 1` / `toBounds - 1` (shifted 4 px left for LTR and 4 px right for RTL, leaving a gap to the line on LTR), and activation bars started 2 px below their activating message | Badges centre on the participant's lifeline regardless of open activation bars, normal numbered lines start inside the badge so they meet its edge cleanly in both directions, and activation bars start on their activating message's `y` (`activationLead: 0`). Standard arrowheads use a symmetric base (`0,0 10,5 0,10`) rather than v12's `-1,0` path that relied on `<marker>` clipping | D924, mermaid-js/mermaid-v13#1728 |
 
 The `data-ast` ids are built from the names as written (R-PARSE-8): `p:<id>` for a participant
 (its later mentions `p:<id>@2`, `@3`, …), `m:<from>><to>` for the first message between two
