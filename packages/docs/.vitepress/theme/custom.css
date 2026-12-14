@@ -9,7 +9,7 @@
 /* Colors: Brand */
 :root {
   /* use for colored text */
-  --vp-c-pink-1: #e0095f;
+  --vp-c-pink-1: #c80d54;
 
   /* use for hover state of button */
   --vp-c-pink-2: #b0134a;
@@ -24,7 +24,12 @@
   --vp-sidebar-bg-color: var(--vp-c-bg);
 }
 
+html.dark {
+  --vp-c-pink-1: #ff729f;
+}
+
 :root {
+  --vp-code-lang-color: var(--vp-c-text-2);
   --vp-c-brand-1: var(--vp-c-pink-1);
   --vp-c-brand-2: var(--vp-c-pink-2);
   --vp-c-brand-3: var(--vp-c-pink-3);
@@ -53,9 +58,9 @@ a.edit {
   margin: 0;
 }
 
-/* HomeShowcase renders the full-width v13 hero aligned with the interactive stage */
-.VPHome .VPHomeHero {
-  display: none !important;
+/* The homepage footer supplies its own bottom spacing. */
+.VPContent.is-home .VPHome {
+  margin-bottom: 0;
 }
 
 /* ==========================================================================
@@ -379,6 +384,40 @@ html.dark .VPSidebarItem.is-active > .item > .link {
   background: var(--vp-c-bg-soft);
 }
 
+/* Keep shape IDs readable and surface horizontal scrolling in narrow articles. */
+.shape-reference {
+  container-type: inline-size;
+  margin: 16px 0;
+}
+
+.shape-scroll {
+  overflow-x: auto;
+}
+
+.vp-doc .shape-scroll table {
+  display: table;
+  width: 100%;
+  min-width: 40rem;
+  margin: 0;
+}
+
+.shape-scroll code {
+  white-space: nowrap;
+}
+
+.vp-doc .shape-scroll-hint {
+  display: none;
+  margin: 0 0 6px;
+  color: var(--vp-c-text-2);
+  font-size: 0.8125rem;
+}
+
+@container (width < 40rem) {
+  .vp-doc .shape-scroll-hint {
+    display: block;
+  }
+}
+
 /* Prev / Next Pager Cards */
 .VPDocFooter .pager-link {
   border-radius: 12px;
@@ -426,11 +465,8 @@ html.dark .mmd-example {
   height: auto;
 }
 
-.mmd-example-code > h5 {
-  display: none;
-}
-
 .mmd-example-code div[class*='language-'] {
+  position: relative;
   margin: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -617,10 +653,20 @@ html.dark,
 .vp-doc .mmd-example-code pre.mmd-static-code {
   cursor: text;
   margin: 0;
-  padding: 20px 24px;
   font-family: var(--vp-font-family-mono);
   font-size: 14px;
   line-height: 24px;
+}
+
+/* Leave the floating copy button outside the horizontal scroll area. */
+.vp-doc .mmd-example-code pre.mmd-static-code,
+.vp-doc .mmd-example-code .mmd-cm-inline {
+  width: calc(100% - 44px);
+}
+
+.vp-doc .mmd-example-code pre.mmd-static-code,
+.vp-doc .mmd-example-code .cm-content {
+  padding: 14px 4px 4px 20px;
 }
 
 .vp-doc .mmd-example-code pre.mmd-static-code > code {

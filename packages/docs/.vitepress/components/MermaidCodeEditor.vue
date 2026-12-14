@@ -11,6 +11,7 @@ let cmBundlePromise: Promise<{
   defaultKeymap: typeof import('@codemirror/commands').defaultKeymap;
   history: typeof import('@codemirror/commands').history;
   historyKeymap: typeof import('@codemirror/commands').historyKeymap;
+  insertNewlineKeepIndent: typeof import('@codemirror/commands').insertNewlineKeepIndent;
   indentWithTab: typeof import('@codemirror/commands').indentWithTab;
   HighlightStyle: typeof import('@codemirror/language').HighlightStyle;
   syntaxHighlighting: typeof import('@codemirror/language').syntaxHighlighting;
@@ -41,6 +42,7 @@ export function preloadCodeMirror() {
       defaultKeymap: cmdMod.defaultKeymap,
       history: cmdMod.history,
       historyKeymap: cmdMod.historyKeymap,
+      insertNewlineKeepIndent: cmdMod.insertNewlineKeepIndent,
       indentWithTab: cmdMod.indentWithTab,
       HighlightStyle: langMod.HighlightStyle,
       syntaxHighlighting: langMod.syntaxHighlighting,
@@ -104,6 +106,7 @@ onMounted(async () => {
     defaultKeymap,
     history,
     historyKeymap,
+    insertNewlineKeepIndent,
     indentWithTab,
     HighlightStyle,
     syntaxHighlighting,
@@ -228,7 +231,12 @@ onMounted(async () => {
 
   const extensions: Extension[] = [
     history(),
-    keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
+    keymap.of([
+      { key: 'Enter', run: insertNewlineKeepIndent, shift: insertNewlineKeepIndent },
+      indentWithTab,
+      ...defaultKeymap,
+      ...historyKeymap,
+    ]),
     ...(props.id ? [CMView.contentAttributes.of({ id: props.id })] : []),
     ...(props.lineNumbers ? [cmLineNumbers()] : []),
     highlightCompartment.of(buildHighlightExt(props.highlightLine)),
@@ -291,6 +299,8 @@ watch(
     });
   }
 );
+
+defineExpose({ focus: () => view?.focus() });
 
 onUnmounted(() => {
   view?.destroy();

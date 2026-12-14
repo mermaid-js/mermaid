@@ -5,16 +5,18 @@ title: Flowcharts Syntax
 
 # Flowcharts {#flowcharts-basic-syntax}
 
-Connect steps with arrows and use a diamond to show where a decision splits the path.
+A flowchart maps the steps and decisions in a process. Shapes called **nodes** represent the steps, and arrows called **edges** show the order in which they happen.
+
+In this publishing workflow, the diamond marks a decision. If the editor approves the draft, follow **Yes** to publish it. Otherwise, follow **No** to revise it.
 
 ```mermaid-example
 flowchart LR
-    A[Draft] --> B{Approved?}
-    B -->|Yes| C[Publish]
-    B -->|No| D[Revise]
+    draft[Write a draft] --> review{Approved?}
+    review -->|Yes| publish[Publish]
+    review -->|No| revise[Revise]
 ```
 
-Try changing `LR` to `TD` and select **Run** to draw the flowchart from top to bottom.
+What happens after a revision? Add `revise --> review` on a new line in the example above. As you type, the diagram updates to show the draft looping back for another review.
 
 ## Basic syntax
 
@@ -205,7 +207,16 @@ Since v11.3.0, you can set a node's shape by name. For example, `A@{ shape: rect
 
 ### Shape reference {#complete-list-of-new-shapes}
 
+<div class="shape-reference">
+
+<p class="shape-scroll-hint">Scroll horizontally to see all columns →</p>
+
+<div class="shape-scroll" tabindex="0" role="region" aria-labelledby="complete-list-of-new-shapes">
+
 <!--@include: virtual:shapesTable -->
+
+</div>
+</div>
 
 ### Shape examples {#example-flowchart-with-new-shapes}
 

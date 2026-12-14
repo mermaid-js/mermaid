@@ -63,10 +63,9 @@ const MermaidExample = (md: MarkdownRenderer) => {
       token.info = 'javascript';
       // use trimEnd to move trailing `\n` outside if the JavaScript regex `/` block
       token.content = `/${token.content.trimEnd()}/\n`;
-      return defaultRenderer(tokens, index, options, env, slf);
     } else if (language === 'jison') {
       return `<div class="language-">
-      <button class="copy"></button>
+      <button class="copy" aria-label="Copy code"></button>
       <span class="lang">jison</span>
       <pre>
       <code>${token.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>
@@ -74,7 +73,11 @@ const MermaidExample = (md: MarkdownRenderer) => {
       </div>`;
     }
 
-    return defaultRenderer(tokens, index, options, env, slf);
+    // VitePress supplies a tooltip but no explicit label on its icon-only copy button.
+    return defaultRenderer(tokens, index, options, env, slf).replace(
+      'class="copy"',
+      'class="copy" aria-label="Copy code"'
+    );
   };
 };
 

@@ -9,11 +9,9 @@
       class="mmd-example-code"
     >
       <summary v-if="props.collapsed">Code</summary>
-      <h5 v-else>Code:</h5>
       <div class="language-mermaid">
-        <button class="copy"></button>
-        <span class="lang">mermaid</span>
         <MermaidCodeEditor
+          ref="editor"
           v-if="isEditing"
           v-show="editorReady"
           v-model="code"
@@ -29,8 +27,24 @@
           title="Click to edit, or drag to select"
           @mouseenter="warmEditor"
           @click="handleStaticClick"
-          @keydown.enter.prevent="activateEditor"
+          @keydown.enter.prevent="isEditing = true"
         ><code class="editable-code" v-html="highlightedHtml"></code></pre>
+        <div class="mmd-code-actions">
+          <span v-if="code === initialCode" class="mmd-edit-hint">Try editing the code</span>
+          <button v-else type="button" @click="restoreCode">
+            <span class="mdi mdi-restore" aria-hidden="true"></span>
+            Restore code
+          </button>
+          <button
+            class="mmd-copy-code"
+            type="button"
+            :aria-label="copyLabel"
+            :title="copyLabel"
+            @click="copyCode"
+          >
+            <span class="mdi" :class="copyIcon" aria-hidden="true"></span>
+          </button>
+        </div>
       </div>
       <p v-if="renderFailed" class="mmd-example-error" role="status">
         Check the diagram syntax. {{ svg ? 'Showing the last valid preview.' : '' }}
@@ -40,9 +54,9 @@
 </template>
 
 <script setup>
-import { useIntersectionObserver } from '@vueuse/core';
+import { useClipboard, useIntersectionObserver } from '@vueuse/core';
 import { useData } from 'vitepress';
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import MermaidCodeEditor, { preloadCodeMirror } from '../components/MermaidCodeEditor.vue';
 import { render } from './mermaid';
 import { buildExampleConfig } from './exampleConfig';
@@ -75,6 +89,7 @@ const svg = ref('');
 const initialCode = decodeURIComponent(props.graph).replace(/\n$/, '');
 const code = ref(initialCode);
 const highlightedHtml = ref(highlightMermaidSync(initialCode));
+const editor = ref(null);
 const isEditing = ref(false);
 const editorReady = ref(false);
 const clickCoords = ref(null);
@@ -85,8 +100,26 @@ const warmEditor = () => {
   void preloadCodeMirror();
 };
 
-const activateEditor = () => {
-  isEditing.value = true;
+const { copy, copied } = useClipboard({ legacy: true });
+const copyFailed = ref(false);
+const copyLabel = computed(() =>
+  copyFailed.value ? 'Copy failed' : copied.value ? 'Copied' : 'Copy code'
+);
+const copyIcon = computed(() =>
+  copyFailed.value ? 'mdi-alert-circle-outline' : copied.value ? 'mdi-check' : 'mdi-content-copy'
+);
+const copyCode = async () => {
+  copyFailed.value = false;
+  try {
+    await copy(code.value);
+  } catch {
+    copyFailed.value = true;
+  }
+};
+
+const restoreCode = () => {
+  code.value = initialCode;
+  editor.value?.focus();
 };
 
 const handleStaticClick = (event) => {
@@ -121,6 +154,7 @@ const { stop: stopObserver } = useIntersectionObserver(
 );
 
 watch(code, (_, __, onCleanup) => {
+  copyFailed.value = false;
   const frame = requestAnimationFrame(() => void renderChart());
   onCleanup(() => cancelAnimationFrame(frame));
 });
@@ -186,6 +220,48 @@ const renderChart = async () => {
 
 .editable-code:focus {
   outline: none; /* Removes the default focus indicator */
+}
+
+.mmd-code-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 32px;
+  padding: 0 12px 6px;
+}
+
+.mmd-copy-code {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+}
+
+.mmd-code-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  padding: 0 8px;
+  min-height: 32px;
+  font: 500 13px/1.4 var(--vp-font-family-base);
+  color: var(--vp-c-text-2);
+}
+
+.mmd-edit-hint {
+  padding-right: 8px;
+  font: 400 12px/1.4 var(--vp-font-family-base);
+  color: var(--vp-c-text-2);
+}
+
+.mmd-code-actions button:hover,
+.mmd-code-actions button:focus-visible {
+  background: var(--vp-c-default-soft);
+  color: var(--vp-c-brand-1);
+}
+
+.mmd-code-actions .mdi {
+  font-size: 16px;
 }
 
 .mmd-example .mmd-example-error {
