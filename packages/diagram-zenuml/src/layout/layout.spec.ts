@@ -363,6 +363,20 @@ A->B: hi`,
     });
   });
 
+  it('uses the full assignment signature for the Core right edge of a self call', async () => {
+    const src = 'zenuml\nA.run() {\n result = work\n}';
+    const { layout } = await runLayout(src, {
+      measurer: {
+        ...tableMeasurer,
+        width(text, font, spacing) {
+          return text === 'result= = work' ? 100 : tableMeasurer.width(text, font, spacing);
+        },
+      },
+    });
+    expect(layout.messages.at(-1)?.label).toBe('work');
+    expect(layout.bounds.width).toBe(272);
+  });
+
   it('uses the Core icon band across the built-in light themes', async () => {
     const src = `zenuml
       @Actor User

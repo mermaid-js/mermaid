@@ -7,7 +7,7 @@ import { DEFAULT_LIMITS } from '@mermaid-js/core/limits';
 import { RectUnion } from '@mermaid-js/shared/layout';
 import type { ZenumlModel } from '../model.ts';
 import { projectCoreCompatibility } from './core-compatibility.ts';
-import { measureCoreRightEdge } from './core-right-edge.ts';
+import { coreContextWidth, measureCoreRightEdge } from './core-right-edge.ts';
 import { coreGroupGeometry } from './core-group.ts';
 import { layoutColumns, type MeasuredColumn } from './columns.ts';
 import { measureText, snap, zenumlFonts, type ZenumlLayoutContext } from './measure.ts';
@@ -236,13 +236,11 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
   const rowsStartY = headerTopY + cols.headerHeight + m.firstRowGap;
 
   const measuredRows = layoutRows(model.statements, cols, fonts, m, ctx, rowsStartY);
-  const first = cols.columns[0];
-  const last = cols.columns.at(-1);
   const coreRightEdge =
-    !m.cells && first && last
+    !m.cells && cols.columns.length > 0
       ? measureCoreRightEdge(
           measuredRows,
-          Math.max(100, last.centerX + (last.slotWidth ?? last.width) / 2),
+          coreContextWidth(model.statements, cols, fonts, ctx),
           measuredRows.coreBorders?.right ?? 0,
           fonts,
           ctx

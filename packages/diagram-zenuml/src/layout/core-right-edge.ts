@@ -1,7 +1,15 @@
 // Adapted from ZenUML Core src/svg/buildGeometry.ts and src/positioning/FragmentHeaderWidth.ts.
 // Copyright (c) 2022 Peng Xiao. MIT license, see ../../LICENSE-ZENUML-CORE.
 import { resolveEmoji } from '../emoji.ts';
-import { coreTextWidth, type ZenumlFonts, type ZenumlLayoutContext } from './measure.ts';
+import type { ZenumlStatement } from '../model.ts';
+import type { ColumnLayoutResult } from './columns.ts';
+import {
+  coreTextWidth,
+  formatCreateLabel,
+  formatSyncLabel,
+  type ZenumlFonts,
+  type ZenumlLayoutContext,
+} from './measure.ts';
 import type { RowLayoutResult } from './rows.ts';
 import type { FragmentLayout } from './types.ts';
 
@@ -43,6 +51,51 @@ function fragmentMinimumWidth(
     }
   }
   return width;
+}
+
+/**
+ * Core WidthOfContext.ts measures the full source signature for self calls before
+ * expanding the frame to fit the actual painted labels and loops.
+ */
+export function coreContextWidth(
+  statements: readonly ZenumlStatement[],
+  cols: ColumnLayoutResult,
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext
+): number {
+  const last = cols.columns.at(-1);
+  if (!last) return 0;
+  const right = last.centerX + (last.slotWidth ?? last.width) / 2;
+  let extra = 0;
+
+  function visit(rows: readonly ZenumlStatement[]): void {
+    for (const stmt of rows) {
+      if (stmt.kind === 'fragment') {
+        for (const section of stmt.sections) visit(section.statements);
+      }
+      if ('statements' in stmt) visit(stmt.statements);
+      if (!('from' in stmt) || stmt.from !== stmt.to) continue;
+      if (stmt.kind === 'sync' && stmt.targetsVirtualStarter) continue;
+      const col = cols.byId.get(stmt.from);
+      if (!col) continue;
+      const label = selfSignature(stmt);
+      const creationPadding = stmt.kind === 'create' ? (col.slotWidth ?? col.width) / 2 : 0;
+      const width = coreTextWidth(label, fonts.main, ctx, 'column-gap') + creationPadding;
+      extra = Math.max(extra, width - (right - col.centerX));
+    }
+  }
+  visit(statements);
+  return Math.max(100, right) + extra;
+}
+
+function selfSignature(stmt: Extract<ZenumlStatement, { readonly from: string }>): string {
+  if (!('statements' in stmt)) return stmt.label;
+  const label =
+    stmt.kind === 'create' ? formatCreateLabel(stmt, false) : formatSyncLabel(stmt, false);
+  // Match MessageCollector's width-only prefix. The real SVG label omits it.
+  return stmt.assignee === undefined
+    ? label
+    : `${stmt.assigneeType ?? ''}${stmt.assignee}= = ${label}`;
 }
 
 /** Applies the Core SVG post-passes in their original order. Coordinates share one origin. */
