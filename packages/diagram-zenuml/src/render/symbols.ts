@@ -503,11 +503,12 @@ function drawHostIcon(s: ParticipantSymbolScene): void {
   if (!s.p.reservedIcon || !s.p.annotator || !s.icon) return;
   const annotation = s.p.annotator.toLowerCase();
   const band = glyphBandHeight(s);
-  const registerIconGradient = s.hostIconGradients ? s.w.iconGradient?.bind(s.w) : undefined;
   const glyph = s.icon(
     `zenuml:${annotation}`,
     band,
-    registerIconGradient ? { registerIconGradient } : undefined
+    s.hostIconGradients
+      ? { registerIconGradient: (gradient) => s.w.linearGradient(gradient) }
+      : undefined
   );
   if (!glyph) return;
   const { x, y } = participantIconOrigin(s, band);

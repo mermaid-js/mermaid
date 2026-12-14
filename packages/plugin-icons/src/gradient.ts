@@ -1,36 +1,29 @@
 /** The allow-listed subset of an icon body's own defs. No element or source ID is replayed. */
-import {
-  iconCoordinate,
-  iconGradientTransform,
-  iconStopColor,
-  iconStopOffset,
-  MAX_ICON_STOPS,
-  type IconGradient,
-} from '@mermaid-js/core/svg';
+import { iconGradientGeometry, iconGradientStop, type IconGradient } from '@mermaid-js/core/svg';
 
 const LOCAL_ID = /^[A-Za-z_][\w-]{0,63}$/u;
 const MAX_GRADIENTS = 16;
 
-function gradientEnds(raw: ReadonlyMap<string, string>): Omit<IconGradient, 'stops'> | undefined {
+function gradientEnds(
+  raw: ReadonlyMap<string, string>
+): Omit<IconGradient, 'kind' | 'stops'> | undefined {
   if (
     raw.get('gradientUnits') !== 'userSpaceOnUse' ||
     raw.size !== (raw.has('gradientTransform') ? 7 : 6)
   )
     return undefined;
-  const x1 = iconCoordinate(raw.get('x1'));
-  const y1 = iconCoordinate(raw.get('y1'));
-  const x2 = iconCoordinate(raw.get('x2'));
-  const y2 = iconCoordinate(raw.get('y2'));
-  if (x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined)
-    return undefined;
-  const rawTransform = raw.get('gradientTransform');
-  const transform = rawTransform === undefined ? {} : iconGradientTransform(rawTransform);
-  return transform && { x1, y1, x2, y2, ...transform };
+  return iconGradientGeometry({
+    x1: raw.get('x1'),
+    y1: raw.get('y1'),
+    x2: raw.get('x2'),
+    y2: raw.get('y2'),
+    gradientTransform: raw.get('gradientTransform'),
+  });
 }
 
 export interface GradientDefinition {
   readonly id: string;
-  readonly ends: Omit<IconGradient, 'stops'> | undefined;
+  readonly ends: Omit<IconGradient, 'kind' | 'stops'> | undefined;
   readonly stops: IconGradient['stops'][number][];
   valid: boolean;
 }
@@ -47,21 +40,13 @@ export function addStop(
   selfClosing: boolean
 ): void {
   if (!definition.valid) return;
-  const offset = iconStopOffset(raw.get('offset'));
-  const color = iconStopColor(raw.get('stop-color'));
   const stops = definition.stops;
-  if (
-    !selfClosing ||
-    raw.size !== 2 ||
-    color === undefined ||
-    offset === undefined ||
-    offset < (stops.at(-1)?.offset ?? 0) ||
-    stops.length >= MAX_ICON_STOPS
-  ) {
+  const stop = iconGradientStop(raw.get('offset'), raw.get('stop-color'), stops);
+  if (!selfClosing || raw.size !== 2 || !stop) {
     definition.valid = false;
     return;
   }
-  stops.push({ offset, color });
+  stops.push(stop);
 }
 
 export class GradientLibrary {
@@ -81,8 +66,10 @@ export class GradientLibrary {
       return;
     }
     const { id, ends, stops, valid } = definition;
-    const gradient =
-      !this.byId.has(id) && ends && valid && stops.length >= 2 ? { ...ends, stops } : undefined;
+    const gradient: IconGradient | undefined =
+      !this.byId.has(id) && ends && valid && stops.length >= 2
+        ? { kind: 'icon', ...ends, stops }
+        : undefined;
     if (!gradient) this.simplified = true;
     this.byId.set(id, gradient);
   }

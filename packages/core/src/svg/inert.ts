@@ -1,10 +1,4 @@
-import {
-  iconCoordinate,
-  iconGradientTransform,
-  iconStopColor,
-  iconStopOffset,
-  MAX_ICON_STOPS,
-} from './icon-gradient.ts';
+import { iconGradientGeometry, iconGradientStop, MAX_ICON_STOPS } from './icon-gradient.ts';
 /**
  * `assertInert`: the output allow-list check (R-SEC-2). Tests run it over every rendered
  * output, and the pipeline re-runs it after `postRender` hooks, so a hook cannot bring in
@@ -165,11 +159,8 @@ function iconGradientShape(a: Readonly<Record<string, string>>, count: number): 
   const transform = a.gradientTransform;
   if (
     count !== (transform === undefined ? 6 : 7) ||
-    [a.x1, a.y1, a.x2, a.y2].some(
-      (v) =>
-        v === undefined || !RE_ICON_COORDINATE_NUMBER.test(v) || iconCoordinate(v) === undefined
-    ) ||
-    (transform !== undefined && !iconGradientTransform(transform))
+    [a.x1, a.y1, a.x2, a.y2].some((v) => v === undefined || !RE_ICON_COORDINATE_NUMBER.test(v)) ||
+    !iconGradientGeometry(a)
   )
     return '<linearGradient> with invalid glyph gradient coordinates or transform';
   return undefined;
@@ -581,16 +572,10 @@ function stopProblem(s: Scan): string | undefined {
   if (!s.attrs.has('offset')) return '<stop> without an offset';
   const gradient = s.f.g;
   if (!gradient.icon) return undefined;
-  const offset = iconStopOffset(s.attrs.get('offset'));
-  if (
-    offset === undefined ||
-    offset < gradient.previousOffset ||
-    !iconStopColor(s.attrs.get('stop-color')) ||
-    s.attrs.size !== 2 ||
-    !s.selfClosing
-  )
+  const stop = iconGradientStop(s.attrs.get('offset'), s.attrs.get('stop-color'));
+  if (!stop || stop.offset < gradient.previousOffset || s.attrs.size !== 2 || !s.selfClosing)
     return '<stop> with invalid glyph gradient attributes';
-  gradient.previousOffset = offset;
+  gradient.previousOffset = stop.offset;
   return undefined;
 }
 

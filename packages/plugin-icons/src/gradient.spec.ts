@@ -11,7 +11,7 @@ const shape = '<path fill="url(#local)" stroke="url(#local)" d="M0 0H5V5Z"/>';
 const draw = (body: string) => {
   const writer = streamWriter({ idPrefix: () => 'test' });
   writer.open('svg');
-  const converted = convertBody(body, (g) => writer.iconGradient!(g));
+  const converted = convertBody(body, (g) => writer.linearGradient(g));
   for (const node of converted.nodes) writer.leaf(node.tag, node.attrs);
   writer.close();
   const svg = writer.finish();

@@ -9,6 +9,7 @@ import {
 } from './index.ts';
 
 const blend: IconGradient = {
+  kind: 'icon',
   x1: -0.1282196044921875,
   y1: 10,
   x2: 2.375,
@@ -25,9 +26,9 @@ const blend: IconGradient = {
 function render(factory: typeof streamWriter | typeof treeWriter): string {
   const w = factory({ idPrefix: () => 'host' });
   w.open('svg');
-  const fill = w.iconGradient!(blend);
-  expect(w.iconGradient!(blend)).toBe(fill);
-  const stroke = w.iconGradient!({ ...blend, y2: 25 });
+  const fill = w.linearGradient(blend);
+  expect(w.linearGradient(blend)).toBe(fill);
+  const stroke = w.linearGradient({ ...blend, y2: 25 });
   expect(stroke).not.toBe(fill);
   w.leaf('rect', { x: 0, y: 0, width: 24, height: 24, fill, stroke });
   w.close();
@@ -43,6 +44,35 @@ it('resolves checked icon paints in one scope with identical writer output', () 
   assertInert(svg, { scope: 'host' });
 });
 
+it('keeps legacy linear gradients in their own ID namespace beside glyph gradients', () => {
+  for (const factory of [streamWriter, treeWriter]) {
+    const w = factory({ idPrefix: () => 'mixed' });
+    w.open('svg');
+    const horizontal = w.linearGradient({
+      x1: 0,
+      x2: 15.125,
+      from: checkColor('red')!,
+      to: checkColor('blue')!,
+    });
+    const existing = {
+      x1: 0,
+      x2: 15.125,
+      from: checkColor('red')!,
+      to: checkColor('blue')!,
+      kind: 'icon',
+    };
+    expect(w.linearGradient(existing)).toBe(horizontal);
+    const glyph = w.linearGradient(blend);
+    expect(horizontal).toMatch(/^url\(#mixed-g-[a-z0-9]+\)$/u);
+    expect(glyph).toMatch(/^url\(#mixed-ig-[a-z0-9]+\)$/u);
+    w.leaf('rect', { width: 24, height: 24, fill: horizontal, stroke: glyph });
+    w.close();
+    const svg = w.finish();
+    expect(svg).toContain('x1="0" y1="0" x2="15.13" y2="0"');
+    assertInert(svg, { scope: 'mixed' });
+  }
+});
+
 it.each([
   { x1: Infinity },
   { y1: 2e6 },
@@ -55,7 +85,7 @@ it.each([
   for (const factory of [streamWriter, treeWriter]) {
     const w = factory();
     w.open('svg');
-    expect(() => w.iconGradient!({ ...blend, ...change })).toThrow();
+    expect(() => w.linearGradient({ ...blend, ...change })).toThrow();
     w.close();
     expect(w.finish()).not.toContain('<defs');
   }

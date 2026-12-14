@@ -130,16 +130,8 @@ function transform(value: string): string | undefined {
 }
 
 /** A paint for `fill`/`stroke`: a `url(…)` reference becomes `currentColor` (D295). */
-function paint(
-  name: string,
-  value: string,
-  report: AttrReport,
-  gradients?: GradientLookup
-): string | undefined {
+function paint(name: string, value: string, report: AttrReport): string | undefined {
   if (RE_URL.test(value.trim())) {
-    const id = LOCAL_PAINT.exec(value.trim())?.[1];
-    const ref = id && gradients?.(id);
-    if (ref) return ref;
     report.simplified = true;
     return 'currentColor';
   }
@@ -160,12 +152,7 @@ function sized(value: string): number | `${number}%` | undefined {
 }
 
 /** The checked value of one attribute, or undefined to drop it. */
-function attrValue(
-  name: string,
-  value: string,
-  report: AttrReport,
-  gradients?: GradientLookup
-): unknown {
+function attrValue(name: string, value: string, report: AttrReport): unknown {
   if (NUMBER_ATTRS.has(name)) return toNumber(value);
   const keywords = Object.hasOwn(KEYWORDS, name) ? KEYWORDS[name] : undefined;
   if (keywords !== undefined) return keywords.has(value.trim()) ? value.trim() : undefined;
@@ -183,7 +170,7 @@ function attrValue(
       return transform(value);
     case 'fill':
     case 'stroke':
-      return paint(name, value, report, gradients);
+      return paint(name, value, report);
     case 'color':
       return RE_URL.test(value.trim()) ? undefined : checkColor(value);
   }
@@ -203,13 +190,7 @@ const DRAWING: ReadonlySet<string> = new Set([
 ]);
 
 /** Sets one attribute from a body, or notes why it was not kept. */
-function readAttr(
-  out: Mutable,
-  name: string,
-  value: string,
-  report: AttrReport,
-  gradients?: GradientLookup
-): void {
+function readAttr(out: Mutable, name: string, value: string, report: AttrReport): void {
   if (name === 'display') {
     if (value.trim() === 'none') report.hidden = true;
     return;
@@ -218,7 +199,7 @@ function readAttr(
     if (value.trim() !== 'none') report.simplified = true;
     return;
   }
-  const v = attrValue(name, value, report, gradients);
+  const v = attrValue(name, value, report);
   if (v === undefined) {
     if (DRAWING.has(name) || STYLE_PROPERTIES.has(name)) report.simplified = true;
     return;
@@ -233,8 +214,14 @@ export function readAttrs(
   gradients?: GradientLookup
 ): Attrs {
   const out: Mutable = {};
-  for (const [name, value] of raw)
-    if (name !== 'style') readAttr(out, name, value, report, gradients);
+  for (const [name, value] of raw) {
+    if (name === 'style') continue;
+    const id =
+      gradients && (name === 'fill' || name === 'stroke') && LOCAL_PAINT.exec(value.trim())?.[1];
+    const ref = id && gradients(id);
+    if (ref) out[name] = ref;
+    else readAttr(out, name, value, report);
+  }
   const style = raw.get('style');
   if (style !== undefined) {
     for (const decl of style.split(';')) {
