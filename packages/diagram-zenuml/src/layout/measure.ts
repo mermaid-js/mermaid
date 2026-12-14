@@ -5,6 +5,7 @@
 import type { RenderContext } from '@mermaid-js/core';
 import {
   layoutLabel,
+  Style,
   type FontKey,
   type LabelRole,
   type MeasuredLabel,
@@ -72,7 +73,28 @@ export function measureCoreComment(
   ctx: ZenumlLayoutContext
 ): MeasuredLabel {
   const source = readLabel(text, { markdown: true }, ctx);
-  return layoutLabel(source.text, font, Infinity, ctx.measurer, source);
+  const box = layoutLabel(source.text, font, Infinity, ctx.measurer, source);
+  if (!box.lines.some((line) => line.some((run) => run.style & Style.Mono))) return box;
+  // Core's SVG comment component treats inline code as literal text in the
+  // comment font. Keep Mermaid's parsing so markup inside code stays escaped.
+  const lines = box.lines.map((line) =>
+    line.map((run) => {
+      if (!(run.style & Style.Mono)) return run;
+      const { attrs, ...contents } = run;
+      const { 'font-family': _, ...rest } = attrs ?? {};
+      const style = run.style & ~Style.Mono;
+      return {
+        ...contents,
+        ...(Object.keys(rest).length ? { attrs: rest } : {}),
+        style,
+        width: ctx.measurer.width(run.text, font, style),
+      };
+    })
+  );
+  const widths = lines.map((line, index) =>
+    line.reduce((width, run) => width + run.width, box.indents[index] ?? 0)
+  );
+  return { ...box, lines, widths, width: Math.max(0, ...widths) };
 }
 
 // ZenUML Core WidthProviderFunc.ts uses SVG glyph boxes for emoji and small caps.

@@ -128,6 +128,14 @@ describe('renderZenuml', () => {
     expect(diagram.participants[1]).toMatchObject({ id: 'Backend', reservedIcon: true });
   });
 
+  it('uses the comment font for literal inline code', async () => {
+    const source = 'zenuml\n// `GET **raw**`\nA->B: request';
+    const output = await renderZenumlForTest(source);
+    expect(output.svg).toMatch(
+      /class="zenuml-comment-text comment-text"[^>]*><tspan[^>]+>GET \*\*raw\*\*<\/tspan>/
+    );
+  });
+
   it('draws exactly one box for the implicit starter', async () => {
     const res = await renderZenumlForTest('zenuml\nA.m()');
     const boxes = res.svg.match(/class="zenuml-actor-box"/g);
