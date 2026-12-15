@@ -14,6 +14,7 @@ import {
   declarationValue,
   isSafeStyleValue,
   type Kind,
+  type Target,
 } from './style.ts';
 
 const FONT_SIZES: ReadonlySet<string> = new Set([
@@ -136,6 +137,48 @@ export function joinStyle(declarations: readonly string[]): readonly string[] {
   return out;
 }
 
+type Attributes = Record<string, string>;
+
+function setProperty(
+  shape: Attributes,
+  text: Attributes,
+  prop: string,
+  value: string,
+  target: Target
+): void {
+  if (target === 'style') {
+    shape.style = prop + ':' + value;
+    return;
+  }
+  if (target !== 'text') shape[prop] = value;
+  if (target !== 'shape') text[prop === 'color' ? 'fill' : prop] = value;
+}
+
+function applyDeclaration(decl: string, shape: Attributes, text: Attributes, warn?: Warn): boolean {
+  const at = decl.indexOf(':');
+  const prop = (at < 0 ? decl : decl.slice(0, at)).trim().toLowerCase();
+  if (prop === '') return false;
+  const entry = Object.hasOwn(PROPERTIES, prop) ? PROPERTIES[prop] : undefined;
+  if (entry === undefined || at < 0) {
+    warn?.({
+      code: 'STYLE_PROPERTY_DROPPED',
+      message: `Style property ${JSON.stringify(prop.slice(0, 60))} is not supported and was dropped.`,
+    });
+    return false;
+  }
+  const raw = declarationValue(decl.slice(at + 1));
+  const value = isSafeStyleValue(raw) ? checkValue(entry[0], raw) : undefined;
+  if (value === undefined) {
+    warn?.({
+      code: 'STYLE_VALUE_DROPPED',
+      message: `Value ${JSON.stringify(raw.slice(0, 60))} for ${prop} is not allowed and was dropped.`,
+    });
+    return false;
+  }
+  setProperty(shape, text, prop, value, entry[1]);
+  return true;
+}
+
 /**
  * Checks Mermaid style declarations (`['fill:#f9f', 'stroke-width:4px']`, as the parser
  * splits a `style`/`classDef`/`linkStyle` statement). Pieces of one value that the split cut
@@ -148,37 +191,11 @@ export function checkStyle(
   joined?: boolean
 ): CheckedStyle {
   if (declarations.length === 0) return EMPTY;
-  const shape: Record<string, string> = {};
-  const text: Record<string, string> = {};
+  const shape: Attributes = {};
+  const text: Attributes = {};
   let any = false;
   for (const decl of joined ? declarations : joinStyle(declarations)) {
-    const at = decl.indexOf(':');
-    const prop = (at < 0 ? decl : decl.slice(0, at)).trim().toLowerCase();
-    if (prop === '') continue;
-    const entry = Object.hasOwn(PROPERTIES, prop) ? PROPERTIES[prop] : undefined;
-    if (entry === undefined || at < 0) {
-      warn?.({
-        code: 'STYLE_PROPERTY_DROPPED',
-        message: `Style property ${JSON.stringify(prop.slice(0, 60))} is not supported and was dropped.`,
-      });
-      continue;
-    }
-    const raw = declarationValue(decl.slice(at + 1));
-    const value = isSafeStyleValue(raw) ? checkValue(entry[0], raw) : undefined;
-    if (value === undefined) {
-      warn?.({
-        code: 'STYLE_VALUE_DROPPED',
-        message: `Value ${JSON.stringify(raw.slice(0, 60))} for ${prop} is not allowed and was dropped.`,
-      });
-      continue;
-    }
-    any = true;
-    const target = entry[1];
-    if (target === 'style') shape.style = prop + ':' + value;
-    else {
-      if (target !== 'text') shape[prop] = value;
-      if (target !== 'shape') text[prop === 'color' ? 'fill' : prop] = value;
-    }
+    if (applyDeclaration(decl, shape, text, warn)) any = true;
   }
   return any ? { shape: shape as Attrs, text: text as Attrs } : EMPTY;
 }

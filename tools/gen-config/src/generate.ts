@@ -172,30 +172,36 @@ const KEY_SUFFIXES = [
   ['Font'],
 ] as const;
 
+function matchingPrefixes(
+  entries: readonly [string, string][],
+  start: number,
+  suffixes: readonly [string, ...string[]],
+  value: string
+): string[] {
+  const prefixes: string[] = [];
+  for (let j = start; j < entries.length; j += suffixes.length) {
+    const prefix = entries[j]![0].slice(0, -suffixes[0].length);
+    if (!/^\w+$/.test(prefix)) break;
+    const matches = suffixes.every(
+      (suffix, k) => entries[j + k]?.[0] === prefix + suffix && entries[j + k]?.[1] === value
+    );
+    if (!matches) break;
+    prefixes.push(prefix);
+  }
+  return prefixes;
+}
+
 function keyProperties(entries: readonly [string, string][]): string[] {
   const parts: string[] = [];
   for (let i = 0; i < entries.length; ) {
     const [key, value] = entries[i]!;
     const suffixes = KEY_SUFFIXES.find(([first]) => key.endsWith(first));
     if (suffixes && (value === '0' || value === '"open"')) {
-      const prefixes: string[] = [];
-      let j = i;
-      while (j < entries.length) {
-        const prefix = entries[j]![0].slice(0, -suffixes[0].length);
-        if (!/^\w+$/.test(prefix)) break;
-        if (
-          !suffixes.every(
-            (suffix, k) => entries[j + k]?.[0] === prefix + suffix && entries[j + k]?.[1] === value
-          )
-        )
-          break;
-        prefixes.push(prefix);
-        j += suffixes.length;
-      }
+      const prefixes = matchingPrefixes(entries, i, suffixes, value);
       // A call and its suffix list cost more than a short run of literal keys.
       if (prefixes.length >= 8) {
         parts.push(`...keySeries('${prefixes.join(' ')}', ${JSON.stringify(suffixes)}, ${value})`);
-        i = j;
+        i += prefixes.length * suffixes.length;
         continue;
       }
     }

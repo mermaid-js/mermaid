@@ -282,7 +282,7 @@ export type Kind =
   | 'size'
   | 'spacing';
 /** `style`: the shape's `style` attribute, for a property that is not a presentation attribute. */
-type Target = 'shape' | 'text' | 'both' | 'style';
+export type Target = 'shape' | 'text' | 'both' | 'style';
 
 export const PROPERTIES: Readonly<Record<string, readonly [Kind, Target]>> = {
   fill: ['color', 'shape'],
