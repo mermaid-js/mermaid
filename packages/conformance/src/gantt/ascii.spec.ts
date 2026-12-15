@@ -2,6 +2,7 @@ import type { GanttLayout } from '@mermaid-js/diagram-gantt/testing';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
+import { parseSvg } from '../svg-tree.ts';
 import { checkSchedule } from '../ascii/time-chart-checks.ts';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 
@@ -134,4 +135,36 @@ it('applies the text cell budget after scheduling a small chart', async () => {
   const render = m.render('chart', source, { format: 'ascii', now });
   await expect(render).rejects.toMatchObject({ code: 'LIMIT', limit: 'maxLayoutWork' });
   await expect(render).rejects.toThrow('Text rendering');
+});
+
+it('uses the SVG section slot for each occurrence of a repeated section', async () => {
+  const input = readFileSync(new URL('./fixtures/repeated-section.mmd', import.meta.url), 'utf8');
+  const api = createMermaid();
+  const { svg } = await api.render('slots', input, { now });
+  const tree = parseSvg(svg);
+  const { styledRows } = await api.render('slots', input, {
+    format: 'ascii',
+    styled: true,
+    now,
+    config: { themeVariables: { sectionBkgColor: '#123456', altSectionBkgColor: '#abcdef' } },
+  });
+  const headers = styledRows.flat().filter((r) => r.text === 'Launch' || r.text === 'Review');
+  expect(headers.map((r) => [r.text, r.series, r.style?.background])).toEqual([
+    ['Launch', 0, '#123456'],
+    ['Review', 1, '#abcdef'],
+    ['Launch', 0, '#123456'],
+  ]);
+  for (const [id, label, slot] of [
+    ['b', 'Build', 0],
+    ['t', 'Test', 1],
+    ['s', 'Ship', 0],
+  ] as const) {
+    expect(tree.find({ tag: 'rect', 'data-id': id, class: 'task' + slot })).toHaveLength(1);
+    const row = styledRows.find((r) => r.some((run) => run.text === label))!;
+    expect(row.find((r) => r.role === 'series')?.series).toBe(slot);
+    expect(row.find((r) => r.text === label)).toMatchObject({
+      series: slot,
+      style: { background: slot === 0 ? '#123456' : '#abcdef' },
+    });
+  }
 });

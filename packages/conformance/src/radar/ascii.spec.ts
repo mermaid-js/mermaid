@@ -79,3 +79,20 @@ it('reads links in the curve column header when the SVG legend is hidden', async
   expect(result.text).not.toContain('href');
   expect(result.warnings).toContainEqual(expect.objectContaining({ code: 'ASCII_DROPPED' }));
 });
+
+it('fits wide, indented curve headers and leaves every bar on the same scale', async () => {
+  const { text, columns, warnings } = await createMermaid().render(
+    'width',
+    fixture('./fixtures/wide-headers.mmd'),
+    {
+      format: 'ascii',
+      ascii: { maxWidth: 36 },
+    }
+  );
+  const [header, nested, values] = text.split('\n');
+  expect(header).toMatch(/^Axis +• First +B +C$/u);
+  expect(nested).toBe(' '.repeat(8) + '◦ 東京東京東京');
+  expect(values?.match(/█+/gu)).toEqual(['███', '███', '███']);
+  expect(columns).toBe(36);
+  expect(warnings.map((w) => w.code)).not.toContain('ASCII_TOO_WIDE');
+});

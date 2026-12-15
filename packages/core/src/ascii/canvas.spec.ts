@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Canvas } from './canvas.ts';
+import { Canvas, checkCellWork } from './canvas.ts';
+
+it('rejects a negative work count even with an unlimited budget', () => {
+  expect(() => checkCellWork(-1, Infinity)).toThrow(
+    expect.objectContaining({ limit: 'maxLayoutWork', found: -1 })
+  );
+  expect(() => checkCellWork(0, 0)).not.toThrow();
+});
 
 describe('Canvas', () => {
   it('starts blank at the given size and trims trailing spaces', () => {
@@ -25,6 +32,15 @@ describe('Canvas', () => {
     expect(() => canvas.set(0, 2, 'x')).toThrow();
     expect(() => canvas.set(3, 0, 'x')).toThrow();
     expect([canvas.columns, canvas.rows]).toEqual([3, 2]);
+  });
+
+  it('charges at least one unit of work for each allocated row', () => {
+    const canvas = new Canvas(0, 3, undefined, 3);
+    expect([canvas.columns, canvas.rows]).toEqual([0, 3]);
+    expect(canvas.toString()).toBe('\n\n');
+    expect(() => new Canvas(0, 4, undefined, 3)).toThrow(
+      expect.objectContaining({ limit: 'maxLayoutWork', found: 4, max: 3 })
+    );
   });
 
   it('gives a wide grapheme a continuation cell', () => {

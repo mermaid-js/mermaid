@@ -11,8 +11,29 @@ import type { RadarModel } from './model.ts';
 interface Column {
   readonly index: number;
   readonly label: MeasuredLabel;
+  readonly headerWidth: number;
   readonly digits: number;
   readonly color: string | undefined;
+}
+
+function labelCells(label: MeasuredLabel): number {
+  return label.lines.reduce((max, runs, i) => {
+    const text = runs.map((r) => r.text).join('');
+    return Math.max(max, (label.indents[i] ?? 0) + cellWidth(text));
+  }, 0);
+}
+
+const columnWidth = (c: Column, capacity: number): number =>
+  Math.max(c.headerWidth, c.digits + 1 + capacity);
+
+/** Choose the longest common bar that fits beside the widest printed header lines. */
+function barCapacity(columns: readonly Column[], axisWidth: number, maxWidth?: number): number {
+  if (maxWidth === undefined) return 10;
+  for (let capacity = 10; capacity > 1; capacity--) {
+    const width = columns.reduce((total, c) => total + 2 + columnWidth(c, capacity), axisWidth);
+    if (width <= maxWidth) return capacity;
+  }
+  return 1;
 }
 
 function columnsOf(model: RadarModel, layout: RadarLayout, ctx: TextRenderContext): Column[] {
@@ -29,7 +50,13 @@ function columnsOf(model: RadarModel, layout: RadarLayout, ctx: TextRenderContex
       });
     }
     const digits = curve.entries.reduce((max, e) => Math.max(max, cellWidth(String(e.value))), 0);
-    return { index: drawn.index, label, digits, color: chartColor(ctx, `cScale${drawn.slot}`) };
+    return {
+      index: drawn.index,
+      label,
+      headerWidth: labelCells(label),
+      digits,
+      color: chartColor(ctx, `cScale${drawn.slot}`),
+    };
   });
 }
 
@@ -43,12 +70,8 @@ export function ascii(model: RadarModel, layout: RadarLayout, ctx: TextRenderCon
   for (const c of columns) emphasis.check(model.curves[c.index]!.astId, c.label);
   for (const spoke of layout.spokes) emphasis.check(spoke.ast, spoke.label.text);
   emphasis.finish();
-  const axisWidth = layout.spokes.reduce((w, s) => Math.max(w, s.label.text.width), 4);
-  const reserved = columns.reduce((w, c) => w + c.digits + 3, axisWidth + 2);
-  const capacity = Math.max(
-    1,
-    Math.min(10, Math.floor(((maxWidth ?? Infinity) - reserved) / Math.max(1, columns.length)))
-  );
+  const axisWidth = layout.spokes.reduce((w, s) => Math.max(w, labelCells(s.label.text)), 4);
+  const capacity = barCapacity(columns, axisWidth, maxWidth);
   const ink = chartColor(ctx, 'textColor');
   const top = layout.title ? grid.label(0, 0, layout.title.text, undefined, ink) : 0;
   if (!layout.spokes.length && !columns.length) return grid.toString();
@@ -59,7 +82,7 @@ export function ascii(model: RadarModel, layout: RadarLayout, ctx: TextRenderCon
   for (const c of columns) {
     left.push(x);
     y = Math.max(y, grid.label(x, top, c.label, c.index, ink));
-    x += Math.max(c.label.width, c.digits + 1 + capacity) + 2;
+    x += columnWidth(c, capacity) + 2;
   }
   for (const spoke of layout.spokes) {
     const next = grid.label(0, y, spoke.label.text, undefined, ink);

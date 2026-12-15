@@ -129,3 +129,42 @@ it('keeps leading zero-width title characters in their authored runs after cente
   expect(row[2]?.style).toEqual({ bold: true });
   expect(row.map((r) => r.text).join('')).toBe(result.text.split('\n')[0]);
 });
+
+it('retains the first authored space’s emphasis when wrapping collapses a title gap', async () => {
+  const source = readFileSync(new URL('./fixtures/title-spaces.mmd', import.meta.url), 'utf8');
+  const options = { format: 'ascii', ascii: { maxWidth: 10 } } as const;
+  const plain = await api.render('m', source, options);
+  const wrapped = api.renderSync(source, { ...options, styled: true });
+  const spans = (row: (typeof wrapped.styledRows)[number]) =>
+    row.map((run) => [run.text, run.style]);
+  expect(wrapped.text).toBe('Alpha Beta\nGamma\nAlpha Beta\nGamma\nAlpha Beta\nGamma\nroot');
+  expect(wrapped.text).toBe(plain.text);
+  const bold = { bold: true },
+    italic = { italic: true };
+  const nextLine = [['Gamma', undefined]];
+  expect(wrapped.styledRows.slice(0, -1).map(spans)).toEqual([
+    [['Alpha Beta', bold]],
+    nextLine,
+    [['Alpha Beta', italic]],
+    nextLine,
+    [
+      ['Alpha ', bold],
+      ['Beta', italic],
+    ],
+    nextLine,
+  ]);
+  const unwrapped = await api.render('m', source, { format: 'ascii', styled: true });
+  expect(spans(unwrapped.styledRows[0]!)).toEqual([
+    ['Alpha Beta', bold],
+    [' Gamma', undefined],
+  ]);
+  expect(spans(unwrapped.styledRows[1]!)).toEqual([
+    ['Alpha\u00a0\u00a0Beta', italic],
+    [' Gamma', undefined],
+  ]);
+  expect(spans(unwrapped.styledRows[2]!)).toEqual([
+    ['Alpha\u2003', bold],
+    ['\u00a0Beta', italic],
+    [' Gamma', undefined],
+  ]);
+});

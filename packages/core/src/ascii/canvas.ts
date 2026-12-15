@@ -13,14 +13,16 @@ import { junction } from './glyphs.ts';
 const CONTINUATION = '';
 const UNOWNED: CellOwner = Object.freeze({});
 
-/** One unit of layout work is one cell allocated or one step along a text route. */
+/** One unit of layout work is one cell, one empty row, or one step along a text route. */
 export function checkCellWork(work: number, max: number): void {
-  if (work > max || !Number.isSafeInteger(work))
+  if (work > max || work < 0 || !Number.isSafeInteger(work))
     throw new LimitError(
       'maxLayoutWork',
       max,
       work,
-      `Text rendering needs ${work} cells or route steps, over the work limit of ${max}.`
+      work > max
+        ? `Text rendering needs ${work} cells or route steps, over the work limit of ${max}.`
+        : `Text rendering work must be a non-negative safe integer. Received ${work}.`
     );
 }
 
@@ -101,7 +103,11 @@ export class Canvas {
 
   private grow(columns: number, rows: number): void {
     if (columns <= this.width && rows <= this.grid.length) return;
-    checkCellWork(Math.max(columns, this.width) * Math.max(rows, this.grid.length), this.maxWork);
+    // Even an empty row allocates an array.
+    checkCellWork(
+      Math.max(1, columns, this.width) * Math.max(rows, this.grid.length),
+      this.maxWork
+    );
     if (columns > this.width) {
       for (const row of this.grid) while (row.length < columns) row.push(' ');
       this.width = columns;

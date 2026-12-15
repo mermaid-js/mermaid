@@ -137,7 +137,7 @@ Errors are printed to stderr with the source line and a caret under the problem 
 | Exit code | When                                                                                   |
 | --------- | -------------------------------------------------------------------------------------- |
 | 0         | Rendered (or `--help`, `--version`).                                                   |
-| 1         | Any error: a usage error (unknown option or command, a `--format` other than `ascii` or `svg`, a bad `--width` or `--charset`), a plugin that cannot be loaded (`--plugin`, `--autoload`), syntax, unknown diagram, unreadable file. |
+| 1         | Any error: a usage error (unknown option or command, a `--format` other than `ascii` or `svg`, an invalid value for `--width`, `--charset` or `--color`), a plugin that cannot be loaded (`--plugin`, `--autoload`), syntax, unknown diagram, unreadable file. |
 | 2         | The API's `UNSUPPORTED_FORMAT`: the diagram type has no form in the asked-for format.  |
 
 All built-in types render as text. Exit code 2 applies when a registered external diagram lacks the requested format.
@@ -817,7 +817,7 @@ The other text warnings (`ASCII_SHAPE` is D82's; `ASCII_ROUTE` comes from the re
 
 ## Size
 
-Dense text grids for architecture, Cynefin, event modeling, Gantt, GitGraph, JSON, pie, quadrant, radar, Venn, XY and ZenUML use one unit of `limits.maxLayoutWork` per cell. GitGraph also checks the total length of its routes against that limit before tracing them. Exceeding the work limit raises a `LIMIT` error. The final text is independently checked against `limits.maxOutputLength`.
+Dense text grids for architecture, Cynefin, event modeling, Gantt, GitGraph, JSON, pie, quadrant, radar, Venn, XY and ZenUML use one unit of `limits.maxLayoutWork` per cell. A zero-column grid uses one unit per allocated row. GitGraph also checks the total length of its routes against that limit before tracing them. Exceeding the work limit raises a `LIMIT` error. The final text is independently checked against `limits.maxOutputLength`.
 
 The bundle tests check each built-in diagram's SVG path for accidental imports of text code.
 For text renders, the bench measures the additional gzip size of `core/ascii` and the selected

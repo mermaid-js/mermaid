@@ -174,6 +174,9 @@ export function titleMarker(
   );
   let next = 0;
   function take(piece: string): Run[] {
+    // wrapTitle keeps one ordinary space from a gap, with the first source space's style.
+    if (piece === ' ' && tokens[next]?.text.trim() === '')
+      return [{ text: piece, style: tokens[next++]!.style }];
     if (piece.trim()) while (next < tokens.length && !tokens[next]!.text.trim()) next++;
     const out: Run[] = [];
     let length = 0;

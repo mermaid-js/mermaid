@@ -122,19 +122,12 @@ function scheduledTime(time: number): string {
   return timeFormat('%Y-%m-%d', d);
 }
 
-function barRow(
-  canvas: Canvas,
-  bar: GanttBar,
-  scale: Scale,
-  y: number,
-  ctx: Context,
-  series: number
-): number {
+function barRow(canvas: Canvas, bar: GanttBar, scale: Scale, y: number, ctx: Context): number {
   const label = textInk(
     ctx.colours.variable(labelColour(bar)),
     ctx.colours.variable(bandColour(bar.slot))
   );
-  const count = drawMeasuredLabel(canvas, bar.label.text, 0, y, series, label.style);
+  const count = drawMeasuredLabel(canvas, bar.label.text, 0, y, bar.slot, label.style);
   const statusText = status(bar);
   const last = y + count - 1;
   if (statusText)
@@ -158,7 +151,7 @@ function barRow(
   const stroke = ctx.colours.variable(source.stroke);
   const ink =
     bar.kind === 'vert' ? textInk(stroke ?? fill) : textInk(fill ?? stroke, fill && stroke);
-  put(canvas, start, row, shapes[bar.kind], { role: 'series', series, ...ink });
+  put(canvas, start, row, shapes[bar.kind], { role: 'series', series: bar.slot, ...ink });
   const begin = scheduledTime(bar.start);
   const dates = bar.end === bar.start ? begin : begin + ' .. ' + scheduledTime(bar.end);
   const after = start + cellWidth(shapes[bar.kind]) + 1;
@@ -198,7 +191,7 @@ function drawSections(
       );
       y += drawMeasuredLabel(canvas, section.text, 0, y, section.slot, ink.style);
     }
-    for (const b of bars) y = barRow(canvas, b, scale, y, ctx, index ?? 0);
+    for (const b of bars) y = barRow(canvas, b, scale, y, ctx);
   }
   return y;
 }
