@@ -6,7 +6,7 @@
 import { MermaidError, UnsupportedFormatError, type TextRenderResult, type Warning } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 import type { AsciiOutcome, RenderOutcome } from '../render.ts';
-import { asciiMessages, asciiPane, rulerLines } from './ascii-view.ts';
+import { asciiMessages, asciiPane, copyText, rulerLines } from './ascii-view.ts';
 
 const warning = (code: string): Warning => ({ code, message: `${code} happened` }) as Warning;
 
@@ -73,7 +73,8 @@ describe('asciiMessages', () => {
       warnings: [warning('ICON_NOT_RENDERED')],
       ms: 1,
     };
-    const messages = asciiMessages(svg, failed(new UnsupportedFormatError('pie', 'ascii')), 'pie');
+    const ctx = { outcome: svg, text: 'pie' };
+    const messages = asciiMessages(ctx, failed(new UnsupportedFormatError('pie', 'ascii')));
     expect(messages.map((m) => [m.source, m.severity, m.code])).toEqual([
       ['svg', 'warning', 'ICON_NOT_RENDERED'],
       ['ascii', 'error', 'UNSUPPORTED_FORMAT'],
@@ -81,9 +82,27 @@ describe('asciiMessages', () => {
   });
 
   it('marks text-output warnings as ascii', () => {
-    const messages = asciiMessages(undefined, text([warning('ASCII_TOO_WIDE')]), '');
+    const messages = asciiMessages(undefined, text([warning('ASCII_TOO_WIDE')]));
     expect(messages).toEqual([
       expect.objectContaining({ source: 'ascii', code: 'ASCII_TOO_WIDE', severity: 'warning' }),
     ]);
+  });
+});
+
+describe('copyText', () => {
+  it('copies the text', async () => {
+    const copied: string[] = [];
+    const clipboard = { writeText: (t: string) => Promise.resolve(void copied.push(t)) };
+    await expect(copyText('┌─┐', clipboard)).resolves.toBe('Copied');
+    expect(copied).toEqual(['┌─┐']);
+  });
+
+  it('says so when the page has no clipboard (plain http on another host)', async () => {
+    await expect(copyText('x', undefined)).resolves.toBe('Clipboard needs https or localhost');
+  });
+
+  it('says so when the browser refuses', async () => {
+    const clipboard = { writeText: () => Promise.reject(new Error('denied')) };
+    await expect(copyText('x', clipboard)).resolves.toBe('Clipboard blocked');
   });
 });

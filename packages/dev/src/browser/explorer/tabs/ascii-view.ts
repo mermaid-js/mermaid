@@ -2,7 +2,8 @@
  * What the ASCII tab (`./ascii.ts`) shows, as plain functions of the render outcomes, so the
  * unit spec can check them without a DOM.
  */
-import type { AsciiOutcome, RenderOutcome } from '../render.ts';
+import type { AsciiOutcome } from '../render.ts';
+import type { ViewerContext } from './context.ts';
 import { messagesOf, type Message } from './messages.ts';
 
 /** What the text pane shows for one text render. */
@@ -41,14 +42,32 @@ export function rulerLines(columns: number): readonly [string, string] {
   return [tens.trimEnd(), units];
 }
 
-/** Both renders' Messages, the SVG's first, each marked with its source. */
+/** Both renders' Messages (the shell's SVG render first), each marked with its source. */
 export function asciiMessages(
-  svg: RenderOutcome | undefined,
-  ascii: AsciiOutcome | undefined,
-  text: string
+  ctx: Pick<ViewerContext, 'outcome' | 'text'> | undefined,
+  ascii: AsciiOutcome | undefined
 ): Message[] {
+  const text = ctx?.text ?? '';
   return [
-    ...messagesOf(svg, text).map((m) => ({ ...m, source: 'svg' })),
+    ...messagesOf(ctx?.outcome, text).map((m) => ({ ...m, source: 'svg' })),
     ...messagesOf(ascii, text).map((m) => ({ ...m, source: 'ascii' })),
   ];
+}
+
+/**
+ * Copies `text` and says how that went. `clipboard` is `navigator.clipboard`, which the browser
+ * leaves undefined outside a secure context: a dev server reached over plain http by a host name
+ * other than localhost.
+ */
+export async function copyText(
+  text: string,
+  clipboard: Pick<Clipboard, 'writeText'> | undefined
+): Promise<string> {
+  if (!clipboard) return 'Clipboard needs https or localhost';
+  try {
+    await clipboard.writeText(text);
+    return 'Copied';
+  } catch {
+    return 'Clipboard blocked';
+  }
 }

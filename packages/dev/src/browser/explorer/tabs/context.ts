@@ -128,10 +128,14 @@ function mountCanvas(
  * What a tab's `.canvas` shows: the shell's latest SVG (empty after a failure), and whether its
  * theme is dark, for the canvas background.
  */
-export function canvasOf(ctx: ViewerContext | undefined): { svg: string; dark: boolean } {
+export function canvasOf(ctx: Pick<ViewerContext, 'outcome' | 'settings' | 'text'> | undefined): {
+  svg: string;
+  dark: boolean;
+} {
+  if (!ctx) return { svg: '', dark: false };
   return {
-    svg: ctx?.outcome?.ok ? ctx.outcome.result.svg : '',
-    dark: isDarkTheme(effectiveTheme(ctx?.settings.theme, ctx?.text ?? '')),
+    svg: ctx.outcome?.ok ? ctx.outcome.result.svg : '',
+    dark: isDarkTheme(effectiveTheme(ctx.settings.theme, ctx.text)),
   };
 }
 

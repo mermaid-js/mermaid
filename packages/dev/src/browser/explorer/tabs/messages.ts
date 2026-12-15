@@ -107,36 +107,51 @@ export const messageStyles = css`
   }
 `;
 
+/** A 1-based position in the text, where clicking a message opens the Editor. */
+export interface MessageAt {
+  readonly line: number;
+  readonly column: number;
+}
+
+/** Where clicking `m` opens the Editor, or `undefined` when it has no position. */
+export function messageAt(m: Message): MessageAt | undefined {
+  return m.line === undefined ? undefined : { line: m.line, column: m.column ?? 1 };
+}
+
+const optionalSpan = (cls: string, text: string | undefined) =>
+  text ? html`<span class=${cls}>${text}</span>` : nothing;
+
+function messageBody(m: Message, at: MessageAt | undefined): TemplateResult {
+  return html`${optionalSpan('source', m.source)}<span class="code">${m.code}</span>${optionalSpan(
+      'at',
+      at && `${at.line}:${at.column}`
+    )}<span class="detail">${m.detail ?? ''}</span><span class="text">${m.message}</span>`;
+}
+
 /** One `[data-message]` entry; with a position it is a button that calls `open` with it. */
-export function renderMessage(
-  m: Message,
-  open: (at: { readonly line: number; readonly column: number }) => void
-): TemplateResult {
-  const at = m.line === undefined ? nothing : html`<span class="at">${m.line}:${m.column}</span>`;
-  const source = m.source ? html`<span class="source">${m.source}</span>` : nothing;
-  const body = html`${source}<span class="code">${m.code}</span>${at}<span class="detail"
-      >${m.detail ?? ''}</span
-    ><span class="text">${m.message}</span>`;
-  if (m.line === undefined) {
+export function renderMessage(m: Message, open: (at: MessageAt) => void): TemplateResult {
+  const at = messageAt(m);
+  const body = messageBody(m, at);
+  const source = m.source ?? nothing;
+  if (!at) {
     return html`<div
       class="message"
       data-message
       data-severity=${m.severity}
       data-code=${m.code}
-      data-source=${m.source ?? nothing}
+      data-source=${source}
     >
       ${body}
     </div>`;
   }
-  const at1 = { line: m.line, column: m.column ?? 1 };
   return html`<button
     class="message"
     data-message
     data-severity=${m.severity}
     data-code=${m.code}
-    data-source=${m.source ?? nothing}
-    title="Open in Editor at ${at1.line}:${at1.column}"
-    @click=${() => open(at1)}
+    data-source=${source}
+    title="Open in Editor at ${at.line}:${at.column}"
+    @click=${() => open(at)}
   >
     ${body}
   </button>`;

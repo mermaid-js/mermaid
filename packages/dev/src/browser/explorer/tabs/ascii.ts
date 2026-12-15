@@ -17,6 +17,7 @@
  */
 import '@shoelace-style/shoelace/dist/components/split-panel/split-panel.js';
 import { css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { classMap } from 'lit/directives/class-map.js';
 import {
   ASCII_CHARSETS,
   ASCII_PADDINGS,
@@ -28,9 +29,15 @@ import {
 } from '../ascii-settings.ts';
 import { settingSelect } from '../setting-select.ts';
 import { RememberedSplit } from '../settings.ts';
-import { asciiMessages, asciiPane, rulerLines, type AsciiPane } from './ascii-view.ts';
-import { bindOutcome, canvasOf, ViewerTabElement, type AsciiOutcome } from './context.ts';
-import { messageStyles, renderMessage } from './messages.ts';
+import { asciiMessages, asciiPane, copyText, rulerLines, type AsciiPane } from './ascii-view.ts';
+import {
+  bindOutcome,
+  canvasOf,
+  ViewerTabElement,
+  type AsciiOutcome,
+  type ViewerContext,
+} from './context.ts';
+import { messageStyles, renderMessage, type Message, type MessageAt } from './messages.ts';
 
 const SPLIT_KEY = 'devExplorer.ascii.splitPosition';
 const DEFAULT_SPLIT = 50;
@@ -41,6 +48,7 @@ export class AsciiTab extends ViewerTabElement {
     settings: { state: true },
     outcome: { state: true },
     rendering: { state: true },
+    copyMessage: { state: true },
   };
 
   static override styles = [
@@ -141,16 +149,19 @@ export class AsciiTab extends ViewerTabElement {
   declare settings: AsciiSettings;
   declare outcome: AsciiOutcome | undefined;
   declare rendering: boolean;
+  declare copyMessage: string;
 
   readonly #split = new RememberedSplit(SPLIT_KEY, DEFAULT_SPLIT);
   #lastKey: string | undefined;
   #seq = 0;
+  #copyTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     super();
     this.settings = loadAsciiSettings();
     this.outcome = undefined;
     this.rendering = false;
+    this.copyMessage = '';
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -165,11 +176,17 @@ export class AsciiTab extends ViewerTabElement {
     return JSON.stringify([ctx.text, ctx.settings, ctx.build, asciiRenderOptions(this.settings)]);
   }
 
-  async #maybeRender(): Promise<void> {
-    const ctx = this.ctx;
+  /** The context to render the text from, when what it depends on changed since the last render. */
+  #pending(): ViewerContext | undefined {
     const key = this.#key();
-    if (!ctx || key === undefined || key === this.#lastKey) return;
+    if (key === undefined || key === this.#lastKey) return undefined;
     this.#lastKey = key;
+    return this.ctx;
+  }
+
+  async #maybeRender(): Promise<void> {
+    const ctx = this.#pending();
+    if (!ctx) return;
     const seq = ++this.#seq;
     this.rendering = true;
     const outcome = await ctx.renderAscii(ctx.text, asciiRenderOptions(this.settings));
@@ -219,16 +236,23 @@ export class AsciiTab extends ViewerTabElement {
         size="small"
         data-ascii="copy"
         ?disabled=${pane.kind !== 'text'}
-        @click=${() => {
-          if (pane.kind === 'text')
-            void navigator.clipboard.writeText(pane.text).catch(() => undefined);
-        }}
+        @click=${() => void this.#copy(pane)}
       >
         <sl-icon slot="prefix" name="clipboard"></sl-icon>
         Copy
       </sl-button>
+      <span class="note" data-ascii-copy-message>${this.copyMessage}</span>
       <span class="summary" data-ascii-summary>${this.#summary(pane)}</span>
     </div>`;
+  }
+
+  async #copy(pane: AsciiPane): Promise<void> {
+    if (pane.kind !== 'text') return;
+    // Undefined outside a secure context, whatever the DOM typings say.
+    const clipboard = navigator.clipboard as Clipboard | undefined;
+    this.copyMessage = await copyText(pane.text, clipboard);
+    clearTimeout(this.#copyTimer);
+    this.#copyTimer = setTimeout(() => (this.copyMessage = ''), 2500);
   }
 
   #summary(pane: AsciiPane): string {
@@ -250,20 +274,25 @@ export class AsciiTab extends ViewerTabElement {
       <pre data-ascii-text>${pane.text}</pre>`;
   }
 
+  readonly #openInEditor = (at: MessageAt): void => this.ctx?.goto('editor', at);
+
+  #renderMessages(messages: readonly Message[]) {
+    if (messages.length === 0) {
+      return html`<div class="empty" data-messages-empty>No warnings or diagnostics.</div>`;
+    }
+    return messages.map((m) => renderMessage(m, this.#openInEditor));
+  }
+
   override render(): TemplateResult {
-    const ctx = this.ctx;
-    const { svg, dark } = canvasOf(ctx);
+    const { svg, dark } = canvasOf(this.ctx);
     const pane = asciiPane(this.outcome);
-    const messages = asciiMessages(ctx?.outcome, this.outcome, ctx?.text ?? '');
     return html`${this.#renderToolbar(pane)}
       <sl-split-panel position=${this.#split.position} @sl-reposition=${this.#split.onReposition}>
-        <div slot="start" class="canvas ${dark ? 'dark' : ''}" .innerHTML=${svg}></div>
+        <div slot="start" class=${classMap({ canvas: true, dark })} .innerHTML=${svg}></div>
         <div slot="end" class="text-pane">${this.#renderText(pane)}</div>
       </sl-split-panel>
       <div class="messages" data-messages>
-        ${messages.length === 0
-          ? html`<div class="empty" data-messages-empty>No warnings or diagnostics.</div>`
-          : messages.map((m) => renderMessage(m, (at) => ctx?.goto('editor', at)))}
+        ${this.#renderMessages(asciiMessages(this.ctx, this.outcome))}
       </div>
       <div class="note">
         Wide characters (CJK, emoji) can look out of line in a browser font even when their cell
