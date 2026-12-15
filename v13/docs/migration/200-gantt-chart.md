@@ -86,8 +86,8 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   below 1 or a font size that is no CSS size keeps the default, with one `GANTT_CONFIG_IGNORED`
   warning per key. `fontSize` and `sectionFontSize` take a number (px) or a CSS size such as
   `14px`, as v12 wrote them into `font-size`.
-- **Text output:** `format: 'ascii'` is not available for gantt charts; it throws
-  `UnsupportedFormatError` (D216).
+- **Text output** places scheduled tasks, milestones and vertical markers on one dated axis,
+  grouped by section (D931).
 
 ### Themes
 

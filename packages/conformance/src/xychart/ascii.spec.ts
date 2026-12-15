@@ -84,3 +84,50 @@ it('keys plots whose generated and authored names coincide', async () => {
   expect(result.text).toContain('bar 1 [1] (A, 5)');
   expect(result.text).toContain('bar 1 [2] (A, 5)');
 });
+
+it.each(['vertical', 'horizontal'] as const)(
+  'starts bars in a negative domain at the %s plot edge',
+  async (orientation) => {
+    const input = fixture('./fixtures/negative-domain.mmd');
+    const src = input.replace('xychart', 'xychart ' + orientation);
+    const { text } = await createMermaid().render('negative', src, { format: 'ascii' });
+    const rows = text.split('\n');
+    if (orientation === 'vertical') {
+      expect(rows.find((s) => s.startsWith('-20 '))).toMatch(/│█ +█$/u);
+      expect(rows.find((s) => s.startsWith('-10 '))).toMatch(/│$/u);
+    } else {
+      const low = rows.find((s) => s.startsWith('Low '))!;
+      const high = rows.find((s) => s.startsWith('High '))!;
+      expect(low).toMatch(/│█+$/u);
+      expect(high).toMatch(/│█+$/u);
+      expect(high.length).toBeGreaterThan(low.length);
+    }
+  }
+);
+
+it.each(['line', 'bar'])(
+  'plots overflow values at the finite opposite ends for a %s',
+  async (kind) => {
+    const input = fixture('./fixtures/overflow-values.mmd').replace('line Net', kind + ' Net');
+    const { text } = await createMermaid().render('overflow', input, { format: 'ascii' });
+    const rows = text.split('\n');
+    const mark = kind === 'line' ? '●' : '█';
+    const ticks = rows.find((s) => s.includes('Loss') && s.includes('Gain'))!;
+    expect(rows.find((s) => s.startsWith('-2 '))?.[ticks.indexOf('Loss')]).toBe(mark);
+    expect(rows.find((s) => s.startsWith('2 '))?.[ticks.indexOf('Gain')]).toBe(mark);
+  }
+);
+
+it.each([false, true])(
+  'reports omitted numeric bar labels on their plot when styled is %s',
+  async (styled) => {
+    const { warnings } = await createMermaid().render('labels', source, {
+      format: 'ascii',
+      styled,
+      config: { xyChart: { showDataLabel: true } },
+    });
+    expect(warnings).toContainEqual(
+      expect.objectContaining({ code: 'ASCII_DROPPED', feature: 'data-label', astIds: ['plot:1'] })
+    );
+  }
+);

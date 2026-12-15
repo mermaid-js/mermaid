@@ -40,7 +40,7 @@ textFixtureProperties('pie', (_source, result, charset, laid, prepared) => {
     if (share < previousShare) expect(width).toBeLessThanOrEqual(previousWidth);
     previousShare = share;
     previousWidth = width;
-    y += labels.length;
+    y += Math.max(1, labels.length);
   }
 });
 
@@ -118,4 +118,18 @@ it.each([
       expect.objectContaining({ feature: 'style' })
     );
   }
+});
+
+it('gives an empty-label slice its own bar and percentage row', async () => {
+  const result = await createMermaid().render('empty', fixture('./fixtures/empty-label.mmd'), {
+    format: 'ascii',
+    styled: true,
+  });
+  const [first, second] = result.styledRows;
+  expect(first?.find((r) => r.text === '75%')?.series).toBe(0);
+  expect(second?.find((r) => r.text === '25%')?.series).toBe(1);
+  expect(result.text.split('\n')).toEqual([
+    expect.stringMatching(/^ +█+ +75%$/u),
+    expect.stringMatching(/^Tea +█+ +25%$/u),
+  ]);
 });

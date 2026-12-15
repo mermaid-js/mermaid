@@ -11,10 +11,9 @@ Requirement (`R-…`) and decision (`D…`) ids point into [REQUIREMENTS.md](./R
 status of every config key is in [config-reference.md](./config-reference.md), and every theme
 variable is in [theme-variables.md](./theme-variables.md).
 
-> **Status: 13.0 alpha (milestone M1).** Flowchart is the only diagram type with a v13 renderer.
-> Every other v12 type is still detected, and rendering it fails with `UNSUPPORTED_DIAGRAM`
-> until its package is ported. Some replacements named here are not released yet; they are
-> marked _(later in M1)_ or with their milestone.
+> Every built-in diagram type renders to SVG and to text. Pass `{ format: 'ascii' }` for a
+> drawing in terminal cells. Add `styled: true` to receive semantic runs alongside the same
+> plain text. [Supported formats](./format-matrix.md) · [Text rendering](./ascii.md)
 
 ## CDN users
 
@@ -1036,8 +1035,8 @@ Parity is with v12's ELK options, not its pixels.
 ### Class diagram config
 
 - **Both keywords:** `classDiagram` and `classDiagram-v2` are one type, detected by v12's one
-  `classDiagram` detector and drawn by one renderer (D101), as SVG only: `format: 'ascii'` throws
-  `UnsupportedFormatError` (D100).
+  `classDiagram` detector (D101). Text output draws class compartments and shows the type, direction,
+  endpoint multiplicities and labels of relationships (D931).
 - **Honoured** in the `class` section: `theme`, `layout`, `useMaxWidth`, `padding`, `nodeSpacing`,
   `rankSpacing`, `diagramPadding`, `hideEmptyMembersBox` and `hierarchicalNamespaces`. v12's class
   renderer read `useMaxWidth`, `nodeSpacing` and `rankSpacing` from the `state` section (a v12
@@ -1324,8 +1323,7 @@ v12 spec strings; grammar in [syntax/sequence.md](./syntax/sequence.md)). The di
   `noteMargin`, `forkWidth`, `forkHeight`, `miniPadding`, `fontSizeFactor`, `fontSize`,
   `labelHeight`, `edgeLengthFactor`, `compositTitleSize` and `radius`. Sizes come from the theme
   (`fontSize`, `radius`) and the state metrics. They are accepted without a warning.
-- **Text output:** `format: 'ascii'` is not available for state diagrams; it throws
-  `UnsupportedFormatError` and `supportsFormat('stateDiagram', 'ascii')` is `false` (D100).
+- **Text output** frames composite states, divides concurrent regions and labels transitions (D931).
 
 ### Removed v12 behaviour
 
@@ -1366,8 +1364,8 @@ Spec #289. The SVG changes are under [Quadrant chart SVG structure](#quadrant-ch
   font size, the padding above and below the title, and the padding around the quadrant square.
 - **Front-matter `title`** is drawn as the chart title; a `title` statement in the text wins,
   as in v12 (D218).
-- **Text output:** `format: 'ascii'` is not available for quadrant charts; it throws
-  `UnsupportedFormatError` and `supportsFormat('quadrantChart', 'ascii')` is `false` (D216).
+- **Text output** plots points on labeled quadrants. A key gives each point's coordinates,
+  including every point that shares a cell (D931).
 - **Theme variables:** the 15 `quadrant*` variables keep their v12 names and are listed in
   [theme variables](theme-variables.md): `quadrant1Fill`–`quadrant4Fill`,
   `quadrant1TextFill`–`quadrant4TextFill`, `quadrantPointFill`, `quadrantPointTextFill`,
@@ -1713,8 +1711,7 @@ where the element still exists (`node default <classDef>`, `outer-path`, `row-re
 - **Per-diagram values now apply:** v12 read `sectionFills` and `sectionColours` once at
   module load, so a front-matter or directive value never reached the drawing; a
   `sectionColours` set there now colours the names.
-- **Text output:** `format: 'ascii'` is not available for journeys; it throws
-  `UnsupportedFormatError` and `supportsFormat('journey', 'ascii')` is `false` (D216).
+- **Text output** groups tasks by section. Each task row shows its score and participating actors (D931).
 
 ### Themes
 
@@ -1760,9 +1757,9 @@ Legend entries carry `data-id="a:<name>"` only.
 
 ## Timeline config
 
-- **SVG only:** `timeline`, `timeline LR` and `timeline TD` are detected by v12's case-sensitive
-  `timeline` detector, after `flowchart-v2` and before `gitGraph`. `format: 'ascii'` throws
-  `UnsupportedFormatError` (D216).
+- **Detection.** v12's case-sensitive `timeline` detector recognises `timeline`, `timeline LR` and
+  `timeline TD` after `flowchart-v2` and before `gitGraph`. Text output keeps sections, periods
+  and their events in the diagram's declared direction (D931).
 - **Honoured** in the `timeline` section, with v12's effective values when unset (v12's renderer
   with its default config merged): `leftMargin` (150), `padding` (no schema default; 50, v12's
   fallback), `useMaxWidth` (true) and `disableMulticolor` (false). The top-level `fontSize` (no
@@ -1792,9 +1789,9 @@ Legend entries carry `data-id="a:<name>"` only.
 
 ## Mindmap
 
-- **SVG only:** `mindmap` is detected by v12's case-sensitive `mindmap` detector, second after
-  `flowchart-elk` as in v12, where it shipped only in the large-feature build. `format: 'ascii'`
-  throws `UnsupportedFormatError` (D216). The language service, CodeMirror and Monaco know it.
+- **Detection.** v12's case-sensitive `mindmap` detector runs second, after `flowchart-elk`, as in
+  v12's large-feature build. Text output draws a rooted outline in sibling order (D931).
+  The language service, CodeMirror and Monaco know it.
   For `renderSync`, `preload({ types: ['mindmap'] })` (or `prepare()`) also loads the `tree`
   engine; `layouts` is needed only for another engine, such as `tidy-tree` or an `elk.*` one.
 - **Syntax** is v12's: a differential test runs v12 and v13 over every e2e fixture and the v12
@@ -2333,8 +2330,8 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   below 1 or a font size that is no CSS size keeps the default, with one `GANTT_CONFIG_IGNORED`
   warning per key. `fontSize` and `sectionFontSize` take a number (px) or a CSS size such as
   `14px`, as v12 wrote them into `font-size`.
-- **Text output:** `format: 'ascii'` is not available for gantt charts; it throws
-  `UnsupportedFormatError` (D216).
+- **Text output** places scheduled tasks, milestones and vertical markers on one dated axis,
+  grouped by section (D931).
 
 ### Themes
 

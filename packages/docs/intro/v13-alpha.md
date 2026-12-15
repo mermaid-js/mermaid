@@ -17,9 +17,9 @@ This is an **alpha**. Don't use it in production. APIs, output and defaults can 
 
 ## What works in the alpha
 
-- **33 diagram types.** Flowchart, sequence, ER, class, state, pie, quadrant chart, user journey, timeline, Gantt, gitGraph, mindmap, kanban, packet, radar, Sankey, treemap, Venn, Wardley map, XY chart, Cynefin, info, architecture, block, C4, requirement, agentflow, event modeling, Ishikawa (fishbone), railroad, swimlane, tree view and use case have v13 renderers. ZenUML is not ported yet: rendering it fails with an `UNSUPPORTED_DIAGRAM` error.
+- **Diagram types.** The current v13 source includes the built-in packages listed under [Diagram types](#diagram-types), including ZenUML and JSON/YAML. The [alpha build history](#alpha-builds) records which packages shipped in each alpha.
 - **ESM only, Node 20 or newer.** The alpha ships no `mermaid.min.js`, IIFE or "tiny" build. Bundle it with your own bundler (Vite, webpack, esbuild, Rollup, …).
-- **New output formats.** Every diagram renders to SVG. Flowchart, swimlane, sequence, ER, kanban, packet, info, block, C4, requirement, agentflow, Ishikawa, railroad, tree view and use case diagrams also render to text (ASCII or Unicode box drawing).
+- **Output formats.** In the current v13 source every built-in diagram renders to SVG and to text. Text uses Unicode drawing glyphs by default or ASCII glyphs on request. Pass `styled: true` with `format: 'ascii'` for semantic runs alongside the plain drawing.
 - **Split into packages.** Most people only need `mermaid`: it includes the core and every diagram type, and loads each diagram the first time a page uses it. Icons, math, the hand-drawn look, ELK layouts and v12 click callbacks are optional plugins. See [Packages](#packages).
 
 ## Install
@@ -151,46 +151,52 @@ Mermaid v13 is split into small packages. Most people only need `mermaid`. The o
 ```js
 import { createMermaid } from 'mermaid/slim';
 import { flowchart } from '@mermaid-js/diagram-flowchart';
+import { ascii } from '@mermaid-js/diagram-flowchart/ascii';
 
-const mermaid = createMermaid({ diagrams: [flowchart] });
+const mermaid = createMermaid();
+await mermaid.registerPlugins([{ ...flowchart, ascii }]);
 ```
 
-| Package                             | Diagram                                                                          | Text output (`format: 'ascii'`) |
-| ----------------------------------- | -------------------------------------------------------------------------------- | ------------------------------- |
-| `@mermaid-js/diagram-flowchart`     | `flowchart`, `graph`, `swimlane-beta`                                            | Yes                             |
-| `@mermaid-js/diagram-sequence`      | `sequenceDiagram`                                                                | Yes                             |
-| `@mermaid-js/diagram-er`            | `erDiagram`                                                                      | Yes                             |
-| `@mermaid-js/diagram-class`         | `classDiagram`, `classDiagram-v2`                                                | Not yet                         |
-| `@mermaid-js/diagram-state`         | `stateDiagram`, `stateDiagram-v2`                                                | Not yet                         |
-| `@mermaid-js/diagram-pie`           | `pie`                                                                            | No                              |
-| `@mermaid-js/diagram-quadrant`      | `quadrantChart`                                                                  | No                              |
-| `@mermaid-js/diagram-journey`       | `journey`                                                                        | No                              |
-| `@mermaid-js/diagram-timeline`      | `timeline`                                                                       | No                              |
-| `@mermaid-js/diagram-gantt`         | `gantt`                                                                          | No                              |
-| `@mermaid-js/diagram-gitgraph`      | `gitGraph`                                                                       | No                              |
-| `@mermaid-js/diagram-mindmap`       | `mindmap`                                                                        | No                              |
-| `@mermaid-js/diagram-kanban`        | `kanban`                                                                         | Yes                             |
-| `@mermaid-js/diagram-packet`        | `packet`, `packet-beta`                                                          | Yes                             |
-| `@mermaid-js/diagram-radar`         | `radar-beta`                                                                     | No                              |
-| `@mermaid-js/diagram-sankey`        | `sankey`, `sankey-beta`                                                          | No                              |
-| `@mermaid-js/diagram-treemap`       | `treemap`, `treemap-beta`                                                        | No                              |
-| `@mermaid-js/diagram-venn`          | `venn-beta`                                                                      | No                              |
-| `@mermaid-js/diagram-wardley`       | `wardley-beta`                                                                   | No                              |
-| `@mermaid-js/diagram-xychart`       | `xychart`, `xychart-beta`                                                        | No                              |
-| `@mermaid-js/diagram-cynefin`       | `cynefin-beta`                                                                   | No                              |
-| `@mermaid-js/diagram-info`          | `info`                                                                           | Yes                             |
-| `@mermaid-js/diagram-architecture`  | `architecture-beta`                                                              | No                              |
-| `@mermaid-js/diagram-block`         | `block-beta`, `block`                                                            | Yes                             |
-| `@mermaid-js/diagram-c4`            | `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`           | Yes                             |
-| `@mermaid-js/diagram-requirement`   | `requirementDiagram`                                                             | Yes                             |
-| `@mermaid-js/diagram-agentflow`     | `agentflow-beta`                                                                 | Yes                             |
-| `@mermaid-js/diagram-eventmodeling` | `eventmodeling`                                                                  | No                              |
-| `@mermaid-js/diagram-ishikawa`      | `ishikawa`, `ishikawa-beta`                                                      | Yes                             |
-| `@mermaid-js/diagram-railroad`      | `railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta` | Yes                             |
-| `@mermaid-js/diagram-treeview`      | `treeView-beta`                                                                  | Yes                             |
-| `@mermaid-js/diagram-usecase`       | `usecase-beta`                                                                   | Yes                             |
+The current v13 packages below all support `format: 'ascii'`. For a particular installed build, check `mermaid.supportsFormat(type, 'ascii')`.
 
-Each diagram package also has a `/language` entry with its editor support (see [Editor tooling](#editor-tooling)).
+| Package                             | Diagram                                                                          |
+| ----------------------------------- | -------------------------------------------------------------------------------- |
+| `@mermaid-js/diagram-flowchart`     | `flowchart`, `graph`, `swimlane-beta`                                            |
+| `@mermaid-js/diagram-sequence`      | `sequenceDiagram`                                                                |
+| `@mermaid-js/diagram-er`            | `erDiagram`                                                                      |
+| `@mermaid-js/diagram-class`         | `classDiagram`, `classDiagram-v2`                                                |
+| `@mermaid-js/diagram-state`         | `stateDiagram`, `stateDiagram-v2`                                                |
+| `@mermaid-js/diagram-pie`           | `pie`                                                                            |
+| `@mermaid-js/diagram-quadrant`      | `quadrantChart`                                                                  |
+| `@mermaid-js/diagram-journey`       | `journey`                                                                        |
+| `@mermaid-js/diagram-timeline`      | `timeline`                                                                       |
+| `@mermaid-js/diagram-gantt`         | `gantt`                                                                          |
+| `@mermaid-js/diagram-gitgraph`      | `gitGraph`                                                                       |
+| `@mermaid-js/diagram-mindmap`       | `mindmap`                                                                        |
+| `@mermaid-js/diagram-kanban`        | `kanban`                                                                         |
+| `@mermaid-js/diagram-packet`        | `packet`, `packet-beta`                                                          |
+| `@mermaid-js/diagram-radar`         | `radar-beta`                                                                     |
+| `@mermaid-js/diagram-sankey`        | `sankey`, `sankey-beta`                                                          |
+| `@mermaid-js/diagram-treemap`       | `treemap`, `treemap-beta`                                                        |
+| `@mermaid-js/diagram-venn`          | `venn-beta`                                                                      |
+| `@mermaid-js/diagram-wardley`       | `wardley-beta`                                                                   |
+| `@mermaid-js/diagram-xychart`       | `xychart`, `xychart-beta`                                                        |
+| `@mermaid-js/diagram-cynefin`       | `cynefin-beta`                                                                   |
+| `@mermaid-js/diagram-info`          | `info`                                                                           |
+| `@mermaid-js/diagram-architecture`  | `architecture-beta`                                                              |
+| `@mermaid-js/diagram-block`         | `block-beta`, `block`                                                            |
+| `@mermaid-js/diagram-c4`            | `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`           |
+| `@mermaid-js/diagram-requirement`   | `requirementDiagram`                                                             |
+| `@mermaid-js/diagram-agentflow`     | `agentflow-beta`                                                                 |
+| `@mermaid-js/diagram-eventmodeling` | `eventmodeling`                                                                  |
+| `@mermaid-js/diagram-ishikawa`      | `ishikawa`, `ishikawa-beta`                                                      |
+| `@mermaid-js/diagram-railroad`      | `railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta` |
+| `@mermaid-js/diagram-treeview`      | `treeView-beta`                                                                  |
+| `@mermaid-js/diagram-usecase`       | `usecase-beta`                                                                   |
+| `@mermaid-js/diagram-json`          | `json`, `json-beta`, `yaml`, `yaml-beta`                                         |
+| `@mermaid-js/diagram-zenuml`        | `zenuml`                                                                         |
+
+All of these packages except ZenUML also export editor support through a `/language` entry. See [Editor tooling](#editor-tooling).
 
 ### Optional plugins
 

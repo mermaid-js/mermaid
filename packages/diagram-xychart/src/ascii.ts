@@ -117,6 +117,10 @@ export function ascii(model: XyChartModel, layout: XyChartLayout, ctx: TextRende
         'plot colors'
       )
     );
+  const labelledBars = layout.plots.flatMap((p) =>
+    p.kind === 'bar' && p.dataLabels.length ? [p.ast] : []
+  );
+  if (labelledBars.length) ctx.warn(asciiDropped('data-label', labelledBars, 'numeric bar labels'));
   reportEmphasis(model, layout, ctx, series);
   return grid.toString();
 }

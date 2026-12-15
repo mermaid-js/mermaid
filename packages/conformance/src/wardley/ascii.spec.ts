@@ -28,7 +28,7 @@ textFixtureProperties('wardley', (_source, result, charset, laid, prepared) => {
     expect(at, 'mark ' + plotted + ' in ' + band).toBeDefined();
     expect(Math.abs(at! / rows[axis]!.length - n.x / 100)).toBeLessThan(0.11);
   }
-  for (const l of model.links) {
+  for (const l of layout.links) {
     if (!keys.has(l.source) || !keys.has(l.target)) continue;
     const mark = l.flow
       ? ({ forward: '+>', backward: '+<', bidirectional: '+<>' } as const)[l.flow]
@@ -127,3 +127,18 @@ it('reports dropped emphasis on the authored evolution stages and retains it in 
   expect(rich.warnings).not.toContainEqual(expect.objectContaining({ feature: 'emphasis' }));
   expect(rich.styledRows.flat().find((r) => r.text === 'G')?.style?.bold).toBe(true);
 });
+
+it.each(['ascii', 'unicode'] as const)(
+  'retains the leftward head next to a two-digit target and omits the self-link in %s',
+  async (charset) => {
+    const result = await createMermaid().render(
+      'head',
+      fixture('./fixtures/multi-digit-head.mmd'),
+      { format: 'ascii', ascii: { charset } }
+    );
+    expect(result.text).toContain(charset === 'ascii' ? '10<-' : '10◄─');
+    expect(result.text).toContain('11 -> 10');
+    expect(result.warnings.some((w) => w.code === 'WARDLEY_LINK_DROPPED')).toBe(true);
+    expect(result.text).not.toContain('10 -> 10');
+  }
+);

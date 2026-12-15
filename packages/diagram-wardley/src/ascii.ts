@@ -7,7 +7,13 @@ import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { WardleyLayout, Point } from './layout/types.ts';
 import type { WardleyModel, WardleyFlow, WardleyLink } from './model.ts';
 import { LegendRows } from './ascii/legend.ts';
-import { measureLabel, marksOf, groupMarks, type Reference } from './ascii/positions.ts';
+import {
+  measureLabel,
+  marksOf,
+  groupMarks,
+  type Group,
+  type Reference,
+} from './ascii/positions.ts';
 
 type Owner = Omit<StyledTextRun, 'text'>;
 interface Drawing {
@@ -63,15 +69,22 @@ function path(d: Drawing, a: Point, b: Point, dashed: boolean, color: string): v
   }
 }
 /** Put a head in the cell touching an endpoint. Its last segment determines its direction. */
-function arrow(d: Drawing, from: Point, to: Point, horizontal: boolean, color: string): void {
+function arrow(d: Drawing, from: Point, to: Group, horizontal: boolean, color: string): void {
   const dx = Math.sign(to.x - from.x),
     dy = Math.sign(to.y - from.y);
   if (horizontal && dx)
-    put(d, to.x - dx, to.y, dx > 0 ? d.glyph.head.right : d.glyph.head.left, 'connector', color);
+    put(
+      d,
+      dx > 0 ? to.x - 1 : to.x + to.key.length,
+      to.y,
+      dx > 0 ? d.glyph.head.right : d.glyph.head.left,
+      'connector',
+      color
+    );
   else if (dy)
     put(d, to.x, to.y - dy, dy > 0 ? d.glyph.head.down : d.glyph.head.up, 'connector', color);
 }
-function heads(d: Drawing, a: Point, b: Point, flow: WardleyFlow | undefined): void {
+function heads(d: Drawing, a: Group, b: Group, flow: WardleyFlow | undefined): void {
   if (flow !== 'backward') arrow(d, a, b, a.y === b.y, 'wardleyLinkStroke');
   if (flow && flow !== 'forward') arrow(d, b, a, a.x !== b.x, 'wardleyLinkStroke');
 }
@@ -88,7 +101,12 @@ function links(
   emphasis: ChartEmphasis
 ): void {
   const drawn = new Map(layout.links.map((l) => [l.ast, l.label?.label]));
+  // The text key can also show an authored child-to-parent link inside a pipeline box.
+  const parents = new Map(
+    model.pipelines.flatMap((p) => p.componentIds.map((id) => [id, p.nodeId] as const))
+  );
   for (const l of model.links) {
+    if (!drawn.has(l.astId) && parents.get(l.source) !== l.target) continue;
     const a = d.nodes.get(l.source);
     const b = d.nodes.get(l.target);
     if (!a || !b) continue;

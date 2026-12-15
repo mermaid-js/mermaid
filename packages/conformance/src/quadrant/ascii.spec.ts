@@ -79,3 +79,15 @@ it('carries point color to the marker and key, retaining the radius and outline 
     })
   );
 });
+
+it('reports a standalone stroke color and retains the other point’s fill', async () => {
+  const { warnings, styledRows } = await createMermaid().render(
+    'q',
+    fixture('./fixtures/stroke-only.mmd'),
+    { format: 'ascii', styled: true }
+  );
+  expect(warnings).toContainEqual(
+    expect.objectContaining({ code: 'ASCII_DROPPED', feature: 'style', astIds: ['pt:Outlined'] })
+  );
+  expect(styledRows.flat().some((r) => r.style?.foreground === '#fedcba')).toBe(true);
+});

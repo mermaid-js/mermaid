@@ -13,7 +13,7 @@ export function ascii(model: PieModel, layout: PieLayout, ctx: TextRenderContext
   const capacity = Math.max(1, Math.min(20, (maxWidth ?? Infinity) - labelWidth - 8));
   const { unit, sum } = pieSum(model.sections.map((s) => s.value));
   const rows = layout.legend.reduce(
-    (n, row) => n + row.label.text.lines.length,
+    (n, row) => n + Math.max(1, row.label.text.lines.length),
     layout.title?.text.lines.length ?? 0
   );
   const width = Math.max(
@@ -42,7 +42,7 @@ export function ascii(model: PieModel, layout: PieLayout, ctx: TextRenderContext
       row.index,
       ink ? { foreground: ink } : undefined
     );
-    y = next;
+    y = Math.max(y + 1, next);
   }
   reportDrops(model, layout, ctx);
   return grid.toString();

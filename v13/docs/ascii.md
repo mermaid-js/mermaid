@@ -1,10 +1,11 @@
 # ASCII output
 
-Mermaid v13 can render a diagram as plain text instead of SVG: Unicode box drawing by default, or
-pure ASCII. Text output runs the same parser and the same layout as SVG, laid out in character
-cells instead of pixels, and is drawn by the diagram's own `ascii` entry (DESIGN §6.3, ADR-14).
-
-All 41 built-in diagram IDs support text output, including header aliases. Each diagram uses a representation suited to its data. For example, Git graphs draw commit ancestry, pie diagrams compare slice lengths, and Venn diagrams show membership by column. Per-type package READMEs include examples in both charsets. [Format matrix](format-matrix.md)
+Mermaid v13 renders every built-in diagram type as text. Unicode box-drawing glyphs are the
+default. Select the ASCII charset for ASCII drawing glyphs. Both preserve the author's Unicode
+labels. The diagram's lazy `ascii` entry draws from the parsed model and the cell layout.
+Git graphs show commit ancestry, pie diagrams compare slice lengths, and Venn diagrams show
+membership by column. The generated matrix lists each registered type and its package.
+[Format matrix](format-matrix.md) · [Per-type reading tasks and examples](decisions/D931.md#per-type-contracts)
 
 ```
                ┌───◇────┐            ╭─────────╮
@@ -57,7 +58,7 @@ const { text, columns, rows, warnings } = await mermaid.render('id', source, { f
 - `renderSync(text, { format: 'ascii' })` needs the text entry loaded first. Call
   `await prepare(text, { format: 'ascii' })` (or `render` once). Before that, `renderSync` throws
   `NotLoadedError` for `flowchart/ascii`.
-- Check support up front with `supportsFormat(type, 'ascii')`. Asking for text from a type that
+- Check plugin support up front with `supportsFormat(type, 'ascii')`. Asking for text from a plugin that
   has no text form throws `UnsupportedFormatError` (code `UNSUPPORTED_FORMAT`) from `prepare`,
   `render` and `renderSync`. Mermaid never draws an approximation (D58).
 - Syntax and other errors are the same `MermaidError`s as for SVG. There is no text error image.
@@ -66,8 +67,8 @@ const { text, columns, rows, warnings } = await mermaid.render('id', source, { f
 Text needs no theme and no browser: layout measures in cells with a built-in measurer, so the same
 call works in Node, a worker or the browser.
 
-Text output always lays out with the built-in `layered` engine, whatever `layout` says (D179):
-no other engine knows cells. A diagram that names another layout (`layout: elk`, `elk.stress`,
+When text layout needs the shared graph engine, it uses the built-in `layered` engine (D179).
+A diagram that names another layout (`layout: elk`, `elk.stress`,
 the `flowchart-elk` header, a registered engine) is drawn as with `layered`, with one
 `ASCII_DROPPED` warning (`feature: 'layout'`). That engine is never loaded for text, and there is
 no `ELK_NOT_INSTALLED`, whether `@mermaid-js/layout-elk` is registered or not.
@@ -87,15 +88,13 @@ console.log(plain.text);
 console.log(styled.styledRows);
 ```
 
-A run carries text and may identify a label, border, connector, axis, series or fill. Series indices start at zero. Author foreground, background, bold and italic values take precedence over a viewer's palette. Concatenate each row's run text and join the rows with LF to recover the plain drawing. An empty drawing has zero rows. External text plugins may return literal runs without metadata. Unrepresented style declarations continue to produce grouped diagnostics.
+A run carries text and may identify a label, border, connector, axis, series or fill. Series indices start at zero. Author foreground, background, bold and italic values take precedence over a viewer's palette. Concatenate each row's run text and join the rows with LF to recover the plain drawing. An empty drawing has zero rows. For a plugin that returns a string without marking its cells, a styled call yields one literal run per nonempty row. The per-diagram sections below describe dropped styles and emphasis in plain output. In styled output, warnings cover only the declarations or parts of declarations the renderer could not represent.
 
 ### Extensions
 
 `postParse` and `postLayout` hooks run for text as for SVG. The layout a `postLayout` hook sees
 has `units: 'cell'` (SVG: `'px'`), so a hook can tell cell coordinates from pixels. `postRender`
-and `afterMount` do not run for text, and there is no text post-processing hook (D86). A lazy ASCII entry can provide a
-`prepareLayout(model, layout, ctx)` property on its drawing function to finalize cell geometry
-before `postLayout`. The drawing function receives the layout returned by the extension.
+and `afterMount` do not run for text, and there is no text post-processing hook (D86). The drawing receives the layout returned by `postLayout`.
 
 ## CLI
 
@@ -820,11 +819,7 @@ The other text warnings (`ASCII_SHAPE` is D82's; `ASCII_ROUTE` comes from the re
 
 Dense text grids for architecture, Cynefin, event modeling, Gantt, GitGraph, pie, quadrant, radar, Venn, XY and ZenUML use one unit of `limits.maxLayoutWork` per cell. GitGraph also checks the total length of its routes against that limit before tracing them. Exceeding the work limit raises a `LIMIT` error. The final text is independently checked against `limits.maxOutputLength`.
 
-The text entry is loaded only when text is asked for: an SVG render never fetches it. `core/ascii`
-plus one diagram type's text entry (the flowchart's, the ER diagram's, the sequence diagram's, the
-packet diagram's, the kanban board's, the C4 diagram's, the Ishikawa diagram's, the usecase
-diagram's, the block diagram's, the agentflow's or info's)
-have their own budget of 15 KB gzip, East Asian width data included, outside the 80 KB R-PERF-1
-budget for SVG (D87, R-ASCII-9). The 15 KB budget is soft: the bench's `ascii-size` gate measures
-each type's text path and reports the largest (D130), but never fails. That an SVG render loads
-no ascii module is a hard check (`packages/bench/src/ascii-size.spec.ts` in `pnpm test`).
+The bundle tests check each built-in diagram's SVG path for accidental imports of text code.
+For text renders, the bench measures the additional gzip size of `core/ascii` and the selected
+diagram's text entry, including East Asian width data. It reports the largest per-type result
+against the 15 KB soft budget (D87, D130, R-ASCII-9). [Bundle tests](../../packages/bench/src/ascii-size.spec.ts)

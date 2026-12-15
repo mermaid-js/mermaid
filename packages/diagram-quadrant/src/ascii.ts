@@ -56,8 +56,8 @@ function droppedStyle(item: Occupant, model: QuadrantModel, ctx: TextRenderConte
   const cls = model.classes.get(item.source.className ?? '')?.styles;
   const fill = item.point.fill ?? chartColor(ctx, 'quadrantPointFill');
   return (
-    shape.radius !== undefined ||
-    cls?.radius !== undefined ||
+    (shape.radius ?? cls?.radius) !== undefined ||
+    item.point.stroke !== undefined ||
     item.point.strokeWidth > 0 ||
     (!ctx.styleCells && fill !== undefined)
   );

@@ -1,5 +1,6 @@
 import type { ChartGrid, ChartLabel } from '@mermaid-js/shared/ascii/chart';
 import type { XyChartDatum, XyChartPlot } from '../model.ts';
+import { finiteValue } from '../layout/walk.ts';
 import type { Axes } from './axes.ts';
 
 export interface Series {
@@ -57,11 +58,12 @@ export function plotMarks(axes: Axes, series: readonly Series[], stroke: string)
         previous = undefined;
         continue;
       }
-      const p = point(axes, datum, datum.y);
-      const coord = `(${datum.x}, ${datum.y})`;
+      const value = finiteValue(datum.y);
+      const p = point(axes, datum, value);
+      const coord = `(${datum.x}, ${value})`;
       const desc = `${s.name} ${coord}`;
       if (s.plot.kind === 'bar') {
-        const base = point(axes, datum, 0);
+        const base = axes.horizontal ? { ...p, x: axes.baseline } : { ...p, y: axes.baseline };
         add(marks, base, s.glyph, s, desc);
         segment(base, p, (cell) => add(marks, cell, s.glyph, s, desc));
       } else if (previous) {

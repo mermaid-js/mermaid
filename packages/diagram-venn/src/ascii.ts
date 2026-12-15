@@ -21,7 +21,6 @@ interface Row extends Text {
   notes: Text[];
   fill: string | undefined;
 }
-const COLOR_KEYS = new Set(['fill', 'stroke', 'color']);
 function color(
   style: Readonly<Record<string, string>> | undefined,
   key: string
@@ -127,14 +126,27 @@ function writeRows(
 }
 
 function warnStyle(model: VennModel, ctx: TextRenderContext): void {
-  const lost = model.styles
-    .filter(
-      (s) =>
-        !ctx.styleCells ||
-        Object.keys(s.properties).some((k) => !COLOR_KEYS.has(k) || !color(s.properties, k))
-    )
-    .map((s) => s.ast);
-  if (lost.length) ctx.warn(asciiDropped('style', lost, 'region styling'));
+  const regions = new Set(model.subsets.map((s) => idsKey(s.sets)));
+  const notes = new Set(model.textNodes.map((n) => idsKey([n.id])));
+  const lost = model.styles.filter((s) => {
+    if (!ctx.styleCells) return true;
+    const target = idsKey(s.targets);
+    const region = regions.has(target);
+    return Object.keys(s.properties).some((key) => {
+      if (!color(s.properties, key)) return true;
+      if (key === 'color') return !region && !notes.has(target);
+      if (key === 'fill') return !region;
+      return key !== 'stroke' || !region || s.targets.length !== 1;
+    });
+  });
+  if (lost.length)
+    ctx.warn(
+      asciiDropped(
+        'style',
+        lost.map((s) => s.ast),
+        'region styling'
+      )
+    );
 }
 
 export function ascii(model: VennModel, layout: VennLayout, ctx: TextRenderContext): string {
@@ -147,6 +159,7 @@ export function ascii(model: VennModel, layout: VennLayout, ctx: TextRenderConte
   emphasis.title(layout.title?.text);
   const rows = tableRows(model, layout, styles, ctx, emphasis);
   emphasis.finish();
+  warnStyle(model, ctx);
   if (!rows.length) return grid.toString();
   const columns = new Map<string, Column>();
   grid.write(0, titleY, 'Region', 'axis');
@@ -161,8 +174,8 @@ export function ascii(model: VennModel, layout: VennLayout, ctx: TextRenderConte
       x,
       index,
       ink:
-        color(style, 'fill') ??
         color(style, 'stroke') ??
+        color(style, 'fill') ??
         chartColor(ctx, 'venn' + String(1 + (index % 8))),
     });
     const label = measured(id, !entry.label && entry.markdown, layout.fonts.label, ctx);
@@ -191,6 +204,5 @@ export function ascii(model: VennModel, layout: VennLayout, ctx: TextRenderConte
     headerEnd,
     asciiOptions(ctx.config).charset === 'ascii' ? 'x' : '●'
   );
-  warnStyle(model, ctx);
   return grid.toString();
 }

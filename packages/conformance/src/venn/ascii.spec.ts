@@ -84,3 +84,16 @@ it.each(['ascii', 'unicode'] as const)('pins the triple example in %s', async (c
     fixture(`./fixtures/triple.${charset}.txt`).trimEnd()
   );
 });
+
+it('reports just the union stroke and retains its fill and the singleton stroke', async () => {
+  const { warnings, styledRows } = await createMermaid().render(
+    'v',
+    fixture('./fixtures/union-stroke.mmd'),
+    { format: 'ascii', styled: true }
+  );
+  expect(warnings).toContainEqual(
+    expect.objectContaining({ code: 'ASCII_DROPPED', feature: 'style', astIds: ['style:2'] })
+  );
+  expect(styledRows.flat().some((r) => r.style?.background === '#abcdef')).toBe(true);
+  expect(styledRows.flat().some((r) => r.style?.foreground === '#176abc')).toBe(true);
+});

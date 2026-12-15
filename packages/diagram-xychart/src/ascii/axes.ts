@@ -1,6 +1,7 @@
 import { cellWidth, type GlyphSet } from '@mermaid-js/core/ascii';
 import { chartLabel, type ChartLabel, type ChartGrid } from '@mermaid-js/shared/ascii/chart';
 import type { XyAxisLayout, XyChartLayout, XyText } from '../layout/types.ts';
+import { spansZero } from '../layout/walk.ts';
 import { bandScale, linearScale } from '../layout/scale.ts';
 
 export const labelOf = (text: XyText | undefined, fallback = ''): ChartLabel =>
@@ -40,6 +41,7 @@ export interface Axes {
   readonly x: Axis;
   readonly y: Axis;
   readonly horizontal: boolean;
+  readonly baseline: number;
   readonly margin: number;
 }
 
@@ -53,7 +55,10 @@ export function axesFor(layout: XyChartLayout, width?: number): Axes {
   const rows = Math.max(3, Math.min(20, down.ticks.length || 9));
   const v = axis(down, rows);
   const h = axis(across, columns);
-  return { h, v, horizontal, x: horizontal ? v : h, y: horizontal ? h : v, margin };
+  const y = horizontal ? h : v;
+  const edge = horizontal ? 0 : y.cells - 1;
+  const baseline = spansZero(layout.yAxis.domain) ? y.at(0) : edge;
+  return { h, v, horizontal, x: horizontal ? v : h, y, baseline, margin };
 }
 
 export function drawAxes(grid: ChartGrid, axes: Axes, top: number, glyph: GlyphSet): TickKey[] {
