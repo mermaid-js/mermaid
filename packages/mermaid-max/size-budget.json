@@ -1,7 +1,7 @@
 {
   "entry": {
-    "description": "D911, D916, D920, D922, D923, D926, D930, D934, D936, D937, D938, D917 / mermaid-js/mermaid-v13#1720: the @mermaid-js/mermaid-max entry's static import closure (core, public API, registry, detectors, DOM adapter, and lazy loader wrappers for the 8 browser-compatible plugins and layout engines; zero diagram chunks and zero plugin or layout engine bodies), measured on packages/mermaid-max/src/cdn.ts, gzip level 9. CI baseline after D917 measured 121,021 B bench / 120,947 B CDN ESM closure; D930 raises the budget to 121,050 B (CI bench 121,040 B), approved by maintainer (ashishjain0512, D916, D938, D917, D930). Enforced by packages/bench/src/max-size.spec.ts and packages/mermaid-max/src/cdn-build.spec.ts.",
+    "description": "D911, D916, D920, D922, D923, D926, D934, D936, D937, D938, D917 / mermaid-js/mermaid-v13#1720: the @mermaid-js/mermaid-max entry's static import closure (core, public API, registry, detectors, DOM adapter, and lazy loader wrappers for the 8 browser-compatible plugins and layout engines; zero diagram chunks and zero plugin or layout engine bodies), measured on packages/mermaid-max/src/cdn.ts, gzip level 9. CI baseline after D917 measures 121,021 B bench / 120,947 B CDN ESM closure, approved by maintainer (ashishjain0512, D916, D938, D917). Enforced by packages/bench/src/max-size.spec.ts and packages/mermaid-max/src/cdn-build.spec.ts.",
     "entry": "packages/mermaid-max/src/cdn.ts",
-    "gzipBytes": 121050
+    "gzipBytes": 121021
   }
 }
