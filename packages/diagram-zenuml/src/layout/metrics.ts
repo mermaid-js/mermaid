@@ -10,6 +10,7 @@ import { configNumber } from '@mermaid-js/shared/config/readers';
 
 export const FRAGMENT_TAB_HEIGHT = 25;
 export const FRAME_TAB_CUT = 10;
+export const REF_BODY_PADDING = 8;
 export const COMMENT_CODE_PADDING = 2;
 export const COMMENT_LINE_HEIGHT = 20;
 export const COMMENT_FONT_ASCENT = 15;

@@ -5,7 +5,12 @@
 import { resolveEmoji } from '../emoji.ts';
 import { decodeString } from '../parser/builder.ts';
 export { FRAME_TAB_CUT, FRAGMENT_TAB_HEIGHT } from './metrics.ts';
-import { CORE_FRAME_HEADER, FRAME_TAB_CUT, FRAGMENT_TAB_HEIGHT } from './metrics.ts';
+import {
+  CORE_FRAME_HEADER,
+  FRAME_TAB_CUT,
+  FRAGMENT_TAB_HEIGHT,
+  REF_BODY_PADDING,
+} from './metrics.ts';
 import type { Rect } from './types.ts';
 import {
   coreTextWidth,
@@ -55,5 +60,5 @@ export function sectionTabTitle(label: string): string {
 
 /** Core centers the ref body between the first lifeline and the padded right edge. */
 export function refBodyOffset(leftInset: number): number {
-  return (leftInset - 8) / 2;
+  return (leftInset - REF_BODY_PADDING) / 2;
 }

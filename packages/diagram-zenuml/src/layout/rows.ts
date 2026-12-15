@@ -39,6 +39,7 @@ import {
   CORE_TRY_SECTION_LABEL,
   CORE_FRAGMENT_BOTTOM,
   CORE_FRAME_HEADER,
+  REF_BODY_PADDING,
   type ZenumlMetrics,
 } from './metrics.ts';
 import {
@@ -537,8 +538,10 @@ class RowWalker extends MessageRows {
     const svgTabLabel = measureFragmentTabLabel(heading, this.fonts, this.ctx);
     const svgTab = fragmentTabRect({ x: 0, y: 0 }, svgTabLabel.width, number, numberWidth);
     const inset = this.coreFrames?.frames.get(stmt.ast)?.contentInsetLeft ?? 0;
-    // Account only for the extra room required by the shifted center and the two borders.
-    const bodyPadding = this.m.cells ? 2 * this.m.refPadX : 2 * Math.abs(refBodyOffset(inset)) + 2;
+    // The shifted center still needs padding on the tighter side of the frame.
+    const bodyPadding = this.m.cells
+      ? 2 * this.m.refPadX
+      : 2 * (Math.abs(refBodyOffset(inset)) + REF_BODY_PADDING);
     const minW = Math.max(
       this.m.cells ? tabW + this.m.refPadX : Math.ceil(svgTab.width) + 22,
       labelBox.width + bodyPadding

@@ -260,21 +260,15 @@ function measuredParticipantFields(
 }
 
 function participantSlotWidth(
-  participant: ZenumlParticipant,
-  fonts: ZenumlFonts,
   m: ZenumlMetrics,
-  ctx: ZenumlLayoutContext,
-  measured: {
-    readonly measurement: ParticipantMeasurement;
-    readonly width: number;
-    readonly coreShape: boolean;
-  }
+  measurement: ParticipantMeasurement,
+  width: number,
+  coreShape: boolean
 ): Pick<MeasuredColumn, 'slotWidth'> {
   if (m.cells) return {};
-  const { measurement, width, coreShape } = measured;
-  if (!coreShape) return { slotWidth: width + m.actorMargin };
-  const textWidth = coreTextWidth(resolveEmoji(participant.label), fonts.bold, ctx, 'column-gap');
-  return { slotWidth: coreParticipantSlot({ ...measurement, textWidth }, m.actorMargin) };
+  return {
+    slotWidth: coreShape ? coreParticipantSlot(measurement, m.actorMargin) : width + m.actorMargin,
+  };
 }
 
 function measureParticipant(
@@ -293,7 +287,12 @@ function measureParticipant(
       : 0;
   const emoji =
     separateEmojiRow(p, m, reservedIcon) && p.emoji !== undefined ? emojiGlyph(p.emoji) : undefined;
-  const labelWidth = coreTextWidth(resolveEmoji(p.label), fonts.bold, ctx, 'svg');
+  // The classic slot measures the source spelling in the normal theme font.
+  // A code-formatted alias can paint wider in monospace even after removing its delimiters.
+  const labelWidth = Math.max(
+    coreTextWidth(resolveEmoji(p.label), fonts.bold, ctx, 'svg'),
+    labels.labelBox.width
+  );
   // The classic 24px icon uses a separate slot width in Core, even when the visible box
   // already has the correct width. Retain the native sizing for custom bands and badges.
   const defaultGlyphBand = m.glyphBand === 0 || m.glyphBand === m.glyphClassicHeight;
@@ -314,7 +313,7 @@ function measureParticipant(
   return {
     ...measuredParticipantFields(p, labels, m, labelWidth, { emoji, reservedIcon, glyphBand }),
     width,
-    ...participantSlotWidth(p, fonts, m, ctx, { measurement, width, coreShape }),
+    ...participantSlotWidth(m, measurement, width, coreShape),
     height,
     x: 0,
     centerX: 0,

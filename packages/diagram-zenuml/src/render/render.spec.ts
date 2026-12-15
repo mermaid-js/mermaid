@@ -303,6 +303,26 @@ ref ("Ref Body", A, B)`);
     expect(layout.messages.some((message) => message.selfLoop)).toBe(false);
   });
 
+  it('fits the measured monospace alias in a participant box', async () => {
+    const { layout, svg } = await renderZenumlForTest(nightlyFixture('label-syntax-compat'));
+    const participant = layout.participants.find(({ id }) => id === 'B')!;
+    expect(participant.width).toBeGreaterThanOrEqual(participant.labelBox.width + 8);
+    expect(svg).toMatch(/font-family="monospace">alias \*\*bold\*\* _ital_<\/tspan>/u);
+  });
+
+  it('pads both sides of the shifted body of a title-only Ref', async () => {
+    const { layout, svg } = await renderZenumlForTest(
+      'zenuml\nCaller A Middle B Outside\nCaller.run() {\nref ("Shipping Flow")\nB.next()\n}'
+    );
+    const [ref] = layout.refs;
+    const leftInset = ref!.coreFragment!.refContentInset!;
+    const widthNeeded = ref!.labelBox.width + Math.abs(leftInset - 8) + 16;
+    expect(ref?.participants).toEqual([]);
+    expect(ref!.rect.width).toBeGreaterThanOrEqual(widthNeeded);
+    expect(svg).toMatch(/class="zenuml-ref-label"[^>]*>Shipping Flow<\/text>/u);
+    expect(layout.messages.map(({ label }) => label)).toEqual(['run()', 'next()']);
+  });
+
   it('prints Unicode emoji and preserves a quoted shortcode in the Ref body', async () => {
     const { layout, svg } = await renderZenumlForTest(nightlyFixture('ref-emoji'));
     expect(layout.refs[0]).toMatchObject({
