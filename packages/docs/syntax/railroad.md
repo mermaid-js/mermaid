@@ -304,7 +304,7 @@ Railroad diagrams inherit colors and typography from the active Mermaid theme by
 
 ## Limitations
 
-- The hand-drawn look (`look: handDrawn`) is not currently supported for railroad diagrams.
+- Hand-drawn mode (`handDrawn: true`) is not currently supported for railroad diagrams.
 
 ## Best Practices
 

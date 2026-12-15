@@ -208,7 +208,8 @@ const PX: MetricsTable = {
     arrowGap: 3,
     centralOffset: 4,
     centralBidiOffset: 6,
-    activationLead: 2,
+    // Top of the activation bar aligns with its activating message line (D924, mermaid-js/mermaid-v13#1728).
+    activationLead: 0,
     activationMin: 18,
     activationShortLead: 6,
     activationShortTail: 12,

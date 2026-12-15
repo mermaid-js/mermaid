@@ -53,52 +53,13 @@ import type {
   C4BetaStyle,
 } from './model.ts';
 
-/** The keys of a style that colour or dash what it targets. */
-type PaintKey = 'fill' | 'stroke' | 'color' | 'line';
-
-/** A key's value, with where it was written (for `C4_COLOR_INVALID`) and its AST id. */
-interface Said {
-  readonly key: PaintKey;
-  readonly value: string;
-  readonly target: string;
-  readonly line: number;
-  readonly ast: string;
-}
-
-/** What `style` statements say of one item, the last statement of a key winning. */
-type Keys = Partial<Record<PaintKey, Said>>;
-
-const PAINT_KEYS: ReadonlySet<string> = new Set<PaintKey>(['fill', 'stroke', 'color', 'line']);
+import { stylesByTarget, keysOf, type Said, type Keys, type PaintKey } from './style-keys.ts';
 
 /** A relation line's dash by `line` value; `solid` has none. Spec #730 grammar: `line(solid|dashed|dotted)`. */
 const DASH: Readonly<Record<string, SafeValue | undefined>> = {
   dashed: R.relationDashed,
   dotted: R.relationDotted,
 };
-
-/** The `style` statements of `model` by their target. */
-function stylesByTarget(model: C4BetaModel): ReadonlyMap<string, readonly C4BetaStyle[]> {
-  const out = new Map<string, C4BetaStyle[]>();
-  for (const style of model.styles)
-    out.set(style.target, [...(out.get(style.target) ?? []), style]);
-  return out;
-}
-
-/** The keys the statements for `targets`, in that order, give. */
-function keysOf(
-  styles: ReadonlyMap<string, readonly C4BetaStyle[]>,
-  targets: readonly string[]
-): Keys {
-  const keys: Partial<Record<PaintKey, Said>> = {};
-  for (const target of targets)
-    for (const style of styles.get(target) ?? [])
-      for (const { key, value } of style.entries)
-        if (PAINT_KEYS.has(key)) {
-          const said = { key: key as PaintKey, value, target, line: style.line, ast: style.ast };
-          keys[key as PaintKey] = said;
-        }
-  return keys;
-}
 
 /** Checks style colours, collecting each value it drops once. */
 class StyleColours {

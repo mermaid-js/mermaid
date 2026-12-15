@@ -1,11 +1,15 @@
 /**
- * #1389 (spec #1368): class labels through the public `render()`. In the default mode markdown
- * outside a markdown string is drawn as written and the render warns once (`MARKDOWN_NOT_READ`);
- * `markdownAlwaysOn: true` reads every label as markdown, without the warning. A markdown
- * string, tags and a written `\n` read the same in both modes.
+ * #1389 (spec #1368, D938, #9303): class labels through the public `render()`. In the default
+ * mode markdown outside a markdown string is drawn as written (so private visibility markers like
+ * `- String id` stay literal rather than becoming bullet list items) and the render warns once
+ * (`MARKDOWN_NOT_READ`); `markdownAlwaysOn: true` reads every label as markdown, without the
+ * warning. A markdown string, tags and a written `\n` read the same in both modes.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createMermaid, type InitializeConfig } from 'mermaid';
 import { describe, expect, it } from 'vitest';
+import { REPO_ROOT } from '../index.ts';
 import { parseSvg, type SvgElement } from '../svg-tree.ts';
 
 /** The text inside `n`, its descendants' included, bold runs in `<b>` and italic in `<i>`. */
@@ -74,7 +78,7 @@ async function render(source: string, config: Record<string, unknown> = {}) {
 
 const notRead = (codes: readonly string[]) => codes.filter((c) => c === 'MARKDOWN_NOT_READ');
 
-describe('class labels through render() (#1389)', () => {
+describe('class labels through render() (#1389, D938)', () => {
   it('draws plain markdown as written and warns once', async () => {
     const { texts, codes } = await render(REPRO);
     expect(notRead(codes)).toEqual(['MARKDOWN_NOT_READ']);
@@ -85,6 +89,28 @@ describe('class labels through render() (#1389)', () => {
     expect(texts).toContain('with two lines');
     // The namespace title's markdown string is read (#1230).
     expect(texts).toContain('Edge <b>layer</b>');
+  });
+
+  it('keeps private visibility markers with a space (- name) literal by default (#9303, D938)', async () => {
+    const src = readFileSync(
+      join(REPO_ROOT, 'e2e/diagrams/class-diagram/nightly-check/9303-private-visibility-space.mmd'),
+      'utf8'
+    );
+    const { texts, codes } = await render(src);
+    expect(notRead(codes)).toEqual([]);
+    expect(texts).toEqual(
+      expect.arrayContaining([
+        '- String id',
+        '- List<Item> items',
+        '+ addItem(item : Item) : void',
+        '- recalculate() : void',
+        '# total() : float',
+        '-String sku',
+        '- int quantity',
+        'contains',
+      ])
+    );
+    expect(texts.join('\n')).not.toContain('•');
   });
 
   it('warns once for plain markdown in every label kind', async () => {
@@ -127,6 +153,7 @@ describe('class labels through render() (#1389)', () => {
     expect(plain.texts.join('\n')).not.toContain('**');
     expect(plain.texts).toEqual(expect.arrayContaining(['tag <b>b</b>', 'one', 'two']));
     const always = await render(source, { markdownAlwaysOn: true });
+    expect(notRead(always.codes)).toEqual([]);
     expect(always.texts).toEqual(plain.texts);
   });
 });

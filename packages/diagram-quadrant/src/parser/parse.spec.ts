@@ -37,7 +37,10 @@ describe('quadrant parser: model', () => {
       start: { text: 'C', markdown: false },
       end: { text: 'B', markdown: false },
     });
-    expect(m.yAxis).toEqual({ ast: 'ax:y', start: { text: 'Low ⟶', markdown: false } });
+    expect(m.yAxis).toEqual({
+      ast: 'ax:y',
+      start: { text: 'Low ⟶', markdown: false, trailingArrow: true },
+    });
   });
 
   it('lets the last quadrant-N, title, accTitle, accDescr and classDef win', () => {

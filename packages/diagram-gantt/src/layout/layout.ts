@@ -48,7 +48,7 @@ export function layoutGantt(model: GanttModel, ctx: GanttLayoutContext): GanttLa
   const plan = scheduled(model, now, steps);
   warnings(model, plan, ctx);
   const c = chartOf(env, model, plan);
-  const sections = sectionsOf(c);
+  const sections = sectionsOf(c, ctx.units?.id === 'cell');
   const bands = bandsOf(c);
   const excludes = c.domain ? excludesOf(c, ctx.warn, steps) : [];
   const bars = c.domain ? barsOf(c) : [];

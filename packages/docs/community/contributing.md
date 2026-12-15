@@ -18,7 +18,7 @@ Three other documents go with it:
 - **A new feature, new syntax or a new diagram type** starts as an issue. Agree the syntax and the behaviour with the maintainers before you write code. The issue templates for a [diagram proposal](https://github.com/mermaid-js/mermaid/issues/new?template=diagram_proposal.yml) and a [syntax proposal](https://github.com/mermaid-js/mermaid/issues/new?template=syntax_proposal.yml) ask the questions that matter.
 - **Not sure where to begin?** Ask in [Discord](https://discord.gg/sKeNQX4Wtj) or in [GitHub Discussions](https://github.com/mermaid-js/mermaid/discussions).
 
-## Set up
+## Set up {#initial-setup}
 
 You need [Node.js](https://nodejs.org) 22.12 or newer and [pnpm](https://pnpm.io). The file `.node-version` names the Node version that CI uses. The `packageManager` field in `package.json` names the pnpm version; `corepack enable` makes that version available.
 
@@ -43,7 +43,7 @@ You need [Node.js](https://nodejs.org) 22.12 or newer and [pnpm](https://pnpm.io
 
 No build step is needed for any of this. The packages run from their TypeScript sources.
 
-## Create a branch
+## Create a branch {#contributing-code}
 
 Base your branch on `develop`. Name it after the kind of change and the issue:
 
@@ -135,7 +135,7 @@ A change to tests, documentation, tools or a private package needs no changeset.
 Mermaid is loaded on a very large number of pages, so the size of the bundle and the time to render are treated as features. Both have limits, and CI measures every pull request against them.
 
 - **Size.** The code that loads before any diagram is drawn has a size limit, and so does that code together with one diagram type. The limits are in `packages/mermaid/size-budget.json`. This is why `core` contains only what every diagram needs, and why diagram types, layout engines and plugins load when they are first used.
-- **Speed.** The test diagrams are rendered and the work is compared with the base branch. For a branch of this repository the result is posted as a comment on the pull request. For a fork it is in the job's report.
+- **Speed.** The test diagrams are rendered and the work is compared with the base branch. The result is posted as a comment on the pull request and updated on each run (for fork pull requests, once the `CI` workflow finishes).
 
 If your change goes over a limit, the `Bench gates` job fails and its report shows by how much. Reduce the cost of the change. Do not raise a limit in your pull request. If you think the limit is wrong for your case, say so in the pull request and a maintainer will decide.
 
@@ -193,13 +193,11 @@ A maintainer reviews the pull request and may ask for changes. Push further comm
 
 The maintainers merge the pull request. Your change is then part of the next release.
 
-## Contributing documentation
+## Contributing documentation {#contributing-documentation}
 
 The user documentation is Markdown in [`packages/docs`](../). Edit the file and send a pull request as for code. A documentation change needs no changeset.
 
-The documentation site is not built from this folder at the moment, so there is no local preview. GitHub renders the Markdown, including the Mermaid diagrams in it, which is enough to check most changes.
-
 ## Questions and security
 
-- For questions and suggestions, see [Questions and suggestions](./questions-and-suggestions.md).
+- Search or ask in [GitHub Discussions](https://github.com/orgs/mermaid-js/discussions), or file a bug/proposal via the [issue templates](https://github.com/mermaid-js/mermaid/issues/new/choose).
 - To report a vulnerability, see [Security](./security.md). Do not open a public issue for it.

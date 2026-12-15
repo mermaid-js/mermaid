@@ -33,13 +33,15 @@ languageBundle:
     - layout/
     - plugin.ts
     - index.ts
+    - ascii.ts
+    - ascii/
     - config.ts
     - testing.ts
     - test-context.ts
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The sankey diagram plugin (SVG; `sankey`, `sankey-beta`).'
+  summary: 'The sankey diagram plugin (SVG, and text output from `/ascii`; `sankey`, `sankey-beta`).'
   install: 'with `mermaid/slim`'
 
 # credits: licence credits for pnpm check:licenses (tools/release/src/licenses.ts, R-REL-4):

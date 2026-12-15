@@ -6,6 +6,7 @@ import type { RequirementDiagramConfig } from '@mermaid-js/core/config';
 export const requirementConfigDefaults: RequirementDiagramConfig = {
   "useMaxWidth": true,
   "theme": "default",
+  "markdownAlwaysOn": true,
   "rect_fill": "#f9f9f9",
   "text_color": "#333",
   "rect_border_size": "0.5px",

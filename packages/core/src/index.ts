@@ -18,7 +18,6 @@ export { MAX_BLOCK_DEPTH, openerRange, tooDeep } from './parser-kit/embed-depth.
 export {
   drawDiagram,
   drawText,
-  type AsciiHook,
   type DrawHooks,
   type Drawn,
   type EdgeStep,
@@ -70,6 +69,9 @@ export type {
   EmbeddedDiagram,
   EmbeddedText,
   RenderContext,
+  AsciiHook,
   TextRenderContext,
+  StyledTextRun,
+  TextRole,
   Warning,
 } from './pipeline/types.ts';

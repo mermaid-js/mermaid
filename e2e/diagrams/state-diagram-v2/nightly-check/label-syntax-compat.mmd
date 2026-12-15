@@ -1,13 +1,13 @@
 ---
 description: >-
-  label-syntax.mmd with markdownAlwaysOn (spec #1368, #1390): every label is
-  markdown, read as a markdown string is, so the plain **bold** _ital_ rows
-  draw bold and italic in every label kind (composite title, state text,
-  description, transition, note), bare backticks and the code span draw
-  inline code, and the picture differs from label-syntax.mmd. Markdown
-  strings, tags and the written backslash-n draw as without the setting.
+  label-syntax.mmd with markdownAlwaysOn: false (D927): state defaults to
+  markdownAlwaysOn: true, so this twin turns it off. Plain **bold** _ital_
+  rows, bare backticks and code spans stay as written with one
+  MARKDOWN_NOT_READ warning, and the picture differs from label-syntax.mmd.
+  Markdown strings, tags and the written backslash-n draw as in the default
+  mode.
 config:
-  markdownAlwaysOn: true
+  markdownAlwaysOn: false
 ---
 stateDiagram-v2
   state "composite **bold** _ital_" as C1 {

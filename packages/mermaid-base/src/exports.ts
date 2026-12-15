@@ -17,6 +17,8 @@ export {
   type MermaidErrorCode,
   type PluginManifest,
   type Resource,
+  type StyledTextRun,
+  type TextRole,
   type TextRenderContext,
   type Warning,
 } from '@mermaid-js/core';
@@ -36,11 +38,14 @@ export type {
   SvgRenderOptions,
   TextRenderOptions,
   TextRenderResult,
+  StyledTextRenderResult,
 } from './api-types.ts';
 export type { Mounted, MountOptions, RunOptions } from './dom.ts';
 export type { AsyncIconLoader, IconLoader, SyncIconLoader } from './icon-packs.ts';
+export type { FirstPartyDiagramId } from './generated/detectors.gen.ts';
 export type {
   ExternalDiagram,
+  FirstPartyDiagramLoader,
   LayoutLoader,
   LazyDiagram,
   ManifestPlugin,

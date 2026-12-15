@@ -5,6 +5,8 @@
 import { emit } from './emit.ts';
 import { FORMAT_MATRIX_PATH, generateFormatMatrix } from './format-matrix.ts';
 import {
+  ASCII_LOADERS_PATH,
+  generateAsciiLoaders,
   DETECTORS_PATH,
   FACETS_PATH,
   FIRST_PARTY_IDS_PATH,
@@ -18,6 +20,7 @@ import {
 
 const manifests = readManifests();
 const files = new Map([
+  [ASCII_LOADERS_PATH, generateAsciiLoaders(manifests)],
   [REGISTRY_PATH, generateRegistry(manifests)],
   // The language service's facet table, in the same detector order (D89).
   [FACETS_PATH, generateFacets(manifests)],

@@ -56,7 +56,7 @@ interface DiagramPlugin<M = unknown, L = unknown> {
   icons?(model: M): readonly DiagramIcon[];
   layout?(model: M, ctx: RenderContext): L;
   render(model: M, layout: L, ctx: RenderContext, w: SvgWriter): void;
-  ascii?(model: M, layout: L, ctx: TextRenderContext): string;
+  ascii?: AsciiHook<M, L>;
 }
 ```
 
@@ -69,7 +69,7 @@ interface DiagramPlugin<M = unknown, L = unknown> {
 | `render(model, layout, ctx, w)` | yes | Writes the whole `<svg>` document through the `SvgWriter` |
 | `layout(model, ctx)` | no | Measures and places. Its result is passed to `render`. Without it, `render` gets `undefined` |
 | `formats` | no | The output formats the plugin can draw. `['svg']` when absent |
-| `ascii(model, layout, ctx)` | no | Text output. Needed when `formats` lists `'ascii'` |
+| `ascii(model, layout, ctx)` | no | Returns the text drawing as a string. A plugin that declares `'ascii'` can also supply this function through its lazy text entry |
 | `configDefaults` | no | The defaults of the plugin's config section |
 | `configSection` | no | The config section, when it is not `id` |
 | `layoutEngine` | no | For a graph diagram: the engine it uses when no config sets `layout`, and aliases that map other `layout` names to engines |
@@ -78,6 +78,15 @@ interface DiagramPlugin<M = unknown, L = unknown> {
 | `labels(model)`, `icons(model)` | no | Every label text and icon name the layout will draw. Extensions read these to decide what to load. Without `labels`, an extension has to scan every string in the model |
 | `leanParse` | no | Says that `parse` honours `ctx.lean` and returns a `LeanParseResult` without an AST when only the drawing reads the result |
 | `aliases` | no | Other names for the plugin |
+
+A text hook receives a `TextRenderContext`. When the caller asks for `styled: true`, use
+`ctx.styleCells?.(x, y, width, owner)` to mark a horizontal span as you draw it. Coordinates
+and widths are in terminal cells. An owner may carry a role, a zero-based series index, and
+foreground, background, bold or italic styling. Later marks replace earlier ones on the same
+cells. To give an authored zero-width space (U+200B) its own style, mark a width of zero at
+its column. Mark consecutive zero-width spaces in text order. Return the same text in both
+modes. For an existing string hook, a styled call returns one literal run per nonempty
+unmarked row and an empty array for each blank row.
 
 `parse` returns the shape defined in [`packages/core/src/parser-kit/result.ts`](../../core/src/parser-kit/result.ts): `model`, `diagnostics`, and for a full parse `ast`, `symbols` and `statements`. The model must be plain data that `structuredClone` can copy.
 
@@ -271,6 +280,7 @@ const other = createMermaid();
 | --- | --- | --- |
 | A `DiagramPlugin` object | It has `detector`, `parse`, `render` or `layoutKind` | It is already loaded |
 | A `LazyDiagram`: `{ id, detector, loader, formats? }` | It has `loader` and an `id` | `loader()` runs on the first render of that type |
+| A `FirstPartyDiagramLoader`: `{ id, loader, ascii? }` | It has `loader` and a first-party `id` (on `@mermaid-js/mermaid-base` / `mermaid/slim`, D925) | `loader()` runs on the first render of that type; `ascii()` only on `format: 'ascii'` |
 | A `LayoutLoader`: `{ name, loader, config?, extension?, supports? }` | It has `name` and `loader` and no `id` | When a diagram names the layout |
 | An `ExtensionPlugin` object | None of the above and no `manifest` | It is already loaded |
 | A `ManifestPlugin`: `{ manifest, load, detector?, loadAscii?, config?, extension? }` | It has `manifest` | A diagram loads on first use, an extension at registration, a layout when a diagram names it |
@@ -288,7 +298,7 @@ The options are `lazyLoad` (default `true`; with `false`, lazy diagrams load dur
 
 v12's `registerExternalDiagrams` still works for diagrams and throws `TypeError` naming `registerPlugins` for an extension or a layout; `registerLayoutLoaders` still takes `LayoutLoader[]`.
 
-`createMermaid()` from `mermaid` takes no arguments. `createMermaid({ diagrams })` from `mermaid/slim` takes the first-party diagrams to include, as plugin objects or loaders, so that a bundle holds only those. Third-party diagrams, extensions and layouts are registered with the two functions above in both cases. See [`packages/mermaid/src/slim.ts`](../../mermaid/src/slim.ts).
+`createMermaid()` takes no arguments in every tier (`@mermaid-js/mermaid-base`, `mermaid/slim`, `mermaid`, and `@mermaid-js/mermaid-max`, D925). On `@mermaid-js/mermaid-base` and `mermaid/slim`, first-party diagrams (eager plugin objects or lazy `{ id, loader, ascii? }` entries), third-party diagrams, extensions and layouts all register through `registerPlugins()`. See [`packages/mermaid-base/src/slim.ts`](../../mermaid-base/src/slim.ts).
 
 ### Lazy loading
 

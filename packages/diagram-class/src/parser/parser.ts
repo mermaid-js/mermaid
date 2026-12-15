@@ -531,8 +531,9 @@ class ClassParser extends ParserBase {
         const id = this.val(this.expect(T.Alpha, ALPHA));
         st.symbol(id, 'class', r, 'ref');
         refs.push(id);
-        db.setCssStyle(id, this.stylesOpt());
-        out.push(this.simple('Style', from, refs));
+        const declarations = this.stylesOpt();
+        const targets = db.setCssStyle(id, declarations);
+        out.push({ ...this.simple('Style', from, refs), styleSource: { targets, declarations } });
         return;
       }
       case T.CssClass: {
@@ -544,8 +545,11 @@ class ClassParser extends ParserBase {
         this.listRefs(list, this.range(j), 'class', refs);
         st.symbol(cls, 'cssClass', r, 'ref');
         refs.push(cls);
-        db.setCssClass(list, cls);
-        out.push(this.simple('CssClass', from, refs));
+        const targets = db.setCssClass(list, cls);
+        out.push({
+          ...this.simple('CssClass', from, refs),
+          styleSource: { targets, classes: [cls] },
+        });
         return;
       }
       case T.ClassDef: {
@@ -561,8 +565,12 @@ class ClassParser extends ParserBase {
           this.i++;
         }
         refs.push(...ids);
-        db.defineClass(ids, this.stylesOpt());
-        out.push(this.simple('ClassDef', from, refs));
+        const declarations = this.stylesOpt();
+        const targets = db.defineClass(ids, declarations);
+        out.push({
+          ...this.simple('ClassDef', from, refs),
+          styleSource: { classes: ids, targets, declarations },
+        });
         return;
       }
       case T.DirectionTB:

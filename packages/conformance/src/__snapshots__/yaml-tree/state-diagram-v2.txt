@@ -83,7 +83,7 @@ e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-transition-from-a-child-to-i
 e2e/diagrams/state-diagram-v2/nightly-check/elk/elk-transition-from-a-composite-to-its-own-child.mmd 1 ce3f82b6d4b2d361
 e2e/diagrams/state-diagram-v2/nightly-check/entity-without-semicolon.mmd 1 c36f1d72e143206d
 e2e/diagrams/state-diagram-v2/nightly-check/forest-theme.mmd 1 24814ef5ce393448
-e2e/diagrams/state-diagram-v2/nightly-check/label-syntax-compat.mmd 1 695cf59a964f9771
+e2e/diagrams/state-diagram-v2/nightly-check/label-syntax-compat.mmd 1 d85c2b67549f6631
 e2e/diagrams/state-diagram-v2/nightly-check/label-syntax.mmd 1 f7d0fc8dfa45a78a
 e2e/diagrams/state-diagram-v2/nightly-check/layout-tala.mmd 1 81ce9446a5ebb273
 e2e/diagrams/state-diagram-v2/nightly-check/monospace-font-family-issue-759.mmd 1 0f7a70d0cc0f00f4

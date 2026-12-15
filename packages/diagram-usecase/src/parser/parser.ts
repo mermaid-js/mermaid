@@ -614,7 +614,10 @@ class UsecaseParser extends ItemReader {
     const range = { start, end: this.end() };
     this.lineEnd([T.Comma]);
     this.builder.addClassDef(ids, styles);
-    return this.simple('ClassDef', range, []);
+    return {
+      ...this.simple('ClassDef', range, []),
+      styleSource: { classes: ids, declarations: styles },
+    };
   }
 
   /** `'class' ID (',' ID)* ID (',' ID)* lineEnd`: the targets, then the class names. */
@@ -627,11 +630,8 @@ class UsecaseParser extends ItemReader {
     this.lineEnd([T.Comma]);
     this.builder.addClassAssignment(targets, classes);
     this.occurrences.push(...targets);
-    return this.simple(
-      'Class',
-      range,
-      targets.map((t) => t.id)
-    );
+    const refs = targets.map((t) => t.id);
+    return { ...this.simple('Class', range, refs), styleSource: { targets: refs, classes } };
   }
 
   /** `'style' ID styles lineEnd` */
@@ -644,7 +644,11 @@ class UsecaseParser extends ItemReader {
     const target = { id: this.raw(t), range: this.range(t) };
     this.builder.addStyle(target.id, target.range, styles);
     this.occurrences.push(target);
-    return this.simple('Style', range, [target.id]);
+    const refs = [target.id];
+    return {
+      ...this.simple('Style', range, refs),
+      styleSource: { targets: refs, declarations: styles },
+    };
   }
 
   /** `(WORD | CSS_IDENTIFIER | '--' WORD) ':' styleComponent+`, as written (`\,` read as `,`). */

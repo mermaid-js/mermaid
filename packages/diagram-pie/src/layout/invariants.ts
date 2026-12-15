@@ -106,7 +106,10 @@ function labelViolations(layout: PieLayout, out: string[]): void {
   // v12 draws a `center` legend over the pie; taller than the pie, it runs up into the title,
   // and v13 keeps that geometry (parity), so only a legend off the pie's centre is checked.
   if (!overPie(layout))
-    for (const [r, what] of labels) if (overlap(title, r)) out.push(`the title overlaps ${what}`);
+    for (const r of legend) {
+      if (overlap(title, r.swatch)) out.push(`the title overlaps legend row ${r.index}'s swatch`);
+      if (overlap(title, r.label)) out.push(`the title overlaps legend row ${r.index}'s label`);
+    }
   for (const s of slices)
     if (overlap(title, s.percent)) out.push(`the title overlaps slice ${s.index}'s percentage`);
   if (meetsDisc(title, center, layout.outerRadius + layout.outerStrokeWidth / 2))

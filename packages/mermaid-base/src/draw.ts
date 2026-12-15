@@ -41,7 +41,7 @@ function analysisFor(
   const missing = new NotLoadedError([{ kind: 'diagram', name: f.detected.id }]);
   if (ascii || !options?.placeholders) throw missing;
   return {
-    svg: renderErrorSvg(missing, { version: k.version }),
+    svg: renderErrorSvg(missing, { version: k.version, id: options.id ?? undefined }),
     diagramType: f.detected.type,
     width: 0,
     height: 0,

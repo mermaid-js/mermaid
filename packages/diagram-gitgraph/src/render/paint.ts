@@ -25,7 +25,7 @@ import {
 } from '@mermaid-js/core/svg';
 import { GIT_PAINT } from './variables.ts';
 
-type Theme = RenderContext['theme'];
+export type Theme = RenderContext['theme'];
 type PaletteName = Parameters<Theme['palette']>[0];
 
 /** v12 `THEME_COLOR_LIMIT` for bullets and arrows (core's `GIT_PALETTE_LIMIT`, D267). */
@@ -98,29 +98,31 @@ const UNSET = 'currentColor';
 const CHERRY_INK = checkColor('#ffffff')!;
 
 const flagOf = (theme: Theme, name: string): boolean => theme.value(name) === 'true';
-/** A colour variable, or `fallback` where the theme gives it no value (v12's `??`). */
-const colorOr = (theme: Theme, name: string, fallback: Paint): Paint =>
-  theme.value(name) === UNSET ? fallback : theme.color(name);
-
 const weightOf = (value: string): SafeValue | undefined =>
   value === 'normal' || value === '400' ? undefined : (value as SafeValue);
 
-export function paints(ctx: Pick<RenderContext, 'theme'>, titled: boolean): Paints {
+export function paints(
+  ctx: Pick<RenderContext, 'theme'>,
+  titled: boolean,
+  colours: Pick<Theme, 'color' | 'palette'> = ctx.theme
+): Paints {
   const { theme } = ctx;
+  const colorOr = (name: string, fallback: Paint): Paint =>
+    theme.value(name) === UNSET ? fallback : colours.color(name);
   const nodeColors = flagOf(theme, GIT_PAINT.nodeColors);
   const paletteColors = flagOf(theme, GIT_PAINT.paletteColors);
-  const border = theme.palette('borderColorArray');
+  const border = colours.palette('borderColorArray');
   const bordered = border.length > 0;
-  const nodeBorder = theme.color('nodeBorder');
+  const nodeBorder = colours.color('nodeBorder');
   // The ink of the first branch and of the texts: `nodeBorder` where the theme sets neither.
-  const mainInk = colorOr(theme, GIT_PAINT.ink, nodeBorder);
-  const textInk = colorOr(theme, GIT_PAINT.textInk, nodeBorder);
-  const mainBkg = theme.color('mainBkg');
+  const mainInk = colorOr(GIT_PAINT.ink, nodeBorder);
+  const textInk = colorOr(GIT_PAINT.textInk, nodeBorder);
+  const mainBkg = colours.color('mainBkg');
   const strokeWidth = theme.length('strokeWidth');
   const palettes = new Map<PaletteName, readonly SafeColor[]>();
   const listOf = (name: PaletteName): readonly SafeColor[] => {
     let list = palettes.get(name);
-    if (!list) palettes.set(name, (list = theme.palette(name)));
+    if (!list) palettes.set(name, (list = colours.palette(name)));
     return list;
   };
   const at = (name: PaletteName, slot: number): Paint => {
@@ -137,7 +139,7 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, titled: boolean): Pain
   // The label box of a branch in border slot 1–7 (slot 0 is the first branch, in `mainBkg`):
   // `gitBranchLabelBkg1`…`gitBranchLabelBkg7`, a dynamic read (`theme.dynamicReads`).
   const boxFill = (slot: number, fallback: Paint): Paint =>
-    colorOr(theme, `${GIT_PAINT.branchLabelBkg}${slot}`, fallback);
+    colorOr(`${GIT_PAINT.branchLabelBkg}${slot}`, fallback);
 
   const laneOf = (slot: number): SlotPaint => {
     if (plain(slot)) {
@@ -174,13 +176,13 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, titled: boolean): Pain
   const commitLabel = nodeColors
     ? { text: textInk, fill: 'none' as const }
     : {
-        text: theme.color('commitLabelColor'),
-        fill: theme.color('commitLabelBackground'),
+        text: colours.color('commitLabelColor'),
+        fill: colours.color('commitLabelBackground'),
         opacity: CLASSIC_LABEL_OPACITY,
       };
   const tag = nodeColors
     ? { fill: mainBkg, stroke: mainInk, filter: shadow }
-    : { fill: theme.color('tagLabelBackground'), stroke: theme.color('tagLabelBorder') };
+    : { fill: colours.color('tagLabelBackground'), stroke: colours.color('tagLabelBorder') };
   return {
     slot(index) {
       if (!bordered) return index % GIT_SLOTS;
@@ -191,26 +193,26 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, titled: boolean): Pain
       if (!p) lanes.set(slot, (p = laneOf(slot)));
       return p;
     },
-    inset: nodeColors ? mainBkg : theme.color('primaryColor'),
+    inset: nodeColors ? mainBkg : colours.color('primaryColor'),
     crossWidth: nodeColors ? strokeWidth : CLASSIC_CROSS_WIDTH,
     cherry: {
-      fill: nodeColors ? mainInk : theme.color('textColor'),
-      ink: colorOr(theme, GIT_PAINT.cherryPickInk, CHERRY_INK),
+      fill: nodeColors ? mainInk : colours.color('textColor'),
+      ink: colorOr(GIT_PAINT.cherryPickInk, CHERRY_INK),
     },
     line: {
-      stroke: colorOr(theme, GIT_PAINT.commitLineColor, theme.color('lineColor')),
+      stroke: colorOr(GIT_PAINT.commitLineColor, colours.color('lineColor')),
       dash: nodeColors ? NODE_DASH : CLASSIC_DASH,
     },
     commitLabel: { ...commitLabel, size: theme.length('commitLabelFontSize') },
     tag: {
       ...tag,
-      text: theme.color('tagLabelColor'),
-      hole: theme.color('textColor'),
+      text: colours.color('tagLabelColor'),
+      hole: colours.color('textColor'),
       size: theme.length('tagLabelFontSize'),
     },
     boxFilter: shadow,
     weight: weightOf(theme.value('fontWeight')),
-    title: titled ? theme.color('textColor') : 'none',
+    title: titled ? colours.color('textColor') : 'none',
     highlightInner: theme.number(GIT_PAINT.highlightInner),
     mergeRadius: theme.number(GIT_PAINT.mergeRadius),
     reverseCross: theme.number(GIT_PAINT.reverseCross),

@@ -345,4 +345,48 @@ describe('workflow branches (R-REL-1)', () => {
       expect(runs, id).not.toContain('playwright install');
     }
   });
+
+  it('posts bench and structural audit comments on fork PRs via workflow_run without checking out PR code', () => {
+    const forkComments = wf('fork-pr-comments.yml') as {
+      on: { workflow_run?: { workflows?: string[]; types?: string[] } };
+      permissions?: Record<string, string>;
+      jobs: Record<string, Job>;
+    };
+    expect(forkComments.on.workflow_run?.workflows).toEqual(['CI']);
+    expect(forkComments.on.workflow_run?.types).toEqual(['completed']);
+    expect(forkComments.permissions).toEqual({});
+
+    const job = forkComments.jobs.comment!;
+    expect(job.if).toContain("github.event.workflow_run.event == 'pull_request'");
+    expect(job.if).toContain(
+      'github.event.workflow_run.head_repository.full_name != github.repository'
+    );
+    expect(job.permissions).toEqual({ actions: 'read', 'pull-requests': 'write' });
+
+    for (const step of job.steps) {
+      expect(step.uses ?? '').not.toContain('actions/checkout');
+      expect(step.run).toBeUndefined();
+      if (step.uses) {
+        expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
+      }
+    }
+
+    const downloads = job.steps.filter((s) =>
+      (s.uses ?? '').startsWith('actions/download-artifact@')
+    );
+    expect(downloads.map((s) => s.with?.name)).toEqual(['bench-report', 'fallow-pr-summary']);
+    for (const step of downloads) {
+      expect(step.with?.['run-id']).toBe('${{ github.event.workflow_run.id }}');
+    }
+
+    const structureUpload = wf('ci.yml').jobs.structure!.steps.find(
+      (s) =>
+        (s.uses ?? '').startsWith('actions/upload-artifact@') &&
+        s.with?.name === 'fallow-pr-summary'
+    );
+    expect(structureUpload?.if).toContain(
+      'github.event.pull_request.head.repo.full_name != github.repository'
+    );
+    expect(structureUpload?.with?.path).toBe('fallow-pr-summary.md');
+  });
 });

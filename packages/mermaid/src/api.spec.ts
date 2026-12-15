@@ -104,7 +104,8 @@ describe('render (R-API-1, R-COMPAT-5)', () => {
   });
 
   it('reports a known diagram omitted from a slim build as UNSUPPORTED_DIAGRAM (R-COMPAT-7)', async () => {
-    const slim = createSlim({ diagrams: [flowchart] });
+    const slim = createSlim();
+    await slim.registerPlugins([flowchart]);
     const e = await rejection(slim.render('x', ZENUML));
     expect(e.code).toBe('UNSUPPORTED_DIAGRAM');
     expect(e.message).toContain('"zenuml"');
@@ -147,6 +148,20 @@ describe('detectType', () => {
 
   it('throws UNSUPPORTED_DIAGRAM for unknown text', () => {
     expect(thrown(() => detectType('hello')).code).toBe('UNSUPPORTED_DIAGRAM');
+  });
+
+  it('detects the diagram after two front-matter blocks and keeps the first block (#8985)', () => {
+    const wrap = (body: string) =>
+      `---\ntitle: A\n---\n---\nconfig:\n  theme: forest\n---\n${body}`;
+    expect(detectType(wrap('packet\n0-7: "a"\n'))).toBe('packet');
+    expect(detectType(wrap('gitGraph\n  commit\n'))).toBe('gitGraph');
+    expect(detectType(wrap('radar-beta\n  axis a, b\n'))).toBe('radar');
+    expect(detectType(wrap('pie\n  "a" : 1\n'))).toBe('pie');
+    // v12 detected flowchart too; the jison parser then rejected the leftover block.
+    expect(detectType(wrap('flowchart TD\n  A --> B\n'))).toBe('flowchart-v2');
+    expect(thrown(() => detectType(wrap('---\ntitle: B\n---\npacket\n'))).message).toContain(
+      'Diagrams beginning with --- are not valid'
+    );
   });
 });
 
@@ -215,6 +230,9 @@ describe('prepare and renderSync (R-API-2)', () => {
     expect(empty.diagramType).toBe('flowchart-v2');
     expect(empty.warnings.map((w) => w.code)).toEqual(['PLACEHOLDER']);
     assertInert(empty.svg);
+    expect(empty.svg).not.toMatch(/^<svg[^>]* id=/);
+    const named = createMermaid().renderSync(FLOW, { id: 'host', placeholders: true });
+    expect(named.svg).toMatch(/^<svg[^>]* id="host"/);
   });
 
   it('lists a theme that is not loaded yet, and loads it in prepare', async () => {

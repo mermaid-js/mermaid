@@ -51,6 +51,14 @@ Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so 
 | `/layout/points-box` | `pointsBox`: bounding rectangle of a point list (C4, event modeling) |
 | `/layout/segment-clip` | Liang–Barsky clipping of a segment against a box, for layouts and layout checks that ask whether a line runs through a shape or a label (C4, event modeling, timeline, usecase) |
 | `/ascii` | Line, label, frame and title drawing and the shapes' text forms for ASCII output |
+| `/ascii/outline` | Walk an ordered tree and carry the ancestor branches needed to draw each outline row |
+| `/ascii/chart` | Chart grids, scaled bars and measured labels with series colours and emphasis |
+| `/ascii/embed` | Draw embedded text and folded cards, carrying child styles into the parent's cells |
+| `/ascii/labels` | Draw measured label runs with cell ownership, validated author colours and warnings for lost formatting |
+| `/ascii/sequence` | Horizontal and vertical runs, arrowheads and lifeline gaps for sequence diagrams |
+| `/ascii/styles` | Map checked styles and measured emphasis to label, border and connector cells |
+| `/ascii/style-sources` | Trace an unrepresented style property through class definitions, assignments and inline declarations to its AST IDs |
+| `/ascii/styled-graph` | Styled graph labels and frames, and source IDs for partially represented node styles |
 
 A subpath is one file or one family that always loads together: a barrel over files with different users would make every importer load all of them, because the bundler splits per file.
 

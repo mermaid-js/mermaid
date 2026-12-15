@@ -39,6 +39,8 @@ const io: CliIo = {
   readText: (file) => readFile(file, 'utf8'),
   readBytes: (file) => readFile(file),
   writeText: (file, text) => writeFile(file, text),
+  isTTY: process.stdout.isTTY,
+  noColor: process.env.NO_COLOR,
   columns: () => process.stdout.columns || Number(process.env.COLUMNS),
   cwd: process.cwd(),
   // Bounded: a WOFF2 file cannot make Brotli write more than its table directory declares.

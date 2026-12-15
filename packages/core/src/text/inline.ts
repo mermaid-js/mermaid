@@ -3,7 +3,7 @@
 // box drawn on the line's baseline. Math (`$$…$$`) is the first user; icons (`fa:fa-car`) the next.
 import type { Resource } from '../pipeline/errors.ts';
 import type { IconPacks } from '../pipeline/icon-packs.ts';
-import type { SecurityLevel } from '../svg/url.ts';
+import type { SecurityLevel } from '../svg/url-policy.ts';
 import type { InlineBox, LabelBoxSpan } from '../svg/writer.ts';
 import type { LabelMarkup, LabelRole } from './label.ts';
 import type { FontKey, Measurer, VerticalMetrics } from './measurer.ts';
@@ -304,6 +304,14 @@ function warnUncovered(
         spans.warn(ascii ? s.by.ascii : s.by.warning);
 }
 
+const boxSpan = (
+  text: string,
+  { width, height, baseline, node, monotone }: InlineBox
+): LabelBoxSpan =>
+  monotone === true
+    ? { kind: 'box', text, width, height, baseline, node, monotone: true }
+    : { kind: 'box', text, width, height, baseline, node };
+
 /**
  * The inline spans of one render: `providers` in registration order (the span that starts first
  * wins; on a tie, the first registered), `warn` for the feature warnings, given once per render,
@@ -365,11 +373,7 @@ export function inlineSpans(
         role,
       });
       if (!box) return undefined;
-      const { width, height, baseline, node } = box;
-      return {
-        source: String.fromCharCode(PLACEHOLDER),
-        boxes: [{ kind: 'box', text: raw, width, height, baseline, node }],
-      };
+      return { source: String.fromCharCode(PLACEHOLDER), boxes: [boxSpan(raw, box)] };
     },
     extract(raw, font, measurer) {
       // Without a provider, only a feature's span can be found, and each holds `$$` or `:fa-`.
@@ -388,8 +392,7 @@ export function inlineSpans(
         else box = by.box(found.source, (request ??= requestFor(font, measurer)));
         if (box) {
           source += raw.slice(at, start) + String.fromCharCode(PLACEHOLDER + boxes.length);
-          const { width, height, baseline, node } = box;
-          boxes.push({ kind: 'box', text: raw.slice(start, next), width, height, baseline, node });
+          boxes.push(boxSpan(raw.slice(start, next), box));
         } else source += raw.slice(at, next);
         at = next;
       }
