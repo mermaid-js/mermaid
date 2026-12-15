@@ -82,8 +82,8 @@ export function layoutPie(model: PieModel, ctx: PieLayoutContext): PieLayout {
   const title = model.title === undefined ? undefined : measure(model.title, fonts.title);
 
   // A row is v12's 22 px, and taller by the extra lines of its label (D225). A legend taller
-  // than the pie circle breaks into columns of the circle's height, except over the pie (D616),
-  // keeping every column below the title.
+  // than the pie circle breaks into columns of the circle's height, except over the pie (D942,
+  // amending D616), keeping every column below the title.
   const pitches = legendText.map((t) => m.row + extraLines(t));
   const columns = legendColumns(pitches, position === 'center' ? Infinity : 2 * m.radius);
   const columnPitch = m.legendTextX + longest + m.columnGap;
@@ -264,7 +264,7 @@ function legendPlace(position: LegendPosition, size: LegendSize): LegendPlace {
   const centred = -(spread + longest) / 2 - m.legendTextX;
   const side = m.width + m.margin + m.legendTextX + longest + spread;
   const middle = -total / 2;
-  // A single row taller than the pie circle aligns to its top instead of rising into the title.
+  // A single row taller than the pie circle aligns to its top instead of rising into the title (D942).
   const sideY = Math.max(-m.radius, middle);
   const none: Point = { x: 0, y: 0 };
   const base = { shift: none, chartWidth: m.width + m.margin, chartHeight: m.height };

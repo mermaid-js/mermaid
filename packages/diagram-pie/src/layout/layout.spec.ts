@@ -334,7 +334,7 @@ describe('pie layout: labels of several lines and markdown strings (D225)', () =
   });
 });
 
-describe('pie layout: a legend taller than the pie circle breaks into columns (D616)', () => {
+describe('pie layout: a legend taller than the pie circle breaks into columns (D942)', () => {
   // `many` has 30 rows of 22 px, labels "Section 1" … "Section 30", the longest 100 px wide.
   // A column holds 16 rows (352 px of the 370 px pie circle height); columns are a label and a
   // row apart: 22 + 100 + 22 = 144 px.
