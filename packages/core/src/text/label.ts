@@ -11,7 +11,7 @@ import {
   type ImageLabelContext,
   type ImgTagResult,
 } from './image-label.ts';
-import { PLACEHOLDER, type InlineSpans, type LabelBoxes } from './inline.ts';
+import { PLACEHOLDER, type InlineSpans, type LabelBoxes, type LabelHow } from './inline.ts';
 import {
   RE_ESCAPABLE,
   linkContext,
@@ -77,9 +77,11 @@ export type LabelRole = 'node' | 'edge' | 'group';
 
 /**
  * How `layoutLabel` lays a label out. A label as written is read by the label handler
- * (`labelSource`, D797), whose result gives the text and the `markup`.
+ * (`labelSource`, D797), whose result gives the text and the `markup`. `minWidth` (D930) is the
+ * width the diagram widens the label's shape to when the label is narrower, in px: only a
+ * whole-label provider reads it (`LabelRequest.minWidth`), as core's label is as wide as its text.
  */
-export interface LabelOptions {
+export interface LabelOptions extends Pick<LabelHow, 'minWidth'> {
   /** The label's mode. Default `plain`. A markdown string (`"`…`"`) is `markdown`. */
   readonly markup?: LabelMarkup;
   /** Style bits every run starts from. Default 0. */
@@ -99,12 +101,6 @@ export interface LabelOptions {
    * lays every role out the same way. Leave it out for text that is none of the three.
    */
   readonly role?: LabelRole;
-  /**
-   * The width the diagram widens the label's shape to when the label is narrower, in px (D930).
-   * Only a whole-label provider reads it (`LabelRequest.minWidth`): core's label is as wide as its
-   * text, and the diagram widens the shape around it.
-   */
-  readonly minWidth?: number;
 }
 
 interface Piece {
