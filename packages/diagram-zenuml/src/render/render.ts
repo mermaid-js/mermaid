@@ -4,6 +4,7 @@
  */
 import type { RenderContext } from '@mermaid-js/core';
 import { translate, type LabelSpan, type SvgWriter } from '@mermaid-js/core/svg';
+import { refBodyOffset } from '../layout/frame-tab.ts';
 import { CORE_FRAME_HEADER } from '../layout/metrics.ts';
 import { centreX, centreY, openSvgRoot } from '@mermaid-js/shared/svg/document';
 import {
@@ -105,7 +106,7 @@ function drawActivations(scene: Scene): void {
 function drawRefContent(w: SvgWriter, f: FragmentLayout, paint: ZenumlPaints): void {
   if (!f.refTitle) return;
   // The body begins past the first covered lifeline and has 8px of right padding.
-  const x = centreX(f.rect) + ((f.refContentInset ?? 0) - 8) / 2;
+  const x = centreX(f.rect) + refBodyOffset(f.refContentInset ?? 0);
   w.label(f.refTitle, x, centreY(f.rect) + 2, {
     class: 'zenuml-ref-label',
     'data-id': f.ast,

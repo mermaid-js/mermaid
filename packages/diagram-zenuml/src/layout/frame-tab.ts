@@ -45,3 +45,8 @@ export function sectionTabTitle(label: string): string {
   const text = /^"(?:[^"\\]|\\.)*"$/u.test(label) ? decodeString(label).value : label;
   return resolveEmoji(text);
 }
+
+/** Core centers the ref body between the first lifeline and the padded right edge. */
+export function refBodyOffset(leftInset: number): number {
+  return (leftInset - 8) / 2;
+}

@@ -526,6 +526,16 @@ it('places one inset separator between adjacent parallel messages', async () => 
   expect(violations).toEqual([]);
 });
 
+it('keeps a single-participant ref at its minimum width when the title fits', async () => {
+  const { layout, violations } = await runLayout(
+    'zenuml\nOrderService Warehouse\nref("OrderService", Warehouse)'
+  );
+  const [ref] = layout.refs;
+  expect(ref?.participants).toEqual(['Warehouse']);
+  expect(ref?.rect.width).toBe(140);
+  expect(violations).toEqual([]);
+});
+
 it('draws the Core ref as a numbered frame while keeping the explicit native title form', async () => {
   const { layout } = await runLayout(
     `zenuml

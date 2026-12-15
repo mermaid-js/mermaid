@@ -28,7 +28,7 @@ import {
   positionFragmentSections,
 } from './fragment-labels.ts';
 import { CORE_FRAME_HEADER, type ZenumlMetrics } from './metrics.ts';
-import { fragmentTabRect, sectionTabTitle } from './frame-tab.ts';
+import { fragmentTabRect, refBodyOffset, sectionTabTitle } from './frame-tab.ts';
 import type {
   ActivationLayout,
   CommentLayout,
@@ -521,9 +521,11 @@ class RowWalker extends MessageRows {
     const heading = { tabLabel: 'ref', ...(number === undefined ? {} : { number, numberWidth }) };
     const svgTab = fragmentTabRect(heading, { x: 0, y: 0 }, this.fonts, this.ctx);
     const inset = this.coreFrames?.frames.get(stmt.ast)?.contentInsetLeft ?? 0;
+    // Account only for the extra room required by the shifted center and the two borders.
+    const bodyPadding = this.m.cells ? 2 * this.m.refPadX : 2 * Math.abs(refBodyOffset(inset)) + 2;
     const minW = Math.max(
       this.m.cells ? tabW + this.m.refPadX : Math.max(140, Math.ceil(svgTab.width) + 22),
-      labelBox.width + 2 * this.m.refPadX + inset
+      labelBox.width + bodyPadding
     );
     const { x1, x2 } = this.fitRefSpan(stmt, minW, drawCoreRef);
 
