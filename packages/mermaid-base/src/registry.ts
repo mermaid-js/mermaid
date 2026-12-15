@@ -633,22 +633,16 @@ export class Registry {
     }
     const manifestDef = def as ManifestPlugin;
     const manifest = readManifest(manifestDef.manifest);
-    if (manifest.plugin === 'extension') {
-      if (manifestDef.detector !== undefined)
-        throw new TypeError(`Extension "${manifest.id}" must not have a detector`);
-      const [module, { entryExport }] = await Promise.all([
-        manifestDef.load(),
-        import('./manifest-loaders.ts'),
-      ]);
-      const loaded = checkExtension(entryExport(module, manifest));
-      if (loaded.id !== manifest.id)
-        throw new TypeError(
-          `Extension entry has id "${loaded.id}", its manifest says "${manifest.id}"`
-        );
-      return { extension: loaded };
-    }
-    const { resolveManifest } = await import('./manifest-loaders.ts');
-    return resolveManifest(manifest, manifestDef, diagramEntry);
+    // Activation begins with registration. Diagram and layout entries stay lazy.
+    const activation =
+      manifest.plugin === 'extension' && manifestDef.detector === undefined
+        ? manifestDef.load()
+        : undefined;
+    const [module, { resolveManifest }] = await Promise.all([
+      activation,
+      import('./manifest-loaders.ts'),
+    ]);
+    return resolveManifest(manifest, manifestDef, module, { diagramEntry, checkExtension });
   }
 
   /** Synchronously registers one eager or lazy extension (and its config fragment) in explicit order. */

@@ -1,4 +1,4 @@
-/** Adapt manifest-backed diagram and layout modules to the registry (D76, D177). */
+/** Adapt manifest-backed diagram, extension and layout modules to the registry (D76, D177). */
 import type { LayoutManifest, PluginManifest } from '@mermaid-js/core';
 import type { LayoutEngine } from '@mermaid-js/core/layout';
 import type {
@@ -7,6 +7,7 @@ import type {
   AnyPlugin,
   LayoutLoader,
   ManifestPlugin,
+  RegisteredExtension,
   Resolved,
 } from './registry.ts';
 
@@ -22,10 +23,24 @@ function moduleExport(
 }
 
 /** The plugin a loaded entry module holds: `manifest.export`, the default export, or itself. */
-export const entryExport = (module: unknown, manifest: PluginManifest): unknown =>
+const entryExport = (module: unknown, manifest: PluginManifest): unknown =>
   moduleExport(module, manifest, (m) =>
     typeof m.id === 'string' ? m : (m.default ?? m.diagram ?? m.extension)
   );
+
+/** Resolve an activated extension and verify that the manifest named the loaded plugin. */
+function resolveExtension(
+  manifest: Extract<PluginManifest, { plugin: 'extension' }>,
+  module: unknown,
+  checkExtension: (value: unknown) => RegisteredExtension
+): Resolved {
+  const extension = checkExtension(entryExport(module, manifest));
+  if (extension.id !== manifest.id)
+    throw new TypeError(
+      `Extension entry has id "${extension.id}", its manifest says "${manifest.id}"`
+    );
+  return { extension };
+}
 
 /** What a layout entry module holds: `manifest.export`, the default export, or itself. */
 const layoutsOf = (module: unknown, manifest: LayoutManifest): unknown =>
@@ -67,10 +82,19 @@ function layoutPackage(manifest: LayoutManifest, def: ManifestPlugin): LayoutLoa
 }
 
 export function resolveManifest(
-  manifest: Exclude<PluginManifest, { plugin: 'extension' }>,
+  manifest: PluginManifest,
   manifestDef: ManifestPlugin,
-  makeEntry: typeof diagramEntry
+  module: unknown,
+  registry: {
+    diagramEntry: typeof diagramEntry;
+    checkExtension: (value: unknown) => RegisteredExtension;
+  }
 ): Resolved {
+  if (manifest.plugin === 'extension') {
+    if (manifestDef.detector !== undefined)
+      throw new TypeError(`Extension "${manifest.id}" must not have a detector`);
+    return resolveExtension(manifest, module, registry.checkExtension);
+  }
   if (manifest.plugin === 'layout') return { layouts: layoutPackage(manifest, manifestDef) };
   const { detector, loadAscii } = manifestDef;
   if (typeof detector !== 'function')
@@ -78,7 +102,7 @@ export function resolveManifest(
   if (manifest.ascii !== undefined && typeof loadAscii !== 'function')
     throw new TypeError(`Diagram "${manifest.id}" needs loadAscii for its ascii entry`);
   return {
-    diagram: makeEntry(
+    diagram: registry.diagramEntry(
       {
         id: manifest.id,
         detector,
