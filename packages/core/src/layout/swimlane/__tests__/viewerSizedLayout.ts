@@ -4,7 +4,7 @@
 // with the render's tuning, and returned as the engine's internal data, as v12 returned its
 // `LayoutData`. The sizes the dev viewer measured in v12 still replace the nodes they name, and
 // an `edge-label-<start>-<end>-<edge>` entry sizes that edge's label. A direction may be given
-// instead of the fixture's (v13, mermaid-js/mermaid-v13#677).
+// instead of the fixture's (v13, mermaid-js/mermaid#9255).
 import type { LayoutGraph } from '../../types.ts';
 import type { LayoutData } from '../layoutData.ts';
 import { runSwimlane } from '../swimlane.ts';

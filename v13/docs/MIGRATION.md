@@ -3646,7 +3646,7 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
     that lane's nodes; v12 put it on top of the other end.
   - The step that removes crossings does not lengthen an edge's route only to take bends off it
     (D919). v12's does, and one such move can lead to the next, until two neighbouring nodes are
-    joined by a route round the whole drawing (mermaid-js/mermaid-v13#677). Where this applies, an
+    joined by a route round the whole drawing (mermaid-js/mermaid#9255). Where this applies, an
     edge may take another face of its node, or more bends.
 - **Integrators.** Lane drawing is flowchart's own lazily loaded part, `flowchartLanes`
   (`@mermaid-js/diagram-flowchart/lanes`), loaded alongside the `swimlane` engine for

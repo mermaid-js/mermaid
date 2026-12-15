@@ -3,7 +3,7 @@
 // tightened for `noUncheckedIndexedAccess`; v12 `Edge`/`Node` are the engine's `layoutData.ts` types;
 // the tail swap keeps legs off the destination's box (#636); `liftRailsOffForeignEdgeLabels` (#634);
 // the crossing cleanup keeps an edge whose ends share a lane inside it (#683), and does not
-// lengthen a route only to take bends off it (mermaid-js/mermaid-v13#677).
+// lengthen a route only to take bends off it (mermaid-js/mermaid#9255).
 /* eslint-disable complexity, max-depth, max-lines, max-lines-per-function, no-nested-ternary -- v12's file kept whole so upstream fixes port by hand (D532) */
 // cspell:ignore Wybrow sonarjs
 
