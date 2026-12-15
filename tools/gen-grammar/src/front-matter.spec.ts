@@ -73,6 +73,8 @@ const FIXTURES: [string, string][] = [
     'marker after blank line indented',
     "  ---\n  \n  ---\n  title: it's (open\n  ---\nflowchart LR\n  A --> B\n",
   ],
+  // Non-ASCII space is not a YAML blank (#8986, D940), so the second fence closes.
+  ['nbsp before second fence', '---\n\u00A0\n---\nflowchart LR\n  A --> B\n'],
 ];
 
 const blank = (src: string, end: number) => src.slice(0, end).replace(/[^\n]/g, ' ');
@@ -123,6 +125,8 @@ describe.each(HIGHLIGHTERS)('%s front matter', (_name, highlight) => {
     expect(highlight(later)[later.indexOf('flowchart')]).toBe('Keyword');
     const commented = '---\n# note\n---\nflowchart LR\n';
     expect(highlight(commented)[commented.indexOf('flowchart')]).toBe('Keyword');
+    const nbsp = '---\n\u00A0\n---\nflowchart LR\n';
+    expect(highlight(nbsp)[nbsp.indexOf('flowchart')]).toBe('Keyword');
   });
 
   it('reads `---` only on the first line as an opening fence', () => {

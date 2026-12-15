@@ -506,11 +506,12 @@ function textMateFrontMatter(suffix: string): Record<string, object> {
       patterns: [{ include: '#front-matter-yaml' }],
     },
     'front-matter-yaml': {
-      // Opens on the first non-blank line after the opening fence. A fence there is the YAML's
-      // document marker and closes nothing (D894, D940): the begin takes it (and its line break).
-      // Any other non-blank line enters without consuming it. Both alternatives require text on
-      // the line, so this never fires at the end of the opening fence's line.
-      begin: `^(?:(${fence.slice(1)})\\n?|(?=[^\\S\\n]*\\S))`,
+      // Opens on the first non-blank line after the opening fence (ASCII space/tab only,
+      // matching core's D940/#8986 YAML-blank rule). A fence there is the YAML's document marker
+      // and closes nothing (D894, D940): the begin takes it (and its line break). Any other
+      // non-blank line enters without consuming it. Both alternatives require text on the line,
+      // so this never fires at the end of the opening fence's line.
+      begin: `^(?:(${fence.slice(1)})\\n?|(?=[ \\t\\r]*[^ \\t\\r\\n]))`,
       beginCaptures: { '1': meta['0'] },
       end: '(?!)',
       patterns: [
@@ -625,11 +626,11 @@ const MONARCH_FRONT_MATTER = {
     ['[^\\S\\n]*(?:\\n|$)', { token: '' }],
     ['', { token: '', switchTo: '@root' }],
   ],
-  // After the opening fence: blank lines stay here; a fence on the first non-blank line is the
-  // YAML's document marker and closes nothing (D894, D940).
+  // After the opening fence: ASCII-blank lines stay here; a fence on the first non-blank line is
+  // the YAML's document marker and closes nothing (D894, D940).
   frontMatterFirst: [
     [FENCE, { token: 'annotation', switchTo: '@frontMatter' }],
-    ['[^\\S\\n]*(?:\\n|$)', { token: '' }],
+    ['[ \\t\\r]*(?:\\n|$)', { token: '' }],
     ['', { token: '', switchTo: '@frontMatter' }],
   ],
   frontMatter: [
@@ -773,11 +774,11 @@ const LEZER_OWN_MODES: Record<string, LezerRow[]> = {
     [FENCE, 'Meta', '@frontMatterFirst', true],
     ['[^\\S\\n]*\\n', 'Other', null, false],
   ],
-  // After the opening fence: blank lines stay here; a fence on the first non-blank line is the
-  // YAML's document marker (D894, D940).
+  // After the opening fence: ASCII-blank lines stay here; a fence on the first non-blank line is
+  // the YAML's document marker (D894, D940).
   '@frontMatterFirst': [
     [FENCE, 'Meta', '@frontMatter', true],
-    ['[^\\S\\n]*\\n', 'Other', null, false],
+    ['[ \\t\\r]*\\n', 'Other', null, false],
     ['', 'Other', '@frontMatter', true],
   ],
   '@frontMatter': [
