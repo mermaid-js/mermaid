@@ -405,7 +405,8 @@ A->B: hi`,
         '3',
         '7',
       ]);
-      expect(layout.bounds.height).toBe(453);
+      // Core recovers three synchronous self-call rows of 53px each.
+      expect(layout.bounds.height).toBe(456);
     }
   );
 

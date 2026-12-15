@@ -17,6 +17,13 @@ export const CORE_PARTICIPANT_INSET_TOP = 28;
 /** ZenUML Core ref border, padding, margins and 20px text line. */
 export const CORE_REF_HEIGHT = 74;
 
+/** Core HTML self-call offsets from the message row top, in CSS pixels. */
+export const CORE_SELF_CALL = {
+  // The activation starts at row top + 29px. Its top stroke is inset 0.5px.
+  sync: { height: 31, labelBaseline: 13, arrowTop: 15 },
+  async: { height: 44, labelBaseline: 15, arrowTop: 20 },
+} as const;
+
 /** Unit-profile lengths used by the ZenUML layout and renderer. */
 export interface ZenumlMetrics {
   readonly cells: boolean;

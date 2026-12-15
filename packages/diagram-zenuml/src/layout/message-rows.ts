@@ -35,6 +35,7 @@ import {
 import {
   CORE_REF_HEIGHT,
   CORE_FRAME_HEADER,
+  CORE_SELF_CALL,
   CORE_PARTICIPANT_INSET_TOP,
   type ZenumlMetrics,
 } from './metrics.ts';
@@ -530,12 +531,13 @@ export abstract class MessageRows {
       coreTop === undefined
         ? startX + Math.max(this.m.selfLoopReach / 2, labelBox.width / 2)
         : startX + 6 + labelBox.width / 2;
+    const { labelBaseline } = CORE_SELF_CALL[opts.kind === 'async' ? 'async' : 'sync'];
     const labelY =
       coreTop === undefined
         ? msgY - this.m.messageLabelGap - labelBox.height / 2
         : Math.min(
             msgY - labelBox.height / 2,
-            coreTop + (opts.kind === 'async' ? 15 : 12) - labelBox.baseline + labelBox.height / 2
+            coreTop + labelBaseline - labelBox.baseline + labelBox.height / 2
           );
     const msg = this.recordMessage(
       opts,
@@ -563,12 +565,13 @@ export abstract class MessageRows {
     kind: MessageLayoutKind,
     labelBox: ReturnType<typeof measureText>
   ): { msgY: number; right: number; bottom: number } {
+    const { arrowTop } = CORE_SELF_CALL[kind === 'async' ? 'async' : 'sync'];
     const msgY =
       coreTop === undefined
         ? snap(this.y + labelBox.height + this.m.messageLabelGap, this.m.cells)
-        : coreTop + (kind === 'async' ? 22 : 16);
+        : coreTop + arrowTop + 2;
     const right = snap(startX + this.m.selfLoopReach, this.m.cells);
-    const coreDrop = kind === 'async' ? 35 : 29;
+    const coreDrop = arrowTop + 15;
     const bottom = snap(
       (coreTop ?? msgY) + (coreTop === undefined ? this.m.selfLoopDrop : coreDrop),
       this.m.cells

@@ -157,7 +157,8 @@ function drawMessageLabel(
       {
         ...attrs,
         x: msg.labelX,
-        y: returned ? Math.floor(msg.y) - 3 : msg.y - 2.5,
+        // Core HTML puts the return label one pixel below its number baseline.
+        y: returned ? Math.floor(msg.y) - 2 : msg.y - 2.5,
         'text-anchor': 'middle',
       },
       span?.text ?? ''

@@ -2,6 +2,7 @@ import { drawCoreText } from './core-text.ts';
 // From ZenUML Core src/svg/components/{message,creation,numbering}.ts.
 // Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import { scale, transforms, translate, checkStyle, type SvgWriter } from '@mermaid-js/core/svg';
+import { CORE_SELF_CALL } from '../layout/metrics.ts';
 import type { MessageLayout } from '../layout/types.ts';
 import { resolveEmoji } from '../emoji.ts';
 import type { ZenumlPaints } from './paint.ts';
@@ -18,6 +19,7 @@ export function drawCoreSelfCall(
 ): void {
   const x = msg.fromX;
   const isAsync = msg.kind === 'async';
+  const { arrowTop, labelBaseline } = CORE_SELF_CALL[isAsync ? 'async' : 'sync'];
   const loop = inkPaint(ink?.('arrow', x + 1, x + 29), paint.message.line);
   const tipX = x + (isAsync ? 1 : 8);
   const arrow = inkPaint(ink?.('arrow', tipX, tipX + 7), paint.message.line);
@@ -32,7 +34,7 @@ export function drawCoreSelfCall(
     .done();
   w.open('svg', {
     x: x + 1,
-    y: top + (isAsync ? 20 : 14),
+    y: top + arrowTop,
     width: 30,
     height: 24,
     viewBox: [0, 0, 30, 24],
@@ -66,7 +68,7 @@ export function drawCoreSelfCall(
     w,
     {
       x: x + 6,
-      y: top + (isAsync ? 15 : 12),
+      y: top + labelBaseline,
       'text-anchor': 'start',
       ...labelInk(ink, x + 6, msg.labelBox.width, paint.message.text, 'start'),
       'font-size': paint.message.fontSize,

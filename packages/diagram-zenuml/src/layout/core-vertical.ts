@@ -1,6 +1,7 @@
 // Adapted from ZenUML Core src/positioning/VerticalCoordinates.ts and src/positioning/vertical/vm.
 // Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import type { ZenumlFragment, ZenumlRef, ZenumlStatement } from '../model.ts';
+import { CORE_SELF_CALL } from './metrics.ts';
 
 const STATEMENT_MARGIN = 16;
 const FRAGMENT_HEADER = 25;
@@ -48,7 +49,7 @@ type Placement = Omit<CoreVerticalLayout, 'totalHeight'>;
 
 export function coreMessageHeight(kind: 'sync' | 'async', isSelf: boolean): number {
   if (!isSelf) return 16;
-  return kind === 'sync' ? 30 : 44;
+  return CORE_SELF_CALL[kind].height;
 }
 
 function layoutBlock(

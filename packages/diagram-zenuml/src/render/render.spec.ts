@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assertInert, checkColor, esc, streamWriter } from '@mermaid-js/core/svg';
 import type { ThemeName } from '@mermaid-js/core/theme';
 import { createRenderHarness } from '@mermaid-js/shared/testing/render-harness';
+import coreParity from '../layout/core-parity.fixture.json' with { type: 'json' };
 import { nightlyFixture } from '../mmd.fixtures.ts';
 import { zenuml } from '../plugin.ts';
 import { renderCoreDivider } from './core-divider.ts';
@@ -89,6 +90,76 @@ describe('renderZenuml', () => {
     expect(layout.bounds.width).toBeGreaterThan(layout.title!.tabRect!.width);
     expect(svg.match(/class="zenuml-fragment-header-rule"/gu)).toHaveLength(3);
     expect(svg).toContain('class="zenuml-frame-header"');
+  });
+
+  it.each([true, false])(
+    'matches the Core height of c03 nested self-call fragments with numbering %s',
+    async (showSequenceNumbers) => {
+      const c03 = coreParity.find(({ id }) => id.endsWith('/c03-demo3-nested-fragments'))!;
+      const { layout, svg } = await renderZenumlForTest(c03.source, {
+        config: { zenuml: { showSequenceNumbers } },
+      });
+      // Core HTML and both Core SVG surfaces agree on the frame edges after
+      // accounting for the 12px title gutter in the interactive surfaces.
+      const frames = layout.fragments.map(({ rect }) => rect).sort((a, b) => a.y - b.y);
+      expect(frames.map(({ y, height }) => [y + 0.5, height - 1])).toEqual([
+        [138.5, 285],
+        [262.5, 134],
+        [440.5, 285],
+        [564.5, 134],
+        [742.5, 315],
+        [881.5, 149],
+        [1074.5, 315],
+        [1213.5, 149],
+        [1406.5, 315],
+        [1545.5, 149],
+        [1738.5, 315],
+        [1877.5, 149],
+      ]);
+      expect(svg).toMatch(/viewBox="0 0 462 2145"/);
+      expect(svg).toMatch(/class="zenuml-message-label"[^>]* y="2084"[^>]*>ret<\//);
+      const calls = layout.messages.filter((message) => message.coreSelfTop !== undefined);
+      expect(calls).toHaveLength(8);
+      expect(calls.every(({ sequenceBadge }) => !!sequenceBadge === showSequenceNumbers)).toBe(
+        true
+      );
+      for (const [index, call] of calls.entries()) {
+        const rect = frames[4 + index]!;
+        expect(call.selfLoop!.bottom).toBeLessThan(rect.y + rect.height);
+        expect(call.labelX + call.labelBox.width / 2).toBeLessThan(rect.x + rect.width);
+      }
+    }
+  );
+
+  it('places a single sync self-call and a following cross-participant message on separate rows', async () => {
+    const { layout, svg } = await renderZenumlForTest(
+      'zenuml\nA.m() {\n method()\n B.after()\n}\nA->B: done'
+    );
+    const call = layout.messages.find(({ label }) => label === 'method()')!;
+    const activation = layout.activations.find(({ ast }) => ast === call.ast)!;
+    expect(activation.rect.y - call.coreSelfTop!).toBe(29);
+    expect(activation.rect.height).toBe(24);
+    expect(call.selfLoop!.bottom - call.y).toBe(13);
+    expect(layout.messages.find(({ label }) => label === 'after()')?.y).toBe(222.5);
+    expect(layout.messages.find(({ label }) => label === 'done')?.y).toBe(294.5);
+    expect(svg).toMatch(
+      /y="151"[^>]* class="zenuml-message-label message-label"[^>]*>method\(\)<\//
+    );
+    expect(svg).toMatch(/<svg[^>]* y="153"[^>]*><path[^>]*class="self-call-line"/);
+    expect(call.sequenceBadge?.rect.y).toBe(call.coreSelfTop);
+  });
+
+  it('adds the sync row height through a nested activation and leaves async loop geometry intact', async () => {
+    const { layout } = await renderZenumlForTest(
+      'zenuml\nA.m() {\n if (x) {\n  outer() {\n   while (y) {\n    inner()\n    B.after()\n   }\n  }\n }\n}\nA->A: ping\nA->B: done'
+    );
+    const outer = layout.messages.find(({ label }) => label === 'outer()')!;
+    const inner = layout.messages.find(({ label }) => label === 'inner()')!;
+    expect(inner.coreSelfTop! - outer.coreSelfTop!).toBe(117);
+    const ping = layout.messages.find(({ label }) => label === 'ping')!;
+    expect(ping.y - ping.coreSelfTop!).toBe(22);
+    expect(ping.selfLoop!.bottom - ping.y).toBe(13);
+    expect(layout.messages.find(({ label }) => label === 'done')!.y - ping.coreSelfTop!).toBe(75.5);
   });
 
   it('uses the Core shaft, head viewport, and text anchors for both message directions', async () => {
