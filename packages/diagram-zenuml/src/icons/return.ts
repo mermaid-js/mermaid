@@ -1,7 +1,14 @@
 import { checkedPathData } from '@mermaid-js/core/svg/glyph';
 // Derived from ZenUML Core src/svg/components/return.ts.
 // Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
-import { scale, transforms, translate, type Paint, type SvgWriter } from '@mermaid-js/core/svg';
+import {
+  scale,
+  transforms,
+  translate,
+  type Attrs,
+  type Paint,
+  type SvgWriter,
+} from '@mermaid-js/core/svg';
 
 const returnPaths = [
   'M256 0C114.84 0 0 114.84 0 256s114.84 256 256 256 256-114.84 256-256S397.16 0 256 0Zm0 469.33c-117.63 0-213.33-95.7-213.33-213.33S138.37 42.67 256 42.67 469.33 138.37 469.33 256 373.63 469.33 256 469.33Z',
@@ -13,11 +20,13 @@ export function drawReturnIcon(
   iconX: number,
   iconY: number,
   iconSize: number,
-  color: Paint
+  color: Paint,
+  filter?: Attrs['filter']
 ): void {
   const factor = iconSize / 512;
   w.open('g', {
     transform: transforms(translate(iconX, iconY), scale(factor, factor, 'full')),
+    filter,
   });
   for (const data of returnPaths) {
     w.leaf('path', { d: checkedPathData(data), class: 'return-icon', fill: color });

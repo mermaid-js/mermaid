@@ -5,6 +5,7 @@ import { scale, transforms, translate, checkStyle, type SvgWriter } from '@merma
 import type { MessageLayout } from '../layout/types.ts';
 import { resolveEmoji } from '../emoji.ts';
 import type { ZenumlPaints } from './paint.ts';
+import { inkPaint, labelInk, type GroupInk } from './group-ink.ts';
 
 const dashed = checkStyle(['stroke-dasharray:6,4']).shape['stroke-dasharray'];
 
@@ -12,10 +13,14 @@ export function drawCoreSelfCall(
   w: SvgWriter,
   msg: MessageLayout,
   paint: ZenumlPaints,
-  top: number
+  top: number,
+  ink?: GroupInk
 ): void {
   const x = msg.fromX;
   const isAsync = msg.kind === 'async';
+  const loop = inkPaint(ink?.('arrow', x + 1, x + 29), paint.message.line);
+  const tipX = x + (isAsync ? 1 : 8);
+  const arrow = inkPaint(ink?.('arrow', tipX, tipX + 7), paint.message.line);
   const path = w
     .path()
     .moveTo(0, 2)
@@ -35,7 +40,8 @@ export function drawCoreSelfCall(
   w.leaf('path', {
     d: path,
     fill: 'none',
-    stroke: paint.message.line,
+    stroke: loop.color,
+    filter: loop.filter,
     'stroke-width': 1,
     class: 'self-call-line',
   });
@@ -46,8 +52,9 @@ export function drawCoreSelfCall(
   if (!isAsync) tip.close();
   w.leaf('path', {
     d: tip.done(),
-    stroke: paint.message.line,
-    fill: isAsync ? 'none' : paint.message.line,
+    stroke: arrow.color,
+    filter: arrow.filter,
+    fill: isAsync ? 'none' : arrow.color,
     'stroke-linecap': 'round',
     'stroke-width': 1,
   });
@@ -61,7 +68,7 @@ export function drawCoreSelfCall(
       x: x + 6,
       y: top + (isAsync ? 15 : 12),
       'text-anchor': 'start',
-      fill: paint.message.text,
+      ...labelInk(ink, x + 6, msg.labelBox.width, paint.message.text, 'start'),
       'font-size': paint.message.fontSize,
       class: 'zenuml-message-label message-label',
     },
@@ -69,17 +76,26 @@ export function drawCoreSelfCall(
   );
 }
 
-export function drawCoreCreation(w: SvgWriter, msg: MessageLayout, paint: ZenumlPaints): void {
+export function drawCoreCreation(
+  w: SvgWriter,
+  msg: MessageLayout,
+  paint: ZenumlPaints,
+  ink?: GroupInk
+): void {
   const rtl = msg.toX < msg.fromX;
   const fromX = msg.fromX + (rtl ? 0 : 1);
   const points = rtl ? 1 : -1;
   const { toX, y } = msg;
+  const shaft = inkPaint(ink?.('arrow', fromX, toX), paint.message.line);
+  const edge = toX + (rtl ? -1 : 1);
+  const head = inkPaint(ink?.('arrow', edge, edge + points * 5.15), paint.message.line);
   w.leaf('line', {
     x1: fromX,
     y1: y,
     x2: toX,
     y2: y,
-    stroke: paint.message.line,
+    stroke: shaft.color,
+    filter: shaft.filter,
     'stroke-width': 1,
     'stroke-dasharray': dashed,
     'shape-rendering': 'crispEdges',
@@ -89,14 +105,15 @@ export function drawCoreCreation(w: SvgWriter, msg: MessageLayout, paint: Zenuml
     points: [toX + points * 5.15, y - 3.25, toX, y, toX + points * 5.15, y + 3.25],
     transform: translate(rtl ? -1 : 1, 0),
     fill: 'none',
-    stroke: paint.message.line,
+    stroke: head.color,
+    filter: head.filter,
     'stroke-linecap': 'round',
   });
   const labelX = fromX + (toX - fromX) / 2 + (rtl ? 3.5 : -3);
   w.open('text', {
     x: labelX,
     y: y - 3,
-    fill: paint.message.text,
+    ...labelInk(ink, labelX, msg.labelBox.width, paint.message.text, 'middle'),
     'font-size': paint.message.fontSize,
     'text-anchor': 'middle',
     class: 'zenuml-message-label message-label',
@@ -119,12 +136,20 @@ export function drawCoreCreation(w: SvgWriter, msg: MessageLayout, paint: Zenuml
   }
   w.close();
   if (msg.sequenceBadge) {
+    const numberX = Math.min(fromX, toX) - 4;
     w.open('text', {
-      x: Math.min(fromX, toX) - 4,
+      x: numberX,
       y: y - 3,
       'text-anchor': 'end',
       'font-size': 12,
-      fill: paint.sequence,
+      ...labelInk(
+        ink,
+        numberX,
+        msg.sequenceBadge.rect.width - 8,
+        paint.sequence,
+        'end',
+        'without-badge'
+      ),
       class: 'zenuml-seq-num seq-number',
     });
     w.text(msg.sequenceBadge.text);

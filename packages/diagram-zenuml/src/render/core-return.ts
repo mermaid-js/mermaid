@@ -6,16 +6,23 @@ import { drawReturnIcon } from '../icons/return.ts';
 import { resolveEmoji } from '../emoji.ts';
 import type { MessageLayout } from '../layout/types.ts';
 import type { ZenumlPaints } from './paint.ts';
+import { inkPaint, labelInk, type GroupInk } from './group-ink.ts';
 
 /** A self return has an icon and label and does not draw a second call loop. */
-export function renderCoreSelfReturn(w: SvgWriter, r: MessageLayout, paint: ZenumlPaints): void {
+export function renderCoreSelfReturn(
+  w: SvgWriter,
+  r: MessageLayout,
+  paint: ZenumlPaints,
+  ink?: GroupInk
+): void {
   const iconSize = 12;
   const iconMargin = 4;
   const iconX = r.fromX + iconMargin;
   const iconY = r.y - 12;
   const labelX = iconX + iconSize + iconMargin;
   const labelY = r.y - 1;
-  drawReturnIcon(w, iconX, iconY, iconSize, paint.message.text);
+  const icon = inkPaint(ink?.('label', iconX, iconX + iconSize), paint.message.text);
+  drawReturnIcon(w, iconX, iconY, iconSize, icon.color, icon.filter);
   drawCoreText(
     w,
     {
@@ -23,7 +30,7 @@ export function renderCoreSelfReturn(w: SvgWriter, r: MessageLayout, paint: Zenu
       y: labelY,
       'text-anchor': 'start',
       class: 'zenuml-message-label return-label',
-      fill: paint.message.text,
+      ...labelInk(ink, labelX, r.labelBox.width, paint.message.text, 'start'),
       'font-size': paint.message.fontSize,
     },
     resolveEmoji(r.label)

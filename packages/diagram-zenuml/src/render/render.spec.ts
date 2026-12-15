@@ -427,3 +427,63 @@ it('draws a Core self return with the return icon and no call arrow', async () =
   expect(fragment).not.toContain('zenuml-message-line');
   assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
 });
+
+const GROUP_CHECKOUT = `zenuml
+title Order Checkout
+@Actor Customer as "Web User"
+@Boundary Gateway as "API Gateway"
+group Backend COLOR {
+  OrderService
+  @Database OrdersDB as "Orders DB"
+}
+Customer->Gateway: POST /orders
+Gateway.submit(cart) {
+  OrderService.save(cart) {
+    OrdersDB.insert(cart)
+    return orderId
+  }
+  return receipt
+}
+Gateway->Customer: 201 Created`;
+
+function labeledText(svg: string, text: string): string | undefined {
+  return Array.from(svg.matchAll(/<text\b[^>]*>[^<]*<\/text>/g), (match) => match[0]).find((tag) =>
+    tag.endsWith(`>${esc(text)}</text>`)
+  );
+}
+
+it.each([
+  ['dark', '#F5F5F5', 'black'],
+  ['default', '#111', 'white'],
+  ['dark', '#fffe', 'black'],
+])('corrects marks and preserves theme ink at edges in %s over %s', async (theme, fill, ink) => {
+  const { svg, gradient, themeStyle } = await renderZenumlForTest(
+    GROUP_CHECKOUT.replace('COLOR', fill),
+    { config: { theme } }
+  );
+  expect(labeledText(svg, 'Backend')).toContain(`fill="${ink}"`);
+  expect(labeledText(svg, 'insert(cart)')).toContain(`fill="${ink}"`);
+  expect(labeledText(svg, '2.1.1')).toContain(`fill="${ink}"`);
+  expect(labeledText(svg, 'save(cart)')).toContain(`drop-shadow(0 1px 0 ${ink})`);
+  expect(labeledText(svg, '201 Created')).toContain('fill="var(--_zmt)"');
+  expect(labeledText(svg, '201 Created')).not.toContain('filter');
+  expect(svg).toMatch(new RegExp(`data-id="OrdersDB"[^>]*stroke="${ink}"`));
+  expect(svg).not.toContain('group-title-bg');
+  assertInert(svg, { gradient, themeStyle });
+});
+
+it('keeps layout and theme ink on plain groups and on a weak tint', async () => {
+  const plain = await renderZenumlForTest(GROUP_CHECKOUT.replace('COLOR', ''), {
+    config: { theme: 'dark' },
+  });
+  const tint = await renderZenumlForTest(GROUP_CHECKOUT.replace('COLOR', '#fff1'), {
+    config: { theme: 'dark' },
+  });
+  expect(plain.svg).toContain('group-title-bg');
+  expect(tint.svg).not.toContain('group-title-bg');
+  expect(plain.layout.bounds).toEqual(tint.layout.bounds);
+  expect(plain.layout.groups[0]?.rect).toEqual(tint.layout.groups[0]?.rect);
+  expect(labeledText(plain.svg, 'insert(cart)')).toContain('fill="var(--_zmt)"');
+  expect(labeledText(tint.svg, 'insert(cart)')).toContain('fill="var(--_zmt)"');
+  expect(labeledText(tint.svg, 'save(cart)')).not.toContain('filter');
+});

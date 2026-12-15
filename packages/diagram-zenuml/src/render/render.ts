@@ -27,6 +27,7 @@ import {
 import type { MessageLayout } from '../layout/types.ts';
 import { paints, type ZenumlPaints } from './paint.ts';
 import { drawParticipantSymbol } from './symbols.ts';
+import { groupInk, inkPaint, type GroupInk } from './group-ink.ts';
 
 /** Minimal render context slice required by `renderZenuml`. */
 export type ZenumlRenderContext = Pick<
@@ -41,6 +42,7 @@ interface Scene {
   readonly ctx: ZenumlRenderContext;
   readonly paint: ZenumlPaints;
   readonly m: ZenumlMetrics;
+  readonly ink?: GroupInk;
 }
 
 const LIFELINE_STROKE = 1;
@@ -51,7 +53,8 @@ function drawGroups(scene: Scene): void {
   const gp = paint.group;
   if (!gp || layout.groups.length === 0) return;
   w.open('g', { class: 'zenuml-groups' });
-  for (const g of layout.groups) renderCoreGroup(w, g, gp, ctx.warn);
+  const frame = ctx.theme.rgba('zenumlFrameBkg');
+  for (const g of layout.groups) renderCoreGroup(w, g, gp, ctx.warn, frame);
   w.close();
 }
 
@@ -61,6 +64,8 @@ function drawLifelines(scene: Scene): void {
   w.open('g', { class: 'zenuml-lifelines' });
   for (const p of layout.participants) {
     if (p.bottomY <= p.lifelineTopY) continue;
+    const x = p.centerX + 0.5;
+    const line = inkPaint(scene.ink?.('lifeline', x, x), paint.lifeline);
     w.leaf('line', {
       class: 'zenuml-lifeline',
       'data-id': p.id,
@@ -68,7 +73,8 @@ function drawLifelines(scene: Scene): void {
       y1: p.lifelineTopY,
       x2: p.centerX + 0.5,
       y2: Math.ceil(p.bottomY),
-      stroke: paint.lifeline,
+      stroke: line.color,
+      filter: line.filter,
       'stroke-width': LIFELINE_STROKE,
       'stroke-dasharray': paint.dash.lifeline,
       'stroke-dashoffset': 5,
@@ -232,7 +238,8 @@ function drawMessages(scene: Scene): void {
     ordered[layer]!.push(message);
   }
   w.open('g', { class: 'zenuml-messages' });
-  for (const layer of ordered) for (const message of layer) drawMessage(w, message, paint);
+  for (const layer of ordered)
+    for (const message of layer) drawMessage(w, message, paint, scene.ink);
   w.close();
 }
 
@@ -321,7 +328,10 @@ export function renderZenuml(
 ): void {
   const paint = paints(ctx, layout);
   const m = zenumlMetrics(ctx.units, ctx.config.zenuml, ctx.theme);
-  const scene: Scene = { w, model, layout, ctx, paint, m };
+  const ink = layout.groups.some((group) => group.color !== undefined)
+    ? groupInk(ctx.theme, layout.groups)
+    : undefined;
+  const scene: Scene = { w, model, layout, ctx, paint, m, ink };
 
   openSvgRoot(w, ctx, {
     name: 'zenuml',
