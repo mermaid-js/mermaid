@@ -330,6 +330,17 @@ describe('renderZenuml', () => {
     );
   });
 
+  it('keeps validated built-in icon artwork in its own coordinate system', async () => {
+    const { svg } = await renderZenumlForTest(
+      'zenuml\n@Actor A\n@Boundary B\n@Database DB\nA->B: go'
+    );
+    expect(svg).toContain('d="M15.5489 4.19771C15.5489 5.18773');
+    expect(svg).toContain('stroke-width="4.2083"');
+    expect(svg).toContain('scale(0.2376237623762376,0.2376237623762376)');
+    expect(svg).toContain('cx="12" cy="4.5" rx="9.75" ry="2.75"');
+    expect(() => assertInert(svg)).not.toThrow();
+  });
+
   it('preserves a typed starter and reserves external icon geometry without artwork', async () => {
     const source = 'zenuml\n@Actor Client\n@EC2 <<svc>> Backend\n@Starter(Client)\nBackend.run()';
     const output = await renderZenumlForTest(source);
