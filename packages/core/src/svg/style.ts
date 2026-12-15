@@ -474,9 +474,9 @@ export function checkStyle(
 /** Chromium requires this fixed CSS value to render SVG small caps. */
 export const SMALL_CAPS_STYLE = 'font-variant-caps:all-small-caps' as StyleText;
 
-export function invalidFixedInlineStyle(property: string, value: string): boolean {
+export function invalidRestrictedStyle(property: string, value: string): boolean {
   if (property === 'font-variant-caps') return value !== 'all-small-caps';
-  return false;
+  return property === BLEND && !BLEND_MODES.has(value);
 }
 
 /** Properties a `style` attribute built by `styleText` may set, besides custom properties. */
@@ -509,8 +509,7 @@ export function styleText(
     if (
       RE_UNSAFE_STYLE.test(text) ||
       RE_INVALID_XML.test(text) ||
-      invalidFixedInlineStyle(prop, text) ||
-      (prop === BLEND && !BLEND_MODES.has(text))
+      invalidRestrictedStyle(prop, text)
     )
       throw new TypeError(`Unsafe style value for ${prop}`);
     out += (out === '' ? '' : ';') + prop + ':' + text;

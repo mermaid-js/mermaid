@@ -12,6 +12,8 @@ import {
   type VerticalMetrics,
 } from '@mermaid-js/core/text';
 
+import { SVG_NS } from '@mermaid-js/core/svg';
+
 interface Context2D {
   font: string;
   measureText(text: string): {
@@ -63,20 +65,16 @@ interface FontEntry {
 
 /** Browser-only capability. Diagram packages keep measuring through the injected port. */
 function svgTextWidth(text: string, css: string, caps?: 'all-small-caps'): number | undefined {
-  if (typeof document === 'undefined') {
-    return undefined;
-  }
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  const label = document.createElementNS(ns, 'text');
+  const body = typeof document === 'undefined' ? undefined : document.querySelector('body');
+  if (!body) return undefined;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  const label = document.createElementNS(SVG_NS, 'text');
   if (typeof label.getBBox !== 'function') return undefined;
   svg.style.cssText = 'position:absolute;left:-9999px;top:-9999px';
   label.style.font = css;
   label.style.fontVariantCaps = caps ?? 'normal';
   label.textContent = text;
   svg.appendChild(label);
-  const body = document.querySelector('body');
-  if (!body) return undefined;
   body.appendChild(svg);
   try {
     const width = label.getBBox().width;
