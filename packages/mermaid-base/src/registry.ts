@@ -426,6 +426,27 @@ function checkLayoutExtension(value: unknown): ExtensionPlugin {
 /** The order entries were handed over in, whichever finished registering first. */
 const bySeq = (a: { readonly seq: number }, b: { readonly seq: number }): number => a.seq - b.seq;
 
+function validateLayoutLoaders(loaders: readonly LayoutLoader[]): void {
+  const own = loaders.flatMap((l) => [l.config, l.extension?.config]);
+  for (const f of new Set(own)) if (f !== undefined) checkFragment(f, THEME_NAMES);
+  for (const l of loaders) if (l.extension !== undefined) checkLayoutExtension(l.extension);
+}
+
+/** Why a discovered layout cannot take this name, in diagnostic priority order. */
+function layoutConflict(
+  name: string,
+  duplicate: boolean,
+  owner: Found<unknown> | undefined,
+  seq: number
+): string | undefined {
+  if (typeof (name as unknown) !== 'string' || name === '') return 'a layout name is empty';
+  if (duplicate) return `layout "${name}" was already discovered`;
+  if (FIRST_PARTY_LAYOUTS.has(name) || LAZY_LAYOUTS.has(name))
+    return `"${name}" is a first-party layout`;
+  if (owner && owner.seq < seq) return `layout "${name}" belongs to "${owner.package}"`;
+  return undefined;
+}
+
 export class Registry {
   /** @internal First-party rows, in v12 order (ADR-6); `slim.ts` fills unloaded slots (D925). */
   readonly entries: Entry[] = [];
@@ -938,19 +959,11 @@ export class Registry {
     skip: (pkg: string, reason: string) => void
   ): void {
     const pkg = from.package;
-    const own = loaders.flatMap((l) => [l.config, l.extension?.config]);
-    for (const f of new Set(own)) if (f !== undefined) checkFragment(f, THEME_NAMES);
-    for (const l of loaders) if (l.extension !== undefined) checkLayoutExtension(l.extension);
+    validateLayoutLoaders(loaders);
     for (const { name, loader, config, extension, supports } of loaders) {
       const key = `${pkg}\0layout\0${String(name)}`;
-      let reason: string | undefined;
       const owner = this.#discoveredLayouts.find((d) => d.name === name);
-      if (typeof (name as unknown) !== 'string' || name === '') reason = 'a layout name is empty';
-      else if (known.has(key)) reason = `layout "${name}" was already discovered`;
-      else if (FIRST_PARTY_LAYOUTS.has(name) || LAZY_LAYOUTS.has(name))
-        reason = `"${name}" is a first-party layout`;
-      else if (owner && owner.seq < from.seq)
-        reason = `layout "${name}" belongs to "${owner.package}"`;
+      const reason = layoutConflict(name, known.has(key), owner, from.seq);
       if (reason !== undefined) {
         skip(pkg, reason);
         continue;

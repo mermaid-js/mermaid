@@ -78,8 +78,19 @@ function staticInputs(meta: Metafile, roots: readonly string[]): string[] {
  * their own group. Editors reach only the parser subset of the diagram group (R-LANG-8).
  * In a build without standalone extensions there is no need for two shared chunks.
  */
-const DIAGRAM_HELPERS = new Set(['core/src/parser-kit/index.ts', 'shared/src/parser/support.ts', 'shared/src/parser/drop.ts', 'shared/src/svg/document.ts', 'core/src/text/tags-only.ts', 'core/src/text/markdown-warning.ts']);
-const EXTENSION_HELPERS = new Set(['core/src/svg/index.ts', 'core/src/text/index.ts', 'core/src/parser-kit/ast.ts']);
+const DIAGRAM_HELPERS = new Set([
+  'core/src/parser-kit/index.ts',
+  'shared/src/parser/support.ts',
+  'shared/src/parser/drop.ts',
+  'shared/src/svg/document.ts',
+  'core/src/text/tags-only.ts',
+  'core/src/text/markdown-warning.ts',
+]);
+const EXTENSION_HELPERS = new Set([
+  'core/src/svg/index.ts',
+  'core/src/text/index.ts',
+  'core/src/parser-kit/ast.ts',
+]);
 
 function anchorGroup(
   meta: Metafile,
