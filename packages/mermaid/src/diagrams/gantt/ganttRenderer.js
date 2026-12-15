@@ -593,6 +593,10 @@ export const draw = function (text, id, version, diagObj) {
       }
       d = d.add(1, 'd');
     }
+    // A run that reaches the last task day is still open here; it must be drawn too.
+    if (range) {
+      excludeRanges.push(range);
+    }
 
     const rectangles = svg.append('g').selectAll('rect').data(excludeRanges).enter();
 
