@@ -14,39 +14,38 @@ import type { AllowedAttr, AllowedTag, AttrTypes, GradientAttr, GradientTag } fr
 
 const words = (s: string): readonly string[] => s.split(' ');
 
-/** Every element the writer may emit. */
-export const ALLOWED_TAGS: ReadonlySet<string> = new Set(
-  words(
-    'svg g path rect circle ellipse polygon polyline line text tspan a title desc image animate defs linearGradient stop'
-  )
-);
-/** Every attribute the writer may emit. */
-export const ALLOWED_ATTRS: ReadonlySet<string> = new Set(
-  words(
-    'xmlns viewBox width height preserveAspectRatio class id role ' +
-      'aria-roledescription aria-labelledby aria-describedby aria-label aria-hidden ' +
-      'data-id data-ast data-mermaid-version data-p data-color-id data-venn-sets ' +
-      'style transform pointer-events cursor ' +
-      'x y x1 y1 x2 y2 cx cy r rx ry dx dy d points ' +
-      'shape-rendering fill fill-opacity fill-rule clip-rule ' +
-      'stroke stroke-width stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity ' +
-      'opacity filter color font-family font-size font-weight font-style ' +
-      'text-anchor dominant-baseline text-decoration letter-spacing textLength lengthAdjust xml:space ' +
-      'href target rel attributeName from to dur repeatCount offset stop-color stop-opacity gradientUnits'
-  )
-);
+/** Tags a diagram can emit directly, in writer order. */
+export const WRITABLE_TAGS: ReadonlySet<string> = new Set<AllowedTag>([
+  'svg',
+  'g',
+  'path',
+  'rect',
+  'circle',
+  'ellipse',
+  'polygon',
+  'polyline',
+  'line',
+  'text',
+  'tspan',
+  'a',
+  'title',
+  'desc',
+  'image',
+  'animate',
+]);
 /** The gradients' elements: only the writer itself emits them (D182, D391). */
 export const GRADIENT_TAGS: ReadonlySet<string> = new Set<GradientTag>([
   'defs',
   'linearGradient',
   'stop',
 ]);
+export const ALLOWED_TAGS: ReadonlySet<string> = new Set([...WRITABLE_TAGS, ...GRADIENT_TAGS]);
 /** The gradient's attributes, by the one element each belongs on. */
 export const GRADIENT_ATTRS: ReadonlyMap<string, GradientTag> = new Map<GradientAttr, GradientTag>([
-  ['gradientUnits', 'linearGradient'],
   ['offset', 'stop'],
   ['stop-color', 'stop'],
   ['stop-opacity', 'stop'],
+  ['gradientUnits', 'linearGradient'],
 ]);
 /**
  * The render's gradient (D182): `linearGradient`'s attributes other than `id`, with
@@ -79,14 +78,6 @@ export const LINK_TARGETS: ReadonlySet<string> = new Set(TARGET_KEYWORDS);
 export const BLANK_REL = 'noopener noreferrer';
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/**
- * The tags `isAllowedTag` accepts, as one table: the writer checks each element against it with
- * one lookup. Derived from the tables above once, at module load.
- */
-export const WRITABLE_TAGS: ReadonlySet<string> = new Set(
-  [...ALLOWED_TAGS].filter((t) => !GRADIENT_TAGS.has(t))
-);
-
 const PAINT_KEYWORDS = ['none', 'currentColor', 'transparent'] as const;
 const RULE_KEYWORDS = ['nonzero', 'evenodd'] as const;
 
@@ -95,33 +86,87 @@ const RULE_KEYWORDS = ['nonzero', 'evenodd'] as const;
  * `fill="none"`. Each is a code constant, checked at module load to escape to itself, so the
  * stream writer writes an attribute value equal to one of them without testing it again.
  */
-const KEYWORDS: { readonly [K in AllowedAttr]?: readonly Extract<AttrTypes[K], string>[] } = {
+const KEYWORDS: { readonly [K in AllowedAttr]: readonly Extract<AttrTypes[K], string>[] } = {
+  xmlns: [],
+  viewBox: [],
+  width: [],
+  height: [],
   preserveAspectRatio: ['none', 'xMidYMid meet', 'xMinYMin meet'],
-  'shape-rendering': ['crispEdges'],
+  class: [],
+  id: [],
   role: ['img', 'graphics-document', 'math', 'presentation'],
+  'aria-roledescription': [],
+  'aria-labelledby': [],
+  'aria-describedby': [],
+  'aria-label': [],
   'aria-hidden': ['true', 'false'],
+  'data-id': [],
+  'data-ast': [],
+  'data-mermaid-version': [],
+  'data-p': [],
+  'data-color-id': [],
+  'data-venn-sets': [],
+  style: [],
+  transform: [],
   'pointer-events': ['none', 'all', 'visiblePainted'],
   cursor: ['pointer'],
+  x: [],
+  y: [],
+  x1: [],
+  y1: [],
+  x2: [],
+  y2: [],
+  cx: [],
+  cy: [],
+  r: [],
+  rx: [],
+  ry: [],
+  dx: [],
+  dy: [],
+  d: [],
+  points: [],
+  'shape-rendering': ['crispEdges'],
   fill: PAINT_KEYWORDS,
-  stroke: PAINT_KEYWORDS,
-  color: PAINT_KEYWORDS,
+  'fill-opacity': [],
   'fill-rule': RULE_KEYWORDS,
   'clip-rule': RULE_KEYWORDS,
+  stroke: PAINT_KEYWORDS,
+  'stroke-width': [],
   'stroke-dasharray': ['none'],
+  'stroke-dashoffset': [],
   'stroke-linecap': ['butt', 'round', 'square'],
   'stroke-linejoin': ['miter', 'round', 'bevel'],
+  'stroke-miterlimit': [],
+  'stroke-opacity': [],
+  opacity: [],
+  filter: [],
+  color: PAINT_KEYWORDS,
+  'font-family': [],
+  'font-size': [],
   'font-weight': ['normal', 'bold'],
   'font-style': ['normal', 'italic'],
   'text-anchor': ['start', 'middle', 'end'],
-  lengthAdjust: ['spacing'],
   'dominant-baseline': ['auto', 'middle', 'central', 'hanging', 'alphabetic', 'text-before-edge'],
   'text-decoration': ['underline', 'line-through', 'underline line-through', 'none'],
+  'letter-spacing': [],
+  textLength: [],
+  lengthAdjust: ['spacing'],
   'xml:space': ['preserve'],
+  href: [],
   target: TARGET_KEYWORDS,
   rel: [BLANK_REL],
   attributeName: ['stroke-dashoffset'],
+  from: [],
+  to: [],
+  dur: [],
   repeatCount: ['indefinite'],
 };
+
+/** Include gradient-only attributes without permitting the writer to set them. */
+export const ALLOWED_ATTRS: ReadonlySet<string> = new Set([
+  ...Object.keys(KEYWORDS),
+  ...GRADIENT_ATTRS.keys(),
+]);
 
 /**
  * Attributes whose name check does not depend on the element, each with its keyword values
@@ -130,15 +175,14 @@ const KEYWORDS: { readonly [K in AllowedAttr]?: readonly Extract<AttrTypes[K], s
  * check `formatValue` makes, on any element; any other name takes those checks one by one.
  * Derived from the tables above once, at module load.
  */
-export const PLAIN_ATTRS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
-  [...ALLOWED_ATTRS]
-    .filter((n) => !GRADIENT_ATTRS.has(n) && n !== 'href' && n !== 'xmlns')
-    .map((n): [string, ReadonlySet<string>] => {
-      const keywords = new Set(KEYWORDS[n as AllowedAttr]);
-      for (const k of keywords) if (escAttr(k) !== k) throw new Error(`${k} needs escaping`);
-      return [n, keywords];
-    })
-);
+const plain = new Map<string, ReadonlySet<string>>();
+for (const [name, values] of Object.entries(KEYWORDS)) {
+  if (name === 'href' || name === 'xmlns') continue;
+  for (const value of values)
+    if (escAttr(value) !== value) throw new Error(`${value} needs escaping`);
+  plain.set(name, new Set<string>(values));
+}
+export const PLAIN_ATTRS: ReadonlyMap<string, ReadonlySet<string>> = plain;
 
 /** A tag renderers and hooks may write (the gradient's are the writer's own). */
 export function isAllowedTag(tag: string): tag is AllowedTag {

@@ -22,26 +22,16 @@ import type {
 export const RE_UNSAFE_STYLE =
   /url\s*\(|expression\s*\(|javascript:|@import|image-set|\/\*|[<>{};\\]/i;
 
+function unsafeStyleValue(value: string): boolean {
+  return RE_UNSAFE_STYLE.test(value) || RE_INVALID_XML.test(value);
+}
+
 const RE_HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const RE_NAMED = /^[a-z]{3,30}$/i;
 const RE_COLOR_CHARS = /^[a-z0-9_#.,%()\s+\-/]+$/i;
 // eslint-disable-next-line mermaid/no-nested-quantifier -- only run on a colour of at most 200 characters (checkColor)
 const RE_FUNC_NAME = /[a-z-]*$/i;
-const COLOR_FUNCS: ReadonlySet<string> = new Set([
-  'rgb',
-  'rgba',
-  'hsl',
-  'hsla',
-  'hwb',
-  'lab',
-  'lch',
-  'oklab',
-  'oklch',
-  'color',
-  'color-mix',
-  'light-dark',
-  'var',
-]);
+const RE_COLOR_FUNC = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|var)$/;
 const RE_VAR_ARG = /^\s*--(?:mermaid-|_)[\w-]/;
 const RE_LENGTH =
   /^-?(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10})(?:px|em|rem|ex|ch|pt|pc|cm|mm|in|vw|vh|%)?$/i;
@@ -49,32 +39,8 @@ const RE_NUMBER = /^(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10})%?$/;
 const RE_FAMILY = /^[\p{L}\p{N}\s,'"_.-]{1,200}$/u;
 const RE_CUSTOM_PROP = /^--[A-Za-z0-9_-]{1,64}$/;
 
-const FONT_SIZES: ReadonlySet<string> = new Set([
-  'xx-small',
-  'x-small',
-  'small',
-  'medium',
-  'large',
-  'x-large',
-  'xx-large',
-  'smaller',
-  'larger',
-]);
-const WEIGHTS: ReadonlySet<string> = new Set([
-  'normal',
-  'bold',
-  'bolder',
-  'lighter',
-  '100',
-  '200',
-  '300',
-  '400',
-  '500',
-  '600',
-  '700',
-  '800',
-  '900',
-]);
+const RE_FONT_SIZE = /^(?:(?:xx?-)?(?:small|large)|medium|smaller|larger)$/;
+const RE_WEIGHT = /^(?:normal|bold|bolder|lighter|[1-9]00)$/;
 const DECORATIONS: ReadonlySet<string> = new Set(['none', 'underline', 'overline', 'line-through']);
 
 /**
@@ -83,8 +49,7 @@ const DECORATIONS: ReadonlySet<string> = new Set(['none', 'underline', 'overline
  */
 export function checkColor(value: string): SafeColor | undefined {
   const v = value.trim();
-  if (v === '' || v.length > 200 || RE_UNSAFE_STYLE.test(v) || RE_INVALID_XML.test(v))
-    return undefined;
+  if (v === '' || v.length > 200 || unsafeStyleValue(v)) return undefined;
   if (RE_HEX.test(v) || RE_NAMED.test(v)) return v as SafeColor;
   if (!RE_COLOR_CHARS.test(v)) return undefined;
   // Every `(` must open an allowed colour function, and `var()` may only name Mermaid variables.
@@ -93,7 +58,7 @@ export function checkColor(value: string): SafeColor | undefined {
     const c = v[i];
     if (c === '(') {
       const name = (RE_FUNC_NAME.exec(v.slice(0, i).trimEnd()) as RegExpExecArray)[0].toLowerCase();
-      if (!COLOR_FUNCS.has(name)) return undefined;
+      if (!RE_COLOR_FUNC.test(name)) return undefined;
       if (name === 'var' && !RE_VAR_ARG.test(v.slice(i + 1))) return undefined;
       if (++depth > 8) return undefined;
     } else if (c === ')' && --depth < 0) return undefined;
@@ -179,15 +144,6 @@ const MAX_SHADOWS = 4;
 const MAX_SHADOW_PX = 100;
 const PX_PER_EM = 16;
 
-/** A shadow offset or blur within MAX_SHADOW_PX (a blur also not negative). */
-function shadowLength(word: string, blur: boolean): boolean {
-  const m = RE_SHADOW_LENGTH.exec(word);
-  if (!m) return false;
-  if (blur && m[1] === '-') return false;
-  const pixels = Number(m[2]) * (m[3] && m[3].toLowerCase() !== 'px' ? PX_PER_EM : 1);
-  return pixels <= MAX_SHADOW_PX;
-}
-
 /**
  * Splits on whitespace (`'space'`) or commas (`'comma'`) outside parentheses, so `rgb(0 0 0)`
  * stays one part. Parts are trimmed and empty ones dropped; undefined when the parentheses
@@ -219,15 +175,20 @@ function checkShadow(fn: string): string | undefined {
   const args = splitTopLevel(fn.slice(SHADOW_HEAD.length, -1), 'space');
   if (!args) return undefined;
   let lengths = 0;
-  while (lengths < args.length && lengths < 3 && RE_SHADOW_LENGTH.test(args[lengths] as string)) {
-    if (!shadowLength(args[lengths] as string, lengths === 2)) return undefined;
+  for (const word of args) {
+    const length = RE_SHADOW_LENGTH.exec(word);
+    if (!length || lengths === 3) break;
+    const [, sign, amount, unit] = length;
+    if (lengths === 2 && sign === '-') return undefined;
+    const pixels = Number(amount) * (unit && unit.toLowerCase() !== 'px' ? PX_PER_EM : 1);
+    if (pixels > MAX_SHADOW_PX) return undefined;
     lengths++;
   }
   // At most one colour after the lengths, a single word such as `red` or `rgb(0 0 0 / 0.06)`.
   if (lengths < 2 || args.length > lengths + 1) return undefined;
   const colour = args[lengths];
   if (colour !== undefined && checkColor(colour) === undefined) return undefined;
-  return 'drop-shadow(' + args.join(' ') + ')';
+  return SHADOW_HEAD + args.join(' ') + ')';
 }
 
 /**
@@ -238,18 +199,12 @@ function checkShadow(fn: string): string | undefined {
  */
 export function checkFilter(value: string): SafeFilter | undefined {
   const v = value.trim();
-  if (v === '' || v.length > 400 || RE_UNSAFE_STYLE.test(v) || RE_INVALID_XML.test(v))
-    return undefined;
+  if (v === '' || v.length > 400 || unsafeStyleValue(v)) return undefined;
   if (v.toLowerCase() === 'none') return 'none' as SafeFilter;
   const fns = splitTopLevel(v, 'space');
   if (!fns || fns.length === 0 || fns.length > MAX_SHADOWS) return undefined;
-  const out: string[] = [];
-  for (const fn of fns) {
-    const s = checkShadow(fn);
-    if (s === undefined) return undefined;
-    out.push(s);
-  }
-  return out.join(' ') as SafeFilter;
+  const checked = fns.map(checkShadow);
+  return checked.includes(undefined) ? undefined : (checked.join(' ') as SafeFilter);
 }
 
 /** A CSS length or plain number, or undefined when it is not one. */
@@ -281,44 +236,50 @@ export function themeRef(
 export const BLEND = 'mix-blend-mode';
 export const BLEND_MODES: ReadonlySet<string> = new Set(['normal', 'multiply']);
 
-type Kind =
-  | 'blend'
-  | 'color'
-  | 'length'
-  | 'opacity'
-  | 'dash'
-  | 'weight'
-  | 'fontStyle'
-  | 'family'
-  | 'decoration'
-  | 'cap'
-  | 'join'
-  | 'size'
-  | 'spacing';
-/** `style`: the shape's `style` attribute, for a property that is not a presentation attribute. */
+/** The destination of a checked property. Only mix-blend-mode goes into inline style. */
 type Target = 'shape' | 'text' | 'both' | 'style';
 
-const PROPERTIES: Readonly<Record<string, readonly [Kind, Target]>> = {
-  fill: ['color', 'shape'],
-  stroke: ['color', 'shape'],
-  'stroke-width': ['length', 'shape'],
-  rx: ['length', 'shape'],
-  ry: ['length', 'shape'],
-  'stroke-dasharray': ['dash', 'shape'],
-  'stroke-dashoffset': ['length', 'shape'],
-  'stroke-opacity': ['opacity', 'shape'],
-  'stroke-linecap': ['cap', 'shape'],
-  'stroke-linejoin': ['join', 'shape'],
-  'fill-opacity': ['opacity', 'shape'],
-  opacity: ['opacity', 'both'],
-  color: ['color', 'text'],
-  'font-size': ['size', 'text'],
-  'font-family': ['family', 'text'],
-  'font-weight': ['weight', 'text'],
-  'font-style': ['fontStyle', 'text'],
-  'text-decoration': ['decoration', 'text'],
-  'letter-spacing': ['spacing', 'text'],
-  [BLEND]: ['blend', 'style'],
+type ValueCheck = (v: string, lower: string) => string | undefined;
+
+const keyword =
+  (pattern: RegExp): ValueCheck =>
+  (_v, lower) =>
+    pattern.test(lower) ? lower : undefined;
+
+const decoration: ValueCheck = (_v, lower) => {
+  const words = lower.split(/\s+/);
+  return words.length <= 3 && words.every((w) => DECORATIONS.has(w)) ? words.join(' ') : undefined;
+};
+const dash: ValueCheck = (v, lower) => {
+  if (lower === 'none') return lower;
+  const parts = v.split(/[\s,]+/).filter((p) => p !== '');
+  return parts.length > 0 && parts.length <= 32 && parts.every((p) => RE_LENGTH.test(p))
+    ? parts.join(' ')
+    : undefined;
+};
+const opacity: ValueCheck = (v) => (RE_NUMBER.test(v) ? v : undefined);
+// Each CSS property selects its validator and destination together.
+const PROPERTIES: Readonly<Record<string, readonly [ValueCheck, Target]>> = {
+  fill: [checkCssColor, 'shape'],
+  stroke: [checkCssColor, 'shape'],
+  'stroke-width': [checkLength, 'shape'],
+  rx: [checkLength, 'shape'],
+  ry: [checkLength, 'shape'],
+  'stroke-dasharray': [dash, 'shape'],
+  'stroke-dashoffset': [checkLength, 'shape'],
+  'stroke-opacity': [opacity, 'shape'],
+  'stroke-linecap': [keyword(/^(?:butt|round|square)$/), 'shape'],
+  'stroke-linejoin': [keyword(/^(?:miter|round|bevel)$/), 'shape'],
+  'fill-opacity': [opacity, 'shape'],
+  opacity: [opacity, 'both'],
+  color: [checkCssColor, 'text'],
+  'font-size': [(v, lower) => (RE_FONT_SIZE.test(lower) ? lower : checkLength(v)), 'text'],
+  'font-family': [(v) => (RE_FAMILY.test(v) ? v : undefined), 'text'],
+  'font-weight': [keyword(RE_WEIGHT), 'text'],
+  'font-style': [keyword(/^(?:normal|italic|oblique)$/), 'text'],
+  'text-decoration': [decoration, 'text'],
+  'letter-spacing': [(v, lower) => (lower === 'normal' ? lower : checkLength(v)), 'text'],
+  [BLEND]: [(_v, lower) => (BLEND_MODES.has(lower) ? lower : undefined), 'style'],
 };
 
 /** The properties `checkStyle` keeps as presentation attributes (all but `mix-blend-mode`). */
@@ -326,49 +287,11 @@ export const STYLE_PROPERTIES: ReadonlySet<string> = new Set(
   Object.keys(PROPERTIES).filter((p) => p !== BLEND)
 );
 
-type ValueCheck = (v: string, lower: string) => string | undefined;
-
-/** The lower-cased value when it is one of `set`. */
-const oneOf =
-  (set: ReadonlySet<string>): ValueCheck =>
-  (_v, lower) =>
-    set.has(lower) ? lower : undefined;
-
-const FONT_STYLES: ReadonlySet<string> = new Set(['normal', 'italic', 'oblique']);
-const LINE_CAPS: ReadonlySet<string> = new Set(['butt', 'round', 'square']);
-const LINE_JOINS: ReadonlySet<string> = new Set(['miter', 'round', 'bevel']);
-
-/** Each kind's check: the value as it may be written, or undefined when it is not allowed. */
-const VALUE_CHECKS: Readonly<Record<Kind, ValueCheck>> = {
-  blend: oneOf(BLEND_MODES),
-  color: checkCssColor,
-  length: checkLength,
-  size: (v, lower) => (FONT_SIZES.has(lower) ? lower : checkLength(v)),
-  spacing: (v, lower) => (lower === 'normal' ? lower : checkLength(v)),
-  opacity: (v) => (RE_NUMBER.test(v) ? v : undefined),
-  dash: (v, lower) => {
-    if (lower === 'none') return lower;
-    const parts = v.split(/[\s,]+/).filter((p) => p !== '');
-    return parts.length > 0 && parts.length <= 32 && parts.every((p) => RE_LENGTH.test(p))
-      ? parts.join(' ')
-      : undefined;
-  },
-  weight: oneOf(WEIGHTS),
-  fontStyle: oneOf(FONT_STYLES),
-  family: (v) => (RE_FAMILY.test(v) ? v : undefined),
-  decoration: (_v, lower) => {
-    const words = lower.split(/\s+/);
-    return words.length <= 3 && words.every((w) => DECORATIONS.has(w))
-      ? words.join(' ')
-      : undefined;
-  },
-  cap: oneOf(LINE_CAPS),
-  join: oneOf(LINE_JOINS),
-};
-
-function checkValue(kind: Kind, v: string): string | undefined {
-  return VALUE_CHECKS[kind](v, v.toLowerCase());
-}
+// Match the existing post-render paint checks. Radii are checked as lengths first;
+// the writer restricts caps and joins to its literal keywords.
+export const PAINT_LIKE: ReadonlySet<string> = new Set(
+  [...STYLE_PROPERTIES].filter((name) => name !== 'stroke-linecap' && name !== 'stroke-linejoin')
+);
 
 /** Checked style declarations, split by what they apply to, as presentation attributes. */
 export interface CheckedStyle {
@@ -450,9 +373,7 @@ export function checkStyle(
       .replace(/!important/gi, '')
       .trim();
     const value =
-      raw === '' || RE_UNSAFE_STYLE.test(raw) || RE_INVALID_XML.test(raw)
-        ? undefined
-        : checkValue(entry[0], raw);
+      raw === '' || unsafeStyleValue(raw) ? undefined : entry[0](raw, raw.toLowerCase());
     if (value === undefined) {
       warn?.({
         code: 'STYLE_VALUE_DROPPED',
@@ -505,11 +426,7 @@ export function styleText(
       throw new TypeError(`${JSON.stringify(prop)} is not an allowed style property`);
     }
     const text = typeof value === 'number' ? num(value) : value;
-    if (
-      RE_UNSAFE_STYLE.test(text) ||
-      RE_INVALID_XML.test(text) ||
-      invalidRestrictedStyle(prop, text)
-    )
+    if (unsafeStyleValue(text) || invalidRestrictedStyle(prop, text))
       throw new TypeError(`Unsafe style value for ${prop}`);
     out += (out === '' ? '' : ';') + prop + ':' + text;
   }
@@ -583,12 +500,7 @@ function sheetBlock(scope: string, decls: Readonly<Record<string, ThemeRef>>): s
 }
 
 function safeSheetValue(value: string): boolean {
-  return (
-    value.trim() !== '' &&
-    !RE_UNSAFE_STYLE.test(value) &&
-    !RE_INVALID_XML.test(value) &&
-    !/["'&]/.test(value)
-  );
+  return value.trim() !== '' && !unsafeStyleValue(value) && !/["'&]/.test(value);
 }
 
 /**
