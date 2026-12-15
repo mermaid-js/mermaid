@@ -23,6 +23,7 @@ import {
   swapDestinationTerminalTailsToReduceCrossings,
 } from './direction/materializedGeometry.ts';
 import { simplifyDetouredEdges } from './direction/detourSimplification.ts';
+import { collapseRouteSpikes } from './direction/spikeRemoval.ts';
 import { anchorLabelsToPolyline } from './direction/labelAnchoring.ts';
 import { straightenCollinearSiblingDetours } from './direction/siblingSharedFaceRouting.ts';
 import { nudgeSharedInteriorSubpaths } from './direction/sharedTrackNudging.ts';
@@ -163,6 +164,13 @@ export function postProcessSwimlaneLayout(layout: LayoutData, direction?: string
   // corner, or leave a terminal leg off its node's port: beside a diamond's vertex, or against a
   // rectangle's corner. Straighten the edge, or move the leg onto the port, where that is clear.
   alignTerminalLegsAndRefresh(edges, nodeByIdMap);
+
+  // Only now: a spike left between the cleanup rounds shows the next round a crossing to move the
+  // edge away from, and cutting it early leaves that edge running through a node.
+  if (collapseRouteSpikes(edges)) {
+    anchorLabelsToPolyline(edges, nodeByIdMap);
+    prepareEdgeEndpointsForRenderer(edges, nodeByIdMap);
+  }
 
   // Swimlane title bands are visual headers, not routing obstacles. After all
   // edge geometry is final, move the aligned title bands out of any clear rail
