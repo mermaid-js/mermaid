@@ -43,7 +43,6 @@ export function hasClass(table: Uint8Array, code: number, flags: number): boolea
   return code < 128 && ((table[code] ?? 0) & flags) !== 0;
 }
 
-
 /** A line terminator: what regex `.` does not match. */
 export function isLineEnd(c: number): boolean {
   return c === 10 || c === 13 || c === 0x2028 || c === 0x2029;

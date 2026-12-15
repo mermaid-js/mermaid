@@ -105,7 +105,9 @@ describe('mermaid-max entry size budget (D911, mermaid-js/mermaid-v13#1720)', ()
 
   it('preloads extensions without the diagram parser and document renderer', () => {
     const { bundle } = max;
-    for (const entry of MAX_PLUGIN_AND_LAYOUT_ENGINES.filter((p) => p.startsWith('packages/plugin-'))) {
+    for (const entry of MAX_PLUGIN_AND_LAYOUT_ENGINES.filter((p) =>
+      p.startsWith('packages/plugin-')
+    )) {
       const size = closureSize(bundle, [chunkOf(bundle, entry)!]);
       const inputs = staticClosureInputs({ bundle, size });
       expect(inputs, entry).not.toContain('packages/core/src/parser-kit/unicode-table.ts');
