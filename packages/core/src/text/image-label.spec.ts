@@ -61,6 +61,195 @@ describe('SVG <img> labels in layoutLabel', () => {
     expect(warnings).toEqual([]);
   });
 
+  it('draws a data: URI in an <img> written as text shortened to its media type (#9282)', () => {
+    const payload = 'iVBORw0KGgo'.repeat(200);
+    const { label, svg } = renderLabel(
+      `<img alt='a &amp; b' src='data:image/png;base64,${payload}' width='40' height='40'/>`
+    );
+    expect(svg).not.toContain('<image');
+    expect(svg).not.toContain('iVBORw0KGgo');
+    expect(svg).toContain("data:image/png;base64,…'");
+    // The rest of the tag is drawn as before: its entities decode.
+    expect(svg).toContain("alt='a &amp; b'");
+    expect(svg).not.toContain('&amp;amp;');
+    expect(label.lines).toHaveLength(1);
+    expect(label.width).toBeLessThan(600);
+  });
+
+  // The text a label draws, its runs joined.
+  const drawnText = (raw: string): string =>
+    renderLabel(raw)
+      .label.lines.flat()
+      .map((r) => r.text)
+      .join('');
+  const B64 = 'iVBORw0KGgo'.repeat(40);
+
+  it.each([
+    [
+      'a double-quoted src',
+      `<img src="data:image/gif;base64,${B64}">`,
+      '<img src="data:image/gif;base64,…">',
+    ],
+    [
+      'an unquoted src',
+      `<img src=data:image/png;base64,${B64} width=4>`,
+      '<img src=data:image/png;base64,… width=4>',
+    ],
+    [
+      'an unquoted self-closing src',
+      `<img src=data:image/png;base64,${B64}/>`,
+      '<img src=data:image/png;base64,…/>',
+    ],
+    [
+      'a src after a slash',
+      `<img/src='data:image/png;base64,${B64}'>`,
+      "<img/src='data:image/png;base64,…'>",
+    ],
+    [
+      'white space before the URI',
+      `<img src=" data:image/png;base64,${B64}" width="40"/>`,
+      '<img src=" data:image/png;base64,…" width="40"/>',
+    ],
+    [
+      'an upper-case SRC and DATA:',
+      `<IMG SRC='DATA:image/png;base64,${B64}'>`,
+      "<IMG SRC='DATA:image/png;base64,…'>",
+    ],
+    ['a URI without a comma', `<img src='data:${'a'.repeat(300)}'>`, "<img src='data:…'>"],
+    [
+      'a header longer than 64 characters',
+      `<img src='data:${'x'.repeat(70)},AAAA'>`,
+      "<img src='data:…'>",
+    ],
+    [
+      'the first src with a value',
+      `<img src src='data:a,${B64}' src='data:b,${B64}'>`,
+      `<img src src='data:a,…' src='data:b,${B64}'>`,
+    ],
+  ])('shortens the data: payload of %s (#9282)', (_, raw, drawn) => {
+    expect(drawnText(raw)).toBe(drawn);
+  });
+
+  it.each([
+    [
+      'src=data: in another attribute',
+      `<img title="use src='data:image/png;base64,AAAA" src="https://example.com/a.png"/>`,
+    ],
+    [
+      'an unquoted src=data: in a title',
+      "<img title='use src=data:x,y' src='https://example.com/a.png'/>",
+    ],
+    [
+      'a data: URI in another attribute',
+      "<img src='https://example.com/a.png' title='data:x,keep'>",
+    ],
+    ['an empty payload', "<img src='data:image/png;base64,'>"],
+    ['a data: URI outside <img>', "<a href='data:text/plain,abc'>x</a> <image src='data:a,b'>"],
+  ])('draws %s as written (#9282)', (_, raw) => {
+    expect(drawnText(raw)).toBe(raw.replace(/<a href='[^']*'>(x)<\/a>/, '$1'));
+  });
+
+  it('shortens the data: URI of src, not of an alt that names one (#9282)', () => {
+    expect(drawnText(`<img alt="use src='data:x,y'" src='data:image/png;base64,${B64}'/>`)).toBe(
+      `<img alt="use src='data:x,y'" src='data:image/png;base64,…'/>`
+    );
+  });
+
+  it.each([
+    [
+      'before its src',
+      `<img alt='<img src=data:a,BBBB>' src='data:b,${B64}'>`,
+      "<img alt='<img src=data:a,BBBB>' src='data:b,…'>",
+    ],
+    [
+      'after its src',
+      `<img src='data:b,${B64}' alt='<img src=data:a,BBBB>'>`,
+      "<img src='data:b,…' alt='<img src=data:a,BBBB>'>",
+    ],
+  ])('shortens only the outer data: URI of an <img> naming another %s (#9282)', (_, raw, drawn) => {
+    expect(drawnText(raw)).toBe(drawn);
+  });
+
+  it('shortens a data: URI after an <img> that names one, in its own tag (#9282)', () => {
+    expect(drawnText(`<img src='data:b,${B64}' alt='x'> <img src='data:c,${B64}'>`)).toBe(
+      "<img src='data:b,…' alt='x'> <img src='data:c,…'>"
+    );
+  });
+
+  it.each([
+    ['a code span', `<img alt='\`' src='data:x,${B64}' title='\`'>`],
+    ['a link', `<img alt=[ src='data:x,${B64}' title=](https://example.com)>`],
+  ])('shortens a data: URI inside what would read as %s in Markdown (#9282)', (_, raw) => {
+    const { label, svg } = renderLabel(raw, {
+      markup: 'markdown',
+      providers: [{ open: '{{', close: '}}', box: () => undefined }],
+    });
+    const text = label.lines
+      .flat()
+      .map((r) => r.text)
+      .join('');
+    expect(text).toContain('data:x,…');
+    expect(svg).not.toContain(B64);
+  });
+
+  it('shortens a data: URI whose scheme is written with a character reference (#9282)', () => {
+    expect(drawnText(`<img src='d&#97;ta:image/png;base64,${B64}'>`)).toBe(
+      "<img src='data:image/png;base64,…'>"
+    );
+  });
+
+  it('keeps the inline boxes of an <img> whose data: URI is shortened (#9282)', () => {
+    const provider: InlineProvider = {
+      open: '$$',
+      close: '$$',
+      box: () => ({
+        width: 10,
+        height: 10,
+        baseline: 8,
+        node: { tag: 'rect', attrs: { width: 10, height: 10 } },
+      }),
+    };
+    for (const raw of [
+      `<img src='data:x,${B64}' alt='$$x$$'>`,
+      `<img alt='$$x$$' src='data:x,${B64}'>`,
+    ]) {
+      const { svg } = renderLabel(raw, { providers: [provider] });
+      expect(svg.match(/<rect\b/g)).toHaveLength(1);
+      expect(svg).toContain("data:x,…'");
+      expect(svg).not.toContain(B64);
+    }
+  });
+
+  it('draws a Markdown image that is not drawn as written, data: and all (#9282)', () => {
+    const imgs = Array.from({ length: MAX_BOXES }, () => `![](${PNG_DATA})`).join(' ');
+    const past = '![src=data:x,y](https://example.com/a.png)';
+    const capped = renderLabel(`${imgs} ${past}`, { image: 'strict', markup: 'markdown' });
+    expect(capped.svg).toContain(past);
+    const ascii = '![](https://example.com/?src=data:x,y)';
+    const text = renderLabel(ascii, { image: 'strict', markup: 'markdown', format: 'ascii' });
+    expect(text.svg).toContain(ascii);
+  });
+
+  it('shortens the data: URI of an <img> past MAX_BOXES (#9282)', () => {
+    const imgs = Array.from({ length: MAX_BOXES }, () => `<img src='${PNG_DATA}'/>`).join('');
+    const { svg, warnings } = renderLabel(`${imgs}<img src='data:image/png;base64,${B64}'/>`, {
+      image: 'strict',
+    });
+    expect(svg.match(/<image\b/g)).toHaveLength(MAX_BOXES);
+    expect(svg).toContain("&lt;img src='data:image/png;base64,…'/&gt;");
+    expect(svg).not.toContain(B64);
+    expect(warnings.map((w) => w.code)).toContain('INLINE_LIMIT');
+  });
+
+  it('shortens the data: URI of a raw <img> drawn in ascii mode (#9282)', () => {
+    const { svg } = renderLabel(`<img src='data:image/png;base64,${'A'.repeat(500)}'/>`, {
+      image: 'strict',
+      format: 'ascii',
+    });
+    expect(svg).toContain("data:image/png;base64,…'");
+    expect(svg).not.toContain('A'.repeat(20));
+  });
+
   it('converts <img src width height /> into an inert SVG <image> box', () => {
     const { label, svg, warnings } = renderLabel(
       "<img src='https://iconscout.com/ms-icon-310x310.png' width='40' height='40' />",

@@ -158,4 +158,26 @@ describe('withTitleRoom', () => {
     // Applied to the same input again, it gives the same graph.
     expect(withTitleRoom(input)).toEqual(out);
   });
+
+  // D936: `titleRoom` makes a title at the top taller, and is dropped for one at the bottom.
+  it('adds titleRoom to a top title and drops it for a bottom one', () => {
+    const roomy = (titlePosition?: TitlePosition): LayoutGraph => {
+      const g = built(titlePosition);
+      g.groups = g.groups.map((x) => ({ ...x, titleRoom: 20 }));
+      return g;
+    };
+    for (const position of [undefined, ...POSITIONS]) {
+      const input = roomy(position);
+      const before = JSON.parse(JSON.stringify(input)) as LayoutGraph;
+      const out = withTitleRoom(input).groups[0]!;
+      const plain = withTitleRoom(built(position)).groups[0]!;
+      expect(out).not.toHaveProperty('titleRoom');
+      const room = position?.startsWith('bottom') ? 0 : 20;
+      expect(out).toEqual({
+        ...plain,
+        title: { ...plain.title!, height: plain.title!.height + room },
+      });
+      expect(input).toEqual(before);
+    }
+  });
 });
