@@ -79,19 +79,22 @@ PREVIEW_DIR="$PREVIEW_DIR" node -e '
   // 1) mermaid.mermaidAPI was removed in v13 (R-API-5); use CORE_DEFAULTS from
   //    @mermaid-js/core/config so sanitizeConfig keeps the core secure-key list.
   // 2) v13 does not set id={viewId} on the root <svg>, so fall back to container.querySelector("svg").
+  // 3) zenuml is a first-party diagram in v13, so registering the v12 @mermaid-js/mermaid-zenuml
+  //    plugin throws and rejects every render; drop the registration.
   const mermaidUtilPath = "src/lib/util/mermaid.ts";
   if (fs.existsSync(mermaidUtilPath)) {
     const src = fs.readFileSync(mermaidUtilPath, "utf8");
-    const replaced = src.replace(
+    let replaced = src.replace(
       /export const defaultMermaidConfig =[\s\S]*?;/,
       "export const defaultMermaidConfig = CORE_DEFAULTS;"
     );
-    if (replaced !== src) {
-      const withImport = replaced.includes("@mermaid-js/core/config")
-        ? replaced
-        : `import { CORE_DEFAULTS } from '\''@mermaid-js/core/config'\'';\n${replaced}`;
-      fs.writeFileSync(mermaidUtilPath, withImport);
+    if (replaced !== src && !replaced.includes("@mermaid-js/core/config")) {
+      replaced = `import { CORE_DEFAULTS } from '\''@mermaid-js/core/config'\'';\n${replaced}`;
     }
+    replaced = replaced
+      .replace(/^import \w+ from ["'\'']@mermaid-js\/mermaid-zenuml["'\''];\n/m, "")
+      .replace(/mermaid\.registerExternalDiagrams\(\[zenuml\]\)/, "Promise.resolve()");
+    if (replaced !== src) fs.writeFileSync(mermaidUtilPath, replaced);
   }
   const renderViewPath = "src/lib/util/renderView.ts";
   if (fs.existsSync(renderViewPath)) {
