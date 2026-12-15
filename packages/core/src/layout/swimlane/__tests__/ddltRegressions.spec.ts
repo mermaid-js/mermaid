@@ -155,25 +155,28 @@ describe('swimlane DDLT regressions', () => {
 
   // mermaid-js/mermaid#8695: the router ran "B2 -> A2" on through A2 and started "B3 -> A1" inside
   // B3. Each edge is cut where it meets its box, so no route runs on inside a box at either end.
-  it('#684: no route of edge-end-on-box runs inside the box at either of its ends', () => {
-    const { graph, model, issues } = layOut('regressions/edge-end-on-box');
-    expect(issues.map((i) => i.message)).toEqual([]);
-    const runsInside: string[] = [];
-    for (const e of graph.edges) {
-      const points = model.edges.get(e.id)!.points;
-      for (const end of [e.source, e.target]) {
-        const r = box(model.nodes.get(end)!);
-        const deepest = Math.max(
-          0,
-          ...points.slice(1).map((p, i) => lengthInside(points[i]!, p, r))
-        );
-        if (deepest >= TOUCH_LENGTH)
-          runsInside.push(`${e.id} runs ${deepest.toFixed(1)} px inside ${end}`);
+  it.each(['edge-end-on-box', 'edge-end-crop'])(
+    '#684: no route of %s runs inside the box at either of its ends',
+    (name) => {
+      const { graph, model, issues } = layOut(`regressions/${name}`);
+      expect(issues.map((i) => i.message)).toEqual([]);
+      const runsInside: string[] = [];
+      for (const e of graph.edges) {
+        const points = model.edges.get(e.id)!.points;
+        for (const end of [e.source, e.target]) {
+          const r = box(model.nodes.get(end)!);
+          const deepest = Math.max(
+            0,
+            ...points.slice(1).map((p, i) => lengthInside(points[i]!, p, r))
+          );
+          if (deepest >= TOUCH_LENGTH)
+            runsInside.push(`${e.id} runs ${deepest.toFixed(1)} px inside ${end}`);
+        }
       }
+      expect(graph.edges.length).toBeGreaterThan(0);
+      expect(runsInside).toEqual([]);
     }
-    expect(graph.edges.length).toBeGreaterThan(0);
-    expect(runsInside).toEqual([]);
-  });
+  );
 
   // mermaid-js/mermaid#8698: "n7 -->|yes| n3" left n7 on a 20 px stub and its label sat on the
   // first bend. A label keeps clear of every rounded corner (`drawRoute` uses a 5 px arc;
