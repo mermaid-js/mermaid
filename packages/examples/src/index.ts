@@ -34,6 +34,7 @@ import railroadAbnfDiagram from './examples/railroad-abnf.ts';
 import railroadPegDiagram from './examples/railroad-peg.ts';
 import jsonDiagram from './examples/json.ts';
 import yamlDiagram from './examples/yaml.ts';
+import swimlaneDiagram from './examples/swimlane.ts';
 
 export const diagramData: DiagramMetadata[] = [
   flowChart,
@@ -71,4 +72,5 @@ export const diagramData: DiagramMetadata[] = [
   railroadPegDiagram,
   jsonDiagram,
   yamlDiagram,
+  swimlaneDiagram,
 ];

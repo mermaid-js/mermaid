@@ -15,7 +15,6 @@ describe('examples', () => {
       'flowchart-elk',
       'flowchart',
       'state',
-      'swimlane', // reuses flowchart parser/db/renderer; examples covered by flowchart
       // Beta, and deliberately not announced: no entry in the examples registry
       // and no sidebar link until the syntax is declared stable.
       'agentflow',
