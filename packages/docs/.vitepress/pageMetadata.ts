@@ -1,3 +1,5 @@
+import matter from 'gray-matter';
+import removeMarkdown from 'remove-markdown';
 import type { HeadConfig, PageData } from 'vitepress';
 import { getPageUrl } from './siteUrl.js';
 
@@ -20,14 +22,8 @@ const unquote = (paragraph: string): string =>
     .join('\n');
 
 const toPlainText = (paragraph: string): string =>
-  paragraph
-    .replace(/!\[[^\]]*]\([^)]*\)/g, '')
-    .replace(/\[([^\]]*)]\([^)]*\)/g, '$1')
+  removeMarkdown(paragraph, { useImgAltText: false })
     .replace(/<[^>]+>/g, '')
-    .replace(/`([^`]*)`/g, '$1')
-    .replace(/(\*\*|__)(.+?)\1/g, '$2')
-    .replace(/(^|\W)[*_](.+?)[*_](?=\W|$)/g, '$1$2')
-    .replace(/\\(.)/g, '$1')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^"([^"]+)".*$/, '$1');
@@ -44,9 +40,8 @@ const truncate = (text: string): string => {
  * The first prose paragraph of a markdown page, as plain text short enough for a meta description.
  */
 export const getPageDescription = (markdown: string): string | undefined => {
-  const body = markdown
-    .replace(/^---\n[\S\s]*?\n---\n/, '')
-    .replace(/^(`{3,}|~{3,})[^\n]*\n[\S\s]*?^\1\s*$/gm, '')
+  const body = matter(markdown)
+    .content.replace(/^(`{3,}|~{3,})[^\n]*\n[\S\s]*?^\1\s*$/gm, '')
     .replace(/^:::[^\n]*\n[\S\s]*?^:::\s*$/gm, '')
     .replace(/<!--[\S\s]*?-->/g, '');
 

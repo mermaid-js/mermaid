@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { createMermaid, UnsupportedFormatError } from './index.ts';
+import { createMermaid } from './index.ts';
+import { captureTitle } from './testing/title.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The timeline is a first-party type (#315): `timeline` goes to `@mermaid-js/diagram-timeline`
@@ -16,12 +17,6 @@ const TEXT = [
   '    2006 : Twitter',
   '',
 ].join('\n');
-
-const rejection = (p: Promise<unknown>): Promise<unknown> =>
-  p.then(
-    () => undefined,
-    (x: unknown) => x
-  );
 
 const count = (svg: string, re: RegExp): number => svg.match(re)?.length ?? 0;
 
@@ -58,13 +53,10 @@ describe('timelines through the public API (#315)', () => {
     expect(() => m.detectType('Timeline\n  2002 : a')).toThrow();
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D216)', async () => {
+  it('supports text and SVG (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('timeline', 'svg')).toBe(true);
-    expect(m.supportsFormat('timeline', 'ascii')).toBe(false);
-    const e = await rejection(m.render('t5', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('timeline');
+    expect(m.supportsFormat('timeline', 'ascii')).toBe(true);
   });
 });
 
@@ -296,14 +288,14 @@ describe("timeline under theme: 'auto' (spec #291 T4)", () => {
   });
 });
 
-/** The text of the drawn title (`text.timeline-title`), or undefined when none is drawn. */
-const drawnTitle = (svg: string): string | undefined =>
-  /<text class="timeline-title"[^>]*>(.*?)<\/text>/.exec(svg)?.[1]?.replace(/<[^>]*>/g, '');
-
 describe('timeline title precedence (D218)', () => {
   const FM = '---\ntitle: From front matter\n---\n';
-  const draw = async (text: string): Promise<string | undefined> =>
-    drawnTitle((await createMermaid().render('tt', text)).svg);
+  const draw = async (text: string): Promise<string | undefined> => {
+    const m = createMermaid();
+    const title = await captureTitle(m, 'timeline-title');
+    await m.render('tt', text);
+    return title();
+  };
 
   it('draws a non-empty in-text title over the front-matter title', async () => {
     expect(await draw(`${FM}timeline\n  title In text\n  2002 : a\n`)).toBe('In text');

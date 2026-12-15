@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DiagramPlugin } from '@mermaid-js/core';
+import { hasAuthoredDiagramOption } from '@mermaid-js/core/ascii';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import mermaid, { createMermaid, MermaidError } from './index.ts';
 import * as baseExports from './index.ts';
@@ -136,6 +137,31 @@ describe('@mermaid-js/mermaid-base (D925)', () => {
     expect(withText.supportsFormat('flowchart-v2', 'ascii')).toBe(true);
     const r = await withText.render('t', FLOW, { format: 'ascii' });
     expect(r.text).toBe('ascii:flowchart:flowchart LR');
+  });
+
+  it('counts only permitted sources for diagram options secured by a plugin', async () => {
+    const m = createMermaid();
+    const diagram: DiagramPlugin<{ text: string }, undefined> = {
+      ...fakeDiagram('customText', { ascii: true }),
+      ascii: (_model, _layout, ctx) => String(hasAuthoredDiagramOption(ctx.config, 'mode')),
+    };
+    await m.registerPlugins([
+      diagram,
+      {
+        kind: 'extension',
+        id: 'secure-text',
+        config: {
+          id: 'secure-text',
+          keys: { customText: { mode: 0 } },
+          defaults: { customText: { mode: 'compact' } },
+          secure: ['customText'],
+        },
+      },
+    ]);
+    const src = '---\nconfig:\n  customText:\n    mode: compact\n---\ncustomText';
+    const result = await m.render('secure', src, { format: 'ascii' });
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: 'CONFIG_SECURE_KEY' }));
+    expect(result.text).toBe('false');
   });
 
   it('renders third-party diagrams, extensions and first-party diagrams in one registerPlugins call', async () => {

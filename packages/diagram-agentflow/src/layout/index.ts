@@ -1,6 +1,5 @@
 export { layoutAgentflow } from './layout.ts';
 export type { AgentflowLayout } from './layout.ts';
-export { addsEmphasis } from '@mermaid-js/shared/svg/graph';
 export { prepareAgentflow } from './prepare.ts';
 export type {
   Arrowhead,

@@ -45,8 +45,8 @@ Until it is mounted, the diagram shows no label text. If you export the string, 
 Every label goes through [DOMPurify](https://github.com/cure53/DOMPurify) before it enters the page, when it is measured and again when it is mounted. The sanitizer cannot be turned off or configured.
 
 - **Elements:** text formatting (`b`, `i`, `u`, `s`, `em`, `strong`, `code`, `sub`, `sup`, `small`, `mark`, `span`, `font` and the like), blocks (`div`, `p`, `h1` to `h6`, `blockquote`, `pre`, `hr`, `br`), lists, tables, `a` and `img`. The full list is the exported `ALLOWED_TAGS`.
-- **Links and images:** `href` passes core's link check (`checkUrl`: relative URLs and `linkSchemes`, http/https/mailto by default, or relative-only under `stricter`). `src` passes core's image check (`checkImageUrl`: relative URLs, `http`/`https` outside `stricter`, and inline raster `data:image/*` for `png`, `jpeg`, `gif`, `webp`; `data:image/svg+xml` is always refused). Refused attributes are stripped with `URL_REFUSED`. Allowed `<img>` sources are preloaded during `prepare()` / `render()` before labels are measured, and images without an explicit `width` attribute or style default to `5 × fontSize` when alone in a label or `width: 100%` beside text (D858). A link that opens a new window gets `rel="noopener noreferrer"`.
-- **Styles:** a `style` attribute is kept, without declarations that position the element or load something (`url(…)`).
+- **Links and images:** `href` passes core's link check (`checkUrl`: relative URLs and `linkSchemes`, http/https/mailto by default). `src` passes core's image check (`checkImageUrl`: relative URLs, `http`/`https`, and inline raster `data:image/*` for `png`, `jpeg`, `gif`, `webp`; `data:image/svg+xml` is always refused). Refused attributes are stripped with `URL_REFUSED`. Allowed `<img>` sources are preloaded during `prepare()` / `render()` before labels are measured, and images without an explicit `width` attribute or style default to `5 × fontSize` when alone in a label or `width: 100%` beside text (D858). A link that opens a new window gets `rel="noopener noreferrer"`.
+- **Styles:** a `style` attribute is kept, without declarations that position the element or name something to load (`url(…)`). This does not catch everything CSS can load, a `url(…)` reached through `var()` for example, so a label's style may still make a request. That is why the plugin is off under `stricter`.
 - **Anything else** shaped like a tag, such as `List<T>` or `<iframe>`, is shown as written. `<script>` and `<style>` are dropped with what they hold.
 - **Text shaped like an allowed tag** is read as that tag. `<table data>` becomes an empty `<table>`, and the words are lost. A label whose text becomes an element that draws nothing (no text, no image) warns `HTML_LABEL_EMPTIED`. To show such text as written, escape the brackets: `#lt;table data#gt;`.
 
@@ -55,6 +55,7 @@ Mermaid draws no style sheet. A label takes the font and text colour of the diag
 ## Where labels stay SVG
 
 - Outside a browser (Node, a worker), in a deterministic render (`deterministic: true`) and in text output. The output is then the same as without the plugin.
+- Under `securityLevel: 'stricter'`, which this plugin does not support. The render warns `HTML_LABELS_STRICTER`.
 - A label with math (`$$…$$`) or an icon (`fa:…`), so `@mermaid-js/plugin-math` and `@mermaid-js/plugin-icons` still draw it.
 - Text a diagram draws without Mermaid's label layout: all of it in gitgraph, info, railroad, sankey, treeView and wardley diagrams, and part of it in cynefin, gantt, packet, treemap (section and leaf values stay SVG while titles, section names and leaf names become HTML) and xychart.
 

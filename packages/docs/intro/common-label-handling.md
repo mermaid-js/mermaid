@@ -23,7 +23,7 @@ Every diagram label follows these rules, with two intentional exceptions:
 
 ## Plain Labels vs Markdown Strings
 
-By default, top-level `markdownAlwaysOn` is `false`: labels are read in **plain mode** unless wrapped in a **quoted Markdown string** (double quotes surrounding backticks, `` "`…`" ``). To preserve Mermaid v12 behavior, seven diagram types that read plain labels as Markdown in v12 default their own section's `markdownAlwaysOn` to `true`: **ER (`er`)**, **Requirement (`requirement`)**, **Kanban (`kanban`)**, **Architecture (`architecture`)**, **Mindmap (`mindmap`)**, **Class (`class`)**, and **State (`state`)**. All other diagram types keep plain mode by default.
+By default, top-level `markdownAlwaysOn` is `false`: labels are read in **plain mode** unless wrapped in a **quoted Markdown string** (double quotes surrounding backticks, `` "`…`" ``). To preserve Mermaid v12 behavior, six diagram types that read plain labels as Markdown in v12 default their own section's `markdownAlwaysOn` to `true`: **ER (`er`)**, **Requirement (`requirement`)**, **Kanban (`kanban`)**, **Architecture (`architecture`)**, **Mindmap (`mindmap`)**, and **State (`state`)**. All other diagram types (including **Class (`class`)**, where a leading `- ` is UML private visibility) keep plain mode by default.
 
 | Form | Mode (when `markdownAlwaysOn: false`) | Example | Drawn output |
 | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ flowchart LR
 
 If you want every label in a diagram to be read as Markdown without wrapping each label in `` "`…`" ``, enable `markdownAlwaysOn`. You can set it globally or per diagram type (such as `flowchart.markdownAlwaysOn`, `sequence.markdownAlwaysOn`, or `er.markdownAlwaysOn`) via `mermaid.initialize()` or YAML frontmatter. Within the same configuration layer, a per-diagram value overrides the top-level setting; across layers, `initialize()` and diagram text override a diagram type's default.
 
-The seven diagram types whose schema defaults `markdownAlwaysOn` to `true` (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`) can opt back into plain mode by setting `markdownAlwaysOn: false` globally or in their diagram section (for example `er.markdownAlwaysOn: false`).
+The six diagram types whose schema defaults `markdownAlwaysOn` to `true` (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`) can opt back into plain mode by setting `markdownAlwaysOn: false` globally or in their diagram section (for example `er.markdownAlwaysOn: false`).
 
 ```mermaid-example
 ---
@@ -355,7 +355,7 @@ flowchart TB
 
 ### Text / ASCII Output (`format: 'ascii'`)
 
-When rendering diagrams to text output (`format: 'ascii'`):
+All 41 built-in diagram IDs support `format: 'ascii'`. Pass `styled: true` to receive `styledRows` alongside the text. Each row contains runs with visible text, a semantic role, and any supported author styling, such as bold or italic label text. Joining the runs in each row and separating the rows with newlines reconstructs `text`.
 
 - **Inline links** draw their visible link text and emit one `ASCII_DROPPED` warning (`feature: 'link'`).
 - **Inline images** (when `imageLabels: true`) fall back to their `alt` text (or the raw tag/Markdown source if `alt` is empty) and emit one `ASCII_DROPPED` warning (`feature: 'image'`).
@@ -364,7 +364,7 @@ When rendering diagrams to text output (`format: 'ascii'`):
 
 | Option | Default | Diagram text / frontmatter? | Purpose |
 | --- | --- | --- | --- |
-| `markdownAlwaysOn` | `false` (`true` for `er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`) | Yes (global or `<type>.markdownAlwaysOn`) | Read every label as Markdown without `` "`…`" `` wrappers |
+| `markdownAlwaysOn` | `false` (`true` for `er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`) | Yes (global or `<type>.markdownAlwaysOn`) | Read every label as Markdown without `` "`…`" `` wrappers |
 | `markdownAutoWrap` | `true` | Yes | Automatically wrap long lines in flowchart Markdown labels (other diagrams wrap at their own width) |
 | `imageLabels` | `false` | No (integrator-only) | Enable SVG-native `<img>` and Markdown `![alt](url)` labels |
 | `securityLevel` | `'strict'` | No (integrator-only) | Controls allowed URL schemes (`strict`, `loose`, `stricter`) |

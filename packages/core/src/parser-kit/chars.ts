@@ -10,6 +10,9 @@ import {
   LOW_SURROGATE_LAST,
 } from './char-codes.ts';
 import { UNICODE_LETTERS } from './unicode-table.ts';
+import { isDigit } from './word-space.ts';
+
+export { isBlank, isDigit, isLetter, isSpace, isWord } from './word-space.ts';
 
 /**
  * Build a per-lexer ASCII class table: `Uint8Array(128)` where each entry is the OR of the
@@ -40,48 +43,13 @@ export function hasClass(table: Uint8Array, code: number, flags: number): boolea
   return code < 128 && ((table[code] ?? 0) & flags) !== 0;
 }
 
-/** Whitespace as regex `\s` sees it. */
-export function isSpace(c: number): boolean {
-  if (c < 128) return c === 32 || (c >= 9 && c <= 13);
-  return (
-    c === 0xa0 ||
-    c === 0x1680 ||
-    (c >= 0x2000 && c <= 0x200a) ||
-    c === 0x2028 ||
-    c === 0x2029 ||
-    c === 0x202f ||
-    c === 0x205f ||
-    c === 0x3000 ||
-    c === 0xfeff
-  );
-}
-
-/** Space or tab. */
-export function isBlank(c: number): boolean {
-  return c === 32 || c === 9;
-}
-
 /** A line terminator: what regex `.` does not match. */
 export function isLineEnd(c: number): boolean {
   return c === 10 || c === 13 || c === 0x2028 || c === 0x2029;
 }
 
-export function isDigit(c: number): boolean {
-  return c >= 48 && c <= 57;
-}
-
-/** ASCII letter. */
-export function isLetter(c: number): boolean {
-  return (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
-}
-
 export function isHex(c: number): boolean {
   return isDigit(c) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102);
-}
-
-/** A character of regex `\w`. */
-export function isWord(c: number): boolean {
-  return isLetter(c) || isDigit(c) || c === 95;
 }
 
 /** Decoded once at load; read-only afterwards. Pairs `[start, end]`, inclusive, sorted. */

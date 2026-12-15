@@ -18,8 +18,8 @@
  * still follows them when it assigns chunks, so every lazy entry reaches every shared module and
  * they all land in one chunk, whichever diagrams exist and whatever they import.
  *
- * The anchors only point at modules the `mermaid` entry already loads statically, so no code
- * moves into or out of core, and no lazy chunk imports anything that core has not loaded.
+ * Core's anchors only point at modules the entry already loads. Diagram helpers have a separate
+ * set of anchors within the lazy entries. Neither set moves code into or out of core.
  *
  * Node only, like the rest of the bench: never part of a published module.
  */
@@ -73,6 +73,50 @@ function staticInputs(meta: Metafile, roots: readonly string[]): string[] {
 }
 
 /**
+ * A first-party diagram loads its parser and the shared document renderer together. A
+ * standalone extension can use SVG and label helpers without a parser, so keep those in
+ * their own group. Editors reach only the parser subset of the diagram group (R-LANG-8).
+ * In a build without standalone extensions there is no need for two shared chunks.
+ */
+const DIAGRAM_HELPERS = new Set([
+  'core/src/parser-kit/index.ts',
+  'shared/src/parser/support.ts',
+  'shared/src/parser/drop.ts',
+  'shared/src/svg/document.ts',
+  'core/src/text/tags-only.ts',
+  'core/src/text/markdown-warning.ts',
+]);
+const EXTENSION_HELPERS = new Set([
+  'core/src/svg/index.ts',
+  'core/src/text/index.ts',
+  'core/src/parser-kit/ast.ts',
+]);
+
+function anchorGroup(
+  meta: Metafile,
+  workingDir: string,
+  roots: readonly string[],
+  core: readonly string[],
+  lazy: readonly string[],
+  anchored: Map<string, readonly string[]>
+): void {
+  // The CDN builds from packages/, the bench from the checkout, including archived base trees.
+  const standalone = roots.some((root) => /(?:^|\/)plugin-[^/]+\/src\//.test(root));
+  const helpersByGroup = standalone
+    ? [DIAGRAM_HELPERS, EXTENSION_HELPERS]
+    : [new Set([...DIAGRAM_HELPERS, ...EXTENSION_HELPERS])];
+  const groups = helpersByGroup.map((helpers) =>
+    lazy.filter((i) => helpers.has(i.split('packages/').at(-1)!))
+  );
+  for (const root of roots) {
+    const imports = new Set(staticInputs(meta, [root]));
+    const extra = groups.filter((group) => group.some((i) => imports.has(i))).flat();
+    const anchors = [...core, ...extra.map((i) => realOf(workingDir, i))];
+    if (anchors.length > 0) anchored.set(realOf(workingDir, root), anchors);
+  }
+}
+
+/**
  * The plan for the second pass, from the first pass's metafile. `entry` is the main entry
  * (`src/cdn.ts`, `src/index.ts`); `workingDir` is esbuild's `absWorkingDir`, which metafile paths
  * are relative to. `groups` are the other entries, in groups that load alike: each entry of a
@@ -122,9 +166,12 @@ export function stableCorePlan(
       if (input === undefined) throw new Error(`stable chunks: ${f} is not in the build`);
       return input;
     });
-    const reached = staticInputs(meta, roots).filter((i) => shared.has(i));
-    const anchors = inOrder(reached).map((i) => realOf(workingDir, i));
-    if (anchors.length > 0) for (const r of roots) anchored.set(realOf(workingDir, r), anchors);
+    const reached = staticInputs(meta, roots);
+    const anchors = inOrder(reached.filter((i) => shared.has(i))).map((i) => realOf(workingDir, i));
+    // An older base may already share a helper with core. It must neither be anchored
+    // twice nor cause a lazy entry to load the rest of that helper's group.
+    const lazy = reached.filter((i) => !shared.has(i));
+    anchorGroup(meta, workingDir, roots, anchors, lazy, anchored);
   }
   return {
     shared: order.map((i) => realOf(workingDir, i)),

@@ -33,13 +33,12 @@ const ROOT = join(REPO_ROOT, 'e2e/diagrams');
 const TWIN = '-compat.mmd';
 
 /**
- * Pairs whose diagram type defaults `markdownAlwaysOn` to `true` (D927): `label-syntax.mmd`
- * draws markdown by default (no warning) and its `-compat.mmd` twin sets `markdownAlwaysOn: false`
- * to draw plain labels (one `MARKDOWN_NOT_READ` warning).
+ * Pairs whose diagram type defaults `markdownAlwaysOn` to `true` (D927, amended by D938):
+ * `label-syntax.mmd` draws markdown by default (no warning) and its `-compat.mmd` twin sets
+ * `markdownAlwaysOn: false` to draw plain labels (one `MARKDOWN_NOT_READ` warning).
  */
 const DEFAULT_ON: ReadonlySet<string> = new Set([
   'architecture/nightly-check/label-syntax.mmd',
-  'class-diagram/nightly-check/label-syntax.mmd',
   'er-diagram/nightly-check/label-syntax.mmd',
   'kanban/nightly-check/label-syntax.mmd',
   'mindmap/nightly-check/label-syntax.mmd',

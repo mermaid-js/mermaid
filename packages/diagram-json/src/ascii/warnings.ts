@@ -40,9 +40,14 @@ export function asciiWarnings(
   model: JsonModel,
   edges: boolean,
   ast?: AstNode,
-  droppedAliases: readonly string[] = []
+  droppedAliases: readonly string[] = [],
+  partial?: readonly string[]
 ): AsciiWarning[] {
-  const dropped = droppedFeatures(WHAT, STATEMENTS);
+  const dropped = droppedFeatures(
+    WHAT,
+    partial ? { accessibility: ['AccTitle', 'AccDescr'] } : STATEMENTS
+  );
+  for (const id of partial ?? []) dropped.add('style', id);
   if (model.accTitle || model.accDescr) dropped.add('accessibility');
   if (edges && !fromRows(model.direction)) {
     const byType = new Map<string, string[]>();

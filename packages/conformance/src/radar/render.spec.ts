@@ -4,7 +4,6 @@ import { detectRadar } from '@mermaid-js/diagram-radar/testing';
 import type { RadarModel } from '@mermaid-js/diagram-radar/testing';
 import {
   MermaidError,
-  UnsupportedFormatError,
   type Mermaid,
   type MermaidConfig,
   type Prepared,
@@ -538,11 +537,5 @@ describe('radar render: accessibility, ids, security and formats', () => {
       expect(wellFormed(svg), source).toBeUndefined();
       expect(svg, source).not.toMatch(/<script|<img|<svg [^>]*onload|="[^"]*(javascript:|url\()/);
     }
-  });
-
-  it('draws SVG only: ascii throws UnsupportedFormatError (D320)', async () => {
-    await expect(api.render('x', 'radar-beta\naxis A', { format: 'ascii' })).rejects.toBeInstanceOf(
-      UnsupportedFormatError
-    );
   });
 });

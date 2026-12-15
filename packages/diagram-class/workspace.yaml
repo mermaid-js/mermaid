@@ -20,8 +20,11 @@ languageBundle:
     - layout/
     - plugin.ts
     - index.ts
+    - ascii.ts
+    - ascii/
+    - styles.ts
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The class diagram plugin (SVG; `classDiagram` and `classDiagram-v2`).'
+  summary: 'The class diagram plugin (SVG and text; `classDiagram` and `classDiagram-v2`).'
   install: 'with `mermaid/slim`'

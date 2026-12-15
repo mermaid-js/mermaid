@@ -39,7 +39,7 @@ import {
   decodePercent,
   isImageDataUrl,
   type SecurityLevel,
-} from './url.ts';
+} from './url-policy.ts';
 
 export interface InertOptions {
   readonly securityLevel?: SecurityLevel;

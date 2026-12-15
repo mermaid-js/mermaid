@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { cynefin } from '@mermaid-js/diagram-cynefin';
-import { createMermaid, UnsupportedFormatError } from './index.ts';
+import { createMermaid } from './index.ts';
+import { captureTitle } from './testing/title.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
@@ -19,28 +20,17 @@ const TEXT = [
   '',
 ].join('\n');
 
-const rejection = (p: Promise<unknown>): Promise<unknown> =>
-  p.then(
-    () => undefined,
-    (x: unknown) => x
-  );
-
-/** The text of the one `text.cynefinTitle`, or undefined when none is drawn. */
-const title = (svg: string): string | undefined => {
-  const m = /<text\b[^>]*class="cynefinTitle"[^>]*>([\s\S]*?)<\/text>/.exec(svg);
-  return m?.[1]?.replace(/<[^>]+>/g, '');
-};
-
 describe('cynefin diagrams through the public API (#469)', () => {
   it('renders, where it was UNSUPPORTED_DIAGRAM before the port', async () => {
     const m = createMermaid();
+    const title = await captureTitle(m, 'cynefinTitle');
     const result = await m.render('c1', TEXT);
     expect(result.diagramType).toBe('cynefin');
     expect(result.svg).toContain('aria-roledescription="cynefin"');
     expect(result.svg).toContain('class="mermaid mermaid-cynefin"');
     expect(result.svg.match(/class="cynefinDomain"/g)).toHaveLength(4);
     expect(result.svg.match(/class="cynefinArrowLine"/g)).toHaveLength(1);
-    expect(title(result.svg)).toBe('Response');
+    expect(title()).toBe('Response');
     expect(result.warnings).toEqual([]);
     assertInert(result.svg);
   });
@@ -79,11 +69,14 @@ describe('cynefin diagrams through the public API (#469)', () => {
 
   it('draws a front-matter title where v12 draws the title statement (D218)', async () => {
     const m = createMermaid();
+    const title = await captureTitle(m, 'cynefinTitle');
     const fm = '---\ntitle: From front matter\n---\ncynefin-beta\n  complex\n    "a"\n';
-    expect(title((await m.render('c2', fm)).svg)).toBe('From front matter');
+    await m.render('c2', fm);
+    expect(title()).toBe('From front matter');
     // The title statement wins over the front matter, as in v12.
     const both = '---\ntitle: From front matter\n---\ncynefin-beta\n  title Statement\n';
-    expect(title((await m.render('c2', both)).svg)).toBe('Statement');
+    await m.render('c2', both);
+    expect(title()).toBe('Statement');
   });
 
   it('honours the cynefin config section over its generated defaults', async () => {
@@ -110,12 +103,9 @@ describe('cynefin diagrams through the public API (#469)', () => {
     expect(svg).not.toContain('#123456');
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D320)', async () => {
+  it('supports SVG and text (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('cynefin', 'svg')).toBe(true);
-    expect(m.supportsFormat('cynefin', 'ascii')).toBe(false);
-    const e = await rejection(m.render('c5', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('cynefin');
+    expect(m.supportsFormat('cynefin', 'ascii')).toBe(true);
   });
 });

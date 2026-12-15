@@ -10,9 +10,10 @@ import {
   type Measurer,
   type StyleBits,
   type VerticalMetrics,
-} from '@mermaid-js/core/text';
+} from '@mermaid-js/core/text/runtime';
 
-import { SVG_NS } from '@mermaid-js/core/svg';
+// Importing the full SVG entry here would eagerly load the diagram style parser.
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 interface Context2D {
   font: string;

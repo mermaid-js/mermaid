@@ -14,7 +14,14 @@
  * Binds JSON and YAML diagrams, and only where the adapter can draw again.
  */
 import type { MountContext } from '@mermaid-js/core';
-import { COLON, isBlank, LBRACE, lineEnd, newlineAt, scanWhile } from '@mermaid-js/core/parser-kit';
+import {
+  COLON,
+  isBlank,
+  LBRACE,
+  lineEnd,
+  newlineAt,
+  scanWhile,
+} from '@mermaid-js/core/parser-kit/runtime';
 import {
   foldPathEnd,
   isJsonWordChar,

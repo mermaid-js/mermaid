@@ -99,6 +99,12 @@ const FENCE_CORPUS: string[] = [
   '---\n---\n---\ngraph TD\n',
   '---\n---\ngraph TD\n  A-->B\n---\n',
   '---\n---\ngraph TD\n',
+  // Blank lines between the opening fence and a document-start marker (D940, #9231).
+  '---\n\n---\nconfig:\n  theme: forest\n---\ngraph TD\n',
+  '---\n  \n---\nconfig:\n  theme: forest\n---\ngraph TD\n',
+  '---\r\n\r\n---\r\nconfig:\r\n  theme: forest\r\n---\r\ngraph TD\r\n',
+  '---\n# a comment\n---\nconfig:\n  theme: forest\n---\ngraph TD\n',
+  '---\n\n---\ngraph TD\n',
 ];
 
 interface Divergence {
@@ -107,11 +113,6 @@ interface Divergence {
 }
 
 const FENCE_DIVERGENCES: Divergence[] = [
-  {
-    input: '---\n\n---\n\nMORE\n---\n',
-    decision:
-      "v12's greedy opening `\\s*` swallows the blank line, so the block closes at the *last* fence (#8200). v13 closes at the first fence line, as a line scanner and a reader expect. Kept.",
-  },
   {
     input: '---\ntitle: no trailing newline after close\n---',
     decision:

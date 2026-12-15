@@ -461,8 +461,12 @@ export abstract class MessageRows {
     readonly implicitReturn?: boolean;
     readonly returnOrdinal?: number;
   }): MessageLayout {
-    const labelBox = measureText(opts.label, this.fonts.main, this.ctx, Infinity, 'edge');
     const sequenceNumber = this.nextSequenceNumber(opts.implicitReturn);
+    const text =
+      this.m.cells && sequenceNumber !== undefined
+        ? `${sequenceNumber}. ${opts.label}`
+        : opts.label;
+    const labelBox = measureText(text, this.fonts.main, this.ctx, Infinity, 'edge');
 
     const selfReturn = !this.m.cells && opts.kind === 'return' && opts.from === opts.to;
     if (opts.from === opts.to && !selfReturn && !opts.virtualStarter) {
