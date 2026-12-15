@@ -6,16 +6,17 @@ const EPS = 1e-3;
 
 /** Whether the route goes from `a` to `b` and turns straight back along the same line to `c`. */
 function isSpike(a: Point, b: Point, c: Point): boolean {
-  const first = { x: b.x - a.x, y: b.y - a.y };
-  const second = { x: c.x - b.x, y: c.y - b.y };
-  const shorter = Math.min(Math.hypot(first.x, first.y), Math.hypot(second.x, second.y));
+  const dx1 = b.x - a.x;
+  const dy1 = b.y - a.y;
+  const dx2 = c.x - b.x;
+  const dy2 = c.y - b.y;
+  if (dx1 * dx2 + dy1 * dy2 >= 0) {
+    return false;
+  }
+  const shorter = Math.min(Math.hypot(dx1, dy1), Math.hypot(dx2, dy2));
   // The cross product over the shorter leg is how far the end of the longer one lies off its line,
   // the same whichever way the route is read.
-  return (
-    shorter > 0 &&
-    Math.abs(first.x * second.y - first.y * second.x) / shorter < EPS &&
-    first.x * second.x + first.y * second.y < 0
-  );
+  return shorter > 0 && Math.abs(dx1 * dy2 - dy1 * dx2) < EPS * shorter;
 }
 
 /** Cuts spikes from an already-deduped route, simplifying collinear leftovers only when a cut ran. */
