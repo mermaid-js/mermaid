@@ -50,6 +50,16 @@ export function own(
   if (canvas.ownership && owners) canvas.ownership.owner = owners(role, lane);
 }
 
+// Resolve the SVG title's textColor at the final title declaration.
+function titleInk(ctx: TextRenderContext, colours: TextColours): CheckedStyle | undefined {
+  let titleAst: string | undefined;
+  for (const node of ctx.ast?.children ?? [])
+    if (node.type === 'Title') titleAst = 'text' in node && node.text ? node.id : undefined;
+  const ink = colours.theme('textColor', titleAst);
+  const fill = ink && checkColor(ink);
+  return fill ? { shape: {}, text: { fill } } : undefined;
+}
+
 /** Resolve each painted role at its originating statement for both drawing and diagnostics. */
 export function gitColours(
   ctx: TextRenderContext,
@@ -74,12 +84,7 @@ export function gitColours(
     record('label', lane, ast);
     if (targets.has(id)) record('connector', lane, ast);
   }
-  // The GitGraph SVG title uses textColor. Keep its warnings grouped with the diagram colours.
-  let titleAst: string | undefined;
-  for (const node of ctx.ast?.children ?? [])
-    if (node.type === 'Title') titleAst = 'text' in node && node.text ? node.id : undefined;
-  const ink = model.title && colours.theme('textColor', titleAst);
+  const title = model.title && titleInk(ctx, colours);
   colours.finish();
-  const fill = ink && checkColor(ink);
-  return fill ? { owners, title: { shape: {}, text: { fill } } } : { owners };
+  return title ? { owners, title } : { owners };
 }
