@@ -4,6 +4,7 @@
 import type { LabelBox, LabelBoxSpan, LabelLink, LabelSpan } from '../svg/writer.ts';
 import type { Attrs, SafeValue } from '../svg/types.ts';
 import { entityAt } from './entities.ts';
+import { formattingTagAt, TAG_STYLE } from './formatting-tag.ts';
 import {
   imageContext,
   imgTagAt,
@@ -399,32 +400,6 @@ export function markdownLines(text: string): SourceLine[] {
     out.push({ source: line.slice(m[0].length), bullet: nested ? 1 : 0 });
   }
   return out;
-}
-
-// The tags that are drawn (D566, D710), with the `Style` bit each sets: Bold 1, Italic 2,
-// Sub 8, Sup 16, Underline 32, Strike 64 (as numbers, which keeps core small).
-const TAG_STYLE: Readonly<Record<string, StyleBits>> = {
-  b: 1,
-  strong: 1,
-  i: 2,
-  em: 2,
-  sub: 8,
-  sup: 16,
-  u: 32,
-  ins: 32,
-  s: 64,
-  strike: 64,
-  del: 64,
-};
-
-const RE_TAG = new RegExp(
-  `<(\\/?)(br|${Object.keys(TAG_STYLE).join('|')})(?:\\s[^<>]*)?\\/?>`,
-  'iy'
-);
-
-export function formattingTagAt(source: string, at: number): RegExpExecArray | null {
-  RE_TAG.lastIndex = at;
-  return RE_TAG.exec(source);
 }
 
 type Tags = Record<StyleBits, number>;

@@ -1,4 +1,4 @@
-import { formattingTagAt } from './label.ts';
+import { formattingTagAt } from './formatting-tag.ts';
 import type { InlineSpans } from './inline.ts';
 import {
   RE_ESCAPABLE,
