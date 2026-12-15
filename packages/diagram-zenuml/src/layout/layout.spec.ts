@@ -187,6 +187,63 @@ describe('layoutZenuml', () => {
     expect(createMsg.y).toBeLessThanOrEqual(worker.topY + worker.height);
   });
 
+  it.each([
+    ['{ C.init() }', 16],
+    ['{}', 12],
+    ['', 12],
+  ] as const)(
+    'reserves assignment return space after a creation with body %s',
+    async (body, height) => {
+      const source = (assignment: string): string => `zenuml
+      A.run() {
+        ${assignment}new B() ${body}
+        D.after()
+      }`;
+      const { layout: assigned } = await runLayout(source('B b = '));
+      const { layout: bare } = await runLayout(source(''));
+      const followingY = (layout: ZenumlLayout): number =>
+        layout.messages.find((message) => message.label === 'after()')!.y;
+      expect(followingY(assigned) - followingY(bare)).toBe(height);
+      expect(assigned.bounds.height - bare.bounds.height).toBe(height);
+      const synthetic = assigned.messages.find((message) => message.implicitReturn)!;
+      const created = assigned.activations.find((activation) => activation.participant === 'b:B')!;
+      expect(synthetic.y).toBe(created.rect.y + created.rect.height - 2);
+    }
+  );
+
+  it('lays out an empty constructor body like a creation without a body', async () => {
+    const source = (body: string): string => `zenuml
+      A.run() {
+        B b = new B() ${body}
+        D.after()
+      }`;
+    const { layout: empty } = await runLayout(source('{}'));
+    const { layout: plain } = await runLayout(source(''));
+    expect(empty.bounds.height).toBe(plain.bounds.height);
+    expect(empty.messages.map(({ y }) => y)).toEqual(plain.messages.map(({ y }) => y));
+  });
+
+  it('collapses a self return only when it closes an occurrence', async () => {
+    const source = (tail: string): string => `zenuml
+      A.run() {
+        self() {
+          return X
+          ${tail}
+        }
+        B.after()
+      }`;
+    const { layout: last } = await runLayout(source(''));
+    const { layout: followed } = await runLayout(source('A->C: next'));
+    const replyY = (layout: ZenumlLayout): number =>
+      layout.messages.find((message) => message.kind === 'return')!.y;
+    const followingY = (layout: ZenumlLayout): number =>
+      layout.messages.find((message) => message.label === 'after()')!.y;
+    expect(replyY(last) - replyY(followed)).toBe(1);
+    // The additional async message takes a 16px row and margin; the earlier
+    // return's visible row also grows from 4px to 20px.
+    expect(followingY(followed) - followingY(last)).toBe(48);
+  });
+
   it('lays out groups, comments, dividers, refs, and all fragment kinds cleanly', async () => {
     const { layout, violations } = await runLayout(FULL_DEMO);
     expect(violations).toEqual([]);

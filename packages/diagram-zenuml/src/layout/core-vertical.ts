@@ -47,6 +47,10 @@ export interface CoreVerticalLayout {
 
 type Placement = Omit<CoreVerticalLayout, 'totalHeight'>;
 
+export function isCollapsedCoreReturn(row: CoreRow | undefined): boolean {
+  return row?.kind === 'return' && row.height - row.commentHeight === (row.isSelf ? 4 : 0);
+}
+
 export function coreMessageHeight(kind: 'sync' | 'async', isSelf: boolean): number {
   if (!isSelf) return 16;
   return CORE_SELF_CALL[kind].height;
@@ -94,7 +98,10 @@ function measureRow(
     'from' in stmt &&
     stmt.from === stmt.to &&
     !(stmt.kind === 'sync' && stmt.targetsVirtualStarter);
-  const hasBlock = 'statements' in stmt && (stmt.hasBlock === true || stmt.statements.length > 0);
+  // An empty brace pair does not create a constructor block in Core.
+  const hasBlock =
+    'statements' in stmt &&
+    (stmt.statements.length > 0 || (stmt.kind !== 'create' && stmt.hasBlock === true));
   const commentHeight = layout.measureComment(stmt);
   const height = measureStatement(
     stmt,
@@ -148,9 +155,10 @@ function measureCall(
       start +
       2
     : 22;
-  return (
-    commentHeight + height + body + (stmt.assignee && (stmt.kind === 'create' || !isSelf) ? 12 : 0)
-  );
+  const assignment = stmt.assignee && (stmt.kind === 'create' || !isSelf);
+  // A constructor body includes the full return row after the occurrence.
+  const returnHeight = stmt.kind === 'create' && hasBlock ? 16 : 12;
+  return commentHeight + height + body + (assignment ? returnHeight : 0);
 }
 
 function measureFragment(
@@ -212,7 +220,8 @@ function measureStatement(
     case 'async':
       return commentHeight + coreMessageHeight('async', isSelf);
     case 'return':
-      if (isSelf) return commentHeight + 20;
+      // The last return inside an occurrence has a collapsing margin.
+      if (isSelf) return commentHeight + (isLast && block.insideOccurrence ? 4 : 20);
       return commentHeight + (isLast && block.insideOccurrence ? 0 : 16);
     case 'divider':
       return 40;

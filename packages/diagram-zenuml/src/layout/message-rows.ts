@@ -14,6 +14,7 @@ import type {
 import { measureCoreFrames } from './core-frame.ts';
 import {
   coreMessageHeight,
+  isCollapsedCoreReturn,
   layoutCoreVertical,
   type CoreRow,
   type CoreVerticalLayout,
@@ -395,7 +396,9 @@ export abstract class MessageRows {
   ): MessageLayout {
     const sequenceBadge = this.measureSequenceBadge(coords, opts.kind, opts.returnOrdinal);
     const coreReturnBottomPad =
-      opts.kind === 'return' && !opts.implicitReturn && this.row?.height === 0 ? 45.5 : undefined;
+      opts.kind === 'return' && !opts.implicitReturn && isCollapsedCoreReturn(this.row)
+        ? 45.5
+        : undefined;
     const msg: MessageLayout = {
       kind: opts.kind,
       ast: opts.ast,
@@ -500,7 +503,10 @@ export abstract class MessageRows {
     const keywordReturn = row && kind === 'return' && !implicitReturn;
     if (standardCall)
       return this.rowTop(row) + row.commentHeight + coreMessageHeight(kind, false) - 0.5;
-    if (keywordReturn) return this.rowTop(row) + (row.height === 0 ? 16.5 : 15.5);
+    if (keywordReturn) {
+      const commentOffset = row.isSelf ? 0 : row.commentHeight;
+      return this.rowTop(row) + commentOffset + (isCollapsedCoreReturn(row) ? 16.5 : 15.5);
+    }
     return snap(this.y + labelHeight + this.m.messageLabelGap, this.m.cells);
   }
 
