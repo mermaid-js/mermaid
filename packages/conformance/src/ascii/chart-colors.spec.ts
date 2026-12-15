@@ -91,3 +91,43 @@ it.each([
     ).toBe(true);
   }
 );
+
+it.each([
+  [
+    '../treemap/fixtures/twins.mmd',
+    'classic',
+    'cScale0',
+    'currentColor',
+    ['node:Partner', 'node:Partner/東京', 'node:Partner/東京@2'],
+  ],
+  [
+    '../quadrant/fixtures/coincident.mmd',
+    'dark',
+    'primaryColor',
+    'oklch(0.7 0.2 150)',
+    ['q:1', 'q:2', 'q:3', 'q:4'],
+  ],
+  [
+    '../pie/fixtures/tea.mmd',
+    'default',
+    'background',
+    'var(--mermaid-primaryColor)',
+    ['slice:Tea', 'slice:Coffee'],
+  ],
+] as const)(
+  'reports a CSS-only input to a derived colour in %s',
+  async (path, theme, name, value, astIds) => {
+    const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+    const { styledRows, warnings } = await createMermaid().render('css', source, {
+      format: 'ascii',
+      styled: true,
+      config: { theme, themeVariables: { [name]: value } },
+    });
+    expect(warnings).toContainEqual(
+      expect.objectContaining({ code: 'ASCII_DROPPED', feature: 'style', astIds })
+    );
+    expect(styledRows.flat().every((run) => !run.style?.background && !run.style?.foreground)).toBe(
+      true
+    );
+  }
+);

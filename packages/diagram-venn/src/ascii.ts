@@ -8,7 +8,7 @@ import { ChartEmphasis, ChartGrid } from '@mermaid-js/shared/ascii/chart';
 import { vennStyles } from './layout/styles.ts';
 import type { VennLayout } from './layout/types.ts';
 import { idsKey, setIdOf, type VennModel } from './model.ts';
-import { laidOutSize } from './sizes.ts';
+import { formatSize, laidOutSize } from './sizes.ts';
 
 type Styles = ReturnType<typeof vennStyles>;
 interface Text {
@@ -44,7 +44,7 @@ function measured(
 function tableRows(
   model: VennModel,
   layout: VennLayout,
-  styles: Styles,
+  styles: Styles | undefined,
   ctx: TextRenderContext,
   emphasis: ChartEmphasis,
   colours: TextColours
@@ -54,13 +54,15 @@ function tableRows(
   const regions = new Map<string, Row>();
   for (const s of model.subsets) {
     const key = idsKey(s.sets);
-    const style = styles.get(key);
+    const style = styles?.get(key);
     const row: Row = {
       members: s.sets,
       label: measured(s.label ?? s.sets.join(' + '), s.markdown, layout.fonts.label, ctx),
       ink: color(style, 'color') ?? ink(s.ast),
       fill: color(style, 'fill'),
-      size: String(laidOutSize(s.size)) + (s.defaultSize ? ' (default)' : ''),
+      size: s.defaultSize
+        ? formatSize(laidOutSize(s.size)) + ' (default)'
+        : String(laidOutSize(s.size)),
       notes: [],
     };
     emphasis.check(s.ast, row.label);
@@ -85,7 +87,7 @@ function tableRows(
     }
     const note: Text = {
       label: measured(n.label ?? n.id, n.markdown, layout.fonts.text, ctx),
-      ink: color(styles.get(idsKey([n.id])), 'color') ?? ink(n.ast),
+      ink: color(styles?.get(idsKey([n.id])), 'color') ?? ink(n.ast),
     };
     emphasis.check(n.ast, note.label);
     r.notes.push(note);
@@ -93,6 +95,7 @@ function tableRows(
   return rows;
 }
 interface Column {
+  fillInk: boolean;
   x: number;
   index: number;
   ink: string | undefined;
@@ -113,7 +116,7 @@ function writeRows(
       const col = columns.get(id);
       if (!col) continue;
       const style: StyledTextRun['style'] = {
-        ...(col.ink && { foreground: col.ink }),
+        ...(col.ink && !(col.fillInk && r.fill) && { foreground: col.ink }),
         ...(r.fill && { background: r.fill }),
       };
       grid.write(col.x, y, mark, 'series', col.index, style);
@@ -156,7 +159,7 @@ export function ascii(model: VennModel, layout: VennLayout, ctx: TextRenderConte
         colours.theme('vennTitleTextColor', titles?.at(-1)?.id)
       )
     : 0;
-  const styles = vennStyles(model);
+  const styles = ctx.styleCells ? vennStyles(model) : undefined;
   const emphasis = new ChartEmphasis(ctx);
   emphasis.title(layout.title?.text);
   const rows = tableRows(model, layout, styles, ctx, emphasis, colours);
@@ -174,14 +177,14 @@ export function ascii(model: VennModel, layout: VennLayout, ctx: TextRenderConte
     const id = setIdOf(entry);
     if (id === undefined || columns.has(id)) continue;
     const index = columns.size;
-    const style = styles.get(idsKey([id]));
+    const style = styles?.get(idsKey([id]));
+    const stroke = color(style, 'stroke');
+    const fill = color(style, 'fill');
     columns.set(id, {
+      fillInk: !stroke && !!fill,
       x,
       index,
-      ink:
-        color(style, 'stroke') ??
-        color(style, 'fill') ??
-        colours.theme('venn' + String(1 + (index % 8)), entry.ast),
+      ink: stroke ?? fill ?? colours.theme('venn' + String(1 + (index % 8)), entry.ast),
     });
     const label = measured(id, !entry.label && entry.markdown, layout.fonts.label, ctx);
     headerEnd = Math.max(headerEnd, grid.label(x, titleY, label, index, color(style, 'color')));

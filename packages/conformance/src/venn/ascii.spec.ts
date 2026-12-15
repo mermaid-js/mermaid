@@ -29,7 +29,9 @@ textFixtureProperties('venn', (_source, result, charset, laid, prepared) => {
     const area = layout.areas.find((a) => a.ast === entry.ast);
     const amount =
       area?.size ?? (Number.isFinite(entry.size * entry.size) ? Math.max(0, entry.size) : 0);
-    expect(lines[row]).toContain(String(amount) + (entry.defaultSize ? ' (default)' : ''));
+    expect(lines[row]).toContain(
+      entry.defaultSize ? Number(amount.toPrecision(4)) + ' (default)' : String(amount)
+    );
     observed.push({ members: entry.sets, row: lines[row]!, label });
     next = row + 1;
   }
@@ -69,6 +71,9 @@ it('marks a triple overlap exactly once, attaching region text and distinguishin
   expect(rows[1]).not.toMatch(/default/);
   expect(rows[2]).toContain('10 (default)');
   expect(r.warnings.map((w) => w.code)).toContain('ASCII_TOO_WIDE');
+  expect(r.styledRows[1]?.find((run) => run.series === 0 && run.text === 'x')?.style).toEqual({
+    background: '#cc5700',
+  });
   const first = r.styledRows[4]?.find((run) => run.series === 0 && run.text === 'x');
   expect(first?.style?.foreground).toBe('#cc5700');
 });
@@ -96,4 +101,18 @@ it('reports just the union stroke and retains its fill and the singleton stroke'
   );
   expect(styledRows.flat().some((r) => r.style?.background === '#abcdef')).toBe(true);
   expect(styledRows.flat().some((r) => r.style?.foreground === '#176abc')).toBe(true);
+});
+
+it('reports author palette and style sources together in plain text', async () => {
+  const { warnings } = await createMermaid().render('v', fixture('./fixtures/three.mmd'), {
+    format: 'ascii',
+    config: { themeVariables: { venn1: '#abcdef' } },
+  });
+  expect(warnings).toContainEqual(
+    expect.objectContaining({
+      code: 'ASCII_DROPPED',
+      feature: 'style',
+      astIds: ['style:1', 'set:A'],
+    })
+  );
 });

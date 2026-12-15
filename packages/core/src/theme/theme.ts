@@ -181,15 +181,23 @@ interface Resolved {
    * them, so a hue survives lightness 0 or 100 as it does in v12 (D258).
    */
   readonly hsl?: Hsl;
-  /** Set when a scalar or palette override contributed to this result. */
-  readonly authored?: boolean | undefined;
+  /** True for a computed author colour, or the original CSS colour when it needs a browser. */
+  readonly authored?: boolean | string | undefined;
   /** Variables `css` references. */
   readonly deps: readonly string[];
   /** Live luminance partition when `contrast()` made the colour, for outer `contrast()` (#1360). */
   readonly contrast?: ContrastPlan;
 }
 
-const authoredBy = (a: Resolved, b: Resolved): boolean | undefined => a.authored ?? b.authored;
+function authoredBy(a: Resolved, b: Resolved): Resolved['authored'] {
+  return typeof b.authored === 'string' ? b.authored : a.authored || b.authored;
+}
+
+// A contrast choice depends on both candidates, even when one has no computable channels.
+function contrastSource(on: Resolved, a: Resolved, b: Resolved, pick: Resolved) {
+  const candidates = authoredBy(a, b);
+  return typeof candidates === 'string' ? candidates : authoredBy(pick, on);
+}
 
 const RE_SIZE = /^(\d{1,6}(?:\.\d{1,6})?)(?:px)?$/;
 const RE_PERCENT = /^(\d{1,3}(?:\.\d{1,6})?)%$/;
@@ -304,7 +312,7 @@ class Resolver {
         ? (this.palettes.spec[p]?.[i] ?? (p === 'seriesColorArray' ? BASE_SERIES[i] : undefined))
         : undefined;
     let r: Resolved | undefined;
-    if (user !== undefined) r = { ...this.literal('', user), authored: true };
+    if (user !== undefined) r = this.authorLiteral('', user);
     else if (entry !== undefined) r = this.evaluate(rule(entry));
     this.slots.set(key, r);
     return r;
@@ -397,6 +405,14 @@ class Resolver {
     return { css: text, lit: text, rgba: parseColor(text), deps: [] };
   }
 
+  private authorLiteral(name: string, value: string): Resolved {
+    const r = this.literal(name, value);
+    return {
+      ...r,
+      authored: !r.rgba && (this.defs[name]?.kind ?? 'color') === 'color' ? value : true,
+    };
+  }
+
   private compute(name: string): Resolved {
     if (this.defs[name]?.kind === 'palette') {
       // A palette has no CSS variable: its value is its colours, comma-separated (D545).
@@ -406,7 +422,7 @@ class Resolver {
     }
     const user = this.overrides.get(name);
     if (user !== undefined) {
-      const r = { ...this.literal(name, user), authored: true };
+      const r = this.authorLiteral(name, user);
       // A colour JS cannot compute (oklch, var()) keeps the theme's value for derivation.
       if (r.rgba !== undefined || this.defs[name]?.kind !== 'color') return r;
       return { ...r, rgba: this.fromSpec(name)?.rgba };
@@ -561,7 +577,7 @@ class Resolver {
         const bg = this.opaque(on.rgba);
         const a = this.evaluate(y as Expr);
         const b = this.evaluate(z as Expr);
-        if (!bg || !a.rgba || !b.rgba) return a;
+        if (!bg || !a.rgba || !b.rgba) return { ...a, authored: contrastSource(on, a, b, a) };
         const oa = this.opaque(a.rgba, bg) as Rgba;
         const ob = this.opaque(b.rgba, bg) as Rgba;
         const ra = contrastRatio(oa, bg);
@@ -578,7 +594,7 @@ class Resolver {
           css,
           lit: pick.lit,
           rgba: pick.rgba,
-          authored: authoredBy(pick, on),
+          authored: contrastSource(on, a, b, pick),
           deps: on.deps,
           contrast: plan,
         };
@@ -927,6 +943,7 @@ export function createTheme(spec: ThemeSpec, options: ThemeOptions = {}): Resolv
     value: (name) => main.get(name).lit,
     authorColor(name) {
       const resolved = main.get(name);
+      if (typeof resolved.authored === 'string') return resolved.authored;
       return resolved.authored ? resolved.lit : undefined;
     },
     rgba: (name) => main.get(name).rgba,

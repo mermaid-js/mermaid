@@ -87,7 +87,24 @@ it('reports a standalone stroke color and retains the other point’s fill', asy
     { format: 'ascii', styled: true }
   );
   expect(warnings).toContainEqual(
-    expect.objectContaining({ code: 'ASCII_DROPPED', feature: 'style', astIds: ['pt:Outlined'] })
+    expect.objectContaining({
+      code: 'ASCII_DROPPED',
+      feature: 'style',
+      astIds: ['c:unused', 'pt:Outlined'],
+    })
   );
   expect(styledRows.flat().some((r) => r.style?.foreground === '#fedcba')).toBe(true);
+});
+
+it('preserves the quadrant fill under markers and the point color on legend keys', async () => {
+  const { styledRows } = await createMermaid().render('q', fixture('./fixtures/coincident.mmd'), {
+    format: 'ascii',
+    styled: true,
+    config: { themeVariables: { quadrant1Fill: '#112233', quadrantPointFill: '#fedcba' } },
+  });
+  const marked = styledRows.flat().filter((r) => r.role === 'series' && r.text === '1');
+  expect(marked.map((r) => r.style)).toEqual([
+    { foreground: '#fedcba', background: '#112233' },
+    { foreground: '#fedcba' },
+  ]);
 });

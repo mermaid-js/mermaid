@@ -186,9 +186,10 @@ export function ascii(model: TreemapModel, layout: TreemapLayout, ctx: TextRende
   const y = title ? title.split('\n').length : 0;
   const rect = { x: 0, y, width: Math.max(4, Math.min(maxWidth, 54)), height: 16 };
   drawGroup(d, model.roots, rect, 0);
+  const firstKeyRow = canvas.rows > y ? y + rect.height : y;
   d.keys.forEach(({ prefix, label }, i) => {
     if (canvas.ownership) canvas.ownership.owner = { role: 'label' };
-    const row = y + rect.height + i;
+    const row = firstKeyRow + i;
     writeLabel(canvas, drawText(canvas, 0, row, prefix), row, label);
   });
   dropped.finish();

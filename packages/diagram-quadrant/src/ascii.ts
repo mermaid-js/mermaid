@@ -102,13 +102,20 @@ function drawKey(
   }
 }
 
+function pointBackground(f: Frame, cell: Cell, backgrounds: readonly (string | undefined)[]) {
+  const centre = f.halfWidth + 1;
+  if (cell.x === centre || cell.y === f.mid) return undefined;
+  if (cell.y < f.mid) return backgrounds[cell.x > centre ? 0 : 1];
+  return backgrounds[cell.x < centre ? 2 : 3];
+}
+
 function pointGroups(
   grid: ChartGrid,
   model: QuadrantModel,
   layout: QuadrantLayout,
   f: Frame,
   firstRow: number,
-  { ctx, colours }: PaintContext
+  { ctx, colours, backgrounds }: PaintContext & { backgrounds: readonly (string | undefined)[] }
 ): void {
   let y = firstRow;
   let key = 0;
@@ -116,15 +123,13 @@ function pointGroups(
     const marker = String(++key);
     const first = group.occupants[0]!;
     const ink = pointColor(first, colours);
-    grid.write(
-      group.x,
-      group.y,
-      marker,
-      'series',
-      first.index,
-      ink ? { foreground: ink } : undefined
-    );
-    grid.write(0, y, marker, 'series', first.index);
+    const foreground = ink ? { foreground: ink } : undefined;
+    const background = pointBackground(f, group, backgrounds);
+    grid.write(group.x, group.y, marker, 'series', first.index, {
+      ...foreground,
+      ...(background && { background }),
+    });
+    grid.write(0, y, marker, 'series', first.index, foreground);
     drawKey(grid, group, { start: marker.length + 2, y }, model, ctx, colours);
     y++;
   }
@@ -145,6 +150,8 @@ export function ascii(
     emphasis.check(id, value.measured);
     return value;
   };
+  const usedClasses = new Set(model.points.map((point) => point.className));
+  for (const [name, cls] of model.classes) if (!usedClasses.has(name)) colours.lose(cls.ast);
   const names = layout.quadrants.map((q) => {
     const value = read(q.text, q.ast);
     return value.text ? value : { text: 'Q' + q.quadrant };
@@ -166,7 +173,7 @@ export function ascii(
   const f: Frame = { top: y, mid: y + 6, bottom: y + 12, halfWidth, digits };
   const notes: { prefix: string; value: ChartLabel }[] = [];
   drawFrame(grid, f, glyphSetOf(ctx.config));
-  drawNames(grid, layout, names, f, notes, { ctx, colours });
+  const backgrounds = drawNames(grid, layout, names, f, notes, { ctx, colours });
   y = f.bottom + 1;
   const lower = endpoints.get('y-start');
   if (lower?.text) grid.write(0, y++, lower, 'axis');
@@ -185,7 +192,7 @@ export function ascii(
     grid.write(0, y, note.prefix, 'label');
     grid.write(note.prefix.length, y++, note.value, 'label');
   }
-  pointGroups(grid, model, layout, f, y + 1, { ctx, colours });
+  pointGroups(grid, model, layout, f, y + 1, { ctx, colours, backgrounds });
   colours.finish();
   emphasis.finish();
   return grid.toString();
@@ -198,7 +205,8 @@ function drawNames(
   f: Frame,
   notes: { prefix: string; value: ChartLabel }[],
   { ctx, colours }: PaintContext
-): void {
+): (string | undefined)[] {
+  const backgrounds: (string | undefined)[] = [];
   for (const q of layout.quadrants) {
     const right = q.quadrant === 1 || q.quadrant === 4;
     const lower = q.quadrant >= 3;
@@ -210,6 +218,7 @@ function drawNames(
       name = { text: `Q${q.quadrant}` };
     }
     const background = colours.theme(`quadrant${q.quadrant}Fill`, q.ast);
+    backgrounds[q.quadrant - 1] = background;
     const foreground = colours.theme(`quadrant${q.quadrant}TextFill`, q.ast);
     fillQuadrant(ctx, x, top, f.halfWidth, background);
     grid.write(x, top, name, 'label', undefined, {
@@ -217,6 +226,7 @@ function drawNames(
       ...(background && { background }),
     });
   }
+  return backgrounds;
 }
 
 function fillQuadrant(

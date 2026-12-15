@@ -144,9 +144,9 @@ export class TextColours {
   }
 
   variable(name: string | undefined, paint?: unknown): string | undefined {
-    const value = this.resolved(name);
+    const value = this.literal(this.resolved(name));
     if (value === undefined) return undefined;
-    return this.literal(typeof paint === 'string' && parseColor(paint) ? paint : value);
+    return typeof paint === 'string' && parseColor(paint) ? paint : value;
   }
 
   finish(): void {

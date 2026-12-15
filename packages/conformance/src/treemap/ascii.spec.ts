@@ -139,3 +139,10 @@ it('budgets expanded legend paths alongside their displayed cells', async () => 
     limit: 'maxLayoutWork',
   });
 });
+
+it('starts the tile key immediately when every tile has zero area', async () => {
+  const { text } = await createMermaid().render('empty', fixture('./fixtures/all-zero.mmd'), {
+    format: 'ascii',
+  });
+  expect(text).toBe('1  A\n2  B');
+});

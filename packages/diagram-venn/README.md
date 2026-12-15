@@ -31,7 +31,7 @@ Region      Desirable  Feasible  Viable  Size
 Desirable   ●                            10 (default)
 Feasible               ●                 10 (default)
 Viable                           ●       10 (default)
-Innovation  ●          ●         ●       1.1111111111111112 (default)
+Innovation  ●          ●         ●       1.111 (default)
 ```
 
 With `ascii: { charset: 'ascii' }` the drawing uses ASCII marks.
@@ -42,5 +42,5 @@ Region      Desirable  Feasible  Viable  Size
 Desirable   x                            10 (default)
 Feasible               x                 10 (default)
 Viable                           x       10 (default)
-Innovation  x          x         x       1.1111111111111112 (default)
+Innovation  x          x         x       1.111 (default)
 ```

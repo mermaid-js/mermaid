@@ -3,4 +3,4 @@ Region      Desirable  Feasible  Viable  Size
 Desirable   ●                            10 (default)
 Feasible               ●                 10 (default)
 Viable                           ●       10 (default)
-Innovation  ●          ●         ●       1.1111111111111112 (default)
+Innovation  ●          ●         ●       1.111 (default)
