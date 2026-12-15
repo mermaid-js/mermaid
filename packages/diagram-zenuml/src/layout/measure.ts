@@ -67,7 +67,7 @@ export function measureText(
   });
 }
 
-type CommentRun = Run & {
+export type CommentRun = Run & {
   readonly dx?: number;
   readonly httpMethod?: string;
   readonly isolated?: true;

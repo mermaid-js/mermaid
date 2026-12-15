@@ -24,7 +24,8 @@ import {
   drawFragmentGuard,
   drawFragmentHeader,
 } from './fragment-header.ts';
-import type { CommentLayout, MessageLayout } from '../layout/types.ts';
+import type { CommentRun } from '../layout/measure.ts';
+import type { MessageLayout } from '../layout/types.ts';
 import { paints, type ZenumlPaints } from './paint.ts';
 import { drawParticipantSymbol } from './symbols.ts';
 import { groupInk, inkPaint, type GroupInk } from './group-ink.ts';
@@ -178,11 +179,7 @@ const HTTP_METHOD_PAINT = new Map([
   ['delete', checkColor('#7e1e23')],
 ]);
 
-function drawCommentSpan(
-  w: SvgWriter,
-  span: CommentLayout['labelBox']['lines'][number][number],
-  dark: boolean
-): void {
+function drawCommentSpan(w: SvgWriter, span: CommentRun, dark: boolean): void {
   const fill = !dark && span.httpMethod ? HTTP_METHOD_PAINT.get(span.httpMethod) : undefined;
   if (
     span.bold ||
