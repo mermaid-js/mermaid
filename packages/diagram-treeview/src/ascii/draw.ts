@@ -139,6 +139,18 @@ function markName(
   markRuns(mark, at.x + cellWidth(writtenName.slice(0, left)), at.y, runs, Infinity, { base });
 }
 
+// A zero-cell span is reserved for an explicit break in a label.
+function markConnectors(
+  mark: StyleCells,
+  x: number,
+  y: number,
+  prefix: string,
+  above: string
+): void {
+  if (prefix) mark(x, y, prefix.length, { role: 'connector' });
+  if (above) mark(x, y - 1, above.length, { role: 'connector' });
+}
+
 /**
  * `model` as text in `charset`: `\n` line ends, no trailing blanks. Each line is built as a
  * string, not on a `Canvas`: a deep branch makes a few lines long, and a grid as wide as the
@@ -171,6 +183,7 @@ export function drawTreeView(
   for (const w of widths) column = Math.max(column, w);
   column += DESCRIPTION_GAP;
   const roomy = padding === 'roomy';
+  const rowSpacing = roomy ? 2 : 1;
   return rows
     .map((r, i) => {
       const above = roomy && i > 0 ? `${trimSpaces(gutter() + r.above)}\n` : '';
@@ -180,11 +193,10 @@ export function drawTreeView(
           ? ''
           : ' '.repeat(column - widths[i]!) + plain(decodeEntities(description));
       if (mark) {
-        const y = roomy ? i * 2 : i;
+        const y = i * rowSpacing;
         const left = gutter(r.node).length;
-        if (left && highlighted(r.node)) mark(0, y, left, { role: 'series', series: 0 });
-        if (r.prefix.length) mark(left, y, r.prefix.length, { role: 'connector' });
-        if (above && r.above.length) mark(left, y - 1, r.above.length, { role: 'connector' });
+        if (highlighted(r.node)) mark(0, y, left, { role: 'series', series: 0 });
+        markConnectors(mark, left, y, r.prefix, roomy ? r.above : '');
         markName(mark, r.text.slice(r.prefix.length), layout?.rows[i + 1]?.label, {
           x: left + r.prefix.length,
           y,

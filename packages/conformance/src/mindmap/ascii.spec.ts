@@ -71,11 +71,11 @@ it('fits a deep branch by shortening connectors, then warns for a narrower limit
   const source = fixture('baseline/sections/deep-edges');
   const draw = (maxWidth: number) =>
     api.render('m', source, { format: 'ascii', ascii: { maxWidth } });
-  const fit = await draw(14);
-  expect(fit.text.split('\n').at(-1)).toBe('          └ L6');
-  expect(fit.warnings.map((w) => w.code)).not.toContain('ASCII_TOO_WIDE');
+  const compact = await draw(14);
+  expect(compact.text.split('\n').at(-1)).toBe('          └ L6');
+  expect(compact.warnings.map((w) => w.code)).not.toContain('ASCII_TOO_WIDE');
   const narrow = await draw(13);
-  expect(narrow.text).toBe(fit.text);
+  expect(narrow.text).toBe(compact.text);
   expect(narrow.warnings.map((w) => w.code)).toContain('ASCII_TOO_WIDE');
   expect(
     (await api.render('m', fixture('nightly-check/only-a-root'), { format: 'ascii' })).text
