@@ -129,7 +129,7 @@ radar-beta
 
 ## Configuration
 
-Please refer to the [configuration](/config/schema-docs/config-defs-radar-diagram-config.html) guide for details.
+Please refer to the [configuration](/config/schema-docs/config.html) guide for details.
 
 | Parameter       | Description                              | Default Value |
 | --------------- | ---------------------------------------- | ------------- |

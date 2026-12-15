@@ -6,7 +6,7 @@
  * conflicts compare it) and the model shows it with {@link shown}.
  */
 import { idEscaper } from '@mermaid-js/shared/parser/support';
-import { entityAt } from '@mermaid-js/core/text';
+import { entityAt } from '@mermaid-js/core/parser-kit';
 
 const OPEN = 'ﬂ°';
 /** `°`: a second one marks a numeric code (`ﬂ°°123¶ß`). */

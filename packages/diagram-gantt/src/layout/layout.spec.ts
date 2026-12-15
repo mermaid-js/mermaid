@@ -190,6 +190,36 @@ describe('gantt layout follows ganttRenderer.js', () => {
     expect([v.label.x, v.label.y, v.label.anchor]).toEqual([75 + 263, 35 + 48 + 60, 'middle']);
   });
 
+  it('sizes vert markers and their labels to the compacted row count in compact mode (#9284)', () => {
+    const f = fixture()
+      .addSection('Milestones')
+      .addTask('Code freeze', 'vert, v1, 2014-01-03, 0d')
+      .addSection('A')
+      .addTask('a1', 'a1, 2014-01-01, 2d')
+      .addTask('a2', 'a2, 2014-01-02, 2d')
+      .addTask('a3', 'a3, 2014-01-03, 2d')
+      .addSection('B')
+      .addTask('b1', 'b1, 2014-01-01, 1d')
+      .addTask('b2', 'b2, 2014-01-04, 1d');
+
+    const { layout: compact } = lay(f, { displayMode: 'compact' });
+    // Section A packs 3 tasks into 2 overlapping lanes; section B packs 2 tasks into 1 lane;
+    // the vert-only section takes 0 rows -> 3 rows total (5 plain tasks).
+    expect(compact.rows).toBe(3);
+    expect(compact.height).toBe(100 + 3 * 24);
+    const vCompact = compact.bars.find((b) => b.kind === 'vert')!;
+    expect([vCompact.y, vCompact.height]).toEqual([35, 3 * 24 + 40]);
+    expect(vCompact.label.y).toBe(35 + 3 * 24 + 60);
+    expect(compact.bounds.height).toBe(compact.height);
+
+    // Non-compact keeps one row per plain task (5 rows).
+    const { layout: full } = lay(f);
+    expect(full.rows).toBe(5);
+    const vFull = full.bars.find((b) => b.kind === 'vert')!;
+    expect([vFull.y, vFull.height]).toEqual([35, 5 * 24 + 40]);
+    expect(vFull.label.y).toBe(35 + 5 * 24 + 60);
+  });
+
   it('ends a bar where excluded days begin, pushing the end out', () => {
     // 2019-02-01 is a Friday: 1d plus the weekend ends on Monday, the bar on Saturday.
     const { layout } = lay(

@@ -23,15 +23,15 @@ Every diagram label follows these rules, with two intentional exceptions:
 
 ## Plain Labels vs Markdown Strings
 
-By default, labels are read in **plain mode**. To opt a single label into Markdown formatting, wrap it in a **quoted Markdown string**: double quotes surrounding backticks (`` "`…`" ``).
+By default, top-level `markdownAlwaysOn` is `false`: labels are read in **plain mode** unless wrapped in a **quoted Markdown string** (double quotes surrounding backticks, `` "`…`" ``). To preserve Mermaid v12 behavior, six diagram types that read plain labels as Markdown in v12 default their own section's `markdownAlwaysOn` to `true`: **ER (`er`)**, **Requirement (`requirement`)**, **Kanban (`kanban`)**, **Architecture (`architecture`)**, **Mindmap (`mindmap`)**, and **State (`state`)**. All other diagram types (including **Class (`class`)**, where a leading `- ` is UML private visibility) keep plain mode by default.
 
-| Form | Mode | Example | Drawn output |
+| Form | Mode (when `markdownAlwaysOn: false`) | Example | Drawn output |
 | --- | --- | --- | --- |
 | Plain label | `plain` | `A[**Hello**]` | `**Hello**` (literal text; emits `MARKDOWN_NOT_READ`) |
 | Bare backticks | `plain` | `` A[`Hello`] `` | `` `Hello` `` (literal backticks when Markdown mode is off) |
 | Quoted Markdown string | `markdown` | `` A["`**Hello**`"] `` | **Hello** |
 
-When Markdown mode is off (the default), bare backticks without enclosing double quotes are drawn literally; when `markdownAlwaysOn: true` is enabled, bare backticks inside a label produce inline code spans.
+When Markdown mode is off, bare backticks without enclosing double quotes are drawn literally; when `markdownAlwaysOn: true` is active (either by diagram default or explicitly configured), bare backticks inside a label produce inline code spans.
 
 ```mermaid-example
 flowchart LR
@@ -45,7 +45,9 @@ flowchart LR
 
 ### `markdownAlwaysOn`
 
-If you want every label in a diagram to be read as Markdown without wrapping each label in `` "`…`" ``, enable `markdownAlwaysOn`. You can set it globally or per diagram type (such as `flowchart.markdownAlwaysOn` or `sequence.markdownAlwaysOn`) via `mermaid.initialize()` or YAML frontmatter. Within the same configuration layer, a per-diagram value overrides the top-level setting.
+If you want every label in a diagram to be read as Markdown without wrapping each label in `` "`…`" ``, enable `markdownAlwaysOn`. You can set it globally or per diagram type (such as `flowchart.markdownAlwaysOn`, `sequence.markdownAlwaysOn`, or `er.markdownAlwaysOn`) via `mermaid.initialize()` or YAML frontmatter. Within the same configuration layer, a per-diagram value overrides the top-level setting; across layers, `initialize()` and diagram text override a diagram type's default.
+
+The six diagram types whose schema defaults `markdownAlwaysOn` to `true` (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`) can opt back into plain mode by setting `markdownAlwaysOn: false` globally or in their diagram section (for example `er.markdownAlwaysOn: false`).
 
 ```mermaid-example
 ---
@@ -149,7 +151,7 @@ flowchart LR
 
 ### The `MARKDOWN_NOT_READ` Warning
 
-In the default mode (`markdownAlwaysOn: false`), Markdown syntax written in a plain label is drawn literally. When a plain label contains a Markdown emphasis pair (`**bold**`, `__bold__`, `*italic*`, `_italic_`), a Markdown link (`[text](url)` with a URL, path, or anchor destination), or (when `imageLabels: true`) a Markdown image (`![alt](url)`), Mermaid emits a single `MARKDOWN_NOT_READ` warning per render suggesting either a quoted Markdown string (`` "`…`" ``) or `markdownAlwaysOn: true`.
+In plain mode (`markdownAlwaysOn: false`), Markdown syntax written in a plain label is drawn literally. When a plain label contains a Markdown emphasis pair (`**bold**`, `__bold__`, `*italic*`, `_italic_`), a Markdown link (`[text](url)` with a URL, path, or anchor destination), or (when `imageLabels: true`) a Markdown image (`![alt](url)`), Mermaid emits a single `MARKDOWN_NOT_READ` warning per render suggesting either a quoted Markdown string (`` "`…`" ``) or `markdownAlwaysOn: true`.
 
 Ordinary text does not trigger this warning: `snake_case`, `__init__.py`, `2*3*4`, a lone `*`, `[x]`, `arr[0](x)`, `see [1](2)`, `[TODO](later)`, code spans, list markers, and TeX inside `$$…$$` stay quiet.
 
@@ -353,7 +355,7 @@ flowchart TB
 
 ### Text / ASCII Output (`format: 'ascii'`)
 
-When rendering diagrams to text output (`format: 'ascii'`):
+All 41 built-in diagram IDs support `format: 'ascii'`. Pass `styled: true` to receive `styledRows` alongside the text. Each row contains runs with visible text, a semantic role, and any supported author styling, such as bold or italic label text. Joining the runs in each row and separating the rows with newlines reconstructs `text`.
 
 - **Inline links** draw their visible link text and emit one `ASCII_DROPPED` warning (`feature: 'link'`).
 - **Inline images** (when `imageLabels: true`) fall back to their `alt` text (or the raw tag/Markdown source if `alt` is empty) and emit one `ASCII_DROPPED` warning (`feature: 'image'`).
@@ -362,7 +364,7 @@ When rendering diagrams to text output (`format: 'ascii'`):
 
 | Option | Default | Diagram text / frontmatter? | Purpose |
 | --- | --- | --- | --- |
-| `markdownAlwaysOn` | `false` | Yes (global or `<type>.markdownAlwaysOn`) | Read every label as Markdown without `` "`…`" `` wrappers |
+| `markdownAlwaysOn` | `false` (`true` for `er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`) | Yes (global or `<type>.markdownAlwaysOn`) | Read every label as Markdown without `` "`…`" `` wrappers |
 | `markdownAutoWrap` | `true` | Yes | Automatically wrap long lines in flowchart Markdown labels (other diagrams wrap at their own width) |
 | `imageLabels` | `false` | No (integrator-only) | Enable SVG-native `<img>` and Markdown `![alt](url)` labels |
 | `securityLevel` | `'strict'` | No (integrator-only) | Controls allowed URL schemes (`strict`, `loose`, `stricter`) |

@@ -26,13 +26,8 @@ export { closingLine, endsInBrace, openerBrace } from './embed-block.ts';
 export { MAX_BLOCK_DEPTH, openerRange, tooDeep } from './embed-depth.ts';
 export { LineIndex } from './positions.ts';
 export type { Position, Range } from './positions.ts';
-export {
-  Diagnostics,
-  ExpectedTable,
-  formatExpected,
-  formatList,
-  MAX_EXPECTED,
-} from './diagnostics.ts';
+export { Diagnostics, formatExpected, formatList } from './diagnostics.ts';
+export { ExpectedTable, MAX_EXPECTED } from './expected.ts';
 export type { Diagnostic, DiagnosticExtra, RelatedInfo, Severity } from './diagnostics.ts';
 export { formatDiagnostic } from './format.ts';
 export { inKindSet, kindSet, ProbeCursor, TokenCursor, TRIVIA } from './cursor.ts';
@@ -79,3 +74,4 @@ export type {
   NameSyntax,
 } from './language.ts';
 export { Stop, STOP } from './stop.ts';
+export { decodeEntities, entityAt } from '../text/entities.ts';

@@ -444,13 +444,11 @@ export class Rows {
     return { right: g.startx + m.selfLoopReach, bottom: lineY + m.selfLoopDrop };
   }
 
-  /** The sequence number sits at the message's tail, or at its head for a reverse arrow. */
+  /** The sequence number sits on the sender's lifeline, or the receiver's for a reverse arrow (D924). */
   private numberX(s: SequenceMessage, g: MessageX): number {
-    const { m } = this.env;
-    const left = g.fromBounds + m.lifelineHalf;
-    if (s.from === s.to) return left;
-    const ltr = g.startx <= g.stopx;
-    return REVERSE_ARROWS.has(s.arrow) === ltr ? g.toBounds - m.lifelineHalf : left;
+    const id = s.from !== s.to && REVERSE_ARROWS.has(s.arrow) ? s.to : s.from;
+    const c = this.env.columns.get(id);
+    return c ? centerOf(this.env, c) : g.fromBounds + this.env.m.lifelineHalf;
   }
 
   /** A statement naming a participant the model does not declare is left out, with a warning. */

@@ -6,7 +6,7 @@ import type { ThemeSpec } from '../spec.ts';
 import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { paletteSlots, series, SERIES_TINTS } from './palettes.ts';
 import { gitSources } from './scales.ts';
-import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './geometry.ts';
+import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './classic-geometry.ts';
 
 /**
  * v12 `theme-default.js` derives its git palettes in the constructor, from its own colours, and

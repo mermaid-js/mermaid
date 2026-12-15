@@ -4,5 +4,5 @@ configDefaults: true
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The ZenUML sequence diagram plugin (SVG; `zenuml`).'
+  summary: 'The ZenUML sequence diagram plugin (SVG and text; `zenuml`).'
   install: 'with `mermaid/slim`'

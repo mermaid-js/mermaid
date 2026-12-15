@@ -1,3 +1,6 @@
+import { checkStyle } from '@mermaid-js/core/svg';
+import { boxOwnership, ownerFor } from '@mermaid-js/shared/ascii/styles';
+import type { TextRenderContext } from '@mermaid-js/core';
 // cspell:words nonterminals
 // Draws a railroad layout laid out in cells (`layout.units` `cell`, D518) on the text grid: each
 // primitive in the cells it passes through, a point being a cell's centre. Track is drawn as
@@ -46,6 +49,12 @@ const CORNERS: readonly (readonly [number, keyof Stroke])[] = [
   [armOf(UP, LIGHT) | armOf(LEFT, LIGHT), 'br'],
 ];
 
+function colourPrefix(kind: RailroadExpressionLayout['kind']) {
+  if (kind === 'terminal') return 'terminal';
+  if (kind === 'nonterminal') return 'nonTerminal';
+  return 'special';
+}
+
 /** A terminal's corners in the `ascii` charset. */
 const ASCII_TERMINAL = { tl: '/', tr: '\\', bl: '\\', br: '/' } as const;
 
@@ -66,12 +75,18 @@ class Track {
   }
 
   /** Draws the arms over what is on `canvas` (box borders become tees). */
-  paint(canvas: Canvas, glyphs: GlyphSet): void {
+  paint(canvas: Canvas, glyphs: GlyphSet, stroke?: string): void {
+    if (canvas.ownership)
+      canvas.ownership.owner = ownerFor(
+        'connector',
+        stroke ? checkStyle(['stroke:' + stroke]) : undefined
+      );
     for (const [key, { x, y, arms }] of this.arms) {
       const corner = this.turns.has(key) ? CORNERS.find(([a]) => a === arms)?.[1] : undefined;
       const glyph = corner ? glyphs.rounded[corner] : glyphFor(arms, glyphs);
       if (glyph) canvas.draw(x, y, glyph);
     }
+    if (canvas.ownership) canvas.ownership.owner = canvas.ownership.defaultOwner;
   }
 }
 
@@ -128,14 +143,28 @@ function leaf(
   canvas: Canvas,
   glyphs: GlyphSet,
   e: RailroadExpressionLayout,
-  ox: number,
-  oy: number,
-  dy: number
+  origin: { x: number; y: number },
+  dy: number,
+  colours: RailroadLayout['config']['colours']
 ): void {
+  const { x: ox, y: oy } = origin;
   const box = e.box!;
   const [x0, y0] = cell({ x: ox + box.x, y: oy + box.y }, dy);
   const [x1, y1] = cell({ x: ox + box.x + box.width, y: oy + box.y + box.height }, dy);
   const rect = { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+  if (canvas.ownership) {
+    const prefix = colourPrefix(e.kind);
+    const fill = colours[`${prefix}Fill`];
+    const stroke = colours[`${prefix}Stroke`];
+    const color = colours[prefix === 'terminal' ? 'terminalTextColor' : 'nonTerminalTextColor'];
+    const style = checkStyle(
+      [fill && 'fill:' + fill, stroke && 'stroke:' + stroke, color && 'color:' + color].filter(
+        (v): v is string => Boolean(v)
+      )
+    );
+    boxOwnership(canvas, style, rect);
+    canvas.ownership.label = ownerFor('label', style);
+  }
   if (e.kind === 'special') drawFrame(canvas, glyphs.dotted, rect);
   else if (e.kind === 'nonterminal' || glyphs.name === 'unicode')
     drawBox(canvas, glyphs, rect, { form: e.kind === 'terminal' ? 'rounded' : 'square' });
@@ -148,10 +177,17 @@ function leaf(
 }
 
 /** One rule: its expressions, lead lines, name and markers. */
-function rule(canvas: Canvas, track: Track, glyphs: GlyphSet, r: RailroadRuleLayout, dy: number) {
+function rule(
+  canvas: Canvas,
+  track: Track,
+  glyphs: GlyphSet,
+  r: RailroadRuleLayout,
+  dy: number,
+  colours: RailroadLayout['config']['colours']
+) {
   const { x: rx, y: ry } = r.origin;
   const walk = (e: RailroadExpressionLayout, ox: number, oy: number): void => {
-    if (e.box) leaf(canvas, glyphs, e, ox, oy, dy);
+    if (e.box) leaf(canvas, glyphs, e, { x: ox, y: oy }, dy, colours);
     for (const p of e.paths) path(track, p, ox, oy, dy);
     for (const c of e.children) walk(c, ox + c.x, oy + c.y);
   };
@@ -161,13 +197,28 @@ function rule(canvas: Canvas, track: Track, glyphs: GlyphSet, r: RailroadRuleLay
 }
 
 /** The text of `layout` (in cells), with `glyphs`. */
-export function drawRailroad(layout: RailroadLayout, glyphs: GlyphSet): string {
-  const canvas = new Canvas();
+export function drawRailroad(
+  layout: RailroadLayout,
+  glyphs: GlyphSet,
+  styleCells?: TextRenderContext['styleCells']
+): string {
+  const canvas = new Canvas(0, 0, styleCells);
   const track = new Track();
   // The diagram's top padding is no row of text: the first rule starts on the first line.
   const dy = layout.rules[0]?.origin.y ?? 0;
-  for (const r of layout.rules) rule(canvas, track, glyphs, r, dy);
-  track.paint(canvas, glyphs);
+  for (const r of layout.rules) rule(canvas, track, glyphs, r, dy, layout.config.colours);
+  const { lineColor, ruleNameColor, markerFill } = layout.config.colours;
+  track.paint(canvas, glyphs, lineColor);
+  if (canvas.ownership) {
+    canvas.ownership.label = ownerFor(
+      'label',
+      ruleNameColor ? checkStyle(['color:' + ruleNameColor]) : undefined
+    );
+    canvas.ownership.owner = ownerFor(
+      'connector',
+      markerFill ? checkStyle(['stroke:' + markerFill]) : undefined
+    );
+  }
   for (const r of layout.rules) {
     const { x: rx, y: ry } = r.origin;
     const [nx, ny] = cell({ x: rx + r.label.x, y: ry + r.label.y }, dy);
@@ -177,5 +228,6 @@ export function drawRailroad(layout: RailroadLayout, glyphs: GlyphSet): string {
       canvas.set(mx, my, glyphs.circle);
     }
   }
+  canvas.ownership?.finish(0, 0, []);
   return canvas.toString();
 }

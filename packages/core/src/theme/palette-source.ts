@@ -38,6 +38,19 @@ function paletteItems(raw: unknown): readonly unknown[] | undefined {
   if (Array.isArray(raw)) return raw as unknown[];
   return typeof raw === 'string' ? splitTopLevel(raw, 'comma') : undefined;
 }
+/** An author's palette override, checked as a whole; one invalid entry drops the list (D545). */
+export function checkPalette(raw: unknown): readonly SafeColor[] | undefined {
+  const items = paletteItems(raw);
+  if (!items || items.length > MAX_PALETTE) return undefined;
+  const colors: SafeColor[] = [];
+  for (const item of items) {
+    const color = typeof item === 'string' ? checkCssColor(item) : undefined;
+    if (color === undefined) return undefined;
+    colors.push(color);
+  }
+  return colors;
+}
+
 /** The author's numbered palette entries (`cScale3`) that are safe colours; the rest dropped. */
 function numberedOverrides(
   vars: Readonly<Record<string, unknown>>,
@@ -88,9 +101,8 @@ function wholeLists(
   for (const name of [...PALETTE_VARIABLES, ...tablePalettes]) {
     const raw = Object.hasOwn(vars, name) ? vars[name] : undefined;
     if (raw === undefined || raw === null) continue;
-    const items = paletteItems(raw);
-    const checked = items?.flatMap((c) => (typeof c === 'string' ? checkCssColor(c) : []) ?? []);
-    if (!checked || checked.length > MAX_PALETTE || checked.length !== items!.length) {
+    const checked = checkPalette(raw);
+    if (!checked) {
       drop(name, raw);
       continue;
     }

@@ -1,9 +1,8 @@
 /**
- * Diagnostics and the `Expected` grouping table (DESIGN §4.2, R-ERR-2, R-ERR-5).
+ * Diagnostics (DESIGN §4.2, R-ERR-2, R-ERR-5).
  * Ranges are offsets into the original source.
  */
 import type { Range } from './positions.ts';
-import type { TokenKind } from './tokens.ts';
 
 export type Severity = 'error' | 'warning' | 'info';
 
@@ -20,7 +19,7 @@ export interface Diagnostic {
   /** Human message in Mermaid terms; never a token kind or grammar rule name (R-ERR-5). */
   message: string;
   range: Range;
-  /** At most 5 human names of what would have been accepted here (from an {@link ExpectedTable}). */
+  /** At most 5 human names of what would have been accepted here (from an `ExpectedTable`). */
   expected?: string[];
   related?: RelatedInfo[];
 }
@@ -76,45 +75,6 @@ export class Diagnostics {
 
   get hasErrors(): boolean {
     return this.list.some((d) => d.severity === 'error');
-  }
-}
-
-/** Maximum number of names in an "expected" list (R-ERR-2). */
-export const MAX_EXPECTED = 5;
-
-/**
- * Per-diagram table that groups raw token kinds under human names, e.g.
- * `['an arrow such as \`-->\`', [T.Arrow, T.ThickArrow]]`. Every token kind a parser can
- * expect should appear in exactly one group. Order matters: names come out in table order.
- */
-export class ExpectedTable {
-  private readonly byKind = new Map<TokenKind, number>();
-  private readonly groups: readonly string[];
-
-  constructor(groups: readonly (readonly [name: string, kinds: readonly TokenKind[]])[]) {
-    this.groups = groups.map(([name]) => name);
-    groups.forEach(([, kinds], i) => {
-      for (const k of kinds) if (!this.byKind.has(k)) this.byKind.set(k, i);
-    });
-  }
-
-  /** Human names for `kinds`, deduplicated, in table order, at most {@link MAX_EXPECTED}. */
-  names(kinds: Iterable<TokenKind>): string[] {
-    const hit = new Set<number>();
-    for (const k of kinds) {
-      const g = this.byKind.get(k);
-      if (g !== undefined) hit.add(g);
-    }
-    return [...hit]
-      .sort((a, b) => a - b)
-      .slice(0, MAX_EXPECTED)
-      .map((g) => this.groups[g] ?? '');
-  }
-
-  /** Human name of one kind, for "got …"; `unexpected text` when it is not in the table. */
-  name(kind: TokenKind): string {
-    const g = this.byKind.get(kind);
-    return g === undefined ? 'unexpected text' : (this.groups[g] ?? '');
   }
 }
 

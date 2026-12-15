@@ -7,6 +7,7 @@ export const stateConfigDefaults: StateDiagramConfig = {
   "useMaxWidth": true,
   "theme": "default",
   "layout": "layered",
+  "markdownAlwaysOn": true,
   "wrappingWidth": 120,
   "minNodeWidth": 120,
   "titleTopMargin": 25,

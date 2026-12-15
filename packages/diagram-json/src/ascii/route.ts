@@ -17,8 +17,14 @@
  */
 import { snapRoute, type CellRect } from '@mermaid-js/core/ascii';
 import type { Dir, LayoutModel, Point, Side } from '@mermaid-js/core/layout';
-import { cellRect } from '@mermaid-js/shared/ascii';
-import { edgeId, type BoxView, type JsonPrepared, type RowView } from '../layout/layout.ts';
+import { cellRect, joinsPorts } from '@mermaid-js/shared/ascii';
+import {
+  edgeId,
+  type BoxView,
+  type JsonPrepared,
+  type JsonLayout,
+  type RowView,
+} from '../layout/layout.ts';
 
 /** A route in cells, corners only, and the side each end meets its box by. */
 export interface CellRoute {
@@ -114,14 +120,23 @@ function gapRoutes(
   far: number,
   shift: number,
   v: View,
-  out: Map<string, CellRoute>
+  out: Map<string, CellRoute>,
+  repair: boolean
 ): void {
-  ordered(ports).forEach((p, i) => void (p.column = far + 2 + i));
+  let columnsAssigned = false;
   for (const p of ports) {
     const r = v.at(p.box.id);
     const src = { x: r.x + r.width, y: p.y };
     for (const c of p.children) {
       const tgt = { x: v.at(c.id).x + shift - 1, y: c.y };
+      if (repair) {
+        const route = out.get(c.edge);
+        if (!route || joinsPorts(route.points, v.flip(src), v.flip(tgt))) continue;
+      }
+      if (!columnsAssigned) {
+        ordered(ports).forEach((port, i) => void (port.column = far + 2 + i));
+        columnsAssigned = true;
+      }
       const points = snapRoute([
         { ...src, axis: 'h' },
         { x: p.column, y: src.y, axis: 'h' },
@@ -143,26 +158,30 @@ function ranksOf(json: JsonPrepared, rects: ReadonlyMap<string, CellRect>): BoxV
 /**
  * The routes from the rows, gap by gap, moving each rank out by what the gaps before it lacked:
  * a gap holds a cell out of the frame, the columns, and two cells before the child (the route's
- * corner and the cell into the frame). RL is routed as LR, mirrored.
+ * corner and the cell into the frame). RL is routed as LR, mirrored. After postLayout, keep the
+ * extension's box positions and repair only the routes that have lost contact with a port.
  */
 function rowRoutes(
   json: JsonPrepared,
   rects: Map<string, CellRect>,
-  rl: boolean
+  rl: boolean,
+  existing?: Map<string, CellRoute>
 ): Map<string, CellRoute> {
   const v = viewFor(rects, rl);
   const ranks = ranksOf(json, rects);
-  const out = new Map<string, CellRoute>();
+  const out = existing ?? new Map<string, CellRoute>();
   let shift = 0;
   ranks.forEach((rank, k) => {
-    for (const box of rank) moveBy(rects, box.id, rl ? -shift : shift);
-    const next = ranks[k + 1] ?? [];
-    const ports = portsOf(rank, v.at);
+    if (shift) for (const box of rank) moveBy(rects, box.id, rl ? -shift : shift);
+    const ports = portsOf(rank, v.at, rects);
     if (ports.length === 0) return;
     const far = Math.max(...rank.map((b) => v.at(b.id).x + v.at(b.id).width - 1));
-    const near = Math.min(...next.map((b) => v.at(b.id).x)) + shift;
-    shift += Math.max(0, ports.length + 3 - (near - far));
-    gapRoutes(ports, far, shift, v, out);
+    if (!existing) {
+      const next = ranks[k + 1] ?? [];
+      const near = Math.min(...next.map((b) => v.at(b.id).x)) + shift;
+      shift += Math.max(0, ports.length + 3 - (near - far));
+    }
+    gapRoutes(ports, far, shift, v, out, existing !== undefined);
   });
   return out;
 }
@@ -186,12 +205,16 @@ function moveBy(rects: Map<string, CellRect>, id: string, dx: number): void {
  * The rows with children in a rank, with the lines their columns span. A child is never the
  * root, so it has a header: its line is the one under the frame's top.
  */
-function portsOf(rank: readonly BoxView[], at: (id: string) => CellRect): Port[] {
+function portsOf(
+  rank: readonly BoxView[],
+  at: (id: string) => CellRect,
+  rects: ReadonlyMap<string, CellRect>
+): Port[] {
   const ports: Port[] = [];
   for (const box of rank) {
     const top = at(box.id).y;
     for (const r of box.rows) {
-      const ids = r.row.children ?? [];
+      const ids = r.row.children?.filter((id) => rects.has(id)) ?? [];
       if (ids.length === 0) continue;
       const children = ids.map((id) => ({ edge: edgeId(id), id, y: at(id).y + 1 }));
       const y = top + r.y + middle(r);
@@ -218,5 +241,52 @@ export function cellDrawing(json: JsonPrepared, layout: LayoutModel, direction: 
   const routes = new Map<string, CellRoute>();
   for (const [id, placed] of layout.edges)
     routes.set(id, { points: snapRoute(placed.points), ...placed.ports });
+  return { rects, routes };
+}
+
+/** A cell graph after its row ports and any widened rank gaps have been fixed. */
+export interface CellLayout extends JsonLayout {
+  readonly rowPortsPlaced?: true;
+}
+
+/** Post-layout extensions see the actual box frames and routes used in text output. */
+export function placeRowPorts(model: { direction: Dir }, layout: JsonLayout): CellLayout {
+  const { rects, routes } = cellDrawing(layout.json!, layout, model.direction);
+  const nodes = new Map(layout.nodes),
+    edges = new Map(layout.edges);
+  let width = layout.width;
+  let height = layout.height;
+  for (const [id, r] of rects) {
+    nodes.set(id, {
+      x: r.x + (r.width - 1) / 2,
+      y: r.y + (r.height - 1) / 2,
+      width: r.width,
+      height: r.height,
+    });
+    width = Math.max(width, r.x + r.width);
+    height = Math.max(height, r.y + r.height);
+  }
+  for (const [id, route] of routes) {
+    const points = route.points.map((p, i) => ({
+      ...p,
+      axis: i && route.points[i - 1]!.x === p.x ? ('v' as const) : ('h' as const),
+    }));
+    edges.set(id, {
+      ...edges.get(id),
+      points,
+      ports: { source: route.source, target: route.target },
+    });
+  }
+  return { ...layout, nodes, edges, width, height, rowPortsPlaced: true };
+}
+
+/** The extension's final cell geometry. Each edge already has its row or column port. */
+export function placedDrawing(layout: JsonLayout, json: JsonPrepared, direction: Dir): CellDrawing {
+  const rects = new Map<string, CellRect>(),
+    routes = new Map<string, CellRoute>();
+  for (const [id, node] of layout.nodes) rects.set(id, cellRect(node));
+  for (const [id, edge] of layout.edges)
+    routes.set(id, { points: snapRoute(edge.points), ...edge.ports });
+  if (routes.size && fromRows(direction)) rowRoutes(json, rects, direction === 'RL', routes);
   return { rects, routes };
 }

@@ -7,6 +7,7 @@ import { labelSyntaxSuite } from '../label-syntax.ts';
 labelSyntaxSuite({
   folder: 'architecture',
   section: 'architecture',
+  defaultOn: true,
   kinds: ['group', 'service', 'edge'],
   quoted: `architecture-beta
   group g(cloud)["\`group **bold**\`"]

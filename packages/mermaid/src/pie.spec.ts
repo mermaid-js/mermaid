@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { createMermaid, UnsupportedFormatError } from './index.ts';
+import { createMermaid } from './index.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The pie chart is a first-party type (#325): `pie` goes to `@mermaid-js/diagram-pie` through
@@ -11,12 +11,6 @@ async function withInit(config: object): Promise<{ svg: string }> {
   const r = await createMermaid().render('pc', `%%{init: ${JSON.stringify(config)}}%%\n${TEXT}`);
   return { svg: r.svg };
 }
-
-const rejection = (p: Promise<unknown>): Promise<unknown> =>
-  p.then(
-    () => undefined,
-    (x: unknown) => x
-  );
 
 describe('pie charts through the public API (#325)', () => {
   it('renders, where it was UNSUPPORTED_DIAGRAM before the port', async () => {
@@ -76,13 +70,10 @@ describe('pie charts through the public API (#325)', () => {
     expect((await m.render('p4', TEXT)).svg).toContain('#123456');
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D216)', async () => {
+  it('supports SVG and text (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('pie', 'svg')).toBe(true);
-    expect(m.supportsFormat('pie', 'ascii')).toBe(false);
-    const e = await rejection(m.render('p5', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('pie');
+    expect(m.supportsFormat('pie', 'ascii')).toBe(true);
   });
 });
 

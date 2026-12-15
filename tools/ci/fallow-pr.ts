@@ -43,6 +43,7 @@ export interface DupesReport {
 export interface BaselineStalenessReport {
   readonly passed: boolean;
   readonly staleDeadCodeEntries: number;
+  readonly deadCodeIssues?: number;
   readonly missingHealthFiles: readonly string[];
   readonly parseError?: string;
 }
@@ -74,8 +75,11 @@ export interface CliArgs {
 }
 
 const CODE_EXT = /\.[cm]?[jt]sx?$/;
+// Mirrors `.fallowrc.json` (`ignorePatterns`, `ignoreFindings`, `health.ignore`) so PR CRAP
+// does not skip files such as `__tests__/` helpers, `packages/examples/`, or non-`tools/`
+// `fixtures/` that `fallow-nightly.yml` scores.
 const IGNORED_CRAP_PATH =
-  /(?:^|\/)(?:generated|fixtures|v12-specs|testing|__tests__)\/|\.(?:spec|test)\.[cm]?[jt]sx?$|^packages\/(?:docs|examples)\//;
+  /(?:^|\/)(?:generated|v12-specs|testing)\/|^tools\/(?:.*\/)?fixtures\/|\.(?:spec|test)\.[cm]?[jt]sx?$|^(?:packages\/docs|v13\/docs|packages\/dev\/www)\/|^e2e\/(?:global-teardown\.ts|helpers\/coverage\.ts|platform\/.*\.m?js)$/;
 
 /** True when `file` is a non-test source file that fallow's health check scores for CRAP. */
 export function isCrapCandidatePath(file: string): boolean {
@@ -119,7 +123,7 @@ function targetForDiagram(pkg: string, conformanceDirs: readonly string[]): Sing
   return { targets, projects, canWiden: false };
 }
 
-const SLOW_COVERAGE_SPEC = /(?:^|\/)(?:property|grid\.ddlt)\.spec\.ts$/;
+const SLOW_COVERAGE_SPEC = /(?:^|\/)(?:property|[^/]+\.ddlt)\.spec\.ts$/;
 
 /** True when `file` is a unit spec fast enough for the PR CRAP coverage budget. */
 export function isFastCoverageSpec(file: string): boolean {
@@ -138,7 +142,7 @@ function targetForCore(parts: readonly string[], mode: 'narrow' | 'wide'): Singl
 }
 
 function targetForConformance(parts: readonly string[]): SingleTarget {
-  const sub = parts[2] === 'src' ? parts[3] : undefined;
+  const sub = parts[2] === 'src' && parts.length >= 5 ? parts[3] : undefined;
   const targets = sub && sub !== 'tala' ? [`packages/conformance/src/${sub}`] : [];
   const projects = sub === 'gantt' ? ['gantt-utc', 'gantt-la'] : ['workspace'];
   return { targets, projects, canWiden: false };
@@ -182,6 +186,14 @@ function targetForFile(
   return { targets: [], projects: [], canWiden: false };
 }
 
+function pruneNestedTargets(sorted: readonly string[]): string[] {
+  const kept: string[] = [];
+  for (const target of sorted) {
+    if (!kept.some((prev) => target.startsWith(`${prev}/`))) kept.push(target);
+  }
+  return kept;
+}
+
 /**
  * Maps changed source files to bounded Vitest path targets and project names so exact CRAP
  * coverage finishes in seconds without pulling in the whole conformance suite (D896).
@@ -200,7 +212,11 @@ export function coveragePlan(
     for (const project of entry.projects) projects.add(project);
     if (entry.canWiden) canWiden = true;
   }
-  return { targets: [...targets].sort(), projects: [...projects].sort(), canWiden };
+  return {
+    targets: pruneNestedTargets([...targets].sort()),
+    projects: [...projects].sort(),
+    canWiden,
+  };
 }
 
 export interface HealthParseResult {
@@ -255,26 +271,62 @@ export function filterCrapFindings(
   return findings.filter((f) => changed.has(f.path) && isBlockingHealthFinding(f));
 }
 
-/** Parses `fallow dead-code --fail-on-stale-baseline --format json` output for staleness. */
+function findingKey(f: HealthFinding): string {
+  return `${f.path}:${f.line}:${f.name}`;
+}
+
+/**
+ * Merges coverage-measured CRAP findings with unconditional whole-tree static complexity findings
+ * (`fallow health --max-crap 999999`), preferring the richer CRAP entry when both report the same
+ * function. Ensures cyclomatic/cognitive/file-lines violations never slip past a Vitest timeout.
+ */
+export function mergeHealthFindings(
+  staticComplexity: readonly HealthFinding[],
+  crapFindings: readonly HealthFinding[]
+): HealthFinding[] {
+  const seen = new Set(crapFindings.map(findingKey));
+  const merged = [...crapFindings];
+  for (const finding of staticComplexity) {
+    const key = findingKey(finding);
+    if (!seen.has(key)) {
+      seen.add(key);
+      merged.push(finding);
+    }
+  }
+  return merged;
+}
+
+/** Parses `fallow dead-code --fail-on-stale-baseline --format json` output for staleness and issues. */
 export function parseDeadCodeStaleness(
   jsonText: string,
   exitCode: number
-): { readonly staleEntries: number; readonly parseError?: string } {
+): {
+  readonly staleEntries: number;
+  readonly deadCodeIssues: number;
+  readonly parseError?: string;
+} {
   try {
     const parsed = JSON.parse(jsonText) as {
+      total_issues?: number;
       baseline_staleness?: { stale_entries?: number };
     };
     const staleEntries = parsed.baseline_staleness?.stale_entries ?? 0;
-    if (exitCode !== 0 && staleEntries === 0) {
+    const deadCodeIssues = parsed.total_issues ?? 0;
+    if (exitCode !== 0 && staleEntries === 0 && deadCodeIssues === 0) {
       return {
         staleEntries: 0,
+        deadCodeIssues: 0,
         parseError: `\`fallow dead-code --fail-on-stale-baseline\` exited with code ${exitCode}.`,
       };
     }
-    return { staleEntries };
+    return { staleEntries, deadCodeIssues };
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : String(error);
-    return { staleEntries: 0, parseError: `Failed to parse \`fallow dead-code\` output: ${msg}` };
+    return {
+      staleEntries: 0,
+      deadCodeIssues: 0,
+      parseError: `Failed to parse \`fallow dead-code\` output: ${msg}`,
+    };
   }
 }
 
@@ -292,9 +344,13 @@ export function findMissingHealthBaselinePaths(
     const parsed = JSON.parse(jsonText) as {
       finding_counts?: Record<string, unknown>;
       runtime_coverage_findings?: readonly string[];
+      target_keys?: readonly string[];
     };
     const paths = new Set<string>(Object.keys(parsed.finding_counts ?? {}));
     for (const entry of parsed.runtime_coverage_findings ?? []) {
+      paths.add(runtimeFindingPath(entry));
+    }
+    for (const entry of parsed.target_keys ?? []) {
       paths.add(runtimeFindingPath(entry));
     }
     return { missingFiles: [...paths].filter((p) => !fileExists(p)).sort() };
@@ -343,6 +399,11 @@ function formatHealthAnnotation(f: HealthFinding): string {
 
 function appendBaselineAnnotations(out: string[], baseline?: BaselineStalenessReport): void {
   if (!baseline || baseline.passed) return;
+  if ((baseline.deadCodeIssues ?? 0) > 0) {
+    out.push(
+      `::error file=.fallow-baseline/dead-code.json,line=1::Fallow dead-code/architecture gate failed (${baseline.deadCodeIssues} issue(s) not in baseline)`
+    );
+  }
   if (baseline.staleDeadCodeEntries > 0) {
     out.push(
       `::error file=.fallow-baseline/dead-code.json,line=1::Fallow stale dead-code baseline (${baseline.staleDeadCodeEntries} entry/entries no longer match)`
@@ -400,8 +461,14 @@ function formatDupesSection(dupes: DupesReport): string {
 }
 
 function formatBaselineSection(baseline: BaselineStalenessReport): string {
-  const lines = ['### Stale baselines', ''];
+  const lines = ['### Baselines & whole-tree dead code', ''];
   if (baseline.parseError) lines.push(baseline.parseError, '');
+  if ((baseline.deadCodeIssues ?? 0) > 0) {
+    lines.push(
+      `- **Dead-code / architecture issues not in baseline:** ${baseline.deadCodeIssues} issue(s) against \`.fallow-baseline/dead-code.json\` (run \`pnpm exec fallow dead-code --baseline .fallow-baseline/dead-code.json\` to inspect).`,
+      ''
+    );
+  }
   if (baseline.staleDeadCodeEntries > 0) {
     lines.push(
       `- **Stale dead-code baseline:** ${baseline.staleDeadCodeEntries} entry/entries in \`.fallow-baseline/dead-code.json\` no longer match. Prune with \`pnpm exec fallow dead-code --save-baseline .fallow-baseline/dead-code.json\`.`,
@@ -450,6 +517,9 @@ function formatDupesStatus(dupes: DupesReport): string {
 function formatBaselineStatus(baseline?: BaselineStalenessReport): string {
   if (!baseline || baseline.passed) return '✅ pass';
   const parts: string[] = [];
+  if ((baseline.deadCodeIssues ?? 0) > 0) {
+    parts.push(`${baseline.deadCodeIssues} dead-code issue(s)`);
+  }
   if (baseline.staleDeadCodeEntries > 0)
     parts.push(`${baseline.staleDeadCodeEntries} stale dead-code`);
   if (baseline.missingHealthFiles.length > 0) {
@@ -515,4 +585,20 @@ export function formatPrComment(
 
   if (body.length <= maxChars) return body;
   return `${body.slice(0, maxChars)}\n\n_Truncated; see the Structural audit job summary for the full report._`;
+}
+
+const okTag = (ok: boolean): string => (ok ? 'ok' : 'fail');
+
+function formatCrapTag(report: FallowPrReport): string {
+  if (report.crapError) return 'error';
+  if (report.crapFindings.length > 0) return String(report.crapFindings.length);
+  return report.crapSkipped && report.crapNote ? 'skipped' : '0';
+}
+
+/** Formats the single-line console verdict (plus any skip/timeout note) emitted by `fallow-pr-cli.ts`. */
+export function formatConsoleLine(report: FallowPrReport): string {
+  const verdict = report.passed ? 'passed' : 'failed';
+  const baselineOk = report.baseline ? report.baseline.passed : true;
+  const note = report.crapNote ? `\nfallow-pr: note: ${report.crapNote}` : '';
+  return `fallow-pr: ${verdict} in ${report.elapsedSeconds.toFixed(1)} s (audit=${okTag(report.auditPassed)}, dupes=${okTag(report.dupes.passed)}, baseline=${okTag(baselineOk)}, crap=${formatCrapTag(report)})${note}\n`;
 }

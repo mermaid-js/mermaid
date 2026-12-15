@@ -13,13 +13,13 @@ import { theme } from './theme/table.ts';
 /**
  * The class diagram plugin (DESIGN §12.1). Its id is its config section, `class`. `parse` takes
  * the whole source (front matter included); `layout` measures and lays out (#155); `render`
- * writes the whole `<svg>` document into the writer. SVG only: there is no text output (D100).
+ * writes the whole `<svg>` document into the writer. Text output loads its own entry (D931).
  * Registered by the package's `mermaid` manifest (#157).
  */
 export const classDiagram = {
   id: 'class',
   aliases: ['classDiagram', 'classDiagram-v2'] as readonly string[],
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'graph' as const,
   configDefaults: configDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectClass(text) !== undefined,

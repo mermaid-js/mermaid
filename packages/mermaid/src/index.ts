@@ -20,6 +20,8 @@ export {
   type ExtensionClaim,
   type ExtensionPlugin,
   type ExternalDiagram,
+  type FirstPartyDiagramId,
+  type FirstPartyDiagramLoader,
   type FontRange,
   type FontTable,
   type HookContext,
@@ -58,6 +60,9 @@ export {
   type TextRenderContext,
   type TextRenderOptions,
   type TextRenderResult,
+  type StyledTextRenderResult,
+  type StyledTextRun,
+  type TextRole,
   type Warning,
 } from '@mermaid-js/mermaid-base';
 

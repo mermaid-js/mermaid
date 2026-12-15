@@ -1,11 +1,11 @@
 /**
- * The JSON diagram's px metrics table (spec #1519, pitfall 13): every length the layout and
+ * The JSON diagram's pixel metrics table (spec #1519, pitfall 13): every length the layout and
  * the renderer use that is not a theme variable. The values follow the design canvas: with the
  * redux font (14 px, a 16.1 px line) a header is 36.1 px high and a row 32.1 px, as the canvas's
  * 36 px and 32 px, and there are 14 px of padding at the sides. The border's width, the corner
  * radius and the drop shadow are the theme's (`strokeWidth`, `radius`, `dropShadow`).
  */
-import type { LayoutMetrics } from '@mermaid-js/core/layout';
+import type { LayoutMetrics, UnitProfile } from '@mermaid-js/core/layout';
 
 export const JSON_METRICS = Object.freeze({
   /** Between the box's side and its text. */
@@ -58,7 +58,7 @@ export interface JsonBoxMetrics {
   readonly rowPadY: number;
   readonly headerPadY: number;
   readonly columnGap: number;
-  /** A colour swatch's side and its gap to the text; 0 in cells, where there are no colours. */
+  /** A colour swatch's side and its gap to the text; 0 in cells, where a hex value is shown as text. */
   readonly swatch: number;
   readonly swatchGap: number;
   readonly headerWeight: number;
@@ -76,4 +76,34 @@ export interface JsonBoxMetrics {
   readonly pxPerUnit?: number;
   /** The engine's lengths (`LayoutGraph.metrics`): the cell profile's; px by default. */
   readonly engine?: LayoutMetrics;
+}
+
+/** What a folded row draws before its summary (#1527): the folded subgraph's `+`, and a blank. */
+export const FOLD_MARKER = '+ ';
+
+/** The cells between the key column and the value column. */
+const COLUMN_GAP = 2;
+
+/** The cell table for `units` (the cell profile of `ascii.padding`). */
+export function cellMetrics(units: UnitProfile): JsonBoxMetrics {
+  const b = units.builder;
+  return {
+    padX: b.nodePad.x,
+    rowPadY: 0,
+    headerPadY: 0,
+    columnGap: COLUMN_GAP,
+    // A hex value is shown as text, without an SVG swatch (D842).
+    swatch: 0,
+    swatchGap: 0,
+    headerWeight: 400,
+    // A folded row's marker is `+ ` before its summary, as a folded subgraph's `+` (#1527).
+    fold: { before: FOLD_MARKER.length, after: 0 },
+    spacing: b.spacing,
+    diagramPadding: b.diagramPadding,
+    frame: 1,
+    headerRule: 1,
+    grid: units.grid ?? 1,
+    engine: units.engine,
+    pxPerUnit: units.pxPerUnit.x,
+  };
 }

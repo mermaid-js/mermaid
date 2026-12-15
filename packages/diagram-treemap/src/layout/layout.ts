@@ -34,6 +34,7 @@ import {
 import {
   applyClassFont,
   blockOf,
+  isBoxRun,
   parseClassFont,
   placed,
   placedBlock,
@@ -628,9 +629,9 @@ function largestFit(
   return lo;
 }
 
-/** Whether a laid-out label holds an inline box. */
-const hasBox = (label: MeasuredLabel): boolean =>
-  label.lines.some((line) => line.some((run) => run.kind === 'box'));
+/** Whether a laid-out label holds an inline box whose provider does not guarantee monotone sizing. */
+const hasNonMonotoneBox = (label: MeasuredLabel): boolean =>
+  label.lines.some((line) => line.some((run) => isBoxRun(run) && !run.monotone));
 
 /** Multi-line or styled leaf label fitting (markdown, HTML tags, inline boxes). */
 function fitBlockLeaf(
@@ -639,13 +640,13 @@ function fitBlockLeaf(
 ): Pick<TreemapLeafLayout, 'label' | 'valueText'> {
   const { box, frame, fit, fontAt, availableWidth, availableHeight } = ctx;
   const blocks = new Map<number, MeasuredLabel>();
-  // Set once a block laid out here holds an inline box (an icon, math, an HTML label).
-  const seen = { box: false };
+  // Set once a block laid out here holds a box whose provider did not declare `monotone: true`.
+  const seen = { nonMonotone: false };
   const block = (s: number): MeasuredLabel => {
     let b = blocks.get(s);
     if (b === undefined) {
       blocks.set(s, (b = blockOf(read, fontAt(s), frame.measurer)));
-      seen.box ||= hasBox(b);
+      seen.nonMonotone ||= hasNonMonotoneBox(b);
     }
     return b;
   };
@@ -672,12 +673,12 @@ function fitBlockLeaf(
       monotone
     );
   };
-  // Under a monotone measurer a block of text is no wider and no taller at a smaller size, so a
-  // search finds the size the steps find. A box's size is its provider's, which promises
-  // nothing: a block that holds one, at any size the search asked, is stepped.
-  const search = isMonotoneMeasurer(frame.measurer) && !hasBox(block(ctx.startSize));
+  // Under a monotone measurer a block of text (or monotone boxes such as unwrapped HTML labels)
+  // is no wider and no taller at a smaller size, so a search finds the size the steps find. Any
+  // box that does not declare `monotone: true` falls back to stepping 1 px at a time.
+  const search = isMonotoneMeasurer(frame.measurer) && !hasNonMonotoneBox(block(ctx.startSize));
   let size = sizeBy(search);
-  if (search && seen.box) size = sizeBy(false);
+  if (search && seen.nonMonotone) size = sizeBy(false);
   if (size < min) return {};
   const centre = leafCentre(box);
   const b = block(size);
