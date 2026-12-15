@@ -12,7 +12,8 @@ export type Owner = Omit<StyledTextRun, 'text'>;
 export type GitOwners = (role: TextRole, series: number) => Owner;
 
 const unset = checkColor('currentColor')!;
-const literal = (paint: Paint): string | undefined => (paint === unset ? undefined : paint);
+const literal = (paint: Paint): string | undefined =>
+  paint === unset || paint === 'none' ? undefined : paint;
 
 /** Apply the SVG paint selector with the same palette lengths; only author colours have terminal ink. */
 export function gitOwners(ctx: TextRenderContext): GitOwners {

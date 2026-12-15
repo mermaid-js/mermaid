@@ -1,4 +1,5 @@
 import type { TextRenderContext } from '@mermaid-js/core';
+import { TextColours } from '@mermaid-js/shared/ascii/labels';
 import { checkPalette } from '@mermaid-js/core/theme';
 import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
 import { asciiDropped, glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
@@ -29,7 +30,7 @@ function plotSeries(
   model: XyChartModel,
   layout: XyChartLayout,
   unicode: boolean,
-  colors: readonly string[],
+  colorFor: (plot: XyChartModel['plots'][number]) => string | undefined,
   ctx: TextRenderContext
 ): Series[] {
   const texts = textMeasure(
@@ -53,7 +54,7 @@ function plotSeries(
       label,
       labels: (plot.pointLabels ?? []).map(measure),
       glyph: marks[n] ?? String.fromCharCode(65 + (plot.index % 26)),
-      color: colors[plot.index % colors.length],
+      color: colorFor(plot),
     };
   });
   return uniqueNames(series);
@@ -107,7 +108,14 @@ export function ascii(model: XyChartModel, layout: XyChartLayout, ctx: TextRende
   if (layout.title) grid.write(0, 0, labelOf(layout.title), 'label');
   const ticks = drawAxes(grid, axes, top, glyph);
   const colors = paletteOf(ctx);
-  const series = plotSeries(model, layout, unicode, colors, ctx);
+  const colours = new TextColours(ctx);
+  const series = plotSeries(
+    model,
+    layout,
+    unicode,
+    (plot) => colours.literal(colors[plot.index % colors.length], plot.ast),
+    ctx
+  );
   const marks = plotMarks(axes, series, unicode ? '·' : '.');
   const y = top + (axes.v.title.text ? 1 : 0);
   const keys = drawMarks(grid, marks, axes.margin, y, unicode ? '×' : 'X');
@@ -118,14 +126,7 @@ export function ascii(model: XyChartModel, layout: XyChartLayout, ctx: TextRende
     grid.write(tick.prefix.length, row++, tick.value, 'label');
   }
   for (const key of keys) grid.write(0, row++, key, 'label');
-  if (colors.length && !ctx.styleCells)
-    ctx.warn(
-      asciiDropped(
-        'style',
-        model.plots.map((p) => p.ast),
-        'plot colors'
-      )
-    );
+  colours.finish();
   const labelledBars = layout.plots.flatMap((p) =>
     p.kind === 'bar' && p.dataLabels.length ? [p.ast] : []
   );

@@ -103,7 +103,7 @@ export function drawEdges(
 
 export function endpoints(canvas: Canvas, glyphs: GlyphSet, ends: readonly End[]): void {
   for (const end of ends) {
-    tee(canvas, glyphs.tee, glyphs.name === 'unicode', end);
+    if (end.marker !== 'lollipop') tee(canvas, glyphs.tee, glyphs.name === 'unicode', end);
     const mark = endGlyph(end.marker, glyphs, end.into);
     if (mark) canvas.set(end.cell.x, end.cell.y, mark);
   }

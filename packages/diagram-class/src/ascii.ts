@@ -96,7 +96,7 @@ export function ascii(model: ClassModel, layout: ClassLayout, ctx: TextRenderCon
   const glyphs = glyphSetOf(ctx.config);
   const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   const owners = canvas.ownership;
-  const styleOf = owners ? styleCache(model, ctx) : undefined;
+  const styleOf = styleCache(model, ctx);
   const plainWrite = listWriter(glyphs);
   const write: LabelWriter = owners
     ? (target, label, x, y, width) => {
@@ -112,7 +112,7 @@ export function ascii(model: ClassModel, layout: ClassLayout, ctx: TextRenderCon
   clearGaps(canvas, glyphs, gaps);
   const labels = view.edges.flatMap((e) => (e.label ? [{ id: e.layoutId, label: e.label }] : []));
   drawEdgeLabels(canvas, labels, layout, write);
-  drawNodes(canvas, glyphs, view, layout, write, styleOf);
+  drawNodes(canvas, glyphs, view, layout, write, owners ? styleOf : undefined);
   if (owners) owners.owner = { role: 'connector' };
   endpoints(canvas, glyphs, ends);
   for (const e of view.edges) {

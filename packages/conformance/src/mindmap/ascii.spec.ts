@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { treeProblems, type MindmapLayout } from '@mermaid-js/diagram-mindmap/testing';
 import { createMermaid } from 'mermaid';
 import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 import { REPO_ROOT } from '../index.ts';
@@ -167,4 +168,62 @@ it('retains the first authored space’s emphasis when wrapping collapses a titl
     ['\u00a0Beta', italic],
     [' Gamma', undefined],
   ]);
+});
+
+it('uses the default tree outline quietly and reports a requested alternative layout', async () => {
+  const local = createMermaid();
+  let checked = 0;
+  await local.registerPlugins([
+    {
+      id: 'check-cell-tree',
+      postLayout(laid) {
+        const layout = laid.layout as MindmapLayout;
+        expect(laid.units).toBe('cell');
+        expect(treeProblems(layout.mindmap.graph, layout)).toEqual([]);
+        checked++;
+        return laid;
+      },
+    },
+  ]);
+  const src = fixture('nightly-check/adding-grand-children');
+  const opts = { format: 'ascii' } as const;
+  expect((await local.render('tree', src, opts)).warnings).toEqual([]);
+  const alternative = local.renderSync(src, { ...opts, config: { layout: 'elk' } });
+  expect(alternative.warnings).toContainEqual(
+    expect.objectContaining({ code: 'ASCII_DROPPED', feature: 'layout' })
+  );
+  expect(checked).toBe(2);
+});
+
+it('charges every generated outline row across compact and styled passes', async () => {
+  const src = readFileSync(new URL('./fixtures/repeated-cost.mmd', import.meta.url), 'utf8');
+  const local = createMermaid();
+  const opts = { format: 'ascii', ascii: { charset: 'ascii' } } as const;
+  const full = await local.render('full', src, opts);
+  const cells = full.text.split('\n').reduce((n, row) => n + row.length, 0);
+  local.initialize({ limits: { maxLayoutWork: cells } });
+  expect((await local.render('exact', src, opts)).text).toBe(full.text);
+  await expect(
+    local.render('compact', src, { ...opts, styled: true, ascii: { maxWidth: 7 } })
+  ).rejects.toMatchObject({ code: 'LIMIT', limit: 'maxLayoutWork' });
+  local.initialize({ limits: { maxLayoutWork: cells - 1 } });
+  await expect(local.render('over', src, opts)).rejects.toMatchObject({
+    code: 'LIMIT',
+    limit: 'maxLayoutWork',
+  });
+});
+
+it('charges centered title padding while retaining zero-width title characters', async () => {
+  const local = createMermaid();
+  const src = readFileSync(new URL('./fixtures/centered-zero-width.mmd', import.meta.url), 'utf8');
+  // Ten outline cells, three spaces before the four-cell title.
+  local.initialize({ limits: { maxLayoutWork: 17 } });
+  expect((await local.render('fits', src, { format: 'ascii' })).text).toContain(
+    '   \u200b\u200bRoad'
+  );
+  local.initialize({ limits: { maxLayoutWork: 16 } });
+  await expect(local.render('tight', src, { format: 'ascii' })).rejects.toMatchObject({
+    code: 'LIMIT',
+    limit: 'maxLayoutWork',
+  });
 });

@@ -23,6 +23,7 @@ languageBundle:
     - index.ts
     - config.ts
     - testing.ts
+    - ascii/
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:

@@ -47,6 +47,7 @@ languageBundle:
     - generated/config-defaults.ts
     - testing.ts
     - test-context.ts
+    - ascii/
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:

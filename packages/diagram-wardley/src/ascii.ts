@@ -24,7 +24,7 @@ interface Drawing {
   refs: Map<string, Reference>;
   nodes: Map<string, Reference>;
   row: number;
-  crossed: boolean;
+  crossings: Point[];
 }
 function ink(d: Drawing, name: string, ast?: string): StyledTextRun['style'] {
   const c = d.color(name, ast);
@@ -65,7 +65,7 @@ function routeCell(d: Drawing, x: number, y: number, glyph: string, across: bool
     previous === d.glyph.dotted[direction]
   ) {
     d.canvas.set(x, y, cross);
-    d.crossed = true;
+    if (previous !== cross) d.crossings.push({ x, y });
   } else d.canvas.draw(x, y, glyph);
 }
 function path(d: Drawing, a: Point, b: Point, dashed: boolean, color: string): void {
@@ -226,7 +226,7 @@ export function ascii(model: WardleyModel, layout: WardleyLayout, ctx: TextRende
     refs,
     nodes: new Map(model.nodes.map((n) => [n.id, refs.get(n.astId)!])),
     row: 0,
-    crossed: false,
+    crossings: [],
   };
   if (layout.title)
     label(d, 0, 0, layout.title.label, 'wardleyComponentLabelColor', model.titleAstId);
@@ -243,16 +243,11 @@ export function ascii(model: WardleyModel, layout: WardleyLayout, ctx: TextRende
   emphasis.finish();
   evolutions(d, model);
   pipelineRows(d, model);
-  if (d.crossed)
-    put(
-      d,
-      0,
-      d.row++,
-      (d.glyph.name === 'ascii' ? 'x' : '╪') + '  Crossing (separate links)',
-      'connector'
-    );
   for (const g of groups.values())
     put(d, g.x, g.y, g.key, 'series', ink(d, g.marks[0]!.style, g.marks[0]!.id));
+  const cross = d.glyph.name === 'ascii' ? 'x' : '╪';
+  if (d.crossings.some(({ x, y }) => d.canvas.get(x, y) === cross))
+    put(d, 0, d.row++, cross + '  Crossing (separate links)', 'connector');
   const offsets = model.nodes
     .filter((n) => n.labelOffsetX !== undefined || n.labelOffsetY !== undefined)
     .map((n) => n.astId);

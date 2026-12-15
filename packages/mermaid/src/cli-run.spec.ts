@@ -106,6 +106,7 @@ describe('run: font-table help', () => {
 describe('run: render', () => {
   it('selects terminal styling by color mode, TTY and NO_COLOR (D931)', async () => {
     const args = ['render', FILE, '--format', 'ascii'];
+    expect(await cli(args, { isTTY: true })).toMatchObject({ code: 0, stdout: DRAWN, stderr: '' });
     for (const [mode, isTTY, noColor, enabled] of [
       ['never', true, '', false],
       ['auto', false, '', false],
@@ -190,6 +191,10 @@ describe('run: render', () => {
     [['render', FILE, '--format', 'ascii', '--width', 'wide'], '--width must be'],
     [['render', FILE, '--format', 'ascii', '--width', '0'], '--width must be'],
     [['render', FILE, '--format', 'ascii', '--charset', 'ebcdic'], '--charset must be'],
+    [
+      ['render', FILE, '--format', 'ascii', '--color', 'bogus'],
+      '--color must be never, auto or always',
+    ],
     [['render', FILE, '--format', 'ascii', '--colour'], "Unknown option '--colour'"],
     [['render', FILE, '--format', 'png'], '--format must be ascii or svg, got "png"'],
   ])('exits 1 with the usage hint: %j', async (argv, message) => {

@@ -94,13 +94,7 @@ export function asciiWarningsBeta(
   const styled = model.styles.filter(
     (st) =>
       st.entries.some(
-        (e) =>
-          COLOUR_KEYS.has(e.key) &&
-          (!styledOutput ||
-            e.key === 'line' ||
-            !parseColor(e.value) ||
-            (e.key === 'fill' &&
-              layout.relations.some((r) => model.relations[r.index]?.tags.includes(st.target))))
+        (e) => COLOUR_KEYS.has(e.key) && (!styledOutput || e.key === 'line' || !parseColor(e.value))
       ) && drawn.some((d) => ('kind' in d && d.kind === st.target) || d.tags.includes(st.target))
   );
   const out: AsciiWarning[] = [];

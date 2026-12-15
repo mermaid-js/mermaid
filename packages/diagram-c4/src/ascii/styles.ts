@@ -23,7 +23,10 @@ function betaStyles(model: C4BetaModel): ReadonlyMap<string, CheckedStyle> {
       return said && styleColour(said.value);
     };
     const fill = color('fill');
-    styles.set(item.ast, declarations(fill, color('stroke') ?? fill, color('color')));
+    styles.set(
+      item.ast,
+      declarations('kind' in item ? fill : undefined, color('stroke') ?? fill, color('color'))
+    );
   }
   return styles;
 }

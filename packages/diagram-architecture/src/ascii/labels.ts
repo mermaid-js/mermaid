@@ -20,8 +20,10 @@ export function labelLines(label?: MeasuredLabel): Lines {
         const italic = (r.style & Style.Italic) !== 0;
         return {
           text: r.text,
-          ...(r.style & ~(Style.Bold | Style.Italic) ? { unsupported: true } : {}),
-          ...(bold || italic ? { style: { bold, italic } } : {}),
+          ...(r.style & ~(Style.Bold | Style.Italic | Style.Mono) ? { unsupported: true } : {}),
+          ...(bold || italic
+            ? { style: { ...(bold && { bold }), ...(italic && { italic }) } }
+            : {}),
         };
       })
     ) ?? []

@@ -1,13 +1,9 @@
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { checkStyle, type CheckedStyle } from '@mermaid-js/core/svg';
+import type { StyleSource } from '../parser/document.ts';
 import { droppedStyleKeys } from './styles.ts';
 
-/** The parsed operands of a class definition, class assignment or inline style. */
-export interface StyleSource {
-  readonly classes?: readonly string[];
-  readonly targets?: readonly string[];
-  readonly declarations?: readonly string[];
-}
+export type { StyleSource };
 
 interface Statement extends AstNode {
   styleSource?: StyleSource;
@@ -15,6 +11,7 @@ interface Statement extends AstNode {
 
 interface Declaration {
   id: string;
+  assignments?: string[];
   keys: string[];
 }
 
@@ -48,7 +45,7 @@ function indexStatement(
 ): void {
   if (!node.styleSource) return;
   const { targets = [], classes = [], declarations = [] } = node.styleSource;
-  if (node.type === 'Class') {
+  if (node.type === 'Class' || node.type === 'CssClass') {
     for (const target of targets) assignClasses(index, target, classes, node.id);
     return;
   }
@@ -61,6 +58,12 @@ function indexStatement(
   if (node.type === 'Style') {
     for (const target of targets) addTo(index.inline, target, entry);
     return;
+  }
+  // Class diagrams also copy a definition into the matching nodes' inline styles at its source position.
+  for (const target of targets) {
+    const assigned = index.assignments.get(target);
+    const assignments = classes.flatMap((name) => assigned?.get(name) ?? []);
+    addTo(index.inline, target, { ...entry, assignments });
   }
   for (const name of classes) {
     if (definitions === 'replace') index.defs.set(name, [entry]);
@@ -82,7 +85,7 @@ function propertyOwners(
     }
   }
   for (const own of index.inline.get(target) ?? []) {
-    for (const key of own.keys) owners.set(key, [own.id]);
+    for (const key of own.keys) owners.set(key, [own.id, ...(own.assignments ?? [])]);
   }
   return owners;
 }

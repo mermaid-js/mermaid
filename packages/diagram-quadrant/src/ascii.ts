@@ -8,7 +8,6 @@ import {
   chartLabel,
   ChartGrid,
   ChartEmphasis,
-  chartColor,
   type ChartLabel,
 } from '@mermaid-js/shared/ascii/chart';
 import type { QuadrantLayout, QuadrantLayoutPoint, QuadrantTextAnchor } from './layout/types.ts';
@@ -57,15 +56,18 @@ function groups(model: QuadrantModel, layout: QuadrantLayout, f: Frame): Iterabl
   return cells.values();
 }
 
-function droppedStyle(item: Occupant, model: QuadrantModel, ctx: TextRenderContext): boolean {
+function pointColor(item: Occupant, colours: TextColours): string | undefined {
+  const { fill, ast } = item.point;
+  return fill === undefined ? colours.theme('quadrantPointFill', ast) : colours.literal(fill, ast);
+}
+
+function droppedStyle(item: Occupant, model: QuadrantModel): boolean {
   const shape = item.source.styles;
   const cls = model.classes.get(item.source.className ?? '')?.styles;
-  const fill = item.point.fill ?? chartColor(ctx, 'quadrantPointFill');
   return (
     (shape.radius ?? cls?.radius) !== undefined ||
     item.point.stroke !== undefined ||
-    item.point.strokeWidth > 0 ||
-    (!ctx.styleCells && fill !== undefined)
+    item.point.strokeWidth > 0
   );
 }
 
@@ -86,7 +88,7 @@ function drawKey(
     }
     const pointLabel = label(item.point.text, ctx);
     const name = `${pointLabel.text} (${item.source.x}, ${item.source.y})`;
-    const color = item.point.fill ?? chartColor(ctx, 'quadrantPointFill');
+    const color = pointColor(item, colours);
     grid.write(
       col,
       y,
@@ -96,7 +98,7 @@ function drawKey(
       color ? { foreground: color } : undefined
     );
     col += cellWidth(name);
-    if (droppedStyle(item, model, ctx)) colours.lose(item.point.ast);
+    if (droppedStyle(item, model)) colours.lose(item.point.ast);
   }
 }
 
@@ -113,7 +115,7 @@ function pointGroups(
   for (const group of groups(model, layout, f)) {
     const marker = String(++key);
     const first = group.occupants[0]!;
-    const ink = first.point.fill ?? chartColor(ctx, 'quadrantPointFill');
+    const ink = pointColor(first, colours);
     grid.write(
       group.x,
       group.y,

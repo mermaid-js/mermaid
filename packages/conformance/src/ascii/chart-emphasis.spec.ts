@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { createMermaid } from 'mermaid';
+import { createMermaid, type TextRenderResult } from 'mermaid';
+
+function droppedEmphasisIds(result: TextRenderResult) {
+  const warnings = result.warnings.filter(
+    (w) => w.code === 'ASCII_DROPPED' && w.feature === 'emphasis'
+  );
+  expect(warnings).toHaveLength(1);
+  return warnings[0]?.astIds ?? [];
+}
 
 it.each(['pie', 'xychart', 'quadrant-chart', 'radar', 'treemap', 'venn', 'wardley'])(
   '%s keeps supported author emphasis and groups the rest by AST id',
@@ -15,13 +23,11 @@ it.each(['pie', 'xychart', 'quadrant-chart', 'radar', 'treemap', 'venn', 'wardle
     const api = createMermaid();
     const plain = await api.render('plain', source, { format: 'ascii' });
     const rich = await api.render('rich', source, { format: 'ascii', styled: true });
-    for (const result of [plain, rich]) {
-      const warnings = result.warnings.filter(
-        (w) => w.code === 'ASCII_DROPPED' && 'feature' in w && w.feature === 'emphasis'
-      );
-      expect(warnings).toHaveLength(1);
-      expect(warnings[0]).toHaveProperty('astIds');
-    }
+    const plainIds = droppedEmphasisIds(plain);
+    const richIds = droppedEmphasisIds(rich);
+    expect(richIds.length).toBeGreaterThan(0);
+    expect(richIds.length).toBeLessThan(plainIds.length);
+    for (const id of richIds) expect(plainIds).toContain(id);
     expect(
       rich.styledRows.some((line) =>
         line

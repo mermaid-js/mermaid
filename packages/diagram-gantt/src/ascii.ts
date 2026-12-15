@@ -122,12 +122,25 @@ function scheduledTime(time: number): string {
   return timeFormat('%Y-%m-%d', d);
 }
 
+/** Task status supplies the visual font independently of inline formatting in the measured label. */
+function taskLabelStyle(bar: GanttBar, paint: StyledTextRun['style']): StyledTextRun['style'] {
+  if (!bar.clickable && !bar.milestone) return paint;
+  return { ...paint, ...(bar.clickable && { bold: true }), ...(bar.milestone && { italic: true }) };
+}
+
 function barRow(canvas: Canvas, bar: GanttBar, scale: Scale, y: number, ctx: Context): number {
   const label = textInk(
     ctx.colours.variable(labelColour(bar)),
     ctx.colours.variable(bandColour(bar.slot))
   );
-  const count = drawMeasuredLabel(canvas, bar.label.text, 0, y, bar.slot, label.style);
+  const count = drawMeasuredLabel(
+    canvas,
+    bar.label.text,
+    0,
+    y,
+    bar.slot,
+    taskLabelStyle(bar, label.style)
+  );
   const statusText = status(bar);
   const last = y + count - 1;
   if (statusText)

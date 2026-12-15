@@ -110,3 +110,32 @@ it('keeps a combining mark across the tile and legend label style boundary', asy
     expect(rich.text).toBe(plain.text);
   }
 });
+
+it('reports a keyed tile without a drawable outline and an unused plain class definition', async () => {
+  const src = fixture('./fixtures/tiny-stroke.mmd');
+  const local = createMermaid();
+  for (const styled of [false, true]) {
+    const result = await local.render('tiny', src, { format: 'ascii', styled });
+    expect(result.text).toContain('Budget / Tools');
+    expect(
+      result.warnings.filter((w) => w.code === 'ASCII_DROPPED' && w.feature === 'style')
+    ).toEqual([
+      expect.objectContaining({
+        astIds: ['classDef:spare', 'node:Budget/Tools'],
+      }),
+    ]);
+  }
+});
+
+it('budgets expanded legend paths alongside their displayed cells', async () => {
+  const local = createMermaid();
+  const src = fixture('./fixtures/twins.mmd');
+  const opts = { format: 'ascii', ascii: { maxWidth: 4 } } as const;
+  const reference = await local.render('keys', src, opts);
+  expect(reference.text).toContain('Partner / 東京');
+  local.initialize({ limits: { maxLayoutWork: reference.columns * reference.rows } });
+  await expect(local.render('tight', src, opts)).rejects.toMatchObject({
+    code: 'LIMIT',
+    limit: 'maxLayoutWork',
+  });
+});

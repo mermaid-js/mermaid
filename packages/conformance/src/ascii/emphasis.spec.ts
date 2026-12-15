@@ -68,3 +68,31 @@ it('reports dropped emphasis separately for a host heading and an embedded diagr
   expect(losses).toHaveLength(2);
   expect(losses).toEqual(expect.arrayContaining([['n:A'], ['n:B']]));
 });
+
+it('uses the sequence label grammar and title-statement precedence for Markdown titles (D927)', async () => {
+  const src = sourceOf('sequence-markdown');
+  const m = createMermaid();
+  const options = { format: 'ascii', styled: true } as const;
+  const statement = await m.render('d', src, options);
+  expect(statement.styledRows[0]?.find((r) => r.text === 'Statement')?.style).toEqual({
+    italic: true,
+  });
+  expect(statement.text).not.toContain('Front');
+  const yaml = src.replace('  title "`*Statement* title`"\n', '');
+  const front = await m.render('d', yaml, options);
+  expect(front.styledRows[0]?.find((r) => r.text === 'Front')?.style).toEqual({ bold: true });
+  expect(
+    m
+      .renderSync(yaml, { id: 'd', format: 'ascii' })
+      .warnings.filter((w) => w.feature === 'emphasis')
+  ).toHaveLength(1);
+  const literal = await m.render(
+    'd',
+    yaml.replace('"`**Front** title`"', '`**Front** title`'),
+    options
+  );
+  expect(literal.styledRows[0]?.find((r) => r.text.includes('`**Front** title`'))).toEqual({
+    role: 'label',
+    text: '`**Front** title`',
+  });
+});

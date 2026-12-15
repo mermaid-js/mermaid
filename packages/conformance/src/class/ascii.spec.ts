@@ -150,3 +150,38 @@ it('keeps distinct route cells distinct when they extend beyond the reported lay
   ]);
   expect((await m.render('routes', source, options)).text).toBe(baseline.text);
 });
+
+it('joins the rectangular class border and leaves each borderless lollipop clear', async () => {
+  const fixture = new URL(
+    '../../../../e2e/diagrams/class-diagram/baseline/relationships/two-way-and-lollipop.mmd',
+    import.meta.url
+  );
+  const { text } = await createMermaid().render('class', readFileSync(fixture, 'utf8'), {
+    format: 'ascii',
+  });
+  const rows = text.split('\n');
+  const circles = rows.flatMap((row, i) =>
+    row.includes('○') && !row.includes('interface') ? [{ y: i, x: row.indexOf('○') }] : []
+  );
+  expect(circles).toHaveLength(2);
+  for (const { x, y } of circles) {
+    expect([rows[y - 1]?.[x] ?? ' ', rows[y + 1]?.[x] ?? ' '].sort()).toEqual([' ', '│']);
+  }
+  expect(text).toContain('┌────┴─────┐');
+});
+it('validates class styles in both formats and attributes only lost declarations to their statements', async () => {
+  const source = readFileSync(
+    new URL('../../ascii/class/style-sources.mmd', import.meta.url),
+    'utf8'
+  );
+  const api = createMermaid();
+  const plain = await api.render('class', source, { format: 'ascii' });
+  const rich = api.renderSync(source, { format: 'ascii', styled: true });
+  for (const output of [plain, rich])
+    expect(output.warnings.filter((w) => w.code === 'STYLE_VALUE_DROPPED')).toHaveLength(1);
+  const lost = rich.warnings.filter((w) => w.feature === 'style');
+  expect(lost).toHaveLength(1);
+  expect(new Set(lost[0]?.astIds)).toEqual(
+    new Set(['n:A', 'n:B', 'n:C', 'st:4', 'st:6', 'st:7', 'st:8', 'st:10'])
+  );
+});

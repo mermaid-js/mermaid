@@ -1,7 +1,8 @@
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, checkCellWork } from '@mermaid-js/core/ascii';
-import { droppedFeatures } from '@mermaid-js/shared/ascii';
-import { ChartEmphasis, ChartGrid, chartColor, scaledBar } from '@mermaid-js/shared/ascii/chart';
+import { warnTextAccessibility } from '@mermaid-js/shared/ascii';
+import { ChartEmphasis, ChartGrid, scaledBar } from '@mermaid-js/shared/ascii/chart';
+import { TextColours } from '@mermaid-js/shared/ascii/labels';
 import type { PieLayout } from './layout/types.ts';
 import type { PieModel } from './model.ts';
 import { pieSum } from './shares.ts';
@@ -21,19 +22,28 @@ export function ascii(model: PieModel, layout: PieLayout, ctx: TextRenderContext
     layout.legend.length ? labelWidth + 2 + capacity + 2 + 2 : 0
   );
   checkCellWork(width * rows, ctx.limits.maxLayoutWork);
+  const colours = new TextColours(ctx);
+  const titles = ctx.ast?.children?.filter((n) => n.type === 'Title');
+  const titleAst = titles?.[titles.length - 1]?.id;
   let y = layout.title
-    ? grid.label(0, 0, layout.title.text, undefined, chartColor(ctx, 'pieTitleTextColor'))
+    ? grid.label(0, 0, layout.title.text, undefined, colours.theme('pieTitleTextColor', titleAst))
     : 0;
   for (const row of layout.legend) {
     const section = model.sections[row.index]!;
     const share = sum === 0 ? 0 : section.value / unit / sum;
     const percent = (share * 100).toFixed(0) + '%';
-    const color = chartColor(ctx, `pie${row.colour + 1}`);
-    const next = grid.label(0, y, row.label.text, row.index, chartColor(ctx, 'pieLegendTextColor'));
+    const color = colours.theme(`pie${row.colour + 1}`, row.ast);
+    const next = grid.label(
+      0,
+      y,
+      row.label.text,
+      row.index,
+      row.label.text.width ? colours.theme('pieLegendTextColor', row.ast) : undefined
+    );
     const bar = scaledBar(share, capacity, charset);
     const x = labelWidth + 2;
     grid.write(x, y, bar, 'series', row.index, color ? { foreground: color } : undefined);
-    const ink = chartColor(ctx, 'pieSectionTextColor');
+    const ink = colours.theme('pieSectionTextColor', row.ast);
     grid.write(
       x + capacity + 2,
       y,
@@ -44,30 +54,15 @@ export function ascii(model: PieModel, layout: PieLayout, ctx: TextRenderContext
     );
     y = Math.max(y + 1, next);
   }
+  colours.finish();
   reportDrops(model, layout, ctx);
   return grid.toString();
 }
 
 function reportDrops(model: PieModel, layout: PieLayout, ctx: TextRenderContext): void {
-  const dropped = droppedFeatures(
-    { style: 'slice and text colors', accessibility: 'accessibility metadata' },
-    { accessibility: ['AccTitle', 'AccDescr'] }
-  );
-  if (model.accTitle || model.accDescr) dropped.add('accessibility');
+  warnTextAccessibility(model, ctx);
   const emphasis = new ChartEmphasis(ctx);
   emphasis.title(layout.title?.text);
-  if (!ctx.styleCells && layout.title && chartColor(ctx, 'pieTitleTextColor')) {
-    const titles = ctx.ast?.children?.filter((n) => n.type === 'Title');
-    dropped.add('style', titles?.[titles.length - 1]?.id);
-  }
-  const legendColor = chartColor(ctx, 'pieLegendTextColor');
-  const percentColor = chartColor(ctx, 'pieSectionTextColor');
-  for (const row of layout.legend) {
-    const color = chartColor(ctx, `pie${row.colour + 1}`);
-    const labelColor = row.label.text.width > 0 ? legendColor : undefined;
-    if ((color || labelColor || percentColor) && !ctx.styleCells) dropped.add('style', row.ast);
-    emphasis.check(row.ast, row.label.text);
-  }
+  for (const row of layout.legend) emphasis.check(row.ast, row.label.text);
   emphasis.finish();
-  for (const w of dropped.warnings(ctx.ast)) ctx.warn(w);
 }

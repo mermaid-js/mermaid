@@ -130,3 +130,34 @@ it('uses the postLayout coordinates of a usecase actor when the extension return
   const after = await m.render('d', src, { format: 'ascii' });
   expect(relative(after.text)).toBe(relative(initial.text) + 5);
 });
+
+it('uses c4-beta relation fills as a fallback line color', async () => {
+  const src = readFileSync(
+    new URL('./fixtures/styled-primitives/c4-beta-relations.mmd', import.meta.url),
+    'utf8'
+  );
+  const m = createMermaid();
+  const plain = await m.render('d', src, { format: 'ascii' });
+  const result = m.renderSync(src, { id: 'd', format: 'ascii', styled: true });
+  expect(result.text).toBe(plain.text);
+  const runs = result.styledRows.flat();
+  for (const stroke of ['#345678', '#abcdef'])
+    expect(runs.some((run) => run.role === 'connector' && run.style?.foreground === stroke)).toBe(
+      true
+    );
+  for (const label of ['First', 'Second'])
+    expect(runs.find((run) => run.text.includes(label))?.style?.background).toBeUndefined();
+  expect(runs.find((run) => run.text.includes('Second'))?.style?.foreground).toBe('#643210');
+  expect(runs.some((r) => r.style?.foreground === '#123456')).toBe(false);
+  expect(result.warnings.filter((w) => w.feature === 'style')).toEqual([]);
+  expect(plain.warnings.filter((w) => w.feature === 'style').map((w) => w.astIds)).toEqual([
+    ['style:1', 'style:2'],
+  ]);
+  const partial = await m.render('d', src.replace('color:#643210', 'color:#643210, line:dashed'), {
+    format: 'ascii',
+    styled: true,
+  });
+  expect(partial.warnings.filter((w) => w.feature === 'style').map((w) => w.astIds)).toEqual([
+    ['style:2'],
+  ]);
+});

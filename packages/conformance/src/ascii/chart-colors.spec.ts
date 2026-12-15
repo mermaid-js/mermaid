@@ -50,3 +50,44 @@ it.each([
     }
   }
 );
+
+it.each([
+  ['../pie/fixtures/tea.mmd', 'pie1', 'currentColor', ['slice:Tea']],
+  [
+    '../quadrant/fixtures/coincident.mmd',
+    'quadrantPointFill',
+    'oklch(0.7 0.2 150)',
+    ['pt:A', 'pt:B', 'pt:Near', 'pt:Below', 'pt:Above'],
+  ],
+  ['../treemap/fixtures/twins.mmd', 'treemapSectionFill0', 'currentColor', ['node:Partner']],
+  [
+    '../xychart/fixtures/negative-domain.mmd',
+    'xyChartPlotColorPalette',
+    ['currentColor'],
+    ['plot:1'],
+  ],
+] as const)(
+  'reports an authored terminal-incompatible %s / %s only on its owners',
+  async (path, name, color, astIds) => {
+    const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+    const api = createMermaid();
+    const opts = { format: 'ascii', config: { themeVariables: { [name]: color } } } as const;
+    const plain = await api.render('plain', source, opts);
+    const rich = api.renderSync(source, { ...opts, styled: true });
+    for (const result of [plain, rich]) {
+      expect(
+        result.warnings.filter((w) => w.code === 'ASCII_DROPPED' && w.feature === 'style')
+      ).toEqual([expect.objectContaining({ astIds })]);
+    }
+    expect(
+      rich.styledRows
+        .flat()
+        .every(
+          (r) =>
+            !Object.values(r.style ?? {}).some(
+              (v) => typeof v === 'string' && /currentcolor|oklch/i.test(v)
+            )
+        )
+    ).toBe(true);
+  }
+);

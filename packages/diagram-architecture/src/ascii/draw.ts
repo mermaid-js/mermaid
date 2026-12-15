@@ -124,23 +124,30 @@ function trimMargin(scene: Scene, routes: Map<string, Point[]>): void {
     );
 }
 
-/** A straight interior cell, so a key cannot cover an arrow, crossing, corner or frame. */
+/** Leftmost cell of a straight interior run, regardless of the authored route direction. */
+function markerLeft(d: Drawing, path: Point[], at: number, length: number): number | undefined {
+  const { x, y } = path[at]!;
+  if (length === 1 && d.canvas.get(x, y) === d.glyphs.solid.v) return x;
+  const dx = path[at + 1]!.x < x ? -1 : 1;
+  for (let k = 0; k < length; k++) {
+    const cell = path[at + k]!;
+    if (cell.x !== x + k * dx || cell.y !== y || d.canvas.get(cell.x, y) !== d.glyphs.solid.h)
+      return undefined;
+  }
+  return dx > 0 ? x : x - length + 1;
+}
+
 function markRoute(d: Drawing, path: Point[], i: number): void {
   const marker = String(i + 1);
   const mid = Math.floor(path.length / 2);
-  const glyphs = d.glyphs.solid;
   for (let offset = 0; offset < path.length; offset++) {
     const at = (mid + offset) % path.length;
-    const p = path[at];
-    if (!p || at === 0 || at + marker.length >= path.length - 1) continue;
-    const horizontal = Array.from(
-      marker,
-      (_, k) => d.canvas.get(p.x + k, p.y) === glyphs.h && path[at + k]?.y === p.y
-    );
-    if (!horizontal.every(Boolean) && !(marker.length === 1 && d.canvas.get(p.x, p.y) === glyphs.v))
-      continue;
-    drawText(d.canvas, p.x, p.y, marker);
-    d.ctx.styleCells?.(p.x, p.y, marker.length, { role: 'connector', series: i });
+    if (at === 0 || at + marker.length > path.length - 1) continue;
+    const left = markerLeft(d, path, at, marker.length);
+    if (left === undefined) continue;
+    const y = path[at]!.y;
+    drawText(d.canvas, left, y, marker);
+    d.ctx.styleCells?.(left, y, marker.length, { role: 'connector', series: i });
     return;
   }
 }

@@ -194,3 +194,17 @@ it('keeps an overlapping backward parent edge and a forward branch edge on separ
   expect(forwards).toBeGreaterThan(backwards);
   expect(rows[backwards]![index.indexOf('2') + 1]).toBe('╪');
 });
+
+it.each(['redux', 'redux-dark', 'redux-color', 'neo', 'neo-dark'] as const)(
+  'reports no author color for %s defaults',
+  async (theme) => {
+    const m = createMermaid();
+    m.initialize({ theme, themeVariables: {} });
+    const data = source.slice(source.indexOf('gitGraph\n'));
+    const plain = await m.render('git', data, { format: 'ascii' });
+    expect(plain.warnings.filter((w) => w.feature === 'style')).toEqual([]);
+    const styled = m.renderSync(data, { id: 'git', format: 'ascii', styled: true });
+    expect(styled.text).toBe(plain.text);
+    expect(styled.styledRows.flat().some((r) => r.style)).toBe(false);
+  }
+);

@@ -72,8 +72,9 @@ A diagram that names another layout (`layout: elk`, `elk.stress`,
 the `flowchart-elk` header, a registered engine) is drawn as with `layered`, with one
 `ASCII_DROPPED` warning (`feature: 'layout'`). That engine is never loaded for text, and there is
 no `ELK_NOT_INSTALLED`, whether `@mermaid-js/layout-elk` is registered or not.
-Architecture uses its default `compass` placement for text. It warns when a configuration
-requests a different engine.
+Architecture uses its default `compass` placement for text. Mindmap uses its built-in `tree`
+geometry for layout extensions and draws parent-child links as an outline. Both warn when a
+configuration requests a different engine.
 
 ### Styled rows
 
@@ -819,7 +820,7 @@ The other text warnings (`ASCII_SHAPE` is D82's; `ASCII_ROUTE` comes from the re
 
 ## Size
 
-Dense text grids for architecture, class, Cynefin, event modeling, Gantt, GitGraph, journey, JSON, pie, quadrant, radar, state, timeline, treemap, usecase, Venn, Wardley, XY and ZenUML use one unit of `limits.maxLayoutWork` per cell. Wardley shares the limit across the plot and its independently sized legend rows. Sankey checks the combined length of the quantity prefixes and suffixes before formatting the links, then counts the rail grid and the cells in each legend row before drawing or styling them. A zero-column grid uses one unit per allocated row. GitGraph also checks the total length of its routes against that limit before tracing them. Exceeding the work limit raises a `LIMIT` error. The final text is independently checked against `limits.maxOutputLength`.
+Dense text grids for architecture, class, Cynefin, event modeling, Gantt, GitGraph, journey, JSON, pie, quadrant, radar, state, timeline, treemap, usecase, Venn, Wardley, XY and ZenUML use one unit of `limits.maxLayoutWork` per cell. Treemap also charges expanded legend prefixes before constructing them, counting each ancestor label by its display width or UTF-16 length, whichever is greater. Mindmap charges the cells in each outline and title row, including indentation, spacing and additional passes for width fitting or styled output. Wardley shares the limit across the plot and its independently sized legend rows. Sankey checks the combined length of the quantity prefixes and suffixes before formatting the links, then counts the rail grid and the cells in each legend row before drawing or styling them. A zero-column grid uses one unit per allocated row. GitGraph also checks the total length of its routes against that limit before tracing them. Exceeding the work limit raises a `LIMIT` error. The final text is independently checked against `limits.maxOutputLength`.
 
 The bundle tests check each built-in diagram's SVG path for accidental imports of text code.
 For text renders, the bench measures the additional gzip size of `core/ascii` and the selected

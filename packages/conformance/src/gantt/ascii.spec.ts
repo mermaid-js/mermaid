@@ -77,11 +77,7 @@ it('reports the title and task occurrences whose markup cannot be printed', asyn
   const styled = await m.render('chart', markup, { format: 'ascii', now, styled: true });
   expect(styled.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual(['t:b']);
   const plain = await m.render('chart', markup, { format: 'ascii', now });
-  expect(plain.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual([
-    'st:2',
-    't:b',
-    't:s',
-  ]);
+  expect(plain.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual(['st:2', 't:b']);
 });
 
 it('assigns the resolved status colours and derived base theme to the scheduled bars', async () => {
@@ -167,4 +163,21 @@ it('uses the SVG section slot for each occurrence of a repeated section', async 
       style: { background: slot === 0 ? '#123456' : '#abcdef' },
     });
   }
+});
+
+it('reports author formatting independently of milestone and clickable task fonts', async () => {
+  const src = readFileSync(new URL('./fixtures/implied-emphasis.mmd', import.meta.url), 'utf8');
+  const m = createMermaid();
+  const plain = await m.render('d', src, { format: 'ascii', now });
+  const styled = m.renderSync(src, { id: 'd', format: 'ascii', styled: true, now });
+  expect(styled.text).toBe(plain.text);
+  const labels = styled.styledRows.flat();
+  expect(labels.find((r) => r.text === 'Milestone')?.style?.italic).toBe(true);
+  expect(labels.find((r) => r.text === 'Clickable')?.style?.bold).toBe(true);
+  expect(plain.warnings.filter((w) => w.feature === 'emphasis').map((w) => w.astIds)).toEqual([
+    ['t:m2', 't:m3'],
+  ]);
+  expect(styled.warnings.filter((w) => w.feature === 'emphasis').map((w) => w.astIds)).toEqual([
+    ['t:m3'],
+  ]);
 });

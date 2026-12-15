@@ -50,3 +50,19 @@ it('clears connector ownership beside group titles and edge labels', async () =>
   expect(red.some((r) => r.text.includes('►'))).toBe(true);
   expect(red.filter((r) => r.text.includes(' '))).toEqual([]);
 });
+
+it('sets the fill background and keeps the outline stroke off interior spaces', async () => {
+  const source = fixture('agentflow/baseline/palette/style-beats-the-palette.mmd');
+  const { styledRows } = await createMermaid().render('d', source, {
+    format: 'ascii',
+    styled: true,
+  });
+  const fill = styledRows
+    .flat()
+    .filter((r) => r.role === 'fill' && r.style?.background === '#bbf7d0');
+  expect(fill.length).toBeGreaterThan(0);
+  expect(fill.every((r) => r.style?.foreground === undefined)).toBe(true);
+  expect(
+    styledRows.flat().some((r) => r.role === 'border' && r.style?.foreground === '#15803d')
+  ).toBe(true);
+});

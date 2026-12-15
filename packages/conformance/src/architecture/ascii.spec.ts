@@ -162,7 +162,10 @@ it('styles authored emphasis on its own runs and reports unsupported underline',
   const styled = await api.render('a', source, { format: 'ascii', styled: true });
   expect(styled.styledRows.map((r) => r.map((s) => s.text).join('')).join('\n')).toBe(plain.text);
   const runs = styled.styledRows.flat();
-  expect(runs.some((r) => r.text === 'bold' && r.role === 'label' && r.style?.bold)).toBe(true);
+  expect(runs.find((r) => r.text === 'bold' && r.role === 'label')?.style).toEqual({ bold: true });
+  expect(runs.find((r) => r.text === 'italic' && r.role === 'label')?.style).toEqual({
+    italic: true,
+  });
   expect(runs.some((r) => r.role === 'connector')).toBe(true);
   expect(runs.some((r) => r.role === 'border')).toBe(true);
   expect(styled.warnings.filter((w) => w.feature === 'emphasis').map((w) => w.astIds)).toEqual([
@@ -228,3 +231,27 @@ it('draws the cell positions returned by postLayout (D86, D931)', async () => {
   expect(offset(after.text)).toBe(offset(before.text) + 7);
   expect(m.renderSync(src, { format: 'ascii', id: 'a' })).toEqual(after);
 });
+
+it.each(['ascii', 'unicode'] as const)(
+  'places a multi-digit RTL route key between its %s endpoints',
+  async (charset) => {
+    const source = readFileSync(new URL('./fixtures/rtl-markers.mmd', import.meta.url), 'utf8');
+    for (const arrow of [true, false]) {
+      const data = arrow ? source : source.replace('b9:L <--', 'b9:L --');
+      const result = await api.render('rtl', data, {
+        format: 'ascii',
+        ascii: { charset },
+        styled: true,
+      });
+      const row = result.styledRows.find((r) => r.some((v) => v.text.includes('A9')))!;
+      const lane = row.map((run) => run.text).join('');
+      const segment = lane.slice(lane.indexOf('A9') + 2, lane.indexOf('B9'));
+      const marks = charset === 'ascii' ? ['+', '-', '>', '+'] : ['├', '─', '►', '┤'];
+      expect(segment.startsWith(marks[0]! + marks[1]!)).toBe(true);
+      expect(segment.endsWith((arrow ? marks[2]! : marks[1]!) + marks[3]!)).toBe(true);
+      expect(
+        row.some((run) => run.role === 'connector' && run.series === 9 && run.text.includes('10'))
+      ).toBe(true);
+    }
+  }
+);

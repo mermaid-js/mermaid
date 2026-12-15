@@ -20,7 +20,7 @@
  * names the first of a repeated key, so only the later ones take a suffix, and the values under
  * one go through it: `name@2.type`.
  */
-import type { StyleSource } from '@mermaid-js/shared/ascii/style-sources';
+import type { StyleSource } from '@mermaid-js/shared/parser/document';
 import type { Dir } from '@mermaid-js/core/layout';
 import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
 

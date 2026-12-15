@@ -18,6 +18,7 @@ languageBundle:
     - dates/
     - plugin.ts
     - index.ts
+    - ascii.ts
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:

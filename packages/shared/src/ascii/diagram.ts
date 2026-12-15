@@ -13,6 +13,7 @@ import {
   ascii as asciiSet,
   asciiOptions,
   type Canvas,
+  type CellBudget,
   type CellRect,
   cellMeasurer,
   cellWidth,
@@ -283,7 +284,8 @@ export function centredTitleLines(
   rawLines: readonly string[],
   width: number,
   maxWidth?: number,
-  mark?: TitleMarker
+  mark?: TitleMarker,
+  budget?: CellBudget
 ): string[] {
   const wrapped = rawLines.flatMap((line) =>
     maxWidth === undefined ? [line] : wrapTitle(line, Math.max(width, maxWidth))
@@ -293,6 +295,7 @@ export function centredTitleLines(
   wrapped.forEach((line, i) => {
     const row = titleRow(line);
     const start = row.text && row.cells ? Math.max(0, Math.floor((width - row.cells) / 2)) : 0;
+    budget?.reserve(Math.max(1, start + row.cells));
     mark?.(line, start, i);
     if (!row.text && !row.cells) return;
     while (rows.length < i) rows.push('');
@@ -305,12 +308,13 @@ export function textHeading(
   title: MeasuredLabel | undefined,
   body: readonly string[],
   maxWidth?: number,
-  mark?: TitleMarker
+  mark?: TitleMarker,
+  budget?: CellBudget
 ): string[] {
   if (!title) return [];
   const width = body.reduce((max, line) => Math.max(max, cellWidth(line)), 0);
   const lines = title.lines.map((line) => line.map((run) => run.text).join('')).filter(Boolean);
-  return centredTitleLines(lines, width, maxWidth, mark);
+  return centredTitleLines(lines, width, maxWidth, mark, budget);
 }
 
 /**

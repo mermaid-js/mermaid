@@ -142,3 +142,16 @@ it.each(['ascii', 'unicode'] as const)(
     expect(result.text).not.toContain('10 -> 10');
   }
 );
+
+it.each(['ascii', 'unicode'] as const)(
+  'omits the %s crossing key when a component covers the crossing',
+  async (charset) => {
+    const { text } = await createMermaid().render(
+      'map',
+      fixture('./fixtures/covered-crossing.mmd'),
+      { format: 'ascii', ascii: { charset } }
+    );
+    expect(text).toContain('Center');
+    expect(text).not.toContain('Crossing (separate links)');
+  }
+);

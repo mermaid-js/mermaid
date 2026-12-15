@@ -15,7 +15,8 @@ export function ownerFor(
   bits = 0
 ): Omit<StyledTextRun, 'text'> {
   const label = role === 'label';
-  const foreground = color(label ? checked?.text.fill : checked?.shape.stroke);
+  const foreground =
+    role === 'fill' ? undefined : color(label ? checked?.text.fill : checked?.shape.stroke);
   const background = role === 'fill' || label ? color(checked?.shape.fill) : undefined;
   const weight = checked?.text['font-weight'];
   const bold =

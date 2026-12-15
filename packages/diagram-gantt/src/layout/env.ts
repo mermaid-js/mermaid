@@ -189,7 +189,9 @@ export function envOf(ctx: GanttLayoutContext): Env {
     compact: conf.displayMode === 'compact',
     width,
     fonts,
-    label: measure,
+    // The cell drawing adds the milestone and clickable fonts, so the measured runs
+    // retain only author formatting for per-task drop warnings.
+    label: ctx.units?.id === 'cell' ? (text, f) => measure(text, f) : measure,
     sectionLabel: (text) => measure(text.replace(RE_V12_CLOSE_BREAK, '<br>'), fonts.section),
     tickLabel: (text) =>
       layoutLabel(

@@ -1,10 +1,10 @@
 import type { TextRenderContext, Warning } from '@mermaid-js/core';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import type { ClassModel, ClassNode } from '../parser/model.ts';
-import type { ClassSimpleStmt } from '../parser/ast.ts';
+import { styleSources } from '@mermaid-js/shared/ascii/style-sources';
 import { droppedFeatures, type DroppedFeatures } from '@mermaid-js/shared/ascii';
 import type { ClassBoxView, ClassPrepared } from '../layout/prepare.ts';
-import { losesLabelStyle, partiallyStyled } from '@mermaid-js/shared/ascii/styles';
+import { losesLabelStyle } from '@mermaid-js/shared/ascii/styles';
 
 function nodeDrops(
   node: ClassNode,
@@ -34,25 +34,13 @@ function labelDrops(view: ClassPrepared, styled: boolean, add: (id?: string) => 
       add(edge.ast);
 }
 
-function addPartialStatements(
-  ctx: TextRenderContext,
-  partial: ReadonlySet<string>,
-  dropped: DroppedFeatures<'link' | 'emphasis' | 'style' | 'accessibility'>
-): void {
-  if (!partial.size) return;
-  for (const statement of ctx.ast?.children ?? []) {
-    if (!['Style', 'ClassDef', 'CssClass'].includes(statement.type)) continue;
-    if ((statement as ClassSimpleStmt).refs.some((ref) => partial.has(ref)))
-      dropped.add('style', statement.id);
-  }
-}
-
 export function warningsOf(
   model: ClassModel,
   view: ClassPrepared,
   ctx: TextRenderContext,
-  styleOf?: (node: ClassNode) => CheckedStyle
+  styleOf: (node: ClassNode) => CheckedStyle
 ): Warning[] {
+  const styled = Boolean(ctx.styleCells);
   const dropped = droppedFeatures(
     {
       style: 'colours and styles',
@@ -61,25 +49,21 @@ export function warningsOf(
       emphasis: 'support for some inline label styles',
     },
     {
-      style: styleOf ? [] : ['Style', 'ClassDef', 'CssClass'],
+      style: styled ? [] : ['Style', 'ClassDef', 'CssClass'],
       link: ['Click'],
       accessibility: ['AccTitle', 'AccDescr'],
     }
   );
-  const partial = new Set<string>();
+  const sources = styled ? styleSources(ctx.ast, 'append') : undefined;
   for (const node of model.classes) {
-    if (
-      styleOf
-        ? partiallyStyled(styleOf(node), false)
-        : node.styles.length || node.classes.some((c) => c !== 'default')
-    ) {
+    const checked = styleOf(node);
+    if (sources) {
+      for (const id of sources(node.ast, node.id, node.classes, checked)) dropped.add('style', id);
+    } else if (node.styles.length || node.classes.some((c) => c !== 'default')) {
       dropped.add('style', node.ast);
-      partial.add(node.id);
-      for (const name of node.classes) partial.add(name);
     }
-    nodeDrops(node, dropped, Boolean(styleOf));
+    nodeDrops(node, dropped, styled);
   }
-  labelDrops(view, Boolean(styleOf), (id) => dropped.add('emphasis', id));
-  if (styleOf) addPartialStatements(ctx, partial, dropped);
+  labelDrops(view, styled, (id) => dropped.add('emphasis', id));
   return dropped.warnings(ctx.ast);
 }
