@@ -35,31 +35,23 @@ export interface PendingPointLabel {
   readonly measured: Measured;
 }
 
-/** Extracts line segments (and isolated single-point dots) from a plot's possibly gapped points. */
+/** Extracts line segments (and isolated single-point dots) from a plot's clipped runs. */
 export function lineObstacles(
-  all: readonly (XyLinePoint | undefined)[],
+  runs: readonly (readonly Point[])[],
   strokeWidth: number
 ): LineObstacle[] {
   const halfStroke = strokeWidth / 2;
   const out: LineObstacle[] = [];
-  for (let i = 0; i < all.length; i++) {
-    const cur = all[i];
-    if (!cur) continue;
-    const next = all[i + 1];
-    if (next) {
-      out.push({
-        segment: { x1: cur.x, y1: cur.y, x2: next.x, y2: next.y },
-        halfStroke,
-        a: cur,
-        b: next,
-      });
-    } else if (!all[i - 1]) {
-      out.push({
-        segment: { x1: cur.x, y1: cur.y, x2: cur.x, y2: cur.y },
-        halfStroke,
-        a: cur,
-        b: cur,
-      });
+  for (const run of runs) {
+    if (run.length === 1) {
+      const p = run[0]!;
+      out.push({ segment: { x1: p.x, y1: p.y, x2: p.x, y2: p.y }, halfStroke, a: p, b: p });
+      continue;
+    }
+    for (let i = 0; i + 1 < run.length; i++) {
+      const a = run[i]!;
+      const b = run[i + 1]!;
+      out.push({ segment: { x1: a.x, y1: a.y, x2: b.x, y2: b.y }, halfStroke, a, b });
     }
   }
   return out;

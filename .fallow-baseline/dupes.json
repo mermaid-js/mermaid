@@ -133,7 +133,6 @@
     "packages/diagram-radar/src/facet/names.ts:30-36|packages/diagram-treemap/src/facet/names.ts:30-35",
     "packages/bench/src/language-agentflow.ts:111-118|packages/bench/src/language-block.ts:106-113",
     "packages/diagram-class/src/parser/base.ts:346-355|packages/shared/src/parser/flow-parser-base.ts:551-562",
-    "packages/diagram-er/src/render/render.ts:279-287|packages/diagram-flowchart/src/render/render.ts:426-434",
     "packages/diagram-c4/src/ascii/draw.ts:533-538|packages/diagram-venn/src/layout/geometry.ts:65-70",
     "packages/diagram-usecase/src/parser/lexer.ts:684-689|packages/shared/src/parser/rule-lexer.ts:379-384",
     "packages/diagram-agentflow/src/ascii.ts:75-81|packages/diagram-flowchart/src/ascii.ts:62-68",
@@ -218,8 +217,7 @@
     "packages/diagram-gantt/src/facet/completions.ts:208-210|packages/diagram-gantt/src/facet/completions.ts:261-265",
     "packages/diagram-usecase/src/parser/build.ts:402-409|packages/diagram-usecase/src/parser/build.ts:457-464",
     "packages/shared/src/shapes/kit.ts:498-505|packages/shared/src/shapes/kit.ts:523-527",
-    "tools/release/src/manifest.ts:172-176|tools/release/src/manifest.ts:99-103",
-    "tools/release/src/rehearse-cli.ts:74-79|tools/release/src/rehearse-cli.ts:84-89"
+    "tools/release/src/manifest.ts:172-176|tools/release/src/manifest.ts:99-103"
   ],
   "clone_fingerprints": [
     "dup:83c3bc3e:8",
@@ -354,7 +352,6 @@
     "dup:75bc5002:2",
     "dup:2c07f5d7:2",
     "dup:366345ae:2",
-    "dup:8e00cf06:2",
     "dup:3b3ea95d:2",
     "dup:2809b901:2",
     "dup:5c4e3674:2",
@@ -439,8 +436,7 @@
     "dup:fbe52cbb:2",
     "dup:67ebe9fb:2",
     "dup:87a74076:2",
-    "dup:cf3b3d75:2",
-    "dup:79b477ba:2"
+    "dup:cf3b3d75:2"
   ],
   "normalized_clone_fingerprints": [
     "dup:2df2177d:8",
@@ -575,7 +571,6 @@
     "dup:d98b7220:2",
     "dup:3c519074:2",
     "dup:92b0afae:2",
-    "dup:f3a2fad2:2",
     "dup:fdaff677:2",
     "dup:7c09a180:2",
     "dup:b114de1f:2",
@@ -660,7 +655,6 @@
     "dup:c753b76a:2",
     "dup:aaa843ea:2",
     "dup:bc60e3c8:2",
-    "dup:c68a5d2c:2",
-    "dup:dd02dd12:2"
+    "dup:c68a5d2c:2"
   ]
 }

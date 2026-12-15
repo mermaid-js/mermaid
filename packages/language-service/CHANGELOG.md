@@ -1,5 +1,69 @@
 # @mermaid-js/language-service
 
+## 13.0.0-beta.6
+
+### Patch Changes
+
+- [#9124](https://github.com/mermaid-js/mermaid/pull/9124) [`74f88cb`](https://github.com/mermaid-js/mermaid/commit/74f88cbee34136e39e1b00ccd945791bb7411bb2) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: `class.groupTitlePosition` and `er.groupTitlePosition`, and the top-level `groupTitlePosition`, place a namespace or group title at the top or bottom, left, centre or right, or with `auto` where no relationship runs through it.
+
+- [#9108](https://github.com/mermaid-js/mermaid/pull/9108) [`f33d08d`](https://github.com/mermaid-js/mermaid/commit/f33d08df035a0b36ea81423dbc3041efdb19d858) Thanks [@sidharthv96](https://github.com/sidharthv96)! - Add top-level `main` and `types` fields, `typesVersions` subpath mappings, and `./package.json` exports across published packages, export CDN bundle files in `mermaid`, align `@mermaid-js/language-server` Node engine to `>=20.19`, and ignore non-object inputs passed to `mermaid.initialize()`.
+
+- [#9124](https://github.com/mermaid-js/mermaid/pull/9124) [`65d8ee4`](https://github.com/mermaid-js/mermaid/commit/65d8ee4f56afdfda76cbcace63d397ad0f90706b) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: `groupTitlePosition: auto` (also `flowchart.groupTitlePosition` and `id@{ titlePosition: auto }`) places a flowchart subgraph title where no edge runs through it: at the top left, else the top centre, the top right or the bottom centre, without changing the size of any node or subgraph.
+
+- [#9124](https://github.com/mermaid-js/mermaid/pull/9124) [`97c630f`](https://github.com/mermaid-js/mermaid/commit/97c630f66573698a204a38711abb01a2f7a8ff9b) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: `flowchart.subGraphTitlePosition` is now `flowchart.groupTitlePosition`, and the old name is reported as an unknown key. A new top-level `groupTitlePosition` places every subgraph title too; a subgraph's own `titlePosition` wins over `flowchart.groupTitlePosition`, which wins over the top-level key.
+
+- [#9124](https://github.com/mermaid-js/mermaid/pull/9124) [`fb8cfea`](https://github.com/mermaid-js/mermaid/commit/fb8cfea6eae4470e991f4ca8375314637f8b8f5e) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: `state.groupTitlePosition` and `agentflow.groupTitlePosition` (and the top-level `groupTitlePosition`) place a composite state or flow title at the `top-left`, `top-center` or `top-right`, or with `auto` at the first clear top place (or else the one with the fewest edge crossings, best effort); a `bottom-…` value is ignored with a warning.
+
+- [#9182](https://github.com/mermaid-js/mermaid/pull/9182) [`711e806`](https://github.com/mermaid-js/mermaid/commit/711e80695dd76113c47271eca224dc610db827bd) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - feat: first release of `@mermaid-js/layout-grid` — moves the `grid` layout engine out of `@mermaid-js/core` into an optional layout package with a `GRID_NOT_INSTALLED` fallback when unregistered.
+
+- [#9078](https://github.com/mermaid-js/mermaid/pull/9078) [`68e30ad`](https://github.com/mermaid-js/mermaid/commit/68e30adce564a202f4fce173f8906355b5f172cd) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: first release of `@mermaid-js/layout-tidy-tree` — pure TypeScript non-layered tidy-tree layout plugin with `tidyTree.orientation`, `LayoutGraph.twoSided`, mindmap `layout: tidy-tree` resolution, and `TIDY_TREE_NOT_INSTALLED` fallback (D888).
+
+- [#9183](https://github.com/mermaid-js/mermaid/pull/9183) [`5149023`](https://github.com/mermaid-js/mermaid/commit/514902398c52b3e3c526fc0235cef8a11e052b2d) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: a new default theme. `default` and `dark` are new themes for Mermaid 13 (indigo nodes, navy text, the per-item colours of `redux-color`), and every diagram type draws in `default` when no theme is set; `theme: 'auto'` pairs the two. The themes that were called `default` and `dark` are kept as `classic` and `classic-dark`. Legacy C4 diagrams now take their colours from the theme; a colour set in `c4` config still wins. (D909, mermaid-js/mermaid#9157)
+
+- [#9182](https://github.com/mermaid-js/mermaid/pull/9182) [`c4aa7f1`](https://github.com/mermaid-js/mermaid/commit/c4aa7f1b199f23eb5b9d4c08011d0156a27afe2b) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Ship all five v12 CDN filenames (`mermaid.js`, `mermaid.min.js`, `mermaid.esm.mjs`, `mermaid.esm.min.mjs`, and `mermaid.core.mjs`), with `mermaid.js` and `mermaid.min.js` as self-contained single-file classic bundles.
+
+- [#9182](https://github.com/mermaid-js/mermaid/pull/9182) [`3d8c16d`](https://github.com/mermaid-js/mermaid/commit/3d8c16d13c4293d0b559dfefaeef61746bbe09c1) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Make `startOnLoad` default to `false` in npm imports so importing `mermaid` registers no page `load` listener, while keeping `startOnLoad: true` by default in CDN builds.
+
+- [#9103](https://github.com/mermaid-js/mermaid/pull/9103) [`10ff58e`](https://github.com/mermaid-js/mermaid/commit/10ff58e02bdcff5ba78241fe4ea8955e7e5dacd8) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Draw state transitions and note connectors with rounded corners by default. Set `state.curve: basis` to restore the previous curves.
+
+- [#9151](https://github.com/mermaid-js/mermaid/pull/9151) [`9f1a56d`](https://github.com/mermaid-js/mermaid/commit/9f1a56d3d865ed37140eb0327d655dc37bcc29e0) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: add opt-in `imageLabels` integrator config option to render HTML `<img>` tags inside labels as inert SVG `<image>` elements without requiring HTML labels or a DOM (D904).
+
+- Updated dependencies [[`c984358`](https://github.com/mermaid-js/mermaid/commit/c984358dcaefe15639066c4899c70ccf599d4c4a), [`673f53a`](https://github.com/mermaid-js/mermaid/commit/673f53aa8bebad0d07d901aacdcc6089f34b5e2a), [`1a46c3a`](https://github.com/mermaid-js/mermaid/commit/1a46c3a0c11aeeab4e33214ee164babb4708a31c), [`74f88cb`](https://github.com/mermaid-js/mermaid/commit/74f88cbee34136e39e1b00ccd945791bb7411bb2), [`0d03502`](https://github.com/mermaid-js/mermaid/commit/0d03502ca68bdc124277433782a02c5c7aa8031e), [`1c44b13`](https://github.com/mermaid-js/mermaid/commit/1c44b13f6cdd96f34012a13b6280fc13e9fc8dc2), [`c601304`](https://github.com/mermaid-js/mermaid/commit/c6013042243a144595b3cca32ee5914bf9588ada), [`c3c951e`](https://github.com/mermaid-js/mermaid/commit/c3c951e81e4bc18104d9e2618d226d33b173ded2), [`d0f06ad`](https://github.com/mermaid-js/mermaid/commit/d0f06ad3dcfbc6042be507c139617dadee57be08), [`f33d08d`](https://github.com/mermaid-js/mermaid/commit/f33d08df035a0b36ea81423dbc3041efdb19d858), [`5d5948a`](https://github.com/mermaid-js/mermaid/commit/5d5948a79a67f8d907ea879a6b415601b653dbc8), [`628dda0`](https://github.com/mermaid-js/mermaid/commit/628dda03afb1c6c11336371fc370fca2fbade0eb), [`29f318e`](https://github.com/mermaid-js/mermaid/commit/29f318e5165dd28a1c9810aaea50de30afe1c41d), [`bdfdaa0`](https://github.com/mermaid-js/mermaid/commit/bdfdaa0b780925400318a5ddea054cf56017bb50), [`b00d410`](https://github.com/mermaid-js/mermaid/commit/b00d410286579936a8dbeea51bb3070cbec8ac0a), [`65d8ee4`](https://github.com/mermaid-js/mermaid/commit/65d8ee4f56afdfda76cbcace63d397ad0f90706b), [`a640bcd`](https://github.com/mermaid-js/mermaid/commit/a640bcdf0673719f3e70c735c442640b304d8478), [`97c630f`](https://github.com/mermaid-js/mermaid/commit/97c630f66573698a204a38711abb01a2f7a8ff9b), [`fb8cfea`](https://github.com/mermaid-js/mermaid/commit/fb8cfea6eae4470e991f4ca8375314637f8b8f5e), [`eab40fd`](https://github.com/mermaid-js/mermaid/commit/eab40fdfe10ff2ef932a52140c2b3bedb74e5a2c), [`8411675`](https://github.com/mermaid-js/mermaid/commit/841167525f211594bf958d982281a3c92b85db55), [`79817c5`](https://github.com/mermaid-js/mermaid/commit/79817c5b33dd1d476db3707dd965db59928bf80b), [`b026c93`](https://github.com/mermaid-js/mermaid/commit/b026c938949a2c60c9b5f09e1b43806e8818d3a9), [`711e806`](https://github.com/mermaid-js/mermaid/commit/711e80695dd76113c47271eca224dc610db827bd), [`68e30ad`](https://github.com/mermaid-js/mermaid/commit/68e30adce564a202f4fce173f8906355b5f172cd), [`b803d56`](https://github.com/mermaid-js/mermaid/commit/b803d56ceb599deef888dfb53fad34ca2960557a), [`5149023`](https://github.com/mermaid-js/mermaid/commit/514902398c52b3e3c526fc0235cef8a11e052b2d), [`e1dc667`](https://github.com/mermaid-js/mermaid/commit/e1dc667e403a39d98baada7a17d1e9113c12c4b0), [`c9b2c03`](https://github.com/mermaid-js/mermaid/commit/c9b2c03ec04b6ca91fbb11604176408d121b2eb1), [`c4aa7f1`](https://github.com/mermaid-js/mermaid/commit/c4aa7f1b199f23eb5b9d4c08011d0156a27afe2b), [`3d8c16d`](https://github.com/mermaid-js/mermaid/commit/3d8c16d13c4293d0b559dfefaeef61746bbe09c1), [`10ff58e`](https://github.com/mermaid-js/mermaid/commit/10ff58e02bdcff5ba78241fe4ea8955e7e5dacd8), [`03120d2`](https://github.com/mermaid-js/mermaid/commit/03120d206493fa1ab4e12f66a55fec1944904f2e), [`9f1a56d`](https://github.com/mermaid-js/mermaid/commit/9f1a56d3d865ed37140eb0327d655dc37bcc29e0), [`ca403fc`](https://github.com/mermaid-js/mermaid/commit/ca403fc3f519308495a8d0b06dee093862efcf35), [`9678404`](https://github.com/mermaid-js/mermaid/commit/96784043abb6f7b20fc9b834c2e7cae97d2eed9d), [`4717dd3`](https://github.com/mermaid-js/mermaid/commit/4717dd34fccd9883077a5f4baa0beea9a0fa3011), [`25e42a1`](https://github.com/mermaid-js/mermaid/commit/25e42a1c430e46c18cb6465340061b9503c00adb), [`8637b73`](https://github.com/mermaid-js/mermaid/commit/8637b73fad737870085583b0c5330a2233206d30), [`162fa2c`](https://github.com/mermaid-js/mermaid/commit/162fa2c737ac66b8cb73bddf369bda314d8579fc)]:
+  - @mermaid-js/diagram-architecture@13.0.0-beta.4
+  - @mermaid-js/diagram-block@13.0.0-beta.4
+  - @mermaid-js/core@13.0.0-beta.6
+  - @mermaid-js/diagram-c4@13.0.0-beta.4
+  - @mermaid-js/diagram-class@13.0.0-beta.6
+  - @mermaid-js/diagram-er@13.0.0-beta.6
+  - @mermaid-js/diagram-flowchart@13.0.0-beta.6
+  - @mermaid-js/diagram-state@13.0.0-beta.6
+  - @mermaid-js/diagram-agentflow@13.0.0-beta.4
+  - @mermaid-js/diagram-json@13.0.0-beta.2
+  - @mermaid-js/diagram-cynefin@13.0.0-beta.6
+  - @mermaid-js/diagram-eventmodeling@13.0.0-beta.4
+  - @mermaid-js/diagram-gantt@13.0.0-beta.5
+  - @mermaid-js/diagram-gitgraph@13.0.0-beta.5
+  - @mermaid-js/diagram-info@13.0.0-beta.5
+  - @mermaid-js/diagram-ishikawa@13.0.0-beta.4
+  - @mermaid-js/diagram-journey@13.0.0-beta.6
+  - @mermaid-js/diagram-kanban@13.0.0-beta.5
+  - @mermaid-js/diagram-mindmap@13.0.0-beta.5
+  - @mermaid-js/diagram-packet@13.0.0-beta.5
+  - @mermaid-js/diagram-pie@13.0.0-beta.6
+  - @mermaid-js/diagram-quadrant@13.0.0-beta.6
+  - @mermaid-js/diagram-radar@13.0.0-beta.5
+  - @mermaid-js/diagram-railroad@13.0.0-beta.4
+  - @mermaid-js/diagram-requirement@13.0.0-beta.4
+  - @mermaid-js/diagram-sankey@13.0.0-beta.5
+  - @mermaid-js/diagram-sequence@13.0.0-beta.6
+  - @mermaid-js/diagram-timeline@13.0.0-beta.6
+  - @mermaid-js/diagram-treemap@13.0.0-beta.5
+  - @mermaid-js/diagram-treeview@13.0.0-beta.4
+  - @mermaid-js/diagram-usecase@13.0.0-beta.4
+  - @mermaid-js/diagram-venn@13.0.0-beta.5
+  - @mermaid-js/diagram-wardley@13.0.0-beta.5
+  - @mermaid-js/diagram-xychart@13.0.0-beta.5
+
 ## 13.0.0-beta.5
 
 ### Patch Changes

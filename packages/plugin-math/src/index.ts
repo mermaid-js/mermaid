@@ -110,8 +110,9 @@ const provider: InlineProvider = {
   },
 };
 
-/** The math extension: register it with `registerExternalDiagrams([math])`. */
+/** The math extension: register it with `registerPlugins([math])`. */
 export const math: ExtensionPlugin = {
+  kind: 'extension',
   id: 'math',
   inline: [provider],
   resources: {

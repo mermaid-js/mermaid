@@ -11,7 +11,7 @@ describe('@mermaid-js/plugin-html-labels in Node', () => {
     for (const text of [FLOW, CLASS]) {
       const plain = await createMermaid().render('x', text);
       const m = createMermaid();
-      await m.registerExternalDiagrams([htmlLabels]);
+      await m.registerPlugins([htmlLabels]);
       const r = await m.render('x', text);
       expect(r.svg).toBe(plain.svg);
       assertInert(r.svg);
@@ -20,7 +20,7 @@ describe('@mermaid-js/plugin-html-labels in Node', () => {
 
   it("owns html.labels, on by default, and takes v12's keys without a warning", async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([htmlLabels]);
+    await m.registerPlugins([htmlLabels]);
     const configs: Record<string, unknown>[] = [
       {},
       { htmlLabels: true },

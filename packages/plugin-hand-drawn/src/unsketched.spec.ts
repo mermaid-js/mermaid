@@ -49,7 +49,7 @@ async function outcome(m: Mermaid, text: string): Promise<Outcome> {
 const plain = createMermaid();
 plain.initialize({ deterministic: true });
 const withPlugin = createMermaid();
-await withPlugin.registerExternalDiagrams([handDrawn]);
+await withPlugin.registerPlugins([handDrawn]);
 withPlugin.initialize({ deterministic: true, handDrawn: true } as never);
 
 describe('the unsketched types are unchanged with handDrawn on (D301, D305)', () => {

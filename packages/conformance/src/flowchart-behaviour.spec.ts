@@ -493,7 +493,7 @@ describe('flowchart render: features', () => {
       // A postLayout hook brings the edge down 3px in from the card's top-right corner.
       const m = createMermaid();
       m.initialize({ deterministic: true, theme: 'redux', themeVariables: { arrowheadGap: 0 } });
-      await m.registerExternalDiagrams([
+      await m.registerPlugins([
         {
           id: 'to-the-corner',
           postLayout(l) {

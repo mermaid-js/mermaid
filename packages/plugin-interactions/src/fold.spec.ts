@@ -17,7 +17,7 @@ const flush = () => new Promise((done) => setTimeout(done, 0));
 async function bound(text: string, config: Record<string, unknown> = {}) {
   const m = createMermaid();
   m.initialize({ securityLevel: 'loose', ...config });
-  await m.registerExternalDiagrams([interactions]);
+  await m.registerPlugins([interactions]);
   const result = await m.render('d', text);
   const dom = mountedDom(result.svg);
   const asked: string[] = [];
@@ -296,7 +296,7 @@ describe('the fold toggle (#1528, D833)', () => {
 
   it('binds nothing without a mount context, and nothing in other diagrams', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const result = await m.render('d', SOURCE);
     const dom = mountedDom(result.svg);
     result.bindFunctions!(dom.el);
@@ -310,7 +310,7 @@ describe('the switch belongs to the integrator alone (#1528, D833)', () => {
 
   it('diagram text cannot turn the toggle off, and warns', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const result = await m.render('d', FRONT(false));
     expect(result.warnings.map((w) => w.code)).toContain('CONFIG_SECURE_KEY');
     const dom = mountedDom(result.svg);
@@ -321,7 +321,7 @@ describe('the switch belongs to the integrator alone (#1528, D833)', () => {
   it('diagram text cannot turn it back on when the integrator turned it off', async () => {
     const m = createMermaid();
     m.initialize({ interactions: { foldToggle: false } } as never);
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const result = await m.render('d', FRONT(true));
     expect(result.warnings.map((w) => w.code)).toContain('CONFIG_SECURE_KEY');
     const dom = mountedDom(result.svg);
@@ -399,7 +399,7 @@ describe('the fold toggle on YAML (#1634, D833)', () => {
 
   it('binds nothing without a mount context', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const result = await m.render('d', YAML_SOURCE);
     const dom = mountedDom(result.svg);
     result.bindFunctions!(dom.el);
@@ -445,7 +445,7 @@ describe('the fold toggle on YAML (#1634, D833)', () => {
     const front = (on: boolean) =>
       `---\nconfig:\n  interactions:\n    foldToggle: ${on}\n---\n${YAML_SOURCE}`;
     const m = createMermaid();
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const result = await m.render('d', front(false));
     expect(result.warnings.map((w) => w.code)).toContain('CONFIG_SECURE_KEY');
     const dom = mountedDom(result.svg);
@@ -454,7 +454,7 @@ describe('the fold toggle on YAML (#1634, D833)', () => {
 
     const mOff = createMermaid();
     mOff.initialize({ interactions: { foldToggle: false } } as never);
-    await mOff.registerExternalDiagrams([interactions]);
+    await mOff.registerPlugins([interactions]);
     const resOff = await mOff.render('d', front(true));
     expect(resOff.warnings.map((w) => w.code)).toContain('CONFIG_SECURE_KEY');
     const domOff = mountedDom(resOff.svg);

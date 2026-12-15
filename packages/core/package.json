@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/core",
-  "version": "13.0.0-beta.5",
+  "version": "13.0.0-beta.6",
   "description": "DOM-free Mermaid core: pipeline, parser kit, text measurement, layout, SVG writer, theme and config.",
   "type": "module",
   "license": "MIT",
@@ -68,11 +68,6 @@
       "types": "./dist/layout/tree/index.d.ts",
       "default": "./dist/layout/tree/index.js"
     },
-    "./layout/grid": {
-      "mermaid-source": "./src/layout/grid/index.ts",
-      "types": "./dist/layout/grid/index.d.ts",
-      "default": "./dist/layout/grid/index.js"
-    },
     "./layout/compass": {
       "mermaid-source": "./src/layout/compass/index.ts",
       "types": "./dist/layout/compass/index.d.ts",
@@ -102,6 +97,11 @@
       "mermaid-source": "./src/svg/index.ts",
       "types": "./dist/svg/index.d.ts",
       "default": "./dist/svg/index.js"
+    },
+    "./svg/arc": {
+      "mermaid-source": "./src/svg/arc.ts",
+      "types": "./dist/svg/arc.d.ts",
+      "default": "./dist/svg/arc.js"
     },
     "./svg/folded": {
       "mermaid-source": "./src/svg/folded.ts",
@@ -187,9 +187,6 @@
       "layout/tree": [
         "./dist/layout/tree/index.d.ts"
       ],
-      "layout/grid": [
-        "./dist/layout/grid/index.d.ts"
-      ],
       "layout/compass": [
         "./dist/layout/compass/index.d.ts"
       ],
@@ -207,6 +204,9 @@
       ],
       "svg": [
         "./dist/svg/index.d.ts"
+      ],
+      "svg/arc": [
+        "./dist/svg/arc.d.ts"
       ],
       "svg/folded": [
         "./dist/svg/folded.d.ts"

@@ -25,14 +25,15 @@ import {
   SiteConfigs,
   snapshot,
   textConfig,
+  type AnyPlugin,
+  type Detected,
   type Plain,
   type Sections,
   type SiteConfig,
   type Snapshot,
   type TextConfigs,
-} from './config-snapshot.ts';
+} from '@mermaid-js/mermaid-base/internal';
 import { createMermaid } from './index.ts';
-import type { AnyPlugin, Detected } from './registry.ts';
 
 function oldDirectiveConfig(pre: PreprocessResult, section: Sections): ConfigInput[] {
   const out: ConfigInput[] = [];

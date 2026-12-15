@@ -47,6 +47,9 @@ describe('changesets (R-REL-1, R-REL-2)', () => {
     // newest set, and a pinned `mermaid` never floats onto another beta of its packages.
     for (const dir of [
       'mermaid',
+      'mermaid-base',
+      'mermaid-max',
+      'layout-grid',
       'diagram-flowchart',
       'diagram-class',
       'diagram-er',
@@ -110,9 +113,27 @@ describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
   });
 
   it('checks, versions, builds and rehearses before it pushes, publishes and tags', () => {
+    expect(r.needs).toEqual(['lint', 'typecheck', 'tests']);
+    const lintRuns = manual.jobs.lint!.steps.map((s) => s.run ?? '').join('\n');
+    expect(lintRuns).toContain('pnpm lint');
+    expect(lintRuns).toContain('check-generated-cli.ts');
+    expect(lintRuns).toContain('pnpm lint:knip');
+    expect(lintRuns).toContain('pnpm check:deps');
+    expect(lintRuns).toContain('pnpm check:licenses');
+    expect(manual.jobs.typecheck!.steps.some((s) => (s.run ?? '').includes('pnpm typecheck'))).toBe(
+      true
+    );
+    expect(manual.jobs.tests!.steps.some((s) => (s.run ?? '').includes('pnpm test --shard='))).toBe(
+      true
+    );
+    expect(Array.isArray(manual.jobs.tests!.strategy?.matrix?.shard)).toBe(true);
+    // Only `release` needs secrets/environment approval, so required reviewers are prompted once.
+    for (const id of ['lint', 'typecheck', 'tests']) {
+      expect(manual.jobs[id]!.environment, id).toBeUndefined();
+    }
+
     const order = [
       /pnpm release:preflight/,
-      /pnpm check/,
       /pnpm changeset version/,
       /pnpm release:sync-version/,
       /pnpm build/,
@@ -123,6 +144,7 @@ describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
     ].map(at);
     expect(order.every((i) => i >= 0)).toBe(true);
     for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThanOrEqual(order[i - 1]!);
+    expect(r.steps[at(/git push origin HEAD/)]!.env?.HUSKY).toBe('0');
   });
 
   it('sets a git identity before versioning and tagging, and checks the tags reached origin', () => {
@@ -322,5 +344,49 @@ describe('workflow branches (R-REL-1)', () => {
       const runs = jobs[id]!.steps.map((s) => s.run ?? '').join('\n');
       expect(runs, id).not.toContain('playwright install');
     }
+  });
+
+  it('posts bench and structural audit comments on fork PRs via workflow_run without checking out PR code', () => {
+    const forkComments = wf('fork-pr-comments.yml') as {
+      on: { workflow_run?: { workflows?: string[]; types?: string[] } };
+      permissions?: Record<string, string>;
+      jobs: Record<string, Job>;
+    };
+    expect(forkComments.on.workflow_run?.workflows).toEqual(['CI']);
+    expect(forkComments.on.workflow_run?.types).toEqual(['completed']);
+    expect(forkComments.permissions).toEqual({});
+
+    const job = forkComments.jobs.comment!;
+    expect(job.if).toContain("github.event.workflow_run.event == 'pull_request'");
+    expect(job.if).toContain(
+      'github.event.workflow_run.head_repository.full_name != github.repository'
+    );
+    expect(job.permissions).toEqual({ actions: 'read', 'pull-requests': 'write' });
+
+    for (const step of job.steps) {
+      expect(step.uses ?? '').not.toContain('actions/checkout');
+      expect(step.run).toBeUndefined();
+      if (step.uses) {
+        expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
+      }
+    }
+
+    const downloads = job.steps.filter((s) =>
+      (s.uses ?? '').startsWith('actions/download-artifact@')
+    );
+    expect(downloads.map((s) => s.with?.name)).toEqual(['bench-report', 'fallow-pr-summary']);
+    for (const step of downloads) {
+      expect(step.with?.['run-id']).toBe('${{ github.event.workflow_run.id }}');
+    }
+
+    const structureUpload = wf('ci.yml').jobs.structure!.steps.find(
+      (s) =>
+        (s.uses ?? '').startsWith('actions/upload-artifact@') &&
+        s.with?.name === 'fallow-pr-summary'
+    );
+    expect(structureUpload?.if).toContain(
+      'github.event.pull_request.head.repo.full_name != github.repository'
+    );
+    expect(structureUpload?.with?.path).toBe('fallow-pr-summary.md');
   });
 });

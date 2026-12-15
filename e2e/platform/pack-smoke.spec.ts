@@ -72,14 +72,15 @@ const broken: [string, RegExp, InstallOptions][] = [
     { edit: { '@mermaid-js/diagram-flowchart': (m) => ({ ...m, files: ['dist/index.js'] }) } },
   ],
   [
-    // pnpm's strict layout: an undeclared dependency does not resolve, and the copy pnpm
-    // installs for the diagram packages' peer comes from the registry, not the tarball.
+    // pnpm's strict layout: an undeclared dependency does not resolve. mermaid-base is the
+    // package that imports @mermaid-js/core itself; pnpm 12 applies the tarball overrides to
+    // the core peer it installs for the diagram packages, so that copy no longer fails.
     'a dependency missing from package.json (pnpm)',
     /not the packed tarballs|Could not resolve "@mermaid-js\/core|@mermaid-js%2[Ff]core/,
     {
       manager: 'pnpm',
       edit: {
-        mermaid: (m) => {
+        '@mermaid-js/mermaid-base': (m) => {
           const { '@mermaid-js/core': _core, ...dependencies } = m.dependencies ?? {};
           return { ...m, dependencies };
         },

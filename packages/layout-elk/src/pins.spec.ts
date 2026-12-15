@@ -51,7 +51,7 @@ describe('pins with ELK (D784)', () => {
     expect(elkLayouts.every((l) => !('supports' in l))).toBe(true);
     const m = createMermaid();
     m.registerLayoutLoaders(elkLayouts);
-    await m.registerExternalDiagrams([pinned]);
+    await m.registerPlugins([pinned]);
     for (const name of ['elk', 'elk.stress']) {
       const head = `---\nconfig:\n  layout: ${name}\n---\npinned\n`;
       const withPin = await m.render('d', `${head}pin\n`);

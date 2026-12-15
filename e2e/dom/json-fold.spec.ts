@@ -23,7 +23,7 @@ async function mountJson(page: Page, text: string, config: Record<string, unknow
   await page.evaluate(
     async ([src, extra]) => {
       window.mermaid.initialize(extra as never);
-      await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+      await window.mermaid.registerPlugins([window.mermaidInteractions]);
       const el = document.createElement('div');
       el.id = 'd';
       document.body.appendChild(el);
@@ -74,7 +74,7 @@ test('mount(): with json.collapseDepth, a click opens a depth-folded row', async
 test('run(): a click rewrites the text and draws into the element', async ({ page }) => {
   await open(page);
   await page.evaluate(async (src) => {
-    await window.mermaid.registerExternalDiagrams([window.mermaidInteractions]);
+    await window.mermaid.registerPlugins([window.mermaidInteractions]);
     const pre = document.createElement('pre');
     pre.className = 'mermaid';
     pre.id = 'd';

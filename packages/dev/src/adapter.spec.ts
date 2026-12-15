@@ -49,6 +49,13 @@ describe('renderDiagram (the page adapter)', () => {
     expect(elk.svg).not.toEqual((await renderDiagram(text)).svg);
   });
 
+  it('lays out layout: grid with @mermaid-js/layout-grid (#1711)', async () => {
+    const text = 'flowchart LR\n  A@{ row: 2, column: 1 } --> B@{ row: 1, column: 1 }';
+    const grid = await renderDiagram(`---\nconfig:\n  layout: grid\n---\n${text}`);
+    expect(grid.warnings).toEqual([]);
+    expect(grid.svg).not.toEqual((await renderDiagram(text)).svg);
+  });
+
   it('lays out layout: tala with @mermaid-js/layout-tala (D783)', async () => {
     const text = 'flowchart LR\n  A --> B\n  A --> C\n  B --> D\n  C --> D';
     const tala = await renderDiagram(`---\nconfig:\n  layout: tala\n---\n${text}`);
@@ -193,6 +200,31 @@ describe('renderDiagram (the page adapter)', () => {
           ? mindmap.flatMap((shape) => each(`mindmap/handdrawn/${shape}`))
           : each(`${folder}/handdrawn`)
       )
+    );
+  });
+
+  it('measures redux themes with the Recursive table so deterministic e2e matches Recursive Variable (D929)', async () => {
+    const reduxFixture = readFileSync(
+      new URL(
+        '../../../e2e/diagrams/class-diagram/baseline/icons/label-icons-redux.mmd',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const noteWidth = (svg: string): number => {
+      const m = /<g class="node note"[^>]*><rect[^>]* width="([\d.]+)"/.exec(svg);
+      if (!m) throw new Error('no class note rect');
+      return Number(m[1]);
+    };
+    const withRecursive = await renderDiagram(reduxFixture);
+    const withArimoOnly = await renderDiagram(reduxFixture, { config: { fontTables: [] } });
+    expect(withRecursive.warnings).toEqual([]);
+    expect(noteWidth(withRecursive.svg)).toBeGreaterThan(noteWidth(withArimoOnly.svg) + 8);
+
+    // Non-redux themes keep the Arimo stack and are unaffected by the Recursive table.
+    const defaultDiagram = '---\nconfig:\n  theme: default\n---\nflowchart LR\n  A[tested] --> B';
+    expect((await renderDiagram(defaultDiagram)).svg).toEqual(
+      (await renderDiagram(defaultDiagram, { config: { fontTables: [] } })).svg
     );
   });
 });

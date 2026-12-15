@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { json } from '@mermaid-js/diagram-json';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 const rejection = (p: Promise<unknown>): Promise<unknown> =>
   p.then(
@@ -49,7 +49,8 @@ describe('YAML diagrams through the public API (#1627)', () => {
   });
 
   it('renders through mermaid/slim with the json plugin, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [json] });
+    const slim = createSlim();
+    await slim.registerPlugins([json]);
     expect((await slim.render('y2', YAML_TEXT)).svg).toBe(
       (await createMermaid().render('y2', YAML_TEXT)).svg
     );
@@ -58,7 +59,7 @@ describe('YAML diagrams through the public API (#1627)', () => {
   it('renders synchronously once prepared', async () => {
     const m = createMermaid();
     await m.prepare(YAML_TEXT);
-    const result = m.renderSync(YAML_TEXT);
+    const result = m.renderSync(YAML_TEXT, { id: 'sync' });
     expect(result.diagramType).toBe('yaml');
     expect(result.svg).toBe((await m.render('sync', JSON_TEXT)).svg);
   });
@@ -218,7 +219,7 @@ describe('YAML diagrams through the public API (#1627)', () => {
     assertInert(out.svg);
 
     await m.prepare(src);
-    expect(m.renderSync(src).svg).toBe(out.svg);
+    expect(m.renderSync(src, { id: 'y-aliases' }).svg).toBe(out.svg);
 
     const ascii = await m.render('y-aliases-ascii', src, { format: 'ascii' });
     expect(ascii.text).toContain('5432 (*p)');

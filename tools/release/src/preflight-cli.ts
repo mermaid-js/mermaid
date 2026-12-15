@@ -11,7 +11,7 @@ import { parseArgs } from '../../../packages/bench/src/cli/args.ts';
 import { pendingChangesets } from './changesets.ts';
 import { PRERELEASE } from './manifest.ts';
 import { nextStep, releasePlan, statusOutputArg, type ChangesetStatus } from './preflight.ts';
-import { REGISTRIES, isPublished, npm, publishedPackages } from './publish.ts';
+import { REGISTRIES, findUnpublished, publishedPackages } from './publish.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const args = parseArgs(process.argv.slice(2));
@@ -129,9 +129,7 @@ if (pending.length > 0) {
   }
 }
 
-const unpublished = packages
-  .filter((p) => !isPublished(npm, `${p.name}@${p.version}`, registry))
-  .map((p) => `${p.name}@${p.version}`);
+const unpublished = await findUnpublished(packages, REGISTRIES[target]);
 process.stdout.write(
   `\nVersions in package.json not on the registry yet (${unpublished.length}): ${unpublished.join(', ') || 'none'}\n`
 );

@@ -286,9 +286,9 @@ Everything outside core's own code is a plugin of one of three kinds. All three 
 
 | Kind | What it adds | How it is registered |
 | --- | --- | --- |
-| Diagram plugin | A diagram type: a `DiagramPlugin` object. The first-party `diagram-*` packages are diagram plugins that `mermaid` registers itself. | `registerExternalDiagrams()` |
+| Diagram plugin | A diagram type: a `DiagramPlugin` object. The first-party `diagram-*` packages are diagram plugins that `mermaid` registers itself. | `registerPlugins()` |
 | Layout plugin | One or more layout engines for graph diagrams. | `registerLayoutLoaders()` |
-| Extension plugin | Hooks that run for every diagram type: `postParse`, `postLayout`, `postRender` and, in a page, `afterMount`. An extension can also supply inline boxes for label text (math), icons, or a different way to draw outlines (the hand-drawn look). | `registerExternalDiagrams()` |
+| Extension plugin | Hooks that run for every diagram type: `postParse`, `postLayout`, `postRender` and, in a page, `afterMount`. An extension can also supply inline boxes for label text (math), icons, or a different way to draw outlines (the hand-drawn look). | `registerPlugins()` |
 
 A plugin package describes itself in the `mermaid` key of its `package.json`, the manifest. The manifest lets tools find and load plugins without running them: `@mermaid-js/plugin-autoload` reads it in Node, and the `mermaid` command line tool reads it for its `--plugin` and `--autoload` options.
 

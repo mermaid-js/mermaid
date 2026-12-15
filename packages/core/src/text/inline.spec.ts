@@ -187,4 +187,28 @@ describe('inline boxes in label layout (D177)', () => {
       'a \ufdd0'
     );
   });
+
+  it('carries monotone: true onto LabelBoxSpan from label() and extract(), and omits it otherwise (#8990)', () => {
+    const mono: InlineProvider = {
+      open: '[[',
+      close: ']]',
+      box: () => ({ width: 10, height: 10, baseline: 8, node: { tag: 'g' }, monotone: true }),
+    };
+    const spans = inlineSpans([mono], () => {});
+    const extracted = spans.extract('[[a]]', arial, tableMeasurer);
+    expect(extracted?.boxes[0]?.monotone).toBe(true);
+
+    spans.boxer = (_raw, req) => ({
+      width: 20,
+      height: 12,
+      baseline: 9,
+      node: { tag: 'g' },
+      ...(!Number.isFinite(req.maxWidth) && { monotone: true }),
+    });
+    const unwrapped = spans.label?.('hello', arial, tableMeasurer, Infinity, 'plain');
+    expect(unwrapped?.boxes[0]?.monotone).toBe(true);
+    const wrapped = spans.label?.('hello', arial, tableMeasurer, 100, 'plain');
+    expect(wrapped?.boxes[0]?.monotone).toBeUndefined();
+    expect('monotone' in wrapped!.boxes[0]!).toBe(false);
+  });
 });

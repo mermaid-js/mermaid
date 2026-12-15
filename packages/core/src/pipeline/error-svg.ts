@@ -14,6 +14,8 @@ export interface ErrorSvgContext {
   readonly theme?: Theme;
   /** Written as `data-mermaid-version`. */
   readonly version?: string;
+  /** The root `<svg id>`: the integrator's explicit render id (D922). */
+  readonly id?: string | undefined;
 }
 
 const MAX_LINES = 16;
@@ -35,6 +37,7 @@ export function renderErrorSvg(error: MermaidError, ctx: ErrorSvgContext = {}): 
   const w = streamWriter();
   w.open('svg', {
     xmlns: 'http://www.w3.org/2000/svg',
+    id: ctx.id,
     class: 'mermaid mermaid-error',
     viewBox: [0, 0, width, height],
     width: '100%',

@@ -49,16 +49,14 @@
   assignee, a word wider than its wrap is split between characters, so no text crosses its
   column's or card's right edge. v12 let it overflow, and so did v13 until now; the text output
   already split it.
-- **Markdown only in markdown strings** (D712, #1368, #1407). v12 read every label as Markdown,
-  so `**bold**` and `*italic*` drew bold and italic without backticks. Now only a quoted
-  markdown string (`` ["`**bold** card`"] ``, `` assigned: '"`**md**`"' ``) is read as Markdown;
-  in any other label `**bold**` and bare backticks (`` [`**bold** card`] ``) are drawn as
-  written, and the render gives one `MARKDOWN_NOT_READ` warning. A written `\n` breaks the line
-  in every label. Wrap the label in `` "`…`" ``, or set `markdownAlwaysOn: true` (global or
-  `kanban.markdownAlwaysOn`), which draws every column, card, ticket and assignee as Markdown, to
-  keep the old look. Inline code and list syntax (``Use `npm ci` first``, `- not a list`,
-  `1. step`) are drawn as written, as v12 drew them; earlier v13 builds drew them as code and
-  list items.
+- **`kanban.markdownAlwaysOn` defaults to `true`** (D712, D927, #1368, #1407). Matching v12 where
+  every kanban label read Markdown without backticks, column titles, card titles, tickets and
+  assignees are read as Markdown by default with no warning: `**bold**` and `*italic*` format,
+  inline code renders as monospace code, and a leading `- ` starts a bullet list item. A written
+  `\n` breaks the line in every label. Set `markdownAlwaysOn: false` (global or
+  `kanban.markdownAlwaysOn`) to require quoted markdown strings (`` ["`**bold** card`"] ``,
+  `` assigned: '"`**md**`"' ``) and keep plain `**bold**`, bare backticks, inline code and list
+  markers as written (with one `MARKDOWN_NOT_READ` warning on plain emphasis).
 - **Card and column icons** (D816, amends D376): `::icon(…)` and `@{ icon }` on cards and columns
   are now drawn as a one-line-high square glyph before the title when `@mermaid-js/plugin-icons`
   and the named icon pack are registered, using mindmap's `pack:name` and `<pack> <pack>-<name>`

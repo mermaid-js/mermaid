@@ -44,6 +44,9 @@ const CORE = 'packages/core/src/svg/fixture.ts';
 const DIAGRAM = 'packages/diagram-flowchart/src/fixture.ts';
 const OTHER_DIAGRAM = 'packages/diagram-sequence/src/fixture.ts';
 const MERMAID = 'packages/mermaid/src/fixture.ts';
+const MERMAID_BASE = 'packages/mermaid-base/src/fixture.ts';
+const MERMAID_BASE_ASCII = 'packages/mermaid-base/src/ascii.ts';
+const MERMAID_MAX = 'packages/mermaid-max/src/fixture.ts';
 const SHARED = 'packages/shared/src/svg/fixture.ts';
 const CORE_ASCII = 'packages/core/src/ascii/fixture.ts';
 const DIAGRAM_ASCII = 'packages/diagram-flowchart/src/ascii/fixture.ts';
@@ -68,23 +71,37 @@ describe('architecture lint rules fire', () => {
     ['import-npm-package.ts', CORE, 'mermaid/import-boundaries'],
     ['import-npm-package.ts', DIAGRAM, 'mermaid/import-boundaries'],
     ['import-npm-package.ts', MERMAID, 'mermaid/import-boundaries'],
+    ['import-npm-package.ts', MERMAID_BASE, 'mermaid/import-boundaries'],
+    ['import-npm-package.ts', MERMAID_MAX, 'mermaid/import-boundaries'],
     ['import-core.ts', CORE, 'mermaid/import-boundaries'],
+    ['import-core.ts', MERMAID_MAX, 'mermaid/import-boundaries'],
     ['import-diagram.ts', CORE, 'mermaid/import-boundaries'],
     ['import-diagram.ts', SHARED, 'mermaid/import-boundaries'],
+    ['import-diagram.ts', MERMAID_BASE, 'mermaid/import-boundaries'],
+    ['import-diagram.ts', MERMAID_MAX, 'mermaid/import-boundaries'],
     ['import-shared.ts', CORE, 'mermaid/import-boundaries'],
     ['import-shared.ts', MERMAID, 'mermaid/import-boundaries'],
+    ['import-shared.ts', MERMAID_MAX, 'mermaid/import-boundaries'],
     ['import-shared-root.ts', DIAGRAM, 'mermaid/import-boundaries'],
+    ['import-shared-root.ts', MERMAID_BASE, 'mermaid/import-boundaries'],
     ['import-npm-package.ts', SHARED, 'mermaid/import-boundaries'],
     ['dom-globals.ts', SHARED, 'no-restricted-globals'],
     ['import-diagram.ts', OTHER_DIAGRAM, 'mermaid/import-boundaries'],
     ['import-mermaid.ts', CORE, 'mermaid/import-boundaries'],
     ['import-mermaid.ts', DIAGRAM, 'mermaid/import-boundaries'],
+    ['import-mermaid.ts', MERMAID_BASE, 'mermaid/import-boundaries'],
+    ['import-mermaid-base.ts', CORE, 'mermaid/import-boundaries'],
+    ['import-mermaid-base.ts', SHARED, 'mermaid/import-boundaries'],
+    ['import-mermaid-base.ts', DIAGRAM, 'mermaid/import-boundaries'],
     ['import-optional-package.ts', CORE, 'mermaid/import-boundaries'],
     ['import-optional-package.ts', DIAGRAM, 'mermaid/import-boundaries'],
     ['import-optional-package.ts', MERMAID, 'mermaid/import-boundaries'],
+    ['import-optional-package.ts', MERMAID_BASE, 'mermaid/import-boundaries'],
     ['import-escapes-package.ts', DIAGRAM, 'mermaid/import-boundaries'],
     ['import-core-ascii.ts', DIAGRAM, 'mermaid/import-boundaries'],
     ['import-core-ascii.ts', MERMAID, 'mermaid/import-boundaries'],
+    ['import-core-ascii.ts', MERMAID_BASE, 'mermaid/import-boundaries'],
+    ['import-core-ascii.ts', MERMAID_MAX, 'mermaid/import-boundaries'],
     ['import-ascii-relative.ts', CORE, 'mermaid/import-boundaries'],
     ['import-svg-from-ascii.ts', CORE_ASCII, 'mermaid/import-boundaries'],
     ['import-render-from-language.ts', DIAGRAM_LANGUAGE_ENTRY, 'mermaid/import-boundaries'],
@@ -102,6 +119,7 @@ describe('architecture lint rules fire', () => {
     ['brand-cast.ts', DIAGRAM, 'mermaid/no-brand-cast'],
     ['brand-cast.ts', SHARED, 'mermaid/no-brand-cast'],
     ['brand-cast.ts', MERMAID, 'mermaid/no-brand-cast'],
+    ['brand-cast.ts', MERMAID_BASE, 'mermaid/no-brand-cast'],
     ['brand-cast.ts', PLUGIN, 'mermaid/no-brand-cast'],
     ['brand-cast-core.ts', CORE_THEME, 'mermaid/no-brand-cast'],
     ['module-state.ts', DIAGRAM, 'mermaid/no-module-state'],
@@ -161,6 +179,10 @@ describe('architecture lint rules fire', () => {
     expect(facet?.messages.map((m) => m.ruleId)).toEqual(
       Array(6).fill('mermaid/import-boundaries')
     );
+    expect(await ruleIds('brand-cast.ts', MERMAID_MAX)).toEqual([
+      'mermaid/import-boundaries',
+      'mermaid/no-brand-cast',
+    ]);
   });
 });
 
@@ -183,23 +205,32 @@ describe('architecture lint rules allow the intended directions', () => {
   it.each([
     ['import-core.ts', DIAGRAM],
     ['import-core.ts', MERMAID],
+    ['import-core.ts', MERMAID_BASE],
     ['import-core.ts', SHARED],
     ['import-shared.ts', DIAGRAM],
+    ['import-shared.ts', MERMAID_BASE],
     ['import-diagram.ts', MERMAID],
+    ['import-mermaid-base.ts', MERMAID],
+    ['import-mermaid-base.ts', MERMAID_MAX],
+    ['import-mermaid.ts', MERMAID_MAX],
+    ['import-optional-package.ts', MERMAID_MAX],
     ['import-relative.ts', CORE],
     ['import-relative.ts', DIAGRAM],
     ['import-relative.ts', CORE_ASCII],
     ['import-core-ascii.ts', DIAGRAM_ASCII],
     ['import-core-ascii.ts', DIAGRAM_ASCII_ENTRY],
+    ['import-core-ascii.ts', MERMAID_BASE_ASCII],
     ['import-parser-from-language.ts', DIAGRAM_LANGUAGE_ENTRY],
     ['import-parser-from-facet.ts', DIAGRAM_FACET],
     ['import-render-from-language.ts', DIAGRAM],
     ['linear-regex.ts', CORE],
     ['named-char-code.ts', DIAGRAM],
     ['dom-in-adapter.ts', MERMAID],
+    ['dom-in-adapter.ts', MERMAID_BASE],
     ['fixed-date.ts', CORE],
     ['fixed-date.ts', DIAGRAM],
     ['clock.ts', MERMAID],
+    ['clock.ts', MERMAID_BASE],
     ['clock.ts', 'packages/core/src/svg/fixture.spec.ts'],
     ['brand-cast-core.ts', CORE],
     ['brand-cast.ts', 'packages/diagram-flowchart/src/render/render.spec.ts'],

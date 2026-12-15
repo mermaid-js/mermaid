@@ -862,12 +862,12 @@ export const configSchema: ConfigSchema = {
     },
     "layout": {
       "$ref": "#/$defs/BaseDiagramConfig/properties/layout",
-      "description": "Defines which layout algorithm to use for rendering the diagram.\n\nDefaults to `layered`, the layout engine built into core (DESIGN §6.1);\nmindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's\n`cose-bilkent` to it.\nThe v12 name `dagre` is still accepted and maps to `layered`. `elk` and\n`elk.<algorithm>` need an ELK layout plugin; without one they draw with\nthe diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`\nneeds a tidy-tree layout plugin; without one it draws with the diagram's\ndefault engine and warns `TIDY_TREE_NOT_INSTALLED`. Text output\n(`format: 'ascii'`) always uses `layered`.\n",
+      "description": "Defines which layout algorithm to use for rendering the diagram.\n\nDefaults to `layered`, the layout engine built into core (DESIGN §6.1);\nmindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's\n`cose-bilkent` to it.\nThe v12 name `dagre` is still accepted and maps to `layered`. `elk` and\n`elk.<algorithm>` need an ELK layout plugin; without one they draw with\nthe diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`\nneeds a tidy-tree layout plugin; without one it draws with the diagram's\ndefault engine and warns `TIDY_TREE_NOT_INSTALLED`. `grid` needs a grid\nlayout plugin; without one it draws with the diagram's default engine and\nwarns `GRID_NOT_INSTALLED`. Text output (`format: 'ascii'`) always uses\n`layered`.\n",
       "default": "layered",
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). `tidy-tree` is laid out by `@mermaid-js/layout-tidy-tree` once registered, on mindmap and any other graph diagram; without it, it draws with the diagram's default engine and adds one `TIDY_TREE_NOT_INSTALLED` warning (D888). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` to it silently (D282, D888), honours `layered`, `dagre`, an installed `tidy-tree` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179)."
+        "reason": "The default changes from `elk` to `layered`, the built-in engine (DESIGN §6.1). The v12 value `dagre` stays valid and maps to `layered` silently. `elk` and `elk.<algorithm>` (and the `flowchart-elk` header) are laid out by `@mermaid-js/layout-elk` once it is registered; without it they draw with `layered` and add one `ELK_NOT_INSTALLED` warning (D173). `tidy-tree` is laid out by `@mermaid-js/layout-tidy-tree` once registered, on mindmap and any other graph diagram; without it, it draws with the diagram's default engine and adds one `TIDY_TREE_NOT_INSTALLED` warning (D888). `grid` is laid out by `@mermaid-js/layout-grid` once registered, on any graph diagram; without it, it draws with the diagram's default engine and adds one `GRID_NOT_INSTALLED` warning (spec #1704). Other engines come in through `registerLayoutLoaders` (R-LAYOUT-2), and an unknown name falls back to `layered` with a `LAYOUT_UNKNOWN` warning. A diagram can name its own default engine (D284): mindmap lays out with `tree` (D280, loaded lazily) when no config layer sets `layout`, maps v12's `cose-bilkent` to it silently (D282, D888), honours `layered`, `dagre`, an installed `tidy-tree`, an installed `grid` and an installed `elk.*`, and draws an unknown or uninstalled name with `tree` and the same warnings; other diagrams do not reach `tree` (D285). Text output (`format: 'ascii'`) always lays out with `layered` and the cell profile, plugin or not: any other name gives one `ASCII_DROPPED` warning (`feature: 'layout'`) and nothing else, and its engine is never loaded (D179)."
       }
     },
     "lineHops": {
@@ -1077,17 +1077,17 @@ export const configSchema: ConfigSchema = {
       }
     },
     "startOnLoad": {
-      "description": "Dictates whether mermaid starts on Page load",
+      "description": "Dictates whether mermaid starts on page load. Off by default in npm entries (`mermaid`,\n`@mermaid-js/mermaid-max`); on by default in the CDN builds (D913).\n",
       "type": "boolean",
-      "default": true,
+      "default": false,
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "As in v12, the browser build runs `run()` on `window` load unless `initialize()` turns this off."
+        "reason": "The default changes from `true` to `false` in npm entries so importing `mermaid` registers no `load` listener; CDN builds keep `startOnLoad: true` by default (D913). Call `initialize({ startOnLoad: true })` or `run()` to opt in from npm."
       }
     },
     "cdnBase": {
-      "description": "CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)\nload from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL\nresolves against `document.baseURI`; query and hash are dropped. A base other than that\ndirectory loads a second copy of the shared core chunks and warns: to move the whole\nbuild, put `data-cdn-base` on the `mermaid.min.js` tag instead. Integrator-only: diagram\ntext cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).\n",
+      "description": "CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)\nload from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL\nresolves against `document.baseURI`; query and hash are dropped. A base other than that\ndirectory loads a second copy of the shared core chunks and warns: to move the whole\nbuild, load `mermaid.esm.min.mjs` itself from that mirror instead. Integrator-only: diagram\ntext cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).\n",
       "type": "string",
       "x-mermaid": {
         "status": "honoured",
@@ -1174,14 +1174,6 @@ export const configSchema: ConfigSchema = {
       "$ref": "#/$defs/SwimlaneDiagramConfig",
       "x-mermaid": {
         "status": "pending"
-      }
-    },
-    "grid": {
-      "$ref": "#/$defs/GridLayoutConfig",
-      "x-mermaid": {
-        "status": "pending",
-        "since": "13.0.0",
-        "reason": "The options of the `grid` engine (D879), v12's twelve keys with v12's defaults. Diagrams read `placements` and the inline `row`, `column`, `horizontalAlign` and `verticalAlign` into the layout graph already; the engine that places by them is not ported yet, so `layout: grid` still draws with `layered` and warns `LAYOUT_UNKNOWN`."
       }
     },
     "agentflow": {
@@ -1451,7 +1443,7 @@ export const configSchema: ConfigSchema = {
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "v13 reads markdown only in a markdown string (D799). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\\n` are read as without it. A diagram section's `markdownAlwaysOn` wins over this one within a config layer."
+        "reason": "v13 reads markdown only in a markdown string by default for most diagram types (D799), while six types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`) default their own section's `markdownAlwaysOn` to `true` (D927, amended by D938). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\\n` are read as without it. A diagram section's `markdownAlwaysOn` wins over this one within a config layer; setting this key in `initialize()` or diagram text overrides a diagram's default."
       }
     },
     "suppressErrorRendering": {
@@ -1537,7 +1529,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D799). Off, only a markdown string is markdown. Set in a diagram section, it wins over the top-level key within a config layer, as `theme` does."
+            "reason": "New in v13 (D799, amended by D927 and D938). Off by default except in the six diagram types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`), where the section default is `true`. Set in a diagram section, it wins over the top-level key within a config layer, as `theme` does."
           }
         }
       }
@@ -3165,6 +3157,15 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Defaults to `true` (D927), matching v12 where requirement labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+          }
+        },
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
           "default": "default",
@@ -3309,6 +3310,15 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Defaults to `true` (D927), matching v12 where architecture labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+          }
+        },
         "useWidth": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/useWidth",
           "x-mermaid": {
@@ -3443,6 +3453,15 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Defaults to `true` (D927), matching v12 where mindmap labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+          }
+        },
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
           "x-mermaid": {
@@ -3464,7 +3483,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Set here, it wins over the top-level `layout` for mindmaps. Unset in both, mindmaps lay out with `tree`, core's two-sided tidy tree (D284). v12's `cose-bilkent` maps to `tree` silently (D282, D888); `layered`, `dagre`, an installed `tidy-tree` (`@mermaid-js/layout-tidy-tree`, D888) and an installed `elk.*` are honoured; an unknown or uninstalled name draws with `tree` and warns `LAYOUT_UNKNOWN`, `ELK_NOT_INSTALLED` or `TIDY_TREE_NOT_INSTALLED`."
+            "reason": "Set here, it wins over the top-level `layout` for mindmaps. Unset in both, mindmaps lay out with `tree`, core's two-sided tidy tree (D284). v12's `cose-bilkent` maps to `tree` silently (D282, D888); `layered`, `dagre`, an installed `tidy-tree` (`@mermaid-js/layout-tidy-tree`, D888), an installed `grid` (`@mermaid-js/layout-grid`) and an installed `elk.*` are honoured; an unknown or uninstalled name draws with `tree` and warns `LAYOUT_UNKNOWN`, `ELK_NOT_INSTALLED`, `TIDY_TREE_NOT_INSTALLED` or `GRID_NOT_INSTALLED`."
           }
         },
         "useMaxWidth": {
@@ -3708,6 +3727,15 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Defaults to `true` (D927), matching v12 where kanban labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+          }
+        },
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
           "x-mermaid": {
@@ -4379,6 +4407,15 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Defaults to `true` (D927), matching v12 where ER labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+          }
+        },
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
           "default": "default",
@@ -4569,6 +4606,15 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Defaults to `true` (D927), matching v12 where state labels, transitions and notes were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+          }
+        },
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
           "default": "default",
@@ -6119,205 +6165,6 @@ export const configSchema: ConfigSchema = {
         }
       }
     },
-    "GridLayoutConfig": {
-      "title": "Grid Layout Config",
-      "description": "Options of the `grid` layout (`layout: grid`), which puts each node and group in the row\nand column its author gives it (D879). Any graph diagram can use it.\n",
-      "type": "object",
-      "additionalProperties": true,
-      "properties": {
-        "placements": {
-          "description": "Where nodes and groups go, by id: `placements: { A: { row: 1, column: 2 } }`. Each\nentry may set `row`, `column`, `horizontalAlign` and `verticalAlign`. An id that\noccurs more than once (a mindmap node) takes an array, one entry per occurrence in\nsource order; a single object is the same as an array of one.\n\nKeys are the ids an author writes: flowchart and agentflow node and subgraph ids,\nstate ids, class and namespace names, ER entity names and subgraph ids, requirement and element\nnames, use case actor and use case ids, mindmap node ids. Keys that start with `__`\nare dropped. A flowchart or agentflow node's own `row`, `column`,\n`horizontalAlign` and `verticalAlign` in its shape data win over its entry here,\nkey by key.\n\nA `row` or `column` that is not a safe integer (a string, a fraction, `null`)\nrejects the render with `GRID_INVALID_COORDINATE`. An id that is no node or group\nwarns `GRID_PLACEMENT_UNKNOWN_ID`; more array entries than occurrences warn\n`GRID_PLACEMENT_EXTRA`. Read only when `grid` lays the diagram out.\n",
-          "type": "object",
-          "additionalProperties": {
-            "oneOf": [
-              {
-                "$ref": "#/$defs/GridPlacement"
-              },
-              {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                  "$ref": "#/$defs/GridPlacement"
-                }
-              }
-            ]
-          },
-          "default": {},
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "columns": {
-          "description": "How many columns automatic placement fills before it starts a new row. `0` picks\n`ceil(sqrt(n))` for `n` items.\n",
-          "type": "integer",
-          "minimum": 0,
-          "default": 0,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "rowGap": {
-          "description": "Pixel gap between occupied rows.",
-          "type": "number",
-          "minimum": 0,
-          "default": 50,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "columnGap": {
-          "description": "Pixel gap between occupied columns.",
-          "type": "number",
-          "minimum": 0,
-          "default": 50,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "cellGap": {
-          "description": "Pixel gap between items stacked in one cell.",
-          "type": "number",
-          "minimum": 0,
-          "default": 20,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "containerPadding": {
-          "description": "Least pixel padding inside a group, on every side.",
-          "type": "number",
-          "minimum": 0,
-          "default": 20,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "titleGap": {
-          "description": "Room between a group's title and the grid inside the group.",
-          "type": "number",
-          "minimum": 0,
-          "default": 8,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "horizontalAlign": {
-          "description": "Where an item sits across its cell, unless its placement says.",
-          "$ref": "#/$defs/GridHorizontalAlign",
-          "default": "center",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "verticalAlign": {
-          "description": "Where the stack of items in a cell sits, unless a placement says.",
-          "$ref": "#/$defs/GridVerticalAlign",
-          "default": "center",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "curve": {
-          "$ref": "#/$defs/FlowchartDiagramConfig/properties/curve",
-          "description": "How grid edges are drawn between their route points.",
-          "default": "rounded",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "edgeCornerRadius": {
-          "description": "Pixel radius of the corners of `rounded` grid edges.",
-          "type": "number",
-          "minimum": 0,
-          "default": 5,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0",
-            "reason": "New in v13's schema; v12 had it only under `grid`."
-          }
-        },
-        "lineHops": {
-          "description": "Draws grid edge crossings as arcs or gaps; `false` draws plain crossings. Applies\nwhenever the `grid` layout lays the diagram out, over the shared top-level\n`lineHops` unless that is `false` (D537).\n",
-          "type": [
-            "boolean",
-            "string"
-          ],
-          "enum": [
-            false,
-            "arc",
-            "gap"
-          ],
-          "default": "arc",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        }
-      }
-    },
-    "GridPlacement": {
-      "title": "Grid Placement",
-      "description": "Where one node or group goes in the grid of its direct parent group.",
-      "type": "object",
-      "properties": {
-        "row": {
-          "description": "The row track, a safe integer; zero and negative values are allowed.",
-          "type": "integer",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "column": {
-          "description": "The column track, a safe integer; zero and negative values are allowed.",
-          "type": "integer",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "horizontalAlign": {
-          "$ref": "#/$defs/GridHorizontalAlign",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        },
-        "verticalAlign": {
-          "$ref": "#/$defs/GridVerticalAlign",
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0"
-          }
-        }
-      }
-    },
-    "GridHorizontalAlign": {
-      "type": "string",
-      "enum": [
-        "left",
-        "center",
-        "right"
-      ]
-    },
-    "GridVerticalAlign": {
-      "type": "string",
-      "enum": [
-        "top",
-        "center",
-        "bottom"
-      ]
-    },
     "SwimlaneDiagramConfig": {
       "title": "Swimlane Diagram Config",
       "allOf": [
@@ -6600,14 +6447,18 @@ export const configSchema: ConfigSchema = {
               "type": "integer",
               "minimum": 0,
               "x-mermaid": {
-                "status": "pending"
+                "status": "honoured",
+                "since": "13.0.0",
+                "reason": "Draws each subgraph title at the top of its frame this many pixels lower, and grows the frame by as much above its contents (D936, mermaid-js/mermaid#9222). v12.4.1 moved only the title, which in v13's tighter frames would put it behind the first node. A title at the bottom (`groupTitlePosition: bottom-…`, or where `auto` puts it), the titles of a `swimlane` layout and text output do not move. A value that is not a number from 0 up to 10000 draws with 0, with one `FLOWCHART_CONFIG_IGNORED` warning."
               }
             },
             "bottom": {
               "type": "integer",
               "minimum": 0,
               "x-mermaid": {
-                "status": "pending"
+                "status": "ignored",
+                "since": "13.0.0",
+                "reason": "v12.4.1 accepted it and drew nothing differently, so v13 does the same (D936, mermaid-js/mermaid#9222)."
               }
             }
           },
@@ -6616,7 +6467,9 @@ export const configSchema: ConfigSchema = {
             "bottom": 0
           },
           "x-mermaid": {
-            "status": "pending"
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Flowchart reads `top` (D936); `bottom` has no effect, as in v12.4.1. A value that is not an object draws with 0, with one `FLOWCHART_CONFIG_IGNORED` warning."
           }
         },
         "groupTitlePosition": {

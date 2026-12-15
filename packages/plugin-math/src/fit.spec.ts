@@ -31,7 +31,7 @@ const math: ExtensionPlugin = { id: 'math', inline: [provider] };
 async function api() {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([math]);
+  await m.registerPlugins([math]);
   return m;
 }
 

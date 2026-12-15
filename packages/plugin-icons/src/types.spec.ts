@@ -23,7 +23,7 @@ const BELL = 'd="M0 0H24V24z"';
 async function api(): Promise<Mermaid> {
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  await m.registerExternalDiagrams([icons]);
+  await m.registerPlugins([icons]);
   m.registerIconPacks([{ name: 'fa', loader: () => Promise.resolve(PACK) }]);
   return m;
 }
@@ -100,11 +100,11 @@ describe('text output (D299)', () => {
 /** The label `fa:fa-<icon> x` as drawn: the box's corner and scale, and where " x" starts. */
 function placed(svg: string) {
   const m =
-    /<tspan x="([\d.-]+)" y="([\d.-]+)"[^>]*>\s*x<\/tspan><\/text><g[^>]*transform="translate\(([\d.-]+),([\d.-]+)\)"><g transform="scale\(([\d.]+)\)"/.exec(
+    /<g[^>]*transform="translate\(([\d.-]+),([\d.-]+)\)"><g transform="scale\(([\d.]+)\)"[\s\S]*?<tspan x="([\d.-]+)" y="([\d.-]+)"[^>]*>\s*x<\/tspan>/.exec(
       svg
     );
   if (!m) throw new Error(`no boxed label in ${svg}`);
-  const [textX, baseline, x, y, s] = m.slice(1).map(Number) as [
+  const [x, y, s, textX, baseline] = m.slice(1).map(Number) as [
     number,
     number,
     number,

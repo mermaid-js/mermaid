@@ -54,7 +54,7 @@ function api() {
   return {
     m,
     laid,
-    ready: m.registerExternalDiagrams([plugin], { lazyLoad: false, replace: true }),
+    ready: m.registerPlugins([plugin], { lazyLoad: false, replace: true }),
   };
 }
 

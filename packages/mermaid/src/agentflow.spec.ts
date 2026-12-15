@@ -4,7 +4,7 @@ import { agentflow } from '@mermaid-js/diagram-agentflow';
 import { agentflowConfigDefaults, parseAgentflow } from '@mermaid-js/diagram-agentflow/testing';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The agentflow diagram is a first-party type (#550): `agentflow-beta` goes to
 // `@mermaid-js/diagram-agentflow` through the generated registry, fourth, after architecture and
@@ -68,7 +68,8 @@ describe('agentflow diagrams through the public API (#550)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [agentflow] });
+    const slim = createSlim();
+    await slim.registerPlugins([agentflow]);
     expect((await slim.render('a2', TEXT)).svg).toBe(
       (await createMermaid().render('a2', TEXT)).svg
     );

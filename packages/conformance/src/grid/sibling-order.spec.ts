@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { LayoutContext, LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
-import { grid } from '@mermaid-js/core/layout/grid';
+import gridLayouts from '@mermaid-js/layout-grid';
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from '../index.ts';
 
@@ -15,19 +15,20 @@ const DIR = join(REPO_ROOT, 'e2e/diagrams/grid/nightly-check');
 /** The last model `grid` gives while drawing the fixture. */
 async function layOut(file: string): Promise<LayoutModel> {
   const models: LayoutModel[] = [];
+  const grid = await gridLayouts[0]!.loader();
   const m = createMermaid();
   m.initialize({ deterministic: true });
-  m.registerLayoutLoaders([
-    {
-      name: 'grid',
+  m.registerLayoutLoaders(
+    gridLayouts.map((entry) => ({
+      ...entry,
       loader: () =>
         Promise.resolve((graph: LayoutGraph, ctx?: LayoutContext) => {
           const model = grid(graph, ctx);
           models.push(model);
           return model;
         }),
-    },
-  ]);
+    }))
+  );
   await m.render('grid-0', await readFile(join(DIR, file), 'utf8'));
   expect(models.length).toBeGreaterThan(0);
   return models.at(-1)!;

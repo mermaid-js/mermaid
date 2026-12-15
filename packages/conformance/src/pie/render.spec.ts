@@ -156,7 +156,8 @@ describe('pie render properties over the corpus', () => {
   it('writes no element ids but the title and description', () => {
     for (const c of cases) {
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
     }
   });
 
@@ -287,7 +288,7 @@ describe('pie render: what is drawn', () => {
     expect(plain.warnings.filter((w) => w.code === PIE_HOVER_IGNORED)).toHaveLength(1);
 
     const withHover = deterministicApi();
-    await withHover.registerExternalDiagrams([{ id: 'test-hover', claims: ['hover'] }]);
+    await withHover.registerPlugins([{ id: 'test-hover', claims: ['hover'] }]);
     const claimed = await withHover.render('x', src);
     expect(claimed.warnings.filter((w) => w.code === PIE_HOVER_IGNORED)).toEqual([]);
     expect(claimed.svg).toBe(plain.svg);
@@ -476,7 +477,7 @@ describe('pie render: accessibility, ids, security and formats', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await api.render('mermaid-1', source)).svg);
     const b = ids((await api.render('mermaid-2', source)).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 
