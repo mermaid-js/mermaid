@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from '../../types.ts';
-import {
-  cropEdgeEndsToShapes,
-  revertUnsafeCrops,
-  snapshotRoutes,
-} from '../direction/edgeEndCrop.ts';
+import { cropEdgeEndsToShapes, revertUnsafeCrops } from '../direction/edgeEndCrop.ts';
 import { prepareEdgeEndpointsForRenderer } from '../direction/endpointClip.ts';
 import type { Edge, Node } from '../layoutData.ts';
 import { node } from './internalData.ts';
@@ -37,6 +33,19 @@ describe('cropping an edge end to the box it reaches', () => {
     const points = cropped([...intoB, { x: -20, y: 20 }]);
 
     expect(points).toEqual([...intoB, { x: -20, y: 20 }]);
+  });
+
+  it('records only the original route of an edge that needs cropping', () => {
+    const through = [...intoB, { x: -20, y: 0 }];
+    const onFace = [...intoB, { x: -20, y: 20 }];
+    const cut = { id: 'cut', start: 'A', end: 'B', points: through };
+    const unchanged = { ...cut, id: 'unchanged', points: onFace };
+
+    const originals = cropEdgeEndsToShapes([cut, unchanged], nodes());
+
+    expect([...originals.keys()]).toEqual([cut]);
+    expect(originals.get(cut)).toBe(through);
+    expect(unchanged.points).toBe(onFace);
   });
 
   it('leaves an edge whose last segment runs along a face of its box', () => {
@@ -224,10 +233,9 @@ describe('putting back a cut that preparation cannot make safe', () => {
   const cutAndPrepared = (points: Point[], nodes: Node[]) => {
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const edges: Edge[] = [{ id: 'e', start: 'A', end: 'B', points }];
-    const before = snapshotRoutes(edges);
-    cropEdgeEndsToShapes(edges, byId);
+    const before = cropEdgeEndsToShapes(edges, byId);
     prepareEdgeEndpointsForRenderer(edges, byId);
-    revertUnsafeCrops(edges, byId, before);
+    revertUnsafeCrops(before, byId);
     return edges[0]?.points;
   };
 
@@ -248,21 +256,24 @@ describe('putting back a cut that preparation cannot make safe', () => {
     expect(cutAndPrepared(route, nodes)).toEqual(route);
   });
 
-  it('keeps the route when moving a cut end off a corner would run it through another node', () => {
-    // Cut at (-50, 19), 1 px from B's corner; preparation moves it to y 16, into X.
-    const route = [
-      { x: -130, y: 19 },
-      { x: -50, y: 19 },
-      { x: 0, y: 19 },
-    ];
-    const nodes = [
-      node({ id: 'A', x: -150, y: 0, width: 40, height: 40 }),
-      node({ id: 'B', x: 0, y: 0, width: 100, height: 40 }),
-      node({ id: 'X', x: -70, y: 12, width: 10, height: 9 }),
-    ];
+  it.each([false, true])(
+    'keeps the route when a corner shift would cross an obstacle (edge label %s)',
+    (isEdgeLabel) => {
+      // Cut at (-50, 19), 1 px from B's corner; preparation moves it to y 16, into X.
+      const route = [
+        { x: -130, y: 19 },
+        { x: -50, y: 19 },
+        { x: 0, y: 19 },
+      ];
+      const nodes = [
+        node({ id: 'A', x: -150, y: 0, width: 40, height: 40 }),
+        node({ id: 'B', x: 0, y: 0, width: 100, height: 40 }),
+        node({ id: 'X', x: -70, y: 12, width: 10, height: 9, isEdgeLabel }),
+      ];
 
-    expect(cutAndPrepared(route, nodes)).toEqual(route);
-  });
+      expect(cutAndPrepared(route, nodes)).toEqual(route);
+    }
+  );
 
   it('keeps a cut moved to the corner clearance exactly, on a box of a fractional height', () => {
     // B's bottom is -30.000000000000004, so a point moved 4 px in from it is a hair closer.
@@ -278,6 +289,22 @@ describe('putting back a cut that preparation cannot make safe', () => {
     ];
 
     expect(cutAndPrepared(route, nodes)).not.toEqual(route);
+  });
+
+  it('keeps a cut within the tolerance used to prepare a terminal leg', () => {
+    const y = 16.0005;
+    const route = [
+      { x: -130, y: -80 },
+      { x: -90, y: -80 },
+      { x: -90, y },
+      { x: 0, y },
+    ];
+    const nodes = [
+      node({ id: 'A', x: -150, y: -80, width: 40, height: 40 }),
+      node({ id: 'B', x: 0, y: 0, width: 100, height: 40 }),
+    ];
+
+    expect(cutAndPrepared(route, nodes)?.at(-1)).toEqual({ x: -50, y });
   });
 
   it('keeps the route when moving a cut end off a corner would run it through its own box', () => {

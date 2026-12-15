@@ -1,17 +1,18 @@
 // Cuts an edge end where it meets the box it points at, so the box does not paint over the
 // arrowhead. Ported from the crop of v12 pull request mermaid-js/mermaid#8695.
 import type { Point } from '../../types.ts';
-import type { Node } from '../layoutData.ts';
+import type { Edge, Node } from '../layoutData.ts';
 import { CORNER_CLEARANCE } from './endpointClip.ts';
 import type { RectBounds } from './geometry.ts';
-import { rectOfNodeBounds, samePoint, sameX, sameY, segmentBoundsOverlapRect } from './geometry.ts';
-
-export interface EndpointEdge {
-  isLayoutOnly?: boolean;
-  points?: Point[];
-  start?: string;
-  end?: string;
-}
+import {
+  EPS,
+  collectNodeRectEntries,
+  rectOfNodeBounds,
+  samePoint,
+  sameX,
+  sameY,
+  segmentBoundsOverlapRect,
+} from './geometry.ts';
 
 /**
  * The shapes whose outline is their box, each under every name the shape registry gives it: a
@@ -93,31 +94,31 @@ function firstContact(a: Point, b: Point, r: RectBounds): Point | undefined {
   return { x: a.x + inside[0] * dx, y: a.y + inside[0] * dy };
 }
 
-/** Cuts a route at the first point where one of its square segments enters `rect`. */
-function cropTail(points: Point[], rect: RectBounds): Point[] {
-  for (let i = 0; i < points.length - 1; i++) {
-    const [from, to] = [points[i], points[i + 1]];
-    const square = from && to && (sameX(from, to, SQUARE_EPS) || sameY(from, to, SQUARE_EPS));
-    const contact = from && to && square ? firstContact(from, to, rect) : undefined;
-    if (contact) {
-      return [...points.slice(0, i + 1), contact];
+/** Walks toward the end being cropped and discards everything beyond its first contact. */
+function cropAtBox(points: Point[], rect: RectBounds, atStart: boolean): Point[] {
+  const step = atStart ? -1 : 1;
+  for (let i = atStart ? points.length - 1 : 0; points[i + step]; i += step) {
+    const from = points[i]!;
+    const to = points[i + step]!;
+    if (sameX(from, to, SQUARE_EPS) || sameY(from, to, SQUARE_EPS)) {
+      const contact = firstContact(from, to, rect);
+      if (contact) {
+        return atStart ? [contact, ...points.slice(i)] : [...points.slice(0, i + 1), contact];
+      }
     }
   }
   return points;
 }
 
 /** The nodes at the ends of an edge that is cropped; none for a self-loop or an edge to a group. */
-function endsToCrop(edge: EndpointEdge, nodeByIdMap: Map<string, Node>) {
-  const src = edge.start ? nodeByIdMap.get(edge.start) : undefined;
-  const dst = edge.end ? nodeByIdMap.get(edge.end) : undefined;
+function endsToCrop(edge: Edge, nodeByIdMap: Map<string, Node>) {
+  const src = nodeByIdMap.get(edge.start);
+  const dst = nodeByIdMap.get(edge.end);
   if (src === dst || src?.isGroup || dst?.isGroup) {
     return undefined;
   }
   return { src, dst };
 }
-
-const samePolyline = (a: Point[], b: Point[]): boolean =>
-  a.length === b.length && a.every((point, i) => b[i] && samePoint(point, b[i], SQUARE_EPS));
 
 /** Whether a route has anything to draw: two of its points apart. */
 const hasLength = (points: Point[]): boolean =>
@@ -133,9 +134,9 @@ const hasLength = (points: Point[]): boolean =>
  */
 function cropEnds(points: Point[], src?: Node, dst?: Node): Point[] {
   const dstRect = dst && drawsItsBox(dst) ? rectOfNodeBounds(dst) : undefined;
-  const toEnd = dstRect ? cropTail(points, dstRect) : points;
+  const toEnd = dstRect ? cropAtBox(points, dstRect, false) : points;
   const srcRect = src && drawsItsBox(src) ? rectOfNodeBounds(src) : undefined;
-  return srcRect ? cropTail([...toEnd].reverse(), srcRect).reverse() : toEnd;
+  return srcRect ? cropAtBox(toEnd, srcRect, true) : toEnd;
 }
 
 /**
@@ -144,34 +145,30 @@ function cropEnds(points: Point[], src?: Node, dst?: Node): Point[] {
  * ends at shapes that draw less than their box are left as they are, and so is a route that
  * cropping would leave with nothing to draw.
  *
- * @returns whether any route was cut.
+ * @returns the original route of each edge that was cut, for rollback after endpoint preparation.
  */
 export function cropEdgeEndsToShapes(
-  edges: EndpointEdge[],
+  edges: Edge[],
   nodeByIdMap: Map<string, Node>
-): boolean {
-  let cropped = false;
-  for (const candidate of edges) {
-    const ends = candidate.isLayoutOnly ? undefined : endsToCrop(candidate, nodeByIdMap);
-    const before = candidate.points ?? [];
-    const points = ends ? cropEnds(before, ends.src, ends.dst) : [];
-    if (hasLength(points) && !samePolyline(points, before)) {
-      candidate.points = points;
-      cropped = true;
+): Map<Edge, Point[]> {
+  const originals = new Map<Edge, Point[]>();
+  for (const edge of edges) {
+    if (edge.isLayoutOnly || !edge.points) continue;
+    const ends = endsToCrop(edge, nodeByIdMap);
+    if (!ends) continue;
+    const points = cropEnds(edge.points, ends.src, ends.dst);
+    if (points !== edge.points && hasLength(points)) {
+      originals.set(edge, edge.points);
+      edge.points = points;
     }
   }
-  return cropped;
-}
-
-/** The routes of `edges` as they are now, to give back to {@link revertUnsafeCrops}. */
-export function snapshotRoutes(edges: EndpointEdge[]): Map<EndpointEdge, Point[] | undefined> {
-  return new Map(edges.map((edge) => [edge, edge.points?.map((p) => ({ ...p }))]));
+  return originals;
 }
 
 /** Whether `p` lies within the corner clearance of a corner of `r`, in both directions. */
 const againstCorner = (p: Point, r: RectBounds): boolean => {
-  // A point preparation moved exactly to the clearance can compute a hair closer than it.
-  const clear = CORNER_CLEARANCE - SQUARE_EPS;
+  // Endpoint preparation leaves adjustments smaller than EPS in place.
+  const clear = CORNER_CLEARANCE - EPS;
   return (
     Math.min(Math.abs(p.x - r.left), Math.abs(p.x - r.right)) < clear &&
     Math.min(Math.abs(p.y - r.top), Math.abs(p.y - r.bottom)) < clear
@@ -182,13 +179,9 @@ const runsThrough = (points: Point[], rect: RectBounds): boolean =>
   points.some((p, i) => i > 0 && segmentBoundsOverlapRect(points[i - 1]!, p, rect));
 
 /** Whether either end of `points` lies against a corner of the box of the node it is at. */
-function endsAgainstCorner(
-  edge: EndpointEdge,
-  points: Point[],
-  nodeByIdMap: Map<string, Node>
-): boolean {
-  const against = (id: string | undefined, point: Point | undefined): boolean => {
-    const node = id ? nodeByIdMap.get(id) : undefined;
+function endsAgainstCorner(edge: Edge, points: Point[], nodeByIdMap: Map<string, Node>): boolean {
+  const against = (id: string, point: Point | undefined): boolean => {
+    const node = nodeByIdMap.get(id);
     const rect = node ? rectOfNodeBounds(node) : undefined;
     return rect !== undefined && point !== undefined && againstCorner(point, rect);
   };
@@ -200,31 +193,37 @@ function endsAgainstCorner(
  * endpoints are prepared, ends against a corner of an end box or runs through a node that the
  * earlier route kept clear of. Cutting only shortens a route to where it meets a box, so the
  * route it came from is the safe choice when the shorter one cannot be made so.
- *
- * @returns whether any route was put back.
  */
 export function revertUnsafeCrops(
-  edges: EndpointEdge[],
-  nodeByIdMap: Map<string, Node>,
-  before: Map<EndpointEdge, Point[] | undefined>
-): boolean {
-  const foreign = [...nodeByIdMap.values()].filter((n) => !n.isGroup && !n.isEdgeLabel);
-  let reverted = false;
-  for (const edge of edges) {
-    const old = before.get(edge);
-    const now = edge.points;
-    if (!old || !now || edge.isLayoutOnly || samePolyline(now, old)) {
-      continue;
-    }
-    const atCorner = endsAgainstCorner(edge, now, nodeByIdMap);
-    const newlyThrough = foreign.some((n) => {
-      const rect = rectOfNodeBounds(n);
-      return rect && runsThrough(now, rect) && !runsThrough(old, rect);
-    });
-    if (atCorner || newlyThrough) {
+  originals: ReadonlyMap<Edge, Point[]>,
+  nodeByIdMap: Map<string, Node>
+): void {
+  const { realNodeRects, labelNodeRects } = collectNodeRectEntries(nodeByIdMap.values());
+  const boxes = [...realNodeRects, ...labelNodeRects];
+  for (const [edge, old] of originals) {
+    const now = edge.points!;
+    if (
+      endsAgainstCorner(edge, now, nodeByIdMap) ||
+      boxes.some(
+        ({ id, rect }) =>
+          id !== edge.labelNodeId && runsThrough(now, rect) && !runsThrough(old, rect)
+      )
+    ) {
       edge.points = old;
-      reverted = true;
     }
   }
-  return reverted;
+}
+
+/** A bundled route may offer no free label position. Keep the detour that carried its label. */
+export function restoreLabelledDetours(
+  originals: ReadonlyMap<Edge, Point[]>,
+  nodeByIdMap: Map<string, Node>
+): void {
+  for (const [edge, old] of originals) {
+    const label = edge.labelNodeId && nodeByIdMap.get(edge.labelNodeId);
+    const box = label && rectOfNodeBounds(label);
+    if (box && !runsThrough(edge.points!, box) && runsThrough(old, box)) {
+      edge.points = old;
+    }
+  }
 }

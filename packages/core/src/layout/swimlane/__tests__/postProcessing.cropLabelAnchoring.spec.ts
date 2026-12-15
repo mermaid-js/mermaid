@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Point } from '../../types.ts';
+import { rectOfNodeBounds, segmentBoundsOverlapRect } from '../direction/geometry.ts';
 import { anchorLabelsToPolyline } from '../direction/labelAnchoring.ts';
 import type * as LabelAnchoring from '../direction/labelAnchoring.ts';
 import { cropEdgeEndsToShapes } from '../direction/edgeEndCrop.ts';
@@ -68,5 +69,37 @@ describe('label anchoring after the edge ends are cropped', () => {
 
   it('anchors the labels to the cropped routes when an edge end is cropped', () => {
     expect(anchorsLabelsAfterTheCrop(labelledEdgeLayout(runsThroughB))).toBe(true);
+  });
+
+  it('keeps the labelled detour when the cropped route has no room for its label', () => {
+    // The label fits below A. Between A and B the gap is narrower than its width.
+    const layout = internalData(
+      [
+        { id: 'lane', x: 45, y: 0, width: 200, height: 150, isGroup: true },
+        { id: 'A', x: 0, y: 0, width: 80, height: 40 },
+        { id: 'B', x: 100, y: 0, width: 80, height: 40 },
+        { id: 'label', x: 0, y: 40, width: 30, height: 10, isEdgeLabel: true },
+      ],
+      [
+        {
+          start: 'A',
+          end: 'B',
+          labelNodeId: 'label',
+          points: [
+            { x: -20, y: 20 },
+            { x: -20, y: 40 },
+            { x: 20, y: 40 },
+            { x: 20, y: 0 },
+            { x: 60, y: 0 },
+          ],
+        },
+      ]
+    );
+    postProcessSwimlaneLayout(layout, 'TB');
+    const label = rectOfNodeBounds(layout.nodes.find((n) => n.id === 'label')!)!;
+    const route = layout.edges[0]!.points!;
+    expect(route.some((p, i) => i > 0 && segmentBoundsOverlapRect(route[i - 1]!, p, label))).toBe(
+      true
+    );
   });
 });
