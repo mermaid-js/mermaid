@@ -56,6 +56,8 @@ A diagram that is slow, hangs, or uses too much memory is a normal bug, not a vu
 
 The `limits` config is not a security boundary. If DoS is a risk for you, [render in a Web Worker with a timeout](../config/web-worker.md). In a browser, a slow diagram usually only affects the tab that renders it.
 
+Running in a web worker without a DOM may cause some differences, please see [Rendering in a Web Worker](../config/web-worker.md) for more details.
+
 #### Page CSS classes
 
 Diagram text can set CSS classes on its own elements. If the page's CSS styles those classes, the styles apply. For example, with Tailwind, `fixed inset-0 z-50 bg-white` on an HTML label can cover the page.
