@@ -1,7 +1,8 @@
 ---
 description: Every Mermaid diagram type, with examples you can edit and re-render in the browser.
+aside: false
 ---
 
-# All Diagram Examples
+# Examples Gallery {#all-diagram-examples}
 
-<!--@include: virtual:diagramExamples -->
+<ExamplesGallery />
