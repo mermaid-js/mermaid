@@ -274,6 +274,30 @@ describe('renderZenuml', () => {
     expect(svg).not.toContain('ref(Shipping Flow');
   });
 
+  it.each([
+    ['ref-empty-label', 'A', 'B'],
+    ['compatibility-extensions', 'API', 'Worker'],
+  ] as const)('draws a deliberately empty Ref body in %s', async (fixture, start, end) => {
+    const { layout, svg } = await renderZenumlForTest(nightlyFixture(fixture));
+    const [ref] = layout.refs;
+    const axis = (id: string): number => layout.participants.find((p) => p.id === id)!.centerX;
+    expect(ref?.label).toBe('');
+    expect(ref?.participants).toEqual([start, end]);
+    expect(ref!.rect.x).toBeLessThan(axis(start));
+    expect(ref!.rect.x + ref!.rect.width).toBeGreaterThan(axis(end));
+    expect(svg).not.toContain('class="zenuml-ref-label"');
+    expect(layout.messages.some((message) => message.selfLoop)).toBe(false);
+  });
+
+  it.each([
+    ['ref-empty-label-legacy', 'A', 'B'],
+    ['compatibility-extensions-legacy', 'API', 'Worker'],
+  ] as const)('keeps %s as a distinct legacy recovery case', async (fixture, title, endpoint) => {
+    const { layout } = await renderZenumlForTest(nightlyFixture(fixture));
+    expect(layout.refs[0]).toMatchObject({ label: title, participants: [endpoint] });
+    expect(layout.messages.some((message) => message.selfLoop && message.label === '')).toBe(true);
+  });
+
   it('uses Core SVG by default and keeps the Mermaid-specific layout behind an explicit setting', async () => {
     const source = 'zenuml\nA->B: go\nA as "Gateway"\nref(A, B) ""';
     const core = await renderZenumlForTest(source);
