@@ -56,6 +56,8 @@ To add an integration to this list, see the [Integrations - create page](./integ
   - [SVG diagram generator](https://github.com/SimonKenyonShepard/mermaidjs-github-svg-generator)
 - [GitLab](https://docs.gitlab.com/ee/user/markdown.html#diagrams-and-flowcharts) ✅
 - [Glim](https://github.com/NeoPanic/Glim) - macOS Markdown reader with built-in Mermaid diagram rendering. ✅
+- [Glifa](https://glifa.app/en/mermaid-editor-mac/) - Markdown editor for Mac and Windows that renders Mermaid diagrams in notes; on the Mac, flowcharts, sequence, class, state and ER diagrams can also be edited on the drawing. ✅
+  - [Online Mermaid editor](https://glifa.app/en/mermaid-editor/) - Free, in the browser, no account: edit flowcharts and sequence diagrams on the drawing or in the code, then copy the code or download SVG or PNG. ✅
 - [GNU Octave](https://octave.org/) ✅
   - [octave_mermaid_js](https://github.com/CNOCTAVE/octave_mermaid_js) ✅
 - [HackMD](https://hackmd.io/c/tutorials/%2F%40docs%2Fflowchart-en#Create-more-complex-flowcharts) ✅
