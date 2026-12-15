@@ -77,7 +77,6 @@ describe('workspace layout (DESIGN §2)', () => {
         './svg/arc',
         './svg/folded',
         './svg/framed',
-        './svg/glyph',
         './svg/testing',
         './text',
         './text/font-tables',

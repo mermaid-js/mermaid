@@ -1,10 +1,15 @@
-import { isPathData } from './inert.ts';
-import type { PathData, Transform } from './types.ts';
+import { isSafeGeometry, type PathData, type Transform } from '@mermaid-js/core/svg';
+
+/** Check the generated SVG attribute in addition to validating every numeric component. */
+function transform(value: string): Transform {
+  if (!isSafeGeometry('transform', value)) throw new TypeError('Invalid SVG transform');
+  return value;
+}
 
 /** Create a safe path value from a static SVG asset's path attribute. */
 export function checkedPathData(value: string): PathData {
-  if (!isPathData(value)) throw new TypeError('Invalid SVG path data');
-  return value as PathData;
+  if (!isSafeGeometry('d', value)) throw new TypeError('Invalid SVG path data');
+  return value;
 }
 
 /**
@@ -33,11 +38,11 @@ export function iconArtworkTransform(
     throw new RangeError('Invalid icon transform');
   const rotation = angle === undefined ? '' : `rotate(${angle})`;
   const scaling = zoom === undefined ? '' : `scale(${zoom})`;
-  return [placement, rotation, scaling].filter(Boolean).join(' ') as Transform;
+  return transform([placement, rotation, scaling].filter(Boolean).join(' '));
 }
 
 /** The unrounded scale of a uniformly sized, authored icon. */
 export function iconScale(factor: number): Transform {
   if (!Number.isFinite(factor) || factor <= 0) throw new RangeError('Invalid icon scale');
-  return `scale(${factor},${factor})` as Transform;
+  return transform(`scale(${factor},${factor})`);
 }

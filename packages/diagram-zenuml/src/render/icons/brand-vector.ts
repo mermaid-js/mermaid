@@ -1,5 +1,5 @@
 import { checkColor, type SafeColor, type SvgWriter } from '@mermaid-js/core/svg';
-import { checkedPathData, iconArtworkTransform } from '@mermaid-js/core/svg/glyph';
+import { checkedPathData, iconArtworkTransform } from './glyph.ts';
 
 // Local architecture artwork from the vendor SVG files used by ZenUML Core at fd97abd0.
 // See THIRD_PARTY_NOTICES for the source files and scope.

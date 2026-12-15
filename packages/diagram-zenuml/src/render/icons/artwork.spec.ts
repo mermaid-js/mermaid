@@ -1,4 +1,4 @@
-import { iconArtworkTransform, iconScale } from '@mermaid-js/core/svg/glyph';
+import { iconArtworkTransform, iconScale } from './glyph.ts';
 import {
   assertInert,
   inertProblem,
@@ -118,6 +118,10 @@ it.each([
   { 'fill-rule': 'inherit' },
   { transform: { offset: [0] } },
   { transform: 'rotate(45)' },
+  { transform: { angle: NaN } },
+  { transform: { angle: 1_000_001 } },
+  { transform: { offset: [1, '2'] } },
+  { d: { toString: () => 'M0 0Z' } },
 ])('rejects invalid geometry and paint values', (attrs) => {
   const nodes = [{ tag: 'path', attrs: { d: 'M0 0Z', ...attrs } }];
   const pack = { zenumlArtwork: { sample: { viewBox: [0, 0, 8, 8], nodes } } };

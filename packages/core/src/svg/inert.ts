@@ -14,7 +14,6 @@ import {
   GRADIENT_FIXED,
   GRADIENT_TAGS,
   HREF_TAGS,
-  LINK_TARGETS,
   NUMERIC_ATTRS,
   PLAIN_ATTRS,
   RE_GRADIENT_ID,
@@ -31,7 +30,7 @@ import {
   checkLength,
   styleSheetProblem,
 } from './style.ts';
-import type { EmbeddedSvg } from './types.ts';
+import type { AttrTypes, EmbeddedSvg } from './types.ts';
 import {
   DEFAULT_SCHEMES,
   RE_NETWORK_PATH,
@@ -202,10 +201,6 @@ const RE_PERCENT = /^\d{1,15}(?:\.\d{1,15})?%$/;
 const RE_NUMBER_LIST = /^[\d\s,.eE+-]*$/;
 // cspell:disable-next-line
 const RE_PATH = /^[MLHVCSQTAZmlhvcsqtaz\d\s,.eE+-]*$/;
-
-export function isPathData(value: string): boolean {
-  return RE_PATH.test(value);
-}
 const RE_ALIAS_REF = /^var\(--_[A-Za-z0-9_-]{1,64}\)$/;
 // A palette slot as `AllowedAttr['data-color-id']` types it, `color-<n>`.
 const RE_COLOR_ID = /^color-\d{1,3}$/;
@@ -289,12 +284,6 @@ const matching =
   (_tag, name, value) =>
     re.test(value) ? undefined : shown(name, value);
 
-/** The value must be one of `set`. */
-const among =
-  (set: ReadonlySet<string>): AttrRule =>
-  (_tag, name, value) =>
-    set.has(value) ? undefined : shown(name, value);
-
 const sizeRule: AttrRule = (_tag, name, value) =>
   RE_NUMBER.test(value) || RE_PERCENT.test(value) ? undefined : `${name}="${value}" is not a size`;
 const radiusRule: AttrRule = (_tag, name, value) =>
@@ -336,7 +325,9 @@ const styleRule: AttrRule = (_tag, name, value) => {
   return undefined;
 };
 
-const keywordRule = (name: string): AttrRule => among(PLAIN_ATTRS.get(name)!);
+/** Use the writer's keyword set for this attribute. Missing sets reject every value. */
+const keywordRule: AttrRule = (_tag, name, value) =>
+  PLAIN_ATTRS.get(name)?.has(value) ? undefined : shown(name, value);
 
 // Safe to index as a plain object: `attrProblem` checks `ALLOWED_ATTRS.has(name)` first.
 const ATTR_RULES: Readonly<Record<string, AttrRule>> = {
@@ -345,26 +336,41 @@ const ATTR_RULES: Readonly<Record<string, AttrRule>> = {
   rx: radiusRule,
   ry: radiusRule,
   textLength: matching(RE_NUMBER),
-  lengthAdjust: keywordRule('lengthAdjust'),
+  lengthAdjust: keywordRule,
   xmlns: xmlnsRule,
   href: hrefRule,
-  'shape-rendering': keywordRule('shape-rendering'),
-  target: among(LINK_TARGETS),
+  'shape-rendering': keywordRule,
+  target: keywordRule,
   rel: relRule,
   d: matching(RE_PATH),
   points: matching(RE_NUMBER_LIST),
   viewBox: matching(RE_NUMBER_LIST),
   transform: transformRule,
-  'fill-rule': keywordRule('fill-rule'),
-  'clip-rule': keywordRule('clip-rule'),
+  'fill-rule': keywordRule,
+  'clip-rule': keywordRule,
   'data-color-id': matching(RE_COLOR_ID),
-  cursor: keywordRule('cursor'),
+  cursor: keywordRule,
   // An `<animate>` may move a dash pattern and nothing else (D606): never `href`, never an event.
-  attributeName: keywordRule('attributeName'),
-  repeatCount: keywordRule('repeatCount'),
+  attributeName: keywordRule,
+  repeatCount: keywordRule,
   filter: filterRule,
   style: styleRule,
 };
+
+/**
+ * Apply the post-render allow-list before writing a path or transform attribute.
+ * Callers still validate the geometry and bounds of the drawing.
+ */
+export function isSafeGeometry<K extends 'd' | 'transform'>(
+  name: K,
+  value: unknown
+): value is AttrTypes[K] {
+  return (
+    typeof value === 'string' &&
+    (name === 'd' || name === 'transform') &&
+    attrProblem('path', name, value, {}) === undefined
+  );
+}
 
 function attrProblem(
   tag: string,

@@ -1,4 +1,4 @@
-import { checkedPathData, iconArtworkTransform } from '@mermaid-js/core/svg/glyph';
+import { checkedPathData, iconArtworkTransform } from './glyph.ts';
 /** A local pack can provide this drawing data under `zenumlArtwork`, beside Iconify's `icons`. */
 import { checkStyle, type Attrs } from '@mermaid-js/core/svg';
 import type { SvgFragment } from '@mermaid-js/core/text';

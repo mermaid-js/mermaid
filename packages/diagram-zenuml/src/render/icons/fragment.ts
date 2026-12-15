@@ -1,4 +1,4 @@
-import { checkedPathData } from '@mermaid-js/core/svg/glyph';
+import { checkedPathData } from './glyph.ts';
 import { checkStyle, type Paint, type SvgWriter } from '@mermaid-js/core/svg';
 import type { ZenumlFragmentKind } from '../../model.ts';
 

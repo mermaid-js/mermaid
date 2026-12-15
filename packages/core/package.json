@@ -93,11 +93,6 @@
       "types": "./dist/layout/swimlane/index.d.ts",
       "default": "./dist/layout/swimlane/index.js"
     },
-    "./svg/glyph": {
-      "mermaid-source": "./src/svg/glyph.ts",
-      "types": "./dist/svg/glyph.d.ts",
-      "default": "./dist/svg/glyph.js"
-    },
     "./svg": {
       "mermaid-source": "./src/svg/index.ts",
       "types": "./dist/svg/index.d.ts",
@@ -218,9 +213,6 @@
       ],
       "svg/framed": [
         "./dist/svg/framed.d.ts"
-      ],
-      "svg/glyph": [
-        "./dist/svg/glyph.d.ts"
       ],
       "svg/testing": [
         "./dist/svg/testing/index.d.ts"

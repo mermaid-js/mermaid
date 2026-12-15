@@ -1,4 +1,4 @@
-import { checkedPathData } from '@mermaid-js/core/svg/glyph';
+import { checkedPathData } from './glyph.ts';
 import { translate, type Attrs, type PathData, type SvgWriter } from '@mermaid-js/core/svg';
 import type { ZenumlParticipantKind } from '../../model.ts';
 import type { ParticipantSymbolScene } from '../symbols.ts';
