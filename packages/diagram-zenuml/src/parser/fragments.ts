@@ -18,7 +18,7 @@ import type {
   ZenumlStatementNode,
 } from './ast.ts';
 import type { ZenumlBuilder } from './builder.ts';
-import { STMT_END } from './parser-base.ts';
+import { STMT_END, STMT_START } from './parser-base.ts';
 import type { NameRead, ParsedBlock } from './parser-base.ts';
 import { T } from './tokens.ts';
 
@@ -311,16 +311,34 @@ function readRefParticipants(
   return { names, end: initialEnd };
 }
 
+// A following statement can share the line with a ref in Core. Reserve the
+// suffix for legacy labels when its prefix does not form a statement.
+function startsRefSibling(c: TokenCursor): boolean {
+  if (c.at(T.Ident) || c.at(T.String)) {
+    const next = c.peek();
+    return (
+      next === T.Dot ||
+      next === T.LParen ||
+      next === T.LBrace ||
+      next === T.Arrow ||
+      next === T.ReturnArrow ||
+      next === T.Colon ||
+      next === T.Equals
+    );
+  }
+  return STMT_START.includes(c.kind);
+}
+
 function readRefLabel(
   host: FragmentHost,
   initialEnd: number
 ): { readonly label?: string; readonly end: number } {
   const { c } = host;
+  if (STMT_END[c.kind] === 1 || startsRefSibling(c)) return { end: initialEnd };
   if (c.at(T.String)) {
     const s = host.readStringToken();
     return { label: s.name, end: s.range.end };
   }
-  if (STMT_END[c.kind] === 1) return { end: initialEnd };
   const labelStart = c.start;
   let end = initialEnd;
   let labelEnd = labelStart;

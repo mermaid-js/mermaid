@@ -64,18 +64,31 @@ export function drawCoreSelfCall(
   w.close();
   w.close();
   w.close();
-  drawCoreText(
-    w,
-    {
-      x: x + 6,
-      y: top + labelBaseline,
-      'text-anchor': 'start',
-      ...labelInk(ink, x + 6, msg.labelBox.width, paint.message.text, 'start'),
-      'font-size': paint.message.fontSize,
-      class: 'zenuml-message-label message-label',
-    },
-    resolveEmoji(msg.label.trim())
-  );
+  const attrs = {
+    x: x + 6,
+    y: top + labelBaseline,
+    'text-anchor': 'start',
+    ...labelInk(ink, x + 6, msg.labelBox.width, paint.message.text, 'start'),
+    'font-size': paint.message.fontSize,
+    class: 'zenuml-message-label message-label',
+  } as const;
+  const signature = resolveEmoji(msg.label.trim());
+  const assignment = msg.selfAssignment;
+  if (!assignment) {
+    drawCoreText(w, attrs, signature);
+    return;
+  }
+  w.open('text', attrs);
+  for (const [text, textX] of [
+    [assignment.name, undefined],
+    ['=', assignment.equalsX],
+    [signature, assignment.signatureX],
+  ] as const) {
+    w.open('tspan', { x: textX });
+    w.text(text);
+    w.close();
+  }
+  w.close();
 }
 
 export function drawCoreCreation(

@@ -7,6 +7,7 @@ import { lex } from '../parser/lexer.ts';
 import { T } from '../parser/tokens.ts';
 import {
   IMPLICIT_STARTER,
+  type ZenumlCreateMessage,
   type ZenumlLateAlias,
   type ZenumlModel,
   type ZenumlParticipant,
@@ -55,6 +56,19 @@ function checkProjectedLimit(name: 'maxEdges' | 'maxNodes', limit: number, actua
   if (actual <= limit) return;
   const item = name === 'maxEdges' ? 'message' : 'participant';
   throw new LimitError(name, limit, actual, `Core compatibility exceeds the ${item} limit.`);
+}
+
+function projectCall(
+  stmt: ZenumlSyncMessage | ZenumlCreateMessage,
+  model: ZenumlModel,
+  statements: readonly ZenumlStatement[]
+): ZenumlSyncMessage | ZenumlCreateMessage {
+  // Before the first message, Core treats its leading type as a declaration.
+  if (stmt !== model.statements[0] || model.starter || stmt.assigneeType === undefined) {
+    return { ...stmt, statements };
+  }
+  const { assigneeType: _, ...call } = stmt;
+  return { ...call, statements };
 }
 
 export function projectCoreCompatibility(
@@ -144,7 +158,7 @@ export function projectCoreCompatibility(
     const index = stmt.kind === 'sync' ? numericIndex(stmt) : null;
     if (stmt.kind === 'sync' && index) return splitNumericIndex(stmt, index, owner);
     if (stmt.kind === 'sync' || stmt.kind === 'create') {
-      return [{ ...stmt, statements: project(stmt.statements, stmt.to) }];
+      return [projectCall(stmt, model, project(stmt.statements, stmt.to))];
     }
     if (stmt.kind === 'fragment') {
       return [

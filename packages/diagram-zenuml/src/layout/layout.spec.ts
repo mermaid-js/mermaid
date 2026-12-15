@@ -90,7 +90,7 @@ const FULL_DEMO = `zenuml
       AuditService.log()
     }
     == Summary ==
-    ref(BookLibService, Receipt) "Receipt generation"
+    ref ("Receipt generation", BookLibService, Receipt)
     return receipt
   }`;
 
@@ -255,8 +255,8 @@ describe('layoutZenuml', () => {
     expect(layout.dividers).toHaveLength(1);
     expect(layout.dividers[0]!.label).toBe('Summary');
     expect(layout.refs).toHaveLength(1);
-    expect(layout.refs[0]!.label).toBe('BookLibService');
-    expect(layout.messages.some((message) => message.label === 'Receipt generation')).toBe(true);
+    expect(layout.refs[0]!.label).toBe('Receipt generation');
+    expect(layout.messages.some((message) => message.label === 'Receipt generation')).toBe(false);
     expect(layout.fragments.length).toBeGreaterThanOrEqual(2);
 
     const cell = await runLayout(FULL_DEMO, {
@@ -435,8 +435,14 @@ A->B: hi`,
         },
       },
     });
-    expect(layout.messages.at(-1)?.label).toBe('work');
-    expect(layout.bounds.width).toBe(272);
+    const call = layout.messages.at(-1)!;
+    expect(call.label).toBe('work');
+    expect(call.selfAssignment?.name).toBe('result');
+    // The positioned SVG label includes the two gaps around "=".
+    expect(layout.bounds.width).toBe(280);
+    expect(call.fromX + 6 + call.labelBox.width).toBeLessThan(
+      layout.bounds.x + layout.bounds.width
+    );
   });
 
   it.each(['[rocket] launch', 'done'])(
@@ -600,14 +606,32 @@ it('places one inset separator between adjacent parallel messages', async () => 
   expect(violations).toEqual([]);
 });
 
-it('keeps a single-participant ref at its minimum width when the title fits', async () => {
-  const { layout, violations } = await runLayout(
-    'zenuml\nOrderService Warehouse\nref("OrderService", Warehouse)'
-  );
-  const [ref] = layout.refs;
-  expect(ref?.participants).toEqual(['Warehouse']);
-  expect(ref?.rect.width).toBe(140);
+it('uses the Core SVG single-slot width for a short root ref', async () => {
+  const { layout, violations } = await runLayout('zenuml\nref ("x",\n  A)');
+  expect(layout.refs[0]).toMatchObject({ label: 'x', participants: ['A'], rect: { width: 120 } });
+  expect(layout.bounds.width).toBe(142);
+  expect(layout.messages).toHaveLength(0);
   expect(violations).toEqual([]);
+});
+
+it('spans the caller and the sole named lifeline of a nested ref', async () => {
+  const { layout, violations } = await runLayout(
+    'zenuml\nA B C\nA.run() {\n  ref ("Shared", B)\n}'
+  );
+  const axis = (id: string): number => layout.participants.find((p) => p.id === id)!.centerX;
+  const [ref] = layout.refs;
+  expect(ref?.participants).toEqual(['B']);
+  expect(ref!.rect.x).toBeLessThan(axis('A'));
+  expect(ref!.rect.x + ref!.rect.width).toBeGreaterThan(axis('B'));
+  expect(ref!.rect.x + ref!.rect.width).toBeLessThan(axis('C'));
+  expect(layout.messages).toHaveLength(1);
+  expect(violations).toEqual([]);
+});
+
+it('supports an empty canonical ref title with an explicit span and no trailing recovery', async () => {
+  const { layout } = await runLayout('zenuml\nA B\nA->B: start\nref ("", A, B)\nA->B: end');
+  expect(layout.refs[0]).toMatchObject({ label: '', participants: ['A', 'B'] });
+  expect(layout.messages.map(({ label }) => label)).toEqual(['start', 'end']);
 });
 
 it('draws the Core ref as a numbered frame while keeping the explicit native title form', async () => {

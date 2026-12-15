@@ -51,7 +51,7 @@ const RICH_DIAGRAM = `zenuml
       }
     }
     == Confirmation ==
-    ref(Customer, Gateway) "Send email"
+    ref ("Send email", Customer, Gateway)
     return order
   }`;
 
@@ -162,6 +162,20 @@ describe('renderZenuml', () => {
     expect(layout.messages.find(({ label }) => label === 'done')!.y - ping.coreSelfTop!).toBe(75.5);
   });
 
+  it('keeps the participant icon and emoji in adjacent bands', async () => {
+    const { svg, layout } = await renderZenumlForTest('zenuml\n@Database [fire] DB\nDB->A: ping');
+    const participant = layout.participants.find((item) => item.id === 'DB')!;
+    const icon = /class="zenuml-participant-icon" transform="translate\(([^,]+),[^)]+\)"/u.exec(
+      svg
+    );
+    const emoji = /class="zenuml-participant-emoji" x="([^"]+)"/u.exec(svg);
+    const origin = Number(icon?.[1]);
+    expect(Math.abs(Number(emoji?.[1]) - origin - 28)).toBeLessThan(0.01);
+    expect(
+      Math.abs(origin - (participant.centerX - (58 + participant.labelWidth!) / 2))
+    ).toBeLessThan(0.01);
+  });
+
   it('uses the Core shaft, head viewport, and text anchors for both message directions', async () => {
     const res = await renderZenumlForTest('zenuml\nAlice->Bob: Hello Bob\nBob->Alice: Hi Alice');
     expect(res.svg).toContain('viewBox="0 0 222 211"');
@@ -184,6 +198,7 @@ describe('renderZenuml', () => {
       'zenuml\n@Database [fire] Store\n@Actor [eyes] Reviewer\nReviewer->Store: read'
     );
     expect(res.svg.match(/class="zenuml-participant-emoji"/g)).toHaveLength(2);
+    expect(res.svg).toMatch(/class="zenuml-participant-emoji"[^>]+font-size="14"/u);
     expect(res.svg).toMatch(/class="zenuml-participant-emoji"[^>]+>🔥<\/text>/u);
     expect(res.svg).toMatch(/class="zenuml-actor-label"[^>]+>Store<\/text>/);
   });
@@ -270,6 +285,25 @@ describe('renderZenuml', () => {
     expect(core.layout.coreCompatibility).toBe(true);
     expect(legacy.layout.coreCompatibility).toBeUndefined();
     expect(core.model).toEqual(legacy.model);
+  });
+
+  it('draws typed assignment labels on nested calls and creations in the Core SVG', async () => {
+    const { svg, layout } = await renderZenumlForTest(
+      'zenuml\nA.run() {\n  Receipt r = B.buy()\n  Invoice inv = new Invoice()\n  Receipt s = work()\n}'
+    );
+    expect(
+      layout.messages
+        .filter(({ implicitReturn }) => implicitReturn)
+        .map(({ label, returnType }) => [label, returnType])
+    ).toEqual([
+      ['r', 'Receipt'],
+      ['inv', 'Invoice'],
+    ]);
+    expect(svg).toContain('r<tspan dx="4">:</tspan><tspan dx="4">Receipt</tspan>');
+    expect(svg).toContain('inv<tspan dx="4">:</tspan><tspan dx="4">Invoice</tspan>');
+    expect(svg).toMatch(
+      /<tspan>s:Receipt<\/tspan><tspan x="[^"]+">=<\/tspan><tspan x="[^"]+">work\(\)<\/tspan>/u
+    );
   });
 
   it('preserves a typed starter and reserves external icon geometry without artwork', async () => {

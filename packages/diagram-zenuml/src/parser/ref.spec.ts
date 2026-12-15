@@ -18,6 +18,24 @@ describe('ref', () => {
     expect(model.statements[1]).toMatchObject({ kind: 'ref', label: 'x', participants: [] });
   });
 
+  it.each([
+    ['B.go()', { kind: 'sync', method: 'go' }],
+    ['"B".go()', { kind: 'sync', method: 'go' }],
+    ['B->A: go', { kind: 'async', label: 'go' }],
+    ['{ B.go() }', { kind: 'fragment', fragment: 'section' }],
+    ['new B()', { kind: 'create', to: 'B' }],
+  ] as const)(
+    'does not take the following statement %s as a trailing title',
+    (statement, expected) => {
+      const { model, diagnostics } = parse(`ref ("X", A) ${statement}`);
+      expect(diagnostics).toEqual([]);
+      expect(model.statements).toMatchObject([
+        { kind: 'ref', label: 'X', participants: ['A'] },
+        expected,
+      ]);
+    }
+  );
+
   it('keeps an explicitly empty label and spans every argument', () => {
     const { model, diagnostics } = parse('A\nB\nA->B: start\nref(A, B) ""');
     expect(diagnostics).toEqual([]);

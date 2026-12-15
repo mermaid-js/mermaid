@@ -362,7 +362,7 @@ zenuml
   // **Markdown** supported
   BookService.getBook()
   == Checkout ==
-  ref (BookService, Payment) "Payment Flow"`;
+  ref ("Payment Flow", BookService, Payment)`;
     const res = parseZenuml(src);
     expect(res.diagnostics).toEqual([]);
     expect(res.model.title).toBe('Front Matter Title');

@@ -99,7 +99,9 @@ function selfSignature(stmt: Extract<ZenumlStatement, { readonly from: string }>
   const label =
     stmt.kind === 'create' ? formatCreateLabel(stmt, false) : formatSyncLabel(stmt, false);
   // Match MessageCollector's width-only prefix. The real SVG label omits it.
-  return stmt.assignee === undefined ? label : `${stmt.assignee} = ${label}`;
+  return stmt.assignee === undefined
+    ? label
+    : `${[stmt.assignee, stmt.assigneeType].filter(Boolean).join(':')} = ${label}`;
 }
 
 interface FragmentSpan {
@@ -110,29 +112,47 @@ interface FragmentSpan {
 
 function fitMessageLabels(
   messages: RowLayoutResult['messages'],
-  spans: FragmentSpan[],
   initialRight: number,
   fonts: ZenumlFonts,
   ctx: ZenumlLayoutContext
 ): number {
   let right = initialRight;
   for (const m of messages) {
+    if (m.selfLoop) continue;
     const width = coreTextWidth(m.label, fonts.main, ctx, 'column-gap');
-    if (!m.selfLoop) {
-      right = Math.max(right, (m.fromX + m.toX) / 2 + width / 2 + LABEL_PADDING);
-      continue;
-    }
-    const loopWidth = m.kind === 'async' ? 28 : 30;
-    const contentRight = Math.max(m.fromX + 1 + loopWidth, m.fromX + 6 + width) + LABEL_PADDING;
+    right = Math.max(right, (m.fromX + m.toX) / 2 + width / 2 + LABEL_PADDING);
+  }
+  return right;
+}
+
+/** Expand the innermost owning frame around painted self-call ink after the slot pass. */
+function fitSelfCalls(
+  messages: RowLayoutResult['messages'],
+  spans: FragmentSpan[],
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext
+): number {
+  let right = 0;
+  for (const m of messages) {
+    if (!m.selfLoop) continue;
+    const signatureX = m.selfAssignment?.signatureX ?? m.fromX + 6;
+    const width = coreTextWidth(resolveEmoji(m.label), fonts.main, ctx, 'svg');
+    const contentRight = Math.round(Math.max(m.fromX + 29.5, signatureX + width)) + LABEL_PADDING;
     right = Math.max(right, contentRight);
-    for (const entry of spans) {
-      const top = m.coreSelfTop ?? m.y;
-      if (top >= entry.fragment.rect.y && m.selfLoop.bottom <= bottom(entry.fragment)) {
-        entry.right = Math.max(entry.right, contentRight);
+    let owner: FragmentSpan | undefined;
+    const top = m.coreSelfTop ?? m.y;
+    for (const span of spans) {
+      const frame = span.fragment;
+      if (
+        top >= frame.rect.y &&
+        m.selfLoop.bottom <= bottom(frame) &&
+        (!owner || frame.rect.height < owner.fragment.rect.height)
+      ) {
+        owner = span;
       }
     }
+    if (owner) owner.right = Math.max(owner.right, contentRight);
   }
-
   return right;
 }
 
@@ -166,7 +186,7 @@ export function measureCoreRightEdge(
     depth: 0,
   }));
 
-  right = fitMessageLabels(rows.messages, spans, right, fonts, ctx);
+  right = fitMessageLabels(rows.messages, right, fonts, ctx);
 
   countContainingSpans(spans);
 
@@ -174,6 +194,8 @@ export function measureCoreRightEdge(
     const target = right + frameBorderRight - entry.depth * FRAGMENT_PADDING;
     if (entry.right >= target - 20 && entry.right < target) entry.right = target;
   }
+
+  right = Math.max(right, fitSelfCalls(rows.messages, spans, fonts, ctx) - frameBorderRight);
 
   for (const inner of [...spans].sort((a, b) => a.fragment.rect.height - b.fragment.rect.height)) {
     const { fragment: f } = inner;

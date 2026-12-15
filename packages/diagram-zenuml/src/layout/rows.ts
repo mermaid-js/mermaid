@@ -524,7 +524,7 @@ class RowWalker extends MessageRows {
     // Account only for the extra room required by the shifted center and the two borders.
     const bodyPadding = this.m.cells ? 2 * this.m.refPadX : 2 * Math.abs(refBodyOffset(inset)) + 2;
     const minW = Math.max(
-      this.m.cells ? tabW + this.m.refPadX : Math.max(140, Math.ceil(svgTab.width) + 22),
+      this.m.cells ? tabW + this.m.refPadX : Math.ceil(svgTab.width) + 22,
       labelBox.width + bodyPadding
     );
     const { x1, x2 } = this.fitRefSpan(stmt, minW, drawCoreRef);

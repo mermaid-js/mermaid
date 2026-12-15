@@ -2,6 +2,7 @@
  * Participant symbol shapes for the ZenUML SVG renderer (D152).
  * Branches only on `glyphBand > 0` (from `zenumlGlyphBand`), never on theme name or `look`.
  */
+import { PARTICIPANT_EMOJI_WIDTH } from '../layout/core-participant.ts';
 import type { RenderContext } from '@mermaid-js/core';
 import { parseColor } from '@mermaid-js/core/theme';
 import { checkStyle, checkCssColor, translate, type SvgWriter } from '@mermaid-js/core/svg';
@@ -74,10 +75,12 @@ function drawPlainParticipantLabel(
   const baseline = y + p.height / 2 - 0.25;
   const width = p.labelWidth ?? p.labelBox.width;
   const hasIcon = GLYPH_KINDS.has(p.kind) || p.reservedIcon === true;
-  const groupX = p.centerX - ((hasIcon ? 44 : 8) + (p.emoji === undefined ? 0 : 20) + width) / 2;
-  const emojiX = p.emoji === undefined ? undefined : groupX + (hasIcon ? 32 : 0);
-  let labelX = hasIcon ? groupX + 36 : p.centerX;
-  if (emojiX !== undefined) labelX = emojiX + 24;
+  const emojiWidth = p.emoji === undefined ? 0 : PARTICIPANT_EMOJI_WIDTH;
+  const iconWidth = hasIcon ? 28 : 0;
+  const rowWidth = emojiWidth + width + 8;
+  const rowX = p.centerX + (iconWidth - rowWidth) / 2;
+  const emojiX = emojiWidth ? rowX : undefined;
+  const labelX = hasIcon || emojiWidth ? rowX + emojiWidth + 4 : p.centerX;
   drawParticipantEmoji(w, p.emoji, emojiX, baseline);
   drawParticipantStereotype(s, stereotype, hasIcon ? labelX + width / 2 : p.centerX, baseline);
   w.open('text', {
@@ -109,7 +112,7 @@ function drawParticipantEmoji(
       y: baseline,
       'dominant-baseline': 'central',
       'font-family': EMOJI_FONT,
-      'font-size': 16,
+      'font-size': 14,
     });
     w.text(emoji);
     w.close();

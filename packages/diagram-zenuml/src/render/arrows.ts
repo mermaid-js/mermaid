@@ -11,6 +11,7 @@ import {
   type SvgWriter,
 } from '@mermaid-js/core/svg';
 import type { MessageLayout } from '../layout/index.ts';
+import { resolveEmoji } from '../emoji.ts';
 import { drawCoreText } from './core-text.ts';
 import { drawCoreCreation, drawCoreSelfCall } from './core-msg.ts';
 import { renderCoreSelfReturn } from './core-return.ts';
@@ -144,6 +145,22 @@ function drawMessageLabel(
     ...labelInk(ink, msg.labelX, msg.labelBox.width, paint.message.text, 'middle'),
     'font-size': paint.message.fontSize,
   };
+  if (msg.returnType !== undefined) {
+    w.open('text', {
+      ...attrs,
+      x: msg.labelX,
+      y: Math.floor(msg.y) - 2,
+      'text-anchor': 'middle',
+    });
+    w.text(resolveEmoji(msg.label));
+    for (const part of [':', resolveEmoji(msg.returnType)]) {
+      w.open('tspan', { dx: 4 });
+      w.text(part);
+      w.close();
+    }
+    w.close();
+    return;
+  }
   const [line] = msg.labelBox.lines;
   const span = line?.[0];
   if (

@@ -25,6 +25,7 @@ import { coreReturnEndpoints } from './core-return.ts';
 import type { ColumnLayoutResult, MeasuredColumn } from './columns.ts';
 import {
   assignmentReturn,
+  coreTextWidth,
   formatSyncLabel,
   half,
   measureCoreComment,
@@ -390,6 +391,8 @@ export abstract class MessageRows {
       readonly labelY: number;
       readonly selfLoop?: MessageLayout['selfLoop'];
       readonly coreSelfTop?: number;
+      readonly returnType?: string;
+      readonly selfAssignment?: MessageLayout['selfAssignment'];
     },
     labelBox: ReturnType<typeof measureText>,
     sequenceNumber: number | undefined
@@ -411,6 +414,8 @@ export abstract class MessageRows {
       ...(coreReturnBottomPad === undefined ? {} : { coreReturnBottomPad }),
       ...(coords.selfLoop ? { selfLoop: coords.selfLoop } : {}),
       label: opts.label,
+      ...(coords.returnType === undefined ? {} : { returnType: coords.returnType }),
+      ...(coords.selfAssignment === undefined ? {} : { selfAssignment: coords.selfAssignment }),
       labelBox,
       labelX: coords.labelX,
       labelY: coords.labelY,
@@ -444,6 +449,7 @@ export abstract class MessageRows {
 
   protected emitMessage(opts: {
     readonly virtualStarter?: boolean;
+    readonly assignee?: string;
     readonly kind: MessageLayoutKind;
     readonly ast: AstId;
     readonly from: string;
@@ -512,6 +518,7 @@ export abstract class MessageRows {
 
   private emitSelfMessage(
     opts: {
+      readonly assignee?: string;
       readonly kind: MessageLayoutKind;
       readonly ast: AstId;
       readonly from: string;
@@ -545,6 +552,10 @@ export abstract class MessageRows {
             msgY - labelBox.height / 2,
             coreTop + labelBaseline - labelBox.baseline + labelBox.height / 2
           );
+    const selfAssignment = this.selfAssignment(opts.assignee, startX);
+    const measuredLabel = selfAssignment
+      ? { ...labelBox, width: selfAssignment.signatureX - startX - 6 + labelBox.width }
+      : labelBox;
     const msg = this.recordMessage(
       opts,
       {
@@ -554,15 +565,23 @@ export abstract class MessageRows {
         labelX,
         labelY,
         selfLoop: { right, bottom },
+        ...(selfAssignment ? { selfAssignment } : {}),
         ...(coreTop === undefined ? {} : { coreSelfTop: coreTop }),
       },
-      labelBox,
+      measuredLabel,
       sequenceNumber
     );
-    const labelRight = labelX + labelBox.width / 2;
+    const labelRight = labelX + measuredLabel.width / 2;
     this.expandFrames(startX, Math.max(right, labelRight));
     this.y = bottom + this.m.selfLoopAfterGap;
     return msg;
+  }
+
+  private selfAssignment(name: string | undefined, fromX: number): MessageLayout['selfAssignment'] {
+    if (name === undefined) return undefined;
+    const width = (text: string): number => coreTextWidth(text, this.fonts.main, this.ctx, 'svg');
+    const equalsX = fromX + 6 + width(name) + 4;
+    return { name, equalsX, signatureX: equalsX + width('=') + 4 };
   }
 
   private selfLoopGeometry(
@@ -728,24 +747,37 @@ export abstract class MessageRows {
       implicitReturn: true,
       returnOrdinal: stmt.statements.length + 1,
     };
-    const labelX = (fromX + toX) / 2 + (fromX > toX ? 3.5 : -3.5);
+    const returnType = this.ctx.config.zenuml?.coreCompatibility ? stmt.assigneeType : undefined;
+    const direction = fromX > toX ? 1 : -1;
+    const labelX = (fromX + toX) / 2 + direction * 3.5;
+    const width = (text: string): number => coreTextWidth(text, this.fonts.main, this.ctx, 'svg');
+    const typedWidth = returnType ? width(assignment) + width(':') + width(returnType) : 0;
+    const wide = returnType !== undefined && typedWidth + 16 > Math.abs(toX - fromX) - 7;
     this.recordMessage(
       opts,
       {
         fromX,
         toX,
         y,
-        labelX,
+        labelX: wide
+          ? Math.min(fromX, toX) + (direction > 0 ? 7 : 0) + (typedWidth + 16) / 2
+          : labelX,
+        ...(returnType === undefined ? {} : { returnType }),
         labelY: Math.min(y - labelBox.height / 2, y - 3 + labelBox.height / 2 - labelBox.baseline),
       },
-      labelBox,
+      returnType ? { ...labelBox, width: typedWidth + 8 } : labelBox,
       undefined
     );
   }
 
   private placeSync(stmt: ZenumlSyncMessage): void {
+    const showAssignment =
+      !this.m.cells && this.ctx.config.zenuml?.coreCompatibility && stmt.assignee;
     const msg = this.emitMessage({
       kind: 'sync',
+      ...(showAssignment
+        ? { assignee: [stmt.assignee, stmt.assigneeType].filter(Boolean).join(':') }
+        : {}),
       virtualStarter: !this.m.cells && stmt.targetsVirtualStarter,
       ast: stmt.ast,
       from: stmt.from,

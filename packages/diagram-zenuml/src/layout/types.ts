@@ -87,6 +87,12 @@ export interface MessageLayout {
   /** Core's self-call element starts above its visible arrow. */
   readonly coreSelfTop?: number;
   readonly coreReturnBottomPad?: number;
+  readonly returnType?: string;
+  readonly selfAssignment?: {
+    readonly name: string;
+    readonly equalsX: number;
+    readonly signatureX: number;
+  };
   readonly selfLoop?: SelfLoopLayout;
   readonly label: string;
   readonly labelBox: MeasuredLabel;
