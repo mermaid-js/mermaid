@@ -82,6 +82,11 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   1200 px chart down to the container, so a narrow page shows smaller text than v12 did.
 - **`gantt.weekday` (D279):** the day a `week` tick interval starts on, the `weekday`
   statement winning. v12 never read the config key.
+- **`vert` markers in `displayMode: compact` (#9284):** v12 sized a `vert` marker and placed its
+  label from the total task count rather than the compacted row count, then clipped the overflow
+  and label outside its fixed `viewBox`. Under v13's fitted `viewBox` (D224), both use the
+  compacted row count so the marker ends below the compacted rows and its label stays visible
+  inside the chart. Non-compact charts are unchanged.
 - **Checked values:** a length that is not a number of at least 0, a `numberSectionStyles`
   below 1 or a font size that is no CSS size keeps the default, with one `GANTT_CONFIG_IGNORED`
   warning per key. `fontSize` and `sectionFontSize` take a number (px) or a CSS size such as
