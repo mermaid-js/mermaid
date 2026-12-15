@@ -449,18 +449,9 @@ interface LineLinkState {
 
 interface BoxedRunState extends LineLinkState {
   open: boolean;
-  emittedText: boolean;
+  textAttrs: Attrs;
   readonly attrs: Attrs | undefined;
   readonly inAnchor: boolean;
-}
-
-function boxedTextAttrs(attrs: Attrs | undefined, first: boolean): Attrs {
-  if (!attrs) return { 'text-anchor': 'start', 'xml:space': 'preserve' };
-  if (first || (attrs.id === undefined && attrs['data-ast'] === undefined)) {
-    return { ...attrs, 'text-anchor': 'start', 'xml:space': 'preserve' };
-  }
-  const { id: _id, 'data-ast': _ast, ...rest } = attrs;
-  return { ...rest, 'text-anchor': 'start', 'xml:space': 'preserve' };
 }
 
 function writeLinkedTspan(
@@ -540,18 +531,19 @@ function writeBoxedLine(
         w.close();
         state.open = false;
       }
-      if (writeInlineBox(w, x, y - span.baseline, span, state.attrs, state.inAnchor))
-        state.nested = true;
+      state.nested =
+        writeInlineBox(w, x, y - span.baseline, span, state.attrs, state.inAnchor) || state.nested;
       placed = false;
-    } else {
-      if (!state.open) {
-        w.open('text', boxedTextAttrs(state.attrs, !state.emittedText));
-        state.open = true;
-        state.emittedText = true;
-      }
-      writeLinkedTspan(w, span, placed ? undefined : { x, y }, state.inAnchor, state);
-      placed = true;
+      x += span.width;
+      continue;
     }
+    if (!state.open) {
+      w.open('text', state.textAttrs);
+      state.textAttrs = { ...state.textAttrs, id: undefined, [AST]: undefined };
+      state.open = true;
+    }
+    writeLinkedTspan(w, span, placed ? undefined : { x, y }, state.inAnchor, state);
+    placed = true;
     x += span.width ?? 0;
   }
   if (state.anchor) w.close();
@@ -580,7 +572,7 @@ function writeBoxed(
     anchor: undefined,
     nested: false,
     open: false,
-    emittedText: false,
+    textAttrs: { ...attrs, 'text-anchor': 'start', 'xml:space': 'preserve' },
     attrs,
     inAnchor,
   };
