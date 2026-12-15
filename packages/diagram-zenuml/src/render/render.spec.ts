@@ -342,7 +342,8 @@ describe('renderZenuml', () => {
   it('uses the comment font for literal inline code', async () => {
     const { svg } = await renderZenumlForTest('zenuml\n// `GET **raw**`\nA->B: request');
     const comment = /<text class="zenuml-comment-text comment-text".*?<\/text>/.exec(svg)?.[0];
-    expect(comment).toContain('GET</tspan> **raw**</tspan>');
+    expect(comment).toContain('<tspan dx="2"/><tspan fill="#2f3d89">GET</tspan>');
+    expect(comment).toContain('<tspan>**raw**</tspan>');
     expect(comment).not.toContain('font-family');
   });
 
@@ -355,7 +356,7 @@ describe('renderZenuml', () => {
     expect(svg.indexOf('class="zenuml-comment-code"')).toBeLessThan(
       svg.indexOf('class="zenuml-comment-text')
     );
-    expect(svg).toMatch(/<tspan[^>]*dx="2"[^>]*fill="#0d4b3b"[^>]*>POST<\/tspan>/);
+    expect(svg).toMatch(/<tspan[^>]*fill="#0d4b3b"[^>]*>POST<\/tspan>/);
     expect(svg.match(/\*\*raw\*\*/g)).toHaveLength(1);
     const dark = await renderZenumlForTest(source, { config: { theme: 'dark' } });
     expect(dark.svg).not.toContain('class="zenuml-comment-code"');

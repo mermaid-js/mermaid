@@ -184,7 +184,16 @@ function drawCommentSpan(
   dark: boolean
 ): void {
   const fill = !dark && span.httpMethod ? HTTP_METHOD_PAINT.get(span.httpMethod) : undefined;
-  if (span.bold || span.italic || span.underline || span.strike || span.attrs || span.dx || fill) {
+  if (
+    span.bold ||
+    span.italic ||
+    span.underline ||
+    span.strike ||
+    span.attrs ||
+    span.isolated ||
+    span.dx ||
+    fill
+  ) {
     let decoration = span.attrs?.['text-decoration'];
     if (span.underline) decoration = span.strike ? 'underline line-through' : 'underline';
     else if (span.strike) decoration = 'line-through';

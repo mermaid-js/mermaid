@@ -67,7 +67,11 @@ export function measureText(
   });
 }
 
-type CommentRun = Run & { readonly dx?: number; readonly httpMethod?: string };
+type CommentRun = Run & {
+  readonly dx?: number;
+  readonly httpMethod?: string;
+  readonly isolated?: true;
+};
 
 export interface MeasuredComment extends MeasuredLabel {
   readonly lines: CommentRun[][];
@@ -115,16 +119,29 @@ export function measureCoreComment(
         style: run.style & ~Style.Mono,
       };
       const [, method, path] = HTTP_ENDPOINT.exec(run.text) ?? [];
+      const previous = runs.at(-1)?.text;
+      const endpointIndent = previous && !previous.endsWith(' ') ? ' ' : '';
       const parts =
         method && path
-          ? [{ text: method, httpMethod: method.toLowerCase() }, { text: ' ' }, { text: path }]
+          ? [
+              { text: endpointIndent },
+              { text: method, httpMethod: method.toLowerCase() },
+              { text: ' ' },
+              { text: path },
+            ]
           : [{ text: run.text }];
       const start = x;
       x += COMMENT_CODE_PADDING;
       pending += COMMENT_CODE_PADDING;
       for (const part of parts) {
         const width = advance(part.text);
-        runs.push({ ...literal, ...part, width, ...(pending ? { dx: pending } : {}) });
+        runs.push({
+          ...literal,
+          ...part,
+          width,
+          isolated: true,
+          ...(pending ? { dx: pending } : {}),
+        });
         x += width;
         pending = 0;
       }
