@@ -54,6 +54,7 @@ languageBundle:
     - test-context.ts
     - ascii/
     - ascii.ts
+    - styles.ts
 
 # theme: what the theme specs need from this package (tools/gen-config/src/theme-packages.ts):
 # dynamicReads: names the usedBy scan for literals can't see.

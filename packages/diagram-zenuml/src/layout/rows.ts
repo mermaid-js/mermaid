@@ -316,8 +316,12 @@ class RowWalker {
     readonly toBoxEdge?: boolean;
     readonly implicitReturn?: boolean;
   }): MessageLayout {
-    const labelBox = measureText(opts.label, this.fonts.main, this.ctx, Infinity, 'edge');
     const sequenceNumber = this.nextSequenceNumber(opts.implicitReturn);
+    const text =
+      this.m.cells && sequenceNumber !== undefined
+        ? `${sequenceNumber}. ${opts.label}`
+        : opts.label;
+    const labelBox = measureText(text, this.fonts.main, this.ctx, Infinity, 'edge');
 
     if (opts.from === opts.to) {
       return this.emitSelfMessage(opts, labelBox, sequenceNumber);

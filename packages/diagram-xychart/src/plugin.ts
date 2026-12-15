@@ -13,7 +13,7 @@ import { theme } from './theme/table.ts';
 /**
  * The XY chart plugin (DESIGN §12.1, spec #426): `layoutKind: 'custom'` with its own
  * `XyChartLayout`. `parse` takes the whole source; `layout` measures and places everything on
- * v12's canvas; `render` writes the whole `<svg>` document. SVG only (D320). Options are v12's
+ * v12's canvas; `render` writes the whole `<svg>` document. The text renderer loads separately (D931). Options are v12's
  * `xyChart` config section (`configSection`, as wardley's `wardley-beta`; the id stays the
  * type's `xychart`), with its generated `configDefaults`.
  *
@@ -24,7 +24,7 @@ import { theme } from './theme/table.ts';
 export const xychart = {
   id: 'xychart',
   configSection: XYCHART_SECTION,
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   configDefaults: xyChartConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectXyChart(text),

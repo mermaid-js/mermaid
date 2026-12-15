@@ -14,6 +14,7 @@ grammars:
 # languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
 languageBundle:
   renderer:
+    - ascii.ts
     - render/
     - layout/
     - theme/
@@ -22,8 +23,9 @@ languageBundle:
     - index.ts
     - config.ts
     - testing.ts
+    - ascii/
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The Wardley map plugin (SVG; `wardley-beta`).'
+  summary: 'The Wardley map plugin (SVG, and text output from `/ascii`; `wardley-beta`).'
   install: 'with `mermaid/slim`'

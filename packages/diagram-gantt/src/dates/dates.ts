@@ -1,8 +1,8 @@
 // Changes from the reference implementation: the one-entry cache of the compiled parse format is
 // gone (no module state, R-ARCH-4), so `compile` runs per call; index reads carry `!` for
 // noUncheckedIndexedAccess. `readStartDate` and `readEndDate` are new: the written-date branches of
-// v12's `getStartDate` and `getEndDate` (ganttDb.js at fa796a943). The date code is otherwise
-// unchanged.
+// v12's `getStartDate` and `getEndDate` (ganttDb.js at fa796a943). Format literals are scanned
+// left to right so each pass takes linear time.
 // cspell:ignore gggg zzz Mdhmswy
 //
 // The parts of dayjs 1.11 that Mermaid's gantt code relies on, with the plugins it loads (custom parse format,
@@ -125,9 +125,8 @@ function isoWeek(date: Date): number {
   return (weeks < 0 ? Math.ceil(weeks) || 0 : Math.floor(weeks)) + 1;
 }
 
-const RE_ADVANCED = /\[([^\]]+)]|Q|wo|ww|w|WW|W|zzz|z|gggg|GGGG|Do|X|x|k{1,2}|S/g;
-const RE_FORMAT =
-  /\[([^\]]+)]|YYYY|YY|M{1,4}|D{1,2}|d{1,4}|H{1,2}|h{1,2}|a|A|m{1,2}|s{1,2}|Z{1,2}|SSS/g;
+const RE_ADVANCED = /Q|wo|ww|w|WW|W|zzz|z|gggg|GGGG|Do|X|x|k{1,2}|S/g;
+const RE_FORMAT = /YYYY|YY|M{1,4}|D{1,2}|d{1,4}|H{1,2}|h{1,2}|a|A|m{1,2}|s{1,2}|Z{1,2}|SSS/g;
 const DEFAULT_FORMAT = 'YYYY-MM-DDTHH:mm:ssZ';
 
 const ADVANCED = new Map<string, (date: Date) => string>([
@@ -172,19 +171,46 @@ const BASIC = new Map<string, (date: Date) => string>([
   ['ZZ', (date) => zone(date).replace(':', '')],
 ]);
 
+// dayjs treats a nonempty [literal] as opaque through its first closing bracket.
+// Empty pairs and a final unclosed bracket remain part of the ordinary format text.
+function* formatParts(template: string): Generator<{ text: string; literal: boolean }> {
+  let start = 0;
+  let open = template.indexOf('[');
+  while (open !== -1) {
+    const close = template.indexOf(']', open + 1);
+    if (close === -1) break;
+    if (close > open + 1) {
+      if (start < open) yield { text: template.slice(start, open), literal: false };
+      yield { text: template.slice(open, close + 1), literal: true };
+      start = close + 1;
+    }
+    open = template.indexOf('[', close + 1);
+  }
+  if (start < template.length) yield { text: template.slice(start), literal: false };
+}
+
 // Returns undefined for the week-of-year and time zone name tokens, which need dayjs plugins Mermaid
 // does not load and so fail there.
 export function format(date: Date, template: string): string | undefined {
   if (!isValid(date)) return 'Invalid Date';
   const str = template || DEFAULT_FORMAT;
   if (str === 'YYYY-MM-DD') return isoDate(date);
-  if (str.match(RE_ADVANCED)?.some((token) => UNSUPPORTED.has(token))) return undefined;
-  const advanced = str.replace(RE_ADVANCED, (match) => ADVANCED.get(match)?.(date) ?? match);
-  // A bracketed literal is never empty (`[^\]]+`), so `??` picks it whenever it matched.
-  return advanced.replace(
-    RE_FORMAT,
-    (match, literal: string | undefined) => literal ?? BASIC.get(match)?.(date) ?? match
-  );
+  let advanced = '';
+  for (const { text, literal } of formatParts(str)) {
+    if (!literal && text.match(RE_ADVANCED)?.some((token) => UNSUPPORTED.has(token)))
+      return undefined;
+    advanced += literal
+      ? text
+      : text.replace(RE_ADVANCED, (token) => ADVANCED.get(token)?.(date) ?? token);
+  }
+  // An advanced token such as Do can introduce a new bracketed literal for the basic pass.
+  let result = '';
+  for (const { text, literal } of formatParts(advanced)) {
+    result += literal
+      ? text.slice(1, -1)
+      : text.replace(RE_FORMAT, (token) => BASIC.get(token)?.(date) ?? token);
+  }
+  return result;
 }
 
 export function isoDate(date: Date): string {
@@ -219,7 +245,6 @@ type Step = string | { re: RegExp; read: Reader };
 
 const RE_TOKENS =
   /(\[[^[]*\])|([-_:/.,()\s]+)|(A|a|Q|YYYY|YY?|ww?|MM?M?M?|Do|DD?|hh?|HH?|mm?|ss?|S{1,3}|z|ZZ?)/g;
-const RE_LITERAL = /\[[^\]]+]/g;
 const MATCH_1 = /\d/;
 const MATCH_2 = /\d\d/;
 const MATCH_3 = /\d{3}/;
@@ -307,7 +332,9 @@ const READERS = new Map<string, { re: RegExp; read: Reader }>([
 
 function compile(template: string): Step[] | null {
   // dayjs expands localized tokens through a locale table the English locale does not have, and fails.
-  if (/[Ll]/.test(template.replace(RE_LITERAL, ''))) return null;
+  for (const { text, literal } of formatParts(template)) {
+    if (!literal && /[Ll]/.test(text)) return null;
+  }
   const tokens = template.match(RE_TOKENS);
   if (!tokens) return null;
   return tokens.map((token) => READERS.get(token) ?? token.replace(/^\[|\]$/g, ''));

@@ -17,7 +17,7 @@ import { asciiWarnings } from './ascii/warnings.ts';
 export type { AsciiDroppedFeature, AsciiDroppedWarning } from './ascii/warnings.ts';
 
 /** What the hook reads of core's `TextRenderContext`. */
-export type PacketAsciiContext = Pick<TextRenderContext, 'config' | 'warn'> &
+export type PacketAsciiContext = Pick<TextRenderContext, 'config' | 'warn' | 'styleCells'> &
   Partial<Pick<TextRenderContext, 'ast' | 'inline'>>;
 
 /**
@@ -36,6 +36,7 @@ export function ascii(model: PacketModel, _layout: unknown, ctx: PacketAsciiCont
     descending: bitOrder === 'descending',
     ...(maxWidth !== undefined ? { maxWidth } : {}),
     ...(ctx.inline ? { inline: ctx.inline } : {}),
+    ...(ctx.styleCells && { styleCells: ctx.styleCells }),
     config: ctx.config,
     warn: ctx.warn,
   });

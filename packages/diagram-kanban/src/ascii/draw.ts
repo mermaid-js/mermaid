@@ -1,3 +1,4 @@
+import type { TextRenderContext } from '@mermaid-js/core';
 // Draws a kanban layout computed in cells onto the text grid (#466, D76, D82): each column a box
 // with its title on the top border (`┌─ Todo ─┐`, as flowchart groups), its cards boxes inside,
 // and every label last so no border cuts through text. A card's priority is its left edge: heavy
@@ -15,7 +16,8 @@ import {
   type CellRect,
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
-import { trimmed } from '@mermaid-js/shared/ascii';
+import { markRuns } from '@mermaid-js/shared/ascii/styles';
+import { finish } from '@mermaid-js/shared/ascii';
 import type { KanbanLayout, PlacedLabel, Rect } from '../layout/index.ts';
 import type { KanbanPriority } from '../priority.ts';
 
@@ -81,6 +83,8 @@ function writeLabel(
     else if (!text.left && typeof align === 'object')
       lineX = x + Math.floor((align.centre - width) / 2);
     drawText(canvas, lineX, y + i, line);
+    const owners = canvas.ownership;
+    if (owners) markRuns(owners.mark.bind(owners), lineX, y + i, runs);
   });
 }
 
@@ -112,8 +116,12 @@ function priorityEdge(
  * Draws a cell layout: `\n` line ends, no trailing spaces, the empty margin around the drawing
  * trimmed. An empty board is the empty string.
  */
-export function drawKanban(layout: KanbanLayout, glyphs: GlyphSet): string {
-  const canvas = new Canvas();
+export function drawKanban(
+  layout: KanbanLayout,
+  glyphs: GlyphSet,
+  styleCells?: TextRenderContext['styleCells']
+): string {
+  const canvas = new Canvas(0, 0, styleCells);
   const ox = layout.bounds.x;
   const oy = layout.bounds.y;
   for (const column of layout.columns) drawBox(canvas, glyphs, cellRect(column, layout));
@@ -144,5 +152,5 @@ export function drawKanban(layout: KanbanLayout, glyphs: GlyphSet): string {
       [card.assignee, 'right'],
     ] as const)
       if (label) writeLabel(canvas, label, at(label.x, ox), at(label.y, oy), glyphs, align);
-  return trimmed(canvas).text;
+  return finish(canvas, undefined);
 }

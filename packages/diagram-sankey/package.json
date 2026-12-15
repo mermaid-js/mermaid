@@ -1,7 +1,7 @@
 {
   "name": "@mermaid-js/diagram-sankey",
   "version": "13.0.0-beta.5",
-  "description": "Sankey diagram plugin for Mermaid: parser, model, layout, SVG renderer and language facet.",
+  "description": "Sankey diagram plugin for Mermaid: parser, model, layout, SVG and text renderers and language facet.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -18,6 +18,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./ascii": {
+      "mermaid-source": "./src/ascii.ts",
+      "types": "./dist/ascii.d.ts",
+      "default": "./dist/ascii.js"
+    },
     "./language": {
       "mermaid-source": "./src/language.ts",
       "types": "./dist/language.d.ts",
@@ -30,6 +35,9 @@
   },
   "typesVersions": {
     "*": {
+      "ascii": [
+        "./dist/ascii.d.ts"
+      ],
       "language": [
         "./dist/language.d.ts"
       ]
@@ -62,9 +70,11 @@
       "sankey"
     ],
     "formats": [
-      "svg"
+      "svg",
+      "ascii"
     ],
     "export": "sankey",
-    "language": "./dist/language.js"
+    "language": "./dist/language.js",
+    "ascii": "./dist/ascii.js"
   }
 }

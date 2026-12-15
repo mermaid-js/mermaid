@@ -11,10 +11,9 @@ Requirement (`R-…`) and decision (`D…`) ids point into [REQUIREMENTS.md](./R
 status of every config key is in [config-reference.md](./config-reference.md), and every theme
 variable is in [theme-variables.md](./theme-variables.md).
 
-> **Status: 13.0 alpha (milestone M1).** Flowchart is the only diagram type with a v13 renderer.
-> Every other v12 type is still detected, and rendering it fails with `UNSUPPORTED_DIAGRAM`
-> until its package is ported. Some replacements named here are not released yet; they are
-> marked _(later in M1)_ or with their milestone.
+> Every built-in diagram type renders to SVG and to text. Pass `{ format: 'ascii' }` for a
+> drawing in terminal cells. Add `styled: true` to receive semantic runs alongside the same
+> plain text. [Supported formats](./format-matrix.md) · [Text rendering](./ascii.md)
 
 ## CDN users
 
@@ -1038,8 +1037,8 @@ Parity is with v12's ELK options, not its pixels.
 ### Class diagram config
 
 - **Both keywords:** `classDiagram` and `classDiagram-v2` are one type, detected by v12's one
-  `classDiagram` detector and drawn by one renderer (D101), as SVG only: `format: 'ascii'` throws
-  `UnsupportedFormatError` (D100).
+  `classDiagram` detector (D101). Text output draws class compartments and shows the type, direction,
+  endpoint multiplicities and labels of relationships (D931).
 - **Honoured** in the `class` section: `theme`, `layout`, `useMaxWidth`, `padding`, `nodeSpacing`,
   `rankSpacing`, `diagramPadding`, `hideEmptyMembersBox` and `hierarchicalNamespaces`. v12's class
   renderer read `useMaxWidth`, `nodeSpacing` and `rankSpacing` from the `state` section (a v12
@@ -1327,8 +1326,7 @@ v12 spec strings; grammar in [syntax/sequence.md](./syntax/sequence.md)). The di
   `noteMargin`, `forkWidth`, `forkHeight`, `miniPadding`, `fontSizeFactor`, `fontSize`,
   `labelHeight`, `edgeLengthFactor`, `compositTitleSize` and `radius`. Sizes come from the theme
   (`fontSize`, `radius`) and the state metrics. They are accepted without a warning.
-- **Text output:** `format: 'ascii'` is not available for state diagrams; it throws
-  `UnsupportedFormatError` and `supportsFormat('stateDiagram', 'ascii')` is `false` (D100).
+- **Text output** frames composite states, divides concurrent regions and labels transitions (D931).
 
 ### Removed v12 behaviour
 
@@ -1369,8 +1367,8 @@ Spec #289. The SVG changes are under [Quadrant chart SVG structure](#quadrant-ch
   font size, the padding above and below the title, and the padding around the quadrant square.
 - **Front-matter `title`** is drawn as the chart title; a `title` statement in the text wins,
   as in v12 (D218).
-- **Text output:** `format: 'ascii'` is not available for quadrant charts; it throws
-  `UnsupportedFormatError` and `supportsFormat('quadrantChart', 'ascii')` is `false` (D216).
+- **Text output** plots points on labeled quadrants. A key gives each point's coordinates,
+  including every point that shares a cell (D931).
 - **Theme variables:** the 15 `quadrant*` variables keep their v12 names and are listed in
   [theme variables](theme-variables.md): `quadrant1Fill`–`quadrant4Fill`,
   `quadrant1TextFill`–`quadrant4TextFill`, `quadrantPointFill`, `quadrantPointTextFill`,
@@ -1446,12 +1444,13 @@ rewriting the source: every position in an error refers to the text you wrote. T
 differences, all checked against v12 over the e2e corpus:
 
 - The first closing `---` line ends the front matter (v12's regex could close at a later one).
-  One case follows v12: a `---` directly after the opening one, with another `---` after it, is
-  the YAML's document marker, and the later `---` ends the front matter (D894). With no later
-  `---` it ends an empty front matter and the diagram is drawn; v12 rejected that text. For
-  editor integrators: in that last form the first-paint highlighters (Monarch, Lezer, TextMate)
-  cannot look ahead for a later `---`, so they colour the diagram as front matter that is not
-  closed. The semantic tokens are right.
+  One case follows v12: a `---` after the opening one with at most blank lines between them, when
+  another `---` follows it, is the YAML's document marker, and the later `---` ends the front
+  matter (D894, D940). With no later `---` it ends an empty front matter and the diagram is drawn;
+  v12 rejected the form with no blank line between the two fences. For editor integrators: in that
+  last form the first-paint highlighters (Monarch, Lezer, TextMate) cannot look ahead for a later
+  `---`, so they colour the diagram as front matter that is not closed. The semantic tokens are
+  right.
 - A closing `---` at the end of the text without a final newline is accepted.
 - Blank lines before the opening `---` are accepted (v12 `render()` rejected them; `run()`
   trimmed them).
@@ -1716,8 +1715,7 @@ where the element still exists (`node default <classDef>`, `outer-path`, `row-re
 - **Per-diagram values now apply:** v12 read `sectionFills` and `sectionColours` once at
   module load, so a front-matter or directive value never reached the drawing; a
   `sectionColours` set there now colours the names.
-- **Text output:** `format: 'ascii'` is not available for journeys; it throws
-  `UnsupportedFormatError` and `supportsFormat('journey', 'ascii')` is `false` (D216).
+- **Text output** groups tasks by section. Each task row shows its score and participating actors (D931).
 
 ### Themes
 
@@ -1763,9 +1761,9 @@ Legend entries carry `data-id="a:<name>"` only.
 
 ## Timeline config
 
-- **SVG only:** `timeline`, `timeline LR` and `timeline TD` are detected by v12's case-sensitive
-  `timeline` detector, after `flowchart-v2` and before `gitGraph`. `format: 'ascii'` throws
-  `UnsupportedFormatError` (D216).
+- **Detection.** v12's case-sensitive `timeline` detector recognises `timeline`, `timeline LR` and
+  `timeline TD` after `flowchart-v2` and before `gitGraph`. Text output keeps sections, periods
+  and their events in the diagram's declared direction (D931).
 - **Honoured** in the `timeline` section, with v12's effective values when unset (v12's renderer
   with its default config merged): `leftMargin` (150), `padding` (no schema default; 50, v12's
   fallback), `useMaxWidth` (true) and `disableMulticolor` (false). The top-level `fontSize` (no
@@ -1795,9 +1793,9 @@ Legend entries carry `data-id="a:<name>"` only.
 
 ## Mindmap
 
-- **SVG only:** `mindmap` is detected by v12's case-sensitive `mindmap` detector, second after
-  `flowchart-elk` as in v12, where it shipped only in the large-feature build. `format: 'ascii'`
-  throws `UnsupportedFormatError` (D216). The language service, CodeMirror and Monaco know it.
+- **Detection.** v12's case-sensitive `mindmap` detector runs second, after `flowchart-elk`, as in
+  v12's large-feature build. Text output draws a rooted outline in sibling order (D931).
+  The language service, CodeMirror and Monaco know it.
   For `renderSync`, `preload({ types: ['mindmap'] })` (or `prepare()`) also loads the `tree`
   engine; `layouts` is needed only for another engine, such as `tidy-tree` or an `elk.*` one.
 - **Syntax** is v12's: a differential test runs v12 and v13 over every e2e fixture and the v12
@@ -2031,7 +2029,7 @@ strings; grammar in [syntax/pie.md](./syntax/pie.md)). The differences:
   `pointerenter` / `pointerleave` on each `.pieCircle.highlightedOnHover` slice (scoped to its
   root `<svg>` per ADR-15) to apply `scale(1.05)` and `opacity: 1` on hover and restore resting
   styles on leave or teardown.
-- **`format: 'ascii'`** throws `UnsupportedFormatError`: pie has no text output (D216).
+- **Text output** draws a labeled bar for each section, including a zero or sub-cell slice (D931).
 
 ## Pie SVG structure
 
@@ -2176,9 +2174,9 @@ where v12 and v13 differ; the other themes keep v12's colour.
 
 ## gitGraph syntax and config
 
-- **SVG only:** `gitGraph`, `gitGraph LR:`, `gitGraph TB:` and `gitGraph BT:` are detected by
+- **Output formats:** `gitGraph`, `gitGraph LR:`, `gitGraph TB:` and `gitGraph BT:` are detected by
   v12's case-sensitive `gitGraph` detector, after `timeline` and before `stateDiagram`.
-  `format: 'ascii'` throws `UnsupportedFormatError` (D216).
+  `format: 'ascii'` draws ordered branch lanes (D931).
 - **Commit ids are derived, not random** (D260). A commit with no `id:` is still
   `<seq>-<7 hex digits>`, but the digits come from a fixed hash of the sequence number instead
   of `Math.random`, so the same text gives the same ids and the same SVG on every render. A
@@ -2333,12 +2331,17 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   1200 px chart down to the container, so a narrow page shows smaller text than v12 did.
 - **`gantt.weekday` (D279):** the day a `week` tick interval starts on, the `weekday`
   statement winning. v12 never read the config key.
+- **`vert` markers in `displayMode: compact` (#9284):** v12 sized a `vert` marker and placed its
+  label from the total task count rather than the compacted row count, then clipped the overflow
+  and label outside its fixed `viewBox`. Under v13's fitted `viewBox` (D224), both use the
+  compacted row count so the marker ends below the compacted rows and its label stays visible
+  inside the chart. Non-compact charts are unchanged.
 - **Checked values:** a length that is not a number of at least 0, a `numberSectionStyles`
   below 1 or a font size that is no CSS size keeps the default, with one `GANTT_CONFIG_IGNORED`
   warning per key. `fontSize` and `sectionFontSize` take a number (px) or a CSS size such as
   `14px`, as v12 wrote them into `font-size`.
-- **Text output:** `format: 'ascii'` is not available for gantt charts; it throws
-  `UnsupportedFormatError` (D216).
+- **Text output** places scheduled tasks, milestones and vertical markers on one dated axis,
+  grouped by section (D931).
 
 ### Themes
 
@@ -2607,7 +2610,7 @@ strings; grammar in [syntax/radar.md](./syntax/radar.md)). What changes in the d
 | Curves past the twelfth (`radarCurve-12`, …) had no rule and filled opaque black with no stroke | Curve *i* takes slot *i* mod 12 (`radarCurve-0` again for the thirteenth), as pie's slices | D353 |
 | `max` equal to `min` wrote `NaN` paths; a curve whose entry count is not the axis count was skipped silently; `ticks` over 32 was only logged | Curves drawn at the centre with one `RADAR_EMPTY_RANGE` warning; the curve is still left out, with one `RADAR_CURVE_SKIPPED` warning naming every such curve; `RADAR_TICKS_CLAMPED`. A detailed entry naming no axis is still ignored, with `RADAR_UNKNOWN_AXIS` | D356 |
 | `radar.legendBoxSize` (12) was declared and never read: the swatch was always 12 px | `radarLegendBoxSize` sizes the swatch, and the legend text stays 4 px right of it; with the default, nothing changes | D359 |
-| `format: 'ascii'`: no text output | Throws `UnsupportedFormatError` | D320 |
+| `format: 'ascii'` | Draws a table of axes and curves with exact values and scaled bars | D931 |
 | Every label (title, axis, legend) drawn as written with d3 `.text()`: `**b**`, backticks and tags printed, a written `\n` in the title printed and one in a label string turned into a space | Every label goes through core's label handler: markdown only in a markdown string (`["`…`"]`, also `['`…`']`, or `title "`…`"`); plain `**b**`, a code span and a title in bare backticks (`` title `x` ``) drawn as written (v13 had read the bare form as markdown); tags draw, `<br>` and a written `\n` break the line, blank lines and a trailing `<br>` are dropped. `markdownAlwaysOn: true` (or `radar.markdownAlwaysOn`) draws every label as markdown, plain ones too | #1368, #1394 |
 
 ## Radar SVG structure
@@ -2653,7 +2656,7 @@ every e2e fixture, the v12 spec strings and the syntax page; grammar in
 | The `treemap` section's `borderWidth`, `valueFontSize` and `labelFontSize` had defaults and were never read | Accepted and ignored, with no warning ([Config](#config)) | |
 | `themeVariables.treemap.*`: of the twelve keys v12's styles read, only `titleColor` and `titleFontSize` took effect (the section and leaf rules never matched, the label and value rules lost to inline attributes) | `titleColor` and `titleFontSize` set `treemapTitleColor` and `treemapTitleFontSize` (also flat; the flat name wins when both are set). `sectionStrokeColor`, `sectionStrokeWidth`, `sectionFillColor`, `leafStrokeColor`, `leafStrokeWidth`, `leafFillColor`, `labelColor`, `labelFontSize`, `valueColor` and `valueFontSize` are accepted and change nothing, as in v12 | D407, D335, D540 |
 | `look: handDrawn` (top level or `treemap.look`): v12 never sketched a treemap | Without `@mermaid-js/plugin-hand-drawn`, `look` is ignored with one `LOOK_REMOVED` warning, as in every section. With the plugin, `look: handDrawn` turns `handDrawn` on with no warning, and the treemap draws exactly as without it: not sketched | D301, D303 |
-| `format: 'ascii'`: no text output | Throws `UnsupportedFormatError` | D320 |
+| `format: 'ascii'` | Draws weighted nested rectangles and keys small tiles | D931 |
 
 ### Treemap theme colours
 
@@ -2765,7 +2768,7 @@ only with `showDomainDescriptions`), `g.cynefin-items` (always; a translated `g`
 | `x --> x` dropped with a console `log.warn`; repeated transitions drawn on top of each other | Dropped with one `CYNEFIN_SELF_LOOP` warning per render (the statement keeps its AST node); repeats drawn as v12 drew them | D365, D226 |
 | Out-of-range or non-finite `width`, `height`, `padding` and `boundaryAmplitude` drawn as given (negative rect sizes, `NaN` in path data) | `width`, `height` and `padding` fall back to their defaults and `boundaryAmplitude` clamps to [0, 50], each with one `CYNEFIN_CONFIG_INVALID` warning per render; a non-finite `seed` counts as 0 | D366, D226 |
 | `look: neo` and the neo and redux themes drew the same shapes as the classic themes | The same: cynefin differs between families by colour (and the theme's font family) only, with no gradient and no shadow. Checked against v12 12.2.0's computed styles in every theme, with and without `look: neo` | D215, D227 |
-| `format: 'ascii'` | Throws `UnsupportedFormatError`: cynefin has no text output | D320 |
+| `format: 'ascii'` | Draws the five domains and their directed transitions | D931 |
 | Items, transition labels and the title drawn as written: `**b**`, backticks and tags printed | Each goes through core's label handler: markdown only in a markdown string (`"`…`"`, also `'`…`'` for items and transition labels); plain `**b**`, a code span and a title in bare backticks (`` title `x` ``) drawn as written, while a quoted title (`title "`…`"`) is now read as markdown (v13 had it the other way round); tags draw, `<br>` and a written `\n` break the line, blank lines and a trailing `<br>` are dropped. `markdownAlwaysOn: true` (or `cynefin.markdownAlwaysOn`) draws every label as markdown, plain ones too | #1368, #1394 |
 
 ### Cynefin theme colours
@@ -2831,8 +2834,9 @@ value wins in every theme, as in v12, and `boundaryWidth: 0` stays 0. The length
   the default drawn (the gradient, or the node's next Tableau10 colour), with one
   `SANKEY_COLOR_INVALID` warning per render naming each. `useWidth` is ignored (v12's
   sankey never read it), and `look` as everywhere (D153).
-- **Text output** (`format: 'ascii'`) throws `UnsupportedFormatError` (D320), and sankey is not
-  sketched under `look: handDrawn`, as v12 never sketched it (D301).
+- **Text output** (`format: 'ascii'`) draws a left-to-right network with a separate row and
+  exact quantity for every flow (D931).
+- **Hand-drawn look.** Sankey retains its v12 shape under `look: handDrawn` (D301).
 - **Limits** (R-SEC-5): a diagram may have up to `limits.maxNodes` nodes (10,000) and
   `limits.maxEdges` links (5,000); over either, render rejects with a `LIMIT` `MermaidError`.
   v12 had no such limit. Only the integrator can raise them ([Limits](#limits)).
@@ -2934,7 +2938,7 @@ wardley-node--<anchor|component|pipeline-component>` holding the strategy overla
 | Strategy overlays (`#666`, `#ccc`, `#eee` with a `#000` stroke), market circles and (de)accelerators (`white`) | Kept as v12's literals in every theme | D426 |
 | `themeVariables.wardley.*` (nested only) and the flat `wardleyEvolutionColor` | Each key is also the flat variable `wardley<Key>` (`wardleyAxisColor`, … `wardleyAnnotationFill`); the nested key still works, the flat name wins when both are set, and `wardleyEvolutionColor` still feeds `wardleyEvolutionStroke` | D335, D540 |
 | `look: neo`, hand-drawn and the redux and neo themes: the classic drawing | The same shapes: wardley differs between families by colour only, with no gradient, shadow or hand-drawn outline | D227, D301 |
-| `format: 'ascii'` | Throws `UnsupportedFormatError`: wardley has no text output | D320 |
+| `format: 'ascii'` | Draws the map in cells with keyed positions and links | D931 |
 
 ## XY chart
 
@@ -2970,7 +2974,7 @@ v12's chart builder to 0.01 px. What changes in config and drawing (spec #426):
 | The title, axis titles, categories, legend names and line point labels were set with d3 `.text()`: `<br>` and tags printed as written | Core's label layout: `<br>` breaks the line (a legend name of several lines takes as many rows), math and icons work, entities decode; tick numbers and data labels stay plain text. Point labels are author text like the others (a choice, #509; D385 names the rest) | D385 |
 | A quoted markdown string (`` "`**bold** text`" ``) in the title, an axis title, a category, a plot name or a point label was drawn as written, backticks and `**` included; a written `\n` was shown as written | Markdown, without its backticks, in every one of those label kinds: the parser marks the text (`XyChartModel.markdownStrings`; the text keeps its backticks, as v12's DB did). Any other text is plain: `**x**`, `_x_` and a code span are drawn as written, and a written `\n` breaks the line like `<br>`. A bare backtick outside quotes stays a lexical error, as in v12. A plain label with an emphasis pair gives one `MARKDOWN_NOT_READ` warning per render. `markdownAlwaysOn: true` (global or `xyChart.markdownAlwaysOn`) draws every one of those labels as markdown; a number (a numeric category) stays a value | #1368 |
 | Line point labels in the line's colour | The same (near-white on the redux and base palettes, as in v12) | D384 |
-| `format: 'ascii'`: no text output | Throws `UnsupportedFormatError` | D320 |
+| `format: 'ascii'` | Draws the plots on labeled axes with a collision key | D931 |
 
 ### XY chart theme colours
 
@@ -3039,7 +3043,7 @@ v12 drew with (D411): two- and three-set circles equal v12's. What changes (spec
 | A repeated `set` or `union` was kept as a second subset | The same drawing (the last size wins, each copy takes a slot), with one `VENN_DUPLICATE` warning | D417 |
 | A `venn` config value of the wrong type (`width: "wide"`, `padding: -4`) reached venn.js as it was | A number, or a numeric string, in the key's schema range; anything else lays out with the default, with no warning. A padding that leaves no room lays out at 0 | D417 |
 | `venn.theme` (default `redux-color`) chose venn's theme when no other layer set one | Honoured, with the default `default`, as every diagram's (D909); a `theme` from `initialize()` or the diagram text wins over it, as in v12 | P2, D909 |
-| `format: 'ascii'`: no text output | Throws `UnsupportedFormatError` | D320 |
+| `format: 'ascii'` | Draws a matrix of declared sets and overlaps | D931 |
 
 ## Venn SVG structure
 
@@ -3484,7 +3488,7 @@ placement constants are kept (spec #527). What changes:
 | `eventmodeling.rowHeight` (default 32) and `eventmodeling.useWidth` were never read | Accepted and ignored, with no warning ([Config](#config)) | |
 | `look: handDrawn` (top level or `eventmodeling.look`): v12 never sketched an event model | Without `@mermaid-js/plugin-hand-drawn`, `look` is ignored with one `LOOK_REMOVED` warning, as in every section. With the plugin, `look: handDrawn` sketches the event model: lanes, boxes and relations are drawn with roughjs, as other edge diagrams are; the arrowheads and the text are drawn as before. A visible change from v12, which drew it plainly (option A, decided by the maintainer on 2026-11-10, with D537's line hops; the D-id is the maintainer's to number) | D301, D303, D537 |
 | `lineHops: true` (or `'arc'`, `'gap'`) on crossing relations | New in v13 (D537): event modeling relations go through core's shared edge-path step, so where two cross the later one draws a 6px hop. The shared key defaults to `false` (D689), so crossings hop only where a document turns hops on. v12 had no hops for event models | D537 |
-| `format: 'ascii'`: no text output | Throws `UnsupportedFormatError` | D320, R-ASCII-5 |
+| `format: 'ascii'` | Draws typed frames and source relations | D931 |
 
 ### Event modeling theme colours
 
@@ -3524,7 +3528,7 @@ relations) are kept.
 | One look in every theme: a bold name, 3 px box corners | The same in every v12 theme. The new `default` and `dark` draw a box as a tint with an outline in its kind's colour, 8 px box corners, a name that is not bold and a small, quiet lane label. A name is measured in the weight it is drawn in, so a box can be narrower there | D909 |
 | Text at v12's 16 px | Text in `emTextColor` at the theme's `fontSize` | D527 |
 | A self relation drew a straight line through its box | A 4-point path under the box's bottom right corner, as is a relation under its row (one that skips boxes of its lane); every other relation is `M…L…`, as v12, ending at its head's tip | D521, D659 |
-| Relations were always straight lines, or right-angled routes under a row; no curve key | Unset, the same lines and heads, byte for byte. The new `eventmodeling.curve`, then the new top-level `curve`, draw every relation between frames with `flowchart.curve`'s names (`linear`, `step`, `rounded`, `basis`, …): the line stops at the head's base and the head follows the end of the drawn line. A relation from a frame to itself keeps its loop whatever the curve. An unknown name draws `rounded` with one `CURVE_UNKNOWN` warning. Event modeling has no text output | D733, D760 |
+| Relations were always straight lines, or right-angled routes under a row; no curve key | Unset, the same lines and heads, byte for byte. The new `eventmodeling.curve`, then the new top-level `curve`, draw every relation between frames with `flowchart.curve`'s names (`linear`, `step`, `rounded`, `basis`, …): the line stops at the head's base and the head follows the end of the drawn line. A relation from a frame to itself keeps its loop whatever the curve. An unknown name draws `rounded` with one `CURVE_UNKNOWN` warning. Text output draws the resolved relations with cell routes | D733, D760 |
 | No source mapping | `data-id` on every element; `data-ast` on each `g.em-box` (`frame:<id>`) and each `path.em-relation` drawn for a `->>` (`relation:<source>-><target>`, the first `->>` of that source). A source repeated in one frame (`->> 01 ->> 01`) draws one path; the AST nodes of its repeats (`relation:01->02@2`, …) are not drawn. Lanes (`lane:<index>`) and inferred relations carry `data-id` only | R-PARSE-8, D528 |
 | `rgb(250,250,250)`, `rgb(240,240,240)` and `white` paints | The same colours as hex | |
 | `look: neo` and the redux themes: the same model as the classic themes | The same: event modeling differs between families by colour only | D227 |

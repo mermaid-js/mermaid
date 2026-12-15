@@ -9,3 +9,7 @@ export const invalidSize = (size: number): boolean => size < 0 || !Number.isFini
 
 /** The size `size` is laid out at. */
 export const laidOutSize = (size: number): number => (invalidSize(size) ? 0 : size);
+
+/** A size as the model holds it, shortened (`10 / 9` is 1.111…). */
+export const formatSize = (n: number): string =>
+  String(Number.isInteger(n) ? n : Number(n.toPrecision(4)));

@@ -162,6 +162,7 @@ export interface EmbeddedDiagram {
  * (`[classDiagram]`), and `mermaid` warns for it.
  */
 export interface EmbeddedText {
+  readonly styledRows?: readonly (readonly StyledTextRun[])[];
   readonly text: string;
   readonly columns: number;
   readonly rows: number;
@@ -199,11 +200,36 @@ export interface GlyphOptions extends IconOptions {
  */
 export type DiagramIcon = string | ({ readonly name: string } & IconOptions);
 
+/** Semantic ownership of a terminal cell (D931). */
+export type TextRole = 'label' | 'border' | 'connector' | 'axis' | 'series' | 'fill';
+
+export interface StyledTextRun {
+  readonly text: string;
+  readonly role?: TextRole;
+  readonly series?: number;
+  readonly style?: {
+    readonly foreground?: string;
+    readonly background?: string;
+    readonly bold?: boolean;
+    readonly italic?: boolean;
+  };
+}
+
 /**
  * What a diagram's `ascii` hook gets (DESIGN §6.3, D82): the render context, laid out in
  * cells (`units.id === 'cell'`, the cell measurer), plus the front-matter title and the AST.
  */
 export interface TextRenderContext extends RenderContext {
+  /**
+   * Marks a horizontal span in the final drawing. Later marks replace earlier ownership.
+   * To style a U+200B at a cell boundary, mark width zero there, in text order.
+   */
+  readonly styleCells?: (
+    x: number,
+    y: number,
+    width: number,
+    owner: Omit<StyledTextRun, 'text'>
+  ) => void;
   /** The front-matter `title`; a hook prints it centred on the first line (D82). */
   readonly title?: string;
   /** The parse's AST, for the AST ids of drop warnings. */
@@ -214,6 +240,13 @@ export interface TextRenderContext extends RenderContext {
    */
   readonly embedText?: (id: string) => EmbeddedText | undefined;
 }
+
+/** A diagram's `ascii` hook: `(model, layout, ctx) → text` (D76). */
+export type AsciiHook<M = unknown, L = unknown> = (
+  model: M,
+  layout: L,
+  ctx: TextRenderContext
+) => string;
 
 /** A diagram plugin (DESIGN §12.1). `M` is its model, `L` its layout. */
 export interface DiagramPlugin<M = unknown, L = unknown> {
@@ -295,5 +328,5 @@ export interface DiagramPlugin<M = unknown, L = unknown> {
    * Text output (D76): the drawing as text, `\n` line ends, no trailing spaces. First-party
    * plugins ship it as a separate lazily loaded entry (manifest key `ascii`) instead.
    */
-  ascii?(model: M, layout: L, ctx: TextRenderContext): string;
+  ascii?: AsciiHook<M, L>;
 }

@@ -3,7 +3,8 @@
  * first line that is not blank, a `%%` comment or a whole directive (D704), and the closing `---`
  * at the same indent; the YAML between them is read in place. An indented opener with no such
  * closer, but a `---` at column 0 after it, starts a block that is skipped unread (D864). A `---`
- * directly after the opening one closes the block only when no other fence follows it (D894).
+ * after the opening one with only blank lines before it closes the block only when no other fence
+ * follows it (D894, D940).
  * Nothing is rewritten and every range is an offset into the original source. A byte order mark as the first character is
  * skipped, not read as the fence's indent (D642).
  */
@@ -15,6 +16,7 @@ import { lineEnd, newlineAt } from '../parser-kit/scanner.ts';
 import { simpleConfig } from './frontmatter-config.ts';
 import { isYamlMap, parseYaml } from './yaml.ts';
 import type { YamlMap, YamlValue } from './yaml.ts';
+import { trimBack } from './yaml-text.ts';
 
 export interface FrontMatter {
   /** The whole block, from the opening fence to the end of the closing fence's line break. */
@@ -46,15 +48,14 @@ export interface FrontMatterScan {
   fenceStart: number;
 }
 
-/** Horizontal whitespace as v12's fence regex sees it (`\s` without line breaks). */
-function isHSpace(c: number): boolean {
-  return c !== 10 && c !== 13 && isSpace(c);
-}
-
-/** End of the run of horizontal whitespace starting at `at`. */
+/** End of the run of horizontal whitespace (`\s` without line breaks) starting at `at`. */
 function hspace(src: string, at: number): number {
   let i = at;
-  while (i < src.length && isHSpace(src.charCodeAt(i))) i++;
+  while (i < src.length) {
+    const c = src.charCodeAt(i);
+    if (c === LF || c === CR || !isSpace(c)) break;
+    i++;
+  }
   return i;
 }
 
@@ -64,11 +65,11 @@ function nextLine(src: string, at: number): number {
 }
 
 /** True when the line `[start, end)` is `indent---` plus trailing horizontal whitespace. */
-function isFence(src: string, start: number, end: number, indent: string): boolean {
-  if (!src.startsWith(indent, start)) return false;
+function isFence(src: string, start: number, end: number, indent = ''): boolean {
   const dash = start + indent.length;
-  if (!src.startsWith('---', dash)) return false;
-  return hspace(src, dash + 3) === end;
+  return (
+    src.startsWith(indent, start) && src.startsWith('---', dash) && hspace(src, dash + 3) === end
+  );
 }
 
 /**
@@ -96,41 +97,41 @@ export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMat
   // `%%{…}%%` directive (D704). A leading BOM is how the file was saved, not text: skip it,
   // or it would be the fence's indent and no closing `---` would match (D642).
   let lineStart = src.charCodeAt(0) === BOM ? 1 : 0;
-  for (
-    let next = skippableLine(src, lineStart);
-    next !== -1;
-    next = skippableLine(src, lineStart)
-  ) {
-    lineStart = next;
-  }
+  for (let next; (next = skippableLine(src, lineStart)) !== -1; ) lineStart = next;
   const dash = hspace(src, lineStart);
   const openEnd = lineEnd(src, dash);
+  if (!isFence(src, dash, openEnd)) return { bodyStart: 0, fenceStart: 0 };
   const indent = src.slice(lineStart, dash);
-  if (!isFence(src, lineStart, openEnd, indent)) return { bodyStart: 0, fenceStart: 0 };
 
   const opener: Range = { start: dash, end: dash + 3 };
   const yamlStart = nextLine(src, openEnd);
-  // The closing fence. One directly after the opener closes an empty block only when no fence
-  // follows it; when one does, that one closes, and the line after the opener is the YAML's
-  // document-start marker (D894).
+  // The closing fence. One after the opener with only blank lines before it closes an empty block
+  // only when no fence follows it; when one does, that one closes, and the earlier fence is the
+  // YAML's document-start marker (D894, D940).
+  let first = yamlStart;
   let closer = -1;
   // An indented opener may only have a closing `---` at column 0. v12 drew such a diagram
   // without reading the block; remember the first such line in case no fence has the indent.
   let unindented = -1;
-  for (let at = yamlStart, end; at < src.length; at = nextLine(src, end)) {
+  for (let at = yamlStart, end; at < src.length && closer <= first; at = nextLine(src, end)) {
     end = lineEnd(src, at);
-    if (isFence(src, at, end, indent)) {
-      closer = at;
-      if (at !== yamlStart) break;
-    } else if (unindented === -1 && indent && isFence(src, at, end, '')) unindented = at;
+    if (isFence(src, at, end, indent)) closer = at;
+    else if (at === first && trimBack(src, end, at) === at) first = nextLine(src, end);
+    else if (unindented === -1 && indent && isFence(src, at, end)) unindented = at;
   }
   if (closer !== -1) {
     const bodyStart = nextLine(src, lineEnd(src, closer));
-    const range = { start: lineStart, end: bodyStart };
     return {
       bodyStart,
       fenceStart: lineStart,
-      frontMatter: interpret(src, range, yamlStart, closer, indent, diagnostics),
+      frontMatter: interpret(
+        src,
+        { start: lineStart, end: bodyStart },
+        yamlStart,
+        closer,
+        indent,
+        diagnostics
+      ),
     };
   }
 
@@ -165,18 +166,17 @@ export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMat
  */
 export function closedFrontMatterEnd(src: string, at: number): number {
   const openEnd = lineEnd(src, at);
-  if (!isFence(src, at, openEnd, '')) return -1;
-  let line = nextLine(src, openEnd);
-  // No line break after the opener: v12's `[\n\r]` does not match.
-  if (line === openEnd) return -1;
-  while (line < src.length) {
-    const end = lineEnd(src, line);
-    if (isFence(src, line, end, '')) {
+  if (!isFence(src, at, openEnd)) return -1;
+  for (
+    let line = nextLine(src, openEnd), end;
+    line > openEnd && line < src.length;
+    line = nextLine(src, end)
+  ) {
+    end = lineEnd(src, line);
+    if (isFence(src, line, end)) {
       const after = nextLine(src, end);
       return after === end ? -1 : after;
     }
-    if (end >= src.length) break;
-    line = nextLine(src, end);
   }
   return -1;
 }

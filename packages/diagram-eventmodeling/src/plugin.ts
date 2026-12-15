@@ -15,7 +15,7 @@ import { theme } from './theme/table.ts';
 /**
  * The event modeling plugin (DESIGN §12.1, spec #527): `layoutKind: 'custom'` with its own
  * `EventModelLayout`. `parse` takes the whole source; `layout` sizes and places lanes, boxes and
- * relations; `render` writes the whole `<svg>` document. SVG only (D320).
+ * relations; `render` writes the whole `<svg>` document. SVG and lazy text output (D931).
  *
  * `theme` is event modeling's own table (`theme/table.ts`, D331, D527). `labels` gives no
  * strings: box text is plain (D523), laid out as written and never through `ctx.inline`, so a
@@ -24,7 +24,7 @@ import { theme } from './theme/table.ts';
  */
 export const eventmodeling = {
   id: 'eventmodeling',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   configDefaults: eventmodelingConfigDefaults as Readonly<Record<string, unknown>>,
   labels: (): readonly string[] => [],

@@ -65,7 +65,7 @@ function rectOf(c: Chart, s: Span): Rect {
       x,
       y: env.gridLineStartPadding,
       width: s.milestone ? env.barHeight : m.vertWidth * env.barHeight,
-      height: c.plain.length * c.gap + m.vertOverhang * env.barHeight,
+      height: c.rows.count * c.gap + m.vertOverhang * env.barHeight,
     };
   }
   const y = s.row * c.gap + env.topPadding;
@@ -104,7 +104,7 @@ function labelOf(c: Chart, s: Span): GanttTaskLabel {
   const classEnd = sideEnd(c, s);
   const side: LabelSide = tw > classEnd - s.start ? outside(classEnd) : 'inside';
   if (s.kind === 'vert') {
-    const y = env.gridLineStartPadding + c.plain.length * c.gap + m.vertLabelGap;
+    const y = env.gridLineStartPadding + c.rows.count * c.gap + m.vertLabelGap;
     return { x: s.start + lp, y, anchor: 'middle', side, text };
   }
   // The position reads `renderEndTime`, and puts a milestone at its square.
@@ -199,6 +199,7 @@ export function barsOf(c: Chart): GanttBar[] {
       milestone: span.milestone,
       start: t.start!,
       end: t.end!,
+      ...(t.renderEnd !== undefined && t.renderEnd !== t.end && { renderEnd: t.renderEnd }),
       active: tags.includes('active'),
       done: tags.includes('done'),
       crit: tags.includes('crit'),

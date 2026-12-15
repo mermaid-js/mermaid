@@ -185,6 +185,8 @@ Pass `{ placeholders: true }` to `renderSync()` to draw a stand-in for a missing
 
 ## Plain-Text (`ascii`) Output
 
+Every built-in diagram supports text output. Unicode box drawing is the default. Set `ascii.charset` to `'ascii'` for ASCII glyphs, or pass `styled: true` alongside `format` to receive semantic runs in `styledRows` with either charset.
+
 ```js
 const { text, columns, rows } = await mermaid.render('txt', 'flowchart LR\n  A --> B', {
   format: 'ascii',

@@ -17,7 +17,7 @@ import {
 import { stageEnd, stageStart } from '../timing/index.ts';
 import { MermaidError } from './errors.ts';
 import type { HookRun, LaidOut } from './extensions.ts';
-import type { DiagramPlugin, RenderContext, TextRenderContext } from './types.ts';
+import type { AsciiHook, DiagramPlugin, RenderContext, TextRenderContext } from './types.ts';
 
 export interface Drawn {
   readonly svg: string;
@@ -63,8 +63,12 @@ function laidOut<M, L>(
   const layout = plugin.layout ? plugin.layout(model, ctx) : (undefined as L);
   if (!run) return layout;
   const units = ctx.units.id;
-  return run.postLayout({ kind: plugin.layoutKind, diagram: plugin.id, units, layout } as LaidOut)
-    .layout as L;
+  return run.postLayout({
+    kind: plugin.layoutKind,
+    diagram: plugin.id,
+    units,
+    layout,
+  } as LaidOut).layout as L;
 }
 
 export function drawDiagram<M, L>(
@@ -128,13 +132,6 @@ export function drawDiagram<M, L>(
   const box = VIEW_BOX.exec(svg);
   return { svg, width: box ? Number(box[3]) : 0, height: box ? Number(box[4]) : 0 };
 }
-
-/** A diagram's `ascii` hook: `(model, layout, ctx) → text` (D76). */
-export type AsciiHook<M = unknown, L = unknown> = (
-  model: M,
-  layout: L,
-  ctx: TextRenderContext
-) => string;
 
 /**
  * The text counterpart of {@link drawDiagram} (DESIGN §6.3): layout with `ctx` (the cell

@@ -5,8 +5,10 @@ import type { Warning } from '@mermaid-js/core';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { SequenceLayout } from '../layout/index.ts';
 import type { ParticipantKind, SequenceModel, SequenceStatement } from '../model.ts';
+import { losesLabelStyle } from '@mermaid-js/shared/ascii/styles';
+import { parseColor } from '@mermaid-js/core/theme';
 import { symbolForm } from './symbols.ts';
-import { asciiDropped, emphasised } from '@mermaid-js/shared/ascii';
+import { asciiDropped } from '@mermaid-js/shared/ascii';
 import type { AsciiDroppedWarning as SharedAsciiDroppedWarning } from '@mermaid-js/shared/ascii';
 
 /** The feature kinds an `ASCII_DROPPED` warning names, in the order they are reported. */
@@ -26,7 +28,7 @@ export type AsciiWarning = AsciiDroppedWarning | AsciiShapeWarning;
 
 const WHAT: Record<AsciiDroppedFeature, string> = {
   style: 'colours (box colours, rect highlighting)',
-  emphasis: 'bold and italic text',
+  emphasis: 'support for some inline label styles',
   link: 'actor menus (links, properties, details)',
   accessibility: 'accTitle and accDescr',
 };
@@ -65,10 +67,12 @@ function idsByType(ast: AstNode | undefined, out: Map<string, string[]>): void {
 
 // `sequence.*FontWeight` set bold, which text cannot show either.
 const WEIGHTS = ['actorFontWeight', 'messageFontWeight', 'noteFontWeight'] as const;
-const bold = (v: unknown): boolean => v === 'bold' || v === 'bolder' || Number(v) >= 600;
+export const bold = (v: unknown): boolean => v === 'bold' || v === 'bolder' || Number(v) >= 600;
 
 /** The AST ids of the drawn elements whose text is bold or italic. */
-function emphasisIds(layout: SequenceLayout): string[] {
+function emphasisIds(layout: SequenceLayout, styled: boolean): string[] {
+  const emphasised = (label: SequenceLayout['participants'][number]['label'] | undefined) =>
+    losesLabelStyle(label, styled);
   const out: string[] = [];
   for (const p of layout.participants) if (emphasised(p.label)) out.push(p.ast);
   for (const m of layout.messages) if (emphasised(m.label?.text)) out.push(m.ast);
@@ -80,8 +84,34 @@ function emphasisIds(layout: SequenceLayout): string[] {
   return out;
 }
 
+function droppedEmphasis(
+  layout: SequenceLayout,
+  options: { readonly styled?: boolean; readonly config: Readonly<Record<string, unknown>> },
+  titleAst: string | undefined
+): string[] | undefined {
+  const ids = emphasisIds(layout, Boolean(options.styled));
+  if (losesLabelStyle(layout.title?.text, Boolean(options.styled))) {
+    if (titleAst) ids.push(titleAst);
+    return ids;
+  }
+  return ids.length || (!options.styled && WEIGHTS.some((k) => bold(options.config[k])))
+    ? ids
+    : undefined;
+}
+
 const hasKeys = (o: Readonly<Record<string, unknown>> | undefined): boolean =>
   o !== undefined && Object.keys(o).length > 0;
+
+function droppedColors(model: SequenceModel, layout: SequenceLayout, styled: boolean): string[] {
+  const coloured = model.boxes
+    .filter((b) => b.color !== undefined && (!styled || !parseColor(b.color)))
+    .map((b) => b.ast);
+  const rectIds: string[] = [];
+  if (styled)
+    rectIds.push(...layout.rects.filter((r) => r.color && !parseColor(r.color)).map((r) => r.ast));
+  else rects(model.statements, rectIds);
+  return [...coloured, ...rectIds];
+}
 
 /**
  * The warnings for one drawing of `model`; `shown` holds the ids of the participants drawn.
@@ -92,6 +122,7 @@ export function asciiWarnings(
   layout: SequenceLayout,
   options: {
     readonly ast?: AstNode;
+    readonly styled?: boolean;
     readonly charset: 'unicode' | 'ascii';
     readonly config: Readonly<Record<string, unknown>>;
   }
@@ -107,10 +138,8 @@ export function asciiWarnings(
   const add = (feature: AsciiDroppedFeature, ids: readonly string[]): void => {
     (found[feature] ??= []).push(...ids);
   };
-  const coloured = model.boxes.filter((b) => b.color !== undefined).map((b) => b.ast);
-  const rectIds: string[] = [];
-  rects(model.statements, rectIds);
-  if (coloured.length > 0 || rectIds.length > 0) add('style', [...coloured, ...rectIds]);
+  const colors = droppedColors(model, layout, !!options.styled);
+  if (colors.length) add('style', colors);
   const menus = model.participants.filter(
     (p) => shown.has(p.id) && (hasKeys(p.links) || hasKeys(p.properties))
   );
@@ -119,12 +148,11 @@ export function asciiWarnings(
       'link',
       menus.map((p) => p.ast)
     );
-  const emphasis = emphasisIds(layout);
-  if (emphasis.length > 0 || WEIGHTS.some((k) => bold(options.config[k])))
-    add('emphasis', emphasis);
-  if (model.accTitle.trim() !== '' || model.accDescr.trim() !== '') add('accessibility', []);
   const stmts = new Map<string, string[]>();
   idsByType(ast, stmts);
+  const emphasis = droppedEmphasis(layout, options, stmts.get('Title')?.at(-1));
+  if (emphasis) add('emphasis', emphasis);
+  if (model.accTitle.trim() !== '' || model.accDescr.trim() !== '') add('accessibility', []);
   for (const feature of Object.keys(STATEMENTS) as AsciiDroppedFeature[]) {
     const ids = STATEMENTS[feature].flatMap((type) => stmts.get(type) ?? []);
     if (ids.length > 0) add(feature, ids);

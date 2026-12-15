@@ -1,8 +1,8 @@
 ## Timeline config
 
-- **SVG only:** `timeline`, `timeline LR` and `timeline TD` are detected by v12's case-sensitive
-  `timeline` detector, after `flowchart-v2` and before `gitGraph`. `format: 'ascii'` throws
-  `UnsupportedFormatError` (D216).
+- **Detection.** v12's case-sensitive `timeline` detector recognises `timeline`, `timeline LR` and
+  `timeline TD` after `flowchart-v2` and before `gitGraph`. Text output keeps sections, periods
+  and their events in the diagram's declared direction (D931).
 - **Honoured** in the `timeline` section, with v12's effective values when unset (v12's renderer
   with its default config merged): `leftMargin` (150), `padding` (no schema default; 50, v12's
   fallback), `useMaxWidth` (true) and `disableMulticolor` (false). The top-level `fontSize` (no
