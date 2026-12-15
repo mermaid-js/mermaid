@@ -58,12 +58,37 @@ describe('renderZenuml', () => {
   it('paints the native frame and the first participant at the Core dimensions', async () => {
     const res = await renderZenumlForTest('zenuml\nA->B: ok');
     expect(res.svg).toContain('viewBox="0 0 222 179"');
-    expect(res.svg).toContain('class="zenuml-frame-header" x1="1" x2="221" y1="33.5" y2="33.5"');
+    expect(res.svg).not.toContain('class="zenuml-frame-header"');
     expect(res.svg).toContain('class="zenuml-content" transform="translate(11,0)"');
     expect(res.svg).toMatch(
       /class="zenuml-actor-box"[^>]*x="10.5" y="62.5" width="79" height="39" rx="3.5"/
     );
     expect(res.svg).toMatch(/class="zenuml-lifeline"[^>]*x1="50.5" y1="102"[^>]*stroke-width="1"/);
+  });
+
+  it.each([true, false])('fits nested SVG tabs with numbering %s', async (showSequenceNumbers) => {
+    const { layout, svg } = await renderZenumlForTest(
+      `zenuml
+      title This is a deliberately long diagram title that must fit its own tab
+      A B
+      if(ready) {
+        while(available) {
+          ref("Follow-up", A, B)
+        }
+      }`,
+      { config: { theme: 'dark', zenuml: { showSequenceNumbers } } }
+    );
+    const frames = [...layout.fragments, ...layout.refs.map((ref) => ref.coreFragment!)];
+    expect(frames).toHaveLength(3);
+    for (const frame of frames) {
+      expect(frame.tabRect.height).toBe(25);
+      expect(frame.tabRect.width).toBeLessThan(frame.rect.width);
+      expect(frame.number !== undefined).toBe(showSequenceNumbers);
+    }
+    expect(layout.title?.tabRect?.height).toBe(33);
+    expect(layout.bounds.width).toBeGreaterThan(layout.title!.tabRect!.width);
+    expect(svg.match(/class="zenuml-fragment-header-rule"/gu)).toHaveLength(3);
+    expect(svg).toContain('class="zenuml-frame-header"');
   });
 
   it('uses the Core shaft, head viewport, and text anchors for both message directions', async () => {
@@ -92,6 +117,14 @@ describe('renderZenuml', () => {
     expect(res.svg).toMatch(/class="zenuml-actor-label"[^>]+>Store<\/text>/);
   });
 
+  it('measures a quoted Core section title without its syntax quotes', async () => {
+    const { layout, svg } = await renderZenumlForTest(
+      'zenuml\nA B\nsection("A long quoted heading") { A->B: done }'
+    );
+    expect(layout.fragments[0]?.tabLabel).toBe('A long quoted heading');
+    expect(svg).toMatch(/class="zenuml-fragment-tab-label"[^>]*>A long quoted heading</u);
+  });
+
   it('draws the resolved emoji in group and section headings from the nightly fixture', async () => {
     const { svg } = await renderZenumlForTest(nightlyFixture('core-syntax'));
     expect(svg).toMatch(/class="zenuml-group-label group-title-text"[^>]*>🚀 Backend</u);
@@ -112,15 +145,23 @@ describe('renderZenuml', () => {
 
   it('draws the guard relative to the header below a fragment comment', async () => {
     const res = await renderZenumlForTest('zenuml\n// Check it\nwhile (ready) { A.go() }');
-    expect(res.svg).toMatch(/class="zenuml-fragment-header"[^>]+y="127"/);
+    expect(res.layout.fragments[0]?.tabRect.y).toBe(127);
     expect(res.svg).toMatch(/y="171"[^>]+class="fragment-condition">ready<\/text>/);
   });
 
   it('serializes fragment header opacity at the authored value', async () => {
     const res = await renderZenumlForTest(BASIC);
-    const header = /<rect class="zenuml-fragment-header"[^>]*\/>/u.exec(res.svg)?.[0];
+    const header = /<path class="zenuml-fragment-header"[^>]*\/>/u.exec(res.svg)?.[0];
     expect(header).toContain('fill-opacity="0.498"');
     assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
+  });
+
+  it('uses opaque dark tabs with a dark rule and transparent number badges', async () => {
+    const { svg } = await renderZenumlForTest(BASIC, { config: { theme: 'dark' } });
+    expect(svg).toContain('--_zfb:var(--mermaid-zenumlFragmentBkg,#e9e9e9)');
+    expect(svg).toMatch(/class="zenuml-fragment-header"[^>]*fill-opacity="1"/u);
+    expect(svg).toContain('class="zenuml-fragment-header-rule" stroke="#000000"');
+    expect(svg).toMatch(/class="zenuml-fragment-number-badge"[^>]*fill-opacity="0"/u);
   });
 
   it('puts only the ref title in the frame spanning the indicated lifelines', async () => {
@@ -135,8 +176,8 @@ describe('renderZenuml', () => {
     expect(ref!.rect.x + ref!.rect.width).toBeGreaterThan(col('Right'));
     expect(ref!.rect.x + ref!.rect.width).toBeLessThan(col('After'));
     const frame = svg.split('class="zenuml-fragment zenuml-fragment-ref"')[1]?.split('</g>')[0];
-    expect(frame).toContain('class="zenuml-fragment-tab"');
-    expect(frame).not.toContain('class="zenuml-fragment-header"');
+    expect(frame).toContain('class="zenuml-fragment-header"');
+    expect(frame).toContain('class="zenuml-fragment-icon"');
     const label = frame?.split('class="zenuml-ref-label"')[1]?.split('</text>')[0];
     expect(label?.slice(label.indexOf('>') + 1).replace(/<[^>]*>/gu, '')).toBe('Shipping Flow');
     const y = Number(label?.split(' y="')[1]?.split('"')[0]);
@@ -154,7 +195,9 @@ describe('renderZenuml', () => {
       config: { zenuml: { coreCompatibility: false } },
     });
     expect(core.svg).toContain('zenuml-fragment-ref');
-    expect(legacy.svg).toContain('zenuml-ref-frame');
+    expect(legacy.svg).toContain('zenuml-fragment-ref');
+    expect(core.layout.coreCompatibility).toBe(true);
+    expect(legacy.layout.coreCompatibility).toBeUndefined();
     expect(core.model).toEqual(legacy.model);
   });
 

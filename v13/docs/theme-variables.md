@@ -888,7 +888,7 @@ ZenUML defaults to the Core frame, participant and message palette. The frame us
 | `zenumlMessageTextColor` | | color | `#222222` | `#fbfbfb` | `#222222` | `#222222` | `#fbfbfb` | `#fbfbfb` | `#222222` | `#fbfbfb` | `#222222` | `#222222` | `#222222` | `#222222` | `#fbfbfb` |
 | `zenumlActivationBkg` | | color | `#dedede` | `#818181` | `#dedede` | `#dedede` | `#818181` | `#818181` | `#dedede` | `#818181` | `#dedede` | `#dedede` | `#dedede` | `#dedede` | `#818181` |
 | `zenumlActivationBorder` | | color | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#e1e1e1` | `#e1e1e1` | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#666666` | `#666666` | `#e1e1e1` |
-| `zenumlFragmentBkg` | | color | `#dedede` | `#1f1f1f` | `#dedede` | `#dedede` | `#1f1f1f` | `#1f1f1f` | `#dedede` | `#1f1f1f` | `#dedede` | `#dedede` | `#dedede` | `#dedede` | `#1f1f1f` |
+| `zenumlFragmentBkg` | | color | `#dedede` | `#e9e9e9` | `#dedede` | `#dedede` | `#e9e9e9` | `#e9e9e9` | `#dedede` | `#e9e9e9` | `#dedede` | `#dedede` | `#dedede` | `#dedede` | `#e9e9e9` |
 | `zenumlFragmentBorder` | | color | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#e1e1e1` | `#e1e1e1` | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#666666` | `#666666` | `#e1e1e1` |
 | `zenumlFragmentTextColor` | | color | `#000000` | `#d4d4d4` | `#000000` | `#000000` | `#d4d4d4` | `#d4d4d4` | `#000000` | `#d4d4d4` | `#000000` | `#000000` | `#000000` | `#000000` | `#d4d4d4` |
 | `zenumlDividerTextColor` | | color | `#333333` | `#000000` | `#333333` | `#333333` | `#000000` | `#000000` | `#333333` | `#000000` | `#333333` | `#333333` | `#333333` | `#333333` | `#000000` |

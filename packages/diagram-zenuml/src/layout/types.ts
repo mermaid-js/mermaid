@@ -151,6 +151,7 @@ export interface FragmentLayout {
   readonly tabLabel: string;
   readonly customTitle?: true;
   readonly refTitle?: MeasuredLabel;
+  readonly refContentInset?: number;
   readonly tabBox: MeasuredLabel;
   readonly guardLabel?: string;
   readonly guardKeywordWidth?: number;
@@ -187,6 +188,7 @@ export interface DividerLayout {
 
 /** Laid-out diagram title above the header row. */
 export interface TitleLayout {
+  readonly tabRect?: Rect;
   readonly text: string;
   readonly box: MeasuredLabel;
   readonly x: number;

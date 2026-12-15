@@ -33,8 +33,7 @@ import {
   type ZenumlLayoutContext,
 } from './measure.ts';
 import {
-  CORE_REF_BODY_PADDING,
-  CORE_REF_TAB_HEIGHT,
+  CORE_REF_HEIGHT,
   CORE_FRAME_HEADER,
   CORE_PARTICIPANT_INSET_TOP,
   type ZenumlMetrics,
@@ -108,9 +107,7 @@ export abstract class MessageRows {
               ? Math.max(1, measureCoreComment(stmt.comment, fonts.bold, ctx).lines.length) * 20
               : 0,
           (stmt) =>
-            CORE_REF_TAB_HEIGHT +
-            measureText(stmt.label, fonts.main, ctx).height +
-            CORE_REF_BODY_PADDING,
+            Math.max(CORE_REF_HEIGHT, 54 + measureText(stmt.label, fonts.title, ctx).height),
           placement.emptyAfter
         );
     this.debt = this.core ? computeReturnDebt(this.core.rows, 16) : new Map();

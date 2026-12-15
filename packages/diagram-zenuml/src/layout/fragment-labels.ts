@@ -77,7 +77,9 @@ export function buildFragmentGuardFields(
   return {
     guardLabel,
     guardBox,
-    guardX: tabRect.x + tabRect.width + m.fragmentGuardGapX + guardBox.width / 2,
-    guardY: topY + tabRect.height / 2,
+    guardX: tabRect.x + (m.cells ? tabRect.width + m.fragmentGuardGapX : 4) + guardBox.width / 2,
+    guardY: m.cells
+      ? topY + tabRect.height / 2
+      : tabRect.y + tabRect.height + 19 - guardBox.baseline + guardBox.height / 2,
   };
 }

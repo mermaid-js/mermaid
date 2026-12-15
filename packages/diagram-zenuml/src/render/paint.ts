@@ -5,6 +5,7 @@
  */
 import type { RenderContext } from '@mermaid-js/core';
 import {
+  checkColor,
   checkCssColor,
   checkStyle,
   type Attrs,
@@ -40,6 +41,13 @@ export interface ZenumlPaints {
     readonly fill: Paint;
     readonly border: Paint;
     readonly text: Paint;
+    readonly tab: {
+      readonly text: Paint;
+      readonly rule: Paint;
+      readonly fillOpacity: Attrs['fill-opacity'];
+      readonly badgeOpacity: number;
+      readonly number: Paint;
+    };
   };
   readonly divider: {
     readonly fill: Paint;
@@ -87,6 +95,25 @@ export function resolveAuthorColor(
   return fallback;
 }
 
+function fragmentPaints(theme: RenderContext['theme'], sequence: Paint): ZenumlPaints['fragment'] {
+  const fragmentText = theme.color('zenumlFragmentTextColor');
+  const darkTabInk = theme.dark
+    ? (theme.ink(theme.value('zenumlFragmentBkg')) ?? fragmentText)
+    : undefined;
+  return {
+    fill: theme.color('zenumlFragmentBkg'),
+    border: theme.color('zenumlFragmentBorder'),
+    text: fragmentText,
+    tab: {
+      text: darkTabInk ?? fragmentText,
+      rule: checkColor(theme.dark ? '#000000' : '#e5e7eb') ?? theme.color('zenumlFragmentBorder'),
+      fillOpacity: theme.dark ? 1 : checkStyle(['fill-opacity:0.498']).shape['fill-opacity'],
+      badgeOpacity: theme.dark ? 0 : 0.1,
+      number: darkTabInk ?? sequence,
+    },
+  };
+}
+
 /**
  * Reads all 14 ZenUML theme variables plus shared core paints before `openSvgRoot` is called.
  */
@@ -119,11 +146,8 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, layout: ZenumlLayout):
     fill: theme.color('zenumlActivationBkg'),
     stroke: theme.color('zenumlActivationBorder'),
   };
-  const fragment = {
-    fill: theme.color('zenumlFragmentBkg'),
-    border: theme.color('zenumlFragmentBorder'),
-    text: theme.color('zenumlFragmentTextColor'),
-  };
+  const sequence = theme.color('zenumlSequenceColor');
+  const fragment = fragmentPaints(theme, sequence);
   const divider = {
     fill: theme.color('zenumlDividerBkg'),
     border: theme.color('zenumlDividerBorder'),
@@ -135,7 +159,6 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, layout: ZenumlLayout):
     border: theme.color('zenumlFrameBorder'),
   };
   const comment = theme.color('zenumlCommentColor');
-  const sequence = theme.color('zenumlSequenceColor');
   const group =
     layout.groups.length > 0
       ? {

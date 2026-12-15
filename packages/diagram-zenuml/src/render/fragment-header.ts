@@ -1,38 +1,34 @@
 import { drawCoreText } from './core-text.ts';
-import {
-  checkColor,
-  checkStyle,
-  ROUNDED_TOP_CLIP_STYLE,
-  SMALL_CAPS_STYLE,
-  type SvgWriter,
-} from '@mermaid-js/core/svg';
+import { checkColor, SMALL_CAPS_STYLE, type SvgWriter } from '@mermaid-js/core/svg';
 import { resolveEmoji } from '../emoji.ts';
 import type { FragmentLayout, FragmentSectionLayout } from '../layout/types.ts';
 import { drawFragmentIcon } from '../icons/fragment.ts';
 import type { ZenumlPaints } from './paint.ts';
 
-const HEADER_HEIGHT = 25;
-const HEADER_FILL_OPACITY = checkStyle(['fill-opacity:0.498']).shape['fill-opacity'];
+import {
+  fragmentNumberInset,
+  fragmentTabLabel,
+  FRAGMENT_TAB_HEIGHT as HEADER_HEIGHT,
+} from '../layout/frame-tab.ts';
+import { drawFrameTab } from './frame-tab.ts';
+const FRAGMENT_SEPARATOR = checkColor('#e5e7eb');
 
-/** Port of the horizontal Core fragment header. The outline is drawn by the caller. */
+/** Content-width tab from the Core fragment header. The outline is drawn by the caller. */
 export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: ZenumlPaints): void {
-  const x = f.rect.x + 1;
-  const y = f.headerY ?? f.rect.y + 1;
-  const width = f.rect.width - 2;
-  w.leaf('rect', {
-    class: 'zenuml-fragment-header',
-    x,
-    y,
-    width,
-    height: HEADER_HEIGHT,
-    fill: paint.fragment.fill,
-    'fill-opacity': HEADER_FILL_OPACITY,
-    'shape-rendering': 'crispEdges',
-    style: f.fragment === 'opt' ? undefined : ROUNDED_TOP_CLIP_STYLE,
-  });
-
+  const { x, y } = f.tabRect;
+  drawFrameTab(
+    w,
+    f.tabRect,
+    {
+      class: 'zenuml-fragment-header',
+      fill: paint.fragment.fill,
+      'fill-opacity': paint.fragment.tab.fillOpacity,
+    },
+    { class: 'zenuml-fragment-header-rule', stroke: paint.fragment.tab.rule },
+    f.fragment === 'opt' ? 0 : 3
+  );
   const widthOfNumber = f.numberWidth ?? 0;
-  const numberInset = f.number === undefined ? 0 : widthOfNumber + 14;
+  const numberInset = fragmentNumberInset(f.number, f.numberWidth);
   const titleY = y + HEADER_HEIGHT / 2 - 0.5;
   if (f.number !== undefined) {
     w.leaf('rect', {
@@ -43,13 +39,13 @@ export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: Zenum
       height: 16,
       rx: 2,
       fill: paint.sequence,
-      'fill-opacity': 0.1,
+      'fill-opacity': paint.fragment.tab.badgeOpacity,
     });
     w.open('text', {
       class: 'zenuml-fragment-number',
       x: x + 8,
       y: titleY - 0.5,
-      fill: paint.sequence,
+      fill: paint.fragment.tab.number,
       'font-size': 12,
       'dominant-baseline': 'central',
     });
@@ -57,17 +53,17 @@ export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: Zenum
     w.close();
   }
 
-  drawFragmentIcon(w, f.fragment, x + 4 + numberInset, y, paint.fragment.text);
+  drawFragmentIcon(w, f.fragment, x + 4 + numberInset, y, paint.fragment.tab.text);
   w.open('text', {
     class: 'zenuml-fragment-tab-label',
     'data-id': f.ast,
     x: x + 26 + numberInset,
     y: titleY - 1.5,
-    fill: paint.fragment.text,
+    fill: paint.fragment.tab.text,
     style: SMALL_CAPS_STYLE,
     'dominant-baseline': 'central',
   });
-  w.text(f.customTitle ? f.tabLabel : f.tabLabel.charAt(0).toUpperCase() + f.tabLabel.slice(1));
+  w.text(fragmentTabLabel(f));
   w.close();
 }
 
@@ -132,7 +128,7 @@ export function drawCoreFragmentSection(
     y1: y + 0.5,
     x2: f.rect.x + f.rect.width - 1,
     y2: y + 0.5,
-    stroke: checkColor('#e5e7eb'),
+    stroke: FRAGMENT_SEPARATOR,
     'stroke-width': 1,
     'shape-rendering': 'crispEdges',
     class: 'zenuml-fragment-divider fragment-separator',
@@ -149,7 +145,7 @@ export function drawCoreFragmentSection(
   w.open('text', {
     x,
     y: y + 16,
-    fill: paint.fragment.text,
+    fill: paint.fragment.tab.text,
     style: SMALL_CAPS_STYLE,
     class: 'fragment-section-label fragment-section-keyword',
   });

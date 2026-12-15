@@ -146,7 +146,11 @@ function checkFragmentParts(f: FragmentLayout, out: string[]): void {
   if (!rectContains(f.rect, f.tabRect)) out.push(`fragment ${f.ast} does not contain its tab`);
   if (f.guardBox && f.guardX !== undefined && f.guardY !== undefined) {
     const guardLeft = f.guardX - f.guardBox.width / 2;
-    if (guardLeft < f.tabRect.x + f.tabRect.width - EPS) {
+    const guardTop = f.guardY - f.guardBox.height / 2;
+    if (
+      guardLeft < f.tabRect.x + f.tabRect.width - EPS &&
+      guardTop < f.tabRect.y + f.tabRect.height - EPS
+    ) {
       out.push(`fragment ${f.ast} guard overlaps its tab`);
     }
   }

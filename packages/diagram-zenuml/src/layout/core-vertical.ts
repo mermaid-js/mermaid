@@ -216,10 +216,8 @@ function measureStatement(
     case 'divider':
       return 40;
     case 'ref':
-      return (
-        commentHeight +
-        (stmt.explicitLabel ? FRAGMENT_HEADER + FRAGMENT_BOTTOM : layout.measureRef(stmt))
-      );
+      // Core positions a ref comment above the box without increasing its height.
+      return layout.measureRef(stmt);
     case 'fragment':
       return measureFragment(stmt, block, layout, commentHeight);
   }

@@ -27,7 +27,8 @@ import {
   measureFragmentGuard,
   positionFragmentSections,
 } from './fragment-labels.ts';
-import { CORE_FRAME_HEADER, CORE_REF_TAB_HEIGHT, type ZenumlMetrics } from './metrics.ts';
+import { CORE_FRAME_HEADER, type ZenumlMetrics } from './metrics.ts';
+import { fragmentTabRect, sectionTabTitle } from './frame-tab.ts';
 import type {
   ActivationLayout,
   CommentLayout,
@@ -328,7 +329,7 @@ class RowWalker extends MessageRows {
   private fragmentHeading(stmt: ZenumlFragment) {
     const customTitle =
       !this.m.cells && stmt.fragment === 'section' && stmt.label
-        ? resolveEmoji(stmt.label)
+        ? sectionTabTitle(stmt.label)
         : undefined;
     if (customTitle) {
       const guard: ReturnType<typeof fragmentGuardText> = {};
@@ -446,17 +447,30 @@ class RowWalker extends MessageRows {
     const guardKeywordWidth = guard.guardKeyword
       ? coreTextWidth(guard.guardKeyword, this.fonts.small, this.ctx, 'small-caps')
       : undefined;
+    const numbering = number === undefined ? {} : { number, numberWidth };
+    const svgTab = fragmentTabRect(
+      { ...title, ...numbering },
+      { x: rect.x + 1, y: topY + 1 + commentHeight },
+      this.fonts,
+      this.ctx
+    );
     this.fragments.push({
       ast: stmt.ast,
-      ...(number !== undefined ? { number, numberWidth } : {}),
+      ...numbering,
       fragment: stmt.fragment,
       depth,
       rect,
-      tabRect,
-      ...(!this.m.cells ? { headerY: topY + 1 + commentHeight } : {}),
+      tabRect: this.m.cells ? tabRect : svgTab,
+      ...(!this.m.cells ? { headerY: svgTab.y } : {}),
       ...title,
       tabBox,
-      ...buildFragmentGuardFields(guardLabel, guardBox, tabRect, topY, this.m),
+      ...buildFragmentGuardFields(
+        guardLabel,
+        guardBox,
+        this.m.cells ? tabRect : svgTab,
+        topY,
+        this.m
+      ),
       ...guard,
       ...(guardKeywordWidth === undefined ? {} : { guardKeywordWidth }),
       sections: positionFragmentSections(sections, rect.x, this.m),
@@ -493,20 +507,23 @@ class RowWalker extends MessageRows {
 
   protected placeRef(stmt: ZenumlRef): void {
     const { tabBox, tabW, tabH } = this.measureTab('ref');
-    const labelBox = measureText(stmt.label, this.fonts.main, this.ctx);
+    const labelBox = measureText(
+      stmt.label,
+      this.m.cells ? this.fonts.main : this.fonts.title,
+      this.ctx
+    );
     const drawCoreRef = !this.m.cells && !stmt.explicitLabel;
-    const number = drawCoreRef && this.m.showSequenceNumbers ? this.sequencePath : undefined;
+    const number = !this.m.cells && this.m.showSequenceNumbers ? this.sequencePath : undefined;
     const numberWidth =
       number === undefined
         ? 0
         : Math.ceil(coreTextWidth(number, this.fonts.small, this.ctx, 'svg') * 64) / 64;
-    const refTabWidth = drawCoreRef
-      ? Math.max(36, tabW + (number === undefined ? 0 : numberWidth + 12))
-      : tabW;
+    const heading = { tabLabel: 'ref', ...(number === undefined ? {} : { number, numberWidth }) };
+    const svgTab = fragmentTabRect(heading, { x: 0, y: 0 }, this.fonts, this.ctx);
+    const inset = this.coreFrames?.frames.get(stmt.ast)?.contentInsetLeft ?? 0;
     const minW = Math.max(
-      drawCoreRef ? 140 : 0,
-      refTabWidth + this.m.refPadX,
-      labelBox.width + 2 * this.m.refPadX
+      this.m.cells ? tabW + this.m.refPadX : Math.max(140, Math.ceil(svgTab.width) + 22),
+      labelBox.width + 2 * this.m.refPadX + inset
     );
     const { x1, x2 } = this.fitRefSpan(stmt, minW, drawCoreRef);
 
@@ -515,25 +532,21 @@ class RowWalker extends MessageRows {
       snap(Math.max(this.m.refHeight, tabH + labelBox.height + this.m.refGapY), this.m.cells);
     const topY = snap(this.y, this.m.cells);
     const rect: Rect = { x: x1, y: topY, width: x2 - x1, height };
-    const tabRect: Rect = {
-      x: x1,
-      y: topY,
-      width: refTabWidth,
-      height: drawCoreRef ? CORE_REF_TAB_HEIGHT : tabH,
-    };
-    if (drawCoreRef) {
+    const tabRect: Rect = this.m.cells
+      ? { x: x1, y: topY, width: tabW, height: tabH }
+      : { ...svgTab, x: x1 + 1, y: topY + 1 };
+    if (!this.m.cells) {
       this.fragments.push({
         ast: stmt.ast,
         fragment: 'ref',
         depth: this.openFrames.length,
         rect,
-        headerY: topY + 1,
         tabRect,
         tabBox,
-        tabLabel: 'ref',
+        ...heading,
         refTitle: labelBox,
+        refContentInset: inset,
         sections: [],
-        ...(number !== undefined ? { number, numberWidth } : {}),
       });
     }
     this.refs.push({

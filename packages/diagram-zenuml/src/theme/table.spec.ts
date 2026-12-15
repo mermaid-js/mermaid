@@ -30,7 +30,6 @@ const LENGTH_VARS = Object.entries(VOCABULARY)
 const TEXT_ON_FILL: readonly [text: string, fill: string][] = [
   ['zenumlActorTextColor', 'zenumlActorBkg'],
   ['zenumlMessageTextColor', 'zenumlFrameBkg'],
-  ['zenumlFragmentTextColor', 'zenumlFragmentBkg'],
   ['zenumlFragmentTextColor', 'background'],
   ['zenumlDividerTextColor', 'zenumlDividerBkg'],
 ];
@@ -73,6 +72,15 @@ describe('the zenuml theme table', () => {
 
   it('inherits the Core palette and geometry from redux in the indigo family', () => {
     expect(table.families?.indigo?.fallback).toBe('redux');
+  });
+
+  it('uses light default tabs and high-contrast light tabs on dark diagrams', async () => {
+    const dark = createTheme(await loadTheme('dark'), { diagram: table, cssVariables: false });
+    const fill = dark.value('zenumlFragmentBkg');
+    expect(fill).toBe('#e9e9e9');
+    expect(contrastRatio(parseColor(dark.ink(fill) ?? '#000')!, parseColor(fill)!)).toBeGreaterThan(
+      4.5
+    );
   });
 
   it.each(specs.map((spec) => [spec.name, spec] as const))(

@@ -14,9 +14,8 @@ const MAX_CONFIG = 1e4;
 export const CORE_FRAME_HEADER = 34;
 export const CORE_PARTICIPANT_INSET_TOP = 28;
 
-/** ZenUML Core FragmentRef uses a 32px tab with a 1px border above the content. */
-export const CORE_REF_TAB_HEIGHT = 33;
-export const CORE_REF_BODY_PADDING = 20;
+/** ZenUML Core ref border, padding, margins and 20px text line. */
+export const CORE_REF_HEIGHT = 74;
 
 /** Unit-profile lengths used by the ZenUML layout and renderer. */
 export interface ZenumlMetrics {

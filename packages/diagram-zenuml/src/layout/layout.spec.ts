@@ -540,7 +540,7 @@ it('draws the Core ref as a numbered frame while keeping the explicit native tit
     number: '1',
     refTitle: core?.labelBox,
   });
-  expect(extension?.coreFragment).toBeUndefined();
+  expect(extension?.coreFragment).toMatchObject({ fragment: 'ref', number: '2' });
   expect(extension?.label).toBe('');
   expect(extension?.participants).toEqual(['API', 'DB']);
 });

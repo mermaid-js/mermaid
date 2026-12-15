@@ -4,6 +4,7 @@
  */
 import { DEFAULT_LIMITS } from '@mermaid-js/core/limits';
 import { RectUnion } from '@mermaid-js/shared/layout';
+import { diagramTitleTab } from './frame-tab.ts';
 import type { ZenumlModel } from '../model.ts';
 import { projectCoreCompatibility } from './core-compatibility.ts';
 import { coreContextWidth, measureCoreRightEdge } from './core-right-edge.ts';
@@ -262,6 +263,7 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
 
   const titleText = model.title?.trim();
   const titleBox = titleText ? measureText(titleText, fonts.title, ctx) : undefined;
+  const titleTab = titleText && !m.cells ? diagramTitleTab(titleText, fonts, ctx) : undefined;
   const titleBand = titleBox ? snap(titleBox.height + m.titleGapY, m.cells) : 0;
 
   const cols = layoutColumns(model, fonts, m, ctx);
@@ -365,7 +367,13 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
         ? contentRect.x + contentRect.width / 2
         : contentRect.x + titleBox.width / 2 - m.diagramMarginX + 5;
       const cy = m.cells ? titleBox.height / 2 : (CORE_FRAME_HEADER - 0.5) / 2;
-      placedTitle = { text: titleText, box: titleBox, x: cx, y: cy };
+      placedTitle = {
+        text: titleText,
+        box: titleBox,
+        x: cx,
+        y: cy,
+        ...(titleTab ? { tabRect: titleTab } : {}),
+      };
       if (m.cells)
         rawExtent.add({
           x: cx - titleBox.width / 2,
@@ -397,7 +405,9 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
     if (coreHeight !== undefined && cols.columns.length && !m.mirrorActors) {
       frameBounds = coreFrameBounds(cols, rows, coreHeight, frameBounds, coreRightEdge?.right);
     }
-    return frameBounds;
+    return titleTab
+      ? { ...frameBounds, width: Math.max(frameBounds.width, Math.ceil(titleTab.width) + 2) }
+      : frameBounds;
   }
 }
 

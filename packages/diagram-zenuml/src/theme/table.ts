@@ -41,7 +41,7 @@ const DARK = {
   zenumlMessageTextColor: '#fbfbfb',
   zenumlActivationBkg: '#818181',
   zenumlActivationBorder: '#e1e1e1',
-  zenumlFragmentBkg: '#1f1f1f',
+  zenumlFragmentBkg: '#e9e9e9',
   zenumlFragmentBorder: '#e1e1e1',
   zenumlFragmentTextColor: '#d4d4d4',
   zenumlDividerBkg: '#cfcfcf',
