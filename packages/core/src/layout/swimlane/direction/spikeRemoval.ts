@@ -18,9 +18,8 @@ function isSpike(a: Point, b: Point, c: Point): boolean {
   );
 }
 
-/** The route without the points where it runs out along a line and straight back on it. */
-export function withoutSpikes(route: Point[]): Point[] {
-  const given = dedupeConsecutivePoints(route);
+/** Cuts spikes from an already-deduped route, simplifying collinear leftovers only when a cut ran. */
+function cutSpikes(given: Point[]): Point[] {
   let points = given;
   let at = spikeAt(points);
   while (at >= 0) {
@@ -31,6 +30,11 @@ export function withoutSpikes(route: Point[]): Point[] {
   return points === given ? points : simplifyPolyline(points);
 }
 
+/** The route without the points where it runs out along a line and straight back on it. */
+export function withoutSpikes(route: Point[]): Point[] {
+  return cutSpikes(dedupeConsecutivePoints(route));
+}
+
 /** The index of the first point where the route doubles back on itself, or -1. */
 function spikeAt(points: Point[]): number {
   return points.findIndex(
@@ -38,17 +42,21 @@ function spikeAt(points: Point[]): number {
   );
 }
 
-/** Cuts the spikes out of every route, as other passes can leave one where they reroute. */
-export function collapseRouteSpikes(edges: Edge[]): void {
+/** Cuts the spikes out of every route, returning whether any route changed. */
+export function collapseRouteSpikes(edges: Edge[]): boolean {
+  let changed = false;
   for (const edge of edges) {
     const points = edge.points;
     if (edge.isLayoutOnly || !points || points.length < 3) {
       continue;
     }
-    const collapsed = withoutSpikes(points);
+    const given = dedupeConsecutivePoints(points);
+    const collapsed = cutSpikes(given);
     // A route that only goes out and back would be left with one point, which is no route.
-    if (collapsed.length >= 2 && collapsed.length !== dedupeConsecutivePoints(points).length) {
+    if (collapsed.length >= 2 && collapsed !== given) {
       edge.points = collapsed;
+      changed = true;
     }
   }
+  return changed;
 }

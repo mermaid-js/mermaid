@@ -166,8 +166,10 @@ export function postProcessSwimlaneLayout(layout: LayoutData, direction?: string
 
   // Only now: a spike left between the cleanup rounds shows the next round a crossing to move the
   // edge away from, and cutting it early leaves that edge running through a node.
-  collapseRouteSpikes(edges);
-  anchorLabelsToPolyline(edges, nodeByIdMap);
+  if (collapseRouteSpikes(edges)) {
+    anchorLabelsToPolyline(edges, nodeByIdMap);
+    prepareEdgeEndpointsForRenderer(edges, nodeByIdMap);
+  }
 
   // Swimlane title bands are visual headers, not routing obstacles. After all
   // edge geometry is final, move the aligned title bands out of any clear rail
