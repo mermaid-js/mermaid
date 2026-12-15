@@ -1288,12 +1288,12 @@ v12 spec strings; grammar in [syntax/sequence.md](./syntax/sequence.md)). The di
 - **Box colours** are checked without a browser, with the rules a browser's `CSS.supports`
   applies (named and system colours, `rgb()`/`hsl()` in legacy and modern syntax); `calc()`
   inside a colour is not read and makes the word part of the title.
-- **Detection is v12's, quirks included.** v12's C4 detector runs before the sequence one and
-  matches `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment` anywhere in the text, so a
-  sequence diagram that names a participant `C4Container` is detected as C4. v12 then drew a C4
-  diagram; v13 has no C4 package yet and throws `UNSUPPORTED_DIAGRAM`. Rename the participant
-  (or use an alias: `participant C as C4Container` still matches, `participant C as Container`
-  does not).
+- **Detection is v12's, quirks included, except the C4 headers.** v12's C4 detector ran before
+  the sequence one and matched `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`
+  anywhere in the text, so a sequence diagram that named a participant `C4Container` was detected
+  as C4 and failed with a lexical error (the `sequenceDiagram` keyword is not C4 syntax). v13
+  matches all five C4 headers only where the diagram starts (D451; see [C4 diagram](#c4-diagram)),
+  so the same diagram is detected as sequence and drawn as written; no rename is needed.
 - **Limits** (R-SEC-5, D608): a sequence diagram may have up to `limits.maxNodes` participants
   (10,000) and `limits.maxEdges` messages (5,000), messages inside blocks included; a
   participant made by a message, a note or `create` counts, and notes are not messages. Over
@@ -1331,9 +1331,10 @@ v12 spec strings; grammar in [syntax/sequence.md](./syntax/sequence.md)). The di
 ### Removed v12 behaviour
 
 - **A trailing empty concurrency region** (a composite state whose last `--` has nothing after
-  it) is not drawn. v12 split no regions there and drew each `--` as a stray, unlabelled
-  `divider` node. v13 draws the composite without regions and gives one `EMPTY_REGION` warning
-  per diagram (D115).
+  it) is not drawn. v12 split no regions there; the trailing `--` became a stray, unlabelled
+  `divider` leaf node, and rendering threw `No such shape: divider. Please check your syntax.`
+  v13 draws the composite without regions and gives one `EMPTY_REGION` warning per diagram
+  (D115).
 - **Statements that do nothing now warn** (pitfall 22), and are accepted or rejected as in
   v12: `classDef`, `class` and `style` inside a composite state (v12 reads them from the top
   level only) warn `IGNORED_IN_COMPOSITE`, as does `click` there (v12's lexer reads that line
@@ -1455,10 +1456,14 @@ differences, all checked against v12 over the e2e corpus:
 - Blank lines before the opening `---` are accepted (v12 `render()` rejected them; `run()`
   trimmed them).
 - A byte order mark (U+FEFF) before the opening `---` is skipped, so the front matter's `title`
-  and `config` apply. v12 drew the diagram but ignored the front matter (D642).
+  and `config` apply. In v12 the same form failed with a parse error on the `---` line for the
+  jison-parsed types; for the types it parsed with Langium (pie, packet and others) it drew the
+  diagram but ignored the front matter (D642).
 - `%%` comment lines and whole `%%{…}%%` directive lines before the opening `---` are skipped,
-  so the front matter's `title` and `config` apply. v12 drew the diagram but ignored the front
-  matter. A directive there still applies and wins over the front matter, as in v12 (D704, D705).
+  so the front matter's `title` and `config` apply. In v12 the same form failed with a parse error
+  on the `---` line for the jison-parsed types; for the Langium types it drew the diagram but
+  ignored the front matter. A directive there still applies and wins over the front matter, as
+  in v12 (D704, D705).
 - A block opened by an indented `---` and closed only by a `---` at column 0 is skipped: nothing
   in it is read (no `title`, no `config`, no directive), a `FRONT_MATTER_IGNORED` warning says
   so, and the diagram is drawn. v12 drew such a diagram for the Langium types (pie, radar,
