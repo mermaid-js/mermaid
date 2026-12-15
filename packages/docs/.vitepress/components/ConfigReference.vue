@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useClipboard, useUrlSearchParams } from '@vueuse/core';
-import { useRoute } from 'vitepress';
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { data as schemaData } from '../configSchema.data.js';
 import {
   anchorId,
@@ -60,11 +59,6 @@ function onHashChange() {
   const view = hashView(window.location.hash, schemaData);
   if (view) applyView(view);
 }
-
-// The router changes the hash without a `hashchange` event when it navigates itself, as it
-// does for a search result chosen with Enter.
-const route = useRoute();
-watch(() => route.hash, onHashChange);
 
 const searchConfig = createConfigSearch(schemaData.items);
 
