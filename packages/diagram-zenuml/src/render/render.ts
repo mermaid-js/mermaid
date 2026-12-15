@@ -284,6 +284,9 @@ function drawParticipants(scene: Scene, created: boolean): void {
   const { w, layout, paint, m, ctx } = scene;
   const participants = layout.participants.filter((p) => (p.createdY !== undefined) === created);
   if (participants.length === 0) return;
+  // Registering the named pack opts this Mermaid instance into host artwork.
+  const artwork = ctx.iconPacks?.get('zenuml');
+  const icon = ctx.iconPacks?.state('zenuml') === undefined ? undefined : ctx.icon;
   w.open('g', { class: 'zenuml-participants' });
   for (const p of participants) {
     w.open('g', {
@@ -291,8 +294,6 @@ function drawParticipants(scene: Scene, created: boolean): void {
       'data-id': p.id,
       'data-ast': p.isImplicitStarter ? undefined : p.ast,
     });
-    const icon = ctx.config.zenuml?.hostIcons ? ctx.icon : undefined;
-    const artwork = ctx.config.zenuml?.hostIcons ? ctx.iconPacks?.get('zenuml') : undefined;
     const participant = { w, p, paint, m, warn: ctx.warn, icon, artwork };
     drawParticipantSymbol({ ...participant, y: p.topY }, 'top');
     if (layout.mirrorActors && !p.isImplicitStarter) {

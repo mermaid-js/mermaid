@@ -258,9 +258,10 @@ export function zenumlLayoutViolations(
     layout.messages.filter((msg) => keywordReturnIds.has(msg.ast)).map((msg) => [msg.ast, msg])
   );
 
-  const expectedParticipants = layout.coreCompatibility
-    ? projectCoreCompatibility(model, { maxEdges: Infinity, maxNodes: Infinity }).model
-    : model;
+  const expectedParticipants =
+    layout.units === 'px'
+      ? projectCoreCompatibility(model, { maxEdges: Infinity, maxNodes: Infinity }).model
+      : model;
   checkParticipants(expectedParticipants, layout, out);
   checkMessages(layout, parts, out);
   checkActivations(layout, parts, out);

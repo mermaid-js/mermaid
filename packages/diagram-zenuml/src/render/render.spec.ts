@@ -300,17 +300,24 @@ describe('renderZenuml', () => {
     expect(layout.messages.some((message) => message.selfLoop && message.label === '')).toBe(true);
   });
 
-  it('uses Core SVG by default and keeps the Mermaid-specific layout behind an explicit setting', async () => {
+  it('always uses Core rendering while preserving the native model', async () => {
     const source = 'zenuml\nA->B: go\nA as "Gateway"\nref(A, B) ""';
-    const core = await renderZenumlForTest(source);
-    const legacy = await renderZenumlForTest(source, {
-      config: { zenuml: { coreCompatibility: false } },
+    const { svg, layout, model } = await renderZenumlForTest(source);
+    expect(svg).toContain('zenuml-fragment-ref');
+    expect(layout.refs[0]).toMatchObject({ label: 'A', participants: ['B'] });
+    expect(layout.messages.at(-1)).toMatchObject({ label: '' });
+    expect(model.participants.find(({ id }) => id === 'A')?.label).toBe('Gateway');
+    expect(model.statements.at(-1)).toMatchObject({
+      kind: 'ref',
+      label: '',
+      participants: ['A', 'B'],
     });
-    expect(core.svg).toContain('zenuml-fragment-ref');
-    expect(legacy.svg).toContain('zenuml-fragment-ref');
-    expect(core.layout.coreCompatibility).toBe(true);
-    expect(legacy.layout.coreCompatibility).toBeUndefined();
-    expect(core.model).toEqual(legacy.model);
+    expect(zenuml.configDefaults).toEqual({
+      useMaxWidth: true,
+      mirrorActors: false,
+      actorMargin: 20,
+      showSequenceNumbers: true,
+    });
   });
 
   it('draws typed assignment labels on nested calls and creations in the Core SVG', async () => {
@@ -385,7 +392,7 @@ describe('renderZenuml', () => {
     }
   );
 
-  it('prefers a checked host architecture icon when enabled', async () => {
+  it('prefers a checked architecture icon from a registered ZenUML pack', async () => {
     const pack = {
       prefix: 'zenuml',
       icons: {},
@@ -398,7 +405,6 @@ describe('renderZenuml', () => {
     };
     const { svg, themeStyle } = await renderZenumlForTest('zenuml\n@EC2 A\nA.run()', {
       securityLevel: 'strict',
-      config: { zenuml: { hostIcons: true } },
       iconPacks: {
         names: () => ['zenuml'],
         state: () => 'ready',

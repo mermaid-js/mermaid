@@ -205,7 +205,6 @@ export interface TitleLayout {
 /** Complete laid-out ZenUML diagram consumed by the SVG and ASCII renderers. */
 export interface ZenumlLayout {
   readonly units: 'px' | 'cell';
-  readonly coreCompatibility?: true;
   readonly participants: readonly ParticipantLayout[];
   readonly groups: readonly GroupLayout[];
   readonly messages: readonly MessageLayout[];

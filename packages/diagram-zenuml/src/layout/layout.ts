@@ -253,10 +253,9 @@ function placeRows(
 /** Lays out a parsed {@link ZenumlModel} in `px` or `cell` units. */
 export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): ZenumlLayout {
   const m = zenumlMetrics(ctx.units, ctx.config.zenuml, ctx.theme);
-  const compatibility =
-    !m.cells && ctx.config.zenuml?.coreCompatibility
-      ? projectCoreCompatibility(parsed, ctx.limits ?? DEFAULT_LIMITS)
-      : undefined;
+  const compatibility = m.cells
+    ? undefined
+    : projectCoreCompatibility(parsed, ctx.limits ?? DEFAULT_LIMITS);
   const model = compatibility?.model ?? parsed;
   const fonts = zenumlFonts(ctx);
   const units = ctx.units.id === 'cell' ? 'cell' : 'px';
@@ -303,7 +302,6 @@ export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): Zen
   );
   return {
     units,
-    ...(compatibility ? { coreCompatibility: true } : {}),
     participants,
     groups,
     messages: rows.messages.map(restoreSource),

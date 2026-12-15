@@ -3,9 +3,13 @@ import { createMermaid } from 'mermaid';
 import { expect, it } from 'vitest';
 import { icons } from './index.ts';
 
-it('draws a reserved ZenUML icon only on an opted-in API with a registered host pack', async () => {
+it('draws a reserved ZenUML icon only for the instance with a registered ZenUML pack', async () => {
   const mermaid = createMermaid();
   await mermaid.registerPlugins([icons]);
+  const source = 'zenuml\n@EC2 Host\nHost.run()';
+  const normal = await mermaid.render('normal', source);
+  expect(normal.svg).toContain('zenuml-default-brand-icon');
+  expect(normal.warnings).toEqual([]);
   mermaid.registerIconPacks([
     {
       name: 'zenuml',
@@ -17,11 +21,10 @@ it('draws a reserved ZenUML icon only on an opted-in API with a registered host 
       },
     },
   ]);
-  const source = 'zenuml\n@EC2 Host\nHost.run()';
-  const normal = await mermaid.render('normal', source);
-  const optedIn = await mermaid.render('opted-in', source, {
-    config: { zenuml: { hostIcons: true } },
-  });
+  const optedIn = await mermaid.render('opted-in', source);
+  const other = createMermaid();
+  await other.registerPlugins([icons]);
+  expect((await other.render('normal', source)).svg).toEqual(normal.svg);
   expect(normal.svg).not.toContain('#123456');
   expect(optedIn.svg).toContain('#123456');
   const viewBox = /viewBox="[^"]+"/u;
@@ -53,9 +56,7 @@ it('uses the existing safe fallback for gradients in host Iconify artwork', asyn
     },
   ]);
   const source = 'zenuml\n@EC2 Host\nHost.run()';
-  const fallback = await mermaid.render('host', source, {
-    config: { zenuml: { hostIcons: true } },
-  });
+  const fallback = await mermaid.render('host', source);
   expect(fallback.svg).not.toContain('<linearGradient');
   expect(fallback.warnings.map((w) => w.code)).toEqual(['ICON_SIMPLIFIED']);
   assertInert(fallback.svg, { scope: 'host' });

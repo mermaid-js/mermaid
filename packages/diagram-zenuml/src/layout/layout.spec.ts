@@ -343,11 +343,10 @@ A.run() {
   ref(A, B) "${tail}"
 }`;
     const { layout: native } = await runLayout(src, {
-      config: { zenuml: { coreCompatibility: false } },
+      units: cellProfile(),
+      measurer: cellMeasurer,
     });
-    const { layout: compat } = await runLayout(src, {
-      config: { zenuml: { coreCompatibility: true } },
-    });
+    const { layout: compat } = await runLayout(src);
     expect(native.refs[0]).toMatchObject({ label: tail, participants: ['A', 'B'] });
     expect(native.messages).toHaveLength(1);
     expect(compat.refs[0]).toMatchObject({ label: 'A', participants: ['B'] });
@@ -364,7 +363,7 @@ A.run() {
 
   it('projects late aliases without changing prior declarations in the public model', async () => {
     const source = 'zenuml\nAPI as "Initial"\nAPI->DB: run\n@Actor API as "Later"';
-    const { layout } = await runLayout(source, { config: { zenuml: { coreCompatibility: true } } });
+    const { layout } = await runLayout(source);
     expect(layout.participants.find(({ id }) => id === 'API')).toMatchObject({
       label: 'Initial',
       kind: 'participant',
@@ -379,12 +378,13 @@ A.run() {
     });
   });
 
-  it('recovers a shortcode-prefixed constructor as a self call only in Core mode', async () => {
+  it('recovers a shortcode-prefixed constructor as a self call only in SVG', async () => {
     const source = 'zenuml\nA.run() {\n  worker = new [rocket] Worker()\n}';
     const { layout: normal } = await runLayout(source, {
-      config: { zenuml: { coreCompatibility: false } },
+      units: cellProfile(),
+      measurer: cellMeasurer,
     });
-    const { layout } = await runLayout(source, { config: { zenuml: { coreCompatibility: true } } });
+    const { layout } = await runLayout(source);
     expect(normal.participants.some(({ id }) => id === 'worker:Worker')).toBe(true);
     expect(layout.participants.some(({ id }) => id === 'worker:Worker')).toBe(false);
     expect(layout.messages[1]).toMatchObject({
@@ -450,11 +450,10 @@ A->B: hi`,
     async (argument) => {
       const source = `zenuml\nA.run(items[0], ${argument})`;
       const { layout: normal } = await runLayout(source, {
-        config: { zenuml: { coreCompatibility: false } },
+        units: cellProfile(),
+        measurer: cellMeasurer,
       });
-      const { layout } = await runLayout(source, {
-        config: { zenuml: { coreCompatibility: true } },
-      });
+      const { layout } = await runLayout(source);
       expect(normal.messages).toHaveLength(1);
       expect(layout.messages.map((message) => message.label)).toEqual([
         '',
@@ -475,7 +474,7 @@ A->B: hi`,
 
   it('retains a following statement after recovering a numeric index', async () => {
     const source = 'zenuml\nA.run(items[7])\nB.ok()';
-    const { layout } = await runLayout(source, { config: { zenuml: { coreCompatibility: true } } });
+    const { layout } = await runLayout(source);
     expect(layout.messages.map((message) => [message.label, message.sequenceBadge?.text])).toEqual([
       ['', '1'],
       ['run(', '2'],
@@ -484,9 +483,9 @@ A->B: hi`,
     ]);
   });
 
-  it('includes a leading assignment type as a participant only in Core mode', async () => {
+  it('includes a leading assignment type as a participant only in SVG', async () => {
     const source = 'zenuml\nFirst\nReceipt result = Payment.charge()\nAfter later = Payment.more()';
-    const { layout } = await runLayout(source, { config: { zenuml: { coreCompatibility: true } } });
+    const { layout } = await runLayout(source);
     expect(layout.participants.map(({ id }) => id)).toEqual([
       IMPLICIT_STARTER,
       'First',
@@ -634,13 +633,12 @@ it('supports an empty canonical ref title with an explicit span and no trailing 
   expect(layout.messages.map(({ label }) => label)).toEqual(['start', 'end']);
 });
 
-it('draws the Core ref as a numbered frame while keeping the explicit native title form', async () => {
+it('draws canonical numbered reference frames and keeps native trailing labels in cell layouts', async () => {
   const { layout } = await runLayout(
     `zenuml
     API DB
     ref(Payment,API,DB)
-    ref(API, DB) ""`,
-    { config: { zenuml: { coreCompatibility: false } } }
+    ref ("", API, DB)`
   );
   const [core, extension] = layout.refs;
   expect(core?.coreFragment).toMatchObject({
@@ -651,4 +649,10 @@ it('draws the Core ref as a numbered frame while keeping the explicit native tit
   expect(extension?.coreFragment).toMatchObject({ fragment: 'ref', number: '2' });
   expect(extension?.label).toBe('');
   expect(extension?.participants).toEqual(['API', 'DB']);
+  const cell = await runLayout('zenuml\nAPI DB\nref(API, DB) ""', {
+    units: cellProfile(),
+    measurer: cellMeasurer,
+  });
+  expect(cell.layout.refs[0]).toMatchObject({ label: '', participants: ['API', 'DB'] });
+  expect(cell.layout.messages).toHaveLength(0);
 });

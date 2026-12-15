@@ -281,8 +281,7 @@ function measureParticipant(
   ctx: ZenumlLayoutContext
 ): MeasuredColumn {
   const p = visualParticipant(source, m.cells);
-  const reservedIcon =
-    !m.cells && ctx.config.zenuml?.coreCompatibility === true && reservesCoreIconSlot(p.annotator);
+  const reservedIcon = !m.cells && reservesCoreIconSlot(p.annotator);
   const labels = measureParticipantLabels(p, fonts, m, ctx, reservedIcon);
   const iconWidth =
     !m.cells && (GLYPH_KINDS.has(p.kind) || reservedIcon)

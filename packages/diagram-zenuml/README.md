@@ -43,7 +43,7 @@ const pack = {
 };
 ```
 
-Render with `zenuml.hostIcons: true`. Keep the existing icons extension registration when using
+The registered pack takes precedence on that instance. Keep the icons extension registered for
 Iconify packs or the API's icon-pack diagnostics. A matching structured glyph is drawn by ZenUML;
 when none is supplied, the existing Iconify provider remains available.
 
@@ -51,5 +51,5 @@ Structured artwork accepts only groups and paths, checked paints, stroke width a
 numeric offset/rotation data (`transform: { offset: [x, y], angle }`). Paint must be a solid
 color or a supported SVG paint keyword. Gradient references, raw SVG, CSS, and external URLs are
 rejected in structured artwork. Existing Iconify packs use the icon provider's safe simplification.
-The host supplies any artwork it is authorised to use; the package ships no brand assets for
-these slots.
+Without a matching host glyph, EC2, Lambda, VPC, RDS and Azure Functions use their built-in SVG
+artwork. Other reserved symbols keep their empty slots. See `THIRD_PARTY_NOTICES` for sources.

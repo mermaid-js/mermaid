@@ -37,14 +37,11 @@ built into `mermaid` and loaded lazily on first use:
   header with no body, or a statement the end of the text cuts off) draws what came before it
   with a `ZENUML_INCOMPLETE` warning, where v12 drew it silently; forms ZenUML rejects stay
   errors. The parser still represents late aliases, trailing ref labels, and shortcode-prefixed
-  constructors in the Mermaid AST. By default their SVG layout follows Core's interpretation.
-  Set `config.zenuml.coreCompatibility: false` for the Mermaid-specific visual behavior, such as
-  the empty title in `ref(A, B) ""` or the created 🚀 lifeline in
-  `worker = new [rocket] Worker()`.
+  constructors in the Mermaid AST. SVG layout follows Core's interpretation.
+  Write `ref ("", A, B)` for an empty title spanning A and B. A quoted label after
+  `ref(A, B)` becomes a separate call.
 - **Config.** The `zenuml` config section accepts `useMaxWidth` (default `true`), `mirrorActors`
   (default `false`), `actorMargin` (default `20`, minimum `10`), `showSequenceNumbers`
-  (default `true`), `coreCompatibility` (default `true` in SVG), `hostIcons` (default
-  `false`) and `markdownAlwaysOn`. Earlier v13 builds used a 50 px actor margin and
-  omitted sequence numbers by default. In the default Core-compatible layout, EC2, Lambda,
-  VPC, RDS and Azure Functions have built-in SVG icons. Set `hostIcons: true` to let a
-  supported glyph from an integrator-registered `zenuml` icon pack take precedence.
+  (default `true`) and `markdownAlwaysOn`. Earlier v13 builds used a 50 px actor margin and
+  omitted sequence numbers by default. EC2, Lambda, VPC, RDS and Azure Functions have built-in
+  SVG icons. Register a `zenuml` icon pack on a Mermaid instance to override supported glyphs.

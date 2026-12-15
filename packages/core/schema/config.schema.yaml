@@ -6786,33 +6786,6 @@ $defs:
           since: 13.0.0
           reason: >-
             When `true`, draws message references such as 1 and 1.2 beside the arrows.
-      coreCompatibility:
-        description: >-
-          Render documented Mermaid-only syntax using ZenUML Core's interpretation.
-          This affects the SVG layout and preserves Mermaid's parser and source ranges.
-        type: boolean
-        default: true
-        x-mermaid:
-          status: honoured
-          since: 13.0.0
-          reason: >-
-            A quoted ref tail and a late alias render as separate calls. A bare constructor
-            with a leading emoji shortcode renders as a self call. This option also recovers
-            simple numeric indexing in call arguments and treats a leading assignment type
-            as a participant. Set this to false to draw these forms with the Mermaid-specific layout.
-      hostIcons:
-        description: >-
-          Allow a registered `zenuml` host icon pack to supply artwork for reserved
-          ZenUML participant symbols.
-        type: boolean
-        default: false
-        x-mermaid:
-          status: honoured
-          since: 13.0.0
-          reason: >-
-            A supported host glyph takes precedence over the built-in SVG artwork for EC2,
-            Lambda, VPC, RDS and Azure Functions. The built-in icons can render with this
-            option off. Reserved symbols without either kind of artwork keep an empty slot.
       markdownAlwaysOn:
         $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
         x-mermaid:

@@ -7,7 +7,5 @@ export const zenumlConfigDefaults: ZenUMLDiagramConfig = {
   "useMaxWidth": true,
   "mirrorActors": false,
   "actorMargin": 20,
-  "showSequenceNumbers": true,
-  "coreCompatibility": true,
-  "hostIcons": false
+  "showSequenceNumbers": true
 };

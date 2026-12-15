@@ -747,7 +747,7 @@ export abstract class MessageRows {
       implicitReturn: true,
       returnOrdinal: stmt.statements.length + 1,
     };
-    const returnType = this.ctx.config.zenuml?.coreCompatibility ? stmt.assigneeType : undefined;
+    const returnType = stmt.assigneeType;
     const direction = fromX > toX ? 1 : -1;
     const labelX = (fromX + toX) / 2 + direction * 3.5;
     const width = (text: string): number => coreTextWidth(text, this.fonts.main, this.ctx, 'svg');
@@ -771,8 +771,7 @@ export abstract class MessageRows {
   }
 
   private placeSync(stmt: ZenumlSyncMessage): void {
-    const showAssignment =
-      !this.m.cells && this.ctx.config.zenuml?.coreCompatibility && stmt.assignee;
+    const showAssignment = !this.m.cells && stmt.assignee;
     const msg = this.emitMessage({
       kind: 'sync',
       ...(showAssignment

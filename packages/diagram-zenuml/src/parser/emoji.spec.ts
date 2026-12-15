@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { pxProfile } from '@mermaid-js/core/layout';
+import { cellMeasurer } from '@mermaid-js/core/ascii';
+import { cellProfile, pxProfile } from '@mermaid-js/core/layout';
 import { tableMeasurer, type MeasuredLabel } from '@mermaid-js/core/text';
 import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { layoutZenuml } from '../layout/index.ts';
@@ -16,13 +17,13 @@ const theme = createTheme(await loadTheme('default'), { diagram: zenuml.theme })
 const text = (box: MeasuredLabel | undefined) =>
   (box?.lines ?? []).map((line) => line.map((run) => run.text).join('')).join('\n');
 
-function laidOut(body: string) {
+function laidOut(body: string, units = pxProfile) {
   const source = body.startsWith('---') ? body : `zenuml\n${body}`;
   return layoutZenuml(parseZenuml(source).model, {
-    config: { ...zenuml.configDefaults },
-    measurer: tableMeasurer,
+    config: { zenuml: zenuml.configDefaults },
+    measurer: units.id === 'cell' ? cellMeasurer : tableMeasurer,
     theme,
-    units: pxProfile,
+    units,
     warn: () => undefined,
   });
 }
@@ -90,13 +91,33 @@ describe('emoji', () => {
   });
 
   it('keeps a creation target shortcode on the assigned lifeline', () => {
-    const layout = laidOut('@Starter U\nA.run() {\n  worker = new [rocket] Worker()\n}');
+    const source = '@Starter U\nA.run() {\n  worker = new [rocket] Worker()\n}';
+    const layout = laidOut(source, cellProfile());
+    const { model } = parse(source);
+    expect(model.participants.find((p) => p.id === 'worker:Worker')).toMatchObject({
+      emoji: 'rocket',
+      label: 'worker:Worker',
+    });
+    expect(model.statements[0]).toMatchObject({
+      statements: [{ kind: 'create', to: 'worker:Worker' }],
+    });
+    expect(laidOut(source).messages[1]).toMatchObject({
+      from: 'A',
+      to: 'A',
+      kind: 'sync',
+      label: '[rocket] Worker()',
+    });
     expect(layout.participants.map((p) => [p.id, p.emoji, text(p.labelBox)])).toEqual([
       ['U', undefined, 'U'],
       ['A', undefined, 'A'],
-      ['worker:Worker', '🚀', 'worker:Worker'],
+      ['worker:Worker', undefined, '🚀 worker:Worker'],
     ]);
     expect(layout.messages.find((m) => m.kind === 'create')).toMatchObject({
+      to: 'worker:Worker',
+      label: 'new Worker()',
+    });
+    const ordinary = laidOut('@Starter U\nA.run() {\n  worker = new Worker()\n}');
+    expect(ordinary.messages.find((m) => m.kind === 'create')).toMatchObject({
       to: 'worker:Worker',
       label: '«create»',
     });

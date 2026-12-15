@@ -26,8 +26,8 @@ import type { ZenumlLayout } from './types.ts';
  * For each case the fixture records whether Core accepted the source without errors.
  */
 
-/** The sole drawing difference: Core creates a phantom lifeline for a typed assignment. */
-const KNOWN = 'zenuml-parity/cases/20-chained-and-args';
+/** The native AST omits the leading type that Core draws as a participant. */
+const TYPED_ASSIGNMENT = 'zenuml-parity/cases/20-chained-and-args';
 
 function normaliseEvent(event: string): string {
   // Both sides draw known `[name]` shortcodes as emoji; compare what is drawn.
@@ -62,7 +62,7 @@ function events(layout: ZenumlLayout): string[] {
 }
 
 const theme = createTheme(await loadTheme('default'), { diagram: zenuml.theme });
-const config = { ...zenuml.configDefaults };
+const config = { zenuml: zenuml.configDefaults };
 
 function drawn(source: string) {
   const parsed = parseZenuml(source);
@@ -87,7 +87,7 @@ describe('zenuml parity with @zenuml/core 4.17.0', () => {
   it('has the curated cases, each with a unique id', () => {
     expect(cases.length).toBeGreaterThanOrEqual(60);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
-    expect(cases.map((c) => c.id)).toContain(KNOWN);
+    expect(cases.map((c) => c.id)).toContain(TYPED_ASSIGNMENT);
   });
 
   it.each(cases)('$id', ({ id, source, core }) => {
@@ -96,11 +96,10 @@ describe('zenuml parity with @zenuml/core 4.17.0', () => {
     expect(got.violations).toEqual([]);
     expect(got.groups).toEqual(core.groups);
     expect(got.events).toEqual(core.events.map(normaliseEvent));
-    if (id === KNOWN) {
+    if (id === TYPED_ASSIGNMENT) {
       expect(core.participants).toEqual(['ReturnType', 'A', 'B']);
-      expect(got.participants).toEqual(['A', 'B']);
-    } else {
-      expect(got.participants).toEqual(core.participants);
+      expect(parseZenuml(source).model.participants.map((p) => p.id)).toEqual(['A', 'B']);
     }
+    expect(got.participants).toEqual(core.participants);
   });
 });
