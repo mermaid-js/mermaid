@@ -189,6 +189,28 @@ interface Resolved {
   readonly contrast?: ContrastPlan;
 }
 
+/** v12's khroma rounds through HSL before a subsequent RGB operation (D258). */
+function rgbChannels(a: Resolved): Rgba | undefined {
+  return a.hsl && a.rgba ? khromaRgb(a.rgba) : a.rgba;
+}
+
+/** Apply one colour operation while keeping the source's author and CSS dependencies. */
+function derived(source: Resolved, css: string, rgba: Rgba | undefined, hsl?: Hsl): Resolved {
+  return {
+    css,
+    lit: rgba ? formatColor(rgba) : source.lit,
+    rgba,
+    hsl,
+    authored: source.authored,
+    deps: source.deps,
+  };
+}
+
+/** Freeze a derived colour to its literal value, discarding CSS dependencies and contrast plans. */
+function asLiteral(value: Resolved): Resolved {
+  return { ...value, css: value.lit, deps: [], contrast: undefined };
+}
+
 function authoredBy(a: Resolved, b: Resolved): Resolved['authored'] {
   return typeof b.authored === 'string' ? b.authored : a.authored || b.authored;
 }
@@ -307,13 +329,13 @@ class Resolver {
     // Only theme specs write palette rules, so no author input can make a cycle here.
     if (this.slots.has(key)) return this.slots.get(key);
     const user = this.palettes.slots.get(key) ?? this.palettes.user[p]?.[i];
-    const entry =
-      user === undefined
-        ? (this.palettes.spec[p]?.[i] ?? (p === 'seriesColorArray' ? BASE_SERIES[i] : undefined))
-        : undefined;
     let r: Resolved | undefined;
-    if (user !== undefined) r = this.authorLiteral('', user);
-    else if (entry !== undefined) r = this.evaluate(rule(entry));
+    if (user !== undefined) r = this.literal('', user, true);
+    else {
+      const entry =
+        this.palettes.spec[p]?.[i] ?? (p === 'seriesColorArray' ? BASE_SERIES[i] : undefined);
+      if (entry !== undefined) r = this.evaluate(rule(entry));
+    }
     this.slots.set(key, r);
     return r;
   }
@@ -388,28 +410,24 @@ class Resolver {
     return { css: fallback, lit: fallback, rgba: undefined, deps: [] };
   }
 
-  private literal(name: string, text: string): Resolved {
+  private literal(name: string, text: string, authored = false): Resolved {
     const kind = this.defs[name]?.kind ?? 'color';
-    if (kind === 'padding') {
-      const m = RE_PADDING.exec(text);
-      if (m) {
-        const lit = `${num(Number(m[1] ?? 1))}*padding`;
-        return { css: lit, lit, rgba: undefined, deps: [] };
-      }
+    const padding = kind === 'padding' && RE_PADDING.exec(text);
+    let lit = text;
+    let css = text;
+    if (padding) {
+      lit = css = `${num(Number(padding[1] ?? 1))}*padding`;
+    } else if (kind === 'length' || kind === 'padding') {
+      lit = num(Number(RE_SIZE.exec(text)?.[1] ?? 0));
+      css = lit + 'px';
     }
-    if (kind === 'length' || kind === 'padding') {
-      const n = Number(RE_SIZE.exec(text)?.[1] ?? 0);
-      return { css: num(n) + 'px', lit: num(n), rgba: undefined, deps: [] };
-    }
-    if (kind !== 'color') return { css: text, lit: text, rgba: undefined, deps: [] };
-    return { css: text, lit: text, rgba: parseColor(text), deps: [] };
-  }
-
-  private authorLiteral(name: string, value: string): Resolved {
-    const r = this.literal(name, value);
+    const rgba = kind === 'color' ? parseColor(text) : undefined;
     return {
-      ...r,
-      authored: !r.rgba && (this.defs[name]?.kind ?? 'color') === 'color' ? value : true,
+      css,
+      lit,
+      rgba,
+      authored: authored && (kind === 'color' && !rgba ? text : true),
+      deps: [],
     };
   }
 
@@ -422,7 +440,7 @@ class Resolver {
     }
     const user = this.overrides.get(name);
     if (user !== undefined) {
-      const r = this.authorLiteral(name, user);
+      const r = this.literal(name, user, true);
       // A colour JS cannot compute (oklch, var()) keeps the theme's value for derivation.
       if (r.rgba !== undefined || this.defs[name]?.kind !== 'color') return r;
       return { ...r, rgba: this.fromSpec(name)?.rgba };
@@ -447,10 +465,8 @@ class Resolver {
     const r = this.slot(p, i);
     // A series entry reads as the theme wrote it, so its CSS follows the base colours as the
     // rule it replaces did (D332).
-    if (r && p === 'seriesColorArray') return r;
-    // Any other palette entry is a literal colour, so a rule over one is too (D258).
-    const lit = r?.lit ?? 'currentColor';
-    return { css: lit, lit, rgba: r?.rgba, hsl: r?.hsl, authored: r?.authored, deps: [] };
+    if (!r) return this.literal('', 'currentColor');
+    return p === 'seriesColorArray' ? r : asLiteral(r);
   }
 
   private evaluate(e: Expr): Resolved {
@@ -503,8 +519,7 @@ class Resolver {
         if (e.fn !== 'literal') return this.call(e as Call);
         // The computed colour, written as a literal (D332): a hue turn stays byte-identical
         // to the value a theme pinned.
-        const a = this.evaluate(x);
-        return { css: a.lit, lit: a.lit, rgba: a.rgba, hsl: a.hsl, authored: a.authored, deps: [] };
+        return asLiteral(this.evaluate(x));
       }
     }
   }
@@ -539,13 +554,7 @@ class Resolver {
         const a = this.evaluate(x);
         const p = pct(y);
         const rgba = a.rgba && mixColors(a.rgba, [0, 0, 0, 0], p / 100);
-        return {
-          css: `color-mix(in srgb,${a.css} ${num(p)}%,transparent)`,
-          lit: rgba ? formatColor(rgba) : a.lit,
-          rgba,
-          authored: a.authored,
-          deps: a.deps,
-        };
+        return derived(a, `color-mix(in srgb,${a.css} ${num(p)}%,transparent)`, rgba);
       }
       case 'invert':
         return this.invert(this.evaluate(x));
@@ -558,19 +567,13 @@ class Resolver {
           return arg.value;
         }) as [number, number, number];
         // After an HSL step, khroma's own conversion, as for invert (D258).
-        const from = a.hsl && a.rgba ? khromaRgb(a.rgba) : a.rgba;
+        const from = rgbChannels(a);
         const rgba = from && adjustChannels(from, r, g, b);
         // Clamped as khroma does: relative colour syntax keeps an out-of-range channel.
         const ch = (c: string, d: number) =>
           `clamp(0, ${c} ${d < 0 ? '-' : '+'} ${num(Math.abs(d))}, 255)`;
         const css = `rgb(from ${a.css} ${ch('r', r)} ${ch('g', g)} ${ch('b', b)} / alpha)`;
-        return {
-          css,
-          lit: rgba ? formatColor(rgba) : a.lit,
-          rgba,
-          authored: a.authored,
-          deps: a.deps,
-        };
+        return derived(a, css, rgba);
       }
       case 'contrast': {
         const on = this.evaluate(x);
@@ -607,10 +610,10 @@ class Resolver {
    * channels of an earlier HSL step, as khroma reads v12's hsl() strings.
    */
   private hslStep(a: Resolved, dh: number, dl: number, css: string): Resolved {
-    if (!a.rgba) return { css, lit: a.lit, rgba: undefined, authored: a.authored, deps: a.deps };
+    if (!a.rgba) return derived(a, css, undefined);
     const hsl = shiftHsl(a.hsl ?? rgbToHsl(a.rgba), dh, dl);
     const rgba = hslToRgb(hsl, a.rgba[3]);
-    return { css, lit: formatColor(rgba), rgba, hsl, authored: a.authored, deps: a.deps };
+    return derived(a, css, rgba, hsl);
   }
 
   /** khroma's `adjust(c, { h })`, v12's cScale hue steps (D258). */
@@ -638,23 +641,17 @@ class Resolver {
 
   private invert(a: Resolved): Resolved {
     // After an HSL step, khroma's own conversion, as v12's invert of an hsl() string (D258).
-    const from = a.hsl && a.rgba ? khromaRgb(a.rgba) : a.rgba;
+    const from = rgbChannels(a);
     const rgba = from && invertColor(from);
-    const lit = rgba ? formatColor(rgba) : a.lit;
     // Relative colour syntax, so the inverse follows a host override of `a` (R-THEME-4).
     const css = `color(from ${a.css} srgb calc(1 - r) calc(1 - g) calc(1 - b) / alpha)`;
-    return { css, lit, rgba, authored: a.authored, deps: a.deps };
+    return derived(a, css, rgba);
   }
 
   private mix(a: Resolved, b: Resolved, p: number): Resolved {
     const rgba = a.rgba && b.rgba && mixColors(a.rgba, b.rgba, 1 - p / 100);
-    return {
-      css: `color-mix(in srgb,${a.css} ${num(100 - p)}%,${b.css})`,
-      lit: rgba ? formatColor(rgba) : a.lit,
-      rgba,
-      authored: authoredBy(a, b),
-      deps: [...a.deps, ...b.deps],
-    };
+    const css = `color-mix(in srgb,${a.css} ${num(100 - p)}%,${b.css})`;
+    return { ...derived(a, css, rgba), authored: authoredBy(a, b), deps: [...a.deps, ...b.deps] };
   }
 
   /** A colour composited over `under` (default: the background), so contrast is honest. */
