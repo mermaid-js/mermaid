@@ -1,0 +1,15 @@
+%% mermaid-js/mermaid#9277: a subgraph nested in a lane, below a node of that lane. Its title
+%% has room of its own above Check, and the edge from Quote stops at the title instead of
+%% crossing the words.
+swimlane-beta TB
+  subgraph Sales
+    a[Quote]
+    subgraph Review
+      b[Check]
+      c[Approve]
+    end
+  end
+  subgraph Ops
+    d[Ship]
+  end
+  a --> b --> c --> d

@@ -258,18 +258,36 @@ interface Bounds {
   maxY: number;
 }
 
+/** The space between a nested group's title and its members. */
+const NESTED_TITLE_GAP = 8;
+
+/** The room a nested group keeps beside its members for its title, gap included. */
+export function nestedTitleRoom(group: Node): number {
+  return group.titleSize ? group.titleSize.height + NESTED_TITLE_GAP : 0;
+}
+
+/** The height of a nested group's title band: its top padding and its title room. */
+export function nestedTitleBand(group: Node): number {
+  return (group.paddingBox?.top ?? 0) + nestedTitleRoom(group);
+}
+
 /**
  * Sizes a nested group around its children's bounds. With a `paddingBox` (from `LayoutGroup`)
  * each side grows by its own padding, so the title fits in the top; without one, v12's single
  * `padding` is split between the sides.
  */
-export function applyNestedGroupBounds(group: Node, b: Bounds): void {
+export function applyNestedGroupBounds(
+  group: Node,
+  b: Bounds,
+  titleSide: 'top' | 'bottom' = 'top'
+): void {
   const box = group.paddingBox;
   const pad = group.padding ?? 20;
+  const room = nestedTitleRoom(group);
   const left = b.minX - (box ? box.left : pad / 2);
   const right = b.maxX + (box ? box.right : pad / 2);
-  const top = b.minY - (box ? box.top : pad / 2);
-  const bottom = b.maxY + (box ? box.bottom : pad / 2);
+  const top = b.minY - (box ? box.top : pad / 2) - (titleSide === 'top' ? room : 0);
+  const bottom = b.maxY + (box ? box.bottom : pad / 2) + (titleSide === 'bottom' ? room : 0);
   group.x = (left + right) / 2;
   group.y = (top + bottom) / 2;
   group.width = Math.max(0, right - left);
@@ -469,7 +487,8 @@ export function writeBackToLayoutData(
       group.width = group.width ?? 0;
       group.height = group.height ?? 0;
     } else if (group.parentId) {
-      applyNestedGroupBounds(group, bounds);
+      // BT is mirrored later, so the title room goes below the members until then.
+      applyNestedGroupBounds(group, bounds, layout.direction === 'BT' ? 'bottom' : 'top');
       groupBounds.set(group.id, bounds);
     } else {
       const pad = group.padding ?? 20;

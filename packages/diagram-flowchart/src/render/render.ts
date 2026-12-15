@@ -384,6 +384,7 @@ export function renderFlowchart(
   });
   for (const e of flow.edges) drawEdge(scene, e);
   w.close();
+  if (scene.paint.cluster) drawNestedTitles(scene);
   w.open('g', { class: 'edgeLabels' });
   if (scene.paint.edgeLabel) for (const e of flow.edges) drawEdgeLabel(scene, e);
   w.close();
@@ -421,11 +422,10 @@ function openRoot(
 }
 
 function drawClusters(scene: Scene): void {
-  const { w, layout, flow, ctx, paint } = scene;
+  const { w, layout, flow, paint } = scene;
   const cluster = paint.cluster!;
   w.open('g', { class: 'clusters' });
   const plain: PlainCluster = (g, box) => {
-    const fill = g.style.shape.fill;
     const slot = paint.slotOf(g);
     w.open('g', {
       class: 'cluster' + cls(g.classes),
@@ -445,13 +445,7 @@ function drawClusters(scene: Scene): void {
       filter: paint.node.shadow,
       ...g.style.shape,
     });
-    // `subGraphTitleMargin.top` (D936): a title at the top goes to the foot of its taller box.
-    const below = box.title.y < box.y ? flow.titleTop : 0;
-    w.label(g.label, box.title.x, box.title.y + below, {
-      class: 'cluster-label',
-      fill: (fill && ctx.theme.ink(fill)) || cluster.text,
-      ...g.style.text,
-    });
+    drawClusterLabel(scene, g, box);
     w.close();
   };
   if (scene.lanes) scene.lanes(scene, plain);
@@ -460,6 +454,45 @@ function drawClusters(scene: Scene): void {
       const box = layout.groups.get(g.id);
       if (box) plain(g, box);
     }
+  w.close();
+}
+
+/** Draws a subgraph's title, in the subgraph's own text colour. */
+function drawClusterLabel(scene: Scene, g: NodeView, box: LayoutModelGroup): void {
+  const fill = g.style.shape.fill;
+  // `subGraphTitleMargin.top` (D936): a title at the top goes to the foot of its taller box.
+  const below = box.title.y < box.y ? scene.flow.titleTop : 0;
+  scene.w.label(g.label, box.title.x, box.title.y + below, {
+    class: 'cluster-label',
+    fill: (fill && scene.ctx.theme.ink(fill)) || scene.paint.cluster!.text,
+    ...g.style.text,
+  });
+}
+
+/**
+ * Draws nested swimlane titles again above the edges, on a backing, so a line stops at the
+ * words. The cluster keeps its own title (v12's structure), so this copy is hidden from
+ * assistive technology.
+ */
+function drawNestedTitles(scene: Scene): void {
+  const { w, layout, flow, paint } = scene;
+  if (!scene.lanes) return; // swimlanes only
+  const nested = flow.groups.filter((g) => g.parent !== undefined && layout.groups.has(g.id));
+  if (nested.length === 0) return;
+  w.open('g', { class: 'cluster-titles', 'aria-hidden': 'true' });
+  for (const g of nested) {
+    const box = layout.groups.get(g.id)!;
+    const { width, height } = g.label;
+    w.outline('group', 'rect', {
+      x: box.title.x - width / 2 - 4,
+      y: box.title.y - height / 2,
+      width: width + 8,
+      height,
+      fill: g.style.shape.fill ?? paint.slotOf(g)?.fill ?? paint.cluster!.fill,
+      stroke: 'none',
+    });
+    drawClusterLabel(scene, g, box);
+  }
   w.close();
 }
 

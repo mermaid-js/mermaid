@@ -1,6 +1,7 @@
 // Ported from v12 `swimlanes/phase4.coordinates.ts` at upstream `c9b12739f` (D532).
 import type { Graph, OrderedLayers, Coordinates, NodeId, EdgeRef, Node } from './helpers.ts';
 import { COORDINATES } from './config.ts';
+import { nestedTitleRoom } from './helpers.ts';
 import { flowAxisStretch } from './direction/lrTransform.ts';
 import { createTopLaneResolver, resolveTopLaneOrder } from './phase2.options.ts';
 import { selfLoopRoomAcross } from './selfLoops.ts';
@@ -14,6 +15,42 @@ export interface CoordOptions {
   laneGap?: number; // horizontal gap between lanes (clusters)
   direction?: 'TB' | 'LR' | 'BT' | 'RL'; // layout direction for proper spacing
   laneOrder?: string[];
+}
+
+/**
+ * The room each rank gap needs for nested group titles, keyed by the gap after rank `i`. A
+ * title sits before its group's first rank, or past its last in BT, which is mirrored later.
+ * Groups nested in one another that open at the same gap stack their titles there.
+ */
+function nestedTitleGaps(
+  nodes: readonly Node[],
+  rankOf: ReadonlyMap<NodeId, number>,
+  bt: boolean
+): Map<number, number> {
+  const kids = new Map<NodeId, Node[]>();
+  for (const n of nodes) if (n.parentId) kids.set(n.parentId, [...(kids.get(n.parentId) ?? []), n]);
+  const ranksIn = (id: NodeId): number[] =>
+    (kids.get(id) ?? []).flatMap((n) => (n.isGroup ? ranksIn(n.id) : (rankOf.get(n.id) ?? [])));
+  const gapOf = (group: Node): number | undefined => {
+    const ranks = ranksIn(group.id);
+    if (ranks.length === 0) return undefined;
+    return bt ? Math.max(...ranks) : Math.min(...ranks) - 1;
+  };
+  const roomAt = (group: Node, gap: number): number =>
+    nestedTitleRoom(group) +
+    Math.max(
+      0,
+      ...(kids.get(group.id) ?? [])
+        .filter((c) => c.isGroup && gapOf(c) === gap)
+        .map((c) => roomAt(c, gap))
+    );
+  const gaps = new Map<number, number>();
+  for (const group of nodes) {
+    if (!group.isGroup || !group.parentId) continue;
+    const gap = gapOf(group);
+    if (gap !== undefined) gaps.set(gap, Math.max(gaps.get(gap) ?? 0, roomAt(group, gap)));
+  }
+  return gaps;
 }
 
 /** A labelled edge within one rank: its label sits in the target's row. */
@@ -320,6 +357,15 @@ export function assignCoordinates(
   }
 
   const gapCenterY: number[] = [];
+  // A nested group's title sits above its members: open the rank gap on that side for it.
+  if (!isHorizontal) {
+    const titleGaps = nestedTitleGaps(gWithDummies.layout.nodes, rankOf, direction === 'BT');
+    for (const [gap, room] of titleGaps) {
+      if (gap >= 0 && gap + 1 < layers.length) {
+        extraLayerGaps[gap] = Math.max(extraLayerGaps[gap]!, room);
+      }
+    }
+  }
   let yOffset = 0;
   for (const [li, layer] of layers.entries()) {
     const layerH = layerHeights[li] ?? 0;
