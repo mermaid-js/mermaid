@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { checkColor, streamWriter, type LabelBox, type OutlineRole } from '@mermaid-js/core/svg';
-import { DEFAULT_FONT_FAMILY, tableMeasurer } from '@mermaid-js/core/text';
-import { edgeLabel } from './graph.ts';
+import {
+  checkColor,
+  checkStyle,
+  streamWriter,
+  type LabelBox,
+  type OutlineRole,
+} from '@mermaid-js/core/svg';
+import {
+  DEFAULT_FONT_FAMILY,
+  layoutLabel,
+  Style,
+  tableMeasurer,
+  type FontKey,
+} from '@mermaid-js/core/text';
+import { addsEmphasis, edgeLabel, emphasisBits, textStyle } from './graph.ts';
 
 // A one-line label 40 px wide and 18 px high, and the px profile's room around it (D629).
 const ONE: LabelBox & { width: number } = {
@@ -137,5 +149,39 @@ describe('edgeLabel centres the label line box in the tag (D943)', () => {
       lines: [[box as LabelBox['lines'][number][number], { text: 'icon' }]],
     };
     expect(ys(draw(icon))[0]).toBeCloseTo(firstBaseline(1), 1);
+  });
+});
+
+describe('emphasisBits, addsEmphasis and textStyle', () => {
+  const font: FontKey = { family: DEFAULT_FONT_FAMILY, size: 14, weight: 400 };
+  const styleOf = (...decls: string[]) => checkStyle(decls);
+
+  it('maps bold weights and italic font-style to Style bits', () => {
+    expect(emphasisBits(styleOf())).toBe(0);
+    expect(emphasisBits(styleOf('font-weight:bold'))).toBe(Style.Bold);
+    expect(emphasisBits(styleOf('font-weight:bolder'))).toBe(Style.Bold);
+    expect(emphasisBits(styleOf('font-weight:600'))).toBe(Style.Bold);
+    expect(emphasisBits(styleOf('font-weight:500'))).toBe(0);
+    expect(emphasisBits(styleOf('font-style:italic'))).toBe(Style.Italic);
+    expect(emphasisBits(styleOf('font-weight:700', 'font-style:italic'))).toBe(
+      Style.Bold | Style.Italic
+    );
+  });
+
+  it('reports when a measured label adds bold or italic beyond the style', () => {
+    const plain = layoutLabel('hi', font, Infinity, tableMeasurer);
+    const bold = layoutLabel('<b>hi</b>', font, Infinity, tableMeasurer);
+    expect(addsEmphasis(plain, styleOf())).toBe(false);
+    expect(addsEmphasis(bold, styleOf())).toBe(true);
+    expect(addsEmphasis(bold, styleOf('font-weight:bold'))).toBe(false);
+  });
+
+  it('overrides font size when in range and keeps the base font otherwise', () => {
+    expect(textStyle(styleOf('font-size:20px', 'font-style:italic'), font)).toEqual([
+      { ...font, size: 20 },
+      Style.Italic,
+    ]);
+    expect(textStyle(styleOf('font-size:0px'), font)).toEqual([font, 0]);
+    expect(textStyle(styleOf('font-size:1000px'), font)).toEqual([font, 0]);
   });
 });
