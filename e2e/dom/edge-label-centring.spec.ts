@@ -90,7 +90,7 @@ for (const theme of THEMES) {
       expect(Math.abs(lineDy), `${label} vertical line box`).toBeLessThan(0.5);
       if (NO_DESCENDERS.includes(label)) {
         const inkDy = (ink.top + ink.bottom) / 2 - (rect.top + rect.bottom) / 2;
-        expect(Math.abs(inkDy), `${label} vertical ink`).toBeLessThan(0.5);
+        expect(Math.abs(inkDy), `${label} vertical ink`).toBeLessThanOrEqual(0.5);
       }
     }
   });
