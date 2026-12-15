@@ -195,6 +195,19 @@ function measuredBox(
   return res;
 }
 
+/** Wrap one preformatted line without reading markup or collapsing interior spaces. */
+export function layoutLiteralLine(
+  text: string,
+  font: FontKey,
+  maxWidth: number,
+  measurer: Measurer,
+  style: StyleBits
+): MeasuredLabel {
+  const wrapped = wrap([mkPiece(text, style)], font, measurer, maxWidth);
+  const runs = wrapped.map((line, i) => finish(line, i < wrapped.length - 1, font, measurer));
+  return measuredBox([runs, runs.map(() => 0), runs.map(lineWidth)], measurer.metrics(font));
+}
+
 /**
  * Lays out a label: splits it into lines, applies the markdown and HTML subsets, and wraps
  * greedily at `maxWidth` (pass `Infinity` to wrap only at explicit breaks).

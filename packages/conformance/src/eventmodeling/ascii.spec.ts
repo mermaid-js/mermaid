@@ -104,3 +104,30 @@ it('applies derived frame colours to the names of the matching UI, command and e
     ).toContain(name);
   }
 });
+
+it.each([
+  ['eventmodeling/pr-check/with-data-block-reference', 'productId: 7'],
+  ['flowchart/baseline/embedded/eventmodeling-data-indented', 'a: 1'],
+])('uses ASCII spacing for literal data in %s', async (path, field) => {
+  const src = readFileSync(
+    new URL('../../../../e2e/diagrams/' + path + '.mmd', import.meta.url),
+    'utf8'
+  );
+  const m = createMermaid();
+  const options = { format: 'ascii', ascii: { charset: 'ascii' } } as const;
+  const plain = await m.render('data', src, options);
+  expect(plain.text).toContain(field);
+  expect(plain.text).toMatch(/^[\n\x20-\x7e]*$/u);
+  const rich = m.renderSync(src, { ...options, styled: true });
+  expect(rich.styledRows.map((row) => row.map((run) => run.text).join('')).join('\n')).toBe(
+    plain.text
+  );
+});
+
+it('keeps author-written spaces, nonbreaking spaces and markup in literal data', async () => {
+  const src = readFileSync(new URL('./fixtures/literal-spacing.mmd', import.meta.url), 'utf8');
+  const m = createMermaid();
+  const result = await m.render('literal', src, { format: 'ascii', ascii: { charset: 'ascii' } });
+  expect(result.text).toContain('amount:   50\u00a0EUR,');
+  expect(result.text).toContain('text: "<br>&amp;"');
+});
