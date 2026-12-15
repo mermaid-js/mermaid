@@ -9,7 +9,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { corpus, extra, katex } from '../scripts/corpus.ts';
 import type { InlineBox, SvgFragment } from '@mermaid-js/core/text';
-import { BLOCKED_MATHTOOLS } from './macros.ts';
+import { BLOCKED_STATEFUL_COMMANDS } from './macros.ts';
 import { MathError, typeset } from './engine.ts';
 import { apply, parseTransform } from './transform.ts';
 
@@ -166,13 +166,28 @@ describe('typeset', () => {
     expect(() => typeset(tex, { ex: EX })).toThrow(message);
   });
 
-  it('refuses stateful mathtools commands so formulas never leak state (R-ARCH-6)', () => {
-    for (const name of BLOCKED_MATHTOOLS) {
+  it('refuses stateful TeX commands so formulas never leak state (#9094, #9233, R-ARCH-6)', () => {
+    const beforeSin = glyphs('\\sin x + {\\color{red}y}');
+    const beforeArray = glyphs('\\begin{array}{c} a \\\\ bbb \\end{array}');
+
+    for (const name of BLOCKED_STATEFUL_COMMANDS) {
       expect(() => typeset(`\\${name}{\\x}`, { ex: EX }), name).toThrow(MathError);
       expect(() => typeset(`\\${name}{\\x}`, { ex: EX }), name).toThrow(
         `Undefined control sequence \\${name}`
       );
     }
+    expect(() => typeset('\\DeclareMathOperator*{\\sin}{HACKED} x', { ex: EX })).toThrow(
+      'Undefined control sequence \\DeclareMathOperator'
+    );
+    expect(() => typeset('\\definecolor{red}{rgb}{0,0,1} x', { ex: EX })).toThrow(
+      'Undefined control sequence \\definecolor'
+    );
+    expect(() => typeset('\\newcolumntype{c}{r} x', { ex: EX })).toThrow(
+      'Undefined control sequence \\newcolumntype'
+    );
+
+    expect(glyphs('\\sin x + {\\color{red}y}')).toBe(beforeSin);
+    expect(glyphs('\\begin{array}{c} a \\\\ bbb \\end{array}')).toBe(beforeArray);
     expect(typeset('x + y', { ex: EX }).width).toBeGreaterThan(0);
   });
 
