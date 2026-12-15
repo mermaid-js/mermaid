@@ -45,6 +45,7 @@ e2e/diagrams/treemap/nightly-check/parser-model.mmd 1 171b5d32433f0ce1
 e2e/diagrams/treemap/nightly-check/parser-nesting.mmd 1 9dddce048d1b7dd1
 e2e/diagrams/treemap/nightly-check/parser-source-ranges.mmd 1 78523bdca317e766
 e2e/diagrams/treemap/nightly-check/parser-warnings.mmd 1 a641d27663653971
+e2e/diagrams/treemap/nightly-check/short-cscale.mmd 1 7d1d3de406c7f835
 e2e/diagrams/treemap/pr-check/1-should-render-a-basic-treemap.mmd 1 e5ee1221340397e2
 e2e/diagrams/treemap/pr-check/10-should-render-the-example-from-documentation.mmd 1 a4b37ad293c51fdb
 e2e/diagrams/treemap/pr-check/11-should-handle-comments.mmd 1 acfe468fa62251c1

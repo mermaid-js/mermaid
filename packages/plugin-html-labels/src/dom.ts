@@ -14,6 +14,8 @@ const IMAGE_ONLY_EM_WIDTH = 5;
 
 /** The class of a label's placeholder `<g>` in the svg, and of its HTML wrapper once mounted. */
 export const PLACEHOLDER_CLASS = 'mermaid-html-label';
+/** Added by a layout that clamped a placeholder's width so mount clips with a single-line ellipsis. */
+export const CLIP_CLASS = 'mermaid-html-label-clip';
 export const LABEL_CLASS = 'html-label';
 /** A label to measure: its HTML and how it is set. */
 export interface LabelSource {
@@ -36,6 +38,8 @@ export interface Measured {
    * like an allowed tag, such as `<table data>`, is read as that element and its words are lost.
    */
   readonly emptied?: readonly string[];
+  /** True when the sanitized label holds an author-supplied inline `style` attribute. */
+  readonly hasStyle?: boolean;
 }
 
 // Elements that draw without text, and table parts, whose empty cells are normal.
@@ -218,16 +222,27 @@ export function applyCachedIntrinsicSize(
   for (const img of images) applyImageFromCache(img, loadedImages);
 }
 
+/** Creates an out-of-flow, invisible measurement host attached to `document.body`. */
+export function createMeasureHost(document: Document): HTMLElement {
+  // Out of flow and unseen, but laid out: `display: none` would measure nothing.
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:max-content';
+  document.body.append(host);
+  return host;
+}
+
 /**
  * Lays `label` out in `document` as the mounted label will be: in a wrapper with the label's
  * font, centred, wrapped at its `maxWidth`, with a word wider than that kept whole as v12's HTML
- * labels kept it (#649). The wrapper's own HTML is what is mounted.
+ * labels kept it (#649). The wrapper's own HTML is what is mounted. When `sharedHost` is given,
+ * it is reused across calls instead of appending and removing a fresh host on `document.body`.
  */
 export function measure(
   document: Document,
   sanitize: Sanitize,
   label: LabelSource,
-  loadedImages?: ReadonlyMap<string, LoadedImage>
+  loadedImages?: ReadonlyMap<string, LoadedImage>,
+  sharedHost?: HTMLElement
 ): Measured {
   const { font, maxWidth } = label;
   const wrapper = document.createElement('div');
@@ -243,14 +258,13 @@ export function measure(
   style.fontWeight = String(font.weight);
   if (Number.isFinite(maxWidth)) style.maxWidth = `${maxWidth}px`;
   wrapper.append(sanitize(label.html));
+  // Check before `styleLabelImages`, which writes inline styles onto `<img>` elements.
+  const hasStyle = wrapper.querySelectorAll('[style]').length > 0;
   const images = styleLabelImages(wrapper, font.size);
   const emptied = emptiedElements(wrapper);
   const html = wrapper.outerHTML;
-  // Out of flow and unseen, but laid out: `display: none` would measure nothing.
-  const host = document.createElement('div');
-  host.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:max-content';
+  const host = sharedHost ?? createMeasureHost(document);
   host.append(wrapper);
-  document.body.append(host);
   try {
     applyCachedIntrinsicSize(images, loadedImages);
     const box = wrapper.getBoundingClientRect();
@@ -260,9 +274,11 @@ export function measure(
       height: Math.ceil(box.height),
       html,
       ...(emptied.length > 0 && { emptied }),
+      ...(hasStyle && { hasStyle: true }),
     };
   } finally {
-    host.remove();
+    if (sharedHost) wrapper.remove();
+    else host.remove();
   }
 }
 
@@ -270,6 +286,25 @@ export function measure(
 function textColor(view: Window, g: Element): string | undefined {
   const fill = view.getComputedStyle(g).fill;
   return fill && fill !== 'none' && !fill.startsWith('url(') ? fill : undefined;
+}
+
+/** Allowed block-level text containers that need ellipsis styles alongside the wrapper when clipped. */
+const CLIP_BLOCKS =
+  'blockquote, caption, center, dd, div, dt, figcaption, figure, h1, h2, h3, h4, h5, h6, li, p, pre';
+
+function applyEllipsis(el: HTMLElement): void {
+  el.style.maxWidth = '100%';
+  el.style.whiteSpace = 'nowrap';
+  el.style.overflow = 'hidden';
+  el.style.textOverflow = 'ellipsis';
+}
+
+function clipWrapper(wrapper: HTMLElement): void {
+  applyEllipsis(wrapper);
+  if (typeof wrapper.querySelectorAll !== 'function') return;
+  for (const block of wrapper.querySelectorAll<HTMLElement>(CLIP_BLOCKS)) {
+    applyEllipsis(block);
+  }
 }
 
 /**
@@ -289,7 +324,10 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
     const content = sanitize(desc.textContent);
     const wrapper = content.firstElementChild as HTMLElement | null;
     const color = textColor(view, g);
-    if (wrapper && color !== undefined) wrapper.style.color = color;
+    if (wrapper) {
+      if (color !== undefined) wrapper.style.color = color;
+      if (g.classList.contains(CLIP_CLASS)) clipWrapper(wrapper);
+    }
     const holder = document.createElementNS(SVG_NS, 'foreignObject');
     holder.setAttribute('width', rect.getAttribute('width') ?? '0');
     holder.setAttribute('height', rect.getAttribute('height') ?? '0');

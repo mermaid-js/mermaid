@@ -19,9 +19,9 @@ import { treemapConfigDefaults } from './generated/config-defaults.ts';
  * `TreemapLayout`. `parse` takes the whole source; `layout` tiles, fits and measures everything
  * on v12's canvas; `render` writes the whole `<svg>` document. SVG only (D320).
  *
- * `theme` is treemap's own table (`theme/table.ts`, D322, D331, D406, D407). No `labels`: treemap
- * labels follow the label rule (#1368) but are laid out without inline boxes, so no extension
- * needs to see them. The registry loads it from
+ * `theme` is treemap's own table (`theme/table.ts`, D322, D331, D406, D407). Treemap labels follow
+ * the common label handler (#1368) and lay out through core's `layoutLabel`, so whole-label and
+ * inline providers (HTML labels, math, icons) apply when registered. The registry loads it from
  * the package's `mermaid` manifest (#514); `configDefaults` are the `treemap` section's generated
  * defaults.
  */

@@ -97,7 +97,7 @@ const RULE_KEYWORDS = ['nonzero', 'evenodd'] as const;
  */
 const KEYWORDS: { readonly [K in AllowedAttr]?: readonly Extract<AttrTypes[K], string>[] } = {
   preserveAspectRatio: ['none', 'xMidYMid meet', 'xMinYMin meet'],
-  role: ['img', 'graphics-document', 'presentation'],
+  role: ['img', 'graphics-document', 'math', 'presentation'],
   'aria-hidden': ['true', 'false'],
   'pointer-events': ['none', 'all', 'visiblePainted'],
   cursor: ['pointer'],

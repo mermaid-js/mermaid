@@ -16,6 +16,13 @@ const errors = (src: string) =>
     .map((d) => d.code);
 
 describe('pie parser', () => {
+  it('hides a second front-matter block and reads the pie (#8985)', () => {
+    const src = '---\ntitle: A\n---\n---\nconfig:\n  theme: forest\n---\npie\n  "a" : 1\n';
+    const { model, diagnostics } = parse(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.sections).toEqual([{ label: 'a', value: 1, astId: 'slice:a' }]);
+  });
+
   it('reads showData, sections in source order, title and accessibility', () => {
     const { model, diagnostics } = parse(
       'pie showData title Pets\naccTitle: A title\naccDescr: A description\n"Dogs" : 386\n"Cats": 85.5\n\'Rats\' :15'

@@ -26,6 +26,7 @@ e2e/diagrams/xychart/nightly-check/label-rotation-clamped-below-limit.mmd 1 4fd1
 e2e/diagrams/xychart/nightly-check/label-syntax-compat.mmd 1 adca3ef0364dac72
 e2e/diagrams/xychart/nightly-check/label-syntax.mmd 1 88ba8ebdf07cefcf
 e2e/diagrams/xychart/nightly-check/legends-for-named-plots.mmd 1 64f4a104bb62665e
+e2e/diagrams/xychart/nightly-check/line-clipped-to-plot-area.mmd 1 563f14e74714d92e
 e2e/diagrams/xychart/nightly-check/render-spark-bar-without-displaying-other-property.mmd 1 53de6b6ca4386b6d
 e2e/diagrams/xychart/nightly-check/render-spark-line-with-plotreservedspacepercent.mmd 1 db59bd5fae60d518
 e2e/diagrams/xychart/nightly-check/render-with-show-axis-label-false.mmd 1 554f1d63dcc10e33

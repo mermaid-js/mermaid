@@ -4,6 +4,13 @@ import { T } from './tokens.ts';
 
 /** Expected values are mermaid\@12.2.0's `getPacket()` and DB getters for the same text. */
 describe('parsePacket', () => {
+  it('hides a second front-matter block and reads the packet (#8985)', () => {
+    const src = '---\ntitle: A\n---\n---\nconfig:\n  theme: forest\n---\npacket\n0-7: "a"\n';
+    const { model, diagnostics } = parsePacket(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.fields).toEqual([{ start: 0, end: 7, bits: 8, label: 'a', astId: 'field:0-7' }]);
+  });
+
   it('reads `start-end`, `start` and `+bits` fields into one row', () => {
     const { model, diagnostics } = parsePacket('packet\n0-10: "a"\n11: "b"\n+4: \'c\'');
     expect(diagnostics).toEqual([]);

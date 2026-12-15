@@ -24,12 +24,13 @@ import {
 } from '@mermaid-js/core/preprocess';
 import { THEME_VARIABLE_TABLE, type ThemeRuleTable } from '@mermaid-js/core/theme';
 import { unregisteredPluginHint, why } from './errors.ts';
+import type { FirstPartyDiagramId } from './generated/detectors.gen.ts';
 import { checkLayout, kindOf, needs, refuseNonDiagrams } from './plugin-kind.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- D166: the registry holds plugins of every model and layout type
 export type AnyPlugin = DiagramPlugin<any, any>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- D76: the registry holds ascii hooks of every model and layout type
-type AnyAsciiHook = AsciiHook<any, any>;
+export type AnyAsciiHook = AsciiHook<any, any>;
 
 /** A row of the generated first-party table. Rows without `load` have no v13 package yet. */
 export interface FirstPartyEntry {
@@ -90,8 +91,28 @@ export interface ManifestPlugin {
 /** An extension in the registry: either eager hooks or a lazy loader descriptor (D911). */
 export type RegisteredExtension = ExtensionPlugin | LazyExtension;
 
-/** `registerExternalDiagrams` input (v12's): a diagram, given or by manifest (D920). */
-export type ExternalDiagram = AnyPlugin | LazyDiagram | ManifestPlugin;
+/**
+ * A lazy first-party diagram for filling an unloaded first-party slot on
+ * `@mermaid-js/mermaid-base` and `mermaid/slim` (D925): reuses the built-in first-party
+ * detector(s) for `id` in v12 order and loads the diagram module on first use. A bundler puts
+ * the imported module in a chunk of its own. Replacing a first-party slot with `{ replace: true }`
+ * requires a `DiagramPlugin`, `LazyDiagram`, or `ManifestPlugin` (with a `detector`).
+ */
+export interface FirstPartyDiagramLoader {
+  /** Its plugin kind (D920). */
+  readonly kind?: 'diagram';
+  readonly id: FirstPartyDiagramId;
+  /** Loads the diagram module (e.g. a dynamic import of `@mermaid-js/diagram-flowchart`). */
+  loader(): Promise<unknown>;
+  /**
+   * Optional lazy text-output hook loader (e.g. a dynamic import of
+   * `@mermaid-js/diagram-flowchart/ascii`), loaded only when `format: 'ascii'` is requested.
+   */
+  readonly ascii?: () => Promise<unknown>;
+}
+
+/** `registerExternalDiagrams` input (v12's): a diagram, given or by manifest (D920, D925). */
+export type ExternalDiagram = AnyPlugin | LazyDiagram | FirstPartyDiagramLoader | ManifestPlugin;
 
 /**
  * `registerPlugins` input (D920): a diagram, an extension (eager or lazy, D911) or a layout,
@@ -162,7 +183,7 @@ export interface SkippedPlugin {
   readonly package: string;
 }
 
-interface Entry extends Detected {
+export interface Entry extends Detected {
   readonly formats: readonly string[];
   /**
    * A first-party row's own formats, which bound its plugin's: a type can draw fewer formats
@@ -392,7 +413,7 @@ function checkLayoutExtension(value: unknown): ExtensionPlugin {
   const p = checkExtension(value);
   if ('load' in p)
     throw new TypeError(
-      `A layout extension "${p.id}" must not be lazy: register it with registerExternalDiagrams`
+      `A layout extension "${p.id}" must not be lazy: register it with registerPlugins`
     );
   for (const key of ['claims', 'inline', 'glyphs', 'resources'] as const)
     if (p[key] !== undefined)
@@ -406,18 +427,18 @@ function checkLayoutExtension(value: unknown): ExtensionPlugin {
 const bySeq = (a: { readonly seq: number }, b: { readonly seq: number }): number => a.seq - b.seq;
 
 export class Registry {
-  /** First-party rows, in v12 order (ADR-6). */
-  private readonly entries: Entry[] = [];
+  /** @internal First-party rows, in v12 order (ADR-6); `slim.ts` fills unloaded slots (D925). */
+  readonly entries: Entry[] = [];
   /** Every first-party id and v12 type, for the collision rules (D166). */
   private readonly firstPartyNames = new Set<string>();
-  /** Explicit `{ replace: true }` registrations, by the first-party id they take over. */
-  private readonly replaced = new Map<string, Entry>();
+  /** @internal Explicit `{ replace: true }` registrations, by the first-party id they take over; `slim.ts` checks it (D925). */
+  readonly replaced = new Map<string, Entry>();
   /** Discovered diagrams, in the order handed over; the first one with an id wins it. */
   private discovered: Found<Entry>[] = [];
   /** Explicit diagrams, in call order. */
   private readonly external: Entry[] = [];
-  /** Detection order, rebuilt after each registration. */
-  private order: Entry[] | undefined;
+  /** @internal Detection order, rebuilt after each registration; `slim.ts` clears it after linking replaced slots (D925). */
+  order: Entry[] | undefined;
   /** Discovered extensions, in the order handed over. */
   private discoveredExtensions: Found<RegisteredExtension>[] = [];
   /** Every discovered (package, kind, id or name) seen so far, registered or not. */
@@ -652,8 +673,8 @@ export class Registry {
     return row ? all.filter((f) => row.includes(f)) : all;
   }
 
-  /** Forgets what was loaded for `id`; an eager entry is ready again at once. */
-  private reset(id: string): void {
+  /** @internal Forgets what was loaded for `id`; an eager entry is ready again at once. */
+  reset(id: string): void {
     this.order = undefined;
     this.plugins.delete(id);
     this.loading.delete(id);
