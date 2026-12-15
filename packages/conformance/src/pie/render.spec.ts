@@ -494,4 +494,35 @@ describe('pie render: accessibility, ids, security and formats', () => {
       expect(svg, source).not.toMatch(/<script|<img|<svg [^>]*onload|="[^"]*(javascript:|url\()/);
     }
   });
+
+  it('keeps wrapped legend columns below single-line and multiline titles (#9304)', async () => {
+    const body = Array.from({ length: 17 }, (_, i) => `  "Area ${i + 1}" : 6`).join('\n');
+    const samples: readonly [string, number][] = [
+      [`pie title Share of support tickets by product area in the last quarter\n${body}`, 1],
+      [`pie title Share of support tickets by product area<br>in the last quarter\n${body}`, 2],
+      [
+        `---\ntitle: |\n  Share of support tickets by product area\n  in the last quarter\n---\npie\n${body}`,
+        2,
+      ],
+    ];
+    for (const [source, expectedLines] of samples) {
+      const tree = parseSvg((await api.render('x', source)).svg);
+      const title = tree.find({ tag: 'text', class: 'pieTitleText' })[0]!;
+      const titleSpans = tree.children(title).filter((c) => c.tag === 'tspan');
+      expect(titleSpans.length || 1, source).toBe(expectedLines);
+      const titleY = Number(
+        tree.getAttr(title, 'y') ?? tree.getAttr(titleSpans[titleSpans.length - 1]!, 'y')
+      );
+      const swatches = tree
+        .find({ tag: 'g', class: 'legend' })
+        .map((g) => tree.children(g).find((c) => c.tag === 'rect')!);
+      const xs = new Set(swatches.map((r) => Number(tree.getAttr(r, 'x'))));
+      const ys = swatches.map((r) => Number(tree.getAttr(r, 'y')));
+      expect(xs.size, source).toBe(2);
+      // Last title line baseline is at 25; swatches sit inside the pie circle [40, 410].
+      expect(Math.min(...ys), source).toBeGreaterThan(titleY);
+      expect(Math.min(...ys), source).toBeGreaterThanOrEqual(40);
+      expect(Math.max(...ys) + 18, source).toBeLessThanOrEqual(410);
+    }
+  });
 });
