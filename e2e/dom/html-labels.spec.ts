@@ -511,6 +511,76 @@ test('labels with no-store intrinsic <img>, explicit width, and broken <img> siz
   expect(maxWidthOnly.contentHeight!).toBeLessThanOrEqual(maxWidthOnly.height);
 });
 
+test("an image fills a node's label widened to minNodeWidth, and a narrower one is centred, as in v12 (mermaid-js/mermaid#9229)", async ({
+  page,
+}) => {
+  await page.route('**/test-img/fixed-64.svg', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/svg+xml', body: INTRINSIC_SVG })
+  );
+  await open(page);
+  const source = [
+    'flowchart LR',
+    "  A[<img src='/test-img/fixed-64.svg'> pic]",
+    "  B[<img src='/test-img/fixed-64.svg' width='40'> a caption that wraps the label]",
+    "  C((<img src='/test-img/fixed-64.svg'> pic))",
+  ].join('\n');
+  await run(page, source);
+  const shown = await page.evaluate(() =>
+    [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => {
+      const wrapper = holder.firstElementChild as HTMLElement;
+      const box = wrapper.getBoundingClientRect();
+      const img = wrapper.querySelector('img')!.getBoundingClientRect();
+      return {
+        node: holder.closest('g.node')?.getAttribute('data-id'),
+        width: Number(holder.getAttribute('width')),
+        imageWidth: img.width,
+        // How far the image's centre is from the label's.
+        offCentre: Math.abs(img.left + img.width / 2 - (box.left + box.width / 2)),
+      };
+    })
+  );
+  const [short, sized, round] = ['A', 'B', 'C'].map((id) => shown.find((l) => l.node === id));
+  // A rectangle's label is at least minNodeWidth (120 px), and an image beside text fills it.
+  expect(short!.width).toBeGreaterThanOrEqual(120);
+  expect(short!.imageWidth).toBeGreaterThanOrEqual(119);
+  // An image with its own width stays that wide, centred as the text is.
+  expect(sized!.imageWidth).toBeCloseTo(40, 0);
+  expect(sized!.offCentre).toBeLessThan(1);
+  // v12 did not widen a circle's label.
+  expect(round!.width).toBeLessThan(120);
+});
+
+test("a state's label is widened to minNodeWidth too, and wrappingWidth still caps a widened label, as in v12 (D930)", async ({
+  page,
+}) => {
+  await page.route('**/test-img/fixed-64.svg', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/svg+xml', body: INTRINSIC_SVG })
+  );
+  await open(page);
+  /** The width of each mounted label in `#d`, and of the image in it. */
+  const shown = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => ({
+        width: Number(holder.getAttribute('width')),
+        imageWidth: holder.querySelector('img')!.getBoundingClientRect().width,
+      }))
+    );
+  await run(page, 'stateDiagram-v2\n  state "<img src=\'/test-img/fixed-64.svg\'> pic" as s1');
+  const [state] = await shown();
+  expect(state!.width).toBeGreaterThanOrEqual(120);
+  expect(state!.imageWidth).toBeGreaterThanOrEqual(119);
+
+  // `minNodeWidth` (120) over `wrappingWidth` (80): the label is no wider than it wraps at, as
+  // v12 set its width under a max-width.
+  await page.evaluate(() => document.querySelector('#d')!.remove());
+  await run(page, "flowchart LR\n  A[<img src='/test-img/fixed-64.svg'> pic]", {
+    flowchart: { wrappingWidth: 80 },
+  });
+  const [capped] = await shown();
+  expect(capped!.width).toBeLessThanOrEqual(81);
+  expect(capped!.imageWidth).toBeLessThanOrEqual(81);
+});
+
 test('text before and after a failed image fits its HTML label (#9223)', async ({ page }) => {
   await page.route('**/test-img/missing.png', (route) => route.fulfill({ status: 404, body: '' }));
   await open(page);
