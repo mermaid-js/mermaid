@@ -50,7 +50,7 @@
     "@mermaid-js/core": "workspace:*"
   },
   "dependencies": {
-    "dompurify": "3.5.0"
+    "dompurify": "3.5.1"
   },
   "devDependencies": {
     "@mermaid-js/core": "workspace:^",
