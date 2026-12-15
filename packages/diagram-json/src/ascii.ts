@@ -3,7 +3,7 @@
  * (`@mermaid-js/diagram-json/ascii`, manifest key `ascii`) so SVG renders never load it.
  *
  * The normal layout measures boxes using the cell profile and cell measurer
- * and laid out on the grid (`LayoutGraph.grid`) by the same engine. Each box is a frame with
+ * and lays them out on the grid (`LayoutGraph.grid`) by the same engine. Each box is a frame with
  * its header and aligned rows; each edge leaves from its row on the frame's side in LR and RL
  * (`ascii/route.ts`). Highlights have no text form (D842).
  */
@@ -39,7 +39,11 @@ function complete(model: JsonModel, incoming: CellLayout | undefined, ctx: TextR
 }
 
 /** Draw the final cell layout after row ports and rank gaps have been fixed (D86, D931). */
-function draw(model: JsonModel, incoming: CellLayout | undefined, ctx: TextRenderContext): string {
+export function ascii(
+  model: JsonModel,
+  incoming: CellLayout | undefined,
+  ctx: TextRenderContext
+): string {
   const { laid, json } = complete(model, incoming, ctx);
   const drawing = placedDrawing(laid);
   const droppedAliases: string[] = [];
@@ -51,7 +55,7 @@ function draw(model: JsonModel, incoming: CellLayout | undefined, ctx: TextRende
   const partial = ctx.styleCells ? partialStyles(model, json.boxes, ctx.ast) : undefined;
   for (const w of asciiWarnings(model, drawing.routes.size > 0, ctx.ast, droppedAliases, partial))
     ctx.warn(w);
-  return drawJson(json, drawing, glyphSetOf(ctx.config), ctx.styleCells);
+  return drawJson(json, drawing, glyphSetOf(ctx.config), ctx);
 }
 
 function partialStyles(
@@ -72,4 +76,7 @@ function partialStyles(
   return ids;
 }
 
-export const ascii = Object.assign(draw, { prepareLayout: placeRowPorts });
+/** The cell layout returned by the diagram's ordinary layout method before postLayout. */
+export function layoutCells(model: JsonModel, ctx: TextRenderContext): CellLayout {
+  return placeRowPorts(model, layoutJson(model, ctx));
+}

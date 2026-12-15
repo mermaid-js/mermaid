@@ -1,7 +1,7 @@
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, checkCellWork } from '@mermaid-js/core/ascii';
 import { asciiRoute, droppedFeatures, glyphSetOf } from '@mermaid-js/shared/ascii';
-import type { ArchitectureLayout } from './layout/layout.ts';
+import { layoutArchitecture, type ArchitectureLayout } from './layout/layout.ts';
 import { prepareArchitecture } from './layout/prepare.ts';
 import type { ArchitectureModel } from './model.ts';
 import { drawArchitecture } from './ascii/draw.ts';
@@ -9,15 +9,15 @@ import { geometry, sceneOf } from './ascii/geometry.ts';
 import { labelsOf, type Labels, type Lines } from './ascii/labels.ts';
 import { routesOf, seedRoutes } from './ascii/routes.ts';
 
-interface CellLayout extends ArchitectureLayout {
+export interface ArchitectureCellLayout extends ArchitectureLayout {
   readonly cellLabels?: Labels;
 }
 
-function prepareLayout(
+export function layoutCells(
   model: ArchitectureModel,
-  layout: ArchitectureLayout,
   ctx: TextRenderContext
-): CellLayout {
+): ArchitectureCellLayout {
+  const layout = layoutArchitecture(model, ctx);
   const drawingLabels = labelsOf(model, layout, ctx);
   const { maxWidth, padding } = asciiOptions(ctx.config);
   const normalGap = padding === 'roomy' ? 9 : 5;
@@ -27,9 +27,10 @@ function prepareLayout(
   return { ...layout, ...scene.placement, cellLabels: drawingLabels };
 }
 
-function draw(
+export function ascii(
   model: ArchitectureModel,
-  laid: Omit<CellLayout, 'architecture'> & Partial<Pick<CellLayout, 'architecture'>>,
+  laid: Omit<ArchitectureCellLayout, 'architecture'> &
+    Partial<Pick<ArchitectureCellLayout, 'architecture'>>,
   ctx: TextRenderContext
 ): string {
   // A graph extension can return a fresh LayoutModel containing only the public fields.
@@ -67,5 +68,3 @@ function draw(
   for (const w of dropped.warnings(ctx.ast)) ctx.warn(w);
   return drawArchitecture(model, scene, drawingLabels, routes, glyphSetOf(ctx.config), ctx);
 }
-
-export const ascii = Object.assign(draw, { prepareLayout });

@@ -21,11 +21,44 @@ it('uses the same cell geometry for eager and lazy architecture hooks', async ()
   const { architecture } = await import('@mermaid-js/diagram-architecture');
   const { ascii } = await import('@mermaid-js/diagram-architecture/ascii');
   const eager = createSlim();
-  await eager.registerPlugins([{ ...architecture, ascii }]);
+  await eager.preload({ formats: ['ascii'], layouts: ['compass'] });
+  let placement: ArchitectureLayout | undefined;
+  await eager.registerPlugins([
+    {
+      ...architecture,
+      layout(...args: Parameters<typeof architecture.layout>) {
+        placement = architecture.layout(...args);
+        return placement;
+      },
+      ascii(...args: Parameters<typeof ascii>) {
+        return ascii(...args);
+      },
+    },
+    {
+      id: 'check-architecture-layout',
+      postLayout(laid) {
+        expect(laid.layout).toBe(placement);
+        return laid;
+      },
+    },
+  ]);
   const opts = { format: 'ascii' } as const;
   const expected = await api.render('junction', grouped, opts);
-  expect(await eager.render('junction', grouped, opts)).toEqual(expected);
   expect(eager.renderSync(grouped, opts)).toEqual(expected);
+  expect(await eager.render('junction', grouped, opts)).toEqual(expected);
+});
+
+it('reports ignored pixel pins once and keeps the declared cell placement (D784)', async () => {
+  const { default: tala } = await import('@mermaid-js/layout-tala');
+  const m = createMermaid();
+  await m.registerPlugins(tala);
+  const options = { format: 'ascii' } as const;
+  const before = await m.render('pins', grouped, options);
+  const pins =
+    'config:\n  tala:\n    pins:\n      s1: { x: 30, y: 20 }\n      s4: { x: 70, y: 50 }';
+  const after = await m.render('pins', grouped.replace('---', '---\n' + pins), options);
+  expect(after.text).toBe(before.text);
+  expect(after.warnings.filter((w) => w.code === 'LAYOUT_PIN_IGNORED')).toHaveLength(1);
 });
 
 it.each(['ascii', 'unicode'] as const)(

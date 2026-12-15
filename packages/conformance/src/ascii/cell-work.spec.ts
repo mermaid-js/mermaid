@@ -9,6 +9,7 @@ const fixtures = [
   'cynefin/pr-check/should-render-a-cynefin-diagram-with-transitions',
   'eventmodeling/pr-check/with-multiple-source-relations',
   'git/baseline/config/geometry-override',
+  'json/pr-check/person-tb',
   'pie/baseline/data/show-data-and-tiny-slices',
   'quadrant-chart/pr-check/should-render-without-points',
   'radar/pr-check/should-render-a-simple-radar-diagram',

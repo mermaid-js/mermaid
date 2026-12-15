@@ -61,6 +61,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './layout',
         './layout/box-exit',
         './layout/compass',
+        './internal/cell-layout',
         './layout/hops',
         './layout/sides',
         './layout/swimlane',

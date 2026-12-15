@@ -1,3 +1,8 @@
+import {
+  cellLayout,
+  layoutForUnits,
+  type CellLayoutSource,
+} from '@mermaid-js/core/internal/cell-layout';
 import type { DiagramParseContext, DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import { resolveLimits } from '@mermaid-js/core/limits';
 import type { SvgWriter } from '@mermaid-js/core/svg';
@@ -28,6 +33,7 @@ import { theme } from './theme/table.ts';
 export const architecture = {
   id: 'architecture',
   formats: ['svg', 'ascii'] as const,
+  [cellLayout]: () => import('./ascii.ts').then((entry) => entry.layoutCells),
   layoutKind: 'graph' as const,
   layoutEngine: architectureLayoutEngine,
   configDefaults: architectureConfigDefaults as Readonly<Record<string, unknown>>,
@@ -44,7 +50,7 @@ export const architecture = {
   labels: architectureLabels,
   icons: architectureIcons,
   layout: (model: ArchitectureModel, ctx: RenderContext): ArchitectureLayout =>
-    layoutArchitecture(model, ctx),
+    layoutForUnits(model, ctx, layoutArchitecture),
   render: (
     model: ArchitectureModel,
     layout: ArchitectureLayout,
@@ -52,4 +58,5 @@ export const architecture = {
     w: SvgWriter
   ): void => renderArchitecture(model, layout, ctx, w),
   theme,
-} satisfies DiagramPlugin<ArchitectureModel, ArchitectureLayout>;
+} satisfies DiagramPlugin<ArchitectureModel, ArchitectureLayout> &
+  CellLayoutSource<ArchitectureModel, ArchitectureLayout>;

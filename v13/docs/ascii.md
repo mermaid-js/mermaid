@@ -817,7 +817,7 @@ The other text warnings (`ASCII_SHAPE` is D82's; `ASCII_ROUTE` comes from the re
 
 ## Size
 
-Dense text grids for architecture, Cynefin, event modeling, Gantt, GitGraph, pie, quadrant, radar, Venn, XY and ZenUML use one unit of `limits.maxLayoutWork` per cell. GitGraph also checks the total length of its routes against that limit before tracing them. Exceeding the work limit raises a `LIMIT` error. The final text is independently checked against `limits.maxOutputLength`.
+Dense text grids for architecture, Cynefin, event modeling, Gantt, GitGraph, JSON, pie, quadrant, radar, Venn, XY and ZenUML use one unit of `limits.maxLayoutWork` per cell. GitGraph also checks the total length of its routes against that limit before tracing them. Exceeding the work limit raises a `LIMIT` error. The final text is independently checked against `limits.maxOutputLength`.
 
 The bundle tests check each built-in diagram's SVG path for accidental imports of text code.
 For text renders, the bench measures the additional gzip size of `core/ascii` and the selected

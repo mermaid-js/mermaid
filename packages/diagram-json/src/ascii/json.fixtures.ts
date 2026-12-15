@@ -1,6 +1,7 @@
 // Test helper: renders a JSON diagram to text through the `./ascii` entry, as the pipeline does
 // (front matter, parser, cell layout and drawing), with the generated defaults and classic theme.
 import type { TextRenderContext, Warning } from '@mermaid-js/core';
+import { resolveLimits } from '@mermaid-js/core/limits';
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { CORE_DEFAULTS, resolveConfig, type ResolvedConfig } from '@mermaid-js/core/config';
 import { cellProfile, layered } from '@mermaid-js/core/layout';
@@ -50,6 +51,7 @@ export async function context(
   const warnings: Warning[] = [];
   const ctx = {
     config,
+    limits: resolveLimits(config),
     measurer: cellMeasurer,
     units: cellProfile(options.padding),
     theme,

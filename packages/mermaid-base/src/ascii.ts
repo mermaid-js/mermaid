@@ -3,8 +3,14 @@
  * measurer the layout runs with and the cell width that sizes `TextRenderResult.columns`. `api.ts` imports this module
  * lazily, only for `format: 'ascii'`, so an SVG render never loads the kit (R-ASCII-9, D87).
  */
-import { drawText, type EmbeddedText, type TextRenderContext } from '@mermaid-js/core';
+import {
+  drawText,
+  NotLoadedError,
+  type EmbeddedText,
+  type TextRenderContext,
+} from '@mermaid-js/core';
 import { asciiOptions, cellMeasurer, cellWidth } from '@mermaid-js/core/ascii';
+import { cellLayout } from '@mermaid-js/core/internal/cell-layout';
 import { cellProfile } from '@mermaid-js/core/layout';
 import { CellStyles } from './ascii/cell-styles.ts';
 import type { Parsed } from './analysis-cache.ts';
@@ -32,6 +38,9 @@ export function drawAscii(
 ): TextRenderResult {
   const { prepared, plugin } = analysis;
   const hook = k.registry.ascii(plugin.id)!;
+  const layout = k.registry.cellLayouts.get(plugin);
+  if (plugin[cellLayout] && !layout)
+    throw new NotLoadedError([{ kind: 'diagram', name: `${plugin.id}/ascii` }]);
   // Text output reads the AST and the model's AST ids (D82's drop warnings).
   const parse = full ?? analysis.full();
   const { ascii: explicit, styled } = (options ?? {}) as Partial<TextRenderOptions>;
@@ -68,6 +77,7 @@ export function drawAscii(
       config: Object.freeze({ ...prepared.config, ascii }),
       ...(title !== undefined ? { title } : {}),
       ast: parse.ast,
+      [cellLayout]: layout,
       ...(styles && { styleCells: styles.mark }),
       ...(embedText ? { embedText } : {}),
     },

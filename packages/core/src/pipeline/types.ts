@@ -242,11 +242,11 @@ export interface TextRenderContext extends RenderContext {
 }
 
 /** A diagram's `ascii` hook: `(model, layout, ctx) → text` (D76). */
-export interface AsciiHook<M = unknown, L = unknown> {
-  (model: M, layout: L, ctx: TextRenderContext): string;
-  /** Finalize cell geometry before extensions inspect or move it (D86, D931). */
-  prepareLayout?: (model: M, layout: L, ctx: TextRenderContext) => L;
-}
+export type AsciiHook<M = unknown, L = unknown> = (
+  model: M,
+  layout: L,
+  ctx: TextRenderContext
+) => string;
 
 /** A diagram plugin (DESIGN §12.1). `M` is its model, `L` its layout. */
 export interface DiagramPlugin<M = unknown, L = unknown> {

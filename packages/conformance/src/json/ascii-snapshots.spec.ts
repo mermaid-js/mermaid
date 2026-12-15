@@ -42,7 +42,21 @@ it.each([
       join(REPO_ROOT, 'e2e/diagrams/json/pr-check/person-tb.mmd'),
       'utf8'
     ).replace('direction TB', 'direction ' + testDirection);
-    const m = createMermaid();
+    const { createMermaid: createSlim } = await import('mermaid/slim');
+    const { json } = await import('@mermaid-js/diagram-json');
+    const { ascii } = await import('@mermaid-js/diagram-json/ascii');
+    const m = createSlim();
+    let placement: ReturnType<typeof json.layout> | undefined;
+    await m.registerPlugins([
+      {
+        ...json,
+        layout(...args: Parameters<typeof json.layout>) {
+          placement = json.layout(...args);
+          return placement;
+        },
+        ascii,
+      },
+    ]);
     const options = { format: 'ascii', styled: true, ascii: { charset } } as const;
     const before = await m.render('d', src, options);
     expect(
@@ -64,6 +78,7 @@ it.each([
         id: 'shift-address',
         postLayout(laid) {
           if (laid.kind !== 'graph' || laid.units !== 'cell') return laid;
+          expect(laid.layout).toBe(placement);
           const { nodes: previous, width, height, groups, direction } = laid.layout;
           const nodes = new Map(previous);
           const address = nodes.get('address')!;
@@ -83,3 +98,35 @@ it.each([
     expect(m.renderSync(src, { id: 'd', ...options })).toEqual(after);
   }
 );
+
+it('keeps the replacement JSON hook when an earlier preload finishes later', async () => {
+  const { createMermaid: createSlim } = await import('mermaid/slim');
+  const { json } = await import('@mermaid-js/diagram-json');
+  const { default: pkg } = await import('@mermaid-js/diagram-json/package.json');
+  const m = createSlim();
+  let start!: () => void;
+  let finish!: () => void;
+  const started = new Promise<void>((resolve) => (start = resolve));
+  const pending = new Promise<void>((resolve) => (finish = resolve));
+  const initial = {
+    manifest: pkg.mermaid,
+    detector: json.detector,
+    load: async () => ({ json }),
+    loadAscii: async () => {
+      start();
+      await pending;
+      return { ascii: () => 'earlier' };
+    },
+  };
+  await m.registerPlugins([initial], { replace: true });
+  const earlier = m.preload({ types: ['json'], formats: ['ascii'] });
+  await started;
+  await m.registerPlugins([{ ...initial, loadAscii: async () => ({ ascii: () => 'latest' }) }], {
+    replace: true,
+  });
+  await m.preload({ types: ['json'], formats: ['ascii'] });
+  finish();
+  await earlier;
+  const src = readFileSync(join(REPO_ROOT, 'e2e/diagrams/json/pr-check/person-tb.mmd'), 'utf8');
+  expect(m.renderSync(src, { format: 'ascii' }).text).toBe('latest');
+});

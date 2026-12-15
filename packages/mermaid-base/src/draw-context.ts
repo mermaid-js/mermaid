@@ -9,6 +9,7 @@ import {
   type TextRenderContext,
   type Warning,
 } from '@mermaid-js/core';
+import type { cellLayout } from '@mermaid-js/core/internal/cell-layout';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import {
   layered,
@@ -52,7 +53,10 @@ export interface Units {
   /** `availableWidth` in the profile's units. */
   readonly width?: number;
   /** Text output: the config with its `ascii` section, and what the text entry reads besides. */
-  readonly text?: Pick<TextRenderContext, 'config' | 'title' | 'ast' | 'embedText' | 'styleCells'>;
+  readonly text?: Pick<
+    TextRenderContext,
+    'config' | 'title' | 'ast' | 'embedText' | 'styleCells'
+  > & { readonly [cellLayout]?: AnyPlugin['layout'] };
   /** The blocks (ADR-15) of an SVG draw, drawn at the first lookup. */
   readonly blocks?: DrawBlocks;
   /** The root `<svg id>` (`RenderContext.rootId`). */

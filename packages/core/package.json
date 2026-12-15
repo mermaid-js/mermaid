@@ -153,7 +153,12 @@
       "types": "./dist/timing/index.d.ts",
       "default": "./dist/timing/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./internal/cell-layout": {
+      "mermaid-source": "./src/pipeline/cell-layout.ts",
+      "types": "./dist/pipeline/cell-layout.d.ts",
+      "default": "./dist/pipeline/cell-layout.js"
+    }
   },
   "typesVersions": {
     "*": {
@@ -237,6 +242,9 @@
       ],
       "timing": [
         "./dist/timing/index.d.ts"
+      ],
+      "internal/cell-layout": [
+        "./dist/pipeline/cell-layout.d.ts"
       ]
     }
   },

@@ -96,6 +96,22 @@ describe('ascii chunks in the production bundle (R-ASCII-9, D76, D87)', () => {
     expect(text).toContain('packages/diagram-usecase/src/ascii/sizing.ts');
   });
 
+  it.each([
+    ['architecture', 'geometry'],
+    ['json', 'route'],
+  ])('loads the %s cell layout only with its text entry', (type, module) => {
+    const base = `packages/diagram-${type}/src`;
+    const inputsOf = (entryName: string) => {
+      const chunk = chunkOf(prod, `${base}/${entryName}.ts`);
+      expect(chunk).toBeDefined();
+      return closureSize(prod, [prod.entryFile, chunk!]).files.flatMap(
+        (f) => prod.graph[f.path]!.inputs
+      );
+    };
+    expect(inputsOf('ascii')).toContain(`${base}/ascii/${module}.ts`);
+    expect(inputsOf('index')).not.toContain(`${base}/ascii/${module}.ts`);
+  });
+
   // Each type with a text entry: its plugin's chunks, as an SVG render loads them, hold no
   // ascii module (the entry is its own lazily imported chunk, D76).
   it.each(asciiTypes().map((t) => [t]))(

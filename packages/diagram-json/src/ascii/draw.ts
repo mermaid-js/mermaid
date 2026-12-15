@@ -86,9 +86,9 @@ export function drawJson(
   json: JsonPrepared,
   { rects, routes }: CellDrawing,
   glyphs: GlyphSet,
-  styleCells?: TextRenderContext['styleCells']
+  ctx: TextRenderContext
 ): string {
-  const canvas = new Canvas(0, 0, styleCells);
+  const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   const ends: { cell: { x: number; y: number }; into: (typeof INTO)[keyof typeof INTO] }[] = [];
   if (canvas.ownership) canvas.ownership.owner = { role: 'connector' };
   for (const route of routes.values()) {

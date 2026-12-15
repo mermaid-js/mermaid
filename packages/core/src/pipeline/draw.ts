@@ -58,18 +58,16 @@ function laidOut<M, L>(
   plugin: DiagramPlugin<M, L>,
   model: M,
   ctx: RenderContext,
-  run?: HookRun,
-  prepare?: (layout: L) => L
+  run?: HookRun
 ): L {
   const layout = plugin.layout ? plugin.layout(model, ctx) : (undefined as L);
-  const prepared = prepare ? prepare(layout) : layout;
-  if (!run) return prepared;
+  if (!run) return layout;
   const units = ctx.units.id;
   return run.postLayout({
     kind: plugin.layoutKind,
     diagram: plugin.id,
     units,
-    layout: prepared,
+    layout,
   } as LaidOut).layout as L;
 }
 
@@ -152,8 +150,7 @@ export function drawText<M, L>(
     postParse(hooks);
     const run = hooks?.run;
     let t = stageStart();
-    const prepare = ascii.prepareLayout;
-    const layout = laidOut(plugin, model, ctx, run, prepare && ((l) => prepare(model, l, ctx)));
+    const layout = laidOut(plugin, model, ctx, run);
     stageEnd('layout', t);
     t = stageStart();
     text = ascii(model, layout, ctx);

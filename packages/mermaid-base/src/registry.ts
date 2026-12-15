@@ -12,6 +12,7 @@ import {
   type LazyExtension,
 } from '@mermaid-js/core';
 import { checkFragment, type ConfigFragment, type ResolvedConfig } from '@mermaid-js/core/config';
+import { cellLayout, type CellLayoutSource } from '@mermaid-js/core/internal/cell-layout';
 import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
 import { lineHops } from '@mermaid-js/core/layout/hops';
 import {
@@ -26,7 +27,7 @@ import type { FirstPartyDiagramId } from './generated/detectors.gen.ts';
 import { checkLayout, kindOf, needs, refuseNonDiagrams } from './plugin-kind.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- D166: the registry holds plugins of every model and layout type
-export type AnyPlugin = DiagramPlugin<any, any>;
+export type AnyPlugin = DiagramPlugin<any, any> & CellLayoutSource<any, any>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- D76: the registry holds ascii hooks of every model and layout type
 export type AnyAsciiHook = AsciiHook<any, any>;
 
@@ -391,7 +392,9 @@ export class Registry {
   private readonly explicitExtensions: RegisteredExtension[] = [];
   private readonly plugins = new Map<string, AnyPlugin>();
   private readonly loading = new Map<string, Promise<AnyPlugin>>();
-  private readonly asciiHooks = new Map<string, AnyAsciiHook>();
+  private readonly asciiHooks = new Map<string, { hook?: AnyAsciiHook }>();
+  /** Private cell placement of each loaded plugin object, scoped to this registry. */
+  readonly cellLayouts = new WeakMap<AnyPlugin, NonNullable<AnyPlugin['layout']>>();
   /** Explicitly registered layouts by name, with their extension (D174) and supports (D784). */
   private readonly layoutLoaders = new Map<string, LayoutLoader>();
   /** Whether any ELK name (`elk`, `elk.*`) has a registered or discovered loader. */
@@ -571,43 +574,25 @@ export class Registry {
     return pending;
   }
 
-  /** `typeOrId`'s entry, unless its row draws no text (a type without its plugin's ascii). */
-  private textEntryFor(typeOrId: string): Entry | undefined {
-    const entry = this.entryFor(typeOrId);
-    return entry?.rowFormats?.includes('ascii') === false ? undefined : entry;
-  }
-
-  /**
-   * Loads the text-output hook of `typeOrId` (D76, only for `format: 'ascii'`): the plugin's
-   * own `ascii` method, else its lazily loaded `ascii` entry. Undefined when it has neither.
-   */
+  /** Loads the plugin's own text hook or its lazy manifest entry (D76). */
   async loadAscii(typeOrId: string): Promise<AnyAsciiHook | undefined> {
-    const entry = this.textEntryFor(typeOrId);
-    const id = entry?.id;
-    if (!entry || id === undefined) return undefined;
-    const have = this.ascii(id);
-    if (have) return have;
-    if (!(await this.load(id))) return this.ascii(id);
-    // The plugin may carry its own ascii hook.
-    const registered = this.ascii(id);
-    if (registered) return registered;
-    if (!entry.loadAscii) return undefined;
-    const hook = await entry.loadAscii();
-    if (typeof hook !== 'function')
-      throw new TypeError(`The ascii entry of "${id}" has no ascii function`);
-    this.asciiHooks.set(id, hook);
-    return hook;
+    const entry = this.entryFor(typeOrId);
+    if (!entry?.id || entry.rowFormats?.includes('ascii') === false) return undefined;
+    // A replacement gets a fresh slot even if both entries export the same plugin object.
+    const slot = this.asciiHooks.get(entry.id) ?? {};
+    this.asciiHooks.set(entry.id, slot);
+    const [plugin, { loadAscii }] = await Promise.all([
+      this.load(entry.id),
+      import('./ascii/load-hook.ts'),
+    ]);
+    return plugin && loadAscii(plugin, entry, slot, this.cellLayouts);
   }
 
   /** The loaded text-output hook of plugin `id`, if any. */
   ascii(id: string): AnyAsciiHook | undefined {
     const plugin = this.plugins.get(id);
-    if (typeof plugin?.ascii === 'function') {
-      const hook = plugin.ascii.bind(plugin);
-      if (plugin.ascii.prepareLayout) hook.prepareLayout = plugin.ascii.prepareLayout;
-      return hook;
-    }
-    return this.asciiHooks.get(id);
+    if (typeof plugin?.ascii === 'function') return plugin.ascii.bind(plugin);
+    return this.asciiHooks.get(id)?.hook;
   }
 
   formats(typeOrId: string): readonly string[] {
@@ -623,13 +608,15 @@ export class Registry {
   }
 
   /** @internal Forgets what was loaded for `id`; an eager entry is ready again at once. */
-  reset(id: string): void {
+  reset(id: string): Promise<unknown> | undefined {
     this.order = undefined;
     this.plugins.delete(id);
     this.loading.delete(id);
     this.asciiHooks.delete(id);
     const now = this.entryFor(id);
-    if (now?.eager) this.plugins.set(id, now.eager);
+    if (!now?.eager) return undefined;
+    this.plugins.set(id, now.eager);
+    return now.eager.ascii && now.eager[cellLayout] ? this.loadAscii(id) : undefined;
   }
 
   /** Checks one `registerPlugins` input; loads an extension's entry (its activation). */
@@ -710,7 +697,8 @@ export class Registry {
         if (at >= 0) this.external[at] = entry;
         else this.external.push(entry);
       }
-      this.reset(id);
+      const text = this.reset(id);
+      if (text) await text;
       if (!entry.eager && !lazyLoad) await this.load(id);
     }
   }
@@ -775,7 +763,10 @@ export class Registry {
             throw new TypeError('it names no layouts');
           const loaders = item.names.map((n) => ({ ...item, name: n }));
           this.discoverLayouts(from, loaders, known, skip);
-        } else this.discoverPlugin(from, (await resolved[i])!, claim, skip, known);
+        } else {
+          const text = this.discoverPlugin(from, (await resolved[i])!, claim, skip, known);
+          if (text) await text;
+        }
       } catch (e) {
         skip(pkg || '(unnamed)', why(e));
       }
@@ -817,7 +808,7 @@ export class Registry {
     claim: (key: string) => void,
     skip: (pkg: string, reason: string) => void,
     known: Set<string>
-  ): void {
+  ): Promise<unknown> | void {
     const pkg = from.package;
     if ('explicit' in r) return void claim(`${pkg}\0extension\0${r.explicit}`);
     if ('layouts' in r) {
@@ -845,7 +836,7 @@ export class Registry {
     if (this.firstPartyNames.has(id))
       throw new TypeError(`"${id}" is a first-party diagram id or type`);
     this.discovered = this.placeDiscovered(this.discovered, from, 'diagram', entry, skip);
-    this.reset(id);
+    return this.reset(id);
   }
 
   /**
