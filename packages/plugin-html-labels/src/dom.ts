@@ -48,8 +48,21 @@ export interface Measured {
   readonly hasStyle?: boolean;
 }
 
-// Elements that draw without text, and table parts, whose empty cells are normal.
-const DRAWS_EMPTY = new Set(['br', 'hr', 'img', 'col', 'colgroup', 'td', 'th', 'tr']);
+// Elements that draw without text or are meant to hold none (`wbr`), and table and ruby parts,
+// whose empty cells and annotations are normal.
+const DRAWS_EMPTY = new Set([
+  'br',
+  'hr',
+  'img',
+  'wbr',
+  'col',
+  'colgroup',
+  'td',
+  'th',
+  'tr',
+  'rp',
+  'rt',
+]);
 
 const isEmpty = (el: Element): boolean =>
   el.textContent.trim() === '' && el.querySelector('img, br, hr') === null;
@@ -195,9 +208,14 @@ function stampMissingSide(img: HTMLImageElement, nw: number, nh: number): void {
   scaleMissingAttr(img, given, missing, ratio);
 }
 
-/** Stamps cached intrinsic dimensions onto one unloaded `<img>` while measuring. */
+/** Applies the cached dimensions or failure fallback to an unloaded `<img>` while measuring. */
 function applyIntrinsicSize(img: HTMLImageElement, info: LoadedImage): void {
+  if (!info.loaded) {
+    measureFailedImage(img);
+    return;
+  }
   const { naturalWidth: nw, naturalHeight: nh } = info;
+  if (!(nw > 0 && nh > 0)) return;
   if (!img.style.aspectRatio) img.style.aspectRatio = `${nw} / ${nh}`;
   if (!img.hasAttribute('width') && !img.hasAttribute('height')) {
     stampIntrinsicSize(img, nw, nh);
@@ -206,19 +224,16 @@ function applyIntrinsicSize(img: HTMLImageElement, info: LoadedImage): void {
   stampMissingSide(img, nw, nh);
 }
 
-function isUsableLoadedImage(info: LoadedImage | undefined): info is LoadedImage {
-  if (!info) return false;
-  return info.loaded && info.naturalWidth > 0 && info.naturalHeight > 0;
-}
-
-function lookupLoadedImage(
-  img: HTMLImageElement,
-  loadedImages: ReadonlyMap<string, LoadedImage>
-): LoadedImage | undefined {
-  const src = img.getAttribute('src');
-  if (src === null) return undefined;
-  const info = loadedImages.get(src);
-  return isUsableLoadedImage(info) ? info : undefined;
+// A fresh element can still have zero height while the browser schedules its error
+// event. Reserve the broken-image icon or a line of alt text during measurement
+// only. An explicit empty alt hides the icon (#9223).
+function measureFailedImage(img: HTMLImageElement): void {
+  const { style } = img;
+  const alt = img.getAttribute('alt');
+  if (alt === '' || img.hasAttribute('height')) return;
+  if (style.height && style.height !== 'auto') return;
+  if (style.minHeight && style.minHeight !== 'auto') return;
+  style.minHeight = alt ? 'max(16px, 1lh)' : '16px';
 }
 
 function applyImageFromCache(
@@ -226,7 +241,9 @@ function applyImageFromCache(
   loadedImages: ReadonlyMap<string, LoadedImage>
 ): void {
   if (img.complete && img.naturalWidth > 0) return;
-  const info = lookupLoadedImage(img, loadedImages);
+  const src = img.getAttribute('src');
+  if (src === null) return;
+  const info = loadedImages.get(src);
   if (info) applyIntrinsicSize(img, info);
 }
 
