@@ -48,7 +48,8 @@ engines; D910).
     HTML tags (`<span>`, `<div>`, `<table>`, …) are shown as written text; switch to
     `@mermaid-js/mermaid-max` (with `htmlLabels: true`) or register `@mermaid-js/plugin-html-labels`.
     For `<img>` tags in SVG labels without the HTML labels plugin, call
-    `mermaid.initialize({ imageLabels: true })` (D904).
+    `mermaid.initialize({ imageLabels: true })` (D904). Until then, an `<img>` with a `data:` URI
+    is shown with the URI shortened to `data:image/png;base64,…` (D934).
   - **`MATH_NOT_RENDERED`:** `$$…$$` TeX math is shown as written without a math plugin. Switch to
     `@mermaid-js/mermaid-max` or register `@mermaid-js/plugin-math` ([Math](#math)).
   - **`ICON_NOT_RENDERED`:** `fa:fa-…` and icon shapes are not drawn by Font Awesome CSS. Switch to
@@ -2964,6 +2965,7 @@ v12's chart builder to 0.01 px. What changes in config and drawing (spec #426):
 | An unclosed `accDescr {` ended in an empty description, silently | The same, with one `XYCHART_UNCLOSED_DESCRIPTION` warning | #508 |
 | `mermaid.parse()` accepted a chart with no plot (`xychart` alone); the render then failed with `No Plot to render, please provide a plot with some data` | Rejected at parse, with v12's message (`XYCHART_NO_PLOT`) | Choice, for the maintainer (#508) |
 | A bar whose value is below the range minimum drew with a negative height, one above the maximum past the plot | The bar is held inside the plot box, its end at the box edge | Choice, for the maintainer (#509) |
+| A line whose value is past either end of an axis range drew outside the plot (over the title or axes) | The line is clipped geometrically to the plot box (preserving slope at the boundary), off-plot point labels are omitted, and the canvas keeps its configured size | D935, #9283 |
 | The title, axis titles, categories, legend names and line point labels were set with d3 `.text()`: `<br>` and tags printed as written | Core's label layout: `<br>` breaks the line (a legend name of several lines takes as many rows), math and icons work, entities decode; tick numbers and data labels stay plain text. Point labels are author text like the others (a choice, #509; D385 names the rest) | D385 |
 | A quoted markdown string (`` "`**bold** text`" ``) in the title, an axis title, a category, a plot name or a point label was drawn as written, backticks and `**` included; a written `\n` was shown as written | Markdown, without its backticks, in every one of those label kinds: the parser marks the text (`XyChartModel.markdownStrings`; the text keeps its backticks, as v12's DB did). Any other text is plain: `**x**`, `_x_` and a code span are drawn as written, and a written `\n` breaks the line like `<br>`. A bare backtick outside quotes stays a lexical error, as in v12. A plain label with an emphasis pair gives one `MARKDOWN_NOT_READ` warning per render. `markdownAlwaysOn: true` (global or `xyChart.markdownAlwaysOn`) draws every one of those labels as markdown; a number (a numeric category) stays a value | #1368 |
 | Line point labels in the line's colour | The same (near-white on the redux and base palettes, as in v12) | D384 |

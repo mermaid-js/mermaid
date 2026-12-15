@@ -18,7 +18,13 @@
 import type { XyChartModel } from '../model.ts';
 import { linearScale } from './scale.ts';
 import { textBounds } from './text.ts';
-import type { Rect, XyAxisLayout, XyBarPlotLayout, XyChartLayout } from './types.ts';
+import type {
+  Rect,
+  XyAxisLayout,
+  XyBarPlotLayout,
+  XyChartLayout,
+  XyLinePlotLayout,
+} from './types.ts';
 import { clamp, spansZero, visitDrawn } from './walk.ts';
 import { EPS, rectInside as inBox } from '@mermaid-js/shared/testing/layout-invariants';
 
@@ -67,7 +73,16 @@ function checkBars(p: XyBarPlotLayout, ctx: BarCheckContext, out: string[]): voi
   }
 }
 
-/** One drawn mark per value; bars inside the plot, from the axis or zero baseline to the value. */
+function checkLine(p: XyLinePlotLayout, plot: Rect, out: string[]): void {
+  for (const run of p.runs)
+    for (const pt of run)
+      if (!inBox({ x: pt.x, y: pt.y, width: 0, height: 0 }, plot)) {
+        out.push(`plot ${p.index} runs outside the plot box`);
+        return;
+      }
+}
+
+/** One drawn mark per value; bars and clipped line runs inside the plot. */
 function plots(model: XyChartModel, layout: XyChartLayout, out: string[]): void {
   const { plot } = layout;
   const horizontal = layout.orientation === 'horizontal';
@@ -89,6 +104,7 @@ function plots(model: XyChartModel, layout: XyChartLayout, out: string[]): void 
     const drawn = p.kind === 'bar' ? p.bars.length : p.points.length;
     if (drawn !== want) out.push(`plot ${p.index} draws ${drawn} of ${want} values`);
     if (p.kind === 'bar') checkBars(p, ctx, out);
+    else checkLine(p, plot, out);
   }
 }
 
