@@ -38,6 +38,18 @@ describe('Canvas', () => {
     expect(canvas.get(9, 9)).toBe(' ');
   });
 
+  it('ignores non-integer coordinates before growing or indexing a row', () => {
+    const canvas = new Canvas(1, 1);
+    canvas.set(0, 0, 'a');
+    for (const index of [0.5, Number.NaN, Infinity, '0' as unknown as number]) {
+      canvas.set(index, 0, 'x');
+      canvas.set(0, index, 'y');
+      expect(canvas.get(index, 0)).toBe(' ');
+      expect(canvas.get(0, index)).toBe(' ');
+    }
+    expect([canvas.columns, canvas.rows, canvas.toString()]).toEqual([1, 1, 'a']);
+  });
+
   it('checks both current dimensions before growing on a write', () => {
     const canvas = new Canvas(3, 2, undefined, 6);
     expect(() => canvas.set(0, 2, 'x')).toThrow();

@@ -13,6 +13,8 @@ import { junction } from './glyphs.ts';
 const CONTINUATION = '';
 const UNOWNED: CellOwner = Object.freeze({});
 
+const cellIndex = (n: number): boolean => Number.isSafeInteger(n) && n >= 0;
+
 /** One unit of layout work is one cell, one empty row, or one step along a text route. */
 export function checkCellWork(work: number, max: number): void {
   if (work > max || work < 0 || !Number.isSafeInteger(work))
@@ -67,7 +69,7 @@ export class Canvas {
 
   /** The grapheme at a cell: a space when empty or outside, `''` in a continuation cell. */
   get(x: number, y: number): string {
-    return this.grid[y]?.[x] ?? ' ';
+    return cellIndex(x) && cellIndex(y) ? (this.grid.at(y)?.at(x) ?? ' ') : ' ';
   }
 
   /**
@@ -76,16 +78,16 @@ export class Canvas {
    * origin are dropped.
    */
   set(x: number, y: number, grapheme: string, width = 1, owner?: CellOwner): void {
-    if (x < 0 || y < 0) return;
+    if (!cellIndex(x) || !cellIndex(y)) return;
     this.grow(x + Math.max(width, 1), y + 1);
-    const row = this.grid[y] as string[];
+    const row = this.grid.at(y)!;
     let head = x;
     while (head > 0 && row[head] === CONTINUATION) head--;
     row.fill(' ', head, x);
     if (head < x) this.ownership?.mark(head, y, x - head, {});
     this.ownership?.mark(x, y, Math.max(width, 1), owner);
     row[x] = grapheme;
-    for (let k = 1; k < width; k++) row[x + k] = CONTINUATION;
+    if (width > 1) row.fill(CONTINUATION, x + 1, x + width);
     const end = x + Math.max(width, 1);
     let tail = end;
     while (row[tail] === CONTINUATION) row[tail++] = ' ';
