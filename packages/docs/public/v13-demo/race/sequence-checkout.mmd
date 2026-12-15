@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant Web as Web app
+    participant API
+    participant Auth
+    participant Orders
+    participant Pay as Payment provider
+    participant Mail
+    User->>Web: Click "Place order"
+    Web->>API: POST /orders
+    API->>Auth: Validate session
+    Auth-->>API: Session valid
+    API->>Orders: Create order
+    activate Orders
+    Orders->>Orders: Reserve stock
+    Orders-->>API: Order created
+    deactivate Orders
+    API->>Pay: Authorize payment
+    alt Payment authorized
+        Pay-->>API: Authorized
+        API->>Orders: Mark as paid
+        Orders-->>API: Updated
+        par Notify the customer
+            API->>Mail: Send confirmation
+        and Update the page
+            API-->>Web: 201 Created
+        end
+        Web-->>User: Show confirmation
+    else Payment declined
+        Pay-->>API: Declined
+        API->>Orders: Release stock
+        API-->>Web: 402 Payment required
+        Web-->>User: Show payment error
+    end
+    Note over API,Orders: Orders unpaid after 15 minutes are cancelled
+    loop Every minute
+        Orders->>Orders: Cancel expired orders
+    end

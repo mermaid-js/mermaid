@@ -13,3 +13,13 @@
 
   # Default build command.
   command = "./scripts/editor.bash"
+
+[[redirects]]
+  from = "/docs"
+  to = "/docs/"
+  status = 301
+
+[[redirects]]
+  from = "/docs/*"
+  to = "/docs/404.html"
+  status = 404

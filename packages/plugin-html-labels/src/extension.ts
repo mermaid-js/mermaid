@@ -54,6 +54,8 @@ interface State {
   measureSanitize?: Sanitize;
   collecting?: boolean;
   measured?: Map<string, Measured>;
+  /** `HTML_LABELS_STRICTER` was given in this render. */
+  warnedStricter?: boolean;
   htmlByRaw?: Map<string, string>;
   emptiedWarned?: Set<string>;
   host?: HTMLElement;
@@ -79,10 +81,18 @@ function active(config: unknown, deterministic: boolean | undefined): boolean {
 const classOf = (role: LabelRequest['role']): string =>
   role ? `${LABEL_CLASS} ${role === 'edge' ? 'edgeLabel' : 'nodeLabel'}` : LABEL_CLASS;
 
+/** HTML labels do not support `stricter`. */
+const STRICTER_WARNING = {
+  code: 'HTML_LABELS_STRICTER',
+  message: 'HTML labels do not support securityLevel "stricter". Labels are drawn as SVG text.',
+};
+
 /** Collects every allowed `<img src>` URL in `parse`'s labels under `request`'s config (D858). */
 function collectImageUrls(parse: ParseOutput<unknown>, request: ResourceRequest): string[] {
   if (request.format !== 'svg' || !active(request.config, request.deterministic)) return [];
   const securityLevel = resolveSecurityLevel(request.config.securityLevel);
+  // Not supported under `stricter`.
+  if (securityLevel === 'stricter') return [];
   const urls = new Set<string>();
   const scan = (raw: string): void => {
     if (declines(raw)) return;
@@ -275,6 +285,12 @@ export function extensionWith(env: Env): ExtensionPlugin<Element, unknown> {
         if (!active(ctx.config, ctx.deterministic) || declines(raw)) return undefined;
         const document = env.document();
         if (!document) return undefined;
+        if (ctx.securityLevel === 'stricter') {
+          const state = ctx.state as State;
+          if (!state.warnedStricter) ctx.warn(STRICTER_WARNING);
+          state.warnedStricter = true;
+          return undefined;
+        }
         const { width, height, html, hasStyle } = measured(
           env,
           document,
