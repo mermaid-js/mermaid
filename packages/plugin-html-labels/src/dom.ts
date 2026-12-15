@@ -175,9 +175,14 @@ function stampMissingSide(img: HTMLImageElement, nw: number, nh: number): void {
   scaleMissingAttr(img, given, missing, ratio);
 }
 
-/** Stamps cached intrinsic dimensions onto one unloaded `<img>` while measuring. */
+/** Applies the cached dimensions or failure fallback to an unloaded `<img>` while measuring. */
 function applyIntrinsicSize(img: HTMLImageElement, info: LoadedImage): void {
+  if (!info.loaded) {
+    measureFailedImage(img);
+    return;
+  }
   const { naturalWidth: nw, naturalHeight: nh } = info;
+  if (!(nw > 0 && nh > 0)) return;
   if (!img.style.aspectRatio) img.style.aspectRatio = `${nw} / ${nh}`;
   if (!img.hasAttribute('width') && !img.hasAttribute('height')) {
     stampIntrinsicSize(img, nw, nh);
@@ -186,23 +191,15 @@ function applyIntrinsicSize(img: HTMLImageElement, info: LoadedImage): void {
   stampMissingSide(img, nw, nh);
 }
 
-function hasExplicitSize(value: string): boolean {
-  return value !== '' && value !== 'auto';
-}
-
 // A fresh element can still have zero height while the browser schedules its error
 // event. Reserve the broken-image icon or a line of alt text during measurement
 // only. An explicit empty alt hides the icon (#9223).
 function measureFailedImage(img: HTMLImageElement): void {
   const { style } = img;
-  if (
-    img.hasAttribute('height') ||
-    hasExplicitSize(style.height) ||
-    hasExplicitSize(style.minHeight)
-  )
-    return;
   const alt = img.getAttribute('alt');
-  if (alt === '') return;
+  if (alt === '' || img.hasAttribute('height')) return;
+  if (style.height && style.height !== 'auto') return;
+  if (style.minHeight && style.minHeight !== 'auto') return;
   style.minHeight = alt ? 'max(16px, 1lh)' : '16px';
 }
 
@@ -214,12 +211,7 @@ function applyImageFromCache(
   const src = img.getAttribute('src');
   if (src === null) return;
   const info = loadedImages.get(src);
-  if (!info) return;
-  if (!info.loaded) {
-    measureFailedImage(img);
-  } else if (info.naturalWidth > 0 && info.naturalHeight > 0) {
-    applyIntrinsicSize(img, info);
-  }
+  if (info) applyIntrinsicSize(img, info);
 }
 
 /**
