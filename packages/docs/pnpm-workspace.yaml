@@ -2,3 +2,7 @@ minimumReleaseAge: 4320 # 4320 minutes = 3 days, as in the root workspace
 allowBuilds:
   esbuild: true
   vue-demi: false
+# VitePress 1.6.4 asks for Vite 5, which has open advisories. The site builds with the Vite 7
+# that this package declares.
+overrides:
+  vite: ^7.3.7
