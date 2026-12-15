@@ -9,8 +9,9 @@
  *   outside `stricter`, and raster `data:image/*` URLs, while always refusing `data:image/svg+xml`
  *   — D854), or the attribute goes.
  * - A `style` attribute is read through the browser's CSS parser, and a declaration goes when it
- *   positions the element or loads something (`url(…)`): a label must not cover the page or
- *   fetch from it.
+ *   positions the element or names something to load (`url(…)`): a label must not cover the
+ *   page. The load check is best effort: it does not catch everything CSS can load (a `url(…)`
+ *   reached through `var()`, for one), so the plugin is off under `stricter`.
  * - A link that opens a new window gets `rel="noopener noreferrer"`.
  */
 import { checkImageUrl, checkUrl, type UrlOptions } from '@mermaid-js/core/svg';
