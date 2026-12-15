@@ -6,11 +6,12 @@ import IconMdiCheck from '~icons/mdi/check';
 import IconMdiContentCopy from '~icons/mdi/content-copy';
 import { BRAND_LOGOS } from '../brandLogos.js';
 import { enableFoldKeys, focusedFold, focusFold } from '../theme/foldKeyboard.js';
+import { getLanguageService } from '../theme/mermaidHighlight.js';
 import { withSiteBase } from '../theme/siteBase.js';
 import { usePlayground } from '../playground.js';
 import siteData from '../../public/v13-demo/site-data.json' with { type: 'json' };
 import DiagramGallery from './DiagramGallery.vue';
-import { coreSizeLabel, detectedType, firstError, supportsAscii } from './homePlayground.js';
+import { coreSizeLabel, firstError, supportsAscii } from './homePlayground.js';
 import { latestOnly } from './latestOnly.js';
 import MermaidCodeEditor from './MermaidCodeEditor.vue';
 
@@ -371,7 +372,7 @@ onMounted(async () => {
     }
   );
 
-  const [{ createMermaid }, { interactions }, { createLanguageService, LineIndex }] =
+  const [{ createMermaid }, { interactions }, { LineIndex }] =
     await Promise.all([
       import('mermaid'),
       import('@mermaid-js/plugin-interactions'),
@@ -379,9 +380,9 @@ onMounted(async () => {
     ]);
 
   // Language service for instant line:col diagnostics in the Hero Playground
-  const langService = createLanguageService();
-  const PRESET_TYPES = ['flowchart', 'sequence', 'architecture', 'json'];
-  await langService.preload({ types: PRESET_TYPES });
+  // The service the editor and the code blocks use: one instance, with every type's support.
+  // The first render does not wait for it.
+  let langService: Awaited<ReturnType<typeof getLanguageService>> | undefined;
 
   // Keep the editable preview reproducible from the source alone.
   const pgMermaid = createMermaid();
@@ -391,6 +392,7 @@ onMounted(async () => {
   // Only errors are reported in the footer: a note or a warning does not make a diagram
   // that renders an invalid one.
   const diagnose = (text: string) => {
+    if (langService === undefined) return;
     try {
       const snap = langService.update('file:///playground.mmd', text);
       const firstErr = firstError(snap.diagnostics());
@@ -409,21 +411,16 @@ onMounted(async () => {
     }
   };
 
-  // The visitor can type any diagram type, not only the presets'. Its language support loads
-  // the first time the type shows up, and the text is then checked again.
-  const preloadedTypes = new Set<string>(PRESET_TYPES);
-  const preloadLanguage = async (type: string) => {
-    if (preloadedTypes.has(type)) return;
-    preloadedTypes.add(type);
-    try {
-      await langService.preload({ types: [type] });
-    } catch {
-      preloadedTypes.delete(type);
-      return;
+  void getLanguageService().then(
+    (service) => {
+      langService = service;
+      // Check what the editor holds now: the visitor may have typed meanwhile.
+      diagnose(playgroundSource.value);
+    },
+    () => {
+      // Without the service the footer reports render errors only.
     }
-    // The text may have changed while the support loaded: check what the editor holds now.
-    diagnose(playgroundSource.value);
-  };
+  );
 
   runPlayground = async () => {
     const seq = ++renderSeq;
@@ -437,8 +434,6 @@ onMounted(async () => {
       // Warm diagram chunk once if not yet loaded so timer reflects render speed
       await pgMermaid.parse(text);
       if (seq !== renderSeq) return;
-      const type = detectedType(pgMermaid, text);
-      if (type !== undefined) void preloadLanguage(type);
       asciiAvailable.value = supportsAscii(pgMermaid, text) ?? asciiAvailable.value;
       if (!asciiAvailable.value && outputFormat.value === 'ascii') {
         // The format watcher starts the SVG render.

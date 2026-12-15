@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import siteData from '../../public/v13-demo/site-data.json' with { type: 'json' };
-import { coreSizeLabel, detectedType, firstError, supportsAscii } from './homePlayground.js';
+import { coreSizeLabel, firstError, supportsAscii } from './homePlayground.js';
 
 describe('firstError', () => {
   it('does not report a note or a warning as an error', () => {
@@ -40,8 +40,6 @@ describe('supportsAscii', () => {
 
   it('does not decide while no type is detected', () => {
     expect(supportsAscii(api, 'flo')).toBeUndefined();
-    expect(detectedType(api, 'flo')).toBeUndefined();
-    expect(detectedType(api, 'pie')).toBe('pie');
   });
 });
 

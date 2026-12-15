@@ -38,15 +38,6 @@ export const supportsAscii = (api: FormatApi, text: string): boolean | undefined
   return api.supportsFormat(type, 'ascii');
 };
 
-/** The diagram type of `text` for `preload`, or `undefined` when none is detected. */
-export const detectedType = (api: Pick<FormatApi, 'detectType'>, text: string) => {
-  try {
-    return api.detectType(text);
-  } catch {
-    return undefined;
-  }
-};
-
 /**
  * The gzip size of what v13's CDN entry loads before any diagram type, from the measured
  * size table, as whole kilobytes (1 kB = 1000 B).

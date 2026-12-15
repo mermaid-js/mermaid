@@ -1,5 +1,6 @@
 <script lang="ts">
 import { lazyOnce } from '../theme/lazyOnce.js';
+import { getLanguageService } from '../theme/mermaidHighlight.js';
 
 interface CodeMirrorBundle {
   Compartment: typeof import('@codemirror/state').Compartment;
@@ -19,7 +20,7 @@ interface CodeMirrorBundle {
   syntaxHighlighting: typeof import('@codemirror/language').syntaxHighlighting;
   tags: typeof import('@lezer/highlight').tags;
   mermaid: typeof import('@mermaid-js/language-service-codemirror').mermaid;
-  service: Awaited<ReturnType<typeof import('../theme/mermaidHighlight.js').getLanguageService>>;
+  service: Awaited<ReturnType<typeof getLanguageService>>;
 }
 
 // One load for every editor on the page. A failed load is tried again by the next editor
@@ -32,7 +33,7 @@ export const preloadCodeMirror: () => Promise<CodeMirrorBundle> = lazyOnce(() =>
     import('@codemirror/language'),
     import('@lezer/highlight'),
     import('@mermaid-js/language-service-codemirror'),
-    import('../theme/mermaidHighlight.js').then((m) => m.getLanguageService()),
+    getLanguageService(),
   ]).then(([stateMod, viewMod, cmdMod, langMod, lezerMod, mmdMod, service]) => ({
     Compartment: stateMod.Compartment,
     EditorState: stateMod.EditorState,
