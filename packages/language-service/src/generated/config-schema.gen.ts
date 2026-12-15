@@ -6458,7 +6458,7 @@ export const configSchema: ConfigSchema = {
               "x-mermaid": {
                 "status": "honoured",
                 "since": "13.0.0",
-                "reason": "Draws each subgraph title at the top of its frame this many pixels lower, and grows the frame by as much above its contents (D936, mermaid-js/mermaid#9222). v12.4.1 moved only the title, which in v13's tighter frames would put it behind the first node. A title at the bottom (`groupTitlePosition: bottom-…`), the titles of a `swimlane` layout and text output do not move. A value that is not a number from 0 up to 10000 draws with 0, with one `FLOWCHART_CONFIG_IGNORED` warning."
+                "reason": "Draws each subgraph title at the top of its frame this many pixels lower, and grows the frame by as much above its contents (D936, mermaid-js/mermaid#9222). v12.4.1 moved only the title, which in v13's tighter frames would put it behind the first node. A title at the bottom (`groupTitlePosition: bottom-…`, or where `auto` puts it), the titles of a `swimlane` layout and text output do not move. A value that is not a number from 0 up to 10000 draws with 0, with one `FLOWCHART_CONFIG_IGNORED` warning."
               }
             },
             "bottom": {
@@ -6478,7 +6478,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Flowchart reads `top` (D936); `bottom` has no effect, as in v12.4.1."
+            "reason": "Flowchart reads `top` (D936); `bottom` has no effect, as in v12.4.1. A value that is not an object draws with 0, with one `FLOWCHART_CONFIG_IGNORED` warning."
           }
         },
         "groupTitlePosition": {

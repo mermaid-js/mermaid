@@ -3,7 +3,7 @@
 // src/diagrams/flowchart/graph.ts
 // @ 3a2f075), and measures every label
 // before layout (DESIGN §6.1).
-import type { Dir, LayoutGraph, LayoutGroup, UnitProfile } from '@mermaid-js/core/layout';
+import type { Dir, LayoutGraph, LayoutGroup } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
 import { layoutNode, withConfigPins } from '@mermaid-js/shared/layout/pin';
 import {
@@ -50,7 +50,6 @@ import { themePads, type Frame } from '@mermaid-js/shared/shapes/kit';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import {
   groupTitlePositions,
-  type GroupTitle,
   type GroupTitleOptions,
 } from '@mermaid-js/shared/config/group-title-position';
 
@@ -125,8 +124,9 @@ export interface Prepared {
   pads: Pads;
   /**
    * How far down the renderer moves a title at the top of its frame, in px: half of
-   * `flowchart.subGraphTitleMargin.top`. The title box is taller by `top` (`titleRoom`), and the
-   * text goes to its foot, `top` below where it is drawn without the key (D936).
+   * `flowchart.subGraphTitleMargin.top`. `ctx.layout` makes a top title's box taller by `top`
+   * (`LayoutGroup.titleRoom`), and the text goes to its foot, `top` below where it is drawn
+   * without the key (D936).
    */
   titleTop: number;
 }
@@ -142,7 +142,16 @@ function titleMarginTop(ctx: FlowRenderContext, cells: boolean): number {
   const margin: unknown = ctx.config.flowchart?.subGraphTitleMargin;
   // The `swimlane` layout (a render with `ctx.layoutPart`) places its titles its own way.
   const swimlane = typeof ctx.layoutPart === 'function';
-  if (cells || swimlane || typeof margin !== 'object' || margin === null) return 0;
+  if (cells || swimlane || margin === undefined) return 0;
+  if (typeof margin !== 'object' || margin === null || Array.isArray(margin)) {
+    const path = 'flowchart.subGraphTitleMargin';
+    ctx.warn({
+      code: 'FLOWCHART_CONFIG_IGNORED',
+      message: `Ignored ${path}: it is not an object such as { top: 20 }; using 0`,
+      path,
+    });
+    return 0;
+  }
   // Read as the key `subGraphTitleMargin.top`, so a warning names its whole path.
   const key = 'subGraphTitleMargin.top';
   const top = (margin as Readonly<Record<string, unknown>>).top;
@@ -464,15 +473,6 @@ function edgeViews(
 }
 
 /** The graph the layout engine gets, every length from the unit profile. */
-/**
- * The room `flowchart.subGraphTitleMargin.top` adds above a group's title (D936), in layout units:
- * its title box is this much taller, and the renderer draws the text at the box's foot. None for
- * a title at the bottom, which v12 did not have.
- */
-function titleRoom(at: GroupTitle | undefined, m: Measure, units: UnitProfile): number {
-  return at?.titlePosition?.startsWith('bottom') === true ? 0 : fromPx(units, m.titleMargin, 'y');
-}
-
 function layoutGraph(
   model: FlowModel,
   rootDir: Dir,
@@ -538,8 +538,11 @@ function layoutGraph(
       };
       // A position, or for `auto` the ladder mark that `ctx.layout` reads (D899).
       Object.assign(group, at);
-      if (titled)
-        group.title = { width: g.label.width, height: g.label.height + titleRoom(at, m, units) };
+      if (titled) group.title = { width: g.label.width, height: g.label.height };
+      // `subGraphTitleMargin.top` (D936): `ctx.layout` makes the title box this much taller once
+      // the title's place is known, and not for a title at the bottom (`auto` included). The
+      // renderer draws the text at the box's foot.
+      if (titled && m.titleMargin > 0) group.titleRoom = fromPx(units, m.titleMargin, 'y');
       if (g.parent !== undefined) group.parent = g.parent;
       copyPlacement(group, nest.subgraphs.get(g.id)?.metadata);
       const d = dirOf(nest.subgraphs.get(g.id)?.dir);

@@ -271,6 +271,23 @@ describe('flowchart.subGraphTitleMargin', () => {
     }
   });
 
+  it('moves a title that auto places at the top, and none that it places at the bottom', async () => {
+    // `picking` and `checks` stay at the top; `shipping` and `returns` go to the bottom.
+    const AUTO = 'nightly-check/title-position-auto.mmd';
+    const plain = await render(AUTO);
+    const moved = await render(AUTO, margin({ top: 20 }));
+    expect(moved.warnings).toEqual(plain.warnings);
+    for (const id of ['picking', 'checks']) {
+      const [was, now] = [plain.clusters.get(id)!, moved.clusters.get(id)!];
+      expect(titleY(now) - now.top - (titleY(was) - was.top)).toBeCloseTo(20, 6);
+    }
+    for (const id of ['shipping', 'returns']) {
+      const [was, now] = [plain.clusters.get(id)!, moved.clusters.get(id)!];
+      expect(now.bottom - titleY(now)).toBeCloseTo(was.bottom - titleY(was), 6);
+      expect(now.bottom - now.top).toBeCloseTo(was.bottom - was.top, 6);
+    }
+  });
+
   it('moves a title the same 20 px with the compass layout, which insets titles', async () => {
     const site = (m?: unknown) => ({ site: { layout: 'compass', ...margin(m).site } });
     const plain = await render(FIXTURE, site());
@@ -303,5 +320,16 @@ describe('flowchart.subGraphTitleMargin', () => {
       ['FLOWCHART_CONFIG_IGNORED', 'flowchart.subGraphTitleMargin.top'],
     ]);
     expect(bad.svg).toBe(plain.svg);
+  });
+
+  it('ignores a margin that is not an object, with one warning', async () => {
+    const plain = await render(FIXTURE);
+    for (const value of [20, '20', [20]]) {
+      const bad = await render(FIXTURE, margin(value));
+      expect(bad.warnings.map((w) => [w.code, w.path])).toEqual([
+        ['FLOWCHART_CONFIG_IGNORED', 'flowchart.subGraphTitleMargin'],
+      ]);
+      expect(bad.svg).toBe(plain.svg);
+    }
   });
 });
