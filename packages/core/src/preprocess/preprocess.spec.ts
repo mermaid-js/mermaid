@@ -340,7 +340,7 @@ describe('preprocess: an indented opening fence closed at column 0 (D864)', () =
   });
 });
 
-describe('preprocess: a `---` directly after the opening fence, with a later fence (D894)', () => {
+describe('preprocess: a `---` after the opening fence (at most blank lines between), with a later fence (D894, D940)', () => {
   const repro = '---\n---\nconfig:\n  theme: forest\n---\nflowchart LR\n  A --> B\n';
 
   it('reads the block to the later fence, as v12 does (mermaid-js/mermaid-v13#1686)', () => {
@@ -498,7 +498,13 @@ describe('preprocess: a `---` directly after the opening fence, with a later fen
     expect(body(src)).toBe('diagram\n---\nmore');
   });
 
-  // Text that was diagram text before D894/#9231 is now config, so the key filter must still see it.
+  it('still closes at the second fence when a non-ASCII space precedes it (D940, #8986)', () => {
+    const src = '---\n\u00A0\n---\nconfig:\n  theme: forest\n---\nflowchart LR\n';
+    const r = preprocess(src);
+    expect(src.slice(r.bodyStart)).toBe('config:\n  theme: forest\n---\nflowchart LR\n');
+  });
+
+  // Text that was diagram text before D894/D940 is now config, so the key filter must still see it.
   it('drops a prototype key after the marker', () => {
     const src =
       '---\n---\nconfig:\n  theme: forest\n  __proto__:\n    polluted: true\n---\ngraph TD\n';

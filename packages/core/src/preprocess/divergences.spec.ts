@@ -99,7 +99,7 @@ const FENCE_CORPUS: string[] = [
   '---\n---\n---\ngraph TD\n',
   '---\n---\ngraph TD\n  A-->B\n---\n',
   '---\n---\ngraph TD\n',
-  // Blank lines between the opening fence and a document-start marker (#9231).
+  // Blank lines between the opening fence and a document-start marker (D940, #9231).
   '---\n\n---\nconfig:\n  theme: forest\n---\ngraph TD\n',
   '---\n  \n---\nconfig:\n  theme: forest\n---\ngraph TD\n',
   '---\r\n\r\n---\r\nconfig:\r\n  theme: forest\r\n---\r\ngraph TD\r\n',

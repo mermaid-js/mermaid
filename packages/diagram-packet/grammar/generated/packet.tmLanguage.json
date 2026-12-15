@@ -170,7 +170,7 @@
       ]
     },
     "front-matter-yaml": {
-      "begin": "\\G(?<!\\n)(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?)?",
+      "begin": "^(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?|(?=[^\\S\\n]*\\S))",
       "beginCaptures": {
         "1": {
           "name": "meta.embedded.mermaid-packet"

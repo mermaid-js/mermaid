@@ -1448,8 +1448,8 @@ differences, all checked against v12 over the e2e corpus:
 - The first closing `---` line ends the front matter (v12's regex could close at a later one).
   One case follows v12: a `---` after the opening one with at most blank lines between them, when
   another `---` follows it, is the YAML's document marker, and the later `---` ends the front
-  matter (D894). With no later `---` it ends an empty front matter and the diagram is drawn; v12
-  rejected the form with no blank line between the two fences. For editor integrators: in that
+  matter (D894, D940). With no later `---` it ends an empty front matter and the diagram is drawn;
+  v12 rejected the form with no blank line between the two fences. For editor integrators: in that
   last form the first-paint highlighters (Monarch, Lezer, TextMate) cannot look ahead for a later
   `---`, so they colour the diagram as front matter that is not closed. The semantic tokens are
   right.
