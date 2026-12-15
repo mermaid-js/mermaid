@@ -10,7 +10,7 @@ import { node } from './internalData.ts';
 
 /** `LABEL_ENDPOINT_CLEARANCE` in labelAnchoring.ts: free run kept between a label and a route end. */
 const END_GAP = 12;
-/** How far a rounded corner reaches along a leg (`LABEL_BEND_CLEARANCE`), less half the label. */
+/** `LABEL_BEND_CLEARANCE` in labelAnchoring.ts: v12's corner margin (`CORNER_RADIUS * sqrt(2)`). */
 const CORNER_REACH = EDGE_ROUTING.CORNER_RADIUS * Math.SQRT2;
 /** `LABEL_PLACEMENT_BUFFER`: margin around a label inside which a foreign node or edge blocks it. */
 const BUFFER = 3;
@@ -531,12 +531,12 @@ describe('anchorLabelsToPolyline: when the usual spots are all taken', () => {
   });
 
   it('takes a spot clear of foreign edges, even close to a route end, before one that is not', () => {
-    // The long first leg is blocked along its whole length. The short last leg has no position
-    // far enough from the end, except by giving that up; its midpoint is free of the edge.
-    const withTail = route([50, 100], [350, 100], [350, 138]);
-    const label = anchoredOn(withTail, WIDE, { edges: [hugging] });
-    expect(label.x).toBe(350);
-    expect(label.y).toBeCloseTo(100 + (CORNER_REACH + 38 - END_GAP) / 2, 6);
+    // The long first leg is blocked along its whole length, and the upper stretch of the short
+    // tail (where full endpoint clearance holds) is also blocked by the foreign edge. Relaxing
+    // endpoint clearance lets the tail's midpoint (y 118.5) clear the bend, marker and edge.
+    const withTail = route([50, 100], [350, 100], [350, 137]);
+    const lowerHugging = bare(route([30, 107], [370, 107]));
+    expect(anchoredOn(withTail, WIDE, { edges: [lowerHugging] })).toEqual(inLane(350, 118.5));
   });
 
   it('walks every leg when the middle legs are blocked, not only the midpoints', () => {
@@ -890,5 +890,20 @@ describe('anchorLabelsToPolyline: the last fallbacks and nearly straight runs', 
   it('reads a leg with a hair of jitter as one straight leg', () => {
     const jittered = route([10, 50], [30, 50], [30, 100], [80, 100.0002], [130, 100], [130, 120]);
     expect(anchoredOn(jittered).y).toBeCloseTo(100, 2);
+  });
+
+  it('keeps middle-leg preference when endpoint pins repeat and a collinear join is stripped', () => {
+    const pinned = route(
+      [20, 50],
+      [20, 50],
+      [120, 50],
+      [120, 100],
+      [120, 180],
+      [350, 180],
+      [350, 180]
+    );
+    const plain = route([20, 50], [120, 50], [120, 180], [350, 180]);
+    expect(anchoredOn(pinned, TALL)).toEqual(inLane(120, 115));
+    expect(anchoredOn(pinned, TALL)).toEqual(anchoredOn(plain, TALL));
   });
 });

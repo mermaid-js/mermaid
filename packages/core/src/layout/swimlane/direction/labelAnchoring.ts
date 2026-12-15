@@ -81,16 +81,9 @@ function isStraightJoin(a: Point, b: Point, c: Point): boolean {
   );
 }
 
-/** The route without the points where it runs straight on, so each segment ends at a bend. */
+/** The route without consecutive duplicates or straight-through joins, so each segment ends at a bend. */
 function withoutStraightJoins(route: Point[]): Point[] {
-  const first = route[0];
-  const last = route[route.length - 1];
-  const same = (a: Point, b: Point | undefined): boolean =>
-    !!b && Math.abs(a.x - b.x) <= EPS && Math.abs(a.y - b.y) <= EPS;
-  // A repeated point inside the route is no bend; the pins that repeat an end point stay.
-  const points = route.filter(
-    (point, i) => !same(point, route[i - 1]) || same(point, first) || same(point, last)
-  );
+  const points = dedupeConsecutivePoints(route, EPS);
   return points.filter((point, i) => {
     const before = points[i - 1];
     const after = points[i + 1];
@@ -195,7 +188,9 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
   // Mermaid's point marker occupies roughly 10u at the edge endpoint; keep
   // labels a little farther away so the arrowhead remains visually readable.
   const LABEL_ENDPOINT_CLEARANCE = 12;
-  // A rounded right-angle corner leaves the polyline this far before and after its bend.
+  // Bend clearance around a rounded corner: `drawRoute` uses a circular arc of
+  // tangent length `CORNER_RADIUS` (5 px), and `CORNER_RADIUS * sqrt(2)` (~7.07 px)
+  // is v12's bend-clearance margin kept for parity.
   const LABEL_BEND_CLEARANCE = EDGE_ROUTING.CORNER_RADIUS * Math.SQRT2;
 
   const labelOverlapsForeignNode = (labelId: string, rect: RectLite): boolean => {
@@ -302,10 +297,7 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
     // §118: middle segments only (exclude first and last). Fall back to
     // any segment if the polyline has fewer than 3 segments (the paper is
     // silent on degenerate cases — Mermaid calibration).
-    const middleSegments =
-      segments.length >= 3
-        ? segments.filter((s) => s.idx > 0 && s.idx < segments.length - 1)
-        : segments;
+    const middleSegments = segments.length >= 3 ? segments.slice(1, -1) : segments;
     const poolBase = middleSegments.length > 0 ? middleSegments : segments;
 
     // Label long axis: horizontal if wider than tall, else vertical. The
@@ -455,30 +447,49 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
       endClearance = labelHalfExtentOf(seg) + LABEL_ENDPOINT_CLEARANCE,
       fractions = [0.5, 0.25, 0.75, 0.1, 0.9]
     ): number[] => {
+      if (fractions.length === 0) {
+        return [];
+      }
       const bendClearance = labelHalfExtentOf(seg) + LABEL_BEND_CLEARANCE;
       const low = (seg === firstVisibleSegment ? endClearance : bendClearance) / seg.length;
       const high = 1 - (seg === lastVisibleSegment ? endClearance : bendClearance) / seg.length;
-      return low > high + EPS ? [] : fractions.map((f) => low + (high - low) * f);
+      if (low > high + EPS) {
+        return [];
+      }
+      if (high - low <= EPS) {
+        return [(low + high) / 2];
+      }
+      return fractions.map((f) => low + (high - low) * f);
+    };
+    const trySegmentTs = (
+      seg: SegmentCandidate,
+      ts: readonly number[]
+    ): { laneId: string; anchor: { midX: number; midY: number } } | undefined => {
+      for (const t of ts) {
+        const placement = placementForAnchor(anchorAtT(seg, t));
+        if (!placement || !labelClearsTerminalEndpoints(seg, placement.anchor)) {
+          continue;
+        }
+        if (labelOverlapsOwnMarker(placement.rect, pts)) {
+          continue;
+        }
+        if (overlapsPlacedLabel(labelId, placement.rect)) {
+          continue;
+        }
+        if (!labelOverlapsAnything(labelId, edge.id, placement.rect)) {
+          return { laneId: placement.laneId, anchor: placement.anchor };
+        }
+      }
+      return undefined;
     };
     const tryPool = (
       pool: SegmentCandidate[]
     ): { laneId: string; anchor: { midX: number; midY: number } } | undefined => {
       const rankedPool = rankSegments(pool);
       for (const seg of rankedPool) {
-        for (const t of [...ALONG_SEGMENT_TS, ...clearRangeTs(seg)]) {
-          const placement = placementForAnchor(anchorAtT(seg, t));
-          if (!placement || !labelClearsTerminalEndpoints(seg, placement.anchor)) {
-            continue;
-          }
-          if (labelOverlapsOwnMarker(placement.rect, pts)) {
-            continue;
-          }
-          if (overlapsPlacedLabel(labelId, placement.rect)) {
-            continue;
-          }
-          if (!labelOverlapsAnything(labelId, edge.id, placement.rect)) {
-            return { laneId: placement.laneId, anchor: placement.anchor };
-          }
+        const match = trySegmentTs(seg, ALONG_SEGMENT_TS) ?? trySegmentTs(seg, clearRangeTs(seg));
+        if (match) {
+          return match;
         }
       }
       return undefined;
@@ -492,7 +503,7 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
     ): { laneId: string; anchor: { midX: number; midY: number } } | undefined => {
       const rankedPool = rankSegments(pool);
       for (const seg of rankedPool) {
-        const ts = clearRangeTs(seg, 0, offMiddle);
+        const ts = offMiddle.length > 0 ? clearRangeTs(seg, 0, offMiddle) : [];
         for (const anchor of midpointThen(seg, ts, anchorAtT)) {
           const placement = placementForAnchor(anchor);
           const clears =

@@ -155,7 +155,7 @@ describe('swimlane DDLT regressions', () => {
 
   // mermaid-js/mermaid#8695: the router ran "B2 -> A2" on through A2 and started "B3 -> A1" inside
   // B3. Each edge is cut where it meets its box, so no route runs on inside a box at either end.
-  it('mermaid-js/mermaid#9207: no route of edge-end-on-box runs inside the box at either of its ends', () => {
+  it('#684: no route of edge-end-on-box runs inside the box at either of its ends', () => {
     const { graph, model, issues } = layOut('regressions/edge-end-on-box');
     expect(issues.map((i) => i.message)).toEqual([]);
     const runsInside: string[] = [];
@@ -176,8 +176,9 @@ describe('swimlane DDLT regressions', () => {
   });
 
   // mermaid-js/mermaid#8698: "n7 -->|yes| n3" left n7 on a 20 px stub and its label sat on the
-  // first bend. A label keeps a rounded corner's reach off every bend of its edge.
-  it('mermaid-js/mermaid#9207: no label of label-clear-of-bend sits on a bend of its edge', () => {
+  // first bend. A label keeps clear of every rounded corner (`drawRoute` uses a 5 px arc;
+  // `labelAnchoring` uses `CORNER_RADIUS * sqrt(2)` as v12's margin).
+  it('mermaid-js/mermaid#9253: no label of label-clear-of-bend sits on a bend of its edge', () => {
     const { graph, model, issues } = layOut('regressions/label-clear-of-bend');
     expect(issues.map((i) => i.message)).toEqual([]);
     const labelled = graph.edges.filter((e) => e.label);
