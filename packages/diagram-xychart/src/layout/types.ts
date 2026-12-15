@@ -132,10 +132,15 @@ export interface XyLinePlotLayout {
   readonly ast: AstId;
   /** The points with a value, in data order. */
   readonly points: readonly XyLinePoint[];
-  /** d3 `line()`'s path through them; a missing value starts a new run (D383). */
+  /**
+   * The visible polylines clipped to the plot box (each run of 1+ points inside `plot`), from
+   * which `path` is written.
+   */
+  readonly runs: readonly (readonly Point[])[];
+  /** d3 `line()`'s path through `runs`; missing values and out-of-plot excursions start new runs. */
   readonly path: string;
   readonly strokeWidth: number;
-  /** v12's point labels: 12 px, 10 px from the point, each non-empty one. */
+  /** v12's point labels: 12 px, 10 px from the point, each non-empty one whose point is in `plot`. */
   readonly pointLabels: readonly XyText[];
 }
 

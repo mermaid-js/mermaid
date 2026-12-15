@@ -449,9 +449,9 @@ interface LineLinkState {
 
 interface BoxedRunState extends LineLinkState {
   open: boolean;
+  textAttrs: Attrs;
   readonly attrs: Attrs | undefined;
   readonly inAnchor: boolean;
-  readonly boxes: { x: number; y: number; span: LabelBoxSpan }[];
 }
 
 function writeLinkedTspan(
@@ -527,16 +527,23 @@ function writeBoxedLine(
   for (const span of line) {
     if (isBox(span)) {
       state.anchor = switchLink(w, state.anchor, undefined);
-      state.boxes.push({ x, y: y - span.baseline, span });
-      placed = false;
-    } else {
-      if (!state.open) {
-        w.open('text', { ...state.attrs, 'text-anchor': 'start', 'xml:space': 'preserve' });
-        state.open = true;
+      if (state.open) {
+        w.close();
+        state.open = false;
       }
-      writeLinkedTspan(w, span, placed ? undefined : { x, y }, state.inAnchor, state);
-      placed = true;
+      state.nested =
+        writeInlineBox(w, x, y - span.baseline, span, state.attrs, state.inAnchor) || state.nested;
+      placed = false;
+      x += span.width;
+      continue;
     }
+    if (!state.open) {
+      w.open('text', state.textAttrs);
+      state.textAttrs = { ...state.textAttrs, id: undefined, [AST]: undefined };
+      state.open = true;
+    }
+    writeLinkedTspan(w, span, placed ? undefined : { x, y }, state.inAnchor, state);
+    placed = true;
     x += span.width ?? 0;
   }
   if (state.anchor) w.close();
@@ -544,9 +551,11 @@ function writeBoxedLine(
 
 /**
  * A label with inline boxes: every line is placed from its measured widths, with
- * `text-anchor: start`, so the text after a box starts where the box ends. The text is one
- * `<text>`; each box follows it as a `<g>` translated to its top-left corner, its baseline on
- * the line's, carrying the label's paint, interaction ID and cursor.
+ * `text-anchor: start`, so the text after a box starts where the box ends. Text runs and inline
+ * `<g>` boxes are interleaved in DOM reading order (#9293) so assistive technology announces
+ * surrounding text and inline formulas, icons or images in sequence; consecutive text runs
+ * without an intervening box share one `<text>`, and each box is translated to its top-left
+ * corner with its baseline on the line's, carrying the label's paint, interaction ID and cursor.
  */
 function writeBoxed(
   w: SvgWriter,
@@ -563,9 +572,9 @@ function writeBoxed(
     anchor: undefined,
     nested: false,
     open: false,
+    textAttrs: { ...attrs, 'text-anchor': 'start', 'xml:space': 'preserve' },
     attrs,
     inAnchor,
-    boxes: [],
   };
   for (let i = 0; i < box.lines.length; i++) {
     const line = box.lines[i] as readonly LabelSpan[];
@@ -574,9 +583,6 @@ function writeBoxed(
     writeBoxedLine(w, line, x, y, state);
   }
   if (state.open) w.close();
-  for (const { x, y, span } of state.boxes) {
-    if (writeInlineBox(w, x, y, span, attrs, inAnchor)) state.nested = true;
-  }
   if (state.nested) box.onNestedLink?.();
 }
 
