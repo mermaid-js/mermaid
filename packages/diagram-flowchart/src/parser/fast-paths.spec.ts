@@ -8,11 +8,14 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FlowBuilderBase, FlowLexer, FlowParser } from '@mermaid-js/shared/parser/flow';
+import { COMMENTS, cooked, keptTokens } from '@mermaid-js/shared/parser/seen-tokens';
 import { StateLexer } from '@mermaid-js/shared/parser/state';
 import { referencePaths } from '@mermaid-js/shared/testing/parser-reference';
 import { parseFlowchart } from '../testing.ts';
 import { flowchartLanguage } from '../language.ts';
+import { flowSourceView, lex } from './lexer.ts';
 import { FlowBuilder } from './model.ts';
+import { T } from './tokens.ts';
 
 const HEADERS = [
   'flowchart LR\n',
@@ -281,6 +284,94 @@ describe('token text without cooking', () => {
       parseFlowchart(src, { maxEdges: Infinity, maxNodes: Infinity });
       expect(searches).toBeGreaterThan(0);
       expect(searched).toBeLessThanOrEqual(src.length + searches);
+    });
+  });
+
+  describe('dashLink and space loop match the regexes they replaced', () => {
+    const OLD_RE_LINK = /\s*[xo<]?--+[-xo>]\s*/y;
+    const OLD_RE_START_LINK = /\s*[xo<]?--\s*/y;
+    const OLD_RE_DOTTED_LINK = /\s*[xo<]?-?\.+-[xo>]?\s*/y;
+    const OLD_RE_DOTTED_START = /\s*[xo<]?-\.\s*/y;
+    const OLD_RE_SPACE = /[^\S\n\r]+/y;
+    const LINK_RULES: readonly [RegExp, number][] = [
+      [OLD_RE_LINK, T.Link],
+      [OLD_RE_START_LINK, T.StartLink],
+      [OLD_RE_DOTTED_LINK, T.Link],
+      [OLD_RE_DOTTED_START, T.StartLink],
+    ];
+
+    function lexNoTrim(src: string) {
+      const view = flowSourceView(src, 0, []);
+      const stream = lex(src, 0, view, false);
+      return keptTokens(stream, COMMENTS, cooked(src, stream, view), { eof: true });
+    }
+
+    function oldLinkMatch(src: string, at: number): [number, number] | undefined {
+      for (const [re, kind] of LINK_RULES) {
+        re.lastIndex = at;
+        if (re.test(src)) return [kind, re.lastIndex];
+      }
+      return undefined;
+    }
+
+    function checkLinkHead(src: string, at: number): void {
+      const tok = lexNoTrim(src).find((t) => t.range.start === at);
+      const expected = oldLinkMatch(src, at);
+      if (expected) {
+        expect(tok?.kind, JSON.stringify(src)).toBe(expected[0]);
+        expect(tok?.range, JSON.stringify(src)).toEqual({ start: at, end: expected[1] });
+      } else {
+        expect(tok?.kind !== T.Link && tok?.kind !== T.StartLink, JSON.stringify(src)).toBe(true);
+      }
+    }
+
+    it('matches RE_LINK, RE_START_LINK, RE_DOTTED_LINK and RE_DOTTED_START on generated link heads', () => {
+      const prefix = 'A[a]';
+      const at = prefix.length;
+      const leading = ['', ' ', '\t', ' \u00a0'];
+      const heads = ['', 'x', 'o', '<'];
+      const dashRuns = ['-', '--', '---', '----', '-----'];
+      const tails = ['-', 'x', 'o', '>', '.', ' ', 'a', ''];
+      const trailing = ['', ' ', '\u00a0', '\n', ' \u00a0\n'];
+      const prefixes = leading.flatMap((ws) => heads.map((h) => prefix + ws + h));
+      const suffixes = tails.flatMap((tail) =>
+        trailing.map((trail) => tail + trail + (tail === '' ? '' : 'B'))
+      );
+      for (const pre of prefixes) {
+        for (const dashes of dashRuns) {
+          for (const suf of suffixes) checkLinkHead(pre + dashes + suf, at);
+        }
+      }
+    });
+
+    it('matches /[^\\S\\n\\r]+/y on blank runs with tab, NBSP and U+2028', () => {
+      const prefix = 'A[a]';
+      const at = prefix.length;
+      const runs = [
+        ' ',
+        '\t',
+        '\u00a0',
+        '\u2028',
+        ' \t\u00a0\u2028',
+        '\u2028\u00a0\t ',
+        '\t\t',
+        '\u00a0 \t',
+      ];
+      const ends = ['B', '\nB', '\r\nB', '\rB', ''];
+
+      for (const run of runs) {
+        for (const end of ends) {
+          const src = prefix + run + end;
+          OLD_RE_SPACE.lastIndex = at;
+          expect(OLD_RE_SPACE.test(src), JSON.stringify(src)).toBe(true);
+          const tok = lexNoTrim(src).find((t) => t.range.start === at);
+          expect(tok?.kind, JSON.stringify(src)).toBe(T.Space);
+          expect(tok?.range, JSON.stringify(src)).toEqual({
+            start: at,
+            end: OLD_RE_SPACE.lastIndex,
+          });
+        }
+      }
     });
   });
 });

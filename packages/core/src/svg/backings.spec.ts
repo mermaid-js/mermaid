@@ -123,6 +123,25 @@ const HANDWRITTEN: Program[] = [
     w.label(label([[{ text: 't', width: 10, link }, boxSpan]]), 0, 0);
     w.close();
   },
+  // Multi-line plain labels hitting Stream.writePlainMulti and its generic fallbacks.
+  (w) => w.label(label([[{ text: 'first' }], [], [{ text: 'third' }]]), 50, 40),
+  (w) => w.label(label([[{ text: 'ok' }], [{ text: '\u0001' }]]), 10, 24),
+  (w) =>
+    w.label(
+      { ...label([[{ text: 'one' }], [{ text: 'two' }]]), left: true, width: 40, indents: [3, 7] },
+      50,
+      24
+    ),
+  (w) =>
+    w.label(label([[{ text: 'a' }], [{ text: 'b' }]]), 10, 24, {
+      'text-anchor': 'end',
+      class: 'k',
+    }),
+  (w) => {
+    const link: LabelLink = { href: checkUrl('https://example.com', {})!, target: '_self' };
+    w.label(label([[{ text: 'plain' }], [{ text: 'go', link }]]), 10, 24);
+  },
+  (w) => w.label(label([[{ text: 'a & <b>' }], [{ text: '"quoted"' }]]), 10, 24),
 ];
 
 // Seeded LCG, as in the reference implementation's fuzz corpus.
@@ -228,6 +247,68 @@ describe('streaming and tree backings', () => {
         '<tspan x="0" y="-19" font-weight="bold">bold</tspan><tspan> and </tspan><tspan font-style="italic">it</tspan>' +
         '<tspan x="0" y="5"> </tspan>' +
         '<tspan x="0" y="29" text-decoration="underline">u</tspan>' +
+        '</text>'
+    );
+  });
+
+  it('match stream and tree on multi-line plain fast-path edge cases and fallbacks', () => {
+    const [emptyMidStream, emptyMidTree] = both((w) =>
+      w.label(label([[{ text: 'first' }], [], [{ text: 'third' }]]), 50, 40)
+    );
+    expect(emptyMidStream).toBe(emptyMidTree);
+    expect(emptyMidStream).toContain('<tspan x="50" y="45"> </tspan>');
+
+    const [droppedStream, droppedTree] = both((w) =>
+      w.label(label([[{ text: 'ok' }], [{ text: '\u0001' }]]), 10, 24)
+    );
+    expect(droppedStream).toBe(droppedTree);
+    expect(droppedStream).toContain('<tspan x="10" y="41"/>');
+
+    const [indentedStream, indentedTree] = both((w) =>
+      w.label(
+        {
+          ...label([[{ text: 'one' }], [{ text: 'two' }]]),
+          left: true,
+          width: 40,
+          indents: [3, 7],
+        },
+        50,
+        24
+      )
+    );
+    expect(indentedStream).toBe(indentedTree);
+    expect(indentedStream).toBe(
+      '<text text-anchor="start" xml:space="preserve">' +
+        '<tspan x="33" y="17">one</tspan><tspan x="37" y="41">two</tspan>' +
+        '</text>'
+    );
+
+    const [anchorAttrStream, anchorAttrTree] = both((w) =>
+      w.label(label([[{ text: 'a' }], [{ text: 'b' }]]), 10, 24, {
+        'text-anchor': 'end',
+        class: 'k',
+      })
+    );
+    expect(anchorAttrStream).toBe(anchorAttrTree);
+    expect(anchorAttrStream).toContain(
+      '<text text-anchor="middle" class="k" xml:space="preserve">'
+    );
+
+    const link: LabelLink = { href: checkUrl('https://example.com', {})!, target: '_self' };
+    const [linkedStream, linkedTree] = both((w) =>
+      w.label(label([[{ text: 'plain' }], [{ text: 'go', link }]]), 10, 24)
+    );
+    expect(linkedStream).toBe(linkedTree);
+    expect(linkedStream).toContain('<a href="https://example.com" target="_self"');
+
+    const [escapedStream, escapedTree] = both((w) =>
+      w.label(label([[{ text: 'a & <b>' }], [{ text: '"quoted"' }]]), 10, 24)
+    );
+    expect(escapedStream).toBe(escapedTree);
+    expect(escapedStream).toBe(
+      '<text text-anchor="middle" xml:space="preserve">' +
+        '<tspan x="10" y="17">a &amp; &lt;b&gt;</tspan>' +
+        '<tspan x="10" y="41">&quot;quoted&quot;</tspan>' +
         '</text>'
     );
   });
