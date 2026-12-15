@@ -1,8 +1,8 @@
 import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
-import { asciiOptions, Canvas, cellWidth, type GlyphSet } from '@mermaid-js/core/ascii';
+import { asciiOptions, Canvas, CellBudget, cellWidth, type GlyphSet } from '@mermaid-js/core/ascii';
 import { asciiDropped, glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
-import { chartColor, ChartEmphasis } from '@mermaid-js/shared/ascii/chart';
-import { drawMeasuredLabel, drawOwnedText } from '@mermaid-js/shared/ascii/labels';
+import { ChartEmphasis } from '@mermaid-js/shared/ascii/chart';
+import { drawMeasuredLabel, drawOwnedText, TextColours } from '@mermaid-js/shared/ascii/labels';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { WardleyLayout, Point } from './layout/types.ts';
 import type { WardleyModel, WardleyFlow, WardleyLink } from './model.ts';
@@ -20,24 +20,37 @@ interface Drawing {
   canvas: Canvas;
   glyph: GlyphSet;
   legend: LegendRows;
-  color(name: string): string | undefined;
+  color(name: string, ast?: string): string | undefined;
   refs: Map<string, Reference>;
   nodes: Map<string, Reference>;
   row: number;
   crossed: boolean;
 }
-function ink(d: Drawing, name: string): StyledTextRun['style'] {
-  const c = d.color(name);
+function ink(d: Drawing, name: string, ast?: string): StyledTextRun['style'] {
+  const c = d.color(name, ast);
   return c ? { foreground: c } : undefined;
 }
-function put(d: Drawing, x: number, y: number, text: string, role: Owner['role'], color?: string) {
-  const style = color ? ink(d, color) : undefined;
+function put(
+  d: Drawing,
+  x: number,
+  y: number,
+  text: string,
+  role: Owner['role'],
+  style?: StyledTextRun['style']
+) {
   const owner = { ...(role && { role }), ...(style && { style }) };
   if (y >= d.legend.start) drawOwnedText(d.legend.row(y), x, 0, text, owner);
   else drawOwnedText(d.canvas, x, y, text, owner);
 }
-function label(d: Drawing, x: number, y: number, text: MeasuredLabel, color: string): number {
-  const style = ink(d, color);
+function label(
+  d: Drawing,
+  x: number,
+  y: number,
+  text: MeasuredLabel,
+  color: string,
+  ast?: string
+): number {
+  const style = ink(d, color, ast);
   if (y >= d.legend.start) return d.legend.label(x, y, text, style);
   return drawMeasuredLabel(d.canvas, text, x, y, undefined, style);
 }
@@ -79,10 +92,17 @@ function arrow(d: Drawing, from: Point, to: Group, horizontal: boolean, color: s
       to.y,
       dx > 0 ? d.glyph.head.right : d.glyph.head.left,
       'connector',
-      color
+      ink(d, color)
     );
   else if (dy)
-    put(d, to.x, to.y - dy, dy > 0 ? d.glyph.head.down : d.glyph.head.up, 'connector', color);
+    put(
+      d,
+      to.x,
+      to.y - dy,
+      dy > 0 ? d.glyph.head.down : d.glyph.head.up,
+      'connector',
+      ink(d, color)
+    );
 }
 function heads(d: Drawing, a: Group, b: Group, flow: WardleyFlow | undefined): void {
   if (flow !== 'backward') arrow(d, a, b, a.y === b.y, 'wardleyLinkStroke');
@@ -113,11 +133,11 @@ function links(
     path(d, a.group, b.group, l.dashed, 'wardleyLinkStroke');
     heads(d, a.group, b.group, l.flow);
     const text = a.key + ' ' + linkMark(l) + ' ' + b.key;
-    put(d, 0, d.row, text, 'connector', 'wardleyLinkStroke');
+    put(d, 0, d.row, text, 'connector', ink(d, 'wardleyLinkStroke', l.astId));
     const measured = drawn.get(l.astId) ?? (l.drawn && measureLabel(l.drawn, layout, ctx));
     emphasis.check(l.astId, measured);
     d.row += measured
-      ? label(d, cellWidth(text) + 2, d.row, measured, 'wardleyComponentLabelColor')
+      ? label(d, cellWidth(text) + 2, d.row, measured, 'wardleyComponentLabelColor', l.astId)
       : 1;
   }
 }
@@ -134,21 +154,21 @@ function evolutions(d: Drawing, model: WardleyModel): void {
       d.row++,
       'Evolve ' + source.key + ' -> ' + dest.key,
       'connector',
-      'wardleyEvolutionStroke'
+      ink(d, 'wardleyEvolutionStroke', trend.astId)
     );
   }
 }
 function axes(d: Drawing, layout: WardleyLayout, width: number, top: number, bottom: number): void {
   const g = d.glyph;
   label(d, 0, top - 1, layout.axes.yLabel.label, 'wardleyAxisTextColor');
-  for (let y = top; y <= bottom; y++) put(d, 0, y, g.solid.v, 'axis', 'wardleyAxisColor');
+  for (let y = top; y <= bottom; y++) put(d, 0, y, g.solid.v, 'axis', ink(d, 'wardleyAxisColor'));
   put(
     d,
     0,
     bottom + 1,
     g.solid.bl + g.solid.h.repeat(width - 2) + g.head.right,
     'axis',
-    'wardleyAxisColor'
+    ink(d, 'wardleyAxisColor')
   );
   d.row = bottom + 2;
   d.row += label(d, 0, d.row, layout.axes.xLabel.label, 'wardleyAxisTextColor');
@@ -156,7 +176,7 @@ function axes(d: Drawing, layout: WardleyLayout, width: number, top: number, bot
     const pct = (n: number) =>
       Math.round(((n - layout.chart.x) / layout.chart.width) * 10000) / 100;
     const span = pct(stage.start) + '%-' + pct(stage.end) + '%  ';
-    put(d, 0, d.row, span, 'axis', 'wardleyAxisColor');
+    put(d, 0, d.row, span, 'axis', ink(d, 'wardleyAxisColor'));
     d.row += label(d, span.length, d.row, stage.label.label, 'wardleyAxisTextColor');
   }
 }
@@ -164,8 +184,8 @@ function key(d: Drawing, ref: Reference): void {
   const m = ref.mark;
   const pct = (n: number) => String(Number(n.toPrecision(15)));
   const at = ref.key + '  [' + pct(m.y) + ', ' + pct(m.x) + ']  ';
-  put(d, 0, d.row, at, 'label', m.style);
-  const h = label(d, at.length, d.row, m.label, 'wardleyComponentLabelColor');
+  put(d, 0, d.row, at, 'label', ink(d, m.style, m.id));
+  const h = label(d, at.length, d.row, m.label, 'wardleyComponentLabelColor', m.id);
   put(d, at.length + m.label.width + 2, d.row, '(' + m.kind + ')', 'label');
   d.row += h;
 }
@@ -196,17 +216,20 @@ export function ascii(model: WardleyModel, layout: WardleyLayout, ctx: TextRende
   const top = (layout.title?.label.lines.length ?? 0) + 1;
   const rows = 12;
   const { groups, refs } = groupMarks(marksOf(model, layout, ctx), width, top, rows);
+  const budget = new CellBudget(ctx.limits.maxLayoutWork);
+  const colours = new TextColours(ctx);
   const d: Drawing = {
-    canvas: new Canvas(0, 0, ctx.styleCells),
+    canvas: new Canvas(0, 0, ctx.styleCells, budget),
     glyph: glyphSetOf(ctx.config),
-    legend: new LegendRows(top + rows + 2, ctx.styleCells),
-    color: (name) => chartColor(ctx, name, 'wardley'),
+    legend: new LegendRows(top + rows + 2, ctx.styleCells, budget),
+    color: (name, ast) => colours.theme(name, ast, 'wardley'),
     refs,
     nodes: new Map(model.nodes.map((n) => [n.id, refs.get(n.astId)!])),
     row: 0,
     crossed: false,
   };
-  if (layout.title) label(d, 0, 0, layout.title.label, 'wardleyComponentLabelColor');
+  if (layout.title)
+    label(d, 0, 0, layout.title.label, 'wardleyComponentLabelColor', model.titleAstId);
   axes(d, layout, width, top, top + rows);
   const emphasis = new ChartEmphasis(ctx);
   for (const ref of refs.values()) {
@@ -228,11 +251,13 @@ export function ascii(model: WardleyModel, layout: WardleyLayout, ctx: TextRende
       (d.glyph.name === 'ascii' ? 'x' : '╪') + '  Crossing (separate links)',
       'connector'
     );
-  for (const g of groups.values()) put(d, g.x, g.y, g.key, 'series', g.marks[0]!.style);
+  for (const g of groups.values())
+    put(d, g.x, g.y, g.key, 'series', ink(d, g.marks[0]!.style, g.marks[0]!.id));
   const offsets = model.nodes
     .filter((n) => n.labelOffsetX !== undefined || n.labelOffsetY !== undefined)
     .map((n) => n.astId);
   if (offsets.length) ctx.warn(asciiDropped('layout', offsets, 'pixel label offsets'));
+  colours.finish();
   d.canvas.ownership?.finish(0, 0, []);
   return d.canvas.toString() + '\n' + d.legend.toString();
 }

@@ -26,6 +26,20 @@ export function checkCellWork(work: number, max: number): void {
     );
 }
 
+/** Shared by the independently sized canvases of one text drawing. */
+export class CellBudget {
+  private used = 0;
+
+  constructor(private readonly max: number) {}
+
+  reserve(cells: number): void {
+    checkCellWork(cells, this.max);
+    const next = this.used + cells;
+    checkCellWork(next, this.max);
+    this.used = next;
+  }
+}
+
 /** Rows × columns of cells, addressed (x = column, y = row) from the top left. */
 export class Canvas {
   private readonly grid: string[][] = [];
@@ -37,7 +51,7 @@ export class Canvas {
     columns = 0,
     rows = 0,
     styleCells?: TextRenderContext['styleCells'],
-    private readonly maxWork = Infinity
+    private readonly maxWork: number | CellBudget = Infinity
   ) {
     if (styleCells) this.ownership = new CanvasOwnership(styleCells);
     this.grow(columns, rows);
@@ -104,10 +118,9 @@ export class Canvas {
   private grow(columns: number, rows: number): void {
     if (columns <= this.width && rows <= this.grid.length) return;
     // Even an empty row allocates an array.
-    checkCellWork(
-      Math.max(1, columns, this.width) * Math.max(rows, this.grid.length),
-      this.maxWork
-    );
+    const cells = Math.max(1, columns, this.width) * Math.max(rows, this.grid.length);
+    if (typeof this.maxWork === 'number') checkCellWork(cells, this.maxWork);
+    else this.maxWork.reserve(cells - Math.max(1, this.width) * this.grid.length);
     if (columns > this.width) {
       for (const row of this.grid) while (row.length < columns) row.push(' ');
       this.width = columns;

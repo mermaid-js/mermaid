@@ -754,11 +754,24 @@ function walks(deps: BlockDeps): Omit<BlockPass, 'foldedType' | 'lazy'> {
   }
 
   /** `h`'s blocks drawn as text for its lookup, each with its own blocks drawn first. */
-  function textLevel(h: HostAt, options: Options): DrawBlocks<EmbeddedText> | undefined {
+  function textLevel(
+    h: HostAt,
+    options: Options,
+    hostSources = h.a.sources
+  ): DrawBlocks<EmbeddedText> | undefined {
     return drawAll<EmbeddedText>(h, (b, inner, id) => {
-      const deeper = textLevel(inner, options);
+      // The block inherits its host's options, then applies its own front matter and directives.
+      const sources = [...hostSources, ...inner.a.sources.slice(1)];
+      const deeper = textLevel(inner, options, sources);
       const body = { ...b, text: bodyOf(b).text };
-      const { warnings, ...diagram } = deps.drawText(body, h.s, options, inner.a, id, deeper);
+      const { warnings, ...diagram } = deps.drawText(
+        body,
+        h.s,
+        options,
+        { ...inner.a, sources },
+        id,
+        deeper
+      );
       return { diagram, warnings };
     });
   }

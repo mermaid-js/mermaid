@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { cellWidth } from '@mermaid-js/core/ascii';
 import { createMermaid } from 'mermaid';
 import type { SankeyLayout } from '@mermaid-js/diagram-sankey/testing';
 import { cells, labelLines } from '../ascii/chart-checks.ts';
@@ -106,4 +107,38 @@ it('keeps parallel sub-cell flows on separate rows with exact formatted quantiti
   expect(narrow.warnings).toContainEqual(expect.objectContaining({ code: 'ASCII_TOO_WIDE' }));
   expect(narrow.text).toContain('N1  Incoming stock');
   expect(narrow.text).toContain('L2  📦0.000125箱');
+});
+
+it('charges the compact rail grid and each legend row before styling', async () => {
+  const src = readFileSync(new URL('./fixtures/parallel.mmd', import.meta.url), 'utf8');
+  const api = createMermaid();
+  const opts = { format: 'ascii', ascii: { maxWidth: 10 } } as const;
+  const reference = await api.render('compact', src, opts);
+  const [grid, key] = reference.text.split('\n\n');
+  const lines = grid!.split('\n');
+  const work =
+    Math.max(...lines.map(cellWidth)) * lines.length +
+    1 +
+    key!.split('\n').reduce((n, line) => n + cellWidth(line), 0);
+  api.initialize({ limits: { maxLayoutWork: work } });
+  expect((await api.render('exact', src, { ...opts, styled: true })).text).toBe(reference.text);
+  api.initialize({ limits: { maxLayoutWork: work - 1 } });
+  for (const styled of [true, false]) {
+    await expect(api.render('over', src, { ...opts, styled })).rejects.toMatchObject({
+      code: 'LIMIT',
+      limit: 'maxLayoutWork',
+      cause: { found: work },
+    });
+  }
+});
+
+it('counts zero-width source units before formatting each quantity', async () => {
+  const api = createMermaid();
+  api.initialize({ limits: { maxLayoutWork: 8 } });
+  await expect(
+    api.render('units', merge, {
+      format: 'ascii',
+      config: { sankey: { prefix: '\u200b'.repeat(4) } },
+    })
+  ).rejects.toMatchObject({ code: 'LIMIT', limit: 'maxLayoutWork', cause: { found: 12 } });
 });

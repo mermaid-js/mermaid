@@ -5,7 +5,7 @@ import type { Warning } from '@mermaid-js/core';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { SequenceLayout } from '../layout/index.ts';
 import type { ParticipantKind, SequenceModel, SequenceStatement } from '../model.ts';
-import { losesEmphasis } from '@mermaid-js/shared/ascii/styles';
+import { losesEmphasis, losesLabelStyle } from '@mermaid-js/shared/ascii/styles';
 import { parseColor } from '@mermaid-js/core/theme';
 import { symbolForm } from './symbols.ts';
 import { asciiDropped } from '@mermaid-js/shared/ascii';
@@ -28,7 +28,7 @@ export type AsciiWarning = AsciiDroppedWarning | AsciiShapeWarning;
 
 const WHAT: Record<AsciiDroppedFeature, string> = {
   style: 'colours (box colours, rect highlighting)',
-  emphasis: 'bold and italic text',
+  emphasis: 'support for some inline label styles',
   link: 'actor menus (links, properties, details)',
   accessibility: 'accTitle and accDescr',
 };
@@ -84,6 +84,21 @@ function emphasisIds(layout: SequenceLayout, styled: boolean): string[] {
   return out;
 }
 
+function droppedEmphasis(
+  layout: SequenceLayout,
+  options: { readonly styled?: boolean; readonly config: Readonly<Record<string, unknown>> },
+  titleAst: string | undefined
+): string[] | undefined {
+  const ids = emphasisIds(layout, Boolean(options.styled));
+  if (losesLabelStyle(layout.title?.text, Boolean(options.styled))) {
+    if (titleAst) ids.push(titleAst);
+    return ids;
+  }
+  return ids.length || (!options.styled && WEIGHTS.some((k) => bold(options.config[k])))
+    ? ids
+    : undefined;
+}
+
 const hasKeys = (o: Readonly<Record<string, unknown>> | undefined): boolean =>
   o !== undefined && Object.keys(o).length > 0;
 
@@ -133,12 +148,11 @@ export function asciiWarnings(
       'link',
       menus.map((p) => p.ast)
     );
-  const emphasis = emphasisIds(layout, !!options.styled);
-  if (emphasis.length > 0 || (!options.styled && WEIGHTS.some((k) => bold(options.config[k]))))
-    add('emphasis', emphasis);
-  if (model.accTitle.trim() !== '' || model.accDescr.trim() !== '') add('accessibility', []);
   const stmts = new Map<string, string[]>();
   idsByType(ast, stmts);
+  const emphasis = droppedEmphasis(layout, options, stmts.get('Title')?.at(-1));
+  if (emphasis) add('emphasis', emphasis);
+  if (model.accTitle.trim() !== '' || model.accDescr.trim() !== '') add('accessibility', []);
   for (const feature of Object.keys(STATEMENTS) as AsciiDroppedFeature[]) {
     const ids = STATEMENTS[feature].flatMap((type) => stmts.get(type) ?? []);
     if (ids.length > 0) add(feature, ids);

@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { Canvas, checkCellWork } from './canvas.ts';
+import { Canvas, CellBudget, checkCellWork } from './canvas.ts';
 
 it('rejects a negative work count even with an unlimited budget', () => {
   expect(() => checkCellWork(-1, Infinity)).toThrow(
     expect.objectContaining({ limit: 'maxLayoutWork', found: -1 })
   );
   expect(() => checkCellWork(0, 0)).not.toThrow();
+});
+
+it('requires each shared reservation to be a non-negative whole number', () => {
+  const budget = new CellBudget(4);
+  budget.reserve(3);
+  for (const cells of [-1, 0.5]) {
+    expect(() => budget.reserve(cells)).toThrow(
+      expect.objectContaining({ limit: 'maxLayoutWork' })
+    );
+  }
+  budget.reserve(1);
 });
 
 describe('Canvas', () => {

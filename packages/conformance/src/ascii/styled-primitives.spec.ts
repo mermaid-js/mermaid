@@ -36,6 +36,21 @@ it.each(['c4', 'usecase'])(
   }
 );
 
+it('clears usecase connector ink from the padding around a relation label', async () => {
+  const rows = await drawing('usecase-relation');
+  const row = rows.find((r) => r.some((run) => run.text === 'rel'))!;
+  const label = row.findIndex((run) => run.text === 'rel');
+  expect(row[label - 1]?.text).toMatch(/ $/);
+  expect(row[label + 1]?.text).toMatch(/^ /);
+  for (const adjacent of [row[label - 1], row[label + 1]]) {
+    expect(adjacent?.role).not.toBe('connector');
+    expect(adjacent?.style?.foreground).toBeUndefined();
+  }
+  expect(
+    rows.flat().some((run) => run.role === 'connector' && run.style?.foreground === '#ff0000')
+  ).toBe(true);
+});
+
 it('draws the head and limbs of an actor with its stroke and its name with the text color', async () => {
   const rows = await drawing('usecase');
   const runs = rows.flat();

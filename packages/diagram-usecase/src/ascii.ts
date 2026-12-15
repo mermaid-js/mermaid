@@ -25,7 +25,7 @@ import { setTextSizing, type SizingFor } from './layout/sizing.ts';
 import { drawUsecase } from './ascii/draw.ts';
 import { cellSizing } from './ascii/sizing.ts';
 import { asciiWarnings, type AsciiRouteWarning } from './ascii/warnings.ts';
-import { asciiRoute } from '@mermaid-js/shared/ascii';
+import { prepareTextTitle, asciiRoute } from '@mermaid-js/shared/ascii';
 
 export type {
   AsciiDroppedFeature,
@@ -92,8 +92,8 @@ export function ascii(model: UsecaseModel, layout: UsecaseLayout, ctx: TextRende
     });
   const glyphs = options.charset === 'ascii' ? asciiGlyphs : unicode;
   const { routes, unresolved } = repairRoutes(prepared.graph, laid);
-  for (const w of asciiWarnings(model, prepared, ctx.ast, ctx.config, Boolean(ctx.styleCells)))
-    ctx.warn(w);
+  const warnings = asciiWarnings(model, prepared, ctx.ast, ctx.config, Boolean(ctx.styleCells));
+  const title = prepareTextTitle(ctx.title ?? model.title, ctx, warnings);
   // D78: a stretch no lane was found for stays as snapped; say which lines cross or share.
   const views = new Map(prepared.edges.map((e) => [e.id, e]));
   const routeWarning: AsciiRouteWarning | undefined = asciiRoute(
@@ -106,7 +106,7 @@ export function ascii(model: UsecaseModel, layout: UsecaseLayout, ctx: TextRende
   );
   if (routeWarning) ctx.warn(routeWarning);
   return drawUsecase(prepared, laid, routes, glyphs, {
-    title: ctx.title ?? model.title,
+    title,
     ctx,
     pad: units.builder.nodePad.x,
     ...(options.maxWidth !== undefined ? { maxWidth: options.maxWidth } : {}),

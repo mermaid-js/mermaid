@@ -11,7 +11,8 @@ import type { KanbanLayout, PlacedLabel } from '../layout/index.ts';
 import { kanbanBoardOrder, type KanbanModel } from '../model.ts';
 import { cls } from '@mermaid-js/shared/svg/document';
 import { ticketUrl, type LinkContext } from '../render/links.ts';
-import { droppedFeatures, emphasised } from '@mermaid-js/shared/ascii';
+import { losesLabelStyle } from '@mermaid-js/shared/ascii/styles';
+import { droppedFeatures } from '@mermaid-js/shared/ascii';
 import type { AsciiDroppedWarning as SharedAsciiDroppedWarning } from '@mermaid-js/shared/ascii';
 
 /** The feature kinds an `ASCII_DROPPED` warning names, in the order they are reported. */
@@ -24,7 +25,7 @@ export type AsciiWarning = AsciiDroppedWarning;
 
 const WHAT: Record<AsciiDroppedFeature, string> = {
   style: 'classes (:::)',
-  emphasis: 'bold and italic text',
+  emphasis: 'support for some inline label styles',
   link: 'ticket links (kanban.ticketBaseUrl)',
   icon: 'icons (::icon() and @{ icon })',
   accessibility: 'accTitle and accDescr',
@@ -72,7 +73,7 @@ export function asciiWarnings(
     const drawn = drawnAs.get(item.ast);
     if (!drawn) continue;
     if (cls(item.classes) !== '') dropped.add('style', item.ast);
-    if (!styledOutput && drawn.labels.some((l) => emphasised(l?.text)))
+    if (drawn.labels.some((l) => losesLabelStyle(l?.text, styledOutput)))
       dropped.add('emphasis', item.ast);
     // As `drawCard`: a drawn ticket whose URL passes the check is a link.
     if (drawn.ticket && ticketUrl(item.ticket, linkCtx)) dropped.add('link', item.ast);

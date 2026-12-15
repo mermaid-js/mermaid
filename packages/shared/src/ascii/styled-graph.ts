@@ -2,9 +2,24 @@ import { drawText, type Canvas, type CellRect, type GlyphSet } from '@mermaid-js
 import type { LayoutModel, Point } from '@mermaid-js/core/layout';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
-import { cellRect, textOf } from './diagram.ts';
+import { addsEmphasis } from '../svg/graph.ts';
+import type { CheckedStyle } from '@mermaid-js/core/svg';
+import { cellRect, styled, textOf } from './diagram.ts';
 import { drawFrames, type LabelWriter, type Labelled } from './graph.ts';
-import { boxOwnership, labelOwnership } from './styles.ts';
+import { boxOwnership, labelOwnership, losesEmphasis, partiallyStyled } from './styles.ts';
+
+/** Report formatting lost on one flowchart or agentflow node, group or edge (D82). */
+export function graphStyleDrops(
+  view: { style: CheckedStyle; label: MeasuredLabel },
+  id: string,
+  edge: boolean,
+  styledOutput: boolean,
+  add: (feature: 'style' | 'emphasis', id: string) => void
+): void {
+  if (styledOutput ? partiallyStyled(view.style, edge) : styled(view.style)) add('style', id);
+  if (losesEmphasis(view.label, true) || (!styledOutput && addsEmphasis(view.label, view.style)))
+    add('emphasis', id);
+}
 
 /** Centre each measured line independently as ER and requirement labels do. */
 export const writeCentred: LabelWriter = (canvas, label, x, y, width) => {

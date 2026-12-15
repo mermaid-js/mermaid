@@ -1,4 +1,4 @@
-import { chartColor } from '@mermaid-js/shared/ascii/chart';
+import { TextColours } from '@mermaid-js/shared/ascii/labels';
 import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
 import {
   asciiOptions,
@@ -15,6 +15,7 @@ import type { EventModelLayout } from './layout/types.ts';
 import type { EventModel, EventModelKind } from './model.ts';
 
 interface Frame {
+  ast: string;
   y: number;
   height: number;
   labels: string[];
@@ -68,20 +69,21 @@ function drawFrames(
   frames: Frame[],
   x: number,
   glyphs: GlyphSet,
-  ctx: TextRenderContext
+  colours: TextColours
 ): void {
-  for (const { y, height, labels, lane, kind } of frames) {
+  for (const { y, height, labels, lane, kind, ast } of frames) {
     const width = Math.max(...labels.map(cellWidth)) + 4;
-    const fill = canvas.ownership && chartColor(ctx, variables[kind] + 'Fill');
+    const fill = colours.theme(variables[kind] + 'Fill', ast);
+    const stroke = colours.theme(variables[kind] + 'Stroke', ast);
+    const foreground = colours.theme('emTextColor', ast);
     if (canvas.ownership) {
       const interior = ink('fill', lane, undefined, fill);
       for (let row = y + 1; row < y + height - 1; row++)
         canvas.ownership.mark(x + 1, row, width - 2, interior);
-      canvas.ownership.owner = ink('border', lane, chartColor(ctx, variables[kind] + 'Stroke'));
+      canvas.ownership.owner = ink('border', lane, stroke);
     }
     drawBox(canvas, glyphs, { x, y, width, height });
-    if (canvas.ownership)
-      canvas.ownership.owner = ink('label', lane, chartColor(ctx, 'emTextColor'), fill);
+    if (canvas.ownership) canvas.ownership.owner = ink('label', lane, foreground, fill);
     labels.forEach((text, i) => drawText(canvas, x + 2, y + 1 + i, text));
   }
 }
@@ -127,15 +129,19 @@ export function ascii(model: EventModel, layout: EventModelLayout, ctx: TextRend
     ];
     width = Math.max(width, ...labels.map(cellWidth));
     const height = Math.max(labels.length, 1 + incoming[box.frame]!.length) + 2;
-    const item = { y, height, labels, kind: box.kind, lane: box.lane };
+    const item = { y, height, labels, kind: box.kind, lane: box.lane, ast: frame.astId };
     y += height + 1;
     return item;
   });
   checkCellWork((left + width + 4) * Math.max(0, y - 1), ctx.limits.maxLayoutWork);
   const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
-  drawFrames(canvas, frames, left, glyphs, ctx);
+  const colours = new TextColours(ctx);
+  drawFrames(canvas, frames, left, glyphs, colours);
+  let foreground: string | undefined;
+  for (const relation of layout.relations)
+    foreground = colours.theme('emRelationStroke', relation.astId);
+  colours.finish();
   if (canvas.ownership) {
-    const foreground = chartColor(ctx, 'emRelationStroke');
     canvas.ownership.owner = { role: 'connector', ...(foreground && { style: { foreground } }) };
   }
   const endpoints = new Map<number, number>();

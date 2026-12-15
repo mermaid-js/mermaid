@@ -1,0 +1,70 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { createMermaid } from 'mermaid';
+
+const sourceOf = (type: string) =>
+  readFileSync(new URL('./fixtures/emphasis/' + type + '.mmd', import.meta.url), 'utf8');
+
+it.each([
+  ['flowchart', ['n:A', 'e:A>B']],
+  ['agentflow', ['n:A', 'e:A>B']],
+  ['kanban', ['n:todo', 'n:card']],
+  ['class', ['n:A', 'e:A>C']],
+] as const)('attributes unsupported inline emphasis to its %s labels', async (type, ids) => {
+  const m = createMermaid();
+  const result = await m.render('d', sourceOf(type), { format: 'ascii', styled: true });
+  expect(result.warnings.filter((w) => w.feature === 'emphasis').map((w) => w.astIds)).toEqual([
+    ids,
+  ]);
+});
+
+it.each(['flowchart', 'sequence'])(
+  'keeps %s title runs and warns only for unsupported markup',
+  async (type) => {
+    const m = createMermaid();
+    const src = sourceOf(type)
+      .replace('<b>kept</b>', 'kept')
+      .replace(/<s>|<\/s>|<sub>|<\/sub>/gu, '');
+    const options = { format: 'ascii', styled: true } as const;
+    const before = await m.render('d', src, options);
+    const title = before.styledRows[0]!;
+    expect(title.find((r) => r.text === 'Bold')).toMatchObject({
+      role: 'label',
+      style: { bold: true },
+    });
+    expect(title.find((r) => r.text === 'Italic')).toMatchObject({
+      role: 'label',
+      style: { italic: true },
+    });
+    expect(title.find((r) => r.text.includes('Under'))?.style).toBeUndefined();
+    expect(before.warnings.filter((w) => w.feature === 'emphasis').map((w) => w.astIds)).toEqual([
+      [],
+    ]);
+    expect(m.renderSync(src, { id: 'd', format: 'ascii' }).text).toBe(before.text);
+    const plain = m.renderSync(src, { id: 'd', format: 'ascii' });
+    expect(plain.warnings.filter((w) => w.feature === 'emphasis').map((w) => w.astIds)).toEqual([
+      [],
+    ]);
+    const supported = await m.render('d', src.replace('<u>Under</u>', 'Under'), options);
+    expect(supported.warnings.filter((w) => w.feature === 'emphasis')).toEqual([]);
+    const plainTitle = await m.render('d', src.replace(/<\/?[biu]>/gu, ''), { format: 'ascii' });
+    expect(plainTitle.warnings.filter((w) => w.feature === 'emphasis')).toEqual([]);
+  }
+);
+
+it('reports author formatting on plain class names and leaves the default name font alone', async () => {
+  const result = await createMermaid().render('d', sourceOf('class'), { format: 'ascii' });
+  expect(result.warnings.filter((w) => w.feature === 'emphasis').map((w) => w.astIds)).toEqual([
+    ['n:A', 'n:B', 'e:A>C'],
+  ]);
+});
+
+it('reports dropped emphasis separately for a host heading and an embedded diagram', async () => {
+  const result = await createMermaid().render('d', sourceOf('embedded'), {
+    format: 'ascii',
+    styled: true,
+  });
+  const losses = result.warnings.filter((w) => w.feature === 'emphasis').map((w) => w.astIds);
+  expect(losses).toHaveLength(2);
+  expect(losses).toEqual(expect.arrayContaining([['n:A'], ['n:B']]));
+});

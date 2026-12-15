@@ -75,6 +75,11 @@ it('carries group and participant colors and warns for the remaining markup', as
   const plain = await api.render('z', source, { format: 'ascii' });
   const out = await api.render('z', source, { format: 'ascii', styled: true });
   expect(out.styledRows.map((r) => r.map((s) => s.text).join('')).join('\n')).toBe(plain.text);
+  for (const result of [plain, out]) {
+    expect(result.warnings.filter((w) => w.feature === 'accessibility')).toMatchObject([
+      { code: 'ASCII_DROPPED', astIds: ['st:1', 'st:2'] },
+    ]);
+  }
   const runs = out.styledRows.flat();
   expect(runs).toContainEqual(
     expect.objectContaining({ role: 'label', text: '👩‍🔬界', style: { background: '#ffccaa' } })

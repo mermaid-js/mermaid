@@ -6,12 +6,11 @@ import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { FlowModel } from '../parser/index.ts';
 import type { FlowWarning } from '../render/context.ts';
 import type { NodeView, Prepared } from '../render/prepare.ts';
-import { partiallyStyled } from '@mermaid-js/shared/ascii/styles';
+import { graphStyleDrops } from '@mermaid-js/shared/ascii/styled-graph';
 import { droppedStatements } from './styles.ts';
 import { textForm } from './shapes.ts';
 import { FLOWCHART_CURVE } from '../render/curve.ts';
-import { asciiDropped, statements, styled } from '@mermaid-js/shared/ascii';
-import { addsEmphasis } from '@mermaid-js/shared/svg/graph';
+import { asciiDropped, statements } from '@mermaid-js/shared/ascii';
 import type {
   AsciiDroppedWarning as SharedAsciiDroppedWarning,
   AsciiRouteWarning,
@@ -44,7 +43,7 @@ const WHAT: Record<AsciiDroppedFeature, string> = {
   style: 'colours and styles (style, classDef, linkStyle)',
   curve: 'edge curves',
   image: 'images and icons (labels kept)',
-  emphasis: 'bold and italic text',
+  emphasis: 'support for some inline label styles',
   link: 'links, tooltips and callbacks',
   accessibility: 'accTitle and accDescr',
 };
@@ -64,10 +63,8 @@ type Found = Record<AsciiDroppedFeature, Set<string> | undefined>;
 type AddFeature = (feature: AsciiDroppedFeature, id?: string) => void;
 
 function nodeFeatures(views: readonly NodeView[], styledOutput: boolean, add: AddFeature): void {
-  const drops = styledOutput ? partiallyStyled : styled;
   for (const v of views) {
-    if (drops(v.style, false)) add('style', v.ast);
-    if (!styledOutput && addsEmphasis(v.label, v.style)) add('emphasis', v.ast);
+    graphStyleDrops(v, v.ast, false, styledOutput, add);
     if (v.vertex?.img || v.vertex?.icon) add('image', v.ast);
   }
 }
@@ -78,10 +75,8 @@ function edgeFeatures(
   styledOutput: boolean,
   add: AddFeature
 ): void {
-  const drops = styledOutput ? partiallyStyled : styled;
   for (const e of edges) {
-    if (drops(e.style, true)) add('style', e.edge.ast);
-    if (!styledOutput && addsEmphasis(e.label, e.style)) add('emphasis', e.edge.ast);
+    graphStyleDrops(e, e.edge.ast, true, styledOutput, add);
     if ((e.edge.interpolate ?? model.defaultInterpolate) !== undefined) add('curve', e.edge.ast);
   }
 }

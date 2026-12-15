@@ -101,7 +101,8 @@ function labels(
     const node = item.node;
     const raw = classes.get(node.classSelector ?? '') ?? [];
     const checked = tileStyle(item, raw, ctx);
-    if (raw.length && (!ctx.styleCells || partiallyStyled(checked, false))) {
+    const hasColor = checked.shape.fill || checked.shape.stroke || checked.text.fill;
+    if (ctx.styleCells ? raw.length && partiallyStyled(checked, false) : raw.length || hasColor) {
       dropped.push(node.astId);
     }
     const source = readTreemapLabel(node.name, Boolean(node.markdown), ctx, font, ctx.measurer);
@@ -141,7 +142,7 @@ function tileStyle(item: Item, raw: readonly string[], ctx: TextRenderContext): 
 export function ascii(model: TreemapModel, layout: TreemapLayout, ctx: TextRenderContext): string {
   warnTextAccessibility(model, ctx);
   const { charset, maxWidth = 54 } = asciiOptions(ctx.config);
-  const canvas = new Canvas(0, 0, ctx.styleCells);
+  const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   const dropped: string[] = [];
   const emphasis = new ChartEmphasis(ctx);
   const d: Drawing = {

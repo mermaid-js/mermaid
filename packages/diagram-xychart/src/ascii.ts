@@ -1,4 +1,5 @@
 import type { TextRenderContext } from '@mermaid-js/core';
+import { checkPalette } from '@mermaid-js/core/theme';
 import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
 import { asciiDropped, glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
 import { chartLabel, ChartEmphasis, ChartGrid } from '@mermaid-js/shared/ascii/chart';
@@ -10,9 +11,17 @@ import type { XyChartLayout } from './layout/types.ts';
 import type { XyChartModel } from './model.ts';
 
 function paletteOf(ctx: TextRenderContext): readonly string[] {
+  if (!ctx.config.themeVariables) return [];
+  if (ctx.theme.authorColor) {
+    return ctx.theme.authorColor('xyChartPlotColorPalette')
+      ? ctx.theme.palette('xyChartPlotColorPalette')
+      : [];
+  }
   const vars = ctx.config.themeVariables as Record<string, unknown> | undefined;
   const nested = vars?.xyChart as Record<string, unknown> | undefined;
-  if (!vars?.xyChartPlotColorPalette && !nested?.plotColorPalette) return [];
+  const flat = vars?.xyChartPlotColorPalette;
+  const raw = flat && (!Array.isArray(flat) || flat.length) ? flat : nested?.plotColorPalette;
+  if (!checkPalette(raw)?.length && !checkPalette(vars?.plotColorArray)?.length) return [];
   return ctx.theme.palette('xyChartPlotColorPalette');
 }
 

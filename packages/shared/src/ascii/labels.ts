@@ -132,6 +132,11 @@ export class TextColours {
     return authorColour(this.ctx, name);
   }
 
+  /** A drawing's theme colour, with the source occurrence that loses it in plain output. */
+  theme(name: string, ast?: string, section?: string): string | undefined {
+    return this.literal(authorColour(this.ctx, name, section), ast);
+  }
+
   variable(name: string | undefined, paint?: unknown): string | undefined {
     const value = this.resolved(name);
     if (value === undefined) return undefined;

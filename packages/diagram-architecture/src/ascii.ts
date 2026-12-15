@@ -1,6 +1,7 @@
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, checkCellWork } from '@mermaid-js/core/ascii';
 import { asciiRoute, droppedFeatures, glyphSetOf } from '@mermaid-js/shared/ascii';
+import { architectureLayoutEngine } from './layout/engine.ts';
 import { layoutArchitecture, type ArchitectureLayout } from './layout/layout.ts';
 import { prepareArchitecture } from './layout/prepare.ts';
 import type { ArchitectureModel } from './model.ts';
@@ -17,7 +18,12 @@ export function layoutCells(
   model: ArchitectureModel,
   ctx: TextRenderContext
 ): ArchitectureCellLayout {
-  const layout = layoutArchitecture(model, ctx);
+  // Compass supplies the final cell positions even when a config layer names an SVG engine.
+  const engine = architectureLayoutEngine.default;
+  const layout = layoutArchitecture(
+    model,
+    ctx.config.layout === engine ? ctx : { ...ctx, config: { ...ctx.config, layout: engine } }
+  );
   const drawingLabels = labelsOf(model, layout, ctx);
   const { maxWidth, padding } = asciiOptions(ctx.config);
   const normalGap = padding === 'roomy' ? 9 : 5;

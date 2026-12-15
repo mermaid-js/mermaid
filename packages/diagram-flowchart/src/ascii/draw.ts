@@ -131,7 +131,7 @@ function drawRoutes(
 
 export interface DrawOptions {
   /** The front-matter title, printed centred on the first lines. */
-  readonly title?: string;
+  readonly title?: string | MeasuredLabel;
   /** `ascii.maxWidth`: a longer title wraps to it (or to the drawing, when that is wider). */
   readonly maxWidth?: number;
   /** The render context, for the title's label rule and warning (#1406). */

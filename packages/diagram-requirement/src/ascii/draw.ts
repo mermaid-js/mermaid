@@ -1,3 +1,4 @@
+import type { MeasuredLabel } from '@mermaid-js/core/text';
 // Draws a requirement diagram laid out in cells onto the text grid (#588, D438), after ER's
 // (`diagram-er/src/ascii/draw.ts`, copied, not imported): relation lines (solid for
 // `contains`, dotted for the rest) with their `<<kind>>` labels, the boxes with the kind and
@@ -135,7 +136,7 @@ function drawBoxView(
 
 export interface DrawOptions {
   /** The front-matter title, printed centred on the first lines. */
-  readonly title?: string;
+  readonly title?: string | MeasuredLabel;
   /** `ascii.maxWidth`: a longer title wraps to it (or to the drawing, when that is wider). */
   readonly maxWidth?: number;
   /** The render context, for the title's label rule and warning (#1406). */

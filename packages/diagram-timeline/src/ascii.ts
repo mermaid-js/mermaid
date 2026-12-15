@@ -128,7 +128,7 @@ export function ascii(
   layout: TimelineLayout,
   ctx: TextRenderContext
 ): string {
-  const canvas = new Canvas(0, 0, ctx.styleCells);
+  const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   const g = glyphSetOf(ctx.config);
   const width = ctx.config.ascii?.maxWidth ?? 80;
   const colours = timelineColours(ctx, layout);

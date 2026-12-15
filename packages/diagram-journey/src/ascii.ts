@@ -155,7 +155,7 @@ export function ascii(
   input: TextRenderContext
 ): string {
   const ctx = { ...input, colours: new TextColours(input) };
-  const canvas = new Canvas(0, 0, ctx.styleCells);
+  const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   let y = layout.title
     ? drawMeasuredLabel(
         canvas,

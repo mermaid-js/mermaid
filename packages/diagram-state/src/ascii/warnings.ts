@@ -1,4 +1,4 @@
-import type { TextRenderContext } from '@mermaid-js/core';
+import type { TextRenderContext, Warning } from '@mermaid-js/core';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { droppedFeatures, styled } from '@mermaid-js/shared/ascii';
 import { losesEmphasis, partiallyStyled } from '@mermaid-js/shared/ascii/styles';
@@ -61,7 +61,11 @@ function declarations(
   }
   visit(root);
 }
-export function warningsOf(model: StateModel, state: StatePrepared, ctx: TextRenderContext): void {
+export function warningsOf(
+  model: StateModel,
+  state: StatePrepared,
+  ctx: TextRenderContext
+): Warning[] {
   const styledRows = Boolean(ctx.styleCells);
   const dropped = newDropped(styledRows);
   const ids = recordViews(state, styledRows, dropped);
@@ -69,5 +73,5 @@ export function warningsOf(model: StateModel, state: StatePrepared, ctx: TextRen
     if (losesEmphasis(edge.label, styledRows)) dropped.add('emphasis', edge.ast);
   for (const link of model.links) dropped.add('link', link.ast);
   if (ctx.ast && styledRows) declarations(ctx.ast, ids, dropped);
-  for (const warning of dropped.warnings(ctx.ast)) ctx.warn(warning);
+  return dropped.warnings(ctx.ast);
 }

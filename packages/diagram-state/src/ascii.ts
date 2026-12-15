@@ -15,6 +15,7 @@ import {
   drawEdgeLabels,
   drawFrames,
   drawLineCells,
+  prepareTextTitle,
   finish,
   glyphSetOf,
   onFrame,
@@ -126,7 +127,7 @@ function transitions({ canvas, glyphs, layout }: Drawing, routes: ReturnType<typ
 export function ascii(model: StateModel, incoming: StateLayout, ctx: TextRenderContext): string {
   const layout = clearTitlePorts(completeLayout(model, incoming, ctx));
   const { state } = layout;
-  const canvas = new Canvas(0, 0, ctx.styleCells);
+  const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   const owners = canvas.ownership;
   const glyphs = glyphSetOf(ctx.config);
   const write = labelWriter(state, glyphs, !!owners);
@@ -141,6 +142,6 @@ export function ascii(model: StateModel, incoming: StateLayout, ctx: TextRenderC
   if (owners) owners.owner = { role: 'connector' };
   for (const end of ends)
     if (!onFrame(layout, end)) tee(canvas, glyphs.tee, glyphs.name === 'unicode', end);
-  warningsOf(model, state, ctx);
-  return finish(canvas, model.title, ctx.config.ascii?.maxWidth, ctx);
+  const title = prepareTextTitle(model.title, ctx, warningsOf(model, state, ctx));
+  return finish(canvas, title, ctx.config.ascii?.maxWidth, ctx);
 }

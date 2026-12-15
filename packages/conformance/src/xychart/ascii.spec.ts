@@ -14,7 +14,11 @@ it('places the negative bar below zero and keys the shared endpoint at February'
   expect(text).toContain('stock (Feb, 2)');
   expect(text).toContain('price (Feb, 2)');
   expect(text).toMatch(/-2 +│.*█/u);
-  expect(text).toContain('Apr');
+  const rows = text.split('\n');
+  const categories = rows.find((row) => row.includes('Mar') && row.includes('Apr'))!;
+  const zero = rows.find((row) => /^0 +│/u.test(row))!;
+  expect(zero[categories.indexOf('Mar')]).toBe('█');
+  expect(zero.padEnd(categories.length)[categories.indexOf('Apr')]).toBe(' ');
 });
 textFixtureProperties('xychart', (_source, result, charset, laid, prepared) => {
   const layout = laid.layout as XyChartLayout,
@@ -131,3 +135,23 @@ it.each([false, true])(
     );
   }
 );
+
+it.each([
+  [{ xyChartPlotColorPalette: 'notacolor' }, undefined],
+  [{ xyChartPlotColorPalette: ['red', 'notacolor'] }, undefined],
+  [{ xyChart: { plotColorPalette: ['#145678'] } }, '#145678'],
+  [{ plotColorArray: ['#145678'] }, '#145678'],
+] as const)('uses only resolved author palettes for the series (%j)', async (vars, expected) => {
+  const api = createMermaid();
+  const options = { format: 'ascii', config: { themeVariables: vars } } as const;
+  const plain = await api.render('palette', source, options);
+  const rich = api.renderSync(source, { ...options, styled: true });
+  const series = rich.styledRows
+    .flat()
+    .filter((r) => r.role === 'series' && r.series !== undefined);
+  expect(series.length).toBeGreaterThan(0);
+  expect(new Set(series.map((r) => r.style?.foreground))).toEqual(new Set([expected]));
+  expect(plain.warnings.filter((w) => 'feature' in w && w.feature === 'style')).toHaveLength(
+    expected ? 1 : 0
+  );
+});

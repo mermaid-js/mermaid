@@ -45,7 +45,6 @@ import {
   tee,
   writeLabel as plainLabel,
 } from '@mermaid-js/shared/ascii';
-import type { MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
@@ -83,6 +82,8 @@ const USECASE_GLYPHS: Readonly<Record<GlyphSet['name'], UsecaseGlyphs>> = {
   ascii: { bullet: '-' },
 };
 
+type CellOwner = NonNullable<Canvas['ownership']>['owner'];
+
 interface End {
   /** The layout node the line ends at. */
   node: string;
@@ -93,7 +94,7 @@ interface End {
   /** Direction from the end cell into its node. */
   into: Dir;
   marker: MarkerType;
-  owner?: NonNullable<Canvas['ownership']>['owner'];
+  owner?: CellOwner;
   dotted: boolean;
 }
 
@@ -320,9 +321,9 @@ class Shifted extends Canvas {
   constructor(
     readonly dx: number,
     readonly dy: number,
-    styleCells?: TextRenderContext['styleCells']
+    ctx: TextRenderContext
   ) {
-    super(0, 0, styleCells);
+    super(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   }
 
   checked: CheckedStyle | undefined;
@@ -338,8 +339,8 @@ class Shifted extends Canvas {
     return super.get(x + this.dx, y + this.dy);
   }
 
-  override set(x: number, y: number, grapheme: string, width = 1): void {
-    super.set(x + this.dx, y + this.dy, grapheme, width);
+  override set(x: number, y: number, grapheme: string, width = 1, owner?: CellOwner): void {
+    super.set(x + this.dx, y + this.dy, grapheme, width, owner);
   }
 }
 
@@ -383,18 +384,18 @@ function drawRelationLabels(
     }
     // The patch around the text is the edge's own (repair keeps other lines out of it).
     for (let y = r.y; y < r.y + r.height; y++)
-      for (let x = r.x - 1; x <= r.x + r.width; x++) canvas.set(x, y, ' ');
+      for (let x = r.x - 1; x <= r.x + r.width; x++) canvas.clear(x, y);
     writeLabel(canvas, label, r.x, r.y, r.width, USECASE_GLYPHS[glyphs.name].bullet);
   }
 }
 
 export interface DrawOptions {
   /** The front-matter title, printed centred on the first lines. */
-  readonly title?: string;
+  readonly title?: string | MeasuredLabel;
   /** `ascii.maxWidth`: a longer title wraps to it (or to the drawing, when that is wider). */
   readonly maxWidth?: number;
   /** The render context, for the title's label rule and warning (#1406). */
-  readonly ctx?: MarkdownWarningContext & Pick<TextRenderContext, 'styleCells'>;
+  readonly ctx: TextRenderContext;
   /** Cells between a table cell's divider and its text (the profile's `nodePad.x`). */
   readonly pad: number;
 }
@@ -411,7 +412,7 @@ export function drawUsecase(
   options: DrawOptions
 ): string {
   const shift = overhang(prepared, layout, routes);
-  const canvas = new Shifted(shift.x, shift.y, options.ctx?.styleCells);
+  const canvas = new Shifted(shift.x, shift.y, options.ctx);
 
   // A space either side of a title, where the border is still plain (`┌─ one ───┐`).
   const gaps: Point[] = [];
@@ -435,7 +436,7 @@ export function drawUsecase(
       canvas.ownership.owner = ownerFor('connector', e.kind === 'relation' ? e.style : undefined);
     drawLine(canvas, glyphs, e, route, placed.ports, ends);
   }
-  for (const { x, y } of gaps) if (canvas.get(x, y) === glyphs.solid.h) canvas.set(x, y, ' ');
+  for (const { x, y } of gaps) if (canvas.get(x, y) === glyphs.solid.h) canvas.clear(x, y);
 
   drawRelationLabels(canvas, prepared, layout, glyphs);
   for (const v of prepared.nodes.values()) {

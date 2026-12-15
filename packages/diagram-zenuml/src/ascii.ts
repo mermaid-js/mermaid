@@ -33,8 +33,12 @@ class Drawing {
   private readonly glyphs;
   private readonly participants;
   private readonly dropped = droppedFeatures(
-    { style: 'participant and group colors', emphasis: 'bold and italic label text' },
-    {}
+    {
+      style: 'participant and group colors',
+      emphasis: 'bold and italic label text',
+      accessibility: 'accTitle and accDescr',
+    },
+    { accessibility: ['ZenumlAccTitle', 'ZenumlAccDescr'] }
   );
   constructor(
     private readonly laid: ZenumlLayout,

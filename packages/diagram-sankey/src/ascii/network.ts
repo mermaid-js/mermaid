@@ -1,4 +1,4 @@
-import { cellWidth, type GlyphSet } from '@mermaid-js/core/ascii';
+import { cellWidth, checkCellWork, type GlyphSet } from '@mermaid-js/core/ascii';
 import type { SankeyLayout, SankeyLinkLayout } from '../layout/types.ts';
 
 export interface Station {
@@ -22,6 +22,7 @@ export interface Network {
   readonly quantities: readonly string[];
   readonly legend: readonly Key[];
   readonly width: number;
+  readonly headingRows: number;
 }
 
 function keyed(key: Key, compact: boolean, legend: Key[]): string {
@@ -47,9 +48,8 @@ export function network(
     keyed({ kind: 'link', index, text }, compact, legend)
   );
   // Leave the quantity, a stroke on either side and an arrowhead before the next rail.
-  const pitches = labels.map(
-    (lines) => lines.reduce((w, line) => Math.max(w, cellWidth(line)), 1) + 1
-  );
+  const widths = labels.map((lines) => lines.reduce((w, line) => Math.max(w, cellWidth(line)), 1));
+  const pitches = widths.map((width) => width + 1);
   for (const link of layout.links) {
     pitches[link.source] = Math.max(pitches[link.source]!, 5 + cellWidth(quantities[link.index]!));
   }
@@ -62,7 +62,7 @@ export function network(
       const lines = labels[n.index]!;
       const station = { x, lines, lastLink: -1 };
       byIndex[n.index] = station;
-      width = x + Math.max(1, ...lines.map(cellWidth));
+      width = x + widths[n.index]!;
       x += pitches[n.index]!;
       return station;
     });
@@ -70,11 +70,24 @@ export function network(
     byIndex[link.source]!.lastLink = link.index;
     byIndex[link.target]!.lastLink = link.index;
   }
-  return { stations, byIndex, quantities, legend, width };
+  const headingRows = labels.reduce((height, lines) => Math.max(height, lines.length), 0);
+  return { stations, byIndex, quantities, legend, width, headingRows };
 }
 
-export function headings(stations: readonly Station[]): string[] {
-  const height = stations.reduce((h, s) => Math.max(h, s.lines.length), 0);
+/** Check the rail grid and the separately sized legend rows before drawing or marking cells. */
+export function checkNetworkWork(net: Network, links: number, max: number): void {
+  let work = net.width * (net.headingRows + links) + (net.legend.length ? 1 : 0);
+  checkCellWork(work, max);
+  for (const key of net.legend) {
+    const indent = keyName(key).length + 2;
+    for (const line of key.text.split('\n')) {
+      work += indent + cellWidth(line);
+      checkCellWork(work, max);
+    }
+  }
+}
+
+export function headings({ stations, headingRows: height }: Network): string[] {
   return Array.from({ length: height }, (_, i) => {
     let line = '';
     let end = 0;

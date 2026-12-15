@@ -4,19 +4,13 @@
 // (pitfall 22), set in the diagram or in config: the `agentflow` lengths and `useMaxWidth`
 // that only shape the SVG, and the `flowchart` keys agentflow reads (D466) for its SVG. Every
 // agentflow shape has a text form (`shapes.ts`), so there is no `ASCII_SHAPE`.
-import { partiallyStyled } from '@mermaid-js/shared/ascii/styles';
-import { styleStatementIds } from '@mermaid-js/shared/ascii/styled-graph';
+import { graphStyleDrops, styleStatementIds } from '@mermaid-js/shared/ascii/styled-graph';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { agentflowConfigDefaults } from '../generated/config-defaults.ts';
-import {
-  type AgentflowPrepared,
-  addsEmphasis,
-  numericValue,
-  TITLE_MARGIN_DEFAULTS,
-} from '../layout/index.ts';
+import { type AgentflowPrepared, numericValue, TITLE_MARGIN_DEFAULTS } from '../layout/index.ts';
 import type { AgentflowModel } from '../parser/index.ts';
-import { asciiDropped, statements, styled } from '@mermaid-js/shared/ascii';
+import { asciiDropped, statements } from '@mermaid-js/shared/ascii';
 import type {
   AsciiDroppedWarning as SharedAsciiDroppedWarning,
   AsciiRouteWarning,
@@ -42,7 +36,7 @@ export type AsciiWarning = AsciiDroppedWarning | AsciiRouteWarning;
 const WHAT: Record<AsciiDroppedFeature, string> = {
   style: 'colours and styles (style, classDef, class, linkStyle)',
   curve: 'edge curves',
-  emphasis: 'bold and italic text',
+  emphasis: 'support for some inline label styles',
   animation: 'edge animation',
   link: 'links, tooltips and callbacks',
   config: 'options that only shape the SVG',
@@ -94,10 +88,8 @@ function collectStyles(
   add: (feature: AsciiDroppedFeature, id?: string) => void,
   styledOutput: boolean
 ): void {
-  const drops = styledOutput ? partiallyStyled : styled;
   for (const v of [...prepared.groups, ...prepared.nodes]) {
-    if (drops(v.style, false)) add('style', v.ast);
-    if (!styledOutput && addsEmphasis(v.label, v.style)) add('emphasis', v.ast);
+    graphStyleDrops(v, v.ast, false, styledOutput, add);
   }
 }
 
@@ -107,10 +99,8 @@ function collectEdgeStyles(
   add: (feature: AsciiDroppedFeature, id?: string) => void,
   styledOutput: boolean
 ): void {
-  const drops = styledOutput ? partiallyStyled : styled;
   for (const e of prepared.edges) {
-    if (drops(e.style, true)) add('style', e.edge.ast);
-    if (!styledOutput && addsEmphasis(e.label, e.style)) add('emphasis', e.edge.ast);
+    graphStyleDrops(e, e.edge.ast, true, styledOutput, add);
     if ((e.edge.interpolate ?? model.defaultInterpolate) !== undefined) add('curve', e.edge.ast);
     if (e.edge.animate === true || e.edge.animation !== undefined) add('animation', e.edge.ast);
   }

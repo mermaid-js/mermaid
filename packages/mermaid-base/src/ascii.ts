@@ -9,17 +9,36 @@ import {
   type EmbeddedText,
   type TextRenderContext,
 } from '@mermaid-js/core';
-import { asciiOptions, cellMeasurer, cellWidth } from '@mermaid-js/core/ascii';
+import {
+  asciiOptions,
+  cellMeasurer,
+  cellWidth,
+  withAuthoredDiagramOptions,
+} from '@mermaid-js/core/ascii';
 import { cellLayout } from '@mermaid-js/core/internal/cell-layout';
 import { cellProfile, type CellPadding, type UnitProfile } from '@mermaid-js/core/layout';
 import { CellStyles } from './ascii/cell-styles.ts';
-import type { Parsed } from './analysis-cache.ts';
+import type { Analysis, Parsed } from './analysis-cache.ts';
 import type { RenderOptions, TextRenderOptions, TextRenderResult } from './api-types.ts';
 import type { BlockText, DrawBlocks } from './block-pass.ts';
-import type { Snapshot } from './config-snapshot.ts';
+import { isPlain, type Snapshot } from './config-snapshot.ts';
 import type { contextFor } from './draw-context.ts';
-import type { AnyPlugin, Registry } from './registry.ts';
+import { builtIn, layoutName, type AnyPlugin, type Registry } from './registry.ts';
 import type { Session } from './session.ts';
+
+/** Distinguish a diagram default from the same scalar set by a permitted config layer. */
+function authoredDiagramOption({ plugin, prepared: { config }, sources }: Analysis) {
+  const section = plugin.configSection ?? plugin.id;
+  const resolved = (config as Readonly<Record<string, unknown>>)[section];
+  const layers = config.secure?.includes(section) ? sources.slice(0, 1) : sources;
+  return (key: string): boolean =>
+    isPlain(resolved) &&
+    Object.hasOwn(resolved, key) &&
+    layers.some((layer) => {
+      const own = layer?.[section];
+      return isPlain(own) && Object.hasOwn(own, key) && own[key] === resolved[key];
+    });
+}
 
 function unitsFor(registry: Registry, plugin: AnyPlugin, padding: CellPadding): UnitProfile {
   const layout = registry.cellLayouts.get(plugin);
@@ -28,6 +47,19 @@ function unitsFor(registry: Registry, plugin: AnyPlugin, padding: CellPadding): 
   const profile = cellProfile(padding);
   // A render-local profile carries the diagram's code across shallow context copies.
   return layout ? Object.defineProperty({ ...profile }, cellLayout, { value: layout }) : profile;
+}
+
+/** Warn only when cell placement replaces the requested graph layout (D179, D931). */
+function warnLayout(plugin: AnyPlugin, ctx: TextRenderContext): void {
+  if (plugin.layoutKind !== 'graph') return;
+  const asked = layoutName(ctx.config, plugin);
+  const engine = (plugin[cellLayout] && plugin.layoutEngine?.default) ?? 'layered';
+  if (engine === asked || (engine === 'layered' && builtIn(asked))) return;
+  ctx.warn({
+    code: 'ASCII_DROPPED',
+    feature: 'layout',
+    message: `Text output lays out with the built-in ${engine} engine; layout "${asked}" is not used.`,
+  });
 }
 
 /**
@@ -82,7 +114,10 @@ export function drawAscii(
     measurer: cellMeasurer,
     width: maxWidth,
     text: {
-      config: Object.freeze({ ...prepared.config, ascii }),
+      config: withAuthoredDiagramOptions(
+        { ...prepared.config, ascii },
+        authoredDiagramOption(analysis)
+      ),
       ...(title !== undefined ? { title } : {}),
       ast: parse.ast,
       ...(styles && { styleCells: styles.mark }),
@@ -90,6 +125,7 @@ export function drawAscii(
     },
   });
   const textCtx = ctx as TextRenderContext;
+  warnLayout(plugin, textCtx);
   // D86: postParse and postLayout run (LaidOut.units 'cell'); postRender, afterMount never.
   const run = textHooks.size === 0 ? undefined : textHooks.start(textCtx, plugin.id);
   const out = drawText(plugin, hook, parse.model, textCtx, run && { run, ast: parse.ast });

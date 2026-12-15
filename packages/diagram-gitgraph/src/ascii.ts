@@ -1,4 +1,4 @@
-import { gitOwners, own, type GitOwners } from './ascii/colours.ts';
+import { gitOwners, own, warnPlainColors, type GitOwners } from './ascii/colours.ts';
 import { decodeEntities } from '@mermaid-js/core/text';
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, Canvas, cellWidth, drawText } from '@mermaid-js/core/ascii';
@@ -135,5 +135,6 @@ export function ascii(model: GitModel, layout: GitLayout, ctx: TextRenderContext
     canvas.set(at.x, at.y, symbol(commit, glyphs.name === 'unicode'));
   }
   legend(canvas, model, layout, owner);
+  warnPlainColors(ctx, model, layout);
   return finish(canvas, model.title, asciiOptions(ctx.config).maxWidth, ctx);
 }

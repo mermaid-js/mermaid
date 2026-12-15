@@ -104,3 +104,44 @@ it('keeps an arrow cell beside a blank station in normal and compact networks', 
     expect(result.text.split('►').length - 1).toBe(3);
   }
 });
+
+it('keeps the default connector gradient quiet in plain and styled output', async () => {
+  const src = readFileSync(new URL('./fixtures/merge.mmd', import.meta.url), 'utf8');
+  const api = createMermaid();
+  for (const styled of [false, true]) {
+    const result = await api.render('default', src, { format: 'ascii', styled });
+    expect(result.warnings).toEqual([]);
+  }
+});
+
+it('distinguishes authored site, source and secured defaults when reporting a gradient', async () => {
+  const src = readFileSync(new URL('./fixtures/merge.mmd', import.meta.url), 'utf8');
+  const opts = { format: 'ascii', styled: true } as const;
+  const api = createMermaid();
+  const style = { code: 'ASCII_DROPPED', feature: 'style' };
+  api.initialize({ sankey: { linkColor: 'gradient' } });
+  expect((await api.render('site', src, opts)).warnings).toContainEqual(
+    expect.objectContaining(style)
+  );
+  const local = src.replace('showValues: false', 'showValues: false\n    linkColor: gradient');
+  api.initialize({});
+  expect((await api.render('front', local, opts)).warnings).toContainEqual(
+    expect.objectContaining(style)
+  );
+  api.initialize({ secure: ['sankey'] });
+  const result = await api.render('secure', local, opts);
+  expect(result.warnings).toContainEqual(expect.objectContaining({ code: 'CONFIG_SECURE_KEY' }));
+  expect(result.warnings).not.toContainEqual(expect.objectContaining(style));
+});
+
+it('reports a gradient inherited from the enclosing diagram', async () => {
+  const src = readFileSync(new URL('./fixtures/embedded-gradient.mmd', import.meta.url), 'utf8');
+  const result = await createMermaid().render('host', src, { format: 'ascii', styled: true });
+  expect(result.warnings).toContainEqual(
+    expect.objectContaining({
+      code: 'ASCII_DROPPED',
+      feature: 'style',
+      astIds: ['link:Tea->Shop'],
+    })
+  );
+});

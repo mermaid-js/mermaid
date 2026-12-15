@@ -136,7 +136,7 @@ export interface Theme {
   filter(name: string): SafeFilter | ThemeRef;
   /** The variable's computed value as written in literal mode. */
   value(name: string): string;
-  /** A named colour or palette slot whose resolved value uses an author override (D931). */
+  /** A colour, palette slot or list whose resolved value uses an author override (D931). */
   authorColor?(name: string): string | undefined;
   /** The variable's colour channels, when JS can compute them. */
   rgba(name: string): Rgba | undefined;
@@ -400,8 +400,9 @@ class Resolver {
   private compute(name: string): Resolved {
     if (this.defs[name]?.kind === 'palette') {
       // A palette has no CSS variable: its value is its colours, comma-separated (D545).
+      const source = this.paletteOf(name) ?? name;
       const lit = this.palette(name).join(',');
-      return { css: lit, lit, rgba: undefined, deps: [] };
+      return { css: lit, lit, rgba: undefined, authored: !!this.palettes.user[source], deps: [] };
     }
     const user = this.overrides.get(name);
     if (user !== undefined) {

@@ -1,3 +1,4 @@
+import type { MeasuredLabel } from '@mermaid-js/core/text';
 // Draws an ER diagram laid out in cells onto the text grid (DESIGN §6.3, D76, D109): subgraph
 // frames outermost first with the title on the top border, relationship lines (solid when
 // identifying, dotted otherwise), their labels, entity tables, tees where lines leave a box,
@@ -169,7 +170,7 @@ function drawEnds(
 
 export interface DrawOptions {
   /** The front-matter title, printed centred on the first lines. */
-  readonly title?: string;
+  readonly title?: string | MeasuredLabel;
   /** `ascii.maxWidth`: a longer title wraps to it (or to the drawing, when that is wider). */
   readonly maxWidth?: number;
   /** The render context, for the title's label rule and warning (#1406). */

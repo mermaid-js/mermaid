@@ -15,6 +15,7 @@ import {
   drawFrames,
   drawRule,
   type LabelWriter,
+  prepareTextTitle,
   finish,
   glyphSetOf,
   listWriter,
@@ -33,7 +34,7 @@ import type { ClassModel } from './parser/model.ts';
 import { styleCache } from './styles.ts';
 import { boxOwnership, labelOwnership } from '@mermaid-js/shared/ascii/styles';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
-import { reportDrops } from './ascii/warnings.ts';
+import { warningsOf } from './ascii/warnings.ts';
 import { crossingKey, drawEdges, endLabel, endpoints, markerKey } from './ascii/edges.ts';
 
 function drawClass(
@@ -50,7 +51,7 @@ function drawClass(
     const y = r.y + Math.round(item.y);
     if (item.anchor === 'middle') {
       write(canvas, item.label, r.x + 1, y, r.width - 2);
-      labelOwnership(canvas, item.label, r.x + 1, y, r.width - 2, { style });
+      labelOwnership(canvas, item.label, r.x + 1, y, r.width - 2, { style, base: item.style });
     } else {
       item.label.lines.forEach((_, i) =>
         drawText(canvas, r.x + item.x, y + i, textOf(item.label, i))
@@ -93,7 +94,7 @@ function drawNodes(
 export function ascii(model: ClassModel, layout: ClassLayout, ctx: TextRenderContext): string {
   const view = layout.class ?? prepareClass(model, ctx);
   const glyphs = glyphSetOf(ctx.config);
-  const canvas = new Canvas(0, 0, ctx.styleCells);
+  const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   const owners = canvas.ownership;
   const styleOf = owners ? styleCache(model, ctx) : undefined;
   const plainWrite = listWriter(glyphs);
@@ -119,10 +120,10 @@ export function ascii(model: ClassModel, layout: ClassLayout, ctx: TextRenderCon
     endLabel(canvas, write, e.startLabel, placed?.startLabel);
     endLabel(canvas, write, e.endLabel, placed?.endLabel);
   }
-  reportDrops(model, ctx, styleOf);
+  const title = prepareTextTitle(ctx.title, ctx, warningsOf(model, view, ctx, styleOf));
   const warning = asciiRoute(unresolved, 'relationships');
   if (warning) ctx.warn(warning);
-  const drawing = finish(canvas, ctx.title, ctx.config.ascii?.maxWidth, ctx);
+  const drawing = finish(canvas, title, ctx.config.ascii?.maxWidth, ctx);
   const key = markerKey(view.edges, glyphs);
   if (crossings.length) {
     const body = trimmed(canvas);

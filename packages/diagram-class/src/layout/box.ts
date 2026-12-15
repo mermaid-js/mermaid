@@ -80,6 +80,8 @@ export interface BoxMetrics {
   readonly hideEmpty: boolean;
   /** One cell for each border and compartment divider in a terminal drawing. */
   readonly border?: number;
+  /** Cell measurement leaves the structural bold name to the drawing, retaining authored run styles. */
+  readonly nameStyle?: StyleBits;
   readonly asciiQuotes?: boolean;
 }
 
@@ -166,7 +168,7 @@ export function measureBox(
   const title = classTitle(node);
   const name = {
     text: title,
-    label: measure(readTitle(node, read), Style.Bold),
+    label: measure(readTitle(node, read), m.nameStyle ?? Style.Bold),
     style: Style.Bold,
     y,
   };

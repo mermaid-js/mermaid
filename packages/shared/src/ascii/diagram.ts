@@ -4,6 +4,7 @@
  * ASCII path used to carry a copy; where the copies differed, the difference is a parameter.
  */
 import type { TextRenderContext, Warning } from '@mermaid-js/core';
+import { losesLabelStyle, titleMarker } from './styles.ts';
 import type { Point } from '@mermaid-js/core/layout';
 import { labelSource, layoutLabel, type MeasuredLabel, Style } from '@mermaid-js/core/text';
 import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
@@ -242,6 +243,21 @@ export function measureTextTitle(
   return layoutLabel(source.text, TITLE_FONT, Infinity, cellMeasurer, source);
 }
 
+/** Measure a heading once and group its formatting loss with this diagram's own warnings (D82).
+ * A front-matter title has no AST id. Embedded diagrams report their own warnings separately. */
+export function prepareTextTitle(
+  title: string | undefined,
+  ctx?: MarkdownWarningContext & Pick<TextRenderContext, 'styleCells'>,
+  warnings: readonly Warning[] = []
+): MeasuredLabel | undefined {
+  for (const warning of warnings) ctx?.warn(warning);
+  const measured = measureTextTitle(title, ctx);
+  const lost = losesLabelStyle(measured, Boolean(ctx?.styleCells));
+  if (lost && !warnings.some((w) => w.code === 'ASCII_DROPPED' && w.feature === 'emphasis'))
+    ctx?.warn(asciiDropped('emphasis', [], 'support for some inline label styles'));
+  return measured;
+}
+
 export type TitleMarker = (source: string, left: number, row: number) => void;
 
 // Leading combining marks and controls have no cell to join. U+200B survives even on a
@@ -305,15 +321,17 @@ export function textHeading(
  */
 export function finish(
   canvas: Canvas,
-  title: string | undefined,
+  title: string | MeasuredLabel | undefined,
   maxWidth?: number,
-  ctx?: MarkdownWarningContext
+  ctx?: MarkdownWarningContext & Pick<TextRenderContext, 'styleCells'>
 ): string {
   const { text: body, top, left } = trimmed(canvas);
   const lines = body === '' ? [] : body.split('\n');
-  const heading = textHeading(measureTextTitle(title, ctx), lines, maxWidth);
+  const measured = typeof title === 'string' ? prepareTextTitle(title, ctx) : title;
+  const mark = titleMarker(ctx?.styleCells, measured, 0);
+  const heading = textHeading(measured, lines, maxWidth, mark);
   lines.unshift(...heading);
-  canvas.ownership?.finish(left, top, heading);
+  canvas.ownership?.finish(left, top, heading, Boolean(mark));
   return lines.join('\n');
 }
 

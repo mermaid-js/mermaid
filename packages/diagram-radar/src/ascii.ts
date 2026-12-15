@@ -2,8 +2,9 @@ import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
 import { layoutLabel, type MeasuredLabel } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
-import { asciiDropped, warnTextAccessibility } from '@mermaid-js/shared/ascii';
-import { chartColor, ChartEmphasis, ChartGrid, scaledBar } from '@mermaid-js/shared/ascii/chart';
+import { warnTextAccessibility } from '@mermaid-js/shared/ascii';
+import { TextColours } from '@mermaid-js/shared/ascii/labels';
+import { ChartEmphasis, ChartGrid, scaledBar } from '@mermaid-js/shared/ascii/chart';
 import { relativeRadius } from './layout/curve.ts';
 import type { RadarLayout } from './layout/types.ts';
 import type { RadarModel } from './model.ts';
@@ -36,7 +37,12 @@ function barCapacity(columns: readonly Column[], axisWidth: number, maxWidth?: n
   return 1;
 }
 
-function columnsOf(model: RadarModel, layout: RadarLayout, ctx: TextRenderContext): Column[] {
+function columnsOf(
+  model: RadarModel,
+  layout: RadarLayout,
+  ctx: TextRenderContext,
+  colours: TextColours
+): Column[] {
   const legend = new Map(layout.legend.map((row) => [row.index, row.label.text]));
   return layout.curves.map((drawn) => {
     const curve = model.curves[drawn.index]!;
@@ -55,7 +61,7 @@ function columnsOf(model: RadarModel, layout: RadarLayout, ctx: TextRenderContex
       label,
       headerWidth: labelCells(label),
       digits,
-      color: chartColor(ctx, `cScale${drawn.slot}`),
+      color: colours.theme(`cScale${drawn.slot}`, curve.astId),
     };
   });
 }
@@ -64,7 +70,8 @@ export function ascii(model: RadarModel, layout: RadarLayout, ctx: TextRenderCon
   warnTextAccessibility(model, ctx);
   const grid = new ChartGrid(ctx.styleCells, ctx.limits.maxLayoutWork);
   const { maxWidth, charset } = asciiOptions(ctx.config);
-  const columns = columnsOf(model, layout, ctx);
+  const colours = new TextColours(ctx);
+  const columns = columnsOf(model, layout, ctx, colours);
   const emphasis = new ChartEmphasis(ctx);
   emphasis.check(model.titleAstId, layout.title?.text);
   for (const c of columns) emphasis.check(model.curves[c.index]!.astId, c.label);
@@ -72,19 +79,25 @@ export function ascii(model: RadarModel, layout: RadarLayout, ctx: TextRenderCon
   emphasis.finish();
   const axisWidth = layout.spokes.reduce((w, s) => Math.max(w, labelCells(s.label.text)), 4);
   const capacity = barCapacity(columns, axisWidth, maxWidth);
-  const ink = chartColor(ctx, 'textColor');
-  const top = layout.title ? grid.label(0, 0, layout.title.text, undefined, ink) : 0;
-  if (!layout.spokes.length && !columns.length) return grid.toString();
+  const textInk = (ast?: string) => colours.theme('textColor', ast);
+  const top = layout.title
+    ? grid.label(0, 0, layout.title.text, undefined, textInk(model.titleAstId))
+    : 0;
+  if (!layout.spokes.length && !columns.length) {
+    colours.finish();
+    return grid.toString();
+  }
   grid.write(0, top, 'Axis', 'axis');
   const left: number[] = [];
   let x = axisWidth + 2;
   let y = top + 1;
   for (const c of columns) {
     left.push(x);
-    y = Math.max(y, grid.label(x, top, c.label, c.index, ink));
+    y = Math.max(y, grid.label(x, top, c.label, c.index, textInk(model.curves[c.index]!.astId)));
     x += columnWidth(c, capacity) + 2;
   }
   for (const spoke of layout.spokes) {
+    const ink = textInk(spoke.ast);
     const next = grid.label(0, y, spoke.label.text, undefined, ink);
     columns.forEach((c, i) => {
       const value = model.curves[c.index]!.entries[spoke.index]!.value;
@@ -102,9 +115,6 @@ export function ascii(model: RadarModel, layout: RadarLayout, ctx: TextRenderCon
     });
     y = Math.max(y + 1, next);
   }
-  if (!ctx.styleCells) {
-    const ids = columns.filter((c) => c.color).map((c) => model.curves[c.index]!.astId);
-    if (ids.length) ctx.warn(asciiDropped('style', ids, 'curve colors'));
-  }
+  colours.finish();
   return grid.toString();
 }

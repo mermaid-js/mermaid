@@ -77,9 +77,15 @@ export function labelOwnership(
   width: number,
   {
     style,
+    base = 0,
     leftAligned,
     centerLines,
-  }: { style?: CheckedStyle | undefined; leftAligned?: boolean; centerLines?: boolean } = {}
+  }: {
+    style?: CheckedStyle | undefined;
+    base?: number;
+    leftAligned?: boolean;
+    centerLines?: boolean;
+  } = {}
 ): void {
   if (!canvas.ownership) return;
   label.lines.forEach((runs, i) => {
@@ -91,7 +97,7 @@ export function labelOwnership(
     const widths = runCellWidths(runs);
     for (const [j, run] of runs.entries()) {
       const cells = widths[j]!;
-      canvas.ownership?.mark(col, y + i, cells, ownerFor('label', style, run.style));
+      canvas.ownership?.mark(col, y + i, cells, ownerFor('label', style, base | run.style));
       col += cells;
     }
   });
@@ -131,12 +137,21 @@ export function markRuns(
   }
 }
 
+const unsupportedEmphasis = Style.Sub | Style.Sup | Style.Strike | Style.Underline;
+const terminalEmphasis = Style.Bold | Style.Italic;
+
+function hasBits(label: MeasuredLabel | undefined, bits: number): boolean {
+  return label?.lines.some((line) => line.some((run) => (run.style & bits) !== 0)) ?? false;
+}
+
 /** Plain callers keep their historical emphasis warning. Styled callers retain bold and italic. */
 export function losesEmphasis(label: MeasuredLabel | undefined, styled: boolean): boolean {
-  const dropped = styled
-    ? Style.Sub | Style.Sup | Style.Strike | Style.Underline
-    : Style.Bold | Style.Italic;
-  return label?.lines.some((line) => line.some((run) => (run.style & dropped) !== 0)) ?? false;
+  return hasBits(label, styled ? unsupportedEmphasis : terminalEmphasis);
+}
+
+/** Formatting omitted from a measured label in the selected output. Monospace is native to both. */
+export function losesLabelStyle(label: MeasuredLabel | undefined, styled: boolean): boolean {
+  return hasBits(label, unsupportedEmphasis | (styled ? 0 : terminalEmphasis));
 }
 
 /** Join the label's lines as one trimmed row, preserving style through whitespace handling. */

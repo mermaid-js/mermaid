@@ -15,7 +15,7 @@ import { configCurve } from './render/curve.ts';
 import { layoutFlowchart, type FlowLayout } from './render/render.ts';
 import { drawFlowchart } from './ascii/draw.ts';
 import { asciiWarnings, type AsciiRouteWarning } from './ascii/warnings.ts';
-import { asciiRoute, glyphSetOf } from '@mermaid-js/shared/ascii';
+import { prepareTextTitle, asciiRoute, glyphSetOf } from '@mermaid-js/shared/ascii';
 
 export type {
   AsciiDroppedFeature,
@@ -58,8 +58,8 @@ export function ascii(model: FlowModel, layout: FlowLayout, ctx: FlowAsciiContex
   // The curve config sets (D733, D761): a swimlane-beta's `swimlane.curve`, then
   // `flowchart.curve`, else `curve`.
   const curve = configCurve(model, ctx.config) ?? ctx.config.curve;
-  for (const w of asciiWarnings(model, flow, glyphs, ctx.ast, curve, Boolean(ctx.styleCells)))
-    ctx.warn(w);
+  const warnings = asciiWarnings(model, flow, glyphs, ctx.ast, curve, Boolean(ctx.styleCells));
+  const title = prepareTextTitle(ctx.title, ctx, warnings);
   // D78: a stretch no lane was found for stays as snapped; say which edges cross or share.
   const ast = new Map(flow.edges.map((e) => [e.id, e.edge.ast]));
   const routeWarning: AsciiRouteWarning | undefined = asciiRoute(
@@ -70,7 +70,7 @@ export function ascii(model: FlowModel, layout: FlowLayout, ctx: FlowAsciiContex
   if (routeWarning) ctx.warn(routeWarning);
   const maxWidth = ctx.config.ascii?.maxWidth;
   return drawFlowchart(flow, laid, routes, glyphs, {
-    title: ctx.title,
+    title,
     ctx,
     ...(maxWidth !== undefined ? { maxWidth } : {}),
   });

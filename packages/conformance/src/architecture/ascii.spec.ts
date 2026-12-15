@@ -49,6 +49,27 @@ it('uses the same cell geometry for eager and lazy architecture hooks', async ()
   expect(await eager.render('junction', grouped, opts)).toEqual(expected);
 });
 
+it('reports only an engine that architecture cell layout replaces', async () => {
+  const options = { format: 'ascii' } as const;
+  const draw = (layout?: string) =>
+    api.render(
+      'arch',
+      layout ? grouped.replace('---', '---\nconfig:\n  layout: ' + layout) : grouped,
+      options
+    );
+  for (const name of [undefined, 'compass']) {
+    expect((await draw(name)).warnings.filter((w) => w.feature === 'layout')).toEqual([]);
+  }
+  for (const name of ['layered', 'elk']) {
+    const { warnings } = await draw(name);
+    expect(warnings.some((w) => w.code === 'ARCHITECTURE_PLACEMENT_IGNORED')).toBe(false);
+    const dropped = warnings.filter((w) => w.feature === 'layout');
+    expect(dropped.map((w) => w.code)).toEqual(['ASCII_DROPPED']);
+    expect(dropped[0]?.message).toContain('compass');
+    expect(dropped[0]?.message).toContain(name);
+  }
+});
+
 it('reports ignored pixel pins once and keeps the declared cell placement (D784)', async () => {
   const { default: tala } = await import('@mermaid-js/layout-tala');
   const m = createMermaid();

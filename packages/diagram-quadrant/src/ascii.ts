@@ -1,8 +1,9 @@
+import { TextColours } from '@mermaid-js/shared/ascii/labels';
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
 import { layoutLabel } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
-import { asciiDropped, glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
+import { glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
 import {
   chartLabel,
   ChartGrid,
@@ -23,6 +24,11 @@ function label(anchor: QuadrantTextAnchor, ctx: TextRenderContext): ChartLabel {
       ...(ctx.inline && { inline: ctx.inline }),
     })
   );
+}
+
+interface PaintContext {
+  ctx: TextRenderContext;
+  colours: TextColours;
 }
 
 interface Occupant {
@@ -69,7 +75,7 @@ function drawKey(
   at: { start: number; y: number },
   model: QuadrantModel,
   ctx: TextRenderContext,
-  dropped: string[]
+  colours: TextColours
 ): void {
   const { start, y } = at;
   let col = start;
@@ -90,7 +96,7 @@ function drawKey(
       color ? { foreground: color } : undefined
     );
     col += cellWidth(name);
-    if (droppedStyle(item, model, ctx)) dropped.push(item.point.ast);
+    if (droppedStyle(item, model, ctx)) colours.lose(item.point.ast);
   }
 }
 
@@ -100,10 +106,9 @@ function pointGroups(
   layout: QuadrantLayout,
   f: Frame,
   firstRow: number,
-  ctx: TextRenderContext
+  { ctx, colours }: PaintContext
 ): void {
   let y = firstRow;
-  const dropped: string[] = [];
   let key = 0;
   for (const group of groups(model, layout, f)) {
     const marker = String(++key);
@@ -118,10 +123,9 @@ function pointGroups(
       ink ? { foreground: ink } : undefined
     );
     grid.write(0, y, marker, 'series', first.index);
-    drawKey(grid, group, { start: marker.length + 2, y }, model, ctx, dropped);
+    drawKey(grid, group, { start: marker.length + 2, y }, model, ctx, colours);
     y++;
   }
-  if (dropped.length) ctx.warn(asciiDropped('style', dropped, 'point radius, stroke or color'));
 }
 
 export function ascii(
@@ -133,6 +137,7 @@ export function ascii(
   const grid = new ChartGrid(ctx.styleCells, ctx.limits.maxLayoutWork);
   const { maxWidth = 65 } = asciiOptions(ctx.config);
   const emphasis = new ChartEmphasis(ctx);
+  const colours = new TextColours(ctx);
   const read = (anchor: QuadrantTextAnchor, id?: string) => {
     const value = label(anchor, ctx);
     emphasis.check(id, value.measured);
@@ -159,7 +164,7 @@ export function ascii(
   const f: Frame = { top: y, mid: y + 6, bottom: y + 12, halfWidth, digits };
   const notes: { prefix: string; value: ChartLabel }[] = [];
   drawFrame(grid, f, glyphSetOf(ctx.config));
-  drawNames(grid, layout, names, f, notes, ctx);
+  drawNames(grid, layout, names, f, notes, { ctx, colours });
   y = f.bottom + 1;
   const lower = endpoints.get('y-start');
   if (lower?.text) grid.write(0, y++, lower, 'axis');
@@ -178,7 +183,8 @@ export function ascii(
     grid.write(0, y, note.prefix, 'label');
     grid.write(note.prefix.length, y++, note.value, 'label');
   }
-  pointGroups(grid, model, layout, f, y + 1, ctx);
+  pointGroups(grid, model, layout, f, y + 1, { ctx, colours });
+  colours.finish();
   emphasis.finish();
   return grid.toString();
 }
@@ -189,7 +195,7 @@ function drawNames(
   names: ChartLabel[],
   f: Frame,
   notes: { prefix: string; value: ChartLabel }[],
-  ctx: TextRenderContext
+  { ctx, colours }: PaintContext
 ): void {
   for (const q of layout.quadrants) {
     const right = q.quadrant === 1 || q.quadrant === 4;
@@ -201,8 +207,8 @@ function drawNames(
       notes.push({ prefix: `Q${q.quadrant}  `, value: name });
       name = { text: `Q${q.quadrant}` };
     }
-    const background = chartColor(ctx, `quadrant${q.quadrant}Fill`);
-    const foreground = chartColor(ctx, `quadrant${q.quadrant}TextFill`);
+    const background = colours.theme(`quadrant${q.quadrant}Fill`, q.ast);
+    const foreground = colours.theme(`quadrant${q.quadrant}TextFill`, q.ast);
     fillQuadrant(ctx, x, top, f.halfWidth, background);
     grid.write(x, top, name, 'label', undefined, {
       ...(foreground && { foreground }),

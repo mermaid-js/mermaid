@@ -1,5 +1,5 @@
 import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
-import { Canvas } from '@mermaid-js/core/ascii';
+import { Canvas, type CellBudget } from '@mermaid-js/core/ascii';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { drawLabelLine } from '@mermaid-js/shared/ascii/labels';
 
@@ -9,7 +9,8 @@ export class LegendRows {
 
   constructor(
     readonly start: number,
-    private readonly mark: TextRenderContext['styleCells']
+    private readonly mark: TextRenderContext['styleCells'],
+    private readonly budget: CellBudget
   ) {}
 
   row(y: number): Canvas {
@@ -17,8 +18,9 @@ export class LegendRows {
     const mark = this.mark;
     return (this.rows[index] ??= new Canvas(
       0,
-      0,
-      mark && ((x, _row, width, owner) => mark(x, y, width, owner))
+      1,
+      mark && ((x, _row, width, owner) => mark(x, y, width, owner)),
+      this.budget
     ));
   }
 

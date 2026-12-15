@@ -1,5 +1,5 @@
 import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
-import { cellWidth } from '@mermaid-js/core/ascii';
+import { cellWidth, hasAuthoredDiagramOption } from '@mermaid-js/core/ascii';
 import { Style } from '@mermaid-js/core/text';
 import { parseColor } from '@mermaid-js/core/theme';
 import { runCellWidths } from '@mermaid-js/shared/ascii/labels';
@@ -31,6 +31,15 @@ function droppedNodeStyle(
   return config.labelStyle === 'outlined' || (color !== undefined && (!styled || !literal(color)));
 }
 
+/** A built-in gradient is implicit. An explicit one is a style the glyphs cannot show. */
+function hasLinkStyle(layout: SankeyLayout, ctx: TextRenderContext): boolean {
+  return (
+    layout.linkColor !== 'gradient' ||
+    (ctx.config.sankey?.linkColor === 'gradient' &&
+      hasAuthoredDiagramOption(ctx.config, 'linkColor'))
+  );
+}
+
 export function warnDropped(
   layout: SankeyLayout,
   config: SankeyLayoutConfig,
@@ -47,7 +56,7 @@ export function warnDropped(
     if (n.label.text.lines.some((line) => line.some((run) => (run.style & ~represented) !== 0)))
       dropped.add('emphasis', n.ast);
   }
-  if (styled || layout.linkColor !== 'gradient') {
+  if (hasLinkStyle(layout, ctx)) {
     for (const link of layout.links) {
       if (!(styled && ink(link, layout.linkColor))) dropped.add('style', link.ast);
     }

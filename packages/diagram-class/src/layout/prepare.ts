@@ -252,7 +252,9 @@ export function prepare(model: ClassModel, ctx: ClassLayoutContext): ClassPrepar
     pad: units.grid
       ? units.builder.nodePad
       : { x: build.px(boxPad, 'x'), y: build.px(boxPad, 'y') },
-    ...(units.grid ? { border: 1, asciiQuotes: ctx.config.ascii?.charset === 'ascii' } : {}),
+    ...(units.grid
+      ? { border: 1, nameStyle: 0, asciiQuotes: ctx.config.ascii?.charset === 'ascii' }
+      : {}),
     rowGap: build.px(ROW_GAP, 'y'),
     hideEmpty: conf.hideEmptyMembersBox === true,
   };

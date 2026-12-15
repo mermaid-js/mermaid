@@ -16,10 +16,11 @@ export class CanvasOwnership {
     this.spans.push([x, y, width, owner]);
   }
 
-  finish(left: number, top: number, title: readonly string[]): void {
+  finish(left: number, top: number, title: readonly string[], titleMarked = false): void {
     for (const [x, y, width, owner] of this.spans) {
       if (y >= top && x + width > left) this.emit(x - left, y - top + title.length, width, owner);
     }
+    if (titleMarked) return;
     for (let y = 0; y < title.length; y++) this.emit(0, y, Infinity, { role: 'label' });
   }
 }

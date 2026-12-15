@@ -36,7 +36,6 @@ import { packsUnsupported } from './icon-packs.ts';
 import type { ResolvedLazy } from './lazy.ts';
 import { selectMeasurer } from './measurer.ts';
 import {
-  builtIn,
   isElkName,
   layoutName,
   type AnyPlugin,
@@ -235,23 +234,8 @@ interface LayoutChoice {
   readonly ignoresPins?: boolean;
 }
 
-/** Warns of a layout name that text output does not use, or that found no engine (D173, D179). */
-function warnLayout(
-  asked: string,
-  name: string,
-  found: LayoutFound,
-  textOutput: boolean,
-  warn: (w: Warning) => void
-): void {
-  // D179: no other engine knows cells (ELK ignores `grid`), so the name only warns. Text
-  // output never loads it, and gives no ELK_NOT_INSTALLED or LAYOUT_UNKNOWN for it.
-  if (textOutput && !builtIn(asked)) {
-    warn({
-      code: 'ASCII_DROPPED',
-      feature: 'layout',
-      message: `Text output lays out with the built-in layered engine; layout "${asked}" is not used.`,
-    });
-  }
+/** Warns when the SVG layout name found no engine (D173). */
+function warnLayout(name: string, found: LayoutFound, warn: (w: Warning) => void): void {
   const using = `using the built-in ${found.standIn ?? 'layered'} engine`;
   if (found.state === 'unknown') {
     warn({ code: 'LAYOUT_UNKNOWN', message: `Unknown layout "${name}"; ${using}.` });
@@ -279,7 +263,7 @@ function chooseLayout(
   const found = textOutput
     ? ({ engine: layered, state: 'ready' } as LayoutFound)
     : registry.layout(name, plugin.layoutEngine);
-  warnLayout(asked, name, found, textOutput, warn);
+  warnLayout(name, found, warn);
   const ready = found.state === 'ready';
   // The layout's part of the drawing (`layoutParts`), only when that layout lays it out: ready
   // (a stand-in engine never is). Only mermaid's own part counts (#651).

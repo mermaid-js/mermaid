@@ -1,7 +1,9 @@
 import type { Canvas } from '@mermaid-js/core/ascii';
 import type { StyledTextRun, TextRenderContext, TextRole } from '@mermaid-js/core';
 import { checkColor, type Paint } from '@mermaid-js/core/svg';
-import { textInk } from '@mermaid-js/shared/ascii/labels';
+import type { GitLayout } from '../layout/types.ts';
+import type { GitModel } from '../model.ts';
+import { textInk, TextColours } from '@mermaid-js/shared/ascii/labels';
 import { chartColor } from '@mermaid-js/shared/ascii/chart';
 import { paints } from '../render/paint.ts';
 
@@ -44,4 +46,25 @@ export function own(
   lane: number
 ): void {
   if (canvas.ownership && owners) canvas.ownership.owner = owners(role, lane);
+}
+
+/** Collect theme colors from the same lane/commit roles the rich drawing paints. */
+export function warnPlainColors(ctx: TextRenderContext, model: GitModel, layout: GitLayout): void {
+  if (ctx.styleCells || !ctx.config.themeVariables) return;
+  const owners = gitOwners(ctx);
+  const colours = new TextColours(ctx);
+  for (const lane of layout.lanes) {
+    if (owners('axis', lane.index).style) colours.lose(model.branches[lane.index]?.astId);
+  }
+  const targets = new Set(layout.arrows.map((arrow) => arrow.to));
+  for (const commit of layout.commits) {
+    const { lane, ast } = commit;
+    if (
+      owners('series', lane).style ||
+      owners('label', lane).style ||
+      (targets.has(commit.id) && owners('connector', lane).style)
+    )
+      colours.lose(ast);
+  }
+  colours.finish();
 }

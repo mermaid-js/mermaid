@@ -22,7 +22,7 @@ import { layoutRequirement, type RequirementLayout } from './layout/layout.ts';
 import type { RequirementModel } from './model.ts';
 import { drawRequirement, type RequirementGlyphs } from './ascii/draw.ts';
 import { asciiWarnings, type AsciiRouteWarning } from './ascii/warnings.ts';
-import { asciiRoute } from '@mermaid-js/shared/ascii';
+import { prepareTextTitle, asciiRoute } from '@mermaid-js/shared/ascii';
 
 export type {
   AsciiDroppedFeature,
@@ -82,13 +82,12 @@ export function ascii(
   const { routes, unresolved } = repairRoutes(prepared.graph, laid);
   // The curve config sets (D733): `requirement.curve`, else `curve`. Text lines are always square.
   const curve = ctx.config.requirement?.curve ?? ctx.config.curve;
-  for (const w of asciiWarnings(model, prepared, ctx.ast, curve, Boolean(ctx.styleCells)))
-    ctx.warn(w);
+  const warnings = asciiWarnings(model, prepared, ctx.ast, curve, Boolean(ctx.styleCells));
+  const title = prepareTextTitle(ctx.title ?? model.title, ctx, warnings);
   // D78: a stretch no lane was found for stays as snapped; say which relations cross or share.
   const routeWarning: AsciiRouteWarning | undefined = asciiRoute(unresolved, 'relations');
   if (routeWarning) ctx.warn(routeWarning);
   const maxWidth = ctx.config.ascii?.maxWidth;
-  const title = ctx.title ?? model.title;
   return drawRequirement(prepared, laid, routes, glyphsFor(ctx), {
     ...(title !== undefined ? { title } : {}),
     ctx,

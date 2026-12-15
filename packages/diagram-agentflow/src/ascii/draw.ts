@@ -1,3 +1,4 @@
+import type { MeasuredLabel } from '@mermaid-js/core/text';
 // Draws an agentflow laid out in cells onto the text grid (D469, D82, DESIGN §6.3), as
 // flowchart's does: flows outermost first, each a frame with its title on the top border, then
 // edges and their heads, edge labels, node boxes through the text-form table, tees where edges
@@ -89,7 +90,7 @@ function drawNodes(
 
 export interface DrawOptions {
   /** The front-matter title, printed centred on the first lines. */
-  readonly title?: string;
+  readonly title?: string | MeasuredLabel;
   /** `ascii.maxWidth`: a longer title wraps to it (or to the drawing, when that is wider). */
   readonly maxWidth?: number;
   /** The render context, for the title's label rule and warning (#1406). */
