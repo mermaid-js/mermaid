@@ -154,15 +154,16 @@ function renderOptions(arg: unknown): RenderOptions | undefined {
   return arg as RenderOptions;
 }
 
-async function register(
+export async function register(
   k: Session,
   plugins: readonly (MermaidPlugin | readonly LayoutLoader[])[],
   { lazyLoad = true, replace = false }: RegisterOptions,
-  diagramsOnly: boolean
+  diagramsOnly: boolean,
+  reserved?: number
 ): Promise<void> {
   k.analyser.invalidate();
   try {
-    await k.registry.registerExternal(plugins, lazyLoad, replace, diagramsOnly);
+    await k.registry.registerExternal(plugins, lazyLoad, replace, diagramsOnly, reserved);
   } finally {
     await loadLazy(k);
     // Again after the await, as `DiscoveryQueue.add` does: a render while it was pending

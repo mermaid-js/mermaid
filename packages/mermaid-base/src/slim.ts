@@ -6,14 +6,18 @@
  * entries, filling their built-in first-party detector slot(s) in v12 order.
  */
 import { readManifest, type PluginFormat } from '@mermaid-js/core';
-import { createMermaid as createInstance, type Mermaid, type RegisterOptions } from './api.ts';
+import {
+  createMermaid as createInstance,
+  register as registerExternal,
+  type Mermaid,
+  type RegisterOptions,
+} from './api.ts';
 import { DETECTORS } from './generated/detectors.gen.ts';
 import { kindOf, refuseNonDiagrams } from './plugin-kind.ts';
 import type {
   AnyAsciiHook,
   AnyPlugin,
   Entry,
-  ExternalDiagram,
   FirstPartyDiagramLoader,
   FirstPartyEntry,
   LayoutLoader,
@@ -321,8 +325,6 @@ export function createBase(
   const vacant = [...k.registry.entries];
   const filled = new Set<string>();
   const replacing = new Map<string, number>();
-  const baseRegisterPlugins = api.registerPlugins;
-  const baseRegisterExternalDiagrams = api.registerExternalDiagrams;
 
   // Observe each import immediately, even if an earlier load rejects first. Return the original
   // promise so the caller still sees failures in registration order. A committed replacement
@@ -348,10 +350,8 @@ export function createBase(
     const { lazyLoad = true, replace = false } = options;
     const seen = claimedPluginIds(filled, replacing, k.registry.replaced, index);
     const { fills, rest } = partitionBatch(flat, rows, seen, replace);
-    const delegate = () =>
-      diagramsOnly
-        ? baseRegisterExternalDiagrams(rest as readonly ExternalDiagram[], options)
-        : baseRegisterPlugins(rest, options);
+    // A mixed batch keeps its place even while a first-party graph waits for the engine.
+    const reserved = k.registry.reserveDetectors(rest.length);
 
     k.analyser.invalidate();
     try {
@@ -372,7 +372,7 @@ export function createBase(
       if (rest.length > 0) {
         const release = replace ? trackReplacing(replacing, index, rest) : undefined;
         try {
-          await delegate();
+          await registerExternal(k, rest, options, diagramsOnly, reserved);
         } finally {
           release?.();
           if (replace) attachReplacedSlots(k.registry, index, rest, filled);

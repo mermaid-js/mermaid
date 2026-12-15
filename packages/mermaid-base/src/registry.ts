@@ -709,6 +709,13 @@ export class Registry {
     else this.#explicitExtensions.push(checked);
   }
 
+  /** Reserve a batch's detector positions before any plugin or first-party slot starts loading. */
+  reserveDetectors(count: number): number {
+    const first = this.#handed;
+    this.#handed += count;
+    return first;
+  }
+
   /** Publish only ready diagrams. Loads can finish in a different order from their calls. */
   #publishDiagram(entry: Entry, seq: number, replace: boolean): boolean {
     const id = entry.id!;
@@ -747,12 +754,12 @@ export class Registry {
     defs: readonly (MermaidPlugin | readonly LayoutLoader[])[],
     lazyLoad: boolean,
     replace = false,
-    diagramsOnly = false
+    diagramsOnly = false,
+    reserved?: number
   ): Promise<void> {
     const flat: MermaidPlugin[] = defs.flat();
     if (diagramsOnly) refuseNonDiagrams(flat);
-    const first = this.#handed;
-    this.#handed += flat.length;
+    const first = reserved ?? this.reserveDetectors(flat.length);
     for (const [i, def] of flat.entries()) {
       const r = await this.#resolve(def, replace);
       if ('layouts' in r) {
@@ -806,8 +813,7 @@ export class Registry {
       known.add(key);
     };
     // Taken before the first await, so the order is the one of the calls.
-    const first = this.#handed;
-    this.#handed += list.length;
+    const first = this.reserveDetectors(list.length);
     // Every entry resolves at once (extension entries load now), so slow entries share one
     // wait instead of adding up; they are then applied in list order.
     const resolved = list.map((item) => {
