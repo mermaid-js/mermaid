@@ -27,7 +27,7 @@ import { addDiagrams } from './diagram-api/diagram-orchestration.js';
 import { detectType } from './diagram-api/detectType.js';
 import type { DiagramCode, DiagramMetadata, DiagramStyleClassDef } from './diagram-api/types.js';
 import { Diagram } from './Diagram.js';
-import { evaluate } from './diagrams/common/common.js';
+import { evaluate, setupDompurifyHooksIfNotSetup } from './diagrams/common/common.js';
 import errorRenderer from './diagrams/error/errorRenderer.js';
 import { attachFunctions } from './interactionDb.js';
 import { log, setLogLevel } from './logger.js';
@@ -662,7 +662,9 @@ const renderDiagram = async function (
       const svgEl = root.select<SVGSVGElement>(enclosingDivID_selector + ' svg').node()!;
       code = putIntoIFrame(code, svgEl);
     } else if (!isLooseSecurityLevel) {
-      // Sanitize the svgCode using DOMPurify
+      // Sanitize the svgCode using DOMPurify. The hooks keep a link's target="_blank" and add
+      // rel="noopener"; they must be registered even when no label went through sanitizeText.
+      setupDompurifyHooksIfNotSetup();
       code = DOMPurify.sanitize(code, {
         ADD_TAGS: DOMPURIFY_TAGS,
         ADD_ATTR: DOMPURIFY_ATTR,
