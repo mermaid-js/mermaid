@@ -27,10 +27,10 @@ import { builtIn, layoutName, type AnyPlugin, type Registry } from './registry.t
 import type { Session } from './session.ts';
 
 /** Distinguish a diagram default from the same scalar set by a permitted config layer. */
-function authoredDiagramOption({ plugin, prepared: { config }, sources }: Analysis) {
+function authoredDiagramOption({ plugin, prepared: { config }, sources, secure }: Analysis) {
   const section = plugin.configSection ?? plugin.id;
   const resolved = (config as Readonly<Record<string, unknown>>)[section];
-  const layers = config.secure?.includes(section) ? sources.slice(0, 1) : sources;
+  const layers = secure.has(section) ? sources.slice(0, 1) : sources;
   return (key: string): boolean =>
     isPlain(resolved) &&
     Object.hasOwn(resolved, key) &&

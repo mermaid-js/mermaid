@@ -76,6 +76,15 @@ describe('Canvas', () => {
     expect(canvas.toString()).toBe('漢|');
   });
 
+  it('retains a zero-width label break at the first visible column', () => {
+    const marks: [number, number, number][] = [];
+    const owners = new Canvas(0, 0, (x, y, width) => marks.push([x, y, width])).ownership!;
+    owners.mark(1, 0, 0);
+    owners.mark(2, 0, 0);
+    owners.finish(2, 0, []);
+    expect(marks).toEqual([[0, 0, 0]]);
+  });
+
   it('clears the owner wherever overwriting part of a wide glyph blanks another cell', () => {
     for (const x of [0, 1]) {
       const roles = new Map<number, string | undefined>();

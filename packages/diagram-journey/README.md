@@ -28,7 +28,7 @@ import { ascii } from '@mermaid-js/diagram-journey/ascii';
 await mermaid.registerPlugins([{ ...journey, ascii }]);
 ```
 
-Each task shows its resolved score and participating actors in the order written. [Example source](../../e2e/diagrams/journey/baseline/actors/legend.mmd).
+Each task shows its resolved score and participating actors in the order written. [Example source](https://github.com/mermaid-js/mermaid/blob/develop/e2e/diagrams/journey/baseline/actors/legend.mmd).
 
 With `ascii.charset` set to `unicode`
 

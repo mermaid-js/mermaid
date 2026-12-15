@@ -23,7 +23,7 @@ Its options are v12's `xyChart` config section, read from `initialize()`, front 
 
 Each series has its own mark. A crossing or coincident mark has a key giving the plot column and row (both start at one), series names and data coordinates. Tick labels that share cells appear below the plot. A category without a value has no mark.
 
-The [example diagram](../../e2e/diagrams/xychart/nightly-check/correct-distances-between-data-points.mmd) renders with Unicode drawing glyphs by default.
+The [example diagram](https://github.com/mermaid-js/mermaid/blob/develop/e2e/diagrams/xychart/nightly-check/correct-distances-between-data-points.mmd) renders with Unicode drawing glyphs by default.
 
 ```text
 1   │█         ●          █         ●

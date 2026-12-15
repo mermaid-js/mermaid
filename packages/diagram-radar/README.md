@@ -22,7 +22,7 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 The columns follow the curves in declaration order. Each axis row shows its exact value for each curve and a bar on the resolved radar scale. A dot marks a positive fraction smaller than one cell.
 
-The [example diagram](../../e2e/diagrams/radar/pr-check/should-render-a-radar-diagram-with-multiple-curves.mmd) renders with Unicode drawing glyphs by default.
+The [example diagram](https://github.com/mermaid-js/mermaid/blob/develop/e2e/diagrams/radar/pr-check/should-render-a-radar-diagram-with-multiple-curves.mmd) renders with Unicode drawing glyphs by default.
 
 ```text
 Best Radar Ever

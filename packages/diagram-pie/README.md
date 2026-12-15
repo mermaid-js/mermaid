@@ -21,7 +21,7 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 Pass `{ format: 'ascii' }` to see each slice's share of the total. The dot marks a positive amount smaller than one cell. A zero slice has an empty bar. The `showData` keyword includes the raw values in brackets.
 
-The [tiny slices fixture](../../e2e/diagrams/pie/baseline/data/show-data-and-tiny-slices.mmd) renders with Unicode bars by default.
+The [tiny slices fixture](https://github.com/mermaid-js/mermaid/blob/develop/e2e/diagrams/pie/baseline/data/show-data-and-tiny-slices.mmd) renders with Unicode bars by default.
 
 ```text
 Tiny and zero slices

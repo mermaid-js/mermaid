@@ -29,6 +29,10 @@ const FONTS = join(import.meta.dirname, 'font-table', '__fixtures__');
 const TTF = join(FONTS, 'fixture-sans.ttf');
 const HINT = "Run 'mermaid --help' for usage.";
 
+it('uses only row boundaries to insert newlines into terminal output', () => {
+  expect(ansiRows([[{ text: 'a\nb' }], [{ text: 'c' }]])).toBe('a�b\nc');
+});
+
 it('uses only declared terminal roles and nonnegative integer series indices', () => {
   const role = 'toString' as TextRole;
   expect(

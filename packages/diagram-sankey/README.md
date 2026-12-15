@@ -21,7 +21,7 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 Pass `{ format: 'ascii' }` to render a network with one vertical rail per node. Each horizontal row starts at its source rail and ends with an arrow at its destination. Read the quantity printed on the row, including the configured prefix and suffix. A crossing (`╪` or `x`) lets the flow pass another rail. Node headings include totals when `sankey.showValues` is enabled. Narrow widths can move labels and quantities into a numbered key.
 
-The [alignment fixture](../../e2e/diagrams/sankey/nightly-check/justify-nodes.mmd) splits the 12 arriving at c between d and y. With the default Unicode charset it renders as follows.
+The [alignment fixture](https://github.com/mermaid-js/mermaid/blob/develop/e2e/diagrams/sankey/nightly-check/justify-nodes.mmd) splits the 12 arriving at c between d and y. With the default Unicode charset it renders as follows.
 
 ```text
 a 8   x 4   b 8   c 12  d 8   e 8 y 4

@@ -21,7 +21,7 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 The framework places Confusion between the two pairs of outer domains. Each item appears inside its domain. Transitions follow the framework in declaration order, including repeated transitions and their labels.
 
-The [example diagram](../../e2e/diagrams/cynefin/pr-check/should-render-a-cynefin-diagram-with-transitions.mmd) renders with Unicode drawing glyphs by default.
+The [example diagram](https://github.com/mermaid-js/mermaid/blob/develop/e2e/diagrams/cynefin/pr-check/should-render-a-cynefin-diagram-with-transitions.mmd) renders with Unicode drawing glyphs by default.
 
 ```text
 Strategy Categorization

@@ -184,10 +184,10 @@ function drawFrame(sc: Scene, box: TextBox, i: number): void {
   if (!title) return;
   // No line meets a frame at its title.
   for (let x = title.x - 1; x <= title.x + title.width; x++) sc.marks[i]!.add(sc.board.at(x, r.y));
-  sc.canvas.set(title.x - 1, r.y, ' ');
+  sc.canvas.clear(title.x - 1, r.y);
   drawText(sc.canvas, title.x, r.y, label);
   ownLabel(sc.canvas, { x: title.x, y: r.y, width: title.width }, box.runs, box.style);
-  sc.canvas.set(title.x + title.width, r.y, ' ');
+  sc.canvas.clear(title.x + title.width, r.y);
 }
 
 /** A leaf box in its shape's text form, its label centred. */

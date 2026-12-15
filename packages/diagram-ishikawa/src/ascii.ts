@@ -23,7 +23,7 @@ import type { AsciiDroppedWarning as SharedAsciiDroppedWarning } from '@mermaid-
 export type IshikawaAsciiContext = Pick<TextRenderContext, 'config' | 'warn' | 'styleCells'> &
   Partial<Pick<TextRenderContext, 'inline'>>;
 
-/** One feature kind text output dropped (D82): bold and italic text. */
+/** Inline label formatting omitted by text output (D82). */
 export type AsciiDroppedWarning = SharedAsciiDroppedWarning<'emphasis'>;
 
 /** The cell measurer ignores the font: one key for every label. */
@@ -63,6 +63,7 @@ export function ascii(model: IshikawaModel, _layout: unknown, ctx: IshikawaAscii
     title,
     ctx.styleCells
   );
-  if (dropped.length > 0) ctx.warn(asciiDropped('emphasis', dropped, 'bold and italic text'));
+  if (dropped.length > 0)
+    ctx.warn(asciiDropped('emphasis', dropped, 'support for some inline label styles'));
   return text;
 }

@@ -68,4 +68,4 @@ With `ascii.charset` set to `ascii`
 -* composition (owner)
 ```
 
-The full relationship example includes inheritance, aggregation, a lollipop interface and labels at both ends. See its [Unicode drawing](../conformance/ascii/class/cardinality-past-markers.unicode.txt) and [ASCII drawing](../conformance/ascii/class/cardinality-past-markers.ascii.txt).
+The full relationship example includes inheritance, aggregation, a lollipop interface and labels at both ends. See its [Unicode drawing](https://github.com/mermaid-js/mermaid/blob/develop/packages/conformance/ascii/class/cardinality-past-markers.unicode.txt) and [ASCII drawing](https://github.com/mermaid-js/mermaid/blob/develop/packages/conformance/ascii/class/cardinality-past-markers.ascii.txt).

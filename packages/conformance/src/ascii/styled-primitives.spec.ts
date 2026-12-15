@@ -153,6 +153,11 @@ it('uses c4-beta relation fills as a fallback line color', async () => {
   expect(plain.warnings.filter((w) => w.feature === 'style').map((w) => w.astIds)).toEqual([
     ['style:1', 'style:2'],
   ]);
+  const solid = await m.render('d', src.replace('color:#643210', 'color:#643210, line:solid'), {
+    format: 'ascii',
+    styled: true,
+  });
+  expect(solid.warnings.filter((w) => w.feature === 'style')).toEqual([]);
   const partial = await m.render('d', src.replace('color:#643210', 'color:#643210, line:dashed'), {
     format: 'ascii',
     styled: true,

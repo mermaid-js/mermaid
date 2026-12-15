@@ -64,8 +64,8 @@ const { text, columns, rows, warnings } = await mermaid.render('id', source, { f
 - Syntax and other errors are the same `MermaidError`s as for SVG. There is no text error image.
 - The DOM helpers (`run`, `mount`) stay SVG-only.
 
-Text needs no theme and no browser: layout measures in cells with a built-in measurer, so the same
-call works in Node, a worker or the browser.
+Text layout measures in cells with a built-in measurer and works in Node, a worker or the browser.
+When the author supplies theme variables, the renderer loads the selected theme to resolve those colors.
 
 When text layout needs the shared graph engine, it uses the built-in `layered` engine (D179).
 A diagram that names another layout (`layout: elk`, `elk.stress`,

@@ -94,7 +94,9 @@ export function asciiWarningsBeta(
   const styled = model.styles.filter(
     (st) =>
       st.entries.some(
-        (e) => COLOUR_KEYS.has(e.key) && (!styledOutput || e.key === 'line' || !parseColor(e.value))
+        (e) =>
+          COLOUR_KEYS.has(e.key) &&
+          (!styledOutput || (e.key === 'line' ? e.value !== 'solid' : !parseColor(e.value)))
       ) && drawn.some((d) => ('kind' in d && d.kind === st.target) || d.tags.includes(st.target))
   );
   const out: AsciiWarning[] = [];

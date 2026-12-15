@@ -68,8 +68,14 @@ export function drawOwnedText(
   text: string,
   owner: Owner
 ): void {
-  if (canvas.ownership) canvas.ownership.owner = owner;
-  drawText(canvas, x, y, text);
+  const owners = canvas.ownership;
+  const previous = owners?.owner;
+  if (owners) owners.owner = owner;
+  try {
+    drawText(canvas, x, y, text);
+  } finally {
+    if (owners && previous) owners.owner = previous;
+  }
 }
 
 /** Report the source occurrences whose inline label decorations cannot survive the selected output. */

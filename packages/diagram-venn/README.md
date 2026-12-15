@@ -23,7 +23,7 @@ The solver's files carry the notices of venn.js (MIT) and fmin (BSD-3-Clause); s
 
 Each mark identifies one set in the region on that row. The Size column identifies default quantities. Text addressed to a region appears alongside its members.
 
-The [example diagram](../../e2e/diagrams/venn/pr-check/16-should-render-a-venn-diagram-with-a-3-set-union-without-explicit-pairwise-subsets.mmd) renders with Unicode drawing glyphs by default.
+The [example diagram](https://github.com/mermaid-js/mermaid/blob/develop/e2e/diagrams/venn/pr-check/16-should-render-a-venn-diagram-with-a-3-set-union-without-explicit-pairwise-subsets.mmd) renders with Unicode drawing glyphs by default.
 
 ```text
 Innovation

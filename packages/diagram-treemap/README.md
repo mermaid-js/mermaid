@@ -23,7 +23,7 @@ The squarified tiling and the value formatting are ports of d3-hierarchy and d3-
 
 Rectangles keep the layout order and approximate each tile’s share of its parent. A numbered key gives the full path and formatted value when a label cannot fit. The treemap options control value visibility and formatting.
 
-The [example diagram](../../e2e/diagrams/treemap/baseline/config/value-formats.mmd) renders with Unicode drawing glyphs by default.
+The [example diagram](https://github.com/mermaid-js/mermaid/blob/develop/e2e/diagrams/treemap/baseline/config/value-formats.mmd) renders with Unicode drawing glyphs by default.
 
 ```text
 Market share

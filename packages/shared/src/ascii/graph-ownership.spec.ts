@@ -2,6 +2,7 @@ import { Canvas, RIGHT, unicode } from '@mermaid-js/core/ascii';
 import { expect, it } from 'vitest';
 import { drawMarkers } from './graph.ts';
 import { clear } from './sequence.ts';
+import { drawOwnedText } from './labels.ts';
 
 it('clears a sequence cell and draws an unstyled marker after a colored connector', () => {
   const cells = new Map<number, object>();
@@ -36,4 +37,16 @@ it('clears a sequence cell and draws an unstyled marker after a colored connecto
     {},
     { role: 'connector' },
   ]);
+});
+
+it('restores the previous cell owner after drawing text, including a failed draw', () => {
+  const cells: string[] = [];
+  const canvas = new Canvas(2, 1, (_x, _y, _width, owner) => cells.push(owner.role!), 2);
+  const owners = canvas.ownership!;
+  owners.owner = { role: 'connector' };
+  drawOwnedText(canvas, 0, 0, 'A', { role: 'label' });
+  expect(() => drawOwnedText(canvas, 2, 0, 'B', { role: 'series' })).toThrow();
+  canvas.set(1, 0, '─');
+  owners.finish(0, 0, []);
+  expect(cells).toEqual(['label', 'connector']);
 });

@@ -50,7 +50,7 @@ export function ansiRows(rows: readonly (readonly StyledTextRun[])[]): string {
       for (const run of row) {
         const next = sgr(run);
         if (next !== active) line += (active ? RESET : '') + next;
-        line += printable(run.text);
+        line += run.text.replace(/\p{Cc}/gu, '�');
         active = next;
       }
       return line + (active ? RESET : '');

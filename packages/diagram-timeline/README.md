@@ -28,7 +28,7 @@ import { ascii } from '@mermaid-js/diagram-timeline/ascii';
 await mermaid.registerPlugins([{ ...timeline, ascii }]);
 ```
 
-Periods progress across columns in LR timelines and down rows in TD timelines. Branches place each event next to its period. [Example source](../../e2e/diagrams/timeline/baseline/sections/leading-periods.mmd).
+Periods progress across columns in LR timelines and down rows in TD timelines. Branches place each event next to its period. [Example source](https://github.com/mermaid-js/mermaid/blob/develop/e2e/diagrams/timeline/baseline/sections/leading-periods.mmd).
 
 With `ascii.charset` set to `unicode`
 

@@ -20,7 +20,7 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 
 Numbers identify occupied cells in model order. The key lists every point at a location, including points that coincide after rounding to the grid. Points on an axis edge remain inside the outer frame.
 
-The [example diagram](../../e2e/diagrams/quadrant-chart/baseline/points/edges.mmd) renders with Unicode drawing glyphs by default.
+The [example diagram](https://github.com/mermaid-js/mermaid/blob/develop/e2e/diagrams/quadrant-chart/baseline/points/edges.mmd) renders with Unicode drawing glyphs by default.
 
 ```text
 Top
