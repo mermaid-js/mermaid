@@ -3,7 +3,6 @@
 // `layoutData.ts` types.
 import type { Node } from '../layoutData.ts';
 import {
-  EPS,
   dedupeConsecutivePoints,
   orthogonalizePolyline,
   pointInsideRect,
@@ -13,6 +12,7 @@ import {
   sameY,
   simplifyPolyline,
 } from './geometry.ts';
+import { EPS } from './terminalGeometry.ts';
 import type { Point } from '../../types.ts';
 import type { RectBounds } from './geometry.ts';
 

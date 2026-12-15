@@ -5,7 +5,6 @@ import type { Edge, Node } from '../layoutData.ts';
 import { CORNER_CLEARANCE } from './endpointClip.ts';
 import type { RectBounds } from './geometry.ts';
 import {
-  EPS,
   collectNodeRectEntries,
   rectOfNodeBounds,
   samePoint,
@@ -13,6 +12,7 @@ import {
   sameY,
   segmentBoundsOverlapRect,
 } from './geometry.ts';
+import { EPS } from './terminalGeometry.ts';
 
 /**
  * The shapes whose outline is their box, each under every name the shape registry gives it: a

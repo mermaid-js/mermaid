@@ -4,7 +4,7 @@
 /* eslint-disable complexity -- v12's file kept whole so upstream fixes port by hand (D532) */
 import type { Box, Point } from '../../types.ts';
 
-export const EPS = 1e-3;
+const EPS = 1e-3;
 
 export type RectSide = 'top' | 'bottom' | 'left' | 'right';
 
