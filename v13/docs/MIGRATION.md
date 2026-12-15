@@ -48,7 +48,8 @@ engines; D910).
     HTML tags (`<span>`, `<div>`, `<table>`, …) are shown as written text; switch to
     `@mermaid-js/mermaid-max` (with `htmlLabels: true`) or register `@mermaid-js/plugin-html-labels`.
     For `<img>` tags in SVG labels without the HTML labels plugin, call
-    `mermaid.initialize({ imageLabels: true })` (D904).
+    `mermaid.initialize({ imageLabels: true })` (D904). Until then, an `<img>` with a `data:` URI
+    is shown with the URI shortened to `data:image/png;base64,…` (D934).
   - **`MATH_NOT_RENDERED`:** `$$…$$` TeX math is shown as written without a math plugin. Switch to
     `@mermaid-js/mermaid-max` or register `@mermaid-js/plugin-math` ([Math](#math)).
   - **`ICON_NOT_RENDERED`:** `fa:fa-…` and icon shapes are not drawn by Font Awesome CSS. Switch to
