@@ -1,4 +1,4 @@
-import { gitOwners, own, warnPlainColors, type GitOwners } from './ascii/colours.ts';
+import { gitOwners, own, titleColours, type GitOwners } from './ascii/colours.ts';
 import { decodeEntities } from '@mermaid-js/core/text';
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, Canvas, cellWidth, drawText } from '@mermaid-js/core/ascii';
@@ -95,11 +95,12 @@ function legend(canvas: Canvas, model: GitModel, layout: GitLayout, owner?: GitO
 
 function laneSpacing(layout: GitLayout, horizontal: boolean) {
   const laneRows = [0];
+  const columnWidth = String(layout.lanes.length).length + 1;
   let nameWidth = 0;
   for (const lane of layout.lanes) {
     const lines = decodeEntities(lane.branch).split('\n');
     nameWidth = Math.max(nameWidth, ...lines.map(cellWidth));
-    laneRows.push(laneRows.at(-1)! + (horizontal ? Math.max(2, lines.length + 1) : 2));
+    laneRows.push(laneRows.at(-1)! + (horizontal ? Math.max(2, lines.length + 1) : columnWidth));
   }
   return { laneRows, nameWidth };
 }
@@ -135,6 +136,11 @@ export function ascii(model: GitModel, layout: GitLayout, ctx: TextRenderContext
     canvas.set(at.x, at.y, symbol(commit, glyphs.name === 'unicode'));
   }
   legend(canvas, model, layout, owner);
-  warnPlainColors(ctx, model, layout);
-  return finish(canvas, model.title, asciiOptions(ctx.config).maxWidth, ctx);
+  return finish(
+    canvas,
+    model.title,
+    asciiOptions(ctx.config).maxWidth,
+    ctx,
+    titleColours(ctx, model, layout)
+  );
 }

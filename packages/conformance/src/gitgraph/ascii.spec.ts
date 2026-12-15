@@ -208,3 +208,27 @@ it.each(['redux', 'redux-dark', 'redux-color', 'neo', 'neo-dark'] as const)(
     expect(styled.styledRows.flat().some((r) => r.style)).toBe(false);
   }
 );
+
+it.each(['TB', 'BT'])('keeps three-digit lane numbers separate on %s', async (direction) => {
+  const branches = Array.from({ length: 99 }, (_, i) => 'branch b' + i).join('\n');
+  const src = 'gitGraph ' + direction + ':\ncommit id: "Root"\n' + branches;
+  const out = await createMermaid().render('history', src, { format: 'ascii' });
+  expect(out.text.split('\n')[0]!.trim().split(/ +/u)).toEqual(
+    Array.from({ length: 100 }, (_, i) => String(i + 1))
+  );
+});
+
+it('uses the SVG title text color and attributes its loss to the title in plain mode', async () => {
+  const m = createMermaid();
+  m.initialize({ themeVariables: { textColor: '#123456', titleColor: '#654321' } });
+  const src = 'gitGraph\ntitle History\ncommit id: "Root"';
+  const svg = await m.render('git', src);
+  expect(svg.svg).toContain('class="gitTitleText" fill="var(--_tx)"');
+  expect(svg.svg).toContain('--_tx:var(--mermaid-textColor,#123456)');
+  const styled = await m.render('git', src, { format: 'ascii', styled: true });
+  expect(styled.styledRows[0]?.find((r) => r.text === 'History')?.style?.foreground).toBe(
+    '#123456'
+  );
+  const plain = m.renderSync(src, { format: 'ascii' });
+  expect(plain.warnings.find((w) => w.feature === 'style')?.astIds).toContain('st:2');
+});

@@ -5,6 +5,7 @@
  */
 import type { TextRenderContext, Warning } from '@mermaid-js/core';
 import { losesLabelStyle, titleMarker } from './styles.ts';
+import type { CheckedStyle } from '@mermaid-js/core/svg';
 import type { Point } from '@mermaid-js/core/layout';
 import { labelSource, layoutLabel, type MeasuredLabel, Style } from '@mermaid-js/core/text';
 import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
@@ -336,12 +337,13 @@ export function finish(
   canvas: Canvas,
   title: string | MeasuredLabel | undefined,
   maxWidth?: number,
-  ctx?: MarkdownWarningContext & Pick<TextRenderContext, 'styleCells'>
+  ctx?: MarkdownWarningContext & Pick<TextRenderContext, 'styleCells'>,
+  titleStyle?: CheckedStyle
 ): string {
   const { text: body, top, left } = trimmed(canvas);
   const lines = body === '' ? [] : body.split('\n');
   const measured = typeof title === 'string' ? prepareTextTitle(title, ctx) : title;
-  const mark = titleMarker(ctx?.styleCells, measured, 0);
+  const mark = titleMarker(ctx?.styleCells, measured, 0, titleStyle);
   const heading = textHeading(measured, lines, maxWidth, mark);
   lines.unshift(...heading);
   canvas.ownership?.finish(left, top, heading, Boolean(mark));

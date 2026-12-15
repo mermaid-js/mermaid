@@ -182,7 +182,8 @@ export function flatRuns(lines: MeasuredLabel['lines'], collapse: boolean): Run[
 export function titleMarker(
   mark: StyleCells | undefined,
   label: MeasuredLabel | undefined,
-  top: number
+  top: number,
+  style?: CheckedStyle
 ): TitleMarker | undefined {
   if (!mark || !label) return undefined;
   const tokens = flatRuns(label.lines, false).flatMap((run) =>
@@ -207,6 +208,6 @@ export function titleMarker(
   return (line: string, left: number, row: number): void => {
     if (left) mark(0, top + row, left, { role: 'label' });
     const pieces = line.match(/\s+|\S+/gu) ?? [];
-    markRuns(mark, left, top + row, pieces.flatMap(take), Infinity, { title: true });
+    markRuns(mark, left, top + row, pieces.flatMap(take), Infinity, { title: true, style });
   };
 }

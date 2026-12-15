@@ -27,7 +27,13 @@ it.each(['ascii', 'unicode'] as const)(
 
 it('places both starts in their regions and draws the labelled exit out of Active', async () => {
   for (const src of [concurrent, concurrent.replace('stateDiagram-v2', 'stateDiagram')]) {
-    const { text } = await api.render('s', src, { format: 'ascii' });
+    const { text, styledRows } = await api.render('s', src, { format: 'ascii', styled: true });
+    expect(
+      styledRows
+        .flat()
+        .filter((r) => r.text.includes('●'))
+        .map((r) => r.role)
+    ).toEqual(['label', 'label']);
     const rows = text.split('\n');
     expect(rows[0]).toContain('Active');
     const start = rows.find((row) => row.includes('●'))!.split('┆');

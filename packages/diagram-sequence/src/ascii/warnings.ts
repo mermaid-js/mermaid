@@ -5,7 +5,7 @@ import type { Warning } from '@mermaid-js/core';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { SequenceLayout } from '../layout/index.ts';
 import type { ParticipantKind, SequenceModel, SequenceStatement } from '../model.ts';
-import { losesEmphasis, losesLabelStyle } from '@mermaid-js/shared/ascii/styles';
+import { losesLabelStyle } from '@mermaid-js/shared/ascii/styles';
 import { parseColor } from '@mermaid-js/core/theme';
 import { symbolForm } from './symbols.ts';
 import { asciiDropped } from '@mermaid-js/shared/ascii';
@@ -72,7 +72,7 @@ export const bold = (v: unknown): boolean => v === 'bold' || v === 'bolder' || N
 /** The AST ids of the drawn elements whose text is bold or italic. */
 function emphasisIds(layout: SequenceLayout, styled: boolean): string[] {
   const emphasised = (label: SequenceLayout['participants'][number]['label'] | undefined) =>
-    losesEmphasis(label, styled);
+    losesLabelStyle(label, styled);
   const out: string[] = [];
   for (const p of layout.participants) if (emphasised(p.label)) out.push(p.ast);
   for (const m of layout.messages) if (emphasised(m.label?.text)) out.push(m.ast);

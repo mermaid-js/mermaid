@@ -1,6 +1,6 @@
 import type { Canvas } from '@mermaid-js/core/ascii';
 import type { StyledTextRun, TextRenderContext, TextRole } from '@mermaid-js/core';
-import { checkColor, type Paint } from '@mermaid-js/core/svg';
+import { checkColor, type Paint, type CheckedStyle } from '@mermaid-js/core/svg';
 import type { GitLayout } from '../layout/types.ts';
 import type { GitModel } from '../model.ts';
 import { textInk, TextColours } from '@mermaid-js/shared/ascii/labels';
@@ -50,10 +50,13 @@ export function own(
 }
 
 /** Collect theme colors from the same lane/commit roles the rich drawing paints. */
-export function warnPlainColors(ctx: TextRenderContext, model: GitModel, layout: GitLayout): void {
-  if (ctx.styleCells || !ctx.config.themeVariables) return;
+function warnPlainColors(
+  ctx: TextRenderContext,
+  model: GitModel,
+  layout: GitLayout,
+  colours: TextColours
+): void {
   const owners = gitOwners(ctx);
-  const colours = new TextColours(ctx);
   for (const lane of layout.lanes) {
     if (owners('axis', lane.index).style) colours.lose(model.branches[lane.index]?.astId);
   }
@@ -67,5 +70,22 @@ export function warnPlainColors(ctx: TextRenderContext, model: GitModel, layout:
     )
       colours.lose(ast);
   }
+}
+
+/** The GitGraph SVG title uses textColor. Keep its warnings grouped with the diagram colours. */
+export function titleColours(
+  ctx: TextRenderContext,
+  model: GitModel,
+  layout: GitLayout
+): CheckedStyle | undefined {
+  if (!ctx.config.themeVariables) return undefined;
+  const colours = new TextColours(ctx);
+  if (!ctx.styleCells) warnPlainColors(ctx, model, layout, colours);
+  let titleAst: string | undefined;
+  for (const node of ctx.ast?.children ?? [])
+    if (node.type === 'Title') titleAst = 'text' in node && node.text ? node.id : undefined;
+  const ink = model.title && colours.theme('textColor', titleAst);
   colours.finish();
+  const fill = ink && checkColor(ink);
+  return fill ? { shape: {}, text: { fill } } : undefined;
 }

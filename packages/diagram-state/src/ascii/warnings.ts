@@ -1,7 +1,7 @@
 import type { TextRenderContext, Warning } from '@mermaid-js/core';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { droppedFeatures, styled } from '@mermaid-js/shared/ascii';
-import { losesEmphasis, partiallyStyled } from '@mermaid-js/shared/ascii/styles';
+import { losesLabelStyle, partiallyStyled } from '@mermaid-js/shared/ascii/styles';
 import type { StatePrepared } from '../layout/index.ts';
 import type { StateModel } from '../parser/index.ts';
 import type { StateSimpleStmt } from '../parser/ast.ts';
@@ -25,8 +25,8 @@ type View = StatePrepared['groups'][number] | StatePrepared['nodes'][number];
 
 function losesLabel(view: View, styledRows: boolean) {
   return (
-    losesEmphasis(view.label, styledRows) ||
-    ('rows' in view && losesEmphasis(view.rows, styledRows))
+    losesLabelStyle(view.label, styledRows) ||
+    ('rows' in view && losesLabelStyle(view.rows, styledRows))
   );
 }
 
@@ -70,7 +70,7 @@ export function warningsOf(
   const dropped = newDropped(styledRows);
   const ids = recordViews(state, styledRows, dropped);
   for (const edge of state.edges)
-    if (losesEmphasis(edge.label, styledRows)) dropped.add('emphasis', edge.ast);
+    if (losesLabelStyle(edge.label, styledRows)) dropped.add('emphasis', edge.ast);
   for (const link of model.links) dropped.add('link', link.ast);
   if (ctx.ast && styledRows) declarations(ctx.ast, ids, dropped);
   return dropped.warnings(ctx.ast);

@@ -446,7 +446,7 @@ export function drawSequence(
     const width = Math.max(0, ...lines.map(cellWidth));
     const out = new Canvas();
     drawText(out, Math.max(0, Math.floor((width - cellWidth(text)) / 2)), 0, text);
-    heading.push(out.toString(), '');
+    heading.push(...out.toString().split('\n'), '');
     lines.unshift(...heading);
   }
   canvas.ownership?.finish(body.left, body.top, heading);

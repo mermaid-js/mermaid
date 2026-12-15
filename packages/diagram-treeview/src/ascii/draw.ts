@@ -183,8 +183,8 @@ export function drawTreeView(
         const y = roomy ? i * 2 : i;
         const left = gutter(r.node).length;
         if (left && highlighted(r.node)) mark(0, y, left, { role: 'series', series: 0 });
-        mark(left, y, r.prefix.length, { role: 'connector' });
-        if (above) mark(left, y - 1, r.above.length, { role: 'connector' });
+        if (r.prefix.length) mark(left, y, r.prefix.length, { role: 'connector' });
+        if (above && r.above.length) mark(left, y - 1, r.above.length, { role: 'connector' });
         markName(mark, r.text.slice(r.prefix.length), layout?.rows[i + 1]?.label, {
           x: left + r.prefix.length,
           y,

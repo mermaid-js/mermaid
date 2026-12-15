@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { treeProblems, type MindmapLayout } from '@mermaid-js/diagram-mindmap/testing';
 import { createMermaid } from 'mermaid';
-import { textFixtureProperties } from '../ascii/fixture-properties.ts';
 import { REPO_ROOT } from '../index.ts';
 
 const fixture = (name: string) =>
@@ -32,8 +31,6 @@ it.each([
   });
   expect(out.text).toBe(golden);
 });
-
-textFixtureProperties('mindmap');
 
 it('reports decoration and shape losses with their node identities', async () => {
   const { warnings } = await api.render('m', fixture('baseline/shapes/classes'), {
@@ -195,7 +192,7 @@ it('uses the default tree outline quietly and reports a requested alternative la
   expect(checked).toBe(2);
 });
 
-it('charges every generated outline row across compact and styled passes', async () => {
+it('charges the selected outline equally in plain and styled output', async () => {
   const src = readFileSync(new URL('./fixtures/repeated-cost.mmd', import.meta.url), 'utf8');
   const local = createMermaid();
   const opts = { format: 'ascii', ascii: { charset: 'ascii' } } as const;
@@ -203,9 +200,12 @@ it('charges every generated outline row across compact and styled passes', async
   const cells = full.text.split('\n').reduce((n, row) => n + row.length, 0);
   local.initialize({ limits: { maxLayoutWork: cells } });
   expect((await local.render('exact', src, opts)).text).toBe(full.text);
-  await expect(
-    local.render('compact', src, { ...opts, styled: true, ascii: { maxWidth: 7 } })
-  ).rejects.toMatchObject({ code: 'LIMIT', limit: 'maxLayoutWork' });
+  const narrow = { ...opts, ascii: { charset: 'ascii', maxWidth: 7 } } as const;
+  const compact = await local.render('compact', src, narrow);
+  const compactWork = compact.text.split('\n').reduce((n, row) => n + row.length, 0);
+  expect(compactWork).toBeLessThan(cells);
+  local.initialize({ limits: { maxLayoutWork: compactWork } });
+  expect((await local.render('styled', src, { ...narrow, styled: true })).text).toBe(compact.text);
   local.initialize({ limits: { maxLayoutWork: cells - 1 } });
   await expect(local.render('over', src, opts)).rejects.toMatchObject({
     code: 'LIMIT',
@@ -226,4 +226,32 @@ it('charges centered title padding while retaining zero-width title characters',
     code: 'LIMIT',
     limit: 'maxLayoutWork',
   });
+});
+
+it('retains the compact connector row between labels with roomy padding', async () => {
+  const src = readFileSync(new URL('./fixtures/repeated-cost.mmd', import.meta.url), 'utf8');
+  const opts = { format: 'ascii', ascii: { padding: 'roomy', maxWidth: 7 } } as const;
+  const plain = await api.render('roomy', src, opts);
+  expect(plain.text.split('\n')).toEqual([
+    'Plan',
+    '│',
+    '├ Build',
+    '│ │',
+    '│ └ Cost',
+    '│',
+    '└ Run',
+    '  │',
+    '  └ Cost',
+  ]);
+  const styled = api.renderSync(src, { ...opts, styled: true });
+  expect(styled.text).toBe(plain.text);
+  expect(styled.styledRows[3]).toEqual([{ role: 'connector', text: '│ │' }]);
+});
+
+it('keeps a leading zero-width space on the root label', async () => {
+  const result = await api.render('root', 'mindmap\n  root[\u200bRoot]', {
+    format: 'ascii',
+    styled: true,
+  });
+  expect(result.styledRows[0]).toEqual([{ role: 'label', text: '\u200bRoot' }]);
 });

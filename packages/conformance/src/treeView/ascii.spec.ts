@@ -236,3 +236,11 @@ describe('what text cannot show (R-ASCII-5, D82)', () => {
     expect((await draw(PROJECT, { maxWidth: 26 })).warnings).toEqual([]);
   });
 });
+
+it('keeps a leading zero-width space on the root name', async () => {
+  const result = await api.render('root', tree('  "\u200bRoot"'), {
+    format: 'ascii',
+    styled: true,
+  });
+  expect(result.styledRows[0]).toEqual([{ role: 'label', text: '\u200bRoot' }]);
+});

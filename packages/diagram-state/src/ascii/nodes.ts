@@ -1,13 +1,13 @@
 import {
   drawBox,
   drawFrame,
-  drawText,
   type Canvas,
   type CellRect,
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
 import { drawBlock, drawFolded } from '@mermaid-js/shared/ascii/embed';
-import { boxOwnership, labelOwnership } from '@mermaid-js/shared/ascii/styles';
+import { drawOwnedText } from '@mermaid-js/shared/ascii/labels';
+import { boxOwnership, labelOwnership, ownerFor } from '@mermaid-js/shared/ascii/styles';
 import {
   cellRect,
   drawRule,
@@ -40,11 +40,12 @@ function drawNode(c: Canvas, g: GlyphSet, n: StateNodeView, r: CellRect, write: 
   else drawBox(c, g, r);
   if (n.shape === 'start' || n.shape === 'end') {
     const symbol = n.shape === 'start' ? ['●', '*'] : ['◎', '@'];
-    drawText(
+    drawOwnedText(
       c,
       r.x + Math.floor(r.width / 2),
       r.y + Math.floor(r.height / 2),
-      symbol[g.name === 'ascii' ? 1 : 0]!
+      symbol[g.name === 'ascii' ? 1 : 0]!,
+      ownerFor('label', n.style)
     );
     return;
   }

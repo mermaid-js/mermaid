@@ -96,3 +96,46 @@ it('uses the sequence label grammar and title-statement precedence for Markdown 
     text: '`**Front** title`',
   });
 });
+
+it.each(['mindmap', 'state-diagram-v2', 'sequence'])(
+  'reports unsupported body formatting in %s in both output modes',
+  async (diagram) => {
+    const fixture = new URL(
+      '../../../../e2e/diagrams/' + diagram + '/nightly-check/label-syntax.mmd',
+      import.meta.url
+    );
+    const src = readFileSync(fixture, 'utf8').replace(/<\/?[bi]>/gu, '');
+    const m = createMermaid();
+    const opts = { format: 'ascii' } as const;
+    const rich = await m.render('rich', src, { ...opts, styled: true });
+    const plain = m.renderSync(src, opts);
+    const dropped = (result: typeof plain) =>
+      result.warnings.find((w) => w.feature === 'emphasis')?.astIds ?? [];
+    expect(dropped(rich).length).toBeGreaterThan(0);
+    expect(dropped(plain)).toEqual(expect.arrayContaining([...dropped(rich)]));
+  }
+);
+
+it('keeps message ownership aligned below a multiline fallback sequence title', async () => {
+  const src = sourceOf('sequence')
+    .replace("'<b>Bold</b> <i>Italic</i> <u>Under</u>'", '|-\n  First\n  Second')
+    .replace(': words', ': <b>words</b>');
+  const m = createMermaid();
+  await m.registerPlugins([
+    {
+      id: 'omit-laid-out-title',
+      postLayout(laid) {
+        return {
+          ...laid,
+          kind: 'custom',
+          layout: { ...(laid.layout as object), title: undefined },
+        };
+      },
+    },
+  ]);
+  const out = await m.render('seq', src, { format: 'ascii', styled: true });
+  const lines = out.text.split('\n');
+  expect(lines.slice(0, 3).map((line) => line.trim())).toEqual(['First', 'Second', '']);
+  const messageRow = lines.findIndex((line) => line.includes('words'));
+  expect(out.styledRows[messageRow]?.find((r) => r.text === 'words')?.style?.bold).toBe(true);
+});
