@@ -179,7 +179,7 @@ describe('renderZenuml', () => {
     expect(frame).toContain('class="zenuml-fragment-header"');
     expect(frame).toContain('class="zenuml-fragment-icon"');
     const label = frame?.split('class="zenuml-ref-label"')[1]?.split('</text>')[0];
-    expect(label?.slice(label.indexOf('>') + 1).replace(/<[^>]*>/gu, '')).toBe('Shipping Flow');
+    expect(label?.split('>')[1]).toBe('Shipping Flow');
     const y = Number(label?.split(' y="')[1]?.split('"')[0]);
     const { rect, labelBox } = ref!;
     const titleCenterY = y - labelBox.baseline + labelBox.height / 2;
