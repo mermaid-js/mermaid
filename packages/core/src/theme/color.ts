@@ -53,7 +53,7 @@ function splitColorArgs(body: string): string[] | undefined {
   const hasCommas = body.includes(',');
   const [main, alpha, extra] = hasCommas ? [body] : body.split('/');
   if (extra !== undefined || main === undefined) return undefined;
-  const list = main.trim().split(hasCommas ? /\s*,\s*/ : /\s+/);
+  const list = hasCommas ? main.split(',').map((s) => s.trim()) : main.trim().split(/\s+/);
   if (hasCommas ? list.length < 3 || list.length > 4 : list.length !== 3) return undefined;
   if (alpha !== undefined) list.push(alpha);
   return list;
