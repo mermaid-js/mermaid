@@ -245,3 +245,91 @@ describe('flowchart subgraph title position', () => {
     expect(moved.warnings).toEqual(kept.warnings);
   });
 });
+
+// `flowchart.subGraphTitleMargin` (D936, mermaid-js/mermaid#9222): a title at the top is drawn
+// `top` lower in a frame grown by as much; `bottom` changes nothing, as in v12.4.1.
+describe('flowchart.subGraphTitleMargin', () => {
+  const FIXTURE = 'baseline/subgraphs/title-position-per-subgraph.mmd';
+  const margin = (m: unknown) => ({ site: { flowchart: { subGraphTitleMargin: m } } });
+  const titleY = (c: Cluster) => c.top + c.down * (c.bottom - c.top);
+
+  it('draws each title at the top lower by top, in a frame grown to fit it', async () => {
+    const plain = await render(FIXTURE);
+    const moved = await render(FIXTURE, margin({ top: 20 }));
+    expect(moved.warnings).toEqual([]);
+    expect([...moved.clusters.keys()]).toEqual([...plain.clusters.keys()]);
+    for (const [id, was] of plain.clusters) {
+      const now = moved.clusters.get(id)!;
+      if (['tl', 'tc', 'tr', 'plain', 'inner'].includes(id)) {
+        // 20 px further from the frame's top edge, and the frame 20 px taller for it.
+        expect(titleY(now) - now.top - (titleY(was) - was.top)).toBeCloseTo(20, 6);
+        expect(now.bottom - now.top - (was.bottom - was.top)).toBeGreaterThanOrEqual(20 - 1e-6);
+      } else {
+        // A title at the bottom keeps its place in its frame.
+        expect(now.bottom - titleY(now)).toBeCloseTo(was.bottom - titleY(was), 6);
+      }
+    }
+  });
+
+  it('moves a title that auto places at the top, and none that it places at the bottom', async () => {
+    // `picking` and `checks` stay at the top; `shipping` and `returns` go to the bottom.
+    const AUTO = 'nightly-check/title-position-auto.mmd';
+    const plain = await render(AUTO);
+    const moved = await render(AUTO, margin({ top: 20 }));
+    expect(moved.warnings).toEqual(plain.warnings);
+    for (const id of ['picking', 'checks']) {
+      const [was, now] = [plain.clusters.get(id)!, moved.clusters.get(id)!];
+      expect(titleY(now) - now.top - (titleY(was) - was.top)).toBeCloseTo(20, 6);
+    }
+    for (const id of ['shipping', 'returns']) {
+      const [was, now] = [plain.clusters.get(id)!, moved.clusters.get(id)!];
+      expect(now.bottom - titleY(now)).toBeCloseTo(was.bottom - titleY(was), 6);
+      expect(now.bottom - now.top).toBeCloseTo(was.bottom - was.top, 6);
+    }
+  });
+
+  it('moves a title the same 20 px with the compass layout, which insets titles', async () => {
+    const site = (m?: unknown) => ({ site: { layout: 'compass', ...margin(m).site } });
+    const plain = await render(FIXTURE, site());
+    const moved = await render(FIXTURE, site({ top: 20 }));
+    expect(moved.warnings).toEqual(plain.warnings);
+    for (const id of ['tl', 'tc', 'tr', 'plain', 'inner']) {
+      const [was, now] = [plain.clusters.get(id)!, moved.clusters.get(id)!];
+      expect(titleY(now) - now.top - (titleY(was) - was.top)).toBeCloseTo(20, 6);
+    }
+  });
+
+  it('leaves a swimlane render as it is, as that layout places its titles itself', async () => {
+    const site = (m?: unknown) => ({ site: { layout: 'swimlane', ...margin(m).site } });
+    const plain = await render(FIXTURE, site());
+    const moved = await render(FIXTURE, site({ top: 20 }));
+    expect(moved.svg).toBe(plain.svg);
+  });
+
+  it('draws as without the key when only bottom is set', async () => {
+    const plain = await render(FIXTURE);
+    const bottom = await render(FIXTURE, margin({ bottom: 40 }));
+    expect(bottom.warnings).toEqual([]);
+    expect(bottom.svg).toBe(plain.svg);
+  });
+
+  it('ignores a top that is not a length, with one warning', async () => {
+    const plain = await render(FIXTURE);
+    const bad = await render(FIXTURE, margin({ top: '20px' }));
+    expect(bad.warnings.map((w) => [w.code, w.path])).toEqual([
+      ['FLOWCHART_CONFIG_IGNORED', 'flowchart.subGraphTitleMargin.top'],
+    ]);
+    expect(bad.svg).toBe(plain.svg);
+  });
+
+  it('ignores a margin that is not an object, with one warning', async () => {
+    const plain = await render(FIXTURE);
+    for (const value of [20, '20', [20]]) {
+      const bad = await render(FIXTURE, margin(value));
+      expect(bad.warnings.map((w) => [w.code, w.path])).toEqual([
+        ['FLOWCHART_CONFIG_IGNORED', 'flowchart.subGraphTitleMargin'],
+      ]);
+      expect(bad.svg).toBe(plain.svg);
+    }
+  });
+});

@@ -122,6 +122,40 @@ export interface Prepared {
   /** Every subgraph and vertex view by id, clusters included. */
   views: ReadonlyMap<string, NodeView>;
   pads: Pads;
+  /**
+   * How far down the renderer moves a title at the top of its frame, in px: half of
+   * `flowchart.subGraphTitleMargin.top`. `ctx.layout` makes a top title's box taller by `top`
+   * (`LayoutGroup.titleRoom`), and the text goes to its foot, `top` below where it is drawn
+   * without the key (D936).
+   */
+  titleTop: number;
+}
+
+/**
+ * `flowchart.subGraphTitleMargin.top` in px (D936, mermaid-js/mermaid#9222): a title at the top of
+ * its frame is drawn this much lower, and the frame grows by as much above its contents. `bottom`
+ * changed nothing in v12.4.1, so it is not read. Text output keeps the title on the top border
+ * (D82), and the `swimlane` layout places its titles its own way.
+ */
+function titleMarginTop(ctx: FlowRenderContext, cells: boolean): number {
+  // The resolver checks no value types: a directive can set it to anything.
+  const margin: unknown = ctx.config.flowchart?.subGraphTitleMargin;
+  // The `swimlane` layout (a render with `ctx.layoutPart`) places its titles its own way.
+  const swimlane = typeof ctx.layoutPart === 'function';
+  if (cells || swimlane || margin === undefined) return 0;
+  if (typeof margin !== 'object' || margin === null || Array.isArray(margin)) {
+    const path = 'flowchart.subGraphTitleMargin';
+    ctx.warn({
+      code: 'FLOWCHART_CONFIG_IGNORED',
+      message: `Ignored ${path}: it is not an object such as { top: 20 }; using 0`,
+      path,
+    });
+    return 0;
+  }
+  // Read as the key `subGraphTitleMargin.top`, so a warning names its whole path.
+  const key = 'subGraphTitleMargin.top';
+  const top = (margin as Readonly<Record<string, unknown>>).top;
+  return configLengths({ [key]: top }, { [key]: 0 }, (w) => ctx.warn(w))(key) ?? 0;
 }
 
 function vertexShape(v: FlowVertex): string {
@@ -145,6 +179,8 @@ interface Measure {
   readonly pads: Pads;
   readonly wrap: number;
   readonly minWidth: number;
+  /** `flowchart.subGraphTitleMargin.top` in px: the room a title at the top gets above it. */
+  readonly titleMargin: number;
   /** Character cells: every node is a text-form box (DESIGN §6.3). */
   readonly cells: boolean;
   readonly label: (
@@ -188,6 +224,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     pads: themePads(ctx.theme, pad),
     wrap: fromPx(units, length('wrappingWidth') ?? 0, 'x') || units.builder.wrapWidth,
     minWidth: length('minNodeWidth') ?? 0,
+    titleMargin: titleMarginTop(ctx, cells),
     cells,
     // Read by core's label handler (#1368), which also warns of markdown outside a markdown
     // string. `markdownAutoWrap: false` breaks a markdown label only where its source does (v12).
@@ -216,7 +253,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     ctx.config,
     (w) => ctx.warn(w)
   );
-  return { graph, groups, nodes, edges, views, pads: m.pads };
+  return { graph, groups, nodes, edges, views, pads: m.pads, titleTop: m.titleMargin / 2 };
 }
 
 /** The classes every vertex's style starts from. */
@@ -501,7 +538,6 @@ function layoutGraph(
     ),
     groups: groups.map((g): LayoutGroup => {
       const titled = g.label.height > 0;
-      const padding = groupPadding(b, titled);
       // Text output keeps the title on the top border (D82).
       const at =
         titled && !m.cells
@@ -511,6 +547,7 @@ function layoutGraph(
               ast: g.ast,
             })
           : undefined;
+      const padding = groupPadding(b, titled);
       const group: LayoutGroup = {
         id: g.id,
         padding,
@@ -518,6 +555,10 @@ function layoutGraph(
       // A position, or for `auto` the ladder mark that `ctx.layout` reads (D899).
       Object.assign(group, at);
       if (titled) group.title = { width: g.label.width, height: g.label.height };
+      // `subGraphTitleMargin.top` (D936): `ctx.layout` makes the title box this much taller once
+      // the title's place is known, and not for a title at the bottom (`auto` included). The
+      // renderer draws the text at the box's foot.
+      if (titled && m.titleMargin > 0) group.titleRoom = fromPx(units, m.titleMargin, 'y');
       if (g.parent !== undefined) group.parent = g.parent;
       copyPlacement(group, nest.subgraphs.get(g.id)?.metadata);
       const d = dirOf(nest.subgraphs.get(g.id)?.dir);
