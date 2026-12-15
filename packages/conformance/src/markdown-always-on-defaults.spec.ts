@@ -200,7 +200,10 @@ describe('per-diagram markdownAlwaysOn defaults (D927)', () => {
 
     it('class keeps -String sku and - String id literal by default (D938, #9303)', async () => {
       const src = readFileSync(
-        join(REPO_ROOT, 'e2e/diagrams/class-diagram/nightly-check/9303-private-visibility-space.mmd'),
+        join(
+          REPO_ROOT,
+          'e2e/diagrams/class-diagram/nightly-check/9303-private-visibility-space.mmd'
+        ),
         'utf8'
       );
       const plain = await render(src);
