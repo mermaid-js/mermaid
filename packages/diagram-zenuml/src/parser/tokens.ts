@@ -115,19 +115,21 @@ export const ZENUML_TRIVIA = /* @__PURE__ */ kindSet(
   T.Emoji
 );
 
+const ROOT_BOUNDARIES = /* @__PURE__ */ kindSet(T.Catch, T.Finally, T.RBrace);
+
 /** Unpaired braces and exception boundaries, excluding tokens inside arguments. */
 export function unmatchedClosingBraces(tokens: TokenStream, start: number): number[] {
   const closers: number[] = [];
   let depth = 0,
     parens = 0;
   for (let index = start; index < tokens.length; index++) {
-    const kind = tokens.kind[index];
+    const kind = tokens.kind[index]!;
     if (kind === T.LParen) parens++;
     if (parens > 0) {
       if (kind === T.RParen) parens--;
       continue;
     }
-    if (depth === 0 && (kind === T.Catch || kind === T.Finally || kind === T.RBrace)) {
+    if (depth === 0 && ROOT_BOUNDARIES[kind] === 1) {
       closers.push(index);
       continue;
     }

@@ -85,11 +85,17 @@ export function checkedPathData(value: string): PathData {
         command = relative ? 'l' : 'L';
         break;
       case 'L':
-      case 'H':
-      case 'V':
-        if (op !== 'V') endX = nextX();
-        if (op !== 'H') endY = nextY();
+        endX = nextX();
+        endY = nextY();
         path.lineTo(endX, endY);
+        break;
+      case 'H':
+        endX = nextX();
+        path.lineTo(endX, y);
+        break;
+      case 'V':
+        endY = nextY();
+        path.lineTo(x, endY);
         break;
       case 'C':
       case 'S':

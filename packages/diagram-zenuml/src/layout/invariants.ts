@@ -120,6 +120,10 @@ function checkParticipants(model: ZenumlModel, layout: ZenumlLayout, out: string
   if (layout.participants.length !== expectedCount) {
     out.push(`expected ${expectedCount} participants, laid out ${layout.participants.length}`);
   }
+  checkLifelines(layout, out);
+}
+
+function checkLifelines(layout: ZenumlLayout, out: string[]): void {
   const sorted = [...layout.participants].sort((a, b) => a.x - b.x);
   for (let i = 1; i < sorted.length; i++) {
     const a = sorted[i - 1]!;
