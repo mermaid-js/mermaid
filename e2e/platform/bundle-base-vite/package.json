@@ -14,6 +14,6 @@
     "@mermaid-js/shared": "13.0.0-beta.0"
   },
   "devDependencies": {
-    "vite": "8.3.4"
+    "vite": "8.3.8"
   }
 }

@@ -5,45 +5,45 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  vite: ^7.3.7
+  vite: ^7.3.8
 
 importers:
 
   .:
     dependencies:
       '@codemirror/autocomplete':
-        specifier: ^6.18.0
+        specifier: ^6.20.4
         version: 6.20.4
       '@codemirror/commands':
-        specifier: ^6.8.0
+        specifier: ^6.11.2
         version: 6.11.2
       '@codemirror/language':
         specifier: ^6.13.1
         version: 6.13.1
       '@codemirror/lint':
-        specifier: ^6.8.0
+        specifier: ^6.9.8
         version: 6.9.8
       '@codemirror/state':
         specifier: ^6.7.6
         version: 6.7.6
       '@codemirror/view':
-        specifier: ^6.43.15
+        specifier: ^6.44.3
         version: 6.44.3
       '@fontsource-variable/recursive':
-        specifier: ^5.3.0
+        specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/open-sans':
-        specifier: ^5.3.0
+        specifier: ^5.3.1
         version: 5.3.1
       '@lezer/common':
-        specifier: ^1.5.4
+        specifier: ^1.5.7
         version: 1.5.7
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5
       '@lezer/lr':
-        specifier: 1.4.2
-        version: 1.4.2
+        specifier: 1.4.13
+        version: 1.4.13
       '@mermaid-js/language-service':
         specifier: link:../language-service
         version: link:../language-service
@@ -75,26 +75,26 @@ importers:
         specifier: link:../plugin-math
         version: link:../plugin-math
       '@plausible-analytics/tracker':
-        specifier: ^0.4.5
+        specifier: ^0.4.7
         version: 0.4.7
       '@vueuse/core':
         specifier: ^13.9.0
         version: 13.9.0(vue@3.5.47(typescript@6.0.3))
       jiti:
-        specifier: ^2.4.2
+        specifier: ^2.7.0
         version: 2.7.0
       mermaid:
         specifier: link:../mermaid
         version: link:../mermaid
       vue:
-        specifier: ^3.5.40
+        specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
     devDependencies:
       '@floating-ui/vue':
-        specifier: ^1.1.6
+        specifier: ^1.1.11
         version: 1.1.11(vue@3.5.47(typescript@6.0.3))
       '@iconify-json/carbon':
-        specifier: ^1.2.24
+        specifier: ^1.2.30
         version: 1.2.30
       '@iconify-json/fa6-solid':
         specifier: ^1.2.4
@@ -103,25 +103,25 @@ importers:
         specifier: ^1.2.21
         version: 1.2.21
       '@iconify-json/material-symbols':
-        specifier: ^1.2.87
+        specifier: ^1.2.102
         version: 1.2.102
       '@iconify-json/mdi':
         specifier: ^1.2.3
         version: 1.2.3
       '@iconify-json/simple-icons':
-        specifier: ^1.2.21
+        specifier: ^1.2.106
         version: 1.2.106
       '@types/markdown-it':
-        specifier: ^14.1.2
+        specifier: ^14.2.0
         version: 14.2.0
       '@types/node':
-        specifier: ^22.19.21
+        specifier: ^22.20.8
         version: 22.20.8
       '@unocss/reset':
-        specifier: ^66.5.12
+        specifier: ^66.14.0
         version: 66.14.0
       '@vitejs/plugin-vue':
-        specifier: ^6.0.8
+        specifier: ^6.1.1
         version: 6.1.1(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
       '@vueuse/integrations':
         specifier: ^13.9.0
@@ -133,40 +133,40 @@ importers:
         specifier: ^3.3.3
         version: 3.3.3
       focus-trap:
-        specifier: ^7.6.4
+        specifier: ^7.8.0
         version: 7.8.0
       gray-matter:
         specifier: ^4.0.3
         version: 4.0.3
       https-localhost:
-        specifier: ^4.7.1
+        specifier: ^4.7.2
         version: 4.7.2
       jsdom:
         specifier: ^26.1.0
         version: 26.1.0
       markdown-it:
-        specifier: ^14.1.0
+        specifier: ^14.3.3
         version: 14.3.3
       markdown-table:
-        specifier: ^3.0.4
+        specifier: ^3.1.0
         version: 3.1.0
       minisearch:
-        specifier: ^7.1.1
+        specifier: ^7.2.0
         version: 7.2.0
       remove-markdown:
-        specifier: ^0.6.2
+        specifier: ^0.6.4
         version: 0.6.4
       shiki:
         specifier: ^2.5.0
         version: 2.5.0
       tsx:
-        specifier: ^4.20.6
+        specifier: ^4.23.15
         version: 4.23.15
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
       unocss:
-        specifier: ^66.5.12
+        specifier: ^66.14.0
         version: 66.14.0(@oxc-project/types@0.153.0)(cac@7.1.1)(rollup@4.70.2)(srvx@1.0.10)(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       unplugin-icons:
         specifier: ^23.0.1
@@ -175,16 +175,16 @@ importers:
         specifier: ^28.8.0
         version: 28.8.0(@babel/parser@7.29.19)(vue@3.5.47(typescript@6.0.3))
       vite:
-        specifier: ^7.3.7
+        specifier: ^7.3.8
         version: 7.3.8(@types/node@22.20.8)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       vitepress:
         specifier: 1.6.4
         version: 1.6.4(@algolia/client-search@5.67.0)(@types/node@22.20.8)(jiti@2.7.0)(postcss@8.5.35)(search-insights@2.17.3)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
       vitest:
-        specifier: ^4.1.11
+        specifier: ^4.1.12
         version: 4.1.12(@types/node@22.20.8)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       yaml:
-        specifier: ^2.7.0
+        specifier: ^2.9.1
         version: 2.9.1
 
 packages:
@@ -739,8 +739,8 @@ packages:
   '@lezer/highlight@1.2.5':
     resolution: {integrity: sha512-O1GMVKgtf5YspFaRzpmqkVgMtIk2HG9uMAbH6wdAIdNh3TVzCsch/+cRi+6l2//UGDKe6NB9BW3cvuR5ezMQ0w==}
 
-  '@lezer/lr@1.4.2':
-    resolution: {integrity: sha512-pu0K1jCIdnQ12aWNaAVU5bzi7Bd1w54J3ECgANPmYLtQKP0HBj2cE/5coBD66MT10xbtIuUr7tg0Shbsvk0mDA==}
+  '@lezer/lr@1.4.13':
+    resolution: {integrity: sha512-Ez6qF9rXdnR/7hTcA6kHq1uTcPV+17hyUFjiHBVYNi0a81TgbkC0SwiNvxcuUMkvX7phuhTHo+QAXh9L2kjGdg==}
 
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
@@ -1116,7 +1116,7 @@ packages:
   '@unocss/inspector@66.14.0':
     resolution: {integrity: sha512-Y/9UhAkTrfxY2h8L5MU4Ttz0Emn5OoI7vBIkkJl+WJMp94jaO3GzLTdnXgh1oKLI+GmG6MQ1Ms/jL+Q9xKBdDQ==}
     peerDependencies:
-      vite: ^7.3.7
+      vite: ^7.3.8
     peerDependenciesMeta:
       vite:
         optional: true
@@ -1183,20 +1183,20 @@ packages:
   '@unocss/vite@66.14.0':
     resolution: {integrity: sha512-Vf0pD/jHb5JWpOMX4BNlNcofs83S28VE6ZhxZrvddwZUBkFnngfRodEuKAKIgGp14vWD16S6wCdlHyI0HWf6XA==}
     peerDependencies:
-      vite: ^7.3.7
+      vite: ^7.3.8
 
   '@vitejs/plugin-vue@5.2.4':
     resolution: {integrity: sha512-7Yx/SXSOcQq5HiiV3orevHUFn+pmMB4cgbEkDYgnkUWb0WfeQ/wa2yFv6D5ICiCQOVpjA7vYDXrC7AGO8yjDHA==}
     engines: {node: ^18.0.0 || >=20.0.0}
     peerDependencies:
-      vite: ^7.3.7
+      vite: ^7.3.8
       vue: ^3.2.25
 
   '@vitejs/plugin-vue@6.1.1':
     resolution: {integrity: sha512-ESHe2nVa454xILK3YHLF0NCbtk6CMib3VdxAcGuyis1P6amD5WtTxkPXrQc6s6NtGzqz/Nf9aNA22wJJA8rK7g==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
-      vite: ^7.3.7
+      vite: ^7.3.8
       vue: ^3.2.25 || ^3.6.0-rc.15
 
   '@vitest/expect@4.1.12':
@@ -1206,7 +1206,7 @@ packages:
     resolution: {integrity: sha512-fKShNpKZzupWZuY0z7egydvL0sqW4INEZBEExMBMAa6izlENEVHwoXgdaTCaBZ5fwlr4xf2o1wXC83n9RpO+NA==}
     peerDependencies:
       msw: ^2.4.9
-      vite: ^7.3.7
+      vite: ^7.3.8
     peerDependenciesMeta:
       msw:
         optional: true
@@ -2539,7 +2539,7 @@ packages:
       '@vitest/ui': 4.1.12
       happy-dom: '*'
       jsdom: '*'
-      vite: ^7.3.7
+      vite: ^7.3.8
     peerDependenciesMeta:
       '@edge-runtime/vm':
         optional: true
@@ -2811,7 +2811,7 @@ snapshots:
       '@codemirror/view': 6.44.3
       '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5
-      '@lezer/lr': 1.4.2
+      '@lezer/lr': 1.4.13
       style-mod: 4.1.5
 
   '@codemirror/lint@6.9.8':
@@ -3115,7 +3115,7 @@ snapshots:
     dependencies:
       '@lezer/common': 1.5.7
 
-  '@lezer/lr@1.4.2':
+  '@lezer/lr@1.4.13':
     dependencies:
       '@lezer/common': 1.5.7
 
