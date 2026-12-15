@@ -202,6 +202,7 @@ The site itself is a VitePress project in the same folder. It is its own pnpm wo
 ```bash
 pnpm install                    # the repository, once
 pnpm -C packages/docs install   # the docs site
+pnpm -C packages/docs prefetch  # the contributors list and avatars the site imports
 pnpm -C packages/docs dev       # the site, with live reload
 pnpm -C packages/docs test      # its unit tests
 pnpm -C packages/docs typecheck
