@@ -3,8 +3,8 @@
 // leaving the group there can run. A title that a route runs through moves along its band to the
 // nearest place `endLabelAcross` clear of every route, inside the group's side padding; on a tie
 // the left side wins. When no such place exists, falls back to the uncrossed place with the most
-// clearance (#9127). A title no route runs through, or one with no such place, stays. Routes and
-// sizes do not change. On the grid `placeTitles` does this.
+// clearance (D917, #9127). A title no route runs through, or one with no such place, stays. Routes
+// and sizes do not change. On the grid `placeTitles` does this.
 import type { LayoutGraph, LayoutModel, Point } from '../types.ts';
 import { pxProfile } from '../units.ts';
 
@@ -17,73 +17,66 @@ export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel
   for (const g of graph.groups) {
     const box = model.groups.get(g.id)!;
     const size = g.title;
-    if (!size) continue;
+    if (!size || size.width <= 2 * SLACK || size.height <= 2 * SLACK) continue;
     const { x, y } = box.title;
     const half = size.width / 2;
     const taken = spans((cut ??= pieces(model)), y, size.height / 2, gap + half);
-    // Covered, `d` inside a span's ends: d = gap where a route runs through the title itself.
+    // Covered, `d` inside a span's ends: d = gap + SLACK matches `titleCrossings` slack.
     const hit = (c: number, d: number): boolean =>
       taken.some(([lo, hi]) => c > lo + d && c < hi - d);
-    // Only a crossed title looks for a place: that checks every span end against every span.
-    if (!hit(x, gap)) continue;
+    if (!hit(x, gap + SLACK)) continue;
     const room = box.width / 2 - Math.max(g.padding.left, g.padding.right) - half;
-    // #9127: guard tight-group where padding exceeds half-width minus title half
     if (room < 0) continue;
-    // The gap between a title centre and the nearest span, negative inside one.
-    const clearance = (c: number): number => {
-      let min = Infinity;
-      for (const [spanLo, spanHi] of taken) {
-        let d: number;
-        if (c < spanLo) d = spanLo - c + gap;
-        else if (c > spanHi) d = c - spanHi + gap;
-        else d = gap - Math.min(c - spanLo, spanHi - c);
-        if (d < min) min = d;
-      }
-      return min;
-    };
-    // titleCrossings allows 0.5px SLACK, so a title already within that tolerance is not moved
-    // at all, by either branch (#9127).
-    if (clearance(x) >= -SLACK) continue;
     // The nearest end of a span that no span covers, left side on a tie.
     const fits = taken.flat().filter((c) => Math.abs(c - box.x) <= room && !hit(c, 0));
     if (fits.length > 0) {
       box.title.x = fits.sort((a, b) => Math.abs(a - x) - Math.abs(b - x) || a - b)[0]!;
-    } else {
-      // #9127: fallback to the uncrossed position with the most clearance when no 6px-clear
-      // place exists. The obstacles are the stretches of title centres whose title would
-      // overlap a route: a span shrunk by `gap` at each end. Sweeping them in start order,
-      // keeping the running furthest end, puts a candidate at the middle of every gap
-      // between merged obstacles, and at the point where two obstacles merely touch. That
-      // finds the single clear point that raw span ends and consecutive-pair midpoints miss,
-      // and handles three or more overlapping spans in one pass.
-      const lo = box.x - room;
-      const hi = box.x + room;
-      const candidates = [lo, hi];
-      const obstacles = taken
-        .map(([a, b]) => [a + gap, b - gap] as const)
-        .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      // The first span's start passes below and adds `lo`, already a candidate; a duplicate
-      // cannot win the `best` sort.
-      let reach = -Infinity;
-      for (const [start, end] of obstacles) {
-        // A gap narrower than 2 * SLACK still counts: a centre there clears the routes by
-        // clearance >= -SLACK, which titleCrossings already treats as uncrossed.
-        if (start >= reach - 2 * SLACK)
-          candidates.push(Math.max(lo, Math.min(hi, (reach + start) / 2)));
-        reach = Math.max(reach, end);
-      }
-      // `taken` is non-empty: the hit test above proves the title's own centre is inside a span.
-      // titleCrossings allows 0.5px SLACK, so accept clearance >= -0.5
-      const best = candidates
-        .map((c) => ({ c, clr: clearance(c) }))
-        .filter(({ clr }) => clr >= -SLACK)
-        .sort((a, b) => b.clr - a.clr || Math.abs(a.c - x) - Math.abs(b.c - x) || a.c - b.c)[0];
-      // The guard above took only a title crossed past SLACK, so every accepted candidate is
-      // better than where the title is.
-      if (best) box.title.x = best.c;
+      continue;
     }
+    box.title.x = bestClearanceX(taken, gap, box.x - room, box.x + room, x);
   }
   return model;
+}
+
+// D917: fall back to the uncrossed centre with the most clearance inside padding bounds. Shrinking
+// each span by `gap` gives the obstacle stretch `[a + gap, b - gap]`; sweeping in start order puts
+// a candidate at the midpoint of every gap (or touching point) between merged obstacles, plus the
+// padding bounds `lo` and `hi`.
+function bestClearanceX(
+  taken: (readonly [number, number])[],
+  gap: number,
+  lo: number,
+  hi: number,
+  x: number
+): number {
+  taken.sort((a, b) => a[0] - b[0]);
+  let bestX = x;
+  let bestClr = -Infinity;
+  const pick = (c: number, clr: number): void => {
+    if (
+      clr >= -SLACK &&
+      (bestClr - clr || Math.abs(c - x) - Math.abs(bestX - x) || c - bestX) < 0
+    ) {
+      bestClr = clr;
+      bestX = c;
+    }
+  };
+  const boundClr = (c: number): number => {
+    let min = Infinity;
+    for (const [a, b] of taken) min = Math.min(min, Math.max(a + gap - c, c - b + gap));
+    return min;
+  };
+  pick(lo, boundClr(lo));
+  pick(hi, boundClr(hi));
+  let reach = taken[0]![1] - gap;
+  for (let i = 1; i < taken.length; i++) {
+    const [a, b] = taken[i]!;
+    const start = a + gap;
+    const mid = (reach + start) / 2;
+    if (mid > lo && mid < hi) pick(mid, (start - reach) / 2);
+    reach = Math.max(reach, b - gap);
+  }
+  return bestX;
 }
 
 // The routes in pieces of at most 32 segments (the next piece starts where one ends), each with

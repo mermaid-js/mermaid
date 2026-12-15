@@ -2,4 +2,4 @@
 '@mermaid-js/core': patch
 ---
 
-fix: D850 title fallback to max-clearance position when no gap-clear place exists (#9127)
+Move crossed group titles to the clearest uncrossed spot inside the group's padding when no 6 px-clear spot fits

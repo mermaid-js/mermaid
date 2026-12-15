@@ -71,6 +71,47 @@ function verticalEdge(x: number): LayoutModelEdge {
   };
 }
 
+/** Build a single-group graph and model for direct `clearTitles` tests. */
+function titledCase(opts: {
+  boxX: number;
+  boxWidth: number;
+  titleX?: number;
+  title?: { width: number; height: number };
+  padSide?: number;
+  edges: Record<string, LayoutModelEdge>;
+}): { graph: LayoutGraph; model: LayoutModel } {
+  const {
+    boxX,
+    boxWidth,
+    titleX = boxX,
+    title = { width: 40, height: 14 },
+    padSide = PAD,
+    edges,
+  } = opts;
+  const graph = baseGraph(
+    [
+      { id: 'a', width: 20, height: 30 },
+      { id: 'b', width: 20, height: 30, parent: 'g' },
+    ],
+    Object.keys(edges).map((id) => ({ id, source: 'a', target: 'b', minLen: 1 })),
+    [group('g', title, { padding: { top: 20, right: padSide, bottom: 20, left: padSide } })]
+  );
+  const model: LayoutModel = {
+    width: Math.max(200, boxWidth),
+    height: 200,
+    direction: 'TB',
+    nodes: new Map([
+      ['a', { x: boxX, y: 0, width: 20, height: 30 }],
+      ['b', { x: boxX, y: 100, width: 20, height: 30 }],
+    ]),
+    edges: new Map(Object.entries(edges)),
+    groups: new Map([
+      ['g', { x: boxX, y: 75, width: boxWidth, height: 150, title: { x: titleX, y: 50 } }],
+    ]),
+  };
+  return { graph, model };
+}
+
 describe('layered group title clearing (D850, #675)', () => {
   it('moves a centred title left on a tie when an edge enters straight through its centre', () => {
     const title = { width: 40, height: 14 };
@@ -305,580 +346,153 @@ describe('layered group title clearing (D850, #675)', () => {
   });
 
   it('falls back to max-clearance position when no gap-clear place exists (#9127)', () => {
-    // Craft a model where clearTitles has no position with >= 6px clearance,
-    // but some positions have clearance >= -0.5 (within SLACK tolerance).
-    // The fallback should move to the position with max clearance.
-    const titleW = 40,
-      titleH = 14;
-    const padSide = 20;
-    // Group: width 120, centered at 100 → x range [40, 160]
-    // Title half = 20, room = 60 - 20 - 20 = 20 → center range [80, 120]
-    // Edge at x=100 → span [74, 126] (= [100 - (6+20), 100 + (6+20)])
-    // Candidates in room: [80, 120] (span endpoints 74, 126 are outside room)
-    // Both are hit (inside span), so fits is empty → fallback fires.
-    //
-    // Clearance at c=80: inside span [74, 126] → 6 - min(80-74, 126-80) = 6 - 6 = 0
-    // Clearance at c=120: inside span [74, 126] → 6 - min(120-74, 126-120) = 6 - 6 = 0
-    // Both have clearance 0 (tie), left wins → c=80.
-    //
-    // Without fallback: title stays at x=100 (crossed).
-    // With fallback: title moves to x=80 (clearance 0, just at the edge of SLACK tolerance).
-
-    const graph: LayoutGraph = {
-      direction: 'TB',
-      nodes: [
-        { id: 'a', width: 40, height: 30 },
-        { id: 'b', width: 40, height: 30, parent: 'g' },
-      ],
-      edges: [{ id: 'e', source: 'a', target: 'b', minLen: 1 }],
-      groups: [
-        {
-          id: 'g',
-          title: { width: titleW, height: titleH },
-          padding: { top: 20, right: padSide, bottom: 20, left: padSide },
-        },
-      ],
-      spacing: { node: 20, rank: 50, edge: 20 },
-    };
-
-    // Build a model with edge at x=100 crossing the title band at y=50
-    const model: LayoutModel = {
-      width: 120,
-      height: 200,
-      direction: 'TB',
-      nodes: new Map([
-        ['a', { x: 100, y: 0, width: 40, height: 30 }],
-        ['b', { x: 100, y: 100, width: 40, height: 30 }],
-      ]),
-      edges: new Map<string, LayoutModelEdge>([
-        [
-          'e',
-          {
-            points: [
-              { x: 100, y: 0, axis: 'v' },
-              { x: 100, y: 50, axis: 'v' },
-              { x: 100, y: 100, axis: 'v' },
-            ],
-            ports: { source: 'bottom' as Side, target: 'top' as Side },
-          },
-        ],
-      ]),
-      groups: new Map([
-        [
-          'g',
-          {
-            x: 100,
-            y: 75,
-            width: 120,
-            height: 150,
-            title: { x: 100, y: 50 },
-          },
-        ],
-      ]),
-    };
-
-    // Before fix: title stays at x=100 (crossed by edge)
-    // After fix: title moves to x=80 (max clearance within room, 0px clearance)
+    // Group width 120 centred at 100 -> room 20 -> centre range [80, 120].
+    // Edge at x=100 -> span [74, 126]: neither span end fits, so fallback picks 80 (tie -> left).
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 120,
+      edges: { e: verticalEdge(100) },
+    });
     clearTitles(graph, model);
-    const box = model.groups.get('g')!;
-    // Title should have moved left to the position with max clearance
-    expect(box.title.x).toBeLessThan(100);
-    // Should be at x=80 (left edge of valid range)
-    expect(box.title.x).toBeCloseTo(80, 4);
-    // And the title should no longer cross the edge (within SLACK tolerance)
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(80, 4);
     expect(titleCrossings(graph, model)).toEqual([]);
   });
 
   it('picks a midpoint between close spans for max clearance (#9127)', () => {
-    // Group 160px wide, title 40px, padding 20px, box centered at x=100.
-    // Three routes at x=60, 100, 142 crossing the title band.
-    // reach = 6 + 20 = 26 → spans: [34,86], [74,126], [116,168].
-    // room = 80 - 20 - 20 = 40 → valid center range [60, 140].
-    // All span endpoints within room (74, 86, 116) are inside another span → fits empty.
-    // Candidates: bounds 60, 140 and gap midpoints 80 and 121.
-    // Clearance at 121: min(6-min(47,5), 6-min(5,47)) = 1 px — the best.
-    // Without midpoints, no candidate has clearance >= -0.5 → title stuck at 100.
-    const titleW = 40,
-      titleH = 14;
-    const padSide = 20;
-    const graph: LayoutGraph = {
-      direction: 'TB',
-      nodes: [
-        { id: 'a', width: 20, height: 30 },
-        { id: 'b', width: 20, height: 30, parent: 'g' },
-      ],
-      edges: [
-        { id: 'e1', source: 'a', target: 'b', minLen: 1 },
-        { id: 'e2', source: 'a', target: 'b', minLen: 1 },
-        { id: 'e3', source: 'a', target: 'b', minLen: 1 },
-      ],
-      groups: [
-        {
-          id: 'g',
-          title: { width: titleW, height: titleH },
-          padding: { top: 20, right: padSide, bottom: 20, left: padSide },
-        },
-      ],
-      spacing: { node: 20, rank: 50, edge: 20 },
-    };
-    const model: LayoutModel = {
-      width: 160,
-      height: 200,
-      direction: 'TB',
-      nodes: new Map([
-        ['a', { x: 100, y: 0, width: 20, height: 30 }],
-        ['b', { x: 100, y: 100, width: 20, height: 30 }],
-      ]),
-      edges: new Map<string, LayoutModelEdge>([
-        [
-          'e1',
-          {
-            points: [
-              { x: 60, y: 0, axis: 'v' },
-              { x: 60, y: 50, axis: 'v' },
-              { x: 60, y: 100, axis: 'v' },
-            ],
-            ports: { source: 'bottom' as Side, target: 'top' as Side },
-          },
-        ],
-        [
-          'e2',
-          {
-            points: [
-              { x: 100, y: 0, axis: 'v' },
-              { x: 100, y: 50, axis: 'v' },
-              { x: 100, y: 100, axis: 'v' },
-            ],
-            ports: { source: 'bottom' as Side, target: 'top' as Side },
-          },
-        ],
-        [
-          'e3',
-          {
-            points: [
-              { x: 142, y: 0, axis: 'v' },
-              { x: 142, y: 50, axis: 'v' },
-              { x: 142, y: 100, axis: 'v' },
-            ],
-            ports: { source: 'bottom' as Side, target: 'top' as Side },
-          },
-        ],
-      ]),
-      groups: new Map([
-        [
-          'g',
-          {
-            x: 100,
-            y: 75,
-            width: 160,
-            height: 150,
-            title: { x: 100, y: 50 },
-          },
-        ],
-      ]),
-    };
+    // Routes at 60, 100, 142 -> spans [34,86], [74,126], [116,168]; centre range [60, 140].
+    // Gap midpoint 121 has clearance 1 px (best).
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 160,
+      edges: { e1: verticalEdge(60), e2: verticalEdge(100), e3: verticalEdge(142) },
+    });
     clearTitles(graph, model);
-    const box = model.groups.get('g')!;
-    // Title should move to x=121 (midpoint between spans [74,126] and [116,168])
-    expect(box.title.x).toBeCloseTo(121, 4);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(121, 4);
+    expect(titleCrossings(graph, model)).toEqual([]);
   });
 
   it('uses the single clear point where merged obstacles touch, not raw span ends (#9127)', () => {
-    // Touching-obstacle case: title 40 wide, room of centres [100, 124] around box.x = 112,
-    // routes at x = 86, 94, 134 (reach = 6 + 20 = 26 -> spans [60,112], [68,120], [108,160]).
-    // The obstacle stretches a title centre must avoid are the spans shrunk by GAP:
-    // [66,106], [74,114], [114,154]. Merged they touch at x = 114, the one crossing-free
-    // centre (the route at 94 sits on the title's left edge, the one at 134 on its right).
-    // Raw span ends and consecutive-pair midpoints all land inside an obstacle and cross.
-    const titleW = 40,
-      titleH = 14;
-    const padSide = 20;
-    const graph: LayoutGraph = {
-      direction: 'TB',
-      nodes: [
-        { id: 'a', width: 20, height: 30 },
-        { id: 'b', width: 20, height: 30, parent: 'g' },
-      ],
-      edges: [
-        { id: 'e1', source: 'a', target: 'b', minLen: 1 },
-        { id: 'e2', source: 'a', target: 'b', minLen: 1 },
-        { id: 'e3', source: 'a', target: 'b', minLen: 1 },
-      ],
-      groups: [
-        {
-          id: 'g',
-          title: { width: titleW, height: titleH },
-          padding: { top: 20, right: padSide, bottom: 20, left: padSide },
-        },
-      ],
-      spacing: { node: 20, rank: 50, edge: 20 },
-    };
-    const model: LayoutModel = {
-      width: 200,
-      height: 200,
-      direction: 'TB',
-      nodes: new Map([
-        ['a', { x: 112, y: 0, width: 20, height: 30 }],
-        ['b', { x: 112, y: 100, width: 20, height: 30 }],
-      ]),
-      edges: new Map<string, LayoutModelEdge>([
-        ['e1', verticalEdge(86)],
-        ['e2', verticalEdge(94)],
-        ['e3', verticalEdge(134)],
-      ]),
-      groups: new Map([
-        [
-          'g',
-          {
-            x: 112,
-            y: 75,
-            width: 104,
-            height: 150,
-            title: { x: 112, y: 50 },
-          },
-        ],
-      ]),
-    };
+    // Routes at 86, 94, 134 -> obstacles [66,106], [74,114], [114,154] touch at x = 114.
+    const { graph, model } = titledCase({
+      boxX: 112,
+      boxWidth: 104,
+      edges: { e1: verticalEdge(86), e2: verticalEdge(94), e3: verticalEdge(134) },
+    });
     clearTitles(graph, model);
-    const box = model.groups.get('g')!;
-    expect(box.title.x).toBeCloseTo(114, 6);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(114, 6);
     expect(titleCrossings(graph, model)).toEqual([]);
   });
 
   it('finds the optimal centre across three overlapping spans (#9127)', () => {
-    // Narrow-gap case: title 40 wide, room of centres [60, 110] around box.x = 85,
-    // routes at x = 60, 101, 109 (reach 26 -> spans [34,86], [75,127], [83,135]).
-    // Shrunk by GAP the obstacles are [40,80], [81,121], [89,129]. Merged, the first two
-    // leave a 1 px gap (80, 81) whose midpoint 80.5 is equidistant from the routes at 60
-    // and 101 (+0.5 px clearance). Sorted span ends only offer 79 and 84.5, both worse.
-    const titleW = 40,
-      titleH = 14;
-    const padSide = 20;
-    const graph: LayoutGraph = {
-      direction: 'TB',
-      nodes: [
-        { id: 'a', width: 20, height: 30 },
-        { id: 'b', width: 20, height: 30, parent: 'g' },
-      ],
-      edges: [
-        { id: 'e1', source: 'a', target: 'b', minLen: 1 },
-        { id: 'e2', source: 'a', target: 'b', minLen: 1 },
-        { id: 'e3', source: 'a', target: 'b', minLen: 1 },
-      ],
-      groups: [
-        {
-          id: 'g',
-          title: { width: titleW, height: titleH },
-          padding: { top: 20, right: padSide, bottom: 20, left: padSide },
-        },
-      ],
-      spacing: { node: 20, rank: 50, edge: 20 },
-    };
-    const model: LayoutModel = {
-      width: 200,
-      height: 200,
-      direction: 'TB',
-      nodes: new Map([
-        ['a', { x: 85, y: 0, width: 20, height: 30 }],
-        ['b', { x: 85, y: 100, width: 20, height: 30 }],
-      ]),
-      edges: new Map<string, LayoutModelEdge>([
-        ['e1', verticalEdge(60)],
-        ['e2', verticalEdge(101)],
-        ['e3', verticalEdge(109)],
-      ]),
-      groups: new Map([
-        [
-          'g',
-          {
-            x: 85,
-            y: 75,
-            width: 130,
-            height: 150,
-            title: { x: 85, y: 50 },
-          },
-        ],
-      ]),
-    };
+    // Routes at 60, 101, 109 -> obstacles [40,80], [81,121], [89,129]; gap (80,81) midpoint 80.5.
+    const { graph, model } = titledCase({
+      boxX: 85,
+      boxWidth: 130,
+      edges: { e1: verticalEdge(60), e2: verticalEdge(101), e3: verticalEdge(109) },
+    });
     clearTitles(graph, model);
-    const box = model.groups.get('g')!;
-    expect(box.title.x).toBeCloseTo(80.5, 6);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(80.5, 6);
     expect(titleCrossings(graph, model)).toEqual([]);
   });
 
   it('keeps a crossed title that is already clearance-free rather than moving it worse (#9127)', () => {
-    // Regression: title 40 wide, box.x = 100, room = 0.3 ([99.7, 100.3]), routes at 80.2
-    // and 119.8. The initial centre x = 100 has clearance -0.2 (already uncrossed under the
-    // 0.5 SLACK), but the clamped sweep only offers the bounds 99.7 and 100.3, both -0.5.
-    // The fallback must keep x = 100, not regress to 99.7.
-    const titleW = 40,
-      titleH = 14;
-    const graph = baseGraph(
-      [
-        { id: 'a', width: 20, height: 30 },
-        { id: 'b', width: 20, height: 30, parent: 'g' },
-      ],
-      [{ id: 'e', source: 'a', target: 'b', minLen: 1 }],
-      [group('g', { width: titleW, height: titleH })]
-    );
-    const model: LayoutModel = {
-      width: 120,
-      height: 200,
-      direction: 'TB',
-      nodes: new Map([
-        ['a', { x: 100, y: 0, width: 20, height: 30 }],
-        ['b', { x: 100, y: 100, width: 20, height: 30 }],
-      ]),
-      edges: new Map<string, LayoutModelEdge>([
-        ['e1', verticalEdge(80.2)],
-        ['e2', verticalEdge(119.8)],
-      ]),
-      groups: new Map([
-        ['g', { x: 100, y: 75, width: 80.6, height: 150, title: { x: 100, y: 50 } }],
-      ]),
-    };
+    // Room 0.3 ([99.7, 100.3]), routes at 80.2 and 119.8: initial x=100 has clearance -0.2 (within SLACK).
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 80.6,
+      edges: { e1: verticalEdge(80.2), e2: verticalEdge(119.8) },
+    });
     clearTitles(graph, model);
-    const box = model.groups.get('g')!;
-    expect(box.title.x).toBeCloseTo(100, 6);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(100, 6);
     expect(titleCrossings(graph, model)).toEqual([]);
   });
 
   it('keeps a sub-SLACK crossed title even when a clear span end fits (#9127)', () => {
-    // Regression: title 40 wide, box.x = 100, room = 30 ([70, 130]), one route at x = 100.
-    // reach = 6 + 20 = 26 -> span [74, 126]; the title sits at x = 80.2, clearance -0.2, which
-    // titleCrossings already treats as uncrossed. Both span ends 74 and 126 are inside room
-    // and clear at d = 0, so the fits branch has a place to move to (74, nearest). The SLACK
-    // guard must fire before the branch and leave the title at 80.2.
-    const titleW = 40,
-      titleH = 14;
-    const graph = baseGraph(
-      [
-        { id: 'a', width: 20, height: 30 },
-        { id: 'b', width: 20, height: 30, parent: 'g' },
-      ],
-      [{ id: 'e', source: 'a', target: 'b', minLen: 1 }],
-      [group('g', { width: titleW, height: titleH })]
-    );
-    const model: LayoutModel = {
-      width: 140,
-      height: 200,
-      direction: 'TB',
-      nodes: new Map([
-        ['a', { x: 100, y: 0, width: 20, height: 30 }],
-        ['b', { x: 100, y: 100, width: 20, height: 30 }],
-      ]),
-      edges: new Map<string, LayoutModelEdge>([['e', verticalEdge(100)]]),
-      groups: new Map([
-        ['g', { x: 100, y: 75, width: 140, height: 150, title: { x: 80.2, y: 50 } }],
-      ]),
-    };
+    // Route at 100, title at 80.2 (clearance -0.2, uncrossed under SLACK): stays at 80.2 even though 74 fits.
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 140,
+      titleX: 80.2,
+      edges: { e: verticalEdge(100) },
+    });
     clearTitles(graph, model);
-    const box = model.groups.get('g')!;
-    expect(box.title.x).toBeCloseTo(80.2, 6);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(80.2, 6);
     expect(titleCrossings(graph, model)).toEqual([]);
   });
 
   it('finds an interior gap narrower than 2*SLACK between merged obstacles (#9127)', () => {
-    // Regression: title 40 wide, room = 30 ([70, 130]) around box.x = 100, routes at
-    // 70, 109.4 and 140. Shrunk by GAP the obstacles are [50, 90], [89.4, 129.4] and
-    // [120, 160]: the first two leave a 0.6 px gap whose midpoint 89.7 has clearance -0.3
-    // (uncrossed under SLACK). With `start >= reach` the sweep dropped it and the title
-    // stayed at 100 (clearance -10.6), cut by a route.
-    const titleW = 40,
-      titleH = 14;
-    const graph = baseGraph(
-      [
-        { id: 'a', width: 20, height: 30 },
-        { id: 'b', width: 20, height: 30, parent: 'g' },
-      ],
-      [
-        { id: 'e1', source: 'a', target: 'b', minLen: 1 },
-        { id: 'e2', source: 'a', target: 'b', minLen: 1 },
-        { id: 'e3', source: 'a', target: 'b', minLen: 1 },
-      ],
-      [group('g', { width: titleW, height: titleH })]
-    );
-    const model: LayoutModel = {
-      width: 200,
-      height: 200,
-      direction: 'TB',
-      nodes: new Map([
-        ['a', { x: 100, y: 0, width: 20, height: 30 }],
-        ['b', { x: 100, y: 100, width: 20, height: 30 }],
-      ]),
-      edges: new Map<string, LayoutModelEdge>([
-        ['e1', verticalEdge(70)],
-        ['e2', verticalEdge(109.4)],
-        ['e3', verticalEdge(140)],
-      ]),
-      groups: new Map([
-        ['g', { x: 100, y: 75, width: 140, height: 150, title: { x: 100, y: 50 } }],
-      ]),
-    };
+    // Routes at 70, 109.4, 140 -> obstacles [50,90], [89.4,129.4], [120,160]; midpoint 89.7 has clearance -0.3.
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 140,
+      edges: { e1: verticalEdge(70), e2: verticalEdge(109.4), e3: verticalEdge(140) },
+    });
     clearTitles(graph, model);
-    const box = model.groups.get('g')!;
-    expect(box.title.x).toBeCloseTo(89.7, 6);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(89.7, 6);
     expect(titleCrossings(graph, model)).toEqual([]);
   });
 
   it('sweeps a sub-SLACK gap to a crossing-free centre past a title-edge route (#9127)', () => {
-    // Regression: title 40 wide, centre range [105, 125] around box.x = 115, routes at
-    // x = 100 and 139.25. Shrunk obstacles are [80, 120] and [119.25, 159.25]: they leave a
-    // 0.75 px gap whose midpoint 119.625 has clearance -0.375 (titleCrossings empty). The
-    // initial centre 115 crosses route 100 (clearance -5), so the fallback must move it.
-    const titleW = 40,
-      titleH = 14;
-    const graph = baseGraph(
-      [
-        { id: 'a', width: 20, height: 30 },
-        { id: 'b', width: 20, height: 30, parent: 'g' },
-      ],
-      [
-        { id: 'e1', source: 'a', target: 'b', minLen: 1 },
-        { id: 'e2', source: 'a', target: 'b', minLen: 1 },
-      ],
-      [group('g', { width: titleW, height: titleH })]
-    );
-    const model: LayoutModel = {
-      width: 200,
-      height: 200,
-      direction: 'TB',
-      nodes: new Map([
-        ['a', { x: 115, y: 0, width: 20, height: 30 }],
-        ['b', { x: 115, y: 100, width: 20, height: 30 }],
-      ]),
-      edges: new Map<string, LayoutModelEdge>([
-        ['e1', verticalEdge(100)],
-        ['e2', verticalEdge(139.25)],
-      ]),
-      groups: new Map([
-        ['g', { x: 115, y: 75, width: 100, height: 150, title: { x: 115, y: 50 } }],
-      ]),
-    };
+    // Routes at 100, 139.25 -> obstacles [80,120], [119.25,159.25]; midpoint 119.625 has clearance -0.375.
+    const { graph, model } = titledCase({
+      boxX: 115,
+      boxWidth: 100,
+      edges: { e1: verticalEdge(100), e2: verticalEdge(139.25) },
+    });
     clearTitles(graph, model);
-    const box = model.groups.get('g')!;
-    expect(box.title.x).toBeCloseTo(119.625, 6);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(119.625, 6);
     expect(titleCrossings(graph, model)).toEqual([]);
   });
 
   it('ignores a route in the outer SLACK of the band, as titleCrossings does (#9127)', () => {
-    // Regression: a horizontal route at y = 56.8 sits 0.2 px inside the top of the 43..57
-    // band, so titleCrossings, whose title box shrinks by SLACK at each side (43.5..56.5),
-    // does not count it. `spans` tested the full band, so that route became an obstacle and
-    // covered both 6 px-clear span ends (74, 126), leaving the title on the crossed vertical
-    // route at x = 100. With the same SLACK in `spans`, only the vertical route is an
-    // obstacle and the title moves to 74, a place titleCrossings already counts as clear.
-    const titleW = 40,
-      titleH = 14;
-    const graph = baseGraph(
-      [
-        { id: 'a', width: 20, height: 30 },
-        { id: 'b', width: 20, height: 30, parent: 'g' },
-      ],
-      [
-        { id: 'e1', source: 'a', target: 'b', minLen: 1 },
-        { id: 'e2', source: 'a', target: 'b', minLen: 1 },
-      ],
-      [group('g', { width: titleW, height: titleH })]
-    );
-    const model: LayoutModel = {
-      width: 200,
-      height: 200,
-      direction: 'TB',
-      nodes: new Map([
-        ['a', { x: 100, y: 0, width: 20, height: 30 }],
-        ['b', { x: 100, y: 100, width: 20, height: 30 }],
-      ]),
-      edges: new Map<string, LayoutModelEdge>([
-        ['e1', verticalEdge(100)],
-        [
-          'e2',
-          {
-            points: [
-              { x: 60, y: 56.8, axis: 'h' },
-              { x: 140, y: 56.8, axis: 'h' },
-            ],
-            ports: { source: 'right' as Side, target: 'left' as Side },
-          },
-        ],
-      ]),
-      groups: new Map([
-        ['g', { x: 100, y: 75, width: 140, height: 150, title: { x: 100, y: 50 } }],
-      ]),
-    };
+    // Horizontal route at y = 56.8 lies outside the shrunk band [43.5, 56.5], so only the vertical
+    // route at x = 100 counts and the title shifts to 74.
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 140,
+      edges: {
+        e1: verticalEdge(100),
+        e2: {
+          points: [
+            { x: 60, y: 56.8, axis: 'h' },
+            { x: 140, y: 56.8, axis: 'h' },
+          ],
+          ports: { source: 'right' as Side, target: 'left' as Side },
+        },
+      },
+    });
     clearTitles(graph, model);
-    const box = model.groups.get('g')!;
-    expect(box.title.x).toBeCloseTo(74, 6);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(74, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('skips a title thinner than 2*SLACK, matching titleCrossings (#9127)', () => {
+    // A 0.2 px tall title has an empty shrunk band in titleCrossings; clearTitles leaves it put.
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 140,
+      title: { width: 40, height: 0.2 },
+      edges: { e: verticalEdge(100) },
+    });
+    clearTitles(graph, model);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(100, 6);
     expect(titleCrossings(graph, model)).toEqual([]);
   });
 
   it('keeps a crossed title in place when room < 0 (padding exceeds available space) (#9127)', () => {
-    // Group with large padding relative to its width: room = box.width/2 - max(pad) - half < 0.
-    // The fallback must not pick inverted bounds. Title stays at its initial position.
-    const titleW = 40,
-      titleH = 14;
-    const graph: LayoutGraph = {
-      direction: 'TB',
-      nodes: [
-        { id: 'a', width: 20, height: 30 },
-        { id: 'b', width: 20, height: 30, parent: 'g' },
-      ],
-      edges: [{ id: 'e', source: 'a', target: 'b', minLen: 1 }],
-      groups: [
-        {
-          id: 'g',
-          title: { width: titleW, height: titleH },
-          padding: { top: 20, right: 50, bottom: 20, left: 50 },
-        },
-      ],
-      spacing: { node: 20, rank: 50, edge: 20 },
-    };
-    // box.width = 120, half = 20 → room = 60 - 50 - 20 = -10 (negative)
-    const model: LayoutModel = {
-      width: 120,
-      height: 200,
-      direction: 'TB',
-      nodes: new Map([
-        ['a', { x: 100, y: 0, width: 20, height: 30 }],
-        ['b', { x: 100, y: 100, width: 20, height: 30 }],
-      ]),
-      edges: new Map<string, LayoutModelEdge>([
-        [
-          'e',
-          {
-            points: [
-              { x: 100, y: 0, axis: 'v' },
-              { x: 100, y: 50, axis: 'v' },
-              { x: 100, y: 100, axis: 'v' },
-            ],
-            ports: { source: 'bottom' as Side, target: 'top' as Side },
-          },
-        ],
-      ]),
-      groups: new Map([
-        [
-          'g',
-          {
-            x: 100,
-            y: 75,
-            width: 120,
-            height: 150,
-            title: { x: 100, y: 50 },
-          },
-        ],
-      ]),
-    };
+    // boxWidth = 120, padSide = 50, half = 20 -> room = 60 - 50 - 20 = -10.
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 120,
+      padSide: 50,
+      edges: { e: verticalEdge(100) },
+    });
     clearTitles(graph, model);
-    const box = model.groups.get('g')!;
-    // Title must stay at its initial x (100) since room < 0
-    expect(box.title.x).toBeCloseTo(100, 6);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(100, 6);
   });
 
   it('keeps a crossed title centred via layered() when the group is too tight for any shift', () => {
-    // End-to-end via layered(): group with large padding, narrow content, wide title.
-    // room = box.width/2 - max(pad) - half < 0 → title must not shift to an invalid position.
-    const titleW = 40,
-      titleH = 14;
+    const titleW = 40;
     const g = baseGraph(
       [
         { id: 'a', width: 20, height: 30 },
@@ -888,18 +502,14 @@ describe('layered group title clearing (D850, #675)', () => {
       [
         group(
           'g',
-          { width: titleW, height: titleH },
-          {
-            padding: { top: 20, right: 50, bottom: 20, left: 50 },
-          }
+          { width: titleW, height: 14 },
+          { padding: { top: 20, right: 50, bottom: 20, left: 50 } }
         ),
       ]
     );
     const model = layered(g);
     const box = model.groups.get('g')!;
-    // Title stays at the group's x centre (no valid room to shift into)
     expect(box.title.x).toBeCloseTo(box.x, 4);
-    // Title left/right edges stay within the group frame
     expect(box.title.x - titleW / 2).toBeGreaterThanOrEqual(box.x - box.width / 2 - 1e-6);
     expect(box.title.x + titleW / 2).toBeLessThanOrEqual(box.x + box.width / 2 + 1e-6);
   });
