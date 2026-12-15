@@ -155,10 +155,41 @@ describe('SVG <img> labels in layoutLabel', () => {
     );
   });
 
-  it('shortens the data: URI of an <img> that names another in an attribute (#9282)', () => {
-    expect(drawnText(`<img alt='<img src=data:a,BBBB>' src='data:b,${B64}'>`)).toBe(
-      "<img alt='<img src=data:a,BBBB>' src='data:b,…'>"
+  it.each([
+    [
+      'before its src',
+      `<img alt='<img src=data:a,BBBB>' src='data:b,${B64}'>`,
+      "<img alt='<img src=data:a,BBBB>' src='data:b,…'>",
+    ],
+    [
+      'after its src',
+      `<img src='data:b,${B64}' alt='<img src=data:a,BBBB>'>`,
+      "<img src='data:b,…' alt='<img src=data:a,BBBB>'>",
+    ],
+  ])('shortens only the outer data: URI of an <img> naming another %s (#9282)', (_, raw, drawn) => {
+    expect(drawnText(raw)).toBe(drawn);
+  });
+
+  it('shortens a data: URI after an <img> that names one, in its own tag (#9282)', () => {
+    expect(drawnText(`<img src='data:b,${B64}' alt='x'> <img src='data:c,${B64}'>`)).toBe(
+      "<img src='data:b,…' alt='x'> <img src='data:c,…'>"
     );
+  });
+
+  it.each([
+    ['a code span', `<img alt='\`' src='data:x,${B64}' title='\`'>`],
+    ['a link', `<img alt=[ src='data:x,${B64}' title=](https://example.com)>`],
+  ])('shortens a data: URI inside what would read as %s in Markdown (#9282)', (_, raw) => {
+    const { label, svg } = renderLabel(raw, {
+      markup: 'markdown',
+      providers: [{ open: '{{', close: '}}', box: () => undefined }],
+    });
+    const text = label.lines
+      .flat()
+      .map((r) => r.text)
+      .join('');
+    expect(text).toContain('data:x,…');
+    expect(svg).not.toContain(B64);
   });
 
   it('shortens a data: URI whose scheme is written with a character reference (#9282)', () => {

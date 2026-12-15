@@ -58,8 +58,8 @@ export interface ImgTagResult {
   readonly next: number;
   readonly box?: LabelBoxSpan;
   readonly text?: string;
-  /** A span of the source drawn as `…`: the tag itself is drawn as written (#9282, D934). */
-  readonly cut?: readonly [number, number];
+  /** A span of the source drawn as `…`, and the tag's end: the tag is drawn as written (D934). */
+  readonly cut?: readonly [number, number, number];
 }
 
 function parseDim(raw = ''): number | undefined {
@@ -177,7 +177,7 @@ export function imgTagAt(
   if (!ctx) {
     // Drawn as written (D801), but for a `data:` URI's payload, which the scanner skips.
     const cut = payloadOf(raw);
-    return cut && { next: 0, cut: [at + cut[0], at + cut[1]] };
+    return cut && { next: 0, cut: [at + cut[0], at + cut[1], next] };
   }
   const a = parseTagAttrs(raw.slice(4, raw.endsWith('/>') ? -2 : -1));
   const dec = (v: string | undefined): string | undefined => v && decodeXmlEntities(v);
