@@ -468,6 +468,8 @@ function inline(
   let text = '';
   let style = base;
   let marked = 0;
+  // A `data:` payload drawn as `…`, and the end of its `<img>` tag (#9282, D934).
+  let cut: readonly [number, number, number] = [0, 0, 0];
   const curLink = (): LabelLink | undefined => mdLink ?? link?.link;
   const boxAt = (ch: string): LabelBoxSpan | undefined => boxes?.[ch.charCodeAt(0) - PLACEHOLDER];
   const flush = (): void => {
@@ -499,6 +501,8 @@ function inline(
   };
   const emitImg = (found: ImgTagResult | undefined): number => {
     if (!found) return 0;
+    // A tag in an attribute of one whose payload is cut is drawn as written.
+    if (found.cut && found.cut[0] >= cut[2]) cut = found.cut;
     if (found.box) {
       flush();
       out.push(mkPiece(found.box.text, style, curLink(), found.box));
@@ -516,7 +520,8 @@ function inline(
   };
   const scanMdLink = (i: number): number => {
     const found = readMdLink(source, i, marks, link);
-    if (!found) return 0;
+    // Markdown read in one piece is not read over a payload, which is cut (D934).
+    if (!found || (i < cut[0] && found[2] > cut[0])) return 0;
     flush();
     // Omit `link` in the child env so nested `<a>` / `[…](…)` inside link text are not parsed.
     out.push(...inline(found[0], base | marked, { ...tags }, { markup, boxes, img }, found[1]));
@@ -538,7 +543,7 @@ function inline(
   const scanMd = (i: number, ch: string): number => {
     if (ch === '`') {
       const end = markdown ? source.indexOf('`', i + 1) : -1;
-      if (end <= i + 1) return 0;
+      if (end <= i + 1 || (i < cut[0] && end > cut[0])) return 0;
       flush();
       pushSource(source.slice(i + 1, end), style | Mono);
       return end + 1;
@@ -567,6 +572,10 @@ function inline(
       : scanBracket(i, ch) || scanPlain(i, ch) || scanMd(i, ch);
   restyle();
   for (let i = 0; i < source.length; ) {
+    if (i >= cut[0] && i < cut[1]) {
+      [text, i] = [`${text}…`, cut[1]];
+      continue;
+    }
     const ch = source[i] as string;
     const box = boxAt(ch);
     if (box) {
